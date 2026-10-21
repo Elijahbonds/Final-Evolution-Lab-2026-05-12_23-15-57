@@ -126,7 +126,7 @@ import {
   type ThreatState,
 } from '../core/TripleThreat';   // the stance the half-court game starts from
 import {
-  dunkKindFor, isContactDunk, posterPlant, posterFall, contactBanner, contactHitStopMs, POSTER_RELEASE_K,
+  dunkKindFor, isContactDunk, posterPlant, posterFall, contactBanner, contactHitStopMs, POSTER_RELEASE_K, apexRead, APEX_RECHECK_K,
 } from '../core/ContactDunk';   // dunked ON, not dunked beside
 import { ballVsBodies, resolvePickup, bobbleVelocity, boardOutcome, ballOutOfPlay, HOOPS_BALL_BOUNDS, type BodyRef } from '../core/LooseBall';   // and somebody has to go and get it
 import { isTipInEligible, tipInMakeChance } from '../core/TipIn';   // HOOPS-10PHASE-2 phase 8: the tip-in
@@ -2837,7 +2837,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     contact?.setAirborne('me', true);
     // the flight's own clock: real time, FROZEN for the bump's hit-stop and slowed for BUMP_SLOW_SEC after it (the velocity kill)
     const trickWin = trickWindow(c.bumpK);   // a CONTACT dunk's window rides the bump; a clean one is fixed
-    let flightMs = 0, handShift = 0, bumped = false, freezeMs = 0, slowMs = 0;
+    let flightMs = 0, handShift = 0, bumped = false, freezeMs = 0, slowMs = 0, apexDone = false;
     // IMPROVE (2026-10-06) #5: THE FLIGHT IS STEPPED FROM update() (meFlightTick), on real ms between updates — it flew on
     // onBeforeRender, which runs while the game is paused, so a pause mid-dunk landed it (and scored it) behind the pause card.
     // Same clock otherwise (real time, its own freeze / slow / hang), so the harness's hit-stop does not freeze it twice.
@@ -2947,6 +2947,18 @@ export const OneVOneMode: ModeDefinition = (() => {
         } else {
           console.info(`[1V1-DEF] rim protector beaten at k ${k.toFixed(2)} dist ${dist.toFixed(2)}`);
           if ((c.bumpK === null || bumped) && dist <= 1.3 && !foeFloored) { foeStunSec = Math.max(foeStunSec, 1.0); foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06, holdEnd: true }); bannerFlash(ctx, 'OVER THE TOP!', 700); }
+        }
+      }
+      // BS-11: THE APEX RE-READ — nobody in the drive at the takeoff, but a body that got under the rim during the flight is
+      // dunked ON, not beside: the contest is read again from the apex with where he is now, and the bump below takes it from here
+      if (!apexDone && k >= APEX_RECHECK_K) {
+        apexDone = true;
+        const nowPos = foeStunSec > 0 || foeFloored || dummyFoe ? null : foe.root.position;
+        const a = c.bumpK === null && !bumped && !swatted ? contestDrive(me.root.position, landing, nowPos, nowPos ? foeVelLast : null, kind === 'standing' ? 'dunk' : kind) : null;
+        const read = a ? apexRead({ strength01: c.strength01, set: c.set, present: c.contested }, { strength01: a.strength01, set: a.set, present: a.contested }) : null;
+        if (a && read) {
+          c.contested = true; c.strength01 = read.strength01; c.set = read.set; c.t = a.t; c.lateral = a.lateral; c.bumpK = k;
+          console.info(`[1V1-CONTACT] apex re-read ${dunkKindFor(read)} at k ${k.toFixed(2)} t ${a.t.toFixed(2)} lateral ${a.lateral.toFixed(2)} set ${a.set}`);
         }
       }
       // M2: the bodies meet — the bump
