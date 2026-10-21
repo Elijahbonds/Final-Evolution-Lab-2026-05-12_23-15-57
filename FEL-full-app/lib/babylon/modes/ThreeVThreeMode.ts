@@ -79,6 +79,7 @@ import { BodyMotion, dynamicPose } from '../core/DynamicPosture';   // the body 
 import { hoopsPose, HOOPS_INPUT_IDLE, RELEASE_SEC, LAND_SEC, CELEBRATE_SEC, type HoopsPostureInput, type ShotWindow } from '../core/HoopsPosture';
 import { slewYaw, yawTo, playFacing, DRIVE_DUNK, driveDunkY } from '../core/Biomech';
 import { FLICK_RETRACT_SEC, StickHandleReader, stickMoveFor, ownedStickMove, bufferLive, PAUSE_MAX_SEC, SLIDE_MIN_SPACE_M, pausinWanted, sizeUpClip, sizeUpClipFor, STEPBACK_WINDOW_SEC, type StickGesture } from '../core/StickHandle';
+import { PressLatencyProbe, pressDevice, pressTable, type PressChannel } from '../core/PressLatency';   // CO-3: the dev-only press→start probe
 import type { HoopsDunk } from '../core/HoopsDunks';   // STICK HANDLE (2026-09-17)
 import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
 import { dunkMissVelocity, dunkVerdict, matePct, rimDecidesExact } from '../core/RimForAll';   // lane/hoops-shot-core: everyone on the rim (clankOffRim retired here)
@@ -312,6 +313,12 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   let foes: Body[] = [];
   let ball: AbstractMesh, ballSim: BallSim;
   let localSource: LocalInputSource;
+  // CO-3 (HOOPS-CONTROLS-OPT): press→start per action and device, dev only — read it with __FEL_DEV__.hoopsLatency or scene.metadata.hoopsLatency
+  const latency = process.env.NODE_ENV === 'development' ? new PressLatencyProbe() : null;
+  function latStart(channel: PressChannel, action: string): void {
+    const s = latency?.start(channel, action, performance.now());
+    if (s) console.info(`[3V3-LAT] ${s.action} ${s.device} ${s.frames} frames ${s.ms.toFixed(0)} ms`);
+  }
   let bodyCtl: BodyControlSource | null = null;   // HOOPS BODY: the body's half of the hero's source (teammates stay AI)
   /** Null unless ?net=<room>. One AI seat becomes a remote player. */
   let net: NetplayHandle | null = null;
@@ -957,6 +964,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function contestJump(ctx: ModeContext): boolean {
     if (carrierId !== 'foeTeam' || myJumpAge !== Infinity) return false;
     myJumpAge = 0;
+    latStart('block', 'block');   // CO-3
     console.info(`[3V3-DEF] my block jump at driveK ${driveK.toFixed(2)}`);
     me.tree.beat('bball_block_reach');   // BIOMECH-HOOPS-WAVE1: the block reach (was jump_up → idle, two owners on the rig)
     SoundKit.play('whoosh', { pitch: 1.2, volume: 0.35 });
@@ -1235,6 +1243,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           // lob, the real catch and the real board decide what happens
           lobTo: (id: 'mate0' | 'mate1') => { if (ended || passFlight.active || carrierId !== 'me') return false; const m = mates[id === 'mate0' ? 0 : 1]; const out = me.char.root.position.subtract(RIM_FLOOR); out.y = 0; if (out.lengthSquared() < 1e-4) out.set(0, 0, 1); out.normalize(); m.char.root.position.set(RIM_FLOOR.x + out.x * 2.2 + out.z * 1.2, 0, RIM_FLOOR.z + out.z * 2.2 - out.x * 1.2); parkCarries(); releaseBall(ball); passType = 'lob'; passTargetId = id; lastPasserWasMe = true; slingPass = false; passFlight.start(me.char.root.position.add(new Vector3(0, 1.4, 0)), m.char.root.position.add(new Vector3(0, 2.4, 0)), 'lob', 1); console.info(`[3V3-OFF] probe lob to ${id}`); return true; },
           boardAt: (id: string) => { if (ended || arc.active || mateArc.active || passFlight.active) return false; const b = id === 'me' ? me : id.startsWith('mate') ? mates[Number(id.slice(4))] : foes[Number(id.slice(3))]; if (!b) return false; const out = me.char.root.position.subtract(RIM_FLOOR); out.y = 0; if (out.lengthSquared() < 1e-4) out.set(0, 0, 1); out.normalize(); const spot = RIM_FLOOR.add(out.scale(0.7)); for (const o of everyBody()) if (o !== b && distXZ(o.char.root.position, spot) < 2.6) o.char.root.position.copyFrom(spot.add(out.scale(3.2)).add(new Vector3(-out.z, 0, out.x).scale((everyBody().indexOf(o) - 2.5) * 1.1))); b.char.root.position.set(spot.x, 0, spot.z); parkCarries(); releaseBall(ball); ballSim.launch(new Vector3(spot.x, 2.28, spot.z), new Vector3(0, 0, 0)); board = { age: 0, contestedCalled: false, shooter: id.startsWith('foe') ? 'foe' : 'me' }; console.info(`[3V3-BOARD] probe board at the iron for ${id}`); return true; } }; if (dev) dev.hoopsPosture = seam; (ctx.scene.metadata ??= {}).threevthree = seam; }   // BIOMECH-HOOPS-WAVE1 probes
+      if (process.env.NODE_ENV === 'development') {   // CO-3: the probe's API, beside the posture seams
+        latency?.reset();
+        const latApi = { stats: () => latency?.stats() ?? {}, samples: () => latency?.samples() ?? [], table: (minN = 20) => pressTable(latency?.stats() ?? {}, minN), reset: () => latency?.reset() };
+        const latDev = (window as unknown as { __FEL_DEV__?: { hoopsLatency?: unknown } }).__FEL_DEV__;
+        (ctx.scene.metadata ??= {}).hoopsLatency = latApi; if (latDev) latDev.hoopsLatency = latApi;
+      }
       putHud(ctx, {
         score: myScore, foeScore, target: TARGET_SCORE, time: timeLeft, ast: assists, period: '',   // NB-3: regulation (the clock chip reads OT in overtime)
         // IMPROVE (2026-10-06) #7: no ~380-character control string here any more — the hint is one line for the state you are in
@@ -1245,6 +1259,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     onInput(ctx: ModeContext, e: FelInput) {
       SoundKit.unlock();
       localSource.feed(e);
+      latency?.feed(e, pressDevice((globalThis as { event?: unknown }).event, ctx.input.gamepadActive, e.src), performance.now());   // CO-3
       if (e.t === 'trigger' && e.side === 'L') ltHeld = e.value > 0.5;   // HOOPS KINETIC: LT is the drift modifier
       // HOOPS KINETIC: the poke on defense is a PARRY-VAULT when the driver is arriving, a DRIVE-BY when I am running beside him
       // HOTFIX (2026-09-24): …while he still HAS it (ball.parent: his hand). His shot is up, his miss is a live board now (not a
@@ -1303,6 +1318,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     },
 
     update(ctx: ModeContext, dt: number) {
+      latency?.tick();   // CO-3: one mode frame
       if (!ctx.input.keyRStick) { ctx.input.keyRStick = true; keyBus = ctx.input; }   // H1 H-19: the keyboard R stick is on in hoops
       meter3d?.update(dt); if (!shooting && !dunking && meter3d?.visible()) meter3d.end(null);   // a shot that ended without a release (a block, a strip) drops the bar
       if (ended) return;
@@ -1791,6 +1807,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           if (locked) refuse(ctx, `${moveDisplayName(pick0!.move)} NEEDS HANDLE ${own0!.need} — YOURS ${handle}`);   // H2d (Q7): the generic name, never a player's
           const pick = locked ? { move: own0!.move, side: pick0!.side } : pick0;
           if (!pick) continue;
+          latStart(g.kind === 'flick' ? 'rflick' : 'rstick', pick.move === 'hesi' ? 'hesi' : g.kind);   // CO-3: the move starts on this frame
           if (pick.move !== 'size_up') lastStickMoveAt = performance.now() / 1000;
           console.info(`[3V3-STICK] ${g.kind}${'dir8' in g ? ' ' + g.dir8 : ''} (ball ${(carries.get(me)?.handAfterMove ?? 'Right')[0]}) → ${pick.move}${pick.side ? ' ' + pick.side : ''} at ${me.drib.vel.length().toFixed(1)} m/s`);
           // THE 2K PRO STICK (remapped 2026-09-22, relative to the ball hand — docs/SPEC-STICK-2K-DECODE.md): the size-up, the step-back on DOWN, the spin on a ROTATION, the snatchback with R2
@@ -2311,6 +2328,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           );
           if (slingPass) { kin.slings++; ctx.juice.callout('SLING-PASS', '#fbbf24', 420); SoundKit.play('whoosh', { pitch: 1.4, volume: 0.45 }); console.info(`[3V3-KIN] sling-pass at ${Math.hypot(me.drib.vel.x, me.drib.vel.z).toFixed(1)} m/s`); }
           lastPasserWasMe = true;
+          latStart('pass', 'pass');   // CO-3: the ball is in flight this frame
           { const tick = passThrowClick(type); if (tick) SoundKit.play(tick.name, tick.opts); }   // hoops-items: no menu click on the throw (hoops.passThrowQuietOn); the catch is heard
           if (type === 'lob') { bannerFlash(ctx, 'LOB!', 500); mic?.expect({ moment: 'game.alleyoop' }); mic?.crowd('crowd.hype', 1); }   // THE MIC: the oop call decoded before the catch; the stands see it coming
           EffectsKit.burst(ctx.scene, me.char.root.position.add(new Vector3(0, 1.2, 0)), 'sparks');
@@ -2402,6 +2420,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const nearestFoePos = foes.reduce<Vector3 | null>((best, f) =>
           !best || Vector3.Distance(f.char.root.position, me.char.root.position) < Vector3.Distance(best, me.char.root.position)
             ? f.char.root.position : best, null);
+        if (!stickShot || meIntent.actionHeld > 0.02) latStart('shoot', 'shoot');   // CO-3 (the post hook off the stick is no Square press)
         squeezeAt = performance.now() / 1000; squeezeVel.copyFrom(me.drib.vel); tapRelease = null; hopRelease = null;   // H2e: the double tap reads this press
         // A+ P0: the gate measures a 3-D distance and the rim sits 3.05 m up — against RIM itself a floor-bound body can
         // NEVER be inside DUNK_RANGE (2.8 m), so the drive dunk had never fired in play (same bug 1v1 fixed in ade7c3f).
@@ -3210,6 +3229,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       me.drib.vel.scaleInPlace(0);
       return true;
     }
+    if (want && !posting) latStart('post', 'post');   // CO-3: the post-up hold starts this frame
     if (want !== posting) {
       posting = want;
       if (posting) { me.tree.hold('bball_post_up', { fadeSec: 0.12 }); SoundKit.play('whoosh', { pitch: 0.7, volume: 0.2 }); console.info('[3V3-MOVE] post up'); }
