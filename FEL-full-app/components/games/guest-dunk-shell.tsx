@@ -202,13 +202,15 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
       onClick={() => setClaimOpen(true)}
       className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#00E5FF]/40 px-5 py-2.5 font-mono text-xs text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/10"
     >
-      <Flame className="h-4 w-4" /> CLAIM YOUR ATHLETE — SAVE THIS RUN
+      <Flame className="h-4 w-4" /> MAKE YOUR ATHLETE
     </button>
   ) : null;
 
-  // The sheet. Sign-up opens in a NEW TAB (the guest cookie rides along, so the claim still lands
-  // on this run) and the sheet closes itself; this tab — the stage, the card, GO AGAIN — is never
-  // touched. KEEP DUNKING / ✕ / Esc / the backdrop all just close it.
+  // The sheet. Sign-up opens in a NEW TAB and the sheet closes itself; this tab — the stage, the
+  // card, GO AGAIN — is never touched. HONEST-CLAIM: the guest cookie rides along, but signup only
+  // closes the funnel on it (`app/api/signup/route.ts`); no score from this run reaches the account.
+  // So the copy promises future scores, never this run — until a real guest save ships.
+  // KEEP DUNKING / ✕ / Esc / the backdrop all just close it.
   const claimSheet = (
     <AnimatePresence>
       {claimOpen && (
@@ -222,7 +224,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
         >
           <motion.div
             role="dialog"
-            aria-label="Claim your athlete"
+            aria-label="Make your athlete"
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ type: 'spring', damping: 24 }}
@@ -237,9 +239,9 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
             >
               <X className="h-4 w-4" />
             </button>
-            <p className="fel-heading text-xl font-bold text-white">Claim your athlete</p>
+            <p className="fel-heading text-xl font-bold text-white">Make your athlete</p>
             <p className="mt-1 text-xs text-white/60">
-              Save this run, earn XP, climb the season track and challenge friends. Sign-up opens in a new tab — your contest stays right here.
+              Create an account to save future scores, earn XP, climb the season track and challenge friends. Sign-up opens in a new tab — your contest stays right here.
             </p>
             <a
               href={claimHref}
