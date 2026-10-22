@@ -1106,6 +1106,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       // IMPROVE (2026-10-06): a rematch starts clean — the clock and its queue (#6), no flight (#5), the HUD memo (#11), the hint (#1),
       // the pips (#10), the box (#4); the OPPONENT pick (#2) and the win rule (#3) are read for this run
       modeClock = 0; bannerUntil = 0; timers.length = 0; lastUpdateMs = -1; meFlightTick = null; foeFlightTick = null;
+      ctx.camDirector.holdAir(false);   // CAM-4: no flight, so no dunk framing held over from the last run
       hudMemo.clear(); hintShown = ''; hintAt = 0; hintPossession = null; pips = ''; box = emptyBox();
       knobs = ONEVONE_TIER[runTier()] ?? ONEVONE_TIER.pro;
       bumpStripChance = aiBumpStripChance(runTier()); bumpStripCooldown = bumpStripCooldownMs(runTier());   // OV75-1
@@ -2856,6 +2857,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (picked.flashy) ctx.camDirector.pulse(0.35, 0.4);
     console.info(`[1V1-DUNK] ${picked.label} (${picked.clip}) speed ${speedNow.toFixed(1)} lateral ${lateral01.toFixed(2)} contest ${(c.contested ? 1 : 0)} momentum ${mbus.score01.toFixed(2)}`);
     contact?.setAirborne('me', true);
+    ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker, no flip in the air
     // the flight's own clock: real time, FROZEN for the bump's hit-stop and slowed for BUMP_SLOW_SEC after it (the velocity kill)
     const trickWin = trickWindow(c.bumpK);   // a CONTACT dunk's window rides the bump; a clean one is fixed
     let flightMs = 0, handShift = 0, bumped = false, freezeMs = 0, slowMs = 0;
@@ -3013,6 +3015,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (k < 1) return;
       meFlightTick = null;   // IMPROVE (2026-10-06) #5: feet-down — the flight is done
       dunking = false; dunkFlight = null; meLandSec = LAND_SEC; driveContest = null; meReach?.set(0);
+      ctx.camDirector.holdAir(false);   // CAM-4: feet-down — a flip asked in the air starts now
       if (showtimeCam) { showtimeCam = false; ctx.camDirector.toggle(); ctx.camDirector.snapTo(me.root.position, RIM); }   // POLISH: a cut back, not a lerp from the side camera   // SHOWTIME: the follow camera comes back at feet-down
       putHud(ctx, { shotMeterT: 0 }); meter3d?.end('brick');   // a swat ends the flight with no verdict of its own
       contact?.setAirborne('me', false);

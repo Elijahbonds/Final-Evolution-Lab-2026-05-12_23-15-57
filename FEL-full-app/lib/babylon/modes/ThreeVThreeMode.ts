@@ -1046,6 +1046,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       ctx0 = ctx;
       // IMPROVE (2026-10-06): a fresh run's clock, HUD memo, hint, box score, swing and drive state — the closure outlives a run
       modeClock = 0; bannerUntil = 0; timers.length = 0; lastUpdateMs = -1; foeDriveTick = null; meFlightTick = null; foeFlightTick = null;
+      ctx.camDirector.holdAir(false);   // CAM-4: no flight, so no dunk framing held over from the last run
       hudMemo.clear(); hintShown = ''; hintAt = 0; hintDefence = null; box = emptyBox(); foeShotPoints = 2;
       foePass.active = false; foePassTo = null; foePassFrom = null; foePassTok = -1; foeSwings = 0; markColor = '';
       defenderBrains.length = 0; marks = []; reactives.length = 0; teamD.reset();   // (+ lane/hoops-round2: the lenses, the team defence)   // #16: a second run on this closure pushed three MORE brains, and the switch (length === 3) never ran again
@@ -2827,6 +2828,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // landed it, flushed it and scored it behind the pause card; a pause is now a gap (one frame of dt), the flight holds in the air
     let flightMs = 0, handShift = 0, bumped = false, freezeMs = 0, slowMs = 0;
     let familyPicked = !!force;   // H2e: the family by the stick at the takeoff (see 1v1)
+    ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker (the R stick is the trick stick up there)
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
       if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) me.tree.beat(picked3.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked3, flightTotal / 1000) }); return; }
@@ -2954,6 +2956,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (k < 1) return;
       meFlightTick = null;   // IMPROVE (2026-10-06) #4: feet-down — the flight is done
       dunking = false; dunkFlight = null; me.landSec = LAND_SEC; driveContest = null; meReach?.set(0);
+      ctx.camDirector.holdAir(false);   // CAM-4: feet-down
       if (showtimeCam) { showtimeCam = false; ctx.camDirector.toggle(); ctx.camDirector.snapTo(me.char.root.position, RIM); }   // POLISH: a cut back, not a lerp from the side camera   // SHOWTIME: the follow camera comes back
       putHud(ctx, { shotMeterT: 0 }); meter3d?.end('brick');   // a swat ends the flight with no verdict of its own
       me.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });   // G5: feet-down is the land crouch
