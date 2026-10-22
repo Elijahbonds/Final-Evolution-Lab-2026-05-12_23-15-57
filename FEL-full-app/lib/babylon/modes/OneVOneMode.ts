@@ -627,6 +627,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   let victimSlide: { dir: Vector3; left: number; mps?: number } | null = null;   // DUNK-FANATIC: the released victim slides clear of my landing   // SHOWTIME: the plant and the fall line, so he rides the flight
   let showtimePress = false, showtimeCam = false;
   let camSnapPending = false;   // POLISH: a reset asks the camera to cut, not chase
+  let camFlipPending = false;   // CAM-2: a ROLE change (offense <-> defense) asks for the flip — an orbit to the new side, not a cut
   let ring: PlayerRingHandle | null = null;   // PLAYER RING: who you are, and how much turbo is left   // SHOWTIME: SQUARE in the air (raw, so a pad, a key and a probe all reach it), and whether the side camera is on
   let spinClip = 'bball_spin';           // M9: the same machinery turns a PIVOT (a shorter sweep, no travel)
   let dunkGather: { kind: 'dunk' | 'poster' | 'standing'; t: number; at: number } | null = null;   // hoops-gather: a drive dunk's gather before its take-off
@@ -839,6 +840,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   function resetPositions(): void {
     if (hoopsFx?.deadBall(() => resetPositions())) return;   // vis-hoops-court: a replay of the possession's best moment first
     possessionToken++;
+    const roleChange = possession === 'defense';   // CAM-2: defense -> offense flips the camera; a make-it-take-it reset still cuts
     possession = 'mine'; carrying = true; shooting = false; dunking = false; defPhase = 'over';
     currentShot = null; myJumpAge = Infinity; meStunSec = 0; reachCooldown = 0; goaltendCalled = false; paintSec = 0;
     threat = { ...THREAT_IDLE }; stickHeld = 0; stickPeak = 0; burstArmed = false; jabEligible = false; spinGather = 0; posterVictim = null; victimSlide = null; foeReact = null; strongHand = STRONG_HAND_IDLE; tapRelease = null; hopRelease = null; foeStealReach.reset();   // #273: a showing reach ends with the possession
@@ -858,6 +860,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (!foeFloored) foeAnimTree.releaseHold();
     hud({ shotType: '', shotMeterT: 0 });   // IMPROVE (2026-10-06) #1: the hint follows the state (tickHint)
     camSnapPending = true;   // POLISH: the bodies moved metres — the camera CUTS to them on the next frame (it used to chase at ~60 m/s for ten frames, measured)
+    if (roleChange) { camSnapPending = false; camFlipPending = true; }   // CAM-2: …unless the role changed: then it ORBITS round to behind the new offense (flip() still cuts if the camera has no seat to orbit from)
   }
 
   /** POLISH (2026-09-17): banners race one channel — the latest flash owns the clear, so an older flash never wipes a newer banner.
@@ -2122,6 +2125,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // threw a windmill must not also swing the camera 90° off the rim at the moment you want to watch it.
         if (!dunking) ctx.camDirector.look(lookX, lookY, dt);
         if (camSnapPending) { camSnapPending = false; ctx.camDirector.snapTo(me.root.position, RIM); }
+        if (camFlipPending) { camFlipPending = false; ctx.camDirector.flip(me.root.position, RIM); }   // CAM-2
         ctx.camDirector.update(me.root.position, meDribble.vel, RIM);
       }
 
@@ -2492,6 +2496,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // threw a windmill must not also swing the camera 90° off the rim at the moment you want to watch it.
         if (!dunking) ctx.camDirector.look(lookX, lookY, dt);
         if (camSnapPending) { camSnapPending = false; ctx.camDirector.snapTo(me.root.position, look); }
+        if (camFlipPending) { camFlipPending = false; ctx.camDirector.flip(me.root.position, look); }   // CAM-2
         ctx.camDirector.update(me.root.position, meDribble.vel, look);
       }
 
@@ -2614,6 +2619,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   function startDefense(ctx: ModeContext, banner: string): void {
     if (hoopsFx?.deadBall(() => startDefense(ctx, banner))) return;   // vis-hoops-court: a replay of the possession's best moment first
     possessionToken++;
+    if (possession === 'mine') { camSnapPending = false; camFlipPending = true; }   // CAM-2: offense -> defense — the camera orbits round to behind you, looking at the new ball handler
     possession = 'defense'; carrying = false; shooting = false; dunking = false; currentShot = null;
     defPhase = 'check'; kitTheAttacker(); attacker.reset(); nerveTheAttacker(); gatherShown = false; riseShown = false; stepbackShown = false; goaltendCalled = false; paintSec = 0;
     threat = { ...THREAT_IDLE }; stickHeld = 0; stickPeak = 0; burstArmed = false; jabEligible = false; spinGather = 0; posterVictim = null; victimSlide = null; foeReact = null; strongHand = STRONG_HAND_IDLE; tapRelease = null; hopRelease = null; foeStealReach.reset();   // #273: a showing reach ends with the possession

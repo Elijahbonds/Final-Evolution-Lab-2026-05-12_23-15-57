@@ -290,7 +290,23 @@ const FRAMING_MIN_DISTANCE = 2.6;
  * this would silently stop being followed -- pass it normalised.
  */
 /** POLISH: the follow's orbit rate cap (rad/s) — ~0.29 m/frame at 8 m, a pan; the fitTwo bearing flip under the rim was 0.9 m/frame. */
-const MAX_BEARING_RATE = 2.2;
+export const MAX_BEARING_RATE = 2.2;
+/**
+ * CAM-2 (2026-10-21): the possession FLIP — an orbit round the subject on the ground plane, not a cut. Owner, Oct 20: "2k high is more
+ * my feel"; PM call: the flip is a short orbit. FLIP_SEC is UNMEASURED-TUNE (the 2K flip has not been frame-counted) — ESTIMATE [TUNE] —
+ * see CAM-2K-HIGH-SPEC. It is the shortest orbit that turns a full 180° without passing MAX_BEARING_RATE in any frame: π / 2.2 ≈ 1.43 s
+ * at full rate, plus FLIP_EASE_SEC for the ease in and the ease out (peak rate π / (1.6 − 0.15) ≈ 2.17 rad/s).
+ */
+export const FLIP_SEC = 1.6;
+/** CAM-2: the flip's ease in and ease out (s) — ESTIMATE [TUNE] — see CAM-2K-HIGH-SPEC. */
+export const FLIP_EASE_SEC = 0.15;
+/** A trapezoid orbit: share of the swing done at u (0..1) with an ease of r (share of the time) at each end. */
+function flipShare(u: number, r: number): number {
+  const k = clamp(u, 0, 1), e = clamp(r, 1e-3, 0.5), v = 1 / (1 - e);
+  if (k < e) return (v * k * k) / (2 * e);
+  if (k > 1 - e) return 1 - (v * (1 - k) * (1 - k)) / (2 * e);
+  return v * (k - e / 2);
+}
 const FOLLOW_VEL_MIN = 0.8;
 /** Clearance kept between the camera and whatever occludes it. */
 const OCCLUSION_MARGIN = 0.6;
@@ -589,7 +605,28 @@ export class CameraDirector {
     if (snap) this.camera.setTarget(subject.add(new Vector3(0, p.targetHeight, 0)));
   }
 
+  // ── POSSESSION FLIP (CAM-2, 2026-10-21) ──
+  // A role change (offense <-> defense) puts the follow's wanted seat on the other side of the subject. snapTo cut there; the
+  // follow alone chased the half-turn at whatever the lag's fraction gave it. `flip()` makes it one deliberate orbit: one way
+  // round (the bearing never turns back), on a FLIP_SEC schedule, never faster than MAX_BEARING_RATE in any frame. Radius and
+  // height ride the same schedule (not the follow lag, whose catch-up closed a 4 m radius gap at 0.7 m in the first frame), so
+  // the camera's path is one continuous spiral.
+  private flipState: { t: number; dur: number; sign: number; done: number; share: number } | null = null;
+  /** An orbit is running. */
+  get flipping(): boolean { return this.flipState !== null; }
+  /**
+   * Orbit to the new framing instead of cutting. Falls back to snapTo (and returns false) when the camera is within the framing
+   * minimum of the subject on the ground — the bodies moved under it, so there is no seat to orbit from.
+   */
+  flip(subject: Vector3, objective: Vector3 | null, durationS = FLIP_SEC): boolean {
+    const r = Math.hypot(this.camera.position.x - subject.x, this.camera.position.z - subject.z);
+    if (this.mode !== 'follow' || r < FRAMING_MIN_DISTANCE || !(durationS > 0)) { this.snapTo(subject, objective); return false; }
+    this.flipState = { t: 0, dur: durationS, sign: 0, done: 0, share: 0 };
+    return true;
+  }
+
   snapTo(subject: Vector3, objective: Vector3 | null): void {
+    this.flipState = null;   // a cut ends any orbit
     const cfg = this.effCfg();
     const back = objective
       ? subject.subtract(objective).normalize()
@@ -774,7 +811,35 @@ export class CameraDirector {
     // still settling) runs faster than settling in, which is what a broadcast operator does.
     const lag = this.followLag(cfg.lag, Vector3.Distance(finalPos, this.camera.position), tgtR > curR + 0.3 || this.lookLive);   // a live R look is a catch-up, never a settle (DUNK-LOOK-F04)
     let next: Vector3;
-    if (curR > 0.01 && tgtR > 0.01) {
+    const fl = this.flipState;
+    if (fl && curR > 0.01 && tgtR > 0.01) {
+      // CAM-2 FLIP: the bearing runs the orbit's schedule, one way round; the remaining turn is re-read each frame (the subject
+      // keeps moving), so the schedule tracks the live seat and still lands on it. Taken before the lag's direction lerp, which
+      // at an exact half-turn averages two opposite bearings to nothing and would walk the chord through the subject.
+      const cx = curX / curR, cz = curZ / curR, tx = tgtX / tgtR, tz = tgtZ / tgtR;
+      const frameDt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
+      const raw = Math.atan2(cx * tz - cz * tx, cx * tx + cz * tz);
+      if (fl.sign === 0) fl.sign = raw < 0 ? -1 : 1;
+      let left = fl.sign * raw;
+      if (left < -0.5) left += Math.PI * 2;   // the seat is still ahead, the way this orbit turns
+      left = Math.max(0, left);                // a hair past it: arrived
+      fl.t += frameDt;
+      const want = (fl.done + left) * flipShare(fl.t / fl.dur, FLIP_EASE_SEC / fl.dur);
+      const step = clamp(want - fl.done, 0, Math.min(left, MAX_BEARING_RATE * frameDt));
+      fl.done += step;
+      const a = fl.sign * step, ca = Math.cos(a), sa = Math.sin(a);
+      // radius and height: this frame's share of what is left of the schedule
+      const share = flipShare(fl.t / fl.dur, FLIP_EASE_SEC / fl.dur);
+      const k = fl.share >= 1 ? 1 : clamp((share - fl.share) / (1 - fl.share), 0, 1);
+      fl.share = share;
+      const r = curR + (tgtR - curR) * k;
+      next = new Vector3(
+        subject.x + (cx * ca - cz * sa) * r,
+        this.camera.position.y + (finalPos.y - this.camera.position.y) * k,
+        subject.z + (cx * sa + cz * ca) * r,
+      );
+      if ((fl.t >= fl.dur && left - step < 0.01) || fl.t > fl.dur * 2) this.flipState = null;   // landed (or overdue: the follow's own slew takes over)
+    } else if (curR > 0.01 && tgtR > 0.01) {
       let dx = (curX / curR) + ((tgtX / tgtR) - (curX / curR)) * lag;
       let dz = (curZ / curR) + ((tgtZ / tgtR) - (curZ / curR)) * lag;
       const dLen = Math.hypot(dx, dz);
