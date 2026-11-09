@@ -21,7 +21,7 @@ function textOf(node: ReactNode): string {
   }
   return '';
 }
-const drawn = (rows: ProfileRows, showName: boolean) => textOf(<ProgressCardImage card={card(rows)} opts={{ showName }} />);
+const drawn = (rows: ProfileRows, showName: boolean) => textOf(<ProgressCardImage card={card(rows)} opts={{ showName, showJump: true }} />);
 
 describe('the share image', () => {
   it('an adult who ticked their name: the name, the week, the numbers with arrows', () => {
