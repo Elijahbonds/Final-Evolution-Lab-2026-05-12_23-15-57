@@ -222,6 +222,11 @@ export async function ledgerWalletWithdraw(
 
 /**
  * Record a ladder LC prize: EXTERNAL → USER_WALLET (LC).
+ *
+ * LADDER-FINALIZE-BLOCK-1: NOT guarded on purpose. This writes only the legacy ledger (postTransaction), never a wallet
+ * balance (LC lives in the wallet since 2026-09-04; the live payout is applyLc, which refuses LADDER_PRIZE while paused),
+ * and no route calls it today (its only caller is the scripts/m2-tests.ts T7/T8 rollback suite). L5: before ANY route
+ * calls this, add the paused-payouts guard here (`if (!ladderPayoutsAllowed()) throw …`, lib/ladder-payouts.ts).
  */
 export async function ledgerLadderPrize(
   db: DbClient,

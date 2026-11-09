@@ -39,6 +39,7 @@ import {
   type WalletCurrency,
 } from './reward-rules';
 import { getSku, NOT_ON_SALE } from './catalog';
+import { ladderPayoutsAllowed, LADDER_PAYOUTS_PAUSED } from '../ladder-payouts';
 import { postLc } from '../ledger';
 import { payloadHash, validateDunkAttempt } from './validation';
 import { refundDeadBuysOnRead, type DeadBuyCredit } from './dead-buy-refunds';
@@ -48,7 +49,7 @@ import { dailyKey, isReservedDailyKey, ptDayBounds } from './dailyKey';
 type Db = PrismaClient | Prisma.TransactionClient;
 
 export class WalletError extends Error {
-  constructor(public code: 'INSUFFICIENT_FUNDS' | 'UNKNOWN_SKU' | 'NOT_ON_SALE' | 'SHARD_PURCHASE_FORBIDDEN' | 'RULE_INACTIVE' | 'RULE_NOT_FOUND' | 'INVALID_AMOUNT' | 'REPLAYED_KEY', message?: string) {
+  constructor(public code: 'INSUFFICIENT_FUNDS' | 'UNKNOWN_SKU' | 'NOT_ON_SALE' | 'SHARD_PURCHASE_FORBIDDEN' | 'RULE_INACTIVE' | 'RULE_NOT_FOUND' | 'INVALID_AMOUNT' | 'REPLAYED_KEY' | 'LADDER_PAYOUTS_PAUSED', message?: string) {
     super(message ?? code);
     this.name = 'WalletError';
   }
@@ -768,6 +769,9 @@ export interface ApplyLcArgs {
 export interface ApplyLcResult { entryId: string; delta: number; balanceAfter: number; replayed: boolean }
 
 export async function applyLc(db: Db, a: ApplyLcArgs): Promise<ApplyLcResult> {
+  // LADDER-FINALIZE-BLOCK-1 (L1): no ladder prize is credited by ANY caller while payouts are paused (lib/ladder-payouts.ts),
+  // before anything is read or written — the route's own gate is not the only line.
+  if (a.reasonCode === 'LADDER_PRIZE' && a.delta > 0 && !ladderPayoutsAllowed()) throw new WalletError('LADDER_PAYOUTS_PAUSED', LADDER_PAYOUTS_PAUSED.body.message);
   if (!Number.isFinite(a.delta) || a.delta === 0 || Math.round(a.delta) !== a.delta) throw new WalletError('INVALID_AMOUNT', `lc delta must be a non-zero integer, got ${a.delta}`);
   const prior = await (db as any).walletLedgerEntry.findUnique({ where: { idempotencyKey: a.idempotencyKey } });
   if (prior) {
