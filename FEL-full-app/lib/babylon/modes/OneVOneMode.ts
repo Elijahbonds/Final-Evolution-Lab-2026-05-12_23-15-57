@@ -126,7 +126,7 @@ import {
   type ThreatState,
 } from '../core/TripleThreat';   // the stance the half-court game starts from
 import {
-  dunkKindFor, isContactDunk, posterPlant, posterFall, contactBanner, contactHitStopMs, POSTER_RELEASE_K, apexRead, APEX_RECHECK_K,
+  dunkKindFor, isContactDunk, posterPlant, posterFall, contactBanner, contactHitStopMs, POSTER_RELEASE_K, apexRead, APEX_RECHECK_K, apexRecheckOn,
 } from '../core/ContactDunk';   // dunked ON, not dunked beside
 import { ballVsBodies, resolvePickup, bobbleVelocity, boardOutcome, ballOutOfPlay, HOOPS_BALL_BOUNDS, type BodyRef } from '../core/LooseBall';   // and somebody has to go and get it
 import { isTipInEligible, tipInMakeChance } from '../core/TipIn';   // HOOPS-10PHASE-2 phase 8: the tip-in
@@ -2951,7 +2951,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       // BS-11: THE APEX RE-READ — nobody in the drive at the takeoff, but a body that got under the rim during the flight is
       // dunked ON, not beside: the contest is read again from the apex with where he is now, and the bump below takes it from here
-      if (!apexDone && k >= APEX_RECHECK_K) {
+      // (off by default: feel knob hoops.apexRecheckOn = 0 keeps the takeoff's read, as before)
+      if (!apexDone && k >= APEX_RECHECK_K && apexRecheckOn()) {
         apexDone = true;
         const nowPos = foeStunSec > 0 || foeFloored || dummyFoe ? null : foe.root.position;
         const a = c.bumpK === null && !bumped && !swatted ? contestDrive(me.root.position, landing, nowPos, nowPos ? foeVelLast : null, kind === 'standing' ? 'dunk' : kind) : null;

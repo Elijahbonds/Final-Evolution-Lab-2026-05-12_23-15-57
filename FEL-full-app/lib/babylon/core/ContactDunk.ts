@@ -14,6 +14,7 @@
 // Pure maths on Vector3 only, so the geometry is testable without a scene.
 
 import { Vector3 } from '@babylonjs/core';
+import { feel } from '../../feel-panel/feel';   // BS-11: feel knob hoops.apexRecheckOn (lib/feel-panel/knobs.ts)
 
 /** What kind of dunk the contact makes this. */
 export type ContactDunkKind =
@@ -143,3 +144,12 @@ export function apexRead(takeoff: ContactRead, atApex: ContactRead): ContactRead
 
 /** The apex on the drive dunk's clock: driveDunkY is sin(k·π), so the top of the flight is half way. */
 export const APEX_RECHECK_K = 0.5;
+
+/**
+ * BS-11 switch (feel knob `hoops.apexRecheckOn`, lib/feel-panel/knobs.ts). OFF by default (0): the contact is read once,
+ * at the takeoff, exactly as before. 1: the 1v1 flight also re-reads it at the apex (APEX_RECHECK_K). Owner's call to turn on.
+ */
+export const APEX_RECHECK_ON = 0;
+export function apexRecheckOn(): boolean {
+  return feel('hoops.apexRecheckOn', APEX_RECHECK_ON) >= 0.5;
+}
