@@ -11,6 +11,7 @@
 // claims. No biomechanical statistics are fabricated — the only numbers shown
 // are the ones the engine actually computes for this session.
 
+import { mirrorScreenSure } from '@/lib/results/trust';
 import { REVIEW_COPY, levelWord, repsLine } from '@/lib/cue-style/review';
 import { MOVEMENT_NAMES } from '@/lib/cue-style/names';   // CUE-REWRITE: the review cards' words
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -1059,14 +1060,14 @@ export function MirrorHarness({
           <Link
             href="/train"
             aria-label="Back to Train"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.03]
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.03]
                        text-white/55 transition-colors hover:border-white/25 hover:text-white"
           >
             <ArrowLeft className="h-[18px] w-[18px]" />
           </Link>
           <div className="min-w-0">
             <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">The Mirror</p>
-            <h1 className="fel-heading truncate text-[22px] font-black leading-none tracking-tight text-white md:text-[26px]">
+            <h1 className="fel-heading truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight text-white md:text-[26px]">
               {PATTERN_TITLE[pattern]}
             </h1>
           </div>
@@ -1550,6 +1551,10 @@ export function MirrorHarness({
                     is listed as not read ("Score 78 · from 5 of 6 checks read" · "Head float · not read") */}
                 {scoreLine(screenSummary) && (
                   <p className="mt-4 text-[13px] font-semibold leading-relaxed text-white/80" data-score-line>{scoreLine(screenSummary)}</p>
+                )}
+                {scoreLine(screenSummary) && (
+                  // EVERY-SCREEN P4: how the score was read, and how sure (lib/results/trust.ts, recorded fixtures)
+                  <p className="mt-1 text-[16px] leading-snug text-white/70" data-score-sure><span className="text-white/85">{mirrorScreenSure().method}.</span> {mirrorScreenSure().sure}</p>
                 )}
                 {notReadLines(screenSummary).length > 0 && (
                   <ul className="mt-1 text-[12.5px] leading-relaxed text-white/55" data-not-read>

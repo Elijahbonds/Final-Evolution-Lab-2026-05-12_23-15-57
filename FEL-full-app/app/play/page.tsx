@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import { ArrowUpFromLine, Camera, ScanLine, Swords, Users } from 'lucide-react';
+import { ArrowUpFromLine, Camera, MapPin, ScanLine, Swords, Users } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { TabPage } from '@/components/shell/tab-page';
@@ -19,6 +19,11 @@ import { prisma } from '@/lib/db';
 import { t } from '@/lib/i18n';
 import { MEASURE_VERTICAL_HREF } from '@/lib/vertical/door';
 import { FULL_SCREEN_HREF } from '@/lib/screen-easy/door';
+// BINJGB-SHELF-1 (OQ-8): the quiet Homebrew Shelf row — server-gated (flag AND titles > 0 AND 13+); v1 has no titles, so never
+import { homebrewRowFor } from '@/lib/binjgb/hubRow';
+import { HomebrewShelfRow } from '@/components/binjgb/homebrew-row';
+// VENICE V1 (owner 2026-11-17): the Venice door — walk the courts; every game is still one tap on the shelf below
+import { veniceDoorOn, VENICE_DOOR_HREF } from '@/lib/adventure/venice/door';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,9 +33,13 @@ export default async function PlayPage() {
   if (!session) redirect(loginPath('/play'));
   const me = (session.user as { id?: string } | undefined)?.id;
   const todayCard = me ? await todayCardFor(prisma, me) : null;
+  const homebrewRow = await homebrewRowFor(me);
   // The week card is not on Play any more: it is Profile's one primary and sits on Train (P4 follow-up, 2026-10-27).
   // PREMIUM-UI P4 (2026-10-27): the Venice court at golden hour full-bleed, the shelf's promise in one line, and ONE
-  // primary — the Prove It dunk duel, the flagship, docked where a thumb is. Couch and Versus are two quiet doors beside it.
+  // primary — the Prove It dunk duel, the flagship. Couch and Versus are two quiet doors beside it.
+  // FLOAT-COVERS (2026-11-12): the primary flows in the hero's action row instead of docking, as on Profile. Docked, it
+  // floated over the first screen on a phone: the "Ones" tile at 100 % text, the Couch and Versus doors at 150 %. Same
+  // label, the same full-width pill on a phone (the wrapper keeps the dock's width), the same tap target.
   return (
     <TabPage
       eyebrow={t('play.eyebrow')}
@@ -41,13 +50,16 @@ export default async function PlayPage() {
         imagePosition: '50% 38%',
         primary: (
           // DUNK-LOOP-HANDSFREE: one obvious way into the camera-forward Prove It flow.
-          <PrimaryCta href="/play/dunkduel" docked data-testid="play-dunk-session-entry" icon={<Camera aria-hidden className="h-5 w-5" />}>
-            {t('play.proveIt')}
-          </PrimaryCta>
+          <div className="w-full max-w-md md:w-auto [&>a]:w-full md:[&>a]:w-auto">
+            <PrimaryCta href="/play/dunkduel" data-testid="play-dunk-session-entry" icon={<Camera aria-hidden className="h-5 w-5" />}>
+              {t('play.proveIt')}
+            </PrimaryCta>
+          </div>
         ),
         chips: (
           <>
             {/* MULTIPLAYER (2026-10-06): the couch — one screen, phones and pads, friends join by QR. */}
+            {veniceDoorOn() && <Chip href={VENICE_DOOR_HREF} prefetch={false} testId="play-venice-entry" icon={<MapPin aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.venice')}</Chip>}
             <Chip href="/play/party" testId="play-party-entry" icon={<Users aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.couch')}</Chip>
             <Chip href="/multiplayer" icon={<Swords aria-hidden className="h-4 w-4 text-fel-crimson" />}>{t('play.versus')}</Chip>
             {/* VERTICAL-EASY (2026-10-27): the one front door to measuring a vertical, one tap from the signed-in home */}
@@ -60,6 +72,7 @@ export default async function PlayPage() {
     >
       <TodayCard view={todayCard} />
       <PlayShelf />
+      <HomebrewShelfRow show={homebrewRow} />
       <VenueStrip />
       <div className="mt-10 empty:mt-0"><SeasonPassTrack /></div>
       <DoorsRow tab="play" />
