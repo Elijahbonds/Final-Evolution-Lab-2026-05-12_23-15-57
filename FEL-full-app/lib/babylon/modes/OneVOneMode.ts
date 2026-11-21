@@ -265,6 +265,7 @@ import {   // IMPROVE (2026-10-06) #1 #2 #3 #4 #10: the pure rules (onevoneRules
   ONEVONE_TIER, attackerPatience, winRule, gameWinner, onePointAway, winBy2Requested, readWinBy2Pick, type WinRule,
   hintFor, hintSwap, pushPip, emptyBox,
 } from './onevoneRules';
+import { camFlipOn, camDunkHoldOn } from '../core/CameraDirector';   // CAM-2 / CAM-4 switches, off by default
 
 /** Exported so hoop-alignment-tests can check it against the venue's hoop. */
 export const RIM = new Vector3(0, RIM_HEIGHT_M, -0.6);
@@ -860,7 +861,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (!foeFloored) foeAnimTree.releaseHold();
     hud({ shotType: '', shotMeterT: 0 });   // IMPROVE (2026-10-06) #1: the hint follows the state (tickHint)
     camSnapPending = true;   // POLISH: the bodies moved metres — the camera CUTS to them on the next frame (it used to chase at ~60 m/s for ten frames, measured)
-    if (roleChange) { camSnapPending = false; camFlipPending = true; }   // CAM-2: …unless the role changed: then it ORBITS round to behind the new offense (flip() still cuts if the camera has no seat to orbit from)
+    if (roleChange && camFlipOn()) { camSnapPending = false; camFlipPending = true; }   // CAM-2: …unless the role changed: then it ORBITS round to behind the new offense (flip() still cuts if the camera has no seat to orbit from)
   }
 
   /** POLISH (2026-09-17): banners race one channel — the latest flash owns the clear, so an older flash never wipes a newer banner.
@@ -2620,7 +2621,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   function startDefense(ctx: ModeContext, banner: string): void {
     if (hoopsFx?.deadBall(() => startDefense(ctx, banner))) return;   // vis-hoops-court: a replay of the possession's best moment first
     possessionToken++;
-    if (possession === 'mine') { camSnapPending = false; camFlipPending = true; }   // CAM-2: offense -> defense — the camera orbits round to behind you, looking at the new ball handler
+    if (possession === 'mine' && camFlipOn()) { camSnapPending = false; camFlipPending = true; }   // CAM-2: offense -> defense — the camera orbits round to behind you, looking at the new ball handler
     possession = 'defense'; carrying = false; shooting = false; dunking = false; currentShot = null;
     defPhase = 'check'; kitTheAttacker(); attacker.reset(); nerveTheAttacker(); gatherShown = false; riseShown = false; stepbackShown = false; goaltendCalled = false; paintSec = 0;
     threat = { ...THREAT_IDLE }; stickHeld = 0; stickPeak = 0; burstArmed = false; jabEligible = false; spinGather = 0; posterVictim = null; victimSlide = null; foeReact = null; strongHand = STRONG_HAND_IDLE; tapRelease = null; hopRelease = null; foeStealReach.reset();   // #273: a showing reach ends with the possession
@@ -2857,7 +2858,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (picked.flashy) ctx.camDirector.pulse(0.35, 0.4);
     console.info(`[1V1-DUNK] ${picked.label} (${picked.clip}) speed ${speedNow.toFixed(1)} lateral ${lateral01.toFixed(2)} contest ${(c.contested ? 1 : 0)} momentum ${mbus.score01.toFixed(2)}`);
     contact?.setAirborne('me', true);
-    ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker, no flip in the air
+    if (camDunkHoldOn()) ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker, no flip in the air
     // the flight's own clock: real time, FROZEN for the bump's hit-stop and slowed for BUMP_SLOW_SEC after it (the velocity kill)
     const trickWin = trickWindow(c.bumpK);   // a CONTACT dunk's window rides the bump; a clean one is fixed
     let flightMs = 0, handShift = 0, bumped = false, freezeMs = 0, slowMs = 0;

@@ -235,6 +235,7 @@ import { StickFrame } from '../core/StickFrame';   // lane/move-feel-2: a held s
 
 /** Exported so hoop-alignment-tests can check it against the venue's hoop. */
 export const RIM = new Vector3(0, RIM_HEIGHT_M, -0.6);
+import { camDunkHoldOn } from '../core/CameraDirector';   // CAM-2 / CAM-4 switches, off by default
 /** The rim's point on the floor — what a drive's range is measured against (see the checkDriveDunk call). */
 const RIM_FLOOR = new Vector3(RIM.x, 0, RIM.z);
 /** HOOPS-MOVE-KIT-B M12: the backboard hangs behind the ring and faces the court (+z). */
@@ -2828,7 +2829,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // landed it, flushed it and scored it behind the pause card; a pause is now a gap (one frame of dt), the flight holds in the air
     let flightMs = 0, handShift = 0, bumped = false, freezeMs = 0, slowMs = 0;
     let familyPicked = !!force;   // H2e: the family by the stick at the takeoff (see 1v1)
-    ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker (the R stick is the trick stick up there)
+    if (camDunkHoldOn()) ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker (the R stick is the trick stick up there)
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
       if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) me.tree.beat(picked3.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked3, flightTotal / 1000) }); return; }

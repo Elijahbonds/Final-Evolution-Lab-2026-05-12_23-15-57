@@ -300,6 +300,15 @@ export const MAX_BEARING_RATE = 2.2;
 export const FLIP_SEC = 1.6;
 /** CAM-2: the flip's ease in and ease out (s) — ESTIMATE [TUNE] — see CAM-2K-HIGH-SPEC. */
 export const FLIP_EASE_SEC = 0.15;
+/**
+ * Off-by-default switches (feel knobs, lib/feel-panel/knobs.ts), rebuilt 2026-11-20: the modes ask for the CAM-2 flip and the
+ * CAM-4 air hold only when these read on. 0 (the default) keeps the camera exactly as on main: a role change cuts / chases,
+ * and a dunk's flight is followed as before.
+ */
+export const CAM_FLIP_ON = 0;
+export const CAM_DUNK_HOLD_ON = 0;
+export function camFlipOn(): boolean { return feel('hoops.camFlipOn', CAM_FLIP_ON) >= 0.5; }
+export function camDunkHoldOn(): boolean { return feel('hoops.camDunkHoldOn', CAM_DUNK_HOLD_ON) >= 0.5; }
 /** A trapezoid orbit: share of the swing done at u (0..1) with an ease of r (share of the time) at each end. */
 function flipShare(u: number, r: number): number {
   const k = clamp(u, 0, 1), e = clamp(r, 1e-3, 0.5), v = 1 / (1 - e);
