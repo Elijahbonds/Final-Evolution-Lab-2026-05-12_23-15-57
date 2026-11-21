@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
 import { Maximize2, Minimize2, ArrowLeft, Loader2 } from 'lucide-react';
+import { GAME_LOADING } from '@/components/games/game-loading';
 import type { PrqGrade } from '@/lib/prq';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
 import { PhysicalGamepadPoller } from '@/lib/gamepad-bridge';
@@ -19,6 +20,7 @@ import { ReplayInPlaceContext } from './replay-in-place';
 import { BodyControl } from './body-control';
 import { GraphicsToggle } from './graphics-toggle';
 import { PauseButton } from './pause-button';   // gameplay-clean: a pause a thumb can reach (ESC → START, every harness mode)
+import { PageDiagnostics } from './page-diagnostics';
 import { GameCaptureHud } from '@/components/capture/game-capture-hud';
 import { LearnWhileYouWait } from '@/components/learn/learn-while-you-wait';
 import type { SessionTallies } from '@/lib/game-systems';
@@ -35,6 +37,8 @@ import { feelOverridesUsed } from '@/lib/feel-panel/feel';   // feel-panel lane 
 import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dance-extras-2
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the results card's door to the party room
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
+import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder phase B
+import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
 import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
@@ -127,7 +131,7 @@ export function GameShell(props: {
   gameProps?: Record<string, unknown>;
 }) {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#050505]"><Loader2 className="h-8 w-8 animate-spin text-[#00E5FF]" /></div>}>
+    <Suspense fallback={<div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#050505]"><Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" /><p className="text-[16px] text-white/60">{GAME_LOADING}</p></div>}>
       <GameShellInner {...props} />
     </Suspense>
   );
@@ -149,6 +153,9 @@ function GameShellInner({
   gameProps?: Record<string, unknown>;
 }) {
   const router = useRouter();
+  // venice-v1: a game opened from a Venice court leaves back to that court (lib/adventure/venice/hubReturn); else /play, as before
+  const [leaveHref, setLeaveHref] = useState('/play');
+  useEffect(() => { try { setLeaveHref(veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
   const searchParams = useSearchParams();
   const storyNodeId = searchParams.get('story');
   const signatureFlag = searchParams.get('signature');
@@ -707,11 +714,14 @@ function GameShellInner({
             Wrapped, a phone gets two rows: Home · title · BODY, then PRQ · graphics · full screen (measured natural widths
             75 + 108 + 76 and 166 + 118 + 32). BODY comes before the PRQ badge for that split; nothing is shortened. */}
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+          {/* VENICE (improvement pass phase 1): a game opened from a Venice court goes back to that court from here too
+              (the splash shows this header, not the stage's corner button); every other game keeps Home. */}
           <Link
-            href="/"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF]"
+            href={leaveHref === '/play' ? '/' : leaveHref}
+            data-testid="game-header-back"
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF] min-h-11"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Home
+            <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : 'Venice'}
           </Link>
           <div className="min-w-0">
             <h1 className="fel-heading text-xl font-bold leading-none text-white">{title}</h1>
@@ -724,26 +734,30 @@ function GameShellInner({
             <PauseButton />
             <BodyControl />
           </div>
-          {profile && (
+          {/* EVERY-SCREEN P2: the badge's place is held while the profile loads (it arrived late and the wrapped row
+              moved under it: layout shift on every game screen) */}
+          {profile ? (
             <span
               className="whitespace-nowrap rounded-md border px-2.5 py-1 font-mono text-xs"
               style={{ borderColor: `${profile.display.color}55`, color: profile.display.color }}
             >
               {profile.display.badge}
             </span>
-          )}
+          ) : <span aria-hidden className="invisible whitespace-nowrap rounded-md border px-2.5 py-1 font-mono text-xs">PRQ — · NOT MEASURED</span>}
           <GraphicsToggle />   {/* visual-foundation: Auto / Performance / Quality, applied on the next load */}
-          {fsAvailable && (
+          {/* EVERY-SCREEN P2: 44 px, and its place held until the browser says whether full screen exists (it appeared
+              after the first paint and moved the row) */}
+          {fsAvailable ? (
             <button
               type="button"
               onClick={onFullscreen}
               aria-label={fsOn ? 'Leave full screen' : 'Full screen'}
-              className="grid h-8 w-8 place-items-center rounded-md border border-white/10 text-white/50
+              className="grid h-11 w-11 place-items-center rounded-md border border-white/10 text-white/50
                          transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF]"
             >
               {fsOn ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
-          )}
+          ) : <span aria-hidden className="h-11 w-11" />}
         </div>
       </header>
 
@@ -763,9 +777,9 @@ function GameShellInner({
           <div data-game-chrome data-fel-corner className="pointer-events-none absolute right-2 top-2 z-30 flex items-center gap-1.5">
             <PauseButton />
             <Link
-              href="/play"
+              href={leaveHref}
               aria-label="Leave the game"
-              className="pointer-events-auto grid h-9 w-9 place-items-center rounded-lg border border-white/15
+              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-white/15
                          bg-black/50 text-white/70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -776,7 +790,7 @@ function GameShellInner({
                 type="button"
                 onClick={onFullscreen}
                 aria-label={fsOn ? 'Leave full screen' : 'Full screen'}
-                className="pointer-events-auto grid h-9 w-9 place-items-center rounded-lg border border-white/15
+                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-white/15
                            bg-black/50 text-white/70 backdrop-blur-md transition-colors hover:text-white fel-chrome-glass"
               >
                 {fsOn ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -791,14 +805,18 @@ function GameShellInner({
           </div>
         )}
         {profile ? (
-          <ReplayInPlaceContext.Provider value={registerReplay}>
-            <ThreeDErrorBoundary key={gameKey}>
-              <Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
-            </ThreeDErrorBoundary>
-          </ReplayInPlaceContext.Provider>
+          <>
+            <PageDiagnostics mode={mode} active={!isBabylon(mode) && !result} />
+            <ReplayInPlaceContext.Provider value={registerReplay}>
+              <ThreeDErrorBoundary key={gameKey}>
+                <Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
+              </ThreeDErrorBoundary>
+            </ReplayInPlaceContext.Provider>
+          </>
         ) : !unreachable ? (
-          <div className="flex h-[60vh] items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#00E5FF]" />
+          <div role="status" className="flex h-[60vh] flex-col items-center justify-center gap-3">
+            <Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#00E5FF]" />
+            <p className="text-[16px] text-white/60">{GAME_LOADING}</p>
           </div>
         ) : null}
 
@@ -833,6 +851,8 @@ function GameShellInner({
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
               sideCards={<>{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}
+              /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
+              extraActions={resultsAction(mode, typeof window !== 'undefined' ? window.location.search : '')}
             />
           )}
         </AnimatePresence>

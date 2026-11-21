@@ -3,6 +3,7 @@
 // alone: Squad gate 3), the stop line and the "Have a parent open this" card. No hooks, no client state: the results
 // view, the lane page, the privacy page and the tests all render these.
 import Link from 'next/link';
+import { notice } from '@/lib/every-screen/notices';
 import type { ReactNode } from 'react';
 import { AlertOctagon, AlertTriangle, ArrowLeft, CheckCircle2, CircleDashed, Eye, EyeOff, Users } from 'lucide-react';
 import { BAND_WORDS, type BandWord } from '@/lib/screen/PROPOSED-thresholds';
@@ -77,7 +78,7 @@ export const EarlyTag = () => (
 
 /** "If anything hurts, stop." Under DISCLAIMER on the results and the program page (owner, 2026-09-29; S-13). */
 export const StopLine = ({ className = 'text-[16px] text-white/70' }: { className?: string }) => (
-  <p data-stop-line className={className}>{STOP_LINE}</p>
+  <p {...notice('medical')} data-stop-line className={className}>{STOP_LINE}</p>
 );
 
 /**
@@ -106,7 +107,9 @@ export function ScreenFrame({ children, right, back = SCREEN_HOME, title = 'Quic
     // PREMIUM-UI P6 (2026-10-27): the frame on the design system's ink and glow; the system font stays (gate 1)
     <div data-screen-frame className="relative min-h-screen bg-fel-bg text-white [background-image:var(--fel-page-glow)]" style={{ fontFamily: SYSTEM_FONT_STACK }}>
       <div className="relative mx-auto max-w-[560px] px-4 pb-10 pt-3">
-        <header className="mb-3 flex items-center gap-3">
+        {/* EVERY-SCREEN P7: the title keeps 12rem; on a phone, Flip camera and Voice drop to their own row instead of squeezing
+            "FREE MOVEMENT CHECK / Quick Screen" to "Quick…" (the rig's phase-6 picture) */}
+        <header className="mb-3 flex flex-wrap items-center gap-3">
           {typeof back === 'function' ? (
             <button type="button" onClick={back} data-back aria-label="Back one step" className={arrow}>
               <ArrowLeft className="h-[18px] w-[18px]" />
@@ -116,9 +119,9 @@ export function ScreenFrame({ children, right, back = SCREEN_HOME, title = 'Quic
               <ArrowLeft className="h-[18px] w-[18px]" />
             </Link>
           )}
-          <div className="min-w-0">
+          <div className="min-w-[12rem] flex-1">
             <p className="text-[16px] font-bold uppercase tracking-[0.18em] text-[#00E5FF]">Free movement check</p>
-            <h1 className="truncate text-[22px] font-black leading-none tracking-tight">{title}</h1>
+            <h1 className="truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight">{title}</h1>
           </div>
           {right ? <div className="ml-auto">{right}</div> : null}
         </header>

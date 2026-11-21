@@ -3,13 +3,14 @@
 // cycle. Modes spawning a BARE hero (no tint/skinTone chosen) get the player's
 // saved look applied automatically; explicit colors always win (rivals/NPCs).
 
-import { applyHairStyle } from './hairStyles';
+import { applyHairStyle, applyCoachHairHide } from './hairStyles';
+import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
-import type { Material } from '@babylonjs/core';
+import type { Material, Mesh } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
 import type { AccessoryId } from './accessories';
 import { wearPlayerAccessories } from './playerAccessories';
@@ -43,6 +44,15 @@ export function cloneForTint(m: TintMat, name: string): TintMat | null {
     clone.bumpTexture?.dispose();
     clone.bumpTexture = m.bumpTexture;
   }
+  // kit-tight: a texture made in memory (the short's inseam panel, inseamShade.ts) has no url, so a deep copy comes out blank:
+  // the clone shares it, as it shares the weave
+  for (const slot of ['albedoTexture', 'lightmapTexture'] as const) {
+    const t = (m as unknown as Record<string, { metadata?: { felShareOnClone?: boolean } } | null | undefined>)[slot];
+    if (!clone || !t?.metadata?.felShareOnClone) continue;
+    const c = clone as unknown as Record<string, { dispose(): void } | null | undefined>;
+    if (c[slot] !== t) c[slot]?.dispose();
+    (clone as unknown as Record<string, unknown>)[slot] = t;
+  }
   return clone;
 }
 import type { SpawnedCharacter } from './CharacterLibrary';
@@ -51,6 +61,7 @@ import { proportionsFromFrame, type HeroBodyKind } from './heroBody';
 import { playContextOf, playScales } from './playFrame';
 import { recordPlayScale } from './playFramePoint';
 import { boneNode } from '../anim/boneLookup';
+import { clearJerseyPrint, decalTopOf, jerseyDecalsOn, scheduleJerseyPrint } from './jerseyDecals';
 import {
   defaultFace, defaultJersey, sanitizeJersey, getWearable,
   type FaceConfig, type WearableSlot, type JerseyConfig,
@@ -126,6 +137,8 @@ export async function resolveIdentity(force = false): Promise<PlayerIdentity> {
     // TEENS (owner decision 2026-10-06, "Every mode, device only"): a lookLocal player's row holds only the catalog
     // defaults, so their look comes from the device copy — read here, never sent anywhere (lib/creator/look/slots.ts).
     const local = closet?.lookLocal === true && TEEN_DEVICE_LOOK_EVERYWHERE ? readLocalLook() : null;
+    // DEMO-MODELS-1: the server's demo-model settings ride on this answer (absent = all off, as live)
+    setDemoModelFlags(demoModelFlagsFrom(heroBody?.demo));
     const id = identityFrom(closet, heroBody, local);
     if (gen === generation) { cached = id; cachedSignedOut = signedOut; }
     return id;
@@ -135,7 +148,7 @@ export async function resolveIdentity(force = false): Promise<PlayerIdentity> {
 }
 
 /** What /api/v1/hero-body answers. */
-export interface HeroBodyAnswer { body?: HeroBodyKind; frame?: Record<string, unknown> | null; palette?: PaletteOverrides | null; scanOwned?: boolean }
+export interface HeroBodyAnswer { body?: HeroBodyKind; frame?: Record<string, unknown> | null; palette?: PaletteOverrides | null; scanOwned?: boolean; demo?: unknown }
 
 /**
  * The identity from the two answers (pure: resolveIdentity's fetches feed it; tests drive it directly).
@@ -316,9 +329,11 @@ export function applyIdentity(
   // can fit the body it hides the baked Hair_* nodes applyHairStyle just chose; elsewhere (the scan, a roster body) that
   // node stays. A hood up or a helmet part takes the hair off; worn headwear presses tall hair down. On a 'body' apply the
   // doc's clothes and parts are not built, so they cover nothing.
-  syncHair(spawn, resolveHair(id.face, doc, hidden), {
-    cover: hairCover(parts === 'full' ? doc : null, parts === 'full' ? { accessories: id.accessories, wornParts: id.wornParts } : {}),
-  });
+  const cover = hairCover(parts === 'full' ? doc : null, parts === 'full' ? { accessories: id.accessories, wornParts: id.wornParts } : {});
+  syncHair(spawn, resolveHair(id.face, doc, hidden), { cover });
+  // DEMO-MODELS-1: the coach body's own hair node (CoachHair_*, which applyHairStyle never matches) takes the same hide paths: Bald,
+  // a doc that hides the hair or the head, a raised hood or a helmet. A no-op on every body without one.
+  applyCoachHairHide(spawn.meshes, id.face.hairStyle === 'Bald' || hidden.hair || hidden.head || cover === 'hide');
   watchReadiness(spawn);
   if (parts === 'body') return;
   // 3) Wardrobe palette — jersey/shorts/shoes tints by mesh/material slot name. The doc's colours win (a no-op when
@@ -329,7 +344,16 @@ export function applyIdentity(
   tintSlot(spawn, ['shoe', 'sneaker', 'boot'], palette.shoes);
   // 4) Jersey ID plate on the back — applied for 'body' too: a team-tinted
   //    hero still wears the player's own number.
-  if (id.jersey && (id.jersey.name || id.jersey.number > 0)) attachJerseyPlate(spawn, id.jersey, palette.accent);
+  //    lane/kit-numbers: a court jersey with decal UVs prints the number and name ON the cloth instead (jerseyDecals.ts,
+  //    kit.jerseyDecals), on an idle turn — never in this apply, which runs on every Creator edit
+  const printTop = jerseyDecalsOn() ? decalTopOf(spawn.meshes) : null;
+  if (printTop) {
+    removeJerseyPlate(spawn);
+    void scheduleJerseyPrint(printTop, id.jersey ?? defaultJersey(), palette.jersey, spawn.root.getScene());
+  } else {
+    for (const m of spawn.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) clearJerseyPrint(m as Mesh);
+    if (id.jersey && (id.jersey.name || id.jersey.number > 0)) attachJerseyPlate(spawn, id.jersey, palette.accent);
+  }
   // 5) IMPROVE (2026-10-06), research item 2: what the player equipped, in the palette's accent (never the NPCs' deal).
   wearPlayerAccessories(spawn, id.accessories ?? [], palette.accent);
   // 6) THE CREATOR HOOK — parts (phase 2) and paint (phase 3) render from the doc here, and only here; worn parts too.
@@ -370,16 +394,19 @@ function watchReadiness(spawn: SpawnedCharacter): void {
 /** Number + name plate, parented to the Spine2 bone so it rides every
  *  animation. The procedural athlete faces +z (toes at +z), so the plate
  *  hangs off the back at −z, just proud of the chest-volume blob. */
+function removeJerseyPlate(spawn: Pick<SpawnedCharacter, 'meshes'>): void {
+  for (const m of spawn.meshes.filter((x) => x.name.startsWith('jersey_decal_'))) {
+    m.dispose(false, true);
+    spawn.meshes.splice(spawn.meshes.indexOf(m), 1);
+  }
+}
 function attachJerseyPlate(spawn: SpawnedCharacter, jersey: JerseyConfig, accent: string): void {
   const node = boneNode(spawn.skeleton, 'Spine2');
   if (!node) return;
   // idempotent — a second application replaces the plate, never stacks it. IMPROVE (2026-10-06), research item 16: the
   // old plate's own material and canvas texture go with it (they were left in the scene on every live-editor keypress),
   // and it leaves spawn.meshes instead of piling up there disposed.
-  for (const m of spawn.meshes.filter((x) => x.name.startsWith('jersey_decal_'))) {
-    m.dispose(false, true);
-    spawn.meshes.splice(spawn.meshes.indexOf(m), 1);
-  }
+  removeJerseyPlate(spawn);
   const scene = spawn.root.getScene();
   const W = 256, H = 232;
   const tex = new DynamicTexture(`jersey_decal_tex_${spawn.id}`, { width: W, height: H }, scene, true);

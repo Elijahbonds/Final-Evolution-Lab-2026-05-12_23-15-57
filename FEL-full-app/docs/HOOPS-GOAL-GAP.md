@@ -198,6 +198,179 @@ that the clip alone does not have (clip-flip.mts), and the celebration (`dunk_mc
 traced pass. M1 slide: the hero's "planted" feet in a fast slide, a run and a block reach are footGlide's lift at 4.9–5.4 cm, just
 under the rig's 5 cm planted band, while the body moves 6–10 cm a frame: no foot is planted at all (clip pace, not a layer).
 
+### 3f. hoops-p05 (the deterministic rig, the carry's let-go, the hero's slide) — before → after, the rig, same seed
+
+**The rig is deterministic now** (`scripts/probes/hoops-gap/determinism.mjs`): three 1v1 runs of one bundle and seed (7, PRO, one defensive
+possession cut at frame 180) matched frame for frame — both roots and facings, every watched bone, the ball, the random numbers drawn
+(49 345 in frames, 39 693 outside), the game log, the pops and the slide. What was loose, all in the rig: START pressed during the load
+(the game ran a wall-chosen number of frames before the clock), the load still moving the clock, one shared random stream, `Date` on the
+wall clock, requests in flight at the start. Only the ORDER of announcer lines logged on one frame differs (each is logged when its audio
+clip's playback promise settles); the comparator reads one frame's lines as a set. The rig runs about one frame a second of wall on the
+shared box, drawing on or off: size a hold to ~700 frames (`MAX_FRAMES`, `run-set.sh`).
+
+| what (1v1, seed 7, PRO) | before (knobs off) | after |
+|---|---|---|
+| a defensive possession to frame 180: hero slide p90; pops, severe | 2.57 cm; 5, severe 2 | 2.57 cm; 3, severe 2 (the same two left-foot pops at frames 130–131: 4 735 / 3 262 → 5 120 / 3 789 °/s — not new) |
+| scripted turbo retreat, then the same with the hand held up: hero slide p90 over the run | 5.13 cm (the retreat 2.8, with the hand up 8.9) | 1.80 cm (1.8, 3.6) |
+| … pops, severe | 2, severe 0 | 6, severe 0 (646–1 301 °/s; four are leg turns under the held hand-up) |
+| step-back thrown at 5.7 m/s: the ball arm at the let-go's end (gather + 8 frames) | 5 577 °/s (severe) | gone |
+| … hero severe pops over the run | 6 | 5 (the one left in the step-back is the make's celebration, 5 929 °/s, on the ball-carry layer — not the let-go) |
+| step-back from a stand: arm pops / severe / the carry layer's fast-turn events | 5 / 0 / 39 | 4 / 0 / 29 |
+
+The fixes (each a knob, 0 = before): the captured backpedal is a FORWARD run on the hero rig, so a retreat was a moonwalk — it plays in
+reverse (`hoops.backpedalReverseOn`); the legs and pelvis keep the defensive loop under the steal reach, the block reach and the held
+hand-up (`hoops.defenseLegsOn`); on defence the hero's pelvis turns toward his travel and his chest stays on his man (`hoops.hipSteerOn`
+and four numbers); the carry's let-go ends on the clip (`hoops.carryLetGoToClipOn`).
+
+Left over, for the animation lane: **the closeout always skates** — `closeoutFor` fires only at 2.9 m/s and up, and the authored chop
+covers about 0.9 m/s at its rate cap (bench, the man 2 m ahead: p90 0.9 / 9.2 / 10.6 cm at 3 / 4 / 5 m/s); it is the worst leftover in
+the real possession (6–15 cm frames). Running its legs from the run loop was tried and reverted (worse on the diagonal, 3–4 new severe
+pops with a reach): it needs a stepping closeout clip. The made shot's celebration still pops the ball arm (the carry layer).
+
+**3v3, the same three knobs** (seed 7, a defensive possession to frame 130, knobs off → on): every other body unchanged; the hero's
+slide p90 12.27 → 12.65 cm, pops 4 → 3, severe 0 → 0. Frames 110–113 improve (11 → 2 cm, a closeout over a slide); frames 115–126 get
+worse (4 → 8–11 cm) under a contact reaction that lands while the hips are turned. Holding the turn under such a beat (instead of
+unwinding it) took a pop away but not this. Most of the 3v3 hero's 12 cm is a sprint to his man with footGlide holding the foot 5 cm up
+while the body moves 10 cm a frame: the rig's 5 cm band counts that lifted foot as planted (before and after alike).
+
+### 3g. Phase 5 (the ball lives in the hand) — the baseline on the deterministic rig, and the first change
+
+| bar (seed 7, PRO, my possession) | 1v1 (200 frames) | 3v3 (180 frames) |
+|---|---|---|
+| held ball, centre to the hand bone p90 (bar ≤ 17 cm) | 15.1 cm | 16.4 cm |
+| ball warps while held (> 15 cm a frame; bar 0) | 0 | 0 |
+| release warps (new read: the step out of the hand well over the flight's own) | 0 | 0 |
+| dribble tops with the palm within 5 cm (bar ≥ 90 %) | 2 of 4 | 1 of 2 |
+| catch | none | the finish's own gather off the dribble at 4.2 m/s: 13.5 cm (the gather's 8.1 m/s cap) |
+
+Both misses of the palm are the FIRST top after the dribble starts with a launch from a stand (frame 74 in both: 11 / 12.9 cm), the
+frames after "gear stop → sprint". The headless dribble bench (`ball-bench.mts`, the carry and the clips only, a launch to 3.7 / 6.4 m/s)
+keeps every top 4 cm off the palm, so the miss is in the layers the bench leaves out — the rest dribble and the posture layers, which
+p04b already saw snapping on that gear change. Next: the same run with the stage tracer on.
+
+The plan's "catch jump ≤ 0.12 m" cannot be read raw at the shipped pass speed: `PassFlight` flies a chest pass at a constant 14 m/s,
+23 cm a frame up to the hands. The rig now reads the catch's departure from the ball's own path too (`devCm`).
+
+First change (`hoops.passFromHandOn`, hoops/ballHandoff): a 3v3 teammate's pass starts its flight from the ball, not his root + 1.2 m.
+Unit-tested; not yet seen on the rig (no teammate passed in the recorded windows).
+
+### 3h. hoops-p05b — the 3v3 slide switches on one bundle, the first-bounce palm, the pass that lands on the receiver
+
+All on the deterministic rig, seed 7 PRO, each before → after on ONE bundle (the same play: the roots identical frame for frame).
+
+**3v3 defence, the hero (130 frames).** Every slide switch off → the defaults: slide p90 12.27 → 10.95 cm, pops 4 → 4, severe 0 → 0;
+the other five bodies unchanged (one rival 7 → 6 pops). On p5e the defaults had 6 pops: the run → stepping-closeout crossfade (frames
+80 and 85, 741–809 °/s), fixed by starting the closeout at the run's point of the stride (`hoops.loopInStepOn`; off it is p5e exactly).
+The frame-119 pops stay (both sides) and run a little faster with the switches on (1 809 → 1 967 °/s; not severe). The p5e "foe1
+regression" (7.26 → 12.19 cm) was one outlier run: that run differs from every other run of its bundle and config from frame 1
+(bones) and frame 9 (the ball); the p5i defaults run twice is identical over all 130 frames.
+
+**The first-bounce palm miss (1v1, the gear stop into the sprint).** The hand tracer (`handtrace.mjs`): the ball carry's own pass took
+the palm from on the held ball (−1.5 cm) to 13.5 cm off it on the dribble's first frame — the dribble starts from where the palm had the
+ball, but only the ball carried that offset. With the hand taking it too, from where it held the ball (`hoops.carryStartHandOn`): the
+first top 11.0 → 0.4 cm, frames 67–79 all within 1.6 cm, tops within 5 cm 1 of 3 → 2 of 3, and the hero's pops 11 / 1 severe → 10 / 1
+(the dribble start's arm pop, LeftArm 1 676 °/s, gone). Two rig rounds got there: aiming the hand straight at the stroke's point over
+the real ball swung the arm 8 696 °/s on the first frame (no elbow swing limit on a reach's first frame; it now starts from the arm as
+posed), then bent the elbow 3 432 °/s (the wrist moved 14 cm round the ball: the held ball sits in the palm, not under that point).
+
+**1v1 defence (180 frames, p5i):** every slide switch off → the defaults: the hero's slide p90 2.57 → 2.34 cm (gate ≤ 3), pops 5 → 5,
+severe 2 → 2 (the frame-130 landing: left foot 4 735 → 4 395 °/s, right foot 2 200 → 3 651, frame-131 left 3 262 → 2 722).
+
+**3v3 pass and catch (the hero's pass to mate1, then the call for it back).** The flight now eases its landing onto the receiver
+(`hoops.passHomeOn`): mate1's palms on the catch frame 1.14 / 1.48 m → 0.28 / 0.36 m off the ball, the 1.67 m draw into the hand gone
+(release warps 1 → 0). The catch read sideways (the gate as now written): 4.8 and 2.0 cm (bar 12). The teammate's throw
+(`hoops.passFromHandOn`, measured on the call-back): the ball's step on the throw frame 45.6 → 23.9 cm (the flight's own pace).
+
+### 3i. hoops-p06 — phase 6 (flow and pace), phase 7 (bodies that touch), the hand change
+
+Release `fbf197fb`, seed 7, PRO. "Before" is the same bundle with this lane's knobs at 0 (the A/B the panel gives the owner) unless it says
+otherwise. Rig = the deterministic hoops-gap rig (`poss` runs, NODRAW, `scripts/probes/hoops-p06/analyze-p06.mjs`); sims are headless.
+
+**Phase 6, the board.** The live board (the ball bounces off chests, whoever reaches it has it) was already physical; the dice lived in the
+RACE the modes fall back on (a swat at the rim, a block at the release, a rattled-out dunk, a live board nobody came down with in 4 s):
+1v1 `REBOUND_JITTER`, 3v3 `BOARD_JITTER`, both ± 1.3 m. Now `hoops/rebound.ts`: the body nearest the ball's bounce spot, less the seal and a
+jump that is up; no roll (`hoops.boardBounceOn`). Jitter terms in the board decision: 2 → 0. Offensive-board share, the same situations
+before (the die's expectation) and after (`scripts/probes/hoops-p06/board-sim.mts`, 3 000 each; assumption: bodies stand still for the
+0.9 s before the race — in play they move toward the ball):
+
+| situation | offensive board, before → after |
+|---|---|
+| 1v1 swat  shooter me  box-out off | 94.3 % → 100.0 % (Δ +5.7) |
+| 1v1 swat  shooter me  box-out on | 100.0 % → 100.0 % (Δ +0.0) |
+| 1v1 swat  shooter foe box-out off | 94.5 % → 100.0 % (Δ +5.5) |
+| 1v1 swat  shooter foe box-out on | 34.2 % → 2.5 % (Δ -31.7) |
+| 1v1 stall shooter me  box-out off | 50.4 % → 50.6 % (Δ +0.2) |
+| 1v1 stall shooter me  box-out on | 84.7 % → 87.3 % (Δ +2.6) |
+| 1v1 stall shooter foe box-out off | 50.2 % → 49.7 % (Δ -0.5) |
+| 1v1 stall shooter foe box-out on | 15.6 % → 12.7 % (Δ -2.9) |
+| 3v3 swat  shooter me  box-out off | 74.8 % → 81.9 % (Δ +7.0) |
+| 3v3 swat  shooter me  box-out on | 95.9 % → 97.2 % (Δ +1.3) |
+| 3v3 swat  shooter foe box-out off | 74.2 % → 81.6 % (Δ +7.4) |
+| 3v3 swat  shooter foe box-out on | 38.4 % → 14.0 % (Δ -24.4) |
+| 3v3 stall shooter me  box-out off | 49.6 % → 50.1 % (Δ +0.5) |
+| 3v3 stall shooter me  box-out on | 73.1 % → 79.4 % (Δ +6.4) |
+| 3v3 stall shooter foe box-out off | 49.7 % → 49.3 % (Δ -0.4) |
+| 3v3 stall shooter foe box-out on | 27.1 % → 20.0 % (Δ -7.2) |
+
+Read: with no box-out the share stays within ± 0.5 points on a stalled board and moves + 5.5 to + 7.4 after a swat (the swatted ball comes
+back toward the shooter's side; the die used to give the far man a chance). With a box-out the seal now wins the race it is nearer for
+every time: the defence's box-out against their shot takes the board 66 → 97 % (1v1) and 62 → 86 % (3v3) after a swat. **Not within the
+plan's ± 5 points in the box-out rows** — that is what removing a ± 1.3 m die from a race between bodies a metre apart does. The rig saw no
+race in its runs (every board in them was the live one).
+
+**Phase 6, pace.** The dead-ball beats in the code, from the HUD's score to the next live ball: 1v1 my make 0.7 s (make-it-take-it: my
+ball at once), their make 0.9 s + the 0.5 s check = 1.4 s, their dunk 1.0 s (1.6 s with me on the floor) + 0.5; 3v3 my make 0.3 s to their
+ball, their make 0.9 s. Rig: 1v1 their layup → the check called 0.92 s later, live at 1.42 s (seed 7, size-up on); 3v3 my make → their drive under way 1.38 s (knobs off: these beats are not this lane's). Both under 2.5 s before and after. (The rig's 1v1 offence runs could not read my own make: under NODRAW the harness's render watchdog trips a few seconds after a dead ball and the mode reloads — a rig artifact, not the game; the drawn runs do not do it.) Big plays (a dunk, a block, an ankle-breaker, a poster) add a replay at the dead ball: 2.4–5
+recorded seconds at half speed, **4.8–10 s on screen** before → **at most 2.5 s** (`hoops.replayCapSec`, the window around the moment).
+
+**Phase 6, possession medians** (`rival-sim.mts`, 200 possessions a tier; "bot" = the rig's scripted defender, who reaches every 0.6–1.6 s
+at 50 %; "set" = the same defender who never reaches):
+
+| | before | after |
+|---|---|---|
+| 1v1 rival, PRO, bot | 2.63 s | 4.48 s |
+| 1v1 rival, PRO, set | 2.55 s | **6.77 s** |
+| 1v1 rival, ROOKIE / ELITE, set | 2.20 / 2.55 s | 5.25 / 7.52 s |
+| 3v3 rival, PRO, bot | 7.27 s | **8.65 s** |
+| 3v3 rival, ROOKIE / ELITE, bot | 5.60 / 7.53 s | 6.57 / 8.75 s |
+| 1v1 rig, their two possessions (seed 7) | 4.5, 2.0 s | 6.0, 11.8 s |
+
+The 1v1 size-up (`hoops.rivalSizeUpSec` 4 s) is the bigger change. Against the reaching bot the median stays under the band (4.5 s): a
+reach that misses at the top sends him (PRO 55 % of the time), and the bot reaches constantly. Its trade, measured against that bot (PRO):
+his shot mix moves from pull-ups to drives — layups 12 → 113, pull-ups 119 → 42, dunks 50 → 16 of 200 — and the bot's steals 19 → 29;
+ELITE's action variety drops to a minimum of 5 per 10 possessions (the phase 3 gate is 6; PRO stays 8). Against a defender who stays home
+every possession still ends in the same contested pull-up (6 %), only later. The make chances per shot type are untouched.
+
+**Phase 7.** Both gates read **already met on the release**, measured before any phase 7 change. Overlap (two roots under 0.6 m, outside resets):
+**0 frames** in all nine rig runs (1v1 and 3v3, their ball and mine, knobs on and off; 300–1 470 frames each), the closest pair 1.02 m
+(3v3) and 1.10 m (1v1) — the #273 separation and the 0.55 m capsules already hold the one standoff. Defensive clip changes (a clip starting
+on a defending body, per second of defence; `analyze-p06.mjs`): 1v1 hero 2.54 / 2.55 /s with the size-up off (two runs: just over the
+2.5 bar), **0.58–0.64 /s** with it on (the rival works at the top instead of attacking off the check); the 1v1 rival 0 /s; 3v3 hero 1.39,
+mates 1.04 / 1.21, their defenders 0.37–0.45 /s. A longer hold for the defence loops (0.4 s) was tried: 3v3 hero 1.39 → 1.13 /s but his
+pops 17 → 29 and a mate's planted-foot slide p90 0.45 → 8.7 cm (a held loop under a body already moving the other way) — reverted, not
+shipped. What phase 7 changes: the one standoff is now read, not retyped — 3v3's pair loop and `resolveBodyCollision` read
+`BODY_STANDOFF / 2` (the literal 0.55, the same number), pinned by `hoops/standoff.test.ts` with the capsules and the rule ranges. Not done
+(plan items outside this brief's gates): contact reactions by direction and force, the AI drawn hand.
+
+**The hand change** (GAMEPLAY-CLEAN-AUDIT §4i, left open 1). Headless (`scripts/probes/hoops-p06/handchange.mts`: the hero as a hoops mode
+spawns him, the tree's own hand change, the hoops carry on the ball arm, 64 hand changes over the idle / walk / jog / run loops, counted by
+the gameplay-clean counter). The pop is not the slerp alone: with the carry on, the hand that will CATCH the ball is the clip's until 0.06 s
+before the catch, then swings 100–140° to it in four frames at the move limit (30° a frame) — a hard event on both arm bones. On the carry's
+own hand-change crossing it now comes to meet the ball over 0.45 s (`hoops.handChangeCatchLeadSec`): hard events within half a second of
+a change **56 → 35** (by loop: idle 16 → 15, walk 16 → 7, jog 11 → 2, run 13 → 11; the clips alone, no carry, give 26 there, nearly all in
+the run loop's own capture), every pop 1 405 → 1 205, the catching palm on the catch frame unchanged (median 0.20 m). Inertial blend: 57 →
+36 (the same as linear: the twin swap is linear under it, `anim.inertialTwinLinear`), so 1v1 / 3v3 under the inertial blend do not beat
+linear here; not re-measured in the modes. Not fixed: idle's changes (the old ball arm), the run loop's own arm keys, and the stick's own
+crossover moves (their paths keep the schedule's lead).
+
+After the play audit (HOOPS-AAA-GAP-PLAY, PR #583): most of the pops in play are the AUTOMATIC outside hand (core/GuardHand) crossing about
+once a second while guarded at rest. Its crossing (modes/hoopsFlow, `runMove('crossover')`) now takes the same catch lead (headless, that
+path: 56 → 35), and standing it crosses at most once in 1.5 s (`hoops.guardHandRestGapSec`; unit test: at rest the gaps go from the rule's
+~0.9 s to ≥ 1.5 s, on the move unchanged). Not re-measured with the audit's player counter (`mash-audit.mjs`): the numbers above are this
+lane's headless probe, which drives the tree and the carry itself (the counter's agent-bridge bug does not reach it). The bump's
+contact reaction (a forearm 58–90° in a frame, the audit's other hard pop) is not touched here. A dedicated hand-change pose or clip, the
+arm following the ball, would take the rest; it needs clip work (GATE 0) or a code-built pose — not done.
+
 ## 4. Ranked gaps
 
 Ranked by what the owner feels first × how far from the bar. "Shared" = touches one of the shared hoops files.

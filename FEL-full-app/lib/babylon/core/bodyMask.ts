@@ -28,6 +28,8 @@ import { BoundingInfo, Matrix, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, IndicesArray, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../anim/boneLookup';
 import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
+import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
+import { FIT_EDGE_BAND, FIT_WELD, SkinSurface, fitTightness, fitsTight, layerGap, layerUnderTop, liftScaleOf, openEdgeWeights, tightenGarment } from './fitTight';
 
 /** How far under a garment (from its open edge, metres) the skin must be before it is hidden. Tops and shorts leave a
  *  band at the hem so a garment that rides up never opens a hole into the body. */
@@ -308,6 +310,9 @@ export interface WaistFitInput {
   shortsP: ArrayLike<number>; shortsN: ArrayLike<number>; shortsInd: ArrayLike<number>;
   top: MaskSurface;
   bodyP: ArrayLike<number>; bodyN: ArrayLike<number>; bodyInd: ArrayLike<number>;
+  /** KIT-GLITCH: which body vertices may lend the short their place and skin weights (absent: all). The glue passes the
+   *  skin that rides the torso and legs — see WAIST_DONOR_BONES. */
+  bodyOk?: (v: number) => boolean;
 }
 export interface WaistFitResult {
   delta: Float32Array;
@@ -316,10 +321,11 @@ export interface WaistFitResult {
   liftedVerts: number; sunkVerts: number; maxLift: number; gapBefore: number; gapAfter: number }
 
 /** Closest point on the body's skin (triangles) to p, with the interpolated outward normal. */
-function skinProjector(P: ArrayLike<number>, N: ArrayLike<number>, ind: ArrayLike<number>, near: (x: number, y: number, z: number) => boolean) {
+function skinProjector(P: ArrayLike<number>, N: ArrayLike<number>, ind: ArrayLike<number>, near: (x: number, y: number, z: number) => boolean, ok?: (v: number) => boolean) {
   const grid = new Map<string, number[]>();
   for (let t = 0; t + 2 < ind.length; t += 3) {
     const a = ind[t]; if (!near(P[a * 3], P[a * 3 + 1], P[a * 3 + 2])) continue;
+    if (ok && !(ok(a) && ok(ind[t + 1]) && ok(ind[t + 2]))) continue;
     const kk = key(Math.floor(P[a * 3] / TC), Math.floor(P[a * 3 + 1] / TC), Math.floor(P[a * 3 + 2] / TC)); let l = grid.get(kk); if (!l) grid.set(kk, l = []); l.push(t);
   }
   return (x: number, y: number, z: number): { q: [number, number, number]; n: [number, number, number]; v: number } | null => {
@@ -381,7 +387,7 @@ export function fitWaistband(input: WaistFitInput, cfg = WAIST_FIT): WaistFitRes
     let sum = 0, mx = 0; for (let k = -2; k <= 2; k++) { const q = need[(s + k + SECT) % SECT]; sum += q; mx = Math.max(mx, q); }
     return Math.max(need[s], Math.min(mx, sum / 5));
   };
-  const project = skinProjector(input.bodyP, input.bodyN, input.bodyInd, (_x, y) => y > ringLo - cfg.band - 0.1 && y < ringHi + cfg.liftMax + 0.1);
+  const project = skinProjector(input.bodyP, input.bodyN, input.bodyInd, (_x, y) => y > ringLo - cfg.band - 0.1 && y < ringHi + cfg.liftMax + 0.1, input.bodyOk);
   const out = new Float32Array(n * 3);
   for (let v = 0; v < n; v++) { out[v * 3] = S[v * 3]; out[v * 3 + 1] = S[v * 3 + 1]; out[v * 3 + 2] = S[v * 3 + 2]; }
   let liftedVerts = 0, maxLift = 0;
@@ -454,10 +460,11 @@ function flareGarmentEdges(mesh: Mesh, slot: string): void {
     return Math.hypot(lx * Wm[0] + ly * Wm[4] + lz * Wm[8], lx * Wm[1] + ly * Wm[5] + lz * Wm[9], lx * Wm[2] + ly * Wm[6] + lz * Wm[10]) / (Math.hypot(nx, ny, nz) || 1);
   };
   let moved = 0;
+  const out0 = cfg.out * (slot === 'shoes' ? 1 : liftScaleOf(mesh));   // kit-tight: a Blender-made set garment flares less (kit.setLiftScale)
   const out = new Float32Array(pos.length);
   for (let v = 0; v < pos.length / 3; v++) {
     const s = w[v] > 0 ? worldPerBind(v) : 0;
-    const d = s > 1e-4 ? cfg.out * w[v] / s : 0; if (d > 0 && cfg.out * w[v] > 1e-4) moved++;
+    const d = s > 1e-4 ? out0 * w[v] / s : 0; if (d > 0 && out0 * w[v] > 1e-4) moved++;
     for (let k = 0; k < 3; k++) out[v * 3 + k] = pos[v * 3 + k] + nrm[v * 3 + k] * d;
   }
   if (!moved) return;
@@ -497,7 +504,7 @@ function fitShortsUnderTop(body: Mesh, bodySkin: { P: Float32Array; N: Float32Ar
     if (want !== null && top && ind && tInd) {
       const sw = skinnedWorld(g, base), tw = skinnedWorld(top, top.__felFlare0);
       if (sw && tw) {
-        const res = fitWaistband({ shortsP: sw.P, shortsN: sw.N, shortsInd: ind, top: { P: tw.P, N: tw.N, ind: tInd }, bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd });
+        const res = fitWaistband({ shortsP: sw.P, shortsN: sw.N, shortsInd: ind, top: { P: tw.P, N: tw.N, ind: tInd }, bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd, bodyOk: waistDonorOk(body) });
         const { delta, ...rest } = res; stats = rest;
         for (let i = 0; i < delta.length; i++) sw.P[i] += delta[i];
         fitToBind(g, body, sw.P, delta, res.blend, res.donor, skin0, bind);
@@ -510,6 +517,24 @@ function fitShortsUnderTop(body: Mesh, bodySkin: { P: Float32Array; N: Float32Ar
     g.__felWaistTop = want;
     g.metadata = { ...(g.metadata ?? {}), felWaistFit: stats ? { lifted: stats.liftedVerts, sunk: stats.sunkVerts, maxLift: +stats.maxLift.toFixed(3), gapBefore: +stats.gapBefore.toFixed(3), gapAfter: +stats.gapAfter.toFixed(3) } : null };
   }
+}
+
+/**
+ * KIT-GLITCH (owner 2026-11-12: "clothes floating off the body"). The waistband fit hands each fitted vertex of the short the
+ * skin weights of the body point under it, and "under it" was the NEAREST skin of any kind. The fit runs in the pose the
+ * body holds — idle, hands hanging beside the hips — and there the nearest skin to the short's sides was the forearm and
+ * the hand: on the male kit 141 shorts vertices took arm weights (50 on rival ace), and when the arms went up (a jumper,
+ * a dunk) a piece of the short went with them, 0.46–0.48 m off the hip (scripts/probes/kit-glitch/cpu.ts; pinned by
+ * kitGlitch.test.ts and scripts/kit-glitch-tests.ts). Only skin that rides the torso and legs lends weights: a body vertex
+ * with at most WAIST_DONOR_MAX of its weight on the shoulders, arms, hands, neck or head.
+ */
+export const WAIST_DONOR_BONES = /(Shoulder|Arm|ForeArm|Hand|Neck|Head)$/;
+export const WAIST_DONOR_MAX = 0.2;
+function waistDonorOk(body: Mesh): ((v: number) => boolean) | undefined {
+  const mi = body.getVerticesData('matricesIndices'), mw = body.getVerticesData('matricesWeights'), bones = body.skeleton?.bones;
+  if (!mi || !mw || !bones) return undefined;
+  const limb = bones.map((b) => WAIST_DONOR_BONES.test(b.name));
+  return (v: number) => { let w = 0; for (let k = 0; k < 4; k++) if (limb[mi[v * 4 + k]]) w += mw[v * 4 + k]; return w <= WAIST_DONOR_MAX; };
 }
 
 function readSkin(mesh: Mesh): SkinData | null {
@@ -586,10 +611,15 @@ export function skinnedWorld(mesh: Mesh, positions?: ArrayLike<number>): { P: Fl
 }
 
 const SLOT_RE = /^Kit_(tops|shorts|shoes)_/;
-/** The garment slot of a mesh name — the split-off sole (`KitSole_*`) belongs to its shoe. */
+/** The garment slot of a mesh name — the split-off sole (`KitSole_*`) belongs to its shoe.
+ *  DEMO-MODELS-1 (2026-11-09): the coach body's garments are named `Top_*`, `Bottom_*`, `Shoe_*`, `Sock_*` (QC-coach-prep2), which
+ *  SLOT_RE never matched, so nothing masked the skin under them and it poked through the tee. With COACH_BODY_MASK_ENABLED on they
+ *  take their slots (demoModels.coachGarmentSlotOf); off, the answer is exactly the Kit_-only one it was. */
 export function maskSlotOf(name: string): string | null {
   if (/^KitSole_/.test(name)) return 'shoes';
-  return SLOT_RE.exec(name)?.[1] ?? null;
+  const kit = SLOT_RE.exec(name)?.[1];
+  if (kit) return kit;
+  return demoModelFlags().coachBodyMask ? coachGarmentSlotOf(name) : null;
 }
 /** The kit body's skin mesh: `Body` (loader clones append `_c<n>`). */
 export function isBodyMesh(name: string): boolean { return /^Body(_c\d+)?$/.test(name); }
@@ -748,6 +778,32 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   // vertices deep inside a built piece, which is made of these very triangles); a triangle goes when all three corners do
   const clothHide = (meta as { felClothHide?: Uint8Array }).felClothHide;
   if (clothHide) res.indices = dropHiddenTriangles(res.indices, clothHide, res);
+  // KIT-TIGHT (fitTight.ts): the worn tee and short drawn closer to the skin, once — only over the skin this mask hides
+  const tight = fitTightness();
+  if (tight > 0) {
+    try {
+      const bInd = meta.felBodyIndices0!, skinS = new SkinSurface(bodySkin.P, bodySkin.N, bInd), hid = res.hidden;
+      const overHidden = (t: number) => !!(hid[bInd[t]] && hid[bInd[t + 1]] && hid[bInd[t + 2]]);
+      for (const m of meshes) {
+        const slot = maskSlotOf(m.name); if (!fitsTight(m, slot) || !m.isVisible || m.isDisposed() || !(m as Mesh).skeleton) continue;
+        const g = m as FitMesh & { __felPreLift?: Float32Array };
+        const sw = skinnedWorld(g); const ind = ((g.metadata ?? {}) as { felGarmentIndices0?: number[] }).felGarmentIndices0 ?? g.getIndices(); if (!sw || !ind) continue;
+        const pre = g.__felPreLift, ew = pre && pre.length === sw.P.length ? skinnedWorld(g, pre)?.P ?? sw.P : sw.P;   // open edges on the un-lifted shape: the lift splits its seams
+        tightenGarment(g, sw.P, openEdgeWeights(ew, ind, FIT_EDGE_BAND, FIT_WELD, slot === 'shorts' ? (y01) => y01 > 0.5 : undefined).w, skinS, tight, overHidden);   // the saved bases (__felFlare0 …) stay LOOSE: every later mask measures the same cloth, so the skin it hides stays hidden
+      }
+    } catch (e) { console.warn(`[FEL-KIT] tight fit skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
+  }
+  // KIT-JERSEY-FIX (fitTight.layerUnderTop, kit.layerGap): the worn short held under the worn top where the top covers it, once
+  if (layerGap() > 0) {
+    try {
+      const top = meshes.find((m) => maskSlotOf(m.name) === 'tops' && m.isVisible && !m.isDisposed() && (m as Mesh).skeleton) as Mesh | undefined;
+      const tw = top ? skinnedWorld(top) : null, tInd = top?.getIndices();
+      if (tw && tInd) for (const m of meshes) {
+        if (maskSlotOf(m.name) !== 'shorts' || !m.isVisible || m.isDisposed() || !(m as Mesh).skeleton) continue;
+        const sw = skinnedWorld(m as Mesh); if (sw) layerUnderTop(m as Mesh, sw.P, tw, tInd);
+      }
+    } catch (e) { console.warn(`[FEL-KIT] layer gap skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
+  }
   shareBodyBounds(body, meshes);   // after the shoe's late fold, which refreshed its own box
   if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin
   body.setIndices(res.indices, null, false);

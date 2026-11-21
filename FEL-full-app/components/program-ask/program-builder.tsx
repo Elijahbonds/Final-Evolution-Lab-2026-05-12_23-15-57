@@ -16,10 +16,11 @@ import { ChevronDown, Lock, Minus, Play, Plus, Sparkles } from 'lucide-react';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import { warmAvatarDemo } from '@/components/library/avatar-demo';
 import type { FinishResult } from '@/components/session-player/session-player';
-import { TYPE } from '@/lib/design/type';
+import { Layer } from '@/components/session-player/layer';
+import { TYPE, lineSize } from '@/lib/design/type';
 import { checkpointDecision, plannedWeeks, positionIn, type Decision } from '@/lib/program-ask/checkpoint';
 import {
-  ASK_BUTTON, ASK_PLACEHOLDER, CHECKPOINT_LINES, CHECKPOINT_TITLE, EDIT_HINT, LIGHTER_TAG, READ_BACK, SAVED_ACCOUNT_LINE, SAVED_LINE, START_TODAY, WEEK_LINE, WEEK_VIEW,
+  ASK_BUTTON, ASK_PLACEHOLDER, CHECKPOINT_LINES, CHECKPOINT_TITLE, EDIT_HINT, LIGHTER_TAG, PAGE_LEDE, READ_BACK, SAVED_ACCOUNT_LINE, SAVED_LINE, START_TODAY, WEEK_LINE, WEEK_VIEW,
 } from '@/lib/program-ask/copy';
 import { accountBody, addDecision, markDone, mergeAccount, readSaved, saveProgram, type SavedProgram } from '@/lib/program-ask/device';
 import type { RequestEdits } from '@/lib/program-ask/request';
@@ -43,6 +44,7 @@ interface Answer {
 
 const CHIP = 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3';
 
+// EVERY-SCREEN P3: the − and + are 44 px wide (they were 36: under the tap-target floor)
 function ChipControl({ c, onEdit, busy }: { c: ProgramChip; onEdit: (f: RequestField, v: string | number) => void; busy: boolean }) {
   const [open, setOpen] = useState(false);
   const tone = c.assumed ? 'border-white/15 bg-white/[0.04] text-fel-soft' : 'border-fel-cyan/40 bg-fel-cyan/[0.12] text-fel-cyan';
@@ -50,9 +52,9 @@ function ChipControl({ c, onEdit, busy }: { c: ProgramChip; onEdit: (f: RequestF
     const s = c.step;
     return (
       <span data-chip={c.field} className={`${CHIP} ${TYPE.label} ${tone} gap-0 px-1`}>
-        <button type="button" aria-label={`Fewer: ${c.label}`} disabled={busy || s.value <= s.min} onClick={() => onEdit(c.field, s.value - s.by)} className="grid h-11 w-9 place-items-center disabled:opacity-30"><Minus className="h-4 w-4" /></button>
+        <button type="button" aria-label={`Fewer: ${c.label}`} disabled={busy || s.value <= s.min} onClick={() => onEdit(c.field, s.value - s.by)} className="grid h-11 w-11 place-items-center disabled:opacity-30"><Minus className="h-4 w-4" /></button>
         <span className="px-1">{c.label}</span>
-        <button type="button" aria-label={`More: ${c.label}`} disabled={busy || s.value >= s.max} onClick={() => onEdit(c.field, s.value + s.by)} className="grid h-11 w-9 place-items-center disabled:opacity-30"><Plus className="h-4 w-4" /></button>
+        <button type="button" aria-label={`More: ${c.label}`} disabled={busy || s.value >= s.max} onClick={() => onEdit(c.field, s.value + s.by)} className="grid h-11 w-11 place-items-center disabled:opacity-30"><Plus className="h-4 w-4" /></button>
       </span>
     );
   }
@@ -74,6 +76,13 @@ function ChipControl({ c, onEdit, busy }: { c: ProgramChip; onEdit: (f: RequestF
   );
 }
 
+/** EVERY-SCREEN P5: the folded read line's words: the first four things FEL read, then "…" when there are more. */
+export const READ_LINE = 'What FEL read:';
+export function readLine(labels: string[], max = 4): string {
+  const shown = labels.slice(0, max).map((l) => l.toLowerCase()).join(' · ');
+  return labels.length > max ? `${shown} …` : shown;
+}
+
 function DayCard({ d, locked, next }: { d: ProgramDay; locked: boolean; next: boolean }) {
   return (
     <details data-day={d.id} className={`group rounded-2xl border ${next ? 'border-fel-cyan/50' : 'border-white/8'} bg-[#0c0c11] ${locked ? 'opacity-50' : ''}`}>
@@ -89,13 +98,11 @@ function DayCard({ d, locked, next }: { d: ProgramDay; locked: boolean; next: bo
         {d.blocks.map((b) => b.items.map((i) => (
           <li key={i.key} data-ex={i.exId} className="border-t border-white/6 pt-2">
             <p className={`${TYPE.body} text-white`}><span className="mr-2 text-fel-cyan">{i.label}</span>{i.name}</p>
-            <p className={`${TYPE.small} text-fel-soft`}>{doseText(i)} · {i.effortWords}</p>
+            <p className={`${lineSize(`${doseText(i)} · ${i.effortWords}`)} text-fel-soft`}>{doseText(i)} · {i.effortWords}</p>
+            {/* EVERY-SCREEN P3: a line of more than 12 words is body size (READABLE.md); a short one keeps 14 px */}
             {(i.note || i.bandSetup || i.harder || i.easier) && (
-              <div className={`mt-1 space-y-0.5 ${TYPE.small} text-white/75`}>
-                {i.note && <p>{i.note}</p>}
-                {i.bandSetup && <p>{i.bandSetup}</p>}
-                {i.harder && <p>{i.harder}</p>}
-                {i.easier && <p>{i.easier}</p>}
+              <div className="mt-1 space-y-0.5 text-white/75">
+                {[i.note, i.bandSetup, i.harder, i.easier].filter((x): x is string => !!x).map((x) => <p key={x} className={lineSize(x)}>{x}</p>)}
               </div>
             )}
           </li>
@@ -115,6 +122,15 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
   const [saved, setSaved] = useState<SavedProgram | null>(null);
   const [week, setWeek] = useState(1);
   const [playing, setPlaying] = useState<{ session: Session; id: string } | null>(null);
+  // EVERY-SCREEN P4: once a program is on screen the ask folds to one line (its words were over the first screen's 40-word
+  // budget, and the docked Start covered the chips under it); "Change the ask" opens it again
+  // an ask that arrives with the address (?q=) is built on arrival: it starts folded, so nothing moves when the program lands
+  const [askOpen, setAskOpen] = useState(!initialQuestion);
+  const [assumedOpen, setAssumedOpen] = useState(false);
+  // EVERY-SCREEN P5 (carried from phase 4): once a program is on screen, what FEL read folds into the ask's one line too
+  // ("What FEL read: band · full body · 3 days · 40 min… Change"); Change opens the ask and the chips, which then stay open
+  // while the person edits
+  const [readOpen, setReadOpen] = useState(false);
   // PROGRAM-ASK-2: the account copy (adults, once the pending table exists); 'device' = the phone only (youth, or not ready)
   const keep = useRef<'account' | 'device' | null>(null);
   const [onAccount, setOnAccount] = useState(false);
@@ -164,6 +180,8 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
   const edit = (f: RequestField, v: string | number) => { const e = { ...edits, [f]: v }; setEdits(e); void ask(q, e); };
 
   const p = answer?.program ?? null;
+  const programId = p?.id ?? null;
+  useEffect(() => { if (programId) setAskOpen(false); }, [programId]);
   const decisions: Decision[] = useMemo(() => (saved && p && saved.programId === p.id ? saved.decisions : []), [saved, p]);
   const done = useMemo(() => (saved && p && saved.programId === p.id ? saved.done : {}), [saved, p]);
   const weeks = useMemo(() => (p ? plannedWeeks(p, decisions) : []), [p, decisions]);
@@ -176,6 +194,17 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
   useEffect(() => { if (hasDemo) warmAvatarDemo(); }, [hasDemo]);
   const currentWeek = pos.week?.n ?? null;
   useEffect(() => { if (currentWeek) setWeek(currentWeek); }, [currentWeek]);
+
+  // EVERY-SCREEN P2: from Train's "Your program" card (/train/build?start=today) the next session starts by itself, once,
+  // as soon as the saved plan is back on screen; the address is put back so closing the player does not start it again
+  const autoStart = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (autoStart.current === null) autoStart.current = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('start') === 'today';
+    if (!autoStart.current || !canStart) return;
+    autoStart.current = false;
+    window.history.replaceState(null, '', window.location.pathname);
+    start();
+  });   // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = () => {
     if (!p || !nextDay || !canStart) return;
@@ -197,33 +226,47 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
   };
 
   const shown = weeks.find((w) => w.n === week) ?? weeks[0];
+  const readFolded = !!p && !askOpen && !readOpen;
 
   return (
     <div data-testid="program-builder" className="mx-auto max-w-[720px] space-y-5">
-      <form onSubmit={(e) => { e.preventDefault(); setEdits({}); void ask(q, {}); }} className="space-y-3">
+      {!p && !(initialQuestion && !askOpen) && <p data-testid="program-lede" className={`${lineSize(PAGE_LEDE)} max-w-lg text-fel-soft`}>{PAGE_LEDE}</p>}
+      {!askOpen && (
+        <div data-testid="program-ask-folded" className="flex items-start justify-between gap-3">
+          {readFolded && answer
+            ? <p data-testid="program-read-line" className={`min-w-0 ${TYPE.small} text-fel-soft`}><span className="text-white">{READ_LINE}</span> {readLine(answer.read.chips.map((c) => c.label))}</p>
+            : <p className={`min-w-0 ${TYPE.small} text-fel-soft`}><span className="text-white">Your ask:</span> {q}</p>}
+          <button type="button" onClick={() => { setAskOpen(true); setReadOpen(true); }} data-testid="program-ask-open" className={`min-h-11 shrink-0 rounded-full border border-fel-cyan/50 px-4 ${TYPE.label} text-fel-cyan`}>{readFolded && answer ? 'Change' : 'Change the ask'}</button>
+        </div>
+      )}
+      <form hidden={!askOpen} onSubmit={(e) => { e.preventDefault(); setEdits({}); void ask(q, {}); }} className="space-y-3">
         <label htmlFor="program-ask" className={`${TYPE.label} text-fel-soft`}>What do you have, and what do you want?</label>
         <textarea id="program-ask" data-testid="program-ask-input" value={q} onChange={(e) => setQ(e.target.value)} rows={3} maxLength={400} placeholder={ASK_PLACEHOLDER}
           className={`w-full rounded-2xl border border-white/10 bg-[#0c0c11] p-4 ${TYPE.body} text-white placeholder:text-white/50 focus:border-fel-cyan/60 focus:outline-none`} />
-        <button type="submit" disabled={busy || !q.trim()} data-testid="program-ask-build" className={`min-h-12 rounded-full border border-fel-cyan/50 px-6 ${TYPE.label} text-fel-cyan disabled:opacity-40`}>{busy ? 'Building…' : ASK_BUTTON}</button>
+        <button type="submit" disabled={busy || !q.trim()} data-testid="program-ask-build" className={`min-h-11 rounded-full border border-fel-cyan/50 px-6 ${TYPE.label} text-fel-cyan disabled:opacity-40`}>{busy ? 'Building…' : ASK_BUTTON}</button>
         {error && <p role="alert" className={`${TYPE.small} text-[#ff6b8b]`}>{error}</p>}
       </form>
 
       {answer && (
-        <section data-testid="program-chips" className="space-y-2">
+        <section data-testid="program-chips" hidden={readFolded} className="space-y-2">
           <p className={`${TYPE.label} text-fel-soft`}>{READ_BACK} · {EDIT_HINT}</p>
           <div className="flex flex-wrap gap-2">{answer.read.chips.map((c) => <ChipControl key={c.field} c={c} onEdit={edit} busy={busy} />)}</div>
           {answer.read.assumptions.length > 0 && (
-            <details className={`${TYPE.small} text-fel-soft`}>
-              <summary className="min-h-11 cursor-pointer py-2">FEL assumed {answer.read.assumptions.length} thing{answer.read.assumptions.length === 1 ? '' : 's'}</summary>
-              <ul className="list-disc space-y-1 pl-5">{answer.read.assumptions.map((a) => <li key={a}>{a.replace(/^assumption: /, '')}</li>)}</ul>
-            </details>
+            // EVERY-SCREEN P4: a disclosure, not <details>: a closed <details> still lays its text out, so the phone's first
+            // screen measured every hidden assumption (the result card's own finding, components/result-card)
+            <div className="text-fel-soft">
+              <button type="button" aria-expanded={assumedOpen} onClick={() => setAssumedOpen((o) => !o)} data-testid="program-assumed" className={`min-h-11 py-2 text-left ${TYPE.small}`}>
+                {assumedOpen ? '▾' : '▸'} FEL assumed {answer.read.assumptions.length} thing{answer.read.assumptions.length === 1 ? '' : 's'}
+              </button>
+              <ul hidden={!assumedOpen} className="list-disc space-y-1 pl-5">{answer.read.assumptions.map((a) => { const t = a.replace(/^assumption: /, ''); return <li key={a} className={lineSize(t)}>{t}</li>; })}</ul>
+            </div>
           )}
         </section>
       )}
 
       {answer?.safety && (
         <div role="note" data-testid="program-safety" className={`space-y-1 rounded-2xl border border-fel-gold/30 bg-fel-gold/[0.06] p-4 ${TYPE.small} text-white/85`}>
-          {answer.safety.map((s) => <p key={s}>{s}</p>)}
+          {answer.safety.map((s) => <p key={s} className={lineSize(s)}>{s}</p>)}
         </div>
       )}
 
@@ -234,8 +277,15 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
             <p data-testid="program-summary" className={`${TYPE.body} text-white/85`}>{p.summary}</p>
             <p className={`${TYPE.small} text-fel-soft`}>{saved?.programId === p.id ? (onAccount ? SAVED_ACCOUNT_LINE : SAVED_LINE) : ''}{pos.total ? ` ${pos.done} of ${pos.total} sessions done.` : ''}</p>
           </div>
-          {canStart && <PrimaryCta docked onClick={start} icon={<Play className="h-5 w-5" />} testId="program-start">{START_TODAY}</PrimaryCta>}
-          {nextLocked && <p className={`${TYPE.small} text-fel-gold`}>{FREE_WEEK_LINE}</p>}
+          {/* FLOAT-COVERS (2026-11-12): Start flows here, under the summary, instead of docking. Docked, it floated over the
+              week's day cards on a phone's first screen (A1, the drill, its sets) and over the summary at 150 % text. Same
+              label, the same full-width pill on a phone, the same tap target. */}
+          {canStart && (
+            <div className="w-full max-w-md md:w-auto [&>button]:w-full md:[&>button]:w-auto">
+              <PrimaryCta onClick={start} icon={<Play className="h-5 w-5" />} testId="program-start">{START_TODAY}</PrimaryCta>
+            </div>
+          )}
+          {nextLocked && <p className={`${lineSize(FREE_WEEK_LINE)} text-fel-gold`}>{FREE_WEEK_LINE}</p>}
 
           {pos.pendingCheckpoint && (
             <div data-testid="program-checkpoint" className="space-y-3 rounded-2xl border border-fel-cyan/40 bg-fel-cyan/[0.06] p-4">
@@ -263,19 +313,23 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
             <div className="space-y-2">
               {shown.days.map((d) => <DayCard key={d.id} d={d} locked={accessOf(shown.n) === 'locked'} next={d.id === nextDay?.id} />)}
             </div>
-            <p className={`${TYPE.small} text-fel-soft`}>{WEEK_LINE}</p>
+            <p className={`${lineSize(WEEK_LINE)} text-fel-soft`}>{WEEK_LINE}</p>
           </div>
 
           <details className="rounded-2xl border border-white/8 bg-[#0c0c11] px-4">
             <summary className={`min-h-12 cursor-pointer py-3 ${TYPE.label} text-white`}>Why this plan</summary>
-            <p className={`pb-3 ${TYPE.small} text-white/85`}>{answer?.ai.used && p.whyBy === 'ai' && <Sparkles aria-hidden className="mr-1 inline h-3.5 w-3.5 text-fel-violet" />}{p.why}</p>
-            {p.jumps.line && <p className={`pb-3 ${TYPE.small} text-white/75`}>{p.jumps.line}</p>}
-            <ul className={`list-disc space-y-1 pb-4 pl-5 ${TYPE.small} text-white/75`}>{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            <p className={`pb-3 ${lineSize(p.why)} text-white/85`}>{answer?.ai.used && p.whyBy === 'ai' && <Sparkles aria-hidden className="mr-1 inline h-3.5 w-3.5 text-fel-violet" />}{p.why}</p>
+            {p.jumps.line && <p className={`pb-3 ${lineSize(p.jumps.line)} text-white/75`}>{p.jumps.line}</p>}
+            <ul className="list-disc space-y-1 pb-4 pl-5 text-white/75">{p.notes.map((n) => <li key={n} className={lineSize(n)}>{n}</li>)}</ul>
           </details>
         </section>
       )}
 
-      {playing && <SessionPlayer session={playing.session} mode="device" onFinish={finish} onClose={() => setPlaying(null)} />}
+      {/* EVERY-SCREEN P1 (2026-11-10): in a Layer (the end of <body>), as on Today and the signature page. Mounted here in
+          the page, the player sat inside the page's own stacking context, UNDER the tab bar and the status rail: its one
+          button (Start now / Set done) and its close and pause could not be tapped (measured on the rig: the tab bar's
+          icon was the element on top of the button). */}
+      {playing && <Layer><SessionPlayer session={playing.session} mode="device" onFinish={finish} onClose={() => setPlaying(null)} /></Layer>}
     </div>
   );
 }

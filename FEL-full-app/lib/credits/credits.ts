@@ -16,6 +16,8 @@
 // an exact list: a new unlabeled entry fails the test, and so does a pending entry whose licence has been recorded.
 
 import { signedPdEntries, type PdEntry } from '../babylon/music/pdShelf';
+// G1(a) (Cyber A6): binjgb's upstream LICENSE, bundled as a string from the file itself (never retyped, never served).
+import BINJGB_LICENSE_TEXT from '../../third_party/binjgb/LICENSE?raw';
 
 /** CMU's required acknowledgement, word for word. The test fails if a character of it changes. */
 export const CMU_ACKNOWLEDGEMENT =
@@ -222,15 +224,34 @@ export const CREDITS: Credit[] = [
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',
     by: 'MakeHuman Community',
-    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes.',
+    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short.',
     licence: 'CC0',
     licenceUrl: OPEN_LICENCES.CC0,
     status: 'open',
     link: 'https://github.com/makehumancommunity/mpfb2',
     recordedIn: ['public/models/skins/manifest.json', 'scripts/avatar/skins/export-skins.mts', 'scripts/avatar/mpfb/dress-kit.py', 'docs/history/HUMAN-MODEL-RESEARCH.md',
-      'scripts/avatar/rivals.mts', 'scripts/avatar/mpfb/rival.py', 'public/models/rivals/*.json'],
+      'scripts/avatar/rivals.mts', 'scripts/avatar/mpfb/rival.py', 'public/models/rivals/*.json',
+      // lane/kit-mac-jobs (2026-11-18): the garment sets, built from the CC0 asset packs shirts01 / pants01 (static.makehumancommunity.org)
+      'scripts/avatar/mpfb/jersey.py', 'scripts/avatar/mpfb/onepiece-shorts.py', 'scripts/avatar/kit-fit/build-sets.sh'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/'],
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/'],
+    manifestLicences: ['CC0 (MakeHuman community assets)'],
+  },
+  // DEMO-MODELS-1 (2026-11-09; owner "Yes full swap"): the coach body that replaces the Meshy scan behind DEMO_COACH_BODY_ENABLED
+  // and friends. Built on the MPFB2 builder body (the same topology and 22-bone rig as the kit bodies) with the owner's approved
+  // likeness (v7.2) and outfit C; files copied byte-for-byte from QC-coach-prep2 (sha256 051adcc0…7643 / e05d1822…9244).
+  {
+    id: 'coach-body',
+    section: 'models',
+    title: 'The coach body (MPFB2 builder body with the owner’s likeness)',
+    by: 'MakeHuman Community (MPFB2 builder body); likeness and outfit by the owner',
+    used: 'The coach and demo body: the owner’s own likeness on the MakeHuman builder body, with its hair, tee, shorts, socks and shoes.',
+    licence: 'CC0',
+    licenceUrl: OPEN_LICENCES.CC0,
+    status: 'open',
+    link: 'https://github.com/makehumancommunity/mpfb2',
+    recordedIn: ['lib/babylon/core/heroBody.ts', 'lib/babylon/core/demoModels.ts'],
+    covers: ['models/coach/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   {
@@ -318,6 +339,23 @@ export const CREDITS: Credit[] = [
     covers: ['audio/flip/', 'audio/songs/'],
     manifestLicences: ['FEL original, generated'],
   },
+  // HOOPS-SOUND (phase 11a, 2026-11-12; owner: basketball sounds from free CC0 recordings): the hoops foley set. Every file is made
+  // from a BigSoundBank recording whose page states CC0; public/audio/hoops/CREDITS.md and sources.json (each source's URL and sha256,
+  // each output's sha256) are its record and sit in the folder this entry covers, as Kenney's manifest sits under models/props/.
+  {
+    id: 'bigsoundbank',
+    section: 'sound',
+    title: 'BigSoundBank recordings (the hoops sounds)',
+    by: 'Joseph Sardin (BigSoundBank, bigsoundbank.com)',
+    used: 'The basketball court’s recorded sounds in 1v1, 3v3 and the 3-point contest: the ball bouncing, sneaker squeaks, the rim, the net, a pass caught, the crowd’s cheer and its murmur. Cut, faded, levelled and converted by our own script; nothing else in the audio is changed.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://bigsoundbank.com/',
+    recordedIn: ['public/audio/hoops/CREDITS.md', 'public/audio/hoops/sources.json', 'scripts/audio/hoops-foley/build.mjs'],
+    covers: ['audio/hoops/'],
+    manifestLicences: ['CC0 1.0 (public domain)'],
+  },
 
   // ── software the browser runs ───────────────────────────────────────────────────────────────────────────────────
   {
@@ -376,6 +414,24 @@ export const CREDITS: Credit[] = [
     link: 'https://github.com/BinomialLLC/basis_universal',
     recordedIn: ['public/loaders/basis/README.md'],
     covers: ['loaders/basis/'],
+    manifestLicences: [],
+  },
+  {
+    // BINJGB-SHELF-1 (spec §3.2, Cyber G3/G5): the Homebrew Shelf's player, vendored at a pinned commit. Text only: no
+    // outbound link (G5). Served only while BINJGB_SHELF_ENABLED is on, by app/vendor/binjgb/[file]/route.ts (middleware
+    // 404s /vendor/binjgb/* otherwise). G1(a) (Cyber A6): the records live in third_party/binjgb/, outside public/, and the
+    // MIT notice is shown on /credits verbatim from that LICENSE file.
+    id: 'binjgb',
+    section: 'software',
+    title: 'binjgb',
+    by: 'Ben Smith (binji)',
+    used: 'Homebrew player: binjgb by Ben Smith (binji), MIT License.',
+    licence: 'MIT',
+    licenceUrl: OPEN_LICENCES.MIT,
+    status: 'open',
+    notice: BINJGB_LICENSE_TEXT,
+    recordedIn: ['third_party/binjgb/LICENSE', 'third_party/binjgb/VENDOR.md'],
+    covers: ['vendor/binjgb/'],
     manifestLicences: [],
   },
   {

@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import { Activity, ArrowUpFromLine, BookOpen, ClipboardList, Dumbbell, Footprints, Gauge, Layers, Library, UtensilsCrossed, Users, ScanLine, Timer, Wand2 } from 'lucide-react';
+import { Activity, ArrowUpFromLine, BookOpen, ClipboardList, Dumbbell, Footprints, Gauge, Layers, Library, UtensilsCrossed, Users, ScanLine, Timer, TrendingUp, Wand2 } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { FULL_SCREEN_HREF } from '@/lib/screen-easy/door';
 import { loginPath } from '@/lib/auth/safeNext';
@@ -14,6 +14,8 @@ import { loadWarmupContext } from '@/lib/coach/warmupServer';
 import { DoorsRow } from '@/components/shell/doors-row';
 // MIRROR-PROGRESS (2026-10-07): a coached athlete's door to today's session, first on the page (nothing for anyone else)
 import { TodayCard } from '@/components/coach/today-card';
+// EVERY-SCREEN P2: an athlete's own program (the AI builder's, kept on this phone), first, one tap to its next session
+import { ResumeProgramCard } from '@/components/every-screen/resume-program-card';
 import { todayCardFor } from '@/lib/coach/todayCard';
 // PROGRESS CARD (value round item 1): the weekly door to /profile/week; reads nothing
 import { WeekCardEntry } from '@/components/progress-card/week-entry';
@@ -28,11 +30,26 @@ import { enterDelay } from '@/components/ui/fel/page-enter';
 import { t } from '@/lib/i18n';
 import { MEASURE_VERTICAL_HREF } from '@/lib/vertical/door';
 import { JUMP_TESTS_HREF, MIRROR_HREF } from '@/lib/tools-easy/door';
+import { groupBookingOpen, type GroupDb } from '@/lib/group-booking/server';
+import { GROUP_COPY } from '@/lib/group-booking/copy';
+import { MyGroupSessions } from '@/components/group-booking/my-group-sessions';
+import { groupsReady } from '@/lib/groups/store';
+import { signatureReady } from '@/lib/signature/store';
+import { combineReady } from '@/lib/combine/store';
 
 export const dynamic = 'force-dynamic';
 
 type Group = 'measure' | 'program' | 'learn';
 const GROUPS: readonly Group[] = ['measure', 'program', 'learn'];
+
+async function pendingReady<Db>(probe: (db: Db) => Promise<boolean>): Promise<boolean> {
+  try {
+    if (typeof (prisma as { $queryRawUnsafe?: unknown }).$queryRawUnsafe !== 'function') return false;
+    return await probe(prisma as unknown as Db);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * TRAIN — the Mirror, the programming, the coach and the fuel, on one shelf.
@@ -46,12 +63,17 @@ export default async function TrainPage() {
   const me = (session?.user as { id?: string } | undefined)?.id;
   if (!me) redirect(loginPath('/train'));
 
-  const [coachLink, coachesAnyone, programCount, todayCard, dailyDrill] = await Promise.all([
+  const [coachLink, coachesAnyone, programCount, todayCard, dailyDrill, groupsOpen, squadsOpen, signatureProgramsOpen, combineResultsOpen] = await Promise.all([
     prisma.coachClient.findFirst({ where: { clientId: me, endedAt: null }, select: { coach: { select: { name: true } } } }).catch(() => null),
     prisma.coachClient.findFirst({ where: { coachId: me, endedAt: null }, select: { id: true } }).catch(() => null),
     prisma.coachingProgram.count({ where: { clientId: me } }).catch(() => 0),
     todayCardFor(prisma, me),
     loadDailyDrill(prisma, me, { warmupContext: (id, now) => loadWarmupContext(prisma, id, now) }).catch(() => null),
+    // EVERY-SCREEN P5: the doors to group training and 1:1s, only once booking is open (the owner set, the tables applied)
+    groupBookingOpen(prisma as unknown as GroupDb),
+    pendingReady(groupsReady),
+    pendingReady(signatureReady),
+    pendingReady(combineReady),
   ]);
 
   const cards = [
@@ -120,11 +142,11 @@ export default async function TrainPage() {
       href: '/train/build', group: 'program' as Group, icon: Wand2, accent: PALETTE.cyan, title: t('train.cards.build.title'),
       line: t('train.cards.build.line'),
     },
-    {
+    ...(signatureProgramsOpen ? [{
       // SIGNATURE-PROGRAMS (2026-10-25): approved programs only (lib/signature/access.ts); the list shows the athlete's week
       href: '/train/programs', group: 'program' as Group, icon: Layers, accent: PALETTE.emerald, title: t('train.cards.signature.title'),
       line: TRAIN_LINE_IDLE,
-    },
+    }] : []),
     {
       // EXERCISE-LIBRARY (2026-10-25): the shared library — search it or ask it; approved entries only for athletes
       href: '/train/library', group: 'program' as Group, icon: Library, accent: PALETTE.cyan, title: t('train.cards.library.title'),
@@ -145,24 +167,40 @@ export default async function TrainPage() {
       // screen, and "prescription" is a treatment word (lib/share/screen.ts). Said as what it is.
       line: t('train.cards.fuel.line'),
     },
-    {
+    ...(groupsOpen ? [{
+      href: '/groups', group: 'program' as Group, icon: Users, accent: PALETTE.emerald, title: GROUP_COPY.title,
+      line: GROUP_COPY.inPerson,
+    }, {
+      href: '/groups/one-on-one', group: 'program' as Group, icon: Users, accent: PALETTE.emerald, title: GROUP_COPY.bookOneOnOne,
+      line: GROUP_COPY.inPerson,
+    }] : []),
+    ...(squadsOpen ? [{
       // TEAMS-SQUADS (2026-10-25): squads (friends) and teams (a coach's) — daily drills together, a weekly league
       href: '/squads', group: 'program' as Group, icon: Users, accent: PALETTE.cyan, title: t('train.cards.squads.title'),
       line: t('train.cards.squads.line'),
-    },
+    }] : []),
     ...(coachesAnyone ? [{
       href: '/coach', group: 'program' as Group, icon: Users, accent: PALETTE.violet, title: t('train.cards.roster.title'),
       line: t('train.cards.roster.line'),
     }] : []),
     // COMBINE-DAY (2026-10-25): a coach's tryout / testing day; a coached athlete's own combine numbers
-    ...(coachesAnyone ? [{
+    // (cursor #631: the coach's combine door also waits for the combine tables; the pages themselves fail closed)
+    ...(combineResultsOpen && coachesAnyone ? [{
       href: '/coach/combine', group: 'program' as Group, icon: Timer, accent: PALETTE.cyan, title: t('train.cards.combine.title'),
       line: t('train.cards.combine.line'),
     }] : []),
-    ...(coachLink ? [{
+    ...(coachLink && combineResultsOpen ? [{
       href: '/train/combine', group: 'program' as Group, icon: Timer, accent: PALETTE.cyan, title: t('train.cards.combines.title'),
       line: t('train.cards.combines.line'),
     }] : []),
+    {
+      // EVERY-SCREEN P1 (2026-11-10): My progress had no door here. /train/progress ("Your numbers over time") was linked
+      // only from a result card, so a person who wanted to see their progress had to take a test first to find the page.
+      // (the address is the result card's PROGRESS_HREF; that file is a client module, so it is spelled here and a test
+      // holds the two equal)
+      href: '/train/progress', group: 'measure' as Group, icon: TrendingUp, accent: PALETTE.cyan, title: t('train.cards.progress.title'),
+      line: t('train.cards.progress.line'),
+    },
     {
       href: '/profile', group: 'measure' as Group, icon: Activity, accent: PALETTE.indigo, title: t('train.cards.standing.title'),
       line: t('train.cards.standing.line'),
@@ -186,8 +224,10 @@ export default async function TrainPage() {
       lede={t('train.lede')}
       hero={{ image: '/backdrops/training.jpg', imagePosition: '50% 60%' }}
     >
-      <DailyDrillCard view={dailyDrill} />
       <TodayCard view={todayCard} />
+      {groupsOpen ? <MyGroupSessions compact /> : null}
+      <ResumeProgramCard />
+      <DailyDrillCard view={dailyDrill} />
       <WeekCardEntry />
       {GROUPS.map((g) => (
         <section key={g} aria-labelledby={`train-${g}`} className="mt-8 first:mt-0">
