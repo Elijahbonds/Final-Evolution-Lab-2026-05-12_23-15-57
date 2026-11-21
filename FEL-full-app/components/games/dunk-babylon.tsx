@@ -30,6 +30,9 @@ import { DunkFieldBoard } from './dunk-field-board';
 import { DunkSpecialsChip } from './dunk-specials-chip';
 import { decodeTakeoff, ZONE_HEX } from '@/lib/babylon/core/DunkTakeoffRead';
 import { MicCaption, MicToggle } from './mic-caption';
+import { useBelowFold } from './hoops-bottom-stack';   // hoops-p08
+import { useHintDevice } from './use-hoops-hint';   // hoops-p08
+import { touchHint } from '@/lib/babylon/ui/hudHints';   // hoops-p08
 import { DunkPreloadCard } from './dunk-preload-card';   // RUNUP-STALL-3
 import { HUD_PLATE, HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, LINE_CLAMP_STYLE, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
 import { JudgeCards } from './judge-cards';
@@ -40,6 +43,9 @@ type Hud = Record<string, HudValue>;
 /** Venice DualShock pad: on phones (< 640 px) the hint and the beat strip sit above the pad column (the diamond stacks over the LOOK
  *  stick, about 264 px); the clamp is a media switch in pure CSS — this project's Tailwind emits no max-* variants. */
 const PAD_LIFT = 'clamp(2.5rem, calc((640px - 100vw) * 999), 17.5rem)';
+/** DUNK-FLAGSHIP P10: the hint row's reserved height — two lines of the HUD's body type (the clamp's limit) plus the plate's own
+ *  vertical padding (py-1.5), on the row's own type so `lh` is the hint's line. A browser without `lh` ignores it (the row hugs its text, as before). */
+const HINT_SLOT_STYLE = { minHeight: 'calc(2lh + 0.75rem)' } as const;
 
 /** A tappable chip (SKIP / RUN IT BACK / CHALLENGE): the plate, the label step and a tone, on a real button. */
 const chipButtonStyle = (tone: HudTone) => ({
@@ -87,6 +93,12 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
   // CONTROLLER-TRY-FIX item 4: the first pad's label family (an Xbox pad says RT, not R2); null with no pad = the hint as the mode wrote it
   const [padFamily, setPadFamily] = useState<PadFamily | null>(null);
   useEffect(() => (bus ? bus.onPads((pads) => setPadFamily(pads.length ? familyFor(pads[0].profileId) : null)) : undefined), [bus]);
+  // hoops-p08: on a touch screen the hint names no pad button and no key (hudHints.touchHint), and the bottom stack lifts into view
+  // when the stage runs under the bottom of the screen (an upright phone), as the touch deck does
+  const { device: hintDevice } = useHintDevice();
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const bottomBelow = useBelowFold(bottomRef, phase === 'playing');
+  const hudShown = useMemo(() => (hintDevice === 'touch' && typeof hud.hint === 'string' && hud.hint ? { ...hud, hint: touchHint(hud.hint, 'dunk') } : hud), [hud, hintDevice]);
 
   const retryBoot = useCallback(() => {
     endedRef.current = false;
@@ -409,8 +421,14 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
                         colour (the stripe gold, the elbow cyan, the paint white); the beat strip takes this spot in the air
             beat strip  RISE · HANG · PRE · SLAM, the tricks under their beats, PERFECT FLIGHT; stands aside for the triple cut and the judges
             MC          what the court's MC just said
-            call        the judges' call on the dunk ("FROM THE STRIPE!"), the top of the column */}
+            call        the judges' call on the dunk ("FROM THE STRIPE!"), the top of the column
+          DUNK-FLAGSHIP P10 (no layout shift at 390×844; measured with scripts/probes/_dunk-host-cls.mts): THE COLUMN'S BOX IS FIXED AND THE
+          HINT HAS A TWO-LINE SLOT. The column was anchored at its bottom only, so its box grew and shrank with what it held, and the hint
+          (one line or two, re-worded every few seconds on the runway) pushed the chip and the MC's caption up and down a line each time.
+          The box now spans from the top of the stage to the hint's slot (it never changes; the rows still stack up from the bottom), and
+          the hint's row is always two lines tall with its plate at the top of it — a one-line hint leaves the second line empty. */}
       {(() => {
+        const hud = hudShown;   // hoops-p08: on a touch screen the hint names no pad button and no key (hudHints.touchHint)
         const t = decodeTakeoff(hud.takeoff);
         const beats = typeof hud.beats === 'string' && hud.beats ? hud.beats : '';
         const cutting = typeof hud.cut === 'string' && hud.cut;
@@ -422,13 +440,16 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
         const call = !judging && hud.slamPulse !== true && typeof hud.call === 'string' && hud.call && phase === 'playing' ? hud.call : '';   // (the call yields to the SLAM! cue: the QTE window is the one thing on screen then)
         if (!hint && !takeoff && !strip && !mic && !call) return null;
         return (
-          <div data-dunk-bottom className="pointer-events-none absolute inset-x-0 flex flex-col-reverse items-center gap-[0.35rem] px-3" style={{ bottom: PAD_LIFT }}>
+          // hoops-p08: the wrapper ends where the screen does (an upright phone's stage runs under it), so the column's PAD_LIFT counts
+          // from the visible bottom, as the touch deck does
+          <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 top-0" style={{ bottom: bottomBelow }}>
+          <div data-dunk-bottom className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-center gap-[0.35rem] px-3" style={{ bottom: PAD_LIFT }}>
             {hint && (
-              <div className="w-full text-center">
-                <HudPlate as="span" className="inline-block max-w-[min(92%,980px)] px-3 py-1.5">
+              <HudText as="div" size="body" className="w-full text-center" style={HINT_SLOT_STYLE}>
+                <HudPlate as="span" className="inline-block max-w-[min(92%,980px)] px-3 py-1.5 align-top">
                   <HudText as="div" size="body" alpha={0.8} style={LINE_CLAMP_STYLE}>{hint}</HudText>
                 </HudPlate>
-              </div>
+              </HudText>
             )}
             {takeoff && (
               <HudPlate as="span" className="inline-flex items-center px-3 py-1">
@@ -438,13 +459,14 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
               </HudPlate>
             )}
             {strip && <DunkBeatStrip value={strip} />}
-            {mic && <MicCaption flow text={hud.mic} who={hud.micWho} />}
+            {mic && <MicCaption flow text={hud.mic} who={hud.micWho} voiced={hud.micVoiced} />}
             {/* the call ("FROM THE STRIPE!") was a layer of its own at 58 % of the stage, and the caption now stands where it was */}
             {call && (
               <div className="w-full px-4 text-center">
                 <HudPlate as="span" className="inline-block px-3 py-1"><HudText size="value" tone="score" className="uppercase italic">{call}</HudText></HudPlate>
               </div>
             )}
+          </div>
           </div>
         );
       })()}

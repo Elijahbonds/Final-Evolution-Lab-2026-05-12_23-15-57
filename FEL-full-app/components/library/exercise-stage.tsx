@@ -33,6 +33,7 @@ import type { AnatomyHandle } from '@/lib/babylon/library/anatomyLook';
 import type { DemoProp } from '@/lib/library/demo';
 import { unscaledBodyUrl, warmDemoBody, warmedBodyUrl } from '@/lib/library/demoWarm';
 import { dropParkedStage, holdParkedStage } from '@/lib/babylon/core/parkedStage';
+import { quietCanvas } from '@/lib/babylon/core/canvasA11y';
 
 export type StageView = 'demo' | 'muscles';
 export type StageSide = 'front' | 'back';
@@ -134,6 +135,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   canvas.setAttribute('data-state', 'loading');
   const engine = new Engine(canvas, true, { alpha: true, adaptToDeviceRatio: false, powerPreference: 'low-power', stencil: false, doNotHandleTouchAction: true, preserveDrawingBuffer: process.env.NODE_ENV === 'development' });
   engine.setHardwareScalingLevel(1 / Math.min(1.5, window.devicePixelRatio || 1));
+  // SCREEN-FIXES (2026-11-10): named, and out of the Tab order (Babylon makes it 1): lib/babylon/core/canvasA11y.ts
+  quietCanvas(engine, canvas, 'Your athlete doing this exercise. Drag sideways to turn.');
   const scene = new Scene(engine);
   (scene.metadata ??= {}).felModeId = 'library';
   // the tier a mode would get on this device (phone: the scan's phone file, the phone texture cap, the phone skin shading)
@@ -215,6 +218,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     if (travel === 'lateral') return { alpha: FRONT_ALPHA - 0.35, beta: 1.38, radius: 3.6, y: 0.9 };
     if (travel === 'both') return { alpha: FRONT_ALPHA - 0.8, beta: 1.2, radius: 4.2, y: 0.8 };
     if (p.clip && SIDE_CLIPS.has(p.clip)) return { alpha: 0.4, beta: 1.42, radius: 2.6, y: 0.85 };
+    // DEMOS-FIX-2: the muscle-up ends ON the bar (the head near 2.8 m): framed higher and wider than a hang, from three-quarters
+    if (p.clip?.startsWith('ex_muscle_up')) return { alpha: FRONT_ALPHA - 0.9, beta: 1.45, radius: 4.4, y: 1.85 };
     const prop = p.clip ? DEMO_PROPS[p.clip] : undefined;
     if (prop === 'bench' || prop === 'incline') return { alpha: 0.45, beta: 1.2, radius: 2.4, y: 0.62 };
     if (prop === 'seat' || prop === 'preacher') return { alpha: FRONT_ALPHA - 0.55, beta: 1.36, radius: 2.35, y: 0.7 };

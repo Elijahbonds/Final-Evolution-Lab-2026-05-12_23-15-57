@@ -13,20 +13,112 @@ export const ANIM_INERTIAL_ON = 0;
 /** TUNE: the offset's half-life as a fraction of the call site's fadeSec (0.15 s fade → 0.075 s half-life). */
 export const ANIM_INERTIAL_HALF_LIFE_K = 0.5;
 
+/**
+ * SWITCH-ON (2026-11-10): feel knob `anim.inertialMatchVel` default. 1 = the offset is a 3-D rotation vector whose starting velocity is
+ * the old motion's minus the new clip's (Holden's v₀ = v_old − v_new, the new clip's read one frame after the switch), so a clip that
+ * starts fast does not stack its speed on the old motion's. 0 = AF-1's offset exactly: one axis, the old motion's speed along it.
+ * Read only while `anim.inertial` is on.
+ */
+export const ANIM_INERTIAL_MATCH_VEL_ON = 1;
+export function inertialMatchVelOn(): boolean {
+  return feel('anim.inertialMatchVel', ANIM_INERTIAL_MATCH_VEL_ON) >= 0.5;
+}
+
+/**
+ * SWITCH-ON (2026-11-10): feel knob `anim.inertialAllBones` default. 1 = the blend keeps the pose history of every node any of the
+ * body's clips keys, so a switch onto a clip that keys a bone the last clip did not (guard → run: the legs) still starts from what
+ * the body showed. 0 = AF-1 exactly: history for the current clip's nodes only. Read only while `anim.inertial` is on.
+ */
+export const ANIM_INERTIAL_ALL_BONES_ON = 1;
+export function inertialAllBonesOn(): boolean {
+  return feel('anim.inertialAllBones', ANIM_INERTIAL_ALL_BONES_ON) >= 0.5;
+}
+
+/**
+ * GAMEPLAY-CLEAN-7 (2026-11-11): feel knob `anim.inertialEndedHold` default. 1 = when the outgoing clip had already RUN TO ITS END (a
+ * hit react or a knockdown whose end callback plays the idle), a bone the new clip does not key HOLDS the pose it shows — what the
+ * linear crossfade does there (Babylon has stopped the ended clip, so nothing pulls the bone anywhere). 0 = it eases onto its bind
+ * pose (anim.inertialAllBones' ease), exactly as before: the hero's thighs turned 21, 18, 14, 11… degrees a frame for ~20 frames
+ * after a hit react into `idle_stand` (GAMEPLAY-CLEAN-AUDIT §4h). A clip CUT mid-play still eases its unkeyed bones onto the rest
+ * (where a linear fade-out leaves them). Read only while the inertial blend is on.
+ */
+export const ANIM_INERTIAL_ENDED_HOLD_ON = 1;
+export function inertialEndedHoldOn(): boolean {
+  return feel('anim.inertialEndedHold', ANIM_INERTIAL_ENDED_HOLD_ON) >= 0.5;
+}
+
+/**
+ * GAMEPLAY-CLEAN-7 (2026-11-11): feel knob `anim.inertialTwinLinear` default. 1 = on an inertial body, a switch between a dribble loop and
+ * its LEFT-HAND TWIN (hoopsHand.leftDribbleTwins: the same loop mirrored across the body, `felLeftTwinOf`) — a hand change — uses the
+ * linear crossfade. The twin swaps the arms' roles, so the inertial offset on each arm starts at 120–180° and is still ~45 % of that 8
+ * frames on (fade 0.2 s, half-life 0.1 s), under the carry's arm solve: both upper arms flipped 127–131° in ONE frame 7–8 frames after
+ * every hand change in 3v3 (the rig, `anim.inertial` 1; GAMEPLAY-CLEAN-AUDIT §4i). 0 = the inertial switch there too, exactly as before.
+ * Read only while the inertial blend is on (the hoops bodies are linear unless `anim.inertial` is 1).
+ */
+export const ANIM_INERTIAL_TWIN_LINEAR_ON = 1;
+export function inertialTwinLinearOn(): boolean {
+  return feel('anim.inertialTwinLinear', ANIM_INERTIAL_TWIN_LINEAR_ON) >= 0.5;
+}
+
+/**
+ * GAMEPLAY-CLEAN-7 (2026-11-11): feel knob `anim.inertialHipsPos` default. AF-1 carries the Hips' POSITION across a switch as well as the
+ * rotations, finding the Hips by name (/hips$/). Every body a mode spawns is a clone whose nodes are named `<bone>_c<n>` (CharacterLibrary:
+ * `Hips_c240`), so on no in-game body did the name match: the hips' height and sway switched at once on every inertial switch (a crouch
+ * → stand: the whole body jumping by the clips' hip-height difference in one frame). 1 = the clone's Hips is found too. 0 = as before.
+ * Read when a clip's targets are first read (at the body's first switch); only while the inertial blend is on.
+ */
+export const ANIM_INERTIAL_HIPS_POS_ON = 1;
+export function inertialHipsPosOn(): boolean {
+  return feel('anim.inertialHipsPos', ANIM_INERTIAL_HIPS_POS_ON) >= 0.5;
+}
+
 /** Is the inertial blend on (feel knob `anim.inertial`, default off)? */
 export function inertialOn(): boolean {
   return feel('anim.inertial', ANIM_INERTIAL_ON) >= 0.5;
 }
 
+/**
+ * SWITCH-ON (2026-11-10): feel knob `anim.inertialMinHalfLifeSec` default — the shortest half-life a switch's offset decays with (s).
+ * K × fadeSec alone gives a 0.02–0.03 s half-life on the fighters' 0.04–0.06 s switches: two thirds of a 80° offset went in ONE frame
+ * (karate VS, jab → run, arms 55–58° a frame in the rig). 0.045 s: the rig's best of 0 / 0.045 / 0.07 on the fighters (§6).
+ * 0 = AF-1's K × fadeSec exactly.
+ */
+export const ANIM_INERTIAL_MIN_HALF_LIFE_SEC = 0.045;
+
 /** The decay half-life (s) for a call site's fadeSec. ≤ 0 → 0 (a hard cut stays a hard cut). */
 export function inertialHalfLife(fadeSec: number): number {
   if (!(fadeSec > 0)) return 0;
-  return feel('anim.inertialHalfLifeK', ANIM_INERTIAL_HALF_LIFE_K) * fadeSec;
+  return Math.max(feel('anim.inertialHalfLifeK', ANIM_INERTIAL_HALF_LIFE_K) * fadeSec, feel('anim.inertialMinHalfLifeSec', ANIM_INERTIAL_MIN_HALF_LIFE_SEC));
 }
 
-/** Opt a body in: inertial when the knob is on, otherwise untouched (returns whether it switched). */
-export function applyInertialBlend(animator: { setBlendMode(mode: 'linear' | 'inertial'): void }): boolean {
-  if (!inertialOn()) return false;
+/**
+ * SWITCH-ON (2026-11-10): feel knob `anim.inertialModesOn` default — 1 = the inertial blend is ON by default on the hero of the modes
+ * where the gameplay-clean rig measured it better than the linear crossfade (karate, karate VS, showdown, mixed combat, duel,
+ * skateboard: docs/SWITCH-ON.md §6). 0 = those modes linear, exactly as before. The modes opt in with
+ * applyInertialBlend(animator, 'measured'); every other mode stays linear unless `anim.inertial` is on.
+ */
+export const ANIM_INERTIAL_MODES_ON = 1;
+/**
+ * GAMEPLAY-CLEAN-7 (2026-11-11): the hero-only opt-ins measured after the six, one knob each so each can be taken back alone.
+ * `anim.inertialFootballOn` / `anim.inertialSurfOn`: 1 = the inertial blend on the football runner / the surfer by default, 0 = linear
+ * there exactly as before (every other body in those modes follows `anim.inertial`). The defaults are the rig's verdict
+ * (GAMEPLAY-CLEAN-AUDIT §4i: hero-only, two runs a side on one build).
+ */
+export const ANIM_INERTIAL_FOOTBALL_ON = 1;
+export const ANIM_INERTIAL_SURF_ON = 1;
+export type InertialScope = 'measured' | 'football' | 'surf';
+/** Is a scope's own default-on switch on? (Each knob read by name: knobs.test finds every read.) */
+function scopeOn(scope: InertialScope): boolean {
+  if (scope === 'football') return feel('anim.inertialFootballOn', ANIM_INERTIAL_FOOTBALL_ON) >= 0.5;
+  if (scope === 'surf') return feel('anim.inertialSurfOn', ANIM_INERTIAL_SURF_ON) >= 0.5;
+  return feel('anim.inertialModesOn', ANIM_INERTIAL_MODES_ON) >= 0.5;
+}
+
+/** Opt a body in: inertial when the knob is on (or, for a measured mode, unless its scope's knob is 0), otherwise untouched
+ *  (returns whether it switched). */
+export function applyInertialBlend(animator: { setBlendMode(mode: 'linear' | 'inertial'): void }, scope?: InertialScope): boolean {
+  const on = inertialOn() || (scope !== undefined && scopeOn(scope));
+  if (!on) return false;
   animator.setBlendMode('inertial');
   return true;
 }

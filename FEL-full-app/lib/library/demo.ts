@@ -303,7 +303,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: (b) => ({ alternate: 'ex_rope_alt', 'side-side': 'ex_rope_side', 'high-knee': 'ex_rope_highknee', 'single-leg': 'ex_rope_sl', 'double-under': 'ex_rope_double' } as Record<string, string>)[b] ?? null, families: ['jump-rope'], bases: /^(double-under|single-leg|alternate|side-side|high-knee)$/, emits: ['ex_rope_alt', 'ex_rope_side', 'ex_rope_highknee', 'ex_rope_sl', 'ex_rope_double'] },
   { clip: (b) => ({ 'fwd-back': 'ex_rope_fb', boxer: 'ex_rope_boxer', ski: 'ex_rope_side', scissor: 'ex_rope_scissor', 'wide-narrow': 'ex_rope_wide', running: 'ex_rope_alt' } as Record<string, string>)[b] ?? null, families: ['jump-rope-2'], bases: /^(wide-narrow|fwd-back|scissor|running|boxer|ski)$/, emits: ['ex_rope_fb', 'ex_rope_boxer', 'ex_rope_side', 'ex_rope_scissor', 'ex_rope_wide', 'ex_rope_alt'] },
   // ── LIBRARY-ANATOMY-2: on a box, a bench, a bar, a pad — the stage draws it (anim/authored/exerciseProps.ts) ──
-  { clip: (b, eq) => (eq.includes('barbell')) ? null : ({ 'step-ups': 'ex_step_up', bw: 'ex_step_up', db: 'ex_step_up', 'low-bw': 'ex_step_up', 'knee-drive': 'ex_step_up_knee', 'lateral-bw': 'ex_step_up_lat', 'lateral-db': 'ex_step_up_lat' } as Record<string, string>)[b] ?? null, families: ['step-up'], bases: /^(knee-drive|lateral-bw|lateral-db|step-ups|low-bw|bw|db)$/, emits: ['ex_step_up', 'ex_step_up_knee', 'ex_step_up_lat'] },
+  { clip: (b, eq) => (eq.includes('barbell')) ? (b === 'step-ups' ? 'ex_step_up_bar' : null) : ({ 'step-ups': 'ex_step_up', bw: 'ex_step_up', db: 'ex_step_up', 'low-bw': 'ex_step_up', 'knee-drive': 'ex_step_up_knee', 'lateral-bw': 'ex_step_up_lat', 'lateral-db': 'ex_step_up_lat' } as Record<string, string>)[b] ?? null, families: ['step-up'], bases: /^(knee-drive|lateral-bw|lateral-db|step-ups|low-bw|bw|db)$/, emits: ['ex_step_up', 'ex_step_up_knee', 'ex_step_up_lat', 'ex_step_up_bar'] },
   { clip: (b) => ({ forward: 'ex_step_down', lateral: 'ex_step_down_lat', 'lateral-db': 'ex_step_down_lat' } as Record<string, string>)[b] ?? null, families: ['step-down'], bases: /^(lateral-db|forward|lateral)$/, emits: ['ex_step_down', 'ex_step_down_lat'] },
   { clip: (b) => ({ 'lat-hold': 'ex_step_down_lat', 'fwd-high': 'ex_step_down' } as Record<string, string>)[b] ?? null, families: ['knee-capacity'], bases: /^(lat-hold|fwd-high)$/, emits: ['ex_step_down_lat', 'ex_step_down'] },
   { clip: (b) => ({ 'box-high': 'ex_sl_box_squat', 'box-mid': 'ex_sl_box_squat', 'singl-leg-high-box-squat': 'ex_sl_box_squat', 'pistol-box': 'ex_sl_box_squat', pistol: 'ex_pistol', 'pistol-squat': 'ex_pistol_goblet', skater: 'ex_skater_squat', 'skater-pad': 'ex_skater_squat' } as Record<string, string>)[b] ?? null, families: ['single-leg-squat'], bases: /^(singl-leg-high-box-squat|pistol-squat|pistol-box|skater-pad|box-high|box-mid|pistol|skater)$/, emits: ['ex_sl_box_squat', 'ex_pistol', 'ex_pistol_goblet', 'ex_skater_squat'] },
@@ -749,7 +749,6 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_shoulder_rolls', families: ['dynamic-warmup'], bases: /^shoulder-circl$/ },
   { clip: 'ex_groiner', families: ['dynamic-warmup'], bases: /^groiner$/ },
   { clip: 'ex_hip_circle_quad', families: ['dynamic-warmup'], bases: /^hip-circl-pron$/ },
-  { clip: 'ex_spiderman_pushup', families: ['dynamic-warmup'], bases: /^spider-crawl$/ },
   // the side-to-side box shuffle is the stride jump crossover (one foot up on the box, over to the other side and back)
   { clip: 'ex_stride_jump_cross', families: ['jump'], bases: /^sid-sid-box-shuffl$/ },
   // DEMO-LOOPS-8 (anim/authored/exerciseFamilies8.ts): the entries the Playbook's lessons play. The short foot hold and the
@@ -816,6 +815,292 @@ export const DEMO_RULES: readonly DemoRule[] = [
   { clip: 'ex_chair_chest_stretch', families: ['stretch-upper'], bases: /^chair-upper-body-stretch$/ },
   { clip: 'ex_dancer_stretch', families: ['stretch-upper'], bases: /^dancer-stretch$/ },
   { clip: 'ex_dancer_stretch', families: ['stretch-matrix'], bases: /^seated-twist$/ },
+  // DEMO-LOOPS-9 (anim/authored/exerciseFamilies9.ts; the kettlebell's in exerciseFamilies.ts), each read against the entry's
+  // free-exercise-db source. Jumps: the box jump done for repeats is the box jump; the lateral box jump; cone and hurdle hops;
+  // the side long jump; the one-leg hop progression hops and sticks cone to cone (flag: the loop holds each stick); the
+  // kneeling jump squat
+  { clip: 'ex_box_jump', families: ['jump'], bases: /^box-jump-multipl-respons$/ },
+  { clip: 'ex_box_jump_lat', families: ['jump'], bases: /^lateral-box-jump$/ },
+  { clip: 'ex_hurdle_hops', families: ['jump'], bases: /^(front-con-hop-hurdl-hop|hurdl-hop)$/ },
+  { clip: 'ex_side_long_jump', families: ['jump'], bases: /^sid-stand-long-jump$/ },
+  { clip: 'ex_sl_hop_stick', families: ['jump'], bases: /^singl-leg-hop-progression$/ },
+  { clip: 'ex_kneel_jump_squat', families: ['jump'], bases: /^kneel-jump-squat$/ },
+  // the foam roller: the hamstrings, the quads, the upper back (rhomboids), the low back
+  { clip: 'ex_hamstring_smr', families: ['roll'], bases: /^hamstr-smr$/ },
+  { clip: 'ex_quad_smr', families: ['roll'], bases: /^quadricep-smr$/ },
+  { clip: 'ex_upper_back_smr', families: ['roll'], bases: /^rhomboid-smr$/ },
+  { clip: 'ex_lower_back_smr', families: ['roll'], bases: /^lower-back-smr$/ },
+  // cardio: free-exercise-db's Air Bike is the bicycle crunch (on the back, elbow to the opposite knee); the battle ropes
+  { clip: 'ex_bicycle', families: ['cardio'], bases: /^air-bik$/ },
+  { clip: 'ex_battle_ropes', families: ['cardio'], bases: /^battl-rop$/ },
+  // the kettlebell: two bells cleaned and jerked; one bell's clean and jerk, split jerk, split snatch, dead clean; the
+  // alternating hang cleans (one bell or two); the bottoms-up clean from the hang plays the clean (flag: the bell's
+  // upside-down grip is not drawn)
+  { clip: 'ex_kb_clean_two', families: ['kb-clean-snatch'], bases: /^two-arm-clean$/ },
+  { clip: 'ex_kb_jerk_two', families: ['kb-clean-snatch'], bases: /^two-arm-jerk$/ },
+  { clip: 'ex_kb_clean_jerk_one', families: ['kb-clean-snatch'], bases: /^singl-arm-clean-jerk$/ },
+  { clip: 'ex_kb_split_jerk_one', families: ['kb-clean-snatch'], bases: /^singl-arm-split-jerk$/ },
+  { clip: 'ex_kb_split_snatch_one', families: ['kb-clean-snatch'], bases: /^singl-arm-split-snatch$/ },
+  { clip: 'ex_kb_dead_clean', families: ['kb-clean-snatch'], bases: /^dead-clean$/ },
+  { clip: 'ex_kb_clean_alt', families: ['kb-clean-snatch'], bases: /^(alternat-hang-clean|doubl-alternat-hang-clean)$/ },
+  { clip: 'ex_kb_clean_one', families: ['kb-clean-snatch'], bases: /^bottom-up-clean-hang-position$/ },
+  // the medicine ball: the overhead throw; the kneeling chest push that falls to the hands (one throw or repeats); the
+  // one-arm slam; the supine chest throw and one-arm overhead throw
+  { clip: 'ex_overhead_standing', families: ['throw'], bases: /^catch-overhead-throw$/ },
+  { clip: 'ex_chest_push_fall', families: ['throw'], bases: /^(chest-push-singl-respons|chest-push-multipl-respons)$/ },
+  { clip: 'ex_slam_one', families: ['throw'], bases: /^singl-arm-medicin-ball-slam$/ },
+  { clip: 'ex_supine_chest_throw', families: ['throw'], bases: /^supin-chest-throw$/ },
+  { clip: 'ex_supine_throw_one', families: ['throw'], bases: /^supin-singl-arm-overhead-throw$/ },
+  // squats: the box squats with chains, reverse bands or for speed sit to the box (flag: the chains and bands are not drawn);
+  // the speed and reverse-band squats are the bar squat (flag: the same); the Frankenstein, kneeling, one-arm overhead and
+  // Zercher squats
+  { clip: 'ex_box_squat_bar', families: ['squat'], bases: /^(box-squat-chain|revers-box-squat|spe-box-squat)$/ },
+  { clip: 'ex_squat_bar', families: ['squat'], bases: /^(spe-squat|revers-power-squat)$/ },
+  { clip: 'ex_frankenstein_squat', families: ['squat'], bases: /^frankenstein-squat$/ },
+  { clip: 'ex_kneel_squat', families: ['squat'], bases: /^kneel-squat$/ },
+  { clip: 'ex_kb_overhead_squat_one', families: ['squat'], bases: /^singl-arm-overhead-squat$/ },
+  { clip: 'ex_zercher_squat', families: ['squat'], bases: /^zercher-squat$/ },
+  // rows: the renegade row; the kneeling high-pulley rows; the high-row machine; the low pulley to the neck; the sled row is
+  // the standing row from in front; the lying cambered row is the chest-supported row (flag: the flat bench is drawn as the
+  // incline pad); the straight bar bench row is the bent-over row (flag: standing on a bench); the suspended row is the
+  // inverted row (flag: the straps drawn as a low bar); wrist rotations with a bar are the wrist roller (flag)
+  { clip: 'ex_renegade_row', families: ['row'], bases: /^alternat-renegad-row$/ },
+  { clip: 'ex_kneel_high_row', families: ['row'], bases: /^kneel-high-pulley-row$/ },
+  { clip: 'ex_kneel_high_row_one', families: ['row'], bases: /^kneel-singl-arm-high-pulley-row$/ },
+  { clip: 'ex_seated_high_row', families: ['row'], bases: /^leverag-high-row$/ },
+  { clip: 'ex_row_to_neck', families: ['row'], bases: /^low-pulley-row-neck$/ },
+  { clip: 'ex_band_row', families: ['row'], bases: /^sled-row$/ },
+  { clip: 'ex_chest_row', families: ['row'], bases: /^lying-camber-row$/ },
+  { clip: 'ex_row', families: ['row'], bases: /^straight-bar-bench-mid-row$/ },
+  { clip: 'ex_inverted_row', families: ['row'], bases: /^suspend-row$/ },
+  { clip: 'ex_wrist_roller', families: ['row'], bases: /^wrist-rotation-straight-bar$/ },
+  // DEMO-LOOPS-10 (anim/authored/exerciseFamilies10.ts), each read against the entry's free-exercise-db source
+  // (scripts/probes/demo-loops/source-text.mjs). The hamstrings: the 90/90, the chair stretch, the leg-up stretch, the runner's
+  // stretch, the leg grab; the belt stretches play their position (flag: the belt is not drawn — the lying hamstring stretch
+  // holds behind the thigh, the seated one folds to the feet, deeper than the entry's slight lean); the "split squat
+  // stretch" is, as written, a jump that switches the legs (flag: the loop's split is deeper than the entry's shallow one)
+  { clip: 'ex_ham_9090', families: ['stretch-hamstring'], bases: /^90-90-hamstr$/ },
+  { clip: 'ex_chair_leg_out', families: ['stretch-hamstring'], bases: /^chair-leg-extend-stretch$/ },
+  { clip: 'ex_pos_lyinghams', families: ['stretch-hamstring'], bases: /^hamstr-stretch$/ },
+  { clip: 'ex_lying_leg_out', families: ['stretch-hamstring'], bases: /^intermediat-groin-stretch$/ },
+  { clip: 'ex_ham_leg_up', families: ['stretch-hamstring'], bases: /^leg-up-hamstr-stretch$/ },
+  { clip: 'ex_runner_stretch', families: ['stretch-hamstring'], bases: /^runner-stretch$/ },
+  { clip: 'ex_pos_pike', families: ['stretch-hamstring'], bases: /^seat-hamstr-calf-stretch$/ },
+  // EVERY-SCREEN P3 (owner via coordinator, 2026-11-10): the split-squat stretch (front leg long, fold forward) played the
+  // jumping split switch, and the spider crawl (a travelling crawl) a push-up in place: both removed, so each shows the
+  // labelled still until a loop of its own exists (docs/every-screen/demos.md)
+  { clip: 'ex_stand_ham_calf', families: ['stretch-hamstring'], bases: /^stand-hamstr-calf-stretch$/ },
+  { clip: 'ex_leg_grab', families: ['stretch-hamstring'], bases: /^upper-back-leg-grab$/ },
+  // the quads and hip flexors: on all fours, face down with the belt (flag: not drawn), the half locust, the kneeling arch,
+  // on the side, sit squats, standing; the standing elevated stretch is the rear-foot-elevated split squat held at its top
+  // (flag: a held frame of that loop, the back foot on the bench)
+  { clip: 'ex_quad_allfours', families: ['stretch-quad-hip'], bases: /^all-four-quad-stretch$/ },
+  { clip: 'ex_prone_quad', families: ['stretch-quad-hip'], bases: /^intermediat-hip-flexor-quad-stretch$/ },
+  { clip: 'ex_camel', families: ['stretch-quad-hip'], bases: /^ceil$/ },
+  { clip: 'ex_side_quad', families: ['stretch-quad-hip'], bases: /^sid-quad-stretch$/ },
+  { clip: 'ex_half_locust', families: ['stretch-quad-hip'], bases: /^one-half-locust$/ },
+  { clip: 'ex_sit_squat', families: ['stretch-quad-hip'], bases: /^sit-squat$/ },
+  { clip: 'ex_bulgarian', families: ['stretch-quad-hip'], bases: /^stand-elevat-quad-stretch$/, hold: 0 },
+  { clip: 'ex_stand_hip_flexor', families: ['stretch-quad-hip'], bases: /^stand-hip-flexor$/ },
+  // the hips: the ankle on the knee is the figure-4; the groin and back stretch; the IT band stretch with the belt (flag: not drawn)
+  { clip: 'ex_pos_figure4', families: ['stretch-hip'], bases: /^ankl-kne$/ },
+  { clip: 'ex_butterfly_curl', families: ['stretch-hip'], bases: /^groin-back-stretch$/ },
+  { clip: 'ex_lying_leg_across', families: ['stretch-hip'], bases: /^glut-stretch$/ },
+  // the calves: the hands on the wall; the soleus; seated; the heel on a step plays the standing hamstring and calf stretch
+  // (flag: the step is not drawn — the heel is on the floor)
+  { clip: 'ex_wall_calf_rock', families: ['stretch-calf'], bases: /^calf-stretch-hand-against-wall$/ },
+  { clip: 'ex_soleus_stretch', families: ['stretch-calf'], bases: /^stand-soleus-achill-stretch$/ },
+  { clip: 'ex_seat_calf_stretch', families: ['stretch-calf'], bases: /^seat-calf-stretch$/ },
+  { clip: 'ex_stand_ham_calf', families: ['stretch-calf'], bases: /^stand-gastrocnemius-calf-stretch$/ },
+  // the side-lying crunches (flag, assumption: the side jackknife's source has no instructions — the loop is the movement
+  // the name is used for everywhere: the top leg and the trunk lifting to meet)
+  { clip: 'ex_side_crunch', families: ['flexion'], bases: /^obliqu-crunch-floor$/ },
+  { clip: 'ex_side_jackknife', families: ['flexion'], bases: /^sid-jackknif$/ },
+  // the hip work, standing (flag: the post and the cable's frame are not drawn — the hands are on the hips; and the band
+  // "hip adduction" entry's own instructions raise the leg out to the side, so it plays the abduction it describes), on
+  // all fours, the monster walk, and the thigh machines (flag: drawn as a plain seat)
+  { clip: (_b, eq) => (eq.includes('cable') ? 'ex_hip_adduction_stand' : eq.includes('band') ? 'ex_hip_abduction_stand' : null), families: ['hip-machine'], bases: /^hip-adduction$/, emits: ['ex_hip_adduction_stand', 'ex_hip_abduction_stand'] },
+  { clip: 'ex_hip_extension_stand', families: ['hip-machine'], bases: /^(hip-extension|one-leg-kickback)$/ },
+  { clip: 'ex_hip_flexion_stand', families: ['hip-machine'], bases: /^hip-flexion$/ },
+  { clip: 'ex_donkey_kick', families: ['hip-machine'], bases: /^glut-kickback$/ },
+  { clip: 'ex_monster_walk', families: ['hip-machine'], bases: /^monster-walk$/ },
+  { clip: 'ex_seat_abduction', families: ['hip-machine'], bases: /^thigh-abductor$/ },
+  { clip: 'ex_seat_adduction', families: ['hip-machine'], bases: /^thigh-adductor$/ },
+  // the back: the lower back curl; the floor glute-ham raise is the Nordic lean (the hands catch the floor and push back); the
+  // natural glute-ham raise is the same lean (flag: the pulldown seat it kneels on is not drawn)
+  { clip: 'ex_prone_back_curl', families: ['back-extension'], bases: /^lower-back-curl$/ },
+  { clip: 'ex_nordic', families: ['back-extension'], bases: /^(floor-glut-ham-rais|natural-glut-ham-rais)$/ },
+  // the foam roller under the side of the thigh and of the lower leg
+  { clip: 'ex_it_band_smr', families: ['roll'], bases: /^iliotibial-tract-smr$/ },
+  { clip: 'ex_peroneal_smr', families: ['roll'], bases: /^peroneal-smr$/ },
+  // the bar: Gironda's sternum chin, the side-to-side chin, the wide-grip pull-up behind the neck
+  { clip: (b) => ({ 'gironda-sternum-chin': 'ex_sternum_chin', 'sid-sid-chin': 'ex_pullup_side', 'wid-grip-rear-pull-up': 'ex_pullup_rear' } as Record<string, string>)[b] ?? null, families: ['pull-up'], bases: /^(gironda-sternum-chin|sid-sid-chin|wid-grip-rear-pull-up)$/, emits: ['ex_sternum_chin', 'ex_pullup_side', 'ex_pullup_rear'] },
+  // the kettlebell windmill; the double windmill is the same lean down to the bell on the floor (flag: the second bell is not drawn)
+  { clip: 'ex_kb_windmill', families: ['get-up-windmill'], bases: /^(windmill|doubl-windmill)$/ },
+  // the lying leg-overs: face up (windmills) and face down (iron crosses)
+  { clip: 'ex_supine_windmill', families: ['dynamic-warmup'], bases: /^windmill$/ },
+  { clip: 'ex_iron_cross_stretch', families: ['dynamic-warmup'], bases: /^iron-cross-stretch$/ },
+  // DEMOS-FIX (2026-11-10): the exercises the programs people train from showed a still for (docs/every-screen/demos.md),
+  // most-used first (anim/authored/exerciseFamilies11.ts), each read against the entry's own setup and cues and its
+  // free-exercise-db source where it has one. Hinges, bridges, lunges and step-ups:
+  { clip: 'ex_wall_hinge', families: ['hinge-pattern'], bases: /^wall-tap$/ },
+  { clip: 'ex_bridge', families: ['bridge-thrust'], bases: /^glut-lift-bridg$/ },
+  { clip: 'ex_frog_pump', families: ['hinge-accessory'], bases: /^frog-pump$/ },
+  { clip: 'ex_hip_airplane_free', families: ['single-leg-hinge'], bases: /^airplane$/ },
+  { clip: 'ex_split_squat_supported', families: ['split-squat'], bases: /^supported$/ },
+  { clip: 'ex_walking_lunge', families: ['lunge'], bases: /^walking-db$/ },
+  { clip: 'ex_walking_lunge_bar', families: ['lunge'], bases: /^walk-lung$/ },
+  { clip: 'ex_walking_lunge_bw', families: ['lunge'], bases: /^bodyweight-walk-lung$/ },
+  { clip: 'ex_side_split_squat_bar', families: ['lunge'], bases: /^sid-split-squat$/ },
+  { clip: 'ex_step_up_bar', families: ['step-up'], bases: /^bb$/ },
+  // planks and the floor's core work
+  { clip: (b) => ({ incline: 'ex_plank_incline', 'long-lever': 'ex_plank_long', 'bear-lateral': 'ex_bear_lateral' } as Record<string, string>)[b] ?? null, families: ['plank'], bases: /^(incline|long-lever|bear-lateral)$/, emits: ['ex_plank_incline', 'ex_plank_long', 'ex_bear_lateral'] },
+  { clip: (b) => ({ 'long-lever-leg-lift': 'ex_plank_long_leg', 'long-lever-arm-reach': 'ex_plank_long_reach', 'long-lever-knee-elbow': 'ex_plank_long_knee', 'reverse-leg-lift': 'ex_reverse_plank_leg', 'side-arm-reach': 'ex_side_plank_arm_reach' } as Record<string, string>)[b] ?? null, families: ['plank-matrix'], bases: /^(long-lever-leg-lift|long-lever-arm-reach|long-lever-knee-elbow|reverse-leg-lift|side-arm-reach)$/, emits: ['ex_plank_long_leg', 'ex_plank_long_reach', 'ex_plank_long_knee', 'ex_reverse_plank_leg', 'ex_side_plank_arm_reach'] },
+  // (the wall the dead bug presses is drawn behind the head: demo.ts PROP_SHAPES wallhead)
+  { clip: (b) => ({ 'bird-hover': 'ex_bird_dog_hover', 'bird-plank': 'ex_plank_bird_dog', kb: 'ex_dead_bug_press', legs: 'ex_dead_bug_legs', wall: 'ex_dead_bug_wall' } as Record<string, string>)[b] ?? null, families: ['dead-bug-bird-dog'], bases: /^(bird-hover|bird-plank|kb|legs|wall)$/, emits: ['ex_bird_dog_hover', 'ex_plank_bird_dog', 'ex_dead_bug_press', 'ex_dead_bug_legs', 'ex_dead_bug_wall'] },
+  // push-ups: the single-arm push-up (the entry's own words are the plain push-up's; its source's are the one-arm push-up the
+  // name says, feet wide, the free hand behind the back), the slow lower to the floor and the reset from the knees, the hands
+  // staggered
+  { clip: (b) => ({ 'singl-arm-push-up': 'ex_pushup_one_arm', eccentric: 'ex_pushup_eccentric' } as Record<string, string>)[b] ?? null, families: ['push-up'], bases: /^(singl-arm-push-up|eccentric)$/, emits: ['ex_pushup_one_arm', 'ex_pushup_eccentric'] },
+  { clip: 'ex_pushup_staggered', families: ['push-extra'], bases: /^staggered$/ },
+  // presses: the half-kneeling landmine press; the dumbbell push press plays the two-bell push press (flag: kettlebells and
+  // dumbbells are the same dip, drive and press; neither is drawn)
+  { clip: 'ex_landmine_press_hk', families: ['overhead-press'], bases: /^landmine-hk$/ },
+  { clip: 'ex_kb_push_press_two', families: ['push-extra'], bases: /^db-push-press$/ },
+  // rows and pulls: the dumbbell renegade row is the renegade row; the gorilla row; the feet-up inverted row; the eccentric
+  // pull-up; the half-kneeling one-arm pulldown; the light kettlebell high pull plays the high pull (flag: the loop holds the
+  // handle in both hands, the entry does not say how many)
+  { clip: 'ex_renegade_row', families: ['db-upper'], bases: /^renegade$/ },
+  { clip: (b) => ({ 'kb-gorilla': 'ex_gorilla_row', 'inverted-feet-up': 'ex_inverted_row_feet_up' } as Record<string, string>)[b] ?? null, families: ['row'], bases: /^(kb-gorilla|inverted-feet-up)$/, emits: ['ex_gorilla_row', 'ex_inverted_row_feet_up'] },
+  { clip: (b) => ({ eccentric: 'ex_pullup_eccentric', 'pulldown-hk': 'ex_pulldown_hk_one' } as Record<string, string>)[b] ?? null, families: ['vertical-pull'], bases: /^(eccentric|pulldown-hk)$/, emits: ['ex_pullup_eccentric', 'ex_pulldown_hk_one'] },
+  { clip: 'ex_kb_high_pull', families: ['pull-extra'], bases: /^kb-high-pull$/ },
+  // the shoulders face down: the Y and the W; the prone dumbbell rear fly on a low incline plays the incline T (flag: the
+  // arms open straight out to a T on the pad; the entry's soft elbows are not drawn)
+  { clip: (b) => ({ 'prone-y': 'ex_prone_y', 'prone-w': 'ex_prone_w' } as Record<string, string>)[b] ?? null, families: ['shoulder-care'], bases: /^(prone-y|prone-w)$/, emits: ['ex_prone_y', 'ex_prone_w'] },
+  { clip: 'ex_incline_t', families: ['upper-back'], bases: /^rear-fly-prone$/ },
+  // mobility: the loaded ankle rock plays the ankle rock (flag: the bell on the knee is the hands on it; the wall is not
+  // drawn); the prone scorpion reach is the iron cross stretch (face down, the heel up and across to the other hand)
+  { clip: 'ex_ankle_rock', families: ['ankle-mobility'], bases: /^loaded$/ },
+  { clip: (b) => ({ scorpion: 'ex_iron_cross_stretch', 'tall-kneel-rotation': 'ex_tk_hip_rotation', 'spinal-wave': 'ex_spinal_wave' } as Record<string, string>)[b] ?? null, families: ['shoulder-mobility'], bases: /^(scorpion|tall-kneel-rotation|spinal-wave)$/, emits: ['ex_iron_cross_stretch', 'ex_tk_hip_rotation', 'ex_spinal_wave'] },
+  // the active lift-offs: from the couch stretch, the pigeon and the 90/90, the back knee (or shin) an inch off the floor
+  { clip: (b) => ({ 'couch-liftoff': 'ex_couch_liftoff', 'pigeon-liftoff': 'ex_pigeon_liftoff', 'ninety-liftoff': 'ex_ninety_liftoff', 'hip-rot-liftoff': 'ex_hip_rot_liftoff_seat' } as Record<string, string>)[b] ?? null, families: ['active-mobility'], bases: /^(couch-liftoff|pigeon-liftoff|ninety-liftoff|hip-rot-liftoff)$/, emits: ['ex_couch_liftoff', 'ex_pigeon_liftoff', 'ex_ninety_liftoff', 'ex_hip_rot_liftoff_seat'] },
+  { clip: 'ex_goblet_reach', families: ['loaded-mobility'], bases: /^goblet-reach$/ },
+  { clip: 'ex_snow_angel_floor', families: ['stretch-matrix'], bases: /^chest-angel$/ },
+  { clip: 'ex_knee_hug_walk', families: ['dynamic-flow'], bases: /^knee-hug$/ },
+  { clip: 'ex_thoracic_circle_seat', families: ['joint-circles'], bases: /^thoracic-seated$/ },
+  // side planks: from the knees, the hip dip, the reach through under the body, the top arm reaching long past the head
+  { clip: 'ex_side_plank_short', families: ['side-plank'], bases: /^short$/ },
+  { clip: (b) => ({ 'side-dip': 'ex_side_plank_dip', 'side-reach': 'ex_side_plank_reach_through' } as Record<string, string>)[b] ?? null, families: ['rollout-matrix'], bases: /^(side-dip|side-reach)$/, emits: ['ex_side_plank_dip', 'ex_side_plank_reach_through'] },
+  // the kettlebell hike pass; the 45-degree back extension (demo.ts PROP_SHAPES hyper45)
+  { clip: 'ex_kb_hike_pass', families: ['kb-swing'], bases: /^hike$/ },
+  // machines (the seat and the pads drawn, the sled not): the leg press; the hack squat (flag on the barbell hack squat: its
+  // entry's words are the machine's pad, which the loop shows; its source holds a barbell behind the legs)
+  { clip: (b) => ({ 'leg-press': 'ex_leg_press', 'hack-squat': 'ex_hack_squat' } as Record<string, string>)[b] ?? null, families: ['leg-press-hack'], bases: /^(leg-press|hack-squat)$/, emits: ['ex_leg_press', 'ex_hack_squat'] },
+  // the roller under the back of the armpit; the long-lever Copenhagen (the top foot on the bench); the lunge pass-through; the
+  // seated hip rotation lift-off
+  { clip: 'ex_lat_smr', families: ['roll'], bases: /^latissimus-dorsi-smr$/ },
+  { clip: 'ex_copenhagen_long', families: ['side-plank'], bases: /^copenhagen-long$/ },
+  { clip: 'ex_lunge_pass', families: ['lunge'], bases: /^lung-pass-through$/ },
+  // the rollout from the knees (its entry kneels; its source too); the loaded Jefferson curl on a box
+  { clip: 'ex_rollout_knees', families: ['rollout'], bases: /^ab-rollout-kne$/ },
+  { clip: 'ex_jefferson_curl', families: ['posterior-chain-mobility'], bases: /^jefferson$/ },
+  { clip: 'ex_back_ext_45', families: ['hinge-accessory'], bases: /^45-ext$/ },
+  // sprint drills, shown in place (as the high knees and the skips are): ankling, the straight-leg run, the fast leg
+  { clip: 'ex_ankling', families: ['sprint-mechanics'], bases: /^ankling$/ },
+  { clip: (b) => ({ 'straight-leg-run': 'ex_straight_leg_run', 'fast-leg': 'ex_fast_leg' } as Record<string, string>)[b] ?? null, families: ['sprint-development'], bases: /^(straight-leg-run|fast-leg)$/, emits: ['ex_straight_leg_run', 'ex_fast_leg'] },
+  // quick feet: on the spot, over five dots, over a line (the dots and the line are not drawn)
+  { clip: (b) => ({ 'in-place': 'ex_quick_feet', dot: 'ex_dot_drill', 'line-steps': 'ex_line_steps' } as Record<string, string>)[b] ?? null, families: ['quick-feet'], bases: /^(in-place|dot|line-steps)$/, emits: ['ex_quick_feet', 'ex_dot_drill', 'ex_line_steps'] },
+  // the sandbag bear-hug carry: the bag hugged high on the chest, walked
+  { clip: 'ex_carry_hug', families: ['carry'], bases: /^sandbag$/ },
+  // ── DEMOS-FIX-2 (2026-11-11, anim/authored/exerciseFamilies12.ts): what the session player still showed a still for ──
+  // the whole body turning over: the T push-up — one push-up, then the turn on one hand into a side plank, the other arm to the
+  // ceiling, each side — and the push-up to side plank (its source's words are the same movement; its entry's are the plain
+  // push-up's, which the loop's push-up is); the kettlebell arm bar (flag: shown on the right side with the bell in the left
+  // hand, so the chest faces the camera; the entry names neither side)
+  { clip: 'ex_pushup_t', families: ['push-extra'], bases: /^t-push-up$/ },
+  { clip: 'ex_pushup_t', families: ['push-up'], bases: /^push-up-sid-plank$/ },
+  { clip: 'ex_kb_arm_bar', families: ['loaded-mobility'], bases: /^arm-bar$/ },
+  // the machines: the calf press and the calf press on the leg press are the leg press's calf press (their entries' words are
+  // the calf-raise family's shared set-up — "on a step or plate … holding a rail or the machine handles" — which the seated
+  // and standing calf raises share too; the name, the kit and the source are the leg press's: the loop follows them, as the
+  // seated calf raise's does; flag: the sled is not drawn); the machine chair squat (the uprights drawn, the bar not); the
+  // lying machine squat (the pad drawn, the sled not)
+  { clip: 'ex_calf_press', families: ['calf-raise'], bases: /^(calf-press|calf-press-leg-press)$/ },
+  { clip: 'ex_chair_squat', families: ['squat'], bases: /^chair-squat$/ },
+  { clip: 'ex_lying_machine_squat', families: ['leg-press-hack'], bases: /^lying-squat$/ },
+  // lunges: the elevated back lunge off a short platform, the bar on the back; the Spiderman lunge walk (two lunges forward
+  // and the walk back)
+  { clip: 'ex_back_lunge_elevated', families: ['lunge'], bases: /^elevat-back-lung$/ },
+  { clip: 'ex_spiderman_lunge_walk', families: ['dynamic-flow'], bases: /^spiderman$/ },
+  // on a bench: the bird dog row (the hand and knee on the bench, the free leg long behind); the rollout kneeling on a bench
+  // (flag: the bar on the floor is not drawn)
+  { clip: 'ex_bird_dog_row', families: ['dead-bug'], bases: /^bird-dog-row$/ },
+  { clip: 'ex_rollout_bench', families: ['rollout'], bases: /^rollout-bench$/ },
+  // speed: the hill sprint, in place on a drawn slope (flag: the run up the hill is shown in place, as the sprint drills are;
+  // the 20 m and 40 m hill sprints are the same run); the 5-10-5 shuttle (flag: shown short — 1, 2 and 1 metres for 5, 10 and 5
+  // — and the cones and lines are not drawn)
+  { clip: 'ex_hill_sprint', families: ['acceleration'], bases: /^hill$/ },
+  { clip: 'ex_hill_sprint', families: ['sprint-development'], bases: /^(hill-20|hill-40)$/ },
+  { clip: 'ex_shuttle_5105', families: ['change-of-direction'], bases: /^5-10-5$/ },
+  // the basketball program's drills (the ball is not drawn: isBallClip). The two handle combos are the court's own handle moves
+  // (anim/authored/basketball.ts), the second off the hand the first ended in. Shown IN PLACE (flag, each): the full-court speed
+  // dribble, the change-of-pace dribble (also its full-court version), the crossover into a layup and the full-court layup
+  // lines — the travel, the cones and the basket are not drawn, so the loop is the hands' and the legs' work on the spot. The
+  // box-out turns and pushes back; Slide-Run-Slide travels (the cones are not drawn).
+  { clip: (b) => ({ 'between-behind': 'ex_combo_between_behind', 'cross-between': 'ex_combo_cross_between' } as Record<string, string>)[b] ?? null, families: ['handle-combos'], bases: /^(between-behind|cross-between)$/, emits: ['ex_combo_between_behind', 'ex_combo_cross_between'] },
+  { clip: (b) => ({ 'box-out': 'ex_box_out', 'slide-run': 'ex_slide_run_slide' } as Record<string, string>)[b] ?? null, families: ['defense'], bases: /^(box-out|slide-run)$/, emits: ['ex_box_out', 'ex_slide_run_slide'] },
+  { clip: 'ex_change_pace_dribble', families: ['ball-handling'], bases: /^change-of-pace$/ },
+  { clip: 'ex_change_pace_dribble', families: ['full-court-handles'], bases: /^change-pace$/ },
+  { clip: (b) => ({ speed: 'ex_speed_dribble', 'cross-layup': 'ex_cross_layup' } as Record<string, string>)[b] ?? null, families: ['moving-handles'], bases: /^(speed|cross-layup)$/, emits: ['ex_speed_dribble', 'ex_cross_layup'] },
+  { clip: 'ex_speed_layup', families: ['finishing-touch'], bases: /^full-court$/ },
+  // DEMOS-FIX-2, second pass: what the program builder reaches with the band kit (the band is never drawn) and the rest. Where an
+  // entry's words are its family's shared set-up and its name, kit and source agree on another movement, the loop follows the
+  // name and the source (as the seated calf raise's always has): the anti-gravity press (face down on an incline bench, the bar
+  // pressed out in front of the head), the handstand push-up (the heels on a wall), the guillotine bench press (the bar to the
+  // neck), the leg-over floor press, the muscle-ups (flag: the source's rings are the entry's bar here), the dumbbell vertical
+  // swing (flag: the kettlebell swings' shared set-up says the bell floats to chest height; the name and the source jump and
+  // swing it overhead), the kneeling cable triceps extension (the cable is not drawn) and the Pallof press with rotation (an
+  // entry tagged plank whose name and source are the standing cable press that turns; flag: the loop starts with the arms
+  // already pressed out — the press out from the chest at each end is not shown)
+  { clip: (b) => ({ march: 'ex_pallof_march', walkout: 'ex_pallof_walkout' } as Record<string, string>)[b] ?? null, families: ['anti-rotation'], bases: /^(march|walkout)$/, emits: ['ex_pallof_march', 'ex_pallof_walkout'] },
+  { clip: 'ex_pallofrotate_standing', families: ['plank'], bases: /^pallof-press-rotation$/ },
+  { clip: 'ex_pull_apart_diag', families: ['scap-work'], bases: /^pull-apart-diag$/ },
+  { clip: 'ex_pull_apart_overhead', families: ['upper-back'], bases: /^pull-apart-overhead$/ },
+  // the banded knee squat (the Spanish squat for reps) plays the Spanish squat's own loop (exerciseVariants.ts)
+  { clip: 'ex_spanish_squat', families: ['spanish-squat'], bases: /^reps$/ },
+  { clip: 'ex_side_plank_row', families: ['side-plank'], bases: /^row$/ },
+  { clip: (b) => ({ 'bear-band-row': 'ex_bear_plank_row', 'high-band-row': 'ex_high_plank_row' } as Record<string, string>)[b] ?? null, families: ['plank-matrix'], bases: /^(bear-band-row|high-band-row)$/, emits: ['ex_bear_plank_row', 'ex_high_plank_row'] },
+  { clip: 'ex_bird_dog_band_row', families: ['dead-bug-bird-dog'], bases: /^bird-band$/ },
+  { clip: (b) => ({ 'guillotin-bench-press': 'ex_guillotine_press', 'leg-over-floor-press': 'ex_leg_over_floor_press' } as Record<string, string>)[b] ?? null, families: ['bench-press'], bases: /^(guillotin-bench-press|leg-over-floor-press)$/, emits: ['ex_guillotine_press', 'ex_leg_over_floor_press'] },
+  { clip: 'ex_anti_gravity_press', families: ['overhead-press'], bases: /^anti-gravity-press$/ },
+  { clip: 'ex_handstand_pushup', families: ['push-up'], bases: /^handstand-push-ups$/ },
+  // the clock push-up: its entry's words are the push-up family's, its name and source the plyometric push-up that hops round the
+  // feet (flag: the source goes all the way round the clock; the loop hops a step round each way and back)
+  { clip: 'ex_clock_pushup', families: ['push-up'], bases: /^clock-push-up$/ },
+  { clip: (b) => ({ 'muscl-up': 'ex_muscle_up', 'kip-muscl-up': 'ex_muscle_up_kip' } as Record<string, string>)[b] ?? null, families: ['pull-up'], bases: /^(muscl-up|kip-muscl-up)$/, emits: ['ex_muscle_up', 'ex_muscle_up_kip'] },
+  { clip: 'ex_db_vertical_swing', families: ['kb-swing'], bases: /^vertical-swing$/ },
+  { clip: 'ex_kneel_cable_triceps', families: ['triceps'], bases: /^kneel-tricep-extension$/ },
+  // the loaded-mobility band stretches: the half-kneeling hip shift into the band; the arm in the band overhead, the chest sunk
+  { clip: (b) => ({ 'band-hip': 'ex_hk_hip_shift', 'band-shoulder': 'ex_band_shoulder_sink' } as Record<string, string>)[b] ?? null, families: ['loaded-mobility'], bases: /^(band-hip|band-shoulder)$/, emits: ['ex_hk_hip_shift', 'ex_band_shoulder_sink'] },
+  // existing loops that are the movement, each flagged for what they do not draw: the banded ankle rock plays the half-kneeling
+  // ankle rock (flag: the band and the wall are not drawn); the band good morning plays the good morning (flag: the band round the
+  // neck is not drawn: the hands hold it where the bar sits); the reverse-band sumo deadlift plays the sumo deadlift (flag: the
+  // bands from the rack are not drawn); the reverse fly with external rotation plays the incline T, face down on the pad (flag:
+  // the wrists' quarter turn is not drawn, and the pad is a little steeper than the source's 30°)
+  { clip: 'ex_ankle_rock', families: ['ankle-mobility'], bases: /^banded$/ },
+  { clip: 'ex_good_morning', families: ['good-morning'], bases: /^morn-pull-through$/ },
+  { clip: 'ex_sumo_deadlift', families: ['deadlift'], bases: /^revers-sumo-deadlift$/ },
+  { clip: 'ex_incline_t', families: ['rear-delt-face-pull'], bases: /^revers-fly-external-rotation$/ },
+  // FOLLOWS THE CARD, NOT THE SOURCE (coordinator call 2026-11-11): four entries whose own words contradict their
+  // free-exercise-db source play what the card the person reads says (flag, each). The barbell ab rollout kneels and rolls out
+  // (its source starts in a push-up and rolls the bar in toward the feet): the rollout from the knees. The split squat stretch
+  // is the hamstring stretch its card describes (its source is a jumping split). The lunge sprint is a sprint from the
+  // two-point stance, shown on the spot (its source is a split jump in a Smith machine). The spider crawl travels (its source
+  // is knee-to-elbow in place); it crawls two steps forward and two back.
+  { clip: 'ex_rollout_knees', families: ['rollout'], bases: /^ab-rollout$/ },
+  { clip: 'ex_split_ham_fold', families: ['stretch-hamstring'], bases: /^split-squat-stretch$/ },
+  { clip: 'ex_sprint_spot', families: ['sprint-drill'], bases: /^lung-sprint$/ },
+  { clip: 'ex_spider_crawl', families: ['dynamic-warmup'], bases: /^spider-crawl$/ },
 ];
 
 const RULES_BY_FAMILY: ReadonlyMap<string, readonly DemoRule[]> = (() => {
@@ -925,7 +1210,7 @@ export const DEMO_CLIPS: readonly string[] = (() => {
 })();
 
 /** Floor loops: the stage frames these from the side, low (a push-up seen from the front is a head). */
-export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_quad_t_rot', 'ex_ninety_turn', 'ex_knee_across', 'ex_lying_cable_curl', 'ex_dancer_stretch', 'ex_floor_press_one', 'ex_floor_press_alt', 'ex_groiner', 'ex_hip_circle_quad', 'ex_stepin_climber', 'ex_leg_pull_in', 'ex_crunch_weight', 'ex_frog_situp', 'ex_cocoon', 'ex_bottoms_up', 'ex_butterfly_side_reach', 'ex_crunch_overhead', 'ex_crunch_tuck', 'ex_russian_twist', 'ex_leg_raise_back', 'ex_pushup', 'ex_plank', 'ex_plank_high', 'ex_mountain_climber', 'ex_bridge', 'ex_dead_bug', 'ex_bird_dog', 'ex_crunch', 'ex_floor_press', 'ex_spiderman_pushup', 'ex_archer_pushup', 'ex_prone_t', 'ex_adductor_squeeze', 'ex_copenhagen_knee', 'ex_copenhagen_raise_knee', 'ex_calf_smr', 'ex_piriformis_smr'].concat(
+export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_rollout_knees', 'ex_lat_smr', 'ex_copenhagen_long', 'ex_side_plank_short', 'ex_side_plank_dip', 'ex_side_plank_reach_through', 'ex_side_plank_arm_reach', 'ex_couch_liftoff', 'ex_pigeon_liftoff', 'ex_ninety_liftoff', 'ex_snow_angel_floor', 'ex_bridge_sl_hug', 'ex_bridge_sl_load', 'ex_frog_pump', 'ex_plank_long', 'ex_plank_long_leg', 'ex_plank_long_reach', 'ex_plank_long_knee', 'ex_plank_bird_dog', 'ex_bird_dog_hover', 'ex_reverse_plank_leg', 'ex_dead_bug_legs', 'ex_dead_bug_wall', 'ex_dead_bug_press', 'ex_pushup_staggered', 'ex_pushup_one_arm', 'ex_pushup_eccentric', 'ex_prone_y', 'ex_prone_w', 'ex_prone_yt', 'ex_ham_9090', 'ex_ham_leg_up', 'ex_lying_leg_out', 'ex_lying_leg_across', 'ex_runner_stretch', 'ex_leg_grab', 'ex_quad_allfours', 'ex_prone_quad', 'ex_half_locust', 'ex_side_quad', 'ex_seat_calf_stretch', 'ex_butterfly_curl', 'ex_side_crunch', 'ex_side_jackknife', 'ex_donkey_kick', 'ex_prone_back_curl', 'ex_it_band_smr', 'ex_peroneal_smr', 'ex_supine_windmill', 'ex_iron_cross_stretch', 'ex_hamstring_smr', 'ex_quad_smr', 'ex_upper_back_smr', 'ex_lower_back_smr', 'ex_supine_chest_throw', 'ex_supine_throw_one', 'ex_renegade_row', 'ex_quad_t_rot', 'ex_ninety_turn', 'ex_knee_across', 'ex_lying_cable_curl', 'ex_dancer_stretch', 'ex_floor_press_one', 'ex_floor_press_alt', 'ex_groiner', 'ex_hip_circle_quad', 'ex_stepin_climber', 'ex_leg_pull_in', 'ex_crunch_weight', 'ex_frog_situp', 'ex_cocoon', 'ex_bottoms_up', 'ex_butterfly_side_reach', 'ex_crunch_overhead', 'ex_crunch_tuck', 'ex_russian_twist', 'ex_leg_raise_back', 'ex_pushup', 'ex_plank', 'ex_plank_high', 'ex_mountain_climber', 'ex_bridge', 'ex_dead_bug', 'ex_bird_dog', 'ex_crunch', 'ex_floor_press', 'ex_spiderman_pushup', 'ex_archer_pushup', 'ex_prone_t', 'ex_adductor_squeeze', 'ex_copenhagen_knee', 'ex_copenhagen_raise_knee', 'ex_calf_smr', 'ex_piriformis_smr'].concat(
   // LIBRARY-ANATOMY-2: the floor positions and every flow (a flow spends most of its time on the floor)
   ['dog', 'child', 'pigeon', 'halfsplit', 'lowlunge', 'kneel', 'ninety', 'shinbox', 'catcamel', 'thread', 'bear', 'cobra', 'lizard', 'butterfly', 'couch', 'frog', 'spider', 'inchworm',
     'supine', 'supine9090', 'legsup', 'kneehug', 'oneknee', 'happybaby', 'kneerock', 'figure4', 'lyinghams', 'prone', 'pike', 'straddle', 'switch', 'rockback', 'childside', 'dogpedal',
@@ -936,19 +1221,28 @@ export const FLOOR_CLIPS: ReadonlySet<string> = new Set(['ex_quad_t_rot', 'ex_ni
   // DEMO-LOOPS-4: the warm-up's and cool-down's floor steps (anim/authored/exerciseWarmup.ts)
   ['ex_ankle_rock', 'ex_ninety_rock', 'ex_open_book_rock', 'ex_kneeling_reach_rock', 'ex_breathe_supine', 'ex_fast_pushup'],
   FLOW_CLIPS,
+  // DEMOS-FIX-2: the T push-up (exerciseFamilies12.ts)
+  ['ex_pushup_t', 'ex_kb_arm_bar', 'ex_side_plank_row', 'ex_bear_plank_row', 'ex_high_plank_row', 'ex_bird_dog_band_row', 'ex_leg_over_floor_press', 'ex_clock_pushup', 'ex_spider_crawl'],
 ));
 /** Hinges and rows read from the side (the angle at the hips is the movement). */
 /** DEMO-LOOPS: loops that travel a metre or more — framed wide: forward travel from the side, sideways travel from the
  *  front, both (the T-drill) from three-quarters. */
 export const TRAVEL_CLIPS: Readonly<Record<string, 'forward' | 'lateral' | 'both'>> = {
+  // DEMOS-FIX: the walking lunges (two steps forward and the walk back); the lateral bear crawl
+  ex_walking_lunge: 'forward', ex_walking_lunge_bar: 'forward', ex_walking_lunge_bw: 'forward', ex_bear_lateral: 'lateral', ex_knee_hug_walk: 'forward',
   ex_approach_one: 'forward', ex_approach_two: 'forward', ex_approach_jump_one_step: 'forward', ex_approach_jump_two_step: 'forward', ex_approach_jump_three_step: 'forward', ex_approach_jump_one_foot: 'forward',
   ex_decel_stick: 'forward', ex_jump_stop: 'forward', ex_broad_jump_stick: 'forward', ex_two_point_start: 'forward', ex_power_layup: 'forward', ex_catch_shoot_hop: 'forward',
   ex_lateral_skip: 'lateral', ex_lateral_walk: 'lateral', ex_lateral_hop_stick: 'lateral', ex_t_drill: 'both',
   ex_stride_jump_cross: 'lateral',
+  // DEMOS-FIX-2: the double broad jump and the walk back; the Spiderman lunge walk; the step and stick to each side
+  // (the handstand push-up is framed as forward travel for its height: upside down against the wall the feet are 2 m up)
+  ex_handstand_pushup: 'forward', ex_broad_jump_double: 'forward', ex_spiderman_lunge_walk: 'forward', ex_lateral_step_stick: 'lateral', ex_slide_run_slide: 'lateral', ex_shuttle_5105: 'lateral',
   // DEMO-LOOPS-8: the ankle lesson gets up from its chair and walks to the wall, 1.2 m in front
   ex_ankle_unlock: 'forward',
+  // DEMO-LOOPS-9: three hurdle hops forward and the walk back; the long jump to the side and back
+  ex_hurdle_hops: 'forward', ex_side_long_jump: 'lateral',
 };
-export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_hinge', 'ex_good_morning', 'ex_row', 'ex_row_one', 'ex_row_alt', 'ex_kickback', 'ex_kickback_one', 'ex_press_hk', 'ex_press_hk_one', 'ex_press_hk_alt',
+export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_jefferson_curl', 'ex_leg_press', 'ex_hack_squat', 'ex_lunge_pass', 'ex_spinal_wave', 'ex_kb_hike_pass', 'ex_ankling', 'ex_straight_leg_run', 'ex_fast_leg', 'ex_wall_hinge', 'ex_hip_airplane_free', 'ex_split_squat_supported', 'ex_gorilla_row', 'ex_landmine_press_hk', 'ex_pulldown_hk_one', 'ex_hinge', 'ex_good_morning', 'ex_row', 'ex_row_one', 'ex_row_alt', 'ex_kickback', 'ex_kickback_one', 'ex_press_hk', 'ex_press_hk_one', 'ex_press_hk_alt',
   'ex_sl_rdl', 'ex_kickstand_rdl', 'ex_nordic', 'ex_squat_thrust', 'ex_burpee', 'ex_high_knees', 'ex_butt_kicks', 'ex_a_skip', 'ex_b_skip', 'ex_power_skip', 'ex_seated_kickback', 'ex_seated_kickback_one', 'ex_seated_row', 'ex_seated_row_one',
   // DEMO-LOOPS: read from the side
   'ex_sl_squat_partial', 'ex_supported_sl_rdl', 'ex_hip_airplane', 'ex_two_point_start', 'ex_arm_swing', 'ex_broad_jump_stick', 'ex_sl_hop_stick', 'ex_snap_down', 'ex_cmj_dip', 'ex_decel_stick', 'ex_jump_stop',
@@ -957,6 +1251,10 @@ export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_hinge', 'ex_good_mor
   'ex_hinge_rock', 'ex_hip_snap', 'ex_split_drive', 'ex_split_hop', 'ex_door_row',
   // DEMO-LOOPS-8: the Playbook's bodyweight hinge; the bent-over and dragged curls, the sled, the kneeling arm drill, the
   // poles lifted, the heel-kick jump
+  // DEMO-LOOPS-10: the kneeling arch, the standing stretches and hip work seen from the side
+  'ex_camel', 'ex_stand_ham_calf', 'ex_stand_hip_flexor', 'ex_soleus_stretch', 'ex_hip_extension_stand', 'ex_hip_flexion_stand', 'ex_sit_squat', 'ex_monster_walk',
+  // DEMO-LOOPS-9: the kneeling jump squat, push and squat; the kettlebell's dead clean and splits
+  'ex_kneel_jump_squat', 'ex_chest_push_fall', 'ex_kneel_squat', 'ex_kb_dead_clean', 'ex_kb_split_jerk_one', 'ex_kb_split_snatch_one',
   'ex_bw_hinge', 'ex_concentration_stand', 'ex_drag_curl', 'ex_sled_push', 'ex_sled_drag_back', 'ex_sled_overhead_back', 'ex_kneel_arm_drill', 'ex_pole_over', 'ex_pole_behind', 'ex_heel_kick_jump',
   // the hike-and-snap kettlebell lifts, the fold to the toes, the front leg swing, the one-leg butt kick, the rounded upper back
   // (the hanging and bar raises and the box push-off keep their prop's framing: the bar and the box in view)
@@ -964,13 +1262,16 @@ export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_hinge', 'ex_good_mor
   // DEMO-LOOPS-5: the barbell's pulls and catches, the rope crunches, the arm swing up and the pelvic tilt read from the side
   'ex_bb_clean', 'ex_bb_power_clean', 'ex_bb_hang_clean', 'ex_bb_hang_clean_low', 'ex_bb_clean_pull', 'ex_bb_clean_shrug', 'ex_bb_clean_press',
   'ex_bb_snatch', 'ex_bb_power_snatch', 'ex_bb_hang_snatch', 'ex_bb_hang_snatch_low', 'ex_bb_snatch_pull', 'ex_bb_snatch_shrug', 'ex_bb_muscle_snatch', 'ex_bb_snatch_balance',
-  'ex_rope_crunch_kneel', 'ex_rope_crunch_stand', 'ex_arm_swing_up', 'ex_pelvic_tilt_stand']);
+  'ex_rope_crunch_kneel', 'ex_rope_crunch_stand', 'ex_arm_swing_up', 'ex_pelvic_tilt_stand',
+  // DEMOS-FIX-2: the machine chair squat's depth and the elevated back lunge read from the side
+  'ex_chair_squat', 'ex_back_lunge_elevated', 'ex_box_out', 'ex_hill_sprint', 'ex_db_vertical_swing', 'ex_split_ham_fold', 'ex_sprint_spot', 'ex_hk_hip_shift', 'ex_band_shoulder_sink']);
 /** What the stage draws under a loop that needs it: a bench seat, a flat bench to lie on, or an incline bench. Bench loops
  *  lying down are framed from the side, like the floor loops. LIBRARY-ANATOMY-2: and the rest of a gym's furniture a loop
  *  stands, sits, lies or hangs on — a box, benches in front and behind, a pull-up bar, a low bar, dip bars, pads, a wall. */
 export type DemoProp = 'seat' | 'bench' | 'incline' | 'box' | 'boxside' | 'stepbox' | 'boxback' | 'rearbench' | 'handbench' | 'feetbench' | 'feetbenchfront' | 'thrust'
   | 'pullbar' | 'lowbar' | 'dipbars' | 'dipbench' | 'legcurl' | 'proneincline' | 'decline' | 'preacher' | 'wall' | 'calfstep' | 'wallback' | 'rowseat' | 'dowel' | 'cphbench' | 'roller' | 'rollerseat'
-  | 'doorpost' | 'doorway' | 'seatwall';
+  | 'doorpost' | 'doorway' | 'seatwall' | 'rollerthigh' | 'rollerquad' | 'rollerback' | 'rollerlow' | 'rollerit' | 'rollershin' | 'wallhinge' | 'wallhead' | 'lowbarfeet' | 'hyper45' | 'legpress' | 'hackpad' | 'rollerlat' | 'cphlong'
+  | 'feetbox' | 'lowstep' | 'rowbench' | 'kneelbench' | 'rails' | 'ramp' | 'lyingpad';
 /** A plain box (metres, the body's frame: +x its right, +y up, +z its front; rx tips it about x — negative raises its −z end).
  *  (The stage puts the body's +x at its own −x: the spawned root carries the importer's mirror.) */
 export interface PropBox { w: number; h: number; d: number; x?: number; y: number; z: number; rx?: number; /** DEMO-LOOPS: a roller — a cylinder across the body, `w` long, `h` across */ cyl?: true }
@@ -993,7 +1294,9 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   dipbars: [{ w: 0.04, h: 0.04, d: 0.80, x: -0.27, y: 1.12, z: 0.02 }, { w: 0.04, h: 0.04, d: 0.80, x: 0.27, y: 1.12, z: 0.02 }],
   dipbench: [{ w: 0.90, h: 0.44, d: 0.34, y: 0.22, z: -0.42 }],
   legcurl: [{ w: 0.30, h: 0.44, d: 1.35, y: 0.22, z: 0.30 }],
-  proneincline: [{ w: 0.34, h: 0.50, d: 0.30, y: 0.25, z: -0.28 }, { w: 0.34, h: 0.07, d: 0.90, y: 0.80, z: 0.02, rx: 0.66 }],
+  // DEMOS-FIX-2 (flag): the pad's tilt was the wrong way round — it crossed the chest of every loop lying on it (ex_incline_t,
+  // the anti-gravity press; the coordinator's sheet review): now its high end is under the head
+  proneincline: [{ w: 0.34, h: 0.50, d: 0.30, y: 0.25, z: -0.28 }, { w: 0.34, h: 0.07, d: 0.90, y: 0.80, z: 0.02, rx: -0.66 }],
   // LIBRARY-ANATOMY-2: the decline bench as exerciseVariants.ts lies on it (the pad 14° head-down, its top 0.60 at the hips;
   // the roller in front of the ankles at its high end)
   decline: [{ w: 0.30, h: 0.07, d: 1.20, y: 0.458, z: -0.42, rx: 0.25 }, { w: 0.24, h: 0.40, d: 0.24, y: 0.20, z: -0.40 }, { w: 0.06, h: 0.30, d: 0.06, y: 0.15, z: 0.52 }, { w: 0.40, h: 0.08, d: 0.08, y: 0.30, z: 0.51 }],
@@ -1018,6 +1321,44 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   doorway: [{ w: 0.08, h: 2.10, d: 0.10, x: -0.34, y: 1.05, z: 0.56 }, { w: 0.08, h: 2.10, d: 0.10, x: 0.34, y: 1.05, z: 0.56 }],
   // DEMO-LOOPS-8: the ankle lesson's chair, and the wall it walks up to (its face 1.20 m in front: exerciseFamilies8.ts)
   seatwall: [{ w: 0.34, h: 0.44, d: 0.42, y: 0.22, z: -0.02 }, { w: 1.40, h: 2.10, d: 0.06, y: 1.05, z: 1.23 }],
+  // DEMO-LOOPS-9: the foam roller under the backs of the thighs, the fronts of the thighs, the upper back, the low back
+  rollerthigh: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: 0.26, cyl: true }],
+  rollerquad: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: -0.28, cyl: true }],
+  rollerback: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: -0.44, cyl: true }],
+  rollerlow: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: -0.14, cyl: true }],
+  // DEMO-LOOPS-10: the foam roller under the side of the thigh, and of the lower leg (the body lies on its side, turned to the camera)
+  rollerit: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: -0.24, cyl: true }],
+  rollershin: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: -0.64, cyl: true }],
+  // DEMOS-FIX: the wall the hips tap behind (exerciseFamilies11.ts ex_wall_hinge), the wall behind the head on the floor (the
+  // dead bug's press), the low bar with a bench under the heels (the feet-up inverted row)
+  wallhinge: [{ w: 1.40, h: 2.10, d: 0.06, y: 1.05, z: -0.33 }],
+  wallhead: [{ w: 1.40, h: 1.00, d: 0.06, y: 0.50, z: -1.00 }],
+  lowbarfeet: [{ w: 1.30, h: 0.035, d: 0.035, y: 0.98, z: -0.36 }, { w: 0.70, h: 0.44, d: 0.34, y: 0.22, z: 1.00 }],
+  // the 45-degree back-extension bench: the pad under the fronts of the hips, tipped to 45° (its front end high), the post, the
+  // foot plate behind
+  // the 45-degree leg press's seat and back pad; the hack squat's inclined back pad; the roller under the armpit (the body on
+  // its side, turned to the camera); the bench under the long-lever Copenhagen's top foot
+  // DEMOS-FIX-2 (flag): the back pad's tilt was the wrong way round — drawn through the chest of the leg press and the calf
+  // press (the sheets): now its high end is behind the head
+  legpress: [{ w: 0.44, h: 0.30, d: 0.44, y: 0.15, z: 0.02 }, { w: 0.44, h: 0.06, d: 0.70, y: 0.60, z: -0.24, rx: 0.78 }],
+  hackpad: [{ w: 0.44, h: 0.06, d: 1.10, y: 0.95, z: -0.24, rx: 1.32 }],
+  rollerlat: [{ w: 0.55, h: 0.14, d: 0.14, y: 0.07, z: 0.46, cyl: true }],
+  cphlong: [{ w: 0.50, h: 0.46, d: 0.30, y: 0.23, z: -0.88 }],
+  hyper45: [{ w: 0.40, h: 0.07, d: 0.42, y: 0.66, z: -0.10, rx: 0.78 }, { w: 0.08, h: 0.60, d: 0.08, y: 0.30, z: -0.20 }, { w: 0.40, h: 0.05, d: 0.26, y: 0.12, z: -0.60 }],
+  // DEMOS-FIX-2 (exerciseFamilies12.ts): the box under the toes of the feet-elevated pike (close enough behind the hands for
+  // the hips to stack over them); the short platform the elevated back lunge stands on; the flat bench under the left hand and
+  // knee of the bird dog row; the bench the rollout kneels on (the bar on the floor in front is not drawn: it rolls)
+  feetbox: [{ w: 0.60, h: 0.44, d: 0.34, y: 0.22, z: -0.62 }],
+  lowstep: [{ w: 0.60, h: 0.15, d: 0.40, y: 0.075, z: 0.04 }],
+  rowbench: [{ w: 0.30, h: 0.44, d: 1.30, x: -0.16, y: 0.22, z: -0.24 }],
+  kneelbench: [{ w: 0.40, h: 0.44, d: 0.80, y: 0.22, z: -0.50 }],
+  // the machine chair squat's two uprights (the bar it rides on moves with the body and is not drawn); the slope a hill sprint
+  // runs up (exerciseFamilies12.ts RAMP_Y: its top 0.12 under the feet, 8° up toward the front; the stage draws a negative rx
+  // with the front end high — the contact sheet showed a positive one sloping down the way the body faced)
+  rails: [{ w: 0.05, h: 2.0, d: 0.05, x: -0.62, y: 1.0, z: -0.12 }, { w: 0.05, h: 2.0, d: 0.05, x: 0.62, y: 1.0, z: -0.12 }],
+  ramp: [{ w: 0.90, h: 0.04, d: 2.4, y: 0.10, z: 0.0, rx: -0.14 }],
+  // the lying machine squat's pad, reclined 34° from upright behind the back
+  lyingpad: [{ w: 0.44, h: 0.06, d: 1.20, y: 0.86, z: -0.58, rx: 0.98 }],
 };
 export const DEMO_PROPS: Readonly<Record<string, DemoProp>> = {
   ex_seated_press: 'seat', ex_seated_curl: 'seat', ex_seated_lateral_raise: 'seat', ex_seated_triceps: 'seat',
@@ -1030,7 +1371,9 @@ export const DEMO_PROPS: Readonly<Record<string, DemoProp>> = {
 /** DEMO-LOOPS: the authored shooting and finishing loops carry a ball too (exerciseSignature.ts) */
 const BALL_LOOPS: ReadonlySet<string> = new Set(['ex_set_shot', 'ex_form_shot_one', 'ex_catch_shoot_hop', 'ex_pullup_jumper', 'ex_power_layup', 'ex_jab_crossover',
   // DEMO-LOOPS-6: the ball-skill drills' own loops (exerciseHoops.ts)
-  'ex_catch_shoot_12', 'ex_layup_steps', 'ex_rip_through', 'ex_rebound_chin']);
+  'ex_catch_shoot_12', 'ex_layup_steps', 'ex_rip_through', 'ex_rebound_chin',
+  // DEMOS-FIX-2: the dribble combos and the in-place dribbling and finishing drills (exerciseFamilies12.ts)
+  'ex_combo_between_behind', 'ex_combo_cross_between', 'ex_speed_dribble', 'ex_change_pace_dribble', 'ex_cross_layup', 'ex_speed_layup']);
 export const isBallClip = (clip: string | null | undefined): boolean => !!clip && (clip.startsWith('bball_') || clip === 'jumpshot' || BALL_LOOPS.has(clip));
 
 const ANATOMY: ReadonlyMap<string, string> = new Map(MUSCLES.map((m) => [m.id, m.anatomyKey]));

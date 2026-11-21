@@ -77,6 +77,12 @@ const visible = (g: GroupClass, now: Date) => g.status === 'open' && groupSessio
 
 // ── joining ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** EVERY-SCREEN P5: whether booking is open (the owner is set and the tables are applied). Train shows its doors (join a
+ *  group, book a 1:1, your sessions) only then; while it is off they stay off Train, as nothing there could be booked. */
+export async function groupBookingOpen(db: GroupDb, now: Date = new Date(), env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
+  return ready(db, groupConfig(env), now.getTime()).catch(() => false);
+}
+
 export async function groupsBoard(db: GroupDb, now: Date = new Date(), env: NodeJS.ProcessEnv = process.env, onlyId?: string): Promise<Res> {
   const cfg = groupConfig(env), nowMs = now.getTime();
   if (!(await ready(db, cfg, nowMs))) return res(200, { available: false });
@@ -351,6 +357,11 @@ async function roleOf(db: GroupDb, userId: string, cfg: GroupConfig, nowMs: numb
   if (userId === cfg.ownerId) return { role: 'owner', ownerId: cfg.ownerId };
   const t = await store.activeTrainerByUser(db, userId, nowMs);
   return t && t.ownerId === cfg.ownerId ? { role: 'trainer', ownerId: cfg.ownerId, trainer: t } : null;
+}
+
+/** SELLER-18-1 (S-2): the group owner or one of their active trainers — the people who take money here. A failed read is no. */
+export async function isGroupCoach(db: GroupDb, userId: string, now: Date = new Date(), env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
+  return (await roleOf(db, userId, groupConfig(env), now.getTime()).catch(() => null)) !== null;
 }
 
 const mayRun = (r: Role, g: GroupClass) => g.ownerId === r.ownerId && (r.role === 'owner' || g.trainerUserId === r.trainer.trainerUserId);
