@@ -2729,6 +2729,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/nexus/veniceBoardwalk.ts VENICE_TRUNK_SHADOWS',
     hint: 'Desktop and high tiers only; phones are never changed. 1 = the far palm rows cast their trunks too. 0 = the hero palms whole and the near rows trunks only, as before. Applies on the next game load.',
   },
+  {
+    id: 'venue.locationGroundV1', label: 'Blossom, Canopy and Rooftop courts: ground to the horizon, a concrete kerb and a worn court surface (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/nexus/courtLocations.ts LOCATION_GROUND_V1',
+    hint: 'Every tier. Blossom and Canopy get an open ground disc fading into their own fog; all three get the court set in a kerb with a soft dark edge, the court paint grained and worn, and contact shadows under the trees, the hoop and the rooftop light posts. Venice and Orbit are untouched. 0 = as before (Blossom court floating in the sky). Applies on the next game load. ?lookon=locground or ?lookoff=locground flips it for one load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

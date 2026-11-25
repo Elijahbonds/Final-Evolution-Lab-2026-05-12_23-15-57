@@ -1586,3 +1586,12 @@ static rig (`scripts/probes/depth-sets/sets-rig.mts`: the real modes through run
 - `venue.veniceTrunkShadows` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `VENICE_TRUNK_SHADOWS`): **desktop and high only**:
   every baked palm's trunk casts into the cascades, the far rows too (today: the hero palms whole, the near rows' trunks). Phones never
   (a pure test: `trunkShadowsFor('mobile', 1)` is false), so phone frames are identical.
+- `venue.locationGroundV1` (group "Look · venues"; `nexus/courtLocations.ts` `LOCATION_GROUND_V1`, `dressLocationGround`; URL
+  `?lookon=locground` / `?lookoff=locground`): **the other courts stand somewhere** (phase 6, finding 4). Blossom and Canopy: an open
+  ground disc to the horizon (185 m) in the colour every other court's surround already takes (`SURROUND_KIND.court` #33383f, the
+  shipped asphalt grain), turning to the location's own fog colour toward its rim. Blossom, Canopy and the rooftop: the court set in a
+  concrete kerb a hand high (0.4 m wide, 8 cm over the court, the Venice apron's #B9AFA0) outside the painted court where no player
+  reaches, with a soft dark band where court and ground meet it; the court's paint worn in its own colours (the shipped asphalt grain
+  under it, sun-faded patches, rubber scuffs round the key, chips off the lines, hairline cracks — painted into the court's existing
+  markings texture, no new texture); contact pools under the trees, the hoop's stanchion, Blossom's lamps and the rooftop's light posts.
+  Venice and Orbit untouched.
