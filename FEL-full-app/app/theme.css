@@ -254,3 +254,20 @@ html[data-fel-motion="reduce"] :is(.fel-enter, .fel-fade, .fel-skeleton, .fel-ri
   transition: stroke-dashoffset var(--fel-dur-slow) var(--fel-ease-out);
 }
 .fel-num { font-variant-numeric: tabular-nums; }
+
+/* ── DEPTH-SCREENS (lane/depth-screens, 2026-11-25; docs/DEPTH-PASS-AUDIT.md phases 9 and 10, lib/ui/depthScreens.ts) ────────────
+   Additive only: every rule here is keyed on a class or attribute that is drawn only with its knob above 0, so at 0 nothing here
+   applies. Motion runs on the compositor (transform only) and stops under reduced motion, from either source. */
+
+/* phase 9, ui.menuDepthV1 = 2: the hero's picture behind the list drifts down at about a quarter of the scroll speed (a scroll
+   timeline: no script per frame; a browser without one draws it still) */
+@keyframes fel-menu-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 26vh, 0); } }
+@supports (animation-timeline: scroll()) {
+  .fel-menu-drift { animation: fel-menu-drift linear both; animation-timeline: scroll(root block); animation-range: 0 100vh; }
+}
+@media (prefers-reduced-transparency: reduce) { .fel-menu-backdrop { display: none !important; } }
+
+html[data-fel-motion="reduce"] :is(.fel-menu-drift) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-fel-motion="full"]) :is(.fel-menu-drift) { animation: none !important; }
+}

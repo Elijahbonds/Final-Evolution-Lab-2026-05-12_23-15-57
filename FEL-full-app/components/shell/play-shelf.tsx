@@ -21,6 +21,8 @@ import { PartyBadge } from '@/components/party/party-badge';   // MULTIPLAYER: "
 import { COLOR } from '@/lib/design/tokens';
 import { TYPE } from '@/lib/design/type';
 import { enterDelay } from '@/components/ui/fel/page-enter';
+// DEPTH-SCREENS phase 9 (ui.menuDepthV1, lib/ui/depthScreens.ts): each row with its venue's picture, the rows lifted
+import { familyShadow, menuDepth, rowArts, rowSurface } from '@/lib/ui/depthScreens';
 
 type ModeRow = { key: string; name: string; venue: string; href: string; desc: string; color: string; Icon: LucideIcon };
 
@@ -46,6 +48,8 @@ export function closedFamilyModeSummary(modes: readonly { name: string }[]): str
 
 export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
   const [open, setOpen] = useState<string | null>(initialFamily ?? FAMILIES[0].id);
+  const depth = menuDepth();
+  const surface = rowSurface(depth);
 
   return (
     <div className="space-y-2">
@@ -56,6 +60,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
         // it five times is the clutter this shelf exists to remove, so it is shown only where it tells them apart.
         const venues = new Set(modes.map((m) => m.venue).filter(Boolean));
         const venueDistinguishes = venues.size > 1;
+        const arts = depth ? rowArts(modes.map((m) => m.key)) : [];
         return (
           <section key={f.id} className="fel-enter" style={enterDelay(i, 40)}>
             <button
@@ -67,7 +72,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
                 background: isOpen
                   ? `linear-gradient(90deg, ${f.accent}16 0%, rgba(255,255,255,0.02) 55%)`
                   : 'linear-gradient(180deg, #12161c 0%, #0b0e12 100%)',
-                boxShadow: isOpen ? `0 0 42px -18px ${f.accent}, var(--fel-highlight)` : 'var(--fel-highlight)',
+                boxShadow: familyShadow(isOpen ? `0 0 42px -18px ${f.accent}, var(--fel-highlight)` : 'var(--fel-highlight)', depth),
               }}
             >
               {/* The bubble: the family's colour as an object, not a border. The mode count used to live inside it,
@@ -126,28 +131,35 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
             >
               <div className="min-h-0">
                 <ul className="mt-2 grid gap-2 pl-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {modes.map((m) => {
+                  {modes.map((m, mi) => {
                     const Icon = m.Icon;
+                    // DEPTH-SCREENS phase 9: the venue's picture under the icon, washed in the mode's own colour and darkened, so the
+                    // icon still reads; only an OPEN family draws it, so a closed shelf requests nothing. Rows with no venue picture
+                    // keep the tinted tile (they are on the owner's art list).
+                    const art = isOpen ? arts[mi] ?? null : null;
                     return (
                       <li key={m.key}>
                         <Link
                           href={m.href}
-                          className="fel-press flex items-center gap-3 rounded-[16px] border border-white/8 bg-white/[0.02] px-3 py-3
-                                     hover:bg-white/[0.05]"
-                          style={{ boxShadow: 'none' }}
+                          className={`fel-press flex items-center gap-3 rounded-[16px] border border-white/8 px-3 py-3 ${surface.className}`}
+                          style={surface.style}
                           onMouseEnter={(e) => { e.currentTarget.style.borderColor = `${m.color}66`; }}
                           onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}
                         >
                           <span
                             aria-hidden
-                            className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border"
+                            data-row-art={art ? art.src : undefined}
+                            className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border${art ? ' overflow-hidden' : ''}`}
                             style={{
                               borderColor: `${m.color}55`,
-                              background: `linear-gradient(135deg, ${m.color}22, rgba(255,255,255,0.03))`,
+                              background: art
+                                ? `linear-gradient(160deg, ${m.color}33, rgba(5,6,10,0.6)), url(${art.src}) ${art.pos} / 210% auto no-repeat, #0b0e12`
+                                : `linear-gradient(135deg, ${m.color}22, rgba(255,255,255,0.03))`,
                               color: m.color,
+                              ...(art ? { boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 14px -8px rgba(0,0,0,0.9)' } : {}),
                             }}
                           >
-                            <Icon className="h-5 w-5" />
+                            <Icon className={art ? 'h-5 w-5 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.95))]' : 'h-5 w-5'} />
                           </span>
                           <span className="min-w-0">
                             <span className={`${TYPE.body} line-clamp-2 font-semibold leading-tight text-white`}>{m.name} <PartyBadge modeKey={m.key} className="ml-1" /></span>
