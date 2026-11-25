@@ -189,7 +189,7 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   // the branch's mark (slice 3)
   if (br === 'war') {
     for (const sx of [-1, 1]) {
-      const h = add(MeshBuilder.CreateCylinder(`${id}_horn${sx}`, { diameterTop: 0, diameterBottom: 0.07 * k, height: (0.14 + 0.06 * spec.stage) * k, tessellation: 6 }, scene), head, horn, sx * 0.07 * k, 0.17 * k, 0.04 * k);
+      const h = add(MeshBuilder.CreateCylinder(`${id}_horn${sx}`, { diameterTop: 0, diameterBottom: 0.1 * k, height: (0.2 + 0.08 * spec.stage) * k, tessellation: 6 }, scene), head, horn, sx * 0.07 * k, 0.17 * k, 0.04 * k);
       h.rotation.z = -sx * 0.3; h.rotation.x = -0.25;
     }
   } else if (br === 'sage') {

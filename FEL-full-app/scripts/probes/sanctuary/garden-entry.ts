@@ -43,7 +43,7 @@ if (q.get('bodies') === '1') {
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: true });
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.86, 0.93, 0.86, 1);
-  const cam = new ArcRotateCamera('c', -Math.PI / 2 - 0.5, 1.15, 13, new Vector3(0, 0.6, 0), scene);
+  const cam = new ArcRotateCamera('c', -Math.PI / 2 - 0.3, 1.1, 15, new Vector3(-0.6, 0.6, 0.4), scene);
   cam.fov = 0.55;
   new HemisphericLight('h', new Vector3(0, 1, 0), scene).intensity = 0.75;
   const sun = new DirectionalLight('s', new Vector3(-0.4, -1, 0.5), scene); sun.intensity = 0.8;
