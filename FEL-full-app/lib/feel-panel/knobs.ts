@@ -2724,6 +2724,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/depthScreens.ts MENU_DEPTH_V1',
     hint: 'Depth phase 9. 1: each game row on the Play shelf carries its venue picture under its icon (the same pictures the venue strip shows), and the rows sit on the shipped raised surface with its top light and soft drop. 2, the owner look call: the tab hero picture carries on behind the list, dimmed and blurred, drifting slower than the scroll (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice). Not a play page: the shipped value, changed by a commit.',
   },
+  {
+    id: 'ui.cardDepthV1', label: 'Loading and end cards in layers: as before (0) / picture drifting, vignette, panels lifted (1) / and the venue photograph (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/depthScreens.ts CARD_DEPTH_V1',
+    hint: 'Depth phase 10, ships OFF. 1: the start card picture is its own layer with a vignette over it, drifting slowly once READY is up (never while the game loads; still under reduced motion), the matchup and controls panels lifted; the place loading card the same, held still; the results card panel lit from above with a deeper drop. Measured clean but the change is subtle on a phone. 2, the owner look call: the start card picture is the venue photograph where one ships. Words, layout and timing unchanged.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

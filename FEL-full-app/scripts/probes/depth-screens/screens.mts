@@ -200,6 +200,13 @@ async function motion(browser: Browser, p: People, sides: number[]) {
       const { ctx, page } = await context(browser, TIERS.portrait, p, 'solo', rm);
       await page.goto(`${originOf(s)}${path}`, { waitUntil: 'load', timeout: 90000 }).catch(() => {});
       await page.waitForTimeout(3500);
+      // the start card's picture drifts only once READY is up (nothing moves during a load): read it then
+      if (id === 'onevone') {
+        const still = await page.evaluate(`[...document.querySelectorAll('.fel-card-drift')].map((e) => getComputedStyle(e).animationName).join(',')`).catch(() => null);
+        rows.push({ side: s, id: 'onevone-loading', reducedMotion: rm, anim: still });
+        console.log(`motion s${s} onevone-loading ${rm}: ${still || '(no layer)'}`);
+        await page.waitForSelector('[data-splash-phase="ready"]', { timeout: 240000 }).catch(() => {});
+      }
       const anim = await page.evaluate(`[...document.querySelectorAll('.fel-menu-drift, .fel-card-drift')].map((e) => getComputedStyle(e).animationName).join(',')`).catch(() => null);
       rows.push({ side: s, id, reducedMotion: rm, anim });
       console.log(`motion s${s} ${id} ${rm}: ${anim || '(no layer)'}`);

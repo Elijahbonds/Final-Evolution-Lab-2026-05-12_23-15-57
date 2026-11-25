@@ -11,17 +11,22 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { FAMILIES } from '@/lib/nav/families';
 import { creditForPublicPath } from '@/lib/credits/credits';
-import { MENU_DEPTH_V1, ROW_ART_BANDS, familyShadow, menuDepth, rowArts, rowSurface, venueArtFor } from './depthScreens';
+import {
+  CARD_DEPTH_V1, CARD_VIGNETTE, END_PANEL_DEPTH, MENU_DEPTH_V1, ROW_ART_BANDS, VENUE_PHOTO, cardDepth, cardPicture, familyShadow, menuDepth,
+  rowArts, rowSurface, venueArtFor,
+} from './depthScreens';
 import { PlayShelf } from '@/components/shell/play-shelf';
 import { TabPage } from '@/components/shell/tab-page';
 import { MENU_BACKDROP } from '@/components/shell/menu-backdrop';
+import { SplashCard } from '@/components/games/boot-splash';
+import { PlaceLoadingCard } from '@/components/games/place-loading-card';
 
 // next/image needs the app's image config, which a unit test does not load: a plain <img> stands in (the hero is not under test)
 vi.mock('next/image', () => ({ default: (p: { src: string }) => createElement('img', { src: p.src, alt: '' }) }));
 
 const g = globalThis as { window?: unknown };
 /** The knobs at a given step, through the feel panel's own gate (an allowed user, an open session, a stored override). */
-function at(id: 'ui.menuDepthV1', v: number) {
+function at(id: 'ui.menuDepthV1' | 'ui.cardDepthV1', v: number) {
   const m = new Map<string, string>();
   g.window = { localStorage: { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, s: string) => { m.set(k, s); }, removeItem: (k: string) => { m.delete(k); } } };
   setFeelUser(true); setFeelSession(null);
@@ -33,7 +38,7 @@ const read = (f: string) => readFileSync(f, 'utf8');
 const credited = (src: string) => creditForPublicPath(src) !== null;
 
 describe('the knobs: three steps, each catalogue row as shipped, 0 = the screen as before', () => {
-  for (const [id, def, read0] of [['ui.menuDepthV1', MENU_DEPTH_V1, menuDepth]] as const) {
+  for (const [id, def, read0] of [['ui.menuDepthV1', MENU_DEPTH_V1, menuDepth], ['ui.cardDepthV1', CARD_DEPTH_V1, cardDepth]] as const) {
     it(`${id}: the catalogue row matches the shipped value; 0..2 on a step of 1`, () => {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect(k.def).toBe(def);
@@ -45,8 +50,9 @@ describe('the knobs: three steps, each catalogue row as shipped, 0 = the screen 
       for (const v of [0, 1, 2]) { at(id, v); expect(read0()).toBe(v); }
     });
   }
-  it('the page-wide step is the owner\'s call: the knob does not ship at 2', () => {
+  it('the page-wide steps are the owner\'s call: neither knob ships at 2', () => {
     expect(MENU_DEPTH_V1).toBeLessThan(2);
+    expect(CARD_DEPTH_V1).toBeLessThan(2);
   });
 });
 
@@ -113,8 +119,55 @@ describe('phase 9: the shelf at each step', () => {
     expect(src).toMatch(/useEffect\(/);
     const css = read('app/theme.css');
     expect(css).toMatch(/prefers-reduced-transparency: reduce\) \{ \.fel-menu-backdrop \{ display: none !important; \}/);
-    expect(css).toMatch(/html\[data-fel-motion="reduce"\] :is\(\.fel-menu-drift\) \{ animation: none !important; \}/);
-    expect(css).toMatch(/html:not\(\[data-fel-motion="full"\]\) :is\(\.fel-menu-drift\) \{ animation: none !important; \}/);
+    expect(css).toMatch(/html\[data-fel-motion="reduce"\] :is\(\.fel-menu-drift, \.fel-card-drift\) \{ animation: none !important; \}/);
+    expect(css).toMatch(/html:not\(\[data-fel-motion="full"\]\) :is\(\.fel-menu-drift, \.fel-card-drift\) \{ animation: none !important; \}/);
     expect(MENU_BACKDROP.filter).toMatch(/brightness\(0\.4\d?\)/);   // dark enough that the text over it keeps its steps (the pictures)
+  });
+});
+
+describe('phase 10: the cards at each step', () => {
+  const card = () => renderToStaticMarkup(createElement(SplashCard, { modeId: 'dunk', title: 'FLIGHT NIGHT', phase: 'loading', onStart: () => {}, onRetry: () => {} }));
+  it('0: the splash and the place card exactly as before (no layer, no attribute)', () => {
+    at('ui.cardDepthV1', 0);
+    for (const h of [card(), renderToStaticMarkup(createElement(PlaceLoadingCard, { place: 'venice' }))]) {
+      expect(h).not.toContain('data-card-depth');
+      expect(h).not.toContain('fel-card-drift');
+      expect(h).not.toContain('data-card-picture');
+    }
+    expect(cardPicture('venice-court', 'drawn', 0)).toBe('drawn');
+  });
+  it('1: a picture layer and a vignette under the words; the same drawn art (no new picture); nothing moves while a game loads', () => {
+    at('ui.cardDepthV1', 1);
+    const splash = card(), place = renderToStaticMarkup(createElement(PlaceLoadingCard, { place: 'venice' }));
+    expect(splash).toContain('data-card-depth="1"');
+    expect(splash.indexOf('fel-card-drift')).toBeGreaterThan(-1);
+    expect(splash.indexOf('fel-card-drift')).toBeLessThan(splash.indexOf('FLIGHT NIGHT'));
+    expect(place).toContain('data-card-depth="1"');
+    expect(place).toContain('data-card-picture');
+    expect(place).not.toContain('fel-card-drift');   // the place card is up only while a place loads: held still
+    expect(place.indexOf('data-card-picture')).toBeLessThan(place.indexOf('FINAL EVOLUTION'));
+    // the drift runs only once READY is up (measured: a drifting layer during the load cost tennis 27 % of its time to READY)
+    const css = read('app/theme.css');
+    expect(css).toMatch(/\.fel-card-drift \{ transform: scale\(1\.1\); \}/);
+    expect(css).toMatch(/\[data-splash-phase="ready"\] \.fel-card-drift \{ animation: fel-card-drift/);
+    expect(cardPicture('venice-court', 'drawn', 1)).toBe('drawn');
+    expect(CARD_VIGNETTE).toMatch(/^radial-gradient\(/);
+  });
+  it('2: the venue photograph where one ships (each a credited file), the drawn art elsewhere', () => {
+    for (const [id, src] of Object.entries(VENUE_PHOTO)) {
+      expect(existsSync(`public${src}`), src).toBe(true);
+      expect(credited(src), src).toBe(true);
+      expect(cardPicture(id, 'drawn', 2)).toBe(src);
+    }
+    expect(cardPicture('blossom-park', 'drawn', 2)).toBe('drawn');
+    // a hoops court at Venice (1v1, 3v3: no art row of their own) takes the Venice photograph at 2, and only at 2
+    expect(read('components/games/boot-splash.tsx')).toMatch(/cardPicture\(isCourt && loc === 'venice' && !picked \? 'venice-court' : v\.venue, art, depth\)/);
+  });
+  it('the panels are lifted by a rule keyed on the card\'s own attribute, and the end card\'s panel only from step 1', () => {
+    expect(read('app/theme.css')).toMatch(/\[data-card-depth\] :is\(\[data-hoops-matchup\], \[data-controls-panel\]\) \{ box-shadow: var\(--fel-highlight\), var\(--fel-shadow-pop\); \}/);
+    const end = read('components/games/end-screen/end-screen.tsx');
+    expect(end).toMatch(/style=\{depth === 0\s*\? \{ fontSize: 'clamp\(15px, calc\(1vw \+ 0\.5vh\), 28px\)', background: 'linear-gradient\(160deg, rgba\(18,23,34,0\.9\), rgba\(8,10,16,0\.93\)\)' \}/);
+    expect(END_PANEL_DEPTH.background).toContain('linear-gradient(160deg, rgba(18,23,34,0.9), rgba(8,10,16,0.93))');   // today's panel, lit
+    expect(END_PANEL_DEPTH.shadow).toContain('var(--fel-highlight)');
   });
 });

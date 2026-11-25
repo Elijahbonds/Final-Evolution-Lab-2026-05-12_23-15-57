@@ -24,6 +24,10 @@ import { MODE_INFO, VENUES } from '@/lib/game-data';
 export const MENU_DEPTH_V1 = 0;
 export const menuDepth = (): 0 | 1 | 2 => step(feel('ui.menuDepthV1', MENU_DEPTH_V1));
 
+/** ui.cardDepthV1: 0 = today; 1 = the loading and end cards in layers; 2 = + the venue's photograph on the loading card (owner's call). */
+export const CARD_DEPTH_V1 = 0;
+export const cardDepth = (): 0 | 1 | 2 => step(feel('ui.cardDepthV1', CARD_DEPTH_V1));
+
 function step(v: number): 0 | 1 | 2 {
   return v >= 1.5 ? 2 : v >= 0.5 ? 1 : 0;
 }
@@ -78,3 +82,32 @@ export function rowSurface(depth: 0 | 1 | 2): { className: string; style: Record
 export function familyShadow(today: string, depth: 0 | 1 | 2): string {
   return depth === 0 ? today : `${today}, var(--fel-shadow-lift)`;
 }
+
+// ── phase 10: the loading card's photograph (step 2) ────────────────────────────────────────────────────────────────────
+/** venueThumbs ids → the venue's photograph in public/venues (step 2 only). The courts with no photograph keep the drawn art. */
+export const VENUE_PHOTO: Readonly<Record<string, string>> = {
+  'venice-court': '/venues/venicebeach.jpg',
+  'tennis-court': '/venues/tenniscourt.jpg',
+  'skatepark': '/venues/skatepark.jpg',
+  'mountain-slope': '/venues/mountainslope.jpg',
+  'surf-break': '/venues/surfbreak.jpg',
+  'coastal-links': '/venues/links.jpg',
+  'ballpark': '/venues/baseballpark.jpg',
+  'fc-stadium': '/venues/soccerstadium.jpg',
+  'shimogamo-dojo': '/venues/dojo.jpg',
+};
+
+/** The picture layer of a loading card: the venue photograph at step 2 where one ships, else the drawn art (today's). */
+export function cardPicture(venueId: string, drawnArt: string | null, depth: 0 | 1 | 2): string | null {
+  if (depth === 2 && VENUE_PHOTO[venueId]) return VENUE_PHOTO[venueId];
+  return drawnArt;
+}
+
+/** The loading card's vignette (step 1 up): the edges fall to the ink, so the panel reads as a layer above the picture. */
+export const CARD_VIGNETTE = 'radial-gradient(120% 85% at 50% 38%, transparent 45%, rgba(5,6,10,0.55) 80%, rgba(5,6,10,0.85) 100%)';
+
+/** The end card's panel from step 1: today's gradient with light from above, the shipped top highlight, a deeper soft drop. */
+export const END_PANEL_DEPTH = {
+  background: 'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 34%), linear-gradient(160deg, rgba(18,23,34,0.9), rgba(8,10,16,0.93))',
+  shadow: 'var(--fel-highlight), 0 1px 0 rgba(255,255,255,0.04), 0 34px 80px -18px rgba(0,0,0,0.85), 0 12px 28px -10px rgba(0,0,0,0.6)',
+} as const;
