@@ -19,7 +19,7 @@ if (typeof (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas === 'un
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { NullEngine, Scene, StandardMaterial } from '@babylonjs/core';
 import * as C from './arenaConfig';
 import { GRAIN_MEAN, HORIZONS, HORIZON_RADIUS_M, grainTint, horizonFor, mountArenaHorizon, ringPlacement } from './arenaHorizon';
 import { Color3 } from '@babylonjs/core';
@@ -77,7 +77,7 @@ describe('the horizon (arena.horizonV1 1..3)', () => {
     expect(HORIZON_RADIUS_M).toBeGreaterThan(Math.hypot(PITCH.halfW, PITCH.halfL) * 4);
     expect(HORIZON_RADIUS_M).toBeLessThan(235);
   });
-  it('the floor\'s grain is tinted to the photograph\'s foot colour (a tint at most 1 a channel: unlit, the material clamps it)', () => {
+  it('the floor\'s grain is tinted to the photograph\'s foot colour (a multiply of at most 1 a channel: a canvas fill cannot brighten)', () => {
     for (const p of Object.values(HORIZONS)) {
       const foot = Color3.FromHexString(p.ground), mean = GRAIN_MEAN[p.grain], t = grainTint(foot, mean);
       for (const c of ['r', 'g', 'b'] as const) {
@@ -92,6 +92,10 @@ describe('the horizon (arena.horizonV1 1..3)', () => {
     expect(names(s)).toEqual(expect.arrayContaining(['arena_horizon_ring', 'arena_horizon_ground']));
     // never a shadow caster, never picked: LightRig's receiver hint and its 25 m caster radius both keep it out of the map
     for (const m of s.meshes) { expect(m.isPickable).toBe(false); expect(m.getBoundingInfo().boundingSphere.radiusWorld).toBeGreaterThan(25); }
+    // the floor draws through its EMISSIVE: unlit, a standard material shows nothing else (a diffuse-tinted floor drew black)
+    const fm = s.getMeshByName('arena_horizon_ground')!.material as StandardMaterial;
+    expect(fm.disableLighting).toBe(true);
+    expect(!!fm.emissiveTexture || fm.emissiveColor.toLuminance() > 0.05).toBe(true);
     h.dispose();
     expect(s.meshes.length).toBe(0);
     const s2 = scene();

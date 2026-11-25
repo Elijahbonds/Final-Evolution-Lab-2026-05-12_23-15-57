@@ -44,7 +44,7 @@ for (const mode of MODES) for (const size of SIZES) for (const [side, feel] of O
     }
     await p.waitForFunction((at) => { const m = (window.__marks || []).find((x) => x[0] === 'playing'); return m && performance.now() - m[1] > at; }, AT_MS, { timeout: 180000, polling: 200 });
     const file = `${out}/${run}-${mode}-${size}-${side}.jpg`;
-    await p.screenshot({ path: file, type: 'jpeg', quality: 82 });
+    await p.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 120000 });   // a 3v3 desktop frame on a busy box took over 30 s
     const meshes = await p.evaluate(() => { const s = window.__FEL_DEV__?.scene; return s ? { meshes: s.meshes.length, active: s.getActiveMeshes().length, textures: s.textures.length } : null; });
     const rec = { run, mode, size, side, loadS, meshes, errs: errs.slice(0, 3), lines, file };
     fs.appendFileSync(`${out}/${run}.jsonl`, JSON.stringify(rec) + '\n');

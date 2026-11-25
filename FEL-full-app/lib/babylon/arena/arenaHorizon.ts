@@ -54,7 +54,7 @@ export const GRAIN_MEAN: Readonly<Record<GroundKind, Color3>> = Object.freeze({
   concrete: new Color3(185 / 255, 176 / 255, 162 / 255), asphalt: new Color3(74 / 255, 71 / 255, 68 / 255),
 });
 
-/** Pure: the multiply that takes a grain's mean to `foot` (each channel, at most 1: an unlit standard material clamps it there). */
+/** Pure: the multiply that takes a grain's mean to `foot` (each channel, at most 1: a canvas multiply fill cannot brighten). */
 export function grainTint(foot: Color3, mean: Color3): Color3 {
   const k = (f: number, m: number): number => Math.min(1, m > 0 ? f / m : 0);
   return new Color3(k(foot.r, mean.r), k(foot.g, mean.g), k(foot.b, mean.b));
@@ -132,18 +132,25 @@ export function mountArenaHorizon(scene: Scene, centre: { x: number; z: number }
     floor.isPickable = false;
     floor.receiveShadows = false;   // LightRig's receiver hint ("ground") turned it on as it was added: nothing past the walls casts on it
     fm = new StandardMaterial('arena_horizon_ground_m', scene);
-    fm.specularColor = Color3.Black(); fm.disableLighting = true;
-    // unlit, the standard material draws diffuseColor × the texture (its light term is 1): the grain's pattern tinted so its mean is
-    // the photograph's foot colour
+    fm.diffuseColor = Color3.Black(); fm.specularColor = Color3.Black(); fm.disableLighting = true;
+    // unlit, a standard material shows its emissive only (its diffuse path drew black: the fourth round of pictures), so the tint is
+    // baked into the grain's own canvas (a multiply fill) and the grain is the emissive texture: its pattern at the photograph's colour
     const foot = Color3.FromHexString(p.ground);
-    let grain: Texture | null = null;
-    try { const n = (HORIZON_RADIUS_M * 2 + 8) / TILE_M[p.grain]; grain = groundTextureFor(scene, p.grain, n, n); } catch { grain = null; }
-    if (grain) { fm.diffuseTexture = grain; fm.diffuseColor = grainTint(foot, GRAIN_MEAN[p.grain]); fm.emissiveColor = Color3.Black(); }
-    else { fm.diffuseColor = Color3.Black(); fm.emissiveColor = foot; }
+    let grain: DynamicTexture | null = null;
+    try {
+      const n = (HORIZON_RADIUS_M * 2 + 8) / TILE_M[p.grain];
+      grain = groundTextureFor(scene, p.grain, n, n);
+      const g = grain.getContext() as unknown as CanvasRenderingContext2D, size = grain.getSize();
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = grainTint(foot, GRAIN_MEAN[p.grain]).toHexString(); g.fillRect(0, 0, size.width, size.height);
+      g.globalCompositeOperation = 'source-over';
+      grain.update(false);
+    } catch { grain?.dispose(); grain = null; }
+    if (grain) { fm.emissiveTexture = grain; fm.emissiveColor = Color3.Black(); }
+    else fm.emissiveColor = foot;
     floor.material = fm;
   }
   return {
     pick: p,
-    dispose() { ring.dispose(); m.dispose(); tex?.dispose(); floor?.dispose(); fm?.diffuseTexture?.dispose(); fm?.dispose(); },
+    dispose() { ring.dispose(); m.dispose(); tex?.dispose(); floor?.dispose(); fm?.emissiveTexture?.dispose(); fm?.dispose(); },
   };
 }
