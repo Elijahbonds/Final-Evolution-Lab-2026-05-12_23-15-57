@@ -1568,3 +1568,16 @@ number moved; every number below is NEW.
   not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
+
+## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
+
+Group **Coast · zone**. Both NEW and OFF; nothing outside `/play/venice` and `/play/coast` reads them; no shipped number moved.
+- `venue.hubMidgroundV1` **0** (`lib/adventure/venice/midground.ts` `HUB_MIDGROUND_V1`, mounted by one line in `VeniceHubMode.load`): eight
+  planter islands on the open concrete east of the courts (a Kenney planter with a short palm and a bush each side, in the colours the
+  shipped Venice court set gives the kit), off every walk the hub routes (the corridors at x -46 / -6, the gap at z -69, the arrival
+  spot; a test walks every probe route past them) and solid when the hub's solids are on, a soft footprint under each; two market tents
+  on desktop and high. Each model is one thin-instanced draw. 0 = the open square, as before.
+- `look.zoneHaze` **0** (`lib/adventure/zoneHaze.ts` `ZONE_HAZE`, one line in each zone's `load`): the rig's own aerial haze
+  (`scene/Atmosphere.ts`, read, never edited) thickened on these two zones, same colour: half gone at 110 m on the hub and 80 m on the
+  Coast instead of 244 / 296 m, so the courts across the square and the island across the water sit back. 0..1 blends. A density
+  only: no shader change, every tier. 0 = the mood's haze, as before.

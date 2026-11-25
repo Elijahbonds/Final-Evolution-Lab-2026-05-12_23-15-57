@@ -61,6 +61,7 @@ import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxe
 import { COAST_OCEAN_SURFACE } from '@/lib/adventure/coast/shoreFoam';
 import { oceanLightFor } from '../visual/OceanSurface';
 import { MOODS } from '../scene/moods';
+import { mountZoneHaze } from '@/lib/adventure/zoneHaze';
 
 export const COAST_MODE_ID = 'coast_zone';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -241,6 +242,7 @@ export const CoastZoneMode: ModeDefinition = {
       return light ? { light } : {};
     })() : null;
     const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean });
+    mountZoneHaze(scene, 'coast');   // the depth pass, phase 8 (look.zoneHaze; 0 = the mood's haze, today)
     await breathe();
     const streamer = new ZoneStreamer({
       full: Math.round(feel('coast.streamFull', COAST_STREAM_FULL)),
