@@ -64,6 +64,10 @@ export const BALL_FLIGHT_SEC = 0.8;
 export const BALL_THROW_M = 7;
 /** After you care for it, a creature stays by you this long (s) before it goes back to its day. */
 export const LINGER_SEC = 9;
+/** Where a creature comes to you (to greet you, to bring the ball): in front of you and to your right, so the chase camera behind
+ *  your shoulder sees it, not hidden behind your own body (m). */
+export const MEET_AHEAD_M = 1.1;
+export const MEET_SIDE_M = 1.0;
 
 interface Mind {
   d: Dweller;
@@ -161,6 +165,16 @@ export class GardenLife {
 
   private face(m: Mind, x: number, z: number, dt: number): void {
     m.s.yaw = turnToward(m.s.yaw, Math.atan2(x - m.s.x, z - m.s.z), TURN_RATE * dt);
+  }
+
+  /** The meeting spot by the player: ahead and to the right, or the other side when that is not open ground. */
+  private meetSpot(p: PlayerSpot): [number, number] {
+    for (const side of [MEET_SIDE_M, -MEET_SIDE_M]) {
+      const x = p.x + Math.sin(p.yaw) * MEET_AHEAD_M + Math.cos(p.yaw) * side;
+      const z = p.z + Math.cos(p.yaw) * MEET_AHEAD_M - Math.sin(p.yaw) * side;
+      if (creatureCanStand(x, z)) return [x, z];
+    }
+    return [p.x, p.z];
   }
 
   /** Back to idle by you after care: it stays and watches you a while (or follows, if called). */
@@ -268,8 +282,11 @@ export class GardenLife {
       case 'greet':
         if (s.actSec < 0.4 && d.kind === 'partner' && s.emote === 'notice') { s.speed = 0; this.face(m, p.x, p.z, dt); return; }
         s.emote = null;
-        if (this.walkTo(m, p.x, p.z, d.run, dt, GREET_REACH_M) <= GREET_REACH_M + 0.05) { this.face(m, p.x, p.z, dt); this.setAct(m, 'happy', 'heart'); }
-        else if (s.actSec > GREET_GIVE_UP_SEC) this.setAct(m, 'idle');
+        {
+          const [gx, gz] = this.meetSpot(p);
+          if (this.walkTo(m, gx, gz, d.run, dt, 0.3) <= 0.35 || Math.hypot(p.x - s.x, p.z - s.z) <= 0.9) { this.face(m, p.x, p.z, dt); this.setAct(m, 'happy', 'heart'); }
+          else if (s.actSec > GREET_GIVE_UP_SEC) this.setAct(m, 'idle');
+        }
         return;
       case 'shy':
         s.speed = 0; this.face(m, p.x, p.z, dt);
@@ -304,7 +321,8 @@ export class GardenLife {
       case 'bring': {
         const b = this.ball;
         b.x = s.x + Math.sin(s.yaw) * 0.45; b.z = s.z + Math.cos(s.yaw) * 0.45; b.y = s.y + 0.45;
-        if (this.walkTo(m, p.x, p.z, d.run, dt, GREET_REACH_M) <= GREET_REACH_M + 0.05 || s.actSec > 12) {
+        const [bx2, bz2] = this.meetSpot(p);
+        if (this.walkTo(m, bx2, bz2, d.run, dt, 0.3) <= 0.35 || s.actSec > 12) {
           s.carrying = false; b.active = false; b.owner = null;
           this.setAct(m, 'happy', 'heart');
         }
