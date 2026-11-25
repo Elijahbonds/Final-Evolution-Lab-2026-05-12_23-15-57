@@ -45,7 +45,8 @@ for (let i = 0; i < 40; i++) { try { if ((await fetch(base)).ok) break; } catch 
 
 // the harness's 20 s load watchdog is a phone-on-a-network guard; software GL on a shared box can take longer (the look audit's rule)
 const INIT = `(() => { const st = window.setTimeout.bind(window); window.setTimeout = (fn, ms, ...a) => st(fn, ms === 20000 ? 300000 : ms, ...a); })()`;
-const STATS = `(async () => { const d = window.__FEL_DEV__; const s = d.scene; const e = s.getEngine();
+// per-frame draw calls need the scene's instrumentation on (the Coast rig's way: window.__SI = d.instrument()); without it the counter is a running total
+const STATS = `(async () => { const d = window.__FEL_DEV__; const s = d.scene; const e = s.getEngine(); window.__SI = window.__SI || d.instrument();
   const draws = await new Promise((r) => requestAnimationFrame(() => r(e._drawCalls.current)));
   return { draws, active: s.getActiveMeshes().length, meshes: s.meshes.length }; })()`;
 
@@ -93,6 +94,7 @@ try {
   for (const [name, query] of runs) {
     const { page, close, errors, moveSec } = await open(browser, query, { phone: true, cpu: Number(process.env.THROTTLE ?? 4) });
     try {
+      await page.evaluate('void (window.__SI = window.__SI || window.__FEL_DEV__.instrument())');
       await page.evaluate(`(() => { window.__gaps = []; let last = performance.now(); function tick() { const n = performance.now(); window.__gaps.push(n - last); last = n; requestAnimationFrame(tick); } requestAnimationFrame(tick); })()`);
       await page.waitForTimeout(3000);
       let worst = { draws: 0, active: 0, meshes: 0 };
@@ -101,11 +103,13 @@ try {
       const legs: Record<string, boolean> = {};
       const t0 = Date.now();
       if (garden) {
-        legs.plaza = await walkTo(page, -6, -4, 10, sample);
-        legs.pond = await walkTo(page, 8, 10, 10, sample);
-        legs.court = await walkTo(page, -14, 12, 10, sample);
+        // waypoints round the basket and the trunks (the driver steers straight: it has no path-finding)
+        legs.plaza = await walkTo(page, -6, -4, 20, sample);
+        legs.north = await walkTo(page, -4, 6, 20, sample);
+        legs.pond = await walkTo(page, 8, 10, 20, sample);
+        legs.court = await walkTo(page, -14, 14, 20, sample);
       }
-      while (Date.now() - t0 < 20000) { await page.waitForTimeout(400); await sample(); }
+      while (Date.now() - t0 < (garden ? 0 : 20000) || Date.now() - t0 < 20000) { await page.waitForTimeout(400); await sample(); }
       const gaps = (await page.evaluate('window.__gaps.slice(5)') as number[]).sort((a, b) => a - b);
       const frameMs = { p50: Math.round(gaps[Math.floor(gaps.length * 0.5)] ?? 0), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? 0), worst: Math.round(gaps[gaps.length - 1] ?? 0), frames: gaps.length };
       const end = garden ? await page.evaluate('window.__sanct()') : null;
