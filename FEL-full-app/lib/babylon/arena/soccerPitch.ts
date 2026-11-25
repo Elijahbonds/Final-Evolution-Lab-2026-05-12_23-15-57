@@ -7,10 +7,13 @@
 //               catch) and a drag volume (a shot slows in the net and drops).
 // Light on a phone: one painted texture, plain meshes, no models.
 
-import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
-import type { Scene } from '@babylonjs/core';
+import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, TransformNode, Vector3, Vector4 } from '@babylonjs/core';
+import type { Material, Scene } from '@babylonjs/core';
 import type { ArenaPhysics } from './arenaPhysics';
-import { arenaSoccerApronOn } from './arenaConfig';
+import { arenaHorizonPick, arenaMaterialsOn, arenaSoccerApronOn } from './arenaConfig';
+import { mountArenaHorizon } from './arenaHorizon';
+import { makeTexture } from '../court/texture';
+import { applyFloorDetailToMesh } from '../visual/groundTextures';
 import { BOARD, GOAL, PITCH, goalFrame, goalLineZ, inGoalNet, type End } from './soccerGeometry';
 
 export interface SoccerPitch { root: TransformNode; dispose(): void }
@@ -75,6 +78,10 @@ export function mountSoccerPitch(scene: Scene): SoccerPitch {
   const gm = new PBRMaterial('soccer_ground_mat', scene);
   gm.albedoTexture = tex; gm.metallic = 0; gm.roughness = 0.9; gm.emissiveColor = new Color3(0.04, 0.05, 0.05);
   ground.material = gm;
+  // the depth pass, phase 7 (arena.materialsV1): the shipped grass grain over the painted stripes (groundTextures' pitch preset);
+  // 0 = the flat stripes (today)
+  const matsOn = arenaMaterialsOn();
+  if (matsOn) applyFloorDetailToMesh(scene, ground, PITCH_GRAIN, [w, l]);
   // the floor past the boards (arena.soccerApron): the outside colour out to the horizon, matte and unfogged (the arena set's lesson:
   // a PBR floor at a grazing angle mirrors the sky and reads as a pale wall)
   if (arenaSoccerApronOn()) {
@@ -110,13 +117,20 @@ export function mountSoccerPitch(scene: Scene): SoccerPitch {
       c.position.copyFrom(a.add(b).scale(0.5)); c.material = iron; c.parent = root; c.isPickable = false;
       if (Math.abs(a.y - b.y) < 1e-6) c.rotation.z = Math.PI / 2;
     }
-    // the net: thin translucent panels
-    const netMat = new StandardMaterial(`soccer_net_${end}_mat`, scene);
-    netMat.diffuseColor = new Color3(0.9, 0.93, 0.97); netMat.emissiveColor = new Color3(0.35, 0.37, 0.4); netMat.alpha = 0.28; netMat.specularColor = Color3.Black();
-    netMat.backFaceCulling = false;
+    // the net: thin translucent panels; with arena.materialsV1 a real lattice (NetKit's pattern: a painted grid with gaps, ~12 cm
+    // cells), one material for both goals, each panel's faces UV'd to its own size so the cells stay square
+    const lattice = matsOn ? netLattice(scene, root) : null;
+    let netMat: Material;
+    if (lattice) netMat = lattice;
+    else {
+      const sm = new StandardMaterial(`soccer_net_${end}_mat`, scene);
+      sm.diffuseColor = new Color3(0.9, 0.93, 0.97); sm.emissiveColor = new Color3(0.35, 0.37, 0.4); sm.alpha = 0.28; sm.specularColor = Color3.Black();
+      sm.backFaceCulling = false;
+      netMat = sm;
+    }
     const back = goalLineZ(end) + (end === 'north' ? GOAL.depth : -GOAL.depth), mid = (goalLineZ(end) + back) / 2;
     const panel = (name: string, x: number, y: number, zz: number, lx: number, ly: number, lz: number) => {
-      const p = MeshBuilder.CreateBox(name, { width: lx, height: ly, depth: lz }, scene);
+      const p = MeshBuilder.CreateBox(name, lattice ? { width: lx, height: ly, depth: lz, faceUV: latticeUVs(lx, ly, lz) } : { width: lx, height: ly, depth: lz }, scene);
       p.position.set(x, y, zz); p.material = netMat; p.parent = root; p.isPickable = false;
     };
     panel(`soccer_net_${end}_back`, 0, GOAL.h / 2, back, GOAL.halfW * 2 + 0.2, GOAL.h, 0.02);
@@ -124,5 +138,42 @@ export function mountSoccerPitch(scene: Scene): SoccerPitch {
     panel(`soccer_net_${end}_r`, GOAL.halfW + 0.1, GOAL.h / 2, mid, 0.02, GOAL.h, GOAL.depth);
     panel(`soccer_net_${end}_roof`, 0, GOAL.h, mid, GOAL.halfW * 2 + 0.2, 0.02, GOAL.depth);
   }
-  return { root, dispose: () => root.dispose(false, true) };
+  // the depth pass, phase 7 (arena.horizonV1): a place past the boards; 0 = nothing (today). The apron is the floor when it is on.
+  const horizon = mountArenaHorizon(scene, { x: 0, z: 0 }, arenaHorizonPick(), { floor: !arenaSoccerApronOn() });
+  return { root, dispose: () => { horizon?.dispose(); root.dispose(false, true); } };
+}
+
+/** The pitch's grain with arena.materialsV1: the shipped grass grain, lighter than groundTextures' 'pitch' preset (0.55): at 0.55 the
+ *  grain's tile edges read as a grid of squares over the painted stripes from soccer's high camera, and still faintly at 0.3. */
+export const PITCH_GRAIN = Object.freeze({ kind: 'grass' as const, blend: 0.2 });
+/** The goal net's lattice with arena.materialsV1: the cell (m), and the cord's and the gap's opacity (NetKit's volley look, in white). */
+export const NET_LATTICE = Object.freeze({ cellM: 0.12, cordAlpha: 0.92, gapAlpha: 0.06 });
+
+/** Pure: a box panel's six faces UV'd to its size, so a lattice cell is NET_LATTICE.cellM square on every face (Babylon's box face
+ *  order: back, front, right, left, top, bottom). */
+export function latticeUVs(lx: number, ly: number, lz: number): Vector4[] {
+  const c = NET_LATTICE.cellM, u = (a: number, b: number) => new Vector4(0, 0, Math.max(1, a / c), Math.max(1, b / c));
+  return [u(lx, ly), u(lx, ly), u(lz, ly), u(lz, ly), u(lx, lz), u(lx, lz)];
+}
+
+const lattices = new WeakMap<Scene, PBRMaterial>();
+/** One lattice material per scene (both goals): a white cord grid over near-clear gaps, alpha-blended, both sides drawn. */
+function netLattice(scene: Scene, root: TransformNode): PBRMaterial | null {
+  const hit = lattices.get(scene);
+  if (hit) return hit;
+  const S = 64, L = NET_LATTICE;
+  const t = makeTexture(scene, 'soccer_net_lattice_tex', S, S, (g) => {
+    g.clearRect(0, 0, S, S);
+    g.fillStyle = `rgba(255,255,255,${L.gapAlpha})`; g.fillRect(0, 0, S, S);
+    g.strokeStyle = `rgba(245,248,252,${L.cordAlpha})`; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.moveTo(0, S); g.lineTo(S, S); g.moveTo(0, 0); g.lineTo(0, S); g.moveTo(S, 0); g.lineTo(S, S); g.stroke();
+  });
+  if (!t) return null;
+  t.hasAlpha = true; t.wrapU = Texture.WRAP_ADDRESSMODE; t.wrapV = Texture.WRAP_ADDRESSMODE;
+  const m = new PBRMaterial('soccer_net_lattice_mat', scene);
+  m.albedoTexture = t; m.useAlphaFromAlbedoTexture = true; m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+  m.albedoColor = Color3.White(); m.emissiveColor = new Color3(0.3, 0.31, 0.33); m.metallic = 0; m.roughness = 0.9; m.backFaceCulling = false;
+  lattices.set(scene, m);
+  root.onDisposeObservable.addOnce(() => lattices.delete(scene));   // the root's dispose takes the material and texture with it
+  return m;
 }
