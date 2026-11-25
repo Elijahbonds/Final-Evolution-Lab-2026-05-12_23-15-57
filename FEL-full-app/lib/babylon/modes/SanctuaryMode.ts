@@ -152,6 +152,7 @@ function camYawOf(ctx: ModeContext, S: St): number {
 
 function formOf(d: Dweller, partner: PartnerDef | null): string {
   if (d.kind === 'partner' && partner) return partner.kind === 'creature' ? partnerFormLabel(partner) : 'Your partner';
+  if (d.kind === 'partner') return 'Keeping you company until you choose your partner';
   if (d.kind === 'visitor') return 'Visiting from the Coast';
   return 'Lives in the garden';
 }
