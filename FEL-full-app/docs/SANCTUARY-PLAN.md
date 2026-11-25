@@ -228,5 +228,11 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   modelled, not drawn); slice 5's race modelled and tested (not on screen). Tests: `lib/sanctuary/*.test.ts` (care, life, save and
   roster, growth, custom, exhibition, alignment) and `scripts/sanctuary-tests.ts` (a week of visits: hearts grow, nothing outside
   `sanctuary.*` changes, its own control). Phone rig: `scripts/probes/sanctuary/garden-rig.mts` (against tennis).
+- 2026-11-25, measured (`scripts/probes/sanctuary/garden-rig.mts`, phone tier 390 × 844 at DPR 3, CPU ×4 through the load,
+  SwiftShader, 3 runs a side interleaved with tennis, the box also running other lanes' suites): time until you can move — garden
+  32.1 / 35.6 / 39.4 s, tennis 38.1 / 46.4 / 40.8 s; p95 frame time over a 20 s walk — garden 1159 / 1429 / 1272 ms, tennis
+  5482 / 3519 / 3467 ms; per-frame draw calls 251–278 (tennis 61) and active meshes 93, inside the Adventure's phone budget (450,
+  300). The garden is not slower than the control on either measure, so slices 1–2 ship ON. Follow-up: the draw count is about
+  twice the Coast's (136); merging each creature's still parts would cut it, if a real phone shows the need.
 - 2026-11-25: the owner's second direction (an alignment axis, two themed gardens, rebirth and a top form) folded in as slices
   8–10, after the core slices; the model and its headless sim (`lib/sanctuary/alignment.ts`, planned, not wired) measure the pace.
