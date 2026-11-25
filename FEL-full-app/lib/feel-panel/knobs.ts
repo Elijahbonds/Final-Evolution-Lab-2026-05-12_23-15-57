@@ -2718,6 +2718,38 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
     hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
   },
+  // ── lane/sanctuary (2026-11-25; owner: "improve the sanctuary to feel like the chao gardens" — a feel benchmark only;
+  // docs/SANCTUARY-PLAN.md): the partner's home garden, /play/sanctuary (unlisted). Each off value restores the slice before it ──
+  {
+    id: 'sanctuary.residentsOn', label: 'Sanctuary: the other species live in the garden (1) / your partner only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_RESIDENTS_ON',
+    hint: 'On: the two species you did not pick live in the garden as hatchlings, so it is never empty. Off: your partner, and any Coast creature you have met, only. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.noticeM', label: 'Sanctuary: a creature notices you this near', def: 7, min: 2, max: 15, step: 0.5, unit: 'm', group: 'Sanctuary',
+    source: 'lib/sanctuary/life.ts SANCTUARY_NOTICE_M',
+    hint: 'Walk this close and a creature looks up; one that likes you runs over, a shy one watches you. Not again for 25 seconds.',
+  },
+  {
+    id: 'sanctuary.careOn', label: 'Sanctuary: feed, pet and play (1) / look only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_CARE_ON',
+    hint: 'On: the care card (pet, play, feed), fruit to pick from the trees, mood, fullness and hearts saved on this device. Off: the garden without care. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careR', label: 'Sanctuary: the care card shows this near a creature', def: 2.8, min: 1.5, max: 5, step: 0.1, unit: 'm', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_CARE_R',
+    hint: 'How close you stand to a creature for its card (name, mood, hearts, the care buttons) to show.',
+  },
+  {
+    id: 'sanctuary.fruitRegrowSec', label: 'Sanctuary: a picked fruit grows back after', def: 45, min: 5, max: 600, step: 5, unit: 's', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_FRUIT_REGROW_SEC',
+    hint: 'Each fruit tree holds three. A picked one grows back after this long.',
+  },
+  {
+    id: 'sanctuary.basketMax', label: 'Sanctuary: the most fruit you carry', def: 6, min: 1, max: 6, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_BASKET_MAX',
+    hint: 'All three kinds together. A full basket picks nothing more until you feed someone.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

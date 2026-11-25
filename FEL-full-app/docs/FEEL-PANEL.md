@@ -1566,3 +1566,20 @@ number moved; every number below is NEW.
   not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
+
+## sanctuary, 2026-11-25 (owner: "Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster partner experience"; docs/SANCTUARY-PLAN.md; the owner has not felt these yet)
+
+Group **Sanctuary**. The partner's home garden, `/play/sanctuary` (unlisted). All new numbers; no shipped number is changed.
+
+- `sanctuary.residentsOn` 1 (`lib/sanctuary/knobs.ts`): the two species you did not pick live in the garden as hatchlings. 0 = your
+  partner (and the Coast creatures you met) only.
+- `sanctuary.noticeM` 7 m (`lib/sanctuary/life.ts`): a creature this near notices you ("!"); one that likes you runs over and hops,
+  a shy one watches ("?"). Your partner always greets you when you arrive.
+- `sanctuary.careOn` 1: the care card (pet, play, feed), fruit on the trees, and mood, fullness and hearts saved as story flags in the
+  Adventure save on this device. 0 = the garden of slice 1 (no care, no basket).
+- `sanctuary.careR` 2.8 m: the card shows for the nearest creature within this distance.
+- `sanctuary.fruitRegrowSec` 45 s: a picked fruit grows back on its tree (three a tree).
+- `sanctuary.basketMax` 6: the most fruit you carry, all kinds together.
+
+The care rules themselves are constants in `lib/sanctuary/care.ts` (a fruit fills 30 of 100 and the belly empties over 3 hours;
+mood drifts back to 55 at 12 an hour; hearts only grow, one per 20 affinity, at most 12 affinity a day), tested as a set.

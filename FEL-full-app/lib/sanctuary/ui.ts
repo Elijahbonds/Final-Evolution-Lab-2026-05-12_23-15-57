@@ -1,0 +1,80 @@
+/**
+ * THE SANCTUARY'S PAGE STORE (lane/sanctuary): what the page draws over the garden (app/play/sanctuary/stage.tsx) and the care
+ * buttons it sends back. The mode writes it a few times a second; the page reads it with useSyncExternalStore. The Coast's zoneUi
+ * pattern. Pure: no Babylon, no DOM.
+ */
+
+import type { CareAction, MoodWord } from './care';
+import type { FruitKind } from './layout';
+import type { DwellerKind } from './roster';
+import type { Basket } from './save';
+
+export interface NearCard {
+  id: string;
+  kind: DwellerKind;
+  name: string;
+  /** The species' stage label, a visitor's "visiting", or the character partner's look. */
+  form: string;
+  mood: MoodWord;
+  hearts: number;
+  /** 0..100. */
+  full: number;
+  asleep: boolean;
+  /** Your partner only: it follows you now. */
+  following: boolean | null;
+}
+
+/** What the last care press did, for the short note on the card. */
+export interface CareNote { id: string; action: CareAction; outcome: 'ok' | 'cooldown' | 'full' | 'asleep' | 'noFruit' | 'noRoom'; at: number }
+
+export interface SanctuarySnapshot {
+  near: NearCard | null;
+  basket: Basket;
+  /** A fruit was just picked (for a short note). */
+  picked: { kind: FruitKind; at: number } | null;
+  note: CareNote | null;
+  /** The care buttons are on (sanctuary.careOn). */
+  careOn: boolean;
+  /** No partner in the save: the garden offers the picker. */
+  needsPartner: boolean;
+  dwellers: number;
+}
+
+type Feed = (kind: FruitKind) => void;
+type Act = (action: Exclude<CareAction, 'feed'>) => void;
+
+function emptyBasket(): Basket { return { red: 0, blue: 0, gold: 0 }; }
+const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0 };
+
+let snap: SanctuarySnapshot = EMPTY;
+const subs = new Set<() => void>();
+let onFeed: Feed | null = null;
+let onAct: Act | null = null;
+let onFollow: (() => void) | null = null;
+
+function set(patch: Partial<SanctuarySnapshot>): void {
+  snap = { ...snap, ...patch };
+  for (const f of subs) f();
+}
+
+const sameNear = (a: NearCard | null, b: NearCard | null): boolean =>
+  a === b || (!!a && !!b && a.id === b.id && a.mood === b.mood && a.hearts === b.hearts && Math.round(a.full) === Math.round(b.full) && a.asleep === b.asleep && a.following === b.following && a.name === b.name && a.form === b.form);
+
+export const sanctuaryUi = {
+  subscribe(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; },
+  getSnapshot(): SanctuarySnapshot { return snap; },
+  reset(): void { snap = { ...EMPTY, basket: emptyBasket() }; onFeed = null; onAct = null; onFollow = null; for (const f of subs) f(); },
+
+  // the mode's side
+  setNear(near: NearCard | null): void { if (!sameNear(near, snap.near)) set({ near }); },
+  setBasket(basket: Basket, picked: FruitKind | null, at: number): void { set({ basket: { ...basket }, picked: picked ? { kind: picked, at } : snap.picked }); },
+  setNote(note: CareNote): void { set({ note }); },
+  setMeta(m: { careOn: boolean; needsPartner: boolean; dwellers: number }): void { set(m); },
+  onCare(feed: Feed, act: Act, follow: () => void): void { onFeed = feed; onAct = act; onFollow = follow; },
+
+  // the page's side
+  feed(kind: FruitKind): void { onFeed?.(kind); },
+  pet(): void { onAct?.('pet'); },
+  play(): void { onAct?.('play'); },
+  toggleFollow(): void { onFollow?.(); },
+};

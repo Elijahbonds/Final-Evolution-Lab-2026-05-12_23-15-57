@@ -34,7 +34,8 @@ import { TiebreakMode } from './TiebreakMode';
 import { BaseballInningsMode } from './BaseballInningsMode';   // BASEBALL-3INN: three innings at /play/baseball (BaseballMode.ts stays dead)
 import { AdventureMode } from './AdventureMode';   // ADVENTURE A4 (2026-10-06): the dev test yard — registered, NOT enabled
 import { AdventureBRMode } from './AdventureBRMode';
-import { CoastZoneMode } from './CoastZoneMode';   // COAST & ISLANDS phase A (2026-11-18): the first open zone — registered, NOT enabled (/play/coast)
+import { CoastZoneMode } from './CoastZoneMode';
+import { SanctuaryMode } from './SanctuaryMode';   // SANCTUARY slices 1-2 (lane/sanctuary, owner 2026-11-25): the partner's home garden — registered, NOT enabled (/play/sanctuary)   // COAST & ISLANDS phase A (2026-11-18): the first open zone — registered, NOT enabled (/play/coast)
 import { PhysicsArenaMode } from './PhysicsArenaMode';
 import { PhysicsArena3ptMode } from './PhysicsArena3ptMode';
 import { PhysicsArenaSoccerMode } from './PhysicsArenaSoccerMode';
@@ -115,6 +116,7 @@ export const MODES: Record<string, ModeDefinition> = {
   physics_arena_soccer: PhysicsArenaSoccerMode,
   physics_arena_soccer_3v3: PhysicsArenaSoccer3v3Mode,   // PHYSICS ARENA §9 slice 2: soccer 3v3 with keepers, the Soccer tab with arena.soccer3v3; NOT enabled   // PHYSICS ARENA §9: soccer 1v1, /play/arena?sport=soccer (arena.soccer); NOT enabled
   physics_arena_3pt: PhysicsArena3ptMode,   // PHYSICS ARENA phase 3: its page is /play/arena?sport=threepoint; NOT enabled
+  sanctuary: SanctuaryMode,   // SANCTUARY (docs/SANCTUARY-PLAN.md): the partner's home garden, its own page /play/sanctuary (unlisted); NOT enabled (no picker serves it)
 };
 
 /** Modes proven safe to serve on Babylon right now (dunk = the gate; karate +
