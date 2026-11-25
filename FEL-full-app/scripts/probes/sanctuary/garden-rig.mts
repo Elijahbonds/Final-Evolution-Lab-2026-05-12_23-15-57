@@ -133,9 +133,17 @@ try {
       await shot(page, 'pick');
       const me = await page.evaluate('window.__sanct()') as { dwellers: { id: string; x: number; z: number }[]; basket: unknown };
       steps.basket = me.basket;
-      const partner = me.dwellers.find((d) => d.id === 'partner')!;
-      steps.toPartner = await walkTo(page, partner.x, partner.z - 1.6, 15, undefined, 0.8);
-      await page.waitForTimeout(600);
+      // chase the partner (it wanders) until its card is up: re-aim at where it is now, every second, for up to 40 s
+      steps.toPartner = false;
+      for (let k = 0; k < 40 && !steps.toPartner; k++) {
+        const now = await page.evaluate('window.__sanct()') as { near: string | null; dwellers: { id: string; x: number; z: number }[] };
+        if (now.near === 'partner') { steps.toPartner = true; break; }
+        const q = now.dwellers.find((d) => d.id === 'partner')!;
+        await page.evaluate(`window.__drive({ x: ${q.x}, z: ${q.z} })`);
+        await page.waitForTimeout(1000);
+      }
+      await page.evaluate('window.__drive(null)');
+      await page.waitForTimeout(300);
       steps.near = await page.evaluate('window.__sanct().near');
       await page.evaluate('window.__ui.pet()');
       await page.waitForTimeout(450);
@@ -144,9 +152,10 @@ try {
       await page.waitForTimeout(2600);
       const b = (await page.evaluate('window.__sanct().basket')) as Record<string, number>;
       const kind = (['red', 'blue', 'gold'] as const).find((k) => b[k] > 0) ?? 'red';
+      steps.nearBeforeFeed = await page.evaluate('window.__sanct().near');
       await page.evaluate(`window.__ui.feed('${kind}')`);
       await page.waitForTimeout(900);
-      steps.feedNear = await page.evaluate('window.__sanct().near');
+      steps.feedSigns = await page.evaluate('window.__sanct().emotesShown');
       steps.basketAfterFeed = await page.evaluate('window.__sanct().basket');
       await shot(page, 'feed');
       await page.waitForTimeout(3200);

@@ -54,6 +54,11 @@ function glyph(scene: Scene, e: Emote): StandardMaterial {
 }
 
 const EMOTES: readonly Emote[] = ['heart', 'notice', 'sleep', 'question', 'full'];
+/** Signs and hearts are read like a label: drawn after the world (its own rendering group), so your own body or a tree never hides
+ *  the heart over a creature standing in front of you. */
+export const SIGN_GROUP = 1;
+/** A sign floats at least this high (m): above a small creature's head, and clear of the chase camera's view past your shoulders. */
+export const SIGN_MIN_Y = 1.25;
 const BURST = 12;
 const BURST_SEC = 1.1;
 
@@ -67,12 +72,12 @@ export class EmoteKit {
     for (const e of EMOTES) this.mats.set(e, glyph(scene, e));
     for (let i = 0; i < count; i++) {
       const p = MeshBuilder.CreatePlane(`sanct_sign${i}`, { size: 0.5 }, scene);
-      p.billboardMode = Mesh.BILLBOARDMODE_ALL; p.isPickable = false; p.setEnabled(false);
+      p.billboardMode = Mesh.BILLBOARDMODE_ALL; p.isPickable = false; p.setEnabled(false); p.renderingGroupId = SIGN_GROUP;
       this.signs.push(p);
     }
     for (let i = 0; i < BURST; i++) {
       const p = MeshBuilder.CreatePlane(`sanct_heart${i}`, { size: 0.28 }, scene);
-      p.billboardMode = Mesh.BILLBOARDMODE_ALL; p.isPickable = false; p.material = this.mats.get('heart')!; p.setEnabled(false);
+      p.billboardMode = Mesh.BILLBOARDMODE_ALL; p.isPickable = false; p.material = this.mats.get('heart')!; p.setEnabled(false); p.renderingGroupId = SIGN_GROUP;
       this.pool.push({ m: p, t: -1, x: 0, y: 0, z: 0, dx: 0, dz: 0 });
     }
   }
@@ -85,7 +90,7 @@ export class EmoteKit {
     const m = this.mats.get(e)!;
     if (s.material !== m) s.material = m;
     if (!s.isEnabled()) s.setEnabled(true);
-    s.position.set(x, y + Math.sin(t * 3 + i) * 0.04, z);
+    s.position.set(x, Math.max(y, SIGN_MIN_Y) + Math.sin(t * 3 + i) * 0.04, z);
     const k = e === 'sleep' ? 0.85 + Math.sin(t * 1.5) * 0.1 : 1;
     s.scaling.set(k, k, k);
   }
