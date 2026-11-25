@@ -380,6 +380,83 @@ export const VENUE_PROP_SETS: Record<string, PropPlacement[]> = {
   ],
 };
 
+// ── DEPTH PASS phase 5 (lane depth-sets, 2026-11-25): WHICH PROPS GET A FOOTPRINT, AND HOW BIG ────────────────────────────
+// docs/DEPTH-PASS-AUDIT.md finding 2: the Venice set's lamp posts, palm trunks, stalls, shop fronts, flags and parked cars met
+// the paving with no contact darkening. Each kit model that stands on the hoops set's ground gets a soft pool at its base
+// (GroundDecals.mountFootprints). The boxes are the models' BASES measured from the shipped files, in the file's own units and
+// frame (scripts/probes/depth-sets/prop-bases.mjs: the vertices within 0.2–0.3 m of the lowest point; the Draco files, the bus
+// and the scanned palm and hoop, their whole box). In VenueProps' frame, NOT the file's: VenueProps thin-instances each loaded
+// mesh with its own local transform only, and a glTF mesh of two or more primitives loads as primitive children of its node —
+// so the node's own translation is dropped. Kenney's racing kit writes (−0.35, −0.65) into every node (measured on the rig: a
+// pool placed with it sat 1.8 m off its lamp post at scale 2.4), so a lamp post stands on its placement's origin, and the tent's
+// canopy (its vertices x 0…1, z −1…0) hangs off one corner of it. `dark` is how much of the floor's light the pool takes at its
+// core: a car's underside most, a pole's foot next, the shade under a canopy least.
+// Things on the water (the pier, the boats) and kit foliage get none.
+
+/** A model's base [x0, z0, x1, z1] (file units, VenueProps' frame: the placement's scale, stretch and yaw apply) and its darkness. */
+export interface PropBase { box: readonly [number, number, number, number]; dark: number }
+const pole = (cx: number, cz: number, half: number): PropBase['box'] => [cx - half, cz - half, cx + half, cz + half];
+export const PROP_FOOTPRINTS: Readonly<Record<string, PropBase>> = {
+  'racing/lightPostModern': { box: pole(0, 0, 0.018), dark: 0.5 },
+  'racing/flagRed': { box: pole(0.017, -0.017, 0.017), dark: 0.45 },
+  'racing/flagGreen': { box: pole(0.017, -0.017, 0.017), dark: 0.45 },
+  'racing/tent': { box: [0, -1, 1, 0], dark: 0.3 },          // the shade under the canopy
+  'smooth/market_tent_v2_lod0': { box: [-0.505, -0.505, 0.505, 0.505], dark: 0.3 },
+  'meshy/hoopbus': { box: [-4.5, -2.07, 4.5, 2.07], dark: 0.55 },
+  'meshy/sedan': { box: [-2.4, -0.93, 2.23, 0.93], dark: 0.55 },
+  'nature/tree_palm': { box: pole(0, 0, 0.054), dark: 0.45 },
+  'nature/tree_palmBend': { box: pole(0, 0, 0.065), dark: 0.45 },
+  'nature/tree_palmTall': { box: pole(0, 0, 0.085), dark: 0.45 },
+  'nature/tree_palmDetailedTall': { box: pole(0, 0, 0.085), dark: 0.45 },
+  'nature/tree_palmShort': { box: pole(0, 0, 0.085), dark: 0.45 },
+};
+
+/** A footprint's numbers (GroundDecals.Footprint, without importing the mesh code into this data file). */
+export interface FootprintSpot { x: number; z: number; w: number; d: number; yaw?: number; dark?: number }
+
+/** Pure: a box in a node's frame → the footprint it leaves, the node standing at (x, z), turned `yaw`, scaled (sx, sz).
+ *  Babylon's turn about +Y: x' = x cos + z sin, z' = −x sin + z cos. */
+export function footprintOf(box: PropBase['box'], dark: number, at: readonly [number, number], yaw = 0, sx = 1, sz = 1): FootprintSpot {
+  const cx = ((box[0] + box[2]) / 2) * sx, cz = ((box[1] + box[3]) / 2) * sz, c = Math.cos(yaw), s = Math.sin(yaw);
+  return { x: at[0] + cx * c + cz * s, z: at[1] - cx * s + cz * c, w: Math.abs(box[2] - box[0]) * sx, d: Math.abs(box[3] - box[1]) * sz, yaw, dark };
+}
+
+/** Pure: the footprints of a prop set's placements (VenueProps places them at `at`, turned `yaw`, scaled `scale` × `stretch`). */
+export function propSetFootprints(placements: readonly PropPlacement[]): FootprintSpot[] {
+  const out: FootprintSpot[] = [];
+  for (const p of placements) {
+    const base = PROP_FOOTPRINTS[`${p.kit}/${p.model}`];
+    if (!base) continue;
+    const k = p.scale ?? 1, [sx, , sz] = p.stretch ?? [1, 1, 1];
+    out.push(footprintOf(base.box, base.dark, [p.at[0], p.at[2]], p.yaw ?? 0, k * sx, k * sz));
+  }
+  return out;
+}
+
+/** The baked palm's trunk at its foot, file units (palm_hero_lod0: origin at the base centre; ~0.55 m across). */
+export const HERO_PALM_FOOT = { box: pole(0, 0, 0.28), dark: 0.5 } as const satisfies PropBase;
+/** Pure: the footprints of the baked palms (VENICE_HERO_PALMS + VENICE_ROW_PALMS), each trunk's foot at its `at`. */
+export function palmFootprints(palms: readonly HeroPalm[]): FootprintSpot[] {
+  return palms.map((p) => { const [sx, , sz] = heroPalmScale(p.h); return footprintOf(HERO_PALM_FOOT.box, HERO_PALM_FOOT.dark, [p.at[0], p.at[2]], p.yaw, sx, sz); });
+}
+
+/** The boardwalk row's pieces at their feet, file units (venice_boardwalk_kit.glb, measured): the shop fronts' foot from the back
+ *  wall to the awnings' edge (the shade under the awnings), the stalls under their canopy, cart and rack. */
+export const VENICE_ROW_BASES: Readonly<Record<string, PropBase>> = {
+  facade_surf: { box: [-14, -0.75, -7, 2.1], dark: 0.35 },
+  facade_taco: { box: [-7, -0.75, 0, 2.1], dark: 0.35 },
+  facade_tattoo: { box: [0, -0.75, 7, 2.1], dark: 0.35 },
+  facade_souvenir: { box: [7, -0.75, 14, 2.1], dark: 0.35 },
+  stall_canopy: { box: [-8.48, 2.52, -5.52, 5.48], dark: 0.3 },
+  stall_cart: { box: [-0.04, 3.67, 1.04, 4.73], dark: 0.5 },
+  stall_rack: { box: [5.96, 3.5, 8.78, 4.28], dark: 0.45 },
+};
+/** Pure: the row's footprints where mountVeniceDunkDressing stands it — at VENICE_BOARDWALK_ROW.at, unturned, through the glTF
+ *  loader's handedness flip (file x → world −x). */
+export function boardwalkRowFootprints(at: readonly [number, number, number] = VENICE_BOARDWALK_ROW.at): FootprintSpot[] {
+  return Object.values(VENICE_ROW_BASES).map((b) => footprintOf([-b.box[2], b.box[1], -b.box[0], b.box[3]], b.dark, [at[0], at[2]]));
+}
+
 // ── THE SURROUND ───────────────────────────────────────────────────────────
 //
 // Ground audit, 2026-09-13 (scripts/probes/_ground-audit.mts): three of the four ball sports stand props

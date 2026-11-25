@@ -1566,3 +1566,23 @@ number moved; every number below is NEW.
   not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
+
+
+## depth-sets, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." then "Meaning visually."; docs/DEPTH-PASS-AUDIT.md phases 5-6)
+
+NEW switches, each **0 = today's look exactly** (tests pin the off value and the source lines each gates). No existing tuned number
+moved; no camera, no light, no shadow-rig setting (lane L's) touched. Each is read once, when a game loads. Measured on the hoops-gap
+static rig (`scripts/probes/depth-sets/sets-rig.mts`: the real modes through runMode, the same bundle with the knob off and on, seeded,
+`?perf=off`; the phone check through `scripts/probes/hoops-gap/perf.mjs`, 390x844 DPR 3, touch, CPU 4x, tennis as the control).
+
+- `venue.propFootprints` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `PROP_FOOTPRINTS_ON`, drawn by `visual/GroundDecals.ts`
+  `mountFootprints`, sized by `visual/venuePropSets.ts` `PROP_FOOTPRINTS`; URL `?lookon=footprints` / `?lookoff=footprints`): **the
+  Venice hoops set stands on its ground** (phase 5, finding 2). A soft dark pool at the foot of every standing thing on the set — the
+  lamp posts, flags, market tents (the shade under the canopy), the parked bus and sedan, every baked palm's trunk, the boardwalk row's
+  shop fronts (the shade under their awnings) and stalls, the sign posts, both hoops' stanchions and the spec's kept lamps — sized
+  from each model's measured base, every tier, ONE draw for all of them (thin instances), unlit black with the pool in its alpha, out of
+  the shadow map. Kit bases are in VenueProps' frame, not the file's: a two-primitive glTF mesh loads as children of its node, so
+  Kenney's racing kit's node offset (−0.35, −0.65) is dropped and a lamp post stands on its placement's origin (measured on the rig).
+- `venue.veniceTrunkShadows` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `VENICE_TRUNK_SHADOWS`): **desktop and high only**:
+  every baked palm's trunk casts into the cascades, the far rows too (today: the hero palms whole, the near rows' trunks). Phones never
+  (a pure test: `trunkShadowsFor('mobile', 1)` is false), so phone frames are identical.

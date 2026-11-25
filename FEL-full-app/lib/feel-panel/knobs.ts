@@ -2718,6 +2718,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
     hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
   },
+  // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
+  {
+    id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts PROP_FOOTPRINTS_ON',
+    hint: 'Every tier, one extra draw. A soft dark pool at the foot of each standing thing on the Venice hoops set, sized from the model. 0 = the props meet the paving with nothing under them, as before. Applies on the next game load. ?lookon=footprints or ?lookoff=footprints flips it for one load.',
+  },
+  {
+    id: 'venue.veniceTrunkShadows', label: 'Venice set on desktop: every palm trunk casts a shadow (1) / only the near rows as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts VENICE_TRUNK_SHADOWS',
+    hint: 'Desktop and high tiers only; phones are never changed. 1 = the far palm rows cast their trunks too. 0 = the hero palms whole and the near rows trunks only, as before. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
