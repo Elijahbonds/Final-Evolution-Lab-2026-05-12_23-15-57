@@ -46,10 +46,10 @@ function glyph(scene: Scene, e: Emote): StandardMaterial {
     }
   }
   tex.update(true);
+  // the Coast town's "!" pattern (zoneTownView), which draws on the shipped harness: lit by itself, cut out by its own alpha
   const m = new StandardMaterial(`sanct_emote_${e}_m`, scene);
-  m.diffuseTexture = tex; m.useAlphaFromDiffuseTexture = true;
-  m.emissiveColor = Color3.White(); m.disableLighting = true; m.backFaceCulling = false;
-  m.specularColor = Color3.Black();
+  m.disableLighting = true; m.emissiveTexture = tex; m.opacityTexture = tex;
+  m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black(); m.backFaceCulling = false;
   return m;
 }
 
@@ -100,6 +100,9 @@ export class EmoteKit {
     }
   }
 
+  /** Signs and hearts on screen now (the rig reads it). */
+  shown(): number { return this.signs.filter((s) => s.isEnabled()).length + this.pool.filter((h) => h.t >= 0).length; }
+
   frame(dt: number): void {
     for (const h of this.pool) {
       if (h.t < 0) continue;
@@ -115,6 +118,6 @@ export class EmoteKit {
   dispose(): void {
     for (const s of this.signs) s.dispose();
     for (const h of this.pool) h.m.dispose();
-    for (const m of this.mats.values()) { m.diffuseTexture?.dispose(); m.dispose(); }
+    for (const m of this.mats.values()) { m.emissiveTexture?.dispose(); m.dispose(); }
   }
 }

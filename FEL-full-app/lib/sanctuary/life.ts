@@ -62,6 +62,8 @@ export const FOLLOW_RUN_M = 4;
 export const PERSONAL_SPACE_M = 0.9;
 export const BALL_FLIGHT_SEC = 0.8;
 export const BALL_THROW_M = 7;
+/** After you care for it, a creature stays by you this long (s) before it goes back to its day. */
+export const LINGER_SEC = 9;
 
 interface Mind {
   d: Dweller;
@@ -73,6 +75,8 @@ interface Mind {
   bed: number;
   /** After a care act or a greeting: the act to go back to. */
   hasTarget: boolean;
+  /** Idle by you after care (it faces you, and does not wander off until its wait is up). */
+  lingering: boolean;
 }
 
 const TWO_PI = Math.PI * 2;
@@ -103,7 +107,7 @@ export class GardenLife {
         id: d.id, x, y: creatureY(x, z), z, yaw: hash01(d.seed, 0, 9) * TWO_PI, act: 'idle', actSec: 0, speed: 0, emote: null,
         energy: 0.35 + 0.65 * hash01(d.seed, 0, 4), following: false, carrying: false,
       };
-      return { d, s, tx: x, tz: z, wait: 0.5 + i * 0.4, n: 0, noticedAt: -1e9, bed: i % SLEEP_SPOTS.length, hasTarget: false };
+      return { d, s, tx: x, tz: z, wait: 0.5 + i * 0.4, n: 0, noticedAt: -1e9, bed: i % SLEEP_SPOTS.length, hasTarget: false, lingering: false };
     });
   }
 
@@ -157,6 +161,14 @@ export class GardenLife {
 
   private face(m: Mind, x: number, z: number, dt: number): void {
     m.s.yaw = turnToward(m.s.yaw, Math.atan2(x - m.s.x, z - m.s.z), TURN_RATE * dt);
+  }
+
+  /** Back to idle by you after care: it stays and watches you a while (or follows, if called). */
+  private linger(m: Mind): void {
+    if (m.s.following) { this.setAct(m, 'follow'); return; }
+    this.setAct(m, 'idle');
+    m.wait = LINGER_SEC;
+    m.lingering = true;
   }
 
   private busy(a: Act): boolean {
@@ -269,15 +281,15 @@ export class GardenLife {
         return;
       case 'pet':
         s.speed = 0; this.face(m, p.x, p.z, dt);
-        if (s.actSec >= PET_SEC) this.setAct(m, s.following ? 'follow' : 'idle');
+        if (s.actSec >= PET_SEC) this.linger(m);
         return;
       case 'refuse':
         s.speed = 0;
-        if (s.actSec >= REFUSE_SEC) this.setAct(m, s.following ? 'follow' : 'idle');
+        if (s.actSec >= REFUSE_SEC) this.linger(m);
         return;
       case 'happy':
         s.speed = 0; this.face(m, p.x, p.z, dt);
-        if (s.actSec >= HAPPY_SEC) this.setAct(m, s.following ? 'follow' : 'idle');
+        if (s.actSec >= HAPPY_SEC) this.linger(m);
         return;
       case 'fetch': {
         const b = this.ball;
@@ -312,7 +324,7 @@ export class GardenLife {
     }
 
     // you came near: it notices you
-    if (toPlayer <= noticeM && this.t - m.noticedAt > NOTICE_AGAIN_SEC) {
+    if (!m.lingering && toPlayer <= noticeM && this.t - m.noticedAt > NOTICE_AGAIN_SEC) {
       m.noticedAt = this.t;
       this.setAct(m, 'notice', 'notice');
       return;
@@ -332,8 +344,9 @@ export class GardenLife {
     }
     s.speed = 0;
     if (s.act !== 'idle' && s.act !== 'sit') this.setAct(m, 'idle');
+    if (m.lingering) this.face(m, p.x, p.z, dt);
     m.wait -= dt;
-    if (m.wait <= 0) { this.pickWander(m); this.setAct(m, 'wander'); }
+    if (m.wait <= 0) { m.lingering = false; this.pickWander(m); this.setAct(m, 'wander'); }
   }
 
   /** Bodies keep a little room: from each other, and from you. Only onto ground a creature can stand on. */

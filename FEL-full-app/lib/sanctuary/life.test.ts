@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createCreaturePartner, createCharacterPartner } from '@/lib/babylon/adventure/partner/defs';
 import { emptyAdventureSave } from '@/lib/babylon/adventure/contracts';
 import { ARRIVAL, SLEEP_SPOTS, creatureCanStand, gardenGroundY, inPond, walkable } from './layout';
-import { ENERGY_DRAIN, GardenLife, NOTICE_AGAIN_SEC, SANCTUARY_NOTICE_M, type PlayerSpot } from './life';
+import { ENERGY_DRAIN, GardenLife, LINGER_SEC, NOTICE_AGAIN_SEC, PET_SEC, SANCTUARY_NOTICE_M, type PlayerSpot } from './life';
 import { gardenRoster } from './roster';
 
 const DT = 1 / 30;
@@ -134,6 +134,18 @@ describe('garden life', () => {
     // it drops the ball at your feet (then hops, and goes back to its day)
     expect(droppedAt).toBeGreaterThan(0);
     expect(droppedAt).toBeLessThan(2);
+  });
+
+  it('after a pet it stays by you a while, facing you, before it goes back to its day', () => {
+    const life = new GardenLife(roster(), () => true);
+    const p: PlayerSpot = { x: 0, z: -12, yaw: 0 };
+    run(life, 8, p);
+    life.pet('partner');
+    let far = 0;
+    run(life, PET_SEC + LINGER_SEC - 0.5, p, () => { const s = life.state('partner')!; far = Math.max(far, Math.hypot(s.x - p.x, s.z - p.z)); });
+    expect(far).toBeLessThan(2.2);
+    run(life, 30, p);
+    expect(life.state('partner')!.act).not.toBe('pet');
   });
 
   it('a character partner lives here too', () => {

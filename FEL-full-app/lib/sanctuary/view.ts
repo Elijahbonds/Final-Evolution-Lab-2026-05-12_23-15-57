@@ -194,7 +194,8 @@ export function mountGardenView(scene: Scene): GardenView {
   // flowers: little coloured heads in the grass, thin-instanced
   const flowerMats = ['#f472b6', '#facc15', '#ffffff', '#c084fc'].map((h, i) => mk(`flower${i}`, h, { emissive: 0.18 }));
   flowerMats.forEach((fm, n) => {
-    const f = keep(MeshBuilder.CreateSphere(`sanct_flowers${n}`, { diameter: 0.16, segments: 4 }, scene), fm);
+    // a blossom, not a marble: a flattened head on the grass
+    const f = keep(MeshBuilder.CreateSphere(`sanct_flowers${n}`, { diameterX: 0.2, diameterY: 0.07, diameterZ: 0.2, segments: 4 }, scene), fm);
     const at: [number, number][] = [];
     for (let k = 0; k < 90 && at.length < 40; k++) {
       const x = (hash01(k, n, 11) - 0.5) * 52, z = (hash01(k, n, 12) - 0.5) * 52;
@@ -203,7 +204,7 @@ export function mountGardenView(scene: Scene): GardenView {
       if (!busy) at.push([x, z]);
     }
     const buf = new Float32Array(at.length * 16);
-    at.forEach(([x, z], i) => Matrix.Translation(x, 0.1, z).copyToArray(buf, i * 16));
+    at.forEach(([x, z], i) => Matrix.Translation(x, 0.06, z).copyToArray(buf, i * 16));
     if (at.length) f.thinInstanceSetBuffer('matrix', buf, 16, true); else f.setEnabled(false);
   });
 

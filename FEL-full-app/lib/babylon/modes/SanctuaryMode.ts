@@ -28,7 +28,7 @@ import { AdventureHost } from '../adventure/host/AdventureHost';
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { placeBody } from '../adventure/world/view';
-import { createCreaturePartner, partnerFormLabel } from '../adventure/partner/defs';
+import { createCreaturePartner, partnerFormLabel, speciesById } from '../adventure/partner/defs';
 import { adventureSavePolicy } from '../adventure/save/policy';
 import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
@@ -115,7 +115,7 @@ export interface SanctuaryProbe {
   x: number; z: number;
   dwellers: Array<{ id: string; act: string; x: number; z: number; emote: string | null }>;
   basket: Basket; picks: number; near: string | null; stores: number; meshes: number;
-  partner: { stage: number; bond: number; xp: number } | null; evolutions: number;
+  partner: { stage: number; bond: number; xp: number } | null; evolutions: number; emotesShown: number;
 }
 let probeState: St | null = null;
 export function sanctuaryProbe(): SanctuaryProbe | null {
@@ -126,7 +126,7 @@ export function sanctuaryProbe(): SanctuaryProbe | null {
     x: p.x, z: p.z, dwellers: S.life.states.map((s) => ({ id: s.id, act: s.act, x: s.x, z: s.z, emote: s.emote })),
     basket: { ...S.basket }, picks: S.picks, near: S.near, stores: S.keeper.stores, meshes: S.view.stats().meshes,
     partner: S.keeper.doc.partner ? { stage: S.keeper.doc.partner.creature?.stage ?? 0, bond: S.keeper.doc.partner.bond, xp: (S.keeper.doc.partner.creature as { xp?: number } | undefined)?.xp ?? 0 } : null,
-    evolutions: S.evolutions,
+    evolutions: S.evolutions, emotesShown: S.emotes.shown(),
   };
 }
 let driveTo: { x: number; z: number } | null = null;
@@ -152,7 +152,11 @@ function camYawOf(ctx: ModeContext, S: St): number {
 }
 
 function formOf(d: Dweller, partner: PartnerDef | null): string {
-  if (d.kind === 'partner' && partner) return partner.kind === 'creature' ? partnerFormLabel(partner) : 'Your partner';
+  if (d.kind === 'partner' && partner) {
+    if (partner.kind !== 'creature' || !partner.creature) return 'Your partner';
+    const sp = speciesById(partner.creature.speciesId);
+    return `${sp ? sp.label.replace('[TUNE] ', '') : 'Your partner'} · ${partnerFormLabel(partner)}`;
+  }
   if (d.kind === 'partner') return 'Keeping you company until you choose your partner';
   if (d.kind === 'visitor') return 'Visiting from the Coast';
   return 'Lives in the garden';
