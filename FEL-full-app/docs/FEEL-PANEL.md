@@ -1594,3 +1594,9 @@ Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
   stage 2 in about a week more. Each species takes to some of these only (a pup cares little for blue fruit).
 - `sanctuary.careTrainScale` 1: one care action as a fraction of a full Garden session (the Adventure's per-hit scale is 0.1).
 - `sanctuary.careBondOn` **0 (owner call)**: each care action raises the bond by 0.5, at most 2 a day.
+
+Slice 4, make it yours (`lib/sanctuary/custom.ts`):
+
+- `sanctuary.renameOn` 1: the partner card opens from your partner's care card (species, stage, line, bond, top three stats, days
+  together); a new name goes through the picker's own name check. Tints and accessories (opened by hearts only) are modelled and
+  tested but not drawn yet; their switches come with them, OFF (the owner's palette).

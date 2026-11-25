@@ -46,6 +46,7 @@ import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody } from '@/lib/sanctuary/body';
 import { EmoteKit } from '@/lib/sanctuary/emotes';
+import { SANCTUARY_RENAME_ON, partnerCard, withPartnerName, withSince } from '@/lib/sanctuary/custom';
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON,
 } from '@/lib/sanctuary/knobs';
@@ -316,7 +317,17 @@ export const SanctuaryMode: ModeDefinition = {
       careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
       evolutions: 0, scene,
     };
-    sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length });
+    const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
+    sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length, renameOn: renameOn && !loaned });
+    // the day you first came (the card's "days together"); a loaned partner's visit does not count
+    if (!loaned) keeper.update((sv) => withSince(sv, now));
+    sanctuaryUi.onRenamePartner((name) => {
+      if (S.loaned || !renameOn) return;
+      if (!S.keeper.update((sv) => withPartnerName(sv, name))) return;
+      const b = S.bodies.find((x) => x.d.id === PARTNER_DWELLER_ID);
+      if (b && S.keeper.doc.partner) b.d = { ...b.d, name: S.keeper.doc.partner.name };
+      S.cardSec = CARD_EVERY;
+    });
     sanctuaryUi.setBasket(S.basket, null, now);
     sanctuaryUi.onCare(
       (kind) => doCare(S, 'feed', kind),
@@ -406,6 +417,7 @@ export const SanctuaryMode: ModeDefinition = {
       S.near = n ? n.id : null;
       const partner = S.loaned ? null : S.keeper.doc.partner;
       sanctuaryUi.setNear(n ? cardFor(S, n, partner ?? null) : null);
+      sanctuaryUi.setCard(n && n.id === PARTNER_DWELLER_ID && partner ? partnerCard(partner, settle(S.care.get(n.id)!, Date.now()), S.keeper.doc, Date.now()) : null);
     }
 
     // the camera: the host's held hint as a director rig (the Coast's way)

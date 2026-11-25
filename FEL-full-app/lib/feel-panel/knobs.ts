@@ -2770,6 +2770,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_BOND_ON',
     hint: 'OWNER CALL, ships off. On: each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10).',
   },
+  {
+    id: 'sanctuary.renameOn', label: 'Sanctuary: rename your partner on its card (1) / the name from the picker only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_RENAME_ON',
+    hint: 'The partner card (its species, stage, line, bond, top three stats and days together) opens from its care card; with this on, a new name goes through the same name check as the picker.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

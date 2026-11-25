@@ -7,7 +7,7 @@
 // Keys on a keyboard: E pet, Q play, 1 2 3 feed the red, blue or gold fruit, F follow me.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Footprints, Heart, PawPrint, Sparkles } from 'lucide-react';
+import { Footprints, Heart, IdCard, PawPrint, Sparkles } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
@@ -45,6 +45,8 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
   const ui = useSyncExternalStore(sanctuaryUi.subscribe, sanctuaryUi.getSnapshot, sanctuaryUi.getSnapshot);
   const [note, setNote] = useState<CareNote | null>(null);
   const [picked, setPicked] = useState<FruitKind | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [newName, setNewName] = useState('');
 
   useEffect(() => { try { setTouch(window.matchMedia('(pointer: coarse)').matches); } catch { setTouch(false); } }, []);
   useEffect(() => {
@@ -116,7 +118,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
   // keys on a keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || picking || (e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+      if (e.repeat || picking || cardOpen || (e.target as HTMLElement | null)?.tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
       if (k === 'e') sanctuaryUi.pet();
       else if (k === 'q') sanctuaryUi.play();
@@ -125,7 +127,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [picking]);
+  }, [picking, cardOpen]);
 
   const pick = (p: PartnerPick) => {
     const { save } = loadStorySave(Date.now());
@@ -217,6 +219,12 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
                   </button>
                 ))}
               </div>
+              {ui.card && near.kind === 'partner' && (
+                <button type="button" data-testid="sanctuary-card-open" onClick={() => { setNewName(''); setCardOpen((o) => !o); }} aria-expanded={cardOpen}
+                  className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-base font-bold">
+                  <IdCard aria-hidden className="h-4 w-4" /> {cardOpen ? 'Close the card' : 'Partner card'}
+                </button>
+              )}
               {near.following !== null && (
                 <button type="button" data-testid="sanctuary-follow" onClick={() => sanctuaryUi.toggleFollow()}
                   className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-3 text-base font-bold text-black">
@@ -224,6 +232,24 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
                 </button>
               )}
             </>
+          )}
+          {cardOpen && ui.card && near.kind === 'partner' && (
+            <div data-testid="sanctuary-partner-card" className="mt-3 rounded-xl bg-white/5 p-3 text-base">
+              <p className="font-bold">{ui.card.name}</p>
+              <p className="text-white/75">{ui.card.species} · {ui.card.form}{ui.card.line ? ` · ${bare(ui.card.line)}` : ''}</p>
+              <p className="mt-1 text-white/75">Bond {ui.card.bond} · {ui.card.daysTogether === 1 ? '1 day' : `${ui.card.daysTogether} days`} together</p>
+              <ul className="mt-2 grid grid-cols-3 gap-1 text-center text-sm">
+                {ui.card.top.map((t) => <li key={t.attr} className="rounded-lg bg-white/10 px-1 py-1"><span className="block capitalize text-white/70">{t.attr}</span><b>{t.value}</b></li>)}
+              </ul>
+              {ui.renameOn && (
+                <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) { sanctuaryUi.rename(newName.trim()); setNewName(''); } }}>
+                  <label className="sr-only" htmlFor="sanctuary-rename">New name</label>
+                  <input id="sanctuary-rename" data-testid="sanctuary-rename" value={newName} maxLength={16} onChange={(e) => setNewName(e.target.value)} placeholder="New name"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-xl bg-white/10 px-3 uppercase text-white placeholder:normal-case placeholder:text-white/50" />
+                  <button type="submit" className="min-h-[44px] rounded-xl bg-[#facc15] px-3 font-bold text-black">Rename</button>
+                </form>
+              )}
+            </div>
           )}
           {note && note.id === near.id && <p role="status" data-testid="sanctuary-note" className="mt-2 text-center text-base text-white/90">{noteText(note, bare(near.name))}</p>}
         </section>
