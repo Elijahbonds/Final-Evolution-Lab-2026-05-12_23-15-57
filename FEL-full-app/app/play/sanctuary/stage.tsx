@@ -192,7 +192,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
           </div>
           <div className="mt-2 flex items-center gap-3">
             <span className="inline-flex gap-0.5" aria-label={`${near.hearts} of ${HEARTS_MAX} hearts`} data-testid="sanctuary-hearts">
-              {Array.from({ length: HEARTS_MAX }, (_, i) => <Heart key={i} aria-hidden className={`h-4 w-4 ${i < near.hearts ? 'fill-[#ff4d6d] text-[#ff4d6d]' : 'text-white/35'}`} />)}
+              {Array.from({ length: HEARTS_MAX }, (_, i) => <Heart key={i} aria-hidden className={`h-4 w-4 ${i < near.hearts ? 'fill-[#ff4d6d] text-[#ff4d6d]' : 'text-white/50'}`} />)}
             </span>
             <span className="flex-1" aria-label={`Fullness ${Math.round(near.full)} percent`}>
               <span className="block h-2 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-[#facc15]" style={{ width: `${Math.round(near.full)}%` }} /></span>
