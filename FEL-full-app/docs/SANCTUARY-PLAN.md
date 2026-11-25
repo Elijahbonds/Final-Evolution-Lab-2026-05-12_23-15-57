@@ -223,5 +223,10 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
 
 ## 7. Log
 - 2026-11-25: plan written (this file). Slices 1 and 2 next.
+- 2026-11-25: slices 1–2 built (the garden at `/play/sanctuary`, its life, care, fruit, the save as story flags; ON, unlisted);
+  slice 3 built (the line's marks ON; care training and care bond OFF); slice 4's card and rename built (tint and accessories
+  modelled, not drawn); slice 5's race modelled and tested (not on screen). Tests: `lib/sanctuary/*.test.ts` (care, life, save and
+  roster, growth, custom, exhibition, alignment) and `scripts/sanctuary-tests.ts` (a week of visits: hearts grow, nothing outside
+  `sanctuary.*` changes, its own control). Phone rig: `scripts/probes/sanctuary/garden-rig.mts` (against tennis).
 - 2026-11-25: the owner's second direction (an alignment axis, two themed gardens, rebirth and a top form) folded in as slices
   8–10, after the core slices; the model and its headless sim (`lib/sanctuary/alignment.ts`, planned, not wired) measure the pace.
