@@ -109,7 +109,7 @@ try {
         legs.pond = await walkTo(page, 8, 10, 20, sample);
         legs.court = await walkTo(page, -14, 14, 20, sample);
       }
-      while (Date.now() - t0 < (garden ? 0 : 20000) || Date.now() - t0 < 20000) { await page.waitForTimeout(400); await sample(); }
+      while (Date.now() - t0 < 20000) { await page.waitForTimeout(400); await sample(); }
       const gaps = (await page.evaluate('window.__gaps.slice(5)') as number[]).sort((a, b) => a - b);
       const frameMs = { p50: Math.round(gaps[Math.floor(gaps.length * 0.5)] ?? 0), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? 0), worst: Math.round(gaps[gaps.length - 1] ?? 0), frames: gaps.length };
       const end = garden ? await page.evaluate('window.__sanct()') : null;
