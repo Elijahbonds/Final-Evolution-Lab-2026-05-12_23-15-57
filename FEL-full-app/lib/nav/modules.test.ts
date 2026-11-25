@@ -44,6 +44,10 @@ const NOT_IMPORTED: Record<string, string> = {
   // wiring (BLK-2, which waits on T-B, the contest window). Its tests and the feel panel's catalogue read it. BLK-2 deletes this line.
   'lib/controller-link/shootoutTurns.ts': 'the phone-only shootout running order, superseded by lib/hoops/couchTurns.ts (lane/hoops-couch, #435: camera + pads + phones in one lineup); only its own test calls it — delete both in a cleanup once #435 has played on a real couch',
   'lib/babylon/core/HoopsBlocks.ts': 'BLK-1 block selector core (selectBlock / blockFoul), pure; the modes call it from BLK-2, after T-B — only its test calls it today',
+  // lane/sanctuary (2026-11-25): two PLANNED models whose sims measure the plan's numbers before anything is wired (docs/SANCTUARY-PLAN.md
+  // slices 5 and 8-10, both OFF until the owner says yes). The slice that puts each on screen imports it, and deletes its line here.
+  'lib/sanctuary/alignment.ts': 'the planned alignment axis, rebirth and apex-form model (slices 8-10, owner calls, OFF): only its sim test runs it today, measuring the pace the plan quotes; tests are not counted as consumers',
+  'lib/sanctuary/exhibition.ts': 'the planned garden run (slice 5, OFF until measured on the phone rig): only its test runs it today; tests are not counted as consumers',
   'lib/babylon/core/trainingSim.ts': 'the training scoring model — run by trainingSim.test.ts and the integrity suite\'s ceiling basis; tests are not counted as consumers',
   // BODY-PLAY-WORKS (2026-10-01): the public-repo rule for a committed pose recording. The walk lives in
   // recordingsGuard.test.ts; tests are not counted as consumers, same as sourceScan above.
