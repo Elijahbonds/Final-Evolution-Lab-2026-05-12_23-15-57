@@ -1598,5 +1598,7 @@ Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
 Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 
 - `sanctuary.renameOn` 1: the partner card opens from your partner's care card (species, stage, line, bond, top three stats, days
-  together); a new name goes through the picker's own name check. Tints and accessories (opened by hearts only) are modelled and
-  tested but not drawn yet; their switches come with them, OFF (the owner's palette).
+  together); a new name goes through the picker's own name check. Tints and accessories: below.
+- `sanctuary.tintOn` **0 (owner call)** and `sanctuary.accessoriesOn` **0 (owner call)**: the partner's chosen tint (four
+  placeholders) and accessory (scarf, bow, cap, bell on simple shapes), each opened by hearts only. The picker for them on the card
+  comes with the owner's palette; until then the look is set only through the save.

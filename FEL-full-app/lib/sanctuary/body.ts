@@ -24,7 +24,13 @@ export const ELEMENT_BODY: Readonly<Record<Element, string>> = {
 
 export type Branch = 'war' | 'swift' | 'sage';
 
-export interface BodySpec { id: string; shape: Exclude<Shape, 'person'>; element: Element; stage: number; branch?: Branch | null }
+export interface BodySpec {
+  id: string; shape: Exclude<Shape, 'person'>; element: Element; stage: number; branch?: Branch | null;
+  /** Slice 4 (sanctuary.tintOn, OFF): a chosen body colour in place of the element's. */
+  tint?: string | null;
+  /** Slice 4 (sanctuary.accessoriesOn, OFF): scarf, bow, cap or bell, on primitives. */
+  accessory?: string | null;
+}
 
 export interface GardenBody {
   root: TransformNode;
@@ -67,9 +73,10 @@ export function stageScale(stage: number): number { return STAGE_SCALE[Math.max(
 export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   const k = stageScale(spec.stage);
   const br = spec.branch ?? null;
-  const hex = ELEMENT_BODY[spec.element] ?? '#a3a3a3';
-  const body = mat(scene, `body_${spec.element}`, hex, { emissive: 0.08 });
-  const belly = mat(scene, `belly_${spec.element}`, lighter(hex, 0.5), { emissive: 0.05 });
+  const hex = spec.tint ?? ELEMENT_BODY[spec.element] ?? '#a3a3a3';
+  const key = spec.tint ? `t${spec.tint.slice(1)}` : spec.element;
+  const body = mat(scene, `body_${key}`, hex, { emissive: 0.08 });
+  const belly = mat(scene, `belly_${key}`, lighter(hex, 0.5), { emissive: 0.05 });
   const eye = mat(scene, 'eye', '#111827', { spec: 0.6 });
   const shine = mat(scene, 'shine', '#ffffff', { emissive: 1 });
   const horn = mat(scene, 'horn', '#efe6d2');
@@ -187,6 +194,23 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     }
   } else if (br === 'sage') {
     add(MeshBuilder.CreateSphere(`${id}_crest`, { diameter: (0.08 + 0.03 * spec.stage) * k, segments: 6 }, scene), head, glow, 0, (spec.shape === 'round' ? 0.44 : 0.24) * k, 0);
+  }
+
+  // slice 4's accessories (OFF until the owner picks them): a few primitives on the head or the neck
+  if (spec.accessory && spec.accessory !== 'none') {
+    const cloth = mat(scene, `acc_${spec.accessory}`, spec.accessory === 'scarf' ? '#dc2626' : spec.accessory === 'bow' ? '#ec4899' : spec.accessory === 'cap' ? '#2563eb' : '#facc15', { emissive: 0.1, spec: spec.accessory === 'bell' ? 0.8 : 0.1 });
+    const top = spec.shape === 'round' ? 0.3 * k : 0.2 * k;
+    if (spec.accessory === 'scarf') {
+      const sc = add(MeshBuilder.CreateTorus(`${id}_scarf`, { diameter: 0.3 * k, thickness: 0.07 * k, tessellation: 16 }, scene), head, cloth, 0, spec.shape === 'round' ? -0.12 * k : -0.15 * k, -0.02 * k);
+      sc.rotation.x = 0.25;
+    } else if (spec.accessory === 'bow') {
+      for (const sx of [-1, 1]) add(MeshBuilder.CreateSphere(`${id}_bow${sx}`, { diameterX: 0.12 * k, diameterY: 0.08 * k, diameterZ: 0.04 * k, segments: 6 }, scene), head, cloth, sx * 0.06 * k, top, 0.02 * k);
+    } else if (spec.accessory === 'cap') {
+      add(MeshBuilder.CreateCylinder(`${id}_cap`, { diameterTop: 0.2 * k, diameterBottom: 0.26 * k, height: 0.08 * k, tessellation: 14 }, scene), head, cloth, 0, top - 0.02 * k, 0);
+      add(MeshBuilder.CreateBox(`${id}_brim`, { width: 0.2 * k, height: 0.015 * k, depth: 0.14 * k }, scene), head, cloth, 0, top - 0.05 * k, 0.14 * k);
+    } else if (spec.accessory === 'bell') {
+      add(MeshBuilder.CreateSphere(`${id}_bell`, { diameter: 0.08 * k, segments: 8 }, scene), head, cloth, 0, spec.shape === 'round' ? -0.16 * k : -0.2 * k, 0.12 * k);
+    }
   }
 
   return {

@@ -2775,6 +2775,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/custom.ts SANCTUARY_RENAME_ON',
     hint: 'The partner card (its species, stage, line, bond, top three stats and days together) opens from its care card; with this on, a new name goes through the same name check as the picker.',
   },
+  {
+    id: 'sanctuary.tintOn', label: 'Sanctuary: the partner wears its chosen tint (1) / its element colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_TINT_ON',
+    hint: 'OWNER CALL (palette), ships off. Four placeholder tints, each opened by hearts (one to four), never bought or rolled. The choice is saved on this device.',
+  },
+  {
+    id: 'sanctuary.accessoriesOn', label: 'Sanctuary: the partner wears its chosen accessory (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_ACCESSORIES_ON',
+    hint: 'OWNER CALL (art direction), ships off. A scarf, a bow, a cap or a bell built from simple shapes, each opened by hearts (one to four), never bought or rolled.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

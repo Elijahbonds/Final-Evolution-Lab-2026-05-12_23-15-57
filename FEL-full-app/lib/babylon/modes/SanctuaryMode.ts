@@ -23,7 +23,7 @@ import { CharacterLibrary, type SpawnedCharacter } from '../core/CharacterLibrar
 import { DEFAULT_HERO_URL } from '../core/athleteRoster';
 import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
-import { emptyAdventureSave, type MoveInput, type PartnerDef, type Vec3 } from '../adventure/contracts';
+import { emptyAdventureSave, type AdventureSave, type MoveInput, type PartnerDef, type Vec3 } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -46,7 +46,7 @@ import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody } from '@/lib/sanctuary/body';
 import { EmoteKit } from '@/lib/sanctuary/emotes';
-import { SANCTUARY_RENAME_ON, partnerCard, withPartnerName, withSince } from '@/lib/sanctuary/custom';
+import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON,
 } from '@/lib/sanctuary/knobs';
@@ -222,8 +222,17 @@ function redrawPartner(S: St, def: PartnerDef): void {
   if (!b?.creature || def.kind !== 'creature' || !def.creature) return;
   b.creature.dispose();
   b.d = { ...b.d, stage: def.creature.stage };
-  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null });
+  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null, ...partnerLook(S.keeper.doc) });
   b.top = (b.d.shape === 'strider' ? 1.45 : b.d.shape === 'round' ? 0.95 : 1.0) * b.creature.k + 0.35;
+}
+
+/** Slice 4: the partner's chosen tint and accessory, each only with its switch on (both OFF: the owner's palette). */
+function partnerLook(save: AdventureSave): { tint: string | null; accessory: string | null } {
+  const l = readLook(save);
+  return {
+    tint: feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5 ? TINTS.find((t) => t.id === l.tint)?.hex ?? null : null,
+    accessory: feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5 && l.accessory !== 'none' ? l.accessory : null,
+  };
 }
 
 function doCare(S: St, action: CareAction, fruit?: FruitKind): void {
@@ -304,7 +313,8 @@ export const SanctuaryMode: ModeDefinition = {
         bodies.push({ d, creature: null, person: { root, char, clip: 'idle_stand' }, top: 2.15, phase: i * 1.3, lastEmote: null });
       } else {
         const line = d.kind === 'partner' && !loaned && growthLook && partner ? branchOf(partner) : null;
-        const g = buildGardenBody(scene, { id: d.id.replace(/\W/g, '_'), shape: d.shape, element: d.element, stage: d.stage, branch: line });
+        const look = d.kind === 'partner' && !loaned ? partnerLook(keeper.doc) : { tint: null, accessory: null };
+        const g = buildGardenBody(scene, { id: d.id.replace(/\W/g, '_'), shape: d.shape, element: d.element, stage: d.stage, branch: line, ...look });
         const top = (d.shape === 'strider' ? 1.45 : d.shape === 'round' ? 0.95 : 1.0) * g.k + 0.35;
         bodies.push({ d, creature: g, person: null, top, phase: i * 1.3, lastEmote: null });
       }
