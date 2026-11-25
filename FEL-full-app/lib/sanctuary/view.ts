@@ -13,6 +13,7 @@
 
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
+import { RIM_HEIGHT_M, RIM_RADIUS } from '@/lib/babylon/core/courtDims';
 import { loadMasters } from '@/lib/adventure/coast/zoneView';
 import {
   CLIMB, COURT, CRYSTALS, FRUIT_COLOR, FRUIT_TREES, GARDEN_HALF, PLAZA, PLAZA_Y, POND, RIM_AT, SAND, SHELTER, SLEEP_SPOTS, SOLIDS, hash01, type FruitKind,
@@ -127,8 +128,8 @@ export function mountGardenView(scene: Scene): GardenView {
   pole.position.set(RIM_AT[0], 1.7, RIM_AT[1] + 1.1);
   const board = keep(MeshBuilder.CreateBox('sanct_board', { width: 1.8, height: 1.05, depth: 0.06 }, scene), mk('board', '#f8fafc'));
   board.position.set(RIM_AT[0], 3.45, RIM_AT[1] + 0.95);
-  const hoop = keep(MeshBuilder.CreateTorus('sanct_rim', { diameter: 0.46, thickness: 0.03, tessellation: 24 }, scene), mk('rim', '#ea580c', { emissive: 0.15 }));
-  hoop.position.set(RIM_AT[0], 3.05, RIM_AT[1] + 0.62);
+  const hoop = keep(MeshBuilder.CreateTorus('sanct_rim', { diameter: RIM_RADIUS * 2, thickness: 0.03, tessellation: 24 }, scene), mk('rim', '#ea580c', { emissive: 0.15 }));
+  hoop.position.set(RIM_AT[0], RIM_HEIGHT_M, RIM_AT[1] + 0.62);
 
   // the climb wall's ledges (stone)
   const ledgeMat = mk('ledge', '#b45309');
