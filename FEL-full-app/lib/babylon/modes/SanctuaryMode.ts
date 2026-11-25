@@ -15,7 +15,7 @@
 // No shipped movement or camera number is changed. HIDDEN from the pickers: registered in MODES (so its page and the probe bundles
 // can mount it) and NOT in ENABLED_BABYLON_MODES; its page is /play/sanctuary (unlisted, noindex).
 
-import { TransformNode, Vector3 } from '@babylonjs/core';
+import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import { CharacterPipeline } from '../core/characterPipeline';
@@ -36,7 +36,11 @@ import { signedOutVisitor } from '../core/visitor';
 import { ARRIVAL, FRUIT_TREES, GARDEN_HALF, PICK_R, gardenGroundY, walkable, type FruitKind } from '@/lib/sanctuary/layout';
 import { GardenLife, SANCTUARY_NOTICE_M, type DwellerState, type Emote } from '@/lib/sanctuary/life';
 import { PARTNER_DWELLER_ID, gardenRoster, type Dweller } from '@/lib/sanctuary/roster';
-import { applyCare, greets, hearts, moodWord, settle, type CareAction, type CareState } from '@/lib/sanctuary/care';
+import { applyCare, dayOf, greets, hearts, moodWord, settle, type CareAction, type CareState } from '@/lib/sanctuary/care';
+import {
+  BRANCH_LABEL, SANCTUARY_CARE_BOND_ON, SANCTUARY_CARE_TRAIN_ON, SANCTUARY_CARE_TRAIN_SCALE, SANCTUARY_GROWTH_LOOK_ON, branchOf, careBond, careEvent, careTrain,
+  readBondDay, readTrainDay, withBondDay, withTrainDay,
+} from '@/lib/sanctuary/growth';
 import { BASKET_MAX, GardenKeeper, basketTotal, readBasket, readCare, withBasket, withCare, type Basket } from '@/lib/sanctuary/save';
 import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
@@ -93,6 +97,12 @@ interface St {
   lastPos: Vec3;
   careOn: boolean;
   picks: number;
+  /** Slice 3: the partner's line shows on its body; care trains it; care raises its bond (the last two OFF). */
+  growthLook: boolean;
+  careTrain: boolean;
+  careBond: boolean;
+  evolutions: number;
+  scene: Scene;
 }
 
 const states = new WeakMap<object, St>();
@@ -104,6 +114,7 @@ export interface SanctuaryProbe {
   x: number; z: number;
   dwellers: Array<{ id: string; act: string; x: number; z: number; emote: string | null }>;
   basket: Basket; picks: number; near: string | null; stores: number; meshes: number;
+  partner: { stage: number; bond: number; xp: number } | null; evolutions: number;
 }
 let probeState: St | null = null;
 export function sanctuaryProbe(): SanctuaryProbe | null {
@@ -113,6 +124,8 @@ export function sanctuaryProbe(): SanctuaryProbe | null {
   return {
     x: p.x, z: p.z, dwellers: S.life.states.map((s) => ({ id: s.id, act: s.act, x: s.x, z: s.z, emote: s.emote })),
     basket: { ...S.basket }, picks: S.picks, near: S.near, stores: S.keeper.stores, meshes: S.view.stats().meshes,
+    partner: S.keeper.doc.partner ? { stage: S.keeper.doc.partner.creature?.stage ?? 0, bond: S.keeper.doc.partner.bond, xp: (S.keeper.doc.partner.creature as { xp?: number } | undefined)?.xp ?? 0 } : null,
+    evolutions: S.evolutions,
   };
 }
 let driveTo: { x: number; z: number } | null = null;
@@ -147,8 +160,9 @@ function cardFor(S: St, s: DwellerState, partner: PartnerDef | null): NearCard {
   const b = S.bodies.find((x) => x.d.id === s.id)!;
   const c = settle(S.care.get(s.id)!, Date.now());
   const asleep = s.act === 'sleep';
+  const line = b.d.kind === 'partner' && partner && S.growthLook ? branchOf(partner) : null;
   return {
-    id: s.id, kind: b.d.kind, name: b.d.name.replace('[PLACEHOLDER] ', ''), form: formOf(b.d, partner), mood: moodWord(c, asleep),
+    id: s.id, kind: b.d.kind, name: b.d.name.replace('[PLACEHOLDER] ', ''), form: formOf(b.d, partner) + (line ? ` · ${BRANCH_LABEL[line].replace('[PLACEHOLDER] ', '')}` : ''), mood: moodWord(c, asleep),
     hearts: hearts(c.aff), full: c.full, asleep, following: b.d.kind === 'partner' ? s.following : null,
   };
 }
@@ -161,6 +175,49 @@ function storeCare(S: St, id: string): void {
     const withB = withBasket(sv, S.basket);
     return S.loaned && id === PARTNER_DWELLER_ID ? withB : withCare(withB, id, c);
   });
+}
+
+/** Slice 3 (both OFF by default): care trains the partner and raises its bond; an evolution redraws its body with a burst. */
+function growPartner(S: St, action: CareAction, fruit: FruitKind | undefined, now: number): void {
+  if (!S.careTrain && !S.careBond) return;
+  const def0 = S.keeper.doc.partner;
+  if (!def0) return;
+  const day = dayOf(now);
+  let def = def0, evolved = false;
+  S.keeper.update((sv) => {
+    let next = sv;
+    if (S.careTrain) {
+      const r = careTrain(def, careEvent(action, fruit, feel('sanctuary.careTrainScale', SANCTUARY_CARE_TRAIN_SCALE)), day, readTrainDay(sv));
+      def = r.def; evolved = r.evolved;
+      next = withTrainDay(next, r.day);
+    }
+    if (S.careBond) {
+      const b = careBond(def, day, readBondDay(sv));
+      def = b.def;
+      next = withBondDay(next, b.day);
+    }
+    return { ...next, partner: def };
+  });
+  const lineChanged = S.growthLook && branchOf(def) !== branchOf(def0);
+  if (evolved || lineChanged) {
+    redrawPartner(S, def);
+    if (evolved) {
+      S.evolutions++;
+      const s = S.life.state(PARTNER_DWELLER_ID);
+      if (s) S.emotes.burst(s.x, s.y + 1, s.z, 12);
+    }
+  }
+}
+
+/** Rebuild the partner's body at its stage and line (an evolution, or a new line). */
+function redrawPartner(S: St, def: PartnerDef): void {
+  const i = S.bodies.findIndex((b) => b.d.id === PARTNER_DWELLER_ID);
+  const b = S.bodies[i];
+  if (!b?.creature || def.kind !== 'creature' || !def.creature) return;
+  b.creature.dispose();
+  b.d = { ...b.d, stage: def.creature.stage };
+  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null });
+  b.top = (b.d.shape === 'strider' ? 1.45 : b.d.shape === 'round' ? 0.95 : 1.0) * b.creature.k + 0.35;
 }
 
 function doCare(S: St, action: CareAction, fruit?: FruitKind): void {
@@ -182,6 +239,7 @@ function doCare(S: St, action: CareAction, fruit?: FruitKind): void {
       if (!S.life.play(id, { x: p.pos.x, z: p.pos.z, yaw: p.facingYaw })) { sanctuaryUi.setNote({ id, action, outcome: 'noRoom', at: now }); return; }
     }
     storeCare(S, id);
+    if (id === PARTNER_DWELLER_ID && !S.loaned) growPartner(S, action, fruit, now);
   } else if (r.outcome === 'full') S.life.refuse(id);
   sanctuaryUi.setNote({ id, action, outcome: r.outcome, at: now });
 }
@@ -206,6 +264,7 @@ export const SanctuaryMode: ModeDefinition = {
     for (const d of roster) care.set(d.id, settle(readCare(keeper.doc, d.id, now, d.kind === 'partner'), now));
     const life = new GardenLife(roster, (id) => greets(care.get(id)!, id === PARTNER_DWELLER_ID));
     const careOn = feel('sanctuary.careOn', SANCTUARY_CARE_ON) >= 0.5;
+    const growthLook = feel('sanctuary.growthLookOn', SANCTUARY_GROWTH_LOOK_ON) >= 0.5;
 
     const host = new AdventureHost({
       world: {
@@ -238,7 +297,8 @@ export const SanctuaryMode: ModeDefinition = {
         char.root.parent = root; char.root.position.set(0, 0, 0); char.root.rotation.set(0, 0, 0);
         bodies.push({ d, creature: null, person: { root, char, clip: 'idle_stand' }, top: 2.15, phase: i * 1.3, lastEmote: null });
       } else {
-        const g = buildGardenBody(scene, { id: d.id.replace(/\W/g, '_'), shape: d.shape, element: d.element, stage: d.stage });
+        const line = d.kind === 'partner' && !loaned && growthLook && partner ? branchOf(partner) : null;
+        const g = buildGardenBody(scene, { id: d.id.replace(/\W/g, '_'), shape: d.shape, element: d.element, stage: d.stage, branch: line });
         const top = (d.shape === 'strider' ? 1.45 : d.shape === 'round' ? 0.95 : 1.0) * g.k + 0.35;
         bodies.push({ d, creature: g, person: null, top, phase: i * 1.3, lastEmote: null });
       }
@@ -250,7 +310,10 @@ export const SanctuaryMode: ModeDefinition = {
       host, mapper, view, me, body, move, stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '',
       life, bodies, emotes, keeper, care, lastCare: new Map(), basket: readBasket(keeper.doc),
       ripe: FRUIT_TREES.map(() => FRUIT_PER_TREE), regrow: FRUIT_TREES.map(() => 0), pickSec: 0, cardSec: CARD_EVERY, near: null, loaned,
-      lastPos: { ...ARRIVAL.pos }, careOn, picks: 0,
+      lastPos: { ...ARRIVAL.pos }, careOn, picks: 0, growthLook,
+      careTrain: careOn && feel('sanctuary.careTrainOn', SANCTUARY_CARE_TRAIN_ON) >= 0.5,
+      careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
+      evolutions: 0, scene,
     };
     sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length });
     sanctuaryUi.setBasket(S.basket, null, now);

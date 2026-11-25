@@ -1583,3 +1583,14 @@ Group **Sanctuary**. The partner's home garden, `/play/sanctuary` (unlisted). Al
 
 The care rules themselves are constants in `lib/sanctuary/care.ts` (a fruit fills 30 of 100 and the belly empties over 3 hours;
 mood drifts back to 55 at 12 an hour; hearts only grow, one per 20 affinity, at most 12 affinity a day), tested as a set.
+
+Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
+
+- `sanctuary.growthLookOn` 1: from stage 1 the partner's garden body shows the line its training leans to — War (strength, power):
+  horns and mass; Swift (speed, agility): longer legs and ears, bigger wings; Sage (the rest): a glowing crest — and the card names
+  it. The line is the Evolution Colosseum's own rule on what the partner has gained over its species' start. 0 = no marks.
+- `sanctuary.careTrainOn` **0 (owner call)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
+  blue board, gold precision, play court, a pet rhythm at half), at most 7 training XP a day: stage 1 in about four days of care,
+  stage 2 in about a week more. Each species takes to some of these only (a pup cares little for blue fruit).
+- `sanctuary.careTrainScale` 1: one care action as a fraction of a full Garden session (the Adventure's per-hit scale is 0.1).
+- `sanctuary.careBondOn` **0 (owner call)**: each care action raises the bond by 0.5, at most 2 a day.

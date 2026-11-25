@@ -13,7 +13,7 @@ import { gardenRoster } from './roster';
 const T0 = Date.UTC(2026, 10, 25, 9);
 function memory(): SaveStorage & { map: Map<string, string> } {
   const map = new Map<string, string>();
-  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: (k) => { map.delete(k); } };
+  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); } };
 }
 
 describe('sanctuary save', () => {

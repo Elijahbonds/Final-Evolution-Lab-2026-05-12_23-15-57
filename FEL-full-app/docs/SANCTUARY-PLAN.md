@@ -90,8 +90,10 @@ Walk up to a creature: a card shows its name, its mood and its hearts, and three
 ### 3.3 Growth that shows (slice 3)
 - **Care trains.** Each care action becomes a Garden training event through the Garden's own `trainFromEvent`, so each species'
   bias decides what it grows into: the red fruit is `combat` (power), the blue `board` (agility), the gold `precision`
-  (mental), play is `court` (speed), and the climb wall (a short timed run with your partner) is `board`. Scaled like the
-  Adventure's events (`sanctuary.careTrainScale`), with a daily cap, so a stage takes days of care, not one visit.
+  (mental), play is `court` (speed), a pet `rhythm` (recovery) at half; the climb wall (later) is `board`. One care action is a
+  full-quality Garden session event (`sanctuary.careTrainScale` 1; the Adventure's per-hit 0.1 is for one event a hit), at most
+  7 training XP a day, so stage 1 takes about four days of care and stage 2 about a week more, never more than a stage a day.
+  Each species takes to some care only (a pup cares little for blue fruit): finding out what yours likes is part of raising it.
 - **The branch** is the existing `evolutionBranch` rule: the top stat picks War, Swift or Sage (the code's `[TUNE]` words, shown
   as placeholders).
 - **The body shows it.** A new procedural body (`lib/sanctuary/body.ts`, the Sanctuary's own; the shipped placeholder is not
@@ -122,6 +124,50 @@ a `sanctuary` field in the save (a version bump with a migration test), still no
 A "Visit the Sanctuary" door from the Adventure's end card, from the Coast (a gate sign by the Landing), and from the picker's
 confirmation ("Meet them at the Sanctuary"). Behind one switch, off until the owner OKs the listing.
 
+### 3.8 The alignment axis (slice 8; the owner's second direction, 2026-11-25)
+The owner, verbatim (relayed by the coordinator): **"Look at Sonic Adventure battle 2- how they had the heaven and hell and chaos
+chaos. We could plan something similar."** Taken as an idea and a feel only, like the garden reference: no names, designs, UI or
+exact mechanics. Every name below is a neutral `[PLACEHOLDER]` the owner replaces; "Hero", "Dark" and "Chaos" are not used.
+
+- **An axis of its own**, separate from the training line (§3.3: War / Swift / Sage here; the brainstorm's Sand / Ember / Tide /
+  Court stay proposals): **Pole A** at one end, **Pole B** at the other, **Neutral** between (-100 … 0 … +100).
+- **What moves it** (`lib/sanctuary/alignment.ts`, planned): how you treat the partner (a pet toward A; sparring, a new rough-play
+  action on the sand pit, toward B), what you feed it (gold toward A, red toward B, blue neither), how you play in the Adventure
+  (calm precision and rhythm toward A, combat toward B, a little per event), and which partner you raised (each species and element
+  starts with a lean: a sprout a little toward A, a pup a little toward B). At most 6 a day either way. No drift from neglect.
+- **Its look** (past ±60): Pole A a halo, a lighter tint, soft rising motes and a calm idle; Pole B a spiked crest, a deeper tint,
+  ember motes and a restless idle. Neutral is plain. All code on the existing body; palette and motes are the owner's call.
+
+### 3.9 Two themed gardens (slice 9)
+Beside the Sanctuary, one garden per pole, through a second gate. A partner that reaches ±80 unlocks its pole's garden for good.
+Each is the same 60 × 60 layout re-dressed from the shipped kits (the Kenney nature kit, the crystals, the court) with its own mood,
+light and palette (a bright, soft one for Pole A; a dusk, ember-lit one for Pole B). The lighting moods are the depth-audit lane's
+files: the garden asks for an existing mood, or asks the coordinator before adding one.
+
+### 3.10 Rebirth and the apex form (slice 10)
+- **Rebirth** is a deliberate choice on the partner's card, offered only to a partner that is well cared for: two weeks at its last
+  stage, four hearts, a happy mood, and care on at least 4 of the last 14 days (two visits a week is enough; a visit a month is
+  not). It starts again as a hatchling and keeps 35 % of what it had gained over its species' start, its bond, its hearts and half
+  its alignment. It changes the partner's stage, so it waits for the owner (it would take a flyer back to a hatchling in the
+  Adventure).
+- **The apex form** (`[PLACEHOLDER] Apex form`): a partner in its third life or later, at its last stage, with a maxed bond (100),
+  five hearts, and its alignment held past ±80 for 14 days in this life. Its look is the owner's call (a placeholder: both marks
+  softened into one, a slow shimmer). Earned only through long-term care: never random, never paid, never bought.
+
+**Measured (the headless sim, `lib/sanctuary/alignment.test.ts`, on the garden's own rules; days from the first visit):**
+
+| Player | Stage 2 | Pole look | Pole garden | Rebirth 1 | Rebirth 2 | Apex form |
+|---|---|---|---|---|---|---|
+| Dedicated (a full visit every day, some Adventure play), toward Pole A | 8 | 9 | 12 | 22 | 44 | **63** |
+| Dedicated, toward Pole B | 8 | 8 | 11 | 22 | 44 | **63** |
+| Casual (two short visits a week, a little Adventure play) | 26 | 33 | 69 | 40 | 82 | **139** |
+| Neglected (a visit a month) | 241 | 331 | 481 | never | never | **never** (2 years simulated) |
+
+So the apex form is about nine weeks of daily care for a dedicated player and about twenty weeks for a casual one; a neglected
+partner never gets there. The sim found one gap on its first run and the rule was fixed before this table: a monthly visitor
+could be reborn after about 14 months, because hearts only grow; "care on 4 of the last 14 days" closes it. `assumption:` a day of
+Adventure play earns about 1 bond (fusions, shared knockouts) for a dedicated player.
+
 ---
 
 ## 4. The slices, their switches and their bars
@@ -133,11 +179,14 @@ route stays unlisted (noindex, in no mode list or picker) until the owner OKs th
 |---|---|---|---|---|
 | 1 | The space | `sanctuary.residentsOn` 1 (residents; 0 = your partner only), `sanctuary.noticeM` 7 (how near a creature notices you) | **ON** at its own unlisted route | Phone rig (390 × 844, DPR 3, CPU ×4 for load, 3 runs a side, interleaved with **tennis** as the control): time to move and p95 frame time within the control's noise; draw calls ≤ 450 and active meshes ≤ 300 (the Adventure's phone budget). Pictures: arrival, the plaza, the pond. Headless: the life sim is deterministic, keeps every creature in its area and out of the pond, and a creature that likes you reaches you. |
 | 2 | Care | `sanctuary.careOn` 1, `sanctuary.fruitRegrowSec` 45, `sanctuary.basketMax` 6 | **ON** (no rewards: mood, fullness and affinity live only in the garden) | Headless care sim: a scripted visit (pick, feed, pet, play) moves mood, fullness and affinity the expected way; the save round-trips through the real sanitiser; 1,000 pets in a minute stay under the cap; 3 hours away empties fullness and leaves affinity alone; no key outside `sanctuary.*` changes. Rig: p95 with care running within the slice-1 noise. Picture: hearts over a petted partner. |
-| 3 | Growth that shows | `sanctuary.careTrainOn` **0** (care trains the partner's stats and stage), `sanctuary.careTrainScale` 0.1, `sanctuary.careBondOn` **0**, `sanctuary.growthLookOn` 1 (the branch body) | Body **ON**; training and bond **OFF**: they are progression (XP-like), the owner's call | Headless 30-day sim per species × three care diets: stages arrive on the Garden's thresholds, the diet picks the branch, the same inputs replay the same partner, one day can never move more than one stage. Contact sheet: 3 species × 3 stages × 3 branches. |
+| 3 | Growth that shows | `sanctuary.careTrainOn` **0** (care trains the partner's stats and stage), `sanctuary.careTrainScale` 1, `sanctuary.careBondOn` **0** (0.5 a care, 2 a day), `sanctuary.growthLookOn` 1 (the line's marks on the body) | Body **ON**; training and bond **OFF**: they are progression (XP-like), the owner's call | Headless 30-day sim per species × three care diets: stages arrive on the Garden's thresholds, the diet picks the branch, the same inputs replay the same partner, one day can never move more than one stage. Contact sheet: 3 species × 3 stages × 3 branches. |
 | 4 | Make it yours | `sanctuary.renameOn` 1, `sanctuary.tintOn` **0**, `sanctuary.accessoriesOn` **0** | Rename and card **ON**; tint and accessories **OFF** (palette and art direction are the owner's) | Save round trip; the sanitiser rejects junk; nothing paid or random (a test walks every unlock and finds only affinity gates). Picture: the card. |
 | 5 | Exhibitions | `sanctuary.exhibitionsOn` **0** until measured | ON only when the bar holds | Deterministic race sim (same stats, same result); the save's only change is a `sanctuary.*` ribbon flag; phone p95 during a race within the control's noise. |
 | 6 | Persistence | — | with each slice | Save stays under its 48 KB cap with every flag set; corrupt flags read as defaults. |
 | 7 | Doors | `sanctuary.doorsOn` **0** | **OFF** until the owner OKs the listing | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
+| 8 | The alignment axis | `sanctuary.alignOn` **0** (the axis moves and is shown on the card), `sanctuary.alignLookOn` **0** (halo / crest, tint, motes, idle) | **OFF**: names, palette and a new player-visible system are the owner's | Headless: the care → alignment paths above (each pole reachable by its care, at most 6 a day, deterministic, no drift from neglect). Pictures: each species at Neutral, Pole A and Pole B. Phone p95 with motes on within the control's noise. |
+| 9 | Two themed gardens | `sanctuary.poleGardensOn` **0** | **OFF** until the owner names and colours them | Unlock only past ±80 (headless); each garden's phone p95 and load within the tennis control's noise; pictures of both. |
+| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **0**, `sanctuary.apexOn` **0** | **OFF**: rebirth changes the partner's stage (progression) | The sim's table: dedicated 50–110 days to the apex form, casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
 
 The measuring scripts live in `scripts/probes/sanctuary/`; the headless sims are vitest files beside the code (`lib/sanctuary/`)
 and a `scripts/sanctuary-tests.ts` suite (ci-suite finds it).
@@ -164,6 +213,9 @@ the shipped creature body. Slice 7 touches the picker and the Coast's and story'
 5. **The listing.** When the garden gets its door on Play, Venice, the Coast and the story (slice 7, OFF).
 6. **The cast.** Kaelor and the six companions stay proposals; the garden uses the three existing species. Say if you want any
    of the proposals built as partners (that needs art).
+7. **The alignment axis (slices 8–10).** The two poles' names and looks, the two gardens' names and palettes, the apex form's name
+   and look; whether rebirth (which takes the partner back to a hatchling, also in the Adventure) is wanted; and whether the
+   pace above (about nine weeks dedicated, twenty casual) is right for the top form.
 
 **Art the garden would like (not built, no new assets added):** creature bodies (one per species, three stages, rigged for a
 walk, eat, sleep and happy cycle), a fruit set, a shelter, a climb wall and a pond edge, care sounds (a crunch, a purr, a chirp),
@@ -171,3 +223,5 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
 
 ## 7. Log
 - 2026-11-25: plan written (this file). Slices 1 and 2 next.
+- 2026-11-25: the owner's second direction (an alignment axis, two themed gardens, rebirth and a top form) folded in as slices
+  8–10, after the core slices; the model and its headless sim (`lib/sanctuary/alignment.ts`, planned, not wired) measure the pace.

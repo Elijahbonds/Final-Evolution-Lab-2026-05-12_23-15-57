@@ -610,3 +610,10 @@ the owner's go"). Work is on `lane/sanctuary` (`docs/SANCTUARY-PLAN.md`).
 - Owner calls that ship OFF until answered (the plan's §6): names and words, the cast, palette (tints, accessories), and anything
   touching progression or rewards (care training the partner's stats and stage, care raising the bond). Nothing in the garden is
   random or paid, and it pays no XP or currency. **No schema change**: the garden's state is story flags in the Adventure save.
+- The owner added (2026-11-25), verbatim, relayed by the coordinator: **"Look at Sonic Adventure battle 2- how they had the heaven and
+  hell and chaos chaos. We could plan something similar."** Planned as slices 8–10 of `docs/SANCTUARY-PLAN.md` (§3.8–3.10), after
+  the core slices: an alignment axis of its own (Pole A, Neutral, Pole B — neutral placeholders; "Hero", "Dark" and "Chaos" are not
+  used), two themed gardens unlocked by raising a partner far toward a pole, rebirth as a deliberate step for a well-cared-for
+  partner, and a rare top form ("Apex form", a placeholder) earned only through long-term care. The idea and feel only; nothing
+  copied. Its pace is measured by a headless sim (about 63 days of daily care, about 139 for two visits a week, never for a neglected
+  partner). All of it ships OFF until the owner names it and says yes; rebirth changes the partner's stage, so it is the owner's.
