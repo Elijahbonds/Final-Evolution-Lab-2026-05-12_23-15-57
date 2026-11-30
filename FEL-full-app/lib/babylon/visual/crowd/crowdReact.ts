@@ -110,7 +110,11 @@ export class CrowdDirector {
   private reactions = 0;
   private finished = false;
 
-  constructor(seats: readonly FanSeat[]) {
+  /** CROWD-FORGE-IDLE-1 v4: an optional per-fan length for a planned step (a forge fan's cheer is a longer loop). Absent: as planned. */
+  private stepSeconds: ((fan: number, clip: CrowdClipName, planned: number) => number) | undefined;
+
+  constructor(seats: readonly FanSeat[], stepSeconds?: (fan: number, clip: CrowdClipName, planned: number) => number) {
+    this.stepSeconds = stepSeconds;
     this.fans = seats.map((s) => ({ home: s.home, along: s.along, posture: s.home, clip: idleOf(s.home), since: -Infinity, until: Infinity, plan: [], pending: null, rank: 0 }));
   }
 
@@ -157,6 +161,7 @@ export class CrowdDirector {
         const pos = f.plan.length && (f.clip === 'rise' || f.clip === 'sit_down') && now - f.since > (f.until - f.since) / 2 ? endPosture(f.clip, f.posture) : f.posture;
         f.posture = pos;
         f.plan = planFor(p.kind, pos, p.reduced, p.strength);
+        if (this.stepSeconds) f.plan = f.plan.map((st) => ({ clip: st.clip, seconds: this.stepSeconds!(i, st.clip, st.seconds) }));
         f.rank = p.rank;
         this.startStep(f, p.at);
         changed = true;
