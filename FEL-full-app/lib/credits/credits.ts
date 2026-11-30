@@ -517,7 +517,7 @@ export const CREDITS: Credit[] = [
     recordedIn: [
       'lib/babylon/audio/SoundKit.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
       'scripts/anim-audit.ts', 'scripts/avatar/forge.mts', 'scripts/avatar/roster.mts', 'docs/history/SHIP-PASS-3.md', 'docs/history/SHIP-PASS-6-LOOK.md',
-      'scripts/brand/make-app-icons.ts', 'public/models/props/smooth/CREDITS.md',
+      'scripts/brand/make-app-icons.ts', 'public/models/props/smooth/CREDITS.md', 'public/models/crowd-forge-v4/CREDITS.md', 'public/models/crowd-forge-v4set/CREDITS.md',
     ],
     evidence: [
       'models/_forge/: the FORGE hero and its roster, "built from nothing but code" (scripts/avatar/forge.mts, scripts/avatar/roster.mts), archived there 2026-09-04 (docs/history/SHIP-PASS-3.md)',
@@ -525,11 +525,13 @@ export const CREDITS: Credit[] = [
       'models/props/smooth/: VENUE-SMOOTH-1 (2026-10-29), the Venice market tent v2, modelled and textured on the box by the 3D Art lane with its own glbw.py writer (geometry and procedural stripe fabric; no outside source); listed in that folder\'s CREDITS.md',
       'og-image.png: the app\'s name and tagline in the brand colours over plain circles and lines; no outside imagery in it',
       'icons/: the installable-app icons (192, 512, maskable 512, apple-touch 180), drawn from favicon.svg by scripts/brand/make-app-icons.ts (APP-FEEL, 2026-10-25); no outside imagery',
+      'models/crowd-forge-v4/: CROWD-FORGE-IDLE-1 v4 (2026-11-16), the four per-body front-row cheer clips, authored procedurally in free Blender 4.2.3 by the 3D Art lane on 2026-11-10 ("Original FEL work ... No Mixamo, no mocap, no third-party clip", fel-specs crowd-forge-idle-2026-11-10/NOTES.md, Licence of the clips); listed in that folder\'s CREDITS.md',
+      'models/crowd-forge-v4set/: CROWD-FORGE-IDLE-1 v4 body set (2026-11-17), the sixteen per-body front-row idle, clap, seated and seated-clap clips, authored procedurally in free Blender 4.2.3 by the 3D Art lane ("Original FEL work ... No Mixamo, no mocap, no third-party clip", fel-specs crowd-forge-idle-2026-11-10/NOTES.md, v4 body set); listed in that folder\'s CREDITS.md',
       'models/dragon/: the dragon ride partner (v5, phase4-swoop p4s5 LODs), built from scratch in free Blender 4.2.3 by the 3D Art lane (65-bone DR_ rig, clips, sculpt and bakes; sparse morphs by its own script); its build notes record "No Meshy GLB was opened or edited" and free tools only (fel-specs dragon-ride-build/phase4-power/README.md, phase4-detail/README.md)',
     ],
     covers: [
       'favicon.svg', 'models/navmesh/', 'anim-audit/', 'agent-manifest.json', 'backdrops/baked/beach.jpg',
-      'models/_forge/', 'models/props/venice/', 'models/props/smooth/', 'og-image.png', 'models/dragon/', 'icons/',
+      'models/_forge/', 'models/props/venice/', 'models/props/smooth/', 'og-image.png', 'models/dragon/', 'icons/', 'models/crowd-forge-v4/', 'models/crowd-forge-v4set/',
     ],
     manifestLicences: [],
   },

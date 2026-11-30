@@ -23,9 +23,11 @@ import type { AbstractMesh, AnimationGroup, AssetContainer, Material, Mesh, PBRM
 import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../../anim/rigNormalize';
 import { boneNode } from '../../anim/boneLookup';
-import { buildCrowdClip } from './crowdClips';
-import { CROWD_FRONT_URLS, crowdBackBodyUrls, forgeFrontOn } from './crowdFront';
-import { CLOCK_T0, CROWD_CLIPS, CROWD_FPS, layoutClips, type ClipRange, type CrowdClipName } from './crowdVat';
+import { buildCrowdClip, seatDropFor, seatTuningFor, type SeatTuning } from './crowdClips';
+import { CROWD_FRONT_KEYS, CROWD_FRONT_URLS, crowdBackBodyUrls, forgeFrontOn } from './crowdFront';
+import { FRONT_CHEER_SLOT, FRONT_CHEER_URLS, frontClipSpecs, frontLayout, loadFrontCheer, type FrontCheer } from './crowdFrontClips';
+import { frontSetLayout, frontSetSpecs, loadFrontSet } from './crowdFrontSet';
+import { CLOCK_T0, CROWD_CLIPS, CROWD_FPS, layoutClips, type ClipRange, type CrowdClipName, type CrowdClipSpec } from './crowdVat';
 
 /** The five bodies, in the order a seat's `body` index picks them. */
 export const CROWD_BODY_URLS = ['scout', 'marlow', 'dodge', 'pike', 'bramble'].map((n) => `/models/crowd/${n}.glb`);
@@ -42,7 +44,12 @@ export interface CrowdBody {
 }
 
 /** VENUE-SMOOTH-1: a forge rival on the front row — every skinned part of it, each its own block, all on its one skeleton's VAT. */
-export interface CrowdFrontBody { parts: CrowdBody[] }
+export interface CrowdFrontBody {
+  parts: CrowdBody[];
+  /** CROWD-FORGE-IDLE-1 v4: this body's own ranges when its v4 cheer is baked in (its `stand_cheer` is the 4 s loop, so every range after it
+   *  moves). Absent: the bake's shared `ranges`, exactly as before. */
+  ranges?: Record<CrowdClipName, ClipRange>;
+}
 
 export interface CrowdBake {
   bodies: CrowdBody[];
@@ -142,8 +149,8 @@ async function buildBake(scene: Scene): Promise<CrowdBake | null> {
 /** VENUE-SMOOTH-1: bake the forge front-row bodies. A forge rival is several skinned parts on one skeleton; parts with the same
  *  load transform share one VAT (the bake reads the mesh only for that transform). Materials load: each part keeps its own. */
 async function bakeFront(scene: Scene, ranges: Record<CrowdClipName, ClipRange>, rows: number): Promise<{ front: CrowdFrontBody[]; managers: BakedVertexAnimationManager[]; dispose(): void }> {
-  const containers: AssetContainer[] = [], managers: BakedVertexAnimationManager[] = [], front: CrowdFrontBody[] = [];
-  const dispose = (): void => { for (const m of managers) { m.texture?.dispose(); m.dispose(); } for (const c of containers) c.dispose(); };
+  const containers: AssetContainer[] = [], managers: BakedVertexAnimationManager[] = [], front: CrowdFrontBody[] = [], cheers: FrontCheer[] = [];
+  const dispose = (): void => { for (const m of managers) { m.texture?.dispose(); m.dispose(); } for (const c of containers) c.dispose(); for (const h of cheers) h.dispose(); };
   try {
     for (let i = 0; i < CROWD_FRONT_URLS.length; i++) {
       // eslint-disable-next-line no-await-in-loop
@@ -158,6 +165,21 @@ async function bakeFront(scene: Scene, ranges: Record<CrowdClipName, ClipRange>,
       if (scene.isDisposed) throw new Error('scene disposed during the crowd load');
       c.addAllToScene();
       const sk = c.skeletons[0];
+      // CROWD-FORGE-IDLE-1 v4: this body's own cheer, when one is delivered; a failed load leaves the body on the shared clips
+      let cheer: FrontCheer | null = null;
+      const cheerUrl = FRONT_CHEER_URLS[i];
+      if (cheerUrl) {
+        // eslint-disable-next-line no-await-in-loop
+        cheer = await loadFrontCheer(scene, cheerUrl, sk).catch((e) => { console.warn('[FEL-CROWD] front cheer clip failed', cheerUrl, (e as Error)?.message ?? e); return null; });
+        if (cheer) cheers.push(cheer);
+        if (scene.isDisposed) throw new Error('scene disposed during the crowd load');
+      }
+      // CROWD-FORGE-IDLE-1 v4 set: its idle, clap, seated idle and seated clap (a clip that fails to load leaves that slot on the shared clip)
+      const set = await loadFrontSet(scene, CROWD_FRONT_KEYS[i], sk);
+      const slots = [...(cheer ? [FRONT_CHEER_SLOT] : []), ...set.slots];
+      const own = set.slots.length ? frontSetLayout(slots) : cheer ? frontLayout() : null;
+      const seatDrop = seatDropFor(CROWD_FRONT_KEYS[i]);   // this body's own hips drop (the shared seated clips are baked with it)
+      const seatTune = seatTuningFor(CROWD_FRONT_KEYS[i]);   // …and with its leg and foot keys (SEATDROP-SPEC): the shared clips meet v4's seated clips with no foot step
       const skinned = c.meshes.filter((m) => !!m.skeleton && m.getTotalVertices() > 0) as Mesh[];
       skinned.sort((a, b) => b.getTotalVertices() - a.getTotalVertices());
       const baked: { w0: Matrix; manager: BakedVertexAnimationManager }[] = [];
@@ -166,8 +188,10 @@ async function bakeFront(scene: Scene, ranges: Record<CrowdClipName, ClipRange>,
         const w0 = mesh.computeWorldMatrix(true).clone();
         let manager = baked.find((b) => b.w0.equalsWithEpsilon(w0, 1e-6))?.manager;
         if (!manager) {
-          const data = bakeBody(scene, sk, mesh, ranges, rows);
-          const tex = RawTexture.CreateRGBATexture(data, (sk.bones.length + 1) * 4, rows, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
+          const data = own
+            ? bakeBody(scene, sk, mesh, own.ranges, own.rows, { clip: cheer ? FRONT_CHEER_SLOT : undefined, specs: set.slots.length ? frontSetSpecs(slots) : frontClipSpecs(), pose: cheer ? (t) => cheer!.pose(t) : undefined, also: set.poses, seatDrop, seatTune })
+            : bakeBody(scene, sk, mesh, ranges, rows, { specs: CROWD_CLIPS, seatDrop, seatTune });
+          const tex = RawTexture.CreateRGBATexture(data, (sk.bones.length + 1) * 4, own ? own.rows : rows, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
           tex.name = `crowd_front_vat_${i}_${baked.length}`;
           manager = new BakedVertexAnimationManager(scene);
           manager.texture = tex; manager.time = CLOCK_T0;
@@ -176,9 +200,10 @@ async function bakeFront(scene: Scene, ranges: Record<CrowdClipName, ClipRange>,
         mesh.bakedVertexAnimationManager = manager;
         parts.push({ mesh, manager, w0, w0inv: w0.clone().invert(), material: mesh.material });
       }
+      set.dispose();   // its poses were sampled into the VAT above
       foldSkeleton(sk);
       for (const m of c.meshes) { m.setEnabled(false); m.isPickable = false; }
-      if (parts.length) front.push({ parts });
+      if (parts.length) front.push(own ? { parts, ranges: own.ranges } : { parts });
     }
   } catch (e) { dispose(); throw e; }
   return { front, managers, dispose };
@@ -198,19 +223,36 @@ function adoptMaterial(mat: PBRMaterial | null): PBRMaterial | null {
   return mat;
 }
 
+/** CROWD-FORGE-IDLE-1 v4: one clip of a body baked from an authored pose function (a per-body GLB clip) instead of crowdClips'. */
+export interface BakeOverride {
+  clip?: CrowdClipName;
+  /** The clip list `ranges` was laid out from (an overridden clip's length differs from CROWD_CLIPS'). */
+  specs: readonly CrowdClipSpec[];
+  /** Pose the live skeleton at `t` seconds into `clip`. */
+  pose?(t: number): void;
+  /** More overridden clips (the v4 set's idle, clap, seated idle and seated clap), each a pose function by slot. */
+  also?: Partial<Record<CrowdClipName, (t: number) => void>>;
+  /** How far the shared seated clips drop the hips (m); absent: SEAT_DROP. A forge front-row body passes its own (crowdClips.seatDropFor). */
+  seatDrop?: number;
+  /** A forge front-row body's seat tuning (crowdClips.seatTuningFor): its drop, and its leg and foot keys for the seated and perch keys. Absent: the old legs. */
+  seatTune?: SeatTuning;
+}
+
 /** Sample every crowd clip on this skeleton into a (bones + 1) × 16 floats-per-row buffer. */
-export function bakeBody(scene: Scene, sk: Skeleton, mesh: AbstractMesh, ranges: Record<CrowdClipName, ClipRange>, rows: number): Float32Array {
+export function bakeBody(scene: Scene, sk: Skeleton, mesh: AbstractMesh, ranges: Record<CrowdClipName, ClipRange>, rows: number, over?: BakeOverride): Float32Array {
   const stride = (sk.bones.length + 1) * 16;
   const data = new Float32Array(stride * rows);
   const nodes = sk.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n);
-  const bind = nodes.map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion?.clone() ?? null, r: n.rotation.clone() }));
-  const restore = (): void => { for (const b of bind) { b.n.position.copyFrom(b.p); if (b.q) b.n.rotationQuaternion = b.q.clone(); else b.n.rotation.copyFrom(b.r); } };
-  for (const spec of CROWD_CLIPS) {
+  const bind = nodes.map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion?.clone() ?? null, r: n.rotation.clone(), s: over ? n.scaling.clone() : null }));
+  const restore = (): void => { for (const b of bind) { b.n.position.copyFrom(b.p); if (b.q) b.n.rotationQuaternion = b.q.clone(); else b.n.rotation.copyFrom(b.r); if (b.s) b.n.scaling.copyFrom(b.s); } };
+  for (const spec of over?.specs ?? CROWD_CLIPS) {
     const r = ranges[spec.name];
     restore();
-    const group = buildCrowdClip(scene, sk, spec.name, spec.seconds);
+    const own = over && over.clip === spec.name && over.pose ? over.pose : over?.also?.[spec.name] ?? null;
+    const group = own ? null : buildCrowdClip(scene, sk, spec.name, spec.seconds, over?.seatDrop, over?.seatTune);
     for (let i = 0; i < r.frames; i++) {
-      if (group) poseAt(group, i / CROWD_FPS);
+      if (own) own(i / CROWD_FPS);
+      else if (group) poseAt(group, i / CROWD_FPS);
       const m = sk.getTransformMatrices(markDirty(sk, mesh));
       data.set(m.subarray(0, stride), (r.start + 1 + i) * stride);
       if (i === 0) data.set(m.subarray(0, stride), r.start * stride);   // the pad row: a copy of the first pose
