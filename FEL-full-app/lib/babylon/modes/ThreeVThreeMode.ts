@@ -115,6 +115,9 @@ import { rightHandDunks, dunkHandPass } from '../anim/dunkHand';   // DUNK MOTIO
 import { PlayerSlot, LocalInputSource, AISource } from '../core/PlayerSlot';
 import { BodyControlSource, MergedControlSource, COURT_BODY } from '@/lib/move/bodyControlSource';   // HOOPS BODY (2026-10-07): 3v3 by body
 import { attachNetplay, type NetplayHandle } from '../../net/attach';   // opt-in: ?net=<room> seats a human in the first AI slot
+import type { PlayHooks } from '../../net/play';   // lane/online-play: one shared game, up to six humans
+import { netRemoteOffence } from '../../net/knobs';   // lane/improve-hoops-2 phase 10: a remote human plays his own offence
+import { RemoteButtons, remotePassTarget, type RemotePress } from '../../net/remoteOffence';
 import { AgentControlSource } from '../core/AgentControlSource';  // M69: intent play under ?agent=1 (same seam as 1v1)
 import { agentBridge } from '../core/AgentBridge';
 import { RIM_HEIGHT_M } from '../core/courtDims';
@@ -180,7 +183,8 @@ import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJum
 import { oneContestOn, contestFrom, contestOn, closingSpeed, type ContestBody } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
 import { skillShotOn, aiSharedShotOn, greenScaleFor, moveReadOn, readTheMan, manReadFrom, pressFloored, gatherCloseoutOn, isJumpShot, type ManRead } from '../hoops/rulebook';   // hoops-p09: one rulebook (shots, moves, the closeout, the press floor)
 import { heroSkillVerdict, rimFromRelease, aiRelease, missShapeFor } from '../core/SharedShot';   // hoops-p09: one shot model for every shooter
-import { stealDiceOn, aiStripLands } from '../hoops/steals';   // hoops-p02: the AI's strip is a hand on the ball
+import { stealDiceOn, aiStripLands, myStripHandOk, myBumpOpens, driveByHandOk } from '../hoops/steals';   // hoops-p02: the AI's strip is a hand on the ball; hoops-play: mine too
+import { spinCutNow } from '../hoops/oneRule';   // lane/improve-hoops-2 phase 4d: one rule for a shot pressed mid-spin
 import { TeamDefense, type TeamDEvent } from '../hoops/teamDefense';   // lane/hoops-round2 HOP-03: the switch on a screen and the double team
 import { HandCheckPlay } from '../hoops/handCheck';   // lane/hoops-round2 HOP-04: hand-checks, too many = a foul
 import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round2 HOP-04: forearm on hip, arm bar, chest in (drawn only)
@@ -220,7 +224,7 @@ import { distanceGreenFactor, perfectHud, releaseGradeLabel } from '../core/Shot
 import { PlayerShotClock, playerShotClockSec } from '../core/ShotClock';   // lane/hoops-shot-core
 import { hornCall, overtimeSec, periodLabel, OVERTIME_BALL, OVERTIME_BANNER, OVERTIME_BANNER_MS, THREE_GAME_SEC, threeGameSec, introNamesClock } from './threevthreeOvertime';   // lane/hoops-overtime (NB-3); hoops-flow: the game clock
 import { readTier, type Tier } from '../core/Difficulty';   // IMPROVE (2026-10-06) #3: the shared OPPONENT pick
-import { hintSwap } from './onevoneRules';     // IMPROVE (2026-10-06) #7: the 1v1's hint dwell (the urgent lines share its prefixes)
+import { hintSwap, hintDeviceFor, type HintDevice } from './onevoneRules';     // IMPROVE (2026-10-06) #7: the 1v1's hint dwell (the urgent lines share its prefixes)
 import {   // IMPROVE (2026-10-06): the threevthree items of docs/IMPROVEMENTS-2026-10-05.md, as pure logic
   THREEV_TIER, TEAM_READS, tierForRun, cutOff, kickTarget, openness, catchAndShoot, KICK_READ_FROM_K, KICK_READ_TO_K, SWING_PICK_M,
   rivalPoints, goaltendAward, rivalReleasePct, passPreviewLabel, MARK_COLOR, hintFor, emptyBox, lodFor, type Lod,
@@ -232,6 +236,7 @@ import type { MicEvent } from '../audio/mic/MicDirector';
 import { dunkStingers } from '../audio/mic/names';
 import type { MomentumTier } from '../core/MomentumBus';
 import { StickFrame } from '../core/StickFrame';   // lane/move-feel-2: a held stick keeps its court frame
+import { loadMarks } from '../core/loadMarks';   // lane/improve-hoops phase 3: the load's stages (logging only)
 
 /** Exported so hoop-alignment-tests can check it against the venue's hoop. */
 export const RIM = new Vector3(0, RIM_HEIGHT_M, -0.6);
@@ -324,6 +329,37 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   /** Null unless ?net=<room>. One AI seat becomes a remote player. */
   let net: NetplayHandle | null = null;
   let netSeatTaken = false;
+  let netMates = 0;   // lane/online-play: the teammates spawned so far (their seat keys, mate0 / mate1)
+  // lane/improve-hoops-2 phase 10 (knob net.remoteOffence): A REMOTE HUMAN PLAYS HIS OWN OFFENCE — his body's passes and shots come off
+  // his own buttons (lib/net/remoteOffence), read once a frame as press edges; an empty or dropped seat is the AI, as before
+  const remoteButtons = new Map<Body, RemoteButtons>();
+  let remoteFrame = new Map<Body, RemotePress>();
+  /** A human on this AI body's seat, playing its offence himself (never the hero; never without shared play or with the knob off). */
+  const humanOffence = (b: Body): boolean => b !== me && !!net?.play.enabled && netRemoteOffence() && net.seatIsHuman(b.slot.id);
+  const NO_PRESS: RemotePress = { pass: false, shot: false, shotHeld: false };
+  /** Once a frame: every human body's press edges (the stream repeats a lost packet's input, so levels would double-fire). */
+  function readRemote(): void {
+    if (!net?.play.enabled || !netRemoteOffence()) { if (remoteFrame.size) remoteFrame = new Map(); return; }
+    const next = new Map<Body, RemotePress>();
+    for (const b of [...mates, ...foes]) {
+      let rb = remoteButtons.get(b); if (!rb) remoteButtons.set(b, (rb = new RemoteButtons()));
+      if (humanOffence(b)) next.set(b, rb.read(b.slot.intent)); else rb.reset();
+    }
+    remoteFrame = next;
+  }
+  const pressOf = (b: Body): RemotePress => remoteFrame.get(b) ?? NO_PRESS;
+  /** lane/online-play: what the shared game (lib/net/play.ts) needs from this mode. */
+  const netHooks: PlayHooks = {
+    cast: () => (bodiesAll.length === 6 && ball ? { bodies: bodiesAll.map((b) => b.char.root), loose: [ball] } : null),
+    localIntent: (dt) => { me.slot.poll(dt); return me.slot.intent; },
+    takeOver: (score, _why, hud, ctx) => {   // the page that ran the game left: carry on from a check-up, the score and the clock as they stood
+      myScore = score.mine; foeScore = score.theirs;
+      if (typeof hud.time === 'number') timeLeft = Math.max(1, hud.time);
+      putHud(ctx, { score: myScore, foeScore, time: Math.ceil(timeLeft) });
+      resetPossession(true);
+    },
+    scores: () => ({ mine: myScore, theirs: foeScore }),
+  };
   let agentCtl: AgentControlSource | null = null;   // M69: the hero slot's source under ?agent=1; null for human play
   let shotMeter: ShotMeter;
   let turbo: TurboMeter;
@@ -737,6 +773,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
    *  (pink) — the driver was a random foe and the hint only said "stay tight" — and under the swing's target while it is in the air.
    *  Then the hint: one line for the state I am in (threevthreeRules.hintFor), held HINT_DWELL_SEC against flicker; a side change or
    *  an urgent line (the ref's warning, a shot's beat, the block cue) swaps at once. */
+  /** CO-7: the hint's device — a seated pad, else a coarse pointer (the touch deck), else the keyboard (onevoneRules.hintDeviceFor). */
+  function cueDevice(ctx: ModeContext): HintDevice {
+    try { return hintDeviceFor(ctx.input.pads().length, typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches); } catch { return 'pad'; }
+  }
   function tickCues(ctx: ModeContext, carrying: boolean, stick: { moveX: number; moveY: number }, speed01: number): void {
     let at: Body | null = null, color = '', preview = '';
     if (carrying && !shooting && !dunking && !finish && !gather && !spin && !passFlight.active) {
@@ -756,12 +796,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (mark.isEnabled() !== !!at) mark.setEnabled(!!at);
     }
     const defence = carrierId === 'foeTeam';
+    const brace = !!me.slot.intent.brace;
     const want = hintFor({
       defence, board: !!board, shotUp: arc.active || mateArc.active || !!foeDunkFlight || mateShooting, theirPass: foePass.active,
       gathering: defence && !!driver && driveK > 0 && driveK >= 1 - GATHER_TELL_SEC / driveSec,
       paintWarn: carrierId === 'me' && paintSec > THREE_SECOND_LIMIT - 1,
       dunking, showtime: showtimeCam, shooting, carrying, mateHasBall: carrierId === 'mate0' || carrierId === 'mate1',
       posting, nearRim: distXZ(me.char.root.position, RIM_FLOOR) < DUNK_RANGE, set: carrying && speed01 < 0.1,
+      // CO-7 (K3 K4): with the brace or the post held, the line says what the right stick is now, in this device's words
+      brace, device: carrying && (posting || brace) ? cueDevice(ctx) : undefined,
     });
     const turned = hintDefence !== defence;
     if (!hintSwap(hintShown, want, modeClock - hintAt, turned)) return;
@@ -907,6 +950,18 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     const mb = mateBalls[i];
     if (passFlight.active || mateShooting || shooting || body.floored || body.stunSec > 0 || (ball.metadata as { felReleased?: boolean } | undefined)?.felReleased) { mb.drop(); return null; }
     const other = mates[1 - i] ?? null;
+    if (humanOffence(body)) {   // lane/improve-hoops-2 phase 10: a remote human on this seat shoots and passes when HE presses
+      mb.drop();
+      const pr = pressOf(body);
+      if (pr.shot) { console.info(`[3V3-NET] mate${i} (a remote human) shoots`); void teammateShoots(ctx, body, i); }
+      else if (pr.pass) {
+        const to: ('me' | 'mate0' | 'mate1')[] = other ? ['me', i === 0 ? 'mate1' : 'mate0'] : ['me'];
+        const k = remotePassTarget(body.char.root.position, { x: body.slot.intent.moveX, z: -body.slot.intent.moveY }, [me, ...(other ? [other] : [])].map((b) => b.char.root.position), RIM_FLOOR);
+        console.info(`[3V3-NET] mate${i} (a remote human) passes to ${to[Math.max(0, k)]}`);
+        mateSwing(ctx, i, to[Math.max(0, k)], 0);
+      }
+      return null;
+    }
     const t = mb.step(dt, { self: body.char.root.position, rim: RIM_FLOOR, me: me.char.root.position, other: other?.char.root.position ?? null, defenders: foePositions() });
     if (t.call === 'shoot') { console.info(`[3V3-OFF] mate${i} reads: shoot (${t.sinceCatchSec.toFixed(2)} s after the catch, ${t.offDrive ? 'off the drive' : 'off the catch'})`); void teammateShoots(ctx, body, i); }
     else if (t.call === 'pass') mateSwing(ctx, i, t.to === 'me' || !other ? 'me' : (i === 0 ? 'mate1' : 'mate0'), t.sinceCatchSec);
@@ -1058,6 +1113,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       choke = typeof window !== 'undefined' && (readChoke(window.location.search) || readCourtLayout('threevthree') === 'chokepoint');   // CHOKEPOINT COURT: the url, or the splash's remembered pick
       if (choke) { buildChoke(ctx); putHud(ctx, { court: 'CHOKEPOINT' }); console.info('[3V3-CHOKE] the chokepoint court: 4 rails'); }
       if (!threeVenue) { VenueKit.buildCourt(ctx.scene, 'venice'); applyOceanCourt(ctx.scene, 'venice'); }
+      const lm = loadMarks(); lm.mark('venue');   // lane/improve-hoops phase 3: the load's stages (logging only)
       const spawnBody = async (
         pos: Vector3, tint: string | undefined, ai: boolean,
         aiKind: 'teammate' | 'defender', slotAngle = 0, markIndex: number | null = null,
@@ -1066,7 +1122,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // five AI bodies load together now (Promise.all below), so whatever ran after the load ran in the order the loads finished.
         // NETPLAY (2026-09-12): with ?net=<room> the FIRST AI seat becomes a remote player — one human opponent among the AI, which is
         // the smallest honest step for a 6-body mode. The rest keep their brains. No flag, no change.
-        const takeNetSeat = !!net && ai && !netSeatTaken;
+        // lane/online-play (2026-11-21): EVERY AI seat can be a human (up to six, lib/net/seats.ts): the body's key is decided here,
+        // before the await, in spawn order; its slot reads the human on that seat while one is in the room, its brain otherwise
+        const netKey = !ai ? 'me' : aiKind === 'teammate' ? `mate${netMates++}` : `foe${markIndex ?? 0}`;
+        const takeNetSeat = !!net && ai && !netSeatTaken && !net.play.enabled;   // (the old one-seat rule, kept for net.mirrorOn 0)
         if (takeNetSeat) netSeatTaken = true;
         let brain: TeammateBrain | DefenderBrain | null = null;
         let aiSource: TeammateBrain | ReactiveDefender | null = null;   // lane/hoops-round2 HOP-02: what the slot polls (a defender through its lens)
@@ -1113,6 +1172,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           : { ball: () => ball.getAbsolutePosition(), hoop: () => RIM, allies: foePositions, foes: allyPositions };
         const slot = takeNetSeat
           ? new PlayerSlot('net1', net!.sourceFor('net1'), false)
+          : ai && brain && net?.play.enabled
+            ? new PlayerSlot(netKey, net.seatSource(netKey, new AISource(char.root.position, world, aiSource ?? brain)), false)
           : ai && brain
             ? new PlayerSlot('ai', new AISource(char.root.position, world, aiSource ?? brain), false)
             : new PlayerSlot('me', agentCtl ?? (bodyCtl ? new MergedControlSource(localSource, bodyCtl) : localSource), true);
@@ -1137,7 +1198,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // with no body in frame the merge IS the pad's Intent, so button play is unchanged
       bodyCtl = new BodyControlSource({ role: () => (carrierId === 'foeTeam' ? 'defense' : 'offense'), view: () => ctx.body?.() ?? null, meter: () => shotMeter ?? null, hand: () => carries.get(me)?.handAfterMove ?? 'Right', emit: (e) => ThreeVThreeMode.onInput(ctx, e) });
 
-      net = attachNetplay('threevthree'); netSeatTaken = false;   // no-op without ?net=
+      net = attachNetplay('threevthree'); netSeatTaken = false; netMates = 0;   // no-op without ?net=
       // M69 (mirrors 1v1): when driven by an agent (?agent=1), the hero slot reads from the AgentControlSource
       // instead of local input. Human play is untouched — the bridge is only installed under the dev flag.
       agentCtl = agentBridge() ? new AgentControlSource() : null;
@@ -1146,7 +1207,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // hoops-builder phase B: the hero's ratings, and his body drawn at his playing height (casual runs; the standard frame otherwise)
       rated = await loadRatedTuning(ctx.scene.metadata); heroDrawnScaled = ratedLookScale(rated) !== 1;
       if (heroDrawnScaled) applyProportions(me.char, { heightScale: ratedLookScale(rated), buildScale: 1 });
-      console.info(`[3V3-RATED] ${ratedLog(rated)}`);
+      console.info(`[3V3-RATED] ${ratedLog(rated)}`); lm.mark('body.hero');
       MoveDip.for(ctx.scene, me.char.skeleton, me.char.root, (n) => me.char.animator.groupFor(n));   // hoops-dip (owner 10-20; BEFORE MoveLegs: both insert first, so the pass runs moveLegs → the dip → the foot planter): the body sinks into the crossover / momentum cross / behind-the-back (anim/moveDip)
       LocoAccent.for(ctx.scene, me.char.skeleton, me.char.root, () => accentState(me.tree)); meRest.mount(ctx.scene, me.char.skeleton, me.char.root);   // (+ h3-handler: the protect's sink, same slot)   // hoops-dip movement pass: the decel step and the push-off drawn on the body (anim/locoAccent; after the posture, before the carries)
       me.tree.attachSteer(HipSteer.for(ctx.scene, me.char.skeleton, me.char.root));   // hoops-p05 (owner 2026-11-10, the hero's slide): built BEFORE MoveLegs (both insert first: the pass runs moveLegs → the steer → the dip)
@@ -1171,6 +1232,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       mates = [mate0, mate1];
       foes = [foe0, foe1, foe2];
       bodiesAll = [me, ...mates, ...foes];   // #12: the six, once
+      lm.mark('body.five');
 
       ball = MeshBuilder.CreateSphere('ball', { diameter: 0.24 }, ctx.scene);
       void dressBall(ball, 'basketball');   // Meshy ball skin rides the physics sphere (visual only)
@@ -1190,6 +1252,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       shotMeter = new ShotMeter();
       turbo = new TurboMeter();
       arc = new ShotArc();
+      lm.mark('carries');
       ambient?.dispose(); ambient = EffectsKit.ambient(ctx.scene, 'venice');   // IMPROVE (2026-10-06) #17: kept, so dispose frees the gulls
       // IMPROVE (2026-10-06) #8: the second EffectsKit.ballTrail that stood here (untracked, 'soft' forever, never disposed) is gone:
       // it trailed every ball all game and hid the hot hand's trail below (momentum ≥ 70), which is the one that means something
@@ -1230,9 +1293,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       shotContest = 0; foeCloseMem = foes.map(() => 0);
       ctx.heroRef.current = me.char.root;
       ctx.objectiveRef.current = RIM;
+      ctx.camDirector.setTeamHighView(RIM, () => bodiesAll, (b) => b.char.root.position);   // lane/improve-camera phase 8: the 1v1 high view for 3v3, behind `hoops.threeVThreeCam` (ships 0 = the follow, as shipped)
       ctx.camDirector.snapTo(me.char.root.position, RIM);
       threeVenue?.hidePlaceholders();  // M74: drop stand-ins now that real chars are in
       assertSpawned(ctx.scene, { hero: me.char.root, minWorldMeshes: 6, modeId: 'threevthree' });
+      lm.mark('court.fx');
       resetPossession(true);
       if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsPosture?: unknown } }).__FEL_DEV__; const seam = { me: () => me.posture?.layer.get() ?? null, foe: () => foes[0]?.posture?.layer.get() ?? null, bio: () => ({ me: { ...me.bio }, foe: { ...(foes[0]?.bio ?? {}) } }), carrier: () => carrierId, offense: () => { if (!ended) resetPossession(true); }, defend: () => { if (!ended) { resetPossession(false); void opponentPossession(ctx); } }, /* resetPossession(false) only RESETS: its toMe branch is the only thing that hands the ball out, so on its own it leaves the rock wherever it was and no drive ever starts. opponentPossession() is what a defensive possession actually IS here — the 1v1 seam's defend() calls startDefense() for the same reason. */ attackPhase: () => (driveK > 0 && driveK >= 1 - GATHER_TELL_SEC / driveSec ? 'gather' : driveK > 0 ? 'drive' : 'check'), driveK: () => driveK, driveSpeed: () => (driver ? driver.vel.length() : 0), takingCharge: () => takingCharge, flightK: () => (dunkFlight ? dunkFlight.k : foeDunkFlight ? foeDunkFlight.k : -1)   /* MY flight's clock first (the showtime press is timed off it), then the rival's */, luck: (v: number | null) => { defenseLuck = v; }, bumpAge: () => bumpAge, handUp: () => ({ me: meHandUp, foe: !!foeHandUp }), post: () => { const n = nearestLiveFoe(); return { posting, spinning: !!spin, brace: !!me.slot.intent.brace, can: canPostUp(me.char.root.position, RIM_FLOOR, n ? n.char.root.position : null), carrying: carrierId === 'me', shooting, finish: !!finish, gather: !!gather, foeStun: n ? n.stunSec : -1, armed: spinArmed, pump: pumpWindow, glass: !!banked, held: me.tree.held ?? '' }; }, driverRoot: () => driver?.char.root ?? null, block: () => (ctx0 ? contestJump(ctx0) : false), /* the block with no bridge latency: the lab's jump was landing at driveK 1.00 behind its own steer queue */ ended: () => ended, kinetic: () => { const d = driver; const dv = d ? d.char.root.position.subtract(me.char.root.position) : null; const dist = dv ? Math.hypot(dv.x, dv.z) : -1; return { ...kin, synergy: synergy.value, overdrive: synergy.overdriveLeft, ltHeld, slipping, meSpeed: Math.hypot(me.drib.vel.x, me.drib.vel.z), dist, closing: d && dv && dist > 1e-3 ? -(driverVelEst.x * dv.x + driverVelEst.z * dv.z) / dist : 0, driveK, turbo: turbo.t01, carrier: carrierId, mateBurst: [...mateBurst], intent: { moveX: me.slot.intent.moveX, moveY: me.slot.intent.moveY, sprint: me.slot.intent.sprint }, choke, railRuns, railNow, inLane: inChokeLane(me2()), gates: { paused: me.drib.paused, stun: meStunSec, floored: meFloored, land: me.landSec, celebrate: me.celebrateSec, shooting, dunking, vault: !!vault } }; }, synergyAdd: (n: number) => { if (synergy.add(n) && ctx0) igniteOverdrive(ctx0); }, boxing: () => boxingOut,
           // NB-3 probe (lane/hoops-overtime): a forced tie — both sides on `pts`, `sec` left on the game clock — and the overtime read
@@ -1262,6 +1327,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       SoundKit.unlock();
       localSource.feed(e);
       latency?.feed(e, pressDevice((globalThis as { event?: unknown }).event, ctx.input.gamepadActive, e.src), performance.now());   // CO-3
+      if (net?.play.drawing) return;   // lane/online-play: another page runs the game — my presses ride my slot to it
       if (e.t === 'trigger' && e.side === 'L') ltHeld = e.value > 0.5;   // HOOPS KINETIC: LT is the drift modifier
       // HOOPS KINETIC: the poke on defense is a PARRY-VAULT when the driver is arriving, a DRIVE-BY when I am running beside him
       // HOTFIX (2026-09-24): …while he still HAS it (ball.parent: his hand). His shot is up, his miss is a live board now (not a
@@ -1270,7 +1336,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const d = driver.char.root.position.subtract(me.char.root.position); d.y = 0; const dist = d.length();
         const closing = dist > 1e-3 ? -(driverVelEst.x * d.x + driverVelEst.z * d.z) / dist : 0;
         if (parryVaultRead(dist, closing, driveK > 0 ? 'drive' : 'check')) { parryVault(ctx); return; }
-        if (driveByRead({ x: me.drib.vel.x, z: me.drib.vel.z }, me.char.root.position, driver.char.root.position)) { driveBySteal(ctx); return; }
+        if (driveByRead({ x: me.drib.vel.x, z: me.drib.vel.z }, me.char.root.position, driver.char.root.position)
+          && driveByHandOk(me.char.root.position, driver.char.root.position, ballWorld())) { driveBySteal(ctx); return; }   // improve-hoops-2 4c (knob hoops.driveByHandOn, off): the poke's hand test too
       }
       if (e.t === 'stick' && e.side === 'R') {   // MODE-STICK-FACE: R stick → the look orbit — except on the floor with the ball: the DRIBBLE STICK (2K)
         if (posting && carrierId === 'me' && !shooting && !dunking) {   // POST HOOK (2K20): with the post held the stick is the SHOT stick
@@ -1322,6 +1389,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     update(ctx: ModeContext, dt: number) {
       latency?.tick();   // CO-3: one mode frame
       if (!ctx.input.keyRStick) { ctx.input.keyRStick = true; keyBus = ctx.input; }   // H1 H-19: the keyboard R stick is on in hoops
+      if (net && net.play.frame(ctx, dt, netHooks)) return;   // lane/online-play: another page runs the game — this one draws it
       meter3d?.update(dt); if (!shooting && !dunking && meter3d?.visible()) meter3d.end(null);   // a shot that ended without a release (a block, a strip) drops the bar
       if (ended) return;
       // IMPROVE (2026-10-06) #10: the mode's clock — the beats that fell due (a reset, a check, a banner's clear) before anything reads
@@ -1332,6 +1400,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;
         const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000);
         meFlightTick?.(stepMs); foeFlightTick?.(stepMs); }
+      readRemote();   // lane/improve-hoops-2 phase 10: the remote humans' presses, once a frame, before anything acts on them
       foeDriveTick?.(Math.min(0.05, Math.max(0, dt)));
       foeSwingTick(ctx, dt);
       if (ended) return;
@@ -1465,6 +1534,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           const strip = driveStrip({ brainExposure01: teamO && driver === teamDriver ? teamExposure : undefined, moveExposed01: carries.get(driver)?.move?.exposed01 ?? 0, velX: driverVelEst.x, velZ: driverVelEst.z, toRimX: RIM.x - driver.char.root.position.x, toRimZ: RIM.z - driver.char.root.position.z, phase: driveK > 0 && driveK >= 1 - GATHER_TELL_SEC / driveSec ? 'gather' : driveK > 0 ? 'drive' : 'check', bumpAge, dist: distXZ(me.char.root.position, driver.char.root.position) });
           // THE MIC calls the poke here, where it is decided: the knock-loose branch in opponentPossession also runs after a charge,
           // a reach-in, a parry-vault and a drive-by (each has its own call), so a call there would double up or mislabel them
+          // hoops-play: and my hand can get to his ball — the AI's own strip rule (hoops/steals myStripHandOk; knob hoops.myStripHandOn, 0 = the read alone)
+          { const hr = aiStripLands(me.char.root.position, driver.char.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC); console.info(`[3V3-DEF] my poke: exposure ${strip.exposure.toFixed(2)} read ${strip.connects ? 'yes' : 'no'} bumpAge ${bumpAge === Infinity ? 'none' : bumpAge.toFixed(2)} hand reach ${hr.reach.toFixed(2)} clear ${hr.clear.toFixed(2)} ball y ${hr.ballY.toFixed(2)} → ${hr.lands ? 'on the ball' : 'no hand'}`); }   // hoops-play: the rig reads every poke
+          if (strip.connects && !myStripHandOk(me.char.root.position, driver.char.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC)) strip.connects = false;
           if (strip.connects) { driveStolen = true; box.steals++; mic?.say({ moment: 'game.steal', priority: 2, crowd: { moment: 'crowd.cheer', n: 2 } }); swing('steal'); putHud(ctx, { momentum }); if (synergy.add('steal')) igniteOverdrive(ctx); console.info(`[3V3-DEF] strip by me ${strip.onBump ? 'on the bump' : 'on the read'} exposure ${strip.exposure.toFixed(2)} bumpAge ${bumpAge.toFixed(2)}`); }
           else {
             meStunSec = 0.35;
@@ -2410,6 +2482,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // a squeeze made while the body is committed WAITS instead of vanishing
         shotBuffer.tick(!!(shooting || dunking || finish || spin), performance.now());   // hoops-p01: the lock the buffered squeeze waits out
         shotBuffer.hold(iAmCarrier && meIntent.actionHeld > 0.02, !!(shooting || dunking || finish || spin), performance.now());   // hoops-gather: a press made DURING the lock (the one that started it is not buffered through its own pump)
+        if (spin && spinCutNow(spin.t, spin.plan.sec, shotBuffer.pending, spinClip.startsWith('bball_pivot'))) cutSpin();   // improve-hoops-2 4d (knob hoops.spinShotCutsHalf, off): from its half, the shot cuts the spin
         { // H2e (owner 2026-10-16): THE HOP STEP ON A DOUBLE TAP (see 1v1)
           const held = meIntent.actionHeld > 0.02, edge = held && !squeezeHeldWas; squeezeHeldWas = held;
           if (edge && iAmCarrier && !dunking && !posting && hopOnDoubleTap(tapRead())) {
@@ -3280,6 +3353,17 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     if (pivotRead) bannerFlash(ctx, pivotRead.reverse ? 'REVERSE PIVOT' : 'PIVOT', 400);   // IMPROVE (2026-10-06) #10
     console.info(`[3V3-MOVE] ${pivotRead ? (pivotRead.reverse ? 'reverse pivot' : 'front pivot') : 'spin'} ${plan.side} yaw ${plan.yaw0.toFixed(2)} sweep ${(plan.sweep * 180 / Math.PI).toFixed(0)}°`);
   }
+  /** lane/improve-hoops-2 phase 4d (hoops/oneRule spinShotCutsHalf): a shot pressed in the spin's second half ends it where the body is —
+   *  facing as it faces now, the exit's speed handed back as at the spin's own end — so the shot starts this frame. 1v1 has the same. */
+  function cutSpin(): void {
+    if (!spin) return;
+    const yaw = spinYaw(spin.plan, Math.min(spin.t, spin.plan.sec));
+    me.char.root.rotation.y = yaw; me.drib.setFacing(yaw);
+    me.drib.vel.copyFrom(spin.plan.exit.scale(SPIN_EXIT_SPEED));
+    console.info(`[3V3-MOVE] spin cut by the shot at ${(spin.t / spin.plan.sec).toFixed(2)}`);
+    spin = null;
+    me.tree.release();
+  }
   function stepSpin(ctx: ModeContext, dt: number): void {
     if (!spin) return;
     spin.t += dt;
@@ -4082,7 +4166,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     }
     // D2: any hard / foul contact with the handler opens the strip window — mine on defense (the poke connects inside it),
     // the AI's on my possession (a set defender I bump strips me on his roll)
-    if (carrierId === 'foeTeam' && driver && (attacker === driver || victim === driver) && (attacker === me || victim === me)) bumpAge = 0;
+    if (carrierId === 'foeTeam' && driver && (attacker === driver || victim === driver) && (attacker === me || victim === me) && myBumpOpens(attacker === driver)) bumpAge = 0;   // hoops-play: he ran into me (knob hoops.myStripHandOn; off = any contact)
     if (severity === 'hard' && onBall && attacker === me && attackerSpeed >= 4.0 && performance.now() - lastBumpStripAt > 2500 && (lastBumpStripAt = performance.now()) > 0 && isFoe(victim) && victim.stunSec === 0 && !victim.floored
       // hoops-p02: on the bump his hand still has to GET to the ball (hoops/steals: reach and my body's shield; the palm loose); the roll behind hoops.stealDiceOn
       && (stealDiceOn() ? aiBumpStrips(victim.vel.length() < 1.0, facingCos(victim.char.root.rotation.y, victim.char.root.position, me.char.root.position), roll)
@@ -4327,15 +4411,18 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     }
     // the drive beat is watchable AND contestable: your positioning sets
     // the make%, and a timed block jump at the release erases it outright
-    const shooter = cont ? cont.receiver : foes[Math.floor(Math.random() * foes.length)];
+    // lane/improve-hoops-2 phase 10: a human on their team brings it up, as the hero brings up mine (no human: the random pick, as before)
+    const humanUp = !cont ? foes.find((f) => humanOffence(f)) : undefined;
+    const shooter = cont ? cont.receiver : humanUp ?? foes[Math.floor(Math.random() * foes.length)];
+    const humanDrive = humanOffence(shooter);
     // IMPROVE (2026-10-06) #6: THE MAN WITH THE BALL IS NAMED AT THE CHECK — the pink ring under him (tickCues) and the call; he was a
     // random one of three and the hint said only "stay tight"
     if (!cont) ctx.juice.callout('HE HAS IT — STAY IN FRONT', MARK_COLOR.driver, 650);
     // #1: the swing's receiver, OPEN out there, lets it go off the catch (threevthreeRules.catchAndShoot) — a pull-up where he stands
-    const pullUp = !!cont && catchAndShoot(openness(shooter.char.root.position, allyPositions()), distXZ(shooter.char.root.position, RIM_FLOOR), knobs, Math.random());
+    const pullUp = !!cont && !humanDrive && catchAndShoot(openness(shooter.char.root.position, allyPositions()), distXZ(shooter.char.root.position, RIM_FLOOR), knobs, Math.random());
     // hoops-p03: their possession is a team's OFFENCE on bodies (hoops/teamOffense3v3; null = the release's one drive). A catch-and-shoot
     // keeps its standing release; a swing's catch is the same possession's next touch.
-    const team = pullUp ? null : teamOff();
+    const team = pullUp || humanDrive ? null : teamOff();   // (phase 10: a human's possession is his, not the planner's)
     if (team && !cont) team.beginPossession();
     teamDriver = null; teamExposure = 0;
     const t0 = performance.now();
@@ -4440,7 +4527,55 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       later(700, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
     };
     if (team) { team.beginTouch({ fresh: !cont, intent }); driveSec = 1; driveMps = 0; }   // hoops-p03: the seams' gather read (driveK ≥ 1 − GATHER_TELL_SEC / driveSec) is the planner's k
+    if (humanDrive) { driveSec = 1; driveMps = 0; }   // phase 10: the seams' gather read is the human's own (k 0.5 until he goes up, then the tell's last GATHER_TELL_SEC)
+    /** lane/improve-hoops-2 phase 10: a human team-mate of the driver presses pass — the ball is kicked to him (he called for it). */
+    const humanCaller = (): Body | null => foes.find((f) => f !== shooter && f.stunSec === 0 && !f.floored && pressOf(f).pass) ?? null;
+    /** phase 10: the finish a human's press asks for, as the hero's would read: at the rim a dunk with the turbo, else a layup; out
+     *  there the jumper. assumption: the 3v3 rival's own dunk-gate numbers (2.4 m, DUNK_SHARE's lane) stand in for the hero's. */
+    const humanFinish = (): 'dunk' | 'layup' | 'jumper' => {
+      const atRim = distXZ(shooter.char.root.position, RIM_FLOOR) < 2.4;
+      if (!atRim) return 'jumper';
+      return shooter.slot.intent.sprint || shooter.slot.intent.turbo ? 'dunk' : 'layup';
+    };
     await new Promise<void>((res) => {
+      if (humanDrive) {
+        // lane/improve-hoops-2 phase 10 (net.remoteOffence): THE REMOTE HUMAN WITH THE BALL. His stick moves him (the mover his off-ball
+        // feet already run on), his pass button throws to the team-mate his stick points at, his shot button goes up — the tell, the
+        // contest, the block and every finish after this are the rival's own, as for the AI's drive. The make is still the rival's
+        // model (aiRelease / rivalReleasePct): he chooses WHEN, his tier's hand decides how it goes (said in the lane report).
+        let upAt = -1, tSec = 0;
+        driverDribbling = true;
+        console.info(`[3V3-NET] foe${foes.indexOf(shooter)} (a remote human) has the ball`);
+        foeDriveTick = (fdt: number): void => {
+          if (driveStolen || possessionToken !== tok) { foeDriveTick = null; res(); return; }
+          tSec += fdt;
+          const root = shooter.char.root.position;
+          if (upAt < 0) {
+            const pr = pressOf(shooter);
+            const it = shooter.slot.intent;
+            if (pr.pass) {
+              const others = foes.filter((f) => f !== shooter && f.stunSec === 0 && !f.floored);
+              const k = remotePassTarget(root, { x: it.moveX, z: -it.moveY }, others.map((o) => o.char.root.position), RIM_FLOOR);
+              if (k >= 0) { kickTo = others[k]; console.info(`[3V3-NET] foe${foes.indexOf(shooter)} (a remote human) passes to foe${foes.indexOf(kickTo)}`); foeDriveTick = null; res(); return; }
+            }
+            if (pr.shot) {
+              upAt = tSec; driveK = 1 - GATHER_TELL_SEC; tellAt(humanFinish(), driveK);
+              console.info(`[3V3-NET] foe${foes.indexOf(shooter)} (a remote human) goes up: ${tellPlan}`);
+              return;
+            }
+            shooter.mover?.observe(root, fdt);
+            const v = shooter.mover ? shooter.mover.stepIntent(fdt, it).vel : new Vector3(0, 0, 0);
+            root.x += v.x * fdt; root.z += v.z * fdt;
+            if (!threeVenue?.constrain(root)) clampToHalfCourt(root, 8, 15);
+            driveK = 0.5; driveMps = Math.hypot(v.x, v.z);
+            if (takingCharge) drivePlanted = true;
+            return;
+          }
+          driveK = Math.min(1, 1 - GATHER_TELL_SEC + (tSec - upAt)); driveMps = 0;   // the tell's beat to the release (driveSec 1: k in seconds)
+          if (driveK >= 1) { foeDriveTick = null; res(); }
+        };
+        return;
+      }
       // hoops-p03 (1v1/3v3 phase 3): THEIR OFFENCE ON BODIES (hoops/teamOffense3v3) — the handler is a body on his mover (the hero's accel and
       // brake), the planner probes, calls a screen (the screener's TeammateBrain job, Aware3v3), swings it, attacks; the tell, the contact
       // rule and every finish below are the release's. `hoops.teamOffenseOn` 0 = the release's one drive (the tick after this one).
@@ -4449,6 +4584,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         let screener: Body | null = null, screenSaid = false;
         foeDriveTick = (fdt: number): void => {
           if (driveStolen || possessionToken !== tok) { foeDriveTick = null; res(); return; }
+          { const caller = !tellPlan ? humanCaller() : null; if (caller) { kickTo = caller; console.info(`[3V3-NET] foe${foes.indexOf(caller)} (a remote human) calls for it`); foeDriveTick = null; res(); return; } }   // phase 10
           const root = shooter.char.root.position;
           shooter.mover?.observe(root, fdt);   // the body is where it is (a bump, the court's clamps)
           const sc = screener ? aware.screenOf(screener) : null;
@@ -4473,6 +4609,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // keeps rendering through a pause: a drive could finish, and score, behind the pause card
       foeDriveTick = (fdt: number): void => {
         if (driveStolen || possessionToken !== tok) { foeDriveTick = null; res(); return; }   // D2: the poke took it / the possession moved on
+        { const caller = !tellPlan && !pullUp ? humanCaller() : null; if (caller) { kickTo = caller; console.info(`[3V3-NET] foe${foes.indexOf(caller)} (a remote human) calls for it`); foeDriveTick = null; res(); return; } }   // phase 10
         driveT += fdt;
         const k = Math.min(1, driveT / driveSec);
         driveK = k;
@@ -4537,7 +4674,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       later(750, () => resetPossession(true));
       return;
     }
-    const plan = tellPlan ?? decideFinish();   // a drive too short for a tell decides here
+    const plan = tellPlan ?? (humanDrive ? humanFinish() : decideFinish());   // a drive too short for a tell decides here
     if (plan === 'dunk') { await driverDunk(ctx, shooter); return; }
     const finishStyle: 'layup' | 'jumper' = plan;
     // THE BLOCK — a timed jump in range at this exact release moment
