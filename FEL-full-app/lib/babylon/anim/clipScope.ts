@@ -98,6 +98,11 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   dunk: { suites: ['dunk'], borrow: ['bball_dribble_run'] },
   dunkduel: { suites: ['dunk'], borrow: ['bball_dribble_run'] },
   onevone: HOOPS,
+  physics_arena: HOOPS,   // lane/physics-arena (2026-11-23): the arena's 1v1 plays the hoops clips over its capsules
+  physics_arena_3v3: HOOPS,   // lane/physics-arena: the arena's 3v3
+  physics_arena_3pt: HOOPS,   // lane/physics-arena phase 3: the arena's three-point contest
+  physics_arena_soccer: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide'] },
+  physics_arena_soccer_3v3: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide'] },   // lane/physics-arena §9 slice 2: the 3v3 with keepers (the same; the keepers play the soccer suite's keeper_set and dives)   // lane/physics-arena §9: the arena's soccer (the soccer suite; its goal celebration and slide tackle are aliases of these two)
   threevthree: HOOPS,
   threepoint: { suites: ['hoops'], borrow: ['karate_hit_react', 'football_juke_left', 'dunk_celebrate_big'] },   // the make's celebration
   carnival: { suites: ['hoops', 'dunk', 'board', 'combat', 'soccer'], borrow: [] },   // the hub rotates four sports' bursts
@@ -120,7 +125,9 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   who_scene_it: PARTY, brainbrawl: { suites: ['party'], borrow: PARTY.borrow },
   // ADVENTURE A4 (2026-10-06): the Adventure's bodies run, grind and fight — A1's MOVEMENT_CLIP_SUITES (freerun, board, combat)
   adventure: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: [] },   // ADVENTURE C: the BR's fighters are the Adventure's bodies
+  adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: [] },
+  coast_zone: { suites: ['freerun', 'board', 'combat'], borrow: [] },   // coast-islands (2026-11-18): the zone walks on the Adventure's movement view, as the hub does
+  venice_hub: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand'] },   // venice-v2 (2026-11-18): the court life's shootaround borrows four hoops clips by name   // venice-v1 (2026-11-17): the hub walks on the Adventure's movement view, as the Adventure does   // ADVENTURE C: the BR's fighters are the Adventure's bodies
   // LIBRARY-ANATOMY (2026-10-25): not a game mode — the exercise library's demo stage (components/library/exercise-stage.tsx
   // stamps felModeId 'library'). It owns the exercise loops, and borrows the hoops clips a basketball library entry plays
   // (LIBRARY_HOOPS_BORROW, lib/library/demo.ts DEMO_RULES): the drill's own movement, from the suite the court plays it with.

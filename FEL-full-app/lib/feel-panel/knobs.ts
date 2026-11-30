@@ -38,6 +38,33 @@ export interface FeelKnob {
  * Bounds are assumptions until the owner has felt them (flagged in the lane report).
  */
 export const FEEL_KNOBS: readonly FeelKnob[] = [
+  // ── lane/online-play (2026-11-21): one shared game online. NOTE: the panel's session gate keeps overrides OFF in online and
+  // party runs (sessionGate.ts), so these are the shipped numbers and the switches that restore the old behaviour, set in code ──
+  {
+    id: 'net.mirrorOn', label: 'Online: one shared game (1) / each page its own game (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_MIRROR_ON',
+    hint: 'On: one page runs the game and every other page draws it. Off: the old behaviour, where each page ran its own game.',
+  },
+  {
+    id: 'net.renderDelayMs', label: 'Online: draw this far behind (0 = adaptive)', def: 0, min: 0, max: 300, step: 10, unit: 'ms', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_RENDER_DELAY_MS',
+    hint: 'How far in the past another page draws the shared game, to hide late packets. 0 measures the jitter and picks 66 to 250 ms.',
+  },
+  {
+    id: 'net.poseHz', label: 'Online: body pose updates per second', def: 15, min: 5, max: 30, step: 1, unit: '/s', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_POSE_HZ',
+    hint: 'How often the bodies\' poses are sent (positions and the ball always go 30 times a second). Higher looks smoother and costs more data.',
+  },
+  {
+    id: 'net.possessionSwap', label: 'Online 1v1: the player with the ball runs the game (1) / the host runs it all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_POSSESSION_SWAP',
+    hint: 'On: both players attack with every move. Off: the host runs every possession and the guest only defends.',
+  },
+  {
+    id: 'net.karateTogether', label: 'Start together offers Karate co-op (1) / hides it (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/party/social/startable.ts NET_KARATE_TOGETHER',
+    hint: 'Karate co-op is not a shared game yet (each page fights its own horde). 1 offers it anyway, as before.',
+  },
   // ── hoops-handle (#375): the 3v3 AI handlers' ball hand, and the hand clearing the ball ──
   {
     id: 'hoops.aiHandRangeM', label: 'AI hand: defender range', def: 2.4, min: 1.0, max: 4.0, step: 0.05, unit: 'm', group: 'Hoops · ball hand',
@@ -308,7 +335,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.moveArmRateDeg', label: 'Move ease: arm limit mid-move', def: 1800, min: 600, max: 5000, step: 50, unit: '°/s', group: 'Hoops · handle (rest)',
     source: 'lib/babylon/anim/MoveEase.ts MOVE_ARM_RATE_DEG',
     hint: 'The fastest an arm bone may turn through the rest of a move.',
+  },  {
+    id: 'hoops.moveHandEaseOn', label: 'Moves: the hands ease too (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · handle (rest)',
+    source: 'lib/babylon/anim/MoveEase.ts MOVE_HAND_EASE_ON',
+    hint: 'On: through a handle move no hand turns faster than the rate below from where it was drawn (the behind-the-back hand whip). Off: as before.',
   },
+  {
+    id: 'hoops.moveHandRateDeg', label: 'Moves: fastest a hand turns', def: 1800, min: 600, max: 4000, step: 100, unit: '°/s', group: 'Hoops · handle (rest)',
+    source: 'lib/babylon/anim/MoveEase.ts MOVE_HAND_RATE_DEG',
+    hint: 'With the hand ease on: how fast a hand may turn in a move.',
+  },
+
   {
     id: 'hoops.jumperHopOn', label: 'Jumper hop timed to the release on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · jump shot',
     source: 'lib/babylon/core/JumperHop.ts JUMPER_HOP_ON',
@@ -594,6 +631,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A/B: 1 puts today\'s strip rolls back exactly (0.22 a reach, 0.6 on the bump, 0.18 a bump strip).',
   },
   {
+    id: 'hoops.myStripHandOn', label: 'My poke: also needs a hand on the ball (1) / the read alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · defense',
+    source: 'lib/babylon/hoops/steals.ts MY_STRIP_HAND_ON',
+    hint: 'On: my steal on a 1v1 or 3v3 handler lands only when my hand can get to his ball by the AI strip rule below (reach, his body shielding a ball in his far hand, the ball off the palm), on top of the read of when the ball is exposed; and a bump opens my strip window only when he ran into me, as the AI bump strip opens only when I run into him. Off: the read alone and any contact opening the window, as before.',
+  },
+  {
     id: 'hoops.stripReachM', label: 'AI strip: hand reaches the ball within', def: 1.2, min: 0.5, max: 1.5, step: 0.01, unit: 'm', group: 'Hoops · defense',
     source: 'lib/babylon/hoops/steals.ts STRIP_REACH_M',
     hint: 'Planar, the reacher to the ball, when his reach resolves.',
@@ -834,19 +876,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'How fast the run of the ball handler turns toward the stick (slower near top speed). H3a: 720.',
   },
   {
-    id: 'hoops.turnTrueArc', label: 'Turn: true arc (1) / lerp (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · movement',
-    source: 'lib/babylon/core/HoopsStick.ts HOOPS_TURN_TRUE_ARC',
-    hint: '1 = a turn rotates at the full turn rate; 0 = the steer as shipped, which turns wide angles slower. H3a: 1.',
+    id: 'hoops.turnTrueArc', label: 'Turn: true arc (1) / lerp (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · movement',
+    source: 'lib/babylon/core/HoopsStick.ts HANDLER_TURN_TRUE_ARC',
+    hint: '1 = a turn rotates at the full turn rate (on since 2026-11-17); 0 = the old steer, which turns wide angles slower.',
   },
   {
-    id: 'hoops.kickSec', label: 'Turbo kick: spread over', def: 0, min: 0, max: 0.3, step: 0.01, unit: 's', group: 'Hoops · movement',
-    source: 'lib/babylon/core/HoopsStick.ts HOOPS_KICK_SEC',
-    hint: 'The kick of a turbo press is added over this long (0 = all in one frame, as shipped). H3a: 0.10.',
+    id: 'hoops.kickSec', label: 'Turbo kick: spread over', def: 0.1, min: 0, max: 0.3, step: 0.01, unit: 's', group: 'Hoops · movement',
+    source: 'lib/babylon/core/HoopsStick.ts HANDLER_KICK_SEC',
+    hint: 'The kick of a turbo press is added over this long (0.1 since 2026-11-17; 0 = all in one frame, the old kick).',
   },
   {
-    id: 'hoops.cutSec', label: 'Cut cost: paid over', def: 0, min: 0, max: 0.3, step: 0.01, unit: 's', group: 'Hoops · movement',
-    source: 'lib/babylon/core/HoopsStick.ts HOOPS_CUT_SEC',
-    hint: 'The speed a cut costs is paid over this long (0 = in one frame, as shipped). H3a: 0.08.',
+    id: 'hoops.cutSec', label: 'Cut cost: paid over', def: 0.08, min: 0, max: 0.3, step: 0.01, unit: 's', group: 'Hoops · movement',
+    source: 'lib/babylon/core/HoopsStick.ts HANDLER_CUT_SEC',
+    hint: 'The speed a cut costs is paid over this long (0.08 since 2026-11-17; 0 = in one frame, the old cut).',
   },
   {
     id: 'hoops.jerk', label: 'Smoothing: jerk limit', def: 0, min: 0, max: 2000, step: 50, unit: 'm/s³', group: 'Hoops · movement',
@@ -867,6 +909,34 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.retreatSpeedK', label: 'Retreat: share of jog speed', def: 0.7, min: 0.3, max: 1, step: 0.05, unit: '', group: 'Hoops · movement',
     source: 'lib/babylon/core/HoopsStick.ts HOOPS_RETREAT_SPEED_K',
     hint: 'The backpedal (the stick held against the facing) tops out at this share of a jog. Forward runs, sprints and slides never. 1 = no cap.',
+  },
+  // lane/move-feel-2 (new, owner 2026-11-17): a held stick keeps the court frame it was pushed in (core/StickFrame)
+  {
+    id: 'hoops.stickFrameHold', label: 'Stick: held stick runs a straight line (1) / turns with the camera (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · movement',
+    source: 'lib/babylon/core/StickFrame.ts HOOPS_STICK_FRAME_HOLD',
+    hint: '1v1 and 3v3. 1 = the direction a held stick points on the court stays put while the camera swings round the rim. 0 = the old stick, read against the live camera every frame (a held stick bent the run 30 to 43 degrees a second).',
+  },
+  // lane/move-feel-2 (new, owner 2026-11-17): the floating MOVE stick on the hoops touch deck (lib/babylon/ui/floatStick)
+  {
+    id: 'touch.floatStick', label: 'Phone: floating move stick (1) / fixed (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · movement',
+    source: 'lib/babylon/ui/floatStick.ts TOUCH_FLOAT_STICK',
+    hint: '1v1 and 3v3 on a touch screen. 1 = the stick appears under the thumb, 1.5 times the old size, a 10 percent dead zone. 0 = the old fixed 96 px stick.',
+  },
+  {
+    id: 'touch.dpadTapOn', label: 'Phone: d-pad arrows a 44 px tap (1) / 24 px (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · movement',
+    source: 'lib/babylon/ui/dpadTap.ts TOUCH_DPAD_TAP_ON',
+    hint: 'Every mode on a touch screen. 1 = each d-pad arrow is at least 44 px as drawn: a row of four on an upright phone, a bigger cross sideways. 0 = the old 24 px cross.',
+  },
+  // lane/move-feel (new, 2026-11-12): the walk / jog line eased (0 = the step as shipped) — GEARS_HANDLER only (the dunk run-up never reads it)
+  {
+    id: 'hoops.gearBlendBand', label: 'Stick: walk to jog blend', def: 0.2, min: 0, max: 0.4, step: 0.05, unit: '', group: 'Hoops · movement',
+    source: 'lib/babylon/core/HoopsStick.ts HOOPS_GEAR_BLEND_BAND',
+    hint: 'Past the walk line the jog starts at 85 % of its top: a thumb near the line surges 2.4 to 3.7 m/s. This eases it over this much more stick (0.2 since 2026-11-17). 0 = the old step.',
+  },
+  {
+    id: 'hoops.stickSprintFallback', label: 'Stick: full push sprints until TURBO is touched (1) / never (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · movement',
+    source: 'lib/babylon/core/HoopsStick.ts HOOPS_STICK_SPRINT_FALLBACK',
+    hint: 'Before 2026-11-17 (1), a stick past 0.85 is the turbo until a trigger or the TURBO pad has been used once; then the same push jogs. 0 (since 2026-11-17) = the turbo is the button only.',
   },
   // hoops-p01 (new): the ball handler's answers — GEARS_HANDLER only (the dunk approach never reads them)
   {
@@ -933,9 +1003,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Share of the frame width kept between the player and each side edge; the camera turns only when he would come closer. Wide screens never.',
   },  // ── dunk-flagship (owner playtest 2026-10-27: "smoother movement, better lobs") ──
   {
-    id: 'dunk.runwayStrideScale', label: 'Run-up: stride length', def: 1, min: 0.8, max: 1.4, step: 0.01, unit: '×', group: 'Dunk · run-up',
+    id: 'dunk.runwayStrideScale', label: 'Run-up: stride length', def: 1.1, min: 0.8, max: 1.4, step: 0.01, unit: '×', group: 'Dunk · run-up',
     source: 'lib/babylon/core/DunkFlagship.ts RUNWAY_STRIDE_SCALE',
-    hint: 'The run-up\'s legs are paced to the run at 1 (as shipped). Higher = slower, longer steps for the same speed (feet slide forward); lower = quicker steps (feet slide back).',
+    hint: 'The run-up\'s legs are paced to the run at 1.1 (default since 2026-11-10; it was 1, which still restores the old pace). Higher = slower, longer steps for the same speed (feet slide forward); lower = quicker steps (feet slide back).',
   },
   {
     id: 'dunk.oopLobFlightSec', label: 'Alley-oop: lob time in the air', def: 1.0, min: 0.5, max: 1.6, step: 0.05, unit: 's', group: 'Dunk · lobs',
@@ -973,9 +1043,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Off (as shipped): a 0.70 m jump fills the take-off. On: your own verified best jump (a saved Quick Screen, verified adult accounts only) fills it.',
   },
   {
-    id: 'dunk.slamVariants', label: 'Slam: stick back = REVERSE, stick up = TWO-HAND POWER', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    id: 'dunk.slamVariants', label: 'Slam: stick back = REVERSE, stick up = TWO-HAND POWER', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
     source: 'lib/babylon/core/DunkSlamVariant.ts SLAM_VARIANTS_ON',
-    hint: 'Off (as shipped): the slam is the flush the flight carries. On: the left stick held at the A press inside the slam window calls the finish — back a REVERSE (the back to the iron), up a TWO-HAND POWER — named on the card. The air tricks (d-pad + button) are unchanged.',
+    hint: 'On (default since 2026-11-10): the left stick held at the A press inside the slam window calls the finish — back a REVERSE (the back to the iron), up a TWO-HAND POWER — named on the card. Off: the slam is the flush the flight carries, as before. Never in staked, ranked or challenge play. The air tricks (d-pad + button) are unchanged.',
+  },
+  {
+    id: 'dunk.finishOverRing', label: 'Finish: the hand carries the ball over the ring', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkOverRing.ts FINISH_OVER_RING',
+    hint: 'On (default since 2026-11-10): the body carries the ball over the ring and the hand brings it down inside, so it is let go over the hole. Off: the ball meets the front of the rim and the flush carries it in, as before. Never in staked, ranked or challenge play.',
+  },
+  {
+    id: 'dunk.slamPower', label: 'Slam: stick up = TWO-HAND POWER', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkSlamVariant.ts SLAM_POWER_ON',
+    hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
+  },
+  {
+    id: 'dunk.landAbsorbDeep', label: 'Landing: deep absorb', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · landing',
+    source: 'lib/babylon/core/DunkFlagship.ts LAND_ABSORB_DEEP',
+    hint: 'On (default since 2026-11-10): the knees take about 25 cm of the landing in about 0.12 s. Off: the shallower landing as before.',
   },  // ── hoops-round2 (HOP-02, owner 2026-10-20): the AI defenders react late by difficulty (hoops/reaction; never in ranked / staked) ──
   {
     id: 'hoops.aiReactRookieMs', label: 'AI reaction: ROOKIE', def: 420, min: 0, max: 800, step: 10, unit: 'ms', group: 'Hoops · AI reaction',
@@ -1106,6 +1191,84 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/CameraDirector.ts CAM_LEAD_FULL_MPS',
     hint: 'Ground speed at which the camera looks its full distance ahead; slower than this it looks closer to the player (no lead flicking around a near-standstill).',
   },
+  // lane/move-feel (new, 2026-11-12): 1v1 / 3v3 take the eased look-ahead above (0 = their raw lead, as shipped)
+  {
+    id: 'hoops.camLeadEase', label: 'Hoops camera: eased look-ahead (1) / instant (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Camera · follow',
+    source: 'lib/babylon/core/CameraDirector.ts HOOPS_CAM_LEAD_EASE',
+    hint: '1v1 and 3v3 only. 1 since 2026-11-17. 0 = the old camera: the point ahead of the player swings in one frame on a start, stop, cut or turnaround. 1 = it eases (the two look-ahead knobs above).',
+  },
+  // ── lane/hoops-cam (new, owner 2026-11-21: "When it follows it is hard to play. When it is stationary … it is easier"): the 1v1 high sideline view ──
+  {
+    id: 'hoops.oneVOneCam', label: '1v1 camera: high sideline (1) / follow (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts ONEVONE_CAM',
+    hint: '1 = a high camera off the sideline that never turns, so up on the stick is always toward the rim. 0 = the follow camera exactly as before. SELECT or C switches during a game.',
+  },
+  {
+    id: 'hoops.highCamHeightM', label: 'High camera: height', def: 6.8, min: 4, max: 14, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_HEIGHT_M',
+    hint: 'How high the 1v1 high camera stands over the floor.',
+  },
+  {
+    id: 'hoops.highCamDistM', label: 'High camera: distance back', def: 11.2, min: 7, max: 20, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_DIST_M',
+    hint: 'How far back from the play it stands, along the floor. Further = more court, smaller players.',
+  },
+  {
+    id: 'hoops.highCamSideDeg', label: 'High camera: swing to the sideline', def: 32, min: 0, max: 90, step: 1, unit: '°', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_SIDE_DEG',
+    hint: '0 = straight behind the play, looking at the rim. 90 = side on from the sideline (the rim then sits at the side of the screen).',
+  },
+  {
+    id: 'hoops.highCamFocusM', label: 'High camera: aim point from the rim', def: 3.8, min: 0, max: 8, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_FOCUS_M',
+    hint: 'Where on the court the camera rests its aim, this far out from the rim.',
+  },
+  {
+    id: 'hoops.highCamPanShare', label: 'High camera: how much it slides after the play', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PAN_SHARE',
+    hint: '0 = it never slides (it still slides to keep both players and the rim on screen). 1 = it slides all the way after the players.',
+  },
+  {
+    id: 'hoops.highCamPanSec', label: 'High camera: slide softness', def: 0.55, min: 0.1, max: 2, step: 0.05, unit: 's', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PAN_SEC',
+    hint: 'How slowly and softly it slides. Bigger = slower and smoother.',
+  },
+  {
+    id: 'hoops.highCamMargin', label: 'High camera: room kept at the screen edge', def: 0.14, min: 0, max: 0.4, step: 0.01, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_MARGIN',
+    hint: 'How far in from the left and right edges the players and the rim are kept (a share of half the screen).',
+  },
+  {
+    id: 'hoops.highCamPullMax', label: 'High camera: most it backs away to fit', def: 1.6, min: 1, max: 2, step: 0.05, unit: '×', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PULL_MAX',
+    hint: 'When both players and the rim cannot fit across the screen (a phone held upright), it backs away, never turning, up to this many times its distance. 1 = never.',
+  },
+  {
+    id: 'hoops.highCamPortraitLift', label: 'High camera: phone upright, keep players above the buttons', def: 0.34, min: 0, max: 0.5, step: 0.01, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PORTRAIT_LIFT',
+    hint: 'On a phone held upright, the share of the screen height at the bottom (where the touch buttons are) the players are kept out of.',
+  },
+  // ── lane/improve-camera (phase 8, 2026-11-22; new): the lens may widen to fit; the high view offered to 3v3 (OFF: the owner's feel call) ──
+  {
+    id: 'hoops.highCamZoomMax', label: 'High camera: most the lens widens to fit', def: 1.6, min: 1, max: 2, step: 0.05, unit: '×', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_ZOOM_MAX',
+    hint: 'When the players and the rim still do not fit after it backs away (a tight court on a phone held upright), the lens widens, never turning, up to this many times, and back. 1 = never (as before).',
+  },
+  {
+    id: 'hoops.highCamRoomOn', label: 'High camera: room to stand off the court (1) / the venue box (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_ROOM_ON',
+    hint: '1 = on a small court (Canopy, Blossom) it may stand as far out as the 3-Point camera does there, still never inside or behind a tree. 0 = it keeps to the venue box, as before.',
+  },
+  {
+    id: 'hoops.highCamLeadSec', label: 'High camera: how far ahead it reads a run', def: 0.35, min: 0, max: 0.8, step: 0.05, unit: 's', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_LEAD_SEC',
+    hint: 'It also keeps where each player will be this far ahead, so it starts sliding before a sprint reaches the edge instead of chasing it. 0 = only where they are now (as before).',
+  },
+  {
+    id: 'hoops.threeVThreeCam', label: '3v3 camera: high sideline (1) / follow (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts THREEVTHREE_CAM',
+    hint: '1 = the 1v1 high camera in 3v3, keeping all six players and the rim on screen; it never turns. 0 = the 3v3 follow camera exactly as before (ships 0 until the owner tries it). SELECT or C switches during a game.',
+  },
   // GAMEPLAY-CLEAN P2 #6 (2026-11-03): the football carry's stride paces to the carrier (footballTree)
   {
     id: 'football.carryStrideMax', label: 'Football carry: top stride rate', def: 1.4, min: 1, max: 1.85, step: 0.05, unit: '×', group: 'Anim · stride',
@@ -1117,6 +1280,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'football.hurdleFadeSec', label: 'Football hurdle: blend-in time', def: 0.12, min: 0.04, max: 0.25, step: 0.01, unit: 's', group: 'Anim · transitions',
     source: 'lib/babylon/anim/footballTree.ts FOOTBALL_HURDLE_FADE_SEC',
     hint: 'How long the run blends into the hurdle jump. 0.06 = the old snap (thigh turns about 25 degrees in one frame); 0.12 = smoother (about 15); longer starts to lag behind the hop.',
+  },
+  {
+    id: 'football.hurdleExitFadeSec', label: 'Football hurdle: blend-out time', def: 0.2, min: 0.06, max: 0.4, step: 0.02, unit: 's', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footballTree.ts FOOTBALL_HURDLE_EXIT_FADE_SEC',
+    hint: 'How long the hurdle jump blends back into the run. 0.1 = the old snap (the off arm turns about 31 degrees a frame for six frames); 0.2 = smoother (about 16); longer leaves the arms up after the landing.',
   },
   // hoops-p03 (1v1/3v3 phase 3 "rivals that play basketball"): the 1v1 rival's kit and reads (hoops/rivalOffense), the 3v3 team offence
   // (hoops/teamOffense3v3). Every default is this lane's; the owner has felt none of them.
@@ -1240,6 +1408,42 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/hoops/teamOffense3v3.ts RIVAL_PULLUP_MAX_M',
     hint: 'The off-the-dribble pull-up is taken only inside this (the release\'s jumper base has no range term).',
   },
+  // hoops-gap (lane/hoops-gap, owner 2026-11-23 "close the gap and pass them"): new numbers, the owner has felt none of them.
+  {
+    id: 'hoops.aiShotIqOn', label: '3v3 rivals: shot IQ, the open man before a smothered pull-up (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
+    source: 'lib/babylon/hoops/teamOffense3v3.ts AI_SHOT_IQ_ON',
+    hint: '1: held in front, the 3v3 handler swings it to a man his defender must close out on, else steps back once for room, then pulls up; at the rim with a body in his face he kicks to the open man. 0: as before.',
+  },
+  {
+    id: 'hoops.pnrCoverageOn', label: 'Defence: pick-and-roll coverage, over a shooter, under one far out (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · defense',
+    source: 'lib/babylon/hoops/pnrCoverage.ts PNR_COVERAGE_ON',
+    hint: '1: the man on the ball plays the screen (over inside 7.5 m, under past it), the screener\'s man shows or drops, a free roll man is tagged, and the switch comes only when beaten. 0: as before.',
+  },
+  {
+    id: 'hoops.screenerRollOn', label: '3v3: the screener rolls when his own man steps up to the ball (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
+    source: 'lib/babylon/hoops/screenerRoll.ts SCREENER_ROLL_ON',
+    hint: '1: a screener rolls or slips to the rim when his man has stepped up to the ball or nobody is on the near part of his line, and the handler looks for the open roll man. 0: he rolls only on a clear lane all the way to the rim, as before.',
+  },
+  {
+    id: 'hoops.rollScoreOn', label: '3v3: the roll man scores, early slip, ghost screen, leading pass (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
+    source: 'lib/babylon/hoops/screenerRoll.ts ROLL_SCORE_ON',
+    hint: 'Needs the screener roll switch too. 1: he slips the moment his man leaves him, cuts before planting when his man reads it early, the handler leads the pass to where he will be, and a catch at the rim goes up at once. 0: as before.',
+  },
+  {
+    id: 'hoops.pnrFightFullOn', label: 'Defence: fighting over a screen costs no pace (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · defense',
+    source: 'lib/babylon/hoops/pnrCoverage.ts PNR_FIGHT_FULL_ON',
+    hint: 'Needs the pick-and-roll coverage switch. 1: the man on the ball goes over the top at full speed. 0: at 0.7 of it, as before.',
+  },
+  {
+    id: 'hoops.contactVoiceOn', label: 'Sound: contacts sound like hands on the ball and bodies (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/hoopsSfx.ts CONTACT_VOICE_ON',
+    hint: '1: on the court, a strip, poke or block plays a palm slap on the ball and a bump or check a low body thud, instead of the arcade impact boop; two contacts within 60 ms are one. 0: the impact, as before.',
+  },
+  {
+    id: 'hoops.steppingDefenceOn', label: 'Defence: play the new stepping-defence clips when the rig has them (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts STEPPING_DEFENCE_ON',
+    hint: '1: the slides, the sat-down slides and the beaten-diagonal turn-and-run play the clips named in HOOPS-GAP-PLAN 6b when the rig owns them, at their own stride; a missing clip plays today\'s. 0: today\'s clips.',
+  },
   // hoops-p04 (1v1/3v3 phase 4 "feet and transitions"): one blend + minimum-hold rule (anim/hoopsTransitions), the shot clips on their
   // release (hoops/releaseTiming). Every default is this lane's; the owner has felt none of them.
   {
@@ -1308,7 +1512,87 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/ballCarry.ts CARRY_ARM_SPEED_SEC',
     hint: 'The dribble arm reach and the off arm swing follow the body speed eased over this, so a gear change does not move an arm in one frame. 0 = the frame speed, as before.',
   },
+  // hoops-p05: the carry's let-go ends on the clip (the hero's last severe pop in the step-back gather)
+  {
+    id: 'hoops.carryLetGoToClipOn', label: 'Ball carry: the let-go ends on the clip (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/ballCarry.ts CARRY_LET_GO_TO_CLIP_ON',
+    hint: 'When a shot or a pass takes the ball out of the dribble, the ball arm eases all the way back to the clip pose over the same fade. 0 = it eased part of the way and cut the rest in one frame.',
+  },
+  // hoops-p05b: the first bounce's palm rides the same fade as its ball (the gear stop into the sprint: the first top 12.8 cm off the palm)
+  {
+    id: 'hoops.carryStartHandOn', label: 'Ball carry: the first bounce palm follows the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/ballCarry.ts CARRY_START_HAND_ON',
+    hint: 'A dribble starts from where the hand held the ball, and that offset fades over the first bounce for the ball and the hand together, so the palm stays on the ball and the arm does not jump. 0 = only the ball took it (the palm sat up to 13 cm off it).',
+  },
+  // hoops-p05 (owner 2026-11-10: the hero's slide — fix it): stepping legs under the defensive beats
+  {
+    id: 'hoops.defenseLegsOn', label: 'Defense: legs keep stepping under a reach, a block or a hand up (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts DEFENSE_LEGS_ON',
+    hint: 'While you reach, jump to block or hold a hand up on the move, your legs keep the slide or run they were in. 0 = the reach clip standing legs slid along the floor, as before.',
+  },
+  {
+    id: 'hoops.backpedalReverseOn', label: 'Defense: the backpedal steps backward (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts BACKPEDAL_REVERSE_ON',
+    hint: 'The retreat capture is a forward run. 1 plays it in reverse, so the feet plant while you back off. 0 = it ran forward on the spot while the body went backward, as before.',
+  },
+  {
+    id: 'hoops.closeoutStepOn', label: 'Defense: the closeout steps at its pace (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts CLOSEOUT_STEP_ON',
+    hint: 'A closeout plays chop steps that cover the ground you are covering, the high hand up. 0 = the old closeout, whose feet swung in place while the body slid.',
+  },
+  {
+    id: 'hoops.loopInStepOn', label: 'Defense: a run into the stepping closeout stays in step (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts LOOP_IN_STEP_ON',
+    hint: 'The stepping closeout starts on the same foot the run was on, so the crossfade does not sweep the legs. 0 = it started on its first frame wherever the run was.',
+  },
+  {
+    id: 'hoops.hipSteerOn', label: 'Defense: hips turn toward the travel (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/hipSteer.ts HIP_STEER_ON',
+    hint: 'On defense the pelvis and legs turn toward where you are going while the chest stays on your man, so a diagonal slide or retreat steps along its travel. 0 = square hips, as before.',
+  },
+  {
+    id: 'hoops.hipSteerAllLoopsOn', label: 'Defense: hips turn on every slide and run (0 = retreat and closeout only)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/hipSteer.ts HIP_STEER_ALL_LOOPS_ON',
+    hint: '0: the hips turn toward the travel only in the retreat and the closeout, where it measured better. 1: on every slide, crossover run and run too (it made a 3v3 bump slide more).',
+  },
+  {
+    id: 'hoops.hipSteerMaxDeg', label: 'Defense: most the hips turn off the chest', def: 50, min: 0, max: 80, step: 5, unit: '°', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/hipSteer.ts HIP_STEER_MAX_DEG',
+    hint: 'The cap on the pelvis turn. Higher follows a diagonal further and twists the waist more.',
+  },
+  {
+    id: 'hoops.hipSteerSec', label: 'Defense: hip turn ease', def: 0.14, min: 0, max: 0.5, step: 0.01, unit: 's', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/hipSteer.ts HIP_STEER_SEC',
+    hint: 'How fast the pelvis follows a change of direction. 0 = at once.',
+  },
+  {
+    id: 'hoops.hipSteerFromMps', label: 'Defense: hip turn starts at', def: 0.8, min: 0, max: 3, step: 0.1, unit: 'm/s', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/hipSteer.ts HIP_STEER_FROM_MPS',
+    hint: 'No pelvis turn under this ground speed.',
+  },
+  {
+    id: 'hoops.hipSteerFullMps', label: 'Defense: hip turn is full at', def: 1.8, min: 0.5, max: 5, step: 0.1, unit: 'm/s', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/hipSteer.ts HIP_STEER_FULL_MPS',
+    hint: 'All of the pelvis turn from this ground speed.',
+  },
+  // hoops-p05 (phase 5, the ball lives in the hand)
+  {
+    id: 'hoops.passFromHandOn', label: '3v3: a teammate pass leaves from the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/hoops/ballHandoff.ts PASS_FROM_HAND_ON',
+    hint: 'A teammate pass starts its flight where the ball is in his hands. 0 = it started at his chest height over his feet, wherever the ball was: a jump out of the hand on the release.',
+  },
+  // hoops-p05b (phase 5): the pass lands on the receiver
+  {
+    id: 'hoops.passHomeOn', label: '3v3: a pass lands on the receiver (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/hoops/ballHandoff.ts PASS_HOME_ON',
+    hint: 'A chest or bounce pass in flight bends onto where the receiver really is, so it arrives at his chest. Same flight time. 0 = it landed on the point it was aimed at, wherever he was, and the ball was drawn into his hand from up to 1.5 m away.',
+  },
   // AF-1 (ANIM-FEEL-SPEC 2026-10-28): inertialized clip transitions, default OFF — off is the linear crossfade, unchanged.
+  {
+    id: 'anim.carryPushedBounce', label: 'Dunk runway dribble: pushed bounce on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/ballCarry.ts CARRY_PUSHED_BOUNCE_ON',
+    hint: 'On: the dunk run-up dribble uses the pushed bounce the hoops modes use (the ball fastest at the floor, the hand meets it slowing). Off: the old bounce, fastest at the hand, which snapped the ball arm 35 to 60 degrees in a frame at every bounce.',
+  },
   {
     id: 'anim.inertial', label: 'Inertial clip transitions on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_ON',
@@ -1318,6 +1602,62 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.inertialHalfLifeK', label: 'Inertial offset half-life × fade time', def: 0.5, min: 0.1, max: 1.5, step: 0.05, unit: '×', group: 'Anim · transitions',
     source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_HALF_LIFE_K',
     hint: 'How long the old pose takes to wash out, as a fraction of each clip switch\'s fade time. Only read when inertial transitions are on.',
+  },
+  // SWITCH-ON (2026-11-10): the inertial offset keeps the body's speed across a switch (Holden's v0 = v_old - v_new). Read only while anim.inertial is on.
+  {
+    id: 'anim.inertialMatchVel', label: 'Inertial: keep the speed across a switch on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_MATCH_VEL_ON',
+    hint: 'On: the old pose\'s difference decays out starting at the speed the body had, minus the new clip\'s own speed, so a clip that starts fast (a strike) does not stack its speed on the old motion. Off: the first inertial version (one axis, the old speed only).',
+  },
+  {
+    id: 'anim.inertialMinHalfLifeSec', label: 'Inertial: shortest half-life', def: 0.045, min: 0, max: 0.15, step: 0.005, unit: 's', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_MIN_HALF_LIFE_SEC',
+    hint: 'A switch\'s old-pose offset never decays faster than this half-life (a 0.04 s fade gave 0.02 s: most of the offset went in one frame). 0 = the half-life × fade time alone. Read only while inertial transitions are on.',
+  },
+  {
+    id: 'anim.inertialModesOn', label: 'Inertial transitions in karate, karate VS, showdown, mixed combat, duel, skateboard on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_MODES_ON',
+    hint: 'On: those six modes use the inertial blend on the hero (the rig measured fewer hard pops in each). Off: the linear crossfade there, exactly as before. Every other mode follows the knob above. Takes effect on the next spawn.',
+  },
+  {
+    id: 'anim.inertialAllBones', label: 'Inertial: every bone keeps its history on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_ALL_BONES_ON',
+    hint: 'On: a switch onto a clip that moves a bone the last clip did not (guard to run: the legs) starts that bone from where it was. Off: the first inertial version, where those bones jumped in one frame (knee 32 to 62 degrees). Read only while inertial transitions are on.',
+  },
+  // GAMEPLAY-CLEAN-7 (2026-11-11): two more hero-only opt-ins, measured on the rig (GAMEPLAY-CLEAN-AUDIT section 4i), one knob each
+  {
+    id: 'anim.inertialFootballOn', label: 'Inertial transitions on the football runner on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_FOOTBALL_ON',
+    hint: 'On: the football runner uses the inertial blend by default (the rig measured fewer hard pops). Off: the linear crossfade on the runner, exactly as before. Takes effect on the next spawn.',
+  },
+  {
+    id: 'anim.inertialSurfOn', label: 'Inertial transitions on the surfer on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_SURF_ON',
+    hint: 'On: the surfer uses the inertial blend by default (the rig measured fewer hard pops). Off: the linear crossfade on the surfer, exactly as before. Takes effect on the next spawn.',
+  },
+  // GAMEPLAY-CLEAN-7 (2026-11-11): the made-shot celebration's elbow swing re-keyed under a speed cap when the clip is built (the file untouched)
+  {
+    id: 'anim.celebrateEase', label: 'Made-shot celebration: arm swing eased on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/clipDesnap.ts CELEBRATE_EASE_ON',
+    hint: 'On: the arms-up celebration after a made shot or a dunk turns the upper arms at most about 20 degrees a frame (its own capture swung them 28 to 32 degrees a frame as the elbows came out). Off: the clip exactly as captured. Takes effect on the next spawn.',
+  },
+  // GAMEPLAY-CLEAN-7 (2026-11-11): a dribble hand change crossfades linearly even on an inertial body
+  {
+    id: 'anim.inertialTwinLinear', label: 'Inertial: hand changes in the dribble crossfade on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_TWIN_LINEAR_ON',
+    hint: 'On: when a basketball body switches the ball to the other hand, that one switch uses the plain crossfade even with inertial transitions on (the inertial one flipped both upper arms about 128 degrees in a frame). Off: the inertial switch there too. Only matters while inertial transitions are on for that body.',
+  },
+  // GAMEPLAY-CLEAN-7 (2026-11-11): the inertial blend finds a spawned body's hips (named Hips_c<n>) and carries their position too
+  {
+    id: 'anim.inertialHipsPos', label: 'Inertial: hip height carried across a switch on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_HIPS_POS_ON',
+    hint: 'On: with inertial transitions, the hips height and sway ease into the new move like the rotations do. Off: the old behaviour, on every in-game body the hips jumped to the new move height in one frame (the blend looked for the hips by a name the spawned bodies do not have). Read only while inertial transitions are on.',
+  },
+  // GAMEPLAY-CLEAN-7 (2026-11-11): after a move that ran to its end, the bones the next clip does not move hold still (linear's behaviour)
+  {
+    id: 'anim.inertialEndedHold', label: 'Inertial: bones hold after a finished move on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/inertialize.ts ANIM_INERTIAL_ENDED_HOLD_ON',
+    hint: 'On: when a hit react or knockdown has finished and the idle takes over, the legs the idle does not move stay where they are, as with the plain crossfade. Off: the old behaviour, they swung back to the rest pose (thighs up to 25 degrees a frame for about 20 frames). Read only while inertial transitions are on.',
   },
   // CLIP-SMOOTH (2026-11-03, owner: "Yes, smooth them"): the karate captures' own single-frame snaps re-keyed, default ON.
   // GAMEPLAY-CLEAN P3 (2026-11-03): the foot planter's leg solve eases in and out instead of stepping (anim/FootPlanting)
@@ -1330,6 +1670,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.plantReleaseSec', label: 'Foot plant: release blend time', def: 0.1, min: 0, max: 0.4, step: 0.02, unit: 's', group: 'Anim · transitions',
     source: 'lib/babylon/anim/FootPlanting.ts PLANT_RELEASE_SEC',
     hint: 'How long a leg the foot planter lets go of takes to ease back onto the clip, in rotation. 0 = the old release, a target fade that rebuilt the leg in one frame when the body jumped or landed (football hurdle, 41 to 70 degrees a frame).',
+  },
+  {
+    id: 'anim.plantReplantEase', label: 'Foot plant: a replant keeps easing on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_REPLANT_EASE_ON',
+    hint: 'On: a foot that plants again while its leg is still easing off the last plant keeps easing. Off: the old behaviour, the leg snapped onto the new plant in one frame (a body sliding in a wide stance popped a thigh about 33 degrees at every re-plant).',
+  },
+  {
+    id: 'anim.plantSeatedOff', label: 'Foot plant: off for a seated pilot on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_SEATED_OFF_ON',
+    hint: 'On: a body its mode seats in a vehicle (the Aero Aces pilot) holds no foot plant. Off: the old behaviour, the seated feet were pinned to the ground as the plane flew and the knees snapped 50 to 60 degrees in a frame.',
+  },
+  {
+    id: 'anim.fadeHoldEnded', label: 'Crossfade: hold a move that ends mid-blend on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/CharacterAnimator.ts FADE_HOLD_ENDED_ON',
+    hint: 'On: a strike or hit react that reaches its last frame while it is still blending out is held on that frame until the blend ends. Off: the old behaviour, it vanished mid-blend and the whole body jumped in one frame (Showdown hit react into guard, arms about 30 degrees).',
   },
   {
     id: 'anim.hipYawFold', label: 'Posture hip strip folds past 90 degrees on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
@@ -1358,6 +1713,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/crowd/crowdFront.ts CROWD_FORGE_FRONT_ON',
     hint: 'On: the front row of every stand is forge rivals (about 31k triangles each), the five Meshy fans sit behind. Off: the Meshy crowd in every row, no forge body loads. Read when the crowd bakes (next venue).',
   },
+  // BAT-GRIP-2 (2026-11-10): the baseball bat is drawn only while both fists can be on it (modes/baseballBat.ts). NEW numbers.
+  {
+    id: 'baseball.batGripLostM', label: 'Bat hides when the fists are this far apart', def: 0.4, min: 0.25, max: 2, step: 0.05, unit: 'm', group: 'Baseball · bat',
+    source: 'lib/babylon/modes/baseballBat.ts BAT_GRIP_LOST_M',
+    hint: 'The bat is not drawn while the batter fists are further apart than this (the batter coming back to the stance from a run or a strikeout). 2 = never hides: the old behaviour, a bat strung between two far-apart hands.',
+  },
+  {
+    id: 'baseball.batGripBackM', label: 'Bat comes back when the fists are this close', def: 0.3, min: 0.1, max: 0.4, step: 0.05, unit: 'm', group: 'Baseball · bat',
+    source: 'lib/babylon/modes/baseballBat.ts BAT_GRIP_BACK_M',
+    hint: 'A hidden bat is drawn again once the fists close to this. Lower = it appears later in the blend into the stance, with the hands nearer together.',
+  },
   // VENUE-QUALITY v1 (box overlay 2026-10-31, switch-on 2026-11-03)
   {
     id: 'venue.veniceHoopsV1', label: 'Venice sand for 1v1 / 3v3 on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
@@ -1378,6 +1744,979 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'venue.freezeV1', label: 'Freeze static venue meshes on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
     source: 'lib/babylon/scene/venueQualityV1.ts VQ',
     hint: 'On: static venue meshes freeze their world matrices. Off: as before.',
+  },
+  // ── hoops-p06 (1v1 / 3v3 ten-phase pass, phase 6 "flow and pace") ──
+  {
+    id: 'hoops.boardBounceOn', label: 'Board race: the bounce decides (1) / the dice (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/hoops/rebound.ts BOARD_BOUNCE_ON',
+    hint: 'On: a swat, a block or a stalled board goes to the body nearest where the ball comes down (a seal and a jump that is up count). Off: distance plus a 2.6 m random term, as before.',
+  },
+  {
+    id: 'hoops.boardTakeYM', label: 'Board race: the height a board is taken at', def: 2.4, min: 1.2, max: 3.4, step: 0.05, unit: 'm', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/hoops/rebound.ts BOARD_TAKE_Y_M',
+    hint: 'The race is run to the spot where the ball next comes down to this height.',
+  },
+  {
+    id: 'hoops.boardJumpEdgeM', label: 'Board race: a jump that is up is worth', def: 0.5, min: 0, max: 1.5, step: 0.05, unit: 'm', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/hoops/rebound.ts BOARD_JUMP_EDGE_M',
+    hint: 'A body still in his jump when the race is called counts as this much nearer the ball.',
+  },
+  {
+    id: 'hoops.replayCapSec', label: 'Big-play replay: longest on screen', def: 2.5, min: 0, max: 10, step: 0.1, unit: 's', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/court/hoopsMoments.ts REPLAY_CAP_SEC',
+    hint: 'A dunk, block or ankle-breaker replay holds the game at most this long (the window around the moment). 0 = the old 4.8 to 10 s replay.',
+  },
+  // ── hoops-flow (owner 2026-11-12): the 3v3 game clock, and any press skips a replay ──
+  {
+    id: 'hoops.replaySkipOn', label: 'Replay: any press skips it (1) / buttons only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/core/replaySkip.ts REPLAY_SKIP_ON',
+    hint: 'On: during a hoops replay (1v1, 3v3, the 3-point money ball, the dunk and duel cuts) a flick, a trigger, a stick push or a tap on the court skips it and the ball comes back; the press is not also a shot or a move. Off: only a button or d-pad press skips it, as before.',
+  },
+  {
+    id: 'hoops.threeGameSec', label: '3v3 game clock', def: 240, min: 60, max: 600, step: 10, unit: 's', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/modes/threevthreeOvertime.ts THREE_GAME_SEC',
+    hint: 'First to 21 or the leader when this clock runs out (a tie goes to overtime). Read when the game starts. 90 = the old clock.',
+  },
+  {
+    id: 'hoops.rivalSizeUpSec', label: '1v1 rival: sizes you up at the top for', def: 4, min: 0, max: 8, step: 0.1, unit: 's', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/hoops/rivalOffense.ts RIVAL_SIZE_UP_SEC',
+    hint: 'After the check he works you beyond the arc (probe moves, no commitment) this long before he attacks; a probe that beats you or a reach that misses sends him now. 0 = he attacks off the check, as before.',
+  },
+  {
+    id: 'hoops.teamSizeUpSec', label: '3v3 rivals: the first touch sizes up longer by', def: 1.5, min: 0, max: 4, step: 0.1, unit: 's', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/hoops/teamOffense3v3.ts TEAM_SIZE_UP_SEC',
+    hint: 'A fresh possession (not a swing catch) probes this much longer at the top, with one more probe move. The same lever as the 3v3 probe knob, first touch only. 0 = as before.',
+  },
+  {
+    id: 'hoops.handChangeCatchLeadSec', label: 'Hand change: the catching hand reaches early by', def: 0.45, min: 0.06, max: 0.6, step: 0.01, unit: 's', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/anim/ballCarry.ts HAND_CHANGE_CATCH_LEAD_SEC',
+    hint: 'On a dribble hand change the other hand starts to come and meet the ball this long before it catches it, instead of swinging to it in four frames. 0.06 = as before.',
+  },
+  {
+    id: 'hoops.guardHandRestGapSec', label: 'Outside hand at rest: at most one cross per', def: 1.5, min: 0, max: 4, step: 0.1, unit: 's', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/modes/hoopsFlow.ts GUARD_HAND_REST_GAP_SEC',
+    hint: 'Standing guarded, the automatic outside hand crosses the ball no more than once in this long (it crossed about once a second). On the move it is the rule as before. 0 = as before.',
+  },
+  {   // ── hoops-play (owner 2026-11-21: gameplay could still be improved greatly; docs/HOOPS-PLAY-AUDIT.md) ──
+    id: 'hoops.rivalChaseBoardOn', label: '1v1 rival: goes and gets a loose board (1) / holds his seal (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/hoops/boardChase.ts RIVAL_CHASE_BOARD_ON',
+    hint: 'On: while a 1v1 rebound is loose the rival runs to the ball, as every 3v3 body already does. Off: he holds his box-out seal on your miss and crashes at a walk on his own, as before (a quarter of boards sat loose until the 4 s stall teleported both of you).',
+  },
+  {
+    id: 'hoops.introPressPlaysOn', label: 'Opening intro: the press that skips it starts play at once (1) / after the camera hand-over (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · flow and pace',
+    source: 'lib/babylon/court/mount/hoopsBroadcast.ts INTRO_PRESS_PLAYS_ON',
+    hint: 'On: in 1v1 and 3v3 the first press that skips the broadcast intro moves you on the next frame while the camera eases back exactly as before. Off: the game waited for the whole 0.35 s camera hand-over, so the first stick press of every game moved you after 383 ms (later presses 33 ms).',
+  },  // ── hoops-p08 (clean screen and phone budget, docs/HOOPS-AAA-GAP-SHOW.md) ──
+  {
+    id: 'hud.mcSubsWithVoice', label: 'MC subtitles while his voice plays: on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/ui/micSubtitles.ts MC_SUBS_WITH_VOICE',
+    hint: 'Off: a line the MC is saying out loud shows no subtitle (the player can still turn subtitles on with CC; with the voice off the words always show). 1 = every line subtitled, as before.',
+  },
+  {
+    id: 'hud.hintPlays', label: 'Control hint: shown for the first plays', def: 3, min: 0, max: 20, step: 1, unit: 'plays', group: 'Hoops · screen',
+    source: 'lib/babylon/ui/hudHints.ts HINT_PLAYS',
+    hint: 'The one-line control hint shows for this many plays of a mode in a session (a score, a shot or the next ball ends a play), then stops. 0 = always, as before.',
+  },
+  {
+    id: 'venue.halfCourtCrowdCards', label: 'Flat cut-out crowd behind the 1v1 / 3v3 / 3-Point rim: on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts HALF_COURT_CROWD_CARDS',
+    hint: 'Off: the twelve flat crowd cards stand only behind the dunk rim. 1 = also behind the half-court rim at Venice, as before.',
+  },  {
+    id: 'perf.phoneInkTrim', label: 'Phone: no ink line on hidden body parts (1) / every part (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/phoneCasters.ts PHONE_INK_TRIM',
+    hint: 'On a phone the contour line skips the eyes, the shoe soles, the socks and the accessories (each is inside a bigger part). Two draws a part. 0 = every part inked, as before.',
+  },
+  {
+    id: 'perf.phoneSockCast', label: 'Phone: socks cast a shadow (1) / not (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/phoneCasters.ts PHONE_SOCK_CAST',
+    hint: 'On a phone the sock under the shoe stays out of the shadow map (its shadow is inside the leg). 1 = it casts, as before.',
+  },
+  {
+    id: 'perf.phoneFarPropTex', label: 'Phone: parked bus, sedan and ball texture size (half court)', def: 512, min: 256, max: 1024, step: 256, unit: 'px', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/phoneTextureCap.ts PHONE_FAR_PROP_MAX',
+    hint: 'In 1v1, 3v3 and 3-Point on a phone the far parked bus and sedan and the ball (24 cm: never 512 px on a phone) upload their maps at this edge. 1024 = as before.',
+  },  {
+    id: 'perf.propMergeOn', label: 'Venue props: one draw per material per model (1) / per part (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/VenueProps.ts PROP_MERGE_ON',
+    hint: 'A prop model whose parts share a material (the far pier: fifteen parts, two materials) is drawn as one mesh per material. Same picture. 0 = one draw per part, as before.',
+  },  {
+    id: 'venue.veniceLookV2', label: 'Venice hub: fences, benches, light poles, name boards, lit grounds (1) / V1 look (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/courtsDressing.ts VENICE_LOOK_V2',
+    hint: 'The park furniture round the four courts (one draw each: merged fences and posts, thin-instanced benches and poles, one board atlas) and PBR grounds and sea. 0 = V1, with its floating name signs.',
+  },  {
+    id: 'venue.veniceLife', label: 'Venice hub: gulls, and watchers at the run on desktop (1) / an empty park (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubLife.ts VENICE_LIFE',
+    hint: 'A few gulls over the sea (one thin-instanced draw; a phone flies half) and, on desktop and up only, people standing at Court 2 and by the other courts (the shipped crowd bodies). A phone gets no people: its crowd policy is cut-out cards. 0 = V1, an empty park.',
+  },  {
+    id: 'venue.venicePhoneWatchers', label: 'Venice hub: a few real people at the courts on a phone (1) / gulls only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubLife.ts VENICE_PHONE_WATCHERS',
+    hint: 'V2 (owner 2026-11-18): six real baked-animation people (the crowd bodies, never its cut-out cards) on a phone: four at the run, two by Court 1. 0 = a phone gets the gulls only.',
+  },  {
+    id: 'venue.veniceCourtLife', label: 'Venice hub: people shooting around and a jogger (1) / empty courts (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/courtLife.ts VENICE_COURT_LIFE',
+    hint: 'V2, desktop and up: a shooter and a rebounder on Court 4 and on Court 1, and a jogger on the bike path. Shipped hoops clips; the ball arcs to the rim. A phone gets none (measured over its draw budget). 0 = no court life.',
+  },  {
+    id: 'venue.veniceCamCollide', label: 'Venice hub: the camera keeps out of poles, boards, palms, the boardwalk (1), the fences too (2) / passes through (0)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/courtsDressing.ts VENICE_CAM_COLLIDE',
+    hint: 'V2: one invisible proxy of the park\'s solids and name boards that the shared camera\'s own occlusion probe pulls in on. No camera distance or lag changes. 2 adds the chain-link fences. Ships at 0 (reverted): the director\'s pull-in jumped 3.9 m in a frame to straight overhead at the boardwalk row, and swung off the player at a fence; easing it is a shared-camera change for the owner.',
+  },  {
+    id: 'venue.veniceSound', label: 'Venice hub: beach bed, far games, the run, footsteps (1) / the harness crowd bed only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubSound.ts VENICE_SOUND',
+    hint: 'The ocean bed, dribbles and shots from pickup games down the beach, the run cheering now and then near Court 2, and your steps (concrete vs sand). Through SoundKit: mute and volume apply. 0 = V1 (the mood crowd bed on first input).',
+  },  {
+    id: 'venue.veniceSolids', label: 'Venice hub: hoops, fences, benches, poles, palms and the boardwalk row are solid (1) / walk through (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubSolids.ts VENICE_SOLIDS',
+    hint: 'Block pieces for the props round the courts (the movement sim\'s own wall rule; no movement number changes). The walk-up side of each fence stays open. 0 = V1, where the player walked through them.',
+  },  {
+    id: 'venue.walkupV2', label: 'Venice hub: the card on the court or in its ring, after a short dwell (1) / a 28 m box round the court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubSolids.ts WALKUP_V2',
+    hint: 'The court card comes up when you stand on the court or in its gold ring for a quarter second, and stays until you are a metre past. 0 = V1 (anywhere in a box round the court, behind its fence too, at once).',
+  },  {
+    id: 'venue.veniceWayfinding', label: 'Venice hub: first-visit hint, mini-map, Enter / X / Y on the card (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubUi.ts VENICE_WAYFINDING',
+    hint: 'A one-time line saying what to do, a small north-up map of the four courts with you on it, and keys for the card (Enter or X plays, Y plays with your party). 0 = V1.',
+  },  {
+    id: 'venue.storyDoor', label: 'Venice hub: the story gate east of the courts (1) / no gate (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/storyDoor.ts VENICE_STORY_DOOR',
+    hint: 'A stone gate on the sand east of the courts: step into its ring and the card opens the story; the story says Back to Venice and lands you at the gate. 0 = no gate and no card.',
+  },  {
+    id: 'story.endCard', label: 'Story: the end card when a chapter finishes (1) / straight into the hub (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/story/progress.ts STORY_END_CARD',
+    hint: 'When a chapter ends, a card says what it gave you and what comes next (or to be continued), with Keep exploring and the way out. 0 = the chapter ends straight into the hub, as before.',
+  },  {
+    id: 'story.foeFallBack', label: 'Story: a foe that falls out of the world goes back to its spawn (1) / falls for ever (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/world/story/runtime.ts STORY_FOE_FALL_BACK',
+    hint: 'A camp monster or boss knocked off an edge is put back where it spawned, so the camp can still be cleared. 0 = it falls for ever and the camp never clears, as before.',
+  },  {
+    id: 'story.shutGateLine', label: 'Story: a hub gate that leads nowhere yet says so on the objective line (1) / says nothing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/story/progress.ts STORY_SHUT_GATE_LINE',
+    hint: 'In free roam, standing in a gate with no chapter behind it, the objective line reads This gate is still asleep. 0 = nothing on screen, as before.',
+  },  {
+    id: 'story.showDraftTags', label: 'Story: show the PLACEHOLDER and DRAFT tags for review (1) / players see plain words (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/story/shown.ts STORY_SHOW_DRAFT_TAGS',
+    hint: 'The data keeps its PLACEHOLDER and DRAFT marks. At 0 players see the words plainly, with no tag or tag chip on the HUD, the dialogue box, the start screen or the end card. 1 = shown, for the owner to review the drafts.',
+  },  {
+    id: 'story.startProgress', label: 'Story: the start screen shows where you are and Continue (1) / Start and chapter 1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/story/progress.ts STORY_START_PROGRESS',
+    hint: 'The start screen names the chapter and the step you stopped at, and its button says Continue (or Explore the hub once every chapter is played). 0 = Start and the first chapter title, as before.',
+  },  {
+    id: 'venue.coastDoor', label: 'Venice hub: the boat to the coast at the landing (1) / no boat (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/coastDoor.ts VENICE_COAST_DOOR',
+    hint: 'A jetty and a boat west of the courts: step into its ring and the card takes the boat to the Coast and Islands; coming back lands you at the boat. 0 = no boat and no card.',
+  },  {
+    id: 'venue.deferScenery', label: 'Venice hub: paint and far scenery after you can move (1) / during the load (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/courtsView.ts VENICE_DEFER_SCENERY',
+    hint: 'The hub loads the courts in their plain colour and you first; the painted courts, the palms and the boardwalk row arrive once you can walk. 0 = all of it during the load, as V1.',
+  },  {
+    id: 'perf.veniceSharedCourt', label: 'Venice hub: one court mesh for the four courts (1) / one per court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/courtsView.ts VENICE_SHARED_COURT',
+    hint: 'The hub draws one court mesh at all four courts. Same picture. 0 = a mesh, material and detail map per court, as the prototype did (about 4 MB more on a phone, measured).',
+  },  {
+    id: 'perf.sharedGroundOn', label: 'Venice boardwalk: shared ground and sign materials (1) / one per plane (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts SHARED_GROUND_ON',
+    hint: 'The tiled grounds share one painted tile per kind (tiling in the UVs) and the sands one grain; the aprons, sands, seas, surf strips, posts and flags are one mesh each. Same picture. 0 = a texture copy, a material and a draw per plane, as before.',
+  },  {
+    id: 'perf.phoneRailBodies', label: 'Phone: people on the boardwalk rail', def: 2, min: 0, max: 5, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts PHONE_RAIL_BODIES',
+    hint: 'On a phone the half-court Venice rail (1v1, 3v3, 3-Point) keeps this many of its five onlookers, spread along it (two: the ends). Each is nine draw parts and about 10 MB of maps. 5 = all five, as before.',
+  },  {
+    id: 'perf.coveredSkyOff', label: 'Phone: drop the backdrop dome the court sky covers (1) / keep it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/NexusVenue.ts COVERED_SKY_OFF',
+    hint: 'On a phone the basketball courts drop the look stack backdrop dome and ring: the venue own opaque sky sphere sits inside them and hides them completely. Same picture. 0 = kept, as before.',
+  },
+  // ── lane/hoops-perf (owner 2026-11-12: join each body into one mesh; cut the heap churn) ──
+  {
+    id: 'perf.meterWgslOn', label: 'WebGPU try: the shot meter drawn by its WebGPU shader (1) / not drawn (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/ShotMeter3D.ts METER_WGSL_ON',
+    hint: 'Only under the owner WebGPU try (?engine=webgpu). 1 = the 3D shot meter has a WebGPU version of its shader. 0 = as before (missing under WebGPU). WebGL is the same either way.',
+  },
+  {
+    id: 'perf.bodyMergeOn', label: 'Bodies: parts drawn by a few meshes (1 phone, 2 every tier) / one mesh per part (0)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts BODY_MERGE_ON',
+    hint: 'Every mode: once a body holds still, its parts that the renderer treats alike share one mesh (one sub-mesh per part, the same shaders, draw order and ink). Any change puts the parts back that frame. Same picture, fewer active meshes. 1 = the phone tier (measured identical there), 2 = every tier, 0 = one mesh per part, as before.',
+  },
+  // ── lane/hoops-followups (coordinator 2026-11-18: the 3v3 worst frame after the body merge was the first shadow bake at tip-off) ──
+  {
+    id: 'perf.shadowBakeAtStart', label: 'Phone shadows: the first bake at the START press (1) / after its full warm-up (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/ShadowCache.ts SHADOW_BAKE_AT_START',
+    hint: 'Every mode on the phone tier. The shadow cache watches the scene for a second after loading, then bakes the still scenery once. Pressing START before that second is up used to leave about a second of play drawing every shadow each frame, then the bake mid-play (the 3v3 worst frame). 1 = the press ends the watch and the bake happens on the first frame of play, under the intro camera. 0 = as before.',
+  },
+  // ── lane/kit-mac-jobs (owner 2026-11-18: the clothes look poofy; the two Blender jobs, the one-piece short and the new jerseys) ──
+  {
+    id: 'kit.onePieceShorts', label: 'Kit body short: one piece, fitted (1) / three pieces, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
+    source: 'lib/babylon/core/kitGarmentSet.ts ONE_PIECE_SHORTS',
+    hint: 'The kit bodies wear the one-piece court short made in Blender (a real crotch, fitted to the legs and seat) in place of the three-piece short whose legs crossed into each other. Applies to the next body loaded. 0 = the three-piece short.',
+  },
+  {
+    id: 'kit.newJerseys', label: 'Kit body tops: the new basketball and football jerseys (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
+    source: 'lib/babylon/core/sportKitDefaults.ts NEW_JERSEYS',
+    hint: 'The kit bodies carry the basketball jersey (the basketball modes default top) and the football jersey (in place of the Meshy football pack), both cut from the free MakeHuman tees and fitted close. Applies to the next body loaded. 0 = the tops as before.',
+  },
+  // ── hoops-p09 (1v1 / 3v3 phase 9 "one rulebook": the play audit's sinkers 2 to 6 and 10) ──
+  {
+    id: 'hoops.skillShotOn', label: 'Shots: the release decides (1) / a rate and a draw (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts SKILL_SHOT_ON',
+    hint: 'On: a release inside the green goes in and one outside it misses; the contest and the distance shrink the green. Off: the grade sets a make rate and the ring draws, as before.',
+  },
+  {
+    id: 'hoops.jumpGreenScale', label: 'Jump shot green: share of the old width', def: 1, min: 0.5, max: 1, step: 0.01, unit: 'x', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts JUMP_GREEN_SCALE',
+    hint: 'The jumper and fadeaway green is this share of its old width. Ships at 1 (as before). The proposal to try: 0.62, about 70 ms on an open jumper. Finishes keep their own bars.',
+  },
+  {
+    id: 'hoops.freeFinishContest', label: 'Finish: goes in untimed below this contest', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts FREE_FINISH_CONTEST',
+    hint: 'With the release deciding: a layup or other finish nobody is contesting this much goes in however it was timed. 0 = every finish needs the green.',
+  },
+  {
+    id: 'hoops.finishContestNarrow', label: 'Finish: a full contest narrows its green by', def: 0.5, min: 0, max: 0.8, step: 0.05, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts FINISH_CONTEST_NARROW',
+    hint: 'With the release deciding: a contested layup or other finish has a narrower green, by this share at a full contest. 0 = only the meter narrowing.',
+  },
+  {
+    id: 'hoops.aiSharedShotOn', label: 'AI shoots on the same meter (1) / its own table (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts AI_SHARED_SHOT_ON',
+    hint: 'On: the 1v1 rival, the 3v3 rivals and your 3v3 teammates release on your meter with a hand per level, and the same rule decides. Off: their own make tables, as before.',
+  },
+  {
+    id: 'hoops.aiTimingRookieMs', label: 'AI hand: ROOKIE timing spread', def: 100, min: 10, max: 150, step: 1, unit: 'ms', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts AI_TIMING_ROOKIE_MS',
+    hint: 'How far off the green centre a ROOKIE release lands, typically (one standard deviation). Bigger = misses more.',
+  },
+  {
+    id: 'hoops.aiTimingProMs', label: 'AI hand: PRO timing spread', def: 71, min: 10, max: 150, step: 1, unit: 'ms', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts AI_TIMING_PRO_MS',
+    hint: 'The same for PRO (also staked, ranked and head-to-head runs).',
+  },
+  {
+    id: 'hoops.aiTimingEliteMs', label: 'AI hand: ELITE timing spread', def: 52, min: 10, max: 150, step: 1, unit: 'ms', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts AI_TIMING_ELITE_MS',
+    hint: 'The same for ELITE.',
+  },
+  {
+    id: 'hoops.aiTimingMateMs', label: 'AI hand: your 3v3 teammates timing spread', def: 71, min: 10, max: 150, step: 1, unit: 'ms', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts AI_TIMING_MATE_MS',
+    hint: 'The same for your 3v3 teammates, at every difficulty.',
+  },
+  {
+    id: 'hoops.moveReadOn', label: 'Moves and fakes: read the man (1) / a roll (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts MOVE_READ_ON',
+    hint: 'On: a dribble move, the jab, the pump fake, the pass fake and off the head beat him only when he is off balance, coming at you or moving the wrong way (no roll); a set man holds. Off: the odds and the roll, as before.',
+  },
+  {
+    id: 'hoops.moveLeanMps', label: 'Read: moving the wrong way faster than', def: 0.6, min: 0.2, max: 2, step: 0.05, unit: 'm/s', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts MOVE_LEAN_MPS',
+    hint: 'A defender moving across you this fast, the other way from the move, is beaten by it.',
+  },
+  {
+    id: 'hoops.moveCommitMps', label: 'Read: coming at you faster than', def: 1.4, min: 0.5, max: 4, step: 0.05, unit: 'm/s', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts MOVE_COMMIT_MPS',
+    hint: 'A defender coming at you this fast has committed: a move, a jab or a pump fake beats him.',
+  },
+  {
+    id: 'hoops.passFakeLaneCos', label: 'Pass fake: he bites when this square to the lane', def: 0.6, min: 0.2, max: 1, step: 0.05, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts PASS_FAKE_LANE_COS',
+    hint: 'With the read on: a pass fake moves a defender who stands at least this squarely in the lane to the man you showed.',
+  },
+  {
+    id: 'hoops.gatherCloseoutOn', label: 'AI closes out on a jump shot gather (1) / holds (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts GATHER_CLOSEOUT_ON',
+    hint: 'On: after his reaction time (ROOKIE 420, PRO 220, ELITE 120 ms) the man on you steps up when you gather for a jumper. Off: he holds his arm length spot, as before.',
+  },
+  {
+    id: 'hoops.gatherCloseoutM', label: 'Closeout on the gather: steps up to', def: 0.8, min: 0.4, max: 1.4, step: 0.05, unit: 'm', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts GATHER_CLOSEOUT_M',
+    hint: 'How far off the shooter the closeout on the gather finishes.',
+  },
+  {
+    id: 'hoops.pressFloorOn', label: 'Dunk press never pays less than no press (1) / old table (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · one rulebook',
+    source: 'lib/babylon/hoops/rulebook.ts PRESS_FLOOR_ON',
+    hint: 'On: a showtime flush or a trick dunk pressed at the wrong moment goes in at least as often as not pressing. Off: early 42, late 50 against 70 untimed, as before.',
+  },
+  // ── hoops-sound (phase 11a, 2026-11-12): recorded CC0 sound beside the synths, the dribble heard, the pass heard ──
+  {
+    id: 'hoops.sampleSfxOn', label: 'Recorded sounds on (1) / synth only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/samples.ts SAMPLE_SFX_ON',
+    hint: 'On: in 1v1, 3v3 and 3-Point the swish, rim, squeak, cheer, crowd bed, dribble and catch play CC0 recordings. Off: every sound is the synth, as before.',
+  },
+  {
+    id: 'hoops.dribbleSoundOn', label: 'Ball on the floor is heard (1) / silent (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/dribbleSound.ts DRIBBLE_SOUND_ON',
+    hint: 'On: the ball is heard each time it hits the floor: every dribble (yours and the AI), a bounce pass, a rebound. Off: silent, as before.',
+  },
+  {
+    id: 'hoops.dribbleSoundVol', label: 'Dribble: volume', def: 0.6, min: 0, max: 1.5, step: 0.05, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/dribbleSound.ts DRIBBLE_SOUND_VOL',
+    hint: 'Your dribble at a full speed bounce. A softer bounce plays quieter, a hard pound louder.',
+  },
+  {
+    id: 'hoops.dribbleSoundAiK', label: 'Dribble: AI handlers share', def: 0.5, min: 0, max: 1, step: 0.05, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/dribbleSound.ts DRIBBLE_SOUND_AI_K',
+    hint: 'An AI dribble as a share of yours, so your ball stays the one you hear.',
+  },
+  {
+    id: 'hoops.passCatchSoundOn', label: 'Pass is heard in the hands (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/dribbleSound.ts PASS_CATCH_SOUND_ON',
+    hint: 'On: a 3v3 pass is heard in the hands when it is caught. Off: no catch sound, as before.',
+  },
+  {
+    id: 'hoops.passCatchVol', label: 'Catch: volume', def: 0.7, min: 0, max: 1.5, step: 0.05, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/dribbleSound.ts PASS_CATCH_VOL',
+    hint: 'How loud a caught pass is.',
+  },
+  // ── hoops-items (2026-11-18): three sound leftovers of hoops-sound, each NEW, its off value the sound as before (audio/hoopsSfx.ts)
+  {
+    id: 'hoops.passThrowQuietOn', label: 'Pass: no menu click on the throw (1) / the click as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/hoopsSfx.ts PASS_THROW_QUIET_ON',
+    hint: 'On: a 3v3 pass is heard only in the hands that catch it (and a sling pass whooshes). Off: the throw plays the menu click, as before.',
+  },
+  {
+    id: 'hoops.driftSqueakOn', label: 'Drift: a shoe squeak (1) / the net swish as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/hoopsSfx.ts DRIFT_SQUEAK_ON',
+    hint: 'On: the DRIFT slide squeaks like the hardest cut. Off: it plays the net swish, as before.',
+  },
+  {
+    id: 'hoops.glassSoundOn', label: 'Backboard kiss: its own sound (1) / the floor thud as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/hoopsSfx.ts GLASS_SOUND_ON',
+    hint: 'On: a banked ball off the glass sounds like a ball on a board. Off: it plays the body-on-the-floor thud, as before.',
+  },
+  // ── hoops-builder (owner 2026-11-12): what the five hoops ratings and the playing height change, casual runs only. Every band is
+  //    the change at rating 90 (at 40 it moves the other way by a quarter of it); rating 50 is today at any band, and 0 = no effect.
+  {
+    id: 'hoops.ratingsOn', label: 'Hoops ratings change play (1) / everyone plays the same (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATINGS_ON',
+    hint: 'Off: every athlete plays the standard numbers in every run, exactly as before the builder. Ranked, staked, arena, challenge and online runs are always standard.',
+  },
+  {
+    id: 'hoops.rateSpeedBand', label: 'Speed 90: top speed and first step plus', def: 0.06, min: 0, max: 0.15, step: 0.01, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_SPEED_BAND',
+    hint: 'Share added to top speed (6.4 m/s) and acceleration at Speed 90.',
+  },
+  {
+    id: 'hoops.rateHandleBand', label: 'Handle 90: handle points over the standard 50', def: 20, min: 0, max: 40, step: 1, unit: '', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_HANDLE_BAND',
+    hint: 'The handle the moves read at Handle 90 is 50 plus this: each point is 0.0052 s more combo window and a tighter dribble. Moves stay unlocked for everyone.',
+  },
+  {
+    id: 'hoops.rateReadBand', label: 'Handle 90: lean needed to beat a man, minus', def: 0.15, min: 0, max: 0.4, step: 0.01, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_READ_BAND',
+    hint: 'Share taken off the moving-the-wrong-way line (0.6 m/s) a move needs at Handle 90.',
+  },
+  {
+    id: 'hoops.rateGreenBand', label: 'Shooting 90: jump shot green wider by', def: 0.1, min: 0, max: 0.25, step: 0.01, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_GREEN_BAND',
+    hint: 'Share added to the jump shot green at Shooting 90 (casual runs only).',
+  },
+  {
+    id: 'hoops.rateFinishBand', label: 'Finishing 90: contest on a finish minus', def: 0.15, min: 0, max: 0.4, step: 0.01, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_FINISH_BAND',
+    hint: 'Share taken off the contest a defender puts on a layup or a dunk at Finishing 90.',
+  },
+  {
+    id: 'hoops.rateSlideBand', label: 'Defense 90: slide speed plus', def: 0.06, min: 0, max: 0.15, step: 0.01, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_SLIDE_BAND',
+    hint: 'Share added to the defensive slide at Defense 90.',
+  },
+  {
+    id: 'hoops.rateStealReachBand', label: 'Defense 90: steal reach plus', def: 0.05, min: 0, max: 0.15, step: 0.01, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_STEAL_REACH_BAND',
+    hint: 'Share added to the hero poke range (1.6 m) at Defense 90.',
+  },
+  {
+    id: 'hoops.rateBlockReachM', label: 'Defense 90: block reach plus', def: 0.04, min: 0, max: 0.12, step: 0.01, unit: 'm', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts RATE_BLOCK_REACH_M',
+    hint: 'Metres added to the block reach at Defense 90.',
+  },
+  {
+    id: 'hoops.heightReachMPerIn', label: 'Playing height: reach per inch over the standard', def: 0.015, min: 0, max: 0.04, step: 0.001, unit: 'm', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts HEIGHT_REACH_M_PER_IN',
+    hint: 'Metres of reach (the hero block reach and his release height against a block) per inch of playing height over the standard frame; under it, the same off.',
+  },
+  {
+    id: 'hoops.heightLookPerIn', label: 'Playing height: drawn taller per inch over the standard', def: 0.01, min: 0, max: 0.01, step: 0.001, unit: 'x', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts HEIGHT_LOOK_PER_IN',
+    hint: 'How much bigger the hero is drawn per inch of playing height (6ft 8 at 104 percent, 6ft 0 at 96). Drawing only, casual runs only. 0 = the standard body.',
+  },
+  // ── hoops-gather G1 (owner 2026-11-12, "good gathers and pick ups"; docs/HOOPS-GATHER-ESCAPE-PLAN.md): the pick-up reads the bounce ──
+  {
+    id: 'hoops.pickupReadOn', label: 'Pick-up reads the bounce (1) / takes it where it is (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_READ_ON',
+    hint: 'On: a shot pressed while the ball is low keeps it on its bounce and the hand goes down to meet it. Off: the ball flies up to a still hand, as before.',
+  },
+  {
+    id: 'hoops.pickupWaitMaxSec', label: 'Pick-up: longest wait for the bounce', def: 0.2, min: 0.05, max: 0.35, step: 0.01, unit: 's', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_WAIT_MAX_SEC',
+    hint: 'The most the hand waits for a low ball to come up before it takes it as before.',
+  },
+  {
+    id: 'hoops.pickupReachM', label: 'Pick-up: hand goes down to meet it by', def: 0.3, min: 0, max: 0.5, step: 0.01, unit: 'm', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_REACH_M',
+    hint: 'How far under the dribbling palm the hand reaches to meet the rising ball.',
+  },
+  {
+    id: 'hoops.pickupRateMax', label: 'Pick-up: last bounce up to this much faster', def: 2, min: 1, max: 3, step: 0.1, unit: 'x', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_RATE_MAX',
+    hint: 'A harder last dribble so a low ball meets the hand inside the wait.',
+  },
+  {
+    id: 'hoops.pickupRateFloorHz', label: 'Pick-up: at speed, count that from at least', def: 2, min: 0, max: 3, step: 0.1, unit: 'Hz', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_RATE_FLOOR_HZ',
+    hint: 'At a drive or a sprint the bounce slows to one a stride, so a low ball could not be met in time and was yanked up. 0 = count from that slow bounce (as at G2).',
+  },
+  {
+    id: 'hoops.pickupTopGapM', label: 'Pick-up: take it at once within', def: 0.1, min: 0, max: 0.3, step: 0.01, unit: 'm', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_TOP_GAP_M',
+    hint: 'A ball this close to the top of its bounce is taken at once.',
+  },
+  {
+    id: 'hoops.pickupContactM', label: 'Pick-up: taken when the ball is this close to the palm', def: 0.04, min: 0, max: 0.15, step: 0.01, unit: 'm', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_CONTACT_M',
+    hint: 'How near the palm (past the ball\'s radius) the rising ball must be to be taken.',
+  },
+  {
+    id: 'hoops.pickupOverrunSec', label: 'Pick-up: extra time to rise to the hand', def: 0.1, min: 0, max: 0.2, step: 0.01, unit: 's', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts PICKUP_OVERRUN_SEC',
+    hint: 'When the hand did not get all the way down, the ball rises on to it for at most this long.',
+  },
+  {
+    id: 'hoops.releaseSnapEaseSec', label: 'Release: wrist snap ease', def: 0.03, min: 0.01, max: 0.15, step: 0.01, unit: 's', group: 'Hoops · gathers',
+    source: 'lib/babylon/anim/ballCarry.ts RELEASE_SNAP_EASE_SEC',
+    hint: 'How smoothly the shooting wrist snaps through at the release. 0.03 = as before (it turns about 58 deg in one frame).',
+  },
+  {
+    id: 'hoops.bufferFreshPressOn', label: 'Shot press: only a new press waits out a move (1) / a held one too (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/pressBuffer.ts BUFFER_FRESH_PRESS_ON',
+    hint: 'On: a pump fake holds; press again to step through. Off (as before): the press that made the pump is replayed when it ends, so every pump steps through at once.',
+  },
+  {
+    id: 'hoops.pumpBallHandOn', label: 'Pump fake: the ball stays in the hands (1) / back to the dribble at once (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/pumpHold.ts PUMP_BALL_HAND_ON',
+    hint: 'On: the ball stays in the hands while the pump plays, and the step-through takes it from there. Off (as before): the dribble restarts the frame after the pump and the ball drops loose.',
+  },
+  {
+    id: 'hoops.escapeReadOn', label: 'Step-back escape reads the man (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts ESCAPE_READ_ON',
+    hint: 'On: a step-back beats a man on his heels or off balance (he is late), never a set man or one coming at you. Off: as before.',
+  },
+  {
+    id: 'hoops.escapeRead3v3On', label: '3v3 step-back reads the man, his backpedal runs on (1) / reads nobody, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts ESCAPE_READ_3V3_ON',
+    hint: 'On: in 3v3 a step-back beats a man on his heels or off balance like 1v1, and he carries the backpedal he was in before he recovers. Off: as before.',
+  },
+  {
+    id: 'hoops.escapeLateCarry', label: '3v3 step-back: a beaten man carries this share of his speed', def: 0.7, min: 0, max: 1, step: 0.05, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts ESCAPE_LATE_CARRY',
+    hint: 'Through the late window the man the 3v3 step-back beat keeps backpedalling at this share of his speed. 0 = he brakes at once and stands.',
+  },
+  {
+    id: 'hoops.trapReadOn', label: 'Trap: a cross splits an open gap, is stripped on the closed side (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts TRAP_READ_ON',
+    hint: 'On: a crossover in a double team splits the two men when a body fits between them, and is a steal thrown into a man on the closed side (the owner rule). Off: as before.',
+  },
+  {
+    id: 'hoops.escapeLateSec', label: 'Escape: a beaten man is late by', def: 0.7, min: 0.1, max: 1, step: 0.05, unit: 's', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts ESCAPE_LATE_SEC',
+    hint: 'How long a defender who bit stays where the escape left him before he recovers.',
+  },
+  {
+    id: 'hoops.trapGapMinM', label: 'Trap: extra room a split needs', def: 0, min: 0, max: 1, step: 0.05, unit: 'm', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts TRAP_GAP_MIN_M',
+    hint: 'Beyond the room a body needs to pass between the two trappers (2.2 m apart). Tighter than that, the trap is shut.',
+  },
+  {
+    id: 'hoops.escapeStripReachM', label: 'Trap: a cross into a man this close is stripped', def: 1.5, min: 0.8, max: 2.2, step: 0.05, unit: 'm', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts ESCAPE_STRIP_REACH_M',
+    hint: 'A crossover thrown toward a trapper inside this, with the gap shut, is a steal (the owner rule).',
+  },
+  {
+    id: 'hoops.trapSqueezeOn', label: 'Trap: the handler can squeeze between the two men (1) / the full body standoff (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts TRAP_SQUEEZE_ON',
+    hint: 'On: a split lets the handler shoulder through two trappers about 1.6 m apart. Off: they must be 2.2 m apart.',
+  },
+  {
+    id: 'hoops.trapSqueezeM', label: 'Trap squeeze: body to body through the gap', def: 0.8, min: 0.55, max: 1.1, step: 0.05, unit: 'm', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts SQUEEZE_STANDOFF_M',
+    hint: 'How close the handler passes each trapper on a split (the trap must be twice this apart).',
+  },
+  {
+    id: 'hoops.trapSqueezeSec', label: 'Trap squeeze: lasts', def: 0.6, min: 0.2, max: 1.2, step: 0.05, unit: 's', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/escapeRead.ts SQUEEZE_SEC',
+    hint: 'How long after the split cross the handler can slip between the two men.',
+  },
+  {
+    id: 'hoops.dunkGatherOn', label: 'Drive dunk: gather the ball, then go up (1) / up on the press (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/dunkGather.ts DUNK_GATHER_ON',
+    hint: 'On: the press gathers the last dribble into the hands, then the plant and the take-off. Off: up on the press, the ball flown to the palm.',
+  },
+  {
+    id: 'hoops.dunkGatherMaxSec', label: 'Drive dunk: longest gather before the take-off', def: 0.3, min: 0.1, max: 0.5, step: 0.05, unit: 's', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/dunkGather.ts DUNK_GATHER_MAX_SEC',
+    hint: 'The take-off waits for the ball at most this long after the press.',
+  },
+  {
+    id: 'hoops.pumpEndsDribbleOn', label: 'Pump fake ends the dribble (1) / dribble again after (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/hoops/response/pumpHold.ts PUMP_ENDS_DRIBBLE_ON',
+    hint: 'On: after a pump the ball stays in the hands and the feet are set: shoot, pass or step through. Off: the dribble comes back when the pump ends.',
+  },
+  {
+    id: 'hoops.comboDunkOn', label: 'Euro step and hop step can end in a dunk (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · gathers',
+    source: 'lib/babylon/core/ComboFinish.ts COMBO_DUNK_ON',
+    hint: 'On: the turbo held, fast, and the last step inside dunk range, the euro or the hop takes off into a dunk. Off: they end in a layup or floater, as before.',
+  },
+  {
+    id: 'hoops.comboDunkMinMps', label: 'Footwork dunk: fastest drive needed', def: 3.4, min: 2, max: 6, step: 0.1, unit: 'm/s', group: 'Hoops · gathers',
+    source: 'lib/babylon/core/ComboFinish.ts COMBO_DUNK_MIN_MPS',
+    hint: 'How fast the drive must be at the press for a euro or hop to become a dunk.',
+  },
+  // ── lane/kit-tight (owner 2026-11-18: "make the clothes appear to be skin tight and not baggy ... right now it looks poofy") ──
+  {
+    id: 'kit.inseamShade', label: 'One-piece short: darker inseam panel (0 = none)', def: 0.55, min: 0, max: 1, step: 0.05, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/inseamShade.ts INSEAM_SHADE',
+    hint: 'How much darker the cloth between the legs is, so its stretch in a stride reads as a gusset panel. 0 = as before (no panel).',
+  },
+  {
+    id: 'kit.layerGap', label: 'Shorts kept under the top (metres; 0 = off)', def: 0, min: 0, max: 0.03, step: 0.001, unit: 'm', group: 'Kit · fit',
+    source: 'lib/babylon/core/fitTight.ts LAYER_GAP',
+    hint: 'Where the top covers the shorts, the shorts are held at least this far under it, so they never show through the top. 0 = as before (ships 0); 0.006 removes the dark marks on the new jersey lower back.',
+  },
+  {
+    id: 'kit.setLiftScale', label: 'New garments: lift off the body (share of today)', def: 0.5, min: 0, max: 1, step: 0.05, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/fitTight.ts SET_LIFT_SCALE',
+    hint: 'Only the Blender-made one-piece short and new jerseys. 1 = today (13 mm tops, 20 mm shorts, plus the edge flare). Lower sits them closer to the body.',
+  },
+  {
+    id: 'kit.fitTightness', label: 'Clothes fit: as before (0) to skin-tight (1)', def: 0, min: 0, max: 1, step: 0.05, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/fitTight.ts FIT_TIGHTNESS',
+    hint: 'How close the worn tee and shorts sit on the body. 0 = as before (about 3 cm off the skin). 1 = 8 mm off it everywhere but the hems, cuffs and leg openings.',
+  },
+  // ── coast-islands (2026-11-18, NEW): the Coast & Islands zone, phase A (docs/COAST-ISLANDS-PLAN.md). New behaviour only: no
+  //    shipped number moves. coast.streamOn 0 is the measuring control (every piece at full detail), not a way to play.
+  {
+    id: 'coast.streamOn', label: 'Coast zone: stream the 64 m pieces (1) / draw every piece in full (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneView.ts COAST_STREAM_ON',
+    hint: 'On: fine ground and every prop only round you, coarse ground and the tall props further out. Off: everything in full, the phone budget control.',
+  },
+  {
+    id: 'coast.streamFull', label: 'Coast zone: full-detail ring (pieces)', def: 1, min: 0, max: 3, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneLayout.ts COAST_STREAM_FULL',
+    hint: 'How many 64 m pieces out from yours are drawn in full. 1 = the 3 by 3 round you (the phone plan).',
+  },
+  {
+    id: 'coast.streamLod', label: 'Coast zone: low-detail ring (pieces)', def: 2, min: 0, max: 5, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneLayout.ts COAST_STREAM_LOD',
+    hint: 'Out to this many pieces the ground is coarse and only palms and sea stacks stand. 2 = the 5 by 5 (the phone plan).',
+  },
+  {
+    id: 'coast.streamKeep', label: 'Coast zone: keep a piece this far past its ring', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneLayout.ts COAST_STREAM_KEEP',
+    hint: 'Hysteresis: a piece drops its detail only this many pieces after leaving its ring, so walking along an edge does not flicker.',
+  },
+  {
+    id: 'coast.deepWaterTurnBack', label: 'Coast zone: deep water turns you back (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneWorld.ts COAST_DEEP_WATER_TURN_BACK',
+    hint: 'A jump that ends over water deeper than you can wade puts you back where you could stand. Off = the raw movement sim, for probes.',
+  },
+  // ── coast-b (2026-11-18, NEW): the Coast zone, phase B — the partner, the creatures, the log. No shipped number moves.
+  {
+    id: 'coast.partnerOn', label: 'Coast zone: one partner walks with you (1) / you walk alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zonePartner.ts COAST_PARTNER_ON',
+    hint: 'Your Adventure partner follows you through the zone (a player with none gets the default creature on loan). Off = phase A.',
+  },
+  {
+    id: 'coast.partnerCatchupM', label: 'Coast zone: partner catches up past', def: 24, min: 8, max: 64, step: 1, unit: 'm', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zonePartner.ts COAST_PARTNER_CATCHUP_M',
+    hint: 'Left this far behind (you outrun it on a long sprint), the partner reappears a few steps behind you on your path.',
+  },
+  {
+    id: 'coast.partnerStuckSec', label: 'Coast zone: a blocked partner comes back after', def: 1, min: 0.3, max: 5, step: 0.1, unit: 's', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zonePartner.ts COAST_PARTNER_STUCK_SEC',
+    hint: 'A partner held up by something (a deck side, a rock) for this long, while more than 6 m behind, reappears on your path.',
+  },
+  {
+    id: 'coast.creaturesOn', label: 'Coast zone: creatures live in the zone (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneCreatures.ts COAST_CREATURES_ON',
+    hint: 'The placeholder creatures wander near home and can be logged. Off = an empty zone, as in phase A.',
+  },
+  {
+    id: 'coast.logSeenM', label: 'Coast zone: a creature is seen within', def: 16, min: 4, max: 40, step: 1, unit: 'm', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneCreatures.ts COAST_LOG_SEEN_M',
+    hint: 'Coming this close puts a creature in your log as seen.',
+  },
+  {
+    id: 'coast.logMeetM', label: 'Coast zone: a creature is met within', def: 3, min: 1, max: 8, step: 0.5, unit: 'm', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneCreatures.ts COAST_LOG_MEET_M',
+    hint: 'Walking right up to a creature marks it as met in your log.',
+  },
+  // ── coast-d (2026-11-18, NEW): the Coast zone, phase D — the harbour town, the sports spots, the side quests.
+  {
+    id: 'coast.streamSliced', label: 'Coast zone: crossing into a piece spreads its building over frames (1) / does it all at once (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneView.ts COAST_STREAM_SLICED',
+    hint: 'The fine ground of the pieces you walk into and the palms and rocks there arrive one job a frame (the coarse ground meanwhile), so a crossing is not one long frame. Off by default: no measured win on the rig; try on a real phone.',
+  },
+  {
+    id: 'coast.zoneGrow', label: 'Coast zone: the four pieces past Reef Rock, the sandbank and Gull Key (1) / phase A zone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneLayout.ts COAST_ZONE_GROW',
+    hint: 'A 2 by 2 block of 64 m pieces north-west of Reef Rock: open sea, a sandbank you can wade from Reef Rock, and a small palm islet. 0 = the 6 by 6 zone of phases A to D.',
+  },
+  {
+    id: 'coast.prewarmLate', label: 'Coast zone: compile the shaders of models that land after the load as they land (1) / on first sight (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneView.ts COAST_PREWARM_LATE',
+    hint: 'The palms and rocks, the market and each townsperson: their shaders compile when they arrive, not on the frame you first see them mid-walk. Ships 0: on the rig it doubled the compile time and the worst frame was no better.',
+  },
+  {
+    id: 'coast.townOn', label: 'Coast zone: the harbour town (1) / the bare beach (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTown.ts COAST_TOWN_ON',
+    hint: 'Houses, a market strip and townsfolk beside the dock. Off = phase B, and no quests.',
+  },
+  {
+    id: 'coast.townsfolk', label: 'Coast zone: townsfolk in town', def: 4, min: 0, max: 4, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTown.ts COAST_TOWNSFOLK',
+    hint: 'Each is a full body with its own textures (a phone cost, measured). Fewer = fewer quest givers.',
+  },
+  {
+    id: 'coast.townLoadAfterSec', label: 'Coast zone: seconds after you can move before the market and townsfolk load', def: 0.5, min: 0, max: 10, step: 0.5, unit: 's', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTown.ts COAST_TOWN_LOAD_AFTER_SEC',
+    hint: 'Keeps the two big town downloads out of the wait before you can move. 0 = load them with the zone.',
+  },
+  {
+    id: 'coast.sportsOn', label: 'Coast zone: sports spots open their games (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTown.ts COAST_SPORTS_ON',
+    hint: 'Surf, beach volleyball, golf and the kart, one tap each, and back to the same spot after.',
+  },
+  {
+    id: 'coast.questsOn', label: 'Coast zone: townsfolk give quests (1) / only say hello (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneQuests.ts COAST_QUESTS_ON',
+    hint: 'Three small quests, saved with your Adventure progress.',
+  },
+  // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
+  {
+    id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/jerseyDecals.ts JERSEY_DECALS',
+    hint: 'On: the new basketball and football jerseys carry the player number on the chest and back and the name across the back. Off: a blank jersey, as before.',
+  },
+  // ── lane/improve-hoops-2 (2026-11-22, docs/IMPROVE-10-PHASE-AUDIT.md phase 3): the bodies' clips, built faster at load ──
+  {
+    id: 'perf.poseClipFast', label: 'Load: a solved arm or leg recomputes only that limb (1) / the whole body (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/anim/poseClip.ts POSE_CLIP_FAST',
+    hint: 'How the bodies build their moves while a game loads. The moves come out the same either way; on is faster. Off: as before.',
+  },
+  {
+    id: 'perf.poseClipShare', label: 'Load: bodies with the same build share their solved moves (1) / each solves its own (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/anim/poseClip.ts POSE_CLIP_SHARE',
+    hint: 'A second body with the same skeleton copies the first one\'s moves instead of working them out again. Off: every body works out its own, as before.',
+  },
+  {
+    id: 'perf.onlookerClipsOnly', label: 'Load: people watching build only their idle and cheer (1) / every move (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/onlookerClips.ts ONLOOKER_CLIPS_ONLY',
+    hint: 'The crowd on the rail only ever stands and cheers, so on it skips building the rest. They look the same. Off: as before.',
+  },
+  // ── lane/improve-hoops-2 (2026-11-22, phase 4): hoops rules, one way in both modes ──
+  {
+    id: 'hoops.makeBeatHoldsShot', label: '1v1: no shot in the beat after your make (1) / a shot can start (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/oneRule.ts MAKE_BEAT_HOLDS_SHOT',
+    hint: 'After you score, the ball is yours under the rim for a moment before the check. On: a shot pressed then waits for the check. Off: it went up and could not count.',
+  },
+  {
+    id: 'hoops.rivalChaseAroundBody', label: '1v1 rival: chase a loose ball round a body in the way (1) / straight at it (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/boardChase.ts RIVAL_CHASE_AROUND_BODY',
+    hint: 'When someone stands between him and a rebound and he makes no ground for half a second, he steps round them. Off: he keeps pushing straight.',
+  },
+  {
+    id: 'hoops.driveByHandOn', label: '3v3: the drive-by steal must reach the ball (1) / any pass-by poke (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/steals.ts DRIVE_BY_HAND_ON',
+    hint: 'Your feel call. On: running past the driver with a poke only steals if your hand can get to his ball, like any poke. Off: as shipped.',
+  },
+  {
+    id: 'hoops.spinShotCutsHalf', label: 'Both modes: a shot can cut the spin from its half (1) / waits for the spin (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/oneRule.ts SPIN_SHOT_CUTS_HALF',
+    hint: 'Your feel call. On: shoot in the second half of a spin and the shot goes at once, in 1v1 and 3v3 alike. Off: the shot waits for the spin to finish.',
+  },
+  // ── lane/improve-hoops-2 (2026-11-22, phase 10): online 3v3. NOTE: the session gate keeps overrides OFF in online runs, so the default is what plays ──
+  {
+    id: 'net.remoteOffence', label: 'Online 3v3: a friend on a seat passes and shoots with their own buttons (1) / the AI decides (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_REMOTE_OFFENCE',
+    hint: 'On: the body a friend plays brings the ball up, passes where they point and shoots when they press. Off: they move and defend, the AI picks the passes and shots.',
+  },
+  // ── lane/improve-screens (2026-11-22, docs/IMPROVE-10-PHASE-AUDIT.md phases 1, 2, 6): the game shell and the screens ──
+  {
+    id: 'ui.stageFitsHeader', label: 'Phone upright: the game takes the screen the header leaves (1) / sized for a one-row header (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/stageFit.ts STAGE_FITS_HEADER',
+    hint: 'On: the stage reads the real height of the header above it, so the bottom of the game and the move stick stay on the screen. Off: the old 100dvh less 3.25rem box, which ran off the bottom of an upright phone.',
+  },
+  {
+    id: 'ui.touchTargets44', label: 'Touch: Venice hint above the buttons, 44 px taps on the dunk chips, story SKIP, workout ticks (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/touchTargets.ts TOUCH_TARGETS_44',
+    hint: 'On: the Venice first-visit hint sits under the mini-map, clear of DASH and JUMP; the dunk MIX, MC and CC chips, the story SKIP and choices and the workout tick boxes each get a tap box of at least 44 px (same look, same words). Off: each as before.',
+  },
+  // ── lane/look-screens (2026-11-24, docs/LOOK-PASS-AUDIT.md lane A; owner: "Let's do a pass where we improve how things look.") ──
+  {
+    id: 'ui.compactGameHeader', label: 'Phone upright: one-row game header, its tools in the dots menu (1) / the wrapping header (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/compactHeader.ts COMPACT_GAME_HEADER',
+    hint: 'Phase A1. On a phone held upright the game header is one row (back, title, pause); BODY, the PRQ line, the graphics choice and full screen move into the dots menu on the stage, and the PRQ line there says Not measured yet instead of a NOT MEASURED badge. Sideways, desktop and the stream view are unchanged. Off: the header wraps to three rows, as before.',
+  },
+  {
+    id: 'ui.hudZonesUpright', label: 'Phone upright, hoops: one HUD layout - lines under the score, the hint in the deck, the rest in the dots menu (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/hudZones.ts HUD_ZONES_UPRIGHT',
+    hint: 'Phase A2. On a phone held upright the hoops HUD keeps off the players and the rim: the call, the MC line and the shot meter hang under the score row; in 1v1 the hint sits in the deck where the empty d-pad was (gone in 1v1 and 3v3: those modes read no d-pad); the Dunk field board, its prop, specials and signature chips and the MIX, MC and CC switches move into the dots menu. Sideways and desktop unchanged. Off: the upright HUD as before.',
+  },
+  {
+    id: 'ui.deckFadeOverBody', label: 'Phone upright: the action buttons drawn see-through (opacity; 1 = solid, as before)', def: 1, min: 0.35, max: 1, step: 0.05, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/hudZones.ts DECK_FADE_OVER_BODY',
+    hint: 'Phase A2, ships OFF (1). Below 1 the upright touch deck draws its action buttons (the diamond and TURBO) at this opacity so a player behind them shows through. It does not know where the players are, so it fades always: a look call for the owner. 1 = the solid deck, as before.',
+  },
+  {
+    id: 'ui.placeLoadingCard', label: 'Venice, the Coast and the arena load on the branded card (1) / on a black screen with one line (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/placeLoading.ts PLACE_LOADING_CARD',
+    hint: 'Phase A3. While Venice, the Coast or the Physics Arena builds, the start screen look every hoops game has: the venue art that ships, the place name, the loading line word for word and a bar. Drawn by the shared play layout until the place is ready, or steps aside for its error line. Off: the black screen and one line, as before.',
+  },
+  {
+    id: 'ui.firstRunCard', label: 'Try page birth date on the sign-up card: crest, panel and glow (1) / the bare form (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/firstRun.ts FIRST_RUN_CARD',
+    hint: 'Phase A3, ships OFF. Same words, same age rule. A look call for the owner: on the phone rig the page first painted a little later with it (median 24 percent, inside the run to run noise of the other pages but over the 10 percent bar). Not a play page, so the panel cannot change it: the shipped value, changed by a commit.',
+  },
+  {
+    id: 'ui.compactAppHeader', label: 'Phone: the app top bar level ring only with a number; Play doors in two columns (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/firstRun.ts COMPACT_APP_HEADER',
+    hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
+  },
+  {
+    id: 'ui.cardOverlapFixes', label: 'USB line in the dots menu upright, end title balanced, home fits sideways, sign-in glow not cut (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/firstRun.ts CARD_OVERLAP_FIXES',
+    hint: 'Phase A3. Before play on an upright phone the USB controller line sat on the loading card venue line: it is in the dots menu there (same words). The results card title wraps balanced, so no word is left alone. The home page fits a phone held sideways (PLAY NOW on the first screen) and the sign-in card glow is no longer cut. Off: as before.',
+  },
+  {
+    id: 'try.prefetchDunk', label: 'Try page: load the first dunk while the birth date is asked (1) / only after the answer (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/try/prefetchDunk.ts TRY_PREFETCH_DUNK',
+    hint: 'On: the dunk code and its first files are fetched into the browser cache while a guest gives the birth date (plain file requests, no cookies, nothing about the visitor). Off (shipped: the measured cut was about 12 percent, short of the 25 percent bar): nothing is requested until the answer, as before. The try page has no feel panel: change it by a commit.',
+  },
+  // ── lane/physics-arena (2026-11-23, owner: "a live physics play arena for the sport modes ... And POV"; docs/PHYSICS-ARENA-PLAN.md): all NEW ──
+  {
+    id: 'arena.on', label: 'Physics Arena chip on Play (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_ON',
+    hint: 'On: the Play screen shows the Physics Arena chip. Off: no chip; the arena still answers its own address.',
+  },
+  {
+    id: 'arena.physicsHoops', label: 'Arena basketball on physics (1) / the shipped 1v1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_PHYSICS_HOOPS',
+    hint: 'On: the arena plays 1v1 with a real ball, rim and glass. Off: the arena hoops door opens the shipped 1v1.',
+  },
+  {
+    id: 'cam.pov', label: 'Arena camera button gives first person POV (1) / the usual toggle (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena · POV',
+    source: 'lib/babylon/arena/arenaConfig.ts CAM_POV',
+    hint: 'On: SELECT or C in the arena switches to your own eyes and back. Off: the camera button does what it does elsewhere.',
+  },
+  {
+    id: 'arena.stepHz', label: 'Arena physics steps a second', def: 120, min: 60, max: 240, step: 30, unit: 'Hz', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_STEP_HZ',
+    hint: 'More steps cost phone time; fewer let a fast ball skip further between checks.',
+  },
+  {
+    id: 'arena.floorBounce', label: 'Arena ball bounce off the floor', def: 0.78, min: 0.5, max: 0.95, step: 0.01, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts FLOOR_BOUNCE',
+    hint: 'Share of speed kept by a floor bounce. 0.78 passes the rule book drop test.',
+  },
+  {
+    id: 'arena.rimBounce', label: 'Arena ball bounce off the iron', def: 0.55, min: 0.2, max: 0.9, step: 0.01, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts RIM_BOUNCE',
+    hint: 'Lower is a softer rim: more rattles go in.',
+  },
+  {
+    id: 'arena.boardBounce', label: 'Arena ball bounce off the glass', def: 0.62, min: 0.3, max: 0.9, step: 0.01, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts BOARD_BOUNCE',
+    hint: 'Share of speed kept off the backboard.',
+  },
+  {
+    id: 'arena.jumpVy', label: 'Arena jump shot take-off speed', def: 3.1, min: 2, max: 4.5, step: 0.05, unit: 'm/s', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts JUMP_VY',
+    hint: 'How high and how long the jump is: the top of it is the release that flies true.',
+  },
+  {
+    id: 'arena.shotArcDeg', label: 'Arena shot launch angle', def: 52, min: 40, max: 65, step: 1, unit: '°', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts SHOT_ARC_DEG',
+    hint: 'The arc the hand throws at. Higher drops in steeper.',
+  },
+  {
+    id: 'arena.backspinRps', label: 'Arena shot backspin', def: 2.2, min: 0, max: 5, step: 0.1, unit: 'turns/s', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts BACKSPIN_RPS',
+    hint: 'Spin the ball leaves with. More spin, softer off the iron.',
+  },
+  {
+    id: 'arena.bodyCarry', label: 'Arena timing: share of the body rise or fall the ball keeps', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts BODY_CARRY',
+    hint: 'The timing: let go rising and the shot goes long, falling and it goes short. 0 = timing never matters.',
+  },
+  {
+    id: 'arena.runCompensate', label: 'Arena shot on the move: drift the hand cancels', def: 0.85, min: 0, max: 1, step: 0.05, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts RUN_COMPENSATE',
+    hint: '1 = a moving shot flies like a still one. Lower, the drift carries the ball.',
+  },
+  {
+    id: 'arena.releaseNoise', label: 'Arena hand scatter', def: 0.05, min: 0, max: 0.3, step: 0.01, unit: 'm/s', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts RELEASE_NOISE',
+    hint: 'The tremor of a human hand on every throw.',
+  },
+  {
+    id: 'arena.aimAssist', label: 'Arena POV aim help', def: 0.8, min: 0, max: 1, step: 0.05, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts AIM_ASSIST',
+    hint: 'POV only. 1 = every shot goes at the rim, 0 = exactly where you look.',
+  },
+  {
+    id: 'cam.povEyeM', label: 'POV eye height when no head is found', def: 1.72, min: 1.4, max: 2.1, step: 0.01, unit: 'm', group: 'Physics arena · POV',
+    source: 'lib/babylon/arena/arenaConfig.ts POV_EYE_M',
+    hint: 'Where the eyes sit above the feet.',
+  },
+  {
+    id: 'cam.povFovDeg', label: 'POV field of view across the screen', def: 82, min: 60, max: 110, step: 1, unit: '°', group: 'Physics arena · POV',
+    source: 'lib/babylon/arena/arenaConfig.ts POV_FOV_DEG',
+    hint: 'Wider sees more court, narrower feels closer.',
+  },
+  {
+    id: 'cam.povBobM', label: 'POV head bob', def: 0, min: 0, max: 0.06, step: 0.005, unit: 'm', group: 'Physics arena · POV',
+    source: 'lib/babylon/arena/arenaConfig.ts POV_BOB_M',
+    hint: '0 = off, the default. Up and down with each stride when moving.',
+  },
+  {
+    id: 'cam.povLookDegS', label: 'POV look speed', def: 150, min: 60, max: 360, step: 10, unit: '°/s', group: 'Physics arena · POV',
+    source: 'lib/babylon/arena/arenaConfig.ts POV_LOOK_DEG_S',
+    hint: 'How fast the right stick turns your view.',
+  },
+  {
+    id: 'arena.dunks', label: 'Arena dunks and layups at the rim (1) / jump shots only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_DUNKS',
+    hint: 'On: a run at the ring with the ball is a dunk the iron decides, a close shot a soft layup. Off: every shot a jump shot.',
+  },
+  {
+    id: 'arena.physicsHands', label: 'Arena physics hands (1) / capsules only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_PHYSICS_HANDS',
+    hint: 'On: every body has two solid hands that move where the hands are, so blocks and pokes happen by contact. Off (shipped until measured on a phone): the capsules and the old poke.',
+  },
+  {
+    id: 'arena.dunkJumpVy', label: 'Arena dunk take-off speed', def: 4.3, min: 3, max: 5.5, step: 0.05, unit: 'm/s', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts DUNK_JUMP_VY',
+    hint: 'How high a dunk goes: too low and the ball never gets over the ring.',
+  },
+  {
+    id: 'arena.knockdowns', label: 'Arena knockdowns (1) / bodies only push (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_KNOCKDOWNS',
+    hint: 'On: a body run into hard enough goes down for a moment and drops the ball. Off (shipped until measured): bodies only push.',
+  },
+  {
+    id: 'arena.fouls', label: 'Arena fouls called (1) / no whistle (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_FOULS',
+    hint: 'On: foul-speed contact is whistled by the shared referee rules (charge, blocking foul, shooting foul, loose-ball foul); the ball goes to the check.',
+  },
+  {
+    id: 'arena.knockMps', label: 'Arena knockdown: the speed of the body running in', def: 5, min: 3, max: 9, step: 0.1, unit: 'm/s', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts KNOCK_MPS',
+    hint: 'How fast a body must run into another to put it down (a sprint is 6, a jog 4.4). A body in the air goes down at 72% of it.',
+  },
+  {
+    id: 'arena.downSec', label: 'Arena time on the floor after a knockdown', def: 1.3, min: 0.6, max: 3, step: 0.05, unit: 's', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts DOWN_SEC',
+    hint: 'How long a knocked-down body is out of the play, the get-up included.',
+  },
+  {
+    id: 'arena.soccer', label: 'Arena soccer tab (1) / hoops only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER',
+    hint: 'On: the Physics Arena has a Soccer tab — 1v1 in a small cage on real ball physics (curl, drag, posts). Off: hoops only.',
+  },
+  {
+    id: 'arena.soccer3v3', label: 'Arena soccer: 3v3 with keepers (1) / 1v1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER_3V3',
+    hint: 'On: the Soccer tab opens 3v3 with a keeper each side (saves by the gloves\' contact). Off: the 1v1.',
+  },
+  {
+    id: 'arena.soccerApron', label: 'Arena soccer floor past the boards (1) / the pitch alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER_APRON',
+    hint: 'On: a dark floor runs from the boards to the horizon (fills the void past the boards; hides the low sunset). Off: the pitch stands on its own 3 m margin. OFF: a palette call for the owner.',
+  },
+  {
+    id: 'arena.bodyLod', label: 'Arena soccer 3v3 bodies at a phone cost (1) / every body inked and casting (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_BODY_LOD',
+    hint: 'Phone tier only. On: a body over 14 m from the camera draws no ink line, and only your man and the 3 bodies nearest the ball cast the sun shadow (all keep the contact shadow).',
+  },
+  {
+    id: 'arena.teamRings', label: 'Arena 3v3 team-colour rings at the feet (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_TEAM_RINGS',
+    hint: 'On: a ring in the side colour under every body in the soccer and hoops 3v3 (teal yours, red theirs): the kits do not say whose side a body is on.',
+  },
+  {
+    id: 'arena.setV1', label: 'Arena set: the cage, lamps and benches round the court (1) / the court alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SET_V1',
+    hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (today).',
+  },
+  {
+    id: 'arena.xpOn', label: 'Arena games count for XP and progress (1) / practice only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/sessions/arenaScore.ts ARENA_XP_ON',
+    hint: 'On: each finished game is posted and the server rebuilds its score from the plays, paying XP and progress (no Lab Credits). Off: a practice court.',
+  },
+  // ── lane/improve-world (2026-11-22, the 10-phase pass, phase 5): sound in the story and on the coast ──
+  {
+    id: 'story.sfxOn', label: 'Story: footsteps, hits, spells, the partner, camps, bosses and birds (1) / the wind bed and voices only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/audio/storySfx.ts STORY_SFX_ON',
+    hint: 'Sound effects from the shipped sound kit and three sounds made in code (no new files), driven by the story host\'s own events. Mute and volume apply. 0 = the story was silent in play but for the wind and the spoken lines, as before.',
+  },
+  {
+    id: 'coast.oceanBed', label: 'Coast zone: the sea bed, waves, gulls and footsteps (1) / no bed asked for, so the stadium crowd plays (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneSound.ts COAST_OCEAN_BED',
+    hint: 'The zone asks for the ocean bed in its load as Venice does, with waves on the nearest shore, a gull now and then and steps on sand, boards or in the shallows. 0 = the harness started its stadium crowd on the first press, as before.',
+  },
+  // ── lane/improve-world (phase 7): Chapter 1 looks finished ──
+  {
+    id: 'story.worldDressed', label: 'Story: textured ground and stone, edge trims, rail posts and the nature kit (1) / plain colour blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/world/dress.ts STORY_WORLD_DRESSED',
+    hint: 'View only: no piece moves or changes size. The shipped ground textures on the tops, stone on the sides and blocks, a lip on each edge, a cap on each block, posts under the rails, and grass, bushes, rocks and trees from the shipped kit kept clear of where you play. 0 = the plain colours, as before. Ships OFF: after the look pass made it cheaper its load and frame time are within noise on the phone rig, but World 1 draws and active meshes go over the story phone budget row; judge it on a real phone.',
+  },
+  // ── lane/look-world (look pass C1): the story's light ──
+  {
+    id: 'story.gradeV2', label: 'Story: surface colours read as painted (1) / lifted pale (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/world/grade.ts STORY_GRADE_V2',
+    hint: 'The story ground, blocks, walls, gates and dressing give their colours as screen colours, but the shared light treats them as light values and lifts them a second time, so the dark slate hub floor draws near white. 1 reads them as painted, so the world palette shows; the sun, sky and exposure are unchanged. 0 = as before. Ships OFF: colour is the owner call.',
+  },
+  // ── lane/look-world (look pass C2): the story's first screens ──
+  {
+    id: 'story.titleCard', label: 'Story: title card and creature silhouettes (1) / control table and dots (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    source: 'lib/babylon/adventure/story/titleCard.ts STORY_TITLE_CARD',
+    hint: 'The READY screen as a title card: the route name, where you are, the chapter title large and START, with the same control table one tap away under CONTROLS. The partner picker shows each creature as the silhouette of its body in the game, not a dot. Same words. 0 = the screens as before.',
+  },
+  // ── lane/look-world (look pass C3): the Closet held sideways ──
+  {
+    id: 'ui.closetSideways', label: 'Closet held sideways on a phone: walkthrough beside the athlete (1) / over the athlete (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/closetSideways.ts CLOSET_SIDEWAYS',
+    hint: 'On a short sideways screen (a phone held sideways) the Studio walkthrough card sits at the top of the editor beside the stage, as on an upright phone, instead of over the 3D athlete. Same card and steps. Tablets and desktops unchanged. 0 = as before.',
+  },
+  // ── lane/look-world (look pass C4): the Coast sea ──
+  {
+    id: 'coast.oceanSurface', label: 'Coast: living sea and shore foam (1) / flat sheet (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/shoreFoam.ts COAST_OCEAN_SURFACE',
+    hint: 'The sea borrows the surf break shading: small chop bending the light and a fade toward the sky with distance (the sun glitter on a desktop only), and a foam line breathes where the water meets the sand. The water height and wading are unchanged. 0 = the flat sheet, as before.',
+  },
+  {
+    id: 'venue.veniceGroundV2', label: 'Venice: weathered park slab and sand (1) / flat tiled planes (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/venice/groundV2.ts VENICE_GROUND_V2',
+    hint: 'From the hub high camera the slab and the sand were one texture tiled flat to the horizon. 1 draws them as a grid whose vertex colour carries slow worn patches on the concrete and damp drifts on the sand, so the repeat breaks up. No texture added, the same draws. 0 = the flat planes, as before.',
+  },
+  // ── lane/improve-world (phase 9): the zone cameras ──
+  {
+    id: 'venue.camClearView', label: 'Coast and story camera: keeps out of the boat, houses, trees, rocks and walls (1) / passes through them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/babylon/adventure/host/camera.ts VENUE_CAM_CLEAR_VIEW',
+    hint: 'After the shared camera places itself, if a solid stands between you and it, or holds it, it comes in along its own line to just short of the solid. No camera distance, height, lag or FOV changes. 0 = the camera could end up inside the boat, as before.',
+  },
+  // ── lane/look-venues (look pass B1–B3, docs/LOOK-PASS-AUDIT.md): the hoops venues, the light and the edges ──
+  {
+    id: 'look.phoneAA', label: 'Phone edge smoothing: off as before (0) / FXAA always (1) / 2x MSAA (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/scene/QualityTier.ts PHONE_AA_DEFAULT',
+    hint: 'Phones only (desktop already runs 4x MSAA). 0 = as before: no anti-aliasing on a phone, edges stair-step. 1 = the FXAA pass at every screen density. 2 = 2x multisampling on the main target. Applies on the next game load. ?aa=0, 1 or 2 overrides it for one load.',
+  },
+  {
+    id: 'crowd.varietyV2', label: 'Crowd: each fan and card its own height and shade (1) / all alike as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/visual/crowd/crowdStands.ts CROWD_VARIETY_V2',
+    hint: 'The shipped crowd bodies only. Standing fans and cards up to 7 percent taller or shorter, seated fans 2.5 percent; each 3D fan a little lighter or darker with a slight warm or cool cast. 0 = every fan the same height and shade, as before. Phones show cards only, so there it changes heights only. Applies on the next game load.',
+  },
+  {
+    id: 'venue.courtDetailV2', label: 'Court lines and ground grain sharp into the distance (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
+    hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
   },
 ];
 

@@ -12,7 +12,8 @@ import { GRAPHICS_CHOICES, readGraphicsChoice, writeGraphicsChoice, parseGraphic
 
 const LABEL: Record<GraphicsChoice, string> = { auto: 'Auto', performance: 'Performance', quality: 'Quality' };
 
-export function GraphicsToggle() {
+/** `id`: the select's id (look-screens A1: the "⋯" menu draws a second one on an upright phone while the header's is hidden). */
+export function GraphicsToggle({ id = 'fel-graphics' }: { id?: string }) {
   const [choice, setChoice] = useState<GraphicsChoice>('auto');
   const [loaded, setLoaded] = useState<GraphicsChoice | null>(null);
   const [tier, setTier] = useState<string>('');
@@ -26,13 +27,13 @@ export function GraphicsToggle() {
   const pending = loaded !== null && choice !== loaded;
   return (
     <span className="flex items-center gap-1.5">
-      <label className="sr-only" htmlFor="fel-graphics">Graphics</label>
+      <label className="sr-only" htmlFor={id}>Graphics</label>
       <select
-        id="fel-graphics"
+        id={id}
         value={choice}
         title={tier ? `Graphics — running the ${tier} tier` : 'Graphics'}
         onChange={(e) => { const c = parseGraphicsChoice(e.target.value) ?? 'auto'; setChoice(c); writeGraphicsChoice(c); }}
-        className="h-8 rounded-md border border-white/10 bg-[#050505] px-2 font-mono text-xs text-white/60
+        className="h-11 rounded-md border border-white/10 bg-[#050505] px-2 font-mono text-xs text-white/60
                    transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF]"
       >
         {GRAPHICS_CHOICES.map((c) => <option key={c} value={c}>{LABEL[c]}</option>)}
@@ -41,7 +42,7 @@ export function GraphicsToggle() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="h-8 rounded-md border border-[#00E5FF]/60 px-2 font-mono text-xs text-[#00E5FF]"
+          className="min-h-11 rounded-md border border-[#00E5FF]/60 px-2 font-mono text-xs text-[#00E5FF]"
         >
           Reload to apply
         </button>

@@ -38,6 +38,12 @@ function modesOf(f: Family): ModeRow[] {
     .filter((x): x is ModeRow => x !== null);
 }
 
+export function closedFamilyModeSummary(modes: readonly { name: string }[]): string {
+  if (modes.length <= 5) return modes.map((m) => m.name).join('  ·  ');
+  const shown = modes.slice(0, 3).map((m) => m.name).join('  ·  ');
+  return `${shown}  ·  +${modes.length - 3} more`;
+}
+
 export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
   const [open, setOpen] = useState<string | null>(initialFamily ?? FAMILIES[0].id);
 
@@ -83,8 +89,17 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
                     530px of the page and told you nothing you could act on, directly above a venue grid that shows
                     fourteen places with artwork. Listing the modes makes the shelf worth reading at rest; the
                     family's own line takes over once it is open and the modes are on screen underneath anyway. */}
-                <span className={`${TYPE.small} min-w-0 truncate leading-none text-fel-dim`}>
-                  {isOpen ? f.blurb : modes.map((m) => m.name).join('  ·  ')}
+                {/* READABLE (lane/readable-2): two lines, then the clamp — the one-line list cut most of each family's modes at 390 px.
+                    SCREEN-FIXES (owner, 2026-11-10): three lines. readable-2 measured six of the seven lists cut at two lines on a
+                    390 px phone; five of them need one more line (19 px), so three shows them in full (the Sports list still clamps).
+                    SCREEN-FIXES-2 (owner, 2026-11-10: "Fix the screens, address what you found above"): and every row holds the room
+                    of three lines (min-h-[3lh]: three of the list's own lines, at any text size), open or closed. With three-line
+                    lists the closed rows grew to 88 px while the open row, its one-line blurb, stayed at 68: one row in two sizes,
+                    which the every-screen scorer counted as a fourth button look on /play. Now every row lays out the same, so
+                    they are one height. A shorter list or blurb starts on the first line, beside the family's name, as a three-line
+                    list always has. The three-line clamp is unchanged. Layout only. */}
+                <span data-shelf-list className={`${TYPE.small} min-h-[3lh] min-w-0 line-clamp-3 leading-snug text-fel-dim`}>
+                  {isOpen ? f.blurb : closedFamilyModeSummary(modes)}
                 </span>
               </span>
 
@@ -135,9 +150,9 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
                             <Icon className="h-5 w-5" />
                           </span>
                           <span className="min-w-0">
-                            <span className={`${TYPE.body} block truncate font-semibold leading-tight text-white`}>{m.name} <PartyBadge modeKey={m.key} className="ml-1" /></span>
+                            <span className={`${TYPE.body} line-clamp-2 font-semibold leading-tight text-white`}>{m.name} <PartyBadge modeKey={m.key} className="ml-1" /></span>
                             {/* premium-ui P10: on a phone the row is the game's name — a label, not a sentence; the line returns from sm up */}
-                            <span className={`${TYPE.small} mt-0.5 hidden truncate text-fel-dim sm:block`}>{m.desc}</span>
+                            <span className={`${TYPE.small} mt-0.5 hidden line-clamp-2 text-fel-dim sm:[display:-webkit-box]`}>{m.desc}</span>
                             {m.venue && venueDistinguishes && (
                               <span className="mt-1.5 block truncate font-sans text-[12px] uppercase tracking-[0.14em] text-fel-quiet">
                                 {m.venue}

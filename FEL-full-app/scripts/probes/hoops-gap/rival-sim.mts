@@ -6,7 +6,7 @@
 //         to 1.0 m in front of the driver on his line to the rim, a poke every 0.6–1.6 s inside 1.6 m at 50 %, a block jump 220 ms after
 //         the gather) — or a HUMAN-like one (`--def human`: the same, seeing the rival REACT_MS late). The poke is the mode's read
 //         (the decision's exposure ≥ STEAL_EXPOSURE_MIN in STEAL_RANGE, else a whiff: a stun and a blow-by), the block is phase 2's
-//         geometry (hoops/blocks meetsRelease), the contest phase 2's one model (hoops/contest), the make chance rivalShotPct (untouched).
+//         geometry (hoops/blocks meetsRelease), the contest phase 2's one model (hoops/contest), the make chance rivalShotPct (untouched) — or, with hoops.aiSharedShotOn (hoops-p09), the shared model at his tier's hand.
 //   3v3 — see the 3v3 section below (hoops/teamOffense3v3 on AiMover bodies, or the release's lerped drive: `--team 0`).
 //   npx tsx scripts/probes/hoops-gap/rival-sim.mts [--mode 1v1|3v3|both] [--n 200] [--tier pro|rookie|elite|all] [--kit 0|1] [--team 0|1]
 //                                                  [--def bot|human] [--seed 7] [--json out.json]
@@ -21,6 +21,12 @@ const { RivalKit, windowedVariety, actionVariety } = await import(APP + '/lib/ba
 const { AiMover } = await import(APP + '/lib/babylon/core/AiMovement.ts');
 const { meetsRelease, releaseFrom } = await import(APP + '/lib/babylon/hoops/blocks.ts');
 const { contestFrom, closingSpeed } = await import(APP + '/lib/babylon/hoops/contest.ts');
+// hoops-p09: with hoops.aiSharedShotOn (the default) the rival's make is the shared model's (core/SharedShot) for his tier's hand — the
+// expected value over his timing, integrated (no draw); FEEL='{"hoops.aiSharedShotOn":0}' reads his old table (rivalShotPct), as before
+const { expectedMake } = await import(APP + '/lib/babylon/core/SharedShot.ts');
+const RB = await import(APP + '/lib/babylon/hoops/rulebook.ts');
+const rivalMake = (range: number, contest: number, style: 'layup' | 'jumper', tier: string): number =>
+  RB.aiSharedShotOn() ? expectedMake(style, contest, range, RB.aiTimingSigmaSec(tier as never), RB.skillShotOn()) : rivalShotPct(range, contest, style);
 const { Vector3 } = await import('@babylonjs/core');
 
 setFeelUser(true); setFeelSession(null);
@@ -34,6 +40,7 @@ const TEAM = arg('--team', '1') !== '0';
 const DEF = arg('--def', 'bot');
 const SEED = Number(arg('--seed', '7'));
 const REACT_MS = Number(process.env.REACT_MS ?? 220);
+const SAG_GAP_M = Number(process.env.SAG_GAP_M ?? 2.2);
 const OUT: Record<string, unknown> = {};
 
 const mkRng = (seed: number) => { let s = seed >>> 0; return () => { s += 0x6D2B79F5; let r = Math.imul(s ^ (s >>> 15), 1 | s); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
@@ -68,10 +75,11 @@ function sim1v1(tier: string) {
     for (; t < 12; t += DT) {
       // the defender sees the rival (now, or REACT_MS late) and steers to 1.0 m in front of him on his line to the rim
       hist.push({ x: self.x, z: self.z });
-      const lag = DEF === 'human' ? Math.round(REACT_MS / 1000 / DT) : 0;
+      const lag = DEF === 'human' || DEF === 'sag' || DEF === 'sagset' || DEF === 'humanset' ? Math.round(REACT_MS / 1000 / DT) : 0;
       const seen = hist[Math.max(0, hist.length - 1 - lag)];
       const rx = RIM.x - seen.x, rz = RIM.z - seen.z, rl = Math.hypot(rx, rz) || 1;
-      const gx = seen.x + rx / rl * 1.0, gz = seen.z + rz / rl * 1.0; const ex = gx - me.x, ez = gz - me.z, el = Math.hypot(ex, ez);
+      const gap = DEF === 'sag' || DEF === 'sagset' ? SAG_GAP_M : 1.0;   // hoops-gap re-score: `--def sag` — a human who gives the jumper and walls the drive (human lag too)
+      const gx = seen.x + rx / rl * gap, gz = seen.z + rz / rl * gap; const ex = gx - me.x, ez = gz - me.z, el = Math.hypot(ex, ez);
       const mag = meStun > 0 || jumpAge < 0.75 ? 0 : el < 0.15 ? 0 : Math.min(1, 0.3 + el);
       const mvx = el > 1e-4 ? ex / el * mag : 0, mvy = el > 1e-4 ? -ez / el * mag : 0;
       meCtl.update(DT, mvx, mvy, false);
@@ -99,7 +107,7 @@ function sim1v1(tier: string) {
       lastPhase = dec.phase;
       // the poke (the bot: 50 % every 0.6–1.6 s inside 1.6 m) — the mode's read
       const dd = Math.hypot(self.x - me.x, self.z - me.z);
-      if (dd < 1.6 && t >= nextPoke && meStun === 0 && reachCd === 0 && jumpAge === Infinity) {
+      if (DEF !== 'set' && DEF !== 'sagset' && DEF !== 'humanset' && dd < 1.6 && t >= nextPoke && meStun === 0 && reachCd === 0 && jumpAge === Infinity) {   // hoops-p06: `--def set` never reaches (a patient defender: stays in front, contests)
         nextPoke = t + 0.6 + rng() * 1.0;
         if (rng() < 0.5) {
           reachCd = REACH_COOLDOWN_SEC;
@@ -120,7 +128,7 @@ function sim1v1(tier: string) {
         const one = contestFrom({ dist: dd, facingCos: 1, handUp: false, jumpAge, closeMps: closingSpeed(me, meCtl.vel, self) });
         const range = Math.hypot(self.x - RIM_FLOOR.x, self.z - RIM_FLOOR.z);
         const key = style === 'layup' ? 'layup' : 'jumper';
-        (shots[key] ??= { n: 0, pct: [] }).n++; shots[key].pct.push(rivalShotPct(range, one.contest, style));
+        (shots[key] ??= { n: 0, pct: [] }).n++; shots[key].pct.push(rivalMake(range, one.contest, style, tier));
         end = 'shot'; break;
       }
     }

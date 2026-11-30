@@ -3,6 +3,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FEEL_KNOBS, FEEL_KNOB_BY_ID, clampKnob, stepDecimals } from './knobs';
+import * as HSFX from '@/lib/babylon/audio/hoopsSfx';   // hoops-items
+import { POSE_CLIP_FAST, POSE_CLIP_SHARE } from '@/lib/babylon/anim/poseClip';   // improve-hoops-2
+import { ONLOOKER_CLIPS_ONLY } from '@/lib/babylon/visual/onlookerClips';
+import { MAKE_BEAT_HOLDS_SHOT, SPIN_SHOT_CUTS_HALF } from '@/lib/babylon/hoops/oneRule';
+import { RIVAL_CHASE_AROUND_BODY } from '@/lib/babylon/hoops/boardChase';
+import { DRIVE_BY_HAND_ON } from '@/lib/babylon/hoops/steals';
+import { NET_REMOTE_OFFENCE } from '@/lib/net/knobs';
 import { AI_HAND_RANGE_M, AI_HAND_DWELL_SEC, AI_HAND_GAP_SEC } from '@/lib/babylon/core/AiBallHand';
 import { HAND_CLEAR_M } from '@/lib/babylon/anim/Dribble';
 import { DIST_GREEN_NEAR_M, DIST_GREEN_FAR_M, DIST_GREEN_MAX_NARROW } from '@/lib/babylon/core/ShotWindow';
@@ -13,13 +20,15 @@ import { GUARD_RANGE_M } from '@/lib/babylon/core/GuardHand';
 import { PROTECT_DRIBBLE_ON, REST_BOUNCE_ON, REST_TEMPO_IDLE, REST_TEMPO_PROTECT, CLIP_LOCK_GAIN, CLIP_LOCK_HZ_MAX, CLIP_LOCK_MAX_MPS, PROTECT_GUARD_ON, GUARD_BACK_M, GUARD_OUT_M, GUARD_DROP_M, GUARD_SEC, GUARD_BAR_X_M, GUARD_BAR_Y_M, GUARD_BAR_Z_M } from '@/lib/babylon/anim/RestDribble';
 import { EYES_ON_DEFENDER_ON, READ_RANGE_M, READ_SPEED01, READ_GLANCE_EVERY_SEC, READ_GLANCE_SEC, PROTECT_POSTURE_ON, PROTECT_TURN_DEG, PROTECT_EYES, PROTECT_CHEST_AIM } from '@/lib/babylon/core/HoopsLook';
 import { PROTECT_SINK_M, PROTECT_SINK_SEC } from '@/lib/babylon/anim/ProtectSink';
-import { MOVE_EASE_ON, MOVE_EASE_SEC, MOVE_EASE_RATE_DEG, MOVE_ARM_RATE_DEG } from '@/lib/babylon/anim/MoveEase';
+import { MOVE_EASE_ON, MOVE_EASE_SEC, MOVE_EASE_RATE_DEG, MOVE_ARM_RATE_DEG, MOVE_HAND_EASE_ON, MOVE_HAND_RATE_DEG } from '@/lib/babylon/anim/MoveEase';
 import { JUMPER_HOP_ON, JUMPER_APEX_AFTER_RELEASE_SEC, JUMPER_MIN_LOAD_SEC, JUMPER_HANG_ON, JUMPER_HANG_SCALE } from '@/lib/babylon/core/JumperHop';
 import { FT_SETUP_SEC, FT_ROUTINE_SEC, FT_SET_SEC, FT_RESULT_SEC, FT_DIST_NARROW_01 } from '@/lib/babylon/core/FreeThrows';
 import { BANK_SET_DEG, BANK_GLANCE_MS } from '@/lib/babylon/hoops/shotLooks';
-import { OVERTIME_3V3_SEC } from '@/lib/babylon/modes/threevthreeOvertime';
-import { OOP_LOB_FLIGHT_SEC, OOP_LATE_CATCH_CLIP_T, REAL_JUMP_PERSONAL, RUNWAY_STRIDE_SCALE, SLAM_HITSTOP_BIG_MS, SLAM_SHAKE_BIG, LAND_LEAD_SEC } from '@/lib/babylon/core/DunkFlagship';   // dunk-flagship
-import { SLAM_VARIANTS_ON } from '@/lib/babylon/core/DunkSlamVariant';   // dunk-flagship Phase 7
+import { OVERTIME_3V3_SEC, THREE_GAME_SEC } from '@/lib/babylon/modes/threevthreeOvertime';
+import { REPLAY_SKIP_ON } from '@/lib/babylon/core/replaySkip';
+import { OOP_LOB_FLIGHT_SEC, OOP_LATE_CATCH_CLIP_T, REAL_JUMP_PERSONAL, RUNWAY_STRIDE_SCALE, SLAM_HITSTOP_BIG_MS, SLAM_SHAKE_BIG, LAND_LEAD_SEC, LAND_ABSORB_DEEP } from '@/lib/babylon/core/DunkFlagship';   // dunk-flagship
+import { SLAM_VARIANTS_ON, SLAM_POWER_ON } from '@/lib/babylon/core/DunkSlamVariant';   // dunk-flagship Phase 7
+import { FINISH_OVER_RING } from '@/lib/babylon/core/DunkOverRing';   // dunk-flagship P11
 import { BALL_SIDE_SHADE_ON, SHADE_OFFSET_M, SHADE_REACT_SEC, SHADE_SHIFT_MPS, SHADE_FLIP_M, SHADE_RANGE_M, SHADE_RESEED_M } from '@/lib/babylon/core/BallSideShade';
 import { OFF_BALL_LOOK_ON, MAN_GLANCE_EVERY_SEC, MAN_GLANCE_SEC } from '@/lib/babylon/core/OffBallLook';   // lane/h3-aware
 import { POSSESSION_SWAP_ON, FOE_SPACE_ANGLE_K, HAS_BALL_M } from '@/lib/babylon/core/PossessionSwap';
@@ -33,16 +42,25 @@ import * as BLK from '@/lib/babylon/core/HoopsBlocks';
 import {
   HOOPS_JOG_TAU, HOOPS_SPRINT_TAU, HOOPS_JOG_ACCEL, HOOPS_SPRINT_ACCEL, HOOPS_LOAD_SCALE, HOOPS_GEAR_DOWN_DECEL, HOOPS_STOP_DECEL_LOW, HOOPS_STOP_DECEL_HIGH,
   HOOPS_PLANT_DECEL, HOOPS_HANDLER_TURN_DEG, HOOPS_TURN_TRUE_ARC, HOOPS_KICK_SEC, HOOPS_CUT_SEC, HOOPS_JERK, HOOPS_REVERSE_DEG, HOOPS_REVERSE_DECEL,
-  HOOPS_RETREAT_SPEED_K,
+  HOOPS_RETREAT_SPEED_K, HOOPS_GEAR_BLEND_BAND, HOOPS_STICK_SPRINT_FALLBACK,
   HANDLER_JOG_TAU, HANDLER_JOG_ACCEL, HANDLER_LOAD_SCALE, HANDLER_STOP_DECEL_LOW, HANDLER_STOP_DECEL_HIGH, HANDLER_FIRST_STEP_MPS,
-  HANDLER_REVERSE_PLANT_HOLD, HANDLER_REVERSE_LAUNCH_SEC,
+  HANDLER_REVERSE_PLANT_HOLD, HANDLER_REVERSE_LAUNCH_SEC, HANDLER_TURN_TRUE_ARC, HANDLER_KICK_SEC, HANDLER_CUT_SEC,
 } from '@/lib/babylon/core/HoopsStick';
 import { PORTRAIT_HERO_MARGIN } from '@/lib/babylon/modes/netPortraitCam';
 import { OCCLUDER_FADE_ALPHA, OCCLUDER_FADE_SEC, OCCLUDER_HOLD_SEC } from '@/lib/babylon/core/OccluderFade';   // gameplay-clean
-import { FOOTBALL_CARRY_RATE_MAX, FOOTBALL_HURDLE_FADE_SEC } from '@/lib/babylon/anim/footballTree';   // gameplay-clean P2 #6
-import { CAM_LEAD_EASE_SEC, CAM_LEAD_FULL_MPS } from '@/lib/babylon/core/CameraDirector';   // gameplay-clean P2 #10
-import { PLANT_ENGAGE_SEC, PLANT_RELEASE_SEC } from '@/lib/babylon/anim/FootPlanting';   // gameplay-clean P3 / P4
+import { FOOTBALL_CARRY_RATE_MAX, FOOTBALL_HURDLE_EXIT_FADE_SEC, FOOTBALL_HURDLE_FADE_SEC } from '@/lib/babylon/anim/footballTree';   // gameplay-clean P2 #6
+import { HOOPS_STICK_FRAME_HOLD } from '@/lib/babylon/core/StickFrame';   // lane/move-feel-2
+import { TOUCH_FLOAT_STICK } from '@/lib/babylon/ui/floatStick';
+import { TOUCH_DPAD_TAP_ON } from '@/lib/babylon/ui/dpadTap';
+import { METER_WGSL_ON } from '@/lib/babylon/visual/ShotMeter3D';
+import { SHADOW_BAKE_AT_START } from '@/lib/babylon/scene/ShadowCache';
+import { CAM_LEAD_EASE_SEC, CAM_LEAD_FULL_MPS, HOOPS_CAM_LEAD_EASE } from '@/lib/babylon/core/CameraDirector';   // gameplay-clean P2 #10
+import { PLANT_ENGAGE_SEC, PLANT_RELEASE_SEC, PLANT_REPLANT_EASE_ON, PLANT_SEATED_OFF_ON } from '@/lib/babylon/anim/FootPlanting';   // gameplay-clean P3 / P4 / P5
+import { FADE_HOLD_ENDED_ON } from '@/lib/babylon/anim/CharacterAnimator';   // gameplay-clean P5
+import { CARRY_PUSHED_BOUNCE_ON } from '@/lib/babylon/anim/ballCarry';   // gameplay-clean P6
 import { HIP_YAW_FOLD_ON } from '@/lib/babylon/anim/PostureLayer';   // gameplay-clean P3
+import { ANIM_INERTIAL_ON, ANIM_INERTIAL_MATCH_VEL_ON, ANIM_INERTIAL_MIN_HALF_LIFE_SEC, ANIM_INERTIAL_ALL_BONES_ON, ANIM_INERTIAL_MODES_ON, ANIM_INERTIAL_ENDED_HOLD_ON, ANIM_INERTIAL_FOOTBALL_ON, ANIM_INERTIAL_SURF_ON, ANIM_INERTIAL_TWIN_LINEAR_ON, ANIM_INERTIAL_HIPS_POS_ON } from '@/lib/babylon/anim/inertialize';   // switch-on; gameplay-clean-7
+import { CELEBRATE_EASE_ON } from '@/lib/babylon/anim/clipDesnap';   // gameplay-clean-7
 import { AI_REACT_ROOKIE_MS, AI_REACT_PRO_MS, AI_REACT_ELITE_MS } from '@/lib/babylon/hoops/reaction';   // lane/hoops-round2
 import { DOUBLE_TEAM_ON, DOUBLE_PAINT_M, DOUBLE_AFTER_SEC, DOUBLE_MAX_SEC, DOUBLE_COOLDOWN_SEC, SWITCH_ON_SCREEN_ON, SWITCH_HELP_M, SWITCH_COOLDOWN_SEC } from '@/lib/babylon/hoops/teamDefense';
 import { HAND_CHECK_ON, HAND_CHECK_REACH_OVER_M, HAND_CHECK_GAP_SEC, HAND_CHECK_FOUL_COUNT, HAND_CHECK_WINDOW_SEC, CONTACT_POSE_ON, CONTACT_EASE_IN_SEC, CONTACT_EASE_OUT_SEC } from '@/lib/babylon/hoops/handCheck';
@@ -53,13 +71,24 @@ import * as P2C from '@/lib/babylon/hoops/contest';   // hoops-p02
 import * as P3R from '@/lib/babylon/hoops/rivalOffense';   // hoops-p03
 import * as P3T from '@/lib/babylon/hoops/teamOffense3v3';   // hoops-p03
 import * as P4T from '@/lib/babylon/anim/hoopsTransitions';   // hoops-p04
+import * as RB from '@/lib/babylon/hoops/rulebook';   // hoops-p09
 import * as P4R from '@/lib/babylon/hoops/releaseTiming';   // hoops-p04
-import { PLANT_RELEASE_FADE_SEC } from '@/lib/babylon/anim/basketballTree';   // hoops-p04
+import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
+import * as P5S from '@/lib/babylon/anim/hipSteer';   // hoops-p05
+import { PASS_FROM_HAND_ON, PASS_HOME_ON } from '@/lib/babylon/hoops/ballHandoff';   // hoops-p05, phase 5; hoops-p05b
 import * as P4B from '@/lib/babylon/anim/locoAccent';   // hoops-p04b
 import { CONTACT_ARM_SWAP_SEC } from '@/lib/babylon/hoops/contactPoses';   // hoops-p04b
-import { CARRY_ARM_SPEED_SEC } from '@/lib/babylon/anim/ballCarry';   // hoops-p04b
+import { CARRY_ARM_SPEED_SEC, CARRY_LET_GO_TO_CLIP_ON, CARRY_START_HAND_ON } from '@/lib/babylon/anim/ballCarry';   // hoops-p04b, hoops-p05, hoops-p05b
 import { STEAL_DICE_ON, STRIP_REACH_M, STRIP_SHIELD_M, STRIP_BALL_MAX_Y } from '@/lib/babylon/hoops/steals';   // hoops-p02
 import { ONBALL_CUSHION_M, ONBALL_CUSHION_PER_MPS } from '@/lib/babylon/hoops/pressure';   // hoops-p02
+import * as HR from '@/lib/babylon/hoops/ratings';   // hoops-builder
+
+import { BAT_GRIP_LOST_M, BAT_GRIP_BACK_M } from '@/lib/babylon/modes/baseballBat';   // bat-grip-2
+import { SAMPLE_SFX_ON } from '@/lib/babylon/audio/samples';   // hoops-sound
+import * as DS from '@/lib/babylon/audio/dribbleSound';   // hoops-sound
+import * as HSC from '@/lib/babylon/core/HighSidelineCam';   // hoops-cam
+import * as ARENA from '@/lib/babylon/arena/arenaConfig';   // lane/physics-arena
+import { ARENA_XP_ON } from '@/lib/sessions/arenaScore';   // lane/physics-arena: the XP switch is the server's
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -101,11 +130,28 @@ describe('the feel knob catalogue', () => {
     expect(def('camera.occluderHoldSec')).toBe(OCCLUDER_HOLD_SEC);
     expect(def('football.carryStrideMax')).toBe(FOOTBALL_CARRY_RATE_MAX);
     expect(def('football.hurdleFadeSec')).toBe(FOOTBALL_HURDLE_FADE_SEC);
+    expect(def('football.hurdleExitFadeSec')).toBe(FOOTBALL_HURDLE_EXIT_FADE_SEC);
     expect(def('camera.leadEaseSec')).toBe(CAM_LEAD_EASE_SEC);
     expect(def('camera.leadFullMps')).toBe(CAM_LEAD_FULL_MPS);
     expect(def('anim.plantEngageSec')).toBe(PLANT_ENGAGE_SEC);
     expect(def('anim.hipYawFold')).toBe(HIP_YAW_FOLD_ON);
     expect(def('anim.plantReleaseSec')).toBe(PLANT_RELEASE_SEC);
+    expect(def('anim.plantReplantEase')).toBe(PLANT_REPLANT_EASE_ON);
+    expect(def('anim.plantSeatedOff')).toBe(PLANT_SEATED_OFF_ON);
+    expect(def('anim.fadeHoldEnded')).toBe(FADE_HOLD_ENDED_ON);
+    expect(def('anim.carryPushedBounce')).toBe(CARRY_PUSHED_BOUNCE_ON);
+    // switch-on (2026-11-10)
+    expect(def('anim.inertial')).toBe(ANIM_INERTIAL_ON);
+    expect(def('anim.inertialMatchVel')).toBe(ANIM_INERTIAL_MATCH_VEL_ON);
+    expect(def('anim.inertialMinHalfLifeSec')).toBe(ANIM_INERTIAL_MIN_HALF_LIFE_SEC);
+    expect(def('anim.inertialAllBones')).toBe(ANIM_INERTIAL_ALL_BONES_ON);
+    expect(def('anim.inertialModesOn')).toBe(ANIM_INERTIAL_MODES_ON);
+    expect(def('anim.inertialEndedHold')).toBe(ANIM_INERTIAL_ENDED_HOLD_ON);   // gameplay-clean-7
+    expect(def('anim.inertialFootballOn')).toBe(ANIM_INERTIAL_FOOTBALL_ON);
+    expect(def('anim.inertialSurfOn')).toBe(ANIM_INERTIAL_SURF_ON);
+    expect(def('anim.celebrateEase')).toBe(CELEBRATE_EASE_ON);
+    expect(def('anim.inertialTwinLinear')).toBe(ANIM_INERTIAL_TWIN_LINEAR_ON);
+    expect(def('anim.inertialHipsPos')).toBe(ANIM_INERTIAL_HIPS_POS_ON);
     // hoops-round2 (HOP-02 "Hoops · AI reaction", HOP-03 "Hoops · team defense", HOP-04 "Hoops · contact"): the owner's 420 / 220 / 120
     expect(def('hoops.aiReactRookieMs')).toBe(AI_REACT_ROOKIE_MS);
     expect(def('hoops.aiReactProMs')).toBe(AI_REACT_PRO_MS);
@@ -161,6 +207,8 @@ describe('the feel knob catalogue', () => {
       ['hoops.jumperHopOn', JUMPER_HOP_ON], ['hoops.jumperApexAfterReleaseSec', JUMPER_APEX_AFTER_RELEASE_SEC], ['hoops.jumperMinLoadSec', JUMPER_MIN_LOAD_SEC], ['hoops.jumperHangOn', JUMPER_HANG_ON], ['hoops.jumperHangScale', JUMPER_HANG_SCALE],
     ];
     for (const [id, v] of pins) expect(def(id), id).toBe(v);
+    // hoops-items (new: the hands ease too; off by default)
+    expect(def('hoops.moveHandEaseOn')).toBe(MOVE_HAND_EASE_ON); expect(def('hoops.moveHandRateDeg')).toBe(MOVE_HAND_RATE_DEG);
     // the ported numbers (#312: REST_TEMPO 1.2 / 1.45, clip lock gain 3 / 2.6 Hz, READ 3.5 m / 0.42, PROTECT_TURN 50°, eyes 0.9, chestAim 0.8,
     // PROTECT_SINK 0.06; #314: MOVE_EASE 0.2 s / 1000°/s / 1800°/s, JUMPER apex +0.03 s, load 0.08 s, hang 0.1) and every feature ON
     expect(pins.map(([, v]) => v)).toEqual([1, 1, 1.2, 1.45, 3, 2.6, 0.4, 1, 3.5, 0.42, 2.4, 0.55, 1, 0.22, 0.06, 0.06, 0.15, 0.15, 1.06, 0.34, 1, 50, 0.9, 0.8, 0.06, 0.18, 1, 0.2, 1000, 1800, 1, 0.03, 0.08, 1, 0.1]);
@@ -239,6 +287,20 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.accentOffBeatsOn')).toBe(P4B.ACCENT_OFF_BEATS_ON ? 1 : 0);
     expect(def('hoops.contactArmSwapSec')).toBe(CONTACT_ARM_SWAP_SEC);
     expect(def('hoops.carryArmSpeedSec')).toBe(CARRY_ARM_SPEED_SEC);
+    expect(def('hoops.carryLetGoToClipOn')).toBe(CARRY_LET_GO_TO_CLIP_ON);   // hoops-p05
+    expect(def('hoops.carryStartHandOn')).toBe(CARRY_START_HAND_ON);   // hoops-p05b
+    expect(def('hoops.defenseLegsOn')).toBe(DEFENSE_LEGS_ON);   // hoops-p05: stepping legs under the defensive beats
+    expect(def('hoops.backpedalReverseOn')).toBe(BACKPEDAL_REVERSE_ON);
+    expect(def('hoops.closeoutStepOn')).toBe(CLOSEOUT_STEP_ON);   // hoops-p05b
+    expect(def('hoops.loopInStepOn')).toBe(LOOP_IN_STEP_ON);   // hoops-p05b
+    expect(def('hoops.hipSteerOn')).toBe(P5S.HIP_STEER_ON);
+    expect(def('hoops.hipSteerAllLoopsOn')).toBe(P5S.HIP_STEER_ALL_LOOPS_ON);   // hoops-p05b
+    expect(def('hoops.hipSteerMaxDeg')).toBe(P5S.HIP_STEER_MAX_DEG);
+    expect(def('hoops.hipSteerSec')).toBe(P5S.HIP_STEER_SEC);
+    expect(def('hoops.hipSteerFromMps')).toBe(P5S.HIP_STEER_FROM_MPS);
+    expect(def('hoops.hipSteerFullMps')).toBe(P5S.HIP_STEER_FULL_MPS);
+    expect(def('hoops.passFromHandOn')).toBe(PASS_FROM_HAND_ON);   // hoops-p05, phase 5
+    expect(def('hoops.passHomeOn')).toBe(PASS_HOME_ON);   // hoops-p05b, phase 5
     expect(def('hoops.rivalKitOn')).toBe(P3R.RIVAL_KIT_ON ? 1 : 0);
     expect(def('hoops.rivalTightM')).toBe(P3R.RIVAL_TIGHT_M);
     expect(def('hoops.rivalHesiSec')).toBe(P3R.RIVAL_HESI_SEC);
@@ -306,9 +368,10 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.stopDecelHigh')).toBe(HANDLER_STOP_DECEL_HIGH);
     expect(def('hoops.plantDecel')).toBe(HOOPS_PLANT_DECEL);
     expect(def('hoops.handlerTurnDeg')).toBe(HOOPS_HANDLER_TURN_DEG);
-    expect(def('hoops.turnTrueArc')).toBe(HOOPS_TURN_TRUE_ARC);
-    expect(def('hoops.kickSec')).toBe(HOOPS_KICK_SEC);
-    expect(def('hoops.cutSec')).toBe(HOOPS_CUT_SEC);
+    expect(def('hoops.turnTrueArc')).toBe(HANDLER_TURN_TRUE_ARC);   // lane/move-feel: the handler's TUNED values (owner 2026-11-17); the release constants below stay 0
+    expect(def('hoops.kickSec')).toBe(HANDLER_KICK_SEC);
+    expect(def('hoops.cutSec')).toBe(HANDLER_CUT_SEC);
+    expect([HANDLER_TURN_TRUE_ARC, HANDLER_KICK_SEC, HANDLER_CUT_SEC]).toEqual([1, 0.1, 0.08]);   // TUNED 0 → 1, 0 → 0.1, 0 → 0.08 (owner 2026-11-17)
     expect(def('hoops.jerk')).toBe(HOOPS_JERK);
     expect(def('hoops.reverseDeg')).toBe(HOOPS_REVERSE_DEG);
     expect(def('hoops.reverseDecel')).toBe(HOOPS_REVERSE_DECEL);
@@ -321,21 +384,113 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.reversePlantHold')).toBe(HANDLER_REVERSE_PLANT_HOLD);
     expect(def('hoops.reverseLaunchSec')).toBe(HANDLER_REVERSE_LAUNCH_SEC);
     expect([HANDLER_FIRST_STEP_MPS, HANDLER_REVERSE_PLANT_HOLD, HANDLER_REVERSE_LAUNCH_SEC]).toEqual([0.3, 0, 0.2]);
+    expect(def('hoops.gearBlendBand')).toBe(HOOPS_GEAR_BLEND_BAND); expect(HOOPS_GEAR_BLEND_BAND).toBe(0.2);   // lane/move-feel: TUNED 0 → 0.2 (owner 2026-11-17)
+    expect(def('hoops.stickSprintFallback')).toBe(HOOPS_STICK_SPRINT_FALLBACK); expect(HOOPS_STICK_SPRINT_FALLBACK).toBe(0);   // lane/move-feel: TUNED 1 → 0 (owner 2026-11-17)
+    expect(def('touch.floatStick')).toBe(TOUCH_FLOAT_STICK); expect(TOUCH_FLOAT_STICK).toBe(1);   // lane/move-feel-2 (new, ON: the owner's phone stick; 0 restores the fixed stick)
+    expect(def('perf.meterWgslOn')).toBe(METER_WGSL_ON);   // hoops-items (new: the meter's WGSL twin, WebGPU only)
+    expect(def('perf.shadowBakeAtStart')).toBe(SHADOW_BAKE_AT_START); expect(SHADOW_BAKE_AT_START).toBe(1);   // hoops-followups (new, ON: the first shadow bake at the START press; 0 restores the full warm-up)
+    expect(def('touch.dpadTapOn')).toBe(TOUCH_DPAD_TAP_ON); expect(TOUCH_DPAD_TAP_ON).toBe(1);   // hoops-items (new, ON: 44 px arrows as drawn; 0 restores the 24 px cross)
+    expect(def('hoops.stickFrameHold')).toBe(HOOPS_STICK_FRAME_HOLD); expect(HOOPS_STICK_FRAME_HOLD).toBe(1);   // lane/move-feel-2 (new, ON: the owner's straight line; 0 restores the old stick)
+    expect(def('hoops.camLeadEase')).toBe(HOOPS_CAM_LEAD_EASE); expect(HOOPS_CAM_LEAD_EASE).toBe(1);   // lane/move-feel: TUNED 0 → 1 (owner 2026-11-17)
     expect(def('hoops.retreatSpeedK')).toBe(HOOPS_RETREAT_SPEED_K);   // TUNED (new), owner 2026-10-24
     expect(HOOPS_RETREAT_SPEED_K).toBe(0.7);
     // hoops-overtime (new: PR #268's 30 s)
     expect(def('hoops.overtime3v3Sec')).toBe(OVERTIME_3V3_SEC);
+    // hoops-flow (owner 2026-11-12): the 3v3 game clock (new knob, 240 s; 90 = before) and any press skips a replay (new, on; 0 = before)
+    expect(def('hoops.threeGameSec')).toBe(THREE_GAME_SEC); expect(THREE_GAME_SEC).toBe(240);
+    expect(def('hoops.replaySkipOn')).toBe(REPLAY_SKIP_ON); expect(REPLAY_SKIP_ON).toBe(1);
     expect(def('dunk.oopLobFlightSec')).toBe(OOP_LOB_FLIGHT_SEC);   // dunk-flagship (new)
     expect(def('dunk.oopLateCatchClipT')).toBe(OOP_LATE_CATCH_CLIP_T); // dunk-flagship Phase 3 (new)
     expect(def('dunk.realJumpPersonal')).toBe(REAL_JUMP_PERSONAL);     // dunk-flagship Phase 5 (new, off)
     expect(REAL_JUMP_PERSONAL).toBe(0);
     expect(def('dunk.slamVariants')).toBe(SLAM_VARIANTS_ON);          // dunk-flagship Phase 7 (new, off)
-    expect(SLAM_VARIANTS_ON).toBe(0);
+    expect(SLAM_VARIANTS_ON).toBe(1);   // test changed (owner 2026-11-10, "turn all 4 on"): the default is ON; 0 still restores the old slam (DunkSlamVariant.test)
+    expect(def('dunk.slamPower')).toBe(SLAM_POWER_ON); expect(SLAM_POWER_ON).toBe(1);
+    expect(def('dunk.landAbsorbDeep')).toBe(LAND_ABSORB_DEEP); expect(LAND_ABSORB_DEEP).toBe(1);
+    expect(RUNWAY_STRIDE_SCALE).toBe(1.1);   // TUNED 1 → 1.1 (owner 2026-11-10)
+    expect(def('dunk.finishOverRing')).toBe(FINISH_OVER_RING);        // dunk-flagship P11 (new, off: 0 = the shipped finish)
+    expect(FINISH_OVER_RING).toBe(1);   // test changed (owner 2026-11-10): default ON; 0 restores the old finish (DunkOverRing.test)
     expect(def('dunk.runwayStrideScale')).toBe(RUNWAY_STRIDE_SCALE); // dunk-flagship (new, default = the shipped pace)
     expect(def('dunk.slamHitStopBigMs')).toBe(SLAM_HITSTOP_BIG_MS);  // dunk-flagship TUNED (new; every make was 70)
     expect(def('dunk.slamShakeBig')).toBe(SLAM_SHAKE_BIG);
     expect(def('dunk.landLeadSec')).toBe(LAND_LEAD_SEC);             // dunk-flagship Phase 2 (new)           // dunk-flagship TUNED (new; every make was 0.12)
     expect(OVERTIME_3V3_SEC).toBe(30);
+    expect(def('baseball.batGripLostM')).toBe(BAT_GRIP_LOST_M);   // bat-grip-2 (new)
+    expect(def('baseball.batGripBackM')).toBe(BAT_GRIP_BACK_M);
+    // hoops-p09 (one rulebook; new, the owner has not felt these)
+    expect(def('hoops.skillShotOn')).toBe(RB.SKILL_SHOT_ON); expect(def('hoops.jumpGreenScale')).toBe(RB.JUMP_GREEN_SCALE);
+    expect(def('hoops.freeFinishContest')).toBe(RB.FREE_FINISH_CONTEST); expect(def('hoops.aiSharedShotOn')).toBe(RB.AI_SHARED_SHOT_ON);
+    expect(def('hoops.aiTimingRookieMs')).toBe(RB.AI_TIMING_ROOKIE_MS); expect(def('hoops.aiTimingProMs')).toBe(RB.AI_TIMING_PRO_MS);
+    expect(def('hoops.aiTimingEliteMs')).toBe(RB.AI_TIMING_ELITE_MS); expect(def('hoops.aiTimingMateMs')).toBe(RB.AI_TIMING_MATE_MS);
+    expect(def('hoops.moveReadOn')).toBe(RB.MOVE_READ_ON); expect(def('hoops.moveLeanMps')).toBe(RB.MOVE_LEAN_MPS);
+    expect(def('hoops.moveCommitMps')).toBe(RB.MOVE_COMMIT_MPS); expect(def('hoops.passFakeLaneCos')).toBe(RB.PASS_FAKE_LANE_COS);
+    expect(def('hoops.gatherCloseoutOn')).toBe(RB.GATHER_CLOSEOUT_ON); expect(def('hoops.gatherCloseoutM')).toBe(RB.GATHER_CLOSEOUT_M);
+    expect(def('hoops.pressFloorOn')).toBe(RB.PRESS_FLOOR_ON); expect(def('hoops.finishContestNarrow')).toBe(RB.FINISH_CONTEST_NARROW);
+    // hoops-sound (phase 11a; new, the owner has not heard these)
+    expect(def('hoops.sampleSfxOn')).toBe(SAMPLE_SFX_ON); expect(def('hoops.dribbleSoundOn')).toBe(DS.DRIBBLE_SOUND_ON);
+    expect(def('hoops.dribbleSoundVol')).toBe(DS.DRIBBLE_SOUND_VOL); expect(def('hoops.dribbleSoundAiK')).toBe(DS.DRIBBLE_SOUND_AI_K);
+    expect(def('hoops.passCatchSoundOn')).toBe(DS.PASS_CATCH_SOUND_ON); expect(def('hoops.passCatchVol')).toBe(DS.PASS_CATCH_VOL);
+    // hoops-items (the sound leftovers; new, the owner has not heard these)
+    expect(def('hoops.passThrowQuietOn')).toBe(HSFX.PASS_THROW_QUIET_ON); expect(def('hoops.driftSqueakOn')).toBe(HSFX.DRIFT_SQUEAK_ON);
+    expect(def('hoops.glassSoundOn')).toBe(HSFX.GLASS_SOUND_ON);
+    // hoops-builder (the ratings' bands; new, the owner has not felt these; rating 50 is today at any value)
+    expect(def('hoops.ratingsOn')).toBe(HR.RATINGS_ON); expect(def('hoops.rateSpeedBand')).toBe(HR.RATE_SPEED_BAND);
+    expect(def('hoops.rateHandleBand')).toBe(HR.RATE_HANDLE_BAND); expect(def('hoops.rateReadBand')).toBe(HR.RATE_READ_BAND);
+    expect(def('hoops.rateGreenBand')).toBe(HR.RATE_GREEN_BAND); expect(def('hoops.rateFinishBand')).toBe(HR.RATE_FINISH_BAND);
+    expect(def('hoops.rateSlideBand')).toBe(HR.RATE_SLIDE_BAND); expect(def('hoops.rateStealReachBand')).toBe(HR.RATE_STEAL_REACH_BAND);
+    expect(def('hoops.rateBlockReachM')).toBe(HR.RATE_BLOCK_REACH_M); expect(def('hoops.heightReachMPerIn')).toBe(HR.HEIGHT_REACH_M_PER_IN);
+    expect(def('hoops.heightLookPerIn')).toBe(HR.HEIGHT_LOOK_PER_IN);   // hoops-builder phase B (new)
+    // hoops-cam (new, owner 2026-11-21): the 1v1 high sideline view ships ON; 0 = the follow camera exactly as shipped
+    expect(def('hoops.oneVOneCam')).toBe(HSC.ONEVONE_CAM); expect(HSC.ONEVONE_CAM).toBe(1);
+    expect(def('hoops.highCamHeightM')).toBe(HSC.HIGH_CAM_HEIGHT_M); expect(def('hoops.highCamDistM')).toBe(HSC.HIGH_CAM_DIST_M);
+    expect(def('hoops.highCamSideDeg')).toBe(HSC.HIGH_CAM_SIDE_DEG); expect(def('hoops.highCamFocusM')).toBe(HSC.HIGH_CAM_FOCUS_M);
+    expect(def('hoops.highCamPanShare')).toBe(HSC.HIGH_CAM_PAN_SHARE); expect(def('hoops.highCamPanSec')).toBe(HSC.HIGH_CAM_PAN_SEC);
+    expect(def('hoops.highCamMargin')).toBe(HSC.HIGH_CAM_MARGIN); expect(def('hoops.highCamPullMax')).toBe(HSC.HIGH_CAM_PULL_MAX);
+    expect(def('hoops.highCamPortraitLift')).toBe(HSC.HIGH_CAM_PORTRAIT_LIFT);
+    // improve-hoops-2 (new, 2026-11-22): phase 3's load switches (shipped OFF: 1v1 missed the plan's 30 % READY bar by 2 points; the moves are the same either way) and phase 4's rules
+    expect(def('perf.poseClipFast')).toBe(POSE_CLIP_FAST); expect(POSE_CLIP_FAST).toBe(0);
+    expect(def('perf.poseClipShare')).toBe(POSE_CLIP_SHARE); expect(POSE_CLIP_SHARE).toBe(0);
+    expect(def('perf.onlookerClipsOnly')).toBe(ONLOOKER_CLIPS_ONLY); expect(ONLOOKER_CLIPS_ONLY).toBe(0);
+    expect(def('hoops.makeBeatHoldsShot')).toBe(MAKE_BEAT_HOLDS_SHOT); expect(def('hoops.spinShotCutsHalf')).toBe(SPIN_SHOT_CUTS_HALF);
+    expect(def('hoops.rivalChaseAroundBody')).toBe(RIVAL_CHASE_AROUND_BODY); expect(def('hoops.driveByHandOn')).toBe(DRIVE_BY_HAND_ON);
+    expect(SPIN_SHOT_CUTS_HALF).toBe(0); expect(DRIVE_BY_HAND_ON).toBe(0);   // the owner's feel calls ship OFF
+    expect(MAKE_BEAT_HOLDS_SHOT).toBe(1); expect(RIVAL_CHASE_AROUND_BODY).toBe(0);   // 4a ON on its bar; 4b OFF (its stalls did not reach 0)
+    expect(def('net.remoteOffence')).toBe(NET_REMOTE_OFFENCE);   // phase 10
+    // lane/improve-camera (phase 8): the lens widening (1 = never, the view as hoops-cam shipped it) and the 3v3 view (ships 0)
+    expect(def('hoops.highCamZoomMax')).toBe(HSC.HIGH_CAM_ZOOM_MAX); expect(FEEL_KNOB_BY_ID.get('hoops.highCamZoomMax')?.min).toBe(1);
+    expect(def('hoops.highCamRoomOn')).toBe(HSC.HIGH_CAM_ROOM_ON); expect(HSC.HIGH_CAM_ROOM_ON).toBe(1);
+    expect(def('hoops.highCamLeadSec')).toBe(HSC.HIGH_CAM_LEAD_SEC); expect(FEEL_KNOB_BY_ID.get('hoops.highCamLeadSec')?.min).toBe(0);
+    expect(def('hoops.threeVThreeCam')).toBe(HSC.THREEVTHREE_CAM); expect(HSC.THREEVTHREE_CAM).toBe(0);
+    // lane/physics-arena (new, owner 2026-11-23): the arena ships ON as a new place; 0 on each switch restores today
+    expect(def('arena.on')).toBe(ARENA.ARENA_ON);
+    expect(def('arena.physicsHoops')).toBe(ARENA.ARENA_PHYSICS_HOOPS);
+    expect(def('cam.pov')).toBe(ARENA.CAM_POV);
+    expect(def('arena.stepHz')).toBe(ARENA.ARENA_STEP_HZ);
+    expect(def('arena.floorBounce')).toBe(ARENA.FLOOR_BOUNCE);
+    expect(def('arena.rimBounce')).toBe(ARENA.RIM_BOUNCE);
+    expect(def('arena.boardBounce')).toBe(ARENA.BOARD_BOUNCE);
+    expect(def('arena.jumpVy')).toBe(ARENA.JUMP_VY);
+    expect(def('arena.shotArcDeg')).toBe(ARENA.SHOT_ARC_DEG);
+    expect(def('arena.backspinRps')).toBe(ARENA.BACKSPIN_RPS);
+    expect(def('arena.bodyCarry')).toBe(ARENA.BODY_CARRY);
+    expect(def('arena.runCompensate')).toBe(ARENA.RUN_COMPENSATE);
+    expect(def('arena.releaseNoise')).toBe(ARENA.RELEASE_NOISE);
+    expect(def('arena.aimAssist')).toBe(ARENA.AIM_ASSIST);
+    expect(def('cam.povEyeM')).toBe(ARENA.POV_EYE_M);
+    expect(def('cam.povFovDeg')).toBe(ARENA.POV_FOV_DEG);
+    expect(def('cam.povBobM')).toBe(ARENA.POV_BOB_M);
+    expect(def('cam.povLookDegS')).toBe(ARENA.POV_LOOK_DEG_S);
+    expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(0);   // owner 2026-11-24: OFF until measured
+    expect(def('arena.dunks')).toBe(ARENA.ARENA_DUNKS); expect(def('arena.dunkJumpVy')).toBe(ARENA.DUNK_JUMP_VY);
+    expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(0);   // owner 2026-11-24: behind knobs, the shipping bar
+    expect(def('arena.fouls')).toBe(ARENA.ARENA_FOULS); expect(ARENA.ARENA_FOULS).toBe(0);
+    expect(def('arena.knockMps')).toBe(ARENA.KNOCK_MPS); expect(def('arena.downSec')).toBe(ARENA.DOWN_SEC);
+    expect(def('arena.soccer')).toBe(ARENA.ARENA_SOCCER);   // plan §9: the soccer tab
+    expect(def('arena.soccer3v3')).toBe(ARENA.ARENA_SOCCER_3V3); expect(def('arena.soccerApron')).toBe(ARENA.ARENA_SOCCER_APRON);
+    expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS);
+    expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1);   // look pass: its off value is today's look (arenaCourt mounts nothing)
+    expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
+    expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

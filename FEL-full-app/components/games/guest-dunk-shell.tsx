@@ -4,22 +4,24 @@ import dynamicImport from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, Trophy, Flame, ArrowRight, ExternalLink, X } from 'lucide-react';
+import { Trophy, Flame, ArrowRight, ExternalLink, X } from 'lucide-react';
 import { prqGrade } from '@/lib/prq';
 import { is3D, isBabylon } from '@/components/three/flags';
 import { track, flush } from '@/lib/analytics';
-import { AgeStep, ageBlockPresent, writeAgeBlockFlag } from '@/components/age-step';
+import { AgeCard, AgeStep, ageBlockPresent, writeAgeBlockFlag } from '@/components/age-step';
+import { firstRunCard } from '@/lib/ui/firstRun';   // look-screens A3 (ui.firstRunCard): /try's birth date on the sign-up card
 import { ageScreenOutcome } from '@/lib/privacy/ageScreen';
 import { lockTryAge, tabStorage, tryAgeBand } from '@/lib/privacy/tryAgeGate';   // TRY-AGE-PLACEHOLDER-1 (flag ageBands)
 import { tryMinorPresent, writeTryMinorFlag } from '@/lib/privacy/tryMinorFlag';   // TRY-AGE-BANDS-FIX-1 F2 (flag ageBands)
 import { readSessionAge } from '@/lib/screen/store';   // TRY-AGE-BANDS-FIX-1 F1 (flag ageBands)
 import type { GameProps, GameResult } from '@/components/games/game-shell';
+import { GameLoading } from '@/components/games/game-loading';
 import { REVIEW_BUTTON_LABEL } from '@/lib/coach-store/storeOffers';   // STORE-OFFER-1 (a constant: no flag read on the client)
+import { StageFitStyle, useStageFit } from '@/components/games/stage-fit';   // improve-screens phase 1 (ui.stageFitsHeader)
+import { prefetchDunk } from '@/lib/try/prefetchDunk';   // improve-screens phase 2 (try.prefetchDunk)
 
 const spinner = () => (
-  <div className="flex h-[60vh] items-center justify-center">
-    <Loader2 className="h-8 w-8 animate-spin text-[#00E5FF]" />
-  </div>
+  <GameLoading />
 );
 
 const DunkGame2D = dynamicImport(() => import('@/components/games/dunk-game'), { ssr: false, loading: spinner });
@@ -78,6 +80,21 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
   // dropped and the page sat on the question for minutes (DIAG Q1). They stay disabled, with a "Loading…" line, until mount.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => { setHydrated(true); }, []);
+
+  // IMPROVE-SCREENS PHASE 1 (lib/ui/stageFit.ts): the dunk host is calc(100dvh-3.25rem), but this header is taller than
+  // 3.25rem and the stage has 12 px of padding above it, so on a phone held upright the bottom of the dunk sat under the
+  // edge of the screen. The stage reads the header's real height instead (sideways, game-surface.css still rules).
+  const headerRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stageFit = useStageFit(headerRef, stageRef, true);
+
+  // IMPROVE-SCREENS PHASE 2 (lib/try/prefetchDunk.ts): while the birth date is asked, the Babylon dunk's code chunk and the first
+  // static files it asks for go into the browser cache, so the wait after CONTINUE is shorter. GETs of public files only, with no
+  // cookies, no body and no query: nothing about the visitor (the answer still gates every request that carries data, below).
+  // try.prefetchDunk 0 (shipped: the measured cut missed the bar; lib/try/prefetchDunk.ts) = nothing before the answer, as before.
+  useEffect(() => {
+    if (gate === 'ask' && hydrated && babylon) prefetchDunk();
+  }, [gate, hydrated, babylon]);
 
   // A browser that already carries the block flag skips the question. Reads only; sends nothing.
   useEffect(() => {
@@ -279,7 +296,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
 
   return (
     <div className="flex min-h-screen flex-col bg-[#050505]">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#050505]/85 backdrop-blur-md">
+      <header ref={headerRef} className="sticky top-0 z-40 border-b border-white/10 bg-[#050505]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2.5">
           {/* DUNK-VISUAL-POLISH: on /try the brand is the only thing in the chrome above a live run, and it was a link
               HOME — one stray click on the header and a guest's contest is gone, with no confirm and nothing to come
@@ -324,7 +341,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
           {!result && (
             <Link
               href="/"
-              className="inline-flex min-h-[40px] min-w-[44px] items-center justify-center rounded-md border border-white/25 px-3 font-mono text-[12px] text-white/75 transition-colors hover:border-white/40 hover:text-white"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-white/25 px-3 font-mono text-[12px] text-white/75 transition-colors hover:border-white/40 hover:text-white"
             >
               QUIT
             </Link>
@@ -335,9 +352,11 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
       {/* CONTROLLER-TRY-FIX item 1 (C1): while the stage is live the game owns the pad (lib/nav/focus.ts OWNS_INPUT), so the site's menu
           focus stands aside: pad A no longer focuses and clicks the header QUIT, and pad B no longer runs history.back(). The age step,
           the claim sheet and the result modal keep pad navigation (the attribute is off there). The age gate itself is untouched. */}
-      <div className="relative mx-auto w-full max-w-[1200px] flex-1 px-2 py-3 sm:px-4" data-own-input={gate !== 'ask' && !claimOpen && !result ? '' : undefined}>
+      <div ref={stageRef} {...stageFit} className="relative mx-auto w-full max-w-[1200px] flex-1 px-2 py-3 sm:px-4" data-own-input={gate !== 'ask' && !claimOpen && !result ? '' : undefined}>
+        <StageFitStyle />
         {gate === 'ask' ? (
           <div className="py-10" data-testid="guest-age-step">
+            <AgeCard on={firstRunCard()}>
             <AgeStep mode="signup" onLocked={onAgeLocked} onBlocked={onAgeBlocked} ready={hydrated} />
             <button
               type="button"
@@ -351,6 +370,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
             {!hydrated && (
               <p role="status" className="mt-2 text-center font-mono text-[12px] text-white/50">Loading…</p>
             )}
+            </AgeCard>
           </div>
         ) : babylon ? (
           // G7: NO `key={gameKey}` on this one. The Babylon dunk resets itself in place;

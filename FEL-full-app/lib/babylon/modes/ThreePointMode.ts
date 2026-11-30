@@ -80,6 +80,7 @@ import { rimDecides, type RimVerdict } from '../core/RimDecides';   // THE RIM D
 import { planRimPlay, forcedMakeProfile, maybeAirball, rimPlaySuffix, type RimPlay } from '../core/RimPlay';   // RIM PLAY (2026-09-18): the ball's time on the iron
 import { THREE_CORNER_R, THREE_TOP_R, threePointRadius } from '../core/BasketballCore';
 import { SoundKit } from '../audio/SoundKit';
+import { glassKissSound } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { ModeMic } from '../audio/mic/ModeMic';   // THE MIC (2026-09-24): the court's MC, the sidekick and the crowd call the shootout
 import type { MicEvent } from '../audio/mic/MicDirector';
 import { mountRimFx, type RimFxHandle } from '../hoops/RimFx';   // vis-hoops-dunk: the rim's light on a make, the fire on a streak (visual only)
@@ -101,6 +102,8 @@ import type { CameraDirector } from '../core/CameraDirector';
 import type { BodyView } from '../core/ModeHarness';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import { BodyShot, THREE_BODY, meterTFor, BODY_SHOT_MAX_MS, HELD_ERR_MS, type ShotVerdict } from '@/lib/move/hoopsBody';   // HOOPS BODY (2026-10-07): the shot on the body's clock
+import { replaySkipOn } from '../core/replaySkip';   // hoops-flow (owner 2026-11-12): any press skips the replay (knob hoops.replaySkipOn)
+import { loadMarks } from '../core/loadMarks';   // lane/improve-hoops phase 3: the load's stages (logging only)
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 // HOOPS-10PHASE-2 (3PT corner camera): CameraDirector.clampToBounds derives its camera-roaming
@@ -1129,7 +1132,7 @@ function stepFlights(ctx: ModeContext, dt: number): void {
     if (f.state !== 'air') continue;
     const r = f.arc.step(dt, f.mesh.position, f.mesh);
     for (const t of f.arc.takeTouches()) {   // RIM PLAY: the iron answers every touch of the dwell
-      if (t.on === 'glass') { SoundKit.play('thud', { pitch: 1.5, volume: 0.35 }); console.info(`[3PT-RIM] glass kiss`); }
+      if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); console.info(`[3PT-RIM] glass kiss`); }   // hoops-items: its own sound (hoops.glassSoundOn)
       else { SoundKit.play('rattle', { volume: 0.18 + t.strength01 * 0.22 }); hoopJuice?.graze(); }
     }
     if (r === 'made') {
@@ -1366,6 +1369,7 @@ export const ThreePointMode: ModeDefinition = {
   mood: 'goldenHour',
   camPreset: 'hoops',
   replay: true,       // vis-hoops-dunk: the money ball on a hot streak, replayed (ctx.highlight in contactMake, through the board lane's ReplayGate)
+  replaySkipAny: replaySkipOn,   // hoops-flow (owner 2026-11-12): any press — a trigger, a tap — skips the money-ball replay too
   intro: THREE_POINT_INTRO,   // the broadcast crane over the venue before the first rack (skippable; none under reduced motion)
   replayDof: false,   // …without the depth of field (the board lane measured it flattening a frame on desktop; the replay is otherwise the same)
   replayCast: () => ({ bodies: player ? [player.root] : [], loose: [ball, ...flights.map((f) => f.mesh)].filter((m): m is Mesh => !!m) }),   // the shooter, and every ball
@@ -1413,6 +1417,7 @@ export const ThreePointMode: ModeDefinition = {
 
     if (!modeVenue) VenueKit.buildCourt(ctx.scene, 'venice');
     applyOceanCourt(ctx.scene, 'venice');
+    const lm = loadMarks(); lm.mark('venue');   // lane/improve-hoops phase 3: the load's stages (logging only)
 
     player = await CharacterPipeline.spawnPlayer(ctx.scene, DEFAULT_HERO_URL, {
       position: RACK_POS[0].clone(),
@@ -1425,6 +1430,7 @@ export const ThreePointMode: ModeDefinition = {
     // HOOPS MOTION phase 3: the shooter right-handed on screen — the hoops family and the dunk family (dunk_mc_celebrate_big is every make's
     // answer, and it played unmirrored: the next ball came off the rack into a hand crossing the body, 0.23 m left, measured)
     console.info(`[HOOPS-HAND] 3PT right-handed: ${rightHandHoops(player.animator, player.skeleton)} hoops / ${rightHandDunks(player.animator, player.skeleton)} dunk clips mirrored`);
+    lm.mark('body.hero');
     ring?.dispose(); ring = mountPlayerRing(ctx.scene, player.root, { color: '#22d3ee', icon: readPlayerIcon() });   // PLAYER RING
     ctx.groundLock.track(player.root, player.skeleton);
     ctx.heroRef.current = player.root;
@@ -1467,6 +1473,7 @@ export const ThreePointMode: ModeDefinition = {
       }
       if (!player || ctx.scene.isDisposed) { bodies.forEach((b) => b?.dispose()); return; }
       rivalBodies = bodies; rivalBeats = owners.map((o) => o ?? undefined);
+      loadMarks().mark('rivals (background)');
       sidelineParked = false;
       sidelinePark(S.phase !== 'standings');   // IMPROVE (2026-10-06) #13: still until a board is up
     })();
@@ -1582,6 +1589,7 @@ export const ThreePointMode: ModeDefinition = {
     camBoundsMesh.position.copyFrom(CAM_BOUNDS_CENTER);
     camBoundsMesh.isVisible = false;
     camBoundsMesh.isPickable = false;
+    lm.mark('court.fx');
     widenCamBounds(ctx.camDirector);   // CAM-FIXES: the mesh above is ignored under an explicit (mountVenue) box; the rectangle is not
 
     // ModeHarness constructs the CameraDirector but does NOT drive it — each

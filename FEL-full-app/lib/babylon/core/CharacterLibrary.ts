@@ -24,9 +24,11 @@ import { PROCEDURAL_CHARACTERS } from '../characters/CharacterProvider';
 import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
 import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
+import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, planPlayerBody, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
 import { installOpponentMotion, HERO_CAPTURE } from '../anim/opponentMotion';
+import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P6
 import { installStyleMotion } from '../anim/styleMotion';
 import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
@@ -41,6 +43,7 @@ import { applyHairStyle, DEFAULT_HAIR_STYLE, HAIR_KEY_TO_STYLE } from './hairSty
 import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
+import { mountBodyMerge, type BodyMergeHandle } from './bodyMerge';
 import type { QualityTier } from '../scene/QualityTier';
 
 // M28 dance: make dance clip ids resolvable and pre-build mirrored variants once.
@@ -91,6 +94,9 @@ export interface SpawnOpts {
    *  `installHeroCapture` instead. For the library stage, whose idle and exercise loops no capture replaces: building the
    *  captures was ~0.4 s of the spawn on the phone profile, before the first frame of a squat that never plays one. */
   deferHeroCapture?: boolean;
+  /** lane/improve-hoops phase 3: build only the clips this filter passes (the authored clips and the captures). For a body that only
+   *  ever plays a few (an onlooker: visual/onlookerClips.ts). Omitted: every clip in the scene's scope, as before. */
+  clipFilter?: (name: string) => boolean;
 }
 
 /** DEMO-MODELS-1 v2: the spawn's body context (demoModels.PlayerBodyContext), said by the scene, never by the URL. Only a scene the
@@ -181,6 +187,7 @@ async function loadContainer(scene: Scene, url: string): Promise<AssetContainer>
   if (!p) {
     const { rootUrl, filename } = splitUrl(url);
     userMark('fel-char:load', url);
+    prefetchGarmentSets(url);   // kit-tight: the garment sets travel with the body, not after it (kitGarmentSet.ts)
     p = SceneLoader.LoadAssetContainerAsync(rootUrl, filename, scene)
       .then((container) => {
         userMark('fel-char:loaded', url);
@@ -188,7 +195,9 @@ async function loadContainer(scene: Scene, url: string): Promise<AssetContainer>
         // rigs AT LOAD, before any spawn can freeze at bind pose. Runs once
         // per cached container; unprefixed rigs pass through untouched.
         gateContainerRig(container, url);
-        return container;
+        // lane/kit-mac-jobs: the Blender-made garments (one-piece short, new jerseys) go into a kit body's container before any
+        // spawn is cloned from it, when their knobs are on (kitGarmentSet.ts); off, nothing is fetched. Never throws.
+        return loadGarmentSets(container, url).then(() => container);
       })
       .catch((e) => {
         cache.delete(url);                               // allow retry after a failure
@@ -349,7 +358,11 @@ export const CharacterLibrary = {
     else if (!rosterPicked && role === 'opponent' && heroRequest) applyTint(meshes, '#8b1e2d');
 
     const animator = new CharacterAnimator(scene, inst.animationGroups);
-    registerAuthoredClips(animator, scene, skeleton);
+    // GAMEPLAY-CLEAN P6: EVERY spawned body follows the inertial-blend knob (`anim.inertial`), not only the modes that opted their
+    // heroes in one by one (AF-1 / P2 #2) — the duel, the net sports, the boards and every rival switched with the linear crossfade,
+    // whose weight dips are most of what the rig still counts as pops (GAMEPLAY-CLEAN-AUDIT §4g/§4h). Off (the knob at 0): nothing.
+    applyInertialBlend(animator);
+    registerAuthoredClips(animator, scene, skeleton, undefined, opts.clipFilter);
     // M28 dance: build '<base>.M' mirrored groups so mirrored dance steps have a
     // real reflected clip (never a T-pose) — see mirrored-clips.ts. The keeper set rides along so the global
     // `keeper_dive_left` alias resolves outside Penalty mode too (KEEPER_MIRROR_BASES).
@@ -365,7 +378,7 @@ export const CharacterLibrary = {
     // AN OPPONENT MOVES LIKE A CAPTURED PERSON (EVERYONE-BODY-MOCAP-OPPONENTS): the mode's in-scope captures replace the
     // authored clips it asks for. The outermost play wrapper, so modes that re-call neverBindPose/installSafePlay are no-ops.
     let installHeroCapture: (() => void) | undefined;
-    if (role === 'opponent') installOpponentMotion(animator, scene, skeleton);
+    if (role === 'opponent') installOpponentMotion(animator, scene, skeleton, undefined, opts.clipFilter);
     // HOOPS MOVEMENT (owner 2026-09-15): the player plays the same hoops captures — one motion set for both bodies on a court
     else if (!heroCaptureOff()) {
       if (opts.deferHeroCapture) installHeroCapture = () => { installOpponentMotion(animator, scene, skeleton, undefined, HERO_CAPTURE); };
@@ -449,6 +462,7 @@ export const CharacterLibrary = {
       : null;
 
     if (role === 'player') trackPlayerBody(scene, root);
+    let merge: BodyMergeHandle | null = null;   // lane/hoops-perf: the body's parts drawn by a few meshes (bodyMerge.ts, perf.bodyMergeOn)
     const spawned: SpawnedCharacter = {
       id: `char_${spawnCounter}`,
       root, meshes, skeleton, animator, secondary,
@@ -456,6 +470,7 @@ export const CharacterLibrary = {
       dispose() {
         livePlayers.get(scene)?.delete(root);
         if (rosterPicked) dealtBodies.get(scene)?.delete(effectiveUrl);   // the person is free for the next spawn
+        merge?.dispose();   // the parts back in every list they were in, before they go
         accDispose?.();   // an accessory that outlives its body is a torus floating over the court
         planting?.dispose();
         secondary.dispose();
@@ -499,6 +514,9 @@ export const CharacterLibrary = {
     snapToGround(root, meshes, opts.position?.y ?? 0);
 
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
+    // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
+    // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.
+    merge = mountBodyMerge(scene, root, skeleton);
     return spawned;
   },
 };

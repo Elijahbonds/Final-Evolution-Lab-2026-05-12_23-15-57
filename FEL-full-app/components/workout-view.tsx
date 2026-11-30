@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { lineSize } from '@/lib/design/type';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { readToast } from '@/components/ui/fel/toast';
-import { Activity, Sparkles, ShieldCheck, Trash2, ChevronRight, Info, Gift } from 'lucide-react';
+import { Activity, Sparkles, ShieldCheck, Trash2, ChevronRight, Info, Gift, Check } from 'lucide-react';
+import { touchTargets44 } from '@/lib/ui/touchTargets';   // improve-screens phase 6 (ui.touchTargets44)
 import { PILLAR_LABELS, analyzeMovement, defaultMetrics, type Pillar } from '@/lib/workout/movement-screen';
 import { buildAvatarSpec } from '@/lib/workout/avatar-builder';
 import {
@@ -51,6 +53,9 @@ export const DEMO_CONSENT =
 // to /api/v1/workout/scan, which stored them as a real WorkoutScan, and playerIdentity reads the newest scan's
 // avatarSpec as a measured body. A real movement screen is the Mirror's, which measures with the camera.
 // MIRROR-COACH P8 (2026-09-29): and it has nothing to do with a plan — a plan is picked by the answers above it.
+/** The equipment line's lead (EVERY-SCREEN P5: kept out of className, where the Tailwind scan read "need:" as a class). */
+const NEED = 'You need:';
+
 export function demoScan(): { analysis: Analysis; avatarSpec: AvatarSpec } {
   const m = defaultMetrics();
   return { analysis: analyzeMovement(m), avatarSpec: buildAvatarSpec(m) };
@@ -174,8 +179,8 @@ export function WorkoutView({ initialData = null }: { initialData?: PageData | n
         <Activity className="h-6 w-6 text-[#00E5FF]" />
         <h1 className="text-2xl font-bold text-white">Training plans</h1>
       </div>
-      <p className="text-white/60 text-sm mb-2">{WORKOUT_INTRO}</p>
-      <p className="text-white/50 text-xs mb-5">{WAVE_LINE}</p>
+      <p className={`text-white/60 ${lineSize(WORKOUT_INTRO)} mb-2`}>{WORKOUT_INTRO}</p>
+      <p className={`text-white/50 ${lineSize(WAVE_LINE, 'text-xs')} mb-5`}>{WAVE_LINE}</p>
 
       {/* MIRROR-COACH P8: the relaunch. The answers pick a FEL template; the server picks again with the account's age. */}
       <section aria-label="Pick your plan" className="rounded-xl border border-white/10 bg-white/[0.03] p-4 mb-4 space-y-3">
@@ -185,14 +190,14 @@ export function WorkoutView({ initialData = null }: { initialData?: PageData | n
             {offer?.ageHref && <Link href={offer.ageHref} className="text-[#00E5FF] underline-offset-2 hover:underline">Open your health answers</Link>}
           </p>
         )}
-        {offer && !ageNeeded && youth && <p className="text-xs text-[#FFD700]/90">{WORKOUT_YOUTH_LINE}</p>}
-        {offer && !ageNeeded && !youth && <p className="text-xs text-white/50">{WORKOUT_JUMP_LINE}</p>}
+        {offer && !ageNeeded && youth && <p className={`${lineSize(WORKOUT_YOUTH_LINE, 'text-xs')} text-[#FFD700]/90`}>{WORKOUT_YOUTH_LINE}</p>}
+        {offer && !ageNeeded && !youth && <p className={`${lineSize(WORKOUT_JUMP_LINE, 'text-xs')} text-white/50`}>{WORKOUT_JUMP_LINE}</p>}
         {!ageNeeded && <>
         <fieldset className="flex flex-wrap items-center gap-2">
           <legend className="mb-1 text-xs font-semibold text-white/70">Days a week you train</legend>
           {dayChoices.map((d) => (
             <button key={d} type="button" aria-pressed={days === d} onClick={() => setAnswers((a) => ({ ...a, daysPerWeek: d as WorkoutAnswers['daysPerWeek'] }))}
-              className={`rounded-lg border px-3 py-1.5 text-sm ${days === d ? 'border-[#00E5FF] text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{d} days</button>
+              className={`min-h-11 rounded-lg border px-3 py-1.5 text-sm ${days === d ? 'border-[#00E5FF] text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{d} days</button>
           ))}
         </fieldset>
         {!youth && (
@@ -200,7 +205,7 @@ export function WorkoutView({ initialData = null }: { initialData?: PageData | n
             <legend className="mb-1 text-xs font-semibold text-white/70">Equipment</legend>
             {(['bodyweight', 'gym'] as const).map((e) => (
               <button key={e} type="button" aria-pressed={answers.equipment === e} onClick={() => setAnswers((a) => ({ ...a, equipment: e }))}
-                className={`rounded-lg border px-3 py-1.5 text-sm ${answers.equipment === e ? 'border-[#00E5FF] text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{e === 'gym' ? 'Full gym' : 'Bodyweight (home)'}</button>
+                className={`min-h-11 rounded-lg border px-3 py-1.5 text-sm ${answers.equipment === e ? 'border-[#00E5FF] text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{e === 'gym' ? 'Full gym' : 'Bodyweight (home)'}</button>
             ))}
           </fieldset>
         )}
@@ -208,8 +213,8 @@ export function WorkoutView({ initialData = null }: { initialData?: PageData | n
         {preview && (
           <div className="rounded-lg border border-white/10 p-3" data-template={preview.id}>
             <p className="text-sm font-semibold text-white">Your template: {preview.name}</p>
-            <p className="text-xs text-white/60">{preview.summary}</p>
-            <p className="mt-1 text-[12px] text-white/50">{templateShapeLine(preview)} · You need: {preview.equipmentLine}</p>
+            <p className={`${lineSize(preview.summary, 'text-xs')} text-white/60`}>{preview.summary}</p>
+            <p className={`mt-1 ${lineSize([templateShapeLine(preview), NEED, preview.equipmentLine].join(' '), 'text-[12px]')} text-white/50`}>{templateShapeLine(preview)} · {NEED} {preview.equipmentLine}</p>
             {preview.dailyTargetMinutes ? <p className="mt-1 text-[12px] text-white/50">{dailyTargetLine(preview.dailyTargetMinutes)}</p> : null}
           </div>
         )}
@@ -222,37 +227,49 @@ export function WorkoutView({ initialData = null }: { initialData?: PageData | n
             {offer.products.filter((p) => p.onSale).map((p) => (
               <div key={p.tier} className="rounded-lg border border-white/10 p-3 flex flex-col gap-1" data-product={p.tier}>
                 <p className="text-sm font-semibold text-white">{p.name}</p>
-                <p className="text-[12px] text-white/50">{p.line}</p>
+                <p className={`${lineSize(p.line, 'text-[12px]')} text-white/50`}>{p.line}</p>
                 {p.unfinished
                   ? <p className="text-[12px] text-[#FFD700]" data-unfinished>{unfinishedLine(p.name)}</p>
                   : p.free
                     ? <p className="text-[12px] text-[#00FF9D] flex items-center gap-1"><Gift className="h-3 w-3" />{WORKOUT_FREE_LINE}</p>
                     : <p className="text-[12px] text-white/70">{p.price} shards</p>}
                 <button type="button" onClick={() => void buy(p)} disabled={busy !== null}
-                  className="mt-1 rounded-lg bg-[#00E5FF] py-2 text-sm font-semibold text-black disabled:opacity-50">
+                  className="mt-1 min-h-11 rounded-lg bg-[#00E5FF] py-2 text-sm font-semibold text-black disabled:opacity-50">
                   {busy === p.tier ? 'Working…' : p.unfinished ? `Get your ${p.name}` : p.free ? `Get the ${p.name} free` : `Buy for ${p.price} shards`}
                 </button>
               </div>
             ))}
           </div>
         )}
-        <p className="text-[12px] text-white/50">A plan is a list of sessions to follow at your own pace. Not medical advice.</p>
+        <p className="text-[16px] text-white/50">A plan is a list of sessions to follow at your own pace. Not medical advice.</p>
       </section>
 
       <SavedPlans saved={data === null ? null : data === 'error' ? 'error' : data.plans} />
 
-      <p className="text-white/50 text-xs mb-2">A real movement screen is measured in <Link href="/play/mirror" className="text-[#00E5FF] hover:underline">the Mirror</Link>. The demo below uses sample numbers and does not change your plan.</p>
+      <p className="text-white/50 text-[16px] mb-2">A real movement screen is measured in <Link href="/play/mirror" className="text-[#00E5FF] hover:underline">the Mirror</Link>. The demo below uses sample numbers and does not change your plan.</p>
 
       {/* The demo scan: sample numbers, worked out on this page */}
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 mb-4 space-y-2">
-        <label className="flex items-start gap-2 text-sm text-white/80">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 accent-[#00E5FF]" />
-          <span>{DEMO_CONSENT} <span className="text-white/50">Not medical advice.</span></span>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-white/80">
-          <input type="checkbox" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} className="accent-[#00E5FF]" />
-          <span>I am 13 or older.</span>
-        </label>
+        {touchTargets44() ? (
+          // improve-screens phase 6 (ui.touchTargets44 1): the two tick boxes were the browser's 13 x 13 px box. Now each whole line is the
+          // target (a 44 px label, the sign-up terms tick's pattern of 2026-11-11): the real checkbox inside it, named by the same words,
+          // and the box beside it is its picture. Same words, same rule (both must be ticked to run the demo). 0 = as before.
+          <>
+            <TickLine checked={consent} onChange={setConsent} top><span>{DEMO_CONSENT} <span className="text-white/50">Not medical advice.</span></span></TickLine>
+            <TickLine checked={ageOk} onChange={setAgeOk}><span>I am 13 or older.</span></TickLine>
+          </>
+        ) : (
+          <>
+            <label className="flex items-start gap-2 text-sm text-white/80">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 accent-[#00E5FF]" />
+              <span>{DEMO_CONSENT} <span className="text-white/50">Not medical advice.</span></span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-white/80">
+              <input type="checkbox" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} className="accent-[#00E5FF]" />
+              <span>I am 13 or older.</span>
+            </label>
+          </>
+        )}
         <button onClick={runScan} disabled={!consent || !ageOk} title={!consent || !ageOk ? 'Tick both boxes above to enable' : undefined} className="mt-2 w-full flex items-center justify-center gap-2 rounded-lg bg-white/10 text-white font-semibold py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
           <Sparkles className="h-4 w-4" /> Run Demo Scan
         </button>
@@ -449,5 +466,20 @@ function PlanViewer({ plan }: { plan: LegacyPlan }) {
       </div>
       <p className="mt-3 text-[12px] text-white/50">Not medical advice.</p>
     </motion.div>
+  );
+}
+
+/** improve-screens phase 6: a tick line whose whole row (at least 44 px tall) is the target. The real checkbox is visually hidden inside the
+ *  label (still focusable, still named by the label's words); the drawn box is aria-hidden and shows its state and its keyboard focus. */
+function TickLine({ checked, onChange, top = false, children }: { checked: boolean; onChange: (v: boolean) => void; top?: boolean; children: React.ReactNode }) {
+  return (
+    <label className={`flex min-h-11 cursor-pointer select-none gap-2 text-sm text-white/80 ${top ? 'items-start' : 'items-center'}`}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden className={`${top ? 'mt-0.5 ' : ''}flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#00E5FF] ${
+        checked ? 'border-[#00E5FF] bg-[#00E5FF]/20' : 'border-white/30 bg-[#16161A]'}`}>
+        {checked && <Check className="h-3.5 w-3.5 text-[#00E5FF]" />}
+      </span>
+      {children}
+    </label>
   );
 }

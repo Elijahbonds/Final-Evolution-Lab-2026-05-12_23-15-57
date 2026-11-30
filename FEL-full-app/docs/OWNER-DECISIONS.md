@@ -303,3 +303,292 @@ standing rule above), is reversible, and is flagged here so it can be overturned
    it. `scripts/pending-sql/cli.ts` makes it one command (`plan`, then `apply`), proven on throwaway Postgres 16
    databases; `docs/PENDING-SQL.md`. The owner runs it.
 5. **#527 closed** (the coordinator's own duplicate of a fix that #522 carried).
+
+## 2026-11-10 — the every-screen pass
+
+- The owner: "To improve the total quality of the product from improving every screen." Scope: **every screen,
+  training and coaching first.** A screen is done when it is clear and quick to use, looks finished, is fast and smooth
+  on a phone, and is right and trustworthy (all four). Polish what exists; an athlete training alone first; real people
+  are using training and coaching already or this month; review by screenshots and numbers after each phase.
+- **"I approve, go"** on `docs/PLAN-EVERY-SCREEN-10PHASE.md` as written, including its three new speed budgets (first
+  content ≤ 2.5 s, layout shift ≤ 0.02, tap response ≤ 200 ms on the throttled phone).
+- The seven stopped lanes were restarted the same day at the owner's word ("restart those lanes and finish those").
+
+## 2026-11-10 — switch it on
+
+- The owner: **"anything that's turned off because it needs to be improved, let's improve it and turn it on."**
+- Lane `lane/switch-on` (cut from `lane/finish-release` at `d394b11b`). The inventory of every switch that is off, why, and
+  which class it is in, is `docs/SWITCH-ON.md`. Class A (off because it is not good enough yet) is improved to a written,
+  measured gate and then turned on, each flip flagged from → to; every off value still restores the old behaviour exactly,
+  with a test. Class B (money, legal or policy text, age or consent rules, owner accounts or keys, a pending SQL table,
+  production environment variables, or an explicit owner decision to keep it off) is listed with exactly what turns it on and
+  who does it, and is not flipped. Class C (not really off: an A/B, a developer tool, or 0 is the newer behaviour) is listed.
+- Not this lane's while their lanes run: the dunk switches, the hoops switches, `baseballBat.ts`, the every-screen lane's
+  screens, the owner's age-gate work on `main` (#543, #544).
+
+## 2026-11-10 — fix the demos, fix the screens
+
+The owner: **"Fix the demos, fix the screens, address what you found above."** Taken on the owner's word (each is
+reversible). Work is on `lane/screen-fixes` (the screens) and the demos lane (the demos).
+
+1. **Coach templates may play draft entries' demos** (the animation only; nothing else about a draft entry is shown).
+2. **Body text at the approved 16 px does not count against the per-screen text-size budget** (the scorer's "at most 4
+   text sizes"; `TYPE.body`). Every other size, on the scale or off it, still counts.
+3. **The Play shelf's mode lists may wrap to 3 lines** (`line-clamp-3`; it was 2). Recommended by readable-2: three lines
+   show five of the six cut-off lists in full on a phone.
+4. **/account and /profile/edit long copy moves to 16 px** (`TYPE.body`). Size only: not a word of the wording changes.
+   The other screens' supporting lines stay as they are.
+5. **Everything the earlier lanes measured and did not fix is fixed:** the home hero's two headline lines drawn on each
+   other (the owner-approved wording of PR #540 stays exactly as it is); /play/party's contrast and its cut-off join
+   banner; /profile/edit's "Save card" contrast; /train's "Your week" label; the layout shift on /store, /workout, /modes
+   and the shared start screen (`boot-splash.tsx`: the layout only, never what it loads or when); the React hydration
+   mismatch on every game screen (its cause, not the warning); the 3D canvas's name and Tab order wherever a 3D stage is
+   mounted; and the start screens' "learn" card text, moved onto the type scale (size only).
+
+## 2026-11-11 — deploy cadence, short plans, Nexus Studio, pace
+
+The owner answered four questions (relayed by the coordinator).
+
+1. **Deploy cadence:** no deploy until all the training phases (1–5 of `docs/PLAN-EVERY-SCREEN-10PHASE.md`) are done;
+   then one deploy.
+2. **Short builder plans: "slightly longer, told".** A 20–30 minute request that is built 5–10 minutes longer, with the
+   plain line that says so (`lib/program-ask/kept.ts`, `copy.ts`), stays as it is.
+3. **Nexus Studio: "fix the last 4 first".** A separate lane, `studio-22`, takes it.
+4. **Pace:** phases 5–10 run back to back; each phase starts as soon as the one before it merges.
+
+## 2026-11-11 (later) — booking, notices and the word budget, text size
+
+The owner answered three questions (relayed by the coordinator).
+
+1. **Booking opens with the training deploy.** The owner applies `prisma/pending/2026-11-02-group-booking.sql` and sets
+   the business owner. It stays "reserve, pay at the gym": no online payment.
+2. **Approved notices do not count toward the 40-word budget.** Medical, privacy and consent text is the owner's approved
+   wording: it stays word for word and no longer counts against the first screen's words. Everything else still counts.
+   The judge excludes only notices marked as such in the code (`data-notice` on an owner-approved notice block, tied to the
+   approved copy in `lib/every-screen/notices.ts`), never by guessing from the words.
+3. **Text size: keep it.** A line of more than about 12 words goes to 16 px (`lineSize`, READABLE.md): size only, never
+   the wording. Apply it across the rest of the app's screens as each phase reaches them.
+
+## 2026-11-11 (evening) — the second age question, sign-up order, the login tagline, the terms tick
+
+The owner answered four proposals from phase 6 (relayed by the coordinator). Each is held by a test
+(`tests/every-screen/phase7-owner.test.tsx`).
+
+1. **Skip the second age question.** A signed-in person with a birth date on file is not asked "How old are you?" in the
+   vertical test and the movement check (Quick Screen): the age band comes from the account. Signed-out people, and
+   accounts without a birth date, keep the question exactly as it is. The age rules do not change: the band is
+   `tryAgeBand` of the full birth date (the 13th and 18th birthdays, exact), and it is answered through the screen's own
+   age path. A birth year alone does not skip it. Until `prisma/pending/2026-10-19-user-dob.sql` is applied, production
+   keeps only the year, so everyone is still asked.
+2. **Sign-up order.** The birth date first; the five "What did you come for?" choices come after it is confirmed. Same
+   questions, same words.
+3. **/login tagline:** exactly "Real sports. Real training. Real stats." (it replaces "Real sports, real training — your
+   on-court reps become real stats.").
+4. **Terms tick:** a real `<input type="checkbox">` inside its label. Same words, same rule (it must be ticked to
+   continue), now usable from the keyboard and with a screen reader.
+
+## 2026-11-12 — the hoops builder; Story left alone
+
+The owner answered two questions (relayed by the coordinator).
+
+1. **Hoops builder: "Simple builder: pick height and a position, plus 5 ratings (speed, handle, shooting, finishing, defense)
+   that really change how you play, within limits. Earn upgrade points by playing. Ranked, staked and arena games stay
+   rating-free, as today."** Built on the Creator, not beside it: the position, the playing height, the upgrade steps and the
+   points live in the athlete's one build record (`AthleteBuild.build.hoops`, versioned; no schema change), the Creator's PRQ
+   ceilings cap the ratings, and the screen is `/creator/hoops` (linked from the Creator). The ratings → game numbers, with each
+   band, are `lib/babylon/hoops/ratings.ts` (rating 50 at 6'4" is today's numbers exactly; every band is a feel knob, group
+   "Hoops · ratings"; `hoops.ratingsOn` 0 puts everyone on today's numbers). Every run that is ranked, staked, arena, a challenge,
+   online or a party plays the standard numbers (playFrame's competitive stamp). Wiring the ratings into the modes is phase B,
+   after the hoops-p08 lane merges. This continues the 2026-10-20 HOOPS SHOOTING line ("Creator ratings slightly widen the green
+   in CASUAL modes only").
+2. **Story games: leave alone for now** (no button-style change, no further Story work).
+3. **The body on screen follows the playing height** (owner 2026-11-12, relayed with phase B), within the cosmetic 96–104 %: 6'0" is drawn
+   at 96 %, 6'8" at 104 %, 1 % an inch. Drawing only (REACH-FREEZE holds: the ball on the hand is read on the standard frame while the hero
+   is drawn scaled). assumption (coordinator's call to make, flagged): a rating-free run draws the standard body, as today, so a ranked or
+   staked game looks exactly as it did.
+4. **Handle: every move stays unlocked** (H2's gate kept). The Handle rating moves only the combo window and the lean a move needs.
+
+## 2026-11-12 — owner 2026-11-12: shipping, deploy order, hoops, sound, art, screens
+
+The owner answered these (relayed by the coordinator). One line each.
+
+1. **Shipping:** `main` does not move until hoops phase 8 has landed. Then the coordinator smoke-tests a production build,
+   and the owner deploys and does the phone check.
+2. **PR #452 ("Delete my account" and "Sign out everywhere"):** merged as written, with policy version 2026-10-27b.
+3. **Deploy session order:** #431 (the Prisma engine move) first; #373 (Studio save to the account) in a later session.
+4. **Coach store and live coach sessions:** stay off for now.
+5. **Hoops green width:** a feel test on the phone first (`hoops.jumpGreenScale`, 1 against 0.62). It ships at 1 until
+   the owner says otherwise.
+6. **1v1 rival layup rates under the one rulebook:** keep the new numbers (Rookie 35 %, Pro 42 %, Elite 56 %).
+7. **3v3:** first to 21 on a 4-minute clock (it was 90 s).
+8. **Replays:** any press skips the replay.
+9. **Sound:** free CC0 recordings. Music: the owner's own tracks.
+10. **Finger and face bones:** a lane of their own, after sound and the moving net.
+11. **Art jobs approved:** a hoop with a moving net, a hand-change animation, and the 3 clothing fixes.
+12. **The "⋯" capture menu:** stays in the corner; the HUD keeps clear of it.
+13. **today-drill:** the Start bar stays pinned.
+14. **Coach screens:** shorter first-screen wording, reviewed by the owner before it ships (lane `lane/coach-words`;
+    `docs/COACH-WORDING-REVIEW.md`). Approved the same day: every row, the consent and privacy lines as approved notices,
+    and options A, B and C (C: the invite's consent line says "your coach" instead of the coach's name).
+15. **Story:** "leave alone" (the entry above) stands; #589's small readability touches (labels, tap targets) are kept.
+16. **Karate VS:** the in-game overlap is left as it is.
+17. **Social basketball setting:** a PARK area (outdoor home courts, a run to queue for, a place to hang out), built from
+    the Adventure map pieces and part of the Adventure hub (one world: story ↔ courts, same player, party and look). Build
+    it after the current hoops work, together with the Adventure hub. Menus keep one-tap 1v1/3v3.
+- **owner 2026-11-12 (hoops gathers, G3):** an escape thrown into the closed side of a trap (double team) IS a steal (`docs/HOOPS-GATHER-ESCAPE-PLAN.md`).
+- **owner 2026-11-12 (hoops gathers, G5):** the mid-air adjustment uses the right stick in the air, like the dunk trick stick.
+- **owner 2026-11-12 (hoops gathers, G6):** a hop step with the stick at rest IS a jump stop.
+
+## 2026-11-13 — kit fit: cloth motion and the new jerseys (owner 2026-11-13, relayed by the coordinator)
+
+1. **Cloth motion: a sway in the renderer, no rig change** (the 22-bone spec stays). docs/KIT-FIT-PLAN.md phase 4.
+2. **The new basketball and football jerseys: in-house and free**, cut from the MakeHuman garments in Blender on the owner's Mac
+   (docs/JERSEY-BUILD-STEPS.md). docs/KIT-FIT-PLAN.md phase 3.
+
+## 2026-11-17 — the movement (docs/MOVE-FEEL-DIAGNOSIS.md)
+
+The owner answered the three questions of the move-feel diagnosis (relayed by the coordinator).
+
+1. **"Turn all six on now."** Shipped defaults, each still switchable off on the feel panel: `hoops.camLeadEase` 1, `hoops.turnTrueArc` 1,
+   `hoops.kickSec` 0.1, `hoops.cutSec` 0.08, `hoops.gearBlendBand` 0.2, `hoops.stickSprintFallback` 0 (docs/FEEL-PANEL.md, move-feel).
+2. **"Stick right" runs a straight line while the stick is held**, behind a switch so both can be felt (lane/move-feel-2).
+3. **The phone stick:** it appears under the thumb, about 1.5× today's size, a 10 % dead zone, the same push always the same speed; its own
+   switch, off = today's stick (lane/move-feel-2).
+
+
+## 2026-11-17 — the Venice hub: owner answers, and the go for V1
+
+The owner answered four of `docs/VENICE-HUB-PLAN.md` §6's questions and said **"Ready to start"** (V1, the walkable hoops
+park, on `lane/venice-v1`).
+
+1. **Who is in your Venice: your party only** (no strangers).
+2. **Its own "Venice" door on Play**, with every game still one tap on the shelf.
+3. **One partner plus a creature log** (befriend; later phases).
+4. **The first zone is the Coast & Islands** (later phases).
+
+## owner 2026-11-17 (defaults taken, flagged)
+
+Taken by the coordinator on the standing rule (reversible, the recommended option; the owner can overturn any of them):
+
+1. **The name: Venice Beach**, with the district names as placeholders until the owner picks them.
+2. **Venice replaces the plain plaza hub as the Adventure's hub** (from V6; `/play/adventure` is unchanged until then).
+3. **The run's rule: winners stay on** (V2).
+4. **3v3 online with six humans** (V2; it needs the owner's netd redeploy and a 6-device test).
+5. **Streaming in 64 m pieces** on phones (the plan's §3; a change from ADVENTURE-PLAN.md's 256 m chunks).
+6. **Art from the shipped kits, procedural pieces and the owner's Meshy** (no commissioned art).
+
+## owner 2026-11-18: deploying without the Mac
+
+1. **A GitHub deploy button** (`.github/workflows/deploy.yml`, `docs/DEPLOY-BUTTON.md`). It is manual only: `dry-run` first, then
+   `deploy`, from `main` only, with the secrets in the `production-deploy` environment. A push to `main` still deploys nothing.
+2. **The database step for PR #373 goes through the existing guarded job** (`db-guard.yml`, `production-db`
+   environment, `PROD_DIRECT_URL`). The owner adds the secret; agents never hold or ask for it.
+3. **The Venice answers:** keep staged loading (`venue.deferScenery` 1); phones get 4–6 real 3D watchers, not cut-outs;
+   ship Venice with the Play door on; the next Venice step is court life plus the camera.
+4. **Clothes are the top visual priority:** fitted and natural, not poofy. There is a `kit.fitTightness` slider, and the two
+   Mac garment jobs are done headless in the cloud.
+5. **The clothes: pick (3) from the kit-tight contact sheet** (relayed by the coordinator, 2026-11-18): the new garments — the
+   one-piece short and the new jerseys — at half the runtime lift (`kit.onePieceShorts` 1, `kit.newJerseys` 1,
+   `kit.setLiftScale` 0.5). Judged by eye; the rig's skin count was waived for this change (docs/KIT-FIT-PLAN.md §12.2).
+
+## owner 2026-11-21: #373's privacy-policy text
+
+owner 2026-11-21: #373 privacy-policy additions approved as written (§1 Studio projects bullet, §2 use bullet, §4 retention
+paragraph; version 2026-10-27b). Cloud save stays off (STUDIO_CLOUD_SAVE_ENABLED) until the StudioProjectSave table is applied
+via db-guard (PROD_DIRECT_URL, owner adds).
+
+## 2026-11-21 — "Make sure the story and online play is finished" (owner, relayed by the coordinator)
+
+The owner, verbatim: **"Make sure the story and online play is finished."** This lifts the story hold of 2026-11-12 ("Story games:
+leave alone for now") and 2026-11-17 ("Leave the story alone for now"). Online play is its own lane (`wt/online-play`); the story is
+`lane/story` (`docs/STORY-FINISH-PLAN.md`).
+
+- `assumption:` (lane/story) "the story" is **the Adventure's story** — the one story the game has now (`/play/adventure`: the hub,
+  Chapter 1, the partner, the save), carried through the Venice hub — because the owner decided "Adventure REPLACES Story (retire
+  FEL_STORY_MODE_SPEC)" on 2026-10-20 and made Venice the Adventure's hub on 2026-11-17. The old Story mode (The Nexus Initiative,
+  `/story`) is not deleted and still works by its address; only the Play tab's **Story** door moved to the Adventure
+  (`NEXT_PUBLIC_STORY_DOOR=nexus` puts it back). Reversible; the owner can overturn it.
+- `assumption:` (lane/story) "finished" means finished **up to the last chapter that exists** (Chapter 1): every dead end, missing
+  screen and broken link fixed, an end card that says "to be continued", save and continue, and the doors from the menu and from
+  Venice. The chapters after it are the owner's autobiography (ADVENTURE-PLAN Phase E), so they wait on the owner's text.
+
+## owner 2026-11-21: finish the story and online play
+
+The owner, verbatim: **"Make sure the story and online play is finished."** (relayed by the coordinator, 2026-11-21).
+
+- Online play is `lane/online-play` (`docs/ONLINE-FINISH-PLAN.md`: the measured audit, what "finished" needs, the code built,
+  and the owner's netd redeploy as numbered copy-paste steps). The story is its own lane (`wt/story`).
+- The standing rules hold: netd protocol changes are additive; the owner redeploys netd, agents never do; the client keeps
+  working against the netd that is deployed now and says "Parties need a server update" where it must.
+
+## owner 2026-11-23: a live physics play arena for the sport modes, and POV
+
+The owner, verbatim (relayed by the coordinator, 2026-11-23): **"Make there be a live physics play arena for the sport modes.- all
+the modes can be played physics based. And POV-"**
+
+Work is on `lane/physics-arena` (`docs/PHYSICS-ARENA-PLAN.md`: the audit of what is physics today, the design, the risks, the
+build order and the measured first slice).
+
+- `assumption:` (lane/physics-arena) "a live physics play arena" is **a play space where the sport modes run on real physics**:
+  a rigid-body ball and hoop, the ball's contacts with the rim and the backboard solved by the physics engine (Havok, already in
+  the app), player bodies that collide, and later goals and nets for the other sports — instead of an outcome decided at the
+  release and an arc drawn to agree with it.
+- `assumption:` (lane/physics-arena) "all the modes can be played physics based" means **every sport mode can be switched to
+  physics play**, one mode at a time in the plan's order, each behind its own switch; the shipped modes stay exactly as they are
+  until their switch is on.
+- `assumption:` (lane/physics-arena) "POV" means **a first-person, point-of-view camera** you can switch to.
+- `assumption:` (lane/physics-arena) **the message was cut off after "POV-"**: what came next is not known. The lane built POV as a
+  camera choice inside the arena (SELECT / C toggles it) and asks the owner what the rest of the sentence was.
+- `assumption:` (lane/physics-arena) the arena is a **new place on Play** (its own "Physics Arena" chip, on by default, the knob
+  `arena.on`), a practice space that records no session and pays nothing until the owner says otherwise; no existing mode's default
+  changes.
+- The owner added, verbatim (relayed by the coordinator, 2026-11-23): **"The inspiration for the physics based sport arena was Dunk- made
+  by katapult."** Treated as every benchmark game here is: **a quality and feel reference only.** Nothing is copied from it — no name,
+  title, characters, art, levels, mode names, UI or sounds; the arena keeps its own name and look.
+- The feel goal taken from it (coordinator, 2026-11-23): **physics-first play with no scripted outcomes** — the ball and the players'
+  bodies are physics-driven; dunks, blocks and collisions emerge from the simulation; it is fun and readable to watch. Bodies more
+  physical than capsules (an active ragdoll, physics-driven limbs) go behind their own knob, ship OFF, and are measured for phone
+  frame time first. `assumption:` (lane/physics-arena) the lane does not guess at that game's mechanics; where the plan needs a
+  design choice the owner should make, it is a question in the lane's report and in `docs/PHYSICS-ARENA-PLAN.md` §6.
+
+## owner 2026-11-23: close the gap on the basketball games
+
+The owner, verbatim: **"Can I get an agent working on making the gameplay for the basketball mode better. Still not 2ks equal. We're close tho, let's close the gap and pass them."** (relayed by the coordinator, 2026-11-23).
+
+- Lane `lane/hoops-gap` (from `lane/finish-release` at `48a7b244`), `docs/HOOPS-GAP-PLAN.md`: a measured gap audit of 1v1 and 3v3, then the
+  biggest gaps built in order, each behind its own feel knob (off = today exactly), ON only on a measured win.
+- The named series is the quality bar only: no names, art, modes, UI, animation data or sounds are copied from it.
+
+## owner 2026-11-24: the Physics Arena's open questions answered (relayed by the coordinator)
+
+The owner answered the lane's questions (`docs/PHYSICS-ARENA-PLAN.md` §6):
+
+1. **"POV-" (the cut-off message):** still unanswered. POV stays the arena's first-person camera.
+2. **Physics-driven limbs: YES.** Hands first, behind their own knob, OFF until measured; then arms.
+3. **Jump and dunk controls: "Yes".** `assumption:` (lane/physics-arena) keep hold-and-release for everything, as built (the dunk
+   included: the hand jams the ball on the release or once it is over the ring).
+4. **Hard collisions: YES.** Bodies can be knocked over and fouls are called; both behind knobs, and the shipping bar applies.
+5. **XP and progress: YES.** The arena counts for XP and progress. That needs server-side score rules (plausibility caps, no
+   client-trusted totals), following the existing session / XP pattern. **No schema change without stopping to ask the owner first.**
+6. **The next sport after 3v3: SOCCER.**
+
+Order (coordinator, 2026-11-24): the merged branch is PR'd first; then the 3v3 hoops arena, the physics hands (OFF), knockdowns and
+fouls, XP, then soccer.
+
+## owner 2026-11-24: the Physics Arena's XP questions answered (relayed by the coordinator)
+
+The owner answered the lane's XP questions (`docs/PHYSICS-ARENA-PLAN.md` §8), as relayed:
+
+- **a.** "Own mode keys (arenaHoops, arenaThrees, arenaThreePoint), kept off the mode lists and the staked Arena rival draw."
+- **b.** "The server rebuilds the score from the basket log now. A full server replay is a later step."
+- **c.** "XP and progress only to start. NO LC on arena wins: the LC payout is explicitly off."
+- **d.** "Fouls and knockdowns stay OFF until the owner feel-tests them; the score rules are unaffected by fouls."
+
+The coordinator: build the XP slice behind a knob (`arena.xpOn`); ship it ON only once the server path is tested end to end against
+a local throwaway database (never prod) — a forged log refused, a legit win paying the right XP with no LC; no schema change.
+
+- `assumption:` (lane/physics-arena) "XP and progress only" pays XP, season XP, the mastery sample and PRQ, and no currency of any
+  kind: no Lab Credits (the win's or the streak's), no wallet coins, no profile shards. An arena run does not claim the day's
+  streak either, so it never uses up the streak LC another game would pay that day.
+- `assumption:` the keys are catalogue keys for the session routes only (`session-payout.isCatalogueMode`); they are not
+  `MODE_INFO` rows, so no list, venue, first-game pick, challenge or staked Arena offers them. History shows them by their key.

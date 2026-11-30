@@ -224,15 +224,17 @@ export const CREDITS: Credit[] = [
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',
     by: 'MakeHuman Community',
-    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes.',
+    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short.',
     licence: 'CC0',
     licenceUrl: OPEN_LICENCES.CC0,
     status: 'open',
     link: 'https://github.com/makehumancommunity/mpfb2',
     recordedIn: ['public/models/skins/manifest.json', 'scripts/avatar/skins/export-skins.mts', 'scripts/avatar/mpfb/dress-kit.py', 'docs/history/HUMAN-MODEL-RESEARCH.md',
-      'scripts/avatar/rivals.mts', 'scripts/avatar/mpfb/rival.py', 'public/models/rivals/*.json'],
+      'scripts/avatar/rivals.mts', 'scripts/avatar/mpfb/rival.py', 'public/models/rivals/*.json',
+      // lane/kit-mac-jobs (2026-11-18): the garment sets, built from the CC0 asset packs shirts01 / pants01 (static.makehumancommunity.org)
+      'scripts/avatar/mpfb/jersey.py', 'scripts/avatar/mpfb/onepiece-shorts.py', 'scripts/avatar/kit-fit/build-sets.sh'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/'],
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   // DEMO-MODELS-1 (2026-11-09; owner "Yes full swap"): the coach body that replaces the Meshy scan behind DEMO_COACH_BODY_ENABLED
@@ -336,6 +338,23 @@ export const CREDITS: Credit[] = [
     ],
     covers: ['audio/flip/', 'audio/songs/'],
     manifestLicences: ['FEL original, generated'],
+  },
+  // HOOPS-SOUND (phase 11a, 2026-11-12; owner: basketball sounds from free CC0 recordings): the hoops foley set. Every file is made
+  // from a BigSoundBank recording whose page states CC0; public/audio/hoops/CREDITS.md and sources.json (each source's URL and sha256,
+  // each output's sha256) are its record and sit in the folder this entry covers, as Kenney's manifest sits under models/props/.
+  {
+    id: 'bigsoundbank',
+    section: 'sound',
+    title: 'BigSoundBank recordings (the hoops sounds)',
+    by: 'Joseph Sardin (BigSoundBank, bigsoundbank.com)',
+    used: 'The basketball court’s recorded sounds in 1v1, 3v3 and the 3-point contest: the ball bouncing, sneaker squeaks, the rim, the net, a pass caught, the crowd’s cheer and its murmur. Cut, faded, levelled and converted by our own script; nothing else in the audio is changed.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://bigsoundbank.com/',
+    recordedIn: ['public/audio/hoops/CREDITS.md', 'public/audio/hoops/sources.json', 'scripts/audio/hoops-foley/build.mjs'],
+    covers: ['audio/hoops/'],
+    manifestLicences: ['CC0 1.0 (public domain)'],
   },
 
   // ── software the browser runs ───────────────────────────────────────────────────────────────────────────────────

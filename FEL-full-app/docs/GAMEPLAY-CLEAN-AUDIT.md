@@ -25,7 +25,7 @@ lanes, so their findings are routed to those lanes (§5) and their files are not
 
   | Area | Measure |
   |---|---|
-  | Pops | Each of the 22 bones' angular speed, flagged at ≥ 600°/s and ≥ 3.5× its ±6-frame median. Bones flagged within 10 frames of each other count as one event. A **hard** pop peaks at ≥ 1500°/s (25° in one frame). |
+  | Pops | Each of the 22 bones' angular speed, flagged at ≥ 600°/s and ≥ 3.5× its ±6-frame median. Bones flagged within 10 frames of each other count as one event. A **hard** pop peaks at ≥ 1500°/s (25° in one frame). **Since clean-5 (§4g):** a frame where the hero's root moves more than 1 m, and the frame after it, is a scene cut and is not counted. Every pop number in §2–§4e was counted the old way. |
   | Pose | T-pose: arms level and spread, held for 6+ frames. Rest pose: ≥ 90 % of bones within 3° of the rest pose. |
   | Skate | At each foot's low point in a stride, the foot's slowest ground speed within ±4 frames, divided by the body's speed. A planted foot reads ~0; a sliding one reads ~1. |
   | Occlusion | Three rays (head, chest, hips) from the eye to the hero, stopping 1 m short of the body. A hit counts only on a visible, non-skinned mesh larger than a ball, and only on a face turned toward the camera. Hidden = 2 of 3 rays blocked. Also: the hero's chest projected inside the frame. |
@@ -76,6 +76,9 @@ Saved raw recordings (`*-raw.json.gz`) let every rule be re-run without a browse
 | Stuck | still ≤ 4 s | ≤ 8 s | more, or no play at all |
 
 ## 2. Per mode (baseline: the code as `f7b6de6b`, before this lane's fixes)
+
+> **Pop counts in this section use the OLD counter (reset frames counted as pops).** They are not comparable with §4g's numbers.
+> Modes that reposition the hero (football after a touchdown or tackle) read too high here.
 
 <!-- AUDIT-TABLES:BEGIN (scripts/probes/gameplay-clean/report.mjs on the baseline run, 30 / 30 enabled modes) -->
 **Play.** Each cell is the grade, then the value. Pop events count the bones that pop within 10 frames as one; "hard"
@@ -288,7 +291,7 @@ per frame (animation groups that target the hero's bones), and `FEEL=` runs the 
 | 2 | **Hard pops** | AF-1's `anim.inertial` is wired (default **off**: no change) on the hero of karate, karate VS, showdown, mixed combat, football, skateboard and derby, so it can be A/B'd from the feel panel. No crossfade time was changed. | The clip-attributed split in the next table shows why: much of the count is inside the clips. **The A/B with the knob on was not measured.** The rig's `FEEL=` override never went active (the feel tab read inactive in every snapshot), so the owner's panel is the way to try it. |
 | 8 | **Busy screens** | Skate's play screen names the next 3 open goals and "+N MORE" (it listed all 9, done and open). | Skateboard words in play **60 → 34 / 23** (corrected counter). Penalty 20, football 35, derby 18, karate 8–23, tiebreak 10–16: already under 40. READY over 80: karate 126, showdown 108, football 103, skate 82, karate VS 81. Their READY is the owner-signed CONTROLS panel (`panelLines.ts`) plus venue and style pickers; §6. |
 
-**Where the hard pops are** (14 s anim-only runs; an event is any frame with a bone ≥ 1500°/s, clustered within 10 frames;
+**Where the hard pops are** — OLD counter (reset frames counted; not comparable with §4g) — (14 s anim-only runs; an event is any frame with a bone ≥ 1500°/s, clustered within 10 frames;
 "blend" means a crossfade is running or the clip set changes within ±2 frames, "in-clip" means one clip, steady):
 
 | Mode | Events/min | Blend | In-clip | The biggest |
@@ -331,7 +334,7 @@ hard snap in their own keys, all captures retargeted to pose keys: `karate_mc_hi
 `clipDesnap.ts` spreads a snapping key step over the keys either side when the clip is built (the poses before and after
 kept, a hold never moved, no key time moved). **In-clip hard snaps on the clips: 16 → 0**; no other gameplay clip has one.
 
-**In play** (anim-only runs, 14 s, the same script; in-clip as §4c; runs differ by the AI's choices):
+**In play** — OLD counter (reset frames counted; not comparable with §4g) — (anim-only runs, 14 s, the same script; in-clip as §4c; runs differ by the AI's choices):
 
 | Mode | In-clip hard pops before → after | Hard pops in the run |
 |---|---|---|
@@ -354,6 +357,8 @@ a clip. FootPlanting alone, mounted on the same clip and body headless, does not
 
 The pops §4d left (derby, football) are not in any clip. To name the layer, the rig ran each mode with one layer off. It used a dev
 build with `?noplant=1` (new: no foot planting), `?noposture=1` and `?nomotion=1`, 14 s anim-only, same script as §4c/§4d.
+
+OLD counter in this table (reset frames counted; not comparable with §4g). Derby never resets its batter, so its columns stand; football's do not.
 
 | Run | Derby: max thigh turn in a frame | Derby: in-clip hard pops | Football: max hips turn in a frame | Football: in-clip hard pops |
 |---|---|---|---|---|
@@ -396,7 +401,7 @@ on the take-off release.
 onto the clip's over `anim.plantReleaseSec`. That is 0.1 s, the old release fade's own time, so no tuned time moved. 0 restores the
 old target fade exactly. The old fade solved the leg each frame toward a target that the jumped body no longer reached.
 
-Same rig, 14 s anim-only, reset frames left out:
+Same rig, 14 s anim-only, reset frames left out (the max-turn columns are comparable with §4g; the 1v1 hard-pop count is the OLD counter):
 
 | Run | Football max knee turn / frame | Football max thigh | Derby max thigh | 1v1 max thigh (hoops check) | 1v1 hard-pop events |
 |---|---|---|---|---|---|
@@ -404,8 +409,365 @@ Same rig, 14 s anim-only, reset frames left out:
 | after (2 runs each) | **23.7 / 12.5°** | 26.2 / 26.2° | 14.1° | 66.2 / 64.2° | 15 / 13 |
 
 No regression in derby or 1v1. 1v1's 64–71° thighs come from the hoops lane's plant-and-cut lock: it claims the leg, and a claim
-hand-over keeps the old fade. They predate this pass and are theirs. The audit's pop counter does not skip reset frames yet; the
-analysis script does (`legmax.mjs` in the lane scratchpad).
+hand-over keeps the old fade. They predate this pass and are theirs. The audit's pop counter did not skip reset frames at this point; the
+analysis script did (`legmax.mjs`, which lived only in the lane scratchpad and was lost with it). Clean-5 put the rule in the counter itself (§4g).
+
+## 4g. Clean-5: a reset-aware counter, every mode swept, four pops fixed (lane/gameplay-clean-5)
+
+> **NEW COUNTER from here on.** A frame where the hero's root moves more than 1 m (a reset after a touchdown, a tackle, a drive
+> restart) and the frame after it are scene cuts and are not counted (`popCount.mjs`; its control in `gameplay-clean-pops-tests.ts`:
+> the same 40° thigh step on an ordinary frame, and two frames after a reset, still counts). Every pop number in §2–§4e, and §4f's 1v1
+> count, used the OLD counter. **The two are not comparable.** On this sweep the reset skip changed five modes only: football 6 → 4
+> hard pops, penalty 3 → 1, tennis 2 → 0, freerun 2 → 1, dunk duel 3 → 2. Every other mode counted the same.
+
+**The rig, all in the repo** (`scripts/probes/gameplay-clean/`; the lost scratch helper `legmax.mjs` is replaced):
+`popCount.mjs` (the counter), `poprank.mjs` (per mode: hard pops, blend or in-clip, the clips and bones, the largest turn a frame
+per bone group off reset frames; `--vs` gives a before → after table), `popdetail.mjs` (each hard pop frame by frame; `--win`
+dumps frames; `--ab` puts the layer-off runs beside it), `serve.mjs` (one port, a before-build and an after-build by host name),
+`run-jobs.sh` (mixed jobs in one gate hold). Three rig bugs were found and fixed on the way:
+- the recorder read a clip's blend weight off the group (always −1), so every playing clip read weight 1; it now reads the
+  animatables' weight, the one the crossfade sets (recordings say `cwv: 2`);
+- `FEEL=` knob overrides were written before the page loaded and wiped by the page's own storage clear (why §4c's A/B "never went
+  active"); `&playtest=1&feel=<knob>:<value>` now writes them after;
+- closing a page took ~110 s a mode; capped at 5 s (holds now fit 12 modes, not 6).
+
+**Method.** 14 s anim-only runs (no pause, no perf window, no photographs), the same scripted player, a dev build (the layer-off
+flags `?noplant=1`, `?noposture=1`, `?nomotion=1` work only there). "Before" = release `a5bb51e9` + clean-4; "after" = this lane's
+head. Runs of the same build differ by the AI's choices, so a single run is a sample, not a measurement of a rate.
+
+### What was found and fixed (each behind its own knob; 0 or the old value gives the old behaviour exactly)
+
+| # | Pop | Cause | Fix | Measured |
+|---|---|---|---|---|
+| 1 | Showdown hit react → guard: every bone on one frame (arms 21–30°, thighs 22–25°), the same numbers at 3.30, 4.75, 9.32 s. Karate jab → run: right forearm 31–39°. Baseball swing → stance: right arm 54.9° (2.55 and 8.55 s). | A one-shot cut a few frames before its end runs out INSIDE its own fade-out. Babylon stops it, the weight it still had (0.4–0.8) is gone in one frame, and the gap is filled with a pose captured frames earlier. | `CharacterAnimator` holds such a clip on its last frame until the fade ends (the freeze's own mechanism). Knob `anim.fadeHoldEnded` (1). | Headless, the hero: hit react → guard 33.4° → **16.4°** (the fade around it 19.0°); jab → run 23.1° → **8.4°**; over 7 one-shots × 7 cut points, identical wherever the clip does not end inside the fade, never above 23.5°. |
+| 2 | Football: LeftArm 31°, RightArm 23°, RightForeArm 15° a frame at EVERY hurdle (2.78, 4.08, 6.72 s), the landing. | The hurdle's clip runs out before the landing and the tree settled on the carry over the carry's 0.1 s: arms from the jump's reach to the tuck in 6 frames. Not the carry loop (§4e): its arms turn under 7° a frame. | The hurdle → carry blend gets its own time. **TUNED (new): `football.hurdleExitFadeSec` 0.2 s** (0.1 = the old blend). The way in (`football.hurdleFadeSec`, #546) is untouched. | Headless, the real tree on the hero, 6 phases at 1× and 1.4×: 30.9° → **15.7°**. |
+| 3 | Any stance that slides: a thigh ~33° in one frame at every replant (headless). | Clean-4's rotation release ended on the spot when the foot planted again (a stance foot let go at the drift limit is planted on the next frame), and the engage was 0: the leg jumped the rest of the way at once. | The release carries on under the new plant. Knob `anim.plantReplantEase` (1). Same plants and releases (asserted). | Headless: 33.5° → **under 12.5°** at 0.5–3 m/s (6.4° with clean-4's release off). |
+| 4 | Aero Aces: knees 51–63°, thighs 22–40° in one frame, 2–3 hard pops a run, all on the seated pose alone. | Every hero carries the foot planter; the pilot sits with his ankles at root height, so his feet read as down and were pinned to the ground while the plane flew on at 14–30 m/s. The planter-off flag removes every one. | A mode marks a seated body (`setPlantingSeated`); the planter treats it as airborne (no pin; a held one let go through the release). Aero marks its pilot. Knob `anim.plantSeatedOff` (1). A speed rule was rejected: on-foot modes reach 12.8–35 m/s in bursts. | Rig A/B: 3 hard pops → **0** with the planter off. Headless: pinned 160 of 240 flying frames, legs 12–19° a frame → no pin, under 1°. |
+
+**Hurdle way in** (asked: did #546's 0.12 s fade drop the hurdle's thigh peak from ~26° a frame?): in play, before this lane's
+changes, football's largest thigh turn off reset frames was **17.1°** (the hurdle entry, t = 6.17 s), against 26.2–26.5° in all
+three §4f runs. Yes, as measured headless (15–17°).
+
+**Tried and taken back (not committed):** an orphan rule under the same knob. A third clip played inside a fade retires the clip
+being faded out on the spot (Duel: a jab at 0.75 fading into guard, the guard step played 3 frames in, arms 24–27°; the hero
+headless 23.2°). Keeping that clip fading out took the hero's frame to 9.6°, but in play it made three-clip blends, and Babylon
+blends three clips by chained slerps that can flip: Karate's thigh **117.9°** in one frame (`after-orphan` runs). Open, §4g list.
+
+### Every mode, before (new counter; 14 s each, one run; "before" = release + clean-4)
+
+Hard pop events in the run (per minute), the biggest cause read frame by frame (`popdetail.mjs`), and whose it is.
+
+| Mode | Hard pops (per min) | What they are | Owner |
+|---|---|---|---|
+| dunk | 19 (80.8) | 14 inside `bball_mc_dribble_run` on the run-up: arms up to 102.6° a frame | dunk-flagship |
+| karate VS | 11 (46.8) | hit react → guard ending inside its fade (fixed, #1); strike onsets (run → jab: the capture's first frames inside a 0.06 s fade); one orphan (open) | this lane / tuned fade |
+| showdown | 10 (42.6) | hit react → guard ending inside its fade ×3 (fixed, #1); guard step → hit react onsets | this lane |
+| karate | 10 (42.2) | jab → run ending inside its fade (fixed, #1); run → jab onsets, right forearm 33° (tuned 0.06 s fade); hit react legs | this lane / tuned fade |
+| 3PT | 9 (38.3) | catch hop → follow-through ×7: left arm and hand | hoops-motion |
+| duel | 8 (34.0) | the orphan ×3 (open); hit react / roundhouse endings (fixed, #1) | this lane |
+| 1v1 | 6 (25.4) | the plant-and-cut lock: a thigh **167°** in one frame (179° in the after-run); dribble-run blends | hoops lanes |
+| skateboard | 6 (25.4) | idle / push → `skate_ollie` onsets, right arm 27–40°; one frame of `board_push` alone, right thigh 47° | §4g list |
+| mixed combat | 5 (21.2) | strike onsets (run → cross, shuffle → high kick, legs 38°), backspin | tuned fades |
+| football | 4 (17.1) | the hurdle's way out ×3 (fixed, #2); the tackle (idle → fall, 0.05 s fade, forearm 31°) | this lane / tuned fade |
+| 3v3 | 4 (17.0) | defend backpedal / slide, legs | hoops lanes |
+| tiebreak | 3 (12.7) | swing onsets (arms 42° in a 3-frame fade); one frame inside `tennis_swing.M` alone, right thigh 34° | tuned fade / §4g list |
+| baseball | 3 (12.7) | swing → stance ending inside its fade ×2, right arm 54.9° (fixed, #1); the swing's contact, arms 27–35° | this lane / bat-grip |
+| dunk duel | 2 (8.5) | `dunk_mocap` → score hang, hang → land: arms 69° | dunk-flagship |
+| aero | 2 (8.5) | the foot planter on the seated pilot: knees 51–63° (fixed, #4) | this lane |
+| dance, freerun, penalty, big air, surf | 1 each (4.2–4.3) | dance stumble; freerun air hold → run landing; keeper dive (mirrored); grab → sketchy landing (26°); **surf: `board_air` restarted while playing, weight 0.81 → 0.14 in a frame, right arm 78°** (open) | animation / §4g list |
+| carnival, derby, golf, tennis, volleyball, sprint, snowboard, kart, brain brawl, who-scene-it | 0 | — | — |
+
+Derby: 0 hard pops, but the bat-flip vault's swing at 1.7× moves the arms up to 38.8° a frame for several frames running (fast
+throughout, so not a pop by the rule). A tuned rate on a clip, not changed.
+
+### After (the lane's head; one run each; the AI's choices differ run to run)
+
+| Mode | Hard pops in the run (per min) | Blend · in-clip | Max turn a frame: thigh · knee · hips · arm |
+|---|---|---|---|
+| dunk | 19 (80.76) → **19** (79.53) | 5 · 14 → 5 · 14 | 15.4° · 22° · 2.9° · 102.6° → 15.4° · 22° · 2.9° · 102.5° |
+| karate_vs | 11 (46.81) → **6** (25.32) | 11 · 0 → 6 · 0 | 34.3° · 39.4° · 17.2° · 49.5° → 34.5° · 37.5° · 17.1° · 49.5° |
+| showdown | 10 (42.6) → **5** (21) | 10 · 0 → 5 · 0 | 45° · 28.9° · 10.2° · 40° → 58.7° · 38.3° · 10° · 38.9° |
+| karate | 10 (42.2) → **8** (33.88) | 10 · 0 → 8 · 0 | 53.8° · 32.6° · 11.3° · 40.9° → 53.8° · 29.8° · 11.3° · 40.9° |
+| duel | 8 (33.96) → **4** (17) | 8 · 0 → 4 · 0 | 58.7° · 32.7° · 10.2° · 41.4° → 44° · 29° · 10.1° · 97.8° |
+| onevone | 6 (25.41) → **5** (21.35) | 5 · 1 → 4 · 1 | 167.3° · 18.7° · 5.2° · 104.3° → 179° · 21° · 5.4° · 95.7° |
+| skateboard | 6 (25.38) → **5** (21.28) | 6 · 0 → 5 · 0 | 47.1° · 24.5° · 13.2° · 39.9° → 22° · 18.8° · 7.9° · 39.9° |
+| mixedcombat | 5 (21.15) → **5** (21.1) | 5 · 0 → 5 · 0 | 42.8° · 38° · 17.1° · 47.2° → 42.8° · 37.8° · 17.1° · 47.2° |
+| football | 4 (17.1) → **1** (4.27) | 4 · 0 → 1 · 0 | 17.1° · 12.4° · 18.1° · 31.1° → 17.1° · 11.1° · 18.1° · 30.8° |
+| baseball | 3 (12.65) → **0** (0) | 3 · 0 → 0 · 0 | 16.1° · 4.6° · 9.4° · 54.9° → 9.2° · 3.4° · 8.8° · 38.8° |
+| aeroaces | 2 (8.51) → **0** (0) | 0 · 2 → 0 · 0 | 30.5° · 60.8° · 1.3° · 0.9° → 0.9° · 1.1° · 1.3° · 0.9° |
+| derby | 0 (0) → **0** (0) | 0 · 0 → 0 · 0 | 14° · 3.7° · 15.6° · 38.8° → 14° · 3.9° · 15.6° · 38.8° |
+
+A second after-run of three modes, the same build: showdown 10 → **1**, duel 8 → **7** (the orphan, item 4, comes up more or less
+often with the AI's choices), aero 2 → **0**. The hoops and dunk modes the shared animator also drives show no regression: 3v3 4 → 3,
+dunk duel 2 → 2, 1v1 6 → 5, dunk 19 → 19; tiebreak 3 → 2.
+
+Where a max-turn cell went UP, it is a different moment in a different run, not something these fixes add: showdown's thigh 58.7° is
+the orphan (list item 4: roundhouse at 0.75 → guard step), duel's arm 97.8° is knockdown → get-up (item 5, seen with the knobs off
+too), 1v1's thigh 179° is the hoops plant-and-cut lock (item 3).
+
+| Mode, same build | knobs off (`anim.fadeHoldEnded` 0, `anim.plantReplantEase` 0) | knobs on |
+|---|---|---|
+| showdown | 8 hard pops | **4** |
+| karate | 10 | **8** |
+
+Aero Aces, the planter A/B on the before-build: 3 hard pops, knee 63.1° → **0**, every bone under 1.3° with `?noplant=1`. The
+fix (#4), measured in play on the after-build: 2 → **0** hard pops, the worst knee 60.8° → **1.1°** a frame. Baseball (fix #1): 3 →
+**0**; what is left is the swing's own contact (arms 38.8°).
+
+**The posture layer A/B** (`?noposture=1`, the before-build): skateboard 6 → 6, duel 8 → 8, karate VS 11 → 11 hard pops — the
+posture layer is not behind them. Tiebreak 3 → 2: the one frame inside `tennis_swing.M` (a right thigh of 34°) is gone with posture
+off, so the posture layer is the suspect there (one frame in one run). What stays with posture off in duel and karate VS is the
+animator's weight bookkeeping: the orphan, strike onsets, and frames where ONE clip fades in alone at a weight under 1 (`guard 0.42`,
+`run 0.37`) and Babylon fills the rest with a pose captured earlier.
+
+### What is left, ranked (hard pops a minute × how many modes), with its owner
+
+1. **Strike and swing onsets** — karate, karate VS, mixed combat, showdown, tiebreak, skateboard's ollie, the football tackle: a
+   capture's fast first frames landing inside a 0.04–0.07 s fade (arms 30–42°). Every one is a tuned fade time. *Owner: you (a feel
+   call), then the animation lane.* `anim.inertial` (AF-1, off) is the lever that does not slow the strikes.
+2. **The dunk's dribble run-up** (`bball_mc_dribble_run`, arms to 103° a frame, 14 hard pops in 14 s). *dunk-flagship.*
+3. **1v1 / 3v3 / 3PT** — the plant-and-cut lock (a thigh 167–179° in one frame), the defend slides, the catch hop → follow-through.
+   Not touched here. *Hoops lanes.*
+4. **The orphan** — a third clip played inside a fade retires the clip being faded out on the spot (duel ×3 a run, arms 24–27°).
+   Keeping it fading fixed the frame but made three-clip blends that flip (118°, karate). *This lane, next pass: keep the blend to two
+   clips, or the inertial blend.*
+5. **Knockdown → get-up** (karate family): the right arm 98–153° in ONE frame at the end of the 0.1 s fade, in 3 runs, **with this
+   lane's knobs off as well as on** (so not caused by them); not reproduced headless on the bare hero, so a layer is in it. *This
+   lane, next pass, with the layer-off flags on a run that reaches it.*
+5b. **One clip fading in alone at a weight under 1** (duel, karate VS: `guard 0.42`, `run 0.37`, after a one-shot that was the
+   current clip ends): Babylon fills the gap with a stale pose. With the orphan (4) and the restart (6), the same family: the
+   animator letting the clip weights on a bone sum below 1. A structural fix is the inertial blend, or a snapshot pose to fade from.
+   *This lane, next pass.*
+6. **Surf's air restarted while playing** — the animator's same-clip restart drops the clip to weight 0 and fades it back in (0.81 →
+   0.14 in one frame, right arm 78°). *This lane (CharacterAnimator), next pass.*
+7. **Clip content** — `board_push` (right thigh 47°; stays with posture off), the tennis swing's one 34° right-thigh frame
+   (gone with posture off: the posture layer's, in tennis), the dance stumble, the keeper's
+   mirrored dive, the baseball swing's contact (arms 27–35°, with the bat-grip lane's hold). *Animation lane / bat-grip.*
+8. **The dunk duel's** `dunk_mocap` → hang → land (arms 69°). *dunk-flagship.*
+
+Not touched, as asked: the hoops plant-and-cut lock, `legSink`, `FootGlide`, `basketballTree.ts`, `baseballBat.ts`, the derby
+vault's 1.7× rate.
+
+
+## 4h. Clean-6: the inertial blend measured and switched on where it wins; the dunk run-up's bounce (lane/gameplay-clean-6)
+
+Owner, 2026-11-10: "Fix the demos, fix the screens, address what you found above." Same rig and counter as §4g (14 s anim-only runs,
+the reset-aware counter, `cwv: 2` weights). `abcompare.mjs` (new) puts two tags side by side per mode and proves the knob took: an
+inertial run shows **0 %** of frames mid-crossfade, a linear one 2–34 %.
+
+### 1. `anim.inertial` — taken over from lane/switch-on, merged with this lane's fixes, ON in six modes
+
+The coordinator moved `anim.inertial` here from lane/switch-on, whose work (`docs/SWITCH-ON.md` §6 on that branch; commit `fe7b6868`)
+is merged, not redone. What each lane found, and where the numbers agree:
+
+| Fault | Found by | Fix (knob; its 0 = AF-1) | Hero, headless |
+|---|---|---|---|
+| A clip switched from a clip's END CALLBACK (every tree's settle, neverBindPose) was captured against a pose that is neither clip's | this lane (P6) | hold the last shown pose one frame, capture next frame (no knob: runs only while inertial) | hit react → idle forearm 55.3° → 15.7°; knockdown → idle arm 56.6° → 15.1° |
+| A bone the current clip does not key went unrecorded | this lane (P6) | record every tracked node every frame (no knob) | jab → guard → guard step, leg 35.7° → under 5° |
+| A bone no clip shown so far had keyed had no history at all | both (switch-on: guard → run, knee 32–62°; here: guard → high kick, knee 68.4°) | `anim.inertialAllBones` 1 (switch-on's; this lane's own version, 63bae0dc, is folded into it) | 68.4° → 17.7° (linear 17.3°) |
+| Half-life 0.5 × the fade = 0.02–0.03 s on the fighters' switches: most of an offset in one frame | switch-on | `anim.inertialMinHalfLifeSec` **0.045 s** (new number) | — |
+| The offset's speed ignored the new clip's own speed | switch-on | `anim.inertialMatchVel` 1 | — |
+
+**On the rig, one build (`2358a54a`, two runs a side), the six modes the switch-on lane recommended, the hero inertial by default
+(`anim.inertialModesOn` 1) against `anim.inertialModesOn` 0 (linear, exactly as before):**
+
+| Mode | Hard pops, linear (run 1 / run 2) | Inertial (run 1 / run 2) | All events, linear → inertial (run 1) | Largest arm turn a frame, linear → inertial (run 1) |
+|---|---|---|---|---|
+| karate | 8 / 8 | 2 / 2 | 22 → 25 | 40.9° → 37.5° |
+| karate VS | 6 / 6 | 3 / 3 | 31 → 20 | 47.2° → 24.0° |
+| showdown | 4 / 3 | 5 / 3 | 26 → 15 | 32.5° → 26.9° |
+| mixed combat | 5 / 5 | 2 / 2 | 29 → 29 | 47.2° → 46.4° |
+| duel | 5 / 4 | 1 / 1 | 20 → 13 | 97.8° → 16.5° |
+| skateboard | 5 / 5 | 1 / 1 | 12 → 15 | 39.9° → 26.0° |
+| **total** | **33 / 31** | **14 / 12** | | |
+
+Five modes are better in both runs. **Showdown is the judgment call (flagged):** hard pops 4 / 3 linear against 5 / 3 inertial,
+while its events in all fall 26 → 15 in both runs and its largest arm turn falls. Each extra hard pop is the hit react's own thigh
+snap shown at full weight (LeftUpLeg 33.7–35.6° a frame, 10 frames into the clip, every hit) where the linear fade-in diluted it
+(27.1°): clip content (`karate_mc_hit_react`, the animation lane's), listed below. **Decision: `anim.inertialModesOn` stays 1 (the
+switch-on lane's recommendation, confirmed on this build); `anim.inertial` stays 0.** To take showdown back to linear alone, drop
+`'measured'` from its one `applyInertialBlend` line (ShowdownMode.ts).
+
+**Reconciled with the switch-on lane's numbers.** Its "AF-1 as shipped is worse" stands: this lane's first pass (AF-1 plus the two P6
+holds only) was 48 → 45 hard pops over 20 modes but karate 8 → 9 and karate VS 6 → 7 — the P6 holds alone do not make the fighters
+better; the switch-on fixes do. Its three open items:
+- **Football and derby worse (17 a minute):** not on this build. Inertial on every body (`anim.inertial` 1), two runs each: football
+  1 → 0 and 1 → 0 hard pops (events 18 → 12), derby 0 → 0 and 0 → 0 (soft events 4 → 8 and 11 → 12: the derby swing clip at full
+  weight). The difference from the switch-on runs is this lane's late-switch hold, which their base did not have. Neither mode is
+  switched on here (`anim.inertialModesOn` covers six modes; football's opt-in is a one-line change once its hero alone is measured).
+- **Showdown's 66° thigh, hit react → guard:** that is the late switch (a hit react's end callback plays the guard inside the
+  animation pass); fixed by the P6 hold. Not seen in two showdown runs (largest thigh 34.2°, the clip's own snap).
+- **1v1 worse:** confirmed, and 3v3 and 3PT too (AF-1 + P6 build, one run each: 1v1 4 → 7, 3v3 6 → 12, 3PT 8 → 10). With the switch-on fixes and inertial on every body (this build, one run
+  each): 1v1 4 → 7, 3v3 6 → 11 (an arm 169° in a frame), 3PT 8 → 7, the dunk 9–10 → 10 (forearm 142°). They stay linear. The hoops bodies' layers (the dribble hand-switch, the defend stance's feet) turn the arms 120–170° and the feet up to
+  126° in one frame with the offset under them: the hoops lane's files.
+
+**Found, not fixed (flagged):** `anim.inertialAllBones` eases a bone the new clip does not key onto its BIND pose. When a one-shot
+runs out into a clip that keys 7 bones (hit react or knockdown → `idle_stand`), the hero's thighs swing 21, 18, 14, 11… degrees a frame
+for 20 frames; linear leaves them where the one-shot left them (0°). Not visible in the rig's counts (showdown's largest thigh 34.2°
+inertial against 34.1° linear, the clip's own snap), and aiming at the pose the bone had when the outgoing clip took it (where a
+linear fade-out leaves a bone it alone keys) measured the same (25.2° against 25.1°). A candidate for the animation lane's eye.
+
+### 2. The weight-below-1 family
+
+- **In the six inertial modes it cannot happen:** no frame is mid-crossfade (0 % in every run), so there is no third clip cutting into
+  a blend and no clip fading in alone over a stale fill.
+- **Elsewhere (linear), the clearest case:** the dunk run-up's first frames. `idle_stand` keys 7 rotations, so the dribble fading in
+  over it is the ONLY clip on the forearm: Babylon fills the other 0.89 with a stale captured pose, and the left forearm turns
+  100–123° on the first fade frame (four runs). Inertial removes the fill but the ball carry's arm engage still turns it 137–141°, so
+  the dunk stays linear. Open, for the dunk (now free) or animation work: the carry engaging on the run-up's first frame.
+- **Surf's mid-air restart:** inertial on every body, three runs on three builds, surf 1 → 0 hard pops each time, events 9 → 3–4. Surf
+  is not in the six (its body is spawned by BoardRunMode, which has no opt-in); a candidate, like football.
+- **A linear-only fix** was not attempted again: clean-5's orphan rule (keep the faded-out clip) made three-clip blends, which Babylon
+  chains by slerp and can flip (karate's thigh 117.9°).
+
+### 3. Knockdown → get-up (the 98–153° arm frame)
+
+**Cause:** the knockdown's last frame and the get-up's first hold the right arm 156–177° apart. A linear crossfade slerps the short way
+round, which for near-opposite rotations flips sides mid-fade: one frame turns the arm the long way. Headless on the hero: linear
+95–98°, inertial 25–32° (the offset is applied as one rotation, decaying, with no slerp between the two clips). The karate family is
+inertial by default now (§1), so it is fixed there. None of the 100-odd rig runs in this lane caught a knockdown inside its 14 s.
+
+### 4. Dunk
+
+- **The run-up dribble (14 pops in 14 s): fixed.** The non-hoops carry (only the dunk mounts it) used `dribbleAt`, fastest at the palm
+  and reversing there in one frame; the arm reversed with it. Now the pushed bounce the hoops modes use (`dribbleAtPushed`, fastest at
+  the floor). Knob `anim.carryPushedBounce` 1 (0 = the old bounce). Headless 56.8° → 26.2° (the clip alone 41.0°). Rig, same build,
+  knob 0 → 1, two runs: hard pops **17 → 9** and **17 → 10**; the dribble's own pops 13 → 5 and 13 → 6. The five left are identical in all
+  four runs (LeftArm 48.4° a frame every 0.57 s while strafing): the capture's own arm swing, clip content.
+- **Dunk duel, dunk → hang → land:** linear: the hang's left forearm 69° a frame, the hang → land blend 47–54°. Inertial (every body,
+  one run): 43.6° and 64.7° — not better, so the duel stays linear. The 69° is `dunk_score_hang` at full weight: clip content.
+
+### 5. Tiebreak's thigh and the made-shot celebration
+
+- **Tiebreak's 34° thigh:** not reproduced in seven runs (four linear: base2, noposture, noplant, lin, largest thigh 3.8–12.3°;
+  three inertial, 16.6–16.7°). Its hard
+  pops are the swing onsets (arms 41–43° in a 0.05 s blend). Not changed.
+- **The hoops made-shot celebration forearm (5 929°/s): for the hoops lane.** Not reproduced headless; the celebrate clip
+  (`bball_score_celebrate` → `dunk_celebrate_big`, fade 0.26, `basketballTree.ts`) turns the arms 28–32° a frame by itself, identically
+  with and without the ball carry. The cause sits in the hoops tree's celebrate path or the clip, both inside the hoops lane's files.
+
+### Clip content for the animation lane (listed, not edited)
+
+`bball_mc_dribble_run` (LeftArm 41–48° a frame, three frames, every stride), `karate_mc_hit_react` (LeftUpLeg 33–36° at full weight),
+`karate_mc_jab` (forearms 32–33° a frame), `dunk_score_hang` (left forearm 43–69°), `baseball_swing` (LeftArm 35° at contact, the
+one hard pop baseball shows inertial), the board push (skate), the dance stumble.
+
+## 4i. Clean-7: the inertial blend's last holes, two more modes on it, the celebration eased (lane/gameplay-clean-7)
+
+Owner, 2026-11-10: "Fix the demos, fix the screens, address what you found above" — §4h's open items. Same rig and counter as §4g/§4h
+(14 s anim-only runs, the reset-aware counter, prod build). **One build** for every rig number below unless it says otherwise (`site-final`, the lane's head at
+`9c1e60bf`); "before" is the same build with the new knob at 0, so before and after differ by that knob alone. Runs of one build differ
+by the AI's choices (the hoops and fight modes most), so a single run is a sample. New probes: `legHold.ts`, `celebrate.ts`,
+`runupFill.ts`, `keySteps.ts` (headless, the hero); `audit.mjs` now saves the hero's clip switches when a diagnostic build logs them
+(`sw`) — how items 1 and 7 were found.
+
+### What changed (each behind its own knob; 0 restores the old behaviour exactly; tests pin both)
+
+| # | Knob (default) | What it fixes | Measured |
+|---|---|---|---|
+| 1 | `anim.inertialHipsPos` (1) | AF-1 carries the Hips' **position** across an inertial switch, finding the Hips by name (`/hips$/`). Every body a mode spawns is a clone named `<bone>_c<n>` — the switch log read `Hips_c240` — so on **no in-game body** did it match: the hips' height switched at once, and the foot planter and the carry bent the legs and arms to follow in the same frame. | Headless (hero's Hips renamed as a clone's, crouch → idle): **0.254 m → 0.028 m** in one frame (the matching name 0.028, linear 0.036). In play: the hoops first-dribble pop (knees 56–58°, forearm 89° on the switch frame, in all four 1v1 inertial runs on the diagnostic builds, which had the code before this knob) is gone on this build: 1v1's largest knee turn inertial 58.1° / 56.0° → **15.0° / 15.1°**. (The rig's knob A/B of this one is not separate: it ran inside the six modes' old/new pair below.) Reaches the six modes already inertial (flag). |
+| 2 | `anim.inertialTwinLinear` (1) | A dribble **hand change** (a loop ↔ its left-hand twin, `hoopsHand.leftDribbleTwins`) swaps the arms' roles: inertial, each arm's offset starts at 120–180° and is ~45 % of that 8 frames on, under the carry's arm solve — both upper arms flipped 127–131° in one frame 7–8 frames after every hand change (3v3, switch log). That one switch now crossfades linearly. Only matters on an inertial hoops body (none by default). | 3v3 with `anim.inertial` 1, knob 0 → 1: **14 → 10** and **14 → 11** hard pops (two runs). |
+| 3 | `anim.inertialEndedHold` (1) | §4h's leg ease: after a clip that **ran to its end** (a hit react or knockdown into `idle_stand`, which keys 7 bones), the bones the idle does not key eased onto the bind pose — 170–178° away on the hero's thighs (the captures' bone frames are not the bind pose's). Linear leaves them still (Babylon has stopped the ended clip). Now they hold. A clip CUT mid-play still eases the old way: linear does the same there (measured: the cut hit react into the guard, thighs 14.3° linear, 14.6° inertial, both knob values). | Headless, the hero, largest thigh turn a frame over the 40 frames after the settle: hit react **25.1° → 4.9°** (linear 5.0°), knockdown **24.5° → 1.3°** (linear 1.3°); frames with a thigh ≥ 5°: 10 → 0. Not visible in the rig's counts (§4h said so too). |
+| 4 | `anim.celebrateEase` (1) | The made-shot celebration: `bball_score_celebrate` → `dunk_celebrate_big` → the capture `dunk_mc_celebrate_big` on every hoops and dunk body. Its upper arms turn 28–32° a frame at 0.43–0.57 s as the elbows swing out (key steps 41–66° on 30 fps keys) — not a one-step snap, so clip-smooth's desnap left it. The four arm tracks are re-keyed under 1200°/s when the clip is built (`clipDesnap.capTrackSpeed`: a fast step spread over the keys either side until the window is under the cap; its end poses and holds kept). **The clip file is not edited** (GATE 0). | Headless, from the dribble, fade 0.26 (the tree's): upper arms **29.5° / 31.5° → 15.9° / 16.2°** a frame; forearms unchanged (9.4° / 9.0°). No rig run reached a made shot in 14 s, so not measured in play. |
+| 5 | `anim.inertialFootballOn` (1), `anim.inertialSurfOn` (1) | Hero-only opt-ins, as the six have (`applyInertialBlend(animator, 'football' \| 'surf')`, a knob each). | Below. |
+
+### Football and surf, hero-only, knob 0 → 1 (two runs a side, this build)
+
+| Mode | Hard pops, linear (run 1 / run 2) | Inertial (run 1 / run 2) | All events, linear → inertial | Largest arm turn a frame, linear → inertial (run 1) |
+|---|---|---|---|---|
+| football | 1 / 1 | **0 / 0** | 17 → 12, 18 → 12 | 30.8° → 18.1° |
+| surf | 1 / 1 | **0 / 0** | 9 → 0, 9 → 0 | 80.0° → 17.2° |
+
+The diagnostic build before the hips fix gave the same verdict (football 1 → 0 twice, surf 1 → 0 twice). **Decision: both ON** (the
+knobs' defaults); 0 puts either back on the linear crossfade exactly. Surf's one linear pop is §4g's `board_air` restart (right arm
+78–80°); football's is the tackle onset. Surf's events fall 9 → 0 here where they fell 9 → 4 before the hips fix.
+
+### 1v1 and 3v3 under the inertial blend (`anim.inertial` 1 on every body, against linear; two runs a side, this build)
+
+| Mode | Linear (run 1 / run 2) | Inertial, clean-6 (§4h, one build) | Inertial now (run 1 / run 2) |
+|---|---|---|---|
+| 1v1 | 5 / 5 | 7 (4 → 7 on that build's linear) | 6 / 5 |
+| 3v3 | 9 / 9 | 11–17 (6 → 11 on that build's linear) | 10 / 11 |
+
+**Why they were worse, found:** (a) the hips' position (item 1): every switch dropped or raised the hips in one frame and the
+planter bent the knees 56–58° to keep the feet down, the carry the forearm 89° — on the first dribble of every possession; (b) the
+hand change (item 2); (c) the 169° arm in §4h is (b). **Now** they are within a pop of linear, not better: what is left is the same in
+both blends — the hand change still pops in LINEAR (the two loops hold the arms 120–180° apart, and the slerp between near-opposite
+rotations flips mid-fade: arms 104–136° at the half-way frame, §4h item 3's mechanism), the contact react's arms, and the defend
+stance's and block reach's feet (the defend legs layer; 75–152° a frame in both blends). **Decision: they stay linear** (the brief:
+only if they beat linear). The hoops and dunk modes are unchanged by default. For the hoops lane: a hand change that does not swap
+the arms through each other (the carry crossing the ball first, or a clip of the change itself) is what would take both blends' pop
+away; the feet are `defendStepping` / `footGlide`'s.
+
+### The six modes already inertial: the new knobs on (default) against off (`anim.inertialEndedHold` 0, `anim.inertialHipsPos` 0)
+
+| Mode | Off (run 1 / run 2) | On (run 1 / run 2) |
+|---|---|---|
+| karate | 2 / 3 | 3 / 2 |
+| karate VS | 3 / 3 | 4 / 4 |
+| showdown | 6 / 5 | 7 / 4 |
+| duel | 3 | 1 |
+| skateboard | 1 / 1 (`anim.inertialHipsPos` 0 alone: 1 / 1) | 2 / 2 / 2 (three runs) |
+| mixed combat | 2 | 5 |
+
+Every hard pop in the fight modes' runs, on and off alike, is read frame by frame: all but one or two a run are INSIDE
+`karate_mc_hit_react` (the left thigh 33–38° a frame, 8–39 frames into the clip — the capture's own snap, §4h's clip-content list), and
+their count follows how often the AI landed a hit in the run (karate VS: one more hit react at 6.3 s in both "on" runs and in neither
+"off" run — the pose changed whether that blow landed; mixed combat run 1: two more hit reacts). None sits on a frame the new knobs
+act on. Summed over the two-run modes: karate 5 → 5, karate VS 6 → 8, showdown 11 → 11.
+
+**Skateboard (flag):** with `anim.inertialHipsPos` on, the first push (`board_stand_idle` → `board_push`, 3–8 frames in) bends the right
+leg 36° / 29° (thigh / knee) in one frame and back the next, in all three runs; with that knob alone at 0, in neither of two runs. The
+hips now ease to the push's height instead of dropping at once, and the planter's leg solve flips for one frame on the way. The rest of
+skateboard's pops are the ollie's arm (26°), on and off alike.
+
+**What the rotation counter does not see — the hips' height, a frame** (`hipStep.mjs`: the Hips' height above the root, the largest
+one-frame step and the frames stepping ≥ 4 cm; the same runs, knobs off → on):
+
+| Mode | Largest step (run 1, run 2) | Frames ≥ 4 cm (run 1, run 2) |
+|---|---|---|
+| karate VS | 43 → **7.1** cm, 43 → **7.0** | 17 → 31, 17 → 31 |
+| showdown | 33 → **13.1** cm, 33 → **6.9** | 12 → 34, 8 → 33 |
+| mixed combat | 30.4 → **7.9** cm | 19 → 22 |
+| skateboard | 30.3 → **5.2** cm, 30.2 → **5.1** | 54 → 9, 54 → 9 |
+| karate | 26.7 → **8.2** cm, 23.7 → **8.2** | 12 → 11, 14 → 11 |
+| duel | 22 → **3.7** cm | 3 → 0 |
+| 1v1 (inertial, linear → inertial now) | 5.8 → 3.0 cm | 6 → 0 |
+
+The hips no longer teleport 22–43 cm in a frame in the six inertial modes; the fighters' frames that move 4–7 cm are those jumps spread
+over several frames. **Decision: `anim.inertialHipsPos` stays 1** for this, and skateboard's first-push leg frame is the trade, named
+here for the owner's eye (0 takes it back, and the hip jumps with it). **Showdown's setting is not
+changed** (it waits on the owner's feel check).
+
+### 5. The weight-below-1 family in linear modes: the dunk run-up's first frame
+
+Measured on the BARE hero (no carry, no layer; `runupFill.ts`): `idle_stand` → the run-up dribble (`bball_mc_dribble_run`, fade 0.15)
+after three different lead-ins, frame by frame — the first fade frame moves no bone at all, and no bone turns more than 15.4° a frame
+over the fade. Babylon's fill for a clip fading in alone is the pose the bone had when that clip started (`InheritOriginalValueFrom
+ActiveAnimations` is off), i.e. the pose last shown — not a stale one. So the 100–123° forearm on the run-up's first frame in play is
+**not the blend**: it is a layer acting on that frame (the dunk carry engaging the ball arm — the inertial run showed it too, 137–141°,
+§4h). Not fixable in blending code; routed to the dunk lane (`DunkMode.ts` / the non-hoops `ballCarry` path).
+
+### 6. Clip-content pops (GATE 0: listed, not edited)
+
+None of these is removed by a fade, a mask or an entry time without changing the move itself; each was read on the clip's own keys
+(`keySteps.ts`) or frame by frame in play:
+- `karate_mc_hit_react`: the left thigh 33–38° a frame at full weight, 8–39 frames in; the capture's key steps are 58–70° on 0.05 s keys
+  across the whole reaction (fast throughout, not a one-key snap). A cap like item 4's would slow the whole reaction — the owner's call.
+- `karate_mc_jab`: the forearms 32–33° a frame — the strike itself.
+- `dunk_score_hang`: the left forearm 43–69° at full weight (dunk lane).
+- `baseball_swing`: the arms 113–135° per 0.15 s key through contact (35° a frame) — the swing itself (bat-grip lane's hold).
+- `board_push`: key steps of 77° on 0.1–0.15 s keys (13–15° a frame on the keys); §4g's 47° thigh frame in play stays with posture off,
+  so a layer (the planter) is the suspect, not the keys.
+- The dance stumble: not reached by a run here; unchanged from §4h.
+
+### Left open (with a recommendation)
+
+1. **The hoops hand change** pops in both blends (above): hoops lane. With it fixed, 1v1 and 3v3 would be worth measuring inertial again.
+2. **The hoops celebration's 5 929°/s ball arm** (HOOPS-GOAL-GAP §3f) is the carry layer's during the celebration, not the clip; item 4
+   eases the clip's own swing. Not reproduced here (no run reached a made shot). Hoops lane.
+3. **A cap for `karate_mc_hit_react`'s thigh** (the most common fight-mode hard pop, on and off alike): the tool exists (item 4); slowing
+   a reaction is a feel call. *Recommend:* try it on the left thigh only, behind its own knob, with the owner's eye on a strip.
 
 ## 5. For the dunk and hoops lanes (routed, not changed here)
 

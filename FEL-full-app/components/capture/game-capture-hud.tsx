@@ -4,7 +4,7 @@
 // The canvas is captured. The DOM around it is not, except in stream mode, which is for OBS and a phone's
 // own screen broadcast — that one is the page, and the chrome hides.
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { SoundKit } from '@/lib/babylon/audio/SoundKit';
 import type { Aspect } from '@/lib/capture/exportLayout';
 import { exportFramed } from '@/lib/capture/exportVideo';
@@ -38,6 +38,8 @@ export function GameCaptureHud(props: {
   stageRef: RefObject<HTMLDivElement | null>;
   streamOn: boolean;
   onStreamMode: (on: boolean) => void;
+  /** look-screens A1: the game header's tools on an upright phone (CaptureHudView `gameTools`). */
+  gameTools?: ReactNode;
 }) {
   const recorder = useRef<GameRecorder | null>(null);
   const [model, setModel] = useState<RecModel>(REC_IDLE);
@@ -153,7 +155,12 @@ export function GameCaptureHud(props: {
 
   return (
     <>
-      <style>{STREAM_FRAME_CSS}</style>
+      {/* SCREEN-FIXES (2026-11-10): the CSS goes in as raw HTML, not as a text child. React 18's server renderer escapes a
+          text child, so `[data-fel-stream="1"]` reached the page as `[data-fel-stream=&quot;1&quot;]`; a browser reads a
+          <style> as raw text, so the phone's first draw held the entity and React's did not: error #425 (a hydration
+          mismatch) on every game screen, since this HUD is in every GameShell, and the stream frame's CSS was broken
+          until React drew it again. stream-frame-ssr.test.tsx holds the server's bytes to the CSS. */}
+      <style dangerouslySetInnerHTML={{ __html: STREAM_FRAME_CSS }} />
       <div
         data-capture-ui="1"
         style={{
@@ -184,6 +191,7 @@ export function GameCaptureHud(props: {
           onHide={() => setHidden(true)}
           onShow={() => setHidden(false)}
           onFilm={() => setFilm(true)}
+          gameTools={props.gameTools}
         />
       </div>
       {props.streamOn && !hidden ? <StreamGuides /> : null}
