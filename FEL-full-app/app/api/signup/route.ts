@@ -34,6 +34,9 @@ const signupSchema = z.object({
   utm: z.unknown().optional(),
 });
 
+/** The one reply for an accepted signup, whether the email was new or already taken (SIGNUP-NO-ENUM). */
+const SIGNUP_ACCEPTED = { ok: true } as const;
+
 function randAttr() {
   return Math.round((40 + Math.random() * 30) * 10) / 10;
 }
@@ -113,9 +116,9 @@ export async function POST(req: Request) {
         },
       });
     } catch (e: any) {
-      if (e?.code === 'P2002') {
-        return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
-      }
+      // SIGNUP-NO-ENUM: a taken email gets the very reply a new one gets, so this route cannot be used to find out
+      // who has an account. Nothing is written and nothing is sent; the owner of that email signs in as before.
+      if (e?.code === 'P2002') return NextResponse.json(SIGNUP_ACCEPTED);
       throw e;
     }
 
@@ -180,7 +183,7 @@ export async function POST(req: Request) {
     }
     void sendWelcomeEmail(email, name);
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(SIGNUP_ACCEPTED);
   } catch (e) {
     console.error('signup error', e);
     // Separate "the server is misconfigured" from "something went wrong", so a
