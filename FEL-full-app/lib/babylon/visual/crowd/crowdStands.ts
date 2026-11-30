@@ -29,7 +29,9 @@ import { layoutSeats, splitSeats, crowdTierOf, rand01, type CrowdVenue, type Sea
 import { feel } from '../../../feel-panel/feel';
 import { lookFeatureOn } from '../../scene/graphicsSetting';
 import { CrowdDirector, type ClipChange, type ReactionKind } from './crowdReact';
-import { loopOffset, startOffset, type CrowdClipName } from './crowdVat';
+import { frontStepSeconds } from './crowdFrontClips';
+import { frontSetStepSeconds } from './crowdFrontSet';
+import { loopOffset, startOffset, type ClipRange, type CrowdClipName } from './crowdVat';
 
 export interface CrowdOptions {
   /** 'mobile' | 'desktop' | 'high' (scene.metadata.felTier when omitted). */
@@ -121,7 +123,18 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
   const { fans, cards } = splitSeats(seats, tier, opts.scale ?? 1);
   // the director runs fans then cards: index i < fans.length is a fan, the rest are cards
   const all: Seat[] = [...fans, ...cards];
-  const director = new CrowdDirector(all.map((s) => ({ home: s.posture, along: s.along })));
+  // CROWD-FORGE-IDLE-1 v4: a forge front-row fan whose body carries its v4 cheer plays it for whole loops (bake.front[n].ranges is set only then)
+  const fanFront: number[] = [];   // the front body index a fan wears, or -1 (a Meshy back-row body); filled by buildFans
+  const director = new CrowdDirector(all.map((s) => ({ home: s.posture, along: s.along })), (fan, clip, planned) => {
+    const fi = fanFront[fan];
+    const own = fi !== undefined && fi >= 0 ? bake?.front[fi]?.ranges : undefined;
+    // the v4 cheer, then the v4 set's applause (clap, seated clap): each plays whole 4 s loops on a body that carries it
+    return own ? frontSetStepSeconds(clip, frontStepSeconds(clip, planned), own) : planned;
+  });
+  const rangesOfFan = (fan: number, b: CrowdBake): Record<CrowdClipName, ClipRange> => {
+    const fi = fanFront[fan];
+    return (fi !== undefined && fi >= 0 ? b.front[fi]?.ranges : undefined) ?? b.ranges;
+  };
   const reduced = opts.reduced ?? (() => false);
   let disposed = false;
   let clock = 0;
@@ -146,6 +159,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
     const frontRow = frontRowOf(seats);   // VENUE-SMOOTH-1: forge bodies on each stand's front row, the Meshy bodies behind
     fans.forEach((s, i) => {
       const fb = fanBody(s, frontRow, b.front.length, b.bodies.length);
+      fanFront[i] = fb.front ? fb.index : -1;
       const k = `${s.stand}|${fb.front ? 'f' : ''}${fb.index}`;
       (byKey.get(k) ?? byKey.set(k, []).get(k)!).push(i);
     });
@@ -178,9 +192,10 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
         const h = crowdHeightScale(s, variety);
         Matrix.ComposeToRef(sc.set(h, h, h), q, p, place);
         body.w0.multiply(place).multiply(body.w0inv).copyToArray(mats, j * 16);
+        const rg = rangesOfFan(fi, b);
         const shade = crowdShade(s, variety);
         if (shades && shade) shades.set(shade, j * 4);
-        const idle = s.posture === 'seated' ? b.ranges.sit_idle : b.ranges.stand_idle;
+        const idle = s.posture === 'seated' ? rg.sit_idle : rg.stand_idle;
         settings.set([idle.start, idle.end, loopOffset(idle, s.phase), idle.speed], j * 4);
         index.set(fi, j);
         lo.minimizeInPlaceFromFloats(s.pos[0] - 1, s.pos[1] - 0.2, s.pos[2] - 1);
@@ -206,7 +221,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
   const applyFan = (c: ClipChange): void => {
     const fbs = fanBlock[c.fan];
     if (!fbs || !bake) return;
-    const r = bake.ranges[c.clip];
+    const r = rangesOfFan(c.fan, bake)[c.clip];
     const off = c.idle && c.since === -Infinity ? loopOffset(r, all[c.fan].phase) : startOffset(c.since, r);
     for (const fb of fbs) { fb.block.settings.set([r.start, r.end, off, r.speed], fb.slot * 4); fb.block.dirty = true; }
   };
