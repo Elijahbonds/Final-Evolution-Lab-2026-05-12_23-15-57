@@ -156,6 +156,39 @@ const VERBS: Record<string, Omit<ModeVerbConfig, 'rStick' | 'boost' | 'turbo'>> 
     B: { label: 'CHARGE', emit: A('B'), hold: true },
     // L1 keeps the box-out it was taught on; it lives on the shoulder, not the diamond.
   }),
+  // lane/physics-arena (2026-11-23): the arena's 1v1 on physics. X holds the shot (let go at the top of the jump), A jumps, B passes
+  // the check, Y reaches for his dribble; L1 switches the dribbling hand.
+  physics_arena: verbs({
+    X: { label: 'SHOOT', emit: A('X'), hold: true },
+    A: { label: 'JUMP', emit: A('A') },
+    B: { label: 'PASS', emit: A('B') },
+    Y: { label: 'REACH', emit: A('Y') },
+  }),
+  // lane/physics-arena: the arena's 3v3. X shoots (or jumps), A jumps, B passes (toward the stick), Y calls for it / reaches.
+  physics_arena_3v3: verbs({
+    X: { label: 'SHOOT', emit: A('X'), hold: true },
+    A: { label: 'JUMP', emit: A('A') },
+    B: { label: 'PASS', emit: A('B') },
+    Y: { label: 'CALL', emit: A('Y') },
+  }),
+  // lane/physics-arena phase 3: the arena's three-point contest. X (or A) takes the next ball and jumps; let go at the top.
+  physics_arena_3pt: verbs({
+    X: { label: 'SHOOT', emit: A('X'), hold: true },
+  }),
+  // lane/physics-arena §9: the arena's soccer. X holds the shot, A the pass (let go to strike: the hold is the power), B tackles.
+  physics_arena_soccer: verbs({
+    X: { label: 'SHOOT', emit: A('X'), hold: true },
+    A: { label: 'PASS', emit: A('A'), hold: true },
+    B: { label: 'TACKLE', emit: A('B') },
+  }),
+  // §9 slice 2: the 3v3 with keepers. The same, and Y calls for the ball; L1 (Q) switches player (no deck button: the control
+  // follows the ball by itself when your side loses it).
+  physics_arena_soccer_3v3: verbs({
+    X: { label: 'SHOOT', emit: A('X'), hold: true },
+    A: { label: 'PASS', emit: A('A'), hold: true },
+    B: { label: 'TACKLE', emit: A('B') },
+    Y: { label: 'CALL', emit: A('Y') },
+  }),
   threevthree: verbs({
     X: { label: 'SHOOT', emit: A('X'), hold: true },
     Y: { label: 'BLOCK', emit: A('Y') },
