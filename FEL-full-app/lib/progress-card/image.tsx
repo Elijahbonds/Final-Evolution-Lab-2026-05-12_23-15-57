@@ -2,8 +2,11 @@
 // renderer the creator card's link preview uses: app/card/[slug]/opengraph-image.tsx; no new dependency).
 //
 // WHAT IS ON IT, and what never is:
-//   · the week's numbers that were saved to the account (jump and form for opted-in adults, the streak and days played,
-//     runs, and an adult's mode bests), each with its arrow only when both weeks have one;
+//   · the week's numbers that were saved to the account (form for opted-in adults, the streak and days played, runs,
+//     and an adult's mode bests), each with its arrow only when both weeks have one;
+//   · the jump ONLY when the owner ticks "Show my jump" (`showJump`, off by default) AND the account is a verified adult
+//     (SHARE-JUMP-OPTIN-1, owner 2026-11-09). Saving jump numbers to the account (the jump_numbers opt-in) does NOT put
+//     the jump on a shared image; with the tile off, the top line is worked out without it too;
 //   · a dash and a plain word for a number nobody measured — never a placeholder value;
 //   · the name ONLY when the owner ticks it AND the account is a verified adult. An under-18 or unknown-age card has no
 //     name, no face (there is no photo or avatar on the image at all) and no location (FEL keeps none), whatever the
@@ -11,7 +14,7 @@
 //   · numbers kept only on the phone (a teen's form %) are not on it: the server draws this and never sees them.
 // Pure: no Prisma, no Next import (the route wraps it in ImageResponse), so a test can read exactly what it draws.
 import type { ProgressTile } from '@/lib/profile-v2/tiles';
-import { weekLabel, type CardMode, type ProgressCard } from './summary';
+import { summarizeCard, weekLabel, type CardMode, type ProgressCard } from './summary';
 
 /** 4:5 portrait, the size the dunk poster shares at (components/games/dunk-poster.tsx) (new). */
 export const CARD_IMAGE = { width: 1080, height: 1350 } as const;
@@ -27,6 +30,12 @@ const ARROW = { up: '↑', down: '↓', same: '=' } as const;
 export interface ImageOptions {
   /** The owner asked for their name. Ignored (never drawn) for an under-18 or unknown-age account. */
   showName: boolean;
+  /**
+   * The owner ticked "Show my jump" (SHARE-JUMP-OPTIN-1). Required: every caller says it out loud (the share route sends
+   * false unless `?jump=1`). The jump is drawn only when this is exactly true AND the card is a verified adult's; it is
+   * never drawn for an under-18 or unknown-age account, and a value that is not `true` (left out by a cast) draws none.
+   */
+  showJump: boolean;
 }
 
 /** Whether the name goes on the image: the owner's tick AND a verified adult's card (a teen's card carries no name). */
@@ -34,6 +43,22 @@ export function nameOnImage(card: Pick<ProgressCard, 'name' | 'minorOrUnknown'>,
   if (card.minorOrUnknown || !opts.showName) return null;
   const n = card.name?.trim();
   return n ? n.slice(0, 40) : null;
+}
+
+/**
+ * Whether the jump tile goes on the image: the owner's "Show my jump" tick (exactly true) AND a verified adult's card.
+ * Fail-closed: no tick, a missing tick or a minor / unknown-age card draws no jump. The jump_numbers opt-in (saving the
+ * numbers to the account) alone never turns it on.
+ */
+export function jumpOnImage(card: Pick<ProgressCard, 'minorOrUnknown'>, opts: ImageOptions): boolean {
+  return opts.showJump === true && !card.minorOrUnknown;
+}
+
+/** The card the image draws: without the jump tile unless it goes on, summarized again so the top line never counts it. */
+export function cardForImage(card: ProgressCard, opts: ImageOptions): ProgressCard {
+  if (jumpOnImage(card, opts)) return card;
+  const { state: _s, tally: _t, headline: _h, ...rest } = card;
+  return summarizeCard({ ...rest, metrics: rest.metrics.filter((t) => t.key !== 'jump') });
 }
 
 /** The empty tile's words on the image (the page has the full sentence and the link). Never implies a hidden number. */
@@ -107,7 +132,8 @@ function ModeRow({ m }: { m: CardMode }) {
   );
 }
 
-export function ProgressCardImage({ card, opts }: { card: ProgressCard; opts: ImageOptions }) {
+export function ProgressCardImage({ card: asked, opts }: { card: ProgressCard; opts: ImageOptions }) {
+  const card = cardForImage(asked, opts);   // the jump tile is skipped unless showJump is on for a verified adult
   const name = nameOnImage(card, opts);
   const g = card.games;
   return (

@@ -8,6 +8,10 @@
 // TEENS PRIVATE BY DEFAULT (owner 2026-10-22): an under-18 or unknown-age account's image never carries a name, whatever
 // `?name=` says; it has no face and no location for anyone (lib/progress-card/image.tsx). An adult's name is on it only
 // when they tick it (`?name=1`); the default is off.
+//
+// THE JUMP IS OPT-IN TOO (SHARE-JUMP-OPTIN-1, owner 2026-11-09): the jump tile is on the image only when the owner ticks
+// "Show my jump" (`?jump=1`) AND the account is a verified adult, checked here on the server (lib/progress-card/image.tsx
+// jumpOnImage). Off by default; the jump_numbers opt-in (saving jump numbers to the account) alone never turns it on.
 import { ImageResponse } from 'next/og';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -38,9 +42,11 @@ export async function GET(req: Request) {
   const rl = rateLimit(`progress-card-image:${me}`, IMAGE_LIMIT.count, IMAGE_LIMIT.windowMs);
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rl.retryAfterSec) } });
 
-  const showName = new URL(req.url).searchParams.get('name') === '1';
+  const ask = new URL(req.url).searchParams;
+  const showName = ask.get('name') === '1';
+  const showJump = ask.get('jump') === '1';   // only ever true for a verified adult's card (jumpOnImage)
   const now = new Date();
   const rows = await readProfileRows(prisma as unknown as ProfileDb, me, now);
   const card = buildProgressCard(me, rows, now, READ_CAP.played);
-  return new ImageResponse(<ProgressCardImage card={card} opts={{ showName }} />, { ...CARD_IMAGE, headers: NO_STORE });
+  return new ImageResponse(<ProgressCardImage card={card} opts={{ showName, showJump }} />, { ...CARD_IMAGE, headers: NO_STORE });
 }
