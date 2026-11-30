@@ -1170,6 +1170,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/ContactDunk.ts APEX_RECHECK_ON',
     hint: 'On: in 1v1, a defender who gets under the rim after your feet leave is dunked ON at the top of the flight. Off: the contact is read once, at the takeoff.',
   },
+  // CAM-2 / CAM-4 (2026-10-21, rebuilt 2026-11-20): NEW, off by default; the off value is the camera as before (core/CameraDirector.ts)
+  {
+    id: 'hoops.camFlipOn', label: 'Camera: 1v1 possession flip orbits (1) / cut or chase, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Camera · follow',
+    source: 'lib/babylon/core/CameraDirector.ts CAM_FLIP_ON',
+    hint: 'On: when 1v1 offense and defense swap, the camera orbits round to behind the new offense. Off: it cuts or chases, as before.',
+  },
+  {
+    id: 'hoops.camDunkHoldOn', label: 'Camera: hold one framing through a dunk (1) / follow as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Camera · dunk',
+    source: 'lib/babylon/core/CameraDirector.ts CAM_DUNK_HOLD_ON',
+    hint: 'On: from takeoff to feet-down the camera keeps its bearing on the dunker and any flip waits for feet-down. Off: the follow as before.',
+  },
   // ── gameplay-clean (2026-10-28): what blocks the camera's view of the hero goes see-through (every mode but the hoops lanes') ──
   {
     id: 'camera.occluderFadeAlpha', label: 'Blocking prop: fades to', def: 0.25, min: 0, max: 1, step: 0.05, unit: '', group: 'Camera · occluders',

@@ -107,6 +107,13 @@ export function installOpponentMotion(animator: CharacterAnimator, scene: Scene,
   animator.setPlaybackScale = (name: string, scale: number) => rawScale(variantFor(name, animator.clipNames), scale);
   // a mode paces a shot off `durationOf('jumpshot')` — it must read the clip that will actually play
   animator.durationOf = (name: string) => rawDur(variantFor(name, animator.clipNames));
+  // H-06-DRIBBLE-JOG (regrade 2026-10-20): …and the legs layer and the dip (MoveLegs / MoveDip, mounted with `groupFor`) read the group
+  // that PLAYS. Unwrapped, a crossover on a drive bound its legs to `groupFor('bball_dribble_jog')` — no clip of that name, no alias:
+  // `[FEL-ANIM] MISSING CLIP "bball_dribble_jog"` and the fighter's guard under the move (the walk too; the sprint got the generic run).
+  if (typeof animator.groupFor === 'function') {
+    const rawGroup = animator.groupFor.bind(animator);
+    animator.groupFor = (name: string) => rawGroup(variantFor(name, animator.clipNames));
+  }
   // HOOPS MOTION phase 3 (S1): …and a held beat parks the clip that PLAYED. BeatOwner's holdEnd freezes by the name it asked for, and
   // freezeAtEnd resolved that to the AUTHORED clip — so the capture ran to its end and the body snapped to the authored clip's last
   // pose in one frame (measured: the 3v3 spin, bball_mc_spin → bball_spin, the held ball 0.70–0.74 m in a frame).

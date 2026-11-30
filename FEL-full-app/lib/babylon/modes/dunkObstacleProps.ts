@@ -7,6 +7,7 @@ import { Color3, MeshBuilder, PBRMaterial, Ray, SceneLoader, TransformNode, Vect
 import type { AbstractMesh, Mesh, Scene } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { spawnMeshyProp } from '../visual/meshyProps';
+import { kitDir } from '../visual/VenueProps';
 import { CharacterPipeline } from '../core/characterPipeline';
 import { neverBindPose } from '../anim/importSanitizer';
 import { DEFAULT_HERO_URL } from '../core/athleteRoster';
@@ -122,7 +123,8 @@ function buildKangaroo(scene: Scene, name: string): TransformNode {
 
 async function loadKit(scene: Scene, kit: string, model: string, name: string): Promise<TransformNode | null> {
   try {
-    const r = await SceneLoader.ImportMeshAsync('', `/models/props/${kit}/`, `${model}.glb`, scene);
+    // the venue's one folder per kit (FIRST-DUNK-BUDGET: a Meshy kit is /models/meshy/, never the /models/props/meshy symlink)
+    const r = await SceneLoader.ImportMeshAsync('', kitDir(kit), `${model}.glb`, scene);
     if (scene.isDisposed) { for (const m of r.meshes) m.dispose(); return null; }
     const root = new TransformNode(name, scene);
     for (const m of r.meshes) {
