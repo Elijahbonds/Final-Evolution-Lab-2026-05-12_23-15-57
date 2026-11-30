@@ -14,6 +14,7 @@
 // Pure maths on Vector3 only, so the geometry is testable without a scene.
 
 import { Vector3 } from '@babylonjs/core';
+import { feel } from '../../feel-panel/feel';   // BS-11: feel knob hoops.apexRecheckOn (lib/feel-panel/knobs.ts)
 
 /** What kind of dunk the contact makes this. */
 export type ContactDunkKind =
@@ -125,3 +126,30 @@ export function contactHitStopMs(kind: ContactDunkKind): number {
  * rather than at the moment of contact. Expressed as a fraction of the dunk flight.
  */
 export const POSTER_RELEASE_K = 0.82;
+
+/**
+ * BS-11 — THE IN-AIR RE-READ. The kind used to be read once, at the takeoff: a defender who was not in the
+ * drive when the feet left (stunned, late, a step off the line) stayed out of it, so a body that slid
+ * under the rim during the flight got a clean slam dunked next to him. At the apex the read runs again
+ * with where he is THEN.
+ *
+ * Only a takeoff with nobody in the drive is re-read: a body that was already there is the bump's to
+ * settle, and re-reading it would move a contact the flight has already timed. Returns the read to use
+ * from the apex on, or null when the takeoff's read stands.
+ */
+export function apexRead(takeoff: ContactRead, atApex: ContactRead): ContactRead | null {
+  if (takeoff.present) return null;
+  return dunkKindFor(atApex) === 'clean' ? null : atApex;
+}
+
+/** The apex on the drive dunk's clock: driveDunkY is sin(k·π), so the top of the flight is half way. */
+export const APEX_RECHECK_K = 0.5;
+
+/**
+ * BS-11 switch (feel knob `hoops.apexRecheckOn`, lib/feel-panel/knobs.ts). OFF by default (0): the contact is read once,
+ * at the takeoff, exactly as before. 1: the 1v1 flight also re-reads it at the apex (APEX_RECHECK_K). Owner's call to turn on.
+ */
+export const APEX_RECHECK_ON = 0;
+export function apexRecheckOn(): boolean {
+  return feel('hoops.apexRecheckOn', APEX_RECHECK_ON) >= 0.5;
+}
