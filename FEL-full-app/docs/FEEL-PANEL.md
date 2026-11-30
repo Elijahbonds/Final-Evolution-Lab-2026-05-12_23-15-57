@@ -691,6 +691,12 @@ holds the result in CI. Phone tier only unless said.
 - `venue.veniceWayfinding` 1 (`lib/adventure/venice/hubUi.ts`, shown by `app/play/venice/wayfinding.tsx`, the Venice hub; improvement pass phase 9, NEW): the first-visit hint (once per
   device), the north-up mini-map of the four courts with you on it, and the card's keys (Enter or X plays, Y plays with your party). 0 = V1.
 - `venue.coastDoor` 1 (`lib/adventure/venice/coastDoor.ts`, drawn by `coastDoorView.ts`, the card in `app/play/venice/stage.tsx`; lane/coast-door, NEW): the boat to the Coast and Islands. A jetty and a boat on the sand west of the courts (a stand-in for the pier end until the Pier district is walkable); step into its gold ring and the card's "Take the boat to the coast" opens `/play/coast?from=venice&spot=pier.end`; the coast's way back (`?spot=pier.end`) lands you beside the ring, facing the boat. 0 = no boat, no card, and `?spot=pier.end` lands at the court gate as before. One draw (the landing, merged), the ring an instance of the courts' own.
+- `venue.storyDoor` 1 (`lib/adventure/venice/storyDoor.ts`, drawn by `storyDoorView.ts`, the card in `app/play/venice/stage.tsx`; lane/story, NEW): the story gate. A stone gate on the sand east of the courts, mirroring the boat; step into its gold ring and the card's "Play the story" opens `/play/adventure?from=venice`; the story's "Back to Venice" opens `/play/venice?spot=story.gate` and lands you beside the ring, facing the gate. 0 = no gate, no card, and `?spot=story.gate` lands at the court gate. One draw (the gate, merged), the ring an instance of the courts' own.
+- `story.endCard` 1 (`lib/babylon/adventure/story/progress.ts`, shown by `app/play/adventure/stage.tsx`; lane/story, NEW): when a chapter ends, its end card (the chapter's recap, the XP its beats paid, the level, the spell and the gates it opened, then the next chapter or "to be continued"), with Keep exploring and the way out. Its words are data (`[DRAFT]` until the owner writes them). 0 = the chapter ends straight into the hub's free roam, as before.
+- `story.foeFallBack` 1 (`lib/babylon/adventure/world/story/runtime.ts`; lane/story, NEW, a fix): a live encounter's monster or boss that falls below its world's kill height is put back where it spawned. Before, it fell for ever while still alive, so its camp could never be cleared — measured: Chapter 1 resumed at the wall run (seed 11) knocked a skitter off camp 1's edge to y −10,629 and the chapter could not go on. 0 = as before.
+- `story.shutGateLine` 1 (`lib/babylon/adventure/story/progress.ts`, read by `AdventureMode`; lane/story, NEW): in free roam (no chapter beat waiting), standing in a hub gate with no chapter behind it yet, the HUD's objective line reads "This gate is still asleep". Before, walking into such a gate did nothing and said nothing (a dead end). HUD text, not a banner. 0 = as before.
+- `story.showDraftTags` 0 (`lib/babylon/adventure/story/shown.ts`, read by `AdventureMode` and `app/play/adventure/stage.tsx`; lane/story, NEW, coordinator 2026-11-21: "Players must never see the literal bracket tags"): the story's data keeps its `[PLACEHOLDER]` / `[DRAFT]` marks; at 0 every story string on screen (the HUD's spell and partner, the objective line, the dialogue box, the start screen, the end card) shows its words plainly ("Fire Bolt", not "[PLACEHOLDER] Fire Bolt"), and the dialogue box's PLACEHOLDER chip and the end card's DRAFT chip are hidden. 1 = tags and chips shown, for the owner's review. Before: the chips always showed and the HUD showed the raw spell name.
+- `story.startProgress` 1 (`lib/babylon/adventure/story/progress.ts`, shown by `app/play/adventure/stage.tsx`; lane/story, NEW): the start screen says which chapter and which step you are at, and its button says CONTINUE (START on a fresh story, EXPLORE THE HUB once every chapter is played). 0 = START and the first chapter's title, as before. The resume itself is unchanged (it always resumed at the saved beat).
 - `venue.deferScenery` 1 (`lib/adventure/venice/courtsView.ts`, the Venice hub; venice-v1 improvement pass phase 3, NEW): the courts load in
   their plain base colour and the player first; the painted courts, the palms and the boardwalk row arrive once the player can move.
   0 = everything during the load, as V1.
@@ -1116,3 +1122,447 @@ Group **Kit · fit**. A look switch: it moves no body, no bone and no timing.
   marks are the one-piece short showing through the jersey (hiding the shorts on the rig removes them): the runtime lift is
   20 mm a short against 13 a top. 0.006 removes them on the rig pictures, but fails the 10.1a bar by noise-level margins
   (KIT-FIT-PLAN §14), so it ships off for the owner to judge. `lib/babylon/core/fitTight.ts` `LAYER_GAP`.
+
+## hoops-cam, 2026-11-21 (the 1v1 high sideline camera)
+
+Owner, 2026-11-21: "There needs to be improvements to the camera in the 1v1 mode. When it follows it's hard to play. When it's
+stationary like 2k high camera angle it's easier." Group **Hoops · camera**. Every number is NEW (the owner has not felt them);
+all in `lib/babylon/core/HighSidelineCam.ts`.
+
+- `hoops.oneVOneCam` **1 (ships ON, owner's ask)**: the 1v1 play camera is the high sideline view. It stands high, behind the play
+  and swung toward the +x sideline, and it never turns: it only slides (trucks), slowly and critically damped, after the midpoint of
+  the two players, and backs away along its own look when both players and the rim cannot fit across the screen (a phone held
+  upright). So screen-up is always toward the rim and a stick direction keeps its meaning for the whole game. **0 = the follow
+  camera exactly as it shipped** (unit-tested frame for frame). In a game, SELECT on a pad or C on a keyboard switches between the
+  two for that run (it was the follow ↔ fixed debug switch, which did nothing useful in 1v1). `ONEVONE_CAM`.
+- `hoops.highCamHeightM` **6.8 m** — the eye's height. `HIGH_CAM_HEIGHT_M`.
+- `hoops.highCamDistM` **11.2 m** — the eye's ground distance back from its aim point. `HIGH_CAM_DIST_M`.
+- `hoops.highCamSideDeg` **32°** — the swing off the court's long axis toward the sideline (0 behind the play, 90 side on; past 45
+  up on the stick stops being toward the rim). `HIGH_CAM_SIDE_DEG`.
+- `hoops.highCamFocusM` **3.8 m** — the resting aim point, out from the rim on the long axis. `HIGH_CAM_FOCUS_M`.
+- `hoops.highCamPanShare` **0.3** — the share of the play's offset it slides after. `HIGH_CAM_PAN_SHARE`.
+- `hoops.highCamPanSec` **0.55 s** — the slide's time constant (critically damped: no overshoot). `HIGH_CAM_PAN_SEC`.
+- `hoops.highCamMargin` **0.14** — the share of half the screen kept clear at the left and right edges. `HIGH_CAM_MARGIN`.
+- `hoops.highCamPullMax` **1.6×** — the most it backs away to fit. `HIGH_CAM_PULL_MAX`.
+- `hoops.highCamPortraitLift` **0.34** — on a phone held upright, the share of the screen's height at the bottom (the touch buttons) the
+  players' feet are kept above (0.1 on a wide screen, `HIGH_CAM_BAND_WIDE`; blended by the screen's shape). `HIGH_CAM_PORTRAIT_LIFT`.
+
+Not knobs (same file): `HIGH_CAM_PUNCH` 0.25 (the share of a camera punch this view takes), `HIGH_CAM_TARGET_Y` 1.0 m (the aim
+height), `HIGH_CAM_DEPTH_IN_M` / `HIGH_CAM_DEPTH_OUT_M` 1.5 / 4.5 m (how far the slide may go toward and away from the rim),
+`HIGH_CAM_BAND_WIDE` 0.1, and the clear-view guard: `HIGH_CAM_PULL_MIN` 0.45 (the closest the eye comes in along its look when scenery
+stands in the way: a palm's crown, a tree) and `HIGH_CAM_CLEAR_M` 0.8 m (room kept in front of it).
+How it stays on the play without chasing it: a possession reset glides when the new spots are already on screen and cuts when they
+are not (the check-up, deep past the arc); while a player or the rim is off its spot the slide runs at `HIGH_CAM_CATCHUP` 0.4 of its
+time constant; and the EDGE PUSH slides the truck with the hero (as fast as he runs) whenever he reaches `HIGH_CAM_EDGE` 0.92 of the
+half-screen (at most `HIGH_CAM_PUSH_MPS` 9 m/s, so it is a slide, never a jump), so a sprint across an upright phone never leaves the
+frame. The venue's box is one of the fit's own limits (the side slide and the back-away stay inside it, and it may come in along its
+look, down to `HIGH_CAM_PULL_MIN`, when only that fits); the eye stays out of any prop's box (`HIGH_PROP_BOX_M` 25 m across at most,
+`HIGH_BOX_ROOM_M` 0.3 m of room). None of these turns the view.
+3v3, the dunk and 3-Point keep their cameras. **assumption:** the bounds are safe, not tuned.
+
+## improve-camera, 2026-11-22 (phase 8 of docs/IMPROVE-10-PHASE-AUDIT.md: the hoops high camera)
+
+Group **Hoops · camera**, all in `lib/babylon/core/HighSidelineCam.ts`. Four NEW knobs; no existing number moved. Each has an off
+value that gives back the view exactly as hoops-cam shipped it (unit-tested).
+
+- `hoops.highCamRoomOn` **1** — on a court whose venue box is tighter than the court needs (Canopy Court and Blossom Park stand on a
+  16 × 19 m ground), the 1v1 high view may stand as far out as the 3-Point camera already does at the same courts (x ±17 m, z −8..22 m
+  round the rim: `HIGH_CAM_ROOM_SIDE_M` 17, `HIGH_CAM_ROOM_BACK_M` 7.4, `HIGH_CAM_ROOM_OUT_M` 22.6, ThreePointMode's camera box). Before,
+  the eye was held on the court, so on a phone held upright the rim went off the side while defending deep past the arc, and the hero
+  went off the edge in the +x corner. The clear-view guard still keeps the eye out of and in front of trees. 0 = the venue box, as before.
+  `HIGH_CAM_ROOM_ON`. Measured with the lead below (rig, 3 runs a side, upright phone): rim on screen Canopy 73-89% -> 100%,
+  Blossom 57-83% -> 100%, Venice 95% -> 100%; both players and the rim on screen Canopy 74-85% -> 98-100%, Blossom 55-71% ->
+  99.9-100%, Venice 96% -> 99.8-100%. Desktop and a phone on its side: 100% before and after at all three.
+- `hoops.highCamZoomMax` **1.6×** — when the hero, the rival and the rim still do not fit after it backs away (scenery or the box stops
+  it), the lens widens — a zoom out, never a turn — only as far as needed, through the same soft slide, and back; the rim is let go only
+  after that. A fallback: on the rig (Canopy and Venice, every tier, 18 runs) the room and the lead fitted everything and the lens never
+  widened. 1 = never. `HIGH_CAM_ZOOM_MAX`.
+- `hoops.highCamLeadSec` **0.35 s** — the fit also keeps where each player will be this far ahead (his last frame's velocity, at most
+  `HIGH_CAM_LEAD_MPS` 9 m/s), so the slide sets off before a sprint reaches the edge instead of chasing it (on the rig, the drive to the
+  +x corner on an upright phone lost the rim off the far side for 0.6 s). Lead points are let go first. 0 = as before.
+  `HIGH_CAM_LEAD_SEC`.
+- `hoops.threeVThreeCam` **0 (ships OFF: the owner's feel call)** — 1 = the 1v1 high view in 3v3: the same court, it slides after the
+  middle of all six and keeps every player head to feet, and the rim, on screen (the rim is let go first, the hero never); it never
+  turns. SELECT or C switches to the follow for the run, as in 1v1. 0 = the 3v3 follow camera exactly as shipped. `THREEVTHREE_CAM`.
+  Measured (rig, 3 runs a side, 2026-11-23): all six players and the rim on screen, desktop 29-50% -> 100%, phone on its side
+  76-84% -> 98-99%, phone upright 29-32% -> 34-56% (six bodies do not fit a narrow upright screen; the rim is let go first); the
+  smallest player is drawn smaller (desktop 0.15-0.17 -> 0.13 of the screen height, upright 0.14-0.16 -> 0.11-0.12). For a team
+  game the clear-view guard reads a mesh whose box holds the court (3v3's cage frame and light masts) as the court, not a prop.
+
+## hoops-play, 2026-11-21 (owner: "Gameplay could still be improved greatly"; docs/HOOPS-PLAY-AUDIT.md; the owner has not felt these yet)
+
+Three NEW switches, each **1 = on, 0 = today's game exactly** (tests pin both ends). No existing tuned number moved. Measured on the
+hoops-gap rig (natural games, the scripted player on both ends, PRO, five seeds a side, pooled — the rig is not bit-exact between runs,
+HOOPS-PLAY-AUDIT §1).
+
+- `hoops.myStripHandOn` **1** (group "Hoops · defense"; `hoops/steals.ts` `MY_STRIP_HAND_ON`): **one rule for the strip, both ways.** My
+  poke on a 1v1 / 3v3 handler must also pass the AI's own hand-on-the-ball test (`aiStripLands`: within `hoops.stripReachM` of the ball,
+  his body not between my hand and a ball in his far hand, the ball off the palm), and a body bump opens my 0.4 s strip window only when
+  HE ran into ME (the AI's bump strip already opened only when I ran into him). The exposure read (when the ball is in play) is
+  unchanged. 1v1, steal rule alone (the other two on): steals a rival possession 0.92 → 0.58, steals a poke 0.34 → 0.11, the rival's
+  shots a minute 0.86 → 2.14 (made 0 → 4), the score margin a minute 14 → 6.7. 3v3: steals a rival possession 0.82 → 0.61, steals on
+  the read or the bump 10 → 1, the rivals' shots a minute 0.24 → 0.72 (the kinetic drive-by steal and parry-vault are not covered: 10 of
+  the 11 steals left). **Flag:** reach-in fouls a poke 0.28 → 0.37 (1v1), 0.13 → 0.24 (3v3) — a poke that misses while running into him
+  is whistled, as before; more pokes miss now. Feel-check: 1v1 PRO on defence,
+  reach at his dribble from the side he holds it and from his far side.
+- `hoops.rivalChaseBoardOn` **1** (group "Hoops · flow and pace"; `hoops/boardChase.ts` `RIVAL_CHASE_BOARD_ON`): **the 1v1 rival goes and
+  gets a loose ball** — 3v3's rule (`DefenderBrain.chaseBall`, the chase outranks the seal) on his brain, on your miss and on his. Before:
+  he held his box-out seal while the ball rolled away (or crashed at a walk after his own miss), and the mode's 4 s stall guard teleported
+  both players to the check. 1v1, all three off → on: boards that stalled 5 of 11 → 0 of 8, miss → board median 3.3 → 0.8 s.
+  Feel-check: 1v1, miss long off the rim and watch him run it down.
+- `hoops.introPressPlaysOn` **1** (group "Hoops · flow and pace"; `court/mount/hoopsBroadcast.ts` `INTRO_PRESS_PLAYS_ON`): **the press
+  that skips the opening intro starts play on the next frame.** Before, play waited out the camera's whole 0.35 s hand-over, so the
+  first stick press of every 1v1 / 3v3 game moved you after 383 ms (later presses 33 ms). The camera is untouched: a test runs the real
+  CameraDirector and its path is the same frame for frame with the switch on and off. Feel-check: start a 1v1 and push the stick the
+  moment the crane shot appears.
+
+## online-play, 2026-11-21 (owner: "Make sure the story and online play is finished"; the owner has not felt these yet)
+
+Group "Online play". All NEW numbers, chosen on this lane (`docs/ONLINE-FINISH-PLAN.md`); none changes an existing tuned
+number. The panel's session gate keeps overrides OFF in online and party runs (`lib/feel-panel/sessionGate.ts`), so in a
+real online game these are what ships; each is the record of the number and the switch back.
+
+| Knob | Default | Restores the old behaviour at | What it does |
+|---|---|---|---|
+| `net.mirrorOn` | 1 | 0 | One shared game (one page runs it, the others draw it). 0: each page runs its own game, the old one-seat wiring. |
+| `net.renderDelayMs` | 0 (adaptive) | — | How far behind the newest world another page draws. 0 = two ticks + 1.2 × jitter, 66–250 ms. |
+| `net.poseHz` | 15 | — | Body pose updates a second (roots and the ball always 30). |
+| `net.possessionSwap` | 1 | — | 1v1: the page whose player has the ball runs the game. 0: the host runs every possession. |
+| `net.karateTogether` | 0 | 1 | "Start together" offers Karate co-op (not shared yet: two fights). |
+
+## improve-hoops-2, 2026-11-22 (docs/IMPROVE-10-PHASE-AUDIT.md lane B; NEW switches, no shipped number moved)
+
+### Phase 3: the hoops loads (group "Hoops · phone budget"; all three shipped **0**, the owner's switch)
+
+Where the time went (a CPU profile of the whole load on the phone tier, `scripts/probes/improve-hoops/loadprof.mjs`, and the new
+`[FEL-LOAD]` stage marks, `lib/babylon/core/loadMarks.ts`): building each body's ~217 moves by IK at spawn — 24 s of the 1v1 load's 45 s
+before the shader pre-warm, 40 s of the 3v3's 61 s, 17 s of 3-Point's 35 s — including two people on the boardwalk rail who only ever
+stand and cheer. Asset downloads and the glTF parse were small; the pre-warm (owner, 2026-10-16) was left as it is.
+
+- `perf.poseClipFast` (`anim/poseClip.ts` `POSE_CLIP_FAST`): when an arm or a leg is solved, only that limb's joints are recomputed (and
+  meshes hung on the rig wait for the end of each move). The moves come out **bit for bit the same** (`anim/poseClip.fast.test.ts`, every
+  clip on the kit body and a roster body). Half the build time.
+- `perf.onlookerClipsOnly` (`visual/onlookerClips.ts` `ONLOOKER_CLIPS_ONLY`): an onlooker builds only the clips its idle and cheer can
+  resolve to (7 instead of ~217). It plays the same clip, key for key, in six modes (`visual/onlookerClips.test.ts`).
+- `perf.poseClipShare` (`anim/poseClip.ts` `POSE_CLIP_SHARE`): a body whose rig is identical to one already built copies its solved keys.
+  Measured to do almost nothing in hoops (every roster athlete is a different rig); kept for crowds of one body file. Leave it 0.
+
+Measured (the gameplay-clean rig page, phone tier 390 × 844, DPR 3, CPU ×4, SwiftShader; 3 runs a side, interleaved, one gate hold; median):
+
+| | today (0) | on (1) | |
+|---|---|---|---|
+| 1v1 READY | 53.1 s | 38.2 s | −28 % (the plan's bar is −30 %: missed by 2 points) |
+| 3v3 READY | 77.0 s | 44.3 s | −42 % |
+| 3-Point READY | 39.4 s | 29.1 s | −26 % |
+| tennis (control) | 23.1 s | 22.0 s | within 5 % |
+| pre-warm starts, 1v1 / 3v3 | 41.6 / 64.1 s | 26.2 / 32.4 s | −37 % / −49 % |
+| worst frame in the first 4 s of play, 1v1 / 3v3 / 3-Point | 4.1 / 4.3 / 2.8 s | 4.1 / 4.9 / 7.3 s | ranges overlap (3-Point off: 2.4–9.4) |
+
+Shipped OFF because the plan's bar is "READY down ≥ 30 % in 1v1 and 3v3, the first-4-s worst frame not worse": 3v3 clears it, 1v1 misses
+by 2 points and the worst-frame reads are too noisy on this rig to call. *Recommend:* turn `perf.poseClipFast` and `perf.onlookerClipsOnly`
+on (nothing you see or feel changes; the bodies just build faster), after a phone check of the load with the PERF readout.
+
+### Phase 4: hoops rules, one way in both modes (group "Hoops · rules")
+
+Measured on the hoops-gap rig (`scripts/probes/improve-hoops/phase4-set.sh`: the real 1v1, the rig's bot at both ends, 50 s of play,
+seeds 7, 11, 23, 31 and 47 a side; `makebeat.mjs`, `hoops-play/flow.mjs`, `hoops-play/events.mjs` read the logs).
+
+- `hoops.makeBeatHoldsShot` **1** (`hoops/oneRule.ts` `MAKE_BEAT_HOLDS_SHOT`): **no shot starts in the 0.7 s after your 1v1 make** (the
+  ball is yours under the rim until the check-up, and a shot there went up and could not count). A press then waits for the check.
+  Shots started inside the make beat: **10 of 15 makes → 0 of 13**. My shots 34 → 23 and makes 19 → 13 over the five runs are those
+  ghosts gone (each was a logged gather and release); the rival's shots 16 → 13, steals and fouls within the seeds' spread.
+  Feel-check: score in 1v1 and mash Square straight after.
+- `hoops.rivalChaseAroundBody` **0** (`hoops/boardChase.ts` `RIVAL_CHASE_AROUND_BODY`): when a body stands in the 1v1 rival's line to a
+  loose ball and he makes no ground for 0.5 s (`CHASE_STALL_SEC`, new), he steps round it (a waypoint 1.6 m off its shoulder, held up to
+  1 s; all new numbers). It stepped round 6 times in the five ON runs; boards that stalled to the 4 s guard 3 of 16 → 2 of 21. Shipped OFF
+  because the bar was 0: the stalls left were not this case (the rival 8–11 m from the ball, the same frame with the switch off).
+- `hoops.driveByHandOn` **0** (`hoops/steals.ts` `DRIVE_BY_HAND_ON`): **your feel call.** 1 = the 3v3 drive-by steal (running past the
+  driver with a poke) also needs the poke's hand on the ball (`aiStripLands`: the reach, his body not between, the ball off the floor);
+  one that fails it is an ordinary poke.
+- `hoops.spinShotCutsHalf` **0** (`hoops/oneRule.ts` `SPIN_SHOT_CUTS_HALF`): **your feel call.** 1 = one rule in 1v1 and 3v3 for a shot
+  pressed during a spin: before its half the press waits for the half; from the half on the shot cuts the spin where the body faces
+  (`SPIN_CUT_AT` 0.5, new). 0 = the press waits out the whole spin, as now.
+
+### improve-hoops-2 phase 10, 2026-11-22: online 3v3, a friend plays his own offence (group "Online play")
+
+- `net.remoteOffence` **0** (`lib/net/knobs.ts` `NET_REMOTE_OFFENCE`; shipped OFF, see the check below): in a shared 3v3, the body a friend plays (a seat in
+  `lib/net/seats.ts`) takes its passes and shots from that friend's own buttons — his PASS throws to the team-mate his stick points at
+  (or the one nearest the rim), his SQUARE goes up (at the rim a layup, a dunk with the turbo; out there the jumper), and on his team's
+  ball he brings it up; off the ball his PASS calls for it. An empty or dropped seat is the AI, as before. Nothing on the wire changed:
+  the whole intent already crossed netd, so it works on the netd production runs today (two humans) and on the new one. What is
+  still the AI's: how his shot goes (his tier's release model — he chooses when, not how well). The panel's session gate keeps
+  overrides off online, so the default is what plays; 0 = the AI brain decides his passes and shots, exactly as before.
+  **The check** (`scripts/probes/improve-hoops/remote3v3.mjs`: two browser pages, one shared 3v3, a local netd): the remote human's body did
+  get the ball (3 times in one run: "foe0 (a remote human) has the ball"), but no press from the rig's keyboard reached either page's game —
+  not the guest's passes (17 presses counted on its input bus) and not even the host's own shots (87) — so the check could not show the
+  pass and the shot, and it is called inconclusive, not passed. Two pages loading at once also dropped the guest from netd for a while (its
+  heartbeat stops during a 3v3 load on this rig); it rejoined. Turn it on after the owner's two-phone test (ONLINE-FINISH-PLAN §7).
+
+## improve-screens, 2026-11-22 (owner: "Do a 10 phase pass improving the areas that need it most"; docs/IMPROVE-10-PHASE-AUDIT.md phases 1, 2, 6)
+
+Group "Screens · phone". NEW switches, each **1 = on, 0 = today's screen exactly** (tests pin both ends). No existing tuned number moved.
+
+| Knob | Default | Restores the old behaviour at | What it does |
+|---|---|---|---|
+| `ui.stageFitsHeader` | 1 | 0 | Phase 1. On a phone held upright the game's stage takes the screen its header really leaves (the header wraps to two or three rows there), so the bottom of the game and the move stick stay on the screen. 0: the hosts' `calc(100dvh - 3.25rem)` box, sized for a one-row header. Sideways, full screen and the stream view are untouched either way. (`lib/ui/stageFit.ts`) |
+| `ui.touchTargets44` | 1 | 0 | Phase 6. On a touch screen the Venice first-visit hint takes the walk-up card's slot under the mini-map, clear of the deck's DASH and JUMP (it ran under them, and DASH covered its "Got it"); the dunk's MIX / MC / CC chips, the story dialogue's SKIP and its choices, and `/workout`'s two tick lines each get a tap box of at least 44 px, with the same look and the same words. 0: each screen as before. (`lib/ui/touchTargets.ts`) |
+| `try.prefetchDunk` | **0** (ships off) | 0 | Phase 2. Measured on the rig (phone tier, a 10 s typing pause): birth date to TAP TO START 28.2 s median off, 24.7 s on (about 12 %, against the tennis control about 3 %), short of the plan's 25 % bar, and the early code load held the main thread 1.2-1.75 s while the visitor typed; so it ships off. On a real phone network the download half should matter more (not measured). While a first-time guest gives `/try`'s birth date, the dunk stage's code chunk and the first static files the dunk asks for are fetched into the browser cache (GETs of public files, no cookies, no body, no query: nothing about the visitor; the answer still gates every request that carries data). 0: nothing is requested before the answer, as before. `/try` is for signed-out visitors, so the panel never opens there: this is the shipped value, changed by a commit. (`lib/try/prefetchDunk.ts`) |
+
+## look-screens, 2026-11-24 (owner: "Let's do a pass where we improve how things look."; docs/LOOK-PASS-AUDIT.md lane A, phases A1–A3)
+
+Group "Screens · phone". NEW switches, each **1 = on, 0 = today's screen exactly** unless the row says it ships off (tests pin both ends).
+No existing tuned number moved.
+
+| Knob | Default | Restores the old behaviour at | What it does |
+|---|---|---|---|
+| `ui.compactGameHeader` | 1 | 0 | Phase A1. On a phone held upright (≤ 640 px wide, portrait) the game header is one row: back · title · pause (61 px; it wrapped to three rows, 165 px on a 390 × 844 phone). BODY, the PRQ line, the graphics choice and full screen are drawn in the stage's "⋯" menu instead (the same controls), and the PRQ line there reads "PRQ · Not measured yet" instead of the "PRQ — · NOT MEASURED" badge. CSS hides the header's tools from the first paint, so the header never shifts. Sideways, desktop, full screen and the stream view are unchanged. 0: the wrapping header and today's menu exactly. (`lib/ui/compactHeader.ts`) |
+| `ui.hudZonesUpright` | 1 | 0 | Phase A2. One HUD layout for the hoops on a phone held upright, so the lines are not drawn on the players or across the rim. The call, the MC's line (at most two lines: the whole line is on the caption bus) and the shot meter hang under the top score row instead of growing up from the touch deck (where the high camera stands the players); in 1v1 and 3v3 the ghost d-pad is gone (those modes read no d-pad: its place in the column is kept, so the stick and TURBO do not move); in 1v1 the hint is drawn in that place, in the deck's own band, which its high camera keeps the players above (3v3's camera does not: measured, a player walked into the band, so its hint hangs under the score with the other lines); the Dunk's bottom column and its judges' column share one flow under its score row; the Dunk's field board, its prop / specials / signature chips and the MIX / MC / CC switches (every hoops host) move into the stage's "⋯" menu (needs `ui.compactGameHeader` 1: with no menu they stay where they were). Sideways, desktop and a TV are unchanged. 0: the upright HUD exactly as before. (`lib/ui/hudZones.ts`) |
+| `ui.deckFadeOverBody` | **1** (ships off) | 1 | Phase A2. Below 1, the upright touch deck's action cluster (the diamond and TURBO) is drawn at this opacity (never below 0.35), so a player standing behind the buttons shows through. Nothing in the screens lane's files says where a body is on screen, so the fade is constant, not only "while a body is behind it": a look call for the owner, shipped at 1. (`lib/ui/hudZones.ts`) |
+| `ui.placeLoadingCard` | 1 | 0 | Phase A3 (a). Venice, the Coast and the Physics Arena loaded on a black screen with one line of small text for 9-19 s on the rig. Now the boot splash's look: the procedural venue art that ships (no file, no request), the place's own page title, "FINAL EVOLUTION", the stage's loading line word for word, and a bar. The shared /play layout draws it from the first paint until the place's harness leaves its loading phase (or steps aside for the stage's error line), so no place's own file changes. The story is not veiled (its loading is its READY card: lane C's C2), but its words are in `PLACE_CARDS` for that lane. 0: the black screen, as before. (`lib/ui/placeLoading.ts`, `components/games/place-loading-card.tsx`) |
+| `ui.firstRunCard` | **0** (ships off) | 0 | Phase A3 (b). `/try`'s birth-date step on the sign-up card (the glow, the panel, the owner's crest: same words, same rule). A look change, and on the phone tier (390 × 844, DPR 3, CPU 4×) `/try`'s first contentful paint was 296 / 296 / 524 ms before and 304 / 368 / 864 ms with the card (median +24 %, best +3 %; the bar is 10 %; the untouched pages moved as much from run to run). The A/B pictures are the owner's call. Not a play page: the panel's overrides never reach it, so this is the shipped value, changed by a commit. (`lib/ui/firstRun.ts`) |
+| `ui.compactAppHeader` | 1 | 0 | Phase A3 (f). The app's top rail draws the PRQ ring only once it has a number (it was an empty ring and a dash for every unmeasured player; it arrives on the cluster's left, on the cluster's own row, so nothing moves). The wallet stays on its own row on a phone: on the wordmark's row its count-up could wrap the row mid-load (`tests/every-screen/phase2.test.tsx` pins that; not changed here). `/play`'s six doors are a two-column grid on a phone (they wrapped in ragged rows); 640 px and wider unchanged. The shipped value, changed by a commit. (`lib/ui/firstRun.ts`, `components/shell/compact-doors.tsx`) |
+| `ui.cardOverlapFixes` | 1 | 0 | Phase A3 (c, d, e, home). The home hero on a phone held sideways at the phone's display size with less top room, so PLAY NOW is on the first screen (it was at y 597 of a 390 px screen; now 298); the sign-in carousel's chosen-card glow given room below the rail (it was cut flat), taken back with a negative margin. Before play on an upright phone the "USB controller? Plug it in…" line was drawn on the loading and READY card's venue line (Dunk, 3-Point): there it is in the stage's "⋯" menu (the same words; needs the menu, `ui.compactGameHeader` 1, and the zones, `ui.hudZonesUpright` 1); the "connected" line after a join, sideways and desktop are unchanged. The results card's title wraps balanced (CSS `text-wrap: balance`), so "SHOOTOUT COMPLETE · 6 PTS VS / 19" no longer leaves "19" alone. 0: both as before. (`lib/ui/firstRun.ts`) |
+
+## physics-arena, 2026-11-23 (owner: "Make there be a live physics play arena for the sport modes.- all the modes can be played physics based. And POV-"; docs/PHYSICS-ARENA-PLAN.md; the owner has not felt these yet)
+
+Groups "Physics arena" and "Physics arena · POV". All NEW (`lib/babylon/arena/arenaConfig.ts`), read only by the arena
+(`/play/arena`, `PhysicsArenaMode`); no shipped mode reads any of them and no existing tuned number moved. The three switches ship
+ON because the arena is a new place the owner asked for; each restores today at 0.
+
+| Knob | Default | 0 restores | What it does |
+|---|---|---|---|
+| `arena.on` | 1 | no Physics Arena chip on Play | The chip on Play. The page still answers its address. |
+| `arena.physicsHoops` | 1 | the arena's hoops opens the shipped 1v1 | The arena's basketball on real physics. |
+| `cam.pov` | 1 | SELECT / C is the director's own toggle | The camera button in the arena switches to your own eyes. |
+| `arena.stepHz` | 120 Hz | — | Fixed physics steps a second (at most 4 a frame). |
+| `arena.floorBounce` | 0.78 | — | A 1.80 m drop comes back to 1.34 m (the rule book's 1.20–1.40; physics-arena-tests A). |
+| `arena.rimBounce` | 0.55 | — | Off the iron. |
+| `arena.boardBounce` | 0.62 | — | Off the glass. |
+| `arena.jumpVy` | 3.1 m/s | — | The jump shot's take-off: 0.49 m up, 0.32 s to the top (the release that flies true). |
+| `arena.shotArcDeg` | 52° | — | The arc the hand throws at. |
+| `arena.backspinRps` | 2.2 | — | Backspin on a jump shot. |
+| `arena.bodyCarry` | 0.3 | 0 = timing never matters | The timing: the share of the body's rise or fall at the release the ball keeps. Chosen by the headless sweep (0.2 / 0.3 / 0.4 → good 63 / 63 / 65 %, bad 23 / 13 / 3 % at a 0.07 scatter): 0.3 keeps a slightly-off release alive. |
+| `arena.runCompensate` | 0.85 | — | The drift of a moving shot the hand cancels. |
+| `arena.releaseNoise` | 0.05 m/s | — | The hand's tremor (0.04 / 0.055 / 0.07 → good 83 / 68 / 63 % in the sweep). |
+| `arena.aimAssist` | 0.8 | — | POV only: the share of a look off the ring the shot forgives. |
+| `arena.dunks` | 1 | 0 = jump shots only (slice 1) | Phase 4: a run at the ring with the ball is a dunk (the hand jams it down through; the iron decides), a close shot a soft layup (66°). |
+| `arena.dunkJumpVy` | 4.3 m/s | — | The dunk's take-off: 0.94 m up, so the hand gets the ball over the ring. |
+| `arena.physicsHands` | **0 (OFF)** | 0 = capsules and the impulse poke (shipped) | Owner 2026-11-24: "hands first, behind their own knob, OFF until measured". On: two kinematic hand bodies a player (7 cm, 12 m/s on a swipe, 5 m/s otherwise) moved to where the hands are (the dribble, the set point, a contest held high, a reach); a block or a poke is a contact. Not measured on the phone rig yet. |
+| `arena.knockdowns` | **0 (OFF)** | 0 = bodies only push (shipped) | Owner 2026-11-24: "Bodies can be knocked over … behind knobs, and the shipping bar applies". On: a body met at `arena.knockMps` or more (72% of it in the air) is down for `arena.downSec`: the borrowed knockdown, floor and get-up clips over its capsule (the capsule stays upright: no ragdoll), the ball comes out of its hands, it takes no part until it is up. No new bodies (the phone cost is the contact read only). |
+| `arena.fouls` | **0 (OFF)** | 0 = no whistle (shipped) | The same answer. On: foul-speed contact is called by the shared referee (`core/Ref.ts`, at `ContactSystem` FOUL_CLOSING_SPEED 4.2 m/s): the handler's charge into a set defender, a defender's blocking foul on the handler (no call off the ball), a shooting foul (the attempt plays out: a make counts as an and-one, a miss is the shooter's ball), a loose-ball foul at the reckless 5.25 m/s. No free throws: a foul is the ball at the check. |
+| `arena.knockMps` | 5.0 m/s | — | How fast the body running in must be going (along the contact) to put the other down: a sprint (6.0) does, a jog (4.4) does not, even two jogs head-on. |
+| `arena.downSec` | 1.3 s | — | Out of the play after a knockdown, the 0.45 s get-up included. |
+| `arena.soccer` | **1** | 0 = no Soccer tab (the arena as before; `/play/soccer` is never touched) | Plan §9: soccer 1v1 in the arena's cage, first to 5, on real ball physics: the shipped `SoccerBall` drag and Magnus curl as Havok forces, posts and bar as capsules, the net a drag volume, a swept goal-line sensor; touches for the dribble, a foot-first tackle, hold-and-release strikes whose contact quality is the ball's distance from the foot. |
+| `arena.setV1` | **0 (OFF)** | 0 = the court alone (today's look exactly: `arenaCourt` mounts nothing) | Look pass (LOOK-PASS-AUDIT finding 12, "a court in a void"): the shipped streetball cage (`court/streetballDressing.ts`: posts and rail, four lamp poles, benches; the wire and graffiti walls on desktop) round the arena court and a matte apron to the horizon; the 3-point contest gets the apron only (its racks stand at the fence line). No new art. OFF: it turns the arena's own lab-court look into the 3v3's streetball yard, an art-direction call for the owner (A/B sheets in the lane report). Cost on the phone profile: +9 / +5 / +1 draws (1v1 / 3v3 / contest), no new textures. |
+| `arena.soccer3v3` | **0 (OFF)** | 0 = the Soccer tab plays the 1v1 (slice 1, exactly) | Plan §9 slice 2: the Soccer tab plays 3v3 with keepers (`PhysicsArenaSoccer3v3Mode.ts`): three outfielders and a keeper a side, first to 5. A keeper is a body and two gloved physics hands (13 cm); a save is the contact (where the ball goes is where the glove sends it); he reads a shot after the tier's reaction with the tier's misread, and his dive accelerates (½·a·τ², a = 10 m/s²) within 0.9 m of his chest; a slow ball at his hands is held and thrown out. A (J) passes to the team-mate the stick points at, Y (I) calls for the ball, L1 (Q) switches player; the control follows the ball when your side loses it. Its games are not posted yet (its XP is a later step). OFF: the owner's feel test first (the AI match's goal rate and the keeper), and its phone cost (the arena's heaviest mode: plan §9 slice 2). |
+| `arena.soccerApron` | **0 (OFF)** | 0 = the pitch alone (the dark floor ends a few metres past the boards) | Plan §9 slice 2: a matte, unfogged floor (320 m square, the arena look pass's apron colour) under the soccer pitch to the horizon, so the boards do not stand on the edge of a void. No new art. OFF: in landscape it fills the void past the boards, but upright and sideways it lays a dark slab over the low sunset up to a hard horizon line, a palette call for the owner (A/B pictures in plan §9 and the lane report). Cost: +1 draw, +1 mesh, inside the noise. |
+| `arena.bodyLod` | **0 (OFF)** | 0 = every body inked and casting, as before | Plan §9 slice 2 (phone tier only): a soccer 3v3 body more than 14 m from the camera draws no ink contour, and only the player's man, the 3 bodies nearest the ball and the bodies within 14 m of the camera cast the sun's shadow (every body keeps its contact shadow); no render list is touched (no body merge dissolves, no shadow-cache re-bake). Draws 201 → 131. OFF: on the phone rig it does not move the frame (the 3v3's frame is its skinned vertices, not its draws); a real device may differ. |
+| `arena.teamRings` | **0 (OFF)** | 0 = no rings, as before | Plan §9 slice 2: a ring in the side's colour (teal yours, red theirs) under every body in the soccer and hoops 3v3s; one thin-instanced mesh a side, 2 draws, unlit, no shadow. The kits cannot say whose side a body is on (an NPC's tint only seeds its roster body). Readable in the pictures; its render cost is inside one page's drift, but the phone rig's p50 read +1 to +4 ms with it in 4 of 4 alternations: not clean, so OFF, recommended ON for the owner. |
+| `arena.xpOn` | 1 | 0 = a practice court (nothing posted) | Owner 2026-11-24: the arena counts for XP and progress. On: each finished game starts and finishes a server run (`arenaHoops` / `arenaThrees` / `arenaThreePoint`); the server rebuilds the score from the game's play log (`lib/sessions/arenaScore.ts`) and pays XP, season XP, mastery and PRQ, no Lab Credits, coins or shards. Its default is the server's own switch (`ARENA_XP_ON`), ON after the end-to-end test against a throwaway Postgres. A playtest run (`?playtest=1`, where overrides apply) and an agent run post unpaid. |
+| `cam.povEyeM` | 1.72 m | — | The eye when no head bone is found. |
+| `cam.povFovDeg` | 82° | — | Across the screen; the vertical follows the screen's shape (50–90°). |
+| `cam.povBobM` | 0 | — | Head-bob, OFF by default. |
+| `cam.povLookDegS` | 150°/s | — | The right stick's turn speed in POV. |
+
+**assumption:** the bounds are safe, not tuned. Feel-check: `/play/arena?playtest=1`, shoot from the elbow and let go at the top
+of the jump, then early and late; press C (or the POV button) and shoot from your own eyes.
+
+## improve-world, 2026-11-22 (the 10-phase pass, lane C: the story and the zones; docs/IMPROVE-10-PHASE-AUDIT.md phases 5, 7, 9)
+
+All NEW switches and numbers, chosen on this lane; none moves an existing tuned number. Each switch's 0 restores the behaviour before
+this pass exactly (a test pins both ends).
+
+- `story.sfxOn` 1 (group "Story · flow"; `lib/babylon/adventure/audio/storySfx.ts` `STORY_SFX_ON`, phase 5): the story's sound effects,
+  driven by the host's own events: your footsteps, jump, landing, strike swing, homing dash; the rail's clank, grind hiss, switch,
+  trick and hop-off; every hit by its outcome (hit, block, parry, guard break, dodge); a foe going down; a monster's and the boss's
+  wind-up; spells pitched by element; the partner's steps, spells, revive and fusion; a camp's drum, the boss's sting and phase change,
+  a cleared camp or boss, a chapter's end, a gate's warp, a soft tick on each new line of a scene; birds and a gust over the wind bed.
+  SoundKit's synths plus three sounds made in code (`lib/babylon/audio/natureSfx.ts`: a bird, a gull, a wave); no new files. Mute and
+  volume apply. New [TUNE] numbers in the file: `STEP` (0.8 m a step; ground 1.25 pitch / 0.11 volume), `HEAR` (full within 6 m,
+  nothing past 60 m), `GRIND_EVERY` 0.12 s, `AMBIENT` (a bird every 3–9 s, a gust every 10–20 s). 0 = the wind bed and the spoken
+  lines only, as before. Measured (lane C rig, phone tier, 3 runs a side interleaved, the Venice hub as control): sound starts in 8 s of
+  the opening scene 0 / 0 / 0 → 8 / 11 / 7, in 8 s of play in control 0 / 0 / 0 → 5 / 27 / 7; load and frame times inside the control's
+  spread. Ships ON. Feel-check: play the rail run and the first camp with the sound up.
+- `coast.oceanBed` 1 (group "Coast · zone"; `lib/adventure/coast/zoneSound.ts` `COAST_OCEAN_BED`, phase 5): the zone asks for the
+  ocean bed in its load (as Venice does), so the harness no longer starts its stadium crowd on the first press; with it, a wave on the
+  nearest shore every 3.5–6.5 s (louder within 10 m, nothing past 90 m), a gull every 6–14 s, and footsteps by surface (sand: Venice's
+  sand step; the dock's and bridge's boards 1.45 / 0.15; the shallows a splash). 0 = no bed asked for: the stadium crowd, as before.
+  Measured (same runs): the bed built 900 Hz (the stadium crowd) in 3 of 3 → 500 Hz (the ocean) in 3 of 3; Venice unchanged (500 Hz both
+  sides). Ships ON.
+- `story.worldDressed` **0** (group "Story · flow"; `lib/babylon/adventure/world/dress.ts` `STORY_WORLD_DRESSED`, phase 7, NEW, **ships
+  OFF**): Chapter 1's hub and World 1 dressed, view only (no piece's collision, size or place changes): the shipped procedural ground
+  textures on the tops (grass in World 1, paving in the hub) in world metres, stone on the cliffs, blocks and walls, a lip band on every
+  edge, coping caps on the blocks, posts under the rails, and the shipped Kenney nature kit (grass, bushes, small rocks along the lanes;
+  trees only in the wide places' outer margins) kept clear of spawns, gates, camps, rails and the run-wall (a test holds every prop to
+  it), loaded after the first played second. New [TUNE] numbers: `CLEAR` (prop margins), `POST_EVERY` 6 m, `DRESS_ANISO` 1, the tiles
+  (grass 4 m, paving 6 m, stone 5 m). Measured (lane C rig, phone tier, 3 runs a side, twice): load hub +1 % / +10 %, World 1 +8 % /
+  +18 %; World 1's frame p95 in play 250 → 317 ms, and after the cut (filtering 8 → 1, frozen matte materials, props without shadow
+  lookups) 150 → 217 ms in 2 of 3 runs. No measured win, so it ships at 0 (the plain colours, exactly as before). Feel-check: set it to 1
+  and play the rail run on a real phone with the PERF readout; the look is the owner's call.
+- `venue.camClearView` **1** (group "Coast · zone"; `lib/babylon/adventure/host/camera.ts` `VENUE_CAM_CLEAR_VIEW`, phase 9, NEW, ships
+  ON): after the shared director places the eye (CameraDirector itself is not edited), the Coast and the story keep it out of solids:
+  a big solid (the boat, a house, the market wall, the boat sign, a story block or the run-wall) between the chest and the eye, or
+  holding it, brings the eye in along its own line to just short of it, never nearer than 1.2 m (`CAM_CLEAR`: room 0.3 m, NEW); a thin
+  prop (a palm, a rock, a tree) only when the eye is inside it. No distance, height, lag or FOV changes; the director eases back out as
+  after its own occlusion pull. Measured (lane C rig, phone tier, the Coast walk to the boat and back with a look-stick sweep, 3 runs a
+  side): the eye inside the Boat to Venice sign's box 5 / 11 / 11 samples → 0 / 0 / 0 (the clear view stepped in 8–10 times a walk);
+  frame p95 1.5–1.9 s against 1.8–2.0 s; desktop and World 1's run-wall: 0 inside on both sides. FrameGuard's recentre fired during the
+  rig's forced look-stick spin on both sides (2 of 3 off, 1 of 3 on), never on arrival. 0 = the camera passes through, as before.
+
+## hoops-gap, 2026-11-23 (owner: "close the gap and pass them"; docs/HOOPS-GAP-PLAN.md; the owner has not felt these yet)
+
+NEW switches, each **1 = on, 0 = today's game exactly** (tests pin both ends). No existing tuned number moved.
+
+- `hoops.aiShotIqOn` **0** (group "Hoops · rival offense"; `hoops/teamOffense3v3.ts` `AI_SHOT_IQ_ON`, with its new numbers
+  `SWING_OPEN_M` 1.5 m, `STEPBACK_SEC` 0.38 s, `STEPBACK_MPS` 3.2 m/s, `SMOTHER_M` 1.6 m, `STEPBACK_RANGE_EXTRA_M` 1.0 m, `HELP_FACE_M`
+  1.4 m): **the 3v3 rivals' shot IQ.** Held in front, their handler swings it to a team-mate whose man must close out on him before he
+  pulls up into the defender; with nobody to swing to he steps back once for room, then pulls up; at the rim with a body in his face he
+  kicks it to the open man (drive and kick). Before: 80 % of their shots were pull-ups held in front, every one contested 0.5 or more.
+  Headless (rival-sim 3v3, PRO, a defender who sees the ball 220 ms late, three seeds × 300 possessions): points a shot 0.627 → 0.666,
+  points a possession 0.507 → 0.530, passes a possession 0.28 → 0.44, catch-and-shoots 70 → 149. Feel-check: 3v3 PRO on defence — do
+  they move the ball and find the open man, and are they harder to stop?
+- `hoops.pnrCoverageOn` **0** (group "Hoops · defense"; `hoops/pnrCoverage.ts` `PNR_COVERAGE_ON`, wired in `core/BasketballCore.ts`
+  DefenderBrain and `hoops/teamDefense.ts`; new numbers `PNR_OVER_MAX_M` 7.5 m, `PNR_SCREEN_M` 1.4 m, `PNR_SCREEN_BALL_M` 2.8 m,
+  `PNR_PLANTED_MPS` 0.6 m/s, `PNR_SHOW_SEC` 0.6 s, `PNR_SHOW_M` 1.1 m, `PNR_TAG_RIM_M` 5 m, `PNR_ROLL_MPS` 1.5 m/s, `PNR_TAG_FREE_M` 1.6 m,
+  `PNR_BEATEN_M` 1.9 m, `PNR_UNDER_LEVER` 0.45, `PNR_DROP_LEVER` 0.45, `PNR_TAG_LEVER` 0.35, `PNR_SPOT_DEAD_M` 0.4 m): **the AI's
+  pick-and-roll coverage** (3v3 only; a 1v1 brain has no screens). The man on the ball plays the screen — over the top on a handler inside
+  7.5 m of the rim, under past it (he used to run into the screener: the navigate read skipped any body near the ball); the screener's
+  man shows into the handler's corner (over) or drops (under); the low man tags a free roll man; the team defence switches only when the
+  screened man is beaten (it switched whenever the geometry allowed). Headless (`scripts/probes/hoops-close/pnr-sim.mts`, three AI
+  defenders against the 3v3 team offence, PRO, seeds 7 / 11 / 23 × 300): points a pick-and-roll possession 0.597 / 0.604 / 0.579 →
+  0.655 / 0.635 / 0.592 — **the defence gets a little worse, not better** (today's switch-on-every-screen keeps a man in front); the
+  roll man got an open look 0 % both ways (the screener pops nearly every time: the low man at the rim keeps his roll lane shut). OFF for the owner to
+  feel. Feel-check: 3v3 PRO, call a screen and come off it at the arc.
+- `hoops.screenerRollOn` **0** (group "Hoops · rival offense"; `hoops/screenerRoll.ts` `SCREENER_ROLL_ON`, wired in `core/BasketballCore.ts`
+  TeammateBrain and `hoops/teamOffense3v3.ts`; new numbers `ROLL_NEAR_M` 2.5 m, `ROLL_NEAR_LANE_M` 1.1 m, `ROLL_MAN_AHEAD_M` 0.3 m,
+  `SLIP_MIN_SEC` 0.25 s): **a real roll man.** The screener rolls (or slips early) when his own man has stepped up to the ball or nobody
+  stands on the first 2.5 m of his line to the rim — before, only when no defender was within 1.6 m of his whole line, so the low man at
+  the rim kept him popping (one roll in 631 screens) — and the PRO and ELITE handler looks for the open roll man through the use and the
+  attack. Headless (pnr-sim, PRO, seeds 7 / 11 / 23 × 300): the screener rolls on 25–30 % of pick-and-rolls (was 0–1 %); points a
+  pick-and-roll possession against today's defence 0.593 → 0.644; with `hoops.pnrCoverageOn` too, 0.576. The roll man's best
+  separation inside 5 m was about 1.0 m (his man stays with him), so he was never open enough for the pass (0 catches). OFF.
+- `hoops.rollScoreOn` **0** (group "Hoops · rival offense"; `hoops/screenerRoll.ts` `ROLL_SCORE_ON`; needs `hoops.screenerRollOn`; new
+  numbers `GHOST_RANGE_M` 1.5 m, `ROLL_LEAD_OPEN_M` 1.6 m, `ROLL_PASS_MPS` 14 m/s (the chest pass's speed, for the lead), `ROLL_CATCH_RIM_M`
+  3 m): **the roll man scores** — the early slip, the ghost screen, the leading pass to where he will be, a catch at the rim goes up at
+  once. pnr-sim with the game's reaction delay (`LENS=1`, PRO, three seeds): roll-man catches 0 → 8–13 % of pick-and-rolls, the offence
+  0.659 → 0.680 points a possession; open looks for the roll man still 0 % (his man stays about 1.1 m off him). OFF.
+- `hoops.pnrFightFullOn` **0** (group "Hoops · defense"; `hoops/pnrCoverage.ts` `PNR_FIGHT_FULL_ON`; needs `hoops.pnrCoverageOn`): fighting
+  over a screen at full pace instead of `FIGHT_SLOW` 0.7 (the number itself unchanged). Measured no help: against the roll 0.715 → 0.732
+  points a pick-and-roll possession. OFF. **Correction to `hoops.pnrCoverageOn` above:** with the game's reaction delay in the sim the
+  coverage is worse than today's switch-every-screen against the roll too (0.693 → 0.715); keep it off.
+  Round 3 (the same switch): the roll goes to the block with the most room (`ROLL_BLOCK_SIDE_M` 2.0 m either side of the rim,
+  `ROLL_BLOCK_OUT_M` 1.2 m out) instead of straight down his line into the man guarding him; numbers in docs/HOOPS-GAP-PLAN.md §5.6.
+- `hoops.steppingDefenceOn` **0** (group "Hoops · transitions"; `anim/basketballTree.ts` `STEPPING_DEFENCE_ON`, with `STEP_CLIPS`, the
+  turn-and-run's `STEP_RETREAT_*` numbers: stride 4.0 m/s, travel 135°, the diagonal 100–160° off the chest, in above 2.6 m/s and out under
+  2.2): **the owner's stepping-defence clips drop in by name** (HOOPS-GAP-PLAN §6b: `defend_slide_left_v2`, `defend_slide_right_v2`,
+  `defend_slide_hard_left_v2`, `defend_slide_hard_right_v2`, `def_retreat_run_left`, `def_retreat_run_right`, each as `bball_mc_<name>` from
+  the capture pipeline or `bball_<name>` authored). Each plays forward at the stride the list asks for; a clip the rig does not own plays
+  today's clip exactly (slide bench with the knob on and no new clips: the same 4.5 / 10.4 / 2.7 / 5.6 cm). OFF until the clips exist.
+- `hoops.contactVoiceOn` **0** (group "Hoops · sound"; `audio/hoopsSfx.ts` `CONTACT_VOICE_ON`, with `CONTACT_HAND_PITCH` 1.2,
+  `CONTACT_HAND_GAIN` 1.0, `CONTACT_KNOCK_GAIN` 0.35, `CONTACT_BODY_GAIN` 0.9, `CONTACT_MIN_GAP_SEC` 0.06 s): **contacts sound like hands on
+  the ball and bodies.** On the court (the hoops sample bank), an `impact` at a hand-on-ball pitch (strips, pokes, parries, blocks) plays the
+  recorded palm slap over a short knock, a body contact the low thud, instead of the arcade boop; the call's volume is kept; two contacts
+  within 60 ms are one; the mute silences it (tested). Levels in docs/HOOPS-GAP-PLAN.md §5.7. A feel item: OFF for the owner's ear.
+
+
+## look-venues, 2026-11-24 (owner: "Let's do a pass where we improve how things look."; docs/LOOK-PASS-AUDIT.md phases B1-B3; the owner has not seen these yet)
+
+NEW switches, each **0 = today's look exactly** (tests pin the off value). No existing tuned number moved. Each is read once, when a
+game loads; each also has a one-load URL switch for an A/B on any device without the panel.
+
+- `look.phoneAA` **0** (group "Look · venues"; `scene/QualityTier.ts` `PHONE_AA_DEFAULT`, applied in `scene/LightRig.ts`; URL `?aa=0|1|2`):
+  **edge smoothing on phones** (phase B1). Today a phone draws with no anti-aliasing: FXAA runs only below 1.5 backing pixels per CSS
+  pixel and every DPR-2/3 phone is above it, and multisampling is desktop-only. 1 = the FXAA pass at every density (the pass the phones
+  already have, no new shader); 2 = 2x MSAA on the HDR pipeline's first target instead. Desktop and high are untouched (4x MSAA). The
+  rig logs `[FEL-TIER] edges: msaa N, fxaa on|off` at every mount, so a console shows which one a load got. **Ships OFF (0) until the owner's phone check.** Measured (the
+  every-screen rig, SwiftShader; scripts/probes/look-venues/, session scratch `look-venues/`): the pictures at full render scale
+  (upright phone, DPR 2) are clearly cleaner with 1 — the sand's edge, the court lines, the lamp posts, the palm fronds and the
+  players' outlines lose their stair-steps; the hard-step count in the crop falls 30 % (1v1), 57 % (3v3) and 25 % (Dunk), 3 runs a side, every
+  FXAA run below every run of today's look, while the picture's detail falls only 2-12 %, so it smooths edges rather than blurring the frame. 2 also smooths geometry edges but not the
+  court lines (they are texture) or the palm fronds (alpha-tested cut-outs), so 1 is the candidate. The phone tier (390x844, DPR 3,
+  CPU 4x, guard on; tennis as the control): frame p95 medians of 3 runs, today -> FXAA: 1v1 789 -> 761 ms, Dunk 976 -> 957, Venice 956 -> 708, the
+  story 652 -> 739 (tennis, the control, 820 ms, spread 82 ms): three places within the noise or faster, the story 87 ms slower,
+  just outside the control's spread; the guard settled at the same level (L2) on both sides; READY within
+  10 % everywhere (the story +7 % page, +9 % mode); texture memory +17 to +44 MB by the readout's estimate (FXAA adds a full-screen float target, because the image
+  pass no longer draws straight to the screen; about half that on a phone, whose targets are half-float — an estimate; the readout also keeps counting the targets of
+  each render scale the guard left behind, which look-world measured at about 20 MB in Venice, so part of the rise is one more stale
+  target per scale). The rig
+  cannot give a phone's frame rate, so the owner's check decides: open a hoops game with `?aa=1` and with `?aa=0` on the phone,
+  read PERF's frame p95 after 10 s of play in each, and if they match, set `PHONE_AA_DEFAULT` to 1.
+- `venue.courtDetailV2` **0** (group "Look · venues"; `visual/CourtSurface.ts` `COURT_DETAIL_V2`; URL `?lookon=courtdetail`): **the court's
+  lines and the ground's grain hold into the distance** (phase B3, part 1). The court lines and the ground grain are texture, which no
+  anti-aliasing pass reaches; on, the painted court (Babylon's default 4x anisotropic filtering) and the Venice set's concrete and sand
+  (8x) are sampled at 16x (the GPU's cap binds). No new texture, no new pass, no colour change. **Ships OFF: no visible change on the rig.** Sideways phone (844x390, DPR 2,
+  full render scale), 1v1 and the Dunk, 2 runs a side: the far court lines and the sand look the same; the edge numbers are flat (hard
+  steps 1v1 208.8 -> 207.4, Dunk 423.2 -> 426.4; detail 1v1 3.67 -> 4.10, Dunk 9.17 -> 9.23). One perf round (tennis 744 ms): 1v1 996
+  -> 692, Dunk 858 -> 922 ms, noise either way; texture MB unchanged (filtering adds no memory). SwiftShader's filtering may not show
+  what a phone GPU's would: worth the owner's eye on a phone (`?lookon=courtdetail`), cheap to keep.
+- `crowd.varietyV2` **0** (group "Look · venues"; `visual/crowd/crowdStands.ts` `CROWD_VARIETY_V2`, with `CROWD_HEIGHT_SPREAD` standing
+  0.07, seated 0.025; URL `?lookon=crowdvariety`): **the crowd reads as different people** (phase B3, part 2), with the shipped bodies
+  only: each fan and each card its own height (up to 7 % taller or shorter standing, 2.5 % seated, whose hips stay on the bench), each
+  3D fan its own shade (0.84-1.08 of its body's colours, a slight warm or cool cast, through the thin instance's colour). The idle was
+  already staggered per fan. Phones draw cards only, so there it changes heights only. Real variety (more bodies, arms that clap) is
+  owner art. **Ships OFF (a crowd look is the owner's call), and not shown yet.** Desktop
+  (1280x720), the Dunk and 3-Point, 1 run a side: at 3 s and 9 s into play the camera never faced the 3D stands, so the pictures hold
+  only the set's silhouette cut-outs and the 3-Point onlookers, which this knob does not touch. No phone cost to measure on the 3D
+  fans (phones draw cards only). Needs a picture with the stands in frame (a replay or a turned camera) before anyone judges it.
+- `venue.iblEnvV1` (exists, **0**, unchanged): **found dead and wired** (phase B2). `mountVenueIBL` (`scene/venueQualityV1.ts`, 2026-11-03)
+  was never called, so the knob and `?vq=ibl` did nothing; the light rig now mounts the environment through it (off runs exactly the
+  procedural cube, tested). **The prefiltered files it names (`public/env/*.env`) are not in the repo on any branch**, so on is still
+  the procedural cube until the owner adds them (art list). The audit's A/B of it (finding 15) compared two identical renders.
+
+## look-world, 2026-11-24 (the look pass, phases C1–C4; docs/LOOK-PASS-AUDIT.md; owner: "Let's do a pass where we improve how things look.")
+
+Measured on the esbuild rig `scripts/probes/look-world/look-rig.mts` (the real stage and zone through `runMode`), the phone tier for cost
+(390 × 844, DPR 3, touch, CPU 4× slower; tennis the control in the same hold) and `?perf=off` for every picture. No existing tuned
+number moved; every number below is NEW.
+
+- `story.gradeV2` **0** (group "Story · flow"; `lib/babylon/adventure/world/grade.ts` `STORY_GRADE_V2`, **ships OFF: colour is the
+  owner's**): why the story looked washed out. The shared post pipeline reads every material colour as linear light and gamma-encodes the
+  frame (its image-processing pass has `fromLinearSpace` on, read on the rig); the story's surfaces hand in the sRGB hex, so the hub's dark
+  slate floor (#334155) reaches the screen pale and, under the daylight sun (2.6), near white. 1 reads the story's own surfaces
+  (`story_*`, `dress_*`) as sRGB, the dressing kit's palette in linear, and scales a textured tint so its painted map keeps its painted
+  brightness (`tintScaleForMean`, read once from the canvas). The light, sky, fog and exposure are untouched. Pictures (look-world rig,
+  `?perf=off`): on the plain blocks the palette as given is DARK (a navy hub, a near-black World 1) — the placeholder palette was picked
+  through the lift; on the dressed world it reads as painted stone and grass. Exposure 0.95 and contrast 1.22 were tried on top and add
+  nothing. Zero added work (colour values only).
+- `story.worldDressed` (exists): made cheaper (`dress.ts`): nothing the dressing adds throws a shadow on a phone (the light rig classified
+  each piece as a caster when it was created — the lips, caps and posts span a whole world, the props are thin instances); a desktop keeps
+  the trees' shadows; the props are one thin-instance draw per model part PER WORLD so a world out of view is culled whole; the probe seam
+  `?dresscut=notex,noprops,notrims` (read by the mode, never stored) attributes the cost. Phone tier, World 1 resumed at the rail run, 3
+  runs a side: load 16.8 / 17.3 / 16.2 s → 17.3 / 17.1 / 16.9 s; frame p95 in play 667 / 567 / 483 → 600 / 567 / 617 ms; in free control
+  267 / 217 / 350 → 250 / 367 / 283 ms (tennis, the control, 1,517 / 1,383 / 1,467 ms in the same hold) — the frame and the load are
+  within noise. Real WebGL draws a frame (counted on the context, the median and the worst of the last 120 frames, `?perf=off`): the hub
+  40 → 41 (worst 49 → 57), World 1 46 → 54 (worst 55 → 82), active meshes in World 1 24 → 52 — against the story's phone row
+  (`mobileBudget.json` adventure-story: 64 draws, 23 active meshes). The pictures are plainly better (paving and stone in the hub, grass
+  in World 1, `look-world-c1-*`), but World 1's worst frame is over the row's draws and its active meshes are over the row (today's are
+  already 24 of 23). The phone tier with the speed guard on (2 runs a side) says the same: median draws 39 / 40 → 52 / 55, the worst
+  frame 83 / 91 → 141 / 153 (today's worst is over the row too), active meshes 14 / 12 → 20 / 50. **So it stays at 0**, with the recommendation to switch it on: the owner's yes to raise the row (measured above), or a
+  phone check with the PERF readout. (The world rig's `draws` number — `engine._drawCalls.current`, thousands in the story — is a
+  counter nothing resets each frame there; the GL count above is the real one.)
+- `story.titleCard` **1** (group "Story · flow"; `lib/babylon/adventure/story/titleCard.ts` `STORY_TITLE_CARD`, drawn by `components/adventure/StoryTitleCard.tsx`, ships ON): the READY screen
+  as a title card (the route's name, where you are, the chapter's title large, START; the same control table one tap away under
+  CONTROLS), and the partner picker's creatures as the silhouette of their in-game stand-in body (`CreatureSilhouette.tsx`: the capsule and
+  head of `world/view.ts buildCreatureBody`, to scale, in the element's colour), not a dot. Same words; DOM only. 0 = the screens as before.
+- `ui.closetSideways` **1** (group "Screens · phone"; `lib/ui/closetSideways.ts` `CLOSET_SIDEWAYS`, laid out by `components/closet/sideways.ts`, ships ON): on a short sideways
+  screen (landscape, at most 520 px tall) the Studio walkthrough card sits at the top of the editor beside the stage, as on an upright
+  phone, instead of over the 3D athlete. Tablets and desktops unchanged. 0 = as before.
+- `coast.oceanSurface` **0** (group "Coast · zone"; `lib/adventure/coast/shoreFoam.ts` `COAST_OCEAN_SURFACE`, with `FOAM` step 2 m, peak
+  0.08 m under the line, half-band 0.22 m, and `OCEAN_LOOK`'s haze #8FC3CF fading 150 → 255 m): the sea plane borrows the surf break's
+  ocean shading (`OceanSurface.ts oceanShade`: the chop and the distance fade; the sun's glitter on a desktop only), takes its own colour
+  #1C6F88 as a linear albedo (it was being lifted to bright cyan), and a foam line breathes where the water meets the sand (one mesh over
+  the shallows, alpha 0.55–0.9). No vertex displacement: SEA_Y, wading and the turn-back are unchanged. 0 = the flat sheet. Phone tier,
+  3 runs a side: frame p95 950 / 1,433 / 950 → 817 / 650 / 1,017 ms; load 23.8 / 19.9 / 19.3 → 20.7 / 22.7 / 22.2 s (inside today's own
+  spread); real draws a frame 81 / 84 / 84 → 85 / 80 / 80 (row 164); textures unchanged. Within noise, but the water's colour is a look
+  call: **ships OFF** with its sheet for the owner.
+- `venue.veniceGroundV2` **0** (group "Coast · zone"; `lib/adventure/venice/groundV2.ts` `VENICE_GROUND_V2`, with `GROUND_V2` one vertex
+  every 4 m, 8–64 cells a side): the Venice park slab and the sand as a grid whose vertex colour carries slow worn patches and damp drifts
+  over the tiled map, so the repeat breaks up. **No texture added** (texture memory re-measured first, below); the same draws. 0 = the flat
+  planes. Phone tier, 3 runs a side: frame p95 1,000 / 1,283 / 967 → 1,117 / 1,000 / 950 ms; load 22.2 / 20.3 / 21.5 → 19.8 / 21.7 / 20.1 s;
+  real draws 47 / 47 / 46 → 50 / 47 / 47 (row 56). Within noise; the change on screen is slight and a look call: **ships OFF**.
+- **Venice's texture memory, re-measured** (the plan's rule before adding anything there): the owner's PERF readout counts every loaded
+  texture INCLUDING the post pipeline's render targets; `_perf-sweep.mts` / `mobileBudget.json` leave render targets out. Phone tier, one
+  run: readout formula 145 MB = render targets 57 MB + textures 83 MB (sweep formula) — against the row's 88 MB. So the readout's 158 MB is
+  not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
+  render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
+  about 20 MB of stale targets (lane B's area: the engine's post pipeline).

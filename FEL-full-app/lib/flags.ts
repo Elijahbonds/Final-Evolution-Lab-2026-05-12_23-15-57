@@ -43,6 +43,15 @@ export function isNexusStudioEnabled(): boolean {
 }
 
 /**
+ * STUDIO SAVE (owner, 2026-10-17, Q9) — Nexus Studio projects saved to the account (docs/NEXUS-STUDIO-SAVE.md). Default OFF,
+ * and ON only together with NEXUS_STUDIO_ENABLED. Off: PUT /api/studio/projects/:id is a 404 and the Studio shows no account
+ * panel. Reading, exporting and deleting what was already saved are never behind it.
+ */
+export function isStudioCloudSaveEnabled(): boolean {
+  return isNexusStudioEnabled() && envOn('STUDIO_CLOUD_SAVE_ENABLED');
+}
+
+/**
  * NEX-06 (owner 2026-10-20): Studio SHARE LINKS — a creator's venue played by link (lib/nexus-studio/share.ts). Default OFF: every
  * share route and the /play/shared landing are a 404 while unset. Separate from NEXUS_STUDIO_ENABLED (the editor), so the owner can
  * use the Studio without links reaching anyone.
@@ -223,3 +232,11 @@ export function isSellerAdultGateEnabled(env: NodeJS.ProcessEnv = process.env): 
   const v = (env.SELLER_ADULT_GATE_ENABLED ?? '').trim().toLowerCase();
   return v === '1' || v === 'true' || v === 'on' || v === 'yes';
 }
+
+/**
+ * STORE-HURT-OPTIN. Default OFF: the coach store stores the "Does anything hurt?" answer as it does today.
+ * ON: the answer is never stored. The server reads only STORE_HURT_OPTIN_ENABLED (isStoreHurtOptinServerEnabled);
+ * the public twin is UI-only (lib/coach-store/hurtOptinFlag.ts).
+ */
+export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStoreHurtOptinEnabled } from './coach-store/hurtOptinFlag';
+

@@ -490,3 +490,105 @@ Taken by the coordinator on the standing rule (reversible, the recommended optio
 5. **The clothes: pick (3) from the kit-tight contact sheet** (relayed by the coordinator, 2026-11-18): the new garments — the
    one-piece short and the new jerseys — at half the runtime lift (`kit.onePieceShorts` 1, `kit.newJerseys` 1,
    `kit.setLiftScale` 0.5). Judged by eye; the rig's skin count was waived for this change (docs/KIT-FIT-PLAN.md §12.2).
+
+## owner 2026-11-21: #373's privacy-policy text
+
+owner 2026-11-21: #373 privacy-policy additions approved as written (§1 Studio projects bullet, §2 use bullet, §4 retention
+paragraph; version 2026-10-27b). Cloud save stays off (STUDIO_CLOUD_SAVE_ENABLED) until the StudioProjectSave table is applied
+via db-guard (PROD_DIRECT_URL, owner adds).
+
+## 2026-11-21 — "Make sure the story and online play is finished" (owner, relayed by the coordinator)
+
+The owner, verbatim: **"Make sure the story and online play is finished."** This lifts the story hold of 2026-11-12 ("Story games:
+leave alone for now") and 2026-11-17 ("Leave the story alone for now"). Online play is its own lane (`wt/online-play`); the story is
+`lane/story` (`docs/STORY-FINISH-PLAN.md`).
+
+- `assumption:` (lane/story) "the story" is **the Adventure's story** — the one story the game has now (`/play/adventure`: the hub,
+  Chapter 1, the partner, the save), carried through the Venice hub — because the owner decided "Adventure REPLACES Story (retire
+  FEL_STORY_MODE_SPEC)" on 2026-10-20 and made Venice the Adventure's hub on 2026-11-17. The old Story mode (The Nexus Initiative,
+  `/story`) is not deleted and still works by its address; only the Play tab's **Story** door moved to the Adventure
+  (`NEXT_PUBLIC_STORY_DOOR=nexus` puts it back). Reversible; the owner can overturn it.
+- `assumption:` (lane/story) "finished" means finished **up to the last chapter that exists** (Chapter 1): every dead end, missing
+  screen and broken link fixed, an end card that says "to be continued", save and continue, and the doors from the menu and from
+  Venice. The chapters after it are the owner's autobiography (ADVENTURE-PLAN Phase E), so they wait on the owner's text.
+
+## owner 2026-11-21: finish the story and online play
+
+The owner, verbatim: **"Make sure the story and online play is finished."** (relayed by the coordinator, 2026-11-21).
+
+- Online play is `lane/online-play` (`docs/ONLINE-FINISH-PLAN.md`: the measured audit, what "finished" needs, the code built,
+  and the owner's netd redeploy as numbered copy-paste steps). The story is its own lane (`wt/story`).
+- The standing rules hold: netd protocol changes are additive; the owner redeploys netd, agents never do; the client keeps
+  working against the netd that is deployed now and says "Parties need a server update" where it must.
+
+## owner 2026-11-23: a live physics play arena for the sport modes, and POV
+
+The owner, verbatim (relayed by the coordinator, 2026-11-23): **"Make there be a live physics play arena for the sport modes.- all
+the modes can be played physics based. And POV-"**
+
+Work is on `lane/physics-arena` (`docs/PHYSICS-ARENA-PLAN.md`: the audit of what is physics today, the design, the risks, the
+build order and the measured first slice).
+
+- `assumption:` (lane/physics-arena) "a live physics play arena" is **a play space where the sport modes run on real physics**:
+  a rigid-body ball and hoop, the ball's contacts with the rim and the backboard solved by the physics engine (Havok, already in
+  the app), player bodies that collide, and later goals and nets for the other sports — instead of an outcome decided at the
+  release and an arc drawn to agree with it.
+- `assumption:` (lane/physics-arena) "all the modes can be played physics based" means **every sport mode can be switched to
+  physics play**, one mode at a time in the plan's order, each behind its own switch; the shipped modes stay exactly as they are
+  until their switch is on.
+- `assumption:` (lane/physics-arena) "POV" means **a first-person, point-of-view camera** you can switch to.
+- `assumption:` (lane/physics-arena) **the message was cut off after "POV-"**: what came next is not known. The lane built POV as a
+  camera choice inside the arena (SELECT / C toggles it) and asks the owner what the rest of the sentence was.
+- `assumption:` (lane/physics-arena) the arena is a **new place on Play** (its own "Physics Arena" chip, on by default, the knob
+  `arena.on`), a practice space that records no session and pays nothing until the owner says otherwise; no existing mode's default
+  changes.
+- The owner added, verbatim (relayed by the coordinator, 2026-11-23): **"The inspiration for the physics based sport arena was Dunk- made
+  by katapult."** Treated as every benchmark game here is: **a quality and feel reference only.** Nothing is copied from it — no name,
+  title, characters, art, levels, mode names, UI or sounds; the arena keeps its own name and look.
+- The feel goal taken from it (coordinator, 2026-11-23): **physics-first play with no scripted outcomes** — the ball and the players'
+  bodies are physics-driven; dunks, blocks and collisions emerge from the simulation; it is fun and readable to watch. Bodies more
+  physical than capsules (an active ragdoll, physics-driven limbs) go behind their own knob, ship OFF, and are measured for phone
+  frame time first. `assumption:` (lane/physics-arena) the lane does not guess at that game's mechanics; where the plan needs a
+  design choice the owner should make, it is a question in the lane's report and in `docs/PHYSICS-ARENA-PLAN.md` §6.
+
+## owner 2026-11-23: close the gap on the basketball games
+
+The owner, verbatim: **"Can I get an agent working on making the gameplay for the basketball mode better. Still not 2ks equal. We're close tho, let's close the gap and pass them."** (relayed by the coordinator, 2026-11-23).
+
+- Lane `lane/hoops-gap` (from `lane/finish-release` at `48a7b244`), `docs/HOOPS-GAP-PLAN.md`: a measured gap audit of 1v1 and 3v3, then the
+  biggest gaps built in order, each behind its own feel knob (off = today exactly), ON only on a measured win.
+- The named series is the quality bar only: no names, art, modes, UI, animation data or sounds are copied from it.
+
+## owner 2026-11-24: the Physics Arena's open questions answered (relayed by the coordinator)
+
+The owner answered the lane's questions (`docs/PHYSICS-ARENA-PLAN.md` §6):
+
+1. **"POV-" (the cut-off message):** still unanswered. POV stays the arena's first-person camera.
+2. **Physics-driven limbs: YES.** Hands first, behind their own knob, OFF until measured; then arms.
+3. **Jump and dunk controls: "Yes".** `assumption:` (lane/physics-arena) keep hold-and-release for everything, as built (the dunk
+   included: the hand jams the ball on the release or once it is over the ring).
+4. **Hard collisions: YES.** Bodies can be knocked over and fouls are called; both behind knobs, and the shipping bar applies.
+5. **XP and progress: YES.** The arena counts for XP and progress. That needs server-side score rules (plausibility caps, no
+   client-trusted totals), following the existing session / XP pattern. **No schema change without stopping to ask the owner first.**
+6. **The next sport after 3v3: SOCCER.**
+
+Order (coordinator, 2026-11-24): the merged branch is PR'd first; then the 3v3 hoops arena, the physics hands (OFF), knockdowns and
+fouls, XP, then soccer.
+
+## owner 2026-11-24: the Physics Arena's XP questions answered (relayed by the coordinator)
+
+The owner answered the lane's XP questions (`docs/PHYSICS-ARENA-PLAN.md` §8), as relayed:
+
+- **a.** "Own mode keys (arenaHoops, arenaThrees, arenaThreePoint), kept off the mode lists and the staked Arena rival draw."
+- **b.** "The server rebuilds the score from the basket log now. A full server replay is a later step."
+- **c.** "XP and progress only to start. NO LC on arena wins: the LC payout is explicitly off."
+- **d.** "Fouls and knockdowns stay OFF until the owner feel-tests them; the score rules are unaffected by fouls."
+
+The coordinator: build the XP slice behind a knob (`arena.xpOn`); ship it ON only once the server path is tested end to end against
+a local throwaway database (never prod) — a forged log refused, a legit win paying the right XP with no LC; no schema change.
+
+- `assumption:` (lane/physics-arena) "XP and progress only" pays XP, season XP, the mastery sample and PRQ, and no currency of any
+  kind: no Lab Credits (the win's or the streak's), no wallet coins, no profile shards. An arena run does not claim the day's
+  streak either, so it never uses up the streak LC another game would pay that day.
+- `assumption:` the keys are catalogue keys for the session routes only (`session-payout.isCatalogueMode`); they are not
+  `MODE_INFO` rows, so no list, venue, first-game pick, challenge or staked Arena offers them. History shows them by their key.
