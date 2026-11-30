@@ -12,6 +12,8 @@ import { AgeCard, AgeStep, ageBlockPresent, writeAgeBlockFlag } from '@/componen
 import { firstRunCard } from '@/lib/ui/firstRun';   // look-screens A3 (ui.firstRunCard): /try's birth date on the sign-up card
 import { ageScreenOutcome } from '@/lib/privacy/ageScreen';
 import { lockTryAge, tabStorage, tryAgeBand } from '@/lib/privacy/tryAgeGate';   // TRY-AGE-PLACEHOLDER-1 (flag ageBands)
+import { tryMinorPresent, writeTryMinorFlag } from '@/lib/privacy/tryMinorFlag';   // TRY-AGE-BANDS-FIX-1 F2 (flag ageBands)
+import { readSessionAge } from '@/lib/screen/store';   // TRY-AGE-BANDS-FIX-1 F1 (flag ageBands)
 import type { GameProps, GameResult } from '@/components/games/game-shell';
 import { GameLoading } from '@/components/games/game-loading';
 import { REVIEW_BUTTON_LABEL } from '@/lib/coach-store/storeOffers';   // STORE-OFFER-1 (a constant: no flag read on the client)
@@ -99,6 +101,17 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
     if (gate === 'ask' && ageBlockPresent()) setGate('blocked');
   }, [gate]);
 
+  // TRY-AGE-BANDS-FIX-1 (Cyber F1 + F2), flag ageBands only: a teen / unknown / under-13 answer already given is never asked again.
+  // F1: the tab's session lock is read once on mount, so a refresh does not show the question again ('under-13' -> blocked;
+  // '13-17' or 'unknown' -> local; '18+' or none -> ask). F2: the browser-session flag (fel_try_minor) carries a teen answer into a
+  // new tab, where the session lock is gone -> local. The block flag still wins. Reads only; sends nothing. Flag off: no change.
+  useEffect(() => {
+    if (!ageBands || ageBlockPresent()) return;
+    const held = readSessionAge(tabStorage());
+    if (held === 'under-13') setGate('blocked');
+    else if (held === '13-17' || held === 'unknown' || tryMinorPresent()) setGate('local');
+  }, [ageBands]);
+
   // Adult only: ensure an anonymous guest token exists, then record the play_now click.
   const startGuest = () => {
     online.current = true;
@@ -119,7 +132,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
       const g = lockTryAge(tabStorage(), tryAgeBand(birthDate));
       if (g === 'adult') startGuest();
       else if (g === 'blocked') { writeAgeBlockFlag(); setGate('blocked'); }
-      else setGate('local');
+      else { writeTryMinorFlag(); setGate('local'); }   // F2: a teen or unknown answer also writes the session-only flag
       return;
     }
     if (ageScreenOutcome(year) === 'adult') startGuest();
@@ -220,13 +233,15 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
       onClick={() => setClaimOpen(true)}
       className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#00E5FF]/40 px-5 py-2.5 font-mono text-xs text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/10"
     >
-      <Flame className="h-4 w-4" /> CLAIM YOUR ATHLETE — SAVE THIS RUN
+      <Flame className="h-4 w-4" /> MAKE YOUR ATHLETE
     </button>
   ) : null;
 
-  // The sheet. Sign-up opens in a NEW TAB (the guest cookie rides along, so the claim still lands
-  // on this run) and the sheet closes itself; this tab — the stage, the card, GO AGAIN — is never
-  // touched. KEEP DUNKING / ✕ / Esc / the backdrop all just close it.
+  // The sheet. Sign-up opens in a NEW TAB and the sheet closes itself; this tab — the stage, the
+  // card, GO AGAIN — is never touched. HONEST-CLAIM: the guest cookie rides along, but signup only
+  // closes the funnel on it (`app/api/signup/route.ts`); no score from this run reaches the account.
+  // So the copy promises future scores, never this run — until a real guest save ships.
+  // KEEP DUNKING / ✕ / Esc / the backdrop all just close it.
   const claimSheet = (
     <AnimatePresence>
       {claimOpen && (
@@ -240,7 +255,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
         >
           <motion.div
             role="dialog"
-            aria-label="Claim your athlete"
+            aria-label="Make your athlete"
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ type: 'spring', damping: 24 }}
@@ -255,9 +270,9 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
             >
               <X className="h-4 w-4" />
             </button>
-            <p className="fel-heading text-xl font-bold text-white">Claim your athlete</p>
+            <p className="fel-heading text-xl font-bold text-white">Make your athlete</p>
             <p className="mt-1 text-xs text-white/60">
-              Save this run, earn XP, climb the season track and challenge friends. Sign-up opens in a new tab — your contest stays right here.
+              Create an account to save future scores, earn XP, climb the season track and challenge friends. Sign-up opens in a new tab — your contest stays right here.
             </p>
             <a
               href={claimHref}
