@@ -42,11 +42,12 @@ const WATCH = `(() => {
 
 /** Does the first-visit hint or the walk-up card cover the player? The hub's camera frames the player's chest at the screen's centre
  *  (arrive.mts: the chest projects to the centre on every arrival), so: does either box contain the centre, or the head 12 % above it. */
-const coverAt = (p: Page) => p.evaluate(() => {
+// (a string: tsx wraps a named function inside a callback with a __name helper the page does not have)
+const coverAt = (p: Page) => p.evaluate(`(() => {
   const cx = innerWidth / 2, cy = innerHeight / 2, hy = cy - innerHeight * 0.12;
-  const hit = (id: string) => { const el = document.querySelector(`[data-testid="${id}"]`); if (!el) return false; const r = el.getBoundingClientRect(); return cx > r.left && cx < r.right && ((cy > r.top && cy < r.bottom) || (hy > r.top && hy < r.bottom)); };
+  const hit = (id) => { const el = document.querySelector('[data-testid="' + id + '"]'); if (!el) return false; const r = el.getBoundingClientRect(); return cx > r.left && cx < r.right && ((cy > r.top && cy < r.bottom) || (hy > r.top && hy < r.bottom)); };
   return { hint: hit('venice-hint'), card: hit('venice-walkup') };
-});
+})()`) as Promise<{ hint: boolean; card: boolean }>;
 const playingAt = (p: Page) => p.evaluate(() => { const L = (window as unknown as { __arr: { states: Array<[number, string]> } }).__arr.states; const r = L.find((x) => x[1].startsWith('playing:venice_hub')); return r ? r[0] : null; });
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
