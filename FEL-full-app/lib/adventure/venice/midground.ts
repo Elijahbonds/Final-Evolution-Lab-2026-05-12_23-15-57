@@ -18,6 +18,7 @@ import '@babylonjs/loaders/glTF';
 import { feel } from '@/lib/feel-panel/feel';
 import { block, type GroundPiece } from '@/lib/babylon/adventure/world/pieces';
 import { makeTexture } from '@/lib/babylon/court/texture';
+import { kitDir } from '@/lib/babylon/visual/VenueProps';
 import { mountZoneHaze } from '../zoneHaze';
 
 /** venue.hubMidgroundV1: 1 = the planter islands and tents in the hub's middle distance; 0 = the open square (today exactly). */
@@ -90,7 +91,7 @@ function matteKit(m: Mesh): void {
 
 /** One kit model thin-instanced at `worlds`: each of its parts is one draw, parked at identity under `parent`. */
 async function instanceModel(scene: Scene, parent: TransformNode, kit: string, model: string, worlds: Matrix[], made: Mesh[]): Promise<void> {
-  const r = await SceneLoader.ImportMeshAsync('', `/models/props/${kit}/`, `${model}.glb`, scene);
+  const r = await SceneLoader.ImportMeshAsync('', kitDir(kit), `${model}.glb`, scene);   // VenueProps' one folder per kit (dunkPropsOnePath guard)
   if (scene.isDisposed) return;
   for (const src of r.meshes) {
     src.isPickable = false;
