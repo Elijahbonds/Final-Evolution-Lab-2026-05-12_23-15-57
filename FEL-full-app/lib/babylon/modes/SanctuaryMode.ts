@@ -45,7 +45,7 @@ import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody } from '@/lib/sanctuary/body';
 import { EmoteKit } from '@/lib/sanctuary/emotes';
-import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
+import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON,
 } from '@/lib/sanctuary/knobs';
@@ -214,7 +214,7 @@ function redrawPartner(S: St, def: PartnerDef): void {
   b.top = (b.d.shape === 'strider' ? 1.45 : b.d.shape === 'round' ? 0.95 : 1.0) * b.creature.k + 0.35;
 }
 
-/** Slice 4: the partner's chosen tint and accessory, each only with its switch on (both OFF: the owner's palette). */
+/** Slice 4: the partner's chosen tint and accessory, each only with its switch on (both ON since the owner's pick of 2026-12-01). */
 function partnerLook(save: AdventureSave): { tint: string | null; accessory: string | null } {
   const l = readLook(save);
   return {
@@ -320,7 +320,19 @@ export const SanctuaryMode: ModeDefinition = {
       evolutions: 0, scene,
     };
     const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
-    sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length, renameOn: renameOn && !loaned });
+    const tintOn = feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5, accessoriesOn = feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5;
+    const ownCreature = !loaned && partner?.kind === 'creature';
+    sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length, renameOn: renameOn && !loaned, tintOn: tintOn && ownCreature, accessoriesOn: accessoriesOn && ownCreature });
+    // the look picker on the partner card: a choice opened by hearts is saved and worn at once (redrawn); a locked one is refused
+    sanctuaryUi.onPickLook((look) => {
+      if (S.loaned || !ownCreature) return;
+      const cur = readLook(S.keeper.doc);
+      const next = { tint: tintOn ? look.tint : cur.tint, accessory: accessoriesOn ? look.accessory : cur.accessory };
+      const aff = settle(S.care.get(PARTNER_DWELLER_ID)!, Date.now()).aff;
+      if (!S.keeper.update((sv) => withLook(sv, next, aff))) return;
+      if (S.keeper.doc.partner) redrawPartner(S, S.keeper.doc.partner);
+      S.cardSec = CARD_EVERY;
+    });
     // the day you first came (the card's "days together"); a loaned partner's visit does not count
     if (!loaned) keeper.update((sv) => withSince(sv, now));
     sanctuaryUi.onRenamePartner((name) => {

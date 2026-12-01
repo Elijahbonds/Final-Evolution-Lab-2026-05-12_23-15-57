@@ -8,7 +8,7 @@ import type { CareAction, MoodWord } from './care';
 import type { FruitKind } from './layout';
 import type { DwellerKind } from './roster';
 import type { Basket } from './save';
-import type { PartnerCard } from './custom';
+import type { PartnerCard, PartnerLook } from './custom';
 
 export interface NearCard {
   id: string;
@@ -42,13 +42,16 @@ export interface SanctuarySnapshot {
   /** Slice 4: your partner's card while you stand by it (null otherwise), and whether you may rename it. */
   card: PartnerCard | null;
   renameOn: boolean;
+  /** Slice 4 (ON since 2026-12-01): the partner card shows the tint and accessory picker. */
+  tintOn: boolean;
+  accessoriesOn: boolean;
 }
 
 type Feed = (kind: FruitKind) => void;
 type Act = (action: Exclude<CareAction, 'feed'>) => void;
 
 function emptyBasket(): Basket { return { red: 0, blue: 0, gold: 0 }; }
-const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0, card: null, renameOn: false };
+const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0, card: null, renameOn: false, tintOn: false, accessoriesOn: false };
 
 let snap: SanctuarySnapshot = EMPTY;
 const subs = new Set<() => void>();
@@ -56,6 +59,7 @@ let onFeed: Feed | null = null;
 let onAct: Act | null = null;
 let onFollow: (() => void) | null = null;
 let onRename: ((name: string) => void) | null = null;
+let onLook: ((look: PartnerLook) => void) | null = null;
 
 function set(patch: Partial<SanctuarySnapshot>): void {
   snap = { ...snap, ...patch };
@@ -68,15 +72,16 @@ const sameNear = (a: NearCard | null, b: NearCard | null): boolean =>
 export const sanctuaryUi = {
   subscribe(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; },
   getSnapshot(): SanctuarySnapshot { return snap; },
-  reset(): void { snap = { ...EMPTY, basket: emptyBasket() }; onFeed = null; onAct = null; onFollow = null; onRename = null; for (const f of subs) f(); },
+  reset(): void { snap = { ...EMPTY, basket: emptyBasket() }; onFeed = null; onAct = null; onFollow = null; onRename = null; onLook = null; for (const f of subs) f(); },
 
   // the mode's side
   setNear(near: NearCard | null): void { if (!sameNear(near, snap.near)) set({ near }); },
   setBasket(basket: Basket, picked: FruitKind | null, at: number): void { set({ basket: { ...basket }, picked: picked ? { kind: picked, at } : snap.picked }); },
   setNote(note: CareNote): void { set({ note }); },
-  setMeta(m: { careOn: boolean; needsPartner: boolean; dwellers: number; renameOn: boolean }): void { set(m); },
+  setMeta(m: { careOn: boolean; needsPartner: boolean; dwellers: number; renameOn: boolean; tintOn?: boolean; accessoriesOn?: boolean }): void { set({ tintOn: false, accessoriesOn: false, ...m }); },
   setCard(card: PartnerCard | null): void { if (JSON.stringify(card) !== JSON.stringify(snap.card)) set({ card }); },
   onRenamePartner(f: (name: string) => void): void { onRename = f; },
+  onPickLook(f: (look: PartnerLook) => void): void { onLook = f; },
   onCare(feed: Feed, act: Act, follow: () => void): void { onFeed = feed; onAct = act; onFollow = follow; },
 
   // the page's side
@@ -85,4 +90,5 @@ export const sanctuaryUi = {
   play(): void { onAct?.('play'); },
   toggleFollow(): void { onFollow?.(); },
   rename(name: string): void { onRename?.(name); },
+  pickLook(look: PartnerLook): void { onLook?.(look); },
 };

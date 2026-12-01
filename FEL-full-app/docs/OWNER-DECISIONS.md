@@ -625,4 +625,7 @@ Tapped by the owner on the open-calls card. Built on `lane/sanctuary-calls`; eac
 - **Names:** "Keep placeholders for now." Every `[PLACEHOLDER]` word stays.
 - **Care makes partners stronger:** "Turn it on." `sanctuary.careTrainOn` and `sanctuary.careBondOn` ship ON (0 → 1), with the
   daily caps unchanged (7 training XP, 2 bond a day).
+- **Colours and accessories:** "Turn them on." `sanctuary.tintOn` and `sanctuary.accessoriesOn` ship ON (0 → 1), chosen on the
+  partner card, each opened by hearts only. `assumption:` placeholder palette until the owner picks colours (the four tints stay
+  `[PLACEHOLDER]` Cream, Moss, Dusk, Coral).
 

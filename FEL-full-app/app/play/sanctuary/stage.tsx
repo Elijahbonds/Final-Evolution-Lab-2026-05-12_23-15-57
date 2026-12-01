@@ -12,6 +12,7 @@ import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { sanctuaryUi, type CareNote } from '@/lib/sanctuary/ui';
+import { LookPicker } from '@/lib/sanctuary/LookPicker';
 import { MOOD_LABEL, HEARTS_MAX } from '@/lib/sanctuary/care';
 import { FRUIT_COLOR, FRUIT_KINDS, FRUIT_LABEL, type FruitKind } from '@/lib/sanctuary/layout';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
@@ -182,7 +183,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
       )}
       {playing && near && !picking && (
         <section data-testid="sanctuary-card" aria-label={`${bare(near.name)}, ${MOOD_LABEL[near.mood]}`}
-          className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/80 p-3 backdrop-blur">
+          className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-h-[calc(100dvh-5.5rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/80 p-3 backdrop-blur">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-lg font-bold leading-tight" data-testid="sanctuary-card-name">{bare(near.name)}</p>
@@ -241,6 +242,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
               <ul className="mt-2 grid grid-cols-3 gap-1 text-center text-sm">
                 {ui.card.top.map((t) => <li key={t.attr} className="rounded-lg bg-white/10 px-1 py-1"><span className="block capitalize text-white/70">{t.attr}</span><b>{t.value}</b></li>)}
               </ul>
+              <LookPicker hearts={ui.card.hearts} look={ui.card.look} tintOn={ui.tintOn} accessoriesOn={ui.accessoriesOn} onPick={(l) => sanctuaryUi.pickLook(l)} />
               {ui.renameOn && (
                 <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) { sanctuaryUi.rename(newName.trim()); setNewName(''); } }}>
                   <label className="sr-only" htmlFor="sanctuary-rename">New name</label>
