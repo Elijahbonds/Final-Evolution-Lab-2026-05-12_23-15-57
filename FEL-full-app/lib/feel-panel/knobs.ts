@@ -2781,6 +2781,51 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/LightRig.ts DESKTOP_PCSS',
     hint: 'Desktop and high only, phones never. Contact-hardening shadows: a shadow is crisp where it touches what casts it (a shoe on the court) and softens with distance, so a landing player shadow tightens under them. The value is how quickly it softens. 0 = evenly soft, as before. Applies on the next game load.',
   },
+  {
+    id: 'hoops.passVariantsOn', label: 'Pass button: hold = lob, double tap = bounce (1) / every press is the pass as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts PASS_VARIANTS_ON',
+    hint: '3v3. On: a plain tap is the pass as today, a hold throws a lob, a second press inside the double-tap window throws a bounce pass. A plain tap then waits for the window to close before it is thrown. A hold no longer sells the pass fake. Off: every press throws on its own frame, as before.',
+  },
+  {
+    id: 'hoops.passLobHoldMs', label: 'Pass: hold this long for a lob', def: 200, min: 120, max: 400, step: 10, unit: 'ms', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts PASS_LOB_HOLD_MS',
+    hint: 'With the pass variants on: a press held this long throws the lob at that moment.',
+  },
+  {
+    id: 'hoops.passDoubleTapMs', label: 'Pass: double-tap window (a plain tap waits this long)', def: 170, min: 80, max: 300, step: 10, unit: 'ms', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts PASS_DOUBLE_TAP_MS',
+    hint: 'With the pass variants on: a second press this soon after the first is a bounce pass. A plain tap is thrown when this window closes, so every plain pass waits this long. Shorter = a quicker tap, a harder double tap.',
+  },
+  {
+    id: 'hoops.lobPassSpeedMps', label: 'Lob pass: ball speed', def: 8, min: 5, max: 12, step: 0.5, unit: 'm/s', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts LOB_PASS_SPEED_MPS',
+    hint: 'The chosen lob. Slower than the chest pass (14) so a man near the catch has time to get there.',
+  },
+  {
+    id: 'hoops.lobPassApexM', label: 'Lob pass: how high it rises over the line', def: 2.0, min: 1.0, max: 3.0, step: 0.1, unit: 'm', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts LOB_PASS_APEX_M',
+    hint: 'The chosen lob rises this far above the straight line at its middle, over a standing man (reach 2.4 m).',
+  },
+  {
+    id: 'hoops.lobCatchFrom01', label: 'Lob pass: share of the flight from which it is coming down to the catch', def: 0.7, min: 0.5, max: 0.95, step: 0.05, unit: '', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts LOB_CATCH_FROM_01',
+    hint: 'From here on a man near the ball can take the lob at the wider catch radius.',
+  },
+  {
+    id: 'hoops.lobCatchPickM', label: 'Lob pass: a man this close at the catch takes it', def: 1.1, min: 0.5, max: 2.0, step: 0.05, unit: 'm', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts LOB_CATCH_PICK_M',
+    hint: 'Coming down to the catcher, a defender this close to the ball steals the lob. The chest pass is 0.8 m.',
+  },
+  {
+    id: 'hoops.bouncePassSpeedMps', label: 'Bounce pass (chosen): ball speed', def: 10, min: 6, max: 14, step: 0.5, unit: 'm/s', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts BOUNCE_PASS_SPEED_MPS',
+    hint: 'The chosen bounce pass. The same speed as the auto bounce of today.',
+  },
+  {
+    id: 'hoops.bouncePickM', label: 'Bounce pass (chosen): only a man this close takes it', def: 0.45, min: 0.2, max: 0.8, step: 0.05, unit: 'm', group: 'Hoops · passing',
+    source: 'lib/babylon/hoops/passVariants.ts BOUNCE_PICK_M',
+    hint: 'It goes under a high hand: only a defender this close to the ball, right on its line, takes it. The chest pass is 0.8 m.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

@@ -83,6 +83,11 @@ export interface Intent {
    * it — so the input and the move agree, which is worth more than saving a button.
    */
   passFake?: boolean;
+  /**
+   * The PASS button is down right now (a level, not an edge). hoops-calls (owner 2026-12-01, `hoops.passVariantsOn`): the 3v3 reads a
+   * hold (the lob) and a double tap (the bounce) off this and `pass`. Optional: a source that never sets it reads as released.
+   */
+  passHeld?: boolean;
 }
 
 const NEUTRAL: Intent = { moveX: 0, moveY: 0, sprint: false, action: false, actionHeld: 0, pass: false, steal: false };
@@ -216,6 +221,7 @@ export class LocalInputSource implements ControlSource {
       glass: this.glassHeld,
       contest: this.stealDownAt >= 0 && performance.now() - this.stealDownAt >= CONTEST_HOLD_MS,
       passFake: this.passDownAt >= 0 && performance.now() - this.passDownAt >= PASS_FAKE_HOLD_MS,
+      passHeld: this.passDownAt >= 0,   // hoops-calls: the level the pass variants read (hold = lob, double tap = bounce)
     };
     this.actionEdge = false; this.passEdge = false; this.stealEdge = false; this.jumpEdge = false; this.screenEdge = false;
     return out;

@@ -1576,3 +1576,40 @@ number moved; every number below is NEW.
   not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
+
+## Hoops · passing (hoops-calls, owner 2026-12-01: "Hold = lob, double-tap = bounce — Yes, build it")
+
+`lib/babylon/hoops/passVariants.ts`, wired into the 3v3 hero's pass (`ThreeVThreeMode.ts`). One button on every device: the touch
+deck's PASS, the J key and the pad's A all reach `LocalInputSource` as the same press and release, which now also reports the button
+held (`passHeld`). **Shipped OFF** — two reasons, both the owner's call:
+
+1. **A hold is already the pass fake** (owner, 2026-09-13; `PASS_FAKE_HOLD_MS` 180 ms). With the switch on the hold is the lob, so
+   the mode does not sell the fake. (In play the fake is rarely reached today: the press throws the pass on its own frame, so a hold
+   has nothing left to fake with.)
+2. **A plain tap waits.** A press cannot be told from the start of a hold or of a double tap when it lands, and today the ball leaves
+   on the press frame (there is no wind-up to hide the read in). With the switch on a plain tap is thrown when the double-tap window
+   closes: measured 195 ms after the press at 60 Hz (the 170 ms window plus the frame that sees the press), or at the release if the
+   tap was held longer. Off: 0 ms, as before.
+
+- `hoops.passVariantsOn` 0: 1 = a tap is today's pass (the auto pick, unchanged), a hold throws a lob, a second press inside the window
+  throws a bounce pass. 0 = every press is today's pass on its own frame, exactly as before.
+- `hoops.passLobHoldMs` 200 ms: held this long = the lob, thrown at that moment (not on the release). Longer than a tap.
+- `hoops.passDoubleTapMs` 170 ms (press to press): a second press this soon = the bounce; **every plain tap waits this long**.
+- `hoops.lobPassSpeedMps` 8 m/s (chest 14, the alley-oop lob 9) and `hoops.lobPassApexM` 2.0 m: the lob tops out near 3.2 m, over a
+  standing man's reach (2.4 m), and takes 0.77 s over 6 m (chest 0.43 s). A hold to a man cutting at the rim is today's alley-oop.
+- `hoops.lobCatchFrom01` 0.7 and `hoops.lobCatchPickM` 1.1 m: from 70 % of its flight the lob is coming down to the catcher, and a man
+  within 1.1 m of the ball takes it (the chest pass's man must be within 0.8 m). Over the hands in the middle: nobody takes it there.
+- `hoops.bouncePassSpeedMps` 10 m/s (the auto bounce's speed) and `hoops.bouncePickM` 0.45 m: the chosen bounce goes under a high hand;
+  only a man right on its line takes it. The auto bounce and the alley-oop keep today's rule (never picked).
+
+Measured (`scripts/probes/hoops-calls/pass-variants.mts`, the real slot, reader and flight; a 6 m pass):
+
+| Defender | chest | lob | bounce |
+|---|---|---|---|
+| nobody near | caught, 0.43 s | caught, 0.77 s, top 3.17 m | caught, 0.62 s, floor at 0.05 m |
+| in the lane, 0.6 m off the line | **picked** | caught (over him) | caught (under him) |
+| right on the line, 0.2 m off | **picked** | caught | **picked** |
+| 1 m off the receiver, beside him | caught | **picked at the catch** | caught |
+
+Not built: the AI's passes stay as today (chest swings and the auto pick); a remote human's passes online (`net.remoteOffence`) are
+press edges only and stay today's pass. 1v1 has no pass.
