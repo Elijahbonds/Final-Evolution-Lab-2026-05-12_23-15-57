@@ -490,6 +490,7 @@ describe('the feel knob catalogue', () => {
     expect(def('cam.povBobM')).toBe(ARENA.POV_BOB_M);
     expect(def('cam.povLookDegS')).toBe(ARENA.POV_LOOK_DEG_S);
     expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(1);   // owner 2026-12-01: "Turn on, then add arms" (was 0: 2026-11-24, OFF until measured)
+    expect(def('arena.physicsArms')).toBe(ARENA.ARENA_PHYSICS_ARMS);   // lane arena-calls (owner 2026-12-01 "then add arms"): ON only on the measured bar
     expect(def('arena.dunks')).toBe(ARENA.ARENA_DUNKS); expect(def('arena.dunkJumpVy')).toBe(ARENA.DUNK_JUMP_VY);
     expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(1);   // owner 2026-12-01: fouls and knockdowns "Both on" (was 0: 2026-11-24, behind knobs)
     expect(def('arena.fouls')).toBe(ARENA.ARENA_FOULS); expect(ARENA.ARENA_FOULS).toBe(1);   // owner 2026-12-01: "Both on"

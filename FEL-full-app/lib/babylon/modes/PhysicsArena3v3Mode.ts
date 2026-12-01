@@ -37,7 +37,7 @@ import { HoopSensor } from '../arena/hoopSensor';
 import { dunkPush, LAYUP_ARC_DEG, releaseShot } from '../arena/arenaShot';
 import { passVelocity, seeded } from '../arena/shotModel';
 import { chestPoint, dribbleCatch, dribbleCommit, dribbleHand, dribblePush, setPoint } from '../arena/dribble';
-import { aimAssist, arenaTeamRingsOn, downSec, dunkJumpVy, dunksOn, floorBounce, foulsOn, jumpVy, knockdownsOn, knockMps, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
+import { aimAssist, arenaTeamRingsOn, downSec, dunkJumpVy, dunksOn, floorBounce, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { AWAY_RING, HOME_RING, mountTeamRings, type TeamRingsHandle } from '../arena/teamRings';
 import { ruleContact, type ContactBody, type ContactCall } from '../arena/arenaContact';
 import { rule, type Side } from '../core/Ref';
@@ -138,6 +138,8 @@ interface St {
   prevBall: P3;
   hudKey: string;
   stats: { shots: Record<Team, number>; makes: Record<Team, number>; passes: number; completed: number; intercepted: number; steals: number; lostHandles: number; blocksByHand: number; outOfBounds: number; stalls: number;
+    /** With arena.physicsArms: shots touched by an arm of the other side, and arm-first meetings of the bodies. */
+    blocksByArm: number; limbHits: number;
     /** Body-on-body contacts reported, knockdowns, fouls by call (arena.knockdowns / arena.fouls), and-ones. */
     bodyHits: number; hardestHitMps: number; knockdowns: number; fouls: Record<string, number>; andOnes: number;
     /** The first calls, for the tests' read: who on whom, at what speeds, how long into the possession. */
@@ -417,7 +419,7 @@ function beforeStep(ctx: ModeContext, S: St, h: number): void {
         role: a.downT > 0 ? 'rest' : a.shot ? 'shoot' : S.handler === a ? (S.ball === 'dribble' ? 'dribble' : 'hold') : a.reachT > 0 ? 'reach' : a.hopT > 0 ? 'contest' : S.handler && S.handler.team !== a.team ? 'guard' : 'rest',
         dribbleSide: S.dribble.side,
       });
-      a.hands.target(tg.left, tg.right, a.reachT > 0);
+      a.hands.target(tg.left, tg.right, a.reachT > 0, a.yaw);
     }
   }
   const a = S.handler;
@@ -463,8 +465,8 @@ function rules(S: St, dt: number): void {
   if (S.andOne && S.phase === 'live' && S.ball !== 'flight' && !S.andOne.shot) deadBall(S, S.andOne.team, rule('shooting_foul').call);
   for (const c of S.world.drainContacts()) {
     if (S.ball === 'flight' && c.surface !== 'body') S.shotTouched = true;
-    if (c.playerId) { const who = S.pl.find((x) => String(x.i) === c.playerId); if (who) { S.lastTouch = who; if (c.hand && S.ball === 'flight' && who.team !== S.shotBy?.team) { S.stats.blocksByHand++; say(S, who.team === 'home' ? 'Blocked' : 'Got blocked'); } } }
-    if (c.hand && S.ball === 'dribble' && S.handler && c.playerId !== String(S.handler.i)) loseBall(S, null);
+    if (c.playerId) { const who = S.pl.find((x) => String(x.i) === c.playerId); if (who) { S.lastTouch = who; if ((c.hand || c.arm) && S.ball === 'flight' && who.team !== S.shotBy?.team) { if (c.arm) S.stats.blocksByArm++; else S.stats.blocksByHand++; say(S, who.team === 'home' ? 'Blocked' : 'Got blocked'); } } }
+    if ((c.hand || c.arm) && S.ball === 'dribble' && S.handler && c.playerId !== String(S.handler.i)) loseBall(S, null);   // a hand, or an arm (arena.physicsArms): real contact
     if (c.impulse > 0.4) {
       if (c.surface === 'rim') SoundKit.play('rattle', { volume: Math.min(0.6, 0.15 + c.impulse * 0.1) });
       else if (c.surface === 'board') SoundKit.play('thud', { volume: Math.min(0.5, 0.1 + c.impulse * 0.08) });
@@ -527,14 +529,15 @@ function contactBody(S: St, a: Pl): ContactBody {
 
 function bodyContacts(S: St): void {
   const hits = S.world.drainBodyContacts();
-  for (const c of hits) { S.stats.bodyHits++; S.stats.hardestHitMps = Math.max(S.stats.hardestHitMps, c.closingSpeed); }
+  for (const c of hits) { S.stats.bodyHits++; if (c.limb) S.stats.limbHits++; S.stats.hardestHitMps = Math.max(S.stats.hardestHitMps, c.closingSpeed); }
   const kd = knockdownsOn(), fl = foulsOn();
   if (!kd && !fl) return;   // both OFF: the bodies only push (today's arena exactly)
   for (const c of hits) {
     if (S.phase !== 'live') return;
     const att = S.pl[Number(c.attacker)], vic = S.pl[Number(c.victim)];
     if (!att || !vic || att.downT > 0 || vic.downT > 0) continue;
-    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd, fouls: fl, knockMps: knockMps(), offense: sideOf(S.possession), looseBall: !S.handler && S.ball !== 'pass' });
+    // an arm met first (arena.physicsArms) can be a foul, never a knockdown: that is the torsos' (read when they meet)
+    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd && !c.limb, fouls: fl, knockMps: knockMps(), offense: sideOf(S.possession), looseBall: !S.handler && S.ball !== 'pass' });
     if (r.down) knockDown(S, S.pl[Number(r.down)], c.closingSpeed);
     if (r.foul) {
       if (S.stats.callLog.length < 6) S.stats.callLog.push(`${r.foul.id} ${att.i}->${vic.i} closing ${c.closingSpeed.toFixed(1)} att ${c.attackerSpeed.toFixed(1)} vic ${contactBody(S, vic).speed.toFixed(1)} phaseT ${S.phaseT.toFixed(2)} holdT ${S.holdT.toFixed(2)}`);
@@ -699,12 +702,13 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
     void dressBall(ballMesh, 'basketball');
     const world = await ArenaPhysics.create(scene, { ballNode: ballMesh });
     if (scene.isDisposed) { world.dispose(); return; }
-    const hands = physicsHandsOn();
+    const hands = physicsHandsOn(), armsOn = physicsArmsMode();
+    const handsFor = (body: ArenaPlayer) => { const h = world.addHands(body); if (armsOn) world.addArms(h, armsOn === 1); return h; };
     const bodies = Array.from({ length: 6 }, (_, i) => {
       const node = new TransformNode(`arena3v3_body_${i}`, scene);
       node.position.set((i % 3 - 1) * 3, 0, 6 + (i < 3 ? 1 : -1));
       const body = world.addPlayer(String(i), node, { mass: i < 3 ? 90 : 95 });
-      return { node, body, hands: hands ? world.addHands(body) : null, view: new TransformNode(`arena3v3_view_${i}`, scene) };
+      return { node, body, hands: hands ? handsFor(body) : null, view: new TransformNode(`arena3v3_view_${i}`, scene) };
     });
     const chars = await Promise.all(bodies.map((_, i) => (i === 0
       ? CharacterPipeline.spawnPlayer(scene, DUNK_CONFIG.heroUrl, { position: Vector3.Zero(), yawRad: 0, startClip: 'bball_idle_stand', modeId: ARENA_3V3_MODE_ID })
@@ -726,7 +730,7 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
       holdT: 0, calledAt: -9, lostBy: null, lostAt: -9, input: { lx: 0, ly: 0, rx: 0, ry: 0, sprint: false },
       pov: { on: false, view: { yaw: 0, pitch: 0, bobPhase: 0 }, savedFov: ctx.camera.fov }, camModeSeen: ctx.camDirector.mode,
       banner: '', bannerT: 0, timing: '', prevBall: { x: 0, y: 1, z: 6 }, hudKey: '',
-      stats: { shots: { home: 0, away: 0 }, makes: { home: 0, away: 0 }, passes: 0, completed: 0, intercepted: 0, steals: 0, lostHandles: 0, blocksByHand: 0, outOfBounds: 0, stalls: 0, bodyHits: 0, hardestHitMps: 0, knockdowns: 0, fouls: {}, andOnes: 0, callLog: [] },
+      stats: { shots: { home: 0, away: 0 }, makes: { home: 0, away: 0 }, passes: 0, completed: 0, intercepted: 0, steals: 0, lostHandles: 0, blocksByHand: 0, blocksByArm: 0, limbHits: 0, outOfBounds: 0, stalls: 0, bodyHits: 0, hardestHitMps: 0, knockdowns: 0, fouls: {}, andOnes: 0, callLog: [] },
       andOne: null, game: { t0: 0, log: { v: 1, baskets: [] } }, final: null, rings: null, disposed: false,
     };
     states.set(scene, S); current = S;
@@ -806,6 +810,16 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
 };
 
 /** The 3v3's counters for a scene (the headless test reads them). */
+/** Test only (the arms' measurement, scripts/probes/arena-calls/arms-rates.ts): the rules' dice reseeded, so many possessions can be
+ *  simulated from more than one start; `allAi` also puts the human's body on the rules (no pad). */
+export function arena3v3Autoplay(scene: Scene, seed: number, allAi = true): boolean {
+  const S = states.get(scene);
+  if (!S) return false;
+  if (allAi) S.pl[0].human = false;
+  S.rng = seeded(seed);
+  return true;
+}
+
 export function arena3v3Stats(scene: Scene): (St['stats'] & { score: Record<Team, number> }) | null {
   const S = states.get(scene);
   return S ? { ...JSON.parse(JSON.stringify(S.stats)), score: { ...S.score } } : null;

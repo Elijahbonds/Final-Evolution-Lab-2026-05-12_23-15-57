@@ -2608,6 +2608,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: every body has two solid hands that move where the hands are, so blocks and pokes happen by contact. Off: the capsules and the old poke. ON: owner 2026-12-01.',
   },
   {
+    id: 'arena.physicsArms', label: 'Arena physics arms: none (0) / ball and bodies (1) / ball only (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_PHYSICS_ARMS',
+    hint: 'Needs the physics hands. An upper arm and a forearm join each hand to the shoulder (solid capsules on IK). 1: they meet the ball and the other bodies (doubles the fouls). 2: the ball only. Hoops 1v1 and 3v3.',
+  },
+  {
     id: 'arena.dunkJumpVy', label: 'Arena dunk take-off speed', def: 4.3, min: 3, max: 5.5, step: 0.05, unit: 'm/s', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts DUNK_JUMP_VY',
     hint: 'How high a dunk goes: too low and the ball never gets over the ring.',

@@ -60,6 +60,18 @@ export const DUNK_JUMP_VY = 4.3;
  *  moves it by contact: a block or a poke is the physics'. 0 = OFF: the capsules and the impulse poke, as before. ON (owner 2026-12-01: "Turn on, then
  *  add arms"). */
 export const ARENA_PHYSICS_HANDS = 1;
+/** Physics arms (owner 2026-12-01, physics hands: "Turn on, then add arms"; armChain.ts, arenaPhysics.ArenaArms): each body's
+ *  two hands are joined to its shoulders by an upper arm and a forearm (kinematic capsules on two-bone IK), so the ball meets the arm,
+ *  not only the palm (a block off a forearm, a dribble knocked loose by an arm). Needs arena.physicsHands (the arms end at the physics
+ *  hands). The hoops 1v1 and 3v3 (the soccer keepers keep their gloves alone).
+ *    1 = the arms also meet the other bodies (a body met arm first; the referee reads it as the pair's contact, never a knockdown);
+ *    2 = the arms touch the ball only;
+ *    0 = the hands alone (as before).
+ *  OFF (lane arena-calls, measured over ~380 possessions a side, scripts/probes/arena-calls/arms-rates.ts): 1 doubles the 1v1's fouls
+ *  (9.6 -> 18.6 a hundred possessions, blocking fouls 2 -> 49), multiplies its knockdowns by five (1.6 -> 8.5) and the 3v3's steals by
+ *  five (5.0 -> 24.8): the kinematic arms shove the bodies they meet. 2 keeps the fouls and steals where they were (1v1 10.5 / 6.8,
+ *  3v3 steals 6.7) and adds blocks by contact (1v1 1.1 -> 4.7): the owner's feel test first. */
+export const ARENA_PHYSICS_ARMS = 0;
 /** Knockdowns (owner 2026-11-24: "Bodies can be knocked over ... behind knobs, and the shipping bar applies"): a body run into hard
  *  enough goes down for DOWN_SEC (the borrowed knockdown, floor and get-up clips over its capsule), drops the ball and takes no part
  *  until it is up. 0 = OFF: bodies only push (as before). ON (owner 2026-12-01, fouls and knockdowns: "Both on"). */
@@ -123,6 +135,12 @@ export const runCompensate = (): number => feel('arena.runCompensate', RUN_COMPE
 export const releaseNoise = (): number => feel('arena.releaseNoise', RELEASE_NOISE);
 export const aimAssist = (): number => feel('arena.aimAssist', AIM_ASSIST);
 export const physicsHandsOn = (): boolean => feel('arena.physicsHands', ARENA_PHYSICS_HANDS) >= 0.5;
+/** The arms' setting: 0 none, 1 the ball and the bodies, 2 the ball only. Mounted only on physics hands (they end at them). */
+export const physicsArmsMode = (): 0 | 1 | 2 => {
+  if (!physicsHandsOn()) return 0;
+  const v = Math.round(feel('arena.physicsArms', ARENA_PHYSICS_ARMS));
+  return v === 1 ? 1 : v === 2 ? 2 : 0;
+};
 export const dunksOn = (): boolean => feel('arena.dunks', ARENA_DUNKS) >= 0.5;
 export const dunkJumpVy = (): number => feel('arena.dunkJumpVy', DUNK_JUMP_VY);
 /** The arena's games post a run when they end (XP and progress; owner 2026-11-24). Its default is the server's switch

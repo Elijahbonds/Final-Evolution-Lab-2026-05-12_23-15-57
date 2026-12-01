@@ -42,7 +42,7 @@ import { HoopSensor } from '../arena/hoopSensor';
 import { dunkPush, LAYUP_ARC_DEG, releaseShot } from '../arena/arenaShot';
 import { passVelocity, seeded } from '../arena/shotModel';
 import { chestPoint, dribbleCatch, dribbleCommit, dribbleHand, dribblePush, setPoint } from '../arena/dribble';
-import { aimAssist, downSec, dunkJumpVy, dunksOn, floorBounce, foulsOn, jumpVy, knockdownsOn, knockMps, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
+import { aimAssist, downSec, dunkJumpVy, dunksOn, floorBounce, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { ruleContact, type ContactBody, type ContactCall } from '../arena/arenaContact';
 import { rule } from '../core/Ref';
 import type { ArenaHoopsLog } from '@/lib/sessions/arenaScore';
@@ -150,6 +150,8 @@ interface St {
   prevBall: P3;
   hudKey: string;
   stats: { shots: Record<Who, number>; makes: Record<Who, number>; lostHandles: number; steals: number; physMsMax: number; physMsSum: number; frames: number; blocksByHand: number;
+    /** With arena.physicsArms: shots touched by an arm of the other side, and arm-first meetings of the bodies. */
+    blocksByArm: number; limbHits: number;
     /** Body-on-body contacts reported, knockdowns, fouls by call (arena.knockdowns / arena.fouls), and-ones. */
     bodyHits: number; hardestHitMps: number; knockdowns: number; fouls: Record<string, number>; andOnes: number };
   /** A shooting foul whose attempt is still playing out: the fouled shooter (a make counts, a miss is his ball). */
@@ -375,7 +377,7 @@ function beforeStep(ctx: ModeContext, S: St, h: number): void {
         feet: p3(a.node.position), yaw: a.yaw, ball: p3(S.world.ball.pos), dribbleSide: S.dribble.side,
         role: a.downT > 0 ? 'rest' : a.shot ? 'shoot' : S.handler === a.who ? (S.ball === 'dribble' ? 'dribble' : 'hold') : a.reachT > 0 ? 'reach' : a.hopT > 0 ? 'contest' : S.handler ? 'guard' : 'rest',
       });
-      a.hands.target(tg.left, tg.right, a.reachT > 0);
+      a.hands.target(tg.left, tg.right, a.reachT > 0, a.yaw);
     }
   }
   // the ball in hand
@@ -431,8 +433,10 @@ function frameRules(ctx: ModeContext, S: St, dt: number): void {
     if (S.ball === 'flight' && c.surface !== 'body') S.shotTouched = true;
     if (c.surface === 'body' && c.playerId) S.lastTouch = c.playerId as Who;
     // a physics hand on the ball: a dribble knocked loose, a shot touched (a block when it is the other side's hand)
-    if (c.hand && S.ball === 'dribble' && S.handler && c.playerId !== S.handler) loseBall(S, c.playerId === 'me' ? 'Poked it' : 'He poked it');
-    if (c.hand && S.ball === 'flight' && S.shotBy && c.playerId !== S.shotBy) { S.stats.blocksByHand++; say(S, c.playerId === 'me' ? 'Blocked' : 'Got blocked'); }
+    // …and with arena.physicsArms, an arm the same (real contact either way)
+    const limb = c.hand || c.arm;
+    if (limb && S.ball === 'dribble' && S.handler && c.playerId !== S.handler) loseBall(S, c.playerId === 'me' ? 'Poked it' : 'He poked it');
+    if (limb && S.ball === 'flight' && S.shotBy && c.playerId !== S.shotBy) { if (c.arm) S.stats.blocksByArm++; else S.stats.blocksByHand++; say(S, c.playerId === 'me' ? 'Blocked' : 'Got blocked'); }
     if (c.impulse > 0.4) {
       if (c.surface === 'rim') SoundKit.play('rattle', { volume: Math.min(0.6, 0.15 + c.impulse * 0.1) });
       else if (c.surface === 'board') SoundKit.play('thud', { volume: Math.min(0.5, 0.1 + c.impulse * 0.08) });
@@ -508,14 +512,15 @@ function contactBody(S: St, a: Athlete): ContactBody {
 
 function bodyContacts(S: St): void {
   const hits = S.world.drainBodyContacts();
-  for (const c of hits) { S.stats.bodyHits++; S.stats.hardestHitMps = Math.max(S.stats.hardestHitMps, c.closingSpeed); }
+  for (const c of hits) { S.stats.bodyHits++; if (c.limb) S.stats.limbHits++; S.stats.hardestHitMps = Math.max(S.stats.hardestHitMps, c.closingSpeed); }
   const kd = knockdownsOn(), fl = foulsOn();
   if (!kd && !fl) return;   // both OFF: the bodies only push (today's arena exactly)
   for (const c of hits) {
     if (S.phase !== 'live') return;
     const att = athlete(S, c.attacker as Who), vic = athlete(S, c.victim as Who);
     if (att.downT > 0 || vic.downT > 0) continue;   // a body already on the floor
-    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd, fouls: fl, knockMps: knockMps(), offense: S.possession, looseBall: !S.handler && S.ball !== 'pass' });
+    // an arm met first (arena.physicsArms) can be a foul, never a knockdown: that is the torsos' (read when they meet)
+    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd && !c.limb, fouls: fl, knockMps: knockMps(), offense: S.possession, looseBall: !S.handler && S.ball !== 'pass' });
     if (r.down) knockDown(S, athlete(S, r.down as Who), c.closingSpeed);
     if (r.foul) { whistle(S, r.foul); return; }
   }
@@ -755,9 +760,10 @@ export const PhysicsArenaMode: ModeDefinition = {
       installSafePlay(c.animator, ARENA_MODE_ID);
       c.root.parent = v; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.rotationQuaternion = null;
     }
-    const handsOn = physicsHandsOn();
+    const handsOn = physicsHandsOn(), armsOn = physicsArmsMode();
+    const handsFor = (body: ArenaPlayer) => { const h = world.addHands(body); if (armsOn) world.addArms(h, armsOn === 1); return h; };
     const mk = (who: Who, node: TransformNode, body: ArenaPlayer, view: TransformNode, char: SpawnedCharacter | null): Athlete =>
-      ({ who, node, body, hands: handsOn ? world.addHands(body) : null, reachT: 0, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', shot: null, hopT: 0, pokeCd: 0, wish: { x: 0, z: 0 }, committed: { x: 0, z: 0 }, downT: 0 });
+      ({ who, node, body, hands: handsOn ? handsFor(body) : null, reachT: 0, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', shot: null, hopT: 0, pokeCd: 0, wish: { x: 0, z: 0 }, committed: { x: 0, z: 0 }, downT: 0 });
     const S: St = {
       scene, world, court, ballMesh, me: mk('me', meNode, meBody, meView, meChar), foe: mk('foe', foeNode, foeBody, foeView, foeChar),
       sensor: new HoopSensor(ARENA_RIM, ARENA_RIM_RADIUS), rng: seeded(0x0a7e4a), tier: runTier(), t: 0,
@@ -767,7 +773,7 @@ export const PhysicsArenaMode: ModeDefinition = {
       pov: { on: false, view: { yaw: 0, pitch: 0, bobPhase: 0 }, savedFov: ctx.camera.fov }, camModeSeen: ctx.camDirector.mode,
       ai: { spot: { x: 0, y: 0, z: 4 }, since: 0, reactAt: 0, pokeAt: 0, drive: false },
       banner: '', bannerT: 0, timing: '', prevBall: { x: 0, y: 1, z: 6 }, hudKey: '',
-      stats: { shots: { me: 0, foe: 0 }, makes: { me: 0, foe: 0 }, lostHandles: 0, steals: 0, physMsMax: 0, physMsSum: 0, frames: 0, blocksByHand: 0, bodyHits: 0, hardestHitMps: 0, knockdowns: 0, fouls: {}, andOnes: 0 },
+      stats: { shots: { me: 0, foe: 0 }, makes: { me: 0, foe: 0 }, lostHandles: 0, steals: 0, physMsMax: 0, physMsSum: 0, frames: 0, blocksByHand: 0, blocksByArm: 0, limbHits: 0, bodyHits: 0, hardestHitMps: 0, knockdowns: 0, fouls: {}, andOnes: 0 },
       andOne: null, game: { t0: 0, log: { v: 1, baskets: [] } }, final: null, scriptOffset: null, aiQuiet: false, seamOn: false, seam: null, disposed: false,
     };
     states.set(scene, S); current = S;
@@ -861,6 +867,14 @@ export const PhysicsArenaMode: ModeDefinition = {
 
 /** The probe seam for a scene (place, shoot, quiet, pov, state): what the browser rig reaches as window.__ARENA__. */
 export function arenaSeam(scene: Scene): Record<string, (...a: never[]) => unknown> | null { return states.get(scene)?.seam ?? null; }
+
+/** Test only (the arms' measurement): reseed the rival's and the release's dice, so a run can start from more than one place. */
+export function arenaReseed(scene: Scene, seed: number): boolean {
+  const S = states.get(scene);
+  if (!S) return false;
+  S.rng = seeded(seed);
+  return true;
+}
 
 /** The arena's counters for a scene (the headless test and the probe read them): shots and makes by side, lost handles,
  *  steals, the physics steps' cost. Null when no arena runs on that scene. */

@@ -21,6 +21,7 @@ import type { IPhysicsCollisionEvent, PhysicsMaterial, PhysicsShape, Scene, Havo
 import { initPhysics } from '../core/Physics';
 import { ARENA_MAX_STEPS, BODY_BOUNCE, boardBounce, floorBounce, rimBounce, stepHz } from './arenaConfig';
 import { ARENA_RIM, BALL_MASS, BALL_R, NET, RIM_TUBE_R, armBox, boardBox, bracketBox, inNet, netRadiusAt, poleBox, rimSegments, type P3 } from './hoopGeometry';
+import { ARM, armChain, shoulderPoint } from './armChain';
 import { GRASS } from '../core/SoccerBall';
 
 const SPIN_TMP = new Vector3();
@@ -41,8 +42,8 @@ export const SOCCER_SPEC: BallSpec = { kind: 'soccer', r: GRASS.radius, mass: GR
 export interface NetVolume { inside: (p: Readonly<P3>) => boolean; dragPerSec: number }
 /** Two bodies meeting (knockdowns and fouls read these): the closing speed along the contact normal from the velocities they were
  *  driven at before the step, and which of the two was moving into the other faster. */
-export interface BodyContact { a: string; b: string; closingSpeed: number; attacker: string; victim: string; attackerSpeed: number }
-export interface BallContact { surface: Surface; impulse: number; playerId?: string; /** Which ball (its index in `balls`). */ ball: number; /** A physics hand (arena.physicsHands), not the body. */ hand?: boolean }
+export interface BodyContact { a: string; b: string; closingSpeed: number; attacker: string; victim: string; attackerSpeed: number; /** Met at an arm (arena.physicsArms), not torso to torso. */ limb?: boolean }
+export interface BallContact { surface: Surface; impulse: number; playerId?: string; /** Which ball (its index in `balls`). */ ball: number; /** A physics hand (arena.physicsHands), not the body. */ hand?: boolean; /** An arm (arena.physicsArms): a forearm or an upper arm. */ arm?: boolean }
 
 const mat = (restitution: number, friction: number): PhysicsMaterial => ({
   restitution, friction, staticFriction: friction,
@@ -268,10 +269,17 @@ export class ArenaHands {
     world.registerHand(this.left, player); world.registerHand(this.right, player);
   }
   private fast = false;
+  /** The body's facing (the arms' shoulders turn with it; arena.physicsArms). */
+  yaw = 0;
+  /** The arms joining these hands to the shoulders (arena.physicsArms), when on. */
+  arms: ArenaArms | null = null;
+  /** Where hand `i` (0 left, 1 right) is now (after the last step's move). */
+  handAt(i: 0 | 1): Readonly<Vector3> { return this.at[i]; }
   /** Where the hands should be (world). Applied on the next step. `fast`: a swipe (a reach) at a hand's top speed; otherwise the
-   *  hands move at a carrying pace (a guard's hands turning with his body are not paddles). */
-  target(l: Readonly<P3>, r: Readonly<P3>, fast = false): void {
+   *  hands move at a carrying pace (a guard's hands turning with his body are not paddles). `yaw`: the body's facing, for the arms. */
+  target(l: Readonly<P3>, r: Readonly<P3>, fast = false, yaw?: number): void {
     this.fast = fast;
+    if (yaw !== undefined) this.yaw = yaw;
     this.want[0].set(l.x, l.y, l.z); this.want[1].set(r.x, r.y, r.z);
     if (!this.placed) { this.at[0].copyFrom(this.want[0]); this.at[1].copyFrom(this.want[1]); this.placed = true; }
   }
@@ -285,6 +293,58 @@ export class ArenaHands {
       a.set(a.x + dx * k, a.y + dy * k, a.z + dz * k);
       bodies[i].setTargetTransform(a, Quaternion.Identity());
     }
+  }
+}
+
+/** A body's two arms (owner 2026-12-01, physics hands: "Turn on, then add arms"; `arena.physicsArms`): each arm two kinematic
+ *  capsules (the upper arm and the forearm, armChain.ARM) laid every step along the chain from the shoulder (riding the body, turning
+ *  with its facing) to the physics hand's own position, the elbow by two-bone IK. So the ball and the other bodies meet the arm, not
+ *  only the palm. They carry their player's bit (a ball told to ignore him ignores his arms) and touch the ball and the OTHER bodies
+ *  (never the floor, never his own body): an arm meeting a body is reported as that pair's body contact (the same referee reads it).
+ *  With `bodies` false (arena.physicsArms 2) they touch the ball only.
+ *  No meshes: nothing is drawn (the drawn arms are the character's own clips). */
+export class ArenaArms {
+  /** [left upper, left fore, right upper, right fore]. */
+  readonly bones: PhysicsBody[] = [];
+  private readonly pos = new Vector3();
+  private readonly rot = new Quaternion();
+  private readonly dir = new Vector3();
+  /** `bodies`: the arms also meet the other bodies (arena.physicsArms 1); false: the ball only (2). */
+  constructor(readonly hands: ArenaHands, world: ArenaPhysics, readonly bodies = true) {
+    const player = hands.player, scene = player.node.getScene();
+    for (const side of ['l', 'r']) {
+      for (const [bone, len, r] of [['upper', ARM.upper, ARM.upperR], ['fore', ARM.fore, ARM.foreR]] as const) {
+        const node = new TransformNode(`arena_limb_${player.id}_${side}_${bone}`, scene);
+        node.position.copyFrom(player.node.position);
+        node.rotationQuaternion = Quaternion.Identity();
+        const body = new PhysicsBody(node, PhysicsMotionType.ANIMATED, false, scene);
+        const shape = new PhysicsShapeCapsule(Vector3.Zero(), new Vector3(0, len, 0), r, scene);
+        shape.material = mat(BODY_BOUNCE, 0.6);
+        filter(shape, player.bit, bodies ? LAYER.BALL | (ALL_PLAYERS & ~player.bit) : LAYER.BALL);
+        body.shape = shape;
+        body.setCollisionCallbackEnabled(true);
+        world.registerArm(body, player);
+        this.bones.push(body);
+      }
+    }
+  }
+  /** @internal after the hands have moved: lay the two chains. */
+  preStep(): void {
+    const feet = this.hands.player.node.position, yaw = this.hands.yaw;
+    for (let k = 0; k < 2; k++) {
+      const side: 1 | -1 = k === 0 ? -1 : 1, h = this.hands.handAt(k as 0 | 1);
+      const c = armChain(shoulderPoint(feet, yaw, side), h, yaw, side);
+      this.lay(this.bones[k * 2], c.shoulder, c.elbow);
+      this.lay(this.bones[k * 2 + 1], c.elbow, c.hand);
+    }
+  }
+  private lay(body: PhysicsBody, a: Readonly<P3>, b: Readonly<P3>): void {
+    this.dir.set(b.x - a.x, b.y - a.y, b.z - a.z);
+    const L = this.dir.length();
+    if (L > 1e-6) this.dir.scaleInPlace(1 / L); else this.dir.set(0, 1, 0);
+    Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, this.dir, this.rot);
+    this.pos.set(a.x, a.y, a.z);
+    body.setTargetTransform(this.pos, this.rot);
   }
 }
 
@@ -313,7 +373,9 @@ export class ArenaPhysics {
   private playerOf = new Map<PhysicsBody, ArenaPlayer>();
   private ballOf = new Map<PhysicsBody, number>();
   private handOf = new Map<PhysicsBody, ArenaPlayer>();
+  private armOf = new Map<PhysicsBody, ArenaPlayer>();
   private hands: ArenaHands[] = [];
+  private arms: ArenaArms[] = [];
   /** Drag volumes the soccer ball slows in (the goals' nets). */
   readonly nets: NetVolume[] = [];
   private disposers: Array<() => void> = [];
@@ -418,6 +480,15 @@ export class ArenaPhysics {
   }
   /** @internal */
   registerHand(body: PhysicsBody, player: ArenaPlayer): void { this.handOf.set(body, player); }
+  /** Two arms joining these hands to the shoulders (arena.physicsArms). `bodies` false: they touch the ball only. */
+  addArms(hands: ArenaHands, bodies = true): ArenaArms {
+    const a = new ArenaArms(hands, this, bodies);
+    hands.arms = a;
+    this.arms.push(a);
+    return a;
+  }
+  /** @internal */
+  registerArm(body: PhysicsBody, player: ArenaPlayer): void { this.armOf.set(body, player); }
 
   addPlayer(id: string, node: TransformNode, opts: PlayerOpts = {}): ArenaPlayer {
     const pl = new ArenaPlayer(id, node, this.players.length, this, opts);
@@ -445,6 +516,7 @@ export class ArenaPhysics {
       beforeStep?.(h);
       for (const b of this.balls) b.preStep(h);
       for (const hd of this.hands) hd.preStep(h);
+      for (const am of this.arms) am.preStep();
       this.engine._step(h);
       if (this.teleports.length) { for (const b of this.teleports) b.disablePreStep = true; this.teleports.length = 0; }
       this.time += h;
@@ -463,8 +535,9 @@ export class ArenaPhysics {
   /** Body-on-body contacts since the last drain (one per pair at most every 0.3 s of simulated time). */
   drainBodyContacts(): BodyContact[] { const out = this.bodyContactQ; this.bodyContactQ = []; return out; }
 
-  private onBodyCollision(pa: ArenaPlayer, pb: ArenaPlayer, e: IPhysicsCollisionEvent): void {
-    const key = pa.id < pb.id ? `${pa.id}|${pb.id}` : `${pb.id}|${pa.id}`;
+  private onBodyCollision(pa: ArenaPlayer, pb: ArenaPlayer, e: IPhysicsCollisionEvent, limb = false): void {
+    // an arm's meeting has its own cooldown, so the torsos meeting a moment later is still read (a knockdown is the torsos')
+    const key = (pa.id < pb.id ? `${pa.id}|${pb.id}` : `${pb.id}|${pa.id}`) + (limb ? '|arm' : '');
     if ((this.pairCooldown.get(key) ?? -1) > this.time) return;
     const n = e.normal ?? Vector3.Up();
     const va = pa.lastVel, vb = pb.lastVel;
@@ -473,22 +546,27 @@ export class ArenaPhysics {
     this.pairCooldown.set(key, this.time + 0.3);
     const aAlong = Math.abs(va.x * n.x + va.z * n.z), bAlong = Math.abs(vb.x * n.x + vb.z * n.z);
     const att = aAlong >= bAlong ? pa : pb, vic = att === pa ? pb : pa;
-    if (this.bodyContactQ.length < 32) this.bodyContactQ.push({ a: pa.id, b: pb.id, closingSpeed: closing, attacker: att.id, victim: vic.id, attackerSpeed: Math.max(aAlong, bAlong) });
+    if (this.bodyContactQ.length < 32) this.bodyContactQ.push({ a: pa.id, b: pb.id, closingSpeed: closing, attacker: att.id, victim: vic.id, attackerSpeed: Math.max(aAlong, bAlong), ...(limb ? { limb: true } : {}) });
   }
 
   private onCollision(e: IPhysicsCollisionEvent): void {
     const pa = this.playerOf.get(e.collider), pb = this.playerOf.get(e.collidedAgainst);
     if (pa && pb) { this.onBodyCollision(pa, pb, e); return; }
+    // an arm meeting another body: that pair's body contact, read at the bodies' own speeds (the same referee; one pair cooldown)
+    const aa = this.armOf.get(e.collider), ab = this.armOf.get(e.collidedAgainst);
+    if (aa && pb && aa !== pb) { this.onBodyCollision(aa, pb, e, true); return; }
+    if (ab && pa && ab !== pa) { this.onBodyCollision(pa, ab, e, true); return; }
+    if (aa || ab) { if (!this.ballOf.has(e.collider) && !this.ballOf.has(e.collidedAgainst)) return; }
     const bi = this.ballOf.get(e.collider) ?? this.ballOf.get(e.collidedAgainst);
     if (bi === undefined) return;
     const ballBody = this.balls[bi].body;
     const other = e.collider === ballBody ? e.collidedAgainst : e.collider;
     if (this.ballOf.has(other)) return;   // ball on ball: not a surface the rules read
-    const hand = this.handOf.get(other);
-    const pl = this.playerOf.get(other) ?? hand;
+    const hand = this.handOf.get(other), arm = this.armOf.get(other);
+    const pl = this.playerOf.get(other) ?? hand ?? arm;
     const surface: Surface | undefined = pl ? 'body' : this.surfaceOf.get(other);
     if (!surface) return;
-    if (this.contacts.length < 64) this.contacts.push({ surface, impulse: e.impulse ?? 0, playerId: pl?.id, ball: bi, hand: !!hand });
+    if (this.contacts.length < 64) this.contacts.push({ surface, impulse: e.impulse ?? 0, playerId: pl?.id, ball: bi, hand: !!hand, ...(arm ? { arm: true } : {}) });
   }
 
   drainContacts(): BallContact[] { const out = this.contacts; this.contacts = []; return out; }

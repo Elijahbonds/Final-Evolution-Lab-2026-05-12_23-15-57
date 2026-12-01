@@ -36,6 +36,10 @@
  *      stays OFF): at the SHIPPED defaults (no feel override) each one takes effect in the live modes — the hands' bodies, the rings,
  *      the set's apron, the soccer apron, the sprint-into-a-set-defender charge and knockdown — and at 0 each restores the look and
  *      play before it exactly (nothing mounted, only a push).
+ *   U. Physics arms (owner 2026-12-01: "then add arms"; arena.physicsArms, OFF — measured, scripts/probes/arena-calls/arms-rates.ts):
+ *      each arm is two capsules on the chain from the shoulder to the physics hand; a ball dropped on a forearm held out is turned by
+ *      it (a contact read as the arm's); with setting 1 a body running into an arm held out is the pair's contact before the torsos
+ *      meet, with 2 the arm lets the body through; the 1v1 and the 3v3 mount 8 and 24 arm bodies and play a minute without a throw.
  *   G. Phase 3, the three-point contest: from the five racks (7.05–7.15 m) a good release still makes clearly more than a bad one,
  *      and the contest mode's own loop runs a whole contest headless (25 balls, the clock, the final).
  *
@@ -69,6 +73,7 @@ async function main() {
   if (process.env.PA_ONLY === 'soccer') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await soccerPhysics(); await soccerLive(w0.B); console.log(`\nphysics-arena (soccer only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   if (process.env.PA_ONLY === 'soccer3v3') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await soccer3v3(w0.B); console.log(`\nphysics-arena (soccer3v3 only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   if (process.env.PA_ONLY === 'live') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await liveLoop(w0.B, process.env.PA_CONTACT === '1', process.env.PA_HANDS ? process.env.PA_HANDS === '1' : null); console.log(`\nphysics-arena (live only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
+  if (process.env.PA_ONLY === 'arms') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await arms(w0.B); console.log(`\nphysics-arena (arms only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   if (process.env.PA_ONLY === 'switches') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await ownerSwitches(w0.B); console.log(`\nphysics-arena (switches only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   if (process.env.PA_ONLY === 'contact3v3') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await threes(w0.B, false, true); console.log(`\nphysics-arena (contact3v3 only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   const { B, world, dispose } = await makeWorld();
@@ -233,6 +238,9 @@ async function main() {
 
   console.log('\nT. the owner\'s switch flips (2026-12-01), at their shipped defaults');
   await ownerSwitches(B);
+
+  console.log('\nU. physics arms (arena.physicsArms, OFF: measured)');
+  await arms(B);
 
   console.log('\nS. soccer on the same core');
   await soccerPhysics();
@@ -743,6 +751,82 @@ async function ownerSwitches(B: typeof import('@babylonjs/core')) {
   ok('arena.teamRings ships ON: a ring mesh a side in the 3v3; at 0 none', d3.rings === 2 && o3.rings === 0);
   ok('arena.soccerApron ships ON: the floor past the boards in soccer; at 0 the pitch alone', dS.apron === 1 && oS.apron === 0);
   await contactDirected(B, true);
+  resetAllFeelOverrides();
+}
+
+/** U. The arms: the chain's capsules meet the ball and (setting 1) the bodies; the live modes mount them and play. */
+async function arms(B: typeof import('@babylonjs/core')) {
+  const { ArenaPhysics } = await import('../lib/babylon/arena/arenaPhysics');
+  const { setFeelUser, setFeelSession, setFeelOverride, resetAllFeelOverrides } = await import('../lib/feel-panel/feel');
+  setFeelUser(true); setFeelSession(null); resetAllFeelOverrides();
+  const h = 1 / 120;
+  /** A bare world with one body facing +z, its right forearm held out level in front (hand 0.62 m out at 1.25 m). */
+  const rig = async (bodies: boolean) => {
+    const engine = new B.NullEngine(); const scene = new B.Scene(engine);
+    const world = await ArenaPhysics.create(scene, { hoop: false });
+    const node = new B.TransformNode('armsU_a', scene); node.position.set(0, 0, 4);
+    const pl = world.addPlayer('a', node);
+    const hands = world.addHands(pl); world.addArms(hands, bodies);
+    const hand = { x: 0.2, y: 1.25, z: 4.62 };
+    hands.target({ x: -0.3, y: 0.85, z: 4.05 }, hand, false, 0);
+    for (let i = 0; i < 30; i++) world.step(h);
+    return { engine, scene, world, pl, hand };
+  };
+  // the ball dropped on the forearm (between the elbow and the hand), not on the hand
+  {
+    const { engine, scene, world, hand } = await rig(true);
+    world.drainContacts();
+    world.ball.teleport({ x: 0.2, y: 2.2, z: 4.4 });
+    let armHit = false, handHit = false;
+    // until it first meets the floor (where it lands says where the arm sent it)
+    for (let i = 0; i < 120 && world.ball.pos.y > 0.2; i++) { world.step(h); for (const c of world.drainContacts()) { if (c.arm) armHit = true; if (c.hand) handHit = true; } }
+    const off = world.ball.pos;
+    console.log(`     a ball dropped on the forearm: arm contact ${armHit}, hand contact ${handHit}; it reached the floor at x ${off.x.toFixed(2)} z ${off.z.toFixed(2)} (dropped at x 0.20 z 4.40; the hand at z ${hand.z})`);
+    const moved = Math.hypot(off.x - 0.2, off.z - 4.4);
+    ok(`a ball dropped on a forearm held out is met by the arm (its contact read as the arm's, not the hand's) and turned off its line (${moved.toFixed(2)} m)`, armHit && !handHit && moved > 0.2);
+    world.dispose(); scene.dispose(); engine.dispose();
+  }
+  // a body run into the arm held out: setting 1 reports the pair's contact before the torsos meet; setting 2 lets him through
+  for (const bodies of [true, false]) {
+    const { engine, scene, world } = await rig(bodies);
+    const node = new B.TransformNode('armsU_b', scene); node.position.set(2.5, 0, 4.55);
+    const other = world.addPlayer('b', node);
+    other.teleport({ x: 2.5, y: 0, z: 4.55 });
+    let first: { limb?: boolean; gap: number } | null = null;
+    for (let i = 0; i < 160 && !first; i++) {
+      world.step(h, (hh) => other.drive(-3, 0, hh, 60));
+      const c = world.drainBodyContacts()[0];
+      if (c) first = { limb: c.limb, gap: Math.hypot(node.position.x - 0, node.position.z - 4) };
+    }
+    const tag = bodies ? 'setting 1 (ball and bodies)' : 'setting 2 (ball only)';
+    console.log(`     ${tag}: first contact ${first ? `${first.limb ? 'arm-first' : 'torso'} with the bodies ${first.gap.toFixed(2)} m apart` : 'none'}`);
+    if (bodies) ok('setting 1: a body running into an arm held out is the pair\'s contact, arm first, before the torsos meet (> 0.65 m apart)', !!first && first.limb === true && first.gap > 0.65);
+    else ok('setting 2: the arm lets the body through; the first contact is the torsos\' (about 0.6 m apart)', !!first && !first.limb && first.gap < 0.65);
+    world.dispose(); scene.dispose(); engine.dispose();
+  }
+  // the live modes mount them and play (a minute each, the shipped switches otherwise)
+  const { PhysicsArenaMode, arenaStats } = await import('../lib/babylon/modes/PhysicsArenaMode');
+  const { PhysicsArena3v3Mode, arena3v3Stats } = await import('../lib/babylon/modes/PhysicsArena3v3Mode');
+  for (const setting of [1, 2]) {
+    setFeelOverride('arena.physicsArms', setting);
+    for (const [name, mode, stats] of [['1v1', PhysicsArenaMode, arenaStats], ['3v3', PhysicsArena3v3Mode, arena3v3Stats]] as const) {
+      const engine = new B.NullEngine(); engine.getDeltaTime = () => 1000 / 60;
+      const scene = new B.Scene(engine);
+      const camera = new B.UniversalCamera('camU', new B.Vector3(0, 3, 12), scene);
+      const dir = { mode: 'follow', suspended: false, stickWorldLatched: (x: number, y: number) => new B.Vector3(x, 0, -y), look: () => {}, update: () => {}, snapTo: () => {}, forwardFlatToRef: (o: InstanceType<typeof B.Vector3>) => o.set(0, 0, -1) };
+      const ctx = { scene, camera, camDirector: dir, heroRef: { current: null }, objectiveRef: { current: null }, setHud: () => {}, card: () => {} } as never;
+      let threw: unknown = null;
+      try {
+        await (mode as { load: (c: never) => Promise<void> }).load(ctx);
+        for (let f = 0; f < 60 * 60; f++) (mode as { update: (c: never, dt: number) => void }).update(ctx, 1 / 60);
+      } catch (e) { threw = e; console.error(e); }
+      const armsN = scene.transformNodes.filter((n) => n.name.startsWith('arena_limb_')).length;
+      const st = (stats as (s: unknown) => { bodyHits: number; limbHits: number } | null)(scene);
+      const want = name === '1v1' ? 8 : 24;
+      ok(`arms ${setting}: the ${name} mounts ${armsN} arm bodies (${want}) and plays a minute without a throw (body contacts ${st?.bodyHits}, arm-first ${st?.limbHits})`, threw === null && armsN === want && !!st && (setting === 1 || st.limbHits === 0));
+      scene.dispose(); engine.dispose();
+    }
+  }
   resetAllFeelOverrides();
 }
 
