@@ -143,7 +143,11 @@ try {
         await page.evaluate(() => (window as unknown as { __bus: { emit(e: unknown): void } }).__bus.emit({ t: 'stick', side: 'L', x: 0, y: 1 }));
         await page.waitForTimeout(2000);
         const phaseAfterStick = await page.evaluate(() => (window as unknown as { __phase?: string }).__phase);
-        console.log(`${name} hide: phase after showing again ${phaseAfter}; after a stick push ${phaseAfterStick}`);
+        // the page's pause screen (app/play/venice/stage.tsx, PausedLayer): its tap emits a START press
+        await page.evaluate(() => (window as unknown as { __bus: { emit(e: unknown): void } }).__bus.emit({ t: 'button', btn: 'START', pressed: true }));
+        await page.waitForTimeout(1500);
+        const phaseAfterTap = await page.evaluate(() => (window as unknown as { __phase?: string }).__phase);
+        console.log(`${name} hide: phase after showing again ${phaseAfter}; after a stick push ${phaseAfterStick}; after the pause screen's tap ${phaseAfterTap}`);
         if (rep === 1) { const f = path.join(OUT, `${tag}-${view}-${c}-after-hide.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
       }
       for (const at of ACT === 'jump' || ACT === 'hide' ? [] : [0.5, 2, 5]) {

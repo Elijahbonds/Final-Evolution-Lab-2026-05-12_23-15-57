@@ -59,6 +59,8 @@ try {
       await page.addInitScript(WATCH);
       if (HIDE_MS > 0) await page.addInitScript(`(() => { let hidden = true; Object.defineProperty(document, 'visibilityState', { get: () => hidden ? 'hidden' : 'visible', configurable: true }); Object.defineProperty(document, 'hidden', { get: () => hidden, configurable: true });
         window.__show = () => { hidden = false; document.dispatchEvent(new Event('visibilitychange')); }; })()`);
+      if (process.env.ACT === 'hide') await page.addInitScript(`(() => { let hidden = false; Object.defineProperty(document, 'visibilityState', { get: () => hidden ? 'hidden' : 'visible', configurable: true }); Object.defineProperty(document, 'hidden', { get: () => hidden, configurable: true });
+        window.__setHidden = (b) => { hidden = b; document.dispatchEvent(new Event('visibilitychange')); }; })()`);
       const cdp = await ctx.newCDPSession(page);
       if (THROTTLE > 1 && view !== 'desktop') await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
       if (NET === 'slow4g') { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 }); }
@@ -96,14 +98,33 @@ try {
           await page.waitForTimeout(800);
         }
       }
-      for (const at of process.env.ACT === 'jump' ? [] : [0.5, 2, 5]) {
+      let hide: Record<string, unknown> | null = null;
+      if (process.env.ACT === 'hide') {
+        // a phone switched to another app for 3 s once the hub is playing, then back: what is on screen, and does a tap bring the controls back
+        await page.waitForTimeout(1000);
+        await page.evaluate('window.__setHidden(true)');
+        await page.waitForTimeout(3000);
+        await page.evaluate('window.__setHidden(false)');
+        await page.waitForTimeout(2000);
+        const pausedText = page.getByText('PAUSED — TAP TO RESUME');
+        const deck = () => page.getByText('JUMP', { exact: true }).isVisible().catch(() => false);
+        hide = { pauseScreen: await pausedText.isVisible().catch(() => false), deckWhilePaused: await deck() };
+        if (rep === 1) { const f = path.join(OUT, `${TAG}-${view}-${how}-r${rep}-back.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
+        if (hide.pauseScreen) await pausedText.tap({ timeout: 30000 }).catch(() => {}); else await page.touchscreen.tap(195, 500).catch(() => {});
+        await page.waitForTimeout(2500);
+        hide.deckAfterTap = await deck();
+        hide.pauseScreenAfterTap = await pausedText.isVisible().catch(() => false);
+        if (rep === 1) { const f = path.join(OUT, `${TAG}-${view}-${how}-r${rep}-after-tap.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
+        console.log(name, 'hide', JSON.stringify(hide));
+      }
+      for (const at of process.env.ACT === 'jump' || process.env.ACT === 'hide' ? [] : [0.5, 2, 5]) {
         await page.waitForFunction(([a, s]) => performance.now() - (window as unknown as { __arr: { t0: number } }).__arr.t0 >= (a as number) + (s as number) * 1000, [at0 ?? 0, at], { timeout: 60000 }).catch(() => {});
         if (rep === 1 || process.env.ALL_SHOTS === '1') { const f = path.join(OUT, `${TAG}-${view}-${how}-r${rep}-${at}s.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
       }
       await page.waitForFunction(([a, s]) => performance.now() - (window as unknown as { __arr: { t0: number } }).__arr.t0 >= (a as number) + (s as number) * 1000, [at0 ?? 0, SAMPLE_SEC], { timeout: 60000 }).catch(() => {});
       const a = await page.evaluate(() => (window as unknown as { __arr: { lines: string[]; states: Array<[number, string]> } }).__arr);
       const frame = a.lines.filter((l) => /FEL-FRAME/.test(l));
-      result[name] = { url: page.url(), loadSec, playingAtMs: at0, states: a.states, frameGuard: frame, lines: a.lines.slice(0, 30), errors: errors.slice(0, 4), aborted: aborted.slice(0, 10), shots };
+      result[name] = { hide, url: page.url(), loadSec, playingAtMs: at0, states: a.states, frameGuard: frame, lines: a.lines.slice(0, 30), errors: errors.slice(0, 4), aborted: aborted.slice(0, 10), shots };
       console.log(name, JSON.stringify({ loadSec, playingAtMs: at0, frameGuard: frame.length, first: frame[0]?.slice(0, 300) ?? null }));
     } catch (e) { result[name] = { error: String((e as Error).message ?? e).slice(0, 300) }; console.log(`${name} FAILED ${(result[name] as { error: string }).error}`); }
     clearTimeout(watchdog);

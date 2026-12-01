@@ -11,6 +11,7 @@ import { BookOpen, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { PausedLayer } from '@/components/games/paused-layer';
 import { hubUi, wayfindingOn } from '@/lib/adventure/venice/hubUi';
 import { hubHrefFor, launchChoices, launchNavigationHref, PARTY_MODE_FOR_SPOT, veniceActivity, writeReturn, writeReturnForHref } from '@/lib/adventure/venice/hubReturn';
 import { MODE_INFO } from '@/lib/game-data';
@@ -168,6 +169,10 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {/* lane/venice-arrival: a hidden page (a phone switched to another app) pauses the hub (ModeHarness onHidden), and the touch deck
+          goes with 'playing' — the hub had no pause screen, so a phone came back to a frozen park with no controls. The one pause screen
+          every game shows; its tap is a real press, which resumes (ModeHarness). */}
+      {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );
 }
