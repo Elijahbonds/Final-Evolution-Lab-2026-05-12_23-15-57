@@ -48,12 +48,16 @@ export const AI_SHARED_SHOT_ON = 1;
 /** The AI's timing spread (one standard deviation of its release error, ms) per level. Knobs `hoops.aiTiming{Rookie,Pro,Elite,Mate}Ms`.
  *  Picked against the green they meet: at the shipped width (hoops.jumpGreenScale 1) these hold the rivals' jump-shot make rates where
  *  the spreads 62 / 44 / 32 put them at the proposed 0.62 (the same numbers × 1 / 0.62): the 1v1 rival's jumpers against a set man
- *  17 / 24 / 31 %, the 3v3 rivals' points a shot 0.38 / 0.56 / 0.76 (0.41 / 0.54 / 0.67 before). Narrow the green → tighten these with it. */
-export const AI_TIMING_ROOKIE_MS = 100;
-export const AI_TIMING_PRO_MS = 71;
-export const AI_TIMING_ELITE_MS = 52;
-/** My 3v3 teammates' hand, at every difficulty (the difficulty is the other team's). */
-export const AI_TIMING_MATE_MS = 71;
+ *  17 / 24 / 31 %, the 3v3 rivals' points a shot 0.38 / 0.56 / 0.76 (0.41 / 0.54 / 0.67 before). Narrow the green → tighten these with it.
+ *  (Those were 100 / 71 / 52 / 71; re-tuned 2026-12-01 below.) */
+/** hoops-calls (owner 2026-12-01, "You can tune it"): all four hands tightened by one share, 38 / 71 (was 100 / 71 / 52 / 71), so the
+ *  PRO rival against a patient, tight human defender (rival-sim `--def humanset`, 3 seeds × 500) scores about a point a possession
+ *  (0.54 → 0.99) — HOOPS-GAP-PLAN §2b's bar — and the tiers keep their old spacing (ROOKIE 0.44 → 0.81, ELITE 0.71 → 1.25). */
+export const AI_TIMING_ROOKIE_MS = 54;
+export const AI_TIMING_PRO_MS = 38;
+export const AI_TIMING_ELITE_MS = 28;
+/** My 3v3 teammates' hand, at every difficulty (the difficulty is the other team's). Kept equal to PRO's, as before. */
+export const AI_TIMING_MATE_MS = 38;
 /** 1 = a move or a fake beats the man only on a read (off balance, lunging, moving the wrong way); 0 = the odds and the roll (today). Knob `hoops.moveReadOn`. */
 export const MOVE_READ_ON = 1;
 /** Moving across you faster than this (m/s) the wrong way is a man you can beat — the "set" line the modes already draw (0.6). Knob `hoops.moveLeanMps`. */

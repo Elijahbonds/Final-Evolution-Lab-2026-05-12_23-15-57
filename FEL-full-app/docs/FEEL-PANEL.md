@@ -747,12 +747,22 @@ pins both). Measured with `scripts/probes/hoops-p09/rulebook-measure.mts` (befor
   layup bars are floored, so a body on you barely narrowed them; the old contest bite on the rate did that job). 0 = no extra narrowing.
 - `hoops.aiSharedShotOn` 1: the 1v1 rival, the 3v3 rivals and your 3v3 teammates release on YOUR meter (their style, contest and
   distance), graded and decided by the same rule. What differs is their hand: a timing error drawn from a spread per level,
-  `hoops.aiTimingRookieMs` 100 / `hoops.aiTimingProMs` 71 / `hoops.aiTimingEliteMs` 52 / `hoops.aiTimingMateMs` 71 ms; a rival behind and
+  `hoops.aiTimingRookieMs` 54 / `hoops.aiTimingProMs` 38 / `hoops.aiTimingEliteMs` 28 / `hoops.aiTimingMateMs` 38 ms (100 / 71 / 52 / 71
+  until hoops-calls, 2026-12-01: see the note below this entry); a rival behind and
   forcing it spreads wider, one protecting a lead a little tighter (core/Nerve). The lob and the putback stay dunk rates. 0 = their own
   tables (rivalShotPct, rivalReleasePct, matePct), as before. Measured at the shipped width (the rival sim, human-like defender): the 1v1
   rival's jumpers ROOKIE 7 → 17 %, PRO 7 → 24 %, ELITE 6 → 31 %; his layups 53 / 54 / 55 → 35 / 42 / 56 %; the 3v3 rivals' points a shot
   0.41 / 0.54 / 0.67 → 0.38 / 0.56 / 0.76. The spreads were picked against the green: the same rates as 62 / 44 / 32 give at the proposed
   0.62, so if the session narrows the green, tighten these by the same share (× the new scale) or the rivals get worse.
+  **Re-tuned 2026-12-01 (hoops-calls, owner: "You can tune it").** All four hands tightened by one share (38 / 71), so the tiers keep
+  their spacing: ROOKIE 100 → 54, PRO 71 → 38, ELITE 52 → 28, teammates 71 → 38 (kept equal to PRO, as before). Why: against a patient,
+  tight human defender (`rival-sim.mts --def humanset`: 1 m in front, 220 ms late, never reaching) the PRO rival scored 0.54 points a
+  possession; HOOPS-GAP-PLAN §2b's bar is "a fair game at PRO is near a point a possession". Measured (3 seeds × 500 possessions, the
+  owner-calls switches forced on; the same shots read at both hands): tight defender ROOKIE 0.44 → 0.81, PRO 0.54–0.56 → 0.98–1.00,
+  ELITE 0.70–0.72 → 1.23–1.26; the reaching human defender ROOKIE 0.28–0.31 → 0.47–0.51, PRO 0.63–0.67 → 1.01–1.07, ELITE 0.93–0.97 →
+  1.39–1.44; the sagging defender PRO 0.63–0.64 → 1.09–1.10; the 3v3 rivals (human defender, 300 a tier) points a possession ROOKIE
+  0.33–0.34 → 0.59–0.61, PRO 0.44–0.45 → 0.77–0.79, ELITE 0.67–0.68 → 1.08–1.10. For scale, a decent human thumb is 45 ms: the PRO rival
+  now times a little better than that. To go back: 100 / 71 / 52 / 71.
 - `hoops.moveReadOn` 1 (`hoops/rulebook.ts readTheMan`; HandleSystem, TripleThreat's jab, the pump fake, the pass fake, off the head): a
   move or a fake beats the man only when he is off balance (in his jump or his reach), coming at you faster than `hoops.moveCommitMps`
   1.4 m/s, or moving across you the wrong way faster than `hoops.moveLeanMps` 0.6 m/s (the modes' own "closing" and "set" lines). Against
