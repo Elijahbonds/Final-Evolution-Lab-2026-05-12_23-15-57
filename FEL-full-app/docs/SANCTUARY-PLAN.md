@@ -186,7 +186,7 @@ route stays unlisted (noindex, in no mode list or picker) until the owner OKs th
 | 7 | Doors | `sanctuary.doorsOn` **1** since 2026-12-01 (owner: "Add a door now") | **ON**: Play's chip and the picker's door | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
 | 8 | The alignment axis | `sanctuary.alignOn` **0** (the axis moves and is shown on the card), `sanctuary.alignLookOn` **0** (halo / crest, tint, motes, idle) | **OFF**: names, palette and a new player-visible system are the owner's | Headless: the care → alignment paths above (each pole reachable by its care, at most 6 a day, deterministic, no drift from neglect). Pictures: each species at Neutral, Pole A and Pole B. Phone p95 with motes on within the control's noise. |
 | 9 | Two themed gardens | `sanctuary.poleGardensOn` **0** | **OFF** until the owner names and colours them | Unlock only past ±80 (headless); each garden's phone p95 and load within the tennis control's noise; pictures of both. |
-| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **0**, `sanctuary.apexOn` **0** | **OFF**: rebirth changes the partner's stage (progression) | The sim's table: dedicated 28–42 days to the apex form (was 50–110 before the owner's "Make it faster", 2026-12-01), casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
+| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **1** since 2026-12-01 (owner: "Yes, build it"), `sanctuary.apexOn` **0** (not built) | Rebirth **ON**; the apex form and the axis **OFF** and unnamed | The sim's table: dedicated 28–42 days to the apex form (was 50–110 before the owner's "Make it faster", 2026-12-01), casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
 
 The measuring scripts live in `scripts/probes/sanctuary/`; the headless sims are vitest files beside the code (`lib/sanctuary/`)
 and a `scripts/sanctuary-tests.ts` suite (ci-suite finds it).
@@ -249,4 +249,9 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   Sanctuary chip on Play beside Venice and the Physics Arena, and the partner picker's second confirm, "CHOOSE AND MEET THEM AT THE
   SANCTUARY" (it saves the pick the same way, then walks there). The Coast's gate sign and the Adventure end card's door are not
   built yet. The registry row stays registered and NOT enabled, like Venice's and the Arena's.
+- 2026-12-01 (lane/sanctuary-calls): **rebirth built** (owner: "Yes, build it", which includes the story). `lib/sanctuary/rebirth.ts`
+  (the plan's §3.10 rule through `alignment.ts canRebirth`), the card's `RebirthPanel.tsx` (what it takes, how far along, a warning,
+  a confirm), `sanctuary.rebirthOn` 1. Saved as story flags `sanctuary.rebirth` ("1|count|keep|stage|day"), `sanctuary.last` and
+  `sanctuary.days`. Kept: name, bond, hearts, moves, 35 % of gains. Not built: the alignment axis, half-alignment carry, the
+  themed gardens and the apex form (OFF, unnamed). `rebirth.test.ts` plays Chapter 1 to the end on a reborn baby partner.
 

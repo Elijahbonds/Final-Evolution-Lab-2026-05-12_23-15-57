@@ -636,4 +636,10 @@ Tapped by the owner on the open-calls card. Built on `lane/sanctuary-calls`; eac
   partner picker's "CHOOSE AND MEET THEM AT THE SANCTUARY". `assumption:` the garden stays out of `ENABLED_BABYLON_MODES` (as Venice
   and the Arena, which also have Play doors): enabling would make it a picker-served scoring game, which it is not (it records no
   session). Still noindex, as Venice and the Arena are.
+- **Rebirth:** "Yes, build it" (which includes the story). New `sanctuary.rebirthOn` ON: the partner card offers a
+  well-cared-for partner (14 days at its last stage, 4 hearts, a happy mood, care on 4 of the last 14 days) a fresh start as a
+  baby; only a confirmed press after a warning that it is a baby in the story too. It keeps its name, bond, hearts, moves and
+  35 % of its gains; the count and the share are saved as story flags (no schema; an old save reads as never reborn). Chapter 1
+  plays through with a reborn baby partner (its flight home is the fusion's). The alignment axis and the apex form stay OFF and
+  unnamed.
 

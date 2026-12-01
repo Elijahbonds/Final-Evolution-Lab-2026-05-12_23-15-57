@@ -13,6 +13,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { sanctuaryUi, type CareNote } from '@/lib/sanctuary/ui';
 import { LookPicker } from '@/lib/sanctuary/LookPicker';
+import { RebirthPanel } from '@/lib/sanctuary/RebirthPanel';
 import { MOOD_LABEL, HEARTS_MAX } from '@/lib/sanctuary/care';
 import { FRUIT_COLOR, FRUIT_KINDS, FRUIT_LABEL, type FruitKind } from '@/lib/sanctuary/layout';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
@@ -243,6 +244,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
                 {ui.card.top.map((t) => <li key={t.attr} className="rounded-lg bg-white/10 px-1 py-1"><span className="block capitalize text-white/70">{t.attr}</span><b>{t.value}</b></li>)}
               </ul>
               <LookPicker hearts={ui.card.hearts} look={ui.card.look} tintOn={ui.tintOn} accessoriesOn={ui.accessoriesOn} onPick={(l) => sanctuaryUi.pickLook(l)} />
+              {ui.rebirth && <RebirthPanel view={ui.rebirth} name={ui.card.name} onConfirm={() => sanctuaryUi.rebirth()} />}
               {ui.renameOn && (
                 <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) { sanctuaryUi.rename(newName.trim()); setNewName(''); } }}>
                   <label className="sr-only" htmlFor="sanctuary-rename">New name</label>

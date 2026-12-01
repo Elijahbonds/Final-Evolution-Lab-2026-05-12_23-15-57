@@ -36,7 +36,7 @@ import { signedOutVisitor } from '../core/visitor';
 import { ARRIVAL, FRUIT_TREES, GARDEN_HALF, PICK_R, gardenGroundY, walkable, type FruitKind } from '@/lib/sanctuary/layout';
 import { GardenLife, SANCTUARY_NOTICE_M, type DwellerState, type Emote } from '@/lib/sanctuary/life';
 import { PARTNER_DWELLER_ID, gardenRoster, type Dweller } from '@/lib/sanctuary/roster';
-import { applyCare, greets, hearts, moodWord, settle, type CareAction, type CareState } from '@/lib/sanctuary/care';
+import { applyCare, dayOf, greets, hearts, moodWord, settle, type CareAction, type CareState } from '@/lib/sanctuary/care';
 import {
   BRANCH_LABEL, SANCTUARY_CARE_BOND_ON, SANCTUARY_CARE_TRAIN_ON, SANCTUARY_CARE_TRAIN_SCALE, SANCTUARY_GROWTH_LOOK_ON, branchOf, growFromCare,
 } from '@/lib/sanctuary/growth';
@@ -45,6 +45,7 @@ import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody } from '@/lib/sanctuary/body';
 import { EmoteKit } from '@/lib/sanctuary/emotes';
+import { SANCTUARY_REBIRTH_ON, rebirth, rebirthView, syncLastSince, withCareDay } from '@/lib/sanctuary/rebirth';
 import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON,
@@ -101,6 +102,8 @@ interface St {
   growthLook: boolean;
   careTrain: boolean;
   careBond: boolean;
+  /** Slice 10: the partner card offers rebirth (ON since 2026-12-01; your own creature partner only). */
+  rebirthOn: boolean;
   evolutions: number;
   scene: Scene;
 }
@@ -192,6 +195,8 @@ function growPartner(S: St, action: CareAction, fruit: FruitKind | undefined, no
   });
   const r = g as ReturnType<typeof growFromCare>;
   if (!r) return;
+  // the day it reached its last stage starts rebirth's two weeks
+  if (r.evolved) S.keeper.update((sv) => syncLastSince(sv, dayOf(now)));
   const lineChanged = S.growthLook && branchOf(r.after) !== branchOf(r.before);
   if (r.evolved || lineChanged) {
     redrawPartner(S, r.after);
@@ -242,7 +247,10 @@ function doCare(S: St, action: CareAction, fruit?: FruitKind): void {
       if (!S.life.play(id, { x: p.pos.x, z: p.pos.z, yaw: p.facingYaw })) { sanctuaryUi.setNote({ id, action, outcome: 'noRoom', at: now }); return; }
     }
     storeCare(S, id);
-    if (id === PARTNER_DWELLER_ID && !S.loaned) growPartner(S, action, fruit, now);
+    if (id === PARTNER_DWELLER_ID && !S.loaned) {
+      growPartner(S, action, fruit, now);
+      if (S.rebirthOn) S.keeper.update((sv) => withCareDay(sv, dayOf(now)));   // rebirth's "cared for on 4 of the last 14 days"
+    }
   } else if (r.outcome === 'full') S.life.refuse(id);
   sanctuaryUi.setNote({ id, action, outcome: r.outcome, at: now });
 }
@@ -317,12 +325,27 @@ export const SanctuaryMode: ModeDefinition = {
       lastPos: { ...ARRIVAL.pos }, careOn, picks: 0, growthLook,
       careTrain: careOn && feel('sanctuary.careTrainOn', SANCTUARY_CARE_TRAIN_ON) >= 0.5,
       careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
+      rebirthOn: careOn && !loaned && partner?.kind === 'creature' && feel('sanctuary.rebirthOn', SANCTUARY_REBIRTH_ON) >= 0.5,
       evolutions: 0, scene,
     };
     const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
     const tintOn = feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5, accessoriesOn = feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5;
     const ownCreature = !loaned && partner?.kind === 'creature';
     sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length, renameOn: renameOn && !loaned, tintOn: tintOn && ownCreature, accessoriesOn: accessoriesOn && ownCreature });
+    // rebirth: the day it reached its last stage (a partner already there when this first runs starts its two weeks today)
+    if (S.rebirthOn) keeper.update((sv) => syncLastSince(sv, dayOf(now)));
+    // the card's confirmed "Yes, start over" (never on its own): a baby again, redrawn with a burst
+    sanctuaryUi.onRebirth(() => {
+      if (!S.rebirthOn) return;
+      const t = Date.now();
+      const care = settle(S.care.get(PARTNER_DWELLER_ID)!, t);
+      if (!S.keeper.update((sv) => rebirth(sv, care, dayOf(t)))) return;
+      S.evolutions++;
+      if (S.keeper.doc.partner) redrawPartner(S, S.keeper.doc.partner);
+      const s = S.life.state(PARTNER_DWELLER_ID);
+      if (s) S.emotes.burst(s.x, s.y + 0.6, s.z, 12);
+      S.cardSec = CARD_EVERY;
+    });
     // the look picker on the partner card: a choice opened by hearts is saved and worn at once (redrawn); a locked one is refused
     sanctuaryUi.onPickLook((look) => {
       if (S.loaned || !ownCreature) return;
@@ -432,6 +455,7 @@ export const SanctuaryMode: ModeDefinition = {
       const partner = S.loaned ? null : S.keeper.doc.partner;
       sanctuaryUi.setNear(n ? cardFor(S, n, partner ?? null) : null);
       sanctuaryUi.setCard(n && n.id === PARTNER_DWELLER_ID && partner ? partnerCard(partner, settle(S.care.get(n.id)!, Date.now()), S.keeper.doc, Date.now()) : null);
+      sanctuaryUi.setRebirth(S.rebirthOn && n && n.id === PARTNER_DWELLER_ID && partner ? rebirthView(S.keeper.doc, settle(S.care.get(n.id)!, Date.now()), dayOf(Date.now())) : null);
     }
 
     // the camera: the host's held hint as a director rig (the Coast's way)

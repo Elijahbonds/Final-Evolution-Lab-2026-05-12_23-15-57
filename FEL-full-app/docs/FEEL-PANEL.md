@@ -1622,6 +1622,11 @@ Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 - `sanctuary.doorsOn` **1** (NEW, owner 2026-12-01: "Add a door now"; `lib/sanctuary/door.ts`): Play's Sanctuary chip (beside
   Venice and the Physics Arena) and the partner picker's "CHOOSE AND MEET THEM AT THE SANCTUARY". 0 = no doors; the page stays
   reachable by its address, as before.
+- `sanctuary.rebirthOn` **1** (NEW, owner 2026-12-01: "Yes, build it"; `lib/sanctuary/rebirth.ts`): the partner card offers a
+  well-cared-for partner a fresh start as a baby (14 days at its last stage, 4 hearts, a happy mood, care on 4 of the last 14
+  days); a warning that it is a baby in the story too, then "Yes, start over". It keeps its name, bond, hearts, moves and 35 % of
+  its gains. Saved as `sanctuary.rebirth` (count, share kept), `sanctuary.last`, `sanctuary.days`. The alignment axis and the apex
+  form are not built and stay unnamed. 0 = no rebirth, as before.
 
 ## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
 

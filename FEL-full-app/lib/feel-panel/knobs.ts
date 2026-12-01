@@ -2829,6 +2829,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/door.ts SANCTUARY_DOORS_ON',
     hint: 'ON since the owner pick of 2026-12-01 (Add a door now). The Play screen shows a Sanctuary chip beside Venice and the Physics Arena, and the partner picker offers to meet your new partner at the Sanctuary. 0 = no doors, the page reachable by its address only, as before.',
   },
+  {
+    id: 'sanctuary.rebirthOn', label: 'Sanctuary: a well-cared-for partner may start over as a baby (1) / no rebirth (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/rebirth.ts SANCTUARY_REBIRTH_ON',
+    hint: 'ON since the owner pick of 2026-12-01 (Yes, build it). The partner card offers it to a partner at its last stage for 14 days, with 4 hearts, a happy mood and care on 4 of the last 14 days; only a confirmed press does it, after a warning that the partner is a baby in the story too. It keeps its name, bond, hearts, moves and 35 percent of its gains. 0 = no rebirth, as before. Applies on the next visit.',
+  },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
     id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
