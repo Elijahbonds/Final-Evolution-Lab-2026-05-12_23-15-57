@@ -22,9 +22,55 @@ export type HeroBodyKind = 'scan' | 'kit-male' | 'kit-female';
 export type BodyType = 'male' | 'female';
 
 export const SCAN_BODY_URL = '/models/elijah-meshy.glb';
+
+/**
+ * ANATOMY-WIRE-1 (anatomy plan §12.3/§12.5/§13.5, 2026-11-09): the knob `heroBody.femaleRig` — WHICH RIG the female kit
+ * body wears. 'v0' is the kit as it has shipped; 'rerig-v1' / 'rerig-v2' are the same body (same mesh, names, hierarchy,
+ * rotations, skin weights and morphs) with her 22 joints moved onto her anatomy and the inverse binds recomputed, so
+ * clips need no edits. 'rerig-v2' is 'rerig-v1' plus a 15 mm Neck forward (Gameplay ANA-GP-5). Off by default ('v0')
+ * until the owner's GO. Going from 'v0' to 'rerig-v2' is a full bind-pose change on all 22 joints. These files are FEL's
+ * own MPFB kit body, not the CC BY-SA anatomy overlay.
+ */
+export type FemaleRig = 'v0' | 'rerig-v1' | 'rerig-v2';
+export const FEMALE_RIGS: readonly FemaleRig[] = ['v0', 'rerig-v1', 'rerig-v2'];
+export const DEFAULT_FEMALE_RIG: FemaleRig = 'v0';
+/** The knob itself. Flip only with the owner's GO; every caller below follows it (desktop and the phone file). */
+export const HERO_FEMALE_RIG = DEFAULT_FEMALE_RIG as FemaleRig;
+/** The female kit's files for each rig: the desktop file and its phone file. */
+export const FEMALE_KIT_FILES: Readonly<Record<FemaleRig, { desktop: string; mobile: string }>> = {
+  v0: { desktop: '/models/candidates/fel-kit-female.glb', mobile: '/models/candidates/fel-kit-female.mobile.glb' },
+  'rerig-v1': { desktop: '/models/candidates/fel-kit-female.rerig-v1.glb', mobile: '/models/candidates/fel-kit-female.mobile.rerig-v1.glb' },
+  'rerig-v2': { desktop: '/models/candidates/fel-kit-female.rerig-v2.glb', mobile: '/models/candidates/fel-kit-female.mobile.rerig-v2.glb' },
+};
+/** The female kit's files for a rig (the knob's by default). */
+export function femaleKitFiles(rig: FemaleRig = HERO_FEMALE_RIG): { desktop: string; mobile: string } {
+  return FEMALE_KIT_FILES[rig];
+}
+
+/**
+ * Anatomy overlay version knob spelling (plan §13.5). The overlay GLBs themselves are NOT wired here — the CC BY-SA
+ * share-alike ban still blocks them until the owner answers his card. This type exists so the fail-closed pairing
+ * helper below has a typed argument.
+ */
+export type AnatomyOverlayVersion = 'off' | 'v21' | 'v22';
+
+/**
+ * Gameplay ANA-GP-14 / 3D Art pairing rule: the *female* anatomy overlay only attaches when `femaleRig === 'rerig-v2'`.
+ * Returns true for overlay `'v22'` only when `rig === 'rerig-v2'`; otherwise warns and returns false. Prep2 needs no
+ * pairing — callers that attach the prep2 overlay do not use this helper.
+ */
+export function canAttachFemaleOverlay(overlay: AnatomyOverlayVersion, rig: FemaleRig): boolean {
+  if (overlay === 'v22' && rig === 'rerig-v2') return true;
+  if (overlay === 'off') return false;
+  console.warn(
+    `[anatomy] refusing female overlay '${overlay}' while heroBody.femaleRig='${rig}' (need 'rerig-v2')`,
+  );
+  return false;
+}
+
 export const KIT_BODY_URL: Record<BodyType, string> = {
   male: '/models/candidates/fel-kit-male.glb',
-  female: '/models/candidates/fel-kit-female.glb',
+  female: femaleKitFiles().desktop,   // heroBody.femaleRig (default 'v0': '/models/candidates/fel-kit-female.glb')
 };
 export const BODY_TYPES: readonly BodyType[] = ['male', 'female'];
 export const DEFAULT_BODY_TYPE: BodyType = 'male';
@@ -40,7 +86,7 @@ export const SCAN_BODY_MOBILE_URL = '/models/elijah-meshy.mobile.glb';
  *  kit file's, unchanged (GATE 0: heroBody.test, poseGuard.test). 2.1 MB each, against 2.9 / 3.0 MB. */
 export const KIT_BODY_MOBILE_URL: Record<BodyType, string> = {
   male: '/models/candidates/fel-kit-male.mobile.glb',
-  female: '/models/candidates/fel-kit-female.mobile.glb',
+  female: femaleKitFiles().mobile,    // heroBody.femaleRig (default 'v0': '/models/candidates/fel-kit-female.mobile.glb')
 };
 
 /** DEMO-MODELS-1 (owner, 2026-11-09): the coach body, prep2 1.73 m (the owner's approved likeness on the builder body), and its

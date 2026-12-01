@@ -39,6 +39,9 @@
  * run when they end and the three keys have score rules; 0 = the games post nothing and the keys have no rule (a stray finish is
  * recorded unpaid, NO_RULES — fail closed). ON since the server path was tested end to end against a throwaway Postgres
  * (lib/sessions/arenaScore.integration.test.ts: a forged log refused, a won game paid its XP and no LC).
+ * SHIP-FIX-1 (Cyber SHIP-2026-11-30 F1): this is the CLIENT's default only (the games post their run, the keys keep their rules).
+ * Whether the server PAYS an arena run is the server switch ARENA_XP_ENABLED (lib/flags.ts isArenaXpEnabled, default OFF),
+ * read by both session routes through arenaRunUnpaid / seasonXpAllowed below.
  */
 export const ARENA_XP_ON = 1;
 
@@ -48,6 +51,23 @@ export type ArenaSessionKey = (typeof ARENA_SESSION_KEYS)[number];
 /** Is this one of the arena's session keys (exactly as stored: no aliases)? */
 export function isArenaSession(mode: unknown): mode is ArenaSessionKey {
   return typeof mode === 'string' && (ARENA_SESSION_KEYS as readonly string[]).includes(mode);
+}
+
+/**
+ * SHIP-FIX-1 F1: is this run an arena run with the server's XP switch off (`serverXpOn` = lib/flags.ts isArenaXpEnabled())?
+ * Then it is recorded unpaid, NO_RULES (fail closed): POST /api/sessions/start starts it unpaid and POST /api/sessions does
+ * not rebuild or pay it. Every other mode: false (unchanged).
+ */
+export function arenaRunUnpaid(mode: unknown, serverXpOn: boolean): boolean {
+  return isArenaSession(mode) && !serverXpOn;
+}
+
+/**
+ * SHIP-FIX-1 F2: may this run add season XP? Season tier-ups book Lab Credits (lib/season/season-service.ts), so an arena run
+ * adds none while the server switch is off. Every other mode: true (unchanged).
+ */
+export function seasonXpAllowed(mode: unknown, serverXpOn: boolean): boolean {
+  return !arenaRunUnpaid(mode, serverXpOn);
 }
 
 /** One basket of a game's play log (the client's record: the server works out its points). */

@@ -6,6 +6,8 @@ import { recordServerEvent } from '@/lib/analytics-server';
 import { isCatalogueMode } from '@/lib/session-payout';
 import { decideRunEligibility, isAgentRunRequest } from '@/lib/sessions/runEligibility';
 import { ruleFor } from '@/lib/sessions/modeScoreRules';
+import { arenaRunUnpaid } from '@/lib/sessions/arenaScore';
+import { isArenaXpEnabled } from '@/lib/flags';
 import { startRun } from '@/lib/sessions/sessionRuns';
 import { serverTierFor } from '@/lib/sessions/runTier';
 import { trustedClientIp } from '@/lib/rate-limits/clientIp';
@@ -55,6 +57,11 @@ export async function POST(req: Request) {
     let eligibility = decideRunEligibility({ url: req.url, headers: req.headers, body, user });
     // SK-4 / HP-9: a mode with no score rule is unpaid from the start — finish would be NO_RULES anyway.
     if (eligibility.payoutEligible && !ruleFor(mode)) {
+      eligibility = { payoutEligible: false, reason: 'NO_RULES' as const };
+    }
+    // SHIP-FIX-1 F1 (Cyber SHIP-2026-11-30): an arena run while the server's arena XP switch is off (ARENA_XP_ENABLED, default
+    // OFF) is unpaid from the start, NO_RULES, whatever the client knob says
+    if (eligibility.payoutEligible && arenaRunUnpaid(mode, isArenaXpEnabled())) {
       eligibility = { payoutEligible: false, reason: 'NO_RULES' as const };
     }
     // TIER-SERVER: the tier is the server's — PRO on any head-to-head start, the client's pick never read there
