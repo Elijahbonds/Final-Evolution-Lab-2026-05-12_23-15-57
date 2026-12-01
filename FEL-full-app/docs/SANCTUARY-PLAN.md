@@ -186,7 +186,7 @@ route stays unlisted (noindex, in no mode list or picker) until the owner OKs th
 | 7 | Doors | `sanctuary.doorsOn` **0** | **OFF** until the owner OKs the listing | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
 | 8 | The alignment axis | `sanctuary.alignOn` **0** (the axis moves and is shown on the card), `sanctuary.alignLookOn` **0** (halo / crest, tint, motes, idle) | **OFF**: names, palette and a new player-visible system are the owner's | Headless: the care → alignment paths above (each pole reachable by its care, at most 6 a day, deterministic, no drift from neglect). Pictures: each species at Neutral, Pole A and Pole B. Phone p95 with motes on within the control's noise. |
 | 9 | Two themed gardens | `sanctuary.poleGardensOn` **0** | **OFF** until the owner names and colours them | Unlock only past ±80 (headless); each garden's phone p95 and load within the tennis control's noise; pictures of both. |
-| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **0**, `sanctuary.apexOn` **0** | **OFF**: rebirth changes the partner's stage (progression) | The sim's table: dedicated 50–110 days to the apex form, casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
+| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **0**, `sanctuary.apexOn` **0** | **OFF**: rebirth changes the partner's stage (progression) | The sim's table: dedicated 28–42 days to the apex form (was 50–110 before the owner's "Make it faster", 2026-12-01), casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
 
 The measuring scripts live in `scripts/probes/sanctuary/`; the headless sims are vitest files beside the code (`lib/sanctuary/`)
 and a `scripts/sanctuary-tests.ts` suite (ci-suite finds it).
@@ -239,3 +239,10 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
 - 2026-12-01 (lane/sanctuary-calls, the owner's picks): **care makes partners stronger** — `sanctuary.careTrainOn` and
   `sanctuary.careBondOn` 0 → 1 (owner: "Turn it on"). The mode's care-growth step is now the pure `growth.ts growFromCare`, tested
   with the real save across two loads on one day (the caps hold: 7 training XP, 2 bond) and a new day (a new allowance).
+- 2026-12-01 (lane/sanctuary-calls): **the top-form pace, faster** (owner: "Make it faster"). One place, `alignment.ts`'s top-form
+  pace block: `APEX_LIVES` 3 → 2 (the top form after one rebirth, not two), `APEX_BOND` 100 → 50, `APEX_HOLD_DAYS` 14 → 7. The sim
+  (`alignment.test.ts`, the same profiles as the table in §3.10): a daily player 63 → **34 days** (9.0 → 4.9 weeks), a twice-a-week
+  player 139 → **79 days** (19.9 → 11.3 weeks), a monthly visitor still never. `assumption:` about 5 and about 10 weeks was the
+  target; twice a week stops at about 11 because each life regrows to its last stage at the care rates the owner just turned on, which
+  this change leaves alone. The §3.10 table above is the pace before this change.
+

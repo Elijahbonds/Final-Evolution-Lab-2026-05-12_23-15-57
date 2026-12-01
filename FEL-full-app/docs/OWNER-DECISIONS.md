@@ -628,4 +628,8 @@ Tapped by the owner on the open-calls card. Built on `lane/sanctuary-calls`; eac
 - **Colours and accessories:** "Turn them on." `sanctuary.tintOn` and `sanctuary.accessoriesOn` ship ON (0 → 1), chosen on the
   partner card, each opened by hearts only. `assumption:` placeholder palette until the owner picks colours (the four tints stay
   `[PLACEHOLDER]` Cream, Moss, Dusk, Coral).
+- **Top-form pace:** "Make it faster." One place, `lib/sanctuary/alignment.ts`'s top-form pace block: `APEX_LIVES` 3 → 2,
+  `APEX_BOND` 100 → 50, `APEX_HOLD_DAYS` 14 → 7. Measured by the plan's sim: daily 63 → 34 days (9.0 → 4.9 weeks), twice a week
+  139 → 79 days (19.9 → 11.3 weeks), a monthly visitor still never. `assumption:` about 5 and about 10 weeks was the target; the
+  apex form itself stays OFF and unnamed.
 
