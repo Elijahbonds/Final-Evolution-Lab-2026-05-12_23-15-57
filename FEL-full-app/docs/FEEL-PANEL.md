@@ -1850,3 +1850,31 @@ desktop's width it erased the Dunk sunset's own cloud streaks — scratch `x2/cr
 place: **ships OFF, the owner's call.** `look.desktopPcss` **0** (`scene/LightRig.ts` `DESKTOP_PCSS`, the contact-hardening light-size ratio;
 desktop/high cascades only, pinned to the cascade generator by test): explored at 0.05 and 0.10 (scratch `x3/crop-pcss.jpg`): no visible
 difference at the desktop play distance. **Ships OFF.**
+
+## arena-calls, 2026-12-01: the phone cost of the owner's Physics Arena switch flips (for the record; the owner decided)
+
+Phone tier (390×844 upright, mobile tier, 4× CPU throttle, SwiftShader, `?perf=off`, seed 7), 3 rounds on the esbuild rig page
+(`scripts/probes/arena-calls/perf-calls.sh`), the phase-4 code. **off** = `arena.teamRings`, `physicsHands`, `fouls`, `knockdowns`,
+`setV1`, `soccerApron` all 0 (the arena before 2026-12-01); **on** = the shipped defaults; **arms** = the shipped defaults plus
+`arena.physicsArms` 1 (shipped OFF). Ranges over the 3 rounds; frame = the JS work a frame (ms).
+
+| mode | side | load (s) | frame p50 | frame p95 | draws |
+|---|---|---|---|---|---|
+| tennis (control) | — | 16.9–19.4 | 22.4–25.8 | 41.3–54.4 | 62 |
+| arena 1v1 | off | 15.2–19.0 | 20.8–22.1 | 39.2–57.4 | 71 |
+| arena 1v1 | on | 16.3–21.0 | 20.5–23.9 | 42.0–48.9 | 77–78 |
+| arena 1v1 | arms | 16.0–16.3 | 21.8–26.3 | 42.9–52.2 | 77 |
+| arena 3v3 | off | 18.5–22.4 | 32.0–36.4 | 54.7–81.9 | 124 |
+| arena 3v3 | on | 20.6–21.5 | 34.2–42.6 | 60.3–83.6 | 130 |
+| arena 3v3 | arms | 19.3–20.7 | 31.5–37.7 | 54.6–71.7 | 132–144 |
+| arena 3-point | off | 13.2–15.3 | 19.7–20.6 | 36.2–44.0 | 61 |
+| arena 3-point | on | 13.2–13.8 | 18.7–20.8 | 36.9–39.3 | 62 |
+| arena soccer | off | 13.4–14.9 | 21.0–23.1 | 37.3–52.2 | 54 |
+| arena soccer | on | 12.6–13.5 | 19.2–21.0 | 40.4–45.7 | 55 |
+
+Read: the 1v1, the 3-point contest and soccer stay inside the control's own spread (load ±2.5 s, p95 ±13 ms between rounds). The 3v3
+is the one that moves: its frame median reads 2–6 ms higher with the six on (34.2–42.6 against 32.0–36.4; the p95 ranges overlap), +6
+draws (the set's cage and the two ring meshes) — the cost the set and the rings were measured at when they were built (look pass and
+plan §9: +5 draws, p50 +1 to +4 ms). The arms (setting 1: 24 kinematic capsules in the 3v3) add no cost past the noise. Pictures, the
+same seed and moment, before (all six 0) / after (shipped): the hoops 3v3 shows the cage rail, the ground to the horizon and the
+rival's red ring; soccer the dark floor past the boards (lane scratch `arena-calls/look/`).
