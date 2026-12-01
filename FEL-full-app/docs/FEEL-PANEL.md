@@ -1616,30 +1616,32 @@ constants are in `lib/babylon/arena/arenaConfig.ts`, another lane's file while i
 client knob is already 1; paying is the server's `ARENA_XP_ENABLED`, an environment value on the deployed server); `arena.soccer3v3`
 stays 0 (lighter models first).
 
-**The story's phone row, raised (owner: "raise the budget").** `lib/babylon/config/mobileBudget.json` `adventure-story`: draws 64 → **82**,
-active meshes 23 → **52** (measured and budget alike: the worst dressed World 1 frame on record, look-world's 2026-11-24 run; this lane's
-3 runs read 73 / 65 / 65 draws and 28 / 28 / 17 meshes). No headroom on top: the smallest raise that fits. Texture MB, bodies and particles
-unchanged (texture memory in World 1 rose 22 → 25 MB on the sweep's formula).
+**The story's phone row, raised (owner: "raise the budget").** `lib/babylon/config/mobileBudget.json` `adventure-story`: draws 64 → **86**,
+active meshes 23 → **52** (measured and budget alike, no headroom on top: the smallest raise that fits). Draws: the dressed World 1 worst
+frame on the merged release, 86 in all three runs of the follow-up below (look-world's 2026-11-24 run read 82). Meshes: look-world's 52, the
+highest dressed reading on record (this lane's runs read 11–28). Texture MB, bodies and particles unchanged (World 1's texture memory
+22 → 25 MB on the sweep's formula).
 
-**What it costs, measured** (`scripts/probes/owner-calls/cost-rig.mts`, phone tier: 390 × 844, DPR 3, touch, CPU 4×, `?perf=off`, 3 runs a
-side, every flipped knob at its old value against every one at its new value; tennis, the control, in the same hold). SwiftShader draws on a
-shared CPU, so frame times are a comparison, not a phone's.
-- **Story, World 1 (resumed at the rail run):** load 18.8 / 21.4 / 22.8 → 20.7 / 21.8 / 23.7 s (within noise). Frame p95 in play
-  1,333 / 1,683 / 1,300 → 2,617 / 2,033 / 2,000 ms (worse, about +50 % on the median); in free control 1,567 / 750 / 1,667 →
-  1,567 / 1,217 / 1,683 ms (within noise). Real draws a frame, median 46 / 46 / 47 → 55 / 56 / 55, worst 55 / 62 / 55 → 73 / 65 / 65.
-- **Tennis, the control:** load 29.3 / 25.8 / 33.4 → 28.9 / 30.0 / 32.8 s; frame p95 4,333 / 2,217 / 3,466 → 5,633 / 2,383 / 3,117 ms
-  (its own spread is wider than the story's change). Its draws: worst 97 → 98 (the FXAA pass); GPU memory readout 82 → 92 MB (the FXAA
-  target).
+**What it costs, measured** (`scripts/probes/owner-calls/cost-rig.mts`, phone tier: 390 × 844, DPR 3, touch, CPU 4×, `?perf=off`;
+tennis, the control, in the same hold). SwiftShader draws on a shared CPU, so frame times are a comparison, not a phone's.
+**The first holds' frame p95 numbers are withdrawn:** at the full DPR-3 backing a frame took 0.1–4 s, so an 8 s window held only 2–12
+frames and its "p95" was the slowest of a handful. The follow-up cuts the backing 4× after load (`RASTER=4`, as `_perf-sweep.mts` does:
+the same draws), and a window then holds 88–101 frames.
+- **Story, World 1, dressed vs undressed** (story.worldDressed 1 / 0, every other switch as shipped; 3 runs; merged release `42cd21eb`):
+  frame time in play p50 / p95 ms a frame 83 / 183, 83 / 183, 67 / 150 → 83 / 167, 83 / 183, 83 / 183 (no measurable cost); in free
+  control p95 133 / 150 / 150 → 167 / 133 / 167; load 15.1 / 15.1 / 14.6 → 15.8 / 15.9 / 17.1 s (about +0.8 s, +5 %); real draws a frame
+  median 37–38 → 48–51, worst 50 → 86. Tennis alongside (not touched by the switch: the noise band): p50 117–133 ms, p95 267–400 ms.
+- **Every flipped switch old vs new, story and tennis** (the first hold, full backing): load within noise both places; tennis's draws worst
+  97 → 98 and its GPU memory readout 82 → 92 MB (the phone FXAA pass and its target).
 - **3v3** (a second hold, the same profile; tennis again the control): load 86.9 / 88.4 / 83.7 → **60.0 / 63.1 / 61.5 s (about 29 %
-  faster: the two load switches)**. Frame p95 1,883 / 3,950 / 3,400 → 2,367 / 3,071 / 2,275 ms (within its own spread). Real draws a frame,
+  faster: the two load switches)**. Real draws a frame,
   median 125 / 125 / 123 → **187 / 183 / 183 (about +48 %)**, worst 194 / 172 / 171 → 242 / 243 / 242; active meshes 54–63 → 72–74.
   `assumption:` most of the extra draws are the high 3v3 camera, which keeps the whole court, set and crowd in view (not bisected). The 3v3's
   row in `mobileBudget.json` (208 draws, measured by `_perf-sweep.mts`, a different count) should be re-measured with that probe before a
   release: a finding, not a failure today.
 - **Physics Arena 3v3, with the owner's arena picks on through the panel** (set, fouls, knockdowns, team rings, physics hands; not yet
-  shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); frame p95 1,850 / 1,833 / 2,100 → 2,550 / 4,117 / 3,017 ms
-  (worse, beyond its own spread); draws median 106 → 114, worst 127 → 139. Tennis in the same hold: p95 3,033 / 2,450 / 2,617 →
-  3,317 / 3,433 / 5,033 ms, so part of that is the box.
+  shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); draws median 106 → 114, worst 127 → 139 (frame time
+  withdrawn, as above).
 
 ## sanctuary, 2026-11-25 (owner: "Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster partner experience"; docs/SANCTUARY-PLAN.md; the owner has not felt these yet)
 
