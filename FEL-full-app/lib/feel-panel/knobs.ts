@@ -2792,6 +2792,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/depthScreens.ts CARD_DEPTH_V1',
     hint: 'Depth phase 10, ships OFF. 1: the start card picture is its own layer with a vignette over it, drifting slowly once READY is up (never while the game loads; still under reduced motion), the matchup and controls panels lifted; the place loading card the same, held still; the results card panel lit from above with a deeper drop. Measured clean but the change is subtle on a phone. 2, the owner look call: the start card picture is the venue photograph where one ships. Words, layout and timing unchanged.',
   },
+  {
+    id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
+    hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
