@@ -592,3 +592,78 @@ a local throwaway database (never prod) — a forged log refused, a legit win pa
   streak either, so it never uses up the streak LC another game would pay that day.
 - `assumption:` the keys are catalogue keys for the session routes only (`session-payout.isCatalogueMode`); they are not
   `MODE_INFO` rows, so no list, venue, first-game pick, challenge or staked Arena offers them. History shows them by their key.
+
+## owner 2026-12-01: the 50 open calls, answered on the card (relayed by the coordinator)
+
+The owner tapped an answer on every one of the 50 open calls. Each line is: the item, the owner's choice, and the switch where
+there is one. Carried out on `lane/owner-calls`. **Three picks went against the coordinator's recommendation**, marked
+**[against the recommendation]**: the owner's call stands; they are listed so nobody "corrects" them back.
+
+### Look
+- Smoother edges on phones: **turn it on**. `look.phoneAA` 0 → 1 (FXAA at every screen density, the `?aa=1` that was shown).
+- Coast sea: **turn it on**. `coast.oceanSurface` 0 → 1.
+- World 1 dressed look: **turn it on, and raise the story's phone budget** so the busy World 1 moments pass. `story.worldDressed` 0 → 1;
+  the story's row in `lib/babylon/config/mobileBudget.json` (`adventure-story`) re-measured dressed.
+- Story colours: **turn it on**. `story.gradeV2` 0 → 1.
+- Jersey fit: **use 6 mm**. `kit.layerGap` 0 → 0.006 m.
+- Blossom & Canopy ground: **turn it on**. `venue.locationGroundV1` (in PR #726, flipped once #726 lands).
+- Venice prop shadows: **turn it on**. `venue.propFootprints` (in PR #726, flipped once #726 lands).
+- Bodies lit and dark side: **turn it on** **[against the recommendation: keep off]**. `look.bodyFormLight` 0 → 0.3.
+- Softer phone sky: **turn it on**. `look.phoneSkySoft` 0 → 1.
+- Sharper court lines: **turn it on**. `venue.courtDetailV2` 0 → 1 (the `?lookon=courtdetail` that was shown).
+- Crowd variety: **turn it on**. `crowd.varietyV2` 0 → 1.
+- 3v3 high camera: **turn it on**. `hoops.threeVThreeCam` 0 → 1.
+- `/try` restyle: **turn it on**. `ui.firstRunCard` 0 → 1.
+- See-through buttons: **turn it on** **[against the recommendation: keep off]**. `ui.deckFadeOverBody` 1 (solid) → 0.5
+  (the opacity docs/LOOK-PASS-AUDIT.md phase A2 named; `assumption:` the card showed no number, so the plan's value is used).
+- Load the first dunk during the birth date: **turn it on**. `try.prefetchDunk` 0 → 1.
+
+### Basketball
+- Faster loading: **turn it on**. `perf.poseClipFast` 0 → 1 and `perf.onlookerClipsOnly` 0 → 1.
+- Rival shot IQ: **turn it on**. `hoops.aiShotIqOn` 0 → 1.
+- The roll man: **turn it on**. `hoops.screenerRollOn` 0 → 1 and `hoops.rollScoreOn` 0 → 1.
+- Pick-and-roll defence: **turn it on** **[against the recommendation: keep off]**. `hoops.pnrCoverageOn` 0 → 1.
+- Contact sounds: **turn it on**. `hoops.contactVoiceOn` 0 → 1.
+- Drive-by steal needs the hand: **turn it on**. `hoops.driveByHandOn` 0 → 1.
+- A shot cuts the spin's second half: **turn it on**. `hoops.spinShotCutsHalf` 0 → 1.
+- Pass controls: **yes, build it**: hold = lob, double-tap = bounce pass. Work for a hoops lane (not this one).
+- Rival make rate against tight defence: **"You can tune it"**: the agents may tune `hoops.aiTiming*Ms` from measurement, flagged
+  from → to as always. Work for a hoops lane.
+- Online 3v3, a friend passes and shoots: **turn it on, untested**. `net.remoteOffence` 0 → 1. The two-phone test has still not
+  been done; the owner chose to ship it before that test.
+
+### Physics Arena
+- Team rings: **turn it on**. `arena.teamRings` 0 → 1.
+- Physics hands: **turn on, then add arms**. `arena.physicsHands` 0 → 1; arms are the next arena step.
+- Fouls and knockdowns: **both on**. `arena.fouls` 0 → 1 and `arena.knockdowns` 0 → 1 (this overrides the 2026-11-24 answer d,
+  "stay OFF until the owner feel-tests them").
+- Arena XP: **turn it on**. The client knob `arena.xpOn` is already 1; the switch that pays is the server's `ARENA_XP_ENABLED`
+  (`lib/flags.ts`, SHIP-FIX-1), an environment value on the deployed server.
+- Soccer goal pace: **first to 3**. Work for the arena lane.
+- Soccer 3v3: **make lighter models (art)**. `arena.soccer3v3` **stays OFF** until lighter far-player models exist; the models go on
+  the art list (`docs/ART-PROMPTS.md`).
+- Arena set: **turn it on**. `arena.setV1` 0 → 1.
+- Soccer apron: **turn it on**. `arena.soccerApron` 0 → 1.
+- "POV-": **the first-person camera is right**. The cut-off message is closed: POV is the arena's first-person camera, as built.
+
+### Sanctuary
+- Names: **keep placeholders for now**.
+- Care makes partners stronger: **turn it on**.
+- Colours and accessories: **turn them on**.
+- A door / listing for `/play/sanctuary`: **add a door now**.
+- Top-form pace (about 9 weeks of daily play): **make it faster**.
+- Rebirth: **yes, build it**.
+(All Sanctuary work is the sanctuary lane's.)
+
+### Story, privacy, setup
+- Story names, words and chapters: **keep placeholders for now**. Kaelor and the companions stay proposals.
+- `/try` requests before the age answer: **fine as is**.
+- Venice "loses the player on arrival": **still happens (on live)**. Open bug for the Venice lane.
+- `PROD_DIRECT_URL` secret: **later** (deferred by the owner; the guarded database job still waits on it).
+- netd redeploy: **later** (deferred by the owner; the client keeps saying "Parties need a server update" where it must).
+
+### Art
+- All five art needs: **"Ask Grok to make it."** The stepping defence clips, the Sanctuary set, the story creatures and bosses and the
+  partner-picker card art, the players (faces, jersey and shorts folds, tee shoulder and sleeve), the worlds (env maps, a crowd with
+  moving arms, the arena set, the `/play` row artwork), plus lighter far-player models for soccer 3v3. The ready-to-paste prompts and
+  each one's exact technical spec are in `docs/ART-PROMPTS.md`. Original designs only; nothing is sent anywhere by an agent.
