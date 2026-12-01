@@ -2737,14 +2737,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-light (depth pass phases 1–4, docs/DEPTH-PASS-AUDIT.md lane L): light and shadow ──
   {
-    id: 'look.phoneFeetPool', label: 'Phone: a soft shadow pool under each player, darkness (0 = the faint disc as before)', def: 0, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    id: 'look.phoneFeetPool', label: 'Phone: a soft shadow pool under each player, darkness (0 = the faint disc as before)', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/visual/contactShadow.ts PHONE_FEET_POOL',
-    hint: 'Phones only (desktop and high draw real shadows). The disc under each player becomes a darker pool with a soft rim, stretched and leaned away from the sun like a short shadow. The value is the pool darkness at its centre. Same single draw for every player. 0 = the faint round disc, as before. Applies on the next game load.',
+    hint: 'Phones only (desktop and high draw real shadows). The disc under each player becomes a darker pool with a soft rim, stretched and leaned away from the sun like a short shadow. The value is the pool darkness at its centre. Same single draw for every player. ON at 0.6 since 2026-12-01. 0 = the faint round disc, as before. Applies on the next game load.',
   },
   {
-    id: 'look.discOverCourt', label: 'Shadow disc under each player drawn over the court, no dark star (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'look.discOverCourt', label: 'Shadow disc under each player drawn over the court, no dark star (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/visual/contactShadow.ts DISC_OVER_COURT',
-    hint: 'Every tier. The soft disc under each player sat in the same plane as the painted Venice court, and the two fought for depth: dark wedges radiating from the feet like a star. On, the disc is drawn just over the court. No colour, size or darkness change. 0 = as before. Applies on the next game load.',
+    hint: 'Every tier. The soft disc under each player sat in the same plane as the painted Venice court, and the two fought for depth: dark wedges radiating from the feet like a star. On, the disc is drawn just over the court. No colour, size or darkness change. ON since 2026-12-01. 0 = as before. Applies on the next game load.',
   },
   {
     id: 'look.phoneShadowFit', label: 'Phone: shadow map spent on the court, metres around play (0 = whole venue as before)', def: 0, min: 0, max: 60, step: 1, unit: 'm', group: 'Look · light and shadow',
