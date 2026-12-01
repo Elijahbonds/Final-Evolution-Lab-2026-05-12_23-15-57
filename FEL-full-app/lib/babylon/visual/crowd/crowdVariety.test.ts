@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+
+afterEach(() => resetFeelForTests());
 import { crowdHeightScale, crowdShade, crowdVarietyOn, CROWD_HEIGHT_SPREAD, CROWD_VARIETY_V2 } from './crowdStands';
 
 // look pass B3, part 2 (look-venues, 2026-11-24): crowd.varietyV2. Off restores the crowd exactly: every fan and card at scale 1,
@@ -9,8 +12,10 @@ const seats = Array.from({ length: 400 }, (_, i) => ({
 }));
 
 describe('crowd.varietyV2', () => {
-  it('ships off, and off is today: scale 1 and no shade for every seat', () => {
-    expect(CROWD_VARIETY_V2).toBe(0);
+  it('ships ON (owner 2026-12-01), and off is today: scale 1 and no shade for every seat', () => {
+    expect(CROWD_VARIETY_V2).toBe(1);
+    expect(crowdVarietyOn()).toBe(true);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('crowd.varietyV2', 0);
     expect(crowdVarietyOn()).toBe(false);
     for (const s of seats) { expect(crowdHeightScale(s, false)).toBe(1); expect(crowdShade(s, false)).toBeNull(); }
   });

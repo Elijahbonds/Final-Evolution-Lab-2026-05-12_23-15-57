@@ -63,12 +63,14 @@ describe('SHIP-FIX-1 F1: ARENA_XP_ENABLED is a server flag, OFF unless set', () 
     expect(isArenaXpEnabled()).toBe(false);
   });
 
-  it('arenaRunUnpaid / seasonXpAllowed: only the four arena keys, only while the switch is off', () => {
+  // lane/owner-calls (2026-12-01): seasonXpAllowed is false for every arena key with the switch ON too (it was true): the arena's
+  // XP and progress are its own track and never reach a season tier-up that books Lab Credits (owner 2026-11-24 a and c)
+  it('arenaRunUnpaid: only the four arena keys, only while the switch is off; seasonXpAllowed: never for an arena key', () => {
     for (const k of ARENA_SESSION_KEYS) {
       expect(arenaRunUnpaid(k, false), k).toBe(true);
       expect(arenaRunUnpaid(k, true), k).toBe(false);
       expect(seasonXpAllowed(k, false), k).toBe(false);
-      expect(seasonXpAllowed(k, true), k).toBe(true);
+      expect(seasonXpAllowed(k, true), k).toBe(false);   // was true before 2026-12-01
     }
     for (const m of NON_ARENA) {
       expect(arenaRunUnpaid(m, false), String(m)).toBe(false);

@@ -4,9 +4,13 @@
 // pick is byte-identical to the spec as authored. Decoration that needs meshes (blossom trees, a starfield) is added
 // AFTER the scene builds through the venue mount hook — NexusWebScene.ts stays fenced.
 
-import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, PBRMaterial, SpotLight, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
+import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, PBRMaterial, SpotLight, StandardMaterial, Texture, TransformNode, Vector3, VertexData } from '@babylonjs/core';
 import type { Scene } from '@babylonjs/core';
 import type { Environment, NexusWebSpec, PropKind } from './NexusWebScene';
+import { feel } from '@/lib/feel-panel/feel';   // depth pass phase 6: venue.locationGroundV1
+import { lookFeatureOff, lookFeatureOn } from '../scene/graphicsSetting';
+import { applyFloorDetailToMesh } from '../visual/groundTextures';
+import { mountFootprints, type Footprint } from '../visual/GroundDecals';
 
 export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop'] as const;
 export type CourtLocationId = (typeof COURT_LOCATION_IDS)[number];
@@ -167,6 +171,7 @@ function decorateBlossom(scene: Scene, root: TransformNode): void {
   const holder = new TransformNode('loc_blossom', scene); holder.parent = root;
   // Deeper pinks than the pastel first pass: under the venue grade (exposure 1.15, contrast 1.35) pale pink read as white cloud.
   plantTrees(scene, holder, 'blossom', COURT_TREE_SPOTS, ['#E8577F', '#F06292', '#F48FB1'], '#5A3D2E', 7);
+  if (locationGroundOn()) dressLocationGround(scene, root, 'blossom', COURT_TREE_SPOTS);   // depth pass phase 6
   // petals over the court
   const tex = new DynamicTexture('loc_blossom_petal', 16, scene, false);
   const g = tex.getContext() as CanvasRenderingContext2D; g.clearRect(0, 0, 16, 16);
@@ -243,7 +248,9 @@ function decorateOrbit(scene: Scene, root: TransformNode): void {
 function decorateCanopy(scene: Scene, root: TransformNode): void {
   const holder = new TransformNode('loc_canopy', scene); holder.parent = root;
   // the forest: the same stylised trees as Blossom Park in greens, one size up, plus a few giants behind the wall
-  plantTrees(scene, holder, 'canopy', [...COURT_TREE_SPOTS.map(([x, z, s]) => [x, z, s * 1.25] as [number, number, number]), [-16, -30, 1.9], [0, -32, 2.1], [16, -30, 1.8]], ['#1B5E20', '#2E7D32', '#33691E', '#245C2A'], '#4E342E', 31);   // deep greens: the grade lifts them toward lime
+  const canopyTrees: Array<[number, number, number]> = [...COURT_TREE_SPOTS.map(([x, z, s]) => [x, z, s * 1.25] as [number, number, number]), [-16, -30, 1.9], [0, -32, 2.1], [16, -30, 1.8]];
+  plantTrees(scene, holder, 'canopy', canopyTrees, ['#1B5E20', '#2E7D32', '#33691E', '#245C2A'], '#4E342E', 31);   // deep greens: the grade lifts them toward lime
+  if (locationGroundOn()) dressLocationGround(scene, root, 'canopy', canopyTrees);   // depth pass phase 6
   let seed = 23;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   // (the painted mural wall of the first pass is gone — owner, 2026-09-05: cluttered; the trees carry the back line)
@@ -274,6 +281,7 @@ function decorateCanopy(scene: Scene, root: TransformNode): void {
 
 function decorateRooftop(scene: Scene, root: TransformNode): void {
   const holder = new TransformNode('loc_rooftop', scene); holder.parent = root;
+  if (locationGroundOn()) dressLocationGround(scene, root, 'rooftop');   // depth pass phase 6
   const slabMat = new PBRMaterial('loc_rooftop_slab', scene); slabMat.albedoColor = Color3.FromHexString('#2A2731'); slabMat.metallic = 0; slabMat.roughness = 0.9;
   const slab = MeshBuilder.CreateBox('loc_rooftop_slabmesh', { width: 26, height: 1.2, depth: 38 }, scene);
   slab.position.set(0, -0.62, 0); slab.material = slabMat; slab.parent = holder; slab.isPickable = false;
@@ -319,4 +327,213 @@ function decorateRooftop(scene: Scene, root: TransformNode): void {
   const glowR = new SpotLight('loc_rooftop_glow_r', new Vector3(11.5, 4.2, 0), new Vector3(-0.35, -1, 0), Math.PI / 1.6, 1.2, scene);
   for (const l of [glowL, glowR]) { l.diffuse = Color3.FromHexString('#FFC978'); l.specular = Color3.Black(); l.intensity = 260; l.parent = holder; }
   holder.onDisposeObservable.add(() => { glowL.dispose(); glowR.dispose(); slabMat.dispose(); postMat.dispose(); bulbMat.dispose(); wireMat.dispose(); towerMat.dispose(); winTex.dispose(); });
+}
+
+// ── DEPTH PASS phase 6 (lane depth-sets, 2026-11-25; docs/DEPTH-PASS-AUDIT.md finding 4): the other courts stand somewhere ─────
+// Blossom's court dropped straight into the sky with its trees standing on nothing; Canopy's court was one flat blue with plain
+// lines laid on bare ground, no grain, no wear, no edge; the rooftop's court sat edge-on on its slab. With venue.locationGroundV1:
+//  · THE GROUND (Blossom, Canopy): an open disc to the horizon in the colour every other court's surround already takes
+//    (NexusVenue's surround rule: SURROUND_KIND.court, with the shipped asphalt grain the court takes too), turning to the location's own fog
+//    colour toward its rim, so the far ground reads as distance and meets the sky at a horizon. Under Canopy's existing surround.
+//  · THE KERB (Blossom, Canopy, Rooftop): the court set in a concrete kerb a hand high, outside the painted court (no player
+//    reaches it: every hoops mode clamps play inside the court's lines), with a soft dark band where court and ground meet it.
+//  · THE SURFACE: the court's own paint, worn — the shipped asphalt grain under it (detail map), sun-faded patches, rubber scuffs
+//    round the key and the paint chipped off the lines — painted into the court's markings texture in its own colours.
+//  · CONTACT: the trees' trunks, the hoop's stanchion and the rooftop's light posts get GroundDecals footprints (one draw).
+// Venice is untouched (its own set); Orbit keeps its floating court (it is space: art direction). Colours come from palettes the
+// repo ships (no new palette): the ground is SURROUND_KIND.court (#33383f), the kerb the Venice apron's concrete (#B9AFA0).
+
+/** venue.locationGroundV1: 1 = the ground, kerb, worn surface and contact pools above on Blossom, Canopy and the rooftop; 0 = as
+ *  before. `?lookon=locground` / `?lookoff=locground` flip it for one load. */
+export const LOCATION_GROUND_V1 = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
+export function locationGroundOn(): boolean {
+  if (lookFeatureOff('locground')) return false;
+  return feel('venue.locationGroundV1', LOCATION_GROUND_V1) >= 0.5 || lookFeatureOn('locground');
+}
+/** Which locations take which part. Orbit and Venice take none. */
+/** `groundY`: the floor round the kerb (NexusVenue's surround, the rooftop's slab top); `discY`: where the disc lies. */
+export const LOCATION_GROUND: Readonly<Partial<Record<CourtLocationId, { disc: boolean; kerb: boolean; groundY: number; discY: number }>>> = {
+  blossom: { disc: true, kerb: true, groundY: -0.04, discY: -0.04 },   // nothing under it: the disc is its surround, at NexusVenue's height
+  canopy: { disc: true, kerb: true, groundY: -0.04, discY: -0.07 },    // under the surround NexusVenue already lays at −0.04
+  rooftop: { disc: false, kerb: true, groundY: -0.02, discY: 0 },      // on its roof slab: the city drops away past the parapet, as authored
+};
+/** The ground disc's radius (inside the 200 m sky sphere) and the share of it, from the rim in, that turns to the fog colour. */
+export const GROUND_DISC = { radiusM: 185, fadeFrom: 0.3 } as const;
+/** The kerb: across, its top over the court, how far it reaches down (under every location's ground). */
+export const KERB = { widthM: 0.4, topM: 0.08, downM: 0.3 } as const;
+/** The dark bands where the kerb meets the court (inside) and the ground (outside): width, metres, and core darkness. */
+export const KERB_BANDS = { innerM: 0.45, innerDark: 0.3, outerM: 0.6, outerDark: 0.38 } as const;
+/** The court's surround colour and the kerb's concrete (both shipped: venuePropSets SURROUND_KIND.court, the Venice apron). */
+export const GROUND_HEX = '#33383f', KERB_HEX = '#B9AFA0';
+
+/** Pure: the ground disc's colour at a share `t` (0 centre … 1 rim) of its radius — the ground until `fadeFrom` of the way to the
+ *  rim, then easing into the fog colour. */
+export function discTint(t: number, ground: Color3, fog: Color3, fadeFrom: number = GROUND_DISC.fadeFrom): Color3 {
+  const k = Math.max(0, Math.min(1, (t - fadeFrom) / (1 - fadeFrom)));
+  return Color3.Lerp(ground, fog, k * k * (3 - 2 * k));
+}
+
+/** Pure: the kerb's four bars around a court rect [x0, x1] × [z0, z1] (centre x/z, size w/d), corners filled. */
+export function kerbBars(x0: number, x1: number, z0: number, z1: number, w: number = KERB.widthM): Array<{ x: number; z: number; w: number; d: number }> {
+  const W = x1 - x0 + 2 * w, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  return [
+    { x: cx, z: z0 - w / 2, w: W, d: w }, { x: cx, z: z1 + w / 2, w: W, d: w },
+    { x: x0 - w / 2, z: cz, w, d: z1 - z0 }, { x: x1 + w / 2, z: cz, w, d: z1 - z0 },
+  ];
+}
+
+/** A flat mesh of quads (positions y up, uv: u along the quad, v 0 → 1 across it), one draw. */
+function quadsMesh(scene: Scene, name: string, quads: Array<[Vector3, Vector3, Vector3, Vector3]>, colors?: Color4[][]): Mesh {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [], nrm: number[] = [], col: number[] = [];
+  quads.forEach((q, i) => {
+    for (const p of q) { pos.push(p.x, p.y, p.z); nrm.push(0, 1, 0); }
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    if (colors) for (const c of colors[i]) col.push(c.r, c.g, c.b, c.a);
+    const b = i * 4; idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+  });
+  const m = new Mesh(name, scene), vd = new VertexData();
+  vd.positions = pos; vd.indices = idx; vd.uvs = uv; vd.normals = nrm; if (colors) vd.colors = col;
+  vd.applyToMesh(m);
+  return m;
+}
+
+function bandTexture(scene: Scene): DynamicTexture {
+  const tex = new DynamicTexture('loc_kerb_band_tex', { width: 4, height: 64 }, scene, true);
+  const g = tex.getContext() as CanvasRenderingContext2D;
+  const img = g.getImageData?.(0, 0, 4, 64);
+  if (img) {
+    for (let y = 0; y < 64; y++) { const k = y / 63, a = Math.round((1 - k) * (1 - k) * 255); for (let x = 0; x < 4; x++) { const o = (y * 4 + x) * 4; img.data[o] = 0; img.data[o + 1] = 0; img.data[o + 2] = 0; img.data[o + 3] = a; } }
+    g.putImageData(img, 0, 0);
+  }
+  tex.update(false); tex.hasAlpha = true; tex.wrapU = Texture.CLAMP_ADDRESSMODE; tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return tex;
+}
+
+/** The court's paint, worn, in its own colours: sun-faded patches, rubber scuffs round the key, chips off the lines, a few hairline
+ *  cracks. Painted once into the markings texture the court already has (no new texture). Seeded: the same court every load. */
+export function wearCourtPaint(tex: DynamicTexture, seed = 97): boolean {
+  const g = tex.getContext() as CanvasRenderingContext2D;
+  const S = tex.getSize().width;
+  const px = g.getImageData?.(4, 4, 1, 1)?.data;
+  if (!px) return false;
+  const base = `rgb(${px[0]},${px[1]},${px[2]})`;
+  let s = seed >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const gauss = () => (r() + r() + r() - 1.5) / 1.5;
+  for (let i = 0; i < 36; i++) {   // sun-faded and damp-darkened patches, broad and faint
+    const x = r() * S, y = r() * S, rad = S * (0.04 + r() * 0.12), light = r() < 0.6;
+    const gr = g.createRadialGradient(x, y, 1, x, y, rad);
+    gr.addColorStop(0, light ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  for (let i = 0; i < 260; i++) {   // rubber: small dark scuffs, thickest round the key and the elbows (the top of the half court)
+    const x = S / 2 + gauss() * S * 0.32, y = S * 0.22 + Math.abs(gauss()) * S * 0.45, w = 3 + r() * 14, h = 1 + r() * 4;
+    g.save(); g.translate(x, y); g.rotate(r() * Math.PI); g.fillStyle = `rgba(0,0,0,${0.04 + r() * 0.06})`; g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+  }
+  // the paint chipped off the lines: flecks of the court's own colour everywhere (only a line shows them), in four strengths so the
+  // canvas changes state four times, not once a fleck (a phone pays this at load)
+  for (const a of [0.5, 0.65, 0.8, 0.95]) { g.globalAlpha = a; g.fillStyle = base; for (let i = 0; i < 800; i++) g.fillRect(r() * S, r() * S, 1 + r() * 3, 1 + r() * 2); }
+  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 1.2;   // a few hairline cracks
+  for (let i = 0; i < 7; i++) {
+    let x = r() * S, y = r() * S; g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 9; k++) { x += (r() - 0.5) * 60; y += (r() - 0.3) * 50; g.lineTo(x, y); }
+    g.stroke();
+  }
+  tex.update(false);
+  return true;
+}
+
+/** Mount the ground, kerb, worn surface and contact pools for location `id` under the venue root (the location's `decorate`). */
+export function dressLocationGround(scene: Scene, root: TransformNode, id: CourtLocationId, trees: Array<[number, number, number]> = []): TransformNode | null {
+  const want = LOCATION_GROUND[id];
+  const ground = root.getChildMeshes(false).find((m) => m.name === 'venue_ground');
+  if (!want || !ground) return null;
+  const holder = new TransformNode(`loc_${id}_ground`, scene); holder.parent = root;
+  ground.computeWorldMatrix(true);
+  const bb = ground.getBoundingInfo().boundingBox, inv = root.computeWorldMatrix(true).clone().invert();
+  const lo = Vector3.TransformCoordinates(bb.minimumWorld, inv), hi = Vector3.TransformCoordinates(bb.maximumWorld, inv);
+  const [x0, x1, z0, z1] = [lo.x, hi.x, lo.z, hi.z];
+  const env = COURT_LOCATIONS[id].environment;
+  // the surface: the shipped concrete grain over the paint, and the paint worn
+  const gm = ground.material as PBRMaterial | null;
+  if (gm instanceof PBRMaterial) {
+    applyFloorDetailToMesh(scene, ground, { kind: 'asphalt', blend: 0.3 }, [x1 - x0, z1 - z0]);   // the blacktop's grain (the concrete tile's slab seams read as a grid of tiles under the paint)
+    if (gm.albedoTexture instanceof DynamicTexture) wearCourtPaint(gm.albedoTexture);
+  }
+  // the kerb: four bars, one mesh, one draw
+  if (want.kerb) {
+    const bars = kerbBars(x0, x1, z0, z1).map((b, i) => {
+      const box = MeshBuilder.CreateBox(`loc_${id}_kerb_${i}`, { width: b.w, depth: b.d, height: KERB.topM + KERB.downM }, scene);
+      box.position.set(b.x, (KERB.topM - KERB.downM) / 2, b.z); return box;
+    });
+    const kerb = Mesh.MergeMeshes(bars, true, true);
+    if (kerb) {
+      const km = new PBRMaterial(`loc_${id}_kerb_m`, scene); km.albedoColor = Color3.FromHexString(KERB_HEX); km.roughness = 0.92; km.metallic = 0; km.environmentIntensity = 0.35;
+      kerb.name = `loc_${id}_kerb`; kerb.material = km; kerb.parent = holder; kerb.isPickable = false; kerb.receiveShadows = true;
+      holder.onDisposeObservable.add(() => km.dispose());
+    }
+    // the dark bands where the court and the ground meet the kerb (v 0 at the kerb, fading away from it), one mesh
+    const yIn = 0.006, yOut = want.groundY + 0.012, w = KERB.widthM, iw = KERB_BANDS.innerM, ow = KERB_BANDS.outerM;
+    const q: Array<[Vector3, Vector3, Vector3, Vector3]> = [], cols: Color4[][] = [];
+    const band = (a: Vector3, b: Vector3, inward: Vector3, width: number, dark: number) => {
+      q.push([a, b, b.add(inward.scale(width)), a.add(inward.scale(width))]);
+      const c = new Color4(1, 1, 1, dark); cols.push([c, c, c, c]);
+    };
+    const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
+    band(V(x0, yIn, z0), V(x1, yIn, z0), V(0, 0, 1), iw, KERB_BANDS.innerDark); band(V(x1, yIn, z1), V(x0, yIn, z1), V(0, 0, -1), iw, KERB_BANDS.innerDark);
+    band(V(x0, yIn, z1), V(x0, yIn, z0), V(1, 0, 0), iw, KERB_BANDS.innerDark); band(V(x1, yIn, z0), V(x1, yIn, z1), V(-1, 0, 0), iw, KERB_BANDS.innerDark);
+    {
+      const X0 = x0 - w, X1 = x1 + w, Z0 = z0 - w, Z1 = z1 + w;
+      band(V(X1, yOut, Z0), V(X0, yOut, Z0), V(0, 0, -1), ow, KERB_BANDS.outerDark); band(V(X0, yOut, Z1), V(X1, yOut, Z1), V(0, 0, 1), ow, KERB_BANDS.outerDark);
+      band(V(X0, yOut, Z0), V(X0, yOut, Z1), V(-1, 0, 0), ow, KERB_BANDS.outerDark); band(V(X1, yOut, Z1), V(X1, yOut, Z0), V(1, 0, 0), ow, KERB_BANDS.outerDark);
+    }
+    const bands = quadsMesh(scene, `fel_decal_loc_${id}_kerb_band`, q, cols);
+    const bm = new StandardMaterial(`loc_${id}_band_m`, scene);
+    try { bm.diffuseTexture = bandTexture(scene); bm.useAlphaFromDiffuseTexture = true; } catch { bm.alpha = 0.2; }   // a canvas-less runtime (headless)
+    bm.diffuseColor = Color3.Black(); bm.specularColor = Color3.Black(); bm.disableLighting = true; bm.zOffset = -2; bm.backFaceCulling = false;
+    bands.material = bm; bands.hasVertexAlpha = true; bands.parent = holder; bands.isPickable = false;
+    holder.onDisposeObservable.add(() => bm.dispose(true, true));
+  }
+  // the ground: a disc to the horizon, its rim easing into the location's fog colour (vertex colours), the shipped concrete grain
+  if (want.disc) {
+    const R = GROUND_DISC.radiusM, rings = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1], seg = 72;
+    const gc = Color3.FromHexString(GROUND_HEX), fc = Color3.FromHexString(env?.fogColor ?? GROUND_HEX);
+    const pos: number[] = [], uv: number[] = [], col: number[] = [], nrm: number[] = [], idx: number[] = [];
+    rings.forEach((t, ri) => {
+      const n = ri === 0 ? 1 : seg, c = discTint(t, gc, fc);
+      for (let k = 0; k < n; k++) {
+        const a = (k / seg) * Math.PI * 2, x = Math.cos(a) * R * t, z = Math.sin(a) * R * t;
+        pos.push(x, want.discY, z); nrm.push(0, 1, 0); uv.push(x / (2 * R) + 0.5, z / (2 * R) + 0.5); col.push(c.r, c.g, c.b, 1);
+      }
+    });
+    const at = (ri: number, k: number) => (ri === 0 ? 0 : 1 + (ri - 1) * seg + (k % seg));
+    for (let ri = 1; ri < rings.length; ri++) for (let k = 0; k < seg; k++) {
+      if (ri === 1) idx.push(0, at(1, k + 1), at(1, k));
+      else idx.push(at(ri - 1, k), at(ri - 1, k + 1), at(ri, k + 1), at(ri - 1, k), at(ri, k + 1), at(ri, k));
+    }
+    const disc = new Mesh(`loc_${id}_ground_disc`, scene), vd = new VertexData();
+    vd.positions = pos; vd.indices = idx; vd.uvs = uv; vd.colors = col; vd.normals = nrm; vd.applyToMesh(disc);
+    const dm = new PBRMaterial(`loc_${id}_ground_m`, scene); dm.albedoColor = Color3.White(); dm.roughness = 1; dm.metallic = 0; dm.environmentIntensity = 0.35;
+    dm.backFaceCulling = false;   // a floor seen from above only; the ring's winding is not worth a sign error
+    disc.material = dm; disc.parent = holder; disc.isPickable = false; disc.receiveShadows = true;
+    applyFloorDetailToMesh(scene, disc, { kind: 'asphalt', blend: 0.5 }, [2 * R, 2 * R]);   // the court's grain too: one painted detail map per scene, not two
+    holder.onDisposeObservable.add(() => dm.dispose());
+  }
+  // contact: the trees' trunks, the hoops' stanchions, the rooftop's light posts — one draw
+  const feet: Footprint[] = trees.map(([x, z, s]) => ({ x, z, w: 0.36 * s, d: 0.36 * s, dark: 0.45, y: want.groundY }));
+  for (const n of root.getChildTransformNodes(false)) {
+    if (!n.name.startsWith('prop_hoop_')) continue;
+    const p = Vector3.TransformCoordinates(new Vector3(0, 0, -0.5), n.computeWorldMatrix(true).multiply(inv));   // the scanned stanchion ~0.5 m behind the procedural pole's spot
+    feet.push({ x: p.x, z: p.z, w: 0.35, d: 0.35, dark: 0.5 });
+  }
+  // the spec's lamps, where no kit replaces them (a location with a kit hides its plain lamps as stubs once the kit lands)
+  if (!COURT_LOCATIONS[id].propSet) for (const n of root.getChildTransformNodes(false)) {
+    if (!n.name.startsWith('prop_lamp_')) continue;
+    const p = Vector3.TransformCoordinates(Vector3.Zero(), n.computeWorldMatrix(true).multiply(inv));
+    feet.push({ x: p.x, z: p.z, w: 0.12, d: 0.12, dark: 0.5, y: want.groundY });
+  }
+  if (id === 'rooftop') for (const x of [-11.5, 11.5]) for (const z of [-15, -7.5, 0, 7.5, 15]) feet.push({ x, z, w: 0.12, d: 0.12, dark: 0.45 });
+  mountFootprints(scene, feet, holder);
+  console.info(`[FEL-DEPTH] ${id}: ground ${want.disc ? 'disc' : 'none'}, kerb ${want.kerb ? 'on' : 'off'}, court worn, ${feet.length} contact pools`);
+  return holder;
 }

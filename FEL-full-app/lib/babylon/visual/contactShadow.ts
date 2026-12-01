@@ -56,14 +56,16 @@ interface Pool {
 // for depth, and the ones that lost left dark wedges radiating from the feet (the audit's "four-pointed star", which it put down to
 // the phone's shadow map: the high tier, with no phone map, draws it too). `look.discOverCourt` (0 = today) draws the disc with a
 // polygon offset (DISC_Z_OFFSET, as the ground decals do), so it always lies over a floor it shares a plane with. Every tier.
-/** look.discOverCourt's shipped value: 0 = today (the disc can z-fight a floor drawn in its plane). */
-export const DISC_OVER_COURT = 0;
+/** look.discOverCourt's shipped value: 1 = ON (depth pass phase 1, measured 2026-12-01: the star gone on the phone and the high tier);
+ *  0 = as before 2026-12-01 (the disc can z-fight a floor drawn in its plane). */
+export const DISC_OVER_COURT = 1;
 /** The disc's depth offset with look.discOverCourt on (Babylon material zOffset: polygon offset units, toward the camera). */
 export const DISC_Z_OFFSET = -2;
 const discOverCourt = (): boolean => (urlLook('look.discOverCourt') ?? feel('look.discOverCourt', DISC_OVER_COURT)) >= 0.5;
 
-/** look.phoneFeetPool's shipped value: 0 = today's disc (see FEEL-PANEL.md for the measured candidate). */
-export const PHONE_FEET_POOL = 0;
+/** look.phoneFeetPool's shipped value: 0.6 = ON (depth pass phase 1, measured 2026-12-01: every player in a pool on the upright phone,
+ *  no added draw); 0 = the faint round disc as before 2026-12-01. */
+export const PHONE_FEET_POOL = 0.6;
 /** The pool's alpha profile across its radius r (0 centre .. 1 rim): (1 - r^2)^POOL_PROFILE — a flat core, a soft rim. */
 export const POOL_PROFILE = 1.6;
 /** The most the pool stretches along the sun (a grazing sun), and how far its centre leans away from the sun (× the stretch). */

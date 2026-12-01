@@ -1318,6 +1318,18 @@ Group "Screens · phone". NEW switches, each **1 = on, 0 = today's screen exactl
 | `ui.touchTargets44` | 1 | 0 | Phase 6. On a touch screen the Venice first-visit hint takes the walk-up card's slot under the mini-map, clear of the deck's DASH and JUMP (it ran under them, and DASH covered its "Got it"); the dunk's MIX / MC / CC chips, the story dialogue's SKIP and its choices, and `/workout`'s two tick lines each get a tap box of at least 44 px, with the same look and the same words. 0: each screen as before. (`lib/ui/touchTargets.ts`) |
 | `try.prefetchDunk` | **0** (ships off) | 0 | Phase 2. Measured on the rig (phone tier, a 10 s typing pause): birth date to TAP TO START 28.2 s median off, 24.7 s on (about 12 %, against the tennis control about 3 %), short of the plan's 25 % bar, and the early code load held the main thread 1.2-1.75 s while the visitor typed; so it ships off. On a real phone network the download half should matter more (not measured). While a first-time guest gives `/try`'s birth date, the dunk stage's code chunk and the first static files the dunk asks for are fetched into the browser cache (GETs of public files, no cookies, no body, no query: nothing about the visitor; the answer still gates every request that carries data). 0: nothing is requested before the answer, as before. `/try` is for signed-out visitors, so the panel never opens there: this is the shipped value, changed by a commit. (`lib/try/prefetchDunk.ts`) |
 
+## depth-screens, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." … "Meaning visually."; docs/DEPTH-PASS-AUDIT.md lane S, phases 9 and 10)
+
+Group "Screens · phone". NEW knobs with three steps each, **0 = today's screen exactly** (tests pin every step). Not play pages, so
+the panel cannot change them: the shipped value, changed by a commit. No existing tuned number moved. Measured on the rig with one
+production build per step, served side by side and taken in turn (`scripts/probes/depth-screens/screens.mts`, `run-hold.sh`).
+
+| Knob | Default | Restores the old behaviour at | What it does |
+|---|---|---|---|
+| `ui.menuDepthV1` | 1 (the measured flip, its own commit after the lane landed with every knob off) | 0 | Phase 9. **1:** each game row on the Play shelf carries its venue's picture under its icon, washed in the mode's colour (19 of the 34 rows: the venue pictures the page's own venue strip shows, and the hero's picture for Flight Night; the other 15 keep the tinted tile and are on the owner's art list), and the rows sit on the shipped raised surface (`--fel-elev-1`, `--fel-highlight`, `--fel-shadow-lift`). Only an open family draws its pictures. Phone tier (390 × 844, DPR 3, CPU 4×), 3 runs a side, sides taken in turn: /play first paint median 1368 ms at 0 against 1024 ms at 1 (the home page control 524 against 588 ms in the same runs: the noise is larger than any change); layout shift 0.0008 on both; a touch fling's frames p95 16.8 ms on both, frames over 50 ms 2-6 at 0 and 4-7 at 1 of ~430. **2 (ships off, the owner's look call):** and the tab's hero picture carries on behind the list (/play, Train, Profile), dimmed and blurred, drifting slower than the scroll on a scroll timeline (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice; drawn after mount, so it costs nothing at first paint): measured as clean as 1 (first paint median 1104 ms, frames p95 16.8 ms). (`lib/ui/depthScreens.ts`, `components/shell/{play-shelf,tab-page,menu-backdrop}.tsx`, `app/theme.css`) |
+| `ui.cardDepthV1` | **0** (ships off) | 0 | Phase 10. **1:** the start card's picture (the same drawn venue art) becomes its own layer with a vignette over it, so the title and panels sit above the place; the matchup and controls panels lifted with the shipped tokens (`--fel-highlight`, `--fel-shadow-pop`); the picture drifts slowly (a 22 s push-in and pan) only once READY is up, never while the game loads, and is still under reduced motion. The place loading card (Venice, the Coast, the arena) gets the same layers, held still. The results card's panel is lit from above (a faint sheen and the top highlight) with a deeper drop. Phone tier, 3 runs a side, time to READY: 1v1 median 51.0 s at 0 against 49.4 s at 1, tennis 22.4 against 21.9 s; layout shift unchanged (1v1 ~0.007, tennis ~0.02 on both). A first build that drifted the picture during the load cost tennis 27 % of its time to READY (22.2 to 28.3 s, 3 of 3 runs): hence still until READY. **Ships off:** clean, but at phone size the change is subtle on the loading cards and close to invisible on the results card (the panel fills the screen). **2 (the owner's look call):** the start card's picture is the venue's photograph where the repo ships one (`public/venues`: Venice for the hoops at Venice and the Venice place card, the tennis court, the skatepark, the slope, the surf break, the links, the ballpark, the stadium, the dojo); the clear visual gain of the phase. Not timed (a 100-180 KB picture loads during the game's load). (`lib/ui/depthScreens.ts`, `components/games/{boot-splash,place-loading-card}.tsx`, `components/games/end-screen/end-screen.tsx`, `app/theme.css`) |
+| `ui.courtHeaderName` | 1 | 0 | Handed over by lane V (2026-12-01). The hoops game header said "Venice Beach Court" on every court; Ones, Threes, Flight Night, Prove It and Downtown are built on the court picked (`?location=` or the remembered pick), and the header now names it (Venice still reads "Venice Beach Court"; every other mode prints its loader's venue as before). Read after mount, so the first paint is unchanged. Measured on one production build (`screens.mts --job=header`): 40 of 40 headers right across the five courts on 1v1, Blossom on 3-Point and tennis as the control, at 390 × 844, 1280 × 720 and the phone tier, 2 runs each (a third was cut by the hold's time limit); layout shift on Canopy, Blossom and Rooftop the same as on Venice, where the text does not change (phone 0.005-0.011, desktop 0.018-0.021). (`lib/ui/courtHeader.ts`, `components/games/game-shell.tsx`) |
+
 ## look-screens, 2026-11-24 (owner: "Let's do a pass where we improve how things look."; docs/LOOK-PASS-AUDIT.md lane A, phases A1–A3)
 
 Group "Screens · phone". NEW switches, each **1 = on, 0 = today's screen exactly** unless the row says it ships off (tests pin both ends).
@@ -1364,6 +1376,8 @@ ON because the arena is a new place the owner asked for; each restores today at 
 | `arena.downSec` | 1.3 s | — | Out of the play after a knockdown, the 0.45 s get-up included. |
 | `arena.soccer` | **1** | 0 = no Soccer tab (the arena as before; `/play/soccer` is never touched) | Plan §9: soccer 1v1 in the arena's cage, first to 5, on real ball physics: the shipped `SoccerBall` drag and Magnus curl as Havok forces, posts and bar as capsules, the net a drag volume, a swept goal-line sensor; touches for the dribble, a foot-first tackle, hold-and-release strikes whose contact quality is the ball's distance from the foot. |
 | `arena.setV1` | **0 (OFF)** | 0 = the court alone (today's look exactly: `arenaCourt` mounts nothing) | Look pass (LOOK-PASS-AUDIT finding 12, "a court in a void"): the shipped streetball cage (`court/streetballDressing.ts`: posts and rail, four lamp poles, benches; the wire and graffiti walls on desktop) round the arena court and a matte apron to the horizon; the 3-point contest gets the apron only (its racks stand at the fence line). No new art. OFF: it turns the arena's own lab-court look into the 3v3's streetball yard, an art-direction call for the owner (A/B sheets in the lane report). Cost on the phone profile: +9 / +5 / +1 draws (1v1 / 3v3 / contest), no new textures. |
+| `arena.horizonV1` | **0 (OFF)** | 0 = nothing past the walls (today's look exactly: no ring, no floor) | Depth pass phase 7 (DEPTH-PASS-AUDIT finding 5, lane depth-world): the horizon band of a shipped baked backdrop photo (`public/backdrops/baked`: 1 `stadium.jpg`, 2 `ocean.jpg` the coast and its far city, 3 `links.jpg`) stood on a ring 120 m out (`arena/arenaHorizon.ts`), its top faded into the sky the harness already draws, and an unlit floor in the photo's own foot colour from the court to the ring's foot (none when `arena.setV1` / `arena.soccerApron` lay their own apron). Both take the mood's aerial haze (`scene/Atmosphere.ts`, ~15 % at the ring). All four sports. No new art. OFF: which picture stands behind the arena is the owner's call (A/B sheets in the lane report). Cost: 2 draws, one 1024 × 256 texture, one 63–140 kB jpg. Measured (lane report; the esbuild page, `?perf=off`, seed 7, upright phone, 3 runs a side): meshes +2, textures +6 (with `arena.materialsV1`); time to playing 11.5 / 17.8 / 19.2 → 12.1 / 18.3 / 20.2 s on the 1v1, 8.7 / 12.4 / 12.7 → 10.0 / 15.5 / 14.2 s on the 3-point (the jpg and the floor's grain are painted at load: +0.5 to +3 s, not inside the 10 % load bar on every mode). The phone tier's frame p95 with it ON: **not measured** (the OFF side: arena 62 / 84 ms against tennis 79 / 99 ms in the same holds). |
+| `arena.materialsV1` | **0 (OFF)** | 0 = the pale slab board with the wire square, the pale translucent net panels, the flat pitch and court (today exactly) | Depth pass phase 7: the backboard as see-through glass (alpha 0.16 against the slab's 0.42, both faces) with a painted border and shooter's square (one merged mesh, 2 in lines), the soccer goals' nets as a cord lattice (NetKit's painted-grid pattern in white, 12 cm cells, one material for both goals), the pitch with the shipped grass detail map (`groundTextures` 'pitch' preset) and the court with the light hard-court grain. No new art. |
 | `arena.soccer3v3` | **0 (OFF)** | 0 = the Soccer tab plays the 1v1 (slice 1, exactly) | Plan §9 slice 2: the Soccer tab plays 3v3 with keepers (`PhysicsArenaSoccer3v3Mode.ts`): three outfielders and a keeper a side, first to 5. A keeper is a body and two gloved physics hands (13 cm); a save is the contact (where the ball goes is where the glove sends it); he reads a shot after the tier's reaction with the tier's misread, and his dive accelerates (½·a·τ², a = 10 m/s²) within 0.9 m of his chest; a slow ball at his hands is held and thrown out. A (J) passes to the team-mate the stick points at, Y (I) calls for the ball, L1 (Q) switches player; the control follows the ball when your side loses it. Its games are not posted yet (its XP is a later step). OFF: the owner's feel test first (the AI match's goal rate and the keeper), and its phone cost (the arena's heaviest mode: plan §9 slice 2). |
 | `arena.soccerApron` | **0 (OFF)** | 0 = the pitch alone (the dark floor ends a few metres past the boards) | Plan §9 slice 2: a matte, unfogged floor (320 m square, the arena look pass's apron colour) under the soccer pitch to the horizon, so the boards do not stand on the edge of a void. No new art. OFF: in landscape it fills the void past the boards, but upright and sideways it lays a dark slab over the low sunset up to a hard horizon line, a palette call for the owner (A/B pictures in plan §9 and the lane report). Cost: +1 draw, +1 mesh, inside the noise. |
 | `arena.bodyLod` | **0 (OFF)** | 0 = every body inked and casting, as before | Plan §9 slice 2 (phone tier only): a soccer 3v3 body more than 14 m from the camera draws no ink contour, and only the player's man, the 3 bodies nearest the ball and the bodies within 14 m of the camera cast the sun's shadow (every body keeps its contact shadow); no render list is touched (no body merge dissolves, no shadow-cache re-bake). Draws 201 → 131. OFF: on the phone rig it does not move the frame (the 3v3's frame is its skinned vertices, not its draws); a real device may differ. |
@@ -1613,3 +1627,205 @@ Measured (`scripts/probes/hoops-calls/pass-variants.mts`, the real slot, reader 
 
 Not built: the AI's passes stay as today (chest swings and the auto pick); a remote human's passes online (`net.remoteOffence`) are
 press edges only and stay today's pass. 1v1 has no pass.
+
+## owner-calls, 2026-12-01 (the owner's answers to the 50 open calls; docs/OWNER-DECISIONS.md 2026-12-01)
+
+The owner turned these switches on. Each shipped constant changed in its `source` file and the catalogue's `def` with it; **this table
+overrides the "ships OFF" / "**0**" wording in the entries above for these knobs.** Each knob's other end still restores the old
+behaviour exactly (the tests set it and check).
+
+| Knob | Was | Now | Note |
+|---|---|---|---|
+| `look.phoneAA` | 0 | **1** | FXAA at every phone screen density (`?aa=0` still turns it off for one load) |
+| `coast.oceanSurface` | 0 | **1** | |
+| `story.worldDressed` | 0 | **1** | the story's phone row raised with it (below) |
+| `story.gradeV2` | 0 | **1** | |
+| `kit.layerGap` | 0 | **0.006** m | 6 mm; it missed the 10.1a bar by noise-level margins (KIT-FIT-PLAN §14) |
+| `look.bodyFormLight` | 0 | **0.3** | against the coordinator's recommendation (keep off): the owner's call |
+| `look.phoneSkySoft` | 0 | **1** | |
+| `venue.courtDetailV2` | 0 | **1** | |
+| `crowd.varietyV2` | 0 | **1** | |
+| `hoops.threeVThreeCam` | 0 | **1** | |
+| `ui.firstRunCard` | 0 | **1** | its first-paint cost on the rig was over the 10 % bar (median 24 %) |
+| `ui.deckFadeOverBody` | 1 | **0.5** | against the recommendation (keep off). `assumption:` 0.5, the opacity LOOK-PASS-AUDIT A2 named |
+| `try.prefetchDunk` | 0 | **1** | the measured cut was about 12 % |
+| `perf.poseClipFast`, `perf.onlookerClipsOnly` | 0 | **1** | |
+| `hoops.aiShotIqOn` | 0 | **1** | |
+| `hoops.screenerRollOn`, `hoops.rollScoreOn` | 0 | **1** | |
+| `hoops.pnrCoverageOn` | 0 | **1** | against the recommendation (keep off) |
+| `hoops.contactVoiceOn` | 0 | **1** | |
+| `hoops.driveByHandOn`, `hoops.spinShotCutsHalf` | 0 | **1** | |
+| `net.remoteOffence` | 0 | **1** | **turned on untested by the owner's choice: the two-phone check has still not been done** |
+| `venue.propFootprints`, `venue.locationGroundV1` | 0 | **1** | flipped once PR #726 landed |
+
+Not flipped here: `arena.teamRings`, `arena.physicsHands`, `arena.fouls`, `arena.knockdowns`, `arena.setV1`, `arena.soccerApron` (their
+constants are in `lib/babylon/arena/arenaConfig.ts`, another lane's file while it runs: they follow when it lands); `arena.xpOn` (the
+client knob is already 1; paying is the server's `ARENA_XP_ENABLED`, an environment value on the deployed server); `arena.soccer3v3`
+stays 0 (lighter models first).
+
+**The story's phone row, raised (owner: "raise the budget").** `lib/babylon/config/mobileBudget.json` `adventure-story`: draws 64 → **82**,
+active meshes 23 → **52** (measured and budget alike: the worst dressed World 1 frame on record, look-world's 2026-11-24 run; this lane's
+3 runs read 73 / 65 / 65 draws and 28 / 28 / 17 meshes). No headroom on top: the smallest raise that fits. Texture MB, bodies and particles
+unchanged (texture memory in World 1 rose 22 → 25 MB on the sweep's formula).
+
+**What it costs, measured** (`scripts/probes/owner-calls/cost-rig.mts`, phone tier: 390 × 844, DPR 3, touch, CPU 4×, `?perf=off`, 3 runs a
+side, every flipped knob at its old value against every one at its new value; tennis, the control, in the same hold). SwiftShader draws on a
+shared CPU, so frame times are a comparison, not a phone's.
+- **Story, World 1 (resumed at the rail run):** load 18.8 / 21.4 / 22.8 → 20.7 / 21.8 / 23.7 s (within noise). Frame p95 in play
+  1,333 / 1,683 / 1,300 → 2,617 / 2,033 / 2,000 ms (worse, about +50 % on the median); in free control 1,567 / 750 / 1,667 →
+  1,567 / 1,217 / 1,683 ms (within noise). Real draws a frame, median 46 / 46 / 47 → 55 / 56 / 55, worst 55 / 62 / 55 → 73 / 65 / 65.
+- **Tennis, the control:** load 29.3 / 25.8 / 33.4 → 28.9 / 30.0 / 32.8 s; frame p95 4,333 / 2,217 / 3,466 → 5,633 / 2,383 / 3,117 ms
+  (its own spread is wider than the story's change). Its draws: worst 97 → 98 (the FXAA pass); GPU memory readout 82 → 92 MB (the FXAA
+  target).
+- **3v3** (a second hold, the same profile; tennis again the control): load 86.9 / 88.4 / 83.7 → **60.0 / 63.1 / 61.5 s (about 29 %
+  faster: the two load switches)**. Frame p95 1,883 / 3,950 / 3,400 → 2,367 / 3,071 / 2,275 ms (within its own spread). Real draws a frame,
+  median 125 / 125 / 123 → **187 / 183 / 183 (about +48 %)**, worst 194 / 172 / 171 → 242 / 243 / 242; active meshes 54–63 → 72–74.
+  `assumption:` most of the extra draws are the high 3v3 camera, which keeps the whole court, set and crowd in view (not bisected). The 3v3's
+  row in `mobileBudget.json` (208 draws, measured by `_perf-sweep.mts`, a different count) should be re-measured with that probe before a
+  release: a finding, not a failure today.
+- **Physics Arena 3v3, with the owner's arena picks on through the panel** (set, fouls, knockdowns, team rings, physics hands; not yet
+  shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); frame p95 1,850 / 1,833 / 2,100 → 2,550 / 4,117 / 3,017 ms
+  (worse, beyond its own spread); draws median 106 → 114, worst 127 → 139. Tennis in the same hold: p95 3,033 / 2,450 / 2,617 →
+  3,317 / 3,433 / 5,033 ms, so part of that is the box.
+
+## sanctuary, 2026-11-25 (owner: "Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster partner experience"; docs/SANCTUARY-PLAN.md; the owner has not felt these yet)
+
+Group **Sanctuary**. The partner's home garden, `/play/sanctuary` (unlisted). All new numbers; no shipped number is changed.
+
+- `sanctuary.residentsOn` 1 (`lib/sanctuary/knobs.ts`): the two species you did not pick live in the garden as hatchlings. 0 = your
+  partner (and the Coast creatures you met) only.
+- `sanctuary.noticeM` 7 m (`lib/sanctuary/life.ts`): a creature this near notices you ("!"); one that likes you runs over and hops,
+  a shy one watches ("?"). Your partner always greets you when you arrive.
+- `sanctuary.careOn` 1: the care card (pet, play, feed), fruit on the trees, and mood, fullness and hearts saved as story flags in the
+  Adventure save on this device. 0 = the garden of slice 1 (no care, no basket).
+- `sanctuary.careR` 2.8 m: the card shows for the nearest creature within this distance.
+- `sanctuary.fruitRegrowSec` 45 s: a picked fruit grows back on its tree (three a tree).
+- `sanctuary.basketMax` 6: the most fruit you carry, all kinds together.
+
+The care rules themselves are constants in `lib/sanctuary/care.ts` (a fruit fills 30 of 100 and the belly empties over 3 hours;
+mood drifts back to 55 at 12 an hour; hearts only grow, one per 20 affinity, at most 12 affinity a day), tested as a set.
+
+Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
+
+- `sanctuary.growthLookOn` 1: from stage 1 the partner's garden body shows the line its training leans to — War (strength, power):
+  horns and mass; Swift (speed, agility): longer legs and ears, bigger wings; Sage (the rest): a glowing crest — and the card names
+  it. The line is the Evolution Colosseum's own rule on what the partner has gained over its species' start. 0 = no marks.
+- `sanctuary.careTrainOn` **0 (owner call)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
+  blue board, gold precision, play court, a pet rhythm at half), at most 7 training XP a day: stage 1 in about four days of care,
+  stage 2 in about a week more. Each species takes to some of these only (a pup cares little for blue fruit).
+- `sanctuary.careTrainScale` 1: one care action as a fraction of a full Garden session (the Adventure's per-hit scale is 0.1).
+- `sanctuary.careBondOn` **0 (owner call)**: each care action raises the bond by 0.5, at most 2 a day.
+
+Slice 4, make it yours (`lib/sanctuary/custom.ts`):
+
+- `sanctuary.renameOn` 1: the partner card opens from your partner's care card (species, stage, line, bond, top three stats, days
+  together); a new name goes through the picker's own name check. Tints and accessories: below.
+- `sanctuary.tintOn` **0 (owner call)** and `sanctuary.accessoriesOn` **0 (owner call)**: the partner's chosen tint (four
+  placeholders) and accessory (scarf, bow, cap, bell on simple shapes), each opened by hearts only. The picker for them on the card
+  comes with the owner's palette; until then the look is set only through the save.
+
+## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
+
+Group **Coast · zone**. Both NEW and OFF; nothing outside `/play/venice` and `/play/coast` reads them; no shipped number moved.
+- `venue.hubMidgroundV1` **0** (`lib/adventure/venice/midground.ts` `HUB_MIDGROUND_V1`, mounted by one line in `VeniceHubMode.load`): eight
+  planter islands on the open concrete east of the courts (a Kenney planter with a short palm and a bush each side, in the colours the
+  shipped Venice court set gives the kit), off every walk the hub routes (the corridors at x -46 / -6, the gap at z -69, the arrival
+  spot; a test walks every probe route past them) and solid when the hub's solids are on, a soft footprint under each; two market tents
+  on desktop and high. Each model is one thin-instanced draw. 0 = the open square, as before.
+- `look.zoneHaze` **0** (`lib/adventure/zoneHaze.ts` `ZONE_HAZE`, one line in each zone's `load`): the rig's own aerial haze
+  (`scene/Atmosphere.ts`, read, never edited) thickened on these two zones, same colour: half gone at 110 m on the hub and 80 m on the
+  Coast instead of 244 / 296 m, so the courts across the square and the island across the water sit back. 0..1 blends. A density
+  only: no shader change, every tier. 0 = the mood's haze, as before.
+- **Measured (lane report, 2026-11-25):** upright phone, the esbuild page, `?perf=off`, seed 7, 3 runs a side. Hub: meshes 168 → 173,
+  textures 71 → 73 (the planter's colour map and the footprint); time to playing 11.8 / 14.9 / 22.6 → 10.4 / 16.3 / 16.8 s. Coast: no mesh
+  or texture added; 9.6 / 15.9 / 16.0 → 9.2 / 14.7 / 16.4 s. At strength 1 the Coast's island fades most of the way into the sky (the lane
+  suggests the owner try 0.5). The phone tier's frame p95 with them ON: **not measured** (the OFF side: hub 100 / 79 ms against tennis
+  79 / 99 ms in the same holds).
+
+
+## depth-sets, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." then "Meaning visually."; docs/DEPTH-PASS-AUDIT.md phases 5-6)
+
+NEW switches, each **0 = today's look exactly** (tests pin the off value and the source lines each gates). No existing tuned number
+moved; no camera, no light, no shadow-rig setting (lane L's) touched. Each is read once, when a game loads. Measured on the hoops-gap
+static rig (`scripts/probes/depth-sets/sets-rig.mts`: the real modes through runMode, the same bundle with the knob off and on, seeded,
+`?perf=off`; the phone check through `scripts/probes/hoops-gap/perf.mjs`, 390x844 DPR 3, touch, CPU 4x, tennis as the control).
+
+- `venue.propFootprints` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `PROP_FOOTPRINTS_ON`, drawn by `visual/GroundDecals.ts`
+  `mountFootprints`, sized by `visual/venuePropSets.ts` `PROP_FOOTPRINTS`; URL `?lookon=footprints` / `?lookoff=footprints`): **the
+  Venice hoops set stands on its ground** (phase 5, finding 2). A soft dark pool at the foot of every standing thing on the set — the
+  lamp posts, flags, market tents (the shade under the canopy), the parked bus and sedan, every baked palm's trunk, the boardwalk row's
+  shop fronts (the shade under their awnings) and stalls, the sign posts, both hoops' stanchions and the spec's kept lamps — sized
+  from each model's measured base, every tier, ONE draw for all of them (thin instances), unlit black with the pool in its alpha, out of
+  the shadow map. Kit bases are in VenueProps' frame, not the file's: a two-primitive glTF mesh loads as children of its node, so
+  Kenney's racing kit's node offset (−0.35, −0.65) is dropped and a lamp post stands on its placement's origin (measured on the rig).
+- `venue.veniceTrunkShadows` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `VENICE_TRUNK_SHADOWS`): **desktop and high only**:
+  every baked palm's trunk casts into the cascades, the far rows too (today: the hero palms whole, the near rows' trunks). Phones never
+  (a pure test: `trunkShadowsFor('mobile', 1)` is false), so phone frames are identical.
+- `venue.locationGroundV1` (group "Look · venues"; `nexus/courtLocations.ts` `LOCATION_GROUND_V1`, `dressLocationGround`; URL
+  `?lookon=locground` / `?lookoff=locground`): **the other courts stand somewhere** (phase 6, finding 4). Blossom and Canopy: an open
+  ground disc to the horizon (185 m) in the colour every other court's surround already takes (`SURROUND_KIND.court` #33383f, the
+  shipped asphalt grain), turning to the location's own fog colour toward its rim. Blossom, Canopy and the rooftop: the court set in a
+  concrete kerb a hand high (0.4 m wide, 8 cm over the court, the Venice apron's #B9AFA0) outside the painted court where no player
+  reaches, with a soft dark band where court and ground meet it; the court's paint worn in its own colours (the shipped asphalt grain
+  under it, sun-faded patches, rubber scuffs round the key, chips off the lines, hairline cracks — painted into the court's existing
+  markings texture, no new texture); contact pools under the trees, the hoop's stanchion, Blossom's lamps and the rooftop's light posts.
+  Venice and Orbit untouched.
+
+## depth-light, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." / "Meaning visually."; docs/DEPTH-PASS-AUDIT.md lane L, phases 1–4; the owner has not seen these yet)
+
+NEW switches, group "Look · light and shadow", each **0 = today's look exactly** (tests pin every off value:
+`lib/babylon/scene/depthLight.test.ts`, `bodyFill.test.ts`, `contactShadow.test.ts`, `phoneCasters.test.ts`, `knobs.test.ts`). No existing
+tuned number moved (moods.ts, the per-mood KICKER, the cascade bias, the phone blur and darkness are untouched). Each is read once, when a
+game loads, and each also takes a one-load URL value, `?look.<name>=<value>` (e.g. `?look.phoneFeetPool=0.6`), so the owner can A/B on a
+phone without the panel (`scene/QualityTier.ts` `urlLook`). Pictures and readouts: session scratch `depth-light/`; probes
+`scripts/probes/depth-light/` (a static esbuild rig of the real modes for exploration: `explore.sh` + `look.mts`; the production rig:
+`hold.sh` + `light-walk.mts`, the audit's walk with `--q=` and a phone-perf mode).
+
+**Phase 1 — players stand on the court on a phone.**
+**ON since 2026-12-01: `look.discOverCourt` 1 and `look.phoneFeetPool` 0.6** (they passed DEPTH-PASS-AUDIT §4; both still go back to
+today's look at 0). Pictures, the production build (every-screen rig, upright phone, `?perf=off`, same moment): scratch
+`depth-light/depth-light-p1-1v1-before-after.jpg` and `depth-light-p1-dunk-before-after.jpg` (the star gone, both players in a pool);
+3 runs a side on the static rig: `x1/crop-p1.jpg`, `x5/`. Phone cost (390x844 DPR 3, CPU 4x, `scripts/probes/hoops-gap/perf.mjs` through
+`depth-light/perf-hold.sh`, 3 runs a side + tennis): 1v1 frame p95 105.6 -> 101.3 ms (medians; runs 135.7/105.6/103.0 -> 101.3/116.8/98.9;
+tennis 57.5/38.3/48.1, a 19 ms spread), time to first play frame 47.7 -> 50.5 s (+6 %), draws 87 -> 87 and meshes 54 -> 54 (the pool is
+the same one instanced draw). The production PERF readout (1 round) agreed on draws and was too noisy on software GL to read frame time.
+The production build was OOM-killed three times on the shared box before cpu-run's slots were held for it (see LANES.md).
+
+- `look.discOverCourt` **1** (`visual/contactShadow.ts` `DISC_OVER_COURT`; every tier): the contact disc drawn with a polygon offset
+  (`DISC_Z_OFFSET` -2, as the ground decals do). **What the "four-pointed star" under the shoes really is:** the Venice street court is
+  painted on a plane at y 0.02 (`nexus/veniceBoardwalk.ts` `mountStreetCourt`) and the contact disc lies at the floor + 0.02 — the same
+  plane. Its 24 fan triangles fight the court for depth and the losers leave dark wedges radiating from the feet. It is on the high tier too
+  (no phone shadow map there), so the audit's assumption (the phone map's ESM) was wrong. With the switch on the wedges are gone on the
+  phone and the high tier alike (scratch `depth-light/x0/crop-feet.jpg`, `x1/crop-high-star.jpg`, `x1/crop-p1.jpg`).
+- `look.phoneFeetPool` **0.6** (`visual/contactShadow.ts` `PHONE_FEET_POOL`; phones only, the one pooled disc draw): the disc becomes a
+  soft dark pool — the value is its centre darkness (today's disc is 0.38 with a (1 - r)^1.5 falloff that averages to a few percent and does
+  not read on a bright court); a flatter core (`POOL_PROFILE` 1.6), stretched along the sun's ground direction by how low the sun is (up to
+  `POOL_MAX_STRETCH` 1.8) and leaning away from it (`POOL_LEAN` 0.18). Fades with height as before. Desktop and high keep their disc per
+  body. Explored at 0.5, 0.6, 0.7 (scratch `x1/crop-p1.jpg`): 0.5 already grounds both players; 0.7 is a heavy pool; 0.6 is the candidate.
+- `look.phoneShadowFit` **0** (`scene/phoneCasters.ts` `PHONE_SHADOW_FIT`, metres) and `look.phoneShadowDepth` **0**
+  (`PHONE_SHADOW_DEPTH`): the phone's 512 map spent on the play area (casters past N metres stop casting, still receive) and given its
+  casters' own depth range instead of the camera's 10 km. Explored at 18 m (+ depth): **no visible change** at play distance once the disc
+  is fixed (the star was never the map). Built, tested, left OFF; not proposed.
+
+**Phase 2 — bodies with a light side and a dark side.** `look.bodyFormLight` **0** (`scene/bodyFill.ts` `BODY_FORM_LIGHT`; every tier):
+the players (skinned meshes only) leave the scene's hemisphere for their own copy at this share of it, their PBR materials' image light
+(`environmentIntensity`) takes the same share (an existing uniform: no new material, no recompile; restored on dispose), and the rim light
+grows ×(1 + 0.8 × how much of the bodies' backs the camera sees) (`KickerLight.ts` `KICKER_BACK_GAIN`). Measured first with the hemisphere
+alone: it barely moves a body (the image light is most of the fill). The three-way A/B, today / 0.6 / 0.3 (scratch
+`x4/crop-body-dunk.jpg`, `x4/crop-body-1v1.jpg`): 0.6 is a slight change; 0.3 gives a visible lit side and shaded side on the rival and
+a deeper neck and arms on the Dunk hero, and it also reads darker overall — **skin included**. Different, not plainly better, and close to
+mood: **the owner's call; ships OFF.**
+
+**Phase 3 — reflections of the real place.** `look.venueProbeTiers` **0** (`scene/QualityTier.ts` `VENUE_PROBE_TIERS`: 0 high only as
+today, 1 + desktop, 2 + phones at 128 px) and `look.glossyCourtOnes` **0** (`scene/GlossyFloor.ts` `GLOSSY_COURT_ONES`: the Dunk's court
+mirror for 1v1 and 3v3, desktop/high, the painted plane first and the venue ground as before for a wooden-court place). Explored on the
+desktop 1v1 (scratch `x3/`): the mirror mounts (160 meshes, ×0.4) but at the play camera's distance it is not visible in the frames, and
+the capture's change is not visible either. **Ships OFF**; the phone capture (load cost) was not measured.
+
+**Phase 4.** `look.phoneSkySoft` **0** (`scene/SkyDome.ts` `PHONE_SKY_SOFT`; phones): the desktop sky's soften and horizon haze, with the
+clouds compiled out of the phone's shader (`FEL_SKY_CLOUDS`), no sun disc or glow, and a narrower blur (`PHONE_SKY_BLUR` 0.4: at the
+desktop's width it erased the Dunk sunset's own cloud streaks — scratch `x2/crop-sky-dunk.jpg`). With the narrow blur (scratch
+`x4/crop-sky-dunk3.jpg`, `x4/crop-sky-blossom3.jpg`): the Dunk's sky is as today, Blossom's smeared sky is smoother. A modest gain in one
+place: **ships OFF, the owner's call.** `look.desktopPcss` **0** (`scene/LightRig.ts` `DESKTOP_PCSS`, the contact-hardening light-size ratio;
+desktop/high cascades only, pinned to the cascade generator by test): explored at 0.05 and 0.10 (scratch `x3/crop-pcss.jpg`): no visible
+difference at the desktop play distance. **Ships OFF.**

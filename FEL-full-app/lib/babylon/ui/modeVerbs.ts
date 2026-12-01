@@ -335,6 +335,8 @@ const VERBS: Record<string, Omit<ModeVerbConfig, 'rStick' | 'boost' | 'turbo'>> 
   venice_hub: verbs({ A: { label: 'JUMP', emit: A('A') }, B: { label: 'DASH', emit: A('B') } }),
   // COAST & ISLANDS phase A (2026-11-18): the zone walks like the hub (zoneMoveOnly clears the fight's presses): jump and dash only.
   coast_zone: verbs({ A: { label: 'JUMP', emit: A('A') }, B: { label: 'DASH', emit: A('B') } }),
+  // SANCTUARY (2026-11-25): the garden walks like the Coast (walkOnly clears the fight's presses); care is on the page's card.
+  sanctuary: verbs({ A: { label: 'JUMP', emit: A('A') }, B: { label: 'DASH', emit: A('B') } }),
 
   default: verbs({ A: { label: 'ACTION', emit: A('A') } }),
 };

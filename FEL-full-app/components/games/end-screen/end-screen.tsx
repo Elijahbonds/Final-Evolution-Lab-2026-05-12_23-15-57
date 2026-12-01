@@ -38,6 +38,8 @@ import {
 import { applyRun, browserStore, localDay, playedOn, browserAccountBest, mergeAccountBest, ACCOUNT_BEST_WAIT_MS, type AccountBest } from './records';
 import { levelFill } from './level-bar';
 import { LevelCard } from './level-card';
+// DEPTH-SCREENS phase 10 (ui.cardDepthV1, lib/ui/depthScreens.ts): the panel lifted
+import { END_PANEL_DEPTH, cardDepth } from '@/lib/ui/depthScreens';
 import { goalLines, goalsDoneCount } from './goals';
 import { recommendNext, type NextPick } from './recommend';
 import { gradeBadge } from './grade';
@@ -153,6 +155,7 @@ function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boole
 }
 
 export function EndScreen(props: EndScreenProps) {
+  const depth = cardDepth();
   const {
     mode, run, headline, won, proofLine, arenaRefused, recap: answer, coins, storyNodeId, storyReward, storyRefused,
     mpResult, challengeResult, arenaResult, carnivalRun, signatureRun, share, onReplay, onNavigate, extraActions, sideCards,
@@ -406,8 +409,13 @@ export function EndScreen(props: EndScreenProps) {
           animate={{ y: 0, opacity: 1, scale: 1 }}
           transition={{ type: 'spring', damping: 24, stiffness: 260 }}
           onFocusCapture={(e) => { const id = (e.target as HTMLElement).dataset?.endFocus; if (id && id !== focusRef.current) setFocusId(id); }}
+          data-end-depth={depth || undefined}
           className="relative flex max-h-full w-full max-w-[1500px] flex-col overflow-hidden rounded-[1.6em] border border-white/10 text-white shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
-          style={{ fontSize: 'clamp(15px, calc(1vw + 0.5vh), 28px)', background: 'linear-gradient(160deg, rgba(18,23,34,0.9), rgba(8,10,16,0.93))' }}
+          style={depth === 0
+            ? { fontSize: 'clamp(15px, calc(1vw + 0.5vh), 28px)', background: 'linear-gradient(160deg, rgba(18,23,34,0.9), rgba(8,10,16,0.93))' }
+            // DEPTH-SCREENS phase 10 (ui.cardDepthV1): the panel lifted the way the loading card's are — light from above (a faint
+            // sheen on the top third and the shipped top highlight) and a deeper, softer drop under it. No blur (see above).
+            : { fontSize: 'clamp(15px, calc(1vw + 0.5vh), 28px)', background: END_PANEL_DEPTH.background, boxShadow: END_PANEL_DEPTH.shadow }}
         >
           {/* the win glow along the top edge */}
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[0.25em]" style={{ background: won ? 'linear-gradient(90deg, transparent, #FFD700, transparent)' : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent)' }} />

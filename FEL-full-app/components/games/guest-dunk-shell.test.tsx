@@ -180,12 +180,18 @@ describe('/try asks the year before any guest row', () => {
     () => { for (const e of fx.effects.splice(0)) e(); },   // mount: hydrated
     () => { for (const e of fx.effects.splice(0)) e(); },   // the effects of the hydrated render: where the prefetch would start
   ]);
-  it('on the question, hydrated, try.prefetchDunk 0 (shipped): 0 fetch / beacon / track, and the dunk code is not loaded', async () => {
+  it('on the question, hydrated, try.prefetchDunk 0 (shipped until the owner\'s 2026-12-01 call; 1 since): 0 fetch / beacon / track, and the dunk code is not loaded', async () => {
+    // the switch at 0, the same override path as the test below (try.prefetchDunk ships 1 since 2026-12-01)
+    const ls = new Map<string, string>([[FEEL_STORAGE_KEY, JSON.stringify({ 'try.prefetchDunk': 0 })]]);
+    (globalThis as { window?: unknown }).window = { localStorage: { getItem: (k: string) => ls.get(k) ?? null, setItem: () => {}, removeItem: () => {} } };
+    setFeelUser(true); setFeelSession(feelSessionBlock('/play/dunk', '?playtest=1'));
+    try {
     hydratedOnTheQuestion();
     await new Promise((r) => setTimeout(r, 800));
     await settle();
     expect(chunk.loads).toBe(0);
     nothingSent();
+    } finally { resetFeelForTests(); delete (globalThis as { window?: unknown }).window; }
   });
 
   it('on the question, hydrated, try.prefetchDunk 1: only cookie-less GETs of public files (the dunk prefetch), and 0 /api, beacon or track', async () => {

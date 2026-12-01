@@ -63,11 +63,16 @@ export function arenaRunUnpaid(mode: unknown, serverXpOn: boolean): boolean {
 }
 
 /**
- * SHIP-FIX-1 F2: may this run add season XP? Season tier-ups book Lab Credits (lib/season/season-service.ts), so an arena run
- * adds none while the server switch is off. Every other mode: true (unchanged).
+ * SHIP-FIX-1 F2, made permanent by lane/owner-calls (2026-12-01): may this run add season XP? Season tier-ups book Lab Credits
+ * (lib/season/season-service.ts bookSeasonTierUps → postLc), and the owner's arena rule is "XP and progress only — NO LC on arena wins"
+ * (2026-11-24 c) with the arena on its "own mode keys" (2026-11-24 a). So an arena run NEVER adds season XP, with the server switch
+ * ARENA_XP_ENABLED off OR on: with it on, the arena pays its own XP and progress and nothing reaches a season tier-up. Fail closed:
+ * any arena session key is refused; every other mode: true (unchanged). `serverXpOn` no longer changes the answer (kept so the
+ * route's one call reads as it did).
+ * assumption: arena progress is its own track, separate from the season.
  */
-export function seasonXpAllowed(mode: unknown, serverXpOn: boolean): boolean {
-  return !arenaRunUnpaid(mode, serverXpOn);
+export function seasonXpAllowed(mode: unknown, _serverXpOn: boolean): boolean {
+  return !isArenaSession(mode);
 }
 
 /** One basket of a game's play log (the client's record: the server works out its points). */

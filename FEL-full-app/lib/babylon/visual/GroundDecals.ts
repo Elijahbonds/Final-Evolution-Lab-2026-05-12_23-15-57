@@ -10,8 +10,8 @@
 // Lying a hair over the floor with a depth offset (no z-fight), unlit-ish (a dark multiply read), never casting, never
 // pickable. Phones get a smaller pool and shorter lives.
 
-import { Color3, DynamicTexture, Matrix, MeshBuilder, Quaternion, StandardMaterial, Vector3 } from '@babylonjs/core';
-import type { Mesh, Observer, Scene } from '@babylonjs/core';
+import { Color3, DynamicTexture, Matrix, MeshBuilder, Quaternion, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
+import type { Mesh, Observer, Scene, TransformNode } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
 import { sceneModeId, wave2Look } from '../scene/lookPolicy';
 
@@ -191,6 +191,87 @@ export function mountGroundDecals(scene: Scene, tier: QualityTier): GroundDecals
       pools.clear();
     },
   };
+}
+
+// ── DEPTH PASS phase 5 (lane depth-sets, 2026-11-25; docs/DEPTH-PASS-AUDIT.md finding 2): baked footprints ────────────────────
+// "Props on the Venice set float": lamp posts, palm trunks, stalls and the row's shop fronts met the paving with no shadow and no
+// contact darkening on any tier (the merged boardwalk row is kept out of the shadow map, and a phone's one 512 map is spread over
+// the whole venue). A footprint is the soft dark pool of sky light a standing thing blocks at its base: laid once at load under
+// every static prop the caller names, sized from the prop's measured base, never moved again. One quad per footprint, every
+// footprint a thin instance of ONE mesh — one draw for the whole set, whatever the count — unlit black with the pool in its alpha
+// (the floor under it is darkened, never tinted), a hair over the floor, never casting (`fel_decal_`), never pickable.
+
+/** One footprint: centre (x, z) in world metres, the base it darkens (`w` across, `d` along, before `yaw`), how dark at its core
+ *  (0..1 of the floor's light taken away) and the floor height under it. */
+export interface Footprint { x: number; z: number; w: number; d: number; yaw?: number; dark?: number; y?: number }
+/** The soft margin a pool spreads past its base, metres (a pole's halo, a wall's foot), and the smallest base a pool is drawn at. */
+export const FOOTPRINT_PAD = 0.32, FOOTPRINT_MIN_M = 0.5;
+/** The painted pool: full strength inside this fraction of the quad's half-size, then a smooth fall to nothing at its edge. */
+export const FOOTPRINT_CORE = 0.42;
+/** The core darkness a footprint takes when its caller names none. */
+export const FOOTPRINT_DARK = 0.45;
+
+/** Pure: the quad a footprint is drawn on — its base (at least FOOTPRINT_MIN_M) grown so the core covers the base and the soft
+ *  fall reaches at least FOOTPRINT_PAD past it. */
+export function footprintQuad(f: Pick<Footprint, 'w' | 'd'>): [number, number] {
+  const grow = (b: number) => { const base = Math.max(FOOTPRINT_MIN_M, b); return Math.max(base / FOOTPRINT_CORE, base + 2 * FOOTPRINT_PAD); };
+  return [grow(f.w), grow(f.d)];
+}
+
+/** Pure: the pool's strength (0..1, before its darkness) at (u, v) in [-1, 1]² of its quad — a rounded box (superellipse, exponent
+ *  3), flat to FOOTPRINT_CORE, then a smoothstep to 0 at the edge. */
+export function footprintFalloff(u: number, v: number): number {
+  const r = Math.cbrt(Math.abs(u) ** 3 + Math.abs(v) ** 3);
+  if (r <= FOOTPRINT_CORE) return 1;
+  if (r >= 1) return 0;
+  const k = (r - FOOTPRINT_CORE) / (1 - FOOTPRINT_CORE);
+  return 1 - k * k * (3 - 2 * k);
+}
+
+function paintFootprint(scene: Scene): DynamicTexture {
+  const S = 64;
+  const tex = new DynamicTexture('fel_decal_footprint_tex', { width: S, height: S }, scene, true);
+  const g = tex.getContext() as unknown as CanvasRenderingContext2D;
+  const img = g.getImageData?.(0, 0, S, S);
+  if (img) {
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const o = (y * S + x) * 4;
+      img.data[o] = 0; img.data[o + 1] = 0; img.data[o + 2] = 0;
+      img.data[o + 3] = Math.round(footprintFalloff(((x + 0.5) / S) * 2 - 1, ((y + 0.5) / S) * 2 - 1) * 255);
+    }
+    g.putImageData(img, 0, 0);
+  }
+  tex.update(false);
+  tex.hasAlpha = true;
+  tex.wrapU = Texture.CLAMP_ADDRESSMODE; tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return tex;
+}
+
+/** Lay `feet` on the floor: one mesh (`fel_decal_footprint`, thin-instanced: one draw), each pool's darkness in its instance
+ *  colour's alpha. Null for an empty list. Disposing the mesh takes them all away (its material and texture go with it). */
+export function mountFootprints(scene: Scene, feet: readonly Footprint[], parent?: TransformNode | null): Mesh | null {
+  if (!feet.length) return null;
+  const mesh = MeshBuilder.CreateGround('fel_decal_footprint', { width: 1, height: 1 }, scene);
+  const mat = new StandardMaterial('fel_decal_footprint_m', scene);
+  try { mat.diffuseTexture = paintFootprint(scene); mat.useAlphaFromDiffuseTexture = true; }
+  catch { mat.alpha = 0.3; }   // a canvas-less runtime (headless): a plain dark quad
+  mat.diffuseColor = Color3.Black(); mat.emissiveColor = Color3.Black(); mat.specularColor = Color3.Black(); mat.disableLighting = true;
+  mat.zOffset = -2; mat.backFaceCulling = true;
+  mesh.material = mat; mesh.isPickable = false; mesh.receiveShadows = false; mesh.alwaysSelectAsActiveMesh = true; mesh.hasVertexAlpha = true;
+  if (parent) mesh.parent = parent;
+  const mats = new Float32Array(feet.length * 16), cols = new Float32Array(feet.length * 4);
+  const m = new Matrix(), q = new Quaternion(), s = new Vector3(), t = new Vector3();
+  feet.forEach((f, i) => {
+    const [qw, qd] = footprintQuad(f);
+    s.set(qw, 1, qd); t.set(f.x, (f.y ?? 0) + 0.03, f.z);
+    Quaternion.RotationYawPitchRollToRef(f.yaw ?? 0, 0, 0, q);
+    Matrix.ComposeToRef(s, q, t, m); m.copyToArray(mats, i * 16);
+    cols.set([1, 1, 1, Math.max(0, Math.min(1, f.dark ?? FOOTPRINT_DARK))], i * 4);
+  });
+  mesh.thinInstanceSetBuffer('matrix', mats, 16, true);
+  mesh.thinInstanceSetBuffer('color', cols, 4, true);
+  mesh.onDisposeObservable.add(() => mat.dispose(true, true));
+  return mesh;
 }
 
 /** The rig's mount: the pool on the scene for the modes to stamp into (wave-2 modes only; every tier). */
