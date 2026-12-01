@@ -14,8 +14,8 @@ import { makeWorld, type B as BType } from '../physics-arena/harness';
 
 const SEEDS = Number(process.env.SEEDS ?? 8), MIN = Number(process.env.MIN ?? 4);
 
-type Row = { oob: number; stalls: number; poss: number; steals: number; blocks: number; blocksByHand: number; blocksByArm: number; fouls: number; foulsBy: Record<string, number>; knockdowns: number; lostHandles: number; shots: number; makes: number; limbHits: number; bodyHits: number; physMs: number; frames: number };
-const empty = (): Row => ({ oob: 0, stalls: 0, poss: 0, steals: 0, blocks: 0, blocksByHand: 0, blocksByArm: 0, fouls: 0, foulsBy: {}, knockdowns: 0, lostHandles: 0, shots: 0, makes: 0, limbHits: 0, bodyHits: 0, physMs: 0, frames: 0 });
+type Row = { oob: number; stalls: number; poss: number; steals: number; blocks: number; blocksByHand: number; blocksByArm: number; fouls: number; foulsBy: Record<string, number>; knockdowns: number; lostHandles: number; shots: number; makes: number; homeShots: number; homeMakes: number; limbHits: number; bodyHits: number; physMs: number; frames: number };
+const empty = (): Row => ({ oob: 0, stalls: 0, poss: 0, steals: 0, blocks: 0, blocksByHand: 0, blocksByArm: 0, fouls: 0, foulsBy: {}, knockdowns: 0, lostHandles: 0, shots: 0, makes: 0, homeShots: 0, homeMakes: 0, limbHits: 0, bodyHits: 0, physMs: 0, frames: 0 });
 function add(r: Row, st: { steals: number; blocksByHand: number; blocksByArm?: number; fouls: Record<string, number>; knockdowns: number; lostHandles: number; limbHits?: number; bodyHits: number }, shots: number, makes: number): void {
   r.steals += st.steals; r.blocksByHand += st.blocksByHand; r.blocksByArm += st.blocksByArm ?? 0; r.blocks += st.blocksByHand + (st.blocksByArm ?? 0);
   for (const [k, v] of Object.entries(st.fouls)) { r.foulsBy[k] = (r.foulsBy[k] ?? 0) + v; r.fouls += v; }
@@ -88,6 +88,7 @@ async function threes(B: BType, seed: number, allAi: boolean): Promise<Row> {
   }
   const st = arena3v3Stats(sc)!;
   add(r, st, st.shots.home + st.shots.away, st.makes.home + st.makes.away);
+  r.homeShots = st.shots.home; r.homeMakes = st.makes.home;   // owner-calls-2: the human's side alone (additive)
   r.oob = st.outOfBounds; r.stalls = st.stalls;
   r.poss = pc.n;
   sc.dispose(); engine.dispose();
@@ -131,6 +132,7 @@ async function ones(B: BType, seed: number): Promise<Row> {
   }
   const st = arenaStats(sc)!;
   add(r, st, st.shots.me + st.shots.foe, st.makes.me + st.makes.foe);
+  r.homeShots = st.shots.me; r.homeMakes = st.makes.me;   // owner-calls-2: the human's side alone (additive)
   r.poss = pc.n;
   sc.dispose(); engine.dispose();
   return r;
@@ -138,7 +140,7 @@ async function ones(B: BType, seed: number): Promise<Row> {
 
 const per100 = (x: number, poss: number) => (100 * x) / Math.max(1, poss);
 function line(tag: string, r: Row): string {
-  return `${tag.padEnd(16)} poss ${String(r.poss).padStart(4)} | steals ${per100(r.steals, r.poss).toFixed(1).padStart(5)} | blocks ${per100(r.blocks, r.poss).toFixed(1).padStart(5)} (hand ${r.blocksByHand}, arm ${r.blocksByArm}) | fouls ${per100(r.fouls, r.poss).toFixed(1).padStart(5)} ${JSON.stringify(r.foulsBy)} | knockdowns ${per100(r.knockdowns, r.poss).toFixed(1)} | lost handles ${per100(r.lostHandles, r.poss).toFixed(1)} | FG ${r.makes}/${r.shots} | arm-first meetings ${r.limbHits} of ${r.bodyHits} | out of bounds ${r.oob}, stalls ${r.stalls} | ${(r.physMs / Math.max(1, r.frames)).toFixed(3)} ms/frame`;
+  return `${tag.padEnd(16)} poss ${String(r.poss).padStart(4)} | steals ${per100(r.steals, r.poss).toFixed(1).padStart(5)} | blocks ${per100(r.blocks, r.poss).toFixed(1).padStart(5)} (hand ${r.blocksByHand}, arm ${r.blocksByArm}) | fouls ${per100(r.fouls, r.poss).toFixed(1).padStart(5)} ${JSON.stringify(r.foulsBy)} | knockdowns ${per100(r.knockdowns, r.poss).toFixed(1)} | lost handles ${per100(r.lostHandles, r.poss).toFixed(1)} | FG ${r.makes}/${r.shots} (the human's side ${r.homeMakes}/${r.homeShots}) | arm-first meetings ${r.limbHits} of ${r.bodyHits} | out of bounds ${r.oob}, stalls ${r.stalls} | ${(r.physMs / Math.max(1, r.frames)).toFixed(3)} ms/frame`;
 }
 
 async function main() {
@@ -161,13 +163,14 @@ async function main() {
         perSeed.push(r);
         total.poss += r.poss; total.steals += r.steals; total.blocks += r.blocks; total.blocksByHand += r.blocksByHand; total.blocksByArm += r.blocksByArm;
         total.fouls += r.fouls; for (const [k, v] of Object.entries(r.foulsBy)) total.foulsBy[k] = (total.foulsBy[k] ?? 0) + v;
-        total.knockdowns += r.knockdowns; total.lostHandles += r.lostHandles; total.shots += r.shots; total.makes += r.makes; total.limbHits += r.limbHits; total.bodyHits += r.bodyHits;
+        total.knockdowns += r.knockdowns; total.lostHandles += r.lostHandles; total.shots += r.shots; total.makes += r.makes; total.homeShots += r.homeShots; total.homeMakes += r.homeMakes; total.limbHits += r.limbHits; total.bodyHits += r.bodyHits;
         total.physMs += r.physMs; total.frames += r.frames; total.oob += r.oob; total.stalls += r.stalls;
       }
       const tag = `${mode} arms ${['OFF', 'ON', 'BALL'][arms]}`;
       out[tag] = { total, perSeed };
       console.log(line(tag, total));
       console.log(`   per seed (steals / blocks / fouls per 100): ${perSeed.map((r) => `${per100(r.steals, r.poss).toFixed(0)}/${per100(r.blocks, r.poss).toFixed(0)}/${per100(r.fouls, r.poss).toFixed(0)}`).join('  ')}`);
+      console.log(`   per seed, the human's side made / shot: ${perSeed.map((r) => `${r.homeMakes}/${r.homeShots}`).join('  ')}`);
     }
   }
   resetAllFeelOverrides();

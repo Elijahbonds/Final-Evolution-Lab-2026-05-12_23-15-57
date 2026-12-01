@@ -1907,3 +1907,16 @@ draws (the set's cage and the two ring meshes) — the cost the set and the ring
 plan §9: +5 draws, p50 +1 to +4 ms). The arms (setting 1: 24 kinematic capsules in the 3v3) add no cost past the noise. Pictures, the
 same seed and moment, before (all six 0) / after (shipped): the hoops 3v3 shows the cage rail, the ground to the horizon and the
 rival's red ring; soccer the dark floor past the boards (lane scratch `arena-calls/look/`).
+
+## owner-calls-2, 2026-12-01: the owner's round-2 picks (docs/OWNER-DECISIONS.md, "2026-12-01, round 2")
+
+The switch flips are recorded in each knob's own row above (from → to). New here:
+
+- `arena.checkResetSec` **4 s** (group "Physics arena"; `lib/babylon/arena/arenaConfig.ts` `CHECK_RESET_SEC`, read in
+  `PhysicsArena3v3Mode`'s rules): **a bug fix, ON.** Found when the arms shipped at 2. In the 3v3 nobody moves during the check, so a
+  check pass knocked loose (by an arm or a hand in its path) was never gathered: it rolled off the floor and the game stood in the
+  check for good. Measured in the headless suite's 3v3 (the scripted player, 3 minutes, reseeded 1001–1010): arms 0, 0 of 10 games
+  stuck; arms 2, 1 of 10 (seed 1007: the check stood 132 s, the ball fell off the world); arms 1 (not shipped), 10 of 10. After this
+  many seconds with a loose ball in the check, the check is set again from the same side (seed 1007: the longest check 5.4 s).
+  0 = never (the stuck game, as before). `scripts/physics-arena-tests.ts` now asserts no 3v3 check lasts 15 s (with the fix off it
+  fails on seed 1007: the mutation check).

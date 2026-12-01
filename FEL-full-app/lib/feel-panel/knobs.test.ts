@@ -493,6 +493,7 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(1);   // owner 2026-12-01: "Turn on, then add arms" (was 0: 2026-11-24, OFF until measured)
     expect(def('arena.physicsArms')).toBe(ARENA.ARENA_PHYSICS_ARMS); expect(ARENA.ARENA_PHYSICS_ARMS).toBe(2);   // owner 2026-12-01, round 2: "Ball-only arms (2)" (was 0)
     expect(def('arena.looseBallFair')).toBe(ARENA.ARENA_LOOSE_BALL_FAIR);
+    expect(def('arena.checkResetSec')).toBe(ARENA.CHECK_RESET_SEC); expect(ARENA.CHECK_RESET_SEC).toBe(4);   // owner-calls-2: a bug fix (a check pass knocked loose stood the 3v3 still), ON
     expect(def('arena.floorGather')).toBe(ARENA.ARENA_FLOOR_GATHER); expect(ARENA.ARENA_FLOOR_GATHER).toBe(1);   // phase 4: a bug fix, ON   // lane arena-calls (owner 2026-12-01 "then add arms"): ON only on the measured bar
     expect(def('arena.dunks')).toBe(ARENA.ARENA_DUNKS); expect(def('arena.dunkJumpVy')).toBe(ARENA.DUNK_JUMP_VY);
     expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(1);   // owner 2026-12-01: fouls and knockdowns "Both on" (was 0: 2026-11-24, behind knobs)

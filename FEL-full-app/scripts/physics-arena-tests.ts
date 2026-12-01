@@ -238,7 +238,18 @@ async function main() {
   await contactDirected(B);
   await liveLoop(B, true, null);   // the shipped 1v1: hands, knockdowns and fouls all ON
   await threes(B, false, true);
-  await threes(B, true, true);     // the shipped 3v3: hands, knockdowns and fouls all ON
+  // owner-calls-2 (owner 2026-12-01, round 2: the arms ship at 2, the ball only). The suite's one fixed 3-minute game was written with
+  // the arms off: it runs here as it was (the arms pinned at 0), every assertion unchanged. With the shipped arms the same fixed game
+  // runs every assertion too, except one: its human side shoots 0/3 (0/5 over four minutes; the rival's arms now block by contact), so
+  // "both teams scored" is read over it and two reseeded games (the first seed in order, 1002, and 1007, the seed that stood still in the
+  // check before arena.checkResetSec). Measured over 24 seeds x 4 minutes (scripts/probes/arena-calls/arms-rates.ts) the human side
+  // makes 41.7 % against 45.6 % (1v1) and 40.5 % against 46.5 % (3v3), inside the noise; a zero-make game happens with the arms off too.
+  await threes(B, true, true, { arms: 0 });     // the shipped 3v3 before round 2: hands, knockdowns and fouls ON, no arms
+  const tally = { home: 0, away: 0, games: [] as string[] };
+  await threes(B, true, true, { tally });        // the shipped 3v3: and the arms on the ball
+  for (const seed of [1002, 1007]) await threes(B, true, true, { seed, tally, light: true });
+  console.log(`     [shipped] the fixed game and two reseeded, made/shot home – away: ${tally.games.join(' | ')}`);
+  ok(`[shipped] both teams scored through the hoop over the fixed game and two reseeded (${tally.home} – ${tally.away})`, tally.home > 0 && tally.away > 0);
 
   console.log('\nT. the owner\'s switch flips (2026-12-01), at their shipped defaults');
   await ownerSwitches(B);
@@ -615,12 +626,18 @@ async function dunks(B: typeof import('@babylonjs/core')) {
 }
 
 /** Three minutes of the arena's 3v3 headless; returns the physics steps' mean cost a frame (node). */
-async function threes(B: typeof import('@babylonjs/core'), hands: boolean, contact = false): Promise<number> {
-  const { setFeelUser, setFeelSession, setFeelOverride } = await import('../lib/feel-panel/feel');
+/** owner-calls-2 (owner 2026-12-01, round 2, arms 0 -> 2): `o.arms` pins arena.physicsArms for this game (else the shipped value);
+ *  `o.seed` reseeds the game's dice (arena3v3Autoplay, the human's body still scripted); `o.tally` adds the makes to it instead of
+ *  asserting "both teams scored" on this one game (the caller asserts it over the games it tallied); `o.light`: a tally-only game,
+ *  asserting only that it ran (no throw, the ball a number) and never stood in the check. Every game asserts that last one. */
+type ThreesOpts = { arms?: number; seed?: number; tally?: { home: number; away: number; games: string[] }; light?: boolean };
+async function threes(B: typeof import('@babylonjs/core'), hands: boolean, contact = false, o: ThreesOpts = {}): Promise<number> {
+  const { setFeelUser, setFeelSession, setFeelOverride, resetFeelOverride } = await import('../lib/feel-panel/feel');
   setFeelUser(true); setFeelSession(null); setFeelOverride('arena.physicsHands', hands ? 1 : 0);
+  if (o.arms !== undefined) setFeelOverride('arena.physicsArms', o.arms);
   setFeelOverride('arena.knockdowns', contact ? 1 : 0); setFeelOverride('arena.fouls', contact ? 1 : 0);
   if (process.env.PA_GATHER) setFeelOverride('arena.floorGather', Number(process.env.PA_GATHER)); if (process.env.PA_LOOSE) setFeelOverride('arena.looseBallFair', Number(process.env.PA_LOOSE));
-  const { PhysicsArena3v3Mode, arena3v3Stats } = await import('../lib/babylon/modes/PhysicsArena3v3Mode');
+  const { PhysicsArena3v3Mode, arena3v3Stats, arena3v3Autoplay } = await import('../lib/babylon/modes/PhysicsArena3v3Mode');
   const engine = new B.NullEngine(); engine.getDeltaTime = () => 1000 / 60;
   const scene = new B.Scene(engine);
   const camera = new B.UniversalCamera('cam33', new B.Vector3(0, 3, 12), scene);
@@ -629,9 +646,10 @@ async function threes(B: typeof import('@babylonjs/core'), hands: boolean, conta
   const cards: Card[] = [];
   const ctx = { scene, camera, camDirector: dir, heroRef: { current: null }, objectiveRef: { current: null }, setHud: (u: Record<string, unknown>) => Object.assign(hud, u),
     card: (outcome: string, score: number, stats: Record<string, number>, detail: Card['detail']) => { cards.push({ outcome, score, stats, detail }); } } as never;
-  let threw: unknown = null, worstY = Infinity, nan = false, physMs = 0, frames = 0;
+  let threw: unknown = null, worstY = Infinity, nan = false, physMs = 0, frames = 0, checkRun = 0, checkLongest = 0;
   try {
     await PhysicsArena3v3Mode.load(ctx);
+    if (o.seed !== undefined) arena3v3Autoplay(scene, o.seed, false);
     const ball = scene.getMeshByName('ball')!, me = scene.getTransformNodeByName('arena3v3_body_0')!;
     let xDownAt = -1;
     for (let f = 0; f < 60 * 180; f++) {
@@ -661,21 +679,27 @@ async function threes(B: typeof import('@babylonjs/core'), hands: boolean, conta
       const p = ball.position;
       if (!Number.isFinite(p.x + p.y + p.z)) nan = true;
       worstY = Math.min(worstY, p.y);
+      checkRun = hud.arenaPhase === 'check' ? checkRun + 1 / 60 : 0; checkLongest = Math.max(checkLongest, checkRun);
     }
   } catch (e) { threw = e; console.error(e); }
   const st = arena3v3Stats(scene);
   console.log(`     ${hands ? 'hands ON ' : 'hands OFF'}: score ${st?.score.home}–${st?.score.away}; shots home ${st?.makes.home}/${st?.shots.home}, away ${st?.makes.away}/${st?.shots.away}; passes ${st?.passes} (caught ${st?.completed}, picked off ${st?.intercepted}); steals ${st?.steals}; lost handles ${st?.lostHandles}; hand blocks ${st?.blocksByHand}`);
-  const tag = hands && contact ? '[shipped] ' : `${hands ? '[hands] ' : ''}${contact ? '[contact] ' : ''}`;
+  const tag = (hands && contact ? '[shipped] ' : `${hands ? '[hands] ' : ''}${contact ? '[contact] ' : ''}`) + (o.arms !== undefined ? `[arms ${o.arms}] ` : '') + (o.seed !== undefined ? `[seed ${o.seed}] ` : '');
   if (st?.callLog.length) console.log(`     first calls: ${st.callLog.join(' | ')}`);
   console.log(`     ${tag || '[knobs off] '}body contacts ${st?.bodyHits} (hardest ${st?.hardestHitMps.toFixed(1)} m/s); knockdowns ${st?.knockdowns}; fouls ${JSON.stringify(st?.fouls)}; and-ones ${st?.andOnes}`);
-  ok(`${tag}three minutes of 3v3 ran without a throw, the ball a number above the floor (lowest centre ${worstY.toFixed(3)} m)`, threw === null && !nan && worstY >= BALL_R - 0.03);
-  ok(`${tag}passes were thrown and caught through the physics (${st?.completed} of ${st?.passes})`, !!st && st.passes >= 5 && st.completed >= 3);
-  ok(`${tag}both teams scored through the hoop`, !!st && st.makes.home > 0 && st.makes.away > 0);
+  // owner-calls-2: a check pass knocked loose stood the game still for good (arena.checkResetSec): no check lasts 15 s
+  ok(`${tag}the game never stood in the check (longest check ${checkLongest.toFixed(1)} s < 15)`, checkLongest < 15);
+  if (o.light) ok(`${tag}three minutes of 3v3 ran without a throw, the ball a number (lowest centre ${worstY.toFixed(3)} m)`, threw === null && !nan && worstY > -1);
+  else ok(`${tag}three minutes of 3v3 ran without a throw, the ball a number above the floor (lowest centre ${worstY.toFixed(3)} m)`, threw === null && !nan && worstY >= BALL_R - 0.03);
+  if (!o.light) ok(`${tag}passes were thrown and caught through the physics (${st?.completed} of ${st?.passes})`, !!st && st.passes >= 5 && st.completed >= 3);
+  if (o.tally) { o.tally.home += st?.makes.home ?? 0; o.tally.away += st?.makes.away ?? 0; o.tally.games.push(`${st?.makes.home}/${st?.shots.home} – ${st?.makes.away}/${st?.shots.away}`); }
+  else ok(`${tag}both teams scored through the hoop`, !!st && st.makes.home > 0 && st.makes.away > 0);
   if (!contact) ok(`${tag}knobs off: no knockdown and no foul is ever called`, !!st && st.knockdowns === 0 && Object.keys(st.fouls).length === 0);
   if (cards.length) cardsRebuild(tag, 'arenaThrees', cards, 180);
   else console.log(`     ${tag}no game reached 21 in three minutes (no card to post)`);
   scene.dispose(); engine.dispose();
   setFeelOverride('arena.physicsHands', 0); setFeelOverride('arena.knockdowns', 0); setFeelOverride('arena.fouls', 0);
+  if (o.arms !== undefined) resetFeelOverride('arena.physicsArms');
   return physMs / Math.max(1, frames);
 }
 

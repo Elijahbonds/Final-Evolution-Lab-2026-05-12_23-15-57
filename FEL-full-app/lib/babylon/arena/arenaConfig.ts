@@ -176,6 +176,12 @@ export const arenaSetOn = (): boolean => feel('arena.setV1', ARENA_SET_V1) >= 0.
 /** Which horizon stands past the walls (0 none, 1..3 a picture; see ARENA_HORIZON_V1). */
 export const arenaHorizonPick = (): number => Math.round(feel('arena.horizonV1', ARENA_HORIZON_V1));
 export const arenaMaterialsOn = (): boolean => feel('arena.materialsV1', ARENA_MATERIALS_V1) >= 0.5;
+/** A check that never comes back (owner-calls-2, 2026-12-01, a bug fix found when the arms shipped at 2): in the 3v3, a check pass
+ *  knocked loose (by an arm or a hand in its path) left the game in the check with a loose ball nobody may gather, so it rolled off
+ *  the floor and the game stood still for good (1 of 10 reseeded 3-minute games at arms 2; every game at arms 1). A loose ball this
+ *  long (s) after the check was set is checked again from the same side. 0 = never (the game stuck, as before). */
+export const CHECK_RESET_SEC = 4;
+export const checkResetSec = (): number => feel('arena.checkResetSec', CHECK_RESET_SEC);
 export const floorGatherOn = (): boolean => feel('arena.floorGather', ARENA_FLOOR_GATHER) >= 0.5;
 /** The floor gather: the ball's centre at most this over the feet's floor (m: the old catch's lower bound, so the two rules meet with
  *  no gap) and within this of the feet across the floor (m: the old catch's own hand reach). Both are the catch's existing numbers. */

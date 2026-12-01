@@ -2628,6 +2628,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_FLOOR_GATHER',
     hint: 'A bug fix (ON): a ball rolling or bouncing low within reach of the feet is picked up. Off: the old catch, which needed the ball 0.3 m up, so a rolling ball was nobody and the play chased it out.',
   },
+  // ── lane/owner-calls-2 (a bug fix found when the arms shipped at 2) ──
+  {
+    id: 'arena.checkResetSec', label: 'Arena 3v3: a check pass knocked loose is checked again after (s; 0 = never)', def: 4, min: 0, max: 10, step: 0.5, unit: 's', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts CHECK_RESET_SEC',
+    hint: 'A bug fix. Nobody moves during the check, so a check pass knocked loose by an arm or a hand was never gathered: it rolled off the floor and the game stood still. After this long the check is set again from the same side. 0 = never (the old stuck game).',
+  },
   {
     id: 'arena.looseBallFair', label: 'Arena loose-ball foul only when clear (1) / on the closing speed alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_LOOSE_BALL_FAIR',
