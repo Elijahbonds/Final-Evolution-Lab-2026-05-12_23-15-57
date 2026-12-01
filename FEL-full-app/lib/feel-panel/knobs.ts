@@ -2737,7 +2737,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
-    id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/nexus/veniceBoardwalk.ts PROP_FOOTPRINTS_ON',
     hint: 'Every tier, one extra draw. A soft dark pool at the foot of each standing thing on the Venice hoops set, sized from the model. 0 = the props meet the paving with nothing under them, as before. Applies on the next game load. ?lookon=footprints or ?lookoff=footprints flips it for one load.',
   },
@@ -2747,7 +2747,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and high tiers only; phones are never changed. 1 = the far palm rows cast their trunks too. 0 = the hero palms whole and the near rows trunks only, as before. Applies on the next game load.',
   },
   {
-    id: 'venue.locationGroundV1', label: 'Blossom, Canopy and Rooftop courts: ground to the horizon, a concrete kerb and a worn court surface (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'venue.locationGroundV1', label: 'Blossom, Canopy and Rooftop courts: ground to the horizon, a concrete kerb and a worn court surface (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/nexus/courtLocations.ts LOCATION_GROUND_V1',
     hint: 'Every tier. Blossom and Canopy get an open ground disc fading into their own fog; all three get the court set in a kerb with a soft dark edge, the court paint grained and worn, and contact shadows under the trees, the hoop and the rooftop light posts. Venice and Orbit are untouched. 0 = as before (Blossom court floating in the sky). Applies on the next game load. ?lookon=locground or ?lookoff=locground flips it for one load.',
   },
