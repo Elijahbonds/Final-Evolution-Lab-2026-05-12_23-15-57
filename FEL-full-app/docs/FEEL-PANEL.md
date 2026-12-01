@@ -747,12 +747,22 @@ pins both). Measured with `scripts/probes/hoops-p09/rulebook-measure.mts` (befor
   layup bars are floored, so a body on you barely narrowed them; the old contest bite on the rate did that job). 0 = no extra narrowing.
 - `hoops.aiSharedShotOn` 1: the 1v1 rival, the 3v3 rivals and your 3v3 teammates release on YOUR meter (their style, contest and
   distance), graded and decided by the same rule. What differs is their hand: a timing error drawn from a spread per level,
-  `hoops.aiTimingRookieMs` 100 / `hoops.aiTimingProMs` 71 / `hoops.aiTimingEliteMs` 52 / `hoops.aiTimingMateMs` 71 ms; a rival behind and
+  `hoops.aiTimingRookieMs` 54 / `hoops.aiTimingProMs` 38 / `hoops.aiTimingEliteMs` 28 / `hoops.aiTimingMateMs` 38 ms (100 / 71 / 52 / 71
+  until hoops-calls, 2026-12-01: see the note below this entry); a rival behind and
   forcing it spreads wider, one protecting a lead a little tighter (core/Nerve). The lob and the putback stay dunk rates. 0 = their own
   tables (rivalShotPct, rivalReleasePct, matePct), as before. Measured at the shipped width (the rival sim, human-like defender): the 1v1
   rival's jumpers ROOKIE 7 → 17 %, PRO 7 → 24 %, ELITE 6 → 31 %; his layups 53 / 54 / 55 → 35 / 42 / 56 %; the 3v3 rivals' points a shot
   0.41 / 0.54 / 0.67 → 0.38 / 0.56 / 0.76. The spreads were picked against the green: the same rates as 62 / 44 / 32 give at the proposed
   0.62, so if the session narrows the green, tighten these by the same share (× the new scale) or the rivals get worse.
+  **Re-tuned 2026-12-01 (hoops-calls, owner: "You can tune it").** All four hands tightened by one share (38 / 71), so the tiers keep
+  their spacing: ROOKIE 100 → 54, PRO 71 → 38, ELITE 52 → 28, teammates 71 → 38 (kept equal to PRO, as before). Why: against a patient,
+  tight human defender (`rival-sim.mts --def humanset`: 1 m in front, 220 ms late, never reaching) the PRO rival scored 0.54 points a
+  possession; HOOPS-GAP-PLAN §2b's bar is "a fair game at PRO is near a point a possession". Measured (3 seeds × 500 possessions, the
+  owner-calls switches forced on; the same shots read at both hands): tight defender ROOKIE 0.44 → 0.81, PRO 0.54–0.56 → 0.98–1.00,
+  ELITE 0.70–0.72 → 1.23–1.26; the reaching human defender ROOKIE 0.28–0.31 → 0.47–0.51, PRO 0.63–0.67 → 1.01–1.07, ELITE 0.93–0.97 →
+  1.39–1.44; the sagging defender PRO 0.63–0.64 → 1.09–1.10; the 3v3 rivals (human defender, 300 a tier) points a possession ROOKIE
+  0.33–0.34 → 0.59–0.61, PRO 0.44–0.45 → 0.77–0.79, ELITE 0.67–0.68 → 1.08–1.10. For scale, a decent human thumb is 45 ms: the PRO rival
+  now times a little better than that. To go back: 100 / 71 / 52 / 71.
 - `hoops.moveReadOn` 1 (`hoops/rulebook.ts readTheMan`; HandleSystem, TripleThreat's jab, the pump fake, the pass fake, off the head): a
   move or a fake beats the man only when he is off balance (in his jump or his reach), coming at you faster than `hoops.moveCommitMps`
   1.4 m/s, or moving across you the wrong way faster than `hoops.moveLeanMps` 0.6 m/s (the modes' own "closing" and "set" lines). Against
@@ -1580,6 +1590,43 @@ number moved; every number below is NEW.
   not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
+
+## Hoops · passing (hoops-calls, owner 2026-12-01: "Hold = lob, double-tap = bounce — Yes, build it")
+
+`lib/babylon/hoops/passVariants.ts`, wired into the 3v3 hero's pass (`ThreeVThreeMode.ts`). One button on every device: the touch
+deck's PASS, the J key and the pad's A all reach `LocalInputSource` as the same press and release, which now also reports the button
+held (`passHeld`). **Shipped OFF** — two reasons, both the owner's call:
+
+1. **A hold is already the pass fake** (owner, 2026-09-13; `PASS_FAKE_HOLD_MS` 180 ms). With the switch on the hold is the lob, so
+   the mode does not sell the fake. (In play the fake is rarely reached today: the press throws the pass on its own frame, so a hold
+   has nothing left to fake with.)
+2. **A plain tap waits.** A press cannot be told from the start of a hold or of a double tap when it lands, and today the ball leaves
+   on the press frame (there is no wind-up to hide the read in). With the switch on a plain tap is thrown when the double-tap window
+   closes: measured 195 ms after the press at 60 Hz (the 170 ms window plus the frame that sees the press), or at the release if the
+   tap was held longer. Off: 0 ms, as before.
+
+- `hoops.passVariantsOn` 0: 1 = a tap is today's pass (the auto pick, unchanged), a hold throws a lob, a second press inside the window
+  throws a bounce pass. 0 = every press is today's pass on its own frame, exactly as before.
+- `hoops.passLobHoldMs` 200 ms: held this long = the lob, thrown at that moment (not on the release). Longer than a tap.
+- `hoops.passDoubleTapMs` 170 ms (press to press): a second press this soon = the bounce; **every plain tap waits this long**.
+- `hoops.lobPassSpeedMps` 8 m/s (chest 14, the alley-oop lob 9) and `hoops.lobPassApexM` 2.0 m: the lob tops out near 3.2 m, over a
+  standing man's reach (2.4 m), and takes 0.77 s over 6 m (chest 0.43 s). A hold to a man cutting at the rim is today's alley-oop.
+- `hoops.lobCatchFrom01` 0.7 and `hoops.lobCatchPickM` 1.1 m: from 70 % of its flight the lob is coming down to the catcher, and a man
+  within 1.1 m of the ball takes it (the chest pass's man must be within 0.8 m). Over the hands in the middle: nobody takes it there.
+- `hoops.bouncePassSpeedMps` 10 m/s (the auto bounce's speed) and `hoops.bouncePickM` 0.45 m: the chosen bounce goes under a high hand;
+  only a man right on its line takes it. The auto bounce and the alley-oop keep today's rule (never picked).
+
+Measured (`scripts/probes/hoops-calls/pass-variants.mts`, the real slot, reader and flight; a 6 m pass):
+
+| Defender | chest | lob | bounce |
+|---|---|---|---|
+| nobody near | caught, 0.43 s | caught, 0.77 s, top 3.17 m | caught, 0.62 s, floor at 0.05 m |
+| in the lane, 0.6 m off the line | **picked** | caught (over him) | caught (under him) |
+| right on the line, 0.2 m off | **picked** | caught | **picked** |
+| 1 m off the receiver, beside him | caught | **picked at the catch** | caught |
+
+Not built: the AI's passes stay as today (chest swings and the auto pick); a remote human's passes online (`net.remoteOffence`) are
+press edges only and stay today's pass. 1v1 has no pass.
 
 ## owner-calls, 2026-12-01 (the owner's answers to the 50 open calls; docs/OWNER-DECISIONS.md 2026-12-01)
 

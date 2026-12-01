@@ -40,11 +40,25 @@ const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.lengt
 const d2 = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 type Opts = { n: number; team: boolean; seed: number; def: string };
+// hoops-calls (2026-12-01): SIGMA_SWEEP="45,55,71" reads the same releases at each timing spread (ms) — paired; off by default.
+const SWEEP = (process.env.SIGMA_SWEEP ?? '').split(',').map(Number).filter((x) => x > 0);
+type Sit = { style: 'layup' | 'jumper'; contest: number; range: number; three: boolean };
+function sweepRead(label: string, sits: Sit[], n: number) {
+  return SWEEP.map((ms) => {
+    const mk = sits.map((s) => expectedMake(s.style, s.contest, s.range, ms / 1000, RB.skillShotOn()));
+    const pts = sits.map((s, i) => mk[i] * rivalPoints(s.style, s.three));
+    const perPoss = [...pts, ...Array(Math.max(0, n - pts.length)).fill(0)] as number[];
+    const m = mean(perPoss), sd = Math.sqrt(mean(perPoss.map((x) => (x - m) ** 2)));
+    const r = { ms, make: +(100 * mean(mk)).toFixed(1), ptsPerShot: +mean(pts).toFixed(3), ptsPerPoss: +m.toFixed(3), se: +(sd / Math.sqrt(n)).toFixed(3) };
+    console.log(`  sweep ${label} ${String(ms).padStart(3)} ms: make ${r.make}% pts/shot ${r.ptsPerShot} pts/poss ${r.ptsPerPoss} ±${r.se}`);
+    return r;
+  });
+}
 export async function sim3v3(tier: string, o: Opts) {
   const rng = mkRng(o.seed * 104729 + tier.length * 31);
   const knobs = THREEV_TIER[tier as 'pro'];
   const poss: string[][] = []; const lens: number[] = []; const driverAcc: number[] = [];
-  const shots: Record<string, number[]> = {}; const pts: number[] = []; const contests: Record<string, number[]> = {};   // hoops-gap lane (2026-11-23): the contest at each release, by look
+  const shots: Record<string, number[]> = {}; const pts: number[] = []; const sits: Sit[] = []; const contests: Record<string, number[]> = {};   // hoops-gap lane (2026-11-23): the contest at each release, by look
   let screenOr2Pass = 0, steals = 0, picks = 0, blocks = 0, capped = 0, passesTot = 0, screensTot = 0;
   for (let p = 0; p < o.n; p++) {
     // bodies: their three around the paint (they were defending), my three a step off them
@@ -99,7 +113,7 @@ export async function sim3v3(tier: string, o: Opts) {
       const pct = RB.aiSharedShotOn() ? expectedMake(style, c.contest, d2(sh, RIM_FLOOR), RB.aiTimingSigmaSec(tier as never), RB.skillShotOn())
         : rivalReleasePct({ style, pullUp, distToRim: d2(sh, RIM_FLOOR), defenseFactor: c.contest, ground: 0, mistake: 1 }, knobs);
       const key = style === 'layup' ? 'layup' : pullUp ? 'jumper_cs' : 'jumper';
-      (shots[key] ??= []).push(pct); pts.push(pct * rivalPoints(style, isThree(sh, RIM))); (contests[key] ??= []).push(c.contest);
+      (shots[key] ??= []).push(pct); sits.push({ style: style === 'layup' ? 'layup' : 'jumper', contest: c.contest, range: d2(sh, RIM_FLOOR), three: style !== 'layup' && isThree(sh, RIM) }); pts.push(pct * rivalPoints(style, isThree(sh, RIM))); (contests[key] ??= []).push(c.contest);
       acts.push(style === 'layup' ? 'layup' : 'pull_up');
       end = 'shot'; void dd;
     };
@@ -219,6 +233,7 @@ export async function sim3v3(tier: string, o: Opts) {
     ptsPerShot: +mean(pts).toFixed(3),
     steals, picks, blocks, capped, mix, driverAccelP99: +p99(driverAcc).toFixed(1),
     contest: Object.fromEntries(Object.entries(contests).map(([k, a]) => [k, { med: +med(a).toFixed(2), over05: +(100 * a.filter((x) => x >= 0.5).length / a.length).toFixed(0) }])),   // hoops-gap lane: the contest at the release (median, % at 0.5 or more)
+    sweep: SWEEP.length ? sweepRead(`3v3-${tier}`, sits, o.n) : undefined,
     lensRaw: lens, ptsPerPoss: pts.reduce((a, b) => a + b, 0) / o.n,   // hoops-flow: the game-length model reads the raw lengths and the expected points a possession
   };
 }
