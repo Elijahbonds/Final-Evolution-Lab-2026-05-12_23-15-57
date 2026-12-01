@@ -2757,6 +2757,73 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
     hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
   },
+  // ── lane/sanctuary (2026-11-25; owner: "improve the sanctuary to feel like the chao gardens" — a feel benchmark only;
+  // docs/SANCTUARY-PLAN.md): the partner's home garden, /play/sanctuary (unlisted). Each off value restores the slice before it ──
+  {
+    id: 'sanctuary.residentsOn', label: 'Sanctuary: the other species live in the garden (1) / your partner only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_RESIDENTS_ON',
+    hint: 'On: the two species you did not pick live in the garden as hatchlings, so it is never empty. Off: your partner, and any Coast creature you have met, only. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.noticeM', label: 'Sanctuary: a creature notices you this near', def: 7, min: 2, max: 15, step: 0.5, unit: 'm', group: 'Sanctuary',
+    source: 'lib/sanctuary/life.ts SANCTUARY_NOTICE_M',
+    hint: 'Walk this close and a creature looks up; one that likes you runs over, a shy one watches you. Not again for 25 seconds.',
+  },
+  {
+    id: 'sanctuary.careOn', label: 'Sanctuary: feed, pet and play (1) / look only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_CARE_ON',
+    hint: 'On: the care card (pet, play, feed), fruit to pick from the trees, mood, fullness and hearts saved on this device. Off: the garden without care. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careR', label: 'Sanctuary: the care card shows this near a creature', def: 2.8, min: 1.5, max: 5, step: 0.1, unit: 'm', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_CARE_R',
+    hint: 'How close you stand to a creature for its card (name, mood, hearts, the care buttons) to show.',
+  },
+  {
+    id: 'sanctuary.fruitRegrowSec', label: 'Sanctuary: a picked fruit grows back after', def: 45, min: 5, max: 600, step: 5, unit: 's', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_FRUIT_REGROW_SEC',
+    hint: 'Each fruit tree holds three. A picked one grows back after this long.',
+  },
+  {
+    id: 'sanctuary.basketMax', label: 'Sanctuary: the most fruit you carry', def: 6, min: 1, max: 6, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_BASKET_MAX',
+    hint: 'All three kinds together. A full basket picks nothing more until you feed someone.',
+  },
+  {
+    id: 'sanctuary.growthLookOn', label: 'Sanctuary: the partner shows the line its care leans to (1) / no line marks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_GROWTH_LOOK_ON',
+    hint: 'From stage 1, the partner body grows the mark of its line: horns and mass (strength, power), longer legs, ears and wings (speed, agility), or a glowing crest (the rest), and its card names the line. Off: no marks; the body still shows its stage size.',
+  },
+  {
+    id: 'sanctuary.careTrainOn', label: 'Sanctuary: care trains the partner stats and stage (1) / care is the garden only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_TRAIN_ON',
+    hint: 'OWNER CALL, ships off. On: each fruit, play and pet trains the partner through the Evolution Garden rules (red fruit power, blue agility, gold focus, play speed, a pet recovery; each species takes to some of these), at most 7 training XP a day: stage 1 in about four days of care, stage 2 in about a week more.',
+  },
+  {
+    id: 'sanctuary.careTrainScale', label: 'Sanctuary: how much one care action trains', def: 1, min: 0.1, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_TRAIN_SCALE',
+    hint: 'With care training on: one care action as a fraction of a full training session in the Evolution Garden. The daily cap still holds.',
+  },
+  {
+    id: 'sanctuary.careBondOn', label: 'Sanctuary: care raises the partner bond (1) / bond grows in the Adventure only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_BOND_ON',
+    hint: 'OWNER CALL, ships off. On: each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10).',
+  },
+  {
+    id: 'sanctuary.renameOn', label: 'Sanctuary: rename your partner on its card (1) / the name from the picker only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_RENAME_ON',
+    hint: 'The partner card (its species, stage, line, bond, top three stats and days together) opens from its care card; with this on, a new name goes through the same name check as the picker.',
+  },
+  {
+    id: 'sanctuary.tintOn', label: 'Sanctuary: the partner wears its chosen tint (1) / its element colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_TINT_ON',
+    hint: 'OWNER CALL (palette), ships off. Four placeholder tints, each opened by hearts (one to four), never bought or rolled. The choice is saved on this device.',
+  },
+  {
+    id: 'sanctuary.accessoriesOn', label: 'Sanctuary: the partner wears its chosen accessory (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_ACCESSORIES_ON',
+    hint: 'OWNER CALL (art direction), ships off. A scarf, a bow, a cap or a bell built from simple shapes, each opened by hearts (one to four), never bought or rolled.',
+  },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
     id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',

@@ -1581,6 +1581,42 @@ number moved; every number below is NEW.
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
 
+## sanctuary, 2026-11-25 (owner: "Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster partner experience"; docs/SANCTUARY-PLAN.md; the owner has not felt these yet)
+
+Group **Sanctuary**. The partner's home garden, `/play/sanctuary` (unlisted). All new numbers; no shipped number is changed.
+
+- `sanctuary.residentsOn` 1 (`lib/sanctuary/knobs.ts`): the two species you did not pick live in the garden as hatchlings. 0 = your
+  partner (and the Coast creatures you met) only.
+- `sanctuary.noticeM` 7 m (`lib/sanctuary/life.ts`): a creature this near notices you ("!"); one that likes you runs over and hops,
+  a shy one watches ("?"). Your partner always greets you when you arrive.
+- `sanctuary.careOn` 1: the care card (pet, play, feed), fruit on the trees, and mood, fullness and hearts saved as story flags in the
+  Adventure save on this device. 0 = the garden of slice 1 (no care, no basket).
+- `sanctuary.careR` 2.8 m: the card shows for the nearest creature within this distance.
+- `sanctuary.fruitRegrowSec` 45 s: a picked fruit grows back on its tree (three a tree).
+- `sanctuary.basketMax` 6: the most fruit you carry, all kinds together.
+
+The care rules themselves are constants in `lib/sanctuary/care.ts` (a fruit fills 30 of 100 and the belly empties over 3 hours;
+mood drifts back to 55 at 12 an hour; hearts only grow, one per 20 affinity, at most 12 affinity a day), tested as a set.
+
+Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
+
+- `sanctuary.growthLookOn` 1: from stage 1 the partner's garden body shows the line its training leans to — War (strength, power):
+  horns and mass; Swift (speed, agility): longer legs and ears, bigger wings; Sage (the rest): a glowing crest — and the card names
+  it. The line is the Evolution Colosseum's own rule on what the partner has gained over its species' start. 0 = no marks.
+- `sanctuary.careTrainOn` **0 (owner call)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
+  blue board, gold precision, play court, a pet rhythm at half), at most 7 training XP a day: stage 1 in about four days of care,
+  stage 2 in about a week more. Each species takes to some of these only (a pup cares little for blue fruit).
+- `sanctuary.careTrainScale` 1: one care action as a fraction of a full Garden session (the Adventure's per-hit scale is 0.1).
+- `sanctuary.careBondOn` **0 (owner call)**: each care action raises the bond by 0.5, at most 2 a day.
+
+Slice 4, make it yours (`lib/sanctuary/custom.ts`):
+
+- `sanctuary.renameOn` 1: the partner card opens from your partner's care card (species, stage, line, bond, top three stats, days
+  together); a new name goes through the picker's own name check. Tints and accessories: below.
+- `sanctuary.tintOn` **0 (owner call)** and `sanctuary.accessoriesOn` **0 (owner call)**: the partner's chosen tint (four
+  placeholders) and accessory (scarf, bow, cap, bell on simple shapes), each opened by hearts only. The picker for them on the card
+  comes with the owner's palette; until then the look is set only through the save.
+
 ## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
 
 Group **Coast · zone**. Both NEW and OFF; nothing outside `/play/venice` and `/play/coast` reads them; no shipped number moved.
