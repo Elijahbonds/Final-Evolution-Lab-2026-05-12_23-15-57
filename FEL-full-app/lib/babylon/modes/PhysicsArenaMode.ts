@@ -42,7 +42,7 @@ import { HoopSensor } from '../arena/hoopSensor';
 import { dunkPush, LAYUP_ARC_DEG, releaseShot } from '../arena/arenaShot';
 import { passVelocity, seeded } from '../arena/shotModel';
 import { chestPoint, dribbleCatch, dribbleCommit, dribbleHand, dribblePush, setPoint } from '../arena/dribble';
-import { aimAssist, downSec, dunkJumpVy, dunksOn, floorBounce, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
+import { aimAssist, downSec, dunkJumpVy, dunksOn, floorBounce, floorGatherOn, FLOOR_GATHER_R, looseBallFairOn, FLOOR_GATHER_Y, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { ruleContact, type ContactBody, type ContactCall } from '../arena/arenaContact';
 import { rule } from '../core/Ref';
 import type { ArenaHoopsLog } from '@/lib/sessions/arenaScore';
@@ -65,6 +65,8 @@ const CATCH_HOLD_SEC = 0.2;
 const JOG = 4.4, SPRINT = 6.0;
 /** A loose ball nobody secures in this long goes back to the check (s). */
 const STALL_SEC = 7;
+/** The floor gather (arena.floorGather): the one who just lost the ball waits this long before it is his off the floor (the 3v3's). */
+const POKE_GRACE_SEC = 0.35;
 /** The bodies' acceleration cap (m/s²) when driving: a blocked drive bleeds into the solver. */
 const DRIVE_ACCEL = 30;
 
@@ -156,6 +158,9 @@ interface St {
     bodyHits: number; hardestHitMps: number; knockdowns: number; fouls: Record<string, number>; andOnes: number };
   /** A shooting foul whose attempt is still playing out: the fouled shooter (a make counts, a miss is his ball). */
   andOne: Who | null;
+  /** Who last lost the ball out of his hands, and when (the floor gather's poke grace: arena.floorGather). */
+  lostBy: Who | null;
+  lostAt: number;
   /** This game's play log (the session's `stats.arena`: the server rebuilds the score from it) and its clock's zero. */
   game: { t0: number; log: ArenaHoopsLog };
   /** A finished game waiting to be handed to the page (ctx.card, in update()). */
@@ -206,6 +211,7 @@ function secure(S: St, who: Who): void {
 }
 
 function loseBall(S: St, why: string | null): void {
+  S.lostBy = S.handler; S.lostAt = S.t;
   S.handler = null; S.ball = 'loose'; S.ballT = 0;
   S.world.ball.collideAll();
   if (why) say(S, why);
@@ -466,7 +472,9 @@ function frameRules(ctx: ModeContext, S: St, dt: number): void {
       const c = chestPoint(p3(a.node.position), a.yaw);
       const reachTop = a.node.position.y + 2.45;
       const dh = flatDist(ball.pos, a.node.position);
-      const near = Math.hypot(ball.pos.x - c.x, ball.pos.y - c.y, ball.pos.z - c.z) < SECURE_R || (dh < 0.55 && ball.pos.y < reachTop && ball.pos.y > a.node.position.y + 0.3);
+      const near = Math.hypot(ball.pos.x - c.x, ball.pos.y - c.y, ball.pos.z - c.z) < SECURE_R || (dh < 0.55 && ball.pos.y < reachTop && ball.pos.y > a.node.position.y + 0.3)
+        // a ball rolling or bouncing low at his feet (arena.floorGather; the bug fix): his, unless he just lost it (the poke's grace)
+        || (floorGatherOn() && S.ball !== 'pass' && dh < FLOOR_GATHER_R && ball.pos.y <= a.node.position.y + FLOOR_GATHER_Y && !(S.lostBy === a.who && S.t - S.lostAt < POKE_GRACE_SEC));
       const av = a.body.vel(TMP);
       const rel = Math.hypot(bv.x - av.x, bv.y - av.y, bv.z - av.z);
       if (near && rel < SECURE_MAX_MPS) {
@@ -520,7 +528,7 @@ function bodyContacts(S: St): void {
     const att = athlete(S, c.attacker as Who), vic = athlete(S, c.victim as Who);
     if (att.downT > 0 || vic.downT > 0) continue;   // a body already on the floor
     // an arm met first (arena.physicsArms) can be a foul, never a knockdown: that is the torsos' (read when they meet)
-    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd && !c.limb, fouls: fl, knockMps: knockMps(), offense: S.possession, looseBall: !S.handler && S.ball !== 'pass' });
+    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd && !c.limb, fouls: fl, knockMps: knockMps(), offense: S.possession, looseBall: !S.handler && S.ball !== 'pass', looseBallFair: looseBallFairOn() });
     if (r.down) knockDown(S, athlete(S, r.down as Who), c.closingSpeed);
     if (r.foul) { whistle(S, r.foul); return; }
   }
@@ -774,7 +782,7 @@ export const PhysicsArenaMode: ModeDefinition = {
       ai: { spot: { x: 0, y: 0, z: 4 }, since: 0, reactAt: 0, pokeAt: 0, drive: false },
       banner: '', bannerT: 0, timing: '', prevBall: { x: 0, y: 1, z: 6 }, hudKey: '',
       stats: { shots: { me: 0, foe: 0 }, makes: { me: 0, foe: 0 }, lostHandles: 0, steals: 0, physMsMax: 0, physMsSum: 0, frames: 0, blocksByHand: 0, blocksByArm: 0, limbHits: 0, bodyHits: 0, hardestHitMps: 0, knockdowns: 0, fouls: {}, andOnes: 0 },
-      andOne: null, game: { t0: 0, log: { v: 1, baskets: [] } }, final: null, scriptOffset: null, aiQuiet: false, seamOn: false, seam: null, disposed: false,
+      andOne: null, lostBy: null, lostAt: -9, game: { t0: 0, log: { v: 1, baskets: [] } }, final: null, scriptOffset: null, aiQuiet: false, seamOn: false, seam: null, disposed: false,
     };
     states.set(scene, S); current = S;
     setupCheck(S, 'me');
@@ -796,6 +804,11 @@ export const PhysicsArenaMode: ModeDefinition = {
         place: (x: number, z: number) => { S.phase = 'live'; S.me.body.teleport({ x, y: 0, z }); S.foe.body.teleport({ x: x + 3, y: 0, z: z + 3 }); S.me.yaw = yawTo({ x, z }, ARENA_RIM); S.world.ball.teleport(chestPoint({ x, y: 0, z }, S.me.yaw)); secure(S, 'me'); S.phase = 'live'; S.ballT = 0; },
         pov: () => togglePov(ctx, S),
         quiet: (on: boolean) => { S.aiQuiet = on; },
+        /** A loose ball rolling on the floor from (x, z) at (vx, vz) m/s, live and nobody's (the floor gather's regression test). */
+        rollLoose: (x: number, z: number, vx: number, vz: number) => {
+          S.phase = 'live'; S.handler = null; S.ball = 'loose'; S.ballT = 0; S.shotBy = null; S.lostBy = null;
+          S.world.ball.collideAll(); S.world.ball.teleport({ x, y: BALL_R, z }); S.world.ball.launch({ x: vx, y: 0, z: vz });
+        },
       };
     if (typeof window !== 'undefined' && devOrAgentHooks()) {
       S.seamOn = true;

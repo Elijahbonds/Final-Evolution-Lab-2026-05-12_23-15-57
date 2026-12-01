@@ -2613,6 +2613,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the physics hands. An upper arm and a forearm join each hand to the shoulder (solid capsules on IK). 1: they meet the ball and the other bodies (doubles the fouls). 2: the ball only. Hoops 1v1 and 3v3.',
   },
   {
+    id: 'arena.floorGather', label: 'Arena loose ball on the floor can be gathered (1) / only off the floor (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_FLOOR_GATHER',
+    hint: 'A bug fix (ON): a ball rolling or bouncing low within reach of the feet is picked up. Off: the old catch, which needed the ball 0.3 m up, so a rolling ball was nobody and the play chased it out.',
+  },
+  {
+    id: 'arena.looseBallFair', label: 'Arena loose-ball foul only when clear (1) / on the closing speed alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_LOOSE_BALL_FAIR',
+    hint: 'On: a loose-ball foul needs the runner at the foul speed AND a set player gone through or a player hit from behind; two players both going at the ball is a scramble. Off: any hard meeting over a loose ball.',
+  },
+  {
     id: 'arena.dunkJumpVy', label: 'Arena dunk take-off speed', def: 4.3, min: 3, max: 5.5, step: 0.05, unit: 'm/s', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts DUNK_JUMP_VY',
     hint: 'How high a dunk goes: too low and the ball never gets over the ring.',

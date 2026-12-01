@@ -72,6 +72,17 @@ export const ARENA_PHYSICS_HANDS = 1;
  *  five (5.0 -> 24.8): the kinematic arms shove the bodies they meet. 2 keeps the fouls and steals where they were (1v1 10.5 / 6.8,
  *  3v3 steals 6.7) and adds blocks by contact (1v1 1.1 -> 4.7): the owner's feel test first. */
 export const ARENA_PHYSICS_ARMS = 0;
+/** A loose ball on the floor can be gathered (lane arena-calls phase 4, the coordinator 2026-12-01: a bug fix, ON): a ball rolling or
+ *  bouncing low (its bottom under 0.3 m off the feet's floor) within a hand's reach of the feet (0.55 m, the catch's own reach) is
+ *  his, as a ball at the chest is. Before it, the catch needed the ball 0.3 m up or within 0.62 m of the chest, so a ball rolling on the
+ *  floor was nobody's: the play chased it out of bounds. The hoops 1v1 and 3v3 (the 3-point contest has no loose ball: each ball
+ *  comes off a rack). The one who just lost it waits the poke's grace (0.35 s) as at the chest. 0 = the catch as before. */
+export const ARENA_FLOOR_GATHER = 1;
+/** A fair loose-ball foul (lane arena-calls phase 4, the coordinator 2026-12-01; arenaContact.ts): a loose-ball foul needs the runner's
+ *  own speed at the foul speed AND a set player gone through or a player hit from behind; two players both going at the ball is a
+ *  scramble. 0 = the closing speed alone (a jog at a loose ball into a body coming the other way was whistled). */
+export const ARENA_LOOSE_BALL_FAIR = 1;
+export const looseBallFairOn = (): boolean => feel('arena.looseBallFair', ARENA_LOOSE_BALL_FAIR) >= 0.5;
 /** Knockdowns (owner 2026-11-24: "Bodies can be knocked over ... behind knobs, and the shipping bar applies"): a body run into hard
  *  enough goes down for DOWN_SEC (the borrowed knockdown, floor and get-up clips over its capsule), drops the ball and takes no part
  *  until it is up. 0 = OFF: bodies only push (as before). ON (owner 2026-12-01, fouls and knockdowns: "Both on"). */
@@ -162,6 +173,10 @@ export const arenaSetOn = (): boolean => feel('arena.setV1', ARENA_SET_V1) >= 0.
 /** Which horizon stands past the walls (0 none, 1..3 a picture; see ARENA_HORIZON_V1). */
 export const arenaHorizonPick = (): number => Math.round(feel('arena.horizonV1', ARENA_HORIZON_V1));
 export const arenaMaterialsOn = (): boolean => feel('arena.materialsV1', ARENA_MATERIALS_V1) >= 0.5;
+export const floorGatherOn = (): boolean => feel('arena.floorGather', ARENA_FLOOR_GATHER) >= 0.5;
+/** The floor gather: the ball's centre at most this over the feet's floor (m: the old catch's lower bound, so the two rules meet with
+ *  no gap) and within this of the feet across the floor (m: the old catch's own hand reach). Both are the catch's existing numbers. */
+export const FLOOR_GATHER_Y = 0.3, FLOOR_GATHER_R = 0.55;
 export const knockdownsOn = (): boolean => feel('arena.knockdowns', ARENA_KNOCKDOWNS) >= 0.5;
 export const foulsOn = (): boolean => feel('arena.fouls', ARENA_FOULS) >= 0.5;
 export const knockMps = (): number => feel('arena.knockMps', KNOCK_MPS);

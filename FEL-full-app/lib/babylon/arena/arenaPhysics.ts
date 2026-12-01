@@ -42,7 +42,10 @@ export const SOCCER_SPEC: BallSpec = { kind: 'soccer', r: GRASS.radius, mass: GR
 export interface NetVolume { inside: (p: Readonly<P3>) => boolean; dragPerSec: number }
 /** Two bodies meeting (knockdowns and fouls read these): the closing speed along the contact normal from the velocities they were
  *  driven at before the step, and which of the two was moving into the other faster. */
-export interface BodyContact { a: string; b: string; closingSpeed: number; attacker: string; victim: string; attackerSpeed: number; /** Met at an arm (arena.physicsArms), not torso to torso. */ limb?: boolean }
+export interface BodyContact { a: string; b: string; closingSpeed: number; attacker: string; victim: string; attackerSpeed: number; /** Met at an arm (arena.physicsArms), not torso to torso. */ limb?: boolean;
+  /** The victim's own speed AWAY from the attacker (m/s, along the line from the attacker to him; > 0: he was hit from behind, < 0: he
+   *  was coming at the attacker). Read by the loose-ball rule (arena.looseBallFair). */
+  victimAway?: number }
 export interface BallContact { surface: Surface; impulse: number; playerId?: string; /** Which ball (its index in `balls`). */ ball: number; /** A physics hand (arena.physicsHands), not the body. */ hand?: boolean; /** An arm (arena.physicsArms): a forearm or an upper arm. */ arm?: boolean }
 
 const mat = (restitution: number, friction: number): PhysicsMaterial => ({
@@ -546,7 +549,9 @@ export class ArenaPhysics {
     this.pairCooldown.set(key, this.time + 0.3);
     const aAlong = Math.abs(va.x * n.x + va.z * n.z), bAlong = Math.abs(vb.x * n.x + vb.z * n.z);
     const att = aAlong >= bAlong ? pa : pb, vic = att === pa ? pb : pa;
-    if (this.bodyContactQ.length < 32) this.bodyContactQ.push({ a: pa.id, b: pb.id, closingSpeed: closing, attacker: att.id, victim: vic.id, attackerSpeed: Math.max(aAlong, bAlong), ...(limb ? { limb: true } : {}) });
+    const dx = vic.pos.x - att.pos.x, dz = vic.pos.z - att.pos.z, dl = Math.hypot(dx, dz) || 1;
+    const victimAway = (vic.lastVel.x * dx + vic.lastVel.z * dz) / dl;
+    if (this.bodyContactQ.length < 32) this.bodyContactQ.push({ a: pa.id, b: pb.id, closingSpeed: closing, attacker: att.id, victim: vic.id, attackerSpeed: Math.max(aAlong, bAlong), victimAway, ...(limb ? { limb: true } : {}) });
   }
 
   private onCollision(e: IPhysicsCollisionEvent): void {

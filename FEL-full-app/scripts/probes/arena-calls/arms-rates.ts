@@ -152,6 +152,9 @@ async function main() {
       resetAllFeelOverrides();
       setFeelOverride('arena.physicsArms', arms);
       if (process.env.HANDS === '0') setFeelOverride('arena.physicsHands', 0);
+      // phase 4's A/B: GATHER=0 measures the catch before the floor gather; FOULS_V2=0/1 the loose-ball rule
+      if (process.env.GATHER) setFeelOverride('arena.floorGather', Number(process.env.GATHER));
+      if (process.env.LOOSE) setFeelOverride('arena.looseBallFair', Number(process.env.LOOSE));
       const total = empty(), perSeed: Row[] = [];
       for (let s = 1; s <= SEEDS; s++) {
         const r = mode === '1v1' ? await ones(B, 2000 + s) : await threes(B, 1000 + s, mode === '3v3ai');

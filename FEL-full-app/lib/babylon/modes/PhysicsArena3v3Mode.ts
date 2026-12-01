@@ -37,7 +37,7 @@ import { HoopSensor } from '../arena/hoopSensor';
 import { dunkPush, LAYUP_ARC_DEG, releaseShot } from '../arena/arenaShot';
 import { passVelocity, seeded } from '../arena/shotModel';
 import { chestPoint, dribbleCatch, dribbleCommit, dribbleHand, dribblePush, setPoint } from '../arena/dribble';
-import { aimAssist, arenaTeamRingsOn, downSec, dunkJumpVy, dunksOn, floorBounce, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
+import { aimAssist, arenaTeamRingsOn, downSec, dunkJumpVy, dunksOn, floorBounce, floorGatherOn, FLOOR_GATHER_R, looseBallFairOn, FLOOR_GATHER_Y, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { AWAY_RING, HOME_RING, mountTeamRings, type TeamRingsHandle } from '../arena/teamRings';
 import { ruleContact, type ContactBody, type ContactCall } from '../arena/arenaContact';
 import { rule, type Side } from '../core/Ref';
@@ -491,7 +491,9 @@ function rules(S: St, dt: number): void {
       const c = chestPoint(p3(a.node.position), a.yaw);
       const dc = Math.hypot(ball.pos.x - c.x, ball.pos.y - c.y, ball.pos.z - c.z);
       const dh = flatDist(ball.pos, a.node.position);
-      const near = dc < SECURE_R || (dh < 0.55 && ball.pos.y < a.node.position.y + 2.45 && ball.pos.y > a.node.position.y + 0.3);
+      const near = dc < SECURE_R || (dh < 0.55 && ball.pos.y < a.node.position.y + 2.45 && ball.pos.y > a.node.position.y + 0.3)
+        // a ball rolling or bouncing low at his feet (arena.floorGather; the bug fix): his (the poke's grace is checked above)
+        || (floorGatherOn() && S.ball !== 'pass' && dh < FLOOR_GATHER_R && ball.pos.y <= a.node.position.y + FLOOR_GATHER_Y);
       const av = a.body.vel(TMP);
       if (near && Math.hypot(bv.x - av.x, bv.y - av.y, bv.z - av.z) < SECURE_MAX_MPS && dc < bestD) { best = a; bestD = dc; }
     }
@@ -537,7 +539,7 @@ function bodyContacts(S: St): void {
     const att = S.pl[Number(c.attacker)], vic = S.pl[Number(c.victim)];
     if (!att || !vic || att.downT > 0 || vic.downT > 0) continue;
     // an arm met first (arena.physicsArms) can be a foul, never a knockdown: that is the torsos' (read when they meet)
-    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd && !c.limb, fouls: fl, knockMps: knockMps(), offense: sideOf(S.possession), looseBall: !S.handler && S.ball !== 'pass' });
+    const r = ruleContact(c, contactBody(S, att), contactBody(S, vic), { knockdowns: kd && !c.limb, fouls: fl, knockMps: knockMps(), offense: sideOf(S.possession), looseBall: !S.handler && S.ball !== 'pass', looseBallFair: looseBallFairOn() });
     if (r.down) knockDown(S, S.pl[Number(r.down)], c.closingSpeed);
     if (r.foul) {
       if (S.stats.callLog.length < 6) S.stats.callLog.push(`${r.foul.id} ${att.i}->${vic.i} closing ${c.closingSpeed.toFixed(1)} att ${c.attackerSpeed.toFixed(1)} vic ${contactBody(S, vic).speed.toFixed(1)} phaseT ${S.phaseT.toFixed(2)} holdT ${S.holdT.toFixed(2)}`);

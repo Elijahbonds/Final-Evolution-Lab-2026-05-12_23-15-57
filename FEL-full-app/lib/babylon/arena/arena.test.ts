@@ -222,6 +222,12 @@ describe('physics hands (arena.physicsHands, ON since the owner\'s 2026-12-01 pi
     expect(Math.hypot(t.right.x - ball.x, t.right.z - ball.z)).toBeLessThan(1e-9);
     expect(t.right.y).toBeLessThanOrEqual(1.5);
   });
+  it('a reach at a ball low at the floor stops a ball above the floor (a kinematic hand pinned it 5 cm into the floor)', async () => {
+    const { REACH_FLOOR_M } = await import('./handTargets');
+    const t = handTargets({ feet, yaw: 0, ball: { x: 0.3, y: 0.12, z: 5.3 }, role: 'reach', dribbleSide: 1 });
+    expect(t.right.y).toBeCloseTo(REACH_FLOOR_M);
+    expect(t.right.y - 0.07).toBeGreaterThanOrEqual(0.12 + 0.12 - 1e-9);   // the hand's bottom clears a ball lying on the floor
+  });
   it('the dribbling hand is on the dribbling side, above the ball', () => {
     const t = handTargets({ feet, yaw: 0, ball, role: 'dribble', dribbleSide: 1 });
     expect(t.right.x).toBeGreaterThan(feet.x);
@@ -261,6 +267,25 @@ describe('arenaContact: knockdowns and fouls are read off the hit (the shared re
     expect(ruleContact(c, body('foe', 'foe'), body('me', 'me', { shooting: true, airborne: true }), on).foul?.id).toBe('shooting_foul');
     expect(ruleContact(c, body('foe', 'foe'), body('me', 'me', { shooting: true }), on).foul).toBeNull();
     expect(ruleContact({ ...c, closingSpeed: 5.4 }, body('foe', 'foe'), body('me', 'me', { shooting: true }), on).foul?.call.ball).toBe('me');
+  });
+  it('arena.looseBallFair (phase 4): two players both going at a loose ball is a scramble; a set player gone through, or a hit from behind, is a foul', () => {
+    const loose = { ...on, looseBall: true }, fair = { ...loose, looseBallFair: true };
+    // the shipped 3v3's calls: a jog at the ball (the stick's 4.4 m/s) into a body coming the other way (1.6 m/s): closing 6.0
+    const scramble = { a: 'me', b: 'foe', closingSpeed: 6.0, attacker: 'me', victim: 'foe', attackerSpeed: 4.4, victimAway: -1.6 };
+    expect(ruleContact(scramble, body('me', 'me', { speed: 4.4 }), body('foe', 'foe', { speed: 1.6 }), loose).foul?.id).toBe('loose_ball_foul');   // the old reading
+    expect(ruleContact(scramble, body('me', 'me', { speed: 4.4 }), body('foe', 'foe', { speed: 1.6 }), fair).foul).toBeNull();
+    // a set player (0.3 m/s) jogged through: a foul either way
+    const throughSet = { ...scramble, closingSpeed: 5.3, attackerSpeed: 5.0, victimAway: 0.3 };
+    expect(ruleContact(throughSet, body('me', 'me', { speed: 5 }), body('foe', 'foe', { speed: 0.3 }), fair).foul?.call.ball).toBe('foe');
+    // a sprint into the back of a player moving away toward the ball (closing 6.0 - 1.5 = 4.5 m/s: under the reckless gate) is no call;
+    // a sprint into one still moving away slower than the runner by the reckless speed is
+    expect(ruleContact({ ...scramble, closingSpeed: 4.5, attackerSpeed: 6.0, victimAway: 1.5 }, body('me', 'me', { speed: 6 }), body('foe', 'foe', { speed: 1.5 }), fair).foul).toBeNull();
+    expect(ruleContact({ ...scramble, closingSpeed: 5.4, attackerSpeed: 6.4, victimAway: 1.0 }, body('me', 'me', { speed: 6.4 }), body('foe', 'foe', { speed: 1.0 }), fair).foul?.id).toBe('loose_ball_foul');
+    // a slow arrival (the runner under the foul speed) is never a loose-ball foul with the rule on
+    expect(ruleContact({ ...throughSet, attackerSpeed: 3.9 }, body('me', 'me', { speed: 3.9 }), body('foe', 'foe', { speed: 0.3 }), fair).foul).toBeNull();
+    // the other calls do not read it: a charge and a blocking foul as before
+    expect(ruleContact(hit(6), body('me', 'me', { hasBall: true }), body('foe', 'foe', { speed: 0.3 }), { ...on, looseBallFair: true }).foul?.id).toBe('charge');
+    expect(C.ARENA_LOOSE_BALL_FAIR).toBe(1);
   });
   it('a loose ball goes to whoever was fouled, at the reckless speed only; teammates bump without a call', () => {
     expect(ruleContact(hit(5.4), body('me', 'me'), body('foe', 'foe'), { ...on, looseBall: true }).foul?.call.ball).toBe('foe');
