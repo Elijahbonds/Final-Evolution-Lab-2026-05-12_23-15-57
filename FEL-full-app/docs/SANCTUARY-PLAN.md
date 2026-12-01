@@ -254,4 +254,11 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   a confirm), `sanctuary.rebirthOn` 1. Saved as story flags `sanctuary.rebirth` ("1|count|keep|stage|day"), `sanctuary.last` and
   `sanctuary.days`. Kept: name, bond, hearts, moves, 35 % of gains. Not built: the alignment axis, half-alignment carry, the
   themed gardens and the apex form (OFF, unnamed). `rebirth.test.ts` plays Chapter 1 to the end on a reborn baby partner.
+- 2026-12-01, measured once for the record (lane/sanctuary-calls, every pick above ON; `scripts/probes/sanctuary/garden-rig.mts`,
+  phone tier 390 × 844 at DPR 3, CPU ×4 through the load, SwiftShader, 3 runs a side interleaved with tennis, port 3997, the box
+  shared with other lanes): time until you can move — garden 21.8 / 19.7 / 21.2 s, tennis 23.5 / 20.6 / 23.1 s; p95 frame time over a
+  20 s walk — garden 481 / 630 / 617 ms, tennis 1635 / 1071 / 1302 ms; per-frame draw calls 251–266 (tennis 85–102), active meshes
+  92–96, inside the Adventure's phone budget (450, 300). The garden is not slower than the control on either measure.
+- 2026-12-01: the page rig (`scripts/probes/sanctuary/page-rig.mts`, the real page on a 390 × 844 touch phone) found the partner
+  card running under the touch deck (the sticks, JUMP and DASH) on a phone; on a touch screen the card now stops above it and scrolls.
 

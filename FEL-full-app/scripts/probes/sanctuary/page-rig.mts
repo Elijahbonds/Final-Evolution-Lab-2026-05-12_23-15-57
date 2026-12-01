@@ -72,10 +72,27 @@ try {
   await page.evaluate('window.__SANCTUARY__.drive(null)');
   verdict.steps.reached = card;
   if (!card) { fail('never reached the partner card'); throw new Error('stop'); }
-  await page.locator('[data-testid="sanctuary-card-open"]').click();
-  await page.waitForTimeout(600);
-  // the partner wanders: keep standing by it (the card closes when you walk away)
+  // the partner wanders: ask it to follow (it then stays by a player who stands still), and keep standing by it
   const stay = async () => page.evaluate(`(() => { const s = window.__SANCTUARY__.state(); const p = s.dwellers.find((d) => d.id === 'partner'); const d = Math.hypot(p.x - s.x, p.z - s.z); window.__SANCTUARY__.drive(d > 1.6 ? { x: p.x, z: p.z } : null); })()`);
+  /** One press on the card, again until it lands: the card is redrawn as the partner moves. */
+  const press = async (testId: string, o: { scroll?: boolean } = {}) => {
+    for (let k = 0; k < 20; k++) {
+      await stay();
+      try {
+        const l = page.locator(`[data-testid="${testId}"]`);
+        await l.waitFor({ state: 'visible', timeout: 1500 });
+        if (o.scroll) await l.scrollIntoViewIfNeeded({ timeout: 1500 });
+        else await l.click({ timeout: 1500 });
+        return true;
+      } catch { await page.waitForTimeout(300); }
+    }
+    fail(`could not press ${testId}`);
+    return false;
+  };
+  if ((await page.locator('[data-testid="sanctuary-follow"]').textContent().catch(() => ''))?.includes('Follow me')) await press('sanctuary-follow');
+  await page.waitForTimeout(800);
+  await press('sanctuary-card-open');
+  await page.waitForTimeout(600);
   await stay();
   const look = await page.locator('[data-testid="sanctuary-look"]').isVisible().catch(() => false);
   const reb = await page.locator('[data-testid="sanctuary-rebirth"]').isVisible().catch(() => false);
@@ -83,39 +100,39 @@ try {
   if (!look) fail('no look picker on the partner card');
   if (!reb) fail('no rebirth panel on the partner card');
   await shot(page, '2-partner-card');
+  // phone layout: the card ends above the touch deck (its sticks and buttons)
+  const clear = await page.evaluate(`(() => { const c = document.querySelector('[data-testid="sanctuary-card"]').getBoundingClientRect(); const deck = [...document.querySelectorAll('button, [role=button], div')].filter((e) => /^(JUMP|DASH)$/.test((e.textContent || '').trim())).map((e) => e.getBoundingClientRect().top); return { cardBottom: Math.round(c.bottom), deckTop: deck.length ? Math.round(Math.min(...deck)) : null }; })()`) as { cardBottom: number; deckTop: number | null };
+  verdict.steps.cardClearsDeck = clear;
+  if (clear.deckTop !== null && clear.cardBottom > clear.deckTop) fail(`the card runs under the touch deck (card bottom ${clear.cardBottom}, deck top ${clear.deckTop})`);
 
   // 2. pick a colour and an accessory (the partner has 4 hearts, which opens every option): moss and the scarf
-  await stay();
-  await page.locator('[data-testid="sanctuary-tint-moss"]').click();
+  await press('sanctuary-tint-moss');
   await page.waitForTimeout(500);
-  await stay();
-  await page.locator('[data-testid="sanctuary-acc-scarf"]').click();
+  await press('sanctuary-acc-scarf');
   await page.waitForTimeout(800);
   const afterLook = await page.evaluate(SAVE) as { story: { flags: Record<string, unknown> } } | null;
   verdict.steps.look = afterLook?.story.flags['sanctuary.look'];
   if (afterLook?.story.flags['sanctuary.look'] !== 'moss|scarf') fail(`the look was not saved (${String(afterLook?.story.flags['sanctuary.look'])})`);
   const tintBtn = await page.locator('[data-testid="sanctuary-tint-moss"]').getAttribute('aria-checked');
   if (tintBtn !== 'true') fail('the picked colour is not marked');
-  await page.locator('[data-testid="sanctuary-look"]').scrollIntoViewIfNeeded();
+  await press('sanctuary-look', { scroll: true });
   await shot(page, '3-look-picked');
 
   // 3. rebirth: the first press opens the warning only, the second does it
-  await stay();
-  await page.locator('[data-testid="sanctuary-rebirth-start"]').scrollIntoViewIfNeeded();
+  await press('sanctuary-rebirth-start', { scroll: true });
   const startDisabled = await page.locator('[data-testid="sanctuary-rebirth-start"]').isDisabled();
   verdict.steps.rebirthOffered = !startDisabled;
   if (startDisabled) fail('rebirth not offered to a partner that qualifies');
-  await page.locator('[data-testid="sanctuary-rebirth-start"]').click();
+  await press('sanctuary-rebirth-start');
   await page.waitForTimeout(400);
   const warn = await page.locator('[data-testid="sanctuary-rebirth-warning"]').textContent().catch(() => null);
   const mid = await page.evaluate(SAVE) as { partner: { creature: { stage: number } } } | null;
   verdict.steps.warning = warn;
   if (!warn || !/in the story/.test(warn)) fail('the warning does not say the story');
   if (mid?.partner.creature.stage !== 2) fail('the partner changed before the confirm');
-  await page.locator('[data-testid="sanctuary-rebirth-warning"]').scrollIntoViewIfNeeded();
+  await press('sanctuary-rebirth-warning', { scroll: true });
   await shot(page, '4-rebirth-warning');
-  await stay();
-  await page.locator('[data-testid="sanctuary-rebirth-confirm"]').click();
+  await press('sanctuary-rebirth-confirm');
   await page.waitForTimeout(1500);
   const after = await page.evaluate(SAVE) as { partner: { name: string; bond: number; creature: { stage: number } }; story: { flags: Record<string, unknown> } } | null;
   verdict.steps.reborn = { stage: after?.partner.creature.stage, name: after?.partner.name, bond: after?.partner.bond, record: after?.story.flags['sanctuary.rebirth'] };

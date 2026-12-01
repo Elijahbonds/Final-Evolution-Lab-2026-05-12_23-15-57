@@ -184,7 +184,9 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
       )}
       {playing && near && !picking && (
         <section data-testid="sanctuary-card" aria-label={`${bare(near.name)}, ${MOOD_LABEL[near.mood]}`}
-          className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-h-[calc(100dvh-5.5rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/80 p-3 backdrop-blur">
+          // the card scrolls inside the screen; on a touch screen it stops above the touch deck (about the lower 21 rem: the sticks,
+          // JUMP and DASH), so no button of the partner card sits under the deck (sanctuary-calls page rig, 2026-12-01)
+          className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto ${touch ? 'max-h-[calc(100dvh-21.5rem)]' : 'max-h-[calc(100dvh-5.5rem)]'} max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/80 p-3 backdrop-blur`}>
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-lg font-bold leading-tight" data-testid="sanctuary-card-name">{bare(near.name)}</p>
