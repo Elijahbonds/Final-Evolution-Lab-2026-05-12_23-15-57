@@ -1614,6 +1614,35 @@ Slice 4, make it yours (`lib/sanctuary/custom.ts`):
   placeholders) and accessory (scarf, bow, cap, bell on simple shapes), each opened by hearts only. The picker for them on the card
   comes with the owner's palette; until then the look is set only through the save.
 
+
+## depth-sets, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." then "Meaning visually."; docs/DEPTH-PASS-AUDIT.md phases 5-6)
+
+NEW switches, each **0 = today's look exactly** (tests pin the off value and the source lines each gates). No existing tuned number
+moved; no camera, no light, no shadow-rig setting (lane L's) touched. Each is read once, when a game loads. Measured on the hoops-gap
+static rig (`scripts/probes/depth-sets/sets-rig.mts`: the real modes through runMode, the same bundle with the knob off and on, seeded,
+`?perf=off`; the phone check through `scripts/probes/hoops-gap/perf.mjs`, 390x844 DPR 3, touch, CPU 4x, tennis as the control).
+
+- `venue.propFootprints` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `PROP_FOOTPRINTS_ON`, drawn by `visual/GroundDecals.ts`
+  `mountFootprints`, sized by `visual/venuePropSets.ts` `PROP_FOOTPRINTS`; URL `?lookon=footprints` / `?lookoff=footprints`): **the
+  Venice hoops set stands on its ground** (phase 5, finding 2). A soft dark pool at the foot of every standing thing on the set — the
+  lamp posts, flags, market tents (the shade under the canopy), the parked bus and sedan, every baked palm's trunk, the boardwalk row's
+  shop fronts (the shade under their awnings) and stalls, the sign posts, both hoops' stanchions and the spec's kept lamps — sized
+  from each model's measured base, every tier, ONE draw for all of them (thin instances), unlit black with the pool in its alpha, out of
+  the shadow map. Kit bases are in VenueProps' frame, not the file's: a two-primitive glTF mesh loads as children of its node, so
+  Kenney's racing kit's node offset (−0.35, −0.65) is dropped and a lamp post stands on its placement's origin (measured on the rig).
+- `venue.veniceTrunkShadows` (group "Look · venues"; `nexus/veniceBoardwalk.ts` `VENICE_TRUNK_SHADOWS`): **desktop and high only**:
+  every baked palm's trunk casts into the cascades, the far rows too (today: the hero palms whole, the near rows' trunks). Phones never
+  (a pure test: `trunkShadowsFor('mobile', 1)` is false), so phone frames are identical.
+- `venue.locationGroundV1` (group "Look · venues"; `nexus/courtLocations.ts` `LOCATION_GROUND_V1`, `dressLocationGround`; URL
+  `?lookon=locground` / `?lookoff=locground`): **the other courts stand somewhere** (phase 6, finding 4). Blossom and Canopy: an open
+  ground disc to the horizon (185 m) in the colour every other court's surround already takes (`SURROUND_KIND.court` #33383f, the
+  shipped asphalt grain), turning to the location's own fog colour toward its rim. Blossom, Canopy and the rooftop: the court set in a
+  concrete kerb a hand high (0.4 m wide, 8 cm over the court, the Venice apron's #B9AFA0) outside the painted court where no player
+  reaches, with a soft dark band where court and ground meet it; the court's paint worn in its own colours (the shipped asphalt grain
+  under it, sun-faded patches, rubber scuffs round the key, chips off the lines, hairline cracks — painted into the court's existing
+  markings texture, no new texture); contact pools under the trees, the hoop's stanchion, Blossom's lamps and the rooftop's light posts.
+  Venice and Orbit untouched.
+
 ## depth-light, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." / "Meaning visually."; docs/DEPTH-PASS-AUDIT.md lane L, phases 1–4; the owner has not seen these yet)
 
 NEW switches, group "Look · light and shadow", each **0 = today's look exactly** (tests pin every off value:

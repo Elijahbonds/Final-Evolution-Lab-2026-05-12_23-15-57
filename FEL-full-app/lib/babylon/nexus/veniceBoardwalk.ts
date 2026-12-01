@@ -23,7 +23,9 @@ import { mountStreetCourt, STREET_COURT_PALETTE, VENICE_DUNK_COURT_PALETTE, cour
 import { courtLogoTexture, groundTexture, groundTextureFor, signTexture, TILE_M, type GroundKind } from '../visual/groundTextures';
 import { HOOP_SCAN, spawnMeshyProp } from '../visual/meshyProps';
 import { MAX_BODIES, Onlookers } from '../visual/Onlookers';
-import { heroPalmScale, VENICE_BOARDWALK_ROW, VENICE_ENV2_DIR, VENICE_HERO_PALMS, VENICE_PALM_LODS, VENICE_ROW_PALMS } from '../visual/venuePropSets';
+import { boardwalkRowFootprints, heroPalmScale, palmFootprints, propSetFootprints, VENICE_BOARDWALK_ROW, VENICE_ENV2_DIR, VENICE_HERO_PALMS, VENICE_PALM_LODS, VENICE_ROW_PALMS, VENUE_PROP_SETS, type FootprintSpot } from '../visual/venuePropSets';
+import { mountFootprints } from '../visual/GroundDecals';   // depth pass phase 5: venue.propFootprints
+import { lookFeatureOff, lookFeatureOn } from '../scene/graphicsSetting';
 import { veniceSunPosition } from '../visual/veniceSurroundVisibility';
 import { RIM_HEIGHT_M } from '../core/courtDims';
 import type { AbstractMesh, Material, Scene } from '@babylonjs/core';
@@ -44,6 +46,29 @@ export function railSpots<T>(spots: readonly T[], n: number): T[] {
   if (n === 1) return [picked[Math.floor(picked.length / 2)]];
   return Array.from({ length: n }, (_, k) => picked[Math.round((k * (picked.length - 1)) / (n - 1))]);
 }
+
+// ── DEPTH PASS phase 5 (lane depth-sets, 2026-11-25; docs/DEPTH-PASS-AUDIT.md finding 2): the set stands on its ground ─────────
+/** venue.propFootprints: 1 = a soft contact pool under every standing thing on the Venice hoops set (lamp posts, flags, tents,
+ *  the parked cars, the palms, the boardwalk row's shop fronts and stalls, the sign posts, both hoops' poles), every tier, one
+ *  draw; 0 = none, as before. `?lookon=footprints` / `?lookoff=footprints` flip it for one load. */
+export const PROP_FOOTPRINTS_ON = 0;
+export function propFootprintsOn(): boolean {
+  if (lookFeatureOff('footprints')) return false;
+  return feel('venue.propFootprints', PROP_FOOTPRINTS_ON) >= 0.5 || lookFeatureOn('footprints');
+}
+/** venue.veniceTrunkShadows: 1 = on desktop and high, every baked palm's trunk casts (the far rows too: the cascades can pay for
+ *  it); 0 = the hero palms whole and the near rows' trunks only, as before. Phones never: their one map stays as it is. */
+export const VENICE_TRUNK_SHADOWS = 0;
+/** Pure: does a baked palm's copy cast — `casts` its row's rule, `trunk` whether the copy is the trunk, `allTrunks` the knob's
+ *  desktop/high answer. Off (allTrunks false) is exactly the rule before. */
+export function palmCopyCasts(casts: 'whole' | 'trunk' | undefined, trunk: boolean, allTrunks: boolean): boolean {
+  return casts === 'whole' || ((casts === 'trunk' || allTrunks) && trunk);
+}
+/** Pure: the knob's answer on a tier — phones never, desktop and high when it is on. */
+export function trunkShadowsFor(tier: string | undefined, knob: number): boolean { return tier !== 'mobile' && knob >= 0.5; }
+/** The scanned hoop's stanchion foot in its prop node's frame: dressHoop puts the scan at z = rimZ − HOOP_SCAN.rimZ·s and the
+ *  stanchion stands 0.71·s behind that (meshyProps HOOP_SCAN's notes), s = rim height / 2.95. */
+function hoopFootZ(rimZ: number, s: number): number { return rimZ - HOOP_SCAN.rimZ * s - 0.71 * s; }
 
 /** hoops-p08: a sign's two faces — the front as Babylon lays it, the back with u reversed so its text is not mirrored. */
 export const SIGN_FRONT_UVS = new Vector4(0, 0, 1, 1), SIGN_BACK_UVS = new Vector4(1, 0, 0, 1);
@@ -356,7 +381,36 @@ export function decorateVeniceBoardwalk(scene: Scene, root: TransformNode, scanS
   logo.material = lm;
   console.info(dunkEnv ? '[FEL-VENICE] dunk boardwalk built (apron, beach, bike path, promenade, plaza, ocean) — props from venice-dunk'
     : '[FEL-VENICE] boardwalk scenery built (apron, grass, boardwalk, sand, ocean, sun) — props from venice-court-meshy');
-  if (dunkEnv) void mountVeniceDunkDressing(scene, holder, opts).catch((e) => console.warn('[FEL-VENICE] dunk dressing failed to load:', (e as Error)?.message ?? e));
+  const dressed = dunkEnv
+    ? mountVeniceDunkDressing(scene, holder, opts).catch((e) => { console.warn('[FEL-VENICE] dunk dressing failed to load:', (e as Error)?.message ?? e); return null; })
+    : Promise.resolve(null);
+  // DEPTH PASS phase 5 (venue.propFootprints): the set's standing things get their contact pools — the prop set's lamps, flags,
+  // tents and cars, the sign posts and both hoops now; the baked palms and the boardwalk row once the dressing has landed (a
+  // dressing that failed leaves no pools where nothing stands). All in one mesh, one draw, under the holder (it dies with the venue).
+  if (propFootprintsOn()) {
+    const feet: FootprintSpot[] = propSetFootprints(VENUE_PROP_SETS[dunkEnv ? 'venice-dunk' : 'venice-court-meshy'] ?? []);
+    const postFoot = (x: number, z: number): FootprintSpot => ({ x, z, w: 0.14, d: 0.14, dark: 0.5 });
+    feet.push(postFoot(7.1, SCAN_S + 3.6), postFoot(10.9, SCAN_S + 3.6));
+    if (dunkEnv) { const R = VENICE_BOARDWALK_ROW.at, sx = R[0] + 10.5, sz = R[2] + VENICE_BOARDWALK_ROW.depth[0] - 0.3; feet.push(postFoot(sx - 1.9, sz - 0.05), postFoot(sx + 1.9, sz - 0.05)); }
+    const hs = RIM_HEIGHT_M / HOOP_SCAN.rimY, hoopFoot = (x: number, z: number): FootprintSpot => ({ x, z, w: 0.35, d: 0.35, dark: 0.5 });
+    feet.push(hoopFoot(0, SCAN_S - 0.6 + HOOP_SCAN.rimZ * hs + 0.71 * hs));   // the far hoop, turned to face the court (its stanchion +z)
+    const toHolder = holder.computeWorldMatrix(true).clone().invert();
+    for (const n of root.getChildTransformNodes(false)) {
+      if (!n.name.startsWith('prop_hoop_')) continue;
+      const rim = n.getChildMeshes().find((m) => m.name === 'rim'), rimY = rim?.position.y ?? RIM_HEIGHT_M, rimZ = rim?.position.z ?? 0.72;
+      const at = Vector3.TransformCoordinates(new Vector3(0, 0, hoopFootZ(rimZ, rimY / HOOP_SCAN.rimY)), n.computeWorldMatrix(true).multiply(toHolder));
+      feet.push(hoopFoot(at.x, at.z));
+    }
+    void dressed.then((h) => {
+      if (holder.isDisposed() || scene.isDisposed) return;
+      // the spec's own lamps that stayed lit (a coloured lamp is a stage light, kept beside the kit; a plain one is a stub, hidden by now)
+      const lamps = root.getChildTransformNodes(false).filter((n) => n.name.startsWith('prop_lamp_') && n.isEnabled() && n.getChildMeshes().some((m) => m.name === 'lpost' && m.isVisible))
+        .map((n) => { const p = Vector3.TransformCoordinates(Vector3.Zero(), n.computeWorldMatrix(true).multiply(toHolder)); return postFoot(p.x, p.z); });
+      const all = h ? [...feet, ...lamps, ...palmFootprints([...VENICE_HERO_PALMS, ...VENICE_ROW_PALMS]), ...boardwalkRowFootprints()] : [...feet, ...lamps];
+      mountFootprints(scene, all, holder);
+      console.info(`[FEL-DEPTH] venice footprints: ${all.length} contact pools in one draw`);
+    });
+  }
   return holder;
 }
 
@@ -660,6 +714,8 @@ export async function mountVeniceDunkDressing(scene: Scene, holder: TransformNod
   // LOD0 — so casting is set per palm here, and it does not change with the camera's distance.
   const root0 = lods[0].meshes[0];
   const palms = [...VENICE_HERO_PALMS, ...VENICE_ROW_PALMS];
+  // DEPTH PASS phase 5 (venue.veniceTrunkShadows): on desktop and high every palm's trunk casts, the far rows' too; phones as before
+  const allTrunks = trunkShadowsFor((scene.metadata as { felTier?: string } | null)?.felTier, feel('venue.veniceTrunkShadows', VENICE_TRUNK_SHADOWS));
   palms.forEach((p, i) => {
     const at = new TransformNode(`vb_palm_${i}`, scene);
     at.parent = holder; at.position.set(p.at[0], p.at[1], p.at[2]); at.rotation.y = p.yaw; at.scaling.set(...heroPalmScale(p.h));
@@ -667,7 +723,7 @@ export async function mountVeniceDunkDressing(scene: Scene, holder: TransformNod
     root0.instantiateHierarchy(at, undefined, (src, copy) => {
       copy.name = `vb_palm_${i}_${src.name}`;
       if (!(copy instanceof InstancedMesh)) return;
-      const cast = p.casts === 'whole' || (p.casts === 'trunk' && copy.sourceMesh === trunks[0]);
+      const cast = palmCopyCasts(p.casts, copy.sourceMesh === trunks[0], allTrunks);   // depth pass phase 5: venue.veniceTrunkShadows
       for (const gen of casters) { if (cast) gen.addShadowCaster?.(copy, false); else gen.removeShadowCaster?.(copy, false); }
     });
   });
