@@ -2662,6 +2662,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_SET_V1',
     hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (today).',
   },
+  // ── lane/depth-world (the depth pass, phase 7: docs/DEPTH-PASS-AUDIT.md finding 5) ──
+  {
+    id: 'arena.horizonV1', label: 'Arena horizon past the walls: none (0) / stadium (1) / coast (2) / clifftop links (3)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_HORIZON_V1',
+    hint: 'All four sports. A shipped baked backdrop photo stood on a ring 120 m out, its top faded into the sky, a floor running out to it, both in the mood haze. 0 = nothing past the walls (today). Which picture is the owner call.',
+  },
+  {
+    id: 'arena.materialsV1', label: 'Arena glass backboard, goal nets and grass (1) / the pale slab, pale panels, flat floors (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_MATERIALS_V1',
+    hint: 'On: the backboard is see-through glass with a painted border and square; the soccer goals have a real cord lattice; the pitch takes the shipped grass grain and the court a light grain. 0 = today.',
+  },
   {
     id: 'arena.xpOn', label: 'Arena games count for XP and progress (1) / practice only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/sessions/arenaScore.ts ARENA_XP_ON',
@@ -2713,6 +2724,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/venice/groundV2.ts VENICE_GROUND_V2',
     hint: 'From the hub high camera the slab and the sand were one texture tiled flat to the horizon. 1 draws them as a grid whose vertex colour carries slow worn patches on the concrete and damp drifts on the sand, so the repeat breaks up. No texture added, the same draws. 0 = the flat planes, as before.',
   },
+  // ── lane/depth-world (the depth pass, phase 8: docs/DEPTH-PASS-AUDIT.md finding 9) ──
+  {
+    id: 'venue.hubMidgroundV1', label: 'Venice hub: planter islands and tents in the middle distance (1) / the open square (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/venice/midground.ts HUB_MIDGROUND_V1',
+    hint: 'Shipped kits only: eight planters with a short palm and two bushes each on the open concrete east of the courts, off every walk, solid when the hub solids are on, a soft footprint under each; two market tents on desktop. One draw a model. 0 = the open square, as before.',
+  },
+  {
+    id: 'look.zoneHaze', label: 'Venice hub and Coast air: the mood haze (0) / the zone own, thicker (1)', def: 0, min: 0, max: 1, step: 0.25, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/zoneHaze.ts ZONE_HAZE',
+    hint: 'The same aerial haze and colour the rig already lays (scene/Atmosphere), thickened on these two zones only: half gone at 110 m on the hub and 80 m on the Coast, against 244 to 296 m today, so the far courts and islands sit back. Between 0 and 1 a blend. A density only, every tier.',
+  },
   // ── lane/improve-world (phase 9): the zone cameras ──
   {
     id: 'venue.camClearView', label: 'Coast and story camera: keeps out of the boat, houses, trees, rocks and walls (1) / passes through them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
@@ -2734,6 +2756,73 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'venue.courtDetailV2', label: 'Court lines and ground grain sharp into the distance (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
     hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
+  },
+  // ── lane/sanctuary (2026-11-25; owner: "improve the sanctuary to feel like the chao gardens" — a feel benchmark only;
+  // docs/SANCTUARY-PLAN.md): the partner's home garden, /play/sanctuary (unlisted). Each off value restores the slice before it ──
+  {
+    id: 'sanctuary.residentsOn', label: 'Sanctuary: the other species live in the garden (1) / your partner only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_RESIDENTS_ON',
+    hint: 'On: the two species you did not pick live in the garden as hatchlings, so it is never empty. Off: your partner, and any Coast creature you have met, only. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.noticeM', label: 'Sanctuary: a creature notices you this near', def: 7, min: 2, max: 15, step: 0.5, unit: 'm', group: 'Sanctuary',
+    source: 'lib/sanctuary/life.ts SANCTUARY_NOTICE_M',
+    hint: 'Walk this close and a creature looks up; one that likes you runs over, a shy one watches you. Not again for 25 seconds.',
+  },
+  {
+    id: 'sanctuary.careOn', label: 'Sanctuary: feed, pet and play (1) / look only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_CARE_ON',
+    hint: 'On: the care card (pet, play, feed), fruit to pick from the trees, mood, fullness and hearts saved on this device. Off: the garden without care. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careR', label: 'Sanctuary: the care card shows this near a creature', def: 2.8, min: 1.5, max: 5, step: 0.1, unit: 'm', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_CARE_R',
+    hint: 'How close you stand to a creature for its card (name, mood, hearts, the care buttons) to show.',
+  },
+  {
+    id: 'sanctuary.fruitRegrowSec', label: 'Sanctuary: a picked fruit grows back after', def: 45, min: 5, max: 600, step: 5, unit: 's', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_FRUIT_REGROW_SEC',
+    hint: 'Each fruit tree holds three. A picked one grows back after this long.',
+  },
+  {
+    id: 'sanctuary.basketMax', label: 'Sanctuary: the most fruit you carry', def: 6, min: 1, max: 6, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_BASKET_MAX',
+    hint: 'All three kinds together. A full basket picks nothing more until you feed someone.',
+  },
+  {
+    id: 'sanctuary.growthLookOn', label: 'Sanctuary: the partner shows the line its care leans to (1) / no line marks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_GROWTH_LOOK_ON',
+    hint: 'From stage 1, the partner body grows the mark of its line: horns and mass (strength, power), longer legs, ears and wings (speed, agility), or a glowing crest (the rest), and its card names the line. Off: no marks; the body still shows its stage size.',
+  },
+  {
+    id: 'sanctuary.careTrainOn', label: 'Sanctuary: care trains the partner stats and stage (1) / care is the garden only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_TRAIN_ON',
+    hint: 'OWNER CALL, ships off. On: each fruit, play and pet trains the partner through the Evolution Garden rules (red fruit power, blue agility, gold focus, play speed, a pet recovery; each species takes to some of these), at most 7 training XP a day: stage 1 in about four days of care, stage 2 in about a week more.',
+  },
+  {
+    id: 'sanctuary.careTrainScale', label: 'Sanctuary: how much one care action trains', def: 1, min: 0.1, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_TRAIN_SCALE',
+    hint: 'With care training on: one care action as a fraction of a full training session in the Evolution Garden. The daily cap still holds.',
+  },
+  {
+    id: 'sanctuary.careBondOn', label: 'Sanctuary: care raises the partner bond (1) / bond grows in the Adventure only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_BOND_ON',
+    hint: 'OWNER CALL, ships off. On: each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10).',
+  },
+  {
+    id: 'sanctuary.renameOn', label: 'Sanctuary: rename your partner on its card (1) / the name from the picker only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_RENAME_ON',
+    hint: 'The partner card (its species, stage, line, bond, top three stats and days together) opens from its care card; with this on, a new name goes through the same name check as the picker.',
+  },
+  {
+    id: 'sanctuary.tintOn', label: 'Sanctuary: the partner wears its chosen tint (1) / its element colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_TINT_ON',
+    hint: 'OWNER CALL (palette), ships off. Four placeholder tints, each opened by hearts (one to four), never bought or rolled. The choice is saved on this device.',
+  },
+  {
+    id: 'sanctuary.accessoriesOn', label: 'Sanctuary: the partner wears its chosen accessory (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/custom.ts SANCTUARY_ACCESSORIES_ON',
+    hint: 'OWNER CALL (art direction), ships off. A scarf, a bow, a cap or a bell built from simple shapes, each opened by hearts (one to four), never bought or rolled.',
   },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
@@ -2799,7 +2888,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-screens (depth pass phases 9 and 10, docs/DEPTH-PASS-AUDIT.md): the menus and the cards in layers ──
   {
-    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/depthScreens.ts MENU_DEPTH_V1',
     hint: 'Depth phase 9. 1: each game row on the Play shelf carries its venue picture under its icon (the same pictures the venue strip shows), and the rows sit on the shipped raised surface with its top light and soft drop. 2, the owner look call: the tab hero picture carries on behind the list, dimmed and blurred, drifting slower than the scroll (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice). Not a play page: the shipped value, changed by a commit.',
   },
@@ -2807,6 +2896,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.cardDepthV1', label: 'Loading and end cards in layers: as before (0) / picture drifting, vignette, panels lifted (1) / and the venue photograph (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/depthScreens.ts CARD_DEPTH_V1',
     hint: 'Depth phase 10, ships OFF. 1: the start card picture is its own layer with a vignette over it, drifting slowly once READY is up (never while the game loads; still under reduced motion), the matchup and controls panels lifted; the place loading card the same, held still; the results card panel lit from above with a deeper drop. Measured clean but the change is subtle on a phone. 2, the owner look call: the start card picture is the venue photograph where one ships. Words, layout and timing unchanged.',
+  },
+  {
+    id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
+    hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
   },
 ];
 
