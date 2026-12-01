@@ -20,12 +20,16 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { MODE_INFO, VENUES } from '@/lib/game-data';
 
-/** ui.menuDepthV1: 0 = today; 1 = rows with their venue's picture, lifted; 2 = + the hero behind the list (owner's call). */
-export const MENU_DEPTH_V1 = 1;
+/** ui.menuDepthV1: 0 = today; 1 = rows with their venue's picture, lifted; 2 = + the hero behind the list (owner's call: 2, owner
+ *  2026-12-01, round 2, play list picture behind the list: "Turn it on"; was 1). */
+export const MENU_DEPTH_V1 = 2;
 export const menuDepth = (): 0 | 1 | 2 => step(feel('ui.menuDepthV1', MENU_DEPTH_V1));
 
-/** ui.cardDepthV1: 0 = today; 1 = the loading and end cards in layers; 2 = + the venue's photograph on the loading card (owner's call). */
-export const CARD_DEPTH_V1 = 0;
+/** ui.cardDepthV1: 0 = today; 1 = the loading and end cards in layers; 2 = + the venue's photograph on the loading card (owner's call:
+ *  2, owner 2026-12-01, round 2, "Start card uses the court's real photo": "Turn it on (after a speed check)"; was 0. The check, phone
+ *  tier, 3 runs a side on two production builds: time to READY 1v1 32.8 -> 31.6 s median, tennis 21.4 -> 22.2 s, football (no photo,
+ *  the knob draws the same picture there) 25.1 -> 27.4 s; the card's first frame unchanged; see docs/FEEL-PANEL.md owner-calls-2). */
+export const CARD_DEPTH_V1 = 2;
 export const cardDepth = (): 0 | 1 | 2 => step(feel('ui.cardDepthV1', CARD_DEPTH_V1));
 
 function step(v: number): 0 | 1 | 2 {

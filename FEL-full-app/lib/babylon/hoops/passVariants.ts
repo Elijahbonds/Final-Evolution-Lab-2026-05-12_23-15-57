@@ -19,12 +19,15 @@
 import { feel } from '../../feel-panel/feel';
 import { reachTop } from './blocks';
 
-/** 1 = the PASS button reads tap / hold / double tap (above); 0 = every press is today's pass on its own frame (today). Knob `hoops.passVariantsOn`. */
-export const PASS_VARIANTS_ON = 0;
+/** 1 = the PASS button reads tap / hold / double tap (above); 0 = every press is the pass on its own frame (as before 2026-12-01).
+ *  Knob `hoops.passVariantsOn`. ON (owner 2026-12-01, round 2, pass variants: "Try it, shorter double-tap (120 ms)"; the owner accepts
+ *  that the hold is the lob and no longer the pass fake; was 0). */
+export const PASS_VARIANTS_ON = 1;
 /** A press held this long (ms) is a LOB, thrown at that moment (not on the release). Longer than a tap (the pass fake read 180). Knob `hoops.passLobHoldMs`. */
 export const PASS_LOB_HOLD_MS = 200;
-/** A second press this soon (ms, press to press) is a BOUNCE pass; a plain tap is thrown when this has gone by (the wait). Knob `hoops.passDoubleTapMs`. */
-export const PASS_DOUBLE_TAP_MS = 170;
+/** A second press this soon (ms, press to press) is a BOUNCE pass; a plain tap is thrown when this has gone by (the wait). Knob `hoops.passDoubleTapMs`.
+ *  120 (owner 2026-12-01, round 2: "shorter double-tap (120 ms)"; was 170): a plain pass waits about 120 ms + a frame. */
+export const PASS_DOUBLE_TAP_MS = 120;
 /** The lob's ball speed (m/s): slower than the chest pass (14) and the alley-oop lob (9) — the time a man near the catch needs. Knob `hoops.lobPassSpeedMps`. */
 export const LOB_PASS_SPEED_MPS = 8;
 /** How far the lob rises above the straight line at its middle (m): from chest height it tops out near 3.2 m, over a standing man's

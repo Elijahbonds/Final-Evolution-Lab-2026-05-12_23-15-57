@@ -37,7 +37,7 @@ import { HoopSensor } from '../arena/hoopSensor';
 import { dunkPush, LAYUP_ARC_DEG, releaseShot } from '../arena/arenaShot';
 import { passVelocity, seeded } from '../arena/shotModel';
 import { chestPoint, dribbleCatch, dribbleCommit, dribbleHand, dribblePush, setPoint } from '../arena/dribble';
-import { aimAssist, arenaTeamRingsOn, downSec, dunkJumpVy, dunksOn, floorBounce, floorGatherOn, FLOOR_GATHER_R, looseBallFairOn, FLOOR_GATHER_Y, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
+import { aimAssist, arenaTeamRingsOn, checkResetSec, downSec, dunkJumpVy, dunksOn, floorBounce, floorGatherOn, FLOOR_GATHER_R, looseBallFairOn, FLOOR_GATHER_Y, foulsOn, jumpVy, knockdownsOn, knockMps, physicsArmsMode, physicsHandsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { AWAY_RING, HOME_RING, mountTeamRings, type TeamRingsHandle } from '../arena/teamRings';
 import { ruleContact, type ContactBody, type ContactCall } from '../arena/arenaContact';
 import { rule, type Side } from '../core/Ref';
@@ -477,6 +477,8 @@ function rules(S: St, dt: number): void {
   if (S.ball === 'pass' && S.ballT > 1.6) S.ball = 'loose';
 
   if (S.phase === 'check' && S.ball === 'held' && S.handler && S.handler.team !== S.possession && S.phaseT > (S.handler.human ? 2.5 : 0.8) && S.passTo) throwPass(S, S.handler, S.passTo);
+  // a check pass knocked loose: nobody moves in the check, so nobody would ever gather it (arena.checkResetSec; owner-calls-2 bug fix)
+  { const rs = checkResetSec(); if (rs > 0 && S.phase === 'check' && S.ball === 'loose' && S.phaseT > rs) { S.stats.stalls++; setupCheck(S, S.possession); return; } }
   if (S.phase === 'scored' && S.phaseT > SCORED_PAUSE_SEC) setupCheck(S, S.possession);
   if (S.phase === 'over' && S.phaseT > 3) { S.score.home = 0; S.score.away = 0; S.game = { t0: S.t, log: { v: 1, baskets: [] } }; setupCheck(S, 'home'); }
 
