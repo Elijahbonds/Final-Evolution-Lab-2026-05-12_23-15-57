@@ -1636,9 +1636,14 @@ the same draws), and a window then holds 88–101 frames.
 - **3v3** (a second hold, the same profile; tennis again the control): load 86.9 / 88.4 / 83.7 → **60.0 / 63.1 / 61.5 s (about 29 %
   faster: the two load switches)**. Real draws a frame,
   median 125 / 125 / 123 → **187 / 183 / 183 (about +48 %)**, worst 194 / 172 / 171 → 242 / 243 / 242; active meshes 54–63 → 72–74.
-  `assumption:` most of the extra draws are the high 3v3 camera, which keeps the whole court, set and crowd in view (not bisected). The 3v3's
-  row in `mobileBudget.json` (208 draws, measured by `_perf-sweep.mts`, a different count) should be re-measured with that probe before a
-  release: a finding, not a failure today.
+  **Bisected** (the follow-up hold on the merged release `42cd21eb`, `RASTER=4`): with `_perf-sweep.mts`, the probe the row was measured with
+  (worst frame's draws, upright / sideways): every switch at its old value 195 / 247; every switch as shipped but `hoops.threeVThreeCam` 0
+  196 / 226; everything as shipped 231 / 253. The camera adds about 30 draws at the worst frame; the other switches add none measurable.
+  The cost rig, once a side: camera 0 median 172 / worst 214 real draws, camera 1 198 / 242. **The 3v3 is over its row** (`threevthree`:
+  measured 173, budget 208) by 45 draws (253, +22 %) as shipped — but it was already over with every switch at its old value (247), so the
+  rest is the release's own growth since the row was measured (2026-10-14). JS work a frame did not rise (p50 81 / 92 → 75 / 78 ms on the
+  sweep's clock). Far under the phone ceiling (600). Tennis on the same sweep: 103 / 116, inside its row (138). A finding for the
+  owner's call: re-measure the row, or trim; nothing is changed here.
 - **Physics Arena 3v3, with the owner's arena picks on through the panel** (set, fouls, knockdowns, team rings, physics hands; not yet
   shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); draws median 106 → 114, worst 127 → 139 (frame time
   withdrawn, as above).
