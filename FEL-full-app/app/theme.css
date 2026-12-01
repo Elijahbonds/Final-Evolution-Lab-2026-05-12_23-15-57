@@ -254,3 +254,32 @@ html[data-fel-motion="reduce"] :is(.fel-enter, .fel-fade, .fel-skeleton, .fel-ri
   transition: stroke-dashoffset var(--fel-dur-slow) var(--fel-ease-out);
 }
 .fel-num { font-variant-numeric: tabular-nums; }
+
+/* ── DEPTH-SCREENS (lane/depth-screens, 2026-11-25; docs/DEPTH-PASS-AUDIT.md phases 9 and 10, lib/ui/depthScreens.ts) ────────────
+   Additive only: every rule here is keyed on a class or attribute that is drawn only with its knob above 0, so at 0 nothing here
+   applies. Motion runs on the compositor (transform only) and stops under reduced motion, from either source. */
+
+/* phase 9, ui.menuDepthV1 = 2: the hero's picture behind the list drifts down at about a quarter of the scroll speed (a scroll
+   timeline: no script per frame; a browser without one draws it still) */
+@keyframes fel-menu-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 26vh, 0); } }
+@supports (animation-timeline: scroll()) {
+  .fel-menu-drift { animation: fel-menu-drift linear both; animation-timeline: scroll(root block); animation-range: 0 100vh; }
+}
+@media (prefers-reduced-transparency: reduce) { .fel-menu-backdrop { display: none !important; } }
+
+/* phase 10, ui.cardDepthV1: the start card's picture drifts slowly behind the panels (a slow push-in and pan, 22 s each way) — only
+   once READY is up: while a game loads nothing here moves (measured: a drifting full-screen layer during the load cost tennis 27 %
+   of its time to READY on the phone tier) */
+@keyframes fel-card-drift {
+  from { transform: scale(1.1) translate3d(-1.6%, -1.2%, 0); }
+  to { transform: scale(1.1) translate3d(1.6%, 1.2%, 0); }
+}
+.fel-card-drift { transform: scale(1.1); }
+[data-splash-phase="ready"] .fel-card-drift { animation: fel-card-drift 22s ease-in-out infinite alternate; }
+/* the card's panels (the matchup and the controls) lifted off the picture with the shipped tokens */
+[data-card-depth] :is([data-hoops-matchup], [data-controls-panel]) { box-shadow: var(--fel-highlight), var(--fel-shadow-pop); }
+
+html[data-fel-motion="reduce"] :is(.fel-menu-drift, .fel-card-drift) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-fel-motion="full"]) :is(.fel-menu-drift, .fel-card-drift) { animation: none !important; }
+}

@@ -11,6 +11,8 @@
 import React, { useEffect, useState } from 'react';
 import type { ModePhase } from '@/lib/babylon';
 import { venueThumb } from '@/lib/babylon/ui/venueThumbs';
+// DEPTH-SCREENS phase 10 (ui.cardDepthV1, lib/ui/depthScreens.ts): the card in layers — picture, vignette, panels
+import { CARD_VIGNETTE, cardDepth, cardPicture } from '@/lib/ui/depthScreens';
 import { CardSlot } from './card-slot';
 import { chipInk, pickedChip } from './chip-ink';   // SCREEN-FIXES-2: a picked chip's letters at AA on its own colour
 import { MotionSetting } from '@/components/settings/motion-setting';
@@ -358,6 +360,9 @@ export function SplashCard(props: BootSplashProps) {
     try { setArt(venueThumb(v.venue, 960, 540)); } catch { setArt(null); }
   }, [v.venue]);
   const artOk = !!art;
+  const depth = cardDepth();
+  // a hoops court at Venice draws the splash's default art (it has no VENUE_ART row of its own); its photograph is Venice's
+  const picture = cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
 
   // MOVEMENT PLAY P3 (2026-09-24, step 4a): the pause is drawn HERE, once, for every host — each used to draw its own
   // copy straight after this splash (BACKLOG B16). PausedLayer keeps that copy's classes, so it stacks where they did.
@@ -372,7 +377,7 @@ export function SplashCard(props: BootSplashProps) {
     // columns — title and START on the left, the pickers on the right — instead of one column taller than the screen.
     // data-splash-phase (GAME-HUD, 2026-11-12): game-surface.css lets the shell's ⋯ menu leave the HUD's corner as soon as the
     // countdown starts (the tip-off is play: the score is up), not only once this card is gone
-    <div data-fel-fullbleed data-splash-phase={props.phase} className="absolute inset-0 z-40 overflow-hidden"
+    <div data-fel-fullbleed data-splash-phase={props.phase} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
       // SHARED-START-UNSTICK: on READY the whole card is the start button. A press that misses the pill (a thumb on
       // the art, a click in the corner) used to do nothing, and a player reads a card that ignores them as a hang.
       // The pickers are buttons and keep their own clicks; everything else starts on pointer DOWN, so a hold starts too.
@@ -382,6 +387,7 @@ export function SplashCard(props: BootSplashProps) {
       } : undefined}
       style={{ background: '#05060a', fontFamily: 'var(--fel-font-display, ui-monospace)', cursor: props.phase === 'ready' ? 'pointer' : undefined }}>
       {/* cartridge-insert wipe */}
+      {depth === 0 ? (
       <div className="absolute inset-0 transition-transform duration-500 ease-out"
         style={{
           transform: inserted ? 'translateY(0)' : 'translateY(-100%)',
@@ -390,6 +396,22 @@ export function SplashCard(props: BootSplashProps) {
             : `radial-gradient(120% 90% at 50% 0%, ${v.tint}22, rgba(5,6,10,.96) 70%)`,
           backgroundSize: 'cover', backgroundPosition: 'center',
         }} />
+      ) : (
+      // DEPTH-SCREENS phase 10: the same wipe, its picture now a layer of its own that drifts slowly once READY is up (never while
+      // the game loads, none under reduced motion: app/theme.css),
+      // the same darkening over it, then a vignette, so the title and the panels sit above the place, not on it
+      <div className="absolute inset-0 overflow-hidden transition-transform duration-500 ease-out"
+        style={{ transform: inserted ? 'translateY(0)' : 'translateY(-100%)' }}>
+        <div aria-hidden className="fel-card-drift absolute inset-0"
+          style={{
+            backgroundImage: picture
+              ? `linear-gradient(180deg, rgba(5,6,10,.25), rgba(5,6,10,.92)), url(${picture})`
+              : `radial-gradient(120% 90% at 50% 0%, ${v.tint}22, rgba(5,6,10,.96) 70%)`,
+            backgroundSize: 'cover', backgroundPosition: 'center',
+          }} />
+        <div aria-hidden className="absolute inset-0" style={{ background: CARD_VIGNETTE }} />
+      </div>
+      )}
       {/* HOTFIX (2026-09-24): MOTION on every mode — the flashes, shake and hit-stops follow the device's reduce-motion
           setting; this is the override, reachable before the first flash (a guest never sees the Profile tab). In the
           corner, out of the picker column. PHONE-FIRST-SCREEN (2026-10-17): data-splash-corner lets app/game-surface.css
