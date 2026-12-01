@@ -10,7 +10,7 @@ import { PRQ_ATTRS } from '@/lib/prq';
 import { applyCare, freshCare, hearts, type CareAction, type CareState } from './care';
 import { careBond, careEvent, careTrain, gains, type TrainDay } from './growth';
 import {
-  GARDEN_AT, POLE_AT, PLAY_AXIS, apexReady, canRebirth, careAxis, freshAxis, moveAxis, poleOf, rebirthKeep, startAxis, type AxisState,
+  APEX_LIVES, GARDEN_AT, POLE_AT, PLAY_AXIS, apexReady, canRebirth, careAxis, freshAxis, moveAxis, poleOf, rebirthKeep, startAxis, type AxisState,
 } from './alignment';
 import type { FruitKind } from './layout';
 
@@ -71,7 +71,7 @@ function simulate(p: Profile, species: string, maxDays = 730): { m: Milestones; 
     if ((axis.reachedA || axis.reachedB) && m.garden === undefined) m.garden = day;
     const life = { lives, stage, lastStage: 2, bond: def.bond, hearts: hearts(care.aff), mood: care.mood, lastSince, careDays14: cared.filter((d) => d > day - 14).length };
     if (apexReady(life, axis, dayIdx)) { m.apex = day; break; }
-    if (p.rebirth && lives < 3 && canRebirth(life, day)) {
+    if (p.rebirth && lives < APEX_LIVES && canRebirth(life, day)) {   // a player raising toward the top form is reborn until its life comes
       // reborn: a hatchling again, a share of its gains, its bond and hearts, half its alignment
       const g = gains(def);
       const next = createCreaturePartner({ id: 'partner', speciesId: species })!;
@@ -93,16 +93,22 @@ describe('the alignment axis, rebirth and the apex form (planned; a headless sim
     for (const [k, r] of Object.entries(runs)) console.log([PROFILES[k].name, r.m.stage2, r.m.poleLook, r.m.garden, r.m.reborn1, r.m.reborn2, r.m.apex ?? 'not in 2 years'].join(' | '));
   }
 
-  it('a dedicated player reaches the apex form in about two to three months, through every step in order', () => {
+  // The top-form pace (owner 2026-12-01: "Make it faster"; was 50–110 days, measured 63): about five weeks of daily care.
+  it('a dedicated player reaches the apex form in about five weeks, through every step in order', () => {
     for (const k of ['dedicatedA', 'dedicatedB']) {
       const { m } = runs[k];
-      expect(m.apex, k).toBeGreaterThanOrEqual(50);
-      expect(m.apex, k).toBeLessThanOrEqual(110);
+      expect(m.apex, k).toBeGreaterThanOrEqual(28);
+      expect(m.apex, k).toBeLessThanOrEqual(42);
       expect(m.stage2!).toBeLessThan(m.reborn1!);
-      expect(m.reborn1!).toBeLessThan(m.reborn2!);
-      expect(m.reborn2!).toBeLessThan(m.apex!);
+      expect(m.reborn1!).toBeLessThan(m.apex!);
+      if (APEX_LIVES > 2) expect(m.reborn2!).toBeLessThan(m.apex!);
       expect(m.poleLook!).toBeLessThanOrEqual(m.garden!);
     }
+  });
+
+  it('a twice-a-week player reaches it in about ten to twelve weeks (was about twenty)', () => {
+    expect(runs.casualA.m.apex!).toBeGreaterThanOrEqual(63);
+    expect(runs.casualA.m.apex!).toBeLessThanOrEqual(84);
   });
 
   it('the pole follows the care: gold fruit and pets toward A, red fruit and sparring toward B', () => {

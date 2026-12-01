@@ -2614,9 +2614,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a run at the ring with the ball is a dunk the iron decides, a close shot a soft layup. Off: every shot a jump shot.',
   },
   {
-    id: 'arena.physicsHands', label: 'Arena physics hands (1) / capsules only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.physicsHands', label: 'Arena physics hands (1) / capsules only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_PHYSICS_HANDS',
-    hint: 'On: every body has two solid hands that move where the hands are, so blocks and pokes happen by contact. Off (shipped until measured on a phone): the capsules and the old poke.',
+    hint: 'On: every body has two solid hands that move where the hands are, so blocks and pokes happen by contact. Off: the capsules and the old poke. ON: owner 2026-12-01.',
+  },
+  {
+    id: 'arena.physicsArms', label: 'Arena physics arms: none (0) / ball and bodies (1) / ball only (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_PHYSICS_ARMS',
+    hint: 'Needs the physics hands. An upper arm and a forearm join each hand to the shoulder (solid capsules on IK). 1: they meet the ball and the other bodies (doubles the fouls). 2: the ball only. Hoops 1v1 and 3v3.',
+  },
+  {
+    id: 'arena.floorGather', label: 'Arena loose ball on the floor can be gathered (1) / only off the floor (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_FLOOR_GATHER',
+    hint: 'A bug fix (ON): a ball rolling or bouncing low within reach of the feet is picked up. Off: the old catch, which needed the ball 0.3 m up, so a rolling ball was nobody and the play chased it out.',
+  },
+  {
+    id: 'arena.looseBallFair', label: 'Arena loose-ball foul only when clear (1) / on the closing speed alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_LOOSE_BALL_FAIR',
+    hint: 'On: a loose-ball foul needs the runner at the foul speed AND a set player gone through or a player hit from behind; two players both going at the ball is a scramble. Off: any hard meeting over a loose ball.',
   },
   {
     id: 'arena.dunkJumpVy', label: 'Arena dunk take-off speed', def: 4.3, min: 3, max: 5.5, step: 0.05, unit: 'm/s', group: 'Physics arena',
@@ -2624,12 +2639,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'How high a dunk goes: too low and the ball never gets over the ring.',
   },
   {
-    id: 'arena.knockdowns', label: 'Arena knockdowns (1) / bodies only push (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.knockdowns', label: 'Arena knockdowns (1) / bodies only push (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_KNOCKDOWNS',
-    hint: 'On: a body run into hard enough goes down for a moment and drops the ball. Off (shipped until measured): bodies only push.',
+    hint: 'On: a body run into hard enough goes down for a moment and drops the ball. Off: bodies only push. ON: owner 2026-12-01.',
   },
   {
-    id: 'arena.fouls', label: 'Arena fouls called (1) / no whistle (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.fouls', label: 'Arena fouls called (1) / no whistle (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_FOULS',
     hint: 'On: foul-speed contact is whistled by the shared referee rules (charge, blocking foul, shooting foul, loose-ball foul); the ball goes to the check.',
   },
@@ -2654,9 +2669,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the Soccer tab opens 3v3 with a keeper each side (saves by the gloves\' contact). Off: the 1v1.',
   },
   {
-    id: 'arena.soccerApron', label: 'Arena soccer floor past the boards (1) / the pitch alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.soccerApron', label: 'Arena soccer floor past the boards (1) / the pitch alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER_APRON',
-    hint: 'On: a dark floor runs from the boards to the horizon (fills the void past the boards; hides the low sunset). Off: the pitch stands on its own 3 m margin. OFF: a palette call for the owner.',
+    hint: 'On: a dark floor runs from the boards to the horizon (fills the void past the boards; hides the low sunset). Off: the pitch stands on its own 3 m margin. ON: the owner palette call, 2026-12-01.',
   },
   {
     id: 'arena.bodyLod', label: 'Arena soccer 3v3 bodies at a phone cost (1) / every body inked and casting (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
@@ -2664,14 +2679,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone tier only. On: a body over 14 m from the camera draws no ink line, and only your man and the 3 bodies nearest the ball cast the sun shadow (all keep the contact shadow).',
   },
   {
-    id: 'arena.teamRings', label: 'Arena 3v3 team-colour rings at the feet (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.teamRings', label: 'Arena 3v3 team-colour rings at the feet (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_TEAM_RINGS',
     hint: 'On: a ring in the side colour under every body in the soccer and hoops 3v3 (teal yours, red theirs): the kits do not say whose side a body is on.',
   },
   {
-    id: 'arena.setV1', label: 'Arena set: the cage, lamps and benches round the court (1) / the court alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.setV1', label: 'Arena set: the cage, lamps and benches round the court (1) / the court alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_SET_V1',
-    hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (today).',
+    hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (the look before 2026-12-01). ON: owner 2026-12-01.',
   },
   // ── lane/depth-world (the depth pass, phase 7: docs/DEPTH-PASS-AUDIT.md finding 5) ──
   {
@@ -2806,9 +2821,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'From stage 1, the partner body grows the mark of its line: horns and mass (strength, power), longer legs, ears and wings (speed, agility), or a glowing crest (the rest), and its card names the line. Off: no marks; the body still shows its stage size.',
   },
   {
-    id: 'sanctuary.careTrainOn', label: 'Sanctuary: care trains the partner stats and stage (1) / care is the garden only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.careTrainOn', label: 'Sanctuary: care trains the partner stats and stage (1) / care is the garden only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_TRAIN_ON',
-    hint: 'OWNER CALL, ships off. On: each fruit, play and pet trains the partner through the Evolution Garden rules (red fruit power, blue agility, gold focus, play speed, a pet recovery; each species takes to some of these), at most 7 training XP a day: stage 1 in about four days of care, stage 2 in about a week more.',
+    hint: 'ON since the owner pick of 2026-12-01 (Turn it on). Each fruit, play and pet trains the partner through the Evolution Garden rules (red fruit power, blue agility, gold focus, play speed, a pet recovery; each species takes to some of these), at most 7 training XP a day: stage 1 in about four days of care, stage 2 in about a week more. 0 = care is the garden only, as before. Applies on the next visit.',
   },
   {
     id: 'sanctuary.careTrainScale', label: 'Sanctuary: how much one care action trains', def: 1, min: 0.1, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
@@ -2816,9 +2831,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'With care training on: one care action as a fraction of a full training session in the Evolution Garden. The daily cap still holds.',
   },
   {
-    id: 'sanctuary.careBondOn', label: 'Sanctuary: care raises the partner bond (1) / bond grows in the Adventure only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.careBondOn', label: 'Sanctuary: care raises the partner bond (1) / bond grows in the Adventure only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_BOND_ON',
-    hint: 'OWNER CALL, ships off. On: each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10).',
+    hint: 'ON since the owner pick of 2026-12-01 (Turn it on). Each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10). 0 = bond grows in the Adventure only, as before. Applies on the next visit.',
   },
   {
     id: 'sanctuary.renameOn', label: 'Sanctuary: rename your partner on its card (1) / the name from the picker only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
@@ -2826,14 +2841,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The partner card (its species, stage, line, bond, top three stats and days together) opens from its care card; with this on, a new name goes through the same name check as the picker.',
   },
   {
-    id: 'sanctuary.tintOn', label: 'Sanctuary: the partner wears its chosen tint (1) / its element colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.tintOn', label: 'Sanctuary: the partner wears its chosen tint (1) / its element colour (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/custom.ts SANCTUARY_TINT_ON',
-    hint: 'OWNER CALL (palette), ships off. Four placeholder tints, each opened by hearts (one to four), never bought or rolled. The choice is saved on this device.',
+    hint: 'ON since the owner pick of 2026-12-01 (Turn them on). Chosen on the partner card: four placeholder tints until the owner picks colours, each opened by hearts (one to four), never bought or rolled. The choice is saved on this device. 0 = the element colour and no colour row, as before. Applies on the next visit.',
   },
   {
-    id: 'sanctuary.accessoriesOn', label: 'Sanctuary: the partner wears its chosen accessory (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.accessoriesOn', label: 'Sanctuary: the partner wears its chosen accessory (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/custom.ts SANCTUARY_ACCESSORIES_ON',
-    hint: 'OWNER CALL (art direction), ships off. A scarf, a bow, a cap or a bell built from simple shapes, each opened by hearts (one to four), never bought or rolled.',
+    hint: 'ON since the owner pick of 2026-12-01 (Turn them on). Chosen on the partner card: a scarf, a bow, a cap or a bell built from simple shapes, each opened by hearts (one to four), never bought or rolled. 0 = none and no accessory row, as before. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.doorsOn', label: 'Sanctuary: its doors show, on Play and in the partner picker (1) / reachable by its address only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_DOORS_ON',
+    hint: 'ON since the owner pick of 2026-12-01 (Add a door now). The Play screen shows a Sanctuary chip beside Venice and the Physics Arena, and the partner picker offers to meet your new partner at the Sanctuary. 0 = no doors, the page reachable by its address only, as before.',
+  },
+  {
+    id: 'sanctuary.rebirthOn', label: 'Sanctuary: a well-cared-for partner may start over as a baby (1) / no rebirth (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/rebirth.ts SANCTUARY_REBIRTH_ON',
+    hint: 'ON since the owner pick of 2026-12-01 (Yes, build it). The partner card offers it to a partner at its last stage for 14 days, with 4 hearts, a happy mood and care on 4 of the last 14 days; only a confirmed press does it, after a warning that the partner is a baby in the story too. It keeps its name, bond, hearts, moves and 35 percent of its gains. 0 = no rebirth, as before. Applies on the next visit.',
   },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {

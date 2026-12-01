@@ -11,9 +11,13 @@ import type { Element } from '@/lib/babylon/adventure/contracts';
 import { CHARACTER_ELEMENTS, DEFAULT_CHARACTER_SLOT, creatureChoices, type PartnerPick } from '@/lib/babylon/adventure/story/party';
 // look pass C2 (story.titleCard): each creature as the silhouette of its in-game body, not a dot
 import { CreatureSilhouette, ELEMENT_COLOR } from './CreatureSilhouette';
+// THE SANCTUARY's door (slice 7, sanctuary.doorsOn; owner 2026-12-01: "Add a door now"): choose, then meet them in their garden
+import { sanctuaryDoorOn, SANCTUARY_HREF } from '@/lib/sanctuary/door';
 
-/** `cards` (story.titleCard, look pass C2): the creatures as silhouette cards. Off = the dots, exactly as before. */
-export function PartnerPicker({ slots, onPick, cards = false }: { slots: { id: string; label: string }[]; onPick: (p: PartnerPick) => void; cards?: boolean }) {
+/** `cards` (story.titleCard, look pass C2): the creatures as silhouette cards. Off = the dots, exactly as before.
+ *  `sanctuaryDoor` (slice 7): a second way to confirm that saves the pick the same way, then walks to the Sanctuary. Defaults to the
+ *  doors switch; the Sanctuary's own picker passes false (you are already there). */
+export function PartnerPicker({ slots, onPick, cards = false, sanctuaryDoor = sanctuaryDoorOn() }: { slots: { id: string; label: string }[]; onPick: (p: PartnerPick) => void; cards?: boolean; sanctuaryDoor?: boolean }) {
   const [kind, setKind] = useState<'creature' | 'character'>('creature');
   const [species, setSpecies] = useState(creatureChoices()[0]?.speciesId ?? '');
   const [slot, setSlot] = useState(slots[0]?.id ?? DEFAULT_CHARACTER_SLOT);
@@ -79,6 +83,13 @@ export function PartnerPicker({ slots, onPick, cards = false }: { slots: { id: s
       <p className="text-[12px] text-white/50">Your partner fights beside you and grows with you. Saved on this device.</p>
       <button type="button" onClick={(e) => { e.currentTarget.blur(); onPick(pick()); }} data-testid="adventure-partner-confirm"
         className="w-full rounded bg-[#00E5FF] px-4 py-2 font-black text-black">THIS IS MY PARTNER</button>
+      {sanctuaryDoor && (
+        // the pick is saved by onPick (the device save, synchronous) before the link leaves the page
+        <a href={SANCTUARY_HREF} onClick={() => onPick(pick())} data-testid="partner-sanctuary-door"
+          className="flex min-h-[44px] w-full items-center justify-center rounded border border-white/20 px-4 text-sm font-black text-white/90">
+          CHOOSE AND MEET THEM AT THE SANCTUARY
+        </a>
+      )}
     </div>
   );
 }

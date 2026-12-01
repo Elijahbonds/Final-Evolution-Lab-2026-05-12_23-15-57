@@ -20,9 +20,9 @@
  *                needed, a happy mood is): it starts again as a hatchling and keeps REBIRTH_KEEP of what it had gained over its
  *                species' start, its bond, its hearts and half its alignment, after REBIRTH_AFTER_DAYS at its last stage. A neglected
  *                partner (cared for on fewer than REBIRTH_CARE_DAYS of the last 14 days) cannot. Never random, never paid.
- *   APEX FORM    the rare top form: a partner in its APEX_LIVES-th life or later, at its last stage, with a maxed bond (100), five
+ *   APEX FORM    the rare top form: a partner in its APEX_LIVES-th life or later, at its last stage, with a bond of APEX_BOND, five
  *                hearts, and whose alignment has stayed past ±APEX_AXIS for APEX_HOLD_DAYS days in this life. Earned only
- *                through long-term care.
+ *                through long-term care. Its pace is THE TOP-FORM PACE block below (owner 2026-12-01: "Make it faster").
  *
  * Pure: no Babylon, no clock.
  */
@@ -46,10 +46,22 @@ export const REBIRTH_KEEP = 0.35;
 export const REBIRTH_AFTER_DAYS = 14;
 /** Well cared for means cared for on at least this many of the last 14 days (two visits a week is enough; a visit a month is not). */
 export const REBIRTH_CARE_DAYS = 4;
-export const APEX_LIVES = 3;
-export const APEX_BOND = 100;
 export const APEX_AXIS = 80;
-export const APEX_HOLD_DAYS = 14;
+
+// ── THE TOP-FORM PACE (owner 2026-12-01, "Top-form pace (~9 wk daily)": "Make it faster"). The one place the top form's pace is set.
+// assumption: the owner picked a direction, not a number; the target is about 5 weeks for a daily player and about 10 for a
+// twice-a-week one (the coordinator's reading). Measured by the sim in alignment.test.ts (SANCTUARY_SIM_PRINT=1 prints it):
+//   before (3 lives, bond 100, held 14 days): daily 63 days (9.0 wk), twice a week 139 days (19.9 wk)
+//   after  (2 lives, bond 50,  held 7 days):  daily 34 days (4.9 wk), twice a week 79 days (11.3 wk)
+// Only the top form's own gates moved. The care rates the owner turned on the same day (7 training XP and 2 bond a day), the stage
+// thresholds and the rebirth rules are unchanged; a twice-a-week player is held by those (each life regrows to its last stage in
+// about four weeks of two visits), so going under about 11 weeks would mean faster care growth: the owner's call. ──
+/** The life the top form can come in: 2 = after one rebirth (was 3: after two). */
+export const APEX_LIVES = 2;
+/** The bond it needs (was 100, a maxed bond). */
+export const APEX_BOND = 50;
+/** Days its alignment must stay past ±APEX_AXIS in this life (was 14). */
+export const APEX_HOLD_DAYS = 7;
 
 /** [PLACEHOLDER] names: the owner's call. */
 export const POLE_LABEL = { a: '[PLACEHOLDER] Pole A', b: '[PLACEHOLDER] Pole B', neutral: '[PLACEHOLDER] Neutral', apex: '[PLACEHOLDER] Apex form' } as const;

@@ -8,7 +8,7 @@
  *   aff       0..100   affinity: only grows; a heart per 20; at most AFF_DAY_CAP a (UTC) day
  *
  * The garden's state only: no XP, no currency, no stat, no bond. (Slice 3 turns care into the partner's training, behind its own
- * switch, OFF: docs/SANCTUARY-PLAN.md §4.)
+ * switch, ON since the owner's pick of 2026-12-01: docs/SANCTUARY-PLAN.md §4.)
  *
  * Pure: the clock is handed in (epoch ms). Every number is [TUNE]; every word [PLACEHOLDER].
  */
