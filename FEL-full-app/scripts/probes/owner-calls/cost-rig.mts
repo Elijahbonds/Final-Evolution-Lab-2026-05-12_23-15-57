@@ -177,6 +177,11 @@ async function one(place: string, side: { name: string; feel: Record<string, num
     if (t.err) errors.push(t.err);
     if (!res.readySec) { res.errors = errors; await ctx.close(); return res; }
   }
+  // RASTER=<k> (owner-calls follow-up, 2026-12-01): cut the backing k times after load, as _perf-sweep.mts does (same viewport, tier,
+  // camera and culling, so the same draws and CPU work). At DPR 3 with ?perf=off, SwiftShader takes seconds a frame, so an 8 s window
+  // holds only 2-12 frames and its p95 is nearly its max; at k = 4 it holds enough frames for a p95 per frame to mean something.
+  const RASTER = Number(process.env.RASTER ?? 1);
+  if (RASTER !== 1) await page.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); })()`).catch(() => {});
   await page.waitForTimeout(1500);
   await page.evaluate('window.__iaRaf(4000)');
   const w0 = await page.evaluate('performance.now()') as number;
