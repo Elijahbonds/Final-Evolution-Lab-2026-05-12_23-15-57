@@ -454,7 +454,7 @@ fouls and knockdowns **"Both on"**; physics hands **"Turn on, then add arms"**; 
 `arena.soccerApron`: each constant and its knob default 0 → 1; each 0 restores the before). The headless suite's new section T loads
 the live modes at the shipped defaults and finds each switch in effect (4 / 12 hand bodies, the set's apron, 2 ring meshes, the soccer
 apron, the sprint into a set defender a charge and a knockdown) and each 0 mounting nothing. Phone cost (for the record; the owner
-decided): see "Phone cost" at the end of this section.
+decided): see the arena-calls "Phone cost" table in docs/FEEL-PANEL.md.
 
 `finding:` with hands, fouls and knockdowns all on, the 3v3's scripted test player drew 34 loose-ball fouls in three minutes (all his
 own: he runs flat out at every loose ball, and the hands make more loose balls); with the hands off the same player drew 4.
@@ -482,7 +482,7 @@ possessions):
 | 3v3, arms 2 | 6.7 | 0.2 | 78.9 (2)* | 1.2 | 5.3 | 57 % |
 
 \* the scripted player's own loose-ball fouls (above). The 1v1 and the 3v3 use the headless suite's scripted player in the human's
-body. Node physics a frame (3v3): 0.18 → 0.23 (1) / 0.27 (2) ms. Phone cost of setting 1: see "Phone cost" at the end of this section.
+body. Node physics a frame (3v3): 0.18 → 0.23 (1) / 0.27 (2) ms. Phone cost of setting 1: see the arena-calls "Phone cost" table in docs/FEEL-PANEL.md.
 
 **OFF**: setting 1 doubles the 1v1's fouls and multiplies its knockdowns and the 3v3's steals by about five. It is the shove, not the
 referee: with arm meetings not refereed at all the 1v1's fouls stayed at 15.3 (46 blocking) and its knockdowns at 9.6 — kinematic arms
