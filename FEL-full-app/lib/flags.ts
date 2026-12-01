@@ -60,6 +60,16 @@ export function isStudioShareEnabled(): boolean {
   return envOn('STUDIO_SHARE_ENABLED');
 }
 
+/**
+ * SHIP-FIX-1 (Cyber SHIP-2026-11-30 F1/F2): the Physics Arena's SERVER XP switch. Default OFF: while ARENA_XP_ENABLED is unset
+ * or empty, an arena run (arenaHoops, arenaThrees, arenaThreePoint, arenaSoccer) is started unpaid and finished unpaid
+ * (NO_RULES, recorded on its run: no XP, no shards, no Lab Credits, no season XP). Server only: there is no NEXT_PUBLIC twin,
+ * and the client knob arena.xpOn (lib/sessions/arenaScore.ts ARENA_XP_ON) is display only. Turning it on needs Elijah's card.
+ */
+export function isArenaXpEnabled(): boolean {
+  return envOn('ARENA_XP_ENABLED');
+}
+
 /** Standard 403 body for a disabled feature. */
 export const FEATURE_DISABLED = { error: 'feature_disabled', message: 'This feature is not currently enabled.' } as const;
 

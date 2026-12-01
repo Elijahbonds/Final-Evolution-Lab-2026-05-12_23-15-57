@@ -19,6 +19,10 @@ export function registerProdHookSync(on: HookSync, off: HookSync): void {
 
 /** Set from the /api/sessions/start answer when agentRun is true. Cleared when a new run starts. */
 export function setAgentRunHooksAllowed(v: boolean): void {
+  // SHIP-FIX-1 F3 (Cyber SHIP-2026-11-30): the host FIRST. In production on a page that is not on a loopback host, the
+  // flip-on is refused before the gate flag is set, so `?agent=1` (or any caller) can never open agentRunHooksAllowed() /
+  // devOrAgentHooks() — window.__ARENA__, __NEXUS_AGENT__ — on the deployed domain. Turning off is never gated.
+  if (process.env.NODE_ENV === 'production' && v && typeof window !== 'undefined' && !isLoopbackHost(window.location?.hostname ?? '')) return;
   const prev = allowed;
   allowed = v;
   if (process.env.NODE_ENV === 'production' && prev !== v) {
