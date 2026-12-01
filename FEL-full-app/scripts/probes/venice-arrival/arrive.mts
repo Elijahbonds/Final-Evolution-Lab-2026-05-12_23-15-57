@@ -112,6 +112,9 @@ try {
       // HIDE: the tab is hidden from the start of the load and shown again HIDE_MS later (a phone switched away while it loads)
       if (HIDE) await page.addInitScript(`(() => { let hidden = true; Object.defineProperty(document, 'visibilityState', { get: () => hidden ? 'hidden' : 'visible', configurable: true }); Object.defineProperty(document, 'hidden', { get: () => hidden, configurable: true });
         window.__show = () => { hidden = false; document.dispatchEvent(new Event('visibilitychange')); }; })()`);
+      // ACT=hide: the tab is hidden for 3 s once the hub is playing (a phone switched to another app), then shown again
+      if (ACT === 'hide') await page.addInitScript(`(() => { let hidden = false; Object.defineProperty(document, 'visibilityState', { get: () => hidden ? 'hidden' : 'visible', configurable: true }); Object.defineProperty(document, 'hidden', { get: () => hidden, configurable: true });
+        window.__setHidden = (b) => { hidden = b; document.dispatchEvent(new Event('visibilitychange')); }; })()`);
       await page.addInitScript(SAMPLER);
       const q = [ALL[c], FEEL ? `feel=${encodeURIComponent(FEEL)}` : ''].filter(Boolean).join('&');
       const t0 = Date.now();
@@ -129,7 +132,21 @@ try {
           await page.waitForTimeout(1200);
         }
       }
-      for (const at of ACT === 'jump' ? [] : [0.5, 2, 5]) {
+      if (ACT === 'hide') {
+        await page.waitForTimeout(1000);
+        await page.evaluate('window.__setHidden(true)');
+        await page.waitForTimeout(3000);
+        await page.evaluate('window.__setHidden(false)');
+        await page.waitForTimeout(3000);
+        const phaseAfter = await page.evaluate(() => (window as unknown as { __phase?: string }).__phase);
+        // a tap's worth of stick (what a touch player can still do with no touch deck on screen is nothing; a stick is what the deck sends)
+        await page.evaluate(() => (window as unknown as { __bus: { emit(e: unknown): void } }).__bus.emit({ t: 'stick', side: 'L', x: 0, y: 1 }));
+        await page.waitForTimeout(2000);
+        const phaseAfterStick = await page.evaluate(() => (window as unknown as { __phase?: string }).__phase);
+        console.log(`${name} hide: phase after showing again ${phaseAfter}; after a stick push ${phaseAfterStick}`);
+        if (rep === 1) { const f = path.join(OUT, `${tag}-${view}-${c}-after-hide.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
+      }
+      for (const at of ACT === 'jump' || ACT === 'hide' ? [] : [0.5, 2, 5]) {
         await page.waitForFunction((s) => { const a = (window as unknown as { __arr: { rows: Row[] } }).__arr; const r = a.rows; const i = r.findIndex((x) => x.ph === 'playing'); return i >= 0 && r[r.length - 1].t - r[i].t >= s * 1000; }, at, { timeout: 120000 }).catch(() => {});
         if (rep === 1) { const f = path.join(OUT, `${tag}-${view}-${c}-${at}s.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
       }

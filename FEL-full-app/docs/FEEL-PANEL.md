@@ -1665,3 +1665,22 @@ desktop's width it erased the Dunk sunset's own cloud streaks — scratch `x2/cr
 place: **ships OFF, the owner's call.** `look.desktopPcss` **0** (`scene/LightRig.ts` `DESKTOP_PCSS`, the contact-hardening light-size ratio;
 desktop/high cascades only, pinned to the cascade generator by test): explored at 0.05 and 0.10 (scratch `x3/crop-pcss.jpg`): no visible
 difference at the desktop play distance. **Ships OFF.**
+
+### lane/venice-arrival (2026-12-01): a jump on the spot no longer pulls the camera into the player
+
+Owner, 2026-12-01: arriving at Venice "loses the player on arrival", still on the live site. Standing still, every arrival frames the
+player (`scripts/probes/venice-arrival/arrive.mts`, phone 390 × 844 DPR 3, CPU 4×: 12 arrivals upright and sideways, 0 frames off
+screen; the live site, cold / back from Court 1 / back from the boat: 0 FrameGuard lines). A **jump on the spot** is what loses them:
+the follow camera took its bearing from the player's whole speed and flattened it afterwards, so a jump straight up had no direction,
+its seat went straight above the player, the eye eased in and the pitch cap pulled it down to the chest. The improve-audit's two phone
+runs logged exactly that (FrameGuard: the eye 0.03 m and 0.69 m from the chest, the player mid-jump at the spawn).
+
+- `camera.flatFollowBearing` **1** (group "Camera · follow"; `core/CameraDirector.ts` `CAM_FLAT_FOLLOW_BEARING`): the bearing comes
+  from the ground speed. A ground speed over `FOLLOW_VEL_MIN` (0.8 m/s, unchanged) takes exactly the bearing it took before; below
+  it the camera keeps the bearing it has (what `holdAir` already does in the air for 1v1 and 3v3). No distance,
+  height, lag, pitch or FOV changes. 0 = as before. **Ships ON** (a bug fix; nothing changes where the bug does not occur:
+  `core/CameraDirector.standingJump.test.ts` checks a running jump and a walk are identical to the old camera).
+  Measured, the cold arrival with three standing jumps, 3 runs a side (`ACT=jump`): the eye's closest approach to the chest
+  0.10 / 0.41 / 0.41 m → 7.62 / 7.62 / 7.66 m; frames with the eye inside a metre 4 / 1 / 1 → 0 / 0 / 0; FrameGuard rescues in
+  2 of 3 runs → 0 of 3. The live site (`live.mts ACT=jump`, a tap on the touch deck's JUMP): the first jump put the camera inside
+  the player's back. Same fix for the Coast and the story (the same follow camera).
