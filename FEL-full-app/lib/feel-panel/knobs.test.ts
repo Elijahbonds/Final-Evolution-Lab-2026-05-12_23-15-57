@@ -96,6 +96,8 @@ import * as DS from '@/lib/babylon/audio/dribbleSound';   // hoops-sound
 import * as HSC from '@/lib/babylon/core/HighSidelineCam';   // hoops-cam
 import * as ARENA from '@/lib/babylon/arena/arenaConfig';   // lane/physics-arena
 import { ARENA_XP_ON } from '@/lib/sessions/arenaScore';   // lane/physics-arena: the XP switch is the server's
+import { HUB_MIDGROUND_V1 } from '@/lib/adventure/venice/midground';   // lane/depth-world
+import { ZONE_HAZE } from '@/lib/adventure/zoneHaze';   // lane/depth-world
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -496,6 +498,11 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.soccer3v3')).toBe(ARENA.ARENA_SOCCER_3V3); expect(def('arena.soccerApron')).toBe(ARENA.ARENA_SOCCER_APRON);
     expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS);
     expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1);   // look pass: its off value is today's look (arenaCourt mounts nothing)
+    // lane/depth-world (the depth pass, phases 7-8): every new look knob ships OFF, its off value today's look
+    expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(0);
+    expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(0);
+    expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(0);
+    expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0);
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
     // depth-light (depth pass, lane L): every switch ships at today's look until the bar of docs/DEPTH-PASS-AUDIT.md section 4 says otherwise

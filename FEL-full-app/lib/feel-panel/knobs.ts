@@ -2662,6 +2662,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_SET_V1',
     hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (today).',
   },
+  // ── lane/depth-world (the depth pass, phase 7: docs/DEPTH-PASS-AUDIT.md finding 5) ──
+  {
+    id: 'arena.horizonV1', label: 'Arena horizon past the walls: none (0) / stadium (1) / coast (2) / clifftop links (3)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_HORIZON_V1',
+    hint: 'All four sports. A shipped baked backdrop photo stood on a ring 120 m out, its top faded into the sky, a floor running out to it, both in the mood haze. 0 = nothing past the walls (today). Which picture is the owner call.',
+  },
+  {
+    id: 'arena.materialsV1', label: 'Arena glass backboard, goal nets and grass (1) / the pale slab, pale panels, flat floors (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_MATERIALS_V1',
+    hint: 'On: the backboard is see-through glass with a painted border and square; the soccer goals have a real cord lattice; the pitch takes the shipped grass grain and the court a light grain. 0 = today.',
+  },
   {
     id: 'arena.xpOn', label: 'Arena games count for XP and progress (1) / practice only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/sessions/arenaScore.ts ARENA_XP_ON',
@@ -2712,6 +2723,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'venue.veniceGroundV2', label: 'Venice: weathered park slab and sand (1) / flat tiled planes (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/venice/groundV2.ts VENICE_GROUND_V2',
     hint: 'From the hub high camera the slab and the sand were one texture tiled flat to the horizon. 1 draws them as a grid whose vertex colour carries slow worn patches on the concrete and damp drifts on the sand, so the repeat breaks up. No texture added, the same draws. 0 = the flat planes, as before.',
+  },
+  // ── lane/depth-world (the depth pass, phase 8: docs/DEPTH-PASS-AUDIT.md finding 9) ──
+  {
+    id: 'venue.hubMidgroundV1', label: 'Venice hub: planter islands and tents in the middle distance (1) / the open square (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/venice/midground.ts HUB_MIDGROUND_V1',
+    hint: 'Shipped kits only: eight planters with a short palm and two bushes each on the open concrete east of the courts, off every walk, solid when the hub solids are on, a soft footprint under each; two market tents on desktop. One draw a model. 0 = the open square, as before.',
+  },
+  {
+    id: 'look.zoneHaze', label: 'Venice hub and Coast air: the mood haze (0) / the zone own, thicker (1)', def: 0, min: 0, max: 1, step: 0.25, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/zoneHaze.ts ZONE_HAZE',
+    hint: 'The same aerial haze and colour the rig already lays (scene/Atmosphere), thickened on these two zones only: half gone at 110 m on the hub and 80 m on the Coast, against 244 to 296 m today, so the far courts and islands sit back. Between 0 and 1 a blend. A density only, every tier.',
   },
   // ── lane/improve-world (phase 9): the zone cameras ──
   {

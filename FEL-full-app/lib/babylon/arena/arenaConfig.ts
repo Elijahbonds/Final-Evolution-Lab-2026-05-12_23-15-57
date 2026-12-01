@@ -84,6 +84,13 @@ export const ARENA_SOCCER_APRON = 0;   // OFF: it fills the void but darkens the
 /** The arena's set (look pass 2026-11-24, LOOK-PASS-AUDIT finding 12, arenaSet.ts): the shipped streetball cage, lamp poles and
  *  benches round the court, and an apron to the horizon. 0 = the court alone (today's look exactly). */
 export const ARENA_SET_V1 = 0;
+/** The depth pass, phase 7 (docs/DEPTH-PASS-AUDIT.md finding 5, arenaHorizon.ts): a horizon past the walls in all four sports, from
+ *  a shipped baked backdrop (1 the stadium, 2 the coast and its far city, 3 the clifftop links), the ground running out to it, both under
+ *  the mood's aerial haze. 0 = nothing past the walls (today's look exactly). Which picture is the owner's call. */
+export const ARENA_HORIZON_V1 = 0;
+/** The depth pass, phase 7: a see-through glass backboard with a painted frame and square, soccer goal nets as a real lattice,
+ *  grass grain on the pitch and a grain on the court. 0 = the pale slab, the pale net panels, the flat floors (today exactly). */
+export const ARENA_MATERIALS_V1 = 0;
 /** POV only: how much of a look away from the rim the shot forgives (1 = always at the rim, 0 = exactly where you look). */
 export const AIM_ASSIST = 0.8;
 
@@ -131,6 +138,9 @@ export const arenaBodyLodOn = (): boolean => feel('arena.bodyLod', ARENA_BODY_LO
 export const ARENA_TEAM_RINGS = 0;
 export const arenaTeamRingsOn = (): boolean => feel('arena.teamRings', ARENA_TEAM_RINGS) >= 0.5;
 export const arenaSetOn = (): boolean => feel('arena.setV1', ARENA_SET_V1) >= 0.5;
+/** Which horizon stands past the walls (0 none, 1..3 a picture; see ARENA_HORIZON_V1). */
+export const arenaHorizonPick = (): number => Math.round(feel('arena.horizonV1', ARENA_HORIZON_V1));
+export const arenaMaterialsOn = (): boolean => feel('arena.materialsV1', ARENA_MATERIALS_V1) >= 0.5;
 export const knockdownsOn = (): boolean => feel('arena.knockdowns', ARENA_KNOCKDOWNS) >= 0.5;
 export const foulsOn = (): boolean => feel('arena.fouls', ARENA_FOULS) >= 0.5;
 export const knockMps = (): number => feel('arena.knockMps', KNOCK_MPS);
