@@ -51,6 +51,7 @@ import { arrivalFor, BoatWalkup, boatRoute, PIER_SPOT_ID, VENICE_COAST_DOOR } fr
 import { mountCoastDoorView, type CoastDoorView } from '@/lib/adventure/venice/coastDoorView';
 import { STORY_SPOT_ID, StoryWalkup, storyReturnSpawn, storyRoute, VENICE_STORY_DOOR } from '@/lib/adventure/venice/storyDoor';
 import { mountStoryDoorView, type StoryDoorView } from '@/lib/adventure/venice/storyDoorView';
+import { mountHubDepth } from '@/lib/adventure/venice/midground';
 
 export const VENICE_MODE_ID = 'venice_hub';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -174,6 +175,7 @@ export const VeniceHubMode: ModeDefinition = {
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
+    mountHubDepth(scene, view.root, solidsOn ? world.pieces : null);   // the depth pass, phase 8 (venue.hubMidgroundV1, look.zoneHaze; 0 = nothing)
 
     // the player: the Creator's look through the identity layer, at the hoops builder's playing height (drawing only)
     const body = new TransformNode('venice_player', scene);
