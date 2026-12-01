@@ -36,14 +36,14 @@ describe('the knobs', () => {
     knobs({ 'ui.hudZonesUpright': 0 });
     expect(hudZonesUpright()).toBe(false);
   });
-  it('ui.deckFadeOverBody ships at 1 (the solid deck, today); clamped to [0.35, 1]', () => {
-    expect(DECK_FADE_OVER_BODY).toBe(1);
+  it('ui.deckFadeOverBody ships at 0.5 (owner 2026-12-01; 1 = the solid deck as before); clamped to [0.35, 1]', () => {
+    expect(DECK_FADE_OVER_BODY).toBe(0.5);
     const k = FEEL_KNOB_BY_ID.get('ui.deckFadeOverBody')!;
-    expect(k.def).toBe(1);
+    expect(k.def).toBe(0.5);
     expect([k.min, k.max]).toEqual([DECK_FADE_MIN, 1]);
-    expect(deckFadeOverBody()).toBe(1);
-    knobs({ 'ui.deckFadeOverBody': 0.5 });
     expect(deckFadeOverBody()).toBe(0.5);
+    knobs({ 'ui.deckFadeOverBody': 1 });
+    expect(deckFadeOverBody()).toBe(1);
   });
   it('the zones bite on the same upright phone as the compact header', () => {
     expect(ZONES_QUERY).toBe(UPRIGHT_PHONE_QUERY);

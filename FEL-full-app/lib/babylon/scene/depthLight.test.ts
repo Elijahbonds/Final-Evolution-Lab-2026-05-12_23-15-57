@@ -67,6 +67,7 @@ describe('phase 1: the phone shadow map fitted to the play area (look.phoneShado
 
 describe('phase 2: the body fill is mounted only with look.bodyFormLight on', () => {
   it('OFF: no body light, the hemisphere excludes nothing; ON: the copy is there', () => {
+    knobs({ 'look.bodyFormLight': 0 });   // OFF (the shipped value until the owner's 2026-12-01 call made it 0.3)
     const off = mountLightRig(scene(), 'dojoWarm', 'mobile');
     expect(off.bodyFill).toBeNull();
     expect(off.hemi.excludedMeshes.length).toBe(0);
@@ -125,9 +126,10 @@ describe('phase 4: the phone sky (look.phoneSkySoft) and the desktop contact-har
     d.material = m; return d;
   };
   it('OFF: phones keep the photograph; ON: phones get the plugin with no clouds, no disc, no glow', () => {
-    expect(PHONE_SKY_SOFT).toBe(0);
+    expect(PHONE_SKY_SOFT).toBe(1);   // owner 2026-12-01: ON (docs/OWNER-DECISIONS.md); the OFF reads below are 0 passed in
     expect(skyDomeWanted('mobile', 'onevone')).toBe(false);
     expect(skyDomeWanted('mobile', 'onevone', false, 1)).toBe(true);
+    knobs({ 'look.phoneSkySoft': 0 });   // OFF (the shipped value until 2026-12-01)
     const s = scene(); dome(s);
     expect(mountSkyDome(s, 'goldenHour', 'mobile')).toBeNull();
     knobs({ 'look.phoneSkySoft': 1 });

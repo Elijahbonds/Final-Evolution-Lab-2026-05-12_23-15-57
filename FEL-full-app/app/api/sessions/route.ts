@@ -580,11 +580,12 @@ export async function POST(req: Request) {
         // announcements go out after the commit (bookSeasonTierUps / emitMasteryUps). ---
         // (a floor-only run adds neither — the owner's played floor is XP, a shard and the streak day)
         // (IMPROVE 2026-10-06: with this run's row, so the daily goals it completes feed the pass's questsDone)
-        // SHIP-FIX-1 F2 (Cyber SHIP-2026-11-30): season tier-ups book Lab Credits, so an arena run adds no season XP while the
-        // server's arena XP switch is off (its grant row is settled at 0, marked arenaXpOff)
+        // SHIP-FIX-1 F2 (Cyber SHIP-2026-11-30): season tier-ups book Lab Credits, so an arena run adds no season XP; since
+        // lane/owner-calls (2026-12-01) never, with the server's arena XP switch on too (its grant row is settled at 0, marked
+        // arenaNoSeason: the arena's XP and progress are its own track)
         const seasonOk = seasonXpAllowed(run.mode, arenaXpOn);
         const season = floorOnly || !seasonOk ? null : await addSeasonXp({ userId, mode, score: paidScore, won, sessionId: sid ?? null }, { db: tx, deferTierRewards: true });
-        if (!floorOnly) await settleGrant(tx, { userId, runId: run.id, grantType: 'season_xp', amount: season?.gained ?? 0, ...(season ? {} : { metadata: seasonOk ? { noActiveSeason: true } : { arenaXpOff: true } }) });
+        if (!floorOnly) await settleGrant(tx, { userId, runId: run.id, grantType: 'season_xp', amount: season?.gained ?? 0, ...(season ? {} : { metadata: seasonOk ? { noActiveSeason: true } : { arenaNoSeason: true } }) });
         const mastery = floorOnly ? null : await recordMastery(userId, { mode, score: paidScore, won, hits, misses, maxCombo }, { db: tx, emit: false });
 
         const after = prqScore(updated as any);

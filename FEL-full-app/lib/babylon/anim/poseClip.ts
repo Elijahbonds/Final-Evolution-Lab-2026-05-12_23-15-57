@@ -35,7 +35,7 @@ import { feel } from '../../feel-panel/feel';
 //                       that body's solved keys instead of solving them again. The copy agrees with its own solve to float rounding (a
 //                       body at another spot already differs from the first by that much: 7e-5 at most in a quaternion, measured).
 /** 1 = the limb-only recompute; 0 = every node after every step, as before (shipped 0: the phase missed its 1v1 bar by 2 points — FEEL-PANEL.md). */
-export const POSE_CLIP_FAST = 0;
+export const POSE_CLIP_FAST = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 /** 1 = a body with the same rig reuses the solved keys; 0 = every body solves every clip, as before (shipped 0). */
 export const POSE_CLIP_SHARE = 0;
 export const poseClipFastOn = (): boolean => feel('perf.poseClipFast', POSE_CLIP_FAST) >= 0.5;

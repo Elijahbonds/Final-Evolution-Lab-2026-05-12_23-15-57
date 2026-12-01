@@ -18,7 +18,7 @@ import { feel } from '../../feel-panel/feel';   // feel-panel knob hoops.screene
 export interface XZ { x: number; z: number }
 const d2 = (a: XZ, b: XZ): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-export const SCREENER_ROLL_ON = 0;
+export const SCREENER_ROLL_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const screenerRollOn = (): boolean => feel('hoops.screenerRollOn', SCREENER_ROLL_ON) >= 0.5;
 /** Only the first this much of his line to the rim (m) has to be clear for the roll (the help at the rim is the defence's problem). */
 export const ROLL_NEAR_M = 2.5;
@@ -68,7 +68,7 @@ export function rollRead(self: XZ, handler: XZ, rim: XZ, defenders: readonly XZ[
 //   · THE LEADING PASS — the handler reads the roll man where he WILL be when the ball gets there (his speed × the flight time, as every
 //     3v3 pass in the mode is thrown: BallHandling.leadPoint), open by ROLL_LEAD_OPEN_M there, with a clear lane to that spot.
 //   · THE CATCH IS A FINISH — a catch inside ROLL_CATCH_RIM_M of the rim goes up at once (no triple-threat beat at the rim).
-export const ROLL_SCORE_ON = 0;
+export const ROLL_SCORE_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const rollScoreOn = (): boolean => screenerRollOn() && feel('hoops.rollScoreOn', ROLL_SCORE_ON) >= 0.5;
 /** The ghost screen: inside this of the screen spot (m) he may cut without planting. */
 export const GHOST_RANGE_M = 1.5;

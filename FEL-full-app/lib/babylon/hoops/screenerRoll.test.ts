@@ -13,7 +13,8 @@ const RIM = { x: 0, z: -0.6 };
 
 describe('hoops/screenerRoll', () => {
   it('ships off, and the knob turns it on', () => {
-    expect(SCREENER_ROLL_ON).toBe(0); expect(screenerRollOn()).toBe(false);
+    expect(SCREENER_ROLL_ON).toBe(1); expect(screenerRollOn()).toBe(true);   // owner 2026-12-01: ON
+    knob(0); expect(screenerRollOn()).toBe(false);
     knob(1); expect(screenerRollOn()).toBe(true);
   });
   it('his own man is the defender nearest him that he is not screening', () => {
@@ -40,7 +41,7 @@ describe('hoops/screenerRoll', () => {
 
   it('in the brain: off, a screener with the low man at the rim pops; on, with his man stepped up, he slips and rolls', () => {
     const run = (on: number) => {
-      knob(on);
+      knob(on); setFeelOverride('hoops.rollScoreOn', 0);   // round 1's roll alone: round 2's early slip (ON since 2026-12-01) is tested below
       const b = new TeammateBrain(0.4); b.setJob('screen');
       const self = new Vector3(0.7, 0, 5.2); const ball = new Vector3(0, 0, 6.6);
       // the handler's man (screened) in front of the handler (the defender nearest him); my man up level with the ball (a show); the
@@ -94,9 +95,10 @@ describe('hoops/screenerRoll', () => {
     expect(on).toBeGreaterThanOrEqual(8);   // measured: 9 of the 9 screens called in 20 seeds
   });
 
-  it('round 2: the roll-score switch ships off and needs the roll switch too', () => {
-    expect(ROLL_SCORE_ON).toBe(0);
-    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.rollScoreOn', 1);
+  it('round 2: the roll-score switch ships ON (owner 2026-12-01) and needs the roll switch too', () => {
+    expect(ROLL_SCORE_ON).toBe(1);
+    expect(rollScoreOn()).toBe(true);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.screenerRollOn', 0); setFeelOverride('hoops.rollScoreOn', 1);
     expect(rollScoreOn()).toBe(false);   // the roll itself is off
     setFeelOverride('hoops.screenerRollOn', 1);
     expect(rollScoreOn()).toBe(true);

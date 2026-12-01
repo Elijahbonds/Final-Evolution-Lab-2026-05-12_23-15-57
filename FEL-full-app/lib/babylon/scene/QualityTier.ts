@@ -132,7 +132,7 @@ export function legacyRig(t: TierRigSettings, tier: QualityTier = 'desktop'): Ti
  * Only the mobile tier reads it (desktop and high already run 4x MSAA) and `?look=legacy` ignores it. `?aa=0|1|2` beats the
  * knob for one load (the probes' A/B and the owner's). Unknown values read as 0, so a bad value restores today's look.
  */
-export const PHONE_AA_DEFAULT = 0;
+export const PHONE_AA_DEFAULT = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export function phoneAARig(t: TierRigSettings, aa: number): TierRigSettings {
   if (aa === 1) return { ...t, fxaa: true, fxaaMaxDpr: Infinity };
   if (aa === 2) return { ...t, fxaa: false, msaaSamples: 2 };

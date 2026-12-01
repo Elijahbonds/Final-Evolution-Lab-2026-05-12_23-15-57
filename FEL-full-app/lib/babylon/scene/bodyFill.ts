@@ -21,7 +21,7 @@ import { HemisphericLight } from '@babylonjs/core';
 import type { AbstractMesh, Material, Observer, Scene } from '@babylonjs/core';
 
 /** look.bodyFormLight's shipped value: 0 = today (the hemisphere lights the bodies at full strength). */
-export const BODY_FORM_LIGHT = 0;
+export const BODY_FORM_LIGHT = 0.3;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 
 /** Pure: the knob's value as the body copy's share of the hemisphere, or null for "off" (today). */
 export function bodyFillShare(v: number): number | null {

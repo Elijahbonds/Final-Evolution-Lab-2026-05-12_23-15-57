@@ -7,10 +7,12 @@ afterEach(() => resetFeelForTests());
 const RIM = { x: 0, z: -0.6 };
 
 describe('hoops/pnrCoverage', () => {
-  it('ships off, and the knob turns it on', () => {
-    expect(PNR_COVERAGE_ON).toBe(0);
+  it('ships ON (owner 2026-12-01), and the knob at 0 turns it off', () => {
+    expect(PNR_COVERAGE_ON).toBe(1);
+    expect(pnrCoverageOn()).toBe(true);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.pnrCoverageOn', 0);
     expect(pnrCoverageOn()).toBe(false);
-    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.pnrCoverageOn', 1);
+    setFeelOverride('hoops.pnrCoverageOn', 1);
     expect(pnrCoverageOn()).toBe(true);
   });
   it('the read: over a shooter in range, under one far out', () => {

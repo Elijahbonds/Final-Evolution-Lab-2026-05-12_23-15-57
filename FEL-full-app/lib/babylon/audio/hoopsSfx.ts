@@ -48,7 +48,7 @@ export function glassKissSound(on = feel('hoops.glassSoundOn', GLASS_SOUND_ON) >
 // recorded palm-on-leather slap (`catch`, pitched down: a harder hit than a catch) over a short knock; a body is the low, ringless `thud`
 // (the body-on-the-floor synth). The volume each call asks for is kept, scaled to the impact's level (CONTACT_*_GAIN, measured with
 // scripts/probes/hoops-sound/loudness.mts); a contact inside CONTACT_MIN_GAP_SEC of the last is dropped (a pile-up of one collision).
-export const CONTACT_VOICE_ON = 0;
+export const CONTACT_VOICE_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 /** An impact at this pitch or higher is a hand on the ball (the modes' strip / steal / parry / block pitches); below, a body. */
 export const CONTACT_HAND_PITCH = 1.2;
 /** The re-voiced levels against the impact they replace (× the call's volume). */

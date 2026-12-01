@@ -103,8 +103,8 @@ describe('pick-and-roll coverage in the brains (hoops.pnrCoverageOn)', () => {
   it('round 2: fighting over the screen at full pace only with hoops.pnrFightFullOn (and the coverage)', async () => {
     const { PNR_FIGHT_FULL_ON, pnrFightFullOn } = await import('./pnrCoverage');
     expect(PNR_FIGHT_FULL_ON).toBe(0);
-    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.pnrFightFullOn', 1);
-    expect(pnrFightFullOn()).toBe(false);   // the coverage is off
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.pnrFightFullOn', 1); setFeelOverride('hoops.pnrCoverageOn', 0);
+    expect(pnrFightFullOn()).toBe(false);   // the coverage is off (it ships ON since the owner's 2026-12-01 call)
     setFeelOverride('hoops.pnrCoverageOn', 1);
     expect(pnrFightFullOn()).toBe(true);
   });

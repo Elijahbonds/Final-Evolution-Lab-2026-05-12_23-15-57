@@ -1282,9 +1282,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'It also keeps where each player will be this far ahead, so it starts sliding before a sprint reaches the edge instead of chasing it. 0 = only where they are now (as before).',
   },
   {
-    id: 'hoops.threeVThreeCam', label: '3v3 camera: high sideline (1) / follow (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    id: 'hoops.threeVThreeCam', label: '3v3 camera: high sideline (1) / follow (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
     source: 'lib/babylon/core/HighSidelineCam.ts THREEVTHREE_CAM',
-    hint: '1 = the 1v1 high camera in 3v3, keeping all six players and the rim on screen; it never turns. 0 = the 3v3 follow camera exactly as before (ships 0 until the owner tries it). SELECT or C switches during a game.',
+    hint: '1 = the 1v1 high camera in 3v3, keeping all six players and the rim on screen; it never turns. 0 = the 3v3 follow camera exactly as before (ships 1: the owner chose it, 2026-12-01). SELECT or C switches during a game.',
   },
   // GAMEPLAY-CLEAN P2 #6 (2026-11-03): the football carry's stride paces to the carrier (footballTree)
   {
@@ -1427,22 +1427,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // hoops-gap (lane/hoops-gap, owner 2026-11-23 "close the gap and pass them"): new numbers, the owner has felt none of them.
   {
-    id: 'hoops.aiShotIqOn', label: '3v3 rivals: shot IQ, the open man before a smothered pull-up (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
+    id: 'hoops.aiShotIqOn', label: '3v3 rivals: shot IQ, the open man before a smothered pull-up (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
     source: 'lib/babylon/hoops/teamOffense3v3.ts AI_SHOT_IQ_ON',
     hint: '1: held in front, the 3v3 handler swings it to a man his defender must close out on, else steps back once for room, then pulls up; at the rim with a body in his face he kicks to the open man. 0: as before.',
   },
   {
-    id: 'hoops.pnrCoverageOn', label: 'Defence: pick-and-roll coverage, over a shooter, under one far out (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · defense',
+    id: 'hoops.pnrCoverageOn', label: 'Defence: pick-and-roll coverage, over a shooter, under one far out (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · defense',
     source: 'lib/babylon/hoops/pnrCoverage.ts PNR_COVERAGE_ON',
     hint: '1: the man on the ball plays the screen (over inside 7.5 m, under past it), the screener\'s man shows or drops, a free roll man is tagged, and the switch comes only when beaten. 0: as before.',
   },
   {
-    id: 'hoops.screenerRollOn', label: '3v3: the screener rolls when his own man steps up to the ball (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
+    id: 'hoops.screenerRollOn', label: '3v3: the screener rolls when his own man steps up to the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
     source: 'lib/babylon/hoops/screenerRoll.ts SCREENER_ROLL_ON',
     hint: '1: a screener rolls or slips to the rim when his man has stepped up to the ball or nobody is on the near part of his line, and the handler looks for the open roll man. 0: he rolls only on a clear lane all the way to the rim, as before.',
   },
   {
-    id: 'hoops.rollScoreOn', label: '3v3: the roll man scores, early slip, ghost screen, leading pass (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
+    id: 'hoops.rollScoreOn', label: '3v3: the roll man scores, early slip, ghost screen, leading pass (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rival offense',
     source: 'lib/babylon/hoops/screenerRoll.ts ROLL_SCORE_ON',
     hint: 'Needs the screener roll switch too. 1: he slips the moment his man leaves him, cuts before planting when his man reads it early, the handler leads the pass to where he will be, and a catch at the rim goes up at once. 0: as before.',
   },
@@ -1452,7 +1452,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the pick-and-roll coverage switch. 1: the man on the ball goes over the top at full speed. 0: at 0.7 of it, as before.',
   },
   {
-    id: 'hoops.contactVoiceOn', label: 'Sound: contacts sound like hands on the ball and bodies (0 = off)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    id: 'hoops.contactVoiceOn', label: 'Sound: contacts sound like hands on the ball and bodies (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
     source: 'lib/babylon/audio/hoopsSfx.ts CONTACT_VOICE_ON',
     hint: '1: on the court, a strip, poke or block plays a palm slap on the ball and a bump or check a low body thud, instead of the arcade impact boop; two contacts within 60 ms are one. 0: the impact, as before.',
   },
@@ -2292,9 +2292,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'How much darker the cloth between the legs is, so its stretch in a stride reads as a gusset panel. 0 = as before (no panel).',
   },
   {
-    id: 'kit.layerGap', label: 'Shorts kept under the top (metres; 0 = off)', def: 0, min: 0, max: 0.03, step: 0.001, unit: 'm', group: 'Kit · fit',
+    id: 'kit.layerGap', label: 'Shorts kept under the top (metres; 0 = off)', def: 0.006, min: 0, max: 0.03, step: 0.001, unit: 'm', group: 'Kit · fit',
     source: 'lib/babylon/core/fitTight.ts LAYER_GAP',
-    hint: 'Where the top covers the shorts, the shorts are held at least this far under it, so they never show through the top. 0 = as before (ships 0); 0.006 removes the dark marks on the new jersey lower back.',
+    hint: 'Where the top covers the shorts, the shorts are held at least this far under it, so they never show through the top. 0 = as before; ships 0.006 (owner 2026-12-01), which removes the dark marks on the new jersey lower back.',
   },
   {
     id: 'kit.setLiftScale', label: 'New garments: lift off the body (share of today)', def: 0.5, min: 0, max: 1, step: 0.05, unit: '', group: 'Kit · fit',
@@ -2413,7 +2413,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/improve-hoops-2 (2026-11-22, docs/IMPROVE-10-PHASE-AUDIT.md phase 3): the bodies' clips, built faster at load ──
   {
-    id: 'perf.poseClipFast', label: 'Load: a solved arm or leg recomputes only that limb (1) / the whole body (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    id: 'perf.poseClipFast', label: 'Load: a solved arm or leg recomputes only that limb (1) / the whole body (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/anim/poseClip.ts POSE_CLIP_FAST',
     hint: 'How the bodies build their moves while a game loads. The moves come out the same either way; on is faster. Off: as before.',
   },
@@ -2423,7 +2423,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A second body with the same skeleton copies the first one\'s moves instead of working them out again. Off: every body works out its own, as before.',
   },
   {
-    id: 'perf.onlookerClipsOnly', label: 'Load: people watching build only their idle and cheer (1) / every move (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    id: 'perf.onlookerClipsOnly', label: 'Load: people watching build only their idle and cheer (1) / every move (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/visual/onlookerClips.ts ONLOOKER_CLIPS_ONLY',
     hint: 'The crowd on the rail only ever stands and cheers, so on it skips building the rest. They look the same. Off: as before.',
   },
@@ -2439,18 +2439,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'When someone stands between him and a rebound and he makes no ground for half a second, he steps round them. Off: he keeps pushing straight.',
   },
   {
-    id: 'hoops.driveByHandOn', label: '3v3: the drive-by steal must reach the ball (1) / any pass-by poke (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    id: 'hoops.driveByHandOn', label: '3v3: the drive-by steal must reach the ball (1) / any pass-by poke (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/steals.ts DRIVE_BY_HAND_ON',
-    hint: 'Your feel call. On: running past the driver with a poke only steals if your hand can get to his ball, like any poke. Off: as shipped.',
+    hint: 'Your feel call. On: running past the driver with a poke only steals if your hand can get to his ball, like any poke. Off: as before. Ships ON (owner 2026-12-01).',
   },
   {
-    id: 'hoops.spinShotCutsHalf', label: 'Both modes: a shot can cut the spin from its half (1) / waits for the spin (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    id: 'hoops.spinShotCutsHalf', label: 'Both modes: a shot can cut the spin from its half (1) / waits for the spin (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/oneRule.ts SPIN_SHOT_CUTS_HALF',
     hint: 'Your feel call. On: shoot in the second half of a spin and the shot goes at once, in 1v1 and 3v3 alike. Off: the shot waits for the spin to finish.',
   },
   // ── lane/improve-hoops-2 (2026-11-22, phase 10): online 3v3. NOTE: the session gate keeps overrides OFF in online runs, so the default is what plays ──
   {
-    id: 'net.remoteOffence', label: 'Online 3v3: a friend on a seat passes and shoots with their own buttons (1) / the AI decides (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    id: 'net.remoteOffence', label: 'Online 3v3: a friend on a seat passes and shoots with their own buttons (1) / the AI decides (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
     source: 'lib/net/knobs.ts NET_REMOTE_OFFENCE',
     hint: 'On: the body a friend plays brings the ball up, passes where they point and shoots when they press. Off: they move and defend, the AI picks the passes and shots.',
   },
@@ -2477,9 +2477,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A2. On a phone held upright the hoops HUD keeps off the players and the rim: the call, the MC line and the shot meter hang under the score row; in 1v1 the hint sits in the deck where the empty d-pad was (gone in 1v1 and 3v3: those modes read no d-pad); the Dunk field board, its prop, specials and signature chips and the MIX, MC and CC switches move into the dots menu. Sideways and desktop unchanged. Off: the upright HUD as before.',
   },
   {
-    id: 'ui.deckFadeOverBody', label: 'Phone upright: the action buttons drawn see-through (opacity; 1 = solid, as before)', def: 1, min: 0.35, max: 1, step: 0.05, unit: '', group: 'Screens · phone',
+    id: 'ui.deckFadeOverBody', label: 'Phone upright: the action buttons drawn see-through (opacity; 1 = solid, as before)', def: 0.5, min: 0.35, max: 1, step: 0.05, unit: '', group: 'Screens · phone',
     source: 'lib/ui/hudZones.ts DECK_FADE_OVER_BODY',
-    hint: 'Phase A2, ships OFF (1). Below 1 the upright touch deck draws its action buttons (the diamond and TURBO) at this opacity so a player behind them shows through. It does not know where the players are, so it fades always: a look call for the owner. 1 = the solid deck, as before.',
+    hint: 'Phase A2, ships at 0.5 (owner 2026-12-01; was 1). Below 1 the upright touch deck draws its action buttons (the diamond and TURBO) at this opacity so a player behind them shows through. It does not know where the players are, so it fades always: a look call for the owner. 1 = the solid deck, as before.',
   },
   {
     id: 'ui.placeLoadingCard', label: 'Venice, the Coast and the arena load on the branded card (1) / on a black screen with one line (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
@@ -2487,9 +2487,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. While Venice, the Coast or the Physics Arena builds, the start screen look every hoops game has: the venue art that ships, the place name, the loading line word for word and a bar. Drawn by the shared play layout until the place is ready, or steps aside for its error line. Off: the black screen and one line, as before.',
   },
   {
-    id: 'ui.firstRunCard', label: 'Try page birth date on the sign-up card: crest, panel and glow (1) / the bare form (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.firstRunCard', label: 'Try page birth date on the sign-up card: crest, panel and glow (1) / the bare form (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts FIRST_RUN_CARD',
-    hint: 'Phase A3, ships OFF. Same words, same age rule. A look call for the owner: on the phone rig the page first painted a little later with it (median 24 percent, inside the run to run noise of the other pages but over the 10 percent bar). Not a play page, so the panel cannot change it: the shipped value, changed by a commit.',
+    hint: 'Phase A3, ships ON (owner 2026-12-01). Same words, same age rule. A look call for the owner: on the phone rig the page first painted a little later with it (median 24 percent, inside the run to run noise of the other pages but over the 10 percent bar). Not a play page, so the panel cannot change it: the shipped value, changed by a commit.',
   },
   {
     id: 'ui.compactAppHeader', label: 'Phone: the app top bar level ring only with a number; Play doors in two columns (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
@@ -2502,9 +2502,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. Before play on an upright phone the USB controller line sat on the loading card venue line: it is in the dots menu there (same words). The results card title wraps balanced, so no word is left alone. The home page fits a phone held sideways (PLAY NOW on the first screen) and the sign-in card glow is no longer cut. Off: as before.',
   },
   {
-    id: 'try.prefetchDunk', label: 'Try page: load the first dunk while the birth date is asked (1) / only after the answer (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'try.prefetchDunk', label: 'Try page: load the first dunk while the birth date is asked (1) / only after the answer (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/try/prefetchDunk.ts TRY_PREFETCH_DUNK',
-    hint: 'On: the dunk code and its first files are fetched into the browser cache while a guest gives the birth date (plain file requests, no cookies, nothing about the visitor). Off (shipped: the measured cut was about 12 percent, short of the 25 percent bar): nothing is requested until the answer, as before. The try page has no feel panel: change it by a commit.',
+    hint: 'On: the dunk code and its first files are fetched into the browser cache while a guest gives the birth date (plain file requests, no cookies, nothing about the visitor). Ships ON (owner 2026-12-01; the measured cut was about 12 percent). Off: nothing is requested until the answer, as before. The try page has no feel panel: change it by a commit.',
   },
   // ── lane/physics-arena (2026-11-23, owner: "a live physics play arena for the sport modes ... And POV"; docs/PHYSICS-ARENA-PLAN.md): all NEW ──
   {
@@ -2691,15 +2691,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/improve-world (phase 7): Chapter 1 looks finished ──
   {
-    id: 'story.worldDressed', label: 'Story: textured ground and stone, edge trims, rail posts and the nature kit (1) / plain colour blocks (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    id: 'story.worldDressed', label: 'Story: textured ground and stone, edge trims, rail posts and the nature kit (1) / plain colour blocks (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
     source: 'lib/babylon/adventure/world/dress.ts STORY_WORLD_DRESSED',
-    hint: 'View only: no piece moves or changes size. The shipped ground textures on the tops, stone on the sides and blocks, a lip on each edge, a cap on each block, posts under the rails, and grass, bushes, rocks and trees from the shipped kit kept clear of where you play. 0 = the plain colours, as before. Ships OFF: after the look pass made it cheaper its load and frame time are within noise on the phone rig, but World 1 draws and active meshes go over the story phone budget row; judge it on a real phone.',
+    hint: 'View only: no piece moves or changes size. The shipped ground textures on the tops, stone on the sides and blocks, a lip on each edge, a cap on each block, posts under the rails, and grass, bushes, rocks and trees from the shipped kit kept clear of where you play. 0 = the plain colours, as before. Ships ON (owner 2026-12-01, with the story phone budget row raised to the dressed World 1): its load and frame time are within noise on the phone rig.',
   },
   // ── lane/look-world (look pass C1): the story's light ──
   {
-    id: 'story.gradeV2', label: 'Story: surface colours read as painted (1) / lifted pale (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
+    id: 'story.gradeV2', label: 'Story: surface colours read as painted (1) / lifted pale (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
     source: 'lib/babylon/adventure/world/grade.ts STORY_GRADE_V2',
-    hint: 'The story ground, blocks, walls, gates and dressing give their colours as screen colours, but the shared light treats them as light values and lifts them a second time, so the dark slate hub floor draws near white. 1 reads them as painted, so the world palette shows; the sun, sky and exposure are unchanged. 0 = as before. Ships OFF: colour is the owner call.',
+    hint: 'The story ground, blocks, walls, gates and dressing give their colours as screen colours, but the shared light treats them as light values and lifts them a second time, so the dark slate hub floor draws near white. 1 reads them as painted, so the world palette shows; the sun, sky and exposure are unchanged. 0 = as before. Ships ON: the owner chose it (2026-12-01).',
   },
   // ── lane/look-world (look pass C2): the story's first screens ──
   {
@@ -2715,7 +2715,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/look-world (look pass C4): the Coast sea ──
   {
-    id: 'coast.oceanSurface', label: 'Coast: living sea and shore foam (1) / flat sheet (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'coast.oceanSurface', label: 'Coast: living sea and shore foam (1) / flat sheet (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/shoreFoam.ts COAST_OCEAN_SURFACE',
     hint: 'The sea borrows the surf break shading: small chop bending the light and a fade toward the sky with distance (the sun glitter on a desktop only), and a foam line breathes where the water meets the sand. The water height and wading are unchanged. 0 = the flat sheet, as before.',
   },
@@ -2743,17 +2743,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/look-venues (look pass B1–B3, docs/LOOK-PASS-AUDIT.md): the hoops venues, the light and the edges ──
   {
-    id: 'look.phoneAA', label: 'Phone edge smoothing: off as before (0) / FXAA always (1) / 2x MSAA (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look · venues',
+    id: 'look.phoneAA', label: 'Phone edge smoothing: off as before (0) / FXAA always (1) / 2x MSAA (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/scene/QualityTier.ts PHONE_AA_DEFAULT',
     hint: 'Phones only (desktop already runs 4x MSAA). 0 = as before: no anti-aliasing on a phone, edges stair-step. 1 = the FXAA pass at every screen density. 2 = 2x multisampling on the main target. Applies on the next game load. ?aa=0, 1 or 2 overrides it for one load.',
   },
   {
-    id: 'crowd.varietyV2', label: 'Crowd: each fan and card its own height and shade (1) / all alike as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'crowd.varietyV2', label: 'Crowd: each fan and card its own height and shade (1) / all alike as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/visual/crowd/crowdStands.ts CROWD_VARIETY_V2',
     hint: 'The shipped crowd bodies only. Standing fans and cards up to 7 percent taller or shorter, seated fans 2.5 percent; each 3D fan a little lighter or darker with a slight warm or cool cast. 0 = every fan the same height and shade, as before. Phones show cards only, so there it changes heights only. Applies on the next game load.',
   },
   {
-    id: 'venue.courtDetailV2', label: 'Court lines and ground grain sharp into the distance (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'venue.courtDetailV2', label: 'Court lines and ground grain sharp into the distance (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
     hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
   },
@@ -2826,7 +2826,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
-    id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/nexus/veniceBoardwalk.ts PROP_FOOTPRINTS_ON',
     hint: 'Every tier, one extra draw. A soft dark pool at the foot of each standing thing on the Venice hoops set, sized from the model. 0 = the props meet the paving with nothing under them, as before. Applies on the next game load. ?lookon=footprints or ?lookoff=footprints flips it for one load.',
   },
@@ -2836,7 +2836,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and high tiers only; phones are never changed. 1 = the far palm rows cast their trunks too. 0 = the hero palms whole and the near rows trunks only, as before. Applies on the next game load.',
   },
   {
-    id: 'venue.locationGroundV1', label: 'Blossom, Canopy and Rooftop courts: ground to the horizon, a concrete kerb and a worn court surface (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'venue.locationGroundV1', label: 'Blossom, Canopy and Rooftop courts: ground to the horizon, a concrete kerb and a worn court surface (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/nexus/courtLocations.ts LOCATION_GROUND_V1',
     hint: 'Every tier. Blossom and Canopy get an open ground disc fading into their own fog; all three get the court set in a kerb with a soft dark edge, the court paint grained and worn, and contact shadows under the trees, the hoop and the rooftop light posts. Venice and Orbit are untouched. 0 = as before (Blossom court floating in the sky). Applies on the next game load. ?lookon=locground or ?lookoff=locground flips it for one load.',
   },
@@ -2862,7 +2862,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only. The phone shadow map measures depth over the casters own range instead of the camera 10 km range, so its depth test can tell a shoe from the court under it. 0 = as before. Applies on the next game load.',
   },
   {
-    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/bodyFill.ts BODY_FORM_LIGHT',
     hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. 0 = as before. Applies on the next game load.',
   },
@@ -2877,7 +2877,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and high only, phones never. The painted Venice court in 1v1 and 3v3 gets the soft mirror the Dunk court has: the players, the hoop and the set reflected faintly at their feet. 0 = as before. Applies on the next game load.',
   },
   {
-    id: 'look.phoneSkySoft', label: 'Phone: softer sky with a haze band at the horizon (1) / the plain sky picture as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'look.phoneSkySoft', label: 'Phone: softer sky with a haze band at the horizon (1) / the plain sky picture as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/SkyDome.ts PHONE_SKY_SOFT',
     hint: 'Phones only. The cheap half of the desktop sky: the open sky softened so its pixels stop showing, and a light haze where the sky meets the set. No moving clouds, no sun glow (desktop keeps those). 0 = the sky picture as before. Applies on the next game load.',
   },

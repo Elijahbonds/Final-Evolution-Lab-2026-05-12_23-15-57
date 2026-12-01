@@ -1581,6 +1581,66 @@ number moved; every number below is NEW.
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
 
+## owner-calls, 2026-12-01 (the owner's answers to the 50 open calls; docs/OWNER-DECISIONS.md 2026-12-01)
+
+The owner turned these switches on. Each shipped constant changed in its `source` file and the catalogue's `def` with it; **this table
+overrides the "ships OFF" / "**0**" wording in the entries above for these knobs.** Each knob's other end still restores the old
+behaviour exactly (the tests set it and check).
+
+| Knob | Was | Now | Note |
+|---|---|---|---|
+| `look.phoneAA` | 0 | **1** | FXAA at every phone screen density (`?aa=0` still turns it off for one load) |
+| `coast.oceanSurface` | 0 | **1** | |
+| `story.worldDressed` | 0 | **1** | the story's phone row raised with it (below) |
+| `story.gradeV2` | 0 | **1** | |
+| `kit.layerGap` | 0 | **0.006** m | 6 mm; it missed the 10.1a bar by noise-level margins (KIT-FIT-PLAN §14) |
+| `look.bodyFormLight` | 0 | **0.3** | against the coordinator's recommendation (keep off): the owner's call |
+| `look.phoneSkySoft` | 0 | **1** | |
+| `venue.courtDetailV2` | 0 | **1** | |
+| `crowd.varietyV2` | 0 | **1** | |
+| `hoops.threeVThreeCam` | 0 | **1** | |
+| `ui.firstRunCard` | 0 | **1** | its first-paint cost on the rig was over the 10 % bar (median 24 %) |
+| `ui.deckFadeOverBody` | 1 | **0.5** | against the recommendation (keep off). `assumption:` 0.5, the opacity LOOK-PASS-AUDIT A2 named |
+| `try.prefetchDunk` | 0 | **1** | the measured cut was about 12 % |
+| `perf.poseClipFast`, `perf.onlookerClipsOnly` | 0 | **1** | |
+| `hoops.aiShotIqOn` | 0 | **1** | |
+| `hoops.screenerRollOn`, `hoops.rollScoreOn` | 0 | **1** | |
+| `hoops.pnrCoverageOn` | 0 | **1** | against the recommendation (keep off) |
+| `hoops.contactVoiceOn` | 0 | **1** | |
+| `hoops.driveByHandOn`, `hoops.spinShotCutsHalf` | 0 | **1** | |
+| `net.remoteOffence` | 0 | **1** | **turned on untested by the owner's choice: the two-phone check has still not been done** |
+| `venue.propFootprints`, `venue.locationGroundV1` | 0 | **1** | flipped once PR #726 landed |
+
+Not flipped here: `arena.teamRings`, `arena.physicsHands`, `arena.fouls`, `arena.knockdowns`, `arena.setV1`, `arena.soccerApron` (their
+constants are in `lib/babylon/arena/arenaConfig.ts`, another lane's file while it runs: they follow when it lands); `arena.xpOn` (the
+client knob is already 1; paying is the server's `ARENA_XP_ENABLED`, an environment value on the deployed server); `arena.soccer3v3`
+stays 0 (lighter models first).
+
+**The story's phone row, raised (owner: "raise the budget").** `lib/babylon/config/mobileBudget.json` `adventure-story`: draws 64 → **82**,
+active meshes 23 → **52** (measured and budget alike: the worst dressed World 1 frame on record, look-world's 2026-11-24 run; this lane's
+3 runs read 73 / 65 / 65 draws and 28 / 28 / 17 meshes). No headroom on top: the smallest raise that fits. Texture MB, bodies and particles
+unchanged (texture memory in World 1 rose 22 → 25 MB on the sweep's formula).
+
+**What it costs, measured** (`scripts/probes/owner-calls/cost-rig.mts`, phone tier: 390 × 844, DPR 3, touch, CPU 4×, `?perf=off`, 3 runs a
+side, every flipped knob at its old value against every one at its new value; tennis, the control, in the same hold). SwiftShader draws on a
+shared CPU, so frame times are a comparison, not a phone's.
+- **Story, World 1 (resumed at the rail run):** load 18.8 / 21.4 / 22.8 → 20.7 / 21.8 / 23.7 s (within noise). Frame p95 in play
+  1,333 / 1,683 / 1,300 → 2,617 / 2,033 / 2,000 ms (worse, about +50 % on the median); in free control 1,567 / 750 / 1,667 →
+  1,567 / 1,217 / 1,683 ms (within noise). Real draws a frame, median 46 / 46 / 47 → 55 / 56 / 55, worst 55 / 62 / 55 → 73 / 65 / 65.
+- **Tennis, the control:** load 29.3 / 25.8 / 33.4 → 28.9 / 30.0 / 32.8 s; frame p95 4,333 / 2,217 / 3,466 → 5,633 / 2,383 / 3,117 ms
+  (its own spread is wider than the story's change). Its draws: worst 97 → 98 (the FXAA pass); GPU memory readout 82 → 92 MB (the FXAA
+  target).
+- **3v3** (a second hold, the same profile; tennis again the control): load 86.9 / 88.4 / 83.7 → **60.0 / 63.1 / 61.5 s (about 29 %
+  faster: the two load switches)**. Frame p95 1,883 / 3,950 / 3,400 → 2,367 / 3,071 / 2,275 ms (within its own spread). Real draws a frame,
+  median 125 / 125 / 123 → **187 / 183 / 183 (about +48 %)**, worst 194 / 172 / 171 → 242 / 243 / 242; active meshes 54–63 → 72–74.
+  `assumption:` most of the extra draws are the high 3v3 camera, which keeps the whole court, set and crowd in view (not bisected). The 3v3's
+  row in `mobileBudget.json` (208 draws, measured by `_perf-sweep.mts`, a different count) should be re-measured with that probe before a
+  release: a finding, not a failure today.
+- **Physics Arena 3v3, with the owner's arena picks on through the panel** (set, fouls, knockdowns, team rings, physics hands; not yet
+  shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); frame p95 1,850 / 1,833 / 2,100 → 2,550 / 4,117 / 3,017 ms
+  (worse, beyond its own spread); draws median 106 → 114, worst 127 → 139. Tennis in the same hold: p95 3,033 / 2,450 / 2,617 →
+  3,317 / 3,433 / 5,033 ms, so part of that is the box.
+
 ## sanctuary, 2026-11-25 (owner: "Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster partner experience"; docs/SANCTUARY-PLAN.md; the owner has not felt these yet)
 
 Group **Sanctuary**. The partner's home garden, `/play/sanctuary` (unlisted). All new numbers; no shipped number is changed.
