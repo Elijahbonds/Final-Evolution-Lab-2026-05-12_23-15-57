@@ -13,11 +13,10 @@ import { FAMILIES } from '@/lib/nav/families';
 import { creditForPublicPath } from '@/lib/credits/credits';
 import {
   CARD_DEPTH_V1, CARD_VIGNETTE, END_PANEL_DEPTH, MENU_DEPTH_V1, ROW_ART_BANDS, VENUE_PHOTO, cardDepth, cardPicture, familyShadow, menuDepth,
-  rowArts, rowSurface, venueArtFor,
+  MENU_BACKDROP, rowArts, rowSurface, venueArtFor,
 } from './depthScreens';
 import { PlayShelf } from '@/components/shell/play-shelf';
 import { TabPage } from '@/components/shell/tab-page';
-import { MENU_BACKDROP } from '@/components/shell/menu-backdrop';
 import { SplashCard } from '@/components/games/boot-splash';
 import { PlaceLoadingCard } from '@/components/games/place-loading-card';
 
