@@ -1684,3 +1684,13 @@ runs logged exactly that (FrameGuard: the eye 0.03 m and 0.69 m from the chest, 
   0.10 / 0.41 / 0.41 m → 7.62 / 7.62 / 7.66 m; frames with the eye inside a metre 4 / 1 / 1 → 0 / 0 / 0; FrameGuard rescues in
   2 of 3 runs → 0 of 3. The live site (`live.mts ACT=jump`, a tap on the touch deck's JUMP): the first jump put the camera inside
   the player's back. Same fix for the Coast and the story (the same follow camera).
+- `venue.veniceSidewaysPanels` **1** (group "Hoops · phone budget"; `lib/adventure/venice/hubUi.ts` `VENICE_SIDEWAYS_PANELS`): on a
+  sideways phone (the app's rule: landscape and at most 520 px tall) the first-visit hint and the walk-up card sit in the top-left column
+  (top 4 rem, 17.5 rem wide) instead of across the middle of the screen, where the camera keeps the player. Found on the production
+  build at 844 × 390: the hint hid all but the player's legs on a fresh arrival, the card all but their feet back from Court 1 (you
+  land inside the ring, so the card is up at once). Upright and desktop get no new class. 0 = today's place. **Ships ON**; the new
+  corner is a layout choice the owner's eye should confirm (`lib/adventure/venice/hubSideways.test.ts`).
+- No knob: the hub now shows the shared pause screen (`PausedLayer`). A phone switched to another app pauses the hub (ModeHarness
+  `onHidden`), the touch deck is drawn only while playing, and the hub had no pause screen: back on the page, a frozen park with no
+  controls (`arrive.mts ACT=hide`: 2 of 2 stayed paused; a stick push does not wake it). Measured on the production build: the
+  pause screen is up on return, one tap brings the controls back (2 of 2).
