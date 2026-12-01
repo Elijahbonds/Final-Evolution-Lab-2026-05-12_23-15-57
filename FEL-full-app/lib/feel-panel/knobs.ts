@@ -2757,16 +2757,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/CourtSurface.ts COURT_DETAIL_V2',
     hint: 'The painted court and the Venice set ground (concrete, sand) sampled with 16x anisotropic filtering instead of 4x (the court) and 8x (the ground), so the lines and grain hold at the play camera angle. No new texture, no colour change. 0 = as before. Applies on the next game load.',
   },
-  // ── lane/depth-light (depth pass phases 1–4, docs/DEPTH-PASS-AUDIT.md lane L): light and shadow ──
+  // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
-    id: 'look.phoneFeetPool', label: 'Phone: a soft shadow pool under each player, darkness (0 = the faint disc as before)', def: 0, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
-    source: 'lib/babylon/visual/contactShadow.ts PHONE_FEET_POOL',
-    hint: 'Phones only (desktop and high draw real shadows). The disc under each player becomes a darker pool with a soft rim, stretched and leaned away from the sun like a short shadow. The value is the pool darkness at its centre. Same single draw for every player. 0 = the faint round disc, as before. Applies on the next game load.',
+    id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts PROP_FOOTPRINTS_ON',
+    hint: 'Every tier, one extra draw. A soft dark pool at the foot of each standing thing on the Venice hoops set, sized from the model. 0 = the props meet the paving with nothing under them, as before. Applies on the next game load. ?lookon=footprints or ?lookoff=footprints flips it for one load.',
   },
   {
-    id: 'look.discOverCourt', label: 'Shadow disc under each player drawn over the court, no dark star (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'venue.veniceTrunkShadows', label: 'Venice set on desktop: every palm trunk casts a shadow (1) / only the near rows as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/nexus/veniceBoardwalk.ts VENICE_TRUNK_SHADOWS',
+    hint: 'Desktop and high tiers only; phones are never changed. 1 = the far palm rows cast their trunks too. 0 = the hero palms whole and the near rows trunks only, as before. Applies on the next game load.',
+  },
+  {
+    id: 'venue.locationGroundV1', label: 'Blossom, Canopy and Rooftop courts: ground to the horizon, a concrete kerb and a worn court surface (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/nexus/courtLocations.ts LOCATION_GROUND_V1',
+    hint: 'Every tier. Blossom and Canopy get an open ground disc fading into their own fog; all three get the court set in a kerb with a soft dark edge, the court paint grained and worn, and contact shadows under the trees, the hoop and the rooftop light posts. Venice and Orbit are untouched. 0 = as before (Blossom court floating in the sky). Applies on the next game load. ?lookon=locground or ?lookoff=locground flips it for one load.',
+  },
+  // ── lane/depth-light (depth pass phases 1–4, docs/DEPTH-PASS-AUDIT.md lane L): light and shadow ──
+  {
+    id: 'look.phoneFeetPool', label: 'Phone: a soft shadow pool under each player, darkness (0 = the faint disc as before)', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    source: 'lib/babylon/visual/contactShadow.ts PHONE_FEET_POOL',
+    hint: 'Phones only (desktop and high draw real shadows). The disc under each player becomes a darker pool with a soft rim, stretched and leaned away from the sun like a short shadow. The value is the pool darkness at its centre. Same single draw for every player. ON at 0.6 since 2026-12-01. 0 = the faint round disc, as before. Applies on the next game load.',
+  },
+  {
+    id: 'look.discOverCourt', label: 'Shadow disc under each player drawn over the court, no dark star (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/visual/contactShadow.ts DISC_OVER_COURT',
-    hint: 'Every tier. The soft disc under each player sat in the same plane as the painted Venice court, and the two fought for depth: dark wedges radiating from the feet like a star. On, the disc is drawn just over the court. No colour, size or darkness change. 0 = as before. Applies on the next game load.',
+    hint: 'Every tier. The soft disc under each player sat in the same plane as the painted Venice court, and the two fought for depth: dark wedges radiating from the feet like a star. On, the disc is drawn just over the court. No colour, size or darkness change. ON since 2026-12-01. 0 = as before. Applies on the next game load.',
   },
   {
     id: 'look.phoneShadowFit', label: 'Phone: shadow map spent on the court, metres around play (0 = whole venue as before)', def: 0, min: 0, max: 60, step: 1, unit: 'm', group: 'Look · light and shadow',
@@ -2802,6 +2818,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'look.desktopPcss', label: 'Desktop: shadows sharp at the feet and softer further out, softening rate (0 = even softness as before)', def: 0, min: 0, max: 0.2, step: 0.01, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/LightRig.ts DESKTOP_PCSS',
     hint: 'Desktop and high only, phones never. Contact-hardening shadows: a shadow is crisp where it touches what casts it (a shoe on the court) and softens with distance, so a landing player shadow tightens under them. The value is how quickly it softens. 0 = evenly soft, as before. Applies on the next game load.',
+  },
+  // ── lane/depth-screens (depth pass phases 9 and 10, docs/DEPTH-PASS-AUDIT.md): the menus and the cards in layers ──
+  {
+    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/depthScreens.ts MENU_DEPTH_V1',
+    hint: 'Depth phase 9. 1: each game row on the Play shelf carries its venue picture under its icon (the same pictures the venue strip shows), and the rows sit on the shipped raised surface with its top light and soft drop. 2, the owner look call: the tab hero picture carries on behind the list, dimmed and blurred, drifting slower than the scroll (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice). Not a play page: the shipped value, changed by a commit.',
+  },
+  {
+    id: 'ui.cardDepthV1', label: 'Loading and end cards in layers: as before (0) / picture drifting, vignette, panels lifted (1) / and the venue photograph (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/depthScreens.ts CARD_DEPTH_V1',
+    hint: 'Depth phase 10, ships OFF. 1: the start card picture is its own layer with a vignette over it, drifting slowly once READY is up (never while the game loads; still under reduced motion), the matchup and controls panels lifted; the place loading card the same, held still; the results card panel lit from above with a deeper drop. Measured clean but the change is subtle on a phone. 2, the owner look call: the start card picture is the venue photograph where one ships. Words, layout and timing unchanged.',
   },
 ];
 
