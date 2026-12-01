@@ -1619,6 +1619,9 @@ Slice 4, make it yours (`lib/sanctuary/custom.ts`):
   chosen tint (four placeholders: `assumption:` placeholder palette until the owner picks colours) and accessory (scarf, bow, cap,
   bell on simple shapes), each opened by hearts only, chosen on the partner card (`lib/sanctuary/LookPicker.tsx`: two rows of five
   44 px buttons; a locked one shows the hearts it needs). Saved in `sanctuary.look`; worn at once.
+- `sanctuary.doorsOn` **1** (NEW, owner 2026-12-01: "Add a door now"; `lib/sanctuary/door.ts`): Play's Sanctuary chip (beside
+  Venice and the Physics Arena) and the partner picker's "CHOOSE AND MEET THEM AT THE SANCTUARY". 0 = no doors; the page stays
+  reachable by its address, as before.
 
 ## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
 

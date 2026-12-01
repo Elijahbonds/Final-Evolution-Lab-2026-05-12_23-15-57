@@ -183,7 +183,7 @@ route stays unlisted (noindex, in no mode list or picker) until the owner OKs th
 | 4 | Make it yours | `sanctuary.renameOn` 1, `sanctuary.tintOn` **0**, `sanctuary.accessoriesOn` **0** | Rename and card **ON**; tint and accessories **OFF** (palette and art direction are the owner's) | Save round trip; the sanitiser rejects junk; nothing paid or random (a test walks every unlock and finds only affinity gates). Picture: the card. |
 | 5 | Exhibitions | `sanctuary.exhibitionsOn` **0** until measured | ON only when the bar holds | Deterministic race sim (same stats, same result); the save's only change is a `sanctuary.*` ribbon flag; phone p95 during a race within the control's noise. |
 | 6 | Persistence | — | with each slice | Save stays under its 48 KB cap with every flag set; corrupt flags read as defaults. |
-| 7 | Doors | `sanctuary.doorsOn` **0** | **OFF** until the owner OKs the listing | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
+| 7 | Doors | `sanctuary.doorsOn` **1** since 2026-12-01 (owner: "Add a door now") | **ON**: Play's chip and the picker's door | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
 | 8 | The alignment axis | `sanctuary.alignOn` **0** (the axis moves and is shown on the card), `sanctuary.alignLookOn` **0** (halo / crest, tint, motes, idle) | **OFF**: names, palette and a new player-visible system are the owner's | Headless: the care → alignment paths above (each pole reachable by its care, at most 6 a day, deterministic, no drift from neglect). Pictures: each species at Neutral, Pole A and Pole B. Phone p95 with motes on within the control's noise. |
 | 9 | Two themed gardens | `sanctuary.poleGardensOn` **0** | **OFF** until the owner names and colours them | Unlock only past ±80 (headless); each garden's phone p95 and load within the tennis control's noise; pictures of both. |
 | 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **0**, `sanctuary.apexOn` **0** | **OFF**: rebirth changes the partner's stage (progression) | The sim's table: dedicated 28–42 days to the apex form (was 50–110 before the owner's "Make it faster", 2026-12-01), casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
@@ -245,4 +245,8 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   player 139 → **79 days** (19.9 → 11.3 weeks), a monthly visitor still never. `assumption:` about 5 and about 10 weeks was the
   target; twice a week stops at about 11 because each life regrows to its last stage at the care rates the owner just turned on, which
   this change leaves alone. The §3.10 table above is the pace before this change.
+- 2026-12-01 (lane/sanctuary-calls): **the door** (owner: "Add a door now"). `sanctuary.doorsOn` 1 (`lib/sanctuary/door.ts`): a
+  Sanctuary chip on Play beside Venice and the Physics Arena, and the partner picker's second confirm, "CHOOSE AND MEET THEM AT THE
+  SANCTUARY" (it saves the pick the same way, then walks there). The Coast's gate sign and the Adventure end card's door are not
+  built yet. The registry row stays registered and NOT enabled, like Venice's and the Arena's.
 

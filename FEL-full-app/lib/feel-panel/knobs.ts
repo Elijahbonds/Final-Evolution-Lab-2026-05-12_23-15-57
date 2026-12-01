@@ -2824,6 +2824,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/custom.ts SANCTUARY_ACCESSORIES_ON',
     hint: 'ON since the owner pick of 2026-12-01 (Turn them on). Chosen on the partner card: a scarf, a bow, a cap or a bell built from simple shapes, each opened by hearts (one to four), never bought or rolled. 0 = none and no accessory row, as before. Applies on the next visit.',
   },
+  {
+    id: 'sanctuary.doorsOn', label: 'Sanctuary: its doors show, on Play and in the partner picker (1) / reachable by its address only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_DOORS_ON',
+    hint: 'ON since the owner pick of 2026-12-01 (Add a door now). The Play screen shows a Sanctuary chip beside Venice and the Physics Arena, and the partner picker offers to meet your new partner at the Sanctuary. 0 = no doors, the page reachable by its address only, as before.',
+  },
   // ── lane/depth-sets (depth pass phases 5-6, docs/DEPTH-PASS-AUDIT.md): the hoops sets stand on their ground ──
   {
     id: 'venue.propFootprints', label: 'Venice set: a soft contact shadow under every lamp, palm, stall, shop front and car (1) / none as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',

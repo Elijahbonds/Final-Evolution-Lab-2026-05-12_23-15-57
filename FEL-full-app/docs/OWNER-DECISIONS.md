@@ -632,4 +632,8 @@ Tapped by the owner on the open-calls card. Built on `lane/sanctuary-calls`; eac
   `APEX_BOND` 100 → 50, `APEX_HOLD_DAYS` 14 → 7. Measured by the plan's sim: daily 63 → 34 days (9.0 → 4.9 weeks), twice a week
   139 → 79 days (19.9 → 11.3 weeks), a monthly visitor still never. `assumption:` about 5 and about 10 weeks was the target; the
   apex form itself stays OFF and unnamed.
+- **The door:** "Add a door now." New `sanctuary.doorsOn` ON: Play's Sanctuary chip beside Venice and the Physics Arena, and the
+  partner picker's "CHOOSE AND MEET THEM AT THE SANCTUARY". `assumption:` the garden stays out of `ENABLED_BABYLON_MODES` (as Venice
+  and the Arena, which also have Play doors): enabling would make it a picker-served scoring game, which it is not (it records no
+  session). Still noindex, as Venice and the Arena are.
 

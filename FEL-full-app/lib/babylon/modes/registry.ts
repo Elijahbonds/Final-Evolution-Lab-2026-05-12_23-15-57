@@ -116,7 +116,7 @@ export const MODES: Record<string, ModeDefinition> = {
   physics_arena_soccer: PhysicsArenaSoccerMode,
   physics_arena_soccer_3v3: PhysicsArenaSoccer3v3Mode,   // PHYSICS ARENA §9 slice 2: soccer 3v3 with keepers, the Soccer tab with arena.soccer3v3; NOT enabled   // PHYSICS ARENA §9: soccer 1v1, /play/arena?sport=soccer (arena.soccer); NOT enabled
   physics_arena_3pt: PhysicsArena3ptMode,   // PHYSICS ARENA phase 3: its page is /play/arena?sport=threepoint; NOT enabled
-  sanctuary: SanctuaryMode,   // SANCTUARY (docs/SANCTUARY-PLAN.md): the partner's home garden, its own page /play/sanctuary (unlisted); NOT enabled (no picker serves it)
+  sanctuary: SanctuaryMode,   // SANCTUARY (docs/SANCTUARY-PLAN.md): the partner's home garden, its own page /play/sanctuary, Play's Sanctuary chip (sanctuary.doorsOn, 2026-12-01); NOT enabled (a place like Venice: no picker serves it, it records no session)
 };
 
 /** Modes proven safe to serve on Babylon right now (dunk = the gate; karate +

@@ -166,7 +166,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
       {picking && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-label="Choose your partner">
           <div className="w-full max-w-xl">
-            <PartnerPicker slots={slots} onPick={pick} cards />
+            <PartnerPicker slots={slots} onPick={pick} cards sanctuaryDoor={false} />
             <button type="button" onClick={() => setPicking(false)} className="mt-2 min-h-[44px] w-full rounded-xl bg-white/10 text-base font-bold">Not now</button>
           </div>
         </div>
