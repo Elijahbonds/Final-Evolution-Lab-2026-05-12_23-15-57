@@ -1932,7 +1932,8 @@ Result (3 runs a side, as shipped): worst frame **184 / 184 / 184 upright, 207 /
 180 / 185 (was 195 / 200). JS work a frame and load inside the run-to-run noise. The row's measured draws are now 207 (budget
 unchanged). Finding, not changed: the same runs read 106 / 129 active meshes at the worst frame (before the trim too), over the row's 98.
 The shared code's other users, the same sweep one run a side before / after (worst draws, upright / sideways): 1v1 89 / 100 → 86 / 97
-(its shadow pass 10 → 7), Dunk 69 / 76 → 69 / 76, Venice 56 / 61 → 56 / 61.
+(its shadow pass 10 → 7), Dunk 69 / 76 → 69 / 76, Venice 56 / 61 → 56 / 61. The 1v1's same-frame A/B (join on / off, 1 s and 3 s, upright
+and sideways): 0 px changed in 4 of 4 frames.
 No visible change, the pictures (seed 7, 3 s into play, phone backing, 3 runs a build a side, `draws.mts` JOB=shots): a seeded run
 does not always land in the same game state (the rivals' accessories and spots vary run to run), so two pictures of the BEFORE build
 differ by 0.2–0.45 M px; where a before run and an after run landed in the same state the whole frame is identical, 0 px of 2.96 M
