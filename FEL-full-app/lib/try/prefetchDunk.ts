@@ -27,7 +27,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** try.prefetchDunk: 1 starts the guest dunk's code and first files while the birth date is asked; 0 (shipped) = nothing until the answer. */
-export const TRY_PREFETCH_DUNK = 0;
+export const TRY_PREFETCH_DUNK = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 
 export const tryPrefetchDunk = (): boolean => feel('try.prefetchDunk', TRY_PREFETCH_DUNK) >= 0.5;
 

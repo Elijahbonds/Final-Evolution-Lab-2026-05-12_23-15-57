@@ -16,7 +16,7 @@ export const MAKE_BEAT_HOLDS_SHOT = 1;
 export const makeBeatHoldsShot = (): boolean => feel('hoops.makeBeatHoldsShot', MAKE_BEAT_HOLDS_SHOT) >= 0.5;
 
 /** 1 = a shot may cut the spin from its half, both modes; 0 = the press waits out the spin (default, the owner's feel call). */
-export const SPIN_SHOT_CUTS_HALF = 0;
+export const SPIN_SHOT_CUTS_HALF = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const spinShotCutsHalf = (): boolean => feel('hoops.spinShotCutsHalf', SPIN_SHOT_CUTS_HALF) >= 0.5;
 /** The share of the spin after which a shot may cut it. */
 export const SPIN_CUT_AT = 0.5;

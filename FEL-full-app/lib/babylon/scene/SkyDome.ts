@@ -176,7 +176,7 @@ export interface SkyDomeHandle { readonly meshes: readonly AbstractMesh[]; reado
 // plugin's cheap half: the SOFTEN (the 8-tap blur of the open sky) and the HAZE band at the horizon. No clouds (compiled out of the
 // phone's shader: FEL_SKY_CLOUDS), no sun disc, no sun glow. Desktop and high are unchanged.
 /** look.phoneSkySoft's shipped value: 0 = today (phones keep the photograph). */
-export const PHONE_SKY_SOFT = 0;
+export const PHONE_SKY_SOFT = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 /** The phones' soften blur, × the desktop's reach. The desktop blur (~14 × 10 texels) was set to sit UNDER the procedural clouds; with
  *  no clouds on a phone it erased a bake's own cloud streaks (the Dunk's beach sunset, measured 2026-11-25). At 0.4 (~6 × 4 texels) it
  *  still smooths the photograph's compression blocks (Blossom's smeared sky) and keeps the streaks. */

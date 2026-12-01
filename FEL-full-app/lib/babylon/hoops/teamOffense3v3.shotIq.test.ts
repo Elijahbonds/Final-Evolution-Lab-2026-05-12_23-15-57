@@ -43,7 +43,7 @@ const OPEN_MARKS = [{ x: -1.5, z: 1.5 }, { x: 5.9, z: 0.0 }];
 const SHUT_MARKS = [{ x: -5.2, z: 4.2 }, { x: 5.9, z: 0.0 }];
 
 describe('hoops/teamOffense3v3 shot IQ (hoops.aiShotIqOn)', () => {
-  it('ships off', () => { expect(AI_SHOT_IQ_ON).toBe(0); });
+  it('ships ON (owner 2026-12-01)', () => { expect(AI_SHOT_IQ_ON).toBe(1); });
 
   it('off: held in front with a man open, he can still pull up into the man (the release\'s order)', () => {
     knob(0);

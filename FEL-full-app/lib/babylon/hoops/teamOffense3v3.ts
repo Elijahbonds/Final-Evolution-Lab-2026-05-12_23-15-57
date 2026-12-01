@@ -76,7 +76,7 @@ const pullUpMaxM = (): number => feel('hoops.rivalPullUpMaxM', RIVAL_PULLUP_MAX_
  *  (HELP_FACE_M), the kick to the open man (the release's kick read). Measured (rival-sim 3v3, PRO, a defender who sees the ball 220 ms
  *  late, seeds 7 / 11 / 23 × 300): points a shot 0.627 → 0.666, a possession 0.507 → 0.530, passes 0.28 → 0.44, catch-and-shoots
  *  70 → 149 of 900. 0 = the release's order exactly. Knob `hoops.aiShotIqOn`. */
-export const AI_SHOT_IQ_ON = 0;
+export const AI_SHOT_IQ_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const aiShotIqOn = (): boolean => feel('hoops.aiShotIqOn', AI_SHOT_IQ_ON) >= 0.5;
 /** The shot-IQ step-back: this long (s), at this pace (m/s) away from his man, then the pull-up. Taken only when his man is within
  *  SMOTHER_M (a pull-up from there is a contest of about 0.5 or more). */

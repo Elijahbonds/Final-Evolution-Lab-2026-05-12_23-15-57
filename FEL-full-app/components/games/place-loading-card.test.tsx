@@ -17,8 +17,8 @@ beforeEach(() => { resetFeelForTests(); });
 afterEach(() => { resetFeelForTests(); });
 const read = (f: string) => readFileSync(f, 'utf8');
 
-describe('the knobs: each ships as measured (ui.firstRunCard OFF), its catalogue row says so, 0 is the screen as before', () => {
-  for (const [id, def, ships] of [['ui.placeLoadingCard', PLACE_LOADING_CARD, 1], ['ui.firstRunCard', FIRST_RUN_CARD, 0], ['ui.compactAppHeader', COMPACT_APP_HEADER, 1], ['ui.cardOverlapFixes', CARD_OVERLAP_FIXES, 1]] as const) {
+describe('the knobs: each ships as measured or as the owner chose (ui.firstRunCard ON, owner 2026-12-01), its catalogue row says so, 0 is the screen as before', () => {
+  for (const [id, def, ships] of [['ui.placeLoadingCard', PLACE_LOADING_CARD, 1], ['ui.firstRunCard', FIRST_RUN_CARD, 1], ['ui.compactAppHeader', COMPACT_APP_HEADER, 1], ['ui.cardOverlapFixes', CARD_OVERLAP_FIXES, 1]] as const) {
     it(`${id} ships at ${ships}`, () => {
       expect(def).toBe(ships);
       const k = FEEL_KNOB_BY_ID.get(id)!;

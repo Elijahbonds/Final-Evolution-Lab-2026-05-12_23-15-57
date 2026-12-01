@@ -19,7 +19,7 @@ import { Color3, Mesh, StandardMaterial, VertexData, type Scene, type TransformN
 import { SEA_Y, terrainY, zonePieces, type Piece } from './zoneLayout';
 
 /** coast.oceanSurface: 1 = the living sea and the shore foam; 0 = the flat sheet as before. Ships per the look pass's bar. */
-export const COAST_OCEAN_SURFACE = 0;
+export const COAST_OCEAN_SURFACE = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 
 /** The foam's shape: the grid step (m), the depth the line peaks at (m under the waterline), its half-width in height (m). [TUNE] new */
 export const FOAM = { step: 2, peakUnder: 0.08, halfBand: 0.22 } as const;
