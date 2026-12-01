@@ -489,15 +489,16 @@ describe('the feel knob catalogue', () => {
     expect(def('cam.povFovDeg')).toBe(ARENA.POV_FOV_DEG);
     expect(def('cam.povBobM')).toBe(ARENA.POV_BOB_M);
     expect(def('cam.povLookDegS')).toBe(ARENA.POV_LOOK_DEG_S);
-    expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(0);   // owner 2026-11-24: OFF until measured
+    expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(1);   // owner 2026-12-01: "Turn on, then add arms" (was 0: 2026-11-24, OFF until measured)
     expect(def('arena.dunks')).toBe(ARENA.ARENA_DUNKS); expect(def('arena.dunkJumpVy')).toBe(ARENA.DUNK_JUMP_VY);
-    expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(0);   // owner 2026-11-24: behind knobs, the shipping bar
-    expect(def('arena.fouls')).toBe(ARENA.ARENA_FOULS); expect(ARENA.ARENA_FOULS).toBe(0);
+    expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(1);   // owner 2026-12-01: fouls and knockdowns "Both on" (was 0: 2026-11-24, behind knobs)
+    expect(def('arena.fouls')).toBe(ARENA.ARENA_FOULS); expect(ARENA.ARENA_FOULS).toBe(1);   // owner 2026-12-01: "Both on"
     expect(def('arena.knockMps')).toBe(ARENA.KNOCK_MPS); expect(def('arena.downSec')).toBe(ARENA.DOWN_SEC);
     expect(def('arena.soccer')).toBe(ARENA.ARENA_SOCCER);   // plan §9: the soccer tab
     expect(def('arena.soccer3v3')).toBe(ARENA.ARENA_SOCCER_3V3); expect(def('arena.soccerApron')).toBe(ARENA.ARENA_SOCCER_APRON);
-    expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS);
-    expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1);   // look pass: its off value is today's look (arenaCourt mounts nothing)
+    expect(ARENA.ARENA_SOCCER_3V3).toBe(0); expect(ARENA.ARENA_SOCCER_APRON).toBe(1);   // owner 2026-12-01: the apron ON; soccer 3v3 stays OFF (lighter models first)
+    expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS); expect(ARENA.ARENA_TEAM_RINGS).toBe(1);   // owner 2026-12-01
+    expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1); expect(ARENA.ARENA_SET_V1).toBe(1);   // owner 2026-12-01 ON; its off value is the look before (arenaCourt mounts nothing)
     // lane/depth-world (the depth pass, phases 7-8): every new look knob ships OFF, its off value today's look
     expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(0);
     expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(0);

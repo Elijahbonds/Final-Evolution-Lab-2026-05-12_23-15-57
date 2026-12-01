@@ -206,10 +206,11 @@ describe('phase 4: dunks and layups', async () => {
   });
 });
 
-describe('physics hands (arena.physicsHands, OFF by default)', async () => {
+describe('physics hands (arena.physicsHands, ON since the owner\'s 2026-12-01 pick)', async () => {
   const { handTargets } = await import('./handTargets');
   const feet = { x: 0, y: 0, z: 5 }, ball = { x: 0.4, y: 0.5, z: 5.2 };
-  it('ships OFF', () => { expect(C.ARENA_PHYSICS_HANDS).toBe(0); });
+  // owner 2026-12-01 ("Turn on, then add arms"): ships ON (was pinned at 0: 2026-11-24, "OFF until measured")
+  it('ships ON', () => { expect(C.ARENA_PHYSICS_HANDS).toBe(1); });
   it('a contest puts both hands high (in a shot\'s way), a rest keeps them low', () => {
     const c = handTargets({ feet, yaw: 0, ball, role: 'contest', dribbleSide: 1 });
     const r = handTargets({ feet, yaw: 0, ball, role: 'rest', dribbleSide: 1 });

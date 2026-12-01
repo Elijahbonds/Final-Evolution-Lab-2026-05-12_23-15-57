@@ -32,6 +32,10 @@
  *      Slice 2 (arena.soccer3v3): the keeper's saves are contact (the same 12 m strikes score clearly less with him in goal than
  *      with him stood aside, and the corners still beat him), and three minutes of the 3v3 run with both sides attacking (shots on
  *      target from each end), passes reaching team-mates, keepers saving and the ball seldom dead.
+ *   T. The owner's switch flips (2026-12-01: arena.teamRings, physicsHands, fouls, knockdowns, setV1, soccerApron ON; soccer3v3
+ *      stays OFF): at the SHIPPED defaults (no feel override) each one takes effect in the live modes — the hands' bodies, the rings,
+ *      the set's apron, the soccer apron, the sprint-into-a-set-defender charge and knockdown — and at 0 each restores the look and
+ *      play before it exactly (nothing mounted, only a push).
  *   G. Phase 3, the three-point contest: from the five racks (7.05–7.15 m) a good release still makes clearly more than a bad one,
  *      and the contest mode's own loop runs a whole contest headless (25 balls, the clock, the final).
  *
@@ -64,6 +68,8 @@ async function main() {
   // a probe's shortcut (not used by ci-suite): PA_ONLY=contact3v3 runs only the 3v3 with the contact knobs on
   if (process.env.PA_ONLY === 'soccer') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await soccerPhysics(); await soccerLive(w0.B); console.log(`\nphysics-arena (soccer only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   if (process.env.PA_ONLY === 'soccer3v3') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await soccer3v3(w0.B); console.log(`\nphysics-arena (soccer3v3 only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
+  if (process.env.PA_ONLY === 'live') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await liveLoop(w0.B, process.env.PA_CONTACT === '1', process.env.PA_HANDS ? process.env.PA_HANDS === '1' : null); console.log(`\nphysics-arena (live only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
+  if (process.env.PA_ONLY === 'switches') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await ownerSwitches(w0.B); console.log(`\nphysics-arena (switches only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   if (process.env.PA_ONLY === 'contact3v3') { const w0 = await makeWorld(); w0.dispose(); nodeShims(); await threes(w0.B, false, true); console.log(`\nphysics-arena (contact3v3 only): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
   const { B, world, dispose } = await makeWorld();
   const h = 1 / 120;
@@ -215,14 +221,18 @@ async function main() {
 
   console.log('\nI. 3v3 on the same core');
   const off = await threes(B, false);
-  console.log('\nJ. physics hands (arena.physicsHands 1, OFF by default)');
+  console.log('\nJ. physics hands (arena.physicsHands 1; ON since the owner\'s 2026-12-01 pick)');
   const on = await threes(B, true);
   console.log(`     node physics a frame: hands off ${off.toFixed(3)} ms, on ${on.toFixed(3)} ms`);
 
-  console.log('\nK. knockdowns and fouls (arena.knockdowns / arena.fouls 1, OFF by default)');
+  console.log('\nK. knockdowns and fouls (arena.knockdowns / arena.fouls 1; ON since the owner\'s 2026-12-01 pick)');
   await contactDirected(B);
-  await liveLoop(B, true);
+  await liveLoop(B, true, null);   // the shipped 1v1: hands, knockdowns and fouls all ON
   await threes(B, false, true);
+  await threes(B, true, true);     // the shipped 3v3: hands, knockdowns and fouls all ON
+
+  console.log('\nT. the owner\'s switch flips (2026-12-01), at their shipped defaults');
+  await ownerSwitches(B);
 
   console.log('\nS. soccer on the same core');
   await soccerPhysics();
@@ -455,10 +465,14 @@ function nodeShims(): void {
 }
 
 /** The mode's own load / onInput / update on a NullEngine scene, with a camera director stub (the follow camera is not under test). */
-async function liveLoop(B: typeof import('@babylonjs/core'), contact = false) {
-  const { setFeelUser, setFeelSession, setFeelOverride } = await import('../lib/feel-panel/feel');
+async function liveLoop(B: typeof import('@babylonjs/core'), contact = false, hands: boolean | null = false) {
+  const { setFeelUser, setFeelSession, setFeelOverride, resetFeelOverride } = await import('../lib/feel-panel/feel');
   setFeelUser(true); setFeelSession(null); setFeelOverride('arena.knockdowns', contact ? 1 : 0); setFeelOverride('arena.fouls', contact ? 1 : 0);
-  const tag = contact ? '[contact] ' : '';
+  // hands: false = the capsules (the condition run F was written for, before 2026-12-01); null = the shipped default (ON since the
+  // owner's 2026-12-01 pick). With them on, this scripted shooter (it shoots on a timer, open or not) is blocked often by the rival's
+  // hands: the shipped configuration is K's [shipped] run, whose bot shares the floor with the whistle.
+  if (hands === null) resetFeelOverride('arena.physicsHands'); else setFeelOverride('arena.physicsHands', hands ? 1 : 0);
+  const tag = contact && hands === null ? '[shipped] ' : contact ? '[contact] ' : hands ? '[hands] ' : '';
   nodeShims();
   const { PhysicsArenaMode, arenaStats } = await import('../lib/babylon/modes/PhysicsArenaMode');
   const engine = new B.NullEngine();
@@ -527,11 +541,11 @@ async function liveLoop(B: typeof import('@babylonjs/core'), contact = false) {
   console.log(`     calls: ${[...banners].slice(0, 14).join(' | ')}`);
   const st = arenaStats(scene);
   if (st) console.log(`     shots me ${st.makes.me}/${st.shots.me}, rival ${st.makes.foe}/${st.shots.foe}; lost handles ${st.lostHandles}; steals ${st.steals}; physics ${(st.physMsSum / Math.max(1, st.frames)).toFixed(2)} ms a frame (node, max ${st.physMsMax.toFixed(1)})`);
-  if (st) console.log(`     ${tag}body contacts ${st.bodyHits} (hardest ${st.hardestHitMps.toFixed(1)} m/s); knockdowns ${st.knockdowns}; fouls ${JSON.stringify(st.fouls)}; and-ones ${st.andOnes}`);
+  if (st) console.log(`     ${tag}body contacts ${st.bodyHits} (hardest ${st.hardestHitMps.toFixed(1)} m/s); knockdowns ${st.knockdowns}; fouls ${JSON.stringify(st.fouls)}; and-ones ${st.andOnes}; hand blocks ${st.blocksByHand}`);
   if (!contact) ok('knobs off: no knockdown and no foul is ever called', !!st && st.knockdowns === 0 && Object.keys(st.fouls).length === 0);
   cardsRebuild(tag, 'arenaHoops', cards, 180);
   if (!contact) ok('the three minutes finished at least one game (a card to post)', cards.length >= 1);
-  setFeelOverride('arena.knockdowns', 0); setFeelOverride('arena.fouls', 0);
+  setFeelOverride('arena.knockdowns', 0); setFeelOverride('arena.fouls', 0); setFeelOverride('arena.physicsHands', 0);
   ok(`${tag}the rival shoots and makes some, and misses some (the physics decides, not a script)`, !!st && st.shots.foe > 4 && st.makes.foe > 0 && st.makes.foe < st.shots.foe);
   scene.dispose(); engine.dispose();
 }
@@ -628,7 +642,7 @@ async function threes(B: typeof import('@babylonjs/core'), hands: boolean, conta
   } catch (e) { threw = e; console.error(e); }
   const st = arena3v3Stats(scene);
   console.log(`     ${hands ? 'hands ON ' : 'hands OFF'}: score ${st?.score.home}–${st?.score.away}; shots home ${st?.makes.home}/${st?.shots.home}, away ${st?.makes.away}/${st?.shots.away}; passes ${st?.passes} (caught ${st?.completed}, picked off ${st?.intercepted}); steals ${st?.steals}; lost handles ${st?.lostHandles}; hand blocks ${st?.blocksByHand}`);
-  const tag = `${hands ? '[hands] ' : ''}${contact ? '[contact] ' : ''}`;
+  const tag = hands && contact ? '[shipped] ' : `${hands ? '[hands] ' : ''}${contact ? '[contact] ' : ''}`;
   if (st?.callLog.length) console.log(`     first calls: ${st.callLog.join(' | ')}`);
   console.log(`     ${tag || '[knobs off] '}body contacts ${st?.bodyHits} (hardest ${st?.hardestHitMps.toFixed(1)} m/s); knockdowns ${st?.knockdowns}; fouls ${JSON.stringify(st?.fouls)}; and-ones ${st?.andOnes}`);
   ok(`${tag}three minutes of 3v3 ran without a throw, the ball a number above the floor`, threw === null && !nan && worstY >= BALL_R - 0.03);
@@ -643,12 +657,14 @@ async function threes(B: typeof import('@babylonjs/core'), hands: boolean, conta
 }
 
 /** A run with the ball into a set (quiet) rival: at a sprint and at a jog, with the contact knobs on and off. */
-async function contactDirected(B: typeof import('@babylonjs/core')) {
+async function contactDirected(B: typeof import('@babylonjs/core'), shippedOnly = false): Promise<void> {
   const { setFeelUser, setFeelSession, setFeelOverride } = await import('../lib/feel-panel/feel');
   const { PhysicsArenaMode, arenaSeam, arenaStats } = await import('../lib/babylon/modes/PhysicsArenaMode');
   setFeelUser(true); setFeelSession(null);
-  const run = async (sprint: boolean, on: boolean) => {
-    setFeelOverride('arena.knockdowns', on ? 1 : 0); setFeelOverride('arena.fouls', on ? 1 : 0);
+  const { resetFeelOverride } = await import('../lib/feel-panel/feel');
+  const run = async (sprint: boolean, on: boolean | null) => {
+    if (on === null) { resetFeelOverride('arena.knockdowns'); resetFeelOverride('arena.fouls'); }   // the shipped defaults
+    else { setFeelOverride('arena.knockdowns', on ? 1 : 0); setFeelOverride('arena.fouls', on ? 1 : 0); }
     const engine = new B.NullEngine(); engine.getDeltaTime = () => 1000 / 60;
     const scene = new B.Scene(engine);
     const camera = new B.UniversalCamera('camk', new B.Vector3(0, 3, 12), scene);
@@ -674,6 +690,13 @@ async function contactDirected(B: typeof import('@babylonjs/core')) {
     scene.dispose(); engine.dispose();
     return { hits: st.bodyHits, hardest: st.hardestHitMps, downs: st.knockdowns, fouls: st.fouls, phases: [...phases], poss };
   };
+  if (shippedOnly) {
+    // T: no override at all — the knobs at the values the game ships with (owner 2026-12-01: fouls and knockdowns "Both on")
+    const d = await run(true, null);
+    console.log(`     sprint, shipped defaults: knockdowns ${d.downs}, fouls ${JSON.stringify(d.fouls)}, then ${d.poss}'s ball`);
+    ok('shipped defaults: the sprint into a set defender knocks him down and is a charge (arena.knockdowns and arena.fouls ON)', d.downs === 1 && d.fouls.charge === 1 && d.poss === 'foe');
+    return;
+  }
   const sOn = await run(true, true), sOff = await run(true, false), jOn = await run(false, true);
   setFeelOverride('arena.knockdowns', 0); setFeelOverride('arena.fouls', 0);
   console.log(`     sprint, knobs on : contacts ${sOn.hits} (hardest ${sOn.hardest.toFixed(2)} m/s), knockdowns ${sOn.downs}, fouls ${JSON.stringify(sOn.fouls)}, phases ${sOn.phases.join('/')}, then ${sOn.poss}'s ball`);
@@ -683,6 +706,44 @@ async function contactDirected(B: typeof import('@babylonjs/core')) {
   ok('knobs on: the sprint into a set defender knocks him down and is a charge (his ball at the check)', sOn.downs === 1 && sOn.fouls.charge === 1 && sOn.poss === 'foe' && sOn.phases.includes('check'));
   ok('knobs off: the same sprint is only a push (no knockdown, no whistle, my ball still)', sOff.hits >= 1 && sOff.downs === 0 && Object.keys(sOff.fouls).length === 0 && sOff.poss === 'me');
   ok(`a jog into him (${jOn.hardest.toFixed(2)} m/s) is only a push: no knockdown, no whistle (the shipped hoops' foul-grade gate)`, jOn.hits >= 1 && jOn.downs === 0 && Object.keys(jOn.fouls).length === 0);
+}
+
+/** T. The owner's switch flips (2026-12-01): each takes effect at the SHIPPED default (no override), and its 0 restores the before. */
+async function ownerSwitches(B: typeof import('@babylonjs/core')) {
+  const { setFeelUser, setFeelSession, setFeelOverride, resetAllFeelOverrides } = await import('../lib/feel-panel/feel');
+  setFeelUser(true); setFeelSession(null); resetAllFeelOverrides();
+  const { PhysicsArenaMode } = await import('../lib/babylon/modes/PhysicsArenaMode');
+  const { PhysicsArena3v3Mode } = await import('../lib/babylon/modes/PhysicsArena3v3Mode');
+  const { PhysicsArenaSoccerMode } = await import('../lib/babylon/modes/PhysicsArenaSoccerMode');
+  type Loadable = { load: (ctx: never) => Promise<unknown> };
+  /** Load a mode on a NullEngine and read what it mounted. */
+  const mount = async (mode: Loadable, read: (sc: InstanceType<typeof B.Scene>) => Record<string, number>) => {
+    const engine = new B.NullEngine(); engine.getDeltaTime = () => 1000 / 60;
+    const scene = new B.Scene(engine);
+    const camera = new B.UniversalCamera('camT', new B.Vector3(0, 3, 12), scene);
+    const dir = { mode: 'follow', suspended: false, stickWorldLatched: (x: number, y: number) => new B.Vector3(x, 0, -y), look: () => {}, update: () => {}, snapTo: () => {} };
+    const ctx = { scene, camera, camDirector: dir, heroRef: { current: null }, objectiveRef: { current: null }, setHud: () => {}, card: () => {} } as never;
+    await mode.load(ctx);
+    const out = read(scene);
+    scene.dispose(); engine.dispose();
+    return out;
+  };
+  const hands = (sc: InstanceType<typeof B.Scene>) => sc.transformNodes.filter((n) => n.name.startsWith('arena_hand_')).length;
+  const has = (sc: InstanceType<typeof B.Scene>, name: string) => (sc.getMeshByName(name) ? 1 : 0);
+  const read1 = (sc: InstanceType<typeof B.Scene>) => ({ hands: hands(sc), apron: has(sc, 'arena_set_apron') });
+  const read3 = (sc: InstanceType<typeof B.Scene>) => ({ hands: hands(sc), apron: has(sc, 'arena_set_apron'), rings: has(sc, '__arena_ring_0') + has(sc, '__arena_ring_1') });
+  const readS = (sc: InstanceType<typeof B.Scene>) => ({ apron: has(sc, 'soccer_apron') });
+  const d1 = await mount(PhysicsArenaMode, read1), d3 = await mount(PhysicsArena3v3Mode, read3), dS = await mount(PhysicsArenaSoccerMode, readS);
+  for (const k of ['arena.physicsHands', 'arena.setV1', 'arena.teamRings', 'arena.soccerApron']) setFeelOverride(k, 0);
+  const o1 = await mount(PhysicsArenaMode, read1), o3 = await mount(PhysicsArena3v3Mode, read3), oS = await mount(PhysicsArenaSoccerMode, readS);
+  resetAllFeelOverrides();
+  console.log(`     shipped: 1v1 ${JSON.stringify(d1)}, 3v3 ${JSON.stringify(d3)}, soccer ${JSON.stringify(dS)}; each knob at 0: 1v1 ${JSON.stringify(o1)}, 3v3 ${JSON.stringify(o3)}, soccer ${JSON.stringify(oS)}`);
+  ok('arena.physicsHands ships ON: two hand bodies a player (1v1 4, 3v3 12); at 0 none', d1.hands === 4 && d3.hands === 12 && o1.hands === 0 && o3.hands === 0);
+  ok('arena.setV1 ships ON: the set (its apron) round the court in the 1v1 and the 3v3; at 0 the court alone', d1.apron === 1 && d3.apron === 1 && o1.apron === 0 && o3.apron === 0);
+  ok('arena.teamRings ships ON: a ring mesh a side in the 3v3; at 0 none', d3.rings === 2 && o3.rings === 0);
+  ok('arena.soccerApron ships ON: the floor past the boards in soccer; at 0 the pitch alone', dS.apron === 1 && oS.apron === 0);
+  await contactDirected(B, true);
+  resetAllFeelOverrides();
 }
 
 async function threePoint(B: typeof import('@babylonjs/core')) {

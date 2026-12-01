@@ -57,16 +57,18 @@ export const ARENA_DUNKS = 1;
 export const DUNK_JUMP_VY = 4.3;
 /** Physics hands (owner 2026-11-24: "hands first, behind their own knob, OFF until measured"): each body gets two kinematic hand
  *  bodies that move to where the hands are (the dribble, the set point, a contest held high, a reach), so a hand that meets the ball
- *  moves it by contact: a block or a poke is the physics'. 0 = OFF (shipped): the capsules and the impulse poke, as before. */
-export const ARENA_PHYSICS_HANDS = 0;
+ *  moves it by contact: a block or a poke is the physics'. 0 = OFF: the capsules and the impulse poke, as before. ON (owner 2026-12-01: "Turn on, then
+ *  add arms"). */
+export const ARENA_PHYSICS_HANDS = 1;
 /** Knockdowns (owner 2026-11-24: "Bodies can be knocked over ... behind knobs, and the shipping bar applies"): a body run into hard
  *  enough goes down for DOWN_SEC (the borrowed knockdown, floor and get-up clips over its capsule), drops the ball and takes no part
- *  until it is up. 0 = OFF (shipped): bodies only push (as before). */
-export const ARENA_KNOCKDOWNS = 0;
+ *  until it is up. 0 = OFF: bodies only push (as before). ON (owner 2026-12-01, fouls and knockdowns: "Both on"). */
+export const ARENA_KNOCKDOWNS = 1;
 /** Fouls (the same answer): a foul-speed contact is whistled by the shared referee's rules (core/Ref.ts: the charge needs a set
  *  defender, a defender running through the handler is a blocking foul, contact on a shooter is a shooting foul whose attempt plays
- *  out, contact on a loose ball goes to the fouled side). The arena has no free throws: a foul is the ball at the check. 0 = OFF. */
-export const ARENA_FOULS = 0;
+ *  out, contact on a loose ball goes to the fouled side). The arena has no free throws: a foul is the ball at the check. 0 = OFF.
+ *  ON (owner 2026-12-01: "Both on"). */
+export const ARENA_FOULS = 1;
 /** The speed (m/s, along the contact) of the body running in that knocks the other down: a sprint (6.0) does, a jog (4.4) does not,
  *  even two jogs meeting head-on. A body in the air goes down at KNOCK_AIR_SHARE of it (nothing to brace on). */
 export const KNOCK_MPS = 5.0;
@@ -80,10 +82,11 @@ export const ARENA_SOCCER = 1;   // ON: measured (plan §9): the physics bar met
 export const ARENA_SOCCER_3V3 = 0;   // OFF: the owner's feel test first (the AI's goal rate and the keeper: plan §9 slice 2)
 /** Soccer's floor past the boards (the coordinator, slice 2: "fill the dark-floor gap past the boards"): a matte apron in the
  *  outside colour out to the horizon. 0 = the pitch's own 3 m margin and the sky below it (slice 1's look exactly). */
-export const ARENA_SOCCER_APRON = 0;   // OFF: it fills the void but darkens the low sunset (A/B in plan §9): a palette call for the owner
+export const ARENA_SOCCER_APRON = 1;   // ON: the owner's palette call, 2026-12-01 ("Turn it on"); it fills the void, darkens the low sunset (plan §9)
 /** The arena's set (look pass 2026-11-24, LOOK-PASS-AUDIT finding 12, arenaSet.ts): the shipped streetball cage, lamp poles and
- *  benches round the court, and an apron to the horizon. 0 = the court alone (today's look exactly). */
-export const ARENA_SET_V1 = 0;
+ *  benches round the court, and an apron to the horizon. 0 = the court alone (the look before 2026-12-01 exactly). ON (owner 2026-12-01:
+ *  "Turn it on"). */
+export const ARENA_SET_V1 = 1;
 /** The depth pass, phase 7 (docs/DEPTH-PASS-AUDIT.md finding 5, arenaHorizon.ts): a horizon past the walls in all four sports, from
  *  a shipped baked backdrop (1 the stadium, 2 the coast and its far city, 3 the clifftop links), the ground running out to it, both under
  *  the mood's aerial haze. 0 = nothing past the walls (today's look exactly). Which picture is the owner's call. */
@@ -134,8 +137,8 @@ export const arenaSoccerApronOn = (): boolean => feel('arena.soccerApron', ARENA
 export const ARENA_BODY_LOD = 0;
 export const arenaBodyLodOn = (): boolean => feel('arena.bodyLod', ARENA_BODY_LOD) >= 0.5;
 /** A team-colour ring at every body's feet in the arena's 3v3s (teamRings.ts): the kits cannot say whose side a body is on.
- *  0 = no rings, as before. */
-export const ARENA_TEAM_RINGS = 0;
+ *  0 = no rings, as before. ON (owner 2026-12-01: "Turn it on"). */
+export const ARENA_TEAM_RINGS = 1;
 export const arenaTeamRingsOn = (): boolean => feel('arena.teamRings', ARENA_TEAM_RINGS) >= 0.5;
 export const arenaSetOn = (): boolean => feel('arena.setV1', ARENA_SET_V1) >= 0.5;
 /** Which horizon stands past the walls (0 none, 1..3 a picture; see ARENA_HORIZON_V1). */
