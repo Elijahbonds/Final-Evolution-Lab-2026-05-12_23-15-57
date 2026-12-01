@@ -618,6 +618,31 @@ the owner's go"). Work is on `lane/sanctuary` (`docs/SANCTUARY-PLAN.md`).
   copied. Its pace is measured by a headless sim (about 63 days of daily care, about 139 for two visits a week, never for a neglected
   partner). All of it ships OFF until the owner names it and says yes; rebirth changes the partner's stage, so it is the owner's.
 
+## owner 2026-12-01: the Sanctuary picks (relayed by the coordinator; lane/sanctuary-calls)
+
+Tapped by the owner on the open-calls card. Built on `lane/sanctuary-calls`; each is a reversible switch.
+
+- **Names:** "Keep placeholders for now." Every `[PLACEHOLDER]` word stays.
+- **Care makes partners stronger:** "Turn it on." `sanctuary.careTrainOn` and `sanctuary.careBondOn` ship ON (0 → 1), with the
+  daily caps unchanged (7 training XP, 2 bond a day).
+- **Colours and accessories:** "Turn them on." `sanctuary.tintOn` and `sanctuary.accessoriesOn` ship ON (0 → 1), chosen on the
+  partner card, each opened by hearts only. `assumption:` placeholder palette until the owner picks colours (the four tints stay
+  `[PLACEHOLDER]` Cream, Moss, Dusk, Coral).
+- **Top-form pace:** "Make it faster." One place, `lib/sanctuary/alignment.ts`'s top-form pace block: `APEX_LIVES` 3 → 2,
+  `APEX_BOND` 100 → 50, `APEX_HOLD_DAYS` 14 → 7. Measured by the plan's sim: daily 63 → 34 days (9.0 → 4.9 weeks), twice a week
+  139 → 79 days (19.9 → 11.3 weeks), a monthly visitor still never. `assumption:` about 5 and about 10 weeks was the target; the
+  apex form itself stays OFF and unnamed.
+- **The door:** "Add a door now." New `sanctuary.doorsOn` ON: Play's Sanctuary chip beside Venice and the Physics Arena, and the
+  partner picker's "CHOOSE AND MEET THEM AT THE SANCTUARY". `assumption:` the garden stays out of `ENABLED_BABYLON_MODES` (as Venice
+  and the Arena, which also have Play doors): enabling would make it a picker-served scoring game, which it is not (it records no
+  session). Still noindex, as Venice and the Arena are.
+- **Rebirth:** "Yes, build it" (which includes the story). New `sanctuary.rebirthOn` ON: the partner card offers a
+  well-cared-for partner (14 days at its last stage, 4 hearts, a happy mood, care on 4 of the last 14 days) a fresh start as a
+  baby; only a confirmed press after a warning that it is a baby in the story too. It keeps its name, bond, hearts, moves and
+  35 % of its gains; the count and the share are saved as story flags (no schema; an old save reads as never reborn). Chapter 1
+  plays through with a reborn baby partner (its flight home is the fusion's). The alignment axis and the apex form stay OFF and
+  unnamed.
+
 ## owner 2026-12-01: the 50 open calls, answered on the card (relayed by the coordinator)
 
 The owner tapped an answer on every one of the 50 open calls. Each line is: the item, the owner's choice, and the switch where

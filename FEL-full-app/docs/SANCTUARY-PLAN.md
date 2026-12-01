@@ -179,14 +179,14 @@ route stays unlisted (noindex, in no mode list or picker) until the owner OKs th
 |---|---|---|---|---|
 | 1 | The space | `sanctuary.residentsOn` 1 (residents; 0 = your partner only), `sanctuary.noticeM` 7 (how near a creature notices you) | **ON** at its own unlisted route | Phone rig (390 × 844, DPR 3, CPU ×4 for load, 3 runs a side, interleaved with **tennis** as the control): time to move and p95 frame time within the control's noise; draw calls ≤ 450 and active meshes ≤ 300 (the Adventure's phone budget). Pictures: arrival, the plaza, the pond. Headless: the life sim is deterministic, keeps every creature in its area and out of the pond, and a creature that likes you reaches you. |
 | 2 | Care | `sanctuary.careOn` 1, `sanctuary.fruitRegrowSec` 45, `sanctuary.basketMax` 6 | **ON** (no rewards: mood, fullness and affinity live only in the garden) | Headless care sim: a scripted visit (pick, feed, pet, play) moves mood, fullness and affinity the expected way; the save round-trips through the real sanitiser; 1,000 pets in a minute stay under the cap; 3 hours away empties fullness and leaves affinity alone; no key outside `sanctuary.*` changes. Rig: p95 with care running within the slice-1 noise. Picture: hearts over a petted partner. |
-| 3 | Growth that shows | `sanctuary.careTrainOn` **0** (care trains the partner's stats and stage), `sanctuary.careTrainScale` 1, `sanctuary.careBondOn` **0** (0.5 a care, 2 a day), `sanctuary.growthLookOn` 1 (the line's marks on the body) | Body **ON**; training and bond **OFF**: they are progression (XP-like), the owner's call | Headless 30-day sim per species × three care diets: stages arrive on the Garden's thresholds, the diet picks the branch, the same inputs replay the same partner, one day can never move more than one stage. Contact sheet: 3 species × 3 stages × 3 branches. |
+| 3 | Growth that shows | `sanctuary.careTrainOn` **1** since 2026-12-01 (care trains the partner's stats and stage), `sanctuary.careTrainScale` 1, `sanctuary.careBondOn` **1** since 2026-12-01 (0.5 a care, 2 a day), `sanctuary.growthLookOn` 1 (the line's marks on the body) | Body **ON**; training and bond **OFF**: they are progression (XP-like), the owner's call | Headless 30-day sim per species × three care diets: stages arrive on the Garden's thresholds, the diet picks the branch, the same inputs replay the same partner, one day can never move more than one stage. Contact sheet: 3 species × 3 stages × 3 branches. |
 | 4 | Make it yours | `sanctuary.renameOn` 1, `sanctuary.tintOn` **0**, `sanctuary.accessoriesOn` **0** | Rename and card **ON**; tint and accessories **OFF** (palette and art direction are the owner's) | Save round trip; the sanitiser rejects junk; nothing paid or random (a test walks every unlock and finds only affinity gates). Picture: the card. |
 | 5 | Exhibitions | `sanctuary.exhibitionsOn` **0** until measured | ON only when the bar holds | Deterministic race sim (same stats, same result); the save's only change is a `sanctuary.*` ribbon flag; phone p95 during a race within the control's noise. |
 | 6 | Persistence | — | with each slice | Save stays under its 48 KB cap with every flag set; corrupt flags read as defaults. |
-| 7 | Doors | `sanctuary.doorsOn` **0** | **OFF** until the owner OKs the listing | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
+| 7 | Doors | `sanctuary.doorsOn` **1** since 2026-12-01 (owner: "Add a door now") | **ON**: Play's chip and the picker's door | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
 | 8 | The alignment axis | `sanctuary.alignOn` **0** (the axis moves and is shown on the card), `sanctuary.alignLookOn` **0** (halo / crest, tint, motes, idle) | **OFF**: names, palette and a new player-visible system are the owner's | Headless: the care → alignment paths above (each pole reachable by its care, at most 6 a day, deterministic, no drift from neglect). Pictures: each species at Neutral, Pole A and Pole B. Phone p95 with motes on within the control's noise. |
 | 9 | Two themed gardens | `sanctuary.poleGardensOn` **0** | **OFF** until the owner names and colours them | Unlock only past ±80 (headless); each garden's phone p95 and load within the tennis control's noise; pictures of both. |
-| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **0**, `sanctuary.apexOn` **0** | **OFF**: rebirth changes the partner's stage (progression) | The sim's table: dedicated 50–110 days to the apex form, casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
+| 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **1** since 2026-12-01 (owner: "Yes, build it"), `sanctuary.apexOn` **0** (not built) | Rebirth **ON**; the apex form and the axis **OFF** and unnamed | The sim's table: dedicated 28–42 days to the apex form (was 50–110 before the owner's "Make it faster", 2026-12-01), casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
 
 The measuring scripts live in `scripts/probes/sanctuary/`; the headless sims are vitest files beside the code (`lib/sanctuary/`)
 and a `scripts/sanctuary-tests.ts` suite (ci-suite finds it).
@@ -236,3 +236,29 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   twice the Coast's (136); merging each creature's still parts would cut it, if a real phone shows the need.
 - 2026-11-25: the owner's second direction (an alignment axis, two themed gardens, rebirth and a top form) folded in as slices
   8–10, after the core slices; the model and its headless sim (`lib/sanctuary/alignment.ts`, planned, not wired) measure the pace.
+- 2026-12-01 (lane/sanctuary-calls, the owner's picks): **care makes partners stronger** — `sanctuary.careTrainOn` and
+  `sanctuary.careBondOn` 0 → 1 (owner: "Turn it on"). The mode's care-growth step is now the pure `growth.ts growFromCare`, tested
+  with the real save across two loads on one day (the caps hold: 7 training XP, 2 bond) and a new day (a new allowance).
+- 2026-12-01 (lane/sanctuary-calls): **the top-form pace, faster** (owner: "Make it faster"). One place, `alignment.ts`'s top-form
+  pace block: `APEX_LIVES` 3 → 2 (the top form after one rebirth, not two), `APEX_BOND` 100 → 50, `APEX_HOLD_DAYS` 14 → 7. The sim
+  (`alignment.test.ts`, the same profiles as the table in §3.10): a daily player 63 → **34 days** (9.0 → 4.9 weeks), a twice-a-week
+  player 139 → **79 days** (19.9 → 11.3 weeks), a monthly visitor still never. `assumption:` about 5 and about 10 weeks was the
+  target; twice a week stops at about 11 because each life regrows to its last stage at the care rates the owner just turned on, which
+  this change leaves alone. The §3.10 table above is the pace before this change.
+- 2026-12-01 (lane/sanctuary-calls): **the door** (owner: "Add a door now"). `sanctuary.doorsOn` 1 (`lib/sanctuary/door.ts`): a
+  Sanctuary chip on Play beside Venice and the Physics Arena, and the partner picker's second confirm, "CHOOSE AND MEET THEM AT THE
+  SANCTUARY" (it saves the pick the same way, then walks there). The Coast's gate sign and the Adventure end card's door are not
+  built yet. The registry row stays registered and NOT enabled, like Venice's and the Arena's.
+- 2026-12-01 (lane/sanctuary-calls): **rebirth built** (owner: "Yes, build it", which includes the story). `lib/sanctuary/rebirth.ts`
+  (the plan's §3.10 rule through `alignment.ts canRebirth`), the card's `RebirthPanel.tsx` (what it takes, how far along, a warning,
+  a confirm), `sanctuary.rebirthOn` 1. Saved as story flags `sanctuary.rebirth` ("1|count|keep|stage|day"), `sanctuary.last` and
+  `sanctuary.days`. Kept: name, bond, hearts, moves, 35 % of gains. Not built: the alignment axis, half-alignment carry, the
+  themed gardens and the apex form (OFF, unnamed). `rebirth.test.ts` plays Chapter 1 to the end on a reborn baby partner.
+- 2026-12-01, measured once for the record (lane/sanctuary-calls, every pick above ON; `scripts/probes/sanctuary/garden-rig.mts`,
+  phone tier 390 × 844 at DPR 3, CPU ×4 through the load, SwiftShader, 3 runs a side interleaved with tennis, port 3997, the box
+  shared with other lanes): time until you can move — garden 21.8 / 19.7 / 21.2 s, tennis 23.5 / 20.6 / 23.1 s; p95 frame time over a
+  20 s walk — garden 481 / 630 / 617 ms, tennis 1635 / 1071 / 1302 ms; per-frame draw calls 251–266 (tennis 85–102), active meshes
+  92–96, inside the Adventure's phone budget (450, 300). The garden is not slower than the control on either measure.
+- 2026-12-01: the page rig (`scripts/probes/sanctuary/page-rig.mts`, the real page on a 390 × 844 touch phone) found the partner
+  card running under the touch deck (the sticks, JUMP and DASH) on a phone; on a touch screen the card now stops above it and scrolls.
+

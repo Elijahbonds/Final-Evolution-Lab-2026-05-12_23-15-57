@@ -1720,19 +1720,30 @@ Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
 - `sanctuary.growthLookOn` 1: from stage 1 the partner's garden body shows the line its training leans to — War (strength, power):
   horns and mass; Swift (speed, agility): longer legs and ears, bigger wings; Sage (the rest): a glowing crest — and the card names
   it. The line is the Evolution Colosseum's own rule on what the partner has gained over its species' start. 0 = no marks.
-- `sanctuary.careTrainOn` **0 (owner call)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
+- `sanctuary.careTrainOn` **1 (owner, 2026-12-01: "Turn it on"; was 0)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
   blue board, gold precision, play court, a pet rhythm at half), at most 7 training XP a day: stage 1 in about four days of care,
   stage 2 in about a week more. Each species takes to some of these only (a pup cares little for blue fruit).
 - `sanctuary.careTrainScale` 1: one care action as a fraction of a full Garden session (the Adventure's per-hit scale is 0.1).
-- `sanctuary.careBondOn` **0 (owner call)**: each care action raises the bond by 0.5, at most 2 a day.
+- `sanctuary.careBondOn` **1 (owner, 2026-12-01: "Turn it on"; was 0)**: each care action raises the bond by 0.5, at most 2 a day.
+  Both are read once when the garden loads, so a change applies on the next visit; the day's counts live in the save
+  (`sanctuary.t.partner`, `sanctuary.b.partner`), so reloading on the same day does not reset either cap.
 
 Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 
 - `sanctuary.renameOn` 1: the partner card opens from your partner's care card (species, stage, line, bond, top three stats, days
   together); a new name goes through the picker's own name check. Tints and accessories: below.
-- `sanctuary.tintOn` **0 (owner call)** and `sanctuary.accessoriesOn` **0 (owner call)**: the partner's chosen tint (four
-  placeholders) and accessory (scarf, bow, cap, bell on simple shapes), each opened by hearts only. The picker for them on the card
-  comes with the owner's palette; until then the look is set only through the save.
+- `sanctuary.tintOn` **1** and `sanctuary.accessoriesOn` **1** (owner, 2026-12-01: "Turn them on"; both were 0): the partner's
+  chosen tint (four placeholders: `assumption:` placeholder palette until the owner picks colours) and accessory (scarf, bow, cap,
+  bell on simple shapes), each opened by hearts only, chosen on the partner card (`lib/sanctuary/LookPicker.tsx`: two rows of five
+  44 px buttons; a locked one shows the hearts it needs). Saved in `sanctuary.look`; worn at once.
+- `sanctuary.doorsOn` **1** (NEW, owner 2026-12-01: "Add a door now"; `lib/sanctuary/door.ts`): Play's Sanctuary chip (beside
+  Venice and the Physics Arena) and the partner picker's "CHOOSE AND MEET THEM AT THE SANCTUARY". 0 = no doors; the page stays
+  reachable by its address, as before.
+- `sanctuary.rebirthOn` **1** (NEW, owner 2026-12-01: "Yes, build it"; `lib/sanctuary/rebirth.ts`): the partner card offers a
+  well-cared-for partner a fresh start as a baby (14 days at its last stage, 4 hearts, a happy mood, care on 4 of the last 14
+  days); a warning that it is a baby in the story too, then "Yes, start over". It keeps its name, bond, hearts, moves and 35 % of
+  its gains. Saved as `sanctuary.rebirth` (count, share kept), `sanctuary.last`, `sanctuary.days`. The alignment axis and the apex
+  form are not built and stay unnamed. 0 = no rebirth, as before.
 
 ## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
 

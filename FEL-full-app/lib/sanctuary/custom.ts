@@ -1,8 +1,9 @@
 /**
  * MAKE IT YOURS, slice 4 (lane/sanctuary; docs/SANCTUARY-PLAN.md §3.4): the partner's name, a tint and an accessory, and the partner
  * card's data. Every choice is free and chosen: an option opens with HEARTS (care) and nothing else — never money, never a roll, never
- * an item. Tints and accessories are the owner's palette and art-direction call, so their switches ship OFF; renaming ships ON (it
- * is the player's own word, through the jersey-name sanitiser the picker already uses).
+ * an item. Tints and accessories ship ON since the owner's pick of 2026-12-01 ("Colours and accessories": "Turn them on"), chosen on
+ * the partner card (LookPicker.tsx); renaming ships ON (it is the player's own word, through the jersey-name sanitiser the picker
+ * already uses). assumption: placeholder palette until the owner picks colours (the four tints below stay [PLACEHOLDER]).
  *
  * Saved as story flags in the Adventure save (no schema): the name in the partner itself (PartnerDef.name, a field the save already
  * sanitises), the look in `sanctuary.look` ("tint|accessory"), the first visit in `sanctuary.since` (epoch minutes).
@@ -18,10 +19,12 @@ import { hearts, type CareState } from './care';
 
 /** sanctuary.renameOn: 1 = rename your partner on its card; 0 = the name from the picker only. */
 export const SANCTUARY_RENAME_ON = 1;
-/** sanctuary.tintOn: 1 = choose a tint (opened by hearts); 0 = the element's colour. SHIPS OFF (the owner's palette). */
-export const SANCTUARY_TINT_ON = 0;
-/** sanctuary.accessoriesOn: 1 = choose an accessory (opened by hearts); 0 = none. SHIPS OFF (the owner's art direction). */
-export const SANCTUARY_ACCESSORIES_ON = 0;
+/** sanctuary.tintOn: 1 = choose a tint on the partner card (opened by hearts); 0 = the element's colour. ON: the owner's pick of
+ *  2026-12-01 ("Turn them on"). The palette is still a placeholder. */
+export const SANCTUARY_TINT_ON = 1;
+/** sanctuary.accessoriesOn: 1 = choose an accessory on the partner card (opened by hearts); 0 = none. ON: the owner's pick of
+ *  2026-12-01 ("Turn them on"). */
+export const SANCTUARY_ACCESSORIES_ON = 1;
 
 /** [PLACEHOLDER] tints: the element's own colour, then four more, each opened at a heart count. The owner picks the palette. */
 export const TINTS: readonly { id: string; label: string; hex: string | null; hearts: number }[] = [
@@ -50,6 +53,17 @@ export function readLook(save: Pick<AdventureSave, 'story'>): PartnerLook {
   const v = save.story.flags[LOOK_FLAG];
   const [t, a] = typeof v === 'string' && v.length <= 64 ? v.split('|') : [];
   return { tint: TINTS.some((x) => x.id === t) ? t : 'element', accessory: ACCESSORIES.some((x) => x.id === a) ? a : 'none' };
+}
+
+export interface LookOption { id: string; label: string; hearts: number; open: boolean; selected: boolean }
+export interface TintOption extends LookOption { hex: string | null }
+
+/** What the picker shows for a partner with `heartCount` hearts: every option, opened or not (by hearts only), and which is worn. */
+export function lookOptions(heartCount: number, look: PartnerLook): { tints: TintOption[]; accessories: LookOption[] } {
+  return {
+    tints: TINTS.map((t) => ({ ...t, open: heartCount >= t.hearts, selected: t.id === look.tint })),
+    accessories: ACCESSORIES.map((a) => ({ ...a, open: heartCount >= a.hearts, selected: a.id === look.accessory })),
+  };
 }
 
 /** The save with a new look, or null when the choice is unknown or not yet opened by hearts. */
@@ -81,6 +95,8 @@ export interface PartnerCard {
   bond: number;
   top: { attr: PrqAttr; value: number }[];
   daysTogether: number;
+  /** The tint and accessory it wears (the save's; the picker shows them). */
+  look: PartnerLook;
 }
 
 /** The partner card: who it is, how it has grown, how long you have been together. */
@@ -93,5 +109,6 @@ export function partnerCard(def: PartnerDef, care: CareState, save: Pick<Adventu
     name: def.name, species: sp ? sp.label.replace('[TUNE] ', '') : 'A friend from your Creator looks', form: partnerFormLabel(def),
     line: line ? BRANCH_LABEL[line] : null, hearts: hearts(care.aff), bond: Math.round(def.bond), top,
     daysTogether: typeof since === 'number' ? Math.max(0, Math.floor((nowMs / 60_000 - since) / 1440)) : 0,
+    look: readLook(save),
   };
 }

@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic';
  * customizable monster partner experience"; docs/SANCTUARY-PLAN.md): the partner's home garden. Your partner and the garden's creatures
  * live here; you feed, pet and play with them. UNLISTED (the owner OKs the listing): not indexed and linked from no menu, picker or
  * mode list. No sign-in wall: a guest's garden lives in the device's Adventure save.
+ * DOORS (owner 2026-12-01, "Add a door now"; sanctuary.doorsOn, lib/sanctuary/door.ts): Play's Sanctuary chip and the partner picker's
+ * "meet them at the Sanctuary". Still not indexed (as Venice and the Arena are not) and still in no mode picker: a place, not a game.
  */
 export const metadata: Metadata = {
   title: 'The Sanctuary',
