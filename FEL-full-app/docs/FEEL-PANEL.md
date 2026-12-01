@@ -1606,11 +1606,12 @@ behaviour exactly (the tests set it and check).
 | `hoops.contactVoiceOn` | 0 | **1** | |
 | `hoops.driveByHandOn`, `hoops.spinShotCutsHalf` | 0 | **1** | |
 | `net.remoteOffence` | 0 | **1** | **turned on untested by the owner's choice: the two-phone check has still not been done** |
+| `venue.propFootprints`, `venue.locationGroundV1` | 0 | **1** | flipped once PR #726 landed |
 
 Not flipped here: `arena.teamRings`, `arena.physicsHands`, `arena.fouls`, `arena.knockdowns`, `arena.setV1`, `arena.soccerApron` (their
 constants are in `lib/babylon/arena/arenaConfig.ts`, another lane's file while it runs: they follow when it lands); `arena.xpOn` (the
 client knob is already 1; paying is the server's `ARENA_XP_ENABLED`, an environment value on the deployed server); `arena.soccer3v3`
-stays 0 (lighter models first); `venue.propFootprints` and `venue.locationGroundV1` follow PR #726.
+stays 0 (lighter models first).
 
 **The story's phone row, raised (owner: "raise the budget").** `lib/babylon/config/mobileBudget.json` `adventure-story`: draws 64 → **82**,
 active meshes 23 → **52** (measured and budget alike: the worst dressed World 1 frame on record, look-world's 2026-11-24 run; this lane's
@@ -1626,6 +1627,16 @@ shared CPU, so frame times are a comparison, not a phone's.
 - **Tennis, the control:** load 29.3 / 25.8 / 33.4 → 28.9 / 30.0 / 32.8 s; frame p95 4,333 / 2,217 / 3,466 → 5,633 / 2,383 / 3,117 ms
   (its own spread is wider than the story's change). Its draws: worst 97 → 98 (the FXAA pass); GPU memory readout 82 → 92 MB (the FXAA
   target).
+- **3v3** (a second hold, the same profile; tennis again the control): load 86.9 / 88.4 / 83.7 → **60.0 / 63.1 / 61.5 s (about 29 %
+  faster: the two load switches)**. Frame p95 1,883 / 3,950 / 3,400 → 2,367 / 3,071 / 2,275 ms (within its own spread). Real draws a frame,
+  median 125 / 125 / 123 → **187 / 183 / 183 (about +48 %)**, worst 194 / 172 / 171 → 242 / 243 / 242; active meshes 54–63 → 72–74.
+  `assumption:` most of the extra draws are the high 3v3 camera, which keeps the whole court, set and crowd in view (not bisected). The 3v3's
+  row in `mobileBudget.json` (208 draws, measured by `_perf-sweep.mts`, a different count) should be re-measured with that probe before a
+  release: a finding, not a failure today.
+- **Physics Arena 3v3, with the owner's arena picks on through the panel** (set, fouls, knockdowns, team rings, physics hands; not yet
+  shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); frame p95 1,850 / 1,833 / 2,100 → 2,550 / 4,117 / 3,017 ms
+  (worse, beyond its own spread); draws median 106 → 114, worst 127 → 139. Tennis in the same hold: p95 3,033 / 2,450 / 2,617 →
+  3,317 / 3,433 / 5,033 ms, so part of that is the box.
 
 
 ## depth-sets, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." then "Meaning visually."; docs/DEPTH-PASS-AUDIT.md phases 5-6)
