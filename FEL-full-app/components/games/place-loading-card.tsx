@@ -9,6 +9,8 @@ import { getFeelState, getServerFeelState, subscribeFeel } from '@/lib/feel-pane
 import { sessionStore } from '@/lib/babylon/core/sessionStore';
 import { venueThumb } from '@/lib/babylon/ui/venueThumbs';
 import { PLACE_CARDS, placeLoadingCard, veiledPlace, type Place } from '@/lib/ui/placeLoading';
+// DEPTH-SCREENS phase 10 (ui.cardDepthV1, lib/ui/depthScreens.ts): the card in layers — picture, vignette, words
+import { CARD_VIGNETTE, cardDepth, cardPicture } from '@/lib/ui/depthScreens';
 
 const BAR_CSS = '[data-place-bar]{width:30%;animation:felplacebar 1.1s ease-in-out infinite alternate}'
   + '@keyframes felplacebar{from{transform:translateX(0)}to{transform:translateX(233%)}}'
@@ -23,16 +25,27 @@ export function PlaceLoadingCard({ place, fixed = false }: { place: Place; fixed
   // the art is drawn on a canvas in the browser (no file, no request); the server and the first paint have the tint's gradient
   const [art, setArt] = useState<string | null>(null);
   useEffect(() => { try { setArt(venueThumb(c.venue, 960, 540)); } catch { setArt(null); } }, [c.venue]);
+  const depth = cardDepth();
+  const picture = cardPicture(c.venue, art, depth);
+  const layer = picture
+    ? `linear-gradient(180deg, rgba(5,6,10,.25), rgba(5,6,10,.92)), url(${picture})`
+    : `radial-gradient(120% 90% at 50% 0%, ${c.tint}22, rgba(5,6,10,.96) 70%)`;
   return (
-    <div role="status" aria-live="polite" data-place-loading={place}
+    <div role="status" aria-live="polite" data-place-loading={place} data-card-depth={depth || undefined}
       className={`${fixed ? 'fixed' : 'absolute'} inset-0 z-10 flex flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center`}
-      style={{
+      style={depth === 0 ? {
         background: '#05060a', fontFamily: 'var(--fel-font-display, ui-monospace)',
-        backgroundImage: art
-          ? `linear-gradient(180deg, rgba(5,6,10,.25), rgba(5,6,10,.92)), url(${art})`
-          : `radial-gradient(120% 90% at 50% 0%, ${c.tint}22, rgba(5,6,10,.96) 70%)`,
+        backgroundImage: layer,
         backgroundSize: 'cover', backgroundPosition: 'center',
-      }}>
+      } : { background: '#05060a', fontFamily: 'var(--fel-font-display, ui-monospace)' }}>
+      {depth > 0 && (
+        // DEPTH-SCREENS phase 10: the picture a layer of its own (held still: this card is up only while a place loads, and nothing
+        // moves during a load) and a vignette over it; both under the words (negative z inside the card's own stacking context)
+        <>
+          <div aria-hidden data-card-picture className="absolute inset-0 -z-10" style={{ backgroundImage: layer, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+          <div aria-hidden className="absolute inset-0 -z-10" style={{ background: CARD_VIGNETTE }} />
+        </>
+      )}
       <style dangerouslySetInnerHTML={{ __html: BAR_CSS }} />
       <p className="text-[12px] font-black tracking-[0.4em]" style={{ color: c.tint }}>{c.sub}</p>
       <h1 className="text-4xl font-black uppercase tracking-wide text-white drop-shadow-lg">{c.title}</h1>

@@ -1,0 +1,27 @@
+'use client';
+
+// MenuBackdrop — the tab's hero picture carried on behind the list (depth-screens phase 9, ui.menuDepthV1 = 2; lib/ui/depthScreens.ts).
+//
+// The same file the hero already loaded (no new request), dimmed and blurred, from the hero's foot down about a screen and a half,
+// fading back to the ink at both ends. It drifts down at a fraction of the scroll (a CSS scroll timeline: no script per frame; a
+// browser without scroll timelines draws it still), so the list reads as a layer above a far-off place.
+// Never drawn: before the page has mounted (so the first paint and the layout are the page's own: the layer is absolute, it takes
+// no room), on the Performance graphics choice, or under reduced transparency (app/theme.css). Still under reduced motion.
+import { useEffect, useState } from 'react';
+import { readGraphicsChoice } from '@/lib/babylon/scene/graphicsSetting';
+// the layer's look numbers live with the knob (lib/ui: this folder holds words only through t(), tests/i18n-ratchet.test.ts)
+import { MENU_BACKDROP } from '@/lib/ui/depthScreens';
+
+export function MenuBackdrop({ image }: { image: string }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { setOn(readGraphicsChoice() !== 'performance'); }, []);
+  if (!on) return null;
+  return (
+    <div aria-hidden data-menu-backdrop className="fel-menu-backdrop pointer-events-none absolute inset-x-0 top-0 overflow-hidden" style={{ height: MENU_BACKDROP.height }}>
+      <div className="fel-menu-drift absolute -inset-x-[8%] -top-[6%] h-[112%]">
+        <div className="absolute inset-0" style={{ backgroundImage: `url(${image})`, backgroundSize: 'cover', backgroundPosition: MENU_BACKDROP.position, filter: MENU_BACKDROP.filter }} />
+      </div>
+      <div className="absolute inset-0" style={{ background: MENU_BACKDROP.veil }} />
+    </div>
+  );
+}
