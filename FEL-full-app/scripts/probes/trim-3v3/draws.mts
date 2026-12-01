@@ -102,6 +102,7 @@ const INSTRUMENT = `(() => {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function run(b: Browser, mode: string, profile: string, k: number): Promise<unknown> {
+  (globalThis as any).__ab = [];
   const ctx = await b.newContext({ viewport: VIEW[profile], deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await ctx.addInitScript({ content: INIT });
   const p = await ctx.newPage();
@@ -136,6 +137,60 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
         const file = `${OUT}/${TAG}-${mode}-${profile}-r${k}-${at}s.jpg`;
         await p.screenshot({ path: file, type: 'jpeg', quality: 92 });
         shots.push(file);
+        // SHOT_AB=1: the same frozen frame again with the body shadow join forced off (bodyMerge's probe handle), then back on — a
+        // same-frame A/B of perf.bodyShadowJoin; the frame's draws are kept for each side
+        if (process.env.SHOT_AB === '1') {
+          const frameDraws = () => p.evaluate('new Promise((res) => { const e = window.__FEL_DEV__.scene.getEngine(); let n = 0; const f = () => { if (++n >= 4) res(window.__REC.frames.at(-1)); else requestAnimationFrame(f); }; requestAnimationFrame(f); })') as Promise<{ draws: number; by: Record<string, number> }>;
+          const shadowOf = (x: { by: Record<string, number> }) => Object.entries(x.by).filter(([key]) => key.startsWith('shadow')).reduce((n, [, v]) => n + v, 0);
+          const on = await frameDraws();
+          // the control: the same frozen frame again, nothing changed (A/A) — what a second picture of a still frame differs by
+          const fa = `${OUT}/${TAG}-${mode}-${profile}-r${k}-${at}s-again.jpg`;
+          await p.screenshot({ path: fa, type: 'jpeg', quality: 92 });
+          shots.push(fa);
+          await p.evaluate('window.__FEL_DEV__.scene.__felBodyMerge && window.__FEL_DEV__.scene.__felBodyMerge.setShadowJoin(0)');
+          const off = await frameDraws();
+          const f0 = `${OUT}/${TAG}-${mode}-${profile}-r${k}-${at}s-join0.jpg`;
+          await p.screenshot({ path: f0, type: 'jpeg', quality: 92 });
+          await p.evaluate('window.__FEL_DEV__.scene.__felBodyMerge && window.__FEL_DEV__.scene.__felBodyMerge.setShadowJoin(null)');
+          shots.push(f0);
+          (globalThis as any).__ab = [...((globalThis as any).__ab ?? []), { at, profile, run: k, drawsOn: on.draws, shadowOn: shadowOf(on), drawsOff: off.draws, shadowOff: shadowOf(off) }];
+        }
+        await p.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); window.__freeze = false; })()`);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
+      }
+    } else if (JOB === 'ab') {
+      // the same frame rendered several times in ONE task, the render loop stopped (nothing updates between): join on twice (the
+      // control: a second render of a still frame), off twice, on again; each render's pixels read back and compared in the page
+      for (const at of SHOT_AT) {
+        while ((await game()) < at - 0.3 && Date.now() - tPlay < 600000) await p.waitForTimeout(200);
+        await p.evaluate(`new Promise((res) => { const t0 = window.__REC.t0; const f = () => { if ((performance.now() - t0) / 1000 >= ${at}) { window.__freeze = true; res(1); } else requestAnimationFrame(f); }; requestAnimationFrame(f); })`);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        await p.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() / ${RASTER}); })()`);
+        await p.evaluate('new Promise((res) => { let n = 0; const f = () => { if (++n >= 4) res(1); else requestAnimationFrame(f); }; requestAnimationFrame(f); })');
+        const out = await p.evaluate(`(async () => {
+          const sc = window.__FEL_DEV__.scene, e = sc.getEngine(), bm = sc.__felBodyMerge, cv = e.getRenderingCanvas();
+          const loops = e._activeRenderLoops.slice(); e.stopRenderLoop();
+          // nothing may move between the renders: the scene's per-render hooks (the modes' poses, layers, followers) are held, the
+          // animations are not stepped and the cameras not updated. The body merge's tick (before the active meshes) and the
+          // shadow cache (before the render targets) still run: they are what is being compared.
+          const held = [sc.onBeforeRenderObservable, sc.onAfterRenderObservable, sc.onBeforeAnimationsObservable, sc.onAfterAnimationsObservable, sc.onBeforeCameraRenderObservable, sc.onAfterCameraRenderObservable];
+          const saved = held.map((o) => o.notifyObservers); for (const o of held) o.notifyObservers = () => true;
+          const w = e.getRenderWidth(), h = e.getRenderHeight();
+          const shot = (keep) => { const g0 = window.__gl; sc.render(false, true); const draws = window.__gl - g0; const px = e._gl ? (() => { const a = new Uint8Array(w * h * 4); e._gl.readPixels(0, 0, w, h, e._gl.RGBA, e._gl.UNSIGNED_BYTE, a); return a; })() : null; return { draws, px, url: keep ? cv.toDataURL('image/jpeg', 0.92) : null }; };
+          const cmp = (a, b) => { let n = 0, mx = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d) { n++; if (d > mx) mx = d; } } return { px: n, max: mx }; };
+          const r1 = shot(true), r2 = shot(false);
+          bm.setShadowJoin(0); const r3 = shot(true), r4 = shot(false);
+          bm.setShadowJoin(null); const r5 = shot(false);
+          held.forEach((o, i) => { o.notifyObservers = saved[i]; });
+          for (const f of loops) e.runRenderLoop(f);
+          return { w, h, draws: [r1.draws, r2.draws, r3.draws, r4.draws, r5.draws], aa: cmp(r1.px, r2.px), ab: cmp(r2.px, r3.px), bb: cmp(r3.px, r4.px), back: cmp(r1.px, r5.px), on: r1.url, off: r3.url };
+        })()`) as { w: number; h: number; draws: number[]; aa: unknown; ab: unknown; bb: unknown; back: unknown; on: string; off: string };
+        for (const [side, url] of [['on', out.on], ['off', out.off]] as const) {
+          const file = `${OUT}/${TAG}-${mode}-${profile}-r${k}-${at}s-join-${side}.jpg`;
+          fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); shots.push(file);
+        }
+        (globalThis as any).__ab = [...((globalThis as any).__ab ?? []), { at, profile, run: k, size: `${out.w}x${out.h}`, draws: out.draws, aa: out.aa, ab: out.ab, bb: out.bb, back: out.back }];
+        console.log(`  ${profile} ${at}s ${out.w}x${out.h} draws ${out.draws.join('/')} · A/A ${JSON.stringify(out.aa)} · on/off ${JSON.stringify(out.ab)} · off/off ${JSON.stringify(out.bb)} · on/on-again ${JSON.stringify(out.back)}`);
         await p.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); window.__freeze = false; })()`);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
       }
@@ -148,7 +203,15 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
     const worst = [...f].sort((x, y) => y.draws - x.draws).slice(0, 3);
     const res = { mode, profile, run: k, ok: true, inst, frames: f.length, drawsMax: Math.max(...f.map((x) => x.draws)), drawsMaxAll: Math.max(...fr.map((x) => x.draws)),
       glMax: Math.max(...f.map((x) => x.gl)), drawsMed: [...f.map((x) => x.draws)].sort((x, y) => x - y)[Math.floor(f.length / 2)],
+      ab: (globalThis as any).__ab ?? [],
       perFrame: fr.map((x) => [x.g, x.draws, x.gl, x.active]), worst, steady: fr.find((x) => x.g >= 3) ?? null, shots, errs: errs.slice(0, 5),
+      nonMesh: await p.evaluate(() => { const sc = (window as any).__FEL_DEV__.scene; const cam = sc.activeCamera;
+        const pps = (cam && cam._postProcesses ? cam._postProcesses.filter(Boolean) : []).map((x: any) => x.name);
+        const sg = sc.lights.map((l: any) => l.getShadowGenerator && l.getShadowGenerator()).filter(Boolean).map((g: any) => ({ blur: !!g.useBlurExponentialShadowMap || !!g.useBlurCloseExponentialShadowMap, kernel: g.blurKernel, boxOffset: g.blurBoxOffset, scale: g.blurScale, pcf: !!g.usePercentageCloserFiltering }));
+        return { pps, layers: (sc.layers || []).map((l: any) => l.name), effectLayers: (sc.effectLayers || []).map((l: any) => l.name), sprites: (sc.spriteManagers || []).length,
+          particles: sc.particleSystems.map((x: any) => x.name + ':' + (x.getActiveCount ? x.getActiveCount() : '?')), edges: sc.meshes.filter((m: any) => m._edgesRenderer).map((m: any) => m.name), shadowGens: sg,
+          postProcessesAll: sc.postProcesses.map((x: any) => x.name) }; }),
+      merge: await p.evaluate(() => { const bm = (window as any).__FEL_DEV__.scene.__felBodyMerge; return bm ? { stats: bm.stats(), detail: bm.detail().map((d: any) => ({ root: d.root, groups: d.groups, lastBuild: d.lastBuild, ineligible: d.ineligible, otherSkeleton: d.otherSkeleton })) } : null; }),
       toggles: await p.evaluate(() => (window as any).__REC.toggles ?? []), bakes: await p.evaluate(() => (window as any).__REC.bakes ?? []) };
     fs.writeFileSync(`${OUT}/${JOB}-${TAG}-${mode}-${profile}-r${k}.json`, JSON.stringify(res));
     return res;

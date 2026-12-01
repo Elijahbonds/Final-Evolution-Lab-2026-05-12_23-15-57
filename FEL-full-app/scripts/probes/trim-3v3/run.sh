@@ -6,6 +6,8 @@
 #   draws:<TAG>[:<feel json>]   draws.mts (where every draw goes), upright and sideways, RUNS (default 1)
 #   shots:<TAG>[:<feel json>]   draws.mts JOB=shots (frozen pictures at the same game moments), RUNS (default 1)
 #   trace:<TAG>[:<feel json>]   the same sweep with TRACE_WORST=1 (the shadow cache's bakes and why, the body merge's counters)
+#   ab:<TAG>[:<feel json>]      draws.mts JOB=ab: at each SHOT_AT moment the same frame rendered with the body shadow join on and off,
+#                               in one task with the render loop stopped, pixels compared in the page (plus an on/on control)
 #   sweep:<TAG>[:<feel json>]   _perf-sweep.mts as the phone row is measured: SEED 7, RASTER 4, 6 game s, ?perf=off, upright and
 #                               sideways, MODES (default threevthree)
 # A feel json is passed as ?feel= (e.g. {"hoops.threeVThreeCam":0}).
@@ -31,6 +33,7 @@ for job in "$@"; do
   case $kind in
     draws) OUT="$OUT" TAG=$tag QUERY="$q" JOB=draws timeout 1500 npx tsx scripts/probes/trim-3v3/draws.mts ;;
     shots) OUT="$OUT" TAG=$tag QUERY="$q" JOB=shots timeout 1500 npx tsx scripts/probes/trim-3v3/draws.mts ;;
+    ab) OUT="$OUT" TAG=$tag QUERY="$q" JOB=ab timeout 1500 npx tsx scripts/probes/trim-3v3/draws.mts ;;
     sweep) OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=${MODES:-threevthree} timeout 1500 npx tsx scripts/probes/_perf-sweep.mts ;;
     trace) OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=${MODES:-threevthree} TRACE_WORST=1 timeout 1500 npx tsx scripts/probes/_perf-sweep.mts ;;
   esac

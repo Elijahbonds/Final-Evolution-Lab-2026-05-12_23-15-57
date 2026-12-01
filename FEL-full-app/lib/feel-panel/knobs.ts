@@ -1969,6 +1969,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/ShadowCache.ts SHADOW_BAKE_AT_START',
     hint: 'Every mode on the phone tier. The shadow cache watches the scene for a second after loading, then bakes the still scenery once. Pressing START before that second is up used to leave about a second of play drawing every shadow each frame, then the bake mid-play (the 3v3 worst frame). 1 = the press ends the watch and the bake happens on the first frame of play, under the intro camera. 0 = as before.',
   },
+  // ── lane/trim-3v3 (owner 2026-12-01: the hoops 3v3 is over its phone row, "Trim it back under the limit", no visible change) ──
+  {
+    id: 'perf.bodyShadowJoin', label: 'Phone shadows: body parts that draw alike share a draw (1; 2 = the shoes too) / a draw per part (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts BODY_SHADOW_JOIN',
+    hint: 'Every mode where bodies are merged (the phone tier). Fewer shadow draws for the same picture: the shadow map draws a body part by part with one depth shader, so the parts that read the same there (on a 3v3 rival the skin, the top and the shorts) are one draw; the hair (alpha-tested) keeps its own. 2 = the shoes join too, drawn two-sided (measured: 15 pixels changed by 1/255 in one of six frozen frames, none in the rest). 1 = only exact joins (0 pixels changed in every frame). On the 3v3 phone frame the shadow pass went from 29 to 14 draws (2) or 19 (1). 0 = a draw per part, as before.',
+  },
   // ── lane/kit-mac-jobs (owner 2026-11-18: the clothes look poofy; the two Blender jobs, the one-piece short and the new jerseys) ──
   {
     id: 'kit.onePieceShorts', label: 'Kit body short: one piece, fitted (1) / three pieces, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
