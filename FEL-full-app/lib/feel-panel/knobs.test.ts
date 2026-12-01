@@ -430,6 +430,7 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.skillShotOn')).toBe(RB.SKILL_SHOT_ON); expect(def('hoops.jumpGreenScale')).toBe(RB.JUMP_GREEN_SCALE);
     expect(def('hoops.freeFinishContest')).toBe(RB.FREE_FINISH_CONTEST); expect(def('hoops.aiSharedShotOn')).toBe(RB.AI_SHARED_SHOT_ON);
     expect(def('hoops.aiTimingRookieMs')).toBe(RB.AI_TIMING_ROOKIE_MS); expect(def('hoops.aiTimingProMs')).toBe(RB.AI_TIMING_PRO_MS);
+    expect(RB.AI_TIMING_ROOKIE_MS).toBe(75);   // owner 2026-12-01, round 2, ROOKIE rival: "In between (75 ms)" (was 54)
     expect(def('hoops.aiTimingEliteMs')).toBe(RB.AI_TIMING_ELITE_MS); expect(def('hoops.aiTimingMateMs')).toBe(RB.AI_TIMING_MATE_MS);
     expect(def('hoops.moveReadOn')).toBe(RB.MOVE_READ_ON); expect(def('hoops.moveLeanMps')).toBe(RB.MOVE_LEAN_MPS);
     expect(def('hoops.moveCommitMps')).toBe(RB.MOVE_COMMIT_MPS); expect(def('hoops.passFakeLaneCos')).toBe(RB.PASS_FAKE_LANE_COS);
@@ -490,7 +491,7 @@ describe('the feel knob catalogue', () => {
     expect(def('cam.povBobM')).toBe(ARENA.POV_BOB_M);
     expect(def('cam.povLookDegS')).toBe(ARENA.POV_LOOK_DEG_S);
     expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(1);   // owner 2026-12-01: "Turn on, then add arms" (was 0: 2026-11-24, OFF until measured)
-    expect(def('arena.physicsArms')).toBe(ARENA.ARENA_PHYSICS_ARMS);
+    expect(def('arena.physicsArms')).toBe(ARENA.ARENA_PHYSICS_ARMS); expect(ARENA.ARENA_PHYSICS_ARMS).toBe(2);   // owner 2026-12-01, round 2: "Ball-only arms (2)" (was 0)
     expect(def('arena.looseBallFair')).toBe(ARENA.ARENA_LOOSE_BALL_FAIR);
     expect(def('arena.floorGather')).toBe(ARENA.ARENA_FLOOR_GATHER); expect(ARENA.ARENA_FLOOR_GATHER).toBe(1);   // phase 4: a bug fix, ON   // lane arena-calls (owner 2026-12-01 "then add arms"): ON only on the measured bar
     expect(def('arena.dunks')).toBe(ARENA.ARENA_DUNKS); expect(def('arena.dunkJumpVy')).toBe(ARENA.DUNK_JUMP_VY);
@@ -503,10 +504,10 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS); expect(ARENA.ARENA_TEAM_RINGS).toBe(1);   // owner 2026-12-01
     expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1); expect(ARENA.ARENA_SET_V1).toBe(1);   // owner 2026-12-01 ON; its off value is the look before (arenaCourt mounts nothing)
     // lane/depth-world (the depth pass, phases 7-8): every new look knob ships OFF, its off value today's look
-    expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(0);
-    expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(0);
-    expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(0);
-    expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0);
+    expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(3);   // owner 2026-12-01, round 2: "Links (cliffs and palms)" (was 0)
+    expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(1);   // owner 2026-12-01, round 2: "Turn it on" (was 0)
+    expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(0);   // owner 2026-12-01, round 2: not answered, stays OFF
+    expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
     // depth-light (depth pass, lane L): every switch ships at today's look until the bar of docs/DEPTH-PASS-AUDIT.md section 4 says otherwise

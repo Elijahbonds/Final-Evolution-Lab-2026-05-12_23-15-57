@@ -10,22 +10,42 @@ import { hubSolids, probeRoute } from './hubSolids';
 import { STORY_GATE, storyRoute } from './storyDoor';
 import { BOAT_STOP, boatRoute } from './coastDoor';
 import { pieceY } from '@/lib/babylon/adventure/world/pieces';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 const scene = (): Scene => new Scene(new NullEngine());
 
-describe('venue.hubMidgroundV1 and look.zoneHaze: off is today', () => {
-  it('both ship OFF', () => { expect(HUB_MIDGROUND_V1).toBe(0); expect(ZONE_HAZE).toBe(0); });
+describe('venue.hubMidgroundV1 and look.zoneHaze: off is the look before', () => {
+  it('the planters ship OFF (owner 2026-12-01, round 2: not answered); the haze ships at half strength (round 2: "Half strength (0.5)"; was 0)', () => {
+    expect(HUB_MIDGROUND_V1).toBe(0); expect(ZONE_HAZE).toBe(0.5);
+  });
   it('off, the hub mount adds nothing: no mesh, no solid, no fog change', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.zoneHaze', 0);
+    try {
+      const s = scene(), root = new TransformNode('r', s), solids = hubSolids(v1Spots(), true), n = solids.length;
+      const meshes = s.meshes.length;
+      s.fogMode = Scene.FOGMODE_EXP2; s.fogDensity = HAZE_DENSITY.goldenHour;
+      expect(mountHubMidground(s, root, solids)).toBeNull();
+      expect(mountZoneHaze(s, 'venice')).toBeNull();
+      mountHubDepth(s, root, solids);
+      s.onBeforeRenderObservable.notifyObservers(s);
+      expect(s.meshes.length).toBe(meshes);
+      expect(solids.length).toBe(n);
+      expect(s.fogDensity).toBe(HAZE_DENSITY.goldenHour);
+    } finally { resetFeelOverride('look.zoneHaze'); setFeelUser(false); }
+  });
+  it('at the shipped half strength the hub mount adds no mesh and no solid, thickens the rig\'s haze half-way once, and gives it back', () => {
     const s = scene(), root = new TransformNode('r', s), solids = hubSolids(v1Spots(), true), n = solids.length;
-    const meshes = s.meshes.length;
-    s.fogMode = Scene.FOGMODE_EXP2; s.fogDensity = HAZE_DENSITY.goldenHour;
-    expect(mountHubMidground(s, root, solids)).toBeNull();
-    expect(mountZoneHaze(s, 'venice')).toBeNull();
-    mountHubDepth(s, root, solids);
+    const meshes = s.meshes.length, base = HAZE_DENSITY.goldenHour;
+    s.fogMode = Scene.FOGMODE_EXP2; s.fogDensity = base;
+    const d = mountHubDepth(s, root, solids);
+    s.onBeforeRenderObservable.notifyObservers(s);
     s.onBeforeRenderObservable.notifyObservers(s);
     expect(s.meshes.length).toBe(meshes);
     expect(solids.length).toBe(n);
-    expect(s.fogDensity).toBe(HAZE_DENSITY.goldenHour);
+    expect(s.fogDensity).toBeCloseTo(zoneHazeDensity('venice', 0.5, base), 12);
+    expect(s.fogDensity).toBeGreaterThan(base); expect(s.fogDensity).toBeLessThan(zoneHazeDensity('venice', 1, base));
+    d.dispose();
+    expect(s.fogDensity).toBe(base);
   });
 });
 

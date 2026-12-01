@@ -44,7 +44,8 @@ describe('armChain: two bones from the shoulder to the physics hand', () => {
       for (const p of [c.shoulder, c.elbow, c.hand]) expect(Number.isFinite(p.x + p.y + p.z)).toBe(true);
     }
   });
-  it('ships OFF (measured: the arms meeting bodies double the fouls; the ball-only setting is the owner\'s feel test)', () => {
-    expect(C.ARENA_PHYSICS_ARMS).toBe(0);
+  it('ships at the ball-only setting (owner 2026-12-01, round 2: "Ball-only arms (2)"; was 0. Measured: the arms meeting bodies (1) double the fouls)', () => {
+    expect(C.ARENA_PHYSICS_ARMS).toBe(2);
+    expect(C.physicsArmsMode()).toBe(2);
   });
 });

@@ -49,8 +49,8 @@ describe('the knobs: three steps, each catalogue row as shipped, 0 = the screen 
       for (const v of [0, 1, 2]) { at(id, v); expect(read0()).toBe(v); }
     });
   }
-  it('the page-wide steps are the owner\'s call: neither knob ships at 2', () => {
-    expect(MENU_DEPTH_V1).toBeLessThan(2);
+  it('the page-wide steps are the owner\'s call: the menu ships at 2 by his pick (owner 2026-12-01, round 2: "Turn it on"; was 1)', () => {
+    expect(MENU_DEPTH_V1).toBe(2);
     expect(CARD_DEPTH_V1).toBeLessThan(2);
   });
 });

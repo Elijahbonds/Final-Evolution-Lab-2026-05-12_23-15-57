@@ -16,8 +16,9 @@ import { Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 
 export type HazeZone = 'venice' | 'coast';
-/** look.zoneHaze: 0 = the mood's haze (today exactly); 1 = the zone's own; between, a blend. */
-export const ZONE_HAZE = 0;
+/** look.zoneHaze: 0 = the mood's haze (the look before 2026-12-01 exactly); 1 = the zone's own; between, a blend.
+ *  0.5 (owner 2026-12-01, round 2, haze on hub and Coast: "Half strength (0.5)"; was 0). */
+export const ZONE_HAZE = 0.5;
 /** Where each zone's own haze has taken half a colour (m). 150 / 130 showed nothing in the first pictures (the Coast's island is
  *  ~60 m out, the hub's courts 40–70 m): at 110 / 80 the courts take 9–24 % and the island ~32 %, the play area under 3 % at 15 m. */
 export const ZONE_HALF_M: Readonly<Record<HazeZone, number>> = Object.freeze({ venice: 110, coast: 80 });

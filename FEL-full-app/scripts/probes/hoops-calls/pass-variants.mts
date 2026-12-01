@@ -42,7 +42,10 @@ function readPress(evs: Ev[]): { press: string | null; atMs: number | null } {
 const shapes: { name: string; evs: Ev[]; want: string }[] = [];
 for (const len of [50, 80, 110, 140]) shapes.push({ name: `tap, held ${len} ms`, evs: [{ at: 5, down: true }, { at: 5 + len, down: false }], want: 'tap' });
 for (const len of [220, 300, 600]) shapes.push({ name: `hold ${len} ms`, evs: [{ at: 5, down: true }, { at: 5 + len, down: false }], want: 'lob' });
-for (const gap of [90, 120, 150]) shapes.push({ name: `double tap, presses ${gap} ms apart`, evs: [{ at: 5, down: true }, { at: 5 + gap / 2, down: false }, { at: 5 + gap, down: true }, { at: 5 + gap + 60, down: false }], want: 'bounce' });
+// owner-calls-2 (owner 2026-12-01, round 2: the window 170 -> 120 ms): a second press inside the window is a bounce, one past it starts a
+// second pass (the first is a tap). What each should read follows the window (150 ms apart was a bounce at 170); 120 itself is left out: at the
+// exact edge the 60 Hz frame decides, either way.
+for (const gap of [60, 90, 100, 150, 200]) shapes.push({ name: `double tap, presses ${gap} ms apart`, evs: [{ at: 5, down: true }, { at: 5 + gap / 2, down: false }, { at: 5 + gap, down: true }, { at: 5 + gap + 60, down: false }], want: gap < PV.passDoubleTapMs() ? 'bounce' : 'tap' });
 shapes.push({ name: 'two taps 260 ms apart (two passes)', evs: [{ at: 5, down: true }, { at: 75, down: false }, { at: 265, down: true }, { at: 325, down: false }], want: 'tap' });
 console.log(`A. THE PRESS (LocalInputSource → PassGesture; hold ${PV.passLobHoldMs()} ms, double-tap window ${PV.passDoubleTapMs()} ms, 60 Hz frames)`);
 const pressRows = shapes.map((s) => { const r = readPress(s.evs); return { ...s, ...r, ok: r.press === s.want }; });

@@ -70,8 +70,9 @@ export const ARENA_PHYSICS_HANDS = 1;
  *  OFF (lane arena-calls, measured over ~380 possessions a side, scripts/probes/arena-calls/arms-rates.ts): 1 doubles the 1v1's fouls
  *  (9.6 -> 18.6 a hundred possessions, blocking fouls 2 -> 49), multiplies its knockdowns by five (1.6 -> 8.5) and the 3v3's steals by
  *  five (5.0 -> 24.8): the kinematic arms shove the bodies they meet. 2 keeps the fouls and steals where they were (1v1 10.5 / 6.8,
- *  3v3 steals 6.7) and adds blocks by contact (1v1 1.1 -> 4.7): the owner's feel test first. */
-export const ARENA_PHYSICS_ARMS = 0;
+ *  3v3 steals 6.7) and adds blocks by contact (1v1 1.1 -> 4.7): the owner's feel test first.
+ *  2 (owner 2026-12-01, round 2, physics arms: "Ball-only arms (2)"; was 0). */
+export const ARENA_PHYSICS_ARMS = 2;
 /** A loose ball on the floor can be gathered (lane arena-calls phase 4, the coordinator 2026-12-01: a bug fix, ON): a ball rolling or
  *  bouncing low (its bottom under 0.3 m off the feet's floor) within a hand's reach of the feet (0.55 m, the catch's own reach) is
  *  his, as a ball at the chest is. Before it, the catch needed the ball 0.3 m up or within 0.62 m of the chest, so a ball rolling on the
@@ -112,11 +113,13 @@ export const ARENA_SOCCER_APRON = 1;   // ON: the owner's palette call, 2026-12-
 export const ARENA_SET_V1 = 1;
 /** The depth pass, phase 7 (docs/DEPTH-PASS-AUDIT.md finding 5, arenaHorizon.ts): a horizon past the walls in all four sports, from
  *  a shipped baked backdrop (1 the stadium, 2 the coast and its far city, 3 the clifftop links), the ground running out to it, both under
- *  the mood's aerial haze. 0 = nothing past the walls (today's look exactly). Which picture is the owner's call. */
-export const ARENA_HORIZON_V1 = 0;
+ *  the mood's aerial haze. 0 = nothing past the walls (the look before 2026-12-01 exactly). Which picture is the owner's call:
+ *  3, the clifftop links (owner 2026-12-01, round 2, arena horizon: "Links (cliffs and palms)"; was 0). */
+export const ARENA_HORIZON_V1 = 3;
 /** The depth pass, phase 7: a see-through glass backboard with a painted frame and square, soccer goal nets as a real lattice,
- *  grass grain on the pitch and a grain on the court. 0 = the pale slab, the pale net panels, the flat floors (today exactly). */
-export const ARENA_MATERIALS_V1 = 0;
+ *  grass grain on the pitch and a grain on the court. 0 = the pale slab, the pale net panels, the flat floors (the look before
+ *  2026-12-01 exactly). ON (owner 2026-12-01, round 2, glass backboard, cord nets, grass grain: "Turn it on"; was 0). */
+export const ARENA_MATERIALS_V1 = 1;
 /** POV only: how much of a look away from the rim the shot forgives (1 = always at the rim, 0 = exactly where you look). */
 export const AIM_ASSIST = 0.8;
 
