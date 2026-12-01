@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-10-14",
   "probe": "scripts/probes/_perf-sweep.mts",
-  "profile": "390x844 portrait, DPR 3, isMobile/hasTouch (mobile tier, 780x1688 backing), SwiftShader, 4x CPU throttle, virtual time, a fake pad playing; ?perf=off (the content, not the governor). Worst frame of the run per metric. 2026-10-14 (lane/phone-perf): the drawCalls and textureMb of dunk, karate, threepoint and threevthree re-measured after the phone pass (the same profile through the esbuild static bundle, PAGE=, RASTER=4, SEED=7; only lowered); every other number is the 2026-10-06 sweep's. 2026-11-24 (lane/physics-arena, the look pass): physics_arena, physics_arena_3v3 and physics_arena_3pt measured on the same profile through the esbuild static page (scripts/probes/physics-arena/perf-round.sh: PAGE=, RASTER=4, SEED=7, ?perf=off, arena.setV1 0 as shipped), 3 rounds, portrait and landscape, the worst of each; physics_arena_soccer the same way (scripts/probes/physics-arena/perf-soccer.sh). 2026-11-25 (lane/physics-arena §9 slice 2): physics_arena_soccer_3v3 the same way (perf-soccer.sh with MODES=, arena.soccerApron 0 as shipped), 2 rounds upright and sideways, the worst of each. 2026-12-01 (lane/owner-calls, owner 2026-12-01: story.worldDressed ON, \"raise the budget\"): adventure-story drawCalls and activeMeshes re-measured with the World 1 dressing on — the worst dressed World 1 frame on record: real WebGL draws 82 and active meshes 52 (lane/look-world, 2026-11-24, scripts/probes/look-world/look-rig.mts, ?perf=off), above this lane's own 3 runs (scripts/probes/owner-calls/cost-rig.mts, the same profile, story@b05-rail: worst 73 / 65 / 65 draws, 28 / 28 / 17 active meshes). Budget = that peak with no headroom (the owner's raise, the smallest that fits); was 64 draws / 23 meshes. Its other three numbers are the 2026-10-14 sweep's.",
+  "profile": "390x844 portrait, DPR 3, isMobile/hasTouch (mobile tier, 780x1688 backing), SwiftShader, 4x CPU throttle, virtual time, a fake pad playing; ?perf=off (the content, not the governor). Worst frame of the run per metric. 2026-10-14 (lane/phone-perf): the drawCalls and textureMb of dunk, karate, threepoint and threevthree re-measured after the phone pass (the same profile through the esbuild static bundle, PAGE=, RASTER=4, SEED=7; only lowered); every other number is the 2026-10-06 sweep's. 2026-11-24 (lane/physics-arena, the look pass): physics_arena, physics_arena_3v3 and physics_arena_3pt measured on the same profile through the esbuild static page (scripts/probes/physics-arena/perf-round.sh: PAGE=, RASTER=4, SEED=7, ?perf=off, arena.setV1 0 as shipped), 3 rounds, portrait and landscape, the worst of each; physics_arena_soccer the same way (scripts/probes/physics-arena/perf-soccer.sh). 2026-11-25 (lane/physics-arena §9 slice 2): physics_arena_soccer_3v3 the same way (perf-soccer.sh with MODES=, arena.soccerApron 0 as shipped), 2 rounds upright and sideways, the worst of each. 2026-12-01 (lane/owner-calls, owner 2026-12-01: story.worldDressed ON, \"raise the budget\"): adventure-story drawCalls and activeMeshes re-measured with the World 1 dressing on — the worst dressed World 1 frame on record: real WebGL draws 82 and active meshes 52 (lane/look-world, 2026-11-24, scripts/probes/look-world/look-rig.mts, ?perf=off), above this lane's own 3 runs (scripts/probes/owner-calls/cost-rig.mts, the same profile, story@b05-rail: worst 73 / 65 / 65 draws, 28 / 28 / 17 active meshes). Budget = that peak with no headroom (the owner's raise, the smallest that fits); was 64 draws / 23 meshes. Re-measured the same day on the merged release (lane/owner-calls follow-up, RASTER 4, 3 runs, story.worldDressed 1 vs 0): the dressed World 1 worst frame is 86 real draws in all three runs (undressed 50), so drawCalls is 86. Its other three numbers are the 2026-10-14 sweep's.",
   "headroom": 1.2,
   "ceilingSource": "drawCalls / activeMeshes / textureMb: PerfMonitor MOBILE_BUDGET. skinnedBodies 16 and particles 1500: perf-guard (TUNED).",
   "ceiling": {
@@ -286,14 +286,14 @@
     },
     "adventure-story": {
       "measured": {
-        "drawCalls": 82,
+        "drawCalls": 86,
         "activeMeshes": 52,
         "skinnedBodies": 6,
         "textureMb": 100,
         "particles": 66
       },
       "budget": {
-        "drawCalls": 82,
+        "drawCalls": 86,
         "activeMeshes": 52,
         "skinnedBodies": 8,
         "textureMb": 120,
