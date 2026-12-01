@@ -263,7 +263,9 @@ describe('one paused layer (plan step 4a)', () => {
     session('absent');
     const held = splash('ready');
     expect(held).toContain('invisible');
-    expect(held.replace(' aria-hidden="true"', '').replace(' invisible', '')).toBe(visible);
+    // the line's own aria-hidden (owner-calls-2: a bare first-match replace took the start card's picture layer's aria-hidden instead,
+    // once ui.cardDepthV1 shipped at 2 and that layer stands before the line)
+    expect(held.replace('<span aria-hidden="true" class="flex min-h-[18px]', '<span class="flex min-h-[18px]').replace(' invisible', '')).toBe(visible);
     expect(readyLine({ body: 'absent', handsUp01: 0 })).toEqual({ text: RAISE_HANDS_LINE, ring: true, shown: false });
     expect(readyLine({ body: 'absent', handsUp01: 0.1 })!.shown).toBe(true);        // a hold running is seen
 

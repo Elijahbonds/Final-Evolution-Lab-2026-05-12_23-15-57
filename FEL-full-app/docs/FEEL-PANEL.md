@@ -1327,7 +1327,7 @@ production build per step, served side by side and taken in turn (`scripts/probe
 | Knob | Default | Restores the old behaviour at | What it does |
 |---|---|---|---|
 | `ui.menuDepthV1` | **2** (owner 2026-12-01, round 2, "Play list: picture behind the list": "Turn it on"; was 1, the measured flip, its own commit after the lane landed with every knob off) | 0 | Phase 9. **1:** each game row on the Play shelf carries its venue's picture under its icon, washed in the mode's colour (19 of the 34 rows: the venue pictures the page's own venue strip shows, and the hero's picture for Flight Night; the other 15 keep the tinted tile and are on the owner's art list), and the rows sit on the shipped raised surface (`--fel-elev-1`, `--fel-highlight`, `--fel-shadow-lift`). Only an open family draws its pictures. Phone tier (390 × 844, DPR 3, CPU 4×), 3 runs a side, sides taken in turn: /play first paint median 1368 ms at 0 against 1024 ms at 1 (the home page control 524 against 588 ms in the same runs: the noise is larger than any change); layout shift 0.0008 on both; a touch fling's frames p95 16.8 ms on both, frames over 50 ms 2-6 at 0 and 4-7 at 1 of ~430. **2 (ships off, the owner's look call):** and the tab's hero picture carries on behind the list (/play, Train, Profile), dimmed and blurred, drifting slower than the scroll on a scroll timeline (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice; drawn after mount, so it costs nothing at first paint): measured as clean as 1 (first paint median 1104 ms, frames p95 16.8 ms). (`lib/ui/depthScreens.ts`, `components/shell/{play-shelf,tab-page,menu-backdrop}.tsx`, `app/theme.css`) |
-| `ui.cardDepthV1` | **0** (ships off) | 0 | Phase 10. **1:** the start card's picture (the same drawn venue art) becomes its own layer with a vignette over it, so the title and panels sit above the place; the matchup and controls panels lifted with the shipped tokens (`--fel-highlight`, `--fel-shadow-pop`); the picture drifts slowly (a 22 s push-in and pan) only once READY is up, never while the game loads, and is still under reduced motion. The place loading card (Venice, the Coast, the arena) gets the same layers, held still. The results card's panel is lit from above (a faint sheen and the top highlight) with a deeper drop. Phone tier, 3 runs a side, time to READY: 1v1 median 51.0 s at 0 against 49.4 s at 1, tennis 22.4 against 21.9 s; layout shift unchanged (1v1 ~0.007, tennis ~0.02 on both). A first build that drifted the picture during the load cost tennis 27 % of its time to READY (22.2 to 28.3 s, 3 of 3 runs): hence still until READY. **Ships off:** clean, but at phone size the change is subtle on the loading cards and close to invisible on the results card (the panel fills the screen). **2 (the owner's look call):** the start card's picture is the venue's photograph where the repo ships one (`public/venues`: Venice for the hoops at Venice and the Venice place card, the tennis court, the skatepark, the slope, the surf break, the links, the ballpark, the stadium, the dojo); the clear visual gain of the phase. Not timed (a 100-180 KB picture loads during the game's load). (`lib/ui/depthScreens.ts`, `components/games/{boot-splash,place-loading-card}.tsx`, `components/games/end-screen/end-screen.tsx`, `app/theme.css`) |
+| `ui.cardDepthV1` | **2** (owner 2026-12-01, round 2: "Turn it on (after a speed check)"; was 0, shipped off; the speed check is in the owner-calls-2 section) | 0 | Phase 10. **1:** the start card's picture (the same drawn venue art) becomes its own layer with a vignette over it, so the title and panels sit above the place; the matchup and controls panels lifted with the shipped tokens (`--fel-highlight`, `--fel-shadow-pop`); the picture drifts slowly (a 22 s push-in and pan) only once READY is up, never while the game loads, and is still under reduced motion. The place loading card (Venice, the Coast, the arena) gets the same layers, held still. The results card's panel is lit from above (a faint sheen and the top highlight) with a deeper drop. Phone tier, 3 runs a side, time to READY: 1v1 median 51.0 s at 0 against 49.4 s at 1, tennis 22.4 against 21.9 s; layout shift unchanged (1v1 ~0.007, tennis ~0.02 on both). A first build that drifted the picture during the load cost tennis 27 % of its time to READY (22.2 to 28.3 s, 3 of 3 runs): hence still until READY. **Ships off:** clean, but at phone size the change is subtle on the loading cards and close to invisible on the results card (the panel fills the screen). **2 (the owner's look call):** the start card's picture is the venue's photograph where the repo ships one (`public/venues`: Venice for the hoops at Venice and the Venice place card, the tennis court, the skatepark, the slope, the surf break, the links, the ballpark, the stadium, the dojo); the clear visual gain of the phase. Not timed (a 100-180 KB picture loads during the game's load). (`lib/ui/depthScreens.ts`, `components/games/{boot-splash,place-loading-card}.tsx`, `components/games/end-screen/end-screen.tsx`, `app/theme.css`) |
 | `ui.courtHeaderName` | 1 | 0 | Handed over by lane V (2026-12-01). The hoops game header said "Venice Beach Court" on every court; Ones, Threes, Flight Night, Prove It and Downtown are built on the court picked (`?location=` or the remembered pick), and the header now names it (Venice still reads "Venice Beach Court"; every other mode prints its loader's venue as before). Read after mount, so the first paint is unchanged. Measured on one production build (`screens.mts --job=header`): 40 of 40 headers right across the five courts on 1v1, Blossom on 3-Point and tennis as the control, at 390 × 844, 1280 × 720 and the phone tier, 2 runs each (a third was cut by the hold's time limit); layout shift on Canopy, Blossom and Rooftop the same as on Venice, where the text does not change (phone 0.005-0.011, desktop 0.018-0.021). (`lib/ui/courtHeader.ts`, `components/games/game-shell.tsx`) |
 
 ## look-screens, 2026-11-24 (owner: "Let's do a pass where we improve how things look."; docs/LOOK-PASS-AUDIT.md lane A, phases A1–A3)
@@ -1920,3 +1920,55 @@ The switch flips are recorded in each knob's own row above (from → to). New he
   many seconds with a loose ball in the check, the check is set again from the same side (seed 1007: the longest check 5.4 s).
   0 = never (the stuck game, as before). `scripts/physics-arena-tests.ts` now asserts no 3v3 check lasts 15 s (with the fix off it
   fails on seed 1007: the mutation check).
+
+### The card photo's speed check (owner: "Turn it on (after a speed check)"): passed, `ui.cardDepthV1` 0 → 2
+
+Two production builds of this branch served side by side (`scripts/probes/owner-calls-2/hold.sh`, `walk.mts --job=card`): side 0 =
+card 0 (and menu 1), side 1 = card 2 (and menu 2; the menu knob does not reach a game page); everything else identical. Phone tier
+(390 × 844, DPR 3, touch, 4× CPU, SwiftShader), `?perf=off`, 3 runs a side, the sides taken in turn. Card = the start card's first
+frame; picture = its picture ready (the drawn art painted, or the photo decoded); READY = `[data-splash-phase="ready"]`; all from
+navigation start. Football is a second control: the gridiron ships no photo, so the knob draws the same picture there.
+
+| Mode | Side | Time to READY (s) | median | Card first frame (ms) | Picture ready (ms) | Layout shift |
+|---|---|---|---|---|---|---|
+| 1v1 (Venice photo at 2) | card 0 | 32.2 / 33.7 / 32.8 | 32.8 | 4167 / 4215 / 3510 | 11143 / 10624 / 9022 | 0.007 |
+| 1v1 | card 2 | 33.3 / 31.6 / 29.8 | 31.6 | 4090 / 3453 / 3713 | 9563 / 3681 / 3908 | 0.007 |
+| tennis (the owner's control; it has a photo too) | card 0 | 21.9 / 20.8 / 21.4 | 21.4 | 3976 / 3660 / 3613 | 6373 / 5784 / 5838 | 0.020 |
+| tennis | card 2 | 20.7 / 22.2 / 22.9 | 22.2 | 3899 / 4422 / 4160 | 5803 / 6558 / 6364 | 0.021 |
+| football (no photo: untouched) | card 0 | 25.1 / 24.5 / 27.4 | 25.1 | 3901 / 3665 / 3564 | 5894 / 5490 / 6321 | 0.019 |
+| football | card 2 | 27.4 / 25.7 / 27.5 | 27.4 | 3774 / 3854 / 3719 | 6375 / 6021 / 6128 | 0.019 |
+
+Read: time to READY moves -1.2 s on the 1v1 and +0.8 s on tennis, inside the control's own noise (football, which the knob cannot
+touch, moved +2.3 s between the same two builds). The card's first frame is the same (3.5–4.4 s on both). The picture is up sooner with
+the photo on the 1v1 (median 10.6 → 3.9 s: the drawn art is painted in the page at 4× CPU; the photo is a 100–180 kB file). Ships at 2.
+Pictures: lane scratch `owner-calls-2-card-before-after.jpg`, `owner-calls-2-play-before-after.jpg` (`ui.menuDepthV1` 1 → 2: the hero
+picture behind the list).
+
+### For the record: the arena's three picks and the zones' haze on a phone (the owner decided; measured after)
+
+The esbuild page (`scripts/probes/owner-calls-2/record.sh` inside `depth-world/hold.sh`; `_perf-sweep.mts`: 390 × 844 upright, DPR 3,
+the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7), 3 rounds, one gate hold each. **Before** = `arena.horizonV1` 0,
+`arena.materialsV1` 0, `arena.physicsArms` 0 (and `look.zoneHaze` 0 for the zones), set through the feel override; **after** = the
+shipped defaults (horizon 3 the links, materials 1, arms 2; haze 0.5). Load = to playing (s); p95 = the JS work a frame (ms).
+
+| Mode | Side | Load (s), rounds 1 / 2 / 3 | Frame p95 (ms), rounds 1 / 2 / 3 | p50 (ms) | Draws | Textures (MB) |
+|---|---|---|---|---|---|---|
+| tennis (control) | — | 18.6 / 20.9 / 17.5 | 47.5 / 65.9 / 51.1 | 24.5–28.0 | 63 | 52 |
+| arena 1v1 | before | 15.5 / 16.3 / 15.0 | 43.3 / 39.6 / 45.4 | 21.7–22.2 | 78 | 54 |
+| arena 1v1 | after | 15.8 / 16.3 / 16.2 | 52.4 / 41.8 / 47.0 | 23.4–24.6 | 78–80 | 59 |
+| arena 3v3 | before | 16.1 / 15.4 / 16.0 | 68.2 / 66.9 / 61.8 | 34.1–36.8 | 130–131 | 93 |
+| arena 3v3 | after | 16.8 / 16.7 / 16.9 | 66.1 / 69.6 / 69.8 | 35.7–37.1 | 131–132 | 98 |
+| arena soccer | before | 13.8 / 13.6 / 13.6 | 34.9 / 46.6 / 38.4 | 19.2–24.3 | 56 | 50 |
+| arena soccer | after | 13.9 / 13.9 / 13.4 | 36.3 / 43.3 / 36.9 | 19.9–20.6 | 57 | 56 |
+| Venice hub | haze 0 | 14.4 / 16.5 / 14.6 | 45.0 / 41.1 / 41.1 | 21.1–21.8 | 48 | 83 |
+| Venice hub | haze 0.5 | 15.6 / 15.6 / 16.1 | 55.8 / 47.5 / 50.1 | 22.5–24.5 | 48 | 83 |
+| Coast | haze 0 | 14.5 / 14.4 / 14.1 | 56.6 / 60.8 / 57.6 | 26.9–31.0 | 90–95 | 83 |
+| Coast | haze 0.5 | 14.0 / 14.5 / 14.8 | 66.8 / 62.6 / 58.9 | 29.5–31.7 | 90–95 | 83 |
+
+Read: the arena loads 0.0–0.9 s slower with the three on (the links photo and the grain are painted at load), +1 to +2 draws and +5 to
++6 MB of textures; its frame p95 moves -2 to +9 ms, inside the tennis control's own round-to-round spread (47–66 ms). The haze is one
+fog density (no mesh, no texture, no draw): the Coast is unchanged within the noise; the hub's p95 read higher in all three rounds
+(+6 to +11 ms), still inside the control's spread, and the "after" side always ran second in a round, so part of it may be the box's
+drift. Not a frame cost the change can have by construction; worth a look on a real phone. Pictures (the same seed and game-clock
+moment, upright): lane scratch `owner-calls-2-arena-before-after.jpg` (3v3: the links past the walls, the glass board with its painted
+square; soccer: the links and the cord nets).
