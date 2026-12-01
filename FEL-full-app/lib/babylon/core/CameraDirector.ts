@@ -291,7 +291,32 @@ const FRAMING_MIN_DISTANCE = 2.6;
  * this would silently stop being followed -- pass it normalised.
  */
 /** POLISH: the follow's orbit rate cap (rad/s) — ~0.29 m/frame at 8 m, a pan; the fitTwo bearing flip under the rim was 0.9 m/frame. */
-const MAX_BEARING_RATE = 2.2;
+export const MAX_BEARING_RATE = 2.2;
+/**
+ * CAM-2 (2026-10-21): the possession FLIP — an orbit round the subject on the ground plane, not a cut. Owner, Oct 20: "2k high is more
+ * my feel"; PM call: the flip is a short orbit. FLIP_SEC is UNMEASURED-TUNE (the 2K flip has not been frame-counted) — ESTIMATE [TUNE] —
+ * see CAM-2K-HIGH-SPEC. It is the shortest orbit that turns a full 180° without passing MAX_BEARING_RATE in any frame: π / 2.2 ≈ 1.43 s
+ * at full rate, plus FLIP_EASE_SEC for the ease in and the ease out (peak rate π / (1.6 − 0.15) ≈ 2.17 rad/s).
+ */
+export const FLIP_SEC = 1.6;
+/** CAM-2: the flip's ease in and ease out (s) — ESTIMATE [TUNE] — see CAM-2K-HIGH-SPEC. */
+export const FLIP_EASE_SEC = 0.15;
+/**
+ * Off-by-default switches (feel knobs, lib/feel-panel/knobs.ts), rebuilt 2026-11-20: the modes ask for the CAM-2 flip and the
+ * CAM-4 air hold only when these read on. 0 (the default) keeps the camera exactly as on main: a role change cuts / chases,
+ * and a dunk's flight is followed as before.
+ */
+export const CAM_FLIP_ON = 0;
+export const CAM_DUNK_HOLD_ON = 0;
+export function camFlipOn(): boolean { return feel('hoops.camFlipOn', CAM_FLIP_ON) >= 0.5; }
+export function camDunkHoldOn(): boolean { return feel('hoops.camDunkHoldOn', CAM_DUNK_HOLD_ON) >= 0.5; }
+/** A trapezoid orbit: share of the swing done at u (0..1) with an ease of r (share of the time) at each end. */
+function flipShare(u: number, r: number): number {
+  const k = clamp(u, 0, 1), e = clamp(r, 1e-3, 0.5), v = 1 / (1 - e);
+  if (k < e) return (v * k * k) / (2 * e);
+  if (k > 1 - e) return 1 - (v * (1 - k) * (1 - k)) / (2 * e);
+  return v * (k - e / 2);
+}
 const FOLLOW_VEL_MIN = 0.8;
 /** Clearance kept between the camera and whatever occludes it. */
 const OCCLUSION_MARGIN = 0.6;
@@ -789,7 +814,48 @@ export class CameraDirector {
     if (snap) this.camera.setTarget(subject.add(new Vector3(0, p.targetHeight, 0)));
   }
 
+  // ── POSSESSION FLIP (CAM-2, 2026-10-21) ──
+  // A role change (offense <-> defense) puts the follow's wanted seat on the other side of the subject. snapTo cut there; the
+  // follow alone chased the half-turn at whatever the lag's fraction gave it. `flip()` makes it one deliberate orbit: one way
+  // round (the bearing never turns back), on a FLIP_SEC schedule, never faster than MAX_BEARING_RATE in any frame. Radius and
+  // height ride the same schedule (not the follow lag, whose catch-up closed a 4 m radius gap at 0.7 m in the first frame), so
+  // the camera's path is one continuous spiral.
+  private flipState: { t: number; dur: number; sign: number; done: number; share: number } | null = null;
+  /** An orbit is running. */
+  get flipping(): boolean { return this.flipState !== null; }
+
+  // ── DUNK AIR HOLD (CAM-4, 2026-10-22, CAM-2K-HIGH-SPEC) ──
+  // From takeoff to feet-down a hoops dunk keeps ONE framing. The fitTwo bearing runs from the rim through the dunker, and the
+  // flight carries the dunker to the iron and drops them under it, so that bearing swung with the drop: measured headless on
+  // `hoops` and `team`, any takeoff off the rim's centre line turned the camera 35–41° round the dunker during the flight. A
+  // possession flip asked mid-flight would have started its orbit in the air too. `holdAir(true)` keeps the camera's bearing on
+  // the dunker where it was at takeoff and pauses any flip, asked before or during the flight, until `holdAir(false)` (feet-down).
+  // Distance, height and aim keep their normal follow, so the rim, the ball and the hands stay framed. Framing only: no new
+  // feel number (ESTIMATE [TUNE] — see CAM-2K-HIGH-SPEC; the hold adds no distance, height or timing value).
+  private airHold = false;
+  private airBack: Vector3 | null = null;
+  private flipOnLand: number | null = null;
+  /** Hold the dunk's framing (true at takeoff) or let it go (false at feet-down; a deferred flip starts then). */
+  holdAir(on: boolean): void { this.airHold = on; if (!on) this.airBack = null; }
+  /** The dunk's air hold is on. */
+  get airHeld(): boolean { return this.airHold; }
+  /** A flip was asked during the air hold and starts at feet-down. */
+  get flipPending(): boolean { return this.flipOnLand !== null; }
+  /**
+   * Orbit to the new framing instead of cutting. Falls back to snapTo (and returns false) when the camera is within the framing
+   * minimum of the subject on the ground — the bodies moved under it, so there is no seat to orbit from.
+   */
+  flip(subject: Vector3, objective: Vector3 | null, durationS = FLIP_SEC): boolean {
+    if (this.airHold) { this.flipOnLand = durationS; return true; }   // CAM-4: no flip in the air — it waits for feet-down
+    const r = Math.hypot(this.camera.position.x - subject.x, this.camera.position.z - subject.z);
+    if (this.mode !== 'follow' || r < FRAMING_MIN_DISTANCE || !(durationS > 0)) { this.snapTo(subject, objective); return false; }
+    this.flipState = { t: 0, dur: durationS, sign: 0, done: 0, share: 0 };
+    return true;
+  }
+
   snapTo(subject: Vector3, objective: Vector3 | null): void {
+    this.flipState = null;   // a cut ends any orbit
+    this.flipOnLand = null; this.airBack = null;   // CAM-4: …and any orbit waiting for feet-down; a held bearing is re-taken from the cut
     if (this.highActive && this.mode === 'follow') {   // lane/hoops-cam: the high view's court never changes, so a reset GLIDES (the
       // truck's spring) once the view is up, unless the new spots are off screen from where it is; its first frame (or the switch from
       // the follow) lands on the want at once
@@ -916,6 +982,8 @@ export class CameraDirector {
       if (this.highWas) { this.highWas = false; this.highS = null; this.snapTo(subject, objective); return; }
     }
 
+    // CAM-4: feet-down — the flip asked in the air starts now, from this frame's subject and objective
+    if (this.flipOnLand !== null && !this.airHold) { const d = this.flipOnLand; this.flipOnLand = null; this.flip(subject, objective, d); }
     const cfg = this.effCfg();
     let back: Vector3;
     if (cfg.fitTwo && objective) {
@@ -933,6 +1001,13 @@ export class CameraDirector {
 
     const yaw = this.rearView ? Math.PI : this.lookYaw;   // LOOK BACK overrides the R-stick orbit while L3 is held
     if (yaw !== 0) back = rotateY(back, -yaw);   // R-stick orbit around the subject (measured: −yaw turns the view right)
+    if (this.airHold) {   // CAM-4: the takeoff's bearing, held to feet-down (taken from where the camera IS, so the hold itself moves nothing)
+      if (!this.airBack) {
+        const b = this.camera.position.subtract(subject); b.y = 0;
+        this.airBack = b.lengthSquared() > 1e-4 ? b.normalize() : back.clone();
+      }
+      back = this.airBack.clone();
+    }
 
     const separation = cfg.fitTwo && objective ? Vector3.Distance(subject, objective) : 0;
     // E26: cap the separation pull-back — uncapped, a full-court 3v3
@@ -988,7 +1063,35 @@ export class CameraDirector {
     // still settling) runs faster than settling in, which is what a broadcast operator does.
     const lag = this.followLag(cfg.lag, Vector3.Distance(finalPos, this.camera.position), tgtR > curR + 0.3 || this.lookLive);   // a live R look is a catch-up, never a settle (DUNK-LOOK-F04)
     let next: Vector3;
-    if (curR > 0.01 && tgtR > 0.01) {
+    const fl = this.airHold ? null : this.flipState;   // CAM-4: an orbit under way pauses in the air (its clock too) and resumes at feet-down
+    if (fl && curR > 0.01 && tgtR > 0.01) {
+      // CAM-2 FLIP: the bearing runs the orbit's schedule, one way round; the remaining turn is re-read each frame (the subject
+      // keeps moving), so the schedule tracks the live seat and still lands on it. Taken before the lag's direction lerp, which
+      // at an exact half-turn averages two opposite bearings to nothing and would walk the chord through the subject.
+      const cx = curX / curR, cz = curZ / curR, tx = tgtX / tgtR, tz = tgtZ / tgtR;
+      const frameDt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
+      const raw = Math.atan2(cx * tz - cz * tx, cx * tx + cz * tz);
+      if (fl.sign === 0) fl.sign = raw < 0 ? -1 : 1;
+      let left = fl.sign * raw;
+      if (left < -0.5) left += Math.PI * 2;   // the seat is still ahead, the way this orbit turns
+      left = Math.max(0, left);                // a hair past it: arrived
+      fl.t += frameDt;
+      const want = (fl.done + left) * flipShare(fl.t / fl.dur, FLIP_EASE_SEC / fl.dur);
+      const step = clamp(want - fl.done, 0, Math.min(left, MAX_BEARING_RATE * frameDt));
+      fl.done += step;
+      const a = fl.sign * step, ca = Math.cos(a), sa = Math.sin(a);
+      // radius and height: this frame's share of what is left of the schedule
+      const share = flipShare(fl.t / fl.dur, FLIP_EASE_SEC / fl.dur);
+      const k = fl.share >= 1 ? 1 : clamp((share - fl.share) / (1 - fl.share), 0, 1);
+      fl.share = share;
+      const r = curR + (tgtR - curR) * k;
+      next = new Vector3(
+        subject.x + (cx * ca - cz * sa) * r,
+        this.camera.position.y + (finalPos.y - this.camera.position.y) * k,
+        subject.z + (cx * sa + cz * ca) * r,
+      );
+      if ((fl.t >= fl.dur && left - step < 0.01) || fl.t > fl.dur * 2) this.flipState = null;   // landed (or overdue: the follow's own slew takes over)
+    } else if (curR > 0.01 && tgtR > 0.01) {
       let dx = (curX / curR) + ((tgtX / tgtR) - (curX / curR)) * lag;
       let dz = (curZ / curR) + ((tgtZ / tgtR) - (curZ / curR)) * lag;
       const dLen = Math.hypot(dx, dz);

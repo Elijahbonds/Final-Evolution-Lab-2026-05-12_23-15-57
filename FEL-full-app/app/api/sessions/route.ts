@@ -27,7 +27,8 @@ import { canonicalModeKey } from '@/lib/game-data';
 import { isExpired } from '@/lib/arena-reclaim';
 import { readMusicAttempt, musicAttemptScore, claimMusicSessionPay, MUSIC_SESSION_PAID } from '@/lib/arena-music';
 import { checkRunScore, checkUnruledScore } from '@/lib/sessions/modeScoreRules';
-import { ARENA_XP_ONLY, isArenaSession, rebuildArenaScore } from '@/lib/sessions/arenaScore';
+import { ARENA_XP_ONLY, arenaRunUnpaid, isArenaSession, rebuildArenaScore, seasonXpAllowed } from '@/lib/sessions/arenaScore';
+import { isArenaXpEnabled } from '@/lib/flags';
 import {
   RUN_STATUS, RunClosedError, claimRun, closeRun, fileGrants, findRun, readRunId, replayOf, runWalletKey, sessionLcKey, settleGrant,
   storePaidResult, storedResult, type StoredResult,
@@ -249,7 +250,12 @@ export async function POST(req: Request) {
     // (`stats.arena`, lib/sessions/arenaScore.ts) on the server's duration. An impossible log — or a sent score that is not the
     // rebuilt one — is SCORE_INVALID with the rule it broke; the rebuilt score is what the mode's rules below then check, and the
     // rebuilt board decides the win.
-    const arenaGame = isArenaSession(run.mode)
+    // SHIP-FIX-1 F1 (Cyber SHIP-2026-11-30): the server's arena XP switch (lib/flags.ts ARENA_XP_ENABLED, default OFF), read
+    // before the rebuild. Off, an arena run is not rebuilt and is recorded unpaid (NO_RULES) below: fail closed, even for a
+    // run started while it was on.
+    const arenaXpOn = isArenaXpEnabled();
+    const arenaOff = arenaRunUnpaid(run.mode, arenaXpOn);
+    const arenaGame = isArenaSession(run.mode) && !arenaOff
       ? rebuildArenaScore(run.mode, (body?.stats as { arena?: unknown } | null | undefined)?.arena, { durationMs, sentScore: body?.score, sentOpponent: body?.opponentScore })
       : null;
     if (arenaGame && !arenaGame.ok) {
@@ -273,7 +279,7 @@ export async function POST(req: Request) {
       return send(await refuse(userId, mode, bad.reason, 422, { detail: bad.detail, limit: bad.limit }, { id: run.id, close: 'rejected', score: rawScore, durationMs }));
     }
     const score = check.ok ? check.score : (unruled as { ok: true; score: number }).score;
-    const noRules = !check.ok;
+    const noRules = !check.ok || arenaOff;   // SHIP-FIX-1 F1: an arena run with the server switch off is NO_RULES
     // lane/dance-extras-2 (owner 2026-10-24): a FREE DANCE run (the Cypher with its judge off) has no score, so a free-dance post
     // with one is never recorded as a scored run — refused here, like every other impossible score. One with score 0 is recorded
     // unpaid below (lib/session-payout.ts isFreeDanceSession).
@@ -574,8 +580,11 @@ export async function POST(req: Request) {
         // announcements go out after the commit (bookSeasonTierUps / emitMasteryUps). ---
         // (a floor-only run adds neither — the owner's played floor is XP, a shard and the streak day)
         // (IMPROVE 2026-10-06: with this run's row, so the daily goals it completes feed the pass's questsDone)
-        const season = floorOnly ? null : await addSeasonXp({ userId, mode, score: paidScore, won, sessionId: sid ?? null }, { db: tx, deferTierRewards: true });
-        if (!floorOnly) await settleGrant(tx, { userId, runId: run.id, grantType: 'season_xp', amount: season?.gained ?? 0, ...(season ? {} : { metadata: { noActiveSeason: true } }) });
+        // SHIP-FIX-1 F2 (Cyber SHIP-2026-11-30): season tier-ups book Lab Credits, so an arena run adds no season XP while the
+        // server's arena XP switch is off (its grant row is settled at 0, marked arenaXpOff)
+        const seasonOk = seasonXpAllowed(run.mode, arenaXpOn);
+        const season = floorOnly || !seasonOk ? null : await addSeasonXp({ userId, mode, score: paidScore, won, sessionId: sid ?? null }, { db: tx, deferTierRewards: true });
+        if (!floorOnly) await settleGrant(tx, { userId, runId: run.id, grantType: 'season_xp', amount: season?.gained ?? 0, ...(season ? {} : { metadata: seasonOk ? { noActiveSeason: true } : { arenaXpOff: true } }) });
         const mastery = floorOnly ? null : await recordMastery(userId, { mode, score: paidScore, won, hits, misses, maxCombo }, { db: tx, emit: false });
 
         const after = prqScore(updated as any);

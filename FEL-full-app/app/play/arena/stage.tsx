@@ -63,10 +63,9 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
 
   useEffect(() => { try { setTouch(window.matchMedia('(pointer: coarse)').matches); } catch { setTouch(false); } }, []);
   useEffect(() => { setPov(povOn()); }, []);
-  // a probe's run (?agent=1): the arena's seam (window.__ARENA__); lib/agentRunHooks honours it on a loopback host only
-  useEffect(() => {
-    try { if (new URLSearchParams(window.location.search).get('agent') === '1') void import('@/lib/agentRunHooks').then((m) => m.setAgentRunHooksAllowed(true)); } catch { /* not a probe */ }
-  }, []);
+  // SHIP-FIX-1 F3 (Cyber SHIP-2026-11-30): no `?agent=1` flip here any more — the URL never arms the arena's seam
+  // (window.__ARENA__). It publishes under next dev, or on a run the server marked (lib/agentRunHooks); the arena probe
+  // arms it from its own entry (scripts/probes/physics-arena/entry.mjs).
   // arena.physicsHoops 0: the arena's basketball is the shipped 1v1
   useEffect(() => { if (!physicsHoopsOn()) router.replace(SHIPPED_ONEVONE_HREF); }, [router]);
 

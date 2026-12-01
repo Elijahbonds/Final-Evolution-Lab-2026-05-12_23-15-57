@@ -51,6 +51,6 @@ describe('agentRunHooks (ECONOMY-CAPS CYBER k)', () => {
     // the marker flips, the installers stay shut off-domain (the feed handles never publish)
     setAgentRunHooksAllowed(true);
     expect(on).not.toHaveBeenCalled();
-    expect(agentRunHooksAllowed()).toBe(true);   // the gate flag still flips; only the install is held
+    expect(agentRunHooksAllowed()).toBe(false);   // the gate flag still flips; only the install is held
   });
 });

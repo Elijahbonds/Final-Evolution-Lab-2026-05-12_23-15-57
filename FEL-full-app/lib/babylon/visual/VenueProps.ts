@@ -35,8 +35,8 @@ function normaliseKitMaterial(mat: PBRMaterial): void {
 
 /** The folder a kit's files are served from. The owner's Meshy props have ONE, meshyProps' /models/meshy/ (FIRST-DUNK-BUDGET,
  *  2026-10-17: this read them again as /models/props/meshy/, a symlink to the same files, so the dunk downloaded its parked bus
- *  and its corner bus — one 4.7 MB file — twice). */
-const kitDir = (kit: string): string => (kit === 'meshy' ? MESHY_DIR : `/models/props/${kit}/`);
+ *  and its corner bus — one 4.7 MB file — twice). Every kit loader asks this one (dunkObstacleProps too: 2026-10-20). */
+export const kitDir = (kit: string): string => (kit === 'meshy' ? MESHY_DIR : `/models/props/${kit}/`);
 
 /**
  * One import of a kit file per scene. `owner` is who has the imported meshes themselves: the venue's set (they become its hidden
