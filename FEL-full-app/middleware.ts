@@ -123,9 +123,20 @@ export function rejectedSpelling(pathname: string): RejectedSpelling | null {
 
 /**
  * Open with no session. Middleware must never send these to /login.
- * /links is the Instagram bio page. /elijah redirects there; /books redirects to /press (the book shop).
+ * /links is the Instagram bio page. /elijah redirects there; /books redirects to /press (the book shop), and so does /book.
  */
-export const PUBLIC_ROUTE_ALLOWLIST = ['/links', '/books', '/elijah'] as const;
+export const PUBLIC_ROUTE_ALLOWLIST = ['/links', '/books', '/book', '/elijah'] as const;
+
+/**
+ * L-404 (FE PM, Dec 1 2026): /book had no page and 404'd. Like /books (app/books/route.ts), it opens Final Evolution
+ * Press (/press), the book shop, with the same temporary 307 and no session. /founders and /studio are not touched here.
+ */
+export const BOOK_REDIRECT_TARGET = '/press';
+
+export function isBookRedirect(pathname: string): boolean {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return path === '/book';
+}
 
 export function isPublicRoute(pathname: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
@@ -206,6 +217,7 @@ export function middleware(request: NextRequest) {
   // G1(a) (Cyber A5): the flag-on pass-through for an encoded slash inside the vendored folder's spelling is gone; every
   // rejected spelling is the one vendor 404 (empty, no-store, nosniff).
   if (rejectedSpelling(pathname)) return vendorNotFound();
+  if (isBookRedirect(pathname)) return NextResponse.redirect(new URL(BOOK_REDIRECT_TARGET, request.url), 307);
   if (isPublicRoute(pathname)) {
     return NextResponse.next();
   }
@@ -236,7 +248,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/links', '/books', '/elijah', '/screen', '/screen/:path*', '/play/mirror/assess', '/play/mirror/assess/:path*',
+    '/links', '/books', '/book', '/elijah', '/screen', '/screen/:path*', '/play/mirror/assess', '/play/mirror/assess/:path*',
     // BINJGB-SHELF-1: the shelf routes (G2 policy) and its static files (G10 flag-off 404). No /play/gb-local (OQ-6).
     '/play/gb-shelf', '/play/gb-shelf/:path*', '/vendor/binjgb/:path*', '/gb-shelf/:path*',
     // G1(b): any raw path holding a '%'. The matcher is tested against the RAW pathname (next-server resolve-routes:
