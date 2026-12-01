@@ -592,3 +592,103 @@ a local throwaway database (never prod) — a forged log refused, a legit win pa
   streak either, so it never uses up the streak LC another game would pay that day.
 - `assumption:` the keys are catalogue keys for the session routes only (`session-payout.isCatalogueMode`); they are not
   `MODE_INFO` rows, so no list, venue, first-game pick, challenge or staked Arena offers them. History shows them by their key.
+
+## owner 2026-11-25: the go for the Sanctuary (relayed by the coordinator)
+
+The owner, verbatim: **"Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster
+partner experience."** This is the owner's **go for the Sanctuary**, which was on hold ("don't start Kaelor or the Sanctuary without
+the owner's go"). Work is on `lane/sanctuary` (`docs/SANCTUARY-PLAN.md`).
+
+- **"Chao gardens" is a feel benchmark only**, as every benchmark game here is (`docs/world-concepts/README.md` §5: "Chao Garden is
+  already renamed the Sanctuary"). Taken: a cozy home garden where partners live, wander and react to you; feeding, petting, play and
+  training; care that visibly shapes growth; small cosmetic exhibitions; an attachment loop. **Nothing copied:** no names, creature
+  designs, art, UI, sounds, item names or exact mechanics. Built on our own partner system.
+- `assumption:` (lane/sanctuary) the go covers **the Sanctuary only**. Kaelor, the six named companions and the cast stay proposals;
+  the garden uses the three existing species and placeholder names, each flagged.
+- `assumption:` (lane/sanctuary) the garden is a **new unlisted page** (`/play/sanctuary`, noindex, in no mode list), ON when measured
+  clean; its doors from Play, the story, the Coast and the picker wait for the owner's OK to list it.
+- Owner calls that ship OFF until answered (the plan's §6): names and words, the cast, palette (tints, accessories), and anything
+  touching progression or rewards (care training the partner's stats and stage, care raising the bond). Nothing in the garden is
+  random or paid, and it pays no XP or currency. **No schema change**: the garden's state is story flags in the Adventure save.
+- The owner added (2026-11-25), verbatim, relayed by the coordinator: **"Look at Sonic Adventure battle 2- how they had the heaven and
+  hell and chaos chaos. We could plan something similar."** Planned as slices 8–10 of `docs/SANCTUARY-PLAN.md` (§3.8–3.10), after
+  the core slices: an alignment axis of its own (Pole A, Neutral, Pole B — neutral placeholders; "Hero", "Dark" and "Chaos" are not
+  used), two themed gardens unlocked by raising a partner far toward a pole, rebirth as a deliberate step for a well-cared-for
+  partner, and a rare top form ("Apex form", a placeholder) earned only through long-term care. The idea and feel only; nothing
+  copied. Its pace is measured by a headless sim (about 63 days of daily care, about 139 for two visits a week, never for a neglected
+  partner). All of it ships OFF until the owner names it and says yes; rebirth changes the partner's stage, so it is the owner's.
+
+## owner 2026-12-01: the 50 open calls, answered on the card (relayed by the coordinator)
+
+The owner tapped an answer on every one of the 50 open calls. Each line is: the item, the owner's choice, and the switch where
+there is one. Carried out on `lane/owner-calls`. **Three picks went against the coordinator's recommendation**, marked
+**[against the recommendation]**: the owner's call stands; they are listed so nobody "corrects" them back.
+
+### Look
+- Smoother edges on phones: **turn it on**. `look.phoneAA` 0 → 1 (FXAA at every screen density, the `?aa=1` that was shown).
+- Coast sea: **turn it on**. `coast.oceanSurface` 0 → 1.
+- World 1 dressed look: **turn it on, and raise the story's phone budget** so the busy World 1 moments pass. `story.worldDressed` 0 → 1;
+  the story's row in `lib/babylon/config/mobileBudget.json` (`adventure-story`) re-measured dressed.
+- Story colours: **turn it on**. `story.gradeV2` 0 → 1.
+- Jersey fit: **use 6 mm**. `kit.layerGap` 0 → 0.006 m.
+- Blossom & Canopy ground: **turn it on**. `venue.locationGroundV1` (in PR #726, flipped once #726 lands).
+- Venice prop shadows: **turn it on**. `venue.propFootprints` (in PR #726, flipped once #726 lands).
+- Bodies lit and dark side: **turn it on** **[against the recommendation: keep off]**. `look.bodyFormLight` 0 → 0.3.
+- Softer phone sky: **turn it on**. `look.phoneSkySoft` 0 → 1.
+- Sharper court lines: **turn it on**. `venue.courtDetailV2` 0 → 1 (the `?lookon=courtdetail` that was shown).
+- Crowd variety: **turn it on**. `crowd.varietyV2` 0 → 1.
+- 3v3 high camera: **turn it on**. `hoops.threeVThreeCam` 0 → 1.
+- `/try` restyle: **turn it on**. `ui.firstRunCard` 0 → 1.
+- See-through buttons: **turn it on** **[against the recommendation: keep off]**. `ui.deckFadeOverBody` 1 (solid) → 0.5
+  (the opacity docs/LOOK-PASS-AUDIT.md phase A2 named; `assumption:` the card showed no number, so the plan's value is used).
+- Load the first dunk during the birth date: **turn it on**. `try.prefetchDunk` 0 → 1.
+
+### Basketball
+- Faster loading: **turn it on**. `perf.poseClipFast` 0 → 1 and `perf.onlookerClipsOnly` 0 → 1.
+- Rival shot IQ: **turn it on**. `hoops.aiShotIqOn` 0 → 1.
+- The roll man: **turn it on**. `hoops.screenerRollOn` 0 → 1 and `hoops.rollScoreOn` 0 → 1.
+- Pick-and-roll defence: **turn it on** **[against the recommendation: keep off]**. `hoops.pnrCoverageOn` 0 → 1.
+- Contact sounds: **turn it on**. `hoops.contactVoiceOn` 0 → 1.
+- Drive-by steal needs the hand: **turn it on**. `hoops.driveByHandOn` 0 → 1.
+- A shot cuts the spin's second half: **turn it on**. `hoops.spinShotCutsHalf` 0 → 1.
+- Pass controls: **yes, build it**: hold = lob, double-tap = bounce pass. Work for a hoops lane (not this one).
+- Rival make rate against tight defence: **"You can tune it"**: the agents may tune `hoops.aiTiming*Ms` from measurement, flagged
+  from → to as always. Work for a hoops lane.
+- Online 3v3, a friend passes and shoots: **turn it on, untested**. `net.remoteOffence` 0 → 1. The two-phone test has still not
+  been done; the owner chose to ship it before that test.
+
+### Physics Arena
+- Team rings: **turn it on**. `arena.teamRings` 0 → 1.
+- Physics hands: **turn on, then add arms**. `arena.physicsHands` 0 → 1; arms are the next arena step.
+- Fouls and knockdowns: **both on**. `arena.fouls` 0 → 1 and `arena.knockdowns` 0 → 1 (this overrides the 2026-11-24 answer d,
+  "stay OFF until the owner feel-tests them").
+- Arena XP: **turn it on**. The client knob `arena.xpOn` is already 1; the switch that pays is the server's `ARENA_XP_ENABLED`
+  (`lib/flags.ts`, SHIP-FIX-1), an environment value on the deployed server.
+- Soccer goal pace: **first to 3**. Work for the arena lane.
+- Soccer 3v3: **make lighter models (art)**. `arena.soccer3v3` **stays OFF** until lighter far-player models exist; the models go on
+  the art list (`docs/ART-PROMPTS.md`).
+- Arena set: **turn it on**. `arena.setV1` 0 → 1.
+- Soccer apron: **turn it on**. `arena.soccerApron` 0 → 1.
+- "POV-": **the first-person camera is right**. The cut-off message is closed: POV is the arena's first-person camera, as built.
+
+### Sanctuary
+- Names: **keep placeholders for now**.
+- Care makes partners stronger: **turn it on**.
+- Colours and accessories: **turn them on**.
+- A door / listing for `/play/sanctuary`: **add a door now**.
+- Top-form pace (about 9 weeks of daily play): **make it faster**.
+- Rebirth: **yes, build it**.
+(All Sanctuary work is the sanctuary lane's.)
+
+### Story, privacy, setup
+- Story names, words and chapters: **keep placeholders for now**. Kaelor and the companions stay proposals.
+- `/try` requests before the age answer: **fine as is**.
+- Venice "loses the player on arrival": **still happens (on live)**. Open bug for the Venice lane.
+- `PROD_DIRECT_URL` secret: **later** (deferred by the owner; the guarded database job still waits on it).
+- netd redeploy: **later** (deferred by the owner; the client keeps saying "Parties need a server update" where it must).
+
+### Art
+- All five art needs: **"Ask Grok to make it."** The stepping defence clips, the Sanctuary set, the story creatures and bosses and the
+  partner-picker card art, the players (faces, jersey and shorts folds, tee shoulder and sleeve), the worlds (env maps, a crowd with
+  moving arms, the arena set, the `/play` row artwork), plus lighter far-player models for soccer 3v3. The ready-to-paste prompts and
+  each one's exact technical spec are in `docs/ART-PROMPTS.md`. Original designs only; nothing is sent anywhere by an agent.

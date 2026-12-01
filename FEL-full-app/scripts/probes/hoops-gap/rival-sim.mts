@@ -42,6 +42,24 @@ const SEED = Number(arg('--seed', '7'));
 const REACT_MS = Number(process.env.REACT_MS ?? 220);
 const SAG_GAP_M = Number(process.env.SAG_GAP_M ?? 2.2);
 const OUT: Record<string, unknown> = {};
+// hoops-calls (owner 2026-12-01 "You can tune it"): SIGMA_SWEEP="45,55,71" reads the same shots (style, contest, range) at each timing
+// spread (ms, the hand) — a paired comparison: the shots do not depend on the hand, only their make does. Default off: output unchanged.
+const SWEEP = (process.env.SIGMA_SWEEP ?? '').split(',').map(Number).filter((x) => x > 0);
+const { isThree } = core;
+type Sit = { style: 'layup' | 'jumper'; contest: number; range: number; three: boolean };
+export function sweepRead(label: string, sits: Sit[], n: number) {
+  const rows = SWEEP.map((ms) => {
+    const mk = sits.map((s) => expectedMake(s.style, s.contest, s.range, ms / 1000, RB.skillShotOn()));
+    const pts = sits.map((s, i) => mk[i] * (s.style === 'layup' ? 2 : s.three ? 3 : 2));
+    const byStyle = (st: string) => { const ix = sits.map((s, i) => (s.style === st ? i : -1)).filter((i) => i >= 0); return ix.length ? +(100 * mean(ix.map((i) => mk[i]))).toFixed(1) : null; };
+    // the spread of the per-possession points (a shot ends every possession here, or 0): its standard error over n possessions
+    const perPoss = [...pts, ...Array(Math.max(0, n - pts.length)).fill(0)] as number[];
+    const m = mean(perPoss), sd = Math.sqrt(mean(perPoss.map((x) => (x - m) ** 2)));
+    return { ms, make: +(100 * mean(mk)).toFixed(1), jumper: byStyle('jumper'), layup: byStyle('layup'), ptsPerPoss: +m.toFixed(3), se: +(sd / Math.sqrt(n)).toFixed(3) };
+  });
+  for (const r of rows) console.log(`  sweep ${label} ${String(r.ms).padStart(3)} ms: make ${r.make}% (jumper ${r.jumper}, layup ${r.layup}) pts/poss ${r.ptsPerPoss} ±${r.se}`);
+  return rows;
+}
 
 const mkRng = (seed: number) => { let s = seed >>> 0; return () => { s += 0x6D2B79F5; let r = Math.imul(s ^ (s >>> 15), 1 | s); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
 const DT = 1 / 60;
@@ -61,6 +79,7 @@ function sim1v1(tier: string) {
   const poss: string[][] = []; const lens: number[] = []; const accels: number[] = [];
   const shots: Record<string, { n: number; pct: number[] }> = {};
   let steals = 0, blocks = 0, capped = 0;
+  const sits: Sit[] = [];
   const finishes: Record<string, number> = {};
   for (let p = 0; p < N; p++) {
     brain.reset();
@@ -129,6 +148,7 @@ function sim1v1(tier: string) {
         const range = Math.hypot(self.x - RIM_FLOOR.x, self.z - RIM_FLOOR.z);
         const key = style === 'layup' ? 'layup' : 'jumper';
         (shots[key] ??= { n: 0, pct: [] }).n++; shots[key].pct.push(rivalMake(range, one.contest, style, tier));
+        sits.push({ style: key, contest: one.contest, range, three: key === 'jumper' && isThree(self, RIM) });
         end = 'shot'; break;
       }
     }
@@ -145,6 +165,7 @@ function sim1v1(tier: string) {
     possSec: { med: +med(lens).toFixed(2), mean: +mean(lens).toFixed(2) },
     makePct: Object.fromEntries(Object.entries(shots).map(([k, s]) => [k, { n: s.n, pct: s.pct.length ? +(100 * mean(s.pct)).toFixed(1) : null }])),
     steals, blocks, capped, finishes, accelP99: +p99(accels).toFixed(1),
+    sweep: SWEEP.length ? sweepRead(`1v1-${tier}`, sits, N) : undefined,
   };
 }
 

@@ -42,6 +42,7 @@ import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER:
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
 import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder phase B
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
+import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
@@ -159,6 +160,9 @@ function GameShellInner({
   // venice-v1: a game opened from a Venice court leaves back to that court (lib/adventure/venice/hubReturn); else /play, as before
   const [leaveHref, setLeaveHref] = useState('/play');
   useEffect(() => { try { setLeaveHref(veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
+  // the court the game is built on (?location= or the remembered pick), read after mount so the server's header and the first paint match
+  const [court, setCourt] = useState('venice');
+  useEffect(() => { setCourt(readPickedCourt()); }, []);
   const searchParams = useSearchParams();
   const storyNodeId = searchParams.get('story');
   const signatureFlag = searchParams.get('signature');
@@ -745,7 +749,7 @@ function GameShellInner({
           </Link>
           <div className="min-w-0">
             <h1 className="fel-heading text-xl font-bold leading-none text-white">{title}</h1>
-            <p className="font-mono text-[12px] text-white/50">{venue}</p>
+            <p className="font-mono text-[12px] text-white/50">{headerVenue(mode, venue, court)}</p>
           </div>
           {/* BODY CONTROL, for every mode at once. It is an input device, not a mode feature — poseControl maps
               a body to the same FelInput a gamepad produces and emitToLive posts it to whichever bus is running,

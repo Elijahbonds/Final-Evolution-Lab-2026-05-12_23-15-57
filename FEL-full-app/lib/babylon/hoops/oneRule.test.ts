@@ -63,9 +63,10 @@ describe('(b) the rival\'s chase goes round a body (hoops.rivalChaseAroundBody, 
   });
 });
 
-describe('(c) the 3v3 drive-by must reach the ball (hoops.driveByHandOn, ships OFF: the owner\'s feel call)', () => {
-  it('off by default: the drive-by as before, wherever the ball is', () => {
-    expect(DRIVE_BY_HAND_ON).toBe(0);
+describe('(c) the 3v3 drive-by must reach the ball (hoops.driveByHandOn, ships ON: the owner\'s feel call, 2026-12-01)', () => {
+  it('on by default (owner 2026-12-01); off: the drive-by as before, wherever the ball is', () => {
+    expect(DRIVE_BY_HAND_ON).toBe(1);
+    setFeelOverride('hoops.driveByHandOn', 0);
     expect(driveByHandOk({ x: 0, z: 0 }, { x: 0.6, z: 0 }, { x: 1.6, z: 0, y: 0.5 })).toBe(true);
   });
   it('on: the poke\'s hand test — a ball on his far side, his body between, is not reached', () => {
@@ -78,9 +79,10 @@ describe('(c) the 3v3 drive-by must reach the ball (hoops.driveByHandOn, ships O
   });
 });
 
-describe('(d) a shot pressed mid-spin, one rule in both modes (hoops.spinShotCutsHalf, ships OFF: the owner\'s feel call)', () => {
-  it('off by default: never cuts', () => {
-    expect(SPIN_SHOT_CUTS_HALF).toBe(0); expect(spinShotCutsHalf()).toBe(false);
+describe('(d) a shot pressed mid-spin, one rule in both modes (hoops.spinShotCutsHalf, ships ON: the owner\'s feel call, 2026-12-01)', () => {
+  it('on by default (owner 2026-12-01); off: never cuts', () => {
+    expect(SPIN_SHOT_CUTS_HALF).toBe(1); expect(spinShotCutsHalf()).toBe(true);
+    setFeelOverride('hoops.spinShotCutsHalf', 0); expect(spinShotCutsHalf()).toBe(false);
     expect(spinCutNow(0.5, 0.6, true, false)).toBe(false);
   });
   it('on: a waiting press cuts from the half, never before, never a pivot', () => {

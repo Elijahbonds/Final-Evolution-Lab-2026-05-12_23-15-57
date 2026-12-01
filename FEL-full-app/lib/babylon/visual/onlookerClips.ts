@@ -15,7 +15,7 @@ import { OPPONENT_VARIANTS } from '../anim/opponentMotion';
 import { feel } from '../../feel-panel/feel';
 
 /** 1 = an onlooker builds only the clips it can play; 0 = every clip in scope, as before (shipped 0: FEEL-PANEL.md). */
-export const ONLOOKER_CLIPS_ONLY = 0;
+export const ONLOOKER_CLIPS_ONLY = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const onlookerClipsOnly = (): boolean => feel('perf.onlookerClipsOnly', ONLOOKER_CLIPS_ONLY) >= 0.5;
 
 /** What Onlookers asks its bodies to play. */

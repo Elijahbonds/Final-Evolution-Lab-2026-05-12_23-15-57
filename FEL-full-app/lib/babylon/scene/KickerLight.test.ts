@@ -71,6 +71,7 @@ describe('the kicker lights the players and nothing else', () => {
     expect(k.light.isEnabled()).toBe(false);
   });
   it('the rig mounts it per mood (colour and strength), and a player stays inside four lights', async () => {
+    vi.stubGlobal('window', { location: { search: '?look.bodyFormLight=0' } });   // the hemisphere itself (look.bodyFormLight 0, as before 2026-12-01)
     const s = new Scene(new NullEngine());
     const rig = mountLightRig(s, 'dojoWarm', 'desktop');
     expect(rig.kicker?.light.intensity).toBe(KICKER.dojoWarm.intensity);
@@ -80,6 +81,16 @@ describe('the kicker lights the players and nothing else', () => {
     (hero as unknown as { _resyncLightSources(): void })._resyncLightSources();
     const lights = hero.lightSources.map((l) => l.name).sort();
     expect(lights).toEqual(['fel_hemi', 'fel_kicker', 'fel_sun']);   // PBR's maxSimultaneousLights is 4
+    rig.dispose();
+  });
+  it('with look.bodyFormLight 0.3 (shipped since the owner\'s 2026-12-01 call) the bodies\' copy of the hemisphere stands in for it: still inside four lights', async () => {
+    const s = new Scene(new NullEngine());
+    const rig = mountLightRig(s, 'dojoWarm', 'desktop');
+    const hero = player(s);
+    await tick(s, 3);
+    hero.computeWorldMatrix(true);
+    (hero as unknown as { _resyncLightSources(): void })._resyncLightSources();
+    expect(hero.lightSources.map((l) => l.name).sort()).toEqual(['fel_body_hemi', 'fel_kicker', 'fel_sun']);
     rig.dispose();
   });
   it('?look=legacy mounts no kicker', () => {

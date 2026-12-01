@@ -56,6 +56,7 @@ const SHELL_EXEMPT_ROUTES: Record<string, string> = {
   // COAST & ISLANDS phase A (2026-11-18): the first open zone is a place to walk, like the Venice hub. It records no session and
   // pays nothing; its sports spots (phase D) will open their games' own pages, whose loaders mount their own GameShell.
   coast: 'the Coast & Islands zone: a place to walk, not a game; records no session (its sports spots will open their games, whose own GameShell records them)',
+  sanctuary: 'the Sanctuary, the partner\'s home garden: a place to walk and care for your partner, not a game; records no session, pays no XP or currency (docs/SANCTUARY-PLAN.md)',
   // PHYSICS ARENA (lane/physics-arena, owner 2026-11-23): a practice court where the sports play on real physics. It records no
   // session and pays nothing (its stage's resultSink is empty; docs/PHYSICS-ARENA-PLAN.md §2); its own stage shows the score and POV.
   arena: 'the Physics Arena: a practice place on real physics; records no session and pays nothing, so no GameShell',

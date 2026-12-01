@@ -96,7 +96,7 @@ const CARD_POSE_OF: Record<CrowdClipName, CardPose> = {
 // same height and the same shade. With the bodies that ship, each fan and each card gets its own height (standing a little
 // more than seated, whose hips must stay on the bench) and each fan its own shade (lighter or darker clothes and a slight warm
 // or cool cast, through the thin instance's colour). The idle is already staggered per fan (Seat.phase). 0 = as before.
-export const CROWD_VARIETY_V2 = 0;
+export const CROWD_VARIETY_V2 = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 /** Height spread, as a fraction either way: a standing fan or card, a seated one. */
 export const CROWD_HEIGHT_SPREAD = { standing: 0.07, seated: 0.025 } as const;
 /** A fan's or card's own number in 0..1 from where it stands (the seat layout is seeded, so it is the same every load). */

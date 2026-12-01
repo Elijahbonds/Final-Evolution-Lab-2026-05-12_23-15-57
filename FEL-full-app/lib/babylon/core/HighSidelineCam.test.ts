@@ -613,8 +613,8 @@ describe('phase 8: the lead and the off switches', () => {
   });
 });
 
-describe('phase 8: the high view for 3v3 (`hoops.threeVThreeCam`, ships 0: the owner\'s feel call)', () => {
-  it('ships OFF', () => { expect(THREEVTHREE_CAM).toBe(0); });
+describe('phase 8: the high view for 3v3 (`hoops.threeVThreeCam`, ships 1 since the owner\'s 2026-12-01 call)', () => {
+  it('ships ON (owner 2026-12-01)', () => { expect(THREEVTHREE_CAM).toBe(1); });
   it('the team frame: the play is the middle of all six, the points are every body feet then head in order (the hero first), the rim last', () => {
     const bodies = [{ x: 0, z: 6 }, { x: -4.8, z: 5.8 }, { x: 4.8, z: 5.8 }, { x: -1, z: 4 }, { x: 1, z: 4 }, { x: 0, z: 2 }];
     const fr = teamFrame(RIM, () => bodies, (b) => b)();
@@ -657,8 +657,8 @@ describe('phase 8: the high view for 3v3 (`hoops.threeVThreeCam`, ships 0: the o
     scene.dispose(); engine.dispose();
     return poses;
   }
-  it('0 (the default): the 3v3 follow camera exactly as it shipped (every frame equal to a director the view was never armed on)', () => {
-    const off = drive3(null, true), none = drive3(null, false);
+  it('0 (the default until 2026-12-01): the 3v3 follow camera exactly as it shipped (every frame equal to a director the view was never armed on)', () => {
+    const off = drive3(0, true), none = drive3(0, false);
     expect(off.length).toBe(none.length);
     off.forEach((f, i) => { expect(f.pos.x).toBeCloseTo(none[i].pos.x, 9); expect(f.pos.y).toBeCloseTo(none[i].pos.y, 9); expect(f.pos.z).toBeCloseTo(none[i].pos.z, 9); expect(Vector3.Dot(f.fwd, none[i].fwd)).toBeCloseTo(1, 9); });
   });

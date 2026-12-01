@@ -13,7 +13,7 @@ describe('story.gradeV2 (look pass C1)', () => {
   it('the knob ships off: its default is the shipped constant and 0 is today', () => {
     const k = FEEL_KNOB_BY_ID.get('story.gradeV2')!;
     expect(k.def).toBe(STORY_GRADE_V2);
-    expect(STORY_GRADE_V2).toBe(0);
+    expect(STORY_GRADE_V2).toBe(1);   // owner 2026-12-01: ON (docs/OWNER-DECISIONS.md)
     expect(k.min).toBe(0);
     expect(k.max).toBe(1);
   });

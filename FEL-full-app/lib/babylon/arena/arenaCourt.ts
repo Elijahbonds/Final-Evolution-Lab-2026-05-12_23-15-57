@@ -7,8 +7,10 @@
 import { Color3, DynamicTexture, Mesh, MeshBuilder, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import type { Scene } from '@babylonjs/core';
 import { ARC_M, ARENA_RIM, ARENA_RIM_RADIUS, NET, RIM_TUBE_R, armBox, boardBox, bracketBox, poleBox } from './hoopGeometry';
-import { arenaSetOn } from './arenaConfig';
+import { arenaHorizonPick, arenaMaterialsOn, arenaSetOn } from './arenaConfig';
 import { mountArenaSet } from './arenaSet';
+import { mountArenaHorizon } from './arenaHorizon';
+import { applyFloorDetailToMesh } from '../visual/groundTextures';
 
 /** The painted court (m): sidelines at ±HALF_W, the baseline under the glass, the half-court line. */
 export const LINES = Object.freeze({ halfW: 7.5, baselineZ: -2.2, midZ: 11.8, keyHalfW: 2.45, ftZ: 3.6, ftR: 1.8, cornerX: 6.6 });
@@ -95,14 +97,21 @@ export function mountArenaCourt(scene: Scene, o: { cage?: boolean } = {}): Arena
     mesh.position.set(b.centre.x, b.centre.y, b.centre.z); mesh.material = m; mesh.parent = root;
     return mesh;
   };
-  box('arena_board', boardBox(), pbr(scene, 'arena_glass', '#d8f3ff', 0.25, 0.1, 0.42));
-  // the shooter's square on the glass (a thin frame in front of the board)
+  // the depth pass, phase 7 (arena.materialsV1): the glass you see through, with a painted frame and square; 0 = the pale slab (today)
+  const glassOn = arenaMaterialsOn();
+  box('arena_board', boardBox(), glassOn ? glassMaterial(scene) : pbr(scene, 'arena_glass', '#d8f3ff', 0.25, 0.1, 0.42));
   const bb = boardBox();
-  const sq = MeshBuilder.CreateBox('arena_square', { width: 0.59, height: 0.45, depth: 0.004 }, scene);
-  sq.position.set(0, ARENA_RIM.y + 0.15 + 0.225, bb.centre.z + bb.half.z + 0.003);
-  const sqMat = new StandardMaterial('arena_square_mat', scene);
-  sqMat.emissiveColor = new Color3(1, 1, 1); sqMat.disableLighting = true; sqMat.wireframe = true;
-  sq.material = sqMat; sq.parent = root;
+  if (glassOn) paintBoard(scene, root, bb);
+  else {
+    // the shooter's square on the glass (a thin frame in front of the board)
+    const sq = MeshBuilder.CreateBox('arena_square', { width: 0.59, height: 0.45, depth: 0.004 }, scene);
+    sq.position.set(0, ARENA_RIM.y + 0.15 + 0.225, bb.centre.z + bb.half.z + 0.003);
+    const sqMat = new StandardMaterial('arena_square_mat', scene);
+    sqMat.emissiveColor = new Color3(1, 1, 1); sqMat.disableLighting = true; sqMat.wireframe = true;
+    sq.material = sqMat; sq.parent = root;
+  }
+  // and a grain on the court's floor (the shipped hard-court detail map), so the dark floor is a surface, not a fill
+  if (glassOn) applyFloorDetailToMesh(scene, ground, COURT_GRAIN, [w, l]);
   box('arena_bracket', bracketBox(), iron);
   const steel = pbr(scene, 'arena_pole_mat', '#3a4150', 0.08, 0.5);
   box('arena_pole', poleBox(), steel);
@@ -114,8 +123,52 @@ export function mountArenaCourt(scene: Scene, o: { cage?: boolean } = {}): Arena
   net.material = netMat; net.parent = root; net.isPickable = false;
 
   // the set round it (arena.setV1: the shipped streetball cage and an apron to the horizon; 0 = the court alone, as before)
-  const set = arenaSetOn() ? mountArenaSet(scene, o) : null;
-  return { root, dispose: () => { set?.dispose(); root.dispose(false, true); } };
+  const setOn = arenaSetOn();
+  const set = setOn ? mountArenaSet(scene, o) : null;
+  // the depth pass, phase 7 (arena.horizonV1): a place past the walls; 0 = nothing (today). The set's apron is the floor when it is on.
+  const horizon = mountArenaHorizon(scene, { x: cx, z: cz }, arenaHorizonPick(), { floor: !setOn });
+  return { root, dispose: () => { horizon?.dispose(); set?.dispose(); root.dispose(false, true); } };
+}
+
+/** The court floor's grain with arena.materialsV1 (groundTextures' hard-court preset: a light concrete multiply). */
+export const COURT_GRAIN = Object.freeze({ kind: 'concrete' as const, blend: 0.22 });
+/** The glass with arena.materialsV1: how much of the court shows through it, and its tint (the slab's own colour, kept). */
+export const GLASS = Object.freeze({ alpha: 0.16, roughness: 0.04, emissive: 0.03 });
+/** The paint on the glass (m): the border and the shooter's square (24 × 18 in, 2 in lines, its bottom on the ring's height). */
+export const BOARD_PAINT = Object.freeze({ border: 0.05, squareW: 0.59, squareH: 0.45, line: 0.05 });
+
+function glassMaterial(scene: Scene): PBRMaterial {
+  const m = pbr(scene, 'arena_glass', '#d8f3ff', GLASS.emissive, GLASS.roughness, GLASS.alpha);
+  m.backFaceCulling = false;   // the far face's reflection too: a pane, not a sheet
+  return m;
+}
+
+/** The border round the glass and the shooter's square, one merged mesh (one draw) a hair proud of the glass's face. */
+function paintBoard(scene: Scene, root: TransformNode, bb: { centre: { x: number; y: number; z: number }; half: { x: number; y: number; z: number } }): void {
+  const P = BOARD_PAINT, z = bb.centre.z + bb.half.z + 0.004, bars: Mesh[] = [];
+  const bar = (x: number, y: number, w: number, h: number, d = 0.008): void => {
+    const b = MeshBuilder.CreateBox('arena_board_paint_bar', { width: w, height: h, depth: d }, scene);
+    b.position.set(x, y, z); bars.push(b);
+  };
+  const { x: hx, y: hy } = bb.half, cxB = bb.centre.x, cyB = bb.centre.y;
+  // the border: round the edge of the glass, wrapping its thickness
+  const dEdge = bb.half.z * 2 + 0.012;
+  for (const s of [-1, 1]) {
+    const bt = MeshBuilder.CreateBox('arena_board_paint_bar', { width: hx * 2, height: P.border, depth: dEdge }, scene);
+    bt.position.set(cxB, cyB + s * (hy - P.border / 2), bb.centre.z); bars.push(bt);
+    const sd = MeshBuilder.CreateBox('arena_board_paint_bar', { width: P.border, height: hy * 2, depth: dEdge }, scene);
+    sd.position.set(cxB + s * (hx - P.border / 2), cyB, bb.centre.z); bars.push(sd);
+  }
+  // the square: its bottom line on the ring's height plus 0.15 (where today's wire square stands)
+  const sy0 = ARENA_RIM.y + 0.15, sy1 = sy0 + P.squareH;
+  bar(0, sy0 + P.line / 2, P.squareW, P.line);
+  bar(0, sy1 - P.line / 2, P.squareW, P.line);
+  for (const s of [-1, 1]) bar(s * (P.squareW / 2 - P.line / 2), (sy0 + sy1) / 2, P.line, P.squareH);
+  const merged = Mesh.MergeMeshes(bars, true, true);
+  if (!merged) return;
+  merged.name = 'arena_board_paint';
+  merged.material = pbr(scene, 'arena_board_paint_mat', '#e8f6ff', 0.45, 0.6);
+  merged.parent = root; merged.isPickable = false;
 }
 
 /** A point on the floor (for the camera's objective). */

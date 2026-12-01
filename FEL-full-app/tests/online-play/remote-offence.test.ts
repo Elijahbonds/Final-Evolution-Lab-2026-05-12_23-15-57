@@ -53,5 +53,5 @@ describe('the 3v3 wiring (net.remoteOffence)', () => {
   it('the presses are read once a frame, before the drive tick', () => {
     expect(src).toMatch(/readRemote\(\);[^\n]*\n\s+foeDriveTick\?\.\(/);
   });
-  it('ships off until a browser or two-phone check shows it (the lane report); 0 = the AI decides, as before', () => { expect(NET_REMOTE_OFFENCE).toBe(0); });
+  it('ships ON: the owner chose it untested (2026-12-01; the two-phone check is still not done); 0 = the AI decides, as before', () => { expect(NET_REMOTE_OFFENCE).toBe(1); });
 });
