@@ -717,3 +717,27 @@ there is one. Carried out on `lane/owner-calls`. **Three picks went against the 
   partner-picker card art, the players (faces, jersey and shorts folds, tee shoulder and sleeve), the worlds (env maps, a crowd with
   moving arms, the arena set, the `/play` row artwork), plus lighter far-player models for soccer 3v3. The ready-to-paste prompts and
   each one's exact technical spec are in `docs/ART-PROMPTS.md`. Original designs only; nothing is sent anywhere by an agent.
+
+## owner 2026-12-01, round 2: the second open-calls card (tapped 14:54–14:55 UTC; relayed by the coordinator)
+
+The owner tapped a second round of open calls. Each line is the item, the owner's choice, and the switch. Carried out on
+`lane/owner-calls-2`, except the 3v3 trim, which another lane does in the hoops 3v3 scene files.
+
+- **Physics arms:** "Ball-only arms (2)". `arena.physicsArms` 0 → 2 (the arms touch the ball only; setting 1, the arms also meeting
+  bodies, doubled the fouls).
+- **Arena horizon:** "Links (cliffs and palms)". `arena.horizonV1` 0 → 3.
+- **Glass backboard, cord nets, grass grain:** "Turn it on". `arena.materialsV1` 0 → 1.
+- **Start card uses the court's real photo:** "Turn it on (after a speed check)". `ui.cardDepthV1` → 2 only if time to READY and the
+  card's first paint stay within the tennis control's noise (phone tier, 3 runs a side). The result and the shipped value are in
+  `docs/FEEL-PANEL.md` (owner-calls-2).
+- **Play list: picture behind the list:** "Turn it on". `ui.menuDepthV1` 1 → 2.
+- **Pass variants (hold = lob, double tap = bounce):** "Try it, shorter double-tap (120 ms)". `hoops.passVariantsOn` 0 → 1 and
+  `hoops.passDoubleTapMs` 170 → 120. **The owner accepts that hold = lob replaces the hold pass fake.**
+- **ROOKIE rival:** "In between (75 ms)". `hoops.aiTimingRookieMs` 54 → 75 (it was 100 before the hoops-calls re-tune).
+- **Haze on the hub and the Coast:** "Half strength (0.5)". `look.zoneHaze` 0 → 0.5.
+- **3v3 over its phone draw row:** "Trim it back under the limit" (worst frame sideways 253 against the row's 208). Another lane's work.
+- **Sanctuary pace (11 weeks):** "Fine". No change.
+- **Sanctuary palette:** "Keep placeholder tints". No change.
+- **Venice corner:** "Top-left is good". No change. `assumption:` this is the sideways-phone panels in the top-left column
+  (`venue.veniceSidewaysPanels`, already 1).
+- **Hub planters:** **not answered.** `venue.hubMidgroundV1` **stays OFF** (0) until the owner answers.

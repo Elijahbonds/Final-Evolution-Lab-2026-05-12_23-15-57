@@ -33,12 +33,20 @@ import { floorDetailFor } from '../visual/groundTextures';
 const scene = (): Scene => new Scene(new NullEngine());
 const names = (s: Scene): string[] => s.meshes.map((m) => m.name);
 
-describe('arena.horizonV1 and arena.materialsV1: off is today', () => {
-  it('both ship OFF (palette and art-direction calls are the owner\'s)', () => {
-    expect(C.ARENA_HORIZON_V1).toBe(0);
-    expect(C.ARENA_MATERIALS_V1).toBe(0);
-    expect(C.arenaHorizonPick()).toBe(0);
-    expect(C.arenaMaterialsOn()).toBe(false);
+describe('arena.horizonV1 and arena.materialsV1: off is the look before, on is the owner\'s pick', () => {
+  it('both ship at the owner\'s picks (owner 2026-12-01, round 2: the links horizon, the materials ON; both were 0)', () => {
+    expect(C.ARENA_HORIZON_V1).toBe(3);
+    expect(C.ARENA_MATERIALS_V1).toBe(1);
+    expect(C.arenaHorizonPick()).toBe(3);
+    expect(C.arenaMaterialsOn()).toBe(true);
+  });
+  it('set to 0 by the knobs, both read off (the look before 2026-12-01)', () => {
+    setFeelUser(true); setFeelSession(null);
+    setFeelOverride('arena.horizonV1', 0); setFeelOverride('arena.materialsV1', 0);
+    try {
+      expect(C.arenaHorizonPick()).toBe(0);
+      expect(C.arenaMaterialsOn()).toBe(false);
+    } finally { resetFeelOverride('arena.horizonV1'); resetFeelOverride('arena.materialsV1'); setFeelUser(false); }
   });
   it('pick 0 (and anything not in the table) mounts nothing', () => {
     expect(horizonFor(0)).toBeNull();
@@ -48,18 +56,35 @@ describe('arena.horizonV1 and arena.materialsV1: off is today', () => {
     expect(mountArenaHorizon(s, { x: 0, z: 0 }, 0)).toBeNull();
     expect(s.meshes.length).toBe(before);
   });
-  it('the court and the pitch at the defaults draw today\'s meshes: the wire square, the pale panels, no horizon, no paint', () => {
+  it('the court and the pitch with both knobs at 0 draw the meshes before: the wire square, the pale panels, no horizon, no paint', () => {
+    setFeelUser(true); setFeelSession(null);
+    setFeelOverride('arena.horizonV1', 0); setFeelOverride('arena.materialsV1', 0);
+    try {
+      const s = scene();
+      mountArenaCourt(s);
+      const court = names(s);
+      expect(court).toContain('arena_square');
+      expect(court).not.toContain('arena_board_paint');
+      expect(court.some((n) => n.startsWith('arena_horizon'))).toBe(false);
+      const s2 = scene();
+      mountSoccerPitch(s2);
+      expect(names(s2).some((n) => n.startsWith('arena_horizon'))).toBe(false);
+      expect(s2.materials.some((m) => m.name === 'soccer_net_lattice_mat')).toBe(false);
+      expect(s2.materials.some((m) => m.name === 'soccer_net_north_mat')).toBe(true);
+    } finally { resetFeelOverride('arena.horizonV1'); resetFeelOverride('arena.materialsV1'); setFeelUser(false); }
+  });
+  it('the court and the pitch at the shipped defaults draw the owner\'s picks: the links ring, the board paint, the lattice nets', () => {
     const s = scene();
     mountArenaCourt(s);
     const court = names(s);
-    expect(court).toContain('arena_square');
-    expect(court).not.toContain('arena_board_paint');
-    expect(court.some((n) => n.startsWith('arena_horizon'))).toBe(false);
+    expect(court).toContain('arena_horizon_ring');
+    expect(court).toContain('arena_board_paint');
+    expect(court).not.toContain('arena_square');
     const s2 = scene();
     mountSoccerPitch(s2);
-    expect(names(s2).some((n) => n.startsWith('arena_horizon'))).toBe(false);
-    expect(s2.materials.some((m) => m.name === 'soccer_net_lattice_mat')).toBe(false);
-    expect(s2.materials.some((m) => m.name === 'soccer_net_north_mat')).toBe(true);
+    expect(names(s2)).toContain('arena_horizon_ring');
+    expect(s2.materials.filter((m) => m.name === 'soccer_net_lattice_mat')).toHaveLength(1);
+    expect(s2.materials.some((m) => m.name === 'soccer_net_north_mat')).toBe(false);
   });
 });
 

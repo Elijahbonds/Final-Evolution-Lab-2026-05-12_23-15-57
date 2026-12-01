@@ -52,8 +52,9 @@ export const AI_SHARED_SHOT_ON = 1;
  *  (Those were 100 / 71 / 52 / 71; re-tuned 2026-12-01 below.) */
 /** hoops-calls (owner 2026-12-01, "You can tune it"): all four hands tightened by one share, 38 / 71 (was 100 / 71 / 52 / 71), so the
  *  PRO rival against a patient, tight human defender (rival-sim `--def humanset`, 3 seeds × 500) scores about a point a possession
- *  (0.54 → 0.99) — HOOPS-GAP-PLAN §2b's bar — and the tiers keep their old spacing (ROOKIE 0.44 → 0.81, ELITE 0.71 → 1.25). */
-export const AI_TIMING_ROOKIE_MS = 54;
+ *  (0.54 → 0.99) — HOOPS-GAP-PLAN §2b's bar — and the tiers keep their old spacing (ROOKIE 0.44 → 0.81, ELITE 0.71 → 1.25).
+ *  ROOKIE 54 → 75 (owner 2026-12-01, round 2, ROOKIE rival: "In between (75 ms)", between the old 100 and the re-tune's 54). */
+export const AI_TIMING_ROOKIE_MS = 75;
 export const AI_TIMING_PRO_MS = 38;
 export const AI_TIMING_ELITE_MS = 28;
 /** My 3v3 teammates' hand, at every difficulty (the difficulty is the other team's). Kept equal to PRO's, as before. */

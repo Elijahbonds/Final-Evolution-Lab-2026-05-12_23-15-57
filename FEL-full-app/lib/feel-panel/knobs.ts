@@ -2013,7 +2013,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the 1v1 rival, the 3v3 rivals and your 3v3 teammates release on your meter with a hand per level, and the same rule decides. Off: their own make tables, as before.',
   },
   {
-    id: 'hoops.aiTimingRookieMs', label: 'AI hand: ROOKIE timing spread', def: 54, min: 10, max: 150, step: 1, unit: 'ms', group: 'Hoops · one rulebook',
+    id: 'hoops.aiTimingRookieMs', label: 'AI hand: ROOKIE timing spread', def: 75, min: 10, max: 150, step: 1, unit: 'ms', group: 'Hoops · one rulebook',
     source: 'lib/babylon/hoops/rulebook.ts AI_TIMING_ROOKIE_MS',
     hint: 'How far off the green centre a ROOKIE release lands, typically (one standard deviation). Bigger = misses more.',
   },
@@ -2625,7 +2625,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: every body has two solid hands that move where the hands are, so blocks and pokes happen by contact. Off: the capsules and the old poke. ON: owner 2026-12-01.',
   },
   {
-    id: 'arena.physicsArms', label: 'Arena physics arms: none (0) / ball and bodies (1) / ball only (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.physicsArms', label: 'Arena physics arms: none (0) / ball and bodies (1) / ball only (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_PHYSICS_ARMS',
     hint: 'Needs the physics hands. An upper arm and a forearm join each hand to the shoulder (solid capsules on IK). 1: they meet the ball and the other bodies (doubles the fouls). 2: the ball only. Hoops 1v1 and 3v3.',
   },
@@ -2633,6 +2633,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'arena.floorGather', label: 'Arena loose ball on the floor can be gathered (1) / only off the floor (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_FLOOR_GATHER',
     hint: 'A bug fix (ON): a ball rolling or bouncing low within reach of the feet is picked up. Off: the old catch, which needed the ball 0.3 m up, so a rolling ball was nobody and the play chased it out.',
+  },
+  // ── lane/owner-calls-2 (a bug fix found when the arms shipped at 2) ──
+  {
+    id: 'arena.checkResetSec', label: 'Arena 3v3: a check pass knocked loose is checked again after (s; 0 = never)', def: 4, min: 0, max: 10, step: 0.5, unit: 's', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts CHECK_RESET_SEC',
+    hint: 'A bug fix. Nobody moves during the check, so a check pass knocked loose by an arm or a hand was never gathered: it rolled off the floor and the game stood still. After this long the check is set again from the same side. 0 = never (the old stuck game).',
   },
   {
     id: 'arena.looseBallFair', label: 'Arena loose-ball foul only when clear (1) / on the closing speed alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
@@ -2696,12 +2702,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-world (the depth pass, phase 7: docs/DEPTH-PASS-AUDIT.md finding 5) ──
   {
-    id: 'arena.horizonV1', label: 'Arena horizon past the walls: none (0) / stadium (1) / coast (2) / clifftop links (3)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.horizonV1', label: 'Arena horizon past the walls: none (0) / stadium (1) / coast (2) / clifftop links (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_HORIZON_V1',
     hint: 'All four sports. A shipped baked backdrop photo stood on a ring 120 m out, its top faded into the sky, a floor running out to it, both in the mood haze. 0 = nothing past the walls (today). Which picture is the owner call.',
   },
   {
-    id: 'arena.materialsV1', label: 'Arena glass backboard, goal nets and grass (1) / the pale slab, pale panels, flat floors (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    id: 'arena.materialsV1', label: 'Arena glass backboard, goal nets and grass (1) / the pale slab, pale panels, flat floors (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_MATERIALS_V1',
     hint: 'On: the backboard is see-through glass with a painted border and square; the soccer goals have a real cord lattice; the pitch takes the shipped grass grain and the court a light grain. 0 = today.',
   },
@@ -2763,7 +2769,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shipped kits only: eight planters with a short palm and two bushes each on the open concrete east of the courts, off every walk, solid when the hub solids are on, a soft footprint under each; two market tents on desktop. One draw a model. 0 = the open square, as before.',
   },
   {
-    id: 'look.zoneHaze', label: 'Venice hub and Coast air: the mood haze (0) / the zone own, thicker (1)', def: 0, min: 0, max: 1, step: 0.25, unit: '', group: 'Coast · zone',
+    id: 'look.zoneHaze', label: 'Venice hub and Coast air: the mood haze (0) / the zone own, thicker (1)', def: 0.5, min: 0, max: 1, step: 0.25, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/zoneHaze.ts ZONE_HAZE',
     hint: 'The same aerial haze and colour the rig already lays (scene/Atmosphere), thickened on these two zones only: half gone at 110 m on the hub and 80 m on the Coast, against 244 to 296 m today, so the far courts and islands sit back. Between 0 and 1 a blend. A density only, every tier.',
   },
@@ -2929,7 +2935,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and high only, phones never. Contact-hardening shadows: a shadow is crisp where it touches what casts it (a shoe on the court) and softens with distance, so a landing player shadow tightens under them. The value is how quickly it softens. 0 = evenly soft, as before. Applies on the next game load.',
   },
   {
-    id: 'hoops.passVariantsOn', label: 'Pass button: hold = lob, double tap = bounce (1) / every press is the pass as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · passing',
+    id: 'hoops.passVariantsOn', label: 'Pass button: hold = lob, double tap = bounce (1) / every press is the pass as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · passing',
     source: 'lib/babylon/hoops/passVariants.ts PASS_VARIANTS_ON',
     hint: '3v3. On: a plain tap is the pass as today, a hold throws a lob, a second press inside the double-tap window throws a bounce pass. A plain tap then waits for the window to close before it is thrown. A hold no longer sells the pass fake. Off: every press throws on its own frame, as before.',
   },
@@ -2939,7 +2945,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'With the pass variants on: a press held this long throws the lob at that moment.',
   },
   {
-    id: 'hoops.passDoubleTapMs', label: 'Pass: double-tap window (a plain tap waits this long)', def: 170, min: 80, max: 300, step: 10, unit: 'ms', group: 'Hoops · passing',
+    id: 'hoops.passDoubleTapMs', label: 'Pass: double-tap window (a plain tap waits this long)', def: 120, min: 80, max: 300, step: 10, unit: 'ms', group: 'Hoops · passing',
     source: 'lib/babylon/hoops/passVariants.ts PASS_DOUBLE_TAP_MS',
     hint: 'With the pass variants on: a second press this soon after the first is a bounce pass. A plain tap is thrown when this window closes, so every plain pass waits this long. Shorter = a quicker tap, a harder double tap.',
   },
@@ -2975,14 +2981,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-screens (depth pass phases 9 and 10, docs/DEPTH-PASS-AUDIT.md): the menus and the cards in layers ──
   {
-    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/depthScreens.ts MENU_DEPTH_V1',
     hint: 'Depth phase 9. 1: each game row on the Play shelf carries its venue picture under its icon (the same pictures the venue strip shows), and the rows sit on the shipped raised surface with its top light and soft drop. 2, the owner look call: the tab hero picture carries on behind the list, dimmed and blurred, drifting slower than the scroll (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice). Not a play page: the shipped value, changed by a commit.',
   },
   {
-    id: 'ui.cardDepthV1', label: 'Loading and end cards in layers: as before (0) / picture drifting, vignette, panels lifted (1) / and the venue photograph (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.cardDepthV1', label: 'Loading and end cards in layers: as before (0) / picture drifting, vignette, panels lifted (1) / and the venue photograph (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/depthScreens.ts CARD_DEPTH_V1',
-    hint: 'Depth phase 10, ships OFF. 1: the start card picture is its own layer with a vignette over it, drifting slowly once READY is up (never while the game loads; still under reduced motion), the matchup and controls panels lifted; the place loading card the same, held still; the results card panel lit from above with a deeper drop. Measured clean but the change is subtle on a phone. 2, the owner look call: the start card picture is the venue photograph where one ships. Words, layout and timing unchanged.',
+    hint: 'Depth phase 10. Ships at 2 (owner pick, round 2, after a speed check). 1: the start card picture is its own layer with a vignette over it, drifting slowly once READY is up (never while the game loads; still under reduced motion), the matchup and controls panels lifted; the place loading card the same, held still; the results card panel lit from above with a deeper drop. Measured clean but the change is subtle on a phone. 2, the owner look call: the start card picture is the venue photograph where one ships. Words, layout and timing unchanged.',
   },
   {
     id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',

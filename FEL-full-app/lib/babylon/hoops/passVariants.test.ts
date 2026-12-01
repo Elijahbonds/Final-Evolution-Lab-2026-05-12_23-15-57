@@ -27,9 +27,26 @@ function read(evs: { at: number; down: boolean }[]): { p: string | null; at: num
 }
 
 describe('the PASS button reads tap / hold / double tap', () => {
-  it('ships OFF (a held pass is the pass fake today: the conflict is the owner\'s call)', () => {
-    expect(PASS_VARIANTS_ON).toBe(0);
-    expect(passVariantsOn()).toBe(false);
+  it('ships ON with a 120 ms double tap (owner 2026-12-01, round 2: "Try it, shorter double-tap (120 ms)"; the owner accepts that the hold is the lob, not the pass fake; was OFF and 170)', () => {
+    expect(PASS_VARIANTS_ON).toBe(1);
+    expect(passVariantsOn()).toBe(true);
+    expect(PASS_DOUBLE_TAP_MS).toBe(120);
+  });
+  it('the 120 ms window still tells a tap from a double tap at 60 Hz: a second press inside it is a bounce, one past it is a second pass', () => {
+    // presses this far apart (ms): inside the window -> a bounce; past it by more than a frame -> two taps. The edge itself sits
+    // between 120 and ~137 ms: a second press seen on the frame the window closes is still read first (a bounce).
+    for (const gap of [60, 80, 100]) {
+      const r = read([{ at: 1, down: true }, { at: 1 + gap / 2, down: false }, { at: 1 + gap, down: true }, { at: 1 + gap + 50, down: false }]);
+      expect(r.p, `${gap} ms apart`).toBe('bounce');
+    }
+    for (const gap of [160, 170, 220]) {
+      const r = read([{ at: 1, down: true }, { at: 1 + 50, down: false }, { at: 1 + gap, down: true }, { at: 1 + gap + 50, down: false }]);
+      expect(r.p, `${gap} ms apart`).toBe('tap');
+      expect(r.at, `${gap} ms apart: the first tap is thrown before the second press`).toBeLessThanOrEqual(gap + 2 * F);
+    }
+    // and the wait a plain tap pays is the window and a frame or two, never the old 170
+    const t = read([{ at: 1, down: true }, { at: 61, down: false }]);
+    expect(t.p).toBe('tap'); expect(t.at).toBeLessThan(170);
   });
   it('a plain tap is today\'s pass, thrown when the double-tap window closes — never later', () => {
     for (const len of [40, 80, 120]) {
