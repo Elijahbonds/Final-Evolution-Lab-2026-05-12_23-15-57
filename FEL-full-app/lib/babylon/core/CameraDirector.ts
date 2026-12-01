@@ -245,6 +245,12 @@ const VERTICAL_LEAD_SHARE = 0.25;
  *  `camera.leadEaseSec`) and grows with the ground speed up to CAM_LEAD_FULL_MPS (`camera.leadFullMps`); a cut (snapTo) still lands
  *  at once. TUNED (new) — steady running above 1 m/s keeps the same lead as before; what changes is how fast it may swing. */
 export const CAM_LEAD_EASE_SEC = 0.2;
+/** lane/venice-arrival (owner 2026-12-01: Venice "loses the player on arrival"): the follow takes its bearing from the subject's GROUND
+ *  speed. It took it from the full speed and flattened it afterwards, so a jump on the spot (all its speed in y) gave a bearing of zero:
+ *  the camera's seat went straight above the player, the follow eased the eye in, and the pitch cap pulled it down to the chest
+ *  (improve-audit's phone runs, 2 of 2 Venice arrivals: the eye 0.03 m and 0.69 m from the chest mid-jump). 1 = ground speed (the fix,
+ *  ON: a ground speed over FOLLOW_VEL_MIN takes exactly the bearing it took before); 0 = the full speed, as before. */
+export const CAM_FLAT_FOLLOW_BEARING = 1;
 export const CAM_LEAD_FULL_MPS = 1.0;
 /** (new, lane/move-feel 2026-11-12) 0 = the game before 2026-11-17: 1v1 and 3v3 keep the RAW look-ahead (ModeHarness leaves `leadEase` off for the hoops
  *  lanes' modes), so a hoops start, stop, cut or reversal swings the look-target in one frame — the 'turn whip' of the play camera. 1 = the
@@ -990,7 +996,7 @@ export class CameraDirector {
       back = subject.subtract(objective);
       back.y = 0;
       if (back.lengthSquared() < 0.01) back.set(0, 0, 1); else back.normalize();
-    } else if (velocity.lengthSquared() > FOLLOW_VEL_MIN * FOLLOW_VEL_MIN) {
+    } else if ((feel('camera.flatFollowBearing', CAM_FLAT_FOLLOW_BEARING) >= 0.5 ? velocity.x * velocity.x + velocity.z * velocity.z : velocity.lengthSquared()) > FOLLOW_VEL_MIN * FOLLOW_VEL_MIN) {
       back = velocity.normalizeToNew().scaleInPlace(-1);
       back.y = 0; back.normalize();
     } else {

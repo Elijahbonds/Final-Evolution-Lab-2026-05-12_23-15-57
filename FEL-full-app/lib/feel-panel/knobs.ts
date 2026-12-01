@@ -1203,6 +1203,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/CameraDirector.ts CAM_LEAD_EASE_SEC',
     hint: 'How long the point the camera looks at (ahead of the player) takes to swing to a new direction. 0 = the old instant swing (a stop, an ollie or a turnaround jerked the view).',
   },
+  // lane/venice-arrival (owner 2026-12-01: Venice "loses the player on arrival"): a jump on the spot no longer pulls the camera into the player
+  {
+    id: 'camera.flatFollowBearing', label: 'Follow camera: a jump on the spot keeps the camera behind you (1) / pulls it into you (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Camera · follow',
+    source: 'lib/babylon/core/CameraDirector.ts CAM_FLAT_FOLLOW_BEARING',
+    hint: 'Which way the follow camera sits is read from how fast you move across the ground. 0 = from your whole speed, as before: a jump straight up had no direction, so the camera dived into the player (Venice and the Coast lost you on a standing jump).',
+  },
   {
     id: 'camera.leadFullMps', label: 'Look-ahead: full at speed', def: 1, min: 0.1, max: 4, step: 0.1, unit: 'm/s', group: 'Camera · follow',
     source: 'lib/babylon/core/CameraDirector.ts CAM_LEAD_FULL_MPS',
@@ -1892,6 +1898,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'venue.veniceWayfinding', label: 'Venice hub: first-visit hint, mini-map, Enter / X / Y on the card (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/hubUi.ts VENICE_WAYFINDING',
     hint: 'A one-time line saying what to do, a small north-up map of the four courts with you on it, and keys for the card (Enter or X plays, Y plays with your party). 0 = V1.',
+  },  {
+    // lane/venice-arrival (owner 2026-12-01: Venice "loses the player on arrival"): sideways, the hint and the card covered the player
+    id: 'venue.veniceSidewaysPanels', label: 'Venice hub, sideways phone: the hint and the court card in the top-left corner (1) / in the middle, over the player (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubUi.ts VENICE_SIDEWAYS_PANELS',
+    hint: 'On a phone held sideways the screen is short, and the first-visit hint and the court card sat in its middle, where the camera keeps the player. 1 = they sit in the top-left corner on a sideways phone only. 0 = as before.',
   },  {
     id: 'venue.storyDoor', label: 'Venice hub: the story gate east of the courts (1) / no gate (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/storyDoor.ts VENICE_STORY_DOOR',

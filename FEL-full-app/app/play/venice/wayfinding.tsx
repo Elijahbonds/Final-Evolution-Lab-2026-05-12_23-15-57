@@ -7,7 +7,7 @@
 //     do nothing else (no fights here: VeniceHubMode.walkOnly).
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { hubPos } from '@/lib/adventure/venice/hubUi';
+import { hubPos, sidewaysPanelClass } from '@/lib/adventure/venice/hubUi';
 import { v1Area, v1Spots } from '@/lib/adventure/venice/hubWorld';
 import { FENCE, RING } from '@/lib/adventure/venice/courtsDressing';
 import { COURT_HALF } from '@/lib/adventure/venice/courtsView';
@@ -38,7 +38,7 @@ export function FirstVisitHint({ onDismiss, touch }: { onDismiss: () => void; to
   return (
     // improve-screens phase 6: on a touch screen the hint sat under the deck's DASH / JUMP (z-30) and DASH covered "Got it"; it now takes
     // the walk-up card's slot under the mini-map, clear of the deck (lib/ui/touchTargets.ts veniceHintPlace; ui.touchTargets44 0 = as before)
-    <div data-testid="venice-hint" role="status" className={`absolute inset-x-4 ${veniceHintPlace(touch)} z-10 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
+    <div data-testid="venice-hint" role="status" className={`absolute inset-x-4 ${veniceHintPlace(touch)} z-10 mx-auto flex max-w-sm ${sidewaysPanelClass()} items-center gap-3 rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
       <p className="flex-1 text-base">{touch ? 'Drag anywhere to walk.' : 'Walk with WASD, the arrows or a stick.'} Step into a court&apos;s gold ring to play.</p>
       <button type="button" onClick={onDismiss} className="min-h-[44px] min-w-[44px] rounded-xl border border-white/25 px-3 text-base font-bold">Got it</button>
     </div>
