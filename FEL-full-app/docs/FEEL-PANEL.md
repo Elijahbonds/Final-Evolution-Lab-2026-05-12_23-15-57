@@ -1602,3 +1602,62 @@ Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 - `sanctuary.tintOn` **0 (owner call)** and `sanctuary.accessoriesOn` **0 (owner call)**: the partner's chosen tint (four
   placeholders) and accessory (scarf, bow, cap, bell on simple shapes), each opened by hearts only. The picker for them on the card
   comes with the owner's palette; until then the look is set only through the save.
+
+## depth-light, 2026-11-25 (owner: "Let's do a 10 phase pass improving how things look. Adding depth, detail." / "Meaning visually."; docs/DEPTH-PASS-AUDIT.md lane L, phases 1–4; the owner has not seen these yet)
+
+NEW switches, group "Look · light and shadow", each **0 = today's look exactly** (tests pin every off value:
+`lib/babylon/scene/depthLight.test.ts`, `bodyFill.test.ts`, `contactShadow.test.ts`, `phoneCasters.test.ts`, `knobs.test.ts`). No existing
+tuned number moved (moods.ts, the per-mood KICKER, the cascade bias, the phone blur and darkness are untouched). Each is read once, when a
+game loads, and each also takes a one-load URL value, `?look.<name>=<value>` (e.g. `?look.phoneFeetPool=0.6`), so the owner can A/B on a
+phone without the panel (`scene/QualityTier.ts` `urlLook`). Pictures and readouts: session scratch `depth-light/`; probes
+`scripts/probes/depth-light/` (a static esbuild rig of the real modes for exploration: `explore.sh` + `look.mts`; the production rig:
+`hold.sh` + `light-walk.mts`, the audit's walk with `--q=` and a phone-perf mode).
+
+**Phase 1 — players stand on the court on a phone.**
+**ON since 2026-12-01: `look.discOverCourt` 1 and `look.phoneFeetPool` 0.6** (they passed DEPTH-PASS-AUDIT §4; both still go back to
+today's look at 0). Pictures, the production build (every-screen rig, upright phone, `?perf=off`, same moment): scratch
+`depth-light/depth-light-p1-1v1-before-after.jpg` and `depth-light-p1-dunk-before-after.jpg` (the star gone, both players in a pool);
+3 runs a side on the static rig: `x1/crop-p1.jpg`, `x5/`. Phone cost (390x844 DPR 3, CPU 4x, `scripts/probes/hoops-gap/perf.mjs` through
+`depth-light/perf-hold.sh`, 3 runs a side + tennis): 1v1 frame p95 105.6 -> 101.3 ms (medians; runs 135.7/105.6/103.0 -> 101.3/116.8/98.9;
+tennis 57.5/38.3/48.1, a 19 ms spread), time to first play frame 47.7 -> 50.5 s (+6 %), draws 87 -> 87 and meshes 54 -> 54 (the pool is
+the same one instanced draw). The production PERF readout (1 round) agreed on draws and was too noisy on software GL to read frame time.
+The production build was OOM-killed three times on the shared box before cpu-run's slots were held for it (see LANES.md).
+
+- `look.discOverCourt` **1** (`visual/contactShadow.ts` `DISC_OVER_COURT`; every tier): the contact disc drawn with a polygon offset
+  (`DISC_Z_OFFSET` -2, as the ground decals do). **What the "four-pointed star" under the shoes really is:** the Venice street court is
+  painted on a plane at y 0.02 (`nexus/veniceBoardwalk.ts` `mountStreetCourt`) and the contact disc lies at the floor + 0.02 — the same
+  plane. Its 24 fan triangles fight the court for depth and the losers leave dark wedges radiating from the feet. It is on the high tier too
+  (no phone shadow map there), so the audit's assumption (the phone map's ESM) was wrong. With the switch on the wedges are gone on the
+  phone and the high tier alike (scratch `depth-light/x0/crop-feet.jpg`, `x1/crop-high-star.jpg`, `x1/crop-p1.jpg`).
+- `look.phoneFeetPool` **0.6** (`visual/contactShadow.ts` `PHONE_FEET_POOL`; phones only, the one pooled disc draw): the disc becomes a
+  soft dark pool — the value is its centre darkness (today's disc is 0.38 with a (1 - r)^1.5 falloff that averages to a few percent and does
+  not read on a bright court); a flatter core (`POOL_PROFILE` 1.6), stretched along the sun's ground direction by how low the sun is (up to
+  `POOL_MAX_STRETCH` 1.8) and leaning away from it (`POOL_LEAN` 0.18). Fades with height as before. Desktop and high keep their disc per
+  body. Explored at 0.5, 0.6, 0.7 (scratch `x1/crop-p1.jpg`): 0.5 already grounds both players; 0.7 is a heavy pool; 0.6 is the candidate.
+- `look.phoneShadowFit` **0** (`scene/phoneCasters.ts` `PHONE_SHADOW_FIT`, metres) and `look.phoneShadowDepth` **0**
+  (`PHONE_SHADOW_DEPTH`): the phone's 512 map spent on the play area (casters past N metres stop casting, still receive) and given its
+  casters' own depth range instead of the camera's 10 km. Explored at 18 m (+ depth): **no visible change** at play distance once the disc
+  is fixed (the star was never the map). Built, tested, left OFF; not proposed.
+
+**Phase 2 — bodies with a light side and a dark side.** `look.bodyFormLight` **0** (`scene/bodyFill.ts` `BODY_FORM_LIGHT`; every tier):
+the players (skinned meshes only) leave the scene's hemisphere for their own copy at this share of it, their PBR materials' image light
+(`environmentIntensity`) takes the same share (an existing uniform: no new material, no recompile; restored on dispose), and the rim light
+grows ×(1 + 0.8 × how much of the bodies' backs the camera sees) (`KickerLight.ts` `KICKER_BACK_GAIN`). Measured first with the hemisphere
+alone: it barely moves a body (the image light is most of the fill). The three-way A/B, today / 0.6 / 0.3 (scratch
+`x4/crop-body-dunk.jpg`, `x4/crop-body-1v1.jpg`): 0.6 is a slight change; 0.3 gives a visible lit side and shaded side on the rival and
+a deeper neck and arms on the Dunk hero, and it also reads darker overall — **skin included**. Different, not plainly better, and close to
+mood: **the owner's call; ships OFF.**
+
+**Phase 3 — reflections of the real place.** `look.venueProbeTiers` **0** (`scene/QualityTier.ts` `VENUE_PROBE_TIERS`: 0 high only as
+today, 1 + desktop, 2 + phones at 128 px) and `look.glossyCourtOnes` **0** (`scene/GlossyFloor.ts` `GLOSSY_COURT_ONES`: the Dunk's court
+mirror for 1v1 and 3v3, desktop/high, the painted plane first and the venue ground as before for a wooden-court place). Explored on the
+desktop 1v1 (scratch `x3/`): the mirror mounts (160 meshes, ×0.4) but at the play camera's distance it is not visible in the frames, and
+the capture's change is not visible either. **Ships OFF**; the phone capture (load cost) was not measured.
+
+**Phase 4.** `look.phoneSkySoft` **0** (`scene/SkyDome.ts` `PHONE_SKY_SOFT`; phones): the desktop sky's soften and horizon haze, with the
+clouds compiled out of the phone's shader (`FEL_SKY_CLOUDS`), no sun disc or glow, and a narrower blur (`PHONE_SKY_BLUR` 0.4: at the
+desktop's width it erased the Dunk sunset's own cloud streaks — scratch `x2/crop-sky-dunk.jpg`). With the narrow blur (scratch
+`x4/crop-sky-dunk3.jpg`, `x4/crop-sky-blossom3.jpg`): the Dunk's sky is as today, Blossom's smeared sky is smoother. A modest gain in one
+place: **ships OFF, the owner's call.** `look.desktopPcss` **0** (`scene/LightRig.ts` `DESKTOP_PCSS`, the contact-hardening light-size ratio;
+desktop/high cascades only, pinned to the cascade generator by test): explored at 0.05 and 0.10 (scratch `x3/crop-pcss.jpg`): no visible
+difference at the desktop play distance. **Ships OFF.**

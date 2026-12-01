@@ -1,5 +1,5 @@
 // SANCTUARY phone rig (lane/sanctuary, 2026-11-25). Bundles ./garden-entry.ts with esbuild (production; never next dev / build), serves
-// it with the hoops-gap static server on this lane's port (3967), and runs it as a PHONE (390×844, DPR 3, touch), the page's JS
+// it with the hoops-gap static server on this lane's port (3973), and runs it as a PHONE (390×844, DPR 3, touch), the page's JS
 // throttled 4× over CDP from navigation through the load (a 3–4-year-old phone against this box), real clock:
 //   * time until you can move: navigation → the first frame drawn while 'playing' (the garden starts itself at 'ready');
 //   * frame time p50 / p95 / worst over a 20 s scripted walk (throttle back to 1×, as the Coast and Venice rigs measure), the worst
@@ -23,7 +23,7 @@ import { chromiumExe } from '../_chromium.mts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '../../..');
 const OUT = process.env.OUT ?? '/tmp/sanctuary-rig';
-const PORT = Number(process.env.PORT ?? 3967);
+const PORT = Number(process.env.PORT ?? 3973);
 const N = Number(process.env.RUNS ?? 3);
 const SITE = path.join(OUT, 'site');
 fs.mkdirSync(SITE, { recursive: true });
