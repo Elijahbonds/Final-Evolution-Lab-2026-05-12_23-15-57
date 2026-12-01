@@ -3,13 +3,18 @@
 // LadderView — pass 5 phase 4: the player-facing mastery ladder. Three things the vision asked to be FELT:
 // where you stand this week (LadderSeason / LadderEntry), how the last seasons went, and your PRQ grade trend.
 // Everything on screen comes from /api/ladder/enter (GET), /api/ladder/results (GET) and /api/profile.
+//
+// LADDER-FINALIZE-BLOCK-1 (owner 2026-11-09: "pay no prizes until it's fixed"): while LADDER_ENTRIES_TIED_TO_RUNS is
+// false (lib/ladder-payouts.ts) no prize pool, prize or Lab Credit amount is shown anywhere on the ladder; one neutral
+// line says prizes are paused. The APIs stop sending the amounts too, so nothing else can show them.
 import { useEffect, useState } from 'react';
 import { Trophy, TrendingUp, Medal, Loader2 } from 'lucide-react';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { ladderPrizesShown, LADDER_PRIZES_PAUSED_LINE } from '@/lib/ladder-payouts';
 
-interface Entry { userId?: string; name?: string; bestScore: number; rank?: number; isMe?: boolean }
-interface Season { id: string; weekStart: string; weekEnd?: string; mode: string; prizePool: number; finalized?: boolean }
-interface Past { id: string; weekStart: string; mode: string; prizePool: number; winners: { rank: number; name: string; bestScore: number; prize: number }[] }
+export interface Entry { userId?: string; name?: string; bestScore: number; rank?: number; isMe?: boolean }
+export interface Season { id: string; weekStart: string; weekEnd?: string; mode: string; prizePool?: number; finalized?: boolean; prizesPaused?: boolean }
+export interface Past { id: string; weekStart: string; mode: string; prizePool?: number; winners: { rank: number; name: string; bestScore: number; prize?: number; isMe?: boolean }[] }
 
 export function LadderView() {
   const [current, setCurrent] = useState<{ season: Season | null; entries: Entry[] } | null>(null);
@@ -33,7 +38,6 @@ export function LadderView() {
     return () => { live = false; };
   }, []);
 
-  const me = current?.entries.find((e) => e.isMe);
   return (
     <main className="mx-auto max-w-[900px] px-4 py-6">
       <div className="mb-6 flex items-baseline justify-between gap-4">
@@ -46,12 +50,28 @@ export function LadderView() {
       </div>
       {state === 'loading' && <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[#00E5FF]" /></div>}
       {state === 'error' && <p className="text-white/60">The ladder could not load. Try again in a moment.</p>}
-      {state === 'ready' && (
-        <>
+      {state === 'ready' && <LadderBoard current={current} past={past} />}
+    </main>
+  );
+}
+
+/**
+ * The ready ladder: this week's board and the recent seasons. Pure (no fetch), so a test renders exactly what a player
+ * sees. `prizesShown` defaults to the server's rule (lib/ladder-payouts.ts); while it is false no pool, prize or LC
+ * amount is drawn, and the paused line is.
+ */
+export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }: {
+  current: { season: Season | null; entries: Entry[] } | null; past: Past[]; prizesShown?: boolean;
+}) {
+  const me = current?.entries.find((e) => e.isMe);
+  const pool = (n: number | undefined, tail: string) => (prizesShown && typeof n === 'number' ? ` · ${n.toLocaleString('en-US')} ${tail}` : '');
+  return (
+    <>
           <section className="mb-8 rounded-lg border border-white/10 bg-white/[0.03] p-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-white/50">
-              <Trophy className="h-4 w-4 text-[#FFD700]" /> This week{current?.season ? ` · ${current.season.mode} · ${current.season.prizePool.toLocaleString('en-US')} LC pool` : ''}
+              <Trophy className="h-4 w-4 text-[#FFD700]" /> This week{current?.season ? ` · ${current.season.mode}${pool(current.season.prizePool, 'LC pool')}` : ''}
             </div>
+            {!prizesShown && <p data-ladder-prizes="paused" className="mb-3 font-mono text-xs text-white/50">{LADDER_PRIZES_PAUSED_LINE}</p>}
             {!current?.season ? (
               <p className="text-white/60">No season is open this week yet. Play a ranked mode and enter from the Arena to open it.</p>
             ) : current.entries.length === 0 ? (
@@ -74,17 +94,15 @@ export function LadderView() {
               <div className="grid gap-3 sm:grid-cols-2">
                 {past.map((s) => (
                   <div key={s.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-                    <div className="mb-2 font-mono text-xs text-white/50">{new Date(s.weekStart).toLocaleDateString()} · {s.mode} · {s.prizePool.toLocaleString('en-US')} LC</div>
+                    <div className="mb-2 font-mono text-xs text-white/50">{new Date(s.weekStart).toLocaleDateString()} · {s.mode}{pool(s.prizePool, 'LC')}</div>
                     <ol className="space-y-1 font-mono text-sm">
-                      {s.winners.map((w) => (<li key={w.rank} className="flex justify-between text-white/80"><span>#{w.rank} {w.name}</span><span className="tabular-nums">{w.bestScore.toLocaleString('en-US')} · +{w.prize} LC</span></li>))}
+                      {s.winners.map((w) => (<li key={w.rank} className="flex justify-between text-white/80"><span>#{w.rank} {w.name}{w.isMe ? ' · you' : ''}</span><span className="tabular-nums">{w.bestScore.toLocaleString('en-US')}{prizesShown && typeof w.prize === 'number' ? ` · +${w.prize} LC` : ''}</span></li>))}
                     </ol>
                   </div>
                 ))}
               </div>
             )}
           </section>
-        </>
-      )}
-    </main>
+    </>
   );
 }

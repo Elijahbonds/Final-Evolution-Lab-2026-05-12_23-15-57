@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { checkStakeScore, killSwitchOn, STAKE_REFUSAL_STATUS } from '@/lib/arena-score-integrity';
+import { ladderPrizesShown } from '@/lib/ladder-payouts';
 
 /** The weekly ladder's mode (a new week's season is created with it). */
 const LADDER_MODE = 'dunk';
@@ -86,10 +87,14 @@ export async function POST(req: NextRequest) {
 
 /**
  * GET /api/ladder/enter — leaderboard for current week
+ *
+ * LADDER-FINALIZE-BLOCK-1 (owner 2026-11-09): every row is shown as 'Player' with an isMe flag for the caller's own
+ * row. No user id, name or email (prefix) of anyone leaves the server; the user row is not even read.
  */
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const me = session.user.id;
 
   const now = new Date();
   const day = now.getUTCDay();
@@ -102,7 +107,6 @@ export async function GET() {
       entries: {
         orderBy: { bestScore: 'desc' },
         take: 50,
-        include: { user: { select: { name: true, email: true } } },
       },
     },
   });
@@ -115,13 +119,14 @@ export async function GET() {
       weekStart: season.weekStart,
       weekEnd: season.weekEnd,
       mode: season.mode,
-      prizePool: season.prizePool,
+      // LADDER-FINALIZE-BLOCK-1: no pool advertised while no prize can be paid (lib/ladder-payouts.ts)
+      ...(ladderPrizesShown() ? { prizePool: season.prizePool } : { prizesPaused: true }),
       finalized: season.finalized,
     },
     entries: season.entries.map((e: any, i: number) => ({
       rank: i + 1,
-      userId: e.userId,
-      name: e.user.name || e.user.email?.split('@')[0],
+      name: 'Player',
+      isMe: e.userId === me,
       bestScore: e.bestScore,
       attempts: e.attempts,
     })),
