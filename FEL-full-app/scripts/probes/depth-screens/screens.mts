@@ -16,6 +16,7 @@
 //   ready  the phone tier: time to READY of 1v1 and tennis (the control the plan names), and the end card's first frame is not here
 //   end    3-Point played to its end card (the results card every mode shares), upright
 //   motion each card under reduced motion: the picture layers' computed animation must be none
+//   header the hoops game header's venue line on each picked court (ui.courtHeaderName), its text and the layout shift
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -192,6 +193,33 @@ async function end(browser: Browser, p: People, sides: number[], runs: number, t
   return rows;
 }
 
+/** ui.courtHeaderName: the game header's venue line on each court (the text the page prints) and the layout shift, at 3.5 s. */
+const HEADER_ROUTES = [
+  ['onevone-venice', '/play/onevone?perf=off&location=venice', 'Venice Beach Court'],
+  ['onevone-canopy', '/play/onevone?perf=off&location=canopy', 'Canopy Court'],
+  ['onevone-blossom', '/play/onevone?perf=off&location=blossom', 'Blossom Park'],
+  ['onevone-orbit', '/play/onevone?perf=off&location=orbit', 'Orbit'],
+  ['onevone-rooftop', '/play/onevone?perf=off&location=rooftop', 'Night Rooftop'],
+  ['threepoint-blossom', '/play/threepoint?perf=off&location=blossom', 'Blossom Park'],
+  ['tennis-canopy', '/play/tennis?perf=off&location=canopy', 'Venice Tennis Court'],   // control: not a court-pick mode
+] as const;
+async function header(browser: Browser, p: People, sides: number[], runs: number, tiers: string[], out: string) {
+  const rows: unknown[] = [];
+  for (let r = 1; r <= runs; r++) for (const tid of tiers) for (const s of sides) for (const [id, path, want] of HEADER_ROUTES) {
+    const { ctx, page } = await context(browser, TIERS[tid], p, 'solo');
+    await page.goto(`${originOf(s)}${path}`, { waitUntil: 'load', timeout: 90000 }).catch(() => {});
+    await page.waitForTimeout(3500);
+    const got = await page.evaluate(`(() => { const h = document.querySelector('header h1'); const p = h && h.parentElement && h.parentElement.querySelector('p'); return p ? p.textContent : null; })()`).catch(() => null);
+    const cls = await page.evaluate(`Math.round(window.__dsCls * 10000) / 10000`).catch(() => null);
+    const tag = `s${s}-r${r}-${tid}-${id}`;
+    if (r === 1 || tid === 'phone') await shot(page, join(out, `header-${tag}.jpg`));
+    rows.push({ side: s, run: r, tier: tid, id, want, got, ok: got === want, cls });
+    console.log(`header ${tag}: "${got}" ${got === want ? 'ok' : `WANT "${want}"`} cls ${cls}`);
+    await ctx.close();
+  }
+  return rows;
+}
+
 /** Under reduced motion every drifting layer is still (the computed animation is none). */
 async function motion(browser: Browser, p: People, sides: number[]) {
   const rows: unknown[] = [];
@@ -240,6 +268,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       : job === 'cards' ? await cards(browser, p, sides, runs, tiers, out)
       : job === 'ready' ? await ready(browser, p, sides, runs)
       : job === 'end' ? await end(browser, p, sides, runs, tiers, out)
+      : job === 'header' ? await header(browser, p, sides, runs, tiers, out)
       : await motion(browser, p, sides);
     writeFileSync(join(out, `${job}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.json`), JSON.stringify(res, null, 1));
     console.log(`${job} done in ${Math.round((Date.now() - t0) / 1000)} s`);
