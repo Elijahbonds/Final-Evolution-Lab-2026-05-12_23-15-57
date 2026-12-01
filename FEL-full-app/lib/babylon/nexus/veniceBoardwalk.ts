@@ -51,7 +51,7 @@ export function railSpots<T>(spots: readonly T[], n: number): T[] {
 /** venue.propFootprints: 1 = a soft contact pool under every standing thing on the Venice hoops set (lamp posts, flags, tents,
  *  the parked cars, the palms, the boardwalk row's shop fronts and stalls, the sign posts, both hoops' poles), every tier, one
  *  draw; 0 = none, as before. `?lookon=footprints` / `?lookoff=footprints` flip it for one load. */
-export const PROP_FOOTPRINTS_ON = 0;
+export const PROP_FOOTPRINTS_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export function propFootprintsOn(): boolean {
   if (lookFeatureOff('footprints')) return false;
   return feel('venue.propFootprints', PROP_FOOTPRINTS_ON) >= 0.5 || lookFeatureOn('footprints');

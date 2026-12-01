@@ -1,10 +1,12 @@
 // vis-foundation-2 A9.11 — the live sky on the photograph domes, and the haze over the procedural worlds.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Color3, MeshBuilder, NullEngine, Scene, StandardMaterial, Texture } from '@babylonjs/core';
 import { BAKE_HORIZON_Y, SKY_LOOKS, SUN_GLOW, bakeKeyOf, mountSkyDome, skyDomeWanted, towardSun } from './SkyDome';
 import { HAZE, HAZE_DENSITY, atmosphereWanted, hazeAt, mountAtmosphere } from './Atmosphere';
 import { MOODS, type VenueMood } from './moods';
 import { HELD_PROBE_MODE, holdProbeMode } from '../../../tests/helpers/heldMode';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('the sky looks', () => {
   it('reads which photograph a dome shows, through the washed and recomposed copies', () => {
@@ -61,7 +63,8 @@ describe('mountSkyDome', () => {
     h.dispose();
     expect((a.material!.pluginManager?.getPlugin('FELSky') as unknown as { isEnabled: boolean } | null)?.isEnabled ?? false).toBe(false);
   });
-  it('nothing to do without a dome; nothing on mobile', () => {
+  it('nothing to do without a dome; nothing on mobile (with look.phoneSkySoft 0: it ships 1 since the owner\'s 2026-12-01 call)', () => {
+    vi.stubGlobal('window', { location: { search: '?look.phoneSkySoft=0' } });
     const s = new Scene(new NullEngine());
     expect(mountSkyDome(s, 'daylight', 'high')).toBeNull();
     dome(s);

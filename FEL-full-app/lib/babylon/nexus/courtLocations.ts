@@ -345,7 +345,7 @@ function decorateRooftop(scene: Scene, root: TransformNode): void {
 
 /** venue.locationGroundV1: 1 = the ground, kerb, worn surface and contact pools above on Blossom, Canopy and the rooftop; 0 = as
  *  before. `?lookon=locground` / `?lookoff=locground` flip it for one load. */
-export const LOCATION_GROUND_V1 = 0;
+export const LOCATION_GROUND_V1 = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export function locationGroundOn(): boolean {
   if (lookFeatureOff('locground')) return false;
   return feel('venue.locationGroundV1', LOCATION_GROUND_V1) >= 0.5 || lookFeatureOn('locground');

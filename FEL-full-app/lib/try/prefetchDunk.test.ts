@@ -30,13 +30,16 @@ function rig(fail = false) {
 const FILES = ['/models/a.glb', '/models/skins/b.jpg', '/sounds/c.mp3'];
 
 describe('the knob try.prefetchDunk', () => {
-  it('ships at 0 (the measured cut missed the 25 % bar); the catalogue row matches', () => {
-    expect(TRY_PREFETCH_DUNK).toBe(0);
+  it('ships at 1 (owner 2026-12-01; the measured cut was about 12 %); the catalogue row matches', () => {
+    expect(TRY_PREFETCH_DUNK).toBe(1);
     const k = FEEL_KNOB_BY_ID.get('try.prefetchDunk')!;
-    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
+    expect(tryPrefetchDunk()).toBe(true);
+    knob(0);
     expect(tryPrefetchDunk()).toBe(false);
   });
-  it('0 (shipped): nothing at all is requested (today\'s /try)', async () => {
+  it('0: nothing at all is requested (the /try before 2026-12-01)', async () => {
+    knob(0);
     const { log, deps } = rig();
     expect(prefetchDunk(deps, FILES)).toBe(false);
     await flush();

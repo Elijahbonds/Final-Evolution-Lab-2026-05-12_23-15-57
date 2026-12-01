@@ -1,5 +1,5 @@
 // PhysicsArenaSoccer3v3Mode — the Physics Arena's soccer, slice 2: three outfield players and a keeper a side in the same cage, first
-// to 5 (docs/PHYSICS-ARENA-PLAN.md §9; arena.soccer3v3). The ball, the goals, the touches, the tackle and the strike are slice 1's
+// to SOCCER_GAME_TO, 3 since the owner's 2026-12-01 pick (docs/PHYSICS-ARENA-PLAN.md §9; arena.soccer3v3). The ball, the goals, the touches, the tackle and the strike are slice 1's
 // (arenaPhysics SOCCER_SPEC, soccerPitch, soccerKick); what is new:
 //   THE KEEPERS  a body and two gloved physics hands (arenaPhysics ArenaHands, 13 cm): the keeper stands on the line from the ball to
 //                his goal's centre, reads a shot after his reaction time (the owner's 420 / 220 / 120 ms) and throws his hands at

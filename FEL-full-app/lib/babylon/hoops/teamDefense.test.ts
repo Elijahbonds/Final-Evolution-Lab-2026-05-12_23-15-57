@@ -1,5 +1,5 @@
 // lane/hoops-round2 HOP-03: the 3v3 switch on a screen and the double team — pure rules, then the mode's wiring.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TeamDefense, teamDTune, DOUBLE_AFTER_SEC, DOUBLE_MAX_SEC, DOUBLE_COOLDOWN_SEC, SWITCH_COOLDOWN_SEC, type TeamDView, type XZ } from './teamDefense';
@@ -12,6 +12,9 @@ const view = (o: Partial<TeamDView>): TeamDView => ({ marks: [0, 1, 2], defender
 const run = (td: TeamDefense, sec: number, v: TeamDView) => { const out = []; for (let i = 0; i < Math.round(sec / dt); i++) out.push(td.step(dt, v)); return out; };
 
 describe('the switch on a screen', () => {
+  // the switch on the geometry alone, as released: hoops.pnrCoverageOn (ON since the owner's 2026-12-01 call) holds the switch until the
+  // screened man is beaten (pnrCoverage.brain.test covers that), so these pin the coverage-off path
+  beforeEach(() => openFeel({ 'hoops.pnrCoverageOn': 0 }));
   // attacker 1 plants on defender 0 (who guards the handler, attacker 0); defender 1 (attacker 1's man) is near the ball
   const pick = view({ defenders: [{ x: 0, z: 6.9 }, { x: -0.9, z: 7.4 }, { x: 4, z: 5 }], attackers: [{ x: -1.0, z: 8.3 }, { x: -0.5, z: 7.2 }, { x: 4, z: 6 }] });   // he comes off the pick: his man is stuck behind it
   it('the screener\'s man takes the ball, the screened man takes the screener — a swap, nobody unmarked', () => {
@@ -32,7 +35,7 @@ describe('the switch on a screen', () => {
     expect(new TeamDefense().step(dt, far).event).toBeNull();
   });
   it('the A/B off is the release\'s defence', () => {
-    openFeel({ 'hoops.switchOnScreenOn': 0 });
+    openFeel({ 'hoops.switchOnScreenOn': 0, 'hoops.pnrCoverageOn': 0 });
     expect(new TeamDefense().step(dt, pick).event).toBeNull();
   });
 });

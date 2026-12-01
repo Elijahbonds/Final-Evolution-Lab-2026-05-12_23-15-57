@@ -325,19 +325,45 @@ describe('SHIP-FIX-1 F1: POST /api/sessions with the server arena XP switch OFF 
   });
 });
 
-describe('SHIP-FIX-1 F1/F2: with the switch ON, arena XP is paid as before', () => {
-  it('a won arena game: paid XP, no Lab Credits, no shards; season XP as before', async () => {
+// lane/owner-calls (2026-12-01): with the switch ON an arena run pays its own XP and progress and NO season XP (it used to add season
+// XP here, and a season tier-up books Lab Credits). Owner 2026-11-24: "XP and progress only, no LC" (c), the arena's "own mode keys" (a).
+// assumption: arena progress is its own track, separate from the season.
+describe('SHIP-FIX-1 F1/F2 + owner-calls: with the switch ON, arena XP is paid; season XP and Lab Credits never', () => {
+  it('a won arena game: paid XP, no Lab Credits, no shards, no wallet coins, zero season XP (its grant settled at 0, arenaNoSeason)', async () => {
     vi.stubEnv('ARENA_XP_ENABLED', '1');
     const runId = openRun('arenaHoops', 120);
     const r = await post(arenaWin(runId));
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ ok: true, paid: true, credits: 0, shards: 0 });
+    expect(r.body).toMatchObject({ ok: true, paid: true, credits: 0, shards: 0, coins: 0, season: null });
     expect(Number(r.body.xp)).toBeGreaterThan(0);
     expect(h.sessions).toHaveLength(1);
+    expect(h.season).toEqual([]);   // the season service was never called (before 2026-12-01: one call, mode arenaHoops)
+    expect(h.lc).toEqual([]);
+    expect(h.wallet).toEqual([]);
+    const seasonGrant = h.grants.find((g) => g.grantType === 'season_xp');
+    expect(seasonGrant?.amount).toBe(0);
+    expect(seasonGrant?.metadata).toEqual({ arenaNoSeason: true });
+  });
+  it('every arena key: zero season XP and zero Lab Credits with the switch ON', async () => {
+    vi.stubEnv('ARENA_XP_ENABLED', '1');
+    for (const mode of ARENA_SESSION_KEYS) {
+      const runId = openRun(mode, 120);
+      // whatever the score rebuild answers for this bare log (paid, or refused), nothing reaches the season or the credits
+      const r = await post({ runId, mode, score: 1, opponentScore: 0, won: false, duration: 120, played: true, stats: { arena: { v: 1 } } });
+      expect([200, 422], mode).toContain(r.status);
+    }
+    expect(h.season).toEqual([]);
+    expect(h.lc).toEqual([]);
+  });
+  it('a mode that is not the arena pays exactly as before with the switch ON (XP and season XP)', async () => {
+    vi.stubEnv('ARENA_XP_ENABLED', '1');
+    h.rules = null;   // the open table, as lib/sessions-route.test.ts pays dunkContest
+    const runId = openRun('dunkContest', 120);
+    const r = await post({ runId, mode: 'dunkContest', score: 240, won: true, duration: 120 });
+    expect(r.body).toMatchObject({ ok: true, paid: true });
+    expect(Number(r.body.xp)).toBeGreaterThan(0);
     expect(h.season).toHaveLength(1);
-    expect(h.season[0]).toMatchObject({ mode: 'arenaHoops' });
-    // (the mocked season service has no active season: the grant is marked noActiveSeason, never arenaXpOff)
-    expect(h.grants.find((g) => g.grantType === 'season_xp')?.metadata).toEqual({ noActiveSeason: true });
+    expect(h.season[0]).toMatchObject({ mode: 'dunkContest' });
   });
 });
 

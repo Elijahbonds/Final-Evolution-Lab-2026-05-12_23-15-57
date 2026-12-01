@@ -747,12 +747,22 @@ pins both). Measured with `scripts/probes/hoops-p09/rulebook-measure.mts` (befor
   layup bars are floored, so a body on you barely narrowed them; the old contest bite on the rate did that job). 0 = no extra narrowing.
 - `hoops.aiSharedShotOn` 1: the 1v1 rival, the 3v3 rivals and your 3v3 teammates release on YOUR meter (their style, contest and
   distance), graded and decided by the same rule. What differs is their hand: a timing error drawn from a spread per level,
-  `hoops.aiTimingRookieMs` 100 / `hoops.aiTimingProMs` 71 / `hoops.aiTimingEliteMs` 52 / `hoops.aiTimingMateMs` 71 ms; a rival behind and
+  `hoops.aiTimingRookieMs` 54 / `hoops.aiTimingProMs` 38 / `hoops.aiTimingEliteMs` 28 / `hoops.aiTimingMateMs` 38 ms (100 / 71 / 52 / 71
+  until hoops-calls, 2026-12-01: see the note below this entry); a rival behind and
   forcing it spreads wider, one protecting a lead a little tighter (core/Nerve). The lob and the putback stay dunk rates. 0 = their own
   tables (rivalShotPct, rivalReleasePct, matePct), as before. Measured at the shipped width (the rival sim, human-like defender): the 1v1
   rival's jumpers ROOKIE 7 → 17 %, PRO 7 → 24 %, ELITE 6 → 31 %; his layups 53 / 54 / 55 → 35 / 42 / 56 %; the 3v3 rivals' points a shot
   0.41 / 0.54 / 0.67 → 0.38 / 0.56 / 0.76. The spreads were picked against the green: the same rates as 62 / 44 / 32 give at the proposed
   0.62, so if the session narrows the green, tighten these by the same share (× the new scale) or the rivals get worse.
+  **Re-tuned 2026-12-01 (hoops-calls, owner: "You can tune it").** All four hands tightened by one share (38 / 71), so the tiers keep
+  their spacing: ROOKIE 100 → 54, PRO 71 → 38, ELITE 52 → 28, teammates 71 → 38 (kept equal to PRO, as before). Why: against a patient,
+  tight human defender (`rival-sim.mts --def humanset`: 1 m in front, 220 ms late, never reaching) the PRO rival scored 0.54 points a
+  possession; HOOPS-GAP-PLAN §2b's bar is "a fair game at PRO is near a point a possession". Measured (3 seeds × 500 possessions, the
+  owner-calls switches forced on; the same shots read at both hands): tight defender ROOKIE 0.44 → 0.81, PRO 0.54–0.56 → 0.98–1.00,
+  ELITE 0.70–0.72 → 1.23–1.26; the reaching human defender ROOKIE 0.28–0.31 → 0.47–0.51, PRO 0.63–0.67 → 1.01–1.07, ELITE 0.93–0.97 →
+  1.39–1.44; the sagging defender PRO 0.63–0.64 → 1.09–1.10; the 3v3 rivals (human defender, 300 a tier) points a possession ROOKIE
+  0.33–0.34 → 0.59–0.61, PRO 0.44–0.45 → 0.77–0.79, ELITE 0.67–0.68 → 1.08–1.10. For scale, a decent human thumb is 45 ms: the PRO rival
+  now times a little better than that. To go back: 100 / 71 / 52 / 71.
 - `hoops.moveReadOn` 1 (`hoops/rulebook.ts readTheMan`; HandleSystem, TripleThreat's jab, the pump fake, the pass fake, off the head): a
   move or a fake beats the man only when he is off balance (in his jump or his reach), coming at you faster than `hoops.moveCommitMps`
   1.4 m/s, or moving across you the wrong way faster than `hoops.moveLeanMps` 0.6 m/s (the modes' own "closing" and "set" lines). Against
@@ -1359,19 +1369,22 @@ ON because the arena is a new place the owner asked for; each restores today at 
 | `arena.aimAssist` | 0.8 | — | POV only: the share of a look off the ring the shot forgives. |
 | `arena.dunks` | 1 | 0 = jump shots only (slice 1) | Phase 4: a run at the ring with the ball is a dunk (the hand jams it down through; the iron decides), a close shot a soft layup (66°). |
 | `arena.dunkJumpVy` | 4.3 m/s | — | The dunk's take-off: 0.94 m up, so the hand gets the ball over the ring. |
-| `arena.physicsHands` | **0 (OFF)** | 0 = capsules and the impulse poke (shipped) | Owner 2026-11-24: "hands first, behind their own knob, OFF until measured". On: two kinematic hand bodies a player (7 cm, 12 m/s on a swipe, 5 m/s otherwise) moved to where the hands are (the dribble, the set point, a contest held high, a reach); a block or a poke is a contact. Not measured on the phone rig yet. |
-| `arena.knockdowns` | **0 (OFF)** | 0 = bodies only push (shipped) | Owner 2026-11-24: "Bodies can be knocked over … behind knobs, and the shipping bar applies". On: a body met at `arena.knockMps` or more (72% of it in the air) is down for `arena.downSec`: the borrowed knockdown, floor and get-up clips over its capsule (the capsule stays upright: no ragdoll), the ball comes out of its hands, it takes no part until it is up. No new bodies (the phone cost is the contact read only). |
-| `arena.fouls` | **0 (OFF)** | 0 = no whistle (shipped) | The same answer. On: foul-speed contact is called by the shared referee (`core/Ref.ts`, at `ContactSystem` FOUL_CLOSING_SPEED 4.2 m/s): the handler's charge into a set defender, a defender's blocking foul on the handler (no call off the ball), a shooting foul (the attempt plays out: a make counts as an and-one, a miss is the shooter's ball), a loose-ball foul at the reckless 5.25 m/s. No free throws: a foul is the ball at the check. |
+| `arena.physicsHands` | **1 (ON)** | 0 = capsules and the impulse poke (shipped until 2026-12-01) | **ON: owner 2026-12-01, "Turn on, then add arms".** Owner 2026-11-24: "hands first, behind their own knob, OFF until measured". On: two kinematic hand bodies a player (7 cm, 12 m/s on a swipe, 5 m/s otherwise) moved to where the hands are (the dribble, the set point, a contest held high, a reach); a block or a poke is a contact. Not measured on the phone rig yet. |
+| `arena.physicsArms` | **0 (OFF)** | 0 = the hands alone (as before) | Owner 2026-12-01: physics hands "Turn on, then add arms" (lane arena-calls). Each hand is joined to its shoulder by an upper arm (0.34 m, r 5.5 cm) and a forearm (0.38 m, r 4.5 cm): kinematic capsules laid every step on the chain from the shoulder (1.55 m up, 0.2 m out, turning with the facing) to the physics hand, the elbow by two-bone IK (`arena/armChain.ts`); no meshes. Needs `arena.physicsHands`; the hoops 1v1 and 3v3. **1** = the arms meet the ball and the other bodies (an arm meeting is the pair's contact for the referee, never a knockdown); **2** = the ball only. Measured (`scripts/probes/arena-calls/arms-rates.ts`, 8 seeds x 4 min, per 100 possessions, the 1v1 with the suite's scripted player): 0 → 1 → 2: steals 9.6 → 8.0 → 6.8, blocks 1.1 → 3.2 → 4.7, fouls 9.6 → 18.6 → 10.5 (blocking fouls 2 → 49 → 5), knockdowns 1.6 → 8.5 → 0.8; the 3v3's steals 5.0 → 24.8 → 6.7. **OFF**: setting 1 pushes the fouls and the steals far off (the arms shove the bodies they meet); setting 2 keeps them where they were and adds blocks by contact — the owner's feel test. Node physics a frame (3v3): 0.18 → 0.23–0.27 ms. |
+| `arena.knockdowns` | **1 (ON)** | 0 = bodies only push (shipped until 2026-12-01) | **ON: owner 2026-12-01, fouls and knockdowns "Both on".** Owner 2026-11-24: "Bodies can be knocked over … behind knobs, and the shipping bar applies". On: a body met at `arena.knockMps` or more (72% of it in the air) is down for `arena.downSec`: the borrowed knockdown, floor and get-up clips over its capsule (the capsule stays upright: no ragdoll), the ball comes out of its hands, it takes no part until it is up. No new bodies (the phone cost is the contact read only). |
+| `arena.fouls` | **1 (ON)** | 0 = no whistle (shipped until 2026-12-01) | **ON: owner 2026-12-01, "Both on".** The same answer. On: foul-speed contact is called by the shared referee (`core/Ref.ts`, at `ContactSystem` FOUL_CLOSING_SPEED 4.2 m/s): the handler's charge into a set defender, a defender's blocking foul on the handler (no call off the ball), a shooting foul (the attempt plays out: a make counts as an and-one, a miss is the shooter's ball), a loose-ball foul at the reckless 5.25 m/s. No free throws: a foul is the ball at the check. |
+| `arena.looseBallFair` | **1 (ON)** | 0 = a loose-ball foul on the closing speed alone (as before) | Lane arena-calls phase 4 (the coordinator 2026-12-01: "make loose-ball contact fairer"). With fouls on, a loose-ball foul now needs the runner's OWN speed at the foul speed (`ContactSystem` 4.2 m/s) AND either a SET player gone through (moving under 1 m/s) or a player hit from behind (moving away from him at over 0.5 m/s); two players both going at the ball is a scramble. Before, the closing speed alone decided it, so a jog at a loose ball (the stick's full 4.4 m/s) into a body coming the other way at 1 m/s was whistled: the shipped 3v3's scripted player drew 395 loose-ball fouls in 32 minutes. Measured (`arms-rates.ts`, 8 seeds x 4 min, everything on, per 100 possessions): 3v3 fouls 80.1 → 4.4, 1v1 9.7 → 3.1 (the hands-off level on the old rule: 11.7 / 11.3; on the new rule 7.8 / 4.5); charges, blocking fouls and shooting fouls still called. |
+| `arena.floorGather` | **1 (ON)** | 0 = the catch as before (a ball rolling on the floor is nobody's) | Lane arena-calls phase 4, a bug fix (the coordinator 2026-12-01). A loose ball rolling or bouncing low (its centre at most 0.3 m over the feet's floor) within 0.55 m of a body's feet is his, as at the chest (both are the old catch's own numbers; the one who just lost it waits the poke's 0.35 s). Before, the catch needed the ball 0.3 m up or within 0.62 m of the chest, so a rolling ball was nobody's and the play chased it out of bounds. The hoops 1v1 and 3v3 (the 3-point contest has no loose ball: each ball comes off a rack). All-AI 3v3, 3 minutes: 0 → 17 shots, 36 → 8 out of bounds. |
 | `arena.knockMps` | 5.0 m/s | — | How fast the body running in must be going (along the contact) to put the other down: a sprint (6.0) does, a jog (4.4) does not, even two jogs head-on. |
 | `arena.downSec` | 1.3 s | — | Out of the play after a knockdown, the 0.45 s get-up included. |
-| `arena.soccer` | **1** | 0 = no Soccer tab (the arena as before; `/play/soccer` is never touched) | Plan §9: soccer 1v1 in the arena's cage, first to 5, on real ball physics: the shipped `SoccerBall` drag and Magnus curl as Havok forces, posts and bar as capsules, the net a drag volume, a swept goal-line sensor; touches for the dribble, a foot-first tackle, hold-and-release strikes whose contact quality is the ball's distance from the foot. |
-| `arena.setV1` | **0 (OFF)** | 0 = the court alone (today's look exactly: `arenaCourt` mounts nothing) | Look pass (LOOK-PASS-AUDIT finding 12, "a court in a void"): the shipped streetball cage (`court/streetballDressing.ts`: posts and rail, four lamp poles, benches; the wire and graffiti walls on desktop) round the arena court and a matte apron to the horizon; the 3-point contest gets the apron only (its racks stand at the fence line). No new art. OFF: it turns the arena's own lab-court look into the 3v3's streetball yard, an art-direction call for the owner (A/B sheets in the lane report). Cost on the phone profile: +9 / +5 / +1 draws (1v1 / 3v3 / contest), no new textures. |
+| `arena.soccer` | **1** | 0 = no Soccer tab (the arena as before; `/play/soccer` is never touched) | Plan §9: soccer 1v1 in the arena's cage, first to 3 (`SOCCER_GAME_TO`; owner 2026-12-01 "First to 3", was 5), on real ball physics: the shipped `SoccerBall` drag and Magnus curl as Havok forces, posts and bar as capsules, the net a drag volume, a swept goal-line sensor; touches for the dribble, a foot-first tackle, hold-and-release strikes whose contact quality is the ball's distance from the foot. |
+| `arena.setV1` | **1 (ON)** | 0 = the court alone (the look before 2026-12-01 exactly: `arenaCourt` mounts nothing) | **ON: owner 2026-12-01, "Turn it on".** Look pass (LOOK-PASS-AUDIT finding 12, "a court in a void"): the shipped streetball cage (`court/streetballDressing.ts`: posts and rail, four lamp poles, benches; the wire and graffiti walls on desktop) round the arena court and a matte apron to the horizon; the 3-point contest gets the apron only (its racks stand at the fence line). No new art. OFF: it turns the arena's own lab-court look into the 3v3's streetball yard, an art-direction call for the owner (A/B sheets in the lane report). Cost on the phone profile: +9 / +5 / +1 draws (1v1 / 3v3 / contest), no new textures. |
 | `arena.horizonV1` | **0 (OFF)** | 0 = nothing past the walls (today's look exactly: no ring, no floor) | Depth pass phase 7 (DEPTH-PASS-AUDIT finding 5, lane depth-world): the horizon band of a shipped baked backdrop photo (`public/backdrops/baked`: 1 `stadium.jpg`, 2 `ocean.jpg` the coast and its far city, 3 `links.jpg`) stood on a ring 120 m out (`arena/arenaHorizon.ts`), its top faded into the sky the harness already draws, and an unlit floor in the photo's own foot colour from the court to the ring's foot (none when `arena.setV1` / `arena.soccerApron` lay their own apron). Both take the mood's aerial haze (`scene/Atmosphere.ts`, ~15 % at the ring). All four sports. No new art. OFF: which picture stands behind the arena is the owner's call (A/B sheets in the lane report). Cost: 2 draws, one 1024 × 256 texture, one 63–140 kB jpg. Measured (lane report; the esbuild page, `?perf=off`, seed 7, upright phone, 3 runs a side): meshes +2, textures +6 (with `arena.materialsV1`); time to playing 11.5 / 17.8 / 19.2 → 12.1 / 18.3 / 20.2 s on the 1v1, 8.7 / 12.4 / 12.7 → 10.0 / 15.5 / 14.2 s on the 3-point (the jpg and the floor's grain are painted at load: +0.5 to +3 s, not inside the 10 % load bar on every mode). The phone tier's frame p95 with it ON: **not measured** (the OFF side: arena 62 / 84 ms against tennis 79 / 99 ms in the same holds). |
 | `arena.materialsV1` | **0 (OFF)** | 0 = the pale slab board with the wire square, the pale translucent net panels, the flat pitch and court (today exactly) | Depth pass phase 7: the backboard as see-through glass (alpha 0.16 against the slab's 0.42, both faces) with a painted border and shooter's square (one merged mesh, 2 in lines), the soccer goals' nets as a cord lattice (NetKit's painted-grid pattern in white, 12 cm cells, one material for both goals), the pitch with the shipped grass detail map (`groundTextures` 'pitch' preset) and the court with the light hard-court grain. No new art. |
-| `arena.soccer3v3` | **0 (OFF)** | 0 = the Soccer tab plays the 1v1 (slice 1, exactly) | Plan §9 slice 2: the Soccer tab plays 3v3 with keepers (`PhysicsArenaSoccer3v3Mode.ts`): three outfielders and a keeper a side, first to 5. A keeper is a body and two gloved physics hands (13 cm); a save is the contact (where the ball goes is where the glove sends it); he reads a shot after the tier's reaction with the tier's misread, and his dive accelerates (½·a·τ², a = 10 m/s²) within 0.9 m of his chest; a slow ball at his hands is held and thrown out. A (J) passes to the team-mate the stick points at, Y (I) calls for the ball, L1 (Q) switches player; the control follows the ball when your side loses it. Its games are not posted yet (its XP is a later step). OFF: the owner's feel test first (the AI match's goal rate and the keeper), and its phone cost (the arena's heaviest mode: plan §9 slice 2). |
-| `arena.soccerApron` | **0 (OFF)** | 0 = the pitch alone (the dark floor ends a few metres past the boards) | Plan §9 slice 2: a matte, unfogged floor (320 m square, the arena look pass's apron colour) under the soccer pitch to the horizon, so the boards do not stand on the edge of a void. No new art. OFF: in landscape it fills the void past the boards, but upright and sideways it lays a dark slab over the low sunset up to a hard horizon line, a palette call for the owner (A/B pictures in plan §9 and the lane report). Cost: +1 draw, +1 mesh, inside the noise. |
+| `arena.soccer3v3` | **0 (OFF)** | 0 = the Soccer tab plays the 1v1 (slice 1, exactly) | Plan §9 slice 2: the Soccer tab plays 3v3 with keepers (`PhysicsArenaSoccer3v3Mode.ts`): three outfielders and a keeper a side, first to 3 (`SOCCER_GAME_TO`; owner 2026-12-01 "First to 3", was 5). A keeper is a body and two gloved physics hands (13 cm); a save is the contact (where the ball goes is where the glove sends it); he reads a shot after the tier's reaction with the tier's misread, and his dive accelerates (½·a·τ², a = 10 m/s²) within 0.9 m of his chest; a slow ball at his hands is held and thrown out. A (J) passes to the team-mate the stick points at, Y (I) calls for the ball, L1 (Q) switches player; the control follows the ball when your side loses it. Its games are not posted yet (its XP is a later step). OFF: the owner's feel test first (the AI match's goal rate and the keeper), and its phone cost (the arena's heaviest mode: plan §9 slice 2). |
+| `arena.soccerApron` | **1 (ON)** | 0 = the pitch alone (the dark floor ends a few metres past the boards) | **ON: owner 2026-12-01, "Turn it on" (the palette call was the owner's).** Plan §9 slice 2: a matte, unfogged floor (320 m square, the arena look pass's apron colour) under the soccer pitch to the horizon, so the boards do not stand on the edge of a void. No new art. OFF: in landscape it fills the void past the boards, but upright and sideways it lays a dark slab over the low sunset up to a hard horizon line, a palette call for the owner (A/B pictures in plan §9 and the lane report). Cost: +1 draw, +1 mesh, inside the noise. |
 | `arena.bodyLod` | **0 (OFF)** | 0 = every body inked and casting, as before | Plan §9 slice 2 (phone tier only): a soccer 3v3 body more than 14 m from the camera draws no ink contour, and only the player's man, the 3 bodies nearest the ball and the bodies within 14 m of the camera cast the sun's shadow (every body keeps its contact shadow); no render list is touched (no body merge dissolves, no shadow-cache re-bake). Draws 201 → 131. OFF: on the phone rig it does not move the frame (the 3v3's frame is its skinned vertices, not its draws); a real device may differ. |
-| `arena.teamRings` | **0 (OFF)** | 0 = no rings, as before | Plan §9 slice 2: a ring in the side's colour (teal yours, red theirs) under every body in the soccer and hoops 3v3s; one thin-instanced mesh a side, 2 draws, unlit, no shadow. The kits cannot say whose side a body is on (an NPC's tint only seeds its roster body). Readable in the pictures; its render cost is inside one page's drift, but the phone rig's p50 read +1 to +4 ms with it in 4 of 4 alternations: not clean, so OFF, recommended ON for the owner. |
+| `arena.teamRings` | **1 (ON)** | 0 = no rings, as before | **ON: owner 2026-12-01, "Turn it on".** Plan §9 slice 2: a ring in the side's colour (teal yours, red theirs) under every body in the soccer and hoops 3v3s; one thin-instanced mesh a side, 2 draws, unlit, no shadow. The kits cannot say whose side a body is on (an NPC's tint only seeds its roster body). Readable in the pictures; its render cost is inside one page's drift, but the phone rig's p50 read +1 to +4 ms with it in 4 of 4 alternations: not clean, so OFF, recommended ON for the owner. |
 | `arena.xpOn` | 1 | 0 = a practice court (nothing posted) | Owner 2026-11-24: the arena counts for XP and progress. On: each finished game starts and finishes a server run (`arenaHoops` / `arenaThrees` / `arenaThreePoint`); the server rebuilds the score from the game's play log (`lib/sessions/arenaScore.ts`) and pays XP, season XP, mastery and PRQ, no Lab Credits, coins or shards. Its default is the server's own switch (`ARENA_XP_ON`), ON after the end-to-end test against a throwaway Postgres. A playtest run (`?playtest=1`, where overrides apply) and an agent run post unpaid. |
 | `cam.povEyeM` | 1.72 m | — | The eye when no head bone is found. |
 | `cam.povFovDeg` | 82° | — | Across the screen; the vertical follows the screen's shape (50–90°). |
@@ -1580,6 +1593,110 @@ number moved; every number below is NEW.
   not a budget breach; the row is close to its ceiling and nothing that adds a texture should go into Venice. Seen in the same list: the
   render targets of three render scales (780 × 1688, 663 × 1434, 585 × 1266) are all still loaded after the speed guard stepped down —
   about 20 MB of stale targets (lane B's area: the engine's post pipeline).
+
+## Hoops · passing (hoops-calls, owner 2026-12-01: "Hold = lob, double-tap = bounce — Yes, build it")
+
+`lib/babylon/hoops/passVariants.ts`, wired into the 3v3 hero's pass (`ThreeVThreeMode.ts`). One button on every device: the touch
+deck's PASS, the J key and the pad's A all reach `LocalInputSource` as the same press and release, which now also reports the button
+held (`passHeld`). **Shipped OFF** — two reasons, both the owner's call:
+
+1. **A hold is already the pass fake** (owner, 2026-09-13; `PASS_FAKE_HOLD_MS` 180 ms). With the switch on the hold is the lob, so
+   the mode does not sell the fake. (In play the fake is rarely reached today: the press throws the pass on its own frame, so a hold
+   has nothing left to fake with.)
+2. **A plain tap waits.** A press cannot be told from the start of a hold or of a double tap when it lands, and today the ball leaves
+   on the press frame (there is no wind-up to hide the read in). With the switch on a plain tap is thrown when the double-tap window
+   closes: measured 195 ms after the press at 60 Hz (the 170 ms window plus the frame that sees the press), or at the release if the
+   tap was held longer. Off: 0 ms, as before.
+
+- `hoops.passVariantsOn` 0: 1 = a tap is today's pass (the auto pick, unchanged), a hold throws a lob, a second press inside the window
+  throws a bounce pass. 0 = every press is today's pass on its own frame, exactly as before.
+- `hoops.passLobHoldMs` 200 ms: held this long = the lob, thrown at that moment (not on the release). Longer than a tap.
+- `hoops.passDoubleTapMs` 170 ms (press to press): a second press this soon = the bounce; **every plain tap waits this long**.
+- `hoops.lobPassSpeedMps` 8 m/s (chest 14, the alley-oop lob 9) and `hoops.lobPassApexM` 2.0 m: the lob tops out near 3.2 m, over a
+  standing man's reach (2.4 m), and takes 0.77 s over 6 m (chest 0.43 s). A hold to a man cutting at the rim is today's alley-oop.
+- `hoops.lobCatchFrom01` 0.7 and `hoops.lobCatchPickM` 1.1 m: from 70 % of its flight the lob is coming down to the catcher, and a man
+  within 1.1 m of the ball takes it (the chest pass's man must be within 0.8 m). Over the hands in the middle: nobody takes it there.
+- `hoops.bouncePassSpeedMps` 10 m/s (the auto bounce's speed) and `hoops.bouncePickM` 0.45 m: the chosen bounce goes under a high hand;
+  only a man right on its line takes it. The auto bounce and the alley-oop keep today's rule (never picked).
+
+Measured (`scripts/probes/hoops-calls/pass-variants.mts`, the real slot, reader and flight; a 6 m pass):
+
+| Defender | chest | lob | bounce |
+|---|---|---|---|
+| nobody near | caught, 0.43 s | caught, 0.77 s, top 3.17 m | caught, 0.62 s, floor at 0.05 m |
+| in the lane, 0.6 m off the line | **picked** | caught (over him) | caught (under him) |
+| right on the line, 0.2 m off | **picked** | caught | **picked** |
+| 1 m off the receiver, beside him | caught | **picked at the catch** | caught |
+
+Not built: the AI's passes stay as today (chest swings and the auto pick); a remote human's passes online (`net.remoteOffence`) are
+press edges only and stay today's pass. 1v1 has no pass.
+
+## owner-calls, 2026-12-01 (the owner's answers to the 50 open calls; docs/OWNER-DECISIONS.md 2026-12-01)
+
+The owner turned these switches on. Each shipped constant changed in its `source` file and the catalogue's `def` with it; **this table
+overrides the "ships OFF" / "**0**" wording in the entries above for these knobs.** Each knob's other end still restores the old
+behaviour exactly (the tests set it and check).
+
+| Knob | Was | Now | Note |
+|---|---|---|---|
+| `look.phoneAA` | 0 | **1** | FXAA at every phone screen density (`?aa=0` still turns it off for one load) |
+| `coast.oceanSurface` | 0 | **1** | |
+| `story.worldDressed` | 0 | **1** | the story's phone row raised with it (below) |
+| `story.gradeV2` | 0 | **1** | |
+| `kit.layerGap` | 0 | **0.006** m | 6 mm; it missed the 10.1a bar by noise-level margins (KIT-FIT-PLAN §14) |
+| `look.bodyFormLight` | 0 | **0.3** | against the coordinator's recommendation (keep off): the owner's call |
+| `look.phoneSkySoft` | 0 | **1** | |
+| `venue.courtDetailV2` | 0 | **1** | |
+| `crowd.varietyV2` | 0 | **1** | |
+| `hoops.threeVThreeCam` | 0 | **1** | |
+| `ui.firstRunCard` | 0 | **1** | its first-paint cost on the rig was over the 10 % bar (median 24 %) |
+| `ui.deckFadeOverBody` | 1 | **0.5** | against the recommendation (keep off). `assumption:` 0.5, the opacity LOOK-PASS-AUDIT A2 named |
+| `try.prefetchDunk` | 0 | **1** | the measured cut was about 12 % |
+| `perf.poseClipFast`, `perf.onlookerClipsOnly` | 0 | **1** | |
+| `hoops.aiShotIqOn` | 0 | **1** | |
+| `hoops.screenerRollOn`, `hoops.rollScoreOn` | 0 | **1** | |
+| `hoops.pnrCoverageOn` | 0 | **1** | against the recommendation (keep off) |
+| `hoops.contactVoiceOn` | 0 | **1** | |
+| `hoops.driveByHandOn`, `hoops.spinShotCutsHalf` | 0 | **1** | |
+| `net.remoteOffence` | 0 | **1** | **turned on untested by the owner's choice: the two-phone check has still not been done** |
+| `venue.propFootprints`, `venue.locationGroundV1` | 0 | **1** | flipped once PR #726 landed |
+
+Not flipped here: `arena.teamRings`, `arena.physicsHands`, `arena.fouls`, `arena.knockdowns`, `arena.setV1`, `arena.soccerApron` (their
+constants are in `lib/babylon/arena/arenaConfig.ts`, another lane's file while it runs: they follow when it lands); `arena.xpOn` (the
+client knob is already 1; paying is the server's `ARENA_XP_ENABLED`, an environment value on the deployed server); `arena.soccer3v3`
+stays 0 (lighter models first).
+
+**The story's phone row, raised (owner: "raise the budget").** `lib/babylon/config/mobileBudget.json` `adventure-story`: draws 64 → **86**,
+active meshes 23 → **52** (measured and budget alike, no headroom on top: the smallest raise that fits). Draws: the dressed World 1 worst
+frame on the merged release, 86 in all three runs of the follow-up below (look-world's 2026-11-24 run read 82). Meshes: look-world's 52, the
+highest dressed reading on record (this lane's runs read 11–28). Texture MB, bodies and particles unchanged (World 1's texture memory
+22 → 25 MB on the sweep's formula).
+
+**What it costs, measured** (`scripts/probes/owner-calls/cost-rig.mts`, phone tier: 390 × 844, DPR 3, touch, CPU 4×, `?perf=off`;
+tennis, the control, in the same hold). SwiftShader draws on a shared CPU, so frame times are a comparison, not a phone's.
+**The first holds' frame p95 numbers are withdrawn:** at the full DPR-3 backing a frame took 0.1–4 s, so an 8 s window held only 2–12
+frames and its "p95" was the slowest of a handful. The follow-up cuts the backing 4× after load (`RASTER=4`, as `_perf-sweep.mts` does:
+the same draws), and a window then holds 88–101 frames.
+- **Story, World 1, dressed vs undressed** (story.worldDressed 1 / 0, every other switch as shipped; 3 runs; merged release `42cd21eb`):
+  frame time in play p50 / p95 ms a frame 83 / 183, 83 / 183, 67 / 150 → 83 / 167, 83 / 183, 83 / 183 (no measurable cost); in free
+  control p95 133 / 150 / 150 → 167 / 133 / 167; load 15.1 / 15.1 / 14.6 → 15.8 / 15.9 / 17.1 s (about +0.8 s, +5 %); real draws a frame
+  median 37–38 → 48–51, worst 50 → 86. Tennis alongside (not touched by the switch: the noise band): p50 117–133 ms, p95 267–400 ms.
+- **Every flipped switch old vs new, story and tennis** (the first hold, full backing): load within noise both places; tennis's draws worst
+  97 → 98 and its GPU memory readout 82 → 92 MB (the phone FXAA pass and its target).
+- **3v3** (a second hold, the same profile; tennis again the control): load 86.9 / 88.4 / 83.7 → **60.0 / 63.1 / 61.5 s (about 29 %
+  faster: the two load switches)**. Real draws a frame,
+  median 125 / 125 / 123 → **187 / 183 / 183 (about +48 %)**, worst 194 / 172 / 171 → 242 / 243 / 242; active meshes 54–63 → 72–74.
+  **Bisected** (the follow-up hold on the merged release `42cd21eb`, `RASTER=4`): with `_perf-sweep.mts`, the probe the row was measured with
+  (worst frame's draws, upright / sideways): every switch at its old value 195 / 247; every switch as shipped but `hoops.threeVThreeCam` 0
+  196 / 226; everything as shipped 231 / 253. The camera adds about 30 draws at the worst frame; the other switches add none measurable.
+  The cost rig, once a side: camera 0 median 172 / worst 214 real draws, camera 1 198 / 242. **The 3v3 is over its row** (`threevthree`:
+  measured 173, budget 208) by 45 draws (253, +22 %) as shipped — but it was already over with every switch at its old value (247), so the
+  rest is the release's own growth since the row was measured (2026-10-14). JS work a frame did not rise (p50 81 / 92 → 75 / 78 ms on the
+  sweep's clock). Far under the phone ceiling (600). Tennis on the same sweep: 103 / 116, inside its row (138). A finding for the
+  owner's call: re-measure the row, or trim; nothing is changed here.
+- **Physics Arena 3v3, with the owner's arena picks on through the panel** (set, fouls, knockdowns, team rings, physics hands; not yet
+  shipped, see above): load 51.8 / 53.5 / 58.0 → 39.2 / 39.4 / 45.8 s (faster); draws median 106 → 114, worst 127 → 139 (frame time
+  withdrawn, as above).
 
 ## sanctuary, 2026-11-25 (owner: "Let's improve the sanctuary to feel like the chao gardens and improve the whole partner customizable monster partner experience"; docs/SANCTUARY-PLAN.md; the owner has not felt these yet)
 

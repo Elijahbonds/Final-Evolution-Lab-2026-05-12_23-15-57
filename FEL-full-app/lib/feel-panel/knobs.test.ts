@@ -457,19 +457,19 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.highCamMargin')).toBe(HSC.HIGH_CAM_MARGIN); expect(def('hoops.highCamPullMax')).toBe(HSC.HIGH_CAM_PULL_MAX);
     expect(def('hoops.highCamPortraitLift')).toBe(HSC.HIGH_CAM_PORTRAIT_LIFT);
     // improve-hoops-2 (new, 2026-11-22): phase 3's load switches (shipped OFF: 1v1 missed the plan's 30 % READY bar by 2 points; the moves are the same either way) and phase 4's rules
-    expect(def('perf.poseClipFast')).toBe(POSE_CLIP_FAST); expect(POSE_CLIP_FAST).toBe(0);
+    expect(def('perf.poseClipFast')).toBe(POSE_CLIP_FAST); expect(POSE_CLIP_FAST).toBe(1);   // owner 2026-12-01: ON
     expect(def('perf.poseClipShare')).toBe(POSE_CLIP_SHARE); expect(POSE_CLIP_SHARE).toBe(0);
-    expect(def('perf.onlookerClipsOnly')).toBe(ONLOOKER_CLIPS_ONLY); expect(ONLOOKER_CLIPS_ONLY).toBe(0);
+    expect(def('perf.onlookerClipsOnly')).toBe(ONLOOKER_CLIPS_ONLY); expect(ONLOOKER_CLIPS_ONLY).toBe(1);   // owner 2026-12-01: ON
     expect(def('hoops.makeBeatHoldsShot')).toBe(MAKE_BEAT_HOLDS_SHOT); expect(def('hoops.spinShotCutsHalf')).toBe(SPIN_SHOT_CUTS_HALF);
     expect(def('hoops.rivalChaseAroundBody')).toBe(RIVAL_CHASE_AROUND_BODY); expect(def('hoops.driveByHandOn')).toBe(DRIVE_BY_HAND_ON);
-    expect(SPIN_SHOT_CUTS_HALF).toBe(0); expect(DRIVE_BY_HAND_ON).toBe(0);   // the owner's feel calls ship OFF
+    expect(SPIN_SHOT_CUTS_HALF).toBe(1); expect(DRIVE_BY_HAND_ON).toBe(1);   // the owner's feel calls: ON (owner 2026-12-01)
     expect(MAKE_BEAT_HOLDS_SHOT).toBe(1); expect(RIVAL_CHASE_AROUND_BODY).toBe(0);   // 4a ON on its bar; 4b OFF (its stalls did not reach 0)
     expect(def('net.remoteOffence')).toBe(NET_REMOTE_OFFENCE);   // phase 10
     // lane/improve-camera (phase 8): the lens widening (1 = never, the view as hoops-cam shipped it) and the 3v3 view (ships 0)
     expect(def('hoops.highCamZoomMax')).toBe(HSC.HIGH_CAM_ZOOM_MAX); expect(FEEL_KNOB_BY_ID.get('hoops.highCamZoomMax')?.min).toBe(1);
     expect(def('hoops.highCamRoomOn')).toBe(HSC.HIGH_CAM_ROOM_ON); expect(HSC.HIGH_CAM_ROOM_ON).toBe(1);
     expect(def('hoops.highCamLeadSec')).toBe(HSC.HIGH_CAM_LEAD_SEC); expect(FEEL_KNOB_BY_ID.get('hoops.highCamLeadSec')?.min).toBe(0);
-    expect(def('hoops.threeVThreeCam')).toBe(HSC.THREEVTHREE_CAM); expect(HSC.THREEVTHREE_CAM).toBe(0);
+    expect(def('hoops.threeVThreeCam')).toBe(HSC.THREEVTHREE_CAM); expect(HSC.THREEVTHREE_CAM).toBe(1);   // owner 2026-12-01: ON
     // lane/physics-arena (new, owner 2026-11-23): the arena ships ON as a new place; 0 on each switch restores today
     expect(def('arena.on')).toBe(ARENA.ARENA_ON);
     expect(def('arena.physicsHoops')).toBe(ARENA.ARENA_PHYSICS_HOOPS);
@@ -489,15 +489,19 @@ describe('the feel knob catalogue', () => {
     expect(def('cam.povFovDeg')).toBe(ARENA.POV_FOV_DEG);
     expect(def('cam.povBobM')).toBe(ARENA.POV_BOB_M);
     expect(def('cam.povLookDegS')).toBe(ARENA.POV_LOOK_DEG_S);
-    expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(0);   // owner 2026-11-24: OFF until measured
+    expect(def('arena.physicsHands')).toBe(ARENA.ARENA_PHYSICS_HANDS); expect(ARENA.ARENA_PHYSICS_HANDS).toBe(1);   // owner 2026-12-01: "Turn on, then add arms" (was 0: 2026-11-24, OFF until measured)
+    expect(def('arena.physicsArms')).toBe(ARENA.ARENA_PHYSICS_ARMS);
+    expect(def('arena.looseBallFair')).toBe(ARENA.ARENA_LOOSE_BALL_FAIR);
+    expect(def('arena.floorGather')).toBe(ARENA.ARENA_FLOOR_GATHER); expect(ARENA.ARENA_FLOOR_GATHER).toBe(1);   // phase 4: a bug fix, ON   // lane arena-calls (owner 2026-12-01 "then add arms"): ON only on the measured bar
     expect(def('arena.dunks')).toBe(ARENA.ARENA_DUNKS); expect(def('arena.dunkJumpVy')).toBe(ARENA.DUNK_JUMP_VY);
-    expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(0);   // owner 2026-11-24: behind knobs, the shipping bar
-    expect(def('arena.fouls')).toBe(ARENA.ARENA_FOULS); expect(ARENA.ARENA_FOULS).toBe(0);
+    expect(def('arena.knockdowns')).toBe(ARENA.ARENA_KNOCKDOWNS); expect(ARENA.ARENA_KNOCKDOWNS).toBe(1);   // owner 2026-12-01: fouls and knockdowns "Both on" (was 0: 2026-11-24, behind knobs)
+    expect(def('arena.fouls')).toBe(ARENA.ARENA_FOULS); expect(ARENA.ARENA_FOULS).toBe(1);   // owner 2026-12-01: "Both on"
     expect(def('arena.knockMps')).toBe(ARENA.KNOCK_MPS); expect(def('arena.downSec')).toBe(ARENA.DOWN_SEC);
     expect(def('arena.soccer')).toBe(ARENA.ARENA_SOCCER);   // plan §9: the soccer tab
     expect(def('arena.soccer3v3')).toBe(ARENA.ARENA_SOCCER_3V3); expect(def('arena.soccerApron')).toBe(ARENA.ARENA_SOCCER_APRON);
-    expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS);
-    expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1);   // look pass: its off value is today's look (arenaCourt mounts nothing)
+    expect(ARENA.ARENA_SOCCER_3V3).toBe(0); expect(ARENA.ARENA_SOCCER_APRON).toBe(1);   // owner 2026-12-01: the apron ON; soccer 3v3 stays OFF (lighter models first)
+    expect(def('arena.bodyLod')).toBe(ARENA.ARENA_BODY_LOD); expect(def('arena.teamRings')).toBe(ARENA.ARENA_TEAM_RINGS); expect(ARENA.ARENA_TEAM_RINGS).toBe(1);   // owner 2026-12-01
+    expect(def('arena.setV1')).toBe(ARENA.ARENA_SET_V1); expect(ARENA.ARENA_SET_V1).toBe(1);   // owner 2026-12-01 ON; its off value is the look before (arenaCourt mounts nothing)
     // lane/depth-world (the depth pass, phases 7-8): every new look knob ships OFF, its off value today's look
     expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(0);
     expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(0);

@@ -174,10 +174,18 @@ export class PassFlight {
   private from = new Vector3(); private to = new Vector3();
   private t = 0; private duration = 0.3; private type: PassType = 'chest';
   private aim = new Vector3(); private live: Vector3 | null = null;   // hoops-p05b: the aim as thrown, and the receiver's live catch point
+  /** hoops-calls (owner 2026-12-01, hoops/passVariants): which pass this is — today's auto pass, or a lob / bounce the player chose.
+   *  Every start without options is 'auto', so a pass the mode throws for anyone else never carries a chosen pass's rules. */
+  variant: 'auto' | 'lobPass' | 'bouncePass' = 'auto';
+  private apexM: number | null = null;
+  /** How far through its flight the ball is (0 at the throw, 1 at the catch). */
+  get progress01(): number { return this.t; }
 
-  start(from: Vector3, to: Vector3, type: PassType, speedMult = 1): void {   // HOOPS KINETIC 3v3: a SLING-PASS flies faster
+  start(from: Vector3, to: Vector3, type: PassType, speedMult = 1, opts?: { variant?: 'auto' | 'lobPass' | 'bouncePass'; apexM?: number }): void {   // HOOPS KINETIC 3v3: a SLING-PASS flies faster
     this.from.copyFrom(from); this.to.copyFrom(to); this.aim.copyFrom(to); this.live = null;
     this.type = type;
+    this.variant = opts?.variant ?? 'auto';
+    this.apexM = opts?.apexM !== undefined && Number.isFinite(opts.apexM) ? opts.apexM : null;
     const dist = Vector3.Distance(from, to);
     this.duration = Math.max(0.14, dist / (PASS_SPEED[type] * speedMult));
     this.t = 0;
@@ -206,6 +214,9 @@ export class PassFlight {
     ball.z = this.from.z + (this.to.z - this.from.z) * k;
     if (this.type === 'chest') {
       ball.y = this.from.y + (this.to.y - this.from.y) * k + Math.sin(k * Math.PI) * 0.15;
+    } else if (this.type === 'lob' && this.apexM !== null) {
+      // hoops-calls: the LOB PASS the player chose — over the hands in its middle, down into the catcher's (hoops/passVariants)
+      ball.y = this.from.y + (this.to.y - this.from.y) * k + Math.sin(k * Math.PI) * this.apexM;
     } else if (this.type === 'lob') {
       // up and over: arrives ABOVE the catcher's reach so the finish is a dunk
       ball.y = this.from.y + (this.to.y + 1.3 - this.from.y) * k + Math.sin(k * Math.PI) * 1.4;

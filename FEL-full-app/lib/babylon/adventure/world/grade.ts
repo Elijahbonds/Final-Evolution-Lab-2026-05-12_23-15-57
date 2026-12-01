@@ -26,7 +26,7 @@
 import { Color3, StandardMaterial, type DynamicTexture, type Material, type Scene } from '@babylonjs/core';
 
 /** story.gradeV2: 1 = the story's surface colours read as sRGB (the palette shows); 0 = as before. SHIPS OFF (colour is the owner's). */
-export const STORY_GRADE_V2 = 0;
+export const STORY_GRADE_V2 = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 
 /** The story's own surfaces, by material name (world/story/view.ts `story_*`, world/dress.ts `dress_*`). */
 export const STORY_SURFACE_MAT = /^(story_|dress_)/;

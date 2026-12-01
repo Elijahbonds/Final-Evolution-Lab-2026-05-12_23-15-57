@@ -20,6 +20,7 @@ import type { Prisma } from '@/lib/generated/prisma';
 import { recordServerEvent } from '@/lib/analytics-server';
 import { postLc } from '@/lib/ledger';
 import { settleRecoveryFor } from '@/lib/prq-recovery';
+import { isArenaSession } from '@/lib/sessions/arenaScore';
 import {
   SeasonPassCore,
   TIER_XP,
@@ -265,6 +266,10 @@ export async function addSeasonXp(
   // (`deferTierRewards`, then bookSeasonTierUps): they are idempotent on their own keys and open their own transaction.
   opts: { db?: SeasonDb; deferTierRewards?: boolean } = {},
 ): Promise<AddSeasonXpResult | null> {
+  // lane/owner-calls (2026-12-01): an arena run never adds season XP, so it can never reach a tier-up that books Lab Credits (the
+  // owner's "XP and progress only, no LC" for the arena). The route already skips this call for arena runs (arenaScore
+  // seasonXpAllowed); this is the same rule at the source, fail closed, before anything is read or written.
+  if (isArenaSession(input.mode)) return null;
   const db = opts.db ?? prisma;
   const season = await getActiveSeason(db);
   if (!season) return null;

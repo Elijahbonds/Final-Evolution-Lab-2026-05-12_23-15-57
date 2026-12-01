@@ -14,8 +14,8 @@ const mk = () => {
 };
 
 describe('the body fill (look.bodyFormLight)', () => {
-  it('ships OFF: 0 mounts nothing, and the hemisphere lights every mesh as before', () => {
-    expect(BODY_FORM_LIGHT).toBe(0);
+  it('ships at 0.3 (owner 2026-12-01); 0 mounts nothing, and the hemisphere lights every mesh as before', () => {
+    expect(BODY_FORM_LIGHT).toBe(0.3);
     expect(bodyFillShare(0)).toBeNull(); expect(bodyFillShare(-1)).toBeNull(); expect(bodyFillShare(Number.NaN)).toBeNull();
     const { scene, hemi } = mk();
     expect(mountBodyFill(scene, hemi, 0)).toBeNull();
