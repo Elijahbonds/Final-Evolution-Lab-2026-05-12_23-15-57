@@ -354,8 +354,8 @@ async function soccerLive(B: typeof import('@babylonjs/core')) {
     console.log(`     12 m strikes at the corners: clean ${clean}/${n}, 0.55 m off the sweet spot ${off}/${n}`);
     // (the bar is the gap, as the jump shot's: a scuffed strike from 12 m at a keeper-less 3 m goal still goes in some of the time)
     ok(`a clean strike scores clearly more than one off the foot (${clean}/${n} ≥ 70 %, a gap of ${Math.round((100 * (clean - off)) / n)} points ≥ 40)`, clean / n >= 0.7 && (clean - off) / n >= 0.4);
-    // the first game to 5 among those strikes went to the page with its goal log: the server rebuilds the same 5 from it
-    // (the strikes keep scoring past 5 through the seam's own resets, so only the first card is a real game)
+    // the first game to 3 (SOCCER_GAME_TO, owner 2026-12-01) among those strikes went to the page with its goal log: the server
+    // rebuilds the same 3 from it (the strikes keep scoring past 3 through the seam's own resets, so only the first card is a real game)
     cardsRebuild('', 'arenaSoccer', cards.slice(0, 1), 600);
     scene.dispose(); engine.dispose();
   }

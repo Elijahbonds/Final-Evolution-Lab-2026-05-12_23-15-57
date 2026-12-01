@@ -46,7 +46,7 @@ describe('DRIFT: the mirrored numbers are still what the games say', () => {
 });
 
 describe('DRIFT: soccer', () => {
-  it('first to 5, the ball-in-the-net pause, the mouth, the ball', () => {
+  it('first to 3 (owner 2026-12-01; was 5), the ball-in-the-net pause, the mouth, the ball', () => {
     expect(ARENA_MIRRORED.soccerTo).toBe(SOCCER_GAME_TO);
     expect(ARENA_MIRRORED.soccerScoredSec).toBe(SCORED_SEC);
     expect(ARENA_MIRRORED.goalHalfW).toBe(SOCCER_GOAL.halfW);
@@ -62,23 +62,25 @@ describe('rebuildArenaScore: soccer', () => {
     const me = g.filter((x) => x.side === 'me').length, foe = g.length - me;
     return rebuildArenaScore('arenaSoccer', { v: 1, goals: g }, { durationMs: (o.sec ?? 600) * 1000, sentScore: o.score ?? me, sentOpponent: o.opp ?? foe });
   };
-  it('an honest 5–2 win and a 3–5 loss rebuild; the win is the board\'s; the row is first to 5', () => {
-    expect(soccer(goals('mmfmfmm'))).toMatchObject({ ok: true, score: 5, opponentScore: 2, won: true });
-    expect(soccer(goals('mffmfmff'))).toMatchObject({ ok: true, score: 3, opponentScore: 5, won: false });
-    expect(sessionWon('arenaSoccer', true, null, 120, { score: 5, opponentScore: 2 })).toBe(true);
-    expect(sessionWon('arenaSoccer', true, null, 120, { score: 3, opponentScore: 5 })).toBe(false);
-    expect(MODE_SCORE_RULES.arenaSoccer).toMatchObject({ maxScore: 5, maxScoreFrom: 'derived' });
+  // owner 2026-12-01 ("First to 3"): the cases moved from first to 5 (5–2 / 3–5) to first to 3 (3–1 / 2–3), the same shapes
+  it('an honest 3–1 win and a 2–3 loss rebuild; the win is the board\'s; the row is first to 3', () => {
+    expect(soccer(goals('mfmm'))).toMatchObject({ ok: true, score: 3, opponentScore: 1, won: true });
+    expect(soccer(goals('mffmf'))).toMatchObject({ ok: true, score: 2, opponentScore: 3, won: false });
+    expect(sessionWon('arenaSoccer', true, null, 120, { score: 3, opponentScore: 1 })).toBe(true);
+    expect(sessionWon('arenaSoccer', true, null, 120, { score: 2, opponentScore: 3 })).toBe(false);
+    expect(MODE_SCORE_RULES.arenaSoccer).toMatchObject({ maxScore: 3, maxScoreFrom: 'derived' });
   });
   it('forged goal logs are refused with the rule they broke', () => {
-    expect(soccer(goals('mmmmm', 6, 1.6))).toMatchObject({ ok: false, detail: 'arena_goal_mouth' });      // wide of the post
-    expect(soccer(goals('mmmmm', 6, 0.2, 2.3))).toMatchObject({ ok: false, detail: 'arena_goal_mouth' }); // over the bar
-    expect(soccer(goals('mmmmm', 0.5))).toMatchObject({ ok: false, detail: 'arena_too_fast' });           // no kick-off between
-    expect(soccer(goals('mmmmm', SCORED_SEC))).toMatchObject({ ok: true });                              // exactly the pause
-    expect(soccer(goals('mmmmmm'))).toMatchObject({ ok: false, detail: 'arena_after_final' });
-    expect(soccer(goals('mmm'))).toMatchObject({ ok: false, detail: 'arena_not_final' });
-    expect(soccer(goals('mmmmm'), { score: 6 })).toMatchObject({ ok: false, detail: 'arena_score_mismatch' });
-    expect(soccer(goals('mmmmm'), { sec: 20 })).toMatchObject({ ok: false, detail: 'arena_clock' });
-    expect(rebuildArenaScore('arenaSoccer', { v: 1, baskets: [] }, { durationMs: 1e6, sentScore: 5 })).toMatchObject({ ok: false });
+    // (first to 3 since 2026-12-01: a whole game is 'mmm'; the same forgeries on it)
+    expect(soccer(goals('mmm', 6, 1.6))).toMatchObject({ ok: false, detail: 'arena_goal_mouth' });      // wide of the post
+    expect(soccer(goals('mmm', 6, 0.2, 2.3))).toMatchObject({ ok: false, detail: 'arena_goal_mouth' }); // over the bar
+    expect(soccer(goals('mmm', 0.5))).toMatchObject({ ok: false, detail: 'arena_too_fast' });           // no kick-off between
+    expect(soccer(goals('mmm', SCORED_SEC))).toMatchObject({ ok: true });                              // exactly the pause
+    expect(soccer(goals('mmmm'))).toMatchObject({ ok: false, detail: 'arena_after_final' });
+    expect(soccer(goals('mm'))).toMatchObject({ ok: false, detail: 'arena_not_final' });
+    expect(soccer(goals('mmm'), { score: 4 })).toMatchObject({ ok: false, detail: 'arena_score_mismatch' });
+    expect(soccer(goals('mmm'), { sec: 4 })).toMatchObject({ ok: false, detail: 'arena_clock' });
+    expect(rebuildArenaScore('arenaSoccer', { v: 1, baskets: [] }, { durationMs: 1e6, sentScore: 3 })).toMatchObject({ ok: false });
   });
 });
 

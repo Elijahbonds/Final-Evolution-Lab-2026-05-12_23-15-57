@@ -26,7 +26,7 @@
  *     shots  every release, in order (the racks are shot in order: shot i is rack ⌊i/5⌋, ball i mod 5); t the contest's clock
  *     makes  a release that went in (`shot` its index) and when
  *   soccer (arenaSoccer)               { v: 1, goals: [{ t, side, x, y }] }
- *     x, y   where the ball wholly crossed the goal line (across the mouth, up): it must be inside the mouth; first to 5, a goal is 1,
+ *     x, y   where the ball wholly crossed the goal line (across the mouth, up): it must be inside the mouth; first to 3 (owner 2026-12-01; was 5), a goal is 1,
  *            two goals at least the ball-in-the-net pause apart (the kick-off reset), the game over exactly at 5
  *   The points are the server's (the last ball of a rack is worth 2): at most 25 shots, each made at most once, released before the
  *   horn and at least a gather apart, a make after its release and inside the flight a ball can have.
@@ -93,7 +93,7 @@ export const ARENA_MIRRORED = {
   hoopsTo: 11, threesTo: 21,
   /** PhysicsArenaSoccerMode SOCCER_GAME_TO and SCORED_SEC (the ball sits in the net this long before the kick-off), soccerGeometry
    *  GOAL (the mouth's half width and height) and SOCCER_BALL's radius. */
-  soccerTo: 5, soccerScoredSec: 2.0, goalHalfW: 1.5, goalH: 2.0, soccerBallR: 0.11,
+  soccerTo: 3, soccerScoredSec: 2.0, goalHalfW: 1.5, goalH: 2.0, soccerBallR: 0.11,
   /** hoopGeometry ARC_M: a shot from past it is worth 2. */
   arcM: 6.75,
   /** The farthest a body can stand from the ring's centre on the arena's court (hoopGeometry COURT's far corner: 14.22 m). */
@@ -265,7 +265,7 @@ export function arenaDerivedBounds(m = ARENA_MIRRORED): Record<ArenaSessionKey, 
     arenaHoops: game(m.hoopsTo),
     arenaThrees: game(m.threesTo),
     arenaThreePoint: { maxScore: contestMax, runSec: contestSec, basis: `${m.racks} racks of ${m.ballsPerRack}, each with one ${m.moneyWorth}-point ball; rebuilt from the play log (lib/sessions/arenaScore.ts)` },
-    // soccer: first to 5, a goal is 1; the fewest goals (5) each after the ball-in-the-net pause of the one before
+    // soccer: first to 3 (owner 2026-12-01; was 5), a goal is 1; the fewest goals (3) each after the ball-in-the-net pause of the one before
     arenaSoccer: { maxScore: m.soccerTo, runSec: (m.soccerTo - 1) * m.soccerScoredSec, basis: `first to ${m.soccerTo}, a goal is 1; ${m.soccerTo} goals at least ${m.soccerScoredSec} s apart (the kick-off reset); rebuilt from the goal log (lib/sessions/arenaScore.ts)` },
   };
 }
