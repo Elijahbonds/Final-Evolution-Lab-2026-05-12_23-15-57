@@ -32,6 +32,20 @@ export const VENICE_WAYFINDING = 1;
 /** Whether the page shows the hint, the mini-map and the card keys (read once on the client). */
 export const wayfindingOn = (): boolean => feel('venue.veniceWayfinding', VENICE_WAYFINDING) >= 0.5;
 
+/** lane/venice-arrival (owner 2026-12-01: Venice "loses the player on arrival"): on a SIDEWAYS phone the first-visit hint (a fresh
+ *  arrival) and the walk-up card (back from a court, the boat or the story: you land in the ring, so the card is up at once) sat in the
+ *  middle of a 390 px tall screen — over the player, whom the camera frames at the centre. Measured on a production build, sideways
+ *  844 x 390: the hint over the player on the cold arrival, the card over them back from Court 1. 1 = on a short landscape screen (the
+ *  app's sideways rule, components/games/tv-hud/banner.tsx) both sit in the top-left column instead, under the way back and clear of
+ *  the mini-map and the touch deck; upright and desktop are unchanged. 0 = today's place. */
+export const VENICE_SIDEWAYS_PANELS = 1;
+/** Written out in full: Tailwind emits only class names it finds whole in the source. */
+export const SIDEWAYS_PANEL_CLASS = '[@media(orientation:landscape)_and_(max-height:520px)]:top-16 [@media(orientation:landscape)_and_(max-height:520px)]:bottom-auto [@media(orientation:landscape)_and_(max-height:520px)]:right-auto [@media(orientation:landscape)_and_(max-height:520px)]:mx-0 [@media(orientation:landscape)_and_(max-height:520px)]:w-[17.5rem]';
+/** The extra classes for the hint and the card (empty with venue.veniceSidewaysPanels 0). Read on the client. */
+export function sidewaysPanelClass(on: boolean = feel('venue.veniceSidewaysPanels', VENICE_SIDEWAYS_PANELS) >= 0.5): string {
+  return on ? SIDEWAYS_PANEL_CLASS : '';
+}
+
 export interface HubPos { x: number; z: number; yaw: number }
 class HubPosStore {
   private state: HubPos | null = null;

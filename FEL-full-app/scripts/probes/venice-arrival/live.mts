@@ -40,6 +40,13 @@ const WATCH = `(() => {
   setInterval(look, 50);
 })()`;
 
+/** Does the first-visit hint or the walk-up card cover the player? The hub's camera frames the player's chest at the screen's centre
+ *  (arrive.mts: the chest projects to the centre on every arrival), so: does either box contain the centre, or the head 12 % above it. */
+const coverAt = (p: Page) => p.evaluate(() => {
+  const cx = innerWidth / 2, cy = innerHeight / 2, hy = cy - innerHeight * 0.12;
+  const hit = (id: string) => { const el = document.querySelector(`[data-testid="${id}"]`); if (!el) return false; const r = el.getBoundingClientRect(); return cx > r.left && cx < r.right && ((cy > r.top && cy < r.bottom) || (hy > r.top && hy < r.bottom)); };
+  return { hint: hit('venice-hint'), card: hit('venice-walkup') };
+});
 const playingAt = (p: Page) => p.evaluate(() => { const L = (window as unknown as { __arr: { states: Array<[number, string]> } }).__arr.states; const r = L.find((x) => x[1].startsWith('playing:venice_hub')); return r ? r[0] : null; });
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -98,6 +105,7 @@ try {
           await page.waitForTimeout(800);
         }
       }
+      const covers: Array<Record<string, unknown>> = [];
       let hide: Record<string, unknown> | null = null;
       if (process.env.ACT === 'hide') {
         // a phone switched to another app for 3 s once the hub is playing, then back: what is on screen, and does a tap bring the controls back
@@ -120,11 +128,14 @@ try {
       for (const at of process.env.ACT === 'jump' || process.env.ACT === 'hide' ? [] : [0.5, 2, 5]) {
         await page.waitForFunction(([a, s]) => performance.now() - (window as unknown as { __arr: { t0: number } }).__arr.t0 >= (a as number) + (s as number) * 1000, [at0 ?? 0, at], { timeout: 60000 }).catch(() => {});
         if (rep === 1 || process.env.ALL_SHOTS === '1') { const f = path.join(OUT, `${TAG}-${view}-${how}-r${rep}-${at}s.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 70, timeout: 120000 }).catch(() => {}); shots.push(f); }
+        covers.push({ at, ...(await coverAt(page)) });
       }
       await page.waitForFunction(([a, s]) => performance.now() - (window as unknown as { __arr: { t0: number } }).__arr.t0 >= (a as number) + (s as number) * 1000, [at0 ?? 0, SAMPLE_SEC], { timeout: 60000 }).catch(() => {});
       const a = await page.evaluate(() => (window as unknown as { __arr: { lines: string[]; states: Array<[number, string]> } }).__arr);
       const frame = a.lines.filter((l) => /FEL-FRAME/.test(l));
-      result[name] = { hide, url: page.url(), loadSec, playingAtMs: at0, states: a.states, frameGuard: frame, lines: a.lines.slice(0, 30), errors: errors.slice(0, 4), aborted: aborted.slice(0, 10), shots };
+      const coveredAny = covers.some((c) => c.hint || c.card);
+      console.log(name, 'covers', JSON.stringify(covers));
+      result[name] = { covers, coveredAny, hide, url: page.url(), loadSec, playingAtMs: at0, states: a.states, frameGuard: frame, lines: a.lines.slice(0, 30), errors: errors.slice(0, 4), aborted: aborted.slice(0, 10), shots };
       console.log(name, JSON.stringify({ loadSec, playingAtMs: at0, frameGuard: frame.length, first: frame[0]?.slice(0, 300) ?? null }));
     } catch (e) { result[name] = { error: String((e as Error).message ?? e).slice(0, 300) }; console.log(`${name} FAILED ${(result[name] as { error: string }).error}`); }
     clearTimeout(watchdog);

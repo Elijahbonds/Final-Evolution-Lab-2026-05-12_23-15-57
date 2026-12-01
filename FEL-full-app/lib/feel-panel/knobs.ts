@@ -1899,6 +1899,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/venice/hubUi.ts VENICE_WAYFINDING',
     hint: 'A one-time line saying what to do, a small north-up map of the four courts with you on it, and keys for the card (Enter or X plays, Y plays with your party). 0 = V1.',
   },  {
+    // lane/venice-arrival (owner 2026-12-01: Venice "loses the player on arrival"): sideways, the hint and the card covered the player
+    id: 'venue.veniceSidewaysPanels', label: 'Venice hub, sideways phone: the hint and the court card in the top-left corner (1) / in the middle, over the player (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/hubUi.ts VENICE_SIDEWAYS_PANELS',
+    hint: 'On a phone held sideways the screen is short, and the first-visit hint and the court card sat in its middle, where the camera keeps the player. 1 = they sit in the top-left corner on a sideways phone only. 0 = as before.',
+  },  {
     id: 'venue.storyDoor', label: 'Venice hub: the story gate east of the courts (1) / no gate (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/storyDoor.ts VENICE_STORY_DOOR',
     hint: 'A stone gate on the sand east of the courts: step into its ring and the card opens the story; the story says Back to Venice and lands you at the gate. 0 = no gate and no card.',
