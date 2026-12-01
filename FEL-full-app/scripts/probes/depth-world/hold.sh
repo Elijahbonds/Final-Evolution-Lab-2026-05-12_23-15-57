@@ -9,7 +9,14 @@ SRV=
 cleanup() { [ -n "$SRV" ] && kill "$SRV" 2>/dev/null; echo "released at $(date +%T) after $(( $(date +%s) - T0 )) s"; }
 trap cleanup EXIT; trap 'exit 143' TERM INT
 cd "$APP"
-if [ "${BUILD:-1}" != 0 ]; then ENTRY=../physics-arena/entry.mjs node scripts/probes/hoops-gap/build.mjs "$SITE" "${TAG:-dw}" || exit 1; fi
+# the bundle takes BOTH cpu-run slots, through the turnstile as cpu-run does, for its own duration only (coordinator 2026-12-01: builds
+# were OOM-killed when tsc / vitest started mid-build); the slots are released before anything is measured
+build() {
+  ( exec 7>/home/user/wt/cpu-turnstile.lock; flock 7
+    exec 8>/home/user/wt/cpu-slot-1.lock; flock 8; exec 9>/home/user/wt/cpu-slot-2.lock; flock 9; exec 7>&-
+    ENTRY=../physics-arena/entry.mjs node scripts/probes/hoops-gap/build.mjs "$SITE" "${TAG:-dw}" 7>&- 8>&- 9>&- )
+}
+if [ "${BUILD:-1}" != 0 ]; then build || exit 1; fi
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > /dev/null 2>&1 & SRV=$!
 sleep 1
 for c in "$@"; do echo "== $c $(date +%T)"; bash -c "$c"; done
