@@ -7,7 +7,11 @@
 // shared foul speed (core/ContactSystem FOUL_CLOSING_SPEED):
 //   SHOOTING FOUL   a defender into a shooter (the gather, the air): in the air at the foul speed, on the floor at the reckless one.
 //                   The attempt plays out (a make counts, a miss is the shooter's ball). The arena has no free throws.
-//   LOOSE BALL      contact at the reckless speed while nobody has the ball: the fouled side's ball.
+//   LOOSE BALL      contact at the reckless speed while nobody has the ball: the fouled side's ball. With arena.looseBallFair (lane
+//                   arena-calls phase 4) only a clear one: the runner's OWN speed at the foul speed AND either a SET player (moving
+//                   under 1 m/s) gone through, or a player hit from behind (moving away from him). Two players both going at the ball
+//                   is a scramble, not a foul: on the closing speed alone a jog at a loose ball (the stick's full 4.4 m/s) into a body
+//                   coming the other way at 1 m/s was whistled (34 calls in three minutes of the shipped 3v3).
 // Every call needs a foul-grade hit first (ContactSystem classifyContact: 4.2 m/s closing on a shooter in the air, 5.25 m/s on the
 // floor), the gate the shipped hoops reads its calls behind; the charge and the blocking foul then also need the attacker's own speed.
 //   CHARGE          the handler running at the foul speed into a SET defender (moving under 1 m/s). A moving defender is beaten.
@@ -46,7 +50,13 @@ export interface ContactRules {
   offense: Side;
   /** Nobody has the ball (a rebound, a scramble, a poked dribble). */
   looseBall: boolean;
+  /** arena.looseBallFair: the loose-ball foul needs a clear one (above). Off or absent: the closing speed alone, as before. */
+  looseBallFair?: boolean;
 }
+
+/** A SET player moves under this (m/s: the charge's own reading, core/Ref contactFoul). A body hit from behind was moving away from the
+ *  runner at more than this (m/s). */
+export const SET_MPS = 1, FROM_BEHIND_MPS = 0.5;
 
 export interface ContactCall {
   id: RuleId;
@@ -73,7 +83,7 @@ export function ruleContact(c: BodyContact, att: ContactBody, vic: ContactBody, 
   if (severity !== 'foul') return { down, foul: null };
   let id: RuleId | null = null;
   if (vic.shooting) id = 'shooting_foul';
-  else if (r.looseBall) id = 'loose_ball_foul';
+  else if (r.looseBall) id = !r.looseBallFair || (c.attackerSpeed >= FOUL_CLOSING_SPEED && (vic.speed < SET_MPS || (c.victimAway ?? 0) > FROM_BEHIND_MPS)) ? 'loose_ball_foul' : null;
   else if (att.hasBall) id = contactFoul(c.attackerSpeed, vic.speed, FOUL_CLOSING_SPEED) === 'charge' ? 'charge' : null;   // a moving defender is beaten
   else if (vic.hasBall && c.attackerSpeed >= FOUL_CLOSING_SPEED) id = 'blocking_foul';
   if (!id) return { down, foul: null };
