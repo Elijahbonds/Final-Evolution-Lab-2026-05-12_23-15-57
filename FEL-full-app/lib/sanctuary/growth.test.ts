@@ -6,7 +6,15 @@ import { createCreaturePartner, createCharacterPartner } from '@/lib/babylon/adv
 import type { PartnerDef } from '@/lib/babylon/adventure/contracts';
 import type { CareAction } from './care';
 import type { FruitKind } from './layout';
-import { SANCTUARY_CARE_TRAIN_SCALE, SANCTUARY_TRAIN_DAY_XP, branchOf, careEvent, careTrain, gains, type TrainDay } from './growth';
+import {
+  CARE_BOND_DAY, SANCTUARY_CARE_BOND_ON, SANCTUARY_CARE_TRAIN_ON, SANCTUARY_CARE_TRAIN_SCALE, SANCTUARY_TRAIN_DAY_XP, branchOf, careEvent, careTrain, gains,
+  growFromCare, readBondDay, readTrainDay, type TrainDay,
+} from './growth';
+import { emptyAdventureSave } from '@/lib/babylon/adventure/contracts';
+import { adventureSavePolicy } from '@/lib/babylon/adventure/save/policy';
+import { storeAdventureSave, type SaveStorage } from '@/lib/babylon/adventure/save/deviceStore';
+import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
+import { GardenKeeper } from './save';
 
 type Diet = { action: CareAction; fruit?: FruitKind };
 /** Thirty days of six care actions a day; the stage each evening. */
@@ -85,5 +93,50 @@ describe('care trains the partner (sanctuary.careTrainOn)', () => {
 
   it('a hatchling has no line yet', () => {
     expect(branchOf(createCreaturePartner({ id: 'partner', speciesId: 'cinderpup' })!)).toBeNull();
+  });
+});
+
+// The owner's pick of 2026-12-01 ("Care makes partners stronger": "Turn it on"): both switches ship ON. The daily caps hold through the
+// mode's own step (growFromCare) and the real save, across reloads on the same day; a new day opens a new allowance.
+describe('care makes partners stronger (owner 2026-12-01: ON)', () => {
+  const DAY = 86_400_000;
+  const T = Date.UTC(2026, 11, 1, 9);
+  function memory(): SaveStorage { const m = new Map<string, string>(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; }
+  const ON = { train: true, bond: true, scale: SANCTUARY_CARE_TRAIN_SCALE };
+  /** One visit: load the save, care `n` times, each stored the mode's way. */
+  function visit(storage: SaveStorage, now: number, n: number, o = ON) {
+    const k = new GardenKeeper({ now: () => now, policy: adventureSavePolicy({ signedIn: false }), storage });
+    for (let i = 0; i < n; i++) k.update((sv) => growFromCare(sv, i % 2 ? 'play' : 'feed', 'red', now + i * 1000, o)?.save ?? null);
+    return k.doc;
+  }
+  const seed = (storage: SaveStorage) => storeAdventureSave({ ...emptyAdventureSave(T), partner: createCreaturePartner({ id: 'partner', speciesId: 'cinderpup' }) }, { now: T, policy: adventureSavePolicy({ signedIn: false }), storage });
+
+  it('ships ON: the code constants and the feel knobs agree', () => {
+    expect(SANCTUARY_CARE_TRAIN_ON).toBe(1);
+    expect(SANCTUARY_CARE_BOND_ON).toBe(1);
+    expect(FEEL_KNOB_BY_ID.get('sanctuary.careTrainOn')!.def).toBe(1);
+    expect(FEEL_KNOB_BY_ID.get('sanctuary.careBondOn')!.def).toBe(1);
+  });
+
+  it('the day\'s caps hold across a reload on the same day (the counts live in the save), and a new day opens a new allowance', () => {
+    const storage = memory();
+    seed(storage);
+    const bond0 = createCreaturePartner({ id: 'partner', speciesId: 'cinderpup' })!.bond;
+    visit(storage, T, 300);
+    const d1 = visit(storage, T + 3_600_000, 300);   // the same day, a second load
+    expect(readTrainDay(d1).xp).toBeCloseTo(SANCTUARY_TRAIN_DAY_XP, 6);
+    expect(readBondDay(d1).xp).toBeCloseTo(CARE_BOND_DAY, 6);
+    expect(d1.partner!.bond - bond0).toBeCloseTo(CARE_BOND_DAY, 6);
+    expect(d1.partner!.creature!.stage).toBe(0);
+    const d2 = visit(storage, T + DAY, 300);
+    expect(readTrainDay(d2).day).toBe(Math.floor((T + DAY) / DAY));
+    expect(d2.partner!.bond - bond0).toBeCloseTo(2 * CARE_BOND_DAY, 6);
+    expect(gains(d2.partner!).power + gains(d2.partner!).strength).toBeGreaterThan(gains(d1.partner!).power + gains(d1.partner!).strength);
+  });
+
+  it('switched off it does nothing: no partner change, no flag', () => {
+    const save = { ...emptyAdventureSave(T), partner: createCreaturePartner({ id: 'partner', speciesId: 'cinderpup' }) };
+    expect(growFromCare(save, 'feed', 'red', T, { train: false, bond: false, scale: 1 })).toBeNull();
+    expect(growFromCare({ ...save, partner: null }, 'feed', 'red', T, ON)).toBeNull();
   });
 });

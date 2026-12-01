@@ -1603,11 +1603,13 @@ Slice 3, growth that shows (`lib/sanctuary/growth.ts`):
 - `sanctuary.growthLookOn` 1: from stage 1 the partner's garden body shows the line its training leans to — War (strength, power):
   horns and mass; Swift (speed, agility): longer legs and ears, bigger wings; Sage (the rest): a glowing crest — and the card names
   it. The line is the Evolution Colosseum's own rule on what the partner has gained over its species' start. 0 = no marks.
-- `sanctuary.careTrainOn` **0 (owner call)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
+- `sanctuary.careTrainOn` **1 (owner, 2026-12-01: "Turn it on"; was 0)**: care trains the partner through the Evolution Garden's own rules (red fruit combat,
   blue board, gold precision, play court, a pet rhythm at half), at most 7 training XP a day: stage 1 in about four days of care,
   stage 2 in about a week more. Each species takes to some of these only (a pup cares little for blue fruit).
 - `sanctuary.careTrainScale` 1: one care action as a fraction of a full Garden session (the Adventure's per-hit scale is 0.1).
-- `sanctuary.careBondOn` **0 (owner call)**: each care action raises the bond by 0.5, at most 2 a day.
+- `sanctuary.careBondOn` **1 (owner, 2026-12-01: "Turn it on"; was 0)**: each care action raises the bond by 0.5, at most 2 a day.
+  Both are read once when the garden loads, so a change applies on the next visit; the day's counts live in the save
+  (`sanctuary.t.partner`, `sanctuary.b.partner`), so reloading on the same day does not reset either cap.
 
 Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 

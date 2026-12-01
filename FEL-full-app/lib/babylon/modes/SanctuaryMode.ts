@@ -36,10 +36,9 @@ import { signedOutVisitor } from '../core/visitor';
 import { ARRIVAL, FRUIT_TREES, GARDEN_HALF, PICK_R, gardenGroundY, walkable, type FruitKind } from '@/lib/sanctuary/layout';
 import { GardenLife, SANCTUARY_NOTICE_M, type DwellerState, type Emote } from '@/lib/sanctuary/life';
 import { PARTNER_DWELLER_ID, gardenRoster, type Dweller } from '@/lib/sanctuary/roster';
-import { applyCare, dayOf, greets, hearts, moodWord, settle, type CareAction, type CareState } from '@/lib/sanctuary/care';
+import { applyCare, greets, hearts, moodWord, settle, type CareAction, type CareState } from '@/lib/sanctuary/care';
 import {
-  BRANCH_LABEL, SANCTUARY_CARE_BOND_ON, SANCTUARY_CARE_TRAIN_ON, SANCTUARY_CARE_TRAIN_SCALE, SANCTUARY_GROWTH_LOOK_ON, branchOf, careBond, careEvent, careTrain,
-  readBondDay, readTrainDay, withBondDay, withTrainDay,
+  BRANCH_LABEL, SANCTUARY_CARE_BOND_ON, SANCTUARY_CARE_TRAIN_ON, SANCTUARY_CARE_TRAIN_SCALE, SANCTUARY_GROWTH_LOOK_ON, branchOf, growFromCare,
 } from '@/lib/sanctuary/growth';
 import { BASKET_MAX, GardenKeeper, basketTotal, readBasket, readCare, withBasket, withCare, type Basket } from '@/lib/sanctuary/save';
 import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
@@ -98,7 +97,7 @@ interface St {
   lastPos: Vec3;
   careOn: boolean;
   picks: number;
-  /** Slice 3: the partner's line shows on its body; care trains it; care raises its bond (the last two OFF). */
+  /** Slice 3: the partner's line shows on its body; care trains it; care raises its bond (all ON; the last two since 2026-12-01). */
   growthLook: boolean;
   careTrain: boolean;
   careBond: boolean;
@@ -183,31 +182,20 @@ function storeCare(S: St, id: string): void {
   });
 }
 
-/** Slice 3 (both OFF by default): care trains the partner and raises its bond; an evolution redraws its body with a burst. */
+/** Slice 3 (both ON since the owner's pick of 2026-12-01): care trains the partner and raises its bond, within the day's caps
+ *  (lib/sanctuary/growth.ts growFromCare); an evolution redraws its body with a burst. */
 function growPartner(S: St, action: CareAction, fruit: FruitKind | undefined, now: number): void {
-  if (!S.careTrain && !S.careBond) return;
-  const def0 = S.keeper.doc.partner;
-  if (!def0) return;
-  const day = dayOf(now);
-  let def = def0, evolved = false;
+  let g: ReturnType<typeof growFromCare> = null;
   S.keeper.update((sv) => {
-    let next = sv;
-    if (S.careTrain) {
-      const r = careTrain(def, careEvent(action, fruit, feel('sanctuary.careTrainScale', SANCTUARY_CARE_TRAIN_SCALE)), day, readTrainDay(sv));
-      def = r.def; evolved = r.evolved;
-      next = withTrainDay(next, r.day);
-    }
-    if (S.careBond) {
-      const b = careBond(def, day, readBondDay(sv));
-      def = b.def;
-      next = withBondDay(next, b.day);
-    }
-    return { ...next, partner: def };
+    g = growFromCare(sv, action, fruit, now, { train: S.careTrain, bond: S.careBond, scale: feel('sanctuary.careTrainScale', SANCTUARY_CARE_TRAIN_SCALE) });
+    return g ? g.save : null;
   });
-  const lineChanged = S.growthLook && branchOf(def) !== branchOf(def0);
-  if (evolved || lineChanged) {
-    redrawPartner(S, def);
-    if (evolved) {
+  const r = g as ReturnType<typeof growFromCare>;
+  if (!r) return;
+  const lineChanged = S.growthLook && branchOf(r.after) !== branchOf(r.before);
+  if (r.evolved || lineChanged) {
+    redrawPartner(S, r.after);
+    if (r.evolved) {
       S.evolutions++;
       const s = S.life.state(PARTNER_DWELLER_ID);
       if (s) S.emotes.burst(s.x, s.y + 1, s.z, 12);

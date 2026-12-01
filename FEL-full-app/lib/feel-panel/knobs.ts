@@ -2795,9 +2795,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'From stage 1, the partner body grows the mark of its line: horns and mass (strength, power), longer legs, ears and wings (speed, agility), or a glowing crest (the rest), and its card names the line. Off: no marks; the body still shows its stage size.',
   },
   {
-    id: 'sanctuary.careTrainOn', label: 'Sanctuary: care trains the partner stats and stage (1) / care is the garden only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.careTrainOn', label: 'Sanctuary: care trains the partner stats and stage (1) / care is the garden only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_TRAIN_ON',
-    hint: 'OWNER CALL, ships off. On: each fruit, play and pet trains the partner through the Evolution Garden rules (red fruit power, blue agility, gold focus, play speed, a pet recovery; each species takes to some of these), at most 7 training XP a day: stage 1 in about four days of care, stage 2 in about a week more.',
+    hint: 'ON since the owner pick of 2026-12-01 (Turn it on). Each fruit, play and pet trains the partner through the Evolution Garden rules (red fruit power, blue agility, gold focus, play speed, a pet recovery; each species takes to some of these), at most 7 training XP a day: stage 1 in about four days of care, stage 2 in about a week more. 0 = care is the garden only, as before. Applies on the next visit.',
   },
   {
     id: 'sanctuary.careTrainScale', label: 'Sanctuary: how much one care action trains', def: 1, min: 0.1, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
@@ -2805,9 +2805,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'With care training on: one care action as a fraction of a full training session in the Evolution Garden. The daily cap still holds.',
   },
   {
-    id: 'sanctuary.careBondOn', label: 'Sanctuary: care raises the partner bond (1) / bond grows in the Adventure only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.careBondOn', label: 'Sanctuary: care raises the partner bond (1) / bond grows in the Adventure only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/growth.ts SANCTUARY_CARE_BOND_ON',
-    hint: 'OWNER CALL, ships off. On: each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10).',
+    hint: 'ON since the owner pick of 2026-12-01 (Turn it on). Each care action raises the bond by 0.5, at most 2 a day. The bond sets the fusion tier (the first tier at 10). 0 = bond grows in the Adventure only, as before. Applies on the next visit.',
   },
   {
     id: 'sanctuary.renameOn', label: 'Sanctuary: rename your partner on its card (1) / the name from the picker only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',

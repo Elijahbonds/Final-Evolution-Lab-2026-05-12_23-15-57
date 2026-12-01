@@ -1,7 +1,7 @@
 /**
  * GROWTH THAT SHOWS, slice 3 (lane/sanctuary; docs/SANCTUARY-PLAN.md §3.3). Two halves, switched apart:
  *
- *   CARE TRAINS (sanctuary.careTrainOn, OFF: it moves the partner's stats and stage, which is progression and the owner's call).
+ *   CARE TRAINS (sanctuary.careTrainOn, ON since the owner's pick of 2026-12-01, "Care makes partners stronger: Turn it on").
  *     Each care action that worked becomes one Evolution Garden training event through the Garden's own trainFromEvent (each
  *     species' bias decides what grows, and its thresholds decide the stage; the def is kept in step with the Adventure's own
  *     companionOf / syncDefFromCompanion, not trainCreature, whose 0.1 is the Adventure's per-hit scale), at
@@ -27,8 +27,9 @@ import type { Branch } from './body';
 import type { CareAction } from './care';
 import type { FruitKind } from './layout';
 
-/** sanctuary.careTrainOn: 1 = care trains the partner (stats, stage); 0 = care is the garden's only (slices 1–2). SHIPS OFF. */
-export const SANCTUARY_CARE_TRAIN_ON = 0;
+/** sanctuary.careTrainOn: 1 = care trains the partner (stats, stage); 0 = care is the garden's only (slices 1–2). ON: the owner's
+ *  decision of 2026-12-01 ("Care makes partners stronger": "Turn it on"). Read once per visit (the next load). */
+export const SANCTUARY_CARE_TRAIN_ON = 1;
 /** sanctuary.careTrainScale: a care event's quality multiplier. The Adventure's per-hit scale is 0.1 (one event a hit); care is a
  *  handful of events a visit, so it is 1 (a matching fruit is the Garden's full-quality session event: 2 XP × the species' rate). */
 export const SANCTUARY_CARE_TRAIN_SCALE = 1;
@@ -111,8 +112,8 @@ export function branchOf(def: PartnerDef): Branch | null {
 export const BRANCH_LABEL: Readonly<Record<Branch, string>> = { war: '[PLACEHOLDER] War line', swift: '[PLACEHOLDER] Swift line', sage: '[PLACEHOLDER] Sage line' };
 
 /** sanctuary.careBondOn: 1 = care raises the partner's bond (its fusion tier), a little a day; 0 = bond grows only in the Adventure.
- *  SHIPS OFF (progression: the owner's call). */
-export const SANCTUARY_CARE_BOND_ON = 0;
+ *  ON: the owner's decision of 2026-12-01 ("Care makes partners stronger": "Turn it on"). Read once per visit (the next load). */
+export const SANCTUARY_CARE_BOND_ON = 1;
 /** Bond per care action that worked, and at most this much a day (the bond is 0..100; the first fusion tier is at 10). */
 export const CARE_BOND_PER = 0.5;
 export const CARE_BOND_DAY = 2;
@@ -136,4 +137,30 @@ export function careBond(def: PartnerDef, day: number, today: TrainDay): { def: 
   copy.bond = Math.round((copy.bond + gained) * 1000) / 1000;
   t.xp += gained;
   return { def: copy, day: t, gained };
+}
+
+export interface GrowOptions { train: boolean; bond: boolean; scale: number }
+export interface GrowResult { save: AdventureSave; evolved: boolean; before: PartnerDef; after: PartnerDef }
+
+/**
+ * One care action that worked, on the partner: training (within SANCTUARY_TRAIN_DAY_XP a day) and bond (within CARE_BOND_DAY a
+ * day), each behind its switch. The day's counts live in the save (`sanctuary.t.partner`, `sanctuary.b.partner`), so a reload on the
+ * same day does not reset the caps. Null: nothing to do (both switches off, or no partner). Pure: the save in, a new save out.
+ */
+export function growFromCare(save: AdventureSave, action: CareAction, fruit: FruitKind | undefined, nowMs: number, o: GrowOptions): GrowResult | null {
+  const before = save.partner;
+  if (!before || (!o.train && !o.bond)) return null;
+  const day = Math.floor(nowMs / 86_400_000);
+  let def = before, evolved = false, next = save;
+  if (o.train) {
+    const r = careTrain(def, careEvent(action, fruit, o.scale), day, readTrainDay(save));
+    def = r.def; evolved = r.evolved;
+    next = withTrainDay(next, r.day);
+  }
+  if (o.bond) {
+    const b = careBond(def, day, readBondDay(save));
+    def = b.def;
+    next = withBondDay(next, b.day);
+  }
+  return { save: { ...next, partner: def }, evolved, before, after: def };
 }

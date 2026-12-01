@@ -617,3 +617,12 @@ the owner's go"). Work is on `lane/sanctuary` (`docs/SANCTUARY-PLAN.md`).
   partner, and a rare top form ("Apex form", a placeholder) earned only through long-term care. The idea and feel only; nothing
   copied. Its pace is measured by a headless sim (about 63 days of daily care, about 139 for two visits a week, never for a neglected
   partner). All of it ships OFF until the owner names it and says yes; rebirth changes the partner's stage, so it is the owner's.
+
+## owner 2026-12-01: the Sanctuary picks (relayed by the coordinator; lane/sanctuary-calls)
+
+Tapped by the owner on the open-calls card. Built on `lane/sanctuary-calls`; each is a reversible switch.
+
+- **Names:** "Keep placeholders for now." Every `[PLACEHOLDER]` word stays.
+- **Care makes partners stronger:** "Turn it on." `sanctuary.careTrainOn` and `sanctuary.careBondOn` ship ON (0 → 1), with the
+  daily caps unchanged (7 training XP, 2 bond a day).
+
