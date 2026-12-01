@@ -2783,7 +2783,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-screens (depth pass phases 9 and 10, docs/DEPTH-PASS-AUDIT.md): the menus and the cards in layers ──
   {
-    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.menuDepthV1', label: 'Play screen in layers: as before (0) / rows with their venue picture, lifted (1) / and the hero picture behind the list (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/depthScreens.ts MENU_DEPTH_V1',
     hint: 'Depth phase 9. 1: each game row on the Play shelf carries its venue picture under its icon (the same pictures the venue strip shows), and the rows sit on the shipped raised surface with its top light and soft drop. 2, the owner look call: the tab hero picture carries on behind the list, dimmed and blurred, drifting slower than the scroll (still under reduced motion; not drawn under reduced transparency or the Performance graphics choice). Not a play page: the shipped value, changed by a commit.',
   },
