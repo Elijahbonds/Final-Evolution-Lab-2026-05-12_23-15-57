@@ -142,14 +142,14 @@ import {   // HOOPS-MOVE-KIT-A
   pickLayupSide, planFinish, finishHopY, finishStride, FINISH_LABEL, type FinishPlan, type FinishStyle,
   contestDrive, bumpShove, BUMP_SLOW, BUMP_SLOW_SEC, type DriveContest, resolveBodyContact, FINISH_CLIP } from '../core/HoopsMoves';
 import {   // HOOPS-MOVE-KIT-A amendment (D1–D3): the defense contest package (the 1v1's, on the team game)
-  groundContest, aiBlockChance, aiBumpStrips, jumpSwats, contestedPct, fatiguePct, alteredApex, aiHandsUp, facingCos,
+  aiBlockChance, aiBumpStrips, jumpSwats, contestedPct, fatiguePct, alteredApex, aiHandsUp, facingCos,
   AI_BLOCK_JUMP_CHANCE, AI_BLOCK_RANGE, BUMP_STRIP_WINDOW_SEC,
   contestTag, aiShotRead,   // HOOPS-DEPTH S5
   SWAT_K_FROM, SWAT_K_TO, HAND_UP_FACING_COS,   // hoops-p02: the swat's flight window, the bump strip's square-up (the hand reads)
 } from '../core/HoopsDefense';
 import { AiReachTell, aiReachGate, aiReachStunSec, aiReachTellSec, AI_REACH_COOLDOWN_SEC, type ReachOutcome } from '../core/ReachTell';   // lane/hoops-def-tell (#273 T-A): the reach shows before it resolves
 import { contactCap } from '../core/BodySeparation';   // lane/hoops-def-tell (#273 T-C): the pair loop's capped push
-import { HAND_UP_SEC, handUpContest, distXZ, proximityContest01, LAYUP_RANGE, DUNK_RANGE, bodySide } from '../core/BasketballCore';
+import { HAND_UP_SEC, distXZ, proximityContest01, LAYUP_RANGE, DUNK_RANGE, bodySide } from '../core/BasketballCore';
 import { boardWinner, BOX_OUT_RANGE, BOARD_BOX_EDGE, jobObjective, type BoardBody } from '../core/HoopsOffball';   // HOOPS-MOVE-KIT-A O1–O3
 import { boardBounceOn, boardPick } from '../hoops/rebound';   // hoops-p06 (1v1/3v3 phase 6): the bounce decides the board race, not a die
 import { resolveRim, forcedMissProfile } from '../core/RimPhysics';                               // the miss meets the iron it earned
@@ -183,6 +183,7 @@ import { ReactiveDefender } from '../hoops/reaction';   // lane/hoops-round2 HOP
 import { aiReactMs } from '../hoops/reaction';   // hoops-p02: the AI's block jump is never before it could have read my shot
 import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJumpAtSec, type Blocker, type P3 } from '../hoops/blocks';   // hoops-p02 (1v1/3v3 phase 2): the hand meets the ball, for everyone
 import { oneContestOn, contestFrom, contestOn, closingSpeed, type ContestBody } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
+import { shotReport } from '../hoops/shotReport';   // PASS-1: one shot report — the release sites' contest reads go through it
 import { skillShotOn, aiSharedShotOn, greenScaleFor, moveReadOn, readTheMan, manReadFrom, pressFloored, gatherCloseoutOn, isJumpShot, type ManRead } from '../hoops/rulebook';   // hoops-p09: one rulebook (shots, moves, the closeout, the press floor)
 import { heroSkillVerdict, rimFromRelease, aiRelease, missShapeFor } from '../core/SharedShot';   // hoops-p09: one shot model for every shooter
 import { stealDiceOn, aiStripLands, myStripHandOk, myBumpOpens, driveByHandOk } from '../hoops/steals';   // hoops-p02: the AI's strip is a hand on the ball; hoops-play: mine too
@@ -2780,10 +2781,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     const nearDist = near ? distXZ(near.char.root.position, me.char.root.position) : Infinity;
     const nearFacing = near ? facingCos(near.char.root.rotation.y, near.char.root.position, me.char.root.position) : -1;
     const nearUp = !!near && (foeHandUp === near || near.jumpAge <= HAND_UP_SEC || near === armed);
-    shotContest = Math.min(1, handUpContest(contestLevel(me.char.root.position, near ? near.char.root.position : null), near ? near.jumpAge : Infinity) + groundContest(nearDist, nearFacing, foeHandUp === near && !!near));
-    // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the most any live defender puts on my release; the old read above behind hoops.oneContestOn
-    const oldContest = shotContest;
-    if (oneContestOn()) shotContest = contestOn(foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => contestBody(f, me.char.root.position))).contest;
+    // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the most any live defender puts on my release; the old read behind hoops.oneContestOn
+    // PASS-1: both reads now live in hoops/shotReport ('threeMyJumper'), moved verbatim — the same numbers
+    const rep = shotReport({ site: 'threeMyJumper', shooter: me.char.root.position, near: near ? { pos: near.char.root.position, jumpAge: near.jumpAge } : null,
+      ground: { dist: nearDist, facingCos: nearFacing, handUp: foeHandUp === near && !!near }, bodies: foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => contestBody(f, me.char.root.position)) });
+    shotContest = rep.contest;
+    const oldContest = rep.oldContest;
     // HOOPS-MOVE-KIT-B M5: the shielding shoulder is between him and the ball — the hand that gets there is worth less
     if (currentShot?.style === 'hook') shotContest = hookShield(shotContest);
     shotContest = ratedFinishContest(shotContest, currentShot?.style ?? 'jumper', rated.tuning);   // hoops-builder: the Finishing rating (1 at 50)
@@ -4077,8 +4080,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       const inLane = meDist < 1.5 && meStunSec === 0 && !meFloored;
       const c = contestDrive(from, landing, meStunSec > 0 || meFloored ? null : me.char.root.position, me.drib.vel, inLane ? 'poster' : 'dunk');
       if (c.bumpK !== null) c.bumpK = driveDunkKFor(c.bumpK, from, RIM, landing, DRIVE_DUNK.resolveK);   // DUNK-FANATIC: the bump on the flight's clock (the eased approach reaches his spot early)
-      const ground = groundContest(meDist, facingCos(me.char.root.rotation.y, me.char.root.position, shooter.char.root.position), meHandUp);
-      const contest = Math.min(1, contestLevel(shooter.char.root.position, me.char.root.position) * 0.5 + ground + (myJumpAge <= HAND_UP_SEC ? 0.3 : 0));
+      // PASS-1: the dunk's contest (half his distance read + my grounded hand + a fresh jump) from hoops/shotReport ('threeRivalDunk'), moved verbatim
+      const contest = shotReport({ site: 'threeRivalDunk', shooter: shooter.char.root.position, defender: me.char.root.position,
+        ground: { dist: meDist, facingCos: facingCos(me.char.root.rotation.y, me.char.root.position, shooter.char.root.position), handUp: meHandUp }, jumpAge: myJumpAge }).contest;
       const dunkVF = dunkVerdict(RIM, from, contestedPct(c.pct, contest), contest); let made = dunkVF.made;   // lane/hoops-shot-core: the RING decides the dunk (RimForAll), the rate kept — was `Math.random() < pct`
       let swatted = false, bumped = false, resolved = false;
       // the rival dunks out of the same book. His showtime gate is the INVERSE of my momentum: when the game is
@@ -4736,12 +4740,16 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // checkBlock, same fix).
     const nearestD = Math.min(...allyPositions().map((p) => distXZ(p, shooter.char.root.position)));
     // D3: my grounded hand-up inside range, facing him, contests on top of the distance
-    const ground = groundContest(distXZ(me.char.root.position, shooter.char.root.position), facingCos(me.char.root.rotation.y, me.char.root.position, shooter.char.root.position), meHandUp);
-    const defenseFactorOld = Math.min(1, proximityContest01(nearestD) + ground);
     // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the most any of my team puts on him (my hand and my jump count now; they did not);
     // `ground` (the hand) also feeds rivalReleasePct's own contested bite, as before
-    const oneRead = oneContestOn() ? contestOn([me, ...mates].filter((b) => b.stunSec === 0 && !b.floored && (b !== me || (meStunSec === 0 && !meFloored))).map((b) => contestBody(b, shooter.char.root.position))) : null;
-    const defenseFactor = oneRead ? oneRead.contest : defenseFactorOld;
+    // PASS-1: both reads now live in hoops/shotReport ('threeRivalRelease'), moved verbatim — the same numbers
+    const rep = shotReport({ site: 'threeRivalRelease', nearestDist: nearestD,
+      ground: { dist: distXZ(me.char.root.position, shooter.char.root.position), facingCos: facingCos(me.char.root.rotation.y, me.char.root.position, shooter.char.root.position), handUp: meHandUp },
+      bodies: [me, ...mates].filter((b) => b.stunSec === 0 && !b.floored && (b !== me || (meStunSec === 0 && !meFloored))).map((b) => contestBody(b, shooter.char.root.position)) });
+    const ground = rep.ground;
+    const defenseFactorOld = rep.oldContest;
+    const oneRead = rep.parts;
+    const defenseFactor = rep.contest;
     // IMPROVE (2026-10-06) #3: the base is the tier's (PRO: the shipped 0.62 layup / 0.5 jumper — a layup at the rim goes in more often
     // than a pull-up, contested the same way); #1 a catch-and-shoot reads its distance (threevthreeRules.rivalReleasePct)
     const rPct = rivalReleasePct({ style: finishStyle, pullUp, distToRim: distXZ(shooter.char.root.position, RIM_FLOOR), defenseFactor, ground, mistake: foeNrv.mistake }, knobs);   // lane/hoops-shot-core: the ring decides it below (was `Math.random() < rPct`)
