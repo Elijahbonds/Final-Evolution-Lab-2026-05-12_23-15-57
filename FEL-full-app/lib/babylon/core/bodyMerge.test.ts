@@ -5,7 +5,9 @@ import {
   Skeleton, StandardMaterial, SubMesh, TransformNode, Vector3, VertexBuffer,
 } from '@babylonjs/core';
 import type { Mesh } from '@babylonjs/core';
-import { BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, type PartFacts } from './bodyMerge';
+import { BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
+import { DirectionalLight, ShadowGenerator } from '@babylonjs/core';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 function rig() {
   const engine = new NullEngine();
@@ -206,4 +208,162 @@ describe('bodyMerge: a body in a scene', () => {
     for (const p of [body, top]) expect(p.layerMask).toBe(0x0fffffff);
     scene.dispose();
   });
+});
+
+// trim-3v3 (lane/trim-3v3, 2026-12-01): a merged body's parts that draw alike share a draw (perf.bodyShadowJoin)
+describe('bodyMerge: parts that draw alike in the shadow map share a draw (perf.bodyShadowJoin)', () => {
+  const solid: ShadowMatFacts = { test: false, blend: false, wrapper: false, clip: false, backFaceCulling: true, cullBackFaces: true, side: 0, fillMode: 0 };
+  it('the shadow classes: solid parts with the same culling, side and fill are one class; alpha-tested by material; the rest alone', () => {
+    expect(BODY_SHADOW_JOIN).toBe(2);
+    expect(shadowClassKey(solid, 1)).toBe(shadowClassKey({ ...solid }, 2));
+    for (const [k, v] of Object.entries({ backFaceCulling: false, cullBackFaces: false, side: 1, fillMode: 1 })) {
+      expect(shadowClassKey({ ...solid, [k]: v } as ShadowMatFacts, 2, -1, 1), k).not.toBe(shadowClassKey(solid, 1, -1, 1));
+    }
+    for (const [k, v] of Object.entries({ cullBackFaces: false, side: 1, fillMode: 1 })) {   // level 2 still splits these
+      expect(shadowClassKey({ ...solid, [k]: v } as ShadowMatFacts, 2, -1, 2), k).not.toBe(shadowClassKey(solid, 1, -1, 2));
+    }
+    for (const k of ['blend', 'wrapper', 'clip']) expect(shadowClassKey({ ...solid, [k]: true } as ShadowMatFacts, 2), k).toBe('solo:2');
+    expect(shadowClassKey(null, 3)).toBe('solo:3');
+    const t = { ...solid, test: true };
+    expect(shadowClassKey(t, 1, 9)).toBe(shadowClassKey(t, 2, 9));          // two hair cards on one material
+    expect(shadowClassKey(t, 1, 9)).not.toBe(shadowClassKey(t, 1, 10));     // another texture: another draw
+    expect(shadowClassKey(t, 1, 9)).not.toBe(shadowClassKey(solid, 1, 9));
+    // level 2: a solid part that culls its back faces (a shoe) joins the two-sided solids; alpha-tested parts never do
+    const shoe = { ...solid, backFaceCulling: true }, skin = { ...solid, backFaceCulling: false };
+    expect(shadowClassKey(shoe, 1, -1, 1)).not.toBe(shadowClassKey(skin, 2, -1, 1));
+    expect(shadowClassKey(shoe, 1, -1, 2)).toBe(shadowClassKey(skin, 2, -1, 2));
+    expect(shadowClassKey({ ...t, backFaceCulling: true }, 1, 9, 2)).not.toBe(shadowClassKey({ ...t, backFaceCulling: false }, 1, 9, 2));
+  });
+  it('the order lays each class side by side (stable: the solo parts keep their order); the runs are the draws', () => {
+    // a 3v3 rival: hair (alpha-tested), skin, shoes (back faces culled), shorts, top
+    const keys = ['test:7|10|0|0', '00|0|0', '10|0|0', '00|0|0', '00|0|0'];
+    expect(shadowOrder(keys)).toEqual([0, 1, 3, 4, 2]);
+    expect(shadowRuns(shadowOrder(keys).map((i) => keys[i]))).toEqual([[0], [1, 2, 3], [4]]);
+    expect(shadowRuns(keys)).toHaveLength(4);   // as found: the skin and the top are split by the shoes
+    expect(shadowOrder(['solo:5', 'a', 'solo:3', 'a'])).toEqual([0, 1, 3, 2]);
+  });
+
+  const shadowRig = () => {
+    const r = rig();
+    const sun = new DirectionalLight('fel_sun', new Vector3(-0.4, -1, 0.3), r.scene);
+    const gen = new ShadowGenerator(256, sun);
+    for (const p of [r.body, r.top, r.shorts, r.eyes]) gen.addShadowCaster(p, false);
+    const list = () => gen.getShadowMap()!.renderList!;
+    return { ...r, gen, list };
+  };
+  const standIn = (scene: Scene, m: Mesh) => scene.meshes.find((x) => x.name === `${m.name}${SHADOW_SUFFIX}`) as Mesh | undefined;
+
+  it('on: the stand-in takes the merged mesh\'s place in the shadow map — a sub-mesh per class, its geometry, skeleton and bounds, never in the camera pass', async () => {
+    resetFeelForTests();
+    const { scene, root, skeleton, body, top, shorts, eyes, frames, list } = shadowRig();
+    mountBodyMerge(scene, root, skeleton, 1);
+    await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+    const [m] = merged(scene);
+    expect(m).toBeDefined();
+    const s = standIn(scene, m)!;
+    expect(s).toBeDefined();
+    expect(list()).toContain(s);
+    expect(list()).not.toContain(m);
+    for (const p of [body, top, shorts]) expect(list()).not.toContain(p);
+    expect(list()).toContain(eyes);                                  // a part on its own keeps its own caster
+    expect(s.subMeshes).toHaveLength(1);                             // three solid parts, one class: one draw
+    expect([s.subMeshes[0].indexStart, s.subMeshes[0].indexCount]).toEqual([0, m.getTotalIndices()]);
+    expect(s.geometry).toBe(m.geometry);                             // no new vertex arrays
+    expect(s.skeleton).toBe(skeleton);
+    expect(s.getBoundingInfo()).toBe(m.getBoundingInfo());           // the light's fit reads the same bounds
+    expect(s.parent).toBe(m);
+    expect(s.layerMask).toBe(0);
+    expect(scene.getActiveMeshes().data.slice(0, scene.getActiveMeshes().length)).not.toContain(s);
+    scene.dispose();
+  });
+
+  it('level 1, two classes: the parts are laid class by class (one index range each), the camera pass keeps a sub-mesh per part', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('perf.bodyShadowJoin', 1);
+    const { scene, root, skeleton, body, top, shorts, frames } = shadowRig();
+    (top.material as StandardMaterial).backFaceCulling = false;   // the top draws both faces: another class
+    mountBodyMerge(scene, root, skeleton, 1);
+    await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+    const [m] = merged(scene);
+    expect(m.subMeshes.map((x) => x.getMaterial())).toEqual([body.material, shorts.material, top.material]);
+    const s = standIn(scene, m)!;
+    expect(s.subMeshes).toHaveLength(2);
+    expect(s.subMeshes.map((x) => x.getMaterial())).toEqual([body.material, top.material]);
+    expect(s.subMeshes[0].indexCount).toBe(body.getTotalIndices() + shorts.getTotalIndices());
+    scene.dispose();
+    resetFeelForTests();
+  });
+
+  it('level 2: a back-face-culled solid joins the two-sided ones, drawn with a two-sided part\'s material', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('perf.bodyShadowJoin', 2);
+    try {
+      const { scene, root, skeleton, top, frames } = shadowRig();
+      (top.material as StandardMaterial).backFaceCulling = false;
+      mountBodyMerge(scene, root, skeleton, 1);
+      await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+      const [m] = merged(scene);
+      const s = standIn(scene, m)!;
+      expect(s.subMeshes).toHaveLength(1);
+      expect(s.subMeshes[0].getMaterial()).toBe(top.material);
+      expect(s.subMeshes[0].indexCount).toBe(m.getTotalIndices());
+      scene.dispose();
+    } finally { resetFeelForTests(); }
+  });
+
+  it('off (0): the merged mesh is the caster, a draw per part, its parts in the order found, as before; turning it on and off swaps the caster', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('perf.bodyShadowJoin', 0);
+    try {
+      const { scene, root, skeleton, body, top, shorts, frames, list } = shadowRig();
+      (top.material as StandardMaterial).backFaceCulling = false;
+      mountBodyMerge(scene, root, skeleton, 1);
+      await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+      const [m] = merged(scene);
+      expect(m.subMeshes.map((x) => x.getMaterial())).toEqual([body.material, top.material, shorts.material]);
+      expect(list()).toContain(m);
+      expect(list().some((x) => x.name.endsWith(SHADOW_SUFFIX))).toBe(false);
+      (top.material as StandardMaterial).backFaceCulling = true;
+      setFeelOverride('perf.bodyShadowJoin', 1);
+      await frames(2);
+      expect(list()).not.toContain(m);
+      expect(list().some((x) => x.name.endsWith(SHADOW_SUFFIX))).toBe(true);
+      setFeelOverride('perf.bodyShadowJoin', 0);
+      await frames(2);
+      expect(list()).toContain(m);
+      expect(list().some((x) => x.name.endsWith(SHADOW_SUFFIX))).toBe(false);
+      scene.dispose();
+    } finally { resetFeelForTests(); }
+  });
+
+  it('a part whose class changes (turned see-through) puts the merged mesh back that frame', async () => {
+    resetFeelForTests();
+    const { scene, root, skeleton, top, frames, list } = shadowRig();
+    mountBodyMerge(scene, root, skeleton, 1);
+    await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+    const [m] = merged(scene);
+    expect(list()).not.toContain(m);
+    (top.material as StandardMaterial).alpha = 0.5;
+    await frames(1);
+    expect(list()).toContain(m);
+    expect(list().some((x) => x.name.endsWith(SHADOW_SUFFIX))).toBe(false);
+    scene.dispose();
+  });
+
+  it('a change that unmerges the body puts every part back in the shadow map, and disposing takes the stand-in away', async () => {
+    resetFeelForTests();
+    const { scene, root, skeleton, body, top, shorts, frames, list } = shadowRig();
+    const h = mountBodyMerge(scene, root, skeleton, 1);
+    await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+    top.isVisible = false;   // a structural change: the body unmerges that frame
+    await frames(1);
+    for (const p of [body, top, shorts]) expect(list()).toContain(p);
+    expect(list().some((x) => x.name.startsWith(MERGED_PREFIX))).toBe(false);
+    top.isVisible = true;
+    await frames(BODY_MERGE_SETTLE_FRAMES + 14);
+    expect(list().some((x) => x.name.endsWith(SHADOW_SUFFIX))).toBe(true);
+    h.dispose();
+    for (const p of [body, top, shorts]) expect(list()).toContain(p);
+    expect(list().some((x) => x.name.startsWith(MERGED_PREFIX))).toBe(false);
+    expect(scene.meshes.some((x) => x.name.startsWith(MERGED_PREFIX) && !x.isDisposed())).toBe(false);
+    scene.dispose();
+  });
+
 });

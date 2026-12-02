@@ -1908,6 +1908,38 @@ plan §9: +5 draws, p50 +1 to +4 ms). The arms (setting 1: 24 kinematic capsules
 same seed and moment, before (all six 0) / after (shipped): the hoops 3v3 shows the cage rail, the ground to the horizon and the
 rival's red ring; soccer the dark floor past the boards (lane scratch `arena-calls/look/`).
 
+## trim-3v3, 2026-12-01 (owner: the hoops 3v3 is over its phone row, "Trim it back under the limit"; no visible change)
+
+Group "Hoops · phone budget". The 3v3's phone row (`lib/babylon/config/mobileBudget.json` `threevthree`: budget 208 draws) was over
+on the merged release: worst frame 231 upright, 253 sideways (`_perf-sweep.mts`, phone tier, RASTER 4, seed 7, `?perf=off`, as
+shipped). Where the draws went (`scripts/probes/trim-3v3/draws.mts`: every draw of every frame attributed to its pass, mesh and
+material): the bodies are ~60 % of the frame (each inked part draws three times: the ink hull, the part, the hull's depth); both
+worst frames were shadow-cache re-bakes about 0.93 s into play (60 shadow draws against the usual 29), with or without the 3v3
+camera (it only had more of the court on screen at that moment); the rest of the shadow pass was the merged bodies, one draw a part.
+- Not a knob (the same map): the 3v3's pass ring (`3v3_mark`) is declared a shadow mover (`ShadowCache.markShadowMover`). Hidden when
+  the cache baked, it was taken for scenery; its first showing and its first move each re-baked the map. As a mover it is drawn into
+  the map every frame it shows, where the second re-bake put it anyway.
+- `perf.bodyShadowJoin` **2** (`core/bodyMerge.ts` `BODY_SHADOW_JOIN`, new): a merged body's parts that draw alike in the shadow map
+  share a draw there (a stand-in mesh on the merged mesh's geometry, one sub-mesh per class; the parts are laid class by class, which
+  the camera pass's sort does not see). 1 = exact joins only (the skin, top and shorts of a rival; the alpha-tested hair keeps its
+  draw); 2 = and the shoe, which culls its back faces, joins them drawn two-sided; 0 = a draw per part, as before. Shadow draws a
+  frame 29 → 19 (1) → 14 (2). Same-frame pixel A/B (`draws.mts` JOB=ab: one frame rendered join on / on / off / off / on in one task,
+  the render loop and the scene's per-render hooks held, pixels read back; upright 780×1688 and sideways 1688×780 at 0.9, 3 and 5 s):
+  level 1 changed 0 px in 6 of 6 frames; level 2 0 px in 5 of 6 and 15 px by 1/255 in one; the on/on control 0 px in all. **Flag:**
+  2 is not bit-identical (above); 1 is, and is the fallback, but leaves the sideways worst frame at 212.
+
+Result (3 runs a side, as shipped): worst frame **184 / 184 / 184 upright, 207 / 207 / 207 sideways** (was 231 / 253); median
+180 / 185 (was 195 / 200). JS work a frame and load inside the run-to-run noise. The row's measured draws are now 207 (budget
+unchanged). Finding, not changed: the same runs read 106 / 129 active meshes at the worst frame (before the trim too), over the row's 98.
+The shared code's other users, the same sweep one run a side before / after (worst draws, upright / sideways): 1v1 89 / 100 → 86 / 97
+(its shadow pass 10 → 7), Dunk 69 / 76 → 69 / 76, Venice 56 / 61 → 56 / 61. The 1v1's same-frame A/B (join on / off, 1 s and 3 s, upright
+and sideways): 0 px changed in 4 of 4 frames.
+No visible change, the pictures (seed 7, 3 s into play, phone backing, 3 runs a build a side, `draws.mts` JOB=shots): a seeded run
+does not always land in the same game state (the rivals' accessories and spots vary run to run), so two pictures of the BEFORE build
+differ by 0.2–0.45 M px; where a before run and an after run landed in the same state the whole frame is identical, 0 px of 2.96 M
+(upright: before run 2 = after run 1; sideways: before run 3 = after run 2); every other before/after pair differs by the same
+amount as before/before.
+
 ## owner-calls-2, 2026-12-01: the owner's round-2 picks (docs/OWNER-DECISIONS.md, "2026-12-01, round 2")
 
 The switch flips are recorded in each knob's own row above (from → to). New here:

@@ -9,7 +9,7 @@ import {
 } from '@babylonjs/core';
 import type { AbstractMesh } from '@babylonjs/core';
 import {
-  CasterLedger, RebakeLimiter, SETTLE_FRAMES, SETTLE_MS, WARMUP_MS, WarmupWatch, movesByConstruction, mountShadowCache,
+  CasterLedger, RebakeLimiter, SETTLE_FRAMES, SETTLE_MS, WARMUP_MS, WarmupWatch, markShadowMover, movesByConstruction, mountShadowCache,
   shadowCacheWanted, gpuCanCopyShadowMap, type CasterLike, type MapCopier,
 } from './ShadowCache';
 import { legacyRig, tierRigSettings } from './QualityTier';
@@ -83,6 +83,26 @@ describe('the ledger: who is baked, who is drawn per frame', () => {
     expect(l.frame()).toBe('');
     storage.instancesCount = 13;
     expect(l.frame()).toBe('moved');
+  });
+
+  it('trim-3v3: a declared mover (markShadowMover) is drawn per frame from the start: its showing, hiding and moving never re-bake', () => {
+    const post = caster('lamp_post'), ring = caster('3v3_mark');
+    markShadowMover(ring);
+    expect(movesByConstruction(ring)).toBe(true);
+    ring.enable(false);   // hidden when the cache bakes, as the 3v3 pass ring is
+    const l = new CasterLedger(); l.arm([post, ring]);
+    expect(l.statics).toEqual([post]);
+    expect(l.moving).toEqual([ring]);
+    ring.enable(true); expect(l.frame(0)).toBe('');      // was 'toggled' (a re-bake)
+    ring.move(); expect(l.frame(17)).toBe('');           // was 'moved' (a second re-bake, the demotion)
+    ring.enable(false); expect(l.frame(34)).toBe('');
+    for (let i = 3; i < 400; i++) expect(l.frame(i * 17)).toBe('');   // still for long: it never settles into the bake
+    expect(l.moving).toEqual([ring]);
+    // the control: the same ring undeclared re-bakes twice
+    const ring2 = caster('3v3_mark'); ring2.enable(false);
+    const l2 = new CasterLedger(); l2.arm([post, ring2]);
+    ring2.enable(true); expect(l2.frame(0)).toBe('toggled');
+    ring2.move(); expect(l2.frame(17)).toBe('moved');
   });
 
   it('a static disposed, hidden or shown dirties the bake; a mover disposed does not', () => {

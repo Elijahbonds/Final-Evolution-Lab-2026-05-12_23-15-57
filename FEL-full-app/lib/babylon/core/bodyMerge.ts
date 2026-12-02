@@ -52,6 +52,58 @@ export const BODY_MERGE_SETTLE_FRAMES = 12;
 export const BODY_MERGE_READY_FRAMES = 240;
 /** A merged mesh's name starts `__` so the light rig's caster classifier, which skips `__` names, never sees it. */
 export const MERGED_PREFIX = '__felBody_';
+/** perf.bodyShadowJoin (trim-3v3): 1 = a merged body's parts that draw alike in the shadow map share a draw there, class by class — the
+ *  same map bit for bit (measured: 0 px changed in 6 of 6 frozen frames, upright and sideways); 2 (SHIPPED) = and a solid part that
+ *  culls its back faces (the shoe) joins the two-sided solids, drawn two-sided: the map can differ only where the sun sees into a
+ *  shoe through its collar past the leg (measured: 0 px in 5 of 6 frames, 15 px by 1/255 in one); 0 = a shadow draw per part, the
+ *  parts laid in the order they were found, as before. 2 is what takes the 3v3's sideways worst frame under its phone row (212 -> 207). */
+export const BODY_SHADOW_JOIN = 2;
+/** The suffix of a merged body's one-draw shadow stand-in (`__felBody_<n>_<part>_shadow`: the `__` keeps the rig's classifier off it). */
+export const SHADOW_SUFFIX = '_shadow';
+
+// ── trim-3v3 (lane/trim-3v3, 2026-12-01; owner: "Trim it back under the limit", the 3v3's phone row) ──────────────────────────────────
+// A MERGED BODY IN THE SHADOW MAP, FEWER DRAWS. A merged body keeps one sub-mesh per part so each part draws with its own material and
+// ink. The shadow map has no use for most of that: it draws every sub-mesh with the same depth shader, and of a part's material it reads
+// only its alpha (an alpha-tested or blended part takes another path), its depth wrapper, its face culling and side, its fill mode and
+// its clip planes (ShadowGenerator._renderSubMeshForShadowMap / isReady, Babylon 9). Parts that read the same there (a CLASS: on a 3v3
+// rival the skin, the top and the shorts; the shoes cull their back faces; the hair is alpha-tested and keeps its own draw) are one
+// index range over one vertex buffer on one skeleton, drawn with the shader each part was drawn with: the same triangles into the same
+// depth buffer, and depth keeps the nearest whatever the order — the same map. The map has no frustum culling per sub-mesh (it draws
+// every sub-mesh of every caster), so nothing is culled differently either. On the 3v3's phone frame the five rival and team-mate
+// bodies drew 24 shadow draws a frame; they draw 14.
+// HOW: the parts of a group are laid into the merged mesh class by class (shadowOrder: the main pass's draw order is its sort's —
+// material, then part id — and not the sub-mesh order, so the camera's picture does not move). A stand-in mesh shares the merged
+// mesh's geometry (no new vertex arrays), skeleton and bounds, is parented to it (the same world matrix), carries one sub-mesh per run
+// of a class (its material the run's first part's, through the group's MultiMaterial), is never in a camera's pass (layerMask 0), and
+// takes the merged mesh's place in the shadow generators' lists only once its shadow shaders are ready on every one of them (no frame
+// without the body's shadow). A part whose class changes (a material turned see-through) puts the merged mesh back that frame; any
+// change to the body unmerges it as before.
+/** What the shadow pass reads off a part's material (and the mesh it draws on). */
+export interface ShadowMatFacts { test: boolean; blend: boolean; wrapper: boolean; clip: boolean; backFaceCulling: boolean; cullBackFaces: boolean; side: number; fillMode: number }
+/** Pure: the class a part draws into the shadow map in. Parts of one class draw alike there and may share a draw. An alpha-tested part
+ *  reads its material's texture there: it shares a draw only with parts on the SAME material (`test:<material id>`). A blended part, a
+ *  depth wrapper, a clip plane (or a material the rule cannot read) keeps a draw of its own (`solo:<part id>`). */
+export function shadowClassKey(f: ShadowMatFacts | null, id: number, materialId = -1, level = BODY_SHADOW_JOIN): string {
+  if (!f || f.blend || f.wrapper || f.clip) return `solo:${id}`;
+  // level 2: a solid part that culls its back faces joins the two-sided solids (drawn two-sided: see BODY_SHADOW_JOIN)
+  const cull = level >= 2 && !f.test ? 'x' : `${f.backFaceCulling ? 1 : 0}`;
+  const base = `${cull}${f.cullBackFaces ? 1 : 0}|${f.side}|${f.fillMode}`;
+  return f.test ? `test:${materialId}|${base}` : base;
+}
+/** Pure: the part order that puts each class's parts side by side (classes in order of first appearance, parts in their order inside
+ *  a class: a stable sort, so the solo parts keep their order among themselves). */
+export function shadowOrder(keys: readonly string[]): number[] {
+  const first = new Map<string, number>();
+  keys.forEach((k, i) => { if (!first.has(k)) first.set(k, i); });
+  return keys.map((_, i) => i).sort((a, b) => first.get(keys[a])! - first.get(keys[b])! || a - b);
+}
+/** Pure: the shadow draws of parts in this order — runs of equal keys (index lists). */
+export function shadowRuns(keys: readonly string[]): number[][] {
+  const runs: number[][] = [];
+  keys.forEach((k, i) => { const last = runs[runs.length - 1]; if (last && keys[last[0]] === k) last.push(i); else runs.push([i]); });
+  return runs;
+}
+
 /** Babylon's default layer mask (nothing in this app sets another). */
 const DEFAULT_LAYER_MASK = 0x0fffffff;
 
@@ -90,8 +142,14 @@ interface Group {
   rttLists: AbstractMesh[][];
   swapped: boolean;
   waited: number;
+  /** trim-3v3: the one-draw shadow stand-in (made the first time it is wanted), and whether it is in the shadow lists now. */
+  shadow: Mesh | null;
+  shadowIn: boolean;
+  /** The parts' shadow classes the stand-in was cut for, and the join level it was cut at. */
+  shadowKeys: string[];
+  shadowLevel: number;
 }
-interface ShadowGenLike { addShadowCaster(m: AbstractMesh, d?: boolean): unknown; removeShadowCaster(m: AbstractMesh, d?: boolean): unknown; getShadowMap(): { renderList: Nullable<AbstractMesh[]> } | null }
+interface ShadowGenLike { addShadowCaster(m: AbstractMesh, d?: boolean): unknown; removeShadowCaster(m: AbstractMesh, d?: boolean): unknown; getShadowMap(): { renderList: Nullable<AbstractMesh[]> } | null; isReady?(subMesh: SubMesh, useInstances: boolean, isTransparent: boolean): boolean }
 interface Body {
   root: TransformNode; skeleton: Skeleton;
   candidates: AnyMesh[] | null;   // the root's child meshes (null: re-read)
@@ -117,6 +175,9 @@ interface SceneReg {
   forced: 'auto' | 'off';
   /** For the probes: merged meshes built, groups dissolved by a change (and the last part:field that did it), given up. */
   builds: number; reused: number; dissolves: number; gaveUp: number; lastDissolve: string;
+  /** perf.bodyShadowJoin's level, read once a frame (or the probes' forced value). */
+  joinLevel: number;
+  joinForced: number | null;
 }
 const regs = new WeakMap<Scene, SceneReg>();
 const hidden = new WeakSet<AbstractMesh>();
@@ -457,7 +518,7 @@ function buildGroup(scene: Scene, parts: AnyMesh[], skeleton: Skeleton): Group |
     if ((L._includedOnlyMeshes ?? []).indexOf(first.uniqueId) >= 0) L.addIncludedOnlyMesh?.(merged);
     if ((L._excludedMeshes ?? []).indexOf(first.uniqueId) >= 0) L.addExcludedMesh?.(merged);
   }
-  return { parts: parts.map((mesh) => ({ mesh, sig: new Float64Array(SIG), layerMask: mesh.layerMask })), merged, multi, morph, shadowGens: [], rttLists: [], swapped: false, waited: 0 };
+  return { parts: parts.map((mesh) => ({ mesh, sig: new Float64Array(SIG), layerMask: mesh.layerMask })), merged, multi, morph, shadowGens: [], rttLists: [], swapped: false, waited: 0, shadow: null, shadowIn: false, shadowKeys: [], shadowLevel: 0 };
 }
 
 /** The camera pass's effect of a sub-mesh (its draw wrapper for the main render pass, not whatever pass ran last). */
@@ -557,8 +618,9 @@ function swapOut(scene: Scene, g: Group): void {
   m.layerMask = 0;
   for (const gen of g.shadowGens) {
     for (const p of g.parts) if (!p.mesh.isDisposed()) gen.addShadowCaster(p.mesh, false);
-    gen.removeShadowCaster(m, false);
+    gen.removeShadowCaster(g.shadowIn && g.shadow ? g.shadow : m, false);
   }
+  g.shadowIn = false;
   for (const list of g.rttLists) {
     const i = list.indexOf(m); if (i >= 0) list.splice(i, 1);
     for (const p of g.parts) if (!p.mesh.isDisposed() && list.indexOf(p.mesh) < 0) list.push(p.mesh);
@@ -574,6 +636,8 @@ function disposeGroup(scene: Scene, g: Group): void {
     const i = l.includedOnlyMeshes.indexOf(g.merged); if (i >= 0) l.includedOnlyMeshes.splice(i, 1);
     const j = l.excludedMeshes.indexOf(g.merged); if (j >= 0) l.excludedMeshes.splice(j, 1);
   }
+  if (g.shadow && !g.shadow.isDisposed()) g.shadow.dispose(false, false);
+  g.shadow = null;
   if (!g.merged.isDisposed()) g.merged.dispose(false, false);
   g.multi.dispose(false, false, false);
   g.morph?.dispose();
@@ -605,6 +669,90 @@ function installSort(scene: Scene): void {
   for (let i = 0; i < 4; i++) scene.setRenderingOrder(i, bodyAwarePainterCompare, bodyAwarePainterCompare, null);
 }
 
+// ── trim-3v3: the one-draw shadow ─────────────────────────────────────────────────────────────────────────────────────────────────
+type ShadowMat = Material & { needAlphaTestingForMesh(m: AbstractMesh): boolean; needAlphaBlendingForMesh(m: AbstractMesh): boolean; shadowDepthWrapper?: unknown;
+  cullBackFaces?: boolean; fillMode: number; _getEffectiveOrientation?(m: Mesh): number; clipPlane?: unknown; clipPlane2?: unknown; clipPlane3?: unknown;
+  clipPlane4?: unknown; clipPlane5?: unknown; clipPlane6?: unknown };
+function shadowFactsOf(mat: Nullable<Material>, mesh: AbstractMesh): ShadowMatFacts | null {
+  const m = mat as ShadowMat | null;
+  if (!m || typeof m.needAlphaTestingForMesh !== 'function') return null;
+  return { test: m.needAlphaTestingForMesh(mesh), blend: m.needAlphaBlendingForMesh(mesh), wrapper: !!m.shadowDepthWrapper,
+    clip: !!(m.clipPlane || m.clipPlane2 || m.clipPlane3 || m.clipPlane4 || m.clipPlane5 || m.clipPlane6),
+    backFaceCulling: m.backFaceCulling, cullBackFaces: m.cullBackFaces !== false,
+    side: m._getEffectiveOrientation ? m._getEffectiveOrientation(mesh as Mesh) : m.sideOrientation ?? -1, fillMode: m.fillMode };
+}
+function shadowKeysOf(parts: readonly AbstractMesh[], level: number): string[] {
+  return parts.map((p) => shadowClassKey(shadowFactsOf(p.material, p), p.uniqueId, p.material ? p.material.uniqueId : -1, level));
+}
+function sameKeys(a: readonly string[], b: readonly string[]): boolean { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+/** Does this swapped group's body draw into its shadow maps with fewer draws now, with its parts as they are laid? (No morph targets:
+ *  the stand-in shares no manager.) */
+function standInWanted(g: Group, keys: readonly string[]): boolean {
+  if (!g.shadowGens.length || g.merged.morphTargetManager || g.merged.bakedVertexAnimationManager) return false;
+  if (g.shadow) return sameKeys(keys, g.shadowKeys);
+  const runs = shadowRuns(keys);
+  return runs.length < keys.length && runs.length === new Set(keys).size;   // fewer draws, and every class side by side
+}
+/** For the probes: why a swapped group's body draws a shadow per part ('' when its stand-in draws it). */
+function shadowWhy(g: Group): string {
+  if (g.shadowIn) return '';
+  if (!g.swapped) return 'not swapped';
+  if (!g.shadowGens.length) return 'casts no shadow';
+  if (g.merged.morphTargetManager) return 'morph targets';
+  if (g.merged.bakedVertexAnimationManager) return 'vertex animation';
+  const keys = shadowKeysOf(g.parts.map((p) => p.mesh), g.shadowLevel || BODY_SHADOW_JOIN);
+  if (!standInWanted(g, keys)) return `classes ${keys.join(' ')}`;
+  return g.shadow ? 'shader not ready' : 'not wanted (knob off)';
+}
+/** The stand-in: the merged mesh's geometry, skeleton and bounds; one sub-mesh per run of a shadow class. */
+function shadowStandIn(g: Group, keys: readonly string[]): Mesh {
+  const m = g.merged, scene = m.getScene();
+  const s = new Mesh(`${m.name}${SHADOW_SUFFIX}`, scene);
+  s.metadata = { felMergedBody: true };   // keeps its layerMask 0 (the new-mesh pass gives every other mask-0 mesh the default back)
+  s.layerMask = 0; s.isPickable = false;
+  m.geometry!.applyToMesh(s);
+  s.parent = m;   // the same world matrix
+  s.skeleton = m.skeleton; s.numBoneInfluencers = m.numBoneInfluencers; s.computeBonesUsingShaders = m.computeBonesUsingShaders;
+  s.sideOrientation = m.sideOrientation; s.overrideMaterialSideOrientation = m.overrideMaterialSideOrientation;
+  s.hasVertexAlpha = m.hasVertexAlpha; s.useVertexColors = m.useVertexColors; s.visibility = m.visibility;
+  s.material = g.multi;
+  s.releaseSubMeshes();
+  for (const run of shadowRuns(keys)) {
+    const subs = run.map((pi) => m.subMeshes[pi]);   // the merged mesh has one sub-mesh per part, in part order
+    // level 2 joins a back-face-culled solid (the shoe) to the two-sided ones: the run draws with a two-sided part's material
+    const twoSided = run.find((pi) => g.parts[pi].mesh.material?.backFaceCulling === false);
+    const matIndex = m.subMeshes[twoSided ?? run[0]].materialIndex;
+    const vs = Math.min(...subs.map((x) => x.verticesStart)), ve = Math.max(...subs.map((x) => x.verticesStart + x.verticesCount));
+    const is = Math.min(...subs.map((x) => x.indexStart)), ie = Math.max(...subs.map((x) => x.indexStart + x.indexCount));
+    new SubMesh(matIndex, vs, ve - vs, is, ie - is, s, s, false, true);
+  }
+  s.setBoundingInfo(m.getBoundingInfo());   // the SAME bounds object: the light's frustum fit and the cache's escape check read it
+  g.shadowKeys = [...keys];
+  return s;
+}
+/** Once a frame per swapped group: put the stand-in in the shadow lists when it is wanted and ready, take it out when not. */
+function shadowStep(g: Group, level: number): void {
+  const keys = level >= 1 && g.shadowGens.length > 0 ? shadowKeysOf(g.parts.map((p) => p.mesh), level) : null;
+  const want = !!keys && standInWanted(g, keys);
+  if (want === g.shadowIn) return;
+  if (!want) {
+    for (const gen of g.shadowGens) { gen.removeShadowCaster(g.shadow!, false); gen.addShadowCaster(g.merged, false); }
+    g.shadowIn = false;
+    return;
+  }
+  if (!g.shadow) { g.shadow = shadowStandIn(g, keys!); g.shadowLevel = level; }
+  // ready on every generator first (isReady compiles it): until then the merged mesh keeps drawing, so no frame loses the shadow
+  for (const gen of g.shadowGens) {
+    if (typeof gen.isReady !== 'function') return;
+    for (const sub of g.shadow.subMeshes) {
+      const blended = (sub.getMaterial() as ShadowMat | null)?.needAlphaBlendingForMesh(g.shadow) ?? false;
+      if (!gen.isReady(sub, false, blended)) return;
+    }
+  }
+  for (const gen of g.shadowGens) { gen.removeShadowCaster(g.merged, false); gen.addShadowCaster(g.shadow, false); }
+  g.shadowIn = true;
+}
+
 // ── per frame ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 function candidatesOf(b: Body): AnyMesh[] {
   if (!b.candidates) b.candidates = b.root.getChildMeshes(false).filter((m) => isCandidate(m, b.skeleton)) as AnyMesh[];
@@ -632,8 +780,11 @@ function buildBody(scene: Scene, b: Body): void {
     b.lastBuild += ` · split by ${diff.map((k) => `${k}=[${fs.map((f, i) => `${parts[i].name.replace(/_c\d+$/, '')}:${String(f[k]).slice(0, 40)}`).join(' ')}]`).join(' ')}`;
   }
   const reg = regs.get(scene);
-  for (const list of byKey.values()) {
-    if (list.length < 2) continue;
+  for (const unordered of byKey.values()) {
+    if (unordered.length < 2) continue;
+    // trim-3v3: the parts laid class by class for the shadow map (shadowOrder), so a class is one index range
+    const order = reg && reg.joinLevel >= 1 ? shadowOrder(shadowKeysOf(unordered, reg.joinLevel)) : unordered.map((_, i) => i);
+    const list = order.map((i) => unordered[i]);
     const kept = takeParked(b, list, gens);
     if (kept) { if (reg) reg.reused++; b.groups.push(kept); continue; }
     const g = buildGroup(scene, list, b.skeleton);
@@ -713,7 +864,7 @@ function tickBody(scene: Scene, reg: SceneReg, b: Body, gens: readonly ShadowGen
     let gaveUp = false;
     for (const g of b.groups) {
       syncGroup(g);
-      if (g.swapped) continue;
+      if (g.swapped) { shadowStep(g, reg.joinLevel); continue; }
       if (shadersMatch(g)) swapIn(scene, g);
       else if (++g.waited > BODY_MERGE_READY_FRAMES) { gaveUp = true; b.lastBuild += ` · gave up: ${whyWaiting(g)}`; }
     }
@@ -750,7 +901,7 @@ function dropBody(scene: Scene, b: Body): void {
 function regFor(scene: Scene): SceneReg {
   let reg = regs.get(scene);
   if (reg) return reg;
-  const r: SceneReg = { bodies: [], obs: null, meshCount: -1, added: null, sortInstalled: false, forced: 'auto', builds: 0, reused: 0, dissolves: 0, gaveUp: 0, lastDissolve: '' };
+  const r: SceneReg = { bodies: [], obs: null, meshCount: -1, added: null, sortInstalled: false, forced: 'auto', builds: 0, reused: 0, dissolves: 0, gaveUp: 0, lastDissolve: '', joinLevel: 0, joinForced: null };
   regs.set(scene, r);
   r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
     // meshes added since the last frame (Babylon 9 announces a new mesh only on the next macrotask, so the list is read, not the
@@ -767,6 +918,7 @@ function regFor(scene: Scene): SceneReg {
     }
     r.meshCount = len;
     if (!r.bodies.length) return;
+    r.joinLevel = Math.round(r.joinForced ?? feel('perf.bodyShadowJoin', BODY_SHADOW_JOIN));
     const gens = shadowGensOf(scene);
     for (let i = r.bodies.length - 1; i >= 0; i--) tickBody(scene, r, r.bodies[i], gens);
   });
@@ -785,20 +937,22 @@ function regFor(scene: Scene): SceneReg {
 
 /** The probes' handle (scene.__felBodyMerge): the state, and an immediate off / on for a same-frame pixel diff. */
 export interface BodyMergeDebug {
-  stats(): { bodies: number; groups: number; swapped: number; parts: number; hiddenParts: number; builds: number; reused: number; dissolves: number; gaveUp: number; lastDissolve: string };
+  stats(): { bodies: number; groups: number; swapped: number; parts: number; hiddenParts: number; builds: number; reused: number; dissolves: number; gaveUp: number; lastDissolve: string; shadowOneDraw: number };
   /** Per body: its parts, eligibility, settle count, the last change seen and what the last build found (probes only). */
   detail(): Array<Record<string, unknown>>;
   /** 'off': every merged body shows its parts now (and stays so); 'auto': back to merging. */
   setMode(mode: 'off' | 'auto'): void;
   /** Swap in now every built group whose shaders match (no settle wait). Returns how many are swapped. */
   swapReady(): number;
+  /** trim-3v3: force the shadow join's level from the next frame (0 off; null: the knob again), for a same-frame pixel diff. */
+  setShadowJoin(level: number | null): void;
 }
 function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
   return {
     stats() {
-      let groups = 0, swapped = 0, parts = 0;
-      for (const b of r.bodies) for (const g of b.groups) { groups++; if (g.swapped) { swapped++; parts += g.parts.length; } }
-      return { bodies: r.bodies.length, groups, swapped, parts, hiddenParts: parts, builds: r.builds, reused: r.reused, dissolves: r.dissolves, gaveUp: r.gaveUp, lastDissolve: r.lastDissolve };
+      let groups = 0, swapped = 0, parts = 0, shadowOneDraw = 0;
+      for (const b of r.bodies) for (const g of b.groups) { groups++; if (g.swapped) { swapped++; parts += g.parts.length; } if (g.shadowIn) shadowOneDraw++; }
+      return { bodies: r.bodies.length, groups, swapped, parts, hiddenParts: parts, builds: r.builds, reused: r.reused, dissolves: r.dissolves, gaveUp: r.gaveUp, lastDissolve: r.lastDissolve, shadowOneDraw };
     },
     detail() {
       return r.bodies.map((b) => {
@@ -806,7 +960,7 @@ function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
         const sk = b.root.getChildMeshes(false).filter((m) => !!m.skeleton && !m.name.startsWith(MERGED_PREFIX));
         return { root: b.root.name, skinned: sk.length, otherSkeleton: sk.filter((m) => m.skeleton !== b.skeleton).map((m) => m.name), candidates: c.length,
           ineligible: c.filter((m) => !eligible(m)).map((m) => `${m.name}${m.isVisible ? '' : '(hidden)'}${hasDrawHooks(m) ? '(hooks)' : ''}`), stable: b.stable, built: b.built,
-          lastChange: b.lastChange, lastBuild: b.lastBuild, groups: b.groups.map((g) => `${g.parts.map((p) => p.mesh.name).join('+')}${g.swapped ? ' swapped' : ` waiting ${g.waited}: ${whyWaiting(g)}`}`),
+          lastChange: b.lastChange, lastBuild: b.lastBuild, groups: b.groups.map((g) => `${g.parts.map((p) => p.mesh.name).join('+')}${g.swapped ? ' swapped' : ` waiting ${g.waited}: ${whyWaiting(g)}`}${g.swapped ? ` · shadow ${g.shadowIn ? `${g.shadow?.subMeshes.length} draws` : shadowWhy(g)}` : ''}`),
           twins: sk.filter((m) => m.skeleton !== b.skeleton).slice(0, 3).map((m) => `${m.name}:${twinWhy(m.skeleton!, b.skeleton)}`) };
       });
     },
@@ -815,6 +969,7 @@ function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
       if (mode === 'off') for (const b of r.bodies) for (const g of b.groups) swapOut(scene, g);
       else for (const b of r.bodies) { b.built = false; b.stable = 0; }
     },
+    setShadowJoin(level) { r.joinForced = level; },
     swapReady() {
       let n = 0;
       for (const b of r.bodies) for (const g of b.groups) {
