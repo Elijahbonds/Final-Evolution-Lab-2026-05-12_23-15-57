@@ -250,3 +250,12 @@ export function isSellerAdultGateEnabled(env: NodeJS.ProcessEnv = process.env): 
  */
 export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStoreHurtOptinEnabled } from './coach-store/hurtOptinFlag';
 
+/**
+ * PASSION-4 (FE PM 2026-12-02, BUILD-TICKETS.md): the in-house coach referral link, TRACKING ONLY (lib/marketing/coachReferral.ts,
+ * /profile/referrals, /api/coach/referral). Default OFF: those are a 404, and the sign-up's referral conversion
+ * (lib/marketing/referral.ts) and /api/marketing/referral behave exactly as before. ON: only verified adults refer or are
+ * attributed. No payouts, no commissions. Same envOn() pattern as COACH_STORE_ENABLED.
+ */
+export function isCoachReferralTrackingEnabled(): boolean {
+  return envOn('COACH_REFERRAL_TRACKING_ENABLED');
+}
