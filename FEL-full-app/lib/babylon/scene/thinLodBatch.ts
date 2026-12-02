@@ -1,0 +1,317 @@
+// thinLodBatch — a LOD'd prop and all its instances drawn as thin instances: one active mesh per LOD level in view, not one per copy
+// (lane/trim-meshes, 2026-12-02; owner: the hoops 3v3's phone row, "Trim it back under 98", no visible change).
+//
+// WHY. The Venice baked palm (nexus/veniceBoardwalk.mountVeniceDunkDressing) is one master per part (trunk, fronds) with two LOD levels,
+// and every other palm on the beach is an InstancedMesh of it: 34 palms, 68 copies. Babylon batches an instance's DRAW with its LOD
+// level's (one draw per level in view), but every copy in view is still its own ACTIVE MESH: the frustum pass, the active list, the
+// activation and the dispatch, per copy. On the 3v3's phone worst frame that was 30 of the 106 active meshes upright and 44 of the 129
+// sideways — the largest single source, over the row's 98 on its own.
+//
+// WHAT. Per master and LOD level, one batch mesh (the level's geometry and material, shared, nothing copied) draws as thin instances
+// exactly the copies Babylon would have drawn with that level this frame. Just before the camera picks its active meshes
+// (onBeforeActiveMeshesEvaluationObservable: the camera has moved and the frustum is this frame's), each copy is judged the way
+// Scene._evaluateActiveMeshes judges it — enabled, not zero-scaled, its LOD (getLOD, the same call), visible, its layer, in the frustum
+// (the copy's own isInFrustum, the same culling) — and its world matrix goes into its level's buffer, master first, then the instances
+// in scene order (the order Mesh._updateInstancedBuffers writes them). The copies themselves are only taken out of the camera's pass
+// (layerMask 0: an explicit render list — the shadow map — does not read the layer, so every caster stays in the shadow map as it was).
+//
+// IT MUST LOOK IDENTICAL — HOW THAT IS HELD:
+//   * SAME MATRICES, BIT FOR BIT. A thin instance is drawn at batchWorld × instanceMatrix. Babylon draws a mirrored level (the glTF
+//     loader's handedness flip: determinant < 0) with its faces flipped, read off the level mesh's determinant — so the batch's world is
+//     the mirror S = diag(1, 1, -1) when its level's determinant is negative (identity when not), and each copy's matrix goes in with its
+//     z column negated: S × (M with z negated) = M exactly (a sign flip and adds of zero, no rounding). The face culling and two-sided
+//     lighting read the same sign, so the same faces are drawn the same way round.
+//   * SAME SHADER: the batch shares the level's material and copies what the renderer reads per mesh (receive shadows, side
+//     orientation, vertex colour and alpha, fog, render group, alpha index, outline, overlay, visibility, layer, and the non-uniform
+//     scaling that picks the normals' inverse-transpose: a scaled palm's, not the batch's mirror). It is swapped in only once its
+//     shaders are ready, its lights are its level's (same lights, same order) and its material defines are the level's instanced
+//     draw's (prepared for the check, not drawn) but for THIN_INSTANCES. Anything else and the copies keep drawing.
+//   * SAME NORMALS: Babylon's vertex shaders light a THIN instance with their own normal transform (each axis divided by its squared
+//     length) where a plain instance gets the inverse-transpose (NONUNIFORMSCALING). The two agree only for a matrix whose axes are
+//     square to each other, and a palm's are not (its frond's own turn under the palm's taller-than-wide scale): measured, the batched
+//     fronds lit up to 115/255 apart. So the palm's materials carry a plugin (FelThinExactNormals) that, for the batches alone (a
+//     define only they set), takes the plain-instance branch instead; for every other mesh the shader is the same text after the
+//     preprocessor. A batch whose compiled vertex shader still has the thin branch is never swapped in.
+//   * SAME DRAWS: a level with no copy in view hides its batch (no draw, no active mesh) — one draw per level in view, as before.
+//   * ANYTHING ELSE PUTS THE COPIES BACK: a master whose visibility is not what it was (the occluder fade dims a master, not an
+//     instance), a level mesh that changed, a copy disposed, a camera with a frozen active list — the copies draw themselves again that
+//     frame. An instance the fade hides (isVisible) is simply not in the batch, as it would not be drawn.
+//   * NOTHING ELSE SEES THE BATCH: its name starts `__` (the light rig's caster classifier skips it), it casts nothing, it is not
+//     pickable and answers no ray (intersects is a miss: the camera's high-view clearance and the occluder fade pick with predicates
+//     that ignore isPickable), it opts out of the fade, and its bounds are its master's own world box (any scan by bounds — the high
+//     view's prop boxes, the occluder's dense-prop boxes, the world's extents — meets a second copy of a box it already met).
+//
+// `perf.thinLodProps` (1 = the phone tier, SHIPPED; 2 = every tier; 0 = every copy its own active mesh, as before).
+import { BoundingInfo, Matrix, MaterialPluginBase, PickingInfo, Vector3 } from '@babylonjs/core';
+import { Mesh } from '@babylonjs/core';
+import type { AbstractMesh, Camera, Light, Material, MaterialDefines, Nullable, Observer, Plane, Scene } from '@babylonjs/core';
+import { feel } from '@/lib/feel-panel/feel';
+
+/** perf.thinLodProps: 1 = on the PHONE tier a LOD'd prop's copies draw as thin instances, one active mesh per level in view (new);
+ *  2 = every tier; 0 = every copy its own active mesh, as before. */
+export const THIN_LOD_ON = 1;
+/** Pure: is the batching on for a scene of this tier, at this knob value? */
+export function thinLodOnFor(tier: string | undefined, on: number): boolean { return on >= 1.5 || (on >= 0.5 && tier === 'mobile'); }
+/** A batch mesh's name starts `__` so the light rig's caster classifier, which skips `__` names, never sees it. */
+export const THIN_PREFIX = '__felThin_';
+/** Frames a group waits for its batches' shaders before it gives up (the copies keep drawing). */
+export const THIN_READY_FRAMES = 600;
+
+/** Pure: write a world matrix into a thin-instance buffer at `at` (floats), its z column negated when the batch draws mirrored (so the
+ *  batch's world S × this = the matrix exactly). Returns whether any float changed. */
+export function writeMember(out: Float32Array, at: number, world: ArrayLike<number>, mirrored: boolean): boolean {
+  let changed = false;
+  for (let i = 0; i < 16; i++) {
+    const v = mirrored && (i & 3) === 2 ? -world[i] : world[i];
+    if (out[at + i] !== v) { out[at + i] = v; changed = true; }
+  }
+  return changed;
+}
+
+/** Pure: the material defines of two draws, alike but for instancing (INSTANCES and THIN_INSTANCES are how the copies get there,
+ *  FEL_THIN_EXACT is the batch's own normal branch, below). */
+export function definesAlike(a: string, b: string): boolean {
+  const strip = (s: string) => s.split('\n').filter((l) => !/^#define (?:(?:THIN_)?INSTANCES|FEL_THIN_EXACT)\s*$/.test(l.trim())).join('\n');
+  return strip(a) === strip(b);
+}
+
+/** The thin-instance normal branch of Babylon's pbr / default vertex shaders (GLSL), and what a batch gets instead: the same `#if`, not
+ *  taken where FEL_THIN_EXACT is defined, so the `#else` (the plain instance's NONUNIFORMSCALING inverse-transpose) runs. */
+export const THIN_NORMAL_RX = '#if defined\\(INSTANCES\\) && defined\\(THIN_INSTANCES\\)(\\s*\\n\\s*vNormalW=normalUpdated\\/vec3)';
+export const THIN_NORMAL_EXACT = '#if defined(INSTANCES) && defined(THIN_INSTANCES) && !defined(FEL_THIN_EXACT)$1';
+/** A vertex shader that still divides by the axes' squared lengths (the thin branch, unless the patched condition guards it). */
+export const THIN_BRANCH_LEFT = /vNormalW\s*=\s*normalUpdated\s*\/\s*vec3\s*\(\s*dot/;
+const PLUGIN = 'FelThinExactNormals';
+type Defines = MaterialDefines & Record<string, unknown>;
+/** For a batch (metadata.felThinOf) the plain-instance normal branch; every other mesh on the material: unchanged after the preprocessor. */
+class FelThinExactNormals extends MaterialPluginBase {
+  constructor(material: Material) { super(material, PLUGIN, 200, { FEL_THIN_EXACT: false }, true, true); }
+  override getClassName(): string { return PLUGIN; }
+  override isCompatible(shaderLanguage: number): boolean { return shaderLanguage === 0; }   // ShaderLanguage.GLSL (WGSL: no plugin, no swap)
+  override prepareDefines(defines: Defines, _scene: Scene, mesh: AbstractMesh): void {
+    defines.FEL_THIN_EXACT = !!(mesh?.metadata as { felThinOf?: string } | null)?.felThinOf;
+  }
+  override getCustomCode(shaderType: string): Nullable<{ [pointName: string]: string }> {
+    return shaderType === 'vertex' ? { [`!${THIN_NORMAL_RX}`]: THIN_NORMAL_EXACT } : null;
+  }
+}
+function exactNormalsOn(mat: Material): void {
+  const pm = (mat as unknown as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager;
+  if (pm?.getPlugin(PLUGIN)) return;
+  new FelThinExactNormals(mat);
+}
+
+type Member = { mesh: AbstractMesh; layerMask: number };
+type Level = { mesh: Mesh; batch: Mesh; data: Float32Array; count: number; mirrored: boolean };
+type Group = {
+  master: Mesh; members: Member[]; levels: Level[];
+  /** shaders ready and checked (once); on = the batches draw in the copies' place this frame; gaveUp = for good (the copies draw) */
+  ready: boolean; on: boolean; gaveUp: boolean; waited: number; why: string; masterVisibility: number; disposed: Nullable<Observer<unknown>>;
+};
+type Reg = { groups: Group[]; enabled: boolean; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number };
+const regs = new WeakMap<Scene, Reg>();
+
+const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeterminant(): number })._getWorldMatrixDeterminant();
+
+function regOf(scene: Scene): Reg {
+  let reg = regs.get(scene);
+  if (reg) return reg;
+  const r: Reg = { groups: [], enabled: true, obs: null, frames: 0, swaps: 0, backs: 0 };
+  reg = r;
+  regs.set(scene, r);
+  r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => tick(scene, r));
+  // the probes' handle: set(false) puts every copy back (the same frame), set(true) batches them again from the next evaluation
+  (scene as unknown as { __felTrimMeshes?: unknown }).__felTrimMeshes = {
+    set(on: boolean) { r.enabled = on; if (!on) for (const g of r.groups) back(g, 'probe'); },
+    stats: () => ({ groups: r.groups.length, on: r.groups.filter((g) => g.on).length, swaps: r.swaps, backs: r.backs, frames: r.frames,
+      detail: r.groups.map((g) => ({ master: g.master.name, on: g.on, ready: g.ready, gaveUp: g.gaveUp, why: g.why, members: g.members.length, dets: g.levels.map((l) => det(l.mesh)), counts: g.levels.map((l) => (l.batch.isVisible ? l.count : 0)) })) }),
+  };
+  scene.onDisposeObservable.addOnce(() => { regs.delete(scene); });
+  return r;
+}
+
+/** Batch a LOD'd master and its instances (see the header). A no-op off the knob's tier, or for a master that does not qualify. Returns
+ *  the number of copies batched (0 = none). */
+export function mountThinLod(scene: Scene, masters: readonly Mesh[], tag: string): number {
+  const tier = (scene.metadata as { felTier?: string } | null)?.felTier;
+  if (!thinLodOnFor(tier, feel('perf.thinLodProps', THIN_LOD_ON))) return 0;
+  if ((scene as unknown as { _selectionOctree?: unknown })._selectionOctree) return 0;   // an octree picks the candidates: not modelled
+  let n = 0;
+  for (const master of masters) n += mountOne(scene, master, tag);
+  if (n) console.info(`[FEL-THIN] ${tag}: ${n} copies of ${masters.length} LOD'd meshes drawn as thin instances, one active mesh per level in view`);
+  return n;
+}
+
+function mountOne(scene: Scene, master: Mesh, tag: string): number {
+  if (master.isDisposed() || !master.geometry || master.skeleton || master.morphTargetManager || master.hasThinInstances) return 0;
+  const lodMeshes: Mesh[] = [master, ...master.getLODLevels().map((l) => l.mesh as Mesh | null).filter((m): m is Mesh => !!m)];
+  if (master.getLODLevels().some((l) => !l.mesh)) return 0;   // a culling level (null mesh): not modelled
+  for (const m of lodMeshes) if (!m.geometry || m.subMeshes?.length !== 1 || m.skeleton || m.morphTargetManager || !m.material || m.billboardMode !== 0) return 0;
+  // the copies, in the order Babylon meets them (the scene's mesh order); a copy Babylon would draw as a regular mesh (a mirrored
+  // instance of an unmirrored level, or the other way) is left as it is
+  // (the level meshes' own world matrices are read as they are, never computed here: Babylon reads a level's determinant as it stands)
+  master.computeWorldMatrix(true);
+  const order = new Map<AbstractMesh, number>(); scene.meshes.forEach((m, i) => order.set(m, i));
+  const inst = master.instances.filter((i) => !i.isDisposed() && order.has(i)).sort((a, b) => order.get(a)! - order.get(b)!);
+  const members: Member[] = [{ mesh: master, layerMask: master.layerMask }];
+  for (const i of inst) {
+    i.computeWorldMatrix(true);
+    if (lodMeshes.some((l) => (det(l) >= 0) !== (det(i) >= 0))) continue;
+    if (Object.keys((i as unknown as { instancedBuffers?: object }).instancedBuffers ?? {}).length) return 0;   // per-copy attributes: not modelled
+    members.push({ mesh: i, layerMask: i.layerMask });
+  }
+  if (members.length < 2) return 0;
+  if ((scene.getEngine() as unknown as { isWebGPU?: boolean }).isWebGPU) return 0;   // the plugin is GLSL
+  for (const m of lodMeshes) exactNormalsOn(m.material!);
+  const levels: Level[] = lodMeshes.map((src, k) => {
+    const b = new Mesh(`${THIN_PREFIX}${tag}_${src.name}_${k}`, scene);
+    src.geometry!.applyToMesh(b);
+    b.isPickable = false; b.checkCollisions = false; b.alwaysSelectAsActiveMesh = true; b.doNotSyncBoundingInfo = true;
+    b.metadata = { felNoFade: true, felThinOf: src.name };
+    (b as unknown as { intersects: () => PickingInfo }).intersects = () => new PickingInfo();
+    const mirrored = det(src) < 0;
+    if (mirrored) b.scaling.set(1, 1, -1);
+    b.freezeWorldMatrix();
+    copyLook(src, b); b.layerMask = master.layerMask;   // (after the freeze: the freeze's last compute sets the batch's own scaling state)
+    // bounds: the master's own world box, exactly (a scan by bounds meets a second copy of a box it already met; a point inside it
+    // would not do: a scan that skips the master's box for its size would take a point)
+    const bb = master.getBoundingInfo().boundingBox, lo = bb.minimumWorld, hi = bb.maximumWorld;
+    const lz = mirrored ? -hi.z : lo.z, hz = mirrored ? -lo.z : hi.z;
+    b.setBoundingInfo(new BoundingInfo(new Vector3(lo.x, lo.y, lz), new Vector3(hi.x, hi.y, hz), b.getWorldMatrix()));
+    const data = new Float32Array(members.length * 16);
+    members.forEach((mm, i) => writeMember(data, i * 16, mm.mesh.getWorldMatrix().asArray(), mirrored));
+    b.thinInstanceSetBuffer('matrix', data, 16, false);
+    b.thinInstanceCount = members.length;   // every copy while the shaders warm (an empty batch would compile the plain variant)
+    b.isVisible = false;
+    return { mesh: src, batch: b, data, count: members.length, mirrored };
+  });
+  const g: Group = { master, members, levels, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
+  g.disposed = master.onDisposeObservable.add(() => unmount(scene, g)) as unknown as Observer<unknown>;
+  regOf(scene).groups.push(g);
+  return members.length;
+}
+
+/** What the renderer reads per mesh, from a level mesh onto its batch. Returns whether anything was different. */
+function copyLook(src: Mesh, b: Mesh): boolean {
+  let d = false;
+  const set = <K extends keyof Mesh>(k: K, v: Mesh[K]): void => { if (b[k] !== v) { b[k] = v; d = true; } };
+  set('material', src.material); set('sideOrientation', src.sideOrientation); set('receiveShadows', src.receiveShadows);
+  set('hasVertexAlpha', src.hasVertexAlpha); set('useVertexColors', src.useVertexColors); set('applyFog', src.applyFog);
+  set('renderingGroupId', src.renderingGroupId); set('alphaIndex', src.alphaIndex); set('visibility', src.visibility);
+  set('renderOutline', src.renderOutline); set('outlineWidth', src.outlineWidth); set('renderOverlay', src.renderOverlay); set('overlayAlpha', src.overlayAlpha);
+  if (!b.outlineColor.equals(src.outlineColor)) { b.outlineColor.copyFrom(src.outlineColor); d = true; }
+  if (!b.overlayColor.equals(src.overlayColor)) { b.overlayColor.copyFrom(src.overlayColor); d = true; }
+  // the normals' inverse-transpose (NONUNIFORMSCALING) is chosen by the drawing mesh's scaling: the level's, not the batch's mirror
+  const nus = (src as unknown as { nonUniformScaling: boolean }).nonUniformScaling;
+  const bb = b as unknown as { nonUniformScaling: boolean; _updateNonUniformScalingState(v: boolean): boolean };
+  if (bb.nonUniformScaling !== nus) { bb._updateNonUniformScalingState(nus); d = true; }
+  return d;
+}
+
+function unmount(scene: Scene, g: Group): void {
+  const reg = regs.get(scene);
+  back(g, 'disposed');
+  for (const l of g.levels) if (!l.batch.isDisposed()) l.batch.dispose(false, false);
+  if (reg) { reg.groups = reg.groups.filter((x) => x !== g); if (!reg.groups.length && reg.obs) { scene.onBeforeActiveMeshesEvaluationObservable.remove(reg.obs); reg.obs = null; regs.delete(scene); } }
+}
+
+/** The copies draw themselves again (this frame, if called before the evaluation). */
+function back(g: Group, why: string): void {
+  if (g.on) { const reg = regs.get(g.master.getScene()); if (reg) reg.backs++; }
+  g.on = false; g.why = why;
+  for (const m of g.members) if (!m.mesh.isDisposed()) m.mesh.layerMask = m.layerMask;
+  for (const l of g.levels) if (!l.batch.isDisposed()) l.batch.isVisible = false;
+}
+
+function lightsAlike(a: readonly Light[], b: readonly Light[]): boolean { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+function diffDefines(a: string, b: string): string { const A = new Set(a.split('\n')), B = new Set(b.split('\n')); return [...[...A].filter((x) => !B.has(x)).map((x) => `-${x}`), ...[...B].filter((x) => !A.has(x)).map((x) => `+${x}`)].join(' ').slice(0, 200); }
+function definesOf(m: Mesh): string | null { const d = m.subMeshes?.[0]?.materialDefines as { toString(): string } | null | undefined; return d ? d.toString() : null; }
+
+/** Ready to draw in the copies' place: shaders compiled, the same lights, the same defines where the level has drawn. '' = yes. */
+function notReady(g: Group): string {
+  for (const l of g.levels) {
+    // the level's instanced draw prepared (its defines, its shader: what it draws the copies with), the batch's thin one
+    // (Mesh.isReady computes the level's world matrix — as the scene's own readiness check does — which can settle its scaling state:
+    // the batch takes it on and waits a frame)
+    if (!l.mesh.isReady(true, true) || copyLook(l.mesh, l.batch) || !l.batch.isReady(true)) return 'shaders';
+    if (!lightsAlike(l.batch.lightSources, l.mesh.lightSources)) return `lights differ (${l.mesh.name})`;
+    const a = definesOf(l.mesh), b = definesOf(l.batch);
+    if (!a || !b) return 'shaders';
+    if (!definesAlike(a, b)) return `defines differ (${l.mesh.name}): ${diffDefines(a, b)}`;
+    if (!/#define FEL_THIN_EXACT/.test(b)) return `no exact normals (${l.mesh.name})`;
+    const vs = (l.batch.subMeshes[0].effect as unknown as { vertexSourceCode?: string } | null)?.vertexSourceCode ?? '';
+    if (!vs) return 'shaders';
+    // the thin branch gone after the preprocessor, or (an engine that keeps the directives) guarded by the patched condition
+    if (THIN_BRANCH_LEFT.test(vs) && !vs.includes('!defined(FEL_THIN_EXACT)')) return `thin normals left in the shader (${l.mesh.name})`;
+  }
+  return '';
+}
+
+/** Something the batch does not model has changed: the copies must draw themselves. '' = nothing. */
+function changed(g: Group): string {
+  if (g.master.isDisposed()) return 'disposed';
+  if (g.master.visibility !== g.masterVisibility) return 'master visibility';
+  for (const l of g.levels) {
+    if (l.mesh.isDisposed() || l.batch.isDisposed()) return 'disposed';
+    if ((det(l.mesh) < 0) !== l.mirrored) return `level turned (${l.mesh.name})`;
+  }
+  for (const m of g.members) if (m.mesh.isDisposed()) return 'copy disposed';
+  return '';
+}
+
+function tick(scene: Scene, reg: Reg): void {
+  const cam = scene.activeCamera;
+  if (!cam) return;
+  reg.frames++;
+  const planes = scene.frustumPlanes as Plane[];
+  const skipClip = (scene as unknown as { _skipFrustumClipping?: boolean })._skipFrustumClipping === true;
+  for (const g of reg.groups) {
+    if (g.gaveUp) continue;
+    if (!reg.enabled) { if (g.on) back(g, 'probe'); continue; }
+    // something the batch does not model: the copies draw themselves while it lasts (a disposed copy: for good)
+    const why = changed(g);
+    if (why) { if (g.on || g.why !== why) back(g, why); if (why.includes('disposed')) g.gaveUp = true; continue; }
+    // a level mesh whose look changed (a material swapped, shadows received later): the batch takes it on, and warms again first
+    let relook = false;
+    for (const l of g.levels) if (copyLook(l.mesh, l.batch)) relook = true;
+    if (relook) { g.ready = false; g.waited = 0; back(g, 'relook'); }
+    if (!g.ready) {
+      const nr = notReady(g);
+      if (nr) {
+        g.why = nr;
+        if (nr !== 'shaders' || ++g.waited > THIN_READY_FRAMES) { g.gaveUp = true; back(g, nr); console.info(`[FEL-THIN] ${g.master.name}: the copies keep drawing (${nr})`); }
+        continue;
+      }
+      g.ready = true;
+    }
+    if (!g.on) { g.on = true; g.why = ''; reg.swaps++; for (const m of g.members) m.mesh.layerMask = 0; }
+    pick(scene, cam, planes, skipClip, g);
+  }
+}
+
+/** This frame's copies per level, judged as Scene._evaluateActiveMeshes judges them, into the levels' buffers. */
+function pick(scene: Scene, cam: Camera, planes: Plane[], skipClip: boolean, g: Group): void {
+  const sel = (scene as unknown as { customLODSelector?: (m: AbstractMesh, c: Camera) => Nullable<AbstractMesh> }).customLODSelector;
+  for (const l of g.levels) l.count = 0;
+  let dirty = 0;
+  for (const mm of g.members) {
+    const m = mm.mesh;
+    if (!m.isEnabled() || m.scaling.hasAZeroComponent) continue;
+    m.computeWorldMatrix();
+    const lod = sel ? sel(m, cam) : m.getLOD(cam);
+    if (!lod) continue;
+    if (!m.isVisible || !(m.visibility > 0) || (mm.layerMask & cam.layerMask) === 0) continue;
+    if (!(skipClip || m.alwaysSelectAsActiveMesh || m.isInFrustum(planes))) continue;
+    let l: Level | undefined;
+    for (const x of g.levels) if (x.mesh === lod) { l = x; break; }
+    if (!l) { g.gaveUp = true; back(g, `unknown level ${lod.name}`); return; }
+    if (writeMember(l.data, l.count * 16, (m.getWorldMatrix() as Matrix).asArray(), l.mirrored)) dirty |= 1 << g.levels.indexOf(l);
+    l.count++;
+  }
+  g.levels.forEach((l, k) => {
+    const b = l.batch;
+    if (b.thinInstanceCount !== l.count && l.count > 0) { b.thinInstanceCount = l.count; dirty |= 1 << k; }
+    if (l.count > 0 && dirty & (1 << k)) b.thinInstanceBufferUpdated('matrix');
+    b.isVisible = l.count > 0;
+  });
+}

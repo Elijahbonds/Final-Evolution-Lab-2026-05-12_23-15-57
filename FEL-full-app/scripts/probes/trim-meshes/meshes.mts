@@ -43,7 +43,7 @@ const INIT = `(() => {
   let vt = realNow(); const raf = window.requestAnimationFrame.bind(window);
   performance.now = () => vt;
   let lastTs = -1;
-  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; if (!window.__freeze) vt += 1000 / 60; } cb(vt); });
+  window.__rafN = 0; window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; window.__rafN++; if (!window.__freeze) vt += 1000 / 60; } cb(vt); });
   const si = window.setInterval.bind(window);
   window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
   let t = ${SEED} >>> 0;
@@ -67,7 +67,7 @@ const INSTRUMENT = `(() => {
   navigator.getGamepads = () => [pad];
   const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
   const si = dev.instrument();
-  const R = window.__REC = { frames: [], t0: performance.now() };
+  const R = window.__REC = { frames: [], t0: performance.now(), rafAtT0: window.__rafN };
   // the Mesh class (minified bundle: found through a live mesh's prototype chain)
   let P = null; for (const m of scene.meshes) { let p = Object.getPrototypeOf(m); while (p && !Object.prototype.hasOwnProperty.call(p, '_draw')) p = Object.getPrototypeOf(p); if (p) { P = p; break; } }
   if (P && !P.__trim) { P.__trim = true; const o = P._draw;
@@ -126,8 +126,14 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
   try {
     await p.goto(`${PAGE}?mode=${mode}${QUERY ? '&' + QUERY : ''}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
     let state = '';
+    const phases: Array<[string, number]> = [];
     for (let i = 0; i < 300; i++) {
+      // PRE_OFF=1 (a diagnostic): the batches are mounted but held off (the copies draw themselves) from load on
+      if (process.env.PRE_OFF === '1') await p.evaluate(() => { const t = (window as any).__FEL_DEV__?.scene?.__felTrimMeshes; if (t) t.set(false); });
       state = await p.evaluate(() => String((window as any).__phase ?? ''));
+      // the phases by display frame (the rig's timing: how many frames the page drew before each phase was seen)
+      const fN = await p.evaluate(() => Number((window as any).__rafN ?? -1));
+      if (!phases.length || phases[phases.length - 1][0] !== state) phases.push([state, fN]);
       if (state === 'playing' || state === 'error') break;
       if (state && state !== 'loading' && i % 4 === 3) await p.evaluate(() => { const b = (window as any).__bus; if (b) { b.emit({ t: 'button', btn: 'START', pressed: true }); b.emit({ t: 'button', btn: 'START', pressed: false }); } });
       await p.waitForTimeout(1000);
@@ -221,7 +227,7 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
     const res = { mode, profile, run: k, ok: true, inst, frames: f.length, drawsMax: Math.max(...f.map((x) => x.draws)), drawsMaxAll: Math.max(...fr.map((x) => x.draws)),
       glMax: Math.max(...f.map((x) => x.gl)), drawsMed: [...f.map((x) => x.draws)].sort((x, y) => x - y)[Math.floor(f.length / 2)],
       ab: (globalThis as any).__ab ?? [],
-      perFrame: fr.map((x) => [x.g, x.draws, x.gl, x.active]), worst, steady: fr.find((x) => x.g >= 3) ?? null, shots, errs: errs.slice(0, 5),
+      perFrame: fr.map((x) => [x.g, x.draws, x.gl, x.active, x.cam]), worst, steady: fr.find((x) => x.g >= 3) ?? null, shots, errs: errs.slice(0, 5),
       nonMesh: await p.evaluate(() => { const sc = (window as any).__FEL_DEV__.scene; const cam = sc.activeCamera;
         const pps = (cam && cam._postProcesses ? cam._postProcesses.filter(Boolean) : []).map((x: any) => x.name);
         const sg = sc.lights.map((l: any) => l.getShadowGenerator && l.getShadowGenerator()).filter(Boolean).map((g: any) => ({ blur: !!g.useBlurExponentialShadowMap || !!g.useBlurCloseExponentialShadowMap, kernel: g.blurKernel, boxOffset: g.blurBoxOffset, scale: g.blurScale, pcf: !!g.usePercentageCloserFiltering }));
@@ -229,7 +235,16 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
           particles: sc.particleSystems.map((x: any) => x.name + ':' + (x.getActiveCount ? x.getActiveCount() : '?')), edges: sc.meshes.filter((m: any) => m._edgesRenderer).map((m: any) => m.name), shadowGens: sg,
           postProcessesAll: sc.postProcesses.map((x: any) => x.name) }; }),
       merge: await p.evaluate(() => { const bm = (window as any).__FEL_DEV__.scene.__felBodyMerge; return bm ? { stats: bm.stats(), detail: bm.detail().map((d: any) => ({ root: d.root, groups: d.groups, lastBuild: d.lastBuild, ineligible: d.ineligible, otherSkeleton: d.otherSkeleton })) } : null; }),
+      phases, framesAtT0: await p.evaluate(() => (window as any).__REC.rafAtT0 ?? null),
       trim: await p.evaluate(() => { const t = (window as any).__FEL_DEV__.scene.__felTrimMeshes; return t ? t.stats() : null; }),
+      // the palms' compiled shaders (a hash of each draw wrapper's final vertex and fragment source, per pass): an original palm's must be
+      // the same text with or without the batches' material plugin
+      palmShaders: await p.evaluate(() => { const sc = (window as any).__FEL_DEV__.scene; const h = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(16) + ':' + s.length; };
+        const out: Record<string, string[]> = {};
+        for (const m of sc.meshes) { if (!/palm_hero|__felThin/.test(m.name) || !m.subMeshes) continue;
+          for (const sm of m.subMeshes) { const ws = sm._drawWrappers || []; for (const w of ws) { const e = w && w.effect; if (!e || !e.isReady()) continue;
+            (out[m.name] = out[m.name] || []).push(h(e.vertexSourceCode || '') + '|' + h(e.fragmentSourceCode || '') + '|' + String(w.defines || '').split('\n').filter((l: string) => /INSTANCES|NONUNIFORM|FEL_/.test(l)).join(',')); } } }
+        return out; }),
       activeMax: Math.max(...f.map((x) => x.active)), activeWorst: await p.evaluate(() => (window as any).__REC.activeWorst ?? null),
       activeTop: [...f].sort((x, y) => y.active - x.active).slice(0, 3).map((x) => [x.g, x.active, x.draws]),
       toggles: await p.evaluate(() => (window as any).__REC.toggles ?? []), bakes: await p.evaluate(() => (window as any).__REC.bakes ?? []) };
