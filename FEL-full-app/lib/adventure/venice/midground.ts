@@ -21,8 +21,9 @@ import { makeTexture } from '@/lib/babylon/court/texture';
 import { kitDir } from '@/lib/babylon/visual/VenueProps';
 import { mountZoneHaze } from '../zoneHaze';
 
-/** venue.hubMidgroundV1: 1 = the planter islands and tents in the hub's middle distance; 0 = the open square (today exactly). */
-export const HUB_MIDGROUND_V1 = 0;
+/** venue.hubMidgroundV1: 1 = the planter islands and tents in the hub's middle distance; 0 = the open square (the look before).
+ *  Owner 2026-12-02 (the open-calls card, round 3: hub planters "Turn it on"): 0 -> 1. */
+export const HUB_MIDGROUND_V1 = 1;
 
 export interface MidProp { kit: string; model: string; scale: number; y?: number; yaw?: number; dx?: number; dz?: number }
 /** One island: a planter with a short palm in it and a bush at each end (scales: the Kenney units to metres, as the venice-court set). */

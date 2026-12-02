@@ -741,3 +741,19 @@ The owner tapped a second round of open calls. Each line is the item, the owner'
 - **Venice corner:** "Top-left is good". No change. `assumption:` this is the sideways-phone panels in the top-left column
   (`venue.veniceSidewaysPanels`, already 1).
 - **Hub planters:** **not answered.** `venue.hubMidgroundV1` **stays OFF** (0) until the owner answers.
+
+## owner 2026-12-02: the third open-calls card (tapped 10:34 UTC; relayed by the coordinator)
+
+Three more calls answered. Each line is the item, the owner's choice, and the switch. Carried out on `lane/owner-calls-3`, except
+the 3v3 trim, which lane trim-meshes does in the hoops 3v3 scene files.
+
+- **Hub planters:** "Turn it on". `venue.hubMidgroundV1` 0 → 1 (eight planter islands with a short palm and two bushes each on the
+  open concrete east of the Venice courts, off every walk; two market tents on desktop and high). Measured after, for the record, in
+  `docs/FEEL-PANEL.md` (owner-calls-3): it ships ON whatever the numbers say, because the owner decided; an overage is reported, not
+  a reason to switch it back.
+- **Shadow join:** "Keep 2 (under the limit)". `perf.bodyShadowJoin` **stays 2** (no change). **The owner accepts** that level 2 is
+  not bit-identical to the old shadows (in the trim-3v3 lane's same-frame A/B one frame of six changed by 1 of 255 on a handful of
+  pixels: 15 px in `docs/FEEL-PANEL.md`, 18 px in the lane's PR notes; the card said 18) in
+  exchange for keeping the 3v3's sideways worst frame under its draw row (207 against 212 at level 1 and the row's 208).
+- **3v3 active meshes:** "Trim it back under 98". The 3v3's active meshes at its worst frame (106 upright / 129 sideways) go under the
+  `threevthree` row's `activeMeshes` budget of 98, with no visible change. Lane trim-meshes' work; the budget itself is not raised.

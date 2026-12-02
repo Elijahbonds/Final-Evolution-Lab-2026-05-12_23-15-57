@@ -1748,7 +1748,7 @@ Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 ## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
 
 Group **Coast · zone**. Both NEW and OFF; nothing outside `/play/venice` and `/play/coast` reads them; no shipped number moved.
-- `venue.hubMidgroundV1` **0** (`lib/adventure/venice/midground.ts` `HUB_MIDGROUND_V1`, mounted by one line in `VeniceHubMode.load`): eight
+- `venue.hubMidgroundV1` **1** (owner 2026-12-02, round 3: hub planters "Turn it on"; was 0; measured in the owner-calls-3 section) (`lib/adventure/venice/midground.ts` `HUB_MIDGROUND_V1`, mounted by one line in `VeniceHubMode.load`): eight
   planter islands on the open concrete east of the courts (a Kenney planter with a short palm and a bush each side, in the colours the
   shipped Venice court set gives the kit), off every walk the hub routes (the corridors at x -46 / -6, the gap at z -69, the arrival
   spot; a test walks every probe route past them) and solid when the hub's solids are on, a soft footprint under each; two market tents
@@ -2004,3 +2004,37 @@ fog density (no mesh, no texture, no draw): the Coast is unchanged within the no
 drift. Not a frame cost the change can have by construction; worth a look on a real phone. Pictures (the same seed and game-clock
 moment, upright): lane scratch `owner-calls-2-arena-before-after.jpg` (3v3: the links past the walls, the glass board with its painted
 square; soccer: the links and the cord nets).
+
+## owner-calls-3, 2026-12-02: the hub planters on a phone (docs/OWNER-DECISIONS.md, "2026-12-02"; for the record, the owner decided)
+
+`venue.hubMidgroundV1` 0 → 1 is recorded in the knob's own row (depth-world section). Measured after the flip, on the esbuild phone
+page as the `mobileBudget.json` rows are measured (`scripts/probes/owner-calls-3/record.sh` inside `depth-world/hold.sh`;
+`_perf-sweep.mts`: 390 × 844 upright and 844 × 390 sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7,
+6 game seconds), 3 rounds, one gate hold each, tennis as the control. **Off** = the same build with `venue.hubMidgroundV1` 0 through
+the feel override (the look before); **on** = as shipped. The two hub sides swap order each round (off first in rounds 1 and 3).
+Load = to playing (s); worst draws and worst meshes = the frame of play with the most (the budget row's measure); p95 = the JS work
+a frame (ms). `node scripts/probes/owner-calls-3/summary.mjs <out>` prints the table.
+
+| Mode | Phone | Side | Load (s), rounds 1 / 2 / 3 | Worst draws | Worst active meshes | Frame p95 (ms), rounds 1 / 2 / 3 | Textures (MB) |
+|---|---|---|---|---|---|---|---|
+| tennis (control) | upright | — | 18.0 / 20.5 / 19.5 | 100 | 44 | 42.2 / 54.1 / 46.1 | 52 |
+| tennis (control) | sideways | — | 16.3 / 17.4 / 15.6 | 113 | 54 | 55.2 / 66.0 / 54.6 | 52 |
+| Venice hub | upright | off | 19.0 / 16.3 / 16.9 | 56 | 57 | 49.9 / 45.4 / 46.7 | 83 |
+| Venice hub | upright | **on** | 17.4 / 17.3 / 17.6 | **61** | **62** | 46.8 / 57.9 / 59.0 | 84 |
+| Venice hub | sideways | off | 16.9 / 16.9 / 17.4 | 61 | 93 | 46.7 / 47.9 / 54.3 | 83 |
+| Venice hub | sideways | **on** | 16.8 / 16.8 / 15.4 | **66** | **98** | 56.5 / 68.4 / 49.6 | 84 |
+
+Draws, meshes and textures were the same in all three rounds on every side. Read:
+- **Cost:** +5 draws and +5 active meshes at the worst frame, both ways up; +1 MB of textures (two textures: the planter's colour map
+  and the 64² footprint). Load moved +0.5 s upright and -0.1 s sideways (medians), inside tennis's own 2.5 s spread.
+- **Frame p95:** on minus off, round by round, upright -3 / +12 / +12 ms, sideways +10 / +21 / -5 ms; tennis moved 12 ms (upright)
+  and 11 ms (sideways) between rounds of the same build. Mixed and mostly inside the control's spread, but leaning higher in four of
+  six pairs; a few ms of real cost cannot be told from the box's noise here. Worth a look on a real phone.
+- **Against the hub's row (`venice_hub`: draws 56, active meshes 65, textures 88):** with the planters ON the hub is **over its row**:
+  draws 61 upright (+5) and 66 sideways (+10); active meshes 98 sideways (+33; upright 62 is inside). Textures 84 are inside. **It
+  was already at or over before the flip:** off, draws 56 upright (at the limit) and 61 sideways (+5), active meshes 93 sideways
+  (+28). The row's recorded measurement (46 draws, 58 meshes) does not match today's hub with the planters off either; why it went
+  stale is not traced here. Shipped ON regardless (the owner's decision); the row and its budget are not edited here (lane trim-meshes holds
+  `mobileBudget.json` today).
+- Pictures (seed 7, 3 s after playing, upright 390 × 844 at DPR 2, the arrival view: one planter island stands left of the way to
+  Court 4): lane scratch `owner-calls-3-hub-planters-before-after.jpg`; the single frames `rec/shots/r1-venice_hub-390x844-{before,after}.jpg`.

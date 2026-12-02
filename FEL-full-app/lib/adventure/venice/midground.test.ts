@@ -15,11 +15,11 @@ import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from 
 const scene = (): Scene => new Scene(new NullEngine());
 
 describe('venue.hubMidgroundV1 and look.zoneHaze: off is the look before', () => {
-  it('the planters ship OFF (owner 2026-12-01, round 2: not answered); the haze ships at half strength (round 2: "Half strength (0.5)"; was 0)', () => {
-    expect(HUB_MIDGROUND_V1).toBe(0); expect(ZONE_HAZE).toBe(0.5);
+  it('the planters ship ON (owner 2026-12-02, round 3: "Turn it on"; was 0, round 2 not answered); the haze ships at half strength (round 2: "Half strength (0.5)"; was 0)', () => {
+    expect(HUB_MIDGROUND_V1).toBe(1); expect(ZONE_HAZE).toBe(0.5);
   });
-  it('off, the hub mount adds nothing: no mesh, no solid, no fog change', () => {
-    setFeelUser(true); setFeelSession(null); setFeelOverride('look.zoneHaze', 0);
+  it('off (both switches set to 0), the hub mount adds nothing: no mesh, no solid, no fog change', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.zoneHaze', 0); setFeelOverride('venue.hubMidgroundV1', 0);
     try {
       const s = scene(), root = new TransformNode('r', s), solids = hubSolids(v1Spots(), true), n = solids.length;
       const meshes = s.meshes.length;
@@ -31,21 +31,37 @@ describe('venue.hubMidgroundV1 and look.zoneHaze: off is the look before', () =>
       expect(s.meshes.length).toBe(meshes);
       expect(solids.length).toBe(n);
       expect(s.fogDensity).toBe(HAZE_DENSITY.goldenHour);
-    } finally { resetFeelOverride('look.zoneHaze'); setFeelUser(false); }
+    } finally { resetFeelOverride('look.zoneHaze'); resetFeelOverride('venue.hubMidgroundV1'); setFeelUser(false); }
   });
-  it('at the shipped half strength the hub mount adds no mesh and no solid, thickens the rig\'s haze half-way once, and gives it back', () => {
+  it('at the shipped half strength, the planters set to 0, the hub mount adds no mesh and no solid, thickens the rig\'s haze half-way once, and gives it back', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('venue.hubMidgroundV1', 0);
+    try {
+      const s = scene(), root = new TransformNode('r', s), solids = hubSolids(v1Spots(), true), n = solids.length;
+      const meshes = s.meshes.length, base = HAZE_DENSITY.goldenHour;
+      s.fogMode = Scene.FOGMODE_EXP2; s.fogDensity = base;
+      const d = mountHubDepth(s, root, solids);
+      s.onBeforeRenderObservable.notifyObservers(s);
+      s.onBeforeRenderObservable.notifyObservers(s);
+      expect(s.meshes.length).toBe(meshes);
+      expect(solids.length).toBe(n);
+      expect(s.fogDensity).toBeCloseTo(zoneHazeDensity('venice', 0.5, base), 12);
+      expect(s.fogDensity).toBeGreaterThan(base); expect(s.fogDensity).toBeLessThan(zoneHazeDensity('venice', 1, base));
+      d.dispose();
+      expect(s.fogDensity).toBe(base);
+    } finally { resetFeelOverride('venue.hubMidgroundV1'); setFeelUser(false); }
+  });
+  it('as shipped (the planters ON), the hub mount adds the islands to the hub\'s solids, one block each, and settles', async () => {
     const s = scene(), root = new TransformNode('r', s), solids = hubSolids(v1Spots(), true), n = solids.length;
-    const meshes = s.meshes.length, base = HAZE_DENSITY.goldenHour;
-    s.fogMode = Scene.FOGMODE_EXP2; s.fogDensity = base;
-    const d = mountHubDepth(s, root, solids);
-    s.onBeforeRenderObservable.notifyObservers(s);
-    s.onBeforeRenderObservable.notifyObservers(s);
-    expect(s.meshes.length).toBe(meshes);
-    expect(solids.length).toBe(n);
-    expect(s.fogDensity).toBeCloseTo(zoneHazeDensity('venice', 0.5, base), 12);
-    expect(s.fogDensity).toBeGreaterThan(base); expect(s.fogDensity).toBeLessThan(zoneHazeDensity('venice', 1, base));
-    d.dispose();
-    expect(s.fogDensity).toBe(base);
+    const mid = mountHubMidground(s, root, solids);
+    expect(mid).not.toBeNull();
+    expect(solids.length).toBe(n + ISLANDS.length);
+    expect(solids.slice(n).map((p) => p.id)).toEqual(islandSolids().map((p) => p.id));
+    // the kit models cannot load under node (no files served): each import is skipped with a warning and the mount still settles
+    expect(await mid!.done).toBeGreaterThanOrEqual(0);
+    mid!.dispose();
+    // with no solids given (the hub's solids off) the walk is left as it is
+    const s2 = scene(), mid2 = mountHubMidground(s2, new TransformNode('r2', s2), null);
+    expect(mid2).not.toBeNull(); await mid2!.done; mid2!.dispose();
   });
 });
 
