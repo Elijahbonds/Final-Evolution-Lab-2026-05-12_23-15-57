@@ -11,7 +11,8 @@ import { BookOpen, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { hubUi, wayfindingOn } from '@/lib/adventure/venice/hubUi';
+import { PausedLayer } from '@/components/games/paused-layer';
+import { hubUi, sidewaysPanelClass, wayfindingOn } from '@/lib/adventure/venice/hubUi';
 import { hubHrefFor, launchChoices, launchNavigationHref, PARTY_MODE_FOR_SPOT, veniceActivity, writeReturn, writeReturnForHref } from '@/lib/adventure/venice/hubReturn';
 import { MODE_INFO } from '@/lib/game-data';
 import { partyClient } from '@/lib/party/social/client';
@@ -42,6 +43,9 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
   // the boat to the coast (venue.coastDoor), read once on the client like the wayfinding
   const [boatOn, setBoatOn] = useState(false);
   useEffect(() => { setBoatOn(feel('venue.coastDoor', VENICE_COAST_DOOR) >= 0.5); }, []);
+  // lane/venice-arrival (venue.veniceSidewaysPanels): on a sideways phone the card sits in the top-left column, not over the player
+  const [sideways, setSideways] = useState('');
+  useEffect(() => { setSideways(sidewaysPanelClass()); }, []);
   // lane/story: the story gate (venue.storyDoor), read once on the client like the boat
   const [storyOn, setStoryOn] = useState(false);
   useEffect(() => { setStoryOn(feel('venue.storyDoor', VENICE_STORY_DOOR) >= 0.5); }, []);
@@ -133,7 +137,7 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
       {wayfinding && phase === 'playing' && <MiniMap active={spot?.id ?? null} boat={boatOn} story={storyOn} />}
       {hint && !cardUp && <FirstVisitHint onDismiss={dismissHint} touch={touch} />}
       {cardUp && (
-        <div data-testid="venice-walkup" className={`absolute inset-x-4 ${wayfinding ? 'top-[9.25rem]' : 'top-[4.25rem]'} mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
+        <div data-testid="venice-walkup" className={`absolute inset-x-4 ${wayfinding ? 'top-[9.25rem]' : 'top-[4.25rem]'} mx-auto max-w-sm ${sideways} rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
             {boat && (
@@ -168,6 +172,10 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
+      {/* lane/venice-arrival: a hidden page (a phone switched to another app) pauses the hub (ModeHarness onHidden), and the touch deck
+          goes with 'playing' — the hub had no pause screen, so a phone came back to a frozen park with no controls. The one pause screen
+          every game shows; its tap is a real press, which resumes (ModeHarness). */}
+      {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
   );
 }

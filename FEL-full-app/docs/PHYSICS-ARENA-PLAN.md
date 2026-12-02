@@ -443,3 +443,82 @@ and throw-ins?
   rig the p95 overlaps, but the p50 read higher with the rings in 4 of 4 alternations (+1 to +4 ms, the order swapped between the two
   rounds). Not clean by the bar, so OFF; the owner's call.
 
+
+## 10. The owner's picks of 2026-12-01 (lane arena-calls)
+
+The owner answered the Physics Arena's open calls on the card (2026-12-01): team rings, the set and the soccer apron **"Turn it on"**;
+fouls and knockdowns **"Both on"**; physics hands **"Turn on, then add arms"**; soccer goal pace **"First to 3"**; the soccer 3v3
+**stays OFF** ("Make lighter models": the art list); arena XP is lane owner-calls'.
+
+**Phase 1, the six switches ON** (`arena.teamRings`, `arena.physicsHands`, `arena.fouls`, `arena.knockdowns`, `arena.setV1`,
+`arena.soccerApron`: each constant and its knob default 0 → 1; each 0 restores the before). The headless suite's new section T loads
+the live modes at the shipped defaults and finds each switch in effect (4 / 12 hand bodies, the set's apron, 2 ring meshes, the soccer
+apron, the sprint into a set defender a charge and a knockdown) and each 0 mounting nothing. Phone cost (for the record; the owner
+decided): see the arena-calls "Phone cost" table in docs/FEEL-PANEL.md.
+
+`finding:` with hands, fouls and knockdowns all on, the 3v3's scripted test player drew 34 loose-ball fouls in three minutes (all his
+own: he runs flat out at every loose ball, and the hands make more loose balls); with the hands off the same player drew 4.
+
+**Phase 2, soccer first to 3.** `SOCCER_GAME_TO` 5 → 3 (the soccer 3v3 reads it too), with the server's mirror
+(`lib/sessions/arenaScore.ts` `ARENA_MIRRORED.soccerTo`, the coordinator's go-ahead) in the same commit. No screen names the target;
+the end banner reads the final score.
+
+**Phase 3, physics arms (`arena.physicsArms`, shipped OFF).** Each hand is joined to its shoulder by an upper arm (0.34 m, r 5.5 cm)
+and a forearm (0.38 m, r 4.5 cm): kinematic capsules laid every physics step along the chain from the shoulder (1.55 m up, 0.2 m out,
+turning with the facing) to the physics hand, the elbow by two-bone IK (`arena/armChain.ts`: down, out and a little back; out of
+reach, the chain stays on the hand). No meshes. A ball meeting an arm is real contact, as a hand's. Setting **1**: the arms also meet
+the other bodies (an arm meeting is that pair's contact for the referee, never a knockdown); **2**: the ball only.
+
+Measured (`scripts/probes/arena-calls/arms-rates.ts`; 8 seeds × 4 simulated minutes a setting; hands, fouls, knockdowns on; per 100
+possessions):
+
+| | steals | blocks | fouls (blocking) | knockdowns | lost handles | FG |
+|---|---|---|---|---|---|---|
+| 1v1, arms 0 (today) | 9.6 | 1.1 | 9.6 (2) | 1.6 | 3.5 | 61 % |
+| 1v1, arms 1 | 8.0 | 3.2 | 18.6 (49) | 8.5 | 7.2 | 54 % |
+| 1v1, arms 2 (ball only) | 6.8 | 4.7 | 10.5 (5) | 0.8 | 2.4 | 59 % |
+| 3v3, arms 0 | 5.0 | 0.0 | 81.3 (4)* | 0.6 | 5.2 | 61 % |
+| 3v3, arms 1 | 24.8 | 2.0 | 17.3 (24) | 11.9 | 12.9 | 41 % |
+| 3v3, arms 2 | 6.7 | 0.2 | 78.9 (2)* | 1.2 | 5.3 | 57 % |
+
+\* the scripted player's own loose-ball fouls (above). The 1v1 and the 3v3 use the headless suite's scripted player in the human's
+body. Node physics a frame (3v3): 0.18 → 0.23 (1) / 0.27 (2) ms. Phone cost of setting 1: see the arena-calls "Phone cost" table in docs/FEEL-PANEL.md.
+
+**OFF**: setting 1 doubles the 1v1's fouls and multiplies its knockdowns and the 3v3's steals by about five. It is the shove, not the
+referee: with arm meetings not refereed at all the 1v1's fouls stayed at 15.3 (46 blocking) and its knockdowns at 9.6 — kinematic arms
+push the bodies they meet. Setting 2 keeps the fouls and the steals at today's level and adds blocks by contact: **recommended for the
+owner's feel test** (`?feel={"arena.physicsArms":2}` or the feel panel).
+
+`finding:` nobody can pick up a loose ball once it is **rolling** on the floor (centre 0.12 m), in the 1v1 or the 3v3: the catch needs
+it 0.3 m up or within 0.62 m of the chest. With all six 3v3 bodies on the AI and the arms off, every game degenerates into the pack
+chasing a rolling ball out of bounds (0 shots in 32 simulated minutes, 296 out of bounds). Not changed (a gameplay rule; a pick-up
+for a ball at the feet would be its own knob).
+
+**Phase 4 (the coordinator, 2026-12-01: the two findings matter for real play now that hands, fouls and knockdowns ship on).**
+
+- **(a) A loose ball on the floor can be gathered (`arena.floorGather`, a bug fix, ON).** A ball rolling or bouncing low (its centre at
+  most 0.3 m over the feet's floor) within 0.55 m of a body's feet is his, as at the chest (both numbers are the old catch's own; the one
+  who just lost it waits the poke's 0.35 s, which the 1v1 now records too). The hoops 1v1 and 3v3; the 3-point contest has no loose
+  ball (each ball comes off a rack). Measured: a ball rolled along the floor to a body's feet was nobody's and is now his; the all-AI
+  3v3, 3 minutes: 0 → 17 shots, 0 → 7 makes, 36 → 8 out of bounds; over 32 minutes (8 seeds) 0 → 197 shots, 296 → 93 out of bounds.
+- **(b) The loose-ball foul (`arena.looseBallFair`, ON).** The 34 whistles were not the test player's quirk: every call read the
+  scripted player at 4.4 m/s — the stick held at full without sprint, what a player does running at a loose ball — meeting a body
+  coming the other way at 0.8–2.6 m/s. The rule read only the closing speed of the two (5.25 m/s, the reckless grade), so any two-way
+  scramble was a foul: the knockdown rule's old mistake. Now a loose-ball foul needs the runner's own speed at the foul speed (4.2 m/s)
+  AND a SET player gone through (under 1 m/s) or a player hit from behind (moving away from him). Per 100 possessions (8 seeds x 4 min,
+  the scripted player, the floor gather on, arms off):
+
+| | fouls, old rule | fouls, new rule | loose-ball calls old → new | still called with the new rule |
+|---|---|---|---|---|
+| 3v3, everything on | 80.1 | 4.4 | 395 → 1 | blocking 20, shooting 1 |
+| 1v1, everything on | 9.7 | 3.1 | 24 → 4 | charges 4, blocking 4 |
+| 3v3, hands off | 11.7 | 7.8 | 37 → 15 | blocking 28 |
+| 1v1, hands off | 11.3 | 4.5 | 21 → 1 | charges 8, blocking 5, shooting 1 |
+
+  With the new rule the hands add no fouls (everything on is at or under hands-off). With the game no longer stopping every few
+  seconds, the shipped 3v3's flow changed: steals 5.8 → 28.5, knockdowns 0.8 → 7.6 per 100 (the hands-off 3v3 reads 40.7 / 11.0).
+- **Found on the way and fixed:** with play running on, a physics hand reaching at a ball low at the floor pinned it 5 cm into the floor
+  (a kinematic hand is unstoppable; the reach aimed at the ball's centre plus 5 cm). The reach now stops a ball's height plus a hand
+  above the floor (`handTargets.REACH_FLOOR_M`, 0.31 m).
+- **The arms under the phase-4 rules** (the same probe; the 1v1 with the probe's timer shooter): fouls 5.0 → 15.2 (setting 1) / 4.8
+  (setting 2), knockdowns 0.8 → 9.8 / 1.0, steals 10.2 → 7.4 / 8.4, blocks 3.4 → 3.9 / 1.5; the 3v3 fouls 5.7 → 12.2 / 6.9. Still OFF.

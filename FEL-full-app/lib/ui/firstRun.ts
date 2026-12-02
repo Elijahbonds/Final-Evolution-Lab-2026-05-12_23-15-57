@@ -25,7 +25,7 @@
 //                           phone (PLAY NOW on the first screen); the sign-in carousel's glow is not clipped.
 import { feel } from '@/lib/feel-panel/feel';
 
-export const FIRST_RUN_CARD = 0;   // ships OFF: a style change, and its first-paint cost on the rig was not inside the bar (see below)
+export const FIRST_RUN_CARD = 1;   // owner 2026-12-01: ON (was 0). Its first-paint cost on the rig was over the 10 % bar (median 24 %; see below)
 export const firstRunCard = (): boolean => feel('ui.firstRunCard', FIRST_RUN_CARD) >= 0.5;
 
 export const COMPACT_APP_HEADER = 1;

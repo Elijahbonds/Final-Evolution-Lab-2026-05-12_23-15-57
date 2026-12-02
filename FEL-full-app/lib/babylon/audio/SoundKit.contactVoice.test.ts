@@ -36,7 +36,7 @@ async function kit(on: number) {
 const advance = (ctx: { currentTime: number }, sec: number) => { (ctx as { currentTime: number }).currentTime += sec; };
 
 describe('the contact voice', () => {
-  it('ships off', () => { expect(CONTACT_VOICE_ON).toBe(0); });
+  it('ships ON (owner 2026-12-01)', () => { expect(CONTACT_VOICE_ON).toBe(1); });
 
   it('the pure map: a hand on the ball is the slap over a knock, a body the thud; the call\'s volume rides through', () => {
     const hand = contactVoice(1.5, 0.5);

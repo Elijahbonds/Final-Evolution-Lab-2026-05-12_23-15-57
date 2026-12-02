@@ -32,7 +32,7 @@ import { feel } from '../../feel-panel/feel';
 export const ONEVONE_CAM = 1;
 /** `hoops.threeVThreeCam` (lane/improve-camera, phase 8, 2026-11-22): 1 = this view in 3v3 too, framing all six players and the rim;
  *  0 (ships OFF: the owner's feel call) = the 3v3 follow camera exactly as it shipped. */
-export const THREEVTHREE_CAM = 0;
+export const THREEVTHREE_CAM = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 /** `hoops.highCamHeightM`: the eye's height over the floor (m). */
 export const HIGH_CAM_HEIGHT_M = 6.8;
 /** `hoops.highCamDistM`: the eye's ground distance back from the focus (m). */

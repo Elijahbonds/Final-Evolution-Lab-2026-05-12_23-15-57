@@ -54,6 +54,7 @@ import { moveImpulse } from '../core/HandleSystem';   // hoops-gather G3: a cros
 import { pumpHoldSec, pumpHolding, pumpEndsDribbleOn } from '../hoops/response/pumpHold';   // hoops-gather: the pump keeps the ball while its clip plays   // hoops-p01: the shot press waits out the move (was gameFeel's InputBuffer)
 import { tickScuff, scuffPuffScale, scuffVolume, SCUFF_IDLE, type ScuffState } from '../core/ScuffFx';
 import { MeshBuilder, Vector3, StandardMaterial, Color3 } from '@babylonjs/core';
+import { markShadowMover } from '../scene/ShadowCache';   // trim-3v3: the pass ring is drawn into the phone shadow map as a mover, never baked
 import { dressBall } from '../visual/meshyProps';
 import type { AbstractMesh, TransformNode, Mesh } from '@babylonjs/core';
 import { BasketballAnimTree, FootPlant } from '../anim/basketballTree';
@@ -127,6 +128,7 @@ import {
   TurboMeter, ShotArc, checkDriveDunk, checkBlock, DUNK_PCT,
   SHOT_QUALITY_PCT, type ShotQuality, type ShotContext, type PostShot, type ShotStyle, BODY_STANDOFF } from '../core/BasketballCore';
 import { lockTarget, choosePassType, PassFlight, type PassType, type PassTarget, leadPoint, PASS_SPEED } from '../core/BallHandling';
+import { PassGesture, passVariantsOn, variantPicker, variantCall, lobPassSpeedMps, lobPassApexM, bouncePassSpeedMps, type PassPress, type PassVariant, type PassFoe } from '../hoops/passVariants';   // hoops-calls (owner 2026-12-01): hold = lob, double tap = bounce
 import { HARD_CONTACT_SPEED, FOUL_CLOSING_SPEED } from '../core/ContactSystem';
 import {   // HOOPS-MOVE-KIT-A
   canPostUp, postYaw, postWish, postFadeAway, POST_FADE_STICK_MIN, fadeDrift,   // HOOPS-MOVE-KIT-B (2026-09-08): M4 the fade
@@ -434,6 +436,8 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   // type takes on, when a mate throws the ball back to the hero instead of the hero throwing it to a mate.
   let passTargetId: 'me' | 'mate0' | 'mate1' = 'mate0';
   let passType: PassType = 'chest';
+  const passGesture = new PassGesture();   // hoops-calls: the PASS button's tap / hold / double tap (hoops.passVariantsOn)
+  const passFoes: PassFoe[] = [];   // hoops-calls: the defenders as a chosen pass's pick reads them (reused, no garbage a frame)
   /** Debounce for the "BALL!" callout so a held/spammed call doesn't restate it every frame. */
   let ballCallCalloutAt = -Infinity;
   /** Each teammate's velocity this frame — the lob needs to know who is CUTTING (D7). */
@@ -1261,6 +1265,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       mark = MeshBuilder.CreateTorus('3v3_mark', { diameter: 1.05, thickness: 0.05, tessellation: 40 }, ctx.scene);
       markMat = new StandardMaterial('3v3_mark_mat', ctx.scene); markMat.disableLighting = true; markMat.alpha = 0.85;
       mark.material = markMat; mark.isPickable = false; mark.setEnabled(false);
+      markShadowMover(mark);   // trim-3v3: hidden at the bake, its first showing and first move re-baked the phone shadow map (the worst frame)
       hoopsFx?.dispose(); hoopsFx = mountHoopsCourt(ctx, { kind: 'threevthree', rim: RIM, bodies: () => bodiesAll.map((b) => b.char.root), final: () => ended || buzzer, progress: () => overtimes ? 1 : Math.max(myScore / TARGET_SCORE, foeScore / TARGET_SCORE, 1 - timeLeft / gameSec),
         teams: { mine: () => mates.map((b) => b.char.root), theirs: () => foes.map((b) => b.char.root), mineColor: TEAM_JERSEY.mine, theirsColor: TEAM_JERSEY.theirs } });
       handleFx?.dispose(); handleFx = mountHandleFx(ctx, { carry: () => carries.get(me) ?? null });   // hoops-defense-fx
@@ -2339,7 +2344,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // unaimed open-man pass keeps the auto-bounce (the assist's job).
       // THE PASS FAKE — B held rather than tapped. It has to come BEFORE the real pass block, or the press
       // that begins the wind-up throws the ball on its own edge and there is nothing left to fake with.
-      if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown <= 0) {
+      // hoops-calls (owner 2026-12-01): with hoops.passVariantsOn the hold is the LOB, so it does not also sell the fake (the conflict
+      // with the owner's 2026-09-13 pass fake is reported; the switch ships off)
+      const variantsOn = passVariantsOn();
+      if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown <= 0 && !variantsOn) {
         passFakeCooldown = 0.6;
         const targets = mates.map((m, i) => ({ id: i === 0 ? 'mate0' : 'mate1', pos: m.char.root.position }));
         const shown = lockTarget(me.char.root.position, meIntent.moveX, meIntent.moveY, targets, foePositions())
@@ -2368,10 +2376,16 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       // …and a fake thrown inside the last one's cooldown did nothing at all: 6 of 11 PASS presses in the rc20 capture
       // were silent, and this is the half of them the lane check never saw.
-      else if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown > 0) {
+      else if (iAmCarrier && !shooting && !dunking && !passFlight.active && meIntent.passFake && passFakeCooldown > 0 && !variantsOn) {
         refuse(ctx, 'ONE FAKE AT A TIME');
       }
-      if (iAmCarrier && !shooting && !dunking && meIntent.pass && !meIntent.passFake && !passFlight.active) {
+      // hoops-calls (owner 2026-12-01, hoops.passVariantsOn): the press is READ first (hoops/passVariants PassGesture) — a tap is today's
+      // pass, thrown when the double-tap window closes; a hold the lob; a second press inside the window the bounce. Off: the press
+      // throws on its own frame, exactly as before.
+      const canThrowPass = iAmCarrier && !shooting && !dunking && !passFlight.active;
+      let passPress: PassPress | null = null;
+      if (variantsOn) { if (canThrowPass) passPress = passGesture.step(!!meIntent.pass, !!meIntent.passHeld, performance.now()); else passGesture.reset(); }
+      if (canThrowPass && (variantsOn ? passPress !== null : (meIntent.pass && !meIntent.passFake))) {
         // IMPROVE (2026-10-06) #5: the press and the preview ring make ONE read (passRead) — the ring can never promise a pass the
         // press will not throw
         const read = passRead(meIntent);
@@ -2379,32 +2393,41 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         if (read && locked) {
           // THE ALLEY-OOP (D7, 2026-09-03): an unaimed pass to a teammate cutting
           // hard at the rim goes up as a lob and comes down as a dunk (passRead).
-          const type = read.type;
+          // hoops-calls: a HOLD to a man cutting at the rim is that same alley-oop (aimed or not); to anyone else it is the LOB PASS. A
+          // double tap is the BOUNCE PASS. Both carry their own arc, speed and pick (the flight's variant).
+          const oop = passPress === 'lob' && choosePassType(me.char.root.position, locked.pos, foePositions(), { rim: RIM, targetVel: mateVel[locked.id === 'mate0' ? 0 : 1] }) === 'lob';
+          const variant: PassVariant = passPress === 'lob' && !oop ? 'lobPass' : passPress === 'bounce' ? 'bouncePass' : 'auto';
+          const type: PassType = variant === 'lobPass' || oop ? 'lob' : variant === 'bouncePass' ? 'bounce' : read.type;
           passType = type;
           passTargetId = locked.id as 'mate0' | 'mate1';
           releaseBall(ball);
           // HOOPS KINETIC 3v3: a chest pass thrown on the turbo at speed is a SLING — faster ball, and the catch is a burst
           // any pass but the lob (the alley-oop is its own thing); the turbo HELD at the throw, not the gate — an unaimed pass lets the
           // stick go the frame it throws (that is how a bounce pass is asked for) and the gate has already dropped on that frame
-          slingPass = type !== 'lob' && slingRead(sprintOk || !!meIntent.sprint, Math.hypot(me.drib.vel.x, me.drib.vel.z));
+          slingPass = variant === 'auto' && type !== 'lob' && slingRead(sprintOk || !!meIntent.sprint, Math.hypot(me.drib.vel.x, me.drib.vel.z));
           // HOOPS-10PHASE-2 phase 6: lead the catch — chest/bounce aim where he'll BE, not where he IS, so a mate
           // cutting into the lane doesn't have to break stride for it. The lob keeps its own target: the alley-oop's
           // cutting-speed/rim-radius read (choosePassType above) already times it to land above the iron, which a
           // second, independent lead on top of would just fight.
+          // hoops-calls: a chosen pass flies at its own speed (a multiplier on its type's, 1 for the auto pass); the chosen lob, like the
+          // oop, is thrown at the man and lands on him by the flight's homing (hoops-p05b), not led
+          const variantMult = variant === 'lobPass' ? lobPassSpeedMps() / PASS_SPEED.lob : variant === 'bouncePass' ? bouncePassSpeedMps() / PASS_SPEED.bounce : 1;
           const toTarget = type === 'lob'
             ? locked.pos.add(new Vector3(0, 1.2, 0))
-            : leadPoint(ball.getAbsolutePosition(), locked.pos, mateVel[locked.id === 'mate0' ? 0 : 1], PASS_SPEED[type] * (slingPass ? SLING.ballMult : 1)).add(new Vector3(0, 1.2, 0));
+            : leadPoint(ball.getAbsolutePosition(), locked.pos, mateVel[locked.id === 'mate0' ? 0 : 1], PASS_SPEED[type] * (slingPass ? SLING.ballMult : variantMult)).add(new Vector3(0, 1.2, 0));
           passFlight.start(
             ball.getAbsolutePosition(),
             toTarget,
             type,
-            slingPass ? SLING.ballMult : 1,
+            slingPass ? SLING.ballMult : variantMult,
+            variant !== 'auto' ? { variant, apexM: variant === 'lobPass' ? lobPassApexM() : undefined } : undefined,
           );
           if (slingPass) { kin.slings++; ctx.juice.callout('SLING-PASS', '#fbbf24', 420); SoundKit.play('whoosh', { pitch: 1.4, volume: 0.45 }); console.info(`[3V3-KIN] sling-pass at ${Math.hypot(me.drib.vel.x, me.drib.vel.z).toFixed(1)} m/s`); }
           lastPasserWasMe = true;
           latStart('pass', 'pass');   // CO-3: the ball is in flight this frame
           { const tick = passThrowClick(type); if (tick) SoundKit.play(tick.name, tick.opts); }   // hoops-items: no menu click on the throw (hoops.passThrowQuietOn); the catch is heard
-          if (type === 'lob') { bannerFlash(ctx, 'LOB!', 500); mic?.expect({ moment: 'game.alleyoop' }); mic?.crowd('crowd.hype', 1); }   // THE MIC: the oop call decoded before the catch; the stands see it coming
+          if (type === 'lob' && variant === 'auto') { bannerFlash(ctx, 'LOB!', 500); mic?.expect({ moment: 'game.alleyoop' }); mic?.crowd('crowd.hype', 1); }   // THE MIC: the oop call decoded before the catch; the stands see it coming
+          else if (variant !== 'auto') { bannerFlash(ctx, variantCall(variant), 500); console.info(`[3V3-PASS] ${variant} (${passPress})`); }   // hoops-calls: the chosen pass says what it is
           EffectsKit.burst(ctx.scene, me.char.root.position.add(new Vector3(0, 1.2, 0)), 'sparks');
         } else {
           // NO LANE (2026-09-15). `lockTarget` refuses a pass into a covered lane, and it refused it in silence — 3 of
@@ -2423,8 +2446,16 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // the ball flies at chest height (~1.2m) and a 3D check would measure
         // the defender's feet as forever 1.2m away (the same Y-trap that
         // silenced the AI poke in the shared brain).
-        if (passType === 'chest') {
-          const picker = foes.find((f) => f.stunSec === 0
+        // hoops-calls: a CHOSEN lob or bounce is taken by its own rule (hoops/passVariants variantPicker: the lob over the hands and lost
+        // at the catch, the bounce under them); today's auto passes keep theirs (the chest pass's 0.8 m; the auto bounce and the oop never)
+        const variantNow = passFlight.variant;
+        if (passType === 'chest' || variantNow !== 'auto') {
+          let picker: Body | undefined;
+          if (variantNow !== 'auto') {
+            passFoes.length = foes.length;
+            for (let i = 0; i < foes.length; i++) { const p = foes[i].char.root.position; passFoes[i] = { x: p.x, z: p.z, live: foes[i].stunSec === 0 && !foes[i].floored }; }
+            picker = foes[variantPicker(variantNow, passFlight.progress01, ball.position, passFoes)];
+          } else picker = foes.find((f) => f.stunSec === 0
             && Math.hypot(f.char.root.position.x - ball.position.x, f.char.root.position.z - ball.position.z) < (slingPass ? SLING.pickM : 0.8));   // HOOPS KINETIC 3v3: a SLING is a faster ball — a smaller hand can get on it
           if (picker) {
             passFlight.active = false; slingPass = false;
@@ -2434,15 +2465,17 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             SoundKit.play('impact', { pitch: 1.3, volume: 0.4 });
             SoundKit.play('crowdGroan', { volume: 0.35 });
             putHud(ctx, { banner: 'PICKED OFF! — you threw into coverage' });
+            if (variantNow === 'lobPass') ctx.juice.callout('HE READ THE LOB', '#f87171', 600);   // hoops-calls: a lob is lost at the catch
             mic?.say({ moment: 'game.stolen', crowd: { moment: 'crowd.groan', n: 1 } }); micTalk(picker, 'player.trash.stop'); micSlump();   // THE MIC
             swing(heroSwing({ play: 'steal', by: 'foe', on: 'me' })); putHud(ctx, { momentum });   // my pass taken: a turnover (it reported nothing)
             bannerClearLater(ctx, 1100);
             void opponentPossession(ctx);
           }
         }
-        if (passFlight.active && passType !== 'lob') passFlight.homeTo(passCatchPoint((passTargetId === 'me' ? me : mates[passTargetId === 'mate0' ? 0 : 1]).char.root.position));   // hoops-p05b: the pass lands on the receiver (knob hoops.passHomeOn)
+        if (passFlight.active && (passType !== 'lob' || passFlight.variant === 'lobPass')) passFlight.homeTo(passCatchPoint((passTargetId === 'me' ? me : mates[passTargetId === 'mate0' ? 0 : 1]).char.root.position));   // hoops-p05b: the pass lands on the receiver (knob hoops.passHomeOn)
         if (!passFlight.active) { /* picked */ }
         else if (passFlight.step(dt, ball.position)) {
+          if (passFlight.variant === 'lobPass') passType = 'chest';   // hoops-calls: a chosen lob is CAUGHT like any pass (it is not the oop's finish)
           if (passType === 'lob' && passTargetId === 'me') {
             // H2e: MY alley-oop — caught above the head on the cut, straight into the dunk (no catch beat, no dribble)
             passFlight.active = false; giveBallTo('me');

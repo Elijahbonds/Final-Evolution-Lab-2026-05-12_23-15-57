@@ -26,7 +26,7 @@ import { lookFeatureOn } from '../scene/graphicsSetting';
 // angle the court texture (Babylon's default 4x anisotropic filtering) and the ground tiles (8x) blur into the distance and the
 // thin lines shimmer as the camera moves. On, those textures are sampled at 16x (the GPU's own cap still binds). No new texture,
 // no new pass, no colour change. 0 = as before. `?lookon=courtdetail` turns it on for one load (the A/B).
-export const COURT_DETAIL_V2 = 0;
+export const COURT_DETAIL_V2 = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const COURT_DETAIL_ANISO = 16;
 export function courtDetailOn(): boolean { return feel('venue.courtDetailV2', COURT_DETAIL_V2) >= 0.5 || lookFeatureOn('courtdetail'); }
 /** The anisotropic level for a court or ground texture whose shipped level is `base`. */

@@ -127,7 +127,7 @@ export function myBumpOpens(handlerCausedIt: boolean): boolean { return !myStrip
 // 3v3 steals left (HOOPS-PLAY-AUDIT §6.1) — it takes the ball with no look at where the ball is. On: the drive-by also needs the poke's
 // hand on the ball (aiStripLands from my root: the reach, his body not between, the ball off the floor); a drive-by that fails it is an
 // ordinary poke. An owner feature (HOOPS KINETIC, 2026-09-18), so the owner's feel call: ships OFF (0 = the drive-by as before).
-export const DRIVE_BY_HAND_ON = 0;
+export const DRIVE_BY_HAND_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const driveByHandOn = (): boolean => feel('hoops.driveByHandOn', DRIVE_BY_HAND_ON) >= 0.5;
 /** The drive-by's hand check: true with the knob off (as before), else the poke's own hand test. */
 export function driveByHandOk(me: { x: number; z: number }, handler: { x: number; z: number }, ball: { x: number; y: number; z: number }): boolean {

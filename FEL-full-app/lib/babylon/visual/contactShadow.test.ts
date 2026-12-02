@@ -62,7 +62,11 @@ describe('a phone pools the contact discs', () => {
     expect(discs[0].thinInstanceCount).toBeGreaterThanOrEqual(10);
   });
 
-  it('each instance rides its body on the floor, fades and grows with height, and a hidden body draws nothing', () => {
+  it('each instance rides its body on the floor, fades and grows with height, and a hidden body draws nothing', async () => {
+    // depth pass phase 1 (2026-12-01): the feet pool ships ON; this pins the OFF path (look.phoneFeetPool 0), which still restores today
+    const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0);
+    try {
     const { scene, roots } = mk('mobile', 3);
     const m0 = contactPoolMatrix(scene, 1);
     expect(m0[12]).toBeCloseTo(2, 5); expect(m0[14]).toBeCloseTo(1, 5); expect(m0[13]).toBeCloseTo(0.02, 5);
@@ -78,6 +82,7 @@ describe('a phone pools the contact discs', () => {
     scene.render();
     expect(contactPoolMatrix(scene, 2)[0]).toBe(0);
     expect(contactPoolAlphas(scene)[2]).toBe(0);
+    } finally { resetFeelForTests(); }
   });
 
   it('the pool needs blending (the disc is translucent) and grows past its first size', () => {
@@ -97,9 +102,12 @@ describe('a phone pools the contact discs', () => {
 
 // depth pass phase 1 (lane depth-light, 2026-11-25): the phone's feet pool, look.phoneFeetPool (0 = today's disc exactly)
 describe('the phone feet pool (look.phoneFeetPool)', () => {
-  it('ships OFF: the shipped value is 0, and at 0 the pool is today\'s round disc (matrix and alpha as before)', async () => {
+  it('ships ON at 0.6 (2026-12-01), and at 0 the pool is today\'s round disc (matrix and alpha as before)', async () => {
     const { PHONE_FEET_POOL, contactPoolFeet } = await import('./contactShadow');
-    expect(PHONE_FEET_POOL).toBe(0);
+    expect(PHONE_FEET_POOL).toBe(0.6);
+    const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.phoneFeetPool', 0);
+    try {
     const scene = new Scene(new NullEngine());
     (scene.metadata ??= {}).felTier = 'mobile';
     new FreeCamera('c', new Vector3(0, 2, -8), scene);
@@ -113,6 +121,7 @@ describe('the phone feet pool (look.phoneFeetPool)', () => {
     expect(m[0]).toBeCloseTo(0.9, 5); expect(m[2]).toBeCloseTo(0, 5);    // round, unturned
     expect(m[12]).toBeCloseTo(2, 5); expect(m[14]).toBeCloseTo(1, 5);   // centred on the feet
     expect(contactPoolAlphas(scene)[0]).toBeCloseTo(0.38, 5);
+    } finally { resetFeelForTests(); }
   });
 
   it('the shape: round under a sun overhead; stretched along a low sun\'s ground direction, capped, leaning away from it', async () => {
@@ -156,5 +165,23 @@ describe('the phone feet pool (look.phoneFeetPool)', () => {
         expect(contactPoolAlphas(scene)[1]).toBeCloseTo(0.6 * 0.25, 4);
       }
     } finally { resetFeelForTests(); }
+  });
+});
+
+// depth pass phase 1 (2026-12-01): the disc is drawn over a court painted in its own plane (look.discOverCourt, ON); 0 = as before
+describe('the contact disc over the court (look.discOverCourt)', () => {
+  it('ON by default on every tier (a polygon offset on the disc material); 0 puts back today\'s disc exactly (no offset)', async () => {
+    const { DISC_OVER_COURT, DISC_Z_OFFSET } = await import('./contactShadow');
+    expect(DISC_OVER_COURT).toBe(1); expect(DISC_Z_OFFSET).toBeLessThan(0);
+    const disc = (tier: string) => {
+      const scene = new Scene(new NullEngine());
+      (scene.metadata ??= {}).felTier = tier;
+      new FreeCamera('c', new Vector3(0, 2, -8), scene);
+      return attachContactShadow(scene, new TransformNode(`__root___z_${tier}`, scene)).material!;
+    };
+    for (const tier of ['mobile', 'desktop', 'high']) expect(disc(tier).zOffset, tier).toBe(DISC_Z_OFFSET);
+    const { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } = await import('@/lib/feel-panel/feel');
+    setFeelUser(true); setFeelSession(null); setFeelOverride('look.discOverCourt', 0);
+    try { for (const tier of ['mobile', 'desktop']) expect(disc(tier).zOffset, tier).toBe(0); } finally { resetFeelForTests(); }
   });
 });

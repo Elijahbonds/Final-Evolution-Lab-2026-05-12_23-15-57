@@ -23,7 +23,7 @@ export interface XZ { x: number; z: number }
 const d2 = (a: XZ, b: XZ): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** The coverage switch: 1 = the reads above, 0 = the release's (no on-ball screen play, the coin off the ball, switch on geometry). */
-export const PNR_COVERAGE_ON = 0;
+export const PNR_COVERAGE_ON = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 export const pnrCoverageOn = (): boolean => feel('hoops.pnrCoverageOn', PNR_COVERAGE_ON) >= 0.5;
 /** A handler this close to the rim (m) is a shooter: over the top. Past it, under. (The arc is 6.75 m; a step past it is still range.) */
 export const PNR_OVER_MAX_M = 7.5;

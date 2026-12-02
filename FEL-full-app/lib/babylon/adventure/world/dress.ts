@@ -48,7 +48,7 @@ import type { StoryWorldSpec } from './story/spec';
  *  (load 16.8 → 17.1 s median; p95 in play 567 → 600 ms, in free control 267 → 283 ms, each inside the off side's own spread), but
  *  World 1's real draws 46 → 54 a frame (worst 55 → 82) and active meshes 24 → 52, over the story's phone row (64 draws, 23 meshes):
  *  still 0, the owner's call (raise the row, or a phone check). docs/FEEL-PANEL.md (look-world). */
-export const STORY_WORLD_DRESSED = 0;
+export const STORY_WORLD_DRESSED = 1;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
 
 // ── the plan (pure) ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

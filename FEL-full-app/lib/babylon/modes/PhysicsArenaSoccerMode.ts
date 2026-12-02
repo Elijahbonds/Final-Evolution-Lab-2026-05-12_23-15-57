@@ -1,4 +1,4 @@
-// PhysicsArenaSoccerMode — the Physics Arena's soccer, slice 1: 1v1 in a small cage, first to 5 (owner 2026-11-24: "The next sport
+// PhysicsArenaSoccerMode — the Physics Arena's soccer, slice 1: 1v1 in a small cage, first to 3 (owner 2026-12-01: "First to 3"; was first to 5) (owner 2026-11-24: "The next sport
 // after 3v3: SOCCER"; docs/PHYSICS-ARENA-PLAN.md §9).
 //
 // What is physics here, on Havok through lib/babylon/arena:
@@ -39,8 +39,9 @@ import { povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../aren
 import { applyPov, fovForAspect, povLook, povPose, type PovView } from '../arena/povCamera';
 
 export const ARENA_SOCCER_MODE_ID = 'physics_arena_soccer';
-/** First to this. */
-export const SOCCER_GAME_TO = 5;
+/** First to this. 3 (owner 2026-12-01, soccer goal pace: "First to 3"; was 5: at about 0.7 goals a minute a game to 5 ran about
+ *  7 minutes). lib/sessions/arenaScore.ts ARENA_MIRRORED.soccerTo mirrors it (its test fails the day they drift). */
+export const SOCCER_GAME_TO = 3;
 /** Jog / sprint (m/s). */
 const JOG = 5.0, SPRINT = 7.0;
 const DRIVE_ACCEL = 28;

@@ -54,7 +54,19 @@ export interface CasterLike {
   bakedVertexAnimationManager?: unknown;
   /** Babylon's thin-instance storage (internal): its matrix buffer, and whether that buffer was made updatable. */
   _thinInstanceDataStorage?: { instancesCount?: number; matrixBuffer?: { isUpdatable?(): boolean } | null };
+  /** trim-3v3: its owner declared it a mover (markShadowMover). */
+  felShadowMover?: boolean;
 }
+
+/**
+ * trim-3v3 (lane/trim-3v3, 2026-12-01; owner: "Trim it back under the limit", the 3v3's phone row): declare a caster MOVING from the
+ * start — one that rides a body and is shown and hidden in play (the 3v3's pass ring under a team-mate). Hidden when the cache bakes,
+ * the ledger took it for scenery: its first showing re-baked the whole map ('toggled') and its first move re-baked it again ('moved',
+ * the demotion), 31 extra shadow draws on each of two frames, the 3v3's worst frame of the run. As a mover it is drawn into the map
+ * every frame it is shown, which is where the demotion put it anyway, so the map is the same picture. Not a knob: the map's content
+ * does not change, only when it is re-made.
+ */
+export function markShadowMover(m: object): void { (m as { felShadowMover?: boolean }).felShadowMover = true; }
 
 /** The thin-instance matrix buffer a caster draws with, or null. Its identity changes when the buffer is replaced. */
 function thinBuffer(m: CasterLike): object | null { return (m.hasThinInstances && m._thinInstanceDataStorage?.matrixBuffer) || null; }
@@ -66,6 +78,7 @@ function thinBuffer(m: CasterLike): object | null { return (m.hasThinInstances &
  * 40-odd grandstands, tents, banners and barriers) — and it is watched by buffer identity instead.
  */
 export function movesByConstruction(m: CasterLike): boolean {
+  if (m.felShadowMover) return true;
   if (m.skeleton || m.morphTargetManager || m.bakedVertexAnimationManager) return true;
   const buf = thinBuffer(m) as { isUpdatable?(): boolean } | null;
   return !!buf && buf.isUpdatable?.() !== false;

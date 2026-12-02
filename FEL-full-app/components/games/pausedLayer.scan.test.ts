@@ -116,7 +116,9 @@ describe('one paused layer (plan step 4a)', () => {
     // nor a copy that borrows the headline (the review: `{PAUSED_HEADLINE}` in a host passed the text scan)…
     expect(files.filter((f) => /\bPAUSED_HEADLINE\b/.test(read(f)))).toEqual([path.join(GAMES, 'paused-layer.tsx')]);
     // …nor a second layer beside the splash's own (a double dim): BootSplash renders it, and the host without a splash
-    expect(files.filter((f) => /<PausedLayer\b/.test(read(f))).sort()).toEqual([path.join(GAMES, 'boot-splash.tsx'), path.join(GAMES, 'who-scene-it-babylon.tsx')]);
+    // lane/venice-arrival (2026-12-01): the Venice hub is the second host without a splash (it starts itself at READY), and it had no pause
+    // at all — a phone back from another app found a frozen park with no controls (scripts/probes/venice-arrival arrive.mts ACT=hide)
+    expect(files.filter((f) => /<PausedLayer\b/.test(read(f))).sort()).toEqual([path.join('app', 'play', 'venice', 'stage.tsx'), path.join(GAMES, 'boot-splash.tsx'), path.join(GAMES, 'who-scene-it-babylon.tsx')].sort());
     // Brain Brawl: no copy of its own, so BootSplash draws its pause like every host's — one without the other is a
     // Brain Brawl with two pauses stacked, or with none (step 5 deleted the two together)
     expect(read(BRAINBRAWL)).not.toMatch(/phase === 'paused' &&/);
@@ -261,7 +263,9 @@ describe('one paused layer (plan step 4a)', () => {
     session('absent');
     const held = splash('ready');
     expect(held).toContain('invisible');
-    expect(held.replace(' aria-hidden="true"', '').replace(' invisible', '')).toBe(visible);
+    // the line's own aria-hidden (owner-calls-2: a bare first-match replace took the start card's picture layer's aria-hidden instead,
+    // once ui.cardDepthV1 shipped at 2 and that layer stands before the line)
+    expect(held.replace('<span aria-hidden="true" class="flex min-h-[18px]', '<span class="flex min-h-[18px]').replace(' invisible', '')).toBe(visible);
     expect(readyLine({ body: 'absent', handsUp01: 0 })).toEqual({ text: RAISE_HANDS_LINE, ring: true, shown: false });
     expect(readyLine({ body: 'absent', handsUp01: 0.1 })!.shown).toBe(true);        // a hold running is seen
 

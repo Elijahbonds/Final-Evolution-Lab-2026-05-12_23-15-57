@@ -32,7 +32,7 @@ export const HUD_ZONES_UPRIGHT = 1;
 export const hudZonesUpright = (): boolean => feel('ui.hudZonesUpright', HUD_ZONES_UPRIGHT) >= 0.5;
 
 /** ui.deckFadeOverBody: the upright deck's action cluster opacity; 1 = today's solid deck (shipped). */
-export const DECK_FADE_OVER_BODY = 1;
+export const DECK_FADE_OVER_BODY = 0.5;   // owner 2026-12-01: ON (was 1; docs/OWNER-DECISIONS.md 2026-12-01)
 /** Never below this: a button a thumb has to find. */
 export const DECK_FADE_MIN = 0.35;
 export const deckFadeOverBody = (): number => Math.max(DECK_FADE_MIN, Math.min(1, feel('ui.deckFadeOverBody', DECK_FADE_OVER_BODY)));

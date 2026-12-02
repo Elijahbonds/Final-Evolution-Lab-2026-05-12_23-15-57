@@ -412,6 +412,9 @@ When the owner's clips land: put them on the rig under those names, turn the swi
 0. **The AI's make rate against a patient defender** (§2b): the 1v1 rival scores 0.36 / 0.48 / 0.63 points a possession against a defender
    who stays in front and never reaches. *Recommend:* a phone session on his timing hands (`hoops.aiTimingProMs` and the rest, hoops-p09) —
    the one lever that moves it; every other read is at the bar.
+   **Answered 2026-12-01 (owner: "You can tune it"; lane hoops-calls):** the four hands tightened by one share, ROOKIE / PRO / ELITE /
+   teammates 100 / 71 / 52 / 71 → 54 / 38 / 28 / 38 ms. Tight defender, 3 seeds × 500: PRO 0.54 → 0.99 points a possession (ROOKIE
+   0.44 → 0.81, ELITE 0.71 → 1.25). Numbers and how to re-run: docs/FEEL-PANEL.md under `hoops.aiSharedShotOn`.
 
 1. **Feel `hoops.aiShotIqOn` in 3v3 PRO on defence.** *Recommend:* turn it on if the rivals feel smarter and not unfair; the rig check
    runs before the flip either way.
@@ -466,6 +469,8 @@ runs. Code after the clips (this lane or the next): the tree's state table and t
 FEEL='{"hoops.pnrCoverageOn":1}' npx tsx scripts/probes/hoops-close/pnr-sim.mts --n 300 --tier pro --seed 7
 npx tsx scripts/probes/hoops-p09/rulebook-measure.mts
 FEEL='{"hoops.aiShotIqOn":1}' npx tsx scripts/probes/hoops-gap/rival-sim.mts --mode 3v3 --n 300 --tier pro --seed 7 --def human
+# the AI's hand (hoops-calls 2026-12-01): the same shots read at several timing spreads (ms), paired
+SIGMA_SWEEP="100,71,52,54,38,28" npx tsx scripts/probes/hoops-gap/rival-sim.mts --mode 1v1 --n 500 --tier all --def humanset --seed 7
 npx tsx scripts/probes/hoops-gap/slide-bench.mts --speeds 1.5,2.5,3.5,4.5,5.5 --dirs left,right,back,backleft --over none,hand_up --json out.json
 INTENSE=1 npx tsx scripts/probes/hoops-gap/slide-bench.mts --speeds 1.5,2.0,2.5 --dirs left,right --over none
 # the rig (one hold of the gate lock): natural games, both modes, four seeds; then the 3v3 shot-IQ A/B (three a side + a control)

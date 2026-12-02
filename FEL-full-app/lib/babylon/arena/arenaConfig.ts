@@ -57,16 +57,42 @@ export const ARENA_DUNKS = 1;
 export const DUNK_JUMP_VY = 4.3;
 /** Physics hands (owner 2026-11-24: "hands first, behind their own knob, OFF until measured"): each body gets two kinematic hand
  *  bodies that move to where the hands are (the dribble, the set point, a contest held high, a reach), so a hand that meets the ball
- *  moves it by contact: a block or a poke is the physics'. 0 = OFF (shipped): the capsules and the impulse poke, as before. */
-export const ARENA_PHYSICS_HANDS = 0;
+ *  moves it by contact: a block or a poke is the physics'. 0 = OFF: the capsules and the impulse poke, as before. ON (owner 2026-12-01: "Turn on, then
+ *  add arms"). */
+export const ARENA_PHYSICS_HANDS = 1;
+/** Physics arms (owner 2026-12-01, physics hands: "Turn on, then add arms"; armChain.ts, arenaPhysics.ArenaArms): each body's
+ *  two hands are joined to its shoulders by an upper arm and a forearm (kinematic capsules on two-bone IK), so the ball meets the arm,
+ *  not only the palm (a block off a forearm, a dribble knocked loose by an arm). Needs arena.physicsHands (the arms end at the physics
+ *  hands). The hoops 1v1 and 3v3 (the soccer keepers keep their gloves alone).
+ *    1 = the arms also meet the other bodies (a body met arm first; the referee reads it as the pair's contact, never a knockdown);
+ *    2 = the arms touch the ball only;
+ *    0 = the hands alone (as before).
+ *  OFF (lane arena-calls, measured over ~380 possessions a side, scripts/probes/arena-calls/arms-rates.ts): 1 doubles the 1v1's fouls
+ *  (9.6 -> 18.6 a hundred possessions, blocking fouls 2 -> 49), multiplies its knockdowns by five (1.6 -> 8.5) and the 3v3's steals by
+ *  five (5.0 -> 24.8): the kinematic arms shove the bodies they meet. 2 keeps the fouls and steals where they were (1v1 10.5 / 6.8,
+ *  3v3 steals 6.7) and adds blocks by contact (1v1 1.1 -> 4.7): the owner's feel test first.
+ *  2 (owner 2026-12-01, round 2, physics arms: "Ball-only arms (2)"; was 0). */
+export const ARENA_PHYSICS_ARMS = 2;
+/** A loose ball on the floor can be gathered (lane arena-calls phase 4, the coordinator 2026-12-01: a bug fix, ON): a ball rolling or
+ *  bouncing low (its bottom under 0.3 m off the feet's floor) within a hand's reach of the feet (0.55 m, the catch's own reach) is
+ *  his, as a ball at the chest is. Before it, the catch needed the ball 0.3 m up or within 0.62 m of the chest, so a ball rolling on the
+ *  floor was nobody's: the play chased it out of bounds. The hoops 1v1 and 3v3 (the 3-point contest has no loose ball: each ball
+ *  comes off a rack). The one who just lost it waits the poke's grace (0.35 s) as at the chest. 0 = the catch as before. */
+export const ARENA_FLOOR_GATHER = 1;
+/** A fair loose-ball foul (lane arena-calls phase 4, the coordinator 2026-12-01; arenaContact.ts): a loose-ball foul needs the runner's
+ *  own speed at the foul speed AND a set player gone through or a player hit from behind; two players both going at the ball is a
+ *  scramble. 0 = the closing speed alone (a jog at a loose ball into a body coming the other way was whistled). */
+export const ARENA_LOOSE_BALL_FAIR = 1;
+export const looseBallFairOn = (): boolean => feel('arena.looseBallFair', ARENA_LOOSE_BALL_FAIR) >= 0.5;
 /** Knockdowns (owner 2026-11-24: "Bodies can be knocked over ... behind knobs, and the shipping bar applies"): a body run into hard
  *  enough goes down for DOWN_SEC (the borrowed knockdown, floor and get-up clips over its capsule), drops the ball and takes no part
- *  until it is up. 0 = OFF (shipped): bodies only push (as before). */
-export const ARENA_KNOCKDOWNS = 0;
+ *  until it is up. 0 = OFF: bodies only push (as before). ON (owner 2026-12-01, fouls and knockdowns: "Both on"). */
+export const ARENA_KNOCKDOWNS = 1;
 /** Fouls (the same answer): a foul-speed contact is whistled by the shared referee's rules (core/Ref.ts: the charge needs a set
  *  defender, a defender running through the handler is a blocking foul, contact on a shooter is a shooting foul whose attempt plays
- *  out, contact on a loose ball goes to the fouled side). The arena has no free throws: a foul is the ball at the check. 0 = OFF. */
-export const ARENA_FOULS = 0;
+ *  out, contact on a loose ball goes to the fouled side). The arena has no free throws: a foul is the ball at the check. 0 = OFF.
+ *  ON (owner 2026-12-01: "Both on"). */
+export const ARENA_FOULS = 1;
 /** The speed (m/s, along the contact) of the body running in that knocks the other down: a sprint (6.0) does, a jog (4.4) does not,
  *  even two jogs meeting head-on. A body in the air goes down at KNOCK_AIR_SHARE of it (nothing to brace on). */
 export const KNOCK_MPS = 5.0;
@@ -80,10 +106,20 @@ export const ARENA_SOCCER = 1;   // ON: measured (plan §9): the physics bar met
 export const ARENA_SOCCER_3V3 = 0;   // OFF: the owner's feel test first (the AI's goal rate and the keeper: plan §9 slice 2)
 /** Soccer's floor past the boards (the coordinator, slice 2: "fill the dark-floor gap past the boards"): a matte apron in the
  *  outside colour out to the horizon. 0 = the pitch's own 3 m margin and the sky below it (slice 1's look exactly). */
-export const ARENA_SOCCER_APRON = 0;   // OFF: it fills the void but darkens the low sunset (A/B in plan §9): a palette call for the owner
+export const ARENA_SOCCER_APRON = 1;   // ON: the owner's palette call, 2026-12-01 ("Turn it on"); it fills the void, darkens the low sunset (plan §9)
 /** The arena's set (look pass 2026-11-24, LOOK-PASS-AUDIT finding 12, arenaSet.ts): the shipped streetball cage, lamp poles and
- *  benches round the court, and an apron to the horizon. 0 = the court alone (today's look exactly). */
-export const ARENA_SET_V1 = 0;
+ *  benches round the court, and an apron to the horizon. 0 = the court alone (the look before 2026-12-01 exactly). ON (owner 2026-12-01:
+ *  "Turn it on"). */
+export const ARENA_SET_V1 = 1;
+/** The depth pass, phase 7 (docs/DEPTH-PASS-AUDIT.md finding 5, arenaHorizon.ts): a horizon past the walls in all four sports, from
+ *  a shipped baked backdrop (1 the stadium, 2 the coast and its far city, 3 the clifftop links), the ground running out to it, both under
+ *  the mood's aerial haze. 0 = nothing past the walls (the look before 2026-12-01 exactly). Which picture is the owner's call:
+ *  3, the clifftop links (owner 2026-12-01, round 2, arena horizon: "Links (cliffs and palms)"; was 0). */
+export const ARENA_HORIZON_V1 = 3;
+/** The depth pass, phase 7: a see-through glass backboard with a painted frame and square, soccer goal nets as a real lattice,
+ *  grass grain on the pitch and a grain on the court. 0 = the pale slab, the pale net panels, the flat floors (the look before
+ *  2026-12-01 exactly). ON (owner 2026-12-01, round 2, glass backboard, cord nets, grass grain: "Turn it on"; was 0). */
+export const ARENA_MATERIALS_V1 = 1;
 /** POV only: how much of a look away from the rim the shot forgives (1 = always at the rim, 0 = exactly where you look). */
 export const AIM_ASSIST = 0.8;
 
@@ -113,6 +149,12 @@ export const runCompensate = (): number => feel('arena.runCompensate', RUN_COMPE
 export const releaseNoise = (): number => feel('arena.releaseNoise', RELEASE_NOISE);
 export const aimAssist = (): number => feel('arena.aimAssist', AIM_ASSIST);
 export const physicsHandsOn = (): boolean => feel('arena.physicsHands', ARENA_PHYSICS_HANDS) >= 0.5;
+/** The arms' setting: 0 none, 1 the ball and the bodies, 2 the ball only. Mounted only on physics hands (they end at them). */
+export const physicsArmsMode = (): 0 | 1 | 2 => {
+  if (!physicsHandsOn()) return 0;
+  const v = Math.round(feel('arena.physicsArms', ARENA_PHYSICS_ARMS));
+  return v === 1 ? 1 : v === 2 ? 2 : 0;
+};
 export const dunksOn = (): boolean => feel('arena.dunks', ARENA_DUNKS) >= 0.5;
 export const dunkJumpVy = (): number => feel('arena.dunkJumpVy', DUNK_JUMP_VY);
 /** The arena's games post a run when they end (XP and progress; owner 2026-11-24). Its default is the server's switch
@@ -127,10 +169,23 @@ export const arenaSoccerApronOn = (): boolean => feel('arena.soccerApron', ARENA
 export const ARENA_BODY_LOD = 0;
 export const arenaBodyLodOn = (): boolean => feel('arena.bodyLod', ARENA_BODY_LOD) >= 0.5;
 /** A team-colour ring at every body's feet in the arena's 3v3s (teamRings.ts): the kits cannot say whose side a body is on.
- *  0 = no rings, as before. */
-export const ARENA_TEAM_RINGS = 0;
+ *  0 = no rings, as before. ON (owner 2026-12-01: "Turn it on"). */
+export const ARENA_TEAM_RINGS = 1;
 export const arenaTeamRingsOn = (): boolean => feel('arena.teamRings', ARENA_TEAM_RINGS) >= 0.5;
 export const arenaSetOn = (): boolean => feel('arena.setV1', ARENA_SET_V1) >= 0.5;
+/** Which horizon stands past the walls (0 none, 1..3 a picture; see ARENA_HORIZON_V1). */
+export const arenaHorizonPick = (): number => Math.round(feel('arena.horizonV1', ARENA_HORIZON_V1));
+export const arenaMaterialsOn = (): boolean => feel('arena.materialsV1', ARENA_MATERIALS_V1) >= 0.5;
+/** A check that never comes back (owner-calls-2, 2026-12-01, a bug fix found when the arms shipped at 2): in the 3v3, a check pass
+ *  knocked loose (by an arm or a hand in its path) left the game in the check with a loose ball nobody may gather, so it rolled off
+ *  the floor and the game stood still for good (1 of 10 reseeded 3-minute games at arms 2; every game at arms 1). A loose ball this
+ *  long (s) after the check was set is checked again from the same side. 0 = never (the game stuck, as before). */
+export const CHECK_RESET_SEC = 4;
+export const checkResetSec = (): number => feel('arena.checkResetSec', CHECK_RESET_SEC);
+export const floorGatherOn = (): boolean => feel('arena.floorGather', ARENA_FLOOR_GATHER) >= 0.5;
+/** The floor gather: the ball's centre at most this over the feet's floor (m: the old catch's lower bound, so the two rules meet with
+ *  no gap) and within this of the feet across the floor (m: the old catch's own hand reach). Both are the catch's existing numbers. */
+export const FLOOR_GATHER_Y = 0.3, FLOOR_GATHER_R = 0.55;
 export const knockdownsOn = (): boolean => feel('arena.knockdowns', ARENA_KNOCKDOWNS) >= 0.5;
 export const foulsOn = (): boolean => feel('arena.fouls', ARENA_FOULS) >= 0.5;
 export const knockMps = (): number => feel('arena.knockMps', KNOCK_MPS);

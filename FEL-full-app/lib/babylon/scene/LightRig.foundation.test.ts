@@ -32,6 +32,7 @@ describe('A9.2 real anti-aliasing', () => {
 
 describe('A9 phase 2: the phones\' post chain', () => {
   it('FXAA goes at a DPR-2 backing and stays at DPR 1; the bloom kernel follows the tier', () => {
+    vi.stubGlobal('window', { location: { search: '?aa=0' } });   // the chain as it was: look.phoneAA ships 1 since the owner's 2026-12-01 call (below)
     const hi = new NullEngine(); hi.getHardwareScalingLevel = () => 0.5;   // what canvasFit sets for a DPR-2 phone (NullEngine ignores the setter)
     const m2 = mountLightRig(new Scene(hi), 'goldenHour', 'mobile');
     expect(m2.pipeline.fxaaEnabled).toBe(false);
@@ -41,6 +42,10 @@ describe('A9 phase 2: the phones\' post chain', () => {
     expect(m1.pipeline.fxaaEnabled).toBe(true);
     const d = mountLightRig(scene(), 'dojoWarm', 'desktop');
     expect(d.pipeline.bloomKernel).toBe(64);
+  });
+  it('look.phoneAA 1 (shipped since the owner\'s 2026-12-01 call): FXAA at a DPR-2 backing too', () => {
+    const hi = new NullEngine(); hi.getHardwareScalingLevel = () => 0.5;
+    expect(mountLightRig(new Scene(hi), 'goldenHour', 'mobile').pipeline.fxaaEnabled).toBe(true);
   });
   it('?mobilepost=0 puts the shipped phone chain back for one load', () => {
     vi.stubGlobal('window', { location: { search: '?mobilepost=0' } });
