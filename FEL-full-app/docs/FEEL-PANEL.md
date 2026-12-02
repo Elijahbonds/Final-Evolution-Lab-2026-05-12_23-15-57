@@ -1748,7 +1748,7 @@ Slice 4, make it yours (`lib/sanctuary/custom.ts`):
 ## depth-world, 2026-11-25 (the depth pass, phase 8: the Venice hub's middle distance and the zones' air; docs/DEPTH-PASS-AUDIT.md finding 9)
 
 Group **Coast · zone**. Both NEW and OFF; nothing outside `/play/venice` and `/play/coast` reads them; no shipped number moved.
-- `venue.hubMidgroundV1` **0** (`lib/adventure/venice/midground.ts` `HUB_MIDGROUND_V1`, mounted by one line in `VeniceHubMode.load`): eight
+- `venue.hubMidgroundV1` **1** (owner 2026-12-02, round 3: hub planters "Turn it on"; was 0; measured in the owner-calls-3 section) (`lib/adventure/venice/midground.ts` `HUB_MIDGROUND_V1`, mounted by one line in `VeniceHubMode.load`): eight
   planter islands on the open concrete east of the courts (a Kenney planter with a short palm and a bush each side, in the colours the
   shipped Venice court set gives the kit), off every walk the hub routes (the corridors at x -46 / -6, the gap at z -69, the arrival
   spot; a test walks every probe route past them) and solid when the hub's solids are on, a soft footprint under each; two market tents

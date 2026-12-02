@@ -507,7 +507,7 @@ describe('the feel knob catalogue', () => {
     // lane/depth-world (the depth pass, phases 7-8): every new look knob ships OFF, its off value today's look
     expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(3);   // owner 2026-12-01, round 2: "Links (cliffs and palms)" (was 0)
     expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(1);   // owner 2026-12-01, round 2: "Turn it on" (was 0)
-    expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(0);   // owner 2026-12-01, round 2: not answered, stays OFF
+    expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(1);   // owner 2026-12-02, round 3: hub planters "Turn it on" (was 0: round 2 not answered)
     expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
