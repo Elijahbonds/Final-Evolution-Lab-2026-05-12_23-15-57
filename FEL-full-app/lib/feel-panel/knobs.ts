@@ -2770,9 +2770,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/depth-world (the depth pass, phase 8: docs/DEPTH-PASS-AUDIT.md finding 9) ──
   {
-    id: 'venue.hubMidgroundV1', label: 'Venice hub: planter islands and tents in the middle distance (1) / the open square (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    id: 'venue.hubMidgroundV1', label: 'Venice hub: planter islands and tents in the middle distance (1) / the open square (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/venice/midground.ts HUB_MIDGROUND_V1',
-    hint: 'Shipped kits only: eight planters with a short palm and two bushes each on the open concrete east of the courts, off every walk, solid when the hub solids are on, a soft footprint under each; two market tents on desktop. One draw a model. 0 = the open square, as before.',
+    hint: 'Shipped kits only: eight planters with a short palm and two bushes each on the open concrete east of the courts, off every walk, solid when the hub solids are on, a soft footprint under each; two market tents on desktop. One draw a model. Owner 2026-12-02: ON (was 0). 0 = the open square, as before.',
   },
   {
     id: 'look.zoneHaze', label: 'Venice hub and Coast air: the mood haze (0) / the zone own, thicker (1)', def: 0.5, min: 0, max: 1, step: 0.25, unit: '', group: 'Coast · zone',
