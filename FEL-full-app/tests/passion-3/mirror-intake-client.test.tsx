@@ -1,7 +1,7 @@
 // PASSION-3, Cyber F2: the adult intake's CLIENT half, run for real. vitest here is node-only (no jsdom, and no new
 // dependency for one), so this uses the repo's own hooks runtime (tests/helpers/hookRuntime.ts): the component is mounted, its
 // effect runs, and the tree it returns is rendered to markup. window.sessionStorage is a recording fake, and fetch,
-// sendBeacon, XMLHttpRequest, WebSocket, Image, window.open and console.* are spies that must never be called.
+// sendBeacon, XMLHttpRequest, WebSocket, Image, window.open, postMessage and console.* are spies that must never be called.
 // Tampered storage must never put a bad value in the markup or a link outside the three program pages.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -34,7 +34,7 @@ function install() {
     clear: () => { touched.push('clear'); },
   };
   spies = {
-    fetch: vi.fn(), sendBeacon: vi.fn(), xhr: vi.fn(), ws: vi.fn(), image: vi.fn(), open: vi.fn(),
+    fetch: vi.fn(), sendBeacon: vi.fn(), xhr: vi.fn(), ws: vi.fn(), image: vi.fn(), open: vi.fn(), postMessage: vi.fn(),
     log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn(),
   };
   vi.stubGlobal('fetch', spies.fetch);
@@ -42,7 +42,7 @@ function install() {
   vi.stubGlobal('WebSocket', spies.ws);
   vi.stubGlobal('Image', spies.image);
   vi.stubGlobal('navigator', { sendBeacon: spies.sendBeacon });
-  vi.stubGlobal('window', { sessionStorage: storage, open: spies.open, fetch: spies.fetch, navigator: { sendBeacon: spies.sendBeacon } });
+  vi.stubGlobal('window', { sessionStorage: storage, open: spies.open, fetch: spies.fetch, postMessage: spies.postMessage, navigator: { sendBeacon: spies.sendBeacon } });
   for (const k of ['log', 'warn', 'error', 'info', 'debug'] as const) vi.spyOn(console, k).mockImplementation(spies[k]);
 }
 
@@ -102,6 +102,13 @@ describe('PASSION-3 client: reads this tab, sends and writes nothing', () => {
     expect(html).not.toContain('data-intake-program');
     expectNothingSent();
   });
+
+  it('the intake client source never mentions postMessage', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, '../../components/mirror/mirror-intake.tsx'), 'utf8');
+    expect(src).not.toMatch(/postMessage/);
+  });
 });
 
 describe('PASSION-3 client: tampered sessionStorage never reaches the markup or a link', () => {
@@ -151,7 +158,7 @@ describe('PASSION-3 client: tampered sessionStorage never reaches the markup or 
   });
 
   it('no sessionStorage at all (a browser that refuses it): still renders, still sends nothing', async () => {
-    vi.stubGlobal('window', { get sessionStorage(): never { throw new Error('SecurityError'); }, open: spies.open });
+    vi.stubGlobal('window', { get sessionStorage(): never { throw new Error('SecurityError'); }, open: spies.open, postMessage: spies.postMessage });
     const html = await view();
     expect(html).toContain('data-intake-next="none"');
     expectNothingSent();
