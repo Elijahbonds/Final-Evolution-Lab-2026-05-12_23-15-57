@@ -34,6 +34,8 @@ export interface FirstWinProps {
   /** Play's game: the creator's, the athlete's saved pick, or the dunk (lib/onboarding/firstRun.ts). */
   gameHref: string;
   gameName: string;
+  /** PASSION-1: the coach setup link for teach, or null/absent while COACH_SETUP_ENABLED is off (no link at all). */
+  coachSetupHref?: string | null;
 }
 
 export function FirstWin(props: FirstWinProps) {
@@ -88,7 +90,7 @@ export function FirstWin(props: FirstWinProps) {
         )}
       </section>
 
-      {path === 'teach' && <CoachFirstRun invited={done} />}
+      {path === 'teach' && <CoachFirstRun invited={done} setupHref={props.coachSetupHref ?? null} />}
 
       <section className="mt-8">
         <PathPicker value={path} onChange={choose} adult={props.adult} />
@@ -210,7 +212,7 @@ function PlaybookCard({ card, onDone, accent }: { card: LessonCard | null; onDon
 
 // ── teach: the first invite ─────────────────────────────────────────────────────────────────────────────────────
 
-function Invite({ onDone, accent }: { onDone: () => void; accent: string }) {
+export function Invite({ onDone, accent }: { onDone: () => void; accent: string }) {
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
