@@ -128,6 +128,11 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
     let state = '';
     const phases: Array<[string, number]> = [];
     for (let i = 0; i < 300; i++) {
+      // LM_TRACE=1 (a diagnostic): who sets a palm's layerMask (a stack per change, the first 30)
+      if (process.env.LM_TRACE === '1') await p.evaluate(() => { const sc = (window as any).__FEL_DEV__?.scene; if (!sc || (window as any).__lmHook || !sc.meshes.length) return;
+        let P = Object.getPrototypeOf(sc.meshes[0]); while (P && !Object.getOwnPropertyDescriptor(P, 'layerMask')) P = Object.getPrototypeOf(P); if (!P) return;
+        const d = Object.getOwnPropertyDescriptor(P, 'layerMask')!; (window as any).__lmHook = true; const log: any[] = (window as any).__lmLog = [];
+        Object.defineProperty(P, 'layerMask', { configurable: true, get: d.get, set(v: number) { if (/palm_hero|vb_palm/.test(this.name) && v !== 0 && log.length < 30 && v !== d.get!.call(this)) log.push({ name: this.name, v, f: (window as any).__rafN, stack: String(new Error().stack).split('\n').slice(2, 9).join(' | ') }); d.set!.call(this, v); } }); });
       // PRE_OFF=1 (a diagnostic): the batches are mounted but held off (the copies draw themselves) from load on
       if (process.env.PRE_OFF === '1') await p.evaluate(() => { const t = (window as any).__FEL_DEV__?.scene?.__felTrimMeshes; if (t) t.set(false); });
       state = await p.evaluate(() => String((window as any).__phase ?? ''));
@@ -235,6 +240,8 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
           particles: sc.particleSystems.map((x: any) => x.name + ':' + (x.getActiveCount ? x.getActiveCount() : '?')), edges: sc.meshes.filter((m: any) => m._edgesRenderer).map((m: any) => m.name), shadowGens: sg,
           postProcessesAll: sc.postProcesses.map((x: any) => x.name) }; }),
       merge: await p.evaluate(() => { const bm = (window as any).__FEL_DEV__.scene.__felBodyMerge; return bm ? { stats: bm.stats(), detail: bm.detail().map((d: any) => ({ root: d.root, groups: d.groups, lastBuild: d.lastBuild, ineligible: d.ineligible, otherSkeleton: d.otherSkeleton })) } : null; }),
+      lmLog: await p.evaluate(() => (window as any).__lmLog ?? null),
+      palmSets: await p.evaluate(() => (window as any).__FEL_DEV__.scene.meshes.filter((m: any) => /^(palm_hero_lod0_primitive[01]|vb_palm_2_palm_hero_lod0_primitive0)$/.test(m.name)).map((m: any) => { let r = m; while (r.parent) r = r.parent; return { id: m.uniqueId, name: m.name, lm: m.layerMask, en: m.isEnabled(), vis: m.isVisible, root: r.name, inst: m.instances ? m.instances.length : null }; })),
       phases, framesAtT0: await p.evaluate(() => (window as any).__REC.rafAtT0 ?? null),
       trim: await p.evaluate(() => { const t = (window as any).__FEL_DEV__.scene.__felTrimMeshes; return t ? t.stats() : null; }),
       // the palms' compiled shaders (a hash of each draw wrapper's final vertex and fragment source, per pass): an original palm's must be

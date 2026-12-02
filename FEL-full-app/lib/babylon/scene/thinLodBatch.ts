@@ -13,7 +13,10 @@
 // Scene._evaluateActiveMeshes judges it — enabled, not zero-scaled, its LOD (getLOD, the same call), visible, its layer, in the frustum
 // (the copy's own isInFrustum, the same culling) — and its world matrix goes into its level's buffer, master first, then the instances
 // in scene order (the order Mesh._updateInstancedBuffers writes them). The copies themselves are only taken out of the camera's pass
-// (layerMask 0: an explicit render list — the shadow map — does not read the layer, so every caster stays in the shadow map as it was).
+// (layerMask THIN_HIDE_MASK, a layer no camera here draws: an explicit render list — the shadow map — does not read the layer, so every
+// caster stays in the shadow map as it was. Not 0: the body merge gives a mesh it finds at layer 0 the default layer back, taking it for
+// a clone of a hidden body part — measured in the Dunk, where meshes come and go, it put the palms back while their batches drew too.
+// A copy whose layer someone else changes keeps that layer as its own, and is taken out of the camera's pass again.)
 //
 // IT MUST LOOK IDENTICAL — HOW THAT IS HELD:
 //   * SAME MATRICES, BIT FOR BIT. A thin instance is drawn at batchWorld × instanceMatrix. Babylon draws a mirrored level (the glTF
@@ -54,6 +57,9 @@ export const THIN_LOD_ON = 1;
 export function thinLodOnFor(tier: string | undefined, on: number): boolean { return on >= 1.5 || (on >= 0.5 && tier === 'mobile'); }
 /** A batch mesh's name starts `__` so the light rig's caster classifier, which skips `__` names, never sees it. */
 export const THIN_PREFIX = '__felThin_';
+/** The layer the copies are moved to while their batches draw: outside every camera's mask here (Babylon's default 0x0FFFFFFF; nothing
+ *  in this app sets another), and not 0 (bodyMerge resets a mesh at 0 to the default). */
+export const THIN_HIDE_MASK = 0x20000000;
 /** Frames a group waits for its batches' shaders before it gives up (the copies keep drawing). */
 export const THIN_READY_FRAMES = 600;
 
@@ -108,7 +114,7 @@ type Group = {
   /** shaders ready and checked (once); on = the batches draw in the copies' place this frame; gaveUp = for good (the copies draw) */
   ready: boolean; on: boolean; gaveUp: boolean; waited: number; why: string; masterVisibility: number; disposed: Nullable<Observer<unknown>>;
 };
-type Reg = { groups: Group[]; enabled: boolean; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number };
+type Reg = { groups: Group[]; enabled: boolean; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number; relayers: number };
 const regs = new WeakMap<Scene, Reg>();
 
 const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeterminant(): number })._getWorldMatrixDeterminant();
@@ -116,15 +122,15 @@ const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeter
 function regOf(scene: Scene): Reg {
   let reg = regs.get(scene);
   if (reg) return reg;
-  const r: Reg = { groups: [], enabled: true, obs: null, frames: 0, swaps: 0, backs: 0 };
+  const r: Reg = { groups: [], enabled: true, obs: null, frames: 0, swaps: 0, backs: 0, relayers: 0 };
   reg = r;
   regs.set(scene, r);
   r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => tick(scene, r));
   // the probes' handle: set(false) puts every copy back (the same frame), set(true) batches them again from the next evaluation
   (scene as unknown as { __felTrimMeshes?: unknown }).__felTrimMeshes = {
     set(on: boolean) { r.enabled = on; if (!on) for (const g of r.groups) back(g, 'probe'); },
-    stats: () => ({ groups: r.groups.length, on: r.groups.filter((g) => g.on).length, swaps: r.swaps, backs: r.backs, frames: r.frames,
-      detail: r.groups.map((g) => ({ master: g.master.name, on: g.on, ready: g.ready, gaveUp: g.gaveUp, why: g.why, members: g.members.length, dets: g.levels.map((l) => det(l.mesh)), counts: g.levels.map((l) => (l.batch.isVisible ? l.count : 0)) })) }),
+    stats: () => ({ groups: r.groups.length, on: r.groups.filter((g) => g.on).length, swaps: r.swaps, backs: r.backs, relayers: r.relayers, frames: r.frames,
+      detail: r.groups.map((g) => ({ master: g.master.name, masterId: g.master.uniqueId, on: g.on, ready: g.ready, gaveUp: g.gaveUp, why: g.why, members: g.members.length, dets: g.levels.map((l) => det(l.mesh)), counts: g.levels.map((l) => (l.batch.isVisible ? l.count : 0)) })) }),
   };
   scene.onDisposeObservable.addOnce(() => { regs.delete(scene); });
   return r;
@@ -290,7 +296,9 @@ function tick(scene: Scene, reg: Reg): void {
       }
       g.ready = true;
     }
-    if (!g.on) { g.on = true; g.why = ''; reg.swaps++; for (const m of g.members) m.mesh.layerMask = 0; }
+    if (!g.on) { g.on = true; g.why = ''; reg.swaps++; for (const m of g.members) m.mesh.layerMask = THIN_HIDE_MASK; }
+    // a copy whose layer someone else set since: that is its layer now (the batch honours it), and it leaves the camera's pass again
+    else for (const m of g.members) if (m.mesh.layerMask !== THIN_HIDE_MASK) { m.layerMask = m.mesh.layerMask; m.mesh.layerMask = THIN_HIDE_MASK; reg.relayers++; }
     pick(scene, cam, planes, skipClip, g);
   }
 }

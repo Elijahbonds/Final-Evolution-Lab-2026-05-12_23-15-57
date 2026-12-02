@@ -2004,3 +2004,41 @@ fog density (no mesh, no texture, no draw): the Coast is unchanged within the no
 drift. Not a frame cost the change can have by construction; worth a look on a real phone. Pictures (the same seed and game-clock
 moment, upright): lane scratch `owner-calls-2-arena-before-after.jpg` (3v3: the links past the walls, the glass board with its painted
 square; soccer: the links and the cord nets).
+
+## trim-meshes, 2026-12-02 (owner: the hoops 3v3's active meshes are over its phone row, "Trim it back under 98"; no visible change)
+
+Group "Hoops · phone budget". The 3v3's phone row (`lib/babylon/config/mobileBudget.json` `threevthree`: budget 98 active meshes) read
+106 upright, 129 sideways at the worst frame on the merged release 1c77a9be (as shipped: `hoops.threeVThreeCam` 1, `perf.bodyShadowJoin`
+2; phone tier, RASTER 4, seed 7, `?perf=off`). Where they went (`scripts/probes/trim-meshes/meshes.mts`: the worst-active frame's full
+list): the Venice baked palms were the largest single source — every palm copy in view is its own active mesh (an instance of the hero
+palm's trunk or fronds; 34 palms, 68 copies): 30 of 106 upright, 44 of 129 sideways. Then the six bodies (~25), the 14 accessory pieces,
+~35 single set pieces.
+- `perf.thinLodProps` **1** (`scene/thinLodBatch.ts` `THIN_LOD_ON`, new; mounted from `nexus/veniceBoardwalk.mountVeniceDunkDressing`):
+  on the phone tier each palm part draws its copies in view as one batch per detail level (thin instances): exactly the copies Babylon
+  would have drawn with that level that frame, judged the way the scene judges them, in its order. The copies only leave the camera's
+  pass; the shadow map keeps every caster as it was. At most 6 active meshes for all the palms. 2 = every tier; 0 = each copy its own
+  active mesh, as before.
+  - The same picture, held by construction: the same matrices bit for bit; the same shader as the copies' own instanced draw. Babylon
+    lights a thin instance with its own normal transform, which differs from a plain instance's for a palm (its frond's turn under the
+    palm's taller-than-wide scale): measured first, fronds up to 115/255 apart. The palm materials carry a plugin (`FelThinExactNormals`)
+    that sends only the batches down the plain-instance branch; an original palm's compiled shaders hash the same as before.
+  - Found on the way: a mount that computed the copies' matrices early moved the 3v3's opening camera 1.3 m (the high view's
+    first-frame ray picks palms whose matrices Babylon has not computed yet — a pre-existing quirk, not changed). The batches compute
+    nothing at mount; the opening camera is the old one frame for frame for 197 frames, and within 0.22 m over the 6 s, the before
+    build's own run-to-run spread (0.22 m).
+- Same-frame A/B (`meshes.mts` JOB=ab: one frozen frame rendered trims on / on / off / off / on in one task, pixels read back; upright
+  780 × 1688 and sideways 1688 × 780, at 0.93 s (the worst frame), 1.07, 3 and 5 s): **0 px changed in 8 of 8 frames**; the on/on and
+  off/off controls 0 px; draws identical in every pair. Side by side (off | on | diff): lane scratch `trim-meshes/evidence/`.
+
+- Found on the way (2): the copies first left the camera's pass on layer 0, and in the Dunk (where meshes come and go) the body merge's
+  guard gave them the default layer back, so the copies drew as well as their batches (+6 draws, +6 active meshes). They now move to a
+  layer no camera here draws (`THIN_HIDE_MASK`, not 0), and a copy whose layer anything else changes keeps that layer and leaves the
+  pass again.
+
+Result (`_perf-sweep.mts`, 3 runs a side, as shipped): worst frame active meshes **83 / 83 / 83 upright, 91 / 91 / 91 sideways** (was
+106 / 129); draws unchanged, 184 upright and 207 sideways (budget 208, the sideways headroom untouched). The row's measured active meshes
+are now 91 (was 81, a stale 2026-10-14 reading; budget unchanged at 98). The three runs were taken one commit before the layer fix
+above; the final code's same-frame A/B at the worst frame reads the same 83 / 91 active meshes and 184 / 207 draws, 0 px changed.
+The shared code's other users (the same sweep, one run a side, before → after; worst active meshes / worst draws, upright · sideways):
+1v1 68 / 100 · 97 / 110 → 45 / 86 · 62 / 110; Dunk 57 / 69 · 82 / 76 → 45 / 69 · 52 / 76; Venice hub 57 / 56 · 93 / 61 → 36 / 56 ·
+45 / 61. None worse; the 1v1's upright worst draws read lower in the after run (no draw was cut there: run-to-run).

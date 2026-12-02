@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FreeCamera, HemisphericLight, Matrix, MeshBuilder, NullEngine, Ray, Scene, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Mesh } from '@babylonjs/core';
-import { THIN_BRANCH_LEFT, THIN_LOD_ON, THIN_NORMAL_EXACT, THIN_NORMAL_RX, THIN_PREFIX, definesAlike, mountThinLod, thinLodOnFor, writeMember } from './thinLodBatch';
+import { THIN_BRANCH_LEFT, THIN_HIDE_MASK, THIN_LOD_ON, THIN_NORMAL_EXACT, THIN_NORMAL_RX, THIN_PREFIX, definesAlike, mountThinLod, thinLodOnFor, writeMember } from './thinLodBatch';
 import { pbrVertexShader } from '@babylonjs/core/Shaders/pbr.vertex';
 import { defaultVertexShader } from '@babylonjs/core/Shaders/default.vertex';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -84,7 +84,12 @@ describe('thinLodBatch: on a scene', () => {
     expect(String(after[0].subMeshes[0].materialDefines)).toContain('NONUNIFORMSCALING');
     expect(after.every((m) => (m as Mesh).getWorldMatrix().determinant() < 0)).toBe(true);
     // the copies are out of the camera's pass only; nothing else about them changed
-    expect(copies.every((c) => c.layerMask === 0 && c.isPickable)).toBe(true);
+    expect(copies.every((c) => c.layerMask === THIN_HIDE_MASK && c.isPickable)).toBe(true);
+    expect(THIN_HIDE_MASK & 0x0fffffff).toBe(0);   // no camera here draws that layer
+    // someone else sets a copy's layer (the body merge resets a layer-0 mesh): it keeps that layer as its own and leaves the pass again
+    copies[0].layerMask = 0x0fffffff; await frames(scene, 1);
+    expect(copies[0].layerMask).toBe(THIN_HIDE_MASK);
+    expect(actives(scene).every((m) => m.name.startsWith(THIN_PREFIX))).toBe(true);
     // the batch answers no ray and is not pickable
     const batch = after[0] as Mesh;
     expect(batch.isPickable).toBe(false);
