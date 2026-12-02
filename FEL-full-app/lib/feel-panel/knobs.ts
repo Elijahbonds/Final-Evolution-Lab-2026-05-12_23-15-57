@@ -2716,6 +2716,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sessions/arenaScore.ts ARENA_XP_ON',
     hint: 'On: each finished game is posted and the server rebuilds its score from the plays, paying XP and progress (no Lab Credits). Off: a practice court.',
   },
+  {
+    id: 'arena.soccer3v3Tab', label: 'Arena soccer 3v3 on a tab of its own (1) / no such tab (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER_3V3_TAB',
+    hint: 'On (with the soccer tab on): a Soccer 3v3 tab after Soccer opens 3v3 with a keeper each side, and the Soccer tab stays the 1v1. Its games are not posted yet. Off: the arena as before.',
+  },
   // ── lane/improve-world (2026-11-22, the 10-phase pass, phase 5): sound in the story and on the coast ──
   {
     id: 'story.sfxOn', label: 'Story: footsteps, hits, spells, the partner, camps, bosses and birds (1) / the wind bed and voices only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
