@@ -149,7 +149,7 @@ import {   // HOOPS-MOVE-KIT-A amendment (D1–D3): the defense contest package 
 } from '../core/HoopsDefense';
 import { AiReachTell, aiReachGate, aiReachStunSec, aiReachTellSec, AI_REACH_COOLDOWN_SEC, type ReachOutcome } from '../core/ReachTell';   // lane/hoops-def-tell (#273 T-A): the reach shows before it resolves
 import { contactCap } from '../core/BodySeparation';   // lane/hoops-def-tell (#273 T-C): the pair loop's capped push
-import { HAND_UP_SEC, distXZ, proximityContest01, LAYUP_RANGE, DUNK_RANGE, bodySide } from '../core/BasketballCore';
+import { HAND_UP_SEC, distXZ, LAYUP_RANGE, DUNK_RANGE, bodySide } from '../core/BasketballCore';
 import { boardWinner, BOX_OUT_RANGE, BOARD_BOX_EDGE, jobObjective, type BoardBody } from '../core/HoopsOffball';   // HOOPS-MOVE-KIT-A O1–O3
 import { boardBounceOn, boardPick } from '../hoops/rebound';   // hoops-p06 (1v1/3v3 phase 6): the bounce decides the board race, not a die
 import { resolveRim, forcedMissProfile } from '../core/RimPhysics';                               // the miss meets the iron it earned
@@ -182,7 +182,7 @@ import { driveStrip } from '../hoops/steals';   // lane/hoops-round2 HOP-01: my 
 import { ReactiveDefender } from '../hoops/reaction';   // lane/hoops-round2 HOP-02: their defenders react late by tier (420 / 220 / 120 ms)
 import { aiReactMs } from '../hoops/reaction';   // hoops-p02: the AI's block jump is never before it could have read my shot
 import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJumpAtSec, type Blocker, type P3 } from '../hoops/blocks';   // hoops-p02 (1v1/3v3 phase 2): the hand meets the ball, for everyone
-import { oneContestOn, contestFrom, contestOn, closingSpeed, type ContestBody } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
+import { contestFrom, closingSpeed, type ContestBody } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
 import { shotReport } from '../hoops/shotReport';   // PASS-1: one shot report — the release sites' contest reads go through it
 import { skillShotOn, aiSharedShotOn, greenScaleFor, moveReadOn, readTheMan, manReadFrom, pressFloored, gatherCloseoutOn, isJumpShot, type ManRead } from '../hoops/rulebook';   // hoops-p09: one rulebook (shots, moves, the closeout, the press floor)
 import { heroSkillVerdict, rimFromRelease, aiRelease, missShapeFor } from '../core/SharedShot';   // hoops-p09: one shot model for every shooter
@@ -2697,11 +2697,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // line above and thrown away. The hero reads his own timing and the opponents read `defenseFactor`;
     // this is the last body using a constant, so it now goes through the same `rivalShotPct` the rival
     // uses, against the nearest defender to HIM rather than to me.
-    const mateContestOld = proximityContest01(
-      Math.min(...foes.map((f) => distXZ(f.char.root.position, body.char.root.position))),   // Infinity when nobody is on him
-    );
-    // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the most any live rival puts on him: distance, a hand, a jump, a closeout
-    const mateContest = oneContestOn() ? contestOn(foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => contestBody(f, body.char.root.position))).contest : mateContestOld;
+    // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the most any live rival puts on him: distance, a hand, a jump, a closeout;
+    // the old proximity read behind hoops.oneContestOn. PASS-1: both reads now live in hoops/shotReport ('threeMateShot'), moved verbatim
+    const rep = shotReport({ site: 'threeMateShot', nearestDist: Math.min(...foes.map((f) => distXZ(f.char.root.position, body.char.root.position))),   // Infinity when nobody is on him
+      bodies: foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => contestBody(f, body.char.root.position)) });
+    const mateContestOld = rep.oldContest;
+    const mateContest = rep.contest;
     console.info(`[3V3-CONTEST] mate shot contest ${mateContest.toFixed(2)} (old ${mateContestOld.toFixed(2)})`);
     // ...and at the rim it is a LAYUP, not a jumper. Calling everything a jumper made a teammate standing
     // under the basket shoot 0.52 when the same shot from the rival shoots 0.74 — the same class of bug as

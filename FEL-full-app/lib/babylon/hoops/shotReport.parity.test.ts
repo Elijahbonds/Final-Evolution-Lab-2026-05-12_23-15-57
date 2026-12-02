@@ -70,7 +70,7 @@ function refThreeMyJumper(me: Vector3, foes: Body[], nearB: Body | null, foeHand
   if (on) shotContest = contestOn(foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => contestBody(f, me))).contest;
   return { contest: shotContest, oldContest, nearDist, nearFacing };
 }
-/** ThreeVThreeMode.ts:2699-2703 (teammateShoots) — still inline in the mode (see NOTES: an existing test pins those two lines). */
+/** ThreeVThreeMode.ts:2699-2703 (teammateShoots) at 1c77a9be — moved into the report in the site-5 follow-up. */
 function refThreeMate(mate: Vector3, foes: Body[], on: boolean) {
   const mateContestOld = proximityContest01(Math.min(...foes.map((f) => distXZ(f.p, mate))));
   const mateContest = on ? contestOn(foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => contestBody(f, mate))).contest : mateContestOld;
@@ -139,7 +139,7 @@ describe('hoops/shotReport — the same numbers as the seven release sites at 1c
           tierOk(r);
         }
       });
-      it('3v3 · my teammate\'s shot (ThreeVThreeMode teammateShoots; still inline, the report agrees with it)', () => {
+      it('3v3 · my teammate\'s shot (ThreeVThreeMode teammateShoots)', () => {
         for (let i = 0; i < N; i++) {
           const mate = pos(), foes = bool(0.05) ? [] : [body(mate), body(mate), body(mate)];
           const ref = refThreeMate(mate, foes, on);
@@ -164,6 +164,21 @@ describe('hoops/shotReport — the same numbers as the seven release sites at 1c
       });
     });
   }
+
+  it('3v3 · my teammate\'s shot: nobody on him reads wide open on both paths; stunned / floored rivals count for the old read only', () => {
+    const mate = new Vector3(0, 0, 0);
+    for (const on of [true, false]) {
+      const r = shotReport({ site: 'threeMateShot', nearestDist: Math.min(...([] as number[])), bodies: [] }, on);
+      expect(r.contest).toBe(0); expect(r.oldContest).toBe(0); expect(r.handShown).toBe(false);
+    }
+    const down: Body = { p: new Vector3(0.5, 0, 0), yaw: Math.PI * 1.5, v: new Vector3(0, 0, 0), jumpAge: Infinity, stunSec: 0.4, floored: false, handUp: true };
+    const ref = refThreeMate(mate, [down], true);
+    const r = shotReport({ site: 'threeMateShot', nearestDist: distXZ(down.p, mate), bodies: [] }, true);
+    expect(r.contest).toBe(ref.contest); expect(r.contest).toBe(0);
+    expect(r.oldContest).toBe(ref.oldContest); expect(r.oldContest).toBe(proximityContest01(0.5));
+    expect(r.parts).toEqual(contestOn([]));
+    expect(shotReport({ site: 'threeMateShot', nearestDist: 0.5, bodies: [] }, false).parts).toBeNull();
+  });
 
   it('with no override it reads hoops.oneContestOn exactly as the sites did (ships on: the one model)', () => {
     expect(ONE_CONTEST_ON).toBe(true);

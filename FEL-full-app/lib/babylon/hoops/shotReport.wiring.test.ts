@@ -1,6 +1,6 @@
 // PASS-1 (gameplay audit 2026-12-02): the release sites read their contest from hoops/shotReport, not inline. New scan test only;
-// no existing test is changed. The 3v3 teammate's shot stays inline for now: threevthreeMate.test.ts:109-110 pins those two lines
-// (moving it needs the owner's words for that test edit) — shotReport.parity.test.ts proves the report agrees with it.
+// Site 5 (the 3v3 teammate's shot) moved in a follow-up once the owner approved editing threevthreeMate.test.ts:109-110
+// (2026-12-02 1:32 PM PT); that is the lane's only existing-test edit.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -15,7 +15,7 @@ describe('hoops/shotReport wiring', () => {
     for (const site of ['oneMyJumper', 'oneRivalRelease', 'oneRivalDunk']) expect(count(one, new RegExp(`shotReport\\(\\{ site: '${site}'`, 'g'))).toBe(1);
   });
   it('3v3 calls the report for my jumper, the rival\'s release and the rival\'s dunk — once each', () => {
-    for (const site of ['threeMyJumper', 'threeRivalRelease', 'threeRivalDunk']) expect(count(three, new RegExp(`shotReport\\(\\{ site: '${site}'`, 'g'))).toBe(1);
+    for (const site of ['threeMyJumper', 'threeMateShot', 'threeRivalRelease', 'threeRivalDunk']) expect(count(three, new RegExp(`shotReport\\(\\{ site: '${site}'`, 'g'))).toBe(1);
   });
   it('the moved formulas are gone from the mode files (the report owns them)', () => {
     for (const src of [one, three]) {
@@ -24,12 +24,18 @@ describe('hoops/shotReport wiring', () => {
       expect(src).not.toMatch(/contestFrom\(/);
       expect(src).not.toMatch(/\* 0\.5 \+ ground \+ \(myJumpAge <= HAND_UP_SEC \? 0\.3 : 0\)/);
     }
-    expect(one).not.toMatch(/proximityContest01\(/);
-    expect(one).not.toMatch(/oneContestOn\(/);
-    // 3v3: only the teammate's shot (pinned, see above) still reads proximityContest01 / oneContestOn inline
-    expect(count(three, /proximityContest01\(/g)).toBe(1);
-    expect(count(three, /oneContestOn\(\)/g)).toBe(1);
-    expect(three).toMatch(/const mateContest = oneContestOn\(\) \? contestOn\(/);
+    for (const src of [one, three]) {
+      expect(src).not.toMatch(/proximityContest01\(/);
+      expect(src).not.toMatch(/oneContestOn\(/);
+      expect(src).not.toMatch(/contestOn\(/);
+    }
+  });
+  it('3v3 · the teammate\'s shot reads the report: the same nearest-rival distance, the live rivals only, and both values from it', () => {
+    const shoots = three.slice(three.indexOf('async function teammateShoots('), three.indexOf('async function resolveMyShot('));
+    expect(shoots).toMatch(/const rep = shotReport\(\{ site: 'threeMateShot', nearestDist: Math\.min\(\.\.\.foes\.map\(\(f\) => distXZ\(f\.char\.root\.position, body\.char\.root\.position\)\)\),/);
+    expect(shoots).toMatch(/bodies: foes\.filter\(\(f\) => f\.stunSec === 0 && !f\.floored\)\.map\(\(f\) => contestBody\(f, body\.char\.root\.position\)\) \}\);/);
+    expect(shoots).toMatch(/const mateContestOld = rep\.oldContest;/);
+    expect(shoots).toMatch(/const mateContest = rep\.contest;/);
   });
   it('the report is pure: no dice, no scene, no HUD', () => {
     expect(report).not.toMatch(/Math\.random|putHud|bannerFlash|console\.|scene/);
