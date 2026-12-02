@@ -2028,7 +2028,7 @@ palm's trunk or fronds; 34 palms, 68 copies): 30 of 106 upright, 44 of 129 sidew
     build's own run-to-run spread (0.22 m).
 - Same-frame A/B (`meshes.mts` JOB=ab: one frozen frame rendered trims on / on / off / off / on in one task, pixels read back; upright
   780 × 1688 and sideways 1688 × 780, at 0.93 s (the worst frame), 1.07, 3 and 5 s): **0 px changed in 8 of 8 frames**; the on/on and
-  off/off controls 0 px; draws identical in every pair. Side by side (off | on | diff): lane scratch `trim-meshes/evidence/`.
+  off/off controls 0 px; draws identical in every pair. Side by side (off | on | diff): lane scratch `trim-meshes/evidence-final/`.
 
 - Found on the way (2): the copies first left the camera's pass on layer 0, and in the Dunk (where meshes come and go) the body merge's
   guard gave them the default layer back, so the copies drew as well as their batches (+6 draws, +6 active meshes). They now move to a
