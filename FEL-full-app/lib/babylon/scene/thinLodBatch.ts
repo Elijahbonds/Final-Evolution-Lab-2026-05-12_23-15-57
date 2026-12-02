@@ -104,7 +104,7 @@ function exactNormalsOn(mat: Material): void {
 type Member = { mesh: AbstractMesh; layerMask: number };
 type Level = { mesh: Mesh; batch: Mesh; data: Float32Array; count: number; mirrored: boolean };
 type Group = {
-  master: Mesh; members: Member[]; levels: Level[];
+  master: Mesh; members: Member[]; candidates: Member[]; levels: Level[];
   /** shaders ready and checked (once); on = the batches draw in the copies' place this frame; gaveUp = for good (the copies draw) */
   ready: boolean; on: boolean; gaveUp: boolean; waited: number; why: string; masterVisibility: number; disposed: Nullable<Observer<unknown>>;
 };
@@ -147,20 +147,15 @@ function mountOne(scene: Scene, master: Mesh, tag: string): number {
   const lodMeshes: Mesh[] = [master, ...master.getLODLevels().map((l) => l.mesh as Mesh | null).filter((m): m is Mesh => !!m)];
   if (master.getLODLevels().some((l) => !l.mesh)) return 0;   // a culling level (null mesh): not modelled
   for (const m of lodMeshes) if (!m.geometry || m.subMeshes?.length !== 1 || m.skeleton || m.morphTargetManager || !m.material || m.billboardMode !== 0) return 0;
-  // the copies, in the order Babylon meets them (the scene's mesh order); a copy Babylon would draw as a regular mesh (a mirrored
-  // instance of an unmirrored level, or the other way) is left as it is
-  // (the level meshes' own world matrices are read as they are, never computed here: Babylon reads a level's determinant as it stands)
-  master.computeWorldMatrix(true);
+  // the copies, in the order Babylon meets them (the scene's mesh order). NOTHING is computed here: a world matrix forced before the
+  // scene's own first evaluation would move what the frame's other readers see (the high view's ray picks the palms: measured, a mount
+  // that forced the copies' matrices moved the 3v3's opening camera). Which copies qualify, which levels draw mirrored and the bounds
+  // are settled while the shaders warm, from the state Babylon itself left (settle).
   const order = new Map<AbstractMesh, number>(); scene.meshes.forEach((m, i) => order.set(m, i));
   const inst = master.instances.filter((i) => !i.isDisposed() && order.has(i)).sort((a, b) => order.get(a)! - order.get(b)!);
-  const members: Member[] = [{ mesh: master, layerMask: master.layerMask }];
-  for (const i of inst) {
-    i.computeWorldMatrix(true);
-    if (lodMeshes.some((l) => (det(l) >= 0) !== (det(i) >= 0))) continue;
-    if (Object.keys((i as unknown as { instancedBuffers?: object }).instancedBuffers ?? {}).length) return 0;   // per-copy attributes: not modelled
-    members.push({ mesh: i, layerMask: i.layerMask });
-  }
-  if (members.length < 2) return 0;
+  for (const i of inst) if (Object.keys((i as unknown as { instancedBuffers?: object }).instancedBuffers ?? {}).length) return 0;   // per-copy attributes: not modelled
+  const candidates: Member[] = [{ mesh: master, layerMask: master.layerMask }, ...inst.map((i) => ({ mesh: i as AbstractMesh, layerMask: i.layerMask }))];
+  if (candidates.length < 2) return 0;
   if ((scene.getEngine() as unknown as { isWebGPU?: boolean }).isWebGPU) return 0;   // the plugin is GLSL
   for (const m of lodMeshes) exactNormalsOn(m.material!);
   const levels: Level[] = lodMeshes.map((src, k) => {
@@ -169,23 +164,17 @@ function mountOne(scene: Scene, master: Mesh, tag: string): number {
     b.isPickable = false; b.checkCollisions = false; b.alwaysSelectAsActiveMesh = true; b.doNotSyncBoundingInfo = true;
     b.metadata = { felNoFade: true, felThinOf: src.name };
     (b as unknown as { intersects: () => PickingInfo }).intersects = () => new PickingInfo();
-    const mirrored = det(src) < 0;
-    if (mirrored) b.scaling.set(1, 1, -1);
     b.freezeWorldMatrix();
-    copyLook(src, b); b.layerMask = master.layerMask;   // (after the freeze: the freeze's last compute sets the batch's own scaling state)
-    // bounds: the master's own world box, exactly (a scan by bounds meets a second copy of a box it already met; a point inside it
-    // would not do: a scan that skips the master's box for its size would take a point)
-    const bb = master.getBoundingInfo().boundingBox, lo = bb.minimumWorld, hi = bb.maximumWorld;
-    const lz = mirrored ? -hi.z : lo.z, hz = mirrored ? -lo.z : hi.z;
-    b.setBoundingInfo(new BoundingInfo(new Vector3(lo.x, lo.y, lz), new Vector3(hi.x, hi.y, hz), b.getWorldMatrix()));
-    const data = new Float32Array(members.length * 16);
-    members.forEach((mm, i) => writeMember(data, i * 16, mm.mesh.getWorldMatrix().asArray(), mirrored));
+    copyLook(src, b); b.layerMask = master.layerMask;
+    const data = new Float32Array(candidates.length * 16);
+    candidates.forEach((mm, i) => data.set(mm.mesh.getWorldMatrix().asArray(), i * 16));   // (as they stand: only for the warm-up compile)
     b.thinInstanceSetBuffer('matrix', data, 16, false);
-    b.thinInstanceCount = members.length;   // every copy while the shaders warm (an empty batch would compile the plain variant)
+    b.thinInstanceCount = candidates.length;   // every copy while the shaders warm (an empty batch would compile the plain variant)
     b.isVisible = false;
-    return { mesh: src, batch: b, data, count: members.length, mirrored };
+    return { mesh: src, batch: b, data, count: candidates.length, mirrored: false };
   });
-  const g: Group = { master, members, levels, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
+  const members = candidates;
+  const g: Group = { master, members, candidates, levels, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
   g.disposed = master.onDisposeObservable.add(() => unmount(scene, g)) as unknown as Observer<unknown>;
   regOf(scene).groups.push(g);
   return members.length;
@@ -219,7 +208,7 @@ function unmount(scene: Scene, g: Group): void {
 function back(g: Group, why: string): void {
   if (g.on) { const reg = regs.get(g.master.getScene()); if (reg) reg.backs++; }
   g.on = false; g.why = why;
-  for (const m of g.members) if (!m.mesh.isDisposed()) m.mesh.layerMask = m.layerMask;
+  for (const m of g.candidates) if (!m.mesh.isDisposed()) m.mesh.layerMask = m.layerMask;
   for (const l of g.levels) if (!l.batch.isDisposed()) l.batch.isVisible = false;
 }
 
@@ -227,13 +216,30 @@ function lightsAlike(a: readonly Light[], b: readonly Light[]): boolean { if (a.
 function diffDefines(a: string, b: string): string { const A = new Set(a.split('\n')), B = new Set(b.split('\n')); return [...[...A].filter((x) => !B.has(x)).map((x) => `-${x}`), ...[...B].filter((x) => !A.has(x)).map((x) => `+${x}`)].join(' ').slice(0, 200); }
 function definesOf(m: Mesh): string | null { const d = m.subMeshes?.[0]?.materialDefines as { toString(): string } | null | undefined; return d ? d.toString() : null; }
 
-/** Ready to draw in the copies' place: shaders compiled, the same lights, the same defines where the level has drawn. '' = yes. */
-function notReady(g: Group): string {
+/** From the state Babylon left (never computed here): which levels draw mirrored (the batch's world follows, and its scaling state
+ *  is taken from the level again after), the batches' bounds (the master's own world box), and which copies qualify (a copy Babylon
+ *  would draw as a regular mesh — a mirrored instance of an unmirrored level, or the other way — stays as it is). */
+function settle(g: Group): void {
+  const bb = g.master.getBoundingInfo().boundingBox, lo = bb.minimumWorld, hi = bb.maximumWorld;
   for (const l of g.levels) {
-    // the level's instanced draw prepared (its defines, its shader: what it draws the copies with), the batch's thin one
-    // (Mesh.isReady computes the level's world matrix — as the scene's own readiness check does — which can settle its scaling state:
-    // the batch takes it on and waits a frame)
-    if (!l.mesh.isReady(true, true) || copyLook(l.mesh, l.batch) || !l.batch.isReady(true)) return 'shaders';
+    const m = det(l.mesh) < 0, b = l.batch;
+    if (m !== l.mirrored) { l.mirrored = m; b.unfreezeWorldMatrix(); b.scaling.set(1, 1, m ? -1 : 1); b.freezeWorldMatrix(); copyLook(l.mesh, b); }
+    const lz = m ? -hi.z : lo.z, hz = m ? -lo.z : hi.z;
+    b.setBoundingInfo(new BoundingInfo(new Vector3(lo.x, lo.y, lz), new Vector3(hi.x, hi.y, hz), b.getWorldMatrix()));
+  }
+  g.members = g.candidates.filter((c) => c.mesh === g.master || g.levels.every((l) => (det(l.mesh) >= 0) === (det(c.mesh) >= 0)));
+}
+
+/** Ready to draw in the copies' place: shaders compiled, the same lights, the same defines as the level's instanced draw. '' = yes. */
+function notReady(g: Group): string {
+  settle(g);
+  if (g.members.length < 2) return 'no copies';
+  for (const l of g.levels) {
+    // the level's instanced draw prepared (its defines, its shader: what it draws the copies with) — through its material, not
+    // Mesh.isReady, which would compute a level mesh's world matrix — and the batch's thin one
+    const mat = l.mesh.material as Material & { _storeEffectOnSubMeshes: boolean; isReadyForSubMesh(m: AbstractMesh, s: unknown, i?: boolean): boolean };
+    const levelReady = mat._storeEffectOnSubMeshes ? mat.isReadyForSubMesh(l.mesh, l.mesh.subMeshes[0], true) : mat.isReady(l.mesh, true);
+    if (!levelReady || copyLook(l.mesh, l.batch) || !l.batch.isReady(true)) return 'shaders';
     if (!lightsAlike(l.batch.lightSources, l.mesh.lightSources)) return `lights differ (${l.mesh.name})`;
     const a = definesOf(l.mesh), b = definesOf(l.batch);
     if (!a || !b) return 'shaders';
@@ -253,9 +259,9 @@ function changed(g: Group): string {
   if (g.master.visibility !== g.masterVisibility) return 'master visibility';
   for (const l of g.levels) {
     if (l.mesh.isDisposed() || l.batch.isDisposed()) return 'disposed';
-    if ((det(l.mesh) < 0) !== l.mirrored) return `level turned (${l.mesh.name})`;
+    if (g.ready && (det(l.mesh) < 0) !== l.mirrored) return `level turned (${l.mesh.name})`;
   }
-  for (const m of g.members) if (m.mesh.isDisposed()) return 'copy disposed';
+  for (const m of g.candidates) if (m.mesh.isDisposed()) return 'copy disposed';
   return '';
 }
 
@@ -279,7 +285,7 @@ function tick(scene: Scene, reg: Reg): void {
       const nr = notReady(g);
       if (nr) {
         g.why = nr;
-        if (nr !== 'shaders' || ++g.waited > THIN_READY_FRAMES) { g.gaveUp = true; back(g, nr); console.info(`[FEL-THIN] ${g.master.name}: the copies keep drawing (${nr})`); }
+        if ((nr !== 'shaders' && nr !== 'no copies') || ++g.waited > THIN_READY_FRAMES) { g.gaveUp = true; back(g, nr); console.info(`[FEL-THIN] ${g.master.name}: the copies keep drawing (${nr})`); }
         continue;
       }
       g.ready = true;

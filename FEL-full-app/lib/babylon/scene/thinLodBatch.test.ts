@@ -96,6 +96,13 @@ describe('thinLodBatch: on a scene', () => {
     h.set(true); await frames(scene, 1);
     expect(actives(scene).every((m) => m.name.startsWith(THIN_PREFIX))).toBe(true);
   });
+  it('mounting computes no world matrix: the other readers of the frame (the high view ray picks) see the scene as Babylon left it', () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const { scene, m0, m1, copies } = rig();   // never rendered: every matrix still as created
+    const before = [m0, m1, ...copies].map((m) => Array.from(m.getWorldMatrix().m));
+    expect(mountThinLod(scene, [m0], 'vb_palm')).toBe(6);
+    expect([m0, m1, ...copies].map((m) => Array.from(m.getWorldMatrix().m))).toEqual(before);
+  });
   it('a master the fade dims puts the copies back while it lasts', async () => {
     resetFeelForTests(); setFeelUser(true); setFeelSession(null);
     const { scene, m0 } = rig();
