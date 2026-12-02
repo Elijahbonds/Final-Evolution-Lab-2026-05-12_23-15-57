@@ -90,6 +90,7 @@ const MAKERS: Record<string, Maker> = {
   '/coach/[slug]/book/[listingId]': async () => ({ url: '/coach/none/book/none' }),
   '/coach/[slug]/fee/[packageId]': async () => ({ url: '/coach/none/fee/none' }),
   '/coach/[slug]/programs/[lane]': async () => ({ url: '/coach/none/programs/dunking' }),
+  '/coach/[slug]/storefront': async () => ({ url: '/coach/none/storefront' }), // PASSION-2: a 404 while COACH_STOREFRONT_ENABLED is off
   '/coach/live/[room]': async () => ({ url: '/coach/live/none' }),
   '/coach/offers/[offer]': async () => ({ url: '/coach/offers/none' }),
   '/coach/review/[bookingId]': async () => ({ url: '/coach/review/none' }),
