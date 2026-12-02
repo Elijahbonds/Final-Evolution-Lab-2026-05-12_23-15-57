@@ -17,6 +17,7 @@
 // vendors and crowd behind the hoop (mountVeniceDunkDressing — placements in venuePropSets.ts), the sea as water, a sand with
 // no streaks, and the FLIGHT NIGHT sign up on the row's roof.
 import { phoneHalf } from '../scene/phoneTrim';   // lane/owner-1016: a phone keeps half the gulls
+import { mountThinLod } from '../scene/thinLodBatch';   // trim-meshes: the palms' copies, one active mesh per LOD level in view
 import { Color3, DynamicTexture, InstancedMesh, Mesh, MeshBuilder, PBRMaterial, SceneLoader, StandardMaterial, Texture, TransformNode, Vector3, Vector4, VertexData } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { mountStreetCourt, STREET_COURT_PALETTE, VENICE_DUNK_COURT_PALETTE, courtAniso } from '../visual/CourtSurface';
@@ -727,6 +728,9 @@ export async function mountVeniceDunkDressing(scene: Scene, holder: TransformNod
       for (const gen of casters) { if (cast) gen.addShadowCaster?.(copy, false); else gen.removeShadowCaster?.(copy, false); }
     });
   });
+  // trim-meshes (perf.thinLodProps, the phone tier): every copy of a palm part in view was its own active mesh (3v3 phone: 30 of 106
+  // upright, 44 of 129 sideways); drawn as thin instances, one active mesh per LOD level in view, the same draws and pixels
+  mountThinLod(scene, [trunks[0] as Mesh, fronds[0] as Mesh], 'vb_palm');
 
   // the boardwalk row, baked
   const rowAt = new TransformNode('vb_boardwalk_row', scene);

@@ -1975,6 +1975,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/bodyMerge.ts BODY_SHADOW_JOIN',
     hint: 'Every mode where bodies are merged (the phone tier). Fewer shadow draws for the same picture: the shadow map draws a body part by part with one depth shader, so the parts that read the same there (on a 3v3 rival the skin, the top and the shorts) are one draw; the hair (alpha-tested) keeps its own. 2 = the shoes join too, drawn two-sided (measured: 15 pixels changed by 1/255 in one of six frozen frames, none in the rest). 1 = only exact joins (0 pixels changed in every frame). On the 3v3 phone frame the shadow pass went from 29 to 14 draws (2) or 19 (1). 0 = a draw per part, as before.',
   },
+  // ── lane/trim-meshes (owner 2026-12-02: the hoops 3v3's active meshes are over its phone row, "Trim it back under 98", no visible change) ──
+  {
+    id: 'perf.thinLodProps', label: 'Venice palms: every copy drawn as one batch per detail level (1 phone, 2 every tier) / each copy its own mesh (0)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/thinLodBatch.ts THIN_LOD_ON',
+    hint: 'Every mode with the Venice baked palms (1v1, 3v3, Dunk, the Venice hub). The 34 palms were one master and 33 copies per part, and every copy in view was its own active mesh (the 3v3 phone frame: 30 of 106 upright, 44 of 129 sideways). Now each part draws its copies in view as one batch per detail level: the same copies, the same detail level, the same draws, the same pixels (measured on frozen frames), and at most six active meshes. Shadows are untouched. 1 = the phone tier, 2 = every tier, 0 = each copy its own mesh, as before.',
+  },
   // ── lane/kit-mac-jobs (owner 2026-11-18: the clothes look poofy; the two Blender jobs, the one-piece short and the new jerseys) ──
   {
     id: 'kit.onePieceShorts', label: 'Kit body short: one piece, fitted (1) / three pieces, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
