@@ -27,6 +27,7 @@ describe('phase 1: the phone shadow map fitted to the play area (look.phoneShado
     return { near, far };
   };
   it('OFF (today): every caster stays in the phone map and the depth range is the camera\'s', () => {
+    knobs({ 'look.phoneShadowDepth': 0 });
     const s = scene(); const { near, far } = venue(s);
     const rig = mountLightRig(s, 'dojoWarm', 'mobile');
     rig.captureVenue(Vector3.Zero());
@@ -98,7 +99,7 @@ describe('phase 3: the venue capture by tier (look.venueProbeTiers) and the 1v1 
     expect(mountLightRig(s3, 'dojoWarm', 'mobile').captureVenue(Vector3.Zero())).toBe(false);
   });
   it('the mirror: OFF is today; ON adds 1v1 and 3v3 on desktop/high, the painted plane first, never on phones', () => {
-    expect(GLOSSY_COURT_ONES).toBe(0);
+    expect(GLOSSY_COURT_ONES).toBe(1);
     expect(glossyFloorWanted('desktop', 'onevone', 'sand')).toBe(false);
     expect(glossyFloorWanted('desktop', 'onevone', 'sand', false, 1)).toBe(true);
     expect(glossyFloorWanted('high', 'threevthree', undefined, false, 1)).toBe(true);

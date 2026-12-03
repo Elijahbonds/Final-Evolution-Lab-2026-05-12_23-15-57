@@ -69,7 +69,7 @@ export function phoneSkipsCasterMaterial(material: string | null | undefined, ti
 /** look.phoneShadowFit's shipped value: 0 = every caster in the venue casts on a phone (today). */
 export const PHONE_SHADOW_FIT = 0;
 /** look.phoneShadowDepth's shipped value: 0 = the phone map's depth range is the camera's (today). */
-export const PHONE_SHADOW_DEPTH = 0;
+export const PHONE_SHADOW_DEPTH = 1;
 
 /** Pure: does the phone map leave this caster out? `fitM` is the knob; (dx, dz) the caster's bounding-sphere centre from the play
  *  area on the ground, `radius` its bounding radius. Only the mobile tier, only with the knob on. */
