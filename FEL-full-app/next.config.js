@@ -87,6 +87,11 @@ const nextConfig = {
       source: '/coach/business/fees',
       headers: [{ key: 'Cache-Control', value: 'no-store' }],
     },
+    // The same header for the trailing-slash spelling (Cyber optional follow-up to F1).
+    {
+      source: '/coach/business/fees/',
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    },
     ];
   },
   // HOTFIX (2026-09-24): the Abacus platform's error reporter is gone. With NEXT_OUTPUT_MODE=standalone this hook
