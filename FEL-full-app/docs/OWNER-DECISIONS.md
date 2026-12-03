@@ -780,3 +780,117 @@ the 3v3 trim, which lane trim-meshes does in the hoops 3v3 scene files.
 - **Defaults taken (reversible, flagged):** a real conflict goes to the furthest story progress (an exact tie to the later save),
   without asking; the device's replaced copy is kept on that device. The privacy-policy line for story saves on the account is
   the owner's (no policy text was written).
+
+## owner 2026-12-03: the next 10-phase pass (chat, relayed by the coordinator)
+
+Three rounds of multiple choice in chat. The plan built on them is `docs/PLAN-FINISH-10PHASE.md` (lane/pass-plan).
+
+- **Focus:** launch-ready + Nexus. **Finish line:** "feels like a top game".
+- **Split:** feel first, Nexus last. Basketball first.
+- **Physics Arena: frozen.** Fixes only, no new features.
+- **Scope:** the basketball modes (1v1, 3v3, Dunk, 3-Point), the Sanctuary, and Story + the Venice hub.
+- **The top-game bar, all four matter:** smooth on phones; controls and movement; looks finished; sound and juice.
+- **Phase order** (the owner confirmed this exact list):
+  1. Basketball: smooth on phones. All 4 modes inside every phone limit.
+  2. Basketball: controls, movement, camera.
+  3. Basketball: looks finished, plus sound and juice.
+  4. Story + Venice: smooth, plus the first-time-player path.
+  5. Story + Venice: controls, look, sound.
+  6. Sanctuary: the care loop's feel, look and sound.
+  7. Launch sweep: launch checklist A–H all green (legal, PWA, analytics, accessibility, TV).
+  8. Nexus: Studio in production, plus publish without a deploy.
+  9. Nexus: play-and-edit live, plus phone editing.
+  10. Nexus: AI drafts a mode.
+- **Nexus mapping: coordinator default, flagged.** The owner picked all four Nexus items (Studio in production with publish without a
+  deploy; play-and-edit live; phone editing; AI drafts a mode) for three phases. Which item goes in which of phases 8, 9 and 10 is the
+  coordinator's default, not the owner's pick; the owner can reorder it.
+- **Check-ins:** a card after each phase, with pictures, numbers and only the choices that are the owner's to make.
+- **Deploys: after every phase.** Each phase lands on `main` ready to deploy; the owner deploys and feels it on a real phone before the
+  next phase's card.
+- **Assets:** build what we can from existing assets and procedural effects. Anything that truly needs an artist or composer is listed
+  on the card.
+
+## owner 2026-12-03: the story (relayed by the coordinator)
+
+The owner answered three story questions (chat, multiple choice) and then an interview about Chapter 2 onward. Work is on
+`lane/story-calls` (`docs/STORY-PROPOSALS-2026-12.md`; the cards are its card items). **Nothing drafted ships as game text until the owner
+approves it on a card**: the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then. This updates the 2026-12-01 pick "Story names,
+words and chapters: keep placeholders for now". The placeholders stay on screen, now with drafted options for the owner to pick from.
+
+1. **Names and Chapter 1's words: "Draft them, I approve."** For every `[PLACEHOLDER]` in STORY-FINISH-PLAN §4, the agent drafts 2–3
+   original options. That covers the mode, the hub, the three gates/worlds, Chapter 1's title, the guide and the warden, the mid-boss,
+   the boss, the light spirits, the three partner creatures, the spells and the Venice story gate. The agent also drafts a polished
+   Chapter 1 script: its 16 lines, the recap and "to be continued", fitted to the arc below. The owner picks on a card.
+2. **Chapter 2 onward: "Interview me."** The owner's answers:
+   - **Core arc:** rising through the game.
+   - **Chapter 2 starts** on the childhood courts.
+   - **How real:** mostly fantasy, with a real heart.
+   - **Tone:** hopeful and uplifting.
+   - **The spark:** the court was escape and freedom.
+   - **First big obstacle:** life outside the court.
+   - **Companion:** just you and your partner creature; mentors appear only briefly.
+   - **What winning means:** lifting others up.
+   - **Chapter 2's world:** a storm you play through. Life outside is a storm closing in, and the game keeps it back.
+   - **How the obstacle shows up: all of these.**
+     - a creeping grey: colour drains where worry spreads, and playing brings it back;
+     - voices calling you away: spirits of responsibilities pulling you off the court, and you learn to balance, not run;
+     - a wall between worlds that grows when you stop playing;
+     - a shadow rival: a mirror of you who wants you to quit, and is the chapter's boss.
+   - **Chapter 2 ends** with bringing a friend onto the court.
+   - **Real-life must-haves:** "I'll tell you later." The outline leaves marked slots (`[REAL-LIFE SLOT: …]`) for real places, people and
+     moments, to be filled on review.
+3. **Cast and art: "Show me the proposals."** A list of every proposal in `docs/world-concepts/` and elsewhere in the docs: Kaelor and
+   its branches, the six companions, the rival, the keyframes K00–K17, the gym kit and the set paintings. Each has its image path, where
+   it would be used, a recommendation (use / change / skip) and whether it fits the arc. Kaelor and the companions **stay proposals**,
+   and none is wired into code or data. The names stay placeholders until the owner picks.
+4. **Travel: continents and planets (revised).** The first answer, "fly between zones" (a sky route between a hub and zones, no
+   continent or planet travel), was **withdrawn the same morning**. The owner, verbatim (about 08:00 UTC): **"I want continents and planets, I
+   chose wrong, look at [the space-exploration TV franchise], look at all the [anime flight-brawler] series games."** (The bracketed
+   words stand in for the titles the owner named, so the docs name no franchise.) Then, by multiple choice:
+   - **Planet to planet:** the player's **own original ship**, earned and upgraded. You take off from a continent, fly through space and
+     land on another world, with the partner riding along.
+   - **Across continents:** **seamless open flight**, fused or riding the partner, over oceans and mountains. The land streams in as you
+     approach, sized for phones.
+   - **Timing:** **after Chapter 2.** Chapter 3 is where you break out of the storm and the world opens up, first into continents and then
+     into planets. Chapter 2 itself stays on foot and through gates.
+   - **Meaning: "Both."** Each planet is a **new level of the rise** (its own courts, rivals and creatures, climbing from street courts to
+     the biggest arena in the universe) **and** a world where the creeping grey drained the game: you bring play back and lift that world's
+     people up. `assumption:` (lane/story-calls) "Both" is the owner's answer to this planets-meaning question, as the coordinator relayed it.
+   - **Also "Look at [the open-world anime action RPG]"** (about 08:10 UTC). It is a feel and structure benchmark: open lands you
+     fly across between story battles, things to find in the air, side quests, training, downtime that helps, and a board of bonds. Our own
+     versions, from Chapter 3: drifting glints, pickup games, training drills, partner care from the Sanctuary, and a board of the people
+     you lifted.
+   - **IP:** the space-exploration TV franchise, the anime flight-brawler games and the open-world anime action RPG are **feel and scope
+     benchmarks only**. No name, ship, species, planet, character, power, item, catchphrase, menu or art is used or echoed, and the
+     franchises are never named in game text. All names are original.
+
+The standing lines hold:
+- Alignment stays Pole A / Pole B, and the apex form stays OFF.
+- "Hero", "Dark" and "Chaos" are not used.
+- The Sanctuary's benchmark game is never named in game text.
+- What a chapter pays (XP, Lab Credits) is the separate money decision.
+
+`assumption:` (lane/story-calls) the shadow rival is drawn from the player's own look, so it needs no new model, and the red-and-white
+rival art is proposed for a later chapter. Both are proposals on the cards, not decisions.
+
+## owner 2026-12-03: the skinned-bodies counter (card, 03:00 UTC; relayed by the coordinator)
+
+- **Hub "skinned bodies" counter reads 8 for one player:** "Fix the counter to count people." Carried out on `lane/skinned-count`.
+  The `skinnedBodies` number of `lib/babylon/config/mobileBudget.json` now counts people (`lib/babylon/core/skinnedBodies.ts`, used by
+  every rig that measures it and by the Studio's budget meter): the skeletons that share one body's bones are one body, so a player's
+  eyes, body and hair, shoes, shorts and top (each on its own copy of the rig) count once, and a baked crowd (thin-instanced watchers
+  drawn from an animation texture) is not counted as bodies. On the same frames the hub reads 1 (the old counter read 8: the player's 5
+  skeletons plus 3 baked watcher figures). The in-game perf guard and governor were not touched: they never counted bodies. No budget
+  was raised or lowered; the old budgets were set in the old unit, so the guard holds them frozen (they may shrink, never grow) until
+  the owner chooses to re-derive them from the people counts. `assumption:` a baked crowd is not a "body" (its skeleton is folded away
+  and never animated; its cost shows in draws, meshes and texture MB).
+
+## owner 2026-12-03: the phone budget cards (relayed by the coordinator)
+
+- **3-Point over its phone limits when sideways** (card, 03:00 UTC): "Trim it back under the limits." 3-Point's worst phone frame
+  sideways was 137 active meshes and 317 draws against the `threepoint` row's 93 and 264 (upright 79 and 219, inside). Lane
+  trim-threepoint trims it with no visible change and no gameplay change; the budget is not raised. What was trimmed, the pixel
+  proof and what is left are in `docs/FEEL-PANEL.md` (trim-threepoint); the switch is `perf.threePointTrim` (1, new; 0 = as before).
+  Result (trim-threepoint, measured): draws back under the row both ways up (worst 153 upright, 247 sideways, against 264); active
+  meshes upright 75 (inside), **sideways 113, still over its 93**: what is left cannot be batched without changing pixels or a guarded
+  shared path (the FEEL-PANEL section names the next steps and their size). The budget was not raised; the owner decides the rest.

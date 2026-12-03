@@ -4,6 +4,9 @@
 // capsule bodies. Anything that stands out gets a focused probe of its own.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+import * as sbNs from '../../lib/babylon/core/skinnedBodies.ts';
+// lane/skinned-count (owner 2026-12-03): `bodies` is people (one rig = one body); `skeletons` is the scene's skeleton objects
+const { SKINNED_BODIES_JS } = ((sbNs as unknown as { default?: typeof sbNs }).default ?? sbNs);
 const BASE = process.env.BASE ?? 'http://localhost:3061';
 const MODES = (process.env.MODES ?? '').split(',').filter(Boolean);
 const exe = (() => { const r = process.env.HOME + '/Library/Caches/ms-playwright';
@@ -28,9 +31,9 @@ for (const mode of MODES) {
       const txt = document.body.innerText;
       const draws = /draws (\\d+)/.exec(txt);
       const over = /⚠ draws (\\d+) > (\\d+)/.exec(txt);
-      const bodies = s.skeletons.length;
+      const bodies = (${SKINNED_BODIES_JS})(s);
       return { boot: 'ok', draws: draws ? +draws[1] : null, over: over ? over[1] + '>' + over[2] : null,
-               bodies, capsules: caps, meshes: s.meshes.length };
+               bodies, skeletons: s.skeletons.length, capsules: caps, meshes: s.meshes.length };
     })()`);
     console.log(`${mode.padEnd(20)} ${JSON.stringify(r)} err=${errors}${errText.length ? ' :: ' + errText[0] : ''}`);
   } catch (e) { console.log(`${mode.padEnd(20)} FAILED ${(e as Error).message.slice(0, 70)}`); }

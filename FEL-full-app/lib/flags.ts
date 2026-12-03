@@ -113,6 +113,14 @@ export function isCoachStoreEnabled(): boolean {
   return envOn('COACH_STORE_ENABLED');
 }
 
+/**
+ * PASSION-1 (FE PM 2026-12-02, BUILD-TICKETS.md): the five-step coach setup at /welcome/coach-setup (lib/onboarding/coachSetup.ts).
+ * Default OFF: the page is a 404 and /welcome shows no link to it, exactly as before. Same envOn() pattern as COACH_STORE_ENABLED.
+ */
+export function isCoachSetupEnabled(): boolean {
+  return envOn('COACH_SETUP_ENABLED');
+}
+
 /** Checkout. Still test mode only. Default OFF. */
 export function isCoachStorePaymentsEnabled(): boolean {
   return envOn('COACH_STORE_PAYMENTS_ENABLED');
@@ -261,3 +269,12 @@ export function isSellerAdultGateEnabled(env: NodeJS.ProcessEnv = process.env): 
  */
 export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStoreHurtOptinEnabled } from './coach-store/hurtOptinFlag';
 
+/**
+ * PASSION-4 (FE PM 2026-12-02, BUILD-TICKETS.md): the in-house coach referral link, TRACKING ONLY (lib/marketing/coachReferral.ts,
+ * /profile/referrals, /api/coach/referral). Default OFF: those are a 404, and the sign-up's referral conversion
+ * (lib/marketing/referral.ts) and /api/marketing/referral behave exactly as before. ON: only verified adults refer or are
+ * attributed. No payouts, no commissions. Same envOn() pattern as COACH_STORE_ENABLED.
+ */
+export function isCoachReferralTrackingEnabled(): boolean {
+  return envOn('COACH_REFERRAL_TRACKING_ENABLED');
+}

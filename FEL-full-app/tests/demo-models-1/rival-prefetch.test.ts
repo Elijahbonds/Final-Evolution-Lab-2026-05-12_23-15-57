@@ -22,11 +22,11 @@ describe('the root cause, on the real queue and the real allow-list', () => {
     expect(q.queued).toBe(true);   // still waiting: no request for his file yet
     expect([...QUIET_DUNK_PHASES]).toEqual(['rivalTurn', 'fieldCut', 'contestOver']);
   });
-  it('DunkMode: his turn (the first quiet beat) comes only after DUNKS_PER_ROUND = 2 of your dunks, and the preload knob is off', () => {
+  it('DunkMode: his turn (the first quiet beat) comes only after DUNKS_PER_ROUND = 2 of your dunks, and the preload knob is on', () => {
     expect(dunk).toMatch(/const DUNKS_PER_ROUND = 2;/);
     expect(dunk).toMatch(/if \(dunkInRound < dunksThisRound\(\)\) \{\s*resetForNextAttempt\(ctx\);\s*return;\s*\}\s*dunkInRound = 0;\s*await rivalRound\(ctx\);/);
     expect(dunk).toMatch(/if \(turn === 'player'\) startContestSet\(ctx\);/);
-    expect(readFileSync('lib/babylon/modes/dunkContestDefer.ts', 'utf8')).toMatch(/export const DUNK_PRELOAD_SET_ON = 0;/);
+    expect(readFileSync('lib/babylon/modes/dunkContestDefer.ts', 'utf8')).toMatch(/export const DUNK_PRELOAD_SET_ON = 1;/);
   });
   it('every rival body Flight Night can pick is on the roster and its file is in public/ (the files were never the problem)', () => {
     for (const r of DUNK_RIVALS) {

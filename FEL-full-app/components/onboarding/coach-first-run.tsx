@@ -9,13 +9,20 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { CombineReport } from '@/components/combine/combine-report';
 import type { CombineEvent } from '@/lib/combine/types';
+import { COACH_SETUP_COPY } from '@/lib/onboarding/coachSetup';
 import { COACH_STEPS, COMBINE_HREF, SAMPLE_LABEL, SAMPLE_LINE, sampleCombine, stepsDone } from '@/lib/onboarding/coachFirstRun';
 
-export function CoachFirstRun({ invited }: { invited: boolean }) {
+export function CoachFirstRun({ invited, setupHref = null }: { invited: boolean; setupHref?: string | null }) {
   const done = stepsDone(invited);
   const [sample, setSample] = useState<CombineEvent | null>(null);
   return (
     <section className="mt-6 space-y-4" data-coach-first-run>
+      {setupHref && (
+        <div className="rounded-2xl border border-[#00E5FF]/40 bg-[#00E5FF]/[0.06] p-5" data-coach-setup-link>
+          <Link href={setupHref} className="text-[13.5px] font-bold text-[#00E5FF] underline">{COACH_SETUP_COPY.linkLabel}</Link>
+          <p className="mt-1 text-[12.5px] leading-snug text-white/60">{COACH_SETUP_COPY.linkLine}</p>
+        </div>
+      )}
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="fel-heading text-sm font-bold uppercase tracking-wide text-white">Your first client</h2>
         <ol className="mt-3 space-y-3">

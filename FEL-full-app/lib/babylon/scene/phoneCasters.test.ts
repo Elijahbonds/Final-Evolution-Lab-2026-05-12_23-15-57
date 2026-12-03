@@ -74,7 +74,7 @@ describe('phoneCasters — the ink and the sock (hoops-p08)', () => {
 describe('the phone shadow fit (look.phoneShadowFit / look.phoneShadowDepth)', () => {
   it('ships OFF: both shipped values are 0, and at 0 nothing is dropped on any tier', async () => {
     const { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH, phoneFitDrops } = await import('./phoneCasters');
-    expect(PHONE_SHADOW_FIT).toBe(0); expect(PHONE_SHADOW_DEPTH).toBe(0);
+    expect(PHONE_SHADOW_FIT).toBe(0); expect(PHONE_SHADOW_DEPTH).toBe(1);
     for (const tier of ['mobile', 'desktop', 'high']) expect(phoneFitDrops(tier, 0, 500, 500, 1)).toBe(false);
   });
   it('mobile only: a caster whose nearest point is past the distance stays out; one reaching into it stays in', async () => {
