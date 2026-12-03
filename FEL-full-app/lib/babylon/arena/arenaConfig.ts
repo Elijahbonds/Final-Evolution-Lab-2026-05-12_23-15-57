@@ -104,6 +104,10 @@ export const DOWN_SEC = 1.3;
 export const ARENA_SOCCER = 1;   // ON: measured (plan §9): the physics bar met, the phone cost under the arena 1v1's row
 /** Soccer 3v3 with keepers (plan §9 slice 2): the Soccer tab opens it instead of the 1v1. 0 = the 1v1 (slice 1, as shipped). */
 export const ARENA_SOCCER_3V3 = 0;   // OFF: the owner's feel test first (the AI's goal rate and the keeper: plan §9 slice 2)
+/** The soccer 3v3 on a tab of its own (PASS-3, gameplay audit 2026-12-02, soccer P1: "Enable Arena Soccer 3v3 behind a knob, off by
+ *  default"; arenaSports.ts): a "Soccer 3v3" tab after the Soccer tab, so the 1v1 and the 3v3 can both be played (arena.soccer3v3
+ *  swaps what the Soccer tab plays instead). Needs arena.soccer. Its games are not posted yet. 0 = no such tab (the arena as before). */
+export const ARENA_SOCCER_3V3_TAB = 0;   // OFF: the owner's feel test first, as arena.soccer3v3
 /** Soccer's floor past the boards (the coordinator, slice 2: "fill the dark-floor gap past the boards"): a matte apron in the
  *  outside colour out to the horizon. 0 = the pitch's own 3 m margin and the sky below it (slice 1's look exactly). */
 export const ARENA_SOCCER_APRON = 1;   // ON: the owner's palette call, 2026-12-01 ("Turn it on"); it fills the void, darkens the low sunset (plan §9)
@@ -162,6 +166,7 @@ export const dunkJumpVy = (): number => feel('arena.dunkJumpVy', DUNK_JUMP_VY);
 export const xpOn = (): boolean => feel('arena.xpOn', ARENA_XP_ON) >= 0.5;
 export const arenaSoccerOn = (): boolean => feel('arena.soccer', ARENA_SOCCER) >= 0.5;
 export const arenaSoccer3v3On = (): boolean => feel('arena.soccer3v3', ARENA_SOCCER_3V3) >= 0.5;
+export const arenaSoccer3v3TabOn = (): boolean => feel('arena.soccer3v3Tab', ARENA_SOCCER_3V3_TAB) >= 0.5;
 export const arenaSoccerApronOn = (): boolean => feel('arena.soccerApron', ARENA_SOCCER_APRON) >= 0.5;
 /** The soccer 3v3's bodies at a phone's cost (bodyLod.ts; the phone tier only): a body more than 14 m from the camera draws no ink
  *  contour (about a pixel there), and only the player's man and the 3 bodies nearest the ball cast the sun's shadow (every body keeps

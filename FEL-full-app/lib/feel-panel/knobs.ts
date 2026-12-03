@@ -1023,7 +1023,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'How long the game holds on the iron for a perfect slam. An ordinary make stays at 70 ms; cleaner slams grow toward this.',
   },
   {
-    id: 'dunk.preloadSet', label: 'Load the contest before dunk 1 on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · loading',
+    id: 'dunk.preloadSet', label: 'Load the contest before dunk 1 on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · loading',
     source: 'lib/babylon/modes/dunkContestDefer.ts DUNK_PRELOAD_SET_ON',
     hint: 'On: the rival and the five boardwalk onlookers load and set up, and the landing and replay shaders compile, while the contest intro plays. The first run waits for them (20 s at most). Off: they load between rounds. Read when the dunk loads.',
   },
@@ -1720,7 +1720,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a clip step that snaps a bone 25° or more in one frame is spread over the frames either side (the poses before and after kept). Off: the clips exactly as captured. Takes effect on the next spawn.',
   },  // CAMERA TIP (2026-10-29): the dunk contest's camera fixes (QA items 1-3, 8), default OFF — off is today's framing (2K High feel).
   {
-    id: 'cam.dunkFraming', label: 'Dunk camera fixes on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Camera · dunk',
+    id: 'cam.dunkFraming', label: 'Dunk camera fixes on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Camera · dunk',
     source: 'lib/babylon/core/dunkCamFraming.ts CAM_DUNK_FRAMING_ON',
     hint: 'On: the phone slam cut pulls back and aims between the dunker and the rim, the reset camera stays out of the hoop and pole, the run-up camera sits higher and further back, and the phone idle view comes closer.',
   },
@@ -1729,6 +1729,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.holdLast', label: 'Shot holds last frame on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/basketballTree.ts ANIM_HOLD_LAST_ON',
     hint: 'On: the jumpshot freezes on its last frame while the shot lasts, instead of wrapping.',
+  },
+  // PASS-2 (Dec 2 gameplay audit, "plant the feet"): footGlide's stop plant, default OFF — off is footGlide exactly as before.
+  {
+    id: 'anim.stopPlant', label: 'Feet: plant through a stop on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footGlide.ts STOP_PLANT_ON',
+    hint: 'On: through a stop one foot stays on the floor. A held foot waits for the other to come down before it steps, and a foot that creeps while the body brakes is held where it stood. Off: footGlide as before.',
   },
   // VENUE-SMOOTH-1 (2026-10-30): forge rivals on each crowd stand's front row, the Meshy bodies behind. Default OFF (PM).
   {
@@ -2722,6 +2728,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sessions/arenaScore.ts ARENA_XP_ON',
     hint: 'On: each finished game is posted and the server rebuilds its score from the plays, paying XP and progress (no Lab Credits). Off: a practice court.',
   },
+  {
+    id: 'arena.soccer3v3Tab', label: 'Arena soccer 3v3 on a tab of its own (1) / no such tab (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER_3V3_TAB',
+    hint: 'On (with the soccer tab on): a Soccer 3v3 tab after Soccer opens 3v3 with a keeper each side, and the Soccer tab stays the 1v1. Its games are not posted yet. Off: the arena as before.',
+  },
   // ── lane/improve-world (2026-11-22, the 10-phase pass, phase 5): sound in the story and on the coast ──
   {
     id: 'story.sfxOn', label: 'Story: footsteps, hits, spells, the partner, camps, bosses and birds (1) / the wind bed and voices only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
@@ -2885,7 +2896,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Every tier, one extra draw. A soft dark pool at the foot of each standing thing on the Venice hoops set, sized from the model. 0 = the props meet the paving with nothing under them, as before. Applies on the next game load. ?lookon=footprints or ?lookoff=footprints flips it for one load.',
   },
   {
-    id: 'venue.veniceTrunkShadows', label: 'Venice set on desktop: every palm trunk casts a shadow (1) / only the near rows as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    id: 'venue.veniceTrunkShadows', label: 'Venice set on desktop: every palm trunk casts a shadow (1) / only the near rows as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/nexus/veniceBoardwalk.ts VENICE_TRUNK_SHADOWS',
     hint: 'Desktop and high tiers only; phones are never changed. 1 = the far palm rows cast their trunks too. 0 = the hero palms whole and the near rows trunks only, as before. Applies on the next game load.',
   },
@@ -2911,7 +2922,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only. Scenery farther than this from the play area stops casting a shadow on a phone (it still receives one), so the phone shadow map covers the court and the players get sharper shadows. 0 = every caster in the venue, as before. Applies on the next game load.',
   },
   {
-    id: 'look.phoneShadowDepth', label: 'Phone: shadow depth range from the scene (1) / the camera range as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'look.phoneShadowDepth', label: 'Phone: shadow depth range from the scene (1) / the camera range as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/phoneCasters.ts PHONE_SHADOW_DEPTH',
     hint: 'Phones only. The phone shadow map measures depth over the casters own range instead of the camera 10 km range, so its depth test can tell a shoe from the court under it. 0 = as before. Applies on the next game load.',
   },
@@ -2926,7 +2937,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The rim, the backboard frame, the ball and a glossy court reflect one picture of the venue taken at load, instead of a made-up sky gradient. 0 = the high tier only, as before. 1 = desktop too. 2 = phones too, with a smaller picture. One capture at load, nothing per frame. Applies on the next game load.',
   },
   {
-    id: 'look.glossyCourtOnes', label: 'Desktop: 1v1 and 3v3 court mirrors the players like the Dunk (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    id: 'look.glossyCourtOnes', label: 'Desktop: 1v1 and 3v3 court mirrors the players like the Dunk (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/GlossyFloor.ts GLOSSY_COURT_ONES',
     hint: 'Desktop and high only, phones never. The painted Venice court in 1v1 and 3v3 gets the soft mirror the Dunk court has: the players, the hoop and the set reflected faintly at their feet. 0 = as before. Applies on the next game load.',
   },
@@ -3005,6 +3016,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.threePointTrim', label: '3-Point on a phone: the balls drawn into the shadow map as movers and the racks batched (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_TRIM',
     hint: '3-Point only, the phone tier. The worst phone frames were the shadow map re-made from scratch each time a ball was shown, taken or thrown (up to 77 extra draws in one frame); every ball is now drawn into it as a moving thing from the start, so nothing re-makes it for a ball, and the shadows are the same. The 25 rack balls and the five stands draw as one batch per look (the same balls, the same pixels), so sideways the racks are a handful of active meshes, not 27. 0 = as before.',
+  },
+  // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
+  {
+    id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',
+    source: 'lib/babylon/core/mqVenice/flags.ts MQ_VEN_P1_INPUT_LEDGER',
+    hint: 'P1 (fel.mq.venice.p1.inputLedger). On: every press on the dunk path is written down with what it did (taken, held for the slam window, refused with its words, already spent, or silent) for the probes and tests. Nothing changes in play. Never on in a staked, ranked or challenge run. Off: no ledger at all.',
   },
 ];
 
