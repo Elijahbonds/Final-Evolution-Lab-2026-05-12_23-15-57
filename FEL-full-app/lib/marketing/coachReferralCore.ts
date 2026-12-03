@@ -92,6 +92,7 @@ export const REFERRAL_COPY = {
   intro: 'Share this link. When someone creates an account with it, the sign-up shows up here.',
   tracking: 'Friends who sign up with your link are counted here. An in-game thank-you of shards and Lab Credits may apply. There is no cash payout.',
   adultsOnly: 'Referral links are for adults (18 and over).',
+  inviteAdults: 'Invites are for adults 18+',
   unavailable: 'Referral links are not available right now.',
   create: 'Get my link',
   copy: 'Copy link',

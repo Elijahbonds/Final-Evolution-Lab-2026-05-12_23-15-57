@@ -59,6 +59,9 @@ export function ReferralCard() {
         Share your link. When a friend creates an athlete, you earn{' '}
         <span className="font-semibold text-[#C79BFF]">shards</span> — the currency you can’t buy.
       </p>
+      <p className={`mt-2 ${TYPE.small} text-white/60`} data-invite-adults>
+        Invites are for adults 18+
+      </p>
 
       <div className="mt-4 flex items-stretch gap-2">
         <div className="flex-1 truncate rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-sm text-white/80">

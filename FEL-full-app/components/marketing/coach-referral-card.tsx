@@ -45,6 +45,7 @@ export function CoachReferralCard({ initial }: { initial: CoachReferralView }) {
       <h1 className="fel-heading text-2xl font-black">{C.heading}</h1>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-referral-tracking-only>{C.tracking}</p>
+      <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-invite-adults>{C.inviteAdults}</p>
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         {view.code ? (
           <>
