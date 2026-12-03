@@ -210,4 +210,29 @@ describe('thinLodBatch: plain copies (trim-threepoint)', () => {
     expect(balls.every((b) => b.layerMask !== THIN_HIDE_MASK)).toBe(true);
     expect(actives(scene).filter((m) => m.name.includes('_skin_')).length).toBe(4);
   });
+  it('two looks of one geometry (a template and its money clone) each draw their own copies', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const { scene, mat } = stands();
+    const tpl = MeshBuilder.CreateSphere('ball_template', { diameter: 0.24, segments: 8 }, scene); tpl.material = mat; tpl.isVisible = false;
+    const money = tpl.clone('ball_template_look1'); money.material = new StandardMaterial('money', scene); money.isVisible = false;
+    expect(money.geometry).toBe(tpl.geometry);   // a clone shares its geometry
+    const plain = [0, 1, 2, 3].map((i) => { const c = tpl.createInstance(`b${i}`); c.position.set(i * 0.21 - 0.3, 0.8, 6); return c; });
+    const gold = money.createInstance('b4'); gold.position.set(0.6, 0.8, 6);
+    expect(mountThinLod(scene, [tpl, money], 'tp_rack_balls')).toBe(7);
+    await frames(scene, 3);
+    const thin = actives(scene).filter((m) => m.name.startsWith(THIN_PREFIX)) as Mesh[];
+    expect(thin.map((m) => m.thinInstanceCount).sort()).toEqual([1, 4]);
+    expect(thin[0].geometry).not.toBe(thin[1].geometry);
+    // what each batch DRAWS: the geometry's world0 attribute is the batch's own matrix buffer (on one shared geometry the second
+    // batch's buffer replaced the first's, and the plain look drew the money balls' matrices)
+    for (const m of thin) {
+      const own = (m as unknown as { _thinInstanceDataStorage: { matrixBuffer: unknown } })._thinInstanceDataStorage.matrixBuffer;
+      expect((m.getVertexBuffer('world0') as unknown as { _buffer: unknown })._buffer === own, m.name).toBe(true);
+    }
+    const at = (m: Mesh, i: number) => { const d = (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData; return [d[i * 16 + 12], d[i * 16 + 14]]; };
+    const p4 = thin.find((m) => m.thinInstanceCount === 4)!, p1 = thin.find((m) => m.thinInstanceCount === 1)!;
+    expect([0, 1, 2, 3].map((i) => at(p4, i)[0]).map((x) => +x.toFixed(2))).toEqual(plain.map((c) => +c.position.x.toFixed(2)));
+    expect(+at(p1, 0)[0].toFixed(2)).toBe(0.6);
+    expect(p4.getVerticesData('position')).toEqual(tpl.getVerticesData('position'));   // the copy holds the same vertex data
+  });
 });

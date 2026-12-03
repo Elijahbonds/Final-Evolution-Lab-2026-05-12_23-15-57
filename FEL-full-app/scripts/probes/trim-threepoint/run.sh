@@ -26,7 +26,10 @@ if [ ! -f "$SITE/zone.js" ]; then
 fi
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 &
 SRV=$!
-trap 'kill $SRV 2>/dev/null' EXIT
+JOBPID=
+# the hold's own timeout ends this script: the job running is stopped with it (by its PID), or its browser outlives the hold
+trap 'kill $SRV 2>/dev/null; [ -n "$JOBPID" ] && kill $JOBPID 2>/dev/null' EXIT
+trap 'exit 143' TERM INT
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/zone.html" && break; sleep 1; done
 enc() { node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$1"; }
 export CHROMIUM_EXE=${CHROMIUM_EXE:-$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome 2>/dev/null | head -1)}
@@ -35,14 +38,15 @@ for job in "$@"; do
   IFS=: read -r kind tag feel <<< "$job"
   q="?perf=off"; [ -n "${feel:-}" ] && q="?perf=off&feel=$(enc "$feel")"
   echo "== $kind $tag $(date +%T)"
+  run() { "$@" & JOBPID=$!; wait $JOBPID; JOBPID=; }
   case $kind in
-    draws) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=draws timeout 1500 npx tsx scripts/probes/trim-meshes/meshes.mts ;;
-    ab) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=ab timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
-    trace) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=trace timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
-    eval) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=eval timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
-    shots) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=shots timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
-    diag) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=diag timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
-    sweep) OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} timeout 1500 npx tsx scripts/probes/_perf-sweep.mts ;;
+    draws) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=draws run timeout 1500 npx tsx scripts/probes/trim-meshes/meshes.mts ;;
+    ab) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=ab run timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
+    trace) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=trace run timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
+    eval) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=eval run timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
+    shots) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=shots run timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
+    diag) OUT="$OUT" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} JOB=diag run timeout 1500 npx tsx scripts/probes/trim-threepoint/ab.mts ;;
+    sweep) OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} run timeout 1500 npx tsx scripts/probes/_perf-sweep.mts ;;
   esac
 done
 echo "end $(date +%T)"

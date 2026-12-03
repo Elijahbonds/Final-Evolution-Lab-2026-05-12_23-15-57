@@ -2076,3 +2076,61 @@ Draws, meshes and textures were the same in all three rounds on every side. Read
   `mobileBudget.json` today).
 - Pictures (seed 7, 3 s after playing, upright 390 × 844 at DPR 2, the arrival view: one planter island stands left of the way to
   Court 4): lane scratch `owner-calls-3-hub-planters-before-after.jpg`; the single frames `rec/shots/r1-venice_hub-390x844-{before,after}.jpg`.
+
+## trim-threepoint, 2026-12-03 (owner: "3-Point is well over its phone limits when sideways" → "Trim it back under the limits"; no visible change, no gameplay change)
+
+Group "Hoops · phone budget". The `threepoint` phone row (`lib/babylon/config/mobileBudget.json`: 264 draws, 93 active meshes) read
+**219 draws / 79 active meshes upright and 317 / 137 sideways** at the worst frame on the merged release 3a0a6246 (as shipped; phone
+tier, RASTER 4, seed 7, `?perf=off`; reproduced exactly by this lane, and by the knob at 0 on the new build).
+Where they went (`scripts/probes/trim-threepoint/`: `run.sh` holds, `ab.mts` JOB=trace / diag / ab; trim-meshes' `meshes.mts` for
+the per-frame breakdown):
+- **Draws.** Play sideways is ~235–246 draws a frame; the worst frames were the phone shadow cache **re-baking the whole venue** (+36
+  to +77 draws in that frame), each set off by a ball doing what balls do here: a flight ball shown for a shot, then moving; a rack
+  ball hidden as it is taken, then carried to the hand; the 25 rack skins settling into the bake two seconds in (the money rules
+  rebuild them after load); and the occluder fade hiding, then showing, the palm on the camera's line at the first corner rack.
+- **Active meshes.** Sideways 137 = the eight bodies (40: each 4–6 meshes, the eyes, sock and accessories kept apart from the inked
+  parts), the racks (35: 22 ball copies in view, 5 stands, 5 LED strips, legs, aprons, board), the Venice venue (24), props (18),
+  the crowd (9), effects, decals and the HUD (11). Every one of them puts pixels on screen in the frozen worst frame (hidden one at a
+  time and compared: only one lamp head drew nothing), and none would be culled by its box instead of its sphere.
+
+- `perf.threePointTrim` **1** (`modes/ThreePointMode.ts` `THREE_POINT_TRIM`, new; 0 = as before):
+  - Every ball (the hand's, the flight pool, the 25 rack balls and their leather) and the Venice palms are **shadow movers from the
+    start** (`ShadowCache.markShadowMover`, trim-3v3's pass-ring precedent): drawn into the map each frame they are shown, which is
+    where the re-bakes put the balls anyway. Nothing re-bakes for a ball or a faded palm. Cost: ~5 shadow draws on an ordinary frame
+    (the rack balls 2, the palms ~3; they are instances), so the median frame moved 138 → 143 upright and 235 → 236 sideways.
+  - The rack balls' leather (instances of one hidden template per look) draws as **one thin-instance batch per look**, and the five
+    stands (five boxes of one size and material) as **one batch** — `scene/thinLodBatch.ts`, the palms' batching, with
+    `mountThinGroup` (new, for plain meshes of one shape and look: material, vertex data compared value for value, per-mesh look) and
+    `unmountThinLod` / `setThinLodTag` (new: the racks are rebuilt on a restyle, and the A/B holds a tag off). The same matrices, the
+    same shader; the copies only leave the camera's pass, the shadow map keeps every caster.
+  - Found on the way (caught by the A/B below, fixed before shipping): Babylon keeps a thin-instance buffer on the **geometry**, and
+    the money look is a clone sharing the plain look's geometry, so the second batch's buffer replaced the first's — the plain rack
+    balls vanished (5,525 px, up to 239/255, at 1.27 s upright). A second batch on one geometry now gets its own copy of the vertex
+    data (the same values); held by a unit test that fails without it. Picture: lane scratch
+    `trim-threepoint/evidence-final/found-on-the-way-balls-missing-before-the-fix-sbs.jpg`.
+- **Same-frame A/B** (`ab.mts` JOB=ab: one frozen frame rendered on / on / off / off / on in one task, the render loop stopped,
+  pixels read back; upright 780 × 1688 and sideways 1688 × 780, at 1.27 s (the old palm re-bake), 3.17 s (the old flight-ball
+  re-bake), 5.05 s (the old rack-ball re-bake) and 5.45 s (the worst active frame)):
+  - the batches on vs off: **0 px changed in 8 of 8 frames** (the A/A, off/off and on/on-again controls 0 px); sideways active
+    meshes 100–107 on vs 127–131 off, draws −4.
+  - the shadow movers: the map as it is (movers over the bake) vs the map **re-baked from scratch on that very frame** (every static
+    drawn again, the light's frustum fitted to every caster now — what the old code showed on a frame where a ball had just re-baked
+    it): **0 px changed in 8 of 8 frames**; the re-baked frame cost +33 draws, the spike that is gone.
+  - Two separate loads (trims on, off, on again) are not a fair test here: the game is not at the same moment in two loads (the
+    on/on control differed by 9,000–65,000 px, and in one load a make had already landed), so the proof is the same-frame one above.
+  - Side by side (off | on | diff, and re-baked | on | diff): lane scratch `trim-threepoint/evidence-final/`
+    (`batch-<portrait|landscape>-<s>-sbs.jpg`, `shadow-<portrait|landscape>-<s>-sbs.jpg`, `ab-sh.json`).
+
+Result (`_perf-sweep.mts`, as the row is measured, 4 runs a side; runs 1–3 on the commit before the geometry fix, run 4 on the
+final build: the counts are the same, only the plain balls' picture differed): worst frame **153 / 153 / 153 / 147 draws upright,
+247 / 247 / 241 / 247 sideways** (was 219 / 317; the row's 264); active meshes **75 / 75 / 75 / 69 upright, 113 / 113 / 107 / 113
+sideways** (was 79 / 137; the row's 93). The row's measured draws are now 247 (was 220, a stale 2026-10-14 reading; budget unchanged at
+264). **Active meshes sideways are still over the row (113 against 93)**: not written to the row (it would read over its own budget),
+a finding for the owner. What is left is what cannot be batched without changing pixels or a guarded shared path: the eight bodies'
+small separate parts (the sock is kept apart by its 32-bit index buffer, the eyes and accessories by the ink), the Venice venue's
+one-of-a-kind pieces, the crowd cards (one atlas cell each), the five LED strips (each its own colour). The next steps and their size:
+the sock into the eyes' mesh in `core/bodyMerge.ts` (−7 sideways; touches the merge's same-program guarantee, shared by 1v1, 3v3,
+Dunk and the hub), the two lamp posts and the two boats as alike-material batches (−4). Even both leave ~102.
+Other modes on the same build, one run each (they share `thinLodBatch.ts`; their palms' path is unchanged): 3v3 184 / 207 draws,
+83 / 91 meshes (trim-meshes' reading exactly); the Venice hub 61 / 66, 41 / 50 (hub-budget's exactly); 1v1 100 / 110, 52 / 62;
+Dunk 69 / 76, 45 / 52 (both under their rows).

@@ -120,6 +120,11 @@ type Group = {
 };
 type Reg = { groups: Group[]; enabled: boolean; offTags: Set<string>; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number; relayers: number };
 const regs = new WeakMap<Scene, Reg>();
+/** trim-threepoint: the live batch drawing each geometry. A thin-instance buffer lives on the GEOMETRY (Mesh.setVerticesBuffer), so two
+ *  batches on one geometry would draw one buffer — measured: 3-Point's two ball looks (a template and its money clone share their
+ *  geometry) and the plain look's batch drew the money balls' matrices, the plain balls gone. A second batch gets its own copy of the
+ *  vertex data (the same values: Geometry.copy). */
+const thinGeomOwner = new WeakMap<object, Mesh>();
 
 const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeterminant(): number })._getWorldMatrixDeterminant();
 
@@ -243,6 +248,8 @@ function mountOne(scene: Scene, master: Mesh, tag: string, plainCopies?: readonl
   const levels: Level[] = lodMeshes.map((src, k) => {
     const b = new Mesh(`${THIN_PREFIX}${tag}_${src.name}_${k}`, scene);
     src.geometry!.applyToMesh(b);
+    const owner = thinGeomOwner.get(src.geometry!);
+    if (owner && !owner.isDisposed()) b.makeGeometryUnique(); else thinGeomOwner.set(src.geometry!, b);
     b.isPickable = false; b.checkCollisions = false; b.alwaysSelectAsActiveMesh = true; b.doNotSyncBoundingInfo = true;
     b.metadata = { felNoFade: true, felThinOf: src.name };
     (b as unknown as { intersects: () => PickingInfo }).intersects = () => new PickingInfo();

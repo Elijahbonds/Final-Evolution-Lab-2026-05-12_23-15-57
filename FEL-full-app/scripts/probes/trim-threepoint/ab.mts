@@ -171,17 +171,24 @@ async function run(b: Browser, mode: string, profile: string, k: number): Promis
             const r1 = shot(true), r2 = shot(false);
             tm.set(false); const r3 = shot(true), r4 = shot(false);
             tm.set(true); const r5 = shot(false);
+            // the shadow map: the movers drawn over the bake as they are now (r1) against the map re-baked from scratch on this very frame
+            // (r6: every static drawn again and the light's frustum fitted to every caster now — what the old code showed on a frame where
+            // a ball's show or move had just re-baked it); r7 the next render of the re-baked map (the control)
+            const cache = sc.metadata && sc.metadata.felShadowCache; let r6 = null, r7 = null, bakes = null;
+            if (cache) { const b0 = cache.stats().bakes; cache.invalidate('probe'); r6 = shot(true); r7 = shot(false); bakes = cache.stats().bakes - b0; }
             return { w, h, stats: tm.stats(), act: [r1.act, r2.act, r3.act, r4.act, r5.act], draws: [r1.draws, r2.draws, r3.draws, r4.draws, r5.draws],
-              aa: cmp(r1.px, r2.px), ab: cmp(r2.px, r3.px), bb: cmp(r3.px, r4.px), back: cmp(r1.px, r5.px), on: r1.url, off: r3.url };
+              aa: cmp(r1.px, r2.px), ab: cmp(r2.px, r3.px), bb: cmp(r3.px, r4.px), back: cmp(r1.px, r5.px), on: r1.url, off: r3.url,
+              rebake: r6 ? { bakes, draws: [r6.draws, r7.draws], vsOn: cmp(r1.px, r6.px), control: cmp(r6.px, r7.px) } : null, rebaked: r6 ? r6.url : null };
           } finally { release(); }
-        })()`) as { err?: string; w: number; h: number; stats: unknown; act: number[]; draws: number[]; aa: unknown; ab: unknown; bb: unknown; back: unknown; on: string; off: string };
+        })()`) as { err?: string; w: number; h: number; stats: unknown; act: number[]; draws: number[]; aa: unknown; ab: unknown; bb: unknown; back: unknown; on: string; off: string; rebake: unknown; rebaked: string | null };
         if (out.err) throw new Error(out.err);
-        for (const [side, url] of [['on', out.on], ['off', out.off]] as const) {
+        for (const [side, url] of [['on', out.on], ['off', out.off], ['rebaked', out.rebaked]] as const) {
+          if (!url) continue;
           fs.writeFileSync(`${OUT}/${TAG}-${mode}-${profile}-r${k}-${at}s-trim-${side}.jpg`, Buffer.from(url.split(',')[1], 'base64'));
         }
-        const row = { mode, profile, run: k, at, size: `${out.w}x${out.h}`, act: out.act, draws: out.draws, aa: out.aa, ab: out.ab, bb: out.bb, back: out.back, stats: out.stats };
+        const row = { mode, profile, run: k, at, size: `${out.w}x${out.h}`, act: out.act, draws: out.draws, aa: out.aa, ab: out.ab, bb: out.bb, back: out.back, rebake: out.rebake, stats: out.stats };
         results.push(row);
-        console.log(`  ${mode} ${profile} r${k} ${at}s ${out.w}x${out.h} active ${out.act.join('/')} draws ${out.draws.join('/')} · A/A ${JSON.stringify(out.aa)} · on/off ${JSON.stringify(out.ab)} · off/off ${JSON.stringify(out.bb)} · on/on-again ${JSON.stringify(out.back)}`);
+        console.log(`  ${mode} ${profile} r${k} ${at}s ${out.w}x${out.h} active ${out.act.join('/')} draws ${out.draws.join('/')} · A/A ${JSON.stringify(out.aa)} · on/off ${JSON.stringify(out.ab)} · off/off ${JSON.stringify(out.bb)} · on/on-again ${JSON.stringify(out.back)} · shadow map re-baked now ${JSON.stringify(out.rebake)}`);
         await p.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); })()`);
       } else {
         await p.evaluate('new Promise((res) => { let n = 0; const f = () => { if (++n >= 3) res(1); else requestAnimationFrame(f); }; requestAnimationFrame(f); })');
