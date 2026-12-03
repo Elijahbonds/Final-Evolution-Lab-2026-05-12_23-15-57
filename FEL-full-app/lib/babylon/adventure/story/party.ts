@@ -1,9 +1,9 @@
 /**
  * The real party and the real save (Phase B; owner: the partner is "BOTH, player's choice — an evolving creature or a
  * second built character"). A first-run player picks one; the pick is written to the DEVICE save with A3's policy:
- * anyone who is not a verified adult (a teen, an unknown age, a guest) keeps the save on the device only — and today
- * every save does, because the server save waits on the owner's table (prisma/pending/*-adventure-save.sql;
- * save/policy ADVENTURE_SERVER_SAVE_ENABLED stays false until the owner applies it and a route exists).
+ * anyone who is not a verified adult (a teen, an unknown age, a guest) keeps the save on the device only. A verified adult's
+ * is also copied to the account while the story cloud save is on (owner 2026-12-03: `who.cloud`, which the story page sets
+ * only with ADVENTURE_CLOUD_SAVE_ENABLED on; save/cloudSync.ts). Without `who.cloud`, every save stays on the device.
  *
  * The test yard's `yard:` save prefix, its lent partner and its lent spells stay the yard's: nothing here reads them.
  * Pure (storage and the clock are handed in).
@@ -42,11 +42,12 @@ export function partnerFromPick(pick: PartnerPick): PartnerDef | null {
   return createCharacterPartner({ id: STORY_PARTNER_ID, creatorSlotId: pick.creatorSlotId, element: pick.element, name: pick.name });
 }
 
-/** Who the player is, for the save policy: signed in or not, and the closet's verdict (GET /api/v1/closet `lookLocal`). */
-export interface Who { signedIn: boolean; closet?: unknown }
+/** Who the player is, for the save policy: signed in or not, the closet's verdict (GET /api/v1/closet `lookLocal`), and the
+ *  story cloud save's uploader when the page has the switch on (save/cloudSync.ts cloudUploader; absent: device only). */
+export interface Who { signedIn: boolean; closet?: unknown; cloud?: { push(doc: AdventureSave): Promise<unknown> } | null }
 
 export function policyFor(who: Who): SavePolicy {
-  return adventureSavePolicy({ signedIn: who.signedIn, verifiedAdult: who.signedIn ? verifiedAdultFromCloset(who.closet) : null });
+  return adventureSavePolicy({ signedIn: who.signedIn, verifiedAdult: who.signedIn ? verifiedAdultFromCloset(who.closet) : null, serverEnabled: !!who.cloud });
 }
 
 /** The player's real save from the device (never the yard's `yard:` copy). */
@@ -60,11 +61,11 @@ export function savePartnerPick(save: AdventureSave, pick: PartnerPick, o: { now
   const partner = partnerFromPick(pick);
   if (!partner) return null;
   const next: AdventureSave = { ...save, partner };
-  const result = storeAdventureSave(next, { now: o.now, policy: policyFor(o.who), storage: o.storage, remote: o.remote });
+  const result = storeAdventureSave(next, { now: o.now, policy: policyFor(o.who), storage: o.storage, remote: o.remote ?? o.who.cloud?.push });
   return { result, partner };
 }
 
 /** Store the session's progress (the same policy, every time). */
 export function storeStorySave(save: AdventureSave, o: { now: number; who: Who; storage?: SaveStorage | null; remote?: (doc: AdventureSave) => Promise<unknown> }): StoreResult {
-  return storeAdventureSave(save, { now: o.now, policy: policyFor(o.who), storage: o.storage, remote: o.remote });
+  return storeAdventureSave(save, { now: o.now, policy: policyFor(o.who), storage: o.storage, remote: o.remote ?? o.who.cloud?.push });
 }

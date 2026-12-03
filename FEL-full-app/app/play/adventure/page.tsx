@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { isAdventureCloudSaveEnabled } from '@/lib/flags';
 import { AdventureLoader } from './loader';
 
 export const dynamic = 'force-dynamic';
@@ -23,5 +24,6 @@ export const metadata: Metadata = {
 export default async function PlayAdventurePage() {
   let signedIn = false;
   try { signedIn = !!(await getServerSession(authOptions))?.user; } catch { signedIn = false; }
-  return <AdventureLoader signedIn={signedIn} />;
+  // STORY CLOUD SAVE (owner 2026-12-03): the server switch, read per request (off: the save stays on the device, as before)
+  return <AdventureLoader signedIn={signedIn} cloudSave={isAdventureCloudSaveEnabled()} />;
 }

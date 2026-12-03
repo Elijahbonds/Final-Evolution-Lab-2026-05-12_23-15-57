@@ -763,3 +763,20 @@ the 3v3 trim, which lane trim-meshes does in the hoops 3v3 scene files.
   release as shipped (planters on, `perf.thinLodProps` 1), on the profile the other rows use, and raises `drawCalls` to the measured
   worst frame with no headroom (the 2026-12-01 adventure-story precedent: the smallest raise that fits). Only a budget the new
   measurement exceeds is raised; none is lowered.
+
+## 2026-12-03 — owner 2026-12-03: story cloud save
+
+- **The card** (chat, multiple choice): "Story progress only lives on one device today. Carrying it across devices for signed-in
+  adults needs a new database table (AdventureSave). Add it?" → **"Yes, add it."**
+- **The terms the owner agreed to:** build and test it locally first; the live database change happens only when the owner runs
+  it, from copy-paste steps (`docs/CLOUD-SAVE-OWNER-STEPS.md`); teens keep device-only saves.
+- **Built on `lane/cloud-save`** behind `ADVENTURE_CLOUD_SAVE_ENABLED` (default off: `/api/adventure/save` is a 404 and the story
+  keeps its save on the device, as before). Signed-in verified adults only (User.dobYear from the database, the strict rule);
+  teens, an unknown age and guests stay device-only, refused by the server before the table is read.
+- **Finding, flagged:** the `AdventureSave` table was not new. It has been in `prisma/schema.prisma` and the committed client since
+  2026-10-07 (`prisma/pending/2026-10-07-adventure-save.sql`; the schema comment says the owner applied it on 2026-10-06). The lane
+  used it as it is: **no schema change, no `public/_prisma` regeneration**; `updatedAt` is the revision for conflicts. The owner's
+  steps check production read-only and apply the existing file only if it is missing.
+- **Defaults taken (reversible, flagged):** a real conflict goes to the furthest story progress (an exact tie to the later save),
+  without asking; the device's replaced copy is kept on that device. The privacy-policy line for story saves on the account is
+  the owner's (no policy text was written).
