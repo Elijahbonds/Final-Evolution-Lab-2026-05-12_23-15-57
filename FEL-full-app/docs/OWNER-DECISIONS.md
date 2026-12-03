@@ -867,3 +867,13 @@ rival art is proposed for a later chapter. Both are proposals on the cards, not 
   was raised or lowered; the old budgets were set in the old unit, so the guard holds them frozen (they may shrink, never grow) until
   the owner chooses to re-derive them from the people counts. `assumption:` a baked crowd is not a "body" (its skeleton is folded away
   and never animated; its cost shows in draws, meshes and texture MB).
+
+## owner 2026-12-03: the phone budget cards (relayed by the coordinator)
+
+- **3-Point over its phone limits when sideways** (card, 03:00 UTC): "Trim it back under the limits." 3-Point's worst phone frame
+  sideways was 137 active meshes and 317 draws against the `threepoint` row's 93 and 264 (upright 79 and 219, inside). Lane
+  trim-threepoint trims it with no visible change and no gameplay change; the budget is not raised. What was trimmed, the pixel
+  proof and what is left are in `docs/FEEL-PANEL.md` (trim-threepoint); the switch is `perf.threePointTrim` (1, new; 0 = as before).
+  Result (trim-threepoint, measured): draws back under the row both ways up (worst 153 upright, 247 sideways, against 264); active
+  meshes upright 75 (inside), **sideways 113, still over its 93**: what is left cannot be batched without changing pixels or a guarded
+  shared path (the FEEL-PANEL section names the next steps and their size). The budget was not raised; the owner decides the rest.
