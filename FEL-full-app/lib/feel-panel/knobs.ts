@@ -1730,6 +1730,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/basketballTree.ts ANIM_HOLD_LAST_ON',
     hint: 'On: the jumpshot freezes on its last frame while the shot lasts, instead of wrapping.',
   },
+  // PASS-2 (Dec 2 gameplay audit, "plant the feet"): footGlide's stop plant, default OFF — off is footGlide exactly as before.
+  {
+    id: 'anim.stopPlant', label: 'Feet: plant through a stop on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footGlide.ts STOP_PLANT_ON',
+    hint: 'On: through a stop one foot stays on the floor. A held foot waits for the other to come down before it steps, and a foot that creeps while the body brakes is held where it stood. Off: footGlide as before.',
+  },
   // VENUE-SMOOTH-1 (2026-10-30): forge rivals on each crowd stand's front row, the Meshy bodies behind. Default OFF (PM).
   {
     id: 'crowd.forgeFront', label: 'Forge rivals in the crowd front row on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
