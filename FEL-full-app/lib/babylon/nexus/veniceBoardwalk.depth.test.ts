@@ -21,7 +21,7 @@ describe('venue.propFootprints', () => {
 
 describe('venue.veniceTrunkShadows', () => {
   it('off: exactly the rule before — hero palms whole, the near rows their trunk, the far rows nothing', () => {
-    expect(VENICE_TRUNK_SHADOWS).toBe(0);
+    expect(VENICE_TRUNK_SHADOWS).toBe(1);
     expect(FEEL_KNOB_BY_ID.get('venue.veniceTrunkShadows')?.def).toBe(VENICE_TRUNK_SHADOWS);
     for (const casts of ['whole', 'trunk', undefined] as const) for (const trunk of [true, false]) {
       const before = casts === 'whole' || (casts === 'trunk' && trunk);

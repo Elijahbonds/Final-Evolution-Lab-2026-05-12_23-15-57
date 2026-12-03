@@ -22,22 +22,25 @@ let ls: FakeStorage;
 beforeEach(() => { resetFeelForTests(); ls = new FakeStorage(); g.window = { localStorage: ls }; });
 afterEach(() => { resetFeelForTests(); delete g.window; });
 const knobOn = () => { ls.m.set(FEEL_STORAGE_KEY, JSON.stringify({ 'cam.dunkFraming': 1 })); setFeelUser(true); setFeelSession(feelSessionBlock('/play/dunk', '?playtest=1')); };
+const knobOff = () => { ls.m.set(FEEL_STORAGE_KEY, JSON.stringify({ 'cam.dunkFraming': 0 })); setFeelUser(true); setFeelSession(feelSessionBlock('/play/dunk', '?playtest=1')); };
 
 const RIM = { x: 0, y: RIM_HEIGHT_M, z: -10.3 };
 const PHONE = 390 / 844, DESKTOP = 16 / 9;
 
 describe('cam.dunkFraming OFF (the default): today\'s camera, exactly', () => {
-  it('defaults off; the repeated preset numbers are the contest preset\'s', () => {
-    expect(CAM_DUNK_FRAMING_ON).toBe(0); expect(dunkFramingOn()).toBe(false);
+  it('defaults on; the repeated preset numbers are the contest preset\'s', () => {
+    expect(CAM_DUNK_FRAMING_ON).toBe(1); expect(dunkFramingOn()).toBe(true);
     const c = FOLLOW_PRESETS.contest;
     expect([c.distance, c.height, c.pitchCapDeg]).toEqual([CONTEST_FOLLOW.distance, CONTEST_FOLLOW.height, CONTEST_FOLLOW.pitchCapDeg]);
     expect(SLAM_AIM_BETWEEN_H).toBeCloseTo((1.4 + RIM_HEIGHT_M) / 2, 9);
   });
   it('the rim cut is rim + (2.9, 1.15, 1.9), aim 1.5, on every screen', () => {
+    knobOff();
     for (const a of [PHONE, 1, DESKTOP]) expect(rimCutSpot(RIM, a)).toEqual({ at: { x: 2.9, y: 1.15, z: RIM.z + 1.9 }, aimH: 1.5 });
     expect([RIM_CUT_OFFSET.x, RIM_CUT_OFFSET.y, RIM_CUT_OFFSET.z, RIM_CUT_AIM_H]).toEqual([2.9, 1.15, 1.9, 1.5]);
   });
   it('no hoop keep-out and no run-up overlay', () => {
+    knobOff();
     const under = { x: 0.2, y: 1.2, z: DUNK_BACKBOARD_Z + 0.5 };
     expect(clearOfHoop(under, DUNK_BACKBOARD_Z)).toBe(under);
     expect(runUpTune({ runUp: true, speed: 0, aspect: PHONE })).toBeNull();
