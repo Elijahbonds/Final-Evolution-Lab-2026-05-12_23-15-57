@@ -250,3 +250,12 @@ export function isSellerAdultGateEnabled(env: NodeJS.ProcessEnv = process.env): 
  */
 export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStoreHurtOptinEnabled } from './coach-store/hurtOptinFlag';
 
+
+/**
+ * PASSION-6 (BUILD-TICKETS.md). Default OFF. The B2B Mirror demo request: /work-with-us/demo and POST /api/marketing/b2b-demo
+ * (lib/marketing/b2bDemo.ts), plus one entry card on /work-with-us. While this is unset the demo page and its route are 404s before any
+ * session, cookie or database read, and /work-with-us is exactly as it is today.
+ */
+export function isB2bMirrorDemoEnabled(): boolean {
+  return envOn('B2B_MIRROR_DEMO_ENABLED');
+}
