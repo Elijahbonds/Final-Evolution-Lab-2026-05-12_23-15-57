@@ -3012,6 +3012,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
   },
+  // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
+  {
+    id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',
+    source: 'lib/babylon/core/mqVenice/flags.ts MQ_VEN_P1_INPUT_LEDGER',
+    hint: 'P1 (fel.mq.venice.p1.inputLedger). On: every press on the dunk path is written down with what it did (taken, held for the slam window, refused with its words, already spent, or silent) for the probes and tests. Nothing changes in play. Never on in a staked, ranked or challenge run. Off: no ledger at all.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
