@@ -95,6 +95,8 @@ import { slamVariantOf, playSwitchBlocked, SLAM_VARIANTS, SLAM_VARIANTS_ON, SLAM
 import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, overRingDefers, type OverRingLeg } from '../core/DunkOverRing';   // DUNK-FLAGSHIP P11: the hand carries the ball over the ring (knob, off)
 import { feel } from '../../feel-panel/feel';
 import { rimCutSpot, clearOfHoop, runUpTune, tuneKey, dunkFramingOn } from '../core/dunkCamFraming';   // CAMERA TIP: cam.dunkFraming (default off)
+import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venice.p1.inputLedger (default off)
+import { InputLedger, exposeDunkLedger, type LedgerSnap } from '../core/mqVenice/inputLedger';   // MQ-VEN P1: the input ledger
 import { DUNK_BACKBOARD_Z } from '../visual/venuePropSets';
 import { DunkFlight, DunkSpin, SPIN_720, SPIN_720_UPGRADE_BY, type SpinRecord, runwayTrickFor, cueOf, cueVerdict, cueFireAt, cueLastAt, CUE_BEAT_LABEL, SPIN_RESOLVE_T, runwayTeachLine, CATCH_DIFFICULTY, DUNK_TRICK_ID_BY_CLIP, type RunwayTrick, type DunkTrick } from '../core/DunkSystem';
 import { paneLobVelocity, lobVelocity, lobFlightTime, runTimeToLine, runTimeToLineGather, type GatherStride, canCatch, LOB_CATCH_CLIP_T, glassLobVelocity, bounceLobVelocity, bounceLobMinTime, bounceOntoVelocity, rimRing, FLOOR_E, FLOOR_FRICTION, GLASS_E_N, GLASS_E_T, type V3 } from '../core/DunkLob';
@@ -1037,12 +1039,18 @@ export const DunkMode: ModeDefinition = (() => {
   let bannerSeq = 0;
   function flash(ctx: ModeContext, text: string, ms = 0): void {
     const id = ++bannerSeq;
+    if (mqVenP1On()) mqL().answered(text);   // MQ-VEN P1
     ctx.setHud({ banner: text });
     if (ms > 0) setTimeout(() => { if (id === bannerSeq) ctx.setHud({ banner: '' }); }, ms);
   }
   function clearBanner(ctx: ModeContext): void { bannerSeq++; ctx.setHud({ banner: '' }); }
   /** A press that cannot do what it asked says why — never a silent nothing. */
-  function refuse(ctx: ModeContext, why: string): void { SoundKit.play('uiTick', { pitch: 0.6, volume: 0.35 }); flash(ctx, why, 700); }
+  function refuse(ctx: ModeContext, why: string): void { if (mqVenP1On()) mqL().refused(why); SoundKit.play('uiTick', { pitch: 0.6, volume: 0.35 }); flash(ctx, why, 700); }
+  // MQ-VEN P1 (fel.mq.venice.p1.inputLedger, default OFF): every dunk-path press gets one verdict (core/mqVenice/inputLedger.ts). The ledger
+  // is made on first use, so with the switch off there is none; every call to it in this file sits behind mqVenP1On().
+  let mqLedger: InputLedger | null = null;
+  const mqL = (): InputLedger => (mqLedger ??= exposeDunkLedger(new InputLedger(), typeof window !== 'undefined' ? window : null, process.env.NODE_ENV));
+  const mqSnap = (): LedgerSnap => ({ phase, clip: clipTime, turn, ai: aiFeeding, latch: slamLatch.committed, cutting, hold: revealHold, style, prop, practice, armed: armedAir?.id ?? null, tricks: trickLabels.length, runway: runwayLabels.length, beat: runwayBeat?.id ?? null, glass: glassArmed, taps: styleTaps, celeb: celebPick, pump: pumpUsed, curve: curveSide, queued: launchQueued, dbl: doubleLaunched, swung: boardSwung, ran: boardRan, sky: skyTapped, dubble: dubbleAir?.id ?? null });
   /** This attempt's named tricks, runway first — the flash, the make and the miss all read the same name. */
   const namedTricks = (): string => [...runwayLabels, ...trickLabels].join(' → ');
   /** The takeoff line for this attempt: the plain runway's gather line, or the obstacle's own (a car is a long jump). */
@@ -1682,6 +1690,7 @@ export const DunkMode: ModeDefinition = (() => {
     onInput(ctx: ModeContext, e: FelInput) {
       SoundKit.unlock();
       slamEcho.see();   // HOTFIX (2026-09-24): a new input — first, before anything in here can launch
+      if (mqVenP1On()) mqL().see(e, mqSnap(), performance.now());   // MQ-VEN P1: the press's ledger line opens here
       // dunk-next phase 5: the highlights reel and the cut are the broadcast's — A or B goes straight to the cut, nothing else is read
       if (phase === 'fieldCut') { if (e.t === 'button' && e.pressed && (e.btn === 'A' || e.btn === 'B')) finishCut(ctx); return; }
       // IMPROVE (2026-10-06): THE PAD SKIPS THE CUT, AND HURRIES THE JUDGES. The triple cut listened only for a tap or Space, so a pad or a
@@ -1881,6 +1890,7 @@ export const DunkMode: ModeDefinition = (() => {
       // with the buttons, so a direction held from the run-up was never seen); a trick button tapped BEFORE the rise waits
       // for the rise and fires there — the trick the player asked for, at the beat it belongs to.
       if (phase === 'cinematic' && e.t === 'dpad' && e.pressed) flight.recognizer.feed(e);
+      if (mqVenP1On() && phase === 'cinematic' && e.t === 'dpad' && e.pressed) mqL().take('trick-direction');   // MQ-VEN P1
       // DUNK-BIOMECH: every trick has a cue window — early = ARMED (fires on its beat), late = refused with a banner
       if (phase === 'cinematic' && e.t === 'button' && e.pressed && (e.btn === 'B' || e.btn === 'X' || e.btn === 'Y') && qteWindowOpen && !qteHit) {
         // not the slam button, thrown after the jam's beat opened: say so rather than swallowing it
@@ -1902,6 +1912,7 @@ export const DunkMode: ModeDefinition = (() => {
       //   'space' — the Space coming up (tagged by InputBus) before the SLAM read is up: the run key, not an air press at all. Once
       //     the read is up (slamCueOn: the buffer's reach through the window) letting go of Space IS a slam press, as it always was.
       const echoA = phase === 'cinematic' ? slamEcho.of(e, performance.now(), slamCueOn) : null;
+      if (mqVenP1On() && echoA) mqL().echo(echoA);   // MQ-VEN P1: the take-off's own A is spent, not silent
       if (echoA === 'space') console.info(`[DUNK-SLAM] the Space release's own A @${clipTime.toFixed(2)} — the run key, not the slam`);
       if (phase === 'cinematic' && e.t === 'button' && e.pressed && (e.btn === 'A' || e.btn === 'B' || e.btn === 'X' || e.btn === 'Y') && !qteWindowOpen && echoA !== 'space') airButton(ctx, e, echoA !== null);   // X reads in the air
       // THE SKY TIER (owner, 2026-09-18): R1 in the air is the tap off whatever hangs over the lane — a second lift and the drop into
@@ -1962,8 +1973,10 @@ export const DunkMode: ModeDefinition = (() => {
       if (e.t === 'trigger' && e.side === 'L') {
         const now = e.value > 0.5;
         if (now !== gatherHeld) {
+          if (mqVenP1On()) mqL().gather(now, mqSnap(), performance.now(), e.src ?? 'pad');   // MQ-VEN P1
           gatherHeld = now;
           if (phase === 'charge' || phase === 'approach') {
+            if (mqVenP1On()) mqL().take('gather-call');   // MQ-VEN P1
             const tell = takeoffTell(runUpPeak, gatherHeld);
             if (tell !== gatherTold) { gatherTold = tell; ctx.setHud({ hint: tell }); }
           } else if (now) refuse(ctx, phase === 'cinematic' ? 'THE FEET HAVE LEFT THE FLOOR' : 'GATHER ON THE RUN');
@@ -1978,6 +1991,7 @@ export const DunkMode: ModeDefinition = (() => {
         // pad's exactly.
         if (e.src !== 'body') handRT = e.value;
         const rt = Math.max(handRT, bodyRT);
+        if (mqVenP1On()) mqL().run(rt, mqSnap(), performance.now(), e.src ?? 'pad');   // MQ-VEN P1: RUN down / up
         // MECHANICS PASS (2026-09-15): RUN (RT) was silent 6 of 6 when held outside the runway — through the judges, the
         // replay, the rival's turn. The first press of a hold is answered with what the contest is doing.
         if (rt > 0.5 && !runPressWas && phase !== 'approach' && phase !== 'charge' && phase !== 'cinematic' && !(phase === 'judging' && runBackAt >= 0)) {
@@ -2005,6 +2019,7 @@ export const DunkMode: ModeDefinition = (() => {
 
     update(ctx: ModeContext, dt: number) {
       if (contestDefer.tick(dunkQuiet())) startContestSet(ctx);   // RUNUP-STALL-1: the set asked for mid-dunk starts on the first quiet beat
+      if (mqVenP1On()) mqL().frame(mqSnap(), dt, performance.now(), phase === 'cinematic' ? player.root.position.y - launchY0 : 0);   // MQ-VEN P1
       // A RUN HELD THROUGH THE WAIT STILL COUNTS (2026-09-19). The run started on a trigger EVENT inside the approach,
       // so a finger already down when the runway opened — held through the judges' card and the rival's turn, which is
       // exactly what a player does between attempts — produced no event and no run: the attempt launched off a walk
@@ -2219,6 +2234,7 @@ export const DunkMode: ModeDefinition = (() => {
         const line = gatherLine();
         if (player.root.position.z <= line) {
           player.root.position.z = line;
+          if (mqVenP1On() && !runwayBeat) mqL().autoWhy('gather-line');   // MQ-VEN P1
           if (runwayBeat) launchQueued = true;   // the beat lands first (the hop's crouch IS the takeoff pose)
           else launchDunk(ctx);
         }
@@ -3102,6 +3118,7 @@ export const DunkMode: ModeDefinition = (() => {
     // single loudest complaint in the review: three attempts out of six scored nothing and explained nothing.
     slamTiming = slamReadout(at, center, qteAccuracy, half);
     beatSlam = slamTiming.zone; pushBeats(ctx);   // dunk-next: the fourth beat, on the strip
+    if (mqVenP1On()) mqL().slam(at, slamTiming.zone);   // MQ-VEN P1
     if (early > 0) console.info(`[DUNK-SLAM] buffered press @${at.toFixed(2)} fired at the window (${(early * 1000).toFixed(0)} ms early, execution ${qteAccuracy.toFixed(2)})`);
     // every accepted press, on the record (CLOTHING-SOFT-RESIDUAL R2): the probe names its frames by THIS, not by hope
     console.info(`[DUNK-SLAM] press @${at.toFixed(2)} · window ${openAt.toFixed(2)}–${(center + half).toFixed(2)} centre ${center.toFixed(2)} · ${slamTiming.zone} ${Math.round((at - center) * 1000)} ms · execution ${qteAccuracy.toFixed(2)} · ${qteHit ? 'CLEAN' : 'IRON'}`);
@@ -3127,6 +3144,7 @@ export const DunkMode: ModeDefinition = (() => {
     if (takeoffEcho) { console.info(`[DUNK-SLAM] the take-off's own A @${clipTime.toFixed(2)} — not the slam`); return; }
     if (slamLatch.press(clipTime, false) === 'spent') { console.info(`[DUNK-SLAM] a second press @${clipTime.toFixed(2)} ignored — the first press decides`); return; }
     slamSeen = true;   // (DUNK-NO-PRESS-MISS: the flight's next frame takes "Press to flush" down for it)
+    if (mqVenP1On()) mqL().buffered(clipTime);   // MQ-VEN P1
     console.info(`[DUNK-SLAM] buffered @${clipTime.toFixed(2)} (window opens @${(EASTBAY_TIMING.extend - slamWindowBase() * (1 - styleTaps * 0.25) * flight.slamWindowScale / 2).toFixed(2)})`);
   }
 
@@ -3162,12 +3180,14 @@ export const DunkMode: ModeDefinition = (() => {
         refuse(ctx, 'TOO LATE FOR THE 720 — THROW THE 360 AGAIN EARLIER IN THE TURN');
         return;
       }
+      if (mqVenP1On() && airTrick?.trick.id === 'spin720') mqL().spent('two-turns-a-flight');   // MQ-VEN P1
       if (airTrick?.trick.id === 'spin720') return;   // two turns is the whole flight's worth
     }
     // a second whole-body turn cannot start on top of one still turning (it restarted the yaw layer: a visible snap)
     if (!isA && cueOf(trick).facing === 'spinThrough' && spin.active && (spin.record.turns !== 0)) { refuse(ctx, 'ONE TURN AT A TIME — LET IT LAND'); return; }
     const v = cueVerdict(trick, clipTime), cue = cueOf(trick);
     if (v === 'early') {
+      if (mqVenP1On() && armedAir) mqL().spent('one-cue-armed');   // MQ-VEN P1
       if (armedAir) return;   // one cue armed at a time — the first press is the one that fires
       if (takeoffEcho || e.t !== 'button' || !e.pressed) return;   // HOOPS-TO-75: only a deliberate press arms a trick — not the take-off echo or a held stick
       armedAir = trick;
@@ -3449,6 +3469,7 @@ export const DunkMode: ModeDefinition = (() => {
     playClip(launchClip(), { speedRatio: 1, onEnd: () => { if (phase === 'cinematic') { const c = carryClip(); console.info(`[HANDS] launch → ${c}`); playAir(c, carryRateToResolve(c), CARRY_FLOW_FADE_SEC); } } });
     // HOTFIX (2026-09-24): stamped LAST, once the launch's own work is done — a first launch that hitches (clips, the lob re-aim)
     // must not age the echo of an A pressed in the same frame as the take-off
+    if (mqVenP1On()) mqL().launch(cause, performance.now());   // MQ-VEN P1: LaunchCause
     slamEcho.launched(performance.now(), cause);
   }
 
@@ -3920,6 +3941,7 @@ export const DunkMode: ModeDefinition = (() => {
   function beginRun(ctx: ModeContext): void {
     if (phase !== 'approach') return;
     if (preloadHold) { refuse(ctx, 'THE CONTEST IS GETTING READY'); return; }   // RUNUP-STALL-2 (a): knob on, dunk 1 waits for the preload
+    if (mqVenP1On()) mqL().take('run');   // MQ-VEN P1
     flushPropSetup(ctx);   // IMPROVE (2026-10-06): a pick still settling is built now (it starts rolling when it lands: setupProp)
     setPhase('charge');
     obstacle?.start();   // a rolling prop comes when you commit to the run (owner, 2026-09-16)
@@ -4282,6 +4304,7 @@ export const DunkMode: ModeDefinition = (() => {
     if (phase === 'charge' || phase === 'approach') {
       // a beat that ends a stride from the line takes off out of its last pose — two frames of run loop and a launch over a
       // fade still in flight popped the hand 0.36 m on the keyboard's cartwheel (its beat ends ~0.9 m out at a 6 m/s start)
+      if (mqVenP1On()) mqL().autoWhy('beat-end');   // MQ-VEN P1
       if (launchQueued || (phase === 'charge' && player.root.position.z <= gatherLine() + LAUNCH_OUT_OF_BEAT_M)) launchDunk(ctx0!);
       else { playClip(phase === 'charge' ? runLoop() : SPORT_CLIP.idle, { loop: true }); setWin('run'); }
     }
