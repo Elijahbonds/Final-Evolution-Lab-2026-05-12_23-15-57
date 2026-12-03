@@ -855,3 +855,15 @@ The standing lines hold:
 
 `assumption:` (lane/story-calls) the shadow rival is drawn from the player's own look, so it needs no new model, and the red-and-white
 rival art is proposed for a later chapter. Both are proposals on the cards, not decisions.
+
+## owner 2026-12-03: the skinned-bodies counter (card, 03:00 UTC; relayed by the coordinator)
+
+- **Hub "skinned bodies" counter reads 8 for one player:** "Fix the counter to count people." Carried out on `lane/skinned-count`.
+  The `skinnedBodies` number of `lib/babylon/config/mobileBudget.json` now counts people (`lib/babylon/core/skinnedBodies.ts`, used by
+  every rig that measures it and by the Studio's budget meter): the skeletons that share one body's bones are one body, so a player's
+  eyes, body and hair, shoes, shorts and top (each on its own copy of the rig) count once, and a baked crowd (thin-instanced watchers
+  drawn from an animation texture) is not counted as bodies. On the same frames the hub reads 1 (the old counter read 8: the player's 5
+  skeletons plus 3 baked watcher figures). The in-game perf guard and governor were not touched: they never counted bodies. No budget
+  was raised or lowered; the old budgets were set in the old unit, so the guard holds them frozen (they may shrink, never grow) until
+  the owner chooses to re-derive them from the people counts. `assumption:` a baked crowd is not a "body" (its skeleton is folded away
+  and never animated; its cost shows in draws, meshes and texture MB).

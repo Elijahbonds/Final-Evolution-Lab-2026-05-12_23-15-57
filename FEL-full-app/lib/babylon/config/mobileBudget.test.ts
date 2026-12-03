@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkTable, budgetFor, type BudgetTable } from '../../../scripts/mobile-budget-tests';
+import { checkTable, budgetFor, SKELETON_ERA_BODY_BUDGETS, type BudgetTable } from '../../../scripts/mobile-budget-tests';
 
 const CEIL = { drawCalls: 600, activeMeshes: 400, skinnedBodies: 16, textureMb: 256, particles: 1500 };
 const row = (m: Partial<typeof CEIL>, b?: Partial<typeof CEIL>) => {
@@ -43,5 +43,22 @@ describe('mobile budget rules', () => {
   });
   it('an unmeasured table fails', () => {
     expect(checkTable({ ...table({ a: row({}) }), measuredAt: null }).fail.join()).toMatch(/measuredAt/);
+  });
+  // lane/skinned-count (owner 2026-12-03): bodies are counted as people now; a skinnedBodies budget set while they were counted as
+  // skeleton objects is frozen at its old value — accepted over a people count, never raised past it, and only for skinnedBodies
+  it('a skeleton-era body budget is frozen: it may stand over a people count, never grow', () => {
+    expect(SKELETON_ERA_BODY_BUDGETS.onevone).toBe(15);
+    const people = row({ skinnedBodies: 4 }, { skinnedBodies: 15 });   // onevone re-measured in people, its old budget kept
+    expect(checkTable(table({ onevone: people })).fail).toEqual([]);
+    expect(checkTable(table({ onevone: row({ skinnedBodies: 4 }, { skinnedBodies: 16 }) })).fail.join()).toMatch(/onevone\.skinnedBodies: budget 16 .* not a raise/);
+    // a row with no frozen entry takes the ordinary rule
+    expect(checkTable(table({ a: row({ skinnedBodies: 4 }, { skinnedBodies: 15 }) })).fail.join()).toMatch(/a\.skinnedBodies: budget 15 .* not a raise/);
+    // and the freeze covers skinnedBodies only
+    expect(checkTable(table({ onevone: row({ skinnedBodies: 4, drawCalls: 50 }, { skinnedBodies: 15, drawCalls: 15 * 50 }) })).fail.join()).toMatch(/onevone\.drawCalls: budget/);
+    // a skeleton-era budget frozen over the ceiling (karate's 22) stands over a people count under it, and no higher
+    expect(checkTable(table({ karate: row({ skinnedBodies: 14 }, { skinnedBodies: 22 }) })).fail).toEqual([]);
+    expect(checkTable(table({ karate: row({ skinnedBodies: 14 }, { skinnedBodies: 23 }) })).fail.join()).toMatch(/karate\.skinnedBodies: budget 23 carries the mode past the phone ceiling/);
+    // the measurement still has to fit under it
+    expect(checkTable(table({ onevone: row({ skinnedBodies: 16 }, { skinnedBodies: 15 }) })).fail.join()).toMatch(/onevone\.skinnedBodies: measured 16 is over its budget 15/);
   });
 });
