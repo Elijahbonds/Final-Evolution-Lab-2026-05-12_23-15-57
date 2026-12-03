@@ -81,6 +81,12 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'no-referrer' },
       ],
     })),
+    // PASSION-7 (Cyber F1, review 12a3cd02): the coach fee card is read per viewer (session, age cookie), so no cache keeps a copy of
+    // it, the 404 it sends while COACH_FEE_CARD_ENABLED is off included. Rule 0 above is untouched (lib/build-config.test.ts pins it).
+    {
+      source: '/coach/business/fees',
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    },
     ];
   },
   // HOTFIX (2026-09-24): the Abacus platform's error reporter is gone. With NEXT_OUTPUT_MODE=standalone this hook

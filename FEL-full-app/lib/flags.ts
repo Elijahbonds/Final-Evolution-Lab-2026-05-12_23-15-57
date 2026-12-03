@@ -250,3 +250,12 @@ export function isSellerAdultGateEnabled(env: NodeJS.ProcessEnv = process.env): 
  */
 export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStoreHurtOptinEnabled } from './coach-store/hurtOptinFlag';
 
+
+/**
+ * PASSION-7 (BUILD-TICKETS.md). Default OFF. The published coach fee card at /coach/business/fees (lib/coach-business/feeCard.ts),
+ * plus a link to it from the coach business page and the coach settings page. While this is unset the card is a 404 before any session
+ * or database read and both links are absent. The card publishes the existing fee policy; it changes no rate and enables no checkout.
+ */
+export function isCoachFeeCardEnabled(): boolean {
+  return envOn('COACH_FEE_CARD_ENABLED');
+}
