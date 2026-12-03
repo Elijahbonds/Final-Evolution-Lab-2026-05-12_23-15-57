@@ -8,6 +8,8 @@ import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { MODE_INFO } from '@/lib/game-data';
 import { DEFAULT_FIRST_GAME, pathFor, welcomeHref } from '@/lib/onboarding/firstRun';
 import { firstPlaybookCard } from '@/lib/onboarding/welcomeData';
+import { COACH_SETUP_HREF } from '@/lib/onboarding/coachSetup';
+import { isCoachSetupEnabled } from '@/lib/flags';
 import { FirstWin } from '@/components/onboarding/first-win';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +35,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: { pa
         card={firstPlaybookCard()}
         gameHref={MODE_INFO[DEFAULT_FIRST_GAME]?.href ?? '/play'}
         gameName={MODE_INFO[DEFAULT_FIRST_GAME]?.name ?? 'the dunk contest'}
+        coachSetupHref={adult && isCoachSetupEnabled() ? COACH_SETUP_HREF : null}
       />
     </div>
   );

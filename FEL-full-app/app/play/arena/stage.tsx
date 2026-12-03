@@ -11,41 +11,17 @@ import { Eye, EyeOff } from 'lucide-react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { ARENA_MODE_ID } from '@/lib/babylon/modes/PhysicsArenaMode';
-import { ARENA_3PT_MODE_ID } from '@/lib/babylon/modes/PhysicsArena3ptMode';
-import { ARENA_3V3_MODE_ID } from '@/lib/babylon/modes/PhysicsArena3v3Mode';
-import { ARENA_SOCCER_MODE_ID } from '@/lib/babylon/modes/PhysicsArenaSoccerMode';
 import { ARENA_SOCCER_3V3_MODE_ID } from '@/lib/babylon/modes/PhysicsArenaSoccer3v3Mode';
-import { ARENA_HREF, arenaSoccer3v3On, arenaSoccerOn, physicsHoopsOn, povOn, SHIPPED_ONEVONE_HREF, xpOn } from '@/lib/babylon/arena/arenaConfig';
-import { ARENA_SESSION_KEY, finishArenaRun, startArenaRun } from '@/lib/babylon/arena/arenaRun';
+import { ARENA_HREF, physicsHoopsOn, povOn, SHIPPED_ONEVONE_HREF, xpOn } from '@/lib/babylon/arena/arenaConfig';
+import { finishArenaRun, startArenaRun } from '@/lib/babylon/arena/arenaRun';
+// the tabs (?sport=), the mode each mounts and its session key (PASS-3: moved to lib so they are tested; arena.soccer3v3Tab)
+import { arenaSessionKeyOf, played, shownSports, sportOf, type ArenaSport } from '@/lib/babylon/arena/arenaSports';
 import type { FinishDeps } from '@/lib/sessions/finishOutbox';
 
 /** The shell's own finish transport (game-shell.tsx FINISH_DEPS): the outbox in this browser, retries on a timer. */
 const FINISH_DEPS: FinishDeps = { fetch: (url, init) => fetch(url, init), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
 const finishStore = (): Storage | null => { try { return window.localStorage; } catch { return null; } };
 const queryFlag = (k: string): boolean => { try { return new URLSearchParams(window.location.search).get(k) === '1'; } catch { return false; } };
-
-/** The arena's sports so far (docs/PHYSICS-ARENA-PLAN.md §5): `?sport=` picks one. */
-const SPORTS = [
-  { id: 'hoops', mode: ARENA_MODE_ID, label: '1v1', keys: 'Move WASD · Sprint Shift · Shoot hold L, let go at the top · Jump J · Pass K · Reach I · Cross Q · View C' },
-  { id: 'threes', mode: ARENA_3V3_MODE_ID, label: '3v3', keys: 'Move WASD · Sprint Shift · Shoot hold L · Jump J · Pass K (toward the stick) · Call for it / reach I · Cross Q · View C' },
-  // look pass (LOOK-PASS-AUDIT finding 12 c): "3-Point" wrapped to two lines on an upright phone; there it reads "3PT"
-  { id: 'threepoint', mode: ARENA_3PT_MODE_ID, label: '3-Point', short: '3PT', keys: 'Shoot hold L (or J), let go at the top of the jump · View C' },
-  // plan §9 (arena.soccer): soccer 1v1 in the cage
-  // (the keys: J is A, the pass; K is B and I is Y, both the tackle: InputBus KEYMAP)
-  { id: 'soccer', mode: ARENA_SOCCER_MODE_ID, label: 'Soccer', keys: 'Move WASD · Sprint Shift · Shoot hold L, let go to strike · Pass hold J · Tackle K · Curl: the stick across the aim · View C' },
-] as const;
-/** plan §9 slice 2 (arena.soccer3v3): the Soccer tab plays 3v3 with keepers. Its games are not posted yet (its XP is a later step). */
-const SOCCER_3V3 = { mode: ARENA_SOCCER_3V3_MODE_ID, keys: 'Move WASD · Sprint Shift · Shoot hold L · Pass hold J (toward the stick) · Tackle K · Call for it I · Switch player Q · View C' };
-/** The mode a sport mounts, and its key line. */
-const played = (x: (typeof SPORTS)[number]): { mode: string; keys: string } => (x.id === 'soccer' && arenaSoccer3v3On() ? SOCCER_3V3 : x);
-/** The tabs on show: soccer only with arena.soccer. */
-const shownSports = () => SPORTS.filter((x) => x.id !== 'soccer' || arenaSoccerOn());
-function sportOf(search: string): (typeof SPORTS)[number] {
-  let id = 'hoops';
-  try { id = new URLSearchParams(search).get('sport') ?? 'hoops'; } catch { /* hoops */ }
-  return shownSports().find((x) => x.id === id) ?? SPORTS[0];
-}
 
 export function ArenaStage({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
@@ -56,7 +32,7 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
   const [touch, setTouch] = useState(false);
   const [hud, setHud] = useState<Record<string, HudValue>>({});
   const [pov, setPov] = useState(false);
-  const [sport, setSport] = useState<(typeof SPORTS)[number] | null>(null);
+  const [sport, setSport] = useState<ArenaSport | null>(null);
   // XP and progress (owner 2026-11-24): what the server paid for the last game, shown for a moment
   const [xpNote, setXpNote] = useState<string | null>(null);
   useEffect(() => { setSport(sportOf(window.location.search)); }, []);
@@ -81,8 +57,8 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
     let disposed = false;
     // each game is one server run: started as play begins, finished (and the next one started) when the game ends. Signed out or
     // with arena.xpOn 0, nothing is posted (a practice court).
-    const key = ARENA_SESSION_KEY[sport.id];
-    const posting = signedIn && xpOn() && played(sport).mode !== ARENA_SOCCER_3V3_MODE_ID;
+    const key = arenaSessionKeyOf(sport);
+    const posting = key !== null && signedIn && xpOn() && played(sport).mode !== ARENA_SOCCER_3V3_MODE_ID;
     const runOpts = { agent: queryFlag('agent'), playtest: queryFlag('playtest') };
     let run: Promise<string | null> | null = null;
     runMode(def, {
@@ -94,14 +70,14 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
         if (p === 'error') setErr(String(d));
         // a practice court: straight in (next tick: the harness takes a press only once it is in 'ready')
         if (p === 'ready') setTimeout(() => { if (!disposed) { bus.emit({ t: 'button', btn: 'START', pressed: true }); bus.emit({ t: 'button', btn: 'START', pressed: false }); } }, 50);
-        if (p === 'ready' && posting && !run) run = startArenaRun(key, runOpts);
+        if (p === 'ready' && posting && key && !run) run = startArenaRun(key, runOpts);
       },
       onHud: (u) => { if (!disposed) setHud((h) => ({ ...h, ...u })); },
       guest: !signedIn,
       resultSink: async () => {},   // the arena never ends a session: each game is a card (below), and play goes on
       // a finished game: its run is finished with the game's play log (the server rebuilds the score), the next game's run starts
       cardSink: async (res) => {
-        if (!posting || disposed) return;
+        if (!posting || !key || disposed) return;
         const started = run;
         run = startArenaRun(key, runOpts);
         const runId = started ? await started : null;
