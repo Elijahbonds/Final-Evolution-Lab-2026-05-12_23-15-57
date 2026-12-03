@@ -250,3 +250,12 @@ export function isSellerAdultGateEnabled(env: NodeJS.ProcessEnv = process.env): 
  */
 export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStoreHurtOptinEnabled } from './coach-store/hurtOptinFlag';
 
+
+/**
+ * PASSION-5 (BUILD-TICKETS.md). Default OFF. One free first-win step at /welcome/first-win after the movement check
+ * (lib/onboarding/mirrorFirstWin.ts). While this is unset the page is a 404 before any session or database read, and nothing
+ * else changes: the welcome page, the first-win picker and the coach alerts do not read it.
+ */
+export function isCoachFirstWinEnabled(): boolean {
+  return envOn('COACH_FIRST_WIN_ENABLED');
+}
