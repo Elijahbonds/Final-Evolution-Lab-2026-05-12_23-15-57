@@ -119,7 +119,7 @@ scripts/pending-sql/cli.ts plan`, then `apply`, against production (the owner's 
 | Readiness check-in | `2026-10-25-coach-readiness.sql` |
 | Sending sets to your coach (form review) | `2026-10-24-coach-form-review.sql` |
 | Library review decisions | `2026-10-25-exercise-library.sql` |
-| Adventure server save (`ADVENTURE_SERVER_SAVE_ENABLED`) | `2026-10-07-adventure-save.sql` |
+| Adventure server save (`ADVENTURE_CLOUD_SAVE_ENABLED`, the story cloud save, `docs/CLOUD-SAVE-OWNER-STEPS.md`; on `lane/cloud-save`) | `2026-10-07-adventure-save.sql` (already applied, per the schema comment; step 2 there checks) |
 | Studio account save (`STUDIO_CLOUD_SAVE_ENABLED`, on `lane/studio-save`) | its own SQL, in the owner's deploy session (owner 2026-10-17 Q8) |
 
 ### 3.5 Explicit owner decisions to keep it off

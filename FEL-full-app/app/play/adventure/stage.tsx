@@ -19,7 +19,10 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { buttonMap } from '@/lib/creator/cardSlot';
 import { CONTROLS_SHEET } from '@/lib/babylon/adventure/host/inputMap';
-import { storyUi } from '@/lib/babylon/adventure/story/uiBridge';
+import { storyUi, type StoryWho } from '@/lib/babylon/adventure/story/uiBridge';
+// STORY CLOUD SAVE (owner 2026-12-03; docs/CLOUD-SAVE-OWNER-STEPS.md)
+import { verifiedAdultFromCloset } from '@/lib/babylon/adventure/save/policy';
+import { SAVE_WHERE_LINE, cloudUploader, fetchCloudApi, syncOnLoad, type SaveWhere } from '@/lib/babylon/adventure/save/cloudSync';
 import { loadStorySave, savePartnerPick, type PartnerPick } from '@/lib/babylon/adventure/story/party';
 import { partnerSlotChoices } from '@/lib/babylon/adventure/partner/identity';
 import { readLocalLook } from '@/lib/creator/localLook';
@@ -42,7 +45,7 @@ export const ADVENTURE_TITLE = 'The Adventure';
 
 type Gate = 'checking' | 'pick' | 'ready';
 
-export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
+export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn: boolean; cloudSave?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const mountedRef = useRef(false);
@@ -56,6 +59,8 @@ export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
   // lane/story: where the story stands on this device (the start screen), and the way out (Venice or Play)
   const [progress, setProgress] = useState<StoryProgress | null>(null);
   const [exit, setExit] = useState(() => storyExitFor(null));
+  // story cloud save: where the save is kept, shown only while the switch is on and someone is signed in (null: say nothing new)
+  const [saveWhere, setSaveWhere] = useState<SaveWhere | null>(null);
   useEffect(() => { try { setExit(storyExitFor(window.location.search)); } catch { /* Play */ } }, []);
   const ui = useSyncExternalStore(storyUi.subscribe, storyUi.getSnapshot, storyUi.getSnapshot);
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
@@ -73,7 +78,20 @@ export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
         try { const r = await fetch('/api/v1/closet', { cache: 'no-store' }); if (r.ok) closet = await r.json(); } catch { closet = null; }
       }
       if (off) return;
-      storyUi.who = { signedIn, closet };
+      // STORY CLOUD SAVE: with the switch on, a signed-in verified adult's device save is brought together with the account's
+      // copy BEFORE it is read below, and each later save is copied up. Anyone else, or the switch off: the server is not
+      // asked, and the save stays on the device as before.
+      let cloud: StoryWho['cloud'] = null;
+      if (signedIn && cloudSave) {
+        if (verifiedAdultFromCloset(closet) === true) {
+          const api = fetchCloudApi();
+          const synced = await syncOnLoad({ api, now: Date.now() });
+          if (off) return;
+          cloud = { push: cloudUploader({ api, account: synced.account, onStatus: (w) => setSaveWhere(w) }) };
+          setSaveWhere(synced.where);
+        } else setSaveWhere('device');
+      }
+      storyUi.who = { signedIn, closet, cloud };
       let local: { face?: unknown } | null = null;
       try { local = readLocalLook() as { face?: unknown } | null; } catch { local = null; }
       try { setSlots(partnerSlotChoices(closet as never, local)); } catch { setSlots([]); }
@@ -82,7 +100,7 @@ export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
       setGate(save.partner ? 'ready' : 'pick');
     })();
     return () => { off = true; };
-  }, [signedIn]);
+  }, [signedIn, cloudSave]);
 
   const pick = (p: PartnerPick) => {
     const { save } = loadStorySave(Date.now());
@@ -150,6 +168,9 @@ export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
         <StoryTitleCard kicker={ADVENTURE_TITLE.toUpperCase()} line={startTitle} title={progress?.chapterTitle ? shown(progress.chapterTitle) : null}
           ready={phase === 'ready'} word={startWord} back={back} err={err} onStart={start} controls={<Controls />} />
       )}
+      {gate === 'ready' && (phase === 'ready' || phase === 'loading') && titleCard && saveWhere && (
+        <p className="pointer-events-none absolute inset-x-0 bottom-3 z-50 text-center text-[12px] text-white/60" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
+      )}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
           <p className="text-[12px] tracking-[0.3em] text-white/50" data-testid="adventure-start-title">THE ADVENTURE · {startTitle}</p>
@@ -163,6 +184,7 @@ export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
             </button>
           </div>
           {err && <p className="text-red-400">{err}</p>}
+          {saveWhere && <p className="text-[12px] text-white/50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>}
         </div>
       )}
       {phase === 'paused' && (
@@ -183,7 +205,9 @@ export function AdventureStoryStage({ signedIn }: { signedIn: boolean }) {
             {back}
             <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">RESUME</button>
           </div>
-          <p className="text-[12px] text-white/50">Your progress is saved on this device at every step.</p>
+          {saveWhere
+            ? <p className="text-[12px] text-white/50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
+            : <p className="text-[12px] text-white/50">Your progress is saved on this device at every step.</p>}
         </div>
       )}
       {gate === 'ready' && playing && ui.ending && !ui.dialogue && (

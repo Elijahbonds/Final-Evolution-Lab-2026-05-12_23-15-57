@@ -5,6 +5,7 @@
  * a skip, the Mirror toggle, a rebind). One per page; the mode binds its commands on load and unbinds on dispose.
  */
 
+import type { AdventureSave } from '../contracts';
 import type { StoryChoice } from './format';
 import type { ChapterEnding } from './progress';
 
@@ -44,8 +45,9 @@ export interface StoryUiCommands {
   dismissEnding(): void;
 }
 
-/** Who is playing, for the save policy (the page reads the closet; the mode stores with it). */
-export interface StoryWho { signedIn: boolean; closet?: unknown }
+/** Who is playing, for the save policy (the page reads the closet; the mode stores with it). `cloud`: the story cloud save's
+ *  uploader, set by the page only with ADVENTURE_CLOUD_SAVE_ENABLED on and a verified adult playing (party.ts Who). */
+export interface StoryWho { signedIn: boolean; closet?: unknown; cloud?: { push(doc: AdventureSave): Promise<unknown> } | null }
 
 const EMPTY: StoryUiSnapshot = { live: false, dialogue: null, objective: null, chapterTitle: null, placeholderChapter: false, mirror: false, storyMode: 'chapter', ending: null };
 

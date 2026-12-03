@@ -97,7 +97,7 @@ Sizes: S ≤ 1 day, M 2–4 days, L a week or more. Order is the build order.
 | 10 | Chapter 1's 16 lines, its recap and "to be continued": the real words | **Owner** (or approve the drafts) | — | Waiting |
 | 11 | Chapters 2 onward (the autobiography: ADVENTURE-PLAN Phase E) | **Owner** sends the chapters; then code M per chapter (world pieces, encounters, beats) | L | Waiting on the owner |
 | 12 | Account XP and Lab Credits for a chapter | **Owner** decides the amounts (money); then code S | S | Waiting |
-| 13 | The save on the account, across devices | **Owner** approves the `AdventureSave` table (a database change); then code M | M | Waiting (stop rule: a new table is the owner's) |
+| 13 | The save on the account, across devices | **Owner** approves the `AdventureSave` table (a database change); then code M | M | **Built** on `lane/cloud-save` (owner 2026-12-03 "Yes, add it"), switch `ADVENTURE_CLOUD_SAVE_ENABLED` off; the table already existed; the owner's steps: `docs/CLOUD-SAVE-OWNER-STEPS.md` |
 | 14 | Creature and boss bodies (today: placeholder shapes); the 3D Art agent's Kaelor, gym and rival models | **Owner / art** (the Grok `.glb` files are not in the repo) | L | Waiting |
 | 15 | The story's worlds placed in Venice's zones (VENICE-HUB-PLAN V6: the hub's gates become Venice doors) | Code XL, needs names and art | XL | Later |
 | 16 | Retire The Nexus Initiative for good (delete or redirect `/story`) | **Owner** (a deletion) | S | Waiting |

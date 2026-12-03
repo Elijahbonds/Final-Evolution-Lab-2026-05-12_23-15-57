@@ -70,6 +70,17 @@ export function isArenaXpEnabled(): boolean {
   return envOn('ARENA_XP_ENABLED');
 }
 
+/**
+ * STORY CLOUD SAVE (owner 2026-12-03, "Yes, add it"; docs/CLOUD-SAVE-OWNER-STEPS.md): a signed-in VERIFIED ADULT's Adventure
+ * save copied to the account (the AdventureSave table), so the story follows them across devices. Default OFF: while
+ * ADVENTURE_CLOUD_SAVE_ENABLED is unset, GET and PUT /api/adventure/save are a 404 and the story page keeps the save on the
+ * device exactly as before. Teens, an unknown age and guests keep device-only saves whatever this says. Server only: the
+ * story page receives it from its server component, so there is no NEXT_PUBLIC twin.
+ */
+export function isAdventureCloudSaveEnabled(): boolean {
+  return envOn('ADVENTURE_CLOUD_SAVE_ENABLED');
+}
+
 /** Standard 403 body for a disabled feature. */
 export const FEATURE_DISABLED = { error: 'feature_disabled', message: 'This feature is not currently enabled.' } as const;
 
