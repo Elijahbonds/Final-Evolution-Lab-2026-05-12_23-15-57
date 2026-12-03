@@ -877,3 +877,16 @@ rival art is proposed for a later chapter. Both are proposals on the cards, not 
   Result (trim-threepoint, measured): draws back under the row both ways up (worst 153 upright, 247 sideways, against 264); active
   meshes upright 75 (inside), **sideways 113, still over its 93**: what is left cannot be batched without changing pixels or a guarded
   shared path (the FEEL-PANEL section names the next steps and their size). The budget was not raised; the owner decides the rest.
+
+## owner 2026-12-03: how merges flow (chat, relayed by the coordinator)
+
+Asked because PRs merged straight to `main` kept landing while a tested release was waiting, forcing a re-sync (about an hour of CI
+and a smoke build) five times on 2026-12-03.
+
+- **"Everything goes via the release."** Every session and lane opens its PR into **`lane/finish-release`**, not `main`. The
+  coordinator tests each batch once (smoke build + release CI) and fast-forwards `main` under the 2026-10-20 standing exception.
+  `main` only ever moves by that fast-forward (or by the owner's own hand for the excluded paths: deploy config, schema,
+  `public/_prisma/**`, payments live, policy text).
+- **The coach-platform (PASSION) PRs stay with the owner's other session**, which also owns main fixes like #762. It retargets its
+  open drafts (#748, #751, #753, #756) to `lane/finish-release`. The coordinator stays on basketball, the story and the 10-phase pass,
+  and does not touch those PRs.
