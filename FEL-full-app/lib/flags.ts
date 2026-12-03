@@ -111,6 +111,15 @@ export function isCoachSetupEnabled(): boolean {
 }
 
 /**
+ * PASSION-2 (FE PM 2026-12-02, BUILD-TICKETS.md): the coach storefront shell at /coach/[slug]/storefront (lib/coach/storefront.ts).
+ * Default OFF: that page is a 404. No payments of any kind; it never reads or turns on COACH_STORE_ENABLED, COACH_MARKETPLACE_ENABLED
+ * or a payments switch. Same envOn() pattern as COACH_STORE_ENABLED.
+ */
+export function isCoachStorefrontEnabled(): boolean {
+  return envOn('COACH_STOREFRONT_ENABLED');
+}
+
+/**
  * PASSION-3 (FE PM 2026-12-02, BUILD-TICKETS.md): the Mirror intake at /welcome/mirror-intake (lib/coach/mirrorIntake.ts): the
  * existing Quick Screen as the qualifying step before a matched free program. Default OFF: that page is a 404. No new camera,
  * upload or data path; the screen keeps its own consent and on-device rules. Same envOn() pattern as COACH_STORE_ENABLED.
