@@ -6,7 +6,7 @@ import { feel } from '../../feel-panel/feel';
 import { RIM_HEIGHT_M } from './courtDims';
 
 /** `cam.dunkFraming` default: off. */
-export const CAM_DUNK_FRAMING_ON = 0;
+export const CAM_DUNK_FRAMING_ON = 1;
 export function dunkFramingOn(): boolean {
   return feel('cam.dunkFraming', CAM_DUNK_FRAMING_ON) >= 0.5;
 }
