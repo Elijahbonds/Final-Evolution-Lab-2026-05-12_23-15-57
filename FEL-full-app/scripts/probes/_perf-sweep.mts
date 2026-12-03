@@ -33,6 +33,11 @@
 import { chromium, type Browser } from 'playwright-core';
 import fs from 'node:fs';
 import { chromiumExe } from './_chromium.mts';
+import * as sbNs from '../../lib/babylon/core/skinnedBodies.ts';
+// lane/skinned-count (owner 2026-12-03, "Fix the counter to count people"): `bodies` is PEOPLE — the visible skeletons that share a
+// rig (one transform-node set) are one body, so a player's eyes, body, shoes, shorts and top (each on its own copy of the 22-bone rig)
+// count once. `skeletonBodies` keeps the old reading (visible skeleton objects) beside it, and `bodyGroups` names each body's skeletons.
+const { SKINNED_BODY_GROUPS_JS } = ((sbNs as unknown as { default?: typeof sbNs }).default ?? sbNs);
 
 const PORT = process.env.PORT ?? '3230';
 const OUT = process.env.OUT ?? '/tmp/perf-sweep';
@@ -178,12 +183,15 @@ const SNAPSHOT = `(() => {
   }
   const cam = scene.activeCamera;
   const pps = cam && cam._postProcesses ? cam._postProcesses.filter(Boolean).length : 0;
-  const bodies = scene.skeletons.filter((sk) => scene.meshes.some((m) => m.skeleton === sk && m.isEnabled() && m.isVisible)).length;
+  const skeletonBodies = scene.skeletons.filter((sk) => scene.meshes.some((m) => m.skeleton === sk && m.isEnabled() && m.isVisible)).length;
+  const groups = (${SKINNED_BODY_GROUPS_JS})(scene);
+  const bodies = groups.length;
+  const bodyGroups = groups.map((g) => g.map((sk) => sk.name + '/' + sk.bones.length));
   const w = engine.getRenderWidth(), h = engine.getRenderHeight();
   return {
     tier: scene.metadata && scene.metadata.felTier, backing: w + 'x' + h, backingPx: w * h, hwScale: engine.getHardwareScalingLevel(),
     texMb: texB / 1048576, rtMb: rtB / 1048576, shadows, postPasses: pps, customRT: scene.customRenderTargets.length,
-    bodies, skeletons: scene.skeletons.length, meshesTotal: scene.meshes.length, materials: scene.materials.length,
+    bodies, skeletonBodies, bodyGroups, skeletons: scene.skeletons.length, meshesTotal: scene.meshes.length, materials: scene.materials.length,
     animGroups: scene.animationGroups.filter((g) => g.isPlaying).length,
     beforeRenderObs: scene.onBeforeRenderObservable.observers.length, afterAnimObs: scene.onAfterAnimationsObservable.observers.length,
     gov: window.__FEL_PERF__ ? window.__FEL_PERF__.state() : null,
@@ -324,7 +332,7 @@ for (const mode of MODES) {
     fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
     const n = (k: string, d = 1) => (typeof r[k] === 'number' ? (r[k] as number).toFixed(d) : '-');
     console.log(r.ok
-      ? `${mode.padEnd(17)} ${profile.padEnd(9)} work p50 ${n('workP50')} p95 ${n('workP95')} ms · draws ${n('draws', 0)} (shadow ${n('shadowDraws', 0)}) · meshes ${n('meshes', 0)} · verts ${n('vertsK', 0)}k · bodies ${r.bodies} · parts ${n('partsMax', 0)} · tex ${n('texMb', 0)} MB · heap ${n('heapAfterGcMb', 0)} MB · calib ${n('calibMs')} ms · ${r.backing}`
+      ? `${mode.padEnd(17)} ${profile.padEnd(9)} work p50 ${n('workP50')} p95 ${n('workP95')} ms · draws ${n('draws', 0)} (shadow ${n('shadowDraws', 0)}) · meshes ${n('meshes', 0)} · verts ${n('vertsK', 0)}k · bodies ${r.bodies} (skeletons ${r.skeletonBodies}) · parts ${n('partsMax', 0)} · tex ${n('texMb', 0)} MB · heap ${n('heapAfterGcMb', 0)} MB · calib ${n('calibMs')} ms · ${r.backing}`
       : `${mode.padEnd(17)} ${profile.padEnd(9)} FAILED ${r.note}`);
   }
 }

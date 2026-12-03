@@ -24,6 +24,7 @@ import { snapTransform, yawOfQuaternion, DEFAULT_SNAP, type SnapSettings } from 
 import { textureMb, type BudgetSample } from './budget';
 import { applyDelta, groupCentre, snapDelta, type GroupDelta } from './group';
 import { replayShot } from '../babylon/scene/broadcastShots';
+import { countSkinnedBodies } from '../babylon/core/skinnedBodies';
 import type { StudioObject, StudioTransform, StudioVenue, V3 } from './doc';
 import type { QualityTier } from '../babylon/scene/QualityTier';
 
@@ -535,7 +536,8 @@ export class StudioViewport {
     const active = s.scene.getActiveMeshes();
     let mine = 0;
     for (let i = 0; i < active.length; i++) if ((active.data[i] as AbstractMesh).name.startsWith('__studio_')) mine++;
-    const bodies = s.scene.skeletons.filter((sk) => s.scene.meshes.some((m) => m.skeleton === sk && m.isEnabled() && m.isVisible)).length;
+    // people, not skeleton objects (lane/skinned-count, owner 2026-12-03): a dressed body's garments each carry a copy of its rig
+    const bodies = countSkinnedBodies(s.scene);
     const cache = (e.getLoadedTexturesCache?.() ?? []) as Parameters<typeof textureMb>[0];
     return {
       drawCalls: Math.max(0, this.lastDraws - mine),
