@@ -1,9 +1,11 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { prisma } from '@/lib/db';
-import { isCoachStoreEnabled } from '@/lib/flags';
+import { isCoachFeeCardEnabled, isCoachStoreEnabled } from '@/lib/flags';
+import { FEE_CARD_COPY, FEE_CARD_LINK } from '@/lib/coach-business/feeCard';
 import { isStoreCoach } from '@/lib/coach-store/gate';
 import { isMissingTable, logStoreUnavailable } from '@/lib/coach-store/gate';
 import { HoursEditor } from '@/components/coach-store/hours-editor';
@@ -39,6 +41,9 @@ export default async function CoachHoursSettingsPage() {
       <h1 className="text-2xl font-black">Hours and days off</h1>
       <p className="mt-2 text-sm">All times Pacific.</p>
       <HoursEditor initialWeeklyHours={weeklyHours} initialBlackoutDates={blackoutDates} />
+      {isCoachFeeCardEnabled() ? (
+        <p className="mt-6 text-base"><Link href={FEE_CARD_LINK.href} className="underline" data-fee-card-link>{FEE_CARD_COPY.businessLink}</Link></p>
+      ) : null}
     </main>
   );
 }
