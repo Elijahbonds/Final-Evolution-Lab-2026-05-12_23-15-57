@@ -47,7 +47,7 @@
 // `perf.thinLodProps` (1 = the phone tier, SHIPPED; 2 = every tier; 0 = every copy its own active mesh, as before).
 import { BoundingInfo, Matrix, MaterialPluginBase, PickingInfo, Vector3 } from '@babylonjs/core';
 import { Mesh } from '@babylonjs/core';
-import type { AbstractMesh, Camera, Light, Material, MaterialDefines, Nullable, Observer, Plane, Scene } from '@babylonjs/core';
+import type { AbstractMesh, Camera, Light, Material, MaterialDefines, Node, Nullable, Observer, Plane, Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 
 /** perf.thinLodProps: 1 = on the PHONE tier a LOD'd prop's copies draw as thin instances, one active mesh per level in view (new);
@@ -111,10 +111,14 @@ type Member = { mesh: AbstractMesh; layerMask: number };
 type Level = { mesh: Mesh; batch: Mesh; data: Float32Array; count: number; mirrored: boolean };
 type Group = {
   master: Mesh; members: Member[]; candidates: Member[]; levels: Level[];
+  /** the mount's tag (trim-threepoint: a tag's groups can be held off, or unmounted, on their own) */
+  tag: string;
+  /** trim-threepoint: the copies are separate plain meshes drawing the master's vertex data (mountThinGroup), not its instances */
+  plain: boolean;
   /** shaders ready and checked (once); on = the batches draw in the copies' place this frame; gaveUp = for good (the copies draw) */
   ready: boolean; on: boolean; gaveUp: boolean; waited: number; why: string; masterVisibility: number; disposed: Nullable<Observer<unknown>>;
 };
-type Reg = { groups: Group[]; enabled: boolean; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number; relayers: number };
+type Reg = { groups: Group[]; enabled: boolean; offTags: Set<string>; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number; relayers: number };
 const regs = new WeakMap<Scene, Reg>();
 
 const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeterminant(): number })._getWorldMatrixDeterminant();
@@ -122,7 +126,7 @@ const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeter
 function regOf(scene: Scene): Reg {
   let reg = regs.get(scene);
   if (reg) return reg;
-  const r: Reg = { groups: [], enabled: true, obs: null, frames: 0, swaps: 0, backs: 0, relayers: 0 };
+  const r: Reg = { groups: [], enabled: true, offTags: new Set(), obs: null, frames: 0, swaps: 0, backs: 0, relayers: 0 };
   reg = r;
   regs.set(scene, r);
   r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => tick(scene, r));
@@ -130,7 +134,7 @@ function regOf(scene: Scene): Reg {
   (scene as unknown as { __felTrimMeshes?: unknown }).__felTrimMeshes = {
     set(on: boolean) { r.enabled = on; if (!on) for (const g of r.groups) back(g, 'probe'); },
     stats: () => ({ groups: r.groups.length, on: r.groups.filter((g) => g.on).length, swaps: r.swaps, backs: r.backs, relayers: r.relayers, frames: r.frames,
-      detail: r.groups.map((g) => ({ master: g.master.name, masterId: g.master.uniqueId, on: g.on, ready: g.ready, gaveUp: g.gaveUp, why: g.why, members: g.members.length, dets: g.levels.map((l) => det(l.mesh)), counts: g.levels.map((l) => (l.batch.isVisible ? l.count : 0)) })) }),
+      detail: r.groups.map((g) => ({ tag: g.tag, master: g.master.name, masterId: g.master.uniqueId, on: g.on, ready: g.ready, gaveUp: g.gaveUp, why: g.why, members: g.members.length, dets: g.levels.map((l) => det(l.mesh)), counts: g.levels.map((l) => (l.batch.isVisible ? l.count : 0)) })) }),
   };
   scene.onDisposeObservable.addOnce(() => { regs.delete(scene); });
   return r;
@@ -148,7 +152,78 @@ export function mountThinLod(scene: Scene, masters: readonly Mesh[], tag: string
   return n;
 }
 
-function mountOne(scene: Scene, master: Mesh, tag: string): number {
+/**
+ * trim-threepoint (lane/trim-threepoint, 2026-12-03; owner: 3-Point's phone row, "Trim it back under the limits", no visible change): the
+ * same batching for set pieces that are separate PLAIN meshes of one shape and one look (3-Point's five rack stands: five boxes of the
+ * same size and material, five active meshes). `meshes[0]` is the master (the first the scene meets); every other must draw exactly what
+ * the master would at its matrix: the same material, the same vertex data (compared value for value), one sub-mesh over all of it, no
+ * detail levels, no skeleton, morph targets, thin instances or billboard, and the same per-mesh look (`plainLookOf`). A plain mesh's own
+ * draw is the master palm's draw above (the plain branch of the normals, the same matrix), so the same picture holds the same way. A copy
+ * whose look changes later puts every copy back. Same knob and tier as mountThinLod. Returns the copies batched (0 = none).
+ */
+export function mountThinGroup(scene: Scene, meshes: readonly Mesh[], tag: string): number {
+  const tier = (scene.metadata as { felTier?: string } | null)?.felTier;
+  if (!thinLodOnFor(tier, feel('perf.thinLodProps', THIN_LOD_ON))) return 0;
+  if ((scene as unknown as { _selectionOctree?: unknown })._selectionOctree) return 0;
+  const master = meshes[0];
+  if (!master || meshes.length < 2 || master.getLODLevels().length) return 0;
+  for (const m of meshes) if (m !== master && plainAlike(master, m)) return 0;
+  const n = mountOne(scene, master, tag, meshes);
+  if (n) console.info(`[FEL-THIN] ${tag}: ${n} plain copies of ${master.name} drawn as thin instances, one active mesh`);
+  return n;
+}
+
+/** trim-threepoint: unmount every group mounted under `tag` (its copies draw themselves again, its batches are disposed). A mode calls
+ *  it before it rebuilds what it batched (3-Point's rack balls are rebuilt when the money rules restyle them). */
+export function unmountThinLod(scene: Scene, tag: string): void {
+  const reg = regs.get(scene);
+  if (!reg) return;
+  for (const g of reg.groups.filter((x) => x.tag === tag)) { if (g.disposed) g.master.onDisposeObservable.remove(g.disposed as unknown as Observer<Node>); unmount(scene, g); }
+}
+
+/** trim-threepoint: hold a tag's groups off (their copies draw themselves, the same frame) or let them batch again — the probes' A/B. */
+export function setThinLodTag(scene: Scene, tag: string, on: boolean): void {
+  const reg = regs.get(scene);
+  if (!reg) return;
+  if (on) reg.offTags.delete(tag); else { reg.offTags.add(tag); for (const g of reg.groups) if (g.tag === tag) back(g, 'probe'); }
+}
+
+/** What the renderer reads per mesh, as one string: two plain meshes with the same string (and the same material and vertex data) draw
+ *  the same way at the same matrix. */
+export function plainLookOf(m: Mesh): string {
+  const nus = (m as unknown as { nonUniformScaling: boolean }).nonUniformScaling;
+  return [m.material?.uniqueId ?? -1, m.sideOrientation, m.receiveShadows, m.hasVertexAlpha, m.useVertexColors, m.applyFog, m.renderingGroupId, m.alphaIndex,
+    m.visibility, m.renderOutline, m.outlineWidth, m.outlineColor.toHexString(), m.renderOverlay, m.overlayAlpha, m.overlayColor.toHexString(), nus,
+    m.billboardMode, m.infiniteDistance, m.alwaysSelectAsActiveMesh, m.cullingStrategy, m.numBoneInfluencers].join('|');
+}
+
+/** Pure-ish: why `m` cannot be drawn as a copy of `master` ('' = it can). */
+function plainAlike(master: Mesh, m: Mesh): string {
+  if (!(m instanceof Mesh) || m.getClassName() !== 'Mesh') return 'not a plain mesh';
+  if (m.isDisposed() || !m.geometry || m.skeleton || m.morphTargetManager || m.hasThinInstances || m.getLODLevels().length) return 'not modelled';
+  if (m.material !== master.material || !m.material) return 'material';
+  if (m.subMeshes?.length !== 1 || master.subMeshes?.length !== 1) return 'sub-meshes';
+  const a = master.subMeshes[0], b = m.subMeshes[0];
+  if (a.verticesStart !== b.verticesStart || a.verticesCount !== b.verticesCount || a.indexStart !== b.indexStart || a.indexCount !== b.indexCount) return 'sub-mesh range';
+  if (plainLookOf(m) !== plainLookOf(master)) return 'look';
+  if (m.layerMask !== master.layerMask && m.layerMask !== THIN_HIDE_MASK) return 'layer';
+  if (m.geometry !== master.geometry) {
+    // (the batch's own thin-instance buffers, world0-3, live on the geometry it shares with the master: not the shape)
+    const shape = (k: string): boolean => !/^(world\d|previousWorld\d|instanceColor)$/.test(k);
+    const ka = master.getVerticesDataKinds().filter(shape).sort(), kb = m.getVerticesDataKinds().filter(shape).sort();
+    if (ka.join() !== kb.join()) return 'vertex kinds';
+    for (const k of ka) if (!sameArray(master.getVerticesData(k), m.getVerticesData(k))) return `vertex data (${k})`;
+    if (!sameArray(master.getIndices(), m.getIndices())) return 'indices';
+  }
+  return '';
+}
+function sameArray(a: ArrayLike<number> | null, b: ArrayLike<number> | null): boolean {
+  if (!a || !b || a.length !== b.length) return a === b;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function mountOne(scene: Scene, master: Mesh, tag: string, plainCopies?: readonly Mesh[]): number {
   if (master.isDisposed() || !master.geometry || master.skeleton || master.morphTargetManager || master.hasThinInstances) return 0;
   const lodMeshes: Mesh[] = [master, ...master.getLODLevels().map((l) => l.mesh as Mesh | null).filter((m): m is Mesh => !!m)];
   if (master.getLODLevels().some((l) => !l.mesh)) return 0;   // a culling level (null mesh): not modelled
@@ -158,7 +233,8 @@ function mountOne(scene: Scene, master: Mesh, tag: string): number {
   // that forced the copies' matrices moved the 3v3's opening camera). Which copies qualify, which levels draw mirrored and the bounds
   // are settled while the shaders warm, from the state Babylon itself left (settle).
   const order = new Map<AbstractMesh, number>(); scene.meshes.forEach((m, i) => order.set(m, i));
-  const inst = master.instances.filter((i) => !i.isDisposed() && order.has(i)).sort((a, b) => order.get(a)! - order.get(b)!);
+  const inst = (plainCopies ? plainCopies.filter((m) => m !== master) : master.instances).filter((i) => !i.isDisposed() && order.has(i)).sort((a, b) => order.get(a)! - order.get(b)!);
+  if (plainCopies && (!order.has(master) || inst.some((m) => order.get(m)! < order.get(master)!))) return 0;   // the master must be the first Babylon meets
   for (const i of inst) if (Object.keys((i as unknown as { instancedBuffers?: object }).instancedBuffers ?? {}).length) return 0;   // per-copy attributes: not modelled
   const candidates: Member[] = [{ mesh: master, layerMask: master.layerMask }, ...inst.map((i) => ({ mesh: i as AbstractMesh, layerMask: i.layerMask }))];
   if (candidates.length < 2) return 0;
@@ -180,7 +256,7 @@ function mountOne(scene: Scene, master: Mesh, tag: string): number {
     return { mesh: src, batch: b, data, count: candidates.length, mirrored: false };
   });
   const members = candidates;
-  const g: Group = { master, members, candidates, levels, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
+  const g: Group = { master, members, candidates, levels, tag, plain: !!plainCopies, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
   g.disposed = master.onDisposeObservable.add(() => unmount(scene, g)) as unknown as Observer<unknown>;
   regOf(scene).groups.push(g);
   return members.length;
@@ -240,11 +316,14 @@ function settle(g: Group): void {
 function notReady(g: Group): string {
   settle(g);
   if (g.members.length < 2) return 'no copies';
+  // a plain copy is judged again once Babylon has computed it (its scaling state is read off its world matrix)
+  if (g.plain) for (const m of g.candidates) { const why = m.mesh === g.master ? '' : plainAlike(g.master, m.mesh as Mesh); if (why) return `copy unlike the master (${m.mesh.name}: ${why})`; }
   for (const l of g.levels) {
     // the level's instanced draw prepared (its defines, its shader: what it draws the copies with) — through its material, not
     // Mesh.isReady, which would compute a level mesh's world matrix — and the batch's thin one
     const mat = l.mesh.material as Material & { _storeEffectOnSubMeshes: boolean; isReadyForSubMesh(m: AbstractMesh, s: unknown, i?: boolean): boolean };
-    const levelReady = mat._storeEffectOnSubMeshes ? mat.isReadyForSubMesh(l.mesh, l.mesh.subMeshes[0], true) : mat.isReady(l.mesh, true);
+    // (a plain group's copies draw as plain meshes: their own draw is the non-instanced one; definesAlike ignores the INSTANCES lines)
+    const levelReady = mat._storeEffectOnSubMeshes ? mat.isReadyForSubMesh(l.mesh, l.mesh.subMeshes[0], !g.plain) : mat.isReady(l.mesh, !g.plain);
     if (!levelReady || copyLook(l.mesh, l.batch) || !l.batch.isReady(true)) return 'shaders';
     if (!lightsAlike(l.batch.lightSources, l.mesh.lightSources)) return `lights differ (${l.mesh.name})`;
     const a = definesOf(l.mesh), b = definesOf(l.batch);
@@ -268,6 +347,7 @@ function changed(g: Group): string {
     if (g.ready && (det(l.mesh) < 0) !== l.mirrored) return `level turned (${l.mesh.name})`;
   }
   for (const m of g.candidates) if (m.mesh.isDisposed()) return 'copy disposed';
+  if (g.plain) { const k = plainLookOf(g.master); for (const m of g.candidates) if (m.mesh !== g.master && plainLookOf(m.mesh as Mesh) !== k) return 'copy look'; }
   return '';
 }
 
@@ -279,7 +359,7 @@ function tick(scene: Scene, reg: Reg): void {
   const skipClip = (scene as unknown as { _skipFrustumClipping?: boolean })._skipFrustumClipping === true;
   for (const g of reg.groups) {
     if (g.gaveUp) continue;
-    if (!reg.enabled) { if (g.on) back(g, 'probe'); continue; }
+    if (!reg.enabled || reg.offTags.has(g.tag)) { if (g.on) back(g, 'probe'); continue; }
     // something the batch does not model: the copies draw themselves while it lasts (a disposed copy: for good)
     const why = changed(g);
     if (why) { if (g.on || g.why !== why) back(g, why); if (why.includes('disposed')) g.gaveUp = true; continue; }
@@ -312,8 +392,9 @@ function pick(scene: Scene, cam: Camera, planes: Plane[], skipClip: boolean, g: 
     const m = mm.mesh;
     if (!m.isEnabled() || m.scaling.hasAZeroComponent) continue;
     m.computeWorldMatrix();
-    const lod = sel ? sel(m, cam) : m.getLOD(cam);
-    if (!lod) continue;
+    const lod0 = sel ? sel(m, cam) : m.getLOD(cam);
+    if (!lod0) continue;
+    const lod = g.plain && lod0 === m ? g.master : lod0;   // a plain copy (no detail levels) draws the master's vertex data
     if (!m.isVisible || !(m.visibility > 0) || (mm.layerMask & cam.layerMask) === 0) continue;
     if (!(skipClip || m.alwaysSelectAsActiveMesh || m.isInFrustum(planes))) continue;
     let l: Level | undefined;

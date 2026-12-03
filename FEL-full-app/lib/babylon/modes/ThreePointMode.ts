@@ -38,7 +38,7 @@ import { mountModeCrowd, type ModeCrowd } from '../visual/crowd/modeCrowd';   //
 import { heatLevel, pointsLeft, FIRE_STREAK } from '../core/shootoutHud';
 import { readDisplaySetting, displayBanner } from '@/lib/controller-link/tvMode';
 import { Color3, MeshBuilder, StandardMaterial, Vector3 } from '@babylonjs/core';
-import type { AbstractMesh, Material, Mesh, ParticleSystem, TransformNode } from '@babylonjs/core';
+import type { AbstractMesh, InstancedMesh, Material, Mesh, Observer, ParticleSystem, Scene, TransformNode } from '@babylonjs/core';
 import { EffectsKit, applyTrail, type TrailLevel } from '../visual/EffectsKit';   // suite pass: the net's answer and the hot hand's trail (the dunk contest's)
 import { attachBallToHand, palmOffsetOf, releaseBall } from '../anim/ballRig';
 import { rightHandHoops, rightHandBall, hoopsHand } from '../anim/hoopsHand';   // HOOPS MOTION phase 3: right-handed on screen
@@ -104,6 +104,50 @@ import type { BodyEvent } from '@/lib/pose/BodyReader';
 import { BodyShot, THREE_BODY, meterTFor, BODY_SHOT_MAX_MS, HELD_ERR_MS, type ShotVerdict } from '@/lib/move/hoopsBody';   // HOOPS BODY (2026-10-07): the shot on the body's clock
 import { replaySkipOn } from '../core/replaySkip';   // hoops-flow (owner 2026-11-12): any press skips the replay (knob hoops.replaySkipOn)
 import { loadMarks } from '../core/loadMarks';   // lane/improve-hoops phase 3: the load's stages (logging only)
+import { markShadowMover } from '../scene/ShadowCache';   // trim-threepoint: the balls are drawn into the phone shadow map as movers, never baked
+import { mountThinGroup, mountThinLod, setThinLodTag, unmountThinLod } from '../scene/thinLodBatch';   // trim-threepoint: the racks, one active mesh a look
+import { feel } from '@/lib/feel-panel/feel';
+
+// ── TRIM-THREEPOINT (lane/trim-threepoint, 2026-12-03; owner: "3-Point is well over its phone limits when sideways" -> "Trim it back under
+// the limits", no visible change, no gameplay change). Measured (scripts/probes/trim-threepoint): the phone row's worst frames were the
+// shadow cache RE-BAKING the whole venue (+36 to +77 draws in a frame) each time a ball did what balls do here — a flight ball shown for a
+// shot and then moving, a rack ball hidden as it is taken and then carried to the hand, the 25 rack skins settling into the bake after the
+// money rules dressed them — and sideways the 22 rack balls in view were 22 active meshes (one per copy), the five stands five more.
+//   * Every ball (the hand's, the flight pool's, the 25 on the racks, and their leather) is declared a shadow MOVER from the start
+//     (ShadowCache.markShadowMover, trim-3v3's pass-ring precedent): it is drawn into the map every frame it is shown, which is where the
+//     re-bakes put each of them anyway (demoted on its first move), so the map is the same picture and nothing re-bakes for a ball. The
+//     rack balls cost two shadow draws a frame for that (one per look: they are instances).
+//   * The rack balls' leather (instances of one hidden template per look) draws as one thin-instance batch per look, and the five stands
+//     (five boxes of one size and material) as one batch: thinLodBatch, the palms' batching (the same matrices, the same shader; the
+//     copies only leave the camera's pass, the shadow map keeps every caster).
+// `perf.threePointTrim`: 1 = on (the batches on the tiers perf.thinLodProps batches, the phone; the movers wherever the shadow cache runs,
+// the phone); 0 = as before.
+export const THREE_POINT_TRIM = 1;
+const threePointTrimOn = (): boolean => feel('perf.threePointTrim', THREE_POINT_TRIM) >= 0.5;
+/**
+ * The Venice palms (the master of each part and every copy: veniceBoardwalk names them `palm_hero_lod0_primitive0/1` and
+ * `vb_palm_<i>_palm_hero_lod0_primitive0/1`). At the first corner rack the camera's line to the shooter runs through a palm, and the
+ * occluder fade (core/OccluderFade) hides that copy while it is in the way: a baked caster hidden, then shown again, was a re-bake of the
+ * whole map each time — the last two re-bakes left in the run (sideways 266 draws against 264, measured). As movers the palms are drawn
+ * into the map each frame they are shown (one draw per detail level per part: they are instances), so a faded palm takes its shadow
+ * with it, as the re-bake did, and nothing re-bakes.
+ */
+export const TP_PALM_CASTER = /^(vb_palm_\d+_)?palm_hero_lod0_primitive[01]$/;
+let palmWatch: Observer<AbstractMesh> | null = null;
+/** The thinLodBatch tags of this mode's batches (the probes' A/B holds them off: scene.__felTrimThreePoint). */
+export const TP_THIN_TAGS = ['tp_rack_balls', 'tp_rack_stands'] as const;
+/** A node and every mesh under it: a shadow mover from now on. */
+function markMovers(n: { getChildMeshes(directDescendantsOnly?: boolean): AbstractMesh[] } & object): void {
+  markShadowMover(n);
+  for (const c of n.getChildMeshes(false)) markShadowMover(c);
+}
+/** The rack balls' leather, batched per look (after every build of the instances: a restyle disposes them and makes new ones). */
+function batchRackBalls(scene: Scene): void {
+  unmountThinLod(scene, 'tp_rack_balls');
+  const sources = new Set<Mesh>();
+  for (const row of rackBalls) for (const bm of row) for (const c of bm.getChildMeshes(false)) if (c.getClassName() === 'InstancedMesh') sources.add((c as InstancedMesh).sourceMesh);
+  if (sources.size) mountThinLod(scene, [...sources], 'tp_rack_balls');
+}
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 // HOOPS-10PHASE-2 (3PT corner camera): CameraDirector.clampToBounds derives its camera-roaming
@@ -606,8 +650,12 @@ function readRunOptions(ctx: ModeContext): void {
 /** The rack balls wear the gold the money rules give them now (the skin may land before or after the picks are read). */
 function restyleRacks(): void {
   if (!rackSkin) return;
+  const scene = rackBalls[0]?.[0]?.getScene();
+  const trim = !!scene && threePointTrimOn();
+  if (trim) unmountThinLod(scene, 'tp_rack_balls');   // trim-threepoint: the restyle disposes the batched copies
   rackSkin.restyle();
   for (const row of rackBalls) for (const bm of row) if (!(pick && pick.mesh === bm)) freezeTree(bm);
+  if (trim) { for (const row of rackBalls) for (const bm of row) markMovers(bm); batchRackBalls(scene); }   // trim-threepoint: the new leather
 }
 
 /** vis-hoops-dunk: what the set's scoreboard and racks are told — the numbers the HUD already shows (read only). */
@@ -1411,6 +1459,11 @@ export const ThreePointMode: ModeDefinition = {
     shotInputMode = readShotInputMode();
     holding = false;
 
+    // trim-threepoint: the Venice palms are drawn into the phone shadow map as movers (see TP_PALM_CASTER), marked as they are made —
+    // before the cache's first bake, which is when it sorts the casters
+    palmWatch?.remove(); palmWatch = null;
+    if (threePointTrimOn()) palmWatch = ctx.scene.onNewMeshAddedObservable.add((m) => { if (TP_PALM_CASTER.test(m.name.replace(/^instance of /, ''))) markShadowMover(m); });   // (a copy is named once made)
+
     // ship pass 4: the venue spec (with its baked map) first; the kit venue only if no spec
 
     modeVenue = mountVenue(ctx, 'basketball_h2h', { keepGameplayCamera: true, location: ctx.location });
@@ -1486,7 +1539,8 @@ export const ThreePointMode: ModeDefinition = {
     dressBall();
     // THE MESHY LEATHER (suite pass, 2026-09-16): 1v1, 3v3 and the dunk contest play with the baked ball; the shootout
     // shot a flat orange sphere. The skin rides the sphere; the money ball swaps its materials for gold clones.
-    void skinBall(ball, isMoneyBall(S.ballIdx)).then((skin) => { if (ball && !ball.isDisposed()) { ballSkin = skin; dressBall(); } });
+    if (threePointTrimOn()) markMovers(ball);   // trim-threepoint: rides the hand
+    void skinBall(ball, isMoneyBall(S.ballIdx)).then((skin) => { if (ball && !ball.isDisposed()) { ballSkin = skin; dressBall(); if (threePointTrimOn()) markMovers(ball); } });
     trail?.dispose(); trail = EffectsKit.ballTrail(ctx.scene, ball); trailLevel = 'soft'; setTrail('off');
     // IMPROVE (2026-10-06) #1: the balls a shot flies as (FLIGHT_POOL), each in the same leather — hidden until a release
     for (const f of flights) f.mesh.dispose();
@@ -1496,7 +1550,8 @@ export const ThreePointMode: ModeDefinition = {
       mesh.material = ballMat; mesh.isPickable = false; mesh.setEnabled(false);
       const f: Flight = { mesh, skin: [], arc: new ShotArc(), sim: new BallSim(mesh, 0.12), state: 'idle', out: 0, made: false, perfect: false, money: false, err: 0, call: null, contact: false, quiet: false, endsRun: false, hot: false, seq: 0 };
       flights.push(f);
-      void skinBall(mesh, false).then((skin) => { if (!mesh.isDisposed()) f.skin = skin; });
+      if (threePointTrimOn()) markMovers(mesh);   // trim-threepoint: shown for a shot, then it flies (each was a re-bake and a demotion)
+      void skinBall(mesh, false).then((skin) => { if (!mesh.isDisposed()) { f.skin = skin; if (threePointTrimOn()) markMovers(mesh); } });
     }
     // BIOMECH-HOOPS-WAVE1 G6: the ball rides the shooting hand (it used to float 1.9 m over the root)
     rightHandBall(ball);   // HOOPS MOTION phase 3: rig LeftHand is the right hand on screen — its palm is the right's mirror
@@ -1550,12 +1605,20 @@ export const ThreePointMode: ModeDefinition = {
         bm.isPickable = false;
         homes.push(bm.position.clone());
         freezeTree(bm);   // IMPROVE (2026-10-06) #12: still until the hand takes it (advanceBall thaws it)
+        if (threePointTrimOn()) markMovers(bm);   // trim-threepoint: hidden when taken, carried to the hand (each was a re-bake)
         balls.push(bm);
       }
       rackBalls.push(balls);
       rackHome.push(homes);
       rackMeshes.push(...balls);
     }
+    // trim-threepoint: the five stands (one size, one material) draw as one batch: one active mesh and one draw, not five
+    if (threePointTrimOn()) mountThinGroup(ctx.scene, rackMeshes.filter((m) => /^rack_\d+$/.test(m.name)), 'tp_rack_stands');
+    // the probes' same-frame A/B (scripts/probes/trim-threepoint/ab.mts): set(false) puts every batched copy back, set(true) batches again
+    (ctx.scene as unknown as { __felTrimThreePoint?: unknown }).__felTrimThreePoint = {
+      set(on: boolean) { for (const t of TP_THIN_TAGS) setThinLodTag(ctx.scene, t, on); },
+      stats: () => ({ on: threePointTrimOn(), tags: TP_THIN_TAGS }),
+    };
     // IMPROVE (2026-10-06) #11: the rack wears the same leather (the money balls gold) — as INSTANCES of one hidden template per
     // look, two draw calls for the 25 (each ball cloned its own skin before); the sphere hides under it. The look follows the
     // money rules when the run's picks are read (restyleRacks).
@@ -1794,6 +1857,7 @@ export const ThreePointMode: ModeDefinition = {
     // and a StrictMode / Fast Refresh remount's stale teardown used to dispose the live court and the camera's roaming box.
     if (disposeCount < loadCount) return;
     modeVenue?.dispose?.(); modeVenue = null;
+    palmWatch?.remove(); palmWatch = null;   // trim-threepoint
     fadeLeaves = []; fadeFrames = 0;   // the trees go with the venue
     camBoundsMesh?.dispose(); camBoundsMesh = null;
     mic?.dispose(); mic = null; micLanding = null;   // THE MIC stops with the mode

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FreeCamera, HemisphericLight, Matrix, MeshBuilder, NullEngine, Ray, Scene, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Mesh } from '@babylonjs/core';
-import { THIN_BRANCH_LEFT, THIN_HIDE_MASK, THIN_LOD_ON, THIN_NORMAL_EXACT, THIN_NORMAL_RX, THIN_PREFIX, definesAlike, mountThinLod, thinLodOnFor, writeMember } from './thinLodBatch';
+import { THIN_BRANCH_LEFT, THIN_HIDE_MASK, THIN_LOD_ON, THIN_NORMAL_EXACT, THIN_NORMAL_RX, THIN_PREFIX, definesAlike, mountThinGroup, mountThinLod, plainLookOf, setThinLodTag, thinLodOnFor, unmountThinLod, writeMember } from './thinLodBatch';
 import { pbrVertexShader } from '@babylonjs/core/Shaders/pbr.vertex';
 import { defaultVertexShader } from '@babylonjs/core/Shaders/default.vertex';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -134,5 +134,80 @@ describe('thinLodBatch: on a scene', () => {
     await frames(scene, 2);
     m0.dispose();
     expect(scene.meshes.some((m) => m.name.startsWith(THIN_PREFIX))).toBe(false);
+  });
+});
+
+// trim-threepoint (2026-12-03): 3-Point's five rack stands (separate plain boxes of one size and material) and its rack balls' leather
+// (instances of a HIDDEN template mesh, rebuilt when the money rules restyle them)
+function stands(tier = 'mobile') {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.metadata = { felTier: tier };
+  const cam = new FreeCamera('cam', new Vector3(0, 2, -10), scene); cam.setTarget(new Vector3(0, 0, 10)); cam.maxZ = 500;
+  new HemisphericLight('h', new Vector3(0, 1, 0), scene);
+  const mat = new StandardMaterial('rackMat', scene);
+  const boxes = [0, 1, 2, 3, 4].map((i) => { const b = MeshBuilder.CreateBox(`rack_${i}`, { width: 0.9, height: 0.12, depth: 0.34 }, scene); b.material = mat; b.position.set(i * 2 - 4, 0.62, 6); return b; });
+  return { scene, mat, boxes };
+}
+
+describe('thinLodBatch: plain copies (trim-threepoint)', () => {
+  it('five boxes of one size and look become one active mesh holding each box at its own matrix, and come back on the probe handle', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const { scene, boxes } = stands();
+    await frames(scene, 2);
+    expect(actives(scene).map((m) => m.name).sort()).toEqual(['rack_0', 'rack_1', 'rack_2', 'rack_3', 'rack_4']);
+    expect(mountThinGroup(scene, boxes, 'tp_rack_stands')).toBe(5);
+    await frames(scene, 3);
+    const after = actives(scene);
+    expect(after.length).toBe(1);
+    expect(after[0].name.startsWith(THIN_PREFIX)).toBe(true);
+    expect((after[0] as Mesh).thinInstanceCount).toBe(5);
+    const buf = (after[0] as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
+    boxes.forEach((b, i) => expect(Array.from(buf.slice(i * 16, i * 16 + 16))).toEqual(Array.from(Float32Array.from(b.getWorldMatrix().m))));
+    expect(String(after[0].subMeshes[0].materialDefines)).toContain('FEL_THIN_EXACT');
+    // held off by its tag: the boxes draw themselves the same frame; then batched again
+    setThinLodTag(scene, 'tp_rack_stands', false); await frames(scene, 1);
+    expect(actives(scene).map((m) => m.name).sort()).toEqual(['rack_0', 'rack_1', 'rack_2', 'rack_3', 'rack_4']);
+    setThinLodTag(scene, 'tp_rack_stands', true); await frames(scene, 1);
+    expect(actives(scene).length).toBe(1);
+    // a box hidden is not in the batch (as it would not be drawn)
+    boxes[2].setEnabled(false); await frames(scene, 1);
+    expect((actives(scene)[0] as Mesh).thinInstanceCount).toBe(4);
+    // a copy whose look changes puts every copy back
+    boxes[3].receiveShadows = true; await frames(scene, 1);
+    expect(actives(scene).map((m) => m.name).sort()).toEqual(['rack_0', 'rack_1', 'rack_3', 'rack_4']);
+  });
+  it('refuses copies that would not draw the same: another material, other vertex data, another look', () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const a = stands();
+    a.boxes[1].material = new StandardMaterial('other', a.scene);
+    expect(mountThinGroup(a.scene, a.boxes, 't')).toBe(0);
+    const b = stands();
+    const odd = MeshBuilder.CreateBox('rack_odd', { width: 1, height: 0.12, depth: 0.34 }, b.scene); odd.material = b.mat;
+    expect(mountThinGroup(b.scene, [...b.boxes, odd], 't')).toBe(0);
+    const c = stands();
+    c.boxes[4].hasVertexAlpha = true;
+    expect(plainLookOf(c.boxes[4])).not.toBe(plainLookOf(c.boxes[0]));
+    expect(mountThinGroup(c.scene, c.boxes, 't')).toBe(0);
+    const d = stands('desktop');
+    expect(mountThinGroup(d.scene, d.boxes, 't')).toBe(0);
+  });
+  it('a hidden template\'s instances (the rack balls\' leather) batch, and unmount by tag puts them back before a rebuild', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const { scene, mat } = stands();
+    const tpl = MeshBuilder.CreateSphere('ball_template', { diameter: 0.24, segments: 8 }, scene); tpl.material = mat; tpl.isVisible = false;
+    const balls = [0, 1, 2, 3].map((i) => { const c = tpl.createInstance(`rack_0_ball_${i}_skin_0`); c.position.set(i * 0.21 - 0.3, 0.8, 6); return c; });
+    await frames(scene, 2);
+    expect(actives(scene).filter((m) => m.name.includes('_skin_')).length).toBe(4);
+    expect(mountThinLod(scene, [tpl], 'tp_rack_balls')).toBe(5);
+    await frames(scene, 3);
+    const thin = actives(scene).filter((m) => m.name.startsWith(THIN_PREFIX));
+    expect(thin.length).toBe(1);
+    expect((thin[0] as Mesh).thinInstanceCount).toBe(4);   // the hidden template is not one of them
+    expect(actives(scene).some((m) => m.name.includes('_skin_'))).toBe(false);
+    unmountThinLod(scene, 'tp_rack_balls'); await frames(scene, 1);
+    expect(scene.meshes.some((m) => m.name.startsWith(THIN_PREFIX))).toBe(false);
+    expect(balls.every((b) => b.layerMask !== THIN_HIDE_MASK)).toBe(true);
+    expect(actives(scene).filter((m) => m.name.includes('_skin_')).length).toBe(4);
   });
 });
