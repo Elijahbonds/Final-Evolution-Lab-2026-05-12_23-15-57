@@ -18,6 +18,15 @@
 // back (the balance moves with it), and it answers 'already'. Same shape as the streak-claim fix (#277/#292): the claim
 // is made inside the paying transaction, and only the winner pays. The amount is the REFERRAL_WEEK_ONE reward rule
 // (lib/wallet/reward-rules.ts, editable live), each player.
+//
+// VERIFIED ADULTS ONLY (REFERRAL-AGE-GATE-1, Cyber B1). Nothing here is written or paid unless BOTH the referrer and the
+// referred account are verified adults: a ReferralCode, a ReferralConversion row, the challenge/code signup counters
+// and the 100 Lab Credits each. The age is User.dobYear read from the database (lib/privacy/scanSaveGate readDobYear),
+// judged by the repo's STRICT rule (lib/age/ageRules isVerifiedAdultStrict, `thisYear - dobYear > 18`), the same rule
+// the ?ref= sign-up gate and every other health/purchase gate use. FAIL CLOSED: an unknown, invalid or missing year,
+// a missing user row, or a failed read all mean "not an adult", so nothing is created and nothing is paid. A refusal
+// answers exactly like "nobody referred you" (no_referral): it never says whose age was the reason. Rows that already
+// exist for a minor are left alone (no data is touched here); they simply never pay and are never extended.
 
 import { applyLc, resolveRule, type ApplyLcArgs } from '@/lib/wallet/wallet-service';
 import { DEFAULT_REWARD_RULES, REASON, computeGrant } from '@/lib/wallet/reward-rules';
@@ -25,6 +34,7 @@ import { ptDay } from '@/lib/wallet/dailyKey';
 import { ensureReferralCode } from '@/lib/marketing/referral';
 import { recordServerEvent } from '@/lib/analytics-server';
 import { carriedResults } from './challenge-guest';
+import { readDobYear, verifiedAdult, type GateDb } from '@/lib/privacy/scanSaveGate';
 
 /** The first week, from the account's creation. */
 export const WEEK_ONE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -87,6 +97,19 @@ const DEFAULT_DEPS: ReferralDeps = { applyLc: (tx, a) => applyLc(tx, a), now: ()
 const isUnique = (e: unknown) => (e as { code?: string } | null)?.code === 'P2002';
 
 /**
+ * Is this account a verified adult? User.dobYear from the database through the shared reader (it never throws: a failed
+ * read or a missing row answers null), judged by the strict shared rule. Unknown is not an adult. Anything unexpected,
+ * including a reader that throws, answers false.
+ */
+export async function isVerifiedAdultAccount(db: ReferralDb, userId: string): Promise<boolean> {
+  try {
+    return verifiedAdult(await readDobYear(db as unknown as GateDb, userId, 'challenge_referral_gate'));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The account's referrer, attributing a challenge referral first if there is none yet. Returns null when nobody
  * referred them. Never throws on a lost race: the unique referredUserId makes the first writer the record.
  */
@@ -104,6 +127,11 @@ export async function attributeChallengeReferral(db: ReferralDb, userId: string)
     const link = await db.challengeLink.findUnique({ where: { code: r.code }, select: { ownerUserId: true } });
     const referrerId = link?.ownerUserId;
     if (!referrerId || referrerId === userId) continue;
+    // Verified adults only, both sides, BEFORE any write (no code for the referrer, no conversion row, no counters). The
+    // earliest valid inviter is THE referrer: if that account is not a verified adult (or its age read failed) the friend
+    // is not attributed to anyone, and a later inviter does not take its place. A transient failed read then retries on
+    // the next check instead of settling the friend on the wrong account for good.
+    if (!(await isVerifiedAdultAccount(db, userId)) || !(await isVerifiedAdultAccount(db, referrerId))) return null;
     await ensureReferralCode(db as never, referrerId);
     const rc = await db.referralCode.findUnique({ where: { userId: referrerId } });
     if (!rc) continue;
@@ -155,6 +183,9 @@ export async function grantWeekOne(db: ReferralDb, referredUserId: string, deps:
   const d = { ...DEFAULT_DEPS, ...deps };
   const ref = await attributeChallengeReferral(db, referredUserId);
   if (!ref) return { status: 'no_referral' };
+  // Pays only between two verified adults, whether the referral row came from a challenge, a ?ref= sign-up or an older
+  // row. Checked before anything else is read or written, so a refused pair gets no ledger row and no balance move.
+  if (!(await isVerifiedAdultAccount(db, referredUserId)) || !(await isVerifiedAdultAccount(db, ref.referrerId))) return { status: 'no_referral' };
   const user = await db.user.findUnique({ where: { id: referredUserId }, select: { createdAt: true } });
   if (!user?.createdAt) return { status: 'no_referral' };
   const createdAt = new Date(user.createdAt);
