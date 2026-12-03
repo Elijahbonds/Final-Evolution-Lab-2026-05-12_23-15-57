@@ -763,3 +763,32 @@ the 3v3 trim, which lane trim-meshes does in the hoops 3v3 scene files.
   release as shipped (planters on, `perf.thinLodProps` 1), on the profile the other rows use, and raises `drawCalls` to the measured
   worst frame with no headroom (the 2026-12-01 adventure-story precedent: the smallest raise that fits). Only a budget the new
   measurement exceeds is raised; none is lowered.
+
+## owner 2026-12-03: the next 10-phase pass (chat, relayed by the coordinator)
+
+Three rounds of multiple choice in chat. The plan built on them is `docs/PLAN-FINISH-10PHASE.md` (lane/pass-plan).
+
+- **Focus:** launch-ready + Nexus. **Finish line:** "feels like a top game".
+- **Split:** feel first, Nexus last. Basketball first.
+- **Physics Arena: frozen.** Fixes only, no new features.
+- **Scope:** the basketball modes (1v1, 3v3, Dunk, 3-Point), the Sanctuary, and Story + the Venice hub.
+- **The top-game bar, all four matter:** smooth on phones; controls and movement; looks finished; sound and juice.
+- **Phase order** (the owner confirmed this exact list):
+  1. Basketball: smooth on phones. All 4 modes inside every phone limit.
+  2. Basketball: controls, movement, camera.
+  3. Basketball: looks finished, plus sound and juice.
+  4. Story + Venice: smooth, plus the first-time-player path.
+  5. Story + Venice: controls, look, sound.
+  6. Sanctuary: the care loop's feel, look and sound.
+  7. Launch sweep: launch checklist A–H all green (legal, PWA, analytics, accessibility, TV).
+  8. Nexus: Studio in production, plus publish without a deploy.
+  9. Nexus: play-and-edit live, plus phone editing.
+  10. Nexus: AI drafts a mode.
+- **Nexus mapping: coordinator default, flagged.** The owner picked all four Nexus items (Studio in production with publish without a
+  deploy; play-and-edit live; phone editing; AI drafts a mode) for three phases. Which item goes in which of phases 8, 9 and 10 is the
+  coordinator's default, not the owner's pick; the owner can reorder it.
+- **Check-ins:** a card after each phase, with pictures, numbers and only the choices that are the owner's to make.
+- **Deploys: after every phase.** Each phase lands on `main` ready to deploy; the owner deploys and feels it on a real phone before the
+  next phase's card.
+- **Assets:** build what we can from existing assets and procedural effects. Anything that truly needs an artist or composer is listed
+  on the card.
