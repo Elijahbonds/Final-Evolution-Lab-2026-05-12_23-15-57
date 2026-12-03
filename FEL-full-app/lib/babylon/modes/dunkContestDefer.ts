@@ -8,7 +8,7 @@
 /** RUNUP-STALL-2 (a): the feel knob `dunk.preloadSet`. 0 (default): the contest set loads between rounds, as in c9e199db.
  *  1: the six bodies (his body and the five onlookers) load and set up, and the landing and replay shaders compile, behind
  *  the contest intro on the first runway: the run is held until they are in (or PRELOAD_CAP_MS passes), so nothing loads in play. */
-export const DUNK_PRELOAD_SET_ON = 0;
+export const DUNK_PRELOAD_SET_ON = 1;
 /** The longest the first runway is held for the preload; past it the night goes on and the set falls back to the between-rounds path. */
 export const PRELOAD_CAP_MS = 20000;
 /** The burst particles a landing and its replay draw (the landing's dust, the net, the slam's sparks and confetti), warmed under the court. */
