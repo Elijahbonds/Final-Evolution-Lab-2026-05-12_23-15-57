@@ -757,3 +757,9 @@ the 3v3 trim, which lane trim-meshes does in the hoops 3v3 scene files.
   exchange for keeping the 3v3's sideways worst frame under its draw row (207 against 212 at level 1 and the row's 208).
 - **3v3 active meshes:** "Trim it back under 98". The 3v3's active meshes at its worst frame (106 upright / 129 sideways) go under the
   `threevthree` row's `activeMeshes` budget of 98, with no visible change. Lane trim-meshes' work; the budget itself is not raised.
+- **Venice hub draws over its phone limit** (a later card, tapped 20:40 UTC): "Re-measure and raise the limit." With the planters on
+  (above) the hub's worst frame drew 61 upright / 66 sideways against the `venice_hub` row's `drawCalls` budget of 56 (owner-calls-3's
+  measurement), and the row's recorded figures (46 draws, 58 meshes) were stale. Lane hub-budget re-measures the row on the merged
+  release as shipped (planters on, `perf.thinLodProps` 1), on the profile the other rows use, and raises `drawCalls` to the measured
+  worst frame with no headroom (the 2026-12-01 adventure-story precedent: the smallest raise that fits). Only a budget the new
+  measurement exceeds is raised; none is lowered.
