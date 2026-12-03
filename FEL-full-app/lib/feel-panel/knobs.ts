@@ -3000,6 +3000,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
+  },  // ── lane/trim-threepoint (owner 2026-12-03: "3-Point is well over its phone limits when sideways" -> "Trim it back under the limits") ──
+  {
+    id: 'perf.threePointTrim', label: '3-Point on a phone: the balls drawn into the shadow map as movers and the racks batched (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_TRIM',
+    hint: '3-Point only, the phone tier. The worst phone frames were the shadow map re-made from scratch each time a ball was shown, taken or thrown (up to 77 extra draws in one frame); every ball is now drawn into it as a moving thing from the start, so nothing re-makes it for a ball, and the shadows are the same. The 25 rack balls and the five stands draw as one batch per look (the same balls, the same pixels), so sideways the racks are a handful of active meshes, not 27. 0 = as before.',
   },
 ];
 

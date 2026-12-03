@@ -69,6 +69,10 @@ const TESTS = {
   slide: { side: 'def', steps: [[0, 0, 0, 20, 'set'], [1, 0, 0, 36, 'right'], [-1, 0, 0, 36, 'left'], [1, 0, 0, 36, 'right2'], [0, 0, 0, 30, 'stop']] },
 };
 const STRIP_AT = { jog: 'stop', sprint: 'stop', cut: 'cut', cutSprint: 'cut', reverse: 'reverse', walk: 'creep', slide: 'left', weave: 'w1' };
+// console-1v1 (2026-12-03): MF_TESTS='{"name":{"side":"off","steps":[[x,y,turbo,frames,"mark"],...]}}' adds tests (and MF_STRIP_AT='{"name":"mark"}'
+// their strips) without editing this file — e.g. a turbo run toward the rim, which the high camera never reads as a retreat.
+if (process.env.MF_TESTS) Object.assign(TESTS, JSON.parse(process.env.MF_TESTS));
+if (process.env.MF_STRIP_AT) Object.assign(STRIP_AT, JSON.parse(process.env.MF_STRIP_AT));
 
 export default async function run({ ev, runFrames, saveStrip, say, checkpoint, result, MODE }) {
   say('mf: ' + await ev(PAGE_REC));

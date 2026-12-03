@@ -18,6 +18,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromiumExe } from '../_chromium.mts';
+import * as sbNs from '../../../lib/babylon/core/skinnedBodies.ts';
+// lane/skinned-count (owner 2026-12-03, "Fix the counter to count people"): `bodies` is people (one rig = one body, however many
+// skeleton copies its outfit carries); `skeletons` keeps the scene's skeleton objects beside it
+const { SKINNED_BODIES_JS } = ((sbNs as unknown as { default?: typeof sbNs }).default ?? sbNs);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '../../..');
@@ -44,10 +48,10 @@ for (let i = 0; i < 40; i++) { try { if ((await fetch(base)).ok) break; } catch 
 
 const STATS = `(async () => { const d = window.__FEL_DEV__; const s = d.scene; const e = s.getEngine(); window.__SI = window.__SI || d.instrument();
   const draws = await new Promise((r) => requestAnimationFrame(() => r(e._drawCalls.current)));
-  const bodies = s.skeletons.length;
+  const bodies = (${SKINNED_BODIES_JS})(s), skeletons = s.skeletons.length;
   let tex = 0; for (const t of s.textures) { const z = t.getSize(); tex += z.width * z.height * 4 * (t.noMipmap ? 1 : 1.33); }
   const c = window.__coast && window.__coast();
-  return { draws, active: s.getActiveMeshes().length, textureMb: Math.round(tex / 1e6), textures: s.textures.length, meshes: s.meshes.length, bodies, coast: c }; })()`;
+  return { draws, active: s.getActiveMeshes().length, textureMb: Math.round(tex / 1e6), textures: s.textures.length, meshes: s.meshes.length, bodies, skeletons, coast: c }; })()`;
 type Worst = { draws: number; active: number; textureMb: number; textures: number; meshes: number; bodies?: number };
 
 /** Run the player toward (x, z) with the mode's probe driver (CoastZoneMode coastProbeDrive: the move held forward, the yaw on the
