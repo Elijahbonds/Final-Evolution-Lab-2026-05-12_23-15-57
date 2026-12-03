@@ -56,15 +56,16 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); if (ORIGINAL === undefined) delete process.env.COACH_REFERRAL_TRACKING_ENABLED; else process.env.COACH_REFERRAL_TRACKING_ENABLED = ORIGINAL; expect(fetchSpy).not.toHaveBeenCalled(); });
 
 describe('PASSION-4 conversion, switch OFF (the default): exactly as today', () => {
-  it('converts, grants and emails, and reads no birth year at all', async () => {
+  it('converts, grants and emails two verified adults, and reads only their birth years', async () => {
     expect(await run()).toEqual({ converted: true, shards: 25 });
     expect(h.log).toEqual(['grant', 'conversion.create', 'code.signups++', 'email']);
-    expect(h.userSelects.every((s) => !(s as Record<string, boolean>).dobYear)).toBe(true);
+    expect(h.userSelects.filter((s) => (s as Record<string, boolean>).dobYear)).toEqual([{ dobYear: true }, { dobYear: true }]);
   });
-  it('is unchanged even for a minor referrer or a minor referred (the old behaviour; the switch is what adds the rule)', async () => {
+  it('does not attribute a minor referrer or a minor referred (always-on under-18 block; no shards)', async () => {
     h.dob = new Map([['ref1', Y - 12], ['new1', Y - 14]]);
-    expect(await run()).toEqual({ converted: true, shards: 25 });
-    expect(h.userSelects.every((s) => !(s as Record<string, boolean>).dobYear)).toBe(true);
+    expect(await run()).toEqual({ converted: false, shards: 0 });
+    expect(h.log.filter((x) => x !== 'lead.update')).toEqual([]);
+    expect(h.userSelects.filter((s) => (s as Record<string, boolean>).dobYear)).toEqual([{ dobYear: true }]);
   });
   it('self-referral is still refused', async () => {
     h.codeRow = { ...h.codeRow, userId: 'new1' };
@@ -125,6 +126,6 @@ describe('PASSION-4 conversion, switch ON', () => {
   it('only the two accounts\' own birth years are read, by id, with a one-column select', async () => {
     await run();
     const dobReads = h.userSelects.filter((s) => (s as Record<string, boolean>).dobYear);
-    expect(dobReads).toEqual([{ dobYear: true }, { dobYear: true }]);
+    expect(dobReads).toEqual([{ dobYear: true }, { dobYear: true }, { dobYear: true }, { dobYear: true }]);
   });
 });

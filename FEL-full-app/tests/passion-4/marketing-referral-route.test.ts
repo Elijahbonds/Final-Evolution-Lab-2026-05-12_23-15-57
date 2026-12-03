@@ -59,27 +59,26 @@ afterEach(() => {
 });
 
 describe('PASSION-4 C1: GET /api/marketing/referral, switch OFF (the default)', () => {
-  it.each([undefined, '', '0', 'false', 'off'])('COACH_REFERRAL_TRACKING_ENABLED=%j: a signed-in adult still gets a code, and User.dobYear is never read', async (v) => {
+  it.each([undefined, '', '0', 'false', 'off'])('COACH_REFERRAL_TRACKING_ENABLED=%j: a signed-in adult still gets a code after the age gate reads User.dobYear', async (v) => {
     if (v !== undefined) process.env.COACH_REFERRAL_TRACKING_ENABLED = v;
-    h.strict = true;
+    h.strict = false;
     const r = await GET();
     expect(r.status).toBe(200);
     const body = await r.json();
     expect(body.code).toMatch(/^[A-Z2-9]{5,12}$/);
     expect(h.codes.has('u1')).toBe(true);
-    expect(h.calls.every((c) => c.model !== 'user')).toBe(true);
+    expect(h.calls.some((c) => c.model === 'user')).toBe(true);
   });
 
-  it.each(['teen', 'kid', 'edge', 'nodob'])('flag off: %s still gets a code made (the old behaviour; the switch is what adds the rule)', async (id) => {
+  it.each(['teen', 'kid', 'edge', 'nodob'])('flag off: %s gets no code (always-on under-18 referral age gate)', async (id) => {
     process.env.COACH_REFERRAL_TRACKING_ENABLED = '0';
-    h.strict = true;
+    h.strict = false;
     h.session = { user: { id } };
     const r = await GET();
     expect(r.status).toBe(200);
-    const body = await r.json();
-    expect(body.code).toMatch(/^[A-Z2-9]{5,12}$/);
-    expect(h.codes.has(id)).toBe(true);
-    expect(h.calls.every((c) => c.model !== 'user')).toBe(true);
+    expect(await r.json()).toEqual(EMPTY);
+    expect(h.codes.has(id)).toBe(false);
+    expect(h.calls.some((c) => c.op === 'create')).toBe(false);
   });
 });
 
