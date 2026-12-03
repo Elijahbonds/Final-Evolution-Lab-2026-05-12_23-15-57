@@ -106,8 +106,8 @@ describe('3v3 make rates are unchanged per decision type', () => {
     expect(shoots).toMatch(/const dist = Vector3\.Distance\(body\.char\.root\.position, RIM\);/);
     // hoops-p02 (test changed: the owner's "one contest model for all shooters", 2026-10-20): the mate's contest is the one model
     // (hoops/contest) with the release's proximity read one knob away (hoops.oneContestOn 0); the odds code below is unchanged
-    expect(shoots).toMatch(/const mateContestOld = proximityContest01\(/);
-    expect(shoots).toMatch(/const mateContest = oneContestOn\(\) \? contestOn\(.*\)\.contest : mateContestOld;/);
+    expect(shoots).toMatch(/const rep = shotReport\(\{ site: 'threeMateShot', nearestDist: Math\.min\(\.\.\.foes\.map\(\(f\) => distXZ\(f\.char\.root\.position, body\.char\.root\.position\)\)\),/);   // PASS-1 (test changed: owner 2026-12-02 1:32 PM PT, "Yes, edit those two lines"): the read is hoops/shotReport 'threeMateShot'
+    expect(shoots).toMatch(/const mateContest = rep\.contest;/);
     expect(shoots).toMatch(/const mateStyle: 'layup' \| 'jumper' = dist < LAYUP_RANGE \? 'layup' : 'jumper';/);
     expect(shoots).toMatch(/const mPct = matePct\(finish, dist, mateContest, mateStyle\);/);
     // hoops-p09 (test changed: one shot model for every shooter): the mate's jumper / layup goes through the shared release first
