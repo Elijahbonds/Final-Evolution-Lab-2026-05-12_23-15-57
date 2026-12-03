@@ -110,6 +110,24 @@ export function isCoachSetupEnabled(): boolean {
   return envOn('COACH_SETUP_ENABLED');
 }
 
+/**
+ * PASSION-2 (FE PM 2026-12-02, BUILD-TICKETS.md): the coach storefront shell at /coach/[slug]/storefront (lib/coach/storefront.ts).
+ * Default OFF: that page is a 404. No payments of any kind; it never reads or turns on COACH_STORE_ENABLED, COACH_MARKETPLACE_ENABLED
+ * or a payments switch. Same envOn() pattern as COACH_STORE_ENABLED.
+ */
+export function isCoachStorefrontEnabled(): boolean {
+  return envOn('COACH_STOREFRONT_ENABLED');
+}
+
+/**
+ * PASSION-3 (FE PM 2026-12-02, BUILD-TICKETS.md): the Mirror intake at /welcome/mirror-intake (lib/coach/mirrorIntake.ts): the
+ * existing Quick Screen as the qualifying step before a matched free program. Default OFF: that page is a 404. No new camera,
+ * upload or data path; the screen keeps its own consent and on-device rules. Same envOn() pattern as COACH_STORE_ENABLED.
+ */
+export function isCoachMirrorIntakeEnabled(): boolean {
+  return envOn('COACH_MIRROR_INTAKE_ENABLED');
+}
+
 /** Checkout. Still test mode only. Default OFF. */
 export function isCoachStorePaymentsEnabled(): boolean {
   return envOn('COACH_STORE_PAYMENTS_ENABLED');
@@ -266,6 +284,24 @@ export { isStoreHurtOptinServerEnabled, isStoreHurtOptinServerEnabled as isStore
  */
 export function isCoachReferralTrackingEnabled(): boolean {
   return envOn('COACH_REFERRAL_TRACKING_ENABLED');
+}
+
+/**
+ * PASSION-5 (BUILD-TICKETS.md). Default OFF. One free first-win step at /welcome/first-win after the movement check
+ * (lib/onboarding/mirrorFirstWin.ts). While this is unset the page is a 404 before any session or database read, and nothing
+ * else changes: the welcome page, the first-win picker and the coach alerts do not read it.
+ */
+export function isCoachFirstWinEnabled(): boolean {
+  return envOn('COACH_FIRST_WIN_ENABLED');
+}
+
+/**
+ * PASSION-6 (BUILD-TICKETS.md). Default OFF. The B2B Mirror demo request: /work-with-us/demo and POST /api/marketing/b2b-demo
+ * (lib/marketing/b2bDemo.ts), plus one entry card on /work-with-us. While this is unset the demo page and its route are 404s before any
+ * session, cookie or database read, and /work-with-us is exactly as it is today.
+ */
+export function isB2bMirrorDemoEnabled(): boolean {
+  return envOn('B2B_MIRROR_DEMO_ENABLED');
 }
 
 /**
