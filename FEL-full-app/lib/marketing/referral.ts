@@ -14,9 +14,12 @@ import 'server-only';
 import type { PrismaClient } from '@/lib/generated/prisma';
 import { grantServerReward } from '@/lib/wallet/wallet-service';
 import { REASON } from '@/lib/wallet/reward-rules';
+import { areBothReferralAdults } from '@/lib/marketing/referralAdult';
 import { sendReferralRewardEmail } from '@/lib/marketing/email';
 import { normalizeEmail } from '@/lib/marketing/funnel';
 import { generateReferralCode, isValidReferralCode } from '@/lib/marketing/referral-core';
+import { isCoachReferralTrackingEnabled } from '@/lib/flags';
+import { coachAttributionGate } from '@/lib/marketing/coachReferral';
 
 export { generateReferralCode, isValidReferralCode };
 
@@ -91,9 +94,27 @@ export async function convertReferralOnSignup(
     if (!rc) return { converted: false, shards: 0 };
     if (rc.userId === args.referredUserId) return { converted: false, shards: 0 }; // no self-referral
 
+    // PASSION-4 (COACH_REFERRAL_TRACKING_ENABLED, default off: this block never runs): only a verified adult refers and only a
+    // verified adult is attributed; a lead-matched code must be inside the window. Any refusal stores and grants nothing.
+    if (isCoachReferralTrackingEnabled()) {
+      const gate = await coachAttributionGate(prisma, {
+        referrerId: rc.userId,
+        referredId: args.referredUserId,
+        via: args.refCode ? 'code' : 'lead',
+        leadSeenAt: lead?.lastSeenAt ?? null,
+      });
+      if (!gate.ok) return { converted: false, shards: 0 };
+    }
+
     // Idempotent: one conversion per referred user (unique constraint).
     const already = await prisma.referralConversion.findUnique({ where: { referredUserId: args.referredUserId } });
     if (already) return { converted: true, shards: already.shardsAwarded };
+
+    // REFERRAL-AGE-GATE-2 (no flag): attribution and the REFERRAL_BONUS shards need BOTH the referrer and the new user to be
+    // verified adults (User.dobYear from the database, strict 18+ rule). A minor, an unknown age or a failed age read on either
+    // side stores no conversion, counts no signup, pays no shards and sends no email. The lead row above still moves to
+    // `converted`: that is the lead's lifecycle, not attribution.
+    if (!(await areBothReferralAdults(prisma, rc.userId, args.referredUserId))) return { converted: false, shards: 0 };
 
     const grant = await grantServerReward(prisma, {
       playerId: rc.userId,
