@@ -29,6 +29,7 @@ import { findBone } from './boneLookup';
 import { plantLeg } from './FootPlanting';
 import { legPole } from './legSink';
 import { animDt } from './motionLayers';
+import { feel } from '../../feel-panel/feel';
 
 /** A foot moving over the floor slower than this (m/s) is left where it is drawn: a planted foot, a settling one. (new) */
 export const GLIDE_FROM_MPS = 0.5;
@@ -60,6 +61,32 @@ export const FLOOR_HOLE_M = 0.02;
 /** A move longer than this in one frame (m) is a teleport (a reset, a placement), not a foot or a body moving. */
 export const GLIDE_TELEPORT_M = 0.8;
 
+/**
+ * PASS-2 (Dec 2 gameplay audit, "plant the feet"): feel knob `anim.stopPlant` default. 0 = off: footGlide exactly as before. 1 = THE STOP
+ * PLANT — through a stop one foot stays on the floor:
+ *   · a held foot does not step while the OTHER foot is off the floor (the clip has it up), unless the leg can no longer reach it
+ *     (HELD_MISS_M). Measured on the stop bench (scripts/probes/hoops-gap/stop-bench.mts): the end of a stop's crossfade stepped the held
+ *     foot while the clip had the other one up, so neither was planted and the stepping foot, the lower one, slid 2-5 cm a frame;
+ *   · while the body BRAKES (slower than STOP_PLANT_FROM_MPS and slowing), a grounded foot the clip creeps over the floor faster than
+ *     STOP_PLANT_HOLD_MPS is HELD where it stood (footGlide only holds once the body is still, and only lifts a foot over GLIDE_FROM_MPS),
+ *     and a held foot does not step merely because the body is still moving.
+ * Visual only, like the rest of this layer. Off by default until the owner's GO.
+ */
+export const STOP_PLANT_ON = 0;
+/** Is the stop plant on (feel knob `anim.stopPlant`, default off)? */
+export function stopPlantOn(): boolean {
+  return feel('anim.stopPlant', STOP_PLANT_ON) >= 0.5;
+}
+/** The stop plant: the body starts to count as braking under this ground speed (m/s), slowing harder than STOP_PLANT_DECEL_MPS2 … (new) */
+export const STOP_PLANT_FROM_MPS = 4.5;
+export const STOP_PLANT_DECEL_MPS2 = 3;
+/** … and stops counting once it is still, or STOP_PLANT_REGAIN_MPS faster than the slowest it got while braking (it set off again). (new) */
+export const STOP_PLANT_REGAIN_MPS = 0.2;
+/** The other foot counts as on the floor only while the clip is not lifting it faster than this (m a frame: the probes' "rising"). (new) */
+export const STOP_PLANT_RISE_M = 0.002;
+/** …and while it brakes, a grounded foot moving faster than this over the floor (m/s) is held. (new) */
+export const STOP_PLANT_HOLD_MPS = 0.15;
+
 const smooth = (a: number, b: number, x: number): number => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** The clearance (m) for a foot moving at `speedMps` over the floor (pure). */
 export const glideLift = (speedMps: number): number => GLIDE_LIFT_M * smooth(GLIDE_FROM_MPS, GLIDE_FULL_MPS, speedMps);
@@ -77,6 +104,8 @@ export interface FootIn {
   /** Its world speed (m/s), this foot's floor height over the root (NaN: not learnt yet), the root's height. */
   v: number; floor: number; rootY: number;
   bodyStill: boolean; otherStepping: boolean; dt: number;
+  /** PASS-2 (anim.stopPlant): the stop plant is on, the body is braking, the other foot is on the floor. Read only when `plant` is true. */
+  plant?: boolean; braking?: boolean; otherGrounded?: boolean;
 }
 /** One foot, one frame (pure): where to draw its ankle (world), or null to leave it as the layers before drew it. Mutates `s`. */
 export function stepFoot(s: FootState, i: FootIn): { x: number; y: number; z: number } | null {
@@ -84,11 +113,19 @@ export function stepFoot(s: FootState, i: FootIn): { x: number; y: number; z: nu
   const floorW = known ? i.rootY + i.floor : -Infinity;
   const grounded = known && i.h < i.floor + GROUND_M;
   const startStep = () => { s.mode = 'step'; s.t = 0; s.from = { ...(s.drawn ?? i.c) }; };
-  if (s.mode === 'held' && !i.bodyStill) startStep();   // the body set off: a held foot steps to where the clip has it
-  if (s.mode === 'free' && i.bodyStill && grounded && i.v > GLIDE_FROM_MPS) { s.mode = 'held'; s.from = { ...(s.drawn ?? i.c) }; }
+  if (i.plant) {
+    // PASS-2 (anim.stopPlant on): a braking body holds its creeping grounded feet too, and a held foot waits for the other foot to be down
+    const braking = !i.bodyStill && !!i.braking;
+    if (s.mode === 'held' && !i.bodyStill && !braking) startStep();
+    if (s.mode === 'free' && grounded && ((i.bodyStill && i.v > GLIDE_FROM_MPS) || (braking && i.v > STOP_PLANT_HOLD_MPS))) { s.mode = 'held'; s.from = { ...(s.drawn ?? i.c) }; }
+  } else {
+    if (s.mode === 'held' && !i.bodyStill) startStep();   // the body set off: a held foot steps to where the clip has it
+    if (s.mode === 'free' && i.bodyStill && grounded && i.v > GLIDE_FROM_MPS) { s.mode = 'held'; s.from = { ...(s.drawn ?? i.c) }; }
+  }
   if (s.mode === 'held') {
     const drift = Math.hypot(i.c.x - s.from.x, i.c.z - s.from.z);
-    if (!i.otherStepping && (!grounded || drift > STEP_TRIGGER_M || (i.v < SETTLE_MPS && drift > SETTLE_M))) startStep();
+    const waitForOther = !!i.plant && grounded && !i.otherGrounded;   // PASS-2: the other foot is up — this one stays planted
+    if (!i.otherStepping && !waitForOther && (!grounded || drift > STEP_TRIGGER_M || (i.v < SETTLE_MPS && drift > SETTLE_M))) startStep();
     else if (i.v < SETTLE_MPS && drift <= SETTLE_M) s.mode = 'free';   // the clip came to rest under the pin: nothing to step
     else { const held = { x: s.from.x, y: Math.max(i.c.y, floorW), z: s.from.z }; s.drawn = { ...held }; return held; }   // held where it stood, at the clip's height (a heel it lifts), never under the floor
   }
@@ -106,7 +143,7 @@ export function stepFoot(s: FootState, i: FootIn): { x: number; y: number; z: nu
   return out.y > i.c.y + 1e-4 || out.x !== i.c.x || out.z !== i.c.z ? out : null;
 }
 
-interface Leg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; seen: boolean; floor: number; s: FootState }
+interface Leg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; seen: boolean; floor: number; s: FootState; /** PASS-2: the clip's ankle height over the root last frame and whether it is rising (read only with anim.stopPlant on). */ lastH?: number; rising?: boolean }
 const lq = (n: TransformNode): Quaternion => n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation);
 const PER_SKELETON = new WeakMap<Skeleton, FootGlide>();
 
@@ -119,6 +156,8 @@ export class FootGlide {
   private obs: Observer<Scene> | null;
   private readonly legs: Leg[] = [];
   private lastRoot = new Vector3(); private rootSeen = false;
+  /** PASS-2 (anim.stopPlant): the root's ground speed on the last frame (m/s), the braking latch and the slowest speed while it held. */
+  private lastRootMps = 0; private brakingLatch = false; private brakeMinMps = Infinity;
   /** Each foot's mode and how far it was moved from where the layers before drew it on the last frame (m) — the probe's and the tests' read. */
   modes: FootMode[] = ['free', 'free'];
   moved: [number, number] = [0, 0];
@@ -154,6 +193,18 @@ export class FootGlide {
     this.lastRoot.copyFrom(rp); this.rootSeen = true;
     const placed = rootStep > GLIDE_TELEPORT_M;
     const bodyStill = placed || rootStep / dt < STILL_BODY_MPS;
+    // PASS-2 (anim.stopPlant): braking latches when the body, under STOP_PLANT_FROM_MPS, slows harder than STOP_PLANT_DECEL_MPS2; it lets
+    // go once the body is still or speeds up again (read only with the knob on: off, none of this runs)
+    const plant = stopPlantOn();
+    let braking = false;
+    if (plant) {
+      const rootMps = placed ? 0 : rootStep / dt;
+      if (bodyStill) { this.brakingLatch = false; this.brakeMinMps = Infinity; }
+      else if (!this.brakingLatch && rootMps < STOP_PLANT_FROM_MPS && (this.lastRootMps - rootMps) / dt > STOP_PLANT_DECEL_MPS2) { this.brakingLatch = true; this.brakeMinMps = rootMps; }
+      else if (this.brakingLatch) { this.brakeMinMps = Math.min(this.brakeMinMps, rootMps); if (rootMps > this.brakeMinMps + STOP_PLANT_REGAIN_MPS) { this.brakingLatch = false; this.brakeMinMps = Infinity; } }
+      this.lastRootMps = rootMps;
+      braking = this.brakingLatch;
+    }
     const yaw = this.root.absoluteRotationQuaternion ? this.root.absoluteRotationQuaternion.toEulerAngles().y : this.root.rotation.y;
     const fwd = this.fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
     // the clip's ankles first (both, before either is moved: a step waits on the other foot's mode)
@@ -171,11 +222,15 @@ export class FootGlide {
       if (v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1] && !(h < l.floor - FLOOR_HOLE_M))
         l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
       ins[k].v = v; ins[k].h = h;
+      if (plant) { l.rising = !jumped && l.lastH !== undefined && h - l.lastH > STOP_PLANT_RISE_M; l.lastH = h; }   // PASS-2 (knob on only)
     }
     const stepping0 = this.legs[0].s.mode === 'step', stepping1 = this.legs[1].s.mode === 'step';
     for (let i = 0; i < this.legs.length; i++) {
       const l = this.legs[i];
-      const tgt = stepFoot(l.s, { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || this.legs[1 - i].s.mode === 'step', dt });
+      const o = this.legs[1 - i];
+      const tgt = stepFoot(l.s, plant
+        ? { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || o.s.mode === 'step', dt, plant, braking, otherGrounded: Number.isFinite(o.floor) && ins[1 - i].h < o.floor + GROUND_M && !o.rising }
+        : { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || this.legs[1 - i].s.mode === 'step', dt });
       this.modes[i] = l.s.mode; this.moved[i] = 0;
       if (!tgt) continue;
       const t = this.tgt.set(tgt.x, tgt.y, tgt.z); this.moved[i] = Vector3.Distance(t, ins[i].p);

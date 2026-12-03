@@ -18,6 +18,8 @@ import { areBothReferralAdults } from '@/lib/marketing/referralAdult';
 import { sendReferralRewardEmail } from '@/lib/marketing/email';
 import { normalizeEmail } from '@/lib/marketing/funnel';
 import { generateReferralCode, isValidReferralCode } from '@/lib/marketing/referral-core';
+import { isCoachReferralTrackingEnabled } from '@/lib/flags';
+import { coachAttributionGate } from '@/lib/marketing/coachReferral';
 
 export { generateReferralCode, isValidReferralCode };
 
@@ -91,6 +93,18 @@ export async function convertReferralOnSignup(
     const rc = await prisma.referralCode.findUnique({ where: { code } });
     if (!rc) return { converted: false, shards: 0 };
     if (rc.userId === args.referredUserId) return { converted: false, shards: 0 }; // no self-referral
+
+    // PASSION-4 (COACH_REFERRAL_TRACKING_ENABLED, default off: this block never runs): only a verified adult refers and only a
+    // verified adult is attributed; a lead-matched code must be inside the window. Any refusal stores and grants nothing.
+    if (isCoachReferralTrackingEnabled()) {
+      const gate = await coachAttributionGate(prisma, {
+        referrerId: rc.userId,
+        referredId: args.referredUserId,
+        via: args.refCode ? 'code' : 'lead',
+        leadSeenAt: lead?.lastSeenAt ?? null,
+      });
+      if (!gate.ok) return { converted: false, shards: 0 };
+    }
 
     // Idempotent: one conversion per referred user (unique constraint).
     const already = await prisma.referralConversion.findUnique({ where: { referredUserId: args.referredUserId } });
