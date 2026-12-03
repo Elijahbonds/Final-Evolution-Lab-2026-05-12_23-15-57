@@ -1,5 +1,8 @@
 # Lanes: parallel work, one merge point
 
+> **Merge flow (owner, 2026-12-03):** every PR targets `lane/finish-release`, never `main`. Only the coordinator moves `main`, by fast-forward after a smoke build and green release CI. See OWNER-DECISIONS "how merges flow".
+
+
 **Owner decision, 2026-09-28:** several lanes work at once. Each lane has its own branch and its own worktree. Each
 green phase reaches `lane/finish-release` through a pull request, and **the owner merges it**. `/CLAUDE.md` and
 `docs/AGENT-OPERATING-RULES.md` still bind; this file adds the lane rules and the registry of who owns what.
