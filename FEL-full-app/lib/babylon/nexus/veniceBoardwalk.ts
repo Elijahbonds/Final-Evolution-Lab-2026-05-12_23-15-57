@@ -59,7 +59,7 @@ export function propFootprintsOn(): boolean {
 }
 /** venue.veniceTrunkShadows: 1 = on desktop and high, every baked palm's trunk casts (the far rows too: the cascades can pay for
  *  it); 0 = the hero palms whole and the near rows' trunks only, as before. Phones never: their one map stays as it is. */
-export const VENICE_TRUNK_SHADOWS = 0;
+export const VENICE_TRUNK_SHADOWS = 1;
 /** Pure: does a baked palm's copy cast — `casts` its row's rule, `trunk` whether the copy is the trunk, `allTrunks` the knob's
  *  desktop/high answer. Off (allTrunks false) is exactly the rule before. */
 export function palmCopyCasts(casts: 'whole' | 'trunk' | undefined, trunk: boolean, allTrunks: boolean): boolean {

@@ -72,12 +72,12 @@ describe('RUNUP-STALL-2 (b): his body is asked for on his turn\'s own beat, neve
 
 // ── (a) the preload, knob dunk.preloadSet ───────────────────────────────────────────────────────────────────────────
 describe('RUNUP-STALL-2 (a): the knob', () => {
-  it('dunk.preloadSet is a 0/1 knob, OFF by default, sourced from DUNK_PRELOAD_SET_ON', () => {
+  it('dunk.preloadSet is a 0/1 knob, ON by default, sourced from DUNK_PRELOAD_SET_ON', () => {
     const k = FEEL_KNOBS.find((x) => x.id === 'dunk.preloadSet')!;
     expect(k).toBeDefined();
-    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
     expect(k.source).toBe('lib/babylon/modes/dunkContestDefer.ts DUNK_PRELOAD_SET_ON');
-    expect(DUNK_PRELOAD_SET_ON).toBe(0);
+    expect(DUNK_PRELOAD_SET_ON).toBe(1);
     expect(PRELOAD_CAP_MS).toBe(20000);
   });
   it('knob off: load() never starts the preload (the c9e199db night, unchanged)', () => {

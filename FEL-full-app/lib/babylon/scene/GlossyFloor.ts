@@ -27,7 +27,7 @@ export const GLOSSY_FLOOR_MESH: Readonly<Record<string, string>> = { dunk: 'vb_c
 // glossy painted plane as the Dunk's (roughness 0.22) with nothing of the players in it. `look.glossyCourtOnes` (0 = today) gives 1v1 and
 // 3v3 the Dunk's mirror on desktop and high: the painted plane where the place has one, else the venue ground as before. Phones never.
 /** look.glossyCourtOnes's shipped value: 0 = today (1v1 and 3v3 mirror only on a wooden-court place). */
-export const GLOSSY_COURT_ONES = 0;
+export const GLOSSY_COURT_ONES = 1;
 /** The modes the knob adds, on the Venice street court's painted plane. */
 export const GLOSSY_COURT_ONES_MODES: ReadonlySet<string> = new Set(['onevone', 'threevthree']);
 /** Pure: the floor meshes to try, in order, for this mode (the knob's value `ones`). */
