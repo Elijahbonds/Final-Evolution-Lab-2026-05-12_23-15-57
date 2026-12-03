@@ -1730,6 +1730,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/basketballTree.ts ANIM_HOLD_LAST_ON',
     hint: 'On: the jumpshot freezes on its last frame while the shot lasts, instead of wrapping.',
   },
+  // PASS-2 (Dec 2 gameplay audit, "plant the feet"): footGlide's stop plant, default OFF — off is footGlide exactly as before.
+  {
+    id: 'anim.stopPlant', label: 'Feet: plant through a stop on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footGlide.ts STOP_PLANT_ON',
+    hint: 'On: through a stop one foot stays on the floor. A held foot waits for the other to come down before it steps, and a foot that creeps while the body brakes is held where it stood. Off: footGlide as before.',
+  },
   // VENUE-SMOOTH-1 (2026-10-30): forge rivals on each crowd stand's front row, the Meshy bodies behind. Default OFF (PM).
   {
     id: 'crowd.forgeFront', label: 'Forge rivals in the crowd front row on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
@@ -2721,6 +2727,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'arena.xpOn', label: 'Arena games count for XP and progress (1) / practice only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/sessions/arenaScore.ts ARENA_XP_ON',
     hint: 'On: each finished game is posted and the server rebuilds its score from the plays, paying XP and progress (no Lab Credits). Off: a practice court.',
+  },
+  {
+    id: 'arena.soccer3v3Tab', label: 'Arena soccer 3v3 on a tab of its own (1) / no such tab (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SOCCER_3V3_TAB',
+    hint: 'On (with the soccer tab on): a Soccer 3v3 tab after Soccer opens 3v3 with a keeper each side, and the Soccer tab stays the 1v1. Its games are not posted yet. Off: the arena as before.',
   },
   // ── lane/improve-world (2026-11-22, the 10-phase pass, phase 5): sound in the story and on the coast ──
   {
