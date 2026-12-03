@@ -7,6 +7,8 @@ import { currentViewer } from '@/lib/creator/creatorViewer';
 import { CreatorFrame, SectionTitle } from '@/components/creator-platform/creator-frame';
 import { InquiryForm } from '@/components/creator-platform/inquiry-form';
 import { OwnerCopy } from '@/components/public-copy/owner-copy';
+import { isB2bMirrorDemoEnabled } from '@/lib/flags';
+import { B2B_DEMO_COPY, B2B_DEMO_LINK } from '@/lib/marketing/b2bDemo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Work with us — Final Evolution Lab' };
@@ -42,6 +44,13 @@ export default async function WorkWithUsPage({ searchParams }: { searchParams: {
           </p>
         )}
       </section>
+      {isB2bMirrorDemoEnabled() ? (
+        <section className="mt-6 rounded-2xl border border-white/10 bg-[#101010] p-5" data-b2b-demo-entry>
+          <SectionTitle>{B2B_DEMO_COPY.entryHeading}</SectionTitle>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-white/75">{B2B_DEMO_COPY.entryBody}</p>
+          <Link href={B2B_DEMO_LINK.href} className="mt-4 inline-flex min-h-11 items-center rounded-md bg-[#F5C518] px-5 text-sm font-semibold text-black hover:bg-[#ffd84a]" data-b2b-demo-entry-link>{B2B_DEMO_COPY.entryCta}</Link>
+        </section>
+      ) : null}
     </CreatorFrame>
   );
 }

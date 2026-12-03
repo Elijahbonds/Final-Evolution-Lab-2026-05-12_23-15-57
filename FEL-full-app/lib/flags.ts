@@ -305,3 +305,21 @@ export function isCoachReferralTrackingEnabled(): boolean {
 export function isCoachFirstWinEnabled(): boolean {
   return envOn('COACH_FIRST_WIN_ENABLED');
 }
+
+/**
+ * PASSION-6 (BUILD-TICKETS.md). Default OFF. The B2B Mirror demo request: /work-with-us/demo and POST /api/marketing/b2b-demo
+ * (lib/marketing/b2bDemo.ts), plus one entry card on /work-with-us. While this is unset the demo page and its route are 404s before any
+ * session, cookie or database read, and /work-with-us is exactly as it is today.
+ */
+export function isB2bMirrorDemoEnabled(): boolean {
+  return envOn('B2B_MIRROR_DEMO_ENABLED');
+}
+
+/**
+ * PASSION-7 (BUILD-TICKETS.md). Default OFF. The published coach fee card at /coach/business/fees (lib/coach-business/feeCard.ts),
+ * plus a link to it from the coach business page and the coach settings page. While this is unset the card is a 404 before any session
+ * or database read and both links are absent. The card publishes the existing fee policy; it changes no rate and enables no checkout.
+ */
+export function isCoachFeeCardEnabled(): boolean {
+  return envOn('COACH_FEE_CARD_ENABLED');
+}
