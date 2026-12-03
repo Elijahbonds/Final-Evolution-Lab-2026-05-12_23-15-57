@@ -135,6 +135,8 @@ export function bandForDobYear(dobYear: number | null | undefined, now: Date = n
 
 export const B2B_LIMIT_ALL = 40;
 export const B2B_LIMIT_EMAIL = 3;
+/** PASSION-6-HARDEN B1: requests per trusted client address in the window. In memory only; the address is never saved. */
+export const B2B_LIMIT_CLIENT = 10;
 export const B2B_LIMIT_WINDOW_MS = 10 * 60_000;
 export const B2B_MAX_BODY_CHARS = 20_000;
 
@@ -143,15 +145,25 @@ export interface SubmitB2bDeps {
   save: (record: InquiryRecord) => Promise<SaveInquiryResult>;
   viewer: () => Promise<ViewerBand>;
   limit: (key: string, limit: number, windowMs: number) => RateLimitResult;
+  /**
+   * PASSION-6-HARDEN B1: the address the TRUSTED proxy recorded (lib/rate-limits/clientIp.ts trustedClientIp), or null/absent when
+   * TRUSTED_PROXY_HOPS is not set or the list is not from our chain. Only ever a limiter key, in memory; never on the row.
+   */
+  clientIp?: string | null;
 }
 
 /**
- * One request. Order: global limit (429) → honeypot (a filled `website` gets a 201 and is dropped) → who is asking (403) → validate
- * (400) → per-email limit (429) → save (201 / 503 / 500). No IP is read or kept: the limits are one shared bucket and one per
- * email, in memory only.
+ * One request. Order: per-client limit (429, only with a trusted address) → global limit (429) → honeypot (a filled `website` gets a 201 and is dropped) → who is asking (403) → validate
+ * (400) → per-email limit (429) → save (201 / 503 / 500). The per-client bucket, the one shared bucket and one per email are in
+ * memory only. The trusted address (never the client's own X-Forwarded-For claim) is a bucket key and nothing else: it is not in
+ * the lead record, the response or a log. The per-client check runs first so one caller cannot use up the shared allowance.
  */
 export async function submitB2bDemo(raw: unknown, deps: SubmitB2bDeps): Promise<B2bResponse> {
   const tooMany = (r: RateLimitResult): B2bResponse => ({ status: 429, body: { error: B2B_DEMO_COPY.tooMany }, headers: { 'Retry-After': String(r.retryAfterSec) } });
+  if (deps.clientIp) {
+    const mine = deps.limit(`b2b-demo:client:${deps.clientIp}`, B2B_LIMIT_CLIENT, B2B_LIMIT_WINDOW_MS);
+    if (!mine.ok) return tooMany(mine);
+  }
   const all = deps.limit('b2b-demo:all', B2B_LIMIT_ALL, B2B_LIMIT_WINDOW_MS);
   if (!all.ok) return tooMany(all);
 

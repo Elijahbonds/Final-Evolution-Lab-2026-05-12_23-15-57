@@ -15,12 +15,13 @@ import { POST } from '@/app/api/marketing/b2b-demo/route';
 import { resetRateLimitMemory } from '@/lib/rate-limit';
 
 const ORIGINAL = process.env.B2B_MIRROR_DEMO_ENABLED;
+const ORIGINAL_SITE = process.env.NEXTAUTH_URL;
 const valid = { orgName: 'Iron Works Gym', orgType: 'gym', contactName: 'Sam Lee', email: 'sam@example.com', youngest: 'adults', runMirror: true, adultContact: true, consent: true };
-const req = (body: unknown, headers: Record<string, string> = { 'content-type': 'application/json' }) =>
+const req = (body: unknown, headers: Record<string, string> = { 'content-type': 'application/json', origin: 'http://127.0.0.1' }) =>
   new Request('http://127.0.0.1/api/marketing/b2b-demo', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
 
-beforeEach(() => { delete process.env.B2B_MIRROR_DEMO_ENABLED; h.strict = false; h.band = 'anon'; h.saved = []; h.saveResult = { ok: true, id: 'row' }; resetRateLimitMemory(); });
-afterEach(() => { if (ORIGINAL === undefined) delete process.env.B2B_MIRROR_DEMO_ENABLED; else process.env.B2B_MIRROR_DEMO_ENABLED = ORIGINAL; });
+beforeEach(() => { process.env.NEXTAUTH_URL = 'http://127.0.0.1'; delete process.env.B2B_MIRROR_DEMO_ENABLED; h.strict = false; h.band = 'anon'; h.saved = []; h.saveResult = { ok: true, id: 'row' }; resetRateLimitMemory(); });
+afterEach(() => { if (ORIGINAL_SITE === undefined) delete process.env.NEXTAUTH_URL; else process.env.NEXTAUTH_URL = ORIGINAL_SITE; if (ORIGINAL === undefined) delete process.env.B2B_MIRROR_DEMO_ENABLED; else process.env.B2B_MIRROR_DEMO_ENABLED = ORIGINAL; });
 
 describe('PASSION-6 route, switch OFF (the default)', () => {
   it.each([undefined, '', '0', 'false', 'off', 'no'])('B2B_MIRROR_DEMO_ENABLED=%j: 404 closed, the request is never read, nothing is touched', async (v) => {
