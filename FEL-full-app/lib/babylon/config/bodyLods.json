@@ -1,0 +1,884 @@
+{
+  "note": "Written by scripts/art/lod-build.mts --shipped; read by lib/babylon/core/autoLod.ts and checked by scripts/art-lod-tests.ts. Do not edit by hand.",
+  "levels": [
+    {
+      "level": 1,
+      "ratio": 0.5,
+      "error": 0.01,
+      "lockBorder": true,
+      "skinCap": 1024,
+      "otherCap": 512,
+      "drop": [],
+      "maxShare": 0.62
+    },
+    {
+      "level": 2,
+      "ratio": 0.25,
+      "error": 0.05,
+      "lockBorder": false,
+      "skinCap": 512,
+      "otherCap": 512,
+      "drop": [
+        "teeth",
+        "tongue",
+        "tearline",
+        "cornea",
+        "lash"
+      ],
+      "maxShare": 0.32
+    },
+    {
+      "level": 3,
+      "ratio": 0.1,
+      "error": 0.1,
+      "lockBorder": false,
+      "skinCap": 256,
+      "otherCap": 256,
+      "drop": [
+        "teeth",
+        "tongue",
+        "tearline",
+        "cornea",
+        "lash",
+        "eyes",
+        "eyebrow",
+        "brow"
+      ],
+      "maxShare": 0.14
+    }
+  ],
+  "bodies": {
+    "/models/candidates/fel-kit-male.glb": {
+      "sha256": "d2aa002f378cd73b1f560b288b3c7e701a0a04a171f042b219451cf4fab1016e",
+      "triangles": 42299,
+      "textureMbRaw": 61.51,
+      "kb": 2960,
+      "levels": {
+        "1": {
+          "url": "/models/candidates/fel-kit-male.lod1.glb",
+          "triangles": 24383,
+          "maxMap": 1024,
+          "textureMbRaw": 17.62,
+          "textureMbGpu": 4.41,
+          "kb": 1541
+        },
+        "2": {
+          "url": "/models/candidates/fel-kit-male.lod2.glb",
+          "triangles": 10743,
+          "maxMap": 512,
+          "textureMbRaw": 13.63,
+          "textureMbGpu": 3.41,
+          "kb": 959
+        },
+        "3": {
+          "url": "/models/candidates/fel-kit-male.lod3.glb",
+          "triangles": 4150,
+          "maxMap": 256,
+          "textureMbRaw": 2.99,
+          "textureMbGpu": 0.75,
+          "kb": 405
+        }
+      }
+    },
+    "/models/candidates/fel-kit-female.glb": {
+      "sha256": "a6ebff85bb0c855d5be852eeec29e3a8454787132b301ae2095cfef44a49efc9",
+      "triangles": 42298,
+      "textureMbRaw": 61.51,
+      "kb": 3115,
+      "levels": {
+        "1": {
+          "url": "/models/candidates/fel-kit-female.lod1.glb",
+          "triangles": 24290,
+          "maxMap": 1024,
+          "textureMbRaw": 17.62,
+          "textureMbGpu": 4.41,
+          "kb": 1556
+        },
+        "2": {
+          "url": "/models/candidates/fel-kit-female.lod2.glb",
+          "triangles": 10802,
+          "maxMap": 512,
+          "textureMbRaw": 13.63,
+          "textureMbGpu": 3.41,
+          "kb": 967
+        },
+        "3": {
+          "url": "/models/candidates/fel-kit-female.lod3.glb",
+          "triangles": 4136,
+          "maxMap": 256,
+          "textureMbRaw": 2.99,
+          "textureMbGpu": 0.75,
+          "kb": 403
+        }
+      }
+    },
+    "/models/rivals/ace.glb": {
+      "sha256": "22aaef5df32faa89e83ba627193dd64fb3affa2ec998d92969e450e36fe01017",
+      "triangles": 31897,
+      "textureMbRaw": 9.64,
+      "kb": 678,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/ace.lod1.glb",
+          "triangles": 16479,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 485
+        },
+        "2": {
+          "url": "/models/rivals/ace.lod2.glb",
+          "triangles": 8036,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 284
+        },
+        "3": {
+          "url": "/models/rivals/ace.lod3.glb",
+          "triangles": 3319,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 125
+        }
+      }
+    },
+    "/models/rivals/blaze.glb": {
+      "sha256": "55ec5ae61817c1a45cf156924aea1257033fd1ab1e8fd2d2bc0cf1afc24625ea",
+      "triangles": 30751,
+      "textureMbRaw": 9.64,
+      "kb": 745,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/blaze.lod1.glb",
+          "triangles": 16137,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 560
+        },
+        "2": {
+          "url": "/models/rivals/blaze.lod2.glb",
+          "triangles": 7764,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 307
+        },
+        "3": {
+          "url": "/models/rivals/blaze.lod3.glb",
+          "triangles": 3252,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 131
+        }
+      }
+    },
+    "/models/rivals/bolt.glb": {
+      "sha256": "3432258521d55f2dc78fbeb520ee78e99e411948176319720a232b294897d16c",
+      "triangles": 30751,
+      "textureMbRaw": 9.64,
+      "kb": 694,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/bolt.lod1.glb",
+          "triangles": 16139,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 514
+        },
+        "2": {
+          "url": "/models/rivals/bolt.lod2.glb",
+          "triangles": 7784,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 298
+        },
+        "3": {
+          "url": "/models/rivals/bolt.lod3.glb",
+          "triangles": 3265,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 129
+        }
+      }
+    },
+    "/models/rivals/colt.glb": {
+      "sha256": "2c0b8162e3908b8e3b516bdf36c35fbd2efa255e06b851d5734f3813a16022f5",
+      "triangles": 30771,
+      "textureMbRaw": 9.64,
+      "kb": 736,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/colt.lod1.glb",
+          "triangles": 16129,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 529
+        },
+        "2": {
+          "url": "/models/rivals/colt.lod2.glb",
+          "triangles": 7838,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 317
+        },
+        "3": {
+          "url": "/models/rivals/colt.lod3.glb",
+          "triangles": 3236,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 133
+        }
+      }
+    },
+    "/models/rivals/dash.glb": {
+      "sha256": "43bbe740e2ee2466a7f7587b9f73a841c97956d012debe33b24134e80319e1ab",
+      "triangles": 31187,
+      "textureMbRaw": 9.64,
+      "kb": 664,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/dash.lod1.glb",
+          "triangles": 16201,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 481
+        },
+        "2": {
+          "url": "/models/rivals/dash.lod2.glb",
+          "triangles": 7844,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 283
+        },
+        "3": {
+          "url": "/models/rivals/dash.lod3.glb",
+          "triangles": 3260,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 124
+        }
+      }
+    },
+    "/models/rivals/echo.glb": {
+      "sha256": "9587aa8bb52b73f0c69b83b85cfbc56b3204a97b6568b170314781ebec0dc702",
+      "triangles": 32985,
+      "textureMbRaw": 9.64,
+      "kb": 710,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/echo.lod1.glb",
+          "triangles": 18147,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 537
+        },
+        "2": {
+          "url": "/models/rivals/echo.lod2.glb",
+          "triangles": 8304,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 294
+        },
+        "3": {
+          "url": "/models/rivals/echo.lod3.glb",
+          "triangles": 3411,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 129
+        }
+      }
+    },
+    "/models/rivals/fable.glb": {
+      "sha256": "8a65f81cb80581bfb69c9f38da090a7478e0b7f377611451fbaf3f58baf75fdd",
+      "triangles": 30226,
+      "textureMbRaw": 8.31,
+      "kb": 618,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/fable.lod1.glb",
+          "triangles": 15628,
+          "maxMap": 1024,
+          "textureMbRaw": 8.31,
+          "textureMbGpu": 2.08,
+          "kb": 432
+        },
+        "2": {
+          "url": "/models/rivals/fable.lod2.glb",
+          "triangles": 7594,
+          "maxMap": 512,
+          "textureMbRaw": 4.32,
+          "textureMbGpu": 1.08,
+          "kb": 229
+        },
+        "3": {
+          "url": "/models/rivals/fable.lod3.glb",
+          "triangles": 3143,
+          "maxMap": 256,
+          "textureMbRaw": 1.66,
+          "textureMbGpu": 0.42,
+          "kb": 102
+        }
+      }
+    },
+    "/models/rivals/grit.glb": {
+      "sha256": "9994aac1fc675b8686d9d03d3e27e674562ac819b1caf359f08cbf933c6af9a3",
+      "triangles": 30226,
+      "textureMbRaw": 8.31,
+      "kb": 656,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/grit.lod1.glb",
+          "triangles": 15662,
+          "maxMap": 1024,
+          "textureMbRaw": 8.31,
+          "textureMbGpu": 2.08,
+          "kb": 468
+        },
+        "2": {
+          "url": "/models/rivals/grit.lod2.glb",
+          "triangles": 7600,
+          "maxMap": 512,
+          "textureMbRaw": 4.32,
+          "textureMbGpu": 1.08,
+          "kb": 249
+        },
+        "3": {
+          "url": "/models/rivals/grit.lod3.glb",
+          "triangles": 3157,
+          "maxMap": 256,
+          "textureMbRaw": 1.66,
+          "textureMbGpu": 0.42,
+          "kb": 107
+        }
+      }
+    },
+    "/models/rivals/halo.glb": {
+      "sha256": "97fc6b28bce1da8a4f2caccde264269417f5dbcb876c2e68c0d60ccdfedf4097",
+      "triangles": 32902,
+      "textureMbRaw": 9.64,
+      "kb": 768,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/halo.lod1.glb",
+          "triangles": 17410,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 572
+        },
+        "2": {
+          "url": "/models/rivals/halo.lod2.glb",
+          "triangles": 8284,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 325
+        },
+        "3": {
+          "url": "/models/rivals/halo.lod3.glb",
+          "triangles": 3412,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 139
+        }
+      }
+    },
+    "/models/rivals/jinx.glb": {
+      "sha256": "5e383014b818f914a47c1bb699f8963754df9a9240e92ea143dfc6582f7f3cb1",
+      "triangles": 31956,
+      "textureMbRaw": 9.64,
+      "kb": 778,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/jinx.lod1.glb",
+          "triangles": 16674,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 564
+        },
+        "2": {
+          "url": "/models/rivals/jinx.lod2.glb",
+          "triangles": 8059,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 332
+        },
+        "3": {
+          "url": "/models/rivals/jinx.lod3.glb",
+          "triangles": 3325,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 136
+        }
+      }
+    },
+    "/models/rivals/kite.glb": {
+      "sha256": "91c2d7d2db8b3e323e0db19b1a36c7399b00ec319828e5e6dfd9b341f24d9833",
+      "triangles": 32441,
+      "textureMbRaw": 9.64,
+      "kb": 728,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/kite.lod1.glb",
+          "triangles": 16755,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 538
+        },
+        "2": {
+          "url": "/models/rivals/kite.lod2.glb",
+          "triangles": 8159,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 318
+        },
+        "3": {
+          "url": "/models/rivals/kite.lod3.glb",
+          "triangles": 3125,
+          "maxMap": 256,
+          "textureMbRaw": 1.66,
+          "textureMbGpu": 0.42,
+          "kb": 105
+        }
+      }
+    },
+    "/models/rivals/lux.glb": {
+      "sha256": "c3943c1823afd0da8741ecbcfc7309786625574e763e352dd5e13f3c68d3fdfc",
+      "triangles": 31321,
+      "textureMbRaw": 9.64,
+      "kb": 788,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/lux.lod1.glb",
+          "triangles": 16759,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 536
+        },
+        "2": {
+          "url": "/models/rivals/lux.lod2.glb",
+          "triangles": 8039,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 315
+        },
+        "3": {
+          "url": "/models/rivals/lux.lod3.glb",
+          "triangles": 3266,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 130
+        }
+      }
+    },
+    "/models/rivals/mako.glb": {
+      "sha256": "d3c3ffe9c5628beb699f4a06e3e1048988aac975325ccddba920a6a03cfd27b1",
+      "triangles": 32065,
+      "textureMbRaw": 9.64,
+      "kb": 788,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/mako.lod1.glb",
+          "triangles": 17115,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 556
+        },
+        "2": {
+          "url": "/models/rivals/mako.lod2.glb",
+          "triangles": 8044,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 318
+        },
+        "3": {
+          "url": "/models/rivals/mako.lod3.glb",
+          "triangles": 3330,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 134
+        }
+      }
+    },
+    "/models/rivals/nyx.glb": {
+      "sha256": "8a8249dda999db235f63361d9f83e9709d2d67a450e2af39b7230b4a36eae27a",
+      "triangles": 35158,
+      "textureMbRaw": 9.64,
+      "kb": 758,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/nyx.lod1.glb",
+          "triangles": 19768,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 574
+        },
+        "2": {
+          "url": "/models/rivals/nyx.lod2.glb",
+          "triangles": 8852,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 299
+        },
+        "3": {
+          "url": "/models/rivals/nyx.lod3.glb",
+          "triangles": 3630,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 130
+        }
+      }
+    },
+    "/models/rivals/orbit.glb": {
+      "sha256": "4266ab1b46119c531256534bae325c30ccb0741494b8d21f2c397fe63d677a78",
+      "triangles": 31187,
+      "textureMbRaw": 9.64,
+      "kb": 663,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/orbit.lod1.glb",
+          "triangles": 16121,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 486
+        },
+        "2": {
+          "url": "/models/rivals/orbit.lod2.glb",
+          "triangles": 7848,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 279
+        },
+        "3": {
+          "url": "/models/rivals/orbit.lod3.glb",
+          "triangles": 3251,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 124
+        }
+      }
+    },
+    "/models/rivals/quill.glb": {
+      "sha256": "698eca41921ed7fab96617391c7e4ef4f799ad468ae732078d13b3c0470e23fc",
+      "triangles": 31350,
+      "textureMbRaw": 9.64,
+      "kb": 706,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/quill.lod1.glb",
+          "triangles": 16662,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 532
+        },
+        "2": {
+          "url": "/models/rivals/quill.lod2.glb",
+          "triangles": 7889,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 305
+        },
+        "3": {
+          "url": "/models/rivals/quill.lod3.glb",
+          "triangles": 3263,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 129
+        }
+      }
+    },
+    "/models/rivals/rook.glb": {
+      "sha256": "6dff5dd3732f1b9b9015b495b157deefbf33fcdf1fa86fed30fdf380dfd62003",
+      "triangles": 32065,
+      "textureMbRaw": 9.64,
+      "kb": 787,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/rook.lod1.glb",
+          "triangles": 17155,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 559
+        },
+        "2": {
+          "url": "/models/rivals/rook.lod2.glb",
+          "triangles": 8052,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 311
+        },
+        "3": {
+          "url": "/models/rivals/rook.lod3.glb",
+          "triangles": 3351,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 130
+        }
+      }
+    },
+    "/models/rivals/sol.glb": {
+      "sha256": "7878deff86e1d3156554e41ec1adc054534fc4eb7a98c913737c47c9dfd6eb6f",
+      "triangles": 32699,
+      "textureMbRaw": 8.31,
+      "kb": 679,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/sol.lod1.glb",
+          "triangles": 17851,
+          "maxMap": 1024,
+          "textureMbRaw": 8.31,
+          "textureMbGpu": 2.08,
+          "kb": 484
+        },
+        "2": {
+          "url": "/models/rivals/sol.lod2.glb",
+          "triangles": 8216,
+          "maxMap": 512,
+          "textureMbRaw": 4.32,
+          "textureMbGpu": 1.08,
+          "kb": 255
+        },
+        "3": {
+          "url": "/models/rivals/sol.lod3.glb",
+          "triangles": 3373,
+          "maxMap": 256,
+          "textureMbRaw": 1.66,
+          "textureMbGpu": 0.42,
+          "kb": 111
+        }
+      }
+    },
+    "/models/rivals/tusk.glb": {
+      "sha256": "15c7318c64ad6a5d5971b6d2e02c1fe51987c96ef7c5afe38e6927603c8e1496",
+      "triangles": 30226,
+      "textureMbRaw": 8.31,
+      "kb": 608,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/tusk.lod1.glb",
+          "triangles": 15626,
+          "maxMap": 1024,
+          "textureMbRaw": 8.31,
+          "textureMbGpu": 2.08,
+          "kb": 419
+        },
+        "2": {
+          "url": "/models/rivals/tusk.lod2.glb",
+          "triangles": 7594,
+          "maxMap": 512,
+          "textureMbRaw": 4.32,
+          "textureMbGpu": 1.08,
+          "kb": 227
+        },
+        "3": {
+          "url": "/models/rivals/tusk.lod3.glb",
+          "triangles": 3152,
+          "maxMap": 256,
+          "textureMbRaw": 1.66,
+          "textureMbGpu": 0.42,
+          "kb": 103
+        }
+      }
+    },
+    "/models/rivals/umber.glb": {
+      "sha256": "b99d0e10fd4bda65043d9ea62e02e43528293be90a3a1390df0512f4bc5f3088",
+      "triangles": 31321,
+      "textureMbRaw": 9.64,
+      "kb": 792,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/umber.lod1.glb",
+          "triangles": 16779,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 537
+        },
+        "2": {
+          "url": "/models/rivals/umber.lod2.glb",
+          "triangles": 8087,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 322
+        },
+        "3": {
+          "url": "/models/rivals/umber.lod3.glb",
+          "triangles": 3251,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 131
+        }
+      }
+    },
+    "/models/rivals/volt.glb": {
+      "sha256": "42dfd96a8df29e730c84d8c1bfcd7d36b8e20e18bae0bc5507d5f3e5efeb3507",
+      "triangles": 31898,
+      "textureMbRaw": 9.64,
+      "kb": 683,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/volt.lod1.glb",
+          "triangles": 16450,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 499
+        },
+        "2": {
+          "url": "/models/rivals/volt.lod2.glb",
+          "triangles": 8033,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 285
+        },
+        "3": {
+          "url": "/models/rivals/volt.lod3.glb",
+          "triangles": 3325,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 124
+        }
+      }
+    },
+    "/models/rivals/wisp.glb": {
+      "sha256": "b0385018e571e3ff8649ae7fb9a3f2401fcb1837c5c9ff861747a98df1a394e1",
+      "triangles": 32280,
+      "textureMbRaw": 9.64,
+      "kb": 712,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/wisp.lod1.glb",
+          "triangles": 17414,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 547
+        },
+        "2": {
+          "url": "/models/rivals/wisp.lod2.glb",
+          "triangles": 8135,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 300
+        },
+        "3": {
+          "url": "/models/rivals/wisp.lod3.glb",
+          "triangles": 3332,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 132
+        }
+      }
+    },
+    "/models/rivals/yara.glb": {
+      "sha256": "104b6f944766c29fe3eac63e824b7d9dd8774e4c2a8171c4c26bae021f438892",
+      "triangles": 34301,
+      "textureMbRaw": 9.64,
+      "kb": 779,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/yara.lod1.glb",
+          "triangles": 18954,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 602
+        },
+        "2": {
+          "url": "/models/rivals/yara.lod2.glb",
+          "triangles": 8619,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 315
+        },
+        "3": {
+          "url": "/models/rivals/yara.lod3.glb",
+          "triangles": 3548,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 134
+        }
+      }
+    },
+    "/models/rivals/zeal.glb": {
+      "sha256": "d0dbb3ac834d85fe6b8f6aa664c33ac29de807c404b9c296c3c271cccfeacde9",
+      "triangles": 37570,
+      "textureMbRaw": 9.64,
+      "kb": 792,
+      "levels": {
+        "1": {
+          "url": "/models/rivals/zeal.lod1.glb",
+          "triangles": 19175,
+          "maxMap": 1024,
+          "textureMbRaw": 9.64,
+          "textureMbGpu": 2.41,
+          "kb": 533
+        },
+        "2": {
+          "url": "/models/rivals/zeal.lod2.glb",
+          "triangles": 9420,
+          "maxMap": 512,
+          "textureMbRaw": 5.65,
+          "textureMbGpu": 1.41,
+          "kb": 295
+        },
+        "3": {
+          "url": "/models/rivals/zeal.lod3.glb",
+          "triangles": 3861,
+          "maxMap": 256,
+          "textureMbRaw": 2,
+          "textureMbGpu": 0.5,
+          "kb": 129
+        }
+      }
+    }
+  }
+}

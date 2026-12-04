@@ -115,10 +115,13 @@ type Group = {
   tag: string;
   /** trim-threepoint: the copies are separate plain meshes drawing the master's vertex data (mountThinGroup), not its instances */
   plain: boolean;
+  /** phase1-finish: a plain copy may wear its own material when it is the master's value for value (materialsAlike); the material
+   *  each copy wore when mounted (another one later puts every copy back) */
+  mats: Map<AbstractMesh, Material | null> | null;
   /** shaders ready and checked (once); on = the batches draw in the copies' place this frame; gaveUp = for good (the copies draw) */
   ready: boolean; on: boolean; gaveUp: boolean; waited: number; why: string; masterVisibility: number; disposed: Nullable<Observer<unknown>>;
 };
-type Reg = { groups: Group[]; enabled: boolean; offTags: Set<string>; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number; relayers: number };
+type Reg = { groups: Group[]; joins: Join[]; enabled: boolean; offTags: Set<string>; obs: Nullable<Observer<Scene>>; frames: number; swaps: number; backs: number; relayers: number };
 const regs = new WeakMap<Scene, Reg>();
 /** trim-threepoint: the live batch drawing each geometry. A thin-instance buffer lives on the GEOMETRY (Mesh.setVerticesBuffer), so two
  *  batches on one geometry would draw one buffer — measured: 3-Point's two ball looks (a template and its money clone share their
@@ -131,14 +134,14 @@ const det = (m: AbstractMesh): number => (m as unknown as { _getWorldMatrixDeter
 function regOf(scene: Scene): Reg {
   let reg = regs.get(scene);
   if (reg) return reg;
-  const r: Reg = { groups: [], enabled: true, offTags: new Set(), obs: null, frames: 0, swaps: 0, backs: 0, relayers: 0 };
+  const r: Reg = { groups: [], joins: [], enabled: true, offTags: new Set(), obs: null, frames: 0, swaps: 0, backs: 0, relayers: 0 };
   reg = r;
   regs.set(scene, r);
   r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => tick(scene, r));
   // the probes' handle: set(false) puts every copy back (the same frame), set(true) batches them again from the next evaluation
   (scene as unknown as { __felTrimMeshes?: unknown }).__felTrimMeshes = {
-    set(on: boolean) { r.enabled = on; if (!on) for (const g of r.groups) back(g, 'probe'); },
-    stats: () => ({ groups: r.groups.length, on: r.groups.filter((g) => g.on).length, swaps: r.swaps, backs: r.backs, relayers: r.relayers, frames: r.frames,
+    set(on: boolean) { r.enabled = on; if (!on) { for (const g of r.groups) back(g, 'probe'); for (const j of r.joins) joinBack(j, 'probe'); } },
+    stats: () => ({ joins: r.joins.map((j) => ({ tag: j.tag, masters: j.masters.map((m) => m.name), on: j.on, ready: j.ready, gaveUp: j.gaveUp, why: j.why, drawn: j.batch.isVisible ? j.batch.thinInstanceCount : 0 })), groups: r.groups.length, on: r.groups.filter((g) => g.on).length, swaps: r.swaps, backs: r.backs, relayers: r.relayers, frames: r.frames,
       detail: r.groups.map((g) => ({ tag: g.tag, master: g.master.name, masterId: g.master.uniqueId, on: g.on, ready: g.ready, gaveUp: g.gaveUp, why: g.why, members: g.members.length, dets: g.levels.map((l) => det(l.mesh)), counts: g.levels.map((l) => (l.batch.isVisible ? l.count : 0)) })) }),
   };
   scene.onDisposeObservable.addOnce(() => { regs.delete(scene); });
@@ -166,14 +169,15 @@ export function mountThinLod(scene: Scene, masters: readonly Mesh[], tag: string
  * draw is the master palm's draw above (the plain branch of the normals, the same matrix), so the same picture holds the same way. A copy
  * whose look changes later puts every copy back. Same knob and tier as mountThinLod. Returns the copies batched (0 = none).
  */
-export function mountThinGroup(scene: Scene, meshes: readonly Mesh[], tag: string): number {
+export function mountThinGroup(scene: Scene, meshes: readonly Mesh[], tag: string, opts: { alikeMaterials?: boolean } = {}): number {
   const tier = (scene.metadata as { felTier?: string } | null)?.felTier;
   if (!thinLodOnFor(tier, feel('perf.thinLodProps', THIN_LOD_ON))) return 0;
   if ((scene as unknown as { _selectionOctree?: unknown })._selectionOctree) return 0;
   const master = meshes[0];
   if (!master || meshes.length < 2 || master.getLODLevels().length) return 0;
-  for (const m of meshes) if (m !== master && plainAlike(master, m)) return 0;
-  const n = mountOne(scene, master, tag, meshes);
+  const alike = !!opts.alikeMaterials;
+  for (const m of meshes) if (m !== master && plainAlike(master, m, alike)) return 0;
+  const n = mountOne(scene, master, tag, meshes, alike);
   if (n) console.info(`[FEL-THIN] ${tag}: ${n} plain copies of ${master.name} drawn as thin instances, one active mesh`);
   return n;
 }
@@ -184,13 +188,14 @@ export function unmountThinLod(scene: Scene, tag: string): void {
   const reg = regs.get(scene);
   if (!reg) return;
   for (const g of reg.groups.filter((x) => x.tag === tag)) { if (g.disposed) g.master.onDisposeObservable.remove(g.disposed as unknown as Observer<Node>); unmount(scene, g); }
+  for (const j of reg.joins.filter((x) => x.tag === tag)) joinUnmount(scene, j);
 }
 
 /** trim-threepoint: hold a tag's groups off (their copies draw themselves, the same frame) or let them batch again — the probes' A/B. */
 export function setThinLodTag(scene: Scene, tag: string, on: boolean): void {
   const reg = regs.get(scene);
   if (!reg) return;
-  if (on) reg.offTags.delete(tag); else { reg.offTags.add(tag); for (const g of reg.groups) if (g.tag === tag) back(g, 'probe'); }
+  if (on) reg.offTags.delete(tag); else { reg.offTags.add(tag); for (const g of reg.groups) if (g.tag === tag) back(g, 'probe'); for (const j of reg.joins) if (j.tag === tag) joinBack(j, 'probe'); }
 }
 
 /** What the renderer reads per mesh, as one string: two plain meshes with the same string (and the same material and vertex data) draw
@@ -202,15 +207,34 @@ export function plainLookOf(m: Mesh): string {
     m.billboardMode, m.infiniteDistance, m.alwaysSelectAsActiveMesh, m.cullingStrategy, m.numBoneInfluencers].join('|');
 }
 
-/** Pure-ish: why `m` cannot be drawn as a copy of `master` ('' = it can). */
-function plainAlike(master: Mesh, m: Mesh): string {
+/** phase1-finish: what the renderer reads per mesh but the material (plainLookOf without its first field). */
+function lookButMaterial(m: Mesh): string { const k = plainLookOf(m); return k.slice(k.indexOf('|') + 1); }
+/** Material fields that name or number a material, not what it draws (dropped before two materials are compared). */
+const MAT_IDENTITY = new Set(['name', 'id', 'uniqueId', 'metadata', 'reservedDataStore', 'plugins', 'customType']);
+/** phase1-finish: two materials that draw the same, value for value: the same class, and the same serialized values but for their
+ *  names and ids (what Babylon would save to rebuild either; a texture is compared by what it names). One material: alike. */
+export function materialsAlike(a: Material | null, b: Material | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.getClassName() !== b.getClassName()) return false;
+  const strip = (m: Material): string => {
+    let o: Record<string, unknown>;
+    try { o = (m as unknown as { serialize(): Record<string, unknown> }).serialize(); } catch { return `?${m.uniqueId}`; }
+    return JSON.stringify(Object.keys(o).filter((k) => !MAT_IDENTITY.has(k)).sort().map((k) => [k, o[k]]));
+  };
+  return strip(a) === strip(b);
+}
+
+/** Pure-ish: why `m` cannot be drawn as a copy of `master` ('' = it can). `alikeMaterials` (phase1-finish): its own material is
+ *  accepted when it is the master's value for value (the batch draws it with the master's). */
+function plainAlike(master: Mesh, m: Mesh, alikeMaterials = false, known?: Map<AbstractMesh, Material | null> | null): string {
   if (!(m instanceof Mesh) || m.getClassName() !== 'Mesh') return 'not a plain mesh';
   if (m.isDisposed() || !m.geometry || m.skeleton || m.morphTargetManager || m.hasThinInstances || m.getLODLevels().length) return 'not modelled';
-  if (m.material !== master.material || !m.material) return 'material';
+  // (a material judged alike when mounted is not judged again: the master's then carries the batch's normals plugin)
+  if (!m.material || (m.material !== master.material && !(alikeMaterials && (known?.get(m) === m.material || materialsAlike(master.material, m.material))))) return 'material';
   if (m.subMeshes?.length !== 1 || master.subMeshes?.length !== 1) return 'sub-meshes';
   const a = master.subMeshes[0], b = m.subMeshes[0];
   if (a.verticesStart !== b.verticesStart || a.verticesCount !== b.verticesCount || a.indexStart !== b.indexStart || a.indexCount !== b.indexCount) return 'sub-mesh range';
-  if (plainLookOf(m) !== plainLookOf(master)) return 'look';
+  if (alikeMaterials ? lookButMaterial(m) !== lookButMaterial(master) : plainLookOf(m) !== plainLookOf(master)) return 'look';
   if (m.layerMask !== master.layerMask && m.layerMask !== THIN_HIDE_MASK) return 'layer';
   if (m.geometry !== master.geometry) {
     // (the batch's own thin-instance buffers, world0-3, live on the geometry it shares with the master: not the shape)
@@ -228,7 +252,7 @@ function sameArray(a: ArrayLike<number> | null, b: ArrayLike<number> | null): bo
   return true;
 }
 
-function mountOne(scene: Scene, master: Mesh, tag: string, plainCopies?: readonly Mesh[]): number {
+function mountOne(scene: Scene, master: Mesh, tag: string, plainCopies?: readonly Mesh[], alikeMaterials = false): number {
   if (master.isDisposed() || !master.geometry || master.skeleton || master.morphTargetManager || master.hasThinInstances) return 0;
   const lodMeshes: Mesh[] = [master, ...master.getLODLevels().map((l) => l.mesh as Mesh | null).filter((m): m is Mesh => !!m)];
   if (master.getLODLevels().some((l) => !l.mesh)) return 0;   // a culling level (null mesh): not modelled
@@ -263,7 +287,8 @@ function mountOne(scene: Scene, master: Mesh, tag: string, plainCopies?: readonl
     return { mesh: src, batch: b, data, count: candidates.length, mirrored: false };
   });
   const members = candidates;
-  const g: Group = { master, members, candidates, levels, tag, plain: !!plainCopies, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
+  const mats = alikeMaterials ? new Map<AbstractMesh, Material | null>(candidates.map((c) => [c.mesh, c.mesh.material])) : null;
+  const g: Group = { master, members, candidates, levels, tag, plain: !!plainCopies, mats, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming', masterVisibility: master.visibility, disposed: null };
   g.disposed = master.onDisposeObservable.add(() => unmount(scene, g)) as unknown as Observer<unknown>;
   regOf(scene).groups.push(g);
   return members.length;
@@ -290,7 +315,7 @@ function unmount(scene: Scene, g: Group): void {
   const reg = regs.get(scene);
   back(g, 'disposed');
   for (const l of g.levels) if (!l.batch.isDisposed()) l.batch.dispose(false, false);
-  if (reg) { reg.groups = reg.groups.filter((x) => x !== g); if (!reg.groups.length && reg.obs) { scene.onBeforeActiveMeshesEvaluationObservable.remove(reg.obs); reg.obs = null; regs.delete(scene); } }
+  if (reg) { reg.groups = reg.groups.filter((x) => x !== g); if (!reg.groups.length && !reg.joins.length && reg.obs) { scene.onBeforeActiveMeshesEvaluationObservable.remove(reg.obs); reg.obs = null; regs.delete(scene); } }
 }
 
 /** The copies draw themselves again (this frame, if called before the evaluation). */
@@ -324,7 +349,7 @@ function notReady(g: Group): string {
   settle(g);
   if (g.members.length < 2) return 'no copies';
   // a plain copy is judged again once Babylon has computed it (its scaling state is read off its world matrix)
-  if (g.plain) for (const m of g.candidates) { const why = m.mesh === g.master ? '' : plainAlike(g.master, m.mesh as Mesh); if (why) return `copy unlike the master (${m.mesh.name}: ${why})`; }
+  if (g.plain) for (const m of g.candidates) { const why = m.mesh === g.master ? '' : plainAlike(g.master, m.mesh as Mesh, !!g.mats, g.mats); if (why) return `copy unlike the master (${m.mesh.name}: ${why})`; }
   for (const l of g.levels) {
     // the level's instanced draw prepared (its defines, its shader: what it draws the copies with) — through its material, not
     // Mesh.isReady, which would compute a level mesh's world matrix — and the batch's thin one
@@ -354,7 +379,10 @@ function changed(g: Group): string {
     if (g.ready && (det(l.mesh) < 0) !== l.mirrored) return `level turned (${l.mesh.name})`;
   }
   for (const m of g.candidates) if (m.mesh.isDisposed()) return 'copy disposed';
-  if (g.plain) { const k = plainLookOf(g.master); for (const m of g.candidates) if (m.mesh !== g.master && plainLookOf(m.mesh as Mesh) !== k) return 'copy look'; }
+  if (g.plain && g.mats) {
+    const k = lookButMaterial(g.master);
+    for (const m of g.candidates) if (m.mesh.material !== g.mats.get(m.mesh) || (m.mesh !== g.master && lookButMaterial(m.mesh as Mesh) !== k)) return 'copy look';
+  } else if (g.plain) { const k = plainLookOf(g.master); for (const m of g.candidates) if (m.mesh !== g.master && plainLookOf(m.mesh as Mesh) !== k) return 'copy look'; }
   return '';
 }
 
@@ -364,6 +392,7 @@ function tick(scene: Scene, reg: Reg): void {
   reg.frames++;
   const planes = scene.frustumPlanes as Plane[];
   const skipClip = (scene as unknown as { _skipFrustumClipping?: boolean })._skipFrustumClipping === true;
+  for (const j of reg.joins) joinTick(reg, j, cam, planes, skipClip);
   for (const g of reg.groups) {
     if (g.gaveUp) continue;
     if (!reg.enabled || reg.offTags.has(g.tag)) { if (g.on) back(g, 'probe'); continue; }
@@ -416,4 +445,129 @@ function pick(scene: Scene, cam: Camera, planes: Plane[], skipClip: boolean, g: 
     if (l.count > 0 && dirty & (1 << k)) b.thinInstanceBufferUpdated('matrix');
     b.isVisible = l.count > 0;
   });
+}
+
+// ── phase1-finish (lane/phase1-finish, 2026-12-04; owner card v14: 3-Point sideways, "Do the two safe cuts") ─────────────────────────
+// THIN-INSTANCED MASTERS JOINED. The venue props are thin instances already (VenueProps: one master per model part, its placements in
+// its matrix buffer, the master parked at identity). Two MODELS whose part is the same shape and look (3-Point's two boats in view,
+// sail_billboard_0 and _1: the same hull, the same mast; their sails differ) are still two masters, two active meshes. Here one batch
+// mesh (its own copy of the first master's vertex data, compared value for value with every other master's; the first master's
+// material, every other master's the same value for value) draws every master's matrices, the masters in the order given and each
+// master's in its own order. A thin instance is drawn at the drawing mesh's world × its matrix, and every master's world is the
+// same (identity, compared bit for bit), so each copy is drawn at the matrix it was drawn at. The masters leave the camera's pass
+// (THIN_HIDE_MASK) and stay in the shadow maps as they were. The batch is shown exactly when Babylon would draw any master (each
+// judged as Scene._evaluateActiveMeshes judges it: enabled, visible, its layer, in the frustum by its own bounds); a master out of
+// view while the other is in sends its copies to the GPU, which clips them: the same pixels. Anything that changes a master (its
+// buffer, its count, its material, its look, its world, shown or not) puts every master back that frame.
+type Join = {
+  tag: string; masters: Mesh[]; masks: number[]; mats: Array<Material | null>; bufs: Array<Float32Array | null>; counts: number[];
+  batch: Mesh; ready: boolean; on: boolean; gaveUp: boolean; waited: number; why: string;
+};
+function thinData(m: Mesh): Float32Array | null { return (m as unknown as { _thinInstanceDataStorage?: { matrixData?: Float32Array | null } })._thinInstanceDataStorage?.matrixData ?? null; }
+function hasUserThinBuffers(m: Mesh): boolean { const u = (m as unknown as { _userThinInstanceBuffersStorage?: { data?: object } })._userThinInstanceBuffersStorage; return !!u && Object.keys(u.data ?? {}).length > 0; }
+function sameWorldBits(a: AbstractMesh, b: AbstractMesh): boolean { const x = a.getWorldMatrix().m, y = b.getWorldMatrix().m; for (let i = 0; i < 16; i++) if (x[i] !== y[i]) return false; return true; }
+/** Pure-ish: why thin-instanced `m` cannot be drawn by `first`'s batch ('' = it can). */
+function joinAlike(first: Mesh, m: Mesh): string {
+  if (!(m instanceof Mesh) || m.getClassName() !== 'Mesh' || m.isDisposed() || !m.geometry) return 'not a plain mesh';
+  if (!m.hasThinInstances || m.thinInstanceCount < 1 || !thinData(m) || hasUserThinBuffers(m)) return 'not thin-instanced';
+  if (m.skeleton || m.morphTargetManager || m.getLODLevels().length || m.subMeshes?.length !== 1 || m.billboardMode !== 0) return 'not modelled';
+  if (m === first) return '';
+  if (!materialsAlike(first.material, m.material) || !m.material) return 'material';
+  if (lookButMaterial(m) !== lookButMaterial(first)) return 'look';
+  if (!sameWorldBits(first, m) || det(m) < 0) return 'world';
+  const a = first.subMeshes[0], b = m.subMeshes[0];
+  if (a.verticesStart !== b.verticesStart || a.verticesCount !== b.verticesCount || a.indexStart !== b.indexStart || a.indexCount !== b.indexCount) return 'sub-mesh range';
+  if (m.geometry !== first.geometry) {
+    const shape = (k: string): boolean => !/^(world\d|previousWorld\d|instanceColor)$/.test(k);
+    const ka = first.getVerticesDataKinds().filter(shape).sort(), kb = m.getVerticesDataKinds().filter(shape).sort();
+    if (ka.join() !== kb.join()) return 'vertex kinds';
+    for (const k of ka) if (!sameArray(first.getVerticesData(k), m.getVerticesData(k))) return `vertex data (${k})`;
+    if (!sameArray(first.getIndices(), m.getIndices())) return 'indices';
+  }
+  return '';
+}
+
+/** Draw thin-instanced masters of one shape and look as one batch (see above). Same knob and tier as mountThinLod. Returns the masters
+ *  joined (0 = none: fewer than two, or one is not alike — logged). */
+export function mountThinJoin(scene: Scene, masters: readonly Mesh[], tag: string): number {
+  const tier = (scene.metadata as { felTier?: string } | null)?.felTier;
+  if (!thinLodOnFor(tier, feel('perf.thinLodProps', THIN_LOD_ON))) return 0;
+  if ((scene as unknown as { _selectionOctree?: unknown })._selectionOctree) return 0;
+  const first = masters[0];
+  if (!first || masters.length < 2) return 0;
+  for (const m of masters) { const why = joinAlike(first, m); if (why) { console.info(`[FEL-THIN] ${tag}: ${m.name} not joined (${why})`); return 0; } }
+  const b = new Mesh(`${THIN_PREFIX}${tag}_${first.name}`, scene);
+  first.geometry!.applyToMesh(b);
+  b.makeGeometryUnique();   // the thin-instance buffer lives on the geometry: the batch's own copy (the same values)
+  for (const k of b.getVerticesDataKinds()) if (/^(world\d|previousWorld\d|instanceColor)$/.test(k)) b.removeVerticesData(k);
+  b.isPickable = false; b.checkCollisions = false; b.alwaysSelectAsActiveMesh = true; b.doNotSyncBoundingInfo = true;
+  b.metadata = { felNoFade: true, felThinOf: first.name, felThinJoin: true };
+  (b as unknown as { intersects: () => PickingInfo }).intersects = () => new PickingInfo();
+  b.parent = first.parent; b.position.copyFrom(first.position); b.rotationQuaternion = first.rotationQuaternion?.clone() ?? null; b.rotation.copyFrom(first.rotation); b.scaling.copyFrom(first.scaling);
+  copyLook(first, b); b.layerMask = first.layerMask;
+  const total = masters.reduce((n, m) => n + m.thinInstanceCount, 0);
+  const data = new Float32Array(total * 16);
+  let at = 0;
+  for (const m of masters) { const d = thinData(m)!; data.set(d.subarray(0, m.thinInstanceCount * 16), at); at += m.thinInstanceCount * 16; }
+  b.thinInstanceSetBuffer('matrix', data, 16, true);
+  b.isVisible = false;
+  const j: Join = { tag, masters: [...masters], masks: masters.map((m) => m.layerMask), mats: masters.map((m) => m.material), bufs: masters.map((m) => thinData(m)),
+    counts: masters.map((m) => m.thinInstanceCount), batch: b, ready: false, on: false, gaveUp: false, waited: 0, why: 'warming' };
+  regOf(scene).joins.push(j);
+  console.info(`[FEL-THIN] ${tag}: ${masters.length} thin-instanced masters of ${first.name} (${total} copies) joined into one batch`);
+  return masters.length;
+}
+function joinBack(j: Join, why: string): void {
+  if (j.on) { const reg = regs.get(j.batch.getScene()); if (reg) reg.backs++; }
+  j.on = false; j.why = why;
+  j.masters.forEach((m, i) => { if (!m.isDisposed() && m.layerMask === THIN_HIDE_MASK) m.layerMask = j.masks[i]; });
+  if (!j.batch.isDisposed()) j.batch.isVisible = false;
+}
+function joinUnmount(scene: Scene, j: Join): void {
+  joinBack(j, 'unmounted');
+  if (!j.batch.isDisposed()) j.batch.dispose(false, false);
+  const reg = regs.get(scene);
+  if (reg) { reg.joins = reg.joins.filter((x) => x !== j); if (!reg.groups.length && !reg.joins.length && reg.obs) { scene.onBeforeActiveMeshesEvaluationObservable.remove(reg.obs); reg.obs = null; regs.delete(scene); } }
+}
+/** What a join does not model has changed ('' = nothing). */
+function joinChanged(j: Join): string {
+  const first = j.masters[0];
+  for (let i = 0; i < j.masters.length; i++) {
+    const m = j.masters[i];
+    if (m.isDisposed()) return 'disposed';
+    if (m.material !== j.mats[i] || thinData(m) !== j.bufs[i] || m.thinInstanceCount !== j.counts[i]) return `master changed (${m.name})`;
+    if (i > 0 && (lookButMaterial(m) !== lookButMaterial(first) || !sameWorldBits(first, m))) return `master look (${m.name})`;
+  }
+  return '';
+}
+function joinTick(reg: Reg, j: Join, cam: Camera, planes: Plane[], skipClip: boolean): void {
+  if (j.gaveUp) return;
+  if (!reg.enabled || reg.offTags.has(j.tag)) { if (j.on) joinBack(j, 'probe'); return; }
+  const why = joinChanged(j);
+  if (why) {
+    j.gaveUp = true; joinBack(j, why); console.info(`[FEL-THIN] ${j.tag}: the masters draw themselves again (${why})`);
+    if (why === 'disposed') joinUnmount(j.batch.getScene(), j);   // the venue went: the batch goes with it
+    return;
+  }
+  if (!j.ready) {
+    // the batch's shader ready, the same lights as the first master's, and its defines the first master's exactly (both thin draws)
+    const first = j.masters[0];
+    copyLook(first, j.batch);
+    const r = j.batch.isReady(true) && first.isReady(true);
+    const a = definesOf(first), d = definesOf(j.batch);
+    if (!r || !a || !d) { if (++j.waited > THIN_READY_FRAMES) { j.gaveUp = true; joinBack(j, 'shaders'); } return; }
+    if (!lightsAlike(j.batch.lightSources, first.lightSources)) { j.gaveUp = true; joinBack(j, 'lights differ'); return; }
+    if (a !== d) { j.gaveUp = true; joinBack(j, `defines differ: ${diffDefines(a, d)}`); console.info(`[FEL-THIN] ${j.tag}: not joined (defines differ)`); return; }
+    j.ready = true;
+  }
+  // shown when Babylon would draw any master this frame
+  let any = false;
+  j.masters.forEach((m, i) => {
+    if (m.layerMask !== THIN_HIDE_MASK) j.masks[i] = m.layerMask;   // a layer someone else set since is the master's own
+    if (!m.isEnabled() || !m.isVisible || !(m.visibility > 0) || (j.masks[i] & cam.layerMask) === 0 || m.scaling.hasAZeroComponent) return;
+    if (skipClip || m.alwaysSelectAsActiveMesh || m.isInFrustum(planes)) any = true;
+  });
+  if (!j.on) { j.on = true; j.why = ''; reg.swaps++; }
+  for (const m of j.masters) m.layerMask = THIN_HIDE_MASK;
+  j.batch.isVisible = any;
 }

@@ -152,16 +152,20 @@ export class JuiceKit {
    * A freeze in force wins over it (impact's hit-stop, then its slow-mo); two slow-mos: the newer one sets the speed and
    * the older one resumes if it is still running when the newer ends.
    */
-  slowMo(scale = 0.4, ms = 400, opts?: { gameplay?: boolean }): void {
+  slowMo(scale = 0.4, ms = 400, opts?: { gameplay?: boolean }): () => void {
     const hold = this.motion().slowMoMs(ms, opts?.gameplay === true);
     const mine = { scale };   // a fresh object per call, so the timer removes THIS one and no other
     this.slows.push(mine);
     this.applyClock();
-    setTimeout(() => {
+    // lane/cam-impact: the caller may end THIS slow-mo early (a hoops big play's slow beat ends on the player's next press); the timer
+    // then finds nothing to remove. Callers that ignore the return are unchanged.
+    const end = (): void => {
       const i = this.slows.indexOf(mine);
       if (i >= 0) this.slows.splice(i, 1);
       this.applyClock();
-    }, hold);
+    };
+    setTimeout(end, hold);
+    return end;
   }
 
   /**

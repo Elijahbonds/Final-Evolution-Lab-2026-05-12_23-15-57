@@ -88,6 +88,12 @@ export interface Intent {
    * hold (the lob) and a double tap (the bounce) off this and `pass`. Optional: a source that never sets it reads as released.
    */
   passHeld?: boolean;
+  /**
+   * lane/touch-2k (owner card v14 #6): the touch PASS's swipe said which pass this press is — 'tap' the pass, 'lob', 'bounce'. Set on
+   * the press's frame with `pass`, only by the touch deck (FelInput button `pass`); a pad or the keys never set it, so the 3v3 reads their
+   * press through `hoops.passVariantsOn` exactly as before.
+   */
+  passKind?: 'tap' | 'lob' | 'bounce';
 }
 
 const NEUTRAL: Intent = { moveX: 0, moveY: 0, sprint: false, action: false, actionHeld: 0, pass: false, steal: false };
@@ -122,6 +128,7 @@ export class LocalInputSource implements ControlSource {
   private glassHeld = false;   // HOOPS-MOVE-KIT-B M12: R1 held = call glass
   private stealDownAt = -1;   // D3: X held past CONTEST_HOLD_MS = the hand-up contest (a tap stays the poke)
   private passDownAt = -1;    // B held past PASS_FAKE_HOLD_MS = the pass fake (a tap stays the pass)
+  private passKind: 'tap' | 'lob' | 'bounce' | undefined = undefined;   // lane/touch-2k: the touch PASS's swipe, with its press (an edge)
 
   /** Call from the mode's onInput(ctx, e) for every event. */
   feed(e: FelInput): void {
@@ -201,7 +208,7 @@ export class LocalInputSource implements ControlSource {
     // away on letting go, and the unreleased press latched `passDownAt` into a pass fake 180 ms later. That A belongs to
     // the dunk modes (core/slamPress), which read the bus directly; the hoops slot drops it. J — a plain A — still passes.
     if (e.t === 'button' && e.btn === 'A' && e.src === 'space') return;
-    if (e.t === 'button' && e.pressed && e.btn === 'A') { this.passEdge = true; this.passDownAt = performance.now(); }
+    if (e.t === 'button' && e.pressed && e.btn === 'A') { this.passEdge = true; this.passDownAt = performance.now(); if (e.pass) this.passKind = e.pass; }
     if (e.t === 'button' && !e.pressed && e.btn === 'A') this.passDownAt = -1;
   }
 
@@ -222,7 +229,9 @@ export class LocalInputSource implements ControlSource {
       contest: this.stealDownAt >= 0 && performance.now() - this.stealDownAt >= CONTEST_HOLD_MS,
       passFake: this.passDownAt >= 0 && performance.now() - this.passDownAt >= PASS_FAKE_HOLD_MS,
       passHeld: this.passDownAt >= 0,   // hoops-calls: the level the pass variants read (hold = lob, double tap = bounce)
+      ...(this.passKind ? { passKind: this.passKind } : {}),   // lane/touch-2k: only a touch swipe sets it (absent = as before)
     };
+    this.passKind = undefined;
     this.actionEdge = false; this.passEdge = false; this.stealEdge = false; this.jumpEdge = false; this.screenEdge = false;
     return out;
   }

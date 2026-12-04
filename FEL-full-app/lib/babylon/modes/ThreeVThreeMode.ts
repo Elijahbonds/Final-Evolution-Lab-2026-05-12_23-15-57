@@ -129,6 +129,7 @@ import {
   SHOT_QUALITY_PCT, type ShotQuality, type ShotContext, type PostShot, type ShotStyle, BODY_STANDOFF } from '../core/BasketballCore';
 import { lockTarget, choosePassType, PassFlight, type PassType, type PassTarget, leadPoint, PASS_SPEED } from '../core/BallHandling';
 import { PassGesture, passVariantsOn, variantPicker, variantCall, lobPassSpeedMps, lobPassApexM, bouncePassSpeedMps, type PassPress, type PassVariant, type PassFoe } from '../hoops/passVariants';   // hoops-calls (owner 2026-12-01): hold = lob, double tap = bounce
+import { passSwipeOn, passMarkBoostOn } from '../ui/touch2k';   // lane/touch-2k: the touch PASS's swipe, and the pass target said clearly
 import { HARD_CONTACT_SPEED, FOUL_CLOSING_SPEED } from '../core/ContactSystem';
 import {   // HOOPS-MOVE-KIT-A
   canPostUp, postYaw, postWish, postFadeAway, POST_FADE_STICK_MIN, fadeDrift,   // HOOPS-MOVE-KIT-B (2026-09-08): M4 the fade
@@ -797,6 +798,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (at) {
         const p = at.char.root.position; mark.position.set(p.x, 0.03, p.z);
         if (color !== markColor) { markColor = color; markMat.emissiveColor = Color3.FromHexString(color); markMat.diffuseColor = markMat.emissiveColor; }
+        // lane/touch-2k (owner card v14 #6): the man the pass will reach, said clearly — while I hold the ball the ring is bigger and beats
+        const boost = carrying && passMarkBoostOn();
+        const k = boost ? 1.3 + 0.12 * Math.sin(modeClock * 9) : 1;
+        if (mark.scaling.x !== k) mark.scaling.set(k, 1, k);
+        markMat.alpha = boost ? 1 : 0.85;
       }
       if (mark.isEnabled() !== !!at) mark.setEnabled(!!at);
     }
@@ -2385,8 +2391,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // throws on its own frame, exactly as before.
       const canThrowPass = iAmCarrier && !shooting && !dunking && !passFlight.active;
       let passPress: PassPress | null = null;
-      if (variantsOn) { if (canThrowPass) passPress = passGesture.step(!!meIntent.pass, !!meIntent.passHeld, performance.now()); else passGesture.reset(); }
-      if (canThrowPass && (variantsOn ? passPress !== null : (meIntent.pass && !meIntent.passFake))) {
+      // lane/touch-2k (owner card v14 #6): the touch PASS already read its own swipe (tap = the pass, up = lob, down = bounce) and says so on
+      // the press (intent.passKind); it is thrown on that frame. A pad's or the keys' press carries none and is read as before.
+      const touchKind = meIntent.pass && meIntent.passKind && passSwipeOn() ? meIntent.passKind : undefined;
+      if (touchKind && canThrowPass) { passPress = touchKind; passGesture.reset(); }
+      else if (variantsOn) { if (canThrowPass) passPress = passGesture.step(!!meIntent.pass, !!meIntent.passHeld, performance.now()); else passGesture.reset(); }
+      if (canThrowPass && (touchKind || (variantsOn ? passPress !== null : (meIntent.pass && !meIntent.passFake)))) {
         // IMPROVE (2026-10-06) #5: the press and the preview ring make ONE read (passRead) — the ring can never promise a pass the
         // press will not throw
         const read = passRead(meIntent);

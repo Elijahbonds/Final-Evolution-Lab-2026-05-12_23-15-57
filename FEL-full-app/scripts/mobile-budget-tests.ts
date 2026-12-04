@@ -45,23 +45,13 @@ export interface BudgetTable {
 /** Slack on the headroom rule: a small count (2 bodies) rounds up by more than 20%. */
 const SLACK: Nums = { drawCalls: 10, activeMeshes: 10, skinnedBodies: 1, textureMb: 4, particles: 50 };
 
-/**
- * THE BODIES' UNIT CHANGED (lane/skinned-count, owner 2026-12-03: "Fix the counter to count people"). Until that day every rig
- * counted skeleton OBJECTS, and a dressed body carries several (its eyes, its body and hair, and each kit garment on its own copy
- * of the rig), plus one per baked crowd figure; the hub read 8 for one player. The rigs now count people
- * (lib/babylon/core/skinnedBodies.ts), so a re-measured row's skinnedBodies drops while its budget, set in the old unit, does not
- * (the owner's instruction for this change: no budget raised or lowered). These are the skinnedBodies budgets as they stood at
- * 3a0a6246, in the old unit: such a budget is not a raise, so the "a budget is a measurement" and "headroom stops at the ceiling"
- * rules accept it up to this value and no further (football's 19 and karate's 22 were frozen over the ceiling at a skeleton count;
- * in people both are under it now, so their knownOver entries went stale and were removed, as that rule asks). It is FROZEN: it
- * may shrink (re-derive it from the people count and delete its entry), never grow. A row without an entry, and every other metric,
- * takes the ordinary rules.
- */
-export const SKELETON_ERA_BODY_BUDGETS: Readonly<Record<string, number>> = {
-  adventure: 8, adventure_br: 9, aeroaces: 8, carnival: 8, dunk: 15, football: 19, golf: 14, karate: 22, karate_vs: 16, mixedcombat: 16,
-  onevone: 15, skateboard: 16, surf: 15, tennis: 16, threepoint: 16, threevthree: 16, velocitykart: 14, 'adventure-story': 8, venice_hub: 2,
-  coast_zone: 6, physics_arena: 8, physics_arena_3v3: 12, physics_arena_3pt: 6, physics_arena_soccer: 8, physics_arena_soccer_3v3: 15,
-};
+// THE BODIES' UNIT (lane/skinned-count, owner 2026-12-03: "Fix the counter to count people"; lane/phase1-finish, owner card v14
+// 2026-12-03: "Re-derive from people counts (+20%)"). skinnedBodies counts PEOPLE (lib/babylon/core/skinnedBodies.ts: the skeletons
+// of one rig are one body; a baked crowd is not a body). For one day the budgets set while bodies were counted as skeleton objects
+// stood frozen over the people counts (SKELETON_ERA_BODY_BUDGETS); the owner chose to re-derive them from the people counts, so every
+// skinnedBodies budget is the people measurement plus headroom again, under the ceiling, by the two rules below, and the frozen list
+// is gone. (golf and adventure-story were not re-measured in people: their rows still hold the old unit's measurement and its budget,
+// which the same two rules accept.)
 
 export function budgetFor(measured: number, headroom: number, ceiling = Infinity): number {
   if (measured > ceiling) return measured;                         // over already: frozen, it may only shrink
@@ -85,14 +75,12 @@ export function checkTable(t: BudgetTable): { checks: number; fail: string[]; ov
       ok(Number.isFinite(v) && v >= 0, `${k}.${m}: measured is a finite number (got ${JSON.stringify(v)})`);
       ok(Number.isFinite(b) && b >= 0, `${k}.${m}: budget is a finite number (got ${JSON.stringify(b)})`);
       ok(v <= b, `${k}.${m}: measured ${v} is over its budget ${b} — the mode grew; trim it, or re-measure and say why in the commit`);
-      // a skinnedBodies budget set while bodies were counted as skeletons: accepted at (or under) its frozen old value only
-      const frozen = m === 'skinnedBodies' && Object.prototype.hasOwnProperty.call(SKELETON_ERA_BODY_BUDGETS, k) && b <= SKELETON_ERA_BODY_BUDGETS[k];
-      ok(b <= budgetFor(v, t.headroom) + SLACK[m] || frozen, `${k}.${m}: budget ${b} is more than measured ${v} × ${t.headroom} — a budget is a measurement, not a raise`);
+      ok(b <= budgetFor(v, t.headroom) + SLACK[m], `${k}.${m}: budget ${b} is more than measured ${v} × ${t.headroom} — a budget is a measurement, not a raise`);
       const isOver = v > t.ceiling[m];
       const listed = (t.knownOver?.[k] ?? []).includes(m);
       if (isOver) over.push(`${k}.${m} measured ${v} > ceiling ${t.ceiling[m]} (budget frozen at ${b})`);
       ok(!isOver || listed, `${k}.${m}: measured ${v} is over the phone ceiling ${t.ceiling[m]} and is not listed in knownOver — a new overage is a finding to report, not to hide`);
-      ok(isOver || b <= t.ceiling[m] || frozen, `${k}.${m}: budget ${b} carries the mode past the phone ceiling ${t.ceiling[m]} — headroom stops at the ceiling`);
+      ok(isOver || b <= t.ceiling[m], `${k}.${m}: budget ${b} carries the mode past the phone ceiling ${t.ceiling[m]} — headroom stops at the ceiling`);
       ok(!isOver || b <= v, `${k}.${m}: over the ceiling, so the budget is frozen at the measurement (${v}), not ${b}`);
     }
   }

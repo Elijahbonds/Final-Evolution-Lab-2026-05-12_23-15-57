@@ -1987,6 +1987,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/thinLodBatch.ts THIN_LOD_ON',
     hint: 'Every mode with the Venice baked palms (1v1, 3v3, Dunk, the Venice hub). The 34 palms were one master and 33 copies per part, and every copy in view was its own active mesh (the 3v3 phone frame: 30 of 106 upright, 44 of 129 sideways). Now each part draws its copies in view as one batch per detail level: the same copies, the same detail level, the same draws, the same pixels (measured on frozen frames), and at most six active meshes. Shadows are untouched. 1 = the phone tier, 2 = every tier, 0 = each copy its own mesh, as before.',
   },
+  // ── lane/art-pipeline (owner 2026-12-04: "Full detail on desktop/TV, auto-scaled for phones"; art plan phase 2, the LOD pipeline) ──
+  {
+    id: 'perf.autoLod', label: 'Bodies on a phone: the lighter LOD files (1: you LOD1, others LOD2, far bodies LOD3) / the full files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/autoLod.ts AUTO_LOD_ON',
+    hint: 'Every mode, the phone tier only; desktop and TV always load the full body. The kit bodies and the 24 rivals each have three lighter files made by scripts/art/lod-build.mts (meshoptimizer for the triangles, KTX2 for the maps): LOD1 about half the triangles, LOD2 a quarter, LOD3 a tenth. On a phone you wear LOD1, every other body LOD2, and a body smaller than 4 % of the screen\'s height wears LOD3\'s triangles. 0 (shipped) = every body loads as before (the kit body\'s phone file, the rivals\' full files). Ships 0: on the phone rig the 1v1 row\'s draws and active meshes went up with it on (101 to 110, 53 to 62); texture memory dropped on every row measured.',
+  },
+  {
+    id: 'art.clothSway', label: 'Kit: the jersey tail and the shorts legs sway with the body (1) / stay still (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
+    source: 'lib/babylon/core/clothSway.ts CLOTH_SWAY_ON',
+    hint: 'Owner 2026-11-13: cloth motion as a sway in the renderer, no rig change (KIT-FIT-PLAN phase 4). Every tier. The bottom third of each jersey and short trails the hips: up to 4 cm, about 3 cm at a sprint, one small swing past rest when you stop or cut, still again in about half a second. It only ever moves the cloth outward, away from the body, so it cannot push into the skin. Off as shipped until you have seen it. 0 = the garments stay where the fit puts them, as before.',
+  },
   // ── lane/kit-mac-jobs (owner 2026-11-18: the clothes look poofy; the two Blender jobs, the one-piece short and the new jerseys) ──
   {
     id: 'kit.onePieceShorts', label: 'Kit body short: one piece, fitted (1) / three pieces, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
@@ -3017,6 +3028,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_TRIM',
     hint: '3-Point only, the phone tier. The worst phone frames were the shadow map re-made from scratch each time a ball was shown, taken or thrown (up to 77 extra draws in one frame); every ball is now drawn into it as a moving thing from the start, so nothing re-makes it for a ball, and the shadows are the same. The 25 rack balls and the five stands draw as one batch per look (the same balls, the same pixels), so sideways the racks are a handful of active meshes, not 27. 0 = as before.',
   },
+  // ── lane/phase1-finish (owner card v14, 2026-12-03: 3-Point sideways, "Do the two safe cuts, then raise to the measured number") ──
+  {
+    id: 'perf.bodyIndexJoin', label: 'Bodies on a phone: the sock drawn in one mesh with the eyes and the sole (1) / in its own mesh (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts BODY_INDEX_JOIN',
+    hint: 'Every mode with a merged body (perf.bodyMergeOn: the phone tier). A court body was 3–4 meshes: the skin, the clothes and hair, the eyes and the sole, and the sock alone, because the sock\'s triangle list is stored wider (32-bit). The width does not change what is drawn, so the sock joins the eyes\' mesh: one active mesh fewer per body, the same shader and the same pixels (checked every time: the two compiled shaders must be the same text). 0 = the sock keeps its own mesh, as before.',
+  },
+  {
+    id: 'perf.threePointSetBatch', label: '3-Point on a phone: the two lamp posts and the two boats each drawn as one batch (1) / each its own mesh (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_SET_BATCH',
+    hint: '3-Point only, the phone tier. The set pieces that stand twice in the sideways view, alike in shape and look (the two lamp posts and their heads, the two boats\' hulls and masts), draw as one batch each: the same matrices, the same shader, the same pixels, one active mesh where there were two. The sails differ and stay apart. 0 = as before.',
+  },
   // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
   {
     id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',
@@ -3054,6 +3076,129 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.inkHeadOff', label: 'Sports modes: the ink outline OFF on the head (1) / round the whole body, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_HEAD_OFF',
     hint: 'Owner 2026-12-04: off on heads in the sports modes. The contour line stays on the body and fades out up the neck; the party modes keep the full anime line. 0 = the line round the head again.',
+  },
+  // ── lane/touch-2k (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4). Every switch ships ON
+  // (the owner picked each one); each 0 is the deck and the game before this lane. ──
+  {
+    id: 'hoops.retreatScreenRead', label: 'Right runs right: the backpedal by screen direction (0 off, 1 touch, 2 every device)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/core/HoopsStick.ts HOOPS_RETREAT_SCREEN',
+    hint: '1v1 ball handler. 1 = on a touch screen the backpedal is a pull toward the bottom of the screen, so a push left or right turns and runs the same speed both ways (before, screen-right backed off at 3 m/s while left sprinted at 6.4). 2 = the same on a pad and the keys. 0 = the backpedal read against the facing, as before.',
+  },
+  {
+    id: 'touch.sprintRing', label: 'Phone: sprint by pushing the move stick past its ring (1) / the TURBO button (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_SPRINT_RING',
+    hint: '1v1 and 3v3. 1 = push the left stick past the outer ring to sprint (it sends what TURBO sent); inside the ring the same push is the same speed. The TURBO button leaves the right thumb. 0 = the TURBO button, no ring.',
+  },
+  {
+    id: 'touch.sprintRingK', label: 'Phone: the sprint ring, times the stick full-speed radius', def: 1.25, min: 1.05, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts SPRINT_RING_K',
+    hint: 'How far past full speed the thumb must go to sprint. 1.25 = 90 px from where the thumb landed (full speed is 72 px). Lower = easier to sprint by accident.',
+  },
+  {
+    id: 'touch.dribbleZone', label: 'Phone: floating dribble zone (1) / fixed dribble stick (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_DRIBBLE_ZONE',
+    hint: '1v1 and 3v3. 1 = the dribble stick appears under the thumb, so landing never throws a move, and a second finger cannot steal it. 0 = the fixed 96 px stick.',
+  },
+  {
+    id: 'touch.dribbleZoneRadiusPx', label: 'Phone: dribble zone full flick distance', def: 40, min: 28, max: 64, step: 2, unit: 'px', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts DRIBBLE_ZONE_RADIUS_PX',
+    hint: 'The thumb travel to a full flick, from where it landed. A move fires at 72 percent of it (29 px at 40). Smaller = shorter flicks fire.',
+  },
+  {
+    id: 'touch.layoutSettingsOn', label: 'Phone: stick size and left-handed settings apply (1) / ignored (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_LAYOUT_SETTINGS_ON',
+    hint: '1v1 and 3v3. 1 = the CONTROLS card shows a stick-size slider and a left-handed switch, kept on this device. 0 = the settings are hidden and ignored.',
+  },
+  {
+    id: 'touch.passSwipe', label: 'Phone pass: tap = pass, swipe up = lob, swipe down = bounce (1) / as the pad (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_PASS_SWIPE',
+    hint: '3v3 on a touch screen. 1 = the PASS button reads a swipe: a tap is the pass with no double-tap wait, up throws a lob, down a bounce pass. The pad and the keys keep the hold / double tap. 0 = the touch PASS is the pad A button.',
+  },
+  {
+    id: 'touch.passSwipePx', label: 'Phone pass: swipe distance', def: 22, min: 12, max: 48, step: 2, unit: 'px', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts PASS_SWIPE_PX',
+    hint: 'How far the thumb travels up or down on PASS to make it a lob or a bounce pass.',
+  },
+  {
+    id: 'touch.passTapMs', label: 'Phone pass: a still press is the pass after', def: 90, min: 40, max: 200, step: 10, unit: 'ms', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts PASS_TAP_MS',
+    hint: 'A press that has not swiped by now throws the pass (a lift throws it sooner). Longer = more time to swipe, a slower pass.',
+  },
+  {
+    id: 'hoops.passMarkBoost', label: '3v3 pass target: the ring beats while you hold the ball (1) / steady (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts PASS_MARK_BOOST',
+    hint: 'The ring under the man your pass will reach is bigger and beats while you have the ball. 0 = the steady ring as before.',
+  },
+  {
+    id: 'touch.deckContext', label: 'Phone 1v1: labels follow the play, POST UP / SIT DOWN, GLASS, BOX OUT buttons (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_DECK_CONTEXT',
+    hint: '1v1 touch. 1 = SHOOT becomes STEAL on defence; the empty slot is POST UP with the ball and SIT DOWN on defence (tap on, tap off); GLASS shows inside the bank band; BOX OUT while the ball is off the rim. 0 = SHOOT, BLOCK, CHARGE and an empty slot, always.',
+  },
+  {
+    id: 'touch.wideDiamond', label: 'Phone: wider button diamond (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_WIDE_DIAMOND',
+    hint: '1v1 and 3v3. 1 = the four buttons 176 px across, 15 px (2.5 mm) apart. 0 = 148 px, where BLOCK overlapped SHOOT and CHARGE.',
+  },
+  // ── lane/cam-impact (owner card 2026-12-03, 1v1 on a phone: the upright camera to try side by side, slow-mo on the biggest plays, the kickoff) ──
+  {
+    id: 'hoops.highCamUprightPreset', label: '1v1 camera, phone upright: closer, lower preset (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_PRESET',
+    hint: 'Owner: "Build it to try side by side" (ships OFF). On a phone held upright the 1v1 high camera stands closer, lower and more behind the play (the three knobs below), so the athlete is drawn larger; the rim and the rival are still kept on screen by the same fit. Sideways and wide screens never change. 0 = as before.',
+  },
+  {
+    id: 'hoops.highCamUprightDistM', label: '1v1 camera upright preset: distance back', def: 8.5, min: 5, max: 11.2, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_DIST_M',
+    hint: 'Only with the upright preset on. The ground distance from the play back to the camera (the normal view: 11.2 m). Closer = a bigger athlete.',
+  },
+  {
+    id: 'hoops.highCamUprightHeightM', label: '1v1 camera upright preset: height', def: 4.2, min: 3, max: 6.8, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_HEIGHT_M',
+    hint: 'Only with the upright preset on. The camera height (the normal view: 6.8 m). Lower flattens the court a little (it looks down about 21 degrees, the normal view 27), which is what lets the rim and both players fit without backing away.',
+  },
+  {
+    id: 'hoops.highCamUprightSideDeg', label: '1v1 camera upright preset: swing toward the sideline', def: 12, min: 0, max: 32, step: 1, unit: '°', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_SIDE_DEG',
+    hint: 'Only with the upright preset on. 0 = straight behind the play, toward the rim (the normal view: 32°). Less swing stacks the rim, the rival and you up the narrow screen, which is what lets the camera come closer. (A side effect: a push to the right runs right instead of backing off.)',
+  },
+  {
+    id: 'hoops.highCamUprightLift', label: '1v1 camera upright preset: keep the players above this much of the screen bottom', def: 0.28, min: 0.1, max: 0.5, step: 0.01, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_LIFT',
+    hint: 'Only with the upright preset on. The share of the screen height at the bottom (the touch buttons) the players are kept out of; the normal view keeps 0.34. At 0.34 a closer camera only backed away again to the same size; 0.28 lets it stay close (the buttons are drawn see-through over a body).',
+  },
+  {
+    id: 'hoops.highCamPunchBoost', label: '1v1 high camera: extra punch on big plays', def: 0.35, min: 0, max: 0.75, step: 0.05, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PUNCH_BOOST',
+    hint: 'Owner: stronger camera punch on phones. The high view took a quarter of the follow camera\'s punch, so a poster barely moved it; this adds to that quarter (0.25 + 0.35 = 0.6). 1v1 only, none under reduced motion. 0 = as before.',
+  },
+  {
+    id: 'hoops.kickoffCamClean', label: 'Hoops kickoff: the intro hands over to the high camera with a clean cut (2) / an ease to its real look (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts KICKOFF_CAM_CLEAN',
+    hint: 'The first press used to ease the intro toward a stale look: you were off the right edge for a third of a second, then the view snapped 36 degrees in one frame. 1: the ease goes to where the high camera really looks, so there is no snap at its end. 2: the press cuts straight to the high camera (the letterbox still opens). 0 = as before.',
+  },
+  {
+    id: 'hoops.bigPlaySlowMo', label: '1v1 big plays: slow motion (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_MO',
+    hint: 'Owner: "Yes." A poster (yours or his), a dunk blocked at the rim and an ankle-breaker that drops him play a beat of slow motion: the whole game, bodies and ball together. Your next press ends it at once, so it never costs you a shot. Off under reduced motion. 0 = none, as before.',
+  },
+  {
+    id: 'hoops.bigPlaySlowSec', label: '1v1 big plays: slow motion length', def: 0.25, min: 0.1, max: 0.5, step: 0.05, unit: 's', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_SEC',
+    hint: 'How long the slow motion lasts, in real seconds (the owner card: about a quarter second).',
+  },
+  {
+    id: 'hoops.bigPlaySlowScale', label: '1v1 big plays: slow motion speed', def: 0.4, min: 0.2, max: 0.8, step: 0.05, unit: '×', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_SCALE',
+    hint: 'The game\'s speed during the slow motion (0.4 = a little under half speed).',
+  },
+  {
+    id: 'hoops.bigPlayBuzz', label: '1v1: phone buzz on the big plays and the handle cues (1) / pad only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_BUZZ',
+    hint: 'A phone that can vibrate (Android) buzzes on a cross\'s catch, an ankle-breaker and the biggest plays (they buzzed a gamepad only). iPhones have no vibration in the browser: they get a soft white edge flash on the biggest plays instead. Off under reduced motion. 0 = as before.',
+  },
+  {
+    id: 'perf.hoopsShaderWarm', label: '1v1 load: compile the court shaders before play (1) / on first sight (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/hoops/shaderWarm.ts HOOPS_SHADER_WARM',
+    hint: 'The 1v1 compiled about nine shaders after play began (the bodies, their kit, the props first coming into view), each a hitch on its first frame. On: the load asks every mesh that will draw for its shader and waits (at most 2.5 s) until they are ready. A shader not ready by then compiles on first sight, as before. 0 = as before.',
   },
 ];
 

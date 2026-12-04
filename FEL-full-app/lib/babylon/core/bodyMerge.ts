@@ -61,6 +61,59 @@ export const BODY_SHADOW_JOIN = 2;
 /** The suffix of a merged body's one-draw shadow stand-in (`__felBody_<n>_<part>_shadow`: the `__` keeps the rig's classifier off it). */
 export const SHADOW_SUFFIX = '_shadow';
 
+// ── phase1-finish (lane/phase1-finish, 2026-12-04; owner card v14: 3-Point sideways, "Do the two safe cuts, then raise to the measured
+// number") ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// THE SOCK JOINS THE EYES' MESH. A court body came out as 3–4 meshes: the skin; the clothes and hair; the eyes and the sole; and the
+// SOCK alone. The sock is a garment the kit gives an atlas at load (garmentFixes.ensureGarmentUVs unwelds a garment with no UVs), so
+// its index buffer is 32-bit, and the index width was in the group key because Babylon puts it in a material's defines
+// (PrepareDefinesForMisc: VERTEX_PULLING_INDEX_BUFFER_32BITS), so a 16-bit part drawn from a 32-bit merged buffer compiles another
+// effect and the "same shader" check refused it. That define is read only by vertex pulling (USE_VERTEX_PULLING, a WGSL path: no
+// GLSL shader in Babylon 9.23 reads it), so in WebGL it is a #define line the program never uses. With this on, parts that differ
+// ONLY by their index width share a mesh (its buffer 16-bit when the group fits, the width the eyes and the sole were merged at), and a
+// sub-mesh whose effect differs from its part's only by that define
+// counts as the same program when, MEASURED, the two compiled sources are the same text but for that one #define line (and neither
+// uses vertex pulling, and their attributes, uniforms and samplers are the same): the same program, the same pixels. Anything else
+// and the parts keep drawing, as before. The sock's triangles are the same list read at another width: the same vertices, the same
+// triangles. A lone part is joined only when its vertices are copied exactly (indexJoinPlan). Measured with the same-frame A/B
+// (scripts/probes/phase1-finish/ab.mts JOB=sock: the sock's sub-mesh taken out and the sock drawing itself, in one task).
+/** perf.bodyIndexJoin: 1 = parts that differ only by their index buffer's width share one merged mesh (the sock joins the eyes and
+ *  the sole: one active mesh a body fewer); 0 = the width splits them, as before. */
+export const BODY_INDEX_JOIN = 1;
+/** The define a part's index width adds to its material's defines (Babylon's PrepareDefinesForMisc). */
+export const INDEX_WIDTH_DEFINE = 'VERTEX_PULLING_INDEX_BUFFER_32BITS';
+/** What sameProgramButIndexWidth reads of a compiled effect. */
+export interface ProgramFacts { key: string; vertex: string; fragment: string; attributes: string; uniforms: string; samplers: string }
+const IDX_DEFINE_LINE = new RegExp(`^\\s*#define\\s+${INDEX_WIDTH_DEFINE}\\s*$`);
+/** Pure: the two effects are one program but for the index width's define — their keys equal but for that define line, neither uses
+ *  vertex pulling, their compiled sources the same text once that #define line is dropped (and the define named nowhere else in
+ *  them), and the same attributes, uniforms and samplers. */
+export function sameProgramButIndexWidth(a: ProgramFacts, b: ProgramFacts): boolean {
+  const ia = a.key.indexOf('@'), ib = b.key.indexOf('@');
+  if (ia < 0 || ia !== ib || a.key.slice(0, ia) !== b.key.slice(0, ib)) return false;
+  const defs = (k: string, i: number) => k.slice(i + 1).split('\n').filter((l) => !IDX_DEFINE_LINE.test(l)).sort();
+  const da = defs(a.key, ia), db = defs(b.key, ib);
+  if (da.length !== db.length || da.some((l, i) => l !== db[i])) return false;
+  if (da.some((l) => /^\s*#define\s+USE_VERTEX_PULLING\s*$/.test(l))) return false;
+  const src = (t: string) => t.split('\n').filter((l) => !IDX_DEFINE_LINE.test(l)).join('\n');
+  const va = src(a.vertex), vb = src(b.vertex), fa = src(a.fragment), fb = src(b.fragment);
+  if (!va.length || !fa.length || va !== vb || fa !== fb) return false;
+  if (va.includes(INDEX_WIDTH_DEFINE) || fa.includes(INDEX_WIDTH_DEFINE)) return false;
+  return a.attributes === b.attributes && a.uniforms === b.uniforms && a.samplers === b.samplers;
+}
+/** Pure: which of a body's groups (each a strict key, index width included) join under perf.bodyIndexJoin — groups whose keys are
+ *  equal but for the width (`loose`). A group of ONE part was never copied (it drew itself); joining copies its vertices, so it may
+ *  join only when that copy is exact (`exact`: its part is on the body's own bind space, no offset applied). Measured on 3-Point:
+ *  the player's sock, on its own copy of the rig (moved into the body's bind space when copied), changed up to 540 px sideways
+ *  when joined; the rivals' socks, on the body's own rig, changed none. Returns the strict keys to combine, one list per join. */
+export function indexJoinPlan(groups: ReadonlyArray<{ strict: string; loose: string; size: number; exact: boolean }>): string[][] {
+  const byLoose = new Map<string, string[]>();
+  for (const g of groups) {
+    if (g.size === 1 && !g.exact) continue;
+    (byLoose.get(g.loose) ?? byLoose.set(g.loose, []).get(g.loose)!).push(g.strict);
+  }
+  return [...byLoose.values()].filter((l) => l.length > 1);
+}
+
 // ── trim-3v3 (lane/trim-3v3, 2026-12-01; owner: "Trim it back under the limit", the 3v3's phone row) ──────────────────────────────────
 // A MERGED BODY IN THE SHADOW MAP, FEWER DRAWS. A merged body keeps one sub-mesh per part so each part draws with its own material and
 // ink. The shadow map has no use for most of that: it draws every sub-mesh with the same depth shader, and of a part's material it reads
@@ -118,11 +171,12 @@ export interface PartFacts {
   /** the index buffer's width (a shader define: VERTEX_PULLING_INDEX_BUFFER_32BITS) */
   idx32: boolean;
 }
-/** The grouping key: parts with the same key can share one mesh. Pure. */
-export function groupKeyOf(f: PartFacts): string {
+/** The grouping key: parts with the same key can share one mesh. Pure. `indexJoin` (perf.bodyIndexJoin): the index width does not
+ *  split parts (the merged mesh is 32-bit when any part is). */
+export function groupKeyOf(f: PartFacts, indexJoin = false): string {
   return [f.skeleton, f.kinds, f.morph, f.casters, f.lights, f.layers, f.receiveShadows ? 1 : 0, f.renderingGroupId, f.alphaIndex, f.layerMask,
     f.sideOrientation, f.overrideSide, f.hasVertexAlpha ? 1 : 0, f.useVertexColors ? 1 : 0, f.numBoneInfluencers, f.bonesOnGpu ? 1 : 0, f.culling,
-    f.alwaysActive ? 1 : 0, f.applyFog ? 1 : 0, f.infiniteDistance ? 1 : 0, f.billboard, f.visibility, f.idx32 ? 32 : 16].join('|');
+    f.alwaysActive ? 1 : 0, f.applyFog ? 1 : 0, f.infiniteDistance ? 1 : 0, f.billboard, f.visibility, indexJoin ? 'any' : f.idx32 ? 32 : 16].join('|');
 }
 /** Pure: how many meshes a body's parts become — one per group of equal keys (a group of one is the part itself). */
 export function meshesAfterMerge(keys: readonly string[], on = BODY_MERGE_ON): number {
@@ -148,6 +202,13 @@ interface Group {
   /** The parts' shadow classes the stand-in was cut for, and the join level it was cut at. */
   shadowKeys: string[];
   shadowLevel: number;
+  /** phase1-finish: its parts' index widths differ (perf.bodyIndexJoin): the index width's define may differ between a sub-mesh's
+   *  effect and its part's, and nothing else may. */
+  mixedWidth: boolean;
+  /** phase1-finish, probes only (setPeeled): parts of a swapped mixed-width group drawing themselves in the camera's pass (the shadow
+   *  lists untouched), so the same frozen frame can be rendered both ways; and the merged sub-meshes taken out for them. */
+  peeled: Set<AbstractMesh> | null;
+  peeledSubs: Array<{ at: number; sub: SubMesh }>;
 }
 interface ShadowGenLike { addShadowCaster(m: AbstractMesh, d?: boolean): unknown; removeShadowCaster(m: AbstractMesh, d?: boolean): unknown; getShadowMap(): { renderList: Nullable<AbstractMesh[]> } | null; isReady?(subMesh: SubMesh, useInstances: boolean, isTransparent: boolean): boolean }
 interface Body {
@@ -178,6 +239,9 @@ interface SceneReg {
   /** perf.bodyShadowJoin's level, read once a frame (or the probes' forced value). */
   joinLevel: number;
   joinForced: number | null;
+  /** phase1-finish: perf.bodyIndexJoin, read once a frame (or the probes' forced value). */
+  indexJoin: boolean;
+  indexForced: boolean | null;
 }
 const regs = new WeakMap<Scene, SceneReg>();
 const hidden = new WeakSet<AbstractMesh>();
@@ -420,10 +484,15 @@ function buildGroup(scene: Scene, parts: AnyMesh[], skeleton: Skeleton): Group |
   const engine = scene.getEngine();
   let total = 0, totalIdx = 0;
   for (const p of parts) { total += p.getTotalVertices(); totalIdx += p.subMeshes[0].indexCount; }
-  // the parts' index width (the key holds it equal): a shader define, so the merged mesh keeps it — and 32 bits past 65,535 vertices
-  const uint = !!first.geometry?.getIndexBuffer()?.is32Bits || total > 65535;
+  // the parts' index width (the key holds it equal, unless perf.bodyIndexJoin lets the widths mix): a shader define, so the merged
+  // mesh keeps it — and 32 bits past 65,535 vertices. Mixed (the sock, 32-bit, with the eyes and the sole, 16-bit): 16 bits when the
+  // group fits, so the parts that were merged before draw from the same width as before, with the same program, and only the sock's
+  // sub-mesh differs from its part by the width's define (sameProgramButIndexWidth)
+  const any32 = parts.some((p) => !!p.geometry?.getIndexBuffer()?.is32Bits);
+  const all32 = any32 && parts.every((p) => !!p.geometry?.getIndexBuffer()?.is32Bits);
+  const uint = all32 || total > 65535;
   if (uint && !engine.getCaps().uintIndices) return null;
-  if (!first.geometry?.getIndexBuffer()?.is32Bits && total > 65535) return null;   // a 16-bit group too big for 16 bits: would change the define
+  if (!any32 && total > 65535) return null;   // a 16-bit group too big for 16 bits: would change the define
   const xs = parts.map((p) => twinOffset(p.skeleton!, skeleton));
   const merged = new Mesh(`${MERGED_PREFIX}${++mergeSeq}_${first.name}`, scene) as AnyMesh;
   merged.metadata = { felMergedBody: true };
@@ -518,7 +587,8 @@ function buildGroup(scene: Scene, parts: AnyMesh[], skeleton: Skeleton): Group |
     if ((L._includedOnlyMeshes ?? []).indexOf(first.uniqueId) >= 0) L.addIncludedOnlyMesh?.(merged);
     if ((L._excludedMeshes ?? []).indexOf(first.uniqueId) >= 0) L.addExcludedMesh?.(merged);
   }
-  return { parts: parts.map((mesh) => ({ mesh, sig: new Float64Array(SIG), layerMask: mesh.layerMask })), merged, multi, morph, shadowGens: [], rttLists: [], swapped: false, waited: 0, shadow: null, shadowIn: false, shadowKeys: [], shadowLevel: 0 };
+  return { parts: parts.map((mesh) => ({ mesh, sig: new Float64Array(SIG), layerMask: mesh.layerMask })), merged, multi, morph, shadowGens: [], rttLists: [], swapped: false, waited: 0, shadow: null, shadowIn: false, shadowKeys: [], shadowLevel: 0,
+    mixedWidth: any32 && !all32, peeled: null, peeledSubs: [] };
 }
 
 /** The camera pass's effect of a sub-mesh (its draw wrapper for the main render pass, not whatever pass ran last). */
@@ -562,9 +632,15 @@ function shadersMatchOn(g: Group, pass: number): boolean {
     const e = mainEffect(m.subMeshes[i], pass);
     let pe = mainEffect(g.parts[i].mesh.subMeshes[0], pass);
     if (!pe) { g.parts[i].mesh.isReady(true); pe = mainEffect(g.parts[i].mesh.subMeshes[0], pass); }   // a part never drawn yet (off screen since it spawned)
-    if (!e || !pe || !sameProgram(e, pe)) return false;
+    if (!e || !pe || !(sameProgram(e, pe) || (g.mixedWidth && sameProgramButIndexWidth(programFacts(e), programFacts(pe))))) return false;
   }
   return true;
+}
+/** What sameProgramButIndexWidth reads of an effect: its key, its compiled sources (the GLSL handed to the GPU), its interface. */
+function programFacts(e: unknown): ProgramFacts {
+  const x = e as { _key?: string; vertexSourceCode?: string; fragmentSourceCode?: string; getAttributesNames?(): string[]; getUniformNames?(): string[]; getSamplers?(): string[] };
+  return { key: String(x._key ?? ''), vertex: String(x.vertexSourceCode ?? ''), fragment: String(x.fragmentSourceCode ?? ''),
+    attributes: (x.getAttributesNames?.() ?? []).join(','), uniforms: (x.getUniformNames?.() ?? []).join(','), samplers: (x.getSamplers?.() ?? []).join(',') };
 }
 
 /** For the probes: why a built group is not swapped in yet. */
@@ -577,7 +653,7 @@ function whyWaitingOn(g: Group, pass: number): string {
   const bad: string[] = [];
   for (let i = 0; i < m.subMeshes.length; i++) {
     const e = mainEffect(m.subMeshes[i], pass), pe = mainEffect(g.parts[i].mesh.subMeshes[0], pass);
-    if (!e || !pe || !sameProgram(e, pe)) {
+    if (!e || !pe || !(sameProgram(e, pe) || (g.mixedWidth && sameProgramButIndexWidth(programFacts(e), programFacts(pe))))) {
       const d1 = (m.subMeshes[i].materialDefines as unknown as { toString(): string } | null)?.toString() ?? '', d2 = (g.parts[i].mesh.subMeshes[0].materialDefines as unknown as { toString(): string } | null)?.toString() ?? '';
       const a = new Set(d1.split('\n')), b2 = new Set(d2.split('\n'));
       const ka = String((e as { _key?: string } | null)?._key ?? ''), kb = String((pe as { _key?: string } | null)?._key ?? '');
@@ -626,7 +702,8 @@ function swapOut(scene: Scene, g: Group): void {
     for (const p of g.parts) if (!p.mesh.isDisposed() && list.indexOf(p.mesh) < 0) list.push(p.mesh);
   }
   g.shadowGens = []; g.rttLists = [];
-  g.swapped = false;
+  if (g.peeledSubs.length) { for (const x of g.peeledSubs) m.subMeshes.splice(x.at, 0, x.sub); g.peeledSubs = []; }
+  g.swapped = false; g.peeled = null;
   void scene;
 }
 
@@ -773,6 +850,17 @@ function buildBody(scene: Scene, b: Body): void {
     const key = groupKeyOf(factsOf(p, gens, scene, b.skeleton));
     (byKey.get(key) ?? byKey.set(key, []).get(key)!).push(p);
   }
+  // phase1-finish (perf.bodyIndexJoin): groups apart only by their index width join (indexJoinPlan: a lone part only if its copy is exact)
+  if (regs.get(scene)?.indexJoin && byKey.size > 1) {
+    const loose = new Map<string, string>();
+    for (const [k, l] of byKey) loose.set(k, groupKeyOf(factsOf(l[0], gens, scene, b.skeleton), true));
+    const plan = indexJoinPlan([...byKey].map(([k, l]) => ({ strict: k, loose: loose.get(k)!, size: l.length, exact: twinOffset(l[0].skeleton!, b.skeleton) === IDENTITY })));
+    for (const keys of plan) {
+      const all: AnyMesh[] = [];
+      for (const k of keys) { all.push(...byKey.get(k)!); byKey.delete(k); }
+      byKey.set(keys.join('&'), all);
+    }
+  }
   b.lastBuild += ` · groups ${[...byKey.values()].map((l) => l.length).join('+')}`;
   if (byKey.size > 1) {   // which facts split them (probes read it)
     const fs = parts.map((p) => factsOf(p, gens, scene, b.skeleton));
@@ -808,7 +896,7 @@ function groupHolds(g: Group, gens: readonly ShadowGenLike[]): boolean {
     const p = g.parts[i];
     if (p.mesh.isDisposed()) { holdFail = `${p.mesh.name}:disposed`; return false; }
     // swapped, a part is hidden (layerMask 0) and out of the shadow maps by our hand: its mask must still be 0, its casting is ours
-    writeSig(p.mesh, gens, scratch, 0, g.swapped ? 0 : -1);
+    writeSig(p.mesh, gens, scratch, 0, g.swapped ? (g.peeled?.has(p.mesh) ? p.layerMask : 0) : -1);
     for (let k = 0; k < SIG; k++) {
       if (k === 12 || k === 22 || k === 31) continue;   // influences (below), the layer mask and the shadow maps (here)
       if (scratch[k] !== p.sig[k]) { holdFail = `${p.mesh.name}:${k}`; return false; }
@@ -901,7 +989,7 @@ function dropBody(scene: Scene, b: Body): void {
 function regFor(scene: Scene): SceneReg {
   let reg = regs.get(scene);
   if (reg) return reg;
-  const r: SceneReg = { bodies: [], obs: null, meshCount: -1, added: null, sortInstalled: false, forced: 'auto', builds: 0, reused: 0, dissolves: 0, gaveUp: 0, lastDissolve: '', joinLevel: 0, joinForced: null };
+  const r: SceneReg = { bodies: [], obs: null, meshCount: -1, added: null, sortInstalled: false, forced: 'auto', builds: 0, reused: 0, dissolves: 0, gaveUp: 0, lastDissolve: '', joinLevel: 0, joinForced: null, indexJoin: false, indexForced: null };
   regs.set(scene, r);
   r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
     // meshes added since the last frame (Babylon 9 announces a new mesh only on the next macrotask, so the list is read, not the
@@ -919,6 +1007,7 @@ function regFor(scene: Scene): SceneReg {
     r.meshCount = len;
     if (!r.bodies.length) return;
     r.joinLevel = Math.round(r.joinForced ?? feel('perf.bodyShadowJoin', BODY_SHADOW_JOIN));
+    r.indexJoin = r.indexForced ?? feel('perf.bodyIndexJoin', BODY_INDEX_JOIN) >= 0.5;
     const gens = shadowGensOf(scene);
     for (let i = r.bodies.length - 1; i >= 0; i--) tickBody(scene, r, r.bodies[i], gens);
   });
@@ -946,6 +1035,13 @@ export interface BodyMergeDebug {
   swapReady(): number;
   /** trim-3v3: force the shadow join's level from the next frame (0 off; null: the knob again), for a same-frame pixel diff. */
   setShadowJoin(level: number | null): void;
+  /** phase1-finish: force perf.bodyIndexJoin (null: the knob again); every body is taken apart and merged again under it once it
+   *  holds still (the probes' A/B: the sock in the eyes' mesh against the sock alone, the game clock stopped). */
+  setIndexJoin(on: boolean | null): void;
+  /** phase1-finish: in every swapped group whose parts' index widths differ (the sock with the eyes), 'all' its parts or only its
+   *  'wide' (32-bit) parts — the sock — draw themselves in the camera's pass (their sub-meshes out of the merged mesh); false puts the
+   *  join back. Now, the same frame (the probes' same-frame A/B of the join). Returns the groups touched. */
+  setPeeled(on: false | 'all' | 'wide'): number;
 }
 function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
   return {
@@ -970,6 +1066,36 @@ function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
       else for (const b of r.bodies) { b.built = false; b.stable = 0; }
     },
     setShadowJoin(level) { r.joinForced = level; },
+    setPeeled(on) {
+      let n = 0;
+      for (const b of r.bodies) for (const g of b.groups) {
+        if (!g.swapped || !g.mixedWidth) continue;
+        const m = g.merged;
+        if (g.peeled) {   // back first: the sub-meshes in their places, the parts out of the camera's pass, the merged mesh drawn
+          for (const x of g.peeledSubs) m.subMeshes.splice(x.at, 0, x.sub);   // ascending: each back at its own index
+          g.peeledSubs = [];
+          for (const p of g.parts) if (g.peeled.has(p.mesh)) { p.mesh.layerMask = 0; hidden.add(p.mesh); }
+          m.layerMask = g.parts[0].layerMask; g.peeled = null;
+        }
+        if (!on) { n++; continue; }
+        const take = g.parts.filter((p) => on === 'all' || !!p.mesh.geometry?.getIndexBuffer()?.is32Bits);
+        g.peeled = new Set(take.map((p) => p.mesh));
+        if (on === 'all') m.layerMask = 0;
+        else for (let i = 0; i < m.subMeshes.length; i++) {
+          const part = (m.subMeshes[i] as SubMesh & { _felPart?: AbstractMesh })._felPart;
+          if (part && g.peeled.has(part)) { g.peeledSubs.push({ at: i, sub: m.subMeshes[i] }); }
+        }
+        for (let i = g.peeledSubs.length - 1; i >= 0; i--) m.subMeshes.splice(g.peeledSubs[i].at, 1);
+        for (const p of take) { p.mesh.layerMask = p.layerMask; hidden.delete(p.mesh); }
+        n++;
+      }
+      return n;
+    },
+    setIndexJoin(on) {
+      r.indexForced = on;
+      r.indexJoin = on ?? feel('perf.bodyIndexJoin', BODY_INDEX_JOIN) >= 0.5;
+      for (const b of r.bodies) { unmergeBody(scene, b); b.candidates = null; b.built = false; b.stable = 0; }
+    },
     swapReady() {
       let n = 0;
       for (const b of r.bodies) for (const g of b.groups) {

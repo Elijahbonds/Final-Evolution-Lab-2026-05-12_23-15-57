@@ -58,7 +58,7 @@ import { reportDiag } from './diag';
 import { INTRO, introLetterbox, introPose, orbitBlend, smoothstep, type IntroKind } from '../scene/broadcastShots';   // vis-foundation-2 A9.12
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { feel } from '../../feel-panel/feel';
-import { highCamParams, highFits, highPose, highSideSpan, HIGH_CAM_EDGE, HIGH_CAM_PUSH_MPS, highStep, highWant, HIGH_CAM_CATCHUP, HIGH_CAM_PUNCH, HIGH_CAM_PULL_MIN, HIGH_CAM_CLEAR_M, THREEVTHREE_CAM, HIGH_CAM_ROOM_ON, HIGH_CAM_LEAD_SEC, highEyeBox, leadPoints, teamCourt, teamFrame, type CourtFrame, type HighState, type P2, type P3 } from './HighSidelineCam';   // lane/hoops-cam: the 1v1 high sideline view
+import { highCamParams, highFits, highPose, highSideSpan, HIGH_CAM_EDGE, HIGH_CAM_PUSH_MPS, highStep, highWant, HIGH_CAM_CATCHUP, highPunchShare, KICKOFF_CAM_CLEAN, HIGH_CAM_PULL_MIN, HIGH_CAM_CLEAR_M, THREEVTHREE_CAM, HIGH_CAM_ROOM_ON, HIGH_CAM_LEAD_SEC, highEyeBox, leadPoints, teamCourt, teamFrame, type CourtFrame, type HighState, type P2, type P3 } from './HighSidelineCam';   // lane/hoops-cam: the 1v1 high sideline view
 
 export type CamMode = 'follow' | 'fixed';
 
@@ -707,10 +707,12 @@ export class CameraDirector {
   }
   /** The high view's frame: where the eye and the look target are this frame (`snap` = land on the want, no truck). */
   private updateHigh(snap: boolean | 'reset'): void {
-    const h = this.high!; const p = highCamParams();
+    const h = this.high!;
     const eng = this.scene.getEngine();
     const dt = Math.min(0.1, eng.getDeltaTime() / 1000);
     const aspect = Math.max(0.2, eng.getRenderWidth() / Math.max(1, eng.getRenderHeight()));
+    // lane/cam-impact: the 1v1 view's upright preset (`hoops.highCamUprightPreset`, ships 0 = exactly as before); never the team view
+    const p = highCamParams(this.highTeam ? undefined : aspect);
     if (this.baseFov === null) this.baseFov = this.camera.fov;
     const fr = h.frame();
     // a body that TELEPORTED (a possession reset the mode made without a snapTo: the hero more than HIGH_TELEPORT_M in one frame) is
@@ -792,7 +794,7 @@ export class CameraDirector {
     // (a view still backing in from behind scenery does so at the catch-up rate above, never in a jump)
     const pose = highPose(h.court, p, this.highS);
     // a camera punch (pulse): a short push along the look, a share of the follow's
-    const push = (1 - this.beatScale) * HIGH_CAM_PUNCH;
+    const push = (1 - this.beatScale) * highPunchShare(this.highTeam, !motionPolicy().travel);   // lane/cam-impact: + `hoops.highCamPunchBoost` in 1v1
     const eye = new Vector3(pose.eye.x, pose.eye.y, pose.eye.z), target = new Vector3(pose.target.x, pose.target.y, pose.target.z);
     if (push > 0) eye.addInPlace(target.subtract(eye).scaleInPlace(push));
     // the venue box (as every play camera): a clamp moves the look target with the eye, so the view still never turns. With the court's
@@ -940,7 +942,7 @@ export class CameraDirector {
     if (it.play) { this.camera.position.copyFrom(it.play.pos); this.camera.setTarget(it.play.target); this.camera.fov = it.play.fov; }
     else { const b = this.camera.position.subtract(subject); b.y = 0; it.back = b.lengthSquared() > 1e-4 ? b.normalize() : new Vector3(0, 0, -1); }
     this.updatePlay(subject, velocity, objective);
-    const play = { pos: this.camera.position.clone(), target: this.camera.getTarget().clone(), fov: this.camera.fov };
+    const play = { pos: this.camera.position.clone(), target: this.playTarget(subject), fov: this.camera.fov };
     it.play = play;
     const dt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
     it.t += dt;
@@ -957,14 +959,39 @@ export class CameraDirector {
       it.skip += dt;
       const k = smoothstep(it.skip / INTRO.skipSec);
       if (k >= 1) { this.intro = null; return; }
-      const o = orbitBlend(it.last.pos, play.pos, subject, k);
-      pos = new Vector3(o.x, o.y, o.z);
-      tgt = Vector3.Lerp(it.last.target, play.target, k);
-      fov = it.last.fov + (play.fov - it.last.fov) * k;
+      // lane/cam-impact (`hoops.kickoffCamClean` 2): the hoops HIGH view is a fixed seat 12 m off, a quarter turn or more round the player
+      // from the crane — an orbit there turns fast for the whole hand-over. At 2 it CUTS to it on the press instead (a cut reads as
+      // editing, and the hero is on screen on both sides of it); the letterbox still opens over INTRO.skipSec. At 1 (and for the follow)
+      // the orbit eases to the play camera's real look (playTarget).
+      if (this.highActive && this.mode === 'follow' && feel('hoops.kickoffCamClean', KICKOFF_CAM_CLEAN) >= 1.5) { pos = play.pos.clone(); tgt = play.target.clone(); fov = play.fov; }
+      else {
+        const o = orbitBlend(it.last.pos, play.pos, subject, k);
+        pos = new Vector3(o.x, o.y, o.z);
+        tgt = Vector3.Lerp(it.last.target, play.target, k);
+        fov = it.last.fov + (play.fov - it.last.fov) * k;
+      }
     }
     this.camera.position.copyFrom(pos);
     this.camera.setTarget(tgt);
     this.camera.fov = fov;
+  }
+
+  /**
+   * lane/cam-impact (owner card 2026-12-03: "make the kickoff camera clean"): where the play camera that was just written is LOOKING.
+   * `TargetCamera.getTarget()` is the target of the last RENDERED frame (Babylon refreshes it in the view matrix), not the one setTarget
+   * just wrote, so the intro's hand-over eased toward its own previous frame: the 1v1 high view's kickoff kept the crane's look, put the
+   * hero off the right edge for 20 frames and then snapped 36° in one frame when the intro ended (CONSOLE-1V1-AUDIT #9). With
+   * `hoops.kickoffCamClean` on and a hoops high view armed (1v1, 3v3), the target is rebuilt from the rotation setTarget wrote, at the
+   * subject's distance (the high view itself cuts on the skip, above; this keeps the follow's orbit honest when SELECT has switched to
+   * it); 0, or any other mode, = the stale read exactly as before.
+   */
+  private playTarget(subject: Vector3): Vector3 {
+    // (an ArcRotateCamera's getTarget() is the target it holds, fresh: only a TargetCamera — the game's, lookStack — reads stale)
+    if (!this.high || !(feel('hoops.kickoffCamClean', KICKOFF_CAM_CLEAN) >= 0.5) || this.camera.getClassName() === 'ArcRotateCamera') return this.camera.getTarget().clone();
+    const r = this.camera.rotation, cx = Math.cos(r.x);
+    const fwd = new Vector3(Math.sin(r.y) * cx, -Math.sin(r.x), Math.cos(r.y) * cx);   // left-handed, as setTarget's LookAtLH
+    const d = Math.max(1, Vector3.Distance(this.camera.position, subject));
+    return this.camera.position.add(fwd.scaleInPlace(d));
   }
 
   /** The play camera (the follow / fixed framing every mode was tuned on). `update` wraps it for the intro. */

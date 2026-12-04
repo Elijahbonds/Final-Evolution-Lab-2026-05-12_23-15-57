@@ -417,6 +417,23 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/art-pipeline (owner 2026-12-04: "KTX2 texture compression: Yes, add it", self-hosted, no CDN at runtime): the decoder Babylon
+    // loads for the body LOD files' KTX2 maps, copied at Babylon's own version (public/loaders/ktx2/README.md has the checksums).
+    id: 'babylon-ktx2',
+    section: 'software',
+    title: 'Babylon.js KTX2 decoder and Basis Universal transcoders',
+    by: 'The Babylon.js team; The Khronos Group; Yann Collet, Facebook, Inc. (Zstandard)',
+    used: 'Decodes the compressed (KTX2) textures of the lighter player bodies phones load.',
+    licence: 'Apache-2.0',
+    licenceUrl: OPEN_LICENCES['Apache-2.0'],
+    status: 'open',
+    link: 'https://github.com/BabylonJS/Babylon.js',
+    notice: 'Contains compiled files developed by The Khronos Group (KTX-Software, Basis-Universal-Transcoders), Apache License 2.0; stb (MIT, © 2017 Sean Barrett); tinyexr (BSD-3-Clause, © 2014-2019 Syoyo Fujita); and zstddec by Don McCurdy, containing the Zstandard library (BSD-3-Clause, © 2016-present Yann Collet, Facebook, Inc.).',
+    recordedIn: ['public/loaders/ktx2/README.md', 'public/loaders/ktx2/NOTICE.md'],
+    covers: ['loaders/ktx2/'],
+    manifestLicences: [],
+  },
+  {
     // BINJGB-SHELF-1 (spec §3.2, Cyber G3/G5): the Homebrew Shelf's player, vendored at a pinned commit. Text only: no
     // outbound link (G5). Served only while BINJGB_SHELF_ENABLED is on, by app/vendor/binjgb/[file]/route.ts (middleware
     // 404s /vendor/binjgb/* otherwise). G1(a) (Cyber A6): the records live in third_party/binjgb/, outside public/, and the

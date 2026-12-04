@@ -48,9 +48,37 @@ export function hitStop(ms: number): void {
 }
 export function timeScale(): number {
   const now = performance.now();
-  if (now >= stopUntil) return 1;
+  if (now >= stopUntil) return slowScale(now);
   const remain = stopUntil - now;
-  return remain > 30 ? 0 : 1 - remain / 30;              // 30ms ease-out
+  return remain > 30 ? 0 : Math.min(slowScale(now), 1 - remain / 30);   // 30ms ease-out (into a slow beat when one is running)
+}
+
+// ── Slow beat (lane/cam-impact, owner card 2026-12-03: "slow-motion on the biggest plays") ─────────────────────────────────
+// A short slow-motion of the GAMEPLAY clock: while it runs, timeScale() returns `scale` (after any hit-stop), so the harness slows the
+// mode's dt and every body, the ball and the clock slow together. Nothing calls it but the hoops big plays (core/bigPlay.ts), so with no
+// beat running timeScale() is exactly as before. `endSlowBeat` ends it at once (the harness calls it on the player's next input, so a
+// slow beat never eats a press or bends a timing window).
+let slowUntil = 0;
+let slowK = 1;
+let slowOnEnd: (() => void) | null = null;
+/** Run the gameplay clock at `scale` (0.05..1) for `ms` (at most 600). `onEnd` runs once when it ends, by time or by endSlowBeat. */
+export function slowBeat(ms: number, scale: number, onEnd?: () => void): void {
+  endSlowBeat();
+  slowUntil = performance.now() + Math.max(0, Math.min(ms, 600));
+  slowK = Math.max(0.05, Math.min(1, scale));
+  slowOnEnd = onEnd ?? null;
+}
+/** End a running slow beat now (no-op when none runs). */
+export function endSlowBeat(): void {
+  slowUntil = 0; slowK = 1;
+  const f = slowOnEnd; slowOnEnd = null;
+  if (f) { try { f(); } catch { /* an end hook never throws into play */ } }
+}
+/** The slow beat's share of the clock right now (1 = none). A mode's own real-time clocks (the 1v1 dunk flights) read it too. */
+export function slowScale(now = performance.now()): number {
+  if (slowUntil <= 0) return 1;
+  if (now >= slowUntil) { endSlowBeat(); return 1; }
+  return slowK;
 }
 
 // ── Screen shake ───────────────────────────────────────────────────────────

@@ -10,9 +10,13 @@
 import BC from '../../../lib/babylon/core/BasketballCore';
 const { DribbleController } = BC as unknown as typeof import('../../../lib/babylon/core/BasketballCore');
 const SKEW = Number(process.env.SKEW ?? 32.7); const DT = 1 / 60; const D2R = Math.PI / 180;
+// lane/touch-2k (additive): SCREEN=1 reads the backpedal by screen direction (owner card v14 #1, core/HoopsStick retreatScreenRead), as the
+// 1v1 does on a touch screen: screen-down on the court is the bearing 180° (+ SKEW) — the controller's `screenBack`.
+const SCREEN = process.env.SCREEN === '1';
 /** off: the stick's court angle from the facing, degrees (+ = clockwise seen from above). Returns the speed after 1 s and how far the body turned. */
 function run(off: number) {
   const d = new DribbleController(); d.setFacing(0);
+  if (SCREEN) (d as unknown as { screenBack: { x: number; z: number } | null }).screenBack = { x: Math.sin((180 + SKEW) * D2R), z: Math.cos((180 + SKEW) * D2R) };
   // stick space (CourtMovement): +y = forward (−Z world… the controller's own frame); facing 0 = +Z here, so the wish (sin, cos) is the stick (x, −y)
   const sx = Math.sin(off * D2R), sy = -Math.cos(off * D2R);
   for (let t = 0; t < 1; t += DT) d.update(DT, sx, sy, true);
@@ -23,7 +27,7 @@ if (process.env.SELFTEST === '1') {
   const a = run(0), b = run(180); const ok = a.speed > 6 && b.speed < 3.5 && Math.abs(b.facingTurnedDeg) < 1;
   console.log(ok ? 'SELFTEST OK' : 'SELFTEST FAILED', JSON.stringify({ atRim: a, away: b })); process.exit(ok ? 0 : 1);
 }
-console.log(`screen bearing → court angle off a rim-facing handler (skew ${SKEW}°) → speed after 1 s with TURBO, facing turned`);
+console.log(`screen bearing → court angle off a rim-facing handler (skew ${SKEW}°) → speed after 1 s with TURBO, facing turned${SCREEN ? ' — the backpedal read by SCREEN direction' : ''}`);
 for (let b = 0; b < 360; b += 15) {
   let off = b + SKEW; if (off > 180) off -= 360; const r = run(off);
   console.log(`${String(b).padStart(3)}°  ${String(Math.round(off)).padStart(5)}°  ${r.speed.toFixed(2).padStart(5)} m/s  turned ${String(r.facingTurnedDeg).padStart(4)}°  ${r.speed < 3.5 ? 'RETREAT (locked)' : ''}`);

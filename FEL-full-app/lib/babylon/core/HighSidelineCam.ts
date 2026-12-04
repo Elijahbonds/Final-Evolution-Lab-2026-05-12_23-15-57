@@ -49,6 +49,23 @@ export const HIGH_CAM_PAN_SEC = 0.55;
 export const HIGH_CAM_MARGIN = 0.14;
 /** `hoops.highCamPunch`: how much of a camera punch (CameraDirector.pulse) this view takes, as a share of the follow's push-in. */
 export const HIGH_CAM_PUNCH = 0.25;
+/** `hoops.highCamPunchBoost` (lane/cam-impact, owner card 2026-12-03: "stronger camera punch on phones"): added to HIGH_CAM_PUNCH in the
+ *  1v1 high view (never the 3v3 team view), so a big play's punch reads from the high seat: 0.25 + 0.35 = 0.6 of the follow's push-in
+ *  (CONSOLE-1V1-AUDIT §5: a poster's 0.85 pulse was a 0.21 effective push, hard to see from 12 m). Reduced motion: no boost.
+ *  0 = the 0.25 share exactly as before. */
+export const HIGH_CAM_PUNCH_BOOST = 0.35;
+/** `hoops.kickoffCamClean` (lane/cam-impact, owner card 2026-12-03: "make the kickoff camera clean"): 2 (ships) = a press during the
+ *  broadcast intro CUTS to the hoops high view (the letterbox still opens: no turn faster than the camera bar, the hero on screen on both
+ *  sides of the cut); 1 = it keeps the orbit but eases to the high view's REAL look (smooth, peaks ~390 °/s); at 1 and 2 a follow camera's
+ *  hand-over eases to its REAL look
+ *  (CameraDirector.playTarget: the target rebuilt from the rotation the play camera just set — Babylon's getTarget() is the last rendered
+ *  frame's); 0 = as before (CONSOLE-1V1-AUDIT #9: the hand-over eased toward the stale look, the hero off the right edge for 20 frames,
+ *  then a 36° one-frame snap). */
+export const KICKOFF_CAM_CLEAN = 2;
+/** The high view's punch share right now: the base share plus the boost (1v1 only; none under reduced motion). */
+export function highPunchShare(team: boolean, reduced: boolean): number {
+  return HIGH_CAM_PUNCH + (team || reduced ? 0 : Math.max(0, feel('hoops.highCamPunchBoost', HIGH_CAM_PUNCH_BOOST)));
+}
 /** The point the view aims at, this far over the focus (m): about a player's hip, so the floor and the rim share the frame. */
 export const HIGH_CAM_TARGET_Y = 1.0;
 /** `hoops.highCamPullMax`: when the hero, the rival and the rim cannot all fit across the screen (a phone held upright, the play out on
@@ -106,8 +123,47 @@ export interface HighCamParams {
   zoomMax?: number;
 }
 
-/** The shipped parameters, each read through its feel knob (per frame: the panel's values take effect on the next frame). */
-export function highCamParams(): HighCamParams {
+/** `hoops.highCamUprightPreset` (lane/cam-impact, owner card 2026-12-03: "Build it to try side by side"): 1 = on a phone held upright
+ *  the 1v1 view stands CLOSER, LOWER and MORE BEHIND the play (HIGH_CAM_UPRIGHT_DIST_M / _HEIGHT_M / _SIDE_DEG), blended in by the
+ *  screen's shape exactly as the bottom band is (`uprightShare`: 0 at square and wider, 1 at a 390 × 844 phone), so the athlete is drawn
+ *  larger while the fit still keeps him, the rival and the rim on screen. More behind is what lets it come closer: from straight behind,
+ *  the rim, the rival and the hero stack UP the narrow screen instead of across it. 0 (ships OFF: the owner compares the two on the panel)
+ *  = the view exactly as before, on every screen. A wide screen and a phone on its side never change (share 0). */
+export const HIGH_CAM_UPRIGHT_PRESET = 0;
+/** `hoops.highCamUprightDistM`: the upright preset's ground distance back from the focus (m; the view's own is HIGH_CAM_DIST_M 11.2). */
+export const HIGH_CAM_UPRIGHT_DIST_M = 8.5;
+/** `hoops.highCamUprightHeightM`: the upright preset's eye height (m; the view's own is HIGH_CAM_HEIGHT_M 6.8): a lower eye flattens the
+ *  play's depth on screen, which is what lets the rim and both players fit without backing away (the view looks down ~21°, was ~27°). */
+export const HIGH_CAM_UPRIGHT_HEIGHT_M = 4.2;
+/** `hoops.highCamUprightSideDeg`: the upright preset's swing toward the sideline (degrees; the view's own is HIGH_CAM_SIDE_DEG 32). */
+export const HIGH_CAM_UPRIGHT_SIDE_DEG = 12;
+/** `hoops.highCamUprightLift`: the upright preset's band at the bottom kept clear for the touch deck (the view's own is
+ *  HIGH_CAM_PORTRAIT_LIFT 0.34). The 0.34 band was the fit's tightest limit on an upright phone: with it, a closer eye only backed away
+ *  again to the same size (measured on the rig: the back-away's median 1.49× with the band at 0.34). The deck is drawn see-through over
+ *  a body (`ui.deckFadeOverBody` 0.5). */
+export const HIGH_CAM_UPRIGHT_LIFT = 0.28;
+
+/** How upright the screen is: 0 at square and wider, 1 at a 390 × 844 phone held upright (and narrower). */
+export function uprightShare(aspect: number): number {
+  return Math.max(0, Math.min(1, (1 - aspect) / (1 - 390 / 844)));
+}
+
+/** The shipped parameters, each read through its feel knob (per frame: the panel's values take effect on the next frame). With an
+ *  `aspect` (lane/cam-impact) and `hoops.highCamUprightPreset` on, an upright screen blends in the upright preset; without one, or with
+ *  the switch off, the parameters are exactly as before. */
+export function highCamParams(aspect?: number): HighCamParams {
+  const p = highCamBase();
+  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return p;
+  const u = uprightShare(aspect);
+  if (u <= 0) return p;
+  const mix = (a: number, b: number): number => a + (b - a) * u;
+  p.dist = mix(p.dist, feel('hoops.highCamUprightDistM', HIGH_CAM_UPRIGHT_DIST_M));
+  p.height = mix(p.height, feel('hoops.highCamUprightHeightM', HIGH_CAM_UPRIGHT_HEIGHT_M));
+  p.sideDeg = mix(p.sideDeg, feel('hoops.highCamUprightSideDeg', HIGH_CAM_UPRIGHT_SIDE_DEG));
+  p.portraitLift = mix(p.portraitLift, feel('hoops.highCamUprightLift', HIGH_CAM_UPRIGHT_LIFT));
+  return p;
+}
+function highCamBase(): HighCamParams {
   return {
     height: feel('hoops.highCamHeightM', HIGH_CAM_HEIGHT_M),
     dist: feel('hoops.highCamDistM', HIGH_CAM_DIST_M),
@@ -172,7 +228,7 @@ export function project(pose: { eye: P3; target: P3 }, vfov: number, aspect: num
 /** Where the touch deck and the HUD sit: the share of the screen's HEIGHT kept clear at the bottom for the bodies (y ≥ this), on a
  *  wide screen and on a phone held upright (its deck of buttons covers the lower third: measured on the 390 × 844 rig). */
 export function bottomBand(aspect: number, p: HighCamParams): number {
-  const upright = Math.max(0, Math.min(1, (1 - aspect) / (1 - 390 / 844)));   // 0 at square and wider, 1 at a 390 × 844 phone
+  const upright = uprightShare(aspect);   // 0 at square and wider, 1 at a 390 × 844 phone
   return HIGH_CAM_BAND_WIDE + (p.portraitLift - HIGH_CAM_BAND_WIDE) * upright;
 }
 
