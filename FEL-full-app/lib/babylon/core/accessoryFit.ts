@@ -62,6 +62,45 @@ export function headRing(P: ArrayLike<number>): { c: V3; r: number; n: number } 
   const r = ds[Math.min(n - 1, Math.max(0, Math.ceil(0.9 * n) - 1))];
   return { c: { x: sx, y, z: sz }, r: r + HEAD_EASE, n };
 }
+/** ART PHASE 1 (lane/art-p1, `art.rivalFit`): THE HEADBAND ON AN OVAL HEAD. headRing above is a CIRCLE round the slab's centroid, sized to
+ *  enclose 90 % of it: a head is an oval (~15 cm across, ~20 cm front to back) and the brow slab also cuts the ear tops, so the circle came
+ *  out 11–12 cm in radius on the forge rivals and the kit body (scripts/probes/art-p1, measured) and stood 2–3 cm off the temples — the
+ *  floating band of the art audit's `-rival-face`. This fits an ELLIPSE in the body's own frame (across: `right`, front to back: `fwd`),
+ *  from the slab's spread along each (BAND_SPREAD_PCT of the points inside, either side, so a few ear-top points do not set it), centred
+ *  between those extents (not on the centroid, which the face's dense vertices pull forward), a little higher on the head
+ *  (BAND_BELOW_CROWN: on the forehead, above the ears), standing BAND_EASE off it. assumption: those three numbers; the owner's eye is the judge. */
+export const BAND_BELOW_CROWN = 0.072;
+export const BAND_SPREAD_PCT = 0.92;
+/** The oval band's stand-off from the skin (the hair under it): less than HEAD_EASE, which a circle needed to clear an oval head. */
+export const BAND_EASE = 0.007;
+export interface HeadEllipse { c: V3; rx: number; rz: number; n: number }
+/** Pure: the band's ellipse off the skin `P` (world, y up): centre, half-axes along `right` and `fwd` (unit, horizontal) plus HEAD_EASE. */
+export function headEllipse(P: ArrayLike<number>, right: { x: number; z: number }, fwd: { x: number; z: number }, below = BAND_BELOW_CROWN): HeadEllipse | null {
+  let top = -Infinity;
+  for (let i = 1; i < P.length; i += 3) if (P[i] > top) top = P[i];
+  if (!Number.isFinite(top)) return null;
+  let hx = 0, hz = 0, hn = 0;
+  for (let i = 0; i + 2 < P.length; i += 3) if (P[i + 1] > top - 0.22) { hx += P[i]; hz += P[i + 2]; hn++; }
+  if (!hn) return null;
+  hx /= hn; hz /= hn;
+  const y = top - below;
+  const a: number[] = [], b: number[] = [];
+  for (let i = 0; i + 2 < P.length; i += 3) {
+    if (Math.abs(P[i + 1] - y) > HEAD_HALF) continue;
+    const dx = P[i] - hx, dz = P[i + 2] - hz;
+    if (Math.hypot(dx, dz) > HEAD_CAP) continue;
+    a.push(dx * right.x + dz * right.z); b.push(dx * fwd.x + dz * fwd.z);
+  }
+  const n = a.length;
+  if (n < TUBE_MIN_RING) return null;
+  a.sort((p, q) => p - q); b.sort((p, q) => p - q);
+  const lo = Math.floor((1 - BAND_SPREAD_PCT) * (n - 1)), hi = Math.ceil(BAND_SPREAD_PCT * (n - 1));
+  const ca = (a[lo] + a[hi]) / 2, cb = (b[lo] + b[hi]) / 2;
+  return {
+    c: { x: hx + right.x * ca + fwd.x * cb, y, z: hz + right.z * ca + fwd.z * cb },
+    rx: (a[hi] - a[lo]) / 2 + BAND_EASE, rz: (b[hi] - b[lo]) / 2 + BAND_EASE, n,
+  };
+}
 /** Metres a ring stands off the skin it was measured on. */
 export const TUBE_EASE = 0.006;
 /** Metres each side of a ring's plane the skin is sampled in. */

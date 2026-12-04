@@ -2134,3 +2134,42 @@ Dunk and the hub), the two lamp posts and the two boats as alike-material batche
 Other modes on the same build, one run each (they share `thinLodBatch.ts`; their palms' path is unchanged): 3v3 184 / 207 draws,
 83 / 91 meshes (trim-meshes' reading exactly); the Venice hub 61 / 66, 41 / 50 (hub-budget's exactly); 1v1 100 / 110, 52 / 62;
 Dunk 69 / 76, 45 / 52 (both under their rows).
+
+## art-p1, 2026-12-04 (owner: "The models should be console grade" — art plan phase 1, players in-engine; docs/PLAN-ART-10PHASE.md)
+
+Group **"Art · players"**. Six switches, **each shipped ON** (the owner's direction, 2026-12-04: the players first, console grade), and
+**each at 0 is the look before this phase exactly**. Every one changes a shader, so each is read once, when a body spawns or a scene
+mounts (never mid-play); each also takes a one-load URL value, `?art.<name>=0|1` (as the `look.*` knobs do), for the owner's A/B.
+New art: none. The cloth and the LOD pipeline are untouched (art phase 2). Code: `lib/babylon/core/artPlayers.ts` (the switches),
+`artPlayersMount.ts` (the one spawn hook, run on the body's first frame so the player's identity has dressed it), and the files below.
+
+- `art.skinScatter` **1** (`core/skinScatter.ts`; desktop and TV only): the skin scatters light under the surface — Babylon's
+  screen-space subsurface scattering (the pre-pass renderer writes the skin's lit diffuse, depth and albedo; one post pass blurs the
+  diffuse by a skin profile, **1.8 / 0.7 / 0.4 mm** for red / green / blue, `SKIN_SCATTER_MM`, `assumption:` a look number between
+  measured skin and what does not read as wax). Translucency stays on. Phones: today's skin, no pre-pass. The pre-pass leaves the SSAO's
+  own geometry buffer alone (found on the rig: Babylon's pre-pass disposes it by default, and the whole frame came out blotched).
+- `art.eyeLife` **1** (`creator/eyes/eyeLife.ts`; every body, every tier): the eyes get a wet clear-coat (roughness 0.7 → 0.3, coat 0 → 1
+  at 0.06), a catch-light (a small specular dot from a light just above and beside the viewer, `GLINT` 1.6), a lid shadow on the eyeball
+  (`LID_SHADE` 0.5 under the upper lid, lighter at the lower lid and the corners), and a **gaze**: the irises turn toward what the head
+  is told to watch (SecondaryMotion's look target: the ball in 1v1 and 3v3), up to ±24° / ±15° (`EYE_MAX_YAW`, `EYE_MAX_PITCH`), with
+  small glances (every 0.7–2.6 s, ≤ 6°) when it watches nothing. No eye bones exist (the 22-bone spec), so the iris moves by shifting
+  the UV on the eyeball's disc in the shader; the two eyes' discs are mirrored in u (measured: du/dx −0.76 left, +0.77 right).
+- `art.hairFlow` **1** (`creator/hair/hairFlow.ts`; desktop and TV only): the hair's shine becomes a band across the strands, broken
+  strand by strand — PBR anisotropy steered by a generated flow map, on the Creator's code-built hair (none before; 0.75, roughness
+  0.62 → 0.46) and the MakeHuman hair cards (0.6 → 0.8, roughness 0.5 → 0.42). Phones: as before.
+- `art.heroBrows` **1** (`core/heroBrows.ts` + the generated `heroBrowsData.ts`; desktop and TV only): brows and upper lashes on the
+  kit body (every guest's and player's hero; the forge rivals already wear brows). The brow is the rivals' MakeHuman eyebrow003 card,
+  **bound to the body's surface** (`scripts/probes/art-p1/brow-fit.mjs`: each brow vertex a point on a base-mesh triangle plus a
+  lift), rebuilt in the body's own space, skinned to its Head and carrying its face morphs; its strands are drawn in code from the
+  card's measured shape. The lashes grow from the upper lid margin (the base mesh's eye-hole boundary). Two parts per hero, never
+  inked, cast no shadow. `assumption:` the brows' colour is a fixed near-black brown, not the hair colour. Phones: none (the body rows).
+- `art.rivalFit` **1** (`core/accessoryFit.ts` `headEllipse`, `core/accessories.ts`): the headband is an **oval** fitted in the body's
+  own frame at 7.2 cm under the crown (`BAND_BELOW_CROWN`), standing 7 mm off the skin (`BAND_EASE`), 1.6 cm thick (was a circle at
+  8.5 cm, 1.2 cm off, 2.2 cm thick). The circle came out 11–12 cm in radius on an oval head and floated 2–3 cm off the temples (the
+  art audit's `-rival-face`). `assumption:` the three numbers. **The rival's faceted tee is not a normals fix**: measured, its normals
+  are already smooth (0.2° from area-weighted, no flat triangles); the facets are its 720 triangles — art phase 2/4's work.
+- `art.inkHeadOff` **1** (`visual/AnimeInk.ts` `INK_HEAD_OFF`; the owner's call, 2026-12-04: "OFF on heads in the sports modes"): the
+  sports' contour leaves the head — the outline shader's hull is shrunk by each vertex's weight on the Head bone (fading in up the neck),
+  and a part that rides the head alone (eyes, hair cards, brows) draws no hull. The party modes keep the full anime line. No new
+  uniform or variant: the bone rides in the renderer's own `offset` (a negative width carries it). WebGPU's trial: only the head-only
+  parts drop their line.

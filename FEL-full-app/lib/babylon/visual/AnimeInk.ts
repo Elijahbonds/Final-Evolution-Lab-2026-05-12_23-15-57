@@ -12,10 +12,12 @@
 // background contrast.
 
 import '@babylonjs/core/Rendering/outlineRenderer';     // side-effect: enables mesh.renderOutline
-import { Color3 } from '@babylonjs/core';
+import { Color3, ShaderStore, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, PBRMaterial, Scene, StandardMaterial } from '@babylonjs/core';
 import { phoneSkipsInk, PHONE_INK_TRIM } from '../scene/phoneCasters';
+import { urlLook } from '../scene/QualityTier';
 import { feel } from '@/lib/feel-panel/feel';
+import { findBone } from '../anim/boneLookup';
 
 const INK_COLOR = Color3.FromHexString('#1a1230');      // deep indigo, softer than pure black
 export const INK_WIDTH = 0.015;
@@ -64,6 +66,89 @@ export function inkWidthAt(style: InkStyle, distance: number): number {
   return Math.min(INK_WIDTH, Math.max(INK_MIN, distance * INK_PER_METRE));
 }
 
+// ── THE INK OFF THE HEAD (art-p1, owner 2026-12-04: "The ink outline on faces in the sports modes: OFF on heads, behind a switch") ──
+//
+// The close-ups of the art audit (docs/PLAN-ART-10PHASE.md, `-face`) showed the contour as a purple line round the whole head, which
+// reads as a cartoon on a realistic face; VISUAL-PASS A9.6 asked for the call and the owner made it. The head is not a mesh of its own
+// (the kit body is one skinned mesh, head included), so the line is taken off the head IN THE HULL: the outline renderer's vertex
+// shader is given one more line that shrinks the hull's push-out by the vertex's weight on the Head bone (Head 100 % = no hull,
+// i.e. the hull lies on the skin and the renderer's negative depth offset hides it; the neck fades it in). The bone is passed in the
+// renderer's own `offset` uniform, so no new uniform, define or shader variant exists: a NEGATIVE width means "head off" and carries
+// the bone index in its integer part (`-(index + width)`; every width is < 1 m). A positive width — every party mode, and the
+// sports with the switch at 0 — runs the line exactly as before.
+// A part that hangs on the head alone (the eyes, the baked hair, the brows) draws no hull at all (one draw less each).
+// `art.inkHeadOff` (0 = today). WebGPU (the `?engine=webgpu` trial) has its own WGSL outline shader, which is not patched: there only
+// the head-only parts drop their line.
+export const INK_HEAD_OFF = 1;
+export const readInkHeadOff = (): number => urlLook('art.inkHeadOff') ?? feel('art.inkHeadOff', INK_HEAD_OFF);
+
+const OUTLINE_VS = 'outlineVertexShader';
+const OUTLINE_LINE = 'vec3 offsetPosition=positionUpdated+(normalUpdated*offset);';
+/** The hull line with the head mask (see above). Bone weights only exist with NUM_BONE_INFLUENCERS > 0. */
+const OUTLINE_PATCH = `float felInkOff=offset;
+if (offset<0.0) {
+float felA=-offset;float felHb=floor(felA);felInkOff=felA-felHb;
+#if NUM_BONE_INFLUENCERS>0
+float felHw=dot(matricesWeights,vec4(equal(matricesIndices,vec4(felHb))));
+#if NUM_BONE_INFLUENCERS>4
+felHw+=dot(matricesWeightsExtra,vec4(equal(matricesIndicesExtra,vec4(felHb))));
+#endif
+felInkOff*=1.0-smoothstep(0.35,0.85,felHw);
+#endif
+}
+vec3 offsetPosition=positionUpdated+(normalUpdated*felInkOff);`;
+
+/** Pure: the outline vertex source with the head mask in (idempotent; unchanged if Babylon's line is not found). */
+export function patchOutlineSource(src: string): string {
+  if (src.includes('felInkOff') || !src.includes(OUTLINE_LINE)) return src;
+  return src.replace(OUTLINE_LINE, OUTLINE_PATCH);
+}
+
+/**
+ * Patch Babylon's GLSL outline vertex shader in the shader store, now and whenever it is (re)registered — Babylon 9 imports it on
+ * first use, after this module has loaded. Returns whether the line was found (a Babylon upgrade that renames it leaves the hull
+ * as it was; AnimeInk.test pins the real source).
+ */
+export function installInkHeadMask(): boolean {
+  const store = ShaderStore.ShadersStore as Record<string, string>;
+  const d = Object.getOwnPropertyDescriptor(store, OUTLINE_VS);
+  if (!d?.set) {
+    let cur: string | undefined = store[OUTLINE_VS];
+    if (typeof cur === 'string') cur = patchOutlineSource(cur);
+    Object.defineProperty(store, OUTLINE_VS, {
+      configurable: true, enumerable: true,
+      get: () => cur,
+      set: (v: string) => { cur = typeof v === 'string' ? patchOutlineSource(v) : v; },
+    });
+  }
+  const now = store[OUTLINE_VS];
+  return typeof now !== 'string' || now.includes('felInkOff');
+}
+installInkHeadMask();
+
+/** Pure: the `outlineWidth` that tells the patched hull to leave out bone `headIndex` (see above). */
+export const headOffWidth = (width: number, headIndex: number): number => -(Math.max(0, Math.floor(headIndex)) + Math.min(0.999, Math.max(0, width)));
+
+/** How a skinned part sits on the head: 'all' (every vertex fully on the Head bone: draw no hull), 'some', or 'none'; with the
+ *  Head bone's index in the part's skeleton (-1 when the rig has none). Reads the part's bone weights once. */
+export function headShare(m: AbstractMesh): { share: 'all' | 'some' | 'none'; index: number } {
+  const sk = m.skeleton;
+  const bone = sk ? findBone(sk, 'Head') : undefined;
+  if (!sk || !bone) return { share: 'none', index: -1 };
+  const index = bone.getIndex();
+  const mi = m.getVerticesData(VertexBuffer.MatricesIndicesKind), mw = m.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  if (!mi || !mw) return { share: 'none', index };
+  let all = true, some = false;
+  for (let v = 0; v < mw.length; v += 4) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (mi[v + k] === index) w += mw[v + k];
+    if (w >= 0.35) some = true;
+    if (w < 0.99) all = false;
+    if (some && !all) break;
+  }
+  return { share: all ? 'all' : some ? 'some' : 'none', index };
+}
+
 /** Ink one character's meshes + flatten their materials to cel. */
 export function inkCharacter(meshes: AbstractMesh[], style: InkStyle = 'anime'): void {
   for (const m of meshes) {
@@ -91,6 +176,10 @@ export function inkCharacter(meshes: AbstractMesh[], style: InkStyle = 'anime'):
  *  inked automatically, existing and future. Returns a disposer.
  *  `style` (A9.6): the mode's ink — see INK_STYLE_BY_MODE; the default is the anime line every caller had. */
 export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = (scene.metadata as { felTier?: string } | null)?.felTier ?? 'desktop'): () => void {
+  // art-p1: the sports' contour leaves the head (INK_HEAD_OFF above); the anime line is untouched. Read once, at mount.
+  const headOff = style === 'distance' && readInkHeadOff() >= 0.5;
+  const webgpu = !!(scene.getEngine() as { isWebGPU?: boolean }).isWebGPU;
+  const headIndex = new WeakMap<AbstractMesh, number>();
   // The outline is an inverted hull drawn with depth: on a body wearing FITTED
   // garments the body's hull buried anything tighter than the ink width — the
   // kit hero played bare-legged (measured 2026-09-04; the Closet, which has no
@@ -103,10 +192,16 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
   const seen = new WeakSet<AbstractMesh>();
   const inked: AbstractMesh[] = [];
   const tryInk = (m: AbstractMesh): void => {
-    if (seen.has(m) || !m.skeleton) return;
+    if (seen.has(m) || !m.skeleton || (m.metadata as { felNoInk?: boolean } | null)?.felNoInk) return;   // art-p1: the brows and lashes
     seen.add(m);
     // hoops-p08: a phone draws no contour for a part inside a bigger part's (phoneCasters.phoneSkipsInk: eyes, sole, sock, accessories)
-    inkCharacter([m], phoneSkipsInk(m.name, m.material?.name, tier, feel('perf.phoneInkTrim', PHONE_INK_TRIM)) ? 'off' : style);
+    let st: InkStyle = phoneSkipsInk(m.name, m.material?.name, tier, feel('perf.phoneInkTrim', PHONE_INK_TRIM)) ? 'off' : style;
+    if (headOff && st !== 'off') {
+      const h = headShare(m);
+      if (h.share === 'all') st = 'off';
+      else if (h.share === 'some' && !webgpu) headIndex.set(m, h.index);
+    }
+    inkCharacter([m], st);
     if (!m.renderOutline) return;
     if (style === 'distance') inked.push(m);
   };
@@ -124,7 +219,9 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
       const m = inked[i];
       if (m.isDisposed()) { inked.splice(i, 1); continue; }
       const c = m.getBoundingInfo().boundingSphere.centerWorld;
-      m.outlineWidth = inkWidthAt(style, Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z));
+      const w = inkWidthAt(style, Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z));
+      const hi = headOff ? headIndex.get(m) : undefined;
+      m.outlineWidth = hi === undefined ? w : headOffWidth(w, hi);
     }
   }) : null;
   return () => {

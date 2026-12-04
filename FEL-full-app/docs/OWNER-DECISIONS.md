@@ -985,3 +985,30 @@ block's "the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then" for 
   "Crossroads Court is yours to explore");
   Venice's story card button says "Play Open Run"; the Play tab's door keeps its plain label "Story". The Battle Royale's spell scrolls
   say the court word ("Timeout Scroll") but keep their `[PLACEHOLDER]` mark, since "Scroll" is not named.
+
+## owner 2026-12-04: art phase 1 (players in-engine)
+
+Relayed by the coordinator with the lane brief: *"The models should be console grade"* — the bar is faces and skin, hair and cloth motion,
+lighting and materials, living environments; players first; full detail on desktop/TV, auto-scaled for phones; the top commercial basketball
+sim as a look benchmark only. Owner decisions of 2026-12-04 applied here: **the ink outline on faces in the sports modes is OFF on heads,
+behind a switch** (`art.inkHeadOff`; 0 brings it back); Grok's art-agent output is the owner's to ship (no new art arrives in this phase).
+
+Built on `lane/art-p1` (docs/PLAN-ART-10PHASE.md phase 1; the switches and numbers are in docs/FEEL-PANEL.md "art-p1, 2026-12-04"). Six
+switches in the feel panel's "Art · players" group, **all shipped ON** per the owner's direction, each at 0 = the look before:
+- **Skin** (`art.skinScatter`): real subsurface scattering (screen-space, the pre-pass renderer) on desktop and TV; phones keep today's
+  translucency. The sweat and the detail normal are unchanged.
+- **Eyes** (`art.eyeLife`, every tier): wet clear-coat, a catch-light, a lid shadow on the eyeball (the "dark slits" of the audit are gone in
+  the close-ups), and eyes that follow the ball (what the head watches), with small glances otherwise.
+- **Hair** (`art.hairFlow`, desktop/TV): an anisotropic highlight across the strands, steered by a generated flow map, on the Creator's
+  hair and the hair cards.
+- **Brows and lashes on the hero** (`art.heroBrows`, desktop/TV): the rivals' brow shape bound to the kit body's face (it follows the face
+  morphs) and upper lashes from the lid margin.
+- **The rival's floating headband** (`art.rivalFit`): fitted as an oval on the head's own skin. **The faceted rival tee is not a normals
+  fix** (its normals measure smooth; the facets are its 720 triangles): left for art phase 2/4.
+- **The ink off the head** in the sports modes (`art.inkHeadOff`); the party modes keep the anime line.
+
+Defaults taken (reversible, flagged): every switch ON; the skin profile 1.8/0.7/0.4 mm; the eye catch-light, lid-shadow and gaze limits;
+the hair anisotropy and roughness; the brows' fixed near-black brown (not the hair colour); the headband's 7.2 cm under the crown, 7 mm
+off the skin and 1.6 cm thick. Every one is an `assumption:` on the look; the owner's eye is the judge. Phones get the eyes, the ink and
+the headband only; brows, hair flow and scattering are desktop/TV (the phone rows have no room for two more parts per body, and the
+pre-pass is a full-screen cost).

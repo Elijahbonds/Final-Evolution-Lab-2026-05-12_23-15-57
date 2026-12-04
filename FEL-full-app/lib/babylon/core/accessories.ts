@@ -27,7 +27,8 @@ import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3 } f
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { bareBoneName, boneNode } from '../anim/boneLookup';
 import { applyFabric } from './fabric';
-import { TUBE_SPANS, tubeFit, headRing, type TubeFit, type TubeSpan } from './accessoryFit';
+import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
+import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
 import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
 
 export type AccessoryId = 'headband' | 'wristbands' | 'armsleeve' | 'legsleeve' | 'crewsocks' | 'chain';
@@ -214,7 +215,9 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   // first readable frame to a ring round the head's own skin at the brow (accessoryFit.headRing). Off the bone alone it was a
   // 0.27 m hoop over a forge rival's head (k 1.14, and the forge rig's Head bone sits under its shoulder joints).
   const headbands: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }[] = [];
+  const ovalBand = isOn(readRivalFit());   // art-p1 (`art.rivalFit`, 0 = the circle as before)
   const fitHeadband = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }, P: Float32Array): boolean => {
+    if (ovalBand) return fitOvalBand(h, P);
     const ring = headRing(P);
     const node = boneNode(skeleton, 'Head');
     if (!ring || !node) return false;
@@ -226,6 +229,28 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     nm.position.copyFrom(Vector3.TransformCoordinates(new Vector3(ring.c.x, ring.c.y, ring.c.z), Matrix.Invert(Wm)));
     // level in the world, tipped back a touch (the band rides higher at the back of the head): the body frame's tilt, in the bone's space
     const worldRot = Quaternion.RotationAxis(right, -0.12);
+    const parentRot = new Quaternion(); Wm.decompose(undefined, parentRot);
+    nm.rotationQuaternion = Quaternion.Inverse(parentRot).multiply(worldRot);
+    const i = made.indexOf(h.mesh); if (i >= 0) made.splice(i, 1);
+    h.mesh.dispose(); h.mesh = nm; h.fitted = true; made.push(nm);
+    return true;
+  };
+  /** art-p1: the band as an ELLIPSE in the body's frame (accessoryFit.headEllipse): across the brow, level, tipped back a touch. */
+  const fitOvalBand = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }, P: Float32Array): boolean => {
+    const e = headEllipse(P, { x: right.x, z: right.z }, { x: fwd.x, z: fwd.z });
+    const node = boneNode(skeleton, 'Head');
+    if (!e || !node) return false;
+    node.computeWorldMatrix(true);
+    const Wm = node.getWorldMatrix(); const s = Math.hypot(Wm.m[0], Wm.m[1], Wm.m[2]) || 1;   // bone-local units per world metre
+    const r = (e.rx + e.rz) / 2;
+    const nm = MeshBuilder.CreateTorus(h.mesh.name, { diameter: (r * 2) / s, thickness: 0.016 / s, tessellation: 28 }, scene);
+    nm.scaling.set(e.rx / r, 1, e.rz / r);   // the oval, in the band's own frame (x across the head, z front to back)
+    nm.material = h.mat; nm.isPickable = false; nm.receiveShadows = false;
+    nm.parent = node;
+    nm.position.copyFrom(Vector3.TransformCoordinates(new Vector3(e.c.x, e.c.y, e.c.z), Matrix.Invert(Wm)));
+    // the band's frame is the body's (across = right, front = fwd), tipped back a touch about `right`, then put in the bone's space
+    const bodyRot = Quaternion.RotationQuaternionFromAxis(right, up, fwd);
+    const worldRot = Quaternion.RotationAxis(right, -0.12).multiply(bodyRot);
     const parentRot = new Quaternion(); Wm.decompose(undefined, parentRot);
     nm.rotationQuaternion = Quaternion.Inverse(parentRot).multiply(worldRot);
     const i = made.indexOf(h.mesh); if (i >= 0) made.splice(i, 1);
