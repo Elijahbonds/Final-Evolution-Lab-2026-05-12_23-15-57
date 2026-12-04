@@ -20,6 +20,7 @@
 //   * TEXTURE MEMORY is computed: every image in every GLB the mode loads, at the size a phone uploads it (scene/phoneTextureCap
 //     phoneCapFor, the mode's far-prop cap), RGBA with mips (× 1.33), plus the mode's measured procedural textures (DYNAMIC). The rival
 //     files are the mode's cast's largest, one per rival body in the scene (worst case: no two bodies share a file).
+// phase1-close (2026-12-04): the Dunk is the fourth mode here (SCENES.dunk), with its own "as before" control below.
 // It then holds DRAWS, ACTIVE MESHES and TEXTURE MB to the mode's row in mobileBudget.json (a metric listed in STILL_OVER — a finding
 // for the owner — is held to its frozen measured value instead: it may shrink, never grow) — and, as its own control, recomputes the
 // same scene with every hoops-p08 phone rule at its "as before" value and checks that 3v3 and 3-Point come out OVER their rows (they
@@ -190,10 +191,21 @@ interface ModeScene {
 // worst 194, a settled court frame 2.5 s in), or 207 on a full-court one (2 runs on 87b5d1dd; hoops-items saw 209). With it (the START
 // press ends the warm-up; the bake runs on the first play frame, measured 150 draws): worst 194 in every run. The merge does not move
 // the draws (194 on and off; meshes 79 against 109). Row 208.
+/** The Dunk's measured base (phase1-close, 2026-12-04; SCENES.dunk below): the worst frame of 3 runs upright and 3 sideways on the lane's
+ *  build, 131 draws / 76 active meshes / 201 MB (sideways; the same in all three runs), less ledger('dunk', SHIPPED, false) = 57 / 13 / 155. */
+const DUNK_BASE = { draws: 74, meshes: 63, texMb: 46 };
 export const SCENES: Record<string, ModeScene> = {
   threevthree: { row: 'threevthree', cast: 'threevthree', heroInFrame: 1, rivalsInFrame: 5, rivalsInScene: 5, court: 'half', baseDraws: 42, baseMeshes: 54, baseTexMb: 31, copiedGroundMb: 9.3 },
   threepoint: { row: 'threepoint', cast: 'threepoint', heroInFrame: 1, rivalsInFrame: 3, rivalsInScene: 4, court: 'half', baseDraws: 127, baseMeshes: 75, baseTexMb: 35, copiedGroundMb: 9.3 },
   onevone: { row: 'onevone', cast: 'onevone', heroInFrame: 1, rivalsInFrame: 1, rivalsInScene: 1, court: 'half', baseDraws: 57, baseMeshes: 37, baseTexMb: 33, copiedGroundMb: 9.3 },
+  // phase1-close (2026-12-04; Phase 1's done line, "The Dunk has a scene guard like the other three"): the Dunk on its own Venice court
+  // (court 'dunk': the ink, the sock and the shared grounds; its crowd cards, its five rail onlookers and its full-size maps kept). The
+  // modelled bodies are the player and the rival dunker (the cast's costliest), as the other rows model their players; the five rail
+  // onlookers are in the scene for textures (the rail, one file each) and their draws and meshes are in the base (sideways scene census:
+  // they draw un-inked, one draw a part, no shadow). 7 people on the page (the row's skinnedBodies). Base = the worst frame of
+  // scripts/probes/phase1-close/run.sh sweep (3 runs upright and 3 sideways on the lane's build, _perf-sweep.mts as the row is measured)
+  // less ledger('dunk', SHIPPED, false) (LEDGER_RAW=1 prints it).
+  dunk: { row: 'dunk', cast: 'dunk', heroInFrame: 1, rivalsInFrame: 1, rivalsInScene: 1, court: 'dunk', baseDraws: DUNK_BASE.draws, baseMeshes: DUNK_BASE.meshes, baseTexMb: DUNK_BASE.texMb, copiedGroundMb: 9.3 },
 };
 
 function rivalFiles(cast: string): string[] {
@@ -279,6 +291,15 @@ if (isMain) {
   for (const mode of ['threevthree', 'threepoint']) {
     const b = table.modes[mode].budget, before = ledger(mode, AS_BEFORE);
     ok(before.draws > b.drawCalls || before.textureMb > b.textureMb || before.meshes > b.activeMeshes, `control: ${mode} "as before" should be over its row and is not (draws ${before.draws}, meshes ${before.meshes}, ${before.textureMb} MB) — the guard has lost its sight`);
+  }
+  // phase1-close: the Dunk's own control — with every phone rule "as before" (the body merge, the sock join, the ink trim, the sock's
+  // shadow, the prop merge, the shared grounds) its frame is over its row, so a guard that lost the Dunk's bodies or dressing fails here
+  {
+    const b = table.modes.dunk.budget, before = ledger('dunk', AS_BEFORE);
+    ok(before.draws > b.drawCalls || before.textureMb > b.textureMb || before.meshes > b.activeMeshes, `control: dunk "as before" should be over its row and is not (draws ${before.draws}, meshes ${before.meshes}, ${before.textureMb} MB) — the guard has lost its sight`);
+    // and the body merge alone: off, the two modelled bodies are their parts again (the regression the merge's knob would bring back)
+    const noMerge = ledger('dunk', { ...SHIPPED, bodyMerge: 0 });
+    ok(noMerge.meshes > b.activeMeshes, `control: dunk with perf.bodyMergeOn 0 should be over its ${b.activeMeshes} active meshes and is not (${noMerge.meshes})`);
   }
   // phase1-finish: the guard sees the index join — with perf.bodyIndexJoin at 0 (the sock its own mesh, as before) each hoops mode's
   // bodies are more meshes than shipped

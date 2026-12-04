@@ -214,6 +214,44 @@ describe('the burst pool', () => {
     for (const p of all) expect(p.manualEmitCount).toBeLessThanOrEqual(p.getCapacity());   // the biggest ask fits a pooled system
   });
 
+  // phase1-close (2026-12-04): the Dunk's preload fires a burst only to compile its shader; once drawn it is cleared, so its particles
+  // stop counting against the phone's live particles and the pooled system is free for the next real burst
+  it('a warm burst cleared once drawn holds no particles and is the next burst\'s system', () => {
+    const s = fresh();
+    const ps = EffectsKit.burst(s, new Vector3(0, -60, 0), 'confetti', 0.05);
+    expect(ps).toBe(bursts(s, 'confetti')[0]);                       // burst hands back the system it used
+    ps.animate(true);                                                // the frame that draws it: the queued particles are born
+    expect(ps.getActiveCount()).toBeGreaterThan(0);
+    EffectsKit.clearWarmBurst(ps);
+    expect(ps.getActiveCount()).toBe(0);
+    ps.animate(true);                                                // its next update: stopped with nothing alive, so idle
+    expect(ps.isStarted()).toBe(false);
+    expect(EffectsKit.burst(s, new Vector3(1, 1, 0), 'confetti')).toBe(ps);
+    expect(burstPoolSize(s, 'confetti')).toBe(1);
+  });
+  it('while the warm handle lives, a warm burst is cleared at the end of the frame that drew it; a real burst is left alone', () => {
+    const s = fresh();
+    const h = EffectsKit.clearWarmBursts(s, (at) => at.y < -50);
+    const warm = EffectsKit.burst(s, new Vector3(0, -60, 0), 'dust', 0.05);
+    const real = EffectsKit.burst(s, new Vector3(0, 1, 0), 'sparks');
+    warm.animate(true); real.animate(true);                         // the frame's update: both born, both drawn
+    expect(warm.getActiveCount()).toBeGreaterThan(0);
+    s.onAfterRenderObservable.notifyObservers(s);                   // the frame ends
+    expect(warm.getActiveCount()).toBe(0);
+    expect(real.getActiveCount()).toBeGreaterThan(0);               // the court's own particles are never touched
+    h.dispose();
+    const later = EffectsKit.burst(s, new Vector3(0, -60, 0), 'net', 0.05);
+    later.animate(true); s.onAfterRenderObservable.notifyObservers(s);
+    expect(later.getActiveCount()).toBeGreaterThan(0);              // disposed: nothing is cleared any more
+  });
+  it('CONTROL: a burst left alone keeps its particles for their life (what the preload did before)', () => {
+    const s = fresh();
+    const ps = EffectsKit.burst(s, new Vector3(0, -60, 0), 'confetti', 0.05);
+    ps.animate(true); ps.animate(true);
+    expect(ps.getActiveCount()).toBeGreaterThan(0);
+    expect(ps.isStarted()).toBe(true);
+  });
+
   it('a pooled system disposed under the pool leaves it', () => {
     const s = fresh();
     EffectsKit.burst(s, new Vector3(0, 1, 0), 'sparks');

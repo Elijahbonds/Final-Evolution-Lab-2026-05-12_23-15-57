@@ -28,6 +28,7 @@
 // Pure: no Babylon, no scene, no clock but the numbers passed in.
 import { feel } from '../../feel-panel/feel';
 import { shotArcShape, type ShotStyle } from '../core/BasketballCore';
+import { leanedShoulder } from './aiDefender';   // lane/ai-defender: the 1v1 rival's block jump leans toward the ball
 
 export interface P3 { x: number; y: number; z: number }
 
@@ -74,6 +75,10 @@ export interface Blocker {
   /** hoops-builder (owner 2026-11-12): extra reach on the arm (m) from the hero's Defense rating and playing height
    *  (ratings.ts blockReachAddM + reachAddM). Absent = 0: today's reach, exactly. */
   reachAddM?: number;
+  /** lane/ai-defender (`hoops.aiBlockLeanM`, the 1v1 rival only): on his contest JUMP the shoulder carries toward the ball by up to this
+   *  (m, planar) — a shot-blocker jumps at the ball, not straight up. Absent = 0: straight up, today's reach exactly. Hands up on the
+   *  floor never lean. */
+  leanM?: number;
 }
 
 /** How high the contest jump has carried the body at `age` s (0 on the floor). The modes' own curve (sin over JUMP_SEC). */
@@ -98,7 +103,8 @@ export function reachTop(b: Blocker, ahead = 0): number {
 export function reachGap(b: Blocker, ball: P3, ahead = 0): number {
   if (!b.handsUp && !(b.jumpAge + ahead >= 0 && b.jumpAge + ahead < JUMP_SEC)) return Infinity;   // hands down: a landed jump is on the floor
   const sy = shoulderM() + jumpRise(b.jumpAge + ahead);
-  const d = Math.hypot(ball.x - b.x, ball.y - sy, ball.z - b.z);
+  const sh = (b.leanM ?? 0) > 0 && b.jumpAge + ahead >= 0 && b.jumpAge + ahead < JUMP_SEC ? leanedShoulder(b, ball, b.leanM!) : b;   // lane/ai-defender
+  const d = Math.hypot(ball.x - sh.x, ball.y - sy, ball.z - sh.z);
   return Math.max(0, d - armM() - (b.reachAddM ?? 0));
 }
 

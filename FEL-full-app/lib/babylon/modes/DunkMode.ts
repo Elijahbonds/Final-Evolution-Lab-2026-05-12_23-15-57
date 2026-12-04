@@ -155,7 +155,7 @@ import { soundtrackFirstDunkIn } from '@/lib/soundtrack/client';
 import { createFlightGate } from './flightGate';   // PERF-834-LCP (b): no late-asset work between takeoff and the slam   // FDB-2: /try's soundtrack waits for dunk 1 (policy.holdsForFirstDunk)
 import { isStaticControlsHint } from '../ui/staticControls';   // DUNK-LIVE-TIMING-FIX LP-04: the runway's default line is static (the harness blanks it in play)
 import { HOOP, DUNK_RIM_RADIUS } from '../core/courtDims';   // HOOP-UNIFY step 1: the glass box and the ring read the shared dims (values unchanged)
-import { createContestDefer, isQuietDunkPhase, whenQuietBeat, DUNK_PRELOAD_SET_ON, PRELOAD_CAP_MS, PRELOAD_BURSTS, finalistCandidates } from './dunkContestDefer';   // RUNUP-STALL-1
+import { createContestDefer, isQuietDunkPhase, whenQuietBeat, DUNK_PRELOAD_SET_ON, PRELOAD_CAP_MS, PRELOAD_BURSTS, PRELOAD_WARM_CLEAR, finalistCandidates } from './dunkContestDefer';   // RUNUP-STALL-1
 import { Onlookers } from '../visual/Onlookers';   // RUNUP-STALL-2 (a): the preload waits for the rail's bodies
 import { warmSceneShaders } from '../core/warmShaders';   // RUNUP-STALL-2 (a)
 import { setMaskOnePerFrame } from '../core/bodyMask';   // RUNUP-STALL-4 (knob dunk.preloadSet)
@@ -1392,8 +1392,11 @@ export const DunkMode: ModeDefinition = (() => {
       for (const b of [rival, ...finalistBodies.values()]) { if (!b || ctx.scene.isDisposed) continue; await frame(); motionFor(b); }   // RUNUP-STALL-5: his and the finalists' motion layers, one body a frame (the swaps reuse them)
       if (ctx.scene.isDisposed) return;
       progress(0.65);
+      // phase1-close (perf.dunkWarmClear): a warm burst's particles are taken out once the frame that drew them ends (its shader is in by then)
+      const warmClear = feel('perf.dunkWarmClear', PRELOAD_WARM_CLEAR) >= 0.5 ? EffectsKit.clearWarmBursts(ctx.scene, (at) => at.y < -50) : null;
       for (const kind of PRELOAD_BURSTS) { await frame(); EffectsKit.burst(ctx.scene, new Vector3(0, -60, 0), kind, 0.05); }   // the slam's particles, under the court: one kind a frame
       await frame();
+      warmClear?.dispose();
       progress(0.7);
       const pairs = await warmSceneShaders(ctx.scene);   // RUNUP-STALL-3: WARM_BATCH pairs a frame on the scene's own clock
       progress(1);

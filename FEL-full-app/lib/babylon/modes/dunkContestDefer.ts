@@ -13,6 +13,10 @@ export const DUNK_PRELOAD_SET_ON = 1;
 export const PRELOAD_CAP_MS = 20000;
 /** The burst particles a landing and its replay draw (the landing's dust, the net, the slam's sparks and confetti), warmed under the court. */
 export const PRELOAD_BURSTS = ['dust', 'net', 'sparks', 'confetti'] as const;
+/** PHASE1-CLOSE (2026-12-04), feel knob `perf.dunkWarmClear`: 1 = each warm burst above is cleared at the end of the frame that drew it
+ *  (EffectsKit.clearWarmBursts: its shader is compiled by then, its particles were under the court); 0 = its particles live out their
+ *  life, as before. Measured: they were the Dunk's worst particle frame on a phone (12–14 live against the row's 12). */
+export const PRELOAD_WARM_CLEAR = 1;
 
 /** RUNUP-STALL-2b (knob dunk.preloadSet): the rivals who can walk out for the final in place of tonight's foe: every field
  *  dunker who is neither you nor him (the cut's `opp`, DunkMode.finishCut). Classic nights have no field: nobody. */
