@@ -21,6 +21,7 @@ import { mountCrowd, type CrowdHandle, type CrowdOptions } from './crowdStands';
 import { crowdVenue, type CrowdVenueKey } from './crowdVenues';
 import type { CrowdVenue } from './crowdLayout';
 import type { ReactionKind } from './crowdReact';
+import { crowdReactionsOn, reactionForEvent, registerStands } from './crowdLife';   // art plan phase 5 (lane/art-courts): art.crowdReactions
 
 /** The meter's default weight per kind (MomentumBus.WEIGHT, which is private): only the SIGN and the SIZE matter here. */
 export const EVENT_WEIGHT: Record<MomentumEvent['kind'], number> = {
@@ -45,6 +46,9 @@ export function reactionForTier(next: MomentumTier, prev: MomentumTier): { kind:
 
 export interface ModeCrowd extends CrowdHandle {}
 
+/** The hoops courts' stands (art plan phase 5: the eight reactions are theirs; lane/art-courts). */
+export const HOOPS_CROWDS: ReadonlySet<string> = new Set(['dunk', 'dunkduel', 'threepoint']);
+
 export function mountModeCrowd(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'phase'>, key: CrowdVenueKey | 'velocitykart', opts: CrowdOptions & { variant?: string; venue?: CrowdVenue } = {}): ModeCrowd | null {
   // a venue laid out at runtime (the kart's circuit) is handed in; the others are crowdVenues' tables
   const venue = opts.venue ?? (key === 'velocitykart' ? null : crowdVenue(key, opts.variant));
@@ -53,7 +57,14 @@ export function mountModeCrowd(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'ph
   let crowd: CrowdHandle;
   try { crowd = mountCrowd(ctx.scene, venue, { reduced: () => motionPolicy().reduced, ...opts }); }
   catch (e) { console.warn('[FEL-CROWD] not mounted', (e as Error)?.message ?? e); return null; }
-  const offReport = ctx.momentum?.onReport?.((e) => { const r = reactionFor(e); if (r) crowd.react(r.kind, r.strength); }) ?? (() => {});
+  // art.crowdReactions (crowdLife.ts; 0 = as before): on the hoops stands the play's kind is named (a dunk, a block, a make), and the
+  // stands also hear the mic's calls through the registry. Every other sport's stands hear the meter exactly as before.
+  const hoops = HOOPS_CROWDS.has(key);
+  const offReport = ctx.momentum?.onReport?.((e) => {
+    const r = hoops && crowdReactionsOn() ? reactionForEvent(e, e.weight ?? EVENT_WEIGHT[e.kind]) : reactionFor(e);
+    if (r) crowd.react(r.kind, r.strength);
+  }) ?? (() => {});
+  const offLife = hoops ? registerStands(ctx.scene, crowd) : () => {};
   const offTier = ctx.momentum?.onTierChange?.((next, prev) => { const r = reactionForTier(next, prev); if (r) crowd.react(r.kind, r.strength); }) ?? (() => {});
   const watch = typeof ctx.phase === 'function' ? ctx.scene.onBeforeRenderObservable.add(() => {
     if (ctx.phase() !== 'ended') return;
@@ -64,7 +75,7 @@ export function mountModeCrowd(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'ph
   const dispose = crowd.dispose.bind(crowd);
   return Object.assign(crowd, {
     dispose(): void {
-      offReport(); offTier();
+      offReport(); offTier(); offLife();
       ctx.scene.onBeforeRenderObservable.remove(watch);
       dispose();
     },
