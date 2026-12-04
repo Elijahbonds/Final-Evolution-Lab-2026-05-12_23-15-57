@@ -3168,6 +3168,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/hoops/shaderWarm.ts HOOPS_SHADER_WARM',
     hint: 'The 1v1 compiled about nine shaders after play began (the bodies, their kit, the props first coming into view), each a hitch on its first frame. On: the load asks every mesh that will draw for its shader and waits (at most 2.5 s) until they are ready. A shader not ready by then compiles on first sight, as before. 0 = as before.',
   },
+  // ── art plan phase 5, courts in-engine (lane/art-courts, 2026-12-04; owner: "The models should be console grade"; docs/PLAN-ART-10PHASE.md) ──
+  {
+    id: 'art.courtLight', label: 'Hoops courts: the light of the place on the ball, rim, glass and court — off (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/artCourts.ts COURT_LIGHT',
+    hint: 'On the four hoops courts. 1: one picture of the place, taken at load, is what the ball, the rim, the glass and the sealed court reflect (it was a made-up sky gradient below the TV tier), and a rim light in the place\'s own key colour gives the ball and the hoop a bright edge (desktop and TV). 2: phones get the picture too, at 128 px (one capture at load, nothing per frame). 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'art.courtVarnish', label: 'Hoops courts: a clear-coat varnish on the court — off (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/artCourts.ts COURT_VARNISH',
+    hint: 'A sealed court\'s second, sharp reflection layer over the paint: the players\' reflection at their feet reads crisper (desktop\'s floor mirror), and the sun and the lamps catch as hard highlights. No hoops court is wood today; the varnish goes on the court each place has. 2 = phones too (no mirror there: the layer reflects the venue picture). 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'art.glassBackboard', label: 'Hoops courts: a glass backboard — the painted board (0) / glass on desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/artCourts.ts GLASS_BACKBOARD',
+    hint: 'The scanned hoop\'s board turns to see-through glass with a white border and the shooter\'s square painted on it (the Physics Arena\'s glass), reflecting the venue. The rim, its plate and the net stay as they are; the square\'s bottom line sits behind the rim. 2: phones too, as a fine screen-door pattern (no extra mesh or draw). 0 = the painted board as before. Applies on the next game load.',
+  },
+  {
+    id: 'art.crowdReactions', label: 'Hoops crowds react to makes, dunks, blocks and buzzers (1) / a cheer or a groan as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/crowdLife.ts CROWD_REACTIONS_ON',
+    hint: 'The crowds already there (the Dunk\'s and 3-Point\'s stands, the Venice boardwalk rail) answer the play the booth calls: applause for a make, out of their seats for a dunk, an "ohh" with hands to the head for a block, everyone up at once for a buzzer. Eight reactions from the existing crowd clips; no new watchers (whether people stand round the 1v1 and 3v3 courts is the owner\'s open question). 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

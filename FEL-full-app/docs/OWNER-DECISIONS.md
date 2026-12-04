@@ -1134,3 +1134,28 @@ Defaults taken by lane/art-pipeline (reversible, flagged; the owner can change a
 - `assumption:` the knob is `perf.autoLod` (the plan wrote `art.bodyLod`); LOD3 swaps triangles only and keeps the body's own materials
   (the brief's one-atlas LOD3 is not built); only the female kit body as shipped (`v0`) has a LOD set, not the rerig files; every level
   number (triangle shares, map caps, the 4 % switch) is the art plan's own `assumption:`.
+
+## owner 2026-12-04: art phase 5, courts in-engine
+
+Relayed by the coordinator ("Start the next jobs"; the art pass, "The models should be console grade"). Carried out on `lane/art-courts`
+(`docs/PLAN-ART-10PHASE.md` phase 5; details and every number in `docs/FEEL-PANEL.md`, "art-courts"). No new art file, no new dependency.
+
+Defaults taken by lane/art-courts (reversible, flagged; each knob's 0 is the court as before):
+- **`art.courtLight` 1** (desktop and TV): the venue capture on the hoops courts' ball, glass and court; a rim light on the ball in the
+  place's own key colour (gain 0.85, new look number). Phones (2) built, ships off: the phone capture never completes on the rig.
+- **`art.courtVarnish` 1** (desktop and TV): a clear coat on the court (intensity 0.5, roughness 0.08, new look numbers). `assumption:`
+  no hoops court is wood today, so the varnish goes on each place's court; the wood floor waits for the indoor arena (phase 6, an owner
+  call). Phones (2) built, ships off (its cost is the court's pixels, which this rig cannot time).
+- **`art.glassBackboard` 1** (desktop and TV): the scanned hoop's board turns to glass (the Physics Arena's glass), with its border and
+  shooter's square painted on. **Flag:** the rim's luminance contrast rises in every frame measured, its colour distance moves −15 % to
+  +6 % (a light backdrop through the glass instead of the board's dark slate). The owner judges the rim; 0 puts the painted board back.
+  Phones (2, a screen-door, no draw) built, ships off.
+- **`art.crowdReactions` 1**: eight crowd reactions (make, dunk, block, buzzer added to cheer, groan, stand, finish) from the existing
+  clips, heard from the mic's calls, for the crowds already there (the Dunk's and 3-Point's stands, the Venice rail). **No watchers were
+  added round the 1v1 and 3v3** — card d1-watchers stays the owner's open question.
+
+Waiting for the owner:
+1. **The glass and the rim** — keep `art.glassBackboard` 1, or 0 (the painted board) after seeing the pictures.
+2. **The phone options** (light, varnish, glass at 2): every phone row holds with all three on (measured), but the phone capture does not
+   run and the varnish's GPU cost is not measurable here; recommended: leave at 1 until a real-phone check.
+3. Found, not changed: the Dunk's live particles read 13 against the row's 12 with every art knob off (lane phase1-close's).

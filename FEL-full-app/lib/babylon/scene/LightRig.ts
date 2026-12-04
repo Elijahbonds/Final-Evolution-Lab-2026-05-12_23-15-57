@@ -23,6 +23,8 @@ import { mountSunShafts, type SunShaftsHandle } from './SunShafts';
 import { mountSceneDecals, type GroundDecalsHandle } from '../visual/GroundDecals';
 import { mountEnvironmentIBL } from './EnvironmentIBL';
 import { mountVenueIBL } from './venueQualityV1';   // look pass B2: venue.iblEnvV1 reaches the rig
+import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle } from './artCourts';   // art plan phase 5 (lane/art-courts)
+import { sceneModeId } from './lookPolicy';
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { FLASH_GAIN, stepFlashLevel } from '../core/ImpactFrame';
 import { phoneSkipsCaster, phoneSkipsCasterMaterial, PHONE_SOCK_CAST, phoneFitDrops, PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from './phoneCasters';   // phone-perf (2026-10-14); depth pass phase 1
@@ -301,6 +303,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // builds the venue, so every fixture's glow shader compiles during the load and never mid-play
   const glow = T.glow ? mountEmissiveGlow(scene, tier, mood) : null;
   let venueProbe: VenueReflectionHandle | null = null;
+  let artCourts: ArtCourtsHandle | null = null;   // art plan phase 5
   let fixtureLights: FixtureLightsHandle | null = null;
   let sky: SkyDomeHandle | null = null;
   let atmosphere: AtmosphereHandle | null = null;
@@ -348,7 +351,12 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
         sunShafts?.dispose(); sunShafts = mountSunShafts(scene, tier, mood);   // w3-atmos: mounted once, never toggled; null unless this mode earned it
       }
       // depth pass phase 3 (look.venueProbeTiers, 0 = high only as before): the capture's size on this tier, 0 = none
-      const probeSize = legacy ? 0 : venueProbeSize(tier, T.venueProbe, readVenueProbeTiers());
+      const probeBase = legacy ? 0 : venueProbeSize(tier, T.venueProbe, readVenueProbeTiers());
+      // art plan phase 5 (art.courtLight, 0 = as before): the hoops courts ask for the capture on desktop (and phones at 2); the larger ask wins
+      const probeArt = legacy ? 0 : artCourtProbeSize(sceneModeId(scene), tier, readCourtLight());
+      const probeSize = Math.max(probeBase, probeArt);
+      // art plan phase 5: the courts' light, varnish and glass (artCourts.ts; each knob 0 = as before; never under ?look=legacy)
+      if (!legacy) { artCourts?.dispose(); artCourts = mountArtCourts(scene, tier, mood, { probe: () => venueProbe, probeIsOurs: !probeBase && probeArt > 0 }); }
       if (!probeSize) return false;
       const where = at?.clone() ?? null;
       scene.executeWhenReady(() => {
@@ -393,6 +401,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       bodyFill?.dispose();
       glow?.dispose();
       venueProbe?.dispose();
+      artCourts?.dispose();
       fixtureLights?.dispose();
       sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();

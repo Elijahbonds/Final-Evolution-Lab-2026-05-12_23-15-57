@@ -17,6 +17,7 @@ import type { MicGroup } from './moments';
 
 // PIPELINES (2026-10-06): approved adult acting lines as an occasional, credited crowd mic (lib/pipelines/crowdMic.ts).
 import { CrowdMicPicker } from '@/lib/pipelines/crowdMic';
+import { crowdMoment } from '../../visual/crowd/crowdLife';
 import { fetchCommunity } from '@/lib/pipelines/client';
 
 export interface ModeMicOpts {
@@ -75,6 +76,7 @@ export class ModeMic {
   /** Something happened. Before the banks are in, a big moment waits (up to 1.5 s); anything smaller is let go. */
   say(ev: MicEvent): void {
     if (this.disposed) return;
+    crowdMoment(this.ctx?.scene, ev.moment, ev.tier);   // art plan phase 5 (lane/art-courts): the court's crowds answer the play (art.crowdReactions; off: nothing)
     if (!this.director) { if ((ev.priority ?? 1 + (ev.tier ?? 0)) >= 2) this.pending = { ev, at: now() }; return; }
     if (now() < this.holdUntil && !ev.who) {   // the booth is holding its breath (the dunk's flight): only the stands react
       if (ev.crowd) this.run(this.director.crowd(ev.crowd.moment, ev.crowd.n, now(), ev.tier));

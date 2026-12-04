@@ -24,6 +24,7 @@ import { mountStreetCourt, STREET_COURT_PALETTE, VENICE_DUNK_COURT_PALETTE, cour
 import { courtLogoTexture, groundTexture, groundTextureFor, signTexture, TILE_M, type GroundKind } from '../visual/groundTextures';
 import { HOOP_SCAN, spawnMeshyProp } from '../visual/meshyProps';
 import { MAX_BODIES, Onlookers } from '../visual/Onlookers';
+import { registerWatchers } from '../visual/crowd/crowdLife';
 import { boardwalkRowFootprints, heroPalmScale, palmFootprints, propSetFootprints, VENICE_BOARDWALK_ROW, VENICE_ENV2_DIR, VENICE_HERO_PALMS, VENICE_PALM_LODS, VENICE_ROW_PALMS, VENUE_PROP_SETS, type FootprintSpot } from '../visual/venuePropSets';
 import { mountFootprints } from '../visual/GroundDecals';   // depth pass phase 5: venue.propFootprints
 import { lookFeatureOff, lookFeatureOn } from '../scene/graphicsSetting';
@@ -370,7 +371,8 @@ export function decorateVeniceBoardwalk(scene: Scene, root: TransformNode, scanS
       opts.phoneRail && (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' ? feel('perf.phoneRailBodies', PHONE_RAIL_BODIES) : Infinity);   // hoops-p08
     const rail = new Onlookers(scene, spots, '#2b3550', new Vector3(0, 0, SCAN_MID), dressing ? { oneBodyPerFrame: true } : {});   // RUNUP-STALL-1 v3: the deferred (dunk) rail lands one body a frame
     const life = scene.onBeforeRenderObservable.add(() => rail.update(scene.getEngine().getDeltaTime() / 1000));
-    holder.onDisposeObservable.add(() => { scene.onBeforeRenderObservable.remove(life); rail.dispose(); });
+    const unheard = registerWatchers(scene, rail);   // art plan phase 5 (lane/art-courts): the rail cheers the plays (art.crowdReactions; off: never sent)
+    holder.onDisposeObservable.add(() => { scene.onBeforeRenderObservable.remove(life); unheard(); rail.dispose(); });
   };
   if (dressing) dressing.start(fillRail); else fillRail();
   // DUNK-VISUAL-POLISH: a DynamicTexture on a Ground lands MIRRORED along u for a camera looking down −z (every

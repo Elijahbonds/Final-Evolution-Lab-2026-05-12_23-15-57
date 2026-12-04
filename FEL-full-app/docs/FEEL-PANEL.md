@@ -2346,3 +2346,99 @@ the release: today nothing contests a shot once he is beaten) and blocks that ha
 | The high view's punch share | 0.25 | 0.6 (1v1) | unit-tested |
 | Shader programs linked in play (phone profile) | 9 | 8 | `hoops-gap/perf.mjs` |
 | Draws / active meshes (phone profile, median) | 86 / 45 | 86 / 45 (preset ON 85 / 44); in the slow beat 80–82 / 40–41; the dev rig's worst frame in the poster run 101 / 53 | the `onevone` row: 202 / 83 — inside |
+
+## art-courts, 2026-12-04 (art plan phase 5, "Courts in-engine: floor, glass, light and crowd life"; owner: "The models should be console grade", "Start the next jobs")
+
+Group "Art · courts". Four NEW knobs; each 0 is the court exactly as before (held by the same-frame A/B below). No new art file, no
+watchers added round the 1v1 and 3v3 courts (card d1-watchers is the owner's), no AI file, no particle. Mounted once by the light rig
+after load (`lib/babylon/scene/artCourts.ts`, from `LightRig.captureVenue`), on the four hoops courts only (1v1, 3v3, the Dunk and its
+duel, 3-Point). Values: 0 off, 1 desktop and TV, 2 phones too.
+
+- `art.courtLight` **1, new** (`scene/artCourts.ts` `COURT_LIGHT`): the venue's own light on the court's shiny things.
+  - The venue capture (`VenueReflection`: one picture of the place, taken once at load, 256 px) now runs on desktop on the hoops courts
+    (it was the TV tier only): the ball, the glass and the sealed court reflect the palms, the sky and the stands, not the mood's
+    gradient. Nothing per frame. The hoop scan keeps the gradient (measured: the venue's pink sky in the scan's paint took orange out of
+    the rim, `rimOrange` 181 → 171 on the 3v3).
+  - A rim light on the **ball** (desktop and TV), aimed like the players' kicker (behind the subject, toward the lens), in the place's own
+    key colour (the location's sun: Venice the mood's kicker `#ffd0a0`, Blossom `#FFE0BF`, Orbit `#E4ECFF`, Canopy `#FFE9B0`, the rooftop
+    `#FFD9A0`), intensity = the mood's kicker × `COURT_RIM_GAIN` **0.85** (new look number). No shadow, no draw. The hoop was in the
+    first cut and came out for the rim's sake (same measurement).
+  - Key / fill / rim per court, then: key = the mood's sun (unchanged), fill = the hemisphere plus the venue capture's reflections (new on
+    desktop), rim = the players' kicker (unchanged) plus the ball's (new).
+  - 2 = phones too, at 128 px. **Finding:** on the phone rig the capture never completes (no `[FEL-PROBE]` line in four modes: the scene
+    never reports ready for `executeWhenReady` on the phone tier), so 2 changes nothing on a phone today; `look.venueProbeTiers` 2 has the
+    same path. Not chased here. Ships 1.
+- `art.courtVarnish` **1, new** (`COURT_VARNISH`): a clear coat on the court (`PBRMaterial.clearCoat`, intensity **0.5**, roughness **0.08**,
+  new look numbers) — the floor's planar mirror of the players (desktop, `GlossyFloor`) gets a sharp lacquer layer over it, and the sun
+  and the lamps catch as hard highlights. `assumption:` "the wood floor" is the indoor arena's (phase 6, an owner call): none of the five
+  hoops courts is wood today, so the varnish goes on the court each place has (a sealed acrylic court is clear-coated too). 2 = phones
+  (the layer over the gradient; 0 draws, a shader cost on the court's pixels that SwiftShader cannot time). Ships 1.
+- `art.glassBackboard` **1, new** (`GLASS_BACKBOARD`; `visual/glassBackboard.ts`): the scanned hoop's painted board turns to glass with no
+  new art. A material plugin on the scan leaves out the board's inside (a box in the scan's own units, measured on `hoop.glb`: the slab
+  spans x ±1.084, y 2.678–3.95, z 0.06–0.14; the ring's back at z 0.15 is never cut), keeping the scan's outer 6 cm as the frame, the rim's
+  plate, and painted lines drawn in the shader (a 4.8 cm border and the 57 × 43.5 cm shooter's square, its bottom line on the ring's
+  height, so the rim keeps a white line behind its back half; paint albedo 0.95 plus a 0.16 lift, new look numbers). Desktop and TV: a
+  glass pane per hoop where the slab was, the Physics Arena's glass value for value (16 % of the light, roughness 0.04, `#d8f3ff`;
+  `PANE_GLASS`, held equal to `arenaCourt.GLASS` by a test), reflecting the venue capture: +1 draw per hoop, no shadow. Phones (2): no
+  pane, no mesh, no draw — a screen-door (3 pixels in 16 keep a glass tint, a 4×4 ordered dither). The board still throws its solid
+  shadow (the shadow map draws the scan with its own depth shader): a finding, left.
+- `art.crowdReactions` **1, new** (`visual/crowd/crowdLife.ts` `CROWD_REACTIONS_ON`): the crowds already there react to the play.
+  - Eight reactions (was four): `make` (applause in place, two claps), `dunk` (out of the seats, arms up twice, back down), `block` (up
+    fast, hands to the head — the "ohh"), `buzzer` (the whole crowd up at once, no ripple, three cheers), beside cheer, groan, stand and
+    finish (unchanged). All from the ten baked clips (`crowdReact.ts`; the phone's cards follow the same director). Start: the first fans
+    0.01–0.03 s after the call, a ripple of 0–0.25 s (`FAST_START`; new timing numbers).
+  - Who hears: the Dunk's and 3-Point's stands (the meter's reports now name the play: posterize / highlight_dunk → dunk, block → block,
+    big_make → make; every other sport's stands hear the meter exactly as before) and the Venice boardwalk rail on all four hoops modes
+    (it heard nothing: "scenery"). The plays come from the mic's calls (`ModeMic.say`: 'game.make', 'game.three', 'game.dunk',
+    'game.poster', 'game.block', 'three.make', 'three.buzzer', 'dunk.make', 'game.win' …), the same calls that start the commentary —
+    no mode file changed. The rail cheers longer for a bigger play (make 0.35 … dunk / buzzer 1 of `Onlookers.cheer`).
+  - Limit (art phase 6): the crowd bodies' arms are not skinned for clapping (`docs/ART-PROMPTS.md` §5b), so a "clap" is the bodies'
+    spine and legs; the clips' names are the vocabulary the new bodies will fill.
+
+**The same-frame A/B** (`scripts/probes/art-courts/court-shots.mjs`: the hoops-gap dev rig, the game's own camera 8–10 s into play, the
+loop stopped; one frozen frame rendered with every part on, off, on again, and each part off alone; a development build's
+`window.__FEL_ART_COURTS__` switches the parts at runtime; desktop 1280 × 720, phone 390 × 844 at DPR 3). On-again equals on in every
+frame; each part off alone shows what it moves. **The rim's visibility** (32 points round each ring projected; the most orange pixel
+within ±3 px against the median of the pixels 5–9 px above it; RGB colour distance / luma difference, higher = the rim stands out more;
+control `--selftest`):
+
+| Court, view (desktop) | knobs off (as before) | shipped (on) | what moved it |
+|---|---|---|---|
+| 1v1, play camera | 149.9 / 61.9 | 147.3 / 74.5 | the glass only (light and varnish off alone: identical to on) |
+| 1v1, 5.5 m in front of the rim | 109.1 / 25.8 | 94.2 / 31.8 | the glass |
+| 3-Point, play camera (final build) | 195.3 / 62.2 | 207.9 / 113.2 | the glass only |
+| 3-Point, close | 113.7 / 24.6 | 120.4 / 54.0 | the glass |
+| 3-Point, play camera (first run, an earlier moment) | 171.1 / 43.2 | 140.7 / 74.2 | the glass only |
+| 3v3, play camera (first build: the hoop still lit) | 161.7 / 57.3 | 147.0 / 66.1 | — |
+| Dunk, play camera (the far hoop, a few pixels) | 142.1 / 19.5 | 120.4 / 61.7 | — |
+
+**Flag (the rim rule):** the glass raises the rim's LUMINANCE contrast in every frame measured (+20 % to +216 %) and moves its colour
+distance both ways (−15 % to +6 %): behind the rim's back half there is now the bright sky or the shops through the glass instead of the
+board's dark slate, so the orange loses its blue backdrop and gains a light one. `assumption:` a thin line at distance reads by its
+luminance edge more than by its hue, so the rim reads as well or better; the owner's eye is the judge, and `art.glassBackboard` 0 puts
+the painted board back. A denser pane does not help the colour (alpha 0.3 / 0.45 in the same frames: 1v1 146.4 / 144.7, 3-Point 207.9 /
+207.5 against 147.3 / 207.9 at the shipped 0.16): the pane is pale. The first cut also lit the hoop and swapped its reflection; both
+took orange out of the rim itself (3v3 `rimOrange` 181.5 → 170.9) and came out before shipping (now 176.1 → 172.8 on the 1v1, 200.1 →
+197.3 on 3-Point: the pane's light behind the ring's thin pixels).
+
+**The phone rows** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, SEED 7, RASTER 4, 6 game s, THROTTLE 4,
+`?perf=off`, upright and sideways, `CHECK=1`; one run a side; worst frame). "Before" = every art knob at 0; "options at 2" = light,
+varnish and glass all at 2 (the phone options) and the reactions on. **As shipped (1) no art-courts knob reaches the phone tier but the
+crowd reactions, which draw nothing new, so the shipped phone rows are the "before" column.**
+
+| Row (budget draws / meshes / MB / particles) | before: draws / meshes / MB / particles, upright · sideways | options at 2 |
+|---|---|---|
+| `onevone` (202 / 83 / 256 / 12) | 96 / 46 / 130 / 0 · 106 / 56 / 130 / 0 | 96 / 46 / 130 / 0 · 107 / 57 / 130 / 0 |
+| `threevthree` (208 / 98 / 174 / 12) | 185 / 76 / 166 / 0 · 186 / 71 / 166 / 0 | 186 / 71 / 166 / 0 · 186 / 71 / 166 / 0 |
+| `dunk` (173 / 81 / 220 / 12) | 82 / 57 / 201 / **13** · 134 / 76 / 201 / 12 | 82 / 57 / 201 / **14** · 134 / 76 / 201 / 13 |
+| `threepoint` (264 / 103 / 173 / 0) | 153 / 73 / 160 / 0 · 243 / 103 / 160 / 0 (the row's own measured 243 / 103) | 147 / 67 / 160 / 0 · 237 / 97 / 160 / 0 |
+
+Every draw, mesh and texture figure is inside its row both ways; the ±1 draws and meshes (and 3-Point's −6, the same 147 / 153 split trim-threepoint saw between its runs) are run-to-run (the phone options add no mesh
+and no draw by construction: the glass is a screen-door in the scan's own shader, the varnish a shader layer, the capture never runs on
+the phone rig). **Finding, not this lane's:** the Dunk's live particles read 13 upright with every art knob at 0, over the row's 12
+(`CHECK ✗ dunk.particles 13 > budget 12`), and 14 with the options on (no art-courts code makes a particle; run-to-run). Lane
+phase1-close holds the Dunk's particles. `mobileBudget.json` is not changed.
+
+Pictures (lane scratch `art-courts/evidence/`): `<court>-desktop-court|hoop-before-after*.jpg` (left off, right on; the `-final` pair is
+the shipped build), `<court>-phone-court|hoop-before-after.jpg` (the options at 2), the crowd strip `dunk-desktop-strip-sheet.jpg`,
+`dunk-desktop-strip-stands-zoom.jpg`, `dunk-phone-strip-sheet.jpg`.
