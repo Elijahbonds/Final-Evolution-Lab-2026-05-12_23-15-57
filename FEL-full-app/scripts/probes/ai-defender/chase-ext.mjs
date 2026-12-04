@@ -8,11 +8,15 @@
 // chase-down jump for a chase strip). It stops when it has STRIPS_WANT of each, or after POSS possessions. Every possession's log lines
 // and banners are kept (result.poss, the same shape as the `poss` loop's) so ./defense-table.mjs reads them too.
 //   gate-run.sh 900 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/ai-defender/chase-ext.mjs TAG=strip7 SEED=7 VIEW=260x562 POSS=10"
-//   env: POSS (10), CHASE_N (24), CHASE_EVERY (3), JUMP_N (16), JUMP_EVERY (2), STRIPS_WANT (1), POSS_CAP_MS (9000), POSS_TAIL_MS (1500)
+//   env: POSS (10), CHASE_N (24), CHASE_EVERY (3), JUMP_N (16), JUMP_EVERY (2), STRIPS_WANT (1), POSS_CAP_MS (9000), POSS_TAIL_MS (1500),
+//        KINDS (chase,jump: which strips to look for)
+//        LUCK (unset: the game's own dice; a value: the mode's dev seam `luck(v)` forces every AI roll to v — 0.3 makes the rival CHOOSE to
+//        jump at every shot he reads in range (hoops.aiBlockJumpChance 0.45 > 0.3); whether his hand meets the ball is still geometry)
 export default async function chase({ ev, runFrames, saveStrip, say, checkpoint, result }) {
   const POSS = Number(process.env.POSS ?? 10), WANT = Number(process.env.STRIPS_WANT ?? 1);
   const CAP = Number(process.env.POSS_CAP_MS ?? 9000), TAIL = Number(process.env.POSS_TAIL_MS ?? 1500);
-  const cfg = { cn: Number(process.env.CHASE_N ?? 24), ce: Number(process.env.CHASE_EVERY ?? 3), jn: Number(process.env.JUMP_N ?? 16), je: Number(process.env.JUMP_EVERY ?? 2) };
+  const KINDS = (process.env.KINDS ?? 'chase,jump').split(',');
+  const cfg = { kinds: KINDS, cn: Number(process.env.CHASE_N ?? 24), ce: Number(process.env.CHASE_EVERY ?? 3), jn: Number(process.env.JUMP_N ?? 16), je: Number(process.env.JUMP_EVERY ?? 2) };
   say('chase: ' + await ev((c) => {
     const HG = window.__hg; const o = console.info;
     HG.adStrips = []; HG.adK = 0; HG.adBusy = { chase: false, jump: false };
@@ -22,7 +26,7 @@ export default async function chase({ ev, runFrames, saveStrip, say, checkpoint,
         const m = String(a[0] ?? '');
         if (!HG.adOn) return;
         const kind = /\[1V1-DEF\] recover (cutoff|trail)/.test(m) ? 'chase' : /\[1V1-DEF\] ai block jump$|chase-down jump armed/.test(m) ? 'jump' : null;
-        if (!kind || HG.adBusy[kind]) return;
+        if (!kind || HG.adBusy[kind] || !c.kinds.includes(kind)) return;
         const name = `${kind}-${++HG.adK}`; HG.adBusy[kind] = true; HG.adStrips.push({ name, kind, f: HG.frame, poss: HG.adPoss });
         HG.strip(name, kind === 'chase' ? c.cn : c.jn, kind === 'chase' ? c.ce : c.je).then(() => { HG.adBusy[kind] = false; });
       } catch (e) { /* the probe never breaks the game */ }
@@ -30,8 +34,9 @@ export default async function chase({ ev, runFrames, saveStrip, say, checkpoint,
     return 'triggers on';
   }, cfg));
   const frameNow = () => ev(() => window.__hg.frame);
+  if (process.env.LUCK !== undefined) { await ev((v) => window.__FEL_DEV__.scene.metadata.onevone.luck(v), Number(process.env.LUCK)); say('luck ' + process.env.LUCK); result.luck = Number(process.env.LUCK); }
   result.poss = []; result.kept = [];
-  let haveChase = 0, haveJump = 0;
+  let haveChase = KINDS.includes('chase') ? 0 : WANT, haveJump = KINDS.includes('jump') ? 0 : WANT;
   for (let k = 0; k < POSS && (haveChase < WANT || haveJump < WANT); k++) {
     await ev(() => { window.__hg.bot.on = false; });
     await ev(() => { const s = window.__FEL_DEV__.scene.metadata.onevone; s.offense(); });

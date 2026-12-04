@@ -3874,7 +3874,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     // 99–100 % of every R-stick handle) and the impulse, signed by the move (U18 — THE BODY GOES WITH THE BALL: it went away from him).
     const turboMove = !!meSlot.intent.sprint;   // MOVE PACE: on the turbo the move SNAPS (1.25× real — H2, was 1.35× — and a shorter fade)
     const lastMove = chain.last;   // H2: the double moves read the move before this one
-    let habitSide: 'left' | 'right' | null = null; habitReadNow = false;   // lane/ai-defender: the side the man read took (the habit's key)
+    // lane/ai-defender: the side this move takes the body (the habit's key), read before the request — the decision can run after it
+    const habitSide = moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined }); habitReadNow = false;
     const r = requestMove(meHost(), {
       move, hint: dirHint, cutSide, flick, turbo: turboMove, impulse: variant !== 'slide',   // H2: the slide's body is its hop (below), not the impulse
       path: move === 'steezo_roll' ? 'momentum_btb' : undefined,   // the roll's wrap here; the spin that follows it (startSpin) is its pull back
@@ -3883,14 +3884,14 @@ export const OneVOneMode: ModeDefinition = (() => {
         closing: foeVelLast.length() > 1.4 && facingCos(foe.root.rotation.y, foe.root.position, me.root.position) > 0,
         set: foeVelLast.length() < 0.6,
         within: distXZ(me.root.position, foe.root.position) < SHAKE_RANGE,
-        man: foeManRead(habitSide = moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined }), move),   // hoops-p09: the read, not the roll   // lane/ai-defender: `move` — his read of my favourite move
+        man: foeManRead(moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined }), move),   // hoops-p09: the read, not the roll   // lane/ai-defender: `move` — his read of my favourite move
       }, roll, MOVES_UNLOCKED_GATE) },   // H2: owned at the unlock gate, priced at the player's handle
       clipFor: variant === 'slide' ? (d) => `bball_btb_slide_${d}` : undefined,
     });
     if (!r.owned || !r.outcome) return false;        // not in my hands yet — the gate IS the upgrade
     const outcome = r.outcome;
     chain = outcome.chain;
-    if (!outcome.restarted && foeStunSec <= 0 && !foeFloored && possession === 'mine') habits.note(habitKey(move, habitSide));   // lane/ai-defender: the habit book (the moves he could read)
+    if (foeStunSec <= 0 && !foeFloored && possession === 'mine') habits.note(habitKey(move, habitSide));   // lane/ai-defender: the habit book (every move he could see, a repeat too)
     { const dbl = !outcome.restarted ? doubleMoveOf(lastMove, move) : null; if (dbl) { bannerFlash(ctx, dbl.label, 700); console.info(`[1V1-HANDLE] double move ${dbl.id} (${lastMove} → ${move}, chain ${chain.length})`); } }   // H2: the double moves
     if (variant === 'slide') {   // H2 THE BTB SLIDE: the body hops sideways the way the ball went, the chest kept on him (a space move)
       const toRimL = RIM_FLOOR.subtract(me.root.position); toRimL.y = 0;

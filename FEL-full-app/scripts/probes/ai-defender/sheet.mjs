@@ -32,7 +32,7 @@ for (const f of RUNS) {
       : 'A block from the hand meeting the ball: the rival\'s timed jump, leaning in, from its first frame (lane/ai-defender)';
     const sub = k.kind === 'chase'
       ? `The real 1v1 on the hoops-gap rig (deterministic clock, PRO, seed ${r.seed}), the bot on the ball. From the frame the mode logs "recover" (a move beat him; he runs a recovery path on his own legs, no teleport), a picture every ${every} game frames (${(every / 60 * 1000).toFixed(0)} ms).`
-      : `The real 1v1 on the hoops-gap rig (deterministic clock, PRO, seed ${r.seed}), the bot on the ball. From the frame his block jump leaves the floor, a picture every ${every} game frames (${(every / 60 * 1000).toFixed(0)} ms); the block is the hand-meets-ball test (hoops/blocks), no dice.`;
+      : `The real 1v1 on the hoops-gap rig (deterministic clock, PRO, seed ${r.seed}), the bot on the ball. From the frame his block jump leaves the floor, a picture every ${every} game frames (${(every / 60 * 1000).toFixed(0)} ms); the block is the hand-meets-ball test (hoops/blocks), no dice.${r.luck !== undefined ? ` (Probe set-up: the dev seam luck(${r.luck}) made the rival choose to jump at every shot he read in range; the hit itself is geometry.)` : ''}`;
     const cells = fr.map((p, i) => `<figure><img src="${img(p)}" width="118"><figcaption>+${Math.round(i * every * 1000 / 60)} ms</figcaption></figure>`).join('');
     pages.push({ name: n === 1 ? `${base}.jpg` : `${base}-${n}.jpg`, html: `<h1>${esc(title)}</h1><p class="s">${esc(sub)} Banners: ${esc((k.banners || []).join(' | '))}</p><div class="row">${cells}</div><pre>${esc((k.lines || []).join('\n'))}</pre>` });
   }
