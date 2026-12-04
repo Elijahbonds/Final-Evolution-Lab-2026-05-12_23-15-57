@@ -1,5 +1,13 @@
 # Story proposals for the owner (lane/story-calls, 2026-12-03)
 
+> **Status (owner card v14, tapped 2026-12-03 22:39 UTC; applied on `lane/story-apply`).** Every recommended pick in §1 was approved,
+> and the names are in the game (display text only; every id and save key is unchanged): `lib/babylon/adventure/story/names.ts`.
+> §2, Chapter 1's script, was approved as drafted and is in `lib/adventure/story/chapters/01-first-gate.json` and `index.json`
+> with its `[DRAFT]` marks removed. §3, the Chapter 2 outline, is **approved**: it is not built, and its `[REAL-LIFE SLOT: …]` marks stay
+> for the owner to fill in. §4.2's ladder is recorded (A on every rung); nothing is built. §5's cast decisions are recorded in
+> `docs/STORY-FINISH-PLAN.md` §4; no art or creature is wired in. The decision block is in `docs/OWNER-DECISIONS.md`
+> ("owner 2026-12-03 (card v14)"). The text below is kept as it was proposed, so the options stay readable.
+
 **Everything in this file is a proposal.** None of it is game text until the owner approves it on a card. The game's data
 (`lib/adventure/story/**`, the bestiary, the spells, the species, the Venice gate) is unchanged: every name there stays
 `[PLACEHOLDER]` and every agent-written line stays `[DRAFT]` until a card says otherwise. Kaelor and the companions are still
@@ -236,6 +244,10 @@ name keep their mark until that name is picked.
 
 ## 3. Chapter 2: the outline (from the owner's interview answers)
 
+**Approved (owner 2026-12-03, card v14).** The outline below is the plan for Chapter 2. It is **not built yet**. The real-life slots
+(`[REAL-LIFE SLOT: …]`) stay open for the owner, and the names it still marks `[PLACEHOLDER]` (the Downpour, the shadow rival, the
+storm-born foes, the chapter's title) wait for a later card. What a chapter pays (XP, Lab Credits) is still the separate money decision.
+
 **The interview, in one breath.** The core arc is rising through the game. It is mostly fantasy, with a real heart, and the tone is
 hopeful and uplifting. The court was escape and freedom. The first big obstacle is life outside the court. It is just you and your
 partner; mentors appear only briefly. Winning means lifting others up.
@@ -394,6 +406,9 @@ first into continents and then into planets.
 
 ### 4.2 The ladder
 
+**Recorded (owner 2026-12-03, card v14):** Hearthland, Duneward; the ship The Rebound; Tidemere, Lumen, Seedfall; The Everlit Arena
+(option A on every rung). Nothing is built: the ladder comes after Chapter 2.
+
 Each rung has three original name options, A, B and C (A is recommended). The ladder is one card ("story-ladder"). The rung names
 are new places, so none of them replaces a §1 name.
 
@@ -434,6 +449,12 @@ are new places, so none of them replaces a §1 name.
 
 ## 5. Cast and art: every proposal, and a recommendation for each
 
+**Decided (owner 2026-12-03, card v14).** *Change, as described* (the recommendation below applies): C1 Kaelor, C2 Kaelor's four looks,
+C13 the car-dunk posters, C11 the keyframes, C5 the manta, C6 the owl, C4 the ram, C9 the rival, C10 the "Vane" idea (keep the idea, drop
+the name), C16 the world map, C8 the fox. *Use:* C15 the Chapter 2 district layout, C18 the Chapter 1 foes and boss, C14 the gym and
+street kit, C17 the Sanctuary, C12 the set paintings. *Skip:* C7 the bison and C3 the panther. Recorded only: no art or creature is wired
+into the game until the art files arrive.
+
 All of these come from the owner's 3D Art & Assets agent (Grok), shared 2026-11-18, unless noted. Every one is labelled IDEAS or
 PROPOSAL, not approved. Image paths are under `FEL-full-app/docs/world-concepts/`. "Fits the arc" means the owner's 2026-12-03 answers.
 The names stay placeholders until the owner picks.
@@ -468,7 +489,7 @@ The names stay placeholders until the owner picks.
 
 ## 6. What waits on the owner
 
-- **Every card.** Names, the Chapter 1 draft and the Chapter 2 outline. Until a card is tapped, the game shows today's placeholders.
+- ~~**Every card.** Names, the Chapter 1 draft and the Chapter 2 outline.~~ Tapped on card v14 (2026-12-03 22:39 UTC) and applied.
 - **The real-life slots** in Chapter 2: the court, the person or thing that called you away, the mentor, the friend.
 - **The name search** for any picked name before it goes outside the app (outward-facing).
 - **What a chapter pays** (XP, Lab Credits): the separate money decision.

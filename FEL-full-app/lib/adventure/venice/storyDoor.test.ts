@@ -11,7 +11,7 @@ import { hubHrefFor, spotFromSearch } from './hubReturn';
 import { RING } from './courtsDressing';
 import {
   inStoryPlace, STORY_ARCH, STORY_GATE, STORY_ROUTE, STORY_SPOT_ID, storyEntryHref, storyExitFor, storyGateSpot, storyReturnSpawn, storyRoute,
-  StoryWalkup, VENICE_STORY_DOOR,
+  StoryWalkup, VENICE_STORY_DOOR, STORY_GATE_NAME, STORY_PLAY_LABEL,
 } from './storyDoor';
 import { STORY_DOOR_ADVENTURE } from '@/lib/nav/doors';
 
@@ -25,7 +25,9 @@ describe('the story gate: where it is', () => {
     expect(s.id).toBe(STORY_SPOT_ID);
     expect(s.at).toEqual([STORY_GATE.x, STORY_GATE.z]);
     expect(s.modes).toHaveLength(0);
-    expect(s.label.startsWith('[PLACEHOLDER]')).toBe(true);   // the owner names it
+    expect(s.label).toBe('The Lamplit Gate');   // the owner's name (card v14, 2026-12-03); the spot id stays story.gate
+    expect(STORY_GATE_NAME).toBe('The Lamplit Gate');
+    expect(STORY_PLAY_LABEL).toBe('Play Open Run');
     expect(STORY_ROUTE).toBe(STORY_DOOR_ADVENTURE);
   });
   it('its ring is on the walkable sand inside the rim, clear of every solid, every court\'s place and the boat\'s', () => {
@@ -82,7 +84,7 @@ describe('into the story and back', () => {
     for (const s of v1Spots()) expect(returnSpawnFor(s.id)).not.toBeNull();   // the courts' returns as before
   });
   it('the mini-map says where you are', () => {
-    expect(miniMapStatus(STORY_SPOT_ID)).toMatch(/story gate/);
+    expect(miniMapStatus(STORY_SPOT_ID)).toBe('Venice mini-map: you are at The Lamplit Gate.');
   });
 });
 

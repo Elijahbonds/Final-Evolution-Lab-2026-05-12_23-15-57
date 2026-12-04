@@ -16,11 +16,13 @@
  *
  * THE BODY BUDGET (plan: ≤ 12 bodies in a story scene): the party plus at most five monsters at once (a camp is
  * spawned when its beat starts and cleared away once down; the wisps only while the party is near the chasm).
- * Every name [PLACEHOLDER]; every number [TUNE].
+ * Names: World 1 is Stonerise, its light spirits the Glints, its mid-boss Stonebanner and its boss the Stillwarden (the owner's,
+ * card v14, 2026-12-03; story/names.ts). Ids (`w1`, `wisp`, `champion`, `boss.ch1`) are unchanged. Every number [TUNE].
  */
 
 import { block, flat } from '../pieces';
 import { v3, type StoryWorldSpec } from '../story/spec';
+import { STORY_NAMES } from '../../story/names';
 
 export const W1_ID = 'w1';
 export const W1_RAIL_Y = 1.2;
@@ -39,7 +41,7 @@ export function buildWorld1(): StoryWorldSpec {
   const W = W1_WALL;
   return {
     id: W1_ID,
-    title: '[PLACEHOLDER] World 1',
+    title: STORY_NAMES.world1,
     area: { minX: -32, maxX: 32, minZ: -600, maxZ: -110 },
     killY: -30,
     pieces: [

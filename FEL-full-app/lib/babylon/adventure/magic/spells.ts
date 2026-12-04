@@ -8,13 +8,17 @@
  * LEVELLING WITH STATS (power scales with the Adventure level and the PRQ mental attribute: damage.ts), and partner
  * magic that takes the partner's element and scales with the fusion tier (partner.ts).
  *
- * Names are generic and [PLACEHOLDER] (the IP line: no spell name from a feel reference). Every number is [TUNE].
+ * Names: the owner's court words (card v14, 2026-12-03; story/names.ts SPELL_NAMES): Hot Hand, Splash, Timeout, Alley-Oop and so
+ * on. The ids (`bolt.fire`, `mind.slowTime`…) are unchanged, so a save's known spells keep working. A spell the owner has not named
+ * would say `[PLACEHOLDER]` (the IP line: no spell name from a feel reference). Every number is [TUNE].
  */
 
 import { FOCUS } from '@/lib/babylon/core/MatrixFocus';
 import { ELEMENTS, SPELL_SHAPES, type Element, type SpellDef } from '../contracts';
+import { SPELL_NAMES, namedOrPlaceholder } from '../story/names';
 
-const PH = (s: string): string => `[PLACEHOLDER] ${s}`;
+/** The owner's name for a spell id, or a `[PLACEHOLDER]` working name if the card did not name it. */
+const named = (id: string, working: string): string => SPELL_NAMES[id] ?? `[PLACEHOLDER] ${working}`;
 const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
 /** Bolt speed, m/s (a bolt is a projectile: it can be sidestepped). [TUNE] */
@@ -42,28 +46,28 @@ const BOLT_TEMPER: Readonly<Record<Element, { power: number; castSec: number; en
 };
 
 const bolt = (e: Element): SpellDef => ({
-  id: `bolt.${e}`, name: PH(`${cap(e)} Bolt`), kind: 'element', element: e, shape: 'bolt',
+  id: `bolt.${e}`, name: named(`bolt.${e}`, `${cap(e)} Bolt`), kind: 'element', element: e, shape: 'bolt',
   energyCost: BOLT_TEMPER[e].energy, castSec: BOLT_TEMPER[e].castSec, cooldownSec: 0.8, power: BOLT_TEMPER[e].power,
   rangeM: 20, requires: { storyFlag: `learned:${e}` }, mirrorChargeable: true,
 });
 
 export const STARTER_SPELLS: readonly SpellDef[] = [
   ...ELEMENTS.map(bolt),
-  { id: 'mind.telekinesis', name: PH('Lift'), kind: 'mind', element: null, mind: 'telekinesis', shape: 'grab',
+  { id: 'mind.telekinesis', name: named('mind.telekinesis', 'Lift'), kind: 'mind', element: null, mind: 'telekinesis', shape: 'grab',
     energyCost: 10, castSec: 0.15, cooldownSec: 1.5, power: 22, rangeM: 12, channelPerSec: 12,
     requires: { storyFlag: 'learned:telekinesis' } },
   // Slow-time is MatrixFocus held on purpose: its scales, its minimum to start, its drain (on energy, not a meter).
-  { id: 'mind.slowTime', name: PH('Stillness'), kind: 'mind', element: null, mind: 'slowTime', shape: 'self',
+  { id: 'mind.slowTime', name: named('mind.slowTime', 'Stillness'), kind: 'mind', element: null, mind: 'slowTime', shape: 'self',
     energyCost: FOCUS.minToStart, castSec: 0, cooldownSec: 0.5, power: 0, rangeM: 0, channelPerSec: FOCUS.drainPerSec,
     requires: { storyFlag: 'learned:slowTime' } },
-  { id: 'mind.barrier', name: PH('Ward'), kind: 'mind', element: null, mind: 'barrier', shape: 'self',
+  { id: 'mind.barrier', name: named('mind.barrier', 'Ward'), kind: 'mind', element: null, mind: 'barrier', shape: 'self',
     energyCost: 25, castSec: 0.2, cooldownSec: 8, power: 40, rangeM: 0, requires: { storyFlag: 'learned:barrier' } },
-  { id: 'mind.foresight', name: PH('Insight'), kind: 'mind', element: null, mind: 'foresight', shape: 'self',
+  { id: 'mind.foresight', name: named('mind.foresight', 'Insight'), kind: 'mind', element: null, mind: 'foresight', shape: 'self',
     energyCost: 20, castSec: 0.2, cooldownSec: 12, power: 0, rangeM: 0, requires: { storyFlag: 'learned:foresight' } },
   // The partner's spells: no element of their own, the partner's at cast time (partner.ts); they grow with fusion.
-  { id: 'partner.surge', name: PH('Bond Surge'), kind: 'partner', element: null, shape: 'cone',
+  { id: 'partner.surge', name: named('partner.surge', 'Bond Surge'), kind: 'partner', element: null, shape: 'cone',
     energyCost: 18, castSec: 0.3, cooldownSec: 2.5, power: 20, rangeM: 6 },
-  { id: 'partner.burst', name: PH('Bond Burst'), kind: 'partner', element: null, shape: 'nova',
+  { id: 'partner.burst', name: named('partner.burst', 'Bond Burst'), kind: 'partner', element: null, shape: 'nova',
     energyCost: 35, castSec: 0.5, cooldownSec: 10, power: 30, rangeM: 0, radiusM: 5, requires: { fusionTier: 2 } },
 ];
 
@@ -77,7 +81,7 @@ export function validateSpells(spells: readonly SpellDef[]): string[] {
   for (const s of spells) {
     if (ids.has(s.id)) errs.push(`${s.id}: duplicate id`);
     ids.add(s.id);
-    if (!s.name.startsWith('[PLACEHOLDER]')) errs.push(`${s.id}: name must stay [PLACEHOLDER] until the owner names it`);
+    if (!namedOrPlaceholder(s.name)) errs.push(`${s.id}: name must stay [PLACEHOLDER] until the owner names it (story/names.ts)`);
     if (!SPELL_SHAPES.includes(s.shape)) errs.push(`${s.id}: unknown shape ${s.shape}`);
     if (!IMPLEMENTED_SHAPES.has(s.shape)) errs.push(`${s.id}: shape ${s.shape} is not implemented`);
     if (!(s.energyCost >= 0) || !(s.castSec >= 0) || !(s.cooldownSec >= 0) || !(s.power >= 0)) errs.push(`${s.id}: negative number`);

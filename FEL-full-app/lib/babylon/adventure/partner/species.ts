@@ -11,7 +11,8 @@
  * THE STAGES (assumption, from the plan's "later stages can be ridden, the last can fly"): every species carries a
  * rider from stage 1 and flies at its last stage (2). EvolutionGarden had Strideraptor mountable only at stage 2; the
  * Adventure lets every creature carry from stage 1, so a player's first partner is a ground mount before it is a flyer.
- * Names stay the Garden's placeholders; the owner names the species (plan, open decision 1).
+ * The owner named the species on card v14 (2026-12-03): Hearthpup, Skipwing, Mossbud (story/names.ts, the Garden's labels).
+ * The ids here stay the Garden's working ids, so saves keep working.
  */
 import type { Element } from '../contracts';
 

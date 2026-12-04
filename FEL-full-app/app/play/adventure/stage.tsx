@@ -9,7 +9,7 @@
 //      (its PLACEHOLDER tag on a placeholder chapter's lines);
 //   4. pause: the controls again, the MIRROR on/off toggle, and the REBINDING screen.
 // lane/story (2026-11-21; docs/STORY-FINISH-PLAN.md): the START screen says where you are (story.startProgress: START, CONTINUE at
-// the saved step, or EXPLORE THE HUB once every chapter is played); a chapter's END CARD (story.endCard) says what it gave you and
+// the saved step, or EXPLORE THE COURT once every chapter is played); a chapter's END CARD (story.endCard) says what it gave you and
 // what comes next ("to be continued" until the owner's next chapter); and the start screen, the pause screen and the end card each
 // have the WAY OUT — back to Venice when the story was opened from Venice's story gate (?from=venice), else back to Play.
 
@@ -27,6 +27,7 @@ import { loadStorySave, savePartnerPick, type PartnerPick } from '@/lib/babylon/
 import { partnerSlotChoices } from '@/lib/babylon/adventure/partner/identity';
 import { readLocalLook } from '@/lib/creator/localLook';
 import { STORY_INDEX } from '@/lib/babylon/adventure/story/data';
+import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
 import { storyExitFor } from '@/lib/adventure/venice/storyDoor';
 import { progressLine, startProgressOn, storyProgress, type StoryProgress } from '@/lib/babylon/adventure/story/progress';
 import { StoryEndCard } from '@/components/adventure/StoryEndCard';
@@ -40,8 +41,8 @@ import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
 import { storyTitleCardOn } from '@/lib/babylon/adventure/story/titleCard';
 
 const MODE_KEY = 'adventure';
-/** The route's name, as app/play/adventure/page.tsx titles it. */
-export const ADVENTURE_TITLE = 'The Adventure';
+/** The route's name, as app/play/adventure/page.tsx titles it: the story mode's own name, the owner's (card v14, 2026-12-03). */
+export const ADVENTURE_TITLE = STORY_NAMES.mode;
 
 type Gate = 'checking' | 'pick' | 'ready';
 
@@ -155,8 +156,8 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
       {gate === 'pick' && (
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-black/85 p-4">
-          {/* PUBLIC-POLISH (2026-11-02, live sweep J5): the route's own name (its page title), not "[PLACEHOLDER]". The chapter,
-              move and monster names stay [PLACEHOLDER] until the owner names them (their own guards hold that). */}
+          {/* PUBLIC-POLISH (2026-11-02, live sweep J5): the route's own name (its page title), not "[PLACEHOLDER]": Open Run, the
+              owner's (card v14). Move and monster names the owner has not given stay [PLACEHOLDER] (their own guards hold that). */}
           <p className="text-[12px] tracking-[0.3em] text-white/50">{ADVENTURE_TITLE.toUpperCase()}</p>
           <PartnerPicker slots={slots} onPick={pick} cards={titleCard} />
           {err && <p className="text-red-400">{err}</p>}
@@ -173,7 +174,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
       )}
       {gate === 'ready' && (phase === 'ready' || phase === 'loading') && !titleCard && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
-          <p className="text-[12px] tracking-[0.3em] text-white/50" data-testid="adventure-start-title">THE ADVENTURE · {startTitle}</p>
+          <p className="text-[12px] tracking-[0.3em] text-white/50" data-testid="adventure-start-title">{ADVENTURE_TITLE.toUpperCase()} · {startTitle}</p>
           {progress?.chapterTitle && <p className="text-[12px] font-bold text-white/80" data-testid="adventure-start-chapter">{shown(progress.chapterTitle)}</p>}
           <Controls />
           <div className="flex items-center gap-3">
