@@ -104,6 +104,7 @@ import { HUB_MIDGROUND_V1 } from '@/lib/adventure/venice/midground';   // lane/d
 import { ZONE_HAZE } from '@/lib/adventure/zoneHaze';   // lane/depth-world
 import * as BIGPLAY from '@/lib/babylon/core/bigPlay';   // lane/cam-impact
 import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/cam-impact
+import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -552,6 +553,18 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.passMarkBoost')).toBe(T2K.PASS_MARK_BOOST); expect(T2K.PASS_MARK_BOOST).toBe(1);
     expect(def('touch.deckContext')).toBe(T2K.TOUCH_DECK_CONTEXT); expect(T2K.TOUCH_DECK_CONTEXT).toBe(1);
     expect(def('touch.wideDiamond')).toBe(T2K.TOUCH_WIDE_DIAMOND); expect(T2K.TOUCH_WIDE_DIAMOND).toBe(1);
+  });
+
+  it('lane/ai-defender: the 1v1 rival who defends ships ON (owner 2026-12-04, "Start the next jobs"), each 0 the rival before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.aiRecoverOn')).toBe(AIDEF.AI_RECOVER_ON); expect(AIDEF.AI_RECOVER_ON).toBe(1);
+    expect(def('hoops.aiRecoverBurstX')).toBe(AIDEF.AI_RECOVER_BURST_X); expect(def('hoops.aiRecoverLeadSec')).toBe(AIDEF.AI_RECOVER_LEAD_SEC);
+    expect(def('hoops.aiRecoverRookie')).toBe(AIDEF.AI_RECOVER_ROOKIE); expect(AIDEF.AI_RECOVER_ROOKIE).toBe(0);   // ROOKIE as before (the audit)
+    expect(def('hoops.aiChaseJumpOn')).toBe(AIDEF.AI_CHASE_JUMP_ON); expect(AIDEF.AI_CHASE_JUMP_ON).toBe(1);
+    expect(def('hoops.aiChaseMinLeadSec')).toBe(AIDEF.AI_CHASE_MIN_LEAD_SEC);
+    expect(def('hoops.aiBlockLeanM')).toBe(AIDEF.AI_BLOCK_LEAN_M);
+    expect(def('hoops.aiCutoffLeadSec')).toBe(AIDEF.AI_CUTOFF_LEAD_SEC);
+    expect(def('hoops.aiHabitReadOn')).toBe(AIDEF.AI_HABIT_READ_ON); expect(AIDEF.AI_HABIT_READ_ON).toBe(1);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

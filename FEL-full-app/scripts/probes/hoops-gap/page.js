@@ -238,7 +238,7 @@
   const rnd = () => { rs += 0x6D2B79F5; let r = Math.imul(rs ^ (rs >>> 15), 1 | rs); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
   const gauss = () => { let u = 0, v = 0; while (u === 0) u = rnd(); while (v === 0) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const bot = HG.bot = { on: false, mode: '', plan: null, shooting: false, shootT0: 0, moves: 0, shots: 0, passes: 0, pokes: 0, blocks: 0, tally: {} };
-  const MOVES = ['left', 'right', 'down', 'downleft', 'downright', 'upleft', 'upright', 'left', 'right'];
+  const MOVES = Array.isArray(CFG.botMoves) && CFG.botMoves.length ? CFG.botMoves : ['left', 'right', 'down', 'downleft', 'downright', 'upleft', 'upright', 'left', 'right'];   // lane/ai-defender: BOT_MOVES (a habit)
   const newOffPlan = () => ({ t0: now(), shootAt: now() + (2 + rnd() * 4) * 1000, nextMove: now() + (0.6 + rnd() * 1.2) * 1000, passAt: MODE === 'threevthree' && rnd() < 0.4 ? now() + (0.8 + rnd() * 2) * 1000 : Infinity, turbo: rnd() < 0.35, swaySide: rnd() < 0.5 ? -1 : 1, off: gauss() * 0.75 });
   const newDefPlan = () => ({ t0: now(), nextPoke: now() + (0.5 + rnd() * 0.9) * 1000, blocked: false, gatherSeen: 0 });
   scene.onBeforeRenderObservable.add(() => {

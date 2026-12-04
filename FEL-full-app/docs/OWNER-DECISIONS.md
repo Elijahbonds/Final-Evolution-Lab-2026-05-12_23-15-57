@@ -1218,3 +1218,29 @@ for textures only (their draws and meshes are in the measured base), from the si
 Checked again on the merged release (ee8f3662, after art-p1 and art-pipeline; one run per mode and orientation): every number at or below the
 3-run worst above (1v1 95 / 51, 3v3 184 / 71, Dunk 129 / 76, 3-Point 241 / 103 sideways; draws / meshes). art-p1's head ink made 1v1 and 3v3
 cheaper, so card item 2 would also cover 3v3's active-mesh budget (98, against 71 measured) if the owner picks (a).
+
+## owner 2026-12-04: the 1v1 rival who defends (lane/ai-defender)
+
+The owner's "Start the next jobs" (2026-12-04), and the card item **"1v1: a rival who actually defends"**, recommended **"Build it now"**.
+`assumption:` that go covers this item (it was on the card the go answered); flagged here so it can be overturned. The bar stays the
+owner's: "The next deploy basketball wise should compete against 2k" (a feel benchmark only; nothing copied).
+
+What was built, every piece behind a new knob whose 0 is the rival before (group "Hoops · AI defender"; numbers in FEEL-PANEL
+"ai-defender"), shipped **ON** because the measured targets were met at PRO:
+- **A beaten man recovers** (`hoops.aiRecoverOn` 1, `aiRecoverBurstX` 1.3, `aiRecoverLeadSec` 0.35): he sprints a recovery path on his
+  own legs, cutting you off on your line to the rim if he can still get there first, else trailing at your hip for the chase-down.
+- **He reads the shot late and chases down layups** (`hoops.aiChaseJumpOn` 1, `aiChaseMinLeadSec` 0.12): a man shook at your gather
+  gets his hand up once he is back in reach, and on a layup with time left he can jump at it from behind. The block is still his hand on
+  the ball.
+- **His block jump leans toward the ball** (`hoops.aiBlockLeanM` 0.25 m), at your jumper / finish release only.
+- **Cut-off angles on a drive** (`hoops.aiCutoffLeadSec` 0.2 s).
+- **He reads your favourite side** (`hoops.aiHabitReadOn` 1): ROOKIE never, PRO at most 35 % of the time, ELITE 75 %.
+
+Decisions taken on the standing rule (reversible, flagged):
+- **ROOKIE stays the rival before** (`hoops.aiRecoverRookie` 0), the audit's recommendation. Measured with the group on at ROOKIE, the
+  rookie stopped 3.3 possessions in 10 and blocked 5 shots in 22, more than ELITE.
+- **No tuned number changed.** The rival's run and sprint speeds, his block-jump choice (0.45), the reaction delays, the bump strip, the
+  contest model and the block geometry are as they were. The new recovery burst is a new number (×1.3, only while he recovers): flagged.
+- The player's points per possession fall at PRO (see FEEL-PANEL), which is the intent; the owner judges the feel on the phone.
+- `assumption:` the habit is the SIDE a move goes (left / right), not the move's name: the same flick throws a hesi, an in-and-out or a
+  between-the-legs by the ball hand, so "the same move" to a player is the same way.
