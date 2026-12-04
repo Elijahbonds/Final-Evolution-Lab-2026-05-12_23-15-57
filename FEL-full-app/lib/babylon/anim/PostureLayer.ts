@@ -27,6 +27,7 @@ import { boneNode } from './boneLookup';
 import { POSTURE, easePoseInto, clonePose, chestAimCorrection, hipYawStrip, lowPassK, wrapRad, clamp, POSTURE_TAU, AIM_TAU, AIM_SPLIT, EYES_SPLIT, HEAD_YAW_CAP, HEAD_PITCH_CAP, type PosturePose } from '../core/DunkPosture';
 import { LEGS, easeLegPoseInto, cloneLegPose, FOOT_PITCH_CAP, type LegPose } from '../core/DunkLegs';
 import { feel } from '../../feel-panel/feel';
+import { setPostureGaze } from './gazeTarget';   // art-p1 (2026-12-04): the eyes' gaze reads the head's target
 
 /** Clavicle key signs (measured on the shipped hero, DUNK-POSTURE): +Z lifts the LEFT clavicle / drops the right; +Y pulls
  *  the left BACK / the right forward. */
@@ -196,6 +197,7 @@ export class PostureLayer {
     if (!this.ok || !this.frame || !this.bf || !this.hips) return;
     const kAim = lowPassK(clamp(dt, 0, 0.05), AIM_TAU);
     const P = this.pose, w = POSTURE_OFF ? 0 : clamp(P.weight, 0, 1);
+    setPostureGaze(this.skeleton, eyes && P.eyes * w > 0.05 ? eyes : null);   // art-p1: the eyes follow what the head is turned to watch
     const bf = this.bf, N = this.nodes;
     const rootYaw = this.rootYaw();
     const rootErr = aim ? wrapRad(Math.atan2(aim.x - this.root.position.x, aim.z - this.root.position.z) - rootYaw) : 0;

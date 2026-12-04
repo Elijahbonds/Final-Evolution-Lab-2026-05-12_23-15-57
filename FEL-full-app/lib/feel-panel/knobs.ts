@@ -3039,11 +3039,48 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_SET_BATCH',
     hint: '3-Point only, the phone tier. The set pieces that stand twice in the sideways view, alike in shape and look (the two lamp posts and their heads, the two boats\' hulls and masts), draw as one batch each: the same matrices, the same shader, the same pixels, one active mesh where there were two. The sails differ and stay apart. 0 = as before.',
   },
+  {
+    id: 'perf.dunkWarmClear', label: 'Dunk: the shader-warm bursts under the court cleared once drawn (1) / left to live out their life (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/dunkContestDefer.ts PRELOAD_WARM_CLEAR',
+    hint: 'The Dunk\'s preload fires one burst of each kind (dust, net, sparks, confetti) 60 m under the court so their shaders compile before play. Once a burst has been drawn its shader is in, so its particles are cleared the next frame. Left alone they lived out their life out of sight (up to 1.4 s) and were the Dunk\'s worst particle frame on a phone (12–14 live against the row\'s 12; the phone ceiling is 8). Every pixel on screen is the same (measured in the same frame). 0 = as before.',
+  },
   // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
   {
     id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',
     source: 'lib/babylon/core/mqVenice/flags.ts MQ_VEN_P1_INPUT_LEDGER',
     hint: 'P1 (fel.mq.venice.p1.inputLedger). On: every press on the dunk path is written down with what it did (taken, held for the slam window, refused with its words, already spent, or silent) for the probes and tests. Nothing changes in play. Never on in a staked, ranked or challenge run. Off: no ledger at all.',
+  },
+  // ── lane/art-p1 (owner 2026-12-04: "The models should be console grade"; docs/PLAN-ART-10PHASE.md phase 1, players in-engine) ──
+  // Each is read once, when a body spawns or a scene mounts (every one changes a shader); each also takes `?art.<name>=0|1` for one load.
+  {
+    id: 'art.skinScatter', label: 'Skin: light scatters under the skin on desktop and TV (1) / translucency only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts SKIN_SCATTER',
+    hint: 'Desktop and TV only (the screen-space subsurface pass: the skin\'s lit colour is softened by a skin profile, red furthest, in millimetres on screen). Phones keep today\'s skin. 0 = translucency only, as before. Shipped 0: on the test rig the pre-pass cost the desktop its 4x MSAA (stepped brows and hairlines); try it on a real screen.',
+  },
+  {
+    id: 'art.eyeLife', label: 'Eyes: wet, a catch-light, a lid shadow, and they follow the ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts EYE_LIFE',
+    hint: 'Every body, every tier. The eyes get a wet clear-coat and a small catch-light, a soft shadow under the upper lid, and turn toward what the head watches (the ball in 1v1 and 3v3), with small glances when it watches nothing. 0 = the eyes as before.',
+  },
+  {
+    id: 'art.hairFlow', label: 'Hair: a highlight that runs across the strands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts HAIR_FLOW',
+    hint: 'Desktop and TV only: the hair\'s shine becomes a band across the strands, broken strand by strand (anisotropy steered by a generated flow map), on the Creator\'s hair and the hair cards. Phones as before. 0 = as before.',
+  },
+  {
+    id: 'art.heroBrows', label: 'Brows and lashes on the hero body (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts HERO_BROWS',
+    hint: 'Desktop and TV only: the kit body (every guest\'s and player\'s hero) gets brows (the rivals\' brow shape, fitted to the face and following its morphs) and upper lashes. Phones keep today\'s face (no room in the body rows). 0 = none.',
+  },
+  {
+    id: 'art.rivalFit', label: 'Rivals: the headband sits on the head (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts RIVAL_FIT',
+    hint: 'The headband is measured on the head\'s own skin at the brow (not on the face, ears or the hair\'s crown) so it no longer floats off the head of a forge rival. 0 = as before.',
+  },
+  {
+    id: 'art.inkHeadOff', label: 'Sports modes: the ink outline OFF on the head (1) / round the whole body, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/AnimeInk.ts INK_HEAD_OFF',
+    hint: 'Owner 2026-12-04: off on heads in the sports modes. The contour line stays on the body and fades out up the neck; the party modes keep the full anime line. 0 = the line round the head again.',
   },
   // ── lane/touch-2k (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4). Every switch ships ON
   // (the owner picked each one); each 0 is the deck and the game before this lane. ──
@@ -3167,6 +3204,52 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.hoopsShaderWarm', label: '1v1 load: compile the court shaders before play (1) / on first sight (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/hoops/shaderWarm.ts HOOPS_SHADER_WARM',
     hint: 'The 1v1 compiled about nine shaders after play began (the bodies, their kit, the props first coming into view), each a hitch on its first frame. On: the load asks every mesh that will draw for its shader and waits (at most 2.5 s) until they are ready. A shader not ready by then compiles on first sight, as before. 0 = as before.',
+  },  // ── lane/ai-defender (owner 2026-12-04 "Start the next jobs"; the card's "1v1: a rival who actually defends", "Build it now"): the 1v1
+  // rival on the player's possessions — every switch's 0 is the rival before, exactly (hoops/aiDefender) ──
+  {
+    id: 'hoops.aiRecoverOn', label: '1v1 rival: a beaten man sprints back and contests (1) / jogs to a spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_ON',
+    hint: 'Beaten on a drive, he runs a real recovery path on his own legs: back in front of you on your line to the rim if he can still get there first (the contest at the rim), else beside you where you are going (the chase-down). PRO and ELITE. 0 = he ran to a fixed spot and arrived late, every time.',
+  },
+  {
+    id: 'hoops.aiRecoverBurstX', label: '1v1 rival: his sprint while he recovers', def: 1.3, min: 1, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_BURST_X',
+    hint: 'His top speed × this while he is beaten and recovering (1.3: 4.3 → 5.6 m/s; your turbo is 6.4). Only with the recovery on. 1 = his normal sprint.',
+  },
+  {
+    id: 'hoops.aiRecoverLeadSec', label: '1v1 rival: the chase aims this far ahead of you', def: 0.35, min: 0, max: 0.8, step: 0.05, unit: 's', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_LEAD_SEC',
+    hint: 'When he cannot get back in front, he runs at where you will be this long from now, beside your hip on his side. More = he cuts the corner harder.',
+  },
+  {
+    id: 'hoops.aiRecoverRookie', label: '1v1 ROOKIE defends like this too (1) / ROOKIE as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_ROOKIE',
+    hint: 'The audit kept ROOKIE as it was. 1 gives the rookie everything in this group (the recovery, the chase-down, the lean, the cut-off, the habit read). Measured with it on, the rookie stopped 3.3 possessions in 10 and blocked 5 shots in 22: harder than ELITE.',
+  },
+  {
+    id: 'hoops.aiChaseJumpOn', label: '1v1 rival: reads your shot late and chases down layups (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_CHASE_JUMP_ON',
+    hint: 'A man you shook keeps reading your shot: the moment he is back on his feet and in reach he gets his hand up, and on a layup with time left he can jump at it from behind. His hand still has to meet the ball. 0 = a man stunned at your gather never read the shot again.',
+  },
+  {
+    id: 'hoops.aiChaseMinLeadSec', label: '1v1 rival: a chase-down needs this long before your release', def: 0.12, min: 0, max: 0.4, step: 0.01, unit: 's', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_CHASE_MIN_LEAD_SEC',
+    hint: 'Later than this before you let go, he cannot get off the floor in time, so he only puts a hand up. Less = more chase-downs.',
+  },
+  {
+    id: 'hoops.aiBlockLeanM', label: '1v1 rival: his block jump leans toward the ball', def: 0.25, min: 0, max: 0.5, step: 0.05, unit: 'm', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_BLOCK_LEAN_M',
+    hint: 'A shot-blocker jumps at the ball, not straight up: his shoulder carries this far toward your release. The block is still his hand on the ball. 0 = straight up (a well-timed jump missed by 0.15 to 0.5 m from the bodies\' standoff).',
+  },
+  {
+    id: 'hoops.aiCutoffLeadSec', label: '1v1 rival: he cuts off where your drive is going', def: 0.2, min: 0, max: 0.5, step: 0.05, unit: 's', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_CUTOFF_LEAD_SEC',
+    hint: 'On a moving handler he aims where you will be this long from now (at most 1.2 m ahead), so he gets in front of a drive instead of chasing its corner. 0 = where you are (as before).',
+  },
+  {
+    id: 'hoops.aiHabitReadOn', label: '1v1 rival: reads your favourite move (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_HABIT_READ_ON',
+    hint: 'If one way (left or right) is more than half of your last 6 moves, he starts reading it: set for it, he slides with it instead of biting. ROOKIE never, PRO at most 35 % of the time, ELITE 75 %. Mix it up and he reads nothing.',
   },
   // ── art plan phase 5, courts in-engine (lane/art-courts, 2026-12-04; owner: "The models should be console grade"; docs/PLAN-ART-10PHASE.md) ──
   {

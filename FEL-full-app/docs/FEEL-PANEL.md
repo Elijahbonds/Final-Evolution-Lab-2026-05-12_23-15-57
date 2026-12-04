@@ -2135,6 +2135,84 @@ Other modes on the same build, one run each (they share `thinLodBatch.ts`; their
 83 / 91 meshes (trim-meshes' reading exactly); the Venice hub 61 / 66, 41 / 50 (hub-budget's exactly); 1v1 100 / 110, 52 / 62;
 Dunk 69 / 76, 45 / 52 (both under their rows).
 
+## art-p1, 2026-12-04 (owner: "The models should be console grade" — art plan phase 1, players in-engine; docs/PLAN-ART-10PHASE.md)
+
+Group **"Art · players"**. Six switches, **five shipped ON** (the owner's direction, 2026-12-04: the players first, console grade) and
+**the skin scatter shipped OFF** (flagged below: on the rig it cost the desktop its MSAA), and **each at 0 is the look before this phase
+exactly**. Every one changes a shader, so each is read once, when a body spawns or a scene
+mounts (never mid-play); each also takes a one-load URL value, `?art.<name>=0|1` (as the `look.*` knobs do), for the owner's A/B.
+New art: none. The cloth and the LOD pipeline are untouched (art phase 2). Code: `lib/babylon/core/artPlayers.ts` (the switches),
+`artPlayersMount.ts` (the one spawn hook, run on the body's first frame so the player's identity has dressed it), and the files below.
+
+- `art.skinScatter` **0 — shipped OFF, flagged** (`core/skinScatter.ts`; desktop and TV only): the skin scatters light under the surface — Babylon's
+  screen-space subsurface scattering (the pre-pass renderer writes the skin's lit diffuse, depth and albedo; one post pass blurs the
+  diffuse by a skin profile, **1.8 / 0.7 / 0.4 mm** for red / green / blue, `SKIN_SCATTER_MM`, `assumption:` a look number between
+  measured skin and what does not read as wax). Translucency stays on. Phones: today's skin, no pre-pass. The pre-pass leaves the SSAO's
+  own geometry buffer alone (found on the rig: Babylon's pre-pass disposes it by default, and the whole frame came out blotched).
+  **Why it ships OFF:** with the pre-pass on, the frame lost the desktop's 4× MSAA on the rig (stair-stepped brows, hairline and
+  silhouettes; scratch `art-p1/final2/onevone-desktop-face.jpg` against `final2-noscatter/`), even with the pre-pass given the pipeline's
+  samples. FXAA now runs while it is on, and **did not cure it**: the brows still step (`shipped-scatter/onevone-desktop-face.jpg`
+  against `shipped/`). Next step, not taken here: find why the pre-pass's multisampled targets do not resolve on this rig (SwiftShader
+  only, or a real GPU too — a real desktop is the judge). Measured cost besides: **+32 MB of render targets
+  at 1280×720** (texture readout 456 → 489 MB), so ~+75 MB at the 2.1 Mpx backing cap (`canvasFit.MAX_BACKING_PIXELS`, estimated),
+  against the desktop monitor's 512 MB. The owner decides with `?art.skinScatter=1` on his own screen.
+- `art.eyeLife` **1** (`creator/eyes/eyeLife.ts`; every body, every tier): the eyes get a wet clear-coat (roughness 0.7 → 0.3, coat 0 → 1
+  at 0.06), a catch-light (a small specular dot from a light just above and beside the viewer, `GLINT` 1.6), a lid shadow on the eyeball
+  (`LID_SHADE` 0.5 under the upper lid, lighter at the lower lid and the corners), and a **gaze**: the irises turn toward what the head
+  is told to watch (SecondaryMotion's look target: the ball in 1v1 and 3v3), up to ±24° / ±15° (`EYE_MAX_YAW`, `EYE_MAX_PITCH`), with
+  small glances (every 0.7–2.6 s, ≤ 6°) when it watches nothing. In the hoops modes the head belongs to the PostureLayer (1v1 and
+  3-Point stand SecondaryMotion's look down), so the eyes read the posture's own eyes target (`anim/gazeTarget.ts`, one line in
+  `PostureLayer.apply`): measured on the rig, the hero's and the rival's eyes turned to it (UV shift up to 0.05 / 0.07) while the
+  watchers glanced. No eye bones exist (the 22-bone spec), so the iris moves by shifting
+  the UV on the eyeball's disc in the shader; the two eyes' discs are mirrored in u (measured: du/dx −0.76 left, +0.77 right).
+- `art.hairFlow` **1** (`creator/hair/hairFlow.ts`; desktop and TV only): the hair's shine becomes a band across the strands, broken
+  strand by strand — PBR anisotropy steered by a generated flow map, on the Creator's code-built hair (none before; 0.75, roughness
+  0.62 → 0.46) and the MakeHuman hair cards (0.6 → 0.8, roughness 0.5 → 0.42). Phones: as before.
+- `art.heroBrows` **1** (`core/heroBrows.ts` + the generated `heroBrowsData.ts`; desktop and TV only): brows and upper lashes on the
+  kit body (every guest's and player's hero; the forge rivals already wear brows). The brow is the rivals' MakeHuman eyebrow003 card,
+  **bound to the body's surface** (`scripts/probes/art-p1/brow-fit.mjs`: each brow vertex a point on a base-mesh triangle plus a
+  lift), rebuilt in the body's own space, skinned to its Head and carrying its face morphs; its strands are drawn in code from the
+  card's measured shape. The lashes grow from the upper lid margin (the base mesh's eye-hole boundary). Two parts per hero, never
+  inked, cast no shadow. `assumption:` the brows' colour is a fixed near-black brown, not the hair colour. Phones: none (the body rows).
+- `art.rivalFit` **1** (`core/accessoryFit.ts` `headEllipse`, `core/accessories.ts`): the headband is an **oval** fitted in the body's
+  frame at the moment of the fit (the mode may have turned the root since the spawn) at 7.2 cm under the crown (`BAND_BELOW_CROWN`),
+  from the skin's full extent in a ±2.5 cm slab (`BAND_HALF`: the back of the skull's vertex rows are ~3 cm apart, and a percentile of
+  points stopped short of the back), standing 7 mm off the skin (`BAND_EASE`), 1.6 cm thick (was a circle at 8.5 cm, ±1.2 cm slab,
+  1.2 cm off, 2.2 cm thick). Measured off the files: the circle was 11.2–11.5 cm in radius on the kit body and three rivals; the oval is
+  7.9–8.9 cm across by 8.1–9.9 cm front to back. `assumption:` the numbers. **The rival's faceted tee is not a normals fix**: measured, its normals
+  are already smooth (0.2° from area-weighted, no flat triangles); the facets are its 720 triangles — art phase 2/4's work.
+- `art.inkHeadOff` **1** (`visual/AnimeInk.ts` `INK_HEAD_OFF`; the owner's call, 2026-12-04: "OFF on heads in the sports modes"): the
+  sports' contour leaves the head — the outline shader's hull is shrunk by each vertex's weight on the Head bone (fading in up the neck),
+  and a part that rides the head alone (eyes, hair cards, the Creator's code-built hair, brows) draws no hull. The party modes keep the full anime line. No new
+  uniform or variant: the bone rides in the renderer's own `offset` (a negative width carries it). WebGPU's trial: only the head-only
+  parts drop their line.
+
+**The phone rows, re-measured** (`_perf-sweep.mts` the way the rows are measured: the zone page, 390×844 and 844×390 at DPR 3, mobile
+tier, SwiftShader, 4× CPU, seed 7, RASTER 4, 6 game s, `?perf=off`; the worst frame of both orientations; knobs on vs `?art.*=0`):
+
+| Row | Draws on / off (budget) | Active meshes on / off (budget) | Texture MB on / off (budget) | Bodies |
+|---|---|---|---|---|
+| `onevone` | 101 / 101 (202) | 53 / 53 (83) | 130 / 130 (256) | 4 |
+| `threevthree` | 207 / 207 (208) | 91 / 91 (98) | 166 / 166 (174) | 8 |
+| `dunk` | 134 / 134 (173) | 79 / 79 (81) | 201 / 201 (220) | 7 |
+| `threepoint` | 241 / 247 (264) | **107 / 113 (93)** | 160 / 160 (173) | 8 |
+
+Every number holds or drops with the knobs on. **3-Point's sideways active meshes are over its row with the knobs off too** (113 at this
+base, 64c4cd3b): a finding for the owner, not this lane's — phase1-finish holds the 3-Point trim. Found on the way: mounted inside the
+spawn, the eyes' shader arrived a frame after the player's identity cloned them and the phone's merged hero waited on it — 3v3 sideways
+read 210 / 94 (over the 208 draws); the art hook now runs on the body's first frame (`artPlayersMount.ts`), and 3v3 reads 207 / 91.
+`assumption:` the sweep's 6 game seconds hold the rows' worst frame, as they do for the rows' own measure.
+
+**Pictures** (`scripts/probes/art-plan/art-shots.mjs`, the real 1v1 on the hoops-gap rig, the game's own light and post, 1280×720 desktop
+and the 390×844 DPR 3 phone; session scratch `art-p1/`): `before/` (base 64c4cd3b), `shipped/` (as shipped), `shipped-scatter/`
+(`?art.skinScatter=1`), `final-off/` (every `art.*` at 0), `final2-noscatter/`; each `onevone-<desktop|phone>-<face|face34|body|rival-face|court>.jpg`
+with a `onevone-shots.json` of the counters. The frames are the game's own moments, so two runs never show the same pose: the A/B is
+by eye (knobs at 0 read as `before/`), not by pixels. **Shader compiles:** every new variant is made while the body spawns (the plugin and
+the anisotropy at the first frame inside the load; the brows' material compiled at once). The hitch probe's "after the intro" count read
+0 on every run, but the rig's game clock never left the intro on SwiftShader, so it is not the play-time proof; total programs compiled
+by the 14 s still: desktop 180 (before) → 197, phone 139 → 147. **Frame cost:** SwiftShader is a CPU rasteriser; its timed frozen frame
+moved within its own run-to-run noise (desktop 28–45 ms either way) — no GPU number was taken.
+
 ## art-pipeline, 2026-12-04 (art plan phase 2, the pipeline; owner: KTX2 "Yes, add it", meshoptimizer "Yes, make it official", "Full detail on desktop/TV, auto-scaled for phones")
 
 - `perf.autoLod` **0, new** (`core/autoLod.ts` `AUTO_LOD_ON`; `core/CharacterLibrary.ts` picks the file, `core/autoLodDistance.ts` the far
@@ -2442,3 +2520,122 @@ phase1-close holds the Dunk's particles. `mobileBudget.json` is not changed.
 Pictures (lane scratch `art-courts/evidence/`): `<court>-desktop-court|hoop-before-after*.jpg` (left off, right on; the `-final` pair is
 the shipped build), `<court>-phone-court|hoop-before-after.jpg` (the options at 2), the crowd strip `dunk-desktop-strip-sheet.jpg`,
 `dunk-desktop-strip-stands-zoom.jpg`, `dunk-phone-strip-sheet.jpg`.
+
+## phase1-close, 2026-12-04 (Phase 1 of docs/PLAN-FINISH-10PHASE.md, "Basketball: smooth on phones": the particles lane phase1-finish left open; no visible change)
+
+Group "Hoops · phone budget". Who puts the live particles in 3-Point's and the Dunk's worst frames on the phone rig, measured with
+`scripts/probes/phase1-close/particles.mts` JOB=census (the sweep's page, profile, clock and pad; every frame, each live system's name,
+count and emitter): 11 runs on the merged release 22a0d241 (the Dunk's sixth was cut by its job's timeout).
+
+- **The Dunk (12, 14, 13 upright; 12, 12 sideways, against the row's 12; the phone ceiling is 8).** Every frame over the ball trail's 4
+  was the preload's **shader-warm bursts**: dust, net, sparks and confetti, fired one a frame at (0, −60, 0), 60 m under the court, only
+  to compile their shaders (`DunkMode.preloadContestSet`, RUNUP-STALL-2). They lived their whole life (up to 1.4 s), unseen, and took the
+  phone ceiling's room. A leftover, not an effect anyone sees.
+  - `perf.dunkWarmClear` **1** (`modes/dunkContestDefer.ts` `PRELOAD_WARM_CLEAR`, new; 0 = as before): for the preload's span an
+    after-render observer clears each warm burst at the end of the frame that drew it (`EffectsKit.clearWarmBursts` / `clearWarmBurst`:
+    stop and reset; a pooled system is idle on its next update). Its shader is compiled by then. The preload's pinned loop line is unchanged.
+  - **Same-frame proof** (`particles.mts` JOB=shot SEL=warm on the knob at 0: the frozen frame rendered with the warm bursts drawn and left
+    out in one task, the render loop stopped and the per-render hooks held): **0 px changed in 4 of 4 frames where they were live**, upright
+    780 × 1688 and sideways 1688 × 780 at 0.32 s and 0.57 s (A/A, left-out A/A and drawn-again controls 0; at 1.0 s none were live). They cost
+    2–4 draws in those frames. Pictures: lane scratch `phase1-close/evidence/dunk-*-warm-sbs.jpg`.
+  - After (`_perf-sweep.mts`, 3 runs a side): **4 live particles** (the trail) in every run. Side effect: in the preload's ~1.5 s a real
+    burst finds the room the warm particles held, so it can come out at the size it always asked for.
+- **3-Point (0 in all 6 census runs; 18 in one of phase1-finish's).** Nothing is wrong: the 18 is **the net splash on a make**
+  (`ThreePointMode`, "THE NET ANSWERS", `EffectsKit.burst(RIM, 'net')`, 18 particles), whenever a make lands inside the 6-second window.
+  A 40-second census found it at 7.43 s, then **the hot hand's ball trail** (19 live, from 9.17 s). Both are effects players are meant
+  to see: on the frozen sideways frame the splash is **1,513 px** (up to 87/255) and the trail 290 px (`evidence/threepoint-landscape-*`,
+  the rim ×2 in `threepoint-landscape-7.45s-net-splash-zoom.jpg`). A perfect or money make adds 20 sparks. The row's 0 was measured in windows
+  with no make. Nothing can be capped here with 0 px changed, and the limit is not raised by this lane: an owner choice (OWNER-DECISIONS,
+  2026-12-04 phase 1 close).
+
+**The four rows, 3 runs upright and 3 sideways** (`run.sh sweep`, as shipped, SEED 7, RASTER 4, 6 game s, `?perf=off`; per metric the
+three runs, upright | sideways):
+
+| Row | Draws | Active meshes | Bodies | Texture MB | Particles |
+|---|---|---|---|---|---|
+| onevone | 96 / 86 / 86 \| 106 / 107 / 97 | 46 / 44 / 44 \| 56 / 57 / 51 | 4 | 130 | 0 |
+| threevthree | 185 / 185 / 186 \| 206 / 206 / 206 | 76 / 76 / 71 \| 84 / 84 / 84 | 8 | 166 | 0 |
+| dunk | 82 ×3 \| 131 ×3 | 57 ×3 \| 76 ×3 | 7 | 201 | 4 ×3 \| 4 ×3 |
+| threepoint | 153 ×3 \| 243 ×3 | 73 ×3 \| 103 ×3 | 8 | 160 | 18 / 18 / 18 \| 0 / 0 / 18 |
+
+Written to `mobileBudget.json` (measured only, no budget moved): onevone particles 10 → 0; threevthree 207 → 206 draws, 91 → 84 meshes,
+145 → 166 MB, 10 → 0 particles; dunk 67 → 76 meshes, 183 → 201 MB, 10 → 4 particles. Not written: threepoint particles 18 (over its 0),
+and onevone 107 draws / 57 meshes / 130 MB and dunk 131 draws, which are now so far under their budgets that the table's own rule
+(a budget is at most the measurement × 1.2 plus slack) would fail. Those keep their older readings until the owner chooses.
+
+**The Dunk's scene guard.** `scripts/hoops-phone-budget-tests.ts` `SCENES.dunk`: the player's kit body and the rival dunker modelled
+(the cast's costliest), the five rail onlookers' textures (the rail, one file each), the Dunk's own Venice (court `'dunk'`: its crowd
+cards, rail and full-size maps kept), and the base measured above (74 draws, 63 meshes, 46 MB over the ledger). Held to its row like the
+other three (131 / 173 draws, 76 / 81 meshes, 201 / 220 MB), with its own controls: every phone rule "as before" reads 98 meshes (over
+81), and the body merge alone off reads over 81 too. Mutation-checked: +24 MB of venue textures fails it (225 > 220); a blinded control
+fails it. A second inked rival in frame still fits (81 of 81 meshes): the row's 20 % headroom, the same for every hoops row. The scene
+census behind the model (`hoops-p08/scene-census.mts`, now with `PROFILE=landscape`): the sideways worst frame draws the player, the rival
+and two un-inked onlookers (one draw a part, no shadow).
+
+**On the merged release** (lane/finish-release at ee8f3662, after art-p1 and art-pipeline merged into this lane: the phone eyes, the head's
+ink off, the headband; one run per mode and orientation, each its own short gate hold): onevone 84 / 44 upright and 95 / 51 sideways;
+threevthree 184 / 71 sideways; dunk 129 / 76 / 7 / 201 MB / 4 particles sideways; threepoint 151 / 73 upright (0 particles in that run) and
+241 / 103 sideways (draws / active meshes). Every number is at or below the 3-run worst above, so the rows' values hold as an upper bound.
+1v1 and 3v3 got cheaper with art-p1 (the head's ink is off), which widens card item 2: at these readings 3v3's active-mesh budget (98) is
+also looser than the table's rule allows (71 × 1.2 + 10 = 96).
+
+## ai-defender, 2026-12-04 (owner 2026-12-04 "Start the next jobs"; the card's "1v1: a rival who actually defends" → "Build it now"; docs/CONSOLE-1V1-AUDIT.md top-12 #10, HOOPS-GOAL-GAP #1, #3, #6; group "Hoops · AI defender")
+
+The bar: **"The next deploy basketball wise should compete against 2k."** (a feel benchmark only; nothing copied). cam-impact proved the
+rival's timing knobs (`hoops.aiTiming*Ms`) have no path to the stops on the player's possessions: what was missing was defender behaviour.
+Every switch below is new, its 0 the rival before, and none of the tuned numbers moved (`hoops.aiBlockJumpChance` 0.45, the AI's run
+3.6 m/s, its sprint ×1.2, the reaction lens 420 / 220 / 120 ms, the bump strip, the contest model, the block geometry are all as they were).
+**ROOKIE plays the rival before in all of it** (`hoops.aiRecoverRookie` 0: see the measurement). 1v1 only: the 3v3 never sets a brain's
+`recovery`, never leans a Blocker and has no habit book (`aiDefender.test.ts` scans it).
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.aiRecoverOn` | **1** | A beaten man (the handler nearer the rim than he is) runs a recovery path on his own legs: the first spot on your line to the rim he can still reach before you (the cut-off: back in front, the contest at the rim), else beside your hip on his side where you will be `aiRecoverLeadSec` from now (the trail: the chase-down). 0 = he ran to a fixed point 60 % of the way to the rim. |
+| `hoops.aiRecoverBurstX` | **1.3** | His top × this while he recovers (4.32 → 5.6 m/s; your turbo is 6.4). The AiMover's accel / brake limits still hold: no teleport. |
+| `hoops.aiRecoverLeadSec` | **0.35 s** | How far ahead of you the trail aims. |
+| `hoops.aiRecoverRookie` | **0** | ROOKIE gets the whole group too (1). Measured at 1, ROOKIE out-defended ELITE: 3.3 stops in 10, 5 blocks in 22. |
+| `hoops.aiChaseJumpOn` | **1** | A man stunned or floored at your gather keeps reading the shot (he never did); the first frame he is back and in reach he gets his read, and on a FINISH with ≥ `aiChaseMinLeadSec` left before its release that read can be a block jump timed to the release (the chase-down; his choice to jump is the gather's own `hoops.aiBlockJumpChance`). A jumper is never chased down. |
+| `hoops.aiChaseMinLeadSec` | **0.12 s** | Later than this, he only gets a hand up. |
+| `hoops.aiBlockLeanM` | **0.25 m** | His block jump at your release carries his shoulder toward the ball by up to this (a blocker jumps at the ball). Read only at your jumper / finish release (the dunk swats keep a straight jump). The block is still hoops/blocks' hand on the ball: a well-timed straight jump missed by 0.15–0.48 m from the bodies' 1.1 m standoff. |
+| `hoops.aiCutoffLeadSec` | **0.2 s** | On a moving handler the on-ball anchor leads your seen velocity by this (≤ 1.2 m), so he gets in front of a drive instead of chasing its corner. |
+| `hoops.aiHabitReadOn` | **1** | The side of your last moves is kept (`side:left` / `side:right`: the same flick throws a hesi, an in-and-out or a between-the-legs by the ball hand). A move to your favourite side is read at `Difficulty.tendencyLean`'s strength (PRO adaptRate 0.35, ELITE 0.75 × how far over half of your last 6 it is): he is set for it and slides with the ball (a shade) instead of biting or being beaten. A man off balance reads nothing. |
+
+### Measured, before → after (the hoops-gap rig; base `caf2490b` vs the lane; PRO unless named)
+
+The rig: the esbuild dev bundle, SwiftShader, the deterministic 1/60 s clock, upright 195 × 422, `NODRAW`; my possessions only
+(`POSS_SIDES=off`, 12 a seed), the rig's bot on the ball (random flicks, a shot at 2–6 s or inside 1.7 m, turbo on a third of them). Table:
+`scripts/probes/ai-defender/defense-table.mjs` (`--selftest`; cam-impact/stops.mjs's stop and contest counts, copied verbatim, plus the
+points and the recovery reads). A stop = his strip or his block (cam-impact's definition); charges are counted beside it.
+
+| Read | Before (base) | After (lane, final build) | Bar |
+|---|---|---|---|
+| **PRO, 5 seeds (7, 11, 13, 17, 23)** | 56 possessions | 57 possessions | |
+| Stops per 10 of my possessions (strips + blocks) | **0.89** (5 strips) | **1.40** (4 strips, 4 blocks); pooled over the lane's three PRO runs (173 possessions): **1.62** | 1–4 |
+| His blocks / my releases | **0 / 56** | **4 / 49** (173-possession pool: 12 / 143) | up from cam-impact's 1 / 36 |
+| Releases WIDE OPEN (contest 0.00) after a move beat him / releases after a beat | **11 / 22** | **5 / 22** (pool: 14 / 68) | down (the audit's 7 / 11) |
+| My points per possession (the first shot; free throws not counted) | **1.00** | **0.84** (pool 0.82) | the player still scores |
+| Charges drawn | 2 | 2 | |
+| Recovery paths run (cut-off / trail) · chase-down jumps · habit reads | 0 · 0 · 0 | 18 / 37 · 4 · 3 | |
+| **ELITE, seeds 7, 11** | 24 possessions | 24 | |
+| Stops per 10 · blocks / releases · open after a beat · points per possession | 1.25 · 1 / 23 · 4 / 10 · 0.75 | 1.67 · 2 / 20 · 2 / 10 · 0.92 | |
+| **ROOKIE, seeds 7, 11** (the group is off at ROOKIE) | 0.91 · 1 / 22 · 4 / 11 · 1.09 | 0.43 · 0 / 22 · 4 / 12 · 1.13 (seed 11 log-identical to the base; seed 7 run-to-run variance) | as before |
+| ROOKIE with the group ON (why it ships off) | — | 3.33 · 5 / 22 · 3 / 9 · 0.83 | |
+| **The habit** (a bot that only flicks left, seed 7) | ELITE: 4 ankle breaks in 17 moves, no read | ELITE: 3 reads (`side:left`, lean 0.75) from his 4th move on, no ankle break after them; PRO: 0 reads in 15 moves on this sample (at most 35 %) | a repeat is read |
+
+(For reference, cam-impact measured 0.79 stops per 10 and 1 block in 36 on its own build `1c4f17dd`, four seeds, 38 possessions.)
+
+The final build is the lane after merging `origin/lane/finish-release` at `ee8f3662` (art-p1's players and the CI timeout; no gameplay
+file); the base bundle is `caf2490b`. Read with care: the rig is no longer frame-identical between two runs of the SAME bundle (two base 3v3 runs of seed 7 split at frame 8, on
+the order of the crowd's first lines), so a seed's run is one sample, not a replay; the pooled rows are what to read.
+
+- **3v3**: no 3v3 code reads any of it (scan test). The rig cannot show frame identity any more (base vs base differs as much as base vs
+  lane), so the check is the code path plus the three 3v3 runs' shape (8 possessions each, the same kinds of plays).
+- **The player's own move set, unchanged**: move-feel's jog / sprint / cut / reverse with the rival stood off (`QS=dummy=1`), base vs lane:
+  every number identical (start 3 frames, 90 % pace 233 / 317 / 217 / 217 ms, stops 100 ms / 0.13 m and 150 ms / 0.29 m, slide and pops the
+  same). The `input` tests (live rival): every press still answers in 1 frame (meter, body, the 8 flicks standing and jogging 8 / 8 at 17 ms);
+  the run-up pace reads move with where the rival now stands.
+- Pictures (not committed): `scratchpad/ai-defender/chase-down-strip.jpg` (a shook rival recovers from 2.2 m back to a hand up at 1.1 m,
+  contest 0.77), `contact-block-strip.jpg` (after SHOOK HIM, his chase-down jump meets a layup: `geo HIT gap 0.00`; the probe forced his
+  choice to jump with the dev seam `luck(0.3)`, the hit is geometry).
+- Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
+  the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.

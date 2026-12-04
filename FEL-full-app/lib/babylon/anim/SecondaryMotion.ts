@@ -42,6 +42,8 @@ export interface SecondaryMotionHandle {
   setLookTarget(fn: (() => Vector3 | null) | null): void;
   /** 0..1 how busy the body is; scales breathing and weight shift down. */
   setActivity(fn: (() => number) | null): void;
+  /** art-p1: the point the head is told to watch this frame (null = none) — the eyes follow it (creator/eyes/eyeLife.ts). */
+  lookAt(): Vector3 | null;
   /** For probes: current breath phase 0..1 and applied look yaw in radians. */
   readonly debug: { breath: number; lookYaw: number; lookPitch: number };
 }
@@ -90,6 +92,7 @@ export function mountSecondaryMotion(scene: Scene, skeleton: Skeleton, opts: Sec
   const noop: SecondaryMotionHandle = {
     dispose() { /* nothing mounted */ }, debug,
     setLookTarget(fn) { lookTarget = fn; }, setActivity(fn) { activity = fn; },
+    lookAt: () => lookTarget?.() ?? null,
   };
   if (intensity <= 0 || (!chest && !hips && !head)) return noop;
   let t = Math.random() * 10;   // desync crowd members / opponents from the hero
@@ -165,6 +168,7 @@ export function mountSecondaryMotion(scene: Scene, skeleton: Skeleton, opts: Sec
     debug,
     setLookTarget(fn) { lookTarget = fn; },
     setActivity(fn) { activity = fn; },
+    lookAt: () => lookTarget?.() ?? null,
     dispose() { scene.onAfterAnimationsObservable.remove(obs); },
   };
 }

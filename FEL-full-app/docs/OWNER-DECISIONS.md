@@ -1101,6 +1101,39 @@ block's "the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then" for 
   Venice's story card button says "Play Open Run"; the Play tab's door keeps its plain label "Story". The Battle Royale's spell scrolls
   say the court word ("Timeout Scroll") but keep their `[PLACEHOLDER]` mark, since "Scroll" is not named.
 
+## owner 2026-12-04: art phase 1 (players in-engine)
+
+Relayed by the coordinator with the lane brief: *"The models should be console grade"* — the bar is faces and skin, hair and cloth motion,
+lighting and materials, living environments; players first; full detail on desktop/TV, auto-scaled for phones; the top commercial basketball
+sim as a look benchmark only. Owner decisions of 2026-12-04 applied here: **the ink outline on faces in the sports modes is OFF on heads,
+behind a switch** (`art.inkHeadOff`; 0 brings it back); Grok's art-agent output is the owner's to ship (no new art arrives in this phase).
+
+Built on `lane/art-p1` (docs/PLAN-ART-10PHASE.md phase 1; the switches and numbers are in docs/FEEL-PANEL.md "art-p1, 2026-12-04"). Six
+switches in the feel panel's "Art · players" group, **five shipped ON** per the owner's direction, each at 0 = the look before:
+- **Skin** (`art.skinScatter`): real subsurface scattering (screen-space, the pre-pass renderer) on desktop and TV; phones keep today's
+  translucency. The sweat and the detail normal are unchanged. **Shipped OFF, against the direction to ship ON — flagged for the owner:**
+  on the test rig the pre-pass cost the desktop its 4× MSAA (stair-stepped brows, hairline and silhouettes) and +32 MB of targets at
+  720p. Built and testable with `?art.skinScatter=1` (FXAA runs while it is on but did not cure the stepped brows on the rig); the owner flips
+  it after a look on a real screen.
+- **Eyes** (`art.eyeLife`, every tier): wet clear-coat, a catch-light, a lid shadow on the eyeball (the "dark slits" of the audit are gone in
+  the close-ups), and eyes that follow the ball (what the head watches), with small glances otherwise.
+- **Hair** (`art.hairFlow`, desktop/TV): an anisotropic highlight across the strands, steered by a generated flow map, on the Creator's
+  hair and the hair cards.
+- **Brows and lashes on the hero** (`art.heroBrows`, desktop/TV): the rivals' brow shape bound to the kit body's face (it follows the face
+  morphs) and upper lashes from the lid margin.
+- **The rival's floating headband** (`art.rivalFit`): fitted as an oval on the head's own skin. **The faceted rival tee is not a normals
+  fix** (its normals measure smooth; the facets are its 720 triangles): left for art phase 2/4.
+- **The ink off the head** in the sports modes (`art.inkHeadOff`); the party modes keep the anime line.
+
+Defaults taken (reversible, flagged): every switch ON but the scatter (above); the skin profile 1.8/0.7/0.4 mm; the eye catch-light, lid-shadow and gaze limits;
+the hair anisotropy and roughness; the brows' fixed near-black brown (not the hair colour); the headband's 7.2 cm under the crown, 7 mm
+off the skin and 1.6 cm thick. Every one is an `assumption:` on the look; the owner's eye is the judge. Phones get the eyes, the ink and
+the headband only; brows, hair flow and scattering are desktop/TV (the phone rows have no room for two more parts per body, and the
+pre-pass is a full-screen cost).
+Phone rows re-measured with the switches on (docs/FEEL-PANEL.md "art-p1"): 1v1, 3v3 and the Dunk unchanged and inside; **3-Point's sideways
+active meshes are over its row (93) with the switches off too** (113 at base 64c4cd3b; 107 with them on) — a finding for the owner, whose
+fix is phase1-finish's 3-Point trim.
+
 ## owner 2026-12-04: art phase 2, the pipeline (KTX2, meshoptimizer, auto-LOD)
 
 Chat, relayed by the coordinator (lane/art-pipeline, art plan phase 2, `docs/PLAN-ART-10PHASE.md`). These answer the art plan's owner
@@ -1159,3 +1192,80 @@ Waiting for the owner:
 2. **The phone options** (light, varnish, glass at 2): every phone row holds with all three on (measured), but the phone capture does not
    run and the varnish's GPU cost is not measurable here; recommended: leave at 1 until a real-phone check.
 3. Found, not changed: the Dunk's live particles read 13 against the row's 12 with every art knob off (lane phase1-close's).
+
+## 2026-12-04: phase 1 close (lane/phase1-close)
+
+Phase 1 of `docs/PLAN-FINISH-10PHASE.md`, "Basketball: smooth on phones", taken as far as the rig can take it. Coordinator brief, 2026-12-04:
+the particles phase1-finish left open, 3 runs a side for all four hoops rows, the Dunk's scene guard, and this report. No tuned feel
+number, budget, dependency or deploy file changed. Details and pictures: `docs/FEEL-PANEL.md` "phase1-close".
+
+- **The Dunk's particles (12–14 against 12): fixed, 0 px changed.** They were the preload's shader-warm bursts, fired 60 m under the court
+  and left to live up to 1.4 s. They are now cleared at the end of the frame that drew them (`perf.dunkWarmClear` 1, new; 0 = as before).
+  In the same frozen frame, drawn vs left out: 0 px changed in 4 of 4 frames, upright and sideways. After: 4 particles in every run.
+- **3-Point's particles (18 against 0): a real effect and a stale limit.** The 18 is the net splash on a make (1,513 px on the frozen
+  sideways frame), and a hot hand adds the ball trail (19 live). It shows whenever a make lands in the 6-second window: 4 of this lane's
+  6 runs. Not capped (anything that caps it changes what the player sees) and not raised. **Waiting on the owner** (card item 1 below).
+- **The Dunk has a scene guard** (`scripts/hoops-phone-budget-tests.ts` `SCENES.dunk`, its own "as before" controls, mutation-checked).
+- **Rows re-measured, 3 runs upright + 3 sideways each, as shipped** (worst of the six; draws / meshes / bodies / texture MB / particles):
+  onevone 107 / 57 / 4 / 130 / 0, threevthree 206 / 84 / 8 / 166 / 0, dunk 131 / 76 / 7 / 201 / 4, threepoint 243 / 103 / 8 / 160 / 18.
+  Written as measured: all but five. threepoint particles 18 is over its 0. onevone 107 draws, 57 meshes and 130 MB, and dunk 131 draws, are so
+  far under their budgets that the table's rule (budget ≤ measured × 1.2 + slack) fails if written without lowering the budget. They keep
+  their older readings (onevone 168 / 69 / 214, dunk 144, threepoint particles 0) and wait on the owner (card item 2).
+
+**Phase 1's done line, per mode** (budget in brackets; 6 runs each, 3 upright + 3 sideways, all inside unless marked):
+
+| Mode | Draws | Active meshes | Bodies | Texture MB | Particles | Rows real (no older number) |
+|---|---|---|---|---|---|---|
+| 1v1 | 107 (202) pass | 57 (83) pass | 4 (5) pass | 130 (256) pass | 0 (12) pass | **fail**: 3 older readings kept (card item 2) |
+| 3v3 | 206 (208) pass | 84 (98) pass | 8 (10) pass | 166 (174) pass | 0 (12) pass | pass |
+| Dunk | 131 (173) pass | 76 (81) pass | 7 (9) pass | 201 (220) pass | 4 (12) pass | **fail**: 1 older reading kept (card item 2) |
+| 3-Point | 243 (264) pass | 103 (103) pass | 8 (10) pass | 160 (173) pass | **18 (0) fail**, 4 of 6 runs | **fail**: particles not written (card item 1) |
+
+- No budget raised: pass. No visible change from a trim: pass (0 px). The Dunk scene guard: pass.
+- Not measured by this lane, still open on the done line: the owner's phone PERF report for each mode (`docs/PERF-TAB-OWNER-STEPS.md`; the
+  owner's), the rig's JS-per-frame p95 and first-4-s worst frame, 3-Point's press-to-shot latency, and the READY load times.
+- **Phase 1 is not done** until the two card items below are answered and the phone reports are in.
+
+**For the owner's card** (both reversible; the lane took neither):
+1. **3-Point's particle limit is 0, and a make's net splash is 18.** (a) **Raise to measured**: the `threepoint` particles budget 0 → 18
+   (the precedent's no-headroom raise; a perfect or money make adds 20 sparks and a hot hand the trail, so a longer window reads more), or
+   (b) **trim the effect**: give 3-Point a phone ceiling like the Dunk's 8 (`ParticleBudget.PHONE_MODE_CEILING`), which cuts the splash to 8
+   or fewer particles on phones. That is a visible change at the rim on every make. Recommended: (a). Pictures: lane scratch
+   `phase1-close/evidence/threepoint-landscape-7.45s-net-splash-zoom.jpg` and `threepoint-landscape-*-particles-sbs.jpg`.
+2. **Four budgets are looser than the table allows for today's numbers.** 1v1 draws 202 / meshes 83 / texture 256 MB and the Dunk's draws
+   173 were set when those modes cost more (1v1 168 / 69 / 214 MB, Dunk 144). (a) **Lower them to the measurement + 20 %**: 1v1 129 draws / 69 meshes
+   / 156 MB, Dunk 158 draws (a tighter guard; nothing on screen changes), or (b) **keep them** and the older readings stay in the rows.
+   Recommended: (a), so a regression is caught at today's cost, not at last month's.
+
+`assumption:` (flagged) the Dunk guard models the player and the rival dunker as the bodies in frame and counts the five rail onlookers
+for textures only (their draws and meshes are in the measured base), from the sideways scene census.
+
+Checked again on the merged release (ee8f3662, after art-p1 and art-pipeline; one run per mode and orientation): every number at or below the
+3-run worst above (1v1 95 / 51, 3v3 184 / 71, Dunk 129 / 76, 3-Point 241 / 103 sideways; draws / meshes). art-p1's head ink made 1v1 and 3v3
+cheaper, so card item 2 would also cover 3v3's active-mesh budget (98, against 71 measured) if the owner picks (a).
+
+## owner 2026-12-04: the 1v1 rival who defends (lane/ai-defender)
+
+The owner's "Start the next jobs" (2026-12-04), and the card item **"1v1: a rival who actually defends"**, recommended **"Build it now"**.
+`assumption:` that go covers this item (it was on the card the go answered); flagged here so it can be overturned. The bar stays the
+owner's: "The next deploy basketball wise should compete against 2k" (a feel benchmark only; nothing copied).
+
+What was built, every piece behind a new knob whose 0 is the rival before (group "Hoops · AI defender"; numbers in FEEL-PANEL
+"ai-defender"), shipped **ON** because the measured targets were met at PRO:
+- **A beaten man recovers** (`hoops.aiRecoverOn` 1, `aiRecoverBurstX` 1.3, `aiRecoverLeadSec` 0.35): he sprints a recovery path on his
+  own legs, cutting you off on your line to the rim if he can still get there first, else trailing at your hip for the chase-down.
+- **He reads the shot late and chases down layups** (`hoops.aiChaseJumpOn` 1, `aiChaseMinLeadSec` 0.12): a man shook at your gather
+  gets his hand up once he is back in reach, and on a layup with time left he can jump at it from behind. The block is still his hand on
+  the ball.
+- **His block jump leans toward the ball** (`hoops.aiBlockLeanM` 0.25 m), at your jumper / finish release only.
+- **Cut-off angles on a drive** (`hoops.aiCutoffLeadSec` 0.2 s).
+- **He reads your favourite side** (`hoops.aiHabitReadOn` 1): ROOKIE never, PRO at most 35 % of the time, ELITE 75 %.
+
+Decisions taken on the standing rule (reversible, flagged):
+- **ROOKIE stays the rival before** (`hoops.aiRecoverRookie` 0), the audit's recommendation. Measured with the group on at ROOKIE, the
+  rookie stopped 3.3 possessions in 10 and blocked 5 shots in 22, more than ELITE.
+- **No tuned number changed.** The rival's run and sprint speeds, his block-jump choice (0.45), the reaction delays, the bump strip, the
+  contest model and the block geometry are as they were. The new recovery burst is a new number (×1.3, only while he recovers): flagged.
+- The player's points per possession fall at PRO (see FEEL-PANEL), which is the intent; the owner judges the feel on the phone.
+- `assumption:` the habit is the SIDE a move goes (left / right), not the move's name: the same flick throws a hesi, an in-and-out or a
+  between-the-legs by the ball hand, so "the same move" to a player is the same way.
