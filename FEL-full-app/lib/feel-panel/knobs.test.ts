@@ -98,6 +98,8 @@ import * as ARENA from '@/lib/babylon/arena/arenaConfig';   // lane/physics-aren
 import { ARENA_XP_ON } from '@/lib/sessions/arenaScore';   // lane/physics-arena: the XP switch is the server's
 import { HUB_MIDGROUND_V1 } from '@/lib/adventure/venice/midground';   // lane/depth-world
 import { ZONE_HAZE } from '@/lib/adventure/zoneHaze';   // lane/depth-world
+import * as BIGPLAY from '@/lib/babylon/core/bigPlay';   // lane/cam-impact
+import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/cam-impact
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -516,6 +518,16 @@ describe('the feel knob catalogue', () => {
     expect(def('look.bodyFormLight')).toBe(BODY_FORM_LIGHT);
     expect(def('look.venueProbeTiers')).toBe(VENUE_PROBE_TIERS); expect(def('look.glossyCourtOnes')).toBe(GLOSSY_COURT_ONES);
     expect(def('look.phoneSkySoft')).toBe(PHONE_SKY_SOFT); expect(def('look.desktopPcss')).toBe(DESKTOP_PCSS);
+    // lane/cam-impact (owner card 2026-12-03): the upright preset ships OFF (side by side); slow-mo, the buzz, the punch and the kickoff ON
+    expect(def('hoops.highCamUprightPreset')).toBe(HSC.HIGH_CAM_UPRIGHT_PRESET); expect(HSC.HIGH_CAM_UPRIGHT_PRESET).toBe(0);
+    expect(def('hoops.highCamUprightDistM')).toBe(HSC.HIGH_CAM_UPRIGHT_DIST_M); expect(def('hoops.highCamUprightHeightM')).toBe(HSC.HIGH_CAM_UPRIGHT_HEIGHT_M);
+    expect(def('hoops.highCamUprightSideDeg')).toBe(HSC.HIGH_CAM_UPRIGHT_SIDE_DEG); expect(def('hoops.highCamUprightLift')).toBe(HSC.HIGH_CAM_UPRIGHT_LIFT); expect(def('hoops.highCamPunchBoost')).toBe(HSC.HIGH_CAM_PUNCH_BOOST);
+    expect(HSC.HIGH_CAM_PUNCH).toBe(0.25);   // the share every other high view keeps; the boost is 1v1's
+    expect(def('hoops.kickoffCamClean')).toBe(HSC.KICKOFF_CAM_CLEAN); expect(HSC.KICKOFF_CAM_CLEAN).toBe(2);
+    expect(def('hoops.bigPlaySlowMo')).toBe(BIGPLAY.BIG_PLAY_SLOW_MO); expect(BIGPLAY.BIG_PLAY_SLOW_MO).toBe(1);
+    expect(def('hoops.bigPlaySlowSec')).toBe(BIGPLAY.BIG_PLAY_SLOW_SEC); expect(def('hoops.bigPlaySlowScale')).toBe(BIGPLAY.BIG_PLAY_SLOW_SCALE);
+    expect(def('hoops.bigPlayBuzz')).toBe(BIGPLAY.BIG_PLAY_BUZZ); expect(BIGPLAY.BIG_PLAY_BUZZ).toBe(1);
+    expect(def('perf.hoopsShaderWarm')).toBe(HOOPS_SHADER_WARM); expect(HOOPS_SHADER_WARM).toBe(1);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

@@ -257,6 +257,9 @@ import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJum
 import { closingSpeed } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
 import { shotReport } from '../hoops/shotReport';   // PASS-1: one shot report — every release site's contest read goes through it
 import { skillShotOn, aiSharedShotOn, greenScaleFor, moveReadOn, readTheMan, manReadFrom, pressFloored, gatherCloseoutOn, isJumpShot, type ManRead } from '../hoops/rulebook';   // hoops-p09: one rulebook (shots, moves, the closeout, the press floor)
+import { bigPlay, resetBigPlays, type BigPlayKind } from '../core/bigPlay';   // lane/cam-impact: slow-mo + a phone buzz on the biggest plays (hoops.bigPlaySlowMo)
+import { slowScale } from '../core/gameFeel';   // lane/cam-impact: the big play's slow beat reaches the dunk flights' real-time clock too
+import { warmCourtShaders } from '../hoops/shaderWarm';   // lane/cam-impact: the court's shaders compiled at load, not mid-play (perf.hoopsShaderWarm)
 import { heroSkillVerdict, rimFromRelease, aiRelease, missShapeFor } from '../core/SharedShot';   // hoops-p09: one shot model for every shooter
 import { rivalChaseTarget, ChaseAround } from '../hoops/boardChase';   // hoops-play: the 1v1 rival goes and gets a loose ball (3v3's rule)   // (+ improve-hoops-2 4b: round a body in his line)
 import { makeBeatHoldsShot, spinCutNow } from '../hoops/oneRule';   // lane/improve-hoops-2 phase 4: the make beat holds the shot; the spin's shot rule
@@ -744,6 +747,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     _highPlay.x = (a.x + b.x) / 2; _highPlay.z = (a.z + b.z) / 2;
     return _highOut;
   };
+  /** lane/cam-impact: a big play (core/bigPlay: the slow beat, the phone buzz). Not in online play: the other page's player cannot end
+   *  the beat with a press of his own, so a shared game never slows on one side's say. */
+  const bigPlayHere = (ctx: ModeContext, kind: BigPlayKind): void => { if (!net) bigPlay(ctx, kind); };
   const _driveV = new Vector3(), _driveBack = new Vector3();
   const _foeVel = new Vector3(), _toMe = new Vector3(), _past = new Vector3(), _look = new Vector3(), _head = new Vector3();
   /** The point the world shot meter hangs beside: 1.72 m over a root (a kept vector — ShotMeter3D copies it). */
@@ -1102,6 +1108,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     },
 
     async load(ctx: ModeContext) {
+      resetBigPlays();   // lane/cam-impact
       // ONE BUS PER MOUNT, OWNED BY THE HARNESS. This mode built its own, which worked and was
       // INAUDIBLE: the crowd swell and the tier sting are bound to the harness's bus, and there was
       // exactly one onTierChange subscriber in the game. Same reports, same weights, now heard.
@@ -1287,6 +1294,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       assertSpawned(ctx.scene, { hero: me.root, minWorldMeshes: 6, modeId: 'onevone' });
       lm.mark('rigs');
       resetPositions();
+      { const w = await warmCourtShaders(ctx.scene); if (w) { lm.mark('warm'); console.info(`[1V1-LOAD] shader warm: ${w.meshes} meshes, ${w.ready ? 'all ready' : 'capped'}`); } }   // lane/cam-impact
       putHud(ctx, { score: myScore, foeScore, target: TARGET_SCORE, momentum: 0, turbo: 100, winBy2: winCond.winBy2, shotPips: '' });   // IMPROVE (2026-10-06) #3 #10 #11
       // dev probes (ONEVONE-DEFENSE-LOGIC): the possession machine, readable without the HUD
       if (process.env.NODE_ENV === 'development') {
@@ -1379,7 +1387,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       tickClock(ctx, dt);
       // IMPROVE (2026-10-06) #5: the dunk flights, on real ms since the last update (a pause is a gap: one frame of dt, not a landing)
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;
-        const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000);
+        const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000) * slowScale(nowMs);   // lane/cam-impact: 1 unless a big play's slow beat runs
         meFlightTick?.(stepMs); foeFlightTick?.(stepMs); }
       if (ended) return;
       micTick(ctx);
@@ -3042,6 +3050,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           ctx.juice.hitStop(60); ctx.juice.shake(0.12, 140); ctx.feel?.impact?.(0.5); EffectsKit.burst(ctx.scene, at, 'sparks');
           SoundKit.play('impact', { pitch: 0.7, volume: 0.7 }); SoundKit.play('crowdGroan', { volume: 0.6 });
           bannerFlash(ctx, 'MET AT THE RIM — REJECTED!', 1000);
+          bigPlayHere(ctx, 'rimBlock');   // lane/cam-impact
           console.info(`[1V1-DEF] rim protector swat at k ${k.toFixed(2)} dist ${dist.toFixed(2)}`);
         } else {
           console.info(`[1V1-DEF] rim protector beaten at k ${k.toFixed(2)} dist ${dist.toFixed(2)}`);
@@ -3077,6 +3086,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           SoundKit.play('impact', { pitch: 0.7, volume: 0.6 }); SoundKit.play('crowdGroan', { volume: 0.5 });
           ctx.feel?.impact?.(0.5); ctx.juice.shake(0.1, 120);
           foeAnimTree.beat('bball_block_reach', { fadeSec: 0.06 });
+          bigPlayHere(ctx, 'rimBlock');   // lane/cam-impact: my dunk swatted at the body under the rim
           console.info(`[1V1-DEF] ai swat at the bump chance ${swatChance.toFixed(2)}`);
         } else driveBump(ctx, c, made && kind === 'poster', (1 - k) * flightTotal > 320);
       }
@@ -3096,7 +3106,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // clanks off the front (it used to let go on the feet-down frame, from a hand at hip height, and float there)
         resolved = true; released = true;
         const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
-        if (made) dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' };
+        if (made) { dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' }; if (kind === 'poster') bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: the flush on a body is a big play
         else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         hangLeft = hangWanted(made, kind, showtimeJudge, picked.flashy);   // DUNK-FANATIC
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush / a trick already stamped its own verdict — end() keeps the first)
@@ -3744,6 +3754,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       ctx.feel?.impact?.(0.55);
       ctx.juice.shake(0.09, 140);
       bannerFlash(ctx, 'ANKLES — HE IS DOWN!', 1100);
+      bigPlayHere(ctx, 'ankles');   // lane/cam-impact: the ankle-breaker that drops him
       micAnkles('down');   // THE MIC
       console.info(`[1V1-HANDLE] HARD ankle break, chain ${chain.length} handle ${handle}`);
     } else {
@@ -4298,6 +4309,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         EffectsKit.burst(ctx.scene, at, 'sparks');
         ctx.setHud({ momentum });
         bannerFlash(ctx, 'REJECTED AT THE RIM!', 1000);
+        bigPlayHere(ctx, 'rimBlock');   // lane/cam-impact
         micSay({ moment: 'game.block', priority: 3, side: 0.5, crowd: { moment: 'crowd.erupt', n: 2 } });   // THE MIC: a dunk sent back at the rim
         foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06, holdEnd: true }); ctx.camDirector.pulse(0.8, 0.5);   // DUNK-FANATIC: he takes the hit in the air
         console.info(`[1V1-DEF] swat at k ${k.toFixed(2)} jumpAge ${myJumpAge.toFixed(2)}`);
@@ -4315,7 +4327,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (!resolved && !swatted && k >= DRIVE_DUNK.resolveK) {
         resolved = true;
         const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
-        if (made) dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' };
+        if (made) { dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' }; if (inLane) bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: his poster on me is one too
         else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
       }
       if (k < 1) return;

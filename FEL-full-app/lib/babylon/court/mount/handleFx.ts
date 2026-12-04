@@ -16,6 +16,7 @@ import type { MomentumEvent } from '../../core/MomentumBus';
 import type { CarryMoveState } from '../../anim/ballCarry';
 import { SoundKit } from '../../audio/SoundKit';
 import { motionPolicy } from '../../../a11y/reducedMotion';
+import { phoneBuzz, BUZZ } from '../../core/bigPlay';   // lane/cam-impact: the handle cues buzz a PHONE too (hoops.bigPlayBuzz; pad-only before)
 
 /** TUNED (new, 2026-10-20): first guesses for the owner's ear and hands. */
 export const HANDLE_FX = {
@@ -189,13 +190,13 @@ export interface HandleFxOpts {
 }
 export interface HandleFx {
   /** What fired, for probes (the rig reads `scene.metadata.felHandleFx`). */
-  readonly counts: Record<HandleFxCue['kind'], number> & { punch: number; rumble: number };
+  readonly counts: Record<HandleFxCue['kind'], number> & { punch: number; rumble: number; phone: number };
   dispose(): void;
 }
 
 export function mountHandleFx(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'camDirector'>, o: HandleFxOpts): HandleFx {
   const watch = new HandleFxWatch();
-  const counts = { plant: 0, catch: 0, ankles: 0, punch: 0, rumble: 0 };
+  const counts = { plant: 0, catch: 0, ankles: 0, punch: 0, rumble: 0, phone: 0 };
   const offReport = ctx.momentum?.onReport?.((e: MomentumEvent) => { if (e.kind === 'ankle_break') watch.ankles(); }) ?? (() => {});
   const play = (c: HandleFxCue): void => {
     counts[c.kind]++;
@@ -205,8 +206,10 @@ export function mountHandleFx(ctx: Pick<ModeContext, 'scene' | 'momentum' | 'cam
     } else if (c.kind === 'catch') {
       playSlap();
       const r = HANDLE_FX.rumbleCatch; counts.rumble += padRumble(r.strong, r.weak, r.ms);
+      if (phoneBuzz(BUZZ.catch) === 'buzz') counts.phone++;   // (no visual fallback: the slap is the cue)
     } else {
       const r = HANDLE_FX.rumbleAnkles; counts.rumble += padRumble(r.strong, r.weak, r.ms);
+      if (phoneBuzz(BUZZ.ankles) === 'buzz') counts.phone++;   // (no visual fallback: the punch, the "ooh" and the banner are the cue)
       if (!motionPolicy().reduced) { ctx.camDirector?.pulse(HANDLE_FX.punch.strength, HANDLE_FX.punch.sec); counts.punch++; }
       playOoh();
     }
