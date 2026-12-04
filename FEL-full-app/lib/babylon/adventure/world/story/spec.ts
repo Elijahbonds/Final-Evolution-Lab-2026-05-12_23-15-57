@@ -33,7 +33,7 @@ export interface EncounterSpec {
 /** A hub gate (StoryHub.WorldGate's shape, in plain numbers): where it stands and where it leads. */
 export interface StoryGateSpec {
   id: string;
-  /** `[PLACEHOLDER] …` */
+  /** `[PLACEHOLDER] …`, or the owner's name (story/names.ts). */
   label: string;
   pos: Vec3;
   radius: number;
@@ -47,7 +47,7 @@ export interface StoryGateSpec {
 
 export interface StoryWorldSpec {
   id: string;
-  /** `[PLACEHOLDER] …` */
+  /** `[PLACEHOLDER] …`, or the owner's name (story/names.ts). */
   title: string;
   pieces: GroundPiece[];
   rails: RailSegment[];

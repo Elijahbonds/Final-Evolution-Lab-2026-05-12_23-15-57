@@ -1,7 +1,8 @@
 // lane/story (2026-11-21; docs/STORY-FINISH-PLAN.md): where the player is in the story (the start screen's START / CONTINUE / EXPLORE)
 // and what a chapter's end card says. Played, not assumed: the chapter is run headless to its end, and from EVERY step it saved on
 // the way, the save is written to a device store, read back as a reload would, and the chapter is played on from it to its end —
-// the save-and-continue proof. The end card's words are data and stay [DRAFT] until the owner writes them.
+// the save-and-continue proof. The end card's words are data: [DRAFT] until the owner approves them, and Chapter 1's were approved as
+// drafted (owner 2026-12-03, card v14), so they ship with no mark. The [DRAFT] rule's mutation checks run on a placeholder copy.
 import { describe, expect, it } from 'vitest';
 import { emptyAdventureSave, type AdventureSave } from '../contracts';
 import { loadAdventureSave, storeAdventureSave, type SaveStorage } from '../save';
@@ -14,9 +15,22 @@ import { DRAFT_PREFIX, validateChapter, validateStoryIndex, type StoryChapter, t
 import { runPlaythrough } from './playthrough';
 import { bare, chapterEnding, progressLine, SHUT_GATE_LINE, STORY_SHUT_GATE_LINE, storyProgress } from './progress';
 import { partnerFromPick } from './party';
+import { OWNER_CARD_V14 } from './names';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const ch1 = chapterById('ch01')!;
+/** Chapter 1 and the index as they were before the card: placeholders, with [DRAFT] words. */
+const placeholderCh1 = (): StoryChapter => {
+  const p = clone(ch1); p.placeholder = true; p.title = `[PLACEHOLDER] ${ch1.title}`; delete p.approved;
+  p.ending = { recap: `${DRAFT_PREFIX} ${ch1.ending!.recap}` };
+  return p;
+};
+const placeholderIndex = (): StoryIndex => {
+  const ix = clone(STORY_INDEX); ix.placeholder = true; delete ix.approved;
+  ix.chapters = ix.chapters.map((e) => (e.id === 'ch01' ? { ...e, title: `[PLACEHOLDER] ${e.title}` } : e));
+  ix.ending = { title: `${DRAFT_PREFIX} ${STORY_INDEX.ending!.title}`, text: `${DRAFT_PREFIX} ${STORY_INDEX.ending!.text}` };
+  return ix;
+};
 const memory = (): SaveStorage & { map: Map<string, string> } => {
   const map = new Map<string, string>();
   return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); } };
@@ -26,8 +40,9 @@ const DEVICE = { device: true, server: false } as unknown as Parameters<typeof s
 describe('the start screen: START, CONTINUE, EXPLORE', () => {
   it('a fresh save STARTs Chapter 1', () => {
     const p = storyProgress(emptyAdventureSave(0));
-    expect(p).toMatchObject({ kind: 'start', chapterId: 'ch01', chapterNumber: 1, button: 'START', chaptersDone: 0, chaptersTotal: 1, placeholder: true });
+    expect(p).toMatchObject({ kind: 'start', chapterId: 'ch01', chapterNumber: 1, button: 'START', chaptersDone: 0, chaptersTotal: 1, placeholder: false });
     expect(p.chapterTitle).toBe(bare(ch1.title));
+    expect(p.chapterTitle).toBe('Chapter 1 — Where You Go, I Go');   // the owner's title (card v14)
     expect(p.chapterTitle).not.toMatch(/PLACEHOLDER/);
     expect(progressLine(p)).toBe('CHAPTER 1');
   });
@@ -40,12 +55,12 @@ describe('the start screen: START, CONTINUE, EXPLORE', () => {
     expect(progressLine(p)).toBe(`CHAPTER 1 · 8 OF ${ch1.beats.length} · Clear the camp`);
   });
 
-  it('every chapter played: EXPLORE THE HUB (the hub is free roam until the next chapter lands)', () => {
+  it('every chapter played: EXPLORE THE COURT (the hub, Crossroads Court, is free roam until the next chapter lands)', () => {
     const s = emptyAdventureSave(0);
     s.story.chapterId = 'ch01'; s.story.beatId = null; s.story.flags[chapterDoneFlag('ch01')] = true;
     const p = storyProgress(s);
-    expect(p).toMatchObject({ kind: 'explore', chapterId: null, button: 'EXPLORE THE HUB', chaptersDone: 1, chaptersTotal: 1 });
-    expect(progressLine(p)).toMatch(/ALL 1 CHAPTER PLAYED/);
+    expect(p).toMatchObject({ kind: 'explore', chapterId: null, button: 'EXPLORE THE COURT', chaptersDone: 1, chaptersTotal: 1 });
+    expect(progressLine(p)).toBe('ALL 1 CHAPTER PLAYED · CROSSROADS COURT IS YOURS TO EXPLORE');
   });
 
   it('with a second chapter in the index, a finished first chapter STARTs the second, and its end card names it (no rule edit)', () => {
@@ -82,8 +97,9 @@ describe('Chapter 1 played to the end: its end card, and CONTINUE from every ste
     expect(e.next).toBeNull();                        // the index has no chapter after ch01 yet
     expect(e.continued?.title).toBe('To be continued');
     expect(e.continued?.text.length).toBeGreaterThan(10);
-    expect(e.recap).toBeTruthy();
-    expect(e.draft).toBe(true);                       // the owner has not written these words yet
+    expect(e.recap).toBe(ch1.ending!.recap);
+    expect(e.draft).toBe(false);                      // the owner approved these words (card v14)
+    expect(e.chapterTitle).toBe('Chapter 1 — Where You Go, I Go');
     expect(`${e.recap} ${e.continued?.title} ${e.continued?.text} ${e.chapterTitle}`).not.toMatch(/\[(DRAFT|PLACEHOLDER)\]/);
     // a returning player is told the chapters are played
     expect(storyProgress(end).kind).toBe('explore');
@@ -125,7 +141,7 @@ describe('Chapter 1 played to the end: its end card, and CONTINUE from every ste
   });
 });
 
-describe('the end card\'s words are data, and stay [DRAFT] until the owner writes them', () => {
+describe('the end card\'s words are data: [DRAFT] until the owner approves them (Chapter 1\'s are approved, card v14)', () => {
   const map = buildStoryMap();
   const worlds = new Map([...map.worlds.values()].map((w) => [w.id, {
     spawns: new Set(Object.keys(w.spawns)), encounters: new Set(w.encounters.map((e) => e.id)), gates: new Set(w.gates.map((g) => g.id)),
@@ -135,30 +151,46 @@ describe('the end card\'s words are data, and stay [DRAFT] until the owner write
     spells: new Set([...STARTER_SPELLS.map((x) => x.id), PARTNER_BOLT]),
   });
 
-  it('the shipped chapter and index carry their ending, marked [DRAFT]', () => {
+  it('the shipped chapter and index carry their ending, approved (card v14) and with no mark', () => {
     for (const c of storyChapters()) {
-      expect(c.ending?.recap.startsWith(DRAFT_PREFIX), c.id).toBe(true);
+      expect(c.approved, c.id).toBe(OWNER_CARD_V14);
+      expect(c.ending?.recap.startsWith(DRAFT_PREFIX), c.id).toBe(false);
       expect(validateChapter(c, ctx(c))).toEqual([]);
     }
-    expect(STORY_INDEX.ending?.title.startsWith(DRAFT_PREFIX)).toBe(true);
-    expect(STORY_INDEX.ending?.text.startsWith(DRAFT_PREFIX)).toBe(true);
+    expect(STORY_INDEX.approved).toBe(OWNER_CARD_V14);
+    expect(STORY_INDEX.ending?.title).toBe('To be continued');
+    expect(STORY_INDEX.ending?.text.startsWith(DRAFT_PREFIX)).toBe(false);
   });
 
   it('a placeholder chapter whose recap loses its [DRAFT] mark fails, as does an empty or overlong one (mutation checks)', () => {
-    const bad = clone(ch1); bad.ending = { recap: 'Written by nobody.' };
+    expect(validateChapter(placeholderCh1(), ctx(placeholderCh1()))).toEqual([]);
+    const bad = placeholderCh1(); bad.ending = { recap: 'Written by nobody.' };
     expect(validateChapter(bad, ctx(bad)).join('\n')).toMatch(/recap must start \[DRAFT\]/);
-    const empty = clone(ch1); empty.ending = { recap: ' ' };
+    const empty = placeholderCh1(); empty.ending = { recap: ' ' };
     expect(validateChapter(empty, ctx(empty)).join('\n')).toMatch(/no recap/);
-    const long = clone(ch1); long.ending = { recap: `${DRAFT_PREFIX} ${'x'.repeat(300)}` };
+    const long = placeholderCh1(); long.ending = { recap: `${DRAFT_PREFIX} ${'x'.repeat(300)}` };
     expect(validateChapter(long, ctx(long)).join('\n')).toMatch(/longer than 280/);
+    const longApproved = clone(ch1); longApproved.ending = { recap: 'x'.repeat(300) };
+    expect(validateChapter(longApproved, ctx(longApproved)).join('\n')).toMatch(/longer than 280/);
   });
 
   it('a placeholder index whose "to be continued" loses its [DRAFT] mark fails (mutation check)', () => {
     const chapters = new Map(storyChapters().map((c) => [c.id, c]));
     const ok = validateStoryIndex(STORY_INDEX, chapters, new Set(map.worlds.keys()));
     expect(ok).toEqual([]);
-    const ix = clone(STORY_INDEX); ix.ending = { title: 'To be continued', text: `${DRAFT_PREFIX} x` };
-    expect(validateStoryIndex(ix, chapters, new Set(map.worlds.keys())).join('\n')).toMatch(/ending title must start \[DRAFT\]/);
+    const pch = new Map([['ch01', placeholderCh1()]]);
+    expect(validateStoryIndex(placeholderIndex(), pch, new Set(map.worlds.keys()))).toEqual([]);
+    const ix = placeholderIndex(); ix.ending = { title: 'To be continued', text: `${DRAFT_PREFIX} x` };
+    expect(validateStoryIndex(ix, pch, new Set(map.worlds.keys())).join('\n')).toMatch(/ending title must start \[DRAFT\]/);
+  });
+
+  it('a placeholder chapter\'s end card still says DRAFT (the rule a Chapter 2 draft ships under)', () => {
+    const s = emptyAdventureSave(0); s.story.flags.fusionUnlocked = true; s.story.flags.flightUnlocked = true;
+    const ix = placeholderIndex();
+    const e = chapterEnding('ch01', s, ix, { '01-first-gate': placeholderCh1() })!;
+    expect(e.draft).toBe(true);
+    expect(e.recap).toBe(ch1.ending!.recap);                  // bare: the mark is a tag on screen, not words
+    expect(chapterEnding('ch01', s)!.draft).toBe(false);
   });
 
   it('a partner-less save still gets a card (no element: the plain bolt)', () => {

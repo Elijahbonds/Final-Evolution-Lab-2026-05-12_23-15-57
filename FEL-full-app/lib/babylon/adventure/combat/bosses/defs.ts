@@ -13,6 +13,7 @@
 import type { Element, Vec3 } from '../../contracts';
 import { MIN_TELL_SEC, type MonsterAttack, type SteeringPreset } from '../monsters/defs';
 import { HIT } from '../tuning';
+import { namedOrPlaceholder } from '../../story/names';
 
 /** A phase opener must read from across the arena. NEW [TUNE]. */
 export const BOSS_MIN_OPENER_TELL = 0.6;
@@ -98,7 +99,7 @@ export const PLACEHOLDER_BOSS: BossDef = {
 /** Authoring lint for a boss. Empty = valid. */
 export function validateBossDef(def: BossDef): string[] {
   const errs: string[] = [];
-  if (!def.name.startsWith('[PLACEHOLDER]')) errs.push(`${def.id}: name must stay [PLACEHOLDER]`);
+  if (!namedOrPlaceholder(def.name)) errs.push(`${def.id}: name must stay [PLACEHOLDER] until the owner names it (story/names.ts)`);
   if (!def.phases.length || def.phases[0].fromHp01 !== 1) errs.push(`${def.id}: the first phase must start at 1`);
   for (let i = 1; i < def.phases.length; i++) {
     const p = def.phases[i];
