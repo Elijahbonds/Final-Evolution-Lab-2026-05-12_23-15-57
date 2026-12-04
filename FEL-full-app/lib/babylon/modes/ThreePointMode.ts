@@ -105,7 +105,7 @@ import { BodyShot, THREE_BODY, meterTFor, BODY_SHOT_MAX_MS, HELD_ERR_MS, type Sh
 import { replaySkipOn } from '../core/replaySkip';   // hoops-flow (owner 2026-11-12): any press skips the replay (knob hoops.replaySkipOn)
 import { loadMarks } from '../core/loadMarks';   // lane/improve-hoops phase 3: the load's stages (logging only)
 import { markShadowMover } from '../scene/ShadowCache';   // trim-threepoint: the balls are drawn into the phone shadow map as movers, never baked
-import { mountThinGroup, mountThinLod, setThinLodTag, unmountThinLod } from '../scene/thinLodBatch';   // trim-threepoint: the racks, one active mesh a look
+import { mountThinGroup, mountThinJoin, mountThinLod, setThinLodTag, unmountThinLod } from '../scene/thinLodBatch';   // trim-threepoint: the racks, one active mesh a look
 import { feel } from '@/lib/feel-panel/feel';
 
 // ── TRIM-THREEPOINT (lane/trim-threepoint, 2026-12-03; owner: "3-Point is well over its phone limits when sideways" -> "Trim it back under
@@ -147,6 +147,45 @@ function batchRackBalls(scene: Scene): void {
   const sources = new Set<Mesh>();
   for (const row of rackBalls) for (const bm of row) for (const c of bm.getChildMeshes(false)) if (c.getClassName() === 'InstancedMesh') sources.add((c as InstancedMesh).sourceMesh);
   if (sources.size) mountThinLod(scene, [...sources], 'tp_rack_balls');
+}
+
+// ── PHASE1-FINISH (lane/phase1-finish, 2026-12-04; owner card v14: 3-Point sideways 113 active meshes against 93, "Do the two safe
+// cuts, then raise to the measured number"). The second cut: the set pieces that stand twice in the sideways view, alike in shape and
+// look, draw as one batch each (thinLodBatch: the same matrices, the same shader, the same pixels; held by the same-frame A/B,
+// scripts/probes/phase1-finish): the venue's two lamp posts (`lpost`, `lhead`: plain meshes, each lamp its own material of the same
+// values, so mountThinGroup with alikeMaterials) and the two boats on the water (sail_billboard_0 and _1: thin-instanced masters of
+// the same hull and mast, mountThinJoin; their sails differ and stay apart). The props land after the venue, so the mode looks for
+// them on its frames until they are there.
+// `perf.threePointSetBatch`: 1 = on (the phone tier, as perf.thinLodProps); 0 = as before.
+export const THREE_POINT_SET_BATCH = 1;
+const setBatchOn = (): boolean => feel('perf.threePointSetBatch', THREE_POINT_SET_BATCH) >= 0.5;
+/** The set batches' tags (the probes' A/B holds them off: scene.__felSetBatch3pt). */
+export const TP_SET_TAGS = ['tp_set_lamps', 'tp_set_boats'] as const;
+/** The lamps' parts (the venue spec's lamp: NexusWebScene 'lamp') and the boats' parts (the venice kit's sail_billboard_*). */
+const TP_LAMP_PARTS = ['lpost', 'lhead'] as const;
+const TP_BOAT_PARTS = ['sail_hull', 'sail_mast', 'sail_cloth'] as const;
+let setBatchTries = 0;
+const setBatchDone = new Set<string>();
+/** Once a second or so until every part is batched (or found unlike, or ~40 s pass): batch what has landed. */
+function trySetBatch(scene: Scene): void {
+  if (setBatchTries > 40 || setBatchDone.size >= TP_LAMP_PARTS.length + TP_BOAT_PARTS.length) return;
+  setBatchTries++;
+  const order = new Map<AbstractMesh, number>(); scene.meshes.forEach((m, i) => order.set(m, i));
+  const byOrder = (a: AbstractMesh, b: AbstractMesh) => order.get(a)! - order.get(b)!;
+  for (const name of TP_LAMP_PARTS) {
+    if (setBatchDone.has(name)) continue;
+    const ms = scene.meshes.filter((m) => m.name === name && m.getClassName() === 'Mesh' && !m.isDisposed()).sort(byOrder) as Mesh[];
+    if (ms.length < 2) continue;
+    mountThinGroup(scene, ms, 'tp_set_lamps', { alikeMaterials: true });
+    setBatchDone.add(name);   // batched, or found unlike (the copies keep drawing): either way, once
+  }
+  for (const name of TP_BOAT_PARTS) {
+    if (setBatchDone.has(name)) continue;
+    const ms = scene.meshes.filter((m) => m.name === name && m.getClassName() === 'Mesh' && !m.isDisposed() && (m as Mesh).hasThinInstances).sort(byOrder) as Mesh[];
+    if (ms.length < 2) continue;
+    mountThinJoin(scene, ms, 'tp_set_boats');
+    setBatchDone.add(name);
+  }
 }
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
@@ -1619,6 +1658,12 @@ export const ThreePointMode: ModeDefinition = {
       set(on: boolean) { for (const t of TP_THIN_TAGS) setThinLodTag(ctx.scene, t, on); },
       stats: () => ({ on: threePointTrimOn(), tags: TP_THIN_TAGS }),
     };
+    // phase1-finish: the set batches' handle (scripts/probes/phase1-finish/ab.mts JOB=set)
+    setBatchTries = 0; setBatchDone.clear();
+    (ctx.scene as unknown as { __felSetBatch3pt?: unknown }).__felSetBatch3pt = {
+      set(on: boolean) { for (const t of TP_SET_TAGS) setThinLodTag(ctx.scene, t, on); },
+      stats: () => ({ on: setBatchOn(), tries: setBatchTries, done: [...setBatchDone], thin: (ctx.scene as unknown as { __felTrimMeshes?: { stats(): unknown } }).__felTrimMeshes?.stats() }),
+    };
     // IMPROVE (2026-10-06) #11: the rack wears the same leather (the money balls gold) — as INSTANCES of one hidden template per
     // look, two draw calls for the 25 (each ball cloned its own skin before); the sphere hides under it. The look follows the
     // money rules when the run's picks are read (restyleRacks).
@@ -1697,6 +1742,7 @@ export const ThreePointMode: ModeDefinition = {
   },
 
   update(ctx: ModeContext, dt: number): void {
+    if (setBatchOn() && ctx.scene.getFrameId() % 60 === 0) trySetBatch(ctx.scene);   // phase1-finish: the lamps and boats, once landed
     meter3d?.update(dt);
     rimFx?.update(dt);   // vis-hoops-dunk
     dressing?.update(dressState());   // vis-hoops-dunk: the board reads what the HUD reads
@@ -1858,6 +1904,7 @@ export const ThreePointMode: ModeDefinition = {
     if (disposeCount < loadCount) return;
     modeVenue?.dispose?.(); modeVenue = null;
     palmWatch?.remove(); palmWatch = null;   // trim-threepoint
+    if (ball) for (const t of TP_SET_TAGS) unmountThinLod(ball.getScene(), t);   // phase1-finish: the set batches go with the venue
     fadeLeaves = []; fadeFrames = 0;   // the trees go with the venue
     camBoundsMesh?.dispose(); camBoundsMesh = null;
     mic?.dispose(); mic = null; micLanding = null;   // THE MIC stops with the mode

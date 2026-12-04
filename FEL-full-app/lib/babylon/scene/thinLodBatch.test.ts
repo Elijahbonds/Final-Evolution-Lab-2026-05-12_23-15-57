@@ -1,8 +1,8 @@
 // thinLodBatch (lane/trim-meshes): a LOD'd prop's copies drawn as thin instances, one active mesh per level in view.
 import { describe, expect, it } from 'vitest';
-import { FreeCamera, HemisphericLight, Matrix, MeshBuilder, NullEngine, Ray, Scene, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
+import { Color3, FreeCamera, HemisphericLight, Matrix, MeshBuilder, NullEngine, Ray, Scene, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Mesh } from '@babylonjs/core';
-import { THIN_BRANCH_LEFT, THIN_HIDE_MASK, THIN_LOD_ON, THIN_NORMAL_EXACT, THIN_NORMAL_RX, THIN_PREFIX, definesAlike, mountThinGroup, mountThinLod, plainLookOf, setThinLodTag, thinLodOnFor, unmountThinLod, writeMember } from './thinLodBatch';
+import { THIN_BRANCH_LEFT, THIN_HIDE_MASK, THIN_LOD_ON, THIN_NORMAL_EXACT, THIN_NORMAL_RX, THIN_PREFIX, definesAlike, materialsAlike, mountThinGroup, mountThinJoin, mountThinLod, plainLookOf, setThinLodTag, thinLodOnFor, unmountThinLod, writeMember } from './thinLodBatch';
 import { pbrVertexShader } from '@babylonjs/core/Shaders/pbr.vertex';
 import { defaultVertexShader } from '@babylonjs/core/Shaders/default.vertex';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
@@ -236,3 +236,97 @@ describe('thinLodBatch: plain copies (trim-threepoint)', () => {
     expect(p4.getVerticesData('position')).toEqual(tpl.getVerticesData('position'));   // the copy holds the same vertex data
   });
 });
+
+// phase1-finish (owner card v14): 3-Point's two lamp posts (plain meshes, each its own material of the same values) and two boats
+// (thin-instanced masters of two models with the same hull) each drawn as one batch
+describe('thinLodBatch: alike set pieces (phase1-finish)', () => {
+  it('materials alike value for value; any value apart is not', () => {
+    const scene = new Scene(new NullEngine());
+    const a = new StandardMaterial('lampPost', scene), b = new StandardMaterial('lampPost', scene);
+    a.diffuseColor = new Color3(0.2, 0.2, 0.3); b.diffuseColor = new Color3(0.2, 0.2, 0.3);
+    expect(materialsAlike(a, a)).toBe(true);
+    expect(materialsAlike(a, b)).toBe(true);
+    b.diffuseColor = new Color3(0.2, 0.2, 0.31);
+    expect(materialsAlike(a, b)).toBe(false);
+    b.diffuseColor = new Color3(0.2, 0.2, 0.3); b.backFaceCulling = false;
+    expect(materialsAlike(a, b)).toBe(false);
+    expect(materialsAlike(a, null)).toBe(false);
+  });
+  it('plain copies on materials alike batch only when asked (alikeMaterials), and a copy\'s material swapped later puts them back', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const s1 = stands();
+    s1.boxes[1].material = s1.mat.clone('rackMat_2');
+    expect(mountThinGroup(s1.scene, s1.boxes, 't')).toBe(0);   // as before: one material object or nothing
+    const s2 = stands();
+    s2.boxes.forEach((b, i) => { if (i) b.material = s2.mat.clone(`rackMat_${i}`); });
+    expect(mountThinGroup(s2.scene, s2.boxes, 't', { alikeMaterials: true })).toBe(5);
+    await frames(s2.scene, 3);
+    expect(actives(s2.scene).length).toBe(1);
+    expect(actives(s2.scene)[0].material).toBe(s2.mat);   // drawn with the master's
+    const odd = new StandardMaterial('odd', s2.scene); odd.diffuseColor = new Color3(1, 0, 0);
+    s2.boxes[3].material = odd; await frames(s2.scene, 1);
+    expect(actives(s2.scene).map((m) => m.name).sort()).toEqual(['rack_0', 'rack_1', 'rack_2', 'rack_3', 'rack_4']);
+    const s3 = stands();
+    const red = s3.mat.clone('red') as StandardMaterial; red.diffuseColor = new Color3(1, 0, 0); s3.boxes[2].material = red;
+    expect(mountThinGroup(s3.scene, s3.boxes, 't', { alikeMaterials: true })).toBe(0);   // a value apart: refused
+  });
+  function boats() {
+    const { scene, mat } = stands();
+    for (const b of scene.meshes.slice()) b.dispose();
+    const hull = (name: string, m: StandardMaterial, at: number[][]) => {
+      const h = MeshBuilder.CreateBox(name, { width: 2, height: 0.5, depth: 0.8 }, scene); h.material = m;
+      const buf = new Float32Array(at.length * 16); at.forEach(([x, z], i) => Matrix.Translation(x, 0, z).copyToArray(buf, i * 16));
+      h.thinInstanceSetBuffer('matrix', buf, 16, true);
+      return h;
+    };
+    const a = hull('sail_hull', mat, [[-6, 20]]), b = hull('sail_hull', mat.clone('Hull_1') as StandardMaterial, [[6, 30]]);
+    return { scene, a, b };
+  }
+  it('two thin-instanced masters of one shape and look draw as one batch holding both buffers, bit for bit, and come back on the tag', async () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const { scene, a, b } = boats();
+    await frames(scene, 2);
+    expect(actives(scene).length).toBe(2);
+    expect(mountThinJoin(scene, [a, b], 'tp_set_boats')).toBe(2);
+    await frames(scene, 3);
+    const after = actives(scene);
+    expect(after.length).toBe(1);
+    expect(after[0].name.startsWith(THIN_PREFIX)).toBe(true);
+    const batch = after[0] as Mesh;
+    expect(batch.thinInstanceCount).toBe(2);
+    const d = (m: Mesh) => (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
+    expect(Array.from(d(batch).slice(0, 16))).toEqual(Array.from(d(a).slice(0, 16)));
+    expect(Array.from(d(batch).slice(16, 32))).toEqual(Array.from(d(b).slice(0, 16)));
+    expect(batch.material).toBe(a.material);
+    expect(batch.geometry).not.toBe(a.geometry);   // its own buffer
+    expect(a.layerMask).toBe(THIN_HIDE_MASK); expect(b.layerMask).toBe(THIN_HIDE_MASK);
+    setThinLodTag(scene, 'tp_set_boats', false); await frames(scene, 1);
+    expect(actives(scene).map((m) => m.name)).toEqual(['sail_hull', 'sail_hull']);
+    setThinLodTag(scene, 'tp_set_boats', true); await frames(scene, 1);
+    expect(actives(scene).length).toBe(1);
+    // a master hidden: the batch is still drawn while the other would be (its copies clipped by the GPU, the same pixels)
+    b.isVisible = false; await frames(scene, 1);
+    expect(actives(scene).length).toBe(1);
+    // a master's buffer replaced: every master draws itself again
+    a.thinInstanceSetBuffer('matrix', Float32Array.from(Matrix.Translation(-7, 0, 20).asArray()), 16, true); await frames(scene, 1);
+    expect(actives(scene).map((m) => m.name)).toEqual(['sail_hull']);   // a (b is hidden)
+    unmountThinLod(scene, 'tp_set_boats'); await frames(scene, 1);
+    expect(scene.meshes.some((m) => m.name.startsWith(THIN_PREFIX))).toBe(false);
+  });
+  it('refuses masters that would not draw the same: another shape, a material apart, another world', () => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    const x = boats();
+    const odd = MeshBuilder.CreateBox('sail_hull', { width: 2.1, height: 0.5, depth: 0.8 }, x.scene); odd.material = x.a.material;
+    odd.thinInstanceSetBuffer('matrix', Float32Array.from(Matrix.Identity().asArray()), 16, true);
+    expect(mountThinJoin(x.scene, [x.a, odd], 't')).toBe(0);
+    const y = boats();
+    (y.b.material as StandardMaterial).diffuseColor = new Color3(0, 0, 1);
+    expect(mountThinJoin(y.scene, [y.a, y.b], 't')).toBe(0);
+    const z = boats();
+    z.b.position.x = 0.5; z.b.computeWorldMatrix(true);
+    expect(mountThinJoin(z.scene, [z.a, z.b], 't')).toBe(0);
+    const w = boats(); w.scene.metadata = { felTier: 'desktop' };
+    expect(mountThinJoin(w.scene, [w.a, w.b], 't')).toBe(0);
+  });
+});
+

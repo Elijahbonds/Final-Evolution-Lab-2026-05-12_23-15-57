@@ -2135,6 +2135,55 @@ Other modes on the same build, one run each (they share `thinLodBatch.ts`; their
 83 / 91 meshes (trim-meshes' reading exactly); the Venice hub 61 / 66, 41 / 50 (hub-budget's exactly); 1v1 100 / 110, 52 / 62;
 Dunk 69 / 76, 45 / 52 (both under their rows).
 
+## phase1-finish, 2026-12-04 (owner card v14, 2026-12-03 22:39 UTC: 3-Point sideways, "Do the two safe cuts, then raise to the measured number"; no visible change)
+
+Group "Hoops · phone budget". The two cuts lane trim-threepoint named (its section above), each behind its own knob, each proved 0 px
+changed in the same frozen frame (`scripts/probes/phase1-finish/`: `run.sh` holds the static zone page on :3981, `ab.mts` JOB=set /
+sock), then the `threepoint` row re-measured as shipped and its active-mesh budget raised to the measured worst frame (the owner's pick).
+
+- `perf.bodyIndexJoin` **1** (`core/bodyMerge.ts` `BODY_INDEX_JOIN`, new; 0 = as before). Every mode with a merged body (the phone tier).
+  A court body was 3–4 meshes: the skin; the clothes and hair; the eyes and the sole; and the **sock alone**. The sock is a garment the
+  kit gives an atlas at load, so its triangle list is 32-bit, and the merge kept parts of different index widths apart because Babylon
+  writes the width into a material's defines (`VERTEX_PULLING_INDEX_BUFFER_32BITS`, read only by vertex pulling, a WGSL path; no GLSL
+  shader reads it). Now parts apart **only** by their width share a mesh: the merged buffer stays 16-bit when the group fits (the eyes
+  and the sole draw exactly as merged before), and the sock's sub-mesh counts as its own program only when the two compiled shaders are
+  the same text but for that one `#define` line, neither uses vertex pulling, and their attributes, uniforms and samplers match
+  (`sameProgramButIndexWidth`, checked on every build; anything else and the parts keep drawing). A lone part joins only when its
+  vertices are copied exactly (`indexJoinPlan`): the player's kit body wears its parts on copies of the rig in another bind space, and
+  its sock joined that way changed up to 540 px sideways in the first A/B, so the player's sock keeps its own mesh; the rivals' socks
+  (on the body's own rig) join.
+- `perf.threePointSetBatch` **1** (`modes/ThreePointMode.ts` `THREE_POINT_SET_BATCH`, new; 0 = as before). 3-Point, the phone tier. The
+  set pieces that stand twice in the sideways view draw as one batch each (`scene/thinLodBatch.ts`): the venue's two lamps (`lpost`,
+  `lhead`: plain meshes, each lamp its own material of the same values, so `mountThinGroup` with `alikeMaterials`, which compares the
+  materials value for value) and the two boats on the water (`sail_billboard_0` and `_1`: thin-instanced masters of the same hull and
+  mast, joined by the new `mountThinJoin`, the same matrices bit for bit; their sails differ and stay apart). −4 active meshes and −4
+  draws sideways.
+
+**Same-frame A/B** (one frozen frame rendered both ways in one task, the render loop stopped and the per-render hooks held, pixels read
+back; upright 780 × 1688 and sideways 1688 × 780, at 1.27 s, 3.17 s, 5.05 s and 5.45 s, the trim-threepoint moments):
+- the set batch on / on / off / off / on: **0 px changed in 8 of 8 frames** (A/A, off/off and on/on-again 0); sideways 89–100 active
+  meshes on against 93–104 off, draws −4.
+- the sock: the bodies as shipped against the same groups with only the sock's sub-mesh taken out and the sock drawing itself (as
+  before the join), particles held still for both renders, on the final build: **0 px changed in every frame** — 3-Point 8 of 8 (the
+  four moments, both ways up; 7 of 8 bodies joined, the eighth the player's), 1v1 4 of 4, 3v3 4 of 4, Dunk 4 of 4 (at 2 s and 4 s), A/A
+  and joined-again controls 0 throughout. The Venice hub joins nothing (its one body is the player's): 0 px, its counts unchanged.
+  Active meshes, the same frames: 3-Point −2 upright, −6 sideways; 1v1 −1; 3v3 −5; Dunk −3 sideways (0 upright); the hub 0.
+  Pictures (joined | alone | difference × 8): lane scratch `phase1-finish/evidence/sock-join-*.jpg`, `set-batch-*.jpg`, `ab-*.json`.
+  Two earlier rounds, not shipped: the player's sock joined (up to 540 px sideways, so it stays apart), and the merged buffer at 32
+  bits (0 px against the sock alone too, but the eyes then drew from another width than before, so the shipped join keeps 16).
+- Found on the way, not this lane's and not changed: the body merge itself is not bit for bit against every part drawing itself on
+  3-Point sideways (the rivals' eyes: 327–536 px, up to 83/255, in 4 of 4 sideways frames on the final build; 0 upright; the 3v3 0–658
+  px, the Dunk 1–12 px). The join adds nothing to it (the comparison above), but the merge's "0 px on every look" (perf.bodyMergeOn,
+  2026-11-13) does not hold on these frames; a finding for the owner.
+
+Result (`_perf-sweep.mts`, as the row is measured: SEED 7, RASTER 4, 6 game s, `?perf=off`, 3 runs a side): worst frame **153 / 153 /
+153 draws upright, 243 / 243 / 243 sideways; 73 / 73 / 73 active meshes upright, 103 / 103 / 103 sideways** (both knobs at 0 on the same
+build: 147 / 241 draws, 69 / 107 meshes; trim-threepoint's 113 / 113 / 107 / 113 sideways before). The `threepoint` row: `activeMeshes`
+budget **93 → 103** (the measured worst frame, no headroom: the owner's raise), measured activeMeshes 77 → 103, drawCalls 247 → 243,
+textureMb 144 → 160; particles left at 0 (run 3 read 18 live particles upright, a finding). Other modes as shipped on the same build, one
+run a side: 1v1 86 / 110 draws, 44 / 60 meshes; 3v3 184 / 207, 78 / 85 (was 83 / 91); Dunk 84 / 135, 57 / 76; the Venice hub 61 / 66,
+41 / 50 (no sock joins there: the hub's one body is the player's). All inside their rows' draws and meshes.
+
 ## touch-2k, 2026-12-04 (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4; group "Hoops · touch")
 
 Twelve NEW knobs, **all shipped ON** (the owner picked each one on the card; each 0 is the deck and the game before this lane), pinned in

@@ -5,7 +5,7 @@ import {
   Skeleton, StandardMaterial, SubMesh, TransformNode, Vector3, VertexBuffer,
 } from '@babylonjs/core';
 import type { Mesh } from '@babylonjs/core';
-import { BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
+import { BODY_INDEX_JOIN, INDEX_WIDTH_DEFINE, indexJoinPlan, sameProgramButIndexWidth, type ProgramFacts, BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
 import { DirectionalLight, ShadowGenerator } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
@@ -52,6 +52,42 @@ describe('bodyMerge: the grouping (pure)', () => {
     for (const [k, v] of Object.entries({ casters: '0', lights: '1,2', kinds: 'position:3,uv:2', morph: 'felShape/', receiveShadows: true, skeleton: 2, visibility: 0.5 })) {
       expect(groupKeyOf({ ...f, [k]: v } as PartFacts)).not.toBe(groupKeyOf(f));
     }
+  });
+  // phase1-finish (owner card v14): the sock (a 32-bit garment) joins the eyes' mesh when only the index width tells them apart
+  it('the index width splits parts as before; with perf.bodyIndexJoin it does not, and nothing else stops splitting', () => {
+    expect(BODY_INDEX_JOIN).toBe(1);
+    expect(groupKeyOf({ ...f, idx32: true })).not.toBe(groupKeyOf(f));
+    expect(groupKeyOf({ ...f, idx32: true }, true)).toBe(groupKeyOf(f, true));
+    for (const [k, v] of Object.entries({ casters: '0', morph: 'felShape/', receiveShadows: true, kinds: 'position:3,uv:2' })) {
+      expect(groupKeyOf({ ...f, idx32: true, [k]: v } as PartFacts, true)).not.toBe(groupKeyOf(f, true));
+    }
+  });
+  it('groups apart only by the index width join; a lone part joins only when its copy is exact', () => {
+    // a rival: the eyes and the sole (16-bit, two parts) and the sock alone (32-bit, on the body's own rig): one group
+    expect(indexJoinPlan([{ strict: 'e16', loose: 'e', size: 2, exact: true }, { strict: 'e32', loose: 'e', size: 1, exact: true }, { strict: 'body', loose: 'b', size: 5, exact: true }])).toEqual([['e16', 'e32']]);
+    // the player's kit body: its sock on another copy of the rig would be copied with an offset — it keeps its own mesh
+    expect(indexJoinPlan([{ strict: 'e16', loose: 'e', size: 2, exact: false }, { strict: 'e32', loose: 'e', size: 1, exact: false }])).toEqual([]);
+    // two groups of several parts each (both copied already) join whatever their bind space
+    expect(indexJoinPlan([{ strict: 'a16', loose: 'a', size: 2, exact: false }, { strict: 'a32', loose: 'a', size: 3, exact: false }])).toEqual([['a16', 'a32']]);
+    // nothing else joins
+    expect(indexJoinPlan([{ strict: 'x', loose: 'x', size: 1, exact: true }, { strict: 'y', loose: 'y', size: 1, exact: true }])).toEqual([]);
+  });
+  it('one program but for the index width: the same sources once that #define line is dropped, nothing else', () => {
+    const def = `#define ${INDEX_WIDTH_DEFINE}`;
+    const base: ProgramFacts = { key: 'default+default@#define BONES\n#define NUM_BONE_INFLUENCERS 4\n', vertex: '#version 300 es\n#define BONES\nvoid main(){}', fragment: '#version 300 es\nvoid main(){}', attributes: 'position,normal', uniforms: 'world,viewProjection', samplers: 'diffuseSampler' };
+    const wide: ProgramFacts = { ...base, key: `default+default@#define BONES\n${def}\n#define NUM_BONE_INFLUENCERS 4\n`, vertex: `#version 300 es\n${def}\n#define BONES\nvoid main(){}` };
+    expect(sameProgramButIndexWidth(base, wide)).toBe(true);
+    expect(sameProgramButIndexWidth(wide, base)).toBe(true);
+    // anything else that differs refuses it: another define, another shader, the define read in the code, vertex pulling, the interface
+    expect(sameProgramButIndexWidth(base, { ...wide, key: wide.key + '#define FOG\n' })).toBe(false);
+    expect(sameProgramButIndexWidth(base, { ...wide, key: wide.key.replace('default+default', 'pbr+pbr') })).toBe(false);
+    expect(sameProgramButIndexWidth(base, { ...wide, vertex: wide.vertex + '\n#ifdef ' + INDEX_WIDTH_DEFINE })).toBe(false);
+    expect(sameProgramButIndexWidth({ ...base, key: base.key + '#define USE_VERTEX_PULLING\n' }, { ...wide, key: wide.key + '#define USE_VERTEX_PULLING\n' })).toBe(false);
+    expect(sameProgramButIndexWidth(base, { ...wide, fragment: base.fragment + ' ' })).toBe(false);
+    expect(sameProgramButIndexWidth(base, { ...wide, attributes: 'position' })).toBe(false);
+    expect(sameProgramButIndexWidth(base, { ...wide, uniforms: 'world' })).toBe(false);
+    expect(sameProgramButIndexWidth(base, { ...wide, samplers: '' })).toBe(false);
+    expect(sameProgramButIndexWidth({ ...base, vertex: '' }, { ...wide, vertex: '' })).toBe(false);   // no source read: no proof
   });
   it('a body becomes one mesh per key; off, one per part (as before)', () => {
     expect(meshesAfterMerge(['a', 'a', 'b', 'a', 'c'])).toBe(3);
