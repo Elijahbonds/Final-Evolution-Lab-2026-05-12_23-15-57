@@ -246,6 +246,9 @@ describe('high sideline in the director (CameraDirector.setHighView)', () => {
   it('after the broadcast intro is skipped by a press that moves the player at once (hoops-play `hoops.introPressPlaysOn` 1): the hand-over lands on the high view and settles there', () => {
     // With the knob on, the press that skips the intro also starts play: the mode's own update steps the director through the hand-over
     // (INTRO.skipSec) with the player already running. The director is called the same way either way; this is that call sequence.
+    // lane/cam-impact (owner card 2026-12-03, "make the kickoff camera clean"): the hand-over now ships as a CUT to the high view
+    // (`hoops.kickoffCamClean` 2, its own tests in hoops/camImpact.test.ts); this test keeps checking the eased ORBIT, which is knob 1.
+    knobs.set('hoops.kickoffCamClean', 1);
     const { scene, engine, cam, dir } = rig();
     const me = new Vector3(0, 0, 5); let foe = { x: 0.9, z: 2 };
     dir.setHighView({ court: COURT, on: () => true, frame: () => ({ play: { x: (me.x + foe.x) / 2, z: (me.z + foe.z) / 2 }, must: mustOf({ x: me.x, y: 1, z: me.z }, { x: foe.x, y: 1, z: foe.z }) }) });

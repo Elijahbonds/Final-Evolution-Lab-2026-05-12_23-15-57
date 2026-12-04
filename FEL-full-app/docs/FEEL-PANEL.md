@@ -2145,3 +2145,155 @@ Dunk 69 / 76, 45 / 52 (both under their rows).
 - `art.clothSway` **0, new** (`core/clothSway.ts` `CLOTH_SWAY_ON`): 1 = the bottom 35 % of each jersey and short trails the hips, outward
   only (never into the skin): gain 0.0045 s (about 3 cm at a 7 m/s sprint), cap 4 cm, spring ω 12 rad/s ζ 0.62 (settles in about half a
   second). New feel numbers, off until the owner has seen it (owner 2026-11-13: cloth motion as a sway in the renderer).
+
+## touch-2k, 2026-12-04 (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4; group "Hoops · touch")
+
+Twelve NEW knobs, **all shipped ON** (the owner picked each one on the card; each 0 is the deck and the game before this lane), pinned in
+`lib/feel-panel/knobs.test.ts`. The pure half is `lib/babylon/ui/touch2k.ts`; the deck is `TouchOverlay.tsx`. Dunk, 3-Point, the Venice
+hub and every other deck are untouched (only `onevone` / `threevthree` read these). A pad and the keys play exactly as before (below).
+**No tuned feel number moved**: the floating move stick (144 px, 72 px to full speed, 10 % dead zone), `hoops.retreatSpeedK` 0.7, the
+green (`hoops.jumpGreenScale` 1, card pick #5: no change), the pass variants on a pad are all as they were. What changed shape is flagged.
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `hoops.retreatScreenRead` | **1** | 1v1 ball handler: the backpedal is a pull within 55° of **screen-down** (and more than 90° from the facing) instead of "more than 120° from the facing". 1 = on a touch screen; 2 = every device; 0 = the facing read. **Flagged:** the retreat cone's shape is a felt rule (2026-10-24); the cap itself is unchanged |
+| `touch.sprintRing` / `touch.sprintRingK` | **1** / 1.25 | push the move stick past a ring 1.25 × its full-speed radius (90 px from the landing) = sprint, released inside 0.9 of the ring; it sends the TURBO pad's R2, and the TURBO pad leaves the deck |
+| `touch.dribbleZone` / `touch.dribbleZoneRadiusPx` | **1** / 40 px | the dribble stick floats: its centre lands under the thumb (a landing is home, never a move), full flick at 40 px (the reader's flick ring at 29 px ≈ 4.7 mm); one finger owns it |
+| `touch.layoutSettingsOn` | **1** | STICK SIZE (80–130 %) and LEFT-HANDED on the CONTROLS card (READY, the touch list, 1v1 / 3v3), this device only (`fel.touch.layout.v1`) |
+| `touch.passSwipe` / `touch.passSwipePx` / `touch.passTapMs` | **1** / 22 px / 90 ms | 3v3 touch PASS: tap = the pass, swipe up = lob, swipe down = bounce pass; off the ball (BALL!) a plain press |
+| `hoops.passMarkBoost` | **1** | 3v3: the ring under the man the pass will reach is 1.3× and beats while you hold the ball |
+| `touch.deckContext` | **1** | 1v1 touch labels follow the play: SHOOT ↔ STEAL (hold = hands up), POST UP / SIT DOWN (L2, a toggle), GLASS (R1, a toggle, inside the bank band), BOX OUT (L1, held, ball off the rim) |
+| `touch.wideDiamond` | **1** | the hoops diamond 148 → 176 px |
+
+**The pass controls, and why these gestures** (card pick #6, "Mirror 2k" — the feel, not the system): the receiver is chosen by aiming the
+move stick (the left thumb, already there; `lockTarget`), and the ring under him now beats, in the colour of the pass. The three passes
+are all on the one PASS button so the right thumb never reaches for a second one: a **tap** is the pass, thrown at the lift (or 90 ms
+into a still press) — no double-tap window to wait out; a **swipe up** is the lob (the ball goes up), a **swipe down** the bounce (the
+ball goes to the floor), thrown the moment the thumb has travelled 22 px. A vertical swipe is the most reliable gesture on glass (no
+timing to hit, no second tap to land) and reads the same for both hands. The old touch reads (hold = lob, double tap = bounce) stay behind
+the knob (`touch.passSwipe` 0), and a pad and the keys keep them exactly. No quick / flashy pass: none fit without a fourth gesture
+(sideways is left free for it).
+
+**Measured** (before = `1c4f17dd`, after = this lane; the audit's own probes, extended additively):
+
+| Item | Before | After | Probe |
+|---|---|---|---|
+| #1 screen-right + TURBO from the check | **3.04 m/s, locked in the backpedal** (left 6.39) | **6.39 m/s** (left 6.39); every mirrored pair of 15° bearings equal; down, down-left, down-right still the backpedal at 3.04 | `console-1v1/retreat-cone.mts` (`SCREEN=1`) |
+| #1 the pad / keys controller | — | **identical** (retreat-cone without SCREEN; `move-feel/stick-feel.mts` byte-identical before / after) | as named |
+| #2 sprint from the left thumb | no (TURBO on the right thumb, 11.2 mm from SHOOT, 27.9 mm from the dribble stick) | yes: past **15.1 mm** upright / 13.1 mm sideways; inside it 0.97–1.0 at full tilt (no sprint); held through a right-thumb flick and a SHOOT press / release, nothing lost | `touch-2k/deck2k.mjs` |
+| #3 flicks meant (2 mm landing, 7.4 mm flick, ±12° aim) | **57 %** (27 % wrong, 16 % none) | **93.7 %** (6.3 % wrong, 0 none); 5 mm flicks 93.5 % (were 27 %) | `console-1v1/touch-flick.mts` (kind `zone`) |
+| #3 accidental (rest 0.5 s, 3 mm landing / a 3 mm roll) | **15.2 %** a move, 11.7 % PAUSIN' / 2.6 % + 24 % | **0 % / 0 %** | same |
+| #3 a thumb landing 20 / 40 px off centre sends | 0.42 / 0.83 upright | **0 / 0** | `deck2k.mjs` |
+| #11 a second finger on the dribble control | it took the stick, and its lift **zeroed** the first finger's push (lost touch) | ignored; the first finger keeps (0, −0.75) throughout | `deck2k.mjs` |
+| #8 closest round buttons, edge to edge | **−4.6 px** (overlap) upright, −3.9 sideways | **15.2 px = 2.5 mm** upright, 12.9 px = 2.1 mm sideways | `deck2k.mjs` |
+| #6 a plain touch pass reaches the game | press + the 120 ms double-tap window (≈ 145 ms) | at the lift (a 60 ms tap: ≈ 70 ms), ≤ 90 ms on a still press; swipes as soon as they travel 22 px | `deck2k.mjs`; FEEL-PANEL "Hoops · passing" for before |
+| touch → motion | press → bus 0.2–1 ms, the game 2 frames | the same (sprint and moves on the event that crosses the line) | `deck2k.mjs` |
+
+**The real 1v1 in the hoops-gap rig** (seed 7, PRO, upright 195×422, `QS=dummy=1`; the rig's stick arrives as a pad's would, so the screen
+read is forced with `hoops.retreatScreenRead` 0 vs 2): jog **right 3.03 m/s held in the backpedal vs left 4.34** → **right 4.33, left 4.34**;
+TURBO right 6.35 / left 6.37 on both (on this seed the turbo run turned out of the backpedal before it locked; headless from a set facing it
+did not: 3.04 → 6.39). **Pad / keys unchanged** (`input` tests, every touch-2k knob 0 vs the defaults, each run twice): stick onset 33 ms,
+90 % pace 233 / 283 ms, reversal 200 ms, 8 / 8 flicks standing and jogging at 17 ms, shot meter and body 17 ms — identical in all four runs.
+The shot's "ball up 5 cm" and "tapped mid-spin" rows vary run to run with the rival's play (33–200 ms; 17 or 217 ms) and the repeats cross
+over (the second default run matched the first knobs-off run exactly), so they are the rig's noise, not a change.
+
+**Finding, flagged (pick #3's target):** the audit's thumb model aims with a ±12° Gaussian error. For ANY eight-way reader that error sets
+a ceiling: eight equal 45° ways can be read right at most 93.9 % of the time (the shipped `dir8Of` ways, 49.6° axes and 40.4° diagonals,
+93.5 %). The floating zone reaches that ceiling (93.1–93.7 % across landings 1–3 mm and flicks 5–10 mm) with **0 %** accidental. 95 % is
+reached from a ±10° aim (97.5 %; ±8° 99.2 %). Reaching it at ±12° would need fewer than eight flick directions — a change to the move map,
+the owner's call, not done. Everything the touch surface itself adds (the landing, the rest, a second finger) is now zero.
+
+**Flagged layout trade:** the wider diamond puts SHOOT 42.1 mm from the right thumb's corner upright (37.6 before; the audit's arc bar is
+40 mm); POST UP / PASS at the bottom slot is 29 mm. The 1v1 diamond on defence keeps STEAL where SHOOT is.
+
+## cam-impact, 2026-12-04 (owner card v14, 2026-12-03 22:38 UTC: 1v1 on a phone — the upright camera "Build it to try side by side", slow-mo on the biggest plays "Yes", the kickoff whip and the shader compiles from docs/CONSOLE-1V1-AUDIT.md's next-deploy cut, the rival's timing "You can tune it")
+
+The bar: **"The next deploy basketball wise should compete against 2k."** (a feel benchmark only; nothing copied). Measured on the hoops-gap
+rig (esbuild dev bundle, SwiftShader, the deterministic 1/60 s clock, PRO, upright = 195 × 422, the 390 × 844 phone's shape, unless
+named) with the audit's own probes (`console-1v1/camera-ext` + `camera-analyze`, `move-feel/feel-ext` + `console-1v1/cam-move`,
+`hoops-gap/perf.mjs`) and three new ones in `scripts/probes/cam-impact/` (`kickoff.mjs`, `stops.mjs`, `poster-ext.mjs`; `--selftest` on
+the first two). The base is `1c4f17dd`, measured in the same session.
+
+### Group "Hoops · camera"
+
+- `hoops.highCamUprightPreset` **0 (ships OFF: the owner compares the two on the panel)** — on a phone held upright the 1v1 high view
+  stands closer, lower and more behind the play, blended in by the screen's shape (exactly as the deck band is), so the athlete is drawn
+  larger while the same fit keeps him, the rival and the rim on screen. A phone on its side and a desktop never change (unit-tested equal).
+  Its four numbers, each a knob (used only with the switch on):
+  - `hoops.highCamUprightDistM` **8.5 m** (the view's 11.2), `hoops.highCamUprightHeightM` **4.2 m** (6.8): the view looks down ~21° (27°).
+  - `hoops.highCamUprightSideDeg` **12°** (32°): from more behind, the rim, the rival and you stack up the narrow screen.
+  - `hoops.highCamUprightLift` **0.28** (the view's `hoops.highCamPortraitLift` 0.34): the bottom band kept clear for the deck. At 0.34 a
+    closer eye only backed away again to the same size: the first try (7.5 m, 4.6 m, 10°, band 0.34) measured a back-away median of
+    1.49× and the hero at 9 % (8 % without). The band is what bound it.
+  - Side effect, measured headless (`console-1v1/retreat-cone.mts`, `SKEW` = the swing + 0.7°): with the preset's 12° swing a push to
+    screen-right from the check runs at 6.39 m/s with TURBO (it is 101° off the facing, outside the 120° retreat cone); with the 32° swing
+    it locks into the 3.04 m/s retreat (audit gap #2).
+- `hoops.highCamPunchBoost` **0.35 (ships ON)** — added to the high view's punch share (`HIGH_CAM_PUNCH` 0.25, unchanged): 0.6 of the
+  follow's push-in, so a poster's 0.85 pulse is a 16 % push-in (was 7 %). 1v1 only (the 3v3 team view keeps 0.25); none under reduced
+  motion. 0 = as before.
+- `hoops.kickoffCamClean` **2 (ships)** — the press that skips the broadcast intro CUTS to the high view (the letterbox still opens
+  over INTRO.skipSec). The cause of the audit's #9: `TargetCamera.getTarget()` is the target of the last RENDERED frame, so the
+  hand-over eased toward its own previous frame and snapped to the high view when it ended. 1 = the eased orbit, to the high view's real
+  look (`CameraDirector.playTarget`: the target rebuilt from the rotation setTarget just wrote): no snap, the hero on screen, but it turns
+  up to ~390 °/s through the 0.35 s orbit (headless). 0 = as before. A follow camera's hand-over (SELECT / C) eases to its real look at
+  1 and 2. One existing test, the eased orbit's, now pins the knob to 1 (`HighSidelineCam.test.ts`, flagged).
+
+### Group "Hoops · big plays" (all ship ON, the owner's "Yes"; all OFF under reduced motion)
+
+- `hoops.bigPlaySlowMo` **1**, `hoops.bigPlaySlowSec` **0.25 s**, `hoops.bigPlaySlowScale` **0.4×** — a poster (mine or his), a dunk
+  blocked at the rim (mine at the rim, his rim protector's, his swat at the bump) and an ankle-breaker that drops him (`broke === 'hard'`)
+  play a slow beat: the GAMEPLAY clock (gameFeel's `slowBeat` inside `timeScale`, so the harness slows the mode's dt; the dunk flights'
+  real-time clock reads `slowScale` too) and the animation clock (JuiceKit `slowMo`, which now returns its own end) together. The
+  player's next input ends both at once (ModeHarness, beside the intro skip), so a beat never eats a press or bends a shot window. One
+  at a time (1 s apart). Never in online play. 0 = none, as before.
+- `hoops.bigPlayBuzz` **1** — a phone that can vibrate (Android: `navigator.vibrate`) buzzes on a cross's catch (12 ms), an
+  ankle-breaker (24-40-36) and the biggest plays (40-50-70); those handle cues buzzed a gamepad only. A phone with no vibration API (iOS
+  Safari) gets a soft white edge flash (110 ms) on the biggest plays instead (the audit's fallback: the sound, the banner and a visual
+  cue). 0 = as before.
+
+### Group "Hoops · phone budget"
+
+- `perf.hoopsShaderWarm` **1 (ships ON; it does not solve the audit's finding, flagged)** — the 1v1 load asks every enabled, visible
+  mesh for its shader (`isReady(true)`, the repo's `prewarmMeshes`) and waits at most 2.5 s; one not ready by then compiles on first
+  sight, as before. 0 = as before. Measured on the phone profile (`hoops-gap/perf.mjs`: 390 × 844, DPR 3, touch, 4× CPU, the prod
+  bundle, 5.5 s of play): programs linked in play **9 → 8** (three runs: 8, 8, 8); the 13 that linked on the READY card now link in the
+  load (load 100 → 119 links; READY 13 → 0). Asking the meshes hidden at the end of the load as well (a rig-only experiment) also gave 8.
+  So the 8 left are not meshes the load never drew: they are new VARIANTS of the PBR bodies' and props' materials (clear-coat, sheen,
+  subsurface; one standard material with the pre-pass defines) made after play begins, on the phone tier only (the desktop-profile rig,
+  `scripts/probes/cam-impact/compile-diag.mjs`, saw 0 materials rebuild and 2 links in 900 played frames). `assumption:` a define that
+  changes once play starts (a reflection probe's first render, the pre-pass renderer of the replay, a phone-tier light or shadow swap);
+  the next step is the same diagnostic on the phone profile. Load time moved inside the box's noise (time to first play 51.6 s base,
+  49.9–60.0 s lane, SwiftShader on a shared machine).
+
+### The rival's timing (`hoops.aiTiming*Ms`): measured, not tuned
+
+The owner's standing "You can tune it" covers `hoops.aiTiming{Rookie,Pro,Elite}Ms`. They are the spread of the rival's own SHOT release
+(`core/SharedShot.ts aiRelease`, `hoops/rulebook.ts aiTimingSigmaSec`); nothing on the defender's side reads them, so they cannot move the
+stops on the player's possessions (the audit's AI-defender gap, top-12 #10). **No number changed.**
+
+Measured: the rig shows that no shot timing number moves the stops (the same seed, 12 of my possessions, the PRO spread at **10, 38 and 150
+ms: 1 stop, 10 releases, 9 contested, all three identical**). On the lane's final build over four seeds (7, 11, 13, 17; 38 of my
+possessions; `cam-impact/stops.mjs`, `--selftest`): **3 stops (0.79 per 10: 2 strips, 1 block), 1 block in 36 releases, 8 releases
+uncontested (4 after a move that beat him)**.
+The base, seed 7 (11 possessions; the audit's sample): 1 stop (0.91 per 10), 6 of 11 releases uncontested (3 after a beat). The bar is
+1–4 stops per 10 (A2). What it needs instead: a beaten defender who RECOVERS (a trail from behind and a contest or a chase-down hand on
+the release: today nothing contests a shot once he is beaten) and blocks that happen (1 in 36 releases); both are defender code, the audit's
+#10 fix sketch, not a number on the owner's permission. The habit read is the longer arc.
+
+### Measured, before → after (rig; base `1c4f17dd` vs the lane)
+
+| Read | Before | After | How |
+|---|---|---|---|
+| Hero's drawn height, upright, natural play (p10 / p50 / p90 of the screen height) | s7 **6 / 9 / 12 %**, s11 **6 / 10 / 11 %** | preset ON: s7 **8 / 12 / 15 %**, s11 **9 / 14 / 16 %** (OFF: as before) | `console-1v1/camera-ext` + `camera-analyze`, 3 600 frames NODRAW, 195 × 422 |
+| …drawn at 390 × 844, the same game frames | 9 / 10 / 12 % | 11 / 15 / 17 % | the same, drawn, 330 frames |
+| Hero, rival and rim all on screen, upright | 97.2 / 97.5 % | 98.8 / 98.6 % (rim 99.97 %) | the same |
+| Feet in the deck's band (bottom 30 %) | 1.3 / 0.6 % | 0.9 / 1.4 % | the same |
+| A fixed point's wobble (the rim), p99 | 0.98 / 1.05 px | 1.18 / 1.38 px (a closer view magnifies the truck's residual; over the 1 px bar) | the same |
+| A phone on its side, preset ON vs OFF | — | identical, every frame (camera diff 0) | 2 400 frames |
+| Kickoff: worst camera turn outside a cut / frames over 120 °/s / one-frame snaps / hero off screen | **1 896 °/s / 16 / 1 / 13 frames** | **0 °/s / 0 / 0 / 0** (one cut on the press frame) | `cam-impact/kickoff.mjs` (`--selftest`) over the first 120 live frames; 0 = before measured on the lane build too: identical |
+| Camera turn at stops, cuts and reversals (jog, sprint, cut, reverse) | 0 °/s | 0 °/s, preset OFF and ON (the high view never turns: angular jerk 0) | `move-feel/feel-ext` + `console-1v1/cam-move`, `QS=dummy=1` |
+| …the eye's slide at those, p50 m/s (jog / sprint / cut / reverse) | 1.9 / 1.5 / 1.0 / 1.9 | preset ON: 3.1 / 4.6 / 1.3 / 0.8 (closer, so the same run is a bigger move on screen) | the same |
+| Slow beat on a big play | none | gameplay clock 0.4 and the clips 0.4 for 0.25 s after the hit-stop (the rival swatted my double-clutch at the bump, a rim block; a POSTER itself was not caught on the rig: the probe's poster set-up was swatted at the bump in all four attempts, seeds 7 and 11, also with the old dice read; the same call sits on the poster flush, held by the unit tests) | `cam-impact/poster-ext.mjs`, drawn 260 × 562 |
+| The high view's punch share | 0.25 | 0.6 (1v1) | unit-tested |
+| Shader programs linked in play (phone profile) | 9 | 8 | `hoops-gap/perf.mjs` |
+| Draws / active meshes (phone profile, median) | 86 / 45 | 86 / 45 (preset ON 85 / 44); in the slow beat 80–82 / 40–41; the dev rig's worst frame in the poster run 101 / 53 | the `onevone` row: 202 / 83 — inside |

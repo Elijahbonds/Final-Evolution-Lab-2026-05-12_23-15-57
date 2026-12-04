@@ -908,6 +908,77 @@ and a smoke build) five times on 2026-12-03.
   open drafts (#748, #751, #753, #756) to `lane/finish-release`. The coordinator stays on basketball, the story and the 10-phase pass,
   and does not touch those PRs.
 
+## owner 2026-12-03 (card v14): 1v1 touch at the 2K bar (tapped 22:38 UTC; relayed by the coordinator; carried out on `lane/touch-2k`)
+
+The owner's bar: **"The next deploy basketball wise should compete against 2k"** and **"Make the touch controls feel like 2K too."** The
+top commercial basketball sim is a feel benchmark only: no names, button art, layouts or systems are copied (docs/CONSOLE-1V1-AUDIT.md §4
+is the measured gap list). The picks, for 1v1 on a phone, by touch:
+
+1. **"Right runs right": read the backwards dribble by screen direction** (audit gap #2: right + TURBO was stuck in a slow backwards
+   dribble at 3.0 m/s while left sprinted at 6.4 m/s). Pushing toward a screen direction moves the player that way, the same speed both ways.
+2. **Sprint lives on the left thumb: push past an outer ring of the move stick.** Inside the ring the 2026-11-17 rule holds (same push, same
+   speed, a 10 % dead zone). Past the ring is sprint. This frees the right thumb (audit gap #3).
+3. **Dribble moves: a floating zone where the dribble stick is.** It must never fire on touch-down (audit gap #1). Targets: ≥ 95 % intended,
+   < 1 % accidental, with the audit's thumb model.
+4. **A stick-size slider and a left-handed mirror**, in the controls settings, kept per device.
+5. **Shot timing:** keep today's green width on touch. No change (`hoops.jumpGreenScale` stays 1).
+6. **Pass controls: "Mirror 2k".** Replaces "hold = lob, double-tap = bounce" (`hoops.passVariantsOn`, `hoops.passDoubleTapMs`) on touch:
+   the receiver chosen by aiming, with a clear target highlight; a normal pass; a bounce pass and a lob as distinct, reliable inputs on
+   glass; a quick or flashy pass only if it fits cleanly. One-thumb gestures, reasoning written down; the old gestures kept behind the knob.
+7. **Missing buttons and labels** (audit gap #4): box-out, post-up / sit-down defence, glass where it applies; labels change with the
+   situation (SHOOT relabels to its defensive action on defence).
+8. **Wider button spacing** for thumbs, safe areas respected upright and sideways.
+
+**Built** (lane/touch-2k; every switch a feel knob in group "Hoops · touch", shipped ON because the owner chose it, its 0 the game before;
+the numbers and the reasoning are in docs/FEEL-PANEL.md "touch-2k"):
+- #1 `hoops.retreatScreenRead` **1**: the backpedal is a pull within 55° of screen-down (and against the facing). **Flag:** at 1 it applies to
+  a **touch screen only**, because this lane's brief says the pad and the keys must not change; **2** gives a pad and the keys the same fix
+  (they have the same 3.0 vs 6.4 m/s gap on the 1v1 view). That choice is the owner's.
+- #2 `touch.sprintRing` 1, `touch.sprintRingK` 1.25 (the ring 90 px from where the thumb landed; full speed stays at 72 px). The TURBO pad
+  leaves the deck; the ring sends exactly the TURBO pad's R2.
+- #3 `touch.dribbleZone` 1, `touch.dribbleZoneRadiusPx` 40. **Finding, flagged:** with the audit's thumb model (±12° aim error) no 8-way
+  reader can reach 95 % — the ceiling for eight equal ways is 93.9 % (the shipped reader's ways: 93.5 %). The zone measures 93.1–93.7 %
+  meant, **0 %** accidental (landing, resting, a rolling thumb). At ±10° aim it is 97.5 %, at ±8° 99.2 %.
+- #4 `touch.layoutSettingsOn` 1: STICK SIZE (80–130 %) and LEFT-HANDED on the CONTROLS card (READY, touch list, 1v1 and 3v3), kept in this
+  device's storage only.
+- #6 `touch.passSwipe` 1 (`touch.passSwipePx` 22, `touch.passTapMs` 90), `hoops.passMarkBoost` 1. **assumption:** the pass system lives in
+  **3v3** (1v1 has no receiver). On the touch PASS: tap = the pass (no double-tap wait), swipe up = lob, swipe down = bounce pass. The pad
+  and the keys keep `hoops.passVariantsOn` exactly. No quick / flashy pass: it did not fit cleanly (sideways is left free).
+- #7 `touch.deckContext` 1 (1v1): SHOOT ↔ STEAL, POST UP / SIT DOWN (a toggle), GLASS (a toggle, inside the bank band), BOX OUT (held, ball
+  off the rim).
+- #8 `touch.wideDiamond` 1: the hoops diamond 148 → 176 px (the buttons were −4.6 px apart, now 15.2 px ≈ 2.5 mm upright, 2.1 mm sideways).
+
+## owner 2026-12-03 (card v14): 1v1 camera, slow-mo, rival timing (card tapped 22:38 UTC; relayed by the coordinator; lane/cam-impact)
+
+The owner's bar for the next deploy: **"The next deploy basketball wise should compete against 2k."** The commercial sim is the feel
+benchmark only; nothing of it is copied. The picks, for 1v1 on a phone, and how they were carried out (numbers: `docs/FEEL-PANEL.md`,
+"cam-impact"):
+
+- **A closer camera when the phone is upright: "Build it to try side by side."** Built behind `hoops.highCamUprightPreset`, **shipped
+  OFF** so the owner compares the two on the feel panel: on a phone held upright the 1v1 high view stands 8.5 m back (11.2), 4.2 m up
+  (6.8), swung 12° (32°) and keeps the players above the bottom 0.28 of the screen (0.34); a phone on its side and a desktop never
+  change. Each of the four numbers is its own panel knob. Before / after pictures at 390 × 844 in the lane's report.
+- **Slow-motion on the biggest plays: "Yes."** Shipped **ON** (`hoops.bigPlaySlowMo` 1): a poster (mine or his), a dunk blocked at the
+  rim and an ankle-breaker that drops him play 0.25 s at 0.4× of the whole game (the bodies, the ball, the clock and the clips
+  together); the player's next press ends it at once, so it never costs a shot; never in online play. With it: a stronger camera punch in
+  the 1v1 high view (`hoops.highCamPunchBoost` 0.35: 0.25 → 0.6 of the follow's push-in), and a phone buzz on the biggest plays and on
+  the handle cues (a cross's catch, an ankle-breaker), which buzzed a gamepad only (`hoops.bigPlayBuzz` 1). iOS Safari has no vibration
+  API: there the biggest plays add a soft white edge flash (the audit's fallback: the sound, the banner and the flash). **All of it is
+  OFF under reduced motion.**
+- **From the audit's next-deploy cut, the kickoff camera whip:** `hoops.kickoffCamClean` **2** (ships): the press that skips the intro
+  cuts to the high view (the letterbox still opens); 1 = an eased orbit to the high view's real look; 0 = before. The cause was a stale
+  target read (Babylon's `getTarget()` is the last rendered frame's), so the hand-over eased toward its own previous frame.
+- **From the cut, the shader compiles during play: "if it can be done safely."** `perf.hoopsShaderWarm` 1 (ships): the 1v1 load
+  compiles the court's shaders before play (capped at 2.5 s; anything not ready compiles on first sight, as before). Measured on the phone
+  profile it takes them from **9 to 8**, not to 0: the 8 left are material variants made after play begins on the phone tier, which a
+  warm at load cannot reach. Not solved; the next step (the same compile diagnostic on the phone profile) is in FEEL-PANEL "cam-impact".
+- **The rival's timing: "You can tune it"** (standing permission for `hoops.aiTiming*Ms`, from measurement, flagged). **Not tuned: no
+  number changed.** Measured: `hoops.aiTiming*Ms` is the spread of the rival's own SHOT release (`core/SharedShot.ts aiRelease`), so it
+  has no path to the stops on the player's possessions (the audit's AI-defender gap, CONSOLE-1V1-AUDIT top-12 #10). The rig confirms it:
+  the same seed with the PRO spread at 10 and 150 ms gives the same stops as at 38 (1 in 12, identical). Over four seeds (38 of the
+  player's possessions) the lane's build reads 0.79 stops per 10 (2 strips, 1 block in 36 releases), against the 1–4 per 10 bar. What closing the gap needs instead is in FEEL-PANEL
+  "cam-impact" and the lane's report (a beaten defender's recovery and contest from behind; the habit read is the longer arc).
+
 ## owner 2026-12-04: the art pass (chat, relayed by the coordinator)
 
 The owner, in chat: *"Might need to plan a pass for the art, models and environments. Still not at the bar. A lot better tho. The

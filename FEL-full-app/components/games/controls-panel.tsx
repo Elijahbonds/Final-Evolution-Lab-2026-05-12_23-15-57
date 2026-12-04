@@ -31,6 +31,7 @@ import { sessionStore } from '@/lib/babylon/core/sessionStore';
 import { CONTROLS_DEVICES, DEVICE_LABEL, controlsSheet, detectDevice, fitScale, type ControlsDevice } from '@/lib/ui/controlsScreen';
 import { detectPadFamily, type PadFamily } from '@/lib/input/padLabels';
 import { lineSize } from '@/lib/design/type';
+import { TouchLayoutSettings, showTouchLayoutSettings } from './touch-layout-settings';   // lane/touch-2k: stick size + left-handed (hoops touch)
 
 /** How much of the panel's content its box cuts off: the panel's own overflow and its lines' scroll box. */
 function cutPx(panel: HTMLElement): number {
@@ -87,6 +88,8 @@ export function ControlsPanel({ modeId, hint, chooser = true, className = '' }: 
     return () => ro.disconnect();
   }, [sheet, device]);
   if (!sheet.rows.length && !sheet.lines.length) return null;
+  // lane/touch-2k (owner card v14 #4): the hoops touch deck's stick size and left-handed mirror, on READY (the pause has no controls in it)
+  const layoutKnobs = chooser && showTouchLayoutSettings(modeId, device);
 
   return (
     <span ref={ref} data-controls-panel={device}
@@ -137,6 +140,7 @@ export function ControlsPanel({ modeId, hint, chooser = true, className = '' }: 
           ))}
         </span>
       )}
+      {layoutKnobs && <TouchLayoutSettings />}
     </span>
   );
 }

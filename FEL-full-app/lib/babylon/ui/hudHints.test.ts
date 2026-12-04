@@ -67,19 +67,30 @@ describe('no pad or keyboard words on a touch screen', () => {
     for (const l of RUNWAY_TIPS) expect(touchHint(l, 'dunk'), l).not.toMatch(PAD_OR_KEY);
   });
   it('the deck\'s own words where the deck has the button, and the rest dropped', () => {
-    expect(touchHint('TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP', 'onevone')).toBe('TAP THE STICK TO JAB · SHOOT');
-    expect(touchHint('R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN', 'onevone')).toBe('TURBO + SHOOT = DUNK · SHOOT ALONE = LAY IT IN');
+    // test changed (lane/touch-2k, owner card v14): the 1v1 deck HAS a POST UP button now (touch.deckContext) and the sprint is the move
+    // stick's ring (touch.sprintRing), so these two lines keep "POST UP" and say SPRINT where they said TURBO. The old words are still
+    // asserted below with both switches off — nothing was dropped, the deck gained the buttons the old lines had to leave out.
+    expect(touchHint('TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP', 'onevone')).toBe('TAP THE STICK TO JAB · SHOOT · POST UP');
+    expect(touchHint('R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN', 'onevone')).toBe('SPRINT + SHOOT = DUNK · SHOOT ALONE = LAY IT IN');
+    expect(touchHint('RIGHT STICK = DRIBBLE MOVES · R2 (SHIFT) SPRINT · SQUARE (L) SHOOT', 'onevone')).toBe('RIGHT STICK = DRIBBLE MOVES · PUSH THE STICK FAR = SPRINT · SHOOT');
     expect(touchHint('HE IS GATHERING — TRIANGLE (I) TO BLOCK', 'onevone')).toBe('HE IS GATHERING — TAP BLOCK');
     expect(touchHint('LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'threevthree')).toBe('LEAN THE STICK AT A MATE + TAP PASS · SCREEN · SHOOT');
     expect(touchHint('X — NEXT PROP FAMILY · D-PAD picks inside: RIGHT oops, LEFT lobs, DOWN the rest, UP none', 'dunk')).toBe('');
     // the dunk's Y is RUN (a held trigger) on the deck, not the Y button: it is never renamed, so the line goes
     expect(touchHint('Y — SELF-LOB standing: toss it up, then run and catch it in the air', 'dunk')).toBe('');
-    expect(touchHint('GO GET THE BOARD · L1 BOXES OUT', 'onevone')).toBe('GO GET THE BOARD');
+    expect(touchHint('GO GET THE BOARD · L1 BOXES OUT', 'onevone')).toBe('GO GET THE BOARD · BOX OUT');   // test changed (lane/touch-2k): the deck has BOX OUT now
     expect(touchHint('Y GO UP · B KICK-UP · X HAND', 'dunk')).toBe('');
     // measured on the phone (hud-overlap after3, Flight Night): a face-button chord leaked onto the touch screen
     expect(touchHint('X+DOWN CARTWHEEL · B+UP FLIP — then release to jump', 'dunk')).toBe('');
     expect(touchHint('HOLD RT to load the jump · A at the rim to SLAM', 'dunkduel')).toBe('');
     expect(touchHint('HOLD to run — then tap jump', 'dunk')).toBe('HOLD to run — then tap jump');
+  });
+  it('lane/touch-2k switches off (touch.sprintRing 0, touch.deckContext 0): the touch words exactly as before', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('touch.sprintRing', 0); setFeelOverride('touch.deckContext', 0);
+    expect(touchHint('TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP', 'onevone')).toBe('TAP THE STICK TO JAB · SHOOT');
+    expect(touchHint('R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN', 'onevone')).toBe('TURBO + SHOOT = DUNK · SHOOT ALONE = LAY IT IN');
+    expect(touchHint('GO GET THE BOARD · L1 BOXES OUT', 'onevone')).toBe('GO GET THE BOARD');
+    setFeelOverride('touch.sprintRing', 1); setFeelOverride('touch.deckContext', 1);
   });
   it('a pad and the keys read the line as the mode wrote it', () => {
     const l = 'TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP';

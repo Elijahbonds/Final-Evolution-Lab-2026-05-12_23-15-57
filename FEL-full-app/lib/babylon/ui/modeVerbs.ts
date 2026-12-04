@@ -18,6 +18,13 @@ export interface VerbButton {
   color: string;
   emit: FelInput | null;               // null = inert (rendered, but a no-op)
   hold?: boolean;                      // analog hold → trigger stream (charge)
+  /** lane/touch-2k: a TOGGLE on the touch deck — one tap presses it (and it stays down, lit), the next lets it go. For a verb a pad holds
+   *  while the same thumb works another control (1v1's POST UP / SIT DOWN, GLASS: touch2k.oneVOneDeckSlots). Touch only. */
+  latch?: boolean;
+  /** lane/touch-2k: the small word over the button (default 'HOLD' on a hold verb). */
+  tag?: string;
+  /** lane/touch-2k: the touch PASS reads a swipe (tap = the pass, up = lob, down = bounce; touch2k.passSwipeRead). Touch only. */
+  swipe?: boolean;
 }
 // Always exactly 4, in A, B, X, Y order — TouchOverlay places them itself.
 export type ModeVerbConfig = {
@@ -48,9 +55,9 @@ const SLOT_COLOR = { A: '#22d3ee', B: '#ff6b3d', X: '#a78bfa', Y: '#ffd75e' } as
 const inert = (): VerbButton => ({ label: '', color: '#4b5563', emit: null });
 /** Build a 4-slot config from up to 4 {slot, label, emit, hold} entries; any
  *  slot not supplied comes back inert (drawn hollow, not pressable). */
-function verbs(defs: Partial<Record<'A' | 'B' | 'X' | 'Y', { label: string; emit: FelInput; hold?: boolean }>>): Omit<ModeVerbConfig, 'rStick' | 'boost' | 'turbo'> {
+function verbs(defs: Partial<Record<'A' | 'B' | 'X' | 'Y', { label: string; emit: FelInput; hold?: boolean; swipe?: boolean }>>): Omit<ModeVerbConfig, 'rStick' | 'boost' | 'turbo'> {
   const slot = (k: 'A' | 'B' | 'X' | 'Y'): VerbButton =>
-    defs[k] ? { label: defs[k]!.label, color: SLOT_COLOR[k], emit: defs[k]!.emit, hold: defs[k]!.hold } : inert();
+    defs[k] ? { label: defs[k]!.label, color: SLOT_COLOR[k], emit: defs[k]!.emit, hold: defs[k]!.hold, ...(defs[k]!.swipe ? { swipe: true } : {}) } : inert();
   return { buttons: [slot('A'), slot('B'), slot('X'), slot('Y')] };
 }
 
@@ -192,7 +199,7 @@ const VERBS: Record<string, Omit<ModeVerbConfig, 'rStick' | 'boost' | 'turbo'>> 
   threevthree: verbs({
     X: { label: 'SHOOT', emit: A('X'), hold: true },
     Y: { label: 'BLOCK', emit: A('Y') },
-    A: { label: 'PASS', emit: A('A') },
+    A: { label: 'PASS', emit: A('A'), swipe: true },   // lane/touch-2k: on touch a swipe up is the lob, down the bounce (touch.passSwipe)
     B: { label: 'SCREEN', emit: A('B') },
   }),
   // Court Carnival: four rotating events share one deck. CHARGE covers Slam

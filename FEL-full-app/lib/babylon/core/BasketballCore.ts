@@ -25,7 +25,7 @@ import { sampleRimPlay, type RimPlay, type RimTouch } from './RimPlay';   // RIM
 import type { AIBehavior, Intent } from './PlayerSlot';
 import { hasBallM } from './PossessionSwap';   // lane/h3-aware (#313 H3c): "his man has the ball" — HAS_BALL_M, a feel knob
 import { CourtMovement, CUT_COST_HOOPS, DEFAULT_MOVEMENT, GEARS_HANDLER, type Gear } from './CourtMovement';
-import { retreatCapK } from './HoopsStick';   // hoops-reverse: the retreat cap (the handler's turn rate now rides in GEARS_HANDLER — hoops-p01)
+import { retreatCapK, retreatScreenK, retreatScreenRead } from './HoopsStick';   // hoops-reverse: the retreat cap (the handler's turn rate now rides in GEARS_HANDLER — hoops-p01)
 import { PERFECT_BAND_SHARE } from './shotBands';   // lane/hoops-shot-core: the perfect band's share, one constant for the grade and both bars
 import {   // HOOPS-MOVE-KIT-A O1–O3: the off-ball jobs (screen / roll / pop / crash, box-out, navigating a screen)
   screenSpot, pickScreenSide, stepScreen, SCREEN_IDLE, rollLaneOpen, rollTarget, crashSpot, navigateAround, boxOutSpot, SCREEN_MIN_RIM_DIST,
@@ -115,6 +115,9 @@ export class DribbleController {
   // before the next key-down), and a human thumb passes through neutral too.
   // On keyboard the entire crossover/hesi vocabulary was simply absent.
   private lastDirX = 0; private lastDirY = 0; private lastDirAge = Infinity;
+  /** lane/touch-2k (owner card v14 #1, "right runs right"): screen-down on the court (unit x, z), set by the mode each frame when the
+   *  backpedal is read by screen direction (HoopsStick.retreatScreenOn); null = today's read against the facing. */
+  screenBack: { x: number; z: number } | null = null;
   private crossoverCooldown = 0;
   private hesiCooldown = 0;
   private hesiBoostLeft = 0;
@@ -377,7 +380,9 @@ export class DribbleController {
       this.hangLeft = Math.max(0, this.hangLeft - dt);
       if (mag > 0.5) { const d = new Vector3(moveX, 0, -moveY).normalize(); if (d.x * facingX + d.z * facingZ > 0.3) this.hangPush = d; }
     }
-    this.movement.retreatK = retreatCapK(moveX, moveY, facingX, facingZ);   // hoops-reverse (owner 2026-10-24): the retreat dribble runs at ≤ 0.7 of a jog
+    // lane/touch-2k (owner card v14 #1): with `screenBack` set the backpedal is a pull toward screen-down (HoopsStick.retreatScreenRead)
+    const sb = this.screenBack;
+    this.movement.retreatK = sb ? retreatScreenK(moveX, moveY, facingX, facingZ, sb.x, sb.z) : retreatCapK(moveX, moveY, facingX, facingZ);   // hoops-reverse (owner 2026-10-24): the retreat dribble runs at ≤ 0.7 of a jog
     const state = this.movement.update(dt, hanging ? 0 : moveX, hanging ? 0 : moveY, sprint);
     if (hanging) {
       const v = this.movement.vel, n = v.length();
@@ -396,7 +401,7 @@ export class DribbleController {
     // Backpedalling keeps your chest to the rim: a pull-back/retreat must not
     // turn the model (or the gesture layer's idea of "back") around — after
     // one retreat the next pull-back read as a push and the vocabulary died.
-    if (dir && back < -0.5) this.movement.facing = Math.atan2(facingX, facingZ);
+    if (dir && (sb ? retreatScreenRead(moveX, moveY, facingX, facingZ, sb.x, sb.z) : back < -0.5)) this.movement.facing = Math.atan2(facingX, facingZ);
 
     // HESITATION — the pull-back TAP. Hold the stick away from your facing
     // for a beat and let go (or snap forward): you plant dead — your momentum

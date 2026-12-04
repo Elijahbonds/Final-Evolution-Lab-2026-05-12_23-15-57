@@ -17,6 +17,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 export { MC_SUBS_WITH_VOICE, showMicCaption, CC_STORAGE_KEY, readCcPref, writeCcPref } from './micSubtitles';
 import { MODE_VERBS } from './modeVerbs';
+import { sprintRingOn, deckContextOn } from './touch2k';   // lane/touch-2k
 import { PAD_LABELS, type PadFamily } from '@/lib/input/padLabels';
 
 /** hud.hintPlays: the control hint shows for this many plays of a mode per browser session. 0 = always, as before. */
@@ -121,7 +122,13 @@ export function touchHint(line: string, mode: string): string {
   if (!line) return '';
   let s = line;
   // the turbo: "R2 + SQUARE (SHIFT + L)" (the dunk at the rim) and "R2 (SHIFT)" are the TURBO pad on a hoops deck
-  if (MODE_VERBS[mode]?.turbo) s = s.replace(/\bR2(?: \(SHIFT\))? SPRINT\b/g, 'TURBO = SPRINT').replace(/\bR2(?: \(SHIFT\))?(?= \+)/g, 'TURBO').replace(/\s\(SHIFT \+ [A-Z]\)/g, '');
+  // lane/touch-2k (touch.sprintRing): with the sprint on the move stick's ring there is no TURBO button — the stick pushed far IS the sprint
+  if (MODE_VERBS[mode]?.turbo) {
+    const ring = sprintRingOn();
+    s = s.replace(/\bR2(?: \(SHIFT\))? SPRINT\b/g, ring ? 'PUSH THE STICK FAR = SPRINT' : 'TURBO = SPRINT').replace(/\bR2(?: \(SHIFT\))?(?= \+)/g, ring ? 'SPRINT' : 'TURBO').replace(/\s\(SHIFT \+ [A-Z]\)/g, '');
+  }
+  // lane/touch-2k (touch.deckContext): the 1v1 deck has BOX OUT and POST UP buttons now — their lines keep the verb in the deck's words
+  if (mode === 'onevone' && deckContextOn()) s = s.replace(/\bL1 BOX(?:ES)? OUT\b/g, 'BOX OUT').replace(/\bL2 \(F\) POST UP\b/g, 'POST UP');
   for (const [re, slot] of SLOT_WORDS) {
     const w = deckWord(mode, slot); if (!w) continue;
     // the deck's word, then: "<W> TO <W>" stays for the tidy below; "<W> TO …" is "TAP <W> TO …"; "<W> <VERB>" is "<W> = <VERB>"
