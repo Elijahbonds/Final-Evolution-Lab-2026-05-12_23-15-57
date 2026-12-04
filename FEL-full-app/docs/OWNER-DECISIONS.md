@@ -1100,3 +1100,50 @@ block's "the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then" for 
   "Crossroads Court is yours to explore");
   Venice's story card button says "Play Open Run"; the Play tab's door keeps its plain label "Story". The Battle Royale's spell scrolls
   say the court word ("Timeout Scroll") but keep their `[PLACEHOLDER]` mark, since "Scroll" is not named.
+
+## 2026-12-04: phase 1 close (lane/phase1-close)
+
+Phase 1 of `docs/PLAN-FINISH-10PHASE.md`, "Basketball: smooth on phones", taken as far as the rig can take it. Coordinator brief, 2026-12-04:
+the particles phase1-finish left open, 3 runs a side for all four hoops rows, the Dunk's scene guard, and this report. No tuned feel
+number, budget, dependency or deploy file changed. Details and pictures: `docs/FEEL-PANEL.md` "phase1-close".
+
+- **The Dunk's particles (12–14 against 12): fixed, 0 px changed.** They were the preload's shader-warm bursts, fired 60 m under the court
+  and left to live up to 1.4 s. They are now cleared at the end of the frame that drew them (`perf.dunkWarmClear` 1, new; 0 = as before).
+  In the same frozen frame, drawn vs left out: 0 px changed in 4 of 4 frames, upright and sideways. After: 4 particles in every run.
+- **3-Point's particles (18 against 0): a real effect and a stale limit.** The 18 is the net splash on a make (1,513 px on the frozen
+  sideways frame), and a hot hand adds the ball trail (19 live). It shows whenever a make lands in the 6-second window: 4 of this lane's
+  6 runs. Not capped (anything that caps it changes what the player sees) and not raised. **Waiting on the owner** (card item 1 below).
+- **The Dunk has a scene guard** (`scripts/hoops-phone-budget-tests.ts` `SCENES.dunk`, its own "as before" controls, mutation-checked).
+- **Rows re-measured, 3 runs upright + 3 sideways each, as shipped** (worst of the six; draws / meshes / bodies / texture MB / particles):
+  onevone 107 / 57 / 4 / 130 / 0, threevthree 206 / 84 / 8 / 166 / 0, dunk 131 / 76 / 7 / 201 / 4, threepoint 243 / 103 / 8 / 160 / 18.
+  Written as measured: all but five. threepoint particles 18 is over its 0. onevone 107 draws, 57 meshes and 130 MB, and dunk 131 draws, are so
+  far under their budgets that the table's rule (budget ≤ measured × 1.2 + slack) fails if written without lowering the budget. They keep
+  their older readings (onevone 168 / 69 / 214, dunk 144, threepoint particles 0) and wait on the owner (card item 2).
+
+**Phase 1's done line, per mode** (budget in brackets; 6 runs each, 3 upright + 3 sideways, all inside unless marked):
+
+| Mode | Draws | Active meshes | Bodies | Texture MB | Particles | Rows real (no older number) |
+|---|---|---|---|---|---|---|
+| 1v1 | 107 (202) pass | 57 (83) pass | 4 (5) pass | 130 (256) pass | 0 (12) pass | **fail**: 3 older readings kept (card item 2) |
+| 3v3 | 206 (208) pass | 84 (98) pass | 8 (10) pass | 166 (174) pass | 0 (12) pass | pass |
+| Dunk | 131 (173) pass | 76 (81) pass | 7 (9) pass | 201 (220) pass | 4 (12) pass | **fail**: 1 older reading kept (card item 2) |
+| 3-Point | 243 (264) pass | 103 (103) pass | 8 (10) pass | 160 (173) pass | **18 (0) fail**, 4 of 6 runs | **fail**: particles not written (card item 1) |
+
+- No budget raised: pass. No visible change from a trim: pass (0 px). The Dunk scene guard: pass.
+- Not measured by this lane, still open on the done line: the owner's phone PERF report for each mode (`docs/PERF-TAB-OWNER-STEPS.md`; the
+  owner's), the rig's JS-per-frame p95 and first-4-s worst frame, 3-Point's press-to-shot latency, and the READY load times.
+- **Phase 1 is not done** until the two card items below are answered and the phone reports are in.
+
+**For the owner's card** (both reversible; the lane took neither):
+1. **3-Point's particle limit is 0, and a make's net splash is 18.** (a) **Raise to measured**: the `threepoint` particles budget 0 → 18
+   (the precedent's no-headroom raise; a perfect or money make adds 20 sparks and a hot hand the trail, so a longer window reads more), or
+   (b) **trim the effect**: give 3-Point a phone ceiling like the Dunk's 8 (`ParticleBudget.PHONE_MODE_CEILING`), which cuts the splash to 8
+   or fewer particles on phones. That is a visible change at the rim on every make. Recommended: (a). Pictures: lane scratch
+   `phase1-close/evidence/threepoint-landscape-7.45s-net-splash-zoom.jpg` and `threepoint-landscape-*-particles-sbs.jpg`.
+2. **Four budgets are looser than the table allows for today's numbers.** 1v1 draws 202 / meshes 83 / texture 256 MB and the Dunk's draws
+   173 were set when those modes cost more (1v1 168 / 69 / 214 MB, Dunk 144). (a) **Lower them to the measurement + 20 %**: 1v1 129 draws / 69 meshes
+   / 156 MB, Dunk 158 draws (a tighter guard; nothing on screen changes), or (b) **keep them** and the older readings stay in the rows.
+   Recommended: (a), so a regression is caught at today's cost, not at last month's.
+
+`assumption:` (flagged) the Dunk guard models the player and the rival dunker as the bodies in frame and counts the five rail onlookers
+for textures only (their draws and meshes are in the measured base), from the sideways scene census.

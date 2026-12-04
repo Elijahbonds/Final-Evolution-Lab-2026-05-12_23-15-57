@@ -2335,3 +2335,54 @@ the release: today nothing contests a shot once he is beaten) and blocks that ha
 | The high view's punch share | 0.25 | 0.6 (1v1) | unit-tested |
 | Shader programs linked in play (phone profile) | 9 | 8 | `hoops-gap/perf.mjs` |
 | Draws / active meshes (phone profile, median) | 86 / 45 | 86 / 45 (preset ON 85 / 44); in the slow beat 80–82 / 40–41; the dev rig's worst frame in the poster run 101 / 53 | the `onevone` row: 202 / 83 — inside |
+
+## phase1-close, 2026-12-04 (Phase 1 of docs/PLAN-FINISH-10PHASE.md, "Basketball: smooth on phones": the particles lane phase1-finish left open; no visible change)
+
+Group "Hoops · phone budget". Who puts the live particles in 3-Point's and the Dunk's worst frames on the phone rig, measured with
+`scripts/probes/phase1-close/particles.mts` JOB=census (the sweep's page, profile, clock and pad; every frame, each live system's name,
+count and emitter): 11 runs on the merged release 22a0d241 (the Dunk's sixth was cut by its job's timeout).
+
+- **The Dunk (12, 14, 13 upright; 12, 12 sideways, against the row's 12; the phone ceiling is 8).** Every frame over the ball trail's 4
+  was the preload's **shader-warm bursts**: dust, net, sparks and confetti, fired one a frame at (0, −60, 0), 60 m under the court, only
+  to compile their shaders (`DunkMode.preloadContestSet`, RUNUP-STALL-2). They lived their whole life (up to 1.4 s), unseen, and took the
+  phone ceiling's room. A leftover, not an effect anyone sees.
+  - `perf.dunkWarmClear` **1** (`modes/dunkContestDefer.ts` `PRELOAD_WARM_CLEAR`, new; 0 = as before): for the preload's span an
+    after-render observer clears each warm burst at the end of the frame that drew it (`EffectsKit.clearWarmBursts` / `clearWarmBurst`:
+    stop and reset; a pooled system is idle on its next update). Its shader is compiled by then. The preload's pinned loop line is unchanged.
+  - **Same-frame proof** (`particles.mts` JOB=shot SEL=warm on the knob at 0: the frozen frame rendered with the warm bursts drawn and left
+    out in one task, the render loop stopped and the per-render hooks held): **0 px changed in 4 of 4 frames where they were live**, upright
+    780 × 1688 and sideways 1688 × 780 at 0.32 s and 0.57 s (A/A, left-out A/A and drawn-again controls 0; at 1.0 s none were live). They cost
+    2–4 draws in those frames. Pictures: lane scratch `phase1-close/evidence/dunk-*-warm-sbs.jpg`.
+  - After (`_perf-sweep.mts`, 3 runs a side): **4 live particles** (the trail) in every run. Side effect: in the preload's ~1.5 s a real
+    burst finds the room the warm particles held, so it can come out at the size it always asked for.
+- **3-Point (0 in all 6 census runs; 18 in one of phase1-finish's).** Nothing is wrong: the 18 is **the net splash on a make**
+  (`ThreePointMode`, "THE NET ANSWERS", `EffectsKit.burst(RIM, 'net')`, 18 particles), whenever a make lands inside the 6-second window.
+  A 40-second census found it at 7.43 s, then **the hot hand's ball trail** (19 live, from 9.17 s). Both are effects players are meant
+  to see: on the frozen sideways frame the splash is **1,513 px** (up to 87/255) and the trail 290 px (`evidence/threepoint-landscape-*`,
+  the rim ×2 in `threepoint-landscape-7.45s-net-splash-zoom.jpg`). A perfect or money make adds 20 sparks. The row's 0 was measured in windows
+  with no make. Nothing can be capped here with 0 px changed, and the limit is not raised by this lane: an owner choice (OWNER-DECISIONS,
+  2026-12-04 phase 1 close).
+
+**The four rows, 3 runs upright and 3 sideways** (`run.sh sweep`, as shipped, SEED 7, RASTER 4, 6 game s, `?perf=off`; per metric the
+three runs, upright | sideways):
+
+| Row | Draws | Active meshes | Bodies | Texture MB | Particles |
+|---|---|---|---|---|---|
+| onevone | 96 / 86 / 86 \| 106 / 107 / 97 | 46 / 44 / 44 \| 56 / 57 / 51 | 4 | 130 | 0 |
+| threevthree | 185 / 185 / 186 \| 206 / 206 / 206 | 76 / 76 / 71 \| 84 / 84 / 84 | 8 | 166 | 0 |
+| dunk | 82 ×3 \| 131 ×3 | 57 ×3 \| 76 ×3 | 7 | 201 | 4 ×3 \| 4 ×3 |
+| threepoint | 153 ×3 \| 243 ×3 | 73 ×3 \| 103 ×3 | 8 | 160 | 18 / 18 / 18 \| 0 / 0 / 18 |
+
+Written to `mobileBudget.json` (measured only, no budget moved): onevone particles 10 → 0; threevthree 207 → 206 draws, 91 → 84 meshes,
+145 → 166 MB, 10 → 0 particles; dunk 67 → 76 meshes, 183 → 201 MB, 10 → 4 particles. Not written: threepoint particles 18 (over its 0),
+and onevone 107 draws / 57 meshes / 130 MB and dunk 131 draws, which are now so far under their budgets that the table's own rule
+(a budget is at most the measurement × 1.2 plus slack) would fail. Those keep their older readings until the owner chooses.
+
+**The Dunk's scene guard.** `scripts/hoops-phone-budget-tests.ts` `SCENES.dunk`: the player's kit body and the rival dunker modelled
+(the cast's costliest), the five rail onlookers' textures (the rail, one file each), the Dunk's own Venice (court `'dunk'`: its crowd
+cards, rail and full-size maps kept), and the base measured above (74 draws, 63 meshes, 46 MB over the ledger). Held to its row like the
+other three (131 / 173 draws, 76 / 81 meshes, 201 / 220 MB), with its own controls: every phone rule "as before" reads 98 meshes (over
+81), and the body merge alone off reads over 81 too. Mutation-checked: +24 MB of venue textures fails it (225 > 220); a blinded control
+fails it. A second inked rival in frame still fits (81 of 81 meshes): the row's 20 % headroom, the same for every hoops row. The scene
+census behind the model (`hoops-p08/scene-census.mts`, now with `PROFILE=landscape`): the sideways worst frame draws the player, the rival
+and two un-inked onlookers (one draw a part, no shadow).

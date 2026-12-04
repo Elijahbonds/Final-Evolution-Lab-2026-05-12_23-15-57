@@ -6,7 +6,8 @@
 # Jobs (MODES default threepoint; a feel json is passed as ?feel=):
 #   census:<TAG>[:<feel>]  phase1-close/particles.mts JOB=census: every frame's live particles by system, RUNS runs a side; GAME_S=<s> plays longer than the rows' 6 s
 #   shot:<TAG>[:<feel>]    phase1-close/particles.mts JOB=shot: the frozen SHOT_AT frames with and without the particles drawn; or SHOT_WHEN=<system name regex>: the first frames such a system is live
-#   sweep:<TAG>[:<feel>]   _perf-sweep.mts as the phone rows are measured: SEED 7, RASTER 4, 6 game s, ?perf=off, upright and sideways
+#   sweep:<TAG>[:<feel>]   _perf-sweep.mts as the phone rows are measured: SEED 7, RASTER 4, 6 game s, ?perf=off, upright and sideways;
+#                          SWEEP_RUNS=<n> runs it n times in the one hold (tags <TAG>, <TAG>-2, …)
 #   scene:<TAG>[:<feel>]   hoops-p08/scene-census.mts (upright): every active mesh of the worst frame, by body, for the Dunk's scene guard
 set -u
 cd "$(dirname "$0")/../../.."
@@ -31,7 +32,7 @@ for job in "$@"; do
   echo "== $kind $tag $(date +%T)"
   case $kind in
     census|shot) OUT="$OUT" TAG=$tag SEL=${SEL:-all} SHOT_WHEN="${SHOT_WHEN:-}" SHOT_N=${SHOT_N:-1} SHOT_MAXG=${SHOT_MAXG:-40} SHOT_AFTER=${SHOT_AFTER:-0} QUERY="$q" MODES=${MODES:-threepoint} JOB=$kind run timeout ${JOB_TIMEOUT:-5200} npx tsx scripts/probes/phase1-close/particles.mts ;;
-    sweep) OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=${MODES:-threepoint} run timeout ${JOB_TIMEOUT:-5200} npx tsx scripts/probes/_perf-sweep.mts ;;
+    sweep) for k in $(seq 1 ${SWEEP_RUNS:-1}); do t=$tag; [ "$k" -gt 1 ] && t=$tag-$k; OUT="$OUT/sweep" TAG=$t QUERY="$q" MODES=${MODES:-threepoint} run timeout ${JOB_TIMEOUT:-5200} npx tsx scripts/probes/_perf-sweep.mts; done ;;
     scene) OUT="$OUT/scene" TAG=$tag FEEL="${feel:-}" MODES=${MODES:-dunk} run timeout ${JOB_TIMEOUT:-5200} npx tsx scripts/probes/hoops-p08/scene-census.mts ;;
   esac
 done
