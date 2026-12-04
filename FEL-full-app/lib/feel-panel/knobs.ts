@@ -3028,6 +3028,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_TRIM',
     hint: '3-Point only, the phone tier. The worst phone frames were the shadow map re-made from scratch each time a ball was shown, taken or thrown (up to 77 extra draws in one frame); every ball is now drawn into it as a moving thing from the start, so nothing re-makes it for a ball, and the shadows are the same. The 25 rack balls and the five stands draw as one batch per look (the same balls, the same pixels), so sideways the racks are a handful of active meshes, not 27. 0 = as before.',
   },
+  // ── lane/phase1-finish (owner card v14, 2026-12-03: 3-Point sideways, "Do the two safe cuts, then raise to the measured number") ──
+  {
+    id: 'perf.bodyIndexJoin', label: 'Bodies on a phone: the sock drawn in one mesh with the eyes and the sole (1) / in its own mesh (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts BODY_INDEX_JOIN',
+    hint: 'Every mode with a merged body (perf.bodyMergeOn: the phone tier). A court body was 3–4 meshes: the skin, the clothes and hair, the eyes and the sole, and the sock alone, because the sock\'s triangle list is stored wider (32-bit). The width does not change what is drawn, so the sock joins the eyes\' mesh: one active mesh fewer per body, the same shader and the same pixels (checked every time: the two compiled shaders must be the same text). 0 = the sock keeps its own mesh, as before.',
+  },
+  {
+    id: 'perf.threePointSetBatch', label: '3-Point on a phone: the two lamp posts and the two boats each drawn as one batch (1) / each its own mesh (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_SET_BATCH',
+    hint: '3-Point only, the phone tier. The set pieces that stand twice in the sideways view, alike in shape and look (the two lamp posts and their heads, the two boats\' hulls and masts), draw as one batch each: the same matrices, the same shader, the same pixels, one active mesh where there were two. The sails differ and stay apart. 0 = as before.',
+  },
   // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
   {
     id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',

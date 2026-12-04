@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-10-14",
   "probe": "scripts/probes/_perf-sweep.mts",
-  "profile": "390x844 portrait, DPR 3, isMobile/hasTouch (mobile tier, 780x1688 backing), SwiftShader, 4x CPU throttle, virtual time, a fake pad playing; ?perf=off (the content, not the governor). Worst frame of the run per metric. 2026-10-14 (lane/phone-perf): the drawCalls and textureMb of dunk, karate, threepoint and threevthree re-measured after the phone pass (the same profile through the esbuild static bundle, PAGE=, RASTER=4, SEED=7; only lowered); every other number is the 2026-10-06 sweep's. 2026-11-24 (lane/physics-arena, the look pass): physics_arena, physics_arena_3v3 and physics_arena_3pt measured on the same profile through the esbuild static page (scripts/probes/physics-arena/perf-round.sh: PAGE=, RASTER=4, SEED=7, ?perf=off, arena.setV1 0 as shipped), 3 rounds, portrait and landscape, the worst of each; physics_arena_soccer the same way (scripts/probes/physics-arena/perf-soccer.sh). 2026-11-25 (lane/physics-arena §9 slice 2): physics_arena_soccer_3v3 the same way (perf-soccer.sh with MODES=, arena.soccerApron 0 as shipped), 2 rounds upright and sideways, the worst of each. 2026-12-01 (lane/owner-calls, owner 2026-12-01: story.worldDressed ON, \"raise the budget\"): adventure-story drawCalls and activeMeshes re-measured with the World 1 dressing on — the worst dressed World 1 frame on record: real WebGL draws 82 and active meshes 52 (lane/look-world, 2026-11-24, scripts/probes/look-world/look-rig.mts, ?perf=off), above this lane's own 3 runs (scripts/probes/owner-calls/cost-rig.mts, the same profile, story@b05-rail: worst 73 / 65 / 65 draws, 28 / 28 / 17 active meshes). Budget = that peak with no headroom (the owner's raise, the smallest that fits); was 64 draws / 23 meshes. Re-measured the same day on the merged release (lane/owner-calls follow-up, RASTER 4, 3 runs, story.worldDressed 1 vs 0): the dressed World 1 worst frame is 86 real draws in all three runs (undressed 50), so drawCalls is 86. Its other three numbers are the 2026-10-14 sweep's. 2026-12-01 (lane/trim-3v3, owner: \"Trim it back under the limit\"): threevthree drawCalls re-measured after the trim (the pass ring no longer re-bakes the phone shadow map; a merged body draws into it by class, perf.bodyShadowJoin 2), as shipped (hoops.threeVThreeCam 1), the same profile through the esbuild static page (scripts/probes/trim-3v3/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways: worst frame 184 / 184 / 184 upright, 207 / 207 / 207 sideways (was 231 / 253 on the merged release b743b04d). Budget unchanged (208). Its other numbers are the 2026-10-14 sweep's; activeMeshes reads 106 upright / 129 sideways on the same runs (and before the trim): over its 98, a finding for the owner, not changed here. 2026-12-02 (lane/trim-meshes, owner: \"Trim it back under 98\"): threevthree activeMeshes re-measured after the Venice palms' copies were batched (perf.thinLodProps 1: one active mesh per palm detail level in view, the same pixels), as shipped, the same profile through the esbuild static page (scripts/probes/trim-meshes/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways: worst frame 83 / 83 / 83 upright, 91 / 91 / 91 sideways (was 106 / 129 on the merged release 1c77a9be; the row's old 81 was the 2026-10-14 sweep's, before the hoops venue grew). Draws unchanged: 184 upright, 207 sideways. Budget unchanged (98). 2026-12-02 (lane/hub-budget, owner 20:40 UTC: \"Re-measure and raise the limit\"): venice_hub re-measured on the merged release a76a71c4 as shipped (venue.hubMidgroundV1 1, the planters on; perf.thinLodProps 1), the same profile through the esbuild static page (scripts/probes/owner-calls-3/record.sh inside scripts/probes/depth-world/hold.sh: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways: worst frame 61 / 61 / 61 draws upright, 66 / 66 / 66 sideways; active meshes 41 upright, 50 sideways; textures 84 MB; particles 0; the same in all three runs (the planters off through the feel override in the same runs: 56 / 61 draws, 36 / 45 meshes, 83 MB; the tennis control 100 / 113 draws, as owner-calls-3 read it). The row's old 46 draws / 58 meshes / 73 MB were stale. Budget drawCalls = that 66 peak with no headroom (the owner's raise, the smallest that fits); was 56. activeMeshes 65, textureMb 88 and particles 0 are not exceeded and are unchanged (none lowered). skinnedBodies stays the 2026-10-06 sweep's 1 / 2: the sweep's counter reads 8 here, but it counts skeleton objects, and every live one is a part of the one player's kit body (eyes, body and hair, shoes, shorts, top, each on its own copy of the 22-bone rig); not raised, a finding for the owner. 2026-12-03 (lane/skinned-count, owner card 03:00 UTC: \"Fix the counter to count people\"): skinnedBodies now counts PEOPLE (lib/babylon/core/skinnedBodies.ts: the visible skeletons that share a rig's transform nodes are one body, so a dressed body's eyes, body and hair and kit-pack garments, each on its own copy of the 22-bone rig, count once; a baked crowd drawn through a vertex-animation texture is not a body); every rig counted skeleton objects until now, and the hub's 8 was the player's 5 skeletons plus 3 baked watcher figures. measured.skinnedBodies re-measured on 3a0a6246 for 23 rows (the same profile through the esbuild static page, scripts/probes/skinned-count/run.sh: PAGE=, RASTER=4, SEED=7, ?perf=off, 6 game s, upright and sideways, the worse of the two, one run each; the old counter on the same frames in brackets): venice_hub 1 (8), onevone 4 (8), threevthree 8 (12), threepoint 8 (12), dunk 1 (5), tennis 2 (7), physics_arena 2 (6), physics_arena_3v3 6 (10), physics_arena_3pt 1 (5), physics_arena_soccer 2 (6), physics_arena_soccer_3v3 8 (12), coast_zone 5 (9), adventure 1 (6), adventure_br 3 (8), aeroaces 1 (6), carnival 2 (2), football 6 (11), karate 14 (19), karate_vs 6 (11), mixedcombat 6 (11), skateboard 9 (14), surf 7 (12), velocitykart 6 (11). Not re-measured: golf (it never loads on the static page: a 404) and adventure-story (not a registry mode), so their skinnedBodies are still the old unit. No budget was raised or lowered: the skinnedBodies budgets are the old unit's, frozen in scripts/mobile-budget-tests.ts (SKELETON_ERA_BODY_BUDGETS: they may shrink, never grow) until the owner re-derives them; football and karate are no longer over the 16 ceiling, so their knownOver entries were removed (that rule's own instruction). 2026-12-03 (lane/trim-threepoint, owner 03:00 UTC: \"3-Point is well over its phone limits when sideways\" -> \"Trim it back under the limits\"): threepoint drawCalls re-measured after the trim (perf.threePointTrim 1: every ball and the Venice palms drawn into the phone shadow map as movers, so no ball and no faded palm re-bakes it; the rack balls and stands batched, the same pixels), as shipped, the same profile through the esbuild static page (scripts/probes/trim-threepoint/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 4 runs upright and sideways: worst frame 153 / 153 / 153 / 147 draws upright, 247 / 247 / 241 / 247 sideways (was 219 / 317 on the merged release 3a0a6246, the shadow cache re-baking the venue for a ball); the row's old 220 was the 2026-10-14 sweep's. Budget unchanged (264). activeMeshes reads 75 / 75 / 75 / 69 upright and 113 / 113 / 107 / 113 sideways on the same runs (was 79 / 137): still over its 93 sideways, a finding for the owner, not changed here (the measured value would be over its budget); textureMb reads 160 and skinnedBodies 12 on these runs (not changed by this lane; skinnedBodies is lane skinned-count's).",
+  "profile": "390x844 portrait, DPR 3, isMobile/hasTouch (mobile tier, 780x1688 backing), SwiftShader, 4x CPU throttle, virtual time, a fake pad playing; ?perf=off (the content, not the governor). Worst frame of the run per metric. 2026-10-14 (lane/phone-perf): the drawCalls and textureMb of dunk, karate, threepoint and threevthree re-measured after the phone pass (the same profile through the esbuild static bundle, PAGE=, RASTER=4, SEED=7; only lowered); every other number is the 2026-10-06 sweep's. 2026-11-24 (lane/physics-arena, the look pass): physics_arena, physics_arena_3v3 and physics_arena_3pt measured on the same profile through the esbuild static page (scripts/probes/physics-arena/perf-round.sh: PAGE=, RASTER=4, SEED=7, ?perf=off, arena.setV1 0 as shipped), 3 rounds, portrait and landscape, the worst of each; physics_arena_soccer the same way (scripts/probes/physics-arena/perf-soccer.sh). 2026-11-25 (lane/physics-arena §9 slice 2): physics_arena_soccer_3v3 the same way (perf-soccer.sh with MODES=, arena.soccerApron 0 as shipped), 2 rounds upright and sideways, the worst of each. 2026-12-01 (lane/owner-calls, owner 2026-12-01: story.worldDressed ON, \"raise the budget\"): adventure-story drawCalls and activeMeshes re-measured with the World 1 dressing on — the worst dressed World 1 frame on record: real WebGL draws 82 and active meshes 52 (lane/look-world, 2026-11-24, scripts/probes/look-world/look-rig.mts, ?perf=off), above this lane's own 3 runs (scripts/probes/owner-calls/cost-rig.mts, the same profile, story@b05-rail: worst 73 / 65 / 65 draws, 28 / 28 / 17 active meshes). Budget = that peak with no headroom (the owner's raise, the smallest that fits); was 64 draws / 23 meshes. Re-measured the same day on the merged release (lane/owner-calls follow-up, RASTER 4, 3 runs, story.worldDressed 1 vs 0): the dressed World 1 worst frame is 86 real draws in all three runs (undressed 50), so drawCalls is 86. Its other three numbers are the 2026-10-14 sweep's. 2026-12-01 (lane/trim-3v3, owner: \"Trim it back under the limit\"): threevthree drawCalls re-measured after the trim (the pass ring no longer re-bakes the phone shadow map; a merged body draws into it by class, perf.bodyShadowJoin 2), as shipped (hoops.threeVThreeCam 1), the same profile through the esbuild static page (scripts/probes/trim-3v3/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways: worst frame 184 / 184 / 184 upright, 207 / 207 / 207 sideways (was 231 / 253 on the merged release b743b04d). Budget unchanged (208). Its other numbers are the 2026-10-14 sweep's; activeMeshes reads 106 upright / 129 sideways on the same runs (and before the trim): over its 98, a finding for the owner, not changed here. 2026-12-02 (lane/trim-meshes, owner: \"Trim it back under 98\"): threevthree activeMeshes re-measured after the Venice palms' copies were batched (perf.thinLodProps 1: one active mesh per palm detail level in view, the same pixels), as shipped, the same profile through the esbuild static page (scripts/probes/trim-meshes/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways: worst frame 83 / 83 / 83 upright, 91 / 91 / 91 sideways (was 106 / 129 on the merged release 1c77a9be; the row's old 81 was the 2026-10-14 sweep's, before the hoops venue grew). Draws unchanged: 184 upright, 207 sideways. Budget unchanged (98). 2026-12-02 (lane/hub-budget, owner 20:40 UTC: \"Re-measure and raise the limit\"): venice_hub re-measured on the merged release a76a71c4 as shipped (venue.hubMidgroundV1 1, the planters on; perf.thinLodProps 1), the same profile through the esbuild static page (scripts/probes/owner-calls-3/record.sh inside scripts/probes/depth-world/hold.sh: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways: worst frame 61 / 61 / 61 draws upright, 66 / 66 / 66 sideways; active meshes 41 upright, 50 sideways; textures 84 MB; particles 0; the same in all three runs (the planters off through the feel override in the same runs: 56 / 61 draws, 36 / 45 meshes, 83 MB; the tennis control 100 / 113 draws, as owner-calls-3 read it). The row's old 46 draws / 58 meshes / 73 MB were stale. Budget drawCalls = that 66 peak with no headroom (the owner's raise, the smallest that fits); was 56. activeMeshes 65, textureMb 88 and particles 0 are not exceeded and are unchanged (none lowered). skinnedBodies stays the 2026-10-06 sweep's 1 / 2: the sweep's counter reads 8 here, but it counts skeleton objects, and every live one is a part of the one player's kit body (eyes, body and hair, shoes, shorts, top, each on its own copy of the 22-bone rig); not raised, a finding for the owner. 2026-12-03 (lane/skinned-count, owner card 03:00 UTC: \"Fix the counter to count people\"): skinnedBodies now counts PEOPLE (lib/babylon/core/skinnedBodies.ts: the visible skeletons that share a rig's transform nodes are one body, so a dressed body's eyes, body and hair and kit-pack garments, each on its own copy of the 22-bone rig, count once; a baked crowd drawn through a vertex-animation texture is not a body); every rig counted skeleton objects until now, and the hub's 8 was the player's 5 skeletons plus 3 baked watcher figures. measured.skinnedBodies re-measured on 3a0a6246 for 23 rows (the same profile through the esbuild static page, scripts/probes/skinned-count/run.sh: PAGE=, RASTER=4, SEED=7, ?perf=off, 6 game s, upright and sideways, the worse of the two, one run each; the old counter on the same frames in brackets): venice_hub 1 (8), onevone 4 (8), threevthree 8 (12), threepoint 8 (12), dunk 1 (5), tennis 2 (7), physics_arena 2 (6), physics_arena_3v3 6 (10), physics_arena_3pt 1 (5), physics_arena_soccer 2 (6), physics_arena_soccer_3v3 8 (12), coast_zone 5 (9), adventure 1 (6), adventure_br 3 (8), aeroaces 1 (6), carnival 2 (2), football 6 (11), karate 14 (19), karate_vs 6 (11), mixedcombat 6 (11), skateboard 9 (14), surf 7 (12), velocitykart 6 (11). Not re-measured: golf (it never loads on the static page: a 404) and adventure-story (not a registry mode), so their skinnedBodies are still the old unit. No budget was raised or lowered: the skinnedBodies budgets are the old unit's, frozen in scripts/mobile-budget-tests.ts (SKELETON_ERA_BODY_BUDGETS: they may shrink, never grow) until the owner re-derives them; football and karate are no longer over the 16 ceiling, so their knownOver entries were removed (that rule's own instruction). 2026-12-03 (lane/trim-threepoint, owner 03:00 UTC: \"3-Point is well over its phone limits when sideways\" -> \"Trim it back under the limits\"): threepoint drawCalls re-measured after the trim (perf.threePointTrim 1: every ball and the Venice palms drawn into the phone shadow map as movers, so no ball and no faded palm re-bakes it; the rack balls and stands batched, the same pixels), as shipped, the same profile through the esbuild static page (scripts/probes/trim-threepoint/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 4 runs upright and sideways: worst frame 153 / 153 / 153 / 147 draws upright, 247 / 247 / 241 / 247 sideways (was 219 / 317 on the merged release 3a0a6246, the shadow cache re-baking the venue for a ball); the row's old 220 was the 2026-10-14 sweep's. Budget unchanged (264). activeMeshes reads 75 / 75 / 75 / 69 upright and 113 / 113 / 107 / 113 sideways on the same runs (was 79 / 137): still over its 93 sideways, a finding for the owner, not changed here (the measured value would be over its budget); textureMb reads 160 and skinnedBodies 12 on these runs (not changed by this lane; skinnedBodies is lane skinned-count's). 2026-12-04 (lane/phase1-finish, owner card v14 2026-12-03: 3-Point sideways \"Do the two safe cuts, then raise to the measured number\" and body limits \"Re-derive from people counts (+20%)\"): threepoint was re-measured as shipped after the two cuts (perf.bodyIndexJoin 1, a rival's sock in one mesh with its eyes and sole; perf.threePointSetBatch 1, the two lamp posts and the two boats one batch each; 0 px changed in the same-frame A/B, scripts/probes/phase1-finish) on the same profile through the esbuild static page (scripts/probes/phase1-finish/run.sh sweep: PAGE=, RASTER=4, SEED=7, ?perf=off), 3 runs upright and sideways, worst frame 153 / 153 / 153 draws upright and 243 / 243 / 243 sideways, 73 / 73 / 73 active meshes upright and 103 / 103 / 103 sideways (both cuts at 0 on the same build: 147 / 241 draws, 69 / 107 meshes), 160 MB, 8 bodies, so its activeMeshes budget is that 103 with no headroom (the owner's raise; was 93) and its measured drawCalls 243 (was 247), activeMeshes 103 (was 77), textureMb 160 (was 144) are written, while particles stay 0 because run 3 read 18 live particles upright (0 in runs 1 and 2), over the row's 0, a finding for the owner and not raised; every skinnedBodies budget was re-derived as ceil(people x 1.2), at most the 16 ceiling, from lane/skinned-count's people counts and, for dunk, the 7 people measured here on the zone page the hoops rows' draws and meshes are measured on (skinned-count's page read 1), with the SKELETON_ERA_BODY_BUDGETS freeze removed and golf and adventure-story, not re-measured in people, left as they were.",
   "headroom": 1.2,
   "ceilingSource": "drawCalls / activeMeshes / textureMb: PerfMonitor MOBILE_BUDGET. skinnedBodies 16 and particles 1500: perf-guard (TUNED).",
   "ceiling": {
@@ -23,7 +23,7 @@
       "budget": {
         "drawCalls": 83,
         "activeMeshes": 34,
-        "skinnedBodies": 8,
+        "skinnedBodies": 2,
         "textureMb": 122,
         "particles": 24
       }
@@ -39,7 +39,7 @@
       "budget": {
         "drawCalls": 104,
         "activeMeshes": 41,
-        "skinnedBodies": 9,
+        "skinnedBodies": 4,
         "textureMb": 203,
         "particles": 591
       }
@@ -55,7 +55,7 @@
       "budget": {
         "drawCalls": 161,
         "activeMeshes": 69,
-        "skinnedBodies": 8,
+        "skinnedBodies": 2,
         "textureMb": 256,
         "particles": 0
       }
@@ -71,7 +71,7 @@
       "budget": {
         "drawCalls": 255,
         "activeMeshes": 71,
-        "skinnedBodies": 8,
+        "skinnedBodies": 3,
         "textureMb": 196,
         "particles": 0
       }
@@ -80,14 +80,14 @@
       "measured": {
         "drawCalls": 144,
         "activeMeshes": 67,
-        "skinnedBodies": 1,
+        "skinnedBodies": 7,
         "textureMb": 183,
         "particles": 10
       },
       "budget": {
         "drawCalls": 173,
         "activeMeshes": 81,
-        "skinnedBodies": 15,
+        "skinnedBodies": 9,
         "textureMb": 220,
         "particles": 12
       }
@@ -103,7 +103,7 @@
       "budget": {
         "drawCalls": 221,
         "activeMeshes": 62,
-        "skinnedBodies": 19,
+        "skinnedBodies": 8,
         "textureMb": 232,
         "particles": 12
       }
@@ -135,7 +135,7 @@
       "budget": {
         "drawCalls": 185,
         "activeMeshes": 72,
-        "skinnedBodies": 22,
+        "skinnedBodies": 16,
         "textureMb": 98,
         "particles": 24
       }
@@ -151,7 +151,7 @@
       "budget": {
         "drawCalls": 162,
         "activeMeshes": 63,
-        "skinnedBodies": 16,
+        "skinnedBodies": 8,
         "textureMb": 256,
         "particles": 5
       }
@@ -167,7 +167,7 @@
       "budget": {
         "drawCalls": 160,
         "activeMeshes": 62,
-        "skinnedBodies": 16,
+        "skinnedBodies": 8,
         "textureMb": 232,
         "particles": 0
       }
@@ -183,7 +183,7 @@
       "budget": {
         "drawCalls": 202,
         "activeMeshes": 83,
-        "skinnedBodies": 15,
+        "skinnedBodies": 5,
         "textureMb": 256,
         "particles": 12
       }
@@ -199,7 +199,7 @@
       "budget": {
         "drawCalls": 317,
         "activeMeshes": 98,
-        "skinnedBodies": 16,
+        "skinnedBodies": 11,
         "textureMb": 255,
         "particles": 0
       }
@@ -215,7 +215,7 @@
       "budget": {
         "drawCalls": 184,
         "activeMeshes": 92,
-        "skinnedBodies": 15,
+        "skinnedBodies": 9,
         "textureMb": 210,
         "particles": 53
       }
@@ -231,23 +231,23 @@
       "budget": {
         "drawCalls": 138,
         "activeMeshes": 59,
-        "skinnedBodies": 16,
+        "skinnedBodies": 3,
         "textureMb": 170,
         "particles": 36
       }
     },
     "threepoint": {
       "measured": {
-        "drawCalls": 247,
-        "activeMeshes": 77,
+        "drawCalls": 243,
+        "activeMeshes": 103,
         "skinnedBodies": 8,
-        "textureMb": 144,
+        "textureMb": 160,
         "particles": 0
       },
       "budget": {
         "drawCalls": 264,
-        "activeMeshes": 93,
-        "skinnedBodies": 16,
+        "activeMeshes": 103,
+        "skinnedBodies": 10,
         "textureMb": 173,
         "particles": 0
       }
@@ -263,7 +263,7 @@
       "budget": {
         "drawCalls": 208,
         "activeMeshes": 98,
-        "skinnedBodies": 16,
+        "skinnedBodies": 10,
         "textureMb": 174,
         "particles": 12
       }
@@ -279,7 +279,7 @@
       "budget": {
         "drawCalls": 388,
         "activeMeshes": 80,
-        "skinnedBodies": 14,
+        "skinnedBodies": 8,
         "textureMb": 284,
         "particles": 0
       }
@@ -343,7 +343,7 @@
       "budget": {
         "drawCalls": 114,
         "activeMeshes": 38,
-        "skinnedBodies": 8,
+        "skinnedBodies": 3,
         "textureMb": 65,
         "particles": 0
       }
@@ -359,7 +359,7 @@
       "budget": {
         "drawCalls": 215,
         "activeMeshes": 63,
-        "skinnedBodies": 12,
+        "skinnedBodies": 8,
         "textureMb": 111,
         "particles": 0
       }
@@ -375,7 +375,7 @@
       "budget": {
         "drawCalls": 194,
         "activeMeshes": 70,
-        "skinnedBodies": 6,
+        "skinnedBodies": 2,
         "textureMb": 53,
         "particles": 0
       }
@@ -391,7 +391,7 @@
       "budget": {
         "drawCalls": 94,
         "activeMeshes": 42,
-        "skinnedBodies": 8,
+        "skinnedBodies": 3,
         "textureMb": 60,
         "particles": 0
       }
@@ -407,7 +407,7 @@
       "budget": {
         "drawCalls": 281,
         "activeMeshes": 83,
-        "skinnedBodies": 15,
+        "skinnedBodies": 10,
         "textureMb": 130,
         "particles": 0
       }

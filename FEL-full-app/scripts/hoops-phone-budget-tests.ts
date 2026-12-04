@@ -34,7 +34,7 @@ import { phoneSkipsCaster, phoneSkipsCasterMaterial, phoneSkipsInk, PHONE_INK_TR
 import { phoneCapFor, PHONE_FAR_PROP_MAX, PHONE_FAR_PROP_MODES, PHONE_MODEL_TEXTURE_MAX } from '../lib/babylon/scene/phoneTextureCap';
 import { PROP_MERGE_ON } from '../lib/babylon/visual/VenueProps';
 import { HALF_COURT_CROWD_CARDS, PHONE_RAIL_BODIES, SHARED_GROUND_ON } from '../lib/babylon/nexus/veniceBoardwalk';
-import { BODY_MERGE_ON, meshesAfterMerge } from '../lib/babylon/core/bodyMerge';
+import { BODY_INDEX_JOIN, BODY_MERGE_ON, meshesAfterMerge } from '../lib/babylon/core/bodyMerge';
 
 const PUB = resolve(process.cwd(), 'public');
 
@@ -106,16 +106,18 @@ export function bodyParts(url: string, shoe = 'shoes_evo'): Part[] {
   }
   return parts;
 }
-export interface Rules { inkTrim: number; sockCast: number; farProp: number; propMerge: number; crowdCards: number; sharedGround: number; railBodies: number; bodyMerge: number }
-export const SHIPPED: Rules = { inkTrim: PHONE_INK_TRIM, sockCast: PHONE_SOCK_CAST, farProp: PHONE_FAR_PROP_MAX, propMerge: PROP_MERGE_ON, crowdCards: HALF_COURT_CROWD_CARDS, sharedGround: SHARED_GROUND_ON, railBodies: PHONE_RAIL_BODIES, bodyMerge: BODY_MERGE_ON };
+export interface Rules { inkTrim: number; sockCast: number; farProp: number; propMerge: number; crowdCards: number; sharedGround: number; railBodies: number; bodyMerge: number; indexJoin: number }
+export const SHIPPED: Rules = { inkTrim: PHONE_INK_TRIM, sockCast: PHONE_SOCK_CAST, farProp: PHONE_FAR_PROP_MAX, propMerge: PROP_MERGE_ON, crowdCards: HALF_COURT_CROWD_CARDS, sharedGround: SHARED_GROUND_ON, railBodies: PHONE_RAIL_BODIES, bodyMerge: BODY_MERGE_ON, indexJoin: BODY_INDEX_JOIN };
 /** Every hoops-p08 / hoops-perf phone rule at the value its knob calls "as before". */
-export const AS_BEFORE: Rules = { inkTrim: 0, sockCast: 1, farProp: PHONE_MODEL_TEXTURE_MAX, propMerge: 0, crowdCards: 1, sharedGround: 0, railBodies: 5, bodyMerge: 0 };
+export const AS_BEFORE: Rules = { inkTrim: 0, sockCast: 1, farProp: PHONE_MODEL_TEXTURE_MAX, propMerge: 0, crowdCards: 1, sharedGround: 0, railBodies: 5, bodyMerge: 0, indexJoin: 0 };
 /** A body part's shadow-map membership on the phone tier under the rules. */
 function castsOnPhone(p: Part, r: Rules): boolean { return !phoneSkipsCaster(p.name, 'mobile') && !phoneSkipsCasterMaterial(p.mat, 'mobile', r.sockCast); }
 /** hoops-perf: the MESHES one body is on the phone (core/bodyMerge: parts the renderer treats alike share one — on a court body the
- *  shadow maps, the morph targets and the index width are what split them; the rest is alike, measured with the rig). Off: one per part. */
+ *  shadow maps, the morph targets and the index width are what split them; the rest is alike, measured with the rig). Off: one per part.
+ *  phase1-finish: with perf.bodyIndexJoin on, the index width no longer splits them (the sock joins the eyes and the sole; the ledger
+ *  gives the player's kit body its old count, as its sock stays apart). */
 export function bodyMeshes(parts: Part[], r: Rules): number {
-  return meshesAfterMerge(parts.map((p) => `${castsOnPhone(p, r) ? 'cast' : 'none'}|${p.morph ? 'morph' : ''}|${p.idx32 ? 32 : 16}`), r.bodyMerge);
+  return meshesAfterMerge(parts.map((p) => `${castsOnPhone(p, r) ? 'cast' : 'none'}|${p.morph ? 'morph' : ''}|${r.indexJoin >= 0.5 ? 'any' : p.idx32 ? 32 : 16}`), r.bodyMerge);
 }
 /** One body's draws on the phone tier (main pass, ink, shadow map) under the rules. */
 export function bodyDraws(parts: Part[], r: Rules): number {
@@ -208,7 +210,9 @@ export function ledger(mode: string, r: Rules, withBase = true): Ledger {
   const perRival = casts.map((u) => ({ u, d: bodyDraws(bodyParts(u), rr), n: bodyMeshes(bodyParts(u), rr), mb: phoneTexMbOf(u, PHONE_MODEL_TEXTURE_MAX) }));
   const byDraws = [...perRival].sort((a, b) => b.d - a.d), byMb = [...perRival].sort((a, b) => b.mb - a.mb);
   const hero = bodyParts(KIT_BODY);
-  let draws = s.heroInFrame * bodyDraws(hero, rr), meshes = s.heroInFrame * bodyMeshes(hero, rr);
+  // phase1-finish: the player's kit body wears its parts on copies of the rig (another bind space): its lone sock would be copied with an
+  // offset, so it does not join (core/bodyMerge indexJoinPlan, measured) — the index join is modelled on the rivals' bodies only
+  let draws = s.heroInFrame * bodyDraws(hero, rr), meshes = s.heroInFrame * bodyMeshes(hero, { ...rr, indexJoin: 0 });
   for (let i = 0; i < s.rivalsInFrame && byDraws.length; i++) { const b = byDraws[i % byDraws.length]; draws += b.d; meshes += b.n; }
   const masters = venice ? propMasters('venice-dunk', rr.propMerge) : 0;
   // textures: the player, one file per rival body in the scene (players + the rail), the court's own models, the Venice dressing
@@ -234,10 +238,11 @@ export function ledger(mode: string, r: Rules, withBase = true): Ledger {
  *  (core/bodyMerge.ts, perf.bodyMergeOn) draws a body's parts with a few meshes: measured 3v3 79 — inside its row, entry removed —
  *  and 3-Point 94, ONE over its row of 93 in its worst frame (its median frame is 77; the worst is a rival stepping up whose parts
  *  show until it settles, the rack balls and the crowd cards' pose meshes). Frozen at 94: it may shrink, never grow; stale when back
- *  inside. */
-export const STILL_OVER: Record<string, Partial<Record<'drawCalls' | 'activeMeshes' | 'textureMb', number>>> = {
-  threepoint: { activeMeshes: 94 },
-};
+ *  inside.
+ *  phase1-finish (owner card v14, 2026-12-03: "Do the two safe cuts, then raise to the measured number"): the sock joins the eyes' mesh
+ *  (perf.bodyIndexJoin) and the row's activeMeshes was raised to 3-Point's measured worst frame; modelled here 3-Point reads inside it,
+ *  so the entry went stale and was removed, as this rule asks. */
+export const STILL_OVER: Record<string, Partial<Record<'drawCalls' | 'activeMeshes' | 'textureMb', number>>> = {};
 
 /** The Venice dressing's content today (after hoops-p08): a new prop model, placement tint or dressing file must be measured first. */
 export const VENICE_CONTENT = { propMasters: 22, dressingFiles: 4 };
@@ -274,6 +279,12 @@ if (isMain) {
   for (const mode of ['threevthree', 'threepoint']) {
     const b = table.modes[mode].budget, before = ledger(mode, AS_BEFORE);
     ok(before.draws > b.drawCalls || before.textureMb > b.textureMb || before.meshes > b.activeMeshes, `control: ${mode} "as before" should be over its row and is not (draws ${before.draws}, meshes ${before.meshes}, ${before.textureMb} MB) — the guard has lost its sight`);
+  }
+  // phase1-finish: the guard sees the index join — with perf.bodyIndexJoin at 0 (the sock its own mesh, as before) each hoops mode's
+  // bodies are more meshes than shipped
+  for (const mode of Object.keys(SCENES)) {
+    const on = ledger(mode, SHIPPED), off = ledger(mode, { ...SHIPPED, indexJoin: 0 });
+    ok(off.meshes > on.meshes, `control: ${mode} with perf.bodyIndexJoin 0 should be more active meshes than shipped (${off.meshes} vs ${on.meshes}) — the guard has lost the sock`);
   }
   if (fail.length) { console.error(`hoops-phone-budget-tests: ${fail.length} FAILED of ${checks}`); for (const f of fail) console.error('  ✗ ' + f); process.exit(1); }
   console.log(`hoops-phone-budget-tests: ${checks} checks green`);
