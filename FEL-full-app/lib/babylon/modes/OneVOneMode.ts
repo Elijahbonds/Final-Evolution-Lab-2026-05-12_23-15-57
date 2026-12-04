@@ -195,6 +195,7 @@ import {   // HOOPS-MOVE-KIT-A amendment (D1–D3): the defense contest package
   BUMP_STRIP_WINDOW_SEC,   // lane/hoops-def-tell: the AI reach's exposure
   AI_BUMP_STRIP_CHANCE, aiBumpStripChance, bumpStripCooldownMs,   // OV75-1: the bump strip per opponent tier
   SWAT_K_FROM, SWAT_K_TO, HAND_UP_FACING_COS,   // hoops-p02: the swat's flight window, the bump strip's square-up (the hand reads)
+  HAND_UP_RANGE,   // lane/ai-defender: the late read's reach
 } from '../core/HoopsDefense';
 import { AiReachTell, aiReachTellOn, aiReachGate, aiReachStunSec, AI_REACH_COOLDOWN_SEC, type ReachOutcome } from '../core/ReachTell';   // lane/hoops-def-tell (#273 T-A): the AI reach shows before it resolves
 import { bodySepOn, capsuleRadius1v1, separateBodies } from '../core/BodySeparation';   // lane/hoops-def-tell (#273 T-C): body separation
@@ -211,7 +212,8 @@ import { HandlerRest } from './handlerRest';   // lane/h3-handler (#312 port): t
 import { JumperRise } from '../core/JumperHop';   // lane/h3-handler (#314 port): the jump shot's hop timed to the release, the hang
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
-import { AiMover } from '../core/AiMovement';
+import { AiMover, AI_SPRINT_X } from '../core/AiMovement';
+import { aiRecoverOn, aiRecoverBurstX, aiRecoverLeadSec, aiCutoffLeadSec, aiBlockLeanM, aiChaseJumpOn, aiChaseMinLeadSec, aiHabitReadOn, chaseJumpAtSec, HabitBook, habitKey, readsHabit, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival who defends
 import { stepStrongHand, STRONG_HAND_IDLE, STRONG_HAND_RETURNS, type StrongHandState } from '../core/StrongHand';   // H2d (plan §3.8)
 import { PlayerGuardHand, ComboFlow, comboBanner, leftMoveTwins, spinClipFor } from './hoopsFlow';   // hoops-moves (owner 10-20): the outside hand when guarded, the combo window, the left-hand spin
 import { hopOnDoubleTap, tapReleaseHeld, skipAvailable, skipAwaySide, planSkipGather, hopThen, hopReleaseOnButtonUp, hopAutoReleaseNow, HOP_AUTO_QUALITY, type DoubleTapRead, type HopRelease } from '../core/FinishFootwork';   // H2e: the double-tap hop, the skip gather
@@ -247,13 +249,13 @@ import type { FelInput } from '../core/InputBus';
 import { DUNK_CONFIG as SHARED_CFG } from './modeConfigs';
 import { distanceGreenFactor, perfectHud, releaseGradeLabel } from '../core/ShotWindow';   // lane/hoops-shot-core
 import { PlayerShotClock, playerShotClockSec } from '../core/ShotClock';   // lane/hoops-shot-core
-import { runTier } from '../core/Difficulty';   // IMPROVE (2026-10-06) #2 + QA #259/#262: the OPPONENT pick, PRO on a staked / head-to-head run (every mode reads runTier)
+import { runTier, profileFor } from '../core/Difficulty';   // IMPROVE (2026-10-06) #2 + QA #259/#262: the OPPONENT pick, PRO on a staked / head-to-head run (every mode reads runTier)
 import { ReactiveDefender } from '../hoops/reaction';   // lane/hoops-round2 HOP-02: the rival defender reacts late by tier (420 / 220 / 120 ms)
 import { aiReactMs } from '../hoops/reaction';   // hoops-p02: the AI's block jump is never before it could have read my shot
 import { RivalKit, rivalKitOn, KIT_RENDER, type KitMove } from '../hoops/rivalOffense';   // hoops-p03 (1v1/3v3 phase 3): the rival's move kit and reads
 import { jumperPace, finishPace, jumperFromRiseOn } from '../hoops/releaseTiming';   // hoops-p04: the rival's shot leaves on the clip's release; the hero's rise skips the load
 import { riseStartOf, variantFor } from '../anim/opponentMotion';   // hoops-p04; hoops-p05: the capture a loop really plays (the defensive beats' legs)
-import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJumpAtSec, type Blocker, type P3 } from '../hoops/blocks';   // hoops-p02 (1v1/3v3 phase 2): the hand meets the ball, for everyone
+import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJumpAtSec, aiBlockLeadSec, type Blocker, type P3 } from '../hoops/blocks';   // hoops-p02 (1v1/3v3 phase 2): the hand meets the ball, for everyone
 import { closingSpeed } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
 import { shotReport } from '../hoops/shotReport';   // PASS-1: one shot report — every release site's contest read goes through it
 import { skillShotOn, aiSharedShotOn, greenScaleFor, moveReadOn, readTheMan, manReadFrom, pressFloored, gatherCloseoutOn, isJumpShot, type ManRead } from '../hoops/rulebook';   // hoops-p09: one rulebook (shots, moves, the closeout, the press floor)
@@ -708,12 +710,23 @@ export const OneVOneMode: ModeDefinition = (() => {
   let contactPoses: { dispose(): void } | null = null;         // lane/hoops-round2 HOP-04: the contact poses' layer (mounted last)
   let foeLens: ReactiveDefender | null = null;   // lane/hoops-round2 HOP-02: that brain, perceiving me and the ball reactMs late
   let lastFoeJob = '';
+  // lane/ai-defender: the recovery path he is on (for the log), and the player's moves the habit read looks back over (the game long)
+  let lastRecoverKind: 'cutoff' | 'trail' | null = null;
+  const habits = new HabitBook();
+  let habitReadNow = false;   // this move was read off my habit (doMove's reaction)
+  let spinSide: 'left' | 'right' | null = null;   // the spin's side, for its habit key
+  /** lane/ai-defender: the rival brain's recovery and cut-off lead this frame (hoops/aiDefender); null = today's brain (every knob off). */
+  const rivalRecovery = (): DefenderRecovery | null => {
+    const recover = aiRecoverOn(runTier()), cutoffLeadSec = aiCutoffLeadSec();
+    if (!recover && !(cutoffLeadSec > 0)) return null;
+    return { recover, leadSec: aiRecoverLeadSec(), sprintMps: foeMover.runMps * AI_SPRINT_X * aiRecoverBurstX(), cutoffLeadSec };
+  };
   let foeSealing = false;                       // mirrors the brain's seal so the board can read it as real position
   let lastBumpStripAt = 0;                       // D2: one bump-strip roll per bumpStripCooldown (2500 ms at PRO/ELITE)
   const ballWorld = (): Vector3 => (heroDrawnScaled ? playFrameWorld(ball) : ball.getAbsolutePosition());   // hoops-builder: standard frame when drawn scaled
   // hoops-p02: the two bodies as the block test sees them (hoops/blocks): planar root, the contest jump's age, the hands up
   const meBlocker = (): Blocker => ratedBlocker({ x: me.root.position.x, z: me.root.position.z, jumpAge: myJumpAge, handsUp: meHandUp }, rated.tuning);   // hoops-builder: Defense + height reach
-  const foeBlocker = (handsUp = foeHandUp): Blocker => ({ x: foe.root.position.x, z: foe.root.position.z, jumpAge: foeBlockJumpAge, handsUp });
+  const foeBlocker = (handsUp = foeHandUp, lean = false): Blocker => ({ x: foe.root.position.x, z: foe.root.position.z, jumpAge: foeBlockJumpAge, handsUp, ...(lean && aiBlockLeanM() > 0 ? { leanM: aiBlockLeanM() } : {}) });   // lane/ai-defender: `lean` — his block jump at my release leans toward the ball (hoops.aiBlockLeanM)
   const v3 = (p: P3): Vector3 => new Vector3(p.x, p.y, p.z);
   /** The layer's feed: the window's stance and feet, the chest on the rim (offense) or the handler (defense), the eyes on the
    *  iron (offense) or the ball (defense). */
@@ -1408,6 +1421,9 @@ export const OneVOneMode: ModeDefinition = (() => {
       meSlot.poll(dt);
       // hoops-p09: THE CLOSEOUT ON THE GATHER — once his tier's reaction has passed inside my jump-shot meter, the on-ball brain steps up
       if (foeBrain) foeBrain.closeOnGather = gatherCloseoutOn() && possession === 'mine' && meterJump && shotMeter.active && shotMeter.t * shotMeter.durationSec >= aiReactMs(runTier()) / 1000;
+      // lane/ai-defender: the rival's recovery path and cut-off lead (hoops/aiDefender), read each frame (the knobs can move); null = today
+      foeMover.speedScale = 1;   // the recovery burst is set below, on my possession only, while he recovers
+      if (foeBrain) foeBrain.recovery = rivalRecovery();
       foeSlot.poll(dt);
       if (ftLine?.active) { ftLine.update(dt); return; }   // hoops-shot-content: a dead ball at the line — live play waits for the trip
       // HOOPS KINETIC: my velocity off the root (defense has no dribble controller under me), the vault's arc, the drift cooldown
@@ -2013,6 +2029,9 @@ export const OneVOneMode: ModeDefinition = (() => {
         // HOOPS MOTION phase 3b: the brain's intent is a wish; the mover gives the velocity the body has (a stagger stands him still, as before)
         // H2c: a reaction (core/DefenderReact) owns his feet for its beat — through the mover, under a stun too (the jab's retreat)
         const foeReacting = !!foeReact && !foeFloored;
+        // lane/ai-defender: beaten, he sprints his recovery path with a burst (hoops.aiRecoverBurstX; his own legs, the mover's limits)
+        if (foeBrain?.recoveryKind && !dummyFoe) foeMover.speedScale = aiRecoverBurstX();
+        if ((foeBrain?.recoveryKind ?? null) !== lastRecoverKind) { lastRecoverKind = foeBrain?.recoveryKind ?? null; if (lastRecoverKind) console.info(`[1V1-DEF] recover ${lastRecoverKind} at ${distXZ(foe.root.position, me.root.position).toFixed(2)} m`); }
         if (foeStunSec > 0 && !foeReacting) foeMover.stop(); else observeFoe(ctx, dt);   // (the physics step and the contacts moved him last frame: he carries the speed he really had)
         const foeMove = foeReacting ? foeMover.track(dt, reactionWish(foeReact!)) : foeMover.stepIntent(dt, foeStunSec > 0 ? { moveX: 0, moveY: 0 } : foeIntent);
         const foeVel = _foeVel.copyFrom(foeMove.vel);   // IMPROVE (2026-10-06) #15: a kept copy (nothing below calls the mover again this frame)
@@ -3466,6 +3485,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     const plan = pivotRead ? planPivot(me.root.position, me.root.rotation.y, pivotRead.side, pivotRead.reverse)
       : planSpin(me.root.position, me.root.rotation.y, RIM_FLOOR, defPos, side);
     spin = { plan, t: 0, beat: !!pivotRead };   // a pivot has no shoulder-clear beat: nobody was beaten
+    spinSide = side ?? null;   // lane/ai-defender: the spin's habit key
     // H2b (plan §4.16): the pivot plays its v2 at real speed, named by the FREE foot — planPivot keeps the pivot foot opposite the turn
     // on a front pivot (the turn's side steps) and on the turn's side on a reverse (the other foot steps). The capture that stood in for
     // bball_pivot ran 2.6× real with its own hip yaw on top of the root's turn.
@@ -3509,7 +3529,10 @@ export const OneVOneMode: ModeDefinition = (() => {
       spin.beat = true;
       ctx.feel?.impact?.(0.22); ctx.juice.shake(0.05, 90);
       SoundKit.play('whoosh', { pitch: 0.85, volume: 0.45 });
-      const beaten = foeStunSec === 0 && !foeFloored && Vector3.Distance(me.root.position, foe.root.position) <= SPIN_TRIGGER_RANGE + 0.5;
+      const inReach = foeStunSec === 0 && !foeFloored && Vector3.Distance(me.root.position, foe.root.position) <= SPIN_TRIGGER_RANGE + 0.5;
+      const key = habitKey('spin', spinSide);
+      const beaten = inReach && !habitReadsKey(key);   // lane/ai-defender: a spin he has seen too often is read — he stays with it
+      if (inReach) habits.note(key);
       if (beaten) { foeStunSec = SPIN_STUN_SEC; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); }
       bannerFlash(ctx, beaten ? 'SPIN — BEAT HIM!' : 'SPIN!', 500);
       console.info(`[1V1-MOVE] spin shoulder clear beaten ${beaten}`);
@@ -3677,9 +3700,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     const blockChance = foeStunSec > 0 || foeFloored ? 0 : aiBlockChance(currentShot?.style ?? 'jumper', foeDist, foeUp, foeVelLast.length() < 1.0);
     // hoops-p02: HIS HAND MEETS MY BALL (hoops/blocks): my release's own arc against his reach on his timed jump — no roll. The old
     // chance is still computed and logged (what the dice would have charged this release), the roll behind hoops.blockDiceOn.
-    const aiRead = blockDiceOn() || foeStunSec > 0 || foeFloored ? null : meetsRelease(foeBlocker(), ratedRelease(releaseFrom(ballWorld(), 0, currentShot?.style ?? 'jumper'), rated.tuning), RIM, currentShot?.style ?? 'jumper', alteredApex(shotContest));
+    const aiRead = blockDiceOn() || foeStunSec > 0 || foeFloored ? null : meetsRelease(foeBlocker(foeHandUp, true), ratedRelease(releaseFrom(ballWorld(), 0, currentShot?.style ?? 'jumper'), rated.tuning), RIM, currentShot?.style ?? 'jumper', alteredApex(shotContest));
     console.info(`[1V1-DEF] my release ${currentShot?.style} contest ${shotContest.toFixed(2)} fatigue ${meFatigue01.toFixed(2)} handUp ${foeHandUp} jump ${foeBlockJumpAge <= HAND_UP_SEC} block ${blockChance.toFixed(2)} rim ${distXZ(me.root.position, RIM_FLOOR).toFixed(2)} q ${quality} pct ${pct.toFixed(2)} made ${made} dist ${foeDist.toFixed(2)} oldContest ${oldContest.toFixed(2)}${aiRead ? ` geo ${aiRead.hit ? 'HIT' : 'miss'} gap ${aiRead.gap.toFixed(2)} at ${aiRead.t.toFixed(2)} s ball y ${aiRead.at.y.toFixed(2)} reach ${aiRead.reachTop.toFixed(2)} jumpAge ${foeBlockJumpAge === Infinity ? 'none' : foeBlockJumpAge.toFixed(2)}` : ''}`);
-    if (aiRead ? aiRead.hit : blockChance > 0 && roll() < blockChance) { blockedShot(ctx, aiRead ? v3(deflect(foeBlocker(), aiRead.at, aiRead.t)) : null); return; }
+    if (aiRead ? aiRead.hit : blockChance > 0 && roll() < blockChance) { blockedShot(ctx, aiRead ? v3(deflect(foeBlocker(foeHandUp, true), aiRead.at, aiRead.t)) : null); return; }
     releaseBall(ball);
     // BIOMECH-HOOPS-WAVE1: release → follow-through until the arc resolves. HOOPS-MOVE-KIT-B: a fade / a hook keeps its
     // OWN window to feet-down (the release stance would stand the lean back up mid-air, which is the shot).
@@ -3801,7 +3824,22 @@ export const OneVOneMode: ModeDefinition = (() => {
   }
   /** hoops-p09 (one rulebook): what he is doing at my press, in my frame — off balance (in his jump, or in his reach), coming at me,
    *  or moving across me — for a move's read (hoops/rulebook readTheMan). */
-  function foeManRead(moveSide: 'left' | 'right' | null): ManRead {
+  /** lane/ai-defender: THE HABIT READ (hoops.aiHabitReadOn) — at Difficulty.tendencyLean's strength (ROOKIE 0, PRO 0.35, ELITE 0.75 ×
+   *  how far over half of my last 6 moves this one is), he is SET for my favourite move: not beaten by it. A man off balance reads nothing. */
+  function habitReadsKey(key: string): boolean {
+    if (!aiHabitReadOn()) return false;
+    const lean = habits.lean(profileFor(runTier()), key);
+    if (!readsHabit(lean, roll)) return false;
+    console.info(`[1V1-DEF] habit read ${key} (lean ${lean.toFixed(2)} over ${habits.size} moves)`);
+    return true;
+  }
+  function habitRead(man: ManRead, key: string): ManRead {
+    if (man.offBalance || foeStunSec > 0 || foeFloored || distXZ(me.root.position, foe.root.position) >= SHAKE_RANGE || !habitReadsKey(key)) return man;
+    habitReadNow = true;
+    return { ...man, closingMps: 0, lateralMps: 0 };
+  }
+  function foeManRead(moveSide: 'left' | 'right' | null, habitMove?: string): ManRead {
+    if (habitMove) return habitRead(foeManRead(moveSide), habitKey(habitMove, moveSide));   // lane/ai-defender: the habit read on a handle move
     return ratedManRead(manReadFrom(me.root.position, me.root.rotation.y, foe.root.position, foeVelLast, foeBlockJumpAge < JUMP_SEC || foeStealReach.showing, moveSide), rated.tuning);   // hoops-builder: the Handle rating's lean line
   }
   function meHost(): HandleHost {
@@ -3835,6 +3873,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // 99–100 % of every R-stick handle) and the impulse, signed by the move (U18 — THE BODY GOES WITH THE BALL: it went away from him).
     const turboMove = !!meSlot.intent.sprint;   // MOVE PACE: on the turbo the move SNAPS (1.25× real — H2, was 1.35× — and a shorter fade)
     const lastMove = chain.last;   // H2: the double moves read the move before this one
+    let habitSide: 'left' | 'right' | null = null; habitReadNow = false;   // lane/ai-defender: the side the man read took (the habit's key)
     const r = requestMove(meHost(), {
       move, hint: dirHint, cutSide, flick, turbo: turboMove, impulse: variant !== 'slide',   // H2: the slide's body is its hop (below), not the impulse
       path: move === 'steezo_roll' ? 'momentum_btb' : undefined,   // the roll's wrap here; the spin that follows it (startSpin) is its pull back
@@ -3843,13 +3882,14 @@ export const OneVOneMode: ModeDefinition = (() => {
         closing: foeVelLast.length() > 1.4 && facingCos(foe.root.rotation.y, foe.root.position, me.root.position) > 0,
         set: foeVelLast.length() < 0.6,
         within: distXZ(me.root.position, foe.root.position) < SHAKE_RANGE,
-        man: foeManRead(moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined })),   // hoops-p09: the read, not the roll
+        man: foeManRead(habitSide = moveSideFor(meHost(), { move, hint: dirHint, cutSide, path: move === 'steezo_roll' ? 'momentum_btb' : undefined }), move),   // hoops-p09: the read, not the roll   // lane/ai-defender: `move` — his read of my favourite move
       }, roll, MOVES_UNLOCKED_GATE) },   // H2: owned at the unlock gate, priced at the player's handle
       clipFor: variant === 'slide' ? (d) => `bball_btb_slide_${d}` : undefined,
     });
     if (!r.owned || !r.outcome) return false;        // not in my hands yet — the gate IS the upgrade
     const outcome = r.outcome;
     chain = outcome.chain;
+    if (!outcome.restarted && foeStunSec <= 0 && !foeFloored && possession === 'mine') habits.note(habitKey(move, habitSide));   // lane/ai-defender: the habit book (the moves he could read)
     { const dbl = !outcome.restarted ? doubleMoveOf(lastMove, move) : null; if (dbl) { bannerFlash(ctx, dbl.label, 700); console.info(`[1V1-HANDLE] double move ${dbl.id} (${lastMove} → ${move}, chain ${chain.length})`); } }   // H2: the double moves
     if (variant === 'slide') {   // H2 THE BTB SLIDE: the body hops sideways the way the ball went, the chest kept on him (a space move)
       const toRimL = RIM_FLOOR.subtract(me.root.position); toRimL.y = 0;
@@ -3927,7 +3967,8 @@ export const OneVOneMode: ModeDefinition = (() => {
     reactToBreak(ctx, outcome, biteDir, r.ball === 'started' ? readBeatMs(meCarry?.move) : 0);
     // H2c (owner decision 3): the read that did NOT break him still moves him — a look and a small real effect (core/DefenderReact)
     if (outcome.broke === 'none') {
-      if (lungesOn(move)) defReact(lungeFor(defGeo(), move, biteDir));
+      if (habitReadNow) defReact(shadeToward(defGeo(), r.endHand));   // lane/ai-defender: he READ it — he slides with the ball, he does not bite
+      else if (lungesOn(move)) defReact(lungeFor(defGeo(), move, biteDir));
       else if (move === 'yoyo') defReact(shadeToward(defGeo(), r.endHand));
       else if (move === 'hesi') defReact(standUpOn(defGeo(), foeCloseMemory));
     }
@@ -4225,9 +4266,24 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** D1/D3: the AI's read on my load — a hand up inside range facing me (the contest), or a block jump timed to the green. */
   function aiContestLoad(ctx: ModeContext, atGather = true): void {
     aiReadPending = false;
-    if (foeStunSec > 0 || foeFloored || dummyFoe) return;
+    // lane/ai-defender (hoops.aiChaseJumpOn): a man stunned or floored at my gather keeps reading the shot — the frame he is back on his
+    // feet and in reach he gets his one read (today he never read it again, and came out of the stumble with his hands down)
+    const lateReads = !dummyFoe && aiChaseJumpOn() && aiRecoverOn(runTier());
+    if (foeStunSec > 0 || foeFloored || dummyFoe) { if (lateReads && shooting) aiReadPending = true; return; }
     const dist = distXZ(me.root.position, foe.root.position);
     const facing = facingCos(foe.root.rotation.y, foe.root.position, me.root.position);
+    // lane/ai-defender: THE CHASE-DOWN — a late read in reach of a FINISH, with time left before its release, can be his block jump,
+    // timed so the top of it meets the release (the gather's own choice to leave the floor, hoops.aiBlockJumpChance); the hand still has
+    // to meet the ball (hoops/blocks). A jumper is not chased down.
+    if (!atGather && lateReads && dist <= HAND_UP_RANGE && facing >= HAND_UP_FACING_COS && currentShot && isFinishStyle(currentShot.style)) {
+      const nowSec = shotMeter.t * shotMeter.durationSec, relSec = shotMeter.greenCenter01 * shotMeter.durationSec;
+      const at = chaseJumpAtSec(nowSec, relSec, true, aiChaseMinLeadSec(), aiBlockLeadSec());
+      if (at !== null && roll() < feel('hoops.aiBlockJumpChance', AI_BLOCK_JUMP_CHANCE)) {
+        foeBlockAt = at;
+        console.info(`[1V1-DEF] ai chase-down jump armed at ${at.toFixed(2)} s (now ${nowSec.toFixed(2)}, release ${relSec.toFixed(2)}) from ${dist.toFixed(2)} m`);
+        return;
+      }
+    }
     const read = aiShotRead(dist, facing, atGather, roll);
     if (atGather) console.info(`[1V1-DEF] ai reads my load at ${dist.toFixed(2)} m facing ${facing.toFixed(2)}: ${read}`);
     if (read === 'pending') { aiReadPending = true; return; }
