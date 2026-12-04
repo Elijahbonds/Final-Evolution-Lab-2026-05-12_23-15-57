@@ -306,7 +306,7 @@ export const EffectsKit = {
    * caused this was — a shoe-scuff on a light cut and one on a planted stop are the same effect at two
    * sizes, and firing the identical puff for both is what makes particle work read as canned.
    */
-  burst(scene: Scene, at: Vector3, kind: BurstKind, scale = 1, tint?: string): void {
+  burst(scene: Scene, at: Vector3, kind: BurstKind, scale = 1, tint?: string): ParticleSystem {
     const cfg = BURST_CFG[kind];
     // clamped: a caller passing 0 would allocate a system that emits nothing, and one passing 50 would
     // budget thousands of particles for a footstep.
@@ -351,6 +351,31 @@ export const EffectsKit = {
     ps.disposeOnStop = !pooled;
     ps.start();
     setTimeout(() => ps.stop(), 120);
+    return ps;   // phase1-close: the system the burst went to (a shader warm clears it once drawn: clearWarmBurst)
+  },
+
+  /**
+   * PHASE1-CLOSE (2026-12-04): A WARM BURST, CLEARED ONCE DRAWN. A burst fired only to compile its shader (the Dunk's preload fires
+   * one of each kind 60 m under the court) has done its job after the first frame that drew it: the effect exists from then on.
+   * Its particles lived on for their whole life (up to 1.4 s of confetti), out of sight, and counted against the phone's live
+   * particles: the Dunk's row read 12–14 against its 12 (the phone ceiling is 8), and a real burst in that second found less room.
+   * This takes the particles out and stops the system, so a pooled one is idle again on its next update. The effect stays.
+   */
+  clearWarmBurst(ps: ParticleSystem): void {
+    ps.stop();
+    ps.reset();
+  },
+
+  /** While the handle lives: at the end of every rendered frame, each burst whose emitter point `isWarm` says is a warm one and that
+   *  has particles (drawn in that frame: they are born in the frame's own update) is cleared (clearWarmBurst). Dispose when the warm-up is done. */
+  clearWarmBursts(scene: Scene, isWarm: (at: Vector3) => boolean): { dispose(): void } {
+    const obs = scene.onAfterRenderObservable.add(() => {
+      for (const ps of scene.particleSystems) {
+        const em = ps.emitter;
+        if (em instanceof Vector3 && isWarm(em) && ps.getActiveCount() > 0 && ps instanceof ParticleSystem) EffectsKit.clearWarmBurst(ps);
+      }
+    });
+    return { dispose: () => { scene.onAfterRenderObservable.remove(obs); } };
   },
 };
 
