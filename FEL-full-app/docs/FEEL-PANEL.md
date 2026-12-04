@@ -2135,6 +2135,17 @@ Other modes on the same build, one run each (they share `thinLodBatch.ts`; their
 83 / 91 meshes (trim-meshes' reading exactly); the Venice hub 61 / 66, 41 / 50 (hub-budget's exactly); 1v1 100 / 110, 52 / 62;
 Dunk 69 / 76, 45 / 52 (both under their rows).
 
+## art-pipeline, 2026-12-04 (art plan phase 2, the pipeline; owner: KTX2 "Yes, add it", meshoptimizer "Yes, make it official", "Full detail on desktop/TV, auto-scaled for phones")
+
+- `perf.autoLod` **0, new** (`core/autoLod.ts` `AUTO_LOD_ON`; `core/CharacterLibrary.ts` picks the file, `core/autoLodDistance.ts` the far
+  switch): 1 = on the phone tier the kit body loads its LOD1 and every rival its LOD2 (`scripts/art/lod-build.mts`: meshoptimizer triangles,
+  KTX2 maps), and an opponent under 4 % of the screen's height wears LOD3's triangles; desktop and TV always load the full body. Ships 0:
+  measured on the phone rig the 1v1 row's draws (101 → 110) and active meshes (53 → 62) went up with it on; texture memory dropped on every
+  row measured (3v3 166 → 138 MB, 93 MB at the GPU's rate). See OWNER-DECISIONS "owner 2026-12-04: art phase 2, the pipeline".
+- `art.clothSway` **0, new** (`core/clothSway.ts` `CLOTH_SWAY_ON`): 1 = the bottom 35 % of each jersey and short trails the hips, outward
+  only (never into the skin): gain 0.0045 s (about 3 cm at a 7 m/s sprint), cap 4 cm, spring ω 12 rad/s ζ 0.62 (settles in about half a
+  second). New feel numbers, off until the owner has seen it (owner 2026-11-13: cloth motion as a sway in the renderer).
+
 ## phase1-finish, 2026-12-04 (owner card v14, 2026-12-03 22:39 UTC: 3-Point sideways, "Do the two safe cuts, then raise to the measured number"; no visible change)
 
 Group "Hoops · phone budget". The two cuts lane trim-threepoint named (its section above), each behind its own knob, each proved 0 px
