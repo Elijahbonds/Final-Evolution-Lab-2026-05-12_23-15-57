@@ -1,16 +1,17 @@
 {
   "formatVersion": 1,
-  "placeholder": true,
-  "hub": { "worldId": "hub", "title": "[PLACEHOLDER] The Hub" },
+  "placeholder": false,
+  "approved": "owner 2026-12-03 (card v14)",
+  "hub": { "worldId": "hub", "title": "Crossroads Court" },
   "cast": {
-    "guide": { "name": "[PLACEHOLDER] Guide" },
-    "warden": { "name": "[PLACEHOLDER] Warden" }
+    "guide": { "name": "The Lamplighter" },
+    "warden": { "name": "The Stillwarden" }
   },
   "ending": {
-    "title": "[DRAFT] To be continued",
-    "text": "[DRAFT] The next gate is still asleep. Your story goes on when the next chapter is written."
+    "title": "To be continued",
+    "text": "The next gate opens on the courts where you first played. A storm is closing in, and Chapter 2 is on its way."
   },
   "chapters": [
-    { "id": "ch01", "file": "01-first-gate", "worldId": "w1", "title": "[PLACEHOLDER] Chapter 1 — The First Gate" }
+    { "id": "ch01", "file": "01-first-gate", "worldId": "w1", "title": "Chapter 1 — Where You Go, I Go" }
   ]
 }

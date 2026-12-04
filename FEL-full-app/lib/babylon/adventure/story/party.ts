@@ -13,6 +13,7 @@ import type { AdventureSave, Element, PartnerDef } from '../contracts';
 import { ELEMENTS } from '../contracts';
 import { createCharacterPartner, createCreaturePartner } from '../partner/defs';
 import { ADVENTURE_SPECIES_TABLE, ADVENTURE_SPECIES_IDS } from '../partner/species';
+import { SPECIES_NAMES } from './names';
 import {
   adventureSavePolicy, loadAdventureSave, storeAdventureSave, verifiedAdultFromCloset, type SavePolicy, type SaveStorage, type StoreResult,
 } from '../save';
@@ -26,9 +27,10 @@ export type PartnerPick =
   | { kind: 'creature'; speciesId: string; name?: string }
   | { kind: 'character'; creatorSlotId: string; element: Element; name?: string };
 
-/** The creature choices (the Garden's placeholder species, with the Adventure's element). */
-export function creatureChoices(): { speciesId: string; element: Element }[] {
-  return ADVENTURE_SPECIES_IDS.map((id) => ({ speciesId: id, element: ADVENTURE_SPECIES_TABLE[id].element }));
+/** The creature choices: the Garden's species with the Adventure's element, and the name the owner gave each (card v14, 2026-12-03:
+ *  Hearthpup, Skipwing, Mossbud; names.ts). The picker shows `name`; the save keeps `speciesId`. */
+export function creatureChoices(): { speciesId: string; element: Element; name: string }[] {
+  return ADVENTURE_SPECIES_IDS.map((id) => ({ speciesId: id, element: ADVENTURE_SPECIES_TABLE[id].element, name: SPECIES_NAMES[id] ?? id }));
 }
 
 /** The elements a character partner may carry. */
