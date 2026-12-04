@@ -908,6 +908,37 @@ and a smoke build) five times on 2026-12-03.
   open drafts (#748, #751, #753, #756) to `lane/finish-release`. The coordinator stays on basketball, the story and the 10-phase pass,
   and does not touch those PRs.
 
+## owner 2026-12-03 (card v14): 1v1 camera, slow-mo, rival timing (card tapped 22:38 UTC; relayed by the coordinator; lane/cam-impact)
+
+The owner's bar for the next deploy: **"The next deploy basketball wise should compete against 2k."** The commercial sim is the feel
+benchmark only; nothing of it is copied. The picks, for 1v1 on a phone, and how they were carried out (numbers: `docs/FEEL-PANEL.md`,
+"cam-impact"):
+
+- **A closer camera when the phone is upright: "Build it to try side by side."** Built behind `hoops.highCamUprightPreset`, **shipped
+  OFF** so the owner compares the two on the feel panel: on a phone held upright the 1v1 high view stands 8.5 m back (11.2), 4.2 m up
+  (6.8), swung 12° (32°) and keeps the players above the bottom 0.28 of the screen (0.34); a phone on its side and a desktop never
+  change. Each of the four numbers is its own panel knob. Before / after pictures at 390 × 844 in the lane's report.
+- **Slow-motion on the biggest plays: "Yes."** Shipped **ON** (`hoops.bigPlaySlowMo` 1): a poster (mine or his), a dunk blocked at the
+  rim and an ankle-breaker that drops him play 0.25 s at 0.4× of the whole game (the bodies, the ball, the clock and the clips
+  together); the player's next press ends it at once, so it never costs a shot; never in online play. With it: a stronger camera punch in
+  the 1v1 high view (`hoops.highCamPunchBoost` 0.35: 0.25 → 0.6 of the follow's push-in), and a phone buzz on the biggest plays and on
+  the handle cues (a cross's catch, an ankle-breaker), which buzzed a gamepad only (`hoops.bigPlayBuzz` 1). iOS Safari has no vibration
+  API: there the biggest plays add a soft white edge flash (the audit's fallback: the sound, the banner and the flash). **All of it is
+  OFF under reduced motion.**
+- **From the audit's next-deploy cut, the kickoff camera whip:** `hoops.kickoffCamClean` **2** (ships): the press that skips the intro
+  cuts to the high view (the letterbox still opens); 1 = an eased orbit to the high view's real look; 0 = before. The cause was a stale
+  target read (Babylon's `getTarget()` is the last rendered frame's), so the hand-over eased toward its own previous frame.
+- **From the cut, the shader compiles during play: "if it can be done safely."** `perf.hoopsShaderWarm` 1 (ships): the 1v1 load
+  compiles the court's shaders before play (capped at 2.5 s; anything not ready compiles on first sight, as before). Measured on the phone
+  profile it takes them from **9 to 8**, not to 0: the 8 left are material variants made after play begins on the phone tier, which a
+  warm at load cannot reach. Not solved; the next step (the same compile diagnostic on the phone profile) is in FEEL-PANEL "cam-impact".
+- **The rival's timing: "You can tune it"** (standing permission for `hoops.aiTiming*Ms`, from measurement, flagged). **Not tuned: no
+  number changed.** Measured: `hoops.aiTiming*Ms` is the spread of the rival's own SHOT release (`core/SharedShot.ts aiRelease`), so it
+  has no path to the stops on the player's possessions (the audit's AI-defender gap, CONSOLE-1V1-AUDIT top-12 #10). The rig confirms it:
+  the same seed with the PRO spread at 10 and 150 ms gives the same stops as at 38 (1 in 12, identical). Over four seeds (38 of the
+  player's possessions) the lane's build reads 0.79 stops per 10 (2 strips, 1 block in 36 releases), against the 1–4 per 10 bar. What closing the gap needs instead is in FEEL-PANEL
+  "cam-impact" and the lane's report (a beaten defender's recovery and contest from behind; the habit read is the longer arc).
+
 ## owner 2026-12-04: the art pass (chat, relayed by the coordinator)
 
 The owner, in chat: *"Might need to plan a pass for the art, models and environments. Still not at the bar. A lot better tho. The
