@@ -2134,3 +2134,63 @@ Dunk and the hub), the two lamp posts and the two boats as alike-material batche
 Other modes on the same build, one run each (they share `thinLodBatch.ts`; their palms' path is unchanged): 3v3 184 / 207 draws,
 83 / 91 meshes (trim-meshes' reading exactly); the Venice hub 61 / 66, 41 / 50 (hub-budget's exactly); 1v1 100 / 110, 52 / 62;
 Dunk 69 / 76, 45 / 52 (both under their rows).
+
+## touch-2k, 2026-12-04 (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4; group "Hoops · touch")
+
+Twelve NEW knobs, **all shipped ON** (the owner picked each one on the card; each 0 is the deck and the game before this lane), pinned in
+`lib/feel-panel/knobs.test.ts`. The pure half is `lib/babylon/ui/touch2k.ts`; the deck is `TouchOverlay.tsx`. Dunk, 3-Point, the Venice
+hub and every other deck are untouched (only `onevone` / `threevthree` read these). A pad and the keys play exactly as before (below).
+**No tuned feel number moved**: the floating move stick (144 px, 72 px to full speed, 10 % dead zone), `hoops.retreatSpeedK` 0.7, the
+green (`hoops.jumpGreenScale` 1, card pick #5: no change), the pass variants on a pad are all as they were. What changed shape is flagged.
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `hoops.retreatScreenRead` | **1** | 1v1 ball handler: the backpedal is a pull within 55° of **screen-down** (and more than 90° from the facing) instead of "more than 120° from the facing". 1 = on a touch screen; 2 = every device; 0 = the facing read. **Flagged:** the retreat cone's shape is a felt rule (2026-10-24); the cap itself is unchanged |
+| `touch.sprintRing` / `touch.sprintRingK` | **1** / 1.25 | push the move stick past a ring 1.25 × its full-speed radius (90 px from the landing) = sprint, released inside 0.9 of the ring; it sends the TURBO pad's R2, and the TURBO pad leaves the deck |
+| `touch.dribbleZone` / `touch.dribbleZoneRadiusPx` | **1** / 40 px | the dribble stick floats: its centre lands under the thumb (a landing is home, never a move), full flick at 40 px (the reader's flick ring at 29 px ≈ 4.7 mm); one finger owns it |
+| `touch.layoutSettingsOn` | **1** | STICK SIZE (80–130 %) and LEFT-HANDED on the CONTROLS card (READY, the touch list, 1v1 / 3v3), this device only (`fel.touch.layout.v1`) |
+| `touch.passSwipe` / `touch.passSwipePx` / `touch.passTapMs` | **1** / 22 px / 90 ms | 3v3 touch PASS: tap = the pass, swipe up = lob, swipe down = bounce pass; off the ball (BALL!) a plain press |
+| `hoops.passMarkBoost` | **1** | 3v3: the ring under the man the pass will reach is 1.3× and beats while you hold the ball |
+| `touch.deckContext` | **1** | 1v1 touch labels follow the play: SHOOT ↔ STEAL (hold = hands up), POST UP / SIT DOWN (L2, a toggle), GLASS (R1, a toggle, inside the bank band), BOX OUT (L1, held, ball off the rim) |
+| `touch.wideDiamond` | **1** | the hoops diamond 148 → 176 px |
+
+**The pass controls, and why these gestures** (card pick #6, "Mirror 2k" — the feel, not the system): the receiver is chosen by aiming the
+move stick (the left thumb, already there; `lockTarget`), and the ring under him now beats, in the colour of the pass. The three passes
+are all on the one PASS button so the right thumb never reaches for a second one: a **tap** is the pass, thrown at the lift (or 90 ms
+into a still press) — no double-tap window to wait out; a **swipe up** is the lob (the ball goes up), a **swipe down** the bounce (the
+ball goes to the floor), thrown the moment the thumb has travelled 22 px. A vertical swipe is the most reliable gesture on glass (no
+timing to hit, no second tap to land) and reads the same for both hands. The old touch reads (hold = lob, double tap = bounce) stay behind
+the knob (`touch.passSwipe` 0), and a pad and the keys keep them exactly. No quick / flashy pass: none fit without a fourth gesture
+(sideways is left free for it).
+
+**Measured** (before = `1c4f17dd`, after = this lane; the audit's own probes, extended additively):
+
+| Item | Before | After | Probe |
+|---|---|---|---|
+| #1 screen-right + TURBO from the check | **3.04 m/s, locked in the backpedal** (left 6.39) | **6.39 m/s** (left 6.39); every mirrored pair of 15° bearings equal; down, down-left, down-right still the backpedal at 3.04 | `console-1v1/retreat-cone.mts` (`SCREEN=1`) |
+| #1 the pad / keys controller | — | **identical** (retreat-cone without SCREEN; `move-feel/stick-feel.mts` byte-identical before / after) | as named |
+| #2 sprint from the left thumb | no (TURBO on the right thumb, 11.2 mm from SHOOT, 27.9 mm from the dribble stick) | yes: past **15.1 mm** upright / 13.1 mm sideways; inside it 0.97–1.0 at full tilt (no sprint); held through a right-thumb flick and a SHOOT press / release, nothing lost | `touch-2k/deck2k.mjs` |
+| #3 flicks meant (2 mm landing, 7.4 mm flick, ±12° aim) | **57 %** (27 % wrong, 16 % none) | **93.7 %** (6.3 % wrong, 0 none); 5 mm flicks 93.5 % (were 27 %) | `console-1v1/touch-flick.mts` (kind `zone`) |
+| #3 accidental (rest 0.5 s, 3 mm landing / a 3 mm roll) | **15.2 %** a move, 11.7 % PAUSIN' / 2.6 % + 24 % | **0 % / 0 %** | same |
+| #3 a thumb landing 20 / 40 px off centre sends | 0.42 / 0.83 upright | **0 / 0** | `deck2k.mjs` |
+| #11 a second finger on the dribble control | it took the stick, and its lift **zeroed** the first finger's push (lost touch) | ignored; the first finger keeps (0, −0.75) throughout | `deck2k.mjs` |
+| #8 closest round buttons, edge to edge | **−4.6 px** (overlap) upright, −3.9 sideways | **15.2 px = 2.5 mm** upright, 12.9 px = 2.1 mm sideways | `deck2k.mjs` |
+| #6 a plain touch pass reaches the game | press + the 120 ms double-tap window (≈ 145 ms) | at the lift (a 60 ms tap: ≈ 70 ms), ≤ 90 ms on a still press; swipes as soon as they travel 22 px | `deck2k.mjs`; FEEL-PANEL "Hoops · passing" for before |
+| touch → motion | press → bus 0.2–1 ms, the game 2 frames | the same (sprint and moves on the event that crosses the line) | `deck2k.mjs` |
+
+**The real 1v1 in the hoops-gap rig** (seed 7, PRO, upright 195×422, `QS=dummy=1`; the rig's stick arrives as a pad's would, so the screen
+read is forced with `hoops.retreatScreenRead` 0 vs 2): jog **right 3.03 m/s held in the backpedal vs left 4.34** → **right 4.33, left 4.34**;
+TURBO right 6.35 / left 6.37 on both (on this seed the turbo run turned out of the backpedal before it locked; headless from a set facing it
+did not: 3.04 → 6.39). **Pad / keys unchanged** (`input` tests, every touch-2k knob 0 vs the defaults, each run twice): stick onset 33 ms,
+90 % pace 233 / 283 ms, reversal 200 ms, 8 / 8 flicks standing and jogging at 17 ms, shot meter and body 17 ms — identical in all four runs.
+The shot's "ball up 5 cm" and "tapped mid-spin" rows vary run to run with the rival's play (33–200 ms; 17 or 217 ms) and the repeats cross
+over (the second default run matched the first knobs-off run exactly), so they are the rig's noise, not a change.
+
+**Finding, flagged (pick #3's target):** the audit's thumb model aims with a ±12° Gaussian error. For ANY eight-way reader that error sets
+a ceiling: eight equal 45° ways can be read right at most 93.9 % of the time (the shipped `dir8Of` ways, 49.6° axes and 40.4° diagonals,
+93.5 %). The floating zone reaches that ceiling (93.1–93.7 % across landings 1–3 mm and flicks 5–10 mm) with **0 %** accidental. 95 % is
+reached from a ±10° aim (97.5 %; ±8° 99.2 %). Reaching it at ±12° would need fewer than eight flick directions — a change to the move map,
+the owner's call, not done. Everything the touch surface itself adds (the landing, the rest, a second finger) is now zero.
+
+**Flagged layout trade:** the wider diamond puts SHOOT 42.1 mm from the right thumb's corner upright (37.6 before; the audit's arc bar is
+40 mm); POST UP / PASS at the bottom slot is 29 mm. The 1v1 diamond on defence keeps STEAL where SHOOT is.

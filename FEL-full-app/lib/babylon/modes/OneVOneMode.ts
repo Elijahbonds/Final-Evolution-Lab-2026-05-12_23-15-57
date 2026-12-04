@@ -265,6 +265,8 @@ import { HandCheckPlay } from '../hoops/handCheck';   // lane/hoops-round2 HOP-0
 import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round2 HOP-04: forearm on hip, arm bar, chest in (drawn only)
 import type { AmbientHandle } from '../visual/EffectsKit';
 import { StickFrame } from '../core/StickFrame';   // lane/move-feel-2: a held stick keeps its court frame
+import { retreatScreenOn } from '../core/HoopsStick';   // lane/touch-2k: "right runs right" (the backpedal read by screen direction)
+import { oneVOneDeckFor, deckContextOn } from '../ui/touch2k';   // lane/touch-2k: the touch deck's labels follow the play
 import { feel } from '../../feel-panel/feel';   // lane/hoops-cam: the camera knob
 import { ONEVONE_CAM, type CourtFrame, type P2 } from '../core/HighSidelineCam';   // lane/hoops-cam: the high sideline view
 import type { CameraDirector } from '../core/CameraDirector';
@@ -731,6 +733,10 @@ export const OneVOneMode: ModeDefinition = (() => {
   // IMPROVE (2026-10-06) #14 #15: the per-frame scratch — every one is filled and read inside one call or one frame's branch
   const _camF = new Vector3(), _camR = new Vector3(), _camRelOut: [number, number] = [0, 0];
   const stickFrame = new StickFrame();   // lane/move-feel-2: "stick right runs a straight line while held"
+  // lane/touch-2k (owner card v14 #1): the move stick that moved last was the touch deck's (PressLatency.pressDevice reads the DOM event
+  // that carried it); the backpedal is read by screen direction for it (HoopsStick.retreatScreenOn), the pad and the keys as before
+  let stickTouch = false;
+  const _screenBack = { x: 0, z: 1 };
   // lane/hoops-cam: what the high sideline view frames — the play (the midpoint of the two bodies) and the points that must stay in
   // frame, in priority order: the hero's feet and head, the rival's feet and head, then the rim. Kept objects, filled per frame.
   let highDir: CameraDirector | null = null;
@@ -926,7 +932,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  state went out every frame, and the host merges every write into React state (a re-render a frame for an unchanged number) —
    *  3v3 already compares its synergy first. Every write of these keys goes through here, a reset's `shotMeterT: 0` included, so the
    *  memo can never disagree with what the host was last told; any other key passes straight through. */
-  const HUD_ON_CHANGE = new Set(['turbo', 'shotMeterT', 'shotMeterGreen', 'playerState', 'hint', 'shotPips']);
+  const HUD_ON_CHANGE = new Set(['turbo', 'shotMeterT', 'shotMeterGreen', 'playerState', 'hint', 'shotPips', 'deck']);   // lane/touch-2k: + the deck's context
   function putHud(ctx: ModeContext, u: Record<string, HudValue>): void {
     let out: Record<string, HudValue> | null = null;
     for (const k in u) {
@@ -1303,6 +1309,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       SoundKit.unlock();
       localSource.feed(e);
       latency?.feed(e, pressDevice((globalThis as { event?: unknown }).event, ctx.input.gamepadActive, e.src), performance.now());   // CO-3
+      if (e.t === 'stick' && e.side === 'L') stickTouch = pressDevice((globalThis as { event?: unknown }).event, ctx.input.gamepadActive, e.src) === 'touch';   // lane/touch-2k
       if (net?.play.drawing) return;   // lane/online-play: the other page runs this possession — my presses ride my slot to it
       if (e.t === 'stick' && e.side === 'R') {   // MODE-STICK-FACE: R stick → the director's look orbit — except on the floor with the ball, where it is the DRIBBLE STICK (2K)
         if (posting && carrying && !shooting && !dunking) {   // POST HOOK (2K20): with the post held the stick is the SHOT stick
@@ -1377,6 +1384,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       // IMPROVE (2026-10-06) #6: the mode's clock — the beats that fell due (a reset, a check, a banner's clear) before anything reads
       // the possession, as the setTimeouts they were fired between frames
       tickClock(ctx, dt);
+      // lane/touch-2k (owner card v14 #7): the touch deck's context — its labels follow the play (basketball-babylon maps it, touch2k.ts)
+      if (deckContextOn()) putHud(ctx, { deck: oneVOneDeckFor({ mine: possession === 'mine', board: !!board || loose, glass: possession === 'mine' && carrying && !shooting && !dunking && inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL) }) });
       // IMPROVE (2026-10-06) #5: the dunk flights, on real ms since the last update (a pause is a gap: one frame of dt, not a landing)
       { const nowMs = performance.now(), gap = lastUpdateMs < 0 ? 0 : nowMs - lastUpdateMs; lastUpdateMs = nowMs;
         const stepMs = Math.min(50, gap > 0 && gap <= FLIGHT_GAP_MS ? gap : dt * 1000);
@@ -1662,6 +1671,9 @@ export const OneVOneMode: ModeDefinition = (() => {
         // cut and face() below writes it, after which the cut has no lateral part left (the side was float noise: a coin flip, measured)
         const yawBeforeCut = me.root.rotation.y;
         meDribble.speedScale = ratedSpeedScale(rated.tuning, false);   // hoops-builder: the Speed rating (1 at 50)
+        // lane/touch-2k (owner card v14 #1, "right runs right"): screen-down is the camera's flat forward reversed — the same axes camRel
+        // just read the stick through (the held frame while the stick is held)
+        if (retreatScreenOn(stickTouch)) { _screenBack.x = -_camF.x; _screenBack.z = -_camF.z; meDribble.screenBack = _screenBack; } else meDribble.screenBack = null;
         const drib = meDribble.update(dt, mx, my, sprintOk);
         meSpeed01 = drib.speed01;
         meIntensity01 = drib.intensity01; if (drib.gear !== meGear) { console.info(`[1V1-PACE] gear ${meGear} → ${drib.gear} at ${meDribble.vel.length().toFixed(1)} m/s`); meGear = drib.gear; }
@@ -2352,6 +2364,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         const scaled = stanceWish(new Vector3(mxRaw, 0, myRaw), me.root.rotation.y, engagedStance, sitting);
         const mx = scaled.x, my = scaled.z;
         meDribble.speedScale = ratedSpeedScale(rated.tuning, true);   // hoops-builder: Speed × the Defense rating's slide (1 at 50)
+        meDribble.screenBack = null;   // lane/touch-2k: the screen read is the ball handler's; the defence keeps the facing rule
         const drib = meStunSec > 0 || takingCharge   // planted: a charge is taken standing still, or it is a block
           ? meDribble.update(dt, 0, 0, false)
           : meDribble.update(dt, mx, my, sprintOk);

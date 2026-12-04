@@ -15,6 +15,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { oneVOneDeckOverrides } from '@/lib/babylon/ui/touch2k';   // lane/touch-2k: the deck's labels follow the play
 import { hnode } from './hud-format';
 import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
 import { HoopsShotMeter } from './hoops-shot-meter';
@@ -175,7 +176,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
           list on the pause, the same as every other mode. */}
 
       {(phase === 'playing' || phase === 'countdown') && busRef.current && (
-        <TouchOverlay bus={busRef.current} modeId="onevone" visible />
+        <TouchOverlay bus={busRef.current} modeId="onevone" visible overrides={oneVOneDeckOverrides(hud.deck)} />
       )}
     </div>
   );
