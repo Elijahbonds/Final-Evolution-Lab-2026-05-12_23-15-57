@@ -32,7 +32,7 @@ describe('make it yours', () => {
     const s = withSince(withPartner(), T0)!;
     expect(withSince(s, T0 + 9e9)).toBeNull();
     const c = partnerCard(s.partner!, { ...freshCare(T0, true), aff: 45 }, s, T0 + 3.5 * 86_400_000);
-    expect(c).toMatchObject({ species: 'Gardenite', form: 'Sprout', line: null, hearts: 2, daysTogether: 3 });
+    expect(c).toMatchObject({ species: 'Mossbud', form: 'Sprout', line: null, hearts: 2, daysTogether: 3 });
     expect(c.top.map((t) => t.attr)).toEqual(['recovery', 'mental', 'flexibility']);
   });
 });

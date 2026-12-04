@@ -39,9 +39,14 @@ describe('fitDeck: every control lies inside the visible stage and the viewport'
     const src = readFileSync(path.resolve(__dirname, 'TouchOverlay.tsx'), 'utf8');
     // the release's console-view layouts (2026-10-06): the compact (sideways phone) columns go through the same fit, on top
     // of their own COMPACT_SCALE
-    expect(src).toContain("style={lifted(compact ? COMPACT_LEFT : SAFE_LEFT, cs * fit.l, 'bottom left')}");
-    expect(src).toContain("style={lifted(SAFE_RIGHT, fit.r, 'bottom right')}");
-    expect(src).toContain("style={lifted(COMPACT_RIGHT, cs * fit.r, 'bottom right')}");
+    // test changed (lane/touch-2k, owner card v14 #4: a left-handed mirror): the columns now take their side from the player's setting —
+    // the same SAFE_* / COMPACT_* placements through the same fit, swapped when mirrored. Pinned: the placements, and what each side is.
+    expect(src).toContain("style={lifted(compact ? CMP_L : SIDE_L, cs * fit.l, ORG_L)}");
+    expect(src).toContain("style={lifted(SIDE_R, fit.r, ORG_R)}");
+    expect(src).toContain("style={lifted(CMP_R, cs * fit.r, ORG_R)}");
+    expect(src).toContain("const SIDE_L = mir ? { ...SAFE_RIGHT, left: 'auto' } : SAFE_LEFT, SIDE_R = mir ? { ...SAFE_LEFT, right: 'auto' } : SAFE_RIGHT;");
+    expect(src).toContain("const CMP_L = mir ? { ...COMPACT_RIGHT, left: 'auto' } : COMPACT_LEFT, CMP_R = mir ? { ...COMPACT_LEFT, right: 'auto' } : COMPACT_RIGHT;");
+    expect(src).toContain("const ORG_L = mir ? 'bottom right' : 'bottom left', ORG_R = mir ? 'bottom left' : 'bottom right';");
     expect(src).toContain('bottom: `calc(max(0.75rem, env(safe-area-inset-bottom)) + ${fit.lift}px)`');
   });
 });

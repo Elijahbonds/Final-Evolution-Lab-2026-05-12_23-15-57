@@ -21,7 +21,7 @@ import { FirstVisitHint, MiniMap, useCardKeys, useFirstVisitHint } from './wayfi
 import { coastEntryHref } from '@/lib/adventure/coast/door';
 import { PIER_SPOT_ID, VENICE_COAST_DOOR } from '@/lib/adventure/venice/coastDoor';
 import { feel } from '@/lib/feel-panel/feel';
-import { STORY_SPOT_ID, VENICE_STORY_DOOR, storyEntryHref } from '@/lib/adventure/venice/storyDoor';
+import { STORY_PLAY_LABEL, STORY_SPOT_ID, VENICE_STORY_DOOR, storyEntryHref } from '@/lib/adventure/venice/storyDoor';
 
 const MODE_KEY = 'venice_hub';
 const AGENT_MARK = 'fel-venice-agent';
@@ -150,7 +150,7 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
             {gate && (
               <button type="button" data-testid="venice-story" onClick={enterStory}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
-                <BookOpen aria-hidden className="h-4 w-4" /> Play the story
+                <BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}
                 {wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>
             )}

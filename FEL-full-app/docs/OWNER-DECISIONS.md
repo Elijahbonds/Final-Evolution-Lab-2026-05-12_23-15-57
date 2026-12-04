@@ -951,3 +951,152 @@ for all four modes, upright and sideways (3-Point 3 runs a side; 1v1, 3v3 and Du
 3v3 207 / 85 / 8 / 166, Dunk 135 / 76 / 7 / 201, 3-Point 243 / 103 / 8 / 160, sideways worst). Not met: particles (3-Point 18 in one run
 against 0, Dunk 13–14 against 12); the 1v1, 3v3 and Dunk rows are not re-measured with 3 runs a side; the Dunk has no scene guard; no PERF
 report from a phone yet (the steps above); 3-Point's press-to-shot latency and the rig frame time are not measured (lane finish-p01's list).
+
+## owner 2026-12-03 (card v14): 1v1 touch at the 2K bar (tapped 22:38 UTC; relayed by the coordinator; carried out on `lane/touch-2k`)
+
+The owner's bar: **"The next deploy basketball wise should compete against 2k"** and **"Make the touch controls feel like 2K too."** The
+top commercial basketball sim is a feel benchmark only: no names, button art, layouts or systems are copied (docs/CONSOLE-1V1-AUDIT.md §4
+is the measured gap list). The picks, for 1v1 on a phone, by touch:
+
+1. **"Right runs right": read the backwards dribble by screen direction** (audit gap #2: right + TURBO was stuck in a slow backwards
+   dribble at 3.0 m/s while left sprinted at 6.4 m/s). Pushing toward a screen direction moves the player that way, the same speed both ways.
+2. **Sprint lives on the left thumb: push past an outer ring of the move stick.** Inside the ring the 2026-11-17 rule holds (same push, same
+   speed, a 10 % dead zone). Past the ring is sprint. This frees the right thumb (audit gap #3).
+3. **Dribble moves: a floating zone where the dribble stick is.** It must never fire on touch-down (audit gap #1). Targets: ≥ 95 % intended,
+   < 1 % accidental, with the audit's thumb model.
+4. **A stick-size slider and a left-handed mirror**, in the controls settings, kept per device.
+5. **Shot timing:** keep today's green width on touch. No change (`hoops.jumpGreenScale` stays 1).
+6. **Pass controls: "Mirror 2k".** Replaces "hold = lob, double-tap = bounce" (`hoops.passVariantsOn`, `hoops.passDoubleTapMs`) on touch:
+   the receiver chosen by aiming, with a clear target highlight; a normal pass; a bounce pass and a lob as distinct, reliable inputs on
+   glass; a quick or flashy pass only if it fits cleanly. One-thumb gestures, reasoning written down; the old gestures kept behind the knob.
+7. **Missing buttons and labels** (audit gap #4): box-out, post-up / sit-down defence, glass where it applies; labels change with the
+   situation (SHOOT relabels to its defensive action on defence).
+8. **Wider button spacing** for thumbs, safe areas respected upright and sideways.
+
+**Built** (lane/touch-2k; every switch a feel knob in group "Hoops · touch", shipped ON because the owner chose it, its 0 the game before;
+the numbers and the reasoning are in docs/FEEL-PANEL.md "touch-2k"):
+- #1 `hoops.retreatScreenRead` **1**: the backpedal is a pull within 55° of screen-down (and against the facing). **Flag:** at 1 it applies to
+  a **touch screen only**, because this lane's brief says the pad and the keys must not change; **2** gives a pad and the keys the same fix
+  (they have the same 3.0 vs 6.4 m/s gap on the 1v1 view). That choice is the owner's.
+- #2 `touch.sprintRing` 1, `touch.sprintRingK` 1.25 (the ring 90 px from where the thumb landed; full speed stays at 72 px). The TURBO pad
+  leaves the deck; the ring sends exactly the TURBO pad's R2.
+- #3 `touch.dribbleZone` 1, `touch.dribbleZoneRadiusPx` 40. **Finding, flagged:** with the audit's thumb model (±12° aim error) no 8-way
+  reader can reach 95 % — the ceiling for eight equal ways is 93.9 % (the shipped reader's ways: 93.5 %). The zone measures 93.1–93.7 %
+  meant, **0 %** accidental (landing, resting, a rolling thumb). At ±10° aim it is 97.5 %, at ±8° 99.2 %.
+- #4 `touch.layoutSettingsOn` 1: STICK SIZE (80–130 %) and LEFT-HANDED on the CONTROLS card (READY, touch list, 1v1 and 3v3), kept in this
+  device's storage only.
+- #6 `touch.passSwipe` 1 (`touch.passSwipePx` 22, `touch.passTapMs` 90), `hoops.passMarkBoost` 1. **assumption:** the pass system lives in
+  **3v3** (1v1 has no receiver). On the touch PASS: tap = the pass (no double-tap wait), swipe up = lob, swipe down = bounce pass. The pad
+  and the keys keep `hoops.passVariantsOn` exactly. No quick / flashy pass: it did not fit cleanly (sideways is left free).
+- #7 `touch.deckContext` 1 (1v1): SHOOT ↔ STEAL, POST UP / SIT DOWN (a toggle), GLASS (a toggle, inside the bank band), BOX OUT (held, ball
+  off the rim).
+- #8 `touch.wideDiamond` 1: the hoops diamond 148 → 176 px (the buttons were −4.6 px apart, now 15.2 px ≈ 2.5 mm upright, 2.1 mm sideways).
+
+## owner 2026-12-03 (card v14): 1v1 camera, slow-mo, rival timing (card tapped 22:38 UTC; relayed by the coordinator; lane/cam-impact)
+
+The owner's bar for the next deploy: **"The next deploy basketball wise should compete against 2k."** The commercial sim is the feel
+benchmark only; nothing of it is copied. The picks, for 1v1 on a phone, and how they were carried out (numbers: `docs/FEEL-PANEL.md`,
+"cam-impact"):
+
+- **A closer camera when the phone is upright: "Build it to try side by side."** Built behind `hoops.highCamUprightPreset`, **shipped
+  OFF** so the owner compares the two on the feel panel: on a phone held upright the 1v1 high view stands 8.5 m back (11.2), 4.2 m up
+  (6.8), swung 12° (32°) and keeps the players above the bottom 0.28 of the screen (0.34); a phone on its side and a desktop never
+  change. Each of the four numbers is its own panel knob. Before / after pictures at 390 × 844 in the lane's report.
+- **Slow-motion on the biggest plays: "Yes."** Shipped **ON** (`hoops.bigPlaySlowMo` 1): a poster (mine or his), a dunk blocked at the
+  rim and an ankle-breaker that drops him play 0.25 s at 0.4× of the whole game (the bodies, the ball, the clock and the clips
+  together); the player's next press ends it at once, so it never costs a shot; never in online play. With it: a stronger camera punch in
+  the 1v1 high view (`hoops.highCamPunchBoost` 0.35: 0.25 → 0.6 of the follow's push-in), and a phone buzz on the biggest plays and on
+  the handle cues (a cross's catch, an ankle-breaker), which buzzed a gamepad only (`hoops.bigPlayBuzz` 1). iOS Safari has no vibration
+  API: there the biggest plays add a soft white edge flash (the audit's fallback: the sound, the banner and the flash). **All of it is
+  OFF under reduced motion.**
+- **From the audit's next-deploy cut, the kickoff camera whip:** `hoops.kickoffCamClean` **2** (ships): the press that skips the intro
+  cuts to the high view (the letterbox still opens); 1 = an eased orbit to the high view's real look; 0 = before. The cause was a stale
+  target read (Babylon's `getTarget()` is the last rendered frame's), so the hand-over eased toward its own previous frame.
+- **From the cut, the shader compiles during play: "if it can be done safely."** `perf.hoopsShaderWarm` 1 (ships): the 1v1 load
+  compiles the court's shaders before play (capped at 2.5 s; anything not ready compiles on first sight, as before). Measured on the phone
+  profile it takes them from **9 to 8**, not to 0: the 8 left are material variants made after play begins on the phone tier, which a
+  warm at load cannot reach. Not solved; the next step (the same compile diagnostic on the phone profile) is in FEEL-PANEL "cam-impact".
+- **The rival's timing: "You can tune it"** (standing permission for `hoops.aiTiming*Ms`, from measurement, flagged). **Not tuned: no
+  number changed.** Measured: `hoops.aiTiming*Ms` is the spread of the rival's own SHOT release (`core/SharedShot.ts aiRelease`), so it
+  has no path to the stops on the player's possessions (the audit's AI-defender gap, CONSOLE-1V1-AUDIT top-12 #10). The rig confirms it:
+  the same seed with the PRO spread at 10 and 150 ms gives the same stops as at 38 (1 in 12, identical). Over four seeds (38 of the
+  player's possessions) the lane's build reads 0.79 stops per 10 (2 strips, 1 block in 36 releases), against the 1–4 per 10 bar. What closing the gap needs instead is in FEEL-PANEL
+  "cam-impact" and the lane's report (a beaten defender's recovery and contest from behind; the habit read is the longer arc).
+
+## owner 2026-12-04: the art pass (chat, relayed by the coordinator)
+
+The owner, in chat: *"Might need to plan a pass for the art, models and environments. Still not at the bar. A lot better tho. The
+models should be console grade."* Then four multiple-choice answers. The plan built on them is `docs/PLAN-ART-10PHASE.md`; the specs the
+owner pastes to the 3D art agent are `docs/ART-BRIEF-CONSOLE-GRADE.md` (lane/art-plan; no game code, art or tuned number changed).
+
+- **Order:** the **players** first (bodies, faces, skin, hair, jerseys, shoes); then courts and arenas; then the story worlds and Venice;
+  then creatures and partners.
+- **Source:** the owner's **3D art agent (Grok) makes the base models. We finish them:** rig fixes, LODs, materials and wiring. Nothing is
+  sent anywhere by an agent (the 2026-12-01 rule stands); the owner pastes the brief and drops the files in `~/Claude/inbox/art/`.
+- **Phones: "Full detail, auto-scaled."** Every model is built at console grade, and lighter versions are generated automatically so phones
+  stay inside their `lib/babylon/config/mobileBudget.json` rows. Desktop and TV get full detail.
+- **"Console grade" means all four:** faces and skin; hair and cloth motion; lighting and materials (shine, shadows, sweat, the wood
+  floor, the glass backboard); living environments (a reacting crowd, weather, life, no empty spaces).
+- **Benchmark:** the top commercial basketball sim, for players and arenas, **as a look benchmark only**. Its name and assets are never
+  used or copied, and no game text names it.
+- **Fits the finish pass:** the art pass runs alongside `docs/PLAN-FINISH-10PHASE.md` phases 3, 5 and 6, inside the same 3-lane limit
+  (the art lanes take those phases' look slots).
+
+**Defaults taken by lane/art-plan (reversible, flagged; the owner can change any):**
+- **The face moves by blendshapes, not face bones** (the Creator already drives morphs; no rig change). The brief asks for the Creator's 7
+  morph names plus 34 expression shapes.
+- **The 30 finger bones are asked for now**, ignored by the game until the finger-and-face lane (2026-11-12, item 10). Using them in play is
+  a rig change and waits for the owner's sign-off.
+- **An indoor arena** (the wood floor and the glass backboard the owner named) becomes a hoops location behind a knob, beside Venice.
+- **Every number in the plan's "console-grade bar"** (triangles, maps, crowd density, LOD switch points) is the lane's `assumption:`.
+
+**Waiting for the owner:**
+1. **KTX2 texture compression** (an encoder on the build machine and Babylon's decoder files self-hosted, which is a dependency; or the
+   decoder from Babylon's CDN at runtime, which is an outside service). Recommended: yes, self-hosted. Measured reason: a console-grade
+   hero is ~270 MB of uncompressed textures at LOD0 against the desktop monitor's 512 MB, and six players on the court do not fit the 3v3
+   phone row's 174 MB without it.
+2. **Declare `meshoptimizer`** (MIT; in `node_modules` today only as `@types/three`'s dependency) as a dev dependency, so the automatic LOD
+   step runs in the cloud. Recommended: yes. Without it the triangle step runs in Blender on the Mac.
+3. **The xAI licence:** confirm once that Grok's output is the owner's to ship (carried over from `docs/ART-PROMPTS.md`).
+4. **Watchers round the 1v1 and 3v3 courts** (people, not the stands the owner removed on 2026-09-05), behind a knob.
+5. **Remaking the owner's own scan** at console grade (later, after the new body lands).
+6. **The ink outline on realistic faces** in the sports modes: the close-ups show a purple line round the whole head. Recommended:
+   off on the head in the sports modes, behind a knob, kept in the party modes (VISUAL-PASS-PLAN A9.6 asked for this call).
+
+## owner 2026-12-03 (card v14): story names, Chapter 1 words, Chapter 2 outline, the ladder, the cast
+
+Tapped 2026-12-03 22:39 UTC, relayed by the coordinator; the options are in `docs/STORY-PROPOSALS-2026-12.md`. Applied on
+`lane/story-apply` (display text only: every id and save key is unchanged, so saves keep working). This supersedes the 2026-12-03 story
+block's "the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then" for everything below.
+
+- **Names: every recommended pick, approved.**
+  - The story mode: **Open Run** (was "The Adventure").
+  - The hub: **Crossroads Court**.
+  - The worlds: World 1 **Stonerise**, World 2 **Stormside Courts**, World 3 **The Lantern Gym**.
+  - Chapter 1's title: **Where You Go, I Go**.
+  - The guide: **The Lamplighter**. The warden (and Chapter 1's boss): **The Stillwarden**.
+  - The mid-boss: **Stonebanner**. The light spirits: **Glints**.
+  - The partners: **Hearthpup, Skipwing, Mossbud** (cinderpup, strideraptor, gardenite). Their stages keep the Garden's labels.
+  - The spells: **the court words**, exactly as STORY-PROPOSALS §1.12 lists them: Hot Hand, Splash, Hard Screen, Outlet, Snap Pass,
+    Ice Water, Spotlight, No-Look, Pick Up, Timeout, Hands Up, Read the Floor, Give and Go, Alley-Oop.
+  - The Venice story gate: **The Lamplit Gate**.
+  - The names live in one file, `lib/babylon/adventure/story/names.ts`. The guards now accept a name that is `[PLACEHOLDER]` or one the
+    owner picked, and still refuse any other.
+- **Chapter 1's script: "approve the draft."** STORY-PROPOSALS §2's lines, recap and "to be continued" are in
+  `lib/adventure/story/chapters/01-first-gate.json` and `index.json`, with their `[DRAFT]` marks removed. The chapter is no longer a
+  placeholder: it cites this card (`approved`).
+- **Chapter 2's outline: approved** (STORY-PROPOSALS §3). It is **not built**. The real-life slots stay for the owner to fill in.
+- **The ladder: Hearthland, Duneward; the ship The Rebound; Tidemere, Lumen, Seedfall; The Everlit Arena.** Recorded only. Nothing is
+  built; it comes after Chapter 2.
+- **The cast** (STORY-PROPOSALS §5, recorded; no art or creature is wired in until the art files arrive):
+  - **Change, as described** (the proposals doc's own recommendation applies): Kaelor, Kaelor's 4 looks, the car-dunk posters, the
+    keyframes, the manta, the owl, the ram, the rival, the "Vane" idea (keep the idea, drop the name), the world map, the fox.
+  - **Use:** the Chapter 2 district layout, the Chapter 1 foes and boss, the gym and street kit, the Sanctuary, the set paintings.
+  - **Skip:** the bison and the panther.
+- **Still the owner's:** the real-life slots, what a chapter pays (XP, Lab Credits; the money decision), the art files, recorded voice,
+  Chapter 2's build, and the name search before any name goes outside the app.
+- `assumption:` (lane/story-apply) one light spirit is "a Glint" (the owner picked "Glints" for the group); the free-roam button says
+  "EXPLORE THE COURT" (the full name is long for the title card's 16rem button, estimated, not measured; the line above it says
+  "Crossroads Court is yours to explore");
+  Venice's story card button says "Play Open Run"; the Play tab's door keeps its plain label "Story". The Battle Royale's spell scrolls
+  say the court word ("Timeout Scroll") but keep their `[PLACEHOLDER]` mark, since "Scroll" is not named.

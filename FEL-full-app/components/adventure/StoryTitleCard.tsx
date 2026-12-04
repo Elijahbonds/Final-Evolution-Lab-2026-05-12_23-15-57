@@ -18,7 +18,7 @@ export interface StoryTitleCardProps {
   /** The chapter's own title, when the progress line has one. */
   title: string | null;
   ready: boolean;
-  /** START, CONTINUE or EXPLORE THE HUB. */
+  /** START, CONTINUE or EXPLORE THE COURT. */
   word: string;
   back: ReactNode;
   err: string | null;

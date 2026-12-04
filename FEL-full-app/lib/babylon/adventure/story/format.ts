@@ -12,12 +12,20 @@
  * line of such a chapter. A chapter that loses either mark fails `validateChapter`, and so does a chapter that claims to
  * be from the book (`placeholder: false`) with no `sourceRef` on any line, or with a `sourceRef` that points at nothing.
  *
+ * THE OWNER'S OWN WORDS (owner 2026-12-03, card v14: "approve the draft"). A chapter whose script the owner approved on a card is
+ * the third state: `placeholder: false`, no `[PLACEHOLDER]` title, and `approved` naming the card (story/names.ts OWNER_CARDS). It
+ * needs no manuscript, and it may carry no `[PLACEHOLDER]` or `[DRAFT]` mark anywhere (title, lines, choices, objectives, recap):
+ * an approved chapter with a mark left in it fails. The index carries `approved` too once its "to be continued" is approved.
+ * Names in the data are `[PLACEHOLDER]` or the owner's (names.ts `namedOrPlaceholder`); the cast is checked here.
+ *
  * THE BEATS (plan): cutscene, dialogue, objective, fight, boss, travel, choice. A beat may set flags when it completes,
  * name a checkpoint (`{worldId, spawnId}`, never raw coordinates: the open world streams later), learn a spell, or
  * (the Chapter 1 finale only) fuse the party for the first time.
  *
  * IP LINE: every name in the data is generic, and every placeholder name says `[PLACEHOLDER]`.
  */
+
+import { OWNER_CARDS, isOwnerName, namedOrPlaceholder } from './names';
 
 export const STORY_FORMAT_VERSION = 1 as const;
 export const PLACEHOLDER_PREFIX = '[PLACEHOLDER]';
@@ -131,6 +139,8 @@ export interface StoryChapter {
   worldId: string;
   /** The manuscript file this chapter is adapted from (Phase E), e.g. `01-<slug>`. Absent on a placeholder. */
   manuscript?: string;
+  /** The owner card that approved this chapter's words as written (names.ts OWNER_CARDS), when it is not from the book. */
+  approved?: string;
   beats: StoryBeat[];
   /** lane/story: the chapter's end card (story/progress chapterEnding). `[DRAFT] …` on a placeholder chapter. */
   ending?: { recap: string };
@@ -155,7 +165,16 @@ export interface StoryIndex {
   chapters: StoryIndexEntry[];
   /** lane/story: what the end card says after the last chapter there is ("to be continued"). `[DRAFT] …` while placeholder. */
   ending?: { title: string; text: string };
+  /** The owner card that approved the index's own words (its "to be continued"), names.ts OWNER_CARDS. */
+  approved?: string;
 }
+
+/** A recognised owner approval (a card names.ts lists). */
+export function ownerApproved(approved: unknown): boolean {
+  return typeof approved === 'string' && OWNER_CARDS.includes(approved);
+}
+
+const MARKED = (t: unknown) => typeof t === 'string' && (t.includes(PLACEHOLDER_PREFIX) || t.includes(DRAFT_PREFIX));
 
 /** A manuscript paragraph id set (Phase E's generated file, or none yet). */
 export type ManuscriptIds = ReadonlySet<string>;
@@ -272,8 +291,22 @@ export function validateChapter(c: StoryChapter, ctx: ChapterContext): string[] 
       if (c.placeholder === true && !r.startsWith(DRAFT_PREFIX)) errs.push(where(`ending: a placeholder chapter's recap must start ${DRAFT_PREFIX}`));
     }
   }
-  // "true to the owner" is checkable: a chapter from the book with no sourceRef at all fails
-  if (c.placeholder === false) {
+  // "true to the owner" is checkable: a chapter from the book with no sourceRef at all fails; a chapter the owner approved on a
+  // card names the card and carries no mark anywhere (names.ts, owner 2026-12-03 card v14)
+  if (c.approved !== undefined && !ownerApproved(c.approved)) errs.push(where(`approved must name an owner card (${OWNER_CARDS.join(', ')})`));
+  if (c.approved !== undefined && c.placeholder !== false) errs.push(where('an approved chapter is not a placeholder'));
+  if (c.placeholder === false && ownerApproved(c.approved)) {
+    if (!isOwnerName(c.title)) errs.push(where(`an approved chapter's title must be one the owner picked (names.ts), not ${JSON.stringify(c.title)}`));
+    const marked: string[] = [];
+    if (MARKED(c.title)) marked.push('title');
+    for (const b of c.beats) {
+      if ('text' in b && MARKED(b.text)) marked.push(b.id);
+      for (const l of linesOf(b)) if (MARKED(l.text)) marked.push(l.id);
+      if (b.kind === 'choice') for (const x of b.choices ?? []) if (MARKED(x.text)) marked.push(`${b.id}/${x.id}`);
+    }
+    if (MARKED(c.ending?.recap)) marked.push('ending');
+    if (marked.length) errs.push(where(`an approved chapter still carries a [PLACEHOLDER] or [DRAFT] mark: ${marked.join(', ')}`));
+  } else if (c.placeholder === false) {
     if (!c.manuscript) errs.push(where('a chapter from the book must name its manuscript'));
     if (!chapterLines(c).some((l) => l.sourceRef)) errs.push(where('a chapter from the book has no sourceRef on any line'));
   }
@@ -304,12 +337,15 @@ export function validateStoryIndex(ix: StoryIndex, chapters: ReadonlyMap<string,
       if (typeof t !== 'string' || !t.trim()) errs.push(`index: ending has no ${k}`);
       else {
         if (t.length > 280) errs.push(`index: ending ${k} longer than 280 characters`);
-        if (ix.placeholder && !t.startsWith(DRAFT_PREFIX)) errs.push(`index: ending ${k} must start ${DRAFT_PREFIX} until the owner writes it`);
+        if (ix.placeholder && !ownerApproved(ix.approved) && !t.startsWith(DRAFT_PREFIX)) errs.push(`index: ending ${k} must start ${DRAFT_PREFIX} until the owner writes it`);
+        if (ownerApproved(ix.approved) && MARKED(t)) errs.push(`index: ending ${k} is approved but still carries a mark`);
       }
     }
   }
+  if (ix.approved !== undefined && !ownerApproved(ix.approved)) errs.push(`index: approved must name an owner card (${OWNER_CARDS.join(', ')})`);
+  if (!namedOrPlaceholder(ix.hub?.title)) errs.push(`index: the hub's title must stay ${PLACEHOLDER_PREFIX} until the owner names it`);
   for (const [k, v] of Object.entries(ix.cast ?? {})) {
-    if (!v?.name?.startsWith(PLACEHOLDER_PREFIX) && ix.placeholder) errs.push(`index: cast ${k}'s name must stay ${PLACEHOLDER_PREFIX} until the owner names it`);
+    if (!namedOrPlaceholder(v?.name)) errs.push(`index: cast ${k}'s name must stay ${PLACEHOLDER_PREFIX} until the owner names it`);
   }
   return errs;
 }

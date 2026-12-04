@@ -198,6 +198,41 @@ export function retreatCapK(moveX: number, moveY: number, facingX: number, facin
   return back < -0.5 ? feel('hoops.retreatSpeedK', HOOPS_RETREAT_SPEED_K) : 1;
 }
 
+// ── lane/touch-2k (owner card v14 #1, 2026-12-03: "Right runs right: read the backwards dribble by screen direction") ─────────────────
+// The retreat rule above judges the stick against the handler's FACING: more than 120° from it is the backpedal (facing held, capped at
+// hoops.retreatSpeedK of a jog). The 1v1 high view is swung 32° toward the sideline (hoops.highCamSideDeg), so from the check screen-right
+// is 123° off a rim-facing handler and locked him into the backpedal at 3.04 m/s with TURBO held, while screen-left sprinted at 6.39 m/s
+// (docs/CONSOLE-1V1-AUDIT.md gap #2, scripts/probes/console-1v1/retreat-cone.mts). With the screen read the backpedal is a pull toward
+// the bottom of the SCREEN: the stick within RETREAT_SCREEN_CONE_DEG of screen-down and still against the facing (more than 90° from
+// it). A push left or right turns and runs, the same speed both ways; a pull down (or down-left, down-right) is the backpedal, as before.
+/** (new) 0 = the retreat read against the facing on every device (before this lane); 1 = read by screen direction on a touch screen (the
+ *  pad and the keys as before); 2 = by screen direction on every device. ON at 1: the owner's pick, kept off the pad and keys, which this
+ *  lane may not change (flagged: 2 gives a pad the same fix). */
+export const HOOPS_RETREAT_SCREEN = 1;
+/** (new) ° — the backpedal's cone round screen-down. 55: every 15° step from screen-down out to 45° either side backpedals and the sides
+ *  run, mirror-symmetric, and the facing test (> 90°) never decides it for a handler facing the rim from the check (the cone's edge is
+ *  92° off his facing at the 1v1 view's 32.7° swing). The facing rule's own cone was 60° round the back of the body. */
+export const RETREAT_SCREEN_CONE_DEG = 55;
+const SCREEN_CONE_COS = Math.cos((RETREAT_SCREEN_CONE_DEG * Math.PI) / 180);
+/** Is the retreat read by screen direction for this stick? `touch`: the stick that moved last was the touch deck's. */
+export function retreatScreenOn(touch: boolean): boolean {
+  const v = feel('hoops.retreatScreenRead', HOOPS_RETREAT_SCREEN);
+  return v >= 1.5 || (v >= 0.5 && touch);
+}
+/** The backpedal, read by screen direction (stick space as CourtMovement: +Y = −Z). `backX, backZ`: screen-down on the court (unit,
+ *  the camera's flat forward reversed). True when the stick is committed (past 0.6), within the cone of screen-down and more than 90°
+ *  from the facing. Pure. */
+export function retreatScreenRead(moveX: number, moveY: number, facingX: number, facingZ: number, backX: number, backZ: number): boolean {
+  const mag = Math.hypot(moveX, moveY);
+  if (mag <= 0.6) return false;
+  const wx = moveX / mag, wz = -moveY / mag;
+  return wx * backX + wz * backZ >= SCREEN_CONE_COS && wx * facingX + wz * facingZ < 0;
+}
+/** The retreat cap for this frame by screen direction: the knob's share when retreatScreenRead holds, else 1 (no cap). */
+export function retreatScreenK(moveX: number, moveY: number, facingX: number, facingZ: number, backX: number, backZ: number): number {
+  return retreatScreenRead(moveX, moveY, facingX, facingZ, backX, backZ) ? feel('hoops.retreatSpeedK', HOOPS_RETREAT_SPEED_K) : 1;
+}
+
 /** The speed after a jerk limit: the acceleration (newSpeed − speed) / dt may differ from last frame's `accPrev` by at most `jerk`·dt.
  *  `idt` is 1 / dt, or 0 for a frame with no time (#311's zero-dt fix: 0 / 0 made NaN and spread through the 3v3 contacts). */
 export function jerkLimit(speed: number, newSpeed: number, accPrev: number, jerk: number, dt: number, idt: number): number {

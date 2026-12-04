@@ -196,7 +196,8 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
           visible
           // CALL FOR THE BALL (Elijah item 2): the pad's PASS slot is BALL! whenever `onBall` reads false — shown
           // only while off-ball, same press (button A), same wire LocalInputSource already reads as intent.pass.
-          overrides={hud.onBall === false ? { A: { label: 'BALL!', color: '#fbbf24' } } : undefined}
+          // lane/touch-2k: off the ball the press is a call, not a pass — no swipe to read, so it goes out on the press (touch.passSwipe)
+          overrides={hud.onBall === false ? { A: { label: 'BALL!', color: '#fbbf24', swipe: false } } : undefined}
         />
       )}
     </div>

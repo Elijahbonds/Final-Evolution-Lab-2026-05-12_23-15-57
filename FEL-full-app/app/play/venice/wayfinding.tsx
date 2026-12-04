@@ -13,7 +13,7 @@ import { FENCE, RING } from '@/lib/adventure/venice/courtsDressing';
 import { COURT_HALF } from '@/lib/adventure/venice/courtsView';
 import type { InputBus } from '@/lib/babylon';
 import { BOAT_STOP, PIER_SPOT_ID } from '@/lib/adventure/venice/coastDoor';
-import { STORY_GATE, STORY_SPOT_ID } from '@/lib/adventure/venice/storyDoor';
+import { STORY_GATE, STORY_GATE_NAME, STORY_SPOT_ID } from '@/lib/adventure/venice/storyDoor';
 import { veniceHintPlace } from '@/lib/ui/touchTargets';   // improve-screens phase 6 (ui.touchTargets44)
 
 export { VENICE_WAYFINDING } from '@/lib/adventure/venice/hubUi';
@@ -56,7 +56,7 @@ export function miniMapStatus(active: string | null): string {
   const idx = active ? spots.findIndex((sp) => sp.id === active) : -1;
   if (idx >= 0) return `Venice mini-map: you are at Court ${idx + 1}'s play ring.`;
   if (active === PIER_SPOT_ID) return 'Venice mini-map: you are at the boat to the coast.';
-  if (active === STORY_SPOT_ID) return 'Venice mini-map: you are at the story gate.';
+  if (active === STORY_SPOT_ID) return `Venice mini-map: you are at ${STORY_GATE_NAME}.`;
   return 'Venice mini-map: four courts are ahead; step into a gold play ring to choose one.';
 }
 

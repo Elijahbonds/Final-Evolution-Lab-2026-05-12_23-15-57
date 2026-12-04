@@ -3,8 +3,8 @@
  * the Adventure's hub (2026-11-17, default 2) and asked for the story to be finished (2026-11-21). The plan's full step — the
  * story's hub gates becoming Venice doors and Chapter 1's world placed in a zone — is VENICE-HUB-PLAN V6 (XL, art and names). Until
  * then this is the door between the two places that exist: a gate on the sand east of the courts, mirroring the boat to the coast
- * on the west (coastDoor.ts). Step into its ring and the courts' walk-up rule brings up a card, "The Story", with one button that
- * opens the Adventure's story (`/play/adventure?from=venice`). The story's way out ("Back to Venice") opens `/play/venice?spot=story.gate`
+ * on the west (coastDoor.ts). Step into its ring and the courts' walk-up rule brings up a card, "The Lamplit Gate", with one button,
+ * "Play Open Run", that opens the story (`/play/adventure?from=venice`). Both names are the owner's (card v14, 2026-12-03). The story's way out ("Back to Venice") opens `/play/venice?spot=story.gate`
  * and the hub lands you beside the gate, facing it.
  *
  * Behind the knob `venue.storyDoor` (1; 0 = no gate, no card, and `?spot=story.gate` lands at the court gate as before).
@@ -17,6 +17,7 @@ import type { Spot } from './layout';
 import { RING } from './courtsDressing';
 import { probeRoute, WALKUP_DWELL, WALKUP_HOLD } from './hubSolids';
 import { v1Spots } from './hubWorld';
+import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
 
 /** venue.storyDoor: 1 = the story gate east of the courts (new); 0 = no gate, no card (the hub as before). */
 export const VENICE_STORY_DOOR = 1;
@@ -31,9 +32,14 @@ export const STORY_GATE = { x: 42, z: -69 } as const;
 /** The gate's frame, drawn just past the ring (east), facing west to the courts. [TUNE] */
 export const STORY_ARCH = { x: 44.6, halfW: 2.4, h: 4.6 } as const;
 
-/** The gate as the hub's walk-up spot (its card's label and the ring's reach). Names are the owner's: `[PLACEHOLDER]`. */
+/** The gate's name (the owner's, card v14, 2026-12-03; it was `[PLACEHOLDER] The Story Gate`). The spot id stays `story.gate`. */
+export const STORY_GATE_NAME = STORY_NAMES.storyGate;
+/** The card's button: play the story mode, by its name. */
+export const STORY_PLAY_LABEL = `Play ${STORY_NAMES.mode}`;
+
+/** The gate as the hub's walk-up spot (its card's label and the ring's reach). */
 export function storyGateSpot(): Spot {
-  return { id: STORY_SPOT_ID, label: '[PLACEHOLDER] The Story Gate', district: 'courts', at: [STORY_GATE.x, STORY_GATE.z], radius: RING.r + 1, modes: [], route: STORY_ROUTE, kind: 'wilds' };
+  return { id: STORY_SPOT_ID, label: STORY_GATE_NAME, district: 'courts', at: [STORY_GATE.x, STORY_GATE.z], radius: RING.r + 1, modes: [], route: STORY_ROUTE, kind: 'wilds' };
 }
 
 export function inStoryPlace(x: number, z: number, grow = 0): boolean {

@@ -2,7 +2,7 @@
  * Where the player is in the story, and what a chapter's end says (lane/story, 2026-11-21; docs/STORY-FINISH-PLAN.md).
  *
  *   storyProgress(save)      for the start screen: a fresh story (START), a chapter in progress (CONTINUE, with the chapter, the
- *                            beat it resumes at and how far through it is) or every chapter played (EXPLORE: the hub is free
+ *                            beat it resumes at and how far through it is) or every chapter played (EXPLORE: the hub, Crossroads Court, is free
  *                            roam until the owner's next chapter lands). The same rule StorySession.start() plays by: the
  *                            chapter in progress, else the first unfinished one, else free roam.
  *   chapterEnding(id, save)  for the chapter's end card: the chapter's recap line, what it paid (the Adventure XP its beats pay,
@@ -19,6 +19,7 @@ import { CHAPTER_FILES, STORY_INDEX, chapterById, nextChapterId, storyChapters }
 import { chapterDoneFlag, flightUnlockedIn, fusionUnlockedIn, FLAG_FLIGHT_UNLOCKED, FLAG_FUSION_UNLOCKED } from './flags';
 import { DRAFT_PREFIX, PLACEHOLDER_PREFIX, type StoryBeat, type StoryChapter, type StoryIndex } from './format';
 import { PARTNER_BOLT } from './chapter';
+import { STORY_NAMES } from './names';
 import { feel } from '@/lib/feel-panel/feel';
 
 /** story.endCard: 1 = a chapter's end shows its end card (new); 0 = the chapter ends straight into the hub, as before. */
@@ -51,8 +52,9 @@ export interface StoryProgress {
   /** Chapters finished, of those the index lists. */
   chaptersDone: number;
   chaptersTotal: number;
-  /** The button's word. */
-  button: 'START' | 'CONTINUE' | 'EXPLORE THE HUB';
+  /** The button's word. The hub is Crossroads Court (the owner's, card v14), so free roam is "EXPLORE THE COURT" (short enough for the
+   *  title card's button; the progress line above it says the court's name). */
+  button: 'START' | 'CONTINUE' | 'EXPLORE THE COURT';
 }
 
 /** A title or line without its `[PLACEHOLDER]` / `[DRAFT]` prefix (the screen shows a tag instead). */
@@ -72,7 +74,7 @@ export function storyProgress(save: Pick<AdventureSave, 'story'>, ix: StoryIndex
   const next: StoryChapter | null = current ?? all.find((c) => !done(c.id)) ?? null;
   const base = { chaptersDone, chaptersTotal: all.length };
   if (!next) {
-    return { kind: 'explore', chapterId: null, chapterNumber: null, chapterTitle: null, placeholder: false, beatNumber: null, beatCount: null, beatLine: null, ...base, button: 'EXPLORE THE HUB' };
+    return { kind: 'explore', chapterId: null, chapterNumber: null, chapterTitle: null, placeholder: false, beatNumber: null, beatCount: null, beatLine: null, ...base, button: 'EXPLORE THE COURT' };
   }
   const title = bare(next.title);
   if (current) {
@@ -91,7 +93,7 @@ export function storyProgress(save: Pick<AdventureSave, 'story'>, ix: StoryIndex
 
 /** One line for the start screen under its title ("CHAPTER 1 · 6 OF 16 · CLEAR THE CAMP"). */
 export function progressLine(p: StoryProgress): string {
-  if (p.kind === 'explore') return `ALL ${p.chaptersTotal} ${p.chaptersTotal === 1 ? 'CHAPTER' : 'CHAPTERS'} PLAYED · THE HUB IS YOURS TO EXPLORE`;
+  if (p.kind === 'explore') return `ALL ${p.chaptersTotal} ${p.chaptersTotal === 1 ? 'CHAPTER' : 'CHAPTERS'} PLAYED · ${STORY_NAMES.hub.toUpperCase()} IS YOURS TO EXPLORE`;
   const ch = `CHAPTER ${p.chapterNumber}`;
   if (p.kind === 'start') return p.chaptersDone > 0 ? `${ch} · NEW` : ch;
   return [ch, `${p.beatNumber} OF ${p.beatCount}`, p.beatLine].filter(Boolean).join(' · ');

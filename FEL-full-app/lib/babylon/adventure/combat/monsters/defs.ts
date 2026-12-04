@@ -16,6 +16,7 @@
 
 import { STEERING_PRESETS } from '@/lib/babylon/core/MobSteering';
 import { ENEMY_ATTACK } from '@/lib/babylon/core/NeoCombatCore';
+import { namedOrPlaceholder } from '../../story/names';
 import {
   MONSTER_TEAM, NO_FUSION, pool, vec3, type ActorId, type AdventureActor, type Element, type TeamId, type Vec3,
 } from '../../contracts';
@@ -176,7 +177,7 @@ export function createMonsterActor(def: Pick<MonsterDef, 'hp' | 'poise' | 'eleme
 /** Authoring lint: every tell readable, every number sane. Empty = valid. */
 export function validateMonsterDef(def: Pick<MonsterDef, 'id' | 'name' | 'attacks' | 'hp' | 'poise'>, minTell = MIN_TELL_SEC): string[] {
   const errs: string[] = [];
-  if (!def.name.startsWith('[PLACEHOLDER]')) errs.push(`${def.id}: name must stay [PLACEHOLDER] until the owner names it`);
+  if (!namedOrPlaceholder(def.name)) errs.push(`${def.id}: name must stay [PLACEHOLDER] until the owner names it (story/names.ts)`);
   if (!(def.hp > 0)) errs.push(`${def.id}: hp must be > 0`);
   if (!(def.poise >= 0)) errs.push(`${def.id}: poise must be ≥ 0`);
   if (!def.attacks.length) errs.push(`${def.id}: no attacks`);
