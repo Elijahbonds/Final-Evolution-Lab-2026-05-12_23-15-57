@@ -95,6 +95,8 @@ describe('the habit read', () => {
     expect(book.lean(TIER_PROFILES.pro, k)).toBeCloseTo(0.35, 9);
     expect(book.lean(TIER_PROFILES.elite, k)).toBeCloseTo(0.75, 9);
     expect(book.lean(TIER_PROFILES.elite, habitKey('crossover', 'right'))).toBe(0);   // the other way is not his habit
+    expect(habitKey('hesi', 'left')).toBe(habitKey('between_legs', 'left'));        // the same flick, by the ball hand: one habit (the way he goes)
+    expect(habitKey('hesi', null)).toBe('move:hesi');
   });
   it('the read is the lean on the seeded die', () => {
     expect(readsHabit(0.35, () => 0.3)).toBe(true);

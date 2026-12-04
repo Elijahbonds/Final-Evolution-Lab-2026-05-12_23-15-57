@@ -3244,7 +3244,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.aiHabitReadOn', label: '1v1 rival: reads your favourite move (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
     source: 'lib/babylon/hoops/aiDefender.ts AI_HABIT_READ_ON',
-    hint: 'If one move, the same way, is more than half of your last 6, he starts reading it: set for it, he slides with it instead of biting. ROOKIE never (his adapt rate is 0), PRO at most 35 % of the time, ELITE 75 %. Mix it up and he reads nothing.',
+    hint: 'If one way (left or right) is more than half of your last 6 moves, he starts reading it: set for it, he slides with it instead of biting. ROOKIE never, PRO at most 35 % of the time, ELITE 75 %. Mix it up and he reads nothing.',
   },
 ];
 

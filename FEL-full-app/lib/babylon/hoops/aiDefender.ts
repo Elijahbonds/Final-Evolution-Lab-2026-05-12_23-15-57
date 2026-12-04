@@ -26,8 +26,8 @@
 //      a shot-blocker jumps at the ball and not straight up. The block is still the hand on the ball (hoops/blocks reachGap).
 //   4. CUT-OFF ANGLES (`hoops.aiCutoffLeadSec`): on a moving handler the on-ball man aims where the handler is going (his seen velocity ×
 //      this, capped), so he gets in front of a drive instead of chasing its corner.
-//   5. THE HABIT READ (`hoops.aiHabitReadOn`): the player's last moves (move and side) are kept; a move that is his favourite is read
-//      — the man is set for it, not beaten by it — at Difficulty.tendencyLean's strength (ROOKIE 0, PRO 0.35, ELITE 0.75 adaptRate).
+//   5. THE HABIT READ (`hoops.aiHabitReadOn`): the side of the player's last moves is kept; a move to his favourite side is read — the
+//      man is set for it, not beaten by it — at Difficulty.tendencyLean's strength (ROOKIE 0, PRO 0.35, ELITE 0.75 adaptRate).
 //
 // ROOKIE plays the rival before in all five (`hoops.aiRecoverRookie` 0, aiDefenderTier): the audit's "ROOKIE unchanged", and measured —
 // with them the rookie out-defended ELITE. All of it is the 1v1 rival's: DefenderBrain takes the recovery and the lead only when the mode hands it `recovery` (3v3 never does),
@@ -159,7 +159,7 @@ export function leanedShoulder(at: XZ, ball: XZ, leanM: number): { x: number; z:
 }
 
 /**
- * THE HABIT. The player's last moves, kept per possession across the game (a move and its side, e.g. "crossover:left"). `lean(p, key)` is
+ * THE HABIT. The player's last moves, kept across the game (by habitKey: "side:left", or "move:hesi" for a move with no side). `lean(p, key)` is
  * Difficulty.tendencyLean: 0 until he has made 3, 0 for ROOKIE, and it grows only once one move is more than half of his last 6.
  */
 export class HabitBook {
@@ -171,8 +171,10 @@ export class HabitBook {
   get size(): number { return this.moves.length; }
   reset(): void { this.moves.length = 0; }
 }
-/** The habit key of a move: its name and the side it takes the ball ('-' for a move with no side). */
-export const habitKey = (move: string, side: 'left' | 'right' | null | undefined): string => `${move}:${side ?? '-'}`;
+/** The habit key of a move: the SIDE it takes the ball, for a move that has one — the player's habit is the way he goes (the same flick
+ *  of the stick throws a hesi, an in-and-out or a between-the-legs by the hand the ball is in: measured on the rig, a bot that only ever
+ *  flicked left made four different moves, all to the left); a move with no side is its own name. */
+export const habitKey = (move: string, side: 'left' | 'right' | null | undefined): string => (side ? `side:${side}` : `move:${move}`);
 /** The read: he is set for this move (it does not beat him) when the roll lands inside his lean. `roll` is the mode's seeded die. */
 export function readsHabit(lean: number, roll: () => number): boolean {
   return lean > 0 && roll() < lean;
