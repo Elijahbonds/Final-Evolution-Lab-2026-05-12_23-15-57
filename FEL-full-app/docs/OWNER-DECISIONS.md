@@ -907,3 +907,47 @@ and a smoke build) five times on 2026-12-03.
 - **The coach-platform (PASSION) PRs stay with the owner's other session**, which also owns main fixes like #762. It retargets its
   open drafts (#748, #751, #753, #756) to `lane/finish-release`. The coordinator stays on basketball, the story and the 10-phase pass,
   and does not touch those PRs.
+
+## owner 2026-12-03 (card v14): phase 1 limits, body budgets, PERF tab; story and cast picks recorded by lane/story-apply
+
+The card was tapped 2026-12-03 22:39 UTC (relayed by the coordinator). Carried out on `lane/phase1-finish`. The card's story and cast picks
+are recorded in lane/story-apply's block, not here.
+
+1. **3-Point sideways, 113 active meshes against a limit of 93: "Do the two safe cuts, then raise to the measured number."**
+   - The two cuts lane trim-threepoint named, each behind its own knob and each 0 px changed in the same frozen frame
+     (`scripts/probes/phase1-finish/`; `docs/FEEL-PANEL.md` "phase1-finish"):
+     - **the sock drawn in one mesh with the eyes and the sole** (`perf.bodyIndexJoin` 1, `core/bodyMerge.ts`, the body merge every
+       mode shares). It joins only where the copy is exact: the rivals' and the 1v1 / 3v3 / Dunk opponents' socks join; the player's
+       own sock (its kit on another copy of the rig) keeps its own mesh, because joined it changed pixels (up to 540 px sideways, the
+       first A/B). 1v1, 3v3, Dunk and the hub were measured before and after in the same frame: **0 px changed in every frame** (3-Point 8 of 8,
+       1v1, 3v3 and Dunk 4 of 4 each; the hub joins nothing), active meshes 1v1 −1, 3v3 −5, Dunk −3, 3-Point −6 sideways; and as
+       shipped every one is inside its row (1v1 110 draws / 60 meshes, 3v3 207 / 85, Dunk 135 / 76, the hub 66 / 50, sideways
+       worst). So it was not skipped.
+     - **the two lamp posts and the two boats each one batch** (`perf.threePointSetBatch` 1, 3-Point only): 0 px in 8 of 8 frames.
+   - **Then the raise:** the `threepoint` row re-measured as shipped, 3 runs upright and sideways: worst frame **103** active meshes
+     sideways (73 upright) in all three runs, so its `activeMeshes` budget is **93 → 103** with no headroom (the 2026-12-01 / 2026-12-02
+     precedent), and the measured value is written (77 → 103). Draws 243 sideways (budget 264, unchanged).
+   - Findings, not changed: run 3 read **18 live particles** upright against the row's 0 (runs 1 and 2: 0); the Dunk read **13–14**
+     against its 12; the body merge itself is not bit for bit on 3-Point sideways (the eyes; FEEL-PANEL "phase1-finish").
+2. **Body limits: "Re-derive from people counts (+20%)."** Every `skinnedBodies` budget is now ceil(people × 1.2), at most the 16 ceiling,
+   from the people counts lane skinned-count recorded; the frozen skeleton-era list is gone and `scripts/mobile-budget-tests.ts` has its
+   two original rules again (budget = measurement + headroom; the ceiling applies). Every budget went down (none up):
+   adventure 8 → 2, adventure_br 9 → 4, aeroaces 8 → 2, carnival 8 → 3, dunk 15 → 9, football 19 → 8, karate 22 → 16, karate_vs 16 → 8,
+   mixedcombat 16 → 8, onevone 15 → 5, skateboard 16 → 11, surf 15 → 9, tennis 16 → 3, threepoint 16 → 10, threevthree 16 → 10,
+   velocitykart 14 → 8, physics_arena 8 → 3, physics_arena_3v3 12 → 8, physics_arena_3pt 6 → 2, physics_arena_soccer 8 → 3,
+   physics_arena_soccer_3v3 15 → 10; venice_hub 2 and coast_zone 6 unchanged.
+   - `assumption:` (flagged) **dunk** is derived from **7** people, not skinned-count's 1: on the static zone page the hoops rows' draws
+     and meshes are measured on, the Dunk shows 7 people (the player and six others), where skinned-count's page read 1. From 1 the
+     budget would be 2 and the shipped Dunk would read 7 against it. The row's measured skinnedBodies is written as 7.
+   - **golf** (it never loads on the static page) and **adventure-story** (not a registry mode) were not re-measured in people and keep
+     their rows (golf 14, adventure-story 8; both already fit the restored rules in the old unit).
+3. **The phone speed readout (PERF tab) on the live site: "Send me the steps; I'll set it."** `docs/PERF-TAB-OWNER-STEPS.md`: the two
+   production settings the code reads (`FEEL_PANEL_ENABLED=1`, `FEEL_PANEL_USERS=<your user id>`; `lib/flags.ts`,
+   `app/api/feel-panel/route.ts`), where to set them (the live server function, and `FEL_PROD_ENV` if you use it), how to check, and how
+   to read each basketball mode on the phone and send the reports back. Nothing was set or deployed by the lane.
+
+**Phase 1's "done" line, measured on this lane's build: not met yet.** Draws, active meshes, bodies and texture MB are inside their rows
+for all four modes, upright and sideways (3-Point 3 runs a side; 1v1, 3v3 and Dunk one run a side, as shipped: 1v1 110 / 60 / 4 / 130,
+3v3 207 / 85 / 8 / 166, Dunk 135 / 76 / 7 / 201, 3-Point 243 / 103 / 8 / 160, sideways worst). Not met: particles (3-Point 18 in one run
+against 0, Dunk 13–14 against 12); the 1v1, 3v3 and Dunk rows are not re-measured with 3 runs a side; the Dunk has no scene guard; no PERF
+report from a phone yet (the steps above); 3-Point's press-to-shot latency and the rig frame time are not measured (lane finish-p01's list).
