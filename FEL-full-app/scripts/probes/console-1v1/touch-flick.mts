@@ -16,6 +16,14 @@
 //                  at 0.8 R with no movement throws exactly one flick, in the landing's direction.
 import SH from '../../../lib/babylon/core/StickHandle';
 const { StickHandleReader, dir8Of } = SH as unknown as typeof import('../../../lib/babylon/core/StickHandle');
+// lane/touch-2k (additive): kind 'zone' = the SHIPPED floating dribble zone (lib/babylon/ui/touch2k.ts dribbleZoneVector at its
+// DRIBBLE_ZONE_RADIUS_PX, env ZONE_R to try another), only when that file exists (a tree before the lane measures 'fixed' / 'float' only).
+// env KINDS=fixed,float,zone picks the rows; ANGS=8,10,12 adds the aim-error sweep; CREEP=1 adds a resting thumb that rolls slowly.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const ZONE_FILE = fileURLToPath(new URL('../../../lib/babylon/ui/touch2k.ts', import.meta.url));
+const T2K = fs.existsSync(ZONE_FILE) ? (await import('../../../lib/babylon/ui/touch2k')) as unknown as { dribbleZoneVector: (dx: number, dy: number, r?: number) => { x: number; y: number }; DRIBBLE_ZONE_RADIUS_PX: number } : null;
+const ZONE_R = Number(process.env.ZONE_R ?? T2K?.DRIBBLE_ZONE_RADIUS_PX ?? 40);
 
 const R = Number(process.env.R ?? 48);
 const N = Number(process.env.N ?? 2000);
@@ -25,9 +33,10 @@ const gauss = () => { let u = 0, v = 0; while (u === 0) u = rnd(); while (v === 
 const DIRS: Array<[string, number, number]> = [['right', 1, 0], ['downright', Math.SQRT1_2, Math.SQRT1_2], ['down', 0, 1], ['downleft', -Math.SQRT1_2, Math.SQRT1_2],
   ['left', -1, 0], ['upleft', -Math.SQRT1_2, -Math.SQRT1_2], ['up', 0, -1], ['upright', Math.SQRT1_2, -Math.SQRT1_2]];
 
-type Kind = 'fixed' | 'float';
+type Kind = 'fixed' | 'float' | 'zone';
 /** The stick vector a thumb at (px, py) sends: the fixed stick from its centre, the floating one from where the thumb landed. */
 const vecOf = (kind: Kind, px: number, py: number, lx: number, ly: number) => {
+  if (kind === 'zone') return T2K!.dribbleZoneVector(px - lx, py - ly, ZONE_R);
   const dx = kind === 'fixed' ? px : px - lx, dy = kind === 'fixed' ? py : py - ly;
   const m = Math.hypot(dx, dy) / R; const k = m > 1 ? 1 / m : 1;
   return { x: (dx / R) * k, y: (dy / R) * k };
@@ -59,6 +68,16 @@ function flickTable(kind: Kind, LAND: number, FLICK: number, FLICK_MS: number, A
   return { kind, LAND, FLICK, FLICK_MS, ANG, meantMove: p(right), wrongMove: p(wrongFirst), noMove: p(none), twoGestures: p(extra) };
 }
 
+/** lane/touch-2k: a resting thumb that ROLLS: it lands, then creeps `creepPx` (any direction) over `holdMs`, and lifts — no flick meant. */
+function creepTable(kind: Kind, LAND: number, creepPx: number, holdMs: number) {
+  let flick = 0, hold = 0; const n = 8 * N;
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * 2 * Math.PI; const g = play(kind, gauss() * LAND, gauss() * LAND, Math.cos(a) * creepPx, Math.sin(a) * creepPx, holdMs);
+    if (g.some((e) => e.kind === 'flick' || e.kind === 'sweep')) flick++; else if (g.some((e) => e.kind === 'hold')) hold++;
+  }
+  return { kind, LAND, creepPx, holdMs, moveThrown: +(100 * flick / n).toFixed(1), pausinStarted: +(100 * hold / n).toFixed(1) };
+}
+
 /** A thumb that only rests on the stick for `holdMs` and lifts (no flick meant): the share that throws a gesture anyway. */
 function restTable(kind: Kind, LAND: number, holdMs: number) {
   let flick = 0, hold = 0; const n = 8 * N;
@@ -82,8 +101,12 @@ const rows: unknown[] = [];
 // assumption: 6.1 css px a mm (a 390 px phone ~64 mm wide). LAND 6 / 12 / 18 px ≈ 1 / 2 / 3 mm; a quick flick 30 px ≈ 5 mm in 80 ms; aim ±12°.
 // FLICKS: the flick lengths (px) to tabulate (default 30 / 45 / 60 ≈ 5 / 7.4 / 9.8 mm)
 const FLICKS = (process.env.FLICKS ?? '30,45,60').split(',').map(Number);
-for (const FL of FLICKS) for (const kind of ['fixed', 'float'] as Kind[]) for (const LAND of [6, 12, 18]) rows.push(flickTable(kind, LAND, FL, 80, 12));
+const KINDS = ((process.env.KINDS ?? (T2K ? 'fixed,float,zone' : 'fixed,float')).split(',') as Kind[]).filter((k) => k !== 'zone' || T2K);
+for (const FL of FLICKS) for (const kind of KINDS) for (const LAND of [6, 12, 18]) rows.push(flickTable(kind, LAND, FL, 80, 12));
 const rest: unknown[] = [];
-for (const kind of ['fixed', 'float'] as Kind[]) for (const LAND of [6, 12, 18]) rest.push(restTable(kind, LAND, 500));
-if (process.env.JSON === '1') console.log(JSON.stringify({ R, N, flicks: rows, rest }));
-else { console.log(`R = ${R} px (stick radius as drawn), N = ${N} a direction`); console.table(rows); console.table(rest); }
+for (const kind of KINDS) for (const LAND of [6, 12, 18]) rest.push(restTable(kind, LAND, 500));
+// lane/touch-2k: the aim-error sweep (2 mm landing, a 7.4 mm flick) and the rolling thumb (2 mm landing; 1 / 2 / 3 mm roll over 0.5 s)
+const angs: unknown[] = []; for (const A of (process.env.ANGS ?? '').split(',').filter(Boolean).map(Number)) for (const kind of KINDS) angs.push(flickTable(kind, 12, 45, 80, A));
+const creep: unknown[] = []; if (process.env.CREEP === '1') for (const kind of KINDS) for (const C of [6, 12, 18]) creep.push(creepTable(kind, 12, C, 500));
+if (process.env.JSON === '1') console.log(JSON.stringify({ R, ZONE_R, N, flicks: rows, rest, angs, creep }));
+else { console.log(`R = ${R} px (stick radius as drawn), zone R = ${ZONE_R} px, N = ${N} a direction`); console.table(rows); console.table(rest); if (angs.length) console.table(angs); if (creep.length) console.table(creep); }

@@ -59,6 +59,8 @@ import { FOOTBALL_CARRY_RATE_MAX, FOOTBALL_HURDLE_EXIT_FADE_SEC, FOOTBALL_HURDLE
 import { HOOPS_STICK_FRAME_HOLD } from '@/lib/babylon/core/StickFrame';   // lane/move-feel-2
 import { TOUCH_FLOAT_STICK } from '@/lib/babylon/ui/floatStick';
 import { TOUCH_DPAD_TAP_ON } from '@/lib/babylon/ui/dpadTap';
+import * as T2K from '@/lib/babylon/ui/touch2k';   // lane/touch-2k
+import { HOOPS_RETREAT_SCREEN } from '@/lib/babylon/core/HoopsStick';   // lane/touch-2k
 import { METER_WGSL_ON } from '@/lib/babylon/visual/ShotMeter3D';
 import { SHADOW_BAKE_AT_START } from '@/lib/babylon/scene/ShadowCache';
 import { CAM_LEAD_EASE_SEC, CAM_LEAD_FULL_MPS, HOOPS_CAM_LEAD_EASE } from '@/lib/babylon/core/CameraDirector';   // gameplay-clean P2 #10
@@ -528,6 +530,21 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.bigPlaySlowSec')).toBe(BIGPLAY.BIG_PLAY_SLOW_SEC); expect(def('hoops.bigPlaySlowScale')).toBe(BIGPLAY.BIG_PLAY_SLOW_SCALE);
     expect(def('hoops.bigPlayBuzz')).toBe(BIGPLAY.BIG_PLAY_BUZZ); expect(BIGPLAY.BIG_PLAY_BUZZ).toBe(1);
     expect(def('perf.hoopsShaderWarm')).toBe(HOOPS_SHADER_WARM); expect(HOOPS_SHADER_WARM).toBe(1);
+  });
+
+  it('lane/touch-2k: the 1v1 touch switches ship ON (owner card v14, 2026-12-03), each 0 the deck before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.retreatScreenRead')).toBe(HOOPS_RETREAT_SCREEN); expect(HOOPS_RETREAT_SCREEN).toBe(1);   // touch only: the pad and keys as before
+    expect(def('touch.sprintRing')).toBe(T2K.TOUCH_SPRINT_RING); expect(T2K.TOUCH_SPRINT_RING).toBe(1);
+    expect(def('touch.sprintRingK')).toBe(T2K.SPRINT_RING_K); expect(T2K.SPRINT_RING_K).toBe(1.25);
+    expect(def('touch.dribbleZone')).toBe(T2K.TOUCH_DRIBBLE_ZONE); expect(T2K.TOUCH_DRIBBLE_ZONE).toBe(1);
+    expect(def('touch.dribbleZoneRadiusPx')).toBe(T2K.DRIBBLE_ZONE_RADIUS_PX); expect(T2K.DRIBBLE_ZONE_RADIUS_PX).toBe(40);
+    expect(def('touch.layoutSettingsOn')).toBe(T2K.TOUCH_LAYOUT_SETTINGS_ON); expect(T2K.TOUCH_LAYOUT_SETTINGS_ON).toBe(1);
+    expect(def('touch.passSwipe')).toBe(T2K.TOUCH_PASS_SWIPE); expect(T2K.TOUCH_PASS_SWIPE).toBe(1);
+    expect(def('touch.passSwipePx')).toBe(T2K.PASS_SWIPE_PX); expect(def('touch.passTapMs')).toBe(T2K.PASS_TAP_MS);
+    expect(def('hoops.passMarkBoost')).toBe(T2K.PASS_MARK_BOOST); expect(T2K.PASS_MARK_BOOST).toBe(1);
+    expect(def('touch.deckContext')).toBe(T2K.TOUCH_DECK_CONTEXT); expect(T2K.TOUCH_DECK_CONTEXT).toBe(1);
+    expect(def('touch.wideDiamond')).toBe(T2K.TOUCH_WIDE_DIAMOND); expect(T2K.TOUCH_WIDE_DIAMOND).toBe(1);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

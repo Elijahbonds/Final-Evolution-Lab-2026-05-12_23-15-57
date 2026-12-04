@@ -12,6 +12,7 @@ import { MODE_VERBS, TURBO_MODES, BOOST_MODES } from './modeVerbs';
 import { InputBus, type FelInput } from '../core/InputBus';
 import { LocalInputSource } from '../core/PlayerSlot';
 import { stickMoveFor, type StickGesture } from '../core/StickHandle';
+import { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } from '@/lib/feel-panel/feel';
 
 const DOWN: StickGesture = { kind: 'flick', dir: 'down', dir8: 'down', x: 0, y: 1 };
 /** The hoops modes' read of a flick (OneVOneMode / ThreeVThreeMode): `escape` is the slot's sprint — R2 held. */
@@ -58,6 +59,7 @@ describe('who sees it', () => {
   const g = globalThis as unknown as Record<string, unknown>;
   const saved = { window: g.window, navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator') };
   afterEach(() => {
+    resetFeelForTests();
     g.window = saved.window;
     if (saved.navigator) Object.defineProperty(globalThis, 'navigator', saved.navigator); else delete g.navigator;
   });
@@ -69,11 +71,20 @@ describe('who sees it', () => {
   const render = (modeId: string, gamepadActive = false) =>
     renderToStaticMarkup(createElement(TouchOverlay, { bus: { emit: () => {}, gamepadActive } as unknown as InputBus, modeId, visible: true }));
 
+  // test changed (lane/touch-2k, owner card v14 #2, 2026-12-03: "Sprint lives on the left thumb: push past an outer ring of the move stick"):
+  // with `touch.sprintRing` on (shipped) the move stick's ring sends this same R2 and the TURBO pad leaves the right thumb; the pad is still
+  // drawn exactly as before with the switch off, which these rows assert — the old assertion is kept, under the switch that restores it.
   for (const [name, w, h] of [['phone portrait 390×844', 390, 844], ['phone sideways 844×390', 844, 390], ['tablet 1180×820', 1180, 820]] as const) {
-    it(`${name}: 1v1 and 3v3 draw the TURBO pad; other modes do not`, () => {
+    it(`${name}: touch.sprintRing 0 — 1v1 and 3v3 draw the TURBO pad; other modes do not`, () => {
       screen(w, h, true);
+      setFeelUser(true); setFeelSession(null); setFeelOverride('touch.sprintRing', 0);
       for (const m of ['onevone', 'threevthree']) expect(render(m), m).toContain('data-turbo-pad');
       for (const m of ['velocitykart', 'tennis', 'default']) expect(render(m), m).not.toContain('data-turbo-pad');
+    });
+    it(`${name}: the sprint ring on (shipped) — 1v1 and 3v3 sprint from the move stick's ring, no TURBO pad; other modes neither`, () => {
+      screen(w, h, true);
+      for (const m of ['onevone', 'threevthree']) { const html = render(m); expect(html, m).not.toContain('data-turbo-pad'); expect(html, m).toMatch(/data-sprint-ring="90"/); }
+      for (const m of ['velocitykart', 'tennis', 'default', 'venice_hub']) { const html = render(m); expect(html, m).not.toContain('data-turbo-pad'); expect(html, m).not.toContain('data-sprint-ring'); }
     });
   }
   it('no touch (desktop, TV browser): no pad — no deck at all', () => {
@@ -88,7 +99,8 @@ describe('who sees it', () => {
   });
   it('portrait: the pad sits beside the diamond OUT of the column\'s flow (the column keeps its height: fitDeck\'s scale is unchanged)', () => {
     const src = readFileSync(path.resolve(__dirname, 'TouchOverlay.tsx'), 'utf8');
-    expect(src).toMatch(/<div className="absolute right-full top-1\/2 mr-2 -translate-y-1\/2"><TurboPad bus=\{props\.bus\} shape="round" \/><\/div>/);
+    // test changed (lane/touch-2k): the same out-of-flow placement, on the inboard side of the diamond for a left-handed (mirrored) deck too
+    expect(src).toMatch(/<div className=\{`absolute top-1\/2 -translate-y-1\/2 \$\{mir \? 'left-full ml-2' : 'right-full mr-2'\}`\}><TurboPad bus=\{props\.bus\} shape="round" \/><\/div>/);
     const pad = readFileSync(path.resolve(__dirname, 'TurboPad.tsx'), 'utf8');
     expect(pad).toMatch(/motion-reduce:transition-none motion-reduce:active:scale-100/);   // reduced motion: no press scale
     expect(pad).toMatch(/onPointerUp=\{up\} onPointerCancel=\{up\} onPointerLeave=\{up\}/);   // every way a thumb leaves lets R2 go

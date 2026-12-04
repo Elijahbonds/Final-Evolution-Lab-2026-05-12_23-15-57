@@ -3023,6 +3023,68 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/mqVenice/flags.ts MQ_VEN_P1_INPUT_LEDGER',
     hint: 'P1 (fel.mq.venice.p1.inputLedger). On: every press on the dunk path is written down with what it did (taken, held for the slam window, refused with its words, already spent, or silent) for the probes and tests. Nothing changes in play. Never on in a staked, ranked or challenge run. Off: no ledger at all.',
   },
+  // ── lane/touch-2k (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4). Every switch ships ON
+  // (the owner picked each one); each 0 is the deck and the game before this lane. ──
+  {
+    id: 'hoops.retreatScreenRead', label: 'Right runs right: the backpedal by screen direction (0 off, 1 touch, 2 every device)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/core/HoopsStick.ts HOOPS_RETREAT_SCREEN',
+    hint: '1v1 ball handler. 1 = on a touch screen the backpedal is a pull toward the bottom of the screen, so a push left or right turns and runs the same speed both ways (before, screen-right backed off at 3 m/s while left sprinted at 6.4). 2 = the same on a pad and the keys. 0 = the backpedal read against the facing, as before.',
+  },
+  {
+    id: 'touch.sprintRing', label: 'Phone: sprint by pushing the move stick past its ring (1) / the TURBO button (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_SPRINT_RING',
+    hint: '1v1 and 3v3. 1 = push the left stick past the outer ring to sprint (it sends what TURBO sent); inside the ring the same push is the same speed. The TURBO button leaves the right thumb. 0 = the TURBO button, no ring.',
+  },
+  {
+    id: 'touch.sprintRingK', label: 'Phone: the sprint ring, times the stick full-speed radius', def: 1.25, min: 1.05, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts SPRINT_RING_K',
+    hint: 'How far past full speed the thumb must go to sprint. 1.25 = 90 px from where the thumb landed (full speed is 72 px). Lower = easier to sprint by accident.',
+  },
+  {
+    id: 'touch.dribbleZone', label: 'Phone: floating dribble zone (1) / fixed dribble stick (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_DRIBBLE_ZONE',
+    hint: '1v1 and 3v3. 1 = the dribble stick appears under the thumb, so landing never throws a move, and a second finger cannot steal it. 0 = the fixed 96 px stick.',
+  },
+  {
+    id: 'touch.dribbleZoneRadiusPx', label: 'Phone: dribble zone full flick distance', def: 40, min: 28, max: 64, step: 2, unit: 'px', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts DRIBBLE_ZONE_RADIUS_PX',
+    hint: 'The thumb travel to a full flick, from where it landed. A move fires at 72 percent of it (29 px at 40). Smaller = shorter flicks fire.',
+  },
+  {
+    id: 'touch.layoutSettingsOn', label: 'Phone: stick size and left-handed settings apply (1) / ignored (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_LAYOUT_SETTINGS_ON',
+    hint: '1v1 and 3v3. 1 = the CONTROLS card shows a stick-size slider and a left-handed switch, kept on this device. 0 = the settings are hidden and ignored.',
+  },
+  {
+    id: 'touch.passSwipe', label: 'Phone pass: tap = pass, swipe up = lob, swipe down = bounce (1) / as the pad (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_PASS_SWIPE',
+    hint: '3v3 on a touch screen. 1 = the PASS button reads a swipe: a tap is the pass with no double-tap wait, up throws a lob, down a bounce pass. The pad and the keys keep the hold / double tap. 0 = the touch PASS is the pad A button.',
+  },
+  {
+    id: 'touch.passSwipePx', label: 'Phone pass: swipe distance', def: 22, min: 12, max: 48, step: 2, unit: 'px', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts PASS_SWIPE_PX',
+    hint: 'How far the thumb travels up or down on PASS to make it a lob or a bounce pass.',
+  },
+  {
+    id: 'touch.passTapMs', label: 'Phone pass: a still press is the pass after', def: 90, min: 40, max: 200, step: 10, unit: 'ms', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts PASS_TAP_MS',
+    hint: 'A press that has not swiped by now throws the pass (a lift throws it sooner). Longer = more time to swipe, a slower pass.',
+  },
+  {
+    id: 'hoops.passMarkBoost', label: '3v3 pass target: the ring beats while you hold the ball (1) / steady (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts PASS_MARK_BOOST',
+    hint: 'The ring under the man your pass will reach is bigger and beats while you have the ball. 0 = the steady ring as before.',
+  },
+  {
+    id: 'touch.deckContext', label: 'Phone 1v1: labels follow the play, POST UP / SIT DOWN, GLASS, BOX OUT buttons (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_DECK_CONTEXT',
+    hint: '1v1 touch. 1 = SHOOT becomes STEAL on defence; the empty slot is POST UP with the ball and SIT DOWN on defence (tap on, tap off); GLASS shows inside the bank band; BOX OUT while the ball is off the rim. 0 = SHOOT, BLOCK, CHARGE and an empty slot, always.',
+  },
+  {
+    id: 'touch.wideDiamond', label: 'Phone: wider button diamond (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touch2k.ts TOUCH_WIDE_DIAMOND',
+    hint: '1v1 and 3v3. 1 = the four buttons 176 px across, 15 px (2.5 mm) apart. 0 = 148 px, where BLOCK overlapped SHOOT and CHARGE.',
+  },
   // ── lane/cam-impact (owner card 2026-12-03, 1v1 on a phone: the upright camera to try side by side, slow-mo on the biggest plays, the kickoff) ──
   {
     id: 'hoops.highCamUprightPreset', label: '1v1 camera, phone upright: closer, lower preset (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',

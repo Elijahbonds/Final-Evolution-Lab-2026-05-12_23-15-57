@@ -20,7 +20,10 @@ export type FelInput =
    *  key's release, not a press of J / A, and the dunk modes must tell the two apart; guessing it from the R stream broke
    *  whenever an idle pad, the touch RUN hold or Controller Link wrote to that stream too. Every other reader sees a plain A.
    *  (P3 rebase, 2026-09-25: `'space'` is the keyboard's own tag, beside `'key'`; the body floor never sets it — InputSrc.) */
-  | { t: 'button'; btn: FelButton; pressed: boolean; src?: InputSrc | 'space' }
+  | { t: 'button'; btn: FelButton; pressed: boolean; src?: InputSrc | 'space';
+      /** lane/touch-2k: the touch PASS's swipe (lib/babylon/ui/touch2k.ts): which pass the press asks for. Only the touch deck sets it;
+       *  a pad, the keys and the body floor never do, so their A is read exactly as before. */
+      pass?: 'tap' | 'lob' | 'bounce' }
   | { t: 'trigger'; side: 'L' | 'R'; value: number; src?: 'body' };
 /** What a body floor emits (emitBody takes nothing else): every output carries `src: 'body'`. */
 export type BodyOut = FelInput & { src: 'body' };
