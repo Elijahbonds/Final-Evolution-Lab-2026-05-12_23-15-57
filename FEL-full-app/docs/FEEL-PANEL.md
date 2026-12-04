@@ -2475,3 +2475,10 @@ other three (131 / 173 draws, 76 / 81 meshes, 201 / 220 MB), with its own contro
 fails it. A second inked rival in frame still fits (81 of 81 meshes): the row's 20 % headroom, the same for every hoops row. The scene
 census behind the model (`hoops-p08/scene-census.mts`, now with `PROFILE=landscape`): the sideways worst frame draws the player, the rival
 and two un-inked onlookers (one draw a part, no shadow).
+
+**On the merged release** (lane/finish-release at ee8f3662, after art-p1 and art-pipeline merged into this lane: the phone eyes, the head's
+ink off, the headband; one run per mode and orientation, each its own short gate hold): onevone 84 / 44 upright and 95 / 51 sideways;
+threevthree 184 / 71 sideways; dunk 129 / 76 / 7 / 201 MB / 4 particles sideways; threepoint 151 / 73 upright (0 particles in that run) and
+241 / 103 sideways (draws / active meshes). Every number is at or below the 3-run worst above, so the rows' values hold as an upper bound.
+1v1 and 3v3 got cheaper with art-p1 (the head's ink is off), which widens card item 2: at these readings 3v3's active-mesh budget (98) is
+also looser than the table's rule allows (71 × 1.2 + 10 = 96).

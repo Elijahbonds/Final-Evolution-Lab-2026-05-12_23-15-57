@@ -1214,3 +1214,7 @@ number, budget, dependency or deploy file changed. Details and pictures: `docs/F
 
 `assumption:` (flagged) the Dunk guard models the player and the rival dunker as the bodies in frame and counts the five rail onlookers
 for textures only (their draws and meshes are in the measured base), from the sideways scene census.
+
+Checked again on the merged release (ee8f3662, after art-p1 and art-pipeline; one run per mode and orientation): every number at or below the
+3-run worst above (1v1 95 / 51, 3v3 184 / 71, Dunk 129 / 76, 3-Point 241 / 103 sideways; draws / meshes). art-p1's head ink made 1v1 and 3v3
+cheaper, so card item 2 would also cover 3v3's active-mesh budget (98, against 71 measured) if the owner picks (a).
