@@ -2424,3 +2424,64 @@ the release: today nothing contests a shot once he is beaten) and blocks that ha
 | The high view's punch share | 0.25 | 0.6 (1v1) | unit-tested |
 | Shader programs linked in play (phone profile) | 9 | 8 | `hoops-gap/perf.mjs` |
 | Draws / active meshes (phone profile, median) | 86 / 45 | 86 / 45 (preset ON 85 / 44); in the slow beat 80–82 / 40–41; the dev rig's worst frame in the poster run 101 / 53 | the `onevone` row: 202 / 83 — inside |
+
+## ai-defender, 2026-12-04 (owner 2026-12-04 "Start the next jobs"; the card's "1v1: a rival who actually defends" → "Build it now"; docs/CONSOLE-1V1-AUDIT.md top-12 #10, HOOPS-GOAL-GAP #1, #3, #6; group "Hoops · AI defender")
+
+The bar: **"The next deploy basketball wise should compete against 2k."** (a feel benchmark only; nothing copied). cam-impact proved the
+rival's timing knobs (`hoops.aiTiming*Ms`) have no path to the stops on the player's possessions: what was missing was defender behaviour.
+Every switch below is new, its 0 the rival before, and none of the tuned numbers moved (`hoops.aiBlockJumpChance` 0.45, the AI's run
+3.6 m/s, its sprint ×1.2, the reaction lens 420 / 220 / 120 ms, the bump strip, the contest model, the block geometry are all as they were).
+**ROOKIE plays the rival before in all of it** (`hoops.aiRecoverRookie` 0: see the measurement). 1v1 only: the 3v3 never sets a brain's
+`recovery`, never leans a Blocker and has no habit book (`aiDefender.test.ts` scans it).
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.aiRecoverOn` | **1** | A beaten man (the handler nearer the rim than he is) runs a recovery path on his own legs: the first spot on your line to the rim he can still reach before you (the cut-off: back in front, the contest at the rim), else beside your hip on his side where you will be `aiRecoverLeadSec` from now (the trail: the chase-down). 0 = he ran to a fixed point 60 % of the way to the rim. |
+| `hoops.aiRecoverBurstX` | **1.3** | His top × this while he recovers (4.32 → 5.6 m/s; your turbo is 6.4). The AiMover's accel / brake limits still hold: no teleport. |
+| `hoops.aiRecoverLeadSec` | **0.35 s** | How far ahead of you the trail aims. |
+| `hoops.aiRecoverRookie` | **0** | ROOKIE gets the whole group too (1). Measured at 1, ROOKIE out-defended ELITE: 3.3 stops in 10, 5 blocks in 22. |
+| `hoops.aiChaseJumpOn` | **1** | A man stunned or floored at your gather keeps reading the shot (he never did); the first frame he is back and in reach he gets his read, and on a FINISH with ≥ `aiChaseMinLeadSec` left before its release that read can be a block jump timed to the release (the chase-down; his choice to jump is the gather's own `hoops.aiBlockJumpChance`). A jumper is never chased down. |
+| `hoops.aiChaseMinLeadSec` | **0.12 s** | Later than this, he only gets a hand up. |
+| `hoops.aiBlockLeanM` | **0.25 m** | His block jump at your release carries his shoulder toward the ball by up to this (a blocker jumps at the ball). Read only at your jumper / finish release (the dunk swats keep a straight jump). The block is still hoops/blocks' hand on the ball: a well-timed straight jump missed by 0.15–0.48 m from the bodies' 1.1 m standoff. |
+| `hoops.aiCutoffLeadSec` | **0.2 s** | On a moving handler the on-ball anchor leads your seen velocity by this (≤ 1.2 m), so he gets in front of a drive instead of chasing its corner. |
+| `hoops.aiHabitReadOn` | **1** | The side of your last moves is kept (`side:left` / `side:right`: the same flick throws a hesi, an in-and-out or a between-the-legs by the ball hand). A move to your favourite side is read at `Difficulty.tendencyLean`'s strength (PRO adaptRate 0.35, ELITE 0.75 × how far over half of your last 6 it is): he is set for it and slides with the ball (a shade) instead of biting or being beaten. A man off balance reads nothing. |
+
+### Measured, before → after (the hoops-gap rig; base `caf2490b` vs the lane; PRO unless named)
+
+The rig: the esbuild dev bundle, SwiftShader, the deterministic 1/60 s clock, upright 195 × 422, `NODRAW`; my possessions only
+(`POSS_SIDES=off`, 12 a seed), the rig's bot on the ball (random flicks, a shot at 2–6 s or inside 1.7 m, turbo on a third of them). Table:
+`scripts/probes/ai-defender/defense-table.mjs` (`--selftest`; cam-impact/stops.mjs's stop and contest counts, copied verbatim, plus the
+points and the recovery reads). A stop = his strip or his block (cam-impact's definition); charges are counted beside it.
+
+| Read | Before (base) | After (lane, final build) | Bar |
+|---|---|---|---|
+| **PRO, 5 seeds (7, 11, 13, 17, 23)** | 56 possessions | 57 possessions | |
+| Stops per 10 of my possessions (strips + blocks) | **0.89** (5 strips) | **1.40** (4 strips, 4 blocks); pooled over the lane's three PRO runs (173 possessions): **1.62** | 1–4 |
+| His blocks / my releases | **0 / 56** | **4 / 49** (173-possession pool: 12 / 143) | up from cam-impact's 1 / 36 |
+| Releases WIDE OPEN (contest 0.00) after a move beat him / releases after a beat | **11 / 22** | **5 / 22** (pool: 14 / 68) | down (the audit's 7 / 11) |
+| My points per possession (the first shot; free throws not counted) | **1.00** | **0.84** (pool 0.82) | the player still scores |
+| Charges drawn | 2 | 2 | |
+| Recovery paths run (cut-off / trail) · chase-down jumps · habit reads | 0 · 0 · 0 | 18 / 37 · 4 · 3 | |
+| **ELITE, seeds 7, 11** | 24 possessions | 24 | |
+| Stops per 10 · blocks / releases · open after a beat · points per possession | 1.25 · 1 / 23 · 4 / 10 · 0.75 | 1.67 · 2 / 20 · 2 / 10 · 0.92 | |
+| **ROOKIE, seeds 7, 11** (the group is off at ROOKIE) | 0.91 · 1 / 22 · 4 / 11 · 1.09 | 0.43 · 0 / 22 · 4 / 12 · 1.13 (seed 11 log-identical to the base; seed 7 run-to-run variance) | as before |
+| ROOKIE with the group ON (why it ships off) | — | 3.33 · 5 / 22 · 3 / 9 · 0.83 | |
+| **The habit** (a bot that only flicks left, seed 7) | ELITE: 4 ankle breaks in 17 moves, no read | ELITE: 3 reads (`side:left`, lean 0.75) from his 4th move on, no ankle break after them; PRO: 0 reads in 15 moves on this sample (at most 35 %) | a repeat is read |
+
+(For reference, cam-impact measured 0.79 stops per 10 and 1 block in 36 on its own build `1c4f17dd`, four seeds, 38 possessions.)
+
+The final build is the lane after merging `origin/lane/finish-release` at `ee8f3662` (art-p1's players and the CI timeout; no gameplay
+file); the base bundle is `caf2490b`. Read with care: the rig is no longer frame-identical between two runs of the SAME bundle (two base 3v3 runs of seed 7 split at frame 8, on
+the order of the crowd's first lines), so a seed's run is one sample, not a replay; the pooled rows are what to read.
+
+- **3v3**: no 3v3 code reads any of it (scan test). The rig cannot show frame identity any more (base vs base differs as much as base vs
+  lane), so the check is the code path plus the three 3v3 runs' shape (8 possessions each, the same kinds of plays).
+- **The player's own move set, unchanged**: move-feel's jog / sprint / cut / reverse with the rival stood off (`QS=dummy=1`), base vs lane:
+  every number identical (start 3 frames, 90 % pace 233 / 317 / 217 / 217 ms, stops 100 ms / 0.13 m and 150 ms / 0.29 m, slide and pops the
+  same). The `input` tests (live rival): every press still answers in 1 frame (meter, body, the 8 flicks standing and jogging 8 / 8 at 17 ms);
+  the run-up pace reads move with where the rival now stands.
+- Pictures (not committed): `scratchpad/ai-defender/chase-down-strip.jpg` (a shook rival recovers from 2.2 m back to a hand up at 1.1 m,
+  contest 0.77), `contact-block-strip.jpg` (after SHOOK HIM, his chase-down jump meets a layup: `geo HIT gap 0.00`; the probe forced his
+  choice to jump with the dev seam `luck(0.3)`, the hit is geometry).
+- Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
+  the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.
