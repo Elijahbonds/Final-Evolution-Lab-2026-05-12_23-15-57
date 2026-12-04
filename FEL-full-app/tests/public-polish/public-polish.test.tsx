@@ -157,7 +157,7 @@ describe('the Adventure routes (D4, J5), by source', () => {
   for (const f of ['app/play/adventure/stage.tsx', 'app/play/adventure-br/stage.tsx']) {
     it(`${f}: the title is the route's name, and a guest's spawn is marked a guest`, () => {
       const src = readFileSync(f, 'utf8');
-      expect(src).not.toMatch(/THE ADVENTURE[^<\n]*\[PLACEHOLDER\]/);
+      expect(src).not.toMatch(/(THE ADVENTURE|OPEN RUN|_TITLE\.toUpperCase\(\)\})[^<\n]*\[PLACEHOLDER\]/);
       expect(src).toMatch(/guest: !signedIn,/);
     });
   }

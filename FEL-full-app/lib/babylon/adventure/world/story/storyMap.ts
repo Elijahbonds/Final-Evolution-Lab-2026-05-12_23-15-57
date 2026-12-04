@@ -13,6 +13,7 @@ import type { WorldSource } from '../../host/hostWorld';
 import { buildHub, HUB_ID } from '../hub/hub';
 import { buildWorld1 } from '../ch1/world1';
 import { STORY_BESTIARY, STORY_BOSSES } from '../ch1/bestiary';
+import { namedOrPlaceholder } from '../../story/names';
 import type { EncounterSpec, StoryGateSpec, StorySpawn, StoryWorldSpec } from './spec';
 
 export interface StoryMap {
@@ -98,7 +99,7 @@ export function validateStoryMap(map: StoryMap): string[] {
     if (air && p.y < g) errs.push(`${what}: below the ground`);
   };
   for (const w of ws) {
-    if (!w.title.startsWith('[PLACEHOLDER]')) errs.push(`${w.id}: title must stay [PLACEHOLDER] until the owner names it`);
+    if (!namedOrPlaceholder(w.title)) errs.push(`${w.id}: title must stay [PLACEHOLDER] until the owner names it (story/names.ts)`);
     for (const p of w.pieces) {
       once(ids.piece, p.id, 'piece');
       if (p.minX < w.area.minX - 1e-6 || p.maxX > w.area.maxX + 1e-6 || p.minZ < w.area.minZ - 1e-6 || p.maxZ > w.area.maxZ + 1e-6) errs.push(`${w.id}: piece ${p.id} leaves the world's area`);
@@ -120,7 +121,7 @@ export function validateStoryMap(map: StoryMap): string[] {
     }
     for (const g of w.gates) {
       once(ids.gate, g.id, 'gate');
-      if (!g.label.startsWith('[PLACEHOLDER]')) errs.push(`${g.id}: label must stay [PLACEHOLDER]`);
+      if (!namedOrPlaceholder(g.label)) errs.push(`${g.id}: label must stay [PLACEHOLDER] until the owner names it (story/names.ts)`);
       if (g.to && !spawnOf(map, g.to.worldId, g.to.spawnId)) errs.push(`${g.id}: leads to a missing spawn ${g.to.worldId}/${g.to.spawnId}`);
       onGround(g.pos, `gate ${g.id}`);
     }

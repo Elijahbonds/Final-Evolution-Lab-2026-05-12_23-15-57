@@ -7,7 +7,7 @@ import { AdventureLoader } from './loader';
 export const dynamic = 'force-dynamic';
 
 /**
- * ADVENTURE PHASE B (2026-10-07): the story — the hub and Chapter 1 draft until the owner's chapters.
+ * ADVENTURE PHASE B (2026-10-07): the story — the hub and Chapter 1. Its name is Open Run, the owner's (card v14, 2026-12-03).
  *
  * UNLISTED (owner decision, 2026-10-06: new routes are reachable by URL, noindex, linked from no menu, picker or sitemap
  * until the owner says otherwise): /dev/adventure's pattern. No sign-in wall: a guest plays on the device save; a
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
  * Query: ?demo=1 (the headless Chapter 1 script plays it live), ?seed=N.
  */
 export const metadata: Metadata = {
-  title: 'The Adventure',
+  title: 'Open Run',   // STORY_NAMES.mode, written out: the loading card's test reads this title word for word (names.test holds them equal)
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 

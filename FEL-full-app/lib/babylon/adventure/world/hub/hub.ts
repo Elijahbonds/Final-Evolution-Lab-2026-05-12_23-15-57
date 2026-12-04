@@ -14,11 +14,13 @@
  * THE LAYOUT (metres; the hub sits at the map's origin): the plaza x −36..36, z −36..36 at y 0; a 1 m rim (above A1's
  * 0.45 m step, so it holds the party in without a wall's look); the upper level x −36..36, z 22..36 at y 8; a short
  * rail along the east side, a toy to grind between chapters.
- * Every name [PLACEHOLDER]; every number [TUNE].
+ * Names: the owner's (card v14, 2026-12-03; story/names.ts): the hub is Crossroads Court, its gates Stonerise, Stormside Courts and
+ * The Lantern Gym. Ids (`hub`, `gate.w1`…) are unchanged, so saves keep working. Every number [TUNE].
  */
 
 import { flat, block } from '../pieces';
 import { v3, type StoryWorldSpec } from '../story/spec';
+import { STORY_NAMES } from '../../story/names';
 
 export const HUB_ID = 'hub';
 export const HUB_UPPER_Y = 8;
@@ -26,7 +28,7 @@ export const HUB_UPPER_Y = 8;
 export function buildHub(): StoryWorldSpec {
   return {
     id: HUB_ID,
-    title: '[PLACEHOLDER] The Hub',
+    title: STORY_NAMES.hub,
     area: { minX: -36, maxX: 36, minZ: -36, maxZ: 36 },
     killY: -30,
     pieces: [
@@ -49,9 +51,9 @@ export function buildHub(): StoryWorldSpec {
     },
     encounters: [],
     gates: [
-      { id: 'gate.w1', label: '[PLACEHOLDER] World 1', pos: v3(-22, 0, 4), radius: 2.6, to: { worldId: 'w1', spawnId: 'w1.start' } },
-      { id: 'gate.w2', label: '[PLACEHOLDER] World 2', pos: v3(0, HUB_UPPER_Y, 30), radius: 2.6, to: null, requires: 'flight' },
-      { id: 'gate.w3', label: '[PLACEHOLDER] World 3', pos: v3(22, 0, 4), radius: 2.6, to: null },
+      { id: 'gate.w1', label: STORY_NAMES.world1, pos: v3(-22, 0, 4), radius: 2.6, to: { worldId: 'w1', spawnId: 'w1.start' } },
+      { id: 'gate.w2', label: STORY_NAMES.world2, pos: v3(0, HUB_UPPER_Y, 30), radius: 2.6, to: null, requires: 'flight' },
+      { id: 'gate.w3', label: STORY_NAMES.world3, pos: v3(22, 0, 4), radius: 2.6, to: null },
     ],
     decor: [
       { x: 6, z: -9, w: 1.2, d: 1.2, h: 2.4, color: '#38bdf8' },     // the save beacon (off the home spawn's camera line)

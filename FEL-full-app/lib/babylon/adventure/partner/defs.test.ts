@@ -11,6 +11,7 @@ import {
   partnerFormLabel, partnerGear, speciesById,
 } from './defs';
 import { ADVENTURE_TRAINING_SCALE, companionOf, trainCreature, trainingEventsFor } from './evolution';
+import { SPECIES_NAMES } from '../story/names';
 
 describe('the species table', () => {
   it('extends every Garden species, with matching stage counts, a real element, a ride and a fly stage', () => {
@@ -22,7 +23,7 @@ describe('the species table', () => {
       expect(s.flyableAtStage).toBe(s.stages - 1);
       expect(s.rideableAtStage!).toBeLessThanOrEqual(s.flyableAtStage!);
       expect(s.moves).toEqual(COMPANION_MOVES[s.id].map((m) => m.id));
-      expect(s.label).toMatch(/^\[TUNE\]/);   // still the Garden's placeholder
+      expect(s.label).toBe(SPECIES_NAMES[s.id]);   // the owner's name (card v14: Hearthpup, Skipwing, Mossbud); the id is unchanged
     }
     expect(speciesById('dragon')).toBeNull();
   });

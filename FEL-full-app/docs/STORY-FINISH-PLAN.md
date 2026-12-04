@@ -87,47 +87,85 @@ Sizes: S ≤ 1 day, M 2–4 days, L a week or more. Order is the build order.
 |---|---|---|---|---|
 | 1 | D1 the camp soft lock | Code | S | **Built** (knob `story.foeFallBack`) |
 | 2 | D4 a way out of every screen | Code | S | **Built** |
-| 3 | D2 the end card and "to be continued" | Code + owner words | S | **Built**, words `[DRAFT]` |
+| 3 | D2 the end card and "to be continued" | Code + owner words | S | **Built**; the words approved as drafted (owner 2026-12-03, card v14), no `[DRAFT]` mark |
 | 4 | D3 the start screen: START / CONTINUE / EXPLORE THE HUB | Code | S | **Built** (knob `story.startProgress`) |
 | 5 | D5 the Play tab's Story door opens the Adventure | Code | S | **Built** (switch `NEXT_PUBLIC_STORY_DOOR=nexus` puts it back) |
 | 6 | D6 the story gate in Venice, and the way back to it | Code | M | **Built** (knob `venue.storyDoor`) |
 | 7 | D7 a shut gate says so | Code | S | **Built** (knob `story.shutGateLine`) |
 | 8 | Continue proof from every step, and the story walk in a browser | Tests | S | **Built** |
-| 9 | Names for everything marked `[PLACEHOLDER]` | **Owner** | — | Waiting (list in §4) |
-| 10 | Chapter 1's 16 lines, its recap and "to be continued": the real words | **Owner** (or approve the drafts) | — | Waiting |
-| 11 | Chapters 2 onward (the autobiography: ADVENTURE-PLAN Phase E) | **Owner** sends the chapters; then code M per chapter (world pieces, encounters, beats) | L | Waiting on the owner |
+| 9 | Names for everything marked `[PLACEHOLDER]` | **Owner** | — | **Done** (owner 2026-12-03, card v14; `lane/story-apply`): every story name picked and applied, display text only, ids and save keys unchanged (§4). The move names, the A2 monsters' names and the Battle Royale's names were not on the card and keep their `[PLACEHOLDER]` |
+| 10 | Chapter 1's 16 lines, its recap and "to be continued": the real words | **Owner** (or approve the drafts) | — | **Done** (owner 2026-12-03, card v14: "approve the draft"): `docs/STORY-PROPOSALS-2026-12.md` §2 applied word for word; the chapter is `placeholder: false` with `approved: "owner 2026-12-03 (card v14)"`, no `[PLACEHOLDER]` or `[DRAFT]` mark left |
+| 11 | Chapters 2 onward (the autobiography: ADVENTURE-PLAN Phase E) | **Owner** fills Chapter 2's real-life slots; then code M per chapter (world pieces, encounters, beats) | L | Chapter 2's **outline approved** (card v14; STORY-PROPOSALS §3), **not built**: it waits on the real-life slots. Chapters 3 onward: the ladder is recorded (§4), nothing built |
 | 12 | Account XP and Lab Credits for a chapter | **Owner** decides the amounts (money); then code S | S | Waiting |
 | 13 | The save on the account, across devices | **Owner** approves the `AdventureSave` table (a database change); then code M | M | **Built** on `lane/cloud-save` (owner 2026-12-03 "Yes, add it"), switch `ADVENTURE_CLOUD_SAVE_ENABLED` off; the table already existed; the owner's steps: `docs/CLOUD-SAVE-OWNER-STEPS.md` |
 | 14 | Creature and boss bodies (today: placeholder shapes); the 3D Art agent's Kaelor, gym and rival models | **Owner / art** (the Grok `.glb` files are not in the repo) | L | Waiting |
 | 15 | The story's worlds placed in Venice's zones (VENICE-HUB-PLAN V6: the hub's gates become Venice doors) | Code XL, needs names and art | XL | Later |
 | 16 | Retire The Nexus Initiative for good (delete or redirect `/story`) | **Owner** (a deletion) | S | Waiting |
-| 17 | Recorded voice for the lines (today: the browser's voice) | **Owner** | — | Waiting |
+| 17 | Recorded voice for the lines (today: the browser's voice) | **Owner** | — | Waiting (the approved Chapter 1 lines are ready to record) |
 
-## 4. What the owner needs to give
+## 4. What the owner decided, and what is left
 
-**Names** (each is `[PLACEHOLDER]` in the data today):
-- the mode's own name (the page says "The Adventure");
-- the hub ("The Hub") and its three gates ("World 1", "World 2", "World 3");
-- Chapter 1's title ("Chapter 1 — The First Gate");
-- the two speakers: "Guide" and "Warden";
-- the mid-boss ("Champion"), the boss ("Chapter 1 Warden") and the light spirits on the chain ("Wisp");
-- the three partner creatures (cinderpup, strideraptor, gardenite: the Garden's working names);
-- the spells (the HUD shows "[PLACEHOLDER] Fire Bolt" and the like);
-- the Venice story gate ("The Story Gate").
+### 4.1 Decided (owner 2026-12-03 22:39 UTC, card v14; applied on `lane/story-apply`)
 
-**Words:**
-- Chapter 1's 16 lines (`lib/adventure/story/chapters/01-first-gate.json`), written by an agent as placeholders;
-- the end card's recap of Chapter 1 and the "To be continued" line (`[DRAFT]`, in the same file and in `index.json`);
-- the autobiography chapters for Chapter 2 onward (Word, PDF or text, as ADVENTURE-PLAN says).
+**Names** (`lib/babylon/adventure/story/names.ts`; display text only: every id and save key is unchanged, so saves keep working):
 
-**Decisions:**
-- the amounts a chapter pays to the account (XP, Lab Credits), or "none";
-- the `AdventureSave` table, so a signed-in adult's story follows them across devices;
-- whether The Nexus Initiative (`/story`) is deleted, redirected to the Adventure, or kept by its address (today: kept);
-- whether the 3D Art agent's proposals (Kaelor and the four branches, the six companions, the Sanctuary, the rival, the keyframes
-  K00–K17) become the story's cast; they are a proposal, not approved, and nothing here uses them.
+| What | Was | Now | Where a player sees it |
+|---|---|---|---|
+| The story mode | "The Adventure" | **Open Run** | the page title, the start screen and title card, the loading card, Venice's "Play Open Run" button |
+| The hub | "The Hub" | **Crossroads Court** | the story data, the start screen after the chapter ("Crossroads Court is yours to explore"; the button says EXPLORE THE COURT) |
+| World 1 / 2 / 3 (the hub's gates) | "World 1", "World 2", "World 3" | **Stonerise**, **Stormside Courts**, **The Lantern Gym** | the gates and World 1's own title |
+| Chapter 1's title | "Chapter 1 — The First Gate" | **Chapter 1 — Where You Go, I Go** | the start screen, the title card, the end card |
+| The guide | "Guide" | **The Lamplighter** | the dialogue box |
+| The warden (and Chapter 1's boss) | "Warden", "Chapter 1 Warden" | **The Stillwarden** | the dialogue box, the boss, "Defeat the Stillwarden" |
+| The mid-boss | "Champion" | **Stonebanner** | the boss, "Defeat Stonebanner" |
+| The light spirits on the chain | "Wisp" | **Glints** (one is a Glint) | the homing chain's targets |
+| The partners | cinderpup, strideraptor, gardenite | **Hearthpup**, **Skipwing**, **Mossbud** | the partner picker, the Sanctuary's card (their stages keep the Garden's labels) |
+| The spells | Fire Bolt … Bond Burst | **court words**: Hot Hand, Splash, Hard Screen, Outlet, Snap Pass, Ice Water, Spotlight, No-Look, Pick Up, Timeout, Hands Up, Read the Floor, Give and Go, Alley-Oop | the HUD, and the Battle Royale's scrolls |
+| The Venice story gate | "The Story Gate" | **The Lamplit Gate** | the walk-up card and the mini-map line |
 
-**Art:** creature and boss bodies; the Grok models as `.glb` with a licence line.
+The guards that said "must stay `[PLACEHOLDER]`" (the story map, the spell table, the bestiary, the bosses, the index's cast and hub)
+now say "`[PLACEHOLDER]`, or a name the owner picked" (`namedOrPlaceholder`): a name nobody picked still fails (`names.test.ts`).
+
+**Words.** Chapter 1's script, its recap and "to be continued" are the approved drafts (STORY-PROPOSALS §2): seven lines changed, nine
+kept, the same beats, line ids, speakers, choices, objectives, numbers and flags. The format gained a third state for it: a chapter
+the owner approved on a card (`approved`), which needs no manuscript and may carry no `[PLACEHOLDER]` or `[DRAFT]` mark anywhere.
+
+**Chapter 2's outline: approved** (STORY-PROPOSALS §3). Not built.
+
+**The ladder** (STORY-PROPOSALS §4.2), recorded only; nothing is built, and it comes after Chapter 2:
+
+| Rung | Chapters | Name |
+|---|---|---|
+| The home continent | 3–4 | **Hearthland** |
+| The far continent | 5–6 | **Duneward** |
+| Your ship | end of 6 | **The Rebound** |
+| The first planet | 7 | **Tidemere** |
+| The second planet | 8 | **Lumen** |
+| The third planet | 9 | **Seedfall** |
+| The finale's world | Finale | **The Everlit Arena** |
+
+**The cast** (STORY-PROPOSALS §5), recorded only; no art or creature is wired into the game until the art files arrive:
+- **Change, as described:** Kaelor (the partner's last, flying stage, not a forced slot 1); Kaelor's four looks (branch looks for every
+  species, from the Sanctuary's care, one system); the car-dunk posters (no real car badge, our own staging, for the finale); the keyframes
+  (references, re-mapped to the owner's chapters); the manta (a Coast creature); the owl (a cameo beside the guide); the ram (a world
+  creature); the rival (Chapter 4's rival; the owner still picks between the painted sheet and the Blender WIP); the "Vane" idea (keep the
+  idea, drop the name); the world map (the zones become the ladder); the fox (the friend's partner at the end of Chapter 2).
+- **Use:** the Chapter 2 district layout (as the layout reference); the Chapter 1 foes and boss designs (ART-PROMPTS §3b); the gym and
+  street kit (once pushed as `.glb` with a licence line); the Sanctuary (built); the set paintings (as look references, re-numbered).
+- **Skip:** the bison and the panther.
+
+### 4.2 What is left for the owner
+
+- **The real-life slots** in Chapter 2's outline (`[REAL-LIFE SLOT: …]`): the court, the first thing that called you away, the mentor,
+  the friend. Chapter 2 is built once they are filled.
+- **What a chapter pays to the account** (XP, Lab Credits), or "none": the separate money decision (row 12).
+- **The art files:** the Grok `.glb` models with a licence line (the gym and street kit, the rival, the creatures and bosses), and the
+  posters for the finale (row 14).
+- **Recorded voice** for the lines (row 17).
+- **Chapter 2's build**, once the slots are filled (row 11), and the names a later card picks for it (the Downpour, the shadow rival,
+  the storm-born foes, the chapter's title).
+- Still open from before: whether The Nexus Initiative (`/story`) is deleted, redirected or kept (row 16), and the **name search** for
+  any picked name before it goes outside the app (outward-facing, so no agent does it).
 
 ## 5. Built in this lane (phase 2), and how it was checked
 
@@ -148,7 +186,8 @@ player (the save policy is unchanged: everyone's story stays on the device); The
 the database and sign-in).
 
 **No bracket tags on screen** (coordinator 2026-11-21: "Players must never see the literal bracket tags"; the next deploy puts the
-doors live). The data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks for the owner and the tests; every story string on screen goes
+doors live). The data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks for the owner and the tests (since card v14, Chapter 1 and the
+story's names carry none: they are the owner's); every story string on screen goes
 through `lib/babylon/adventure/story/shown.ts`, so the HUD says "Fire Bolt", not "[PLACEHOLDER] Fire Bolt", and the dialogue box's
 PLACEHOLDER chip and the end card's DRAFT chip are hidden. Knob `story.showDraftTags` 0 (default); 1 shows the tags and chips for the
 owner's review (feel panel or a `?playtest=1` run). `shown.test.ts` plays Chapter 1 and renders every line, choice and the end card at 0:

@@ -1932,7 +1932,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },  {
     id: 'story.startProgress', label: 'Story: the start screen shows where you are and Continue (1) / Start and chapter 1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · flow',
     source: 'lib/babylon/adventure/story/progress.ts STORY_START_PROGRESS',
-    hint: 'The start screen names the chapter and the step you stopped at, and its button says Continue (or Explore the hub once every chapter is played). 0 = Start and the first chapter title, as before.',
+    hint: 'The start screen names the chapter and the step you stopped at, and its button says Continue (or Explore the court once every chapter is played). 0 = Start and the first chapter title, as before.',
   },  {
     id: 'venue.coastDoor', label: 'Venice hub: the boat to the coast at the landing (1) / no boat (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/coastDoor.ts VENICE_COAST_DOOR',

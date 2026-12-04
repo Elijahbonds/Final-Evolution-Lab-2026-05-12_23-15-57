@@ -11,7 +11,7 @@ import { creatureChoices } from '@/lib/babylon/adventure/story/party';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 
 const card = (o: Partial<Parameters<typeof StoryTitleCard>[0]> = {}) => renderToStaticMarkup(createElement(StoryTitleCard, {
-  kicker: 'THE ADVENTURE', line: 'CHAPTER 1', title: 'The First Gate', ready: true, word: 'START', back: createElement('a', { href: '/play' }, 'BACK TO PLAY'),
+  kicker: 'OPEN RUN', line: 'CHAPTER 1', title: 'Where You Go, I Go', ready: true, word: 'START', back: createElement('a', { href: '/play' }, 'BACK TO PLAY'),
   err: null, onStart: () => {}, controls: createElement('div', { 'data-testid': 'adventure-controls' }, 'TABLE'), ...o,
 }));
 
@@ -25,7 +25,7 @@ describe('story.titleCard (look pass C2)', () => {
 
   it('the title card: the route, the progress line, the chapter title and START; the control table one tap away', () => {
     const html = card();
-    for (const t of ['THE ADVENTURE', 'CHAPTER 1', 'The First Gate', '>START<', 'BACK TO PLAY', '>CONTROLS<']) expect(html).toContain(t);
+    for (const t of ['OPEN RUN', 'CHAPTER 1', 'Where You Go, I Go', '>START<', 'BACK TO PLAY', '>CONTROLS<']) expect(html).toContain(t);
     expect(html).toContain('data-testid="adventure-start"');
     expect(html).toContain('data-testid="adventure-start-title"');
     expect(html).not.toContain('adventure-controls"');   // folded until CONTROLS is tapped
@@ -33,10 +33,10 @@ describe('story.titleCard (look pass C2)', () => {
   });
 
   it('the progress line is not said twice when the chapter title opens with it (kept for screen readers)', () => {
-    expect(lineRepeats('CHAPTER 1', 'Chapter 1 — The First Gate')).toBe(true);
-    expect(lineRepeats('CHAPTER 1 · 3 OF 16', 'Chapter 1 — The First Gate')).toBe(false);
+    expect(lineRepeats('CHAPTER 1', 'Chapter 1 — Where You Go, I Go')).toBe(true);
+    expect(lineRepeats('CHAPTER 1 · 3 OF 16', 'Chapter 1 — Where You Go, I Go')).toBe(false);
     expect(lineRepeats('CHAPTER 1', null)).toBe(false);
-    expect(card({ title: 'Chapter 1 — The First Gate' })).toMatch(/class="[^"]*sr-only[^"]*" data-testid="adventure-start-title">CHAPTER 1</);
+    expect(card({ title: 'Chapter 1 — Where You Go, I Go' })).toMatch(/class="[^"]*sr-only[^"]*" data-testid="adventure-start-title">CHAPTER 1</);
     expect(card()).not.toContain('sr-only');
   });
 
@@ -49,8 +49,10 @@ describe('story.titleCard (look pass C2)', () => {
   it('the picker: silhouette cards when on, the dots exactly as before when off; the same words and ids', () => {
     const on = renderToStaticMarkup(createElement(PartnerPicker, { slots: [], onPick: () => {}, cards: true }));
     const off = renderToStaticMarkup(createElement(PartnerPicker, { slots: [], onPick: () => {} }));
+    expect(creatureChoices().map((c) => c.name)).toEqual(['Hearthpup', 'Skipwing', 'Mossbud']);
     for (const c of creatureChoices()) {
-      for (const h of [on, off]) { expect(h).toContain(`data-testid="partner-species-${c.speciesId}"`); expect(h).toContain(c.speciesId.toUpperCase()); }
+      // the owner's species names (card v14: Hearthpup, Skipwing, Mossbud) on the cards; the ids stay in the test ids and the save
+      for (const h of [on, off]) { expect(h).toContain(`data-testid="partner-species-${c.speciesId}"`); expect(h).toContain(`>${c.name.toUpperCase()}<`); expect(h).not.toContain(c.speciesId.toUpperCase()); }
       expect(on).toContain(`data-testid="partner-silhouette-${c.speciesId}"`);
       expect(off).not.toContain('partner-silhouette-');
     }

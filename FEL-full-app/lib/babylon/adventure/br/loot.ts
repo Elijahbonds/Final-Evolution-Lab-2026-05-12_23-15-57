@@ -25,6 +25,7 @@ import type { PrqAttr } from '@/lib/prq';
 import type { WeaponId } from '@/lib/babylon/combat/arsenal';
 import type { GearBonus } from '../stats/derive';
 import { pickWeighted } from './rng';
+import { SPELL_NAMES } from '../story/names';
 
 export const LOOT_KINDS = ['ability', 'spell', 'shard', 'weapon', 'armour', 'charm', 'boots'] as const;
 export type LootKind = (typeof LOOT_KINDS)[number];
@@ -72,8 +73,10 @@ const ability = (id: AbilityId, rarity: Rarity): LootDef => ({ id: `ability.${id
 
 /** Scrolls: every element bolt and the mind powers (A2's STARTER_SPELLS ids). */
 const ELEMENT_SCROLLS = ['fire', 'water', 'earth', 'wind', 'lightning', 'ice', 'light', 'shadow'] as const;
+/** A scroll says its spell's name: the owner's court word (story/names.ts SPELL_NAMES, card v14), else the working label. "Scroll"
+ *  itself is not named yet, so the whole name keeps its [PLACEHOLDER] mark. */
 const scroll = (spellId: string, label: string, rarity: Rarity): LootDef =>
-  ({ id: `scroll.${spellId}`, kind: 'spell', rarity, name: PH(`${label} Scroll`), spellId });
+  ({ id: `scroll.${spellId}`, kind: 'spell', rarity, name: PH(`${SPELL_NAMES[spellId] ?? label} Scroll`), spellId });
 
 const weapon = (w: WeaponId, rarity: Rarity, attrs: Partial<Record<PrqAttr, number>>, label: string): LootDef =>
   ({ id: `weapon.${w}`, kind: 'weapon', rarity, name: PH(label), weapon: w, attrs });
