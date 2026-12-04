@@ -8,6 +8,7 @@ import { mountEyeLife, type EyeLifeHandle } from '../creator/eyes/eyeLife';
 import { applyHairFlow } from '../creator/hair/hairFlow';
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { attachBrows, type BrowsHandle } from './heroBrows';
+import { postureGazeOf } from '../anim/gazeTarget';
 
 export interface ArtPlayersHandle {
   eyes: EyeLifeHandle | null;
@@ -35,7 +36,9 @@ export function mountArtPlayers(scene: Scene, body: { root: TransformNode; meshe
   // the merge settles (BODY_MERGE_SETTLE_FRAMES), so every variant compiles at load.
   const first = scene.onBeforeRenderObservable.addOnce(() => {
     if (gone || body.root.isDisposed()) return;
-    try { if (isOn(readEyeLife())) out.eyes = mountEyeLife(scene, body.meshes, body.skeleton, o.look); } catch (e) { console.warn('[FEL-ART] eyes skipped:', e); }
+    // what the head watches: SecondaryMotion's look target, else the posture layer's eyes target (the hoops modes give the head to it)
+    const look = (): Vector3 | null => o.look() ?? postureGazeOf(body.skeleton);
+    try { if (isOn(readEyeLife())) out.eyes = mountEyeLife(scene, body.meshes, body.skeleton, look); } catch (e) { console.warn('[FEL-ART] eyes skipped:', e); }
     try { if (desk && isOn(readHairFlow())) out.hair = applyHairFlow([...body.meshes, ...hairMeshesOf(body.root)], scene, o.tier); } catch (e) { console.warn('[FEL-ART] hair skipped:', e); }
     try { if (desk && isOn(readHeroBrows())) out.brows = attachBrows(scene, body.meshes, body.skeleton); } catch (e) { console.warn('[FEL-ART] brows skipped:', e); }
   });

@@ -66,11 +66,14 @@ export function headRing(P: ArrayLike<number>): { c: V3; r: number; n: number } 
  *  enclose 90 % of it: a head is an oval (~15 cm across, ~20 cm front to back) and the brow slab also cuts the ear tops, so the circle came
  *  out 11–12 cm in radius on the forge rivals and the kit body (scripts/probes/art-p1, measured) and stood 2–3 cm off the temples — the
  *  floating band of the art audit's `-rival-face`. This fits an ELLIPSE in the body's own frame (across: `right`, front to back: `fwd`),
- *  from the slab's spread along each (BAND_SPREAD_PCT of the points inside, either side, so a few ear-top points do not set it), centred
- *  between those extents (not on the centroid, which the face's dense vertices pull forward), a little higher on the head
+ *  from the slab's full extent along each (BAND_SPREAD_PCT 1: the base mesh's vertices are dense on the face and sparse on the back of the
+ *  skull, so a percentile of POINTS stopped short of the back — measured: a band 6.4 cm deep on a 20 cm head), centred between those
+ *  extents (not on the centroid, which the face's dense vertices pull forward); the slab is above the ears, a little higher on the head
  *  (BAND_BELOW_CROWN: on the forehead, above the ears), standing BAND_EASE off it. assumption: those three numbers; the owner's eye is the judge. */
 export const BAND_BELOW_CROWN = 0.072;
-export const BAND_SPREAD_PCT = 0.92;
+export const BAND_SPREAD_PCT = 1;
+/** The band's slab: ±this round its height (the back of the skull's vertex rows are ~3 cm apart: HEAD_HALF's ±1.2 cm missed them). */
+export const BAND_HALF = 0.025;
 /** The oval band's stand-off from the skin (the hair under it): less than HEAD_EASE, which a circle needed to clear an oval head. */
 export const BAND_EASE = 0.007;
 export interface HeadEllipse { c: V3; rx: number; rz: number; n: number }
@@ -86,7 +89,7 @@ export function headEllipse(P: ArrayLike<number>, right: { x: number; z: number 
   const y = top - below;
   const a: number[] = [], b: number[] = [];
   for (let i = 0; i + 2 < P.length; i += 3) {
-    if (Math.abs(P[i + 1] - y) > HEAD_HALF) continue;
+    if (Math.abs(P[i + 1] - y) > BAND_HALF) continue;
     const dx = P[i] - hx, dz = P[i + 2] - hz;
     if (Math.hypot(dx, dz) > HEAD_CAP) continue;
     a.push(dx * right.x + dz * right.z); b.push(dx * fwd.x + dz * fwd.z);

@@ -3026,9 +3026,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/art-p1 (owner 2026-12-04: "The models should be console grade"; docs/PLAN-ART-10PHASE.md phase 1, players in-engine) ──
   // Each is read once, when a body spawns or a scene mounts (every one changes a shader); each also takes `?art.<name>=0|1` for one load.
   {
-    id: 'art.skinScatter', label: 'Skin: light scatters under the skin on desktop and TV (1) / translucency only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    id: 'art.skinScatter', label: 'Skin: light scatters under the skin on desktop and TV (1) / translucency only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/artPlayers.ts SKIN_SCATTER',
-    hint: 'Desktop and TV only (the screen-space subsurface pass: the skin\'s lit colour is softened by a skin profile, red furthest, in millimetres on screen). Phones keep today\'s skin. 0 = translucency only, as before.',
+    hint: 'Desktop and TV only (the screen-space subsurface pass: the skin\'s lit colour is softened by a skin profile, red furthest, in millimetres on screen). Phones keep today\'s skin. 0 = translucency only, as before. Shipped 0: on the test rig the pre-pass cost the desktop its 4x MSAA (stepped brows and hairlines); try it on a real screen.',
   },
   {
     id: 'art.eyeLife', label: 'Eyes: wet, a catch-light, a lid shadow, and they follow the ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',

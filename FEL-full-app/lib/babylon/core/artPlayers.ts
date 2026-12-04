@@ -6,15 +6,18 @@
 // the owner's own A/B get exactly the value asked for. All of them are read ONCE, when a body spawns or a scene mounts: every one
 // changes a shader (a define or a plugin), and a define flipped mid-play is a compile mid-play.
 //
-// Shipped ON (owner direction 2026-12-04: the players first, console grade). What each does is in docs/FEEL-PANEL.md
+// Shipped ON (owner direction 2026-12-04: the players first, console grade) — all but `art.skinScatter` (below). What each does is in docs/FEEL-PANEL.md
 // "art-p1, 2026-12-04".
 
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
 
 /** art.skinScatter: 1 = desktop and TV skin scatters light under the surface (the screen-space subsurface pass, Babylon's
- *  pre-pass renderer, on the `skin` materials); phones keep today's translucency. 0 = translucency everywhere, as before. */
-export const SKIN_SCATTER = 1;
+ *  pre-pass renderer, on the `skin` materials); phones keep today's translucency. 0 = translucency everywhere, as before.
+ *  SHIPPED 0 (the one switch not ON, flagged): on the rig the pre-pass drew the frame WITHOUT the desktop's 4x MSAA — stair-stepped
+ *  brows, hairlines and silhouettes (docs/FEEL-PANEL.md "art-p1"). It stays built and testable (`?art.skinScatter=1`); FXAA runs
+ *  while it is on but did not cure the brows on the rig; the owner flips it once a real screen passes his eye. */
+export const SKIN_SCATTER = 0;
 /** art.eyeLife: 1 = wet eyes (a clear-coat and a catch-light), a soft lid shadow on the eyeball, and eyes that follow what the
  *  head is told to watch (the ball), with small glances when it is told nothing. 0 = the eyes as before. */
 export const EYE_LIFE = 1;

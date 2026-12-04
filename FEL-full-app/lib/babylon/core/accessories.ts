@@ -237,20 +237,24 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   };
   /** art-p1: the band as an ELLIPSE in the body's frame (accessoryFit.headEllipse): across the brow, level, tipped back a touch. */
   const fitOvalBand = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }, P: Float32Array): boolean => {
-    const e = headEllipse(P, { x: right.x, z: right.z }, { x: fwd.x, z: fwd.z });
+    // the body's frame NOW (the mode may have turned the root since the spawn): across and front, level
+    const f = root ? root.getDirection(new Vector3(0, 0, 1)) : fwd.clone(); f.y = 0; if (f.lengthSquared() < 1e-8) f.copyFrom(fwd); f.normalize();
+    const r = Vector3.Cross(up, f).normalize();
+    const e = headEllipse(P, { x: r.x, z: r.z }, { x: f.x, z: f.z });
     const node = boneNode(skeleton, 'Head');
     if (!e || !node) return false;
     node.computeWorldMatrix(true);
     const Wm = node.getWorldMatrix(); const s = Math.hypot(Wm.m[0], Wm.m[1], Wm.m[2]) || 1;   // bone-local units per world metre
-    const r = (e.rx + e.rz) / 2;
-    const nm = MeshBuilder.CreateTorus(h.mesh.name, { diameter: (r * 2) / s, thickness: 0.016 / s, tessellation: 28 }, scene);
-    nm.scaling.set(e.rx / r, 1, e.rz / r);   // the oval, in the band's own frame (x across the head, z front to back)
+    const rm = (e.rx + e.rz) / 2;
+    const nm = MeshBuilder.CreateTorus(h.mesh.name, { diameter: (rm * 2) / s, thickness: 0.016 / s, tessellation: 28 }, scene);
+    nm.scaling.set(e.rx / rm, 1, e.rz / rm);   // the oval, in the band's own frame (x across the head, z front to back)
+    console.info(`[FEL-ACC] ${tag}: headband oval ${(e.rx * 100).toFixed(1)} x ${(e.rz * 100).toFixed(1)} cm (${e.n} skin points)`);
     nm.material = h.mat; nm.isPickable = false; nm.receiveShadows = false;
     nm.parent = node;
     nm.position.copyFrom(Vector3.TransformCoordinates(new Vector3(e.c.x, e.c.y, e.c.z), Matrix.Invert(Wm)));
     // the band's frame is the body's (across = right, front = fwd), tipped back a touch about `right`, then put in the bone's space
-    const bodyRot = Quaternion.RotationQuaternionFromAxis(right, up, fwd);
-    const worldRot = Quaternion.RotationAxis(right, -0.12).multiply(bodyRot);
+    const bodyRot = Quaternion.RotationQuaternionFromAxis(r, up, f);
+    const worldRot = Quaternion.RotationAxis(r, -0.12).multiply(bodyRot);
     const parentRot = new Quaternion(); Wm.decompose(undefined, parentRot);
     nm.rotationQuaternion = Quaternion.Inverse(parentRot).multiply(worldRot);
     const i = made.indexOf(h.mesh); if (i >= 0) made.splice(i, 1);

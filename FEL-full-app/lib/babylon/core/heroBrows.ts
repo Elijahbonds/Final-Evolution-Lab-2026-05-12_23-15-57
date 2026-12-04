@@ -24,7 +24,7 @@ export const BROW_MIN_LIFT = 0.0007;
 /** The lashes: length at the middle of the lid and at its corners (m), and how far the root sits out of the lid margin. */
 export const LASH_LEN_MID = 0.0075, LASH_LEN_CORNER = 0.0035, LASH_ROOT_OUT = 0.0004;
 /** The brows' and lashes' colour (a near-black brown; the hair's own colour is not read: assumption, flagged). */
-export const BROW_COLOUR = new Color3(0.085, 0.062, 0.048);
+export const BROW_COLOUR = new Color3(0.07, 0.05, 0.04);
 export const LASH_COLOUR = new Color3(0.03, 0.024, 0.02);
 export const BROW_TEX = 256, LASH_TEX_W = 128, LASH_TEX_H = 32;
 
@@ -55,8 +55,8 @@ export function browAlpha(u: number, v: number): number {
     // strands: lines slanted across the brow, one every ~1/170 of the map, each its own strength
     const x = u * 170 + d * 2.2;
     const line = Math.abs(x - Math.round(x));
-    const strand = (1 - ss(0.12, 0.42, line)) * (0.55 + 0.45 * h1(Math.round(x)));
-    a = Math.max(a, Math.min(1, s.dens * 1.1) * body * (0.25 + 0.6 * strand));
+    const strand = (1 - ss(0.2, 0.5, line)) * (0.6 + 0.4 * h1(Math.round(x)));
+    a = Math.max(a, Math.min(1, s.dens * 1.3) * body * (0.5 + 0.5 * strand));
   }
   return Math.min(1, a);
 }

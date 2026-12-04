@@ -994,9 +994,12 @@ sim as a look benchmark only. Owner decisions of 2026-12-04 applied here: **the 
 behind a switch** (`art.inkHeadOff`; 0 brings it back); Grok's art-agent output is the owner's to ship (no new art arrives in this phase).
 
 Built on `lane/art-p1` (docs/PLAN-ART-10PHASE.md phase 1; the switches and numbers are in docs/FEEL-PANEL.md "art-p1, 2026-12-04"). Six
-switches in the feel panel's "Art · players" group, **all shipped ON** per the owner's direction, each at 0 = the look before:
+switches in the feel panel's "Art · players" group, **five shipped ON** per the owner's direction, each at 0 = the look before:
 - **Skin** (`art.skinScatter`): real subsurface scattering (screen-space, the pre-pass renderer) on desktop and TV; phones keep today's
-  translucency. The sweat and the detail normal are unchanged.
+  translucency. The sweat and the detail normal are unchanged. **Shipped OFF, against the direction to ship ON — flagged for the owner:**
+  on the test rig the pre-pass cost the desktop its 4× MSAA (stair-stepped brows, hairline and silhouettes) and +32 MB of targets at
+  720p. Built and testable with `?art.skinScatter=1` (FXAA runs while it is on but did not cure the stepped brows on the rig); the owner flips
+  it after a look on a real screen.
 - **Eyes** (`art.eyeLife`, every tier): wet clear-coat, a catch-light, a lid shadow on the eyeball (the "dark slits" of the audit are gone in
   the close-ups), and eyes that follow the ball (what the head watches), with small glances otherwise.
 - **Hair** (`art.hairFlow`, desktop/TV): an anisotropic highlight across the strands, steered by a generated flow map, on the Creator's
@@ -1007,8 +1010,11 @@ switches in the feel panel's "Art · players" group, **all shipped ON** per the 
   fix** (its normals measure smooth; the facets are its 720 triangles): left for art phase 2/4.
 - **The ink off the head** in the sports modes (`art.inkHeadOff`); the party modes keep the anime line.
 
-Defaults taken (reversible, flagged): every switch ON; the skin profile 1.8/0.7/0.4 mm; the eye catch-light, lid-shadow and gaze limits;
+Defaults taken (reversible, flagged): every switch ON but the scatter (above); the skin profile 1.8/0.7/0.4 mm; the eye catch-light, lid-shadow and gaze limits;
 the hair anisotropy and roughness; the brows' fixed near-black brown (not the hair colour); the headband's 7.2 cm under the crown, 7 mm
 off the skin and 1.6 cm thick. Every one is an `assumption:` on the look; the owner's eye is the judge. Phones get the eyes, the ink and
 the headband only; brows, hair flow and scattering are desktop/TV (the phone rows have no room for two more parts per body, and the
 pre-pass is a full-screen cost).
+Phone rows re-measured with the switches on (docs/FEEL-PANEL.md "art-p1"): 1v1, 3v3 and the Dunk unchanged and inside; **3-Point's sideways
+active meshes are over its row (93) with the switches off too** (113 at base 64c4cd3b; 107 with them on) — a finding for the owner, whose
+fix is phase1-finish's 3-Point trim.

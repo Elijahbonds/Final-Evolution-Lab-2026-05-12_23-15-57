@@ -518,10 +518,11 @@ describe('the feel knob catalogue', () => {
     expect(def('look.bodyFormLight')).toBe(BODY_FORM_LIGHT);
     expect(def('look.venueProbeTiers')).toBe(VENUE_PROBE_TIERS); expect(def('look.glossyCourtOnes')).toBe(GLOSSY_COURT_ONES);
     expect(def('look.phoneSkySoft')).toBe(PHONE_SKY_SOFT); expect(def('look.desktopPcss')).toBe(DESKTOP_PCSS);
-    // art-p1 (owner 2026-12-04, "console grade", players first): shipped ON; 0 on each is the look before the phase
+    // art-p1 (owner 2026-12-04, "console grade", players first): shipped ON but the scatter (flagged: it cost the desktop its MSAA on
+    // the rig); 0 on each is the look before the phase
     expect(def('art.skinScatter')).toBe(SKIN_SCATTER); expect(def('art.eyeLife')).toBe(EYE_LIFE); expect(def('art.hairFlow')).toBe(HAIR_FLOW);
     expect(def('art.heroBrows')).toBe(HERO_BROWS); expect(def('art.rivalFit')).toBe(RIVAL_FIT); expect(def('art.inkHeadOff')).toBe(INK_HEAD_OFF);
-    expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([1, 1, 1, 1, 1, 1]);
+    expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([0, 1, 1, 1, 1, 1]);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

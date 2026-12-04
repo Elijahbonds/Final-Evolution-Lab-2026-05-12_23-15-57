@@ -197,7 +197,9 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
     // hoops-p08: a phone draws no contour for a part inside a bigger part's (phoneCasters.phoneSkipsInk: eyes, sole, sock, accessories)
     let st: InkStyle = phoneSkipsInk(m.name, m.material?.name, tier, feel('perf.phoneInkTrim', PHONE_INK_TRIM)) ? 'off' : style;
     if (headOff && st !== 'off') {
-      const h = headShare(m);
+      // the Creator's code-built hair is hair whatever its weights say (measured on the phone rig: its hull kept the full line round
+      // the hero's head — its bone indices are its own head field's, not read back here)
+      const h = (m.metadata as { felHair?: boolean } | null)?.felHair ? { share: 'all' as const, index: -1 } : headShare(m);
       if (h.share === 'all') st = 'off';
       else if (h.share === 'some' && !webgpu) headIndex.set(m, h.index);
     }

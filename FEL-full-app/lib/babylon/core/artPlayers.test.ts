@@ -15,8 +15,8 @@ import { applySkinShading } from './skinShading';
 import { headEllipse, headRing, BAND_EASE, BAND_BELOW_CROWN } from './accessoryFit';
 
 describe('art phase 1: the switches', () => {
-  it('ship ON (owner direction 2026-12-04), and 0 is off', () => {
-    expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([1, 1, 1, 1, 1, 1]);
+  it('ship ON (owner direction 2026-12-04) but the scatter (it cost the desktop its MSAA on the rig: flagged), and 0 is off', () => {
+    expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([0, 1, 1, 1, 1, 1]);
     expect(isOn(0)).toBe(false); expect(isOn(1)).toBe(true);
   });
 });
@@ -218,7 +218,7 @@ describe('the headband on an oval head (art.rivalFit)', () => {
   const head = (turn: number) => {
     const P: number[] = [], ca = Math.cos(turn), sa = Math.sin(turn);
     for (let y = 1.58; y <= 1.8; y += 0.004) {
-      const k = Math.sqrt(Math.max(0, 1 - ((y - 1.7) / 0.1) ** 2));   // a rounded top
+      const k = y < 1.76 ? 1 : Math.sqrt(Math.max(0, 1 - ((y - 1.76) / 0.04) ** 2));   // upright sides, a rounded crown
       for (let t = 0; t < 64; t++) {
         const a = (t / 64) * Math.PI * 2, x = 0.075 * k * Math.cos(a), z = 0.1 * k * Math.sin(a);
         P.push(0.3 + x * ca + z * sa, y, -0.2 - x * sa + z * ca);
@@ -229,11 +229,11 @@ describe('the headband on an oval head (art.rivalFit)', () => {
   it('fits the oval in the body\'s own frame, where the circle stood off the temples', () => {
     const { P, right, fwd } = head(Math.PI / 6);
     const e = headEllipse(P, right, fwd)!;
-    const y = 1.8 - BAND_BELOW_CROWN, k = Math.sqrt(1 - ((y - 1.7) / 0.1) ** 2);
+    const k = 1; expect(1.8 - BAND_BELOW_CROWN).toBeLessThan(1.76);
     expect(e.rx).toBeGreaterThan(0.075 * k); expect(e.rx).toBeLessThan(0.075 * k + BAND_EASE + 0.004);
     expect(e.rz).toBeGreaterThan(0.1 * k); expect(e.rz).toBeLessThan(0.1 * k + BAND_EASE + 0.004);
     expect(Math.hypot(e.c.x - 0.3, e.c.z + 0.2)).toBeLessThan(0.006);
     const ring = headRing(P)!;
-    expect(ring.r - (0.075 * Math.sqrt(1 - ((ring.c.y - 1.7) / 0.1) ** 2))).toBeGreaterThan(0.015);   // the circle: off the temples
+    expect(ring.r - 0.075).toBeGreaterThan(0.015);   // the circle: off the temples
   });
 });

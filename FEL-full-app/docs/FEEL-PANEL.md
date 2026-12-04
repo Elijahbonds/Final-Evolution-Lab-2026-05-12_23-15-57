@@ -2137,22 +2137,33 @@ Dunk 69 / 76, 45 / 52 (both under their rows).
 
 ## art-p1, 2026-12-04 (owner: "The models should be console grade" — art plan phase 1, players in-engine; docs/PLAN-ART-10PHASE.md)
 
-Group **"Art · players"**. Six switches, **each shipped ON** (the owner's direction, 2026-12-04: the players first, console grade), and
-**each at 0 is the look before this phase exactly**. Every one changes a shader, so each is read once, when a body spawns or a scene
+Group **"Art · players"**. Six switches, **five shipped ON** (the owner's direction, 2026-12-04: the players first, console grade) and
+**the skin scatter shipped OFF** (flagged below: on the rig it cost the desktop its MSAA), and **each at 0 is the look before this phase
+exactly**. Every one changes a shader, so each is read once, when a body spawns or a scene
 mounts (never mid-play); each also takes a one-load URL value, `?art.<name>=0|1` (as the `look.*` knobs do), for the owner's A/B.
 New art: none. The cloth and the LOD pipeline are untouched (art phase 2). Code: `lib/babylon/core/artPlayers.ts` (the switches),
 `artPlayersMount.ts` (the one spawn hook, run on the body's first frame so the player's identity has dressed it), and the files below.
 
-- `art.skinScatter` **1** (`core/skinScatter.ts`; desktop and TV only): the skin scatters light under the surface — Babylon's
+- `art.skinScatter` **0 — shipped OFF, flagged** (`core/skinScatter.ts`; desktop and TV only): the skin scatters light under the surface — Babylon's
   screen-space subsurface scattering (the pre-pass renderer writes the skin's lit diffuse, depth and albedo; one post pass blurs the
   diffuse by a skin profile, **1.8 / 0.7 / 0.4 mm** for red / green / blue, `SKIN_SCATTER_MM`, `assumption:` a look number between
   measured skin and what does not read as wax). Translucency stays on. Phones: today's skin, no pre-pass. The pre-pass leaves the SSAO's
   own geometry buffer alone (found on the rig: Babylon's pre-pass disposes it by default, and the whole frame came out blotched).
+  **Why it ships OFF:** with the pre-pass on, the frame lost the desktop's 4× MSAA on the rig (stair-stepped brows, hairline and
+  silhouettes; scratch `art-p1/final2/onevone-desktop-face.jpg` against `final2-noscatter/`), even with the pre-pass given the pipeline's
+  samples. FXAA now runs while it is on, and **did not cure it**: the brows still step (`shipped-scatter/onevone-desktop-face.jpg`
+  against `shipped/`). Next step, not taken here: find why the pre-pass's multisampled targets do not resolve on this rig (SwiftShader
+  only, or a real GPU too — a real desktop is the judge). Measured cost besides: **+32 MB of render targets
+  at 1280×720** (texture readout 456 → 489 MB), so ~+75 MB at the 2.1 Mpx backing cap (`canvasFit.MAX_BACKING_PIXELS`, estimated),
+  against the desktop monitor's 512 MB. The owner decides with `?art.skinScatter=1` on his own screen.
 - `art.eyeLife` **1** (`creator/eyes/eyeLife.ts`; every body, every tier): the eyes get a wet clear-coat (roughness 0.7 → 0.3, coat 0 → 1
   at 0.06), a catch-light (a small specular dot from a light just above and beside the viewer, `GLINT` 1.6), a lid shadow on the eyeball
   (`LID_SHADE` 0.5 under the upper lid, lighter at the lower lid and the corners), and a **gaze**: the irises turn toward what the head
   is told to watch (SecondaryMotion's look target: the ball in 1v1 and 3v3), up to ±24° / ±15° (`EYE_MAX_YAW`, `EYE_MAX_PITCH`), with
-  small glances (every 0.7–2.6 s, ≤ 6°) when it watches nothing. No eye bones exist (the 22-bone spec), so the iris moves by shifting
+  small glances (every 0.7–2.6 s, ≤ 6°) when it watches nothing. In the hoops modes the head belongs to the PostureLayer (1v1 and
+  3-Point stand SecondaryMotion's look down), so the eyes read the posture's own eyes target (`anim/gazeTarget.ts`, one line in
+  `PostureLayer.apply`): measured on the rig, the hero's and the rival's eyes turned to it (UV shift up to 0.05 / 0.07) while the
+  watchers glanced. No eye bones exist (the 22-bone spec), so the iris moves by shifting
   the UV on the eyeball's disc in the shader; the two eyes' discs are mirrored in u (measured: du/dx −0.76 left, +0.77 right).
 - `art.hairFlow` **1** (`creator/hair/hairFlow.ts`; desktop and TV only): the hair's shine becomes a band across the strands, broken
   strand by strand — PBR anisotropy steered by a generated flow map, on the Creator's code-built hair (none before; 0.75, roughness
@@ -2164,12 +2175,40 @@ New art: none. The cloth and the LOD pipeline are untouched (art phase 2). Code:
   card's measured shape. The lashes grow from the upper lid margin (the base mesh's eye-hole boundary). Two parts per hero, never
   inked, cast no shadow. `assumption:` the brows' colour is a fixed near-black brown, not the hair colour. Phones: none (the body rows).
 - `art.rivalFit` **1** (`core/accessoryFit.ts` `headEllipse`, `core/accessories.ts`): the headband is an **oval** fitted in the body's
-  own frame at 7.2 cm under the crown (`BAND_BELOW_CROWN`), standing 7 mm off the skin (`BAND_EASE`), 1.6 cm thick (was a circle at
-  8.5 cm, 1.2 cm off, 2.2 cm thick). The circle came out 11–12 cm in radius on an oval head and floated 2–3 cm off the temples (the
-  art audit's `-rival-face`). `assumption:` the three numbers. **The rival's faceted tee is not a normals fix**: measured, its normals
+  frame at the moment of the fit (the mode may have turned the root since the spawn) at 7.2 cm under the crown (`BAND_BELOW_CROWN`),
+  from the skin's full extent in a ±2.5 cm slab (`BAND_HALF`: the back of the skull's vertex rows are ~3 cm apart, and a percentile of
+  points stopped short of the back), standing 7 mm off the skin (`BAND_EASE`), 1.6 cm thick (was a circle at 8.5 cm, ±1.2 cm slab,
+  1.2 cm off, 2.2 cm thick). Measured off the files: the circle was 11.2–11.5 cm in radius on the kit body and three rivals; the oval is
+  7.9–8.9 cm across by 8.1–9.9 cm front to back. `assumption:` the numbers. **The rival's faceted tee is not a normals fix**: measured, its normals
   are already smooth (0.2° from area-weighted, no flat triangles); the facets are its 720 triangles — art phase 2/4's work.
 - `art.inkHeadOff` **1** (`visual/AnimeInk.ts` `INK_HEAD_OFF`; the owner's call, 2026-12-04: "OFF on heads in the sports modes"): the
   sports' contour leaves the head — the outline shader's hull is shrunk by each vertex's weight on the Head bone (fading in up the neck),
-  and a part that rides the head alone (eyes, hair cards, brows) draws no hull. The party modes keep the full anime line. No new
+  and a part that rides the head alone (eyes, hair cards, the Creator's code-built hair, brows) draws no hull. The party modes keep the full anime line. No new
   uniform or variant: the bone rides in the renderer's own `offset` (a negative width carries it). WebGPU's trial: only the head-only
   parts drop their line.
+
+**The phone rows, re-measured** (`_perf-sweep.mts` the way the rows are measured: the zone page, 390×844 and 844×390 at DPR 3, mobile
+tier, SwiftShader, 4× CPU, seed 7, RASTER 4, 6 game s, `?perf=off`; the worst frame of both orientations; knobs on vs `?art.*=0`):
+
+| Row | Draws on / off (budget) | Active meshes on / off (budget) | Texture MB on / off (budget) | Bodies |
+|---|---|---|---|---|
+| `onevone` | 101 / 101 (202) | 53 / 53 (83) | 130 / 130 (256) | 4 |
+| `threevthree` | 207 / 207 (208) | 91 / 91 (98) | 166 / 166 (174) | 8 |
+| `dunk` | 134 / 134 (173) | 79 / 79 (81) | 201 / 201 (220) | 7 |
+| `threepoint` | 241 / 247 (264) | **107 / 113 (93)** | 160 / 160 (173) | 8 |
+
+Every number holds or drops with the knobs on. **3-Point's sideways active meshes are over its row with the knobs off too** (113 at this
+base, 64c4cd3b): a finding for the owner, not this lane's — phase1-finish holds the 3-Point trim. Found on the way: mounted inside the
+spawn, the eyes' shader arrived a frame after the player's identity cloned them and the phone's merged hero waited on it — 3v3 sideways
+read 210 / 94 (over the 208 draws); the art hook now runs on the body's first frame (`artPlayersMount.ts`), and 3v3 reads 207 / 91.
+`assumption:` the sweep's 6 game seconds hold the rows' worst frame, as they do for the rows' own measure.
+
+**Pictures** (`scripts/probes/art-plan/art-shots.mjs`, the real 1v1 on the hoops-gap rig, the game's own light and post, 1280×720 desktop
+and the 390×844 DPR 3 phone; session scratch `art-p1/`): `before/` (base 64c4cd3b), `shipped/` (as shipped), `shipped-scatter/`
+(`?art.skinScatter=1`), `final-off/` (every `art.*` at 0), `final2-noscatter/`; each `onevone-<desktop|phone>-<face|face34|body|rival-face|court>.jpg`
+with a `onevone-shots.json` of the counters. The frames are the game's own moments, so two runs never show the same pose: the A/B is
+by eye (knobs at 0 read as `before/`), not by pixels. **Shader compiles:** every new variant is made while the body spawns (the plugin and
+the anisotropy at the first frame inside the load; the brows' material compiled at once). The hitch probe's "after the intro" count read
+0 on every run, but the rig's game clock never left the intro on SwiftShader, so it is not the play-time proof; total programs compiled
+by the 14 s still: desktop 180 (before) → 197, phone 139 → 147. **Frame cost:** SwiftShader is a CPU rasteriser; its timed frozen frame
+moved within its own run-to-run noise (desktop 28–45 ms either way) — no GPU number was taken.

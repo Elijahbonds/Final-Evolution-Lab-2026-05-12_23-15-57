@@ -51,8 +51,17 @@ export function ensureSkinScatter(scene: Scene): number {
           internal._refreshGeometryBufferRendererLink = () => { internal._geometryBuffer = null; };
           internal._geometryBuffer = null;
         }
-        const samples = (scene.postProcessRenderPipelineManager.supportedPipelines[0] as { samples?: number } | undefined)?.samples ?? 1;
+        // (the most any pipeline asks: the SSAO's pipeline is listed too, at 1 — reading the first one left the frame un-antialiased:
+        // seen on the rig as stair-stepped hairlines and brows)
+        const samples = Math.max(1, ...scene.postProcessRenderPipelineManager.supportedPipelines.map((p) => (p as { samples?: number }).samples ?? 1));
         if (pp && samples > 1) pp.samples = samples;
+        // measured on the rig: even so, the frame came out without MSAA (stair-stepped edges) — so the pipeline's FXAA runs while the
+        // pre-pass does (one full-screen pass; desktop and TV only). It softened the silhouettes but not the brows' steps: the switch
+        // ships 0 (artPlayers.SKIN_SCATTER) until a real screen says otherwise
+        for (const p of scene.postProcessRenderPipelineManager.supportedPipelines) {
+          const d = p as { fxaaEnabled?: boolean; samples?: number };
+          if (typeof d.fxaaEnabled === 'boolean' && (d.samples ?? 1) > 1) d.fxaaEnabled = true;
+        }
       }
     }
   } catch (e) {

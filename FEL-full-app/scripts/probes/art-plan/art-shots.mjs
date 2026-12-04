@@ -73,7 +73,7 @@ for (const prof of profArg.split(',')) {
   const ctx = await browser.newContext(PROFILES[prof]);
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
-  const tierLine = []; page.on('console', (m) => { const t = m.text(); if (/^\[FEL-TIER\]/.test(t)) tierLine.push(t.slice(0, 160)); });
+  const tierLine = [], artLines = []; page.on('console', (m) => { const t = m.text(); if (/^\[FEL-TIER\]/.test(t)) tierLine.push(t.slice(0, 160)); if (/^\[FEL-(ACC|SKIN|ART)\]/.test(t) && artLines.length < 60) artLines.push(t.slice(0, 200)); });
   await page.goto(`http://127.0.0.1:${PORT}/${TAG}.html?mode=${MODE}&tier=pro&perf=off${process.env.QS ? '&' + encodeURI(process.env.QS) : ''}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
   const ev = (fn, arg) => page.evaluate(fn, arg);
   let ok = false;
@@ -143,7 +143,7 @@ for (const prof of profArg.split(',')) {
   } else say('no hero bones ' + JSON.stringify(H));
   const F = info.foe;
   if (F?.head && F.ankle && F.toe) { const face = { x: F.head.x, y: F.head.y + 0.06, z: F.head.z }; await park(frontSpot(face, F.ankle, F.toe, 0.75, 10), face); await shoot('rival-face'); }
-  report.profiles[prof] = { tier: tierLine, qs: process.env.QS ?? '', counts, info, shots, errs: errs.slice(0, 5), wallS: Math.round((Date.now() - T0) / 1000) };
+  report.profiles[prof] = { tier: tierLine, art: artLines, qs: process.env.QS ?? '', counts, info, shots, errs: errs.slice(0, 5), wallS: Math.round((Date.now() - T0) / 1000) };
   await ctx.close();
 }
 await browser.close(); stop();
