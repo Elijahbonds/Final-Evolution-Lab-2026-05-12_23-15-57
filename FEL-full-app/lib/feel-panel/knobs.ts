@@ -3045,6 +3045,38 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/mqVenice/flags.ts MQ_VEN_P1_INPUT_LEDGER',
     hint: 'P1 (fel.mq.venice.p1.inputLedger). On: every press on the dunk path is written down with what it did (taken, held for the slam window, refused with its words, already spent, or silent) for the probes and tests. Nothing changes in play. Never on in a staked, ranked or challenge run. Off: no ledger at all.',
   },
+  // ── lane/art-p1 (owner 2026-12-04: "The models should be console grade"; docs/PLAN-ART-10PHASE.md phase 1, players in-engine) ──
+  // Each is read once, when a body spawns or a scene mounts (every one changes a shader); each also takes `?art.<name>=0|1` for one load.
+  {
+    id: 'art.skinScatter', label: 'Skin: light scatters under the skin on desktop and TV (1) / translucency only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts SKIN_SCATTER',
+    hint: 'Desktop and TV only (the screen-space subsurface pass: the skin\'s lit colour is softened by a skin profile, red furthest, in millimetres on screen). Phones keep today\'s skin. 0 = translucency only, as before. Shipped 0: on the test rig the pre-pass cost the desktop its 4x MSAA (stepped brows and hairlines); try it on a real screen.',
+  },
+  {
+    id: 'art.eyeLife', label: 'Eyes: wet, a catch-light, a lid shadow, and they follow the ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts EYE_LIFE',
+    hint: 'Every body, every tier. The eyes get a wet clear-coat and a small catch-light, a soft shadow under the upper lid, and turn toward what the head watches (the ball in 1v1 and 3v3), with small glances when it watches nothing. 0 = the eyes as before.',
+  },
+  {
+    id: 'art.hairFlow', label: 'Hair: a highlight that runs across the strands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts HAIR_FLOW',
+    hint: 'Desktop and TV only: the hair\'s shine becomes a band across the strands, broken strand by strand (anisotropy steered by a generated flow map), on the Creator\'s hair and the hair cards. Phones as before. 0 = as before.',
+  },
+  {
+    id: 'art.heroBrows', label: 'Brows and lashes on the hero body (1) / none, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts HERO_BROWS',
+    hint: 'Desktop and TV only: the kit body (every guest\'s and player\'s hero) gets brows (the rivals\' brow shape, fitted to the face and following its morphs) and upper lashes. Phones keep today\'s face (no room in the body rows). 0 = none.',
+  },
+  {
+    id: 'art.rivalFit', label: 'Rivals: the headband sits on the head (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts RIVAL_FIT',
+    hint: 'The headband is measured on the head\'s own skin at the brow (not on the face, ears or the hair\'s crown) so it no longer floats off the head of a forge rival. 0 = as before.',
+  },
+  {
+    id: 'art.inkHeadOff', label: 'Sports modes: the ink outline OFF on the head (1) / round the whole body, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/AnimeInk.ts INK_HEAD_OFF',
+    hint: 'Owner 2026-12-04: off on heads in the sports modes. The contour line stays on the body and fades out up the neck; the party modes keep the full anime line. 0 = the line round the head again.',
+  },
   // ── lane/touch-2k (owner card v14, 2026-12-03 22:38 UTC: "1v1 touch at the 2K bar"; docs/CONSOLE-1V1-AUDIT.md §4). Every switch ships ON
   // (the owner picked each one); each 0 is the deck and the game before this lane. ──
   {

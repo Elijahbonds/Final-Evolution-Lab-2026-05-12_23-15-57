@@ -14,6 +14,8 @@ import { Color3, DynamicTexture, PBRMaterial } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, TransformNode } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
 import { applyFabric, weaveFits } from './fabric';
+import { readSkinScatter } from './artPlayers';
+import { scatterSkin, scatterWanted } from './skinScatter';
 
 const PORE_TEX_KEY = '__felSkinPoreNormal';
 const PORE_SIZE = 256;
@@ -81,6 +83,8 @@ export interface SkinShadingResult { skin: number; cloth: number; other: number 
 export function applySkinShading(meshes: AbstractMesh[], scene: Scene, tier: QualityTier = 'desktop'): SkinShadingResult {
   const seen = new Set<PBRMaterial>();
   const out: SkinShadingResult = { skin: 0, cloth: 0, other: 0 };
+  // art-p1 (owner 2026-12-04): desktop and TV skin scatters light under the surface (skinScatter.ts; `art.skinScatter` 0 = as before)
+  const scatter = scatterWanted(tier, readSkinScatter());
   // KIT-GLITCH: which meshes wear each material — a weave only goes where every one of them has authored UVs (fabric.weaveFits)
   const wearers = new Map<unknown, AbstractMesh[]>();
   for (const m of meshes) if (m.material) (wearers.get(m.material) ?? wearers.set(m.material, []).get(m.material)!).push(m);
@@ -115,6 +119,7 @@ export function applySkinShading(meshes: AbstractMesh[], scene: Scene, tier: Qua
           mat.bumpTexture = bump;
         } catch { /* canvas-less runtime */ }
       }
+      if (scatter) scatterSkin(mat, scene);
       out.skin++;
     } else if (name.startsWith('jersey') || name.startsWith('shorts')) {
       // CLOTH GETS A WEAVE (appearance pass, 2026-09-16). It used to get this sheen and nothing else, and a matte

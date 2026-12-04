@@ -48,6 +48,7 @@ import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
 import { mountBodyMerge, type BodyMergeHandle } from './bodyMerge';
+import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';   // art-p1 (2026-12-04): eyes, hair flow, brows
 import type { QualityTier } from '../scene/QualityTier';
 
 // art-pipeline: Babylon's KTX2 decoder from this site, never its CDN (the body LOD files' maps; owner 2026-12-04)
@@ -472,6 +473,7 @@ export const CharacterLibrary = {
       : null;
 
     if (role === 'player') trackPlayerBody(scene, root);
+    let art: ArtPlayersHandle | null = null;   // art-p1: the body's eyes, hair highlight and brows (artPlayersMount.ts; every knob 0 = nothing)
     let merge: BodyMergeHandle | null = null;   // lane/hoops-perf: the body's parts drawn by a few meshes (bodyMerge.ts, perf.bodyMergeOn)
     // art-pipeline: the jersey's tail and the shorts' legs sway with the hips (clothSway.ts, art.clothSway; null with the knob off)
     const sway = mountClothSway(scene, skeleton, meshes);
@@ -485,6 +487,7 @@ export const CharacterLibrary = {
         livePlayers.get(scene)?.delete(root);
         if (rosterPicked) dealtBodies.get(scene)?.delete(effectiveUrl);   // the person is free for the next spawn
         merge?.dispose();   // the parts back in every list they were in, before they go
+        art?.dispose();
         lodFar?.dispose();  // the parts' own geometry back before they go
         sway?.dispose();
         accDispose?.();   // an accessory that outlives its body is a torus floating over the court
@@ -529,6 +532,8 @@ export const CharacterLibrary = {
     // duelists stood in their 0.12 m disc. A court spawn passes y 0 and snaps exactly as before.
     snapToGround(root, meshes, opts.position?.y ?? 0);
 
+    // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge
+    art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt() });
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
     // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
     // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.
