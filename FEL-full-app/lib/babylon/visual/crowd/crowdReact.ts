@@ -10,6 +10,14 @@
 //   stand  — a standing ovation for a while (a tier went ON FIRE): the seated rise, cheer three times, sit back down
 //   finish — the end of the match: everybody up and cheering until the mode is torn down
 //
+// ART PLAN PHASE 5 (lane/art-courts, 2026-12-04; `art.crowdReactions`, crowdLife.ts): four more, from the same ten baked clips (no new
+// art), for the plays a court crowd answers differently — 8 in all:
+//   make   — an ordinary make: applause in place (two claps), no one gets up
+//   dunk   — a dunk, a poster, an alley-oop: out of the seats, arms up twice, back down
+//   block  — a swat: the "ohh" — up fast with hands to the head, back down
+//   buzzer — the horn on a make, the winner: the WHOLE crowd up at once (no ripple), arms up three times, back down
+// The first four are unchanged; a mode that never sends the new four sees exactly the crowd it had.
+//
 // Strength decides how much of the crowd takes part (a block of a stand, not every single person, cheers a 7-point play).
 // The start is staggered by a hash and by where the fan sits along its stand, so a cheer ripples down a row instead of
 // three hundred people moving on the same frame. Reduced motion (motionPolicy().reduced) keeps every reaction SMALL: a
@@ -20,7 +28,9 @@
 import type { CrowdClipName, Posture } from './crowdVat';
 import { CROWD_CLIPS } from './crowdVat';
 
-export type ReactionKind = 'cheer' | 'groan' | 'stand' | 'finish';
+export type ReactionKind = 'cheer' | 'groan' | 'stand' | 'finish' | 'make' | 'dunk' | 'block' | 'buzzer';
+/** The four art phase 5 added (they only arrive with `art.crowdReactions` on: crowdLife.ts, modeCrowd.ts). */
+export const COURT_REACTIONS = ['make', 'dunk', 'block', 'buzzer'] as const;
 
 export interface PlanStep {
   clip: CrowdClipName;
@@ -41,6 +51,19 @@ export function planFor(kind: ReactionKind, posture: Posture, reduced: boolean, 
     if (reduced) return [step(seated ? 'sit_clap' : 'stand_clap')];
     return seated ? [step('sit_cheer')] : [step('stand_cheer', big ? 2 : 1)];
   }
+  if (kind === 'make') return [step(seated ? 'sit_clap' : 'stand_clap', 2)];
+  if (kind === 'dunk') {
+    if (reduced) return [step(seated ? 'sit_clap' : 'stand_clap', 2)];
+    return seated ? [step('rise'), step('stand_cheer', 2), step('sit_down')] : [step('stand_cheer', 2)];
+  }
+  if (kind === 'block') {
+    if (reduced) return [step(seated ? 'sit_groan' : 'stand_groan')];
+    return seated ? [step('rise'), step('stand_groan'), step('sit_down')] : [step('stand_groan')];
+  }
+  if (kind === 'buzzer') {
+    if (reduced) return [step(seated ? 'sit_clap' : 'stand_clap', 3)];
+    return seated ? [step('rise'), step('stand_cheer', 3), step('sit_down')] : [step('stand_cheer', 3)];
+  }
   if (kind === 'stand') {
     if (reduced) return [step(seated ? 'sit_clap' : 'stand_clap', 2)];
     return seated ? [step('rise'), step('stand_cheer', 3), step('sit_down')] : [step('stand_cheer', 3)];
@@ -52,12 +75,13 @@ export function planFor(kind: ReactionKind, posture: Posture, reduced: boolean, 
 }
 
 /** Priority: a reaction only replaces one of equal or lower rank (a groan never cuts a cheer off; nothing cuts the finish). */
-export const PRIORITY: Record<ReactionKind, number> = { groan: 1, cheer: 2, stand: 3, finish: 4 };
+export const PRIORITY: Record<ReactionKind, number> = { groan: 1, cheer: 2, stand: 3, finish: 4, make: 2, block: 2, dunk: 3, buzzer: 3 };
 
 /** The share of the crowd that takes part (0..1). Reduced motion: a third of it. */
 export function shareFor(kind: ReactionKind, strength: number, reduced: boolean): number {
   const s = Math.max(0, Math.min(1, strength));
-  const base = kind === 'finish' ? 1 : kind === 'stand' ? 0.55 + 0.4 * s : kind === 'cheer' ? 0.35 + 0.6 * s : 0.25 + 0.45 * s;
+  const base = kind === 'finish' || kind === 'buzzer' ? 1 : kind === 'stand' ? 0.55 + 0.4 * s : kind === 'cheer' ? 0.35 + 0.6 * s
+    : kind === 'make' ? 0.4 + 0.45 * s : kind === 'dunk' ? 0.7 + 0.3 * s : kind === 'block' ? 0.5 + 0.35 * s : 0.25 + 0.45 * s;
   return reduced ? base / 3 : base;
 }
 
@@ -68,11 +92,23 @@ export function hash01(a: number, b: number): number {
   return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Seconds before a fan joins in: a hash spread plus a ripple along its stand (`along01`). Reduced motion: no ripple. */
-export function delayFor(fan: number, reaction: number, along01: number, reduced: boolean): number {
-  const jitter = 0.04 + hash01(fan, reaction * 7 + 3) * 0.3;
-  return reduced ? jitter : jitter + Math.max(0, Math.min(1, along01)) * 0.35;
+/** Seconds before a fan joins in: a hash spread plus a ripple along its stand (`along01`). Reduced motion: no ripple.
+ *  Art phase 5's kinds start sooner (the plan's bar: under 0.25 s after the play for the first fans): a buzzer brings everyone up at
+ *  once (no ripple), a block's "ohh" is a fast short ripple, a dunk's a quicker one; the first four kinds are unchanged. */
+export function delayFor(fan: number, reaction: number, along01: number, reduced: boolean, kind?: ReactionKind): number {
+  const h = hash01(fan, reaction * 7 + 3), a = Math.max(0, Math.min(1, along01));
+  const T = kind ? FAST_START[kind] : undefined;
+  if (T) return reduced ? T.jitter0 + h * T.jitter : T.jitter0 + h * T.jitter + a * T.ripple;
+  const jitter = 0.04 + h * 0.3;
+  return reduced ? jitter : jitter + a * 0.35;
 }
+/** Art phase 5's start timing per new kind (s): first fan at jitter0, a hash spread of `jitter`, a ripple of `ripple` along the stand. */
+export const FAST_START: Partial<Record<ReactionKind, { jitter0: number; jitter: number; ripple: number }>> = {
+  make: { jitter0: 0.03, jitter: 0.2, ripple: 0.25 },
+  dunk: { jitter0: 0.02, jitter: 0.15, ripple: 0.2 },
+  block: { jitter0: 0.02, jitter: 0.1, ripple: 0.12 },
+  buzzer: { jitter0: 0.01, jitter: 0.08, ripple: 0 },
+};
 
 export interface FanSeat {
   /** The posture the fan lives in: seated stands, or standing room. */
@@ -142,7 +178,7 @@ export class CrowdDirector {
       // a fan with a reaction of the same rank still running lets it finish (two cheers in a second are one cheer)
       if (busy && kind !== 'finish' && Math.max(f.rank, f.pending?.rank ?? 0) === rank) return;
       // the plan is drawn up when it starts, from the posture the fan is in THEN
-      f.pending = { at: now + delayFor(i, n, f.along, reduced), rank, kind, strength, reduced };
+      f.pending = { at: now + delayFor(i, n, f.along, reduced, FAST_START[kind] ? kind : undefined), rank, kind, strength, reduced };
       joined++;
     });
     return joined;

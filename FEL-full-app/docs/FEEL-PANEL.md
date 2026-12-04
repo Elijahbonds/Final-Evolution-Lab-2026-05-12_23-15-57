@@ -2424,3 +2424,218 @@ the release: today nothing contests a shot once he is beaten) and blocks that ha
 | The high view's punch share | 0.25 | 0.6 (1v1) | unit-tested |
 | Shader programs linked in play (phone profile) | 9 | 8 | `hoops-gap/perf.mjs` |
 | Draws / active meshes (phone profile, median) | 86 / 45 | 86 / 45 (preset ON 85 / 44); in the slow beat 80–82 / 40–41; the dev rig's worst frame in the poster run 101 / 53 | the `onevone` row: 202 / 83 — inside |
+
+## art-courts, 2026-12-04 (art plan phase 5, "Courts in-engine: floor, glass, light and crowd life"; owner: "The models should be console grade", "Start the next jobs")
+
+Group "Art · courts". Four NEW knobs; each 0 is the court exactly as before (held by the same-frame A/B below). No new art file, no
+watchers added round the 1v1 and 3v3 courts (card d1-watchers is the owner's), no AI file, no particle. Mounted once by the light rig
+after load (`lib/babylon/scene/artCourts.ts`, from `LightRig.captureVenue`), on the four hoops courts only (1v1, 3v3, the Dunk and its
+duel, 3-Point). Values: 0 off, 1 desktop and TV, 2 phones too.
+
+- `art.courtLight` **1, new** (`scene/artCourts.ts` `COURT_LIGHT`): the venue's own light on the court's shiny things.
+  - The venue capture (`VenueReflection`: one picture of the place, taken once at load, 256 px) now runs on desktop on the hoops courts
+    (it was the TV tier only): the ball, the glass and the sealed court reflect the palms, the sky and the stands, not the mood's
+    gradient. Nothing per frame. The hoop scan keeps the gradient (measured: the venue's pink sky in the scan's paint took orange out of
+    the rim, `rimOrange` 181 → 171 on the 3v3).
+  - A rim light on the **ball** (desktop and TV), aimed like the players' kicker (behind the subject, toward the lens), in the place's own
+    key colour (the location's sun: Venice the mood's kicker `#ffd0a0`, Blossom `#FFE0BF`, Orbit `#E4ECFF`, Canopy `#FFE9B0`, the rooftop
+    `#FFD9A0`), intensity = the mood's kicker × `COURT_RIM_GAIN` **0.85** (new look number). No shadow, no draw. The hoop was in the
+    first cut and came out for the rim's sake (same measurement).
+  - Key / fill / rim per court, then: key = the mood's sun (unchanged), fill = the hemisphere plus the venue capture's reflections (new on
+    desktop), rim = the players' kicker (unchanged) plus the ball's (new).
+  - 2 = phones too, at 128 px. **Finding:** on the phone rig the capture never completes (no `[FEL-PROBE]` line in four modes: the scene
+    never reports ready for `executeWhenReady` on the phone tier), so 2 changes nothing on a phone today; `look.venueProbeTiers` 2 has the
+    same path. Not chased here. Ships 1.
+- `art.courtVarnish` **1, new** (`COURT_VARNISH`): a clear coat on the court (`PBRMaterial.clearCoat`, intensity **0.5**, roughness **0.08**,
+  new look numbers) — the floor's planar mirror of the players (desktop, `GlossyFloor`) gets a sharp lacquer layer over it, and the sun
+  and the lamps catch as hard highlights. `assumption:` "the wood floor" is the indoor arena's (phase 6, an owner call): none of the five
+  hoops courts is wood today, so the varnish goes on the court each place has (a sealed acrylic court is clear-coated too). 2 = phones
+  (the layer over the gradient; 0 draws, a shader cost on the court's pixels that SwiftShader cannot time). Ships 1.
+- `art.glassBackboard` **1, new** (`GLASS_BACKBOARD`; `visual/glassBackboard.ts`): the scanned hoop's painted board turns to glass with no
+  new art. A material plugin on the scan leaves out the board's inside (a box in the scan's own units, measured on `hoop.glb`: the slab
+  spans x ±1.084, y 2.678–3.95, z 0.06–0.14; the ring's back at z 0.15 is never cut), keeping the scan's outer 6 cm as the frame, the rim's
+  plate, and painted lines drawn in the shader (a 4.8 cm border and the 57 × 43.5 cm shooter's square, its bottom line on the ring's
+  height, so the rim keeps a white line behind its back half; paint albedo 0.95 plus a 0.16 lift, new look numbers). Desktop and TV: a
+  glass pane per hoop where the slab was, the Physics Arena's glass value for value (16 % of the light, roughness 0.04, `#d8f3ff`;
+  `PANE_GLASS`, held equal to `arenaCourt.GLASS` by a test), reflecting the venue capture: +1 draw per hoop, no shadow. Phones (2): no
+  pane, no mesh, no draw — a screen-door (3 pixels in 16 keep a glass tint, a 4×4 ordered dither). The board still throws its solid
+  shadow (the shadow map draws the scan with its own depth shader): a finding, left.
+- `art.crowdReactions` **1, new** (`visual/crowd/crowdLife.ts` `CROWD_REACTIONS_ON`): the crowds already there react to the play.
+  - Eight reactions (was four): `make` (applause in place, two claps), `dunk` (out of the seats, arms up twice, back down), `block` (up
+    fast, hands to the head — the "ohh"), `buzzer` (the whole crowd up at once, no ripple, three cheers), beside cheer, groan, stand and
+    finish (unchanged). All from the ten baked clips (`crowdReact.ts`; the phone's cards follow the same director). Start: the first fans
+    0.01–0.03 s after the call, a ripple of 0–0.25 s (`FAST_START`; new timing numbers).
+  - Who hears: the Dunk's and 3-Point's stands (the meter's reports now name the play: posterize / highlight_dunk → dunk, block → block,
+    big_make → make; every other sport's stands hear the meter exactly as before) and the Venice boardwalk rail on all four hoops modes
+    (it heard nothing: "scenery"). The plays come from the mic's calls (`ModeMic.say`: 'game.make', 'game.three', 'game.dunk',
+    'game.poster', 'game.block', 'three.make', 'three.buzzer', 'dunk.make', 'game.win' …), the same calls that start the commentary —
+    no mode file changed. The rail cheers longer for a bigger play (make 0.35 … dunk / buzzer 1 of `Onlookers.cheer`).
+  - Limit (art phase 6): the crowd bodies' arms are not skinned for clapping (`docs/ART-PROMPTS.md` §5b), so a "clap" is the bodies'
+    spine and legs; the clips' names are the vocabulary the new bodies will fill.
+
+**The same-frame A/B** (`scripts/probes/art-courts/court-shots.mjs`: the hoops-gap dev rig, the game's own camera 8–10 s into play, the
+loop stopped; one frozen frame rendered with every part on, off, on again, and each part off alone; a development build's
+`window.__FEL_ART_COURTS__` switches the parts at runtime; desktop 1280 × 720, phone 390 × 844 at DPR 3). On-again equals on in every
+frame; each part off alone shows what it moves. **The rim's visibility** (32 points round each ring projected; the most orange pixel
+within ±3 px against the median of the pixels 5–9 px above it; RGB colour distance / luma difference, higher = the rim stands out more;
+control `--selftest`):
+
+| Court, view (desktop) | knobs off (as before) | shipped (on) | what moved it |
+|---|---|---|---|
+| 1v1, play camera | 149.9 / 61.9 | 147.3 / 74.5 | the glass only (light and varnish off alone: identical to on) |
+| 1v1, 5.5 m in front of the rim | 109.1 / 25.8 | 94.2 / 31.8 | the glass |
+| 3-Point, play camera (final build) | 195.3 / 62.2 | 207.9 / 113.2 | the glass only |
+| 3-Point, close | 113.7 / 24.6 | 120.4 / 54.0 | the glass |
+| 3-Point, play camera (first run, an earlier moment) | 171.1 / 43.2 | 140.7 / 74.2 | the glass only |
+| 3v3, play camera (first build: the hoop still lit) | 161.7 / 57.3 | 147.0 / 66.1 | — |
+| Dunk, play camera (the far hoop, a few pixels) | 142.1 / 19.5 | 120.4 / 61.7 | — |
+
+**Flag (the rim rule):** the glass raises the rim's LUMINANCE contrast in every frame measured (+20 % to +216 %) and moves its colour
+distance both ways (−15 % to +6 %): behind the rim's back half there is now the bright sky or the shops through the glass instead of the
+board's dark slate, so the orange loses its blue backdrop and gains a light one. `assumption:` a thin line at distance reads by its
+luminance edge more than by its hue, so the rim reads as well or better; the owner's eye is the judge, and `art.glassBackboard` 0 puts
+the painted board back. A denser pane does not help the colour (alpha 0.3 / 0.45 in the same frames: 1v1 146.4 / 144.7, 3-Point 207.9 /
+207.5 against 147.3 / 207.9 at the shipped 0.16): the pane is pale. The first cut also lit the hoop and swapped its reflection; both
+took orange out of the rim itself (3v3 `rimOrange` 181.5 → 170.9) and came out before shipping (now 176.1 → 172.8 on the 1v1, 200.1 →
+197.3 on 3-Point: the pane's light behind the ring's thin pixels).
+
+**The phone rows** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, SEED 7, RASTER 4, 6 game s, THROTTLE 4,
+`?perf=off`, upright and sideways, `CHECK=1`; one run a side; worst frame). "Before" = every art knob at 0; "options at 2" = light,
+varnish and glass all at 2 (the phone options) and the reactions on. **As shipped (1) no art-courts knob reaches the phone tier but the
+crowd reactions, which draw nothing new, so the shipped phone rows are the "before" column.**
+
+| Row (budget draws / meshes / MB / particles) | before: draws / meshes / MB / particles, upright · sideways | options at 2 |
+|---|---|---|
+| `onevone` (202 / 83 / 256 / 12) | 96 / 46 / 130 / 0 · 106 / 56 / 130 / 0 | 96 / 46 / 130 / 0 · 107 / 57 / 130 / 0 |
+| `threevthree` (208 / 98 / 174 / 12) | 185 / 76 / 166 / 0 · 186 / 71 / 166 / 0 | 186 / 71 / 166 / 0 · 186 / 71 / 166 / 0 |
+| `dunk` (173 / 81 / 220 / 12) | 82 / 57 / 201 / **13** · 134 / 76 / 201 / 12 | 82 / 57 / 201 / **14** · 134 / 76 / 201 / 13 |
+| `threepoint` (264 / 103 / 173 / 0) | 153 / 73 / 160 / 0 · 243 / 103 / 160 / 0 (the row's own measured 243 / 103) | 147 / 67 / 160 / 0 · 237 / 97 / 160 / 0 |
+
+Every draw, mesh and texture figure is inside its row both ways; the ±1 draws and meshes (and 3-Point's −6, the same 147 / 153 split trim-threepoint saw between its runs) are run-to-run (the phone options add no mesh
+and no draw by construction: the glass is a screen-door in the scan's own shader, the varnish a shader layer, the capture never runs on
+the phone rig). **Finding, not this lane's:** the Dunk's live particles read 13 upright with every art knob at 0, over the row's 12
+(`CHECK ✗ dunk.particles 13 > budget 12`), and 14 with the options on (no art-courts code makes a particle; run-to-run). Lane
+phase1-close holds the Dunk's particles. `mobileBudget.json` is not changed.
+
+Pictures (lane scratch `art-courts/evidence/`): `<court>-desktop-court|hoop-before-after*.jpg` (left off, right on; the `-final` pair is
+the shipped build), `<court>-phone-court|hoop-before-after.jpg` (the options at 2), the crowd strip `dunk-desktop-strip-sheet.jpg`,
+`dunk-desktop-strip-stands-zoom.jpg`, `dunk-phone-strip-sheet.jpg`.
+
+## phase1-close, 2026-12-04 (Phase 1 of docs/PLAN-FINISH-10PHASE.md, "Basketball: smooth on phones": the particles lane phase1-finish left open; no visible change)
+
+Group "Hoops · phone budget". Who puts the live particles in 3-Point's and the Dunk's worst frames on the phone rig, measured with
+`scripts/probes/phase1-close/particles.mts` JOB=census (the sweep's page, profile, clock and pad; every frame, each live system's name,
+count and emitter): 11 runs on the merged release 22a0d241 (the Dunk's sixth was cut by its job's timeout).
+
+- **The Dunk (12, 14, 13 upright; 12, 12 sideways, against the row's 12; the phone ceiling is 8).** Every frame over the ball trail's 4
+  was the preload's **shader-warm bursts**: dust, net, sparks and confetti, fired one a frame at (0, −60, 0), 60 m under the court, only
+  to compile their shaders (`DunkMode.preloadContestSet`, RUNUP-STALL-2). They lived their whole life (up to 1.4 s), unseen, and took the
+  phone ceiling's room. A leftover, not an effect anyone sees.
+  - `perf.dunkWarmClear` **1** (`modes/dunkContestDefer.ts` `PRELOAD_WARM_CLEAR`, new; 0 = as before): for the preload's span an
+    after-render observer clears each warm burst at the end of the frame that drew it (`EffectsKit.clearWarmBursts` / `clearWarmBurst`:
+    stop and reset; a pooled system is idle on its next update). Its shader is compiled by then. The preload's pinned loop line is unchanged.
+  - **Same-frame proof** (`particles.mts` JOB=shot SEL=warm on the knob at 0: the frozen frame rendered with the warm bursts drawn and left
+    out in one task, the render loop stopped and the per-render hooks held): **0 px changed in 4 of 4 frames where they were live**, upright
+    780 × 1688 and sideways 1688 × 780 at 0.32 s and 0.57 s (A/A, left-out A/A and drawn-again controls 0; at 1.0 s none were live). They cost
+    2–4 draws in those frames. Pictures: lane scratch `phase1-close/evidence/dunk-*-warm-sbs.jpg`.
+  - After (`_perf-sweep.mts`, 3 runs a side): **4 live particles** (the trail) in every run. Side effect: in the preload's ~1.5 s a real
+    burst finds the room the warm particles held, so it can come out at the size it always asked for.
+- **3-Point (0 in all 6 census runs; 18 in one of phase1-finish's).** Nothing is wrong: the 18 is **the net splash on a make**
+  (`ThreePointMode`, "THE NET ANSWERS", `EffectsKit.burst(RIM, 'net')`, 18 particles), whenever a make lands inside the 6-second window.
+  A 40-second census found it at 7.43 s, then **the hot hand's ball trail** (19 live, from 9.17 s). Both are effects players are meant
+  to see: on the frozen sideways frame the splash is **1,513 px** (up to 87/255) and the trail 290 px (`evidence/threepoint-landscape-*`,
+  the rim ×2 in `threepoint-landscape-7.45s-net-splash-zoom.jpg`). A perfect or money make adds 20 sparks. The row's 0 was measured in windows
+  with no make. Nothing can be capped here with 0 px changed, and the limit is not raised by this lane: an owner choice (OWNER-DECISIONS,
+  2026-12-04 phase 1 close).
+
+**The four rows, 3 runs upright and 3 sideways** (`run.sh sweep`, as shipped, SEED 7, RASTER 4, 6 game s, `?perf=off`; per metric the
+three runs, upright | sideways):
+
+| Row | Draws | Active meshes | Bodies | Texture MB | Particles |
+|---|---|---|---|---|---|
+| onevone | 96 / 86 / 86 \| 106 / 107 / 97 | 46 / 44 / 44 \| 56 / 57 / 51 | 4 | 130 | 0 |
+| threevthree | 185 / 185 / 186 \| 206 / 206 / 206 | 76 / 76 / 71 \| 84 / 84 / 84 | 8 | 166 | 0 |
+| dunk | 82 ×3 \| 131 ×3 | 57 ×3 \| 76 ×3 | 7 | 201 | 4 ×3 \| 4 ×3 |
+| threepoint | 153 ×3 \| 243 ×3 | 73 ×3 \| 103 ×3 | 8 | 160 | 18 / 18 / 18 \| 0 / 0 / 18 |
+
+Written to `mobileBudget.json` (measured only, no budget moved): onevone particles 10 → 0; threevthree 207 → 206 draws, 91 → 84 meshes,
+145 → 166 MB, 10 → 0 particles; dunk 67 → 76 meshes, 183 → 201 MB, 10 → 4 particles. Not written: threepoint particles 18 (over its 0),
+and onevone 107 draws / 57 meshes / 130 MB and dunk 131 draws, which are now so far under their budgets that the table's own rule
+(a budget is at most the measurement × 1.2 plus slack) would fail. Those keep their older readings until the owner chooses.
+
+**The Dunk's scene guard.** `scripts/hoops-phone-budget-tests.ts` `SCENES.dunk`: the player's kit body and the rival dunker modelled
+(the cast's costliest), the five rail onlookers' textures (the rail, one file each), the Dunk's own Venice (court `'dunk'`: its crowd
+cards, rail and full-size maps kept), and the base measured above (74 draws, 63 meshes, 46 MB over the ledger). Held to its row like the
+other three (131 / 173 draws, 76 / 81 meshes, 201 / 220 MB), with its own controls: every phone rule "as before" reads 98 meshes (over
+81), and the body merge alone off reads over 81 too. Mutation-checked: +24 MB of venue textures fails it (225 > 220); a blinded control
+fails it. A second inked rival in frame still fits (81 of 81 meshes): the row's 20 % headroom, the same for every hoops row. The scene
+census behind the model (`hoops-p08/scene-census.mts`, now with `PROFILE=landscape`): the sideways worst frame draws the player, the rival
+and two un-inked onlookers (one draw a part, no shadow).
+
+**On the merged release** (lane/finish-release at ee8f3662, after art-p1 and art-pipeline merged into this lane: the phone eyes, the head's
+ink off, the headband; one run per mode and orientation, each its own short gate hold): onevone 84 / 44 upright and 95 / 51 sideways;
+threevthree 184 / 71 sideways; dunk 129 / 76 / 7 / 201 MB / 4 particles sideways; threepoint 151 / 73 upright (0 particles in that run) and
+241 / 103 sideways (draws / active meshes). Every number is at or below the 3-run worst above, so the rows' values hold as an upper bound.
+1v1 and 3v3 got cheaper with art-p1 (the head's ink is off), which widens card item 2: at these readings 3v3's active-mesh budget (98) is
+also looser than the table's rule allows (71 × 1.2 + 10 = 96).
+
+## ai-defender, 2026-12-04 (owner 2026-12-04 "Start the next jobs"; the card's "1v1: a rival who actually defends" → "Build it now"; docs/CONSOLE-1V1-AUDIT.md top-12 #10, HOOPS-GOAL-GAP #1, #3, #6; group "Hoops · AI defender")
+
+The bar: **"The next deploy basketball wise should compete against 2k."** (a feel benchmark only; nothing copied). cam-impact proved the
+rival's timing knobs (`hoops.aiTiming*Ms`) have no path to the stops on the player's possessions: what was missing was defender behaviour.
+Every switch below is new, its 0 the rival before, and none of the tuned numbers moved (`hoops.aiBlockJumpChance` 0.45, the AI's run
+3.6 m/s, its sprint ×1.2, the reaction lens 420 / 220 / 120 ms, the bump strip, the contest model, the block geometry are all as they were).
+**ROOKIE plays the rival before in all of it** (`hoops.aiRecoverRookie` 0: see the measurement). 1v1 only: the 3v3 never sets a brain's
+`recovery`, never leans a Blocker and has no habit book (`aiDefender.test.ts` scans it).
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.aiRecoverOn` | **1** | A beaten man (the handler nearer the rim than he is) runs a recovery path on his own legs: the first spot on your line to the rim he can still reach before you (the cut-off: back in front, the contest at the rim), else beside your hip on his side where you will be `aiRecoverLeadSec` from now (the trail: the chase-down). 0 = he ran to a fixed point 60 % of the way to the rim. |
+| `hoops.aiRecoverBurstX` | **1.3** | His top × this while he recovers (4.32 → 5.6 m/s; your turbo is 6.4). The AiMover's accel / brake limits still hold: no teleport. |
+| `hoops.aiRecoverLeadSec` | **0.35 s** | How far ahead of you the trail aims. |
+| `hoops.aiRecoverRookie` | **0** | ROOKIE gets the whole group too (1). Measured at 1, ROOKIE out-defended ELITE: 3.3 stops in 10, 5 blocks in 22. |
+| `hoops.aiChaseJumpOn` | **1** | A man stunned or floored at your gather keeps reading the shot (he never did); the first frame he is back and in reach he gets his read, and on a FINISH with ≥ `aiChaseMinLeadSec` left before its release that read can be a block jump timed to the release (the chase-down; his choice to jump is the gather's own `hoops.aiBlockJumpChance`). A jumper is never chased down. |
+| `hoops.aiChaseMinLeadSec` | **0.12 s** | Later than this, he only gets a hand up. |
+| `hoops.aiBlockLeanM` | **0.25 m** | His block jump at your release carries his shoulder toward the ball by up to this (a blocker jumps at the ball). Read only at your jumper / finish release (the dunk swats keep a straight jump). The block is still hoops/blocks' hand on the ball: a well-timed straight jump missed by 0.15–0.48 m from the bodies' 1.1 m standoff. |
+| `hoops.aiCutoffLeadSec` | **0.2 s** | On a moving handler the on-ball anchor leads your seen velocity by this (≤ 1.2 m), so he gets in front of a drive instead of chasing its corner. |
+| `hoops.aiHabitReadOn` | **1** | The side of your last moves is kept (`side:left` / `side:right`: the same flick throws a hesi, an in-and-out or a between-the-legs by the ball hand). A move to your favourite side is read at `Difficulty.tendencyLean`'s strength (PRO adaptRate 0.35, ELITE 0.75 × how far over half of your last 6 it is): he is set for it and slides with the ball (a shade) instead of biting or being beaten. A man off balance reads nothing. |
+
+### Measured, before → after (the hoops-gap rig; base `caf2490b` vs the lane; PRO unless named)
+
+The rig: the esbuild dev bundle, SwiftShader, the deterministic 1/60 s clock, upright 195 × 422, `NODRAW`; my possessions only
+(`POSS_SIDES=off`, 12 a seed), the rig's bot on the ball (random flicks, a shot at 2–6 s or inside 1.7 m, turbo on a third of them). Table:
+`scripts/probes/ai-defender/defense-table.mjs` (`--selftest`; cam-impact/stops.mjs's stop and contest counts, copied verbatim, plus the
+points and the recovery reads). A stop = his strip or his block (cam-impact's definition); charges are counted beside it.
+
+| Read | Before (base) | After (lane, final build) | Bar |
+|---|---|---|---|
+| **PRO, 5 seeds (7, 11, 13, 17, 23)** | 56 possessions | 57 possessions | |
+| Stops per 10 of my possessions (strips + blocks) | **0.89** (5 strips) | **1.40** (4 strips, 4 blocks); pooled over the lane's three PRO runs (173 possessions): **1.62** | 1–4 |
+| His blocks / my releases | **0 / 56** | **4 / 49** (173-possession pool: 12 / 143) | up from cam-impact's 1 / 36 |
+| Releases WIDE OPEN (contest 0.00) after a move beat him / releases after a beat | **11 / 22** | **5 / 22** (pool: 14 / 68) | down (the audit's 7 / 11) |
+| My points per possession (the first shot; free throws not counted) | **1.00** | **0.84** (pool 0.82) | the player still scores |
+| Charges drawn | 2 | 2 | |
+| Recovery paths run (cut-off / trail) · chase-down jumps · habit reads | 0 · 0 · 0 | 18 / 37 · 4 · 3 | |
+| **ELITE, seeds 7, 11** | 24 possessions | 24 | |
+| Stops per 10 · blocks / releases · open after a beat · points per possession | 1.25 · 1 / 23 · 4 / 10 · 0.75 | 1.67 · 2 / 20 · 2 / 10 · 0.92 | |
+| **ROOKIE, seeds 7, 11** (the group is off at ROOKIE) | 0.91 · 1 / 22 · 4 / 11 · 1.09 | 0.43 · 0 / 22 · 4 / 12 · 1.13 (seed 11 log-identical to the base; seed 7 run-to-run variance) | as before |
+| ROOKIE with the group ON (why it ships off) | — | 3.33 · 5 / 22 · 3 / 9 · 0.83 | |
+| **The habit** (a bot that only flicks left, seed 7) | ELITE: 4 ankle breaks in 17 moves, no read | ELITE: 3 reads (`side:left`, lean 0.75) from his 4th move on, no ankle break after them; PRO: 0 reads in 15 moves on this sample (at most 35 %) | a repeat is read |
+
+(For reference, cam-impact measured 0.79 stops per 10 and 1 block in 36 on its own build `1c4f17dd`, four seeds, 38 possessions.)
+
+The final build is the lane after merging `origin/lane/finish-release` at `ee8f3662` (art-p1's players and the CI timeout; no gameplay
+file); the base bundle is `caf2490b`. Read with care: the rig is no longer frame-identical between two runs of the SAME bundle (two base 3v3 runs of seed 7 split at frame 8, on
+the order of the crowd's first lines), so a seed's run is one sample, not a replay; the pooled rows are what to read.
+
+- **3v3**: no 3v3 code reads any of it (scan test). The rig cannot show frame identity any more (base vs base differs as much as base vs
+  lane), so the check is the code path plus the three 3v3 runs' shape (8 possessions each, the same kinds of plays).
+- **The player's own move set, unchanged**: move-feel's jog / sprint / cut / reverse with the rival stood off (`QS=dummy=1`), base vs lane:
+  every number identical (start 3 frames, 90 % pace 233 / 317 / 217 / 217 ms, stops 100 ms / 0.13 m and 150 ms / 0.29 m, slide and pops the
+  same). The `input` tests (live rival): every press still answers in 1 frame (meter, body, the 8 flicks standing and jogging 8 / 8 at 17 ms);
+  the run-up pace reads move with where the rival now stands.
+- Pictures (not committed): `scratchpad/ai-defender/chase-down-strip.jpg` (a shook rival recovers from 2.2 m back to a hand up at 1.1 m,
+  contest 0.77), `contact-block-strip.jpg` (after SHOOK HIM, his chase-down jump meets a layup: `geo HIT gap 0.00`; the probe forced his
+  choice to jump with the dev seam `luck(0.3)`, the hit is geometry).
+- Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
+  the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.

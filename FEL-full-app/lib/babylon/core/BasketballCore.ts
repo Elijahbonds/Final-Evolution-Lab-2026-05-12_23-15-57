@@ -35,6 +35,7 @@ import { BallSideShade } from './BallSideShade';   // hoops-defense-fx (owner 20
 import { aiPokes } from './ReachTell';   // lane/hoops-def-tell (#273 T-A): the poke is a per-second rate aimed at the led ball
 import { gatherCloseoutOn, gatherCloseoutM } from '../hoops/rulebook';   // hoops-p09: the closeout on a jump-shot gather
 import { cushionLever } from '../hoops/pressure';   // hoops-p02 (1v1/3v3 phase 2): the on-ball man's cushion on a moving handler
+import { recoveryPoint, cutoffAnchor, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival's recovery path and cut-off lead (null in every other brain)
 import { pnrCoverageOn, coverageFor, onBallScreener, markIsScreening, showSpot, rollerToTag, PNR_SHOW_SEC, PNR_UNDER_LEVER, PNR_DROP_LEVER, PNR_TAG_LEVER, PNR_SPOT_DEAD_M, pnrFightFullOn, type PnrCoverage } from '../hoops/pnrCoverage';   // hoops-gap: the pick-and-roll coverage
 import { screenerRollOn, rollRead, SLIP_MIN_SEC, rollScoreOn, ghostRead, freeBlock } from '../hoops/screenerRoll';   // hoops-gap: the roll man reads his own man
 
@@ -839,6 +840,11 @@ export class DefenderBrain implements AIBehavior {
   closeOnGather = false;
   /** The objective the job faces (the handler, the boxed man, the ball). */
   objective: Vector3 | null = null;
+  /** lane/ai-defender: the 1v1 rival's recovery path and cut-off lead (hoops/aiDefender), set by OneVOneMode each frame. null (every
+   *  3v3 brain, and the 1v1 rival with its knobs off) = today's brain exactly. */
+  recovery: DefenderRecovery | null = null;
+  /** lane/ai-defender: the recovery path this frame ('cutoff' / 'trail'; null when not recovering on it), for the mode's probes. */
+  recoveryKind: 'cutoff' | 'trail' | null = null;
   boxOut(mark: Vector3 | null): void { this.boxTarget = mark ? mark.clone() : null; }
   get boxing(): boolean { return this.boxTarget !== null; }
   /** The ball is LOOSE on the floor — go and get it. Outranks the seal, because a seal you hold while
@@ -946,6 +952,13 @@ export class DefenderBrain implements AIBehavior {
     this.closingOut = closingOut;
     const lever = beaten ? 0.6 : press ? 0.12 : onBall ? 0.35 + Math.min(1, handlerSpeed / 6) * 0.25 : 0.30;
     let denyPoint = Vector3.Lerp(anchor, hoop, lever);
+    this.recoveryKind = null;
+    // lane/ai-defender: THE RECOVERY PATH — beaten, he sprints to the spot on the handler's line he can still beat him to (the cut-off,
+    // the contest at the rim), else beside him where he is going (the trail, the chase-down); hoops/aiDefender.recoveryPoint
+    if (beaten && handlerPos && this.recovery?.recover) {
+      const rp = recoveryPoint(self, handlerPos, { x: hvx, z: hvz }, hoop, this.recovery.leadSec, this.recovery.sprintMps);
+      denyPoint = new Vector3(rp.x, 0, rp.z); this.recoveryKind = rp.kind;
+    }
     // THE CLOSE-OUT FINISHES AT ARM'S LENGTH (Phase 10). Against a STANDING handler the deny point sat a third of the way
     // to the hoop — 2 m off a shooter at the arc — so a catch-and-shoot held for 1.2 s was released at contest 0.1
     // (measured: 1v1 mean 0.31, 3v3 0.12; contestLevel is 1 - d/2.2). 2K's on-ball man is at arm's length on a set
@@ -954,7 +967,12 @@ export class DefenderBrain implements AIBehavior {
     if (onBall && !beaten && !press && handlerSpeed < 0.9) {
       const armLever = DefenderBrain.ARMS_LENGTH / Math.max(0.5, Vector3.Distance(anchor, hoop));
       if (lever > armLever) denyPoint = Vector3.Lerp(anchor, hoop, armLever);
-    } else if (onBall && !beaten && !press) denyPoint = Vector3.Lerp(anchor, hoop, cushionLever(lever, distXZ(anchor, hoop), handlerSpeed));   // hoops-p02: on a MOVING handler, at most a cushion off him (hoops/pressure)
+    } else if (onBall && !beaten && !press) {
+      // lane/ai-defender: CUT-OFF ANGLES — on a moving handler the anchor leads where he is going (0 = today's anchor)
+      const lead = this.recovery?.cutoffLeadSec ?? 0;
+      const a = lead > 0 ? (() => { const c = cutoffAnchor(anchor, { x: hvx, z: hvz }, lead); return new Vector3(c.x, anchor.y, c.z); })() : anchor;
+      denyPoint = Vector3.Lerp(a, hoop, cushionLever(lever, distXZ(a, hoop), handlerSpeed));   // hoops-p02: on a MOVING handler, at most a cushion off him (hoops/pressure)
+    }
     // hoops-p09: THE CLOSEOUT ON THE GATHER — a shooter rising for a jumper is stepped up on, the chest square, the hand coming up (the
     // mode's aiContestLoad); the pull-up three off his arm's-length spot was the one look that beat every tier (HOOPS-AAA-GAP-PLAY §3.6)
     let gatherClose = false;

@@ -22,6 +22,8 @@ const TAG = process.env.TAG ?? 'run';
 const SECONDS = Number(process.env.SECONDS ?? 6);
 const SEED = Number(process.env.SEED ?? 7);
 const RASTER = Number(process.env.RASTER ?? 4);
+// phase1-close (2026-12-04): PROFILE=landscape draws the phone on its side (844×390), as the rows' sideways runs; default upright as before
+const VIEWPORT = process.env.PROFILE === 'landscape' ? { width: 844, height: 390 } : { width: 390, height: 844 };
 // FEEL='{"knob.id": value}': play on those feel-panel values (the bare bundle's ?feel=, scripts/probes/hoops-gap/entry.mjs) — one build, several variants
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -94,7 +96,7 @@ const CENSUS = `(async () => {
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE ?? chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 for (const mode of MODES) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const ctx = await b.newContext({ viewport: VIEWPORT, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await ctx.addInitScript({ content: INIT });
   const p = await ctx.newPage();
   const ev = <T,>(fn: string | (() => T)): Promise<T> => Promise.race([p.evaluate(fn as never) as Promise<T>, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('evaluate timed out')), 300000))]);
@@ -115,7 +117,7 @@ for (const mode of MODES) {
     await ev(`(() => { const bus = window.__bus; const t0 = performance.now(); let a = false; window.__FEL_DEV__.scene.onBeforeRenderObservable.add(() => { const g = (performance.now() - t0) / 1000; bus.emit({ t: 'stick', side: 'L', x: Math.sin(g * 0.7) * 0.8, y: -0.6 + Math.cos(g * 0.5) * 0.3 }); const on = (g % 1.5) < 0.12; if (on !== a) { a = on; bus.emit({ t: 'button', btn: 'A', pressed: on }); } }); window.__T0 = t0; })()`);
     for (;;) { const g = await ev<number>(`(performance.now() - window.__T0) / 1000`); if (g >= SECONDS || Date.now() - t0 > 900000) break; await p.waitForTimeout(500); }
     const c = await ev<Record<string, unknown>>(CENSUS);
-    fs.writeFileSync(path.join(OUT, `census-${TAG}-${mode}.json`), JSON.stringify(c));
+    fs.writeFileSync(path.join(OUT, `census-${TAG}-${mode}${process.env.PROFILE === 'landscape' ? '-landscape' : ''}.json`), JSON.stringify(c));
     console.log(`[census] ${TAG} ${mode}: worst frame ${c.frameDraws} draws (shadow ${c.shadowDraws}; p50 ${c.drawsP50} over ${c.frames} frames), ${c.activeMeshes} active meshes, ${(c.texMb as number).toFixed(0)} MB textures, ${c.materials} materials (${Math.round((Date.now() - t0) / 1000)} s)`);
   } catch (e) {
     console.log(`[census] ${TAG} ${mode}: FAILED ${(e as Error).message}`);

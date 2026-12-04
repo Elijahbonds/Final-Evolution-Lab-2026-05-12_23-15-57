@@ -3039,6 +3039,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_SET_BATCH',
     hint: '3-Point only, the phone tier. The set pieces that stand twice in the sideways view, alike in shape and look (the two lamp posts and their heads, the two boats\' hulls and masts), draw as one batch each: the same matrices, the same shader, the same pixels, one active mesh where there were two. The sails differ and stay apart. 0 = as before.',
   },
+  {
+    id: 'perf.dunkWarmClear', label: 'Dunk: the shader-warm bursts under the court cleared once drawn (1) / left to live out their life (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/dunkContestDefer.ts PRELOAD_WARM_CLEAR',
+    hint: 'The Dunk\'s preload fires one burst of each kind (dust, net, sparks, confetti) 60 m under the court so their shaders compile before play. Once a burst has been drawn its shader is in, so its particles are cleared the next frame. Left alone they lived out their life out of sight (up to 1.4 s) and were the Dunk\'s worst particle frame on a phone (12–14 live against the row\'s 12; the phone ceiling is 8). Every pixel on screen is the same (measured in the same frame). 0 = as before.',
+  },
   // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
   {
     id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',
@@ -3199,6 +3204,73 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.hoopsShaderWarm', label: '1v1 load: compile the court shaders before play (1) / on first sight (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/hoops/shaderWarm.ts HOOPS_SHADER_WARM',
     hint: 'The 1v1 compiled about nine shaders after play began (the bodies, their kit, the props first coming into view), each a hitch on its first frame. On: the load asks every mesh that will draw for its shader and waits (at most 2.5 s) until they are ready. A shader not ready by then compiles on first sight, as before. 0 = as before.',
+  },  // ── lane/ai-defender (owner 2026-12-04 "Start the next jobs"; the card's "1v1: a rival who actually defends", "Build it now"): the 1v1
+  // rival on the player's possessions — every switch's 0 is the rival before, exactly (hoops/aiDefender) ──
+  {
+    id: 'hoops.aiRecoverOn', label: '1v1 rival: a beaten man sprints back and contests (1) / jogs to a spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_ON',
+    hint: 'Beaten on a drive, he runs a real recovery path on his own legs: back in front of you on your line to the rim if he can still get there first (the contest at the rim), else beside you where you are going (the chase-down). PRO and ELITE. 0 = he ran to a fixed spot and arrived late, every time.',
+  },
+  {
+    id: 'hoops.aiRecoverBurstX', label: '1v1 rival: his sprint while he recovers', def: 1.3, min: 1, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_BURST_X',
+    hint: 'His top speed × this while he is beaten and recovering (1.3: 4.3 → 5.6 m/s; your turbo is 6.4). Only with the recovery on. 1 = his normal sprint.',
+  },
+  {
+    id: 'hoops.aiRecoverLeadSec', label: '1v1 rival: the chase aims this far ahead of you', def: 0.35, min: 0, max: 0.8, step: 0.05, unit: 's', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_LEAD_SEC',
+    hint: 'When he cannot get back in front, he runs at where you will be this long from now, beside your hip on his side. More = he cuts the corner harder.',
+  },
+  {
+    id: 'hoops.aiRecoverRookie', label: '1v1 ROOKIE defends like this too (1) / ROOKIE as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_ROOKIE',
+    hint: 'The audit kept ROOKIE as it was. 1 gives the rookie everything in this group (the recovery, the chase-down, the lean, the cut-off, the habit read). Measured with it on, the rookie stopped 3.3 possessions in 10 and blocked 5 shots in 22: harder than ELITE.',
+  },
+  {
+    id: 'hoops.aiChaseJumpOn', label: '1v1 rival: reads your shot late and chases down layups (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_CHASE_JUMP_ON',
+    hint: 'A man you shook keeps reading your shot: the moment he is back on his feet and in reach he gets his hand up, and on a layup with time left he can jump at it from behind. His hand still has to meet the ball. 0 = a man stunned at your gather never read the shot again.',
+  },
+  {
+    id: 'hoops.aiChaseMinLeadSec', label: '1v1 rival: a chase-down needs this long before your release', def: 0.12, min: 0, max: 0.4, step: 0.01, unit: 's', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_CHASE_MIN_LEAD_SEC',
+    hint: 'Later than this before you let go, he cannot get off the floor in time, so he only puts a hand up. Less = more chase-downs.',
+  },
+  {
+    id: 'hoops.aiBlockLeanM', label: '1v1 rival: his block jump leans toward the ball', def: 0.25, min: 0, max: 0.5, step: 0.05, unit: 'm', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_BLOCK_LEAN_M',
+    hint: 'A shot-blocker jumps at the ball, not straight up: his shoulder carries this far toward your release. The block is still his hand on the ball. 0 = straight up (a well-timed jump missed by 0.15 to 0.5 m from the bodies\' standoff).',
+  },
+  {
+    id: 'hoops.aiCutoffLeadSec', label: '1v1 rival: he cuts off where your drive is going', def: 0.2, min: 0, max: 0.5, step: 0.05, unit: 's', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_CUTOFF_LEAD_SEC',
+    hint: 'On a moving handler he aims where you will be this long from now (at most 1.2 m ahead), so he gets in front of a drive instead of chasing its corner. 0 = where you are (as before).',
+  },
+  {
+    id: 'hoops.aiHabitReadOn', label: '1v1 rival: reads your favourite move (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_HABIT_READ_ON',
+    hint: 'If one way (left or right) is more than half of your last 6 moves, he starts reading it: set for it, he slides with it instead of biting. ROOKIE never, PRO at most 35 % of the time, ELITE 75 %. Mix it up and he reads nothing.',
+  },
+  // ── art plan phase 5, courts in-engine (lane/art-courts, 2026-12-04; owner: "The models should be console grade"; docs/PLAN-ART-10PHASE.md) ──
+  {
+    id: 'art.courtLight', label: 'Hoops courts: the light of the place on the ball, rim, glass and court — off (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/artCourts.ts COURT_LIGHT',
+    hint: 'On the four hoops courts. 1: one picture of the place, taken at load, is what the ball, the rim, the glass and the sealed court reflect (it was a made-up sky gradient below the TV tier), and a rim light in the place\'s own key colour gives the ball and the hoop a bright edge (desktop and TV). 2: phones get the picture too, at 128 px (one capture at load, nothing per frame). 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'art.courtVarnish', label: 'Hoops courts: a clear-coat varnish on the court — off (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/artCourts.ts COURT_VARNISH',
+    hint: 'A sealed court\'s second, sharp reflection layer over the paint: the players\' reflection at their feet reads crisper (desktop\'s floor mirror), and the sun and the lamps catch as hard highlights. No hoops court is wood today; the varnish goes on the court each place has. 2 = phones too (no mirror there: the layer reflects the venue picture). 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'art.glassBackboard', label: 'Hoops courts: a glass backboard — the painted board (0) / glass on desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/scene/artCourts.ts GLASS_BACKBOARD',
+    hint: 'The scanned hoop\'s board turns to see-through glass with a white border and the shooter\'s square painted on it (the Physics Arena\'s glass), reflecting the venue. The rim, its plate and the net stay as they are; the square\'s bottom line sits behind the rim. 2: phones too, as a fine screen-door pattern (no extra mesh or draw). 0 = the painted board as before. Applies on the next game load.',
+  },
+  {
+    id: 'art.crowdReactions', label: 'Hoops crowds react to makes, dunks, blocks and buzzers (1) / a cheer or a groan as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/crowdLife.ts CROWD_REACTIONS_ON',
+    hint: 'The crowds already there (the Dunk\'s and 3-Point\'s stands, the Venice boardwalk rail) answer the play the booth calls: applause for a make, out of their seats for a dunk, an "ohh" with hands to the head for a block, everyone up at once for a buzzer. Eight reactions from the existing crowd clips; no new watchers (whether people stand round the 1v1 and 3v3 courts is the owner\'s open question). 0 = as before.',
   },
 ];
 
