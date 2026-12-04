@@ -1101,6 +1101,73 @@ block's "the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then" for 
   Venice's story card button says "Play Open Run"; the Play tab's door keeps its plain label "Story". The Battle Royale's spell scrolls
   say the court word ("Timeout Scroll") but keep their `[PLACEHOLDER]` mark, since "Scroll" is not named.
 
+## owner 2026-12-04: art phase 1 (players in-engine)
+
+Relayed by the coordinator with the lane brief: *"The models should be console grade"* — the bar is faces and skin, hair and cloth motion,
+lighting and materials, living environments; players first; full detail on desktop/TV, auto-scaled for phones; the top commercial basketball
+sim as a look benchmark only. Owner decisions of 2026-12-04 applied here: **the ink outline on faces in the sports modes is OFF on heads,
+behind a switch** (`art.inkHeadOff`; 0 brings it back); Grok's art-agent output is the owner's to ship (no new art arrives in this phase).
+
+Built on `lane/art-p1` (docs/PLAN-ART-10PHASE.md phase 1; the switches and numbers are in docs/FEEL-PANEL.md "art-p1, 2026-12-04"). Six
+switches in the feel panel's "Art · players" group, **five shipped ON** per the owner's direction, each at 0 = the look before:
+- **Skin** (`art.skinScatter`): real subsurface scattering (screen-space, the pre-pass renderer) on desktop and TV; phones keep today's
+  translucency. The sweat and the detail normal are unchanged. **Shipped OFF, against the direction to ship ON — flagged for the owner:**
+  on the test rig the pre-pass cost the desktop its 4× MSAA (stair-stepped brows, hairline and silhouettes) and +32 MB of targets at
+  720p. Built and testable with `?art.skinScatter=1` (FXAA runs while it is on but did not cure the stepped brows on the rig); the owner flips
+  it after a look on a real screen.
+- **Eyes** (`art.eyeLife`, every tier): wet clear-coat, a catch-light, a lid shadow on the eyeball (the "dark slits" of the audit are gone in
+  the close-ups), and eyes that follow the ball (what the head watches), with small glances otherwise.
+- **Hair** (`art.hairFlow`, desktop/TV): an anisotropic highlight across the strands, steered by a generated flow map, on the Creator's
+  hair and the hair cards.
+- **Brows and lashes on the hero** (`art.heroBrows`, desktop/TV): the rivals' brow shape bound to the kit body's face (it follows the face
+  morphs) and upper lashes from the lid margin.
+- **The rival's floating headband** (`art.rivalFit`): fitted as an oval on the head's own skin. **The faceted rival tee is not a normals
+  fix** (its normals measure smooth; the facets are its 720 triangles): left for art phase 2/4.
+- **The ink off the head** in the sports modes (`art.inkHeadOff`); the party modes keep the anime line.
+
+Defaults taken (reversible, flagged): every switch ON but the scatter (above); the skin profile 1.8/0.7/0.4 mm; the eye catch-light, lid-shadow and gaze limits;
+the hair anisotropy and roughness; the brows' fixed near-black brown (not the hair colour); the headband's 7.2 cm under the crown, 7 mm
+off the skin and 1.6 cm thick. Every one is an `assumption:` on the look; the owner's eye is the judge. Phones get the eyes, the ink and
+the headband only; brows, hair flow and scattering are desktop/TV (the phone rows have no room for two more parts per body, and the
+pre-pass is a full-screen cost).
+Phone rows re-measured with the switches on (docs/FEEL-PANEL.md "art-p1"): 1v1, 3v3 and the Dunk unchanged and inside; **3-Point's sideways
+active meshes are over its row (93) with the switches off too** (113 at base 64c4cd3b; 107 with them on) — a finding for the owner, whose
+fix is phase1-finish's 3-Point trim.
+
+## owner 2026-12-04: art phase 2, the pipeline (KTX2, meshoptimizer, auto-LOD)
+
+Chat, relayed by the coordinator (lane/art-pipeline, art plan phase 2, `docs/PLAN-ART-10PHASE.md`). These answer the art plan's owner
+decisions 1 and 2 (the 2026-12-04 art pass block above, "Waiting for the owner" 1 and 2). The owner's approvals, verbatim:
+
+- **KTX2 texture compression: "Yes, add it."** That covers the encoder tooling plus a self-hosted Basis/KTX2 transcoder (decoder) served
+  from our own site. No third-party CDN at runtime.
+- **meshoptimizer: "Yes, make it official."** Declare it as a **devDependency**. It is already present transitively.
+- **Full detail on desktop/TV, auto-scaled for phones.**
+
+What lane/art-pipeline added under them (nothing else in the package files changed):
+- devDependencies, pinned exact: **`meshoptimizer` 1.1.1** (MIT) and **`ktx2-encoder` 0.6.0** (MIT; it bundles the Basis Universal
+  encoder as WASM, Apache-2.0, so no system binary is needed in CI). `package.json` and `package-lock.json` only; `yarn.lock` untouched.
+- The transcoder, self-hosted: `public/loaders/ktx2/` (Babylon's `babylon.ktx2Decoder.js` from `babylonjs-ktx2decoder` 9.23.0 and the
+  transcoder `.wasm` files from `@babylonjs/ktx2decoder` 9.23.0, matching the installed `@babylonjs/core` 9.23.0; licences and sha256
+  checksums in its README; credited on /credits as `babylon-ktx2`). `lib/babylon/core/ktx2Decoder.ts` points Babylon at it. No hosting
+  header or `next.config.js` change.
+- The auto-LOD build `scripts/art/lod-build.mts` (meshoptimizer for the triangles, KTX2 for the maps; `--selftest`), the guard
+  `scripts/art-lod-tests.ts`, the LOD sets of the two kit bodies and the 24 rivals (`<id>.lod1/2/3.glb`), and the phone switch
+  `perf.autoLod`.
+
+Defaults taken by lane/art-pipeline (reversible, flagged; the owner can change any):
+- **`perf.autoLod` ships 0** (the rule given: ON only if every hoops phone row holds or drops). Measured on the phone rig
+  (`scripts/probes/art-pipeline/run.sh`, the rows' own method; one complete run a side so far, worst of upright and sideways), off → on:
+  `onevone` draws 101 → 110, active meshes 53 → 62 (up: why it stays off), texture 130 → 118 MB (90 MB at the GPU's compressed rate);
+  `threevthree` draws 207 → 207, meshes 91 → 91, texture 166 → 138 MB (93 at the GPU rate); `threepoint` texture 160 → 136 MB (94),
+  its sideways and `dunk` not yet complete. The LOD sets, the decoder and the switch are built and tested; turning it on is one knob.
+- **`art.clothSway` ships 0.** The cloth sway the owner chose on 2026-11-13 is built (a vertex-shader sway on the jersey's tail and the
+  shorts' legs, outward only), but how much the cloth moves is the owner's call and the owner sees it first. Its new feel numbers: gain
+  0.0045 s, cap 4 cm, spring ω 12 rad/s and ζ 0.62, the bottom 35 % of each garment.
+- `assumption:` the knob is `perf.autoLod` (the plan wrote `art.bodyLod`); LOD3 swaps triangles only and keeps the body's own materials
+  (the brief's one-atlas LOD3 is not built); only the female kit body as shipped (`v0`) has a LOD set, not the rerig files; every level
+  number (triangle shares, map caps, the 4 % switch) is the art plan's own `assumption:`.
+
 ## 2026-12-04: phase 1 close (lane/phase1-close)
 
 Phase 1 of `docs/PLAN-FINISH-10PHASE.md`, "Basketball: smooth on phones", taken as far as the rig can take it. Coordinator brief, 2026-12-04:

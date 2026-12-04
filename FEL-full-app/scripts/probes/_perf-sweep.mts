@@ -38,6 +38,9 @@ import * as sbNs from '../../lib/babylon/core/skinnedBodies.ts';
 // rig (one transform-node set) are one body, so a player's eyes, body, shoes, shorts and top (each on its own copy of the 22-bone rig)
 // count once. `skeletonBodies` keeps the old reading (visible skeleton objects) beside it, and `bodyGroups` names each body's skeletons.
 const { SKINNED_BODY_GROUPS_JS } = ((sbNs as unknown as { default?: typeof sbNs }).default ?? sbNs);
+// lane/art-pipeline: a compressed (KTX2) map priced at its block format's rate, beside the RGBA8 count (lib/babylon/core/textureBytes.ts)
+import * as tbNs from '../../lib/babylon/core/textureBytes.ts';
+const { TEXTURE_BYTES_JS } = ((tbNs as unknown as { default?: typeof tbNs }).default ?? tbNs);
 
 const PORT = process.env.PORT ?? '3230';
 const OUT = process.env.OUT ?? '/tmp/perf-sweep';
@@ -168,10 +171,10 @@ const SNAPSHOT = `(() => {
   const scene = window.__FEL_DEV__.scene; const engine = scene.getEngine();
   const cache = engine._internalTexturesCache || [];
   const RT = new Set([5, 6, 12, 14]);
-  let texB = 0, rtB = 0;
+  let texB = 0, rtB = 0, texGpuB = 0;   // texB: every map as RGBA8 (the rows' basis until 2026-12-04); texGpuB: a compressed map at its format's rate (textureBytes.ts)
   for (const t of cache) {
     const b = t.width * t.height * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1) * (t.is3D ? Math.max(1, t.depth) : 1);
-    if (RT.has(t.source)) rtB += b; else texB += b;
+    if (RT.has(t.source)) rtB += b; else { texB += b; texGpuB += (${TEXTURE_BYTES_JS})(t); }
   }
   const shadows = [];
   for (const l of scene.lights) {
@@ -190,7 +193,7 @@ const SNAPSHOT = `(() => {
   const w = engine.getRenderWidth(), h = engine.getRenderHeight();
   return {
     tier: scene.metadata && scene.metadata.felTier, backing: w + 'x' + h, backingPx: w * h, hwScale: engine.getHardwareScalingLevel(),
-    texMb: texB / 1048576, rtMb: rtB / 1048576, shadows, postPasses: pps, customRT: scene.customRenderTargets.length,
+    texMb: texB / 1048576, texGpuMb: texGpuB / 1048576, rtMb: rtB / 1048576, shadows, postPasses: pps, customRT: scene.customRenderTargets.length,
     bodies, skeletonBodies, bodyGroups, skeletons: scene.skeletons.length, meshesTotal: scene.meshes.length, materials: scene.materials.length,
     animGroups: scene.animationGroups.filter((g) => g.isPlaying).length,
     beforeRenderObs: scene.onBeforeRenderObservable.observers.length, afterAnimObs: scene.onAfterAnimationsObservable.observers.length,
@@ -332,7 +335,7 @@ for (const mode of MODES) {
     fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
     const n = (k: string, d = 1) => (typeof r[k] === 'number' ? (r[k] as number).toFixed(d) : '-');
     console.log(r.ok
-      ? `${mode.padEnd(17)} ${profile.padEnd(9)} work p50 ${n('workP50')} p95 ${n('workP95')} ms · draws ${n('draws', 0)} (shadow ${n('shadowDraws', 0)}) · meshes ${n('meshes', 0)} · verts ${n('vertsK', 0)}k · bodies ${r.bodies} (skeletons ${r.skeletonBodies}) · parts ${n('partsMax', 0)} · tex ${n('texMb', 0)} MB · heap ${n('heapAfterGcMb', 0)} MB · calib ${n('calibMs')} ms · ${r.backing}`
+      ? `${mode.padEnd(17)} ${profile.padEnd(9)} work p50 ${n('workP50')} p95 ${n('workP95')} ms · draws ${n('draws', 0)} (shadow ${n('shadowDraws', 0)}) · meshes ${n('meshes', 0)} · verts ${n('vertsK', 0)}k · bodies ${r.bodies} (skeletons ${r.skeletonBodies}) · parts ${n('partsMax', 0)} · tex ${n('texMb', 0)} MB (gpu ${n('texGpuMb', 0)}) · heap ${n('heapAfterGcMb', 0)} MB · calib ${n('calibMs')} ms · ${r.backing}`
       : `${mode.padEnd(17)} ${profile.padEnd(9)} FAILED ${r.note}`);
   }
 }

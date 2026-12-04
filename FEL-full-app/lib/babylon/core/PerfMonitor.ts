@@ -18,6 +18,7 @@
 
 import type { AbstractEngine, InternalTexture, Scene } from '@babylonjs/core';
 import { SceneInstrumentation } from '@babylonjs/core';
+import { gpuTextureBytes } from './textureBytes';
 
 // InternalTextureSource: RenderTarget 5, MultiRenderTarget 6, DepthStencil 12, Depth 14 — the pipeline's textures
 // (shadow maps, post-process targets), sized by the quality tier, not by the mode. Literal so this file stays
@@ -160,8 +161,9 @@ export class PerfMonitor {
     if (cache) {
       for (const t of cache) {
         if (RENDER_TARGET_SOURCES.has(t.source)) continue;
-        // 4 bytes/px, ~33% for the mip chain, six faces for a cube, every slice of a 3D texture
-        bytes += t.width * t.height * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1) * (t.is3D ? Math.max(1, t.depth) : 1);
+        // 4 bytes/px (a compressed map, e.g. a KTX2 body map: its block format's rate, textureBytes.ts), ~33% for the mip chain,
+        // six faces for a cube, every slice of a 3D texture
+        bytes += gpuTextureBytes(t);
       }
       return bytes / (1024 * 1024);
     }

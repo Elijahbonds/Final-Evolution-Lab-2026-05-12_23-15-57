@@ -23,7 +23,11 @@ import { snapToGround } from './groundSnap';                // M69: feet-on-cour
 import { PROCEDURAL_CHARACTERS } from '../characters/CharacterProvider';
 import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
-import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
+import { KIT_BODY_URL } from './heroBody';
+import { bodyFileForTier } from './autoLod';
+import { mountAutoLodDistance } from './autoLodDistance';
+import { mountClothSway } from './clothSway';
+import { useSelfHostedKtx2 } from './ktx2Decoder';
 import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, planPlayerBody, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
@@ -44,7 +48,11 @@ import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
 import { mountBodyMerge, type BodyMergeHandle } from './bodyMerge';
+import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';   // art-p1 (2026-12-04): eyes, hair flow, brows
 import type { QualityTier } from '../scene/QualityTier';
+
+// art-pipeline: Babylon's KTX2 decoder from this site, never its CDN (the body LOD files' maps; owner 2026-12-04)
+useSelfHostedKtx2();
 
 // M28 dance: make dance clip ids resolvable and pre-build mirrored variants once.
 Object.assign(CLIP_ALIASES, DANCE_ALIASES);
@@ -219,11 +227,13 @@ async function loadContainer(scene: Scene, url: string): Promise<AssetContainer>
 // (skin 1024², the rest 512²). The files and the one rule live in heroBody.ts (bodyUrlForTier), so the library stage's early
 // fetch asks for the same file; DEFAULT_HERO_URL is SCAN_BODY_URL (heroBody.test holds both spellings).
 function tierOf(scene: Scene): QualityTier { return (scene.metadata?.felTier as QualityTier | undefined) ?? 'desktop'; }
-function heroUrlForTier(url: string, scene: Scene): string { return bodyUrlForTier(url, tierOf(scene)); }
+// lane/art-pipeline (art plan phase 2, `perf.autoLod`): on the phone tier a body with a built LOD set loads its LOD1 (the player) or
+// LOD2 (everyone else) instead (autoLod.ts bodyFileForTier); every other body, tier and the knob off: bodyUrlForTier as before.
+function heroUrlForTier(url: string, scene: Scene, role: 'player' | 'opponent' = 'player'): string { return bodyFileForTier(url, tierOf(scene), role); }
 /** The hero for this scene's tier, falling back to the requested file if the tier's variant will not load — a
  *  texture variant can never brick a spawn (the roster's rule). */
-async function loadHero(scene: Scene, url: string): Promise<{ container: AssetContainer; url: string }> {
-  const tiered = heroUrlForTier(url, scene);
+async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' = 'player'): Promise<{ container: AssetContainer; url: string }> {
+  const tiered = heroUrlForTier(url, scene, role);
   if (tiered !== url) {
     try { return { container: await loadContainer(scene, tiered), url: tiered }; }
     catch (e) { console.warn(`[FEL-CHAR] tier hero "${tiered}" unavailable, using "${url}": ${(e as Error)?.message ?? e}`); }
@@ -305,12 +315,13 @@ export const CharacterLibrary = {
     let container: AssetContainer;
     if (rosterUrl) {
       try {
-        container = await loadContainer(scene, rosterUrl);
+        // art-pipeline: the rival's LOD2 on the phone tier (loadHero's fallback: the rival's own file if the LOD will not load)
+        ({ container } = await loadHero(scene, rosterUrl, 'opponent'));
         effectiveUrl = rosterUrl;
         rosterPicked = true;
       } catch {
         // a roster file that will not load must not hand an opponent the player's body: the kit body, tinted below
-        ({ container, url: effectiveUrl } = await loadHero(scene, heroRequest ? KIT_BODY_URL.male : url));
+        ({ container, url: effectiveUrl } = await loadHero(scene, heroRequest ? KIT_BODY_URL.male : url, 'opponent'));
       }
     } else if (playerFallback) {
       // DEMO-MODELS-1: the coach body that will not load is never a broken spawn: the body it replaced loads instead (the Meshy scan
@@ -462,7 +473,12 @@ export const CharacterLibrary = {
       : null;
 
     if (role === 'player') trackPlayerBody(scene, root);
+    let art: ArtPlayersHandle | null = null;   // art-p1: the body's eyes, hair highlight and brows (artPlayersMount.ts; every knob 0 = nothing)
     let merge: BodyMergeHandle | null = null;   // lane/hoops-perf: the body's parts drawn by a few meshes (bodyMerge.ts, perf.bodyMergeOn)
+    // art-pipeline: the jersey's tail and the shorts' legs sway with the hips (clothSway.ts, art.clothSway; null with the knob off)
+    const sway = mountClothSway(scene, skeleton, meshes);
+    // art-pipeline: a far opponent on the phone wears its LOD3's triangles (autoLodDistance.ts; null off the phone or with the knob off)
+    const lodFar = role === 'opponent' ? mountAutoLodDistance(scene, root, meshes, rosterPicked ? rosterUrl! : effectiveUrl, tier) : null;
     const spawned: SpawnedCharacter = {
       id: `char_${spawnCounter}`,
       root, meshes, skeleton, animator, secondary,
@@ -471,6 +487,9 @@ export const CharacterLibrary = {
         livePlayers.get(scene)?.delete(root);
         if (rosterPicked) dealtBodies.get(scene)?.delete(effectiveUrl);   // the person is free for the next spawn
         merge?.dispose();   // the parts back in every list they were in, before they go
+        art?.dispose();
+        lodFar?.dispose();  // the parts' own geometry back before they go
+        sway?.dispose();
         accDispose?.();   // an accessory that outlives its body is a torus floating over the court
         planting?.dispose();
         secondary.dispose();
@@ -513,6 +532,8 @@ export const CharacterLibrary = {
     // duelists stood in their 0.12 m disc. A court spawn passes y 0 and snaps exactly as before.
     snapToGround(root, meshes, opts.position?.y ?? 0);
 
+    // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge
+    art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt() });
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
     // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
     // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.
