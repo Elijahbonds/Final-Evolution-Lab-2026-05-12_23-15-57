@@ -3085,6 +3085,67 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/ui/touch2k.ts TOUCH_WIDE_DIAMOND',
     hint: '1v1 and 3v3. 1 = the four buttons 176 px across, 15 px (2.5 mm) apart. 0 = 148 px, where BLOCK overlapped SHOOT and CHARGE.',
   },
+  // ── lane/cam-impact (owner card 2026-12-03, 1v1 on a phone: the upright camera to try side by side, slow-mo on the biggest plays, the kickoff) ──
+  {
+    id: 'hoops.highCamUprightPreset', label: '1v1 camera, phone upright: closer, lower preset (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_PRESET',
+    hint: 'Owner: "Build it to try side by side" (ships OFF). On a phone held upright the 1v1 high camera stands closer, lower and more behind the play (the three knobs below), so the athlete is drawn larger; the rim and the rival are still kept on screen by the same fit. Sideways and wide screens never change. 0 = as before.',
+  },
+  {
+    id: 'hoops.highCamUprightDistM', label: '1v1 camera upright preset: distance back', def: 8.5, min: 5, max: 11.2, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_DIST_M',
+    hint: 'Only with the upright preset on. The ground distance from the play back to the camera (the normal view: 11.2 m). Closer = a bigger athlete.',
+  },
+  {
+    id: 'hoops.highCamUprightHeightM', label: '1v1 camera upright preset: height', def: 4.2, min: 3, max: 6.8, step: 0.1, unit: 'm', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_HEIGHT_M',
+    hint: 'Only with the upright preset on. The camera height (the normal view: 6.8 m). Lower flattens the court a little (it looks down about 21 degrees, the normal view 27), which is what lets the rim and both players fit without backing away.',
+  },
+  {
+    id: 'hoops.highCamUprightSideDeg', label: '1v1 camera upright preset: swing toward the sideline', def: 12, min: 0, max: 32, step: 1, unit: '°', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_SIDE_DEG',
+    hint: 'Only with the upright preset on. 0 = straight behind the play, toward the rim (the normal view: 32°). Less swing stacks the rim, the rival and you up the narrow screen, which is what lets the camera come closer. (A side effect: a push to the right runs right instead of backing off.)',
+  },
+  {
+    id: 'hoops.highCamUprightLift', label: '1v1 camera upright preset: keep the players above this much of the screen bottom', def: 0.28, min: 0.1, max: 0.5, step: 0.01, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_UPRIGHT_LIFT',
+    hint: 'Only with the upright preset on. The share of the screen height at the bottom (the touch buttons) the players are kept out of; the normal view keeps 0.34. At 0.34 a closer camera only backed away again to the same size; 0.28 lets it stay close (the buttons are drawn see-through over a body).',
+  },
+  {
+    id: 'hoops.highCamPunchBoost', label: '1v1 high camera: extra punch on big plays', def: 0.35, min: 0, max: 0.75, step: 0.05, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HIGH_CAM_PUNCH_BOOST',
+    hint: 'Owner: stronger camera punch on phones. The high view took a quarter of the follow camera\'s punch, so a poster barely moved it; this adds to that quarter (0.25 + 0.35 = 0.6). 1v1 only, none under reduced motion. 0 = as before.',
+  },
+  {
+    id: 'hoops.kickoffCamClean', label: 'Hoops kickoff: the intro hands over to the high camera with a clean cut (2) / an ease to its real look (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts KICKOFF_CAM_CLEAN',
+    hint: 'The first press used to ease the intro toward a stale look: you were off the right edge for a third of a second, then the view snapped 36 degrees in one frame. 1: the ease goes to where the high camera really looks, so there is no snap at its end. 2: the press cuts straight to the high camera (the letterbox still opens). 0 = as before.',
+  },
+  {
+    id: 'hoops.bigPlaySlowMo', label: '1v1 big plays: slow motion (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_MO',
+    hint: 'Owner: "Yes." A poster (yours or his), a dunk blocked at the rim and an ankle-breaker that drops him play a beat of slow motion: the whole game, bodies and ball together. Your next press ends it at once, so it never costs you a shot. Off under reduced motion. 0 = none, as before.',
+  },
+  {
+    id: 'hoops.bigPlaySlowSec', label: '1v1 big plays: slow motion length', def: 0.25, min: 0.1, max: 0.5, step: 0.05, unit: 's', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_SEC',
+    hint: 'How long the slow motion lasts, in real seconds (the owner card: about a quarter second).',
+  },
+  {
+    id: 'hoops.bigPlaySlowScale', label: '1v1 big plays: slow motion speed', def: 0.4, min: 0.2, max: 0.8, step: 0.05, unit: '×', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_SCALE',
+    hint: 'The game\'s speed during the slow motion (0.4 = a little under half speed).',
+  },
+  {
+    id: 'hoops.bigPlayBuzz', label: '1v1: phone buzz on the big plays and the handle cues (1) / pad only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_BUZZ',
+    hint: 'A phone that can vibrate (Android) buzzes on a cross\'s catch, an ankle-breaker and the biggest plays (they buzzed a gamepad only). iPhones have no vibration in the browser: they get a soft white edge flash on the biggest plays instead. Off under reduced motion. 0 = as before.',
+  },
+  {
+    id: 'perf.hoopsShaderWarm', label: '1v1 load: compile the court shaders before play (1) / on first sight (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/hoops/shaderWarm.ts HOOPS_SHADER_WARM',
+    hint: 'The 1v1 compiled about nine shaders after play began (the bodies, their kit, the props first coming into view), each a hitch on its first frame. On: the load asks every mesh that will draw for its shader and waits (at most 2.5 s) until they are ready. A shader not ready by then compiles on first sight, as before. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

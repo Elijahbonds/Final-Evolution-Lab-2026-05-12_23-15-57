@@ -25,7 +25,7 @@ import { JuiceKit } from '../premium/JuiceKit';
 import { motionPolicy } from '../../a11y/reducedMotion';   // HOTFIX (2026-09-24): the impact frame asks too
 import { RenderWatchdog } from './RenderWatchdog';
 import { GroundLock } from '../anim/importSanitizer';
-import { Shaker, InputBuffer, impact as feelImpact, timeScale } from './gameFeel';
+import { Shaker, InputBuffer, impact as feelImpact, timeScale, endSlowBeat } from './gameFeel';
 import { MomentumBus } from './MomentumBus';
 import { crowdLevel, tierSting, tierImpact } from './MomentumFx';
 import {
@@ -864,6 +864,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       const c = evidence.count(e, now);
       if (c) { store.count(c); session.noteInput(c, now); }
       if (c && camDirector.inIntro) camDirector.skipIntro();   // A9.12: the player's first input hands the frame to the play camera
+      if (c) endSlowBeat();   // lane/cam-impact: a big play's slow beat (core/bigPlay) ends on the player's next input — it never eats a press
       if (e.t === 'button' && e.pressed) buffer.press(e.btn);   // M37 input-buffer
       if (qa) {
         if (e.t === 'button' && e.pressed) qa.press(e.btn);
