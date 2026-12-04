@@ -4,7 +4,7 @@
 // built character"). A creature (the Garden's species, each with its element) or a character (one of the player's own
 // Creator slots, or the default look for a guest, with an element the player picks). The pick is handed back; the
 // stage writes it to the device save under the save policy (lib/babylon/adventure/story/party).
-// Species and slot labels are the existing placeholders until the owner names things.
+// Species names are the owner's (card v14, 2026-12-03: Hearthpup, Skipwing, Mossbud); slot labels are the player's own.
 
 import { useState } from 'react';
 import type { Element } from '@/lib/babylon/adventure/contracts';
@@ -48,14 +48,14 @@ export function PartnerPicker({ slots, onPick, cards = false, sanctuaryDoor = sa
                 style={{ background: `radial-gradient(ellipse at 50% 80%, ${ELEMENT_COLOR[c.element]}40 0%, transparent 70%)` }}>
                 <CreatureSilhouette color={ELEMENT_COLOR[c.element]} size={44} />
               </span>
-              <span className="block w-full px-1 text-xs font-black tracking-tight [overflow-wrap:anywhere]">{c.speciesId.toUpperCase()}</span>
+              <span className="block w-full px-1 text-xs font-black tracking-tight [overflow-wrap:anywhere]">{c.name.toUpperCase()}</span>
               <span className="block px-1 pb-2 text-[12px] leading-tight text-white/60">{c.element.toUpperCase()} · RIDE · FLIES LATER</span>
             </button>
           ) : (
             <button key={c.speciesId} type="button" onClick={() => setSpecies(c.speciesId)} data-testid={`partner-species-${c.speciesId}`}
               className={`rounded-lg border p-2 text-left ${species === c.speciesId ? 'border-[#00E5FF] bg-white/10' : 'border-white/10'}`}>
               <span className="block h-6 w-6 rounded-full" style={{ background: ELEMENT_COLOR[c.element] }} />
-              <span className="mt-1 block text-xs font-black">{c.speciesId.toUpperCase()}</span>
+              <span className="mt-1 block text-xs font-black">{c.name.toUpperCase()}</span>
               <span className="block text-[12px] text-white/60">{c.element.toUpperCase()} · RIDE · FLIES LATER</span>
             </button>
           )))}

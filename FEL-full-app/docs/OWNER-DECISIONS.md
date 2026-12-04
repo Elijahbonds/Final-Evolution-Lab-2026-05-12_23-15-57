@@ -947,3 +947,41 @@ owner pastes to the 3D art agent are `docs/ART-BRIEF-CONSOLE-GRADE.md` (lane/art
 5. **Remaking the owner's own scan** at console grade (later, after the new body lands).
 6. **The ink outline on realistic faces** in the sports modes: the close-ups show a purple line round the whole head. Recommended:
    off on the head in the sports modes, behind a knob, kept in the party modes (VISUAL-PASS-PLAN A9.6 asked for this call).
+
+## owner 2026-12-03 (card v14): story names, Chapter 1 words, Chapter 2 outline, the ladder, the cast
+
+Tapped 2026-12-03 22:39 UTC, relayed by the coordinator; the options are in `docs/STORY-PROPOSALS-2026-12.md`. Applied on
+`lane/story-apply` (display text only: every id and save key is unchanged, so saves keep working). This supersedes the 2026-12-03 story
+block's "the data keeps its `[PLACEHOLDER]` and `[DRAFT]` marks until then" for everything below.
+
+- **Names: every recommended pick, approved.**
+  - The story mode: **Open Run** (was "The Adventure").
+  - The hub: **Crossroads Court**.
+  - The worlds: World 1 **Stonerise**, World 2 **Stormside Courts**, World 3 **The Lantern Gym**.
+  - Chapter 1's title: **Where You Go, I Go**.
+  - The guide: **The Lamplighter**. The warden (and Chapter 1's boss): **The Stillwarden**.
+  - The mid-boss: **Stonebanner**. The light spirits: **Glints**.
+  - The partners: **Hearthpup, Skipwing, Mossbud** (cinderpup, strideraptor, gardenite). Their stages keep the Garden's labels.
+  - The spells: **the court words**, exactly as STORY-PROPOSALS §1.12 lists them: Hot Hand, Splash, Hard Screen, Outlet, Snap Pass,
+    Ice Water, Spotlight, No-Look, Pick Up, Timeout, Hands Up, Read the Floor, Give and Go, Alley-Oop.
+  - The Venice story gate: **The Lamplit Gate**.
+  - The names live in one file, `lib/babylon/adventure/story/names.ts`. The guards now accept a name that is `[PLACEHOLDER]` or one the
+    owner picked, and still refuse any other.
+- **Chapter 1's script: "approve the draft."** STORY-PROPOSALS §2's lines, recap and "to be continued" are in
+  `lib/adventure/story/chapters/01-first-gate.json` and `index.json`, with their `[DRAFT]` marks removed. The chapter is no longer a
+  placeholder: it cites this card (`approved`).
+- **Chapter 2's outline: approved** (STORY-PROPOSALS §3). It is **not built**. The real-life slots stay for the owner to fill in.
+- **The ladder: Hearthland, Duneward; the ship The Rebound; Tidemere, Lumen, Seedfall; The Everlit Arena.** Recorded only. Nothing is
+  built; it comes after Chapter 2.
+- **The cast** (STORY-PROPOSALS §5, recorded; no art or creature is wired in until the art files arrive):
+  - **Change, as described** (the proposals doc's own recommendation applies): Kaelor, Kaelor's 4 looks, the car-dunk posters, the
+    keyframes, the manta, the owl, the ram, the rival, the "Vane" idea (keep the idea, drop the name), the world map, the fox.
+  - **Use:** the Chapter 2 district layout, the Chapter 1 foes and boss, the gym and street kit, the Sanctuary, the set paintings.
+  - **Skip:** the bison and the panther.
+- **Still the owner's:** the real-life slots, what a chapter pays (XP, Lab Credits; the money decision), the art files, recorded voice,
+  Chapter 2's build, and the name search before any name goes outside the app.
+- `assumption:` (lane/story-apply) one light spirit is "a Glint" (the owner picked "Glints" for the group); the free-roam button says
+  "EXPLORE THE COURT" (the full name is long for the title card's 16rem button, estimated, not measured; the line above it says
+  "Crossroads Court is yours to explore");
+  Venice's story card button says "Play Open Run"; the Play tab's door keeps its plain label "Story". The Battle Royale's spell scrolls
+  say the court word ("Timeout Scroll") but keep their `[PLACEHOLDER]` mark, since "Scroll" is not named.

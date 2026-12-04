@@ -9,7 +9,7 @@
  *                           the player picks, a baseline body
  *
  * Every name the player gives is sanitised with the jersey-name rule (sanitizeStampText). Species labels are the
- * Garden's `[TUNE]` placeholders until the owner names them.
+ * owner's names (card v14, 2026-12-03: Hearthpup, Skipwing, Mossbud; story/names.ts); the stage labels are still the Garden's.
  */
 import { Companion, SPECIES, type SpeciesDef } from '@/lib/babylon/core/EvolutionGarden';
 import { COMPANION_MOVES } from '@/lib/babylon/core/FusionColosseum';
@@ -24,7 +24,7 @@ export { ADVENTURE_SPECIES_TABLE, ADVENTURE_SPECIES_IDS } from './species';
 /** A Garden species joined with the Adventure's row. */
 export interface AdventureSpecies extends AdventureSpeciesRow {
   garden: SpeciesDef;
-  /** The Garden's `[TUNE]` placeholder label. */
+  /** The species' name (the owner's, card v14; the Garden's label). */
   label: string;
   stageLabels: readonly string[];
   moves: readonly string[];

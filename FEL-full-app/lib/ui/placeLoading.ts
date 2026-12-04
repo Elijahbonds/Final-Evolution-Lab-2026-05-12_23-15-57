@@ -14,6 +14,7 @@
 //
 // Knob `ui.placeLoadingCard` (lib/feel-panel/knobs.ts): 1 = the card; 0 = today's black screen and line exactly (nothing drawn).
 import { feel } from '@/lib/feel-panel/feel';
+import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
 
 /** ui.placeLoadingCard: 1 = the branded card while a place loads; 0 = today's black screen. */
 export const PLACE_LOADING_CARD = 1;
@@ -37,7 +38,7 @@ export const PLACE_CARDS: Record<Place, PlaceCard> = {
   venice: { title: 'Venice Beach', sub: 'FINAL EVOLUTION', line: 'Heading to the courts…', venue: 'venice-court', tint: '#ffb36b' },
   coast: { title: 'The Coast', sub: 'FINAL EVOLUTION', line: 'Sailing to the coast…', venue: 'surf-break', tint: '#37b6d9' },
   arena: { title: 'Physics Arena', sub: 'FINAL EVOLUTION', line: 'Building the arena…', venue: 'default', tint: '#22d3ee' },
-  story: { title: 'The Adventure', sub: 'FINAL EVOLUTION', line: 'LOADING…', venue: 'default', tint: '#22d3ee' },
+  story: { title: STORY_NAMES.mode, sub: 'FINAL EVOLUTION', line: 'LOADING…', venue: 'default', tint: '#22d3ee' },   // the story mode's name, the owner's (card v14)
 };
 
 /** The place a /play route is, for the veil: only the three that load on black (the story's loading is its READY card). */

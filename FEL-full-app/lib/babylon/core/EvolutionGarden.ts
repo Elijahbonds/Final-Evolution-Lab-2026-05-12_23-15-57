@@ -15,13 +15,14 @@
 //     to the companion's endurance).
 
 import { Vector3 } from '@babylonjs/core';
+import { SPECIES_NAMES } from '@/lib/babylon/adventure/story/names';
 
 // ── Species manifest ───────────────────────────────────────────────────────
 export type CompanionAttr = 'strength' | 'speed' | 'endurance' | 'agility' | 'power' | 'flexibility' | 'recovery' | 'mental';
 
 export interface SpeciesDef {
   id: string;
-  label: string;              // [TUNE] placeholder name
+  label: string;              // the owner's name (card v14, 2026-12-03: Hearthpup, Skipwing, Mossbud; adventure/story/names.ts); the id stays
   baseStats: Partial<Record<CompanionAttr, number>>;
   /** which mode families feed which stats (training bias) */
   trainingBias: { modeFamily: 'court' | 'combat' | 'board' | 'precision' | 'rhythm'; attr: CompanionAttr; rate: number }[];
@@ -31,7 +32,7 @@ export interface SpeciesDef {
 
 export const SPECIES: SpeciesDef[] = [
   {
-    id: 'cinderpup', label: '[TUNE] Cinderpup', mountCapableAtStage: null,
+    id: 'cinderpup', label: SPECIES_NAMES.cinderpup, mountCapableAtStage: null,
     baseStats: { strength: 40, speed: 55, endurance: 35 },
     trainingBias: [
       { modeFamily: 'court', attr: 'speed', rate: 1.2 },
@@ -40,7 +41,7 @@ export const SPECIES: SpeciesDef[] = [
     stages: ['Pup', 'Ember Hound', 'Pyre Wolf'],
   },
   {
-    id: 'strideraptor', label: '[TUNE] Strideraptor', mountCapableAtStage: 2,
+    id: 'strideraptor', label: SPECIES_NAMES.strideraptor, mountCapableAtStage: 2,
     baseStats: { speed: 60, agility: 55, endurance: 40 },
     trainingBias: [
       { modeFamily: 'board', attr: 'agility', rate: 1.2 },
@@ -50,7 +51,7 @@ export const SPECIES: SpeciesDef[] = [
     stages: ['Chick', 'Strider', 'Skyraptor'],
   },
   {
-    id: 'gardenite', label: '[TUNE] Gardenite', mountCapableAtStage: null,
+    id: 'gardenite', label: SPECIES_NAMES.gardenite, mountCapableAtStage: null,
     baseStats: { recovery: 60, mental: 50, flexibility: 45 },
     trainingBias: [
       { modeFamily: 'precision', attr: 'mental', rate: 1.3 },
