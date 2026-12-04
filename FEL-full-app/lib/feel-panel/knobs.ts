@@ -3039,6 +3039,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_SET_BATCH',
     hint: '3-Point only, the phone tier. The set pieces that stand twice in the sideways view, alike in shape and look (the two lamp posts and their heads, the two boats\' hulls and masts), draw as one batch each: the same matrices, the same shader, the same pixels, one active mesh where there were two. The sails differ and stay apart. 0 = as before.',
   },
+  {
+    id: 'perf.dunkWarmClear', label: 'Dunk: the shader-warm bursts under the court cleared once drawn (1) / left to live out their life (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/dunkContestDefer.ts PRELOAD_WARM_CLEAR',
+    hint: 'The Dunk\'s preload fires one burst of each kind (dust, net, sparks, confetti) 60 m under the court so their shaders compile before play. Once a burst has been drawn its shader is in, so its particles are cleared the next frame. Left alone they lived out their life out of sight (up to 1.4 s) and were the Dunk\'s worst particle frame on a phone (12–14 live against the row\'s 12; the phone ceiling is 8). Every pixel on screen is the same (measured in the same frame). 0 = as before.',
+  },
   // MQ-VEN (the Venice dunk quality pass, VENICE-DUNK-10-PHASE.md): one switch per phase, every one OFF by default — off is today's dunk
   {
     id: 'mqVenice.p1InputLedger', label: 'Venice dunk input ledger on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venice · quality pass',
