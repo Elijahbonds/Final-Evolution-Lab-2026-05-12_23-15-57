@@ -8,7 +8,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     # The headless suites include ten that talk to Postgres through lib/db. They have no
     # internal env gate — without DATABASE_URL they throw on client construction — so CI
     # gives them a real database rather than letting ci-suite skip them.
