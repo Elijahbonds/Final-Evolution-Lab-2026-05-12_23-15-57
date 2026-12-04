@@ -18,7 +18,7 @@
 //   1. RECOVER (`hoops.aiRecoverOn`): beaten, he sprints a RECOVERY PATH on his own legs (the AiMover; nothing is placed) — if he can beat
 //      the handler to a spot on the handler's line to the rim, he cuts him off there (the contest at the rim); if he cannot, he TRAILS on
 //      his own side of the handler, aimed where the handler will be `hoops.aiRecoverLeadSec` from now (the chase-down). The sprint gets
-//      a recovery burst (`hoops.aiRecoverBurstX`: his top × this while he recovers). ROOKIE does not recover (`hoops.aiRecoverRookie`).
+//      a recovery burst (`hoops.aiRecoverBurstX`: his top × this while he recovers).
 //   2. THE LATE READ AND THE CHASE-DOWN (`hoops.aiChaseJumpOn`): a man stunned or floored at the gather keeps reading the shot, and the
 //      frame he is back on his feet and in reach he gets his one read; in reach of a FINISH with time left before its release, that read
 //      can be a block jump timed to the release (the chase-down). The hand still has to meet the ball (hoops/blocks): no dice.
@@ -29,7 +29,8 @@
 //   5. THE HABIT READ (`hoops.aiHabitReadOn`): the player's last moves (move and side) are kept; a move that is his favourite is read
 //      — the man is set for it, not beaten by it — at Difficulty.tendencyLean's strength (ROOKIE 0, PRO 0.35, ELITE 0.75 adaptRate).
 //
-// All of it is the 1v1 rival's: DefenderBrain takes the recovery and the lead only when the mode hands it `recovery` (3v3 never does),
+// ROOKIE plays the rival before in all five (`hoops.aiRecoverRookie` 0, aiDefenderTier): the audit's "ROOKIE unchanged", and measured —
+// with them the rookie out-defended ELITE. All of it is the 1v1 rival's: DefenderBrain takes the recovery and the lead only when the mode hands it `recovery` (3v3 never does),
 // and the lean rides the 1v1 rival's Blocker only. Pure: no Babylon, no scene, no clock but the numbers passed in.
 import { feel } from '../../feel-panel/feel';
 import { tendencyLean, type TierProfile, type Tier } from '../core/Difficulty';
@@ -63,8 +64,10 @@ export const AI_HABIT_READ_ON = 1;
 /** The moves the habit read looks back over (Difficulty.tendencyLean's window; the audit's "last 6 moves"). */
 export const HABIT_WINDOW = 6;
 
-export const aiRecoverOn = (tier: Tier): boolean =>
-  feel('hoops.aiRecoverOn', AI_RECOVER_ON) >= 0.5 && (tier !== 'rookie' || feel('hoops.aiRecoverRookie', AI_RECOVER_ROOKIE) >= 0.5);
+/** The new defence plays at this tier: PRO and ELITE always; ROOKIE only with `hoops.aiRecoverRookie` (measured: with it, the rookie
+ *  stopped 3.3 possessions in 10 and blocked 5 in 22 — harder than ELITE — so ROOKIE stays the rival before). */
+export const aiDefenderTier = (tier: Tier): boolean => tier !== 'rookie' || feel('hoops.aiRecoverRookie', AI_RECOVER_ROOKIE) >= 0.5;
+export const aiRecoverOn = (tier: Tier): boolean => feel('hoops.aiRecoverOn', AI_RECOVER_ON) >= 0.5 && aiDefenderTier(tier);
 export const aiRecoverBurstX = (): number => feel('hoops.aiRecoverBurstX', AI_RECOVER_BURST_X);
 export const aiRecoverLeadSec = (): number => feel('hoops.aiRecoverLeadSec', AI_RECOVER_LEAD_SEC);
 export const aiChaseJumpOn = (): boolean => feel('hoops.aiChaseJumpOn', AI_CHASE_JUMP_ON) >= 0.5;

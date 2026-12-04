@@ -213,7 +213,7 @@ import { JumperRise } from '../core/JumperHop';   // lane/h3-handler (#314 port)
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
 import { AiMover, AI_SPRINT_X } from '../core/AiMovement';
-import { aiRecoverOn, aiRecoverBurstX, aiRecoverLeadSec, aiCutoffLeadSec, aiBlockLeanM, aiChaseJumpOn, aiChaseMinLeadSec, aiHabitReadOn, chaseJumpAtSec, HabitBook, habitKey, readsHabit, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival who defends
+import { aiDefenderTier, aiRecoverOn, aiRecoverBurstX, aiRecoverLeadSec, aiCutoffLeadSec, aiBlockLeanM, aiChaseJumpOn, aiChaseMinLeadSec, aiHabitReadOn, chaseJumpAtSec, HabitBook, habitKey, readsHabit, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival who defends
 import { stepStrongHand, STRONG_HAND_IDLE, STRONG_HAND_RETURNS, type StrongHandState } from '../core/StrongHand';   // H2d (plan §3.8)
 import { PlayerGuardHand, ComboFlow, comboBanner, leftMoveTwins, spinClipFor } from './hoopsFlow';   // hoops-moves (owner 10-20): the outside hand when guarded, the combo window, the left-hand spin
 import { hopOnDoubleTap, tapReleaseHeld, skipAvailable, skipAwaySide, planSkipGather, hopThen, hopReleaseOnButtonUp, hopAutoReleaseNow, HOP_AUTO_QUALITY, type DoubleTapRead, type HopRelease } from '../core/FinishFootwork';   // H2e: the double-tap hop, the skip gather
@@ -717,6 +717,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   let spinSide: 'left' | 'right' | null = null;   // the spin's side, for its habit key
   /** lane/ai-defender: the rival brain's recovery and cut-off lead this frame (hoops/aiDefender); null = today's brain (every knob off). */
   const rivalRecovery = (): DefenderRecovery | null => {
+    if (!aiDefenderTier(runTier())) return null;   // ROOKIE: the rival before (hoops.aiRecoverRookie)
     const recover = aiRecoverOn(runTier()), cutoffLeadSec = aiCutoffLeadSec();
     if (!recover && !(cutoffLeadSec > 0)) return null;
     return { recover, leadSec: aiRecoverLeadSec(), sprintMps: foeMover.runMps * AI_SPRINT_X * aiRecoverBurstX(), cutoffLeadSec };
@@ -726,7 +727,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   const ballWorld = (): Vector3 => (heroDrawnScaled ? playFrameWorld(ball) : ball.getAbsolutePosition());   // hoops-builder: standard frame when drawn scaled
   // hoops-p02: the two bodies as the block test sees them (hoops/blocks): planar root, the contest jump's age, the hands up
   const meBlocker = (): Blocker => ratedBlocker({ x: me.root.position.x, z: me.root.position.z, jumpAge: myJumpAge, handsUp: meHandUp }, rated.tuning);   // hoops-builder: Defense + height reach
-  const foeBlocker = (handsUp = foeHandUp, lean = false): Blocker => ({ x: foe.root.position.x, z: foe.root.position.z, jumpAge: foeBlockJumpAge, handsUp, ...(lean && aiBlockLeanM() > 0 ? { leanM: aiBlockLeanM() } : {}) });   // lane/ai-defender: `lean` — his block jump at my release leans toward the ball (hoops.aiBlockLeanM)
+  const foeBlocker = (handsUp = foeHandUp, lean = false): Blocker => ({ x: foe.root.position.x, z: foe.root.position.z, jumpAge: foeBlockJumpAge, handsUp, ...(lean && aiBlockLeanM() > 0 && aiDefenderTier(runTier()) ? { leanM: aiBlockLeanM() } : {}) });   // lane/ai-defender: `lean` — his block jump at my release leans toward the ball (hoops.aiBlockLeanM)
   const v3 = (p: P3): Vector3 => new Vector3(p.x, p.y, p.z);
   /** The layer's feed: the window's stance and feet, the chest on the rim (offense) or the handler (defense), the eyes on the
    *  iron (offense) or the ball (defense). */
@@ -3827,7 +3828,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** lane/ai-defender: THE HABIT READ (hoops.aiHabitReadOn) — at Difficulty.tendencyLean's strength (ROOKIE 0, PRO 0.35, ELITE 0.75 ×
    *  how far over half of my last 6 moves this one is), he is SET for my favourite move: not beaten by it. A man off balance reads nothing. */
   function habitReadsKey(key: string): boolean {
-    if (!aiHabitReadOn()) return false;
+    if (!aiHabitReadOn() || !aiDefenderTier(runTier())) return false;
     const lean = habits.lean(profileFor(runTier()), key);
     if (!readsHabit(lean, roll)) return false;
     console.info(`[1V1-DEF] habit read ${key} (lean ${lean.toFixed(2)} over ${habits.size} moves)`);

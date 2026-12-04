@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
 import {
-  recoveryPoint, cutoffAnchor, chaseJumpAtSec, leanedShoulder, HabitBook, habitKey, readsHabit, aiRecoverOn, CUTOFF_MAX_M,
+  recoveryPoint, cutoffAnchor, chaseJumpAtSec, leanedShoulder, HabitBook, habitKey, readsHabit, aiRecoverOn, aiDefenderTier, CUTOFF_MAX_M,
   AI_RECOVER_ON, AI_RECOVER_BURST_X, AI_RECOVER_LEAD_SEC, AI_RECOVER_ROOKIE, AI_CHASE_JUMP_ON, AI_CHASE_MIN_LEAD_SEC, AI_BLOCK_LEAN_M,
   AI_CUTOFF_LEAD_SEC, AI_HABIT_READ_ON,
 } from './aiDefender';
@@ -108,6 +108,7 @@ describe('the switches', () => {
     expect([AI_RECOVER_ON, AI_CHASE_JUMP_ON, AI_HABIT_READ_ON, AI_RECOVER_ROOKIE]).toEqual([1, 1, 1, 0]);
     expect([AI_RECOVER_BURST_X, AI_RECOVER_LEAD_SEC, AI_CHASE_MIN_LEAD_SEC, AI_BLOCK_LEAN_M, AI_CUTOFF_LEAD_SEC]).toEqual([1.3, 0.35, 0.12, 0.25, 0.2]);
     expect(aiRecoverOn('pro')).toBe(true); expect(aiRecoverOn('elite')).toBe(true); expect(aiRecoverOn('rookie')).toBe(false);
+    expect(aiDefenderTier('pro')).toBe(true); expect(aiDefenderTier('elite')).toBe(true); expect(aiDefenderTier('rookie')).toBe(false);
   });
 });
 
@@ -141,5 +142,7 @@ describe('DefenderBrain: only the 1v1 rival recovers', () => {
     expect(src).toMatch(/meetsRelease\(foeBlocker\(foeHandUp, true\)/);
     expect((src.match(/foeBlocker\(foeHandUp, true\)/g) ?? []).length).toBe(2);   // the release's read and its deflect only: the dunk swats keep a straight jump
     expect(src).toMatch(/habits\.note\(habitKey\(move, habitSide\)\)/);
+    expect(src).toMatch(/if \(!aiDefenderTier\(runTier\(\)\)\) return null;/);   // ROOKIE: the rival before
+    expect(src).toMatch(/aiBlockLeanM\(\) > 0 && aiDefenderTier\(runTier\(\)\)/);
   });
 });

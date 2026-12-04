@@ -3185,9 +3185,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'When he cannot get back in front, he runs at where you will be this long from now, beside your hip on his side. More = he cuts the corner harder.',
   },
   {
-    id: 'hoops.aiRecoverRookie', label: '1v1 ROOKIE recovers too (1) / ROOKIE as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    id: 'hoops.aiRecoverRookie', label: '1v1 ROOKIE defends like this too (1) / ROOKIE as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
     source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_ROOKIE',
-    hint: 'The audit kept ROOKIE as it was: a beaten rookie stays beaten. 1 gives him the recovery, the late read and the chase-down too.',
+    hint: 'The audit kept ROOKIE as it was. 1 gives the rookie everything in this group (the recovery, the chase-down, the lean, the cut-off, the habit read). Measured with it on, the rookie stopped 3.3 possessions in 10 and blocked 5 shots in 22: harder than ELITE.',
   },
   {
     id: 'hoops.aiChaseJumpOn', label: '1v1 rival: reads your shot late and chases down layups (1) / never (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
