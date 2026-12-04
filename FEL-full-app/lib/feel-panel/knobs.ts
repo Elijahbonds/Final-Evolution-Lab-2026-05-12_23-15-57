@@ -1987,6 +1987,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/thinLodBatch.ts THIN_LOD_ON',
     hint: 'Every mode with the Venice baked palms (1v1, 3v3, Dunk, the Venice hub). The 34 palms were one master and 33 copies per part, and every copy in view was its own active mesh (the 3v3 phone frame: 30 of 106 upright, 44 of 129 sideways). Now each part draws its copies in view as one batch per detail level: the same copies, the same detail level, the same draws, the same pixels (measured on frozen frames), and at most six active meshes. Shadows are untouched. 1 = the phone tier, 2 = every tier, 0 = each copy its own mesh, as before.',
   },
+  // ── lane/art-pipeline (owner 2026-12-04: "Full detail on desktop/TV, auto-scaled for phones"; art plan phase 2, the LOD pipeline) ──
+  {
+    id: 'perf.autoLod', label: 'Bodies on a phone: the lighter LOD files (1: you LOD1, others LOD2, far bodies LOD3) / the full files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/autoLod.ts AUTO_LOD_ON',
+    hint: 'Every mode, the phone tier only; desktop and TV always load the full body. The kit bodies and the 24 rivals each have three lighter files made by scripts/art/lod-build.mts (meshoptimizer for the triangles, KTX2 for the maps): LOD1 about half the triangles, LOD2 a quarter, LOD3 a tenth. On a phone you wear LOD1, every other body LOD2, and a body smaller than 4 % of the screen\'s height wears LOD3\'s triangles. 0 (shipped) = every body loads as before (the kit body\'s phone file, the rivals\' full files). Ships 0: on the phone rig the 1v1 row\'s draws and active meshes went up with it on (101 to 110, 53 to 62); texture memory dropped on every row measured.',
+  },
+  {
+    id: 'art.clothSway', label: 'Kit: the jersey tail and the shorts legs sway with the body (1) / stay still (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',
+    source: 'lib/babylon/core/clothSway.ts CLOTH_SWAY_ON',
+    hint: 'Owner 2026-11-13: cloth motion as a sway in the renderer, no rig change (KIT-FIT-PLAN phase 4). Every tier. The bottom third of each jersey and short trails the hips: up to 4 cm, about 3 cm at a sprint, one small swing past rest when you stop or cut, still again in about half a second. It only ever moves the cloth outward, away from the body, so it cannot push into the skin. Off as shipped until you have seen it. 0 = the garments stay where the fit puts them, as before.',
+  },
   // ── lane/kit-mac-jobs (owner 2026-11-18: the clothes look poofy; the two Blender jobs, the one-piece short and the new jerseys) ──
   {
     id: 'kit.onePieceShorts', label: 'Kit body short: one piece, fitted (1) / three pieces, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · garments',

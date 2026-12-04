@@ -52,7 +52,9 @@ if (existsSync(athletesDir)) {
 }
 const rivalsDir = 'public/models/rivals';   // 2026-10-16: the forge rivals (scripts/avatar/rivals.mts) — the roster now
 if (existsSync(rivalsDir)) {
-  for (const f of readdirSync(rivalsDir)) if (f.endsWith('.glb')) targets.push(join(rivalsDir, f));
+  // art-pipeline (2026-12-04): a rival's LOD files (<id>.lod1/2/3.glb, scripts/art/lod-build.mts) are not roster bodies: no clips, no
+  // sidecar, by design. Their contract against the body they come from is scripts/art-lod-tests.ts's.
+  for (const f of readdirSync(rivalsDir)) if (f.endsWith('.glb') && !/\.lod[1-3]\.glb$/.test(f)) targets.push(join(rivalsDir, f));
 }
 check(targets.length >= 2, `avatar targets found (${targets.length}: hero + roster)`);
 
