@@ -2639,3 +2639,35 @@ the order of the crowd's first lines), so a seed's run is one sample, not a repl
   choice to jump with the dev seam `luck(0.3)`, the hit is geometry).
 - Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
   the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.
+
+## watchers, 2026-12-05 (owner card 2026-12-05 02:39 UTC: "People watching around the 1v1 and 3v3 courts" → "Yes, add watchers"; the crowd reactions "Keep")
+
+Group "Art · courts". Three NEW knobs; `art.courtWatchers` 0 builds nothing at all (the courts exactly as before, held by a test:
+no mesh, material, texture, observer or listener is added). Mounted from the courts' shared visual mount (`court/mount/hoopsCourt.ts`);
+no mode file changed. Code: `lib/babylon/visual/crowd/courtWatchers.ts`.
+
+- `art.courtWatchers` **1, new** (`COURT_WATCHERS`): a handful of people on their feet round the 1v1 and 3v3 courts — not stands (the
+  owner removed those on 2026-09-05: the dark stepped stand read as a black bar behind the hoop). Where, in the modes' own frame (rim at
+  z −0.6): twos at the FAR (−x) sideline (1v1 x −9.8…−10.4, 2.4 m and more outside the line; 3v3 x −10.7…−11.2, outside the cage's wire),
+  and the two baseline corners (|x| 6.1–7.4, z −3.7…−4.5: a board's width and more off the backboard, never over it). Nobody on the
+  +x sideline the high view stands off, nobody at the near (+z) end, nobody on the court, every spot ≥ 2.2 m from every location's trees.
+  Orbit (its court floats in space): none (`assumption:`). New look numbers: the twenty spots (`WATCHER_SPOTS`), the play's middle they
+  face (0, 4.5) and each one's own turn (±0.25 rad).
+- `art.courtWatchersDesktop` **8, new** (`COURT_WATCHERS_DESKTOP`; the art plan's bar ≥ 8) and `art.courtWatchersPhone` **4, new**
+  (`COURT_WATCHERS_PHONE`; the bar ≥ 3, the Venice answer 4–6). A phone takes the first four spots (a pair by the key, the far corner,
+  the far sideline's middle).
+- **The bodies:** the crowd's own five spectators baked into the vertex-animation crowd (`crowdBake`), one thin-instanced block (one
+  draw, one active mesh) per watcher, **real 3D on a phone too** (the owner's Venice answer, 2026-11-18: "not cut-outs"); the bake loads
+  only as many bodies as there are watchers (a phone: four). Each watcher is out of the shadow map, the ink, the glow and the mirror
+  (crowdStands' quarantine), never pickable, never a collider. On a phone in 1v1 / 3v3 the bodies' one base-colour map uploads at 512²
+  (`phoneTextureCap` PHONE_FAR_PROP_FILES; it was 1024², which read 173 of the 3v3 row's 174 MB).
+- **The plays:** the same eight reactions as the stands (`art.crowdReactions`): the Game-Breaker meter's reports, named (a dunk, a block, a
+  make) and the mic's calls through crowdLife's registry ('game.make', 'game.dunk', 'game.block', 'game.win' …); the end of the game
+  brings them up applauding. Limit (art phase 6, unchanged): the bodies' arms are not skinned to clap, so a reaction is the body's
+  posture, bob and legs.
+- **The lens guard** (new numbers): a watcher whose body (0.45 m × 2.0 m) is between the active camera and what it looks at, or with the
+  camera inside 2.2 m of it, is put away until the view is clear again (0.4 m of hysteresis) — for the replays' low and side angles, the
+  player shot and the follow camera a player can switch to. Measured in the test: the high view (1v1, and 3v3's team view) from every eye
+  it can truck or pull to never has a 2 m body off the lines between it and any point of the court (it looks down ≥ 27°), and the
+  broadcast intro (crane, player shot, the clean kickoff cut) passes no watcher from any spawn; a control places one on the court and one
+  between the player shot and the player and both are seen.

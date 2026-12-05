@@ -70,13 +70,22 @@ for (const prof of profArg.split(',')) {
   await shoot('game');
   // the side camera: over the near (+x) apron, a person's eye height, looking across the court at the far sideline and the far corner
   const park = (p) => ev((p) => {
-    const s = window.__FEL_DEV__.scene; const cam = s.activeCamera; const V = cam.position.constructor;
-    const pos = new V(...p.pos), tgt = new V(...p.at);
-    if (window.__W_OBS) s.onBeforeCameraRenderObservable.remove(window.__W_OBS);
-    // after the mode's own camera update (which runs before render): just before the camera draws
-    window.__W_OBS = s.onBeforeCameraRenderObservable.add(() => { if (cam.getClassName() === 'ArcRotateCamera') { cam.setTarget(tgt); cam.setPosition(pos); } else { cam.position.copyFrom(pos); cam.setTarget?.(tgt); } });
+    // a camera of the probe's own, made the active one (the game's look pipelines added to it): the mode keeps steering its own camera,
+    // nobody steers this one. The lens guard reads scene.activeCamera, so it judges this view.
+    const s = window.__FEL_DEV__.scene; const game = window.__W_GAME ?? (window.__W_GAME = s.activeCamera);
+    const V = game.position.constructor;
+    let cam = window.__W_CAM;
+    if (!cam) {
+      const C = game.constructor;
+      cam = window.__W_CAM = game.getClassName() === 'ArcRotateCamera' ? new C('w_probe', 0, 1, 10, new V(0, 0, 0), s) : new C('w_probe', game.position.clone(), s);
+      cam.fov = game.fov; cam.minZ = game.minZ; cam.maxZ = game.maxZ;
+      for (const pl of s.postProcessRenderPipelineManager?.supportedPipelines ?? []) { try { pl.addCamera?.(cam); } catch { /* a pipeline that takes no camera */ } }
+    }
+    if (cam.getClassName() === 'ArcRotateCamera') { cam.setPosition(new V(...p.pos)); cam.setTarget(new V(...p.at)); }
+    else { cam.position.copyFrom(new V(...p.pos)); cam.setTarget(new V(...p.at)); }
+    s.activeCamera = cam;
     for (let i = 0; i < 3; i++) s.render();
-    return true;
+    return cam.getClassName();
   }, p);
   const SIDE = { pos: [7.5, 2.6, 13.5], at: [-6.5, 1.1, 2.5] };
   await park(SIDE);

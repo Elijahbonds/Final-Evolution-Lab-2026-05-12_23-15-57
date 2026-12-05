@@ -37,7 +37,7 @@ import { PROP_MERGE_ON } from '../lib/babylon/visual/VenueProps';
 import { HALF_COURT_CROWD_CARDS, PHONE_RAIL_BODIES, SHARED_GROUND_ON } from '../lib/babylon/nexus/veniceBoardwalk';
 import { BODY_INDEX_JOIN, BODY_MERGE_ON, meshesAfterMerge } from '../lib/babylon/core/bodyMerge';
 // lane/watchers (owner card 2026-12-05, "Yes, add watchers"): the 1v1 and 3v3 court watchers are in the phone frame
-import { COURT_WATCHERS, COURT_WATCHERS_PHONE } from '../lib/babylon/visual/crowd/courtWatchers';
+import { COURT_WATCHERS, COURT_WATCHERS_PHONE, COURT_WATCHERS_PHONE_BODIES } from '../lib/babylon/visual/crowd/courtWatchers';
 import { CROWD_BODY_URLS } from '../lib/babylon/visual/crowd/crowdBake';
 import { layoutClips } from '../lib/babylon/visual/crowd/crowdVat';
 
@@ -117,20 +117,20 @@ export const SHIPPED: Rules = { inkTrim: PHONE_INK_TRIM, sockCast: PHONE_SOCK_CA
 export const AS_BEFORE: Rules = { inkTrim: 0, sockCast: 1, farProp: PHONE_MODEL_TEXTURE_MAX, propMerge: 0, crowdCards: 1, sharedGround: 0, railBodies: 5, bodyMerge: 0, indexJoin: 0, watchers: 0 };
 
 // ── the court watchers (lane/watchers, counted from code) ───────────────────────────────────────────────────────────────
-/** One watcher is one block of the baked crowd: one draw and one active mesh (no ink, no shadow: crowdStands' quarantine and the '__'
- *  name), on every tier. The bake's maps: the first body's base colour only (crowdBake.adoptMaterial drops the other three; the other
+/** On a phone the watchers are COURT_WATCHERS_PHONE_BODIES blocks of the baked crowd, one per body worn: one draw and one active mesh
+ *  each (no ink, no shadow: crowdStands' quarantine and the '__' name). The bake's maps: the first body's base colour only (crowdBake.adoptMaterial drops the other three; the other
  *  bodies load no material), at the phone's upload size, plus one vertex-animation texture a body — (bones + 1) × 4 px by the bake's rows,
  *  priced as every counter prices a texture (4 B a pixel; the GPU holds float32, 4× that: a finding in the lane's report). */
 export function watcherCost(n: number, farProp: number = PHONE_FAR_PROP_MAX): { draws: number; meshes: number; textureMb: number } {
   if (n <= 0) return { draws: 0, meshes: 0, textureMb: 0 };
-  const bodies = Math.min(CROWD_BODY_URLS.length, n);
+  const bodies = Math.min(CROWD_BODY_URLS.length, n, COURT_WATCHERS_PHONE_BODIES);
   const { json, bin } = readGlb(CROWD_BODY_URLS[0]);
   const img = json.images?.[0], bv = img?.bufferView !== undefined ? json.bufferViews![img.bufferView] : null;
   const { w, h } = bv ? imageSize(bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength)) : { w: 0, h: 0 };
   const cap = phoneCapFor(`${CROWD_BODY_URLS[0]}#image0`, w, h, farProp);   // the half-court modes' far-prop cap (phoneTextureCap)
   const base = (Math.min(w, cap) * Math.min(h, cap) * 4 * 1.33) / 1048576;
   const vat = (bodies * (22 + 1) * 4 * layoutClips().rows * 4) / 1048576;
-  return { draws: n, meshes: n, textureMb: base + vat };
+  return { draws: bodies, meshes: bodies, textureMb: base + vat };
 }
 /** A body part's shadow-map membership on the phone tier under the rules. */
 function castsOnPhone(p: Part, r: Rules): boolean { return !phoneSkipsCaster(p.name, 'mobile') && !phoneSkipsCasterMaterial(p.mat, 'mobile', r.sockCast); }

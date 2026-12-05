@@ -14,7 +14,7 @@ import { CAGE } from '../../court/streetballDressing';
 import { COURT_TREE_SPOTS } from '../../nexus/courtLocations';
 import { crowdLifeState, crowdMoment } from './crowdLife';
 import {
-  COURT_LINES, COURT_WATCHERS, COURT_WATCHERS_DESKTOP, COURT_WATCHERS_PHONE, MAX_WATCHERS, WATCHER_SPOTS, blocksView, mountCourtWatchers,
+  COURT_LINES, COURT_WATCHERS, COURT_WATCHERS_DESKTOP, COURT_WATCHERS_PHONE, COURT_WATCHERS_PHONE_BODIES, MAX_WATCHERS, WATCHER_SPOTS, blocksView, mountCourtWatchers,
   watcherCount, watcherOfMesh, watcherSeats, watcherStand, type CourtKind, type P3,
 } from './courtWatchers';
 
@@ -83,6 +83,19 @@ describe('where the watchers stand', () => {
     }
     expect(watcherSeats('onevone', 99).length).toBe(MAX_WATCHERS);
     expect(watcherSeats('onevone', -1).length).toBe(0);
+  });
+
+  it('a phone\'s seats: the bodies alternate spot by spot, one block (stand) per body; the spots and turns are the desktop\'s', () => {
+    for (const k of KINDS) {
+      const d = watcherSeats(k, 4), p = watcherSeats(k, 4, 2);
+      expect(p.map((s) => s.body)).toEqual([0, 1, 0, 1]);
+      expect(p.map((s) => s.stand)).toEqual(['cw0', 'cw1', 'cw0', 'cw1']);
+      expect(p.map((s) => [s.pos, s.yaw])).toEqual(d.map((s) => [s.pos, s.yaw]));
+      expect(new Set(watcherSeats(k, 4, 1).map((s) => s.stand)).size).toBe(1);
+      expect(new Set(watcherSeats(k, 4, 9).map((s) => s.body)).size).toBe(4);
+    }
+    expect(COURT_WATCHERS_PHONE_BODIES).toBe(2);
+    expect(FEEL_KNOB_BY_ID.get('art.courtWatchersPhoneBodies')!.def).toBe(COURT_WATCHERS_PHONE_BODIES);
   });
 
   it('a block\'s mesh name leads back to its watcher', () => {
@@ -235,6 +248,7 @@ describe('on: the watchers hear the plays and leave cleanly', () => {
       const w = mountCourtWatchers(ctx, 'onevone')!;
       expect(w.count).toBe(n);
       expect(w.crowd.fans).toBe(n);   // real 3D bodies on every tier, no cards
+      expect(new Set(w.crowd.director ? watcherSeats('onevone', n, tier === 'mobile' ? 2 : undefined).map((s) => s.stand) : []).size).toBe(tier === 'mobile' ? 2 : n);
       expect(w.crowd.cards).toBe(0);
       expect(crowdLifeState(scene).stands).toBe(1);
       crowdMoment(scene, 'game.dunk');   // the mic's call (art.crowdReactions on): the director takes it

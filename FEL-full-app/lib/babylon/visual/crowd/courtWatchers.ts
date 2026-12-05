@@ -20,7 +20,8 @@
 // The end of the game brings them up applauding until the mode is torn down.
 //
 // Knobs (0 = the courts exactly as they were: nothing is built): `art.courtWatchers` (on/off), `art.courtWatchersDesktop` (how many on
-// desktop and TV), `art.courtWatchersPhone` (how many on a phone). Presentation only: nothing here reads or writes a score, a timer, a
+// desktop and TV), `art.courtWatchersPhone` (how many on a phone), `art.courtWatchersPhoneBodies` (how many bodies, and draws, on a
+// phone). Presentation only: nothing here reads or writes a score, a timer, a
 // rule, a body or a camera; it reads where the camera is and hides its own meshes.
 
 import { Vector3 } from '@babylonjs/core';
@@ -38,8 +39,9 @@ import { EVENT_WEIGHT, reactionFor, reactionForTier } from './modeCrowd';
 export const COURT_WATCHERS = 1;
 /** `art.courtWatchersDesktop`: how many stand round the court on desktop and TV (new look number; the art plan's bar: ≥ 8). */
 export const COURT_WATCHERS_DESKTOP = 8;
-/** `art.courtWatchersPhone`: how many on a phone (new look number; the art plan's bar ≥ 3, the Venice answer 4–6; each is one draw
- *  and one active mesh, and the bake's maps are ~6 MB of the row's texture memory — measured against both phone rows). */
+/** `art.courtWatchersPhone`: how many on a phone (new look number; the art plan's bar ≥ 3, the Venice answer 4–6). On a phone they are
+ *  drawn as COURT_WATCHERS_PHONE_BODIES blocks (one draw and one active mesh each); the bake's maps are ~3 MB of the row's texture
+ *  memory — measured against both phone rows. */
 export const COURT_WATCHERS_PHONE = 4;
 /** The most spots a court has (the knobs' max). */
 export const MAX_WATCHERS = 10;
@@ -106,22 +108,30 @@ export function watcherKnobs(): { on: number; desktop: number; phone: number } {
   };
 }
 
-/** The stand id a watcher's block is drawn under (`__crowd_<id>_<body>`): one block, one draw, one watcher. */
+/** `art.courtWatchersPhoneBodies`: on a phone the watchers wear this many bodies and are drawn as that many blocks (one draw each),
+ *  the bodies alternating spot by spot so no two neighbours are the same figure. Measured: 3v3's sideways worst frame was 208 draws of
+ *  its 208 with four blocks (204 without the watchers); with two it holds two in hand. New perf number. Desktop and TV: a block each. */
+export const COURT_WATCHERS_PHONE_BODIES = 2;
+
+/** The stand id a block is drawn under (`__crowd_<id>_<body>`): one block, one draw — one watcher, or on a phone one body's watchers. */
 export const watcherStand = (i: number): string => `cw${i}`;
 const STAND_RE = new RegExp(`^${CROWD_MESH}cw(\\d+)_`);
-/** Which watcher a crowd mesh draws (null: not a watcher's). */
+/** Which block a crowd mesh draws (null: not a watcher's). */
 export function watcherOfMesh(name: string): number | null { const m = STAND_RE.exec(name); return m ? Number(m[1]) : null; }
 
-/** Pure: the first `n` watchers of a court as crowd seats — standing, turned most of the way toward the play with a person's own angle,
- *  each its own body in turn (the bake loads only as many bodies as there are watchers, at most five). Deterministic. */
-export function watcherSeats(kind: CourtKind, n: number): Seat[] {
+/** Pure: the first `n` watchers of a court as crowd seats — standing, turned most of the way toward the play with a person's own angle.
+ *  `bodies` absent (desktop, TV): each its own body in turn and its own block. `bodies` k (a phone): the bodies 0..k−1 alternate spot by
+ *  spot and each body's watchers share one block. The bake loads only the bodies worn. Deterministic. */
+export function watcherSeats(kind: CourtKind, n: number, bodies?: number): Seat[] {
   const spots = WATCHER_SPOTS[kind].slice(0, Math.max(0, Math.min(MAX_WATCHERS, n)));
+  const k = bodies === undefined ? undefined : Math.max(1, Math.min(5, Math.floor(Number.isFinite(bodies) ? bodies : 1)));
   return spots.map((s, i) => {
     const toFocus = Math.atan2(WATCH_FOCUS.x - s.x, WATCH_FOCUS.z - s.z);
     const yaw = toFocus + (rand01(37, i + 1) - 0.5) * 0.5;   // a person's own angle, ±0.25 rad
+    const body = k === undefined ? i % 5 : i % k;
     return {
-      stand: watcherStand(i), pos: [s.x, 0, s.z], yaw, posture: 'standing', row: 0, along: spots.length > 1 ? i / (spots.length - 1) : 0,
-      body: i % 5, phase: rand01(41, i + 1), dist: 0,
+      stand: watcherStand(k === undefined ? i : body), pos: [s.x, 0, s.z], yaw, posture: 'standing', row: 0, along: spots.length > 1 ? i / (spots.length - 1) : 0,
+      body, phase: rand01(41, i + 1), dist: 0,
     };
   });
 }
@@ -175,10 +185,11 @@ export function mountCourtWatchers(ctx: Pick<ModeContext, 'scene' | 'momentum' |
   const tier = (scene.metadata as { felTier?: string } | null)?.felTier;
   const n = watcherCount(tier, ctx.location, watcherKnobs());
   if (n <= 0) return null;
-  const seats = watcherSeats(kind, n);
+  const phone = tier === 'mobile';
+  const seats = watcherSeats(kind, n, phone ? feel('art.courtWatchersPhoneBodies', COURT_WATCHERS_PHONE_BODIES) : undefined);
   let crowd: CrowdHandle;
   // tier 'desktop' on every device: real baked bodies on a phone too (the owner's "not cut-outs"); a handful costs one draw each
-  try { crowd = mountCrowd(scene, watcherVenue(), { seats, tier: 'desktop', bodies: Math.min(5, seats.length), reduced: () => motionPolicy().reduced }); }
+  try { crowd = mountCrowd(scene, watcherVenue(), { seats, tier: 'desktop', bodies: Math.min(5, new Set(seats.map((x) => x.body)).size), reduced: () => motionPolicy().reduced }); }
   catch (e) { console.warn('[FEL-WATCHERS] not mounted', (e as Error)?.message ?? e); return null; }
 
   // the plays: the meter's reports (named with art.crowdReactions on), its rise to ON FIRE, the mic's calls (the registry), the end
@@ -196,14 +207,15 @@ export function mountCourtWatchers(ctx: Pick<ModeContext, 'scene' | 'momentum' |
 
   let disposed = false;
   // the lens guard: once the blocks have landed, each frame after the camera has moved and before the meshes are picked
-  const blocks: { mesh: AbstractMesh; spot: WatcherSpot; hidden: boolean }[] = [];
+  const blocks: { mesh: AbstractMesh; spots: WatcherSpot[]; hidden: boolean }[] = [];
   let guard: Observer<Scene> | null = null;
   void crowd.ready.then((ok) => {
     if (!ok || disposed) return;
     for (const m of crowd.meshes()) {
-      const i = watcherOfMesh(m.name);
-      if (i === null || !seats[i]) continue;
-      blocks.push({ mesh: m, spot: { x: seats[i].pos[0], z: seats[i].pos[2] }, hidden: false });
+      const g = watcherOfMesh(m.name);
+      if (g === null) continue;
+      const spots = seats.filter((st) => st.stand === watcherStand(g)).map((st) => ({ x: st.pos[0], z: st.pos[2] }));
+      if (spots.length) blocks.push({ mesh: m, spots, hidden: false });
     }
     const eye: P3 = { x: 0, y: 0, z: 0 }, at: P3 = { x: 0, y: 0, z: 0 };
     guard = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
@@ -215,7 +227,8 @@ export function mountCourtWatchers(ctx: Pick<ModeContext, 'scene' | 'momentum' |
       if (t) { at.x = t.x; at.y = t.y; at.z = t.z; }
       else { const f = cam.getDirection(FORWARD); at.x = eye.x + f.x * 10; at.y = eye.y + f.y * 10; at.z = eye.z + f.z * 10; }
       for (const b of blocks) {
-        const hide = blocksView(eye, at, b.spot, b.hidden ? LENS_HYSTERESIS_M : 0);
+        const pad = b.hidden ? LENS_HYSTERESIS_M : 0;
+        const hide = b.spots.some((w) => blocksView(eye, at, w, pad));   // a phone's block puts its watchers away together
         if (hide === b.hidden) continue;
         b.hidden = hide;
         b.mesh.setEnabled(!hide);

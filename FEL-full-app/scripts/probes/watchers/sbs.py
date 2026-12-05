@@ -28,8 +28,8 @@ def sbs(a, b, out, title=''):
     im.paste(A, (0, top)); im.paste(B, (A.width + 12, top))
     d = ImageDraw.Draw(im); f = font(max(16, h // 30))
     if title: d.text((10, 10), title, fill=(255, 255, 255), font=font(24))
-    label(d, (12, top + 10), 'BEFORE (art.courtWatchers 0)', f)
-    label(d, (A.width + 24, top + 10), 'AFTER (watchers on)', f)
+    label(d, (12, top + 10), 'BEFORE' if A.width < 900 else 'BEFORE (art.courtWatchers 0)', f)
+    label(d, (A.width + 24, top + 10), 'AFTER' if A.width < 900 else 'AFTER (watchers on)', f)
     im.save(out, quality=88)
 
 def strip(out, title, imgs):
