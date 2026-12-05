@@ -2731,3 +2731,31 @@ no mode file changed. Code: `lib/babylon/visual/crowd/courtWatchers.ts`.
   it can truck or pull to never has a 2 m body off the lines between it and any point of the court (it looks down ≥ 27°), and the
   broadcast intro (crane, player shot, the clean kickoff cut) passes no watcher from any spawn; a control places one on the court and one
   between the player shot and the player and both are seen.
+- `art.courtWatchersPhoneBodies` **2, new** (`COURT_WATCHERS_PHONE_BODIES`, perf number): on a phone the four watchers wear two of the
+  bodies, alternating spot by spot, and each body's watchers are one block — two draws, two active meshes. The first measure, a block each
+  (four draws), put 3v3's sideways worst frame at **208 of 208**; two blocks hold it at 206. 4 = a body each on a phone too.
+
+**The phone rows** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, SEED 7, RASTER 4, 6 game s, THROTTLE 4,
+`?perf=off`; `scripts/probes/phase1-close/run.sh` on :3965; worst frame of **3 runs a side**, before = `?feel={"art.courtWatchers":0}`):
+
+| Row (budget draws / meshes / MB / particles) | upright: before → after | sideways: before → after | bodies |
+|---|---|---|---|
+| `onevone` (202 / 83 / 256 / 12) | 94 / 46 / 130 / 0 → 95 / 47 / 132 / 0 | 105 / 57 / 130 / 0 → 107 / 59 / 132 / 0 | 4 → 4 |
+| `threevthree` (208 / 98 / 174 / 12) | 184 / 76 / 166 / 0 → 186 / 77 / 168 / 0 | 204 / 84 / 166 / 0 → **206** / 86 / 168 / 0 | 8 → 8 |
+
+Every number inside its row both ways. The watchers cost +2 draws, +1–2 active meshes and +2 MB (the 512² map and two vertex-animation
+textures). **3v3 sideways keeps 2 draws of headroom** (phase1-close once read 206 there without the watchers, so a bad run could read 208:
+still inside). The people counter (`skinnedBodies`) does not count a baked crowd (2026-12-03), so bodies do not move. Run-to-run spread
+on the 1v1 is ±10 draws (before 84 / 84 / 94 upright). Found on the way, not changed: the GPU holds the vertex-animation textures as
+float32 (4× what every counter prices: ~0.7 MB real for two bodies), and the crowd's first body loads its four maps before three are
+dropped (a moment of +16 MB while the watchers build, ~20 frames into play) — the sweep's single texture read does not see either.
+`scripts/hoops-phone-budget-tests.ts` now models the watchers in the 1v1 and 3v3 ledgers (draws, meshes and maps from code).
+
+**3v3 (and 1v1) gameplay untouched.** No mode file changed; the module imports no rule, mode, hoops or AI code and writes nothing but its
+own blocks' visibility (`courtWatchers.test.ts` "presentation only", source-level); the crowd it builds is never pickable, never a
+collider, never a shadow caster. The test suites of both modes pass unchanged.
+
+**Pictures** (`scripts/probes/watchers/watcher-shots.mjs` on the hoops-gap dev rig, Venice, desktop 1280×720, phone 390×844 DPR 3; left =
+before; different moments of play, so the players differ; lane scratch `watchers/evidence/`): `<onevone|threevthree>-<desktop|phone>-game-sbs.jpg`
+(the game's own camera), `-side-sbs.jpg` (across the court from the near sideline), `-strip-dunk.jpg` (a staged dunk reaction, the game
+clock stepped 0.4 s a frame, frame 1 before the call).
