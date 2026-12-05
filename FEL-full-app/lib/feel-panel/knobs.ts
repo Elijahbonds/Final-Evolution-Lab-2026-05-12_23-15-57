@@ -3272,6 +3272,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/crowd/crowdLife.ts CROWD_REACTIONS_ON',
     hint: 'The crowds already there (the Dunk\'s and 3-Point\'s stands, the Venice boardwalk rail) answer the play the booth calls: applause for a make, out of their seats for a dunk, an "ohh" with hands to the head for a block, everyone up at once for a buzzer. Eight reactions from the existing crowd clips; no new watchers (whether people stand round the 1v1 and 3v3 courts is the owner\'s open question). 0 = as before.',
   },
+  // lane/watchers (owner card 2026-12-05: "People watching around the 1v1 and 3v3 courts" → "Yes, add watchers")
+  {
+    id: 'art.courtWatchers', label: 'Watchers round the 1v1 and 3v3 courts (1) / the empty courts as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS',
+    hint: 'A handful of people at the far sideline and the baseline corners (never behind the board, never on the camera\'s side), on their feet, reacting to the plays with the crowd reactions (applause for a make, up for a dunk, an "ohh" for a block). Not stands. A watcher the camera would look through is put away until the view is clear. 0 = nobody, nothing built.',
+  },
+  {
+    id: 'art.courtWatchersDesktop', label: 'Court watchers on desktop and TV: how many', def: 8, min: 0, max: 10, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_DESKTOP',
+    hint: 'How many watchers stand round the 1v1 or 3v3 court on a desktop or TV. Each is one draw.',
+  },
+  {
+    id: 'art.courtWatchersPhone', label: 'Court watchers on a phone: how many', def: 4, min: 0, max: 10, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_PHONE',
+    hint: 'How many watchers stand round the 1v1 or 3v3 court on a phone (real 3D bodies, not cut-outs). Each is one draw and one active mesh; the bodies\' maps are about 6 MB of the phone\'s texture memory. Measured inside both phone rows at 4.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

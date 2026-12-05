@@ -36,6 +36,10 @@ import { phoneCapFor, PHONE_FAR_PROP_MAX, PHONE_FAR_PROP_MODES, PHONE_MODEL_TEXT
 import { PROP_MERGE_ON } from '../lib/babylon/visual/VenueProps';
 import { HALF_COURT_CROWD_CARDS, PHONE_RAIL_BODIES, SHARED_GROUND_ON } from '../lib/babylon/nexus/veniceBoardwalk';
 import { BODY_INDEX_JOIN, BODY_MERGE_ON, meshesAfterMerge } from '../lib/babylon/core/bodyMerge';
+// lane/watchers (owner card 2026-12-05, "Yes, add watchers"): the 1v1 and 3v3 court watchers are in the phone frame
+import { COURT_WATCHERS, COURT_WATCHERS_PHONE } from '../lib/babylon/visual/crowd/courtWatchers';
+import { CROWD_BODY_URLS } from '../lib/babylon/visual/crowd/crowdBake';
+import { layoutClips } from '../lib/babylon/visual/crowd/crowdVat';
 
 const PUB = resolve(process.cwd(), 'public');
 
@@ -107,10 +111,27 @@ export function bodyParts(url: string, shoe = 'shoes_evo'): Part[] {
   }
   return parts;
 }
-export interface Rules { inkTrim: number; sockCast: number; farProp: number; propMerge: number; crowdCards: number; sharedGround: number; railBodies: number; bodyMerge: number; indexJoin: number }
-export const SHIPPED: Rules = { inkTrim: PHONE_INK_TRIM, sockCast: PHONE_SOCK_CAST, farProp: PHONE_FAR_PROP_MAX, propMerge: PROP_MERGE_ON, crowdCards: HALF_COURT_CROWD_CARDS, sharedGround: SHARED_GROUND_ON, railBodies: PHONE_RAIL_BODIES, bodyMerge: BODY_MERGE_ON, indexJoin: BODY_INDEX_JOIN };
-/** Every hoops-p08 / hoops-perf phone rule at the value its knob calls "as before". */
-export const AS_BEFORE: Rules = { inkTrim: 0, sockCast: 1, farProp: PHONE_MODEL_TEXTURE_MAX, propMerge: 0, crowdCards: 1, sharedGround: 0, railBodies: 5, bodyMerge: 0, indexJoin: 0 };
+export interface Rules { inkTrim: number; sockCast: number; farProp: number; propMerge: number; crowdCards: number; sharedGround: number; railBodies: number; bodyMerge: number; indexJoin: number; /** lane/watchers: the court watchers on a phone (1v1 and 3v3) */ watchers: number }
+export const SHIPPED: Rules = { inkTrim: PHONE_INK_TRIM, sockCast: PHONE_SOCK_CAST, farProp: PHONE_FAR_PROP_MAX, propMerge: PROP_MERGE_ON, crowdCards: HALF_COURT_CROWD_CARDS, sharedGround: SHARED_GROUND_ON, railBodies: PHONE_RAIL_BODIES, bodyMerge: BODY_MERGE_ON, indexJoin: BODY_INDEX_JOIN, watchers: COURT_WATCHERS >= 0.5 ? COURT_WATCHERS_PHONE : 0 };
+/** Every hoops-p08 / hoops-perf phone rule at the value its knob calls "as before" (lane/watchers: and no watchers, the courts as before). */
+export const AS_BEFORE: Rules = { inkTrim: 0, sockCast: 1, farProp: PHONE_MODEL_TEXTURE_MAX, propMerge: 0, crowdCards: 1, sharedGround: 0, railBodies: 5, bodyMerge: 0, indexJoin: 0, watchers: 0 };
+
+// ── the court watchers (lane/watchers, counted from code) ───────────────────────────────────────────────────────────────
+/** One watcher is one block of the baked crowd: one draw and one active mesh (no ink, no shadow: crowdStands' quarantine and the '__'
+ *  name), on every tier. The bake's maps: the first body's base colour only (crowdBake.adoptMaterial drops the other three; the other
+ *  bodies load no material), at the phone's upload size, plus one vertex-animation texture a body — (bones + 1) × 4 px by the bake's rows,
+ *  priced as every counter prices a texture (4 B a pixel; the GPU holds float32, 4× that: a finding in the lane's report). */
+export function watcherCost(n: number, farProp: number = PHONE_FAR_PROP_MAX): { draws: number; meshes: number; textureMb: number } {
+  if (n <= 0) return { draws: 0, meshes: 0, textureMb: 0 };
+  const bodies = Math.min(CROWD_BODY_URLS.length, n);
+  const { json, bin } = readGlb(CROWD_BODY_URLS[0]);
+  const img = json.images?.[0], bv = img?.bufferView !== undefined ? json.bufferViews![img.bufferView] : null;
+  const { w, h } = bv ? imageSize(bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength)) : { w: 0, h: 0 };
+  const cap = phoneCapFor(`${CROWD_BODY_URLS[0]}#image0`, w, h, farProp);   // the half-court modes' far-prop cap (phoneTextureCap)
+  const base = (Math.min(w, cap) * Math.min(h, cap) * 4 * 1.33) / 1048576;
+  const vat = (bodies * (22 + 1) * 4 * layoutClips().rows * 4) / 1048576;
+  return { draws: n, meshes: n, textureMb: base + vat };
+}
 /** A body part's shadow-map membership on the phone tier under the rules. */
 function castsOnPhone(p: Part, r: Rules): boolean { return !phoneSkipsCaster(p.name, 'mobile') && !phoneSkipsCasterMaterial(p.mat, 'mobile', r.sockCast); }
 /** hoops-perf: the MESHES one body is on the phone (core/bodyMerge: parts the renderer treats alike share one — on a court body the
@@ -169,6 +190,8 @@ interface ModeScene {
   /** The court: 'half' = the half-court Venice (1v1, 3v3, 3-Point: every hoops-p08 phone rule), 'dunk' = the dunk's Venice (the ink,
    *  the sock and the shared grounds; it keeps its crowd cards, its rail and its maps), 'other' = no Venice boardwalk (the carnival). */
   court: 'half' | 'dunk' | 'other';
+  /** lane/watchers: the court has the watchers (1v1 and 3v3: visual/crowd/courtWatchers, mounted by court/mount/hoopsCourt). */
+  watchers?: boolean;
   /** MEASURED (scripts/probes/_perf-sweep.mts on the lane's after build: the row's own profile): the worst frame's draws and active
    *  meshes, and the texture MB, less what this file models — everything else in the frame (court, sky, HUD-in-world, crowd, props
    *  in view, the shadow re-bake). */
@@ -195,9 +218,9 @@ interface ModeScene {
  *  build, 131 draws / 76 active meshes / 201 MB (sideways; the same in all three runs), less ledger('dunk', SHIPPED, false) = 57 / 13 / 155. */
 const DUNK_BASE = { draws: 74, meshes: 63, texMb: 46 };
 export const SCENES: Record<string, ModeScene> = {
-  threevthree: { row: 'threevthree', cast: 'threevthree', heroInFrame: 1, rivalsInFrame: 5, rivalsInScene: 5, court: 'half', baseDraws: 42, baseMeshes: 54, baseTexMb: 31, copiedGroundMb: 9.3 },
+  threevthree: { row: 'threevthree', cast: 'threevthree', heroInFrame: 1, rivalsInFrame: 5, rivalsInScene: 5, court: 'half', watchers: true, baseDraws: 42, baseMeshes: 54, baseTexMb: 31, copiedGroundMb: 9.3 },
   threepoint: { row: 'threepoint', cast: 'threepoint', heroInFrame: 1, rivalsInFrame: 3, rivalsInScene: 4, court: 'half', baseDraws: 127, baseMeshes: 75, baseTexMb: 35, copiedGroundMb: 9.3 },
-  onevone: { row: 'onevone', cast: 'onevone', heroInFrame: 1, rivalsInFrame: 1, rivalsInScene: 1, court: 'half', baseDraws: 57, baseMeshes: 37, baseTexMb: 33, copiedGroundMb: 9.3 },
+  onevone: { row: 'onevone', cast: 'onevone', heroInFrame: 1, rivalsInFrame: 1, rivalsInScene: 1, court: 'half', watchers: true, baseDraws: 57, baseMeshes: 37, baseTexMb: 33, copiedGroundMb: 9.3 },
   // phase1-close (2026-12-04; Phase 1's done line, "The Dunk has a scene guard like the other three"): the Dunk on its own Venice court
   // (court 'dunk': the ink, the sock and the shared grounds; its crowd cards, its five rail onlookers and its full-size maps kept). The
   // modelled bodies are the player and the rival dunker (the cast's costliest), as the other rows model their players; the five rail
@@ -240,6 +263,8 @@ export function ledger(mode: string, r: Rules, withBase = true): Ledger {
   // shared —, the two posts, the four flags, the two seas and the two surf strips — one each when shared — and the crowd cards)
   const dress = venice ? (rr.sharedGround >= 0.5 ? 1 + 1 + 1 + 1 + 1 : 6 + 2 + 4 + 2 + 2) + (rr.crowdCards >= 0.5 ? 1 : 0) : 0;
   draws += dress; meshes += dress;
+  // lane/watchers: the court watchers (their blocks are in view in the worst frame: the far sideline and the corners face the high view)
+  if (s.watchers) { const w = watcherCost(r.watchers, far); draws += w.draws; meshes += w.meshes; tex += w.textureMb; }
   if (withBase) { draws += s.baseDraws; meshes += s.baseMeshes; tex += s.baseTexMb; }
   return { draws, meshes, textureMb: Math.round(tex), bodies: s.heroInFrame + s.rivalsInFrame, propMasters: masters, files: files.length };
 }
