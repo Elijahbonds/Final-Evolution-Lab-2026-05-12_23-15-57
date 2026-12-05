@@ -44,9 +44,9 @@ describe('where the watchers stand', () => {
     }
   });
 
-  it('not stands: nobody behind the board (|x| ≥ 4.5 behind the baseline), and none on the camera\'s (+x) sideline or the near (+z) end', () => {
+  it('not stands: nobody behind the board (|x| ≥ 6 behind the baseline), and none on the camera\'s (+x) sideline or the near (+z) end', () => {
     for (const k of KINDS) for (const s of WATCHER_SPOTS[k]) {
-      if (s.z < COURT_LINES[k].baselineZ) expect(Math.abs(s.x), `${k} ${s.x},${s.z}`).toBeGreaterThanOrEqual(4.5);
+      if (s.z < COURT_LINES[k].baselineZ) expect(Math.abs(s.x), `${k} ${s.x},${s.z}`).toBeGreaterThanOrEqual(6);
       if (s.x > 0) expect(s.z, `${k}: a +x watcher stands only behind the baseline`).toBeLessThan(COURT_LINES[k].baselineZ);
       expect(s.z, k).toBeLessThan(COURT_LINES[k].zFar + 2);
     }

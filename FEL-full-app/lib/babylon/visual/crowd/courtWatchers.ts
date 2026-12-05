@@ -67,20 +67,21 @@ export const WATCH_FOCUS: WatcherSpot = { x: 0, z: 4.5 };
 
 /**
  * The spots, in the order they are filled (a phone takes the first few): a pair at the far sideline by the key, a corner behind the
- * far baseline, the far sideline's middle, the near baseline corner, then each group's partner and the far sideline deep. Each spot is
+ * far baseline (|x| ≥ 6: seen from the high view a board's width and more off the backboard, never over it — measured on the first
+ * 3v3 picture at |x| 5.2–6.2 they read close beside it), the far sideline's middle, the near baseline corner, then each group's partner and the far sideline deep. Each spot is
  * ≥ 2.2 m from every location's trees (courtLocations COURT_TREE_SPOTS, Canopy's ×1.25), lamps and the 3v3 cage's poles, and on ground
  * at every location that has ground there (Venice's apron reaches |x| 11; Blossom and Canopy lay a disc; the rooftop's slab is ±13).
  */
 export const WATCHER_SPOTS: Record<CourtKind, readonly WatcherSpot[]> = {
   onevone: [
-    { x: -9.8, z: 1.6 }, { x: -6.4, z: -3.6 }, { x: -9.9, z: 7.8 }, { x: 5.8, z: -3.7 },
-    { x: -10.3, z: 1.0 }, { x: -5.5, z: -4.1 }, { x: -10.4, z: 8.5 }, { x: -9.8, z: 11.8 },
-    { x: 6.7, z: -4.2 }, { x: -10.2, z: 12.6 },
+    { x: -9.8, z: 1.6 }, { x: -7.0, z: -3.7 }, { x: -9.9, z: 7.8 }, { x: 6.6, z: -3.8 },
+    { x: -10.3, z: 1.0 }, { x: -6.1, z: -4.2 }, { x: -10.4, z: 8.5 }, { x: -9.8, z: 11.8 },
+    { x: 7.4, z: -4.4 }, { x: -10.2, z: 12.6 },
   ],
   threevthree: [
-    { x: -10.7, z: 1.2 }, { x: -6.2, z: -3.7 }, { x: -10.7, z: 6.8 }, { x: 5.8, z: -3.8 },
-    { x: -11.2, z: 0.6 }, { x: -5.2, z: -4.2 }, { x: -11.2, z: 7.5 }, { x: -10.7, z: 14.8 },
-    { x: 6.7, z: -4.3 }, { x: -11.1, z: 15.6 },
+    { x: -10.7, z: 1.2 }, { x: -7.0, z: -3.8 }, { x: -10.7, z: 6.8 }, { x: 6.6, z: -3.9 },
+    { x: -11.2, z: 0.6 }, { x: -6.1, z: -4.3 }, { x: -11.2, z: 7.5 }, { x: -10.7, z: 14.8 },
+    { x: 7.4, z: -4.5 }, { x: -11.1, z: 15.6 },
   ],
 };
 

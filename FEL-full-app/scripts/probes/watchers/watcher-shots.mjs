@@ -72,8 +72,9 @@ for (const prof of profArg.split(',')) {
   const park = (p) => ev((p) => {
     const s = window.__FEL_DEV__.scene; const cam = s.activeCamera; const V = cam.position.constructor;
     const pos = new V(...p.pos), tgt = new V(...p.at);
-    if (window.__W_OBS) s.onBeforeRenderObservable.remove(window.__W_OBS);
-    window.__W_OBS = s.onBeforeRenderObservable.add(() => { if (cam.getClassName() === 'ArcRotateCamera') { cam.setTarget(tgt); cam.setPosition(pos); } else { cam.position.copyFrom(pos); cam.setTarget?.(tgt); } });
+    if (window.__W_OBS) s.onBeforeCameraRenderObservable.remove(window.__W_OBS);
+    // after the mode's own camera update (which runs before render): just before the camera draws
+    window.__W_OBS = s.onBeforeCameraRenderObservable.add(() => { if (cam.getClassName() === 'ArcRotateCamera') { cam.setTarget(tgt); cam.setPosition(pos); } else { cam.position.copyFrom(pos); cam.setTarget?.(tgt); } });
     for (let i = 0; i < 3; i++) s.render();
     return true;
   }, p);
