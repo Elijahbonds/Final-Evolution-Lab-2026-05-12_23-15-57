@@ -1282,6 +1282,7 @@ device and 2 still forces it on. Chosen over shipping `hoops.retreatScreenRead` 
 behaviour and touch-2k's row is not edited. **No tuned number moved**: the backpedal's cap (`hoops.retreatSpeedK` 0.7), its 55° cone round
 screen-down, the jog and turbo speeds are as they were. Measured on the real 1v1 per device, upright and sideways: docs/FEEL-PANEL.md
 "padright".
+
 ## owner 2026-12-05: watchers round the 1v1 and 3v3 courts (lane/watchers)
 
 Card tapped 2026-12-05 02:39 UTC, relayed by the coordinator: "People watching around the 1v1 and 3v3 courts" → **"Yes, add watchers"**

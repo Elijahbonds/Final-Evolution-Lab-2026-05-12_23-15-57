@@ -2699,6 +2699,7 @@ Each is a move-map or feel decision for the owner. `DIAG_MIN` also governs a pad
   matched the before run to ≤ 1 mm; a bundle with only the new catalogue row (no code change) landed on the same off pose once. Seven runs
   of these four tests: five on one pose phase, two on the other, regardless of the build.
 - **Input latency: 1 frame** on every device and every row, before, after and at 0.
+
 ## watchers, 2026-12-05 (owner card 2026-12-05 02:39 UTC: "People watching around the 1v1 and 3v3 courts" → "Yes, add watchers"; the crowd reactions "Keep")
 
 Group "Art · courts". Three NEW knobs; `art.courtWatchers` 0 builds nothing at all (the courts exactly as before, held by a test:
