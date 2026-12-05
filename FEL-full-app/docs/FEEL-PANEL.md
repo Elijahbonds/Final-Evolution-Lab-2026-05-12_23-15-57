@@ -2748,7 +2748,8 @@ textures). **3v3 sideways keeps 2 draws of headroom** (phase1-close once read 20
 still inside). The people counter (`skinnedBodies`) does not count a baked crowd (2026-12-03), so bodies do not move. Run-to-run spread
 on the 1v1 is ±10 draws (before 84 / 84 / 94 upright). Found on the way, not changed: the GPU holds the vertex-animation textures as
 float32 (4× what every counter prices: ~0.7 MB real for two bodies), and the crowd's first body loads its four maps before three are
-dropped (a moment of +16 MB while the watchers build, ~20 frames into play) — the sweep's single texture read does not see either.
+dropped (on a phone, at 512², a moment of +4 MB while the watchers build, ~20 frames into play) — the sweep's single texture read sees
+neither.
 `scripts/hoops-phone-budget-tests.ts` now models the watchers in the 1v1 and 3v3 ledgers (draws, meshes and maps from code).
 
 **3v3 (and 1v1) gameplay untouched.** No mode file changed; the module imports no rule, mode, hoops or AI code and writes nothing but its
