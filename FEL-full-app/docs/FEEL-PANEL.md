@@ -2668,3 +2668,34 @@ gamepad the bus polls every frame (`navigator.getGamepads`). The hero stands at 
 | **Controller** | **right + R2** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
 | every device | left | 270° · 4.29 · −58° | the same |
 | every device | down (toward the camera) | 180° · 3.00 · 0° (the backpedal) | the same: still the backpedal |
+
+Upright (195 × 422, the phone's shape) and sideways (422 × 195) measure **the same to the hundredth** on every row: the 1v1 view keeps
+its 32.7° swing in both, so screen-right is 122.7° off a rim-facing handler either way. Over the first 0.5 s a controller or keyboard
+player pushing right now covers **1.70 m instead of 1.25 m** (3.40 vs 2.50 m/s on average; with turbo 2.21 m instead of 1.16 m).
+**Input latency: 1 frame** on every device, every row, before and after (the input sent, the body moves on the next drawn frame).
+Not explained, flagged: the FIRST possession after START read differently in two smoke runs, whichever device went first (touch first:
+166° on screen, 2 frames; the keys first: the same), and every later possession read as above. Touch reads by screen direction in both
+builds, so it is not this change; the probe now plays one unrecorded warm-up possession first. Whether a real player's first possession
+after the tip feels different was not looked into.
+
+**Secondary (the brief's "only if cheap"): can a better flick reader lift the 93.7 % flick-intent rate to 95 %? No — finding, nothing
+changed.** The audit's thumb model aims each flick with a ±12° Gaussian error and the eight meant directions are equally likely. With
+only the flick's direction to go on, the best possible reader picks the nearest of the eight directions (equal 45° slices): it reads
+the meant one **93.92 %** of the time (the chance the aim error stays inside ±22.5°). No classifier can beat that, because a reader that
+widens one slice narrows its neighbour by the same angle. The shipped `dir8Of` slices (49.6° for left / right / up / down, 40.4° for the
+diagonals, `DIAG_MIN` 0.42) give **93.45 %**; equal slices would add **+0.47 points** and still be short of 95 %. The measured 93.7 % is
+already at the ceiling within the probe's sampling noise. To reach 95 % something outside the reader must change: a steadier aim
+(±10° → 97.6 %), fewer flick directions (4-way: 99.98 %), or slices weighted by how often each move is really thrown (needs play data).
+Each is a move-map or feel decision for the owner. `DIAG_MIN` also governs a pad's flicks, so it was not touched.
+
+**Nothing else changed, with the knob at its old value (0)** — the same rig, before = `7fae03b0`:
+- **Every device, every stick above** (upright, `right-runs-right` at `hoops.retreatScreenReadPad` 0 vs the before build): the hero's
+  position, facing and the camera match **exactly, frame for frame**, on all 12 rows (touch, keys, pad × right, left, right + turbo, down).
+- **Jog, sprint, cut, reverse, each with its stop** (`move-feel/feel-ext.mjs`, the stick the rig sends): the hero's path and facing
+  match exactly (≤ 0.3 mm, the rig's own repeat noise), the clips and the animation states change on the same frames, and the feet, the
+  camera and the pop counts match a before run to ≤ 1 mm / 14 mm / the same count.
+- Caught on the way, flagged as the rig's noise and not this change: one of the two knob-0 runs came out with the hero's feet up to 10.5 cm
+  off the before run from the first recorded frame (the path identical, one fewer pop in the sprint). Repeated, the same build and setting
+  matched the before run to ≤ 1 mm; a bundle with only the new catalogue row (no code change) landed on the same off pose once. Seven runs
+  of these four tests: five on one pose phase, two on the other, regardless of the build.
+- **Input latency: 1 frame** on every device and every row, before, after and at 0.
