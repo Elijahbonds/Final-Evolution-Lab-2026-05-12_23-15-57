@@ -3278,6 +3278,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/HoopsStick.ts HOOPS_RETREAT_SCREEN_PAD',
     hint: '1v1 ball handler, with "Right runs right" (hoops.retreatScreenRead) at 1. 1 = a controller and the keyboard read the backpedal by screen direction too: pushing right from the check runs right at full pace instead of backing off slowly (jog 3.0 → 4.3 m/s on the 1v1 view). A pull toward the bottom of the screen is still the backpedal. 0 = touch only, as before.',
   },
+  // lane/watchers (owner card 2026-12-05: "People watching around the 1v1 and 3v3 courts" → "Yes, add watchers")
+  {
+    id: 'art.courtWatchers', label: 'Watchers round the 1v1 and 3v3 courts (1) / the empty courts as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS',
+    hint: 'A handful of people at the far sideline and the baseline corners (never behind the board, never on the camera\'s side), on their feet, reacting to the plays with the crowd reactions (applause for a make, up for a dunk, an "ohh" for a block). Not stands. A watcher the camera would look through is put away until the view is clear. 0 = nobody, nothing built.',
+  },
+  {
+    id: 'art.courtWatchersDesktop', label: 'Court watchers on desktop and TV: how many', def: 8, min: 0, max: 10, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_DESKTOP',
+    hint: 'How many watchers stand round the 1v1 or 3v3 court on a desktop or TV. Each is one draw.',
+  },
+  {
+    id: 'art.courtWatchersPhone', label: 'Court watchers on a phone: how many', def: 4, min: 0, max: 10, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_PHONE',
+    hint: 'How many watchers stand round the 1v1 or 3v3 court on a phone (real 3D bodies, not cut-outs). They are drawn as a few blocks (the next knob); the bodies\' maps are about 3 MB of the phone\'s texture memory. Measured inside both phone rows at 4.',
+  },
+  {
+    id: 'art.courtWatchersPhoneBodies', label: 'Court watchers on a phone: how many different bodies (each one draw)', def: 2, min: 1, max: 5, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_PHONE_BODIES',
+    hint: 'On a phone the watchers wear this many of the crowd\'s bodies, alternating spot by spot, and each body\'s watchers are one draw and one active mesh. 2 keeps 3v3\'s sideways worst frame two draws inside its 208; 4 gives each phone watcher its own body (four draws). Desktop and TV always give each watcher its own.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

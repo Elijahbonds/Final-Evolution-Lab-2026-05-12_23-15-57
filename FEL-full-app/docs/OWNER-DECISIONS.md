@@ -1283,6 +1283,31 @@ behaviour and touch-2k's row is not edited. **No tuned number moved**: the backp
 screen-down, the jog and turbo speeds are as they were. Measured on the real 1v1 per device, upright and sideways: docs/FEEL-PANEL.md
 "padright".
 
+## owner 2026-12-05: watchers round the 1v1 and 3v3 courts (lane/watchers)
+
+Card tapped 2026-12-05 02:39 UTC, relayed by the coordinator: "People watching around the 1v1 and 3v3 courts" → **"Yes, add watchers"**
+("Living courts: a handful of animated watchers at the sidelines (not the stands removed in September). Kept inside each court's phone
+limits."), and **"Keep"** for the new crowd reactions (`art.crowdReactions`). This answers art-plan item 4 (2026-12-02) and card
+d1-watchers (art phase 5). Numbers and pictures: `docs/FEEL-PANEL.md` "watchers".
+
+What was built, shipped **ON** (each knob's 0 is the court as before; with `art.courtWatchers` 0 nothing is built at all):
+- **`art.courtWatchers` 1**: people on their feet in twos at the far sideline and at the two baseline corners — never behind the board,
+  never on the side the high view stands, never on the court, outside the 3v3 cage. Not stands (the owner removed those 2026-09-05).
+- **`art.courtWatchersDesktop` 8**, **`art.courtWatchersPhone` 4**, **`art.courtWatchersPhoneBodies` 2** (on a phone the four wear two of
+  the crowd's bodies, two draws). Real 3D bodies on a phone too (the owner's Venice answer, 2026-11-18: "not cut-outs").
+- They react to the plays with the eight crowd reactions (a make, a dunk, a block, the buzzer and the win). The bodies' arms cannot clap
+  yet (art phase 6): a reaction is the body's posture and bob.
+- A watcher the camera would look through (a replay's low angle, the follow camera a player can switch to) is put away until the view
+  is clear. The default cameras never meet one (measured; the test holds it).
+
+Defaults taken by lane/watchers (reversible, flagged):
+- `assumption:` Orbit gets no watchers (its court floats in space; people on the starfield would read as a bug).
+- `assumption:` the far sideline and the corners, not the near sideline: the high view stands off the near (+x) sideline in both modes,
+  and at Venice the boardwalk rail already stands there.
+- On a phone in 1v1 / 3v3 the watchers' one map is uploaded at 512² (the half-court far-prop cap), which keeps 3v3's texture memory
+  inside its 174 MB.
+- No `mobileBudget.json` change (lane budgets holds it this round); no mode file changed; no new art file; no dependency.
+
 ## owner 2026-12-05 (card, 02:39 UTC): phase 1's two budget items (lane/budgets)
 
 Relayed by the coordinator. Carried out on `lane/budgets`: only `lib/babylon/config/mobileBudget.json` changed (details and every run in

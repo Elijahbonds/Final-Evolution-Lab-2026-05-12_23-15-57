@@ -43,6 +43,12 @@ export interface CrowdOptions {
   reduced?: () => boolean;
   /** Frames the scene draws before the crowd starts building (DEFER_FRAMES). 0 builds at once (tests). */
   deferFrames?: number;
+  /** lane/watchers (art.courtWatchers): a crowd its caller lays seat by seat (the 1v1 and 3v3 sideline watchers) — these seats
+   *  instead of the venue's stands (crowdLayout.layoutSeats). Absent: the venue's stands, exactly as before. */
+  seats?: readonly Seat[];
+  /** lane/watchers: bake at most this many of the crowd's bodies (a handful of watchers loads only the bodies they wear; the bake is
+   *  the scene's, so the first crowd to ask sets it). Absent: all of them, as before. */
+  bodies?: number;
 }
 
 /** The crowd starts building this many rendered frames after it is mounted (well after the mode's load has returned). */
@@ -119,7 +125,7 @@ export const crowdVarietyOn = (): boolean => feel('crowd.varietyV2', CROWD_VARIE
 
 export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions = {}): CrowdHandle {
   const tier = crowdTierOf(opts.tier ?? (scene.metadata as { felTier?: string } | null)?.felTier);
-  const seats = layoutSeats(venue, opts.seed ?? 11);
+  const seats = opts.seats ? [...opts.seats] : layoutSeats(venue, opts.seed ?? 11);   // lane/watchers: a caller's own seats
   const { fans, cards } = splitSeats(seats, tier, opts.scale ?? 1);
   // the director runs fans then cards: index i < fans.length is a fan, the rest are cards
   const all: Seat[] = [...fans, ...cards];
@@ -400,7 +406,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
     if (disposed) return false;
     buildBenches();
     if (tier !== 'mobile' && fans.length + cards.length > 0) {
-      bake = await crowdBake(scene);
+      bake = await crowdBake(scene, opts.bodies);
       if (disposed) return false;
       if (bake) {
         buildFans(bake);
