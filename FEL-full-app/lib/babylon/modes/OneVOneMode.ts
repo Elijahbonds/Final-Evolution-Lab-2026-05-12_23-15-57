@@ -751,7 +751,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   const _camF = new Vector3(), _camR = new Vector3(), _camRelOut: [number, number] = [0, 0];
   const stickFrame = new StickFrame();   // lane/move-feel-2: "stick right runs a straight line while held"
   // lane/touch-2k (owner card v14 #1): the move stick that moved last was the touch deck's (PressLatency.pressDevice reads the DOM event
-  // that carried it); the backpedal is read by screen direction for it (HoopsStick.retreatScreenOn), the pad and the keys as before
+  // that carried it); the backpedal is read by screen direction for it (HoopsStick.retreatScreenOn), the pad and the keys too since
+  // lane/padright (owner 2026-12-05, "Yes, every device": hoops.retreatScreenReadPad 1; at 0 the pad and the keys as before)
   let stickTouch = false;
   const _screenBack = { x: 0, z: 1 };
   // lane/hoops-cam: what the high sideline view frames — the play (the midpoint of the two bodies) and the points that must stay in
