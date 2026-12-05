@@ -2699,3 +2699,56 @@ Each is a move-map or feel decision for the owner. `DIAG_MIN` also governs a pad
   matched the before run to ≤ 1 mm; a bundle with only the new catalogue row (no code change) landed on the same off pose once. Seven runs
   of these four tests: five on one pose phase, two on the other, regardless of the build.
 - **Input latency: 1 frame** on every device and every row, before, after and at 0.
+
+## budgets, 2026-12-05 (owner card 02:39 UTC, closing Phase 1 "Basketball smooth on phones": p1-3pt-splash and p1-tighten; no game code changed)
+
+Group "Hoops · phone budget". Only `lib/babylon/config/mobileBudget.json` changed: the four hoops rows' measured values and five
+budgets. Nothing on screen changes. No feel number, knob, dependency or deploy file.
+
+**The four rows, 3 runs upright and 3 sideways** (`scripts/probes/phase1-close/run.sh sweep` on the release at `7fae03b0`, as shipped,
+SEED 7, RASTER 4, 6 game s, `?perf=off`; one gate hold a profile; the worst frame of each run, upright | sideways):
+
+| Row | Draws | Active meshes | Bodies | Texture MB | Particles |
+|---|---|---|---|---|---|
+| onevone | 94 / 94 / 84 \| 105 / 105 / 95 | 46 / 46 / 44 \| 57 / 57 / 51 | 4 | 130 | 0 |
+| threevthree | 184 / 183 / 184 \| 204 / 204 / 184 | 71 / 76 / 71 \| 84 / 84 / 71 | 8 | 166 | 0 |
+| dunk | 80 / 80 / 82 \| 129 ×3 | 57 ×3 \| 76 ×3 | 7 | 201 | 4 ×6 |
+| threepoint | 147 ×3 \| 235 / 238 / 235 | 69 ×3 \| 97 / 99 / 97 | 8 | 160 | 0 / 18 / 0 \| 0 / 18 / 0 |
+
+The rig is seeded and on the game clock, so most readings repeat; 3v3 sideways read 204 / 84 in two runs and 184 / 71 in one (where the
+worst frame falls), and the 3-Point's 18 is a make's net splash when a make lands inside the 6 s window (2 of 6 runs).
+
+**Old limit → measured worst → new limit** (new = ceil(measured × 1.2) where that is below the old limit; otherwise unchanged):
+
+| Row | Draws | Active meshes | Texture MB | Particles |
+|---|---|---|---|---|
+| onevone | 202 → 105 → **126** | 83 → 57 → **69** | 256 → 130 → **156** | 12 → 0 → 12 (kept: a make's splash is 18, finding) |
+| threevthree | 208 → 204 → 208 | 98 → 84 → 98 | 174 → 166 → 174 | 12 → 0 → 12 (kept: as 1v1) |
+| dunk | 173 → 129 → **155** | 81 → 76 → 81 | 220 → 201 → 220 | 12 → 4 → 12 (kept: the phone ceiling is 8) |
+| threepoint | 264 → 238 → 264 | 103 → 99 → 103 | 173 → 160 → 173 | **0 → 93 → 118** (the owner's raise) |
+
+Bodies are unchanged (re-derived from people counts on 2026-12-04: 5 / 10 / 9 / 10 against 4 / 8 / 7 / 8).
+
+- **1v1 and 3v3 with the sideline watchers.** Lane watchers is adding watchers to both courts. The brief's allowance was +15 draws / +10
+  meshes over today's worst; 1v1's +20 % (126 / 69) is above that (120 / 67), so the +20 % stands. Lane watchers' own early 3v3 run read
+  208 draws / 88 meshes / 173 MB sideways against this lane's 204 / 84 / 166 (+4 / +4 / +7 MB): inside 3v3's unchanged 208 / 98 / 174, at
+  the draws limit. **The coordinator re-checks 1v1 and 3v3 after watchers lands.**
+- **3-Point's particles: what a phone shows.** `scripts/probes/phase1-close/particles.mts` JOB=census, the same page and profile sideways,
+  20–24 game s, THROTTLE 1 (live particles run on the game clock; the throttle only slows the box), three seeds:
+
+  | Seed | Game s | Worst frame | What was live |
+  |---|---|---|---|
+  | 7 | 20 | 41 at 17.7 s | the hot hand's ball trail 23 + the net splash 18 |
+  | 11 | 24 | **93** at 17.6 s | the trail 23 + the splash 18 + the mode's sparks 20 + the rim's money sparks 32 (a money ball) |
+  | 13 | 24 | 41 at 10.2 s | the trail 23 + the splash 18 |
+
+  An ordinary make is 18; a make on a hot hand 41; a money-ball make 93. The rim flame of a hand on fire is 5 at its first level (seen) and
+  at most 25 at the second on a phone (`hoopsLook.flameRate`: 35 a second × the 0.7 s longest life; not seen in these runs). The row's
+  measured particles is written as 93 and its budget **118** = 93 + 25, so the whole shipped look is covered. `assumption:` a money make
+  and a hand on fire at the same moment is the worst case. 118 is 8 % of the 1,500 phone ceiling.
+- **The Dunk's particles (13–14 in art-courts' report): gone.** 4 in all six runs, the ball trail alone. art-courts measured on its own
+  base (`2b4bf756`), which did not have phase1-close's warm-burst clear (`perf.dunkWarmClear`, merged after it); on today's release the
+  shader-warm bursts are cleared. Nothing to find, nothing raised.
+- **1v1 and 3v3 particles: a finding.** Both rows read 0 because no make lands inside the 6 s window, but both modes burst the net
+  (18) on a make and have no phone ceiling, so a longer run would read 18 or more against the rows' 12: the same stale limit 3-Point had.
+  Not lowered to 0 (that would fail on every make) and not raised (the owner's call).
