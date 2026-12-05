@@ -1269,3 +1269,25 @@ Decisions taken on the standing rule (reversible, flagged):
 - The player's points per possession fall at PRO (see FEEL-PANEL), which is the intent; the owner judges the feel on the phone.
 - `assumption:` the habit is the SIDE a move goes (left / right), not the move's name: the same flick throws a hesi, an in-and-out or a
   between-the-legs by the ball hand, so "the same move" to a player is the same way.
+
+## owner 2026-12-05 (card, 02:39 UTC): phase 1's two budget items (lane/budgets)
+
+Relayed by the coordinator. Carried out on `lane/budgets`: only `lib/babylon/config/mobileBudget.json` changed (details and every run in
+`docs/FEEL-PANEL.md`, "budgets"). Nothing on screen changes.
+
+1. **p1-3pt-splash: "Raise the limit to 18 (keep the splash)."** Done, and taken further as the card asked ("check the hot-hand ball
+   trail … set the limit to cover the shipped look"): an ordinary make is 18 live particles, a make on a hot hand 41 (the ball trail
+   23 + the splash) and a money-ball make 93 (+ the mode's sparks 20 + the rim's money sparks 32), measured. The `threepoint` particles
+   budget is **0 → 118**: the 93 measured plus the rim flame of a hand on fire at its phone bound (25, not seen in the runs). **Flag:**
+   the limit is 118, not 18, because 18 would fail on every hot-hand make. `assumption:` a money make on a hand on fire is the worst case.
+2. **p1-tighten: "Lower them to measured +20%."** Re-measured fresh (3 runs upright and 3 sideways a row, the rows' own rig), every
+   measurement written, and each loose limit lowered to ceil(measured × 1.2): **1v1** draws 202 → 126, active meshes 83 → 69, texture
+   256 → 156 MB; **Dunk** draws 173 → 155. Every other budget of the four rows was already at or under measured + 20 % and is unchanged.
+   1v1's new draws and meshes keep the room the sideline watchers need (lane watchers' 3v3 run: +4 draws, +4 meshes, +7 MB); the
+   coordinator re-checks 1v1 and 3v3 after watchers lands (3v3 reads 204 of its 208 draws today).
+
+Found, for the owner (not changed):
+- **The Dunk's particles: no longer over.** 4 in every run (art-courts' 13–14 was measured before phase1-close's fix reached it).
+- **1v1 and 3v3 particle limits are 12, and a make's net splash is 18 in both** (the 6 s window read 0: no make in it). The same stale
+  limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
+  phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
