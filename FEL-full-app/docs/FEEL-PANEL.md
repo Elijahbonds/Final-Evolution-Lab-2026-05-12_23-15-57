@@ -2639,3 +2639,32 @@ the order of the crowd's first lines), so a seed's run is one sample, not a repl
   choice to jump with the dev seam `luck(0.3)`, the hit is geometry).
 - Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
   the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.
+
+## padright, 2026-12-05 (owner card, 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device"; group "Hoops · touch")
+
+One NEW knob, shipped ON, pinned in `lib/feel-panel/knobs.test.ts`:
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `hoops.retreatScreenReadPad` | **1** | With `hoops.retreatScreenRead` at 1, a **controller and the keyboard** read the 1v1 backpedal by screen direction too (touch already did): a push left or right from the check turns and runs, the same pace both ways; a pull toward the bottom of the screen (within 55°) is still the backpedal. 0 = touch only, as before. `hoops.retreatScreenRead` 0 still turns the screen read off for every device and 2 still forces it on, whatever this says |
+
+**No tuned number moved**: the backpedal's cap (`hoops.retreatSpeedK` 0.7), the 55° cone, the jog, the turbo and every gear are as they
+were. Only who gets the screen read changes.
+
+**Measured on the real 1v1** (`scripts/probes/padright/right-runs-right.mjs` + `analyze.mjs` in the hoops-gap rig: seed 7, PRO, the rival
+parked, `QS=dummy=1`, the deterministic 1/60 s clock). Each device sends the stick through its own path: **touch** from inside a pointer
+event (as the deck's handlers do), the **keyboard** as real key events on the window (D, A, S, Shift), the **pad** as a standard-mapping
+gamepad the bus polls every frame (`navigator.getGamepads`). The hero stands at the check facing the rim; the stick is held for 0.5 s.
+"Screen" is the direction the body travelled on screen (90° = right); "pace" is the speed at 0.5 s; "turned" is how far the body turned
+(0° = the backpedal: chest kept to the rim, backing off sideways). Before = `7fae03b0`, after = this lane, defaults.
+
+| Device | Stick | Before: screen / pace / turned | After: screen / pace / turned |
+|---|---|---|---|
+| Touch | right | 90° · 4.29 m/s · turned 122° (runs) | 90° · 4.29 · 122° (unchanged) |
+| Touch | right + TURBO | 90° · 6.06 · 122° | 90° · 6.06 · 122° (unchanged) |
+| **Keyboard** | **right** | 90° · **3.00** · **0°** (backs off) | 90° · **4.29** · **122°** (runs) |
+| **Keyboard** | **right + Shift** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
+| **Controller** | **right** | 90° · **3.00** · **0°** (backs off) | 90° · **4.29** · **122°** (runs) |
+| **Controller** | **right + R2** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
+| every device | left | 270° · 4.29 · −58° | the same |
+| every device | down (toward the camera) | 180° · 3.00 · 0° (the backpedal) | the same: still the backpedal |
