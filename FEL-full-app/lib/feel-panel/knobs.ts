@@ -3272,6 +3272,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/crowd/crowdLife.ts CROWD_REACTIONS_ON',
     hint: 'The crowds already there (the Dunk\'s and 3-Point\'s stands, the Venice boardwalk rail) answer the play the booth calls: applause for a make, out of their seats for a dunk, an "ohh" with hands to the head for a block, everyone up at once for a buzzer. Eight reactions from the existing crowd clips; no new watchers (whether people stand round the 1v1 and 3v3 courts is the owner\'s open question). 0 = as before.',
   },
+  // ── lane/padright (owner card, 2026-12-05 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device"). ──
+  {
+    id: 'hoops.retreatScreenReadPad', label: 'Right runs right on a pad and the keys too (1) / touch only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/core/HoopsStick.ts HOOPS_RETREAT_SCREEN_PAD',
+    hint: '1v1 ball handler, with "Right runs right" (hoops.retreatScreenRead) at 1. 1 = a controller and the keyboard read the backpedal by screen direction too: pushing right from the check runs right at full pace instead of backing off slowly (jog 3.0 → 4.3 m/s on the 1v1 view). A pull toward the bottom of the screen is still the backpedal. 0 = touch only, as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

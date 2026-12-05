@@ -1270,6 +1270,19 @@ Decisions taken on the standing rule (reversible, flagged):
 - `assumption:` the habit is the SIDE a move goes (left / right), not the move's name: the same flick throws a hesi, an in-and-out or a
   between-the-legs by the ball hand, so "the same move" to a player is the same way.
 
+## owner 2026-12-05: "Right runs right" on every device (lane/padright)
+
+Card, tapped 2026-12-05 02:39 UTC: **"'Right runs right' on controllers too?" → "Yes, every device"**. Background: touch-2k shipped
+`hoops.retreatScreenRead` 1, which read the 1v1 backpedal by screen direction on a touch screen only (its brief said the pad and the keys
+must not change); on a controller and the keyboard a push to screen-right from the check still backed off slowly with the chest to the rim.
+
+Built: a new switch, **`hoops.retreatScreenReadPad` 1** (group "Hoops · touch"), that carries the screen read to a pad and the keys while
+`hoops.retreatScreenRead` stays at 1. 0 is exactly the touch-only game before; `hoops.retreatScreenRead` 0 still turns it off for every
+device and 2 still forces it on. Chosen over shipping `hoops.retreatScreenRead` 2 so the panel's rule (0 = before) holds for the new
+behaviour and touch-2k's row is not edited. **No tuned number moved**: the backpedal's cap (`hoops.retreatSpeedK` 0.7), its 55° cone round
+screen-down, the jog and turbo speeds are as they were. Measured on the real 1v1 per device, upright and sideways: docs/FEEL-PANEL.md
+"padright".
+
 ## owner 2026-12-05 (card, 02:39 UTC): phase 1's two budget items (lane/budgets)
 
 Relayed by the coordinator. Carried out on `lane/budgets`: only `lib/babylon/config/mobileBudget.json` changed (details and every run in

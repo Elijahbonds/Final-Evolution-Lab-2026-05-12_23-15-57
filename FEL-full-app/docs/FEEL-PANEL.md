@@ -2640,6 +2640,66 @@ the order of the crowd's first lines), so a seed's run is one sample, not a repl
 - Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
   the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.
 
+## padright, 2026-12-05 (owner card, 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device"; group "Hoops · touch")
+
+One NEW knob, shipped ON, pinned in `lib/feel-panel/knobs.test.ts`:
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `hoops.retreatScreenReadPad` | **1** | With `hoops.retreatScreenRead` at 1, a **controller and the keyboard** read the 1v1 backpedal by screen direction too (touch already did): a push left or right from the check turns and runs, the same pace both ways; a pull toward the bottom of the screen (within 55°) is still the backpedal. 0 = touch only, as before. `hoops.retreatScreenRead` 0 still turns the screen read off for every device and 2 still forces it on, whatever this says |
+
+**No tuned number moved**: the backpedal's cap (`hoops.retreatSpeedK` 0.7), the 55° cone, the jog, the turbo and every gear are as they
+were. Only who gets the screen read changes.
+
+**Measured on the real 1v1** (`scripts/probes/padright/right-runs-right.mjs` + `analyze.mjs` in the hoops-gap rig: seed 7, PRO, the rival
+parked, `QS=dummy=1`, the deterministic 1/60 s clock). Each device sends the stick through its own path: **touch** from inside a pointer
+event (as the deck's handlers do), the **keyboard** as real key events on the window (D, A, S, Shift), the **pad** as a standard-mapping
+gamepad the bus polls every frame (`navigator.getGamepads`). The hero stands at the check facing the rim; the stick is held for 0.5 s.
+"Screen" is the direction the body travelled on screen (90° = right); "pace" is the speed at 0.5 s; "turned" is how far the body turned
+(0° = the backpedal: chest kept to the rim, backing off sideways). Before = `7fae03b0`, after = this lane, defaults.
+
+| Device | Stick | Before: screen / pace / turned | After: screen / pace / turned |
+|---|---|---|---|
+| Touch | right | 90° · 4.29 m/s · turned 122° (runs) | 90° · 4.29 · 122° (unchanged) |
+| Touch | right + TURBO | 90° · 6.06 · 122° | 90° · 6.06 · 122° (unchanged) |
+| **Keyboard** | **right** | 90° · **3.00** · **0°** (backs off) | 90° · **4.29** · **122°** (runs) |
+| **Keyboard** | **right + Shift** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
+| **Controller** | **right** | 90° · **3.00** · **0°** (backs off) | 90° · **4.29** · **122°** (runs) |
+| **Controller** | **right + R2** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
+| every device | left | 270° · 4.29 · −58° | the same |
+| every device | down (toward the camera) | 180° · 3.00 · 0° (the backpedal) | the same: still the backpedal |
+
+Upright (195 × 422, the phone's shape) and sideways (422 × 195) measure **the same to the hundredth** on every row: the 1v1 view keeps
+its 32.7° swing in both, so screen-right is 122.7° off a rim-facing handler either way. Over the first 0.5 s a controller or keyboard
+player pushing right now covers **1.70 m instead of 1.25 m** (3.40 vs 2.50 m/s on average; with turbo 2.21 m instead of 1.16 m).
+**Input latency: 1 frame** on every device, every row, before and after (the input sent, the body moves on the next drawn frame).
+Not explained, flagged: the FIRST possession after START read differently in two smoke runs, whichever device went first (touch first:
+166° on screen, 2 frames; the keys first: the same), and every later possession read as above. Touch reads by screen direction in both
+builds, so it is not this change; the probe now plays one unrecorded warm-up possession first. Whether a real player's first possession
+after the tip feels different was not looked into.
+
+**Secondary (the brief's "only if cheap"): can a better flick reader lift the 93.7 % flick-intent rate to 95 %? No — finding, nothing
+changed.** The audit's thumb model aims each flick with a ±12° Gaussian error and the eight meant directions are equally likely. With
+only the flick's direction to go on, the best possible reader picks the nearest of the eight directions (equal 45° slices): it reads
+the meant one **93.92 %** of the time (the chance the aim error stays inside ±22.5°). No classifier can beat that, because a reader that
+widens one slice narrows its neighbour by the same angle. The shipped `dir8Of` slices (49.6° for left / right / up / down, 40.4° for the
+diagonals, `DIAG_MIN` 0.42) give **93.45 %**; equal slices would add **+0.47 points** and still be short of 95 %. The measured 93.7 % is
+already at the ceiling within the probe's sampling noise. To reach 95 % something outside the reader must change: a steadier aim
+(±10° → 97.6 %), fewer flick directions (4-way: 99.98 %), or slices weighted by how often each move is really thrown (needs play data).
+Each is a move-map or feel decision for the owner. `DIAG_MIN` also governs a pad's flicks, so it was not touched.
+
+**Nothing else changed, with the knob at its old value (0)** — the same rig, before = `7fae03b0`:
+- **Every device, every stick above** (upright, `right-runs-right` at `hoops.retreatScreenReadPad` 0 vs the before build): the hero's
+  position, facing and the camera match **exactly, frame for frame**, on all 12 rows (touch, keys, pad × right, left, right + turbo, down).
+- **Jog, sprint, cut, reverse, each with its stop** (`move-feel/feel-ext.mjs`, the stick the rig sends): the hero's path and facing
+  match exactly (≤ 0.3 mm, the rig's own repeat noise), the clips and the animation states change on the same frames, and the feet, the
+  camera and the pop counts match a before run to ≤ 1 mm / 14 mm / the same count.
+- Caught on the way, flagged as the rig's noise and not this change: one of the two knob-0 runs came out with the hero's feet up to 10.5 cm
+  off the before run from the first recorded frame (the path identical, one fewer pop in the sprint). Repeated, the same build and setting
+  matched the before run to ≤ 1 mm; a bundle with only the new catalogue row (no code change) landed on the same off pose once. Seven runs
+  of these four tests: five on one pose phase, two on the other, regardless of the build.
+- **Input latency: 1 frame** on every device and every row, before, after and at 0.
+
 ## budgets, 2026-12-05 (owner card 02:39 UTC, closing Phase 1 "Basketball smooth on phones": p1-3pt-splash and p1-tighten; no game code changed)
 
 Group "Hoops · phone budget". Only `lib/babylon/config/mobileBudget.json` changed: the four hoops rows' measured values and five
