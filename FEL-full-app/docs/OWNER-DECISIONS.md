@@ -1370,3 +1370,32 @@ Defaults taken by lane/world-map-spec (reversible, flagged):
 - `assumption:` "Forge Floor" is renamed the Build Floor, to avoid another game series' editor-mode name.
 - `assumption:` the "7 Dec art/env picks" named in the lane brief are not in the repo at `ff02ad0f`. The spec follows the
   2026-12-05 env picks ("Worlds first", "Build now + owner's art agent").
+
+## owner 2026-12-07 (later): the in-house channel and in-world promos (lane/world-map-spec)
+
+Relayed by the coordinator. The owner, verbatim: **"Put a live stream of our own in house stream and advertising like how it is in
+2kTV in the open world."** The basketball series' in-game TV show is a feel and scope benchmark only: it is never named in game text,
+and no format names, graphics, set or hosts are copied.
+
+The owner's picks:
+- **Ads: in-house promos only.** Billboards, screens and the show promote our own things: new modes, events, tournaments, creators,
+  made games, store items. **The standing rule "No ads ever inside the app" (2026-10-20) stays.** No tracking and no third-party ads.
+  Sponsors are a later, separate, owner-approved brand-policy item, and not part of this.
+- **The channel shows all four:**
+  1. a weekly show hosted by the voice cast, with a quiz or poll paying cosmetics or XP inside the daily caps and no cash value;
+  2. the owner's live streams on the city's screens, with watch parties at the Bandshell and the schedule on billboards;
+  3. opt-in player highlights;
+  4. live events across the city's screens.
+
+Specced in `docs/WORLD-LOCATIONS-SPEC.md` §4f (the Broadcast House `[PLACEHOLDER]`, where the channel plays, the promo feed, phone
+playback, what is new), with the places in `docs/world-locations.json`, the build step in §6 and decisions 24–28 in §6.1.
+
+Defaults taken by lane/world-map-spec (reversible, flagged):
+- `assumption:` in-world promos extend the Live page's existing house slots (`lib/stream/program-guide.ts` `AD_SLOTS`, `label: 'FEL'`)
+  and never use its `'AD'`, `'SPONSORED'` or `schedule_sponsor` options.
+- `assumption:` no highlight from an under-18 account is shown publicly (the CARD-SAFE-1 line). Camera films are never eligible.
+
+Found, not changed:
+- Nothing streams today: `/live` has no player and no stream URL, and `hlsUrlResolver` is not built.
+- `watchXp` is written but called by nothing.
+- The house promo "Build your Creator Card" links to `/cards` (the boost shelf), not the card editor on `/profile/edit`.

@@ -35,7 +35,7 @@ The companion file is **`docs/world-locations.json`**: one object per place, for
 - **Every one of the app's 234 pages and every play mode is accounted for** (§1, 94 rows). Each one either has a place or is marked
   "menu only" or "no world place", with the reason. Admin, dev, sign-in, consent and legal pages get no place: they keep their real
   flows.
-- **108 places are specced in the city** (§3), plus 5 landing places for the later worlds in the JSON. 19 of the 113 are **NEW**: they
+- **117 places are specced in the city** (§3), plus 5 landing places for the later worlds in the JSON. 27 of the 122 are **NEW**: they
   need a system or a page that does not exist yet. Everything else opens an existing route or mode.
 - **The owner's asks, by name:**
   - the music studio: **Groove Academy**;
@@ -81,6 +81,15 @@ The companion file is **`docs/world-locations.json`**: one object per place, for
 
   Makers test with bot players or a second local player on the test pad. It is friends-only first, with the existing teen chat
   rules, and practice only.
+- **Our own channel in the city** (§4f). The Broadcast House `[PLACEHOLDER]` on the square has a set, a green room and a show
+  board. The channel plays on the Tall Screen, the jumbotron, the diner TVs, your TV and the Bandshell's watch parties. It carries:
+  - a weekly show hosted by the voice cast;
+  - the owner's live streams;
+  - opt-in highlights from adults only;
+  - live events.
+
+  Billboards and stop panels carry **in-house promos only**: no third-party ads, no tracking, no prices. Every promo opens a real
+  page or a place. On a phone, one screen plays at a time, it pauses off-screen, and it never auto-plays sound.
 - **Built in 12 phases**, each behind its own knob:
   - first the city shell;
   - then the doors for hoops, the story and home;
@@ -92,7 +101,7 @@ The companion file is **`docs/world-locations.json`**: one object per place, for
   - then party presence;
   - then the ship and the planets.
 
-  §6 sizes each phase and lists **23 owner decisions**, each with a recommendation.
+  §6 sizes each phase and lists **28 owner decisions**, each with a recommendation.
 
 **Grounding.** Built from the code at `ff02ad0f` (lane/finish-release), not from memory:
 - the inventory comes from every `app/**/page.tsx`;
@@ -282,14 +291,14 @@ The frame is the Adventure's. It uses 64 m world pieces, in metres, with x runni
 
 | District | Pieces (64 m) | About | Theme | Places |
 |---|---|---|---|---|
-| Crossroads Court | 4 × 4 | 256 m | downtown, story hub, transit, Creator Cards | 14 |
+| Crossroads Court | 4 × 4 | 256 m | downtown, story hub, transit, Creator Cards, the channel | 20 |
 | Venice Beach | 5 × 8 (as built) | 320 × 512 m | the beach, the boardwalk, the courts | 24 |
-| Stormside | 5 × 4 | 320 × 256 m | the childhood neighbourhood | 9 |
+| Stormside | 5 × 4 | 320 × 256 m | the childhood neighbourhood | 10 |
 | The Commons | 5 × 4 | 320 × 256 m | the park: courts, party, clubhouse | 8 |
 | Soundcheck Row | 5 × 3 | 320 × 192 m | arts, music, dance, the Nexus | 19 |
-| Hearth Market | 4 × 3 | 256 × 192 m | food, shops, money, books | 8 |
+| Hearth Market | 4 × 3 | 256 × 192 m | food, shops, money, books | 9 |
 | Dawnline Campus | 4 × 5 | 256 × 320 m | training, recovery, learning, coaching | 8 |
-| Floodlight Hill | 4 × 5 | 256 × 320 m | the big stages | 7 |
+| Floodlight Hill | 4 × 5 | 256 × 320 m | the big stages | 8 |
 | Cedar Steps | 5 × 3 | 320 × 192 m | the fighting quarter | 5 |
 | Harborline | 15 × 3 | 960 × 192 m (the circuit fills most of it) | karts, garage, free run | 3 |
 | Skyfield (edge) | 6 × 8 | sparse | the airfield and the Hangar | 2 |
@@ -465,7 +474,7 @@ Being drained changes how a place feels, never what it does:
 
 ## 3. Every place: the spec cards
 
-**108 places in the city.** Each card's header gives:
+**117 places in the city.** Each card's header gives:
 - the name, the id (the JSON's `id`), interior or open-air, the build phase (§6) and the unlock rule;
 - **NEW** where the place needs something that does not exist;
 - "waits on" where it depends on another plan's phase (`finish-pNN` = `docs/PLAN-FINISH-10PHASE.md`).
@@ -491,7 +500,7 @@ Rules every card shares, so they are not repeated:
 - **"Small" interactions are presentation only.** Sitting, emotes, watching, eating and posters pay nothing and change no stat.
   Anything that would touch progression is the owner's call.
 
-### 3.1 Crossroads Court (`crossroads`) — 14 places
+### 3.1 Crossroads Court (`crossroads`) — 20 places
 
 **Crossroads Court (the square)** · `xr.square` · open-air · phase 1 · core (open from day one)
 
@@ -629,6 +638,66 @@ Rules every card shares, so they are not repeated:
 - *Enter:* Walk up.
 - *Do:* Plays a published made game (NEW: needs Nexus publishing, finish phases 8–10). Moderated only.
 - *Who's there:* Makers.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* None.
+- *Opens:* — (NEW: no route yet)
+
+**The Broadcast House [PLACEHOLDER]** · `bc.house` · interior · phase 4 · core (open from day one) · **NEW**
+
+- *Looks:* Outside: a studio block on the square's east side under the Tall Screen, an ON AIR light, posters of the next show. Inside: the set, the green room and the show board.
+- *Enter:* Front door.
+- *Do:* The home of the in-house channel (§4f). It opens the Live page (`/live`) and the schedule (`/live/schedule`, behind its flag). Small: watch a taping through the glass; the hosts' cards on the wall.
+- *Who's there:* The hosts (the voice cast, by their signed cards); a floor manager NPC.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* A small broadcast booth on each planet reports that world's colour coming back.
+- *Opens:* `/live`, `/live/schedule`
+
+**The Set** · `bc.set` · interior · phase 8 · core (open from day one) · **NEW**
+
+- *Looks:* Inside the Broadcast House: an original set (a court-floor stage, three stools, a scorer's-table desk, the channel's mark).
+- *Enter:* Walk onto the set between tapings.
+- *Do:* Stand on the set; sit on a host's stool for a photo (the Photo Booth path, §4b). During a taping, watch from the floor.
+- *Who's there:* Hosts during tapings.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* None.
+- *Opens:* `/live`
+
+**The Green Room** · `bc.greenroom` · interior · phase 8 · core (open from day one) · **NEW**
+
+- *Looks:* Inside the Broadcast House: a sofa, a mirror with bulbs, the run-sheet on the wall.
+- *Enter:* Door off the set.
+- *Do:* Read the next show's run-sheet; the hosts' signed cards; sit on the sofa.
+- *Who's there:* The hosts between segments.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* None.
+- *Opens:* — (NEW: no route yet)
+
+**The Show Board** · `bc.showboard` · open-air · phase 4 · core (open from day one)
+
+- *Looks:* Inside the Broadcast House lobby: a board of upcoming shows, streams and events.
+- *Enter:* Walk up.
+- *Do:* The weekly show, the owner's live slots (`lib/live/schedule.ts`), the next events; tap to open the Live page or set a reminder there.
+- *Who's there:* Visitors.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* None.
+- *Opens:* `/live`, `/live/schedule`
+
+**Billboards** · `xr.billboards` · open-air · phase 4 · core (open from day one) · **NEW**
+
+- *Looks:* Open-air, city-wide: still poster billboards on walls and roofs in every district.
+- *Enter:* Tap a billboard you can see.
+- *Do:* In-house promos only, from the curated list (`city.promos`): a new mode, an event, a tournament, a creator, a made game, a store item. Each opens a real page or a place; no prices, no third-party ads, no tracking.
+- *Who's there:* Passers-by.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* Each planet's square has its own.
+- *Opens:* — (NEW: no route yet)
+
+**Stop Panels** · `xr.stoppanels` · open-air · phase 4 · core (open from day one) · **NEW**
+
+- *Looks:* Open-air: a lit panel at every Lantern Line stop and bus stop.
+- *Enter:* Tap while you wait.
+- *Do:* Promo slots and "next on the channel", from the same curated list.
+- *Who's there:* People waiting.
 - *Drained → restored:* Core: never drained. It is lit and staffed from day one.
 - *Planets:* None.
 - *Opens:* — (NEW: no route yet)
@@ -877,7 +946,7 @@ Rules every card shares, so they are not repeated:
 - *Opens:* `/card/[slug]`
 
 
-### 3.3 Stormside (`stormside`) — 9 places
+### 3.3 Stormside (`stormside`) — 10 places
 
 **Your Place** · `sts.home` · interior · phase 1 · core (open from day one)
 
@@ -968,6 +1037,16 @@ Rules every card shares, so they are not repeated:
 - *Drained → restored:* Core: never drained. It is lit and staffed from day one. (The Sanctuary already has a Play door, on since 2026-12-01.)
 - *Planets:* The two themed gardens (Sanctuary slice 9) open as further gates once named.
 - *Opens:* `/play/sanctuary`
+
+**Your TV** · `sts.home.tv` · interior · phase 8 · core (open from day one) · **NEW**
+
+- *Looks:* Inside Your Place: a small TV on the shelf.
+- *Enter:* Sit on the bed or the chair.
+- *Do:* On demand: the latest show, your saved schedule; "Watch full screen" opens `/live`.
+- *Who's there:* You and your partner.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* The Rebound's cabin screen.
+- *Opens:* `/live`, `/live/schedule`
 
 
 ### 3.4 The Commons (`commons`) — 8 places
@@ -1246,7 +1325,7 @@ Rules every card shares, so they are not repeated:
 - *Opens:* `/play/party`
 
 
-### 3.6 Hearth Market (`market`) — 8 places
+### 3.6 Hearth Market (`market`) — 9 places
 
 **The Fuel Counter (diner)** · `mk.fuel` · interior · phase 3 · core (open from day one)
 
@@ -1327,6 +1406,16 @@ Rules every card shares, so they are not repeated:
 - *Drained → restored:* Core: never drained. It is lit and staffed from day one.
 - *Planets:* None.
 - *Opens:* `/press`, `/press/[slug]`, `/press/library`, `/press/receipt`
+
+**The Diner TVs** · `mk.diner.tv` · interior · phase 8 · core (open from day one) · **NEW**
+
+- *Looks:* Inside the Fuel Counter: two TVs over the counter.
+- *Enter:* Sit at the counter.
+- *Do:* The weekly show on a loop, muted and captioned; tap for sound.
+- *Who's there:* Diners.
+- *Drained → restored:* Core: never drained. It is lit and staffed from day one.
+- *Planets:* Every planet's diner.
+- *Opens:* `/live`
 
 
 ### 3.7 Dawnline Campus (`dawnline`) — 8 places
@@ -1412,7 +1501,7 @@ Rules every card shares, so they are not repeated:
 - *Opens:* `/play/drills`, `/train/today-drill`
 
 
-### 3.8 Floodlight Hill (`floodlight`) — 7 places
+### 3.8 Floodlight Hill (`floodlight`) — 8 places
 
 **The Lantern Gym** · `fh.lanterngym` · interior · phase 2 · story: `chapter.ch02.done`
 
@@ -1483,6 +1572,16 @@ Rules every card shares, so they are not repeated:
 - *Drained → restored:* Drained: bare walls. Restored: banners.
 - *Planets:* The Everlit Arena.
 - *Opens:* `/ladder`, `/signature`
+
+**The Jumbotron** · `fh.jumbotron` · open-air · phase 8 · story: `chapter.ch03.done` · **NEW**
+
+- *Looks:* Open-air and indoor: the big screens over Floodlight Stadium and in Triumph Arena.
+- *Enter:* Look up; tap from the stands.
+- *Do:* Live event broadcasts; Creator Cards on big plays (§4c); the channel between events. One video surface at a time, as every screen (§4f).
+- *Who's there:* Crowds.
+- *Drained → restored:* Drained: dark. Restored: on.
+- *Planets:* The Everlit Arena's screen.
+- *Opens:* `/live`
 
 
 ### 3.9 Cedar Steps (`cedar`) — 5 places
@@ -1946,6 +2045,134 @@ The publish gate adds one check: **a multiplayer game must finish a seeded bot m
 | Stage B, online with friends | an additive netd message + **the owner's netd redeploy** | city phase 10 (Together), the same redeploy party presence needs |
 | Stage C, doors, lobbies, live jams | Stage B, moderation, party presence | city phase 10 |
 
+### 4f. The in-house channel and in-world promos (owner 2026-12-07)
+
+> "Put a live stream of our own in house stream and advertising like how it is in 2kTV in the open world."
+
+The basketball series' in-game TV show is a **feel and scope benchmark only**: a channel that lives inside the game world. Its
+name, format names, graphics, set, segments and hosts are not used or echoed, and no game text names it.
+
+**The owner's picks (2026-12-07):**
+
+1. **In-house promos only.** Billboards, screens and the show promote **our own things**: new modes, events, tournaments,
+   creators, made games, store items. The standing rule **"No ads ever inside the app"** (2026-10-20) stays.
+   - No tracking.
+   - No third-party ads.
+   - Sponsors are a later, separate, owner-approved brand-policy item, and not part of this.
+2. **The channel shows all four:**
+   - a weekly show;
+   - the owner's live streams;
+   - opt-in player highlights;
+   - live events.
+
+**What exists today, measured in the code:**
+
+| Piece | Where | State |
+|---|---|---|
+| The Live page | `/live` (`components/live-view.tsx`), `/live/schedule` (behind `LIVE_STREAM_SCHEDULE_ENABLED`, `isLiveStreamScheduleEnabled`) | **Ships, but nothing streams.** The page says "Not streaming yet": no video player, no stream URL (the HOTFIX 2026-09-24 note). |
+| The programme guide | `lib/stream/program-guide.ts` | Pure config: `PROGRAMS`, the creator-highlight rotation, and `AD_SLOTS` with `pickAd`. Today both slots are **house promos** (`label: 'FEL'`). The type also allows `'AD'`, `'SPONSORED'` and a `schedule_sponsor` placement; **the world uses house slots only**. |
+| The schedule | `lib/live/schedule.ts`, `nextSlots.ts` | The owner's weekly live slots in Pacific wall-clock time. |
+| A live-stream source | "`hlsUrlResolver`" is named in the guide's header | **Not built.** There is no streaming provider, no resolver and no HLS player. |
+| Watch XP | `program-guide.ts` `watchXp` | Written (capped at 30 minutes, needs an interaction every 5 minutes) but **called by nothing**. |
+| Clips | `lib/capture/**`: game recorder, replay buffer, `exportVideo.ts` (9:16 and 16:9), `shareClip.ts`, `privacy.ts` | **Ships.** Clips stay on the device; bytes leave only when the player taps Share or Export. Nothing is ever uploaded. |
+| Video in the 3D scene | — | **None.** No `VideoTexture` is used anywhere in `lib/`. |
+| The voice cast | SPEC-THE-MIC (`lib/babylon/audio/mic/cast.ts`): Boardwalk, Uncle June, Nova, Moss, Velvet, Scoop | Ships as rendered voices. A real person's takes need a **signed** creator card. |
+| Daily caps | `lib/economy-caps.ts`: `DAILY_XP_CAP` 50,000, `DAILY_SHARD_CAP` 400 | Ships. |
+
+Found while reading, **not changed:** the house promo "Build your Creator Card" (`house_card`) links to `/cards`, which is the
+boost-card shelf. The card editor is on `/profile/edit` (§4c). That is a one-line fix for the owner of the Live page.
+
+**The broadcast studio: The Broadcast House** `[PLACEHOLDER]` (`bc.house`), on Crossroads Court's east side, under the Tall
+Screen.
+
+| Part | Id | What it is |
+|---|---|---|
+| **The set** | `bc.set` | The show's own set, which you can visit and stand on between tapings. Original design: a court-floor stage, three stools, a desk made from a scorer's table, and the channel's mark. |
+| **The green room** | `bc.greenroom` | Where the hosts wait: the MCs' signed cards on the wall, a sofa to sit on, the run-sheet for the next show. |
+| **The show board** | `bc.showboard` | Upcoming shows and streams: the weekly show, the owner's live slots (`lib/live/schedule.ts`), events. It opens `/live` and `/live/schedule`. |
+
+**Where the channel plays:**
+
+| Screen | Id | What it shows |
+|---|---|---|
+| The Tall Screen (Crossroads) | `xr.tallscreen` | The channel's main feed |
+| The arena and stadium jumbotron | `fh.jumbotron` | Event broadcasts, then Creator Cards on big plays (§4c) |
+| The diner TVs | `mk.diner.tv` | The weekly show on a loop, captioned, muted |
+| Your apartment TV | `sts.home.tv` | On demand: the latest show and your saved schedule |
+| The Bandshell | `com.bandshell` | **Watch parties** for the owner's live streams and events, on the park lawn |
+| Billboards | `xr.billboards` | Promo slots city-wide: still posters, no video |
+| Bus and metro stop panels | `xr.stoppanels` | Promo slots and "next on the channel" |
+
+**The four kinds of programme:**
+
+1. **The weekly show.**
+   - Hosted by the voice cast: rendered voices now; a real person's voice only with a signed creator card (SPEC-THE-MIC).
+   - Segments, by content: news, new modes, results (real leaderboards), a coach tip (a Teacher-badged card), a creator spotlight
+     and a made-game spotlight (approved and published only).
+   - A **quiz or poll** at the end that pays **cosmetics or XP inside the daily caps, with no cash value** (decision 27). One answer
+     a day, and it never pays Lab Credits, shards or coins.
+   - `assumption:` a show episode is a pre-produced video file, not a live render. That needs only a browser video element, so no
+     dependency. Where the files live is the owner's storage account, which is a decision for the owner.
+2. **The owner's live streams.**
+   - The Live page's schedule plays on the city's screens; the Bandshell hosts watch parties; the billboards carry "live tonight".
+   - **This needs a live-stream source, and none exists:**
+     - a streaming provider and its URL (an outside service, the owner's);
+     - a player for HLS on browsers without native support, which is **a new dependency** (stop-and-ask).
+
+     Until then, a screen shows the schedule card and "starts at …", and tapping it opens `/live`.
+3. **Opt-in player highlights.**
+   - Play of the week and tournament replays, built from `lib/capture` clips.
+   - **Opt-in only.** Clips stay on the device today, so a highlight on the channel requires the player to submit one on purpose.
+     That is a new upload path, with a stored clip and a review step. It is a new data use, and therefore the owner's.
+   - **Age rules:** no clip from an under-18 account is shown publicly, which matches CARD-SAFE-1's "no public card for under-18"
+     and the check-in rule that minors have no public presence. A clip is the game canvas, not the player's face; a camera film
+     (dunk film) is never eligible.
+4. **Live events.** Tournaments, Nexus jam showcases (§4d, §4e) and community nights, broadcast across the city's screens. In the
+   first cut this is the event's own game view, relayed through the existing spectator path (the receive-only seat, §4e). It is not
+   a video stream.
+
+**How a promo slot is fed.**
+- A **curated list** that the owner or admin edits, behind a flag (`city.promos`). It extends `AD_SLOTS` with house entries only:
+  `label: 'FEL'`, a headline, an image, and a target that is a real route or a place id.
+- First cut: the list is committed config, reviewed in a PR like Nexus's published files.
+- Later: an admin screen.
+- **Nothing is personalised** and **nothing is tracked** beyond the app's existing anonymous analytics. A promo is picked by
+  weight and day, as `pickAd` does now.
+
+**How watching works on a phone.**
+- **One light video surface at a time:** the nearest screen in view plays at ≤ 480p as a video texture on its mesh. Every other
+  screen shows a still poster frame.
+- That is about 1–2 MB of texture memory, inside the city's 200 MB (§5.8). `assumption:`, to measure.
+- **It pauses when off-screen**, when out of view, when the app is hidden, and during a mode.
+- **Muted by default.** **Nothing auto-plays sound.** Sound comes on with a tap, at the settings volume, and ducks under party
+  voice.
+- Captions are on whenever it is muted.
+- **"Watch full screen"** opens the real page (`/live`).
+
+**Rules:**
+- **Every promo opens a real page or a place.** No promo leads off the app.
+- **No third-party ads, sponsors, tracking pixels or personalisation.**
+- **Nothing is aimed at minors beyond today's rules.**
+  - A teen sees the same promos as anyone, and never a store promo outside what the store pages already allow.
+  - Chat on live is off for under-18s (the Live page's rule).
+- **Prices never appear on a billboard or screen.** The page shows them.
+
+**What is NEW:**
+- the Broadcast House and its parts;
+- video on in-world screens;
+- the curated promo list in the world;
+- episode files and their storage;
+- a live-stream source;
+- the highlight submission path;
+- the quiz.
+
+**What is reused:**
+- the Live page, the schedule and the programme guide's house slots;
+- the voice cast;
+- the capture pipeline;
+- the daily caps;
+- the spectator seat.
+
 ---
 
 ## 5. How it's built (engineering outline, no code)
@@ -2108,15 +2335,23 @@ A place's phase is its `phase` in the JSON; `0` means it is already walkable in 
 | 1 | **The city shell** | `CityMode` and `/play/city`; the city layout data from the JSON; every district greyboxed from world pieces; streaming per piece across the whole city (VENICE-HUB-PLAN V3, proven on the city); Venice joined with its coordinates and built spots; Crossroads Court, the Map Stone, Lantern Line Central and the stops; Your Place; the quick menu's "Go to"; `fel.city.return` and the end screen's `city` branch | 5 + Venice's 7 built | `city.on` | **XL** | OWNER: the walk on a phone; names stay placeholders |
 | 2 | **Doors for the most-played** | Hoops everywhere (the Commons Courts, Blossom Park, the Lantern Gym), the Gate Ring, the Garden Gate, the Physics Arena's door (door only: the arena is frozen) | 6 | `city.doors.hoops`, `city.doors.story` | **M** | `assumption:` hoops is most played (the owner's flagship); no analytics were read |
 | 3 | **The real services** | Hearth Market (4 restaurants, the Bazaar, Shard & Coin, the Ledger House, the Boost Counter, the Pressroom), Dawnline Campus (gym, field, Recovery Room, library, Coach House and office, camp, drill court), the Callboard, the Inkstand, the "Back to the city" chip; façades and door cards first, rooms after | 20 | `city.services` | **L** | No page changes; prices and terms untouched |
-| 4 | **Arts, party, cards and Nexus** | Soundcheck Row (Groove Academy, The Cypher, The Read, The Scene Vault, Deep Crates, the Maker Loft, The Chair, the Night Rooftop), Venice's stage, screen and arcade; the Commons' lawn, bandshell and clubhouse; **Evolution Hall** and its wings; **the Nexus campus** shell (classroom, help desk, benches locked to the Studio audience); the shared interior kit | 31 | `city.arts`, `city.cards`, `city.nexus` | **XL** | OWNER: Evolution Hall's and the Nexus's names. The Nexus rooms that need publishing stay "opening soon" until finish phase 8 |
+| 4 | **Arts, party, cards and Nexus** | Soundcheck Row (Groove Academy, The Cypher, The Read, The Scene Vault, Deep Crates, the Maker Loft, The Chair, the Night Rooftop), Venice's stage, screen and arcade; the Commons' lawn, bandshell and clubhouse; **Evolution Hall** and its wings; **the Nexus campus** shell (classroom, help desk, benches locked to the Studio audience); the shared interior kit; **the Broadcast House, the show board, billboards and stop panels with the curated promo list** (`city.promos`, §4f) | 35 | `city.arts`, `city.cards`, `city.nexus` | **XL** | OWNER: Evolution Hall's and the Nexus's names. The Nexus rooms that need publishing stay "opening soon" until finish phase 8 |
 | 5 | **Sports grounds and the fighting quarter** | Venice's V4 spots (skate, surf, nets, bowl, pitch, paddle, bike path, ring, weights, sandlot), Floodlight Hill (Triumph Arena, the stadium, the ballpark, the clay courts, the Hall of Banners), Cedar Steps (dojo, ring hall, cage, yard, Canopy Court), the Pitch-and-Putt | 21 | `city.sports` | **XL** | The art plan's indoor-arena court location is art phase 6's |
 | 6 | **Wheels and edges** | Harborline (circuit, garage, freight yard), the Airfield, the Cable Car, every racing route's start grid, `?circuit=` (additive, the racing lane) | 5 + start grids | `city.edges` | **L** | Routed: a racing-lane change for `?circuit=` |
 | 7 | **Drained → restored, and Stormside** | The grey grade per place, the restore flags, the story beat table (§2.6), "play relights a place", the lamps and fountain; Stormside's places (First Court, School Yard, Corner Store, Stoop, Block Court, Fence) | 6 + every story place's two states | `city.restore` | **L** | Reuses **env-restore**. Chapter 2's beats need Chapter 2 built: until then, Stormside restores by play only |
-| 8 | **Life I: people** | NPCs with schedules, pickup games at every bench, watching others, posters and trophy cases with live data, the legends walls and walk of fame, the voice wall, the Radio Tower, the made-game portals | 5 + the systems | `city.life.npcs` | **L** | No new art: the rivals, the crowd and the watchers |
+| 8 | **Life I: people** | NPCs with schedules, pickup games at every bench, watching others, posters and trophy cases with live data, the legends walls and walk of fame, the voice wall, the Radio Tower, the made-game portals; **the channel on the city's screens** (the set, the green room, the jumbotron, the diner TVs, your TV; §4f) | 10 + the systems | `city.life.npcs` | **L** | No new art: the rivals, the crowd and the watchers |
 | 9 | **Life II: time, routines, weather, vehicles** | Day parts and the clock, daily routines, weather (**env-weather**), lighting bakes (**env-bake**), bike and board, the Laundromat, the Photo Booth, the Mailbox | systems | `city.life.time`, `city.vehicles` | **L** | |
 | 10 | **Together** | Party presence in the city (netd room, additive), shared pickup runs, watching a friend's real game (the receive-only seat); **made games online with friends and in the world** (§4e Stages B and C: the made-game room message, doors that show who is playing, the Pick-up Lobby, live jam showcases) | 1 + the systems | `city.presence` | **L** | OWNER: the netd redeploy and a two-phone test |
 | 11 | **The ship and the continent** | The Hangar restored, The Rebound's take-off and landing corridor, open flight over Hearthland (Phase F streaming, floating origin past 4 km), Duneward | 1 + Duneward | `city.ship`, `world.hearthland` | **XL** | After Chapters 3–6 exist; the ship's art is the art agent's |
 | 12 | **Planets** | Tidemere, Lumen, Seedfall and the Everlit Arena, each a re-dressed set of the city's places (drained until restored) plus its story level | 4 landing squares + variants | `world.planets` | **XL** each | After their chapters; **env-scale** for the far worlds |
+
+**The channel step (§4f)** lands in two parts, inside phases 4 and 8, behind `city.promos` and `city.channel`:
+
+| Part | When | Delivers | Size | Needs |
+|---|---|---|---|---|
+| Promos and the studio | with phase 4 | The Broadcast House shell, the show board, billboards and stop panels fed by the curated house list (extending `AD_SLOTS`, `label: 'FEL'` only), the Tall Screen showing posters and the schedule | **M** | No dependency, no outside service |
+| The channel on screens | with phase 8 | One in-world video surface at a time (pause off-screen, muted, captions), the weekly show's episode files, the set and green room, the jumbotron, the diner TVs, your TV, Bandshell watch parties, the quiz | **L** | OWNER: episode storage (an account), the hosts' signed cards for real voices |
+| Live streams and highlights | after the owner's calls | The owner's live streams on city screens (a streaming provider + an HLS player: an outside service and a dependency); opt-in highlight submissions (a new upload path and data use, review step, adults only) | **L** | OWNER: provider, dependency, data use, policy text |
 
 **Order and overlap.**
 - Phases 2–6 can run two at a time once phase 1 lands, inside the lane limits.
@@ -2191,6 +2426,23 @@ Each has a recommendation. All are reversible except where marked.
 23. **Infra for made games online (deploy decision, the owner's).** The netd redeploy (already deferred) and netd's Cloud Run sizing
     once made games open past the beta. Recommended: fold the made-game message into the next party redeploy. No `firebase.json`
     change is needed. Same-room play needs the Controller Link KV store set in production, if it is not already.
+24. **The channel's name** `[PLACEHOLDER]`: **Lantern Live** (recommended), Court Report, or The Glint. The studio is the Broadcast
+    House `[PLACEHOLDER]`. Neither echoes the benchmark show.
+25. **Show length and day.** Recommended: **about 8 minutes, weekly, released Friday evening (Pacific)**, ahead of weekend play,
+    and kept on demand on your TV and `/live` all week.
+26. **Who hosts.** Recommended: **Boardwalk as the lead, with Scoop**, rotating one court MC as a guest (Uncle June, Nova, Moss,
+    Velvet), all in rendered voices until their creator cards are signed. The owner appears in person on his live streams.
+27. **Quiz rewards.** Recommended: **cosmetics only** (a weekly badge or card frame), no XP. This keeps the show away from the
+    progression economy and the daily caps entirely. The alternative is XP inside `DAILY_XP_CAP`, one answer a day; it never pays
+    Lab Credits, shards or coins.
+28. **The channel's outside pieces** (each the owner's, each stop-and-ask):
+    - where episode files live (a storage account);
+    - a live-stream provider;
+    - an HLS player (a new dependency);
+    - opt-in highlight uploads (a new data use, with its privacy text).
+
+    Recommended: **promos and episodes first, with no provider and no dependency**. Live streams and highlights come after those
+    calls.
 
 **Defaults taken here** (reversible, flagged):
 - `assumption:` Iron Paradise stays parked; Dawnline Fitness opens `/train`.
@@ -2207,7 +2459,7 @@ Each has a recommendation. All are reversible except where marked.
 
 ## 7. The machine-readable list: `docs/world-locations.json`
 
-A JSON array with **one object per place**: the 108 city places of §3, plus 5 landing places for the later worlds (`pl.*`). The
+A JSON array with **one object per place**: the 117 city places of §3, plus 5 landing places for the later worlds (`pl.*`). The
 shape:
 
 ```json

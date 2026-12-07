@@ -1524,6 +1524,120 @@
   "waitsOn": "finish-p10 + netd redeploy"
  },
  {
+  "id": "bc.house",
+  "name": "The Broadcast House [PLACEHOLDER]",
+  "district": "crossroads",
+  "kind": "studio",
+  "opens": [
+   "/live",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "bc.set",
+  "name": "The Set",
+  "district": "crossroads",
+  "kind": "studio",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "bc.greenroom",
+  "name": "The Green Room",
+  "district": "crossroads",
+  "kind": "studio",
+  "opens": [],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "bc.showboard",
+  "name": "The Show Board",
+  "district": "crossroads",
+  "kind": "board",
+  "opens": [
+   "/live",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "fh.jumbotron",
+  "name": "The Jumbotron",
+  "district": "floodlight",
+  "kind": "screen",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "mk.diner.tv",
+  "name": "The Diner TVs",
+  "district": "market",
+  "kind": "screen",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "sts.home.tv",
+  "name": "Your TV",
+  "district": "stormside",
+  "kind": "screen",
+  "opens": [
+   "/live",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "xr.billboards",
+  "name": "Billboards",
+  "district": "crossroads",
+  "kind": "screen",
+  "opens": [],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "xr.stoppanels",
+  "name": "Stop Panels",
+  "district": "crossroads",
+  "kind": "screen",
+  "opens": [],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": true
+ },
+ {
   "id": "pl.duneward",
   "name": "Duneward landing (the far continent)",
   "district": "duneward",
