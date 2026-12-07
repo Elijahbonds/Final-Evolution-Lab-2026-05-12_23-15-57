@@ -1329,3 +1329,44 @@ Found, for the owner (not changed):
 - **1v1 and 3v3 particle limits are 12, and a make's net splash is 18 in both** (the 6 s window read 0: no make in it). The same stale
   limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
   phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
+
+## owner 2026-12-07: every mode and feature gets a place in the open world (lane/world-map-spec)
+
+Relayed by the coordinator. The owner, verbatim: **"All of the game modes and features and functions of the app should have physical
+locations within the open world story map. There should be a music studio, a dance studio, basketball gyms, spec every location that
+exist within our ecosystem system. Race tracks, remember every game modes and function of the app, there should be gyms, restruants,
+we could really brain storm this out to be the most interactive world."**
+
+The owner's picks (2026-12-07):
+1. **World first, menus stay.** Going to a place is the main way in; a quick menu and the map's fast travel still jump straight there.
+2. **Home city + planets.** One big home city with districts holds every mode and feature (including the childhood neighbourhood,
+   Venice Beach and new districts); the planets after Chapter 2 add themed versions and their story levels.
+3. **Core open, rest by story.** Basics are open from day one; other places open as the story brings them back to life (drained →
+   restored).
+4. **Real services.** Buildings open the real pages (coach booking, marketplace, store, wallet and the rest). Payments, prices and legal
+   text stay on the real pages exactly as now.
+
+Added the same day (relayed by the coordinator), verbatim:
+- **"Brainstorm creator card usage and a place for creator cards in the open world."**
+- **"Even a physical place for nexus, so I can help people make their own games. Brainstorm."**
+- **"You should be able to play the games you make multiplayer within the app."**
+
+The spec is `docs/WORLD-LOCATIONS-SPEC.md` and the place list `docs/world-locations.json` (a design lane: no code, no tuned number,
+no schema, no dependency). It holds:
+- the inventory of all 234 routes and every mode;
+- the home city (Lanternside `[PLACEHOLDER]`) with twelve districts;
+- 108 places in the city plus 5 later-world landings;
+- Creator Cards in the world (§4c, Evolution Hall `[PLACEHOLDER]`);
+- the Nexus campus (§4d);
+- multiplayer for player-made games (§4e);
+- the build outline and a 12-phase plan;
+- 23 open owner decisions, each with a recommendation (§6.1).
+
+Defaults taken by lane/world-map-spec (reversible, flagged):
+- `assumption:` the childhood neighbourhood is **Stormside**, Chapter 2's Stormside Courts (World 2 in the story's data). The pick
+  called it "Story World 1"; World 1 in the data is Stonerise, which stays a gate world. This is decision 2 on the list.
+- `assumption:` a story place's door still opens its game while drained. The menu always does. This is decision 3.
+- `assumption:` no Creator Card of an under-18 account appears anywhere in the world (CARD-SAFE-1 is stricter than "under 13").
+- `assumption:` "Forge Floor" is renamed the Build Floor, to avoid another game series' editor-mode name.
+- `assumption:` the "7 Dec art/env picks" named in the lane brief are not in the repo at `ff02ad0f`. The spec follows the
+  2026-12-05 env picks ("Worlds first", "Build now + owner's art agent").
