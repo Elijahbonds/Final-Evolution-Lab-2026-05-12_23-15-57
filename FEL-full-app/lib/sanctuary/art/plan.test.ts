@@ -90,5 +90,6 @@ describe('the Sanctuary look pass: where things go (plan.ts)', () => {
 
   it('phones get fewer of everything', () => {
     for (const [k, v] of Object.entries(ART_COUNTS)) expect(v.phone, k).toBeLessThan(v.desktop);
+    expect(ART_COUNTS.shafts.phone).toBe(0);   // fill rate: no additive beams on a phone
   });
 });

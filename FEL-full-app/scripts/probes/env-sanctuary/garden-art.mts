@@ -113,7 +113,7 @@ async function open(browser: Browser, query: string, p: Profile, cpu: number): P
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
-  await page.goto(`${base}?${query}`);
+  await page.goto(`${base}?${query}`, { timeout: 180000 });
   let moveSec: number | null = null;
   try {
     await page.waitForFunction(() => { const w = window as unknown as { __ttfp?: number; __err?: string }; return !!w.__ttfp || !!w.__err; }, null, { timeout: 300000 });

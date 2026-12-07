@@ -44,14 +44,14 @@ const TEX = '/textures/sanctuary/';
 
 /** How many of each thing, on desktop/TV and on a phone. */
 export const ART_COUNTS = {
-  tufts: { desktop: 900, phone: 320 },
-  flowers: { desktop: 220, phone: 90 },
+  tufts: { desktop: 900, phone: 200 },
+  flowers: { desktop: 220, phone: 70 },
   reeds: { desktop: 64, phone: 28 },
   farTrees: { desktop: 150, phone: 70 },
   boulders: { desktop: 36, phone: 16 },
   butterflies: { desktop: 12, phone: 6 },
   motes: { desktop: 42, phone: 18 },
-  shafts: { desktop: 3, phone: 2 },
+  shafts: { desktop: 3, phone: 0 },
   birds: { desktop: 5, phone: 3 },
 } as const;
 
@@ -219,7 +219,9 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     skyMesh.material = skyMat; skyMesh.infiniteDistance = true; skyMesh.applyFog = false; skyMesh.renderingGroupId = 0;
     for (const m of scene.meshes.filter((x) => x.name.startsWith('bk_'))) hide(m);
 
-    // light shafts: soft warm beams leaning from the sun through the fruit trees' crowns and over the plaza
+    // light shafts: soft warm beams leaning from the sun through the fruit trees' crowns (desktop and TV: on a phone two big additive
+    // quads cost fill rate the rig measured, for little)
+    if (N('shafts') > 0) {
     const shaftTex = painted('shaft', 64, 256, (g) => {
       const gv = g.createLinearGradient(0, 256, 0, 0);
       gv.addColorStop(0, 'rgba(255,255,255,0)'); gv.addColorStop(0.25, 'rgba(255,255,255,0.75)'); gv.addColorStop(0.65, 'rgba(255,255,255,0.45)'); gv.addColorStop(1, 'rgba(255,255,255,0)');
@@ -250,13 +252,15 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     shaft.thinInstanceRefreshBoundingInfo(false);
     instances += shaftAt.length;
     tickers.push((tt) => { shaftMat.alpha = 0.095 + 0.03 * Math.sin(tt * 0.35) + 0.012 * Math.sin(tt * 1.1); });
+    }
   }
 
   // ═══ GROUND AND MATERIALS ═══════════════════════════════════════════════════════════════════════════════════════════════════════
   let lawn: PBRMaterial | null = null;
   if (P.ground) {
     lawn = pbr('lawn', { diff: 'lawn_diff', nor: 'lawn_nor', tint: '#d4f2a8', rough: 0.96 });
-    varies.push(groundVaryOn(lawn));
+    // the lawn's slow colour variation is three noise octaves on every ground pixel: desktop and TV only (a phone's fill rate)
+    if (!phone) varies.push(groundVaryOn(lawn));
     // the land: flat lawn exactly where the garden's ground is (y 0 inside FLAT_HALF), rolling up into hills past the fence
     const land = keep(terrain(scene, 260, phone ? 72 : 112, 4));
     land.material = lawn;
