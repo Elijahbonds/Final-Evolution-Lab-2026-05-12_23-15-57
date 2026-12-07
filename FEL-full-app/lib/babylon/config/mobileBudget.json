@@ -242,14 +242,14 @@
         "activeMeshes": 99,
         "skinnedBodies": 8,
         "textureMb": 160,
-        "particles": 93
+        "particles": 18
       },
       "budget": {
         "drawCalls": 264,
         "activeMeshes": 103,
         "skinnedBodies": 10,
         "textureMb": 173,
-        "particles": 118
+        "particles": 18
       }
     },
     "threevthree": {

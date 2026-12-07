@@ -3298,6 +3298,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.courtWatchersPhoneBodies', label: 'Court watchers on a phone: how many different bodies (each one draw)', def: 2, min: 1, max: 5, step: 1, unit: '', group: 'Art · courts',
     source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_PHONE_BODIES',
     hint: 'On a phone the watchers wear this many of the crowd\'s bodies, alternating spot by spot, and each body\'s watchers are one draw and one active mesh. 2 keeps 3v3\'s sideways worst frame two draws inside its 208; 4 gives each phone watcher its own body (four draws). Desktop and TV always give each watcher its own.',
+  },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
+  {
+    id: 'perf.threePointPhoneFxCap', label: '3-Point on a phone: the net splash is the only particle effect, the rest said with light (1) / the hot-hand trail, money sparks and rim flame as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
+    hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
   },
 ];
 

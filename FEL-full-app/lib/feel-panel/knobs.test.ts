@@ -574,6 +574,12 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.retreatScreenRead')).toBe(1);   // the first switch unchanged: 1 (the pad switch above carries it to every device)
   });
 
+  it('lane/fx-phone: 3-Point on a phone held to the net splash ships ON (owner card 2026-12-05, "Hold 18"), 0 = today\'s phone look', () => {
+    const k = FEEL_KNOB_BY_ID.get('perf.threePointPhoneFxCap')!;
+    expect(k.def).toBe(1); expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+    expect(readFileSync('lib/babylon/modes/ThreePointMode.ts', 'utf8')).toMatch(/export const THREE_POINT_PHONE_FX_CAP = 1;/);
+  });
+
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);
     for (const k of FEEL_KNOBS) {
