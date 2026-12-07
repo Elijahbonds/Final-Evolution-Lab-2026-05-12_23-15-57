@@ -1329,3 +1329,25 @@ Found, for the owner (not changed):
 - **1v1 and 3v3 particle limits are 12, and a make's net splash is 18 in both** (the 6 s window read 0: no make in it). The same stale
   limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
   phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
+
+## owner 2026-12-05: Venice's environment, in-engine now; the hero models from a brief (lane/env-venice)
+
+Owner, 5 Dec (chat, relayed by the coordinator): "The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc." Picks: **worlds first** (Story World 1, Venice and the Sanctuary in parallel); **build now + the
+owner's art agent** (in-engine light, sky, water, materials, props and life with code and CC0 files now; the art agent makes the hero
+models from a brief per world, swapped in as they arrive). Venice's part, carried out on `lane/env-venice` (numbers and pictures:
+`docs/FEEL-PANEL.md` "env-venice"):
+
+- Seven knobs in a new group **"Art · Venice"**, each 0 = the hub as before: `art.veniceSea` 2, `art.veniceSun` 2, `art.veniceGround` 2,
+  `art.venicePalmSway` 2, `art.venicePier` 2 (every tier: no draw or texture added on a phone), `art.veniceProps` 1 and `art.veniceLocals` 1
+  (desktop and TV only: the phone row `venice_hub` has no draw to spare).
+- **The brief:** `docs/ART-BRIEF-VENICE.md`, ready to paste, in priority order: the boardwalk shop kit, the palm family, the lifeguard
+  tower, the pier kit, the boardwalk furniture kit, the Lamplit Gate.
+
+Defaults taken (reversible, flagged — the owner's eye is the judge of the look):
+- **The sun is moved for the hub only**: from the golden-hour mood's ESE ~55° up to WSW ~32° up over the ocean, 2.4 → 2.8, #ffb36b →
+  #ffc48a, hemisphere 0.75 → 0.85, so the sunset in the sky, the light on the ground and the glitter on the sea agree. `assumption:` a
+  Venice sunset belongs over the water; `art.veniceSun` 0 restores the mood's sun.
+- `assumption:` the ktx2-encoder devDependency the owner approved (0.6.0) is in `package.json` but not in the shared `node_modules`; the
+  nine ground maps were encoded from the registry's tarball in the session scratchpad (nothing installed, nothing added).
+- No `mobileBudget.json` change; no walk, collider, ring, trigger or tuned feel number moved.
