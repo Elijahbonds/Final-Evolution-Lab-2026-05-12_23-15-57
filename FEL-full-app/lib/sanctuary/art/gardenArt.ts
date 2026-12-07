@@ -62,7 +62,7 @@ export const GARDEN_LIGHT = {
   sun: '#fff0d6', sunIntensity: 2.35,
   hemiSky: '#dcebf7', hemiGround: '#6d7a4a', hemiIntensity: 0.95,
   /** The haze: the sky's own horizon colour; half gone at `hazeHalfM`. */
-  haze: '#aebdcf', hazeHalfM: 115,
+  haze: '#aabbd2', hazeHalfM: 140,
 } as const;
 
 /** Where the sky photograph's sun sits (u across, measured from the image: scripts/art/sanctuary-textures.mts's source). */
@@ -375,18 +375,19 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     if (P.life) tickers.push((tt) => { fallTex.vOffset = tt * 0.9; });
 
     // the shelter: paper lanterns under the roof's eaves, glowing softly
-    const lanternMat = std('lantern', '#ffcf86', { emissive: 0.85 });
-    const lantern = keep(MeshBuilder.CreateCylinder('sanct_art_lanterns', { diameterTop: 0.22, diameterBottom: 0.24, height: 0.34, tessellation: 10 }, scene), false);
+    const lanternMat = std('lantern', '#ffb95e', { emissive: 0.7 });
+    const lantern = keep(MeshBuilder.CreateSphere('sanct_art_lanterns', { diameterX: 0.26, diameterY: 0.34, diameterZ: 0.26, segments: 8 }, scene), false);
     lantern.material = lanternMat;
+    // along the east and west eaves (the ridge runs north-south), clear of the follow camera's line down the middle
     const lanterns: Placed[] = [];
-    for (const z of [SHELTER.maxZ - 0.1, SHELTER.minZ + 0.1]) for (const x of [-3.6, 0, 3.6]) lanterns.push({ x, z, yaw: x, scale: 1 });
-    thin(lantern, lanterns, () => 2.7);
+    for (const x of [SHELTER.minX + 0.9, SHELTER.maxX - 0.9]) for (const z of [SHELTER.minZ + 1.6, (SHELTER.minZ + SHELTER.maxZ) / 2, SHELTER.maxZ - 1.6]) lanterns.push({ x, z, yaw: z, scale: 1 });
+    thin(lantern, lanterns, () => 2.55);
     if (P.life) {
       const lbuf = new Float32Array(lanterns.length * 16);
       lantern.thinInstanceSetBuffer('matrix', lbuf, 16, false);
       const m = new Matrix();
       tickers.push((tt) => {
-        lanterns.forEach((p, i) => { Matrix.RotationYawPitchRollToRef(p.yaw + Math.sin(tt * 0.7 + i) * 0.2, Math.sin(tt * 0.9 + i * 1.3) * 0.05, 0, m); m.setTranslationFromFloats(p.x, 2.7 + Math.sin(tt * 1.1 + i) * 0.02, p.z); m.copyToArray(lbuf, i * 16); });
+        lanterns.forEach((p, i) => { Matrix.RotationYawPitchRollToRef(p.yaw + Math.sin(tt * 0.7 + i) * 0.2, Math.sin(tt * 0.9 + i * 1.3) * 0.05, 0, m); m.setTranslationFromFloats(p.x, 2.55 + Math.sin(tt * 1.1 + i) * 0.02, p.z); m.copyToArray(lbuf, i * 16); });
         lantern.thinInstanceBufferUpdated('matrix');
       });
     }

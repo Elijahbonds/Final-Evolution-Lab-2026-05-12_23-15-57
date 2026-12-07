@@ -604,7 +604,7 @@ photograph with a sunset haze** behind a 60 × 60 m garden, under the plain dayl
 |---|---|---|
 | Light | the daylight rig (sun 2.6 white, 30° off the vertical) | a warm late-morning sun (2.35, `#fff0d6`), 50° up ahead-right of the gate, a softer greener sky light |
 | Sky | a beach photograph with a pier | a CC0 partly-cloudy sky (Poly Haven), its sun where the light comes from |
-| Air | the mood's haze, half gone at ~296 m | the sky's horizon colour, half gone at 115 m; the hills and far trees fade into it |
+| Air | the mood's haze, half gone at ~296 m | the sky's horizon colour, half gone at 140 m; the hills and far trees fade into it |
 | Ground | 512² procedural canvases | CC0 PBR lawn (2-green slow variation, never a visible tile), worn paths to every corner, cobbles, mossy stone, planks; normal maps on desktop/TV |
 | Water | an opaque turquoise disc | clear deep water with a moving surface, rings from drops and the spring |
 | No empty space | an open lawn to a photo | grass tufts, flower beds, reeds, stones, a spring, lanterns, rolling hills with a tree ring, and an old tree on the north hill as the landmark |

@@ -3304,7 +3304,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'art.sanctuaryLight', label: 'Sanctuary: a soft warm sun, a painted sky, a gentle haze and light shafts (1) / the daylight rig and the beach backdrop as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
     source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIGHT',
-    hint: 'The sun 50° up from ahead-right of the gate, warm (#fff0d6, 2.35), the hemisphere a little softer and greener; a CC0 partly-cloudy sky (Poly Haven) on a dome with its sun where the light comes from, in place of the beach photograph; haze in the sky\'s horizon colour, half gone at 115 m; soft warm beams leaning from the sun through the fruit trees (7 on desktop, 3 on a phone, one draw). No shadow, camera or post setting changes.',
+    hint: 'The sun 50° up from ahead-right of the gate, warm (#fff0d6, 2.35), the hemisphere a little softer and greener; a CC0 partly-cloudy sky (Poly Haven) on a dome with its sun where the light comes from, in place of the beach photograph; haze in the sky\'s horizon colour, half gone at 140 m; soft warm beams leaning from the sun through the fruit trees (7 on desktop, 3 on a phone, one draw). No shadow, camera or post setting changes.',
   },
   {
     id: 'art.sanctuaryGround', label: 'Sanctuary: CC0 lawn, paths, cobbles, mossy stone, wood and clear water (1) / the procedural ground as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
@@ -3314,7 +3314,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'art.sanctuaryDressing', label: 'Sanctuary: grass, flower beds, reeds, stones, the spring, lanterns, far trees and the old tree (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
     source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_DRESSING',
-    hint: 'Ground cover only on open walkable grass, knee-high or lower (tufts, flowers in beds along the paths and round the plaza); reeds, stones and a spring in the pond (not walkable); lanterns under the shelter\'s eaves (above head height); a ring of trees on the hills and one old tree past the north fence, the placeholder for the art agent\'s landmark (docs/ART-BRIEF-SANCTUARY.md). The kit\'s mint trees take natural greens. Nothing is placed in a body\'s way; no collider is added. Phones: fewer of each (lib/sanctuary/art/gardenArt.ts ART_COUNTS).',
+    hint: 'Ground cover only on open walkable grass, knee-high or lower (tufts, flowers in beds along the paths and round the plaza); reeds, stones and a spring in the pond (not walkable); lanterns under the shelter\'s east and west eaves (above head height, clear of the camera); a ring of trees on the hills and one old tree past the north fence, the placeholder for the art agent\'s landmark (docs/ART-BRIEF-SANCTUARY.md). The kit\'s mint trees take natural greens. Nothing is placed in a body\'s way; no collider is added. Phones: fewer of each (lib/sanctuary/art/gardenArt.ts ART_COUNTS).',
   },
   {
     id: 'art.sanctuaryLife', label: 'Sanctuary: a breeze through everything that grows, butterflies, glints, ripples, birds (1) / all still (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',

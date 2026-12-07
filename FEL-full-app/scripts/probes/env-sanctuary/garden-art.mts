@@ -187,6 +187,11 @@ try {
               .composite([{ input: off, left: 0, top: 0 }, { input: on, left: w + gap, top: 0 }]).jpeg({ quality: 84 })
               .toFile(path.join(OUT, `${p.name}-${s.id}.jpg`));
           }
+          // what the camera sees over the plaza's middle (a diagnostic: the nearest mesh along the ray to (0, 1.5, 0))
+          rec[`${s.id}Centre`] = await o.page.evaluate(`(() => { const s = window.__FEL_DEV__.scene; const c = s.activeCamera; const e = c.position;
+            const B = window.__FEL_DEV__.scene.getEngine(); const d = { x: 0 - e.x, y: 1.5 - e.y, z: 0 - e.z }; const L = Math.hypot(d.x, d.y, d.z);
+            const R = new (s.pick(0, 0).ray ? s.pick(0, 0).ray.constructor : Object)(e.clone(), new e.constructor(d.x / L, d.y / L, d.z / L), 200);
+            const hits = s.multiPickWithRay(R, () => true) || []; return hits.slice(0, 6).map((h) => h.pickedMesh.name + '@' + h.distance.toFixed(1)); })()`).catch((e) => String(e).slice(0, 120));
           rec[`${s.id}At`] = await o.page.evaluate('(() => { const c = window.__sanct(); return [+c.x.toFixed(1), +c.z.toFixed(1)]; })()');
           await o.page.evaluate(THAW);
         }
@@ -211,7 +216,8 @@ try {
             let worst = { draws: 0, active: 0, parts: 0 };
             const sample = async () => { const s = await o.page.evaluate(STATS) as typeof worst; worst = { draws: Math.max(worst.draws, s.draws), active: Math.max(worst.active, s.active), parts: Math.max(worst.parts, s.parts) }; };
             const t0 = Date.now();
-            const legs = { plaza: await walkTo(o.page, -6, -4, 20, sample), north: await walkTo(o.page, -4, 6, 20, sample), pond: await walkTo(o.page, 8, 10, 20, sample), court: await walkTo(o.page, -14, 14, 20, sample) };
+            const L = Number(process.env.BUDGET_LEG_SEC ?? 12);
+            const legs = { plaza: await walkTo(o.page, -6, -4, L, sample), north: await walkTo(o.page, -4, 6, L, sample), pond: await walkTo(o.page, 8, 10, L, sample), court: await walkTo(o.page, -14, 14, L, sample) };
             while (Date.now() - t0 < 20000) { await o.page.waitForTimeout(400); await sample(); }
             const gaps = (await o.page.evaluate('window.__gaps.slice(5)') as number[]).sort((a, b) => a - b);
             const frameMs = { p50: Math.round(gaps[Math.floor(gaps.length * 0.5)] ?? 0), p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? 0) };
@@ -219,6 +225,7 @@ try {
             result[name] = { moveSec: o.moveSec, frameMs, worst, snap, legs, errors: o.errors.slice(0, 4) };
           } catch (e) { result[name] = { failed: String(e).slice(0, 300), errors: o.errors }; }
           console.log(name, JSON.stringify(result[name]));
+          fs.writeFileSync(path.join(OUT, `garden-art-${JOB}.json`), JSON.stringify(result, null, 1));   // each run kept, should the hold end early
           await o.close();
         }
       }

@@ -2813,3 +2813,37 @@ Bodies are unchanged (re-derived from people counts on 2026-12-04: 5 / 10 / 9 / 
 - **1v1 and 3v3 particles: a finding.** Both rows read 0 because no make lands inside the 6 s window, but both modes burst the net
   (18) on a make and have no phone ceiling, so a longer run would read 18 or more against the rows' 12: the same stale limit 3-Point had.
   Not lowered to 0 (that would fail on every make) and not raised (the owner's call).
+
+## env-sanctuary, 2026-12-05 (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first", "Build now + owner's art agent"; group "Art · Sanctuary")
+
+Five NEW knobs, all shipped **1**; each 0 is the garden exactly as before, and with all five at 0 nothing of the pass is built
+(`lib/sanctuary/art/gardenArt.ts` returns null). Look and sound only: no creature, walk path, collider, trigger, camera or tuned feel
+number changes (`lib/sanctuary/art/plan.test.ts` holds the garden's walk rules to the base's hash, `65de80cb`).
+
+- `art.sanctuaryLight` **1, new** (`lib/sanctuary/art/knobs.ts` `SANCTUARY_ART_LIGHT`): the sun moves to 50° up, 35° right of north
+  (ahead-right from the gate), warm `#fff0d6` at **2.35** (was the daylight mood's white at 2.6, 30° off the vertical); the hemisphere
+  `#dcebf7` / `#6d7a4a` at **0.95** (was `#cfe8ff` / `#5a5a52` at 0.85); the haze in the sky's horizon colour `#aabbd2`, half gone at
+  **140 m** (was the daylight haze, half at ~296 m); a CC0 sky dome (Poly Haven "Kloofendal 48d Partly Cloudy", its sun turned to where
+  the light comes from) in place of the "park" backdrop's beach-and-pier photograph (hidden while on); soft warm beams leaning from the
+  sun through the three fruit trees north of the plaza (desktop 3, phone 2; one draw, additive, alpha 0.08–0.14 breathing). New look
+  numbers, all in `GARDEN_LIGHT`.
+- `art.sanctuaryGround` **1, new**: CC0 PBR lawn (KTX2, 1024²) over a new land mesh that is flat at 0 wherever the garden is and rolls up
+  into hills past the fence (the old 80 m ground plane is hidden while on), with a slow two-green variation in the shader so the tile
+  never shows; worn paths (one soft-edged strip) from the gate to the deck and from the plaza to the pond, court, sand and climb; cobbles
+  on the plaza; mossy stone on the plaza's and pond's rims and the climb ledges; planks on the shelter's posts and roof (the roof keeps
+  its placeholder red) and a 3 cm deck under it; clear PBR water with a moving surface over a dark bed. Desktop and TV get the normal
+  maps; a phone the colour maps only.
+- `art.sanctuaryDressing` **1, new**: grass tufts (desktop 900 / phone 320) and flower beds (220 / 90 spots, three heads each, six colours)
+  on open walkable grass only; reeds (64 / 28), stones and a spring in the pond (not walkable); lanterns under the shelter's east and west eaves at
+  2.55 m; boulders (36 / 16) and a ring of kit trees (150 / 70) on the hills; the old tree past the north fence (the placeholder for the
+  art agent's landmark). The kit's mint-teal trees in the garden take natural greens. The four flat flower-blob meshes are hidden while on.
+- `art.sanctuaryLife` **1, new**: one breeze in the vertex shader through the tufts, flowers, reeds, the kit trees and the old tree's
+  crown; butterflies (12 / 6) over the flower beds; glints rising from the crystals and motes over the plaza and pond (42 / 18); rings on
+  the pond and at the spring's foot (6); the spring running; lanterns stirring; birds wheeling far off (5 / 3). Each kind is one draw;
+  none of it is a particle system.
+- `art.sanctuarySound` **1, new**: the garden asks `SoundKit` for its existing "wind" bed at load, so the harness no longer starts the
+  stadium murmur it gives every daylight mode. Birdsong needs CC0 recordings and a garden bed: next (PLAN-ART-10PHASE "The Sanctuary").
+
+Assets: 13 KTX2 maps in `public/textures/sanctuary/` (10.6 MB on disk; `CREDITS.md` there; built by `scripts/art/sanctuary-textures.mts`,
+`--check` verifies them). No new dependency (the declared `ktx2-encoder` was used from a scratch copy: this machine's shared
+`node_modules` lacks it; `KTX2_ENCODER=` points the script at a copy).

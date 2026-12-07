@@ -179,8 +179,8 @@ export function hillY(x: number, z: number): number {
   const k = Math.min(1, d / 38);
   const ease = k * k * (3 - 2 * k);
   const n = 0.55 + 0.45 * (Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.038 - 0.7) * 0.6 + Math.sin((x + z) * 0.021) * 0.4);
-  const far = Math.max(0, Math.hypot(x, z) - 150) / 110;
-  return ease * (4 + 13 * n) + far * far * 38;
+  const far = Math.min(1, Math.max(0, Math.hypot(x, z) - 150) / 90);   // a low far ridge: the sky stays open above it
+  return ease * (4 + 13 * n) + far * far * 12;
 }
 
 /** The old tree: the garden's landmark, past the north fence, seen from the gate over the plaza. */
