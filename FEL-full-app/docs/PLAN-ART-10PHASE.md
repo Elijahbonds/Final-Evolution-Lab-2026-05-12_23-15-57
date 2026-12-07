@@ -580,3 +580,52 @@ each row (`skinShading.ts`, `playerIdentity.ts`, `skinLibrary.ts`, `renderEyes.t
 `crowdLayout.ts`, `crowdReact.ts`, `QualityTier.ts`, `GlossyFloor.ts`, `meshyProps.ts`, `PerfMonitor.ts`, `bodyLod.ts`,
 `faceMorphList.ts`, `jerseyDecals.ts`, `types/avatar.ts`); `lib/babylon/config/mobileBudget.json` and `textureBudget.json`; the docs
 cited. Nothing was run on a device or on production._
+
+---
+
+## The Sanctuary (appended by lane/env-sanctuary, 2026-12-05)
+
+**Owner, 2026-12-05** (chat, relayed by the coordinator): *"The models and the environments still need big updates. For just about every
+game mode. Story mode, Venice, the sanctuary, etc."* Picks: **worlds first** (Story World 1, Venice and the Sanctuary in parallel);
+**build now + the owner's art agent**. The Sanctuary was not in the ten phases above (phase 9 covers its creatures, not its garden); this
+section is its environment pass. Status and numbers: `docs/FEEL-PANEL.md` "env-sanctuary"; decisions: `docs/OWNER-DECISIONS.md`
+"owner 2026-12-05: the Sanctuary's look pass"; the art agent's brief: `docs/ART-BRIEF-SANCTUARY.md`.
+
+### What was true before (base `ff02ad0f`)
+
+The garden (`lib/sanctuary/view.ts`) was code primitives on the procedural ground textures (512² canvases), the Kenney CC0 nature kit's
+mint-teal low-poly trees, flat flower blobs, a turquoise disc for the pond, and the harness's **"park" backdrop: a beach-and-pier
+photograph with a sunset haze** behind a 60 × 60 m garden, under the plain daylight rig. A daylight mood also gave it the harness's
+**stadium murmur** as its sound bed. Nothing moved but the creatures and the player.
+
+### What this pass built (in-engine, CC0, behind "Art · Sanctuary"; each knob's 0 is the garden before)
+
+| Bar (§C, §D above) | Before | After |
+|---|---|---|
+| Light | the daylight rig (sun 2.6 white, 30° off the vertical) | a warm late-morning sun (2.35, `#fff0d6`), 50° up ahead-right of the gate, a softer greener sky light |
+| Sky | a beach photograph with a pier | a CC0 partly-cloudy sky (Poly Haven), its sun where the light comes from |
+| Air | the mood's haze, half gone at ~296 m | the sky's horizon colour, half gone at 115 m; the hills and far trees fade into it |
+| Ground | 512² procedural canvases | CC0 PBR lawn (2-green slow variation, never a visible tile), worn paths to every corner, cobbles, mossy stone, planks; normal maps on desktop/TV |
+| Water | an opaque turquoise disc | clear deep water with a moving surface, rings from drops and the spring |
+| No empty space | an open lawn to a photo | grass tufts, flower beds, reeds, stones, a spring, lanterns, rolling hills with a tree ring, and an old tree on the north hill as the landmark |
+| Wind | none | one breeze through the grass, flowers, reeds and every tree (vertex shader) |
+| Life | the creatures | + butterflies, glints rising from the crystals, motes over the plaza and pond, lanterns stirring, birds wheeling far off |
+| Sound | a stadium murmur | a soft breeze bed (`SoundKit` "wind") |
+
+Untouched: every creature, walk path, collider, trigger, camera and tuned number (`lib/sanctuary/art/plan.test.ts` holds the walk rules
+to the base's hash, and that nothing placed on walkable grass is taller than ground cover).
+
+### What is next for the Sanctuary
+
+1. **The hero models from the art agent** (`docs/ART-BRIEF-SANCTUARY.md`, in its order): the old tree, the rest shelter, the three fruit
+   trees, the pond and spring kit, the ground-cover kit, the plaza and basket, the crystals and climb wall, the fence and gate. Each
+   replaces its code-built placeholder behind its own `art.sanctuary*` switch, through the LOD chain and KTX2, with impostor cards for
+   the trees past ~60 m.
+2. **Birdsong and garden sounds:** recorded CC0 sounds and a "garden" bed in `SoundKit` (it has stadium, dojo, ocean, wind, none); the
+   care sounds of `docs/ART-PROMPTS.md` §2d with it.
+3. **Time of day:** a soft dusk for the evening (lanterns and glints come up, fireflies by the pond) when the garden's clock wants it
+   (the sanctuary lane's call; the light is one table, `GARDEN_LIGHT`).
+4. **The two themed gardens** (SANCTUARY-PLAN slice 9): their palettes and light are this pass's levers, once the owner names them.
+5. **A `sanctuary` row in `mobileBudget.json`** (PLAN-FINISH phase 6): the garden has none; the measured numbers below are ready for it.
+6. **The real phone:** the owner's eye on the look, and on the phone's frame time with the shafts and the water (SwiftShader cannot time
+   fill rate).
