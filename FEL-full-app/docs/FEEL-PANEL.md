@@ -2814,6 +2814,91 @@ Bodies are unchanged (re-derived from people counts on 2026-12-04: 5 / 10 / 9 / 
   (18) on a make and have no phone ceiling, so a longer run would read 18 or more against the rows' 12: the same stale limit 3-Point had.
   Not lowered to 0 (that would fail on every make) and not raised (the owner's call).
 
+## flick-slices, 2026-12-05 (owner card, 21:00 UTC: "Flick moves: the 95% target can't be reached by reading flicks better" → "Accept ~94% (equalise the slices for +0.5)"; group "Hoops · touch")
+
+The 95 % flick-intent target is retired and ~94 % accepted (docs/OWNER-DECISIONS.md, same date). What was built: a TOUCH dribble flick
+(1v1 and 3v3) is read with eight equal 45° slices, the nearest of the eight ways. One NEW knob, shipped ON, pinned in
+`lib/feel-panel/knobs.test.ts`:
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `touch.flickEqualSlices` | **1** | A touch flick's eight ways are cut at sin 22.5° (`StickHandle.DIAG_MIN_EQUAL` 0.3827): every way 45°. 0 = the stick's old cut (`DIAG_MIN` 0.42): 49.7° for left / right / up / down, 40.3° for the diagonals. **A controller and the keyboard keep the old cut whatever this says** |
+
+How: `DIAG_MIN` (0.42) is **unchanged**, so a pad's and the keys' flicks are exactly what they were. The modes tell the dribble stick's
+reader which device sent each sample (`PressLatency.pressDevice`, the same read `hoops.retreatScreenRead` uses); a touch sample sets the
+reader's threshold to `StickHandle.flickDiagMin(true)`, and the flick carries that threshold to the move map (`stickMoveFor`). A pad's
+flick carries nothing new (the same object as before, field for field). No timing, ring or window changed: the flick ring 0.72, the
+0.16 s window, the zone's 40 px are as they were. **No tuned number moved**; the only new number is the slice edge for touch,
+24.8° → 22.5° off an axis (from → to, flagged).
+
+**Measured: flicks meant** (`scripts/probes/console-1v1/touch-flick.mts`, the audit's model and the shipped floating zone: the thumb
+lands with a 2 mm Gaussian error, flicks 7.4 mm in 80 ms at 60 Hz, aimed with a ±12° Gaussian error, the eight ways equally likely;
+**50 000 flicks a way, seed 7, the same thumbs before and after**; before = `SLICES=old`, which matched the `ff02ad0f` tree's own probe
+to the decimal on every cell of a 2 000-a-way run):
+
+| | Before (old slices) | After (equal slices) | Ceiling for any eight-way reader |
+|---|---|---|---|
+| **Flicks meant, 2 mm landing, 7.4 mm flick, ±12°** | **93.40 %** | **93.91 %** (+0.51) | 93.92 % |
+| the nine landing × flick cells (1–3 mm × 5–10 mm) | 93.4–93.5 % | 93.9–94.0 % | |
+| ±10° aim / ±8° aim | 97.2 % / 99.3 % | 97.6 % / 99.5 % | |
+| no move at all; a move thrown by a resting thumb | 0 % / 0 % | 0 % / 0 % | |
+
+**Per move** (the same run; the move each way throws with the ball in the right hand, standing, guarded: `stickMoveFor`; the left hand
+mirrors it). "Hit" is the share of that way's flicks that threw it; the next two columns are where the misses went:
+
+| Flick | Move | Hit before | Hit after | Change | Misses went to (before → after) |
+|---|---|---|---|---|---|
+| right (toward) | hesi | 96.12 % | 93.92 % | **−2.20** | size-up 2.05 → 3.14, step-back toward 1.83 → 2.94 |
+| left (away) | between the legs | 96.07 % | 93.86 % | **−2.21** | crossover 1.96 → 3.11, behind the back 1.98 → 3.03 |
+| up | in and out | 96.19 % | 93.96 % | **−2.23** | crossover 1.91 → 3.01, size-up 1.90 → 3.03 |
+| down | step-back (away) | 96.17 % | 94.00 % | **−2.17** | behind the back 1.95 → 3.01, step-back toward 1.88 → 3.00 |
+| up-left (up-away) | crossover | 90.55 % | 93.87 % | +3.32 | in and out 4.89 → 3.14, between the legs 4.56 → 2.99 |
+| down-left (down-away) | behind the back (set with room: the BTB slide) | 90.67 % | 93.92 % | +3.25 | between the legs 4.70 → 3.07, step-back 4.62 → 3.01 |
+| up-right (up-toward) | size-up | 90.73 % | 93.96 % | +3.23 | in and out 4.69 → 3.07, hesi 4.58 → 2.98 |
+| down-right (down-toward) | step-back toward the ball | 90.66 % | 93.77 % | +3.11 | hesi 4.71 → 3.12, step-back 4.63 → 3.12 |
+
+**Flagged: four moves' own hit-rate drops, by about 2.2 points each** — the hesi, the between-the-legs, the in-and-out and the step-back
+(the four straight flicks) go from ~96.1 % to ~93.9 %; the four diagonal moves (the crossover, the behind-the-back, the size-up, the
+step-back toward) go from ~90.7 % to ~93.9 %. That is what equal slices mean: the straight flicks had the wider slices (49.7°) and gave
+2.3° each side to the diagonals. After it every move lands within 0.25 points of the others; before, the crossover was the worst read
+(90.6 %: about one in ten went to the in-and-out or the between-the-legs). No flick lands further than one way
+over, before or after. `touch.flickEqualSlices` 0 gives the old cut back on the panel.
+
+**On the real 1v1** (`scripts/probes/flick-slices/flick-devices.mjs` in the hoops-gap rig: the dev bundle, the deterministic 1/60 s clock,
+seed 7, upright 195 × 422, the rival parked (`QS=dummy=1`). Each flick resets the possession at the check, then throws ONE right-stick
+flick through one device's own path — **touch** from inside a pointer event (as the dribble zone sends it), the **pad** as a
+standard-mapping gamepad's right stick the bus polls, the **keys** as real key events (`;` and `.`) — and reads the mode's own
+`[1V1-STICK] flick <way> → <move>` line. Before = the `ff02ad0f` tree; knob 0 = this lane with `touch.flickEqualSlices` 0.
+Angles in stick space, 0° = right, 90° = down; 23.5° off an axis is inside the band that changes):
+
+| Device | Flick | Before | After (shipped) | After, knob 0 |
+|---|---|---|---|---|
+| touch | 0° | hesi | hesi | hesi |
+| touch | **23.5°** (right, a little down) | hesi | **step-back toward** (down-right) | hesi |
+| touch | **−23.5°** (right, a little up) | hesi | **size-up** (up-right) | hesi |
+| touch | **113.5°** (down, a little left) | step-back | **behind the back** (the BTB slide: set, with room) | step-back |
+| touch | 25.5° / 45° | step-back toward | step-back toward | step-back toward |
+| **pad** | 0°, 23.5°, −23.5°, 113.5°, 25.5°, 45° | hesi, hesi, hesi, step-back, step-back toward ×2 | **the same, every row** | the same |
+| **keys** | `;` (right), `.` (down-right) | hesi, step-back toward | **the same** | the same |
+
+**Input latency unchanged:** on every row of every build the mode's move line lands in the same frame relative to the flick (the move
+is taken on the next game frame: frame +0 or +1 by the rig's counter, the same number before and after on each row; the +1 rows are
+the first flick of each run, in every build). The touch flick still fires on the sample that crosses the ring (the reader's timing, the
+0.72 ring and the 0.16 s window are untouched).
+
+**Nothing else changed:** `dir8Of` with no third argument is `dir8Of` with `DIAG_MIN` at every 0.1° (`StickHandle.flickSlices.test.ts`);
+a pad's reader emits exactly the gesture object it did before (no new field); a gesture without the new field reads `DIAG_MIN`'s slices
+in `stickMoveFor`, so every hand-built test flick, the body (`src: 'body'`), Controller Link and the keys read as before. Only the 1v1
+and 3v3 dribble stick sets the threshold; no other mode reads this reader. **No existing test was changed or relaxed**: the tests that pin
+the old cut (`StickHandle.test.ts`'s `dir8Of(1, 0.2)` row, `hoopsBraceCue.test.ts`'s sixteen-way sweep) call `dir8Of` without the new
+argument, which is still the old cut. New: `lib/babylon/core/StickHandle.flickSlices.test.ts` (14 tests) and one knob pin in
+`lib/feel-panel/knobs.test.ts`. 3v3 has the same one line as 1v1; it was measured headless (the shared reader), not in the rig.
+
+Re-run: `N=50000 KINDS=zone FLICKS=30,45,60 CONF=1 ANGS=8,10,12 SLICES=old|equal npx tsx scripts/probes/console-1v1/touch-flick.mts`;
+`gate-run.sh 890 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/flick-slices/flick-devices.mjs
+TAG=x QS=dummy=1 VIEW=195x422 FS_DEVICES=touch,pad,key"` (FS_FULL=1: every centre and ±22 / ±23.5 / ±25.5° round every axis; the rig
+draws about two frames a second, so the default is the six angles that tell).
+
 ## env-venice, 2026-12-05/07 (art plan phase 7, "Venice: the hub and its courts at console grade"; owner 2026-12-05: "The models and the environments still need big updates … Venice"; group "Art · Venice")
 
 Seven NEW knobs, all in `lib/adventure/venice/artVenice.ts` (mounted by one line in `VeniceHubMode.load`, fed its frame, disposed with the
