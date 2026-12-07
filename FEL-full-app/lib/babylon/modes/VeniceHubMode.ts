@@ -52,6 +52,7 @@ import { mountCoastDoorView, type CoastDoorView } from '@/lib/adventure/venice/c
 import { STORY_SPOT_ID, StoryWalkup, storyReturnSpawn, storyRoute, VENICE_STORY_DOOR } from '@/lib/adventure/venice/storyDoor';
 import { mountStoryDoorView, type StoryDoorView } from '@/lib/adventure/venice/storyDoorView';
 import { mountHubDepth } from '@/lib/adventure/venice/midground';
+import { mountArtVenice, type ArtVenice } from '@/lib/adventure/venice/artVenice';   // lane/env-venice: the Art · Venice knobs (0 = as before)
 
 export const VENICE_MODE_ID = 'venice_hub';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -95,6 +96,8 @@ interface St {
   /** lane/story: the story gate (venue.storyDoor, lib/adventure/venice/storyDoor): its walk-up and its arch; null = off. */
   story: StoryWalkup | null;
   storyView: StoryDoorView | null;
+  /** lane/env-venice (art plan phase 7): the sea, the golden-hour sun, the ground and the palms' wind; null = every Art · Venice knob 0. */
+  art: ArtVenice | null;
   disposed: boolean;
   /** The probe seam this hub published (window.__VENICE__), so only its own is ever removed. */
   seam: unknown;
@@ -113,6 +116,7 @@ function closeHub(scene: object): void {
     S.court?.dispose(); S.court = null;
     S.boatView?.dispose(); S.boatView = null;
     S.storyView?.dispose(); S.storyView = null;
+    S.art?.dispose(); S.art = null;
     S.move.dispose(); S.view.dispose();
   }
   if (wasCurrent) {
@@ -176,6 +180,7 @@ export const VeniceHubMode: ModeDefinition = {
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
     mountHubDepth(scene, view.root, solidsOn ? world.pieces : null);   // the depth pass, phase 8 (venue.hubMidgroundV1, look.zoneHaze; 0 = nothing)
+    const art = mountArtVenice(scene, view.root);   // lane/env-venice: the Art · Venice knobs (drawing only; 0 = nothing built)
 
     // the player: the Creator's look through the identity layer, at the hoops builder's playing height (drawing only)
     const body = new TransformNode('venice_player', scene);
@@ -183,7 +188,7 @@ export const VeniceHubMode: ModeDefinition = {
     pose.parent = body;
     const me = await CharacterPipeline.spawnPlayer(scene, DUNK_CONFIG.heroUrl, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: VENICE_MODE_ID });
     // torn down while the player loaded (a slow first load, left at once): stop here and touch nothing of the page's
-    if (scene.isDisposed) { view.dispose(); return; }
+    if (scene.isDisposed) { art?.dispose(); view.dispose(); return; }
     installSafePlay(me.animator, VENICE_MODE_ID);
     me.root.parent = pose; me.root.position.set(0, 0, 0); me.root.rotation.set(0, 0, 0);
     void loadRatedTuning(scene.metadata).then((r) => {
@@ -200,6 +205,7 @@ export const VeniceHubMode: ModeDefinition = {
       walkup: feel('venue.walkupV2', WALKUP_V2) >= 0.5 ? new Walkup(v1Spots()) : null, solids: solidsOn ? world.pieces : null,
       boat: doorOn ? new BoatWalkup() : null, boatView: doorOn ? mountCoastDoorView(scene, view.root) : null,
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
+      art,
     };
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone
@@ -271,6 +277,7 @@ export const VeniceHubMode: ModeDefinition = {
       // phase 3: the court paint and the far scenery, once you can move; then phase 6's life, then the recorded court sounds
       void S.view.afterPlayable().then(() => {
         if (S.disposed || ctx.scene.isDisposed) return;
+        S.art?.afterScenery();   // lane/env-venice: the palms have landed (their fronds take the wind)
         if (S.solids) {   // phase 8: the palms the dressing kept (inside the park) are trunks you walk round
           const a = v1Area();
           let i = 0;
@@ -315,6 +322,7 @@ export const VeniceHubMode: ModeDefinition = {
     S.move.sync(dt);
     S.life?.update(dt);
     S.court?.update(dt);
+    S.art?.update(dt);
     if (S.sound) {
       ctx.camDirector.forwardFlatToRef(TMP_FWD);
       S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z));
