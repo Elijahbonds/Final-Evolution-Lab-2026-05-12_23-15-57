@@ -118,16 +118,34 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     texs.push(x);
     return x;
   };
-  const pbr = (name: string, o2: { diff?: string; nor?: string; tint?: string; rough?: number; u?: number; v?: number; emissive?: string; alpha?: number }): PBRMaterial => {
+  /** A surface material: PBR on desktop and TV; on a phone the same colour map on a StandardMaterial (the first phone measure read the
+   *  PBR ground's fill cost on every pixel below the horizon; the old garden's ground was a StandardMaterial). */
+  type Surf = PBRMaterial | StandardMaterial;
+  const pbr = (name: string, o2: { diff?: string; nor?: string; tint?: string; rough?: number; u?: number; v?: number; emissive?: string; alpha?: number }): Surf => {
+    if (phone) {
+      const m = new StandardMaterial(`sanct_art_${name}`, scene);
+      m.diffuseColor = o2.tint ? Color3.FromHexString(o2.tint) : Color3.White();
+      m.specularColor = Color3.Black();
+      if (o2.diff) m.diffuseTexture = tex(o2.diff, o2.u ?? 1, o2.v ?? o2.u ?? 1);
+      if (o2.emissive) m.emissiveColor = Color3.FromHexString(o2.emissive);
+      if (o2.alpha !== undefined) m.alpha = o2.alpha;
+      mats.push(m);
+      return m;
+    }
     const m = new PBRMaterial(`sanct_art_${name}`, scene);
     m.metallic = 0; m.roughness = o2.rough ?? 0.92;
     m.albedoColor = o2.tint ? Color3.FromHexString(o2.tint).toLinearSpace() : Color3.White();   // PBR colours are linear
     if (o2.diff) m.albedoTexture = tex(o2.diff, o2.u ?? 1, o2.v ?? o2.u ?? 1);
-    if (o2.nor && !phone) { m.bumpTexture = tex(o2.nor, o2.u ?? 1, o2.v ?? o2.u ?? 1); m.bumpTexture.level = 0.9; }
+    if (o2.nor) { m.bumpTexture = tex(o2.nor, o2.u ?? 1, o2.v ?? o2.u ?? 1); m.bumpTexture.level = 0.9; }
     if (o2.emissive) m.emissiveColor = Color3.FromHexString(o2.emissive);
     if (o2.alpha !== undefined) m.alpha = o2.alpha;
     mats.push(m);
     return m;
+  };
+  /** Cut-out cards (grass, reeds): the painted map's alpha, tested, both faces lit. */
+  const cutout = (m: Surf, map: Texture, cut: number): void => {
+    if (m instanceof PBRMaterial) { m.albedoTexture = map; m.useAlphaFromAlbedoTexture = true; } else { m.diffuseTexture = map; m.useAlphaFromDiffuseTexture = true; }
+    m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST; m.alphaCutOff = cut; m.backFaceCulling = false; m.twoSidedLighting = true;
   };
   const std = (name: string, hex: string, o2: { emissive?: number; alpha?: number; unlit?: boolean } = {}): StandardMaterial => {
     const m = new StandardMaterial(`sanct_art_${name}`, scene);
@@ -256,11 +274,11 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
   }
 
   // ═══ GROUND AND MATERIALS ═══════════════════════════════════════════════════════════════════════════════════════════════════════
-  let lawn: PBRMaterial | null = null;
+  let lawn: Material | null = null;
   if (P.ground) {
     lawn = pbr('lawn', { diff: 'lawn_diff', nor: 'lawn_nor', tint: '#d4f2a8', rough: 0.96 });
     // the lawn's slow colour variation is three noise octaves on every ground pixel: desktop and TV only (a phone's fill rate)
-    if (!phone) varies.push(groundVaryOn(lawn));
+    if (lawn instanceof PBRMaterial) varies.push(groundVaryOn(lawn));
     // the land: flat lawn exactly where the garden's ground is (y 0 inside FLAT_HALF), rolling up into hills past the fence
     const land = keep(terrain(scene, 260, phone ? 72 : 112, 4));
     land.material = lawn;
@@ -316,8 +334,7 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     // grass tufts on open grass
     const bladeTex = painted('blades', 128, 128, paintBlades);
     const tuftMat = pbr('tuft', { tint: '#eef7dc', rough: 0.95 });
-    tuftMat.albedoTexture = bladeTex; tuftMat.useAlphaFromAlbedoTexture = true; tuftMat.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
-    tuftMat.alphaCutOff = 0.45; tuftMat.backFaceCulling = false; tuftMat.twoSidedLighting = true;
+    cutout(tuftMat, bladeTex, 0.45);
     const tuft = keep(crossedQuads(scene, 'sanct_art_tufts', 0.55, 0.38, 0, 3));
     tuft.material = tuftMat;
     thin(tuft, coverSpots(N('tufts'), 3, 0.7, 1.35));
@@ -344,8 +361,7 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     // reeds in the pond's shallows
     const reedTex = painted('reeds', 128, 256, paintReeds);
     const reedMat = pbr('reed', { tint: '#f1f6e6', rough: 0.9 });
-    reedMat.albedoTexture = reedTex; reedMat.useAlphaFromAlbedoTexture = true; reedMat.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
-    reedMat.alphaCutOff = 0.4; reedMat.backFaceCulling = false; reedMat.twoSidedLighting = true;
+    cutout(reedMat, reedTex, 0.4);
     const reeds = keep(crossedQuads(scene, 'sanct_art_reeds', 0.7, 1.35, 0, 2));
     reeds.material = reedMat;
     thin(reeds, reedSpots(N('reeds'), 7));
