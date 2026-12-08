@@ -2948,10 +2948,10 @@ tier, 4× CPU, SwiftShader, `?perf=off`, SEED 7, RASTER 4, 6 game s; worst frame
 | skinned bodies (people) | 2 | 1 | 1 |
 | particles | 0 | 0 | 0 |
 
-Round 1 (2026-12-06 00:04–00:24 UTC, both sides in the same session, the order alternating by round). Inside every budget, unchanged:
-the sea, the sun, the ground's weathering, the sway and the landing add no draw, no mesh and no texture on a phone; the props and the
-locals are desktop and TV only. (The row's recorded 66 sideways draws, lane hub-budget 2026-12-02, read 61 on this session's page; the
-row is not edited.) Further rounds on the final build were queued behind five lanes on the shared rig; any that landed are in the
-lane's report. `assumption:` the round-1 build lacked only the wooden landing (one mesh for one) and the final ground tints (no draw).
+Three rounds, worst frame of each, the same on all three: round 1 (2026-12-06, both sides in the same session) and rounds 2 and 3
+(2026-12-07/08, the final build, as shipped) all read 53 / 61 draws, 31 / 42 active meshes, 84 MB, 1 body, 0 particles. Inside every
+budget, unchanged: the sea, the sun, the ground's weathering, the sway and the landing add no draw, no mesh and no texture on a phone;
+the props and the locals are desktop and TV only. (The row's recorded 66 sideways draws, lane hub-budget 2026-12-02, read 61 on this
+lane's page in every round; the row is not edited.)
 
 Evidence (left = before, right = after, the same frozen frame): the lane's scratchpad `env-venice/evidence/`.
