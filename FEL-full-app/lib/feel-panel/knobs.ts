@@ -3450,6 +3450,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_STREAM_ON',
     hint: 'The windows, lamp posts, tree trunks and district signs are drawn only on the pieces round you (3 x 3 on a phone, 5 x 5 on desktop, a ring further for the windows) and follow you as you walk. 0 = every piece of the city drawn near at once: a control to measure against, not a way to play.',
   },
+  // ── lane/players-cc0 (owner 2026-12-07: "Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's
+  // console-grade players later). Each is read once when a body spawns; each also takes `?art.<name>=0|1` for one load. ──
+  {
+    id: 'art.faceRig', label: 'Faces: the CC0 face rig — 51 face shapes; on desktop and TV real eyeballs, cornea, tear line, teeth, tongue and lashes (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts FACE_RIG',
+    hint: 'Every MakeHuman body (your player and the rivals) gets MakeHuman\'s CC0 face shapes with the art brief\'s names (blinks, eye looks, brows, smiles, the jaw…). Desktop and TV also get eyeballs that turn, a clear cornea, a lid shadow and tear line, teeth, gums, a tongue and lash cards. Phones: the shapes on the skin only, no new mesh or draw. 0 = the face as before.',
+  },
+  {
+    id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
+    hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

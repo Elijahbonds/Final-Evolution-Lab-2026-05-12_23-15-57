@@ -1537,6 +1537,34 @@ Defaults taken by lane/fx-phone (reversible, flagged):
 - Under reduced motion on a phone a money make has no ring of light or net flare (as on every tier) and, now, no sparks either: it shows
   the gold ball, its halo and the splash.
 - `assumption:` two makes landing inside one splash's life (0.4 s) would read 36; not seen in any run (the meter spaces the releases).
+## owner 2026-12-07: "Did we improve our models? Trying to close the gap between us and 2k." → "Both" (lane/players-cc0)
+
+Relayed by the coordinator. **"Both"**: start a players job now with free CC0 parts, while the owner's art agent makes the console-grade
+players of `docs/ART-BRIEF-CONSOLE-GRADE.md` §1.7; theirs replace ours when they arrive. So everything here is built to the brief's names
+and slots (§1.2 shape names, §1.3 parts and material names), and the face driver drives the agent's glTF morph targets the same way.
+Numbers, pictures and the phone rows: `docs/FEEL-PANEL.md` "players-cc0".
+
+Built, shipped **ON** (each knob's 0 is the face as before):
+- **`art.faceRig` 1**: the CC0 face rig on every MakeHuman body (the kit bodies and the 24 forge rivals): 51 face shapes with the brief's
+  names; on desktop and TV eyeballs, a cornea, a lid shadow and tear line, teeth, gums, tongue and lashes; on a phone the shapes only.
+- **`art.faceLife` 1**: blinks, eye looks, an effort face on shots and dunks, a shout on a big make, a smile on a small one.
+
+Defaults taken by lane/players-cc0 (reversible, flagged):
+- `assumption:` the CC0 jaw is named **`jawDrop`**, not the brief's `jawOpen`: on the kit `jawOpen` is the Creator's own slider (a shape
+  3.5 % the size of a real jaw drop), and reusing the name would have changed every saved face that sets it. The agent's files use
+  `jawOpen` for the full jaw and the driver uses it there.
+- `assumption:` the shapes are **not glTF morph targets** on the CC0 bodies but one shared texture read in the vertex shader: as morph
+  targets they cost ~11–22 MB of GPU memory per body and un-merge the phone's merged body on every blink. The agent's files keep real
+  morph targets (the brief); the Closet never lists the CC0 shapes as sliders.
+- `assumption:` on a phone no brow shapes (a phone rival's brow card cannot follow them) and no new parts (no room in the 3v3 row).
+- `assumption:` the shout goes to the body that **played a shot clip in the last 4 s** when the booth calls the play (the booth does not
+  say who scored); a celebration clip shouts on its own.
+- On desktop a forge rival's own brow card is hidden for art-p1's fitted brows, which follow the brow shapes (the card cannot).
+- Every expression weight and timing is a **new look number**, not a tuned feel number; none changes play.
+
+Not done here (the art agent's, or the next pass): the head at ≥ 12k triangles and the body at 35–45k (no subdivision: the code-built
+clothes, the brows and the kit packs are fitted to today's triangles), face maps (ORM, thickness, cavity), new hair cards and low shells,
+textured jerseys and shorts with baked folds, `art.clothSway` re-test.
 
 ## owner 2026-12-08 (card): the city — Lanternside, and how it opens (relayed by the coordinator; phase C1 carried out on `lane/city-shell`)
 
