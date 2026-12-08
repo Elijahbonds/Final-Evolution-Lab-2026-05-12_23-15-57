@@ -69,7 +69,7 @@ export interface LookStack {
  * later re-fit of the canvas (a resize, a rotation). Returns the fit to use (the same one when nothing changed).
  */
 function refitForTier(engine: AbstractEngine, canvas: HTMLCanvasElement, tier: QualityTier, fit: FitResult): FitResult {
-  const budget = backingBudget(tier, MAX_BACKING_PIXELS, readEdgeKnobs().highBackingMpx);
+  const budget = backingBudget(tier, MAX_BACKING_PIXELS, readEdgeKnobs().highBackingMpx, typeof navigator !== 'undefined' ? navigator.userAgent ?? '' : '');   // owner-picks-1208: a TV browser keeps 2.1 M
   if (budget === MAX_BACKING_PIXELS) return fit;
   setCanvasBudget(canvas, budget);
   return applyCanvasFit(engine, canvas);

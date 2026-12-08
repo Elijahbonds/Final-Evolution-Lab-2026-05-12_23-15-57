@@ -17,7 +17,7 @@
 //
 // No Babylon in this file or anything it imports (lib/assess/replay.test.ts walks the drill surfaces' imports).
 import { readHeroBodyEarly } from '@/lib/babylon/core/heroBodyRead';
-import { COACH_BODY_MOBILE_URL, COACH_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, SCAN_BODY_URL, bodyUrlForTier, urlForHeroBody, type HeroBodyKind } from '@/lib/babylon/core/heroBody';
+import { COACH_BODY_MOBILE_URL, COACH_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, SCAN_BODY_URL, bodyUrlForTier, urlForHeroBody, type HeroBodyKind } from '@/lib/babylon/core/heroBody';
 import { deviceTierDecision } from '@/lib/babylon/scene/tierRule';
 import { demoModelFlagsFrom, planPlayerBody } from '@/lib/babylon/core/demoModels';
 import type { HeroBodyAnswer } from '@/lib/babylon/core/playerIdentity';
@@ -107,6 +107,8 @@ export function unscaledBodyUrl(url: string): string {
   if (url === SCAN_BODY_MOBILE_URL) return SCAN_BODY_URL;
   if (url === KIT_BODY_MOBILE_URL.male) return KIT_BODY_URL.male;
   if (url === KIT_BODY_MOBILE_URL.female) return KIT_BODY_URL.female;
+  if (url === KIT_BODY_PHONE_KTX2_URL.male) return KIT_BODY_URL.male;       // owner-picks-1208: the KTX2 phone files (art.phoneKtx2)
+  if (url === KIT_BODY_PHONE_KTX2_URL.female) return KIT_BODY_URL.female;
   if (url === COACH_BODY_MOBILE_URL) return COACH_BODY_URL;   // DEMO-MODELS-1
   return url;
 }

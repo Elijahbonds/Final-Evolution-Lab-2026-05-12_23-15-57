@@ -236,7 +236,8 @@ describe('DRIBBLE GEARS (2026-09-17)', () => {
     const m = await import('./StrideMatch');
     expect(m.rateFor('walk_dribble', 1.6, m.HOOPS_STRIDE_CAPTURE)!).toBeLessThan(m.RATE_MAX);
     expect(m.rateFor('walk_dribble', 1.6, m.HOOPS_STRIDE)).toBe(m.RATE_MAX);
-    expect(m.strideRef(true).sprint).toBe(m.HOOPS_STRIDE_CAPTURE.sprint);
+    // owner card v29 (a-sprint): the captured sprint paces against anim.sprintStrideMps (3.7), not the capture's 4.57; the rest is the table's
+    expect(m.strideRef(true).sprint).toBe(m.SPRINT_STRIDE_MPS);
     expect(m.strideRef(true).byState).toBe(m.HOOPS_STRIDE_CAPTURE.byState);
     expect(m.strideRef(false).sprint).toBeUndefined();
     expect(m.strideRef(false).byState).toBeUndefined();
@@ -264,8 +265,25 @@ describe('HOOPS MOTION 2b review: the sweep knob and the right slide\'s ceiling'
   it('no knob, no copy: strideRef hands back the table itself', async () => {
     const m = await import('./StrideMatch');
     expect(m.withStrideOverride(m.HOOPS_STRIDE_CAPTURE, {})).toBe(m.HOOPS_STRIDE_CAPTURE);
-    expect(m.strideRef(true)).toBe(m.HOOPS_STRIDE_CAPTURE);
+    // owner card v29: the shipped sprint stride is one memoised copy of the captured table; the knob at 0 (or 4.57) is the table itself
+    expect(m.strideRef(true)).toBe(m.withSprintStride(m.HOOPS_STRIDE_CAPTURE, m.SPRINT_STRIDE_MPS));
+    expect(m.withSprintStride(m.HOOPS_STRIDE_CAPTURE, 0)).toBe(m.HOOPS_STRIDE_CAPTURE);
+    expect(m.withSprintStride(m.HOOPS_STRIDE_CAPTURE, m.HOOPS_STRIDE_CAPTURE.sprint!)).toBe(m.HOOPS_STRIDE_CAPTURE);
     expect(m.strideRef(false)).toBe(m.HOOPS_STRIDE);
+  });
+
+  it('owner card v29 (a-sprint, "faster stride"): only the dribbling sprint on a captured rig strides faster; the speed and every other state stand', async () => {
+    const m = await import('./StrideMatch');
+    expect(m.SPRINT_STRIDE_MPS).toBe(3.7);
+    const cap = m.HOOPS_STRIDE_CAPTURE, now = m.strideRef(true);
+    for (const s of ['drive', 'sprint_dribble']) {
+      expect(m.rateFor(s, 6.4, now)!, s).toBeCloseTo(6.4 / 3.7, 6);                 // 1.73: a faster stride at the same speed
+      expect(m.rateFor(s, 6.4, cap)!, s).toBeCloseTo(6.4 / 4.57, 6);                // 1.40: as before
+      expect(m.rateFor(s, 6.4, now)!, s).toBeLessThan(m.RATE_MAX);                  // inside the cartoon ceiling
+    }
+    for (const s of ['run', 'crossover', 'closeout', 'speed_dribble', 'walk_dribble', 'defend_slide', 'defend_backpedal', 'carry_slide']) expect(m.rateFor(s, 4, now), s).toBe(m.rateFor(s, 4, cap));
+    expect(m.withSprintStride(m.HOOPS_STRIDE, 3.7).sprint).toBe(3.7);   // (the pure helper; strideRef never hands the authored table to it)
+    expect(m.strideRef(false).sprint).toBeUndefined();
   });
 
   it('a state\'s own ceiling is read before RATE_MAX, and only for that state', async () => {

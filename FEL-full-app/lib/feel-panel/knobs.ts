@@ -3389,9 +3389,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The head\'s time constant (critically damped). Lower snaps to the target, higher drifts after it.',
   },
   {
-    id: 'anim.polishHandReachM', label: 'Hands: a palm this close to the ball goes onto it', def: 0.2, min: 0.05, max: 0.4, step: 0.01, unit: 'm', group: 'Anim · polish',
+    id: 'anim.polishHandReachM', label: 'Hands: a palm this close to the ball goes onto it', def: 0.26, min: 0.05, max: 0.4, step: 0.01, unit: 'm', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts HAND_REACH_M',
-    hint: 'The reach (m, palm to the ball\'s surface) inside which the hand is pulled onto the ball, fully from half of it. Higher grabs from further.',
+    hint: 'The reach (m, palm to the ball\'s surface) inside which the hand is pulled onto the ball, fully from half of it. Higher grabs from further. Owner card v29 (2026-12-08): 0.2 → 0.26, so the layup\'s guide hand (about 24 cm off the ball) reaches it.',
   },
 
   // lane/env-world1 (owner 2026-12-05: "The models and the environments still need big updates", Story World 1 first; group "Art · Stonerise")
@@ -3563,9 +3563,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and TV: the 4x multisampling reaches the frame on every path — FXAA steps in where a GPU has no multisampling (before: no smoothing at all there), and while the skin scatter draws the frame its own targets are multisampled too. Phones: the FXAA they already have plus a light sharpen (the next knob), so the smoothing does not soften the jersey prints and the court paint with it. 0 = as before. Applies on the next game load; ?render.edgesAA=0 or 1 for one load.',
   },
   {
-    id: 'render.phoneSharpen', label: 'Edges: how strongly a phone is sharpened while the edges are on', def: 0, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Render · edges',
+    id: 'render.phoneSharpen', label: 'Edges: how strongly a phone is sharpened while the edges are on', def: 0.15, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Render · edges',
     source: 'lib/babylon/scene/renderEdges.ts EDGES_PHONE_SHARPEN',
-    hint: 'Phones only, and only while "Edges" is 1: how strongly the frame is sharpened after the tone map (desktop keeps its own 0.25). 0 = no sharpen pass, as before. 0.15 gives back about a fifth of the detail the FXAA softens (jersey numbers, court grain) for one full-screen pass and one draw: the Venice hub\'s sideways frame would go one draw over its 66, so it ships off until the owner chooses.',
+    hint: 'Phones only, and only while "Edges" is 1: how strongly the frame is sharpened after the tone map (desktop keeps its own 0.25). 0 = no sharpen pass, as before. 0.15 gives back about a fifth of the detail the FXAA softens (jersey numbers, court grain) for one full-screen pass and one draw: the Venice hub\'s sideways frame goes one draw past its old 66. Owner card v29 (2026-12-08): on at 0.15, and the Venice hub\'s phone row raised by one draw (66 → 67).',
   },
   {
     id: 'render.hairCoverage', label: 'Edges: hair cards hold their strands with distance and smooth their edges (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
@@ -3578,9 +3578,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Every floor and ground surface\'s maps sampled with the GPU\'s best anisotropic filtering (up to 16x), every screen, so lines and grain stay crisp at the camera\'s low angle. The hoops court and the Venice ground already are (venue.courtDetailV2); this reaches the other venues. No memory, no new pass. 0 = as before.',
   },
   {
-    id: 'render.highBackingMpx', label: 'Edges: desktop-class GPUs may draw this many million pixels (0 = 2.1, as before)', def: 0, min: 0, max: 8.3, step: 0.1, unit: 'Mpx', group: 'Render · edges',
+    id: 'render.highBackingMpx', label: 'Edges: desktop-class GPUs may draw this many million pixels (0 = 2.1, as before)', def: 3.7, min: 0, max: 8.3, step: 0.1, unit: 'Mpx', group: 'Render · edges',
     source: 'lib/babylon/scene/renderEdges.ts EDGES_HIGH_BACKING_MPX',
-    hint: 'The high tier only (a discrete GPU, or Graphics: Quality). Every screen is capped at 2.1 million drawn pixels (about 1080p) and stretched to fit; 3.7 lets a 1440p monitor draw 1440p. Costs fill rate in proportion; no frame-rate guard runs on desktop. 0 = 2.1 million, as before. Applies on the next game load.',
+    hint: 'The high tier only (a discrete GPU, or Graphics: Quality). Every screen is capped at 2.1 million drawn pixels (about 1080p) and stretched to fit; 3.7 lets a 1440p monitor draw 1440p. Costs fill rate in proportion; no frame-rate guard runs on desktop. Phones, the desktop tier and TV browsers keep 2.1 million. Owner card v29 (2026-12-08): on at 3.7. 0 = 2.1 million, as before. Applies on the next game load.',
   },
   // ── lane/adv-phone (2026-12-08; owner: "Basketball smooth on phones", the standard for every mode): the story inside its phone row ──
   {
@@ -3597,6 +3597,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.storyPhoneFarHub', label: 'Story on a phone: past this far from the hub (m), its small dressing (props, trims, decor, gate rings) is not drawn; 0 = always drawn', def: 250, min: 0, max: 600, step: 10, unit: 'm', group: 'Perf · story phone',
     source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_FAR_HUB',
     hint: 'Phones only, with "Story on a phone: the same picture in fewer draws" on. From deep in World 1 the hub is a far island in the haze: its floor, rim and upper level stay, but its props, the trims along its edges, its two decor boxes and the three gate rings are a few pixels each there. Past this distance (on the ground, from the hub\'s floor) they are not drawn, and they come back 10 m nearer. Measured on the same frozen frame, on and off: see docs/FEEL-PANEL.md (adv-phone). 0 = always drawn, as before. Applies on the next load.',
+  },
+  // ── owner-picks-1208 (owner card v29, 2026-12-08): a-sprint "Fix it (faster stride)" and e-ktx2 "Install it" ──
+  {
+    id: 'anim.sprintStrideMps', label: 'Sprint: the dribbling sprint strides as if one stride covered this speed (m/s; 0 = 4.57, as before)', def: 3.7, min: 0, max: 6, step: 0.01, unit: 'm/s', group: 'Anim · polish',
+    source: 'lib/babylon/core/StrideMatch.ts SPRINT_STRIDE_MPS',
+    hint: 'The captured dribbling sprint (drive, sprint dribble) plays at the body\'s speed divided by this. Lower = a faster stride at the same speed, so planted feet stop gliding at a full sprint. The player\'s movement speed is never changed. The dribble follows the stride, so the bounce at a sprint comes a little quicker. 0 or 4.57 = as before.',
+  },
+  {
+    id: 'art.phoneKtx2', label: 'Phones: the player kit bodies keep full-size, compressed (KTX2) textures (1) / the halved textures, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
+    hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },
 ];
 

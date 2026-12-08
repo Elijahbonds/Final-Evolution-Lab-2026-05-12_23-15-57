@@ -3696,6 +3696,92 @@ patient sagger +0.12 (the habit's "shoot over the sag" plus the spacing), 1v1 EL
 spaced spots, read by the release's swing lane; the cut pass itself has its own wider lane); and more of their finishes at the rim are
 blocked (PRO 1 → 18) because they go to the rim twice as often. Stops per possession still fall (PRO 60.4 → 58.3 %). Feel-check on the phone: 3v3 PRO on defence — do the cuts read, and is the backdoor punishing enough
 to teach you to stop denying? 1v1 PRO — sit off him for three possessions and watch the jumper come.
+
+## owner-picks-1208, 2026-12-08 (owner decision card v29, 12:48 UTC: a-sprint, a-layup, e-sharpen, e-retina, e-texlimit, e-ktx2)
+
+Six owner picks, each applied as chosen; every number below is from → to and is also in docs/OWNER-DECISIONS.md "owner card v29".
+Rig: the hoops-gap 1v1 (`drive.mjs ext` with `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO; "before" = the two old values
+through `FEEL`, "after" = as shipped), the foot bench (`scripts/probes/anim-polish/foot-bench.mts`, headless), the phone rows' sweep
+(`_perf-sweep.mts` through `scripts/probes/phase1-close/run.sh`, the zone page, SEED 7, RASTER 4, 6 game s). Pictures: session
+scratch `owner-picks/evidence/` (left = before).
+
+| Knob | From → to | Group |
+|---|---|---|
+| `anim.sprintStrideMps` (new, `StrideMatch.ts SPRINT_STRIDE_MPS`) | the capture's 4.57 → **3.7** m/s (0 or 4.57 = as before) | Anim · polish |
+| `anim.polishHandReachM` | 0.2 → **0.26** m | Anim · polish |
+| `render.phoneSharpen` | 0 → **0.15** | Render · edges |
+| `render.highBackingMpx` | 0 → **3.7** Mpx (high tier only; a TV browser never) | Render · edges |
+| `art.phoneKtx2` (new, `heroBody.ts PHONE_KTX2`) | **0, ships off** (the rows' rule; below) | Render · edges |
+| `mobileBudget.json` `venice_hub` drawCalls | budget 66 → **67**, measured 66 → 67 | — |
+| `mobileBudget.json` `adventure-story` textureMb | budget 120 → **48** (the owner's ~60; below), measured 100 → 36 | — |
+
+### a-sprint: the dribbling sprint's stride (`anim.sprintStrideMps` 3.7)
+The sprint states on a captured rig (drive, sprint dribble: the 78_06 capture) paced against 4.57 m/s, the capture's hip speed; at a
+full sprint the feet glided (anim-polish's finding). They pace against 3.7 now: at the 1v1's 6.3 m/s the clip plays 1.71× instead of
+1.38× (RATE_MAX 1.85). **The movement speed is not touched**: the hero's median sprint speed read 6.31 m/s in both runs.
+- Foot bench (the 1v1 hero, straight dribbling sprint, planted travel while within 5 cm): 6.4 m/s 246 → **0.1** cm/s (leg pops 5 → 1);
+  5.4 m/s 255 → **124** (12 → 4). The sweep: 4.57 / 4.2 / 3.9 / 3.8 / 3.7 / 3.6 / 3.5 / 3.4 read 246 / 244 / 253 / 159 / **0.1** / 86 / 109 / 64.
+- 1v1 rig, the sprint segment, stance foot (within 3 cm) slide: **179.6 → 128.6 cm/s** on the pair that started in the same state
+  (−28 %; planted 212 → 179); 142.5 → 95.3 on a second pair (started a hair apart). Stop from a sprint 19.9 → 17.7; the cut (its own
+  run) 151.8 → 126.6. Defence, crossovers, jog and dribble: identical (their own runs). Pops on the sprint 4 → 3.
+- **The bounce.** The dribble is locked to the stride, but the lock never bounces faster than `STRIDE_LOCK_HZ_MAX` 2 Hz (a tuned ball
+  limit, not changed). At a full sprint the stride was already just under 0.5 s (0.485 s: the lock asked 2.06 Hz, capped), so the
+  **bounce period at full sprint stays 0.50 s (measured 0.517 → 0.517 s)** while the stride goes 0.485 → 0.393 s: at full speed the
+  ball now bounces about four times every five strides instead of once a stride. Below full speed the bounce follows the quicker stride:
+  at 5 m/s 0.61 → 0.50 s. Because the ball meets the hand at other moments, a scripted 1v1 played differently from the sprint on (the
+  possessions diverged): accepted on the card ("the bounce timing changes slightly"); the owner's feel test is the judge.
+
+### a-layup: the guide hand's reach (`anim.polishHandReachM` 0.26)
+The reach pulls a free hand onto a held ball, fully from half the reach (13 cm) and fading to nothing at 26 cm, eased and rate-limited
+(3 cm a frame) as before. Measured, the guide hand's palm to the ball on every held frame:
+- The layup that anim-polish measured (the guide hand 21–24 cm off): **it reaches now**, min 21.2 → **0.3 cm** (2 frames on the ball;
+  p25 22.4 → 8.5).
+- **Finding: other finishes hold the guide hand further out** — 29–64 cm in the isolated layup run (a different finish), 26–47 cm in the
+  large-view pair — where 26 cm cannot reach (nothing changes there). The jumper's set: p50 22.9 → 19.8 cm, unchanged on the ball (12
+  frames within 5 cm both).
+- No new snap: the dribble-top palm gap 0.1 → 0.0 cm; the pop test on the hand moments (jumper 3 (1) → 4 (1), layup 21 (7) → 21 (6),
+  crossovers 4 (1) → 5 (1)); the pull is still rate-limited to 3 cm a frame. **A catch is not on the 1v1 rig** (no passes): not measured.
+
+### e-sharpen and e-retina
+- `render.phoneSharpen` 0.15 (phones only): one full-screen pass and one draw. Re-measured, worst frame, upright · sideways, against
+  each row's budget (the zone page on the merged release `12100d16` for the last three): `venice_hub` 62 · **67** (67, raised from 66 by
+  the card), `onevone` 96 · 107 (126), `threevthree` 185 · **207 (208: one draw to spare sideways)**, `threepoint` 146 · 236 (264),
+  `dunk` 81 · 130 (155). Meshes, texture, bodies and particles inside every row (3v3 86 / 98 meshes, 169 / 174 MB; 3-Point 97 / 103,
+  161 / 173; Dunk 76 / 81, 202 / 220, 4 / 12 particles; Venice 50 / 65, 85 / 88). The rows not swept here (the other modes) get the same
+  one pass and one draw; their rows have more headroom than these (`mobileBudget.json`), `assumption:` not re-measured.
+- Same frozen frame, phone (390 × 844 at DPR 3), the sharpen off | on (`edge-shots.mjs`, the dev seam): detail energy on the hero's
+  head crop 4.34 → **5.06** per px (+17 %), the jersey 4.31 → 5.06; the frame's draws 92 → 94. Pictures:
+  `phone-sharpen-onevone-phone-{frame,jersey,hair,rim,court}-before-after.jpg`. (Seen in both: skin shows through the jersey's lower
+  back on the kit body at this angle — not this lane's; for players-cc0 / the garment fit.)
+- `render.highBackingMpx` 3.7: only the high tier (a desktop-class GPU, or Graphics: Quality) draws more than 2.1 M pixels. Phones (the
+  mobile tier) and the desktop tier keep 2.1 M (`backingBudget`), and **a TV browser keeps 2.1 M whatever its tier** (new: Tizen, webOS,
+  Android TV and the rest of controller-link's `TV_UA`; a TV put on Graphics: Quality would otherwise have taken it). Tests in
+  `renderEdges.test.ts`. No GPU frame time can be taken on the rig (SwiftShader).
+
+### e-texlimit: the story's texture row
+`adventure-story` textureMb budget 120 → **48**, measured 100 → 36 (lane/adv-phone's whole-world sweep). **Flag:** the card said ~60, but
+this table's own rule (`scripts/mobile-budget-tests.ts`: a budget is at most measured × 1.2 + 4 MB slack) allows at most 48 for a
+measured 36 — 60 fails "a budget is a measurement, not a raise". 48 is the nearest value the rule accepts.
+
+### e-ktx2: the kit bodies' full-size KTX2 phone files (`art.phoneKtx2`, ships 0)
+Built with the art pipeline's KTX2 step (`npx tsx scripts/art/lod-build.mts --phone-ktx2`; the encoder moved unchanged into
+`scripts/art/ktx2Map.mts`, shared with the LOD build, whose self-test passes): `public/models/candidates/fel-kit-{male,female}.mobile-ktx2.glb`,
+11 maps each at the kit file's own size (skin 2048², hair, eyes, shoes and clothes 1024²; ETC1S colour, UASTC normal), 3.1 / 3.2 MB.
+GATE 0 in `heroBody.test.ts`: nodes, skins, inverse binds, every vertex attribute, indices, morph targets and materials are the kit
+file's; every map KTX2 at the kit file's size. Derived from the CC0 MakeHuman kit bodies (credits entry `models/candidates/`).
+- Phone row `onevone`, with it on: the GPU's real texture memory **132 → 126 MB** (the compressed maps at their block rate), but the
+  rows count every map at 4 bytes a pixel (`texMb`, the table's basis), and on that count the row reads **132 → 161 MB against 156**.
+  Draws, meshes, bodies and particles unchanged. **So it ships off** (the card's rule: on only if the texture rows stay within their
+  limits). **Owner's call:** count compressed maps at their real rate in the phone rows (the runtime PerfMonitor already does,
+  `textureBytes.ts`), then turn it on; or keep the halved maps.
+- The close-up (the camera parked 0.9 m from the head, phone, two loads with the knob 0 | 1; they cannot share one frozen frame, so the
+  pose differs slightly): the runtime's own counter reads **136 → 124 MB** on that frame; by eye the eye maps read cleaner, the skin is
+  **not clearly sharper** (ETC1S at quality 128 gives back part of what the doubled size gains). Pictures:
+  `phone-closeup-face-ktx2-before-after.jpg`, `phone-closeup-frame-ktx2-before-after.jpg`. So the second condition (a sharper frozen
+  frame) is not met clearly either; a UASTC colour encode would hold more detail for a larger download (not built).
+- Not changed: the phone texture cap (a KTX2 map never passes through the path it wraps); the dunk's prefetch list and
+  `hoops-phone-budget-tests.ts` still name today's `.mobile.glb` (they follow if the knob ships on).
+
 ## city-shell, 2026-12-08 (WORLD-LOCATIONS-SPEC phase C1 "the city shell"; owner card 2026-12-08, every recommended option; group "City · shell")
 
 **What you can do now** (unlisted `/play/city`, linked from no menu, noindex):
