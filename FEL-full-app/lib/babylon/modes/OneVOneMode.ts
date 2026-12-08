@@ -3401,7 +3401,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         const ch = selectShot(shotSituation(defenderPos, contest, mx, my), today, null);
         if (ch.pick === 'euro' && ch.euroSell) { sellAt = ch.euroSell; console.info(`[1V1-SHOT] pick euro sell ${sellAt} (${ch.why})`); }
       }
-      if (sellAt) plan = planEuro(me.root.position, RIM_FLOOR, yaw, sellAt, rimProtected(me.root.position, RIM_FLOOR, defenderPos) ? 'floater' : 'layup');
+      { const sell = sellAt; if (sell) plan = planEuro(me.root.position, RIM_FLOOR, yaw, sell, rimProtected(me.root.position, RIM_FLOOR, defenderPos) ? 'floater' : 'layup'); }   // the stick's sell, else the game's
     }
     // H2e (owner): THE SKIP GATHER — the stick held AWAY from him with no help in the lane (help: the euro above takes the same input)
     if (!plan && !posting && skipAvailable(meDribble.vel, me.root.position, RIM_FLOOR)) {

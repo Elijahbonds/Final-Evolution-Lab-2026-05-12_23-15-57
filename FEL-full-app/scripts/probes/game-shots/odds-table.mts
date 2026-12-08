@@ -3,7 +3,7 @@
 // A hand = a gaussian release error of SIGMA ms around the green's centre (absolute: a person's thumb does not scale with the green). The
 // rig's bot hand is RELATIVE (its error × the green it sees), which no narrowing of the green can ever reach — why this table exists.
 // Each cell: the contest the one model gives that man (hoops/contest contestFrom: his distance, his hand up and square to you, no jump,
-// no closeout; `sideK` from where he stands under the current knobs), the green's half-width the release is judged against (the hero's
+// no closeout; `sideK` from where he stands under the current knobs, on a jump shot only, as the modes read it), the green's half-width the release is judged against (the hero's
 // SharedShot.releaseHalfSec with the shot's own price and the odds), and the chance a σ hand lands inside it (a finish under the free
 // contest goes in whatever).
 import path from 'node:path';
@@ -32,7 +32,7 @@ for (const [sideName, fc] of SIDES) {
   for (const [label, style, d, pct] of rows) {
     const shot = { style, pctMod: pct } as { style: 'jumper'; pctMod: number };
     const cells = MEN.map(([, dist, hand]) => {
-      const c = Number.isFinite(dist) ? contestFrom({ dist, facingCos: 1, handUp: hand, jumpAge: Infinity, closeMps: 0, sideK: SS.contestSideK(fc) }).contest : 0;
+      const c = Number.isFinite(dist) ? contestFrom({ dist, facingCos: 1, handUp: hand, jumpAge: Infinity, closeMps: 0, sideK: RB.isJumpShot(style as 'jumper') ? SS.contestSideK(fc) : undefined }).contest : 0;
       const half = SH.releaseHalfSec({ style: style as 'jumper', meterHalfSec: 0, releaseContest: c, distM: d, shotGreen: SS.shotTypeGreen(shot), odds: '1v1' });
       const free = SH.isFinishStyle(style as 'jumper') && c < RB.freeFinishContest();
       const p = free ? 1 : RB.insideChance(half, sigma);

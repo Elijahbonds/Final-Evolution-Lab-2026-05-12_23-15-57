@@ -3287,7 +3287,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const ch = selectShot(shotSituation3(defenderPos, contest, mx, my), classifyShot(me.char.root.position, me.drib.vel, RIM, contest), null);
         if (ch.pick === 'euro' && ch.euroSell) { sellAt = ch.euroSell; console.info(`[3V3-SHOT] pick euro sell ${sellAt} (${ch.why})`); }
       }
-      if (sellAt) plan = planEuro(me.char.root.position, RIM_FLOOR, yaw, sellAt, rimProtected(me.char.root.position, RIM_FLOOR, defenderPos) ? 'floater' : 'layup');
+      { const sell = sellAt; if (sell) plan = planEuro(me.char.root.position, RIM_FLOOR, yaw, sell, rimProtected(me.char.root.position, RIM_FLOOR, defenderPos) ? 'floater' : 'layup'); }   // the stick's sell, else the game's
     }
     // H2e (owner): THE SKIP GATHER — the stick held AWAY from him with no help in the lane (see 1v1)
     if (!plan && !posting && skipAvailable(me.drib.vel, me.char.root.position, RIM_FLOOR)) {
