@@ -3633,3 +3633,66 @@ part ways after the first changed play, so a pair is the same scripted input, no
   pull-ups, the side-step, the baseline and power layups, the contested jumper, the run-up dunks, the foot-order twins) is in
   `docs/ART-BRIEF-ANIM-SHOTS.md` with a block to paste to the art agent.
 - Phones: no draw, mesh, texture or particle added (a few vector reads at the press); `mobileBudget.json` untouched.
+
+## Hoops · smarter teams (lane/game-ai-teams, owner pick 2026-12-07 "smarter teams")
+
+The rival reads how you defend across possessions, and 3v3 men off the ball keep spacing and cut. Three switches, each `0` = the game
+before exactly (draw for draw: nothing extra is rolled with a switch off; pinned by `hoops/defenseHabit.test.ts` and
+`hoops/offballTeamwork.test.ts`). Every number is new; the owner has felt none of them.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.rivalHabitOn` | **1 (shipped on, flagged)** | 1v1 and 3v3. He keeps a running cushion — how far you play off him while you are in front of him — possession to possession (`hoops/defenseHabit`). Sag and he shoots over you more (the sag read taken more often; in 1v1 a rhythm pull-up off the size-up; in 3v3 the pull-up at the end of the probe when no screen is called). Crowd and he goes at you (a shorter size-up, the go moves weighted up, the shuffle and the post-up down, more moves before he settles). × the tier's adapt rate: **ROOKIE never adapts** (bit-identical with the switch on). No make chance, contest or timing is touched. |
+| `hoops.rivalHabitK` | 1 | How hard he leans on it (× adapt rate: PRO 0.35, ELITE 0.75). |
+| `hoops.rivalHabitSagM` / `hoops.rivalHabitCrowdM` | 1.9 m / 1.2 m | A running cushion at or past the first is a full sag; at or inside the second a full crowd (the bodies rest 1.0–1.1 m apart). Set from the measured cushions: the rig's bot 1.0 m, a trailing human sag 1.77–1.86 m. |
+| `hoops.teamSpacingOn` | **1 (shipped on, flagged)** | 3v3, both teams' men off the ball: the one of five spots (two corners, two wings, the top) with the most room from the ball and their team-mates, kept unless another is clearly better (0.8 m) — the drift and the lift (`hoops/offballTeamwork`). Was: one lane spot at 5.5 m. |
+| `hoops.teamSpaceRadiusM` | 6.0 m | The spots' distance from the rim (the arc is 6.71 m in the corners). |
+| `hoops.teamCutsOn` | **1 (shipped on, flagged)** | 3v3: the backdoor (his man up in the passing lane), the basket cut (his man left him for the ball), the give-and-go (he just passed), to the block with the most room, then spacing again; one cut per 4 s; a fresh brain waits 1 s. Their handler (PRO and up) hits an open cutter with a leading pass (his own lane read, 1.0 m wide). Their team cuts by tier: **ROOKIE never**. Your team-mates read every cut. |
+
+**Measured** (`scripts/probes/ai-teams/teams-sim.mts`: the hoops-gap rig's loops on the real brains, the rig's bot on the ball — 1.0 m in
+front, no lag, a poke every 0.6–1.6 s at 50 %, a block jump 220 ms after the gather — seeds 7 11 13 17 23 × 120 possessions = 600 a cell;
+`sagset` / `crowdset` are patient humans 2.2 m off / 0.6 m in his chest, 220 ms late, never reaching. Points a possession are expected
+values (each shot's make chance × its points). Left = before (all three 0), right = after (as shipped).)
+
+1v1, the rival on the ball:
+
+| Tier · defender | Points a possession | Stops % | Steals · blocks | Shot mix % (rim · pull-up · post · 3PA) |
+|---|---|---|---|---|
+| ROOKIE · bot | 0.805 → **0.805** | 63.2 → 63.2 | 158 · 0 → 158 · 0 | 59 · 41 · 0 · 41 → identical |
+| PRO · bot | 1.149 → 1.159 | 46.2 → 45.3 | 99 · 0 → 115 · 0 | 79.0 · 10.6 · 10.4 · 20.8 → **80.8** · 9.1 · 10.1 · 19.0 |
+| ELITE · bot | 1.441 → 1.442 | 29.5 → 30.0 | 73 · 0 → 74 · 0 | 93.5 · 2.3 · 4.2 · 6.5 → 91.3 · 4.2 · 4.4 · 8.6 |
+| PRO · sagset | 1.096 → 1.134 | 45.2 → 43.3 | 0 · 0 | 71.0 · 25.7 · 3.0 → 61.8 · **35.8** · 2.0 |
+| ELITE · sagset | 1.453 → 1.492 | 27.3 → 25.4 | 0 · 0 | 50.2 · 45.7 · 3.2 → 40.3 · **56.7** · 2.7 |
+| PRO · crowdset | 0.960 → 0.934 | 52.0 → 53.3 | 0 · 0 | 100 at the rim both |
+| ELITE · crowdset | 1.259 → 1.179 | 37.1 → 41.1 | 0 · 0 | 100 at the rim both |
+
+Blocks read 0 in every 1v1 cell before and after: the scripted bot's jump never meets a 1v1 rival release in this sim (the brief's
+"blocks" are reported as measured). Against a patient crowder he already goes to the rim every time, so "drives more" shows only against
+the bot (PRO rim 79.0 → 80.8 %, post-ups down); there the earlier, bolder attack costs him a little (more steals by the reaching bot).
+
+3v3, their possession (my three: the bot on the ball, two DefenderBrains):
+
+| Tier · defender | Points a possession | Stops % | Steals · picks · blocks | Shot mix % (rim · pull-up · catch-and-shoot) | Assists a poss (assisted shots %) | Passes | Screens set | Cuts (backdoor / basket / give-and-go) | Passes to a cutter | Smallest gap between their three (m) | Off-ball men from the ball (m) | My mates on help % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ROOKIE · bot | 0.449 → **0.449** | 79.1 → 79.1 | 135 · 3 · 1 → identical | 10.4 · 85.7 · 3.9 → identical | 0.085 (40.5) → identical | 0.36 → 0.36 | 0.25 → 0.25 | 0 → 0 (their ROOKIE team neither cuts nor takes the spots) | 0 | 2.48 → 2.48 | 4.03 → 4.03 | 12.5 → 12.5 |
+| ROOKIE · sagset | 0.709 → **0.709** | 64.8 → 64.8 | identical | identical | identical | identical | identical | 0 → 0 | 0 | identical | identical | identical |
+| PRO · bot | 0.824 → 0.835 | 60.4 → 58.3 | 132 · 8 · 1 → 114 · **41** · 18 | 17.0 · 68.0 · 15.0 → **34.8 · 44.9** · 20.2 | 0.191 (47) → **0.247 (58.4)** | 0.61 → 0.76 | 0.45 → **0.64** | 0 → **1.20** (0.08 / 0.59 / 0.52) | 0 → 0.127 | 2.35 → **4.10** | 3.92 → 6.45 | 13.1 → 8.7 |
+| ELITE · bot | 1.041 → 1.111 | 49.6 → 44.5 | 123 · 16 · 4 → 89 · 42 · 9 | 17.4 · 66.2 · 16.5 → 29.9 · 42.9 · 27.3 | 0.232 (43.8) → 0.322 (54.8) | 0.66 → 0.78 | 0.54 → 0.74 | 0 → 1.15 | 0 → 0.110 | 2.36 → 3.98 | 3.91 → 6.39 | 13.0 → 8.9 |
+| PRO · sagset | 1.056 → 1.175 | 47.3 → 41.3 | 0 · 39 · 46 → 0 · 27 · 36 | 43.1 · 44.2 · 12.7 → 52.4 · 31.2 · 16.4 | 0.289 → 0.341 | 0.70 → 0.73 | 0.47 → 0.56 | 0 → 1.00 | 0 → 0.155 | 2.55 → 4.37 | 4.07 → 6.74 | 11.7 → 8.3 |
+| ELITE · sagset | 1.269 → 1.385 | 36.7 → 30.9 | 0 · 48 · 33 → 0 · 41 · 29 | 40.9 · 42.9 · 16.1 → 45.8 · 38.5 · 15.7 | 0.337 → 0.337 | 0.77 → 0.64 | 0.54 → 0.62 | 0 → 0.82 | 0 → 0.148 | 2.57 → 4.34 | 4.04 → 6.79 | 11.3 → 7.7 |
+
+Spacing and cuts without the habit (PRO · bot): 0.835 → 0.834 points, rim 34.8 %, assists 0.246, screens set 0.65, cuts 1.21, the
+same picks (40). "Cuts" counts the new reads' cuts; the open-lane read they replace was a flicker even before (1.5 % of off-ball frames, a
+median run of 8 frames, never 30 — measured on 30 PRO possessions), and on the spacing spots it flickered far more (466 runs in 30
+possessions, half of them 3 frames or fewer), which is why a man on the new reads no longer takes it.
+
+The habit alone in 3v3 (spacing and cuts off): against the sagger their pull-ups PRO 44.2 → 53.3 %, ELITE 42.9 → 62.3 %; against the bot
+(a crowder) their rim attempts PRO 17.0 → 19.6 %, ELITE 17.4 → 20.4 %; ROOKIE identical; points a possession PRO 0.824 → 0.792 / 1.056 →
+1.085, ELITE 1.041 → 1.091 / 1.269 → 1.363.
+
+**The fun band** (points a possession, every cell above): ROOKIE 0.45–0.81 before and after (every ROOKIE cell bit-identical); PRO
+0.82–1.15 → 0.84–1.18 (the 1v1 crowder 0.93); ELITE 1.04–1.45 → 1.11–1.49. The largest single moves: 3v3 PRO and ELITE against the
+patient sagger +0.12 (the habit's "shoot over the sag" plus the spacing), 1v1 ELITE against the patient crowder −0.08. **Costs, flagged:** their passes are picked off far more — PRO 8 → 41 in 600 possessions, ELITE 16 → 42 (more passes, longer ones to the
+spaced spots, read by the release's swing lane; the cut pass itself has its own wider lane); and more of their finishes at the rim are
+blocked (PRO 1 → 18) because they go to the rim twice as often. Stops per possession still fall (PRO 60.4 → 58.3 %). Feel-check on the phone: 3v3 PRO on defence — do the cuts read, and is the backdoor punishing enough
+to teach you to stop denying? 1v1 PRO — sit off him for three possessions and watch the jumper come.
