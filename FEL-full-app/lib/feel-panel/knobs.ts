@@ -3336,6 +3336,64 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_SOUND',
     hint: 'The garden asks SoundKit for its existing "wind" bed at load, so the harness does not start its "stadium" bed for the daylight mood. Birdsong needs recorded CC0 sounds and a garden bed in SoundKit: listed as next in docs/PLAN-ART-10PHASE.md "The Sanctuary".',
   },
+  // lane/anim-polish (owner 2026-12-07, "Animation polish": feet planted, head and eyes on the ball, hands on the ball, smoother blends).
+  // Drawn only (anim/animPolish.ts puts every bone back after the draw): no speed, timer, hitbox or ball moves. Each switch's 0 = before.
+  {
+    id: 'anim.polishFootLock', label: 'Feet: a foot on the floor stays where it landed (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_FOOT_LOCK',
+    hint: 'On: a grounded foot is locked where it touched down (leg IK) until the clip lifts it, then it catches up in the air: a creeping foot becomes a step. Off: the feet as before.',
+  },
+  {
+    id: 'anim.polishLook', label: 'Head and eyes: on the man you guard, on a loose ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_LOOK',
+    hint: 'On: a defender\'s head turns the rest of the way to the chest of the man he guards, and every head to the ball once it is loose or in flight; the eyes go with it. The handler keeps the rim / defender read. Off: as before.',
+  },
+  {
+    id: 'anim.polishHandBall', label: 'Hands: the palm meets the ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_HAND_BALL',
+    hint: 'On: the dribble hand meets the ball at the top of the bounce, and the free hand goes on the ball beside the holding hand (gather, set, layup). The ball itself never moves. Off: as before.',
+  },
+  {
+    id: 'anim.polishBlend', label: 'Blends: a one-frame snap between moves is eased (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_BLEND',
+    hint: 'On: a bone that jumps in one frame (a clip switch the crossfade missed) turns there over a few frames at the pace below; a bone moving at its own pace, however fast, is left alone. The spine, neck, head and arms only (the legs are the foot layers\'), never the arm holding the ball. Off: as before.',
+  },
+  {
+    id: 'anim.polishBlendDegS', label: 'Blends: a snap is eased at this pace', def: 720, min: 240, max: 2400, step: 30, unit: '°/s', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts SNAP_EASE_DEG_S',
+    hint: 'Lower: a snap becomes a slower, softer turn. Higher: closer to the snap. 720 turns a 60° jump over 5 frames.',
+  },
+  {
+    id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
+    hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
+  },
+  {
+    id: 'anim.polishLockDriftM', label: 'Feet: a locked foot steps once the clip is this far away', def: 0.16, min: 0.06, max: 0.3, step: 0.01, unit: 'm', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOCK_DRIFT_M',
+    hint: 'Lower: the foot lets go sooner (shorter locks, more small steps). Higher: it holds longer and the leg stretches more before it steps.',
+  },
+  {
+    id: 'anim.polishCatchSec', label: 'Feet: a let-go foot catches up over', def: 0.12, min: 0.04, max: 0.3, step: 0.01, unit: 's', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts CATCH_SEC',
+    hint: 'How long a released foot takes, in the air, to reach where the clip has it. Shorter is snappier; longer is softer.',
+  },
+  {
+    id: 'anim.polishLookYawDeg', label: 'Head: furthest turn off the chest', def: 75, min: 30, max: 90, step: 5, unit: '°', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOOK_YAW_MAX_DEG',
+    hint: 'The neck\'s natural range: past it the head stops at the limit and the eyes do the rest.',
+  },
+  {
+    id: 'anim.polishLookSec', label: 'Head: how quickly it follows', def: 0.1, min: 0.03, max: 0.4, step: 0.01, unit: 's', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOOK_TAU_SEC',
+    hint: 'The head\'s time constant (critically damped). Lower snaps to the target, higher drifts after it.',
+  },
+  {
+    id: 'anim.polishHandReachM', label: 'Hands: a palm this close to the ball goes onto it', def: 0.2, min: 0.05, max: 0.4, step: 0.01, unit: 'm', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts HAND_REACH_M',
+    hint: 'The reach (m, palm to the ball\'s surface) inside which the hand is pulled onto the ball, fully from half of it. Higher grabs from further.',
+  },
+
   // lane/env-world1 (owner 2026-12-05: "The models and the environments still need big updates", Story World 1 first; group "Art · Stonerise")
   {
     id: 'art.world1', label: 'Stonerise (World 1): new sky, light, stone and grass, the old court, columns and lanterns — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
