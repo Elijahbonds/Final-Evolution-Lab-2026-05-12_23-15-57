@@ -2898,6 +2898,75 @@ Re-run: `N=50000 KINDS=zone FLICKS=30,45,60 CONF=1 ANGS=8,10,12 SLICES=old|equal
 `gate-run.sh 890 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/flick-slices/flick-devices.mjs
 TAG=x QS=dummy=1 VIEW=195x422 FS_DEVICES=touch,pad,key"` (FS_FULL=1: every centre and ±22 / ±23.5 / ±25.5° round every axis; the rig
 draws about two frames a second, so the default is the six angles that tell).
+## env-world1, 2026-12-05/07 (owner 2026-12-05: "The models and the environments still need big updates", worlds first: Story World 1; group "Art · Stonerise")
+
+World 1 is **Stonerise** (the owner's name): Chapter 1's traversal world, five stone decks over voids from the first gate (z −600) to the
+arena (z −110). Two NEW knobs, appended; each 0 = World 1 exactly as before (nothing built, nothing mounted). Values: 0 off, 1 desktop and
+TV, 2 phones too. Code: `lib/babylon/adventure/world/art/stonerise.ts` (view) and `stonerisePlan.ts` (pure places and numbers, tested);
+wiring in `AdventureMode.ts` (mount after the dressing, one update a frame, the props hook, the dispose, the camera's extra boxes).
+
+- `art.world1` **2, new** (`stonerisePlan.ts` `ART_WORLD1`):
+  - **Light and air.** As the camera crosses into World 1 (full south of z −112, none north of z −58: `stoneriseWeight`), the hemisphere
+    goes to a sky `#d4e6ff` over a warm stone bounce `#a08a6a` at 0.95 (the daylight mood: `#cfe8ff` / `#5a5a52` / 0.85), the sun to a
+    warm `#fff1dc` at 2.35 (was white at 2.6), the air to an EXP2 haze `#c9d8ea` at 0.0042 (daylight 0.0028; phones × 0.75). The sun's
+    direction is not touched (the phone's cached shadow map stays baked). The hub keeps its own light, sky and haze (weight 0 there).
+  - **Sky.** A CC0 photograph (Poly Haven, "Kloofendal 48d Partly Cloudy, Pure Sky") on a dome of its own (2048×1024 desktop, 1024×512
+    phone, KTX2), our own haze-to-pale-blue gradient below the horizon (the islands float: there is no ground under them), level 1.18; the
+    harness's dome (the Venice beach photograph World 1 wore) is put away while ours covers it.
+  - **Cloud sea.** A drifting layer of painted cloud 34 m below the decks (desktop: a second at 58 m), fogged into the haze.
+  - **Surfaces** (CC0 Poly Haven sets, KTX2; desktop 2048² colour + 1024² normal + ORM, phones 512² colour only): "Aerial Grass Rock" on
+    the tops (7 m a tile, tint `#aab59c`, a 46 m value-noise variation through the detail map so the lanes do not repeat), "Cliff Side"
+    down the islands' sides and the run-wall, "Castle Wall Slates" on the cover and the arena walls, "Grassy Cobblestone" for the paving.
+  - **Dressing** (view only): a flagstone causeway 4.4 m wide down every lane and the field (soft edges), the arena's floor paved as an
+    old court with worn rust-red lines (a light map multiplying the paving: white paint did not read on pale stone) and a stone-slab rim
+    with an iron ring on each side wall (the wall is a solid piece), three tiers of stands outside each arena wall on a rock footing, an
+    arch over the start, broken columns along every edge (~15 m apart), 22 lantern posts (the glow in the iron's atlas: no extra draw),
+    banners on posts in the field and at the arena's mouth. Merged by material: stone 1 draw, iron + glow 1, paving + lines 1.
+  - **Phones pay no more draws than before** (measured below). World 1's nature-kit props (thin instances, one draw per model part) are folded into static meshes
+    by the kit's material name (13 parts → 6 draws); the dressing's coping caps and rail posts are folded into the art's stone and iron.
+- `art.world1Life` **2, new** (`ART_WORLD1_LIFE`): the trees, bushes and grass sway (a vertex shader on the kit's materials: a crown
+  ~18 cm, grass ~7 cm, scaled by the blend weight, so the hub's props stay still), the banners stir (±9°), 20 birds circle in four
+  flocks over the drops (one draw), the cloud sea drifts, and on desktop/TV warm light motes (Glints, 70 max) drift round the party.
+- **Tried and taken out:** floating rocks from the nature kit's rocks (pale low-poly shapes through the haze); they are item 7 of
+  `docs/ART-BRIEF-WORLD1.md`.
+- **Camera:** the story camera keeps out of the new stands, columns and arch through its existing clear-view rule (`venue.camClearView`),
+  as it keeps out of the blocks and trees. No tuned number moved.
+- **Paths and triggers:** unchanged. `stonerisePlan.test.ts` holds that World 1's spec (pieces, rails, walls, spawns, encounters, gates) is
+  byte-identical after the plan reads it, every column, pier, lantern and banner post stands on the deck and clear of every spawn, monster,
+  boss, rail, wall and block (the dressing's own `blockedBy` rule), the paving lies inside the decks, the rims hang off the side walls
+  clear of the boss's ring, and the hub gets nothing.
+
+**The same-frame A/B** (`scripts/probes/env-world1/w1-rig.mts` JOB=shots: the static story page, Chapter 1 resumed at b05-rail, the
+party warped to six spots and faced north (the court spot east), the game camera settled, the frame frozen; then rendered with the art
+on, off through its probe hook, on again): on vs on-again differ by 0.01–1.2 of 255 mean (0.0–2.0 % of pixels by more than 16: the
+partner's own effects still running); on vs off 59–76 mean. With the knob at 0 the art is never mounted.
+
+**The phone row `adventure-story`** (budget 86 draws / 52 meshes / 8 bodies / 120 MB / 80 particles). This lane's rig is stricter than
+the one the row was measured with: after 8 s of play it warps the party through seven spots that between them see the whole world
+(390×844 and 844×390, DPR 3, touch, CPU 4×, `?perf=off`, the backing cut 4×, every frame's real WebGL draws, active meshes and live
+particles; texture MB by the sweep's formula). Off = `art.world1` 0 and `art.world1Life` 0 (World 1 as shipped today), on = as shipped
+now, the same bundle, three runs each way:
+
+| Row metric (budget) | upright, off → on (3 runs) | sideways, off → on (3 runs) | worst of all, off → on |
+|---|---|---|---|
+| draws (86) | 109 / 109 / 109 → 109 / 109 / 103 | 109 / 109 / 109 → 109 / 109 / 109 | 109 → 109 |
+| active meshes (52) | 56 / 56 / 56 → 55 / 55 / 55 | 56 / 56 / 56 → 55 / 55 / 55 | 56 → 55 |
+| particles (80) | 162 / 106 / 102 → 137 / 159 / 107 | 123 / 108 / 142 → 112 / 106 / 121 | 162 → 159 (all `speedLines`) |
+| texture MB (120) | 25 → 35 | 25 → 35 | 25 → 35 |
+| skinned bodies (8) | unchanged (no skeleton added) | unchanged | unchanged |
+
+**Finding (not this lane's to fix):** on this whole-world sweep, World 1 *as shipped before this lane* already reads 109 draws and 56
+active meshes, over the row's 86 / 52 (the row was measured at one spot in play), and 102–162 live particles, all of them `speedLines`
+(the movement's own speed effect after a warp), over its 80. The art does not raise any of them. Texture
+memory goes 25 → 35 MB on the sweep's formula, inside 120. The art adds no draw at the worst frame (the fold and the dome swap pay for the sky, the cloud sea, the paving, the stone, the iron, the banners and the birds) and one fewer active mesh. Skinned bodies: unchanged by construction (the art adds no skeleton).
+`mobileBudget.json` is not changed.
+
+Desktop texture memory on the rig (the sweep formula counts every map as 4 bytes a texel; a real desktop GPU keeps the KTX2 maps
+compressed): 69 → 216 MB, inside the 512 MB desktop monitor.
+
+Pictures (lane scratch `env-world1/evidence/`, left = before, right = after): `w1-<desktop|portrait|landscape>-<spot>-before-after.jpg`,
+spots causeway, wall, field, arena, court, edge.
+
 
 ## env-venice, 2026-12-05/07 (art plan phase 7, "Venice: the hub and its courts at console grade"; owner 2026-12-05: "The models and the environments still need big updates … Venice"; group "Art · Venice")
 

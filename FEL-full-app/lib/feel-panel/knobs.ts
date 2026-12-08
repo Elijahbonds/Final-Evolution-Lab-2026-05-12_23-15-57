@@ -3304,6 +3304,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
     hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
   },
+  // lane/env-world1 (owner 2026-12-05: "The models and the environments still need big updates", Story World 1 first; group "Art · Stonerise")
+  {
+    id: 'art.world1', label: 'Stonerise (World 1): new sky, light, stone and grass, the old court, columns and lanterns — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
+    source: 'lib/babylon/adventure/world/art/stonerisePlan.ts ART_WORLD1',
+    hint: 'World 1 as sunlit stone islands over a sea of cloud: a real cumulus sky (a CC0 photograph), a warm stone bounce and a horizon haze that blend in as you cross into World 1 (the hub keeps its look), photographed moss-and-rock grass, cliff rock down the islands\' sides, dry-stone walls, a flagstone causeway down every lane, the arena\'s floor an old court with worn lines and a stone rim at each end, tiered stands, broken columns, an arch over the start, lanterns and banners. View only: no path, collision, spawn or story trigger changes. On a phone: 512 px maps, no normal maps, and the nature kit folded into fewer draws. 0 = World 1 exactly as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'art.world1Life', label: 'Stonerise (World 1): swaying trees and grass, stirring banners, birds, drifting cloud, light motes — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
+    source: 'lib/babylon/adventure/world/art/stonerisePlan.ts ART_WORLD1_LIFE',
+    hint: 'With the Stonerise look on: the trees, bushes and grass sway (a vertex shader, no extra draw), the banners stir, a few birds circle over the drops (one draw), the cloud sea drifts, and on desktop and TV warm motes of light (Glints) drift round the party. 0 = all of it still. Applies on the next load.',
+  },
   // ── lane/env-venice (art plan phase 7, owner 2026-12-05: "The models and the environments still need big updates"): the Venice hub ──
   {
     id: 'art.veniceSea', label: 'Venice hub: a living sea with surf, swash and wet sand — the flat sheet (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
