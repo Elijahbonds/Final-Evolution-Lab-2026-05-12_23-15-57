@@ -3361,6 +3361,53 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/animPolish.ts HAND_REACH_M',
     hint: 'The reach (m, palm to the ball\'s surface) inside which the hand is pulled onto the ball, fully from half of it. Higher grabs from further.',
   },
+
+  // lane/env-world1 (owner 2026-12-05: "The models and the environments still need big updates", Story World 1 first; group "Art · Stonerise")
+  {
+    id: 'art.world1', label: 'Stonerise (World 1): new sky, light, stone and grass, the old court, columns and lanterns — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
+    source: 'lib/babylon/adventure/world/art/stonerisePlan.ts ART_WORLD1',
+    hint: 'World 1 as sunlit stone islands over a sea of cloud: a real cumulus sky (a CC0 photograph), a warm stone bounce and a horizon haze that blend in as you cross into World 1 (the hub keeps its look), photographed moss-and-rock grass, cliff rock down the islands\' sides, dry-stone walls, a flagstone causeway down every lane, the arena\'s floor an old court with worn lines and a stone rim at each end, tiered stands, broken columns, an arch over the start, lanterns and banners. View only: no path, collision, spawn or story trigger changes. On a phone: 512 px maps, no normal maps, and the nature kit folded into fewer draws. 0 = World 1 exactly as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'art.world1Life', label: 'Stonerise (World 1): swaying trees and grass, stirring banners, birds, drifting cloud, light motes — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
+    source: 'lib/babylon/adventure/world/art/stonerisePlan.ts ART_WORLD1_LIFE',
+    hint: 'With the Stonerise look on: the trees, bushes and grass sway (a vertex shader, no extra draw), the banners stir, a few birds circle over the drops (one draw), the cloud sea drifts, and on desktop and TV warm motes of light (Glints) drift round the party. 0 = all of it still. Applies on the next load.',
+  },
+  // ── lane/env-venice (art plan phase 7, owner 2026-12-05: "The models and the environments still need big updates"): the Venice hub ──
+  {
+    id: 'art.veniceSea', label: 'Venice hub: a living sea with surf, swash and wet sand — the flat sheet (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_SEA',
+    hint: 'The hub\'s sea: long swells rolling in from the west, white water trailing each breaker, the swash running up the sand and draining, a darker band of wet sand, and the sun\'s glitter path on desktop and TV. One mesh for the old one, no texture: the phone draws what it drew. 0 = the flat dark sheet as before. Applies on the next load.',
+  },
+  {
+    id: 'art.veniceSun', label: 'Venice hub: the golden-hour sun low over the ocean — as before (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_SUN',
+    hint: 'The sun comes down to about 32° and round to the west-south-west, over the water, warmer and a little stronger; the sky\'s painted sunset is turned to stand where the light comes from and held there (it drifted round the horizon), and the sky\'s glow and the sea\'s glitter follow it. Long shadows run east toward the shops. 0 = the mood\'s sun as before (high, in the east). Applies on the next load.',
+  },
+  {
+    id: 'art.veniceGround', label: 'Venice hub: weathered sand and concrete (every tier), photo materials on desktop and TV — as before (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_GROUND',
+    hint: 'The park\'s concrete, the sand and the bike path break their tile repeat with slow worn patches and damp drifts drawn in the shader (no texture). Desktop and TV also get CC0 photo materials (colour, normal, roughness: Poly Haven). Phones never load the photos (their texture row is full); at 2 they get the weathering only. 0 = the painted tiles as before.',
+  },
+  {
+    id: 'art.venicePalmSway', label: 'Venice hub: palm fronds sway in the sea wind — still (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_PALM_SWAY',
+    hint: 'Every palm\'s fronds move in the wind off the sea, tips most, in slow gusts, each palm on its own beat. A vertex sway on the fronds\' own material: no draw, no texture. 0 = still palms as before.',
+  },
+  {
+    id: 'art.veniceProps', label: 'Venice hub: lifeguard towers, umbrellas, bikes, bins and carts on the beach — none (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_PROPS',
+    hint: 'Two lifeguard towers on stilts facing the sea, rows of striped umbrellas with towels, racks of parked beach cruisers, bins and two vendor carts on the sand outside the park\'s rim (never in a walk or at a court\'s ring). Code-built placeholders until the art agent\'s kits land; one mesh, one draw. Phones only at 2: their row is at 66 of 66 draws. 0 = the bare sand as before.',
+  },
+  {
+    id: 'art.veniceLocals', label: 'Venice hub on desktop and TV: strollers at the water, a cyclist and a skater (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_LOCALS',
+    hint: 'Two people walking the wet sand at the water\'s edge, a cyclist on a beach cruiser on the bike path and a skater on the east boardwalk, back and forth. Desktop and TV only (a body costs a phone draws its row does not have). No collider: they pass outside the park or along the bike path the jogger uses. 0 = nobody added.',
+  },  {
+    id: 'art.venicePier', label: 'Venice hub: the boat landing in wood — the placeholder (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_PIER',
+    hint: 'The jetty to the boat as carpentry: sun-bleached planks with gaps on two stringers, round pilings into the water, a rail each side, a lamp at the head, and a boat with a raked bow, a cabin with windows and a mast. The same place and height; one mesh for the placeholder\'s one (no draw added), no texture. The ring and the walk-up are untouched. 0 = the placeholder boxes.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
