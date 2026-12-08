@@ -60,7 +60,7 @@ as it is at the squeeze (spine, neck, arms, both legs) and each clip's FIRST fra
 |---|---|---|
 | `bball_layup_reverse_left` | 54° | the first frame |
 | `bball_layup_gather` | 50° | the first frame |
-| `bball_finger_roll` | 37–55° | the first frame |
+| `bball_finger_roll` | 37–57° | the first frame |
 | `bball_floater` / `_left` | 29–58° | the first frame |
 | `bball_hop_step` | 43° | the first frame |
 | `bball_euro_step` / `_left` | 30–40° | the first frame |
