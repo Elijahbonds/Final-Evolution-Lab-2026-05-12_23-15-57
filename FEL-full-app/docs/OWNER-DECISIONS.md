@@ -1617,6 +1617,76 @@ Defaults taken (reversible, flagged):
 - The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
   `/profile/edit#card`, now. A link fix, no copy change.
 
+## owner 2026-12-07: "Shots fit the moment" (lane/game-shots)
+
+The owner's pick for closing the gap to a console basketball game: **"Shots fit the moment. The game picks the right shot for the
+situation: floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up. How closely you're guarded really changes the odds.
+Moves chain into each other smoothly instead of snapping between clips."** A feel benchmark only: no named move, UI or data of any game.
+Numbers, runs and pictures: `docs/FEEL-PANEL.md` "game-shots"; the clips still missing: `docs/ART-BRIEF-ANIM-SHOTS.md`.
+
+Built, every part behind a new knob (group "Hoops · shots"; 0 = the game before):
+- **The pick, 1v1** (`hoops.shotSelectOn` **1**): the runner (driving, still attacking, a body ahead, 3.4–4.6 m), the face-up fade (him on
+  your chest, the stick pulled back), the step-back and the pull-up named and priced, the layups by approach angle (the finger roll down
+  the middle, the baseline layup on the outside hand, the euro off the wing with him in your path), floaters and layups on the hand away
+  from him, the dunk by run-up (a short gather: the two-hand flush; a long run: the tomahawk).
+- **The odds, 1v1, both sides of the ball** (`hoops.shotOddsOn` **1**): on a jump shot a man beside or behind you contests less than one in
+  front (`hoops.contestBehindK` 0.4); a contested jump shot's green narrows a little more (`hoops.contestBiteJump` 0.3); a harder shot of
+  its kind has a narrower green. The open green, its centre and timing, the free finish and every tuned number are unchanged.
+- **The chain** (`hoops.shotEntryMatch` **0**): built and measured; no gain with today's clips (−3 %, inside the noise), so it ships off
+  and waits for the foot-order clips in the art brief.
+- **3v3**: the pick and the odds wired behind their own switches (`hoops.shotSelect3v3`, `hoops.shotOdds3v3`), **shipped 0**, not measured.
+
+Decisions taken on the standing rule (reversible, flagged):
+- **No tuned number changed.** Every number in the group is new (flagged in the commits).
+- `assumption:` "the green window is tuned, so don't move it" = the open green's width, its centre and the meter's timing; the brief's
+  "contest really matters" is carried by NEW narrowing under contest and by shot difficulty, which is what moves.
+- `assumption:` the fun band for PRO is **0.80–1.00 points per possession** on the rig. After: 0.95 (the rig bot, 55 possessions; 0.78
+  before) and 0.83 (a person-like hand, 24; 0.67 before). The rise is the beaten man no longer contesting a jump shot from behind; the
+  lever is `hoops.contestBehindK`.
+- A finish keeps a trailing man's full contest (ai-defender's chase-down stays worth what it was): the side read is for jump shots only.
+- The rig's own bot cannot feel a narrower green (its error scales with the green it sees): `BOT_HAND_MS` and `BOT_KEEP_STICK` were
+  added to the hoops-gap rig (additive; the default bot is unchanged).
+
+## 2026-12-08 — lane/game-ai-teams: "smarter teams" (owner pick 2026-12-07; gameplay queue item 2)
+
+The owner's pick, as relayed: **"smarter teams"** — rival offence variety that adapts to the player's defence (sag and he shoots more,
+crowd and he drives more; 1v1 first, then 3v3), and 3v3 team-mates who set screens, cut, keep spacing and help on defence, with a real
+pick-and-roll for both teams; keep the ai-defender knobs, ROOKIE stays gentle, input latency stays 1 frame. Numbers, method and every
+before → after: `docs/FEEL-PANEL.md` "Hoops · smarter teams".
+
+What was already built and is kept as it was (read and measured, not rebuilt): the 1v1 rival's move kit and per-move memory
+(`hoops/rivalOffense`), the 3v3 team offence with its screens, roll man and shot IQ (`hoops/teamOffense3v3`, `hoops/screenerRoll`), the
+pick-and-roll coverage, the switch when beaten, the double and the low man's help and tag (`hoops/pnrCoverage`, `hoops/teamDefense`,
+`DefenderBrain`), the player's own screen (one mate a possession, or called) and the ratings (`hoops/ratedPlay`). `hoops/aiDefender` and
+its numbers are untouched; no tuned feel number changed; no input path changed (latency stays 1 frame).
+
+Built, shipped **ON** by the lane on measurement (each knob's 0 is the game before, draw for draw) — **flagged for the owner's feel check**:
+- **`hoops.rivalHabitOn` 1**: the rival keeps a running read of how far you play off him and adapts (1v1 and 3v3). Measured: against a
+  patient sagger his pull-ups PRO 25.7 → 35.8 %, ELITE 45.7 → 56.7 % (1v1) and 44 → 53 % / 43 → 62 % (3v3, the habit alone); against the
+  crowding bot more rim attempts (1v1 PRO 79.0 → 80.8 %; 3v3 PRO 17.0 → 19.6 %). ROOKIE never adapts (bit-identical).
+- **`hoops.teamSpacingOn` 1**: 3v3 men off the ball take the five spots (corners, wings, top) with the most room, the drift and the lift.
+- **`hoops.teamCutsOn` 1**: 3v3 backdoor, basket and give-and-go cuts; their handler (PRO and up) hits an open cutter.
+  As shipped (PRO, their possession against the bot): rim attempts 17 → 35 %, pull-ups 68 → 45 %, assists 0.19 → 0.25 a possession,
+  screens set 0.45 → 0.64, cuts 0 → 1.2 a possession, the smallest gap between their three 2.35 → 4.10 m; points a possession
+  0.824 → 0.835. Their ROOKIE team neither cuts nor takes the spots (bit-identical).
+- The fun band, points a possession over every measured cell: ROOKIE 0.45–0.81 (unchanged), PRO 0.82–1.15 → 0.84–1.18, ELITE 1.04–1.45 →
+  1.11–1.49. **Costs, flagged:** their passes picked off PRO 8 → 41 in 600 possessions (more and longer passes to the spaced spots), and
+  more finishes blocked at the rim (they go there twice as often).
+
+Defaults taken by lane/game-ai-teams (reversible, flagged):
+- `assumption:` "measure on the 1v1 rig, bot on ball" is read as the hoops-gap rig's scripted defender on the rival's ball, run headless on
+  the real brains (`scripts/probes/ai-teams/teams-sim.mts`, the same loops as `scripts/probes/hoops-gap/rival-sim*.mts`), 600 possessions
+  a cell; the drawn rig (one frame a second of wall on the shared box) is used for the pictures only.
+- `assumption:` points a possession are expected values (each shot's make chance × its points); an unblocked rival dunk counts at its
+  drive contest's chance (`contestDrive`), a 3v3 rival dunk at `DUNK_PCT.dunk`.
+- `assumption:` "ROOKIE stays gentle" also covers 3v3 spacing: their ROOKIE men keep today's single lane spot; my team-mates take the spots
+  at every tier (it only helps the player).
+- `assumption:` a fresh off-ball brain (a new touch rebuilds their men's brains) waits 1 s before a cut read, and one man cuts at most once
+  every 4 s — without it they cut 3–4 times a possession, which read as constant motion.
+- `assumption:` the cut pass treats the handler's own man as in the lane, as the swing read does (a pass through him is picked off).
+
+Not done here (next): an AI team-mate of mine on the ball does not call a screen for himself (the player's pick-and-roll is the player's:
+the automatic or called screen); the player's own catch-and-cut reads are the player's.
 
 ## owner 2026-12-07 (queued environment lanes, item 1): "Baked light + shadow … plus reflections that match each place" (lane/env-bake)
 

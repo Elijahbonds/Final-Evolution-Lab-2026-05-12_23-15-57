@@ -27,6 +27,8 @@ import { driveLateral, type DriveIntent } from '../core/DriveLine';
 import { Vector3 } from '@babylonjs/core';
 import { KIT_WEIGHTS, KIT_CROSSES, moveFrame, pickWeighted, intoBody, type KitMove, type RivalAction } from './rivalOffense';
 import { screenerRollOn, rollScoreOn, rollLeadPoint, ROLL_LEAD_OPEN_M, ROLL_CATCH_RIM_M } from './screenerRoll';   // hoops-gap: the handler looks for the roll man
+import { DefenseHabit, rivalHabitOn } from './defenseHabit';   // lane/game-ai-teams: the read of how you defend, across possessions
+import { teamCutsOn, cutterToHit } from './offballTeamwork';   // lane/game-ai-teams: the handler hits the cutter
 
 /** A planar point. */
 export interface XZ { x: number; z: number }
@@ -96,6 +98,13 @@ export const HELP_FACE_M = 1.4;
 export const TEAM_SIZE_UP_SEC = 1.5;
 const teamSizeUpSec = (): number => feel('hoops.teamSizeUpSec', TEAM_SIZE_UP_SEC);
 
+/** lane/game-ai-teams — THE HABIT on their team's handler (hoops/defenseHabit, `hoops.rivalHabitOn`; 0 = none of it runs, nothing drawn).
+ *  `a` = the habit's act for the tier (+ you sag, − you crowd; ROOKIE 0). Sagged: at the end of the probe with no screen called (the screen
+ *  comes first), his man at least the sag line off him inside this much past the pull-up range (m), he pulls up (rolled at a); held in front he settles for the pull-up sooner
+ *  (× 1 − HABIT_SETTLE_K·a). Crowded: a shorter probe (× 1 − HABIT_PROBE_CUT·|a|), one more move on the attack, and he keeps attacking
+ *  longer before the pull-up (× 1 + |a|). */
+export const HABIT_PULLUP_EXTRA_M = 1.3, HABIT_SETTLE_K = 0.5, HABIT_PROBE_CUT = 0.5;
+
 /** What a tier's team does (not how often it goes in): its probe length and budget as shares of the knobs, how often a probe ends in a
  *  screen and in a swing, how many passes a possession can hold, whether it reads the screen (reject / hit the roll man). */
 export interface TeamTier { probeK: number; budgetK: number; screenChance: number; swingChance: number; passes: number; readsScreen: boolean; movesPerProbe: number }
@@ -123,6 +132,8 @@ export interface TeamView {
   rim: XZ;
   /** The called screen's state, when there is one. */
   screen: ScreenView | null;
+  /** lane/game-ai-teams: which of `mates` is on a cut right now (TeammateBrain's 'cut' job); absent = read from their speed alone. */
+  mateCutting?: readonly boolean[];
 }
 export interface HandlerStep {
   /** The wished planar velocity (m/s, world x / z) for the handler's mover. */
@@ -157,6 +168,10 @@ export class TeamOffense3v3 {
   readonly profile: TierProfile;
   // the possession
   elapsed = 0; passes = 0; screens = 0; actions: RivalAction[] = [];
+  /** lane/game-ai-teams: how my team defends him, across possessions; and what the last pass was (the probes read it). */
+  readonly habit = new DefenseHabit();
+  cutPasses = 0;
+  private matePrev: (XZ | null)[] = [];
   // the touch
   private phase: HandlerPhase = 'set'; private phaseT = 0; private fresh = true;
   private probeFor = 0; private movesLeft = 0; private move: KitMove | null = null; private moveT = 0; private moveSide: 1 | -1 = 1; private nextMoveAt = 0;
@@ -165,15 +180,18 @@ export class TeamOffense3v3 {
   constructor(readonly tier: Tier, private readonly R: TeamReads, private rng: () => number = Math.random) { this.tt = TEAM_TIER[tier]; this.profile = profileFor(tier); }
 
   /** A new possession (their ball from the check / a make / a board). */
-  beginPossession(): void { this.elapsed = 0; this.passes = 0; this.screens = 0; this.actions = []; }
+  beginPossession(): void { this.elapsed = 0; this.passes = 0; this.screens = 0; this.actions = []; this.habit.endPossession(); }
+  /** lane/game-ai-teams: the habit's act for this tier (0 with the knob off; ROOKIE 0). */
+  habitAct(): number { return rivalHabitOn() ? this.habit.act(this.tier) : 0; }
   /** A touch: the possession's first (`fresh`), or a pass's catch. `intent` is the release's drive read (core/DriveLine). */
   beginTouch(o: { fresh: boolean; intent: DriveIntent }): void {
-    this.fresh = o.fresh; this.intent = o.intent;
+    this.fresh = o.fresh; this.intent = o.intent; this.matePrev = [];
     this.phase = 'set'; this.phaseT = 0; this.move = null; this.moveT = 0; this.screenMate = -1; this.containedT = 0; this.kickRead = false; this.tellT = 0;
     this.probeFor = probeSec() * this.tt.probeK * (0.7 + 0.6 * this.rng()) * (o.fresh ? 1 : 0.6);
     this.movesLeft = this.tt.movesPerProbe; this.nextMoveAt = 0.25 + 0.4 * this.rng();
     const su = o.fresh ? teamSizeUpSec() * this.tt.probeK : 0;   // hoops-p06: the first touch sizes up longer (no draw: 0 is the release's sequence)
     if (su > 0) { this.probeFor += su; this.movesLeft += 1; }
+    const a = this.habitAct(); if (a < 0) this.probeFor *= 1 - HABIT_PROBE_CUT * -a;   // lane/game-ai-teams: a crowder is gone at sooner (no draw)
   }
   get phaseNow(): HandlerPhase { return this.phase; }
   get budget(): number { return budgetSec() * this.tt.budgetK; }
@@ -197,6 +215,12 @@ export class TeamOffense3v3 {
     const inLane = !!man && manD < 1.5 && along > 0 && along / Math.max(manD, 1e-4) > 0.45;
     const overBudget = this.elapsed >= this.budget;
     const vec = (f: number, l: number, side = 1): XZ => ({ x: dir.x * f + perp.x * l * side, z: dir.z * f + perp.z * l * side });
+    // lane/game-ai-teams: the habit (his man's cushion while in front of him) and the cutter (a team-mate cutting open at the rim)
+    if (rivalHabitOn() && this.phase !== 'set' && this.phase !== 'gather' && this.phase !== 'done') this.habit.sample(dt, manD, along > 0);
+    const cutter = this.cutterOpen(v, dt);
+    if (cutter >= 0 && (this.phase === 'probe' || this.phase === 'screen' || this.phase === 'use' || (this.phase === 'attack' && !this.move && this.stepT < 0))) {
+      out.pass = cutter; this.cutPasses++; out.phase = this.phase; out.wish = ZERO; out.exposure = DRIVE_EXPOSURE; return out;
+    }
 
     switch (this.phase) {
       case 'set': {
@@ -333,7 +357,8 @@ export class TeamOffense3v3 {
           if (pick >= 0 && this.passesLeft > 0 && this.rng() < this.tt.swingChance + 0.2) { out.pass = pick; break; }
         }
         // still held in front with no moves left: the pull-up (inside the arc), the kick-out, or — late in the budget — a forced shot
-        const stuck = !this.move && this.containedT >= attackPullUpSec() && (this.attackMoves === 0 || this.containedT >= attackPullUpSec() * 2);
+        const ha = this.habitAct(), pu = attackPullUpSec() * (ha > 0 ? 1 - HABIT_SETTLE_K * ha : 1 - ha);   // lane/game-ai-teams: sooner on a sagger, later on a crowder (1 = today)
+        const stuck = !this.move && this.containedT >= pu && (this.attackMoves === 0 || this.containedT >= pu * 2);
         if (stuck && aiShotIqOn()) {
           // hoops-gap shot IQ: the open man first (no roll — the floor read decides), then room for the jumper, then the jumper
           if (this.passesLeft > 0) { const pick = this.swingTarget(v); if (pick >= 0) { out.pass = pick; break; } }
@@ -378,6 +403,18 @@ export class TeamOffense3v3 {
     if (this.phase === 'gather' || this.phase === 'done' || this.phase === 'set') out.exposure = 0;
     return out;
   }
+  /** lane/game-ai-teams (`hoops.teamCutsOn`, PRO and up — the tier's readsScreen): a team-mate CUTTING at the rim, open where the leading
+   *  pass meets him, a lane to it and a pass left: his index, else −1. Tracks the mates' speeds every frame (off: −1, nothing tracked). */
+  private cutterOpen(v: TeamView, dt: number): number {
+    if (!teamCutsOn()) return -1;
+    const vel = v.mates.map((m, i) => { const p = this.matePrev[i]; const u = p && dt > 1e-4 ? { x: (m.x - p.x) / dt, z: (m.z - p.z) / dt } : { x: 0, z: 0 }; return Math.hypot(u.x, u.z) < 12 ? u : { x: 0, z: 0 }; });   // (a teleport is not a cut)
+    this.matePrev = v.mates.map((m) => ({ x: m.x, z: m.z }));
+    if (!this.tt.readsScreen || this.passesLeft <= 0) return -1;
+    if (v.screen && v.screen.phase === 'roll') return -1;   // the roll man is the read then (rollOpen)
+    // only a man ON a cut (not a spacer relocating, not the screener on his way to set it: the roll read is his)
+    const cutting = v.mates.map((_, i) => (v.mateCutting ? !!v.mateCutting[i] : true) && !(v.screen && v.screen.idx === i && v.screen.phase !== 'done'));
+    return cutterToHit(v.handler, v.mates, vel, v.rim, v.defenders, cutting).idx;
+  }
   /** hoops-gap shot IQ: the man to swing it to when held in front — the most open team-mate past SWING_OPEN_M of his man (a catch his
    *  man has to close out on), at least the kick's pass length away, with a clear lane; −1 = none. */
   private swingTarget(v: TeamView): number {
@@ -419,6 +456,12 @@ export class TeamOffense3v3 {
       v.mates.forEach((m, i) => { const d = len(m.x - v.handler.x, m.z - v.handler.z); if (d < bd) { bd = d; best = i; } });
       if (best >= 0) { this.screenMate = best; this.screens++; out.callScreen = best; out.action = this.say('screen'); this.go('screen'); return; }
     }
+    // lane/game-ai-teams: no screen — a man who keeps sagging off him is shot over (rolled at the habit's strength; no draw unless he sags)
+    const a = this.habitAct();
+    if (a > 0 && rimDist <= pullUpMaxM() + HABIT_PULLUP_EXTRA_M && rimDist > 2.4) {
+      let manD = Infinity; for (const d of v.defenders) manD = Math.min(manD, len(d.x - v.handler.x, d.z - v.handler.z));
+      if (manD >= this.habit.sagLine() && this.rng() < a) { this.gatherKind = 'pullup'; this.go('gather'); out.gather = 'pullup'; out.action = this.say('pull_up'); return; }
+    }
     if (!over && this.passesLeft > 0) {
       const pick = this.R.kickTarget(v.handler, v.mates, v.defenders);
       if (pick >= 0 && this.rng() < this.tt.swingChance) { out.pass = pick; return; }
@@ -429,6 +472,7 @@ export class TeamOffense3v3 {
     this.attackFrom = { x: v.handler.x, z: v.handler.z };
     this.attackLen = Math.max(1, len(v.rim.x - v.handler.x, v.rim.z + ATTACK_END_DZ - v.handler.z));
     this.containedT = 0; this.kickRead = false; this.move = null; this.moveT = 0; this.attackMoves = this.tt.movesPerProbe; this.stepT = -1; this.steppedBack = false; this.go('attack');
+    if (this.habitAct() <= -0.3) this.attackMoves += 1;   // lane/game-ai-teams: a crowder gets one more move before he settles
   }
 }
 /** On the attack, held in front this long before a move (s); past the budget by this, a shot is forced from anywhere (s). */

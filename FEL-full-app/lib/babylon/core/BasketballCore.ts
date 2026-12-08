@@ -38,6 +38,7 @@ import { cushionLever } from '../hoops/pressure';   // hoops-p02 (1v1/3v3 phase 
 import { recoveryPoint, cutoffAnchor, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival's recovery path and cut-off lead (null in every other brain)
 import { pnrCoverageOn, coverageFor, onBallScreener, markIsScreening, showSpot, rollerToTag, PNR_SHOW_SEC, PNR_UNDER_LEVER, PNR_DROP_LEVER, PNR_TAG_LEVER, PNR_SPOT_DEAD_M, pnrFightFullOn, type PnrCoverage } from '../hoops/pnrCoverage';   // hoops-gap: the pick-and-roll coverage
 import { screenerRollOn, rollRead, SLIP_MIN_SEC, rollScoreOn, ghostRead, freeBlock } from '../hoops/screenerRoll';   // hoops-gap: the roll man reads his own man
+import { teamSpacingOn, teamSpaceRadiusM, pickSpot, spotAt, teamCutsOn, cutRead, cutTarget, CUT_MAX_SEC, CUT_ARRIVE_M, CUT_COOLDOWN_SEC, CUT_SETTLE_SEC, type CutKind, type CutLevel } from '../hoops/offballTeamwork';   // lane/game-ai-teams: spacing and cuts
 
 // ── Movement ─────────────────────────────────────────────────────────────
 export interface DribbleResult { crossover: boolean; hesitation: boolean; speed01: number; facingRad: number; planting: boolean; gear: Gear; intensity01: number; paceChange: boolean }
@@ -1077,7 +1078,7 @@ export class TeammateBrain implements AIBehavior {
   objective: Vector3 | null = null;
   /** The defender being screened (the handler's man), for the mode's facing / marks. */
   screened: Vector3 | null = null;
-  setJob(job: OffenseJob): void { this.job = job; if (job === 'screen') this.screen = { ...SCREEN_IDLE, side: 1 }; }
+  setJob(job: OffenseJob): void { this.job = job; if (job === 'screen') { this.screen = { ...SCREEN_IDLE, side: 1 }; this.cut = null; } }   // lane/game-ai-teams: a screen call ends a cut
   /** O2: on THEIR shot, seal this man (the seal between him and the rim); null = play. */
   private boxTarget: Vector3 | null = null;
   boxOut(mark: Vector3 | null): void { this.boxTarget = mark ? mark.clone() : null; }
@@ -1086,10 +1087,27 @@ export class TeammateBrain implements AIBehavior {
   private chaseTarget: Vector3 | null = null;
   chaseBall(at: Vector3 | null): void { this.chaseTarget = at ? at.clone() : null; }
   get chasing(): boolean { return this.chaseTarget !== null; }
+  // ── lane/game-ai-teams (hoops/offballTeamwork): THE SPACING and THE CUTS, each behind its own switch (0 = the lines below exactly) ──
+  /** Which cuts he reads (0 none … 2 all): mine read every one; theirs read their tier's (offballTeamwork CUT_LEVEL; ROOKIE 0). */
+  cutLevel: CutLevel = 2;
+  /** He takes the spacing spots (with hoops.teamSpacingOn): mine always; theirs by tier (offballTeamwork SPACE_TIER; ROOKIE not). */
+  spaces = true;
+  /** The cut in progress (its kind, its clock, its block), or null. */
+  cut: { kind: CutKind; t: number; to: Vector3 } | null = null;
+  /** Cuts he has started (the probes' count) and the last one's kind. */
+  cutsStarted = 0; lastCut: CutKind | null = null;
+  private cutCool = CUT_SETTLE_SEC; private gng = false; private spotIdx = -1;
+  /** He has just passed it: the give-and-go cut, now (read on his next decide). */
+  giveAndGo(): void { this.gng = true; }
 
   decide(dt: number, self: Vector3, ball: Vector3, hoop: Vector3, allies: Vector3[] = [], foes: Vector3[] = []): Intent {
     const lane = new Vector3(Math.sin(this.slotAngle), 0, Math.cos(this.slotAngle));
-    const spot = hoop.add(lane.scale(this.holdRadius));
+    let spot = hoop.add(lane.scale(this.holdRadius));
+    if (teamSpacingOn() && this.spaces) {   // lane/game-ai-teams: the spot with the most room from the ball and my team-mates (the drift and the lift)
+      const mates = allies.filter((a) => distXZ(a, self) > 1e-3 && distXZ(a, ball) > 0.6);
+      this.spotIdx = pickSpot(self, ball, mates, hoop, this.spotIdx);
+      const s = spotAt(hoop, this.spotIdx, teamSpaceRadiusM()); spot = new Vector3(s.x, 0, s.z);
+    }
     // a loose ball beats the crash lane: the lane is a guess about where it will land, the ball is where it IS
     if (this.chaseTarget) {
       this.job = 'chase'; this.objective = this.chaseTarget; this.screened = null;
@@ -1139,9 +1157,37 @@ export class TeammateBrain implements AIBehavior {
       this.job = 'space'; this.screened = null;
     }
 
+    // lane/game-ai-teams: THE CUTS (hoops/offballTeamwork) — the backdoor on a man up in the passing lane, the basket cut on a man who has
+    // left him, the give-and-go after his pass; to the block with the most room, then back to spacing
+    this.cutCool = Math.max(0, this.cutCool - dt);
+    if (teamCutsOn()) {
+      if (this.cut) {
+        this.cut.t += dt;
+        if (this.cut.t >= CUT_MAX_SEC || distXZ(self, this.cut.to) < CUT_ARRIVE_M) { this.cut = null; this.cutCool = CUT_COOLDOWN_SEC; }
+        else {
+          this.job = 'cut'; this.objective = ball; this.screened = null;
+          const to = this.cut.to.subtract(self); to.y = 0; to.addInPlace(separation(self, allies, 1.4).scale(0.6));
+          return steer(to, true, 0.3);
+        }
+      } else if (this.cutCool <= 0 || this.gng) {
+        const man = foes.reduce<Vector3 | null>((b, f) => !b || distXZ(f, self) < distXZ(b, self) ? f : b, null);
+        const kind = cutRead(self, man, ball, hoop, this.cutLevel, this.gng);
+        this.gng = false;
+        if (kind) {
+          const t = cutTarget(self, hoop, foes);
+          this.cut = { kind, t: 0, to: new Vector3(t.x, 0, t.z) }; this.cutsStarted++; this.lastCut = kind;
+          this.job = 'cut'; this.objective = ball; this.screened = null;
+          return steer(this.cut.to.subtract(self), true, 0.3);
+        }
+      }
+    } else { this.gng = false; this.cut = null; }
+
     // if the lane to the hoop is clear, cut hard
     const nearestFoe = foes.reduce<number>((m, f) => Math.min(m, Vector3.Distance(f, self)), 99);
-    const cutting = nearestFoe > 3.2 && Vector3.Distance(self, ball) < 8;
+    // lane/game-ai-teams: for a man on the spacing or the cut reads, this open-lane read is replaced by them (measured: on the spacing spots it
+    // flickered — 466 'cut' runs in 30 possessions, half of them 3 frames or fewer; even today it is an ~8-frame flicker, never a cut)
+    const replaced = (teamCutsOn() && this.cutLevel > 0) || (teamSpacingOn() && this.spaces);   // (their ROOKIE men use neither: as before)
+    const cutting = !replaced && nearestFoe > 3.2 && Vector3.Distance(self, ball) < 8;
     this.job = cutting ? 'cut' : 'space';
     this.objective = cutting ? hoop : ball; this.screened = null;
 
