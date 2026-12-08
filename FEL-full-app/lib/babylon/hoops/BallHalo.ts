@@ -18,7 +18,8 @@ export interface BallHalosHandle {
   dispose(): void;
 }
 
-export function mountBallHalos(scene: Scene, hex = '#ffd23f'): BallHalosHandle {
+/** `size` (lane/fx-phone): the disc's width, m; absent = HALO_SIZE, as before. */
+export function mountBallHalos(scene: Scene, hex = '#ffd23f', size = HALO_SIZE): BallHalosHandle {
   const mat = new StandardMaterial('hoops_halo_m', scene);
   mat.disableLighting = true; mat.diffuseColor = unlitDiffuse(); mat.specularColor = Color3.Black(); mat.emissiveColor = Color3.FromHexString(hex);
   mat.alphaMode = Engine.ALPHA_ADD; mat.disableDepthWrite = true; mat.alpha = 0.8; mat.backFaceCulling = false;
@@ -41,7 +42,7 @@ export function mountBallHalos(scene: Scene, hex = '#ffd23f'): BallHalosHandle {
       let d = discs.get(mesh);
       if (!d) {
         if (!on) return;
-        d = MeshBuilder.CreatePlane('hoops_halo', { size: HALO_SIZE }, scene);
+        d = MeshBuilder.CreatePlane('hoops_halo', { size }, scene);
         d.billboardMode = Mesh.BILLBOARDMODE_ALL; d.material = mat; d.isPickable = false; d.receiveShadows = false; d.parent = mesh;
         discs.set(mesh, d);
       }
