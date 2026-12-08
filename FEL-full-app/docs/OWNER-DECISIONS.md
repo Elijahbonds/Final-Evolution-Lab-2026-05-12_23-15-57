@@ -1565,3 +1565,33 @@ Defaults taken by lane/players-cc0 (reversible, flagged):
 Not done here (the art agent's, or the next pass): the head at ≥ 12k triangles and the body at 35–45k (no subdivision: the code-built
 clothes, the brows and the kit packs are fitted to today's triangles), face maps (ORM, thickness, cavity), new hair cards and low shells,
 textured jerseys and shorts with baked folds, `art.clothSway` re-test.
+
+## owner 2026-12-07: "Shots fit the moment" (lane/game-shots)
+
+The owner's pick for closing the gap to a console basketball game: **"Shots fit the moment. The game picks the right shot for the
+situation: floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up. How closely you're guarded really changes the odds.
+Moves chain into each other smoothly instead of snapping between clips."** A feel benchmark only: no named move, UI or data of any game.
+Numbers, runs and pictures: `docs/FEEL-PANEL.md` "game-shots"; the clips still missing: `docs/ART-BRIEF-ANIM-SHOTS.md`.
+
+Built, every part behind a new knob (group "Hoops · shots"; 0 = the game before):
+- **The pick, 1v1** (`hoops.shotSelectOn` **1**): the runner (driving, still attacking, a body ahead, 3.4–4.6 m), the face-up fade (him on
+  your chest, the stick pulled back), the step-back and the pull-up named and priced, the layups by approach angle (the finger roll down
+  the middle, the baseline layup on the outside hand, the euro off the wing with him in your path), floaters and layups on the hand away
+  from him, the dunk by run-up (a short gather: the two-hand flush; a long run: the tomahawk).
+- **The odds, 1v1, both sides of the ball** (`hoops.shotOddsOn` **1**): on a jump shot a man beside or behind you contests less than one in
+  front (`hoops.contestBehindK` 0.4); a contested jump shot's green narrows a little more (`hoops.contestBiteJump` 0.3); a harder shot of
+  its kind has a narrower green. The open green, its centre and timing, the free finish and every tuned number are unchanged.
+- **The chain** (`hoops.shotEntryMatch` **0**): built and measured; no gain with today's clips (−3 %, inside the noise), so it ships off
+  and waits for the foot-order clips in the art brief.
+- **3v3**: the pick and the odds wired behind their own switches (`hoops.shotSelect3v3`, `hoops.shotOdds3v3`), **shipped 0**, not measured.
+
+Decisions taken on the standing rule (reversible, flagged):
+- **No tuned number changed.** Every number in the group is new (flagged in the commits).
+- `assumption:` "the green window is tuned, so don't move it" = the open green's width, its centre and the meter's timing; the brief's
+  "contest really matters" is carried by NEW narrowing under contest and by shot difficulty, which is what moves.
+- `assumption:` the fun band for PRO is **0.80–1.00 points per possession** on the rig. After: 0.95 (the rig bot, 55 possessions; 0.78
+  before) and 0.83 (a person-like hand, 24; 0.67 before). The rise is the beaten man no longer contesting a jump shot from behind; the
+  lever is `hoops.contestBehindK`.
+- A finish keeps a trailing man's full contest (ai-defender's chase-down stays worth what it was): the side read is for jump shots only.
+- The rig's own bot cannot feel a narrower green (its error scales with the green it sees): `BOT_HAND_MS` and `BOT_KEEP_STICK` were
+  added to the hoops-gap rig (additive; the default bot is unchanged).

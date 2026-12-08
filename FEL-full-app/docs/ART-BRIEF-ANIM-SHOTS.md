@@ -53,7 +53,25 @@ used, copied or described. The commercial sim is a feel benchmark, nothing more.
 
 ## 2. What the entry match measured (why the start poses matter)
 
-FILLED IN BELOW (§4) from the rig: the pose error between the body as it is at the squeeze and each clip's best entry frame, by clip.
+Measured on the 1v1 rig (`scripts/probes/game-shots/shots-ext.mjs`, the entry match's log): the weighted mean angle between the body
+as it is at the squeeze (spine, neck, arms, both legs) and each clip's FIRST frame, and the best frame of its first 30 %:
+
+| Clip | Pose gap at the first frame | Best in the first 30 % |
+|---|---|---|
+| `bball_layup_reverse_left` | 54° | the first frame |
+| `bball_layup_gather` | 50° | the first frame |
+| `bball_finger_roll` | 37–55° | the first frame |
+| `bball_floater` / `_left` | 29–58° | the first frame |
+| `bball_hop_step` | 43° | the first frame |
+| `bball_euro_step` / `_left` | 30–40° | the first frame |
+| `bball_hook_left` | 43–59° | the first frame |
+| `bball_fadeaway` | 23–26° | the first frame |
+| `bball_stepback_gather` | 26–31° | 7–15 % in: 15–24° |
+
+Every one of them opens from a square stance, so a body arriving mid-stride on the other foot is 30–60° away and nothing later in the
+clip is nearer: the entry match (built, `hoops.shotEntryMatch`) has nothing to choose between and ships off. **The single most useful
+delivery for "moves chain instead of snapping" is A7 (each gather in both foot orders) and the `rl` / `lr` start poses in the rules
+above**; with them the match picks the twin whose first frame is the stride the body is on.
 
 ---
 
