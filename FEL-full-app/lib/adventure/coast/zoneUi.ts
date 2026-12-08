@@ -18,6 +18,12 @@ export interface ZoneUiState {
   questNote: QuestNote | null;
 }
 
+/** Should the page start showing this note now? Only while the zone is playing (the note renders only then), and once per note
+ *  (`shownAt`: the `at` of the last note shown), so a pause and resume does not bring an old note back. */
+export function noteDue<T extends { at: number }>(note: T | null, playing: boolean, shownAt: number): note is T {
+  return !!note && playing && note.at !== shownAt;
+}
+
 const EMPTY: ZoneUiState = { spot: null, log: [], sighting: null, quests: [], questNote: null };
 
 class ZoneUi {

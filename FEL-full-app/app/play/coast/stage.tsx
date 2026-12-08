@@ -11,7 +11,7 @@ import { BookOpen, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { zoneUi } from '@/lib/adventure/coast/zoneUi';
+import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
@@ -35,12 +35,17 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const [logOpen, setLogOpen] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
   const [questNote, setQuestNote] = useState<typeof ui.questNote>(null);
+  // The note's clock starts when the screen can show it (it renders only while playing), once per note. The beach net's quest
+  // finishes in the zone's LOAD (the arrival back from the game), so a clock started then could run out before play began.
+  const questShownAt = useRef(0);
   useEffect(() => {
-    if (!ui.questNote) return;
-    setQuestNote(ui.questNote);
+    const n = ui.questNote;
+    if (!noteDue(n, phase === 'playing', questShownAt.current)) return;
+    questShownAt.current = n.at;
+    setQuestNote(n);
     const t = setTimeout(() => setQuestNote(null), NOTE_MS);
-    return () => clearTimeout(t);
-  }, [ui.questNote]);
+    return () => { clearTimeout(t); setQuestNote(null); };
+  }, [ui.questNote, phase]);
   const [note, setNote] = useState<typeof ui.sighting>(null);
   useEffect(() => {
     if (!ui.sighting) return;

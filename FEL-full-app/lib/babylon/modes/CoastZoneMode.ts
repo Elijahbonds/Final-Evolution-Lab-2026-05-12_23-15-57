@@ -62,6 +62,8 @@ import { COAST_OCEAN_SURFACE } from '@/lib/adventure/coast/shoreFoam';
 import { oceanLightFor } from '../visual/OceanSurface';
 import { MOODS } from '../scene/moods';
 import { mountZoneHaze } from '@/lib/adventure/zoneHaze';
+// open-world pass phase 1: whose teardown is it (Venice's fix for PR #635's race, which this file still had)
+import { SceneScoped } from '@/lib/adventure/venice/hubLifecycle';
 
 export const COAST_MODE_ID = 'coast_zone';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -70,6 +72,9 @@ const STICK_LATCH = 0.15;
 const SPOT_EVERY = 0.1;
 
 interface St {
+  /** The scene this state was built on, and whether it has been closed (closeZone). */
+  scene: Scene;
+  disposed: boolean;
   host: AdventureHost;
   mapper: InputMapper;
   view: ZoneView;
@@ -131,8 +136,9 @@ class FrameCosts {
   }
 }
 
-const states = new WeakMap<object, St>();
-const live = new Set<St>();
+/** Each zone's state belongs to the scene that made it and closes with that scene; the page's globals (zoneUi, the probe seam,
+ *  the probe's driver) belong to the newest load (lib/adventure/venice/hubLifecycle). */
+const zones = new SceneScoped<St>();
 const TMP_FWD = new Vector3(), TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3();
 
 /** What the phone rig (scripts/probes/coast-islands) reads: where the player is and what the streamer is drawing. */
@@ -178,10 +184,27 @@ export function zoneMoveOnly(inp: MoveInput): MoveInput {
 let driveTo: { x: number; z: number } | null = null;
 export function coastProbeDrive(t: { x: number; z: number } | null): void { driveTo = t && devOrAgentHooks() ? { x: t.x, z: t.z } : null; }
 
+/**
+ * Close ONE scene's zone: its bodies, town and view. The page's card, log and quests, and the probe seam, are reset only when it
+ * was the current zone. (Before: dispose() closed every live zone and reset the page, so a slow first load torn down after a
+ * second had started — a quick back-and-forth, React's double mount — closed the newer scene's player, partner, creatures and
+ * town, blanked its log and quests, and dropped its "take the quest" handler.) The harness stops the ambient bed on every
+ * teardown, so an older zone closing under a newer one asks for the newer one's sea again.
+ */
+function closeZone(scene: object): void {
+  const { state: S, wasCurrent, current } = zones.close(scene);
+  if (S && !S.disposed) {
+    S.disposed = true;
+    S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.town?.dispose();
+  }
+  if (wasCurrent) { zoneUi.reset(); probeState = null; driveTo = null; }
+  else if (current?.sound && !current.disposed) SoundKit.startAmbient('ocean');
+}
+
 /** The quests to the page, and the "!" over the townsfolk whose quest is on offer. */
 function publishQuests(S: St, note: { id: string; title: string; at: number } | null): void {
   const qs = S.questsOn ? readQuests(S.log.doc) : [];
-  zoneUi.setQuests(qs, note ?? zoneUi.getSnapshot().questNote);
+  if (zones.isCurrent(S.scene)) zoneUi.setQuests(qs, note ?? zoneUi.getSnapshot().questNote);
   const offers = new Set<string>();
   if (S.questsOn) for (const p of TOWNSFOLK) if (p.questId && qs.find((q) => q.id === p.questId)?.state === 0) offers.add(p.id);
   S.town?.setOffers(offers);
@@ -212,6 +235,7 @@ export const CoastZoneMode: ModeDefinition = {
 
   async load(ctx: ModeContext) {
     const scene = ctx.scene;
+    zones.begin(scene);   // the current zone from now: an older one closing later must not reset the page
     zoneUi.reset();
     // phase D: the town and the sports spots; a game opened from a spot comes back to it (`?spot=`, spotReturn.ts)
     const townOn = feel('coast.townOn', COAST_TOWN_ON) >= 0.5;
@@ -269,11 +293,16 @@ export const CoastZoneMode: ModeDefinition = {
 
     await breathe();
     const partner = pick.partner ? await mountPartnerBody(scene, host, pick.partner, COAST_MODE_ID) : null;
+    // torn down while it loaded: stop here, and touch nothing of the page's (a newer zone may own it)
+    if (scene.isDisposed) { partner?.dispose(); move.dispose(); view.dispose(); return; }
+    /** Is this load still the page's zone? Only then does it write the page's globals (no await follows this line). */
+    const current = zones.isCurrent(scene);
     const herd = feel('coast.creaturesOn', COAST_CREATURES_ON) >= 0.5 ? new CreatureHerd() : null;
     const creatures = herd ? new CreatureBodies(scene, herd) : null;
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
+      scene, disposed: false,
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
@@ -282,17 +311,17 @@ export const CoastZoneMode: ModeDefinition = {
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
     if (feel('coast.oceanBed', COAST_OCEAN_BED) >= 0.5) {
-      SoundKit.startAmbient('ocean');
+      if (current) SoundKit.startAmbient('ocean');
       S.sound = new CoastSoundscape((name, o) => { if (name === 'wave' || name === 'gull') playNature(name, o); else SoundKit.play(name, o); });
     }
-    zoneUi.setLog(log.entries(), null);
+    if (current) zoneUi.setLog(log.entries(), null);
     // back from a spot's game: it counts as played there (the beach net's quest)
     if (back) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
     S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm }) : null;
     S.spots = ALL_SPOTS.filter((x) => (x.kind === 'sport' ? sportsOn : x.kind === 'person' ? townOn && TOWNSFOLK.indexOf(x as (typeof TOWNSFOLK)[number]) < Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)) : true));
     S.questsOn = questsOn;
     if (questsOn) {
-      zoneUi.onTakeQuest((id) => { if (S.log.update((sv) => withQuestTaken(sv, id))) publishQuests(S, null); });
+      if (current) zoneUi.onTakeQuest((id) => { if (S.log.update((sv) => withQuestTaken(sv, id))) publishQuests(S, null); });
       checkQuests(S);
     }
     publishQuests(S, null);
@@ -302,7 +331,9 @@ export const CoastZoneMode: ModeDefinition = {
       zoneMoveOnly(out);
     });
     ctx.heroRef.current = body;   // the harness frames and checks the player by it (FrameGuard assertSpawned)
-    states.set(scene, S); live.add(S); probeState = S;
+    zones.open(scene, S);
+    scene.onDisposeObservable.addOnce(() => closeZone(scene));
+    if (current) probeState = S;
     placeBody(body, host.player);
     // the camera starts behind the player: on the dock looking out at Palm Key and the bridge, or, back from a game, at its spot
     const isl = ISLANDS[0], came = back ? sportSpotById(back) : undefined;
@@ -312,14 +343,14 @@ export const CoastZoneMode: ModeDefinition = {
   },
 
   onInput(ctx: ModeContext, e: FelInput) {
-    const S = states.get(ctx.scene);
+    const S = zones.get(ctx.scene);
     if (!S) return;
     if (e.t === 'stick') { const s = e.side === 'L' ? S.stickL : S.stickR; s.x = e.x; s.y = e.y; }
     S.mapper.onInput(e);
   },
 
   update(ctx: ModeContext, dt: number) {
-    const S = states.get(ctx.scene);
+    const S = zones.get(ctx.scene);
     if (!S) return;
     const h = S.host;
     const t0 = performance.now();
@@ -390,11 +421,8 @@ export const CoastZoneMode: ModeDefinition = {
   },
 
   dispose() {
-    // the harness disposes the scene; the per-scene state goes with its WeakMap entry. Live states are closed here.
-    zoneUi.reset();
-    for (const S of live) { S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.town?.dispose(); }
-    live.clear();
-    probeState = null;
-    driveTo = null;
+    // No arguments, and the harness disposes the run's scene right after: each zone closes with ITS scene (load:
+    // onDisposeObservable → closeZone). Here only a zone whose scene is already gone is closed.
+    for (const scene of zones.scenes()) if ((scene as { isDisposed?: boolean }).isDisposed) closeZone(scene);
   },
 };

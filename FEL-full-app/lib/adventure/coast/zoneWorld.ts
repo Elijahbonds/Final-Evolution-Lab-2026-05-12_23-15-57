@@ -15,7 +15,7 @@
 
 import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
 import type { Vec3 } from '@/lib/babylon/adventure/contracts';
-import { arrivalSpawn, surfaceY, walkable, ZONE_MAX_X, ZONE_MAX_Z, ZONE_MIN_X, ZONE_MIN_Z } from './zoneLayout';
+import { arrivalSpawn, inZoneAt, SEA_Y, surfaceY, WADE_DEPTH, walkable, ZONE_MAX_X, ZONE_MAX_Z, ZONE_MIN_X, ZONE_MIN_Z } from './zoneLayout';
 import { buildingTopAt } from './zoneTown';
 
 /** The wall deep water and the zone's edge answer with (m): above any deck or shallow by more than the sim's step-up. */
@@ -28,9 +28,14 @@ export interface CoastWorld { source: WorldSource; spawn: { pos: Vec3; yaw: numb
 
 /** The ground the sim stands on. With the town (phase D), a building's top stands where it is: a wall to walk into. */
 export function coastGroundY(x: number, z: number, town = true): number {
-  if (!walkable(x, z)) return DEEP_WALL_Y;
+  const s = surfaceY(x, z);
+  // Not standable (deep water, or outside the zone): a wall above the sim's step FROM WHERE YOU STAND BESIDE IT. Deep water's
+  // surface is below −WADE_DEPTH, so its wall is DEEP_WALL_Y as before. Outside the zone on the mainland's high ground (the
+  // grass is about 3.4 m at the east edge) a flat DEEP_WALL_Y was 1.4 m BELOW the runner: a drop the sim walks off, held only
+  // by WaterEdge pulling the body back every frame (open-world pass phase 1).
+  if (!inZoneAt(x, z) || s < SEA_Y - WADE_DEPTH) return Math.max(DEEP_WALL_Y, s + DEEP_WALL_Y);
   const b = town ? buildingTopAt(x, z) : null;
-  return b === null ? surfaceY(x, z) : Math.max(b, surfaceY(x, z));
+  return b === null ? s : Math.max(b, s);
 }
 
 export function buildCoastWorld(o: { town?: boolean; spawn?: { pos: Vec3; yaw: number } | null } = {}): CoastWorld {
