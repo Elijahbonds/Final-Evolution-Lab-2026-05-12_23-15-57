@@ -108,6 +108,7 @@ import * as BIGPLAY from '@/lib/babylon/core/bigPlay';   // lane/cam-impact
 import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/cam-impact
 import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // lane/padright
+import * as POLISH from '@/lib/babylon/anim/animPolish';   // lane/anim-polish
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 
 function tsFiles(dir: string): string[] {
@@ -579,9 +580,28 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.retreatScreenRead')).toBe(1);   // the first switch unchanged: 1 (the pad switch above carries it to every device)
   });
 
+  it('lane/anim-polish: the animation polish ships ON (owner 2026-12-07, "Animation polish"), each switch 0 = the drawn pose as before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('anim.polishFootLock')).toBe(POLISH.POLISH_FOOT_LOCK); expect(POLISH.POLISH_FOOT_LOCK).toBe(1);
+    expect(def('anim.polishLook')).toBe(POLISH.POLISH_LOOK); expect(POLISH.POLISH_LOOK).toBe(1);
+    expect(def('anim.polishHandBall')).toBe(POLISH.POLISH_HAND_BALL); expect(POLISH.POLISH_HAND_BALL).toBe(1);
+    expect(def('anim.polishPhone')).toBe(POLISH.POLISH_PHONE);
+    expect(def('anim.polishLockDriftM')).toBe(POLISH.LOCK_DRIFT_M); expect(def('anim.polishCatchSec')).toBe(POLISH.CATCH_SEC);
+    expect(def('anim.polishLookYawDeg')).toBe(POLISH.LOOK_YAW_MAX_DEG); expect(def('anim.polishLookSec')).toBe(POLISH.LOOK_TAU_SEC);
+    expect(def('anim.polishHandReachM')).toBe(POLISH.HAND_REACH_M);
+    expect(def('anim.polishBlend')).toBe(POLISH.POLISH_BLEND); expect(POLISH.POLISH_BLEND).toBe(1); expect(def('anim.polishBlendDegS')).toBe(POLISH.SNAP_EASE_DEG_S);
+    for (const k of FEEL_KNOBS.filter((x) => x.id.startsWith('anim.polish'))) expect(k.group).toBe('Anim · polish');
+  });
+
   it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);
+  });
+
+  it('lane/fx-phone: 3-Point on a phone held to the net splash ships ON (owner card 2026-12-05, "Hold 18"), 0 = today\'s phone look', () => {
+    const k = FEEL_KNOB_BY_ID.get('perf.threePointPhoneFxCap')!;
+    expect(k.def).toBe(1); expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+    expect(readFileSync('lib/babylon/modes/ThreePointMode.ts', 'utf8')).toMatch(/export const THREE_POINT_PHONE_FX_CAP = 1;/);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

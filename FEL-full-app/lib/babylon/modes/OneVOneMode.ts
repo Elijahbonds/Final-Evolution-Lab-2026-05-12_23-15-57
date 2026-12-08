@@ -211,6 +211,7 @@ import { LocoAccent, accentState } from '../anim/locoAccent';   // hoops-dip mov
 import { HandlerRest } from './handlerRest';   // lane/h3-handler (#312 port): the eyes on the defender, the protect's turn / sink / guard
 import { JumperRise } from '../core/JumperHop';   // lane/h3-handler (#314 port): the jump shot's hop timed to the release, the hang
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
+import { mountAnimPolish, type AnimPolishHandle } from '../anim/animPolish';   // lane/anim-polish (owner 2026-12-07)
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
 import { AiMover, AI_SPRINT_X } from '../core/AiMovement';
 import { aiDefenderTier, aiRecoverOn, aiRecoverBurstX, aiRecoverLeadSec, aiCutoffLeadSec, aiBlockLeanM, aiChaseJumpOn, aiChaseMinLeadSec, aiHabitReadOn, chaseJumpAtSec, HabitBook, habitKey, readsHabit, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival who defends
@@ -708,6 +709,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   let foeBrain: DefenderBrain | null = null;     // O2/O3: the rival's brain (his job / box-out readouts)
   const handChecks = new HandCheckPlay<SpawnedCharacter>();   // lane/hoops-round2 HOP-04: his hand on me, mine on him
   let contactPoses: { dispose(): void } | null = null;         // lane/hoops-round2 HOP-04: the contact poses' layer (mounted last)
+  let mePolish: AnimPolishHandle | null = null, foePolish: AnimPolishHandle | null = null;   // lane/anim-polish: the drawn pose's last word (anim/animPolish)
   let foeLens: ReactiveDefender | null = null;   // lane/hoops-round2 HOP-02: that brain, perceiving me and the ball reactMs late
   let lastFoeJob = '';
   // lane/ai-defender: the recovery path he is on (for the log), and the player's moves the habit read looks back over (the game long)
@@ -1289,6 +1291,9 @@ export const OneVOneMode: ModeDefinition = (() => {
       // HOOPS MOTION phase 4b (U21): a handle move's contact hands are the carry's reach over the clip's own keys — the drag skips them
       { const mc = meCarry, fc = foeCarry; meLayers.setContactHands(() => mc?.move?.contactRig ?? []); foeLayers.setContactHands(() => fc?.move?.contactRig ?? []); }
       for (const b of [me, foe]) { DrawnFacing.for(ctx.scene, b.root); FootGlide.for(ctx.scene, b.skeleton, b.root); }   // hoops-dip movement pass: no one-frame facing snap is DRAWN (core/DrawnFacing: the game keeps the movement's); no foot skates over the floor (anim/footGlide; last on the pass)
+      mePolish?.dispose(); foePolish?.dispose();   // lane/anim-polish: the last word on each body's drawn pose (anim/animPolish: planted feet, the head on the man / the loose ball, the hands on the ball; drawn only, put back after the draw)
+      mePolish = mountAnimPolish({ scene: ctx.scene, skeleton: me.skeleton, root: me.root, ball, tag: 'me', role: () => (possession === 'mine' ? 'carrier' : 'defender'), man: () => foe.root.position, ballLoose: () => loose || arc.active, onBall: () => possession === 'mine' && !arc.active, dribbleHand: () => (meCarry?.active ? (meCarry.crossing ? 'both' : meCarry.handBone) : null) });
+      foePolish = mountAnimPolish({ scene: ctx.scene, skeleton: foe.skeleton, root: foe.root, ball, tag: 'foe', role: () => (possession === 'mine' ? 'defender' : 'carrier'), man: () => me.root.position, ballLoose: () => loose || arc.active, onBall: () => possession !== 'mine' && !arc.active, dribbleHand: () => (foeCarry?.active ? (foeCarry.crossing ? 'both' : foeCarry.handBone) : null) });
       shotMeter = new ShotMeter();
       ftLine?.dispose(); ftLine = new FreeThrowLine({ scene: ctx.scene, ball, rim: RIM, rimFloor: RIM_FLOOR, out: BOARD_NORMAL, tag: '1V1', meter3d: () => meter3d,   // hoops-shot-content
         shooter: () => ftBody(me, meAnimTree, meCarry), others: () => [ftBody(foe, foeAnimTree, foeCarry)], held: () => meSlot.intent.actionHeld > 0.02,
@@ -2676,6 +2681,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       mePosture?.dispose(); foePosture?.dispose(); mePosture = null; foePosture = null;   // BIOMECH-HOOPS-WAVE1
       meCarry?.dispose(); foeCarry?.dispose(); meCarry = null; foeCarry = null;
       contactPoses?.dispose(); contactPoses = null;   // lane/hoops-round2 HOP-04
+      mePolish?.dispose(); foePolish?.dispose(); mePolish = foePolish = null;   // lane/anim-polish
       meReach?.dispose(); foeReach?.dispose(); meReach = null; foeReach = null;
       meLayers?.dispose(); foeLayers?.dispose(); meLayers = null; foeLayers = null;   // HOOPS MOTION phase 3c
       contact?.dispose(); contact = null;

@@ -2898,6 +2898,98 @@ Re-run: `N=50000 KINDS=zone FLICKS=30,45,60 CONF=1 ANGS=8,10,12 SLICES=old|equal
 `gate-run.sh 890 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/flick-slices/flick-devices.mjs
 TAG=x QS=dummy=1 VIEW=195x422 FS_DEVICES=touch,pad,key"` (FS_FULL=1: every centre and ±22 / ±23.5 / ±25.5° round every axis; the rig
 draws about two frames a second, so the default is the six angles that tell).
+
+## anim-polish, 2026-12-08 (owner 2026-12-07, the hoops players' top fix "Animation polish": "Feet stay planted (no sliding), head and eyes follow the ball, hands lock onto the ball, smoother blends between moves, jersey and hair bounce"; group "Anim · polish")
+
+One new layer, `lib/babylon/anim/animPolish.ts`, mounted last on every hoops body (1v1 both bodies, 3v3 all six, the Dunk's dunker,
+3-Point's shooter; the kit hero and the Forge rivals: the shared 22-bone rig, GATE 0 in `animPolish.rig.test.ts`). **Drawn only**: it writes
+just before the camera draws and, right after the draw, puts back every rotation it wrote AND every cached world matrix under them, so
+nothing the game reads between frames (a hand at a release, a foot, the ball) is touched. It never moves the ball and never touches an
+arm the ball hangs from. Every knob at 0 = the drawn pose as before, to the bit (measured: base vs knobs 0, bones included).
+
+| Knob | Default | 0 = | What it does |
+|---|---|---|---|
+| `anim.polishFootLock` | **1** | the feet as before | A foot two frames on the floor (within 3 cm of its standing height, not rising, not swinging forward) is locked where it touched down (two-bone leg IK, the knee in its own plane, the foot's turn kept) until the clip lifts it, carries it `anim.polishLockDriftM` 0.16 m away or out of the leg's reach; then it catches up IN THE AIR over `anim.polishCatchSec` 0.12 s (it leaves the floor first, lifted up to 7 cm, then comes down where the clip has it). A still body's feet stay footGlide's. |
+| `anim.polishLook` | **1** | as before | A defender's head turns the rest of the way to the chest of the man he guards (1v1: the man; 3v3: the defender nearest the ball carrier), every head to the ball once it is loose or in flight; capped at `anim.polishLookYawDeg` 75° off the chest and 40° up / down, critically damped over `anim.polishLookSec` 0.1 s; the eyes (art-p1's eye meshes) are handed the same point. The man with the ball keeps the posture layer's own read (HoopsLook: the defender, the rim). |
+| `anim.polishHandBall` | **1** | as before | The dribble hand's palm meets the ball at the top of the bounce; while one hand holds it the free hand goes onto its side (gather, set, layup, a catch); a 3v3 pass's receiver reaches for it. Within `anim.polishHandReachM` 0.2 m of the palm, eased in 0.06 s / out 0.1 s, the wrist's pull moving at most 3 cm a frame. |
+| `anim.polishBlend` | **1** | as before | An upper-body bone (spine, neck, head, arms) that jumps in one frame (≥ 600 °/s and ≥ 3.5× its own pace over the last 6 frames: the rig's pop test) turns there at `anim.polishBlendDegS` 720 °/s instead; a bone moving fast at its own pace is left alone. The legs are the foot layers'. |
+| `anim.polishPhone` | 3 | nothing on a phone | What a phone runs: 1 the feet, 2 + the hands, 3 + the head and the snap easing. The eye meshes never get the look's point on a phone. |
+
+Every number above is new (flagged). No tuned number changed: no speed, timer, window, clip rate, hitbox or contact.
+
+### Measured on the 1v1 rig (hoops-gap `drive.mjs`, `ext` scenario `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO)
+
+The same scripted inputs on the same frames, every polish knob at 0 ("before") and the shipped defaults ("after"), the shipped build on
+release `cb116b2b`, read by `scripts/probes/anim-polish/analyze.mjs`. STANCE SLIDE = the lower foot within 3 cm of the floor (footGlide's
+own stance read), its travel, cm/s; PALM GAP = the palm (wrist + 8 cm along the forearm) to the ball's surface at the top of each dribble,
+cm (negative = into the ball); HEAD = the head's forward (as drawn) off the direction to the guarded man's chest, deg, p50; POPS = the
+rig's pop test (severe ≥ 3000 °/s in brackets). (This pair started a hair apart, the hero's ball 0.4 mm on frame 1: the rig's start-state
+noise below; each segment resets the bodies, so the segments line up.)
+
+| Segment | Hero stance slide | Rival stance slide | Dribble-top palm gap | Hero head off his man | Rival head off his man | Pops hero |
+|---|---|---|---|---|---|---|
+| jog | 48.0 → **29.9** | 77.8 → 53.6 | 3.0 → **0.1** | — | 15.9 → **6.9** | 4 → 3 |
+| stop from a jog | 7.7 → 7.7 | 70.6 → 57.3 | 4.2 → **−0.1** | — | 15.7 → 8.1 | 2 → 2 |
+| sprint | 159.7 → 142.5 | 96.8 → 65.2 | 2.6 → **0.2** | — | 14.3 → 9.6 | 15 → 12 |
+| stop from a sprint | 19.0 → 15.9 | 33.7 → 20.4 | 4.2 → 0.2 | — | 13.2 → 7.1 | 1 → 0 |
+| cut | 59.3 → **35.0** | 74.5 → **41.8** | 3.4 → 0.4 | — | 25.7 → 11.8 | 13 → 11 |
+| crossover from a jog | 89.7 → 62.0 | 69.4 → **29.4** | 4.7 → **0.0** | — | 48.6 → **15.9** | 12 → 15 |
+| crossover standing | 26.5 → 24.1 | 63.0 → 52.3 | 1.8 → 0.6 | — | 46.9 → 17.7 | 0 → 2 |
+| jumper | 17.8 → 17.8 | 44.0 → 31.9 | — | — | 25.7 → 7.5 | 2 → 2 |
+| layup / dunk drive | 51.8 → 51.8 | 13.0 → 11.8 | 4.5 → 0.7 | 17.1 → 13.1 | 60.5 → **17.1** | 22 (5) → 10 (2) |
+| defence, standing | 26.1 → 26.1 | 51.7 → **23.6** | — | 34.2 → **15.4** | — | 0 → 0 |
+| defence, slide | 62.8 → 41.5 | 61.0 → 35.2 | — | 6.7 → 3.2 | — | 9 → 5 |
+| defence, backpedal | 42.2 → **10.8** | 43.6 → 17.6 | — | 10.8 → 4.7 | — | 1 → 2 |
+| **whole run** | | | | | | **101 (5) → 76 (3)**; rival 70 (4) → 69 (2) |
+
+- A same-start pair on the lane's previous build (the snap easing on EVERY bone, legs included) read pops 87 (1) → 40 (0) hero and
+  69 (5) → 38 (0) rival, but its cut went the wrong way (stance slide 66 → 102): easing the legs eased the fast leg turns footGlide makes
+  when it lifts a skimming foot, and drew the skim up to 1.6 cm lower. **The shipped build keeps the easing off the legs**: the cut is
+  59 → 35 above, and the leg pops stay the foot layers' own. The foot bench (`scripts/probes/anim-polish/foot-bench.mts`, 4.5 m/s, a 70°
+  cut, the feet alone): stance slide run 25 → 4, cut 21.7 → 10, stop 22.8 → 11 cm/s, no new leg pops, max leg speed unchanged.
+- **The sprint is not fixed — a finding.** At a full sprint the dribble-run clip's stride is slower than the body's pace: both feet spend
+  most of a stride low and gliding (footGlide lifts them about 6 cm so they skim rather than scrape), so there is no stance long enough to
+  plant. A planted sprint needs a faster stride (the clip's rate), and the dribble is stride-locked to it: that moves the ball. Not done
+  under this lane's "only bone poses may change"; recommended next, with the owner's OK.
+- **Hands at a held ball**: the free hand goes onto the ball whenever the clip brings it within 20 cm (the gather, the set). Through the
+  layup's two-hand frames the clip's guide hand stays about 24 cm off the ball (measured), outside the reach, so nothing changes there: a
+  finding for a wider `anim.polishHandReachM` (the owner's feel call) or the clip's guide hand.
+- **Pops**: the shipped build 101 (5) → 76 (3) hero, 70 (4) → 69 (2) rival; most of the drop is the snap easing's, on the arms. An earlier build of the lane, before the hand's pull was rate-limited and shaped
+  (`HandIK.shapeReach`), drew new severe arm pops where the dribble hand let go of a fast protect bounce: that is why the pull moves at
+  most 3 cm a frame now.
+- **Cost**: the layer's wall time on the rig (SwiftShader, the shared box, both bodies): 0.32 ms a frame mean, 0.4 p95 (one ~25 ms frame,
+  the first: the bind-frame build, once). A phone is ~3–4× slower: about 1 ms a frame for 1v1's two bodies. No draw call, mesh,
+  texture or particle is added: every `mobileBudget.json` hoops row is untouched (the budget counts those, not CPU). `anim.polishPhone` 1
+  or 2 is there if a phone's 3v3 needs it.
+
+### Parity: only the drawn bones change
+
+`scripts/probes/anim-polish/parity.mjs` compares two runs frame for frame: every body's root (x y z, facing) and the ball; the game's
+random draws inside each frame; the game log (the announcer's and the crowd voices' word picks left out: they come from wall-timed audio
+decodes); the hero's tree state and held clip; every playing clip and its weight; the possessions.
+
+- **Base (release, no layer) vs knobs 0**: seeds 7, 11, 17 — identical on every frame, **the drawn bones too**.
+- **Knobs 0 / base vs knobs on**: seeds 7, 11, 13, 17, 23 and the polish scenario (2,375 frames) — roots, ball, random draws, log, states,
+  clips and possessions identical on every frame; only the drawn bones differ. Seed 7 re-run on the shipped build against release
+  `cb116b2b`: identical. Seed 13's draws made OUTSIDE a frame (an audio decode)
+  landed a frame apart and totalled the same.
+- **A rig finding**: the rig is not fully deterministic today. The same build, seed and config starts in one of a few poses at the go
+  (the hero's ball 0.81969 / 0.81684 / 0.81286 m up on frame 1 for seed 7), and runs that start apart play different games.
+  `parity.mjs` refuses such a pair (NOT COMPARABLE). Seed 17's first base and polish runs started apart twice; a third pair on the shipped build started together: base = knobs 0
+  (bones too) and knobs 0 vs on identical in every game read, 1,184 frames.
+- Found and fixed on the way (both would have changed the game): the layer forced the root's world matrix after the physics had moved it,
+  which drew the held ball 2.9 mm off and diverged the game at frame 666; and a hand still easing out of a reach kept pulling the hand
+  that had just caught the ball (5 cm for a frame). The layer now never forces a world matrix it does not write and puts back every cache
+  it touched, and lets go of an arm the instant the ball hangs from it (`animPolish.rig.test.ts` pins both).
+- Input latency: the layer reads no input and runs inside the draw; the 1-frame response is the game's and is unchanged.
+
+### Not done here
+- **Jersey and hair bounce**: the shared 22-bone rig has no hair or cloth bones, and the kit's jersey and hair are skinned to the spine and
+  the head, so a spring has nothing to move short of a vertex shader on players-cc0's garments (their files). Left for after players-cc0
+  lands; a hair / jersey bone or two in their new GLBs would let this layer spring them.
+- 3v3, Dunk and 3-Point mount the layer (one line each) but were not re-measured on a rig in this pass (the unit and rig tests cover the
+  mechanism; 1v1 is the parity proof the brief asked for).
+
 ## env-world1, 2026-12-05/07 (owner 2026-12-05: "The models and the environments still need big updates", worlds first: Story World 1; group "Art · Stonerise")
 
 World 1 is **Stonerise** (the owner's name): Chapter 1's traversal world, five stone decks over voids from the first gate (z −600) to the
@@ -3024,6 +3116,86 @@ the props and the locals are desktop and TV only. (The row's recorded 66 sideway
 lane's page in every round; the row is not edited.)
 
 Evidence (left = before, right = after, the same frozen frame): the lane's scratchpad `env-venice/evidence/`.
+
+
+## fx-phone, 2026-12-05/07 (owner card 21:00 UTC: "Hold 18: trim hot-hand and money-ball effects on phones", and "1v1 and 3v3: raise to fit the splash, after a longer count")
+
+Group "Hoops · phone budget". **`perf.threePointPhoneFxCap`** (new, ships **1**; 0 = today's phone look). Phone tier only: on desktop and
+TV the knob is never read and nothing new is built.
+
+**What a phone shows now in 3-Point** (the net splash, 18 particles, is the only particle effect left; everything else is light or a mesh):
+
+| Moment | Before (phone) | After (phone, knob 1) |
+|---|---|---|
+| Any make | net splash 18 | net splash 18 (unchanged) |
+| Hot hand (4+ makes in a row) | ball trail (≈ 23) on the flight | the flight's ball glows (its leather's emissive, `HOT_GLOW_HEX` #ff7a1a × `HOT_GLOW_K` 0.6) inside a flame-orange halo (`HOT_HALO_HEX` #ff8f3d, `HOT_HALO_SIZE` 1.3 m; the money halo is 0.95 m) |
+| Money ball / perfect make | + the mode's sparks 20 + the rim's sparks 26–32 + the trail's white flash | gold ball, gold halo, gold screen flash, ring of light and its echo, net flare (all as before), no sparks |
+| Rim on fire | ring of flame particles (up to 25 on a phone) and embers one make short (≈ 5) | a crown of flame on the iron: one additive sleeve painted with the flame particles' own teardrop, 9 tongues round, 0.5 m tall on fire and 0.2 m one make short, strength 0.85 / 0.45, orange (emissive 1.4 / 0.7 / 0.2, the teardrop as its shape), flickering ±15 % and turning 0.8 rad/s (still under reduced motion) — `hoopsLook.PHONE_FLAME_CROWN` |
+
+Why light rather than a shared 18: the effects overlap in time (a hand on fire burns the whole possession; two balls fly at once, so a hot
+flight's trail meets the last make's splash), so a shared budget would trim the owner's splash or need per-frame bookkeeping, and at
+phone size a 0.1 m trail and 5 embers barely read. A halo, a glowing ball and a flame crown read at a glance and cost no particle. Cost:
+the crown is one draw and one active mesh while the rim burns (the flame system it replaces was one draw); the hot halo one draw and one
+mesh during a hot flight (the trail it replaces was one draw); the hot ball's glow is a material swap (no draw). Every new number is a
+look number: **flagged**, the owner's eye is the judge.
+
+**Census** (`scripts/probes/fx-phone/fx.mts`, the static zone page, sideways phone profile 844×390 DPR 3, SEED 7, `?perf=off`, virtual
+clock; DRIVER=green holds each shot and lets go in the green, so the streak builds, the rim catches fire and the money balls land on
+fire — the worst case the budgets lane assumed but never saw):
+
+| Run | Live particles, worst frame | Frames over 18 | Draws max | Active meshes max |
+|---|---|---|---|---|
+| before, 30 game s | **114** (money make on fire: trail 25 + flame 19 + sparks 32 + 20 + splash 18) | 1,114 | 248 | 113 |
+| before, worst by moment | hot-hand make 101 · money make 96 · money make on fire 114 · plain (perfect) make 84 | | | |
+| after, 20.3 game s | **18** (the splash) | 0 | 248 | 112 |
+| after, worst by moment | hot-hand make 18 · money make on fire 18 · plain make 18 | | | |
+Draws and meshes: the same worst draws (248) and active meshes within one (112 vs 113) on the same seed; the games part ways after the
+first particle (particles draw from the same seeded random), so the frames are not the same frames. Texture memory: the new pieces are two
+64² canvases (≈ 32 KB). `assumption:` the sweep rows' 6 s window (rig driver) is unchanged by construction: it holds no hot flight and no fire.
+Finding (not this lane's): with the green driver the 3-Point worst active-mesh frame is 111–113 in both builds, over the row's 103 (the
+row is measured with the rig driver in 6 s, which never reaches a streak or a replay).
+
+**Desktop and TV: unchanged by construction, not yet measured on the rig.** The knob is read only after `felTier === 'mobile'`
+(`phoneFx = … === 'mobile' && feel(…)`), so on desktop and TV it is never read: no hot halo is built (`hotHalos` null), the rim gets
+`particleFree: false` (exactly the old path; `phoneFx.test.ts`' control: no crown, the sparks and flames still fire), and the trail and
+sparks gates are open as before. The rig's frame-for-frame check (knob 1 vs 0 vs 1 on the desktop profile) was tried and did not finish:
+the desktop scene draws ~1,200 calls a frame and a hold reached 3.7 game s, before any make; the short re-run (the opening 3 s, knob on /
+off / on) was withdrawn when the coordinator held the rig for the release smoke. **Open:** that A/B, when the rig is free.
+
+**1v1 and 3v3, the longer count** (DRIVER=rig, the rows' own pad, 24 game s, sideways, SEED 7 / 11 / 13; no code changed in either mode):
+
+| Row | Seed / game s | Live particles, worst frame | What was live | Draws max | Active meshes max |
+|---|---|---|---|---|---|
+| onevone | 7 / 24 | **18** at 19.25 s | the net splash 18 | 100 | 55 |
+| threevthree | 7 / 24 | 0 | (no make: the rig's pad never scored) | 206 | 86 |
+| threevthree | 11 / 14.6 (the hold's wall cap) | 0 | (no make) | 206 | 86 |
+
+1v1 SEED 11 / 13 and 3v3 SEED 13 were queued but not reached: five lanes share the rig and a hold now plays 7–15 game s in 13 minutes.
+**New limits: onevone particles 12 → 18** (measured 18, written as measured; no +20 %: the brief's "round up, no headroom unless the
+method calls for it"), **threevthree 12 → 18** (measured 0 is written as measured; the budget is the splash's 18 — the same
+`EffectsKit.burst(RIM, 'net')`, 18 on a phone — `assumption:`, flagged, because the rig's pad does not score in 3v3).
+Found in the code, not seen in any count (reported, not capped): both modes can stack more on a phone than the splash — a 3v3 big shot
+fires sparks (20) over the shooter with the splash (38), both modes light a shot trail at momentum ≥ 70 (≈ 20, the hot hand's), and a
+drift or a cut puffs dust (26). If a longer or scripted count shows them, the same kind of phone cap fits (a knob per mode); not done
+here, because the brief asked for a cap only where measured past 18.
+
+**Two faults the rig and a preview found, fixed.** (1) The hot ball's glowing leather was cloned on the first hot flight; by then the rack
+balls' set batches had put their material plugin on the shared leather, the clone threw and the run stopped at the first hot flight.
+The clone is now made when the skin lands (as the money clone is) and a failed clone keeps the leather. (2) A preview render of the crown
+beside the desktop flame particles showed one pale tongue: a DynamicTexture clamps by default (so 9 tiled nothing) and an emissive texture
+adds its near-white core over the colour. The teardrop now wraps round the iron as the shape only, and the colour is the flame's orange.
+
+**Guards.** `scripts/mobile-budget-tests.ts` with the shipped table: green; with threepoint measured particles set to **19** (a copy of the
+table): **1 FAILED** — "threepoint.particles: measured 19 is over its budget 18". `lib/babylon/hoops/phoneFx.test.ts` pins the row's budget
+at 18 and the splash (18) inside it, the rim held particle-free firing nothing on any make or fire level (with a control that the same rim
+without the option does fire), the crown, reduced motion, and the mode's wiring. `ParticleBudget.test.ts` and `hoops-phone-budget-tests`
+green.
+
+Evidence (lane scratch, `fx-phone/`, left = before, top the frame, below a zoom on the rim): `3pt-phone-hot-hand-flight-before-after.jpg`
+(the hot hand's ball in the air: trail, flame, sparks → the glowing ball in its halo) and `3pt-phone-hot-hand-make-before-after.jpg` (the
+make on fire: 82 → 18 live particles; the crown on the iron). The runs part ways after the first particle, so the two frames are the same
+moment of play (the same kind of make, a fixed number of frames after it), not the same pixels. **Open:** the money make's after picture: on
+fire the money make cuts to the replay in the same frame, so it has to be taken in flight (queued, withdrawn for the release smoke).
 ## players-cc0, 2026-12-07 (owner: "Did we improve our models? Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's console-grade players later)
 
 Group **"Art · players"**, two switches appended, **both shipped ON**; each at 0 is the face before this lane exactly. Read once when a body
