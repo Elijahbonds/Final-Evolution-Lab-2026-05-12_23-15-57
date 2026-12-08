@@ -1,0 +1,159 @@
+// CityMode — Lanternside, the city shell (lane/city-shell, phase C1 of docs/WORLD-LOCATIONS-SPEC.md; owner card 2026-12-08).
+//
+// "One city mode, grown from Venice" (§5.1): the Venice hub itself (VeniceHubMode's load, update and teardown, through its
+// HubExtension seam), with the city round it. Venice keeps everything it is — its coordinates, courts, watchers, court life, solids,
+// boat, Lamplit Gate, sound and art, all unchanged and all still Venice's code — and the city adds (lib/adventure/city):
+//   world    cityWorld.wrapCityWorld: the city's floor, buildings and edges round Venice's world; Venice's park opens east on the
+//            seam street.
+//   arrive   cityReturn.arrivalFrom: back from a game beside its place (Venice's rule for its own spots), `?at=<stop>`, the last
+//            position (checked: only where you can stand), else the square.
+//   view     cityView: the far city (one mesh), the landmarks (one), the near rings streamed by distance.
+//   walk-up  the Stonerise gate (the story, its own route, unchanged) and the Map Stone (the city map), Venice's dwell-and-hold rule.
+//   travel   the page's map asks for a stop (cityUi.travel): the player is put there on the next frame (the movement sim's own
+//            warp) and the rings follow.
+//   save     the last position, every few seconds while it changes and when the city closes (cityReturn.writeSavedPos).
+// HIDDEN from the pickers like venice_hub: registered in MODES and NOT in ENABLED_BABYLON_MODES; its page is /play/city (unlisted,
+// noindex, `city.shellOn`).
+
+import { Vector3, type TransformNode } from '@babylonjs/core';
+import { makeHubMode, type HubExtension } from './VeniceHubMode';
+import type { ModeContext } from '../core/ModeHarness';
+import type { AdventureHost } from '../adventure/host/AdventureHost';
+import type { Spot } from '@/lib/adventure/venice/layout';
+import type { HubWorld } from '@/lib/adventure/venice/hubWorld';
+import { WALKUP_DWELL, WALKUP_HOLD } from '@/lib/adventure/venice/hubSolids';
+import { devOrAgentHooks } from '@/lib/agentRunHooks';
+import {
+  CITY_RING_R, CITY_STOPS, CITY_WALKUPS, FIRST_STOP, STONERISE_ROUTE, cityDistrictAt, stopById, type CityWalkup,
+} from '@/lib/adventure/city/cityLayout';
+import { standable, wrapCityWorld, type CityWorld } from '@/lib/adventure/city/cityWorld';
+import { mountCityView, type CityView } from '@/lib/adventure/city/cityView';
+import { arrivalFrom, CITY_SAVE_EVERY_S, isVeniceSpot, nearestStop, readSavedPos, writeSavedPos } from '@/lib/adventure/city/cityReturn';
+import { cityStreamOn, cityUi } from '@/lib/adventure/city/cityUi';
+
+export const CITY_MODE_ID = 'city';
+
+/** A city walk-up as a hub spot (the page's card reads its id and label). */
+export function walkupSpot(w: CityWalkup): Spot {
+  return { id: w.id, label: w.name, district: 'crossroads', at: [w.x, w.z], radius: CITY_RING_R, modes: [], route: w.kind === 'gate' ? STONERISE_ROUTE : '', kind: w.kind === 'gate' ? 'wilds' : 'plaza' };
+}
+
+/** Venice's walk-up rule (hubSolids Walkup, storyDoor StoryWalkup) for the city's rings: dwell to show, hold a metre past to keep. */
+export class CityWalkups {
+  private shown: Spot | null = null;
+  private dwell = 0;
+  private readonly spots = CITY_WALKUPS.map(walkupSpot);
+  step(dt: number, x: number, z: number): Spot | null {
+    const inside = (s: Spot, grow: number) => Math.hypot(x - s.at[0], z - s.at[1]) <= s.radius + grow;
+    if (this.shown && inside(this.shown, WALKUP_HOLD)) return this.shown;
+    this.shown = null;
+    const s = this.spots.find((q) => inside(q, 0));
+    if (!s) { this.dwell = 0; return null; }
+    this.dwell += dt;
+    if (this.dwell >= WALKUP_DWELL) { this.shown = s; this.dwell = 0; }
+    return this.shown;
+  }
+}
+
+const faceYaw = (from: readonly [number, number], to: readonly [number, number]): number => Math.atan2(to[0] - from[0], to[1] - from[1]);
+const tierOf = (ctx: ModeContext): string => (ctx.scene.metadata as { felTier?: string } | null)?.felTier ?? 'desktop';
+const search = (): string => (typeof window !== 'undefined' ? window.location.search : '');
+
+/** Where the player arrives (null: Venice's own rule for its own spots). Pure apart from the storage and the URL. */
+export function cityArrival(world: CityWorld, q: string = search()): { pos: { x: number; y: number; z: number }; yaw: number; look: readonly [number, number] } | null {
+  const a = arrivalFrom(q, readSavedPos());
+  const atStop = (id: string) => {
+    const s = stopById(id) ?? stopById(FIRST_STOP)!;
+    return { pos: { x: s.at[0], y: 0, z: s.at[1] }, yaw: faceYaw(s.at, s.look), look: s.look };
+  };
+  switch (a.kind) {
+    case 'spot': {
+      if (isVeniceSpot(a.spot)) return null;   // a Venice court, the boat or the Lamplit Gate: Venice's code places you
+      const w = CITY_WALKUPS.find((q) => q.id === a.spot)!;
+      // beside the ring on the fountain's side, facing the gate (or the stone)
+      const at: [number, number] = [w.x, w.z + CITY_RING_R + 3];
+      return { pos: { x: at[0], y: 0, z: at[1] }, yaw: faceYaw(at, [w.x, w.z]), look: [w.x, w.z - 4] };
+    }
+    case 'stop':
+      return a.stop === 'venice' ? null : atStop(a.stop);
+    case 'saved': {
+      const p = a.pos;
+      if (!standable(world, p.x, p.z)) return atStop(nearestStop(p.x, p.z));
+      return { pos: { x: p.x, y: 0, z: p.z }, yaw: p.yaw, look: [p.x + Math.sin(p.yaw) * 20, p.z + Math.cos(p.yaw) * 20] };
+    }
+    case 'first':
+      return atStop(FIRST_STOP);
+  }
+}
+
+interface CityMount {
+  view: CityView;
+  walkups: CityWalkups;
+  saveSec: number;
+  lastSaved: { x: number; z: number } | null;
+  districtSec: number;
+}
+
+export const CITY_EXTENSION: HubExtension = {
+  modeId: CITY_MODE_ID,
+  world: (venice) => wrapCityWorld(venice),
+  spawn: (world) => cityArrival(world as CityWorld),
+  mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }) {
+    const host = hub.host;
+    const view = mountCityView(ctx.scene, null, { tier: tierOf(ctx), streamOn: cityStreamOn() });
+    const M: CityMount = { view, walkups: new CityWalkups(), saveSec: 0, lastSaved: null, districtSec: 1 };
+    cityUi.reset();
+    view.stream(host.player.pos.x, host.player.pos.z);
+    const save = (): void => {
+      const p = host.player.pos;
+      if (M.lastSaved && Math.hypot(M.lastSaved.x - p.x, M.lastSaved.z - p.z) < 0.5) return;
+      M.lastSaved = { x: p.x, z: p.z };
+      writeSavedPos({ x: p.x, z: p.z, yaw: host.player.facingYaw, t: Date.now() });
+    };
+    const onHide = (): void => { try { if (document.visibilityState === 'hidden') save(); } catch { /* fine */ } };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHide);
+    const travel = (id: string): boolean => {
+      const s = stopById(id);
+      if (!s) return false;
+      // the movement sim's own warp (A2's substitution spot): put on the ground there, once (adventure/movement applyWarp)
+      host.player.warp = { x: s.at[0], y: 0, z: s.at[1] };
+      host.player.facingYaw = faceYaw(s.at, s.look);
+      ctx.camDirector.snapTo(new Vector3(s.at[0], 0, s.at[1]), new Vector3(s.look[0], 0, s.look[1]));
+      view.stream(s.at[0], s.at[1]);
+      return true;
+    };
+    // PROBES ONLY (dev, or an agent run on a loopback host): fast travel, where you are, what streams
+    const seam = devOrAgentHooks() && typeof window !== 'undefined' ? {
+      stops: () => CITY_STOPS.map((s) => s.id),
+      travel,
+      walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
+      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats() }),
+      ground: (x: number, z: number) => hub.world.source.groundY(x, z),
+    } : null;
+    if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
+    return {
+      frame(dt: number) {
+        const ask = cityUi.takeTravel();
+        if (ask) travel(ask);
+        const p = host.player.pos;
+        view.stream(p.x, p.z);
+        const cam = ctx.scene.activeCamera?.position;
+        view.frame(cam?.x ?? p.x, cam?.z ?? p.z);
+        M.districtSec += dt;
+        if (M.districtSec >= 0.25) { M.districtSec = 0; cityUi.setDistrict(cityDistrictAt(p.x, p.z)?.id ?? null); }
+        M.saveSec += dt;
+        if (M.saveSec >= CITY_SAVE_EVERY_S) { M.saveSec = 0; save(); }
+      },
+      spot: (x: number, z: number, dt: number) => M.walkups.step(dt, x, z),
+      dispose() {
+        save();
+        if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onHide);
+        if (seam && (window as unknown as { __CITY__?: unknown }).__CITY__ === seam) delete (window as unknown as { __CITY__?: unknown }).__CITY__;
+        cityUi.reset();
+        view.dispose();
+      },
+    };
+  },
+};
+
+export const CityMode = makeHubMode(CITY_EXTENSION);
