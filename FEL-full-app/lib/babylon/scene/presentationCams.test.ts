@@ -33,6 +33,17 @@ describe('the intro close-up', () => {
     expect(HERO_CLOSE.r1).toBeGreaterThan(1.2);
   });
 
+  it('the close-up films the side the player faces when the director knows it; without it, the old side', () => {
+    const tEnd = INTRO.craneSec + INTRO.heroSec - 1e-6;
+    // the play camera behind at -z: "away from it" is +z; the player faces -z (toward the camera side, e.g. back down the court)
+    const faced = introPose('walkIn', tEnd, subject, back, 1, { x: 0, y: 0, z: -2 }) as ShotPose;
+    expect(faced.pos.z).toBeLessThan(subject.z);   // in front of the face, not behind the head
+    const unknown = introPose('walkIn', tEnd, subject, back, 1, null) as ShotPose;
+    expect(unknown.pos.z).toBeGreaterThan(subject.z);
+    // closeUp 0 ignores the face: the shot as before
+    expect(introPose('walkIn', tEnd, subject, back, 0, { x: 0, y: 0, z: -2 })).toEqual(introPose('walkIn', tEnd, subject, back));
+  });
+
   it('only the hoops modes push in; another walk-in mode keeps its shot', () => {
     expect(introCloseUp('threevthree')).toBe(1);
     expect(introCloseUp('velocitykart')).toBe(0);

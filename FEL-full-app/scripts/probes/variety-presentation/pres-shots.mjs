@@ -175,11 +175,13 @@ await ev(() => window.__FEL_DEV__.scene.render());
 shots.celebrate = await shoot('celebrate');
 const phaseEnd = await ev(() => window.__phase);
 await ev(() => { window.__P.go(); });
-await sleep(4000);
-const phaseAfter = await ev(() => window.__phase);
-say(`phase at the still ${phaseEnd}, 4 s later ${phaseAfter}`);
+// the card comes when the celebration's own clock runs out (slow frames here): written now, rewritten once the phase is 'ended'
+let phaseAfter = await ev(() => window.__phase);
+const write = (extra = {}) => fs.writeFileSync(path.join(out, `${MODE}-${prof}-${LABEL}.json`), JSON.stringify({ msaa, label: LABEL, profile: prof, mode: MODE, qs: process.env.QS ?? '', at: new Date().toISOString(), counts, introInfo, won, phaseEnd, phaseAfter, shots, lines, errs: errs.slice(0, 8), wallS: Math.round((Date.now() - T0) / 1000), ...extra }, null, 1));
+write();
+{ const t1 = Date.now(); while (Date.now() - t1 < Number(process.env.END_WAIT_MS ?? 60000)) { phaseAfter = await ev(() => window.__phase); if (phaseAfter === 'ended') break; await sleep(1000); } }
+say(`phase at the still ${phaseEnd}, then ${phaseAfter}`);
 
-const report = { msaa, label: LABEL, profile: prof, mode: MODE, qs: process.env.QS ?? '', at: new Date().toISOString(), counts, introInfo, won, phaseEnd, phaseAfter, shots, lines, errs: errs.slice(0, 8), wallS: Math.round((Date.now() - T0) / 1000) };
-fs.writeFileSync(path.join(out, `${MODE}-${prof}-${LABEL}.json`), JSON.stringify(report, null, 1));
+write();
 await browser.close(); stop();
 console.log('wrote', path.join(out, `${MODE}-${prof}-${LABEL}.json`));

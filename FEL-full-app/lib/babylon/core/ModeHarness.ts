@@ -17,7 +17,7 @@ import { InputBus, type FelInput, type BodyPacket } from './InputBus';
 import { CameraDirector, type FOLLOW_PRESETS } from './CameraDirector';
 import { mountSweat } from './skinShading';   // vis-foundation-2 A9.14: the hero's skin shines as they work
 import { mountGameSweat, type GameSweatHandle } from '../visual/gameSweat';   // lane/variety-presentation: everyone sweats as the game goes on
-import { mountPresentation, applyBroadcastTonemap, wantsCelebration, readCelebrateCam, type PresentationHandle } from '../scene/presentationCams';   // lane/variety-presentation
+import { mountPresentation, applyBroadcastTonemap, wantsCelebration, readCelebrateCam, frontOf, type PresentationHandle } from '../scene/presentationCams';   // lane/variety-presentation
 import { wave2Look } from '../scene/lookPolicy';
 import type { IntroKind } from '../scene/broadcastShots';
 import { ReplayDirector, characterRoots, mountReplayDof, type ReplayPlayOpts } from '../scene/ReplayDirector';   // A9.12
@@ -751,6 +751,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       replay = def.replay ? new ReplayDirector(scene, camera, raceBodies?.length ? raceBodies : cast?.bodies?.length ? cast.bodies : characterRoots(scene, heroRef.current), cast?.loose ?? [], replayDof) : null;
       // lane/variety-presentation: the presentation shots (1v1 / 3v3) and the game's sweat, on the bodies load() spawned
       pres?.dispose(); pres = mountPresentation(scene, { modeId: def.modeId, tier, camera, pipeline: lights.pipeline, dof: replayDof });
+      camDirector.introFace = pres ? () => { const h = heroRef.current; if (!h) return null; let r: TransformNode = h; while (r.parent) r = r.parent as TransformNode; const f = frontOf(r, { x: 0, y: 0, z: 0 }); return Math.hypot(f.x, f.z) > 1e-4 ? f : null; } : null;
       if (process.env.NODE_ENV === 'development' && pres) (scene.metadata ??= {}).felPres = { pres, win: () => ctx.end('WIN', 0, {}), sweat: () => gameSweat?.level ?? null };   // the rig's seam (dev only)
       gameSweat?.dispose(); gameSweat = mountGameSweat(scene, { modeId: def.modeId, tier, bodies: () => characterRoots(scene, heroRef.current, 8), hero: () => heroRef.current, heroSkinOwned: !!sweat, live: () => phase === 'playing' && !replayHold && !camDirector.inIntro });
       for (const n of replayTrack) replay?.track(n);

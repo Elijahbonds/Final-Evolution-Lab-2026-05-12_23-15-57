@@ -912,7 +912,9 @@ export class CameraDirector {
   // keeps running underneath on its own state (its position is put back before every follow step and taken again after),
   // so when the intro ends — or a press skips it — the frame is exactly where the follow would have had it. Cinematic
   // framing only; FOLLOW_PRESETS and every follow number are unchanged. Reduced motion (travel off): no intro at all.
-  private intro: { kind: IntroKind; t: number; back: Vector3 | null; play: { pos: Vector3; target: Vector3; fov: number } | null; skip: number; last: { pos: Vector3; target: Vector3; fov: number } | null } | null = null;
+  private intro: { kind: IntroKind; t: number; back: Vector3 | null; play: { pos: Vector3; target: Vector3; fov: number } | null; skip: number; last: { pos: Vector3; target: Vector3; fov: number } | null; face?: { x: number; y: number; z: number } | null } | null = null;
+  /** lane/variety-presentation: where the player faces (ground direction), for the intro close-up; the harness sets it. Null = unknown. */
+  introFace: (() => { x: number; y: number; z: number } | null) | null = null;
   /** Arm the intro for the next update(). False (nothing armed) under reduced motion. */
   establish(kind: IntroKind = 'walkIn'): boolean {
     if (!motionPolicy().travel) return false;
@@ -953,7 +955,9 @@ export class CameraDirector {
     it.play = play;
     const dt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
     it.t += dt;
-    const pose = introPose(it.kind, it.t, subject, it.back ?? new Vector3(0, 0, -1), introCloseUp((this.scene.metadata as { felModeId?: string } | null)?.felModeId ?? ''));   // lane/variety-presentation: 0 = the shot as before
+    // lane/variety-presentation: the close-up (0 = the shot as before) films the side the player faces, read once as the player shot starts
+    if (it.t >= INTRO.craneSec && it.face === undefined) { try { it.face = this.introFace?.() ?? null; } catch { it.face = null; } }
+    const pose = introPose(it.kind, it.t, subject, it.back ?? new Vector3(0, 0, -1), introCloseUp((this.scene.metadata as { felModeId?: string } | null)?.felModeId ?? ''), it.face ?? null);
     if (pose === 'play') { this.intro = null; return; }   // the follow just wrote the frame: a clean cut to play
     let pos = new Vector3(pose.pos.x, pose.pos.y, pose.pos.z);
     const target = new Vector3(pose.target.x, pose.target.y, pose.target.z);

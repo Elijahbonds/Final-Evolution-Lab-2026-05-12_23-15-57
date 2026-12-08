@@ -57,7 +57,7 @@ export const HERO_CLOSE = { r1: 1.55, h1: 1.5, targetH1: 1.58, fovRad1: 0.5 } as
  * where the play camera sits (so the crane starts round the far side and comes home toward it, and the player shot stands
  * in front). Returns 'play' once the intro has run (the caller hands the frame back).
  */
-export function introPose(kind: IntroKind, t: number, subject: V3, back: V3, closeUp = 0): ShotPose | 'play' {
+export function introPose(kind: IntroKind, t: number, subject: V3, back: V3, closeUp = 0, face: V3 | null = null): ShotPose | 'play' {
   const b = flatUnit(back);
   if (t < INTRO.craneSec) {
     const k = smoothstep(t / INTRO.craneSec);
@@ -75,11 +75,14 @@ export function introPose(kind: IntroKind, t: number, subject: V3, back: V3, clo
     const front = yawDir(v(-b.x, 0, -b.z), HERO_SHOT.yaw);
     const c = Math.max(0, Math.min(1, closeUp));
     if (c > 0) {   // lane/variety-presentation: the push ends on the face (HERO_CLOSE)
+      // ...from the side the player FACES when the director knows it (`face`, their toes): "away from the play camera" is the back of
+      // a player who faces the rim, and a close-up of the back of a head is not one (the 3v3 rig, 2026-12-08)
+      const fr = face && Math.hypot(face.x, face.z) > 1e-4 ? yawDir(flatUnit(face), HERO_SHOT.yaw) : front;
       const r = lerp(HERO_SHOT.r0, lerp(HERO_SHOT.r1, HERO_CLOSE.r1, c), k);
       const h = lerp(HERO_SHOT.h, lerp(HERO_SHOT.h, HERO_CLOSE.h1, c), k);
       const th = lerp(HERO_SHOT.targetH, lerp(HERO_SHOT.targetH, HERO_CLOSE.targetH1, c), k);
       return {
-        pos: v(subject.x + front.x * r, subject.y + h, subject.z + front.z * r),
+        pos: v(subject.x + fr.x * r, subject.y + h, subject.z + fr.z * r),
         target: v(subject.x, subject.y + th, subject.z),
         fov: lerp(HERO_SHOT.fovRad, lerp(HERO_SHOT.fovRad, HERO_CLOSE.fovRad1, c), k),
       };

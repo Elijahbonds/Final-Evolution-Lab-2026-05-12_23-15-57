@@ -3505,3 +3505,62 @@ on vs off 0.39–0.50 % of pixels against on vs on-again 0.20–0.43 %. Pictures
 Not done (for the record): the hub's trims and decor boxes into one mesh by vertex colour (a StandardMaterial clamps the diffuse light
 before it multiplies the vertex colour, so it is not the same picture); World 1's six folded prop meshes into one (env-world1's sway
 differs by height per mesh); fewer monster shadows (they would show).
+
+## variety-presentation, 2026-12-08 (owner 2026-12-08: close the gap between our basketball players and a console sports game, "variety + presentation"; group "Presentation · players")
+
+Ten switches appended, each at 0 = the game before this lane exactly; each also takes `?<id>=<value>` for one load. A console sports game
+is a quality bar only: nothing of its presentation, names, logos, graphics or UI is copied, and no game text names one.
+
+**Variety for the AI bodies** (`core/npcVariety.ts`; never the player — CharacterLibrary calls it only for a body that is not dressing itself):
+- `look.npcBodyVariety` **1** (0 off / 1 desktop and TV / 2 and phones): a seeded **build** per AI body on the basketball courts
+  (`VARIETY_MODES`: onevone, threevthree, dunk, dunkduel, threepoint, carnival) — lean 15, wiry 15, athletic 30, strong 20, power 12,
+  heavy 8 (weights) — drawn through the Creator's own shape renderer (`creator/shape/renderShape.syncShape`): per-segment **bulk** on the
+  skin and every worn garment (neck, chest, belly, upper arms, forearms, thighs, calves; ±0.02 jitter per body), the **hands and feet**
+  as a mesh scale (±3 %). **No bone moves**: no hitbox, no reach, no ball. Limb bulk is capped at 1.08 (`LIMB_GIRTH_MAX`: the sleeves
+  and bands are rings measured on the unshaped skin with a 6 mm ease); a body wearing a chain keeps its chest as modelled; the head is
+  never bulked (the face rig, brows and hair are fitted to it). **Heights** are the Creator's frame keys and follow its rule: inside the
+  play clamp in casual places, **exactly 1.0 on the 1v1, 3v3, Dunk and 3-Point courts and in ranked play** (REACH-FREEZE,
+  `playFrame.STANDARD_FRAME_MODES`: a taller body there releases the ball higher). So on those courts the bodies differ in build, never
+  in height — lifting that is the R4 / R5 play-frame work, the owner's call. Phones only at 2: a shaped part carries one morph target,
+  and the phone's far-LOD swap (`autoLodDistance`) keeps the full-detail part for a body whose morph count no longer matches its LOD.
+- `look.npcAccessoryVariety` **1** (desktop and TV): three pieces appended to the code-built kit (`core/accessories.ts`) — an **arm band**
+  (a thin tube round the biceps, `TUBE_SPANS.armband` 0.44–0.53 of the upper arm, on the arm the shooting sleeve is not on), a **knee
+  sleeve** (`kneesleeve` 0.03–0.26 of the shin, under the knee), a **wide terry headband** (`wideband`: an open tube 4.2 cm tall fitted
+  as an oval on the head's own skin, art-p1's band fit). About half the AI bodies get one piece more than they wore, never one they have
+  (`extraPieceFor`), dyed white, black or their outfit's accent. Each piece is one more draw, so phones keep what they wore (the 3v3 phone
+  row has 4 draws to spare). No asset: built in code like the first six, so no credits entry.
+- `look.npcShoeVariety` **1** (every tier): the outfit was dealt by the spawn's TINT, so a 3v3 team stood in one pair of shoes. Each body
+  now picks from white, black, grey or its outfit's own (`shoesFor`): a tint on a material it already has, no draw.
+
+**Sweat over a game** (`visual/gameSweat.ts`, mounted by the harness for onevone and threevthree):
+- `look.gameSweat` **2** (0 off / 1 desktop and TV / 2 and phones) and `look.gameSweatFullMin` **8**: every body's sweat rises linearly
+  with the minutes of LIVE play (not the intro, a replay, the celebration or a pause) to full at 8 min. At full: the skin's sheen is 0.7 of
+  A9.14's soaked skin (`GAME_SWEAT_SKIN`; roughness 0.58 → 0.41, specular 0.70 → 0.95), the skin 5 % darker, the jersey 14 % darker and
+  0.08 less rough, the shorts half that. The hero's effort sweat (A9.14) now draws on top of it (`mountSweat`'s new optional floor: the
+  wetter of the two). Uniforms only (albedo colour, roughness, specular): no define, no draw, no texture. Desktop and TV write when it has
+  moved 0.02, checked every second; **phones every 5 s in 0.1 steps** (the cheap version).
+
+**Presentation** (`scene/presentationCams.ts`, PRES_MODES onevone and threevthree; mounted by the harness on the bodies load() spawned):
+- `pres.introCloseUp` **1** (0..1): the walk-in's player shot keeps pushing in to the head and shoulders — from 3.6 m (as before) to
+  **1.55 m** instead of 2.9, the lens 0.62 → **0.50** rad, the camera up to eye level (0.85 → 1.5 m) and the look on the face (1.35 →
+  1.58 m) — from the side the player FACES (their toes, read as the shot starts; the old side was "away from the play camera", which is
+  the back of a player facing the rim). Same 1.5 s, same skip and hand-over; the crane is untouched; 0 = the old shot at every moment.
+- `pres.celebrateCam` **2** (0 / 1 desktop and TV / 2 and phones): a **WIN** holds the result card **2.8 s** (`CELEBRATE_SEC`) for a slow
+  orbit in to the winner's face (3.3 m at chest height → 2.0 m at the face, lens 0.62 → 0.50), behind the letterbox. The mode is held as for
+  a replay; the result and score are the ones the mode passed. Any press skips to the card; never on a loss, with reduced motion or on an
+  agent run; a run torn down mid-shot still records its win.
+- `pres.dof` **1**: the intro close-up and the celebration put the background out of focus on desktop and TV, through the replays' own
+  depth of field (`mountReplayDof`, compiled at load: no hitch; the depth pass refreshes only while a shot is on). Phones stay sharp.
+- `pres.broadcastGrade` **1** (0..1): while a presentation shot is on screen (the intro's player shot, a replay, the celebration) the
+  grade eases to a broadcast one — saturation +14, warm highlights (hue 38, density 16), cool shadows (hue 212, density 22), contrast ×1.07
+  — written as uniforms on the grade the pipeline already runs (ColorCurves fields, the contrast field without its setter's scene-wide
+  re-prepare). Live play keeps the venue's grade exactly. Every tier whose pipeline has the grade (it costs nothing).
+- `pres.broadcastTonemap` **0, shipped OFF**: 1 draws the whole 1v1 / 3v3 on desktop and TV with Khronos' PBR Neutral tone curve instead
+  of ACES (true jersey and skin hues). Set at mount (a define, compiled by the load). It changes live play's look: the owner's eye decides.
+
+**MSAA (sharp-edges' finding):** the presentation shots never rebuild the pipeline (the depth of field is the replays', enabled at load);
+on the rig the 4x multisampling stayed on the camera's first pass ("SSAOOriginalSceneColor", samples 4) in every still, the intro
+close-up and the celebration included.
+
+Every number above is a new LOOK number (`assumption:` by eye; the owner's eye is the judge). **No tuned feel number changed**: no speed,
+timing window, difficulty or play-camera number; the gameplay camera during live play is unchanged.
