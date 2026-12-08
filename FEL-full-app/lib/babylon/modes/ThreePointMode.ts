@@ -49,6 +49,7 @@ import { RIM_HEIGHT_M } from '../core/courtDims';
 const WATCH_IDLE = 'bball_idle_stand';
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';   // BIOMECH-HOOPS-WAVE1
 import { mountMotionLayers, type MotionMount } from '../anim/motionLayers';   // HOOPS MOTION phase 3c: the dunk pass's motion layers on the shooter
+import { mountAnimPolish, type AnimPolishHandle } from '../anim/animPolish';   // lane/anim-polish (owner 2026-12-07)
 import { BeatOwner } from '../anim/beatOwner';   // HOOPS MOTION phase 3d: one owner per body (the raw onEnd chains are gone)
 import { hoopsPose, HOOPS_INPUT_IDLE, RELEASE_SEC, type HoopsPostureInput, type ShotWindow } from '../core/HoopsPosture';
 import { slewYaw, yawTo, yawOfVel } from '../core/Biomech';
@@ -619,6 +620,7 @@ let posture: { layer: PostureLayer; dispose(): void } | null = null;
 /** HOOPS MOTION phase 3: the shooter's carry — the shared hoops carry (ballCarry), so its fixes reach the shootout: the jog's two-hand
  *  chest hold (setHold, 3PT's own carryApply until now), the wrists, the right hand. The shooter never dribbles. */
 let carry: BallCarry | null = null;
+let polish: AnimPolishHandle | null = null;   // lane/anim-polish: the shooter's drawn pose's last word (anim/animPolish)
 let layers: MotionMount | null = null;   // HOOPS MOTION phase 3c
 const bio: HoopsPostureInput = { ...HOOPS_INPUT_IDLE, role: 'offense', hasBall: true };
 let shotWin: ShotWindow = 'none', shotSec = 0;
@@ -1647,6 +1649,7 @@ export const ThreePointMode: ModeDefinition = {
     carry?.dispose();
     carry = mountBallCarry({ scene: ctx.scene, ball, root: player.root, skeleton: player.skeleton, hoops: true });   // after the posture layer: the hold solves off the posed chest
     layers.mountHinge();
+    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (carry?.active ? carry.handBone : null) });   // lane/anim-polish: the shooter's planted feet and his hands on the ball (drawn only); his eyes stay the posture's (the iron)
     shotWin = 'none'; releaseIn = -1;
     if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsPosture?: unknown } }).__FEL_DEV__; if (dev) dev.hoopsPosture = { me: () => posture?.layer.get() ?? null, bio: () => ({ me: { ...bio } }) }; }
     // The objective is the RIM, not the ball. The 'hoops' preset frames hero and
@@ -1959,6 +1962,7 @@ export const ThreePointMode: ModeDefinition = {
     meter3d?.dispose(); meter3d = null;
     posture?.dispose(); posture = null;        // BIOMECH-HOOPS-WAVE1
     carry?.dispose(); carry = null;   // HOOPS MOTION phase 3
+    polish?.dispose(); polish = null;   // lane/anim-polish
     layers?.dispose(); layers = null;   // HOOPS MOTION phase 3c
     ring?.dispose(); ring = null;
     player?.dispose(); player = null; beats = null;

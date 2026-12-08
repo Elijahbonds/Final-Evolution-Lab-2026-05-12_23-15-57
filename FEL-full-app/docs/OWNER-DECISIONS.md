@@ -1416,6 +1416,28 @@ Decided:
   diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
   between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
   step-back toward the ball) each gain about 3.2.
+
+## owner 2026-12-07: hoops "Animation polish" (lane/anim-polish)
+
+Picked as the top player fix for closing the gap to a console basketball game: "Feet stay planted (no sliding), head and eyes follow the
+ball, hands lock onto the ball, smoother blends between moves, jersey and hair bounce." Numbers, parity and pictures: docs/FEEL-PANEL.md
+"anim-polish".
+
+Built, every part behind a new knob (group "Anim · polish"; 0 = the drawn pose before, to the bit), shipped **ON** because the measured
+targets moved the right way with the game itself unchanged frame for frame:
+- **Planted feet** (`anim.polishFootLock` 1): a foot on the floor is locked where it landed and steps through the air when the clip moves it.
+- **Head and eyes** (`anim.polishLook` 1): a defender watches the chest of the man he guards; everyone watches a loose ball or a shot.
+- **Hands on the ball** (`anim.polishHandBall` 1): the dribble hand meets the ball at the top; the free hand goes on a held ball.
+- **Smoother blends** (`anim.polishBlend` 1): one-frame snaps of the spine, neck, head and arms are eased (the legs are the foot layers').
+
+Decisions taken on the standing rule (reversible, flagged):
+- **No tuned number changed**; every polish number is new. Drawn only: no speed, timer, hitbox, contact or the ball moves.
+- `assumption:` in 3v3 the defender who watches the man is the defending body nearest the ball carrier (a switch or a double reads right).
+- Babylon's BoneIKController is not used: on this rig it decomposes into non-uniform scale (the 2026-09-03 finding in FootPlanting.ts);
+  the lane uses the repo's own two-bone IK. No dependency.
+- **Not done**: jersey and hair bounce (no hair or cloth bones on the shared rig; left for after players-cc0); a planted sprint (needs a
+  faster dribble-run stride, which moves the stride-locked ball: the owner's call).
+
 ## owner 2026-12-05: World 1 (Stonerise) in-engine art pass, and its art-agent brief (lane/env-world1)
 
 Owner (chat, relayed by the coordinator): *"The models and the environments still need big updates. For just about every game mode.
