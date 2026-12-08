@@ -3506,6 +3506,134 @@ Not done (for the record): the hub's trims and decor boxes into one mesh by vert
 before it multiplies the vertex colour, so it is not the same picture); World 1's six folded prop meshes into one (env-world1's sway
 differs by height per mesh); fewer monster shadows (they would show).
 
+## game-shots, 2026-12-08 (owner 2026-12-07, closing the gap to a console basketball game: "Shots fit the moment. The game picks the right shot for the situation: floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up. How closely you're guarded really changes the odds. Moves chain into each other smoothly instead of snapping between clips."; group "Hoops · shots")
+
+Three parts, 1v1 first; the 3v3 has its own two switches, wired and **shipped off** (not measured on the 3v3 rig in this pass). Every
+switch's 0 is the game before, exactly. **No tuned number changed**: the open green, its centre, the meter's pace and timing, the free
+finish (0.3), the contest model's weights, the AI's hands (`hoops.aiTiming*Ms`), the ai-defender knobs and anim-polish's are as they were.
+Input latency: nothing here reads input later than before (the pick is made on the press frame, from what the frame already read).
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.shotSelectOn` | **1** | 1v1: the shot is picked from the situation (`lib/babylon/hoops/shotSelect.ts`), on top of classifyShot's pick, changing it only where the situation names another shot (below). |
+| `hoops.shotSelect3v3` | 0 | The same for the 3v3 hero (wired, not measured: the owner's call). |
+| `hoops.shotOddsOn` | **1** | 1v1: where the man stands and the kind of shot change the green's WIDTH (below). Both sides of the ball (my shots and the rival's jump shots). |
+| `hoops.shotOdds3v3` | 0 | The same in 3v3. |
+| `hoops.contestBehindK` | 0.4 | On a jump shot a man straight behind you puts this share of his distance, hand and closeout terms on it; beside 0.7; in front all of it. His contest jump, a finish's contest and the block are unchanged. 1 = as before. |
+| `hoops.contestBiteJump` | 0.3 | A jump shot's green × (1 − this × contest) on top of the meter's own narrowing: a smothered jumper is a long shot, an open one untouched. |
+| `hoops.runnerMaxM` | 4.6 m | The runner's far edge (its near edge is the floater's 3.4 m). |
+| `hoops.shotEntryMatch` | **0** | A gather, a finish or a footwork clip is entered at the frame of its wind-up that best matches the body (legs, spine, arms; the bones' motion too), and the animator's own crossfade into it is given more frames when the body is far from it (`lib/babylon/anim/entryMatch.ts`). Drawn only. **Ships off: measured no gain with today's clips (§3).** |
+| `hoops.shotEntryMax01` | 0.3 | The furthest into a clip an entry may start (half of a finish's wind-up before its release always kept). |
+| `hoops.shotEntryFadeMaxSec` | 0.15 s | The longest that crossfade gets (asked 0.06 s + 0.0025 s a degree past 15°; the beat rule's 0.1 s floor still holds, so it only lengthens past ~31°). 0.06 = as before. |
+
+### 1. Which shot now comes out when (1v1, `hoops.shotSelectOn` 1)
+
+| Situation at the press | Before | Now |
+|---|---|---|
+| Driving in (≥ 2.6 m/s at the rim), still pushing the stick at the rim, 3.4–4.6 m out, a body ahead (≤ 2.8 m, in front) | a pull-up jumper (or a hop step with turbo) | **RUNNER**: a one-foot floater off the stride on the hand away from him (`bball_floater`/`_left`, priced 0.92: its green × 0.92). Let go of the stick, or pull it back: the pull-up. |
+| Set (≤ 1.6 m/s), him on your chest (≤ 1.35 m, in front), stick pulled off the rim, 2.4–6.5 m | the step-back | **FADEAWAY** (face-up), drifting away from him (`bball_fadeaway`) |
+| Stick pulled back with him 1.35–2.4 m off, or the step-back dribble | STEP-BACK (priced as a jumper) | **STEP-BACK**, priced 0.92 (green × 0.97) |
+| Moving ≥ 1 m/s, no runner | PULL-UP (priced as a set jumper) | **PULL-UP**, priced by its pace (−6 % at a sprint), its drift across the body (−5 %; HUD "PULL-UP — ACROSS" past 0.6 of the pace sideways) and the hand it comes off (−2 % off the left-hand dribble) |
+| A layup down the middle (≤ 28° off straight on), ≥ 2.6 m/s, open, nobody in front | LAYUP (the finger roll needed ≥ 3.2 m/s and ≤ 0.2 contest) | **FINGER ROLL** on the floor side's hand |
+| A layup along the baseline (≥ 62°) | LAYUP on pickLayupSide's hand | **BASELINE LAYUP** on the outside (baseline) hand, the other hand when he is on that side within 1.6 m |
+| A layup off the wing (28–62°), at the rim at ≥ 2.6 m/s, him 1.0–2.4 m ahead in the path, no stick sell | a layup into him (or a hook / floater read) | **EURO STEP**: sells toward him, crosses away (`planEuro`, the existing footwork) |
+| A layup with him ≤ 1.6 m | pickLayupSide (the off hand only when he is on the strong side) | the hand **away from him** |
+| A floater | always the right hand | the hand away from him (≤ 3 m), else the ball hand |
+| A clean straight dunk (no poster, no crowd, < 0.45 across), the run-up < 1.2 m at ≥ 3 m/s | POWER SLAM / TOMAHAWK by speed | **TWO-HAND FLUSH** (two feet, the short gather) |
+| The same off a run-up ≥ 3 m | POWER SLAM below 5 m/s | **TOMAHAWK** (one foot, the long run) |
+| Anything else (the post, a stick shot, the hook, a reverse, the acrobatic layups, the Mikan) | | unchanged |
+
+### 2. The odds (`hoops.shotOddsOn` 1): the green still decides; only its width moves
+
+Inside the existing verdict model (`hoops.skillShotOn`: a release inside the green goes in; RimDecides draws the ring's look). Three
+changes to the WIDTH the release is judged against, applied where the meter starts (what you see) and again at the release (the narrower
+of the two, as before), for my shots and the 1v1 rival's jump shots alike (`SharedShot.releaseHalfSec` / `aiRelease`):
+1. **Where he stands** (jump shots only): his distance, hand and closeout terms × `contestSideK` (1 in front, 0.7 beside, 0.4 straight
+   behind). Before, a man behind you contested a jumper exactly as much as one in your face at the same distance.
+2. **A contested jump shot bites**: × (1 − 0.3 × contest).
+3. **A harder shot of its style**: × (the pick's price ÷ the style's plain price) — the skill model had been ignoring the price
+   (`pctMod`) altogether, so a baseline fade was timed like a straight fade and a step-back like a set jumper.
+Not changed: the open green (a man ≥ 2.6 m away: ±57 ms on a 5 m jumper, before and after), the free finish (an uncontested layup goes in),
+a finish's own contest narrowing, the meter's pace and its centre.
+
+**Headless** (`scripts/probes/game-shots/odds-table.mts`: a person's hand = a release error of σ 45 ms; the one contest model with his
+hand up and square; the release window exactly as the hero's): make %, before → after.
+
+| Shot | nobody | 1.8 m in front | 1.4 m in front, hand up | 1.1 m in front, hand up | 1.1 m beside, hand up | 1.1 m behind, hand up |
+|---|---|---|---|---|---|---|
+| Set jumper 5 m | 79 → 79 | 66 → 61 | 48 → 40 | 41 → **32** | 41 → **46** | 41 → **61** |
+| Pull-up at a sprint 5 m | 79 → 76 | 66 → 58 | 48 → 37 | 41 → 29 | 41 → 42 | 41 → 57 |
+| Step-back 6 m | 77 → 76 | 64 → 58 | 47 → 37 | 39 → 29 | 39 → 42 | 39 → 57 |
+| Baseline fade 4.5 m | 63 → 59 | 49 → 42 | 35 → 26 | 29 → 20 | 29 → 30 | 29 → 42 |
+| Runner 4.2 m (new; was a pull-up) | (79) → 100 | (66) → 62 | (48) → 38 | (41) → 29 | 29 | 29 |
+| Layup 1.5 m | 100 → 100 | 73 → 73 | 47 → 47 | 37 → 37 | 37 | 37 |
+
+So: a smothered jumper is about a 1-in-3 shot, a clean look near 4-in-5, and a man who has been beaten and is chasing from behind no longer
+contests your pull-up like a man in your face; his chase-down still counts on a layup (ai-defender's block and the full contest).
+
+**On the rig** (hoops-gap `drive.mjs poss`, my possessions only, 12 a seed, NODRAW, PRO; "before" = the lane's bundle with the three
+switches at 0 (`hoops.shotSelectOn`, `hoops.shotOddsOn`, `hoops.shotEntryMatch`); points = the first shot of the possession, as
+ai-defender's table). Two bots, because **the rig's own bot cannot feel a narrower green**: its release error is a share of the green it
+sees (σ = 0.75 × the green), so it lands inside about 82 % of the time whatever the width. `BOT_HAND_MS=45` (new, additive) gives it a
+person's thumb (σ 45 ms); `BOT_KEEP_STICK=1` keeps the stick where the drive had it at the press (the default bot lets go of the stick as
+it presses, so it can never ask for a runner or a fade).
+
+| PRO | Before | After |
+|---|---|---|
+| **Rig bot, seeds 7 11 13 17 23** | 59 possessions · **PPP 0.78** · stops 1.53 / 10 (6 strips, 3 blocks) · blocks 3 / 50 | 55 possessions · **PPP 0.95** · stops 2.18 / 10 (7 strips, 5 blocks) · blocks 5 / 49 |
+| make by contest (open < 0.05 · light < 0.3 · contested < 0.6 · tight ≥ 0.6) | 15/15 · 1/1 · 3/4 · 6/30 (20 %) | 11/11 · 2/2 · 5/13 (38 %) · 10/23 (43 %) |
+| shot mix | reverse 19, jumper 13, finger roll 6, spin layup 6, scoop 3, layup 2, fade 1 | reverse 16, jumper 12, spin layup 6, finger roll 5, scoop 4, pull-up across 3, layup 2, hook 1 |
+| **Person's hand (σ 45 ms, stick kept), seeds 17 23** | 24 · **PPP 0.67** · stops 3.75 / 10 · blocks 6 / 20 | 24 · **PPP 0.83** · stops 1.25 / 10 · blocks 3 / 20 |
+| make by contest | 1/2 · 5/5 · 0/2 · 2/11 (18 %) | 4/4 · 0/0 · 4/6 (67 %) · 2/10 (20 %) |
+| shot mix | euro 11, reverse 5, jumper 3, finger roll 1 | euro 14, reverse 3, pull-up 2, spin layup 1 |
+| **ELITE, person's hand, seeds 7 11** | 24 · PPP 0.33 · stops 2.92 / 10 · tight 3/14 (21 %) | 21 · PPP 0.86 · stops 1.43 / 10 · tight 2/8 (25 %) |
+| **ROOKIE, person's hand, seeds 7 11** | 24 · PPP 0.67 · stops 1.25 / 10 · tight 0/6 | 24 · PPP 0.67 · stops 0.83 / 10 · tight 1/5 (20 %) |
+
+How often the pick changed the shot in this natural bot play: **18 of 109** squeezes (the after runs above) — 10 pull-ups named and priced,
+8 finger rolls down the middle. The bot never asks for the rest (it lets go of the stick or drives to 1.7 m before it shoots, and steps
+back only by its random flicks); the scripted scenario below reaches them (the runner is in the pictures).
+
+Read with care: one seed's possessions after the first changed shot are a different game (the runs part), so the rows are samples
+(PPP ± about 0.12 at 55 possessions, ± 0.2 at 24: ELITE's 0.33 → 0.86 is mostly that), not a replay. The **fun band** this lane holds PRO to is **0.80–1.00 points per possession** (ai-defender
+shipped 0.84 on its build; this lane's base measures 0.78 on the release it starts from): after, 0.95 with the rig bot and 0.83 with a
+person's hand. The rise with the rig bot is where the change meant it: a beaten man (beside / behind) no longer contests your jump shot
+in full, while the bite on a tight one cannot reach the rig bot's hand at all. The lever is `hoops.contestBehindK` (1 = where he stands
+does not matter). In the person's-hand runs the euro dominates the mix because the rig bot's drive sways the stick sideways, which the
+game (before and after alike) reads as the euro's sell: a rig artifact, not the pick.
+
+**Parity: the switches at 0 are the game before.** The release this lane started from (`d1e96178`, its own rig bundle) against the lane's
+bundle with the three 1v1 switches at 0, seed 7, 12 possessions on the rig bot: the same 3,410 frames, the same random draws (854,652 in
+frames, 39,693 outside), and all 681 game log lines identical frame for frame (the crowd voices' word picks left out: they come from
+wall-timed audio decodes, as anim-polish found; the release line's new `label … front …` tail cut off for the comparison).
+
+### 3. The chain (`hoops.shotEntryMatch`, shipped 0)
+
+Built on anim-polish's layer, not beside it: the animator's own crossfade and anim-polish's snap easing stay the only blends; this picks
+the frame a shot clip is entered at (the legs, the spine and the arms against the body as it is, the bones' motion too), re-paces it so
+the release still lands on the green and the feet on the floor when they did, and asks the crossfade for more frames when the gap is big.
+**Measured** (`scripts/probes/game-shots/shots-ext.mjs` + `analyze-shots.mjs`, seed 7 with the rival live and with him stood off; the
+same game with the switch at 0 and 1 — frame-identical play: the same shots, contests and greens in every segment, the parity of a drawn-only
+change): the largest one-frame turn of any key bone in the 8 frames after a shot's squeeze, summed over 13 transitions, **382° → 370°**
+(−3 %, inside the noise; 4 of 13 worse, among them a step-back's legs, which a later entry runs through the plant faster). A later frame
+was closer in only 2 of 13 (both the step-back gather, 31° → 18–24° of pose error); everything else opens from one stance, so the first
+key was already the best of the first 30 %. The jumps that remain are mostly the **forearms** taking the ball at the gather (the carry),
+and the strides that arrive on the wrong foot for a gather authored from one foot. **So it ships off**, kept for the foot-order twins in
+`docs/ART-BRIEF-ANIM-SHOTS.md` (A7), which give it something to choose between.
+
+### 4. Pictures (lane scratch `game-shots/evidence/`, left = before, right = after, captioned with the shot, its contest, its green and
+the result)
+`runner-before-after.jpg/.mp4` (before: a hop step into a pull-up jumper; after: the runner off the stride), `fadeaway-…`, `floater-…`,
+`stepback-…`, `layupWing-…` (the wing drive: a jump hook before, a finger roll after with nobody in the path), `layupMiddle-…`,
+`jumper-…` (contested), `open/jumper-before-after.jpg` (the open jumper: the same ±52 ms green before and after). The live-defender runs
+part ways after the first changed play, so a pair is the same scripted input, not the same pixels.
+
+### Not done / open
+- 3v3: wired behind `hoops.shotSelect3v3` and `hoops.shotOdds3v3`, both 0; not measured on the 3v3 rig in this pass. No entry match in 3v3.
+- The clips: every shot type the pick names but has no body of its own (the runner, the face-up and drifting fades, the off-hand and drift
+  pull-ups, the side-step, the baseline and power layups, the contested jumper, the run-up dunks, the foot-order twins) is in
+  `docs/ART-BRIEF-ANIM-SHOTS.md` with a block to paste to the art agent.
+- Phones: no draw, mesh, texture or particle added (a few vector reads at the press); `mobileBudget.json` untouched.
+
 ## Hoops · smarter teams (lane/game-ai-teams, owner pick 2026-12-07 "smarter teams")
 
 The rival reads how you defend across possessions, and 3v3 men off the ball keep spacing and cut. Three switches, each `0` = the game
