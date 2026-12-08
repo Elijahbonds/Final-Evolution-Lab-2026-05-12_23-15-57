@@ -76,7 +76,7 @@ for (const prof of profArg.split(',')) {
   say('counts ' + JSON.stringify(counts));
   // A running game on SwiftShader under a loaded machine never leaves the compositor a quiet moment, and the screenshot timed out
   // (30 s) on the first try. So the loop stops BEFORE any still: each still is rendered by hand, then taken with a long timeout.
-  const shoot = async (name) => { const f = path.join(out, `${MODE}-${prof}-${name}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 85, timeout: 240000 }); shots[name] = path.basename(f); say('shot ' + name); };
+  const shoot = async (name) => { if (process.env.SHOTS === '0' && name !== 'court') return; const f = path.join(out, `${MODE}-${prof}-${name}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 85, timeout: 240000 }); shots[name] = path.basename(f); say('shot ' + name); };
   await ev(() => { const s = window.__FEL_DEV__.scene; s.getEngine().stopRenderLoop(); s.render(); s.render(); });
   // art-p1: the frozen court frame rendered 8 times by hand, timed (SwiftShader: a CPU rasteriser, so a RELATIVE cost between two runs
   // of the same frame — an A/B — never a GPU number), and the draws of one such frame
