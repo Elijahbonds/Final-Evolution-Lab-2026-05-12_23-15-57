@@ -64,6 +64,8 @@ import { MOODS } from '../scene/moods';
 import { mountZoneHaze } from '@/lib/adventure/zoneHaze';
 // open-world pass phase 1: whose teardown is it (Venice's fix for PR #635's race, which this file still had)
 import { SceneScoped } from '@/lib/adventure/venice/hubLifecycle';
+// open-world pass phase 2 (coast.rideRule): riding the partner, a ridden mount swims
+import { COAST_RIDE_RULE, ZoneRide } from '@/lib/adventure/coast/zoneRide';
 
 export const COAST_MODE_ID = 'coast_zone';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -75,6 +77,8 @@ interface St {
   /** The scene this state was built on, and whether it has been closed (closeZone). */
   scene: Scene;
   disposed: boolean;
+  /** Phase 2: the zone's riding rules (off with coast.rideRule 0). */
+  ride: ZoneRide;
   host: AdventureHost;
   mapper: InputMapper;
   view: ZoneView;
@@ -244,7 +248,8 @@ export const CoastZoneMode: ModeDefinition = {
     // phase F-lite: the four pieces past Reef Rock (open sea, the sandbank, Gull Key), before anything reads the layout
     setZoneGrow(feel('coast.zoneGrow', COAST_ZONE_GROW) >= 0.5);
     const back = sportsOn && typeof window !== 'undefined' ? spotFromSearch(window.location.search) : null;
-    const world = buildCoastWorld({ town: townOn, spawn: back ? returnSpawnFor(back) : null });
+    const ride = new ZoneRide(Math.round(feel('coast.rideRule', COAST_RIDE_RULE)));
+    const world = buildCoastWorld({ town: townOn, spawn: back ? returnSpawnFor(back) : null, swim: ride.on ? () => ride.swimming : undefined });
     // the Adventure save (the log lives in it; the party's partner comes from it), read once; a guest's stays on the device
     const log = new LogKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
     // one partner (owner 2026-11-17): the save's own, or the Adventure's default creature on loan (never written back)
@@ -252,7 +257,7 @@ export const CoastZoneMode: ModeDefinition = {
     const pick = partnerOn ? zonePartner(log.doc) : { partner: null, loaned: false };
     const party = { ...emptyAdventureSave(0), partner: pick.partner };
     const partnerSpawn = { pos: besidePlayer(world.spawn.pos, world.spawn.yaw, { x: 0, y: 0, z: 0 }), yaw: world.spawn.yaw };
-    const host = new AdventureHost({ world: world.source, save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null });
+    const host = new AdventureHost({ world: world.source, save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null, mountSpecOf: ride.specOf() });
 
     // the place first, around where you arrive (the plan's "you and your 3 × 3 first" loading rule)
     const streamOn = feel('coast.streamOn', COAST_STREAM_ON) >= 0.5;
@@ -302,7 +307,7 @@ export const CoastZoneMode: ModeDefinition = {
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
-      scene, disposed: false,
+      scene, disposed: false, ride,
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
@@ -328,7 +333,9 @@ export const CoastZoneMode: ModeDefinition = {
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       if (driveTo) { const p = host.player.pos; out.camYaw = Math.atan2(driveTo.x - p.x, driveTo.z - p.z); out.move.x = 0; out.move.y = 1; }
+      const raw = { fuse: out.fuse, ascendHeld: out.ascendHeld, descendHeld: out.descendHeld };
       zoneMoveOnly(out);
+      ride.input(out, raw, host.player);   // the mount / dismount press, and up / down on a flying mount (nothing with the knob off)
     });
     ctx.heroRef.current = body;   // the harness frames and checks the player by it (FrameGuard assertSpawned)
     zones.open(scene, S);
@@ -357,14 +364,16 @@ export const CoastZoneMode: ModeDefinition = {
     h.frame(dt);
     const me = h.player;
     const edgeOn = feel('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK) >= 0.5;
-    const turnedBack = S.edge.hold(me, edgeOn);
+    // a ridden mount swims (zoneRide): the water's edge is not run on the pair while you ride
+    const riding = S.ride.after(me);
+    const turnedBack = S.edge.hold(me, edgeOn && !riding);
     placeBody(S.body, me);
     S.move.sync(dt);
 
     // the partner: its own water's edge, then the catch-up (left behind, in deep water, or after your turn-back)
     const q = h.partnerActor;
     if (q && S.partner) {
-      S.partnerEdge?.hold(q, edgeOn);
+      S.partnerEdge?.hold(q, edgeOn && !riding);
       S.keeper.step(me, q, dt, {
         catchupM: feel('coast.partnerCatchupM', COAST_PARTNER_CATCHUP_M), stuckSec: feel('coast.partnerStuckSec', COAST_PARTNER_STUCK_SEC),
         playerTurnedBack: turnedBack, reset: (id) => h.movement.reset(id),
@@ -407,6 +416,7 @@ export const CoastZoneMode: ModeDefinition = {
     if (S.spotSec >= SPOT_EVERY) {
       S.spotSec = 0;
       zoneUi.setSpot(spotAtAll(me.pos.x, me.pos.z, S.spots));
+      if (S.ride.on) zoneUi.setRide(S.ride.ui(me, h.partnerActor, h.partnerDefNow()));
       // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
       if (S.herd) {
         const seenM = feel('coast.logSeenM', COAST_LOG_SEEN_M), meetM = feel('coast.logMeetM', COAST_LOG_MEET_M);

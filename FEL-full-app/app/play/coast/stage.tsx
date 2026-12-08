@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Play, ScrollText, Ship, X } from 'lucide-react';
+import { BookOpen, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
@@ -106,6 +106,13 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const questsDone = ui.quests.filter((q) => q.state === 2).length, questsTaken = ui.quests.filter((q) => q.state >= 1).length;
   const playSport = () => { if (!sport) return; writeReturn(sport, Date.now()); router.push(launchHref(sport)); };
   const panelOpen = logOpen || questsOpen;
+  // riding (coast.rideRule): the pad's D-pad down / the keyboard's 2 is the Adventure's mount button; this is the same press
+  const pressRide = () => {
+    const bus = busRef.current;
+    if (!bus) return;
+    bus.emit({ t: 'dpad', dir: 'down', pressed: true });
+    setTimeout(() => bus.emit({ t: 'dpad', dir: 'down', pressed: false }), 80);
+  };
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
@@ -125,6 +132,14 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           <ScrollText aria-hidden className="h-5 w-5" /> Quests {questsDone}/{questsTaken}
         </button>
       )}
+      {ui.ride && !spot && phase === 'playing' && !panelOpen && (ui.ride === 'sea' ? (
+        <p role="status" data-testid="coast-ride-sea" className="absolute right-3 top-[7rem] z-10 rounded-full bg-black/60 px-3 py-2 text-base font-bold text-white">Ride to shore to get off</p>
+      ) : (
+        <button type="button" data-testid="coast-ride" onClick={pressRide} aria-label={ui.ride === 'can' ? 'Ride your partner' : 'Get off your partner'}
+          className="absolute right-3 top-[7rem] z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-[#facc15] px-3 text-base font-bold text-black">
+          <PawPrint aria-hidden className="h-5 w-5" /> {ui.ride === 'can' ? 'Ride' : 'Get off'}
+        </button>
+      ))}
       {questNote && !spot && !panelOpen && phase === 'playing' && (
         <p role="status" data-testid="coast-quest-note" className="absolute inset-x-4 top-[17rem] mx-auto max-w-sm rounded-2xl bg-black/75 p-3 text-center text-base text-white">
           Quest done: <b>{questNote.title.replace('[PLACEHOLDER] ', '')}</b>

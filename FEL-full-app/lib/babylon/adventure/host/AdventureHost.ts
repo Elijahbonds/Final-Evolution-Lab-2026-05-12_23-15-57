@@ -25,6 +25,7 @@ import {
 } from '../contracts';
 import type { PrqAttr } from '@/lib/prq';
 import { createMovementSystem, mountSpecFromPartner, type MovementSystem } from '../movement';
+import type { MountSpec } from '../movement/body';
 import { createCombatSystem, type CombatSystem } from '../combat';
 import type { MonsterDef } from '../combat/monsters/defs';
 import { createMonsterActor } from '../combat/monsters/defs';
@@ -74,6 +75,12 @@ export interface AdventureHostOptions {
    */
   fusionUnlocked?: () => boolean;
   flightUnlocked?: () => boolean;
+  /**
+   * A PLACE'S OWN RULE for the partner as a mount (open-world pass phase 2: on the Coast a partner may carry you before its
+   * rideable stage — lib/adventure/coast/zoneRide.ts). Absent = the partner's own carry (movement/riding
+   * mountSpecFromPartner), as before.
+   */
+  mountSpecOf?: (def: PartnerDef) => MountSpec | null;
 }
 
 /** What a tick listener sees (the host's "events" stage, after the systems). */
@@ -154,7 +161,7 @@ export class AdventureHost {
     const partner = this.partner;
     this.movement = createMovementSystem({
       mountCanFly: (id) => !!partner && partner.mountCanFly(id),
-      mountSpecOf: (id) => (partner && id === partnerId ? mountSpecFromPartner(partner.def()) : null),
+      mountSpecOf: (id) => (partner && id === partnerId ? (o.mountSpecOf ? o.mountSpecOf(partner.def()) : mountSpecFromPartner(partner.def())) : null),
       localId: this.playerId,
       seed: seed ^ 0xa1,
     });

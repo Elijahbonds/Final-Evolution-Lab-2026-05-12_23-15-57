@@ -1100,6 +1100,12 @@ Group **Coast · zone**. All new; each off restores phase B.
   brings you back to the spot. 0 = none.
 - `coast.questsOn` 1 (`lib/adventure/coast/zoneQuests.ts`): the townsfolk give three quests, saved in the Adventure save like the
   creature log. 0 = they only say hello.
+- `coast.rideRule` **0** (`lib/adventure/coast/zoneRide.ts` `COAST_RIDE_RULE`; lane/open-world-2, open-world pass phase 2, NEW, ships
+  OFF): riding your partner on the Coast. 1 = the Adventure's own rule (a creature carries you from its rideable stage). 2 = any
+  creature partner carries you here, the loaned default too. While you ride, the mount swims: water is a floor 0.5 m under the
+  surface (`zoneWorld.ts` `SWIM_DRAFT`) and not a wall, so you ride straight across between the islands; the dismount press is
+  dropped over water you cannot stand in. No movement or camera number changes: the mount's pace and the ride camera are the
+  Adventure's. Held headless on the real host (`zoneRide.test.ts`, with controls for 0 and 1). NOT yet seen on screen.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 

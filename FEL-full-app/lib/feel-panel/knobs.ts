@@ -2445,6 +2445,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/zoneQuests.ts COAST_QUESTS_ON',
     hint: 'Three small quests, saved with your Adventure progress.',
   },
+  // ── lane/open-world-2 (2026-12-08), open-world pass phase 2: riding the partner on the Coast. Ships OFF (nobody has seen it yet). ──
+  {
+    id: 'coast.rideRule', label: 'Coast zone: riding — off (0) / its creature stage decides (1) / any creature partner carries you (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneRide.ts COAST_RIDE_RULE',
+    hint: 'The Ride button beside your partner (D-pad down / 2). A ridden mount swims: ride straight across the sea between the islands. You get off only where you can stand.',
+  },
   // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
   {
     id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
