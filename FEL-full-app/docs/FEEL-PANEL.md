@@ -3744,7 +3744,15 @@ The reach pulls a free hand onto a held ball, fully from half the reach (13 cm) 
 
 ### e-sharpen and e-retina
 - `render.phoneSharpen` 0.15 (phones only): one full-screen pass and one draw. Re-measured, worst frame, upright · sideways, against
-  each row's budget: `venice_hub` 62 · **67** (67, raised from 66 by the card), `onevone` 96 · 107 (126) — the other rows below.
+  each row's budget (the zone page on the merged release `12100d16` for the last three): `venice_hub` 62 · **67** (67, raised from 66 by
+  the card), `onevone` 96 · 107 (126), `threevthree` 185 · **207 (208: one draw to spare sideways)**, `threepoint` 146 · 236 (264),
+  `dunk` 81 · 130 (155). Meshes, texture, bodies and particles inside every row (3v3 86 / 98 meshes, 169 / 174 MB; 3-Point 97 / 103,
+  161 / 173; Dunk 76 / 81, 202 / 220, 4 / 12 particles; Venice 50 / 65, 85 / 88). The rows not swept here (the other modes) get the same
+  one pass and one draw; their rows have more headroom than these (`mobileBudget.json`), `assumption:` not re-measured.
+- Same frozen frame, phone (390 × 844 at DPR 3), the sharpen off | on (`edge-shots.mjs`, the dev seam): detail energy on the hero's
+  head crop 4.34 → **5.06** per px (+17 %), the jersey 4.31 → 5.06; the frame's draws 92 → 94. Pictures:
+  `phone-sharpen-onevone-phone-{frame,jersey,hair,rim,court}-before-after.jpg`. (Seen in both: skin shows through the jersey's lower
+  back on the kit body at this angle — not this lane's; for players-cc0 / the garment fit.)
 - `render.highBackingMpx` 3.7: only the high tier (a desktop-class GPU, or Graphics: Quality) draws more than 2.1 M pixels. Phones (the
   mobile tier) and the desktop tier keep 2.1 M (`backingBudget`), and **a TV browser keeps 2.1 M whatever its tier** (new: Tizen, webOS,
   Android TV and the rest of controller-link's `TV_UA`; a TV put on Graphics: Quality would otherwise have taken it). Tests in
@@ -3766,6 +3774,10 @@ file's; every map KTX2 at the kit file's size. Derived from the CC0 MakeHuman ki
   Draws, meshes, bodies and particles unchanged. **So it ships off** (the card's rule: on only if the texture rows stay within their
   limits). **Owner's call:** count compressed maps at their real rate in the phone rows (the runtime PerfMonitor already does,
   `textureBytes.ts`), then turn it on; or keep the halved maps.
-- The frozen-frame close-up (before | after): below.
+- The close-up (the camera parked 0.9 m from the head, phone, two loads with the knob 0 | 1; they cannot share one frozen frame, so the
+  pose differs slightly): the runtime's own counter reads **136 → 124 MB** on that frame; by eye the eye maps read cleaner, the skin is
+  **not clearly sharper** (ETC1S at quality 128 gives back part of what the doubled size gains). Pictures:
+  `phone-closeup-face-ktx2-before-after.jpg`, `phone-closeup-frame-ktx2-before-after.jpg`. So the second condition (a sharper frozen
+  frame) is not met clearly either; a UASTC colour encode would hold more detail for a larger download (not built).
 - Not changed: the phone texture cap (a KTX2 map never passes through the path it wraps); the dunk's prefetch list and
   `hoops-phone-budget-tests.ts` still name today's `.mobile.glb` (they follow if the knob ships on).

@@ -3585,12 +3585,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── owner-picks-1208 (owner card v29, 2026-12-08): a-sprint "Fix it (faster stride)" and e-ktx2 "Install it" ──
   {
-    id: 'anim.sprintStrideMps', label: 'Sprint: the dribbling sprint\'s stride is paced as if one stride covered this speed (m/s; 0 = 4.57, as before)', def: 3.7, min: 0, max: 6, step: 0.01, unit: 'm/s', group: 'Anim · polish',
+    id: 'anim.sprintStrideMps', label: 'Sprint: the dribbling sprint strides as if one stride covered this speed (m/s; 0 = 4.57, as before)', def: 3.7, min: 0, max: 6, step: 0.01, unit: 'm/s', group: 'Anim · polish',
     source: 'lib/babylon/core/StrideMatch.ts SPRINT_STRIDE_MPS',
     hint: 'The captured dribbling sprint (drive, sprint dribble) plays at the body\'s speed divided by this. Lower = a faster stride at the same speed, so planted feet stop gliding at a full sprint. The player\'s movement speed is never changed. The dribble follows the stride, so the bounce at a sprint comes a little quicker. 0 or 4.57 = as before.',
   },
   {
-    id: 'art.phoneKtx2', label: 'Phones: the players\' kit bodies keep full-size, compressed (KTX2) textures (1) / the halved textures, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    id: 'art.phoneKtx2', label: 'Phones: the player kit bodies keep full-size, compressed (KTX2) textures (1) / the halved textures, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
     source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
     hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },

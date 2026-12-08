@@ -1702,7 +1702,8 @@ Owner-approved changes to tuned numbers, recorded here from → to:
    21.2 → 0.3 cm). **Finding:** other finishes hold the guide hand 26–64 cm off, out of a 26 cm reach — nothing changes there. No new snap
    on the dribble, the set, the layup or the crossover; the catch is not on the 1v1 rig.
 3. **e-sharpen, "Turn on (0.15) and raise Venice by 1"**: `render.phoneSharpen` **0 → 0.15**; `mobileBudget.json` `venice_hub` drawCalls
-   budget **66 → 67** (re-measured 62 upright, 67 sideways). Other rows re-measured in FEEL-PANEL.
+   budget **66 → 67** (re-measured 62 upright, 67 sideways). Re-measured, every row inside: 1v1 96/107 (126), 3v3 185/207 (208),
+   3-Point 146/236 (264), Dunk 81/130 (155). Detail on the phone frame +17 %.
 4. **e-retina, "Turn on (3.7)"**: `render.highBackingMpx` **0 → 3.7**. High tier only; phones and the desktop tier unchanged; a TV
    browser (controller-link's `TV_UA`) now keeps 2.1 M even on Graphics: Quality.
 5. **e-texlimit, "Lower to ~60 MB"**: `adventure-story` textureMb budget **120 → 48** (measured 100 → 36, adv-phone's sweep).
@@ -1710,7 +1711,8 @@ Owner-approved changes to tuned numbers, recorded here from → to:
    bent for this row.
 6. **e-ktx2, "Install it (already approved)"**: the kit bodies' full-size KTX2 phone files built (`lod-build.mts --phone-ktx2`), behind
    new knob `art.phoneKtx2`, **shipped 0**. Real GPU memory on the 1v1 phone row 132 → 126 MB, but the rows count maps as uncompressed:
-   132 → 161 against the row's 156. **Waiting on the owner:** count compressed maps at their real rate in the phone rows, then turn it on.
+   132 → 161 against the row's 156; and the frozen close-up is not clearly sharper (ETC1S). **Waiting on the owner:** count compressed
+   maps at their real rate in the phone rows (and, if wanted, a higher-quality UASTC colour encode), then turn it on.
 
 Defaults taken (reversible, flagged): the sprint reference 3.7 (the bench's best of the sweep); the TV guard on the high backing budget;
 the story budget 48; `art.phoneKtx2` off; both scripted-run evidence pairs are the rig's same seed, not always the same start pose (the
