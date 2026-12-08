@@ -617,6 +617,14 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/modes/ThreePointMode.ts', 'utf8')).toMatch(/export const THREE_POINT_PHONE_FX_CAP = 1;/);
   });
 
+  it('lane/env-bake: the baked light and area reflections ship on every tier (owner pick 2026-12-07, "Baked light + shadow"), 0 = today', () => {
+    for (const [id, name] of [['art.bakeAo', 'ART_BAKE_AO'], ['art.bakeReflect', 'ART_BAKE_REFLECT']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group]).toEqual([2, 0, 2, 1, 'Art · bake']);
+      expect(readFileSync('lib/babylon/scene/artBakePlan.ts', 'utf8')).toMatch(new RegExp(`export const ${name} = 2;`));
+    }
+  });
+
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);
     for (const k of FEEL_KNOBS) {

@@ -1,0 +1,134 @@
+{
+ "world": "stonerise",
+ "version": 1,
+ "bakedAt": "2026-12-08T15:50:42.656Z",
+ "commit": "354527c535fdbcd0af34de9b5b0e69ac078555d0",
+ "tiers": {
+  "desktop": {
+   "rect": {
+    "minX": -64,
+    "maxX": 64,
+    "minZ": -618,
+    "maxZ": -98
+   },
+   "res": [
+    512,
+    2048
+   ],
+   "hMin": -1,
+   "hRange": 6.52,
+   "meshes": [
+    "story_w1_wall",
+    "story_w1_decor",
+    "story_w1_ground",
+    "story_w1_block",
+    "dress_w1_lip",
+    "w1art_stone",
+    "w1art_iron",
+    "dress_prop_rockSmall_0",
+    "dress_prop_tree_0",
+    "dress_prop_tree_1",
+    "dress_prop_rockFlat_0",
+    "dress_prop_oak_0",
+    "dress_prop_oak_1",
+    "dress_prop_pine_0",
+    "dress_prop_pine_1",
+    "dress_prop_pineTall_0",
+    "dress_prop_pineTall_1"
+   ],
+   "ground": [
+    "story_w1_ground",
+    "dress_w1_lip",
+    "dress_prop_rockSmall_0",
+    "dress_prop_rockFlat_0"
+   ],
+   "knobs": {
+    "art.world1": 2,
+    "art.world1Life": 2
+   },
+   "probes": [
+    {
+     "id": "causeway",
+     "x": 0,
+     "y": 1.6,
+     "z": -560,
+     "size": 128
+    },
+    {
+     "id": "field",
+     "x": 0,
+     "y": 1.6,
+     "z": -330,
+     "size": 128
+    },
+    {
+     "id": "arena",
+     "x": 0,
+     "y": 1.6,
+     "z": -170,
+     "size": 128
+    }
+   ]
+  },
+  "mobile": {
+   "rect": {
+    "minX": -64,
+    "maxX": 64,
+    "minZ": -618,
+    "maxZ": -98
+   },
+   "res": [
+    256,
+    1024
+   ],
+   "hMin": -1,
+   "hRange": 6.52,
+   "meshes": [
+    "story_w1_wall",
+    "story_w1_decor",
+    "story_w1_ground",
+    "story_w1_block",
+    "dress_w1_lip",
+    "w1art_stone",
+    "w1art_iron",
+    "w1art_flora_low_dirt",
+    "w1art_flora_tall_leafsGreen",
+    "w1art_flora_tall_woodBark",
+    "w1art_flora_tall_woodBarkDark",
+    "w1art_flora_tall_leafsDark"
+   ],
+   "ground": [
+    "story_w1_ground",
+    "dress_w1_lip",
+    "w1art_flora_low_dirt"
+   ],
+   "knobs": {
+    "art.world1": 2,
+    "art.world1Life": 2
+   },
+   "probes": [
+    {
+     "id": "causeway",
+     "x": 0,
+     "y": 1.6,
+     "z": -560,
+     "size": 64
+    },
+    {
+     "id": "field",
+     "x": 0,
+     "y": 1.6,
+     "z": -330,
+     "size": 64
+    },
+    {
+     "id": "arena",
+     "x": 0,
+     "y": 1.6,
+     "z": -170,
+     "size": 64
+    }
+   ]
+  }
+ }
+}

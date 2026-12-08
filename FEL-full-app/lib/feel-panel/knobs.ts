@@ -3494,6 +3494,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_FAR_HUB',
     hint: 'Phones only, with "Story on a phone: the same picture in fewer draws" on. From deep in World 1 the hub is a far island in the haze: its floor, rim and upper level stay, but its props, the trims along its edges, its two decor boxes and the three gate rings are a few pixels each there. Past this distance (on the ground, from the hub\'s floor) they are not drawn, and they come back 10 m nearer. Measured on the same frozen frame, on and off: see docs/FEEL-PANEL.md (adv-phone). 0 = always drawn, as before. Applies on the next load.',
   },
+  // ── lane/env-bake (owner pick 2026-12-07: "Baked light + shadow … plus reflections that match each place"): Venice, World 1, the Sanctuary ──
+  {
+    id: 'art.bakeAo', label: 'Baked light: soft shadow in corners, under props and between buildings (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_AO',
+    hint: 'A light map traced once, offline, from each world\'s real scenery (scripts/art/bake-light.mts): how much of the sky each spot sees. Floors darken softly in corners, between buildings and under benches, carts, towers and arches; walls darken toward their foot and across narrow gaps; the tops of things beside taller ones a little. One KTX2 map per world and tier (phones a coarser one), read by position: no draw, no mesh, one texture fetch a pixel. It stands down by itself when a world\'s scenery knob differs from the bake (a prop turned off would leave its shadow). 0 = the light as before (nothing loaded). Applies on the next load.',
+  },
+  {
+    id: 'art.bakeReflect', label: 'Baked reflections: water, glass, varnish and metal reflect the place they are in (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_REFLECT',
+    hint: 'A picture of each area taken once, offline, from chest height (the court lanes\' venue capture, done ahead of time) and prefiltered: the shiny materials reflect that place\'s own sky and buildings instead of the mood\'s plain gradient, the nearest area\'s as you move. Nothing is captured on the device. 0 = the gradient as before. Applies on the next load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

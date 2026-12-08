@@ -1616,3 +1616,26 @@ Defaults taken (reversible, flagged):
   to be there on a phone (dress.ts, stonerise.ts) and are named in the knob's text.
 - The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
   `/profile/edit#card`, now. A link fix, no copy change.
+
+
+## owner 2026-12-07 (queued environment lanes, item 1): "Baked light + shadow … plus reflections that match each place" (lane/env-bake)
+
+Relayed by the coordinator (queue-env-next item 1, after the Venice, World 1 and Sanctuary passes). Carried out on `lane/env-bake`;
+details, numbers and the pictures' names in `docs/FEEL-PANEL.md` "env-bake".
+
+1. **Baked soft light and shadow** — `art.bakeAo` (ships 2, every tier; 0 = today). A light map traced once, offline, from each world's
+   real scenery (Venice hub, Stonerise / World 1, the Sanctuary): floors darken softly in corners, between buildings and under props,
+   walls toward their foot and across narrow gaps. One KTX2 map per world and tier; phones get a coarser one. No draw, no mesh.
+2. **Reflections that match each place** — `art.bakeReflect` (ships 2). A picture of each area taken once, offline (the court lanes'
+   venue capture, done ahead of time), prefiltered and shipped as a small `.env`; water, glass, varnish and metal reflect it.
+
+Defaults taken by lane/env-bake (reversible, flagged):
+- The method: a world-space light map from two top-down height fields (no new dependency; Chromium on the rig, sharp and the declared
+  ktx2-encoder from a scratch copy), not vertex AO or per-mesh lightmaps (the reasons in FEEL-PANEL). `assumption:` "baked lighting" here
+  is the sky's light (ambient occlusion); the sun's own shadows stay the live shadow maps (they move with the art lanes' sun knobs).
+- The map stands down by itself when a world's scenery knob differs from the bake; a re-bake is `scripts/art/bake-light.mts` (capture on
+  the rig, trace on the CPU).
+- New look numbers (strength, contact, contrast, wall fade, the trace's reach): flagged, the owner's eye is the judge.
+- The hoops courts were not baked (time): they keep art-courts' live capture on desktop; a baked `.env` per venue would give phones the
+  same reflections — next.
+- No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.
