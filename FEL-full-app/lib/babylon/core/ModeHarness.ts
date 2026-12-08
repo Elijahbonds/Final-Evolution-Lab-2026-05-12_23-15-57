@@ -381,7 +381,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       // one every mode already handles). See perfGuard.ts; the policy is PerfGovernor.ts.
       guard = mountPerfGuard({
         engine, scene, tier, fit: fit!, publish: devOrAgentHooks(),
-        onHidden: () => { if (celebrationEnd) { pres?.finish(); return; } if (phase === 'playing') { releaseBody(); setPhase('paused'); store.setPause('input'); } },   // (lane/variety-presentation: a hidden tab ends a celebration on its card)
+        onHidden: () => { if (phase === 'playing') { releaseBody(); setPhase('paused'); store.setPause('input'); } },
       });
       // S1 HITCH (ALL-MODES-TO-75 §1, 2026-10-22): the guard handles sustained load, not a hitch. Beside it, the frame-time probe
       // (worst frame, p5 fps over live play) and the per-scene counters a mode keeps at 0 after its intro: mid-play build(),
@@ -747,7 +747,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       // vis-race: a race names its vehicles (replayBodies); otherwise vis-court's cast; otherwise the hero and nearest characters.
       const raceBodies = def.replay ? def.replayBodies?.(ctx).filter((n) => !n.isDisposed()) : undefined;
       // vis-board: replayDof === false runs the replay without depth of field (a white or surface-led look it would flatten).
-      const replayDof = def.replay && def.replayDof !== false ? mountReplayDof(scene, lights.pipeline, tier) : null;   // (shared with the presentation shots below)
+      const replayDof = def.replay ? (def.replayDof === false ? null : mountReplayDof(scene, lights.pipeline, tier)) : null;   // (shared with the presentation shots below)
       replay = def.replay ? new ReplayDirector(scene, camera, raceBodies?.length ? raceBodies : cast?.bodies?.length ? cast.bodies : characterRoots(scene, heroRef.current), cast?.loose ?? [], replayDof) : null;
       // lane/variety-presentation: the presentation shots (1v1 / 3v3) and the game's sweat, on the bodies load() spawned
       pres?.dispose(); pres = mountPresentation(scene, { modeId: def.modeId, tier, camera, pipeline: lights.pipeline, dof: replayDof });

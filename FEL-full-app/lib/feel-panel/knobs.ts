@@ -3465,7 +3465,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On top of what each AI body already wears, about half get one more piece, never one they have: a band round the biceps, a compression sleeve under the knee or a wide terry headband, in white, black or their outfit\'s accent. Built in code (no asset). Desktop and TV only: each piece is a draw the 3v3 phone row does not have. 0 = what they wore before.',
   },
   {
-    id: 'look.npcShoeVariety', label: 'Court NPCs: each body picks its own shoes (1) / the outfit\'s shoes for every body (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    id: 'look.npcShoeVariety', label: 'Court NPCs: each body picks its own shoes (1) / the outfit shoes for every body (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
     source: 'lib/babylon/core/npcVariety.ts NPC_SHOE_VARIETY',
     hint: 'A team in one jersey used to stand in one pair of shoes (the outfit was dealt by the team colour). Each body now picks from white, black, grey or its outfit\'s own. A colour on a material it already has: no draw, every tier. 0 = as before.',
   },
@@ -3495,7 +3495,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A shallow depth of field on the presentation shots, focused on the player: the replays\' own lens, already compiled at load (no hitch). Desktop and TV only; phones stay sharp. The replays keep their blur either way. 0 = sharp.',
   },
   {
-    id: 'pres.broadcastGrade', label: '1v1 / 3v3: a broadcast colour grade on the intro, replays and the celebration — the venue\'s grade (0) / full (1)', def: 1, min: 0, max: 1, step: 0.1, unit: '', group: 'Presentation · players',
+    id: 'pres.broadcastGrade', label: '1v1 / 3v3: a broadcast colour grade on the intro, replays and the celebration — the venue grade (0) / full (1)', def: 1, min: 0, max: 1, step: 0.1, unit: '', group: 'Presentation · players',
     source: 'lib/babylon/scene/presentationCams.ts BROADCAST_GRADE',
     hint: 'While a presentation shot is on screen the picture eases to a TV look: a little more contrast and saturation, warm highlights, cool shadows; back to the venue\'s grade for play. Uniforms on the grade already running: no cost, every tier. 0 = the venue\'s grade throughout.',
   },

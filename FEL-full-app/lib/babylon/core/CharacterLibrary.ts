@@ -450,13 +450,16 @@ export const CharacterLibrary = {
     // it in every mode; the seeded deal is for bodies that carry none
     const baked = bakedLook([root, ...root.getChildTransformNodes(false)].map((n) => n.metadata?.gltf?.extras?.look).find((v) => v != null),
       fit ? Color3.FromHexString(fit.accent) : undefined);
-    const dealtLook: AccessorySet | null = wantsAccessories && !playerDressesSelf
-      ? (opts.look ?? baked ?? {
+    const accDispose = wantsAccessories && !playerDressesSelf
+      ? attachAccessories(scene, skeleton, root, opts.look ?? baked ?? {
           ...lookFor(opts.name ?? opts.tint ?? `char_${spawnCounter}`),
           ...(fit ? { accent: Color3.FromHexString(fit.accent) } : {}),   // the accessories wear the fit's accent
-        })
+        }, `acc_${spawnCounter}`)
       : null;
-    const accDispose = dealtLook ? attachAccessories(scene, skeleton, root, dealtLook, `acc_${spawnCounter}`) : null;
+    // lane/variety-presentation: the same deal, named, so the NPC variety below knows what the body already wears (deterministic: one deal)
+    const dealtLook: AccessorySet | null = wantsAccessories && !playerDressesSelf
+      ? (opts.look ?? baked ?? { ...lookFor(opts.name ?? opts.tint ?? `char_${spawnCounter}`), ...(fit ? { accent: Color3.FromHexString(fit.accent) } : {}) })
+      : null;
     // ship pass 4: a kit body carries every garment; show one per slot even with no identity
     // (anonymous dev captures, guests, rivals) — the identity pipe re-applies the player's own choice below
     applyKit(meshes, null);
