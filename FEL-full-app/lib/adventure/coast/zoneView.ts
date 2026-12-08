@@ -33,6 +33,8 @@ import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
 import { oceanShade, type OceanLight } from '@/lib/babylon/visual/OceanSurface';
 import { mountShoreFoam, OCEAN_LOOK, type ShoreFoam } from './shoreFoam';
 import { spawnMeshyProp, type MeshyPropKey } from '@/lib/babylon/visual/meshyProps';
+// open-world pass, phase 4 (coast.richGround): the richer ground colour and the extra dressing
+import { enrichGround, richProps } from './zoneDressing';
 import {
   BOAT_AT, DECKS, ISLANDS, deckSurfaceY, PIECE_M, PROP_MODELS, SEA_Y, SEABED_Y, ZONE_SPOTS, propsDrawnAt, terrainY, zoneProps, zonePieces,
   type Piece, type PropModel, type Tier,
@@ -203,7 +205,7 @@ export const COAST_STREAM_SLICED = 0;
 // 2.2-3.8 s). Kept as a knob for a phone with parallel shader compiles to try.
 export const COAST_PREWARM_LATE = 0;
 
-export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null }): ZoneView {
+export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean }): ZoneView {
   const root = new TransformNode('coast_zone', scene);
   const mats: (StandardMaterial | PBRMaterial)[] = [], texs: Texture[] = [];
 
@@ -244,6 +246,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
       const y = drawnY(x, z, p.rect);
       pos[v + 1] = y;
       const c = terrainColor(y, x, z);
+      if (opts.rich) enrichGround(c, y, x, z, div === FINE_DIV);
       const k = (v / 3) * 4; col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; col[k + 3] = 1;
     }
     const idx = g.getIndices()!;
@@ -328,7 +331,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const sm = new StandardMaterial('coast_sign_mat', scene); sm.disableLighting = true; sm.emissiveTexture = st; sign.material = sm; mats.push(sm);
 
   // the dressing: models load in the background; the first stream() after they land fills their buffers
-  const props = zoneProps();
+  const props = opts.rich ? [...zoneProps(), ...richProps()] : zoneProps();
   const masters = new Map<string, Mesh[]>();
   let tiersNow: ReadonlyMap<string, Tier> = new Map();
   const fill = (model: PropModel): number => {

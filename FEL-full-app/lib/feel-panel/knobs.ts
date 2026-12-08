@@ -2456,6 +2456,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/zoneWayfinding.ts COAST_WAYFINDING',
     hint: 'A map of the land, the shallows, the dock, the bridge and the spots, north up, top centre. Your quest goal is the gold ring, with a line to it from you.',
   },
+  {
+    id: 'coast.richGround', label: 'Coast zone: richer ground colour, paths and more dressing (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneDressing.ts COAST_RICH_GROUND',
+    hint: 'On: the sand and grass vary, a tide line, worn paths between the places, pale wading lines with marker rocks, reef patches, undergrowth and a back grove. Reload to apply.',
+  },
   // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
   {
     id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',

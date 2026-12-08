@@ -1109,8 +1109,14 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.wayfinding` **0** (`lib/adventure/coast/zoneWayfinding.ts` `COAST_WAYFINDING`; open-world pass phase 3, NEW, ships OFF): the
   Coast's mini-map (`app/play/coast/wayfinding.tsx`), top centre: the land and wadeable shallows sampled from the ground itself, the
   dock, the bridge, the boat, the sports spots, the townsfolk with a quest on offer, and you. Your quest's goal is a gold ring with a
-  dashed line to it (a taken quest's place; with none taken, the nearest quest giver). 120 x 72 px. NOT yet seen on a phone: where it
+  dashed line to it (a taken quest's place; with none taken, the nearest quest giver). 120 x 90 px. NOT yet seen on a phone: where it
   sits against the Log and Quests buttons is unjudged.
+- `coast.richGround` **0** (`lib/adventure/coast/zoneDressing.ts` `COAST_RICH_GROUND`; open-world pass phase 4, NEW, ships OFF): the
+  Coast's richer ground. Colour only (no triangles): the sand and grass vary across the land, a tide line, worn paths between the
+  places the quests send you, the sandbar and sandbank crests paler through the water, reef patches round Reef Rock. More dressing
+  from the same seven Kenney models (no new file; 126 props, +6,312 triangles at the worst place, against a 42,900 guard): undergrowth behind the dunes, a back grove, scree on Reef Rock, brush on
+  Gull Key, tall marker rocks down both wading lines. Its look numbers are `GROUND_LOOK` and `MARKER` in that file. NOT yet seen;
+  its triangle cost is measured in `zoneDressing.test.ts`. Read at load: reload to apply.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
