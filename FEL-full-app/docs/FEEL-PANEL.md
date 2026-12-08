@@ -3696,3 +3696,48 @@ patient sagger +0.12 (the habit's "shoot over the sag" plus the spacing), 1v1 EL
 spaced spots, read by the release's swing lane; the cut pass itself has its own wider lane); and more of their finishes at the rim are
 blocked (PRO 1 → 18) because they go to the rim twice as often. Stops per possession still fall (PRO 60.4 → 58.3 %). Feel-check on the phone: 3v3 PRO on defence — do the cuts read, and is the backdoor punishing enough
 to teach you to stop denying? 1v1 PRO — sit off him for three possessions and watch the jumper come.
+
+## env-bake, 2026-12-08 (owner pick 2026-12-07: "Baked light + shadow: pre-computed soft light and shadow in corners, under props and between buildings (baked lighting and ambient occlusion), plus reflections that match each place … cheap on phones because it's computed once"; group "Art · bake")
+
+Two NEW knobs, both ship **2** (every tier); each 0 is today exactly (no file fetched, no material touched). Mounted once per load by the
+light rig (`LightRig.captureVenue`, beside art-courts) for the three worlds with a bake: the Venice hub (`venice_hub`), Stonerise / World 1
+(`adventure`, the World 1 square only) and the Sanctuary (`sanctuary`). Code: `lib/babylon/scene/artBake.ts` (runtime),
+`artBakePlan.ts` (worlds, knobs, the trace maths; tested), `artBakeCapture.ts` (the offline capture; never loaded by the game: imported on
+demand behind the dev / agent-run gate), `scripts/art/bake-light.mts` (the bake). Files: `public/art/bake/<world>/`.
+
+- `art.bakeAo` **2, new** (`artBakePlan.ts` `ART_BAKE_AO`): the baked light.
+  - **How it is made (offline, once per world and tier).** The real world loads on the rig (the world lanes' static pages, the shipped
+    knobs, the bake's own knobs at 0); its still scenery (not bodies, effects, water, glass, cut-out leaves or anything that moves; World 1
+    and the Sanctuary by a keep-list, because their monsters and creatures are plain meshes) is rendered straight down into two height
+    fields — every still thing, and the floor layer alone. A Node script then traces, per texel, how much of the sky the surroundings hide
+    (horizon-based ambient occlusion: 24 directions, out to 14 m, quarter-turned per texel and blurred so a pole casts a soft halo, not a
+    star) and packs one RGBA map: **R** the floor's light (corners, between buildings, and under a thing by its clearance: a bench dark, an
+    arch or a tree's crown a light shade), **G** the tops of things, **B** a wall's light 2 m up (an alley, a court's side), **A** the
+    floor's height. KTX2 (UASTC + zstd, mipmapped). Control printed by the bake: every floor slab's centre reads its own top in the field
+    (a flipped or shifted field fails it).
+  - **How it is drawn.** One material plugin per scenery material reads the map by the pixel's world position (no UV, no draw, no mesh:
+    one texture fetch). Floors take R, the tops of things G, walls a contact gradient at their foot (as dark as the floor beside it, at least 0.45, rising to 1 by 1.1 m) times B, fading out by 11 m up. The map is RELATIVE to each world's open ground (divided by its 90th percentile), so open ground keeps the light the world's own lane tuned and only what is hidden darkens. In PBR
+    it darkens the sky's fill and the image-based fill fully, the direct light by 0.8 of it, reflections by 0.6 (specular occlusion);
+    StandardMaterial (the Sanctuary's phone surfaces) the lit colour. Only the meshes the map was traced from are lit by it; it stands
+    down by itself when any of the world's scenery knobs (recorded in the manifest) differs from the bake (a prop turned off would leave
+    its shadow), and a test holds the shipped knobs to the bake's, so a lane that changes one re-bakes.
+  - **Why this way** (the brief's options): vertex AO cannot hold a corner on code-built boxes and planes (a 30 m floor has four
+    vertices); a ray-cast per mesh in Node needs the meshes (they exist only in the running scene) and UVs (the pieces have none); a
+    classic lightmap needs a second UV set. The height-field route gets the corners, the alleys and the floor under things from one
+    capture and costs a phone one texture fetch a pixel. Its limit: a wall's face is lit by the floor beside it (a 2.5-D map), so an
+    overhang's underside and a room's ceiling are not traced — none of the three worlds has an interior.
+  - New look numbers (`BAKE_LOOK`, `AO_CONTRAST`): strength 1 (phones 0.95), the wall's foot the floor's light beside it (at least 0.45) rising to 1 by 1.1 m, the wall's light
+    fading out between 2.5 and 11 m, direct share 0.8, specular 0.6, the traced value at contrast 1.6 (a contact shadow reads on a small
+    screen); the trace's 24 directions, 14 m reach, 0.3 m floor blur. **Flagged**: the owner's eye is the judge.
+- `art.bakeReflect` **2, new** (`ART_BAKE_REFLECT`): each area's own reflection. Per area one picture of the place, taken offline on the rig
+  from chest height (the art-courts venue capture's rule, `VenueReflection.probeCaptures`, done ahead of time), prefiltered (GGX) there and
+  shipped as a Babylon `.env` (desktop 128 px faces, phones 64). The shiny materials — PBR at roughness ≤ 0.5, metal, or clear-coated, with
+  no reflection of their own (the sea, the pond, the hoops, the fences and poles, World 1's iron) — reflect the nearest area's picture
+  instead of the mood's 64 px gradient; the area follows the camera (checked four times a second, swapped only when it changes). Nothing is
+  captured on the device, so the phone — where the live capture never completes (art-courts' finding) — gets it too. Areas: Venice courts
+  and beach; World 1 causeway, field and arena; the Sanctuary garden.
+
+**No gameplay change.** No mesh, collider, walk, trigger, camera or tuned feel number is touched; the bake reads the scene and the runtime
+only adds a material plugin and swaps a reflection. Lane adv-phone's story speed lines, merges and culling are untouched.
+
+<<ENV-BAKE-MEASURED>>

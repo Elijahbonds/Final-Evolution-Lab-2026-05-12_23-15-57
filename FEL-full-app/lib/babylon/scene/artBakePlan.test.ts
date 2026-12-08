@@ -4,7 +4,7 @@ import path from 'node:path';
 import { read as readKtx } from 'ktx-parse';
 import {
   AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, BAKE_LOOK, BAKE_WORLDS, COVER_M, MANIFEST, TRACE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, blur, envFile,
-  heightRange, isGroundShape, lightAt, nearestProbe, packRgba, skyVisibility, staleKnobs, touchesRect, traceChannels, underCover,
+  heightRange, isGroundShape, openLevel, relativeTo, lightAt, nearestProbe, packRgba, skyVisibility, staleKnobs, touchesRect, traceChannels, underCover,
   type BakeManifest, type HeightField,
 } from './artBakePlan';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
@@ -114,9 +114,19 @@ describe('art bake: the plan (lane/env-bake)', () => {
     expect(lightAt([1, 1, 1, floor0], 0, 1, true, range)).toBeCloseTo(1, 5);
     const foot = lightAt([0.5, 1, 0.5, floor0], 0.05, 0, false, range), up = lightAt([0.5, 1, 0.5, floor0], 3, 0, false, range), high = lightAt([0.5, 1, 0.5, floor0], 20, 0, false, range);
     expect(foot).toBeLessThan(up); expect(up).toBeLessThanOrEqual(high); expect(high).toBeCloseTo(1, 5);
-    expect(foot).toBeCloseTo(BAKE_LOOK.contactFloor, 2);
+    expect(foot).toBeCloseTo(Math.max(0.5, BAKE_LOOK.contactFloor), 2);   // as dark as the floor beside it, never below contactFloor
     expect(lightAt([0.3, 0.9, 1, floor0], 0, 1, true, range)).toBeCloseTo(0.3, 5);
     expect(lightAt([0.3, 0.9, 1, floor0], 0.45, 1, false, range)).toBeCloseTo(0.9, 5);
+  });
+
+  it('relative to the open ground: the open texels come back to 1, the hidden ones keep their share', () => {
+    const ch = new Float32Array([0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.45]);
+    const ground = new Float32Array(10).fill(0);
+    const lv = openLevel(ch, ground);
+    expect(lv).toBeCloseTo(0.9, 5);
+    const r = relativeTo(ch, lv);
+    expect(r[0]).toBeCloseTo(1, 5); expect(r[9]).toBeCloseTo(0.5, 5);
+    expect(openLevel(new Float32Array([0.2]), new Float32Array([NaN]))).toBe(1);   // no floor: nothing to divide by
   });
 
   it('isGroundShape, staleKnobs, nearestProbe', () => {

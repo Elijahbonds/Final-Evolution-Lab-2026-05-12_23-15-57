@@ -24,7 +24,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { sceneModeId } from './lookPolicy';
 import {
-  AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, BAKE_LOOK, MANIFEST, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, envFile, nearestProbe, staleKnobs,
+  AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, BAKE_LOOK, MANIFEST, NOT_SCENERY_RE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, envFile, nearestProbe, staleKnobs,
   type BakeManifest, type BakeTier, type BakeWorldSpec,
 } from './artBakePlan';
 
@@ -49,7 +49,8 @@ const AO_FN = `
     vec2 e = min(uv, 1.0 - uv);
     float edge = smoothstep(0.0, 0.04, min(e.x, e.y));
     float t = pw.y - (felBakeK.z + s.a * felBakeK.w);
-    float contact = ${f(L.contactFloor)} + ${f(1 - L.contactFloor)} * smoothstep(0.0, ${f(L.contactM)}, t);
+    // a wall's foot is as dark as the floor beside it (a corner dark, a thin disc on open grass barely), never darker than the floor
+    float contact = mix(max(s.r, ${f(L.contactFloor)}), 1.0, smoothstep(0.0, ${f(L.contactM)}, t));
     float wall = pow(min(1.0, s.b * 2.0), ${f(AO_CONTRAST)});
     float side = contact * (wall + (1.0 - wall) * smoothstep(${f(L.wallFadeM[0])}, ${f(L.wallFadeM[1])}, t));
     float top = mix(s.g, s.r, felBakeK.y);
@@ -207,6 +208,7 @@ export function mountArtBake(scene: Scene, tier: string): ArtBake | null {
   const scan = (): void => {
     if (!manifest) return;
     const skins = scenerySkins();
+    for (const m of scene.meshes as AbstractMesh[]) if ((m as AbstractMesh & { bakedVertexAnimationManager?: unknown }).bakedVertexAnimationManager || /^__/.test(m.name)) for (const mt of matsOf(m)) skins.add(mt);
     const groundOf = new Map<Material, { g: number; n: number }>();
     for (const m of scene.meshes as AbstractMesh[]) {
       if (!baked.has(m.name) || m.skeleton) continue;
@@ -243,10 +245,14 @@ export function mountArtBake(scene: Scene, tier: string): ArtBake | null {
     const env = currentEnv();
     if (!env) return;
     const skins = scenerySkins();
+    const vatMats = new Set<Material>();
+    for (const m of scene.meshes as AbstractMesh[]) if ((m as AbstractMesh & { bakedVertexAnimationManager?: unknown }).bakedVertexAnimationManager || /^__/.test(m.name)) for (const mt of matsOf(m)) vatMats.add(mt);
     for (const m of scene.meshes as AbstractMesh[]) {
-      if (m.skeleton) continue;
+      // the place's own shiny things only: never a body (a skeleton, a baked crowd body animated by its vertex texture, a player's
+      // accessory) — the watchers' crowd vanished in the first rig run with their glossy parts swapped (FEEL-PANEL "env-bake")
+      if (m.skeleton || (m as AbstractMesh & { bakedVertexAnimationManager?: unknown }).bakedVertexAnimationManager || NOT_SCENERY_RE.test(m.name)) continue;
       for (const mt of matsOf(m)) {
-        if (!(mt instanceof PBRMaterial) || skins.has(mt)) continue;
+        if (!(mt instanceof PBRMaterial) || skins.has(mt) || vatMats.has(mt)) continue;
         if (swapped.has(mt)) { if (mt.reflectionTexture !== env) mt.reflectionTexture = env; continue; }
         if (!wantsAreaReflection(mt)) continue;
         swapped.set(mt, mt.reflectionTexture);

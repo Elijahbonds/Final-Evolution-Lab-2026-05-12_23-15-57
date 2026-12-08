@@ -40,8 +40,8 @@ export const BAKE_LOOK = Object.freeze({
   /** desktop and TV; phones (their maps are coarser, so a slightly softer hand reads the same) */
   strength: 1,
   phoneStrength: 0.95,
-  /** a wall's foot where it meets the floor (the floor hides half its sky), rising to 1 by `contactM` up */
-  contactFloor: 0.62,
+  /** a wall's foot: the floor's own light beside it (s.r), at least this, rising to 1 by `contactM` up */
+  contactFloor: 0.45,
   contactM: 1.1,
   /** the walls' traced light fades out between these heights above their foot (m) */
   wallFadeM: [2.5, 11] as const,
@@ -311,6 +311,19 @@ export function blur(src: Float32Array, w: number, h: number, radius: number, pa
   return a;
 }
 
+/** Pure: the open ground's light (the 90th percentile of a channel over the texels that have a floor): the bake divides by it, so the
+ *  world's open ground keeps the light its own lane tuned (1) and only what is hidden darkens — a garden in a bowl of hills is not
+ *  dimmed all over. */
+export function openLevel(ch: Float32Array, ground: Float32Array, q = 0.9): number {
+  const v: number[] = [];
+  for (let k = 0; k < ch.length; k++) if (ground[k] === ground[k]) v.push(ch[k]);
+  if (!v.length) return 1;
+  v.sort((a, b) => a - b);
+  return Math.max(0.05, v[Math.min(v.length - 1, Math.floor(q * v.length))]);
+}
+/** Pure: divide a channel by its open level, capped at 1. */
+export function relativeTo(ch: Float32Array, level: number): Float32Array { return ch.map((x) => Math.min(1, x / level)); }
+
 /** Pure: the A channel's range: the lowest and highest floor in the field (NaN skipped), padded a little. hMin − 1 marks the void. */
 export function heightRange(ground: Float32Array): { hMin: number; hRange: number } {
   let lo = Infinity, hi = -Infinity;
@@ -342,7 +355,7 @@ export function lightAt(s: [number, number, number, number], y: number, up: numb
   const L = BAKE_LOOK;
   const floor = range.hMin + s[3] * range.hRange;
   const t = y - floor;
-  const contact = L.contactFloor + (1 - L.contactFloor) * smooth(0, L.contactM, t);
+  const contact = Math.max(s[0], L.contactFloor) + (1 - Math.max(s[0], L.contactFloor)) * smooth(0, L.contactM, t);
   const wall = Math.min(1, s[2] * 2) ** AO_CONTRAST;
   const side = contact * (wall + (1 - wall) * smooth(L.wallFadeM[0], L.wallFadeM[1], t));
   const top = isGround ? s[0] : s[1];

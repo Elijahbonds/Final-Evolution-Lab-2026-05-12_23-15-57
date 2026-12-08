@@ -24,7 +24,7 @@ import { APP, PROFILES, WORLDS, buildSite, openWorld, serve, type World } from '
 import * as planNs from '../../lib/babylon/scene/artBakePlan.ts';
 
 const plan = ((planNs as unknown as { default?: typeof planNs }).default ?? planNs);
-const { BAKE_WORLDS, MANIFEST, TRACE, aoFile, blur, envFile, heightRange, packRgba, traceChannels } = plan;
+const { BAKE_WORLDS, MANIFEST, TRACE, aoFile, blur, envFile, heightRange, openLevel, packRgba, relativeTo, traceChannels } = plan;
 type BakeManifest = planNs.BakeManifest;
 
 const JOB = process.env.JOB ?? 'capture';
@@ -102,6 +102,10 @@ async function trace() {
       ch.r = blur(ch.r, W, H, Math.max(1, Math.round(0.3 / texel)));
       ch.g = blur(ch.g, W, H, 1, 2);
       ch.b = blur(ch.b, W, H, Math.max(1, Math.round(0.6 / texel)));
+      // relative to the open ground: open ground stays at the world's tuned light (1); only what is hidden darkens
+      const openR = openLevel(ch.r, ch.ground), openB = openLevel(ch.b, ch.ground);
+      ch.r = relativeTo(ch.r, openR); ch.g = relativeTo(ch.g, openR); ch.b = relativeTo(ch.b, openB);
+      console.log(`[${w} ${t}] open ground's traced light ${openR.toFixed(3)} (walls ${openB.toFixed(3)}): divided out`);
       const range = heightRange(ch.ground);
       const rgba = packRgba(ch, range);
       const png = await sharp(Buffer.from(rgba), { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
