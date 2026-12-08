@@ -2917,36 +2917,36 @@ arm the ball hangs from. Every knob at 0 = the drawn pose as before, to the bit 
 
 Every number above is new (flagged). No tuned number changed: no speed, timer, window, clip rate, hitbox or contact.
 
-### Measured on the 1v1 rig (hoops-gap `drive.mjs`, `ext` scenario `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO, undrawn)
+### Measured on the 1v1 rig (hoops-gap `drive.mjs`, `ext` scenario `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO)
 
-The same scripted inputs on the same frames; the "before" run with every polish knob at 0 and the "after" run with the feet, look, hands
-and snap easing on played the SAME game frame for frame (parity below), so each row compares the same frames. Read by
-`scripts/probes/anim-polish/analyze.mjs`: STANCE SLIDE = the lower foot within 3 cm of the floor (footGlide's own stance read), its
-travel, cm/s; PALM GAP = the palm (wrist + 8 cm along the forearm) to the ball's surface at the top of each dribble, cm (negative = into
-the ball); HEAD = the head's forward (as drawn) off the direction to the guarded man's chest, deg, p50; POPS = the rig's pop test
-(severe ≥ 3000 °/s in brackets). Run on the build with the snap easing on every bone (the shipped build keeps it off the legs: the
-cut's row is why, see below).
+The same scripted inputs on the same frames, every polish knob at 0 ("before") and the shipped defaults ("after"), the shipped build on
+release `cb116b2b`, read by `scripts/probes/anim-polish/analyze.mjs`. STANCE SLIDE = the lower foot within 3 cm of the floor (footGlide's
+own stance read), its travel, cm/s; PALM GAP = the palm (wrist + 8 cm along the forearm) to the ball's surface at the top of each dribble,
+cm (negative = into the ball); HEAD = the head's forward (as drawn) off the direction to the guarded man's chest, deg, p50; POPS = the
+rig's pop test (severe ≥ 3000 °/s in brackets). (This pair started a hair apart, the hero's ball 0.4 mm on frame 1: the rig's start-state
+noise below; each segment resets the bodies, so the segments line up.)
 
-| Segment | Hero stance slide | Rival stance slide | Dribble-top palm gap | Hero head off his man | Rival head off his man | Pops hero | Pops rival |
-|---|---|---|---|---|---|---|---|
-| jog | 46.4 → **15.7** | 75.1 → 64.5 | 3.0 → **0.1** | — | 16.5 → **6.9** | 4 → 2 | 9 → 4 |
-| stop from a jog | 9.9 → 9.9 | 59.4 → 39.3 | 4.2 → **−0.2** | — | 15.6 → 7.9 | 3 → 2 | 1 → 2 |
-| sprint | 195 → 196 | 141 → 144 | 5.5 → **0.0** | — | 10.5 → 5.5 | 9 → **0** | 5 → 3 |
-| stop from a sprint | 23.2 → 19.7 | 26.9 → 58.6 | 4.3 → −0.4 | — | 14.1 → 6.6 | 4 → 2 | 7 (1) → 2 |
-| cut | 66.2 → 102 | 69.8 → 107 | 2.9 → 0.4 | — | 25.7 → 11.3 | 14 → 7 | 4 → 1 |
-| crossover from a jog | 75 → **34.5** | 72.6 → 60.9 | 4.2 → −0.4 | — | 39.5 → **17.1** | 11 → 8 | 7 → 4 |
-| crossover standing | 6.8 → 6.8 | 26.1 → 34.1 | 2.6 → 0.3 | — | 39.7 → 15.1 | 11 → **2** | 0 → 0 |
-| jumper | 22.4 → 22.4 | 29.6 → 14.1 | — | — | 24.2 → 5.6 | 1 → 1 | 2 → 3 |
-| layup / dunk drive | 61.9 → 65.5 | 11.1 → 10.1 | 4.1 → 0.1 | 17.0 → 13.2 | 56.8 → **17.3** | 12 (1) → 6 | 2 (1) → 1 |
-| defence, standing | 17.4 → 17.4 | 47.9 → **13.6** | — | 37.4 → **16.2** | — | 0 → 0 | 1 → 1 |
-| defence, slide | 86.2 → 69.9 | 63.3 → 33.0 | — | 9.0 → 6.2 | — | 5 → 5 | 10 (3) → 3 |
-| defence, backpedal | 53.2 → **21.6** | 15.3 → 8.3 | — | 10.5 → 9.8 | — | 1 → 0 | 0 → 0 |
-| **whole run** | | | | | | **87 (1) → 40 (0)** | **69 (5) → 38 (0)** |
+| Segment | Hero stance slide | Rival stance slide | Dribble-top palm gap | Hero head off his man | Rival head off his man | Pops hero |
+|---|---|---|---|---|---|---|
+| jog | 48.0 → **29.9** | 77.8 → 53.6 | 3.0 → **0.1** | — | 15.9 → **6.9** | 4 → 3 |
+| stop from a jog | 7.7 → 7.7 | 70.6 → 57.3 | 4.2 → **−0.1** | — | 15.7 → 8.1 | 2 → 2 |
+| sprint | 159.7 → 142.5 | 96.8 → 65.2 | 2.6 → **0.2** | — | 14.3 → 9.6 | 15 → 12 |
+| stop from a sprint | 19.0 → 15.9 | 33.7 → 20.4 | 4.2 → 0.2 | — | 13.2 → 7.1 | 1 → 0 |
+| cut | 59.3 → **35.0** | 74.5 → **41.8** | 3.4 → 0.4 | — | 25.7 → 11.8 | 13 → 11 |
+| crossover from a jog | 89.7 → 62.0 | 69.4 → **29.4** | 4.7 → **0.0** | — | 48.6 → **15.9** | 12 → 15 |
+| crossover standing | 26.5 → 24.1 | 63.0 → 52.3 | 1.8 → 0.6 | — | 46.9 → 17.7 | 0 → 2 |
+| jumper | 17.8 → 17.8 | 44.0 → 31.9 | — | — | 25.7 → 7.5 | 2 → 2 |
+| layup / dunk drive | 51.8 → 51.8 | 13.0 → 11.8 | 4.5 → 0.7 | 17.1 → 13.1 | 60.5 → **17.1** | 22 (5) → 10 (2) |
+| defence, standing | 26.1 → 26.1 | 51.7 → **23.6** | — | 34.2 → **15.4** | — | 0 → 0 |
+| defence, slide | 62.8 → 41.5 | 61.0 → 35.2 | — | 6.7 → 3.2 | — | 9 → 5 |
+| defence, backpedal | 42.2 → **10.8** | 43.6 → 17.6 | — | 10.8 → 4.7 | — | 1 → 2 |
+| **whole run** | | | | | | **101 (5) → 76 (3)**; rival 70 (4) → 69 (2) |
 
-- **The cut row went the wrong way** with the easing on the legs: it eased the fast leg turns footGlide makes when it lifts a skimming foot
-  and stepped one, so a skim was drawn up to 1.6 cm lower and counted on the floor. **The shipped build keeps the easing off the legs**
-  (spine, neck, head, arms only); the foot bench (`scripts/probes/anim-polish/foot-bench.mts`, 4.5 m/s, a 70° cut) with the feet on
-  reads stance slide run 25 → 4, cut 21.7 → 10, stop 22.8 → 11, ramp 2.7 → 2 cm/s, no new leg pops, max leg speed unchanged.
+- A same-start pair on the lane's previous build (the snap easing on EVERY bone, legs included) read pops 87 (1) → 40 (0) hero and
+  69 (5) → 38 (0) rival, but its cut went the wrong way (stance slide 66 → 102): easing the legs eased the fast leg turns footGlide makes
+  when it lifts a skimming foot, and drew the skim up to 1.6 cm lower. **The shipped build keeps the easing off the legs**: the cut is
+  59 → 35 above, and the leg pops stay the foot layers' own. The foot bench (`scripts/probes/anim-polish/foot-bench.mts`, 4.5 m/s, a 70°
+  cut, the feet alone): stance slide run 25 → 4, cut 21.7 → 10, stop 22.8 → 11 cm/s, no new leg pops, max leg speed unchanged.
 - **The sprint is not fixed — a finding.** At a full sprint the dribble-run clip's stride is slower than the body's pace: both feet spend
   most of a stride low and gliding (footGlide lifts them about 6 cm so they skim rather than scrape), so there is no stance long enough to
   plant. A planted sprint needs a faster stride (the clip's rate), and the dribble is stride-locked to it: that moves the ball. Not done
@@ -2954,12 +2954,11 @@ cut's row is why, see below).
 - **Hands at a held ball**: the free hand goes onto the ball whenever the clip brings it within 20 cm (the gather, the set). Through the
   layup's two-hand frames the clip's guide hand stays about 24 cm off the ball (measured), outside the reach, so nothing changes there: a
   finding for a wider `anim.polishHandReachM` (the owner's feel call) or the clip's guide hand.
-- **The rig's pops fall by half** (87 → 40 hero, 69 → 38 rival) and every severe pop goes (1 + 5 → 0). Most of the drop is the snap
-  easing's, on the arms (the hero's arm pops 45 → 10). An earlier build of the lane, before the hand's pull was rate-limited and shaped
+- **Pops**: the shipped build 101 (5) → 76 (3) hero, 70 (4) → 69 (2) rival; most of the drop is the snap easing's, on the arms. An earlier build of the lane, before the hand's pull was rate-limited and shaped
   (`HandIK.shapeReach`), drew new severe arm pops where the dribble hand let go of a fast protect bounce: that is why the pull moves at
   most 3 cm a frame now.
-- **Cost**: the layer's wall time on the rig (SwiftShader, the shared box, both bodies): 0.31 ms a frame mean, 0.3 p95 (one 26 ms frame at
-  the first lock: the bind-frame build, once). A phone is ~3–4× slower: about 1 ms a frame for 1v1's two bodies. No draw call, mesh,
+- **Cost**: the layer's wall time on the rig (SwiftShader, the shared box, both bodies): 0.32 ms a frame mean, 0.4 p95 (one ~25 ms frame,
+  the first: the bind-frame build, once). A phone is ~3–4× slower: about 1 ms a frame for 1v1's two bodies. No draw call, mesh,
   texture or particle is added: every `mobileBudget.json` hoops row is untouched (the budget counts those, not CPU). `anim.polishPhone` 1
   or 2 is there if a phone's 3v3 needs it.
 
@@ -2969,13 +2968,15 @@ cut's row is why, see below).
 random draws inside each frame; the game log (the announcer's and the crowd voices' word picks left out: they come from wall-timed audio
 decodes); the hero's tree state and held clip; every playing clip and its weight; the possessions.
 
-- **Base (release, no layer) vs knobs 0**: seeds 7, 11 — identical on every frame, **the drawn bones too**.
-- **Knobs 0 / base vs knobs on**: seeds 7, 11, 13, 23 and the polish scenario (2,375 frames) — roots, ball, random draws, log, states,
-  clips and possessions identical on every frame; only the drawn bones differ. Seed 13's draws made OUTSIDE a frame (an audio decode)
+- **Base (release, no layer) vs knobs 0**: seeds 7, 11, 17 — identical on every frame, **the drawn bones too**.
+- **Knobs 0 / base vs knobs on**: seeds 7, 11, 13, 17, 23 and the polish scenario (2,375 frames) — roots, ball, random draws, log, states,
+  clips and possessions identical on every frame; only the drawn bones differ. Seed 7 re-run on the shipped build against release
+  `cb116b2b`: identical. Seed 13's draws made OUTSIDE a frame (an audio decode)
   landed a frame apart and totalled the same.
 - **A rig finding**: the rig is not fully deterministic today. The same build, seed and config starts in one of a few poses at the go
-  (the hero's ball 0.81969 / 0.81684 / 0.81286 m up on frame 1), and runs that start apart play different games (seed 17's pair did:
-  reported NOT COMPARABLE by the tool, not a failure of either build). `parity.mjs` refuses such a pair.
+  (the hero's ball 0.81969 / 0.81684 / 0.81286 m up on frame 1 for seed 7), and runs that start apart play different games.
+  `parity.mjs` refuses such a pair (NOT COMPARABLE). Seed 17's first base and polish runs started apart twice; a third pair on the shipped build started together: base = knobs 0
+  (bones too) and knobs 0 vs on identical in every game read, 1,184 frames.
 - Found and fixed on the way (both would have changed the game): the layer forced the root's world matrix after the physics had moved it,
   which drew the held ball 2.9 mm off and diverged the game at frame 666; and a hand still easing out of a reach kept pulling the hand
   that had just caught the ball (5 cm for a frame). The layer now never forces a world matrix it does not write and puts back every cache
