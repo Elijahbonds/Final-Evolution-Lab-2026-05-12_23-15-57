@@ -184,8 +184,9 @@ export function setSkinSweat(root: TransformNode, k01: number): number {
 
 export interface SweatHandle { readonly level: number; dispose(): void }
 
-/** Track the hero's effort while `live()` (the harness: phase 'playing') and sweat their skin to match. */
-export function mountSweat(scene: Scene, hero: () => TransformNode | null, live: () => boolean): SweatHandle {
+/** Track the hero's effort while `live()` (the harness: phase 'playing') and sweat their skin to match. `floor` (lane/variety-presentation,
+ *  optional): the game's sweat (visual/gameSweat.ts) the skin never dries below; absent = 0, the effort alone as before. */
+export function mountSweat(scene: Scene, hero: () => TransformNode | null, live: () => boolean, floor?: () => number): SweatHandle {
   let level = 0, written = -1, last: { x: number; z: number } | null = null, acc = 0, dist = 0;
   const obs: Observer<Scene> = scene.onBeforeRenderObservable.add(() => {
     const h = hero(); if (!h || !live()) { last = null; return; }
@@ -197,7 +198,8 @@ export function mountSweat(scene: Scene, hero: () => TransformNode | null, live:
     if (acc < 0.5) return;   // sample twice a second: an average speed, not a frame's jitter
     const speed = dist / acc; dist = 0;
     level = sweatStep(level, speed / SWEAT_FULL_SPEED, acc); acc = 0;
-    if (Math.abs(level - written) > 0.02) { written = level; setSkinSweat(root, level); }
+    const draw = floor ? Math.max(level, floor()) : level;
+    if (Math.abs(draw - written) > 0.02) { written = draw; setSkinSweat(root, draw); }
   });
   return { get level() { return level; }, dispose() { scene.onBeforeRenderObservable.remove(obs); } };
 }

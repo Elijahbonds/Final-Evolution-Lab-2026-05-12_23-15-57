@@ -20,7 +20,7 @@ export interface TubeSpan { from: number; to: number }
 export interface V3 { x: number; y: number; z: number }
 
 /** Where each tube lives on its segment (0 = the parent joint, 1 = the child joint). */
-export const TUBE_SPANS: Record<'armsleeve' | 'armsleeve2' | 'legsleeve' | 'crewsocks' | 'wristband', TubeSpan> = {
+export const TUBE_SPANS: Record<'armsleeve' | 'armsleeve2' | 'legsleeve' | 'crewsocks' | 'wristband' | 'armband' | 'kneesleeve', TubeSpan> = {
   armsleeve: { from: 0.34, to: 0.97 },    // below the deltoid, down to the elbow — never inside the shoulder
   armsleeve2: { from: 0.06, to: 0.80 },   // from the elbow to above the wrist (the wristband's place)
   legsleeve: { from: 0.30, to: 0.80 },    // under the calf's widest, above the shoe's collar
@@ -28,6 +28,10 @@ export const TUBE_SPANS: Record<'armsleeve' | 'armsleeve2' | 'legsleeve' | 'crew
   // style pass (2026-10-16): the wristband is a short tube MEASURED on the forearm's skin, in the stretch the shooting sleeve leaves
   // for it — a fixed torus scaled off the shoulder span was 0.16 m across on a forge rival's 6 cm wrist (k 1.14, offset bones)
   wristband: { from: 0.80, to: 0.93 },
+  // lane/variety-presentation (2026-12-08): an elastic band round the biceps (the arm the sleeve is not on), and a knee sleeve:
+  // the top of the shin up to the knee (a rigid tube cannot cross the joint, so it stops where the knee bends)
+  armband: { from: 0.44, to: 0.53 },
+  kneesleeve: { from: 0.03, to: 0.26 },
 };
 /** THE HEADBAND, MEASURED (style pass): the band sits this far under the crown (m: the brow line on a MakeHuman head and the
  *  scan), centred on the head's own skin in a slab there and standing HEAD_EASE off it (the hair under the band). */

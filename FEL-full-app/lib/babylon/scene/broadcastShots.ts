@@ -43,13 +43,21 @@ export function introSec(kind: IntroKind): number { return kind === 'walkIn' ? I
 export const CRANE = { r0: 22, r1: 11, h0: 13, h1: 4.5, yaw0: 1.95, yaw1: 0.6, /** the look target starts this far past the player, into the venue */ lookPast: 7 } as const;
 /** The player shot: in FRONT of the player, off-axis, low (the lens looks slightly up at them), pushing in. */
 export const HERO_SHOT = { yaw: 0.62, r0: 3.6, r1: 2.9, h: 0.85, targetH: 1.35, fovRad: 0.62 } as const;
+/**
+ * lane/variety-presentation (2026-12-08, knob `pres.introCloseUp`): the player shot's END as a close-up — the push carries on in to the
+ * head and shoulders on a longer lens, the camera up near eye level, the look on the face. The shot starts where it always did
+ * (HERO_SHOT.r0, its height and target) and takes the same time; `closeUp` 0..1 blends its end from HERO_SHOT's to these. Cinematic
+ * framing only: the play camera, the crane and the intro's timing are unchanged. assumption: the numbers, by eye on the kit body
+ * (face ≈ 1.62 m on the standard frame); the owner's eye is the judge.
+ */
+export const HERO_CLOSE = { r1: 1.55, h1: 1.5, targetH1: 1.58, fovRad1: 0.5 } as const;
 
 /**
  * Where the intro camera is `t` seconds in. `subject` is the player's feet; `back` the ground direction from the player to
  * where the play camera sits (so the crane starts round the far side and comes home toward it, and the player shot stands
  * in front). Returns 'play' once the intro has run (the caller hands the frame back).
  */
-export function introPose(kind: IntroKind, t: number, subject: V3, back: V3): ShotPose | 'play' {
+export function introPose(kind: IntroKind, t: number, subject: V3, back: V3, closeUp = 0): ShotPose | 'play' {
   const b = flatUnit(back);
   if (t < INTRO.craneSec) {
     const k = smoothstep(t / INTRO.craneSec);
@@ -65,6 +73,17 @@ export function introPose(kind: IntroKind, t: number, subject: V3, back: V3): Sh
   if (kind === 'walkIn' && t < INTRO.craneSec + INTRO.heroSec) {
     const k = smoothstep((t - INTRO.craneSec) / INTRO.heroSec);
     const front = yawDir(v(-b.x, 0, -b.z), HERO_SHOT.yaw);
+    const c = Math.max(0, Math.min(1, closeUp));
+    if (c > 0) {   // lane/variety-presentation: the push ends on the face (HERO_CLOSE)
+      const r = lerp(HERO_SHOT.r0, lerp(HERO_SHOT.r1, HERO_CLOSE.r1, c), k);
+      const h = lerp(HERO_SHOT.h, lerp(HERO_SHOT.h, HERO_CLOSE.h1, c), k);
+      const th = lerp(HERO_SHOT.targetH, lerp(HERO_SHOT.targetH, HERO_CLOSE.targetH1, c), k);
+      return {
+        pos: v(subject.x + front.x * r, subject.y + h, subject.z + front.z * r),
+        target: v(subject.x, subject.y + th, subject.z),
+        fov: lerp(HERO_SHOT.fovRad, lerp(HERO_SHOT.fovRad, HERO_CLOSE.fovRad1, c), k),
+      };
+    }
     const r = lerp(HERO_SHOT.r0, HERO_SHOT.r1, k);
     return {
       pos: v(subject.x + front.x * r, subject.y + HERO_SHOT.h, subject.z + front.z * r),

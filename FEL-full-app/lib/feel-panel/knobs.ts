@@ -3452,6 +3452,58 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
   },
+  // ── lane/variety-presentation (owner 2026-12-08: close the gap to a console basketball game, "variety + presentation"). Each is read
+  // when a body spawns, a mode mounts or a shot starts; each also takes `?<id>=<value>` for one load. 0 = as before. ──
+  {
+    id: 'look.npcBodyVariety', label: 'Court NPCs: each body its own build (lean to heavy) — as modelled (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/core/npcVariety.ts NPC_BODY_VARIETY',
+    hint: 'Every AI body on a basketball court is dealt a build from its own seed — lean, wiry, athletic, strong, power or heavy — drawn as bulk on the skin and the clothes (the Creator\'s shape), plus a touch on the hands and feet. No bone moves: no hitbox, reach or ball changes. Heights stay equal on the 1v1 and 3v3 courts (the reach-freeze rule); casual places also vary the height. Never your own player. Phones at 2 only (a shaped body keeps its full-detail parts there).',
+  },
+  {
+    id: 'look.npcAccessoryVariety', label: 'Court NPCs: maybe one more piece — an arm band, a knee sleeve or a wide headband — none (0) / desktop and TV (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/core/npcVariety.ts NPC_ACCESSORY_VARIETY',
+    hint: 'On top of what each AI body already wears, about half get one more piece, never one they have: a band round the biceps, a compression sleeve under the knee or a wide terry headband, in white, black or their outfit\'s accent. Built in code (no asset). Desktop and TV only: each piece is a draw the 3v3 phone row does not have. 0 = what they wore before.',
+  },
+  {
+    id: 'look.npcShoeVariety', label: 'Court NPCs: each body picks its own shoes (1) / the outfit\'s shoes for every body (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/core/npcVariety.ts NPC_SHOE_VARIETY',
+    hint: 'A team in one jersey used to stand in one pair of shoes (the outfit was dealt by the team colour). Each body now picks from white, black, grey or its outfit\'s own. A colour on a material it already has: no draw, every tier. 0 = as before.',
+  },
+  {
+    id: 'look.gameSweat', label: '1v1 / 3v3: everyone gets sweatier as the game goes on — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/visual/gameSweat.ts GAME_SWEAT',
+    hint: 'With every minute of live play the skin of every player takes more sheen and gets a touch darker, and the jerseys (the shorts half as much) darken like damp cloth. The hero\'s own effort sweat still runs on top. Colour and shine only: no draw, no texture, no shader change. Phones write it every 5 s instead of every second. 0 = no game sweat, as before.',
+  },
+  {
+    id: 'look.gameSweatFullMin', label: '1v1 / 3v3: minutes of live play until the sweat is full', def: 8, min: 1, max: 30, step: 1, unit: 'min', group: 'Presentation · players',
+    source: 'lib/babylon/visual/gameSweat.ts GAME_SWEAT_FULL_MIN',
+    hint: 'How fast the game sweat builds: linear from dry at the tip-off to full at this many minutes of live play (the intro, replays and pauses do not count). Lower = wet sooner.',
+  },
+  {
+    id: 'pres.introCloseUp', label: '1v1 / 3v3 intro: the player shot pushes in to a close-up of the face — as before (0) / full (1)', def: 1, min: 0, max: 1, step: 0.1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts INTRO_CLOSE_UP',
+    hint: 'The walk-in intro\'s shot on your player keeps pushing in until it holds the head and shoulders on a longer lens, eye level. Same length, same skip; the play camera is untouched. In between = part of the way. 0 = the shot as before.',
+  },
+  {
+    id: 'pres.celebrateCam', label: '1v1 / 3v3: a celebration close-up on the winner before the result card — none (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts CELEBRATE_CAM',
+    hint: 'When you win, the camera orbits slowly in to your player\'s face for 2.8 s behind the letterbox before the result card (any press skips it). The game is already over: the score and the result are unchanged. Never on a loss or with reduced motion. 0 = the card at once, as before.',
+  },
+  {
+    id: 'pres.dof', label: '1v1 / 3v3: the intro close-up and the celebration blur the background (1) / sharp (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts PRES_DOF',
+    hint: 'A shallow depth of field on the presentation shots, focused on the player: the replays\' own lens, already compiled at load (no hitch). Desktop and TV only; phones stay sharp. The replays keep their blur either way. 0 = sharp.',
+  },
+  {
+    id: 'pres.broadcastGrade', label: '1v1 / 3v3: a broadcast colour grade on the intro, replays and the celebration — the venue\'s grade (0) / full (1)', def: 1, min: 0, max: 1, step: 0.1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts BROADCAST_GRADE',
+    hint: 'While a presentation shot is on screen the picture eases to a TV look: a little more contrast and saturation, warm highlights, cool shadows; back to the venue\'s grade for play. Uniforms on the grade already running: no cost, every tier. 0 = the venue\'s grade throughout.',
+  },
+  {
+    id: 'pres.broadcastTonemap', label: '1v1 / 3v3 on desktop and TV: the neutral broadcast tone curve for the whole game (1) / ACES as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts BROADCAST_TONEMAP',
+    hint: 'Draws the whole game on the Khronos PBR Neutral tone curve instead of ACES: jerseys and skin keep their true hue (ACES pushes saturated colours toward yellow and blue). It changes live play\'s look, so it ships off for your eye. Applies on the next load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

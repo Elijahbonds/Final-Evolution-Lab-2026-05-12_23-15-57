@@ -7,6 +7,9 @@ import { PHONE_FEET_POOL, DISC_OVER_COURT } from '@/lib/babylon/visual/contactSh
 import { SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT } from '@/lib/babylon/core/artPlayers';   // art-p1 (2026-12-04)
 import { FACE_RIG } from '@/lib/babylon/core/artPlayers';   // players-cc0 (2026-12-07)
 import { FACE_LIFE } from '@/lib/babylon/core/faceLife';   // players-cc0 (2026-12-07)
+import { NPC_BODY_VARIETY, NPC_ACCESSORY_VARIETY, NPC_SHOE_VARIETY } from '@/lib/babylon/core/npcVariety';   // variety-presentation (2026-12-08)
+import { GAME_SWEAT, GAME_SWEAT_FULL_MIN } from '@/lib/babylon/visual/gameSweat';   // variety-presentation
+import { INTRO_CLOSE_UP, CELEBRATE_CAM, PRES_DOF, BROADCAST_GRADE, BROADCAST_TONEMAP } from '@/lib/babylon/scene/presentationCams';   // variety-presentation
 import { INK_HEAD_OFF } from '@/lib/babylon/visual/AnimeInk';   // art-p1 (owner 2026-12-04: off on heads in the sports)
 import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
 import { BODY_FORM_LIGHT } from '@/lib/babylon/scene/bodyFill';   // depth-light (depth pass phase 2)
@@ -615,6 +618,21 @@ describe('the feel knob catalogue', () => {
     const k = FEEL_KNOB_BY_ID.get('perf.threePointPhoneFxCap')!;
     expect(k.def).toBe(1); expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
     expect(readFileSync('lib/babylon/modes/ThreePointMode.ts', 'utf8')).toMatch(/export const THREE_POINT_PHONE_FX_CAP = 1;/);
+  });
+
+  it('lane/variety-presentation: variety and presentation ship ON but the whole-game tone curve (owner 2026-12-08), each 0 = as before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('look.npcBodyVariety')).toBe(NPC_BODY_VARIETY); expect(def('look.npcAccessoryVariety')).toBe(NPC_ACCESSORY_VARIETY);
+    expect(def('look.npcShoeVariety')).toBe(NPC_SHOE_VARIETY); expect(def('look.gameSweat')).toBe(GAME_SWEAT); expect(def('look.gameSweatFullMin')).toBe(GAME_SWEAT_FULL_MIN);
+    expect(def('pres.introCloseUp')).toBe(INTRO_CLOSE_UP); expect(def('pres.celebrateCam')).toBe(CELEBRATE_CAM); expect(def('pres.dof')).toBe(PRES_DOF);
+    expect(def('pres.broadcastGrade')).toBe(BROADCAST_GRADE); expect(def('pres.broadcastTonemap')).toBe(BROADCAST_TONEMAP);
+    // the shipped values: the body build desktop/TV only (1), the pieces desktop/TV (1), shoes everywhere, sweat everywhere (2), the
+    // close-up, the celebration (phones too), the blur and the grade on; the tone curve OFF for the owner's eye
+    expect([NPC_BODY_VARIETY, NPC_ACCESSORY_VARIETY, NPC_SHOE_VARIETY, GAME_SWEAT, INTRO_CLOSE_UP, CELEBRATE_CAM, PRES_DOF, BROADCAST_GRADE, BROADCAST_TONEMAP]).toEqual([1, 1, 1, 2, 1, 2, 1, 1, 0]);
+    // every one of them can go back to 0 = as before
+    for (const id of ['look.npcBodyVariety', 'look.npcAccessoryVariety', 'look.npcShoeVariety', 'look.gameSweat', 'pres.introCloseUp', 'pres.celebrateCam', 'pres.dof', 'pres.broadcastGrade', 'pres.broadcastTonemap']) {
+      expect(FEEL_KNOB_BY_ID.get(id)!.min, id).toBe(0);
+    }
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

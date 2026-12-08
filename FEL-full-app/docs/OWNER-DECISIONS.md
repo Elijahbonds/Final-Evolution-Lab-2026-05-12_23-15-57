@@ -1565,3 +1565,37 @@ Defaults taken by lane/players-cc0 (reversible, flagged):
 Not done here (the art agent's, or the next pass): the head at ≥ 12k triangles and the body at 35–45k (no subdivision: the code-built
 clothes, the brows and the kit packs are fitted to today's triangles), face maps (ORM, thickness, cavity), new hair cards and low shells,
 textured jerseys and shorts with baked folds, `art.clothSway` re-test.
+
+## owner 2026-12-08: close the gap to a console basketball game — "variety + presentation" (lane/variety-presentation)
+
+Relayed by the coordinator: the owner picked **"variety + presentation"** for the players, on top of what landed this week (the CC0
+faces, the animation polish, the court look). A console sports game is a quality bar only: none of its names, logos, graphics or UI is
+copied, and no game text names one. Numbers, pictures and the phone rows: `docs/FEEL-PANEL.md` "variety-presentation".
+
+Built, ten switches in the feel panel's new group **"Presentation · players"**, each at 0 = the game before this lane:
+- **Body variety for the AI** (`look.npcBodyVariety` 1, desktop and TV): every AI body on a basketball court is dealt a build (lean,
+  wiry, athletic, strong, power, heavy) through the Creator's own shape renderer — bulk on the skin and the clothes, the hands and feet —
+  with no bone moved, so no hitbox, reach or ball changes.
+- **More pieces** (`look.npcAccessoryVariety` 1, desktop and TV): three code-built accessories added to the kit — an **arm band**, a
+  **knee sleeve** and a **wide terry headband** — about half the AI bodies get one more piece, in white, black or their outfit's accent.
+- **Own shoes** (`look.npcShoeVariety` 1, every tier): a team in one jersey no longer stands in one pair of shoes.
+- **Sweat over a game** (`look.gameSweat` 2, every tier; `look.gameSweatFullMin` 8): every player's skin takes more sheen and a touch
+  of darkness, and the jerseys darken like damp cloth, with the minutes of live play.
+- **The intro close-up** (`pres.introCloseUp` 1), **the celebration** (`pres.celebrateCam` 2: a slow close-up on the winner before the
+  result card, phones too), **depth of field** on both (`pres.dof` 1, desktop and TV) and **a broadcast grade** on the presentation shots
+  (`pres.broadcastGrade` 1).
+
+Decisions taken on the standing rule (reversible, flagged):
+- **The player's own character is never touched**: the variety runs only on bodies that do not dress themselves.
+- **Heights do not vary on the 1v1, 3v3, Dunk and 3-Point courts.** The owner's REACH-FREEZE rule (2026-09-29) spawns every body there at
+  the standard frame, because a taller body releases the ball higher. The builds carry the variety there; casual places also vary height
+  inside the play clamp. Lifting it needs the R4 / R5 play-frame work first (playFrame.ts) — the owner's call.
+- **Phones keep today's bodies and pieces** (they get the shoes, the sweat, the close-up, the celebration and the grade): a shaped body
+  keeps its full-detail parts on a phone (the far-LOD swap keys on the morph count) and the 3v3 phone row has 4 draws to spare.
+- **The whole-game broadcast tone curve** (`pres.broadcastTonemap`, Khronos PBR Neutral instead of ACES) is built but **shipped OFF**: it
+  changes live play's look, which is the owner's eye to judge (A/B in the lane's evidence).
+- **No tuned feel number changed**; the gameplay camera, its distances and every timing are untouched. The celebration holds the result
+  card 2.8 s after a WIN (any press skips it); the result itself is unchanged.
+- `assumption:` every build's bulk, the pieces' sizes, the sweat amounts and its 8 minutes, the close-up and celebration framings and the
+  grade's values are look numbers chosen by eye; the variety, the sweat and the cameras apply to the 1v1 and 3v3 (the builds also to the
+  other hoops courts); the other walk-in modes keep their intro.

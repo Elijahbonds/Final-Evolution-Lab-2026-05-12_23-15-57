@@ -16,6 +16,8 @@ import { resolveModeMood } from '../scene/moodResolver';   // A9.4: mood follows
 import { InputBus, type FelInput, type BodyPacket } from './InputBus';
 import { CameraDirector, type FOLLOW_PRESETS } from './CameraDirector';
 import { mountSweat } from './skinShading';   // vis-foundation-2 A9.14: the hero's skin shines as they work
+import { mountGameSweat, type GameSweatHandle } from '../visual/gameSweat';   // lane/variety-presentation: everyone sweats as the game goes on
+import { mountPresentation, applyBroadcastTonemap, wantsCelebration, readCelebrateCam, type PresentationHandle } from '../scene/presentationCams';   // lane/variety-presentation
 import { wave2Look } from '../scene/lookPolicy';
 import type { IntroKind } from '../scene/broadcastShots';
 import { ReplayDirector, characterRoots, mountReplayDof, type ReplayPlayOpts } from '../scene/ReplayDirector';   // A9.12
@@ -379,7 +381,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       // one every mode already handles). See perfGuard.ts; the policy is PerfGovernor.ts.
       guard = mountPerfGuard({
         engine, scene, tier, fit: fit!, publish: devOrAgentHooks(),
-        onHidden: () => { if (phase === 'playing') { releaseBody(); setPhase('paused'); store.setPause('input'); } },
+        onHidden: () => { if (celebrationEnd) { pres?.finish(); return; } if (phase === 'playing') { releaseBody(); setPhase('paused'); store.setPause('input'); } },   // (lane/variety-presentation: a hidden tab ends a celebration on its card)
       });
       // S1 HITCH (ALL-MODES-TO-75 §1, 2026-10-22): the guard handles sustained load, not a hitch. Beside it, the frame-time probe
       // (worst frame, p5 fps over live play) and the per-scene counters a mode keeps at 0 after its intro: mid-play build(),
@@ -412,7 +414,10 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   // disposed with the mode); M61 the painted backdrop; M59 the ink; A9.12 the director's letterbox.
   const { engine, fit, tier, scene, camera, mood, lights, ssao, backdrop, unink, camDirector, letterbox } = look;
   const input = opts.input ?? new InputBus();
-  const sweat = wave2Look(def.modeId) ? mountSweat(scene, () => heroRef.current, () => phase === 'playing') : null;   // A9.14
+  // lane/variety-presentation: the game's sweat (every body, by minutes of live play) is the floor the hero's effort sweat draws on
+  let gameSweat: GameSweatHandle | null = null;
+  const sweat = wave2Look(def.modeId) ? mountSweat(scene, () => heroRef.current, () => phase === 'playing', () => gameSweat?.skinFloor ?? 0) : null;   // A9.14
+  applyBroadcastTonemap(lights.pipeline, def.modeId, tier);   // lane/variety-presentation (pres.broadcastTonemap, shipped 0): before load compiles
 
   // M67: dev-only frame-budget monitor. mount() is a no-op in production, so
   // the overlay and its per-frame bookkeeping cost nothing for real players.
@@ -435,6 +440,10 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   const replayTrack: TransformNode[] = [];   // vis-board: nodes a mode asked ctx.trackReplay to record (registered when the director is built, after load())
   let replay: ReplayDirector | null = null;   // A9.12: a mode that asked for replays (def.replay)
   let replayHold = false;                     // a replay is on screen: the mode's update() waits
+  // lane/variety-presentation: the intro close-up's blur and grade, a replay's grade, and the winner's celebration before the card
+  let pres: PresentationHandle | null = null;
+  let celebrationEnd: (() => void) | null = null;   // the deferred end() a celebration is holding back
+  let celebrated = false;                            // one celebration a run: the deferred end() then goes straight through
   const replaySkip = new ReplaySkipGate('L');   // hoops-flow: a stick, trigger or tap skips too (def.replaySkipAny)
   const anySkip = (): boolean => phase === 'playing' && replayHold && !!def.replaySkipAny?.();
   // hoops-flow: a tap on the bare stage (no control under it, so no bus event) skips a replay too — for a mode that asks
@@ -597,7 +606,16 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       try { await replay.play({ ...o, paused: () => phase === 'paused' }); } finally { replayHold = false; }
     },
     end(outcome, score, stats, detail) {
-      if (phase === 'ended') return;
+      if (phase === 'ended' || celebrationEnd) return;
+      // lane/variety-presentation (pres.celebrateCam): a WIN in the 1v1 / 3v3 holds the card CELEBRATE_SEC for a close-up of the winner.
+      // The game is over already — the mode is held (as for a replay) and the result is the one passed here, unchanged.
+      if (pres && !celebrated && heroRef.current && phase === 'playing' && wantsCelebration({ modeId: def.modeId, outcome, tier, travel: motionPolicy().travel, agentRun: !!agentBridge(), level: readCelebrateCam() })) {
+        let done = false; celebrated = true;
+        celebrationEnd = () => { if (done) return; done = true; celebrationEnd = null; replayHold = false; ctx.end(outcome, score, stats, detail); };
+        replayHold = true;
+        void pres.celebrate(heroRef.current).then(() => celebrationEnd?.());
+        return;
+      }
       if (qa) qaResult = { outcome, score };
       setPhase('ended');
       const result: SessionResult = buildResult(def.modeId, outcome, score, stats, startedAt, detail);
@@ -729,7 +747,12 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       // vis-race: a race names its vehicles (replayBodies); otherwise vis-court's cast; otherwise the hero and nearest characters.
       const raceBodies = def.replay ? def.replayBodies?.(ctx).filter((n) => !n.isDisposed()) : undefined;
       // vis-board: replayDof === false runs the replay without depth of field (a white or surface-led look it would flatten).
-      replay = def.replay ? new ReplayDirector(scene, camera, raceBodies?.length ? raceBodies : cast?.bodies?.length ? cast.bodies : characterRoots(scene, heroRef.current), cast?.loose ?? [], (def.replayDof === false ? null : mountReplayDof(scene, lights.pipeline, tier))) : null;
+      const replayDof = def.replay && def.replayDof !== false ? mountReplayDof(scene, lights.pipeline, tier) : null;   // (shared with the presentation shots below)
+      replay = def.replay ? new ReplayDirector(scene, camera, raceBodies?.length ? raceBodies : cast?.bodies?.length ? cast.bodies : characterRoots(scene, heroRef.current), cast?.loose ?? [], replayDof) : null;
+      // lane/variety-presentation: the presentation shots (1v1 / 3v3) and the game's sweat, on the bodies load() spawned
+      pres?.dispose(); pres = mountPresentation(scene, { modeId: def.modeId, tier, camera, pipeline: lights.pipeline, dof: replayDof });
+      if (process.env.NODE_ENV === 'development' && pres) (scene.metadata ??= {}).felPres = { pres, win: () => ctx.end('WIN', 0, {}), sweat: () => gameSweat?.level ?? null };   // the rig's seam (dev only)
+      gameSweat?.dispose(); gameSweat = mountGameSweat(scene, { modeId: def.modeId, tier, bodies: () => characterRoots(scene, heroRef.current, 8), hero: () => heroRef.current, heroSkinOwned: !!sweat, live: () => phase === 'playing' && !replayHold && !camDirector.inIntro });
       for (const n of replayTrack) replay?.track(n);
       if (process.env.NODE_ENV === 'development' && replay) (scene.metadata ??= {}).felReplay = { director: replay, hold: () => replayHold };   // hoops-flow: the rig reads the replay (dev only)
       // SHADER PRE-WARM (lane/owner-1016, 2026-10-16; owner: "pre-warm shaders on phones at load"). Behind the boot splash — the
@@ -832,6 +855,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       wake();
       if (!wakeLatch.wake(e, performance.now())) return;
     }
+    if (celebrationEnd && (e.t === 'button' || e.t === 'dpad') && e.pressed) { pres?.finish(); return; }   // lane/variety-presentation: any press skips the celebration to the card
     if (phase === 'playing' && e.t === 'button' && e.btn === 'START' && e.pressed) { releaseBody(); setPhase('paused'); store.setPause('input'); return; }
     // any real press or tap resumes (owner call 2); a body press never does — a paused body's way back is the hands-up hold
     if (phase === 'paused' && e.t === 'button' && e.pressed && e.src !== 'body') { resume(e); return; }
@@ -915,6 +939,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   function wake(by: 'body' | 'external' = 'external'): void {
     if (phase !== 'ready') return;
     startedAt = performance.now();
+    celebrated = false;   // lane/variety-presentation: a new run may celebrate its own win
     setPhase('playing');
     try { def.onPlay?.(ctx); } catch (err) { console.error(`[FEL-MODE] ${def.modeId} onPlay threw:`, err); }   // NB-1: the start screen's picks
     lights.shadowCache?.settle('start');   // hoops-followups: a shadow warm-up still running ends at the press (perf.shadowBakeAtStart, ShadowCache.ts)
@@ -1065,6 +1090,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
         setGradeExposure(lights.pipeline.imageProcessing, stepped.write.exposure);   // PERF-LAG: the same value, without re-preparing every material (gradeUniform.ts)
       }
     }
+    pres?.frame({ intro: camDirector.introClock, replaying: !!replay?.playing, hero: heroRef.current });   // lane/variety-presentation
     // IMPROVE (2026-10-06, 3PT #18): every tick renders, except a paused one inside ~100 ms of the last paused render
     const renderNow = performance.now();
     if (!renderDue(phase, renderNow, lastPausedRender)) return;
@@ -1107,6 +1133,9 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     backdrop.dispose();   // M61
     letterbox.dispose();  // A9.12
     sweat?.dispose();     // A9.14
+    celebrationEnd?.();   // lane/variety-presentation: a celebration cut short by leaving still records the win
+    pres?.dispose(); pres = null;
+    gameSweat?.dispose(); gameSweat = null;
     iblShadows?.dispose();
     replay?.dispose();   // A9.12
     opts.canvas.removeEventListener?.('pointerdown', onStageTap);   // hoops-flow
