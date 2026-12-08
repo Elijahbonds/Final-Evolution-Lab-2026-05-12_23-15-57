@@ -41,6 +41,7 @@ import { PhysicsArena3ptMode } from './PhysicsArena3ptMode';
 import { PhysicsArenaSoccerMode } from './PhysicsArenaSoccerMode';
 import { PhysicsArenaSoccer3v3Mode } from './PhysicsArenaSoccer3v3Mode';   // PHYSICS ARENA §9 slice 2: soccer 3v3 with keepers (arena.soccer3v3)   // PHYSICS ARENA §9: soccer on real physics (/play/arena?sport=soccer)
 import { PhysicsArena3v3Mode } from './PhysicsArena3v3Mode';   // PHYSICS ARENA: 3v3 on real physics (/play/arena?sport=threes)   // PHYSICS ARENA phase 3: the three-point contest on real physics (/play/arena?sport=threepoint)   // PHYSICS ARENA (owner 2026-11-23): the sports on real physics — registered, NOT enabled (/play/arena)
+import { CityMode } from './CityMode';   // lane/city-shell (2026-12-08): Lanternside, the city shell grown from Venice — registered, NOT enabled (/play/city, unlisted)
 import { VeniceHubMode } from './VeniceHubMode';   // VENICE V1 (2026-11-17): the walkable hoops park — registered, Play-door served, NOT a scoring game.   // ADVENTURE C (2026-10-07): the bot BR — registered, NOT enabled (/play/adventure-br, unlisted)
 
 export const MODES: Record<string, ModeDefinition> = {
@@ -116,6 +117,7 @@ export const MODES: Record<string, ModeDefinition> = {
   physics_arena_soccer: PhysicsArenaSoccerMode,
   physics_arena_soccer_3v3: PhysicsArenaSoccer3v3Mode,   // PHYSICS ARENA §9 slice 2: soccer 3v3 with keepers, the Soccer tab with arena.soccer3v3; NOT enabled   // PHYSICS ARENA §9: soccer 1v1, /play/arena?sport=soccer (arena.soccer); NOT enabled
   physics_arena_3pt: PhysicsArena3ptMode,   // PHYSICS ARENA phase 3: its page is /play/arena?sport=threepoint; NOT enabled
+  city: CityMode,   // LANTERNSIDE C1 (docs/WORLD-LOCATIONS-SPEC.md §5.1): the city shell grown from the Venice hub, its own page /play/city (unlisted, city.shellOn); NOT enabled (a place, not a scoring game)
   sanctuary: SanctuaryMode,   // SANCTUARY (docs/SANCTUARY-PLAN.md): the partner's home garden, its own page /play/sanctuary, Play's Sanctuary chip (sanctuary.doorsOn, 2026-12-01); NOT enabled (a place like Venice: no picker serves it, it records no session)
 };
 

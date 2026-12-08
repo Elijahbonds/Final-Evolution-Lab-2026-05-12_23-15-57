@@ -1687,3 +1687,24 @@ Defaults taken by lane/game-ai-teams (reversible, flagged):
 
 Not done here (next): an AI team-mate of mine on the ball does not call a screen for himself (the player's pick-and-roll is the player's:
 the automatic or called screen); the player's own catch-and-cut reads are the player's.
+## owner 2026-12-08 (card): the city — Lanternside, and how it opens (relayed by the coordinator; phase C1 carried out on `lane/city-shell`)
+
+Every pick was the recommended option of docs/WORLD-LOCATIONS-SPEC.md §6.1:
+
+1. **The city's name: Lanternside**, with the drafted district names (Crossroads Court, Venice Beach, Stormside, The Commons,
+   Soundcheck Row, Hearth Market, Dawnline Campus, Floodlight Hill, Cedar Steps, Harborline, Skyfield, Highpine Lift). A name search
+   still comes before any name goes outside the app.
+2. **Stormside is the childhood neighbourhood (Chapter 2). Stonerise is a gate world**, reached through its arch in Crossroads Court's
+   gate ring.
+3. **Drained doors still open their game; playing a place's game relights it** (phase 7).
+4. **`/play/city` stays unlisted until it is measured on a phone; then a City chip on Play**, and `/play/venice` opens the city at
+   Venice. The city is never a step in front of a game: every menu still opens every mode directly.
+5. **Your party only walks your city** (no strangers).
+6. **The doors are built in this order:** hoops → the real services → the arts, the cards and the Nexus.
+7. **No food buffs**: food is flavour, never a stat.
+8. **Bike and board in the city; the kart on circuits only; the car as a taxi cutaway.**
+9. **New database tables one at a time, each asked first.** Phase C1 needs none (and adds none).
+
+Carried out (phase C1, `lane/city-shell`): `/play/city` behind `city.shellOn` (shipped on for the unlisted route only; 0 = a
+"coming soon" card back to Venice), linked from no menu; `/play/venice` unchanged. Details, numbers and flags in `docs/FEEL-PANEL.md`
+"city-shell".

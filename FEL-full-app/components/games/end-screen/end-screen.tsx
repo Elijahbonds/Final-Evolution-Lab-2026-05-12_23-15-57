@@ -56,6 +56,7 @@ import { ClaimBar } from './claim-bar';
 import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dance-extras-2
 import { consumeVeniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: back to the court a game was opened from
 import { consumeCoastReturnHref } from '@/lib/adventure/coast/spotReturn';   // coast-d: back to the coast's sports spot a game was opened from
+import { consumeCityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: back to the city, beside the court a game was opened from
 
 const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
 
@@ -70,7 +71,9 @@ export function scoreFigures(p: Pick<EndScreenProps, 'run' | 'arenaVerdict' | 'a
 }
 
 /** Where B (and the card's exit) goes. */
-export function exitHrefFor(storyNodeId: string | null, venice: string | null = null, coast: string | null = null): string {
+export function exitHrefFor(storyNodeId: string | null, venice: string | null = null, coast: string | null = null, city: string | null = null): string {
+  // city-shell (2026-12-08): a game opened from a court in the city goes back to the city, beside that court (lib/adventure/city/cityReturn)
+  if (city) return city;
   // venice-v1 (2026-11-17): a game opened from a Venice court goes back to that court (lib/adventure/venice/hubReturn)
   if (venice) return venice;
   // coast-d (2026-11-18): a game opened from a coast sports spot goes back to that spot (lib/adventure/coast/spotReturn)
@@ -279,7 +282,10 @@ export function EndScreen(props: EndScreenProps) {
   // coast-d: the same for a game opened from a coast sports spot (read once; null on every other run)
   const [coast, setCoast] = useState<string | null>(null);
   useEffect(() => { try { setCoast(consumeCoastReturnHref(window.location.pathname, window.location.search, Date.now())); } catch { setCoast(null); } }, []);
-  const exitHref = exitHrefFor(storyNodeId, venice, coast);
+  // city-shell: the same for a game opened from the city (read once; null on every other run)
+  const [city, setCity] = useState<string | null>(null);
+  useEffect(() => { try { setCity(consumeCityReturnHref(window.location.pathname, window.location.search, Date.now())); } catch { setCity(null); } }, []);
+  const exitHref = exitHrefFor(storyNodeId, venice, coast, city);
   const navRef = useRef(onNavigate); navRef.current = onNavigate;
   const armed = () => now() - mountedAt.current >= ARM_MS;
 
