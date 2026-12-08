@@ -156,13 +156,14 @@ export function facadeGeometry(pieces: readonly PieceContent[]): Geo {
 // ── the signs ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface CitySign { district: string; text: string; x: number; z: number; yaw: number }
-/** One sign per district, 14 m ahead of its stop and 4 m to the side, facing the stop; and Venice's at the seam street. */
+/** One sign per district: a board across its stop's street 14 m ahead (the street is 10 m, the board 9: it spans the road on its two
+ *  posts, a street sign you walk under), facing the stop; and Venice's at the seam street. */
 export function citySigns(): CitySign[] {
   const out: CitySign[] = [];
   for (const s of CITY_STOPS) {
     if (s.district === 'venice') continue;
     const dx = s.look[0] - s.at[0], dz = s.look[1] - s.at[1], L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L;
-    const x = s.at[0] + fx * 14 - fz * 4, z = s.at[1] + fz * 14 + fx * 4;
+    const x = s.at[0] + fx * 14, z = s.at[1] + fz * 14;
     const d = CITY_DISTRICTS.find((q) => q.id === s.district)!;
     out.push({ district: d.id, text: d.name, x, z, yaw: Math.atan2(-fx, -fz) });   // the board's face looks back at the stop
   }

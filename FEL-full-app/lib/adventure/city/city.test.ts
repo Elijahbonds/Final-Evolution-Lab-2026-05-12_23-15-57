@@ -216,6 +216,16 @@ describe('streaming', () => {
     }
   });
 
+  it('Venice unloads by distance in the city: hidden past VENICE_HIDE_M from its park, back inside VENICE_SHOW_M (hysteresis)', async () => {
+    const { distToRect, VENICE_HIDE_M, VENICE_SHOW_M } = await import('@/lib/babylon/modes/CityMode');
+    const a = v1Area();
+    expect(distToRect(0, -60, a)).toBe(0);
+    expect(VENICE_SHOW_M).toBeLessThan(VENICE_HIDE_M);
+    const stop = (id: string) => CITY_STOPS.find((s) => s.id === id)!.at;
+    expect(distToRect(...stop('crossroads'), a)).toBeGreaterThan(VENICE_HIDE_M);   // the square: Venice is not drawn
+    expect(distToRect(...stop('commons'), a)).toBeLessThan(VENICE_SHOW_M);         // the Commons, next door: it is
+  });
+
   it('the far and landmark meshes are built; the facades only for the pieces asked', () => {
     expect(farGeometry().idx.length).toBeGreaterThan(1000);
     expect(landmarkGeometry().idx.length).toBeGreaterThan(36);

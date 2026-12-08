@@ -34,6 +34,17 @@ import { v1Area } from '@/lib/adventure/venice/hubWorld';
 
 export const CITY_MODE_ID = 'city';
 
+/** Venice streams too (city.streamOn): past this distance (m) from Venice's park its scene (the courts, the dressing, the sea, the
+ *  life, all under the hub's root) is not drawn — through Venice's haze it is ~97 % haze colour there, and measured from the square
+ *  in a sideways frame it was still ~150 k vertices and a dozen draws — and it comes back inside VENICE_SHOW_M (hysteresis). [TUNE] */
+export const VENICE_HIDE_M = 360;
+export const VENICE_SHOW_M = 320;
+/** Pure: the distance from (x, z) to a rectangle (0 inside). */
+export function distToRect(x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }): number {
+  const dx = Math.max(r.minX - x, 0, x - r.maxX), dz = Math.max(r.minZ - z, 0, z - r.maxZ);
+  return Math.hypot(dx, dz);
+}
+
 /** A city walk-up as a hub spot (the page's card reads its id and label). */
 export function walkupSpot(w: CityWalkup): Spot {
   return { id: w.id, label: w.name, district: 'crossroads', at: [w.x, w.z], radius: CITY_RING_R, modes: [], route: w.kind === 'gate' ? STONERISE_ROUTE : '', kind: w.kind === 'gate' ? 'wilds' : 'plaza' };
@@ -102,7 +113,8 @@ export const CITY_EXTENSION: HubExtension = {
   mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }) {
     const host = hub.host;
     const tier = tierOf(ctx);
-    const view = mountCityView(ctx.scene, null, { tier, streamOn: cityStreamOn() });
+    const streamOn = cityStreamOn();
+    const view = mountCityView(ctx.scene, null, { tier, streamOn });
     // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
     const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;
@@ -133,7 +145,7 @@ export const CITY_EXTENSION: HubExtension = {
       stops: () => CITY_STOPS.map((s) => s.id),
       travel,
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
-      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats() }),
+      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), venice: hub.root.isEnabled(false) }),
       ground: (x: number, z: number) => hub.world.source.groundY(x, z),
     } : null;
     if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
@@ -144,6 +156,11 @@ export const CITY_EXTENSION: HubExtension = {
         const p = host.player.pos;
         view.stream(p.x, p.z);
         if (quiet) view.setFar(!inPark(p.x, p.z));
+        if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
+          const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
+          if (shown && d > VENICE_HIDE_M) hub.root.setEnabled(false);
+          else if (!shown && d < VENICE_SHOW_M) hub.root.setEnabled(true);
+        }
         const cam = ctx.scene.activeCamera?.position;
         view.frame(cam?.x ?? p.x, cam?.z ?? p.z);
         M.districtSec += dt;

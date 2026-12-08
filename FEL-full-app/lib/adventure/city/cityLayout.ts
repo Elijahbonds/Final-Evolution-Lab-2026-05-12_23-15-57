@@ -93,7 +93,7 @@ export const CITY_DISTRICTS: readonly CityDistrict[] = [
     look: { ground: '#6FA05A', street: '#8A8378', walls: ['#E2D6C0', '#C9B8A0'], roof: '#7A5A44', lo: 4, hi: 7 },
     mood: 'Lawns and big trees, night lights on poles, a bandshell, picnic tables. Relaxed, social, families.', color: '#4FA35A' },
   { id: 'stormside', name: 'Stormside', edge: false, walkable: true, massing: 'lowrise', cells: rect(5, 9, 10, 13),
-    look: { ground: '#7A7C7E', street: '#3B3D40', walls: ['#8A8C90', '#9A9590', '#7E848C', '#A39C94'], roof: '#55585C', lo: 8, hi: 15 },
+    look: { ground: '#7A7C7E', street: '#3B3D40', walls: ['#7E848C', '#8A8F96', '#767C84', '#9096A0'], roof: '#55585C', lo: 8, hi: 15 },
     mood: 'Low-rise flats, chain-link, a cracked park court, a corner store, a school yard, a bus stop. Grey and storm-dimmed until Chapter 2 plays the colour back.', color: '#7E848C' },
   { id: 'dawnline', name: 'Dawnline Campus', edge: false, walkable: true, massing: 'campus', cells: rect(14, 17, 8, 12),
     look: { ground: '#93B38A', street: '#505860', walls: ['#CFE3EE', '#A8C6D8', '#E6EEF2'], roof: '#7D97A8', lo: 8, hi: 20 },
