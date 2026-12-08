@@ -232,9 +232,11 @@ export const CREDITS: Credit[] = [
     recordedIn: ['public/models/skins/manifest.json', 'scripts/avatar/skins/export-skins.mts', 'scripts/avatar/mpfb/dress-kit.py', 'docs/history/HUMAN-MODEL-RESEARCH.md',
       'scripts/avatar/rivals.mts', 'scripts/avatar/mpfb/rival.py', 'public/models/rivals/*.json',
       // lane/kit-mac-jobs (2026-11-18): the garment sets, built from the CC0 asset packs shirts01 / pants01 (static.makehumancommunity.org)
-      'scripts/avatar/mpfb/jersey.py', 'scripts/avatar/mpfb/onepiece-shorts.py', 'scripts/avatar/kit-fit/build-sets.sh'],
+      'scripts/avatar/mpfb/jersey.py', 'scripts/avatar/mpfb/onepiece-shorts.py', 'scripts/avatar/kit-fit/build-sets.sh',
+      // lane/players-cc0 (2026-12-07): the CC0 face rig (faceunits01 by Mika Suominen, the high-poly eyes, teeth_base, tongue01, eyelashes01)
+      'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/'],
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   // DEMO-MODELS-1 (2026-11-09; owner "Yes full swap"): the coach body that replaces the Meshy scan behind DEMO_COACH_BODY_ENABLED

@@ -1,0 +1,1812 @@
+{
+ "generatedBy": "scripts/art/face-cc0-build.mts (lane/players-cc0, 2026-12-07)",
+ "bodyVerts": 14517,
+ "baseUnit": "dm (MakeHuman hm08)",
+ "targets": [
+  {
+   "name": "eyeBlinkLeft",
+   "n": 1043,
+   "nb": 903,
+   "pq": 0.0000047303689687795724,
+   "nq": 0.0000580649177870341
+  },
+  {
+   "name": "eyeBlinkRight",
+   "n": 1043,
+   "nb": 903,
+   "pq": 0.0000047303689687795724,
+   "nq": 0.0000580649177870341
+  },
+  {
+   "name": "eyeSquintLeft",
+   "n": 676,
+   "nb": 551,
+   "pq": 0.000001068147831659906,
+   "nq": 0.000022036617039377127
+  },
+  {
+   "name": "eyeSquintRight",
+   "n": 680,
+   "nb": 552,
+   "pq": 0.000001068147831659906,
+   "nq": 0.000022036617039377123
+  },
+  {
+   "name": "eyeWideLeft",
+   "n": 650,
+   "nb": 452,
+   "pq": 0.0000011902218695638814,
+   "nq": 0.000012517554224931603
+  },
+  {
+   "name": "eyeWideRight",
+   "n": 656,
+   "nb": 452,
+   "pq": 0.0000011902218695638814,
+   "nq": 0.000012517554224931603
+  },
+  {
+   "name": "eyeLookUpLeft",
+   "n": 1445,
+   "nb": 866,
+   "pq": 8.557103183080608e-7,
+   "nq": 0.000009138891477289749
+  },
+  {
+   "name": "eyeLookUpRight",
+   "n": 1455,
+   "nb": 866,
+   "pq": 8.557103183080608e-7,
+   "nq": 0.000009138891477289749
+  },
+  {
+   "name": "eyeLookDownLeft",
+   "n": 1033,
+   "nb": 454,
+   "pq": 0.0000012822806482131468,
+   "nq": 0.00003147039114911637
+  },
+  {
+   "name": "eyeLookDownRight",
+   "n": 1043,
+   "nb": 454,
+   "pq": 0.0000012822806482131468,
+   "nq": 0.00003147039114911636
+  },
+  {
+   "name": "eyeLookInLeft",
+   "n": 1007,
+   "nb": 428,
+   "pq": 0.0000017670113223670145,
+   "nq": 0.000005240487225277271
+  },
+  {
+   "name": "eyeLookInRight",
+   "n": 1017,
+   "nb": 428,
+   "pq": 0.0000017670113223670162,
+   "nq": 0.000005240487225277271
+  },
+  {
+   "name": "eyeLookOutLeft",
+   "n": 1007,
+   "nb": 428,
+   "pq": 0.000001689184545426801,
+   "nq": 0.000007762803094595999
+  },
+  {
+   "name": "eyeLookOutRight",
+   "n": 1017,
+   "nb": 428,
+   "pq": 0.0000016896227912228777,
+   "nq": 0.000007762803094595999
+  },
+  {
+   "name": "browDownLeft",
+   "n": 775,
+   "nb": 653,
+   "pq": 0.0000018311105685598315,
+   "nq": 0.000012791473200602322
+  },
+  {
+   "name": "browDownRight",
+   "n": 777,
+   "nb": 652,
+   "pq": 0.0000018311105685598315,
+   "nq": 0.000012791473200602322
+  },
+  {
+   "name": "browInnerUp",
+   "n": 826,
+   "nb": 826,
+   "pq": 0.0000015869624927518539,
+   "nq": 0.000005051427677007359
+  },
+  {
+   "name": "browOuterUpLeft",
+   "n": 489,
+   "nb": 489,
+   "pq": 0.000002044740134891812,
+   "nq": 0.000005496878402347494
+  },
+  {
+   "name": "browOuterUpRight",
+   "n": 490,
+   "nb": 490,
+   "pq": 0.000002044740134891812,
+   "nq": 0.000005496878402347494
+  },
+  {
+   "name": "jawForward",
+   "n": 4312,
+   "nb": 2172,
+   "pq": 0.0000025940733054597613,
+   "nq": 0.000010444268064529437
+  },
+  {
+   "name": "mouthClose",
+   "n": 2274,
+   "nb": 2274,
+   "pq": 0.000008423108615375226,
+   "nq": 0.00004512113638203182
+  },
+  {
+   "name": "mouthFunnel",
+   "n": 3894,
+   "nb": 2033,
+   "pq": 0.000003021332438123722,
+   "nq": 0.00003358236788583377
+  },
+  {
+   "name": "mouthPucker",
+   "n": 2044,
+   "nb": 2044,
+   "pq": 0.0000026551103244117554,
+   "nq": 0.000020062678141067364
+  },
+  {
+   "name": "mouthSmileLeft",
+   "n": 1981,
+   "nb": 1893,
+   "pq": 0.000004425183874019593,
+   "nq": 0.000026797894221152845
+  },
+  {
+   "name": "mouthSmileRight",
+   "n": 1982,
+   "nb": 1894,
+   "pq": 0.000004425183874019593,
+   "nq": 0.000023874891224227178
+  },
+  {
+   "name": "mouthFrownLeft",
+   "n": 1070,
+   "nb": 1070,
+   "pq": 0.0000019837031159398175,
+   "nq": 0.000007941150377807456
+  },
+  {
+   "name": "mouthFrownRight",
+   "n": 1070,
+   "nb": 1070,
+   "pq": 0.0000019837031159398175,
+   "nq": 0.000007941150377807458
+  },
+  {
+   "name": "mouthStretchLeft",
+   "n": 1569,
+   "nb": 1546,
+   "pq": 0.0000018616290780358288,
+   "nq": 0.000006619372111980814
+  },
+  {
+   "name": "mouthStretchRight",
+   "n": 1571,
+   "nb": 1548,
+   "pq": 0.0000018616290780358288,
+   "nq": 0.000007890867167410401
+  },
+  {
+   "name": "mouthPressLeft",
+   "n": 1446,
+   "nb": 1446,
+   "pq": 0.000002014221625415815,
+   "nq": 0.000010912673957723136
+  },
+  {
+   "name": "mouthPressRight",
+   "n": 1446,
+   "nb": 1446,
+   "pq": 0.000002014221625415815,
+   "nq": 0.000010912673957723136
+  },
+  {
+   "name": "cheekPuff",
+   "n": 2456,
+   "nb": 2375,
+   "pq": 0.000004181035798211616,
+   "nq": 0.000018146477346718585
+  },
+  {
+   "name": "noseSneerLeft",
+   "n": 1477,
+   "nb": 1318,
+   "pq": 0.0000012207403790398877,
+   "nq": 0.000005856764713440118
+  },
+  {
+   "name": "noseSneerRight",
+   "n": 1478,
+   "nb": 1316,
+   "pq": 0.0000012207403790398877,
+   "nq": 0.000005856764713440117
+  },
+  {
+   "name": "jawDrop",
+   "n": 4660,
+   "nb": 2516,
+   "pq": 0.000011461245203517337,
+   "nq": 0.000030756843501657405
+  },
+  {
+   "name": "jawLeft",
+   "n": 4212,
+   "nb": 2073,
+   "pq": 0.0000020752586443678094,
+   "nq": 0.0000065561523339097055
+  },
+  {
+   "name": "jawRight",
+   "n": 4212,
+   "nb": 2073,
+   "pq": 0.0000020752586443678094,
+   "nq": 0.0000065561523339097055
+  },
+  {
+   "name": "mouthLeft",
+   "n": 2142,
+   "nb": 2142,
+   "pq": 0.0000026245918149357584,
+   "nq": 0.000019975324762404738
+  },
+  {
+   "name": "mouthRight",
+   "n": 2142,
+   "nb": 2142,
+   "pq": 0.0000026245918149357584,
+   "nq": 0.00001997532476240474
+  },
+  {
+   "name": "mouthRollLower",
+   "n": 844,
+   "nb": 844,
+   "pq": 0.0000018616290780358288,
+   "nq": 0.000024133931128573036
+  },
+  {
+   "name": "mouthRollUpper",
+   "n": 1121,
+   "nb": 1121,
+   "pq": 0.0000029297769096957307,
+   "nq": 0.00002966704531575641
+  },
+  {
+   "name": "mouthShrugLower",
+   "n": 475,
+   "nb": 475,
+   "pq": 0.0000017090365306558428,
+   "nq": 0.000012201039870823193
+  },
+  {
+   "name": "mouthShrugUpper",
+   "n": 1017,
+   "nb": 1017,
+   "pq": 0.000001617481002227851,
+   "nq": 0.000011882790819137103
+  },
+  {
+   "name": "mouthDimpleLeft",
+   "n": 1223,
+   "nb": 1223,
+   "pq": 0.0000017090365306558428,
+   "nq": 0.0000072407951974197044
+  },
+  {
+   "name": "mouthDimpleRight",
+   "n": 1224,
+   "nb": 1224,
+   "pq": 0.0000017090365306558428,
+   "nq": 0.0000072407951974197044
+  },
+  {
+   "name": "mouthUpperUpLeft",
+   "n": 1107,
+   "nb": 1107,
+   "pq": 0.0000016785180211798456,
+   "nq": 0.00001125010270106223
+  },
+  {
+   "name": "mouthUpperUpRight",
+   "n": 1108,
+   "nb": 1108,
+   "pq": 0.0000016785180211798456,
+   "nq": 0.00001125010270106223
+  },
+  {
+   "name": "mouthLowerDownLeft",
+   "n": 467,
+   "nb": 467,
+   "pq": 0.0000014648884548478654,
+   "nq": 0.00001264357047198356
+  },
+  {
+   "name": "mouthLowerDownRight",
+   "n": 467,
+   "nb": 467,
+   "pq": 0.0000014648884548478654,
+   "nq": 0.00001264357047198356
+  },
+  {
+   "name": "cheekSquintLeft",
+   "n": 1025,
+   "nb": 898,
+   "pq": 0.00000271614734336375,
+   "nq": 0.000008624077349941143
+  },
+  {
+   "name": "cheekSquintRight",
+   "n": 1029,
+   "nb": 902,
+   "pq": 0.00000271614734336375,
+   "nq": 0.000008624077349941143
+  }
+ ],
+ "parts": [
+  {
+   "name": "eyeballs",
+   "material": "eyes",
+   "place": "eye",
+   "verts": 556,
+   "tris": 1000,
+   "rowOffset": 3313
+  },
+  {
+   "name": "cornea",
+   "material": "eyes.cornea",
+   "place": "eye",
+   "verts": 194,
+   "tris": 352,
+   "rowOffset": 3869
+  },
+  {
+   "name": "mouth",
+   "material": "teeth",
+   "place": "idw",
+   "verts": 2144,
+   "tris": 2648,
+   "rowOffset": 4063
+  },
+  {
+   "name": "lashes",
+   "material": "hair.brows",
+   "place": "idw",
+   "verts": 250,
+   "tris": 368,
+   "rowOffset": 6207
+  },
+  {
+   "name": "occlusion",
+   "material": "eyes.occlusion",
+   "place": "idw",
+   "verts": 168,
+   "tris": 224,
+   "rowOffset": 6457
+  }
+ ],
+ "rows": 6625,
+ "bodyRows": 3313,
+ "idwK": 4,
+ "eyeLookDeg": {
+  "eyeLookUpLeft": 14.51,
+  "eyeLookUpRight": 14.58,
+  "eyeLookDownLeft": 23.74,
+  "eyeLookDownRight": 24.07,
+  "eyeLookInLeft": 28.78,
+  "eyeLookInRight": 28.21,
+  "eyeLookOutLeft": 29.01,
+  "eyeLookOutRight": 29.43
+ },
+ "eyes": {
+  "lowPolyBase": [
+   {
+    "c": [
+     0.30775,
+     7.28415,
+     1.29005
+    ],
+    "r": 0.13815
+   },
+   {
+    "c": [
+     -0.30775,
+     7.28415,
+     1.29005
+    ],
+    "r": 0.13815
+   }
+  ]
+ },
+ "sections": {
+  "basePos": [
+   0,
+   174204,
+   "f32"
+  ],
+  "bodyRow": [
+   174204,
+   58068,
+   "i32"
+  ],
+  "uv": [
+   232272,
+   116136,
+   "f32"
+  ],
+  "t0.rows": [
+   348408,
+   2086,
+   "u16"
+  ],
+  "t0.pos": [
+   350496,
+   6258,
+   "i16"
+  ],
+  "t0.nrm": [
+   356756,
+   5418,
+   "i16"
+  ],
+  "t1.rows": [
+   362176,
+   2086,
+   "u16"
+  ],
+  "t1.pos": [
+   364264,
+   6258,
+   "i16"
+  ],
+  "t1.nrm": [
+   370524,
+   5418,
+   "i16"
+  ],
+  "t2.rows": [
+   375944,
+   1352,
+   "u16"
+  ],
+  "t2.pos": [
+   377296,
+   4056,
+   "i16"
+  ],
+  "t2.nrm": [
+   381352,
+   3306,
+   "i16"
+  ],
+  "t3.rows": [
+   384660,
+   1360,
+   "u16"
+  ],
+  "t3.pos": [
+   386020,
+   4080,
+   "i16"
+  ],
+  "t3.nrm": [
+   390100,
+   3312,
+   "i16"
+  ],
+  "t4.rows": [
+   393412,
+   1300,
+   "u16"
+  ],
+  "t4.pos": [
+   394712,
+   3900,
+   "i16"
+  ],
+  "t4.nrm": [
+   398612,
+   2712,
+   "i16"
+  ],
+  "t5.rows": [
+   401324,
+   1312,
+   "u16"
+  ],
+  "t5.pos": [
+   402636,
+   3936,
+   "i16"
+  ],
+  "t5.nrm": [
+   406572,
+   2712,
+   "i16"
+  ],
+  "t6.rows": [
+   409284,
+   2890,
+   "u16"
+  ],
+  "t6.pos": [
+   412176,
+   8670,
+   "i16"
+  ],
+  "t6.nrm": [
+   420848,
+   5196,
+   "i16"
+  ],
+  "t7.rows": [
+   426044,
+   2910,
+   "u16"
+  ],
+  "t7.pos": [
+   428956,
+   8730,
+   "i16"
+  ],
+  "t7.nrm": [
+   437688,
+   5196,
+   "i16"
+  ],
+  "t8.rows": [
+   442884,
+   2066,
+   "u16"
+  ],
+  "t8.pos": [
+   444952,
+   6198,
+   "i16"
+  ],
+  "t8.nrm": [
+   451152,
+   2724,
+   "i16"
+  ],
+  "t9.rows": [
+   453876,
+   2086,
+   "u16"
+  ],
+  "t9.pos": [
+   455964,
+   6258,
+   "i16"
+  ],
+  "t9.nrm": [
+   462224,
+   2724,
+   "i16"
+  ],
+  "t10.rows": [
+   464948,
+   2014,
+   "u16"
+  ],
+  "t10.pos": [
+   466964,
+   6042,
+   "i16"
+  ],
+  "t10.nrm": [
+   473008,
+   2568,
+   "i16"
+  ],
+  "t11.rows": [
+   475576,
+   2034,
+   "u16"
+  ],
+  "t11.pos": [
+   477612,
+   6102,
+   "i16"
+  ],
+  "t11.nrm": [
+   483716,
+   2568,
+   "i16"
+  ],
+  "t12.rows": [
+   486284,
+   2014,
+   "u16"
+  ],
+  "t12.pos": [
+   488300,
+   6042,
+   "i16"
+  ],
+  "t12.nrm": [
+   494344,
+   2568,
+   "i16"
+  ],
+  "t13.rows": [
+   496912,
+   2034,
+   "u16"
+  ],
+  "t13.pos": [
+   498948,
+   6102,
+   "i16"
+  ],
+  "t13.nrm": [
+   505052,
+   2568,
+   "i16"
+  ],
+  "t14.rows": [
+   507620,
+   1550,
+   "u16"
+  ],
+  "t14.pos": [
+   509172,
+   4650,
+   "i16"
+  ],
+  "t14.nrm": [
+   513824,
+   3918,
+   "i16"
+  ],
+  "t15.rows": [
+   517744,
+   1554,
+   "u16"
+  ],
+  "t15.pos": [
+   519300,
+   4662,
+   "i16"
+  ],
+  "t15.nrm": [
+   523964,
+   3912,
+   "i16"
+  ],
+  "t16.rows": [
+   527876,
+   1652,
+   "u16"
+  ],
+  "t16.pos": [
+   529528,
+   4956,
+   "i16"
+  ],
+  "t16.nrm": [
+   534484,
+   4956,
+   "i16"
+  ],
+  "t17.rows": [
+   539440,
+   978,
+   "u16"
+  ],
+  "t17.pos": [
+   540420,
+   2934,
+   "i16"
+  ],
+  "t17.nrm": [
+   543356,
+   2934,
+   "i16"
+  ],
+  "t18.rows": [
+   546292,
+   980,
+   "u16"
+  ],
+  "t18.pos": [
+   547272,
+   2940,
+   "i16"
+  ],
+  "t18.nrm": [
+   550212,
+   2940,
+   "i16"
+  ],
+  "t19.rows": [
+   553152,
+   8624,
+   "u16"
+  ],
+  "t19.pos": [
+   561776,
+   25872,
+   "i16"
+  ],
+  "t19.nrm": [
+   587648,
+   13032,
+   "i16"
+  ],
+  "t20.rows": [
+   600680,
+   4548,
+   "u16"
+  ],
+  "t20.pos": [
+   605228,
+   13644,
+   "i16"
+  ],
+  "t20.nrm": [
+   618872,
+   13644,
+   "i16"
+  ],
+  "t21.rows": [
+   632516,
+   7788,
+   "u16"
+  ],
+  "t21.pos": [
+   640304,
+   23364,
+   "i16"
+  ],
+  "t21.nrm": [
+   663668,
+   12198,
+   "i16"
+  ],
+  "t22.rows": [
+   675868,
+   4088,
+   "u16"
+  ],
+  "t22.pos": [
+   679956,
+   12264,
+   "i16"
+  ],
+  "t22.nrm": [
+   692220,
+   12264,
+   "i16"
+  ],
+  "t23.rows": [
+   704484,
+   3962,
+   "u16"
+  ],
+  "t23.pos": [
+   708448,
+   11886,
+   "i16"
+  ],
+  "t23.nrm": [
+   720336,
+   11358,
+   "i16"
+  ],
+  "t24.rows": [
+   731696,
+   3964,
+   "u16"
+  ],
+  "t24.pos": [
+   735660,
+   11892,
+   "i16"
+  ],
+  "t24.nrm": [
+   747552,
+   11364,
+   "i16"
+  ],
+  "t25.rows": [
+   758916,
+   2140,
+   "u16"
+  ],
+  "t25.pos": [
+   761056,
+   6420,
+   "i16"
+  ],
+  "t25.nrm": [
+   767476,
+   6420,
+   "i16"
+  ],
+  "t26.rows": [
+   773896,
+   2140,
+   "u16"
+  ],
+  "t26.pos": [
+   776036,
+   6420,
+   "i16"
+  ],
+  "t26.nrm": [
+   782456,
+   6420,
+   "i16"
+  ],
+  "t27.rows": [
+   788876,
+   3138,
+   "u16"
+  ],
+  "t27.pos": [
+   792016,
+   9414,
+   "i16"
+  ],
+  "t27.nrm": [
+   801432,
+   9276,
+   "i16"
+  ],
+  "t28.rows": [
+   810708,
+   3142,
+   "u16"
+  ],
+  "t28.pos": [
+   813852,
+   9426,
+   "i16"
+  ],
+  "t28.nrm": [
+   823280,
+   9288,
+   "i16"
+  ],
+  "t29.rows": [
+   832568,
+   2892,
+   "u16"
+  ],
+  "t29.pos": [
+   835460,
+   8676,
+   "i16"
+  ],
+  "t29.nrm": [
+   844136,
+   8676,
+   "i16"
+  ],
+  "t30.rows": [
+   852812,
+   2892,
+   "u16"
+  ],
+  "t30.pos": [
+   855704,
+   8676,
+   "i16"
+  ],
+  "t30.nrm": [
+   864380,
+   8676,
+   "i16"
+  ],
+  "t31.rows": [
+   873056,
+   4912,
+   "u16"
+  ],
+  "t31.pos": [
+   877968,
+   14736,
+   "i16"
+  ],
+  "t31.nrm": [
+   892704,
+   14250,
+   "i16"
+  ],
+  "t32.rows": [
+   906956,
+   2954,
+   "u16"
+  ],
+  "t32.pos": [
+   909912,
+   8862,
+   "i16"
+  ],
+  "t32.nrm": [
+   918776,
+   7908,
+   "i16"
+  ],
+  "t33.rows": [
+   926684,
+   2956,
+   "u16"
+  ],
+  "t33.pos": [
+   929640,
+   8868,
+   "i16"
+  ],
+  "t33.nrm": [
+   938508,
+   7896,
+   "i16"
+  ],
+  "t34.rows": [
+   946404,
+   9320,
+   "u16"
+  ],
+  "t34.pos": [
+   955724,
+   27960,
+   "i16"
+  ],
+  "t34.nrm": [
+   983684,
+   15096,
+   "i16"
+  ],
+  "t35.rows": [
+   998780,
+   8424,
+   "u16"
+  ],
+  "t35.pos": [
+   1007204,
+   25272,
+   "i16"
+  ],
+  "t35.nrm": [
+   1032476,
+   12438,
+   "i16"
+  ],
+  "t36.rows": [
+   1044916,
+   8424,
+   "u16"
+  ],
+  "t36.pos": [
+   1053340,
+   25272,
+   "i16"
+  ],
+  "t36.nrm": [
+   1078612,
+   12438,
+   "i16"
+  ],
+  "t37.rows": [
+   1091052,
+   4284,
+   "u16"
+  ],
+  "t37.pos": [
+   1095336,
+   12852,
+   "i16"
+  ],
+  "t37.nrm": [
+   1108188,
+   12852,
+   "i16"
+  ],
+  "t38.rows": [
+   1121040,
+   4284,
+   "u16"
+  ],
+  "t38.pos": [
+   1125324,
+   12852,
+   "i16"
+  ],
+  "t38.nrm": [
+   1138176,
+   12852,
+   "i16"
+  ],
+  "t39.rows": [
+   1151028,
+   1688,
+   "u16"
+  ],
+  "t39.pos": [
+   1152716,
+   5064,
+   "i16"
+  ],
+  "t39.nrm": [
+   1157780,
+   5064,
+   "i16"
+  ],
+  "t40.rows": [
+   1162844,
+   2242,
+   "u16"
+  ],
+  "t40.pos": [
+   1165088,
+   6726,
+   "i16"
+  ],
+  "t40.nrm": [
+   1171816,
+   6726,
+   "i16"
+  ],
+  "t41.rows": [
+   1178544,
+   950,
+   "u16"
+  ],
+  "t41.pos": [
+   1179496,
+   2850,
+   "i16"
+  ],
+  "t41.nrm": [
+   1182348,
+   2850,
+   "i16"
+  ],
+  "t42.rows": [
+   1185200,
+   2034,
+   "u16"
+  ],
+  "t42.pos": [
+   1187236,
+   6102,
+   "i16"
+  ],
+  "t42.nrm": [
+   1193340,
+   6102,
+   "i16"
+  ],
+  "t43.rows": [
+   1199444,
+   2446,
+   "u16"
+  ],
+  "t43.pos": [
+   1201892,
+   7338,
+   "i16"
+  ],
+  "t43.nrm": [
+   1209232,
+   7338,
+   "i16"
+  ],
+  "t44.rows": [
+   1216572,
+   2448,
+   "u16"
+  ],
+  "t44.pos": [
+   1219020,
+   7344,
+   "i16"
+  ],
+  "t44.nrm": [
+   1226364,
+   7344,
+   "i16"
+  ],
+  "t45.rows": [
+   1233708,
+   2214,
+   "u16"
+  ],
+  "t45.pos": [
+   1235924,
+   6642,
+   "i16"
+  ],
+  "t45.nrm": [
+   1242568,
+   6642,
+   "i16"
+  ],
+  "t46.rows": [
+   1249212,
+   2216,
+   "u16"
+  ],
+  "t46.pos": [
+   1251428,
+   6648,
+   "i16"
+  ],
+  "t46.nrm": [
+   1258076,
+   6648,
+   "i16"
+  ],
+  "t47.rows": [
+   1264724,
+   934,
+   "u16"
+  ],
+  "t47.pos": [
+   1265660,
+   2802,
+   "i16"
+  ],
+  "t47.nrm": [
+   1268464,
+   2802,
+   "i16"
+  ],
+  "t48.rows": [
+   1271268,
+   934,
+   "u16"
+  ],
+  "t48.pos": [
+   1272204,
+   2802,
+   "i16"
+  ],
+  "t48.nrm": [
+   1275008,
+   2802,
+   "i16"
+  ],
+  "t49.rows": [
+   1277812,
+   2050,
+   "u16"
+  ],
+  "t49.pos": [
+   1279864,
+   6150,
+   "i16"
+  ],
+  "t49.nrm": [
+   1286016,
+   5388,
+   "i16"
+  ],
+  "t50.rows": [
+   1291404,
+   2058,
+   "u16"
+  ],
+  "t50.pos": [
+   1293464,
+   6174,
+   "i16"
+  ],
+  "t50.nrm": [
+   1299640,
+   5412,
+   "i16"
+  ],
+  "eyeballs.pos": [
+   1305052,
+   6672,
+   "f32"
+  ],
+  "eyeballs.uv": [
+   1311724,
+   4448,
+   "f32"
+  ],
+  "eyeballs.idx": [
+   1316172,
+   6000,
+   "u16"
+  ],
+  "eyeballs.eye": [
+   1322172,
+   556,
+   "i8"
+  ],
+  "cornea.pos": [
+   1322728,
+   2328,
+   "f32"
+  ],
+  "cornea.uv": [
+   1325056,
+   1552,
+   "f32"
+  ],
+  "cornea.idx": [
+   1326608,
+   2112,
+   "u16"
+  ],
+  "cornea.eye": [
+   1328720,
+   194,
+   "i8"
+  ],
+  "mouth.pos": [
+   1328916,
+   25728,
+   "f32"
+  ],
+  "mouth.uv": [
+   1354644,
+   17152,
+   "f32"
+  ],
+  "mouth.idx": [
+   1371796,
+   15888,
+   "u16"
+  ],
+  "mouth.idwI": [
+   1387684,
+   34304,
+   "i32"
+  ],
+  "mouth.idwW": [
+   1421988,
+   34304,
+   "f32"
+  ],
+  "lashes.pos": [
+   1456292,
+   3000,
+   "f32"
+  ],
+  "lashes.uv": [
+   1459292,
+   2000,
+   "f32"
+  ],
+  "lashes.idx": [
+   1461292,
+   2208,
+   "u16"
+  ],
+  "lashes.idwI": [
+   1463500,
+   4000,
+   "i32"
+  ],
+  "lashes.idwW": [
+   1467500,
+   4000,
+   "f32"
+  ],
+  "occlusion.pos": [
+   1471500,
+   2016,
+   "f32"
+  ],
+  "occlusion.uv": [
+   1473516,
+   1344,
+   "f32"
+  ],
+  "occlusion.idx": [
+   1474860,
+   1344,
+   "u16"
+  ],
+  "occlusion.eye": [
+   1476204,
+   168,
+   "i8"
+  ],
+  "occlusion.idwI": [
+   1476372,
+   2688,
+   "i32"
+  ],
+  "occlusion.idwW": [
+   1479060,
+   2688,
+   "f32"
+  ]
+ },
+ "sources": [
+  {
+   "file": "mh/makehuman/data/3dobjs/base.obj",
+   "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 1.0",
+   "from": "https://github.com/makehumancommunity/makehuman (makehuman/data, CC0 1.0: LICENSE.ASSETS.md)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeBlinkLeft.target",
+   "sha256": "53d35e0a8357140d4e37277a674f211bdaf97be011b61cfcdff618f0bfea0ec8",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeBlinkRight.target",
+   "sha256": "00d159a70fad650b336eb6f739a1a6a47f916da4331ef9848fb0eef989ca5cc5",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeSquintLeft.target",
+   "sha256": "4f7298dec327d91f53fe9525bf07ef17cf02776c4228da8baaef4b19079fd311",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeSquintRight.target",
+   "sha256": "f8563d6a34269f97110b1b0513b79bf98153125a7d179135f1ef206d0b0f2504",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeWideLeft.target",
+   "sha256": "40c1f1ba32e511609828e1da2280158db4e515fa0294892c08b4a6a863f08fab",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeWideRight.target",
+   "sha256": "be06515fd73d078639871d33ae4770a61bee41ffacd06d619913319054832839",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookUpLeft.target",
+   "sha256": "3c8b3e2ac2bb82561f72deb94bb3d58e3876675cd3b87262967df812bcd6acb9",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookUpRight.target",
+   "sha256": "4b91cf96e42c527179e8b7f60f0c69ae9d3dec0abe4ce475ceca0c95f8cd9cc0",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookDownLeft.target",
+   "sha256": "df824a8a46447e95bc465b198ea9e49f10db8429c94531568dfbc512811f3f07",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookDownRight.target",
+   "sha256": "568da82dd1a31eb5eb6a46025d56dbf13e6e9a9cb7950f0546111af0781d3f4c",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookInLeft.target",
+   "sha256": "d0774cb36def532a3be8576fc62cc23ad10bcc6f668365fcf387fe52a83155a0",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookInRight.target",
+   "sha256": "de9123797cbca735fa2d12853723dc1eb88d9ad435033465b713dc5e64511a28",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookOutLeft.target",
+   "sha256": "9dd01ff6424676eb3abd4cfcd13ecfa3ffe87ea4feb8eeb252fd06aeb441be1e",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/eyeLookOutRight.target",
+   "sha256": "c25852238d3833d9f8977d7fac66942f810e4a24b0c90f584894d3c76c626ae7",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/browDownLeft.target",
+   "sha256": "095b8e45fc918aa17f845ea6490561644e10d83d3a5aa42790488a6806b2ccf1",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/browDownRight.target",
+   "sha256": "f092d3c8446b9e1bdf523b039465796e629b6cf9e20ac3f8fb853f98e890f105",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/browInnerUp.target",
+   "sha256": "84c8be8c1cade46a51486786244c1a80dfbf6e1915bf1f5a72b74ef8eb951f6d",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/browOuterUpLeft.target",
+   "sha256": "9821d5a8279c0ba8751d4595e0333ef5d1a041fad6d85ffffdae7b5044908fa0",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/browOuterUpRight.target",
+   "sha256": "770fd5cb608adbeb778e17ab39e085f9472191d65056cebe0df5f3e4d6cab364",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/jawForward.target",
+   "sha256": "c87b4893f82e6908601cb766e5362d0534a73310f1c072ea4041ad2f1cc9d39e",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthClose.target",
+   "sha256": "965135637c90019c9f91ddd7540405124da7274b3a5b6b6a2201fa97956773f5",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthFunnel.target",
+   "sha256": "b273e870938c798357b314dac22f388b4030d9f4b782fd2179991c9f7831d32a",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthPucker.target",
+   "sha256": "3d90b495088fac29e5db4022842860d0b0f10f875e201670d559e37db4da67ae",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthSmileLeft.target",
+   "sha256": "11cabf2fa6f9664c4d0b9f8f0cadaf4b2a1a9625b72c7593262465ce8d4cb9a2",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthSmileRight.target",
+   "sha256": "70578981892db13c02512455583c2f9743683d5c571c1e2624b09638cf37bedd",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthFrownLeft.target",
+   "sha256": "39d0c7cc1305ac62bdf989522f00f1b820ade8e1762a738f7398926bf6f91cd4",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthFrownRight.target",
+   "sha256": "a14b45427d3f78ddb8a05604b6c353bddcda49376588097809797c4a51714767",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthStretchLeft.target",
+   "sha256": "0b3622bfc1d922c9d686523800babd217e06d865338cb979485c2b22efd63c4d",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthStretchRight.target",
+   "sha256": "b866286fc0b607b07c6191c36c458c6f197ad19ce26c66218b8df37c1a283b38",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthPressLeft.target",
+   "sha256": "00613a25981f172decf2f95f0871dda1cb775bfcba65088e9e0978b441ca5b5a",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthPressRight.target",
+   "sha256": "27d1cf1610d2565be0fb99e1ff2e96dc8e58531e05309a69f961a638fa1a39a2",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/cheekPuff.target",
+   "sha256": "fb99e2ab7e923be84cf2387a10d198d410b6b4135a14d58a1111b55edd624894",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/noseSneerLeft.target",
+   "sha256": "c205f9972e41f5147525b74d543b7617e51bba80dbfe601456711cb2f265b9c8",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/noseSneerRight.target",
+   "sha256": "51039beca77f3ccaf505645ec9db19438b96102ddd3fba6cbd72ec9280dee685",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/jawOpen.target",
+   "sha256": "2439e703e434f999b58a1d26cffdb6b2fd5f30941b8ff19cac70b75392d4de6f",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/jawLeft.target",
+   "sha256": "21cf8350d2310e237ac0cf941a1928f67589c9166d71ae254d3a0d1079f25426",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/jawRight.target",
+   "sha256": "8473c887d979b98b4d5f37f034028a246d03131d6350ce76a338951f99dd5794",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthLeft.target",
+   "sha256": "0a90cd34d70f1b858d029189ed00a134566053a92d78e681b75c46027ed9deeb",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthRight.target",
+   "sha256": "170b71c2fe038248e7edd50e417dda4096f3cf620fec75a0f5b66b4c04edd69f",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthRollLower.target",
+   "sha256": "69cff9c045c3c461eee4be855883c2f1b79ddb645ca7bf499c35a95b3adbb055",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthRollUpper.target",
+   "sha256": "c5965de076f01d5b227d28d233be58e40180ed63a302fb9869e74ab6f93d1fb7",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthShrugLower.target",
+   "sha256": "0948e2b311179b563692c24d64435e1770bb9e6c60bd8df63ca284d349a57739",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthShrugUpper.target",
+   "sha256": "2991fcd27cf7ca215e222d30c31a23c79c6ee744a59501e336ea063a280b5b47",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthDimpleLeft.target",
+   "sha256": "8d36c4877b39adffefd0f29ec19e9aae56ab3fe69733bf569b9c8c5c900062f7",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthDimpleRight.target",
+   "sha256": "3aa3934cc294b9c6666ab9f6034b569ea9cc111cf7342aa7442918f33fc82ab0",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthUpperUpLeft.target",
+   "sha256": "db4e4f0d22b5488c139a6a6434e0ba1599e30211fbd577796b071a409a19b075",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthUpperUpRight.target",
+   "sha256": "5919a0772f665cb275097e0d291d3e7a9269ee2ffd3a4340e8f1c3093b78e6c4",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthLowerDownLeft.target",
+   "sha256": "493600ee77f3c8f06113d49e7b6d9cda75fb1fe9dfd9df602e7f90f55b5477eb",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/mouthLowerDownRight.target",
+   "sha256": "08be0c2158339981e6bf9533666c734cf030c08fa7bed2a931aa965d01aaff44",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/cheekSquintLeft.target",
+   "sha256": "2ec68e1aca9ecd24019db58af53d7998f10e4964dda2729fd0f319597f734d75",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/targets/faceunits/cheekSquintRight.target",
+   "sha256": "7daf855b7d23d2b95ae4e75ed0994b4951d8d9ec6d82a9a6aec8742df033bdbc",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 (Mika Suominen, faceunits01)",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "fu/packs/faceunits01.json",
+   "sha256": "fd647a088691ddd9193ce9600df3377bb9ccf69c2904f0a7773a3c246d234c18",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "faceunits01.zip (static.makehumancommunity.org/assets/assetpacks/faceunits01.html, CC0, Mika Suominen)"
+  },
+  {
+   "file": "mh/LICENSE.ASSETS.md",
+   "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 1.0",
+   "from": "https://github.com/makehumancommunity/makehuman (makehuman/data, CC0 1.0: LICENSE.ASSETS.md)"
+  },
+  {
+   "file": "mh/makehuman/data/eyes/high-poly/high-poly.mhclo",
+   "sha256": "b183cfe37120ab726f9b3f2ea6cd3a64c44ce7b4bd91a77c841cf70c04f83a0d",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 1.0",
+   "from": "https://github.com/makehumancommunity/makehuman (makehuman/data, CC0 1.0: LICENSE.ASSETS.md)"
+  },
+  {
+   "file": "mh/makehuman/data/eyes/high-poly/high-poly.obj",
+   "sha256": "da2493215b708a344c33dc72f2a9a5b8fa985dcc5a70ad3b208995cf871da8e1",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 1.0",
+   "from": "https://github.com/makehumancommunity/makehuman (makehuman/data, CC0 1.0: LICENSE.ASSETS.md)"
+  },
+  {
+   "file": "mh/makehuman/data/eyes/low-poly/low-poly.mhclo",
+   "sha256": "68582e28e9176cba7cfcf35208f671b6201b8d1bc95c32decff61a3160ec34d8",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 1.0",
+   "from": "https://github.com/makehumancommunity/makehuman (makehuman/data, CC0 1.0: LICENSE.ASSETS.md)"
+  },
+  {
+   "file": "mh/makehuman/data/eyes/low-poly/low-poly.obj",
+   "sha256": "783fe1e6331162c876520b4c2bed7a8ca06354ca15497e8ebd68bb1b59f4d3de",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0 1.0",
+   "from": "https://github.com/makehumancommunity/makehuman (makehuman/data, CC0 1.0: LICENSE.ASSETS.md)"
+  },
+  {
+   "file": "sys/teeth/teeth_base/teeth_base.mhclo",
+   "sha256": "9edc3deff3bb97a95c791878064dd069a74a38f95ea6d9707a9ba68d888b3b5c",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/teeth/teeth_base/teeth_base.obj",
+   "sha256": "f55198069e55d360c4b4cc7ecb1cc292b2c7665753ab8b65eabf46a8783f2875",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/tongue/tongue01/tongue01.mhclo",
+   "sha256": "61d825899cd78ff3146fa1324118060cb44b095fae1427d408c199ade74e3c9e",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/tongue/tongue01/tongue01.obj",
+   "sha256": "12f4a6a9f85abae2ce3b4aa42d8119e1f679a437e0e89cb928ec68b29a7a1587",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/eyelashes/eyelashes01/eyelashes01.mhclo",
+   "sha256": "5a86b29c15649273d723084954b7fa7bf199112571d4f58539b46734d397ee6b",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/eyelashes/eyelashes01/eyelashes01.obj",
+   "sha256": "f78f5b93fea1946fcae103d32c4f082dd9612a1ec2e7e2f90b03ebe59b0baf20",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/teeth/teeth_base/teeth.png",
+   "sha256": "d0afb57869c6fbb56b98f5efc4aec629ee7593e70d8dd2bfb9de923acfb65f43",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/tongue/tongue01/tongue01_diffuse.png",
+   "sha256": "3150be398e48e8ba1feac164c3143c16c0b2e959d9ffb6155f0171f59cfb4ea9",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  },
+  {
+   "file": "sys/eyelashes/eyelashes01/eyelashes01.png",
+   "sha256": "4b69c0fff2648874460e9caf80c31413c444218a5c50afebc425aeaa65484a35",
+   "licence": "CC0 (MakeHuman community assets)",
+   "terms": "CC0",
+   "from": "makehuman_system_assets_cc0.zip (static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html, CC0)"
+  }
+ ]
+}

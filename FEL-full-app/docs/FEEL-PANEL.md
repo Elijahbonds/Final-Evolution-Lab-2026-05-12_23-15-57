@@ -2813,3 +2813,34 @@ Bodies are unchanged (re-derived from people counts on 2026-12-04: 5 / 10 / 9 / 
 - **1v1 and 3v3 particles: a finding.** Both rows read 0 because no make lands inside the 6 s window, but both modes burst the net
   (18) on a make and have no phone ceiling, so a longer run would read 18 or more against the rows' 12: the same stale limit 3-Point had.
   Not lowered to 0 (that would fail on every make) and not raised (the owner's call).
+
+## players-cc0, 2026-12-07 (owner: "Did we improve our models? Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's console-grade players later)
+
+Group **"Art · players"**, two switches appended, **both shipped ON**; each at 0 is the face before this lane exactly. Read once when a body
+spawns; each takes `?art.<name>=0|1` for one load. New art: one CC0 pack, `public/models/players/face-cc0/` (built by
+`scripts/art/face-cc0-build.mts` from MakeHuman's CC0 assets: the faceunits01 shapes by Mika Suominen, the high-poly eyes, teeth_base,
+tongue01, eyelashes01; licences and sha256 in its CREDITS.md). It fits **every MakeHuman body the game spawns** — the kit bodies every
+player wears and the 24 forge rivals (one vertex order, 14,517 skin vertices, checked by UV in the build and by count in
+`scripts/face-rig-tests.ts`) — and their LOD files (by UV). The art agent's bodies (brief §1.7) carry the same shape names as glTF morph
+targets and are driven by the same code (`faceLife.morphSink`).
+
+- `art.faceRig` **1, new** (`core/faceRig.ts`): **51 face shapes** with the brief's names (§1.2: all 34 of the performance set, plus the
+  rest of the standard set; the jaw is `jawDrop` because `jawOpen` is the Creator's own small slider on the kit and stays exactly what it
+  was; the Closet's sliders are unchanged — these are not morph targets, so `morphNamesOf` never lists them). Stored once per scene as a
+  half-float texture of the 3,313 skin vertices (and the parts' vertices) the shapes move, read in the vertex shader (a material plugin,
+  after Babylon's own morphs, before the skinning); a body carries its scale and its 12 strongest shapes as uniforms. Desktop and TV also
+  get the brief's §1.3 parts: **eyeballs** (MakeHuman's high-poly eyes simplified to 1,000 triangles for the pair, wearing the body's own
+  eye material: its iris colour and art-p1's wet coat, catch-light and lid shade; the old 86-triangle eyes hidden under them), a **cornea**
+  shell (352, clear, wet), a **lid-occlusion strip with a tear line** (224, dark under the upper lid, a wet light line on the lower),
+  **teeth, gums and tongue** (2,648: teeth_base simplified from 7,120), **lashes** (368, upper and lower cards). A forge rival's own brow
+  card gives way to art-p1's fitted brows (they follow the brow shapes; the card cannot). Phones: the shapes on the skin only (no brow
+  shapes: a phone rival's card cannot follow them) — **no new mesh, no new draw**; one data texture per scene. WebGPU: the face as before.
+- `art.faceLife` **1, new** (`core/faceLife.ts`): a **blink** every 2–6 s (70 ms closing, 40 ms shut, 120 ms opening, the second eye
+  12 ms behind, one in six a double); the **eye looks** follow the gaze art-p1's eyeLife computes (the ball in 1v1 and 3v3) — on desktop
+  the new eyeballs turn by the shapes (eyeLife's iris shift is turned off for them), on a phone the lids follow the iris; an **effort**
+  face while a shot, layup or gather clip plays (brows down, eyes narrowed, lips pressed, a sneer), harder on a dunk (the teeth show);
+  a **shout** on a celebration clip, or when the booth calls a dunk, a buzzer or a big make and this body took the last shot (within 4 s),
+  then a **smile**; a small make is the smile; blocked, a moment of **surprise**. The booth's calls reach the faces through
+  `crowdLife.onCourtMoment` (the same calls that move the crowd; told whatever `art.crowdReactions` says). **Every number here is a new
+  LOOK number** (the expressions' weights in `FACE_EXPRESSIONS`, the blink and envelope timings): none is a tuned feel number, none
+  changes play, a timer, a score or a hitbox.
