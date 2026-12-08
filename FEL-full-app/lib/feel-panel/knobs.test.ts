@@ -107,6 +107,7 @@ import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/ca
 import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // lane/padright
 import * as POLISH from '@/lib/babylon/anim/animPolish';   // lane/anim-polish
+import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -586,6 +587,11 @@ describe('the feel knob catalogue', () => {
     expect(def('anim.polishHandReachM')).toBe(POLISH.HAND_REACH_M);
     expect(def('anim.polishBlend')).toBe(POLISH.POLISH_BLEND); expect(POLISH.POLISH_BLEND).toBe(1); expect(def('anim.polishBlendDegS')).toBe(POLISH.SNAP_EASE_DEG_S);
     for (const k of FEEL_KNOBS.filter((x) => x.id.startsWith('anim.polish'))) expect(k.group).toBe('Anim · polish');
+  });
+
+  it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
