@@ -2912,7 +2912,9 @@ targets and are driven by the same code (`faceLife.morphSink`).
   rest of the standard set; the jaw is `jawDrop` because `jawOpen` is the Creator's own small slider on the kit and stays exactly what it
   was; the Closet's sliders are unchanged — these are not morph targets, so `morphNamesOf` never lists them). Stored once per scene as a
   half-float texture of the 3,313 skin vertices (and the parts' vertices) the shapes move, read in the vertex shader (a material plugin,
-  after Babylon's own morphs, before the skinning); a body carries its scale and its 12 strongest shapes as uniforms. Desktop and TV also
+  after Babylon's own morphs, before the skinning); a body carries its scale and its 12 strongest shapes as uniforms; a skin vertex finds
+  its row through a per-skin lookup texture at `gl_VertexID`, so the phone's merged body (bodyMerge) draws the same shader (found on the
+  rig: a row attribute on the skin split the merged bodies apart, 3v3 sideways 73 → 92 active meshes; fixed before shipping). Desktop and TV also
   get the brief's §1.3 parts: **eyeballs** (MakeHuman's high-poly eyes simplified to 1,000 triangles for the pair, wearing the body's own
   eye material: its iris colour and art-p1's wet coat, catch-light and lid shade; the old 86-triangle eyes hidden under them), a **cornea**
   shell (352, clear, wet), a **lid-occlusion strip with a tear line** (224, dark under the upper lid, a wet light line on the lower),

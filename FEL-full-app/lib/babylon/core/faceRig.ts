@@ -19,7 +19,7 @@
 // body every blink (bodyMerge.ts watches influences). Here the shapes are stored ONCE per scene, sparse (only the vertices a shape
 // moves: 3,313 of the skin's), in one half-float texture every body reads; a body's draw carries its scale and its active shapes (up to
 // 12) as uniforms, read in the hard bind per draw (eyeLife's pattern, keyed by the skeleton so a merged mesh finds them too). A vertex
-// knows its row by a vertex attribute (`felFaceRow`, −1 = untouched), so it survives any merge. The vertex shader adds the shapes
+// finds its row through a small per-skin lookup texture at gl_VertexID (no new vertex attribute: that split the phone's merged bodies). The vertex shader adds the shapes
 // after Babylon's own morphs and before the skinning (CUSTOM_VERTEX_UPDATE_POSITION/_NORMAL). WebGPU: no code (the face as before).
 //
 // The agent's console-grade files carry the same names as glTF morph targets; lib/babylon/core/faceLife.ts drives either.
@@ -160,7 +160,7 @@ export function eyeBoxOf(pos: ArrayLike<number>, side: 0 | 1, xform?: (p: number
 }
 
 // ── the shared data texture (one per scene and tier) ───────────────────────────────────────────────────────────────────────
-interface SceneRig { tex: RawTexture; slots: number[]; slotOf: Int32Array; browOffset: number; rows: number; phone: boolean }
+interface SceneRig { tex: RawTexture; slots: number[]; slotOf: Int32Array; browOffset: number; rows: number; phone: boolean; blankRows: RawTexture }
 const sceneRigs = new WeakMap<Scene, SceneRig>();
 
 /** Extra rows bound to body vertices (the art-p1 brows): per vertex three body vertices and the weights of b and c. */
@@ -194,14 +194,53 @@ function buildTexture(scene: Scene, pack: FaceRigPack, phone: boolean, brows: Bo
   });
   const tex = new RawTexture(data, FACE_TEX_W, H, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_HALF_FLOAT);
   tex.name = '__felFaceRig'; tex.wrapU = Texture.CLAMP_ADDRESSMODE; tex.wrapV = Texture.CLAMP_ADDRESSMODE;
-  return { tex, slots, slotOf, browOffset, rows, phone };
+  // bound where a draw has no rows of its own (a sampler is never left empty)
+  const blankRows = new RawTexture(new Float32Array([-1]), 1, 1, Constants.TEXTUREFORMAT_R, scene, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_FLOAT);
+  blankRows.name = '__felFaceRowsBlank';
+  return { tex, slots, slotOf, browOffset, rows, phone, blankRows };
 }
 
 // ── the plugin ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// A vertex finds its row WITHOUT a vertex attribute (an extra attribute changes the mesh's attribute set, which split the phone's merged
+// bodies apart: measured, 3v3 sideways 73 → 92 active meshes with the first build). The skin reads its row from a small per-skin lookup
+// texture at gl_VertexID − the draw's first vertex, so the same shader draws the skin alone or inside the phone's merged body (bodyMerge
+// lays each part's vertices in one run; the merged copy may sit in a twin bind space one scale away, measured once per merged mesh). A
+// part made here (and the brows) carries its first row instead (rows run in vertex order).
 const PLUGIN = 'FELFaceRig';
-export const FACE_ROW_KIND = 'felFaceRow';
-interface BodyRig { s: number[]; act: Float32Array; w: Float32Array; n: number; scene: Scene }
+interface BodyRig { s: number[]; act: Float32Array; w: Float32Array; n: number; scene: Scene; skin: Mesh; rows: RawTexture }
 const bySkeleton = new WeakMap<Skeleton, BodyRig>();
+/** Per merged mesh: the per-axis scale of its copy of the skin against the skin itself (null: not the skin's copy). */
+const mergedScale = new WeakMap<AbstractMesh, Map<number, number[] | null>>();
+const rowTextures = new WeakMap<object, RawTexture>();
+/** A skin's row per vertex as a float texture (−1 = untouched), one per geometry (every clone of a file shares it). */
+function rowTexture(scene: Scene, skin: Mesh, rows: Float32Array): RawTexture {
+  const key = skin.geometry ?? skin;
+  const have = rowTextures.get(key);
+  if (have && have.getInternalTexture()) return have;
+  const H = Math.max(1, Math.ceil(rows.length / FACE_TEX_W));
+  const data = new Float32Array(FACE_TEX_W * H).fill(-1); data.set(rows);
+  const t = new RawTexture(data, FACE_TEX_W, H, Constants.TEXTUREFORMAT_R, scene, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_FLOAT);
+  t.name = '__felFaceRows';
+  rowTextures.set(key, t);
+  return t;
+}
+/** The scale of a merged mesh's copy of the skin (its vertices from `start`) against the skin's own (per axis), measured once. */
+function scaleIn(mesh: AbstractMesh, start: number, skin: Mesh): number[] | null {
+  let m = mergedScale.get(mesh); if (!m) { m = new Map(); mergedScale.set(mesh, m); }
+  if (m.has(start)) return m.get(start)!;
+  let out: number[] | null = null;
+  try {
+    const A = skin.getVerticesData(VertexBuffer.PositionKind), B = mesh.getVerticesData(VertexBuffer.PositionKind);
+    const n = skin.getTotalVertices();
+    if (A && B && B.length >= (start + n) * 3) {
+      const sel: number[] = []; for (let i = 0; i < n; i += 37) sel.push(i);
+      const sub = B.slice(start * 3, (start + n) * 3);
+      out = fitAxisScale(A, sub, sel).s;
+    }
+  } catch { out = null; }
+  m.set(start, out);
+  return out;
+}
 
 class FaceRigPlugin extends MaterialPluginBase {
   constructor(material: Material) {
@@ -211,13 +250,9 @@ class FaceRigPlugin extends MaterialPluginBase {
   }
   isCompatible(): boolean { return true; }   // WGSL: no code (the face as before)
   getClassName(): string { return 'FaceRigPlugin'; }
-  prepareDefines(defines: Record<string, unknown>, _scene: Scene, mesh: AbstractMesh): void {
-    defines.FEL_FACERIG = !!mesh && mesh.isVerticesDataPresent(FACE_ROW_KIND) && !!mesh.skeleton && bySkeleton.has(mesh.skeleton);
-  }
-  getAttributes(attributes: string[], _scene: Scene, mesh: AbstractMesh): void {
-    if (mesh && mesh.isVerticesDataPresent(FACE_ROW_KIND)) attributes.push(FACE_ROW_KIND);
-  }
-  getSamplers(samplers: string[]): void { samplers.push('felFaceData'); }
+  /** The same define for the skin and for its merged copy, so the two draw with the same shader (bodyMerge requires it). */
+  prepareDefines(defines: Record<string, unknown>, scene: Scene): void { defines.FEL_FACERIG = sceneRigs.has(scene); }
+  getSamplers(samplers: string[]): void { samplers.push('felFaceData', 'felFaceRows'); }
   getUniforms(lang?: ShaderLanguage): { ubo: { name: string; size: number; type: string }[]; vertex?: string } {
     const ubo = [{ name: 'felFaceS', size: 4, type: 'vec4' }, { name: 'felFaceInfo', size: 4, type: 'vec4' },
       { name: 'felFaceT0', size: 4, type: 'vec4' }, { name: 'felFaceT1', size: 4, type: 'vec4' }, { name: 'felFaceT2', size: 4, type: 'vec4' },
@@ -230,38 +265,53 @@ class FaceRigPlugin extends MaterialPluginBase {
     return !r || r.tex.isReady();
   }
   hardBindForSubMesh(ubo: UniformBuffer, scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
-    const sk = subMesh.getMesh().skeleton; const b = sk ? bySkeleton.get(sk) : undefined; const r = sceneRigs.get(scene);
-    ubo.updateFloat4('felFaceS', b ? b.s[0] : 0, b ? b.s[1] : 0, b ? b.s[2] : 0, b ? b.n : 0);
-    ubo.updateFloat4('felFaceInfo', r ? r.slots.length : 1, FACE_TEX_W, 0, 0);
+    const mesh = subMesh.getMesh(); const sk = mesh.skeleton; const r = sceneRigs.get(scene);
+    let b = sk ? bySkeleton.get(sk) : undefined;
+    const partRow = (mesh.metadata as { felFaceRowOffset?: number } | null)?.felFaceRowOffset;
+    let sx = b ? b.s[0] : 0, sy = b ? b.s[1] : 0, sz = b ? b.s[2] : 0;
+    if (b && partRow === undefined && mesh !== b.skin) {
+      // not the skin itself: the phone's merged body (its copy of the skin, maybe in a twin bind space) — or another body's mesh
+      // that shares the material, which this rig does not drive
+      const k = subMesh.verticesCount === b.skin.getTotalVertices() ? scaleIn(mesh, subMesh.verticesStart, b.skin) : null;
+      if (k) { sx *= k[0]; sy *= k[1]; sz *= k[2]; } else b = undefined;
+    }
+    ubo.updateFloat4('felFaceS', sx, sy, sz, b ? b.n : 0);
+    ubo.updateFloat4('felFaceInfo', r ? r.slots.length : 1, FACE_TEX_W, subMesh.verticesStart, partRow ?? -1);
     const a = b?.act, w = b?.w;
     for (let q = 0; q < 3; q++) {
       ubo.updateFloat4(`felFaceT${q}`, a ? a[q * 4] : 0, a ? a[q * 4 + 1] : 0, a ? a[q * 4 + 2] : 0, a ? a[q * 4 + 3] : 0);
       ubo.updateFloat4(`felFaceW${q}`, w ? w[q * 4] : 0, w ? w[q * 4 + 1] : 0, w ? w[q * 4 + 2] : 0, w ? w[q * 4 + 3] : 0);
     }
     if (r) ubo.setTexture('felFaceData', r.tex);
+    const rows = b?.rows ?? r?.blankRows;
+    if (rows) ubo.setTexture('felFaceRows', rows);
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (lang === ShaderLanguage.WGSL || shaderType !== 'vertex') return null;
     return {
       CUSTOM_VERTEX_DEFINITIONS: `
 #ifdef FEL_FACERIG
-attribute float felFaceRow;
 uniform highp sampler2D felFaceData;
+uniform highp sampler2D felFaceRows;
 vec3 felFaceFetch(int i){int W=int(felFaceInfo.y);return texelFetch(felFaceData,ivec2(i-(i/W)*W,i/W),0).xyz;}
 #endif`,
       CUSTOM_VERTEX_UPDATE_POSITION: `
 #ifdef FEL_FACERIG
-if(felFaceRow>-0.5){
-  int felR=int(felFaceRow+0.5);int felT2=int(felFaceInfo.x+0.5)*2;
-  vec4 felTs[3];felTs[0]=felFaceT0;felTs[1]=felFaceT1;felTs[2]=felFaceT2;
-  vec4 felWs[3];felWs[0]=felFaceW0;felWs[1]=felFaceW1;felWs[2]=felFaceW2;
-  for(int k=0;k<${FACE_MAX_ACTIVE};k++){
-    if(float(k)>=felFaceS.w)break;
-    int felI=felR*felT2+int(felTs[k/4][k-(k/4)*4]+0.5)*2;float felW=felWs[k/4][k-(k/4)*4];
-    positionUpdated+=felFaceFetch(felI)*felFaceS.xyz*felW;
+if(felFaceS.w>0.5){
+  int felV=gl_VertexID-int(felFaceInfo.z+0.5);int felW0=int(felFaceInfo.y);
+  float felRow=felFaceInfo.w>-0.5?felFaceInfo.w+float(felV):texelFetch(felFaceRows,ivec2(felV-(felV/felW0)*felW0,felV/felW0),0).r;
+  if(felRow>-0.5){
+    int felR=int(felRow+0.5);int felT2=int(felFaceInfo.x+0.5)*2;
+    vec4 felTs[3];felTs[0]=felFaceT0;felTs[1]=felFaceT1;felTs[2]=felFaceT2;
+    vec4 felWs[3];felWs[0]=felFaceW0;felWs[1]=felFaceW1;felWs[2]=felFaceW2;
+    for(int k=0;k<${FACE_MAX_ACTIVE};k++){
+      if(float(k)>=felFaceS.w)break;
+      int felI=felR*felT2+int(felTs[k/4][k-(k/4)*4]+0.5)*2;float felWt=felWs[k/4][k-(k/4)*4];
+      positionUpdated+=felFaceFetch(felI)*felFaceS.xyz*felWt;
 #ifdef NORMAL
-    normalUpdated+=felFaceFetch(felI+1)*felW;
+      normalUpdated+=felFaceFetch(felI+1)*felWt;
 #endif
+    }
   }
 }
 #endif`,
@@ -397,7 +447,7 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
   if (!rig || rig.phone !== phone) {
     rig = buildTexture(scene, pack, phone, phone ? [] : (o.browRows ?? []));
     sceneRigs.set(scene, rig);
-    const r = rig; scene.onDisposeObservable.addOnce(() => { r.tex.dispose(); sceneRigs.delete(scene); });
+    const r = rig; scene.onDisposeObservable.addOnce(() => { r.tex.dispose(); r.blankRows.dispose(); sceneRigs.delete(scene); });
   }
   // the body's scale: base decimetres → its mesh units, fitted on the head and neck
   let P = shapedPositions(skin);
@@ -409,12 +459,10 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
     lodMap.forEach((g, v) => { if (g >= 0 && basePos[v * 3 + 1] > 6.2) headSel.push(v); });
   } else for (let i = 0; i < pack.bodyVerts; i++) if (pack.basePos[i * 3 + 1] > 6.2) headSel.push(i);
   const { s } = fitAxisScale(basePos, P, headSel);
-  const state: BodyRig = { s, act: new Float32Array(FACE_MAX_ACTIVE), w: new Float32Array(FACE_MAX_ACTIVE), n: 0, scene };
+  // the skin's rows (the geometry is shared by every clone of the file: one lookup for all of them)
+  const rowsTex = rowTexture(scene, skin, lodMap ? Float32Array.from(lodMap, (g) => (g >= 0 ? pack.bodyRow[g] : -1)) : Float32Array.from(pack.bodyRow));
+  const state: BodyRig = { s, act: new Float32Array(FACE_MAX_ACTIVE), w: new Float32Array(FACE_MAX_ACTIVE), n: 0, scene, skin, rows: rowsTex };
   bySkeleton.set(sk, state);
-  // the skin's rows (the geometry is shared by every clone of the file: the same rows for all of them)
-  if (!skin.isVerticesDataPresent(FACE_ROW_KIND)) {
-    skin.setVerticesData(FACE_ROW_KIND, lodMap ? Float32Array.from(lodMap, (g) => (g >= 0 ? pack.bodyRow[g] : -1)) : Float32Array.from(pack.bodyRow), false, 1);
-  }
   rigMaterial(skin.material);
   const made: Mesh[] = []; const hidden: AbstractMesh[] = [];
   const headIdx = head.getIndex();
@@ -454,10 +502,9 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
       vd.matricesIndices = mi; vd.matricesWeights = mw;
       if (p.name === 'occlusion') vd.colors = occlusionColours(p);
       vd.applyToMesh(m, true);
-      m.setVerticesData(FACE_ROW_KIND, Float32Array.from({ length: p.verts }, (_, i) => p.rowOffset + i), false, 1);
       m.skeleton = sk; m.numBoneInfluencers = 1; m.parent = skin; m.isPickable = false; m.receiveShadows = true;
       if (p.name === 'occlusion') m.hasVertexAlpha = true;
-      m.metadata = { felNoInk: true, felBrows: true, felFacePart: p.name };
+      m.metadata = { felNoInk: true, felBrows: true, felFacePart: p.name, felFaceRowOffset: p.rowOffset };
       const bb = skin.getBoundingInfo(); m.setBoundingInfo(new BoundingInfo(bb.minimum.clone(), bb.maximum.clone()));
       if (p.name === 'eyeballs') m.material = eyeMesh?.material ?? null;
       else m.material = p.name === 'cornea' ? mats.cornea : p.name === 'occlusion' ? mats.occlusion : p.name === 'mouth' ? mats.teeth : mats.lashes;
@@ -469,7 +516,7 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
     for (const b of o.brows ?? []) if (/Lashes/.test(b.name) && b.isVisible) { b.isVisible = false; hidden.push(b); }
     // the brows read their own rows (bound to the skin like the brows themselves)
     for (const b of o.brows ?? []) if (/Brows/.test(b.name) && o.browRows && b.getTotalVertices() === o.browRows.length) {
-      b.setVerticesData(FACE_ROW_KIND, Float32Array.from({ length: o.browRows.length }, (_, i) => rig!.browOffset + i), false, 1);
+      b.metadata = { ...(b.metadata ?? {}), felFaceRowOffset: rig!.browOffset };
       rigMaterial(b.material);
     }
     placeParts = () => {
