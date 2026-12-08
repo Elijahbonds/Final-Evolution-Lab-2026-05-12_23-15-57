@@ -3501,6 +3501,11 @@ in full, while the bite on a tight one cannot reach the rig bot's hand at all. T
 does not matter). In the person's-hand runs the euro dominates the mix because the rig bot's drive sways the stick sideways, which the
 game (before and after alike) reads as the euro's sell: a rig artifact, not the pick.
 
+**Parity: the switches at 0 are the game before.** The release this lane started from (`d1e96178`, its own rig bundle) against the lane's
+bundle with the three 1v1 switches at 0, seed 7, 12 possessions on the rig bot: the same 3,410 frames, the same random draws (854,652 in
+frames, 39,693 outside), and all 681 game log lines identical frame for frame (the crowd voices' word picks left out: they come from
+wall-timed audio decodes, as anim-polish found; the release line's new `label … front …` tail cut off for the comparison).
+
 ### 3. The chain (`hoops.shotEntryMatch`, shipped 0)
 
 Built on anim-polish's layer, not beside it: the animator's own crossfade and anim-polish's snap easing stay the only blends; this picks
