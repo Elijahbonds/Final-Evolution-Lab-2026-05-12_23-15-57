@@ -23,6 +23,7 @@ import { mountSunShafts, type SunShaftsHandle } from './SunShafts';
 import { mountSceneDecals, type GroundDecalsHandle } from '../visual/GroundDecals';
 import { mountEnvironmentIBL } from './EnvironmentIBL';
 import { mountVenueIBL } from './venueQualityV1';   // look pass B2: venue.iblEnvV1 reaches the rig
+import { edgeRig, mountRenderEdges, readEdgeKnobs } from './renderEdges';   // lane/sharp-edges: the "Render · edges" knobs
 import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle } from './artCourts';   // art plan phase 5 (lane/art-courts)
 import { sceneModeId } from './lookPolicy';
 import { motionPolicy } from '../../a11y/reducedMotion';
@@ -276,14 +277,20 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   pipeline.bloomKernel = T.bloomKernel;
   // A9.2 (2026-10-06): real anti-aliasing. MSAA on the pipeline's first target where the tier can pay for it; FXAA stays
   // as the phones' only AA (M44). Set once here, at mount — never toggled at runtime (a rebuild compiles shaders).
-  pipeline.samples = T.msaaSamples;
+  // lane/sharp-edges (render.edgesAA, 0 = as before): the tier's edge plan — desktop MSAA on every path (FXAA where the GPU has none),
+  // the phones' light sharpen. `?look=legacy` keeps the old rig.
+  const edgeKnobs = readEdgeKnobs();
+  const E = legacy ? { ...T, sharpenEdge: null } : edgeRig(tier, T, { aa: edgeKnobs.aa, phoneSharpen: edgeKnobs.phoneSharpen, maxMSAA: scene.getEngine().getCaps().maxMSAASamples ?? 1 });
+  pipeline.samples = E.msaaSamples;
   // the backing density the canvas fit chose (the harness fits the canvas before it mounts the rig)
   const backingDpr = 1 / Math.max(1e-3, scene.getEngine().getHardwareScalingLevel());
-  pipeline.fxaaEnabled = T.fxaa && backingDpr < T.fxaaMaxDpr;
+  pipeline.fxaaEnabled = E.fxaa && backingDpr < E.fxaaMaxDpr;
   // look pass B1: what edge smoothing this mount got, so a probe (or the owner's console) can prove the A/B was applied
-  console.info(`[FEL-TIER] edges: msaa ${pipeline.samples}, fxaa ${pipeline.fxaaEnabled ? 'on' : 'off'} (backing dpr ${backingDpr.toFixed(2)}, ${tier})`);
-  pipeline.sharpenEnabled = T.sharpen;               // mobile skips the full-screen pass
-  pipeline.sharpen.edgeAmount = 0.25;                             //TUNE(elijah)
+  console.info(`[FEL-TIER] edges: msaa ${pipeline.samples}, fxaa ${pipeline.fxaaEnabled ? 'on' : 'off'}${E.sharpenEdge !== null ? `, sharpen ${E.sharpenEdge}` : ''} (backing dpr ${backingDpr.toFixed(2)}, ${tier})`);
+  pipeline.sharpenEnabled = E.sharpen;               // mobile skips the full-screen pass (unless render.edgesAA gives it the light sharpen)
+  pipeline.sharpen.edgeAmount = E.sharpenEdge ?? 0.25;            //TUNE(elijah) 0.25; render.phoneSharpen on a phone only
+  // lane/sharp-edges: the hair's coverage and the ground's anisotropy on every material the load makes (render.hairCoverage, render.groundAniso)
+  const edges = legacy ? null : mountRenderEdges(scene, pipeline, tier, edgeKnobs);
   // M44: mood-tinted vignette so the grade reads on the whole frame
   pipeline.imageProcessing.vignetteEnabled = true;
   pipeline.imageProcessing.vignetteColor.set(...M.vignetteColor);
@@ -402,6 +409,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       glow?.dispose();
       venueProbe?.dispose();
       artCourts?.dispose();
+      edges?.dispose();
       fixtureLights?.dispose();
       sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();

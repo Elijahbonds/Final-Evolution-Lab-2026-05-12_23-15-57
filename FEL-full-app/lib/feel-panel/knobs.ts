@@ -3304,6 +3304,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
     hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
   },
+  // ── lane/sharp-edges (owner pick 2026-12-07: "Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better anti-aliasing), and sharper textures on phones"). ──
+  {
+    id: 'render.edgesAA', label: 'Edges: the best anti-aliasing for each screen (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_AA',
+    hint: 'Desktop and TV: the 4x multisampling reaches the frame on every path — FXAA steps in where a GPU has no multisampling (before: no smoothing at all there), and while the skin scatter draws the frame its own targets are multisampled too. Phones: the FXAA they already have plus a light sharpen (the next knob), so the smoothing does not soften the jersey prints and the court paint with it. 0 = as before. Applies on the next game load; ?render.edgesAA=0 or 1 for one load.',
+  },
+  {
+    id: 'render.phoneSharpen', label: 'Edges: how strongly a phone is sharpened while the edges are on', def: 0.15, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_PHONE_SHARPEN',
+    hint: 'Phones only, and only while "Edges" is 1: how strongly the frame is sharpened after the tone map (desktop keeps its own 0.25). 0 = no sharpen pass on the phone (one full-screen pass saved).',
+  },
+  {
+    id: 'render.hairCoverage', label: 'Edges: hair cards hold their strands with distance and smooth their edges (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_HAIR_COVERAGE',
+    hint: 'The cut-out hair cards (the players\' and the rivals\' hair, the Creator\'s hair). Every screen: a strand keeps its coverage as the player gets smaller, instead of thinning out and shimmering. Desktop and TV (multisampled): alpha-to-coverage, so a strand\'s edge is smoothed like a silhouette instead of stair-stepped. Lashes and brows are already smooth (blended) and stay as they are. 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'render.groundAniso', label: 'Edges: every floor and ground sharp into the distance (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_GROUND_ANISO',
+    hint: 'Every floor and ground surface\'s maps sampled with the GPU\'s best anisotropic filtering (up to 16x), every screen, so lines and grain stay crisp at the camera\'s low angle. The hoops court and the Venice ground already are (venue.courtDetailV2); this reaches the other venues. No memory, no new pass. 0 = as before.',
+  },
+  {
+    id: 'render.highBackingMpx', label: 'Edges: desktop-class GPUs may draw this many million pixels (0 = 2.1, as before)', def: 0, min: 0, max: 8.3, step: 0.1, unit: 'Mpx', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_HIGH_BACKING_MPX',
+    hint: 'The high tier only (a discrete GPU, or Graphics: Quality). Every screen is capped at 2.1 million drawn pixels (about 1080p) and stretched to fit; 3.7 lets a 1440p monitor draw 1440p. Costs fill rate in proportion; no frame-rate guard runs on desktop. 0 = 2.1 million, as before. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
