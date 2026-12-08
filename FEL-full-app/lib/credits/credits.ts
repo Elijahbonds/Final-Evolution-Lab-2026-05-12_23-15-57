@@ -234,6 +234,21 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/env-venice (2026-12-05): the Venice hub's ground photographs on desktop and TV (art.veniceGround)
+    id: 'polyhaven-venice',
+    section: 'models',
+    title: 'Poly Haven textures (Venice ground)',
+    by: 'Rob Tuytel and Amal Kumar, via Poly Haven (polyhaven.com)',
+    used: 'The Venice hub\'s sand, park concrete and bike path on desktop and TV: colour, normal and roughness maps.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://polyhaven.com/license',
+    recordedIn: ['public/textures/venice/CREDITS.md'],
+    covers: ['textures/venice/'],
+    manifestLicences: [],
+  },
+  {
     id: 'makehuman',
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',
