@@ -3451,7 +3451,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The windows, lamp posts, tree trunks and district signs are drawn only on the pieces round you (3 x 3 on a phone, 5 x 5 on desktop, a ring further for the windows) and follow you as you walk. 0 = every piece of the city drawn near at once: a control to measure against, not a way to play.',
   },
   {
-    id: 'city.phoneParkQuiet', label: 'Lanternside on a phone: inside Venice\'s park the far city is not drawn (1) / drawn (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    id: 'city.phoneParkQuiet', label: 'Lanternside on a phone: inside the Venice park the far city is not drawn (1) / drawn (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
     source: 'lib/adventure/city/cityUi.ts CITY_PHONE_PARK_QUIET',
     hint: 'Venice\'s phone row is at its draw limit; the far city and its landmarks measured two draws over it from the park. With 1 a phone in the park draws exactly Venice (the city is 70 to 99 percent haze from there anyway) and the skyline appears as you step onto the street out of the park. 0 = drawn in the park too. Desktop and TV always draw it.',
   },

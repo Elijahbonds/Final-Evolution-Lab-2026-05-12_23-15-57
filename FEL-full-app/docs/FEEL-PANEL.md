@@ -3779,4 +3779,5 @@ on Play once the owner has walked it on a phone.
 
 Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the city): `overview-desktop.jpg`,
 `from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
-the phone set (`*-phone.jpg`).
+the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
+The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.
