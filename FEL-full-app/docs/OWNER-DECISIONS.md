@@ -1416,3 +1416,30 @@ Decided:
   diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
   between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
   step-back toward the ball) each gain about 3.2.
+
+## owner 2026-12-05 (card, 21:00 UTC): 3-Point "Hold 18", and 1v1 / 3v3 "Raise to fit the splash" (lane/fx-phone)
+
+Relayed by the coordinator. Carried out on `lane/fx-phone`; details, every run and the pictures' names in `docs/FEEL-PANEL.md` "fx-phone".
+
+1. **"3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones."** Done behind
+   `perf.threePointPhoneFxCap` (ships 1; 0 = today's phone look), phones only. On a phone 3-Point now fires one particle effect, the net
+   splash (18, the owner's signature). The hot hand's ball trail, the money and perfect makes' sparks and the rim's flame and embers are
+   not fired; instead the hot hand's ball flies glowing inside a flame-orange halo, the money ball keeps its gold, gold halo, gold flash
+   and ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron). Measured on the phone profile with a
+   driver that builds a streak: worst frame **114 → 18** live particles (a money make on fire), 0 frames over 18 after. Draws and active
+   meshes unchanged (248 / 112–113 both). Desktop and TV: unchanged by construction (the knob is read only on a phone; nothing new is built there); the rig's desktop frame check is still open (the desktop scene is too slow for a hold to reach a make, and the rig was then held for the release smoke). `mobileBudget.json` threepoint particles: measured
+   93 → 18, budget **118 → 18**. **Flag:** new look numbers (the halo's colour and size, the ball's glow, the crown's size, strength,
+   flicker and turn), all phone-only; the owner's eye is the judge.
+2. **"1v1 and 3v3: the net splash (18) is over their particle limit (12)" → "Raise to fit the splash (after a longer count)."**
+   Done in `mobileBudget.json`: **1v1 particles 12 → 18** (the longer count, 24 game s on
+   the rows' own pad, read 18: one make's splash), **3v3 12 → 18** (no make landed in its counts, 24 s and 14.6 s: the rig's pad does not
+   score in 3v3; the limit is the splash's 18 from the code, `assumption:`). Not counted, found in the code: a 3v3 big shot adds sparks
+   (38 with the splash), a hot hand's shot trail (≈ 20) and dust on a drift (26) can go past 18 on a phone in both modes — reported, not
+   capped (not measured past 18). 1v1 seeds 11 / 13 and 3v3 seed 13 not reached on the shared rig.
+
+Defaults taken by lane/fx-phone (reversible, flagged):
+- Light instead of a shared 18 budget: the effects overlap (a fire burns all possession; two balls fly at once), so sharing would trim the
+  splash or need per-frame bookkeeping; a glow and a crown read better at phone size than a 0.1 m trail and five embers.
+- Under reduced motion on a phone a money make has no ring of light or net flare (as on every tier) and, now, no sparks either: it shows
+  the gold ball, its halo and the splash.
+- `assumption:` two makes landing inside one splash's life (0.4 s) would read 36; not seen in any run (the meter spaces the releases).

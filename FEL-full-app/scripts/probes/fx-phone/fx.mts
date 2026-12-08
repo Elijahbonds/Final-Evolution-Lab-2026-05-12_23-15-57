@@ -78,7 +78,7 @@ const INSTRUMENT = `(() => {
   const R = window.__REC = { t0: performance.now(), frames: [], peaks: {}, makes: [], want: ${JSON.stringify(SHOTS)}, hit: null, shotAt: ${JSON.stringify(SHOT_AT)},
     md: { tier: scene.metadata && scene.metadata.felTier, modeId: scene.metadata && scene.metadata.felModeId } };
   const hoops = () => { const f = scene.metadata && scene.metadata.felHoops; return f && typeof f.probe === 'function' ? f.probe() : null; };   // 3-Point's probe (1v1 and 3v3 keep another shape there)
-  let gl0 = window.__gl, juiceSeen = 0, relSeen = 0, holding = false, pending = -1, pendingKind = '';
+  let gl0 = window.__gl, juiceSeen = 0, relSeen = 0, holding = false; const pend = [];   // shots waiting for their frame: { at, kind } (several can be due: a make and the next release)
   const press = (on) => { pad.buttons[0].pressed = on; pad.buttons[0].value = on ? 1 : 0; pad.timestamp = performance.now(); };
   engine.onEndFrameObservable.add(() => {
     const draws = window.__gl - gl0; gl0 = window.__gl;
@@ -108,16 +108,17 @@ const INSTRUMENT = `(() => {
       const money = / money/.test(s), perfect = / perfect/.test(s), fire = h ? h.fire : -1;
       const kind = money ? (fire === 2 ? 'money-fire' : 'money') : fire === 2 ? 'hot' : 'plain';
       R.makes.push({ g: +g.toFixed(3), i: R.frames.length - 1, kind, perfect, money, fire, streak: h ? h.streak : -1 });
-      if (pending < 0 && R.want.includes(kind)) { pending = R.frames.length - 1 + ${FREEZE_AFTER}; pendingKind = kind; R.want = R.want.filter((k) => k !== kind); }
+      if (R.want.includes(kind)) { pend.push({ at: R.frames.length - 1 + (/^money/.test(kind) ? ${Number(process.env.MONEY_FREEZE_AFTER ?? FREEZE_AFTER)} : ${FREEZE_AFTER}), kind }); R.want = R.want.filter((k) => k !== kind); }
     }
     // a release on a hot hand (the streak at FIRE_AT after it) or of a money ball: '<kind>-flight', frozen FLIGHT_FRAMES later, mid-air
     while (relSeen < window.__rel) {
       relSeen++;
-      const kind = h && h.money ? 'money-flight' : h && h.streak >= ${Number(process.env.FIRE_AT ?? 4)} ? 'hot-flight' : '';
-      if (kind && pending < 0 && R.want.includes(kind)) { pending = R.frames.length - 1 + ${Number(process.env.FLIGHT_FRAMES ?? 30)}; pendingKind = kind; R.want = R.want.filter((k) => k !== kind); }
+      const kind = h && h.money ? 'money-flight' : h && h.streak >= ${Number(process.env.FIRE_AT ?? 4)} ? (h.fire === 2 ? 'fire-flight' : 'hot-flight') : '';
+      if (kind && R.want.includes(kind)) { pend.push({ at: R.frames.length - 1 + ${Number(process.env.FLIGHT_FRAMES ?? 30)}, kind }); R.want = R.want.filter((k) => k !== kind); }
     }
-    R.pend = pending >= 0;
-    if (pending >= 0 && R.frames.length - 1 >= pending) { pending = -1; R.pend = false; window.__freeze = true; R.hit = { kind: pendingKind, g: +g.toFixed(3) }; }
+    R.pend = pend.length > 0;
+    const due = pend.findIndex((p) => R.frames.length - 1 >= p.at);
+    if (due >= 0) { const p = pend.splice(due, 1)[0]; R.pend = pend.length > 0; window.__freeze = true; R.hit = { kind: p.kind, g: +g.toFixed(3) }; }
     else if (R.shotAt.length && g >= R.shotAt[0]) { window.__freeze = true; R.hit = { kind: 'at' + R.shotAt.shift(), g: +g.toFixed(3) }; }
   });
   return 'ok';
