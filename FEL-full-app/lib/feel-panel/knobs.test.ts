@@ -107,6 +107,7 @@ import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/ca
 import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // lane/padright
 import * as SANCT_ART from '@/lib/sanctuary/art/knobs';   // lane/env-sanctuary
+import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -585,6 +586,11 @@ describe('the feel knob catalogue', () => {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · Sanctuary']);
     }
+  });
+
+  it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

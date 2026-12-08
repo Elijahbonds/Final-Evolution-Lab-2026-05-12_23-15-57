@@ -1,0 +1,1705 @@
+[
+ {
+  "id": "xr.square",
+  "name": "Crossroads Court (the square)",
+  "district": "crossroads",
+  "kind": "plaza",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 1,
+  "new": false
+ },
+ {
+  "id": "xr.gates",
+  "name": "The Gate Ring",
+  "district": "crossroads",
+  "kind": "gate",
+  "opens": [
+   "/play/adventure",
+   "/play/adventure-br"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 2,
+  "new": false
+ },
+ {
+  "id": "xr.station",
+  "name": "Lantern Line Central",
+  "district": "crossroads",
+  "kind": "transit",
+  "opens": [],
+  "unlock": "core",
+  "interior": true,
+  "phase": 1,
+  "new": true
+ },
+ {
+  "id": "xr.board",
+  "name": "The Callboard",
+  "district": "crossroads",
+  "kind": "board",
+  "opens": [
+   "/signature",
+   "/profile/challenges",
+   "/multiplayer",
+   "/train/today-drill"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "xr.inkstand",
+  "name": "The Inkstand",
+  "district": "crossroads",
+  "kind": "shop",
+  "opens": [
+   "/press",
+   "/learn/feed",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "xr.tallscreen",
+  "name": "The Tall Screen",
+  "district": "crossroads",
+  "kind": "screen",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "xr.mapstone",
+  "name": "The Map Stone",
+  "district": "crossroads",
+  "kind": "service",
+  "opens": [
+   "/modes",
+   "/venues",
+   "/support"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 1,
+  "new": false
+ },
+ {
+  "id": "ven.court.ones",
+  "name": "Court 1 (Ones)",
+  "district": "venice",
+  "kind": "court",
+  "opens": [
+   "/play/onevone",
+   "hoops1v1"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.court.run",
+  "name": "Court 2 (The Run)",
+  "district": "venice",
+  "kind": "court",
+  "opens": [
+   "/play/threevthree",
+   "hoops3v3"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.court.flight",
+  "name": "Court 3 (Flight)",
+  "district": "venice",
+  "kind": "court",
+  "opens": [
+   "/play/dunk",
+   "/play/dunkduel",
+   "dunkContest",
+   "dunkduel"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.court.arc",
+  "name": "Court 4 (The Arc)",
+  "district": "venice",
+  "kind": "court",
+  "opens": [
+   "/play/threepoint",
+   "/play/carnival",
+   "threePoint",
+   "carnival"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.court.camera",
+  "name": "The Camera Hoop",
+  "district": "venice",
+  "kind": "court",
+  "opens": [
+   "/play/irl",
+   "irl"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.skate",
+  "name": "The Bowl (skate park)",
+  "district": "venice",
+  "kind": "skatepark",
+  "opens": [
+   "/play/skateboard",
+   "skateboarding"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.break",
+  "name": "The Break (surf)",
+  "district": "venice",
+  "kind": "water",
+  "opens": [
+   "/play/surf",
+   "surfing"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.nets",
+  "name": "The Nets (beach volleyball)",
+  "district": "venice",
+  "kind": "beach",
+  "opens": [
+   "/play/volleyball",
+   "volleyball"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.bowl",
+  "name": "Beach Bowl",
+  "district": "venice",
+  "kind": "field",
+  "opens": [
+   "/play/football",
+   "football"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.pitch",
+  "name": "Beach Pitch",
+  "district": "venice",
+  "kind": "field",
+  "opens": [
+   "/play/soccer",
+   "soccer"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.paddle",
+  "name": "The Paddle Courts",
+  "district": "venice",
+  "kind": "court",
+  "opens": [
+   "/play/tennis",
+   "/play/tiebreak",
+   "tennis",
+   "tiebreak"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.bikepath",
+  "name": "The Start Line (bike path)",
+  "district": "venice",
+  "kind": "track",
+  "opens": [
+   "/play/sprint",
+   "sprint"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.ring",
+  "name": "The Ring (outdoor gym)",
+  "district": "venice",
+  "kind": "ring",
+  "opens": [
+   "/play/karate-vs",
+   "/play/mixedcombat",
+   "/play/duel",
+   "/play/showdown"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.weights",
+  "name": "The Weight Pen",
+  "district": "venice",
+  "kind": "gym",
+  "opens": [
+   "/train"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.stage",
+  "name": "The Boardwalk Stage",
+  "district": "venice",
+  "kind": "stage",
+  "opens": [
+   "/play/dance",
+   "/play/music",
+   "/play/acting",
+   "dance",
+   "music",
+   "acting"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ven.screen",
+  "name": "The Screen (outdoor)",
+  "district": "venice",
+  "kind": "screen",
+  "opens": [
+   "/play/who-scene-it",
+   "whoSceneIt"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ven.arcade",
+  "name": "The Boardwalk Arcade",
+  "district": "venice",
+  "kind": "arcade",
+  "opens": [
+   "/play/brain-brawl",
+   "/play/gb-shelf",
+   "brainBrawl"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ven.sandlot",
+  "name": "The Sandlot",
+  "district": "venice",
+  "kind": "diamond",
+  "opens": [
+   "/play/baseball",
+   "/play/derby",
+   "baseball",
+   "derby"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "ven.juice",
+  "name": "The Juice Shack",
+  "district": "venice",
+  "kind": "restaurant",
+  "opens": [
+   "/kitchens"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "ven.pier",
+  "name": "The Pier End (boat)",
+  "district": "venice",
+  "kind": "transit",
+  "opens": [
+   "/play/coast"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.lamplit",
+  "name": "The Lamplit Gate",
+  "district": "venice",
+  "kind": "gate",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 0,
+  "new": false
+ },
+ {
+  "id": "ven.artwalls",
+  "name": "The Art Walls",
+  "district": "venice",
+  "kind": "studio",
+  "opens": [
+   "/create/art"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sts.home",
+  "name": "Your Place",
+  "district": "stormside",
+  "kind": "home",
+  "opens": [
+   "/profile",
+   "/profile/edit",
+   "/profile/week",
+   "/account",
+   "/settings",
+   "/sessions",
+   "/account/bookings"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 1,
+  "new": false
+ },
+ {
+  "id": "sts.firstcourt",
+  "name": "The First Court",
+  "district": "stormside",
+  "kind": "court",
+  "opens": [
+   "/play/adventure",
+   "/play/onevone"
+  ],
+  "unlock": "story:ch02.b04",
+  "interior": false,
+  "phase": 7,
+  "new": false
+ },
+ {
+  "id": "sts.schoolyard",
+  "name": "Stormside School Yard",
+  "district": "stormside",
+  "kind": "court",
+  "opens": [
+   "/play/threevthree"
+  ],
+  "unlock": "story:ch02.b09",
+  "interior": false,
+  "phase": 7,
+  "new": false
+ },
+ {
+  "id": "sts.cornerstore",
+  "name": "The Corner Store",
+  "district": "stormside",
+  "kind": "shop",
+  "opens": [
+   "/kitchens/fuel",
+   "/train/today-drill"
+  ],
+  "unlock": "story:ch02.b09",
+  "interior": true,
+  "phase": 7,
+  "new": false
+ },
+ {
+  "id": "sts.busstop",
+  "name": "The Bus Stop",
+  "district": "stormside",
+  "kind": "transit",
+  "opens": [],
+  "unlock": "core",
+  "interior": false,
+  "phase": 1,
+  "new": true
+ },
+ {
+  "id": "sts.stoop",
+  "name": "The Stoop",
+  "district": "stormside",
+  "kind": "stage",
+  "opens": [
+   "/play/dance",
+   "dance"
+  ],
+  "unlock": "story:chapter.ch02.done",
+  "interior": false,
+  "phase": 7,
+  "new": false
+ },
+ {
+  "id": "sts.blockcourt",
+  "name": "The Block Court",
+  "district": "stormside",
+  "kind": "court",
+  "opens": [
+   "/play/threevthree",
+   "/play/onevone"
+  ],
+  "unlock": "story:ch02.b10",
+  "interior": false,
+  "phase": 7,
+  "new": false
+ },
+ {
+  "id": "sts.fence",
+  "name": "The Fence",
+  "district": "stormside",
+  "kind": "board",
+  "opens": [
+   "/join",
+   "/profile/referrals"
+  ],
+  "unlock": "story:chapter.ch02.done",
+  "interior": false,
+  "phase": 7,
+  "new": false
+ },
+ {
+  "id": "sts.gardengate",
+  "name": "The Garden Gate (Sanctuary)",
+  "district": "stormside",
+  "kind": "gate",
+  "opens": [
+   "/play/sanctuary"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 2,
+  "new": false
+ },
+ {
+  "id": "com.courts",
+  "name": "The Commons Courts",
+  "district": "commons",
+  "kind": "court",
+  "opens": [
+   "/play/threevthree",
+   "/play/onevone"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 2,
+  "new": false
+ },
+ {
+  "id": "com.blossom",
+  "name": "Blossom Park Court",
+  "district": "commons",
+  "kind": "court",
+  "opens": [
+   "/play/onevone?location=blossom",
+   "/play/threevthree?location=blossom",
+   "/play/dunk?location=blossom"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 2,
+  "new": false
+ },
+ {
+  "id": "com.lawn",
+  "name": "The Picnic Lawn",
+  "district": "commons",
+  "kind": "park",
+  "opens": [
+   "/party",
+   "/play/party"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "com.bandshell",
+  "name": "The Bandshell",
+  "district": "commons",
+  "kind": "stage",
+  "opens": [
+   "/host",
+   "/play/brain-brawl",
+   "/play/who-scene-it"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "com.clubhouse",
+  "name": "The Clubhouse",
+  "district": "commons",
+  "kind": "service",
+  "opens": [
+   "/squads",
+   "/team"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "com.green",
+  "name": "The Pitch-and-Putt",
+  "district": "commons",
+  "kind": "field",
+  "opens": [
+   "/play/golf",
+   "golf"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "com.trail",
+  "name": "The Fitness Trail",
+  "district": "commons",
+  "kind": "track",
+  "opens": [
+   "/workout"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "sr.studio",
+  "name": "Groove Academy (music studio)",
+  "district": "soundcheck",
+  "kind": "studio",
+  "opens": [
+   "/play/music",
+   "/play/calibrate",
+   "music"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.cypher",
+  "name": "The Cypher (dance studio)",
+  "district": "soundcheck",
+  "kind": "studio",
+  "opens": [
+   "/play/dance",
+   "dance"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.theatre",
+  "name": "The Read (theatre)",
+  "district": "soundcheck",
+  "kind": "stage",
+  "opens": [
+   "/play/acting",
+   "acting"
+  ],
+  "unlock": "story:chapter.ch02.done",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.cinema",
+  "name": "The Scene Vault (cinema)",
+  "district": "soundcheck",
+  "kind": "screen",
+  "opens": [
+   "/play/who-scene-it",
+   "/create/scene",
+   "whoSceneIt"
+  ],
+  "unlock": "story:chapter.ch02.done",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.records",
+  "name": "Deep Crates (record shop)",
+  "district": "soundcheck",
+  "kind": "shop",
+  "opens": [
+   "/play/music",
+   "/create/music"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.maker",
+  "name": "The Maker Loft",
+  "district": "soundcheck",
+  "kind": "studio",
+  "opens": [
+   "/create",
+   "/creator"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.chair",
+  "name": "The Chair (barber and stylist)",
+  "district": "soundcheck",
+  "kind": "shop",
+  "opens": [
+   "/closet",
+   "/creator"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.rooftop",
+  "name": "The Night Rooftop Court",
+  "district": "soundcheck",
+  "kind": "court",
+  "opens": [
+   "/play/onevone?location=rooftop",
+   "/play/threevthree?location=rooftop"
+  ],
+  "unlock": "story:chapter.ch02.done",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "sr.radio",
+  "name": "The Radio Tower",
+  "district": "soundcheck",
+  "kind": "board",
+  "opens": [],
+  "unlock": "story:chapter.ch02.done",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "mk.fuel",
+  "name": "The Fuel Counter (diner)",
+  "district": "market",
+  "kind": "restaurant",
+  "opens": [
+   "/kitchens/fuel",
+   "/kitchens"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.hall",
+  "name": "The Market Hall",
+  "district": "market",
+  "kind": "restaurant",
+  "opens": [
+   "/kitchens"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.latebowl",
+  "name": "The Late Bowl (noodle bar)",
+  "district": "market",
+  "kind": "restaurant",
+  "opens": [
+   "/kitchens"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.bazaar",
+  "name": "The Bazaar",
+  "district": "market",
+  "kind": "shop",
+  "opens": [
+   "/market"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.store",
+  "name": "Shard & Coin (the store)",
+  "district": "market",
+  "kind": "shop",
+  "opens": [
+   "/store",
+   "/shop",
+   "/shop/shards",
+   "/pro"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.ledger",
+  "name": "The Ledger House (bank)",
+  "district": "market",
+  "kind": "service",
+  "opens": [
+   "/wallet"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.boost",
+  "name": "The Boost Counter (boost cards)",
+  "district": "market",
+  "kind": "shop",
+  "opens": [
+   "/cards"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "mk.press",
+  "name": "The Pressroom (bookshop)",
+  "district": "market",
+  "kind": "shop",
+  "opens": [
+   "/press",
+   "/press/[slug]",
+   "/press/library",
+   "/press/receipt"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.gym",
+  "name": "Dawnline Fitness (gym)",
+  "district": "dawnline",
+  "kind": "gym",
+  "opens": [
+   "/train",
+   "/train/build",
+   "/train/programs",
+   "/train/progress",
+   "/train/library",
+   "/workout"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.field",
+  "name": "The Measuring Field",
+  "district": "dawnline",
+  "kind": "field",
+  "opens": [
+   "/train/combine",
+   "/train/velocity",
+   "/train/jumps",
+   "/train/speed",
+   "/train/shots"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.recovery",
+  "name": "The Recovery Room",
+  "district": "dawnline",
+  "kind": "service",
+  "opens": [
+   "/train/readiness",
+   "/play/mirror",
+   "/play/mirror/assess",
+   "/play/mirror/correctives"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.library",
+  "name": "The Playbook Library",
+  "district": "dawnline",
+  "kind": "school",
+  "opens": [
+   "/learn",
+   "/education/playbook",
+   "/education/course/[id]",
+   "/guidance",
+   "/teach",
+   "/teach/motion"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.coachhouse",
+  "name": "The Coach House",
+  "district": "dawnline",
+  "kind": "service",
+  "opens": [
+   "/coach",
+   "/coaches",
+   "/coach/[slug]",
+   "/groups",
+   "/session/[bookingId]",
+   "/account/coaching"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.coachoffice",
+  "name": "The Coach Office",
+  "district": "dawnline",
+  "kind": "office",
+  "opens": [
+   "/coach/dashboard",
+   "/coach/business",
+   "/coach/form-review",
+   "/coach/shots",
+   "/coach/velocity",
+   "/coach/groups",
+   "/coach/combine",
+   "/coach/session"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.camp",
+  "name": "The Camp Grounds",
+  "district": "dawnline",
+  "kind": "field",
+  "opens": [
+   "/camp"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "dl.drillcourt",
+  "name": "The Drill Court",
+  "district": "dawnline",
+  "kind": "court",
+  "opens": [
+   "/play/drills",
+   "/train/today-drill"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 3,
+  "new": false
+ },
+ {
+  "id": "fh.lanterngym",
+  "name": "The Lantern Gym",
+  "district": "floodlight",
+  "kind": "court",
+  "opens": [
+   "/play/threevthree",
+   "/play/onevone",
+   "/play/volleyball?place=gym",
+   "/creator/hoops"
+  ],
+  "unlock": "story:chapter.ch02.done",
+  "interior": true,
+  "phase": 2,
+  "new": false
+ },
+ {
+  "id": "fh.arena",
+  "name": "Triumph Arena",
+  "district": "floodlight",
+  "kind": "arena",
+  "opens": [
+   "/arena",
+   "/play/dunk",
+   "/play/threepoint",
+   "/ladder"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": true,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "fh.stadium",
+  "name": "Floodlight Stadium",
+  "district": "floodlight",
+  "kind": "stadium",
+  "opens": [
+   "/play/football",
+   "/play/soccer",
+   "/play/sprint",
+   "/live"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "fh.ballpark",
+  "name": "Hilltop Ballpark",
+  "district": "floodlight",
+  "kind": "diamond",
+  "opens": [
+   "/play/baseball",
+   "/play/derby"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "fh.physics",
+  "name": "The Physics Arena",
+  "district": "floodlight",
+  "kind": "arena",
+  "opens": [
+   "/play/arena"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 2,
+  "new": false
+ },
+ {
+  "id": "fh.clay",
+  "name": "The Clay Courts",
+  "district": "floodlight",
+  "kind": "court",
+  "opens": [
+   "/play/tennis",
+   "/play/tiebreak"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "fh.banners",
+  "name": "The Hall of Banners",
+  "district": "floodlight",
+  "kind": "board",
+  "opens": [
+   "/ladder",
+   "/signature"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": true,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "cs.dojo",
+  "name": "Cedar Dojo",
+  "district": "cedar",
+  "kind": "gym",
+  "opens": [
+   "/play/karate",
+   "/play/karate-vs"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": true,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "cs.ringhall",
+  "name": "The Ring Hall",
+  "district": "cedar",
+  "kind": "arena",
+  "opens": [
+   "/play/mixedcombat"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": true,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "cs.cage",
+  "name": "The Neon Cage",
+  "district": "cedar",
+  "kind": "arena",
+  "opens": [
+   "/play/duel"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": true,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "cs.yard",
+  "name": "The Tournament Yard",
+  "district": "cedar",
+  "kind": "arena",
+  "opens": [
+   "/play/showdown"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "cs.canopy",
+  "name": "Canopy Court",
+  "district": "cedar",
+  "kind": "court",
+  "opens": [
+   "/play/onevone?location=canopy",
+   "/play/threevthree?location=canopy"
+  ],
+  "unlock": "story:chapter.ch01.done",
+  "interior": false,
+  "phase": 5,
+  "new": false
+ },
+ {
+  "id": "hb.circuit",
+  "name": "The Harbor Circuit",
+  "district": "harbor",
+  "kind": "track",
+  "opens": [
+   "/play/velocity-kart"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 6,
+  "new": false
+ },
+ {
+  "id": "hb.garage",
+  "name": "Pit Row Garage",
+  "district": "harbor",
+  "kind": "shop",
+  "opens": [
+   "/play/velocity-kart"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": true,
+  "phase": 6,
+  "new": false
+ },
+ {
+  "id": "hb.freight",
+  "name": "The Freight Yard",
+  "district": "harbor",
+  "kind": "track",
+  "opens": [
+   "/play/freerun"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 6,
+  "new": false
+ },
+ {
+  "id": "sf.airfield",
+  "name": "The Airfield",
+  "district": "skyfield",
+  "kind": "track",
+  "opens": [
+   "/play/aero-aces"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 6,
+  "new": false
+ },
+ {
+  "id": "sf.hangar",
+  "name": "The Hangar",
+  "district": "skyfield",
+  "kind": "hangar",
+  "opens": [],
+  "unlock": "story:ship",
+  "interior": true,
+  "phase": 11,
+  "new": true
+ },
+ {
+  "id": "hp.lift",
+  "name": "The Cable Car",
+  "district": "highpine",
+  "kind": "transit",
+  "opens": [
+   "/play/snowboard",
+   "/play/big-air"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": true,
+  "phase": 6,
+  "new": false
+ },
+ {
+  "id": "ev.hall",
+  "name": "Evolution Hall [PLACEHOLDER]",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [
+   "/card/[slug]"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ev.walls",
+  "name": "The Frame Walls",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [
+   "/card/[slug]"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ev.print",
+  "name": "The Print Studio",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [
+   "/profile/edit"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "ev.kiosks",
+  "name": "The Challenge Kiosks",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [
+   "/c/[code]",
+   "/c/[code]/play"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ev.teachers",
+  "name": "The Teacher Wing",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [
+   "/education/course/[id]",
+   "/coach/[slug]",
+   "/teach"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "ev.voices",
+  "name": "The Voice Booth Wall",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [
+   "/card/[slug]"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": false
+ },
+ {
+  "id": "ev.madeby",
+  "name": "Made by Players stand",
+  "district": "crossroads",
+  "kind": "cards",
+  "opens": [],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true,
+  "waitsOn": "finish-p08"
+ },
+ {
+  "id": "ven.walkoffame",
+  "name": "The Walk of Fame",
+  "district": "venice",
+  "kind": "cards",
+  "opens": [
+   "/card/[slug]"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 8,
+  "new": false
+ },
+ {
+  "id": "ven.legends",
+  "name": "The Legends Wall (Venice courts)",
+  "district": "venice",
+  "kind": "cards",
+  "opens": [
+   "/card/[slug]"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 8,
+  "new": false
+ },
+ {
+  "id": "nx.campus",
+  "name": "The Nexus [PLACEHOLDER]",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "nx.buildfloor",
+  "name": "The Build Floor",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/studio"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false,
+  "waitsOn": "finish-p09 (test pads)"
+ },
+ {
+  "id": "nx.arcade",
+  "name": "The Arcade of Made Games",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/play/shared/[token]"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true,
+  "waitsOn": "finish-p08"
+ },
+ {
+  "id": "nx.classroom",
+  "name": "The Classroom",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/education/course/[id]",
+   "/teach"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "nx.helpdesk",
+  "name": "The Help Desk",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/coach/[slug]"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "nx.ideawall",
+  "name": "The Idea Wall",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/studio"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true,
+  "waitsOn": "finish-p10"
+ },
+ {
+  "id": "nx.library",
+  "name": "The Parts Library",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/studio"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false,
+  "waitsOn": "finish-p08"
+ },
+ {
+  "id": "nx.launchpad",
+  "name": "The Launch Pad",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/studio"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": false,
+  "waitsOn": "finish-p08"
+ },
+ {
+  "id": "nx.jamstage",
+  "name": "The Jam Stage",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": true,
+  "waitsOn": "finish-p08"
+ },
+ {
+  "id": "com.portals",
+  "name": "Made-Game Portals",
+  "district": "commons",
+  "kind": "nexus",
+  "opens": [
+   "/play/shared/[token]"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 8,
+  "new": true,
+  "waitsOn": "finish-p08"
+ },
+ {
+  "id": "nx.lobby",
+  "name": "The Pick-up Lobby",
+  "district": "soundcheck",
+  "kind": "nexus",
+  "opens": [
+   "/play/party"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 10,
+  "new": true,
+  "waitsOn": "finish-p10 + netd redeploy"
+ },
+ {
+  "id": "bc.house",
+  "name": "The Broadcast House [PLACEHOLDER]",
+  "district": "crossroads",
+  "kind": "studio",
+  "opens": [
+   "/live",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "bc.set",
+  "name": "The Set",
+  "district": "crossroads",
+  "kind": "studio",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "bc.greenroom",
+  "name": "The Green Room",
+  "district": "crossroads",
+  "kind": "studio",
+  "opens": [],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "bc.showboard",
+  "name": "The Show Board",
+  "district": "crossroads",
+  "kind": "board",
+  "opens": [
+   "/live",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": false
+ },
+ {
+  "id": "fh.jumbotron",
+  "name": "The Jumbotron",
+  "district": "floodlight",
+  "kind": "screen",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "story:chapter.ch03.done",
+  "interior": false,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "mk.diner.tv",
+  "name": "The Diner TVs",
+  "district": "market",
+  "kind": "screen",
+  "opens": [
+   "/live"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "sts.home.tv",
+  "name": "Your TV",
+  "district": "stormside",
+  "kind": "screen",
+  "opens": [
+   "/live",
+   "/live/schedule"
+  ],
+  "unlock": "core",
+  "interior": true,
+  "phase": 8,
+  "new": true
+ },
+ {
+  "id": "xr.billboards",
+  "name": "Billboards",
+  "district": "crossroads",
+  "kind": "screen",
+  "opens": [],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "xr.stoppanels",
+  "name": "Stop Panels",
+  "district": "crossroads",
+  "kind": "screen",
+  "opens": [],
+  "unlock": "core",
+  "interior": false,
+  "phase": 4,
+  "new": true
+ },
+ {
+  "id": "pl.duneward",
+  "name": "Duneward landing (the far continent)",
+  "district": "duneward",
+  "kind": "continent",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "story:chapter.ch04.done",
+  "interior": false,
+  "phase": 11,
+  "new": true
+ },
+ {
+  "id": "pl.tidemere",
+  "name": "Tidemere landing pad",
+  "district": "tidemere",
+  "kind": "planet",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "story:planet.tidemere",
+  "interior": false,
+  "phase": 12,
+  "new": true
+ },
+ {
+  "id": "pl.lumen",
+  "name": "Lumen landing pad",
+  "district": "lumen",
+  "kind": "planet",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "story:planet.lumen",
+  "interior": false,
+  "phase": 12,
+  "new": true
+ },
+ {
+  "id": "pl.seedfall",
+  "name": "Seedfall landing pad",
+  "district": "seedfall",
+  "kind": "planet",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "story:planet.seedfall",
+  "interior": false,
+  "phase": 12,
+  "new": true
+ },
+ {
+  "id": "pl.everlit",
+  "name": "The Everlit Arena",
+  "district": "everlit",
+  "kind": "planet",
+  "opens": [
+   "/play/adventure"
+  ],
+  "unlock": "story:planet.everlit",
+  "interior": false,
+  "phase": 12,
+  "new": true
+ }
+]
