@@ -1416,3 +1416,25 @@ Decided:
   diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
   between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
   step-back toward the ball) each gain about 3.2.
+
+## owner 2026-12-05: Venice's environment, in-engine now; the hero models from a brief (lane/env-venice)
+
+Owner, 5 Dec (chat, relayed by the coordinator): "The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc." Picks: **worlds first** (Story World 1, Venice and the Sanctuary in parallel); **build now + the
+owner's art agent** (in-engine light, sky, water, materials, props and life with code and CC0 files now; the art agent makes the hero
+models from a brief per world, swapped in as they arrive). Venice's part, carried out on `lane/env-venice` (numbers and pictures:
+`docs/FEEL-PANEL.md` "env-venice"):
+
+- Seven knobs in a new group **"Art · Venice"**, each 0 = the hub as before: `art.veniceSea` 2, `art.veniceSun` 2, `art.veniceGround` 2,
+  `art.venicePalmSway` 2, `art.venicePier` 2 (every tier: no draw or texture added on a phone), `art.veniceProps` 1 and `art.veniceLocals` 1
+  (desktop and TV only: the phone row `venice_hub` has no draw to spare).
+- **The brief:** `docs/ART-BRIEF-VENICE.md`, ready to paste, in priority order: the boardwalk shop kit, the palm family, the lifeguard
+  tower, the pier kit, the boardwalk furniture kit, the Lamplit Gate.
+
+Defaults taken (reversible, flagged — the owner's eye is the judge of the look):
+- **The sun is moved for the hub only**: from the golden-hour mood's ESE ~55° up to WSW ~32° up over the ocean, 2.4 → 2.8, #ffb36b →
+  #ffc48a, hemisphere 0.75 → 0.85, so the sunset in the sky, the light on the ground and the glitter on the sea agree. `assumption:` a
+  Venice sunset belongs over the water; `art.veniceSun` 0 restores the mood's sun.
+- `assumption:` the ktx2-encoder devDependency the owner approved (0.6.0) is in `package.json` but not in the shared `node_modules`; the
+  nine ground maps were encoded from the registry's tarball in the session scratchpad (nothing installed, nothing added).
+- No `mobileBudget.json` change; no walk, collider, ring, trigger or tuned feel number moved.

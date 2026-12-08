@@ -2898,3 +2898,60 @@ Re-run: `N=50000 KINDS=zone FLICKS=30,45,60 CONF=1 ANGS=8,10,12 SLICES=old|equal
 `gate-run.sh 890 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/flick-slices/flick-devices.mjs
 TAG=x QS=dummy=1 VIEW=195x422 FS_DEVICES=touch,pad,key"` (FS_FULL=1: every centre and ±22 / ±23.5 / ±25.5° round every axis; the rig
 draws about two frames a second, so the default is the six angles that tell).
+
+## env-venice, 2026-12-05/07 (art plan phase 7, "Venice: the hub and its courts at console grade"; owner 2026-12-05: "The models and the environments still need big updates … Venice"; group "Art · Venice")
+
+Seven NEW knobs, all in `lib/adventure/venice/artVenice.ts` (mounted by one line in `VeniceHubMode.load`, fed its frame, disposed with the
+hub). Each knob's 0 is the hub exactly as before: nothing built, nothing changed. Values: 0 off, 1 desktop and TV, 2 phones too.
+
+- `art.veniceSea` **2, new** (`veniceSea.ts`): the sea as water. A PBR material plugin (OceanSurface's route): long swells from the west
+  (22 m crests, 8.5 s), a chop of two scrolling noise octaves, crests breaking 48 m out and white water trailing each, the swash running up
+  to ~5.5–6.5 m of sand and draining, a wet band behind it, foam lace in the shallows; the sun's glitter path on desktop and TV. One mesh
+  (deep plane, a ramp under the sand's edge, a swash sheet 2 cm over the sand) replaces `venice_sea`: one draw for one, no texture.
+- `art.veniceSun` **2, new**: the golden hour over the ocean. The hub's sun moves from the mood's ESE ~55° up to **WSW ~32° up** over the
+  water (`SUN_LOOK.toward` (−0.78, 0.53, 0.34)), intensity **2.4 → 2.8**, colour **#ffb36b → #ffc48a**, the hemisphere **0.75 → 0.85**
+  (a lower sun lights the ground less). The dome's painted sunset (`beach.jpg`, u 0.332) is turned to stand where the light comes from
+  and held there (it drifted round the horizon), the sky plugin's glow and clouds aimed at it, the phone shadow cache re-baked. Hub only;
+  the moods are not edited. All new look numbers.
+- `art.veniceGround` **2, new**: sand, park concrete and bike path weathered in the shader (slow worn patches, damp/dry drifts, stains; no
+  texture) on every tier; on desktop and TV the painted tiles give way to CC0 Poly Haven sets (`public/textures/venice/`, KTX2: colour
+  ETC1S, normal UASTC, ARM ETC1S; sand_01 3 m, brushed_concrete_03 2.4 m with 4 m joints drawn in, asphalt_02 3 m), each photo tinted to
+  the place (`GROUND_TINT`). Phones never load the photos.
+- `art.venicePalmSway` **2, new**: the palm fronds (every copy, every LOD) sway in the sea wind: 0.32 m at the tips (`SWAY`), gusting, each
+  palm on its own beat. A vertex plugin on the frond materials: no draw. The shadow map keeps the still fronds (a finding, small).
+- `art.veniceProps` **1, new** (`veniceDressing.ts`): two lifeguard towers, ~30 striped umbrellas with towels, four bike racks with parked
+  cruisers, four bins, two vendor carts — all outside the walkable rectangle (the rim), off the jetty, on dry sand; code-built, one mesh,
+  one draw (+ its desktop shadow). Placeholders for the art brief's tower and furniture kit. Ships desktop/TV only: the phone row has no
+  draw to spare.
+- `art.veniceLocals` **1, new** (`veniceLocals.ts`): desktop and TV only — two strollers on the wet sand (1.3 m/s), a cyclist on a
+  code-built cruiser on the bike path (5 m/s, the shipped `prop_bike_rider` pose, the wheels turning) and a skater on the east boardwalk
+  (4 m/s, `prop_skate_rider` on a deck). Shipped NPC path and clips; no collider (outside the rim, or the jogger's bike path).
+- `art.venicePier` **2, new**: the boat landing as carpentry (planks with gaps on stringers, round pilings, rails, a head lamp, a boat with
+  a raked bow and cabin windows) — one mesh for the placeholder's one, vertex colour, every tier. Ring and walk-up untouched.
+
+**Walks.** No walk, collider, walk-up ring, trigger or spawn moved: the art pass adds no world piece (`artVenice.test.ts` holds
+`buildHubWorld().pieces` unchanged); every prop and local stands outside `v1Area` or on the jogger's path (tests hold each footprint).
+
+**Same-frame A/B** (`scripts/probes/env-venice/shots.mjs`: the loop and the clocks frozen, the frame rendered with the art on, off, on):
+the two "on" renders are identical (0 px) in 12 of 14 views (gate, pier, run, story; desktop, phone upright and sideways); the other two
+(desktop and phone at the run, on a box at load 25) differ by at most 6/255 on 0.1 % of pixels, the first render catching a shader
+still compiling (`ready: false`), not the switch.
+
+**Phone row `venice_hub`** (`scripts/probes/env-venice/perf.sh`: the row's own profile — esbuild page, 390×844 / 844×390, DPR 3, mobile
+tier, 4× CPU, SwiftShader, `?perf=off`, SEED 7, RASTER 4, 6 game s; worst frame):
+
+| `venice_hub` phone row | Budget | Before (every Art · Venice knob 0) | After (as shipped) |
+|---|---|---|---|
+| draws, upright / sideways | 66 | 53 / 61 | 53 / 61 |
+| active meshes, upright / sideways | 65 | 31 / 42 | 31 / 42 |
+| texture MB | 88 | 84 | 84 |
+| skinned bodies (people) | 2 | 1 | 1 |
+| particles | 0 | 0 | 0 |
+
+Three rounds, worst frame of each, the same on all three: round 1 (2026-12-06, both sides in the same session) and rounds 2 and 3
+(2026-12-07/08, the final build, as shipped) all read 53 / 61 draws, 31 / 42 active meshes, 84 MB, 1 body, 0 particles. Inside every
+budget, unchanged: the sea, the sun, the ground's weathering, the sway and the landing add no draw, no mesh and no texture on a phone;
+the props and the locals are desktop and TV only. (The row's recorded 66 sideways draws, lane hub-budget 2026-12-02, read 61 on this
+lane's page in every round; the row is not edited.)
+
+Evidence (left = before, right = after, the same frozen frame): the lane's scratchpad `env-venice/evidence/`.
