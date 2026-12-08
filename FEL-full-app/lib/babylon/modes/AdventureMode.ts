@@ -68,6 +68,9 @@ import type { AdventureHost } from '../adventure/host/AdventureHost';
 import { dressCutOf, mountWorldDress, STORY_WORLD_DRESSED, type WorldDress } from '../adventure/world/dress';
 // look pass C1 (story.gradeV2): the story's surface colours read as sRGB (world/grade.ts)
 import { gradeStoryScene, STORY_GRADE_V2 } from '../adventure/world/grade';
+// lane/env-world1 (art.world1, art.world1Life): Stonerise's light, sky, surfaces, dressing and life (world/art/stonerise.ts; view only)
+import { mountStonerise, type StoneriseArt } from '../adventure/world/art/stonerise';
+import { ART_WORLD1, ART_WORLD1_LIFE, artOn } from '../adventure/world/art/stonerisePlan';
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
 import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxes';
@@ -489,6 +492,8 @@ interface StoryState {
   sfx: StorySfx | null;
   /** improve pass phase 7 (story.worldDressed): the worlds' dressing; null with the knob off. */
   dress: WorldDress | null;
+  /** lane/env-world1 (art.world1): Stonerise's art; null with the knob off for this tier. */
+  art: StoneriseArt | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
   cam: { blocks: CamBox[]; all: CamBox[]; near: CamBox[]; sec: number; pulls: number } | null;
 }
@@ -556,6 +561,15 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     uncast: (m) => ctx.lights?.shadows?.removeShadowCaster(m, true),
   }) : null;
   if (gradeOn) gradeStoryScene(scene);
+  // lane/env-world1: World 1's art over the dressing (0 = nothing built; 1 desktop and TV; 2 phones too)
+  const phoneTier = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile';
+  const w1 = session.map.worlds.get('w1');
+  const art = w1 && artOn(feel('art.world1', ART_WORLD1), phoneTier) ? mountStonerise(scene, {
+    world: w1, lights: ctx.lights ?? null, phone: phoneTier, life: artOn(feel('art.world1Life', ART_WORLD1_LIFE), phoneTier),
+    uncast: (m) => ctx.lights?.shadows?.removeShadowCaster(m, true),
+    cast: (m) => ctx.lights?.shadows?.addShadowCaster(m, false),
+  }) : null;
+  if (art) (scene.metadata ??= {}).felArtWorld1 = art;   // the probe's same-frame A/B (scripts/probes/env-world1/w1-rig.mts)
 
   // the party's bodies (the yard's way: the player through CharacterLibrary.spawn, a creature as a placeholder)
   const bodies = new Map<ActorId, Body>();
@@ -580,7 +594,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       bodies.set(q.id, { kind: 'placeholder', root: ph.root, pose: ph.pose, ph, view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => host.world.actors.get(q.id), telemetry: () => host.movement.inspect(q.id), clock: () => host.tSec }) });
     }
   }
-  if (scene.isDisposed) { session.dispose(); dress?.dispose(); view.dispose(); return; }
+  if (scene.isDisposed) { session.dispose(); art?.dispose(); dress?.dispose(); view.dispose(); return; }
   const me = bodies.get(host.playerId)!;
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
@@ -598,12 +612,13 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art,
     cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? (() => {
       const blocks = session.map.pieces.filter((p) => p.kind === 'block').map((p) => {
         const b = p as Extract<typeof p, { kind: 'block' }>;
-        return { minX: b.minX, maxX: b.maxX, minY: b.y0, maxY: b.top, minZ: b.minZ, maxZ: b.maxZ };
+        return { minX: b.minX, maxX: b.maxX, minY: b.y0, maxY: b.top, minZ: b.minZ, maxZ: b.maxZ } as CamBox;
       });
+      if (art) blocks.push(...art.camBoxes.map((b) => ({ ...b, insideOnly: true })));   // env-world1: the stands, columns and arch
       return { blocks, all: blocks, near: [], sec: 0, pulls: 0 };
     })() : null,
     budgetIn: {
@@ -697,7 +712,7 @@ function storyCamYaw(ctx: ModeContext, T: StoryState): number {
 function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   const s = T.session, h = s.host, scene = ctx.scene;
   T.frame++;
-  if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => console.info(`[FEL-PERF] story dress: ${n} props`));
+  if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => { try { T.art?.propsLanded(); } catch (e) { console.warn('[FEL-W1] art props', e); } console.info(`[FEL-PERF] story dress: ${n} props`); });
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
     if (T.bodies.has(a.id)) continue;
@@ -795,6 +810,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   // with the camera on the ground plane (a skybox's rule) instead of the camera leaving it
   if (!T.sky) T.sky = ['bk_dome', 'bk_ring'].map((n) => scene.getMeshByName(n)).filter((m): m is NonNullable<typeof m> => !!m);
   for (const m of T.sky) { m.position.x = ctx.camera.position.x; m.position.z = ctx.camera.position.z; }
+  T.art?.update(dt, ctx.camera);
 
   T.budgetIn.eye = me.pos;
   T.budget.update(h.world.actors.values(), dt, T.budgetIn);
@@ -817,7 +833,7 @@ function closeStory(T: StoryState): void {
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
-  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
+  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
   T.session.dispose();
