@@ -3068,16 +3068,20 @@ held it for an hour); the 3v3 row, the tightest, has its same-session before.
 | `threevthree` after | **184 / 206** | **77 / 86** | **169.4** | 8 | 0 |
 | `threepoint` after | 147 / 237 (264) | 69 / 99 (103) | 160.9 (173) | 8 (10) | 18 (118) |
 | `dunk` after | 80 / 129 (155) | 57 / 76 (81) | 202.3 (220) | 7 (9) | 4 (12) |
-| `onevone` after (first build, see below) | 87 / 98 (126) | 48 / 60 (69) | 133 (156) | 4 (5) | 0 (12) |
+| `onevone` after | 95 / 107 (126) | 47 / 59 (69) | 133.2 (156) | 4 (5) | 0 (12) |
 
 Every number is inside its row; the rig costs a phone **+1.2 MB of texture and nothing else** (the shapes' half-float table and the
-skins' row lookups). The 3-Point and Dunk numbers match the rows' last record (lane/budgets: 238 / 99 / 160 MB and 129 / 76 / 201 MB).
+skins' row lookups). The 3-Point and Dunk numbers match the rows' last record (lane/budgets: 238 / 99 / 160 MB and 129 / 76 / 201 MB); 1v1 reads 107 / 59 / 133 MB against its 105 / 57 / 130 there, which predates the court watchers (lane/watchers, +4 draws / +4 meshes / +7 MB in 3v3).
 **Found and fixed on the way:** the first build marked each skin vertex's row with a vertex attribute, which changed the skin's attribute
 set, so the phone's merged bodies (bodyMerge) fell apart: 3v3 sideways 186 → 201 draws, 73 → 92 active meshes, shadow draws 15 → 30
-(still inside, but a regression). Rows now come from a lookup at `gl_VertexID` and the 3v3 row reads exactly its before. The 1v1 line
-above is that first build (an upper bound).
+(still inside, but a regression). Rows now come from a lookup at `gl_VertexID` and the 3v3 row reads exactly its before.
 
 **Pictures** (session scratch `players-cc0/evidence/`, left = before): the face front, three-quarter and close-ups, the body, the rival's
 face and the 1v1 at the play camera, desktop 1280×720 and the phone; a blink strip (33 ms a frame) and a shout strip (0.23 s a frame,
-the shout then the smile) on both. **Known, next pass:** on the shout the open mouth reads mostly as the mouth's inside — the teeth read
-in some frames and not others (the lips' inner skin covers them at most angles); the rival's lids drop when he looks down at the ball.
+the shout then the smile) on both. **Desktop cost** (the 1v1's frozen frame, 1280×720, rig off → on): draws 668 → 711, active meshes
+176 → 197 (seven MakeHuman bodies on the court — the two players and the watchers — × five parts, less the culled), texture 459 → 465 MB
+(the teeth atlas, the lash card, the shape table), shader programs compiled by the 14 s still 305 → 332, **0 compiled after the intro**
+on either. **Found and fixed:** a forge rival's brow card rides under the same `eyes` name and material as its eyeballs; the first build
+fitted the new eyes to it (they sat at the brows, wearing its material). **Known, next pass:** on the shout the open mouth reads mostly
+as the mouth's inside — the teeth read in some frames and not others (the lips' inner skin covers them at most angles); at the play
+camera the faces are a few pixels tall, so the change shows in close-ups and replays, not in the wide 1v1 view.
