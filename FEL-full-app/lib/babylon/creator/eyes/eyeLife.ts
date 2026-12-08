@@ -185,6 +185,12 @@ export function eyeballsOf(meshes: readonly AbstractMesh[]): AbstractMesh[] {
 export interface EyeLifeHandle {
   /** The current shift (u, v) for the left island, for probes. */
   readonly gaze: { u: number; v: number };
+  /** lane/players-cc0: the eyes' current turn (rad; yaw + toward the eye mesh's +x, the character's left; pitch + up), for the face
+   *  rig's eye-look shapes (faceLife.ts). */
+  readonly look: { yaw: number; pitch: number };
+  /** lane/players-cc0: false = the iris is NOT shifted on the disc (the body's eyeballs turn by their own eye-look shapes instead:
+   *  the CC0 face rig's geometric eyes, or an art-agent file's). The wet coat, catch-light and lid shade stay. Default true. */
+  uvGaze: boolean;
   /** Where the eyes were last found in the world (the midpoint of the two eyeballs), for probes. */
   readonly at: { x: number; y: number; z: number };
   dispose(): void;
@@ -226,6 +232,7 @@ export function mountEyeLife(scene: Scene, meshes: readonly AbstractMesh[], skel
   const tmpL = new Vector3(), tmpR = new Vector3(), tmpU = new Vector3(), mid = new Vector3(), ax = new Vector3(), ay = new Vector3(), az = new Vector3(), d = new Vector3();
   const B = new Matrix(), Z = new Vector3(0, 0, 1);
   const gaze = { u: 0, v: 0 };
+  const turn = { yaw: 0, pitch: 0 };
   const sk = frame?.mesh.skeleton ?? null;
   const bone = sk && frame ? sk.bones.find((b) => b.getIndex() === frame.bone) ?? null : null;
   /** Mesh (bind) space → world for the eyes' bone: the inverse bind, then the bone's node in the world (a glTF joint's node is
@@ -270,11 +277,11 @@ export function mountEyeLife(scene: Scene, meshes: readonly AbstractMesh[], skel
     }
     const k = 1 - Math.pow(0.5, dt / GAZE_HALF_LIFE);
     yaw += (wantYaw - yaw) * k; pitch += (wantPitch - pitch) * k;
-    const s = gazeShift(yaw, pitch);
-    g[0] = s.u; g[1] = s.v; gaze.u = s.u; gaze.v = s.v;
+    const s = handle.uvGaze ? gazeShift(yaw, pitch) : { u: 0, v: 0 };
+    g[0] = s.u; g[1] = s.v; gaze.u = s.u; gaze.v = s.v; turn.yaw = yaw; turn.pitch = pitch;
   });
   const handle: EyeLifeHandle = {
-    gaze, at: last,
+    gaze, at: last, look: turn, uvGaze: true,
     dispose() {
       scene.onBeforeRenderObservable.remove(obs);
       const list = (scene.metadata as { felEyeLife?: EyeLifeHandle[] } | null)?.felEyeLife;

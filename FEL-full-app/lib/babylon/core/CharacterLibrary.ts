@@ -48,7 +48,9 @@ import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
 import { mountBodyMerge, type BodyMergeHandle } from './bodyMerge';
-import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';   // art-p1 (2026-12-04): eyes, hair flow, brows
+import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';
+import { isOn, readFaceRig } from './artPlayers';   // players-cc0
+import { prefetchFaceRig } from './faceRig';   // art-p1 (2026-12-04): eyes, hair flow, brows
 import type { QualityTier } from '../scene/QualityTier';
 
 // art-pipeline: Babylon's KTX2 decoder from this site, never its CDN (the body LOD files' maps; owner 2026-12-04)
@@ -252,6 +254,7 @@ export const CharacterLibrary = {
   /** Instantiate a character with its own animator + authored clips. */
   async spawn(scene: Scene, url: string, opts: SpawnOpts = {}): Promise<SpawnedCharacter> {
     url = normalizeHeroUrl(url);
+    if (isOn(readFaceRig())) void prefetchFaceRig();   // players-cc0: the face rig's pack travels with the body (art.faceRig; off: nothing)
     const heroRequest = url === DEFAULT_HERO_URL;
     const role = decideRole(scene, heroRequest, opts);
     // Ship pass 3 rollout flag: the dev harness and the Closet can point the DEFAULT hero at a candidate body.
@@ -533,7 +536,7 @@ export const CharacterLibrary = {
     snapToGround(root, meshes, opts.position?.y ?? 0);
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge
-    art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt() });
+    art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt(), animator });   // players-cc0: + the animator (the face's effort and shout cue)
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
     // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
     // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.
