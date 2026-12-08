@@ -106,6 +106,7 @@ import * as BIGPLAY from '@/lib/babylon/core/bigPlay';   // lane/cam-impact
 import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/cam-impact
 import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // lane/padright
+import * as SANCT_ART from '@/lib/sanctuary/art/knobs';   // lane/env-sanctuary
 import * as POLISH from '@/lib/babylon/anim/animPolish';   // lane/anim-polish
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 
@@ -574,6 +575,18 @@ describe('the feel knob catalogue', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.retreatScreenReadPad')).toBe(HOOPS_RETREAT_SCREEN_PAD); expect(HOOPS_RETREAT_SCREEN_PAD).toBe(1);
     expect(def('hoops.retreatScreenRead')).toBe(1);   // the first switch unchanged: 1 (the pad switch above carries it to every device)
+  });
+
+  it('lane/env-sanctuary: the Sanctuary\'s look pass ships ON (owner 2026-12-05, "Worlds first"), each 0 the garden before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('art.sanctuaryLight')).toBe(SANCT_ART.SANCTUARY_ART_LIGHT); expect(def('art.sanctuaryGround')).toBe(SANCT_ART.SANCTUARY_ART_GROUND);
+    expect(def('art.sanctuaryDressing')).toBe(SANCT_ART.SANCTUARY_ART_DRESSING); expect(def('art.sanctuaryLife')).toBe(SANCT_ART.SANCTUARY_ART_LIFE);
+    expect(def('art.sanctuarySound')).toBe(SANCT_ART.SANCTUARY_ART_SOUND);
+    expect([SANCT_ART.SANCTUARY_ART_LIGHT, SANCT_ART.SANCTUARY_ART_GROUND, SANCT_ART.SANCTUARY_ART_DRESSING, SANCT_ART.SANCTUARY_ART_LIFE, SANCT_ART.SANCTUARY_ART_SOUND]).toEqual([1, 1, 1, 1, 1]);
+    for (const id of ['art.sanctuaryLight', 'art.sanctuaryGround', 'art.sanctuaryDressing', 'art.sanctuaryLife', 'art.sanctuarySound']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · Sanctuary']);
+    }
   });
 
   it('lane/anim-polish: the animation polish ships ON (owner 2026-12-07, "Animation polish"), each switch 0 = the drawn pose as before', () => {

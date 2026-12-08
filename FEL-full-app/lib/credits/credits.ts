@@ -446,6 +446,23 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/env-sanctuary (owner 2026-12-05, "Worlds first"; "Build now" with free CC0 textures): the Sanctuary's ground, stone, wood,
+    // bark and sky, KTX2 (scripts/art/sanctuary-textures.mts). Licence read on polyhaven.com/license 2026-12-05.
+    id: 'polyhaven-sanctuary',
+    section: 'models',
+    title: 'Poly Haven textures and sky',
+    by: 'Poly Haven: Charlotte Baglioni, Rob Tuytel, Dimitrios Savva, Dario Barresi, Greg Zaal, Jarod Guest',
+    used: 'The Sanctuary garden: the lawn, paths, cobbles, mossy stone, wood, bark and the partly cloudy sky.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://polyhaven.com/',
+    recordedIn: ['public/textures/sanctuary/CREDITS.md', 'scripts/art/sanctuary-textures.mts'],
+    evidence: ['https://polyhaven.com/license'],
+    covers: ['textures/sanctuary/'],
+    manifestLicences: [],
+  },
+  {
     // lane/art-pipeline (owner 2026-12-04: "KTX2 texture compression: Yes, add it", self-hosted, no CDN at runtime): the decoder Babylon
     // loads for the body LOD files' KTX2 maps, copied at Babylon's own version (public/loaders/ktx2/README.md has the checksums).
     id: 'babylon-ktx2',
