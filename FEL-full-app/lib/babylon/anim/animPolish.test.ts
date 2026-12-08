@@ -116,7 +116,7 @@ describe('the switches', () => {
     expect(polishSwitches(false)).toEqual({ foot: true, look: false, hand: true, blend: true });
   });
   it('a phone runs what anim.polishPhone allows', () => {
-    setFeelUser(true); setFeelSession(null);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishBlend', 1);
     setFeelOverride('anim.polishPhone', 0); expect(polishSwitches(true)).toEqual({ foot: false, look: false, hand: false, blend: false });
     setFeelOverride('anim.polishPhone', 1); expect(polishSwitches(true)).toEqual({ foot: true, look: false, hand: false, blend: false });
     setFeelOverride('anim.polishPhone', 2); expect(polishSwitches(true)).toEqual({ foot: true, look: false, hand: true, blend: false });

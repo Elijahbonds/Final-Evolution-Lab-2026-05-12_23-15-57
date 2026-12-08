@@ -2898,3 +2898,93 @@ Re-run: `N=50000 KINDS=zone FLICKS=30,45,60 CONF=1 ANGS=8,10,12 SLICES=old|equal
 `gate-run.sh 890 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/flick-slices/flick-devices.mjs
 TAG=x QS=dummy=1 VIEW=195x422 FS_DEVICES=touch,pad,key"` (FS_FULL=1: every centre and ±22 / ±23.5 / ±25.5° round every axis; the rig
 draws about two frames a second, so the default is the six angles that tell).
+
+## anim-polish, 2026-12-08 (owner 2026-12-07, the hoops players' top fix "Animation polish": "Feet stay planted (no sliding), head and eyes follow the ball, hands lock onto the ball, smoother blends between moves, jersey and hair bounce"; group "Anim · polish")
+
+One new layer, `lib/babylon/anim/animPolish.ts`, mounted last on every hoops body (1v1 both bodies, 3v3 all six, the Dunk's dunker,
+3-Point's shooter; the kit hero and the Forge rivals: the shared 22-bone rig, GATE 0 in `animPolish.rig.test.ts`). **Drawn only**: it writes
+just before the camera draws and, right after the draw, puts back every rotation it wrote AND every cached world matrix under them, so
+nothing the game reads between frames (a hand at a release, a foot, the ball) is touched. It never moves the ball and never touches an
+arm the ball hangs from. Every knob at 0 = the drawn pose as before, to the bit (measured: base vs knobs 0, bones included).
+
+| Knob | Default | 0 = | What it does |
+|---|---|---|---|
+| `anim.polishFootLock` | **1** | the feet as before | A foot two frames on the floor (within 3 cm of its standing height, not rising, not swinging forward) is locked where it touched down (two-bone leg IK, the knee in its own plane, the foot's turn kept) until the clip lifts it, carries it `anim.polishLockDriftM` 0.16 m away or out of the leg's reach; then it catches up IN THE AIR over `anim.polishCatchSec` 0.12 s (it leaves the floor first, lifted up to 7 cm, then comes down where the clip has it). A still body's feet stay footGlide's. |
+| `anim.polishLook` | **1** | as before | A defender's head turns the rest of the way to the chest of the man he guards (1v1: the man; 3v3: the defender nearest the ball carrier), every head to the ball once it is loose or in flight; capped at `anim.polishLookYawDeg` 75° off the chest and 40° up / down, critically damped over `anim.polishLookSec` 0.1 s; the eyes (art-p1's eye meshes) are handed the same point. The man with the ball keeps the posture layer's own read (HoopsLook: the defender, the rim). |
+| `anim.polishHandBall` | **1** | as before | The dribble hand's palm meets the ball at the top of the bounce; while one hand holds it the free hand goes onto its side (gather, set, layup, a catch); a 3v3 pass's receiver reaches for it. Within `anim.polishHandReachM` 0.2 m of the palm, eased in 0.06 s / out 0.1 s, the wrist's pull moving at most 3 cm a frame. |
+| `anim.polishBlend` | **1** | as before | An upper-body bone (spine, neck, head, arms) that jumps in one frame (≥ 600 °/s and ≥ 3.5× its own pace over the last 6 frames: the rig's pop test) turns there at `anim.polishBlendDegS` 720 °/s instead; a bone moving fast at its own pace is left alone. The legs are the foot layers'. |
+| `anim.polishPhone` | 3 | nothing on a phone | What a phone runs: 1 the feet, 2 + the hands, 3 + the head and the snap easing. The eye meshes never get the look's point on a phone. |
+
+Every number above is new (flagged). No tuned number changed: no speed, timer, window, clip rate, hitbox or contact.
+
+### Measured on the 1v1 rig (hoops-gap `drive.mjs`, `ext` scenario `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO, undrawn)
+
+The same scripted inputs on the same frames; the "before" run with every polish knob at 0 and the "after" run with the feet, look, hands
+and snap easing on played the SAME game frame for frame (parity below), so each row compares the same frames. Read by
+`scripts/probes/anim-polish/analyze.mjs`: STANCE SLIDE = the lower foot within 3 cm of the floor (footGlide's own stance read), its
+travel, cm/s; PALM GAP = the palm (wrist + 8 cm along the forearm) to the ball's surface at the top of each dribble, cm (negative = into
+the ball); HEAD = the head's forward (as drawn) off the direction to the guarded man's chest, deg, p50; POPS = the rig's pop test
+(severe ≥ 3000 °/s in brackets). Run on the build with the snap easing on every bone (the shipped build keeps it off the legs: the
+cut's row is why, see below).
+
+| Segment | Hero stance slide | Rival stance slide | Dribble-top palm gap | Hero head off his man | Rival head off his man | Pops hero | Pops rival |
+|---|---|---|---|---|---|---|---|
+| jog | 46.4 → **15.7** | 75.1 → 64.5 | 3.0 → **0.1** | — | 16.5 → **6.9** | 4 → 2 | 9 → 4 |
+| stop from a jog | 9.9 → 9.9 | 59.4 → 39.3 | 4.2 → **−0.2** | — | 15.6 → 7.9 | 3 → 2 | 1 → 2 |
+| sprint | 195 → 196 | 141 → 144 | 5.5 → **0.0** | — | 10.5 → 5.5 | 9 → **0** | 5 → 3 |
+| stop from a sprint | 23.2 → 19.7 | 26.9 → 58.6 | 4.3 → −0.4 | — | 14.1 → 6.6 | 4 → 2 | 7 (1) → 2 |
+| cut | 66.2 → 102 | 69.8 → 107 | 2.9 → 0.4 | — | 25.7 → 11.3 | 14 → 7 | 4 → 1 |
+| crossover from a jog | 75 → **34.5** | 72.6 → 60.9 | 4.2 → −0.4 | — | 39.5 → **17.1** | 11 → 8 | 7 → 4 |
+| crossover standing | 6.8 → 6.8 | 26.1 → 34.1 | 2.6 → 0.3 | — | 39.7 → 15.1 | 11 → **2** | 0 → 0 |
+| jumper | 22.4 → 22.4 | 29.6 → 14.1 | — | — | 24.2 → 5.6 | 1 → 1 | 2 → 3 |
+| layup / dunk drive | 61.9 → 65.5 | 11.1 → 10.1 | 4.1 → 0.1 | 17.0 → 13.2 | 56.8 → **17.3** | 12 (1) → 6 | 2 (1) → 1 |
+| defence, standing | 17.4 → 17.4 | 47.9 → **13.6** | — | 37.4 → **16.2** | — | 0 → 0 | 1 → 1 |
+| defence, slide | 86.2 → 69.9 | 63.3 → 33.0 | — | 9.0 → 6.2 | — | 5 → 5 | 10 (3) → 3 |
+| defence, backpedal | 53.2 → **21.6** | 15.3 → 8.3 | — | 10.5 → 9.8 | — | 1 → 0 | 0 → 0 |
+| **whole run** | | | | | | **87 (1) → 40 (0)** | **69 (5) → 38 (0)** |
+
+- **The cut row went the wrong way** with the easing on the legs: it eased the fast leg turns footGlide makes when it lifts a skimming foot
+  and stepped one, so a skim was drawn up to 1.6 cm lower and counted on the floor. **The shipped build keeps the easing off the legs**
+  (spine, neck, head, arms only); the foot bench (`scripts/probes/anim-polish/foot-bench.mts`, 4.5 m/s, a 70° cut) with the feet on
+  reads stance slide run 25 → 4, cut 21.7 → 10, stop 22.8 → 11, ramp 2.7 → 2 cm/s, no new leg pops, max leg speed unchanged.
+- **The sprint is not fixed — a finding.** At a full sprint the dribble-run clip's stride is slower than the body's pace: both feet spend
+  most of a stride low and gliding (footGlide lifts them about 6 cm so they skim rather than scrape), so there is no stance long enough to
+  plant. A planted sprint needs a faster stride (the clip's rate), and the dribble is stride-locked to it: that moves the ball. Not done
+  under this lane's "only bone poses may change"; recommended next, with the owner's OK.
+- **Hands at a held ball**: the free hand goes onto the ball whenever the clip brings it within 20 cm (the gather, the set). Through the
+  layup's two-hand frames the clip's guide hand stays about 24 cm off the ball (measured), outside the reach, so nothing changes there: a
+  finding for a wider `anim.polishHandReachM` (the owner's feel call) or the clip's guide hand.
+- **The rig's pops fall by half** (87 → 40 hero, 69 → 38 rival) and every severe pop goes (1 + 5 → 0). Most of the drop is the snap
+  easing's, on the arms (the hero's arm pops 45 → 10). An earlier build of the lane, before the hand's pull was rate-limited and shaped
+  (`HandIK.shapeReach`), drew new severe arm pops where the dribble hand let go of a fast protect bounce: that is why the pull moves at
+  most 3 cm a frame now.
+- **Cost**: the layer's wall time on the rig (SwiftShader, the shared box, both bodies): 0.31 ms a frame mean, 0.3 p95 (one 26 ms frame at
+  the first lock: the bind-frame build, once). A phone is ~3–4× slower: about 1 ms a frame for 1v1's two bodies. No draw call, mesh,
+  texture or particle is added: every `mobileBudget.json` hoops row is untouched (the budget counts those, not CPU). `anim.polishPhone` 1
+  or 2 is there if a phone's 3v3 needs it.
+
+### Parity: only the drawn bones change
+
+`scripts/probes/anim-polish/parity.mjs` compares two runs frame for frame: every body's root (x y z, facing) and the ball; the game's
+random draws inside each frame; the game log (the announcer's and the crowd voices' word picks left out: they come from wall-timed audio
+decodes); the hero's tree state and held clip; every playing clip and its weight; the possessions.
+
+- **Base (release, no layer) vs knobs 0**: seeds 7, 11 — identical on every frame, **the drawn bones too**.
+- **Knobs 0 / base vs knobs on**: seeds 7, 11, 13, 23 and the polish scenario (2,375 frames) — roots, ball, random draws, log, states,
+  clips and possessions identical on every frame; only the drawn bones differ. Seed 13's draws made OUTSIDE a frame (an audio decode)
+  landed a frame apart and totalled the same.
+- **A rig finding**: the rig is not fully deterministic today. The same build, seed and config starts in one of a few poses at the go
+  (the hero's ball 0.81969 / 0.81684 / 0.81286 m up on frame 1), and runs that start apart play different games (seed 17's pair did:
+  reported NOT COMPARABLE by the tool, not a failure of either build). `parity.mjs` refuses such a pair.
+- Found and fixed on the way (both would have changed the game): the layer forced the root's world matrix after the physics had moved it,
+  which drew the held ball 2.9 mm off and diverged the game at frame 666; and a hand still easing out of a reach kept pulling the hand
+  that had just caught the ball (5 cm for a frame). The layer now never forces a world matrix it does not write and puts back every cache
+  it touched, and lets go of an arm the instant the ball hangs from it (`animPolish.rig.test.ts` pins both).
+- Input latency: the layer reads no input and runs inside the draw; the 1-frame response is the game's and is unchanged.
+
+### Not done here
+- **Jersey and hair bounce**: the shared 22-bone rig has no hair or cloth bones, and the kit's jersey and hair are skinned to the spine and
+  the head, so a spring has nothing to move short of a vertex shader on players-cc0's garments (their files). Left for after players-cc0
+  lands; a hair / jersey bone or two in their new GLBs would let this layer spring them.
+- 3v3, Dunk and 3-Point mount the layer (one line each) but were not re-measured on a rig in this pass (the unit and rig tests cover the
+  mechanism; 1v1 is the parity proof the brief asked for).

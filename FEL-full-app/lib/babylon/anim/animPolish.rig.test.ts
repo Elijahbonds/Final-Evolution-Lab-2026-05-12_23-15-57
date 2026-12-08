@@ -80,6 +80,17 @@ describe('the layer on the hero', () => {
     expect(Vector3.Distance(palm(), ball.getAbsolutePosition()) - BALL_R).toBeGreaterThan(0.05);   // …and back where the clip had it after the draw
     expect(pol.debug.hands.some((w) => w > 0.9)).toBe(true);
   });
+  it('the hand that catches the ball lets go AT ONCE: an arm the ball hangs from is never moved, the drawn ball is where the game put it', () => {
+    expect(pol.debug.hands.some((w) => w > 0.9)).toBe(true);   // reaching from the last test
+    const hand = node('RightHand'); const at = ball.getAbsolutePosition().clone();
+    ball.setParent(hand);   // the catch: the ball is the hand's now (world transform kept)
+    const before = rots(); scene.render();
+    const arm = ['RightArm', 'RightForeArm', 'RightHand'].map((n) => sk.bones.findIndex((b) => b.getTransformNode() === node(n)));
+    for (const k of arm) expect(drawn![k].equalsWithEpsilon(before[k], 1e-9)).toBe(true);
+    expect(pol.debug.hands.every((w) => w === 0)).toBe(true);
+    expect(Vector3.Distance(ball.getAbsolutePosition(), at)).toBeLessThan(1e-6);
+    ball.setParent(null);
+  });
   it('the head\'s forward is readable for the probe, a unit vector', () => {
     const f = pol.headForward(new Vector3()); expect(f).not.toBeNull(); expect(f!.length()).toBeCloseTo(1, 6);
   });

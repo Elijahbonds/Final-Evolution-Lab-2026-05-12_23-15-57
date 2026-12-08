@@ -3324,7 +3324,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'anim.polishBlend', label: 'Blends: a one-frame snap between moves is eased (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts POLISH_BLEND',
-    hint: 'On: a bone that jumps in one frame (a clip switch the crossfade missed) turns there over a few frames at the pace below; a bone moving at its own pace, however fast, is left alone. Never the arm holding the ball. Off: as before.',
+    hint: 'On: a bone that jumps in one frame (a clip switch the crossfade missed) turns there over a few frames at the pace below; a bone moving at its own pace, however fast, is left alone. The spine, neck, head and arms only (the legs are the foot layers\'), never the arm holding the ball. Off: as before.',
   },
   {
     id: 'anim.polishBlendDegS', label: 'Blends: a snap is eased at this pace', def: 720, min: 240, max: 2400, step: 30, unit: '°/s', group: 'Anim · polish',

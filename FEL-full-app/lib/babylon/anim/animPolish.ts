@@ -32,6 +32,7 @@ import type { AbstractMesh, Camera, Nullable, Observer, Scene, Skeleton, Transfo
 import { boneNode } from './boneLookup';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
+import { shapeReach } from './HandIK';
 import { kneePoleToRef } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
@@ -45,7 +46,8 @@ export const POLISH_FOOT_LOCK = 1;
 export const POLISH_LOOK = 1;
 /** 1 = the dribble hand meets the ball and the free hand goes on it beside the holding hand; 0 = as before. Knob `anim.polishHandBall`. */
 export const POLISH_HAND_BALL = 1;
-/** 1 = a bone's one-frame snap (a clip switch the crossfade missed) is eased over a few frames; 0 = as before. Knob `anim.polishBlend`. */
+/** 1 = an upper-body bone's one-frame snap (a clip switch the crossfade missed) is eased over a few frames; 0 = as before. Knob
+ *  `anim.polishBlend`. */
 export const POLISH_BLEND = 1;
 /** What a phone runs: 0 none of it, 1 the feet, 2 the feet and the hands, 3 everything (the head and the eyes, the snap easing too).
  *  Knob `anim.polishPhone`. */
@@ -74,6 +76,9 @@ export const CATCH_LIFT_M = 0.07;
 export const CATCH_FULL_M = 0.08;
 /** …and it covers the distance in the first CATCH_XZ_SHARE of the time, then comes down (a foot lands, it does not skate in). (new) */
 export const CATCH_XZ_SHARE = 0.75;
+/** …and it leaves the floor before it moves: no travel in the first CATCH_LIFT_FIRST of the time (a foot the clip slid past the lock
+ *  is picked UP, then put down where the clip has it). (new) */
+export const CATCH_LIFT_FIRST = 0.2;
 /** A foot's floor is learnt from it standing still (m/s), inside this band over the root (m), over this time constant (s). */
 export const FLOOR_STILL_MPS = 0.2;
 export const FLOOR_BAND_M: readonly [number, number] = [0.0, 0.12];
@@ -99,8 +104,11 @@ export const LOOK_MIN_M = 0.35;
 // ── the hands (new numbers) ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A palm within this of the ball's surface (m) goes onto it, fully from half of it. Knob `anim.polishHandReachM`. (new) */
 export const HAND_REACH_M = 0.2;
-/** The hand's weight eases over this long (s). (new) */
+/** The hand's weight eases in over this long (s), out over HAND_RELEASE_SEC, and the wrist's pull moves at most HAND_STEP_M a 60 Hz
+ *  frame (1.8 m/s off the clip's hand). (new) */
 export const HAND_EASE_SEC = 0.06;
+export const HAND_RELEASE_SEC = 0.1;
+export const HAND_STEP_M = 0.03;
 /** The palm's centre: this far on from the wrist along the forearm (m; the hoops rig has no finger bones). The rig probe's PALM_M. */
 export const PALM_M = 0.08;
 /** The ball's radius (m; the hoops ball, the rig probe's BALL_R). */
@@ -172,7 +180,7 @@ export function stepLock(s: LockState, i: LockIn): { x: number; y: number; z: nu
     else { s.drop = Number.isFinite(s.drop) ? floorW + (s.drop - floorW) * Math.exp(-i.dt / LAND_SEC) : -Infinity; return { x: s.at.x, y: Math.max(i.c.y, floorW, s.drop), z: s.at.z }; }   // where it touched down, at the clip's height (a heel it lifts), never under the floor (a foot landing from a catch comes down over LAND_SEC)
   }
   if (s.mode === 'catch') {
-    s.t += i.dt; const u = Math.min(1, s.t / catchSec), ux = Math.min(1, u / CATCH_XZ_SHARE), e = ux * ux * (3 - 2 * ux);   // over the floor early, down late: a step, not a skim
+    s.t += i.dt; const u = Math.min(1, s.t / catchSec), ux = Math.min(1, Math.max(0, (u - CATCH_LIFT_FIRST) / (CATCH_XZ_SHARE - CATCH_LIFT_FIRST))), e = ux * ux * (3 - 2 * ux);   // over the floor early, down late: a step, not a skim
     const gap = Math.hypot(i.c.x - s.from.x, i.c.z - s.from.z);
     const lift = CATCH_LIFT_M * Math.min(1, gap / CATCH_FULL_M) * Math.sin(Math.PI * u);
     const out = { x: s.from.x + (i.c.x - s.from.x) * e, y: Math.max(i.c.y, floorW + lift, s.from.y + (i.c.y - s.from.y) * e), z: s.from.z + (i.c.z - s.from.z) * e };
@@ -259,7 +267,7 @@ export interface AnimPolishHandle {
   readonly debug: { feet: LockMode[]; lookDeg: [number, number]; hands: [number, number]; ms: number; eased: number };
 }
 interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState }
-interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number }
+interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3 }
 const FORWARD: Readonly<Vector3> = new Vector3(0, 0, 1), RIGHT: Readonly<Vector3> = new Vector3(1, 0, 0), UP: Readonly<Vector3> = new Vector3(0, 1, 0);
 const lq = (n: TransformNode): Quaternion => n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation);
 
@@ -274,7 +282,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const arms: PArm[] = [];
   for (const sd of ['Left', 'Right'] as const) {
     const shoulder = node(`${sd}Arm`), elbow = node(`${sd}ForeArm`), hand = node(`${sd}Hand`);
-    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0 });
+    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3() });
   }
   const neck = node('Neck'), head = node('Head'), chest = node('Spine2'), hips = node('Hips');
   const frame: TransformNode | null = hips ? frameAbove(hips) : null;
@@ -287,7 +295,9 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   }
   const debug = { feet: ['free', 'free'] as LockMode[], lookDeg: [0, 0] as [number, number], hands: [0, 0] as [number, number], ms: 0, eased: 0 };
   // the snap easing's per-bone memory: the clip's rotation last frame, what was drawn, the bone's recent paces (deg/s)
-  const snapBones = skeleton.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n);
+  // (the legs are the foot layers': footGlide's lifts and steps and the foot lock turn leg bones fast on purpose — eased, a skim was drawn
+  // lower, measured on the rig's cut)
+  const snapBones = skeleton.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n && !/(UpLeg|Leg|Foot|Toe)/.test(n.name));
   const snapMem = snapBones.map(() => ({ inQ: null as Quaternion | null, outQ: null as Quaternion | null, pace: [] as number[] }));
   const ballAncestors = new Set<TransformNode>(); const easedNodes: TransformNode[] = [];
   let gazeOn = false; const gazeAt = new Vector3();
@@ -312,10 +322,12 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const cached: { n: TransformNode; m: Matrix; p: Vector3; rid: number }[] = []; const cachedSet = new Set<TransformNode>();
   type WorldCache = { _worldMatrix: Matrix; _absolutePosition: Vector3; _isAbsoluteSynced: boolean; _worldMatrixDeterminantIsDirty: boolean; _currentRenderId: number };
   const keep = (n: TransformNode): void => { if (cachedSet.has(n)) return; cachedSet.add(n); const w = n as unknown as WorldCache; if (!w._worldMatrix || !w._absolutePosition) return; cached.push({ n, m: w._worldMatrix.clone(), p: w._absolutePosition.clone(), rid: w._currentRenderId }); };
-  const save = (n: TransformNode): void => {
-    for (const s of saved) if (s.n === n) return;
+  const save = (n: TransformNode): boolean => {
+    if (ballAncestors.has(n)) return false;   // (never: the parts above keep off these; a last guard)
+    for (const s of saved) if (s.n === n) return true;
     const ref = n.rotationQuaternion; saved.push({ n, ref, q: (ref ?? Quaternion.FromEulerVector(n.rotation)).clone() });
     keep(n); for (const d of n.getDescendants(false)) keep(d as TransformNode);
+    return true;
   };
   const holderHand = (): TransformNode | null => {
     const b = o.ball; if (!b) return null;
@@ -379,9 +391,12 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const dribble = o.dribbleHand ? o.dribbleHand() : null;
     const loose = o.ballLoose ? o.ballLoose() : false;
     _bc.copyFrom(b.getAbsolutePosition());   // as cached (never forced)
-    const k = 1 - Math.exp(-dt / HAND_EASE_SEC);
+    const k = 1 - Math.exp(-dt / HAND_EASE_SEC), kOff = 1 - Math.exp(-dt / HAND_RELEASE_SEC);
     for (let i = 0; i < arms.length; i++) {
       const a = arms[i];
+      // an arm the ball hangs from is never moved, and lets go AT ONCE (an eased-out weight would still pull the hand that just caught it:
+      // measured on the rig, a between-the-legs catch drew the ball 5 cm off for a frame)
+      if (ballAncestors.has(a.hand)) { a.w = 0; a.off.set(0, 0, 0); debug.hands[i] = 0; continue; }
       // which hands may go to the ball: never the one holding it (the ball hangs from it); the free hand beside a holding one; the dribble
       // hand while this body dribbles; either hand of the body on a loose ball's catch (onBall with nobody holding it)
       const may = held ? held !== a.hand : onBall && (dribble ? dribble === 'both' || `${a.side}Hand` === dribble : loose);
@@ -390,11 +405,18 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
         const gap = palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr.copyFrom(a.hand.getAbsolutePosition()), _bc, _w);
         want = handWeight(gap, reach);
       }
-      a.w += (want - a.w) * k; if (a.w < 1e-3) a.w = 0;
+      a.w += (want - a.w) * (want > a.w ? k : kOff); if (a.w < 1e-3) a.w = 0;
       debug.hands[i] = a.w;
-      if (a.w <= 0) continue;
+      // the hand's pull, as an OFFSET of the wrist from where the clip has it, moved at most HAND_STEP_M a frame: a ball that drops away
+      // fast (the protect dribble's short bounce) is let go of smoothly, never with the arm whipped after it
+      _wr.copyFrom(a.hand.getAbsolutePosition());
+      if (a.w > 0) { palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr, _bc, _w); _w.subtractInPlace(_wr).scaleInPlace(a.w); } else _w.set(0, 0, 0);
+      _t.copyFrom(_w).subtractInPlace(a.off); const stepL = _t.length(), stepMax = HAND_STEP_M * dt * 60;
+      if (stepL > stepMax) _t.scaleInPlace(stepMax / stepL);
+      a.off.addInPlace(_t);
+      if (a.off.lengthSquared() < 1e-8) { a.off.set(0, 0, 0); continue; }
       save(a.shoulder); save(a.elbow); save(a.hand);
-      palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr.copyFrom(a.hand.getAbsolutePosition()), _bc, _w);
+      _w.copyFrom(_wr).addInPlace(a.off);
       // the elbow's own side (off the shoulder–wrist line) is its pole: the arm keeps its shape, only reaches
       const s = a.shoulder.getAbsolutePosition(), e = a.elbow.getAbsolutePosition(), h = a.hand.getAbsolutePosition();
       const ax = h.x - s.x, ay = h.y - s.y, az = h.z - s.z; const L2 = ax * ax + ay * ay + az * az || 1;
@@ -402,7 +424,8 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       _t.set(e.x - s.x - ax * tt, e.y - s.y - ay * tt, e.z - s.z - az * tt);
       if (_t.lengthSquared() < 1e-6) _t.set(0, -1, 0); else _t.normalize();
       const chain = lq(a.shoulder).multiplyToRef(lq(a.elbow), _a).multiplyToRef(lq(a.hand), _q).clone();
-      solveChainInFrame(a.shoulder, a.elbow, a.hand, _w, _t, a.w);
+      const shaped = shapeReach(s, e, h, _w, _t);   // never a flip: the aim and the elbow's twist capped (HandIK)
+      solveChainInFrame(a.shoulder, a.elbow, a.hand, shaped.target, shaped.pole, 1);
       a.hand.rotationQuaternion = Quaternion.InverseToRef(lq(a.shoulder).multiplyToRef(lq(a.elbow), _b), _b).multiply(chain);   // the hand keeps its turn
       a.hand.computeWorldMatrix(true);
     }
@@ -411,7 +434,6 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const qDeg = (a: Quaternion, b: Quaternion): number => 2 * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w))) * 180 / Math.PI;
   const applyBlend = (dt: number): void => {
     // the ball hangs from its holder's hand: no bone above it is eased (the drawn ball never moves)
-    ballAncestors.clear(); for (let p = o.ball?.parent as TransformNode | null, i = 0; p && i < 40; p = p.parent as TransformNode | null, i++) ballAncestors.add(p);
     const ease = feel('anim.polishBlendDegS', SNAP_EASE_DEG_S); let eased = 0;
     for (let k = 0; k < snapBones.length; k++) {
       const n = snapBones[k], m = snapMem[k]; const q = lq(n);
@@ -473,13 +495,15 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     if (root.isDisposed()) return;
     const sw = polishSwitches(phone());
     gazeOn = false;
-    if (!sw.foot && !sw.look && !sw.hand && !sw.blend) { lookYaw = lookPitch = lookYawV = lookPitchV = 0; rootSeen = rootSeen2 = false; for (const l of legs) { l.s = lockIdle(); l.seen = false; } for (const a of arms) a.w = 0; resetBlend(); return; }
+    if (!sw.foot && !sw.look && !sw.hand && !sw.blend) { lookYaw = lookPitch = lookYawV = lookPitchV = 0; rootSeen = rootSeen2 = false; for (const l of legs) { l.s = lockIdle(); l.seen = false; } for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); } resetBlend(); return; }
     const dt = animDt(scene.getEngine().getDeltaTime() / 1000, scene.animationTimeScale);
     if (!(dt > 0)) return;   // a frame with no time in it (a hit-stop): the layers' pose stands
     const t0 = polishClock();
+    // what the ball hangs from this frame (its parent chain, as the game left it): nothing in it is ever written
+    ballAncestors.clear(); for (let p = o.ball?.parent as TransformNode | null, i = 0; p && i < 40; p = p.parent as TransformNode | null, i++) ballAncestors.add(p);
     if (sw.blend) applyBlend(dt); else resetBlend();
     if (sw.foot) applyFeet(dt); else { rootSeen = rootSeen2 = false; for (const l of legs) l.s = lockIdle(); }
-    if (sw.hand) applyHands(dt); else for (const a of arms) a.w = 0;
+    if (sw.hand) applyHands(dt); else for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); }
     if (sw.look) applyLook(dt, !phone()); else { lookYaw = lookPitch = lookYawV = lookPitchV = 0; }
     debug.ms += polishClock() - t0;
   });
