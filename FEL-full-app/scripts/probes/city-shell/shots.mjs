@@ -9,7 +9,8 @@
 //
 // A view is a mode, an arrival query and a camera: `player` keeps the game's own follow camera; `top` freezes the loop and draws
 // the frame from a camera high over the given point looking straight down (the overview map shot); `eye` from a given point
-// looking at another (a street-level still). The seed is fixed (Math.random), so two builds shoot the same moment.
+// looking at another (a street-level still). A top view comes out mirrored east-west (a left-handed engine looking straight
+// down with north up); compose it flipped (PIL ImageOps.mirror) so the sea is on the left. The seed is fixed (Math.random), so two builds shoot the same moment.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -33,6 +34,9 @@ const VIEWS = {
   'venice-gate': { mode: 'venice_hub', q: '', cam: { kind: 'player' } },
   'venice-run': { mode: 'venice_hub', q: 'spot=court.run', cam: { kind: 'player' } },
   // the city
+  // from the east edge of Venice's park, looking east up the seam street: today's empty sand, then the city round it
+  'venice-east': { mode: 'venice_hub', q: '', cam: { kind: 'eye', from: [40, 7, -20], to: [420, 18, -40], fov: 1.0 } },
+  'city-east': { mode: 'city', q: 'at=venice', cam: { kind: 'eye', from: [40, 7, -20], to: [420, 18, -40], fov: 1.0 } },
   'city-top': { mode: 'city', q: '', cam: { kind: 'top', at: [512, 96], h: 1350, fov: 1.15 } },
   'city-venice-top': { mode: 'city', q: 'at=venice', cam: { kind: 'top', at: [0, 0], h: 520, fov: 1.15 } },
   'city-gate': { mode: 'city', q: 'at=venice', cam: { kind: 'player' } },
@@ -95,11 +99,18 @@ for (const view of viewArg.split(',')) for (const prof of profArg.split(',')) {
         const old = s.activeCamera;
         const C = old.constructor;   // the director's camera class (a UniversalCamera / FreeCamera): same API, no import needed
         const c = new C('cs_probe_cam', old.position.clone(), s);
-        if (cam.kind === 'top') { c.position.set(cam.at[0], cam.h, cam.at[1] + 0.01); c.setTarget(old.position.constructor ? new old.position.constructor(cam.at[0], 0, cam.at[1]) : old.getTarget()); }
+        const V3 = old.position.constructor;
+        if (cam.kind === 'top') { c.position.set(cam.at[0], cam.h, cam.at[1] + 0.01); c.setTarget(new V3(cam.at[0], 0, cam.at[1])); }
+        if (cam.kind === 'eye') { c.position.set(cam.from[0], cam.from[1], cam.from[2]); c.setTarget(new V3(cam.to[0], cam.to[1], cam.to[2])); }
         c.fov = cam.fov ?? 0.9; c.minZ = 1; c.maxZ = 6000;
         s.activeCamera = c;
         // the far plane clips beyond the harness's dome; widen every fog for the overview (a map, not a mood)
-        s.fogMode = 0;
+        if (cam.kind === 'top') {
+          s.fogMode = 0;
+          for (const m of s.meshes) if (/^bk_/.test(m.name)) m.setEnabled(false);   // the sky dome rides the camera: off for a map
+        } else {
+          for (const m of s.meshes) if (/^bk_/.test(m.name)) { m.position.x = cam.from[0]; m.position.z = cam.from[2]; }   // the sky rides our camera
+        }
         let ready = false; for (let i = 0; i < 40 && !ready; i++) { s.render(); ready = s.isReady(true); }
         s.render();
         return { ready, draws: e._drawCalls?.current ?? null, active: s.getActiveMeshes().length, B: !!B };

@@ -29,7 +29,8 @@ import {
 import { standable, wrapCityWorld, type CityWorld } from '@/lib/adventure/city/cityWorld';
 import { mountCityView, type CityView } from '@/lib/adventure/city/cityView';
 import { arrivalFrom, CITY_SAVE_EVERY_S, isVeniceSpot, nearestStop, readSavedPos, writeSavedPos } from '@/lib/adventure/city/cityReturn';
-import { cityStreamOn, cityUi } from '@/lib/adventure/city/cityUi';
+import { cityPhoneParkQuiet, cityStreamOn, cityUi } from '@/lib/adventure/city/cityUi';
+import { v1Area } from '@/lib/adventure/venice/hubWorld';
 
 export const CITY_MODE_ID = 'city';
 
@@ -100,7 +101,12 @@ export const CITY_EXTENSION: HubExtension = {
   spawn: (world) => cityArrival(world as CityWorld),
   mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }) {
     const host = hub.host;
-    const view = mountCityView(ctx.scene, null, { tier: tierOf(ctx), streamOn: cityStreamOn() });
+    const tier = tierOf(ctx);
+    const view = mountCityView(ctx.scene, null, { tier, streamOn: cityStreamOn() });
+    // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
+    const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
+    const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;
+    if (quiet) view.setFar(!inPark(host.player.pos.x, host.player.pos.z));
     const M: CityMount = { view, walkups: new CityWalkups(), saveSec: 0, lastSaved: null, districtSec: 1 };
     cityUi.reset();
     view.stream(host.player.pos.x, host.player.pos.z);
@@ -137,6 +143,7 @@ export const CITY_EXTENSION: HubExtension = {
         if (ask) travel(ask);
         const p = host.player.pos;
         view.stream(p.x, p.z);
+        if (quiet) view.setFar(!inPark(p.x, p.z));
         const cam = ctx.scene.activeCamera?.position;
         view.frame(cam?.x ?? p.x, cam?.z ?? p.z);
         M.districtSec += dt;

@@ -121,8 +121,8 @@ export function pieceContent(k: number, r: number): PieceContent {
   const m: Massing = d.massing;
   switch (m) {
     case 'downtown': {
-      if (isSquarePiece(k, r)) {   // the square: stone paving to the streets' edge (lamps, no building)
-        out.ground.push({ minX: p.minX + ROAD_HALF, maxX: p.maxX - ROAD_HALF, minZ: p.minZ + ROAD_HALF, maxZ: p.maxZ - ROAD_HALF, color: '#CDBFA6', y: 0.03 });
+      if (isSquarePiece(k, r)) {   // the square: stone paving over the whole piece, its inner streets too (lamps, no building)
+        out.ground.push({ minX: p.minX, maxX: p.maxX, minZ: p.minZ, maxZ: p.maxZ, color: '#CDBFA6', y: 0.03 });
         break;
       }
       const towers = grid(id, lot, 2, 2, 8, d, R);

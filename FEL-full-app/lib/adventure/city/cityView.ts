@@ -48,7 +48,8 @@ class Geo {
       this.pos.push(p[i][0], p[i][1], p[i][2]); this.nrm.push(...n); this.col.push(r, g, b, 1);
       this.uv.push(...(uv ? uv[i] : [0, 0]));
     }
-    this.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    // Babylon's front face (left-handed, clockwise seen from the front): corners are given anticlockwise seen from the front
+    this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   ground(g: Patch): void {
     this.quad([[g.minX, g.y, g.minZ], [g.maxX, g.y, g.minZ], [g.maxX, g.y, g.maxZ], [g.minX, g.y, g.maxZ]], [0, 1, 0], g.color);
@@ -144,10 +145,10 @@ export function facadeGeometry(pieces: readonly PieceContent[]): Geo {
     if (!b.windows || b.open || b.h < 4) continue;
     const y0 = 0.4, y1 = b.h - 0.8, w = b.maxX - b.minX, d = b.maxZ - b.minZ;
     const uvs = (len: number): number[][] => [[0, y0 / FLOOR], [len / BAY, y0 / FLOOR], [len / BAY, y1 / FLOOR], [0, y1 / FLOOR]];
-    g.quad([[b.maxX, y0, b.minZ - o], [b.minX, y0, b.minZ - o], [b.minX, y1, b.minZ - o], [b.maxX, y1, b.minZ - o]], [0, 0, -1], b.wall, uvs(w));
-    g.quad([[b.maxX + o, y0, b.maxZ], [b.maxX + o, y0, b.minZ], [b.maxX + o, y1, b.minZ], [b.maxX + o, y1, b.maxZ]], [1, 0, 0], b.wall, uvs(d));
-    g.quad([[b.minX, y0, b.maxZ + o], [b.maxX, y0, b.maxZ + o], [b.maxX, y1, b.maxZ + o], [b.minX, y1, b.maxZ + o]], [0, 0, 1], b.wall, uvs(w));
-    g.quad([[b.minX - o, y0, b.minZ], [b.minX - o, y0, b.maxZ], [b.minX - o, y1, b.maxZ], [b.minX - o, y1, b.minZ]], [-1, 0, 0], b.wall, uvs(d));
+    g.quad([[b.minX, y0, b.minZ - o], [b.maxX, y0, b.minZ - o], [b.maxX, y1, b.minZ - o], [b.minX, y1, b.minZ - o]], [0, 0, -1], b.wall, uvs(w));
+    g.quad([[b.maxX + o, y0, b.minZ], [b.maxX + o, y0, b.maxZ], [b.maxX + o, y1, b.maxZ], [b.maxX + o, y1, b.minZ]], [1, 0, 0], b.wall, uvs(d));
+    g.quad([[b.maxX, y0, b.maxZ + o], [b.minX, y0, b.maxZ + o], [b.minX, y1, b.maxZ + o], [b.maxX, y1, b.maxZ + o]], [0, 0, 1], b.wall, uvs(w));
+    g.quad([[b.minX - o, y0, b.maxZ], [b.minX - o, y0, b.minZ], [b.minX - o, y1, b.minZ], [b.minX - o, y1, b.maxZ]], [-1, 0, 0], b.wall, uvs(d));
   }
   return g;
 }
@@ -181,7 +182,7 @@ function signAtlas(scene: Scene, texts: string[]): { tex: DynamicTexture; slot: 
     const cx = (i % SIGN.cols) * cw, cy = Math.floor(i / SIGN.cols) * ch;
     g.fillStyle = '#20232A'; g.fillRect(cx + 2, cy + 2, cw - 4, ch - 4);
     g.strokeStyle = '#F2C14E'; g.lineWidth = 3; g.strokeRect(cx + 5, cy + 5, cw - 10, ch - 10);
-    g.fillStyle = '#FFF4D6'; g.font = `bold ${Math.round(ch * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#FFFFFF'; g.font = `bold ${Math.round(ch * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(t.replace('[PLACEHOLDER] ', ''), cx + cw / 2, cy + ch / 2 + 1, cw - 24);
     // uv rect (v up from the bottom of the texture)
     slot.set(t, [cx / SIGN.texW, 1 - (cy + ch) / SIGN.texH, (cx + cw) / SIGN.texW, 1 - cy / SIGN.texH]);
@@ -243,13 +244,15 @@ function propMaster(scene: Scene, kind: 'lamp' | 'trunk', mat: StandardMaterial)
 
 // ── the view ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export interface CityViewStats { centre: string; full: number; lod: number; facades: number; lamps: number; trunks: number; signs: number; rebuilds: number }
+export interface CityViewStats { far?: boolean; centre: string; full: number; lod: number; facades: number; lamps: number; trunks: number; signs: number; rebuilds: number }
 export interface CityView {
   root: TransformNode;
   /** Where the player is: moves the rings (with hysteresis) and rebuilds the near meshes when they move. */
   stream(x: number, z: number): void;
   /** Once per frame: the sky rides the camera. */
   frame(camX: number, camZ: number): void;
+  /** Draw the far city and the landmarks (false: neither, e.g. a phone inside Venice's park, cityUi.CITY_PHONE_PARK_QUIET). */
+  setFar(on: boolean): void;
   stats(): CityViewStats;
   dispose(): void;
 }
@@ -289,7 +292,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
   const signs = citySigns();
   let atlas: ReturnType<typeof signAtlas> | null = null;
   const signMat = mat('city_sign_mat');
-  signMat.diffuseColor = Color3.Black(); signMat.disableLighting = true;
+  signMat.diffuseColor = Color3.Black(); signMat.disableLighting = true; signMat.emissiveColor = new Color3(0.12, 0.12, 0.12);
   let signMesh: Mesh | null = null;
 
   // the gate ring's and the map stone's walk-up rings: instances of Venice's gold ring (courtsView 'venice_ring'), no draw of their own
@@ -355,7 +358,8 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
       if (!sky.length) for (const n of ['bk_dome', 'bk_ring']) { const m = scene.getMeshByName(n); if (m instanceof Mesh) { m.scaling.setAll(CITY_SKY_SCALE); sky.push(m); } }
       for (const m of sky) { m.position.x = camX; m.position.z = camZ; }
     },
-    stats: () => ({ ...st }),
+    setFar(on) { if (far.isEnabled() !== on) { far.setEnabled(on); landmarks.setEnabled(on); } },
+    stats: () => ({ ...st, far: far.isEnabled() }),
     dispose() {
       for (const r of rings) r.dispose();
       facades?.dispose(); signMesh?.dispose(); far.dispose(); landmarks.dispose(); lamps.dispose(); trunks.dispose();

@@ -8,8 +8,9 @@
 //     so a walk round Venice's courts never pays for them (Venice's row is at its texture limit's edge).
 //   * THE DRAWS BY DESIGN. The far city is ONE mesh and the landmarks ONE; the near rings add at most four (the facades, the lamp
 //     posts, the tree trunks, the signs: each one merged mesh or one thin-instanced master). From Venice's courts no city piece is
-//     near on a phone, so the city adds exactly two meshes there: the measured `city` frame at Venice is held to the venice_hub row
-//     by the browser rig (scripts/probes/city-shell/perf.sh), this file holds the design that makes it possible.
+//     near on a phone, so the city adds exactly two meshes there — measured two draws over Venice's row, so a phone inside Venice's
+//     park draws neither (city.phoneParkQuiet): Venice inside the city is Venice's frame. The browser rig
+//     (scripts/probes/city-shell/perf.sh) measures it; this file holds the design that makes it so.
 //   * THE NEAR RINGS' SIZE. The facade quads at the busiest stop, phone and desktop, held to the computed figure + 5 %.
 // ITS OWN CONTROL: every piece near at once (city.streamOn 0) must come out OVER the facade cap. A guard that cannot see the
 // regression it was built for fails.
@@ -19,8 +20,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
-import { CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
-import { v1Spots } from '../lib/adventure/venice/hubWorld';
+import { CITY_PHONE_PARK_QUIET, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
+import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 
 let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
@@ -60,6 +61,12 @@ if (isMain) {
   // the draws by design: far + landmarks always, the near rings' four only where a city piece is near
   ok((src.match(/freeze\(farGeometry\(\)\.mesh\(/g) ?? []).length === 1 && (src.match(/freeze\(landmarkGeometry\(\)\.mesh\(/g) ?? []).length === 1, 'the far city is ONE mesh and the landmarks ONE');
   for (const s of v1Spots()) ok(nearPiecesAt(s.at[0], s.at[1], 'mobile') === 0, `at ${s.id} a phone has no city piece near (the city adds its far mesh and landmarks only)`);
+  // measured 2026-12-08 (perf.sh round 1): those two meshes put Venice's frame 2 draws over its venice_hub row (61 -> 63 upright,
+  // 66 -> 68 sideways); so a phone inside Venice's park draws neither (city.phoneParkQuiet), and every court is inside the park
+  const a = v1Area();
+  ok(CITY_PHONE_PARK_QUIET === 1, 'city.phoneParkQuiet ships at 1: a phone in Venice\'s park draws Venice\'s frame exactly');
+  for (const s of v1Spots()) ok(s.at[0] > a.minX && s.at[0] < a.maxX && s.at[1] > a.minZ && s.at[1] < a.maxZ, `${s.id} is inside the park (the quiet rule covers it)`);
+  ok(/if \(quiet\) view\.setFar\(!inPark\(p\.x, p\.z\)\);/.test(readFileSync(resolve(__dirname, '../lib/babylon/modes/CityMode.ts'), 'utf8')), 'the mode applies the quiet rule every frame');
   const worst = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
   for (const t of ['mobile', 'desktop'] as const) for (const s of CITY_STOPS) worst[t] = Math.max(worst[t], facadeQuadsAt(s.at[0], s.at[1], t));
   console.log(`  the busiest stop's facades: ${worst.mobile} quads on a phone, ${worst.desktop} on desktop`);
