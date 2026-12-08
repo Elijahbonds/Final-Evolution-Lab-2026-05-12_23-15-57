@@ -3303,6 +3303,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'touch.flickEqualSlices', label: 'Phone dribble flicks: eight equal 45° slices (1) / the old slices, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
     hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
+  },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
+  {
+    id: 'perf.threePointPhoneFxCap', label: '3-Point on a phone: the net splash is the only particle effect, the rest said with light (1) / the hot-hand trail, money sparks and rim flame as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
+    hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
   },
   // lane/anim-polish (owner 2026-12-07, "Animation polish": feet planted, head and eyes on the ball, hands on the ball, smoother blends).
   // Drawn only (anim/animPolish.ts puts every bone back after the draw): no speed, timer, hitbox or ball moves. Each switch's 0 = before.

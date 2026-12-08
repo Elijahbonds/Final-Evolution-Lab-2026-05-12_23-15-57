@@ -18,7 +18,7 @@ import { EffectsKit } from '../visual/EffectsKit';
 import { ShockRing } from '../visual/ShockRing';
 import { unlitDiffuse } from '../visual/unlit';
 import { motionPolicy } from '../../a11y/reducedMotion';
-import { MAKE_LOOK, easeToward, fireLevel, flameRate, type FireLevel, type MakeTier } from './hoopsLook';
+import { MAKE_LOOK, PHONE_FLAME_CROWN, easeToward, fireLevel, flameRate, phoneCrown, type FireLevel, type MakeTier } from './hoopsLook';
 
 /** The iron's radius (m) — HoopJuice's torus is 0.9 across. */
 export const RIM_R = 0.45;
@@ -38,11 +38,11 @@ export interface RimFxHandle {
 }
 
 /** A teardrop of light, painted once: a hot core and a soft red edge, tall on the y axis. Null on a runtime with no canvas. */
-function flameTexture(scene: Scene): Texture | null {
-  const existing = scene.getTextureByName('hoops_flame');
+function flameTexture(scene: Scene, name = 'hoops_flame'): Texture | null {
+  const existing = scene.getTextureByName(name);
   if (existing) return existing as Texture;
   try {
-    const tex = new DynamicTexture('hoops_flame', { width: 64, height: 64 }, scene, false);
+    const tex = new DynamicTexture(name, { width: 64, height: 64 }, scene, false);
     const g = tex.getContext() as unknown as CanvasRenderingContext2D;
     g.clearRect(0, 0, 64, 64);
     const rg = g.createRadialGradient(32, 40, 2, 32, 38, 28);
@@ -54,7 +54,14 @@ function flameTexture(scene: Scene): Texture | null {
   } catch { return null; }
 }
 
-export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined): RimFxHandle {
+/** FX-PHONE (lane/fx-phone, 2026-12-05): `particleFree` — a phone held to the net splash alone (3-Point, `perf.threePointPhoneFxCap`).
+ *  No sparks on a make and no flame system at all; the ring of light still leaves the iron, the net still glows, and the fire burns as
+ *  a crown of flame on the iron (one additive sleeve, hoopsLook.PHONE_FLAME_CROWN). Absent or false: exactly as before (the Dunk and the
+ *  Dunk Duel never pass it). */
+export interface RimFxOptions { particleFree?: boolean }
+
+export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined, opts: RimFxOptions = {}): RimFxHandle {
+  const bare = opts.particleFree === true;
   const ring = new ShockRing(scene);
   const owned: { dispose(): void }[] = [];
 
@@ -68,7 +75,7 @@ export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined)
 
   // the flame: additive, rising off a circle at the iron
   let flames: ParticleSystem | null = null;
-  try {
+  if (!bare) try {
     const ps = new ParticleSystem('hoops_flame', FLAME_CAP, scene);
     const tex = flameTexture(scene);
     if (tex) { ps.particleTexture = tex; owned.push(tex); }   // (cached by name on the scene; taken down with the flames)
@@ -85,6 +92,23 @@ export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined)
     ps.start();
     flames = ps; owned.push(ps);
   } catch { flames = null; }   // a runtime with no particle support: the net glow and the ring still play
+
+  // FX-PHONE: the crown of flame (particle-free only) — an open sleeve on the iron, the flame teardrop painted round it, additive
+  let crown: Mesh | null = null;
+  if (bare) {
+    const H = PHONE_FLAME_CROWN.heightM[2];
+    const cm = new StandardMaterial('hoops_flamecrown_m', scene);
+    cm.disableLighting = true; cm.diffuseColor = unlitDiffuse(); cm.specularColor = Color3.Black(); cm.emissiveColor = new Color3(1.4, 0.7, 0.2);   // the flame particles' orange, pushed past 1 so the core burns near white; the teardrop gives the shape only
+    cm.alphaMode = Engine.ALPHA_ADD; cm.disableDepthWrite = true; cm.backFaceCulling = false; cm.alpha = 0;
+    const ct = flameTexture(scene, 'hoops_flamecrown');
+    if (ct) { ct.uScale = PHONE_FLAME_CROWN.tongues; ct.wrapU = Texture.WRAP_ADDRESSMODE; ct.wrapV = Texture.CLAMP_ADDRESSMODE;   // (a DynamicTexture clamps by default: one tongue, not nine)
+      cm.opacityTexture = ct; owned.push(ct); }   // (as an emissive texture its near-white core is added over the colour: pale tongues)
+    else cm.emissiveColor = new Color3(1, 0.5, 0.15);
+    const c = MeshBuilder.CreateCylinder('hoops_flamecrown', { height: H, diameterBottom: RIM_R * 2, diameterTop: RIM_R * 1.6, tessellation: 24, cap: Mesh.NO_CAP }, scene);
+    c.setPivotPoint(new Vector3(0, -H / 2, 0));   // it grows up off the iron
+    c.position.set(rim.x, rim.y + H / 2, rim.z); c.material = cm; c.isPickable = false; c.receiveShadows = false; c.setEnabled(false);
+    crown = c; owned.push(c, cm);
+  }
 
   let level: FireLevel = 0;
   let glow = 0, flare = 0, flareSec = 0.4, clock = 0;
@@ -105,7 +129,7 @@ export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined)
         if (look.echo) echoes.push({ at: clock + 0.14, look });
         flare = look.netGlow; flareSec = look.netSec;
       }
-      if (look.sparks > 0) EffectsKit.burst(scene, new Vector3(rim.x, rim.y + 0.05, rim.z), 'sparks', look.sparks, look.sparkHex ?? undefined);
+      if (look.sparks > 0 && !bare) EffectsKit.burst(scene, new Vector3(rim.x, rim.y + 0.05, rim.z), 'sparks', look.sparks, look.sparkHex ?? undefined);
     },
     streak(n, fireAt) {
       if (gone) return;
@@ -131,6 +155,17 @@ export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined)
       const on = glow > 0.01;
       if (sock.isEnabled() !== on) sock.setEnabled(on);
       glowMat.emissiveColor.set(1, level === 2 ? 0.5 : 0.7, level === 2 ? 0.14 : 0.3);   // on fire the sock goes orange; a make's flare stays gold
+      if (crown) {   // FX-PHONE: the crown follows the fire level, flickering (still under reduced motion)
+        const moving = motionPolicy().flash;
+        const k = phoneCrown(level, moving, clock), full = PHONE_FLAME_CROWN.heightM[2];
+        const lit = k.height > 0 && k.alpha > 0;
+        if (crown.isEnabled() !== lit) crown.setEnabled(lit);
+        if (lit) {
+          crown.scaling.y = k.height / full;
+          (crown.material as StandardMaterial).alpha = k.alpha;
+          if (moving) crown.rotation.y = (crown.rotation.y + PHONE_FLAME_CROWN.spin * dt) % (Math.PI * 2);
+        }
+      }
     },
     dispose() {
       if (gone) return; gone = true;

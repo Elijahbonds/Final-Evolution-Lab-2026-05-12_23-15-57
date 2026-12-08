@@ -160,6 +160,26 @@ function batchRackBalls(scene: Scene): void {
 // `perf.threePointSetBatch`: 1 = on (the phone tier, as perf.thinLodProps); 0 = as before.
 export const THREE_POINT_SET_BATCH = 1;
 const setBatchOn = (): boolean => feel('perf.threePointSetBatch', THREE_POINT_SET_BATCH) >= 0.5;
+// ── FX-PHONE (lane/fx-phone, 2026-12-05; owner card 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and
+// money-ball effects on phones"). Lane budgets measured a phone's live particles at a make: 18 (the net splash), 41 on a hot hand (+ the
+// ball trail 23), 93 on the money ball (+ the mode's sparks 20 + the rim's money sparks 32), and the rim's flame on fire adds up to 25.
+// On a PHONE with this on, the net splash (the owner's signature, 18) is the only particle effect 3-Point fires; what the others said is
+// said with light and meshes, which cost no particle: the hot hand's ball flies glowing (its leather's emissive) inside a wide
+// flame-orange halo where its trail was (BallHalo, the money ball's own glow in another colour); the money ball keeps its gold, its gold
+// halo, its gold flash and its ring of light without the sparks; and a rim on fire burns in a crown of flame on the iron (RimFx
+// particleFree: one additive sleeve, hoopsLook.PHONE_FLAME_CROWN) instead of a ring of flame particles. Desktop and TV: nothing read,
+// nothing built, the same frame.
+// `perf.threePointPhoneFxCap`: 1 = held to the splash on a phone; 0 = today's phone look.
+export const THREE_POINT_PHONE_FX_CAP = 1;
+/** The hot hand's halo on a phone (the trail's place): the burst sparks' orange (EffectsKit), apart from the money ball's gold, and a
+ *  third wider than the money ball's (0.95 m). Look numbers. */
+export const HOT_HALO_HEX = '#ff8f3d';
+export const HOT_HALO_SIZE = 1.3;
+/** …and the hot hand's ball itself glows (its leather's emissive, the money ball's 0.35 of gold the model): this orange × HOT_GLOW_K. Look numbers. */
+export const HOT_GLOW_HEX = '#ff7a1a';
+export const HOT_GLOW_K = 0.6;
+let phoneFx = false;   // set at load: a phone, with the cap on
+let hotHalos: BallHalosHandle | null = null;   // FX-PHONE: built on a phone with the cap on only
 /** The set batches' tags (the probes' A/B holds them off: scene.__felSetBatch3pt). */
 export const TP_SET_TAGS = ['tp_set_lamps', 'tp_set_boats'] as const;
 /** The lamps' parts (the venue spec's lamp: NexusWebScene 'lamp') and the boats' parts (the venice kit's sail_billboard_*). */
@@ -454,6 +474,7 @@ const PICK_SEC = 0.24;   // the ball's trail: lit for the flight of a hot hand, 
  *  between hot-hand shots); a level that lights it starts it again. */
 function setTrail(level: TrailLevel, hex?: string): void {
   if (!trail || level === trailLevel) return;
+  if (phoneFx && level !== 'off') return;   // FX-PHONE: a phone held to the splash never lights it (the hot halo says it: launch)
   trailLevel = level;
   if (level === 'off') { trail.stop(); return; }
   applyTrail(trail, level, hex);
@@ -476,6 +497,21 @@ function moneyMatFor(base: Material): Material {
   }
   return m;
 }
+/** FX-PHONE: one glowing clone per shared skin material for the hot hand's flight on a capped phone. Made when the skin lands (skinBall),
+ *  as the money clone is: later the leather may carry the set batches' material plugin (thinLodBatch, the rack balls), and a clone of it
+ *  then throws — measured: the first hot flight stopped the run. A clone that cannot be made leaves the leather (the halo still says it). */
+const hotMats = new Map<Material, Material>();
+function hotMatFor(base: Material): Material {
+  let m = hotMats.get(base);
+  if (!m) {
+    let c: (Material & { emissiveColor?: Color3 }) | null = null;
+    try { c = cloneForTint(base as Material & { albedoColor?: Color3; diffuseColor?: Color3 }, `${base.name}_hot`) as (Material & { emissiveColor?: Color3 }) | null; } catch { c = null; }
+    if (!c) { hotMats.set(base, base); return base; }
+    if (c.emissiveColor) c.emissiveColor.copyFrom(Color3.FromHexString(HOT_GLOW_HEX).scale(HOT_GLOW_K));
+    m = c; hotMats.set(base, m);
+  }
+  return m;
+}
 /** Dress a ball sphere in the Meshy leather; `money` paints it gold. Resolves with the skin meshes (empty if the skin did not land). */
 async function skinBall(sphere: Mesh, money: boolean): Promise<{ mesh: AbstractMesh; base: Material; money: Material }[]> {
   const ok = await dressMeshyBall(sphere, 'basketball');
@@ -484,6 +520,7 @@ async function skinBall(sphere: Mesh, money: boolean): Promise<{ mesh: AbstractM
   for (const mesh of sphere.getChildMeshes()) {
     if (!mesh.material) continue;
     const pair = { mesh, base: mesh.material, money: moneyMatFor(mesh.material) };
+    if (phoneFx) hotMatFor(mesh.material);   // FX-PHONE: the hot glow's clone, made now (see hotMatFor)
     if (money) mesh.material = pair.money;
     out.push(pair);
   }
@@ -1092,7 +1129,7 @@ function contactMake(ctx: ModeContext, f: Flight): void {
   // THE NET ANSWERS (suite pass, 2026-09-16): 1v1, 3v3 and the dunk contest burst the net on a make; the shootout —
   // the mode that is nothing but makes — did not. Sparks on the money ball and the perfect release.
   EffectsKit.burst(ctx.scene, RIM, 'net');
-  if (big) { EffectsKit.burst(ctx.scene, RIM, 'sparks'); if (trail?.emitter === f.mesh) setTrail('flash', '#ffffff'); }
+  if (big) { if (!phoneFx) EffectsKit.burst(ctx.scene, RIM, 'sparks'); if (trail?.emitter === f.mesh) setTrail('flash', '#ffffff'); }   // FX-PHONE: no sparks on a capped phone
   console.info(`[3PT-JUICE] make${f.perfect ? ' perfect' : ''}${f.money ? ' money' : ''}`);
 }
 /** The miss's landing beat: a light metallic clank with a small feel hit — never the make's answer, never HoopJuice. */
@@ -1190,8 +1227,10 @@ function launchFlight(): void {
   f.made = pendingMade; f.perfect = pendingPerfect; f.money = landing.money; f.err = shotErr;
   f.call = micLanding; micLanding = null;
   f.endsRun = lastBallOfRun(); f.hot = S.streak >= FIRE_STREAK;
-  for (const p of f.skin) p.mesh.material = f.money ? p.money : p.base;
+  const glowHot = phoneFx && f.hot && !f.money;   // FX-PHONE: a capped phone's hot hand flies glowing, where its trail was
+  for (const p of f.skin) p.mesh.material = f.money ? p.money : glowHot ? hotMatFor(p.base) : p.base;
   f.mesh.position.copyFrom(from); f.mesh.rotationQuaternion = null; f.mesh.setEnabled(true); halos?.set(f.mesh, f.money);   // (the glow rides the flight of a money ball)
+  hotHalos?.set(f.mesh, f.hot && !f.money);   // FX-PHONE: a capped phone's hot hand flies in a flame-orange glow where its trail was
   f.arc.start(from, RIM, f.made, 'jumper', 0, null, pendingPlay); pendingPlay = null;
   trailOn(f.mesh);
   nextUpIn = f.endsRun ? -1 : NEXT_UP_SEC;
@@ -1203,6 +1242,7 @@ function finishFlight(ctx: ModeContext | null, f: Flight): void {
   const ends = f.endsRun && !f.quiet;
   f.state = 'idle'; f.call = null; f.arc.active = false; f.sim.active = false;
   f.mesh.setEnabled(false);
+  hotHalos?.set(f.mesh, false);   // FX-PHONE
   if (trail?.emitter === f.mesh) setTrail('off');
   if (ends && ctx) advanceBall(ctx);   // the run's last ball has landed: the board (or, after practice, qualifying)
 }
@@ -1573,6 +1613,8 @@ export const ThreePointMode: ModeDefinition = {
     })();
 
     halos?.dispose(); halos = mountBallHalos(ctx.scene);   // vis-hoops-dunk (before the ball: dressBall lights it)
+    phoneFx = (ctx.scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && feel('perf.threePointPhoneFxCap', THREE_POINT_PHONE_FX_CAP) >= 0.5;   // FX-PHONE
+    hotHalos?.dispose(); hotHalos = phoneFx ? mountBallHalos(ctx.scene, HOT_HALO_HEX, HOT_HALO_SIZE) : null;
     (ctx.scene.metadata ??= {}).felHoops = { probe: () => ({ phase: S.phase, t: shotMeter.t, green: shotMeter.greenCenter01, half: shotMeter.greenHalfWidth01, active: shotMeter.active, streak: S.streak, ballIdx: S.ballIdx, money: isMoneyBall(S.ballIdx), fire: rimFx?.fire ?? 0, clock: S.clock }) };   // for the rig's probes (read only)
     ball = MeshBuilder.CreateSphere('tp_ball', { diameter: 0.24, segments: 16 }, ctx.scene);
     ballMat = new StandardMaterial('tp_ballMat', ctx.scene);
@@ -1682,7 +1724,7 @@ export const ThreePointMode: ModeDefinition = {
     dressing?.dispose(); dressing = mountShootoutDressing(ctx.scene, rackMeshes.filter((m) => /^rack_\d+$/.test(m.name)).map((m) => m.position.clone()), RIM, dressState());   // vis-hoops-dunk (display only)
     meter3d?.dispose(); meter3d = mountShotMeter3D(ctx.scene);
     hoopJuice?.dispose(); hoopJuice = new HoopJuice(ctx.scene, RIM);   // A+ P0: once per load, at the rim the arc lands on
-    rimFx?.dispose(); rimFx = mountRimFx(ctx.scene, RIM, (ctx.scene.metadata as { felTier?: string } | null)?.felTier);   // vis-hoops-dunk
+    rimFx?.dispose(); rimFx = mountRimFx(ctx.scene, RIM, (ctx.scene.metadata as { felTier?: string } | null)?.felTier, { particleFree: phoneFx });   // vis-hoops-dunk; FX-PHONE: no rim particles on a capped phone
     stands?.dispose(); stands = mountModeCrowd(ctx, 'threepoint');   // w3-crowds: a bleacher on the far sand; it hears the makes (ctx.momentum)
     if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopJuiceUsed?: unknown } }).__FEL_DEV__; if (dev) dev.hoopJuiceUsed = hoopJuice.used; }
 
@@ -1915,6 +1957,7 @@ export const ThreePointMode: ModeDefinition = {
     rimFx?.dispose(); rimFx = null;   // vis-hoops-dunk
     stands?.dispose(); stands = null;   // w3-crowds
     halos?.dispose(); halos = null;
+    hotHalos?.dispose(); hotHalos = null; phoneFx = false;   // FX-PHONE
     dressing?.dispose(); dressing = null;
     meter3d?.dispose(); meter3d = null;
     posture?.dispose(); posture = null;        // BIOMECH-HOOPS-WAVE1
@@ -1928,6 +1971,7 @@ export const ThreePointMode: ModeDefinition = {
     ball?.dispose(); ball = null;
     ballMat?.dispose(); ballMat = null;
     ballSkin = []; for (const m of moneyMats.values()) m.dispose(); moneyMats.clear();
+    for (const [b, m] of hotMats) if (m !== b) m.dispose(); hotMats.clear();   // FX-PHONE (a leather kept in a clone's place is not ours)
     pick = null;
     for (const m of rackMeshes) m.dispose();
     rackMeshes = []; rackBalls = []; rackHome = [];
