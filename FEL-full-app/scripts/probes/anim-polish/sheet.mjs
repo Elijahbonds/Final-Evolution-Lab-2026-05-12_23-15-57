@@ -12,7 +12,7 @@ const HALF = { stop: 110, cut: 110, crossover: 95, jumper: 110, layup: 140, defe
 const ff = (args) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...args]);
 for (const [name, fb] of Object.entries(MB)) {
   const fa = MA[name]; if (!fa) continue;
-  const n = Math.min(fb.length, fa.length); const half = HALF[name] ?? 110;
+  const n = Math.min(fb.length, fa.length); const half = Math.min(HALF[name] ?? 110, Math.floor(Math.min(fb[0].w, fb[0].h, fa[0].w, fa[0].h) / 2));   // (owner-picks-1208: never a crop taller than the frame — the layup's 280 on a 270-px rig view)
   const tmp = fs.mkdtempSync(path.join(out, `.${name}-`));
   for (let i = 0; i < n; i++) {
     const crop = (m) => { const [x, y] = m.at[0]; const cx = Math.round(Math.max(half, Math.min(m.w - half, x))), cy = Math.round(Math.max(half, Math.min(m.h - half, y - half * 0.35))); return `crop=${2 * half}:${2 * half}:${cx - half}:${cy - half},scale=${CELL}:${CELL}`; };

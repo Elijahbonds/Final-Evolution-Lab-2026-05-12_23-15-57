@@ -1616,3 +1616,31 @@ Defaults taken (reversible, flagged):
   to be there on a phone (dress.ts, stonerise.ts) and are named in the knob's text.
 - The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
   `/profile/edit#card`, now. A link fix, no copy change.
+
+## owner 2026-12-08 (card v29, 12:48 UTC): six picks applied (lane/owner-picks-1208)
+
+Relayed by the coordinator; carried out on `lane/owner-picks-1208`. Numbers, runs and pictures in `docs/FEEL-PANEL.md` "owner-picks-1208".
+Owner-approved changes to tuned numbers, recorded here from → to:
+
+1. **a-sprint, "Fix it (faster stride, I'll feel-test)"**: new knob `anim.sprintStrideMps`, the dribbling sprint's stride reference
+   **4.57 → 3.7 m/s** (0 or 4.57 = as before). Movement speed not changed (6.31 m/s in both runs). 1v1 sprint stance-foot slide
+   179.6 → 128.6 cm/s (−28 %); foot bench at 6.4 m/s 246 → 0.1 cm/s. **Bounce period at full sprint 0.50 → 0.50 s** (measured 0.517 both):
+   the 2 Hz bounce cap (`STRIDE_LOCK_HZ_MAX`, not changed) binds, so at full speed the ball bounces about 4 times in 5 strides instead of
+   once a stride; at 5 m/s the bounce goes 0.61 → 0.50 s.
+2. **a-layup, "Widen to ~26 cm"**: `anim.polishHandReachM` **0.2 → 0.26 m**. The measured layup's guide hand now reaches the ball (min
+   21.2 → 0.3 cm). **Finding:** other finishes hold the guide hand 26–64 cm off, out of a 26 cm reach — nothing changes there. No new snap
+   on the dribble, the set, the layup or the crossover; the catch is not on the 1v1 rig.
+3. **e-sharpen, "Turn on (0.15) and raise Venice by 1"**: `render.phoneSharpen` **0 → 0.15**; `mobileBudget.json` `venice_hub` drawCalls
+   budget **66 → 67** (re-measured 62 upright, 67 sideways). Other rows re-measured in FEEL-PANEL.
+4. **e-retina, "Turn on (3.7)"**: `render.highBackingMpx` **0 → 3.7**. High tier only; phones and the desktop tier unchanged; a TV
+   browser (controller-link's `TV_UA`) now keeps 2.1 M even on Graphics: Quality.
+5. **e-texlimit, "Lower to ~60 MB"**: `adventure-story` textureMb budget **120 → 48** (measured 100 → 36, adv-phone's sweep).
+   `assumption:` 48, not 60: the table's guard allows at most measured × 1.2 + 4 = 48 for 36; 60 fails it. The owner may want the rule
+   bent for this row.
+6. **e-ktx2, "Install it (already approved)"**: the kit bodies' full-size KTX2 phone files built (`lod-build.mts --phone-ktx2`), behind
+   new knob `art.phoneKtx2`, **shipped 0**. Real GPU memory on the 1v1 phone row 132 → 126 MB, but the rows count maps as uncompressed:
+   132 → 161 against the row's 156. **Waiting on the owner:** count compressed maps at their real rate in the phone rows, then turn it on.
+
+Defaults taken (reversible, flagged): the sprint reference 3.7 (the bench's best of the sweep); the TV guard on the high backing budget;
+the story budget 48; `art.phoneKtx2` off; both scripted-run evidence pairs are the rig's same seed, not always the same start pose (the
+rig's known start noise: parity.mjs).
