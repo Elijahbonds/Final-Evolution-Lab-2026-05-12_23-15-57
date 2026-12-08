@@ -98,10 +98,11 @@ export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined,
   if (bare) {
     const H = PHONE_FLAME_CROWN.heightM[2];
     const cm = new StandardMaterial('hoops_flamecrown_m', scene);
-    cm.disableLighting = true; cm.diffuseColor = unlitDiffuse(); cm.specularColor = Color3.Black(); cm.emissiveColor = new Color3(1, 1, 1);
+    cm.disableLighting = true; cm.diffuseColor = unlitDiffuse(); cm.specularColor = Color3.Black(); cm.emissiveColor = new Color3(1.4, 0.7, 0.2);   // the flame particles' orange, pushed past 1 so the core burns near white; the teardrop gives the shape only
     cm.alphaMode = Engine.ALPHA_ADD; cm.disableDepthWrite = true; cm.backFaceCulling = false; cm.alpha = 0;
     const ct = flameTexture(scene, 'hoops_flamecrown');
-    if (ct) { ct.uScale = PHONE_FLAME_CROWN.tongues; ct.wrapV = Texture.CLAMP_ADDRESSMODE; cm.emissiveTexture = ct; cm.opacityTexture = ct; owned.push(ct); }
+    if (ct) { ct.uScale = PHONE_FLAME_CROWN.tongues; ct.wrapU = Texture.WRAP_ADDRESSMODE; ct.wrapV = Texture.CLAMP_ADDRESSMODE;   // (a DynamicTexture clamps by default: one tongue, not nine)
+      cm.opacityTexture = ct; owned.push(ct); }   // (as an emissive texture its near-white core is added over the colour: pale tongues)
     else cm.emissiveColor = new Color3(1, 0.5, 0.15);
     const c = MeshBuilder.CreateCylinder('hoops_flamecrown', { height: H, diameterBottom: RIM_R * 2, diameterTop: RIM_R * 1.6, tessellation: 24, cap: Mesh.NO_CAP }, scene);
     c.setPivotPoint(new Vector3(0, -H / 2, 0));   // it grows up off the iron
