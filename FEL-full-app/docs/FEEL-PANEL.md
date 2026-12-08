@@ -3329,6 +3329,83 @@ fitted the new eyes to it (they sat at the brows, wearing its material). **Known
 as the mouth's inside — the teeth read in some frames and not others (the lips' inner skin covers them at most angles); at the play
 camera the faces are a few pixels tall, so the change shows in close-ups and replays, not in the wide 1v1 view.
 
+## adv-phone, 2026-12-08 (lane/env-world1's finding: the story over its phone row on a whole-world sweep; owner: "Basketball smooth on phones", the standard for every mode; group "Perf · story phone")
+
+**The finding.** On a sweep that sees all of World 1 (8 s of play, then the party warped to seven spots), the story's phone row
+`adventure-story` (86 draws, 52 active meshes, 80 live particles) was already over before Stonerise's new look: 109 / 56 / 102–162. The
+row had been measured at one spot. This lane's rig (`scripts/probes/adv-phone/phone-rig.mts`, JOB=perf: w1-rig's page, profile, drive and
+spots, all seven) also says what the worst frame is made of: the draws split by the viewport they went into, the meshes drawn and the
+shadow casters by name, the live particles by system, and the shadow cache's re-bakes.
+
+**What the worst frames were** (the story as shipped, the merged release): the worst draw frame, the same 109 in every run upright and
+sideways, is a **shadow re-bake at the field** (the phone's cached shadow map redrawn when a monster settles after the warp): 72 draws
+of the picture + 32 into the shadow map + 5 post. In the picture, the **hub across the void** was 21 of the 72 (its props alone ten,
+one per model part, the 17 props of the hub's dressing; its trims, decor boxes and gate rings eight more), every frame you face north
+from World 1, 250–530 m away in the haze. In the shadow map, the stand-in bodies' parts, and the hub's rocks and oaks and World 1's
+birds, which their builders take out of a phone's map but the light rig had put back (it judges a mesh made after the play area is
+known one frame late). The particles were all speed streaks: their system holds 300 and a dropped frame emits a whole frame's worth.
+
+**Three new switches, appended, phones only (the mobile tier; desktop and TV never read them), each 0 = today:**
+- `perf.storyPhoneStreaks` **1, new** (`lib/babylon/adventure/world/storyPhonePerf.ts` `STORY_PHONE_STREAKS`, caps `STORY_PHONE_CAPS`):
+  the speed streaks' system holds 48 on a phone (was 300) and the grind sparks' 24 (was 140). The streaks are made for ~70 alive at
+  full speed (240 a second, 0.18–0.3 s), ~58 on average: a smooth frame barely touches the cap; a dropped frame no longer doubles the
+  streaks on screen when the phone is busiest. (`speedFx.ts`: an optional capacity on `SpeedLines` and `SparkEmitter`, defaults unchanged;
+  the kart, the plane, the free-run and the yard pass none.)
+- `perf.storyPhoneScene` **1, new** (`STORY_PHONE_SCENE`): the same picture in fewer draws. (1) The hub's 17 props fold into **one**
+  static mesh: every kit material is the same PBR recipe but its colour (measured on the GLBs), so each part's albedo goes into its
+  vertices and one white material draws them all; the fold's copy of the material has no sway (the hub keeps still, as before).
+  (2) The stand-in bodies (the partner creature, the flying monsters and wisps, the boss's weak points) join their parts of one
+  material into one mesh under the same pose: one draw in the picture and one in the shadow map instead of two or three. (3) What its
+  builders take out of a phone's shadow map (the dressing, the Stonerise art) is swept out again 3, 30 and 120 frames after the props
+  land, and the cache re-baked once: the hub's rocks and oaks and World 1's birds stop throwing their few small shadows, as
+  `dress.ts` and `stonerise.ts` meant.
+- `perf.storyPhoneFarHub` **250 m, new** (`STORY_PHONE_FAR_HUB`, 0 = never): past 250 m (on the ground, from the hub's floor; back 10 m
+  nearer) a phone stops drawing the hub's small dressing (its props, trims, decor boxes and gate rings). The hub's floor, rim and upper
+  level, its shape across the void, always draw. By the camera's layer (the thin-LOD batches' hidden layer), not by hiding: a hidden
+  caster re-bakes the cached shadow map each time it is shown (measured: the first try hid them and added a full re-bake on the warp
+  back into range), and layer 0 is taken back by bodyMerge (measured: the first hide undone).
+
+**What it costs: nothing measurable, and the picture.** The same frozen frame rendered with the three switches' work on, off, on again
+(JOB=shots, the hook `scene.metadata.felStoryPhonePerf`), the play camera, upright and sideways, at the causeway (530 m from the hub),
+the field (300 m) and the arena (140 m, the hub drawn): on vs off differ by 0.02–0.48 of 255 on average (0.004–0.62 % of pixels by more than 16), on vs on-again
+by 0.02–0.31 (0.015–0.55 %): the switches' difference is inside the frame's own noise (the partner's effects keep running in a frozen
+frame, as env-world1 found). Upright / sideways: causeway 0.017 / 0.066 (on-again 0.049 / 0.020), field 0.216 / 0.098 (0.309 / 0.060),
+arena 0.483 / 0.120 (0.258 / 0.052). The hook cannot undo two of the parts in a frame (the streak cap is a system's size; a joined body
+stays joined), and neither changes a frozen picture: the body join is held to the same triangles in the same place by
+`storyPhonePerf.test.ts`. Pictures: lane scratch `adv-phone/evidence/phone-<portrait|landscape>-<causeway|field|arena>-before-after.jpg`
+(left = the switches' work off, right = on, the same frame).
+
+**The row, measured** (the whole-world sweep; 390×844 upright and 844×390 sideways, DPR 3, touch, CPU 4×, `?perf=off`, the backing cut 4×
+after load, 3 runs each way, off = the three switches 0, the same bundle, the merged release):
+
+| Row metric (budget) | upright, off → on (3 runs) | sideways, off → on (3 runs) | worst of all, off → on |
+|---|---|---|---|
+| draws (86) | 109 / 109 / 109 → 77 / 77 / 78 | 109 / 109 / 109 → 81 / 77 / 77 | **109 → 81** |
+| active meshes (52) | 55 / 55 / 55 → 39 / 39 / 39 | 55 / 55 / 55 → 39 / 39 / 39 | **55 → 39** |
+| live particles (80) | 168 / 141 / 76 → 48 / 48 / 48 (all `speedLines`) | 135 / 94 / 72 → 48 / 48 / 48 | **168 → 48** |
+| texture MB (120) | 36 → 36 | 36 → 36 | 36 → 36 |
+| skinned bodies (8) | unchanged (no skeleton added or taken) | unchanged | unchanged |
+
+The worst frame on is still a shadow re-bake (a monster settling after a warp): 52–56 draws of the picture + 17–20 into the map + 5;
+the worst frame without a re-bake is 101 → 69.
+
+Medians a frame: draws 81–83 → 57, of them into the shadow map 13 → 5; active meshes 49–50 → 31. **Inside the row in every run, with no limit raised or
+lowered.** The row's `measured` drawCalls / activeMeshes / particles are written from the sweep; its notes (`profile`) name the sweep as the
+method from now on. Texture memory is untouched (36 MB on the sweep's formula against the row's recorded 100 and budget 120; not re-written,
+since lowering the budget is the owner's call: a finding).
+
+**Desktop unchanged.** Nothing in the lane runs on a desktop or a TV (the tier gate: the caps come back null and the scene measures are never
+mounted), so there is nothing to switch inside one frame there. Shown across loads instead (JOB=shots TIERS=desktop, three loads: knobs
+on, knobs 0, knobs on again, art.world1Life 0 in all three so the sway and the motes do not move between loads), the frozen frame at the
+causeway, the field and the arena: the scene's make-up is **identical** in all three loads at every spot (every mesh's name, state, layer,
+material and vertex count; the particle systems' sizes, `speedLines` 300 and `sparks_grind_player` 140; the 285–291 shadow casters:
+one hash), and the pixels differ only on the player's own body (its idle pose is wherever the clock left it: `desktop-arena-diff-mask.png`),
+on vs off 0.39–0.50 % of pixels against on vs on-again 0.20–0.43 %. Pictures: `adv-phone/evidence/desktop-<spot>-off-vs-on.jpg`.
+
+Not done (for the record): the hub's trims and decor boxes into one mesh by vertex colour (a StandardMaterial clamps the diffuse light
+before it multiplies the vertex colour, so it is not the same picture); World 1's six folded prop meshes into one (env-world1's sway
+differs by height per mesh); fewer monster shadows (they would show).
+
 ## game-shots, 2026-12-08 (owner 2026-12-07, closing the gap to a console basketball game: "Shots fit the moment. The game picks the right shot for the situation: floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up. How closely you're guarded really changes the odds. Moves chain into each other smoothly instead of snapping between clips."; group "Hoops · shots")
 
 Three parts, 1v1 first; the 3v3 has its own two switches, wired and **shipped off** (not measured on the 3v3 rig in this pass). Every

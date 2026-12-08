@@ -3504,6 +3504,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
   },
+  // ── lane/adv-phone (2026-12-08; owner: "Basketball smooth on phones", the standard for every mode): the story inside its phone row ──
+  {
+    id: 'perf.storyPhoneStreaks', label: 'Story on a phone: speed streaks at most 48 alive and grind sparks 24 (1) / their own sizes, 300 and 140 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_STREAKS',
+    hint: 'Phones only. The speed streaks are made for about 70 alive at full speed, but their system held 300, so a frame the phone dropped emitted a whole frame of streaks at once while the last ones were still alive: up to 162 live particles against the story\'s phone row of 80. A smooth frame never reaches the cap, so the streaks at speed look the same; a dropped frame no longer doubles them. Desktop and TV unchanged. 0 = the systems\' own sizes, as before. Applies on the next load.',
+  },
+  {
+    id: 'perf.storyPhoneScene', label: 'Story on a phone: the same picture in fewer draws — the hub props one batch, the stand-in bodies one mesh each, the dressing kept out of the shadow map (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_SCENE',
+    hint: 'Phones only. (1) and (2) draw the same pixels. (1) From World 1 the hub across the void stays in view, and its 17 dressing props were ten draws (one per model part): they are one static batch, each part\'s colour carried in its vertices. (2) The stand-in bodies (the partner creature, the flying monsters and wisps, the boss\'s weak points) were a mesh per part of one material: each is one mesh now, one draw in the picture and one in the shadow map instead of two or three. (3) The dressing and the Stonerise art are built to throw no shadow on a phone, but the light rig judged a mesh made after the play area was known one frame late and put some back (the hub\'s rocks and oaks, World 1\'s birds): they are taken out again, so those few small shadows go, as their builders meant. Desktop and TV unchanged. 0 = as before. Applies on the next load.',
+  },
+  {
+    id: 'perf.storyPhoneFarHub', label: 'Story on a phone: past this far from the hub (m), its small dressing (props, trims, decor, gate rings) is not drawn; 0 = always drawn', def: 250, min: 0, max: 600, step: 10, unit: 'm', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_FAR_HUB',
+    hint: 'Phones only, with "Story on a phone: the same picture in fewer draws" on. From deep in World 1 the hub is a far island in the haze: its floor, rim and upper level stay, but its props, the trims along its edges, its two decor boxes and the three gate rings are a few pixels each there. Past this distance (on the ground, from the hub\'s floor) they are not drawn, and they come back 10 m nearer. Measured on the same frozen frame, on and off: see docs/FEEL-PANEL.md (adv-phone). 0 = always drawn, as before. Applies on the next load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
