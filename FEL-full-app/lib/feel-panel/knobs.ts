@@ -2481,6 +2481,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/zoneFinds.ts COAST_SEA_GLASS',
     hint: 'On: a small teal gem floats at twenty places across the beach, the town, the back land, the three islands and both wading lines. Walk over one to keep it. The count is saved with the creature log. Reload to apply.',
   },
+  {
+    id: 'coast.playedProof', label: 'Coast zone: a game counts as played only from its end screen (1) / any arrival at the spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/spotReturn.ts COAST_PLAYED_PROOF',
+    hint: 'On: the beach net quest needs a match played to its end screen, then Back to the coast. Off: opening the coast with a spot in the address counts, as before. Reload to apply.',
+  },
   // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
   {
     id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',

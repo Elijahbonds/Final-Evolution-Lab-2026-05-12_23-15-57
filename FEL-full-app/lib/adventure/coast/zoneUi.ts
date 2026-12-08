@@ -22,6 +22,8 @@ export interface ZoneUiState {
   ride: RideUi;
   /** Phase 7 (coast.seaGlass): the sea glass found and to find; null with the knob off. */
   finds: FindsUi | null;
+  /** Phase 8: the sports spots whose game you have played to its end and come back from (their ids). */
+  played: readonly string[];
 }
 
 /** Should the page start showing this note now? Only while the zone is playing (the note renders only then), and once per note
@@ -30,7 +32,7 @@ export function noteDue<T extends { at: number }>(note: T | null, playing: boole
   return !!note && playing && note.at !== shownAt;
 }
 
-const EMPTY: ZoneUiState = { spot: null, log: [], sighting: null, quests: [], questNote: null, ride: null, finds: null };
+const EMPTY: ZoneUiState = { spot: null, log: [], sighting: null, quests: [], questNote: null, ride: null, finds: null, played: [] };
 
 class ZoneUi {
   private state: ZoneUiState = EMPTY;
@@ -45,6 +47,7 @@ class ZoneUi {
   }
   setLog(log: readonly LogEntry[], sighting: Sighting | null = this.state.sighting): void { this.set({ ...this.state, log, sighting }); }
   setQuests(quests: readonly QuestEntry[], questNote: QuestNote | null = this.state.questNote): void { this.set({ ...this.state, quests, questNote }); }
+  setPlayed(played: readonly string[]): void { if (played.join() !== this.state.played.join()) this.set({ ...this.state, played }); }
   setFinds(finds: FindsUi | null): void { this.set({ ...this.state, finds }); }
   setRide(ride: RideUi): void { if (ride !== this.state.ride) this.set({ ...this.state, ride }); }
   /** The mode's handler for "take this quest" (null when no zone is running). */

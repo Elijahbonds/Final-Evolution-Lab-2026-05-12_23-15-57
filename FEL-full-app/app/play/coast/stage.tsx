@@ -223,6 +223,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {sport && phase === 'playing' && !panelOpen && (
         <div data-testid="coast-sport" className="absolute inset-x-4 top-[7.25rem] mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur">
           <p className="text-base font-bold">{sport.label.replace('[PLACEHOLDER] ', '')}</p>
+          {ui.played.includes(sport.id) && <p data-testid="coast-played" className="mt-0.5 text-base text-white/80">You have played here.</p>}
           <button type="button" data-testid="coast-play" onClick={playSport}
             className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
             <Play aria-hidden className="h-4 w-4" /> Play {sport.game}

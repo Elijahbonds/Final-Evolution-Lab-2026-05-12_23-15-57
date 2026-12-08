@@ -49,10 +49,10 @@ import { COAST_GULLS } from '@/lib/adventure/coast/zoneAmbient';
 import { COAST_SEA_GLASS, findAt, foundCount, readFound, withFound, zoneFinds, type Find } from '@/lib/adventure/coast/zoneFinds';
 import { FindsView } from '@/lib/adventure/coast/zoneFindsView';
 import { adventureSavePolicy } from '../adventure/save/policy';
-import { ALL_SPOTS, COAST_SPORTS_ON, COAST_TOWN_LOAD_AFTER_SEC, COAST_TOWN_ON, COAST_TOWNSFOLK, TOWNSFOLK, returnSpawnFor, sportSpotById, spotAtAll, townSolids } from '@/lib/adventure/coast/zoneTown';
+import { ALL_SPOTS, COAST_SPORTS_ON, COAST_TOWN_LOAD_AFTER_SEC, COAST_TOWN_ON, COAST_TOWNSFOLK, SPORT_SPOTS, TOWNSFOLK, returnSpawnFor, sportSpotById, spotAtAll, townSolids } from '@/lib/adventure/coast/zoneTown';
 import { mountZoneTownView, type ZoneTownView } from '@/lib/adventure/coast/zoneTownView';
-import { spotFromSearch } from '@/lib/adventure/coast/spotReturn';
-import { COAST_QUESTS_ON, questById, readQuests, withPlayed, withQuestTaken, withQuestsChecked } from '@/lib/adventure/coast/zoneQuests';
+import { COAST_PLAYED_PROOF, arrivalPlayed, spotFromSearch } from '@/lib/adventure/coast/spotReturn';
+import { COAST_QUESTS_ON, questById, readPlayed, readQuests, withPlayed, withQuestTaken, withQuestsChecked } from '@/lib/adventure/coast/zoneQuests';
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
 import { signedOutVisitor } from '../core/visitor';   // the harness sets it from runMode's `guest` on every mount
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
@@ -341,7 +341,9 @@ export const CoastZoneMode: ModeDefinition = {
     if (current) zoneUi.setLog(log.entries(), null);
     if (current && finds) zoneUi.setFinds({ found: foundCount(finds.mask, finds.all), total: finds.all.length, last: null });
     // back from a spot's game: it counts as played there (the beach net's quest)
-    if (back) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
+    // (open-world pass, phase 8: only with the end screen's ticket — a typed `?spot=` address is an arrival, not a match)
+    if (back && (feel('coast.playedProof', COAST_PLAYED_PROOF) < 0.5 || arrivalPlayed(back, Date.now()))) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
+    if (current && sportsOn) zoneUi.setPlayed(readPlayed(log.doc, SPORT_SPOTS.map((x) => x.id)));
     S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm, detail: assetDetail }) : null;
     S.spots = ALL_SPOTS.filter((x) => (x.kind === 'sport' ? sportsOn : x.kind === 'person' ? townOn && TOWNSFOLK.indexOf(x as (typeof TOWNSFOLK)[number]) < Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)) : true));
     S.questsOn = questsOn;

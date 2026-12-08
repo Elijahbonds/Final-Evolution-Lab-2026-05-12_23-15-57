@@ -1135,6 +1135,10 @@ Group **Coast · zone**. All new; each off restores phase B.
   Key). Each lies at the nearest point to its target that can be walked to from the Landing. Walk within 1.3 m to keep it; the
   page shows the count (top left) and a note. Saved in the Adventure save as one flag, `coast.glass` (a bit a piece). One mesh, thin
   instances, 8 triangles a gem (`GEM` in `zoneFindsView.ts`). NOT yet played or seen. Read at load: reload to apply.
+- `coast.playedProof` **1** (`lib/adventure/coast/spotReturn.ts` `COAST_PLAYED_PROOF`; open-world pass phase 8, NEW, ships ON): an
+  arrival at a sports spot counts as "played a game there" only with the ticket the game's end screen leaves (the spot and the time,
+  good for 15 minutes, spent by setting out for the next game). 0 = any arrival with the spot in the address counts, as phase D
+  shipped (typing the address finished the beach net's quest). With storage that cannot keep a ticket the arrival still counts.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
