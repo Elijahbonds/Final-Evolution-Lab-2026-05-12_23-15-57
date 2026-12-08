@@ -3781,3 +3781,89 @@ file's; every map KTX2 at the kit file's size. Derived from the CC0 MakeHuman ki
   frame) is not met clearly either; a UASTC colour encode would hold more detail for a larger download (not built).
 - Not changed: the phone texture cap (a KTX2 map never passes through the path it wraps); the dunk's prefetch list and
   `hoops-phone-budget-tests.ts` still name today's `.mobile.glb` (they follow if the knob ships on).
+
+## city-shell, 2026-12-08 (WORLD-LOCATIONS-SPEC phase C1 "the city shell"; owner card 2026-12-08, every recommended option; group "City · shell")
+
+**What you can do now** (unlisted `/play/city`, linked from no menu, noindex):
+- Arrive on Crossroads Court's square (a first visit), at a stop (`?at=<stop>`), beside a place you left (`?spot=`), or where you
+  last stood (the last position, local only; a position you could not stand on falls back to the nearest stop).
+- Walk the whole city on foot: Venice as built is its west side (same coordinates, courts, watchers, court life, boat, Lamplit Gate,
+  sound and art: all Venice's own code); its park opens east on one seam street into the Commons; every other district is a streamed
+  placeholder shell in its colours from §2.2 — streets on every piece edge, massed blocks with windows, lamp posts, trees, a name
+  board over each district's street; the edges drawn (sea west, the harbour south, bluffs north, hills east, the mountain past
+  Highpine) and never walked.
+- Crossroads Court: the stone square, the fountain, the gate ring of three arches. **The Stonerise gate** (lit) opens the story by
+  the Play tab's own Story door route (`/play/adventure`; nothing in the story changed); the two dark arches open nothing yet (C2).
+  **The Map Stone** opens the map.
+- A Venice court in the city opens its game told it came from the city (`?from=city&spot=`); the end screen and the game's Leave
+  come back to the city beside that court (`fel.city.return`, the end screen's `city` branch beside `venice` and `coast`).
+- **The map** (the Map button, M, or the Map Stone): every district, Venice's courts, the gate ring and you; tap a stop and you are
+  there (fast travel, 13 stops). **Modes** tab: the Play shelf, every listed mode one tap to its own page.
+
+**How it is built.** `CityMode` is the Venice hub itself, through a new `HubExtension` seam in `VeniceHubMode.ts`
+(`makeHubMode(ext)`: the city's world round Venice's, its arrival, its view and walk-ups; with no extension every hook is skipped,
+so `/play/venice` runs exactly as before). Data in `lib/adventure/city/` (`cityLayout`, `cityBlocks`, `cityWorld`, `cityView`,
+`cityReturn`, `cityUi`). The far city is ONE mesh, the landmarks ONE mesh (out of the haze), the near rings (phone 3 × 3 full,
+5 × 5 for windows; desktop 5 × 5 / 7 × 7) the facades, lamps, trunks and signs, rebuilt once per 64 m walked (hysteresis 6 m).
+Venice unloads too: its whole scene is hidden past 360 m from its park (back inside 320 m). The walkable world is bucketed by
+piece (a few thousand solids; Venice's own pieces still scanned in place, only inside its park). No file loaded: vertex colours, and
+two painted textures (the 64² window tile, the 1024 × 512 sign atlas, 2.7 MB) made only once a city piece is near.
+
+**Knobs** (all new, group "City · shell"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.shellOn` | 1 (the unlisted route only) | `/play/city` shows "Lanternside is coming soon" and the way to Venice |
+| `city.streamOn` | 1 | every piece near at once, Venice never unloaded (the measuring control, not a way to play) |
+| `city.phoneParkQuiet` | 1 | on a phone in Venice's park the far city and landmarks are drawn too (2 draws over Venice's row) |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh`, worst frame per run):
+
+| Where | Upright draws / meshes | Sideways draws / meshes | Texture MB | Bodies |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, 3 rounds) | 61 / 41 | 66 / 50 | 85.2 | 1 |
+| The city at Venice, before `phoneParkQuiet` (round 1) | 63 / 43 | **68** / 52 | 85.2 | 1 |
+| The city at Venice, shipped (2 rounds) | **61 / 41** | **66 / 50** | 85.2 | 1 |
+| The square (Crossroads), Venice not unloaded (round 3) | 47 / 19 | 75 / 58 (403 k verts) | 87.8 | 1 |
+| The square, shipped | 39 / 17 | 45 / 22 (68 k verts) | 87.8 | 1 |
+| Soundcheck Row (Venice 306 m off: still drawn) | 46 / 19 | **76 / 56** | 87.8 | 1 |
+| Hearth Market | 39 / 16 | 40 / 16 | 87.8 | 1 |
+| Floodlight Hill | 39 / 16 | 44 / 20 | 87.8 | 1 |
+
+New row **`city`**: measured = budget = 76 draws, 56 active meshes, 88 MB, 0 particles; bodies 1 (budget 2, as venice_hub's).
+Proposed limits for the owner (the spec's §5.8 city row is ≤ 450 / 300 / 200 MB / 12 bodies; the shell is far inside it): keep the
+row at the measurement until C2's doors add content, each phase re-measures it. `venice_hub` is untouched: Venice inside the city
+draws Venice's frame exactly. **Flag:** the JS frame time on this rig is box noise today (Venice alone read 33–87 ms p50 across
+the day's rounds; the city at Venice read within 2–8 % of Venice in the same round); a real-phone walk is the judge.
+
+**Flags and assumptions.**
+- `assumption:` the city is 21 × 17 pieces (1.34 × 1.09 km), not the spec's "about 21 × 16": the spec's sketch is not to scale and
+  its district stacks do not add up; every district keeps its tabled size. A **Lantern Line Yard** (the sketch's "south yard",
+  4 × 2) fills the gap under Hearth Market. Every number is a first-cut layout size (`[TUNE]`), not a tuned feel number; no tuned feel
+  number was changed.
+- `assumption:` the last position is saved as a position (`fel.city.pos`, localStorage) as the brief asked, though ADVENTURE-PLAN
+  saves named spawns: it is checked against the world on load (never inside a building, a wall or the sea) and falls back to the
+  nearest stop.
+- `assumption:` fast travel puts the player there with the movement sim's own `warp` (A2's substitution landing), the field the
+  combat sim owns; Venice and the city run no combat.
+- The Stonerise gate's story says "Back to Play" on its way out (its own exit, unchanged): a `from=city` branch in
+  `storyDoor.storyExitFor` is a one-line change for the story's owner (C2). The browser's Back lands at the gate.
+- The boat and the Lamplit Gate in the city still come back to `/play/venice` (their own doors). C2: route them to the city.
+- No "Play with your party" on the city's court cards yet: the party's return reads Venice's activity line. C2.
+- Venice's beach umbrellas and bike racks (`art.veniceProps`, no collider) stand on the seam street's sand: the street runs through
+  two of them (seen in the east-looking pictures). Not moved: Venice's art is the env-venice lane's.
+- Venice's thickened haze (`look.zoneHaze`) is the city's too: past ~400 m everything is haze colour, so the landmarks are drawn out
+  of the haze; whether the city wants its own thinner air is a look call for env lanes.
+- Scan lists extended, not relaxed: `pausedLayer.scan.test.ts` (+ the city's page, a third host without a splash), `floatStick.test`
+  (+ city), `registry.drift.test` (+ city as dev-only), `input-contract-tests` (+ the city route's GameShell exemption),
+  `MASTER_MODE_LIST.md` regenerated.
+
+**What C2 needs.** The doors (hoops first: the Commons Courts, Blossom Park, the Lantern Gym), the two dark arches, the story's way
+back to the city, the boat's and the Lamplit Gate's way back to the city, the party seat on the city's courts, Lantern Line Central
+and the "Go to" toggle that walks you there, the art agent's district kits in place of the placeholder massing, and the City chip
+on Play once the owner has walked it on a phone.
+
+Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the city): `overview-desktop.jpg`,
+`from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
+the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
+The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.

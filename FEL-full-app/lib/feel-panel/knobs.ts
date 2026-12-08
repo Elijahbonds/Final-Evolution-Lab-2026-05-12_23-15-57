@@ -3439,6 +3439,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.venicePier', label: 'Venice hub: the boat landing in wood — the placeholder (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
     source: 'lib/adventure/venice/artVenice.ts VENICE_PIER',
     hint: 'The jetty to the boat as carpentry: sun-bleached planks with gaps on two stringers, round pilings into the water, a rail each side, a lamp at the head, and a boat with a raked bow, a cabin with windows and a mast. The same place and height; one mesh for the placeholder\'s one (no draw added), no texture. The ring and the walk-up are untouched. 0 = the placeholder boxes.',
+  },  // lane/city-shell (2026-12-08, WORLD-LOCATIONS-SPEC phase C1; owner card 2026-12-08: /play/city unlisted until measured)
+  {
+    id: 'city.shellOn', label: 'Lanternside: /play/city walks the city shell (1) / a coming-soon card back to Venice (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityUi.ts CITY_SHELL_ON',
+    hint: 'The unlisted /play/city: Venice as built on the west side, the districts round it as placeholder blocks, Crossroads Court\'s square with the Stonerise gate, the city map with fast travel. Linked from no menu. 0 = the page shows "coming soon" with the way to Venice. /play/venice is never changed by it.',
+  },
+  {
+    id: 'city.streamOn', label: 'Lanternside: the near detail streams with you (1) / every piece near at once (0, the measuring control)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityUi.ts CITY_STREAM_ON',
+    hint: 'The windows, lamp posts, tree trunks and district signs are drawn only on the pieces round you (3 x 3 on a phone, 5 x 5 on desktop, a ring further for the windows) and follow you as you walk. 0 = every piece of the city drawn near at once: a control to measure against, not a way to play.',
+  },
+  {
+    id: 'city.phoneParkQuiet', label: 'Lanternside on a phone: inside the Venice park the far city is not drawn (1) / drawn (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityUi.ts CITY_PHONE_PARK_QUIET',
+    hint: 'Venice\'s phone row is at its draw limit; the far city and its landmarks measured two draws over it from the park. With 1 a phone in the park draws exactly Venice (the city is 70 to 99 percent haze from there anyway) and the skyline appears as you step onto the street out of the park. 0 = drawn in the park too. Desktop and TV always draw it.',
   },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──

@@ -31,7 +31,7 @@ import { createInputMapper, loadBindings, type InputMapper } from '../adventure/
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { placeBody } from '../adventure/world/view';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
-import { buildHubWorld, courtsRect, v1Area, v1Spots } from '@/lib/adventure/venice/hubWorld';
+import { buildHubWorld, courtsRect, v1Area, v1Spots, type HubWorld } from '@/lib/adventure/venice/hubWorld';
 import { mountCourtsView, type CourtsView } from '@/lib/adventure/venice/courtsView';
 import { hubPos, hubUi } from '@/lib/adventure/venice/hubUi';
 import { spotFromSearch } from '@/lib/adventure/venice/hubReturn';
@@ -55,6 +55,22 @@ import { mountHubDepth } from '@/lib/adventure/venice/midground';
 import { mountArtVenice, type ArtVenice } from '@/lib/adventure/venice/artVenice';   // lane/env-venice: the Art · Venice knobs (0 = as before)
 
 export const VENICE_MODE_ID = 'venice_hub';
+
+/**
+ * lane/city-shell (WORLD-LOCATIONS-SPEC §5.1, "one city mode, grown from Venice"): what a place grown round the hub adds — the
+ * city's world round Venice's, its arrival, and its own view and walk-ups. ABSENT (VeniceHubMode) = the Venice hub exactly as
+ * before: every hook below is skipped. The hub's own spots, solids, boat, story gate, life, sound and art run unchanged either way.
+ */
+export interface HubExtension {
+  modeId: string;
+  /** The walkable world round Venice's (Venice's piece list is kept by reference: its solids and palms still stand). */
+  world(venice: HubWorld): HubWorld;
+  /** Where to arrive, when the extension places the player (null: Venice's own rule: a court, the boat, the gate, the court gate). */
+  spawn(world: HubWorld): { pos: { x: number; y: number; z: number }; yaw: number; look: readonly [number, number] } | null;
+  /** Mounted once the player is in: called every frame, and asked for its walk-up spot on the hub's walk-up clock. */
+  mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }): HubExtensionMount;
+}
+export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
 /** How often the walk-up spot is looked up (s). [TUNE] */
@@ -98,6 +114,8 @@ interface St {
   storyView: StoryDoorView | null;
   /** lane/env-venice (art plan phase 7): the sea, the golden-hour sun, the ground and the palms' wind; null = every Art · Venice knob 0. */
   art: ArtVenice | null;
+  /** lane/city-shell: the place grown round the hub (the city); null in Venice. */
+  ext: HubExtensionMount | null;
   disposed: boolean;
   /** The probe seam this hub published (window.__VENICE__), so only its own is ever removed. */
   seam: unknown;
@@ -117,6 +135,7 @@ function closeHub(scene: object): void {
     S.boatView?.dispose(); S.boatView = null;
     S.storyView?.dispose(); S.storyView = null;
     S.art?.dispose(); S.art = null;
+    S.ext?.dispose(); S.ext = null;
     S.move.dispose(); S.view.dispose();
   }
   if (wasCurrent) {
@@ -154,8 +173,9 @@ function rawSpotParam(search: string): string | null {
   try { return new URLSearchParams(search).get('spot'); } catch { return null; }
 }
 
-export const VeniceHubMode: ModeDefinition = {
-  modeId: VENICE_MODE_ID,
+/** The hub, or (lane/city-shell) a place grown round it: `ext` absent is the Venice hub as before. */
+export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
+  modeId: ext?.modeId ?? VENICE_MODE_ID,
   mood: 'goldenHour',
   backdrop: 'venice',
   camPreset: 'runner',
@@ -164,17 +184,19 @@ export const VeniceHubMode: ModeDefinition = {
     const scene = ctx.scene;
     hubs.begin(scene);   // the current hub from now: an older one closing later leaves the page to this one
     hubUi.reset();
-    const world = buildHubWorld();
+    const base = buildHubWorld();
     // phase 8: the hoops, the boardwalk row and (with phase 5's furniture) the fences, benches and poles are solid
     const solidsOn = feel('venue.veniceSolids', VENICE_SOLIDS) >= 0.5;
-    if (solidsOn) world.pieces.push(...hubSolids(v1Spots(), feel('venue.veniceLookV2', VENICE_LOOK_V2) >= 0.5));
+    if (solidsOn) base.pieces.push(...hubSolids(v1Spots(), feel('venue.veniceLookV2', VENICE_LOOK_V2) >= 0.5));
+    const world = ext ? ext.world(base) : base;   // lane/city-shell: the city round Venice's world (absent: Venice's own)
     const back = typeof window !== 'undefined' ? spotFromSearch(window.location.search) : null;
     // the boat to the coast (venue.coastDoor): back from the coast (`?spot=pier.end`) you land at the boat, facing it
     const doorOn = feel('venue.coastDoor', VENICE_COAST_DOOR) >= 0.5;
     // lane/story (venue.storyDoor): back from the story (`?spot=story.gate`, not a layout spot) you land at the story gate, facing it
     const storyOn = feel('venue.storyDoor', VENICE_STORY_DOOR) >= 0.5;
     const fromStory = storyOn && typeof window !== 'undefined' && rawSpotParam(window.location.search) === STORY_SPOT_ID;
-    const spawn = (fromStory ? storyReturnSpawn() : arrivalFor(back, doorOn)) ?? world.spawn;
+    const extSpawn = ext ? ext.spawn(world) : null;   // lane/city-shell: the city's arrival (a stop, the last position, the square)
+    const spawn = extSpawn ?? (fromStory ? storyReturnSpawn() : arrivalFor(back, doorOn)) ?? world.spawn;
     const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null });
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
@@ -205,7 +227,7 @@ export const VeniceHubMode: ModeDefinition = {
       walkup: feel('venue.walkupV2', WALKUP_V2) >= 0.5 ? new Walkup(v1Spots()) : null, solids: solidsOn ? world.pieces : null,
       boat: doorOn ? new BoatWalkup() : null, boatView: doorOn ? mountCoastDoorView(scene, view.root) : null,
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
-      art,
+      art, ext: null,
     };
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone
@@ -258,8 +280,9 @@ export const VeniceHubMode: ModeDefinition = {
     // the camera starts behind the player, looking at the courts (a cold start) or at the court they came back to
     const c = courtsRect(), court = back ? S.spots.find((x) => x.id === back) ?? (back === PIER_SPOT_ID && S.boat ? S.boat.spot : undefined) : undefined;
     // back from the coast: past the ring, out along the jetty to the boat
-    const look = fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
+    const look = extSpawn ? new Vector3(extSpawn.look[0], 0, extSpawn.look[1]) : fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
+    if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world });   // lane/city-shell: the city's view and walk-ups
   },
 
   onInput(ctx: ModeContext, e: FelInput) {
@@ -336,6 +359,7 @@ export const VeniceHubMode: ModeDefinition = {
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
+    S.ext?.frame(dt);   // lane/city-shell
 
     // the walk-up spot under the player (the page's card)
     S.spotSec += dt;
@@ -348,7 +372,7 @@ export const VeniceHubMode: ModeDefinition = {
       const boat = S.boat ? S.boat.step(SPOT_EVERY, me.pos.x, me.pos.z) : null;
       // lane/story: the story gate's ring is on the east sand, far from the courts' and the boat's
       const gate = S.story ? S.story.step(SPOT_EVERY, me.pos.x, me.pos.z) : null;
-      const hit = court ?? boat ?? gate;
+      const hit = court ?? boat ?? gate ?? (S.ext ? S.ext.spot(me.pos.x, me.pos.z, SPOT_EVERY) : null);   // lane/city-shell: the city's walk-ups
       hubUi.setSpot(hit);
       hubPos.set(me.pos.x, me.pos.z, me.facingYaw);   // phase 9: the page's mini-map
     }
@@ -360,4 +384,6 @@ export const VeniceHubMode: ModeDefinition = {
     // race). Here only a hub whose scene is already gone is closed.
     for (const scene of hubs.scenes()) if ((scene as { isDisposed?: boolean }).isDisposed) closeHub(scene);
   },
-};
+}; }
+
+export const VeniceHubMode: ModeDefinition = makeHubMode();
