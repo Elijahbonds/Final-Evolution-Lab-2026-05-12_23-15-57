@@ -3329,6 +3329,106 @@ fitted the new eyes to it (they sat at the brows, wearing its material). **Known
 as the mouth's inside — the teeth read in some frames and not others (the lips' inner skin covers them at most angles); at the play
 camera the faces are a few pixels tall, so the change shows in close-ups and replays, not in the wide 1v1 view.
 
+## sharp-edges, 2026-12-08 (owner pick 2026-12-07: "Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better anti-aliasing), and sharper textures on phones using the new compression"; group "Render · edges")
+
+Code: `lib/babylon/scene/renderEdges.ts` (+ test), mounted by `scene/LightRig.ts` right after the post pipeline; `core/canvasFit.ts` and
+`core/lookStack.ts` for the backing budget. Every switch is read once, when a game mounts; each also takes a one-load URL value
+(`?render.edgesAA=0|1`, …) for the owner's A/B. Probe: `scripts/probes/sharp-edges/edge-shots.mjs` (the hoops-gap rig, the real 1v1,
+the game's own light and post; each variant drawn into the SAME frozen frame through the dev seam `window.__FEL_EDGES__`, zoomed
+crops found by projecting the scene, look-venues' edge numbers) and `sbs.mjs` (before | after sheets, left = before).
+
+**Found on the rig: the desktop has had no anti-aliasing in every mode with replays.** The camera's post chain on the 1v1 (desktop
+tier) read `SSAOOriginalSceneColor:1, ssao, BlurH, BlurV, ssaoCombine, circleOfConfusion:4, …, imageProcessing, sharpen`. The pipeline
+puts its 4x MSAA on its own first pass, but the replay's depth of field (`ReplayDirector.mountReplayDof`, desktop and TV, every mode
+with `replay: true` — 1v1, 3v3, 3-Point, the Dunk's harness, the fights, the boards, the racers, the net sports) rebuilds the pipeline
+after the SSAO attached; the rebuild re-attaches it behind the SSAO, so the scene was drawn into the SSAO's 1-sample pass and the 4
+samples sat on the depth-of-field pass, a full-screen copy with nothing to smooth. That is why art-p1 saw stair-stepped brows and
+silhouettes on the desktop (it put them down to the skin's pre-pass).
+
+- `render.edgesAA` **1** (`EDGES_AA`): desktop and TV — the samples follow the pass the scene is really drawn into (`routeSamples`, on
+  every camera render and after every pipeline rebuild), and leave any later pass (its MSAA buffers were memory for nothing); FXAA
+  where a GPU cannot multisample at all (before: no smoothing there). Phones — the FXAA they already have, plus the sharpen below
+  when it is above 0. 0 = as before.
+- `render.phoneSharpen` **0 — ships OFF, flagged** (`EDGES_PHONE_SHARPEN`; 0.15 measured, a new look number; desktop keeps its 0.25):
+  a light sharpen after the tone map on phones. Measured at 0.15: the phone frame's detail energy on the hero 4.36 → 5.25 per pixel
+  (+20 %: the jersey number and the court grain come back from the FXAA's softening) with the silhouettes still smooth by eye; but it
+  is one more full-screen pass and **one more draw, and the Venice hub's sideways worst frame went 66 → 67 against its 66 budget**.
+  So it waits for the owner: raise that row by one, or keep it off. `?render.phoneSharpen=0.15` shows it for one load.
+- `render.hairCoverage` **1** (`EDGES_HAIR_COVERAGE`): the alpha-tested hair cards — the kit body's and the rivals' `hair.<style>`
+  and the Creator's `felHair` — through one material plugin attached by name at load (players-cc0's files untouched; its lash cards
+  `hair.brows` are alpha-BLENDED and the plugin leaves them as they are). Every tier: a strand's alpha grows 0.25 per mip level below
+  the full map (`HAIR_COVERAGE_PER_MIP`, Ben Golus's coverage-preserving cut-out), so hair does not thin and shimmer with distance.
+  Where the target being drawn is multisampled (desktop and TV): alpha-to-coverage — the cut becomes a sharpened coverage of the
+  samples, so the hairline is smoothed like a silhouette; the coverage is kept out of the target's alpha (colour mask). 0 = as before.
+- `render.groundAniso` **1** (`EDGES_GROUND_ANISO`): every floor and ground surface's maps at up to 16x anisotropy, every tier (the
+  hoops court and the Venice ground already were: `venue.courtDetailV2`). No memory, no pass. No visible change on the rig
+  (SwiftShader); kept because it is free. 0 = as before.
+- `render.highBackingMpx` **0 — ships OFF, flagged** (`EDGES_HIGH_BACKING_MPX`): the high tier (a discrete GPU, or Graphics:
+  Quality) may draw more than canvasFit's 2.1 M backing pixels. A 1:1 screen is never cut (canvasFit's floor), so this only moves
+  HiDPI screens: a retina laptop at 1512 × 982 CSS draws at DPR 1.19 today, 1.58 at 3.7. No frame-rate guard runs on desktop and the
+  rig cannot time a GPU, so the owner's screen decides: `?render.highBackingMpx=3.7`.
+
+**The per-tier caps, reviewed (not changed):** phones stay at 2 backing px per CSS px (canvasFit) and the 2.1 M budget — a DPR-3 phone
+at 3 would be 2.25x the fill, and the governor (phones only) would take it back under load; every tier's floor is 1:1.
+
+**Pictures** (session scratch `sharp-edges/evidence/`, left = before; the 1v1 at the play camera, desktop 1280 × 720 and the phone
+390 × 844 at DPR 3; crops enlarged without smoothing): `play-onevone-desktop-{rim,jersey,hair,court,frame}.jpg`,
+`close-onevone-desktop-hair.jpg` (the camera parked 0.9 m from the head: before | MSAA only | MSAA + the hair's coverage),
+`play-onevone-phone-*.jpg` and `close-onevone-phone-*.jpg` (with the 0.15 phone sharpen, which ships off), `scatter-close-*.jpg`. Edge
+numbers per crop (hard steps of 64+ per 10k pixel pairs; detail energy per pixel), today → on:
+- desktop, play camera: rim 1429 → 1161 hard (−19 %), jersey 1175 → 1059 (−10 %), hair 1388 → 1220 (−12 %), the court's painted lines
+  581 → 578 (texture: no AA pass reaches it). By eye: the backboard, rim, pole, jersey and the players' outlines lose their stairs.
+- desktop, close-up: the head's crop 190 → 121 hard with the MSAA, 119 with the hair's coverage; by eye the hairline's cut-out edge
+  goes from stepped to smooth only with the coverage (MSAA alone cannot touch an alpha-tested edge).
+- phone, play camera, with the 0.15 sharpen (shipped off): detail energy 4.36 → 5.25 per px on the hero, hard steps 12.5 → 54.5 (the
+  sharpen restores contrast; the silhouettes stay smooth by eye). The phone's shipped change is the hair's coverage and the ground's
+  filtering, which the play camera barely shows (the head is a few pixels; the court already had 16x).
+
+**Frame time on the rig** (SwiftShader, a CPU rasteriser: the frozen frame drawn 3 × 8 times, the worst of the three medians): desktop
+48 ms today → 26 ms with the MSAA → 70 ms with all on; phone 49 → 26 → 16 ms. These move with the shared box's load, not with the
+change (the phone's "today" is the slowest of its three); no GPU number can be taken here. Desktop memory: the 4 samples move from the
+depth-of-field pass to the scene's pass, the same size; net about 0.
+
+**The skin scatter (`art.skinScatter`, not changed here):** with the pre-pass on, the frame still came out stair-stepped on the skin's
+silhouette (ear, jaw, nape) after the fix (`scatter-close-onevone-desktop-hair.jpg`): the scene is drawn into the pre-pass's own
+multi-target, which `render.edgesAA` now gives 4 samples, but the scattering pass that composes it does not antialias on the rig.
+Found too: `skinScatter.ts` gives the pre-pass the most `samples` any pipeline lists — the SSAO pipeline's `samples` is its 16 kernel
+taps, not MSAA — so the pre-pass asked for 16 (`render.edgesAA` sets it to the pipeline's 4). **Verdict: art.skinScatter should not
+ship yet**; its next step is unchanged (a real desktop GPU is the judge).
+
+**The phone rows** (`_perf-sweep.mts` the way the rows are measured: the esbuild zone page, 390 × 844 upright and 844 × 390 sideways
+at DPR 3, the mobile tier, SwiftShader, 4× CPU, SEED 7, RASTER 4, 6 game s, `?perf=off`; the worst frame of the run; through
+`scripts/probes/phase1-close/run.sh`, one mode per hold, `?feel=` with the three switches at 0 (off) and as shipped (on); budgets
+unchanged). Draws / active meshes / texture MB / bodies / particles, upright · sideways:
+
+| Row | Off (the frame before) | On, as shipped | Budget |
+|---|---|---|---|
+| `onevone` | 95/47/132/4/0 · 106/58/132/4/0 | 95/47/132/4/0 · 107/59/132/4/0 | 126/69/156/5/12 |
+| `threevthree` | 186/77/168/8/0 · 206/86/168/8/0 | 185/77/168/8/0 · 206/86/168/8/0 | 208/98/174/10/12 |
+| `dunk` | 80/57/201/7/4 · 129/76/201/7/4 | 80/57/201/7/4 · 129/76/201/7/4 | 155/81/220/9/12 |
+| `threepoint` | 147/69/160/8/18 · 237/99/160/8/0 | 147/69/160/8/0 · 237/99/160/8/0 | 264/103/173/10/18 |
+| `venice_hub` | 61/41/84/1/0 · 66/50/84/1/0 | 61/41/84/1/0 · 66/50/84/1/0 | 66/65/88/2/0 |
+
+The shipped switches add no draw, no mesh, no texture and no pass on a phone (the hair's coverage is shader arithmetic, the
+anisotropy a sampler state); the run-to-run spread of a worst frame is a draw or a mesh (1v1 sideways 106 → 107 is the same build's
+spread: a second "on" run read 98 / 53; 3-Point's 18 particles off and 0 on is a make's net splash landing inside one run's
+window and not the other's). **With the 0.15 phone sharpen** every row gains its one pass and one draw (1v1 98 · 88,
+3v3 185, Venice 62 · **67 over 66**), which is why it ships off. Runs: one off and one or two on per row, not three — the shared box ran
+a 3v3 sideways sweep in 11 minutes and crashed the browser twice when several modes shared one, so each mode got its own hold;
+`assumption:` the counts are the seeded frame's and repeat (they did, run to run, within one draw or mesh). The KTX2 question below
+needs no row: nothing was re-encoded.
+
+**Sharper phone textures with KTX2 (blocked, not built).** The phone caps that halve maps today (`scene/phoneTextureCap.ts`): the kit
+body's 2048² skin uploads at 1024² and its other maps (six hair styles, eyes, shoes, clothes: 1024²) at 512²; the far props (bus,
+sedan, ball, watchers) 1024² → 512²; no other hoops model ships a map over 1024² (the rivals' files are 1024² / 512² already). An RGBA
+1024² map with mips is 5.6 MB on the GPU; the same map in KTX2 transcodes to ASTC 4×4 / ETC2 RGBA / BC7 at 1 byte a pixel, so a
+2048² skin costs the same 5.6 MB and a 1024² hair map the same 1.4 MB as today's halved RGBA ones — double the resolution at the
+same memory, every row unchanged in MB. The LOD files art-pipeline made are KTX2 but at the phone sizes (LOD1's skin 1024², hair
+512²), so they bring no extra sharpness. Making full-size KTX2 maps needs the encoder: **`ktx2-encoder` 0.6.0 is in package.json
+(owner-approved 2026-12-04) but missing from the shared node_modules**, and lanes may not install. Next step once it is installed: the
+art-pipeline's KTX2 step at full size for the kit body's phone file, and the phone cap told to leave compressed maps alone (they cannot
+be resized at upload anyway).
+
 ## adv-phone, 2026-12-08 (lane/env-world1's finding: the story over its phone row on a whole-world sweep; owner: "Basketball smooth on phones", the standard for every mode; group "Perf · story phone")
 
 **The finding.** On a sweep that sees all of World 1 (8 s of play, then the party warped to seven spots), the story's phone row
