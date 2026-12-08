@@ -88,6 +88,29 @@ for (const prof of profArg.split(',')) {
       prePass: pp ? { enabled: pp.enabled, samples: pp.samples, msaaFb: !!rt?._MSAAFramebuffer, rtSamples: rt?.samples } : null,
       edges: window.__FEL_EDGES__?.state?.() ?? null };
   });
+  // PARK=<metres>: a close-up instead of the play camera — the game camera parked that far in front of the hero's head (the front read
+  // off the feet, as art-plan/art-shots.mjs does), held by an observer added last, so the hair is big enough to judge
+  if (process.env.PARK) {
+    const parked = await ev((dist) => {
+      const D = window.__FEL_DEV__; const s = D.scene; const cam = s.activeCamera; const V = cam.position.constructor;
+      const heroNode = D.hero?.(); if (!heroNode) return 'no hero'; heroNode.computeWorldMatrix(true); const hp = heroNode.getAbsolutePosition();
+      let best = null, bd = Infinity;
+      for (const sk of s.skeletons) {
+        const get = (n) => { const b = sk.bones.find((x) => x.name === n || x.name === `mixamorig:${n}`); const tn = b?.getTransformNode(); if (!tn) return null; tn.computeWorldMatrix(true); return tn.getAbsolutePosition().clone(); };
+        const head = get('Head'), ankle = get('LeftFoot'), toe = get('LeftToeBase'); if (!head || !ankle || !toe) continue;
+        const d = Math.hypot(head.x - hp.x, head.z - hp.z); if (d < bd) { bd = d; best = { head, ankle, toe }; }
+      }
+      if (!best) return 'no bones';
+      let fx = best.toe.x - best.ankle.x, fz = best.toe.z - best.ankle.z; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+      const a = 0.6; const rx = fx * Math.cos(a) - fz * Math.sin(a), rz = fx * Math.sin(a) + fz * Math.cos(a);   // 34° round, the hair's side
+      const t = new V(best.head.x, best.head.y + 0.08, best.head.z), p = new V(t.x + rx * dist, t.y + 0.15, t.z + rz * dist);
+      if (window.__EDGE_OBS) s.onBeforeRenderObservable.remove(window.__EDGE_OBS);
+      window.__EDGE_OBS = s.onBeforeRenderObservable.add(() => { cam.position.copyFrom(p); cam.setTarget?.(t); cam.minZ = Math.min(cam.minZ, 0.05); });
+      for (let i = 0; i < 4; i++) s.render();
+      return 'parked';
+    }, Number(process.env.PARK));
+    say('park ' + parked);
+  }
   // the crop targets, projected through the game camera (CSS px)
   const targets = await ev((rimArg) => {
     const s = window.__FEL_DEV__.scene; const e = s.getEngine(); const cam = s.activeCamera; const V = cam.position.constructor;
@@ -114,7 +137,7 @@ for (const prof of profArg.split(',')) {
   }, process.env.RIM ?? null);
   say('targets ' + JSON.stringify(targets));
   const dpr = PROFILES[prof].deviceScaleFactor;
-  const half = prof === 'desktop' ? { hair: 40, jersey: 56, rim: 56, court: 72 } : { hair: 24, jersey: 32, rim: 36, court: 48 };   // CSS px
+  const half = process.env.PARK ? (prof === 'desktop' ? { hair: 110, jersey: 110 } : { hair: 70, jersey: 70 }) : prof === 'desktop' ? { hair: 40, jersey: 56, rim: 56, court: 72 } : { hair: 24, jersey: 32, rim: 36, court: 48 };   // CSS px
   const variants = {};
   for (const [vname, vals] of Object.entries(VARIANTS)) {
     if (vals) { const r = await ev((v) => window.__FEL_EDGES__?.apply?.(v) ?? 'no seam', vals); say(`apply ${vname}: ${JSON.stringify(r)}`); }
@@ -127,11 +150,11 @@ for (const prof of profArg.split(',')) {
     const meta = await sharp(full).metadata();
     const crops = {};
     for (const [k, t] of Object.entries(targets)) {
-      if (!t || typeof t !== 'object' || !('x' in t) || t.z < 0 || t.z > 1) continue;
+      if (!t || typeof t !== 'object' || !('x' in t) || t.z < 0 || t.z > 1 || !half[k]) continue;
       const hw = half[k] * dpr; const left = Math.max(0, Math.min(meta.width - 2 * hw, Math.round(t.x * dpr - hw))); const top = Math.max(0, Math.min(meta.height - 2 * hw, Math.round(t.y * dpr - hw)));
       const raw = await sharp(full).extract({ left, top, width: 2 * hw, height: 2 * hw }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       const nums = edgeNumbers(raw.data, raw.info.width, raw.info.height, raw.info.channels);
-      const zoom = Math.max(2, Math.round(480 / (2 * hw)));
+      const zoom = Math.max(1, Math.round(480 / (2 * hw)));
       const f = path.join(out, `${TAG}${MODE}-${prof}-${vname}-${k}.png`);
       await sharp(full).extract({ left, top, width: 2 * hw, height: 2 * hw }).resize({ width: 2 * hw * zoom, kernel: 'nearest' }).png().toFile(f);
       crops[k] = { file: path.basename(f), box: [left, top, 2 * hw, 2 * hw], zoom, ...nums };

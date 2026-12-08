@@ -14,8 +14,8 @@ const DESKTOP = { msaaSamples: 4, fxaa: false, fxaaMaxDpr: Infinity, sharpen: tr
 const PHONE = { msaaSamples: 1, fxaa: true, fxaaMaxDpr: Infinity, sharpen: false };
 
 describe('render edges: the knobs', () => {
-  it('ship as registered; every on/off switch is 0 = the frame before', () => {
-    expect({ EDGES_AA, EDGES_HAIR_COVERAGE, EDGES_GROUND_ANISO, EDGES_HIGH_BACKING_MPX }).toEqual({ EDGES_AA: 0, EDGES_HAIR_COVERAGE: 0, EDGES_GROUND_ANISO: 0, EDGES_HIGH_BACKING_MPX: 0 });
+  it('ship as registered: the edges, the hair and the ground ON (measured), the high tier\'s backing OFF (no GPU to time it)', () => {
+    expect({ EDGES_AA, EDGES_HAIR_COVERAGE, EDGES_GROUND_ANISO, EDGES_HIGH_BACKING_MPX }).toEqual({ EDGES_AA: 1, EDGES_HAIR_COVERAGE: 1, EDGES_GROUND_ANISO: 1, EDGES_HIGH_BACKING_MPX: 0 });
     for (const [id, def] of [['render.edgesAA', EDGES_AA], ['render.phoneSharpen', EDGES_PHONE_SHARPEN], ['render.hairCoverage', EDGES_HAIR_COVERAGE], ['render.groundAniso', EDGES_GROUND_ANISO], ['render.highBackingMpx', EDGES_HIGH_BACKING_MPX]] as const) {
       expect(FEEL_KNOB_BY_ID.get(id)?.def, id).toBe(def);
       expect(FEEL_KNOB_BY_ID.get(id)?.group, id).toBe('Render · edges');
@@ -111,7 +111,7 @@ describe('render edges: the hair coverage plugin', () => {
     const code = p.getCustomCode('fragment', ShaderLanguage.GLSL)!;
     expect(Object.keys(code)).toEqual(['CUSTOM_FRAGMENT_DEFINITIONS', 'CUSTOM_FRAGMENT_MAIN_BEGIN', '!if \\(alpha<ALPHATESTVALUE\\)\\s*discard;', 'CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR']);
     expect(HAIR_COVERAGE_PER_MIP).toBe(0.25);
-    // off until the knob turns it on (the dev build attaches it off, for the probe's A/B)
+    // off until the mount turns it on (the knob's 0 never enables it; the dev build attaches it off for the probe's A/B)
     expect(p.isEnabled).toBe(false);
     scene.dispose(); engine.dispose();
   });

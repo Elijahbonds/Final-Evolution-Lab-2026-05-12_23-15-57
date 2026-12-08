@@ -32,13 +32,18 @@ import type { QualityTier } from './tierRule';
 // ── the knobs (feel-panel group "Render · edges"; 0 = as before) ────────────────────────────────────────────────────────────────
 
 /** render.edgesAA: 1 = the tier's edge plan above (desktop MSAA on every path, FXAA where there is no MSAA; phones + the sharpen). */
-export const EDGES_AA = 0;
-/** render.phoneSharpen: the phones' sharpen strength while render.edgesAA is on (0 = no sharpen pass). Desktop keeps its 0.25. */
-export const EDGES_PHONE_SHARPEN = 0.15;
+export const EDGES_AA = 1;   // shipped ON (lane/sharp-edges, measured; 0 = as before)
+/**
+ * render.phoneSharpen: the phones' sharpen strength while render.edgesAA is on (0 = no sharpen pass). Desktop keeps its 0.25.
+ * Ships 0: measured, 0.15 gives the phone's frame back about 20 % of its detail, but the sharpen is one more full-screen pass and one
+ * more draw, and the Venice hub's sideways worst frame is already at its 66-draw budget (66 → 67). The owner's call (raise the row by
+ * one, or keep it off); `?render.phoneSharpen=0.15` shows it for one load.
+ */
+export const EDGES_PHONE_SHARPEN = 0;
 /** render.hairCoverage: 1 = the hair cards keep their coverage with distance and, on a multisampled frame, alpha-to-coverage. */
-export const EDGES_HAIR_COVERAGE = 0;
+export const EDGES_HAIR_COVERAGE = 1;   // shipped ON (lane/sharp-edges, measured; 0 = as before)
 /** render.groundAniso: 1 = every floor / ground map at the GPU's best anisotropic filtering (≤ 16), every tier. */
-export const EDGES_GROUND_ANISO = 0;
+export const EDGES_GROUND_ANISO = 1;   // shipped ON (lane/sharp-edges, measured; 0 = as before)
 /** render.highBackingMpx: the high tier's backing-pixel budget in millions (0 = canvasFit's 2.1 M for every tier, as before). */
 export const EDGES_HIGH_BACKING_MPX = 0;
 

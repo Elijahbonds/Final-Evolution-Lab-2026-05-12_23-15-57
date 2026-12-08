@@ -1464,3 +1464,28 @@ Defaults taken (reversible, flagged — the owner's eye is the judge of the look
 - `assumption:` the ktx2-encoder devDependency the owner approved (0.6.0) is in `package.json` but not in the shared `node_modules`; the
   nine ground maps were encoded from the registry's tarball in the session scratchpad (nothing installed, nothing added).
 - No `mobileBudget.json` change; no walk, collider, ring, trigger or tuned feel number moved.
+
+## owner 2026-12-07: sharper edges (lane/sharp-edges)
+
+Pick (closing the gap to a console basketball game): **"Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better
+anti-aliasing), and sharper textures on phones using the new compression."**
+
+Taken by lane/sharp-edges (reversible, flagged; docs/FEEL-PANEL.md "sharp-edges"), group "Render · edges", each 0 = the frame before:
+- `render.edgesAA` **1**: the desktop's 4x MSAA reaches the frame again. Found on the rig: in every mode with replays the replay's
+  depth of field rebuilt the post pipeline behind the SSAO, so the scene was drawn into a 1-sample pass and the desktop had no
+  anti-aliasing at all. Phones keep their FXAA.
+- `render.phoneSharpen` **0 (off)**: a light phone sharpen (0.15) gives back about a fifth of the detail FXAA softens, but it is one
+  more draw and the Venice hub's sideways frame would be 67 against its 66 budget. **Owner's call:** raise that row by one and turn it
+  on, or keep it off (`?render.phoneSharpen=0.15` to see it).
+- `render.hairCoverage` **1**: hair cards hold their strands with distance on every screen, and use alpha-to-coverage on desktop and TV.
+- `render.groundAniso` **1**: every floor and ground at up to 16x anisotropic filtering.
+- `render.highBackingMpx` **0 (off)**: a desktop-class GPU could draw more than 2.1 M pixels on a HiDPI screen; recommended 3.7, left
+  for the owner's own screen (`?render.highBackingMpx=3.7`) because no GPU frame time can be taken on the rig.
+
+Waiting on the owner:
+- **Phone textures with KTX2 at higher resolution: blocked.** The encoder `ktx2-encoder` 0.6.0 is in package.json (approved
+  2026-12-04) but not in the shared node_modules, and lanes may not install. With it, a phone could keep the kit body's 2048² skin
+  and 1024² hair (today capped to 1024² and 512²) for the same GPU memory (KTX2 transcodes to about 1 byte a pixel against RGBA's 4).
+  Next step: install it on the build machine and run the existing LOD build's KTX2 step at full size for the phone files.
+- **art.skinScatter stays off.** With this lane's fix the pre-pass is multisampled, but the skin's silhouette still steps on the rig
+  once the scattering composes the frame; a real desktop GPU is the judge.

@@ -3,7 +3,7 @@
 
 import {
   CascadedShadowGenerator, Color3, Color4, ColorCurves, DefaultRenderingPipeline, DirectionalLight,
-  HemisphericLight, ImageProcessingConfiguration, Scene, ShadowGenerator, Vector3,
+  HemisphericLight, ImageProcessingConfiguration, NullEngine, Scene, ShadowGenerator, Vector3,
 } from '@babylonjs/core';
 import type { AbstractMesh, PBRMaterial, StandardMaterial } from '@babylonjs/core';
 import { MOODS, type VenueMood, type MoodCurves } from './moods';
@@ -117,6 +117,13 @@ export const DESKTOP_PCSS = 0;
 
 /** Names that read as ground/floor — auto-receivers, never auto-casters (M44). */
 const RECEIVER_HINTS = /floor|ground|piste|water|court|pitch|green|plate|mound|shore|park_floor|tatami|snow|sky|horizon|swell/i;
+
+/** The GPU's multisampling limit for the edge plan. A NullEngine (tests, the headless rig) has no GPU to ask: it reads as unlimited. */
+function gpuMsaa(scene: Scene): number {
+  const e = scene.getEngine();
+  if (e instanceof NullEngine) return Infinity;
+  return e.getCaps().maxMSAASamples ?? 1;
+}
 
 export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier = 'desktop'): LightRigHandle {
   const M = MOODS[mood];
@@ -280,7 +287,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // lane/sharp-edges (render.edgesAA, 0 = as before): the tier's edge plan — desktop MSAA on every path (FXAA where the GPU has none),
   // the phones' light sharpen. `?look=legacy` keeps the old rig.
   const edgeKnobs = readEdgeKnobs();
-  const E = legacy ? { ...T, sharpenEdge: null } : edgeRig(tier, T, { aa: edgeKnobs.aa, phoneSharpen: edgeKnobs.phoneSharpen, maxMSAA: scene.getEngine().getCaps().maxMSAASamples ?? 1 });
+  const E = legacy ? { ...T, sharpenEdge: null } : edgeRig(tier, T, { aa: edgeKnobs.aa, phoneSharpen: edgeKnobs.phoneSharpen, maxMSAA: gpuMsaa(scene) });
   pipeline.samples = E.msaaSamples;
   // the backing density the canvas fit chose (the harness fits the canvas before it mounts the rig)
   const backingDpr = 1 / Math.max(1e-3, scene.getEngine().getHardwareScalingLevel());
