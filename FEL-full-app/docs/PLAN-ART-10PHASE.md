@@ -626,6 +626,7 @@ to the base's hash, and that nothing placed on walkable grass is taller than gro
 3. **Time of day:** a soft dusk for the evening (lanterns and glints come up, fireflies by the pond) when the garden's clock wants it
    (the sanctuary lane's call; the light is one table, `GARDEN_LIGHT`).
 4. **The two themed gardens** (SANCTUARY-PLAN slice 9): their palettes and light are this pass's levers, once the owner names them.
-5. **A `sanctuary` row in `mobileBudget.json`** (PLAN-FINISH phase 6): the garden has none; the measured numbers below are ready for it.
+5. **A `sanctuary` row in `mobileBudget.json`** (PLAN-FINISH phase 6): the garden has none; the measured numbers (worst of 3, upright /
+   sideways: draws 308 / 363, active meshes 107 / 164, texture 80.8 MB, particles 0, bodies 1; `docs/FEEL-PANEL.md` "env-sanctuary") are ready for it.
 6. **The real phone:** the owner's eye on the look, and on the phone's frame time with the shafts and the water (SwiftShader cannot time
    fill rate).

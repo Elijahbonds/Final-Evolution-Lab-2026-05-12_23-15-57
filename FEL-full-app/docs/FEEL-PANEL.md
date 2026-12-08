@@ -2825,15 +2825,17 @@ number changes (`lib/sanctuary/art/plan.test.ts` holds the garden's walk rules t
   `#dcebf7` / `#6d7a4a` at **0.95** (was `#cfe8ff` / `#5a5a52` at 0.85); the haze in the sky's horizon colour `#aabbd2`, half gone at
   **140 m** (was the daylight haze, half at ~296 m); a CC0 sky dome (Poly Haven "Kloofendal 48d Partly Cloudy", its sun turned to where
   the light comes from) in place of the "park" backdrop's beach-and-pier photograph (hidden while on); soft warm beams leaning from the
-  sun through the three fruit trees north of the plaza (desktop 3, phone 2; one draw, additive, alpha 0.08–0.14 breathing). New look
+  sun through the three fruit trees north of the plaza (desktop and TV only, 3; one draw, additive, alpha 0.08–0.14 breathing; none on a
+  phone: fill rate). New look
   numbers, all in `GARDEN_LIGHT`.
 - `art.sanctuaryGround` **1, new**: CC0 PBR lawn (KTX2, 1024²) over a new land mesh that is flat at 0 wherever the garden is and rolls up
   into hills past the fence (the old 80 m ground plane is hidden while on), with a slow two-green variation in the shader so the tile
   never shows; worn paths (one soft-edged strip) from the gate to the deck and from the plaza to the pond, court, sand and climb; cobbles
   on the plaza; mossy stone on the plaza's and pond's rims and the climb ledges; planks on the shelter's posts and roof (the roof keeps
-  its placeholder red) and a 3 cm deck under it; clear PBR water with a moving surface over a dark bed. Desktop and TV get the normal
-  maps; a phone the colour maps only.
-- `art.sanctuaryDressing` **1, new**: grass tufts (desktop 900 / phone 320) and flower beds (220 / 90 spots, three heads each, six colours)
+  its placeholder red) and a 3 cm deck under it; clear PBR water with a moving surface over a dark bed. Desktop and TV: PBR with the
+  normal maps and the lawn's variation. **A phone: the same colour maps on StandardMaterial, no normal maps, no lawn noise** (the first
+  phone measure read the PBR ground's fill cost on every pixel below the horizon; see the table below).
+- `art.sanctuaryDressing` **1, new**: grass tufts (desktop 900 / phone 200) and flower beds (220 / 70 spots, three heads each, six colours)
   on open walkable grass only; reeds (64 / 28), stones and a spring in the pond (not walkable); lanterns under the shelter's east and west eaves at
   2.55 m; boulders (36 / 16) and a ring of kit trees (150 / 70) on the hills; the old tree past the north fence (the placeholder for the
   art agent's landmark). The kit's mint-teal trees in the garden take natural greens. The four flat flower-blob meshes are hidden while on.
@@ -2847,3 +2849,38 @@ number changes (`lib/sanctuary/art/plan.test.ts` holds the garden's walk rules t
 Assets: 13 KTX2 maps in `public/textures/sanctuary/` (10.6 MB on disk; `CREDITS.md` there; built by `scripts/art/sanctuary-textures.mts`,
 `--check` verifies them). No new dependency (the declared `ktx2-encoder` was used from a scratch copy: this machine's shared
 `node_modules` lacks it; `KTX2_ENCODER=` points the script at a copy).
+
+### Measured, before → after (phone tier, the garden's own rig; base `ff02ad0f` vs the lane)
+
+`scripts/probes/env-sanctuary/garden-art.mts JOB=budget`: the real garden through `runMode` (esbuild static bundle), 390 × 844
+upright and 844 × 390 sideways, DPR 3, touch, the mobile tier, SwiftShader, CPU × 4 through the load; per run the worst frame over a
+20 s walk (plaza, north, pond, court legs); "before" = every `art.sanctuary*` knob at 0 in the same browser, runs interleaved; worst of
+3 runs a side. **There is no `sanctuary` row in `lib/babylon/config/mobileBudget.json`** (none was added: the brief forbids editing
+the limits); the bars are the Adventure's phone budget the garden has always been measured against (450 draws, 300 active meshes,
+`docs/ADVENTURE-PLAN.md`) and the table's ceiling (600 / 400 / 16 bodies / 256 MB / 1,500 particles).
+
+| Profile | Draws (worst) | Active meshes | Texture MB (RGBA8 basis; at the GPU's rate) | Particles | Skinned bodies | Frame p95 (3 runs) | Time to move |
+|---|---|---|---|---|---|---|---|
+| upright, before | 284 | 92 | 43.1 (43.1) | 0 | 1 | 1.53–1.75 s | 31.4–32.3 s |
+| upright, after | **308** | **107** | **80.8 (48.9)** | 0 | 1 | 1.95–2.07 s | 36.4–40.9 s |
+| sideways, before | 333 | 145 | 43.1 (43.1) | 0 | 1 | 1.65–2.00 s | 34.8–35.9 s |
+| sideways, after | **363** | **164** | **80.8 (48.9)** | 0 | 1 | 2.15–2.65 s | 39.2–43.7 s |
+
+Every number stays inside the 450 / 300 bar and the table's ceiling. The texture rise is the 13 KTX2 maps counted as if uncompressed
+(the rows' basis); at their real GPU rate the garden's maps rose 5.8 MB. The draws vary a lot run to run even before (241–336 sideways:
+which creatures are in view). SwiftShader frame times are the rig's, not a phone's; the comparison is the point. **Finding, acted on:**
+the first phone round drew the ground with PBR and read the frame p50 at 0.75–1.3 s against 0.06–0.08 s before (upright); phones
+now draw the garden's surfaces on StandardMaterial with no lawn noise and no light shafts, and the gap is ~+20 % on p95 (above).
+**Open for the owner's phone:** time to move rises ~5–8 s on the rig (the maps and the far trees' kit load); a real device decodes
+KTX2 natively and should pay less. Not measured on a device.
+
+Desktop (1280 × 720, one load each): texture 119.8 → 189.5 MB on the RGBA8 basis (133.7 at the GPU rate), against the desktop
+monitor's 512 MB.
+
+Same-frame proof (`JOB=shots`, the frozen frame rendered ON, OFF, ON through `window.__FEL_ART_SANCTUARY__.set`): OFF → ON changes
+97–99 % of the pixels; ON → ON again differs by a mean of 0.01–0.16 of 255 on 0.04–0.6 % of the pixels (the lantern and wing buffers
+re-uploaded), so the switch restores the garden before. Pictures (left = before, right = after), desktop and phone at four spots:
+the scratchpad's `env-sanctuary/evidence/`.
+
+Tests: `lib/sanctuary/art/plan.test.ts` (7: the walk rules' hash, ground cover only on open walkable grass, nothing tall where a body
+walks, the land flat under the garden, the paths' routes, fixed placement, phones fewer), one in `knobs.test.ts`.
