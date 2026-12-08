@@ -3024,3 +3024,83 @@ the props and the locals are desktop and TV only. (The row's recorded 66 sideway
 lane's page in every round; the row is not edited.)
 
 Evidence (left = before, right = after, the same frozen frame): the lane's scratchpad `env-venice/evidence/`.
+
+
+## fx-phone, 2026-12-05/07 (owner card 21:00 UTC: "Hold 18: trim hot-hand and money-ball effects on phones", and "1v1 and 3v3: raise to fit the splash, after a longer count")
+
+Group "Hoops · phone budget". **`perf.threePointPhoneFxCap`** (new, ships **1**; 0 = today's phone look). Phone tier only: on desktop and
+TV the knob is never read and nothing new is built.
+
+**What a phone shows now in 3-Point** (the net splash, 18 particles, is the only particle effect left; everything else is light or a mesh):
+
+| Moment | Before (phone) | After (phone, knob 1) |
+|---|---|---|
+| Any make | net splash 18 | net splash 18 (unchanged) |
+| Hot hand (4+ makes in a row) | ball trail (≈ 23) on the flight | the flight's ball glows (its leather's emissive, `HOT_GLOW_HEX` #ff7a1a × `HOT_GLOW_K` 0.6) inside a flame-orange halo (`HOT_HALO_HEX` #ff8f3d, `HOT_HALO_SIZE` 1.3 m; the money halo is 0.95 m) |
+| Money ball / perfect make | + the mode's sparks 20 + the rim's sparks 26–32 + the trail's white flash | gold ball, gold halo, gold screen flash, ring of light and its echo, net flare (all as before), no sparks |
+| Rim on fire | ring of flame particles (up to 25 on a phone) and embers one make short (≈ 5) | a crown of flame on the iron: one additive sleeve painted with the flame particles' own teardrop, 9 tongues round, 0.5 m tall on fire and 0.2 m one make short, strength 0.85 / 0.45, orange (emissive 1.4 / 0.7 / 0.2, the teardrop as its shape), flickering ±15 % and turning 0.8 rad/s (still under reduced motion) — `hoopsLook.PHONE_FLAME_CROWN` |
+
+Why light rather than a shared 18: the effects overlap in time (a hand on fire burns the whole possession; two balls fly at once, so a hot
+flight's trail meets the last make's splash), so a shared budget would trim the owner's splash or need per-frame bookkeeping, and at
+phone size a 0.1 m trail and 5 embers barely read. A halo, a glowing ball and a flame crown read at a glance and cost no particle. Cost:
+the crown is one draw and one active mesh while the rim burns (the flame system it replaces was one draw); the hot halo one draw and one
+mesh during a hot flight (the trail it replaces was one draw); the hot ball's glow is a material swap (no draw). Every new number is a
+look number: **flagged**, the owner's eye is the judge.
+
+**Census** (`scripts/probes/fx-phone/fx.mts`, the static zone page, sideways phone profile 844×390 DPR 3, SEED 7, `?perf=off`, virtual
+clock; DRIVER=green holds each shot and lets go in the green, so the streak builds, the rim catches fire and the money balls land on
+fire — the worst case the budgets lane assumed but never saw):
+
+| Run | Live particles, worst frame | Frames over 18 | Draws max | Active meshes max |
+|---|---|---|---|---|
+| before, 30 game s | **114** (money make on fire: trail 25 + flame 19 + sparks 32 + 20 + splash 18) | 1,114 | 248 | 113 |
+| before, worst by moment | hot-hand make 101 · money make 96 · money make on fire 114 · plain (perfect) make 84 | | | |
+| after, 20.3 game s | **18** (the splash) | 0 | 248 | 112 |
+| after, worst by moment | hot-hand make 18 · money make on fire 18 · plain make 18 | | | |
+Draws and meshes: the same worst draws (248) and active meshes within one (112 vs 113) on the same seed; the games part ways after the
+first particle (particles draw from the same seeded random), so the frames are not the same frames. Texture memory: the new pieces are two
+64² canvases (≈ 32 KB). `assumption:` the sweep rows' 6 s window (rig driver) is unchanged by construction: it holds no hot flight and no fire.
+Finding (not this lane's): with the green driver the 3-Point worst active-mesh frame is 111–113 in both builds, over the row's 103 (the
+row is measured with the rig driver in 6 s, which never reaches a streak or a replay).
+
+**Desktop and TV: unchanged by construction, not yet measured on the rig.** The knob is read only after `felTier === 'mobile'`
+(`phoneFx = … === 'mobile' && feel(…)`), so on desktop and TV it is never read: no hot halo is built (`hotHalos` null), the rim gets
+`particleFree: false` (exactly the old path; `phoneFx.test.ts`' control: no crown, the sparks and flames still fire), and the trail and
+sparks gates are open as before. The rig's frame-for-frame check (knob 1 vs 0 vs 1 on the desktop profile) was tried and did not finish:
+the desktop scene draws ~1,200 calls a frame and a hold reached 3.7 game s, before any make; the short re-run (the opening 3 s, knob on /
+off / on) was withdrawn when the coordinator held the rig for the release smoke. **Open:** that A/B, when the rig is free.
+
+**1v1 and 3v3, the longer count** (DRIVER=rig, the rows' own pad, 24 game s, sideways, SEED 7 / 11 / 13; no code changed in either mode):
+
+| Row | Seed / game s | Live particles, worst frame | What was live | Draws max | Active meshes max |
+|---|---|---|---|---|---|
+| onevone | 7 / 24 | **18** at 19.25 s | the net splash 18 | 100 | 55 |
+| threevthree | 7 / 24 | 0 | (no make: the rig's pad never scored) | 206 | 86 |
+| threevthree | 11 / 14.6 (the hold's wall cap) | 0 | (no make) | 206 | 86 |
+
+1v1 SEED 11 / 13 and 3v3 SEED 13 were queued but not reached: five lanes share the rig and a hold now plays 7–15 game s in 13 minutes.
+**New limits: onevone particles 12 → 18** (measured 18, written as measured; no +20 %: the brief's "round up, no headroom unless the
+method calls for it"), **threevthree 12 → 18** (measured 0 is written as measured; the budget is the splash's 18 — the same
+`EffectsKit.burst(RIM, 'net')`, 18 on a phone — `assumption:`, flagged, because the rig's pad does not score in 3v3).
+Found in the code, not seen in any count (reported, not capped): both modes can stack more on a phone than the splash — a 3v3 big shot
+fires sparks (20) over the shooter with the splash (38), both modes light a shot trail at momentum ≥ 70 (≈ 20, the hot hand's), and a
+drift or a cut puffs dust (26). If a longer or scripted count shows them, the same kind of phone cap fits (a knob per mode); not done
+here, because the brief asked for a cap only where measured past 18.
+
+**Two faults the rig and a preview found, fixed.** (1) The hot ball's glowing leather was cloned on the first hot flight; by then the rack
+balls' set batches had put their material plugin on the shared leather, the clone threw and the run stopped at the first hot flight.
+The clone is now made when the skin lands (as the money clone is) and a failed clone keeps the leather. (2) A preview render of the crown
+beside the desktop flame particles showed one pale tongue: a DynamicTexture clamps by default (so 9 tiled nothing) and an emissive texture
+adds its near-white core over the colour. The teardrop now wraps round the iron as the shape only, and the colour is the flame's orange.
+
+**Guards.** `scripts/mobile-budget-tests.ts` with the shipped table: green; with threepoint measured particles set to **19** (a copy of the
+table): **1 FAILED** — "threepoint.particles: measured 19 is over its budget 18". `lib/babylon/hoops/phoneFx.test.ts` pins the row's budget
+at 18 and the splash (18) inside it, the rim held particle-free firing nothing on any make or fire level (with a control that the same rim
+without the option does fire), the crown, reduced motion, and the mode's wiring. `ParticleBudget.test.ts` and `hoops-phone-budget-tests`
+green.
+
+Evidence (lane scratch, `fx-phone/`, left = before, top the frame, below a zoom on the rim): `3pt-phone-hot-hand-flight-before-after.jpg`
+(the hot hand's ball in the air: trail, flame, sparks → the glowing ball in its halo) and `3pt-phone-hot-hand-make-before-after.jpg` (the
+make on fire: 82 → 18 live particles; the crown on the iron). The runs part ways after the first particle, so the two frames are the same
+moment of play (the same kind of make, a fixed number of frames after it), not the same pixels. **Open:** the money make's after picture: on
+fire the money make cuts to the replay in the same frame, so it has to be taken in flight (queued, withdrawn for the release smoke).
