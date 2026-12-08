@@ -1123,6 +1123,13 @@ Group **Coast · zone**. All new; each off restores phase B.
   a mast with a pennant, a life ring, fenders and a bench; every third deck post gets a lantern; the surf break a board rack, the beach
   net its strings, the tee its markers and cup, the kart gantry its start lights. NOT yet seen. The lanterns and the markers ride the
   town's mesh, so `coast.townOn` 0 drops them. Read at load: reload to apply.
+- `coast.creatureAware` **0** (`lib/adventure/coast/zoneCreatures.ts` `COAST_CREATURE_AWARE`; open-world pass phase 6, NEW, ships OFF):
+  the Coast's creatures notice you, each by its temper. Curious (Shellhopper): it comes over and stops 2.2 m off. Shy (Ember Gull,
+  Palm Glider): it stands and watches while you walk up, bolts if you run within 11 m, settles after 2.5 s. Still (Reef Stone): it
+  turns to keep you in view. Every one can still be met by walking up. Its numbers are `AWARE` in that file. NOT yet seen.
+- `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
+  (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
+  draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 

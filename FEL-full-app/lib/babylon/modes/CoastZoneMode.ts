@@ -43,8 +43,9 @@ import {
 } from '@/lib/adventure/coast/zoneLayout';
 import { zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { besidePlayer, COAST_PARTNER_CATCHUP_M, COAST_PARTNER_ON, COAST_PARTNER_STUCK_SEC, PartnerKeeper, zonePartner, type CatchupWhy } from '@/lib/adventure/coast/zonePartner';
-import { COAST_CREATURES_ON, COAST_LOG_MEET_M, COAST_LOG_SEEN_M, CreatureHerd } from '@/lib/adventure/coast/zoneCreatures';
-import { CreatureBodies, LogKeeper, mountPartnerBody, type PartnerBody } from '@/lib/adventure/coast/zoneLife';
+import { COAST_CREATURES_ON, COAST_CREATURE_AWARE, COAST_LOG_MEET_M, COAST_LOG_SEEN_M, CreatureHerd } from '@/lib/adventure/coast/zoneCreatures';
+import { CreatureBodies, GullFlock, LogKeeper, mountPartnerBody, type PartnerBody } from '@/lib/adventure/coast/zoneLife';
+import { COAST_GULLS } from '@/lib/adventure/coast/zoneAmbient';
 import { adventureSavePolicy } from '../adventure/save/policy';
 import { ALL_SPOTS, COAST_SPORTS_ON, COAST_TOWN_LOAD_AFTER_SEC, COAST_TOWN_ON, COAST_TOWNSFOLK, TOWNSFOLK, returnSpawnFor, sportSpotById, spotAtAll, townSolids } from '@/lib/adventure/coast/zoneTown';
 import { mountZoneTownView, type ZoneTownView } from '@/lib/adventure/coast/zoneTownView';
@@ -105,6 +106,8 @@ interface St {
   keeper: PartnerKeeper;
   herd: CreatureHerd | null;
   creatures: CreatureBodies | null;
+  /** open-world pass, phase 6: the gulls overhead (coast.gulls; null at 0) */
+  gulls: GullFlock | null;
   log: LogKeeper;
   creaturesShown: number;
   /** Phase D: the town, the spots this visit offers, the quests. */
@@ -205,7 +208,7 @@ function closeZone(scene: object): void {
   const { state: S, wasCurrent, current } = zones.close(scene);
   if (S && !S.disposed) {
     S.disposed = true;
-    S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.town?.dispose();
+    S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.town?.dispose();
   }
   if (wasCurrent) { zoneUi.reset(); zonePos.reset(); probeState = null; driveTo = null; }
   else if (current?.sound && !current.disposed) SoundKit.startAmbient('ocean');
@@ -309,8 +312,10 @@ export const CoastZoneMode: ModeDefinition = {
     if (scene.isDisposed) { partner?.dispose(); move.dispose(); view.dispose(); return; }
     /** Is this load still the page's zone? Only then does it write the page's globals (no await follows this line). */
     const current = zones.isCurrent(scene);
-    const herd = feel('coast.creaturesOn', COAST_CREATURES_ON) >= 0.5 ? new CreatureHerd() : null;
+    const herd = feel('coast.creaturesOn', COAST_CREATURES_ON) >= 0.5 ? new CreatureHerd(undefined, feel('coast.creatureAware', COAST_CREATURE_AWARE) >= 0.5) : null;
     const creatures = herd ? new CreatureBodies(scene, herd) : null;
+    const gullCount = Math.round(feel('coast.gulls', COAST_GULLS));
+    const gulls = gullCount > 0 ? new GullFlock(scene, gullCount) : null;
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
@@ -318,7 +323,7 @@ export const CoastZoneMode: ModeDefinition = {
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null,
+      herd, creatures, gulls, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
@@ -389,7 +394,8 @@ export const CoastZoneMode: ModeDefinition = {
       S.partner.view.sync(dt);
     }
     const t1 = performance.now();
-    if (S.herd && S.creatures) { S.herd.step(dt); S.creaturesShown = S.creatures.frame(dt, S.streamer.tiers); }
+    if (S.herd && S.creatures) { S.herd.step(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z) }); S.creaturesShown = S.creatures.frame(dt, S.streamer.tiers); }
+    S.gulls?.frame(dt);
     const t2 = performance.now();
     S.town?.update(dt);
     const t3 = performance.now();
