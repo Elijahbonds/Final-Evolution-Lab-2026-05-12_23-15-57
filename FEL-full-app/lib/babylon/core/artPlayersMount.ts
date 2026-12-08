@@ -84,7 +84,7 @@ export function mountArtPlayers(scene: Scene, body: { root: TransformNode; meshe
       } catch (e) { console.warn('[FEL-ART] rival brows skipped:', e); }
     }
     void mountFaceRig(scene, body.meshes, {
-      tier: o.tier, eyes: eyeballsOf(body.meshes),
+      tier: o.tier, eyes: eyeballsOf(body.meshes), skeleton: body.skeleton,
       brows: (out.brows?.meshes ?? []) as readonly Mesh[], browRows: BROW_VERTS,
     }).then((rig) => {
       if (!rig || gone || body.root.isDisposed()) {

@@ -432,6 +432,8 @@ const morphSig = (skin: Mesh): string => { const m = skin.morphTargetManager; if
  */
 export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[], o: {
   tier: string; browRows?: BoundRows; brows?: readonly Mesh[]; eyes?: readonly AbstractMesh[];
+  /** the body's own skeleton (CharacterLibrary's): the phone's merged body draws on it, not on the skin's copy of the rig */
+  skeleton?: Skeleton;
 }): Promise<FaceRigHandle | null> {
   const pack = await prefetchFaceRig();
   if (!pack || scene.isDisposed) return null;
@@ -463,6 +465,8 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
   const rowsTex = rowTexture(scene, skin, lodMap ? Float32Array.from(lodMap, (g) => (g >= 0 ? pack.bodyRow[g] : -1)) : Float32Array.from(pack.bodyRow));
   const state: BodyRig = { s, act: new Float32Array(FACE_MAX_ACTIVE), w: new Float32Array(FACE_MAX_ACTIVE), n: 0, scene, skin, rows: rowsTex };
   bySkeleton.set(sk, state);
+  const bodySk = o.skeleton && o.skeleton !== sk ? o.skeleton : null;
+  if (bodySk) bySkeleton.set(bodySk, state);
   rigMaterial(skin.material);
   const made: Mesh[] = []; const hidden: AbstractMesh[] = [];
   const headIdx = head.getIndex();
@@ -548,7 +552,7 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
     index: (n) => names.indexOf(n),
     dispose() {
       scene.onBeforeRenderObservable.remove(obs);
-      bySkeleton.delete(sk);
+      bySkeleton.delete(sk); if (bodySk) bySkeleton.delete(bodySk);
       for (const h of hidden) if (!h.isDisposed()) h.isVisible = true;
       for (const m of made) { try { m.dispose(false, false); } catch { /* gone with the scene */ } }
       made.length = 0;
