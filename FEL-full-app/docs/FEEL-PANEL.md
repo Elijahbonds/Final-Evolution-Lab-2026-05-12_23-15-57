@@ -3267,3 +3267,64 @@ Evidence (lane scratch, `fx-phone/`, left = before, top the frame, below a zoom 
 make on fire: 82 → 18 live particles; the crown on the iron). The runs part ways after the first particle, so the two frames are the same
 moment of play (the same kind of make, a fixed number of frames after it), not the same pixels. **Open:** the money make's after picture: on
 fire the money make cuts to the replay in the same frame, so it has to be taken in flight (queued, withdrawn for the release smoke).
+## players-cc0, 2026-12-07 (owner: "Did we improve our models? Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's console-grade players later)
+
+Group **"Art · players"**, two switches appended, **both shipped ON**; each at 0 is the face before this lane exactly. Read once when a body
+spawns; each takes `?art.<name>=0|1` for one load. New art: one CC0 pack, `public/models/players/face-cc0/` (built by
+`scripts/art/face-cc0-build.mts` from MakeHuman's CC0 assets: the faceunits01 shapes by Mika Suominen, the high-poly eyes, teeth_base,
+tongue01, eyelashes01; licences and sha256 in its CREDITS.md). It fits **every MakeHuman body the game spawns** — the kit bodies every
+player wears and the 24 forge rivals (one vertex order, 14,517 skin vertices, checked by UV in the build and by count in
+`scripts/face-rig-tests.ts`) — and their LOD files (by UV). The art agent's bodies (brief §1.7) carry the same shape names as glTF morph
+targets and are driven by the same code (`faceLife.morphSink`).
+
+- `art.faceRig` **1, new** (`core/faceRig.ts`): **51 face shapes** with the brief's names (§1.2: all 34 of the performance set, plus the
+  rest of the standard set; the jaw is `jawDrop` because `jawOpen` is the Creator's own small slider on the kit and stays exactly what it
+  was; the Closet's sliders are unchanged — these are not morph targets, so `morphNamesOf` never lists them). Stored once per scene as a
+  half-float texture of the 3,313 skin vertices (and the parts' vertices) the shapes move, read in the vertex shader (a material plugin,
+  after Babylon's own morphs, before the skinning); a body carries its scale and its 12 strongest shapes as uniforms; a skin vertex finds
+  its row through a per-skin lookup texture at `gl_VertexID`, so the phone's merged body (bodyMerge) draws the same shader (found on the
+  rig: a row attribute on the skin split the merged bodies apart, 3v3 sideways 73 → 92 active meshes; fixed before shipping). Desktop and TV also
+  get the brief's §1.3 parts: **eyeballs** (MakeHuman's high-poly eyes simplified to 1,000 triangles for the pair, wearing the body's own
+  eye material: its iris colour and art-p1's wet coat, catch-light and lid shade; the old 86-triangle eyes hidden under them), a **cornea**
+  shell (352, clear, wet), a **lid-occlusion strip with a tear line** (224, dark under the upper lid, a wet light line on the lower),
+  **teeth, gums and tongue** (2,648: teeth_base simplified from 7,120), **lashes** (368, upper and lower cards). A forge rival's own brow
+  card gives way to art-p1's fitted brows (they follow the brow shapes; the card cannot). Phones: the shapes on the skin only (no brow
+  shapes: a phone rival's card cannot follow them) — **no new mesh, no new draw**; one data texture per scene. WebGPU: the face as before.
+- `art.faceLife` **1, new** (`core/faceLife.ts`): a **blink** every 2–6 s (70 ms closing, 40 ms shut, 120 ms opening, the second eye
+  12 ms behind, one in six a double); the **eye looks** follow the gaze art-p1's eyeLife computes (the ball in 1v1 and 3v3) — on desktop
+  the new eyeballs turn by the shapes (eyeLife's iris shift is turned off for them), on a phone the lids follow the iris; an **effort**
+  face while a shot, layup or gather clip plays (brows down, eyes narrowed, lips pressed, a sneer), harder on a dunk (the teeth show);
+  a **shout** on a celebration clip, or when the booth calls a dunk, a buzzer or a big make and this body took the last shot (within 4 s),
+  then a **smile**; a small make is the smile; blocked, a moment of **surprise**. The booth's calls reach the faces through
+  `crowdLife.onCourtMoment` (the same calls that move the crowd; told whatever `art.crowdReactions` says). **Every number here is a new
+  LOOK number** (the expressions' weights in `FACE_EXPRESSIONS`, the blink and envelope timings): none is a tuned feel number, none
+  changes play, a timer, a score or a hitbox.
+
+**Phone rows, measured** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, `scripts/probes/phase1-close/run.sh sweep`,
+SEED 7, RASTER 4, 6 game s, `?perf=off`, upright and sideways, the worst frame of each run; knobs as shipped vs
+`feel={"art.faceRig":0,"art.faceLife":0}` in the same session). One run a row this round (the gate queue was long and the release smoke
+held it for an hour); the 3v3 row, the tightest, has its same-session before.
+
+| Row | Draws upright / sideways (budget) | Active meshes upright / sideways (budget) | Texture MB (budget) | Bodies (budget) | Particles (budget) |
+|---|---|---|---|---|---|
+| `threevthree` before (rig off) | 184 / 206 (208) | 77 / 86 (98) | 168.2 (174) | 8 (10) | 0 (12) |
+| `threevthree` after | **184 / 206** | **77 / 86** | **169.4** | 8 | 0 |
+| `threepoint` after | 147 / 237 (264) | 69 / 99 (103) | 160.9 (173) | 8 (10) | 18 (118) |
+| `dunk` after | 80 / 129 (155) | 57 / 76 (81) | 202.3 (220) | 7 (9) | 4 (12) |
+| `onevone` after | 95 / 107 (126) | 47 / 59 (69) | 133.2 (156) | 4 (5) | 0 (12) |
+
+Every number is inside its row; the rig costs a phone **+1.2 MB of texture and nothing else** (the shapes' half-float table and the
+skins' row lookups). The 3-Point and Dunk numbers match the rows' last record (lane/budgets: 238 / 99 / 160 MB and 129 / 76 / 201 MB); 1v1 reads 107 / 59 / 133 MB against its 105 / 57 / 130 there, which predates the court watchers (lane/watchers, +4 draws / +4 meshes / +7 MB in 3v3).
+**Found and fixed on the way:** the first build marked each skin vertex's row with a vertex attribute, which changed the skin's attribute
+set, so the phone's merged bodies (bodyMerge) fell apart: 3v3 sideways 186 → 201 draws, 73 → 92 active meshes, shadow draws 15 → 30
+(still inside, but a regression). Rows now come from a lookup at `gl_VertexID` and the 3v3 row reads exactly its before.
+
+**Pictures** (session scratch `players-cc0/evidence/`, left = before): the face front, three-quarter and close-ups, the body, the rival's
+face and the 1v1 at the play camera, desktop 1280×720 and the phone; a blink strip (33 ms a frame) and a shout strip (0.23 s a frame,
+the shout then the smile) on both. **Desktop cost** (the 1v1's frozen frame, 1280×720, rig off → on): draws 668 → 711, active meshes
+176 → 197 (seven MakeHuman bodies on the court — the two players and the watchers — × five parts, less the culled), texture 459 → 465 MB
+(the teeth atlas, the lash card, the shape table), shader programs compiled by the 14 s still 305 → 332, **0 compiled after the intro**
+on either. **Found and fixed:** a forge rival's brow card rides under the same `eyes` name and material as its eyeballs; the first build
+fitted the new eyes to it (they sat at the brows, wearing its material). **Known, next pass:** on the shout the open mouth reads mostly
+as the mouth's inside — the teeth read in some frames and not others (the lips' inner skin covers them at most angles); at the play
+camera the faces are a few pixels tall, so the change shows in close-ups and replays, not in the wide 1v1 view.
