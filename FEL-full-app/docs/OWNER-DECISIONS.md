@@ -1399,3 +1399,20 @@ Found, not changed:
 - Nothing streams today: `/live` has no player and no stream URL, and `hlsUrlResolver` is not built.
 - `watchXp` is written but called by nothing.
 - The house promo "Build your Creator Card" links to `/cards` (the boost shelf), not the card editor on `/profile/edit`.
+
+## owner 2026-12-05 (card, 21:00 UTC): flick moves — the 95 % target retired, ~94 % accepted (lane/flick-slices)
+
+Card: **"Flick moves: the 95% target can't be reached by reading flicks better" → "Accept ~94% (equalise the slices for +0.5)"**.
+Background: lane/padright found that under the audit's thumb model (each flick aimed with a ±12° error, the eight directions equally
+likely) no eight-way reader can read more than 93.92 % of flicks as meant, and the shipped slices read 93.45 %
+(docs/FEEL-PANEL.md "padright").
+
+Decided:
+- **The ≥ 95 % flick-intent target (docs/CONSOLE-1V1-AUDIT.md §4 C4 / T2) is retired. ~94 % is the accepted bar** for touch flicks under
+  the audit's thumb model. Reaching 95 % would need a steadier aim, fewer flick directions or play data (padright's options); none was
+  chosen.
+- **Touch flicks are read with eight equal 45° slices**: new knob **`touch.flickEqualSlices` 1** (group "Hoops · touch"; 0 = the old
+  slices). A controller and the keyboard keep the old slices (`DIAG_MIN` 0.42: 49.7° for left / right / up / down, 40.3° for the
+  diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
+  between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
+  step-back toward the ball) each gain about 3.2.
