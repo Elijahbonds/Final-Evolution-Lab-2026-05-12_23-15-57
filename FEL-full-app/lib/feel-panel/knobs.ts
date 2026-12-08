@@ -3413,6 +3413,58 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/venice/artVenice.ts VENICE_PIER',
     hint: 'The jetty to the boat as carpentry: sun-bleached planks with gaps on two stringers, round pilings into the water, a rail each side, a lamp at the head, and a boat with a raked bow, a cabin with windows and a mast. The same place and height; one mesh for the placeholder\'s one (no draw added), no texture. The ring and the walk-up are untouched. 0 = the placeholder boxes.',
   },
+  // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
+  // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
+  {
+    id: 'hoops.shotSelectOn', label: '1v1: the game picks the shot for the situation (1) / the shot as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_SELECT_ON',
+    hint: 'On: driving in with a body ahead at 3.4–4.6 m and still pushing at the rim is a RUNNER (let go of the stick for the pull-up); set up with him on your chest and the stick pulled back is a FADEAWAY; down the middle at pace and open is a FINGER ROLL, along the baseline a BASELINE LAYUP on the outside hand, off the wing with him in your path a EURO STEP; floaters and layups go up on the hand away from him; a dunk off a short gather is the two-hand flush, off a long run the tomahawk. Off: the shot as before.',
+  },
+  {
+    id: 'hoops.shotSelect3v3', label: '3v3: the game picks the shot for the situation (1) / the shot as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_SELECT_3V3',
+    hint: 'The 1v1\'s pick for the 3v3 hero (the runner, the face-up fade, the layups by angle, the hand away from the nearest man). Its own switch: a 3v3 gameplay change. Off: as before.',
+  },
+  {
+    id: 'hoops.shotOddsOn', label: '1v1: where he stands and the kind of shot change the odds (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_ODDS_ON',
+    hint: 'The green decides as ever; only its width moves. On: a man behind or beside you contests less than one between you and the rim; a contested jump shot\'s green narrows a little more (both sides of the ball); a harder shot of its kind (a runner, a step-back, a baseline fade, a pull-up at a sprint) has a narrower green. The open green, its centre and its timing are unchanged. Off: as before.',
+  },
+  {
+    id: 'hoops.shotOdds3v3', label: '3v3: where he stands and the kind of shot change the odds (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_ODDS_3V3',
+    hint: 'The 1v1\'s odds for the 3v3 (my shots and the rivals\' jump shots). Its own switch: a 3v3 gameplay change. Off: as before.',
+  },
+  {
+    id: 'hoops.contestBehindK', label: 'Shots: a man straight behind you contests this share (beside: halfway)', def: 0.4, min: 0, max: 1, step: 0.05, unit: '×', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts CONTEST_BEHIND_K',
+    hint: 'His distance and hand count this much from behind you, all of it between you and the rim. His contest jump and the block are unchanged. 1 = where he stands does not matter (as before).',
+  },
+  {
+    id: 'hoops.contestBiteJump', label: 'Shots: a fully contested jump shot has its green narrowed this much more', def: 0.3, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts CONTEST_BITE_JUMP',
+    hint: 'On top of the meter\'s own contest narrowing, × (1 − this × contest): a smothered jumper is a long shot, an open one is untouched. Both sides of the ball. 0 = as before.',
+  },
+  {
+    id: 'hoops.runnerMaxM', label: 'Shots: the runner reaches this far from the rim', def: 4.6, min: 3.4, max: 6, step: 0.1, unit: 'm', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts RUNNER_MAX_M',
+    hint: 'A drive still pushing at the rim with a body ahead, between the floater\'s 3.4 m and this, goes up as a one-foot runner instead of stopping for a pull-up. 3.4 = no runner.',
+  },
+  {
+    id: 'hoops.shotEntryMatch', label: 'Shots: a shot clip starts where it matches the body (1) / from its first frame (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/anim/entryMatch.ts SHOT_ENTRY_MATCH',
+    hint: 'A gather, a finish or a footwork step is entered at the frame of its wind-up whose legs, spine and arms are closest to the body\'s stride (and moving the same way), instead of snapping to its first frame. The release still lands on the green and the feet on the floor when they did. Drawn only. Off: as before.',
+  },
+  {
+    id: 'hoops.shotEntryMax01', label: 'Shots: a shot clip may be entered at most this far in', def: 0.3, min: 0, max: 0.6, step: 0.05, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/anim/entryMatch.ts ENTRY_MAX01',
+    hint: 'Share of the clip. Half of a finish\'s wind-up before its release is always kept.',
+  },
+  {
+    id: 'hoops.shotEntryFadeMaxSec', label: 'Shots: the blend into a shot clip may last up to this when the body is far from it', def: 0.15, min: 0.06, max: 0.25, step: 0.01, unit: 's', group: 'Hoops · shots',
+    source: 'lib/babylon/anim/entryMatch.ts ENTRY_FADE_MAX_SEC',
+    hint: 'The animator\'s own crossfade into a gather, a finish or a footwork step: asked at 0.06 s plus 0.0025 s a degree the stride is past 15° from the clip\'s start, up to this; the beat rule\'s 0.1 s floor still holds (so it only lengthens past about 31°). 0.06 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

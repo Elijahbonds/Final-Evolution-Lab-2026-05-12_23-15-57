@@ -107,6 +107,8 @@ import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/ca
 import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // lane/padright
 import * as POLISH from '@/lib/babylon/anim/animPolish';   // lane/anim-polish
+import * as SHOTS from '@/lib/babylon/hoops/shotSelect';   // lane/game-shots
+import * as ENTRY from '@/lib/babylon/anim/entryMatch';   // lane/game-shots
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 
 function tsFiles(dir: string): string[] {
@@ -587,6 +589,17 @@ describe('the feel knob catalogue', () => {
     expect(def('anim.polishHandReachM')).toBe(POLISH.HAND_REACH_M);
     expect(def('anim.polishBlend')).toBe(POLISH.POLISH_BLEND); expect(POLISH.POLISH_BLEND).toBe(1); expect(def('anim.polishBlendDegS')).toBe(POLISH.SNAP_EASE_DEG_S);
     for (const k of FEEL_KNOBS.filter((x) => x.id.startsWith('anim.polish'))) expect(k.group).toBe('Anim · polish');
+  });
+
+  it('lane/game-shots: shots fit the moment in 1v1 (owner 2026-12-07), the 3v3 behind its own switches (off); each switch 0 = the game before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(0);
+    expect(def('hoops.shotOddsOn')).toBe(SHOTS.SHOT_ODDS_ON); expect(def('hoops.shotOdds3v3')).toBe(SHOTS.SHOT_ODDS_3V3); expect(SHOTS.SHOT_ODDS_3V3).toBe(0);
+    expect(def('hoops.contestBehindK')).toBe(SHOTS.CONTEST_BEHIND_K); expect(def('hoops.contestBiteJump')).toBe(SHOTS.CONTEST_BITE_JUMP);
+    expect(def('hoops.runnerMaxM')).toBe(SHOTS.RUNNER_MAX_M);
+    expect(def('hoops.shotEntryMatch')).toBe(ENTRY.SHOT_ENTRY_MATCH); expect(def('hoops.shotEntryMax01')).toBe(ENTRY.ENTRY_MAX01); expect(def('hoops.shotEntryFadeMaxSec')).toBe(ENTRY.ENTRY_FADE_MAX_SEC);
+    for (const id of ['hoops.shotSelectOn', 'hoops.shotSelect3v3', 'hoops.shotOddsOn', 'hoops.shotOdds3v3', 'hoops.shotEntryMatch']) expect([FEEL_KNOB_BY_ID.get(id)!.min, FEEL_KNOB_BY_ID.get(id)!.max]).toEqual([0, 1]);
+    for (const k of FEEL_KNOBS.filter((x) => /^hoops\.(shotSelect|shotOdds|shotEntry|contestBehindK|contestBiteJump|runnerMaxM)/.test(x.id))) expect(k.group).toBe('Hoops · shots');
   });
 
   it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
