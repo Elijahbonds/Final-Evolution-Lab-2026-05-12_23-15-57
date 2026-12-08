@@ -1330,6 +1330,29 @@ Found, for the owner (not changed):
   limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
   phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
 
+## owner 2026-12-05: the Sanctuary's look pass (lane/env-sanctuary)
+
+Owner, chat, relayed by the coordinator: *"The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc."* Picks: **"Worlds first"** (Story World 1, Venice and the Sanctuary in parallel) and **"Build
+now + owner's art agent"** (in-engine now with code and free CC0 files; the art agent makes the hero models from a brief per world).
+
+Built for the Sanctuary, shipped **ON**, group "Art · Sanctuary" (each knob's 0 is the garden exactly as before; with all five at 0
+nothing is built): `art.sanctuaryLight` (sun, CC0 sky, haze, light shafts), `art.sanctuaryGround` (CC0 lawn, paths, cobbles, stone,
+wood, water, the hills), `art.sanctuaryDressing` (grass, flowers, reeds, stones, the spring, lanterns, far trees, the old tree),
+`art.sanctuaryLife` (the breeze, butterflies, glints, ripples, birds), `art.sanctuarySound` (a breeze bed instead of the stadium murmur).
+The hero models the garden needs are in `docs/ART-BRIEF-SANCTUARY.md`, ready to paste. Numbers and pictures: `docs/FEEL-PANEL.md`
+"env-sanctuary"; the plan: `docs/PLAN-ART-10PHASE.md` "The Sanctuary".
+
+Defaults taken by lane/env-sanctuary (reversible, flagged):
+- `assumption:` "Keep placeholder tints" (2026-12-01, round 2) covers the garden's structures too: the shelter's roof keeps its red, the
+  beds their yellow, the crystals their violet, the fruit their colours; this pass changes their surfaces (wood, stone), not their hues.
+- `assumption:` the Kenney kit's mint-teal leaves are not a palette choice: the kit trees in the garden take natural greens.
+- `assumption:` the time of day is a calm late morning (the sun 50° up, ahead-right of the gate), not golden hour: "peaceful,
+  hopeful" read as a bright, soft day. One number (`GARDEN_LIGHT` in `lib/sanctuary/art/gardenArt.ts`) moves it.
+- `assumption:` the beach-and-pier photograph behind the garden (the "park" backdrop's bake) was a placeholder, not a choice: the CC0 sky
+  and the hills replace it while `art.sanctuaryLight` is on.
+- No `mobileBudget.json` row exists for the Sanctuary; nothing was added (the brief: never edit the limits). Measured against the
+  Adventure's phone budget (450 draws, 300 active meshes) and the table's ceiling; see FEEL-PANEL.
 ## owner 2026-12-07: every mode and feature gets a place in the open world (lane/world-map-spec)
 
 Relayed by the coordinator. The owner, verbatim: **"All of the game modes and features and functions of the app should have physical
@@ -1416,6 +1439,28 @@ Decided:
   diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
   between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
   step-back toward the ball) each gain about 3.2.
+
+## owner 2026-12-07: hoops "Animation polish" (lane/anim-polish)
+
+Picked as the top player fix for closing the gap to a console basketball game: "Feet stay planted (no sliding), head and eyes follow the
+ball, hands lock onto the ball, smoother blends between moves, jersey and hair bounce." Numbers, parity and pictures: docs/FEEL-PANEL.md
+"anim-polish".
+
+Built, every part behind a new knob (group "Anim · polish"; 0 = the drawn pose before, to the bit), shipped **ON** because the measured
+targets moved the right way with the game itself unchanged frame for frame:
+- **Planted feet** (`anim.polishFootLock` 1): a foot on the floor is locked where it landed and steps through the air when the clip moves it.
+- **Head and eyes** (`anim.polishLook` 1): a defender watches the chest of the man he guards; everyone watches a loose ball or a shot.
+- **Hands on the ball** (`anim.polishHandBall` 1): the dribble hand meets the ball at the top; the free hand goes on a held ball.
+- **Smoother blends** (`anim.polishBlend` 1): one-frame snaps of the spine, neck, head and arms are eased (the legs are the foot layers').
+
+Decisions taken on the standing rule (reversible, flagged):
+- **No tuned number changed**; every polish number is new. Drawn only: no speed, timer, hitbox, contact or the ball moves.
+- `assumption:` in 3v3 the defender who watches the man is the defending body nearest the ball carrier (a switch or a double reads right).
+- Babylon's BoneIKController is not used: on this rig it decomposes into non-uniform scale (the 2026-09-03 finding in FootPlanting.ts);
+  the lane uses the repo's own two-bone IK. No dependency.
+- **Not done**: jersey and hair bounce (no hair or cloth bones on the shared rig; left for after players-cc0); a planted sprint (needs a
+  faster dribble-run stride, which moves the stride-locked ball: the owner's call).
+
 ## owner 2026-12-05: World 1 (Stonerise) in-engine art pass, and its art-agent brief (lane/env-world1)
 
 Owner (chat, relayed by the coordinator): *"The models and the environments still need big updates. For just about every game mode.
@@ -1464,3 +1509,59 @@ Defaults taken (reversible, flagged — the owner's eye is the judge of the look
 - `assumption:` the ktx2-encoder devDependency the owner approved (0.6.0) is in `package.json` but not in the shared `node_modules`; the
   nine ground maps were encoded from the registry's tarball in the session scratchpad (nothing installed, nothing added).
 - No `mobileBudget.json` change; no walk, collider, ring, trigger or tuned feel number moved.
+
+
+## owner 2026-12-05 (card, 21:00 UTC): 3-Point "Hold 18", and 1v1 / 3v3 "Raise to fit the splash" (lane/fx-phone)
+
+Relayed by the coordinator. Carried out on `lane/fx-phone`; details, every run and the pictures' names in `docs/FEEL-PANEL.md` "fx-phone".
+
+1. **"3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones."** Done behind
+   `perf.threePointPhoneFxCap` (ships 1; 0 = today's phone look), phones only. On a phone 3-Point now fires one particle effect, the net
+   splash (18, the owner's signature). The hot hand's ball trail, the money and perfect makes' sparks and the rim's flame and embers are
+   not fired; instead the hot hand's ball flies glowing inside a flame-orange halo, the money ball keeps its gold, gold halo, gold flash
+   and ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron). Measured on the phone profile with a
+   driver that builds a streak: worst frame **114 → 18** live particles (a money make on fire), 0 frames over 18 after. Draws and active
+   meshes unchanged (248 / 112–113 both). Desktop and TV: unchanged by construction (the knob is read only on a phone; nothing new is built there); the rig's desktop frame check is still open (the desktop scene is too slow for a hold to reach a make, and the rig was then held for the release smoke). `mobileBudget.json` threepoint particles: measured
+   93 → 18, budget **118 → 18**. **Flag:** new look numbers (the halo's colour and size, the ball's glow, the crown's size, strength,
+   flicker and turn), all phone-only; the owner's eye is the judge.
+2. **"1v1 and 3v3: the net splash (18) is over their particle limit (12)" → "Raise to fit the splash (after a longer count)."**
+   Done in `mobileBudget.json`: **1v1 particles 12 → 18** (the longer count, 24 game s on
+   the rows' own pad, read 18: one make's splash), **3v3 12 → 18** (no make landed in its counts, 24 s and 14.6 s: the rig's pad does not
+   score in 3v3; the limit is the splash's 18 from the code, `assumption:`). Not counted, found in the code: a 3v3 big shot adds sparks
+   (38 with the splash), a hot hand's shot trail (≈ 20) and dust on a drift (26) can go past 18 on a phone in both modes — reported, not
+   capped (not measured past 18). 1v1 seeds 11 / 13 and 3v3 seed 13 not reached on the shared rig.
+
+Defaults taken by lane/fx-phone (reversible, flagged):
+- Light instead of a shared 18 budget: the effects overlap (a fire burns all possession; two balls fly at once), so sharing would trim the
+  splash or need per-frame bookkeeping; a glow and a crown read better at phone size than a 0.1 m trail and five embers.
+- Under reduced motion on a phone a money make has no ring of light or net flare (as on every tier) and, now, no sparks either: it shows
+  the gold ball, its halo and the splash.
+- `assumption:` two makes landing inside one splash's life (0.4 s) would read 36; not seen in any run (the meter spaces the releases).
+## owner 2026-12-07: "Did we improve our models? Trying to close the gap between us and 2k." → "Both" (lane/players-cc0)
+
+Relayed by the coordinator. **"Both"**: start a players job now with free CC0 parts, while the owner's art agent makes the console-grade
+players of `docs/ART-BRIEF-CONSOLE-GRADE.md` §1.7; theirs replace ours when they arrive. So everything here is built to the brief's names
+and slots (§1.2 shape names, §1.3 parts and material names), and the face driver drives the agent's glTF morph targets the same way.
+Numbers, pictures and the phone rows: `docs/FEEL-PANEL.md` "players-cc0".
+
+Built, shipped **ON** (each knob's 0 is the face as before):
+- **`art.faceRig` 1**: the CC0 face rig on every MakeHuman body (the kit bodies and the 24 forge rivals): 51 face shapes with the brief's
+  names; on desktop and TV eyeballs, a cornea, a lid shadow and tear line, teeth, gums, tongue and lashes; on a phone the shapes only.
+- **`art.faceLife` 1**: blinks, eye looks, an effort face on shots and dunks, a shout on a big make, a smile on a small one.
+
+Defaults taken by lane/players-cc0 (reversible, flagged):
+- `assumption:` the CC0 jaw is named **`jawDrop`**, not the brief's `jawOpen`: on the kit `jawOpen` is the Creator's own slider (a shape
+  3.5 % the size of a real jaw drop), and reusing the name would have changed every saved face that sets it. The agent's files use
+  `jawOpen` for the full jaw and the driver uses it there.
+- `assumption:` the shapes are **not glTF morph targets** on the CC0 bodies but one shared texture read in the vertex shader: as morph
+  targets they cost ~11–22 MB of GPU memory per body and un-merge the phone's merged body on every blink. The agent's files keep real
+  morph targets (the brief); the Closet never lists the CC0 shapes as sliders.
+- `assumption:` on a phone no brow shapes (a phone rival's brow card cannot follow them) and no new parts (no room in the 3v3 row).
+- `assumption:` the shout goes to the body that **played a shot clip in the last 4 s** when the booth calls the play (the booth does not
+  say who scored); a celebration clip shouts on its own.
+- On desktop a forge rival's own brow card is hidden for art-p1's fitted brows, which follow the brow shapes (the card cannot).
+- Every expression weight and timing is a **new look number**, not a tuned feel number; none changes play.
+
+Not done here (the art agent's, or the next pass): the head at ≥ 12k triangles and the body at 35–45k (no subdivision: the code-built
+clothes, the brows and the kit packs are fitted to today's triangles), face maps (ORM, thickness, cavity), new hair cards and low shells,
+textured jerseys and shorts with baked folds, `art.clothSway` re-test.

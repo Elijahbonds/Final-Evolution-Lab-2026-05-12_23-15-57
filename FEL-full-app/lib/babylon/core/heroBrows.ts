@@ -134,8 +134,10 @@ const norm = (v: number[]): number[] => { const l = Math.hypot(v[0], v[1], v[2])
  * Brows and upper lashes on a MakeHuman body that has none. Returns null when the body is not one (another topology, no skin mesh,
  * no Head bone) or already wears brows. Called at spawn (inside the load); the two materials are compiled there.
  */
-export function attachBrows(scene: Scene, meshes: readonly AbstractMesh[], skeleton: Skeleton): BrowsHandle | null {
-  if (wearsBrows(meshes)) return null;
+export function attachBrows(scene: Scene, meshes: readonly AbstractMesh[], skeleton: Skeleton, o: { force?: boolean } = {}): BrowsHandle | null {
+  // lane/players-cc0: `force` builds them on a body that wears its own brow card too (the face rig hides that card: a card in the file
+  // cannot follow the face's brow shapes, these can)
+  if (!o.force && wearsBrows(meshes)) return null;
   const body = baseSkinOf(meshes);
   if (!body) return null;
   const sk = body.skeleton ?? skeleton;

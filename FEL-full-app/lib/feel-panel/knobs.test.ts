@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { FEEL_KNOBS, FEEL_KNOB_BY_ID, clampKnob, stepDecimals } from './knobs';
 import { PHONE_FEET_POOL, DISC_OVER_COURT } from '@/lib/babylon/visual/contactShadow';   // depth-light (depth pass phase 1)
 import { SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT } from '@/lib/babylon/core/artPlayers';   // art-p1 (2026-12-04)
+import { FACE_RIG } from '@/lib/babylon/core/artPlayers';   // players-cc0 (2026-12-07)
+import { FACE_LIFE } from '@/lib/babylon/core/faceLife';   // players-cc0 (2026-12-07)
 import { INK_HEAD_OFF } from '@/lib/babylon/visual/AnimeInk';   // art-p1 (owner 2026-12-04: off on heads in the sports)
 import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
 import { BODY_FORM_LIGHT } from '@/lib/babylon/scene/bodyFill';   // depth-light (depth pass phase 2)
@@ -106,6 +108,8 @@ import * as BIGPLAY from '@/lib/babylon/core/bigPlay';   // lane/cam-impact
 import { HOOPS_SHADER_WARM } from '@/lib/babylon/hoops/shaderWarm';   // lane/cam-impact
 import * as AIDEF from '@/lib/babylon/hoops/aiDefender';   // lane/ai-defender
 import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // lane/padright
+import * as SANCT_ART from '@/lib/sanctuary/art/knobs';   // lane/env-sanctuary
+import * as POLISH from '@/lib/babylon/anim/animPolish';   // lane/anim-polish
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 
 function tsFiles(dir: string): string[] {
@@ -530,6 +534,8 @@ describe('the feel knob catalogue', () => {
     expect(def('art.skinScatter')).toBe(SKIN_SCATTER); expect(def('art.eyeLife')).toBe(EYE_LIFE); expect(def('art.hairFlow')).toBe(HAIR_FLOW);
     expect(def('art.heroBrows')).toBe(HERO_BROWS); expect(def('art.rivalFit')).toBe(RIVAL_FIT); expect(def('art.inkHeadOff')).toBe(INK_HEAD_OFF);
     expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([0, 1, 1, 1, 1, 1]);
+    // players-cc0 (owner 2026-12-07, "close the gap" → "Both"): the CC0 face rig and its life, 0 on each = the face before the lane
+    expect(def('art.faceRig')).toBe(FACE_RIG); expect(def('art.faceLife')).toBe(FACE_LIFE);
     // lane/cam-impact (owner card 2026-12-03): the upright preset ships OFF (side by side); slow-mo, the buzz, the punch and the kickoff ON
     expect(def('hoops.highCamUprightPreset')).toBe(HSC.HIGH_CAM_UPRIGHT_PRESET); expect(HSC.HIGH_CAM_UPRIGHT_PRESET).toBe(0);
     expect(def('hoops.highCamUprightDistM')).toBe(HSC.HIGH_CAM_UPRIGHT_DIST_M); expect(def('hoops.highCamUprightHeightM')).toBe(HSC.HIGH_CAM_UPRIGHT_HEIGHT_M);
@@ -575,9 +581,40 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.retreatScreenRead')).toBe(1);   // the first switch unchanged: 1 (the pad switch above carries it to every device)
   });
 
+  it('lane/env-sanctuary: the Sanctuary\'s look pass ships ON (owner 2026-12-05, "Worlds first"), each 0 the garden before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('art.sanctuaryLight')).toBe(SANCT_ART.SANCTUARY_ART_LIGHT); expect(def('art.sanctuaryGround')).toBe(SANCT_ART.SANCTUARY_ART_GROUND);
+    expect(def('art.sanctuaryDressing')).toBe(SANCT_ART.SANCTUARY_ART_DRESSING); expect(def('art.sanctuaryLife')).toBe(SANCT_ART.SANCTUARY_ART_LIFE);
+    expect(def('art.sanctuarySound')).toBe(SANCT_ART.SANCTUARY_ART_SOUND);
+    expect([SANCT_ART.SANCTUARY_ART_LIGHT, SANCT_ART.SANCTUARY_ART_GROUND, SANCT_ART.SANCTUARY_ART_DRESSING, SANCT_ART.SANCTUARY_ART_LIFE, SANCT_ART.SANCTUARY_ART_SOUND]).toEqual([1, 1, 1, 1, 1]);
+    for (const id of ['art.sanctuaryLight', 'art.sanctuaryGround', 'art.sanctuaryDressing', 'art.sanctuaryLife', 'art.sanctuarySound']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · Sanctuary']);
+    }
+  });
+
+  it('lane/anim-polish: the animation polish ships ON (owner 2026-12-07, "Animation polish"), each switch 0 = the drawn pose as before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('anim.polishFootLock')).toBe(POLISH.POLISH_FOOT_LOCK); expect(POLISH.POLISH_FOOT_LOCK).toBe(1);
+    expect(def('anim.polishLook')).toBe(POLISH.POLISH_LOOK); expect(POLISH.POLISH_LOOK).toBe(1);
+    expect(def('anim.polishHandBall')).toBe(POLISH.POLISH_HAND_BALL); expect(POLISH.POLISH_HAND_BALL).toBe(1);
+    expect(def('anim.polishPhone')).toBe(POLISH.POLISH_PHONE);
+    expect(def('anim.polishLockDriftM')).toBe(POLISH.LOCK_DRIFT_M); expect(def('anim.polishCatchSec')).toBe(POLISH.CATCH_SEC);
+    expect(def('anim.polishLookYawDeg')).toBe(POLISH.LOOK_YAW_MAX_DEG); expect(def('anim.polishLookSec')).toBe(POLISH.LOOK_TAU_SEC);
+    expect(def('anim.polishHandReachM')).toBe(POLISH.HAND_REACH_M);
+    expect(def('anim.polishBlend')).toBe(POLISH.POLISH_BLEND); expect(POLISH.POLISH_BLEND).toBe(1); expect(def('anim.polishBlendDegS')).toBe(POLISH.SNAP_EASE_DEG_S);
+    for (const k of FEEL_KNOBS.filter((x) => x.id.startsWith('anim.polish'))) expect(k.group).toBe('Anim · polish');
+  });
+
   it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);
+  });
+
+  it('lane/fx-phone: 3-Point on a phone held to the net splash ships ON (owner card 2026-12-05, "Hold 18"), 0 = today\'s phone look', () => {
+    const k = FEEL_KNOB_BY_ID.get('perf.threePointPhoneFxCap')!;
+    expect(k.def).toBe(1); expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+    expect(readFileSync('lib/babylon/modes/ThreePointMode.ts', 'utf8')).toMatch(/export const THREE_POINT_PHONE_FX_CAP = 1;/);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

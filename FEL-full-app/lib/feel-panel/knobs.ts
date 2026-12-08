@@ -3303,7 +3303,97 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'touch.flickEqualSlices', label: 'Phone dribble flicks: eight equal 45° slices (1) / the old slices, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
     hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
+  },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
+  {
+    id: 'perf.threePointPhoneFxCap', label: '3-Point on a phone: the net splash is the only particle effect, the rest said with light (1) / the hot-hand trail, money sparks and rim flame as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
+    hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
   },
+  // ── lane/env-sanctuary (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first",
+  //    "Build now + owner's art agent"; docs/PLAN-ART-10PHASE.md "The Sanctuary"). Look and sound only; 0 on each = the garden before ──
+  {
+    id: 'art.sanctuaryLight', label: 'Sanctuary: a soft warm sun, a painted sky, a gentle haze and light shafts (1) / the daylight rig and the beach backdrop as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIGHT',
+    hint: 'The sun 50° up from ahead-right of the gate, warm (#fff0d6, 2.35), the hemisphere a little softer and greener; a CC0 partly-cloudy sky (Poly Haven) on a dome with its sun where the light comes from, in place of the beach photograph; haze in the sky\'s horizon colour, half gone at 140 m; soft warm beams leaning from the sun through the fruit trees north of the plaza (3 on desktop and TV, one draw; none on a phone). No shadow, camera or post setting changes.',
+  },
+  {
+    id: 'art.sanctuaryGround', label: 'Sanctuary: CC0 lawn, paths, cobbles, mossy stone, wood and clear water (1) / the procedural ground as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_GROUND',
+    hint: 'Poly Haven CC0 maps, KTX2 (public/textures/sanctuary, CREDITS.md there): the lawn (with a slow two-green variation so it never tiles), worn paths from the gate and the plaza out to every corner, the plaza\'s cobbles, mossy stone on the rims and the climb wall, planks on the shelter (its roof keeps the placeholder red) and a deck under it, clear water with a moving surface. Past the fence the land rolls up into hills. The ground the garden walks on is exactly where it was (flat at 0). Desktop and TV: PBR with the normal maps; a phone: the colour maps on StandardMaterial (fill rate).',
+  },
+  {
+    id: 'art.sanctuaryDressing', label: 'Sanctuary: grass, flower beds, reeds, stones, the spring, lanterns, far trees and the old tree (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_DRESSING',
+    hint: 'Ground cover only on open walkable grass, knee-high or lower (tufts, flowers in beds along the paths and round the plaza); reeds, stones and a spring in the pond (not walkable); lanterns under the shelter\'s east and west eaves (above head height, clear of the camera); a ring of trees on the hills and one old tree past the north fence, the placeholder for the art agent\'s landmark (docs/ART-BRIEF-SANCTUARY.md). The kit\'s mint trees take natural greens. Nothing is placed in a body\'s way; no collider is added. Phones: fewer of each (lib/sanctuary/art/gardenArt.ts ART_COUNTS).',
+  },
+  {
+    id: 'art.sanctuaryLife', label: 'Sanctuary: a breeze through everything that grows, butterflies, glints, ripples, birds (1) / all still (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIFE',
+    hint: 'The grass, flowers, reeds and trees lean and sway in one breeze (in the vertex shader: no cost on the CPU); butterflies loop over the flower beds (12 on desktop, 6 on a phone); glints rise from the crystals and motes drift over the plaza and the pond; rings spread on the pond and at the spring\'s foot; the spring runs; lanterns stir; birds wheel far off. Each kind is one draw. Nothing here reaches a creature, the player or the camera.',
+  },
+  {
+    id: 'art.sanctuarySound', label: 'Sanctuary: a soft breeze bed (1) / the stadium murmur the harness gives a daylight mode, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_SOUND',
+    hint: 'The garden asks SoundKit for its existing "wind" bed at load, so the harness does not start its "stadium" bed for the daylight mood. Birdsong needs recorded CC0 sounds and a garden bed in SoundKit: listed as next in docs/PLAN-ART-10PHASE.md "The Sanctuary".',
+  },
+  // lane/anim-polish (owner 2026-12-07, "Animation polish": feet planted, head and eyes on the ball, hands on the ball, smoother blends).
+  // Drawn only (anim/animPolish.ts puts every bone back after the draw): no speed, timer, hitbox or ball moves. Each switch's 0 = before.
+  {
+    id: 'anim.polishFootLock', label: 'Feet: a foot on the floor stays where it landed (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_FOOT_LOCK',
+    hint: 'On: a grounded foot is locked where it touched down (leg IK) until the clip lifts it, then it catches up in the air: a creeping foot becomes a step. Off: the feet as before.',
+  },
+  {
+    id: 'anim.polishLook', label: 'Head and eyes: on the man you guard, on a loose ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_LOOK',
+    hint: 'On: a defender\'s head turns the rest of the way to the chest of the man he guards, and every head to the ball once it is loose or in flight; the eyes go with it. The handler keeps the rim / defender read. Off: as before.',
+  },
+  {
+    id: 'anim.polishHandBall', label: 'Hands: the palm meets the ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_HAND_BALL',
+    hint: 'On: the dribble hand meets the ball at the top of the bounce, and the free hand goes on the ball beside the holding hand (gather, set, layup). The ball itself never moves. Off: as before.',
+  },
+  {
+    id: 'anim.polishBlend', label: 'Blends: a one-frame snap between moves is eased (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_BLEND',
+    hint: 'On: a bone that jumps in one frame (a clip switch the crossfade missed) turns there over a few frames at the pace below; a bone moving at its own pace, however fast, is left alone. The spine, neck, head and arms only (the legs are the foot layers\'), never the arm holding the ball. Off: as before.',
+  },
+  {
+    id: 'anim.polishBlendDegS', label: 'Blends: a snap is eased at this pace', def: 720, min: 240, max: 2400, step: 30, unit: '°/s', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts SNAP_EASE_DEG_S',
+    hint: 'Lower: a snap becomes a slower, softer turn. Higher: closer to the snap. 720 turns a 60° jump over 5 frames.',
+  },
+  {
+    id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
+    hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
+  },
+  {
+    id: 'anim.polishLockDriftM', label: 'Feet: a locked foot steps once the clip is this far away', def: 0.16, min: 0.06, max: 0.3, step: 0.01, unit: 'm', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOCK_DRIFT_M',
+    hint: 'Lower: the foot lets go sooner (shorter locks, more small steps). Higher: it holds longer and the leg stretches more before it steps.',
+  },
+  {
+    id: 'anim.polishCatchSec', label: 'Feet: a let-go foot catches up over', def: 0.12, min: 0.04, max: 0.3, step: 0.01, unit: 's', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts CATCH_SEC',
+    hint: 'How long a released foot takes, in the air, to reach where the clip has it. Shorter is snappier; longer is softer.',
+  },
+  {
+    id: 'anim.polishLookYawDeg', label: 'Head: furthest turn off the chest', def: 75, min: 30, max: 90, step: 5, unit: '°', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOOK_YAW_MAX_DEG',
+    hint: 'The neck\'s natural range: past it the head stops at the limit and the eyes do the rest.',
+  },
+  {
+    id: 'anim.polishLookSec', label: 'Head: how quickly it follows', def: 0.1, min: 0.03, max: 0.4, step: 0.01, unit: 's', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOOK_TAU_SEC',
+    hint: 'The head\'s time constant (critically damped). Lower snaps to the target, higher drifts after it.',
+  },
+  {
+    id: 'anim.polishHandReachM', label: 'Hands: a palm this close to the ball goes onto it', def: 0.2, min: 0.05, max: 0.4, step: 0.01, unit: 'm', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts HAND_REACH_M',
+    hint: 'The reach (m, palm to the ball\'s surface) inside which the hand is pulled onto the ball, fully from half of it. Higher grabs from further.',
+  },
+
   // lane/env-world1 (owner 2026-12-05: "The models and the environments still need big updates", Story World 1 first; group "Art · Stonerise")
   {
     id: 'art.world1', label: 'Stonerise (World 1): new sky, light, stone and grass, the old court, columns and lanterns — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
@@ -3349,6 +3439,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.venicePier', label: 'Venice hub: the boat landing in wood — the placeholder (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
     source: 'lib/adventure/venice/artVenice.ts VENICE_PIER',
     hint: 'The jetty to the boat as carpentry: sun-bleached planks with gaps on two stringers, round pilings into the water, a rail each side, a lamp at the head, and a boat with a raked bow, a cabin with windows and a mast. The same place and height; one mesh for the placeholder\'s one (no draw added), no texture. The ring and the walk-up are untouched. 0 = the placeholder boxes.',
+  },
+  // ── lane/players-cc0 (owner 2026-12-07: "Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's
+  // console-grade players later). Each is read once when a body spawns; each also takes `?art.<name>=0|1` for one load. ──
+  {
+    id: 'art.faceRig', label: 'Faces: the CC0 face rig — 51 face shapes; on desktop and TV real eyeballs, cornea, tear line, teeth, tongue and lashes (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts FACE_RIG',
+    hint: 'Every MakeHuman body (your player and the rivals) gets MakeHuman\'s CC0 face shapes with the art brief\'s names (blinks, eye looks, brows, smiles, the jaw…). Desktop and TV also get eyeballs that turn, a clear cornea, a lid shadow and tear line, teeth, gums, a tongue and lash cards. Phones: the shapes on the skin only, no new mesh or draw. 0 = the face as before.',
+  },
+  {
+    id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
+    hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
   },
 ];
 

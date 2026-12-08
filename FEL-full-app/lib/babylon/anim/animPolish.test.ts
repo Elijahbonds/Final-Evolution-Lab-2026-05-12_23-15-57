@@ -1,0 +1,125 @@
+// lane/anim-polish — the pure parts of the polish layer: the foot lock's state machine, the look's limits and damping, the palm on the
+// ball, the switches (knobs and the phone's cap). The layer on the real rig is animPolish.rig.test.ts.
+import { afterEach, describe, expect, it } from 'vitest';
+import { Vector3 } from '@babylonjs/core';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import {
+  BALL_R, CATCH_LIFT_M, CATCH_MIN_M, CATCH_SEC, LOCK_DRIFT_M, LOCK_GROUND_M, LOCK_LIFT_M, MAN_CHEST_Y, PALM_M, POLISH_FOOT_LOCK, POLISH_HAND_BALL, POLISH_LOOK, POLISH_PHONE,
+  SNAP_FLOOR_DEG_S, SNAP_K, damp, handWeight, lockIdle, snapPace, lookWant, palmOnBall, polishLookTarget, polishSwitches, stepLock, type LockIn, type LockState,
+} from './animPolish';
+
+const DT = 1 / 60;
+/** A foot at (x, h over the root's floor), the body moving, not swinging. */
+const foot = (x: number, h: number, extra: Partial<LockIn> = {}): LockIn => ({ c: { x, y: 0.07 + h, z: 0 }, h: 0.07 + h, v: 0.3, floor: 0.07, rootY: 0, dt: DT, bodyStill: false, swing: -1, ...extra });
+const run = (s: LockState, ins: LockIn[]) => ins.map((i) => stepLock(s, i));
+
+describe('the foot lock', () => {
+  it('ships on, and every switch has its 0 (the game as before)', () => {
+    expect(POLISH_FOOT_LOCK).toBe(1); expect(POLISH_LOOK).toBe(1); expect(POLISH_HAND_BALL).toBe(1); expect(POLISH_PHONE).toBe(3);
+  });
+  it('a foot on the floor two frames running locks where it is, and holds there while the clip creeps it', () => {
+    const s = lockIdle();
+    const out = run(s, [foot(0, 0), foot(0.002, 0), foot(0.01, 0), foot(0.02, 0), foot(0.05, 0.002)]);
+    expect(out[0]).toBeNull();            // one frame down is not a stance yet
+    expect(s.mode).toBe('locked');
+    expect(out[2]!.x).toBeCloseTo(0.002, 6);   // held at the touch-down point while the clip slid it 2, 5 cm
+    expect(out[4]!.x).toBeCloseTo(0.002, 6);
+    expect(out[4]!.y).toBeCloseTo(0.072, 6);    // at the clip's height (a heel it lifts), never under the floor
+  });
+  it('a one-frame touch (a swing brushing the floor) never locks', () => {
+    const s = lockIdle();
+    run(s, [foot(0, 0.05), foot(0.05, 0.0), foot(0.1, 0.05), foot(0.15, 0.06)]);
+    expect(s.mode).toBe('free');
+  });
+  it('no new lock on a still body (footGlide holds and steps those feet) nor on a foot the clip swings forward', () => {
+    const a = lockIdle(); run(a, [foot(0, 0, { bodyStill: true }), foot(0, 0, { bodyStill: true }), foot(0, 0, { bodyStill: true })]); expect(a.mode).toBe('free');
+    const b = lockIdle(); run(b, [foot(0, 0, { swing: 1.2 }), foot(0.02, 0, { swing: 1.2 }), foot(0.04, 0, { swing: 1.2 })]); expect(b.mode).toBe('free');
+  });
+  it('the clip lifting the foot lets it go: it catches up IN THE AIR (lifted over the floor) and lands on the clip', () => {
+    const s = lockIdle(); run(s, [foot(0, 0), foot(0, 0), foot(0.06, 0.002)]);
+    expect(s.mode).toBe('locked');
+    const lift = stepLock(s, foot(0.1, LOCK_LIFT_M + 0.005, { v: 2 }));
+    expect(s.mode).toBe('catch');
+    expect(lift).not.toBeNull();
+    // the catch: from the lock to the clip's foot within CATCH_SEC, the ankle over the floor by up to CATCH_LIFT_M on the way
+    let maxY = 0; let last = lift!;
+    for (let k = 0; k < 20 && s.mode === 'catch'; k++) { const o = stepLock(s, foot(0.12, 0.0, { v: 0.2, swing: 1 })); if (o) { last = o; maxY = Math.max(maxY, o.y); } }
+    expect(s.mode).toBe('free');
+    expect(maxY - 0.07).toBeGreaterThan(CATCH_LIFT_M * 0.5);
+    expect(Math.abs(last.x - 0.12)).toBeLessThan(0.01);
+    expect(CATCH_SEC).toBeGreaterThan(0.05);
+  });
+  it('a lock the clip pulls past LOCK_DRIFT_M steps; one it never pulled from hands straight back', () => {
+    const s = lockIdle(); run(s, [foot(0, 0), foot(0, 0)]);
+    stepLock(s, foot(LOCK_DRIFT_M + 0.01, 0)); expect(s.mode).toBe('catch');
+    const t = lockIdle(); run(t, [foot(0, 0), foot(0, 0)]);
+    expect(stepLock(t, foot(CATCH_MIN_M * 0.5, LOCK_LIFT_M + 0.01))).toBeNull(); expect(t.mode).toBe('free');
+  });
+  it('an unknown floor locks nothing', () => {
+    const s = lockIdle(); run(s, [foot(0, 0, { floor: NaN }), foot(0, 0, { floor: NaN }), foot(0, 0, { floor: NaN })]); expect(s.mode).toBe('free');
+    expect(LOCK_GROUND_M).toBeLessThan(LOCK_LIFT_M);
+  });
+});
+
+describe('the look', () => {
+  const D = Math.PI / 180;
+  it('turns the rest of the way to the target, inside the neck\'s range off the chest', () => {
+    expect(lookWant(0, 0, 0, 30 * D, 0, 75 * D, 40 * D).yaw).toBeCloseTo(30 * D, 6);
+    expect(lookWant(10 * D, 0, 0, 30 * D, 0, 75 * D, 40 * D).yaw).toBeCloseTo(20 * D, 6);   // the posture already turned it 10
+    expect(lookWant(0, 0, 0, 120 * D, 0, 75 * D, 40 * D).yaw).toBeCloseTo(75 * D, 6);       // behind: stops at the limit
+    expect(lookWant(0, 0, 0, 0, -70 * D, 75 * D, 40 * D).pitch).toBeCloseTo(-40 * D, 6);
+  });
+  it('follows critically damped: no overshoot, there in a few time constants', () => {
+    let x = 0, v = 0, peak = 0;
+    for (let i = 0; i < 60; i++) { [x, v] = damp(x, v, 1, 0.1, DT); peak = Math.max(peak, x); }
+    expect(peak).toBeLessThanOrEqual(1 + 1e-9); expect(x).toBeGreaterThan(0.99);
+  });
+  it('who to watch: a defender the man\'s chest, the ball once it is loose; the carrier keeps the posture\'s own read', () => {
+    const out = new Vector3(); const man = new Vector3(1, 0, 2), ball = new Vector3(0, 2.5, 0);
+    expect(polishLookTarget('defender', man, ball, false, out)!.y).toBeCloseTo(MAN_CHEST_Y, 6);
+    expect(polishLookTarget('defender', man, ball, true, out)!.y).toBeCloseTo(2.5, 6);
+    expect(polishLookTarget('offball', man, ball, false, out)!.y).toBeCloseTo(2.5, 6);
+    expect(polishLookTarget('carrier', man, ball, false, out)).toBeNull();
+    expect(polishLookTarget(null, man, ball, false, out)).toBeNull();
+  });
+});
+
+describe('the palm on the ball', () => {
+  it('moves the wrist so the palm sits on the ball\'s surface, and reads the gap', () => {
+    const fa = new Vector3(0, 1.0, -0.3), wr = new Vector3(0, 1.0, 0), ball = new Vector3(0, 1.0, PALM_M + BALL_R + 0.1);
+    const w = new Vector3(); const gap = palmOnBall(fa, wr, ball, w);
+    expect(gap).toBeCloseTo(0.1, 6);
+    expect(w.z).toBeCloseTo(0.1, 6);   // the wrist moves the gap toward the ball
+    const after = palmOnBall(fa, w, ball, new Vector3()); expect(after).toBeCloseTo(0, 6);
+  });
+  it('the hand\'s weight: none past the reach, full inside half of it, smooth between', () => {
+    expect(handWeight(0.25, 0.2)).toBe(0); expect(handWeight(0.09, 0.2)).toBe(1); expect(handWeight(-0.02, 0.2)).toBe(1);
+    const m = handWeight(0.15, 0.2); expect(m).toBeGreaterThan(0); expect(m).toBeLessThan(1);
+  });
+});
+
+describe('the snap easing', () => {
+  it('a one-frame jump far over the bone\'s own pace is eased; a bone moving fast at its own pace is not', () => {
+    expect(snapPace(3000, [100, 120, 90, 110, 100, 95], false, 720)).toBe(720);
+    expect(snapPace(1500, [1400, 1500, 1600, 1450, 1550, 1500], false, 720)).toBe(Infinity);   // a whip at its own pace
+    expect(snapPace(400, [10, 10, 10, 10, 10, 10], false, 720)).toBe(Infinity);               // under the floor: not a snap
+    expect(snapPace(100, [3000, 100, 100, 100, 100, 100], true, 720)).toBe(720);              // still catching up after a snap
+    expect(SNAP_FLOOR_DEG_S).toBe(600); expect(SNAP_K).toBe(3.5);
+  });
+});
+
+describe('the switches', () => {
+  afterEach(() => { for (const k of ['anim.polishFootLock', 'anim.polishLook', 'anim.polishHandBall', 'anim.polishBlend', 'anim.polishPhone']) resetFeelOverride(k); setFeelUser(false); });
+  it('every part on by default; a knob at 0 takes its part off', () => {
+    expect(polishSwitches(false)).toEqual({ foot: true, look: true, hand: true, blend: true });
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishLook', 0);
+    expect(polishSwitches(false)).toEqual({ foot: true, look: false, hand: true, blend: true });
+  });
+  it('a phone runs what anim.polishPhone allows', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishBlend', 1);
+    setFeelOverride('anim.polishPhone', 0); expect(polishSwitches(true)).toEqual({ foot: false, look: false, hand: false, blend: false });
+    setFeelOverride('anim.polishPhone', 1); expect(polishSwitches(true)).toEqual({ foot: true, look: false, hand: false, blend: false });
+    setFeelOverride('anim.polishPhone', 2); expect(polishSwitches(true)).toEqual({ foot: true, look: false, hand: true, blend: false });
+    setFeelOverride('anim.polishPhone', 3); expect(polishSwitches(true)).toEqual({ foot: true, look: true, hand: true, blend: true });
+  });
+});
