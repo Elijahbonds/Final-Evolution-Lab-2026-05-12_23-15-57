@@ -35,6 +35,9 @@ import { mountShoreFoam, OCEAN_LOOK, type ShoreFoam } from './shoreFoam';
 import { spawnMeshyProp, type MeshyPropKey } from '@/lib/babylon/visual/meshyProps';
 // open-world pass, phase 4 (coast.richGround): the richer ground colour and the extra dressing
 import { enrichGround, richProps } from './zoneDressing';
+// open-world pass, phase 5 (coast.assetDetail): the boat's details, merged into the boat's one mesh
+import { boatDetails } from './zoneAssets';
+import { buildDetailBox } from './zoneAssetsView';
 import {
   BOAT_AT, DECKS, ISLANDS, deckSurfaceY, PIECE_M, PROP_MODELS, SEA_Y, SEABED_Y, ZONE_SPOTS, propsDrawnAt, terrainY, zoneProps, zonePieces,
   type Piece, type PropModel, type Tier,
@@ -205,7 +208,7 @@ export const COAST_STREAM_SLICED = 0;
 // 2.2-3.8 s). Kept as a knob for a phone with parallel shader compiles to try.
 export const COAST_PREWARM_LATE = 0;
 
-export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean }): ZoneView {
+export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: boolean; prewarm?: boolean; ocean?: { light?: OceanLight } | null; /** coast.richGround */ rich?: boolean; /** coast.assetDetail */ detail?: boolean }): ZoneView {
   const root = new TransformNode('coast_zone', scene);
   const mats: (StandardMaterial | PBRMaterial)[] = [], texs: Texture[] = [];
 
@@ -309,7 +312,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   post.thinInstanceSetBuffer('matrix', pbuf, 16, true);
 
   // the boat from Venice, moored at the dock's seaward end, its bow out to sea (west)
-  const boat = buildBoat(scene);
+  const boat = buildBoat(scene, !!opts.detail);
   boat.parent = root; boat.position.set(BOAT_AT[0] - 2, SEA_Y, BOAT_AT[1] + 3.4);
   const boatMat = new StandardMaterial('coast_boat_mat', scene); boatMat.specularColor = new Color3(0.2, 0.2, 0.2); mats.push(boatMat);
   boat.material = boatMat;
@@ -434,7 +437,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
 }
 
 /** The boat: a white hull with a blue band, a pointed bow, a cabin. One mesh, its colours in the vertices. */
-function buildBoat(scene: Scene): Mesh {
+function buildBoat(scene: Scene, detail = false): Mesh {
   const paint = (m: Mesh, hex: string): Mesh => {
     const c = Color4.FromHexString(`${hex}FF`), n = m.getTotalVertices(), a = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { a[i * 4] = c.r; a[i * 4 + 1] = c.g; a[i * 4 + 2] = c.b; a[i * 4 + 3] = 1; }
@@ -451,7 +454,7 @@ function buildBoat(scene: Scene): Mesh {
   cabin.position.set(1.6, 1.85, 0);
   const roof = paint(MeshBuilder.CreateBox('coast_boat_roof', { width: 3.8, height: 0.18, depth: 2.9 }, scene), '#1F4E8C');
   roof.position.set(1.6, 2.68, 0);
-  const one = Mesh.MergeMeshes([hull, bow, band, cabin, roof], true, true)!;
+  const one = Mesh.MergeMeshes([hull, bow, band, cabin, roof, ...(detail ? boatDetails().map((b) => buildDetailBox(scene, b)) : [])], true, true)!;
   one.name = 'coast_boat'; one.isPickable = false; one.receiveShadows = true;
   return one;
 }

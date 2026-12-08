@@ -1117,6 +1117,12 @@ Group **Coast · zone**. All new; each off restores phase B.
   from the same seven Kenney models (no new file; 126 props, +6,312 triangles at the worst place, against a 42,900 guard): undergrowth behind the dunes, a back grove, scree on Reef Rock, brush on
   Gull Key, tall marker rocks down both wading lines. Its look numbers are `GROUND_LOOK` and `MARKER` in that file. NOT yet seen;
   its triangle cost is measured in `zoneDressing.test.ts`. Read at load: reload to apply.
+- `coast.assetDetail` **0** (`lib/adventure/coast/zoneAssets.ts` `COAST_ASSET_DETAIL`; open-world pass phase 5, NEW, ships OFF): the
+  Coast's built things, detailed with small coloured boxes merged into the meshes that already draw (no new file, texture or draw):
+  each house gets a plinth, windows with frames and flower boxes, a step, an awning and a chimney; the boat gets cabin windows, rails,
+  a mast with a pennant, a life ring, fenders and a bench; every third deck post gets a lantern; the surf break a board rack, the beach
+  net its strings, the tee its markers and cup, the kart gantry its start lights. NOT yet seen. The lanterns and the markers ride the
+  town's mesh, so `coast.townOn` 0 drops them. Read at load: reload to apply.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
