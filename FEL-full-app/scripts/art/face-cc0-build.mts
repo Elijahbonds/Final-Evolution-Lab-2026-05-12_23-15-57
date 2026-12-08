@@ -271,6 +271,20 @@ const tg = await cloPart('sys/tongue/tongue01', 'tongue01', SYS, 'CC0');
     for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) out[(n + i) * 3 + k] = fg[g.src[i] * 3 + k] - tg.fitted[g.src[i] * 3 + k];
     return out;
   });
+  // each tooth and each piece of gum moves as one (its pieces' mean): fitted vertex by vertex, a tooth whose helper references straddle
+  // the jaw tore across the open mouth (seen in the first shout strip)
+  {
+    const up = Int32Array.from({ length: n }, (_, i) => i);
+    const find = (x: number): number => { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
+    for (let k = 0; k < t.idx.length; k += 3) for (const j of [1, 2]) { const a = find(t.idx[k]), b = find(t.idx[k + j]); if (a !== b) up[a] = b; }
+    const groups = new Map<number, number[]>(); for (let i = 0; i < n; i++) (groups.get(find(i)) ?? groups.set(find(i), []).get(find(i))!).push(i);
+    for (const D of part.deltas) for (const g of groups.values()) {
+      const m3 = [0, 0, 0]; for (const i of g) for (let k = 0; k < 3; k++) m3[k] += D[i * 3 + k] / g.length;
+      for (const i of g) for (let k = 0; k < 3; k++) D[i * 3 + k] = m3[k];
+    }
+    const jd = TARGETS.indexOf('jawDrop');
+    console.log(`teeth: ${groups.size} rigid pieces; y / jawDrop dy (mm): ` + [...groups.values()].map((g) => { let y = 0; for (const i of g) y += pos[i * 3 + 1] / g.length; return `${(y * 100).toFixed(0)}/${(part.deltas![jd][g[0] * 3 + 1] * 100).toFixed(1)}`; }).join(' '));
+  }
   parts.push(part);
 }
 // the lashes (eyelashes01: upper and lower, cards with alpha)
