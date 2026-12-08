@@ -496,13 +496,16 @@ function moneyMatFor(base: Material): Material {
   }
   return m;
 }
-/** FX-PHONE: one glowing clone per shared skin material for the hot hand's flight on a capped phone (made on its first hot flight). */
+/** FX-PHONE: one glowing clone per shared skin material for the hot hand's flight on a capped phone. Made when the skin lands (skinBall),
+ *  as the money clone is: later the leather may carry the set batches' material plugin (thinLodBatch, the rack balls), and a clone of it
+ *  then throws — measured: the first hot flight stopped the run. A clone that cannot be made leaves the leather (the halo still says it). */
 const hotMats = new Map<Material, Material>();
 function hotMatFor(base: Material): Material {
   let m = hotMats.get(base);
   if (!m) {
-    const c = cloneForTint(base as Material & { albedoColor?: Color3; diffuseColor?: Color3 }, `${base.name}_hot`) as (Material & { emissiveColor?: Color3 }) | null;
-    if (!c) return base;
+    let c: (Material & { emissiveColor?: Color3 }) | null = null;
+    try { c = cloneForTint(base as Material & { albedoColor?: Color3; diffuseColor?: Color3 }, `${base.name}_hot`) as (Material & { emissiveColor?: Color3 }) | null; } catch { c = null; }
+    if (!c) { hotMats.set(base, base); return base; }
     if (c.emissiveColor) c.emissiveColor.copyFrom(Color3.FromHexString(HOT_GLOW_HEX).scale(HOT_GLOW_K));
     m = c; hotMats.set(base, m);
   }
@@ -516,6 +519,7 @@ async function skinBall(sphere: Mesh, money: boolean): Promise<{ mesh: AbstractM
   for (const mesh of sphere.getChildMeshes()) {
     if (!mesh.material) continue;
     const pair = { mesh, base: mesh.material, money: moneyMatFor(mesh.material) };
+    if (phoneFx) hotMatFor(mesh.material);   // FX-PHONE: the hot glow's clone, made now (see hotMatFor)
     if (money) mesh.material = pair.money;
     out.push(pair);
   }
@@ -1963,7 +1967,7 @@ export const ThreePointMode: ModeDefinition = {
     ball?.dispose(); ball = null;
     ballMat?.dispose(); ballMat = null;
     ballSkin = []; for (const m of moneyMats.values()) m.dispose(); moneyMats.clear();
-    for (const m of hotMats.values()) m.dispose(); hotMats.clear();   // FX-PHONE
+    for (const [b, m] of hotMats) if (m !== b) m.dispose(); hotMats.clear();   // FX-PHONE (a leather kept in a clone's place is not ours)
     pick = null;
     for (const m of rackMeshes) m.dispose();
     rackMeshes = []; rackBalls = []; rackHome = [];

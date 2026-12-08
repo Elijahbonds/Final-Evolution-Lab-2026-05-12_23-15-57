@@ -13,6 +13,8 @@
 //   · SHOT_AT=<game s,…>: the clock stops at each and the frame's pixels are hashed (and saved as PNG): two runs of the same build and seed
 //     are compared frame for frame (the desktop "knob on vs off" check, with an "on vs on" control).
 //   · PROFILES may include `desktop` (1280×720, no touch, ?tier=desktop).
+//   · STEP_MS: game ms per display frame (default 1000/60; 1000/30 plays a 30 fps phone's clock, twice the game time per wall second —
+//     for pictures on a busy box; particle lives and counts run on the game clock either way).
 //   PAGE=http://127.0.0.1:3971/zone.html MODES=threepoint PROFILES=landscape SEED=7 SECONDS=24 DRIVER=green QUERY='?perf=off'
 //   OUT=<dir> TAG=<tag> npx tsx scripts/probes/fx-phone/fx.mts
 import { chromium, type Browser } from 'playwright-core';
@@ -47,7 +49,7 @@ const INIT = `(() => {
   let vt = realNow(); const raf = window.requestAnimationFrame.bind(window);
   performance.now = () => vt;
   let lastTs = -1;
-  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; if (!window.__freeze) vt += 1000 / 60; } cb(vt); });
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; if (!window.__freeze) vt += ${Number(process.env.STEP_MS ?? 1000 / 60)}; } cb(vt); });
   const si = window.setInterval.bind(window);
   window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
   let t = ${SEED} >>> 0;

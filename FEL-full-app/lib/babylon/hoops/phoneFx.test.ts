@@ -104,6 +104,7 @@ describe('3-Point on a phone, held to the net splash (perf.threePointPhoneFxCap)
     expect(MODE).toMatch(/\{ particleFree: phoneFx \}/);
     expect(MODE).toMatch(/hotHalos = phoneFx \? mountBallHalos\(ctx\.scene, HOT_HALO_HEX, HOT_HALO_SIZE\) : null;/);
     expect(MODE).toMatch(/const glowHot = phoneFx && f\.hot && !f\.money;/);
+    expect(MODE).toMatch(/if \(phoneFx\) hotMatFor\(mesh\.material\);/);   // the glow's clone is made when the skin lands, before any batch plugin (a later clone threw)
     expect(MODE).toMatch(/f\.money \? p\.money : glowHot \? hotMatFor\(p\.base\) : p\.base/);
     expect(MODE).toMatch(/hotHalos\?\.set\(f\.mesh, f\.hot && !f\.money\);/);
     // every other particle 3-Point fires is the net splash: the bursts in the mode are the net's and the gated sparks
