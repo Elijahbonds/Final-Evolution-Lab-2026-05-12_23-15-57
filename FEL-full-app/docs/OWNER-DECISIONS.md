@@ -1416,6 +1416,54 @@ Decided:
   diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
   between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
   step-back toward the ball) each gain about 3.2.
+## owner 2026-12-05: World 1 (Stonerise) in-engine art pass, and its art-agent brief (lane/env-world1)
+
+Owner (chat, relayed by the coordinator): *"The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc."* Picks the same day: worlds first (Story World 1, Venice and the Sanctuary in parallel); build
+in-engine now with code and free CC0 assets; the owner's art agent makes the hero models from a brief per world. Built on
+`lane/env-world1`; the numbers and pictures are in `docs/FEEL-PANEL.md` "env-world1".
+
+- Two switches, group "Art · Stonerise", both **shipped at 2 (desktop, TV and phones)**, each 0 = World 1 exactly as before (nothing
+  built): `art.world1` (sky, light and air, CC0 surfaces, causeways, the old court, columns, stands, lanterns, banners) and
+  `art.world1Life` (sway, banners stirring, birds, the cloud sea's drift, light motes on desktop/TV).
+- The brief for the art agent: `docs/ART-BRIEF-WORLD1.md` (ten hero models in priority order, ready to paste).
+
+Defaults taken (reversible, flagged):
+- `assumption:` **World 1 is Stonerise, not the childhood courts.** The coordinator's brief described World 1 as "the childhood courts
+  and neighbourhood the hero rises from"; in the game the owner approved (card v14, STORY-PROPOSALS §1.3–1.4, §3) those courts are
+  Chapter 2's world (Stormside Courts), which is outlined but not built. This lane dressed the World 1 that plays (Stonerise) and gave its
+  arena floor an old court, so the climb ends on a court; the childhood court's prompt is in the brief's appendix, queued for Chapter 2.
+- `assumption:` the mood: late morning, a cumulus sky, warm stone bounce, a horizon haze, islands over a sea of cloud. The hub (Crossroads
+  Court) keeps its own light and sky: Stonerise's blends in by the camera's position across the void between them.
+- `assumption:` the old court's lines are faded rust-red paint (white paint did not read on pale stone).
+- Floating rocks built from the nature kit's rocks were tried and taken out (pale low-poly shapes through the haze); they are item 7 of
+  the brief.
+- No tuned feel number moved; no path, collider, spawn, encounter or story trigger changed (`stonerisePlan.test.ts` holds it). The story
+  camera keeps out of the new stands, columns and arch as it already keeps out of the blocks and trees (its existing clear-view rule).
+- No `mobileBudget.json` change.
+
+
+## owner 2026-12-05: Venice's environment, in-engine now; the hero models from a brief (lane/env-venice)
+
+Owner, 5 Dec (chat, relayed by the coordinator): "The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc." Picks: **worlds first** (Story World 1, Venice and the Sanctuary in parallel); **build now + the
+owner's art agent** (in-engine light, sky, water, materials, props and life with code and CC0 files now; the art agent makes the hero
+models from a brief per world, swapped in as they arrive). Venice's part, carried out on `lane/env-venice` (numbers and pictures:
+`docs/FEEL-PANEL.md` "env-venice"):
+
+- Seven knobs in a new group **"Art · Venice"**, each 0 = the hub as before: `art.veniceSea` 2, `art.veniceSun` 2, `art.veniceGround` 2,
+  `art.venicePalmSway` 2, `art.venicePier` 2 (every tier: no draw or texture added on a phone), `art.veniceProps` 1 and `art.veniceLocals` 1
+  (desktop and TV only: the phone row `venice_hub` has no draw to spare).
+- **The brief:** `docs/ART-BRIEF-VENICE.md`, ready to paste, in priority order: the boardwalk shop kit, the palm family, the lifeguard
+  tower, the pier kit, the boardwalk furniture kit, the Lamplit Gate.
+
+Defaults taken (reversible, flagged — the owner's eye is the judge of the look):
+- **The sun is moved for the hub only**: from the golden-hour mood's ESE ~55° up to WSW ~32° up over the ocean, 2.4 → 2.8, #ffb36b →
+  #ffc48a, hemisphere 0.75 → 0.85, so the sunset in the sky, the light on the ground and the glitter on the sea agree. `assumption:` a
+  Venice sunset belongs over the water; `art.veniceSun` 0 restores the mood's sun.
+- `assumption:` the ktx2-encoder devDependency the owner approved (0.6.0) is in `package.json` but not in the shared `node_modules`; the
+  nine ground maps were encoded from the registry's tarball in the session scratchpad (nothing installed, nothing added).
+- No `mobileBudget.json` change; no walk, collider, ring, trigger or tuned feel number moved.
 ## owner 2026-12-07: "Did we improve our models? Trying to close the gap between us and 2k." → "Both" (lane/players-cc0)
 
 Relayed by the coordinator. **"Both"**: start a players job now with free CC0 parts, while the owner's art agent makes the console-grade
