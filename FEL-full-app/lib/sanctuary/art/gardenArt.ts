@@ -121,10 +121,11 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
   /** A surface material: PBR on desktop and TV; on a phone the same colour map on a StandardMaterial (the first phone measure read the
    *  PBR ground's fill cost on every pixel below the horizon; the old garden's ground was a StandardMaterial). */
   type Surf = PBRMaterial | StandardMaterial;
-  const pbr = (name: string, o2: { diff?: string; nor?: string; tint?: string; rough?: number; u?: number; v?: number; emissive?: string; alpha?: number }): Surf => {
+  const pbr = (name: string, o2: { diff?: string; nor?: string; tint?: string; phoneTint?: string; rough?: number; u?: number; v?: number; emissive?: string; alpha?: number }): Surf => {
     if (phone) {
       const m = new StandardMaterial(`sanct_art_${name}`, scene);
-      m.diffuseColor = o2.tint ? Color3.FromHexString(o2.tint) : Color3.White();
+      const t = o2.phoneTint ?? o2.tint;   // StandardMaterial multiplies in display colour: the lawn needs its own, greener tint
+      m.diffuseColor = t ? Color3.FromHexString(t) : Color3.White();
       m.specularColor = Color3.Black();
       if (o2.diff) m.diffuseTexture = tex(o2.diff, o2.u ?? 1, o2.v ?? o2.u ?? 1);
       if (o2.emissive) m.emissiveColor = Color3.FromHexString(o2.emissive);
@@ -276,7 +277,7 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
   // ═══ GROUND AND MATERIALS ═══════════════════════════════════════════════════════════════════════════════════════════════════════
   let lawn: Material | null = null;
   if (P.ground) {
-    lawn = pbr('lawn', { diff: 'lawn_diff', nor: 'lawn_nor', tint: '#d4f2a8', rough: 0.96 });
+    lawn = pbr('lawn', { diff: 'lawn_diff', nor: 'lawn_nor', tint: '#d4f2a8', phoneTint: '#9fdc6e', rough: 0.96 });
     // the lawn's slow colour variation is three noise octaves on every ground pixel: desktop and TV only (a phone's fill rate)
     if (lawn instanceof PBRMaterial) varies.push(groundVaryOn(lawn));
     // the land: flat lawn exactly where the garden's ground is (y 0 inside FLAT_HALF), rolling up into hills past the fence
@@ -417,7 +418,7 @@ export function mountGardenArt(scene: Scene, o: { lights: LightRigHandle; tier: 
     for (const m of tree.meshes) keep(m, false);
     const bark = pbr('bark', { diff: 'bark_diff', nor: 'bark_nor', tint: '#b9a48e', rough: 0.95, u: 2, v: 3 });
     tree.trunk.material = bark;
-    const crownMat = pbr('crown', { diff: 'lawn_diff', tint: '#a8d98a', rough: 0.9, u: 3 });
+    const crownMat = pbr('crown', { diff: 'lawn_diff', tint: '#a8d98a', phoneTint: '#8fd067', rough: 0.9, u: 3 });
     crownMat.emissiveColor = Color3.FromHexString('#0e1a07');
     tree.crown.material = crownMat;
     const bloomMat = std('bloom', '#ffd6e8', { emissive: 0.9 });

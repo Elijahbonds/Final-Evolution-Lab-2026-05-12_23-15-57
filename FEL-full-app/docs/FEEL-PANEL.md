@@ -2871,7 +2871,8 @@ Every number stays inside the 450 / 300 bar and the table's ceiling. The texture
 which creatures are in view). SwiftShader frame times are the rig's, not a phone's; the comparison is the point. **Finding, acted on:**
 the first phone round drew the ground with PBR and read the frame p50 at 0.75–1.3 s against 0.06–0.08 s before (upright); phones
 now draw the garden's surfaces on StandardMaterial with no lawn noise and no light shafts, and the gap is ~+20 % on p95 (above).
-**Open for the owner's phone:** time to move rises ~5–8 s on the rig (the maps and the far trees' kit load); a real device decodes
+**Open for the owner's eye:** on StandardMaterial the phone's lawn reads drier (olive) than the desktop's PBR green, even with its own
+tint (`phoneTint` `#9fdc6e`); the next step is a pre-tinted 512² phone lawn map. **Open for the owner's phone:** time to move rises ~5–8 s on the rig (the maps and the far trees' kit load); a real device decodes
 KTX2 natively and should pay less. Not measured on a device.
 
 Desktop (1280 × 720, one load each): texture 119.8 → 189.5 MB on the RGBA8 basis (133.7 at the GPU rate), against the desktop
