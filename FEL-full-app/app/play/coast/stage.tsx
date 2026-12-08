@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
+import { BookOpen, Gem, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
@@ -47,6 +47,15 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
     const t = setTimeout(() => setQuestNote(null), NOTE_MS);
     return () => { clearTimeout(t); setQuestNote(null); };
   }, [ui.questNote, phase]);
+  // sea glass (coast.seaGlass): a short note each time a piece is picked up
+  const [glassNote, setGlassNote] = useState<number | null>(null);
+  const glassAt = ui.finds?.last?.at ?? 0, glassN = ui.finds?.last?.n ?? 0;
+  useEffect(() => {
+    if (!glassAt) return;
+    setGlassNote(glassN);
+    const t = setTimeout(() => setGlassNote(null), NOTE_MS);
+    return () => clearTimeout(t);
+  }, [glassAt, glassN]);
   const [note, setNote] = useState<typeof ui.sighting>(null);
   useEffect(() => {
     if (!ui.sighting) return;
@@ -134,6 +143,17 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
         </button>
       )}
       {phase === 'playing' && !panelOpen && <CoastMiniMap quests={ui.quests} />}
+      {phase === 'playing' && ui.finds && !panelOpen && (
+        <p data-testid="coast-glass" aria-label={`Sea glass, ${ui.finds.found} of ${ui.finds.total} found`}
+          className="absolute left-3 top-[7.25rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-black/60 px-3 text-base font-bold text-white">
+          <Gem aria-hidden className="h-5 w-5 text-[#5eead4]" /> {ui.finds.found}/{ui.finds.total}
+        </p>
+      )}
+      {glassNote !== null && ui.finds && !spot && !panelOpen && phase === 'playing' && (
+        <p role="status" data-testid="coast-glass-note" className="absolute inset-x-4 top-[13.5rem] mx-auto max-w-sm rounded-2xl bg-black/75 p-3 text-center text-base text-white">
+          {glassNote >= ui.finds.total ? <>You found <b>all {ui.finds.total}</b> pieces of sea glass!</> : <>Sea glass: <b>{glassNote} of {ui.finds.total}</b></>}
+        </p>
+      )}
       {ui.ride && !spot && phase === 'playing' && !panelOpen && (ui.ride === 'sea' ? (
         <p role="status" data-testid="coast-ride-sea" className="absolute right-3 top-[7rem] z-10 rounded-full bg-black/60 px-3 py-2 text-base font-bold text-white">Ride to shore to get off</p>
       ) : (

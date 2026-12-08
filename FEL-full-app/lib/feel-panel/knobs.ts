@@ -2476,6 +2476,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/zoneAmbient.ts COAST_GULLS',
     hint: 'How many gulls circle over the Landing, the islands and the surf. One draw and two triangles a gull. 0 is the shipped empty sky. Reload to apply.',
   },
+  {
+    id: 'coast.seaGlass', label: 'Coast zone: twenty pieces of sea glass to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneFinds.ts COAST_SEA_GLASS',
+    hint: 'On: a small teal gem floats at twenty places across the beach, the town, the back land, the three islands and both wading lines. Walk over one to keep it. The count is saved with the creature log. Reload to apply.',
+  },
   // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
   {
     id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',

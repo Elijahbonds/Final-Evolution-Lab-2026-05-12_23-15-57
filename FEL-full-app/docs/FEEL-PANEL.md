@@ -1130,6 +1130,11 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `coast.seaGlass` **0** (`lib/adventure/coast/zoneFinds.ts` `COAST_SEA_GLASS`; open-world pass phase 7, NEW, ships OFF): twenty pieces
+  of sea glass to find, on every landform (beach, dunes, back grove, town, Palm Key, the sandbar, Reef Rock, the sandbank, Gull
+  Key). Each lies at the nearest point to its target that can be walked to from the Landing. Walk within 1.3 m to keep it; the
+  page shows the count (top left) and a note. Saved in the Adventure save as one flag, `coast.glass` (a bit a piece). One mesh, thin
+  instances, 8 triangles a gem (`GEM` in `zoneFindsView.ts`). NOT yet played or seen. Read at load: reload to apply.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 

@@ -46,6 +46,8 @@ import { besidePlayer, COAST_PARTNER_CATCHUP_M, COAST_PARTNER_ON, COAST_PARTNER_
 import { COAST_CREATURES_ON, COAST_CREATURE_AWARE, COAST_LOG_MEET_M, COAST_LOG_SEEN_M, CreatureHerd } from '@/lib/adventure/coast/zoneCreatures';
 import { CreatureBodies, GullFlock, LogKeeper, mountPartnerBody, type PartnerBody } from '@/lib/adventure/coast/zoneLife';
 import { COAST_GULLS } from '@/lib/adventure/coast/zoneAmbient';
+import { COAST_SEA_GLASS, findAt, foundCount, readFound, withFound, zoneFinds, type Find } from '@/lib/adventure/coast/zoneFinds';
+import { FindsView } from '@/lib/adventure/coast/zoneFindsView';
 import { adventureSavePolicy } from '../adventure/save/policy';
 import { ALL_SPOTS, COAST_SPORTS_ON, COAST_TOWN_LOAD_AFTER_SEC, COAST_TOWN_ON, COAST_TOWNSFOLK, TOWNSFOLK, returnSpawnFor, sportSpotById, spotAtAll, townSolids } from '@/lib/adventure/coast/zoneTown';
 import { mountZoneTownView, type ZoneTownView } from '@/lib/adventure/coast/zoneTownView';
@@ -108,6 +110,8 @@ interface St {
   creatures: CreatureBodies | null;
   /** open-world pass, phase 6: the gulls overhead (coast.gulls; null at 0) */
   gulls: GullFlock | null;
+  /** open-world pass, phase 7: the sea glass (coast.seaGlass; null at 0): the pieces, the found bits, their view */
+  finds: { all: readonly Find[]; mask: number; view: FindsView } | null;
   log: LogKeeper;
   creaturesShown: number;
   /** Phase D: the town, the spots this visit offers, the quests. */
@@ -208,7 +212,7 @@ function closeZone(scene: object): void {
   const { state: S, wasCurrent, current } = zones.close(scene);
   if (S && !S.disposed) {
     S.disposed = true;
-    S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.town?.dispose();
+    S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
   }
   if (wasCurrent) { zoneUi.reset(); zonePos.reset(); probeState = null; driveTo = null; }
   else if (current?.sound && !current.disposed) SoundKit.startAmbient('ocean');
@@ -316,6 +320,9 @@ export const CoastZoneMode: ModeDefinition = {
     const creatures = herd ? new CreatureBodies(scene, herd) : null;
     const gullCount = Math.round(feel('coast.gulls', COAST_GULLS));
     const gulls = gullCount > 0 ? new GullFlock(scene, gullCount) : null;
+    const glassOn = feel('coast.seaGlass', COAST_SEA_GLASS) >= 0.5;
+    const glassMask = readFound(log.doc);
+    const finds = glassOn ? { all: zoneFinds(), mask: glassMask, view: new FindsView(scene, zoneFinds(), glassMask) } : null;
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
@@ -323,7 +330,7 @@ export const CoastZoneMode: ModeDefinition = {
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, gulls, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null,
+      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
@@ -332,6 +339,7 @@ export const CoastZoneMode: ModeDefinition = {
       S.sound = new CoastSoundscape((name, o) => { if (name === 'wave' || name === 'gull') playNature(name, o); else SoundKit.play(name, o); });
     }
     if (current) zoneUi.setLog(log.entries(), null);
+    if (current && finds) zoneUi.setFinds({ found: foundCount(finds.mask, finds.all), total: finds.all.length, last: null });
     // back from a spot's game: it counts as played there (the beach net's quest)
     if (back) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
     S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm, detail: assetDetail }) : null;
@@ -396,6 +404,17 @@ export const CoastZoneMode: ModeDefinition = {
     const t1 = performance.now();
     if (S.herd && S.creatures) { S.herd.step(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z) }); S.creaturesShown = S.creatures.frame(dt, S.streamer.tiers); }
     S.gulls?.frame(dt);
+    if (S.finds) {
+      // sea glass: walk over a piece and it is yours (saved with the log and the quests, in the Adventure save)
+      const f = findAt(me.pos.x, me.pos.z, S.finds.mask, S.finds.all);
+      if (f && S.log.update((sv) => withFound(sv, f.bit))) {
+        S.finds.mask = readFound(S.log.doc);
+        S.finds.view.setFound(S.finds.mask);
+        const n = foundCount(S.finds.mask, S.finds.all);
+        if (zones.isCurrent(S.scene)) zoneUi.setFinds({ found: n, total: S.finds.all.length, last: { n, at: Date.now() } });
+      }
+      S.finds.view.frame(dt);
+    }
     const t2 = performance.now();
     S.town?.update(dt);
     const t3 = performance.now();
