@@ -1439,6 +1439,32 @@ Decided:
   diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
   between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
   step-back toward the ball) each gain about 3.2.
+## owner 2026-12-05: World 1 (Stonerise) in-engine art pass, and its art-agent brief (lane/env-world1)
+
+Owner (chat, relayed by the coordinator): *"The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc."* Picks the same day: worlds first (Story World 1, Venice and the Sanctuary in parallel); build
+in-engine now with code and free CC0 assets; the owner's art agent makes the hero models from a brief per world. Built on
+`lane/env-world1`; the numbers and pictures are in `docs/FEEL-PANEL.md` "env-world1".
+
+- Two switches, group "Art · Stonerise", both **shipped at 2 (desktop, TV and phones)**, each 0 = World 1 exactly as before (nothing
+  built): `art.world1` (sky, light and air, CC0 surfaces, causeways, the old court, columns, stands, lanterns, banners) and
+  `art.world1Life` (sway, banners stirring, birds, the cloud sea's drift, light motes on desktop/TV).
+- The brief for the art agent: `docs/ART-BRIEF-WORLD1.md` (ten hero models in priority order, ready to paste).
+
+Defaults taken (reversible, flagged):
+- `assumption:` **World 1 is Stonerise, not the childhood courts.** The coordinator's brief described World 1 as "the childhood courts
+  and neighbourhood the hero rises from"; in the game the owner approved (card v14, STORY-PROPOSALS §1.3–1.4, §3) those courts are
+  Chapter 2's world (Stormside Courts), which is outlined but not built. This lane dressed the World 1 that plays (Stonerise) and gave its
+  arena floor an old court, so the climb ends on a court; the childhood court's prompt is in the brief's appendix, queued for Chapter 2.
+- `assumption:` the mood: late morning, a cumulus sky, warm stone bounce, a horizon haze, islands over a sea of cloud. The hub (Crossroads
+  Court) keeps its own light and sky: Stonerise's blends in by the camera's position across the void between them.
+- `assumption:` the old court's lines are faded rust-red paint (white paint did not read on pale stone).
+- Floating rocks built from the nature kit's rocks were tried and taken out (pale low-poly shapes through the haze); they are item 7 of
+  the brief.
+- No tuned feel number moved; no path, collider, spawn, encounter or story trigger changed (`stonerisePlan.test.ts` holds it). The story
+  camera keeps out of the new stands, columns and arch as it already keeps out of the blocks and trees (its existing clear-view rule).
+- No `mobileBudget.json` change.
+
 
 ## owner 2026-12-05: Venice's environment, in-engine now; the hero models from a brief (lane/env-venice)
 

@@ -220,6 +220,20 @@ export const CREDITS: Credit[] = [
     manifestLicences: ['CC0 1.0 — Kenney (kenney.nl), via github.com/shorepine/kenney'],
   },
   {
+    id: 'polyhaven-stonerise',
+    section: 'models',
+    title: 'Poly Haven skies and textures (Stonerise, World 1)',
+    by: 'Poly Haven (polyhaven.com): Greg Zaal, Jarod Guest, Rob Tuytel, Dario Barresi, Charlotte Baglioni, James Ray Cock, Jenelle van Heerden',
+    used: 'World 1\'s sky and its grass, cliff, paving and stone-wall surfaces in the story mode.',
+    licence: 'CC0 1.0',
+    licenceUrl: OPEN_LICENCES['CC0 1.0'],
+    status: 'open',
+    link: 'https://polyhaven.com/',
+    recordedIn: ['public/art/stonerise/CREDITS.md', 'scripts/art/stonerise-assets.mts'],
+    covers: ['art/stonerise/'],
+    manifestLicences: [],
+  },
+  {
     // lane/env-venice (2026-12-05): the Venice hub's ground photographs on desktop and TV (art.veniceGround)
     id: 'polyhaven-venice',
     section: 'models',
