@@ -3309,6 +3309,33 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
     hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
   },
+  // ── lane/env-sanctuary (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first",
+  //    "Build now + owner's art agent"; docs/PLAN-ART-10PHASE.md "The Sanctuary"). Look and sound only; 0 on each = the garden before ──
+  {
+    id: 'art.sanctuaryLight', label: 'Sanctuary: a soft warm sun, a painted sky, a gentle haze and light shafts (1) / the daylight rig and the beach backdrop as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIGHT',
+    hint: 'The sun 50° up from ahead-right of the gate, warm (#fff0d6, 2.35), the hemisphere a little softer and greener; a CC0 partly-cloudy sky (Poly Haven) on a dome with its sun where the light comes from, in place of the beach photograph; haze in the sky\'s horizon colour, half gone at 140 m; soft warm beams leaning from the sun through the fruit trees north of the plaza (3 on desktop and TV, one draw; none on a phone). No shadow, camera or post setting changes.',
+  },
+  {
+    id: 'art.sanctuaryGround', label: 'Sanctuary: CC0 lawn, paths, cobbles, mossy stone, wood and clear water (1) / the procedural ground as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_GROUND',
+    hint: 'Poly Haven CC0 maps, KTX2 (public/textures/sanctuary, CREDITS.md there): the lawn (with a slow two-green variation so it never tiles), worn paths from the gate and the plaza out to every corner, the plaza\'s cobbles, mossy stone on the rims and the climb wall, planks on the shelter (its roof keeps the placeholder red) and a deck under it, clear water with a moving surface. Past the fence the land rolls up into hills. The ground the garden walks on is exactly where it was (flat at 0). Desktop and TV: PBR with the normal maps; a phone: the colour maps on StandardMaterial (fill rate).',
+  },
+  {
+    id: 'art.sanctuaryDressing', label: 'Sanctuary: grass, flower beds, reeds, stones, the spring, lanterns, far trees and the old tree (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_DRESSING',
+    hint: 'Ground cover only on open walkable grass, knee-high or lower (tufts, flowers in beds along the paths and round the plaza); reeds, stones and a spring in the pond (not walkable); lanterns under the shelter\'s east and west eaves (above head height, clear of the camera); a ring of trees on the hills and one old tree past the north fence, the placeholder for the art agent\'s landmark (docs/ART-BRIEF-SANCTUARY.md). The kit\'s mint trees take natural greens. Nothing is placed in a body\'s way; no collider is added. Phones: fewer of each (lib/sanctuary/art/gardenArt.ts ART_COUNTS).',
+  },
+  {
+    id: 'art.sanctuaryLife', label: 'Sanctuary: a breeze through everything that grows, butterflies, glints, ripples, birds (1) / all still (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIFE',
+    hint: 'The grass, flowers, reeds and trees lean and sway in one breeze (in the vertex shader: no cost on the CPU); butterflies loop over the flower beds (12 on desktop, 6 on a phone); glints rise from the crystals and motes drift over the plaza and the pond; rings spread on the pond and at the spring\'s foot; the spring runs; lanterns stir; birds wheel far off. Each kind is one draw. Nothing here reaches a creature, the player or the camera.',
+  },
+  {
+    id: 'art.sanctuarySound', label: 'Sanctuary: a soft breeze bed (1) / the stadium murmur the harness gives a daylight mode, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_SOUND',
+    hint: 'The garden asks SoundKit for its existing "wind" bed at load, so the harness does not start its "stadium" bed for the daylight mood. Birdsong needs recorded CC0 sounds and a garden bed in SoundKit: listed as next in docs/PLAN-ART-10PHASE.md "The Sanctuary".',
+  },
   // lane/anim-polish (owner 2026-12-07, "Animation polish": feet planted, head and eyes on the ball, hands on the ball, smoother blends).
   // Drawn only (anim/animPolish.ts puts every bone back after the draw): no speed, timer, hitbox or ball moves. Each switch's 0 = before.
   {
