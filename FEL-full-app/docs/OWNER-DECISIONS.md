@@ -1330,6 +1330,29 @@ Found, for the owner (not changed):
   limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
   phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
 
+## owner 2026-12-05: the Sanctuary's look pass (lane/env-sanctuary)
+
+Owner, chat, relayed by the coordinator: *"The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc."* Picks: **"Worlds first"** (Story World 1, Venice and the Sanctuary in parallel) and **"Build
+now + owner's art agent"** (in-engine now with code and free CC0 files; the art agent makes the hero models from a brief per world).
+
+Built for the Sanctuary, shipped **ON**, group "Art · Sanctuary" (each knob's 0 is the garden exactly as before; with all five at 0
+nothing is built): `art.sanctuaryLight` (sun, CC0 sky, haze, light shafts), `art.sanctuaryGround` (CC0 lawn, paths, cobbles, stone,
+wood, water, the hills), `art.sanctuaryDressing` (grass, flowers, reeds, stones, the spring, lanterns, far trees, the old tree),
+`art.sanctuaryLife` (the breeze, butterflies, glints, ripples, birds), `art.sanctuarySound` (a breeze bed instead of the stadium murmur).
+The hero models the garden needs are in `docs/ART-BRIEF-SANCTUARY.md`, ready to paste. Numbers and pictures: `docs/FEEL-PANEL.md`
+"env-sanctuary"; the plan: `docs/PLAN-ART-10PHASE.md` "The Sanctuary".
+
+Defaults taken by lane/env-sanctuary (reversible, flagged):
+- `assumption:` "Keep placeholder tints" (2026-12-01, round 2) covers the garden's structures too: the shelter's roof keeps its red, the
+  beds their yellow, the crystals their violet, the fruit their colours; this pass changes their surfaces (wood, stone), not their hues.
+- `assumption:` the Kenney kit's mint-teal leaves are not a palette choice: the kit trees in the garden take natural greens.
+- `assumption:` the time of day is a calm late morning (the sun 50° up, ahead-right of the gate), not golden hour: "peaceful,
+  hopeful" read as a bright, soft day. One number (`GARDEN_LIGHT` in `lib/sanctuary/art/gardenArt.ts`) moves it.
+- `assumption:` the beach-and-pier photograph behind the garden (the "park" backdrop's bake) was a placeholder, not a choice: the CC0 sky
+  and the hills replace it while `art.sanctuaryLight` is on.
+- No `mobileBudget.json` row exists for the Sanctuary; nothing was added (the brief: never edit the limits). Measured against the
+  Adventure's phone budget (450 draws, 300 active meshes) and the table's ceiling; see FEEL-PANEL.
 ## owner 2026-12-07: every mode and feature gets a place in the open world (lane/world-map-spec)
 
 Relayed by the coordinator. The owner, verbatim: **"All of the game modes and features and functions of the app should have physical
