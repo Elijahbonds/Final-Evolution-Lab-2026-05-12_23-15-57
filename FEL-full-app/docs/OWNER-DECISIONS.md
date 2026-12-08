@@ -1616,3 +1616,44 @@ Defaults taken (reversible, flagged):
   to be there on a phone (dress.ts, stonerise.ts) and are named in the knob's text.
 - The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
   `/profile/edit#card`, now. A link fix, no copy change.
+
+## 2026-12-08 — lane/game-ai-teams: "smarter teams" (owner pick 2026-12-07; gameplay queue item 2)
+
+The owner's pick, as relayed: **"smarter teams"** — rival offence variety that adapts to the player's defence (sag and he shoots more,
+crowd and he drives more; 1v1 first, then 3v3), and 3v3 team-mates who set screens, cut, keep spacing and help on defence, with a real
+pick-and-roll for both teams; keep the ai-defender knobs, ROOKIE stays gentle, input latency stays 1 frame. Numbers, method and every
+before → after: `docs/FEEL-PANEL.md` "Hoops · smarter teams".
+
+What was already built and is kept as it was (read and measured, not rebuilt): the 1v1 rival's move kit and per-move memory
+(`hoops/rivalOffense`), the 3v3 team offence with its screens, roll man and shot IQ (`hoops/teamOffense3v3`, `hoops/screenerRoll`), the
+pick-and-roll coverage, the switch when beaten, the double and the low man's help and tag (`hoops/pnrCoverage`, `hoops/teamDefense`,
+`DefenderBrain`), the player's own screen (one mate a possession, or called) and the ratings (`hoops/ratedPlay`). `hoops/aiDefender` and
+its numbers are untouched; no tuned feel number changed; no input path changed (latency stays 1 frame).
+
+Built, shipped **ON** by the lane on measurement (each knob's 0 is the game before, draw for draw) — **flagged for the owner's feel check**:
+- **`hoops.rivalHabitOn` 1**: the rival keeps a running read of how far you play off him and adapts (1v1 and 3v3). Measured: against a
+  patient sagger his pull-ups PRO 25.7 → 35.8 %, ELITE 45.7 → 56.7 % (1v1) and 44 → 53 % / 43 → 62 % (3v3, the habit alone); against the
+  crowding bot more rim attempts (1v1 PRO 79.0 → 80.8 %; 3v3 PRO 17.0 → 19.6 %). ROOKIE never adapts (bit-identical).
+- **`hoops.teamSpacingOn` 1**: 3v3 men off the ball take the five spots (corners, wings, top) with the most room, the drift and the lift.
+- **`hoops.teamCutsOn` 1**: 3v3 backdoor, basket and give-and-go cuts; their handler (PRO and up) hits an open cutter.
+  As shipped (PRO, their possession against the bot): rim attempts 17 → 35 %, pull-ups 68 → 45 %, assists 0.19 → 0.25 a possession,
+  screens set 0.45 → 0.64, cuts 0 → 1.2 a possession, the smallest gap between their three 2.35 → 4.10 m; points a possession
+  0.824 → 0.835. Their ROOKIE team neither cuts nor takes the spots (bit-identical).
+- The fun band, points a possession over every measured cell: ROOKIE 0.45–0.81 (unchanged), PRO 0.82–1.15 → 0.84–1.18, ELITE 1.04–1.45 →
+  1.11–1.49. **Costs, flagged:** their passes picked off PRO 8 → 41 in 600 possessions (more and longer passes to the spaced spots), and
+  more finishes blocked at the rim (they go there twice as often).
+
+Defaults taken by lane/game-ai-teams (reversible, flagged):
+- `assumption:` "measure on the 1v1 rig, bot on ball" is read as the hoops-gap rig's scripted defender on the rival's ball, run headless on
+  the real brains (`scripts/probes/ai-teams/teams-sim.mts`, the same loops as `scripts/probes/hoops-gap/rival-sim*.mts`), 600 possessions
+  a cell; the drawn rig (one frame a second of wall on the shared box) is used for the pictures only.
+- `assumption:` points a possession are expected values (each shot's make chance × its points); an unblocked rival dunk counts at its
+  drive contest's chance (`contestDrive`), a 3v3 rival dunk at `DUNK_PCT.dunk`.
+- `assumption:` "ROOKIE stays gentle" also covers 3v3 spacing: their ROOKIE men keep today's single lane spot; my team-mates take the spots
+  at every tier (it only helps the player).
+- `assumption:` a fresh off-ball brain (a new touch rebuilds their men's brains) waits 1 s before a cut read, and one man cuts at most once
+  every 4 s — without it they cut 3–4 times a possession, which read as constant motion.
+- `assumption:` the cut pass treats the handler's own man as in the lane, as the swing read does (a pass through him is picked off).
+
+Not done here (next): an AI team-mate of mine on the ball does not call a screen for himself (the player's pick-and-roll is the player's:
+the automatic or called screen); the player's own catch-and-cut reads are the player's.

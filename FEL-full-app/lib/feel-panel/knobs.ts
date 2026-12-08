@@ -3451,6 +3451,43 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
+  },  // ── lane/game-ai-teams (owner pick 2026-12-07 "smarter teams"): the rival reads how you defend across possessions (hoops/defenseHabit), and
+  // 3v3 men off the ball keep spacing and cut (hoops/offballTeamwork). Every switch 0 = the game before exactly; all three SHIPPED ON, measured
+  // and flagged (docs/FEEL-PANEL.md "Hoops · smarter teams"); every number is new (felt by nobody). ──
+  {
+    id: 'hoops.rivalHabitOn', label: 'Rival reads how you defend: sag and he shoots more, crowd and he drives more (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_ON',
+    hint: '1v1 and 3v3. He keeps a running read of how far you play off him while you are in front of him, possession to possession. Sag (past the sag line) and he shoots over you more: the sag read taken more often, a rhythm pull-up off his size-up. Crowd (inside the crowd line) and he goes at you: a shorter size-up, the go moves (cross, hesitation, in-and-out, spin) weighted up, and he keeps attacking longer before the pull-up. × the tier\'s adapt rate: ROOKIE never adapts. The odds of every shot are unchanged. 0 = no read at all.',
+  },
+  {
+    id: 'hoops.rivalHabitK', label: 'Rival reads how you defend: strength', def: 1, min: 0, max: 2, step: 0.05, unit: '×', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_K',
+    hint: 'How hard he leans on the read (× the tier\'s adapt rate: PRO 0.35, ELITE 0.75, ROOKIE 0).',
+  },
+  {
+    id: 'hoops.rivalHabitSagM', label: 'Rival reads how you defend: you sag past', def: 1.9, min: 1.4, max: 3.5, step: 0.05, unit: 'm', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_SAG_M',
+    hint: 'A running cushion at or past this is a full sag (he shoots over it); the rhythm pull-up needs you this far off at the time.',
+  },
+  {
+    id: 'hoops.rivalHabitCrowdM', label: 'Rival reads how you defend: you crowd inside', def: 1.2, min: 0.8, max: 1.6, step: 0.05, unit: 'm', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_CROWD_M',
+    hint: 'A running cushion at or inside this is a full crowd (he drives it). The bodies rest about 1.0–1.1 m apart.',
+  },
+  {
+    id: 'hoops.teamSpacingOn', label: '3v3 off the ball: hold the spot with the most room — drift and lift (1) / one lane spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/offballTeamwork.ts TEAM_SPACING_ON',
+    hint: 'Both teams\' men off the ball pick one of five spots (two corners, two wings, the top) with the most room from the ball and their team-mates, and move only when another is clearly better: a drive at his side sends him to the corner, a swing away lifts him back. 0 = his one lane spot at 5.5 m, as today.',
+  },
+  {
+    id: 'hoops.teamSpaceRadiusM', label: '3v3 off the ball: the spots stand this far from the rim', def: 6, min: 4.5, max: 7.5, step: 0.1, unit: 'm', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/offballTeamwork.ts TEAM_SPACE_RADIUS_M',
+    hint: 'With the spacing on. Today\'s one spot is at 5.5 m; the arc is 6.71 m in the corners and 7.24 m at the top.',
+  },
+  {
+    id: 'hoops.teamCutsOn', label: '3v3 off the ball: cut — backdoor, basket, give-and-go — and the handler finds the cutter (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/offballTeamwork.ts TEAM_CUTS_ON',
+    hint: 'A man whose defender is up in the passing lane goes backdoor; a man whose defender left him cuts into the space; a man who just passed cuts (give-and-go). He cuts to the block with the most room, then spaces again (one cut per 4 s). Their handler (PRO and up) hits an open cutter with a leading pass. Their team cuts by tier: ROOKIE never. Your team-mates read every cut. 0 = today.',
   },
   // ── lane/sharp-edges (owner pick 2026-12-07: "Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better anti-aliasing), and sharper textures on phones"). ──
   {
