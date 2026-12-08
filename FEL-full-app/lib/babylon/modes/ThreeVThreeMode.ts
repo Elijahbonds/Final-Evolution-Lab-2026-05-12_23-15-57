@@ -988,6 +988,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     releaseBall(ball);
     passTargetId = to; lastPasserWasMe = false; slingPass = false; passType = 'chest';
     const toT = leadPoint(body.char.root.position, target.char.root.position, to === 'me' ? me.drib.vel : target.vel, PASS_SPEED.chest).add(new Vector3(0, 1.2, 0));
+    mateBrain(body)?.giveAndGo();   // lane/game-ai-teams: he passed it — the give-and-go cut (read only with hoops.teamCutsOn)
     passFlight.start(passFrom, toT, 'chest', 1);
     if (to === 'me') ctx.juice.callout('BALL BACK', '#22d3ee', 380);
     console.info(`[3V3-OFF] mate${idx} reads: swing it to ${to} (${heldSec.toFixed(2)} s after the catch)`);
@@ -4652,7 +4653,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           const sc = screener ? aware.screenOf(screener) : null;
           if (screener && sc?.phase === 'set' && !screenSaid) { screenSaid = true; console.info(`[3V3-AI] screen set by foe${foes.indexOf(screener)} for foe${foes.indexOf(shooter)}`); }
           const st = team.step(fdt, { handler: root, handlerVel: shooter.mover?.vel ?? root, mates: others.map((o) => o.char.root.position), defenders: allyPositions(), rim: RIM_FLOOR,
-            screen: screener ? { idx: others.indexOf(screener), phase: sc?.phase ?? 'done', at: screener.char.root.position } : null });
+            screen: screener ? { idx: others.indexOf(screener), phase: sc?.phase ?? 'done', at: screener.char.root.position } : null,
+            mateCutting: others.map((o) => aware.job(o) === 'cut') });   // lane/game-ai-teams: who is cutting (the handler's cutter read)
           if (st.action) console.info(`[3V3-AI] rival action ${st.action} (foe${foes.indexOf(shooter)} at ${team.elapsed.toFixed(1)} s)`);
           if (st.move) foeMoveBeat(shooter, st.move, st.moveSide);
           if (st.callScreen >= 0) { screener = others[st.callScreen] ?? null; if (screener && !aware.callScreen(screener)) screener = null; }

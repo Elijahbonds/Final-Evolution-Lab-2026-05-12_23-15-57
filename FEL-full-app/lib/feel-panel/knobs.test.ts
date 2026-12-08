@@ -111,6 +111,8 @@ import { HOOPS_RETREAT_SCREEN_PAD } from '@/lib/babylon/core/HoopsStick';   // l
 import * as SANCT_ART from '@/lib/sanctuary/art/knobs';   // lane/env-sanctuary
 import * as POLISH from '@/lib/babylon/anim/animPolish';   // lane/anim-polish
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
+import * as HABIT from '@/lib/babylon/hoops/defenseHabit';   // lane/game-ai-teams
+import * as OFFBALL from '@/lib/babylon/hoops/offballTeamwork';   // lane/game-ai-teams
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -615,6 +617,22 @@ describe('the feel knob catalogue', () => {
     const k = FEEL_KNOB_BY_ID.get('perf.threePointPhoneFxCap')!;
     expect(k.def).toBe(1); expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
     expect(readFileSync('lib/babylon/modes/ThreePointMode.ts', 'utf8')).toMatch(/export const THREE_POINT_PHONE_FX_CAP = 1;/);
+  });
+
+  it('lane/game-ai-teams: smarter teams — the habit read, the spacing and the cuts are registered with their constants, each switch 0 = today', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.rivalHabitOn')).toBe(HABIT.RIVAL_HABIT_ON);
+    expect(def('hoops.rivalHabitK')).toBe(HABIT.RIVAL_HABIT_K);
+    expect(def('hoops.rivalHabitSagM')).toBe(HABIT.RIVAL_HABIT_SAG_M);
+    expect(def('hoops.rivalHabitCrowdM')).toBe(HABIT.RIVAL_HABIT_CROWD_M);
+    expect(def('hoops.teamSpacingOn')).toBe(OFFBALL.TEAM_SPACING_ON);
+    expect(def('hoops.teamSpaceRadiusM')).toBe(OFFBALL.TEAM_SPACE_RADIUS_M);
+    expect(def('hoops.teamCutsOn')).toBe(OFFBALL.TEAM_CUTS_ON);
+    expect(HABIT.RIVAL_HABIT_SAG_M).toBeGreaterThan(HABIT.RIVAL_HABIT_CROWD_M);
+    for (const id of ['hoops.rivalHabitOn', 'hoops.teamSpacingOn', 'hoops.teamCutsOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Hoops · smarter teams']);
+    }
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
