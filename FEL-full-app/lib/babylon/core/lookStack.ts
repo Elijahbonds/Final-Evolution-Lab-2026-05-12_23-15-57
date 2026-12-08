@@ -17,7 +17,8 @@ import { releaseParkedStage } from './parkedStage';
 import { Scene, TargetCamera, Vector3 } from '@babylonjs/core';
 import type { AbstractEngine, Camera } from '@babylonjs/core';
 import { createEngine } from './createEngine';
-import { applyCanvasFit, type FitResult } from './canvasFit';
+import { applyCanvasFit, setCanvasBudget, MAX_BACKING_PIXELS, type FitResult } from './canvasFit';
+import { backingBudget, readEdgeKnobs } from '../scene/renderEdges';   // lane/sharp-edges
 import { CameraDirector, type FOLLOW_PRESETS } from './CameraDirector';
 import { detectRenderTier, mountSsao, tierRigSettings, type QualityTier, type SsaoHandle } from '../scene/QualityTier';
 import { mountLightRig, type LightRigHandle } from '../scene/LightRig';
@@ -63,14 +64,26 @@ export interface LookStack {
   letterbox: ReturnType<typeof mountLetterbox>;
 }
 
+/**
+ * lane/sharp-edges (render.highBackingMpx, 0 = as before): once the tier is known, the high tier's own backing budget — kept by every
+ * later re-fit of the canvas (a resize, a rotation). Returns the fit to use (the same one when nothing changed).
+ */
+function refitForTier(engine: AbstractEngine, canvas: HTMLCanvasElement, tier: QualityTier, fit: FitResult): FitResult {
+  const budget = backingBudget(tier, MAX_BACKING_PIXELS, readEdgeKnobs().highBackingMpx);
+  if (budget === MAX_BACKING_PIXELS) return fit;
+  setCanvasBudget(canvas, budget);
+  return applyCanvasFit(engine, canvas);
+}
+
 /** Mount the look stack. Each caller disposes the pieces in its own teardown order (the harness's is long and ordered). */
 export async function mountLookStack(o: LookStackOpts): Promise<LookStack> {
   // DEMO-SPEED-2 (coordinator 2026-10-28): a parked exercise-demo stage gives its engine and body back before a mode builds
   releaseParkedStage();
   const engine = o.engine ?? await createEngine(o.canvas!);
   // M95 (Pass 2): cap DPR + backing pixels; Ship pass: the tier is decided once, from the same fill-rate signal
-  const fit = o.engine || !o.canvas ? null : applyCanvasFit(engine, o.canvas);
+  let fit = o.engine || !o.canvas ? null : applyCanvasFit(engine, o.canvas);
   const tier: QualityTier = o.tier ?? (o.canvas && fit ? detectRenderTier(o.canvas, fit, engine) : 'desktop');
+  if (fit && o.canvas) fit = refitForTier(engine, o.canvas, tier, fit);   // lane/sharp-edges: render.highBackingMpx (0 = as before)
   const scene = new Scene(engine);
   (scene.metadata ??= {}).felTier = tier;   // read by CharacterLibrary for per-spawn quality
   // PHONE-PERF (2026-10-14): a phone uploads a glTF model's texture at 1024² at most (phoneTextureCap.ts); desktop untouched.

@@ -1566,6 +1566,57 @@ Not done here (the art agent's, or the next pass): the head at ≥ 12k triangles
 clothes, the brows and the kit packs are fitted to today's triangles), face maps (ORM, thickness, cavity), new hair cards and low shells,
 textured jerseys and shorts with baked folds, `art.clothSway` re-test.
 
+## owner 2026-12-07: sharper edges (lane/sharp-edges)
+
+Pick (closing the gap to a console basketball game): **"Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better
+anti-aliasing), and sharper textures on phones using the new compression."**
+
+Taken by lane/sharp-edges (reversible, flagged; docs/FEEL-PANEL.md "sharp-edges"), group "Render · edges", each 0 = the frame before:
+- `render.edgesAA` **1**: the desktop's 4x MSAA reaches the frame again. Found on the rig: in every mode with replays the replay's
+  depth of field rebuilt the post pipeline behind the SSAO, so the scene was drawn into a 1-sample pass and the desktop had no
+  anti-aliasing at all. Phones keep their FXAA.
+- `render.phoneSharpen` **0 (off)**: a light phone sharpen (0.15) gives back about a fifth of the detail FXAA softens, but it is one
+  more draw and the Venice hub's sideways frame would be 67 against its 66 budget. **Owner's call:** raise that row by one and turn it
+  on, or keep it off (`?render.phoneSharpen=0.15` to see it).
+- `render.hairCoverage` **1**: hair cards hold their strands with distance on every screen, and use alpha-to-coverage on desktop and TV.
+- `render.groundAniso` **1**: every floor and ground at up to 16x anisotropic filtering.
+- `render.highBackingMpx` **0 (off)**: a desktop-class GPU could draw more than 2.1 M pixels on a HiDPI screen; recommended 3.7, left
+  for the owner's own screen (`?render.highBackingMpx=3.7`) because no GPU frame time can be taken on the rig.
+
+Waiting on the owner:
+- **Phone textures with KTX2 at higher resolution: blocked.** The encoder `ktx2-encoder` 0.6.0 is in package.json (approved
+  2026-12-04) but not in the shared node_modules, and lanes may not install. With it, a phone could keep the kit body's 2048² skin
+  and 1024² hair (today capped to 1024² and 512²) for the same GPU memory (KTX2 transcodes to about 1 byte a pixel against RGBA's 4).
+  Next step: install it on the build machine and run the existing LOD build's KTX2 step at full size for the phone files.
+- **art.skinScatter stays off.** With this lane's fix the pre-pass is multisampled, but the skin's silhouette still steps on the rig
+  once the scattering composes the frame; a real desktop GPU is the judge.
+
+## 2026-12-08 — the story inside its phone row (lane/adv-phone)
+
+The finding (lane/env-world1, PR #789): on a whole-world phone sweep the story's World 1 was already over its phone row
+(`adventure-story`: 86 draws, 52 active meshes, 80 live particles) before its new look. The owner's standing principle ("Basketball
+smooth on phones", the standard for every mode) and the brief: fit the game to the row, raising a limit is the last resort. Built on
+`lane/adv-phone`; the numbers and pictures are in `docs/FEEL-PANEL.md` "adv-phone".
+
+- Three switches, group "Perf · story phone", **phones only**, each 0 = today: `perf.storyPhoneStreaks` 1 (the speed streaks at most
+  48 alive, the grind sparks 24), `perf.storyPhoneScene` 1 (the hub's props one batch, the stand-in bodies one mesh each, the dressing
+  kept out of the phone's shadow map as its builders meant), `perf.storyPhoneFarHub` 250 m (past it the hub's small dressing is not
+  drawn; its floor, rim and upper level always are). Desktop and TV never read them.
+- No limit raised or lowered. Measured on the whole-world sweep, 3 runs upright and sideways: draws 109 → 77–81 (row 86), active
+  meshes 55 → 39 (52), live particles 72–168 → 48 (80). The row's notes gain the whole-world sweep as its method (`mobileBudget.json`
+  `profile`, one dated sentence) and its measured draws / meshes / particles are re-written.
+- **Finding for the owner:** the story's texture memory reads 36 MB on the sweep's formula against the row's recorded 100 and budget
+  120. Not re-written or lowered here (lowering a budget is the owner's call).
+
+Defaults taken (reversible, flagged):
+- `assumption:` the cap numbers (48 streaks, 24 sparks) and the far-hub distance (250 m) are new numbers, not tuned feel numbers: no
+  speed, timing or camera number moved. Their reasons are in `storyPhonePerf.ts` and the pictures in FEEL-PANEL.
+- `assumption:` "no visible loss" was judged on the same frozen frame with the switches on and off (the play camera, upright and
+  sideways, three spots); the few small shadows taken out (the hub's rocks and oaks across the void, World 1's birds) were meant never
+  to be there on a phone (dress.ts, stonerise.ts) and are named in the knob's text.
+- The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
+  `/profile/edit#card`, now. A link fix, no copy change.
+
 ## 2026-12-08 — lane/game-ai-teams: "smarter teams" (owner pick 2026-12-07; gameplay queue item 2)
 
 The owner's pick, as relayed: **"smarter teams"** — rival offence variety that adapts to the player's defence (sag and he shoots more,
