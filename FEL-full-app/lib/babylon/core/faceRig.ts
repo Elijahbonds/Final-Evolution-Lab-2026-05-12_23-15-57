@@ -471,9 +471,23 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
   const made: Mesh[] = []; const hidden: AbstractMesh[] = [];
   const headIdx = head.getIndex();
   let placeParts: (() => void) | null = null;
+  let srcEye: AbstractMesh | null = null;   // the body's own eyeballs (their material is the new eyeballs')
   if (!phone && !lod) {
     const mats = materialsFor(scene);
-    const eyeMesh = (o.eyes ?? []).find((m) => m.getTotalVertices() > 0 && m.getTotalVertices() < 400) ?? null;
+    // the eyeballs to fit to: a mesh whose two halves are each about as tall as wide (a forge rival's brow card rides under the same
+    // `eyes` name and material, flat and wide — measured on the first rival pictures: the new eyes sat at the brows), fewest vertices first
+    const round = (m: AbstractMesh): boolean => {
+      const P = m.getVerticesData(VertexBuffer.PositionKind); if (!P) return false;
+      return ([0, 1] as const).every((side) => {
+        let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], n = 0;
+        for (let i = 0; i + 2 < P.length; i += 3) { if ((P[i] > 0 ? 0 : 1) !== side) continue; n++; lo = [Math.min(lo[0], P[i]), Math.min(lo[1], P[i + 1])]; hi = [Math.max(hi[0], P[i]), Math.max(hi[1], P[i + 1])]; }
+        const w = hi[0] - lo[0], h = hi[1] - lo[1];
+        return n >= 8 && w > 0 && h / w > 0.6 && h / w < 1.6;
+      });
+    };
+    const eyeMesh = [...(o.eyes ?? [])].filter((m) => m.getTotalVertices() > 0 && m.getTotalVertices() < 400 && !/brow/i.test(m.name))
+      .sort((a, b) => a.getTotalVertices() - b.getTotalVertices()).find(round) ?? null;
+    srcEye = eyeMesh;
     const toSkin = eyeMesh ? spaceMap(eyeMesh, skin) : null;
     const eyeP = eyeMesh?.getVerticesData(VertexBuffer.PositionKind) ?? null;
     const boxes = eyeP && toSkin ? [eyeBoxOf(eyeP, 0, toSkin), eyeBoxOf(eyeP, 1, toSkin)] : [null, null];
@@ -516,7 +530,7 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
       made.push(m); built.push({ p, m });
     }
     // the old eyes hide under the new ones; art-p1's drawn lashes give way to the lash cards
-    if (built.some((b) => b.p.name === 'eyeballs')) for (const e of o.eyes ?? []) if (e.isVisible) { e.isVisible = false; hidden.push(e); }
+    if (built.some((b) => b.p.name === 'eyeballs')) for (const e of o.eyes ?? []) if (e.isVisible && (e === eyeMesh || (!/brow/i.test(e.name) && round(e)))) { e.isVisible = false; hidden.push(e); }
     for (const b of o.brows ?? []) if (/Lashes/.test(b.name) && b.isVisible) { b.isVisible = false; hidden.push(b); }
     // the brows read their own rows (bound to the skin like the brows themselves)
     for (const b of o.brows ?? []) if (/Brows/.test(b.name) && o.browRows && b.getTotalVertices() === o.browRows.length) {
@@ -536,7 +550,6 @@ export async function mountFaceRig(scene: Scene, meshes: readonly AbstractMesh[]
   const weights = new Float32Array(pack.names.length);
   let sig = morphSig(skin);
   const eyeMat = made.find((m) => m.metadata?.felFacePart === 'eyeballs');
-  const srcEye = (o.eyes ?? [])[0] ?? null;
   const obs: Observer<Scene> = scene.onBeforeRenderObservable.add(() => {
     const act = activeShapes(weights, rig!.slotOf);
     state.n = act.length;

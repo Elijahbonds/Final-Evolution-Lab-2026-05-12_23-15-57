@@ -127,7 +127,7 @@ for (const prof of profArg.split(',')) {
   if (F?.head && F.ankle && F.toe) { const face = { x: F.head.x, y: F.head.y + 0.06, z: F.head.z }; await park(frontSpot(face, F.ankle, F.toe, 0.75, 10), face); await shoot('rival-face'); }
 
   // ── the strips (desktop): the hero's face, the game clock held, a blink then a shout ──
-  if (process.env.STRIP && prof === 'desktop' && H?.head && H.ankle && H.toe) {
+  if (process.env.STRIP && prof === (process.env.STRIP_ON ?? 'desktop') && H?.head && H.ankle && H.toe) {
     const face = { x: H.head.x, y: H.head.y + 0.05, z: H.head.z };
     await park(frontSpot(face, H.ankle, H.toe, 0.62, 12), face);
     const strip = async (name, kick, frames, every) => {

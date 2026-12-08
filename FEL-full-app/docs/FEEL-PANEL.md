@@ -3056,3 +3056,28 @@ targets and are driven by the same code (`faceLife.morphSink`).
   `crowdLife.onCourtMoment` (the same calls that move the crowd; told whatever `art.crowdReactions` says). **Every number here is a new
   LOOK number** (the expressions' weights in `FACE_EXPRESSIONS`, the blink and envelope timings): none is a tuned feel number, none
   changes play, a timer, a score or a hitbox.
+
+**Phone rows, measured** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, `scripts/probes/phase1-close/run.sh sweep`,
+SEED 7, RASTER 4, 6 game s, `?perf=off`, upright and sideways, the worst frame of each run; knobs as shipped vs
+`feel={"art.faceRig":0,"art.faceLife":0}` in the same session). One run a row this round (the gate queue was long and the release smoke
+held it for an hour); the 3v3 row, the tightest, has its same-session before.
+
+| Row | Draws upright / sideways (budget) | Active meshes upright / sideways (budget) | Texture MB (budget) | Bodies (budget) | Particles (budget) |
+|---|---|---|---|---|---|
+| `threevthree` before (rig off) | 184 / 206 (208) | 77 / 86 (98) | 168.2 (174) | 8 (10) | 0 (12) |
+| `threevthree` after | **184 / 206** | **77 / 86** | **169.4** | 8 | 0 |
+| `threepoint` after | 147 / 237 (264) | 69 / 99 (103) | 160.9 (173) | 8 (10) | 18 (118) |
+| `dunk` after | 80 / 129 (155) | 57 / 76 (81) | 202.3 (220) | 7 (9) | 4 (12) |
+| `onevone` after (first build, see below) | 87 / 98 (126) | 48 / 60 (69) | 133 (156) | 4 (5) | 0 (12) |
+
+Every number is inside its row; the rig costs a phone **+1.2 MB of texture and nothing else** (the shapes' half-float table and the
+skins' row lookups). The 3-Point and Dunk numbers match the rows' last record (lane/budgets: 238 / 99 / 160 MB and 129 / 76 / 201 MB).
+**Found and fixed on the way:** the first build marked each skin vertex's row with a vertex attribute, which changed the skin's attribute
+set, so the phone's merged bodies (bodyMerge) fell apart: 3v3 sideways 186 → 201 draws, 73 → 92 active meshes, shadow draws 15 → 30
+(still inside, but a regression). Rows now come from a lookup at `gl_VertexID` and the 3v3 row reads exactly its before. The 1v1 line
+above is that first build (an upper bound).
+
+**Pictures** (session scratch `players-cc0/evidence/`, left = before): the face front, three-quarter and close-ups, the body, the rival's
+face and the 1v1 at the play camera, desktop 1280×720 and the phone; a blink strip (33 ms a frame) and a shout strip (0.23 s a frame,
+the shout then the smile) on both. **Known, next pass:** on the shout the open mouth reads mostly as the mouth's inside — the teeth read
+in some frames and not others (the lips' inner skin covers them at most angles); the rival's lids drop when he looks down at the ball.
