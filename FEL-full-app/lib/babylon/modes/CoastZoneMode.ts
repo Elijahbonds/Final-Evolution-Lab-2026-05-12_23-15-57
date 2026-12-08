@@ -66,6 +66,8 @@ import { mountZoneHaze } from '@/lib/adventure/zoneHaze';
 import { SceneScoped } from '@/lib/adventure/venice/hubLifecycle';
 // open-world pass phase 2 (coast.rideRule): riding the partner, a ridden mount swims
 import { COAST_RIDE_RULE, ZoneRide } from '@/lib/adventure/coast/zoneRide';
+// open-world pass phase 3 (coast.wayfinding): where you are, for the page's mini-map
+import { COAST_WAYFINDING, zonePos } from '@/lib/adventure/coast/zoneWayfinding';
 
 export const COAST_MODE_ID = 'coast_zone';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -79,6 +81,8 @@ interface St {
   disposed: boolean;
   /** Phase 2: the zone's riding rules (off with coast.rideRule 0). */
   ride: ZoneRide;
+  /** Phase 3: the page's mini-map is fed (coast.wayfinding). */
+  wayOn: boolean;
   host: AdventureHost;
   mapper: InputMapper;
   view: ZoneView;
@@ -201,7 +205,7 @@ function closeZone(scene: object): void {
     S.disposed = true;
     S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.town?.dispose();
   }
-  if (wasCurrent) { zoneUi.reset(); probeState = null; driveTo = null; }
+  if (wasCurrent) { zoneUi.reset(); zonePos.reset(); probeState = null; driveTo = null; }
   else if (current?.sound && !current.disposed) SoundKit.startAmbient('ocean');
 }
 
@@ -240,7 +244,7 @@ export const CoastZoneMode: ModeDefinition = {
   async load(ctx: ModeContext) {
     const scene = ctx.scene;
     zones.begin(scene);   // the current zone from now: an older one closing later must not reset the page
-    zoneUi.reset();
+    zoneUi.reset(); zonePos.reset();
     // phase D: the town and the sports spots; a game opened from a spot comes back to it (`?spot=`, spotReturn.ts)
     const townOn = feel('coast.townOn', COAST_TOWN_ON) >= 0.5;
     const sportsOn = feel('coast.sportsOn', COAST_SPORTS_ON) >= 0.5;
@@ -307,7 +311,7 @@ export const CoastZoneMode: ModeDefinition = {
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
-      scene, disposed: false, ride,
+      scene, disposed: false, ride, wayOn: feel('coast.wayfinding', COAST_WAYFINDING) >= 0.5,
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
@@ -416,6 +420,7 @@ export const CoastZoneMode: ModeDefinition = {
     if (S.spotSec >= SPOT_EVERY) {
       S.spotSec = 0;
       zoneUi.setSpot(spotAtAll(me.pos.x, me.pos.z, S.spots));
+      if (S.wayOn) zonePos.set(me.pos.x, me.pos.z, me.facingYaw);
       if (S.ride.on) zoneUi.setRide(S.ride.ui(me, h.partnerActor, h.partnerDefNow()));
       // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
       if (S.herd) {

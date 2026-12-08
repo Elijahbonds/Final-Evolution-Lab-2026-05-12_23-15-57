@@ -2451,6 +2451,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/zoneRide.ts COAST_RIDE_RULE',
     hint: 'The Ride button beside your partner (D-pad down / 2). A ridden mount swims: ride straight across the sea between the islands. You get off only where you can stand.',
   },
+  {
+    id: 'coast.wayfinding', label: 'Coast zone: the mini-map and your quest goal (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneWayfinding.ts COAST_WAYFINDING',
+    hint: 'A map of the land, the shallows, the dock, the bridge and the spots, north up, top centre. Your quest goal is the gold ring, with a line to it from you.',
+  },
   // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
   {
     id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',

@@ -15,6 +15,7 @@ import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
+import { CoastMiniMap } from './wayfinding';
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
 
 /** How long the "new in your log" note stays up (ms). */
@@ -132,6 +133,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           <ScrollText aria-hidden className="h-5 w-5" /> Quests {questsDone}/{questsTaken}
         </button>
       )}
+      {phase === 'playing' && !panelOpen && <CoastMiniMap quests={ui.quests} />}
       {ui.ride && !spot && phase === 'playing' && !panelOpen && (ui.ride === 'sea' ? (
         <p role="status" data-testid="coast-ride-sea" className="absolute right-3 top-[7rem] z-10 rounded-full bg-black/60 px-3 py-2 text-base font-bold text-white">Ride to shore to get off</p>
       ) : (

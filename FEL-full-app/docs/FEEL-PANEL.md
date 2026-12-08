@@ -1106,6 +1106,11 @@ Group **Coast · zone**. All new; each off restores phase B.
   surface (`zoneWorld.ts` `SWIM_DRAFT`) and not a wall, so you ride straight across between the islands; the dismount press is
   dropped over water you cannot stand in. No movement or camera number changes: the mount's pace and the ride camera are the
   Adventure's. Held headless on the real host (`zoneRide.test.ts`, with controls for 0 and 1). NOT yet seen on screen.
+- `coast.wayfinding` **0** (`lib/adventure/coast/zoneWayfinding.ts` `COAST_WAYFINDING`; open-world pass phase 3, NEW, ships OFF): the
+  Coast's mini-map (`app/play/coast/wayfinding.tsx`), top centre: the land and wadeable shallows sampled from the ground itself, the
+  dock, the bridge, the boat, the sports spots, the townsfolk with a quest on offer, and you. Your quest's goal is a gold ring with a
+  dashed line to it (a taken quest's place; with none taken, the nearest quest giver). 120 x 72 px. NOT yet seen on a phone: where it
+  sits against the Log and Quests buttons is unjudged.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
