@@ -1590,3 +1590,29 @@ Waiting on the owner:
   Next step: install it on the build machine and run the existing LOD build's KTX2 step at full size for the phone files.
 - **art.skinScatter stays off.** With this lane's fix the pre-pass is multisampled, but the skin's silhouette still steps on the rig
   once the scattering composes the frame; a real desktop GPU is the judge.
+
+## 2026-12-08 — the story inside its phone row (lane/adv-phone)
+
+The finding (lane/env-world1, PR #789): on a whole-world phone sweep the story's World 1 was already over its phone row
+(`adventure-story`: 86 draws, 52 active meshes, 80 live particles) before its new look. The owner's standing principle ("Basketball
+smooth on phones", the standard for every mode) and the brief: fit the game to the row, raising a limit is the last resort. Built on
+`lane/adv-phone`; the numbers and pictures are in `docs/FEEL-PANEL.md` "adv-phone".
+
+- Three switches, group "Perf · story phone", **phones only**, each 0 = today: `perf.storyPhoneStreaks` 1 (the speed streaks at most
+  48 alive, the grind sparks 24), `perf.storyPhoneScene` 1 (the hub's props one batch, the stand-in bodies one mesh each, the dressing
+  kept out of the phone's shadow map as its builders meant), `perf.storyPhoneFarHub` 250 m (past it the hub's small dressing is not
+  drawn; its floor, rim and upper level always are). Desktop and TV never read them.
+- No limit raised or lowered. Measured on the whole-world sweep, 3 runs upright and sideways: draws 109 → 77–81 (row 86), active
+  meshes 55 → 39 (52), live particles 72–168 → 48 (80). The row's notes gain the whole-world sweep as its method (`mobileBudget.json`
+  `profile`, one dated sentence) and its measured draws / meshes / particles are re-written.
+- **Finding for the owner:** the story's texture memory reads 36 MB on the sweep's formula against the row's recorded 100 and budget
+  120. Not re-written or lowered here (lowering a budget is the owner's call).
+
+Defaults taken (reversible, flagged):
+- `assumption:` the cap numbers (48 streaks, 24 sparks) and the far-hub distance (250 m) are new numbers, not tuned feel numbers: no
+  speed, timing or camera number moved. Their reasons are in `storyPhonePerf.ts` and the pictures in FEEL-PANEL.
+- `assumption:` "no visible loss" was judged on the same frozen frame with the switches on and off (the play camera, upright and
+  sideways, three spots); the few small shadows taken out (the hub's rocks and oaks across the void, World 1's birds) were meant never
+  to be there on a phone (dress.ts, stonerise.ts) and are named in the knob's text.
+- The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
+  `/profile/edit#card`, now. A link fix, no copy change.
