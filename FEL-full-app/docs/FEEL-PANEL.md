@@ -3396,4 +3396,35 @@ Found too: `skinScatter.ts` gives the pre-pass the most `samples` any pipeline l
 taps, not MSAA — so the pre-pass asked for 16 (`render.edgesAA` sets it to the pipeline's 4). **Verdict: art.skinScatter should not
 ship yet**; its next step is unchanged (a real desktop GPU is the judge).
 
-BUDGET_TABLE
+**The phone rows** (`_perf-sweep.mts` the way the rows are measured: the esbuild zone page, 390 × 844 upright and 844 × 390 sideways
+at DPR 3, the mobile tier, SwiftShader, 4× CPU, SEED 7, RASTER 4, 6 game s, `?perf=off`; the worst frame of the run; through
+`scripts/probes/phase1-close/run.sh`, one mode per hold, `?feel=` with the three switches at 0 (off) and as shipped (on); budgets
+unchanged). Draws / active meshes / texture MB / bodies / particles, upright · sideways:
+
+| Row | Off (the frame before) | On, as shipped | Budget |
+|---|---|---|---|
+| `onevone` | 95/47/132/4/0 · 106/58/132/4/0 | 95/47/132/4/0 · 107/59/132/4/0 | 126/69/156/5/12 |
+| `threevthree` | 186/77/168/8/0 · 206/86/168/8/0 | 185/77/168/8/0 · 206/86/168/8/0 | 208/98/174/10/12 |
+| `dunk` | 80/57/201/7/4 · 129/76/201/7/4 | 80/57/201/7/4 · 129/76/201/7/4 | 155/81/220/9/12 |
+| `threepoint` | 147/69/160/8/18 · 237/99/160/8/0 | 147/69/160/8/0 · 237/99/160/8/0 | 264/103/173/10/18 |
+| `venice_hub` | 61/41/84/1/0 · 66/50/84/1/0 | 61/41/84/1/0 · 66/50/84/1/0 | 66/65/88/2/0 |
+
+The shipped switches add no draw, no mesh, no texture and no pass on a phone (the hair's coverage is shader arithmetic, the
+anisotropy a sampler state); the run-to-run spread of a worst frame is a draw or a mesh (1v1 sideways 106 → 107 is the same build's
+spread: a second "on" run read 98 / 53; 3-Point's 18 particles off and 0 on is a make's net splash landing inside one run's
+window and not the other's). **With the 0.15 phone sharpen** every row gains its one pass and one draw (1v1 98 · 88,
+3v3 185, Venice 62 · **67 over 66**), which is why it ships off. Runs: one off and one or two on per row, not three — the shared box ran
+a 3v3 sideways sweep in 11 minutes and crashed the browser twice when several modes shared one, so each mode got its own hold;
+`assumption:` the counts are the seeded frame's and repeat (they did, run to run, within one draw or mesh). The KTX2 question below
+needs no row: nothing was re-encoded.
+
+**Sharper phone textures with KTX2 (blocked, not built).** The phone caps that halve maps today (`scene/phoneTextureCap.ts`): the kit
+body's 2048² skin uploads at 1024² and its other maps (six hair styles, eyes, shoes, clothes: 1024²) at 512²; the far props (bus,
+sedan, ball, watchers) 1024² → 512²; no other hoops model ships a map over 1024² (the rivals' files are 1024² / 512² already). An RGBA
+1024² map with mips is 5.6 MB on the GPU; the same map in KTX2 transcodes to ASTC 4×4 / ETC2 RGBA / BC7 at 1 byte a pixel, so a
+2048² skin costs the same 5.6 MB and a 1024² hair map the same 1.4 MB as today's halved RGBA ones — double the resolution at the
+same memory, every row unchanged in MB. The LOD files art-pipeline made are KTX2 but at the phone sizes (LOD1's skin 1024², hair
+512²), so they bring no extra sharpness. Making full-size KTX2 maps needs the encoder: **`ktx2-encoder` 0.6.0 is in package.json
+(owner-approved 2026-12-04) but missing from the shared node_modules**, and lanes may not install. Next step once it is installed: the
+art-pipeline's KTX2 step at full size for the kit body's phone file, and the phone cap told to leave compressed maps alone (they cannot
+be resized at upload anyway).
