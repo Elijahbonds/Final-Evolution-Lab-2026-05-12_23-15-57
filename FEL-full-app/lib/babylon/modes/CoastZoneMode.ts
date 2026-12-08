@@ -58,7 +58,7 @@ import { signedOutVisitor } from '../core/visitor';   // the harness sets it fro
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
 import { SoundKit } from '../audio/SoundKit';
 import { playNature } from '../audio/natureSfx';
-import { COAST_OCEAN_BED, CoastSoundscape } from '@/lib/adventure/coast/zoneSound';
+import { COAST_OCEAN_BED, COAST_RICH_SOUND, CoastSoundscape } from '@/lib/adventure/coast/zoneSound';
 // improve pass phase 9 (venue.camClearView): the camera keeps out of the boat, the houses, the palms and the rocks
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
 import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxes';
@@ -122,6 +122,8 @@ interface St {
   cost: FrameCosts;
   /** improve pass phase 5 (coast.oceanBed): the waves, the gulls, the steps; null with the knob off. */
   sound: CoastSoundscape | null;
+  /** open-world pass, phase 9: was the player riding last frame (the mount and dismount cues) */
+  wasRiding: boolean;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (refreshed as props stream in), those near the player; null = off. */
   cam: { all: CamBox[]; near: CamBox[]; sec: number; town: boolean; pulls: number } | null;
 }
@@ -231,7 +233,7 @@ function publishQuests(S: St, note: { id: string; title: string; at: number } | 
 function checkQuests(S: St): void {
   let finished: string[] = [];
   S.log.update((sv) => { const r = withQuestsChecked(sv); if (!r) return null; finished = r.finished.map((q) => q.id); return r.save; });
-  if (finished.length) { const q = questById(finished[finished.length - 1])!; publishQuests(S, { id: q.id, title: q.title, at: Date.now() }); }
+  if (finished.length) { const q = questById(finished[finished.length - 1])!; publishQuests(S, { id: q.id, title: q.title, at: Date.now() }); S.sound?.event('quest'); }
 }
 
 function camYawOf(ctx: ModeContext, S: St): number {
@@ -330,13 +332,13 @@ export const CoastZoneMode: ModeDefinition = {
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null,
+      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
     if (feel('coast.oceanBed', COAST_OCEAN_BED) >= 0.5) {
       if (current) SoundKit.startAmbient('ocean');
-      S.sound = new CoastSoundscape((name, o) => { if (name === 'wave' || name === 'gull') playNature(name, o); else SoundKit.play(name, o); });
+      S.sound = new CoastSoundscape((name, o) => { if (name === 'wave' || name === 'gull' || name === 'chirp') playNature(name, o); else SoundKit.play(name, o); }, Math.random, feel('coast.richSound', COAST_RICH_SOUND) >= 0.5);
     }
     if (current) zoneUi.setLog(log.entries(), null);
     if (current && finds) zoneUi.setFinds({ found: foundCount(finds.mask, finds.all), total: finds.all.length, last: null });
@@ -388,6 +390,7 @@ export const CoastZoneMode: ModeDefinition = {
     const edgeOn = feel('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK) >= 0.5;
     // a ridden mount swims (zoneRide): the water's edge is not run on the pair while you ride
     const riding = S.ride.after(me);
+    if (riding !== S.wasRiding) { S.sound?.event(riding ? 'mount' : 'dismount'); S.wasRiding = riding; }
     const turnedBack = S.edge.hold(me, edgeOn && !riding);
     placeBody(S.body, me);
     S.move.sync(dt);
@@ -414,6 +417,7 @@ export const CoastZoneMode: ModeDefinition = {
         S.finds.view.setFound(S.finds.mask);
         const n = foundCount(S.finds.mask, S.finds.all);
         if (zones.isCurrent(S.scene)) zoneUi.setFinds({ found: n, total: S.finds.all.length, last: { n, at: Date.now() } });
+        S.sound?.event(n >= S.finds.all.length ? 'glassAll' : 'glass');
       }
       S.finds.view.frame(dt);
     }
@@ -449,7 +453,9 @@ export const CoastZoneMode: ModeDefinition = {
     S.spotSec += dt;
     if (S.spotSec >= SPOT_EVERY) {
       S.spotSec = 0;
-      zoneUi.setSpot(spotAtAll(me.pos.x, me.pos.z, S.spots));
+      const spotNow = spotAtAll(me.pos.x, me.pos.z, S.spots);
+      if (spotNow && spotNow.id !== zoneUi.getSnapshot().spot?.id) S.sound?.event('spot');
+      zoneUi.setSpot(spotNow);
       if (S.wayOn) zonePos.set(me.pos.x, me.pos.z, me.facingYaw);
       if (S.ride.on) zoneUi.setRide(S.ride.ui(me, h.partnerActor, h.partnerDefNow()));
       // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
@@ -458,7 +464,7 @@ export const CoastZoneMode: ModeDefinition = {
         for (const c of S.herd.near(me.pos.x, me.pos.z, seenM)) {
           const met = Math.hypot(c.x - me.pos.x, c.z - me.pos.z) <= meetM;
           const note = S.log.note(c.id, met ? 2 : 1);
-          if (note) zoneUi.setLog(S.log.entries(), note);
+          if (note) { zoneUi.setLog(S.log.entries(), note); S.sound?.event(note.level === 2 ? 'met' : 'seen'); }
         }
       }
       if (S.questsOn) checkQuests(S);

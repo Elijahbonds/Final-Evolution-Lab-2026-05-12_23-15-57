@@ -1139,6 +1139,10 @@ Group **Coast · zone**. All new; each off restores phase B.
   arrival at a sports spot counts as "played a game there" only with the ticket the game's end screen leaves (the spot and the time,
   good for 15 minutes, spent by setting out for the next game). 0 = any arrival with the spot in the address counts, as phase D
   shipped (typing the address finished the beach net's quest). With storage that cannot keep a ticket the arrival still counts.
+- `coast.richSound` **0** (`lib/adventure/coast/zoneSound.ts` `COAST_RICH_SOUND`; open-world pass phase 9, NEW, ships OFF): a cue for
+  each thing that happens on the Coast (a creature seen, met; a quest done; a spot stepped into; on and off your partner; sea glass,
+  and the last piece), from SoundKit's own synths (`EVENT_CUE` in that file), and birdsong under the palms (`BIRDS`: full within 8 m
+  of a palm, none past 32 m, none on the wet sand or the water). No new audio file. NOT yet heard. Needs `coast.oceanBed` 1.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
