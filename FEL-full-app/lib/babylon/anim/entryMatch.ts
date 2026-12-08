@@ -16,8 +16,14 @@
 // blend the frames a big difference needs; it is not a second blend. Knob `hoops.shotEntryMatch` (0 = every clip from its first key, as before).
 import { feel } from '../../feel-panel/feel';
 
-/** 1 = a shot clip is entered at the frame that matches the body; 0 = from its first key (as before). Knob `hoops.shotEntryMatch`. */
-export const SHOT_ENTRY_MATCH = 1;
+/** 1 = a shot clip is entered at the frame that matches the body; 0 = from its first key (as before). Knob `hoops.shotEntryMatch`.
+ *  SHIPPED 0 (lane/game-shots, measured): on the rig the same game with it off and on (frame-identical play: the same shots, contests
+ *  and greens) moved the largest one-frame bone turn in the 8 frames after a shot's squeeze 382° → 370° summed over 13 transitions
+ *  (−3 %, inside the noise; four got worse, a step-back's legs among them: a later entry runs the plant faster). The jumps there are
+ *  mostly the forearms taking the ball (the carry's gather), and today's shot clips all open from one stance, so a later frame is
+ *  rarely closer (it picked one in 2 of 13). It needs foot-order twins of the gathers to choose between (docs/ART-BRIEF-ANIM-SHOTS.md
+ *  A7). Kept for that; the owner may try it at 1. */
+export const SHOT_ENTRY_MATCH = 0;
 /** The furthest into a clip an entry may start (share of the clip). Knob `hoops.shotEntryMax01`. */
 export const ENTRY_MAX01 = 0.3;
 /** Candidate entries searched across [0, ENTRY_MAX01]. */

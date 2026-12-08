@@ -3478,9 +3478,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A drive still pushing at the rim with a body ahead, between the floater\'s 3.4 m and this, goes up as a one-foot runner instead of stopping for a pull-up. 3.4 = no runner.',
   },
   {
-    id: 'hoops.shotEntryMatch', label: 'Shots: a shot clip starts where it matches the body (1) / from its first frame (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    id: 'hoops.shotEntryMatch', label: 'Shots: a shot clip starts where it matches the body (1) / from its first frame (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
     source: 'lib/babylon/anim/entryMatch.ts SHOT_ENTRY_MATCH',
-    hint: 'A gather, a finish or a footwork step is entered at the frame of its wind-up whose legs, spine and arms are closest to the body\'s stride (and moving the same way), instead of snapping to its first frame. The release still lands on the green and the feet on the floor when they did. Drawn only. Off: as before.',
+    hint: 'A gather, a finish or a footwork step is entered at the frame of its wind-up whose legs, spine and arms are closest to the body\'s stride (and moving the same way), instead of snapping to its first frame. The release still lands on the green and the feet on the floor when they did. Drawn only. Ships OFF: measured no gain with today\'s clips (they all open from one stance); it waits for the foot-order twins in the animation brief. Off: as before.',
   },
   {
     id: 'hoops.shotEntryMax01', label: 'Shots: a shot clip may be entered at most this far in', def: 0.3, min: 0, max: 0.6, step: 0.05, unit: '', group: 'Hoops · shots',

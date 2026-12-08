@@ -67,7 +67,7 @@ describe('the pace, the cap, the fade', () => {
     knob('hoops.shotEntryFadeMaxSec', 0.06); expect(entryFade(90)).toBe(ENTRY_FADE_SEC);
   });
   it('the switch', () => {
-    expect(shotEntryMatchOn()).toBe(true); knob('hoops.shotEntryMatch', 0); expect(shotEntryMatchOn()).toBe(false);
+    expect(shotEntryMatchOn()).toBe(false); knob('hoops.shotEntryMatch', 1); expect(shotEntryMatchOn()).toBe(true);   // ships 0 (measured: no gain with today's clips)
     expect(quatAngleDeg(qx(0), qx(30))).toBeCloseTo(30, 6);
   });
 });
