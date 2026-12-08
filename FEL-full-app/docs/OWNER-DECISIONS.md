@@ -1330,6 +1330,92 @@ Found, for the owner (not changed):
   limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
   phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
 
+## owner 2026-12-07: every mode and feature gets a place in the open world (lane/world-map-spec)
+
+Relayed by the coordinator. The owner, verbatim: **"All of the game modes and features and functions of the app should have physical
+locations within the open world story map. There should be a music studio, a dance studio, basketball gyms, spec every location that
+exist within our ecosystem system. Race tracks, remember every game modes and function of the app, there should be gyms, restruants,
+we could really brain storm this out to be the most interactive world."**
+
+The owner's picks (2026-12-07):
+1. **World first, menus stay.** Going to a place is the main way in; a quick menu and the map's fast travel still jump straight there.
+2. **Home city + planets.** One big home city with districts holds every mode and feature (including the childhood neighbourhood,
+   Venice Beach and new districts); the planets after Chapter 2 add themed versions and their story levels.
+3. **Core open, rest by story.** Basics are open from day one; other places open as the story brings them back to life (drained →
+   restored).
+4. **Real services.** Buildings open the real pages (coach booking, marketplace, store, wallet and the rest). Payments, prices and legal
+   text stay on the real pages exactly as now.
+
+Added the same day (relayed by the coordinator), verbatim:
+- **"Brainstorm creator card usage and a place for creator cards in the open world."**
+- **"Even a physical place for nexus, so I can help people make their own games. Brainstorm."**
+- **"You should be able to play the games you make multiplayer within the app."**
+
+The spec is `docs/WORLD-LOCATIONS-SPEC.md` and the place list `docs/world-locations.json` (a design lane: no code, no tuned number,
+no schema, no dependency). It holds:
+- the inventory of all 234 routes and every mode;
+- the home city (Lanternside `[PLACEHOLDER]`) with twelve districts;
+- 108 places in the city plus 5 later-world landings;
+- Creator Cards in the world (§4c, Evolution Hall `[PLACEHOLDER]`);
+- the Nexus campus (§4d);
+- multiplayer for player-made games (§4e);
+- the build outline and a 12-phase plan;
+- 23 open owner decisions, each with a recommendation (§6.1).
+
+Defaults taken by lane/world-map-spec (reversible, flagged):
+- `assumption:` the childhood neighbourhood is **Stormside**, Chapter 2's Stormside Courts (World 2 in the story's data). The pick
+  called it "Story World 1"; World 1 in the data is Stonerise, which stays a gate world. This is decision 2 on the list.
+- `assumption:` a story place's door still opens its game while drained. The menu always does. This is decision 3.
+- `assumption:` no Creator Card of an under-18 account appears anywhere in the world (CARD-SAFE-1 is stricter than "under 13").
+- `assumption:` "Forge Floor" is renamed the Build Floor, to avoid another game series' editor-mode name.
+- `assumption:` the "7 Dec art/env picks" named in the lane brief are not in the repo at `ff02ad0f`. The spec follows the
+  2026-12-05 env picks ("Worlds first", "Build now + owner's art agent").
+
+## owner 2026-12-07 (later): the in-house channel and in-world promos (lane/world-map-spec)
+
+Relayed by the coordinator. The owner, verbatim: **"Put a live stream of our own in house stream and advertising like how it is in
+2kTV in the open world."** The basketball series' in-game TV show is a feel and scope benchmark only: it is never named in game text,
+and no format names, graphics, set or hosts are copied.
+
+The owner's picks:
+- **Ads: in-house promos only.** Billboards, screens and the show promote our own things: new modes, events, tournaments, creators,
+  made games, store items. **The standing rule "No ads ever inside the app" (2026-10-20) stays.** No tracking and no third-party ads.
+  Sponsors are a later, separate, owner-approved brand-policy item, and not part of this.
+- **The channel shows all four:**
+  1. a weekly show hosted by the voice cast, with a quiz or poll paying cosmetics or XP inside the daily caps and no cash value;
+  2. the owner's live streams on the city's screens, with watch parties at the Bandshell and the schedule on billboards;
+  3. opt-in player highlights;
+  4. live events across the city's screens.
+
+Specced in `docs/WORLD-LOCATIONS-SPEC.md` §4f (the Broadcast House `[PLACEHOLDER]`, where the channel plays, the promo feed, phone
+playback, what is new), with the places in `docs/world-locations.json`, the build step in §6 and decisions 24–28 in §6.1.
+
+Defaults taken by lane/world-map-spec (reversible, flagged):
+- `assumption:` in-world promos extend the Live page's existing house slots (`lib/stream/program-guide.ts` `AD_SLOTS`, `label: 'FEL'`)
+  and never use its `'AD'`, `'SPONSORED'` or `schedule_sponsor` options.
+- `assumption:` no highlight from an under-18 account is shown publicly (the CARD-SAFE-1 line). Camera films are never eligible.
+
+Found, not changed:
+- Nothing streams today: `/live` has no player and no stream URL, and `hlsUrlResolver` is not built.
+- `watchXp` is written but called by nothing.
+- The house promo "Build your Creator Card" links to `/cards` (the boost shelf), not the card editor on `/profile/edit`.
+
+## owner 2026-12-05 (card, 21:00 UTC): flick moves — the 95 % target retired, ~94 % accepted (lane/flick-slices)
+
+Card: **"Flick moves: the 95% target can't be reached by reading flicks better" → "Accept ~94% (equalise the slices for +0.5)"**.
+Background: lane/padright found that under the audit's thumb model (each flick aimed with a ±12° error, the eight directions equally
+likely) no eight-way reader can read more than 93.92 % of flicks as meant, and the shipped slices read 93.45 %
+(docs/FEEL-PANEL.md "padright").
+
+Decided:
+- **The ≥ 95 % flick-intent target (docs/CONSOLE-1V1-AUDIT.md §4 C4 / T2) is retired. ~94 % is the accepted bar** for touch flicks under
+  the audit's thumb model. Reaching 95 % would need a steadier aim, fewer flick directions or play data (padright's options); none was
+  chosen.
+- **Touch flicks are read with eight equal 45° slices**: new knob **`touch.flickEqualSlices` 1** (group "Hoops · touch"; 0 = the old
+  slices). A controller and the keyboard keep the old slices (`DIAG_MIN` 0.42: 49.7° for left / right / up / down, 40.3° for the
+  diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
+  between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
+  step-back toward the ball) each gain about 3.2.
 ## owner 2026-12-07: "Did we improve our models? Trying to close the gap between us and 2k." → "Both" (lane/players-cc0)
 
 Relayed by the coordinator. **"Both"**: start a players job now with free CC0 parts, while the owner's art agent makes the console-grade

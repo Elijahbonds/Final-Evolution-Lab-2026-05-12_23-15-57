@@ -24,6 +24,13 @@ import { fileURLToPath } from 'node:url';
 const ZONE_FILE = fileURLToPath(new URL('../../../lib/babylon/ui/touch2k.ts', import.meta.url));
 const T2K = fs.existsSync(ZONE_FILE) ? (await import('../../../lib/babylon/ui/touch2k')) as unknown as { dribbleZoneVector: (dx: number, dy: number, r?: number) => { x: number; y: number }; DRIBBLE_ZONE_RADIUS_PX: number } : null;
 const ZONE_R = Number(process.env.ZONE_R ?? T2K?.DRIBBLE_ZONE_RADIUS_PX ?? 40);
+// lane/flick-slices (additive): the slices a TOUCH flick is read with. env SLICES=old (StickHandle.DIAG_MIN 0.42, the game before) |
+// equal (DIAG_MIN_EQUAL, eight 45° slices) | unset = what the shipped game reads for touch (StickHandle.flickDiagMin(true)); a tree
+// before the lane has neither and reads DIAG_MIN. CONF=1 adds the per-direction confusion (2 mm landing, 7.4 mm flick, ±12°, the
+// shipped kind) with each way's move (the ball in the right hand: StickHandle.stickMoveFor).
+const SHX = SH as unknown as { DIAG_MIN: number; DIAG_MIN_EQUAL?: number; flickDiagMin?: (touch: boolean) => number; stickMoveFor: (g: unknown, r: unknown) => { move: string; side: string | null } | null };
+const SLICES = process.env.SLICES ?? 'shipped';
+const DIAG = SLICES === 'old' ? SHX.DIAG_MIN : SLICES === 'equal' ? (SHX.DIAG_MIN_EQUAL ?? Math.sin(Math.PI / 8)) : (SHX.flickDiagMin ? SHX.flickDiagMin(true) : SHX.DIAG_MIN);
 
 const R = Number(process.env.R ?? 48);
 const N = Number(process.env.N ?? 2000);
@@ -45,6 +52,7 @@ const vecOf = (kind: Kind, px: number, py: number, lx: number, ly: number) => {
 /** One thumb: land at (lx, ly) (px from the stick centre), then move to (lx + ex, ly + ey) over ms, then hold `holdMs`, then lift. */
 function play(kind: Kind, lx: number, ly: number, ex: number, ey: number, ms: number, holdMs = 0) {
   const rd = new StickHandleReader(); const g: Array<{ kind: string; dir8?: string; t: number }> = [];
+  if (DIAG !== SHX.DIAG_MIN) (rd as unknown as { diagMin: number }).diagMin = DIAG;   // lane/flick-slices: the touch reader's slices
   let t = 1; rd.feed(0, 0, t);
   const push = (x: number, y: number) => { for (const e of rd.feed(x, y, t)) g.push({ kind: e.kind, dir8: e.kind === 'flick' ? (e as { dir8: string }).dir8 : undefined, t }); };
   const v0 = vecOf(kind, lx, ly, lx, ly); push(v0.x, v0.y);
@@ -108,5 +116,26 @@ for (const kind of KINDS) for (const LAND of [6, 12, 18]) rest.push(restTable(ki
 // lane/touch-2k: the aim-error sweep (2 mm landing, a 7.4 mm flick) and the rolling thumb (2 mm landing; 1 / 2 / 3 mm roll over 0.5 s)
 const angs: unknown[] = []; for (const A of (process.env.ANGS ?? '').split(',').filter(Boolean).map(Number)) for (const kind of KINDS) angs.push(flickTable(kind, 12, 45, 80, A));
 const creep: unknown[] = []; if (process.env.CREEP === '1') for (const kind of KINDS) for (const C of [6, 12, 18]) creep.push(creepTable(kind, 12, C, 500));
-if (process.env.JSON === '1') console.log(JSON.stringify({ R, ZONE_R, N, flicks: rows, rest, angs, creep }));
-else { console.log(`R = ${R} px (stick radius as drawn), zone R = ${ZONE_R} px, N = ${N} a direction`); console.table(rows); console.table(rest); if (angs.length) console.table(angs); if (creep.length) console.table(creep); }
+// lane/flick-slices: the per-direction confusion — for each MEANT way, where its flicks went (the way the reader read, and the move
+// stickMoveFor made of it with the ball in the right hand, set, pressured: the plain moves), and the move's own hit-rate
+const conf: Record<string, unknown>[] = [];
+if (process.env.CONF === '1') {
+  const kind: Kind = T2K ? 'zone' : 'float'; const LAND = 12, FLICK = 45, ANG = Number(process.env.CONF_ANG ?? 12);
+  const RD = { speed01: 0.6, pressured: true, sprint: false, hand: 'Right' };
+  for (const [name, ux, uy] of DIRS) {
+    const got: Record<string, number> = {}; let moveRight = 0; let meantMove = '';
+    for (let i = 0; i < N; i++) {
+      const lx = gauss() * LAND, ly = gauss() * LAND; const a = Math.atan2(uy, ux) + (gauss() * ANG * Math.PI) / 180;
+      const g = play(kind, lx, ly, Math.cos(a) * FLICK, Math.sin(a) * FLICK, 80).filter((e) => e.kind === 'flick' || e.kind === 'sweep' || e.kind === 'hold');
+      const k = !g.length ? 'none' : g[0].kind === 'flick' ? g[0].dir8! : g[0].kind; got[k] = (got[k] ?? 0) + 1;
+      if (g.length && g[0].kind === 'flick' && g[0].dir8 === name) moveRight++;
+    }
+    const mv = SHX.stickMoveFor({ kind: 'flick', dir: 'right', dir8: name, x: ux, y: uy }, RD); meantMove = mv ? `${mv.move}${mv.side ? ' ' + mv.side : ''}` : '—';
+    const row: Record<string, unknown> = { meant: name, move: meantMove, hit: +(100 * moveRight / N).toFixed(2) };
+    for (const [d] of DIRS) row[d] = +(100 * (got[d] ?? 0) / N).toFixed(2);
+    row.none = +(100 * (got.none ?? 0) / N).toFixed(2);
+    conf.push(row);
+  }
+}
+if (process.env.JSON === '1') console.log(JSON.stringify({ R, ZONE_R, N, SLICES, DIAG, flicks: rows, rest, angs, creep, conf }));
+else { console.log(`R = ${R} px (stick radius as drawn), zone R = ${ZONE_R} px, N = ${N} a direction, touch slices ${SLICES} (diag ${DIAG.toFixed(4)})`); console.table(rows); console.table(rest); if (angs.length) console.table(angs); if (creep.length) console.table(creep); if (conf.length) console.table(conf); }

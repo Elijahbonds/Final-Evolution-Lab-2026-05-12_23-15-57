@@ -1,4 +1,5 @@
 import { hasMove, fallbackMove, MOVE_HANDLE, type HandleMove } from './HandleSystem';
+import { feel } from '../../feel-panel/feel';   // lane/flick-slices: touch.flickEqualSlices
 // StickHandle — the RIGHT STICK as the dribble stick (owner, 2026-09-17: "a flip of the right stick should trigger something
 // with the character … reference the old 2K17 dribble system with the ability to momentum and momentum spam, momentum
 // behind the back, pausin', steezo roll").
@@ -15,7 +16,10 @@ export type StickDir = 'left' | 'right' | 'up' | 'down';
  *  behind the back), not a rounding of the nearest axis. */
 export type StickDir8 = StickDir | 'upleft' | 'upright' | 'downleft' | 'downright';
 export type StickGesture =
-  | { kind: 'flick'; dir: StickDir; dir8: StickDir8; x: number; y: number }
+  /** `diagMin` (lane/flick-slices): present only when the flick was read with slices other than DIAG_MIN's (a touch flick at
+   *  `touch.flickEqualSlices` 1: equal 45° slices), so stickMoveFor reads the move with the same slices. A pad's and the keys' flicks
+   *  never carry it and are exactly what they were. */
+  | { kind: 'flick'; dir: StickDir; dir8: StickDir8; x: number; y: number; diagMin?: number }
   | { kind: 'hold'; x: number; y: number }
   | { kind: 'release'; heldSec: number }
   | { kind: 'sweep'; sign: 1 | -1 };
@@ -66,6 +70,13 @@ export class StickHandleReader {
   private lastX = 0; private lastY = 0;                        // H-03: the last sample, for tick()
   /** H-01: an excursion whose peak stayed under the flick ring and never held — the eye counts these misses. */
   rejects = 0;
+  /** lane/flick-slices: the diagonal threshold this stick's flicks are read with (dir8Of). DIAG_MIN for a pad and the keys; the
+   *  modes set DIAG_MIN_EQUAL before feeding a touch sample (flickDiagMin, below). Changes no timing, only the eight slices. */
+  diagMin: number = DIAG_MIN;
+  private flickOf(dir: StickDir, x: number, y: number): StickGesture {
+    const dir8 = dir8Of(x, y, this.diagMin);
+    return this.diagMin === DIAG_MIN ? { kind: 'flick', dir, dir8, x, y } : { kind: 'flick', dir, dir8, x, y, diagMin: this.diagMin };
+  }
 
   /** Feed one raw sample; returns the gestures it completes (usually none). `now` in seconds. */
   feed(x: number, y: number, now: number): StickGesture[] {
@@ -80,7 +91,7 @@ export class StickHandleReader {
           if (this.peakMag >= STICK.flick && now - this.outAt <= RESOLVE_SEC) {
             const px = this.peakX, py = this.peakY;
             const dir: StickDir = Math.abs(px) >= Math.abs(py) ? (px > 0 ? 'right' : 'left') : (py > 0 ? 'down' : 'up');
-            out.push({ kind: 'flick', dir, dir8: dir8Of(px, py), x: px, y: py });
+            out.push(this.flickOf(dir, px, py));
           } else if (this.peakMag > STICK.centre) { this.rejects++; }
         }
         this.held = false; this.flicked = false; this.swept = false; this.sweepAt = -1;
@@ -105,7 +116,7 @@ export class StickHandleReader {
       if (!this.flicked && !this.swept && mag >= STICK.flick && now - this.outAt <= STICK.flickSec) {
         this.flicked = true;
         const dir: StickDir = Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
-        out.push({ kind: 'flick', dir, dir8: dir8Of(x, y), x, y });
+        out.push(this.flickOf(dir, x, y));
       }
       // the hold: parked past the hold ring for a beat (a flick that stays out becomes a hold too — the pause after the cross)
       const h = this.holdCheck(mag, x, y, now); if (h) out.push(h);
@@ -130,11 +141,26 @@ export class StickHandleReader {
   reset(): void { this.mag = 0; this.wasHome = true; this.outAt = -1; this.flicked = false; this.held = false; this.swept = false; this.sweepAt = -1; this.peakMag = 0; this.lastX = 0; this.lastY = 0; }
 }
 
-/** The eight ways: a diagonal is anything more than DIAG_MIN off both axes (a flick at 45° ± 22.5°). */
+/** The eight ways: a diagonal is anything more than DIAG_MIN off both axes. At 0.42 that is a flick at 45° ± 20.2° (asin 0.42 = 24.8°
+ *  off an axis): the four axes get 49.7° slices and the four diagonals 40.3° (measured, lane/padright; the old "± 22.5°" here was the
+ *  intent, not the number). A pad's and the keys' flicks keep this. */
 export const DIAG_MIN = 0.42;
-export function dir8Of(x: number, y: number): StickDir8 {
+/** lane/flick-slices (owner card, 2026-12-05 21:00 UTC: "Accept ~94% (equalise the slices for +0.5)"): sin 22.5° — eight equal 45°
+ *  slices, the nearest of the eight ways. Read for TOUCH flicks at `touch.flickEqualSlices` 1 (flickDiagMin, below). */
+export const DIAG_MIN_EQUAL = Math.sin(Math.PI / 8);
+// lane/flick-slices: under the audit's thumb (±12° aim, every way as likely) the best an eight-way reader can do is the nearest way (equal
+// 45° slices): 93.92 % of flicks meant, against DIAG_MIN's 93.45 %. Touch flicks take the equal slices; a pad and the keys keep DIAG_MIN.
+/** (new) 1 = a TOUCH flick is read with eight equal 45° slices (DIAG_MIN_EQUAL); 0 = DIAG_MIN's slices, as before. A pad and the keys
+ *  always read DIAG_MIN, whatever this says. */
+export const TOUCH_FLICK_EQUAL_SLICES = 1;
+/** The diagonal threshold for a dribble-stick sample. `touch`: the sample came from the touch deck (PressLatency.pressDevice). */
+export function flickDiagMin(touch: boolean): number {
+  return touch && feel('touch.flickEqualSlices', TOUCH_FLICK_EQUAL_SLICES) >= 0.5 ? DIAG_MIN_EQUAL : DIAG_MIN;
+}
+/** `diagMin`: the diagonal threshold (DIAG_MIN unless a touch flick reads equal slices). */
+export function dir8Of(x: number, y: number, diagMin: number = DIAG_MIN): StickDir8 {
   const ax = Math.abs(x), ay = Math.abs(y), m = Math.hypot(x, y) || 1;
-  if (ax / m >= DIAG_MIN && ay / m >= DIAG_MIN) return y < 0 ? (x > 0 ? 'upright' : 'upleft') : (x > 0 ? 'downright' : 'downleft');
+  if (ax / m >= diagMin && ay / m >= diagMin) return y < 0 ? (x > 0 ? 'upright' : 'upleft') : (x > 0 ? 'downright' : 'downleft');
   return ax >= ay ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
 }
 
@@ -209,7 +235,7 @@ export function stickMoveFor(g: StickGesture, r: StickRead): { move: StickMove; 
     case 'flick': {
       // mirror x into the ball-right frame, then read the eight ways there
       const tx = hand === 'Right' ? g.x : -g.x;
-      const d8 = dir8Of(tx, g.y);
+      const d8 = dir8Of(tx, g.y, g.diagMin ?? DIAG_MIN);   // lane/flick-slices: the slices the flick was read with (mirroring keeps them)
       if (d8 === 'right') return { move: 'hesi', side: null };
       if (d8 === 'left') return { move: 'between_legs', side: away };
       if (d8 === 'upleft') return { move: escape ? 'momentum_cross' : 'crossover', side: away };
