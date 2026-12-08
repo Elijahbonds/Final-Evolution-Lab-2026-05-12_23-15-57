@@ -19,8 +19,9 @@
 //        · DUNKS BY RUN-UP — a long straight run at speed: the one-foot tomahawk; a short gather: the two-hand flush; the rest as before.
 //   2. THE ODDS (`hoops.shotOddsOn`). Inside the existing verdict model only — the green decides (hoops.skillShotOn), RimDecides draws
 //      the ring. Three changes to the green's WIDTH, none to its centre, its timing or its open width:
-//        · a man BEHIND or BESIDE you contests less than one between you and the rim (`hoops.contestBehindK`: his distance and hand
-//          terms × 0.4 straight behind, × 0.7 beside; his jump and his closeout as before). The contest stops being a distance alone;
+//        · on a JUMP SHOT a man BEHIND or BESIDE you contests less than one between you and the rim (`hoops.contestBehindK`: his
+//          distance, hand and closeout terms × 0.4 straight behind, × 0.7 beside; his jump as before). A finish keeps his full contest
+//          (a trailing man still reaches for a layup: ai-defender's chase-down). The contest stops being a distance alone;
 //        · a contested jump shot's green narrows a little more (`hoops.contestBiteJump`, × (1 − 0.3 × contest)), every shooter alike;
 //        · a harder shot of a style has a narrower green — the pick's own price (pctMod) against the style's plain price (a baseline
 //          fade 0.78 against a fade's 0.84 = × 0.93; a runner 0.92 against a floater's 1.0; a step-back 0.92 against a jumper's 0.95).

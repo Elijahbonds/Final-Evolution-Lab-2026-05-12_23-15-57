@@ -3,6 +3,7 @@
 // legs; as drawn, after every layer) in the 8 frames from the squeeze, against the same read over the segment's other frames.
 //   node scripts/probes/game-shots/analyze-shots.mjs <before.json> <after.json>      --selftest
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 const WIN = 8;
 export function segments(run) {
   const rows = run.sg || [], log = run.log || [];
@@ -40,6 +41,7 @@ if (process.argv.includes('--selftest')) {
   const ok = s.shot === 'RUNNER' && s.jumpMax === 9 && s.jumpBone === 'LeftArm' && s.green === 40 && s.made === true && s.entries[0].from01 === 0.1 && s.steadyP50 === 2;
   console.log(ok ? 'SELFTEST OK' : 'SELFTEST FAILED', JSON.stringify(s)); process.exit(ok ? 0 : 1);
 }
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 const [bf, af] = process.argv.slice(2);
 const B = segments(JSON.parse(fs.readFileSync(bf, 'utf8'))), A = af ? segments(JSON.parse(fs.readFileSync(af, 'utf8'))) : {};
 console.log('segment | shot before → after | contest | green ±ms | made | pose jump at the squeeze, deg/frame (bone) | steady p50/p95 | entry (after)');
@@ -49,3 +51,4 @@ for (const tag of Object.keys(B)) {
   console.log(`${tag} | ${b.shot} → ${a.shot ?? '—'} | ${f1(b.contest)} → ${f1(a.contest)} | ${f1(b.green)} → ${f1(a.green)} | ${b.made} → ${a.made} | ${f1(b.jumpMax)} (${b.jumpBone}) → ${f1(a.jumpMax)} (${a.jumpBone ?? ''}) | ${f1(b.steadyP50)}/${f1(b.steadyP95)} → ${f1(a.steadyP50)}/${f1(a.steadyP95)} | ${ent}`);
 }
 console.log('JSON ' + JSON.stringify({ before: B, after: A }));
+}

@@ -3428,7 +3428,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.shotOddsOn', label: '1v1: where he stands and the kind of shot change the odds (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
     source: 'lib/babylon/hoops/shotSelect.ts SHOT_ODDS_ON',
-    hint: 'The green decides as ever; only its width moves. On: a man behind or beside you contests less than one between you and the rim; a contested jump shot\'s green narrows a little more (both sides of the ball); a harder shot of its kind (a runner, a step-back, a baseline fade, a pull-up at a sprint) has a narrower green. The open green, its centre and its timing are unchanged. Off: as before.',
+    hint: 'The green decides as ever; only its width moves. On: on a jump shot, a man behind or beside you contests less than one between you and the rim (a layup keeps his full contest); a contested jump shot\'s green narrows a little more (both sides of the ball); a harder shot of its kind (a runner, a step-back, a baseline fade, a pull-up at a sprint) has a narrower green. The open green, its centre and its timing are unchanged. Off: as before.',
   },
   {
     id: 'hoops.shotOdds3v3', label: '3v3: where he stands and the kind of shot change the odds (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
@@ -3438,7 +3438,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.contestBehindK', label: 'Shots: a man straight behind you contests this share (beside: halfway)', def: 0.4, min: 0, max: 1, step: 0.05, unit: '×', group: 'Hoops · shots',
     source: 'lib/babylon/hoops/shotSelect.ts CONTEST_BEHIND_K',
-    hint: 'His distance and hand count this much from behind you, all of it between you and the rim. His contest jump and the block are unchanged. 1 = where he stands does not matter (as before).',
+    hint: 'On a jump shot his distance, hand and closeout count this much from behind you, all of it between you and the rim. A finish, his contest jump and the block are unchanged. 1 = where he stands does not matter (as before).',
   },
   {
     id: 'hoops.contestBiteJump', label: 'Shots: a fully contested jump shot has its green narrowed this much more', def: 0.3, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Hoops · shots',

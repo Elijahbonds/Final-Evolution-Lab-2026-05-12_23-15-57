@@ -2211,8 +2211,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             // through the whole meter and the arc started from there — measured ball–hand 1.56 m in the load)
             if (meCarry) meCarry.pickUp(hoopsHand(me));   // hoops-gather G1: the carry's pick-up (reads the bounce behind hoops.pickupReadOn; off = the update(0, 0, false) + gather it replaced)
             else gatherToShootingHand();   // HOOPS MOTION phase 4b (U14): the jumper gathers in the RIGHT hand, whichever the dribble was in
-            // lane/game-shots: where he stands shapes the contest (a man behind you contests less; hoops.shotOddsOn 0 = 1)
-            const contest = contestLevel(me.root.position, defenderPos) * (defenderPos ? contestSideK(frontCosOf(me.root.position, RIM_FLOOR, defenderPos)) : 1);
+            let contest = contestLevel(me.root.position, defenderPos);
             shotContest = contest;
             currentShot = classifyShot(me.root.position, meDribble.vel, RIM, contest, posting ? post : faceUpRead(defenderPos));
             if (stepbackWindow > 0) currentShot = { style: 'jumper', label: 'STEP-BACK', pctMod: 0.92, drift: 'none' };   // the step-back dribble's squeeze is the step-back jumper, wherever the hop landed
@@ -2225,6 +2224,9 @@ export const OneVOneMode: ModeDefinition = (() => {
               const ch = selectShot(shotSituation(defenderPos, contest, mx, my), currentShot, gk === 'stepback' || gk === 'pullup' || gk === 'set' ? gk : null);
               if (ch.pick !== 'today') { currentShot = ch.shot; pickHand = ch.hand; console.info(`[1V1-SHOT] pick ${ch.pick} ${ch.shot.label}${ch.hand ? ' ' + ch.hand : ''} (${ch.why})`); }
             }
+            // lane/game-shots: a JUMP SHOT reads where he stands — a man beside or behind you contests it less (a finish keeps his full
+            // contest: a trailing man still reaches for a layup); hoops.shotOddsOn 0 = 1
+            if (defenderPos && isJumpShot(currentShot.style)) { contest *= contestSideK(frontCosOf(me.root.position, RIM_FLOOR, defenderPos)); shotContest = contest; }
             console.info(`[1V1-SHOT] gather ${currentShot.style} rim ${distXZ(me.root.position, RIM_FLOOR).toFixed(2)} speed ${Math.hypot(meDribble.vel.x, meDribble.vel.z).toFixed(1)} contest ${contest.toFixed(2)}`);
             // HOOPS-MOVE-KIT-A: a layup / floater is a FINISH (M3); a jumper GATHERS first (M1) — a set body rises at once.
             // HOOPS-MOVE-KIT-B: the hook (M5) and the fadeaway (M4) are finishes too — their own clip, their own hop.
@@ -2860,7 +2862,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     const distDef = distXZ(foe.root.position, me.root.position);
     // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the same read my jumper gets; the old sum behind hoops.oneContestOn
     // PASS-1: both reads now live in hoops/shotReport ('oneRivalRelease'), moved verbatim — the same numbers
-    const rep = shotReport({ site: 'oneRivalRelease', body: { dist: distDef, facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp, jumpAge: myJumpAge, closeMps: closingSpeed(me.root.position, meVelEst, foe.root.position), sideK: contestSideK(frontCosOf(foe.root.position, RIM_FLOOR, me.root.position)) },   // lane/game-shots: sideK (1 with hoops.shotOddsOn 0)
+    const rep = shotReport({ site: 'oneRivalRelease', body: { dist: distDef, facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp, jumpAge: myJumpAge, closeMps: closingSpeed(me.root.position, meVelEst, foe.root.position), sideK: style === 'jumper' && look !== 'floater' ? contestSideK(frontCosOf(foe.root.position, RIM_FLOOR, me.root.position)) : undefined },   // lane/game-shots: his jump shot's sideK (1 with hoops.shotOddsOn 0)
       ground: { dist: distXZ(me.root.position, foe.root.position), facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp }, gather: attacker.phase === 'gather' });
     const one = rep.parts;
     const contest = rep.contest;
@@ -3732,7 +3734,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the rival's release reads the same; the old sum behind hoops.oneContestOn
     // PASS-1: both reads now live in hoops/shotReport ('oneMyJumper'), moved verbatim — the same numbers
     const rep = shotReport({ site: 'oneMyJumper', shooter: me.root.position, defender: foeStunSec > 0 ? null : foe.root.position, out: foeStunSec > 0 || foeFloored,
-      body: { dist: foeDist, facingCos: foeFacing, handUp: foeHandUp, jumpAge: foeBlockJumpAge, closeMps: closingSpeed(foe.root.position, foeVelLast, me.root.position), sideK: contestSideK(frontCosOf(me.root.position, RIM_FLOOR, foe.root.position)) } });   // lane/game-shots: sideK (1 with hoops.shotOddsOn 0)
+      body: { dist: foeDist, facingCos: foeFacing, handUp: foeHandUp, jumpAge: foeBlockJumpAge, closeMps: closingSpeed(foe.root.position, foeVelLast, me.root.position), sideK: isJumpShot(currentShot?.style ?? 'jumper') ? contestSideK(frontCosOf(me.root.position, RIM_FLOOR, foe.root.position)) : undefined } });   // lane/game-shots: a jump shot's sideK (1 with hoops.shotOddsOn 0)
     shotContest = rep.contest;
     const oldContest = rep.oldContest;
     // HOOPS-MOVE-KIT-B M5: the shielding shoulder is between him and the ball — the hand that gets there is worth less

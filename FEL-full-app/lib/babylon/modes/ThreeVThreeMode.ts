@@ -2584,7 +2584,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           // HOOPS MOTION phase 4b (U14): the dribble parked now (the carries loop would park it next frame, into whichever hand it was in) and
           // the ball gathered into the RIGHT hand
           { const c = carries.get(me); if (c) c.pickUp(hoopsHand(me.char)); else gatherToShootingHand(); }   // hoops-gather G1: the carry's pick-up (reads the bounce behind hoops.pickupReadOn; off = the update(0, 0, false) + gather it replaced)
-          const contest = contestLevel(me.char.root.position, nearestFoePos) * (nearestFoePos ? contestSideK(frontCosOf(me.char.root.position, RIM_FLOOR, nearestFoePos), '3v3') : 1);   // lane/game-shots: where he stands (hoops.shotOdds3v3 0 = 1)
+          let contest = contestLevel(me.char.root.position, nearestFoePos);
           shotContest = contest;
           currentShot = classifyShot(me.char.root.position, me.drib.vel, RIM, contest, posting ? post : faceUpRead(nearestFoePos));
           if (stepbackWindow > 0) currentShot = { style: 'jumper', label: 'STEP-BACK', pctMod: 0.92, drift: 'none' };   // the step-back dribble's squeeze (the 1v1's)
@@ -2595,6 +2595,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             const ch = selectShot(shotSituation3(nearestFoePos, contest, wish.x, -wish.z), currentShot, gk === 'stepback' || gk === 'pullup' || gk === 'set' ? gk : null);
             if (ch.pick !== 'today') { currentShot = ch.shot; pickHand = ch.hand; console.info(`[3V3-SHOT] pick ${ch.pick} ${ch.shot.label}${ch.hand ? ' ' + ch.hand : ''} (${ch.why})`); }
           }
+          if (nearestFoePos && isJumpShot(currentShot.style)) { contest *= contestSideK(frontCosOf(me.char.root.position, RIM_FLOOR, nearestFoePos), '3v3'); shotContest = contest; }   // lane/game-shots: a jump shot reads where he stands (hoops.shotOdds3v3 0 = 1)
           console.info(`[3V3-SHOT] gather ${currentShot.style} rim ${distXZ(me.char.root.position, RIM_FLOOR).toFixed(2)} speed ${Math.hypot(me.drib.vel.x, me.drib.vel.z).toFixed(1)} contest ${contest.toFixed(2)}`);
           // HOOPS-MOVE-KIT-A: a layup / floater is a FINISH (M3); a jumper GATHERS first (M1) — a set body rises at once.
           // HOOPS-MOVE-KIT-B: the hook (M5) and the fadeaway (M4) are finishes too — their own clip, their own hop.
@@ -2823,7 +2824,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // hoops-p02: ONE CONTEST MODEL (hoops/contest) — the most any live defender puts on my release; the old read behind hoops.oneContestOn
     // PASS-1: both reads now live in hoops/shotReport ('threeMyJumper'), moved verbatim — the same numbers
     const rep = shotReport({ site: 'threeMyJumper', shooter: me.char.root.position, near: near ? { pos: near.char.root.position, jumpAge: near.jumpAge } : null,
-      ground: { dist: nearDist, facingCos: nearFacing, handUp: foeHandUp === near && !!near }, bodies: foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => ({ ...contestBody(f, me.char.root.position), sideK: contestSideK(frontCosOf(me.char.root.position, RIM_FLOOR, f.char.root.position), '3v3') })) });   // lane/game-shots: sideK (1 with hoops.shotOdds3v3 0)
+      ground: { dist: nearDist, facingCos: nearFacing, handUp: foeHandUp === near && !!near }, bodies: foes.filter((f) => f.stunSec === 0 && !f.floored).map((f) => ({ ...contestBody(f, me.char.root.position), sideK: isJumpShot(currentShot?.style ?? 'jumper') ? contestSideK(frontCosOf(me.char.root.position, RIM_FLOOR, f.char.root.position), '3v3') : undefined })) });   // lane/game-shots: sideK (1 with hoops.shotOdds3v3 0)
     shotContest = rep.contest;
     const oldContest = rep.oldContest;
     // HOOPS-MOVE-KIT-B M5: the shielding shoulder is between him and the ball — the hand that gets there is worth less
