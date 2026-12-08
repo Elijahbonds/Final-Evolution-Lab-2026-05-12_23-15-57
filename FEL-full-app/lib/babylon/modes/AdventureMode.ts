@@ -71,6 +71,8 @@ import { gradeStoryScene, STORY_GRADE_V2 } from '../adventure/world/grade';
 // lane/env-world1 (art.world1, art.world1Life): Stonerise's light, sky, surfaces, dressing and life (world/art/stonerise.ts; view only)
 import { mountStonerise, type StoneriseArt } from '../adventure/world/art/stonerise';
 import { ART_WORLD1, ART_WORLD1_LIFE, artOn } from '../adventure/world/art/stonerisePlan';
+// lane/adv-phone (group "Perf · story phone"): the story inside its phone row (world/storyPhonePerf.ts; phone tier only, 0 = today)
+import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PHONE_SCENE, type StoryPhonePerf } from '../adventure/world/storyPhonePerf';
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
 import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxes';
@@ -494,6 +496,8 @@ interface StoryState {
   dress: WorldDress | null;
   /** lane/env-world1 (art.world1): Stonerise's art; null with the knob off for this tier. */
   art: StoneriseArt | null;
+  /** lane/adv-phone (perf.storyPhoneScene): the phone's scene measures; null on a desktop or with the knob at 0. */
+  spp: StoryPhonePerf | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
   cam: { blocks: CamBox[]; all: CamBox[]; near: CamBox[]; sec: number; pulls: number } | null;
 }
@@ -570,6 +574,15 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     cast: (m) => ctx.lights?.shadows?.addShadowCaster(m, false),
   }) : null;
   if (art) (scene.metadata ??= {}).felArtWorld1 = art;   // the probe's same-frame A/B (scripts/probes/env-world1/w1-rig.mts)
+  // lane/adv-phone (perf.storyPhoneScene): the story inside its phone row; phones only (0 = the scene as before)
+  const spp = phoneTier && w1 && feel('perf.storyPhoneScene', STORY_PHONE_SCENE) >= 0.5 ? mountStoryPhonePerf(scene, {
+    hubSouthZ: w1.area.maxZ, hubArea: session.map.worlds.get('hub')?.area ?? { minX: -36, maxX: 36, minZ: -36, maxZ: 36 },
+    farHubM: Math.max(0, feel('perf.storyPhoneFarHub', STORY_PHONE_FAR_HUB)), uncast: (m) => ctx.lights?.shadows?.removeShadowCaster(m, true),
+    recast: (m) => ctx.lights?.shadows?.addShadowCaster(m, true),
+    casters: () => ctx.lights?.shadows?.getShadowMap()?.renderList,
+    rebake: (r) => (scene.metadata as { felShadowCache?: { invalidate?(r?: string): void } } | null)?.felShadowCache?.invalidate?.(r),
+  }) : null;
+  if (spp) (scene.metadata ??= {}).felStoryPhonePerf = spp;   // the probe's same-frame A/B (scripts/probes/adv-phone/phone-rig.mts)
 
   // the party's bodies (the yard's way: the player through CharacterLibrary.spawn, a creature as a placeholder)
   const bodies = new Map<ActorId, Body>();
@@ -591,10 +604,11 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     if (qDef.kind === 'character') bodies.set(q.id, await skinned(q, '#fde68a'));
     else {
       const ph = buildCreatureBody(scene, q, qDef.element, qDef.creature?.stage ?? 0);
+      spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
       bodies.set(q.id, { kind: 'placeholder', root: ph.root, pose: ph.pose, ph, view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => host.world.actors.get(q.id), telemetry: () => host.movement.inspect(q.id), clock: () => host.tSec }) });
     }
   }
-  if (scene.isDisposed) { session.dispose(); art?.dispose(); dress?.dispose(); view.dispose(); return; }
+  if (scene.isDisposed) { session.dispose(); spp?.dispose(); art?.dispose(); dress?.dispose(); view.dispose(); return; }
   const me = bodies.get(host.playerId)!;
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
@@ -606,13 +620,14 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
   const mapper = createInputMapper({ bindings: loadBindings() });
   const chapter = session.save.story.chapterId ? chapterById(session.save.story.chapterId) : null;
+  const caps = readStoryStreakCaps(scene);   // lane/adv-phone (perf.storyPhoneStreaks): null on a desktop or with the knob at 0
   T = {
     session, mapper, inputSt: storyInputState(), view, bodies, budget: new BodyBudget(), combatView, magicView,
-    sparks: new GrindSparksView(scene, me.root, 'player'), speed: new SpeedFlightView(scene, ctx.camera, 'player'),
+    sparks: new GrindSparksView(scene, me.root, 'player', { sparkCap: caps?.sparkCap }), speed: new SpeedFlightView(scene, ctx.camera, 'player', { streakCap: caps?.streakCap }),
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art, spp,
     cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? (() => {
       const blocks = session.map.pieces.filter((p) => p.kind === 'block').map((p) => {
         const b = p as Extract<typeof p, { kind: 'block' }>;
@@ -712,13 +727,14 @@ function storyCamYaw(ctx: ModeContext, T: StoryState): number {
 function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   const s = T.session, h = s.host, scene = ctx.scene;
   T.frame++;
-  if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => { try { T.art?.propsLanded(); } catch (e) { console.warn('[FEL-W1] art props', e); } console.info(`[FEL-PERF] story dress: ${n} props`); });
+  if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => { T.spp?.propsLanded(); try { T.art?.propsLanded(); } catch (e) { console.warn('[FEL-W1] art props', e); } console.info(`[FEL-PERF] story dress: ${n} props`); });
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
     if (T.bodies.has(a.id)) continue;
     const kind = s.runtime.archetypeOf(a.id);
     if (!kind) continue;
     const ph = buildMonsterBody(scene, a, kind);
+    T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
     T.bodies.set(a.id, {
       kind: 'placeholder', root: ph.root, pose: ph.pose, ph,
       view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => h.world.actors.get(a.id), telemetry: () => h.movement.inspect(a.id), clock: () => h.tSec }),
@@ -811,6 +827,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   if (!T.sky) T.sky = ['bk_dome', 'bk_ring'].map((n) => scene.getMeshByName(n)).filter((m): m is NonNullable<typeof m> => !!m);
   for (const m of T.sky) { m.position.x = ctx.camera.position.x; m.position.z = ctx.camera.position.z; }
   T.art?.update(dt, ctx.camera);
+  T.spp?.update(ctx.camera);
 
   T.budgetIn.eye = me.pos;
   T.budget.update(h.world.actors.values(), dt, T.budgetIn);
@@ -833,7 +850,7 @@ function closeStory(T: StoryState): void {
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
-  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
+  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
   T.session.dispose();

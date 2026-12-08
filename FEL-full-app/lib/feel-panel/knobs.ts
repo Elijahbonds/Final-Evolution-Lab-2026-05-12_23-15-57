@@ -3467,6 +3467,48 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
   },
+  // ── lane/sharp-edges (owner pick 2026-12-07: "Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better anti-aliasing), and sharper textures on phones"). ──
+  {
+    id: 'render.edgesAA', label: 'Edges: the best anti-aliasing for each screen (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_AA',
+    hint: 'Desktop and TV: the 4x multisampling reaches the frame on every path — FXAA steps in where a GPU has no multisampling (before: no smoothing at all there), and while the skin scatter draws the frame its own targets are multisampled too. Phones: the FXAA they already have plus a light sharpen (the next knob), so the smoothing does not soften the jersey prints and the court paint with it. 0 = as before. Applies on the next game load; ?render.edgesAA=0 or 1 for one load.',
+  },
+  {
+    id: 'render.phoneSharpen', label: 'Edges: how strongly a phone is sharpened while the edges are on', def: 0, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_PHONE_SHARPEN',
+    hint: 'Phones only, and only while "Edges" is 1: how strongly the frame is sharpened after the tone map (desktop keeps its own 0.25). 0 = no sharpen pass, as before. 0.15 gives back about a fifth of the detail the FXAA softens (jersey numbers, court grain) for one full-screen pass and one draw: the Venice hub\'s sideways frame would go one draw over its 66, so it ships off until the owner chooses.',
+  },
+  {
+    id: 'render.hairCoverage', label: 'Edges: hair cards hold their strands with distance and smooth their edges (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_HAIR_COVERAGE',
+    hint: 'The cut-out hair cards (the players\' and the rivals\' hair, the Creator\'s hair). Every screen: a strand keeps its coverage as the player gets smaller, instead of thinning out and shimmering. Desktop and TV (multisampled): alpha-to-coverage, so a strand\'s edge is smoothed like a silhouette instead of stair-stepped. Lashes and brows are already smooth (blended) and stay as they are. 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'render.groundAniso', label: 'Edges: every floor and ground sharp into the distance (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_GROUND_ANISO',
+    hint: 'Every floor and ground surface\'s maps sampled with the GPU\'s best anisotropic filtering (up to 16x), every screen, so lines and grain stay crisp at the camera\'s low angle. The hoops court and the Venice ground already are (venue.courtDetailV2); this reaches the other venues. No memory, no new pass. 0 = as before.',
+  },
+  {
+    id: 'render.highBackingMpx', label: 'Edges: desktop-class GPUs may draw this many million pixels (0 = 2.1, as before)', def: 0, min: 0, max: 8.3, step: 0.1, unit: 'Mpx', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_HIGH_BACKING_MPX',
+    hint: 'The high tier only (a discrete GPU, or Graphics: Quality). Every screen is capped at 2.1 million drawn pixels (about 1080p) and stretched to fit; 3.7 lets a 1440p monitor draw 1440p. Costs fill rate in proportion; no frame-rate guard runs on desktop. 0 = 2.1 million, as before. Applies on the next game load.',
+  },
+  // ── lane/adv-phone (2026-12-08; owner: "Basketball smooth on phones", the standard for every mode): the story inside its phone row ──
+  {
+    id: 'perf.storyPhoneStreaks', label: 'Story on a phone: speed streaks at most 48 alive and grind sparks 24 (1) / their own sizes, 300 and 140 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_STREAKS',
+    hint: 'Phones only. The speed streaks are made for about 70 alive at full speed, but their system held 300, so a frame the phone dropped emitted a whole frame of streaks at once while the last ones were still alive: up to 162 live particles against the story\'s phone row of 80. A smooth frame never reaches the cap, so the streaks at speed look the same; a dropped frame no longer doubles them. Desktop and TV unchanged. 0 = the systems\' own sizes, as before. Applies on the next load.',
+  },
+  {
+    id: 'perf.storyPhoneScene', label: 'Story on a phone: the same picture in fewer draws — the hub props one batch, the stand-in bodies one mesh each, the dressing kept out of the shadow map (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_SCENE',
+    hint: 'Phones only. (1) and (2) draw the same pixels. (1) From World 1 the hub across the void stays in view, and its 17 dressing props were ten draws (one per model part): they are one static batch, each part\'s colour carried in its vertices. (2) The stand-in bodies (the partner creature, the flying monsters and wisps, the boss\'s weak points) were a mesh per part of one material: each is one mesh now, one draw in the picture and one in the shadow map instead of two or three. (3) The dressing and the Stonerise art are built to throw no shadow on a phone, but the light rig judged a mesh made after the play area was known one frame late and put some back (the hub\'s rocks and oaks, World 1\'s birds): they are taken out again, so those few small shadows go, as their builders meant. Desktop and TV unchanged. 0 = as before. Applies on the next load.',
+  },
+  {
+    id: 'perf.storyPhoneFarHub', label: 'Story on a phone: past this far from the hub (m), its small dressing (props, trims, decor, gate rings) is not drawn; 0 = always drawn', def: 250, min: 0, max: 600, step: 10, unit: 'm', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_FAR_HUB',
+    hint: 'Phones only, with "Story on a phone: the same picture in fewer draws" on. From deep in World 1 the hub is a far island in the haze: its floor, rim and upper level stay, but its props, the trims along its edges, its two decor boxes and the three gate rings are a few pixels each there. Past this distance (on the ground, from the hub\'s floor) they are not drawn, and they come back 10 m nearer. Measured on the same frozen frame, on and off: see docs/FEEL-PANEL.md (adv-phone). 0 = always drawn, as before. Applies on the next load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
