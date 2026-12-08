@@ -3069,7 +3069,8 @@ at 3 would be 2.25x the fill, and the governor (phones only) would take it back 
 
 **Pictures** (session scratch `sharp-edges/evidence/`, left = before; the 1v1 at the play camera, desktop 1280 × 720 and the phone
 390 × 844 at DPR 3; crops enlarged without smoothing): `play-onevone-desktop-{rim,jersey,hair,court,frame}.jpg`,
-`close-onevone-desktop-hair.jpg` (the camera parked 0.9 m from the head), `play-onevone-phone-*.jpg`, `scatter-close-*.jpg`. Edge
+`close-onevone-desktop-hair.jpg` (the camera parked 0.9 m from the head: before | MSAA only | MSAA + the hair's coverage),
+`play-onevone-phone-*.jpg` and `close-onevone-phone-*.jpg` (with the 0.15 phone sharpen, which ships off), `scatter-close-*.jpg`. Edge
 numbers per crop (hard steps of 64+ per 10k pixel pairs; detail energy per pixel), today → on:
 - desktop, play camera: rim 1429 → 1161 hard (−19 %), jersey 1175 → 1059 (−10 %), hair 1388 → 1220 (−12 %), the court's painted lines
   581 → 578 (texture: no AA pass reaches it). By eye: the backboard, rim, pole, jersey and the players' outlines lose their stairs.
