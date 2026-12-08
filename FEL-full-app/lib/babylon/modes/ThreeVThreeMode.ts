@@ -192,6 +192,7 @@ import { spinCutNow } from '../hoops/oneRule';   // lane/improve-hoops-2 phase 4
 import { TeamDefense, type TeamDEvent } from '../hoops/teamDefense';   // lane/hoops-round2 HOP-03: the switch on a screen and the double team
 import { HandCheckPlay } from '../hoops/handCheck';   // lane/hoops-round2 HOP-04: hand-checks, too many = a foul
 import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round2 HOP-04: forearm on hip, arm bar, chest in (drawn only)
+import { mountAnimPolish, type AnimPolishHandle } from '../anim/animPolish';   // lane/anim-polish (owner 2026-12-07)
 import { SoundKit } from '../audio/SoundKit';
 import { glassKissSound, driftSound, passThrowClick } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { EffectsKit, applyTrail, type TrailLevel, type AmbientHandle } from '../visual/EffectsKit';
@@ -450,6 +451,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   const teamD = new TeamDefense();             // lane/hoops-round2 HOP-03: the switch on a screen, the double team
   const handChecks = new HandCheckPlay<SpawnedCharacter>();   // lane/hoops-round2 HOP-04: their hand on my handler, mine on their driver
   let contactPoses: { dispose(): void } | null = null;         // lane/hoops-round2 HOP-04: the contact poses' layer (mounted last)
+  let polishes: AnimPolishHandle[] = [];   // lane/anim-polish: each body's drawn pose's last word (anim/animPolish)
   let marks: number[] = [];
   let switchBannerAt = 0;
   let runTierNow: Tier = 'pro';   // lane/hoops-round2 HOP-02: this run's opponent tier, for the reaction lenses built at load
@@ -1259,6 +1261,17 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       for (const b of [me, ...mates, ...foes]) { b.layers?.setBall(ball); b.layers?.mountHinge(); }   // HOOPS MOTION phase 3c: the hinged arm LAST, after the carries and the reach
       contactPoses?.dispose(); handChecks.reset(); contactPoses = mountContactPoses(ctx.scene, () => handChecks.pairs);   // lane/hoops-round2 HOP-04: after the hinge (drawn only, put back after the draw)
       { const mc = carries.get(me); me.layers?.setContactHands(() => mc?.move?.contactRig ?? []); }   // HOOPS MOTION phase 4b (U21): a move's contact hands skip the drag
+      // lane/anim-polish: planted feet, the head on the man / the ball, the hands on the ball — every body, drawn only (put back after the draw).
+      // The on-ball defender is the defending body nearest the man with the ball (assumption: nearest, so a switch or a double reads right)
+      for (const h of polishes) h.dispose();
+      { const loose = (): boolean => arc.active || mateArc.active || passFlight.active || !!board;
+        const receiver = (): Body | null => (passFlight.active ? (passTargetId === 'me' ? me : mates[passTargetId === 'mate0' ? 0 : 1] ?? null) : null);   // the pass's catcher: his hands meet it
+        const onBall = (b: Body): boolean => (passFlight.active ? b === receiver() : !loose() && (carrierId === 'foeTeam' ? b === driver : b === carrierBody()));
+        const holder = (): Body | null => (loose() ? null : carrierId === 'foeTeam' ? driver : carrierBody());
+        const onBallDefender = (): Body | null => { const c = holder(); if (!c) return null; const team = carrierId === 'foeTeam' ? [me, ...mates] : foes; let best: Body | null = null, bd = Infinity; for (const t of team) { const d = distXZ(t.char.root.position, c.char.root.position); if (d < bd) { bd = d; best = t; } } return best; };
+        polishes = [me, ...mates, ...foes].map((b, i) => mountAnimPolish({ scene: ctx.scene, skeleton: b.char.skeleton, root: b.char.root, ball, tag: i === 0 ? 'me' : i < 3 ? `mate${i - 1}` : `foe${i - 3}`,
+          role: () => (onBall(b) ? 'carrier' : onBallDefender() === b ? 'defender' : 'offball'), man: () => holder()?.char.root.position ?? null, ballLoose: loose, onBall: () => onBall(b),
+          dribbleHand: () => { const c = carries.get(b); return c?.active ? (c.crossing ? 'both' : c.handBone) : null; } })); }
       ballSim = new BallSim(ball, 0.12);
       shotMeter = new ShotMeter();
       turbo = new TurboMeter();
@@ -2678,6 +2691,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       meReach?.dispose(); meReach = null;
       aware.dispose();   // lane/h3-aware
       contactPoses?.dispose(); contactPoses = null;   // lane/hoops-round2 HOP-04
+      for (const h of polishes) h.dispose(); polishes = [];   // lane/anim-polish
       for (const b of [me, ...mates, ...foes]) { b?.posture?.dispose(); if (b) b.posture = null; b?.plant?.dispose(); b?.layers?.dispose(); if (b) b.layers = null; }   // (+ HOOPS MOTION phase 3c: the motion layers)   // BIOMECH-HOOPS-WAVE1 · HOOPS MOTION phase 3b: the foot pins
       threeVenue?.dispose(); threeVenue = null;  // M74
       me?.char.dispose(); mates.forEach((m) => m.char.dispose()); foes.forEach((f) => f.char.dispose());

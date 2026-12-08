@@ -98,9 +98,20 @@ export function crowdReact(scene: Scene, r: CourtReaction): number {
   return n;
 }
 
+/** lane/players-cc0: who else hears the booth's calls (the players' faces, faceLife.ts) — told the play whatever the crowd knob says. */
+const listeners = new WeakMap<Scene, Set<(r: CourtReaction) => void>>();
+/** Hear every play the booth calls on this scene (its kind and size, as the crowd gets it). Returns the unregister. */
+export function onCourtMoment(scene: Scene, fn: (r: CourtReaction) => void): () => void {
+  const s = listeners.get(scene) ?? new Set(); listeners.set(scene, s); s.add(fn);
+  return () => { s.delete(fn); };
+}
+
 /** A mic moment was called on this scene (ModeMic.say). With the knob on, the crowds answer the play it names. */
 export function crowdMoment(scene: Scene | null | undefined, moment: string, tier?: number): void {
-  if (!scene || !crowdReactionsOn()) return;
+  if (!scene) return;
+  const heard = listeners.get(scene);
+  if (heard?.size) { const r = reactionForMoment(moment, tier); if (r) for (const fn of heard) { try { fn(r); } catch { /* a face never breaks a play */ } } }
+  if (!crowdReactionsOn()) return;
   const r = reactionForMoment(moment, tier);
   if (r) crowdReact(scene, r);
 }
