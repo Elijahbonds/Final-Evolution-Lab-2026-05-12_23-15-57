@@ -587,6 +587,8 @@ describe('the feel knob catalogue', () => {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · Sanctuary']);
     }
+  });
+
   it('lane/anim-polish: the animation polish ships ON (owner 2026-12-07, "Animation polish"), each switch 0 = the drawn pose as before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('anim.polishFootLock')).toBe(POLISH.POLISH_FOOT_LOCK); expect(POLISH.POLISH_FOOT_LOCK).toBe(1);
