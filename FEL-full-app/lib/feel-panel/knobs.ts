@@ -3583,6 +3583,37 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_FAR_HUB',
     hint: 'Phones only, with "Story on a phone: the same picture in fewer draws" on. From deep in World 1 the hub is a far island in the haze: its floor, rim and upper level stay, but its props, the trims along its edges, its two decor boxes and the three gate rings are a few pixels each there. Past this distance (on the ground, from the hub\'s floor) they are not drawn, and they come back 10 m nearer. Measured on the same frozen frame, on and off: see docs/FEEL-PANEL.md (adv-phone). 0 = always drawn, as before. Applies on the next load.',
   },
+  // ── lane/hoops-online (2026-12-08, owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1): couch play, pickup games, the bracket ──
+  {
+    id: 'hoops.sideBySide', label: '1v1 and 3v3: Side by Side, two players on one screen, offered and seated (1) / one player only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · together',
+    source: 'lib/hoops/sideBySide.ts SIDE_BY_SIDE_ON',
+    hint: 'On: the 1v1 and 3v3 start cards offer SIDE BY SIDE (two pads, or a pad and the keyboard). Each player presses A to sit down; P2 plays the rival (in 3v3 the man who guards P1, with two AI team-mates). A two-player game posts nothing and is never paid. Off = today: one player.',
+  },
+  {
+    id: 'hoops.sbsShotClockSec', label: 'Side by Side 1v1: P2 with the ball pulls up after this long (s)', def: 12, min: 6, max: 30, step: 1, unit: 's', group: 'Hoops · together',
+    source: 'lib/hoops/humanAttacker.ts HUMAN_SHOT_CLOCK_SEC',
+    hint: 'P2 drives the rival with the stick, crosses over on Circle and shoots on Square; if P2 holds the ball this long the shot goes up from where he stands (the AI rival pulls up after 6 s). New number, chosen here.',
+  },
+  {
+    id: 'hoops.lastFormOn', label: 'Last Form Standing, the knockout bracket, offered (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · together',
+    source: 'lib/hoops/lastForm.ts LAST_FORM_ON',
+    hint: 'On: /play/last-form draws a 4 or 8 team single-elimination bracket for 1v1 or 3v3 against the AI (bots fill every spot), and a party host on a server that speaks bracket1 can draw one for friends. Off = today: no bracket.',
+  },
+  {
+    id: 'net.quickMatch', label: 'Online: FIND A PICKUP GAME on the 1v1 and 3v3 start cards, verified adults only (1) / hidden (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/quickMatch.ts NET_QUICK_MATCH',
+    hint: 'Public matchmaking for hoops on the game server: the waiting players of a mode share one game, bots fill the empty seats after 20 s (1v1) or 30 s (3v3). Teens and guests are refused and pointed at a party with friends. Ships OFF until the owner says public matchmaking is wanted, and it needs the game server update.',
+  },
+  {
+    id: 'net.predictLocal', label: 'Online: draw your own player ahead by your stick while another page runs the game (1, a prototype) / as the world says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/localLead.ts NET_PREDICT_LOCAL',
+    hint: 'A page that draws the shared game sees its own player answer the stick a round trip, a tick and the draw delay late. On: your own body is drawn ahead of the world by the distance your stick says it has gone in that time, eased in and out and capped; every other body is drawn as before and nothing extra is sent. Measured in the lane report. A body held up by a wall or a defender is drawn ahead of where it stopped until you let go. Ships OFF.',
+  },
+  {
+    id: 'net.predictMaxM', label: 'Online prototype: the most your own player is drawn ahead (m)', def: 0.9, min: 0.2, max: 2, step: 0.1, unit: 'm', group: 'Online play',
+    source: 'lib/net/localLead.ts NET_PREDICT_MAX_M',
+    hint: 'Only with the prototype on. The cap on the lead: about a stride and a half. New number.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

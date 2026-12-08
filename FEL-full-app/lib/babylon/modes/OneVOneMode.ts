@@ -156,6 +156,9 @@ import { PlayerSlot, LocalInputSource, AISource } from '../core/PlayerSlot';
 import { BodyControlSource, MergedControlSource, COURT_BODY } from '@/lib/move/bodyControlSource';   // HOOPS BODY (2026-10-07): 1v1 by body
 import { attachNetplay, type NetplayHandle } from '../../net/attach';   // opt-in: ?net=<room>, same shape as ?agent=1
 import type { PlayHooks } from '../../net/play';   // lane/online-play: one shared game
+import { SideBySide, sideBySideRequested } from '@/lib/hoops/sideBySide';   // lane/hoops-online: two players, one screen (?sbs=1)
+import { HumanAttacker } from '@/lib/hoops/humanAttacker';   // lane/hoops-online: P2's offence through the rival's decision seam
+import type { Intent } from '../core/PlayerSlot';
 import { AgentControlSource } from '../core/AgentControlSource';  // M69: intent play under ?agent=1
 import { agentBridge } from '../core/AgentBridge';
 import {
@@ -399,6 +402,12 @@ export const OneVOneMode: ModeDefinition = (() => {
   let bodyCtl: BodyControlSource | null = null;   // HOOPS BODY: the body's half of the hero's source (merged with the pad's)
   /** Null unless ?net=<room> and NEXT_PUBLIC_NETD_URL are both present. */
   let net: NetplayHandle | null = null;
+  /** lane/hoops-online SIDE BY SIDE: null unless ?sbs=1 (lib/hoops/sideBySide). P2 drives the rival: his defence off his own buttons,
+   *  his offence through `sbsAttacker` (the AttackerBrain's delegate seam). */
+  let sbs: SideBySide | null = null;
+  let sbsAttacker: HumanAttacker | null = null;
+  /** Two humans on the court right now (Side by Side, P2 seated, the game tipped off). */
+  const h2h = (): boolean => !!sbs?.headToHead;
   /** lane/online-play: what the shared game (lib/net/play.ts) needs from this mode. */
   const netHooks: PlayHooks = {
     cast: () => (me && foe && ball ? { bodies: [me.root, foe.root], loose: [ball] } : null),
@@ -557,7 +566,9 @@ export const OneVOneMode: ModeDefinition = (() => {
   // hoops-p03: the rival's MOVE KIT for the tier this run plays (hoops/rivalOffense) — kept across possessions (his memory of what worked
   // on me), rebuilt only when the tier or the knob changes; `hoops.rivalKitOn` 0 = the release's script
   let kitTier: string | null = null;
-  const kitTheAttacker = (): void => { const want = rivalKitOn() ? runTier() : null; if (want === kitTier) return; kitTier = want; attacker.kit = want ? new RivalKit(want) : null; };
+  const kitTheAttacker = (): void => {
+    if (h2h() && sbsAttacker) { if (attacker.kit !== sbsAttacker) { attacker.kit = sbsAttacker; kitTier = 'p2'; } return; }   // lane/hoops-online: P2 attacks
+    const want = rivalKitOn() ? runTier() : null; if (want === kitTier) return; kitTier = want; attacker.kit = want ? new RivalKit(want) : null; };
   const nerveTheAttacker = (): void => { attacker.patience = attackerPatience(nerve(rivalStanding()).aggression, knobs); };   // IMPROVE (2026-10-06) #2: × the tier (PRO ×1: the old 1 / max(0.5, aggression))
   let gatherShown = false, stepbackShown = false;
   let riseShown = false;   // hoops-p04: the gather already played his shot's rise (the release beats the follow-through)
@@ -805,6 +816,12 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  rim (−z) and Babylon is left-handed, so a raw +x intent ran to SCREEN-LEFT (the dunk runway's bug, measured here
    *  too: stick-right Δscreen −2.4 m). Up = the camera's flat forward, right = screen right, handed back to the
    *  dribble in its own stick space (+Y = −Z). AI intents never pass through here. */
+  /** lane/hoops-online SIDE BY SIDE: P2's stick on the court through the same camera as P1's (no held frame: that is P1's). World x/z. */
+  const _p2F = new Vector3(), _p2R = new Vector3();
+  function camWorld(ctx: ModeContext, mx: number, my: number): { x: number; z: number } {
+    const f = ctx.camDirector.forwardFlatToRef(_p2F), r = ctx.camDirector.rightFlatToRef(_p2R);
+    return { x: f.x * my + r.x * mx, z: f.z * my + r.z * mx };
+  }
   function camRel(ctx: ModeContext, mx: number, my: number): [number, number] {
     // IMPROVE (2026-10-06) #14: the camera's flat axes into two kept vectors and the answer into a kept pair (it was four new
     // vectors and an array a frame); callers destructure it on the spot
@@ -1257,6 +1274,22 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeSlot = net && !net.play.enabled
         ? new PlayerSlot('foe', net.sourceFor('foe'), false)   // net.mirrorOn 0: the wire alone, exactly as before
         : new PlayerSlot('foe', net ? net.seatSource('foe', foeAi) : foeAi!, false);
+      // lane/hoops-online SIDE BY SIDE: P2's pad (or the keyboard) drives the rival, read through P1's camera (one screen, one frame of
+      // reference); the AI drives him until P2 sits and tips off — and always when nobody does
+      sbs?.dispose(); sbs = null; sbsAttacker = null;
+      if (!net && foeAi && typeof window !== 'undefined' && sideBySideRequested(window.location.search)) {
+        const seats = new SideBySide(ctx.input);
+        sbs = seats;
+        seats.onChange = () => putHud(ctx, seats.hud());
+        seats.attach();
+        putHud(ctx, seats.hud());
+        const ai = foeAi;
+        const p2 = (dt: number): Intent => { const i = seats.p2Source.poll(dt); const w = camWorld(ctx, i.moveX, i.moveY); return { ...i, moveX: w.x, moveY: -w.z }; };
+        foeSlot = new PlayerSlot('foe', { poll: (dt) => (seats.headToHead ? p2(dt) : ai.poll(dt)) }, false);
+        // P2's stick is already on the court (p2 above), so his attacker's world is the mover's own: +moveY = −z
+        sbsAttacker = new HumanAttacker(() => foeSlot.intent, (mx, my) => ({ x: mx, z: -my }));
+        console.info('[1V1-SBS] side by side: the join card is up');
+      }
       foeLens?.setTier(runTier());   // lane/hoops-round2 HOP-02: the brain sees through the reaction lens (the tier's delay)
 
       lm.mark('court.fx');
@@ -1431,6 +1464,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       latency?.tick();   // CO-3: one mode frame
       if (!ctx.input.keyRStick) { ctx.input.keyRStick = true; keyBus = ctx.input; }   // H1 H-19: the keyboard R stick is on in hoops
       if (net && net.play.frame(ctx, dt, netHooks)) return;   // lane/online-play: the other page runs this possession — this one draws it
+      if (sbs && sbs.step === 'join') sbs.go(false);   // lane/hoops-online: the card's START was tapped before the seats tipped off
       meter3d?.update(dt); if (!shooting && !dunking && meter3d?.visible()) meter3d.end(null);   // a shot that ended without a release (a block, a strip) drops the bar
       if (ended) return;
       // IMPROVE (2026-10-06) #6: the mode's clock — the beats that fell due (a reset, a check, a banner's clear) before anything reads
@@ -1456,6 +1490,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeMover.speedScale = 1;   // the recovery burst is set below, on my possession only, while he recovers
       if (foeBrain) foeBrain.recovery = rivalRecovery();
       foeSlot.poll(dt);
+      if (h2h()) sbsDefence(ctx);   // lane/hoops-online: P2's hand up and his block jump are his own buttons, never the AI's reads
       if (ftLine?.active) { ftLine.update(dt); return; }   // hoops-shot-content: a dead ball at the line — live play waits for the trip
       // HOOPS KINETIC: my velocity off the root (defense has no dribble controller under me), the vault's arc, the drift cooldown
       if (dt > 1e-4) { meVelEst.copyFrom(me.root.position).subtractInPlace(mePrevPos).scaleInPlace(1 / dt); mePrevPos.copyFrom(me.root.position); }
@@ -2626,7 +2661,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           // hoops-play (hoops/boardChase, knob hoops.rivalChaseBoardOn): a live board off his own miss — his brain's chase (3v3's rule, set in
           // liveBoard) runs him to the ball through his slot's intent, as on my possession; else the crash as before
           const chasing = !!board && loose && !!foeBrain?.chasing;
-          if (chasing) { const w = foeMover.intentWish(foeSlot.intent); wish.set(w.x, 0, w.z); }   // (track toward it = his stepIntent; he faces where he runs)
+          if (chasing || h2h()) { const w = foeMover.intentWish(foeSlot.intent); wish.set(w.x, 0, w.z); }   // lane/hoops-online: P2 runs his own board   // (track toward it = his stepIntent; he faces where he runs)
           const foeCrashSt = foeMover.track(dt, wish); const foeCrash = foeCrashSt.vel;   // HOOPS MOTION phase 3b: the crash at the hero's accel / decel
           plantFoe(foeCrashSt.planting, dt);   // (3b review) the pin's window runs down here too — a pin from his defence was held through the crash
           driveBody('foe', foe.root, foeCrash, dt);
@@ -2726,6 +2761,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       ring?.dispose(); ring = null;
       me?.dispose(); foe?.dispose(); ball?.dispose();
       meSlot?.dispose(); foeSlot?.dispose();
+      sbs?.dispose(); sbs = null; sbsAttacker = null;   // lane/hoops-online: the bus back to one player
       SoundKit.stopAmbient();
       hoopsFx?.dispose(); hoopsFx = null;
       handleFx?.dispose(); handleFx = null;   // hoops-defense-fx
@@ -2948,14 +2984,14 @@ export const OneVOneMode: ModeDefinition = (() => {
     // the AI never left the floor against a dunk (a hand up, a roll at the bump); now a defender inside range jumps to MEET
     // me, timed into the flight, and at the meeting he either swats it or gets dunked on (the poster ride)
     let showtimeJudge: ShowtimeJudge | null = null, hangLeft = 0, hangOn = false;
-    const protectorK0 = defenderPos && foeBlockJumpAge === Infinity ? rimProtectorJump({ dist: Math.min(distXZ(foe.root.position, RIM_FLOOR), c.contested ? c.lateral + 0.3 : Infinity), set: c.contested ? c.set : Math.hypot(foeVelLast.x, foeVelLast.z) < 1.0, stunned: foeStunSec > 0 || foeFloored, kind: kind === 'poster' ? 'poster' : 'dunk', roll }) : null;
+    const protectorK0 = defenderPos && foeBlockJumpAge === Infinity && !h2h() ? rimProtectorJump({ dist: Math.min(distXZ(foe.root.position, RIM_FLOOR), c.contested ? c.lateral + 0.3 : Infinity), set: c.contested ? c.set : Math.hypot(foeVelLast.x, foeVelLast.z) < 1.0, stunned: foeStunSec > 0 || foeFloored, kind: kind === 'poster' ? 'poster' : 'dunk', roll }) : null;
     // hoops-p02: in the hand read his jump is TIMED (the middle of the old random window, his average), not a second roll — whether he
     // jumps at all is still his read; the swat is his hand on the ball
     const protectorK = protectorK0 === null || blockDiceOn() ? protectorK0 : (RIM_PROTECT.jumpKFrom + RIM_PROTECT.jumpKTo) / 2;
     let protectorUp = false, protectorMet = false;
     if (protectorK !== null) console.info(`[1V1-DEF] rim protector armed at k ${protectorK.toFixed(2)}`);
     // D1: the AI reads the takeoff — a hand up (or a live contest jump) in the lane can SWAT the dunk at the bump
-    if (c.contested && defenderPos && !foeHandUp && foeBlockJumpAge === Infinity && aiHandsUp(distXZ(me.root.position, foe.root.position), facingCos(foe.root.rotation.y, foe.root.position, me.root.position), roll)) {
+    if (c.contested && defenderPos && !foeHandUp && foeBlockJumpAge === Infinity && !h2h() && aiHandsUp(distXZ(me.root.position, foe.root.position), facingCos(foe.root.rotation.y, foe.root.position, me.root.position), roll)) {
       foeHandUp = true; foeHandUpLeft = 1.2; foeAnimTree.hold('bball_hand_up', { fadeSec: 0.14 }); console.info('[1V1-DEF] ai hand up on the takeoff');
     }
     SoundKit.play('whoosh', { pitch: 0.85 });
@@ -4329,9 +4365,30 @@ export const OneVOneMode: ModeDefinition = (() => {
     }
     return true;
   }
+  /** lane/hoops-online SIDE BY SIDE: P2 defending is P2's hands — Square held is the hand up (his contest, the hero's own D3 rule),
+   *  Triangle is the block jump (the AI's jump, on his press). The AI's brain is stood down for the game (its stale reads — the
+   *  recovery burst, the box-out — must not move a human's body). */
+  function sbsDefence(ctx: ModeContext): void {
+    if (foeBrain) { foeBrain = null; foeLens = null; }
+    const i = foeSlot.intent;
+    const can = foeStunSec === 0 && !foeFloored && !foeDunkFlight;
+    const want = possession === 'mine' && can && !!i.contest && foeBlockJumpAge === Infinity;
+    if (want !== foeHandUp) {
+      foeHandUp = want; foeHandUpLeft = want ? 60 : 0;
+      if (want) foeAnimTree.hold('bball_hand_up', { fadeSec: 0.14 }); else foeAnimTree.releaseHold();
+    }
+    if (i.jump && can && foeBlockJumpAge === Infinity) {
+      foeBlockJumpAge = 0; foeHandUp = false; foeBlockAt = -1;
+      foeAnimTree.beat('bball_block_reach');
+      if (contact?.isReady) contact.hop('foe', JUMP_VY);
+      console.info('[1V1-SBS] P2 block jump');
+    }
+    void ctx;
+  }
   /** D1/D3: the AI's read on my load — a hand up inside range facing me (the contest), or a block jump timed to the green. */
   function aiContestLoad(ctx: ModeContext, atGather = true): void {
     aiReadPending = false;
+    if (h2h()) return;   // lane/hoops-online SIDE BY SIDE: P2 contests with his own hands (sbsDefence)
     // lane/ai-defender (hoops.aiChaseJumpOn): a man stunned or floored at my gather keeps reading the shot — the frame he is back on his
     // feet and in reach he gets his one read (today he never read it again, and came out of the stumble with his hands down)
     const lateReads = !dummyFoe && aiChaseJumpOn() && aiRecoverOn(runTier());

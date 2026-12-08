@@ -16,6 +16,9 @@ import { partySocketUrl } from './config';
 import { loadBlocks, loadStoredParty, saveBlocks, storeParty, type BlockEntry } from './persist';
 import { EMPTY_RUN, afterGame, nextGame, sync, type RunState } from './run';
 import { onlineMode, humansFor } from '@/server/netd/src/partyRules';
+import { cupAfterResult, forfeitAbsent, nextCupGame, partyCup, type CupGame } from './cup';   // lane/hoops-online: Last Form Standing with friends
+import type { Cup, CupMode, CupSize } from '@/lib/hoops/lastForm';
+import type { Tier } from '@/lib/babylon/core/Difficulty';
 
 export type IceServer = { urls: string[]; username?: string; credential?: string };
 
@@ -79,6 +82,9 @@ export class PartyClient {
   runOn = true;
   /** The last "Start together" this page was in: its match room, so a match result can be told to the party. */
   private lastRoom: string | null = null;
+  /** lane/hoops-online (bracket1): the bracket game this host page started together, waiting for its p_result. */
+  private cupGame: CupGame | null = null;
+  private cupSentTo = '';
 
   constructor(private io: PartyIo = browserIo(), private url: string | null = partySocketUrl()) {
     this.state = { ...EMPTY_PARTY, status: url ? 'idle' : 'unavailable' };
@@ -185,7 +191,13 @@ export class PartyClient {
     if (f.t === 'p_start' && typeof f.room === 'string') this.lastRoom = f.room;
     if (f.t === 'p_result') {
       const r = this.state.lastResult;
-      if (r) this.run = afterGame(sync(this.run, this.state.members.map((m) => m.peer)), r.winners, r.losers);
+      if (r && !this.cupGame) this.run = afterGame(sync(this.run, this.state.members.map((m) => m.peer)), r.winners, r.losers);   // a bracket game is the bracket's, not the line's
+      // lane/hoops-online: the bracket game in play ended — it decides its bracket game (host page)
+      if (r && this.cupGame && this.state.cup && this.state.you === this.state.host) {
+        const next = cupAfterResult(this.state.cup, this.cupGame, r);
+        this.cupGame = null;
+        this.setCup({ ...next, playing: null });
+      }
     }
     if (f.t === 'p_state') {
       this.run = sync(this.run, this.state.members.filter((m) => m.connected).map((m) => m.peer));
@@ -195,6 +207,11 @@ export class PartyClient {
       const mine = this.state.members.find((m) => m.peer === this.state.you);
       if (mine && (mine.activity ?? null) !== this.activity) this.send({ t: 'p_status', activity: this.activity });
       if (this.resume && this.state.code) storeParty({ code: this.state.code, resume: this.resume, at: this.io.now() });
+      // lane/hoops-online: someone new in the party sees the host's bracket too (sent again only when who is here changes)
+      if (this.state.cup && this.state.you === this.state.host) {
+        const here = this.state.members.filter((m) => m.connected).map((m) => m.peer).sort().join(',');
+        if (here !== this.cupSentTo) { this.cupSentTo = here; this.send({ t: 'p_cup', cup: this.state.cup }); }
+      }
     }
     if (ended) this.teardown();
   }
@@ -286,6 +303,38 @@ export class PartyClient {
     this.send({ t: 'p_result', room: d.room, winners: Array.isArray(d.winners) ? d.winners : [], score: d.score });
   }
   cancelStart(): boolean { return this.send({ t: 'p_start_cancel' }); }
+
+  // ── LAST FORM STANDING with friends (lane/hoops-online, bracket1): the host's page keeps the bracket ──
+  private setCup(c: Cup | null): void {
+    this.set({ ...this.state, cup: c });
+    if (this.state.you === this.state.host) {
+      this.cupSentTo = this.state.members.filter((m) => m.connected).map((m) => m.peer).sort().join(',');
+      this.send({ t: 'p_cup', cup: c });
+    }
+  }
+  /** Host: draw a bracket for the members here (one each, the host first), bots for the rest. False without bracket1 or as a guest. */
+  startCup(mode: CupMode, size: CupSize, tier: Tier): boolean {
+    if (this.state.you !== this.state.host || !this.supports('bracket1')) return false;
+    const members = this.state.members.filter((m) => m.connected).sort((a, b) => (a.peer === this.state.host ? -1 : b.peer === this.state.host ? 1 : 0));
+    const seed = this.io.now() & 0x7fffffff;
+    this.cupGame = null;
+    this.setCup(partyCup({ id: `pc${seed.toString(36)}`, mode, size, members: members.map((m) => ({ peer: m.peer, name: m.name })), tier, seed }));
+    return true;
+  }
+  /** Host: start the bracket's next game together — only that game's people seated (a member who left forfeits). */
+  playCup(): boolean {
+    const c = this.state.cup;
+    if (!c || this.state.you !== this.state.host || !this.supports('bracket1')) return false;
+    const present = new Set(this.state.members.filter((m) => m.connected).map((m) => m.peer));
+    const cur = forfeitAbsent(c, present);
+    const g = nextCupGame(cur, present);
+    if (!g) { if (cur !== c) this.setCup(cur); return false; }
+    this.cupGame = g;
+    this.setCup({ ...cur, playing: g.index });
+    return this.send({ t: 'p_start', mode: cur.mode, order: g.order, humans: g.humans });
+  }
+  /** Host: put the bracket away (for everyone). */
+  endCup(): void { this.cupGame = null; if (this.state.you === this.state.host) this.setCup(null); else this.set({ ...this.state, cup: null }); }
   decline(): void {
     const s = this.state.start;
     if (!s || s.declined) return;

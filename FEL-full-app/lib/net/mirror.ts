@@ -49,6 +49,8 @@ export class BodyMirror {
   private roots: (() => void) | null = null;
   private readonly qa = new Quaternion(); private readonly qb = new Quaternion();
   private readonly va = new Vector3();
+  /** lane/hoops-online (net.predictLocal, a prototype, off): this page's own body (cast index 0) drawn this far ahead of the world. */
+  lead: { x: number; z: number } | null = null;
 
   constructor(private scene: Scene, private cast: Cast) {
     this.nodes = cast.bodies.map((b) => poseNodesOf(b));
@@ -101,6 +103,7 @@ export class BodyMirror {
       if (!A) continue;
       const body = this.cast.bodies[i], k = roots.k;
       body.position.set((A.p[0] + (B.p[0] - A.p[0]) * k) / MM, (A.p[1] + (B.p[1] - A.p[1]) * k) / MM, (A.p[2] + (B.p[2] - A.p[2]) * k) / MM);
+      if (i === 0 && this.lead) { body.position.x += this.lead.x; body.position.z += this.lead.z; }   // lane/hoops-online: LOCAL LEAD (off)
       if (A.q && B.q) {
         this.qa.set(A.q[0] / QS, A.q[1] / QS, A.q[2] / QS, A.q[3] / QS); this.qb.set(B.q[0] / QS, B.q[1] / QS, B.q[2] / QS, B.q[3] / QS);
         (body.rotationQuaternion ??= new Quaternion()); Quaternion.SlerpToRef(this.qa, this.qb, k, body.rotationQuaternion);

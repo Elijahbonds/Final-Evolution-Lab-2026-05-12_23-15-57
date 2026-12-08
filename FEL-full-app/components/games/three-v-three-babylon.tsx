@@ -22,6 +22,8 @@ import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: 
 import { overtimeHeadline, gameClockText } from '@/lib/babylon/modes/threevthreeOvertime';   // lane/hoops-overtime (NB-3): a tie at the horn is sudden death
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): what the court's MC just said, and the voice switch
 import { HoopsBottomStack, StackLine } from './hoops-bottom-stack';   // hoops-p08: one column for the bottom layers
+import { recordCupResult } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game reports to its bracket
+import { SideBySideEnd, SideBySideJoin, SideBySideSeats, sbsHeadToHead, type SbsResult } from './side-by-side';   // lane/hoops-online: two players, one screen
 import { useHintDevice, useHoopsHint } from './use-hoops-hint';   // hoops-p08: the hint for the first plays, in the device's words
 import { passKey } from '@/lib/babylon/ui/hudHints';
 
@@ -37,6 +39,9 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<Hud>({});
+  // lane/hoops-online SIDE BY SIDE: two players played this game (the mode's sbs HUD) — its end is the couch's card, never the shell's
+  const sbsTwoRef = useRef(false);
+  const [sbsEnd, setSbsEnd] = useState<SbsResult | null>(null);
   const { bootAttempt, retryBoot } = useBabylonBootRetry({ busRef, endedRef, setPhase, setCountdown, setLoadError, reset: () => setHud({}) });
 
   useEffect(() => {
@@ -46,10 +51,12 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
     busRef.current = bus;
     let stop: (() => void) | null = null;
     let disposed = false;
+    let sbsSeen: Hud = {};   // lane/hoops-online: the seats the mode last reported
 
     const resultSink = async (r: SessionResult) => {
       if (endedRef.current) return;
       endedRef.current = true;
+      if (sbsTwoRef.current) { setSbsEnd({ p1: r.score, p2: Number(r.stats?.foeScore ?? 0), p1Won: r.outcome === 'WIN' }); return; }   // SIDE BY SIDE: posts nothing
       // NB-3: the mode never ends level (a tie at the horn is sudden-death overtime), so it ends WIN or LOSS only — the
       // level-game branch (its headline 'dead even') is gone: tests/locomotion/verdict-contract.test.ts holds the host to what the mode emits
       const won = r.outcome === 'WIN';
@@ -62,6 +69,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
         // NB-3: a game decided in overtime says so ('WON IN OT')
         headline: overtimeHeadline(won, Number(r.stats?.overtimes ?? 0)) ?? (won ? 'GAME WON' : 'GAME OVER'),
       };
+      recordCupResult(typeof window !== 'undefined' ? window.location.search : '', won, r.score, Number(r.stats?.foeScore ?? 0));   // no-op off a bracket
       onEndRef.current(result);
     };
 
@@ -86,7 +94,10 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
           setCountdown(p === 'countdown' && typeof cd === 'number' ? cd : null);
           setLoadError(p === 'error' ? (typeof cd === 'string' ? cd : 'Failed to load this mode.') : null);
         },
-        onHud: (u) => setHud((prev) => ({ ...prev, ...u })),
+        onHud: (u) => {
+          if (u.sbs !== undefined || u.sbsP2 !== undefined) { sbsSeen = { ...sbsSeen, ...u }; sbsTwoRef.current = sbsHeadToHead(sbsSeen); }   // SIDE BY SIDE
+          setHud((prev) => ({ ...prev, ...u }));
+        },
         resultSink,
       })
         .then((s) => {
@@ -184,6 +195,9 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
         onStart={tapStart}
         onRetry={retryBoot}
       />
+      <SideBySideJoin hud={hud} phase={phase} onStart={tapStart} modeLabel="3V3" />
+      {phase === 'playing' && <SideBySideSeats hud={hud} />}
+      <SideBySideEnd result={sbsEnd} onRematch={() => { setSbsEnd(null); sbsTwoRef.current = false; retryBoot(); }} />
 
       {/* HOOPS PAUSE (2026-10-06). Owner: "Hoops pause: Controls panel only" — the full OFFENSE / DEFENSE list that sat along the
           bottom here on pause (IMPROVE #7) is in the splash's CONTROLS panel now (lib/babylon/ui/panelLines.ts PANEL_GROUPS): one

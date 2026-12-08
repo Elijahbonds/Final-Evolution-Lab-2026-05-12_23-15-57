@@ -133,6 +133,7 @@ export function attachNetplay(mode: string, search?: string): NetplayHandle | nu
 
   handle.session = new NetSession({ transport, selfId, isAuthority: false });
   handle.play = new NetPlay(handle.session, mode, undefined, room);
+  handle.play.rttMs = () => transport.rttMs;   // lane/hoops-online: the local lead reads the round trip
   // the rigs read this (scripts/probes/online-play): who runs the game, what is flowing, the round trip. Net runs only.
   if (typeof window !== 'undefined') (window as unknown as { __felNet?: unknown }).__felNet = {
     self: selfId, room, mode,
@@ -141,6 +142,7 @@ export function attachNetplay(mode: string, search?: string): NetplayHandle | nu
     get stats() { return { ...handle.play.stats }; },
     get peers() { return handle.session.peers; },
     get rttMs() { return transport.rttMs; },
+    get pingJitterMs() { return transport.jitterMs; },   // lane/hoops-online: the rigs read the ping's spread too
     get rejoins() { return transport.rejoins; },
     get status() { return handle.status?.kind ?? null; },
   };

@@ -21,6 +21,11 @@ import { MAKE_BEAT_HOLDS_SHOT, SPIN_SHOT_CUTS_HALF } from '@/lib/babylon/hoops/o
 import { RIVAL_CHASE_AROUND_BODY } from '@/lib/babylon/hoops/boardChase';
 import { DRIVE_BY_HAND_ON } from '@/lib/babylon/hoops/steals';
 import { NET_REMOTE_OFFENCE } from '@/lib/net/knobs';
+import { SIDE_BY_SIDE_ON } from '@/lib/hoops/sideBySide';   // lane/hoops-online
+import { HUMAN_SHOT_CLOCK_SEC } from '@/lib/hoops/humanAttacker';   // lane/hoops-online
+import { LAST_FORM_ON } from '@/lib/hoops/lastForm';   // lane/hoops-online
+import { NET_QUICK_MATCH } from '@/lib/net/quickMatch';   // lane/hoops-online
+import { NET_PREDICT_LOCAL, NET_PREDICT_MAX_M } from '@/lib/net/localLead';   // lane/hoops-online
 import { AI_HAND_RANGE_M, AI_HAND_DWELL_SEC, AI_HAND_GAP_SEC } from '@/lib/babylon/core/AiBallHand';
 import { HAND_CLEAR_M } from '@/lib/babylon/anim/Dribble';
 import { DIST_GREEN_NEAR_M, DIST_GREEN_FAR_M, DIST_GREEN_MAX_NARROW } from '@/lib/babylon/core/ShotWindow';
@@ -646,6 +651,17 @@ describe('the feel knob catalogue', () => {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Hoops · smarter teams']);
     }
+  });
+
+  it('lane/hoops-online: Side by Side and Last Form Standing ship ON, pickup games ship OFF (public matchmaking waits for the owner); each 0 = today', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.sideBySide')).toBe(SIDE_BY_SIDE_ON); expect(SIDE_BY_SIDE_ON).toBe(1);
+    expect(def('hoops.sbsShotClockSec')).toBe(HUMAN_SHOT_CLOCK_SEC);
+    expect(def('hoops.lastFormOn')).toBe(LAST_FORM_ON); expect(LAST_FORM_ON).toBe(1);
+    expect(def('net.quickMatch')).toBe(NET_QUICK_MATCH); expect(NET_QUICK_MATCH).toBe(0);
+    expect(def('net.predictLocal')).toBe(NET_PREDICT_LOCAL); expect(NET_PREDICT_LOCAL).toBe(0);   // the prediction prototype: off
+    expect(def('net.predictMaxM')).toBe(NET_PREDICT_MAX_M);
+    for (const id of ['hoops.sideBySide', 'hoops.lastFormOn', 'net.quickMatch']) expect([FEEL_KNOB_BY_ID.get(id)!.min, FEEL_KNOB_BY_ID.get(id)!.max, FEEL_KNOB_BY_ID.get(id)!.step]).toEqual([0, 1, 1]);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

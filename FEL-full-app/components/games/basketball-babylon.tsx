@@ -23,6 +23,8 @@ import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: 
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): what the court's MC just said, and the switch for the voice
 import { pipBias } from '@/lib/babylon/modes/onevoneRules';   // IMPROVE (2026-10-06) #10
 import { HoopsBottomStack, StackLine } from './hoops-bottom-stack';   // hoops-p08: one column for the bottom layers
+import { recordCupResult } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game reports to its bracket
+import { SideBySideEnd, SideBySideJoin, SideBySideSeats, sbsHeadToHead, type SbsResult } from './side-by-side';   // lane/hoops-online: two players, one screen
 import { useHintDevice, useHoopsHint } from './use-hoops-hint';   // hoops-p08: the hint for the first plays, in the device's words
 
 /** IMPROVE (2026-10-06) #10: a release pip's colour — the world meter's verdicts (ShotMeter3D) on the HUD palette: perfect and good
@@ -42,6 +44,9 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<Hud>({});
+  // lane/hoops-online SIDE BY SIDE: two players played this game (the mode's sbs HUD) — its end is the couch's card, never the shell's
+  const sbsTwoRef = useRef(false);
+  const [sbsEnd, setSbsEnd] = useState<SbsResult | null>(null);
   const { bootAttempt, retryBoot } = useBabylonBootRetry({ busRef, endedRef, setPhase, setCountdown, setLoadError, reset: () => setHud({}) });
 
   useEffect(() => {
@@ -51,10 +56,12 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
     busRef.current = bus;
     let stop: (() => void) | null = null;
     let disposed = false;
+    let sbsSeen: Hud = {};   // lane/hoops-online: the seats the mode last reported
 
     const resultSink = async (r: SessionResult) => {
       if (endedRef.current) return;
       endedRef.current = true;
+      if (sbsTwoRef.current) { setSbsEnd({ p1: r.score, p2: Number(r.stats?.foeScore ?? 0), p1Won: r.outcome === 'WIN' }); return; }   // SIDE BY SIDE: posts nothing
       const won = r.outcome === 'WIN';
       const result: GameResult = {
         score: r.score,
@@ -64,6 +71,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
         duration: r.durationSec,
         headline: won ? 'GAME WON' : 'GAME OVER',
       };
+      recordCupResult(typeof window !== 'undefined' ? window.location.search : '', won, r.score, Number(r.stats?.foeScore ?? 0));   // no-op off a bracket
       onEndRef.current(result);
     };
 
@@ -85,7 +93,10 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
         setCountdown(p === 'countdown' && typeof cd === 'number' ? cd : null);
         setLoadError(p === 'error' ? (typeof cd === 'string' ? cd : 'Failed to load this mode.') : null);
       },
-      onHud: (u) => setHud((prev) => ({ ...prev, ...u })),
+      onHud: (u) => {
+          if (u.sbs !== undefined || u.sbsP2 !== undefined) { sbsSeen = { ...sbsSeen, ...u }; sbsTwoRef.current = sbsHeadToHead(sbsSeen); }   // SIDE BY SIDE
+          setHud((prev) => ({ ...prev, ...u }));
+        },
       resultSink,
     })
       .then((s) => {
@@ -170,6 +181,9 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
         onStart={tapStart}
         onRetry={retryBoot}
       />
+      <SideBySideJoin hud={hud} phase={phase} onStart={tapStart} modeLabel="1V1" />
+      {phase === 'playing' && <SideBySideSeats hud={hud} />}
+      <SideBySideEnd result={sbsEnd} onRematch={() => { setSbsEnd(null); sbsTwoRef.current = false; retryBoot(); }} />
 
       {/* HOOPS PAUSE (2026-10-06). Owner: "Hoops pause: Controls panel only" — the full OFFENSE / DEFENSE list that sat along the
           bottom here on pause (IMPROVE #1) is in the splash's CONTROLS panel now (lib/babylon/ui/panelLines.ts PANEL_GROUPS): one

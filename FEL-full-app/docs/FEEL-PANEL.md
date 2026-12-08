@@ -3696,3 +3696,19 @@ patient sagger +0.12 (the habit's "shoot over the sag" plus the spacing), 1v1 EL
 spaced spots, read by the release's swing lane; the cut pass itself has its own wider lane); and more of their finishes at the rim are
 blocked (PRO 1 → 18) because they go to the rim twice as often. Stops per possession still fall (PRO 60.4 → 58.3 %). Feel-check on the phone: 3v3 PRO on defence — do the cuts read, and is the backdoor punishing enough
 to teach you to stop denying? 1v1 PRO — sit off him for three possessions and watch the jumper come.
+
+## lane/hoops-online (2026-12-08): couch play, pickup games, the bracket, the online prototype
+
+Owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1. Group **Hoops · together** and **Online play**.
+
+| Knob | Default | 0 = | What it is |
+|---|---|---|---|
+| `hoops.sideBySide` | **1** | today: one player | SIDE BY SIDE: two players on one screen in 1v1 and 3v3 (two pads, or a pad and the keyboard). Each presses A to sit; P1's A again tips off. P2 plays the rival (3v3: foe0, the man guarding P1, with two AI team-mates). A two-player game posts nothing and is never paid (the couch rule). Offered on the start card; `?sbs=1`. |
+| `hoops.sbsShotClockSec` | 12 s | (new number) | Side by Side 1v1: P2 with the ball pulls up after this long (the AI rival's own clock is 6 s). |
+| `hoops.lastFormOn` | **1** | today: no bracket | LAST FORM STANDING: a 4 or 8 team single-elimination bracket (rounds FIRST FORM, EVOLVED, FINAL FORM) at `/play/last-form` against the AI, and for friends from a party on a netd with `bracket1`. |
+| `net.quickMatch` | **0** | today: no pickup button | FIND A PICKUP GAME on the 1v1 / 3v3 start cards: netd's queue (`/match`, `quick1`), verified adults only, bots fill after 20 s (1v1) / 30 s (3v3). Off until the owner says public matchmaking is wanted. |
+| `net.predictLocal` | **0** | today: drawn as the world says | Prototype: a page that DRAWS the shared game leads its own player by its stick (speed × the lag its input has), eased and capped. Measured in docs/ONLINE-FINISH-PLAN.md §9. |
+| `net.predictMaxM` | 0.9 m | (new number) | The prototype's cap on the lead. |
+
+The feel panel's session gate keeps overrides off in online and party runs, so the two `net.*` switches are set in code for real games;
+the lane's rig turns them on through its own seam (`scripts/probes/hoops-online/stage-entry.tsx ?feel=`).

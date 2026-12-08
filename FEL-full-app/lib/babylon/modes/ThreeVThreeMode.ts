@@ -119,6 +119,8 @@ import { attachNetplay, type NetplayHandle } from '../../net/attach';   // opt-i
 import type { PlayHooks } from '../../net/play';   // lane/online-play: one shared game, up to six humans
 import { netRemoteOffence } from '../../net/knobs';   // lane/improve-hoops-2 phase 10: a remote human plays his own offence
 import { RemoteButtons, remotePassTarget, type RemotePress } from '../../net/remoteOffence';
+import { SideBySide, sideBySideRequested } from '@/lib/hoops/sideBySide';   // lane/hoops-online: two players, one screen (?sbs=1)
+import type { Intent } from '../core/PlayerSlot';
 import { AgentControlSource } from '../core/AgentControlSource';  // M69: intent play under ?agent=1 (same seam as 1v1)
 import { agentBridge } from '../core/AgentBridge';
 import { RIM_HEIGHT_M } from '../core/courtDims';
@@ -341,11 +343,16 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   const remoteButtons = new Map<Body, RemoteButtons>();
   let remoteFrame = new Map<Body, RemotePress>();
   /** A human on this AI body's seat, playing its offence himself (never the hero; never without shared play or with the knob off). */
-  const humanOffence = (b: Body): boolean => b !== me && !!net?.play.enabled && netRemoteOffence() && net.seatIsHuman(b.slot.id);
+  /** lane/hoops-online SIDE BY SIDE: null unless ?sbs=1 (lib/hoops/sideBySide). P2 plays foe0 — the man who guards the hero — with
+   *  the same human offence a remote player gets (his feet, his passes, his shots off his own buttons); his two team-mates stay AI. */
+  let sbs: SideBySide | null = null;
+  let sbsBody: Body | null = null;
+  const h2h = (): boolean => !!sbs?.headToHead && !!sbsBody;
+  const humanOffence = (b: Body): boolean => b !== me && ((h2h() && b === sbsBody) || (!!net?.play.enabled && netRemoteOffence() && net.seatIsHuman(b.slot.id)));
   const NO_PRESS: RemotePress = { pass: false, shot: false, shotHeld: false };
   /** Once a frame: every human body's press edges (the stream repeats a lost packet's input, so levels would double-fire). */
   function readRemote(): void {
-    if (!net?.play.enabled || !netRemoteOffence()) { if (remoteFrame.size) remoteFrame = new Map(); return; }
+    if (!h2h() && (!net?.play.enabled || !netRemoteOffence())) { if (remoteFrame.size) remoteFrame = new Map(); return; }
     const next = new Map<Body, RemotePress>();
     for (const b of [...mates, ...foes]) {
       let rb = remoteButtons.get(b); if (!rb) remoteButtons.set(b, (rb = new RemoteButtons()));
@@ -1191,7 +1198,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const world = aiKind === 'teammate'
           ? { ball: () => ball.getAbsolutePosition(), hoop: () => RIM, allies: allyPositions, foes: foePositions }
           : { ball: () => ball.getAbsolutePosition(), hoop: () => RIM, allies: foePositions, foes: allyPositions };
-        const slot = takeNetSeat
+        const sbsSeat = !!sbs && !net && ai && !!brain && netKey === 'foe0';   // lane/hoops-online: P2's body (AI until P2 tips off)
+        const slot = sbsSeat
+          ? new PlayerSlot('foe0', sbsSource(ctx, new AISource(char.root.position, world, aiSource ?? brain!)), false)
+          : takeNetSeat
           ? new PlayerSlot('net1', net!.sourceFor('net1'), false)
           : ai && brain && net?.play.enabled
             ? new PlayerSlot(netKey, net.seatSource(netKey, new AISource(char.root.position, world, aiSource ?? brain)), false)
@@ -1220,6 +1230,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       bodyCtl = new BodyControlSource({ role: () => (carrierId === 'foeTeam' ? 'defense' : 'offense'), view: () => ctx.body?.() ?? null, meter: () => shotMeter ?? null, hand: () => carries.get(me)?.handAfterMove ?? 'Right', emit: (e) => ThreeVThreeMode.onInput(ctx, e) });
 
       net = attachNetplay('threevthree'); netSeatTaken = false; netMates = 0;   // no-op without ?net=
+      sbs?.dispose(); sbs = null; sbsBody = null;
+      if (!net && typeof window !== 'undefined' && sideBySideRequested(window.location.search)) {   // lane/hoops-online: the join card
+        const seats = new SideBySide(ctx.input);
+        sbs = seats;
+        seats.onChange = () => putHud(ctx, seats.hud());
+        seats.attach();
+        putHud(ctx, seats.hud());
+        console.info('[3V3-SBS] side by side: the join card is up');
+      }
       // M69 (mirrors 1v1): when driven by an agent (?agent=1), the hero slot reads from the AgentControlSource
       // instead of local input. Human play is untouched — the bridge is only installed under the dev flag.
       agentCtl = agentBridge() ? new AgentControlSource() : null;
@@ -1252,6 +1271,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       ]);
       mates = [mate0, mate1];
       foes = [foe0, foe1, foe2];
+      sbsBody = sbs ? foes.find((f) => f.slot.id === 'foe0') ?? null : null;   // lane/hoops-online: P2's man
       bodiesAll = [me, ...mates, ...foes];   // #12: the six, once
       lm.mark('body.five');
 
@@ -1423,6 +1443,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       latency?.tick();   // CO-3: one mode frame
       if (!ctx.input.keyRStick) { ctx.input.keyRStick = true; keyBus = ctx.input; }   // H1 H-19: the keyboard R stick is on in hoops
       if (net && net.play.frame(ctx, dt, netHooks)) return;   // lane/online-play: another page runs the game — this one draws it
+      if (sbs && sbs.step === 'join') sbs.go(false);   // lane/hoops-online: the card's START was tapped before the seats tipped off
       meter3d?.update(dt); if (!shooting && !dunking && meter3d?.visible()) meter3d.end(null);   // a shot that ended without a release (a block, a strip) drops the bar
       if (ended) return;
       // IMPROVE (2026-10-06) #10: the mode's clock — the beats that fell due (a reset, a check, a banner's clear) before anything reads
@@ -1510,6 +1531,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // hoops-p09: THE CLOSEOUT ON THE GATHER — once the tier's reaction has passed inside my jump-shot meter, my man's brain steps up
       { const close = gatherCloseoutOn() && meterJump && shooting && shotMeter.active && shotMeter.t * shotMeter.durationSec >= aiReactMs(runTierNow) / 1000; for (const f of foes) { const fb = foeBrain(f); if (fb) fb.closeOnGather = close; } }
       for (const b of everyBody()) { b.slot.poll(dt); b.stunSec = Math.max(0, b.stunSec - dt); if (b.jumpAge !== Infinity) { b.jumpAge += dt; b.char.root.position.y = jumpY(b.jumpAge); if (b.jumpAge >= JUMP_SEC) { b.jumpAge = Infinity; b.char.root.position.y = 0; } } }
+      if (h2h()) sbsDefence();   // lane/hoops-online: P2's hand up and block jump are his own buttons
       if (myJumpAge !== Infinity) myJumpAge += dt;
       if (victimSlide) { const step = slideStep(victimSlide.left, dt, victimSlide.mps ?? undefined); victimSlide.body.char.root.position.addInPlace(victimSlide.dir.scale(step)); victimSlide.left -= step; if (victimSlide.left <= 1e-4) victimSlide = null; }   // DUNK-FANATIC
       if (riseHop && !finish && !dunking) {   // DEFENSE-LOOK: the jump shot's hop
@@ -2668,7 +2690,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           if (tell.showing && tell.target !== carrier) tell.reset();   // the ball was passed during the tell: that reach is at nobody
           let out: ReachOutcome | null;
           if (tell.showing) { out = tell.step(dt, reachFrame); if (!out) continue; }
-          else if (f.stunSec === 0 && f.reachCooldown === 0 && f.slot.intent.steal && roll() < aiReachGate() && !finish && !gather && !dunking && !sealed && !board && reachDist < 1.6) {   // `!board`: no reach at a ball still live off the iron / out of the net
+          else if (f.stunSec === 0 && f.reachCooldown === 0 && f.slot.intent.steal && ((h2h() && f === sbsBody) || roll() < aiReachGate()) && !finish && !gather && !dunking && !sealed && !board && reachDist < 1.6) {   // `!board`: no reach at a ball still live off the iron / out of the net
             f.reachCooldown = AI_REACH_COOLDOWN_SEC;
             f.tree.beat('bball_steal_reach', { fadeSec: 0.14 });
             out = tell.start(carrier === me && bumpAge <= BUMP_STRIP_WINDOW_SEC, reachFrame, carrier);
@@ -2703,6 +2725,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       ended = true; possessionToken++; timers.length = 0; bannerUntil = 0; foeDriveTick = null; meFlightTick = null; foeFlightTick = null;
       foePass.active = false; foePassTo = null; foePassFrom = null;
       net?.dispose(); net = null;
+      sbs?.dispose(); sbs = null; sbsBody = null;   // lane/hoops-online: the bus back to one player
       carries.forEach((c) => c.dispose()); carries.clear(); carryList = [];
       meReach?.dispose(); meReach = null;
       aware.dispose();   // lane/h3-aware
@@ -2913,7 +2936,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // DUNK-FANATIC (2026-09-17): the rim hang and the RIM PROTECTOR — the nearest live defender to the ring may leave the
     // floor to MEET me, timed into the flight; at the meeting he swats it or gets dunked on (see DriveFlight.ts)
     let showtimeJudge: ShowtimeJudge | null = null, hangLeft = 0, hangOn = false;
-    const protector = foes.filter((f) => f.stunSec === 0 && !f.floored && f.jumpAge === Infinity).sort((a, b) => distXZ(a.char.root.position, RIM_FLOOR) - distXZ(b.char.root.position, RIM_FLOOR))[0] ?? null;
+    const protector = foes.filter((f) => f.stunSec === 0 && !f.floored && f.jumpAge === Infinity && !(h2h() && f === sbsBody)).sort((a, b) => distXZ(a.char.root.position, RIM_FLOOR) - distXZ(b.char.root.position, RIM_FLOOR))[0] ?? null;
     const protectorK0 = protector ? rimProtectorJump({ dist: Math.min(distXZ(protector.char.root.position, RIM_FLOOR), wall === protector && c.contested ? c.lateral + 0.3 : Infinity), set: Math.hypot(protector.vel.x, protector.vel.z) < 1.0, stunned: false, kind: kind === 'poster' ? 'poster' : 'dunk', roll }) : null;
     // hoops-p02: in the hand read his jump is TIMED (the middle of the old random window, his average), not a second roll — whether he
     // jumps at all is still his read; the swat is his hand on the ball
@@ -2921,7 +2944,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     let protectorUp = false, protectorMet = false;
     if (protectorK !== null) console.info(`[3V3-DEF] rim protector armed at k ${protectorK.toFixed(2)}`);
     // D1: the wall reads the takeoff — a hand up in the lane can SWAT the dunk at the bump
-    if (wall && c.contested && foeHandUp !== wall && wall.jumpAge === Infinity && aiHandsUp(distXZ(me.char.root.position, wall.char.root.position), facingCos(wall.char.root.rotation.y, wall.char.root.position, me.char.root.position), roll)) {
+    if (wall && c.contested && foeHandUp !== wall && wall.jumpAge === Infinity && !(h2h() && wall === sbsBody) && aiHandsUp(distXZ(me.char.root.position, wall.char.root.position), facingCos(wall.char.root.rotation.y, wall.char.root.position, me.char.root.position), roll)) {
       if (foeHandUp) foeHandUp.tree.releaseHold();
       foeHandUp = wall; foeHandUpLeft = 1.2; wall.tree.hold('bball_hand_up', { fadeSec: 0.08 }); console.info('[3V3-DEF] ai hand up on the takeoff');
     }
@@ -4003,11 +4026,41 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function nearestLiveFoe(): Body | null {
     return foes.reduce<Body | null>((best, f) => f.stunSec > 0 || f.floored ? best : !best || distXZ(f.char.root.position, me.char.root.position) < distXZ(best.char.root.position, me.char.root.position) ? f : best, null);
   }
+  /** lane/hoops-online SIDE BY SIDE: P2's body's controls — his pad (or the keyboard) through P1's camera (one screen, one frame of
+   *  reference) once he has tipped off; the AI brain until then, and always without a P2. */
+  function sbsSource(ctx: ModeContext, ai: AISource): { poll(dt: number): Intent } {
+    return {
+      poll: (dt: number): Intent => {
+        if (!sbs?.headToHead) return ai.poll(dt);
+        const i = sbs.p2Source.poll(dt);
+        const f = ctx.camDirector.forwardFlat(), r = ctx.camDirector.rightFlat();
+        const wx = f.x * i.moveY + r.x * i.moveX, wz = f.z * i.moveY + r.z * i.moveX;
+        return { ...i, moveX: wx, moveY: -wz };
+      },
+    };
+  }
+  /** lane/hoops-online SIDE BY SIDE: P2 defending — Square held is his hand up, Triangle his block jump (the AI's reads stand down). */
+  function sbsDefence(): void {
+    const b = sbsBody;
+    if (!b) return;
+    const i = b.slot.intent;
+    const can = b.stunSec === 0 && !b.floored && b.jumpAge === Infinity;
+    const want = carrierId !== 'foeTeam' && can && !!i.contest;
+    if (want && foeHandUp !== b) { if (foeHandUp) foeHandUp.tree.releaseHold(); foeHandUp = b; foeHandUpLeft = 60; b.tree.hold('bball_hand_up', { fadeSec: 0.1 }); }
+    else if (!want && foeHandUp === b) { foeHandUp = null; foeHandUpLeft = 0; b.tree.releaseHold(); }
+    if (i.jump && can) {
+      if (foeHandUp === b) foeHandUp = null;
+      if (foeBlocker === b) { foeBlocker = null; foeBlockAt = -1; }
+      b.jumpAge = 0; b.tree.beat('bball_block_reach');
+      console.info('[3V3-SBS] P2 block jump');
+    }
+  }
   /** D1/D3: the nearest defender's read on my load — a hand up inside range facing me, or a block jump timed to the green. */
   function aiContestLoad(atGather = true): void {
     aiReadPending = false;
     const near = nearestLiveFoe();
     if (!near) return;
+    if (h2h() && near === sbsBody) return;   // lane/hoops-online SIDE BY SIDE: P2 contests with his own hands (sbsDefence)
     const dist = distXZ(near.char.root.position, me.char.root.position);
     const facing = facingCos(near.char.root.rotation.y, near.char.root.position, me.char.root.position);
     // HOOPS-DEPTH S5: out of range at the gather the read stays pending, and the nearest closeout gets it during the shot

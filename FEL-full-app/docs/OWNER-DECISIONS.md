@@ -1687,3 +1687,45 @@ Defaults taken by lane/game-ai-teams (reversible, flagged):
 
 Not done here (next): an AI team-mate of mine on the ball does not call a screen for himself (the player's pick-and-roll is the player's:
 the automatic or called screen); the player's own catch-and-cut reads are the player's.
+
+## 2026-12-08 — lane/hoops-online: "beat the 3v3 streetball benchmark", item 1 (owner pick 8 Dec ~18:05)
+
+Online ready for the owner's netd redeploy, pickup games, a knockout bracket with its own name, and two players on one screen. The
+benchmark is a quality bar only: no name, mode name or UI of it anywhere. Built (each behind a knob; 0 = today):
+
+- **SIDE BY SIDE** (`hoops.sideBySide` **1**): 1v1 and 3v3 for two people on one screen — two pads, or a pad and the keyboard. The start
+  card offers it; a join card seats P1 and P2 by pressing A on their own controller (J on the keyboard), P1's A again tips off; the HUD
+  shows both seats; its own end card says who won with REMATCH (the same seats sit down again) and ONE PLAYER. P2 plays the rival: in
+  1v1 the rival himself (his defence off P2's buttons: the poke, the hand up on a held Square, the block on Triangle; his offence through
+  the rival's decision seam: the stick drives, Circle crosses over, Square gathers and shoots, a layup or — with the turbo — a dunk at the
+  rim); in 3v3 foe0, the man who guards P1, with the human offence an online friend gets, his two team-mates the AI. Phones: pads on a TV
+  only (no split touch deck); no draws added anywhere.
+- **LAST FORM STANDING** (`hoops.lastFormOn` **1**): a 4 or 8 team single-elimination bracket for 1v1 or 3v3, rounds FIRST FORM, EVOLVED,
+  FINAL FORM; bots fill every spot. Offline at `/play/last-form` against the AI (each of your games is the real mode at the bot's level;
+  the bots' games settle themselves); online for friends from the party's card (the host draws it, one team per member, and starts each
+  game together; friends only — it lives in the party).
+- **PICKUP GAMES** (`net.quickMatch` **0**, off): "FIND A PICKUP GAME" on the 1v1 / 3v3 start cards — netd's queue, bots fill after
+  20 s (1v1) / 30 s (3v3).
+- **Prediction prototype** (`net.predictLocal` **0**, off): measured, not shipped (docs/ONLINE-FINISH-PLAN.md §9b).
+- The two-browser online 3v3 was run on this lane against a local netd (with `net.remoteOffence` on, as the owner switched it).
+
+Defaults taken by the lane (reversible, flagged):
+- `assumption:` **public matchmaking for hoops is acceptable between verified adults** (the brief's assumption). The city decision is
+  friends only for made games, and teens are friends-only in every party, so the queue refuses anyone whose signed ticket is not a
+  verified adult ("play friends in a party instead"), and the switch ships OFF. **Owner call: turn `net.quickMatch` on?**
+- `assumption:` a Side by Side game with two players posts nothing and pays nothing (the couch rule in `lib/hoops/couchTurns.ts`: couch
+  play is never ranked, staked or paid). One player alone on `?sbs=1` is a normal game.
+- `assumption:` P2 has no shot meter in the 1v1 (the meter is drawn and judged for the hero only); P2's makes use the rival's odds
+  (`rivalShotPct` against the contest P1 puts up). An even game for two friends, not the same skill test on both sides.
+- `assumption:` P2 holding the ball pulls up after 12 s (`hoops.sbsShotClockSec`, new number; the AI rival's own clock is 6 s).
+- `assumption:` in 3v3 P2 is foe0 (the man marking P1), so the two players face each other; P2's passes and shots are his own buttons
+  (the online friend's path), and the AI's reads (the hand up on the load, the block jump, the rim protector) never act for his body.
+- `assumption:` the bracket's people take the top seeds (they meet as late as possible) and the top half of the bot seeds play one level
+  above the pick; bot games are settled by level (0.5 level for level, +0.18 a level, capped 0.14–0.86).
+- `assumption:` online brackets seat one party member per team (a friend alone against a bot is seated alone against the AI at the bot's
+  level); a member who leaves the party forfeits their next game.
+- New numbers (flagged): pickup fill times 20 s / 30 s (server constants, `server/netd/src/quick.ts`), the prototype's cap 0.9 m and its
+  assumed run speed 4.6 m/s (`RIVAL_DRIVE_SPEED`). **No existing tuned feel number was changed.**
+
+Needs the owner: the **netd redeploy** (docs/ONLINE-FINISH-PLAN.md §5; §9a says what it now carries: `bracket1`, `quick1`), and the call on
+`net.quickMatch`.

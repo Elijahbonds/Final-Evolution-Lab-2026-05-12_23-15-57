@@ -22,7 +22,7 @@
 import {
   PARTY_MAX, RESUME_GRACE_MS, KNOCK_MAX, KNOCK_TTL_MS, START_COUNTDOWN_MS,
   cleanPartyName, cleanChatText, quickLine, emoteById, onlineMode, takeToken, freshBucket, REPORT_REASON_IDS,
-  type Bucket, type RateKind,
+  type Bucket, type RateKind, CUP_MAX_CHARS,
 } from './partyRules.js';
 
 export interface Claims { uid: string | null; pub: string; name: string; adult: boolean }
@@ -410,7 +410,9 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
       const first = named.map((id) => joined.find((m) => m.peer === id)).filter((m, i, a): m is Member => !!m && a.indexOf(m) === i);
       const order = [...first, ...joined.filter((m) => !first.includes(m))];
       const seats = new Map<string, string | null>();
-      order.forEach((m, i) => seats.set(m.peer, i === 0 ? `h${rand()}` : i < mode.humans ? (mode.seatIds?.[i - 1] ?? (i === 1 ? mode.guestPeer : `g${i}${rand()}`)) : null));
+      // bracket1: `humans` seats only that many (a bracket game: its two friends, or one friend against the AI); absent = the mode's own
+      const cap = typeof msg.humans === 'number' && Number.isFinite(msg.humans) ? Math.max(1, Math.min(mode.humans, Math.floor(msg.humans))) : mode.humans;
+      order.forEach((m, i) => seats.set(m.peer, i === 0 ? `h${rand()}` : i < cap ? (mode.seatIds?.[i - 1] ?? (i === 1 ? mode.guestPeer : `g${i}${rand()}`)) : null));
       p.start = { id: rand(), mode: mode.id, room: `pt-${p.code}-${rand()}`, at: now + START_COUNTDOWN_MS, seats, declined: new Set() };
       return { out: startFrames(p, now), close: [] };
     }
@@ -436,6 +438,15 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
       s.resulted = true;
       const score = Array.isArray(msg.score) && msg.score.length === 2 && msg.score.every((n) => typeof n === 'number' && Number.isFinite(n)) ? (msg.score as number[]).map((n) => Math.max(0, Math.min(999, Math.round(n)))) : null;
       return { out: [{ to: live(p).map((m) => m.peer), msg: { t: 'p_result', id: s.id, mode: s.mode, winners, losers, score } }], close: [] };
+    }
+    case 'p_cup': {
+      // bracket1 (lane/hoops-online): the host's bracket, relayed as is to everyone else in the party (the host's page keeps it and
+      // decides every game; netd only carries it). Size-capped; nothing is kept.
+      if (!isHost) return err(peer, 'host_only');
+      if (limited(me, 'status', now)) return err(peer, 'slow_down');
+      const cup = msg.cup;
+      if (cup !== null && (typeof cup !== 'object' || JSON.stringify(cup).length > CUP_MAX_CHARS)) return err(peer, 'bad_cup');
+      return { out: [{ to: live(p).filter((m) => m.peer !== peer).map((m) => m.peer), msg: { t: 'p_cup', cup } }], close: [] };
     }
     case 'p_decline': {
       const s = p.start;

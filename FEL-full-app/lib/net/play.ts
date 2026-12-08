@@ -27,6 +27,7 @@ import { BodyMirror } from './mirror';
 import { PRIVATE_HUD, flipBanner, flipOutcome, hudForSide, localOrder } from './perspective';
 import { SEAT_LAYOUTS, canonicalOf, localCanonical, isWatcherPeer } from './seats';
 import { netMirrorOn, netPoseHz, netPossessionSwap, netRenderDelayMs } from './knobs';
+import { LocalLead, netPredictLocal } from './localLead';   // lane/hoops-online: the own player drawn ahead by its stick (a prototype, off)
 
 export type PlayRole = 'run' | 'draw';
 
@@ -66,6 +67,9 @@ export class NetPlay {
   private ended = false;
   private camVel = new Vector3();
   private prevHero: Vector3 | null = null;
+  private lead = new LocalLead();
+  /** The round trip to netd (ms), for the local lead (attach.ts hands the transport's). */
+  rttMs: () => number | null = () => null;
   /** The peer whose page runs the game, as last seen (a world's author). */
   runner: string | null = null;
   stats: PlayStats = { role: 'run', worldsIn: 0, worldsOut: 0, bytesOut: 0, handOffs: 0, takeOvers: 0, delayMs: 0, ageMs: Infinity };
@@ -158,6 +162,12 @@ export class NetPlay {
       const roots = this.buf.sample(tick);
       const latest = this.buf.newest!;
       const { order } = localOrder(latest, this.self);
+      // lane/hoops-online LOCAL LEAD (net.predictLocal, off): this page's own player drawn ahead by its stick, by the lag the world
+      // has for its input (a round trip, a tick each way, the draw delay); 0 = drawn exactly as the world says, as before
+      if (netPredictLocal() && !this.watcher) {
+        const lagSec = ((this.rttMs() ?? 0) + TICK_MS + delay) / 1000;
+        m.lead = this.lead.step(intent, ctx.camDirector.forwardFlat(), ctx.camDirector.rightFlat(), lagSec, dt);
+      } else if (m.lead) { m.lead = null; this.lead.reset(); }
       if (roots) m.apply(order, roots, this.buf.samplePosed(tick));
     }
     // the camera follows THIS page's player (the hero root the harness knows), on the mode's objective

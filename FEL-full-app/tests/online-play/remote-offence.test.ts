@@ -44,7 +44,10 @@ describe('remotePassTarget', () => {
 describe('the 3v3 wiring (net.remoteOffence)', () => {
   const src = readFileSync('lib/babylon/modes/ThreeVThreeMode.ts', 'utf8');
   it('a human never stands in for the hero, and the AI keeps an empty or dropped seat (seatIsHuman)', () => {
-    expect(src).toMatch(/const humanOffence = \(b: Body\): boolean => b !== me && !!net\?\.play\.enabled && netRemoteOffence\(\) && net\.seatIsHuman\(b\.slot\.id\);/);
+    // lane/hoops-online: the online clause is the same, OR'd with Side by Side's one seat (P2's body, only once P2 has tipped off) —
+    // the hero is still never a human's, and the net seat still needs its human present (seatIsHuman)
+    expect(src).toMatch(/const humanOffence = \(b: Body\): boolean => b !== me && \(\(h2h\(\) && b === sbsBody\) \|\| \(!!net\?\.play\.enabled && netRemoteOffence\(\) && net\.seatIsHuman\(b\.slot\.id\)\)\);/);
+    expect(src).toMatch(/const h2h = \(\): boolean => !!sbs\?\.headToHead && !!sbsBody;/);
   });
   it('with no human the rival\'s possession draws its random man and its catch-and-shoot exactly as before', () => {
     expect(src).toMatch(/const shooter = cont \? cont\.receiver : humanUp \?\? foes\[Math\.floor\(Math\.random\(\) \* foes\.length\)\];/);

@@ -15,6 +15,8 @@ import { ONLINE_MODES, humansFor } from '@/server/netd/src/partyRules';
 import { startableModes } from '@/lib/party/social/startable';
 import { nextGame, sync } from '@/lib/party/social/run';
 import { FROM_PARAM, FROM_VENICE, partyVeniceReturn, SPOT_PARAM, writeReturn } from '@/lib/adventure/venice/hubReturn';   // venice-v1: every member back to the court
+import { Bracket } from '@/components/hoops/last-form-bracket';   // lane/hoops-online: Last Form Standing with friends
+import { lastFormOn, teamById, type CupMode, type CupSize } from '@/lib/hoops/lastForm';
 
 export function StartSection({ s }: { s: PartyState }) {
   const modes = startableModes();
@@ -72,6 +74,43 @@ export function StartSection({ s }: { s: PartyState }) {
   );
 }
 
+/** lane/hoops-online (bracket1): LAST FORM STANDING with friends — the host draws a bracket for the party (one team each, bots fill
+ *  the rest) and starts each game together; everyone sees the bracket. Friends only: it lives in the party, nowhere public. */
+export function CupSection({ s }: { s: PartyState }) {
+  const [mode, setMode] = useState<CupMode>('onevone');
+  const [size, setSize] = useState<CupSize>(4);
+  if (!lastFormOn()) return null;
+  const host = isHost(s);
+  const c = partyClient();
+  const cup = s.cup ?? null;
+  if (!s.features.includes('bracket1')) {
+    return host ? <p className="text-[12px] text-white/50" data-testid="party-cup-off">Last Form Standing with friends needs a party server update.</p> : null;
+  }
+  if (!cup) {
+    if (!host) return null;
+    return (
+      <section aria-label="Last Form Standing" className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+        <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">LAST FORM STANDING</h3>
+        <p className="text-[12px] text-white/60">A knockout bracket for the party: one team each, bots fill the rest. Lose and you are out.</p>
+        <div className="flex flex-wrap gap-2">
+          {(['onevone', 'threevthree'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full border px-3 py-1 text-xs font-bold ${mode === m ? 'border-[#facc15] bg-[#facc15] text-black' : 'border-white/25'}`}>{m === 'onevone' ? '1V1' : '3V3'}</button>)}
+          {([4, 8] as const).map((n) => <button key={n} type="button" aria-pressed={size === n} onClick={() => setSize(n)} className={`rounded-full border px-3 py-1 text-xs font-bold ${size === n ? 'border-[#facc15] bg-[#facc15] text-black' : 'border-white/25'}`}>{n} TEAMS</button>)}
+          <button type="button" data-testid="party-cup-start" onClick={() => c.startCup(mode, size, 'pro')} className="rounded-lg bg-[#facc15] px-3 py-1 text-xs font-bold text-black">Draw the bracket</button>
+        </div>
+      </section>
+    );
+  }
+  const champ = cup.champion ? teamById(cup, cup.champion) : null;
+  return (
+    <section aria-label="Last Form Standing" data-testid="party-cup" className="space-y-2 rounded-xl border border-[#facc15]/30 bg-white/[0.03] p-3">
+      <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">LAST FORM STANDING · {cup.mode === 'onevone' ? '1V1' : '3V3'}</h3>
+      {champ ? <p className="text-sm font-bold text-[#facc15]" data-testid="party-cup-champion">{champ.name} is the last form standing.</p> : null}
+      <Bracket cup={cup} onPlay={host && !champ ? () => { c.playCup(); } : undefined} playLabel="START THIS GAME TOGETHER" />
+      {host ? <button type="button" onClick={() => c.endCup()} className="rounded-lg border border-white/25 px-3 py-1 text-xs font-bold">{champ ? 'Close the bracket' : 'Stop the bracket'}</button> : <p className="text-[12px] text-white/50">The host starts each game.</p>}
+    </section>
+  );
+}
+
 /** The "Joining X…" card everyone in the party gets. Shown over anything, even a game: the host asked for it. */
 export function StartCountdown({ s }: { s: PartyState }) {
   const router = useRouter();
@@ -92,6 +131,9 @@ export function StartCountdown({ s }: { s: PartyState }) {
       c.patch({ start: null });
       if (!offer.seat) return;
       const q = new URLSearchParams({ net: offer.room, peer: offer.seat, party: '1' });
+      // lane/hoops-online: a bracket game against a bot plays the bot's level (the host's bracket names the game in play)
+      const cup = c.getState().cup;
+      if (cup && typeof cup.playing === 'number') { const m = cup.matches[cup.playing]; const bot = [teamById(cup, m?.a ?? null), teamById(cup, m?.b ?? null)].find((t) => t && !t.human); if (bot) q.set('tier', bot.tier); }
       // venice-v1: the host started it from a Venice court — every member's game comes back to that court
       const venice = partyVeniceReturn(c.getState().members);
       if (venice) { q.set(FROM_PARAM, FROM_VENICE); q.set(SPOT_PARAM, venice); writeReturn({ id: venice, route: offer.path }, Date.now()); }

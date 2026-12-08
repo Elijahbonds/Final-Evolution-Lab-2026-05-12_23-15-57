@@ -11,6 +11,7 @@ import {
   createRoom, join, leave, touch, reap, isCollectable, tickAt, ackMap, type Room,
 } from './room.js';   // Node ESM resolves real paths: the extension is required at runtime
 import { acceptParty, partyHealth, sweepParties } from './partyServer.js';
+import { acceptQuick, quickHealth, sweepQuick, type QuickSocket } from './quickServer.js';   // lane/hoops-online: pickup games (/match), additive
 
 const PORT = Number(process.env.PORT ?? 8080);
 const TICK_MS = 1000 / 30;
@@ -33,7 +34,7 @@ function broadcast(room: Room, msg: unknown, except?: WebSocket): void {
 const http = createServer((req, res) => {
   // Cloud Run health check; also handy for "is netd up" from the app
   // PARTY-CHAT (2026-10-13): `features` names what this build speaks; the app's party checks it on its socket instead
-  if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, rooms: rooms.size, peers: sockets.size, ...partyHealth() })); return; }
+  if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, rooms: rooms.size, peers: sockets.size, ...partyHealth(), quick: quickHealth() })); return; }
   res.writeHead(404); res.end();
 });
 
@@ -45,6 +46,9 @@ wss.on('connection', (ws, req) => {
   // still `/?room=&peer=&mode=`, unchanged. An OLD netd answers `/party` with "room and peer required" and closes —
   // which is exactly how the app tells it needs a server update.
   if (url.pathname === '/party') { acceptParty(ws); return; }
+  // lane/hoops-online (2026-12-08): PICKUP GAMES on their own path (quickServer.ts), ADDITIVE like the party's: an older netd answers
+  // `/match` with "room and peer required", which the app reads as "pickup games need a server update"
+  if (url.pathname === '/match') { acceptQuick(ws as unknown as QuickSocket); return; }
   const roomId = url.searchParams.get('room');
   const peerId = url.searchParams.get('peer');
   const mode = url.searchParams.get('mode') ?? 'unknown';
@@ -100,6 +104,7 @@ setInterval(() => {
     if (isCollectable(room, now)) rooms.delete(room.id);
   }
   sweepParties(now);
+  sweepQuick(now);   // lane/hoops-online: the bots fill a pickup game whose first player has waited long enough
 }, REAP_EVERY_MS);
 
 http.listen(PORT, () => console.log(`[fel-netd] listening on ${PORT}`));

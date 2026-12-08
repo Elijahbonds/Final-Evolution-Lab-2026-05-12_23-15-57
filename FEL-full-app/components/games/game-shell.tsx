@@ -41,6 +41,7 @@ import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dan
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the results card's door to the party room
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
 import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder phase B
+import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
 import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import {
@@ -881,7 +882,7 @@ function GameShellInner({
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
               sideCards={<>{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
-              extraActions={resultsAction(mode, typeof window !== 'undefined' ? window.location.search : '')}
+              extraActions={((q) => { const a = [...(cupActions(q) ?? []), ...(resultsAction(mode, q) ?? [])]; return a.length ? a : undefined; })(typeof window !== 'undefined' ? window.location.search : '')}   /* lane/hoops-online: + Back to the bracket */
             />
           )}
         </AnimatePresence>

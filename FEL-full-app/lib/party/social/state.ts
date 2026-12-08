@@ -7,6 +7,7 @@
 // EPHEMERAL: the feed lives in memory only, capped at FEED_MAX, and is gone with the page. Nothing here is written to
 // storage, sent to the app's API, or logged.
 
+import { parseCup, type Cup } from '@/lib/hoops/lastForm';   // lane/hoops-online: the party's bracket
 import { EMOTES, QUICK_CHAT, PARTY_MAX, emoteById, quickLine } from '@/server/netd/src/partyRules';
 
 export type PartyStatus =
@@ -78,6 +79,8 @@ export interface PartyState {
   features: string[];
   /** lane/online-play (party2): how the party's last game together ended, as members. */
   lastResult: { id: string; mode: string; winners: string[]; losers: string[]; score: [number, number] | null; at: number } | null;
+  /** lane/hoops-online (bracket1): the party's Last Form Standing bracket — the host's own, or the copy the host sent (p_cup). */
+  cup?: Cup | null;
 }
 
 export const FEED_MAX = 60;
@@ -235,6 +238,8 @@ export function applyFrame(s: PartyState, f: Record<string, unknown>, blockedPub
       const line = winners.length ? `${names(winners)} won${sc ? ` ${sc[0]}–${sc[1]}` : ''}` : 'The game is over';
       return { ...push(s, { key: `result-${id(f.id)}`, kind: 'system', from: null, name: '', text: line, self: false, at: now }), lastResult: { id: id(f.id), mode: id(f.mode), winners, losers, score: sc, at: now } };
     }
+    case 'p_cup':   // lane/hoops-online (bracket1): the host's bracket, for everyone's party card
+      return { ...s, cup: f.cup === null ? null : parseCup(f.cup) };
     case 'p_report_slip':
       return { ...s, reportSlip: { peer: id(f.peer), slip: typeof f.slip === 'string' ? f.slip.slice(0, 4096) : null } };
   }
