@@ -94,7 +94,12 @@ describe('A3-1: no coach link, no booking, anywhere in the screen', () => {
 // SCREEN_OFFER_ENABLED on, and its only links are /sessions and /wallet. The ban above is unchanged and still covers every
 // screen file; the card's words live outside them (components/screen, lib/sessions) and are held to the checks below.
 describe('A3-1 exception: the private-session offer on the adult results only', () => {
-  const OFFER_FILES = ['components/screen/screen-offer-card.tsx', 'lib/sessions/screenOffer.ts'];
+  // SCREEN-OFFER-1b (Cyber N2): every non-test file in components/screen, not just the card, plus the offer's own module.
+  // Recursive (Cyber 1b LOW): a file in a subfolder is scanned too.
+  const SCREEN_COMPONENTS = (readdirSync(join(ROOT, 'components/screen'), { recursive: true }) as string[])
+    .map((f) => String(f).split('\\').join('/'))
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f)).map((f) => `components/screen/${f}`);
+  const OFFER_FILES = [...SCREEN_COMPONENTS, 'lib/sessions/screenOffer.ts'];
   const OFFER_REF = /ScreenOfferCard|screen-offer-card|sessions\/screenOffer/;
   afterEach(() => { vi.unstubAllEnvs(); });
 
@@ -117,6 +122,29 @@ describe('A3-1 exception: the private-session offer on the adult results only', 
     for (const l of lits) expect(l, f).not.toMatch(/NEXT_PUBLIC_COACH_BOOKING_URL|sms:|book a session|Coach Elijah|booking|https?:|mailto:|tel:/i);
     const paths = lits.filter((l) => l.startsWith('/'));
     for (const l of paths) expect(['/sessions', '/wallet'], f).toContain(l);
+  });
+  // SCREEN-OFFER-1b (Cyber N1): a string scan misses a link built by joining strings, so pin every link in the screen's
+  // components to the two the offer carries, and pin those two to the existing pages.
+  it('the scan finds the card in components/screen', () => {
+    expect(SCREEN_COMPONENTS).toContain('components/screen/screen-offer-card.tsx');
+  });
+  it.each(SCREEN_COMPONENTS)('%s: every link is offer.href or offer.topUpHref, with no other way to navigate', (f) => {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    const hrefs = [...src.matchAll(/\bhref\s*=\s*(\{[^}]*\}|"[^"]*"|'[^']*')/g)].map((m) => m[1].replace(/\s+/g, ''));
+    for (const h of hrefs) expect(['{offer.href}', '{offer.topUpHref}'], f).toContain(h);
+    expect(src, f).not.toMatch(/\b(src|action|formAction)\s*=|<form\b|<Link\b|next\/link|router\.|useRouter|window\.(open|location)|location\.(href|assign|replace)|\bfetch\s*\(/);
+  });
+  it('the offer the server builds links only to the existing /sessions and /wallet pages', async () => {
+    const o = await import('@/lib/sessions/screenOffer');
+    expect(o.SCREEN_OFFER_HREF).toBe('/sessions');
+    expect(o.SCREEN_OFFER_TOP_UP_HREF).toBe('/wallet');
+    vi.stubEnv('SCREEN_OFFER_ENABLED', 'true');
+    vi.stubEnv('COACH_STORE_ENABLED', '');
+    for (const shards of [0, 1, null, 1e9]) {
+      const offer = o.screenOfferFor({ adult: true, privateOpen: true, shards })!;
+      expect(offer.href).toBe('/sessions');
+      expect([null, '/wallet']).toContain(offer.topUpHref);
+    }
   });
   it('off by default: with SCREEN_OFFER_ENABLED off there is no offer, even for a verified adult', async () => {
     const { screenOfferFor } = await import('@/lib/sessions/screenOffer');
