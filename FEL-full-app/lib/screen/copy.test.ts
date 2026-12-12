@@ -1,9 +1,10 @@
 // The words (SCREEN-SHIP safety copy, Red wording, A3-1): the draft's safety lines verbatim; Red is "priority to work
 // on" and never "injured", "failed", "fail" or "injury", in the screen's strings, the PROPOSED file's labels and cues,
-// and every screen component; and no coach link or booking anywhere.
+// and every screen component; and no coach link or booking anywhere, with one exception Elijah made on Dec 12 2026:
+// the private-session offer card on the adult results only (A3-1, below).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as COPY from './copy';
 import { BAND_WORDS, DRAFT_CUES, SCREEN_CHECKS, THRESHOLDS, THRESHOLD_IDS, bands3Of } from './PROPOSED-thresholds';
 import { LANES, LANE_TABLE } from './PROPOSED-program-lanes';
@@ -85,5 +86,45 @@ describe('A3-1: no coach link, no booking, anywhere in the screen', () => {
   it.each(SCREEN_FILES)('%s', (f) => {
     const src = readFileSync(join(ROOT, f), 'utf8');
     expect(src).not.toMatch(/NEXT_PUBLIC_COACH_BOOKING_URL|sms:|book a session|Coach Elijah|booking/i);
+  });
+});
+
+// CHANGED (SCREEN-OFFER-1, Elijah's own answer 2026-12-12 11:03 AM PT: "Yes, change A3-1 for adult results only"): the ONE
+// exception to the rule above. Only the private-session offer card, only on the adult results, only with
+// SCREEN_OFFER_ENABLED on, and its only links are /sessions and /wallet. The ban above is unchanged and still covers every
+// screen file; the card's words live outside them (components/screen, lib/sessions) and are held to the checks below.
+describe('A3-1 exception: the private-session offer on the adult results only', () => {
+  const OFFER_FILES = ['components/screen/screen-offer-card.tsx', 'lib/sessions/screenOffer.ts'];
+  const OFFER_REF = /ScreenOfferCard|screen-offer-card|sessions\/screenOffer/;
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('no screen file but the results view (and the page that hands it the offer) refers to the offer', () => {
+    const allowed = ['app/play/mirror/assess/_components/results-view.tsx', 'app/play/mirror/assess/_components/results-page.tsx'];
+    for (const f of SCREEN_FILES.filter((x) => !allowed.includes(x))) expect(readFileSync(join(ROOT, f), 'utf8'), f).not.toMatch(OFFER_REF);
+  });
+  it('kid answers never reach the card: KidResults returns first, the card needs !isKid, and KidResults has no offer', () => {
+    const view = readFileSync(join(ROOT, 'app/play/mirror/assess/_components/results-view.tsx'), 'utf8');
+    const kidReturn = view.indexOf('if (isKid(age)) return <KidResults');
+    expect(kidReturn).toBeGreaterThan(-1);
+    expect(view.match(/<ScreenOfferCard\b/g)).toHaveLength(1);
+    expect(view).toMatch(/\{offer && !isKid\(age\) \? <ScreenOfferCard offer=\{offer\} \/> : null\}/);
+    expect(view.indexOf('<ScreenOfferCard')).toBeGreaterThan(kidReturn);
+    const kid = readFileSync(join(ROOT, 'app/play/mirror/assess/_components/kid-results.tsx'), 'utf8');
+    expect(kid).not.toMatch(/offer|\/sessions|\/wallet|shards?\b/i);
+  });
+  it.each(OFFER_FILES)('%s: no other coach or booking words, and its only links are /sessions and /wallet', (f) => {
+    const lits = literals(readFileSync(join(ROOT, f), 'utf8'));
+    for (const l of lits) expect(l, f).not.toMatch(/NEXT_PUBLIC_COACH_BOOKING_URL|sms:|book a session|Coach Elijah|booking|https?:|mailto:|tel:/i);
+    const paths = lits.filter((l) => l.startsWith('/'));
+    for (const l of paths) expect(['/sessions', '/wallet'], f).toContain(l);
+  });
+  it('off by default: with SCREEN_OFFER_ENABLED off there is no offer, even for a verified adult', async () => {
+    const { screenOfferFor } = await import('@/lib/sessions/screenOffer');
+    vi.stubEnv('SCREEN_OFFER_ENABLED', '');
+    vi.stubEnv('COACH_STORE_ENABLED', '');
+    expect(screenOfferFor({ adult: true, privateOpen: true, shards: 0 })).toBeNull();
+    vi.stubEnv('SCREEN_OFFER_ENABLED', 'true');
+    expect(screenOfferFor({ adult: false, privateOpen: true, shards: 0 })).toBeNull();
+    expect(screenOfferFor({ adult: true, privateOpen: true, shards: 0 })).not.toBeNull();
   });
 });

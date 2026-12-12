@@ -323,3 +323,13 @@ export function isB2bMirrorDemoEnabled(): boolean {
 export function isCoachFeeCardEnabled(): boolean {
   return envOn('COACH_FEE_CARD_ENABLED');
 }
+
+/**
+ * SCREEN-OFFER-1 (FE PM 2026-12-12, Elijah's pick): "Book a private session with Elijah" (paid in shards) at the end of
+ * an adult's Quick Screen results (lib/sessions/screenOffer.ts). Default OFF: the results render exactly as before. It links to
+ * the existing private 1-on-1 booking on /sessions, so it acts only while COACH_STORE_ENABLED is off (the store takes
+ * that section over when on), and only for a verified adult whose screen age answer is 18 or older. Kids never see it.
+ */
+export function isScreenOfferEnabled(): boolean {
+  return envOn('SCREEN_OFFER_ENABLED');
+}
