@@ -185,3 +185,38 @@ Production is HTTPS; use real phones. Write down the time you start.
 - **Seeing friends walk in the Venice hub** (presence) is not built.
 - The drawing page shows the runner's HUD (score, clock, banners) but not its sounds, and the 1v1 defender's contest jump
   is still the AI's timing on the runner's page.
+
+## 9. lane/hoops-online (2026-12-08): pickup games, a bracket for friends, two on one screen, and the online check
+
+Owner pick 8 Dec ("beat the 3v3 streetball benchmark", item 1). Everything below runs against a LOCAL netd: the real `server/netd`
+started from source on :3950. **This machine has no `ws` package** (not under `server/netd/node_modules`, not in the app's
+`node_modules`; the lane rules forbid installing), so the probes run netd under a probe-only stand-in for it
+(`scripts/probes/hoops-online/ws-shim.mjs`, loaded by `ws-shim-register.mjs`; never shipped — netd's Docker build installs the real one).
+
+### 9a. What the owner's netd redeploy now carries (all ADDITIVE; §5's steps, unchanged)
+
+| Feature (healthz) | What | Without the redeploy |
+|---|---|---|
+| `bracket1` (party `features`) | `p_start` takes `humans` (seat only that many: a bracket game's two friends, or one friend against the AI); the host's `p_cup` (the bracket) is relayed to the party | the party card says "Last Form Standing with friends needs a party server update"; the offline bracket works |
+| `quick1` (healthz `quick`) | `/match`: the pickup-game queue (`server/netd/src/quick.ts`, `quickServer.ts`). Verified adults only (the signed ticket); 1v1 pairs at once, 3v3 at six; the bots fill after 20 s / 30 s; alone, you play the bots on your own page | the client reads the old netd's "room and peer required" as "Pickup games need a server update" (and the button is off anyway: `net.quickMatch` 0) |
+
+Match rooms (`index.ts` relay, `room.ts`) are unchanged: a pickup game and a bracket game are ordinary `?net=` rooms (`qm-…`, `pt-…`).
+After step 4 of §5 you should see `"features":["party1","party2","bracket1"]` and `"quick":{"waiting":0,"features":["quick1"]}`.
+
+### 9b. The online input-to-screen delay, measured (`scripts/probes/hoops-online/pipeline.mts`)
+
+The page that RUNS the game answers its own player in the frame the stick moves (one frame, 16 ms at 60 fps). A page that DRAWS
+the game sees its own player move only when its input has reached the running page and the world has come back and waited out the
+draw delay. The app's own netcode, two peers in one process (one clock), the local netd, 16 presses each, a 5 cm move as "on screen":
+
+| | round trip | draw delay (adaptive) | press → own player moves, median (p90) | spread (p90 − p10) | own player trails the real one while running |
+|---|---|---|---|---|---|
+| localhost netd | ~1 ms | 84 ms (world jitter 15 ms) | **117 ms** (136) | 35 ms | 0.42 m |
+| + 40 ms each way (an 80 ms WAN round trip) | 80 ms | 91 ms | **198 ms** (204) | 24 ms | 0.60 m |
+| either, with the LOCAL LEAD prototype (`net.predictLocal` 1) | | | **16 ms** (17) — one frame | 2 ms | 0.20 m / 0.04 m; a let-go overshoots 0.17 m / 0.08 m and settles back |
+
+So online adds about 100 ms (LAN) to 180 ms (an 80 ms WAN) to the drawing player's own movement over local play, and the cheapest
+prediction (draw your own body ahead by your stick, `lib/net/localLead.ts`) takes it back to one frame. **It ships OFF**: it is a
+prototype; a body held up by a wall or a defender is drawn ahead of where it stopped until the stick is let go (capped at 0.9 m).
+The browser rig's own numbers are in the lane report (this shared machine draws a 3D frame every few seconds under load, so in-browser
+milliseconds there are mostly frame time).
