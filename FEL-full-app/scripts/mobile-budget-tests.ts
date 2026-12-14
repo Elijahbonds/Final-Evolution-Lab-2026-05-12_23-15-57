@@ -21,6 +21,12 @@
 //     stale and fails, so the list cannot rot into a blanket exemption.
 //   * a row that no longer names a registered mode is printed (not failed): a finding for its lane.
 //   * a registered mode with no row is printed (not failed): not every mode is measurable on every box.
+//   * TEXTURE MB IS THE GPU'S REAL MEMORY (lane/phone-ktx2, owner card v32 p-ktx2count, 2026-12-14: "count KTX2 at its real size"):
+//     a compressed (KTX2) map counts at its block format's rate (lib/babylon/core/textureBytes.ts: ETC2 RGB 0.5 B/px, ETC2 RGBA / ASTC
+//     4×4 / BC7 1 B/px), every other texture at 4 B/px with mips ×1.33 as before — the count the in-game PerfMonitor already kept. The
+//     table says so (`textureUnit: "gpu"`) and its probe writes that count (`texGpuMb`); a table in another unit fails. A frame with no
+//     compressed map reads the same in both units, so every row measured before 2026-12-14 holds; a row whose frame held KTX2 maps then
+//     (adventure-story: the Stonerise art) recorded the RGBA count, an upper bound of the GPU's.
 //
 //   npx tsx scripts/mobile-budget-tests.ts                # the shipped table
 //   npx tsx scripts/mobile-budget-tests.ts <table.json>   # any table (fixtures)
@@ -40,6 +46,8 @@ export interface BudgetTable {
   ceiling: Nums;
   modes: Record<string, { measured: Nums; budget: Nums }>;
   knownOver: Record<string, Metric[]>;
+  /** lane/phone-ktx2: the unit of textureMb — 'gpu' (a compressed map at its block rate). Absent in fixtures (they carry no maps). */
+  textureUnit?: string;
 }
 
 /** Slack on the headroom rule: a small count (2 bodies) rounds up by more than 20%. */
@@ -66,6 +74,7 @@ export function checkTable(t: BudgetTable): { checks: number; fail: string[]; ov
   ok(typeof t.measuredAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.measuredAt), `measuredAt is a YYYY-MM-DD date (got ${JSON.stringify(t.measuredAt)})`);
   ok(typeof t.probe === 'string' && t.probe.length > 0, 'the table names its probe');
   ok(Number.isFinite(t.headroom) && t.headroom >= 1 && t.headroom <= 1.5, `headroom is 1..1.5 (got ${t.headroom})`);
+  if (t.textureUnit !== undefined) ok(t.textureUnit === 'gpu', `textureUnit is "gpu" (a KTX2 map at its real size; got ${JSON.stringify(t.textureUnit)})`);
   const keys = Object.keys(t.modes ?? {});
   ok(keys.length > 0, 'at least one mode was measured');
   for (const k of keys) {
@@ -105,6 +114,12 @@ if (isMain) {
     console.log(`    ${k.padEnd(18)} ${METRICS.map((m) => `${m.replace(/[a-z]+/g, (x) => x.slice(0, 1))} ${r.measured[m]}/${r.budget[m]}`).join('  ')}`);
   }
   const r = checkTable(t);
+  // lane/phone-ktx2 (owner card v32): the shipped table counts textures in the GPU's unit, and its probe writes that count
+  r.checks++; if (t.textureUnit !== 'gpu') r.fail.push(`the shipped table names its texture unit "gpu" (got ${JSON.stringify(t.textureUnit)})`);
+  try {
+    const probe = readFileSync(resolve(process.cwd(), t.probe), 'utf8');
+    r.checks++; if (!/textureMb: Math\.round\(Number\(r\.texGpuMb/.test(probe)) r.fail.push(`${t.probe} writes textureMb from the GPU count (texGpuMb)`);
+  } catch { r.checks++; r.fail.push(`the table's probe ${t.probe} is readable`); }
   // the registry's modes without a row: printed, not failed (read the keys from the source, not by importing Babylon)
   try {
     const src = readFileSync(resolve(process.cwd(), 'lib/babylon/modes/registry.ts'), 'utf8');
