@@ -48,7 +48,7 @@ export function SideBySideJoin({ hud, phase, modeLabel, onStart }: { hud: Hud; p
             {p2 ? 'TIP OFF' : 'PLAY ALONE'}
           </button>
         ) : null}
-        <p className="text-[12px] text-white/45">P2 plays the rival{modeLabel === '3V3' ? ' who guards P1, with two AI team-mates' : ''}. Friendly games: nothing is posted or paid.</p>
+        <p className="text-[12px] text-fel-dim">P2 plays the rival{modeLabel === '3V3' ? ' who guards P1, with two AI team-mates' : ''}. Friendly games: nothing is posted or paid.</p>
       </div>
     </div>
   );
@@ -58,7 +58,7 @@ export function SideBySideJoin({ hud, phase, modeLabel, onStart }: { hud: Hud; p
 export function SideBySideSeats({ hud }: { hud: Hud }) {
   if (!sbsHeadToHead(hud)) return null;
   return (
-    <div data-sbs-seats className="pointer-events-none absolute left-1/2 top-14 z-30 flex -translate-x-1/2 gap-2 text-[11px] font-black tracking-[0.2em]">
+    <div data-sbs-seats className="pointer-events-none absolute left-1/2 top-14 z-30 flex -translate-x-1/2 gap-2 text-[12px] font-black tracking-[0.2em]">
       <span className="rounded-full px-2.5 py-1 text-black" style={{ background: SBS_COLORS[0] }}>P1 · {str(hud.sbsP1)}</span>
       <span className="rounded-full px-2.5 py-1 text-black" style={{ background: SBS_COLORS[1] }}>P2 · {str(hud.sbsP2)}</span>
     </div>
@@ -92,13 +92,13 @@ export function SideBySideEnd({ result, onRematch }: { result: SbsResult | null;
         <p className="text-[12px] font-black tracking-[0.35em] text-white/50">SIDE BY SIDE · FINAL</p>
         <h2 className="text-4xl font-black" style={{ color: result.p1Won ? SBS_COLORS[0] : SBS_COLORS[1] }}>{result.p1Won ? 'P1 WINS' : 'P2 WINS'}</h2>
         <p className="text-3xl font-black tabular-nums">
-          <span style={{ color: SBS_COLORS[0] }}>{result.p1}</span><span className="px-3 text-white/40">–</span><span style={{ color: SBS_COLORS[1] }}>{result.p2}</span>
+          <span style={{ color: SBS_COLORS[0] }}>{result.p1}</span><span className="px-3 text-fel-quiet">–</span><span style={{ color: SBS_COLORS[1] }}>{result.p2}</span>
         </p>
         <div className="flex justify-center gap-2">
           <button type="button" data-sbs-rematch onClick={onRematch} className="rounded-full bg-[var(--fel-gold,#facc15)] px-5 py-2 text-sm font-black text-black">REMATCH</button>
           <button type="button" onClick={solo} className="rounded-full border border-white/30 px-5 py-2 text-sm font-black">ONE PLAYER</button>
         </div>
-        <p className="text-[12px] text-white/45">Same seats for the rematch: press A on a controller, or tap REMATCH. A friendly game: nothing posted.</p>
+        <p className="text-[12px] text-fel-dim">Same seats for the rematch: press A on a controller, or tap REMATCH. A friendly game: nothing posted.</p>
       </div>
     </div>
   );

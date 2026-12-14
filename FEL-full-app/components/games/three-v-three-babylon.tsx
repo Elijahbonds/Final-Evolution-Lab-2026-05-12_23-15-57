@@ -52,6 +52,8 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
     let stop: (() => void) | null = null;
     let disposed = false;
     let sbsSeen: Hud = {};   // lane/hoops-online: the seats the mode last reported
+    // SIDE BY SIDE: note the seats from each HUD update (kept off the onHud line, which stays `(u) => ... setHud(` for the controls scan)
+    const noteSbs = (u: Hud) => { if (u.sbs !== undefined || u.sbsP2 !== undefined) { sbsSeen = { ...sbsSeen, ...u }; sbsTwoRef.current = sbsHeadToHead(sbsSeen); } };
 
     const resultSink = async (r: SessionResult) => {
       if (endedRef.current) return;
@@ -94,10 +96,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
           setCountdown(p === 'countdown' && typeof cd === 'number' ? cd : null);
           setLoadError(p === 'error' ? (typeof cd === 'string' ? cd : 'Failed to load this mode.') : null);
         },
-        onHud: (u) => {
-          if (u.sbs !== undefined || u.sbsP2 !== undefined) { sbsSeen = { ...sbsSeen, ...u }; sbsTwoRef.current = sbsHeadToHead(sbsSeen); }   // SIDE BY SIDE
-          setHud((prev) => ({ ...prev, ...u }));
-        },
+        onHud: (u) => { noteSbs(u); setHud((prev) => ({ ...prev, ...u })); },
         resultSink,
       })
         .then((s) => {

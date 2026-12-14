@@ -20,7 +20,7 @@ const MODE_LABEL: Record<CupMode, string> = { onevone: '1V1', threevthree: '3V3'
 function Pick<T extends string | number>({ label, value, options, onPick, name }: { label: string; value: T; options: readonly T[]; onPick: (v: T) => void; name: (v: T) => string }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] font-black tracking-[0.3em] text-white/50">{label}</p>
+      <p className="text-[12px] font-black tracking-[0.3em] text-white/50">{label}</p>
       <div className="flex gap-2">
         {options.map((o) => (
           <button key={String(o)} type="button" onClick={() => onPick(o)} aria-pressed={o === value}
@@ -56,7 +56,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
     <main data-last-form className="min-h-screen bg-[#05060a] px-4 pb-24 pt-6 text-white" style={{ fontFamily: 'var(--fel-font-display, ui-monospace)' }}>
       <div className="mx-auto max-w-4xl space-y-5">
         <header className="space-y-1">
-          <p className="text-[11px] font-black tracking-[0.35em] text-white/45">HOOPS · TOURNAMENT</p>
+          <p className="text-[12px] font-black tracking-[0.35em] text-fel-dim">HOOPS · TOURNAMENT</p>
           <h1 className="text-3xl font-black tracking-wide">LAST FORM STANDING</h1>
           <p className="text-sm text-white/65">Single elimination. Win and you evolve to the next round; lose and you are out. Bots fill every empty spot.</p>
         </header>
@@ -68,7 +68,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
             <Pick label="BOTS START AT" value={tier} options={TIERS} onPick={setTier} name={(t) => t.toUpperCase()} />
             <p className="text-[12px] text-white/50">{size === 8 ? 'Three games to the title: FIRST FORM, EVOLVED, FINAL FORM.' : 'Two games to the title: EVOLVED, then FINAL FORM.'} The top seeds play a level above where the bots start.</p>
             <button type="button" data-last-form-start onClick={start} className="rounded-full px-6 py-2 text-sm font-black text-black" style={{ background: GOLD }}>DRAW THE BRACKET</button>
-            <p className="text-[12px] text-white/45">With friends: start a party, then pick Last Form Standing under Start together (friends only).</p>
+            <p className="text-[12px] text-fel-dim">With friends: start a party, then pick Last Form Standing under Start together (friends only).</p>
           </section>
         ) : (
           <section className="space-y-4">
@@ -81,7 +81,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
               <div data-last-form-champion className="flex items-center gap-3 rounded-2xl border p-4" style={{ borderColor: GOLD, background: `${GOLD}18` }}>
                 <Trophy className="h-8 w-8" style={{ color: GOLD }} />
                 <div>
-                  <p className="text-[11px] font-black tracking-[0.3em] text-white/60">LAST FORM STANDING</p>
+                  <p className="text-[12px] font-black tracking-[0.3em] text-white/60">LAST FORM STANDING</p>
                   <p className="text-xl font-black" style={{ color: champ.human ? CYAN : 'white' }}>{champ.human ? `${champ.name} — YOU TOOK IT ALL` : champ.name}</p>
                 </div>
               </div>
@@ -98,7 +98,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
               <Link href="/play" className="rounded-full border border-white/25 px-5 py-2 text-sm font-black text-white/80">ALL GAMES</Link>
             </div>
             {!champ && !out && nextHumanMatch(cup) !== null ? (
-              <p className="text-[12px] text-white/45">Your next game is gold. {cup.matches.some((m) => !m.winner && !isHumanMatch(cup, m) && m.a && m.b) ? '' : 'The other games settle while you play.'}</p>
+              <p className="text-[12px] text-fel-dim">Your next game is gold. {cup.matches.some((m) => !m.winner && !isHumanMatch(cup, m) && m.a && m.b) ? '' : 'The other games settle while you play.'}</p>
             ) : null}
           </section>
         )}
