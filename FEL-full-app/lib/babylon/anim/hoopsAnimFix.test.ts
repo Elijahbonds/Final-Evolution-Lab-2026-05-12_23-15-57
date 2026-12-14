@@ -2,7 +2,7 @@
 // however fast, is never touched.
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@babylonjs/core';
-import { guardBone, guardStep, qAngleDeg, qExp, qLog, GUARD_HZ } from './hoopsAnimFix';
+import { guardBone, guardStep, qAngleDeg, qExp, qLog, GUARD_HZ, GUARD_MAX_OFF_DEG, GUARD_PEAK_DEG_S } from './hoopsAnimFix';
 
 const DT = 1 / 60;
 const rotY = (deg: number): Quaternion => Quaternion.RotationAxis(new Vector3(0, 1, 0), (deg * Math.PI) / 180);
@@ -33,12 +33,14 @@ describe('hoopsAnimFix: the pop guard step', () => {
     }
   });
 
-  it('a bone at its own pace (a slow drift, a steady 900 deg/s swing) is drawn as the layers want; a swing out of a stand is let go the next frame', () => {
+  it('a bone at its own pace (a slow drift, a steady 900 deg/s swing) is drawn as the layers want; a swing out of a stand is let go after the hold and caught up smoothly', () => {
     const slow = Array.from({ length: 40 }, (_, i) => rotX(i * 0.5));
     const d0 = run(slow); for (let i = 0; i < slow.length; i++) expect(qAngleDeg(d0[i], slow[i])).toBeLessThan(1e-3);
-    const fast = Array.from({ length: 40 }, (_, i) => rotY(i < 10 ? 0 : (i - 9) * 15));   // still, then 900 deg/s at once
+    const fast = Array.from({ length: 100 }, (_, i) => rotY(i < 10 ? 0 : (i - 9) * 15));   // still, then 900 deg/s at once
     const d1 = run(fast);
-    for (let i = 12; i < fast.length; i++) expect(qAngleDeg(d1[i], fast[i]), `frame ${i}`).toBeLessThan(1e-3);
+    // (the first GUARD_HOLD_FRAMES frames read as a jump and are absorbed; the gap then closes on the spring, never at once)
+    for (const p of paces(d1)) expect(p).toBeLessThan(900 + GUARD_PEAK_DEG_S + 50);
+    for (let i = 70; i < fast.length; i++) expect(qAngleDeg(d1[i], fast[i]), `frame ${i}`).toBeLessThan(0.01);
     expect(meterPops(fast)).toEqual([]); expect(meterPops(d1)).toEqual([]);   // (neither is a pop to the meter)
   });
 
@@ -54,14 +56,28 @@ describe('hoopsAnimFix: the pop guard step', () => {
   });
 
   it('a jump there and straight back (a one-frame knee flip) is hardly drawn at all', () => {
-    const seq = Array.from({ length: 40 }, (_, i) => (i === 15 ? rotX(70) : rotX(0)));
+    const seq = Array.from({ length: 40 }, (_, i) => (i === 15 ? rotX(40) : rotX(0)));
     const d = run(seq);
     let worst = 0; for (const q of d) worst = Math.max(worst, qAngleDeg(q, rotX(0)));
     expect(worst).toBeLessThan(5);
   });
 
-  it('a 120 deg jump is eased too (the pace stays under the floor)', () => {
+  it('a 120 deg jump is a real change: only GUARD_MAX_OFF_DEG of it is eased, the rest drawn at once (the arm never trails far off the pose)', () => {
     const seq = Array.from({ length: 80 }, (_, i) => (i < 10 ? rotX(0) : rotX(120)));
-    for (const p of paces(run(seq))) expect(p).toBeLessThan(600);
+    const d = run(seq);
+    expect(qAngleDeg(d[10], seq[10])).toBeLessThan(GUARD_MAX_OFF_DEG + 0.5);   // never further off than the cap
+    expect(qAngleDeg(d[9], d[10])).toBeGreaterThan(120 - GUARD_MAX_OFF_DEG - 1);
+    for (const p of paces(d).slice(10)) expect(p).toBeLessThan(600);   // and the eased part under the floor
+  });
+
+  it('a jump spread over two or three frames (a fast blend, a pole flip in steps) is eased whole: the guard does not drop it half way', () => {
+    for (const k of [2, 3]) {
+      const seq = Array.from({ length: 140 }, (_, i) => rotX(i < 10 ? 0 : 14 * Math.min(k, i - 9)));   // k frames of 840 deg/s (under the cap whole)
+      const d = run(seq);
+      expect(meterPops(seq).length, `burst ${k}`).toBeGreaterThan(0);
+      for (const p of paces(d)) expect(p, `burst ${k}`).toBeLessThan(600);
+      expect(meterPops(d), `burst ${k}`).toEqual([]);
+      expect(qAngleDeg(d[139], seq[139])).toBeLessThan(0.1);
+    }
   });
 });

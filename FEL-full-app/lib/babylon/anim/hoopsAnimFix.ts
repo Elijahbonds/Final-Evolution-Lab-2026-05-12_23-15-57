@@ -13,7 +13,14 @@
 // THE FIX: INERTIALIZATION, on every bone, after every layer. One frame's jump in a bone's rotation (a pace ≥ GUARD_FLOOR_DEG_S and ≥
 // GUARD_K × its own recent pace — the meter's test, run causally on what the layers handed the draw) is not drawn: the bone carries on
 // where it was going (its last frame's turn, capped), and the gap from there to the pose the layers want is an OFFSET that closes on a
-// critically damped spring (GUARD_HZ: a 60° gap closes in ~0.1 s at half, ~0.3 s whole, at no more than ~400 °/s, from a standing start).
+// critically damped spring (GUARD_HZ, drawn at no more than GUARD_PEAK_DEG_S; a gap over GUARD_MAX_OFF_DEG is eased by that much only).
+// A run of fast frames is absorbed for up to GUARD_HOLD_FRAMES (the meter calls a short burst a pop), then let go onto its spring.
+//
+// MEASURED (2026-12-14, scripts/probes/hoops-anim/replay.mts on a rig dump of 1 min of 1v1 bot play): pops 244 → 100/min (me) and
+// 98 → 33/min (foe); the drawn bone sits off the game's pose by p90 3.8°, p99 42° (6% of bone-frames > 10°). The ≤ 2/min target is not
+// reachable by a causal last pass: the rest are in the clips and the blends themselves (their seams, a 720 °/s snap easing that runs
+// into a stop), and easing them harder leaves the arms far off the pose (uncapped: 60/min but p99 79° off). It SHIPS OFF for the
+// owner's eye.
 // Whatever made the jump — a seam, a blend, an IK switch, a look — the drawn bone moves smoothly, and lands exactly on the pose the layers
 // want (the offset is relative: the clip keeps playing under it). A bone moving fast at its own pace (a dribble, a swing, a release) is
 // never touched: only a frame far off its own neighbours.
@@ -31,23 +38,36 @@ import { animDt } from './motionLayers';
 import { feel } from '../../feel-panel/feel';   // feel-panel knobs anim.popGuard* (lib/feel-panel/knobs.ts, group "Anim · hoops")
 
 // ── the knobs ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** 1 = the pop guard runs on every hoops body's drawn pose; 0 = the drawn pose as before. Knob `anim.popGuard`. (new; measured on the rig) */
-export const POP_GUARD = 1;
+/** 1 = the pop guard runs on every hoops body's drawn pose; 0 = the drawn pose as before. Knob `anim.popGuard`. SHIPS OFF (0): measured on
+ *  the rig it cuts the pops by about half, but the drawn pose then sits off the game's pose (p99 ~40° a bone), which the owner's eye
+ *  has to judge (docs/FEEL-PANEL.md "hoops-anim"). */
+export const POP_GUARD = 0;
 /** How fast a guarded gap closes: the critically damped spring's rate (1/s). Higher = a snappier catch-up, a faster drawn turn. Knob
- *  `anim.popGuardHz`. (new: 18 — a 60° gap is drawn at ≤ 60·18/e ≈ 400 °/s, under the meter's 600 floor) */
-export const GUARD_HZ = 18;
+ *  `anim.popGuardHz`. (new: 24, picked on the rig replay — scripts/probes/hoops-anim/replay.mts) */
+export const GUARD_HZ = 24;
 /** A bone turning at least this fast in one frame (deg/s)… (the meter's floor is 600; the guard starts lower so an eased jump stays under it) */
 export const GUARD_FLOOR_DEG_S = 420;
 /** …and this many times its recent pace (the median of its last GUARD_WINDOW frames, floored at GUARD_MIN_PACE_DEG_S) is a jump. */
 export const GUARD_K = 3;
 export const GUARD_WINDOW = 6;
 export const GUARD_MIN_PACE_DEG_S = 60;
-/** A jump followed by a frame at least this share of its pace (and over the floor) is a fast move starting: released. */
+/** A jump followed by a frame at least this share of its pace (and over the floor) is the same jump going on: absorbed too… */
 export const GUARD_SUSTAIN = 0.5;
+/** …for up to this many frames in a row (the meter calls a burst of 1–3 fast frames among slow ones a pop). Longer is a fast move
+ *  starting (a release, a swing out of a stand): let go — the offset already taken closes on its spring, never at once (measured on the
+ *  rig, 2026-12-14: dropping it at once drew the rest of the jump in one frame, and the guard cut nothing). */
+export const GUARD_HOLD_FRAMES = 6;
+
 /** The bone carries on through a jump at its last frame's turn, capped here (deg a frame). */
 export const GUARD_CARRY_MAX_DEG = 8;
 /** …but never drawn faster than this (deg/s): a big gap closes at a lower rate (the spring's peak pace is gap × rate / e). */
-export const GUARD_PEAK_DEG_S = 400;
+export const GUARD_PEAK_DEG_S = 550;
+/** A gap bigger than this (deg) is only eased by this much: the rest is drawn at once. A pose that far off is a real change (a cut, a
+ *  catch), and easing it whole leaves the drawn arm far from the game's for half a second (measured: uncapped, p99 79° off). */
+export const GUARD_MAX_OFF_DEG = 45;
+/** The probe's seam (scripts/probes/hoops-anim/replay.mts sweeps these offline); the game never writes it. */
+export const guardTune = { floor: 0, k: 0, hold: 0, sustain: 0, maxOff: 0, peak: 0 };
+Object.assign(guardTune, { floor: GUARD_FLOOR_DEG_S, k: GUARD_K, hold: GUARD_HOLD_FRAMES, sustain: GUARD_SUSTAIN, maxOff: GUARD_MAX_OFF_DEG, peak: GUARD_PEAK_DEG_S });
 /** A body whose root moved this far in a frame was placed: its guard starts fresh. */
 export const TELEPORT_M = 0.5;
 /** A gap this small (deg) with a spring this slow (deg/s) is closed: the bone is drawn as the layers want. */
@@ -83,10 +103,12 @@ export interface GuardBone {
   pace: number[];
   /** the pace of the jump caught last frame (0: none) */
   lastJump: number;
+  /** frames of the jump run in hand (0: none) */
+  run: number;
   jumps: number; released: number;
 }
-export const guardBone = (): GuardBone => ({ inQ: null, outQ: new Quaternion(), out2Q: new Quaternion(), has2: false, off: new Vector3(), offV: new Vector3(), rate: GUARD_HZ, pace: [], lastJump: 0, jumps: 0, released: 0 });
-export function guardReset(g: GuardBone): void { g.inQ = null; g.has2 = false; g.off.set(0, 0, 0); g.offV.set(0, 0, 0); g.pace.length = 0; g.lastJump = 0; }
+export const guardBone = (): GuardBone => ({ inQ: null, outQ: new Quaternion(), out2Q: new Quaternion(), has2: false, off: new Vector3(), offV: new Vector3(), rate: GUARD_HZ, pace: [], lastJump: 0, run: 0, jumps: 0, released: 0 });
+export function guardReset(g: GuardBone): void { g.inQ = null; g.has2 = false; g.off.set(0, 0, 0); g.offV.set(0, 0, 0); g.pace.length = 0; g.lastJump = 0; g.run = 0; }
 
 const _srt: number[] = [];
 const median = (a: readonly number[]): number => {
@@ -111,10 +133,18 @@ export function guardStep(g: GuardBone, want: Quaternion, dt: number, hz: number
   const now = qAngleDeg(g.inQ, want) / dt;
   // a jump that KEEPS GOING the next frame was not a jump but a fast move starting (a release, a swing out of a stand): let it go at once
   // (the meter reads it the same way: a bone fast among fast neighbours is not a pop)
-  const sustained = g.lastJump > 0 && now >= Math.max(GUARD_FLOOR_DEG_S, GUARD_SUSTAIN * g.lastJump);
-  if (sustained) { g.off.set(0, 0, 0); g.offV.set(0, 0, 0); g.released++; }
-  const jump = !sustained && now >= GUARD_FLOOR_DEG_S && now >= GUARD_K * Math.max(GUARD_MIN_PACE_DEG_S, median(g.pace), g.pace.length ? g.pace[g.pace.length - 1] : 0);   // (and a step up from last frame: a move already fast is not jumping)
-  g.lastJump = jump ? now : 0;
+  const T = guardTune;
+  const going = g.run > 0 && now >= Math.max(T.floor, T.sustain * g.lastJump);
+  let jump: boolean;
+  if (going) {
+    jump = g.run < T.hold;   // the jump goes on: absorbed, up to the hold
+    if (jump) g.run++; else { g.released++; }   // a fast move after all: the bone follows it, the offset taken closes on its spring
+  } else {
+    jump = now >= T.floor && now >= T.k * Math.max(GUARD_MIN_PACE_DEG_S, median(g.pace));   // (a fast move starting reads as a jump too, and is let go after the hold)
+    g.run = jump ? 1 : 0;
+    if (jump) g.lastJump = now;
+  }
+  if (!jump && !going) g.lastJump = 0;
   g.pace.push(now); if (g.pace.length > GUARD_WINDOW) g.pace.shift();
   g.inQ.copyFrom(want);
   if (jump) {
@@ -125,7 +155,8 @@ export function guardStep(g: GuardBone, want: Quaternion, dt: number, hz: number
       _d.multiplyToRef(g.outQ, _p);
     } else _p.copyFrom(g.outQ);
     Quaternion.InverseToRef(want, _i); _p.multiplyToRef(_i, _e); qLog(_e, g.off); g.offV.set(0, 0, 0);
-    g.rate = Math.min(hz, (GUARD_PEAK_DEG_S * Math.E) / Math.max(1e-6, g.off.length() * R2D));
+    { const a = g.off.length() * R2D; if (a > T.maxOff) g.off.scaleInPlace(T.maxOff / a); }
+    g.rate = Math.min(hz, (T.peak * Math.E) / Math.max(1e-6, g.off.length() * R2D));
     g.jumps++;
   }
   // 3) draw = exp(off) ⊗ want

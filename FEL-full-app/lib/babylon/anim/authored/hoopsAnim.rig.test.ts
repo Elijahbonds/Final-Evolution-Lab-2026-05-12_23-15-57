@@ -1,8 +1,8 @@
 // lane/hoops-anim — the guide hand on the ball (owner card v32 p-layup2) and the stepping slide (HOOPS-GAP-PLAN §6b #1–#4), proved on the
 // REAL hero rig (NullEngine): each clip built against the shipped skeleton, scrubbed, and measured where the bones actually are.
 // GATE 0 (docs/AGENT-OPERATING-RULES.md): fel-hero.glb passes gateContainerRig — the 22-bone unprefixed FEL spec — before anything is read.
-import { readFileSync } from 'node:fs';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { FreeCamera, LoadAssetContainerAsync, NullEngine, Quaternion, Scene, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Skeleton, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
@@ -53,6 +53,10 @@ const FINISHES: [string, number, (s: Scene, k: Skeleton, side: 'left' | 'right')
   ['close hook layup', 0.22, buildMikan], ['up and under', 0.46, buildUpAndUnder], ['scoop', 0.32, buildScoopLayup], ['spin', 0.34, buildSpinLayup], ['double clutch', 0.5, buildHangLayup],
 ];
 
+// HOOPS_ANIM_TABLE=<file>: the measured numbers as JSON (the lane's before → after table)
+const TABLE: Record<string, unknown> = {};
+afterAll(() => { const f = process.env.HOOPS_ANIM_TABLE; if (f) writeFileSync(f, JSON.stringify(TABLE, null, 1)); });
+
 describe('p-layup2: the guide hand on the ball through the gather and the release', () => {
   it('ships on (owner card v32)', () => { expect(LAYUP_GUIDE_ON).toBe(1); });
   for (const [name, rel, fn] of FINISHES) {
@@ -60,13 +64,14 @@ describe('p-layup2: the guide hand on the ball through the gather and the releas
       for (const side of ['right', 'left'] as const) {
         const ballSide = side === 'right' ? 'Right' : 'Left';
         const before = build(0, (s, k) => fn(s, k, side)), after = build(1, (s, k) => fn(s, k, side));
-        let worstBefore = 0;
+        let worstBefore = 0; const row: number[][] = [];
         for (const t of [0.02, rel / 2, rel]) {
-          at(before, t); worstBefore = Math.max(worstBefore, guideGap(ballSide));
-          at(after, t); const g = guideGap(ballSide);
+          at(before, t); const gb = guideGap(ballSide); worstBefore = Math.max(worstBefore, gb);
+          at(after, t); const g = guideGap(ballSide); row.push([+(gb * 100).toFixed(1), +(g * 100).toFixed(1)]);
           expect(g, `${name} ${side} t=${t}`).toBeLessThan(0.07);
           expect(g, `${name} ${side} t=${t} (not through the ball)`).toBeGreaterThan(-0.06);
         }
+        TABLE[`${name} ${side} (cm before→after at gather / mid / release)`] = row;
         expect(worstBefore, `${name} ${side}: the old keys held the guide hand off the ball`).toBeGreaterThan(0.1);
         before.dispose(); after.dispose();
       }
@@ -102,6 +107,7 @@ describe('the stepping slide: a planted foot stays put at the stride speed', () 
           prev = f;
         }
         for (let k = 0; k < 2; k++) lifts[k] = Math.max(...ys[k]) - Math.min(...ys[k]);
+        TABLE[`slide ${hard ? 'hard' : 'stance'} ${dir} at ${mps} m/s: worst lower-foot cm/frame`] = +(worst * 100).toFixed(2);
         expect(worst, 'the planted foot slides').toBeLessThan(0.012);
         expect(lifts[0]).toBeGreaterThan(0.03); expect(lifts[1]).toBeGreaterThan(0.03);
         g.dispose();

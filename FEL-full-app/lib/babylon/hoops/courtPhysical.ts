@@ -125,12 +125,12 @@ export function netVertexPicks(world: Float32Array, rim: { x: number; y: number;
   return out;
 }
 
-export interface MovingNetHandle { dispose(): void; readonly debug: { meshes: string[]; verts: number; moving: boolean; uploads: number } }
+export interface MovingNetHandle { dispose(): void; readonly debug: { meshes: string[]; verts: number; span: number; moving: boolean; uploads: number } }
 
 /** Mount the moving net on the court's net under `rim`. `ball` is read every frame. Returns a handle (inert when nothing was found or the
  *  knob is off on this device). */
 export function mountMovingNet(scene: Scene, rim: Vector3, ball: () => AbstractMesh | null, phone: boolean): MovingNetHandle {
-  const debug = { meshes: [] as string[], verts: 0, moving: false, uploads: 0 };
+  const debug = { meshes: [] as string[], verts: 0, span: 0, moving: false, uploads: 0 };
   const inert: MovingNetHandle = { dispose() {}, debug };
   if (!movingNetOn(phone)) return inert;
   const work: Float32Array[] = [];
@@ -153,11 +153,11 @@ export function mountMovingNet(scene: Scene, rim: Vector3, ball: () => AbstractM
       if (mesh.geometry && mesh.geometry.meshes.length > 1) mesh.makeGeometryUnique();
       mesh.setVerticesData(VertexBuffer.PositionKind, Float32Array.from(local), true);
       // the span of the buffer the net's vertices sit in: only it is uploaded (a whole hoop in one mesh is not re-sent for its net)
-      let lo = Infinity, hi = -1; for (const pk of picks) { if (pk.idx < lo) lo = pk.idx; if (pk.idx > hi) hi = pk.idx; }
-      const range = { from: lo, count: hi - lo + 1 };
-      targets.push({ mesh, base: Float32Array.from(local.subarray(lo * 3, (hi + 1) * 3)), picks: picks.map((pk) => ({ ...pk, idx: pk.idx - lo })), inv: W.clone().invert(), range });
+      let first = Infinity, last = -1; for (const pk of picks) { if (pk.idx < first) first = pk.idx; if (pk.idx > last) last = pk.idx; }
+      const range = { from: first, count: last - first + 1 };
+      targets.push({ mesh, base: Float32Array.from(local.subarray(first * 3, (last + 1) * 3)), picks: picks.map((pk) => ({ ...pk, idx: pk.idx - first })), inv: W.clone().invert(), range });
       work.push(new Float32Array(range.count * 3));
-      debug.meshes.push(m.name); debug.verts += picks.length;
+      debug.meshes.push(m.name); debug.verts += picks.length; debug.span += range.count;
     }
   };
   /** The net's span of the position buffer, straight to the GPU (bufferSubData) — or the whole buffer where a span cannot be sent. */

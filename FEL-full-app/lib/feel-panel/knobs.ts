@@ -3709,14 +3709,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'While a body holds the ball and a layup-family finish plays, the free hand goes on the side of the ball (between the far side from the holding hand and its own shoulder) from up to this far, by the arm IK, moving at most 6 cm a frame. The captured layup gathers held it 52 to 86 cm off. 0 = the hand pass as before (it reaches only the 26 cm of the polish).',
   },
   {
-    id: 'anim.popGuard', label: 'Bone pops: drawn as they come (0) / one frame jumps eased out after every layer (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    id: 'anim.popGuard', label: 'Bone pops: drawn as they come (0) / one frame jumps eased out after every layer (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
     source: 'lib/babylon/anim/hoopsAnimFix.ts POP_GUARD',
-    hint: 'The last pass on every hoops body as drawn. A bone that jumps in one frame (a clip seam, a blend, the foot lock or hand switching, the head look) carries on where it was going and catches the pose on a smooth spring instead; a bone moving fast at its own pace is never touched. Drawn only: the game reads the pose as before. 0 = the drawn pose as before.',
+    hint: 'The last pass on every hoops body as drawn. A bone that jumps in one frame (a clip seam, a blend, the foot lock or hand switching, the head look) carries on where it was going and catches the pose on a smooth spring instead; a bone moving fast at its own pace is let go after a few frames. Drawn only: the game reads the pose as before. 0 = the drawn pose as before (the default). Measured on the rig: about half the pops gone (1v1: 244 to 100 a minute for the hero, 98 to 33 for the defender), but the drawn arm can sit up to 45 degrees off the game pose for a moment. Ships off for the owner to judge by eye.',
   },
   {
-    id: 'anim.popGuardHz', label: 'Bone pops: how fast an eased jump catches up (per second)', def: 18, min: 6, max: 40, step: 1, unit: '/s', group: 'Anim · hoops',
+    id: 'anim.popGuardHz', label: 'Bone pops: how fast an eased jump catches up (per second)', def: 24, min: 6, max: 40, step: 1, unit: '/s', group: 'Anim · hoops',
     source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
-    hint: 'The rate of the spring that closes an eased jump. 18: a 60 degree jump is half closed in about a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
+    hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
   },
 ];
 
