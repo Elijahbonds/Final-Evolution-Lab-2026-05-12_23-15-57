@@ -55,6 +55,12 @@ export const evoSec = (): number => Math.max(5, feel('hoops.evoSec', EVO_SEC));
 export const evoChargeK = (): number => Math.max(0, feel('hoops.evoChargeK', EVO_CHARGE_K));
 export const evoFormK = (): number => Math.max(0, feel('hoops.evoFormK', EVO_FORM_K));
 export const evoPowerK = (): number => Math.max(0, feel('hoops.evoPowerK', EVO_POWER_K));
+/** × the charge of a team that is RALLY_DOWN or more points behind (1 = no rally, the meter as it is). It shows: the chip says RALLY while
+ *  it applies, so it is never a hidden rubber band. Knob `hoops.evoRallyK`. */
+export const EVO_RALLY_K = 1;
+/** How far behind a team must be for the rally charge. */
+export const RALLY_DOWN = 6;
+export const evoRallyK = (): number => Math.max(1, feel('hoops.evoRallyK', EVO_RALLY_K));
 
 /** The page's query keys whose run is settled on a score others compare (a stake, an async or link challenge, the ladder, ranked): those
  *  play the game as it shipped — no forms, no evolutions, no rule cards. Live online play (`net`, `party`) keeps them (the running page is
@@ -267,11 +273,17 @@ export class EvoSquad {
   readonly slots: EvoSlot[];
   /** × every charge this game (a rule card's). */
   chargeK = 1;
+  /** How many points each team is behind (the page sets it from the score: `setScore`); a team RALLY_DOWN behind charges × evoRallyK. */
+  private behind: [number, number] = [0, 0];
   /** Events since the last `drain()` (the HUD's banners, the probes' counts). */
   private events: EvoEvent[] = [];
   constructor(members: readonly EvoMember[], opts: { startFull?: boolean } = {}) {
     this.slots = members.map((m) => ({ ...m, meter: opts.startFull ? METER_FULL : 0, left: 0, fired: 0, heldFullSec: 0, secOn: 0 }));
   }
+  /** The score as it stands, [team 0, team 1] (the rally charge reads it). */
+  setScore(score: readonly [number, number]): void { this.behind = [Math.max(0, score[1] - score[0]), Math.max(0, score[0] - score[1])]; }
+  /** Team `team` charges at the rally rate now (the chip says RALLY). */
+  rallying(team: 0 | 1): boolean { return evoRallyK() > 1 && this.behind[team] >= RALLY_DOWN; }
   slot(id: string): EvoSlot | undefined { return this.slots.find((s) => s.id === id); }
   powerOf(id: string): PowerId | null { const s = this.slot(id); return s ? ARCHETYPES[s.arch].power : null; }
   active(id: string): boolean { return (this.slot(id)?.left ?? 0) > 0; }
@@ -287,7 +299,7 @@ export class EvoSquad {
   charge(id: string, kind: ChargeKind, streakK = 1): string[] {
     const who = this.slot(id);
     if (!who) return [];
-    const base = CHARGE[kind] * evoChargeK() * this.chargeK * Math.max(0, streakK);
+    const base = CHARGE[kind] * evoChargeK() * this.chargeK * Math.max(0, streakK) * (this.rallying(who.team) ? evoRallyK() : 1);
     const now: string[] = [];
     for (const s of this.slots) {
       if (s.team !== who.team || s.left > 0) continue;

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { EvoCourt, formedRun } from './evoCourt';
 import { METER_FULL, POWERS, APEX_GREEN } from './evolutions';
-import { RULE_CARDS } from './ruleCards';
+import { RULE_CARDS, seedOf } from './ruleCards';
+import { makeCup, type Cup } from '../../hoops/lastForm';
 import { TODAY_RUN, type RatedRun } from './ratedPlay';
 import { hudForSide } from '../../net/perspective';
 import { LocalInputSource } from '../core/PlayerSlot';
@@ -147,5 +148,33 @@ describe('the bracket hook', () => {
     const cards = [0, 1, 2, 3, 4, 5].map((round) => court({ cardsPicked: true, seed: 41, round }).card!.id);
     expect(new Set(cards).size).toBeGreaterThan(1);
     expect(court({ cardsPicked: true, seed: 41, search: '?round=3' }).card!.id).toBe(cards[3]);
+  });
+});
+
+describe('the real bracket (Last Form Standing): a cup game deals its round\'s card', () => {
+  afterEach(() => { delete (globalThis as { window?: unknown }).window; });
+  const stored = (cup: Cup) => { (globalThis as { window?: unknown }).window = { sessionStorage: { getItem: () => JSON.stringify(cup), setItem: () => {}, removeItem: () => {} } }; };
+  it('?cup=&m= reads the stored cup: its seed, the match\'s round; the same game deals the same card on every replay', () => {
+    const cup = makeCup({ id: 'lfEvo', mode: 'threevthree', size: 4, humans: [{ name: 'Eli' }], tier: 'pro', seed: 3 });
+    const final = cup.matches.findIndex((m) => m.round === 1);
+    cup.matches[final] = { ...cup.matches[final], a: 't1', b: 't2' };   // both semis played: the final is open
+    stored(cup);
+    const semi = court({ cardsPicked: true, seed: undefined, search: '?cup=lfEvo&m=0' });
+    const fin = court({ cardsPicked: true, seed: undefined, search: `?cup=lfEvo&m=${final}` });
+    expect(semi.seed).toBe(seedOf('cup:lfEvo'));
+    expect([semi.round, fin.round]).toEqual([0, 1]);
+    expect(semi.card!.id).toBe(court({ cardsPicked: true, seed: seedOf('cup:lfEvo'), round: 0 }).card!.id);
+    expect(fin.card!.id).toBe(court({ cardsPicked: true, seed: seedOf('cup:lfEvo'), round: 1 }).card!.id);
+    expect(court({ cardsPicked: true, seed: undefined, search: `?cup=lfEvo&m=${final}` }).card!.id).toBe(fin.card!.id);
+  });
+  it('another cup\'s link, an online cup or no storage: a single game\'s seed, round 0', () => {
+    const cup = makeCup({ id: 'lfEvo', mode: 'threevthree', size: 4, humans: [{ name: 'Eli' }], tier: 'pro', seed: 3 });
+    stored(cup);
+    expect(court({ seed: undefined, search: '?cup=other&m=0&seed=9' }).round).toBe(0);
+    expect(court({ seed: undefined, search: '?cup=other&m=0&seed=9' }).seed).toBe(court({ seed: undefined, search: '?seed=9' }).seed);
+    stored({ ...cup, online: true });
+    expect(court({ seed: undefined, search: '?cup=lfEvo&m=0&seed=9' }).seed).toBe(court({ seed: undefined, search: '?seed=9' }).seed);
+    delete (globalThis as { window?: unknown }).window;
+    expect(court({ seed: undefined, search: '?cup=lfEvo&m=0&seed=9' }).round).toBe(0);
   });
 });

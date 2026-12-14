@@ -600,6 +600,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   // lane/hoops-powers: this run's target, shadowing the module's base on purpose (the arena guards pin the base)
   let TARGET_SCORE = BASE_TARGET;
   /** A body's name on the evolution court ('me', 'mate0', 'foe2'). */
+  /** The rule card's extra on a basket already counted at its face value (0 with no card: today). */
+  const evoCardBonus = (p: number, dunk = false): number => evoC.points(p, dunk) - p;
   const evoId = (b: Body | null | undefined): string => !b ? '' : b === me ? 'me' : mates.includes(b) ? `mate${mates.indexOf(b)}` : foes.includes(b) ? `foe${foes.indexOf(b)}` : '';
   /** The momentum multiplier on the hero's shot: held at 1 while he is evolved (no stacked buffs — evolutions.evoMomentum). */
   const evoMul = (): number => evoMomentum(mbus.multiplier(), evoC.active('me'));
@@ -680,6 +682,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     if (me.slot.intent.evolve && !ended) {
       if (evoC.evolve('me')) { SoundKit.play('crowdCheer', { volume: 0.6 }); ctx.camDirector.pulse(0.6, 0.4); ctx.feel?.impact?.(0.35); }
       else if (!evoC.active('me')) refuse(ctx, 'EVOLUTION NOT CHARGED');
+    }
+    if (h2h() && sbsBody) {   // lane/hoops-online SIDE BY SIDE: P2's man is P2's — his own L3 evolves him, never the AI's read
+      const p2 = evoId(sbsBody);
+      evoC.seatHuman(p2);
+      if (sbsBody.slot.intent.evolve && !ended && evoC.evolve(p2)) { SoundKit.play('crowdCheer', { volume: 0.5 }); ctx.camDirector.pulse(0.5, 0.35); }
     }
     const cb = carrierId === 'foeTeam' ? (driver && driverHasBall() ? driver : null) : carrierBody();
     const offTeam: 0 | 1 = carrierId === 'foeTeam' ? 1 : 0;
@@ -1228,7 +1235,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       gameSec = threeGameSec(); timeLeft = gameSec; if (ctx0) putHud(ctx0, { time: Math.ceil(timeLeft) });   // hoops-flow: the game clock this run plays (a knob read at READY, as the tier is)
       const tier = runTier();
       for (const r of reactives) r.setTier(tier);   // lane/hoops-round2 HOP-02: the pick's reaction delay
-      evoStart();   // lane/hoops-powers: the READY screen's form, card switch and tier (the same seed as load's deal)
+      evoStart();   // lane/hoops-powers
       const next = THREEV_TIER[tier] ?? THREEV_TIER.pro;
       if (next === knobs) return;
       knobs = next;
@@ -1700,7 +1707,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const wantHandUp = !!me.slot.intent.contest && myJumpAge === Infinity && !meFloored && meStunSec === 0;
         if (wantHandUp !== meHandUp) { meHandUp = wantHandUp; if (meHandUp) console.info('[3V3-DEF] hand up (me)'); else me.tree.releaseHold(); }
         if (meHandUp && !me.tree.busy) me.tree.hold('bball_hand_up', { fadeSec: 0.14 });
-        if (me.slot.intent.steal && driver && driverHasBall() && !driveStolen && !foeDunkFlight && meStunSec === 0 && distXZ(me.char.root.position, driver.char.root.position) < ratedStealRange(1.6, rated.tuning) * evoC.pokeK('me')) {   // HOTFIX (2026-09-24): only on a man with the ball (above)
+        if (me.slot.intent.steal && driver && driverHasBall() && !driveStolen && !foeDunkFlight && meStunSec === 0 && distXZ(me.char.root.position, driver.char.root.position) / evoC.pokeK('me') < ratedStealRange(1.6, rated.tuning)) {   // lane/hoops-powers: MIRROR SKIN's longer poke (÷ its reach factor)
+            // HOTFIX (2026-09-24): only on a man with the ball (above)
           me.tree.beat('bball_steal_reach', { fadeSec: 0.14 });
           // lane/hoops-round2 HOP-01 (owner 10-20: "3v3 steals like 1v1, no 30% coin flip"): 1v1's exposure read on his real ball (hoops/steals)
           const strip = driveStrip({ brainExposure01: teamO && driver === teamDriver ? teamExposure : undefined, moveExposed01: carries.get(driver)?.move?.exposed01 ?? 0, velX: driverVelEst.x, velZ: driverVelEst.z, toRimX: RIM.x - driver.char.root.position.x, toRimZ: RIM.z - driver.char.root.position.z, phase: driveK > 0 && driveK >= 1 - GATHER_TELL_SEC / driveSec ? 'gather' : driveK > 0 ? 'drive' : 'check', bumpAge, dist: distXZ(me.char.root.position, driver.char.root.position) });
@@ -1709,7 +1717,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           // hoops-play: and my hand can get to his ball — the AI's own strip rule (hoops/steals myStripHandOk; knob hoops.myStripHandOn, 0 = the read alone)
           { const hr = aiStripLands(me.char.root.position, driver.char.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC); console.info(`[3V3-DEF] my poke: exposure ${strip.exposure.toFixed(2)} read ${strip.connects ? 'yes' : 'no'} bumpAge ${bumpAge === Infinity ? 'none' : bumpAge.toFixed(2)} hand reach ${hr.reach.toFixed(2)} clear ${hr.clear.toFixed(2)} ball y ${hr.ballY.toFixed(2)} → ${hr.lands ? 'on the ball' : 'no hand'}`); }   // hoops-play: the rig reads every poke
           if (strip.connects && !myStripHandOk(me.char.root.position, driver.char.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC)) strip.connects = false;
-          if (strip.connects) { evoStole('me', evoId(driver)); driveStolen = true; box.steals++; mic?.say({ moment: 'game.steal', priority: 2, crowd: { moment: 'crowd.cheer', n: 2 } }); swing('steal'); putHud(ctx, { momentum }); if (synergy.add('steal')) igniteOverdrive(ctx); console.info(`[3V3-DEF] strip by me ${strip.onBump ? 'on the bump' : 'on the read'} exposure ${strip.exposure.toFixed(2)} bumpAge ${bumpAge.toFixed(2)}`); }
+          if (strip.connects) { driveStolen = true; evoStole('me', evoId(driver)); box.steals++; mic?.say({ moment: 'game.steal', priority: 2, crowd: { moment: 'crowd.cheer', n: 2 } }); swing('steal'); putHud(ctx, { momentum }); if (synergy.add('steal')) igniteOverdrive(ctx); console.info(`[3V3-DEF] strip by me ${strip.onBump ? 'on the bump' : 'on the read'} exposure ${strip.exposure.toFixed(2)} bumpAge ${bumpAge.toFixed(2)}`); }
           else {
             meStunSec = 0.35;
             // A REACH THROUGH THE BODY IS A FOUL, and `reach_in` has been in the handbook the whole time with
@@ -1815,7 +1823,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // THE BASKET COUNTS — ONCE (suite pass, 2026-09-16). The rival's release banks its two the moment the shot is
         // decided (before the ball flies), so a goaltend on a MADE shot was scoring it twice: measured, a possession
         // conceding 4. On a miss the call is what makes it a basket; on a make it is only the whistle.
-        foeScore += evoC.points(goaltendAward(foeShotScored, foeShotPoints));   // lane/hoops-powers: the card's price   // IMPROVE (2026-10-06) #2: what the shot was worth (a three is three)
+        foeScore += goaltendAward(foeShotScored, foeShotPoints); foeScore += evoCardBonus(goaltendAward(foeShotScored, foeShotPoints));   // lane/hoops-powers: the card's price   // IMPROVE (2026-10-06) #2: what the shot was worth (a three is three)
         putHud(ctx, { foeScore, banner: call.banner });
         bannerClearLater(ctx, 900);
         // THE MIC: the whistle — on a miss the call is their bucket, so it breaks my run and can bring up their game point
@@ -1828,7 +1836,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         });
       }
       // THE HOT HAND'S TRAIL (suite pass): my shot streaks when the momentum meter is up — the dunk contest's ball trail, on the game
-      if (shotTrail) { const evoHex = arc.active ? evoC.colorOf('me') : null; const want: TrailLevel = evoHex ? 'hang' : arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel || !!evoHex !== evoTrail) { shotTrailLevel = want; evoTrail = !!evoHex; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want, evoHex ?? undefined); shotTrail.start(); } } }   // lane/hoops-powers: an evolved shot streaks in its power's colour (the same system)   // IMPROVE (2026-10-06) #8: off = stopped
+      if (shotTrail) { const evoHex = arc.active ? evoC.colorOf('me') : null; const want: TrailLevel = evoHex ? 'hang' : arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel || !!evoHex !== evoTrail) { shotTrailLevel = want; evoTrail = !!evoHex; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want); shotTrail.start(); } if (evoHex && want !== 'off') applyTrail(shotTrail, want, evoHex); } }   // lane/hoops-powers: an evolved shot streaks in its power's colour (the same system)   // IMPROVE (2026-10-06) #8: off = stopped
       if (arc.active) {
         const res = arc.step(dt, ball.position, ball);
         rimTouches(arc);   // RIM PLAY
@@ -2629,7 +2637,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             for (let i = 0; i < foes.length; i++) { const p = foes[i].char.root.position; passFoes[i] = { x: p.x, z: p.z, live: foes[i].stunSec === 0 && !foes[i].floored }; }
             picker = foes[variantPicker(variantNow, passFlight.progress01, ball.position, passFoes)];
           } else picker = foes.find((f) => f.stunSec === 0
-            && Math.hypot(f.char.root.position.x - ball.position.x, f.char.root.position.z - ball.position.z) < (slingPass ? SLING.pickM : 0.8) * evoC.passPickK(String(carrierId)));   // lane/hoops-powers: HIVE LINK's pass   // HOOPS KINETIC 3v3: a SLING is a faster ball — a smaller hand can get on it
+            && Math.hypot(f.char.root.position.x - ball.position.x, f.char.root.position.z - ball.position.z) / evoC.passPickK(String(carrierId)) < (slingPass ? SLING.pickM : 0.8));   // lane/hoops-powers: HIVE LINK's pass (÷ its pick factor: a smaller window)   // HOOPS KINETIC 3v3: a SLING is a faster ball — a smaller hand can get on it
           if (picker) {
             passFlight.active = false; slingPass = false;
             parkCarries();
@@ -4610,7 +4618,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       for (let i = 0; i < 1 + mates.length; i++) {
         const b = bodiesAll[i];
         const down = b === me ? meStunSec > 0 || meFloored : b.stunSec > 0 || b.floored;
-        if (!down && Math.hypot(b.char.root.position.x - ball.position.x, b.char.root.position.z - ball.position.z) < SWING_PICK_M * evoC.passPickK(evoId(foePassFrom))) { pickSwing(ctx, b); return; }   // lane/hoops-powers: HIVE LINK's pass is harder to jump
+        if (!down && Math.hypot(b.char.root.position.x - ball.position.x, b.char.root.position.z - ball.position.z) / evoC.passPickK(evoId(foePassFrom)) < SWING_PICK_M) { pickSwing(ctx, b); return; }   // lane/hoops-powers: HIVE LINK's pass is harder to jump
       }
     }
     if (!foePass.step(dt, ball.position)) return;
@@ -5022,7 +5030,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     mateArc.start(ball.getAbsolutePosition(), RIM, made, finishStyle, alteredApex(defenseFactor), null, rv.play);   // RIM PLAY
     startBoxOut('theirs');   // O2: my team seals their bodies while the ball is up
     if (made) {
-      foeScore += evoC.points(points); foeShotScored = true; evoScored(evoId(shooter), points === 3 ? 'three' : 'make');   // IMPROVE (2026-10-06) #2   // lane/hoops-powers
+      foeScore += points; foeShotScored = true; foeScore += evoCardBonus(points); evoScored(evoId(shooter), points === 3 ? 'three' : 'make');   // IMPROVE (2026-10-06) #2   // lane/hoops-powers
       SoundKit.play('crowdGroan', { volume: 0.4 });
       // your defence is graded on their makes (same contract as 1v1)
       const what = points === 3 ? 'THEY HIT THE THREE' : 'THEY SCORE';

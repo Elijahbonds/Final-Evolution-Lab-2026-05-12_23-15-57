@@ -137,7 +137,7 @@ export function HoopsEvoHud({ hud, phase, onEvolve }: { hud: Hud; phase: string;
             className={`pointer-events-auto relative min-h-11 overflow-hidden rounded-xl border-2 bg-black/70 px-3 py-1 text-left ${readyNow ? 'animate-pulse' : ''}`}
             style={{ borderColor: on || readyNow ? color : `${color}66`, boxShadow: on ? `0 0 14px ${color}` : undefined }}>
             <span className="absolute inset-y-0 left-0 opacity-35" style={{ width: `${k}%`, background: color }} />
-            <span className="relative block text-[10px] font-black tracking-[0.25em] text-white/60">{typeof hud.evoMeForm === 'string' ? hud.evoMeForm : 'EVO'}{readyNow ? ' · TAP / L3' : ''}</span>
+            <span className="relative block text-[10px] font-black tracking-[0.25em] text-white/60">{typeof hud.evoMeForm === 'string' ? hud.evoMeForm : 'EVO'}{readyNow ? ' · TAP / L3' : hud.evoMeRally === true && !on ? ' · RALLY' : ''}</span>
             <span className="relative block text-[13px] font-black tracking-wider text-white">{me}</span>
           </button>
           {typeof hud.evoMeTrait === 'string' && hud.evoMeTrait && <span className="rounded bg-black/50 px-1.5 text-[10px] font-bold text-white/60">{hud.evoMeTrait}</span>}

@@ -375,7 +375,7 @@ for (const tier of TIERS) {
         const score: [number, number] = [0, 0];
         let off: 0 | 1 = rng() < 0.5 ? 0 : 1, leadChanges = 0, leader = -1, maxDown = [0, 0], poss = 0, evoTime = 0, clock = 0;
         while (score[0] < target && score[1] < target && poss < 200) {
-          if (EVO_ON) evolveReads(sq, off, score, target, rng);
+          if (EVO_ON) { sq.setScore(score); evolveReads(sq, off, score, target, rng); }
           const view = EVO_ON ? viewOf(sq, off, ids) : NO_VIEW();
           const o = possession({ tier, lagSec: 0, gap: 1.0, rng, plan: plans[off], evo: view, hero: false });
           const made = (o.end === 'shot' || o.end === 'dunk') && rng() < o.makes;

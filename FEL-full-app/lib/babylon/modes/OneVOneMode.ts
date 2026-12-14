@@ -515,6 +515,10 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (evoC.evolve('me')) { SoundKit.play('crowdCheer', { volume: 0.6 }); ctx.camDirector.pulse(0.6, 0.4); ctx.feel?.impact?.(0.35); }
       else if (!evoC.active('me')) refuse(ctx, 'EVOLUTION NOT CHARGED');
     }
+    if (h2h()) {   // lane/hoops-online SIDE BY SIDE: P2 drives the rival — his own L3 evolves him, never the AI's read
+      evoC.seatHuman('foe');
+      if (foeSlot?.intent.evolve && !ended && evoC.evolve('foe')) { SoundKit.play('crowdCheer', { volume: 0.5 }); ctx.camDirector.pulse(0.5, 0.35); }
+    }
     const evs = evoC.tick(dt, { offTeam: ended ? null : possession === 'mine' ? 0 : 1, score: [myScore, foeScore], target: TARGET_SCORE, carrier: null, roll: Math.random, streakTier: mbus.tier });
     for (const e of evs) { const line = evoC.banner(e); if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000); console.info(`[1V1-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); }
     const hex = evoC.colorOf('me') ?? '';
@@ -1597,7 +1601,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       // THE HOT HAND'S TRAIL (suite pass): my shot streaks when the momentum meter is up — the dunk contest's ball trail, on the game
       // IMPROVE (2026-10-06) #20: off = stop() (the live particles die out as they did at rate 0, then the system stops animating)
       evoFrame(ctx, dt);   // lane/hoops-powers
-      if (shotTrail) { const evoHex = arc.active && possession === 'mine' ? evoC.colorOf('me') : null; const want: TrailLevel = evoHex ? 'hang' : arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel || !!evoHex !== evoTrail) { shotTrailLevel = want; evoTrail = !!evoHex; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want, evoHex ?? undefined); shotTrail.start(); } } }   // lane/hoops-powers: an evolved shot streaks in its power's colour
+      if (shotTrail) { const evoHex = arc.active && possession === 'mine' ? evoC.colorOf('me') : null; const want: TrailLevel = evoHex ? 'hang' : arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel || !!evoHex !== evoTrail) { shotTrailLevel = want; evoTrail = !!evoHex; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want); shotTrail.start(); } if (evoHex && want !== 'off') applyTrail(shotTrail, want, evoHex); } }   // lane/hoops-powers: an evolved shot streaks in its power's colour
       if (arc.active) {
         const res = arc.step(dt, ball.position, ball);
         rimTouches();   // RIM PLAY: the iron answers every touch of the dwell

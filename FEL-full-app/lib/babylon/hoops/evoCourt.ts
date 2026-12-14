@@ -7,7 +7,7 @@
 // What it puts on the HUD (all strings / numbers, so they ride the net HUD stream as they are; lib/net/perspective swaps evoUs / evoThem for
 // an opponent's page and keeps evoMe* on the running page):
 //   evoMe       the hero's line ('APEX SIGHT 40%' / 'APEX SIGHT READY' / 'APEX SIGHT 18s'), evoMeK (0–100 meter, or the share left while on),
-//               evoMeOn (evolved), evoMeReady, evoMeForm ('MARKSMAN'), evoMeColor
+//               evoMeOn (evolved), evoMeReady, evoMeForm ('MARKSMAN'), evoMeColor, evoMeRally (his team charges at the rally rate)
 //   evoUs       my team-mates, evoThem the rivals: 'FORM|POWER|meter|left' joined by ';'
 //   evo         the whole squad's wire form (EvoSquad.toNet) — a drawing page shows its own seat from it
 //   ruleCard    the card's id ('' = none): every page shows the card the running page dealt
@@ -17,7 +17,8 @@ import {
   apexBlinded, evoAiOn, evoFormK, evoRun, evoSec, formFromRatings, formRatings, hiveTrapped, powerMods, shellHolds, streakChargeK, twitchWalled,
   type AiForm, type Archetype, type ChargeKind, type EvoEvent, type EvoMember, type EvoSlot, type EvoTier, type PowerId,
 } from './evolutions';
-import { cardPointsFor, cardTarget, deckFor, ruleCardFor, ruleCardsRun, runSeed, type RuleCard } from './ruleCards';
+import { cardPointsFor, cardTarget, deckFor, ruleCardFor, ruleCardsRun, runSeed, seedOf, type RuleCard } from './ruleCards';
+import { cupGameOf } from '../../hoops/lastFormStore';   // the Last Form Standing bracket: a round's game deals that round's card
 import { NEUTRAL_ATHLETE, tuningFor, type HoopsRatings } from './ratings';
 import type { RatedRun } from './ratedPlay';
 
@@ -49,6 +50,10 @@ export interface EvoCourtSpec {
 
 const IDS = { '1v1': { mine: ['me'], theirs: ['foe'] }, '3v3': { mine: ['me', 'mate0', 'mate1'], theirs: ['foe0', 'foe1', 'foe2'] } } as const;
 const mateTier: EvoTier = 'pro';
+/** The offline bracket's game on this page: the cup's seed and the match's round (null: not a bracket game, or no storage). */
+function bracketGame(search: string): { seed: number; round: number } | null {
+  try { const g = typeof window !== 'undefined' ? cupGameOf(search) : null; return g ? { seed: seedOf(`cup:${g.cup.id}`), round: g.cup.matches[g.index].round } : null; } catch { return null; }
+}
 /** `?round=` — a bracket's round on the game's link (0 when absent). */
 const roundOf = (search: string): number => { const n = Number(new URLSearchParams(search).get('round')); return Number.isInteger(n) && n > 0 ? n : 0; };
 
@@ -69,6 +74,8 @@ export class EvoCourt {
   readonly squad: EvoSquad | null;
   readonly card: RuleCard | null;
   readonly seed: number;
+  /** The bracket round the card was dealt for (0: a single game). */
+  readonly round: number;
   readonly heroForm: Archetype;
   private readonly mode: '1v1' | '3v3';
   private streak = 'cold';
@@ -76,9 +83,13 @@ export class EvoCourt {
 
   constructor(spec: EvoCourtSpec) {
     this.mode = spec.mode;
-    this.seed = spec.seed ?? runSeed(spec.search);
+    // THE BRACKET (Last Form Standing, `?cup=&m=`): the cup's own seed and the game's round, so a cup deals the same card for a round
+    // on every replay and each round its own; else the link's ?round=, else a single game's seed (?seed=, ?net=, a fresh one)
+    const cup = spec.seed === undefined && spec.round === undefined ? bracketGame(spec.search) : null;
+    this.seed = spec.seed ?? (cup ? cup.seed : runSeed(spec.search));
+    this.round = spec.round ?? (cup ? cup.round : roundOf(spec.search));
     const evo = evoRun(spec.search);
-    this.card = ruleCardsRun(spec.search, spec.cardsPicked ?? true) ? ruleCardFor(this.seed, spec.round ?? roundOf(spec.search), deckFor(evo)) : null;
+    this.card = ruleCardsRun(spec.search, spec.cardsPicked ?? true) ? ruleCardFor(this.seed, this.round, deckFor(evo)) : null;
     this.heroForm = spec.heroForm ?? formFromRatings(spec.heroRatings ?? null, spec.heroPosition ?? null);
     if (!evo) { this.squad = null; return; }
     const ids = IDS[spec.mode];
@@ -193,6 +204,7 @@ export class EvoCourt {
   tick(dt: number, r: EvoFrameRead): EvoEvent[] {
     if (!this.squad) return [];
     if (r.streakTier) this.streak = r.streakTier;
+    this.squad.setScore(r.score);
     this.squad.tick(dt);
     this.trapCd = Math.max(0, this.trapCd - dt);
     if (r.carrier && this.trapCd === 0 && this.power(r.carrier.id) === 'hiveLink' && hiveTrapped(r.carrier.defenderDists)) {
@@ -210,6 +222,13 @@ export class EvoCourt {
   }
   /** The player pressed EVOLVE (the pad's L3, the keys' V, the EVO chip). */
   evolve(id = 'me'): boolean { return !!this.squad?.activate(id); }
+  /** A body a person drives (Side by Side's P2 on the rival's man): the AI's evolve read and its form trade stand down for him, and his
+   *  power runs at the hero's strength, so two people on one screen meet on equal terms. Idempotent (the frame calls it). */
+  seatHuman(id: string): void {
+    const s = this.squad?.slot(id);
+    if (!s || s.human) return;
+    s.human = true; s.tier = 'hero'; this.hudMemo = '';
+  }
   ready(id = 'me'): boolean { return !!this.squad?.ready(id); }
 
   /** The banner for an event, from the HERO's side ('YOU', 'YOUR', 'THEIR'); null = not worth a banner. */
@@ -234,6 +253,7 @@ export class EvoCourt {
       const on = me.left > 0;
       out.evoMe = on ? `${p.name} ${Math.ceil(me.left)}s` : me.meter >= METER_FULL ? `${p.name} READY` : `${p.name} ${Math.floor(me.meter)}%`;
       out.evoMeK = on ? Math.round(100 * Math.min(1, me.left / evoSec())) : Math.floor(me.meter);
+      out.evoMeRally = this.squad.rallying(0);   // the rally charge (hoops.evoRallyK) shows on the chip: never a hidden rubber band
       out.evoMeOn = on; out.evoMeReady = !on && me.meter >= METER_FULL; out.evoMeForm = ARCHETYPES[me.arch].name; out.evoMeColor = p.color;
       out.evoMeTrait = `+${ARCHETYPES[me.arch].strengths[0]} · −${ARCHETYPES[me.arch].weaknesses[0]}`;   // the form's best and worst, on the HUD
       const line = (s: typeof me) => `${ARCHETYPES[s.arch].name}|${POWERS[ARCHETYPES[s.arch].power].name}|${Math.floor(s.meter)}|${Math.ceil(s.left)}`;

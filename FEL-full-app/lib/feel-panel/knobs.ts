@@ -3726,6 +3726,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'At 1: Apex Sight green x1.35; Fast Twitch speed x1.08 and a finish takes 35 % less contest; Titan Shell block reach +0.25 m, +0.15 contest in the paint, own finishes 25 % less contest; Mirror Skin slide x1.1, poke x1.2, +0.15 contest on his man; Hive Link team-mates green x1.25 off his pass, passes 35 % harder to pick off. The AI tier scales it again.',
   },
   {
+    id: 'hoops.evoRallyK', label: 'Evolutions: a team 6 or more points behind charges this much faster (the chip says RALLY)', def: 1, min: 1, max: 2, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_RALLY_K',
+    hint: 'At 1 there is no rally: the meter fills the same whatever the score. Above 1 the side that is behind charges faster while it is 6 or more down, and the EVO chip says RALLY, so it is never a hidden rubber band. Measured on the headless 3v3 sim for the close-game swing (docs/FEEL-PANEL.md hoops-powers).',
+  },
+  {
     id: 'hoops.ruleCardsOn', label: 'Rule cards: a random house rule each game, shown before the tip (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
     source: 'lib/babylon/hoops/ruleCards.ts RULE_CARDS_ON',
     hint: 'Long Range (threes 4), Rim Quake (dunks 4), Ones and Twos (1 and 2, first to 15 in 3v3), Short Game (two-thirds the target), Evolution Surge (charge x2), Primordial Start (everyone starts full), Lockdown Night (stops charge x3), House Rules. Seeded, so every page of an online game shows the same card. The player can turn cards off on the READY screen. Never in a staked, challenge, ladder or ranked run.',

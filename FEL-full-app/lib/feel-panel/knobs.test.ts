@@ -697,12 +697,13 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.evoOn')).toBe(EVO.EVO_ON); expect(def('hoops.evoSec')).toBe(EVO.EVO_SEC); expect(def('hoops.evoChargeK')).toBe(EVO.EVO_CHARGE_K);
     expect(def('hoops.evoAiOn')).toBe(EVO.EVO_AI_ON); expect(def('hoops.evoFormK')).toBe(EVO.EVO_FORM_K); expect(def('hoops.evoPowerK')).toBe(EVO.EVO_POWER_K);
     expect(def('hoops.ruleCardsOn')).toBe(RC.RULE_CARDS_ON);
+    expect(def('hoops.evoRallyK')).toBe(EVO.EVO_RALLY_K);
     expect(EVO.EVO_SEC).toBeGreaterThanOrEqual(20); expect(EVO.EVO_SEC).toBeLessThanOrEqual(30);   // the brief: about 20–30 s
     for (const id of ['hoops.evoOn', 'hoops.evoAiOn', 'hoops.ruleCardsOn']) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Hoops · evolutions']);
     }
-    for (const id of ['hoops.evoOn', 'hoops.evoSec', 'hoops.evoChargeK', 'hoops.evoAiOn', 'hoops.evoFormK', 'hoops.evoPowerK', 'hoops.ruleCardsOn']) expect(FEEL_KNOB_BY_ID.get(id)!.label, id).not.toMatch(/'/);
+    for (const id of ['hoops.evoOn', 'hoops.evoSec', 'hoops.evoChargeK', 'hoops.evoAiOn', 'hoops.evoFormK', 'hoops.evoPowerK', 'hoops.evoRallyK', 'hoops.ruleCardsOn']) expect(FEEL_KNOB_BY_ID.get(id)!.label, id).not.toMatch(/'/);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {

@@ -186,3 +186,20 @@ describe('the AI forms trade, they do not tilt', () => {
     expect(Math.abs(mean((x) => x.guardContestAdd))).toBeLessThanOrEqual(0.005);
   });
 });
+
+describe('the rally charge (hoops.evoRallyK): shown, and only behind', () => {
+  it('at 1 the score changes nothing; above 1 only a side 6 or more down charges faster, and it says so', () => {
+    const at = (k: number | null, score: [number, number]) => {
+      resetFeelForTests(); setFeelUser(true); setFeelSession(null); if (k !== null) setFeelOverride('hoops.evoRallyK', k);
+      const s = squad(); s.setScore(score); s.charge('me', 'make'); s.charge('foe0', 'make');
+      return { me: s.slot('me')!.meter, foe: s.slot('foe0')!.meter, rally: [s.rallying(0), s.rallying(1)] };
+    };
+    const even = at(null, [0, 0]);
+    expect(at(null, [2, 14])).toEqual(even);   // the default: no rally
+    expect(at(1.5, [5, 10])).toEqual(even);   // 5 down: not yet
+    const down = at(1.5, [4, 10]);
+    expect(down.me).toBeCloseTo(even.me * 1.5, 6); expect(down.foe).toBe(even.foe); expect(down.rally).toEqual([true, false]);
+    const up = at(1.5, [12, 3]);
+    expect(up.foe).toBeCloseTo(even.foe * 1.5, 6); expect(up.me).toBe(even.me); expect(up.rally).toEqual([false, true]);
+  });
+});
