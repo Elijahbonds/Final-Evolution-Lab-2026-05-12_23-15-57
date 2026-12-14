@@ -3718,6 +3718,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
     hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
   },
+  // ── lane/env-bake (owner pick 2026-12-07: "Baked light + shadow … plus reflections that match each place"): Venice, World 1, the Sanctuary ──
+  {
+    id: 'art.bakeAo', label: 'Baked light: soft shadow in corners, under props and between buildings (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_AO',
+    hint: 'A light map traced once, offline, from each world\'s real scenery (scripts/art/bake-light.mts): how much of the sky each spot sees. Floors darken softly in corners, between buildings and under benches, carts, towers and arches; walls darken toward their foot and across narrow gaps; the tops of things beside taller ones a little. One KTX2 map per world and tier (phones a coarser one), read by position: no draw, no mesh, one texture fetch a pixel. It stands down by itself when a world\'s scenery knob differs from the bake (a prop turned off would leave its shadow). 0 = the light as before (nothing loaded). Applies on the next load.',
+  },
+  {
+    id: 'art.bakeReflect', label: 'Baked reflections: water, glass, varnish and metal reflect the place they are in (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_REFLECT',
+    hint: 'A picture of each area taken once, offline, from chest height (the court lanes\' venue capture, done ahead of time) and prefiltered: the shiny materials reflect that place\'s own sky and buildings instead of the mood\'s plain gradient, the nearest area\'s as you move. Nothing is captured on the device. 0 = the gradient as before. Applies on the next load.',
+  },
+  {
+    id: 'art.bakeSanctuary', label: 'Baked light and reflections in the Sanctuary too — off (0, as shipped) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
+    hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
