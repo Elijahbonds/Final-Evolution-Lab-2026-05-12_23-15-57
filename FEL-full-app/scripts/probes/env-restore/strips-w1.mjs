@@ -52,14 +52,18 @@ const INIT = `(() => { const w = window; w.__name = (f) => f; w.__dc = 0;
 const FREEZE = `(() => { const s = window.__FEL_DEV__.scene; const e = s.getEngine(); window.__loops = e._activeRenderLoops.slice(); e.stopRenderLoop(); s.animationsEnabled = false;
   const a = s.metadata && s.metadata.felArtWorld1; if (a) a.freeze(true); return !!(s.metadata && s.metadata.felWorldLife); })()`;
 const THAW = `(() => { const s = window.__FEL_DEV__.scene; const e = s.getEngine(); s.animationsEnabled = true; const a = s.metadata.felArtWorld1; if (a) a.freeze(false);
-  const L = s.metadata.felWorldLife; if (L) L.force(null, true); window.__ctl = null; for (const f of window.__loops || []) e.runRenderLoop(f); })()`;
+  const L = s.metadata.felWorldLife; if (L) L.force(null, true); window.__ctl = null; window.__ctlAct = null; window.__ctlEn = null; for (const f of window.__loops || []) e.runRenderLoop(f); })()`;
 const LEVEL = (x, keep) => `(async () => { const s = window.__FEL_DEV__.scene; const e = s.getEngine(); const L = s.metadata.felWorldLife;
-  L.force(${x}, true); L.update(0); s.render(); window.__dc = 0; s.render(); const draws = window.__dc;
+  L.force(${x}, true); L.update(0); s.render(); if (${keep}) for (let i = 0; i < 12; i++) s.render();   /* the control: shaders still compiling land first */ window.__dc = 0; s.render(); const draws = window.__dc;
   let parts = 0; for (const p of s.particleSystems) parts += p.getActiveCount ? p.getActiveCount() : 0;
   const px = await e.readPixels(0, 0, e.getRenderWidth(), e.getRenderHeight()); let diff = null;
   if (window.__ctl && window.__ctl.length === px.length) { let mx = 0, n = 0; for (let i = 0; i < px.length; i += 4) { const d = Math.max(Math.abs(px[i] - window.__ctl[i]), Math.abs(px[i + 1] - window.__ctl[i + 1]), Math.abs(px[i + 2] - window.__ctl[i + 2])); if (d > mx) mx = d; if (d > 2) n++; } diff = { max: mx, share: +(n / (px.length / 4)).toFixed(5) }; }
-  if (${keep}) window.__ctl = px.slice();
-  return { life: ${x}, drawn: +L.drawn.toFixed(3), draws, activeMeshes: s.getActiveMeshes().length, particles: parts, diff, state: L.state() }; })()`;
+  // which meshes are enabled and drawn against the control (a hand-back that leaves anything on or off shows here)
+  const am = s.getActiveMeshes(); const act = new Set(); for (let i = 0; i < am.length; i++) act.add(am.data[i].name + '#' + am.data[i].uniqueId);
+  const en = new Set(s.meshes.filter((m) => m.isEnabled()).map((m) => m.name + '#' + m.uniqueId));
+  let sets = null; if (window.__ctlAct) { const dif = (a, b) => [...a].filter((k) => !b.has(k)); sets = { activeAdded: dif(act, window.__ctlAct).slice(0, 12), activeGone: dif(window.__ctlAct, act).length, enabledAdded: dif(en, window.__ctlEn).slice(0, 12), enabledGone: dif(window.__ctlEn, en).length }; }
+  if (${keep}) { window.__ctl = px.slice(); window.__ctlAct = act; window.__ctlEn = en; }
+  return { life: ${x}, drawn: +L.drawn.toFixed(3), draws, activeMeshes: am.length, particles: parts, diff, sets, state: L.state() }; })()`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const exe = ['/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', '/opt/pw-browsers/chromium/chrome-linux64/chrome'].find((p) => fs.existsSync(p));

@@ -35,12 +35,16 @@ const FREEZE = `(() => { const s = window.__FEL_DEV__.scene; const e = s.getEngi
 // one forced level: the life written, two renders (the second is the one read), its draws, meshes and particles; the canvas compared with
 // the stored control ('keep' stores this render as the control)
 const LEVEL = (x, keep) => `(async () => { const s = window.__FEL_DEV__.scene; const e = s.getEngine(); const L = window.__FEL_WORLD_LIFE__ || s.metadata.felWorldLife;
-  L.force(${x}, true); L.update(0); s.render(); window.__dc = 0; s.render(); const draws = window.__dc;
+  L.force(${x}, true); L.update(0); s.render(); if (${keep}) for (let i = 0; i < 12; i++) s.render();   /* the control: shaders still compiling land first */ window.__dc = 0; s.render(); const draws = window.__dc;
   let parts = 0; for (const p of s.particleSystems) parts += p.getActiveCount ? p.getActiveCount() : 0;
   const px = await e.readPixels(0, 0, e.getRenderWidth(), e.getRenderHeight()); let diff = null;
   if (window.__ctl && window.__ctl.length === px.length) { let mx = 0, n = 0; for (let i = 0; i < px.length; i += 4) { const d = Math.max(Math.abs(px[i] - window.__ctl[i]), Math.abs(px[i + 1] - window.__ctl[i + 1]), Math.abs(px[i + 2] - window.__ctl[i + 2])); if (d > mx) mx = d; if (d > 2) n++; } diff = { max: mx, share: +(n / (px.length / 4)).toFixed(5) }; }
-  if (${keep}) window.__ctl = px.slice();
-  return { life: ${x}, drawn: +L.drawn.toFixed(3), draws, activeMeshes: s.getActiveMeshes().length, particles: parts, diff, state: L.state() }; })()`;
+  // which meshes are enabled and drawn against the control (a hand-back that leaves anything on or off shows here)
+  const am = s.getActiveMeshes(); const act = new Set(); for (let i = 0; i < am.length; i++) act.add(am.data[i].name + '#' + am.data[i].uniqueId);
+  const en = new Set(s.meshes.filter((m) => m.isEnabled()).map((m) => m.name + '#' + m.uniqueId));
+  let sets = null; if (window.__ctlAct) { const dif = (a, b) => [...a].filter((k) => !b.has(k)); sets = { activeAdded: dif(act, window.__ctlAct).slice(0, 12), activeGone: dif(window.__ctlAct, act).length, enabledAdded: dif(en, window.__ctlEn).slice(0, 12), enabledGone: dif(window.__ctlEn, en).length }; }
+  if (${keep}) { window.__ctl = px.slice(); window.__ctlAct = act; window.__ctlEn = en; }
+  return { life: ${x}, drawn: +L.drawn.toFixed(3), draws, activeMeshes: am.length, particles: parts, diff, sets, state: L.state() }; })()`;
 
 const exe = ['/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', '/opt/pw-browsers/chromium/chrome-linux64/chrome'].find((p) => fs.existsSync(p));
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
@@ -58,7 +62,8 @@ try {
     await page.goto(`http://127.0.0.1:${PORT}/${TAG}.html?${q}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForFunction(() => window.__phase === 'playing' || window.__err, null, { timeout: 300000, polling: 250 });
     for (let i = 0, last = -1, st = 0; i < 160 && st < 10; i++) { const n = await page.evaluate(() => window.__FEL_DEV__?.scene?.meshes.length ?? 0); st = n === last ? st + 1 : 0; last = n; await new Promise((r) => setTimeout(r, 500)); }
-    await new Promise((r) => setTimeout(r, 4000));   // the court life, the locals and the bed land late; the system re-matches each second
+    // the court life, the locals and the desktop crowd land late (the crowd ~10-30 s on this rig); the system re-matches each second
+    await new Promise((r) => setTimeout(r, Number(process.env.WAIT ?? 30000)));
     const hooked = await page.evaluate(FREEZE);
     const row = { mode, tier, hooked, levels: [], errs };
     if (hooked) {

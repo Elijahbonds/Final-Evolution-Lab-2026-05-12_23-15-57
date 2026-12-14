@@ -33,12 +33,12 @@ for (const tier of tierArg.split(',')) {
   await page.goto(`http://127.0.0.1:${PORT}/${TAG}.html?${q}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForFunction(() => window.__phase === 'playing' || window.__err, null, { timeout: 300000, polling: 250 });
   for (let i = 0, last = -1, st = 0; i < 160 && st < 10; i++) { const n = await page.evaluate(() => window.__FEL_DEV__?.scene?.meshes.length ?? 0); st = n === last ? st + 1 : 0; last = n; await new Promise((r) => setTimeout(r, 500)); }
-  await new Promise((r) => setTimeout(r, 3000));
+  await new Promise((r) => setTimeout(r, Number(process.env.WAIT ?? 3000)));   // WAIT: what lands late (the desktop crowd)
   const dump = await page.evaluate(() => {
     const s = window.__FEL_DEV__.scene;
     const root = (n) => { let p = n; while (p.parent) p = p.parent; return p.name; };
     return {
-      meshes: s.meshes.map((m) => ({ n: m.name, en: m.isEnabled(), vis: m.isVisible, ti: m.thinInstanceCount ?? 0, inst: m.instances?.length ?? 0, mat: m.material?.name ?? null, root: root(m), v: m.getTotalVertices?.() ?? 0 })),
+      meshes: s.meshes.map((m) => ({ n: m.name, en: m.isEnabled(), vis: m.isVisible, ti: m.thinInstanceCount ?? 0, inst: m.instances?.length ?? 0, mat: m.material?.name ?? null, root: root(m), par: m.parent?.name ?? null, cls: m.getClassName(), v: m.getTotalVertices?.() ?? 0 })),
       nodes: s.transformNodes.map((t) => ({ n: t.name, en: t.isEnabled(), root: root(t) })),
       ps: s.particleSystems.map((p) => ({ n: p.name, cap: p.getCapacity?.(), rate: p.emitRate })),
       lights: s.lights.map((l) => ({ n: l.name, d: l.diffuse?.asArray?.(), g: l.groundColor?.asArray?.(), i: l.intensity })),
