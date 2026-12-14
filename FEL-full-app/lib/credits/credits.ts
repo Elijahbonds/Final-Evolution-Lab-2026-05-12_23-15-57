@@ -234,6 +234,19 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/env-bake (2026-12-08): the worlds' baked light maps and area reflections (art.bakeAo, art.bakeReflect)
+    id: 'fel-bake',
+    section: 'models',
+    title: 'Baked light and reflections (Venice, World 1, the Sanctuary)',
+    by: 'Final Evolution Lab',
+    used: 'The soft shadow in corners, under props and between buildings, and the area reflections on water, glass and metal, computed once from the worlds\' own scenery (their skies are the Poly Haven photographs credited above).',
+    licence: 'Our own work, dedicated CC0',
+    status: 'first-party',
+    recordedIn: ['scripts/art/bake-light.mts', 'lib/babylon/scene/artBakePlan.ts'],
+    covers: ['art/bake/'],
+    manifestLicences: [],
+  },
+  {
     // lane/env-venice (2026-12-05): the Venice hub's ground photographs on desktop and TV (art.veniceGround)
     id: 'polyhaven-venice',
     section: 'models',
