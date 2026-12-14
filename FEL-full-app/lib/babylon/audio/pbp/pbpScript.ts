@@ -3,7 +3,7 @@
 // imports them with `npx tsx tools/voice/import-voices.mts <folder> --script tools/voice/script-pbp`. A take lands in
 // public/audio/voice/v1/booth/pbp.json under the line's id and plays in the game with no code change.
 //
-// The file is tools/voice/script-pbp/booth.csv, written from this module by tools/voice/pbp-script.mts; pbpScript.test.ts holds the
+// The file is tools/voice/script-pbp/booth.csv, written from this module by scripts/mic/pbp-script.mts; pbpScript.test.ts holds the
 // file to it, so a line edited in pbpLines.ts without a new script fails the suite. Pure.
 import { scriptToCsv, targetOf, fileIdOf, type ScriptRow } from '../voice/voiceScript';
 import { allPbpLines, pbpEventSpec } from './pbpLines';

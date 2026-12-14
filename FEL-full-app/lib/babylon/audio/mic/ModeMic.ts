@@ -72,6 +72,8 @@ export class ModeMic {
   private crowdPending: { pick: NonNullable<ReturnType<CrowdMicPicker['hear']>>; at: number } | null = null;
   /** lane/hoops-sound: the court music and the booth (null outside the runs and 3-Point, or with both knobs off). */
   private readonly show: CourtShow | null;
+  /** lane/hoops-sound: a waiting big call is being said now (the show heard it when it came in). */
+  private reSaying = false;
 
   constructor(private readonly ctx: ModeContext, private readonly o: ModeMicOpts) {
     this.court = o.court ?? ctx.location ?? 'venice';
@@ -83,12 +85,12 @@ export class ModeMic {
   }
 
   /** Something happened. Before the banks are in, a big moment waits (up to 1.5 s); anything smaller is let go. */
-  say(ev: MicEvent, heard = false): void {
+  say(ev: MicEvent): void {
     if (this.disposed) return;
+    crowdMoment(this.ctx?.scene, ev.moment, ev.tier);   // art plan phase 5 (lane/art-courts): the court's crowds answer the play (art.crowdReactions; off: nothing)
     // lane/hoops-sound: the show hears every moment once (a big call that waited for the banks is not heard twice); a rendered booth
     // take that answers this play stands in for the MC's own booth line
-    const boothTook = !heard && !!this.show?.hear(ev, now());
-    crowdMoment(this.ctx?.scene, ev.moment, ev.tier);   // art plan phase 5 (lane/art-courts): the court's crowds answer the play (art.crowdReactions; off: nothing)
+    const boothTook = !this.reSaying && !!this.show?.hear(ev, now());
     if (!this.director) { if ((ev.priority ?? 1 + (ev.tier ?? 0)) >= 2) this.pending = { ev, at: now() }; return; }
     if (now() < this.holdUntil && !ev.who) {   // the booth is holding its breath (the dunk's flight): only the stands react
       if (ev.crowd) this.run(this.director.crowd(ev.crowd.moment, ev.crowd.n, now(), ev.tier));
@@ -126,7 +128,7 @@ export class ModeMic {
     if (this.disposed) return;
     const t = now();
     if (this.director) {
-      if (this.pending && t - this.pending.at <= 1.5) { const p = this.pending; this.pending = null; this.say(p.ev, true); }
+      if (this.pending && t - this.pending.at <= 1.5) { const p = this.pending; this.pending = null; this.reSaying = true; try { this.say(p.ev); } finally { this.reSaying = false; } }
       else this.pending = null;
       if (t >= this.holdUntil) {
         this.run(this.director.tick(t));

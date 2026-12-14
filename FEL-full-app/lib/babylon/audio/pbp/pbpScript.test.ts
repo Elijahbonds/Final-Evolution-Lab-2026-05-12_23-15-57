@@ -7,7 +7,7 @@ import { PBP_SCRIPT_PATH, pbpScriptCsv, pbpScriptRows } from './pbpScript';
 import { BOOTH_CAST, BOOTH_GROUP } from './boothIds';
 
 describe('the booth production script', () => {
-  it(`${PBP_SCRIPT_PATH} is up to date (npx tsx tools/voice/pbp-script.mts writes it)`, () => {
+  it(`${PBP_SCRIPT_PATH} is up to date (npx tsx scripts/mic/pbp-script.mts writes it)`, () => {
     expect(readFileSync(PBP_SCRIPT_PATH, 'utf8')).toBe(pbpScriptCsv());
   });
   it('one row per line, ids and targets agree, and the importer parses it', () => {

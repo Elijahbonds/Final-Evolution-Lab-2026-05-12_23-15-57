@@ -119,7 +119,7 @@ function MicSwitches({ className = 'right-3 top-[18%]', flow = false, cc = true,
 function PbpLevelRow() {
   const [v, setV] = useState(() => pbpLevel());
   return (
-    <label title="the play-by-play booth, on top of VOICE" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#fff' }}>
+    <label title="the play-by-play booth, on top of VOICE" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 12, color: 'inherit' }}>
       <span style={{ width: 48, letterSpacing: '0.06em', opacity: 0.85, fontWeight: 700, lineHeight: 1.1 }}>PLAY BY PLAY</span>
       <input type="range" min={0} max={100} step={1} value={Math.round(v * 100)} aria-label="Play-by-play volume" data-qa="volume-pbp"
         onChange={(e) => setV(setPbpLevel(Number(e.target.value) / 100))} style={{ flex: 1, minWidth: 80 }} />

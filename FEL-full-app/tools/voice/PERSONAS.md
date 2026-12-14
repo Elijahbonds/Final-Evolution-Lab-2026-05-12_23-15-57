@@ -139,7 +139,7 @@ No new lines in this script (every one of their moments already has four). For a
   a big moment and the result. **Pace:** brisk on a play, a beat slower on the story.
 - **Avoid:** imitating any real broadcaster or announcer, any catchphrase, shouting. Never talks over the MC (the game waits).
 - **Script:** tools/voice/script-pbp/booth.csv (436 lines, written from lib/babylon/audio/pbp/pbpLines.ts by
-  tools/voice/pbp-script.mts). Import: `npx tsx tools/voice/import-voices.mts <folder> --script tools/voice/script-pbp`.
+  scripts/mic/pbp-script.mts). Import: `npx tsx tools/voice/import-voices.mts <folder> --script tools/voice/script-pbp`.
 
 ---
 
