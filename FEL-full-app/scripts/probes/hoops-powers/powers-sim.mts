@@ -194,6 +194,7 @@ function possession(o: { tier: string; lagSec: number; gap: number; rng: () => n
     out.pts = pct * RC.cardPointsFor(card, rivalPoints(style, three)); out.makes = pct; out.contest = c; out.end = 'shot'; out.label = style === 'layup' ? 'LAYUP' : pullUp ? 'CATCH-SHOOT' : 'PULL-UP';
   };
   let t = 0;
+  let trapAt = -Infinity;   // the mode's 2 s cooldown on HIVE LINK's trap (evoCourt.tick)
   for (; t < 30 && !out.end; t += DT) {
     const H = foes[hi];
     seenHist.push((flight ? flight.to : H).clone()); if (seenHist.length > 120) seenHist.shift();
@@ -255,7 +256,7 @@ function possession(o: { tier: string; lagSec: number; gap: number; rng: () => n
         }
       }
       // HIVE LINK's counter: two of the defence on him while he holds it
-      if (evo.off[hi].power === 'hiveLink' && EVO.hiveTrapped(mine.map((m) => d2(m, H)))) out.counters.push('TRAP THE BALL');
+      if (evo.off[hi].power === 'hiveLink' && t - trapAt >= 2 && EVO.hiveTrapped(mine.map((m) => d2(m, H)))) { trapAt = t; out.counters.push('TRAP THE BALL'); }
     }
     const all = [...mine, ...foes];
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
