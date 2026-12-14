@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { read as readKtx } from 'ktx-parse';
 import {
-  AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, BAKE_LOOK, BAKE_WORLDS, COVER_M, MANIFEST, TRACE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, blur, envFile,
+  AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, ART_BAKE_SANCTUARY, BAKE_LOOK, BAKE_WORLD_GATE, BAKE_WORLDS, COVER_M, MANIFEST, TRACE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, blur, envFile,
   heightRange, isGroundShape, openLevel, relativeTo, lightAt, nearestProbe, packRgba, skyVisibility, staleKnobs, touchesRect, traceChannels, underCover,
   type BakeManifest, type HeightField,
 } from './artBakePlan';
@@ -31,6 +31,17 @@ describe('art bake: the plan (lane/env-bake)', () => {
     expect(bakeReaches(2, 'mobile')).toBe(true);
     expect(bakeTierOf('high')).toBe('desktop');
     expect(bakeTierOf('mobile')).toBe('mobile');
+  });
+
+  it('the Sanctuary has its own gate and ships it off (2026-12-14, the measured pass: not clearly better); Venice and World 1 have none', () => {
+    expect(ART_BAKE_SANCTUARY).toBe(0);
+    expect(BAKE_WORLD_GATE.sanctuary).toEqual({ id: 'art.bakeSanctuary', def: ART_BAKE_SANCTUARY });
+    expect(BAKE_WORLD_GATE.venice).toBeUndefined(); expect(BAKE_WORLD_GATE.stonerise).toBeUndefined();
+    const k = FEEL_KNOB_BY_ID.get('art.bakeSanctuary')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([ART_BAKE_SANCTUARY, 0, 2, 1, 'Art · bake']);
+    const src = fs.readFileSync('lib/babylon/scene/artBake.ts', 'utf8');
+    expect(src).toMatch(/feel\('art\.bakeSanctuary', ART_BAKE_SANCTUARY\)/);
+    expect(src).toMatch(/const aoWanted = gate && /); expect(src).toMatch(/const reflWanted = gate && /);
   });
 
   it('three worlds, one per mode, each map on a power-of-two grid with near-square texels', () => {

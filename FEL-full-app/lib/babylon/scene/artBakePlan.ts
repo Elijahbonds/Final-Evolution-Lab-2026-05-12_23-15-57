@@ -34,6 +34,15 @@
 /** Shipped values. 0 = today exactly (nothing loaded, nothing attached); 1 = desktop and TV; 2 = phones too. FEEL-PANEL.md "env-bake". */
 export const ART_BAKE_AO = 2;
 export const ART_BAKE_REFLECT = 2;
+/** The Sanctuary's own gate on both parts (2026-12-14, the measured pass): 0 = the garden keeps today's light even with the two knobs
+ *  above on. Ships 0: on the rig its meadow's open grass darkened 7–33 % (the grass tufts are traced as props), its hillsides
+ *  darkened (the trace reads a slope's own hill as cover) and the sleeping beds under the shelter wore dark rims — not clearly better,
+ *  so it waits for a re-bake (FEEL-PANEL "env-bake", measured). 1 = desktop and TV, 2 = phones too (with art.bakeAo / art.bakeReflect). */
+export const ART_BAKE_SANCTUARY = 0;
+/** The worlds whose bake has its own gate knob (the id and its shipped value); a world not listed follows the two knobs alone. */
+export const BAKE_WORLD_GATE: Readonly<Partial<Record<'venice' | 'stonerise' | 'sanctuary', { id: string; def: number }>>> = Object.freeze({
+  sanctuary: { id: 'art.bakeSanctuary', def: ART_BAKE_SANCTUARY },
+});
 
 /** How strongly the baked light darkens (0 = none, 1 = the full traced value). New look numbers: the owner's eye is the judge. */
 export const BAKE_LOOK = Object.freeze({

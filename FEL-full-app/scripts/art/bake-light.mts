@@ -10,9 +10,9 @@
 //   JOB=trace     (CPU only: under /home/user/wt/cpu-run.sh) from the captures: the control (the field against the meshes' own boxes),
 //                 the sky-visibility trace (R ground, G tops, B walls at 2 m, A the floor's height), a soft blur, and the files:
 //                 public/art/bake/<world>/ao_<tier>.ktx2 (UASTC + zstd, mipmapped), env_<area>_<tier>.env, manifest.json; previews in OUT.
-//   env: WORLDS=venice,stonerise,sanctuary  TIERS=desktop,mobile  OUT=<scratch dir>  SITE=<built site>  PORT=3927 (docs/LANES.md)
+//   env: WORLDS=venice,stonerise,sanctuary  TIERS=desktop,mobile  OUT=<scratch dir>  SITE=<built site>  PORT=3953 (docs/LANES.md)
 //
-//   PORT=3927 OUT=<dir> /home/user/wt/gate-run.sh 900 npx tsx scripts/art/bake-light.mts            (JOB=capture is the default)
+//   PORT=3953 OUT=<dir> /home/user/wt/gate-run.sh 900 npx tsx scripts/art/bake-light.mts            (JOB=capture is the default)
 //   JOB=trace OUT=<dir> KTX2_ENCODER=<…/dist/node/index.js> /home/user/wt/cpu-run.sh npx tsx scripts/art/bake-light.mts
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +30,7 @@ type BakeManifest = planNs.BakeManifest;
 const JOB = process.env.JOB ?? 'capture';
 const OUT = process.env.OUT ?? '/tmp/env-bake';
 const SITE = process.env.SITE ?? path.join(OUT, 'site');
-const PORT = Number(process.env.PORT ?? 3927);
+const PORT = Number(process.env.PORT ?? 3953);
 const worlds = (process.env.WORLDS ?? WORLDS.join(',')).split(',').filter(Boolean) as World[];
 const tiers = (process.env.TIERS ?? 'desktop,mobile').split(',').filter(Boolean) as Array<'desktop' | 'mobile'>;
 fs.mkdirSync(OUT, { recursive: true });

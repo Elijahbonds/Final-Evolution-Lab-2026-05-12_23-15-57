@@ -14,6 +14,14 @@ describe('art bake: the runtime (lane/env-bake)', () => {
     expect(wantsAreaReflection(null)).toBe(false);
   });
 
+  it('a material whose gloss comes from a map is not read as shiny by its multipliers (World 1 grass: metallic 1, roughness 1 over a rough map)', () => {
+    const pbr = (o: Record<string, unknown>) => ({ getClassName: () => 'PBRMaterial', roughness: 1, metallic: 1, reflectionTexture: null, metallicTexture: {}, ...o });
+    expect(wantsAreaReflection(pbr({}))).toBe(false);                                   // w1art_grass, w1art_cliff, w1art_paving as found on the rig
+    expect(wantsAreaReflection(pbr({ roughness: 0.55, metallic: 0.55 }))).toBe(false);  // w1art_iron_m
+    expect(wantsAreaReflection(pbr({ clearCoat: { isEnabled: true } }))).toBe(true);    // a varnish on top still reflects
+    expect(wantsAreaReflection(pbr({ metallicTexture: null, roughness: 0.3, metallic: 0 }))).toBe(true);
+  });
+
   it('bodies keep their own light: no reflection swap and no baked light on a skeleton, a baked crowd body or an effect', () => {
     const src = readFileSync('lib/babylon/scene/artBake.ts', 'utf8');
     expect(src).toMatch(/m\.skeleton \|\| \(m as AbstractMesh & \{ bakedVertexAnimationManager\?: unknown \}\)\.bakedVertexAnimationManager \|\| NOT_SCENERY_RE\.test\(m\.name\)/);

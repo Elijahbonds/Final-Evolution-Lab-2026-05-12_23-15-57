@@ -3672,6 +3672,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_REFLECT',
     hint: 'A picture of each area taken once, offline, from chest height (the court lanes\' venue capture, done ahead of time) and prefiltered: the shiny materials reflect that place\'s own sky and buildings instead of the mood\'s plain gradient, the nearest area\'s as you move. Nothing is captured on the device. 0 = the gradient as before. Applies on the next load.',
   },
+  {
+    id: 'art.bakeSanctuary', label: 'Baked light and reflections in the Sanctuary too — off (0, as shipped) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
+    hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

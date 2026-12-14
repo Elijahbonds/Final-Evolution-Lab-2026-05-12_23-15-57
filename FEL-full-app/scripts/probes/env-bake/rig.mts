@@ -6,8 +6,8 @@
 //              (window.__FEL_ART_BAKE__.live.setAll(false): every plugin disabled, every reflection put back), ON again. Writes
 //              <world>-<profile>-<spot>-{on,off,on2}.png and <world>-<profile>-<spot>-before-after.jpg (left = OFF = before, right = ON),
 //              and the pixel difference on→on2 (≈ 0: the switch restores itself) and off→on (what the bake changes).
-//   env: OUT, SITE (built by scripts/art/bake-light.mts BUNDLE_ONLY=1), PORT (3927), WORLDS, PROFILES (desktop,phone), SPOTS
-//   PORT=3927 OUT=<dir> SITE=<site> /home/user/wt/gate-run.sh 900 npx tsx scripts/probes/env-bake/rig.mts
+//   env: OUT, SITE (built by scripts/art/bake-light.mts BUNDLE_ONLY=1), PORT (3953), WORLDS, PROFILES (desktop,phone), SPOTS, FEEL (json)
+//   PORT=3953 OUT=<dir> SITE=<site> /home/user/wt/gate-run.sh 900 npx tsx scripts/probes/env-bake/rig.mts
 //   --selftest: the pixel-difference maths on two known buffers (the control).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,10 +39,12 @@ if (process.argv[2] === '--selftest') {
 
 const OUT = process.env.OUT ?? '/tmp/env-bake-rig';
 const SITE = process.env.SITE ?? path.join(OUT, 'site');
-const PORT = Number(process.env.PORT ?? 3927);
+const PORT = Number(process.env.PORT ?? 3953);
 const worlds = (process.env.WORLDS ?? WORLDS.join(',')).split(',').filter(Boolean) as World[];
 const profiles = (process.env.PROFILES ?? 'desktop,phone').split(',').filter(Boolean);
 const only = (process.env.SPOTS ?? '').split(',').filter(Boolean);
+/** FEEL='{"art.bakeSanctuary":2}': knob overrides for the load (the Sanctuary ships its gate off since 2026-12-14). */
+const FEEL = JSON.parse(process.env.FEEL ?? '{}') as Record<string, number>;
 fs.mkdirSync(OUT, { recursive: true });
 
 const FREEZE = `(() => { const s = window.__FEL_DEV__.scene; const e = s.getEngine(); window.__loops = e._activeRenderLoops.slice(); e.stopRenderLoop(); s.animationsEnabled = false;
@@ -69,7 +71,7 @@ try {
     const loads = w === 'venice' ? spots.map((s) => [s]) : [spots];
     for (const group of loads) {
       const T0 = Date.now();
-      const o = await openWorld(browser, srv.origin, w, p, {}, group[0].query ?? '');
+      const o = await openWorld(browser, srv.origin, w, p, FEEL, group[0].query ?? '');
       console.log(`[${w} ${pn}] open ${o.ok ? 'ok' : 'FAILED'} ${o.readySec.toFixed(0)}s ${o.lines.filter((l) => /FEL-BAKE/.test(l)).join(' | ')} ${o.errors.slice(0, 2).join(' | ')}`);
       if (!o.ok) { results.push({ world: w, prof: pn, ok: false, errors: o.errors }); await o.ctx.close(); continue; }
       for (const s of group) {

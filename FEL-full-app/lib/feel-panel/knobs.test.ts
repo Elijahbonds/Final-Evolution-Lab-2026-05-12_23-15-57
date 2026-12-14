@@ -658,6 +658,12 @@ describe('the feel knob catalogue', () => {
     }
   });
 
+  it('lane/env-bake (measured pass, 2026-12-14): the Sanctuary keeps its own gate, shipped off until a re-bake; 0 = the garden as before', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.bakeSanctuary')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 2, 1, 'Art · bake']);
+    expect(readFileSync('lib/babylon/scene/artBakePlan.ts', 'utf8')).toMatch(/export const ART_BAKE_SANCTUARY = 0;/);
+  });
+
   it('lane/game-ai-teams: smarter teams — the habit read, the spacing and the cuts are registered with their constants, each switch 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.rivalHabitOn')).toBe(HABIT.RIVAL_HABIT_ON);

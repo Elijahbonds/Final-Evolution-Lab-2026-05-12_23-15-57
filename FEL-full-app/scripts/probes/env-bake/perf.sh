@@ -6,10 +6,10 @@
 #   stonerise  the adventure-story row: scripts/probes/env-world1/w1-rig.mts JOB=perf (8 s of play + the whole-world warp sweep)
 #   sanctuary  the garden: scripts/probes/env-sanctuary/garden-art.mts JOB=budget (20 s walk; the Adventure bar 450 / 300)
 # Run each under the shared gate, one world a hold:
-#   PORT=3927 /home/user/wt/gate-run.sh 900 scripts/probes/env-bake/perf.sh <world> <site> <outDir> <round>
+#   PORT=3953 /home/user/wt/gate-run.sh 900 scripts/probes/env-bake/perf.sh <world> <site> <outDir> <round>
 W=$1; SITE=$2; OUT=$3; R=${4:-1}
 HERE=$(cd "$(dirname "$0")" && pwd); APP=$(cd "$HERE/../../.." && pwd); cd "$APP"
-PORT=${PORT:-3927}
+PORT=${PORT:-3953}
 OFF='{"art.bakeAo":0,"art.bakeReflect":0}'
 enc() { node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$1"; }
 mkdir -p "$OUT"
@@ -27,5 +27,7 @@ case "$W" in
   stonerise)
     OUT=$OUT SITE=$SITE PORT=$PORT JOB=perf RUNS=${RUNS:-1} TAG=w1-$R SIDES="off=$OFF;on={}" timeout 880 npx tsx scripts/probes/env-world1/w1-rig.mts ;;
   sanctuary)
-    OUT=$OUT PORT=$PORT JOB=budget RUNS=${RUNS:-1} OFF_FEEL="$OFF" timeout 880 npx tsx scripts/probes/env-sanctuary/garden-art.mts ;;
+    # since 2026-12-14 the Sanctuary ships its gate off (art.bakeSanctuary 0 = today), so the garden rig's two sides are SWAPPED here:
+    # its "before" run carries the bake ON (art.bakeSanctuary 2) and its "after" run is as shipped (the bake off = today)
+    OUT=$OUT PORT=$PORT JOB=budget RUNS=${RUNS:-1} OFF_FEEL='{"art.bakeSanctuary":2}' timeout 880 npx tsx scripts/probes/env-sanctuary/garden-art.mts ;;
 esac

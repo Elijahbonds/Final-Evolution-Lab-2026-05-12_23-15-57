@@ -24,7 +24,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { sceneModeId } from './lookPolicy';
 import {
-  AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, BAKE_LOOK, MANIFEST, NOT_SCENERY_RE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, envFile, nearestProbe, staleKnobs,
+  AO_CONTRAST, ART_BAKE_AO, ART_BAKE_REFLECT, ART_BAKE_SANCTUARY, BAKE_LOOK, MANIFEST, NOT_SCENERY_RE, aoFile, bakeDir, bakeReaches, bakeTierOf, bakeWorldFor, envFile, nearestProbe, staleKnobs,
   type BakeManifest, type BakeTier, type BakeWorldSpec,
 } from './artBakePlan';
 
@@ -33,6 +33,9 @@ export const ART_BAKE_PARTS: readonly ArtBakePart[] = ['ao', 'reflect'];
 /** Each knob read by its own literal id (the feel panel's catalogue test finds them so). */
 const KNOB: Record<ArtBakePart, () => number> = { ao: () => feel('art.bakeAo', ART_BAKE_AO), reflect: () => feel('art.bakeReflect', ART_BAKE_REFLECT) };
 export const artBakeKnob = (p: ArtBakePart): number => KNOB[p]();
+/** A world's own gate (artBakePlan BAKE_WORLD_GATE), read by its literal id; 2 (every tier) for a world without one. */
+const WORLD_GATE: Partial<Record<BakeWorldSpec['id'], () => number>> = { sanctuary: () => feel('art.bakeSanctuary', ART_BAKE_SANCTUARY) };
+export const artBakeWorldGate = (w: BakeWorldSpec['id']): number => WORLD_GATE[w]?.() ?? 2;
 
 // ── the baked light (a material plugin: every scenery material of the world) ───────────────────────────────────────────────────
 const AO_PLUGIN = 'FELBakeAo';
@@ -131,9 +134,13 @@ class BakeAoPlugin extends MaterialPluginBase {
   }
 }
 
-/** Pure: does a material reflect the area's picture? PBR, glossy or metal or clear-coated, without a reflection of its own. */
-export function wantsAreaReflection(m: { getClassName?(): string; roughness?: number | null; metallic?: number | null; reflectionTexture?: unknown; clearCoat?: { isEnabled?: boolean } } | null): boolean {
+/** Pure: does a material reflect the area's picture? PBR, glossy or metal or clear-coated, without a reflection of its own.
+ *  A material whose metal / roughness come from a map (metallicTexture) is judged by its clear coat only: its two numbers are then the
+ *  map's multipliers (World 1's grass, cliffs and paving carry metallic 1, roughness 1 over a rough map), not its gloss — the 2026-12-14
+ *  rig found them swapped, and the area's picture then dimmed World 1's open ground 8–13 % through the image-based fill. */
+export function wantsAreaReflection(m: { getClassName?(): string; roughness?: number | null; metallic?: number | null; reflectionTexture?: unknown; metallicTexture?: unknown; clearCoat?: { isEnabled?: boolean } } | null): boolean {
   if (!m || m.getClassName?.() !== 'PBRMaterial' || m.reflectionTexture) return false;
+  if (m.metallicTexture) return !!m.clearCoat?.isEnabled;
   const r = typeof m.roughness === 'number' ? m.roughness : 1;
   return r <= 0.5 || (typeof m.metallic === 'number' && m.metallic >= 0.5) || !!m.clearCoat?.isEnabled;
 }
@@ -174,8 +181,9 @@ function publishHook(scene: Scene, spec: BakeWorldSpec | null, live: ArtBake | n
 /** Mount the bake for this scene's world. Null when the mode has no bake, or both knobs are 0 for this tier. */
 export function mountArtBake(scene: Scene, tier: string): ArtBake | null {
   const spec = bakeWorldFor(sceneModeId(scene));
-  const aoWanted = !!spec && bakeReaches(artBakeKnob('ao'), tier);
-  const reflWanted = !!spec && bakeReaches(artBakeKnob('reflect'), tier);
+  const gate = !!spec && bakeReaches(artBakeWorldGate(spec.id), tier);
+  const aoWanted = gate && bakeReaches(artBakeKnob('ao'), tier);
+  const reflWanted = gate && bakeReaches(artBakeKnob('reflect'), tier);
   if (!spec || (!aoWanted && !reflWanted)) { publishHook(scene, spec, null); return null; }
   const btier = bakeTierOf(tier);
   const base = bakeDir(spec.id);
@@ -251,6 +259,9 @@ export function mountArtBake(scene: Scene, tier: string): ArtBake | null {
       // the place's own shiny things only: never a body (a skeleton, a baked crowd body animated by its vertex texture, a player's
       // accessory) — the watchers' crowd vanished in the first rig run with their glossy parts swapped (FEEL-PANEL "env-bake")
       if (m.skeleton || (m as AbstractMesh & { bakedVertexAnimationManager?: unknown }).bakedVertexAnimationManager || NOT_SCENERY_RE.test(m.name)) continue;
+      // and, where the world names its scenery (keepRe), only that (2026-12-14): World 1's monsters and the garden's creatures are plain
+      // meshes. Not skipRe: the sea and the pond are left out of the light map (they move) but are the first things that should reflect.
+      if (spec.keepRe && !spec.keepRe.test(m.name)) continue;
       for (const mt of matsOf(m)) {
         if (!(mt instanceof PBRMaterial) || skins.has(mt) || vatMats.has(mt)) continue;
         if (swapped.has(mt)) { if (mt.reflectionTexture !== env) mt.reflectionTexture = env; continue; }
