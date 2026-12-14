@@ -38,6 +38,23 @@ function flock(scene: Scene, name: string, n: number) {
 }
 
 describe('mountWorldLife', () => {
+  it('with the phone\'s cached shadow map armed, a flock that casts shadows keeps its count (the cache would draw it live from then on)', () => {
+    const r = rig();
+    const heads = flock(r.scene, 'sanct_art_heads', 40), wings = flock(r.scene, 'sanct_art_wings', 24);
+    const map = { renderList: [heads] };
+    (r.sun as unknown as { getShadowGenerator(): unknown }).getShadowGenerator = () => ({ getShadowMap: () => map });
+    (r.lights as unknown as { shadowCache: object }).shadowCache = {};
+    const life = mountWorldLife(r.scene, r.lights, { id: 't', level: () => 0, groups: [...SANCTUARY_GROUPS] });
+    life.force(0, true); life.update(0.016);
+    expect(heads.thinInstanceCount).toBe(40);
+    expect(wings.thinInstanceCount).toBeLessThan(24);
+    // a flock that joins the map later is handed back and left alone
+    map.renderList.push(wings);
+    life.update(1.1);
+    expect(wings.thinInstanceCount).toBe(24);
+    life.dispose();
+  });
+
   it('at life 1 nothing is ever written: the frame is today\'s', () => {
     const r = rig();
     flock(r.scene, 'venice_gulls', 6);

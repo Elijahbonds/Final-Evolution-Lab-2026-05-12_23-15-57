@@ -185,14 +185,28 @@ export function mountWorldLife(scene: Scene, lights: LightRigHandle | null | und
   const glowSlots = new Map<Material, NumSlot | ColorSlot>();
   const particleSlots = new Map<ParticleSystem, NumSlot>();
 
+  // Phones keep the static scenery in a cached shadow map (ShadowCache.ts): a static thin-instance caster whose count changes
+  // is judged as moved and drawn live from then on (measured on the Sanctuary phone: the flower heads and the tree's blossoms,
+  // 164 -> 166 draws, still 166 after the hand-back). So with the cache armed a caster's count is never changed: it is only greyed.
+  const casters = (): ReadonlySet<AbstractMesh> => {
+    if (!lights?.shadowCache) return new Set();
+    const out = new Set<AbstractMesh>();
+    for (const l of scene.lights) {
+      const gen = (l as { getShadowGenerator?(): { getShadowMap(): { renderList: AbstractMesh[] | null } | null } | null }).getShadowGenerator?.();
+      for (const m of gen?.getShadowMap()?.renderList ?? []) out.add(m);
+    }
+    return out;
+  };
+
   const rescan = (): void => {
+    const cast = casters();
     for (const { g, items, thin } of groupSlots.values()) {
       const pool: Node[] = g.nodes ? [...scene.meshes, ...scene.transformNodes] : [...scene.meshes];
       for (const n of pool) {
         if (!g.match.test(n.name) || n.isDisposed() || (g.topLevel && n.parent)) continue;
         if (g.thin && g.kind === 'people') {
           const m = n as AbstractMesh & { thinInstanceCount?: number };
-          if ((m.thinInstanceCount ?? 0) > 0 && !thin.has(m)) thin.set(m, new NumSlot(() => m.thinInstanceCount ?? 0, (v) => { m.thinInstanceCount = v; }));
+          if ((m.thinInstanceCount ?? 0) > 0 && !thin.has(m) && !cast.has(m)) thin.set(m, new NumSlot(() => m.thinInstanceCount ?? 0, (v) => { m.thinInstanceCount = v; }));
           continue;
         }
         // a node inside another matched node follows its parent: only the outermost is a slot
@@ -201,7 +215,7 @@ export function mountWorldLife(scene: Scene, lights: LightRigHandle | null | und
         if (!inside && !items.has(n)) items.set(n, new EnabledSlot(n));
       }
       for (const n of [...items.keys()]) if (n.isDisposed()) items.delete(n);
-      for (const m of thin.keys()) if (m.isDisposed()) thin.delete(m);
+      for (const [m, slot] of thin) if (m.isDisposed()) thin.delete(m); else if (cast.has(m)) { slot.restore(); thin.delete(m); }
     }
     if (spec.glows) for (const m of scene.materials) {
       // a frozen material keeps its uniforms as they were: it is left as it is (never unfrozen here)
