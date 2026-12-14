@@ -163,7 +163,8 @@ describe('every mode has its body profile', () => {
     // venice-v1 (2026-11-17): + 'venice_hub' (the Venice hub mounts on its own page, /play/venice, like the Adventure's)
     // coast-islands (2026-11-18): + 'coast_zone' (the Coast & Islands mounts on its own page, /play/coast, like the hub)
     // sanctuary (2026-11-25): + 'sanctuary' (the partner's home garden mounts on its own page, /play/sanctuary, like the Coast)
-    const DEV_ONLY = ['adventure', 'adventure_br', 'venice_hub', 'coast_zone', 'physics_arena', 'physics_arena_3pt', 'physics_arena_3v3', 'physics_arena_soccer', 'physics_arena_soccer_3v3', 'sanctuary'];
+    // city-shell (2026-12-08): + 'city' (Lanternside, the city shell grown from Venice, mounts on its own page, /play/city)
+    const DEV_ONLY = ['adventure', 'adventure_br', 'venice_hub', 'city', 'coast_zone', 'physics_arena', 'physics_arena_3pt', 'physics_arena_3v3', 'physics_arena_soccer', 'physics_arena_soccer_3v3', 'sanctuary'];
     for (const k of DEV_ONLY) expect(ENABLED_BABYLON_MODES.has(k), `${k} is enabled: it needs its body row`).toBe(false);
     expect(rows.length).toBe(Object.keys(MODES).length - DEV_ONLY.length);
     expect(new Set(rows.map((p) => p.key)).size).toBe(rows.length);

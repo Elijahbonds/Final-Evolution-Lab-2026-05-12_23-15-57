@@ -1721,3 +1721,55 @@ Defaults taken by lane/game-ai-teams (reversible, flagged):
 
 Not done here (next): an AI team-mate of mine on the ball does not call a screen for himself (the player's pick-and-roll is the player's:
 the automatic or called screen); the player's own catch-and-cut reads are the player's.
+
+## owner 2026-12-08 (card v29, 12:48 UTC): six picks applied (lane/owner-picks-1208)
+
+Relayed by the coordinator; carried out on `lane/owner-picks-1208`. Numbers, runs and pictures in `docs/FEEL-PANEL.md` "owner-picks-1208".
+Owner-approved changes to tuned numbers, recorded here from → to:
+
+1. **a-sprint, "Fix it (faster stride, I'll feel-test)"**: new knob `anim.sprintStrideMps`, the dribbling sprint's stride reference
+   **4.57 → 3.7 m/s** (0 or 4.57 = as before). Movement speed not changed (6.31 m/s in both runs). 1v1 sprint stance-foot slide
+   179.6 → 128.6 cm/s (−28 %); foot bench at 6.4 m/s 246 → 0.1 cm/s. **Bounce period at full sprint 0.50 → 0.50 s** (measured 0.517 both):
+   the 2 Hz bounce cap (`STRIDE_LOCK_HZ_MAX`, not changed) binds, so at full speed the ball bounces about 4 times in 5 strides instead of
+   once a stride; at 5 m/s the bounce goes 0.61 → 0.50 s.
+2. **a-layup, "Widen to ~26 cm"**: `anim.polishHandReachM` **0.2 → 0.26 m**. The measured layup's guide hand now reaches the ball (min
+   21.2 → 0.3 cm). **Finding:** other finishes hold the guide hand 26–64 cm off, out of a 26 cm reach — nothing changes there. No new snap
+   on the dribble, the set, the layup or the crossover; the catch is not on the 1v1 rig.
+3. **e-sharpen, "Turn on (0.15) and raise Venice by 1"**: `render.phoneSharpen` **0 → 0.15**; `mobileBudget.json` `venice_hub` drawCalls
+   budget **66 → 67** (re-measured 62 upright, 67 sideways). Re-measured, every row inside: 1v1 96/107 (126), 3v3 185/207 (208),
+   3-Point 146/236 (264), Dunk 81/130 (155). Detail on the phone frame +17 %.
+4. **e-retina, "Turn on (3.7)"**: `render.highBackingMpx` **0 → 3.7**. High tier only; phones and the desktop tier unchanged; a TV
+   browser (controller-link's `TV_UA`) now keeps 2.1 M even on Graphics: Quality.
+5. **e-texlimit, "Lower to ~60 MB"**: `adventure-story` textureMb budget **120 → 48** (measured 100 → 36, adv-phone's sweep).
+   `assumption:` 48, not 60: the table's guard allows at most measured × 1.2 + 4 = 48 for 36; 60 fails it. The owner may want the rule
+   bent for this row.
+6. **e-ktx2, "Install it (already approved)"**: the kit bodies' full-size KTX2 phone files built (`lod-build.mts --phone-ktx2`), behind
+   new knob `art.phoneKtx2`, **shipped 0**. Real GPU memory on the 1v1 phone row 132 → 126 MB, but the rows count maps as uncompressed:
+   132 → 161 against the row's 156; and the frozen close-up is not clearly sharper (ETC1S). **Waiting on the owner:** count compressed
+   maps at their real rate in the phone rows (and, if wanted, a higher-quality UASTC colour encode), then turn it on.
+
+Defaults taken (reversible, flagged): the sprint reference 3.7 (the bench's best of the sweep); the TV guard on the high backing budget;
+the story budget 48; `art.phoneKtx2` off; both scripted-run evidence pairs are the rig's same seed, not always the same start pose (the
+rig's known start noise: parity.mjs).
+
+## owner 2026-12-08 (card): the city — Lanternside, and how it opens (relayed by the coordinator; phase C1 carried out on `lane/city-shell`)
+
+Every pick was the recommended option of docs/WORLD-LOCATIONS-SPEC.md §6.1:
+
+1. **The city's name: Lanternside**, with the drafted district names (Crossroads Court, Venice Beach, Stormside, The Commons,
+   Soundcheck Row, Hearth Market, Dawnline Campus, Floodlight Hill, Cedar Steps, Harborline, Skyfield, Highpine Lift). A name search
+   still comes before any name goes outside the app.
+2. **Stormside is the childhood neighbourhood (Chapter 2). Stonerise is a gate world**, reached through its arch in Crossroads Court's
+   gate ring.
+3. **Drained doors still open their game; playing a place's game relights it** (phase 7).
+4. **`/play/city` stays unlisted until it is measured on a phone; then a City chip on Play**, and `/play/venice` opens the city at
+   Venice. The city is never a step in front of a game: every menu still opens every mode directly.
+5. **Your party only walks your city** (no strangers).
+6. **The doors are built in this order:** hoops → the real services → the arts, the cards and the Nexus.
+7. **No food buffs**: food is flavour, never a stat.
+8. **Bike and board in the city; the kart on circuits only; the car as a taxi cutaway.**
+9. **New database tables one at a time, each asked first.** Phase C1 needs none (and adds none).
+
+Carried out (phase C1, `lane/city-shell`): `/play/city` behind `city.shellOn` (shipped on for the unlisted route only; 0 = a
+"coming soon" card back to Venice), linked from no menu; `/play/venice` unchanged. Details, numbers and flags in `docs/FEEL-PANEL.md`
+"city-shell".

@@ -21,7 +21,7 @@
 import { Mesh, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
-import { KIT_BODY_MOBILE_URL, KIT_BODY_URL, type BodyType } from './heroBody';
+import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
 import { lodSourceOf } from './lodSpec';
 import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
@@ -39,7 +39,7 @@ export const KIT_GARMENT_SETS: Readonly<Record<GarmentSetKind, Readonly<Record<B
 /** Which kit body a file is (desktop or phone), or null for any other file. Pure. */
 export function kitBodyOf(url: string): BodyType | null {
   url = lodSourceOf(url);   // art-pipeline: a kit body's LOD file (`.lodN.glb`) wears its body's garment sets
-  for (const sex of ['male', 'female'] as const) if (url === KIT_BODY_URL[sex] || url === KIT_BODY_MOBILE_URL[sex]) return sex;
+  for (const sex of ['male', 'female'] as const) if (url === KIT_BODY_URL[sex] || url === KIT_BODY_MOBILE_URL[sex] || url === KIT_BODY_PHONE_KTX2_URL[sex]) return sex;   // (owner-picks-1208: + the KTX2 phone file)
   return null;
 }
 

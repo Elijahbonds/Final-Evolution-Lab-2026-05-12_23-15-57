@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import {
   decideHeroBody, parseOwnerEmails, urlForHeroBody, isPlayerBodyUrl, proportionsFromFrame, bodyTypeOf,
   SCAN_BODY_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, KIT_BODY_MOBILE_URL, bodyUrlForTier,
+  KIT_BODY_PHONE_KTX2_URL, PHONE_KTX2, phoneKtx2On,   // owner-picks-1208
 } from './heroBody';
+import { FEEL_KNOB_BY_ID } from '../../feel-panel/knobs';
 import { DEFAULT_HERO_URL } from './athleteRoster';
 
 describe('heroBody — the scan is the owner\'s body only; everyone else wears the creator\'s kit body', () => {
@@ -135,14 +137,31 @@ describe('the player bodies\' phone files', () => {
   it('are picked for the scan and the kit bodies on the mobile tier only; any other file loads as asked', () => {
     expect(DEFAULT_HERO_URL).toBe(SCAN_BODY_URL);
     expect(bodyUrlForTier(SCAN_BODY_URL, 'mobile')).toBe(SCAN_BODY_MOBILE_URL);
-    expect(bodyUrlForTier(KIT_BODY_URL.male, 'mobile')).toBe(KIT_BODY_MOBILE_URL.male);
-    expect(bodyUrlForTier(KIT_BODY_URL.female, 'mobile')).toBe(KIT_BODY_MOBILE_URL.female);
+    // (owner-picks-1208: with art.phoneKtx2 off, as these were written; the knob's own rule is the next test)
+    expect(bodyUrlForTier(KIT_BODY_URL.male, 'mobile', false)).toBe(KIT_BODY_MOBILE_URL.male);
+    expect(bodyUrlForTier(KIT_BODY_URL.female, 'mobile', false)).toBe(KIT_BODY_MOBILE_URL.female);
     for (const t of ['desktop', 'high', undefined, null]) for (const u of [SCAN_BODY_URL, KIT_BODY_URL.male, KIT_BODY_URL.female]) expect(bodyUrlForTier(u, t)).toBe(u);
     for (const u of ['/models/athletes/atlas.glb', SCAN_BODY_MOBILE_URL, KIT_BODY_MOBILE_URL.male]) expect(bodyUrlForTier(u, 'mobile')).toBe(u);
     for (const u of [SCAN_BODY_MOBILE_URL, KIT_BODY_MOBILE_URL.male, KIT_BODY_MOBILE_URL.female]) {
       expect(isPlayerBodyUrl(u), u).toBe(true);          // an opponent never lands on a phone file of a player body either
       expect(existsSync(join('public', u)), u).toBe(true);
     }
+  });
+
+  it('owner card v29 (e-ktx2, art.phoneKtx2): on, a phone loads the kit bodies\' full-size KTX2 files; off, the halved files; never off the phone', () => {
+    expect(PHONE_KTX2).toBe(FEEL_KNOB_BY_ID.get('art.phoneKtx2')!.def);
+    expect(phoneKtx2On(0)).toBe(false); expect(phoneKtx2On(1)).toBe(true); expect(phoneKtx2On()).toBe(PHONE_KTX2 >= 0.5);
+    for (const sex of ['male', 'female'] as const) {
+      const k = KIT_BODY_PHONE_KTX2_URL[sex]!;
+      expect(k).toMatch(/\.mobile-ktx2\.glb$/);
+      expect(bodyUrlForTier(KIT_BODY_URL[sex], 'mobile', true)).toBe(k);
+      expect(bodyUrlForTier(KIT_BODY_URL[sex], 'mobile', false)).toBe(KIT_BODY_MOBILE_URL[sex]);
+      for (const t of ['desktop', 'high', undefined, null]) expect(bodyUrlForTier(KIT_BODY_URL[sex], t, true)).toBe(KIT_BODY_URL[sex]);
+      expect(bodyUrlForTier(k, 'mobile', true)).toBe(k);               // a phone file is never swapped again
+      expect(isPlayerBodyUrl(k), k).toBe(true);                         // an opponent never lands on it
+      expect(existsSync(join('public', k)), k).toBe(true);
+    }
+    expect(bodyUrlForTier(SCAN_BODY_URL, 'mobile', true)).toBe(SCAN_BODY_MOBILE_URL);   // the scan and the coach keep their own phone files
   });
 });
 
@@ -193,6 +212,74 @@ describe('the kit bodies\' phone files are the kit bodies with smaller maps', ()
       expect(edges.length).toBe(full.j.images.length);
       expect(Math.max(...edges)).toBeLessThanOrEqual(1024);
       expect(edges.filter((e) => e > 512)).toHaveLength(1);   // the skin; every other map at 512² or less
+    });
+  }
+});
+
+// owner-picks-1208 (owner card v29, e-ktx2): GATE 0 for the kit bodies' full-size KTX2 phone files (scripts/art/lod-build.mts
+// --phone-ktx2): everything but the images is the kit file's — nodes, skins and joints, inverse binds, every vertex attribute, the
+// indices, the morph targets, the materials — and every image is KTX2 at the kit file's own size (skin 2048², the rest 1024²).
+describe('the kit bodies\' KTX2 phone files are the kit bodies with the same maps, compressed', () => {
+  type G = { nodes: unknown[]; skins: { joints: number[]; inverseBindMatrices: number }[]; meshes: { primitives: { attributes: Record<string, number>; indices?: number; targets?: Record<string, number>[]; material?: number }[] }[];
+    accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[]; bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[];
+    materials: { name: string; doubleSided?: boolean; alphaMode?: string; pbrMetallicRoughness?: Record<string, unknown>; extensions?: unknown }[];
+    images: { bufferView: number; mimeType: string }[]; textures: { source?: number; extensions?: { KHR_texture_basisu?: { source: number } } }[]; extensionsRequired?: string[] };
+  const read = (url: string) => { const b = readFileSync(join('public', url)); const len = b.readUInt32LE(12); return { j: JSON.parse(b.toString('utf8', 20, 20 + len)) as G, bin: b.subarray(20 + len + 8) }; };
+  const SIZE: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const BYTES: Record<number, number> = { 5126: 4, 5125: 4, 5123: 2, 5122: 2, 5121: 1, 5120: 1 };
+  const bytesOf = (g: ReturnType<typeof read>, i: number): Buffer => {
+    const a = g.j.accessors[i]; const v = g.j.bufferViews[a.bufferView]; const el = SIZE[a.type] * BYTES[a.componentType];
+    const start = (v.byteOffset ?? 0) + (a.byteOffset ?? 0); const stride = v.byteStride ?? el;
+    return Buffer.concat(Array.from({ length: a.count }, (_, k) => g.bin.subarray(start + k * stride, start + k * stride + el)));
+  };
+  const imgBytes = (g: ReturnType<typeof read>, i: number) => { const v = g.j.bufferViews[g.j.images[i].bufferView]; return g.bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength); };
+  const matKey = (m: G['materials'][number]) => JSON.stringify({ n: m.name, d: !!m.doubleSided, a: m.alphaMode ?? null, f: Object.fromEntries(Object.entries(m.pbrMetallicRoughness ?? {}).filter(([k]) => !/Texture$/.test(k)).sort()) });
+  for (const body of ['male', 'female'] as const) {
+    it(`${body}: the kit file's rig, vertices, morphs and materials; every map KTX2 at the kit file's own size`, async () => {
+      const full = read(KIT_BODY_URL[body]), phone = read(KIT_BODY_PHONE_KTX2_URL[body]!);
+      expect(phone.j.nodes).toEqual(full.j.nodes);
+      expect(phone.j.skins.map((s) => s.joints)).toEqual(full.j.skins.map((s) => s.joints));
+      expect(phone.j.skins[0].joints.length).toBe(22);
+      full.j.skins.forEach((s, i) => expect(bytesOf(phone, phone.j.skins[i].inverseBindMatrices).equals(bytesOf(full, s.inverseBindMatrices)), `skin ${i} IBMs`).toBe(true));
+      let checked = 0;
+      full.j.meshes.forEach((m, mi) => m.primitives.forEach((p, pi) => {
+        const q = phone.j.meshes[mi].primitives[pi];
+        expect(Object.keys(q.attributes).sort()).toEqual(Object.keys(p.attributes).sort());
+        for (const k of Object.keys(p.attributes)) { expect(bytesOf(phone, q.attributes[k]).equals(bytesOf(full, p.attributes[k])), `mesh ${mi} ${k}`).toBe(true); checked++; }
+        if (p.indices != null) expect(bytesOf(phone, q.indices!).equals(bytesOf(full, p.indices)), `mesh ${mi} indices`).toBe(true);
+        expect(q.targets?.length ?? 0).toBe(p.targets?.length ?? 0);
+        (p.targets ?? []).forEach((t, ti) => { for (const k of Object.keys(t)) expect(bytesOf(phone, q.targets![ti][k]).equals(bytesOf(full, t[k])), `mesh ${mi} target ${ti} ${k}`).toBe(true); });
+        expect(phone.j.materials[q.material ?? -1]?.name).toBe(full.j.materials[p.material ?? -1]?.name);
+      }));
+      expect(checked).toBeGreaterThan(30);
+      expect(phone.j.materials.map(matKey)).toEqual(full.j.materials.map(matKey));
+      expect(phone.j.extensionsRequired ?? []).toContain('KHR_texture_basisu');
+      // every image KTX2; each material slot's map at the size the same slot's map has in the kit file (the writer may reorder the
+      // texture list, so maps are matched through the materials, slot by slot)
+      const { default: sharp } = await import('sharp');
+      expect(phone.j.images.every((im) => im.mimeType === 'image/ktx2')).toBe(true);
+      expect(phone.j.images.length).toBe(full.j.images.length);
+      type Mat = { pbrMetallicRoughness?: Record<string, { index: number } | unknown>; normalTexture?: { index: number }; occlusionTexture?: { index: number }; emissiveTexture?: { index: number } };
+      const slots = (m: Mat) => ({ base: (m.pbrMetallicRoughness?.baseColorTexture as { index: number } | undefined)?.index, mr: (m.pbrMetallicRoughness?.metallicRoughnessTexture as { index: number } | undefined)?.index,
+        n: m.normalTexture?.index, o: m.occlusionTexture?.index, e: m.emissiveTexture?.index });
+      const srcOf = (g: ReturnType<typeof read>, ti: number) => { const t = g.j.textures[ti] as { source?: number; extensions?: Record<string, { source: number }> }; return t.extensions?.KHR_texture_basisu?.source ?? t.extensions?.EXT_texture_webp?.source ?? t.source!; };
+      const edges: number[] = []; let maps = 0;
+      for (let mi = 0; mi < full.j.materials.length; mi++) {
+        const fs = slots(full.j.materials[mi] as Mat), ps = slots(phone.j.materials[mi] as Mat);
+        for (const k of Object.keys(fs) as (keyof typeof fs)[]) {
+          expect(ps[k] === undefined, `material ${mi} ${k}`).toBe(fs[k] === undefined);
+          if (fs[k] === undefined) continue;
+          const meta = await sharp(imgBytes(full, srcOf(full, fs[k]!))).metadata();
+          const b = imgBytes(phone, srcOf(phone, ps[k]!)); const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+          expect([...b.subarray(0, 12)]).toEqual([0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a]);   // «KTX 20»
+          expect([dv.getUint32(20, true), dv.getUint32(24, true)], `material ${full.j.materials[mi].name} ${k}`).toEqual([meta.width, meta.height]);
+          edges.push(Math.max(meta.width ?? 0, meta.height ?? 0)); maps++;
+        }
+      }
+      expect(maps).toBeGreaterThan(8);
+      expect(Math.max(...edges)).toBe(2048);                       // the skin, at full size (the halved phone file: 1024)
+      expect(edges.filter((e) => e > 1024)).toHaveLength(1);
+      expect(edges.filter((e) => e === 1024).length).toBeGreaterThan(5);   // hair, eyes, shoes, clothes at full size (the halved file: 512)
     });
   }
 });

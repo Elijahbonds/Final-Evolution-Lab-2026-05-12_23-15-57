@@ -21,6 +21,8 @@
 //
 // Pure maths, so the curve is tunable and testable without a scene.
 
+import { feel } from '@/lib/feel-panel/feel';   // owner-picks-1208: anim.sprintStrideMps
+
 /** The speed, in m/s, at which a clip's own stride matches the ground. */
 export interface StrideRef {
   /** Authored speed of the run loop. */
@@ -145,7 +147,29 @@ export function withStrideOverride(base: StrideRef, o: Partial<Pick<StrideRef, '
   };
 }
 export function strideRef(captured: boolean): StrideRef {
-  return withStrideOverride(captured ? HOOPS_STRIDE_CAPTURE : HOOPS_STRIDE, STRIDE_OVERRIDE);
+  return withStrideOverride(captured ? withSprintStride(HOOPS_STRIDE_CAPTURE, feel('anim.sprintStrideMps', SPRINT_STRIDE_MPS)) : HOOPS_STRIDE, STRIDE_OVERRIDE);
+}
+
+/**
+ * THE SPRINT'S STRIDE (owner card v29, 2026-12-08, a-sprint: "Fix it (faster stride, I'll feel-test)"). lane/anim-polish measured the
+ * finding (docs/FEEL-PANEL.md "anim-polish"): at a full dribbling sprint the captured run (78_06, paced against its hips' 4.57 m/s) strides
+ * slower than the body moves, so both feet spend most of a stride low and gliding (footGlide lifts them ~6 cm to skim) and no stance is
+ * long enough to plant. The cure is the clip's rate, not the body: the sprint states (drive, sprint_dribble) on a CAPTURED rig pace
+ * against this reference instead, so the same body speed plays the stride faster. The movement speed is never touched. The dribble is
+ * stride-locked (ballCarry's stride clock), so its bounce follows the faster stride (accepted on the card).
+ * Knob `anim.sprintStrideMps`: 0 (or 4.57, the capture's own) = as before. The authored table (no capture) is never changed.
+ */
+// Owner card v29: 4.57 → 3.7, measured on the foot bench (scripts/probes/anim-polish/foot-bench.mts, the 1v1 hero, a straight dribbling
+// sprint): 6.4 m/s planted travel 246 → 0.1 cm/s, 5.4 m/s 255 → 124 cm/s (the sweep 4.2 / 3.9 / 3.8 / 3.6 / 3.5 / 3.4 read 244 / 253 /
+// 159 / 86 / 109 / 64 at 6.4); the rig's 1v1 numbers in docs/FEEL-PANEL.md "owner-picks-1208". At 6.4 m/s the rate is 1.73 (RATE_MAX 1.85).
+export const SPRINT_STRIDE_MPS = 3.7;
+/** The captured table with its sprint reference set to `mps` (the table itself at 0 or at its own number; one copy per value). */
+const sprintTables = new Map<number, StrideRef>();
+export function withSprintStride(base: StrideRef, mps: number): StrideRef {
+  if (!(mps > 0) || mps === base.sprint) return base;
+  let t = base === HOOPS_STRIDE_CAPTURE ? sprintTables.get(mps) : undefined;
+  if (!t) { t = { ...base, sprint: mps }; if (base === HOOPS_STRIDE_CAPTURE) sprintTables.set(mps, t); }
+  return t;
 }
 
 /**
