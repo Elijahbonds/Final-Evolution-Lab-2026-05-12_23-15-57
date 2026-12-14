@@ -1794,3 +1794,9 @@ Defaults taken by lane/env-bake (reversible, flagged):
 - The hoops courts were not baked (time): they keep art-courts' live capture on desktop; a baked `.env` per venue would give phones the
   same reflections — next.
 - No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.
+
+Measured follow-up by lane/env-bake (2026-12-14, reversible, flagged; numbers in `docs/FEEL-PANEL.md` "env-bake, measured"):
+- **Venice and World 1: the bake stays on (2).** Inside every phone row (no draw added; texture +1–2 MB; Venice 87 of 88 MB).
+- **The Sanctuary: off by its own new gate, `art.bakeSanctuary` 0** (was on through the two knobs). Not clearly better on the rig:
+  its open meadow and hillsides darkened and the sleeping beds wore dark rims. It waits for a re-bake; the knob brings it back.
+- Fixed: World 1's textured ground was read as metal and took the area reflection, dimming its open ground 8–13 % on desktop.

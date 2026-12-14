@@ -3969,4 +3969,44 @@ demand behind the dev / agent-run gate), `scripts/art/bake-light.mts` (the bake)
 **No gameplay change.** No mesh, collider, walk, trigger, camera or tuned feel number is touched; the bake reads the scene and the runtime
 only adds a material plugin and swaps a reflection. Lane adv-phone's story speed lines, merges and culling are untouched.
 
-<<ENV-BAKE-MEASURED>>
+### env-bake, measured (2026-12-14, after the machine was replaced; the lane re-checked on the merged release `00dceb69`)
+
+**What the re-check found, and what changed.**
+- **World 1's open ground was dimmed by the area reflection, not by the baked light.** Its grass, cliffs and paving carry
+  metallic 1 / roughness 1 as *multipliers* over a rough map (`metallicTexture`), so `wantsAreaReflection` read them as metal and
+  swapped in the area's picture, whose image-based fill is darker than the mood's: on the same frozen desktop frame (field) the open
+  grass read 0.868 of before and the path 0.918 with the reflections alone, 1.000 / 1.000 with the baked light alone. Fixed: a
+  material whose gloss comes from a map counts as shiny only by its clear coat (test in `artBake.test.ts`). After: field grass
+  0.999–1.000, path 1.000, causeway grass 0.99; only the arena's grass under a tree's crown darkens (0.87, the intended shade). Also:
+  where a world names its scenery (World 1, the Sanctuary) only that wears the area's picture (their creatures are plain meshes).
+- **The Sanctuary is not clearly better: `art.bakeSanctuary` NEW, ships 0** (the garden as before; 1 desktop and TV, 2 phones too).
+  On the rig with it on, the open meadow read 0.77–0.81 of before at the gate on desktop and 0.67–0.93 on the phone (the grass tufts
+  are traced as props, so open grass reads as "under things"), the hillsides darkened (the horizon trace reads a slope's own hill as
+  cover) with a dark ring round the big hillside tree, and the sleeping beds under the shelter wore dark rims (their foot is the dark
+  floor under the roof). Next, for a re-bake: leave the grass tufts and flowers out of the capture, trace a slope against its own
+  normal, and floor the contact under a roof. Venice and World 1 keep both parts on (2).
+- **Venice, flagged for the owner's eye:** the pier's deck reads 0.91–0.93 of before, in soft blotches on the phone (0.46 m texels):
+  the top-down capture lands some texels in the 2.5 cm gaps between planks, so the deck reads as pitted. Open sand 0.985–0.99,
+  the courts' run 1.00; the floor under benches, the pier, the umbrellas and the planters darkens as meant.
+- **No body wears the bake:** the player's body pixels on the phone pier frame 0.998 of before, World 1's partner 1.000 (desktop
+  field, after the fix). On→on2 (the switch restores itself) at most 1.2 % of pixels moved by > 8 levels, every frame.
+
+**The phone rows, before (every Art · bake knob 0) → after (as shipped)**, each world by its own row's method (`scripts/probes/env-bake/perf.sh`,
+SwiftShader, DPR 3, 4× CPU, `?perf=off`, one round; the counts are the scene's own, the times the rig's):
+
+| World (row, budget) | Orientation | Draws | Active meshes | Texture MB | Frame |
+|---|---|---|---|---|---|
+| Venice (`venice_hub`, 67 / 65 / 88 MB) | upright | 54 → 54 | 31 → 31 | 85 → 87 | JS work p50 21.7 → 34.7 ms (the ON side ran first, cold) |
+| | sideways | 62 → 62 | 42 → 42 | 85 → 87 | JS work p50 23.5 → 23.0 ms, p95 45.6 → 39.1 |
+| World 1 (`adventure-story`, 86 / 52 / 48 MB; whole-world sweep) | upright | 69 → 66 | 39 → 39 | 36 → 37 | 323 → 323 frames in the same sweep |
+| | sideways | 66 → 66 | 39 → 39 | 36 → 37 | 350 → 355 frames |
+| Sanctuary (no row; the Adventure bar 450 / 300; gate off → on) | upright | 287 → 280 | 105 → 105 | 81.5 → 82.0 | p50 157 → 172 ms |
+| | sideways | 324 → 309 | 159 → 159 | 81.5 → 82.0 | p50 163 → 183 ms |
+
+No draw is added (a material plugin, a reflection swap); a world's map and its area pictures cost 0.5–2 MB on the rows' RGBA count.
+Venice's 87 MB sits 1 MB under its 88 budget: the tightest row; nothing raised. The Sanctuary's frames run about 10 % slower with
+its gate on (the rig's software GL; another reason it waits). `scripts/{mobile,city,venice-hub,perf}-budget-tests.ts`: green (gate below).
+
+Evidence (left = off = before, right = on; the same frozen frame, three spots a world, desktop 1024×576 and phone 390×844 DPR 3):
+`<scratch>/env-bake/evidence/<world>-<desktop|phone>-<spot>-off-vs-on.jpg` (venice gate / run / pier, stonerise causeway / field /
+arena, sanctuary gate / plaza / shelter, the Sanctuary's with its gate on) and the two `…-BEFORE-reflection-fix.jpg` of World 1.
