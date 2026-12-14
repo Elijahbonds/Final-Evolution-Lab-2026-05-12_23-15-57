@@ -3609,6 +3609,44 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
     hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },
+  // ── lane/hoops-powers (owner queue 2026-12-08 "beat the 3v3 streetball benchmark", item 2): forms with strengths and weaknesses, an
+  // evolution per player (a signature power, ~24 s) charged by good plays, each with a counter; a house rule a game. Every switch 0 = the game
+  // before. Numbers, runs and pictures: docs/FEEL-PANEL.md "hoops-powers". ──
+  {
+    id: 'hoops.evoOn', label: 'Evolutions: every player has a form and a signature power charged by good plays (1) / the game before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_ON',
+    hint: '1v1 and 3v3. Five forms (Marksman, Slasher, Anchor, Stopper, Conductor), each a trade on the builder ratings, each with its evolution (Apex Sight, Fast Twitch, Titan Shell, Mirror Skin, Hive Link) and a counter the other side can play. The meter fills from makes, threes, dunks, assists, blocks, steals and stops, never drains on a miss; full, L3 (V, or tap the EVO chip) evolves for the set time. Never in a staked, challenge, ladder or ranked run. Earned in play only. 0 = no forms, no meters.',
+  },
+  {
+    id: 'hoops.evoSec', label: 'Evolutions: an evolution runs this long', def: 24, min: 10, max: 40, step: 1, unit: 's', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_SEC',
+    hint: 'Counters peel seconds off it (a pass against Mirror Skin 5 s, a trap on Hive Link 6 s, a strip or block on anyone 6 s).',
+  },
+  {
+    id: 'hoops.evoChargeK', label: 'Evolutions: how fast the meter fills (x the charge table)', def: 1, min: 0, max: 3, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_CHARGE_K',
+    hint: 'Per play: a make 12, a three 18, a dunk 18, an assist 14, a block 22, a steal 20, a drawn charge 22, a stop 6 (the meter is 100); a team-mate gets 35 % of yours; a hot team charges up to 1.5 times as fast. 0 = the meters never fill.',
+  },
+  {
+    id: 'hoops.evoAiOn', label: 'Evolutions: the AI evolves too, by its tier (1) / only people do (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_AI_ON',
+    hint: 'ROOKIE charges at 0.6, plays its evolution at half strength and fires it late; PRO charges at 0.85, strength 0.8, on the right end of the floor; ELITE full rate and strength and holds it for a close game.',
+  },
+  {
+    id: 'hoops.evoFormK', label: 'Evolutions: how far a form leans the builder ratings (x the form table)', def: 1, min: 0, max: 2, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_FORM_K',
+    hint: 'Each form adds to some ratings and takes the same total from others (a Marksman: shooting +16, handle +4, finishing -10, defense -10), inside the builder 40 to 90, through the rating bands. Casual runs only, like every rating; the AI plays its form as a release-error and contest trade. 0 = a form only picks your evolution.',
+  },
+  {
+    id: 'hoops.evoPowerK', label: 'Evolutions: how strong an evolution is (x the power table)', def: 1, min: 0, max: 2, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_POWER_K',
+    hint: 'At 1: Apex Sight green x1.35; Fast Twitch speed x1.08 and a finish takes 35 % less contest; Titan Shell block reach +0.25 m, +0.15 contest in the paint, own finishes 25 % less contest; Mirror Skin slide x1.1, poke x1.2, +0.15 contest on his man; Hive Link team-mates green x1.25 off his pass, passes 35 % harder to pick off. The AI tier scales it again.',
+  },
+  {
+    id: 'hoops.ruleCardsOn', label: 'Rule cards: a random house rule each game, shown before the tip (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/ruleCards.ts RULE_CARDS_ON',
+    hint: 'Long Range (threes 4), Rim Quake (dunks 4), Ones and Twos (1 and 2, first to 15 in 3v3), Short Game (two-thirds the target), Evolution Surge (charge x2), Primordial Start (everyone starts full), Lockdown Night (stops charge x3), House Rules. Seeded, so every page of an online game shows the same card. The player can turn cards off on the READY screen. Never in a staked, challenge, ladder or ranked run.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
