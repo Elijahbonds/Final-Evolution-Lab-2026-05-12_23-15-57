@@ -236,7 +236,8 @@ export class EvoCourt {
     const p = POWERS[e.power];
     const mine = this.teamOf(e.id) === 0;
     switch (e.kind) {
-      case 'evolve': return e.id === 'me' ? `EVOLVED — ${p.name}` : `${mine ? 'YOUR MATE' : 'THEIR ' + (ARCHETYPES[this.squad!.slot(e.id)!.arch].name)} EVOLVED — ${p.name}${mine ? '' : ' · ' + p.counterName}`;
+      // short (the banner draws ~15 px a character, so a 732 px phone holds ~47: the old 52-character line clipped in the rig's 960 px picture); theirs names the counter
+      case 'evolve': return e.id === 'me' ? `EVOLVED — ${p.name}` : mine ? `MATE: ${p.name}` : `THEM: ${p.name} — ${p.counterName}`;
       case 'ready': return e.id === 'me' ? `${p.name} READY — L3 / V` : null;
       case 'counter': return e.counter ? `${e.counter}! ${p.name} ${e.sec === Infinity ? 'ENDED' : e.sec ? `−${e.sec}s` : 'SHUT'}` : null;
       case 'end': return e.id === 'me' ? `${p.name} FADES` : null;

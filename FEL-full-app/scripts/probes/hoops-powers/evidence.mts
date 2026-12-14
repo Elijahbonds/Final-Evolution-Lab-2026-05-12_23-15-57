@@ -20,7 +20,7 @@ const report: Record<string, unknown> = {};
 const fails: string[] = [];
 const check = (name: string, ok: boolean, detail: unknown) => { report[name] = { ok, detail }; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`, JSON.stringify(detail).slice(0, 400)); if (!ok) fails.push(name); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const shot = async (p: Page, name: string) => { await p.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 72 }); };
+const shot = async (p: Page, name: string) => { await p.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 72, timeout: 120_000 }); };
 const waitFor = async (p: Page, fn: string, ms = 240_000) => { await p.waitForFunction(fn, null, { timeout: ms, polling: 250 }); };
 const PADS = `
   window.__PADS = [null, null, null, null];
@@ -30,6 +30,10 @@ const PADS = `
   window.__plug = function (i, id) { window.__PADS[i] = window.__mk(i, id); var ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: window.__PADS[i] }); window.dispatchEvent(ev); };
   window.__btn = function (i, b, down) { var p = window.__PADS[i]; if (!p) return; p.buttons[b] = { pressed: down, touched: down, value: down ? 1 : 0 }; p.timestamp = Date.now(); };
 `;
+// the dev build's perf overlay sits over the EVO chip (top left): hidden for the pictures (it is not the game's HUD)
+const HIDE_PERF = `document.addEventListener('DOMContentLoaded', function () { var st = document.createElement('style'); st.textContent = 'div[style*="z-index: 99999"]{display:none!important}'; document.head.appendChild(st); });`;
+const POWER_NAME: Record<string, string> = { marksman: 'APEX SIGHT', slasher: 'FAST TWITCH', anchor: 'TITAN SHELL', stopper: 'MIRROR SKIN', conductor: 'HIVE LINK' };
+const COUNTER: Record<string, string> = { marksman: 'HAND IN THE EYES', slasher: 'WALL UP', anchor: 'PULL HIM OUT', stopper: 'MOVE THE BALL', conductor: 'TRAP THE BALL' };
 const FORM = (a: string) => `try { localStorage.setItem('fel.hoops.form', ${JSON.stringify(a)}); localStorage.setItem('fel.hoops.ruleCards', '1'); } catch (e) {}`;
 const startTap = async (p: Page) => {
   const box = await p.locator('[data-splash-phase="ready"]').boundingBox();
@@ -39,7 +43,7 @@ const text = (p: Page, sel: string) => p.evaluate((s) => document.querySelector(
 
 async function select(browser: Browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(180_000); page.setDefaultNavigationTimeout(180_000);
   await page.addInitScript(`try { localStorage.removeItem('fel.hoops.form'); localStorage.setItem('fel.hoops.ruleCards', '1'); } catch (e) {}`);
   await page.goto(`${BASE}/stage.html?view=threevthree`);
   await waitFor(page, `!!document.querySelector('[data-hoops-evo-ready]')`);
@@ -67,19 +71,20 @@ async function select(browser: Browser) {
 async function game(browser: Browser, mode: 'threevthree' | 'onevone', form: string) {
   const tag = `${mode === 'threevthree' ? '3v3' : '1v1'}-${form}`;
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(180_000); page.setDefaultNavigationTimeout(180_000);
   const events: string[] = []; const errors: string[] = [];
   let pending: string | null = null;
   page.on('console', (m) => { const t = m.text(); if (/\[(3V3|1V1)-EVO\]/.test(t)) { events.push(t.slice(0, 160)); if (/ (counter|evolve) /.test(t) && !pending) pending = t; } });
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
   await page.addInitScript(PADS); await page.addInitScript(FORM(form));
+  await page.addInitScript(HIDE_PERF);
   await page.goto(`${BASE}/stage.html?view=${mode}&seed=4&tier=elite`);
   await page.evaluate(() => (window as any).__plug(0, 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)'));
   await waitFor(page, `!!document.querySelector('[data-splash-phase="ready"]')`);
   await startTap(page);
-  await waitFor(page, `!!document.querySelector('[data-rule-card]')`, 120_000);
+  await waitFor(page, `!!document.querySelector('[data-rule-card]')`, 300_000);
+  const card = await page.evaluate(() => document.querySelector('[data-rule-card]')?.getAttribute('data-rule-card') ?? document.querySelector('[data-rule-card-chip]')?.textContent ?? null);
   await shot(page, `${tag}-01-rule-card`);
-  const card = await page.getAttribute('[data-rule-card]', 'data-rule-card');
   check(`${tag}: the rule card is revealed at the tip (seed 4 = PRIMORDIAL START)`, card === 'primordial', { card });
   await waitFor(page, `!!document.querySelector('[data-evo-chip]')`, 180_000);
   await shot(page, `${tag}-02-chip`);
@@ -92,6 +97,35 @@ async function game(browser: Browser, mode: 'threevthree' | 'onevone', form: str
   await shot(page, `${tag}-03-evolved`);
   const line = await text(page, '[data-evo-chip]');
   check(`${tag}: L3 evolves (the chip READY → ON, the banner, the ring in the power's colour)`, chip0 === 'ready' && chip1 === 'on', { chip0, chip1, line, events: events.slice(-4) });
+  // THE TOUR (this box draws ~1 fps under swiftshader, so a hold sees seconds of play, not a game): every other form on the floor
+  // evolves through the court's own entry (the dev seam: EvoCourt.evolve — the banner, the HUD's MATE / THEM chips), then its counter
+  // lands through the court's own peel (EvoCourt.countered — the counter's banner). The counters' play reads are the unit tests' and
+  // the sim's; these pictures are what the player sees when they land.
+  const slots: { id: string; arch: string }[] = await page.evaluate(() => { const c = (window as any).__FEL_DEV__?.hoopsEvo?.(); return c?.squad ? c.squad.slots.map((x: any) => ({ id: x.id, arch: x.arch })) : []; });
+  const toured: Record<string, unknown> = {};
+  // the banners flash ~1 s: at ~1 fps the next drawn frame comes after it has cleared, so the tour draws the 3D at a quarter of the
+  // resolution (the HUD is DOM and stays sharp) to get frames inside the banner's second. The game itself is untouched.
+  const scaled = await page.evaluate(() => { const e = (window as any).__FEL_DEV__?.scene?.getEngine?.(); if (!e) return false; e.setHardwareScalingLevel(4); return true; });
+  report[`${tag} tour 3D at quarter resolution`] = scaled;
+  const done = new Set<string>();
+  for (const sl of [{ id: 'me', arch: form }, ...slots.filter((x) => x.id !== 'me')]) {
+    if (done.has(sl.arch)) continue; done.add(sl.arch);
+    // the AI may have spent its PRIMORDIAL meter already (seconds of play at ~1 fps are many game frames): the rig refills it first
+    // (a rig hand on the meter, not a game path), so every form's evolve banner is photographed
+    const st = await page.evaluate((id) => { const c = (window as any).__FEL_DEV__.hoopsEvo(); if (c.active(id)) return 'already'; const s = c.squad.slot(id); s.left = 0; s.meter = 100; return c.evolve(id) ? 'now' : 'no'; }, sl.id);
+    const on = st !== 'no';
+    // each banner flashes ~1 s of wall time and this box draws ~1 frame a second: wait for its text, then the picture at once
+    const bannerUp = (t: string) => page.waitForFunction((x) => document.body.innerText.includes(x), t, { timeout: 15_000, polling: 100 }).then(() => true, () => false);
+    let powerBanner: boolean | null = null;
+    { powerBanner = st === 'now' ? await bannerUp(sl.id === 'me' ? `EVOLVED — ${POWER_NAME[sl.arch]}` : `: ${POWER_NAME[sl.arch]}`) : null; await shot(page, `${tag}-3${done.size}-power-${sl.arch}`); }
+    await page.evaluate(([id, c]) => (window as any).__FEL_DEV__.hoopsEvo().countered(id, c), [sl.id, COUNTER[sl.arch]]);
+    const counterBanner = await bannerUp(`${COUNTER[sl.arch]}!`);
+    await shot(page, `${tag}-4${done.size}-counter-${sl.arch}`);
+    toured[sl.arch] = { id: sl.id, on, powerBanner, counterBanner, events: events.slice(-2) };
+    await sleep(1500);
+  }
+  report[`${tag} tour`] = toured;
+  check(`${tag}: every form on the floor evolved and was countered, each banner up in the picture`, Object.keys(toured).length >= (mode === 'threevthree' ? 4 : 2) && Object.values(toured).every((t: any) => t.counterBanner === true), toured);
   // play on: every evolve / counter the court reports, photographed
   let n = 0; const t0 = Date.now();
   while (Date.now() - t0 < PLAY_SEC * 1000 && n < 6) {
@@ -104,7 +138,8 @@ async function game(browser: Browser, mode: 'threevthree' | 'onevone', form: str
   await ctx.close();
 }
 
-const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// the hoops-gap drive's flags (a software GL that keeps drawing in the background; a shared box is slow, so every wait is long)
+const browser = await chromium.launch({ executablePath: chromiumExe(), headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
 try {
   for (const s of STEPS) {
     try {

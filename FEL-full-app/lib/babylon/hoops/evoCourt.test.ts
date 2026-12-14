@@ -178,3 +178,20 @@ describe('the real bracket (Last Form Standing): a cup game deals its round\'s c
     expect(court({ seed: undefined, search: '?cup=lfEvo&m=0&seed=9' }).round).toBe(0);
   });
 });
+
+describe('the banners fit a phone', () => {
+  it('every evolve, ready, counter and end line is 36 characters or fewer (the banner draws ~15 px a character: a 732 px phone holds ~47; the rig clipped the old 52)', () => {
+    const c = court();
+    const lines: string[] = [];
+    for (const id of ['me', 'mate0', 'foe0', 'foe1', 'foe2']) {
+      for (const p of Object.keys(POWERS) as (keyof typeof POWERS)[]) {
+        for (const e of [{ kind: 'evolve' }, { kind: 'ready' }, { kind: 'end' }, { kind: 'counter', counter: POWERS[p].counterName, sec: Infinity }, { kind: 'counter', counter: POWERS[p].counterName, sec: 6 }, { kind: 'counter', counter: 'KNOCKED BACK', sec: 0 }] as const) {
+          const l = c.banner({ id, power: p, ...e });
+          if (l) lines.push(l);
+        }
+      }
+    }
+    expect(lines.length).toBeGreaterThan(20);
+    for (const l of lines) expect(l.length, l).toBeLessThanOrEqual(36);
+  });
+});
