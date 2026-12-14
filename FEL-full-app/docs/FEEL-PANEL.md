@@ -3941,3 +3941,43 @@ Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the 
 `from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
 the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
 The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.
+
+## hoops-sound-2, 2026-12-14 (owner pick 2026-12-08, queue item 4 "beat the 3v3 streetball benchmark": court music and play-by-play; group "Hoops · sound"; the owner has not heard these yet)
+
+Five new knobs, all NEW numbers (no tuned number was changed):
+- `hoops.courtMusicOn` 1 (**ships ON, flagged**): the court music in 1v1, 3v3, 3-Point and on the Last Form Standing bracket page. 0 = as
+  before (the crowd, and the creator soundtrack's bed).
+- `hoops.courtMusicDb` -17 dB (first cut -15, lowered after measuring; see below): the music's level on the MUSIC bus.
+- `hoops.courtMusicMomentDb` -9 dB: the dip on a poster, an alley-oop or a big call (1.2 s).
+- `hoops.pbpOn` 1 (**ships ON, flagged**): the booth's play-by-play. Its lines are not recorded yet, so today it is captions on the CC
+  chip for the story calls (first bucket, lead change, tie, run, drought, cut, game point, the clock, the result, the bracket round,
+  evolutions, the rule card), shown after the MC has spoken; the play calls wait for a rendered take. 0 = as before.
+- `hoops.pbpNoRepeatPoss` 12: no booth line again inside this many possessions (the booth stays quiet rather than repeat itself).
+
+The mood (`courtMood.ts`, all new): CALM before the tip and after the result (the top rolled off at 1500 Hz); GROOVE in play; BUILD
+when the margin is 3 or less and a side is past 60 % of the target or under 60 s on the 3v3 clock (or the hot hand is at hot or more);
+CLUTCH at game point or the last 20 s of a close 3v3; a blowout (8 or more) stays at GROOVE. A rise lands on the next bar, a fall
+waits 4 bars. Grooves: Venice 92 bpm, Blossom 86, Orbit 100, Canopy 88, Rooftop 84, the bracket 96.
+
+Measured (`scripts/probes/hoops-sound-music/`, rendered offline through SoundKit's own graph, EBU R128 at the limiter): the GROOVE
+-24.5 LUFS against the MC's -12.1 (12.4 LU under; it was -22.6 at -15 dB); CALM -30.3; BUILD and CLUTCH add parts, not level (+0.1 LU);
+true peak never above -1.9 dBTP in a stretch. Under each MC line the music steps down about 9 dB (the voice duck), and the dip adds 9 on
+a big play. A phone plays the lite arrangement: about half the Web Audio nodes at every level (CLUTCH 66.5 -> 32.5 nodes/s), the same
+loudness (within 0.4 LU). The kit is 104 KB to fetch, about 0.7 MB decoded with the noise buffer. No mobileBudget row moves (no mesh,
+texture, body or particle). Booth: 436 lines over 61 events; 40 simulated games in a row on one device: shortest gap between two
+hearings of a line 12 possessions, 4.8 % of calls a line from the game before, 2 calls skipped because every line was resting.
+
+Flags and assumptions:
+- `assumption:` there is no reduced-audio setting in the app; the reduced-motion setting caps the music at GROOVE (no clutch pad,
+  riser or hook).
+- `assumption:` the kids rule is the creator soundtrack's: the court music is silent for a visitor under the age line (the age-block
+  cookie or storage key). The booth's lines are clean (the voice script's rules) and name nobody.
+- `assumption:` a phone (the lite arrangement) is a coarse pointer or four cores or fewer.
+- `assumption:` the play-by-play stays silent on a play call until a take is rendered, so the MC and the booth never call the same
+  bucket; once rendered, a booth take on a play replaces the MC's line for that play.
+- The result's booth caption waits for the MC's own result line (the runs stop ticking THE MIC once the game is over, so it rides a
+  timer, at most 6 s).
+- The court music holds music focus, so the creator soundtrack's bed fades while it plays and comes back when it stops.
+
+Feel-check: 1v1 at Venice to 11; let it get close late (the hats and the ghost kicks come in), reach game point (the pad and the riser),
+win (the sting). 3v3 on the Rooftop under 20 s. The MIX panel (hoops): MUSIC and PLAY-BY-PLAY sliders.

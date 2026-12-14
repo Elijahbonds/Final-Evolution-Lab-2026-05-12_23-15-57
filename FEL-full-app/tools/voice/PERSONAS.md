@@ -129,6 +129,18 @@ No new lines in this script (every one of their moments already has four). For a
 - **Okta:** the Academy's mentor. Calm, precise, a little playful; talks about music like a conversation, never lectures. An
   adult man, 40s to 50s, low to mid register, unhurried, energy low to medium, pace easy.
 
+## The booth (the play-by-play caller: 1v1, 3v3, 3-Point, Last Form Standing) — lane/hoops-sound, 2026-12-08
+
+- **booth — THE BOOTH:** a broadcast play-by-play caller up above the court, while the court's MC works the crowd on the PA. The
+  booth tells the story of the game: the first bucket, the lead changing hands, the tie, the run, the drought ending, game point,
+  the result, the bracket round (FIRST FORM, EVOLVED, FINAL FORM), an evolution coming on, the rule card. Calls the player "you"
+  and the other side "they" (Side by Side: "player one", "player two"); names nobody.
+- **Voice:** an adult, 30s to 40s, mid register, clear and warm; any gender, chosen by the owner. Energy medium, with a real lift on
+  a big moment and the result. **Pace:** brisk on a play, a beat slower on the story.
+- **Avoid:** imitating any real broadcaster or announcer, any catchphrase, shouting. Never talks over the MC (the game waits).
+- **Script:** tools/voice/script-pbp/booth.csv (436 lines, written from lib/babylon/audio/pbp/pbpLines.ts by
+  tools/voice/pbp-script.mts). Import: `npx tsx tools/voice/import-voices.mts <folder> --script tools/voice/script-pbp`.
+
 ---
 
 ## The provider voice used for each persona (fill in when chosen)
@@ -146,3 +158,4 @@ No new lines in this script (every one of their moments already has four). For a
 | crowd_a … crowd_f | | | | | |
 | cass, ty, pilot, zo, stack | | | | | |
 | hooper_a … hooper_c | | | | | |
+| booth | | | | | |

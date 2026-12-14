@@ -3692,6 +3692,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
     hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },
+  // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
+  {
+    id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_ON',
+    hint: 'An original groove made on the device from the FEL 808 kit, one per court. Calm in the warm-up, it builds in a close game and late in the clock, and plays a short sting on the result. It ducks under every voice and dips on a big play. Silent when music or sound is off, the MUSIC slider is 0, the soundtrack is switched off, or the visitor is under the age line. 0 = as before.',
+  },
+  {
+    id: 'hoops.courtMusicDb', label: 'Court music: level under the voices (dB)', def: -17, min: -30, max: 0, step: 0.5, unit: 'dB', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_DB',
+    hint: 'The level of the court music on the music bus, before the MUSIC slider. Lower = a quieter bed. Set from the loudness probe: at -17 the groove sits about 12.5 LU under the MC (and ducks under every line).',
+  },
+  {
+    id: 'hoops.courtMusicMomentDb', label: 'Court music: how far it dips on a big play (dB)', def: -9, min: -24, max: 0, step: 0.5, unit: 'dB', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_MOMENT_DB',
+    hint: 'A poster, an alley-oop or a big call: the music falls this far for about a second and comes back. 0 = no dip (the voice duck still applies).',
+  },
+  {
+    id: 'hoops.pbpOn', label: 'Play-by-play booth: calls the score, the runs and the result (1) / the announcer only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/pbp/PlayByPlay.ts PBP_ON',
+    hint: 'A second voice in the booth for the score and the story: lead changes, ties, runs, droughts, Side by Side P1 and P2, the Last Form Standing rounds, powers and rule cards. Shown as a caption on the CC chip until its lines are recorded. 0 = as before.',
+  },
+  {
+    id: 'hoops.pbpNoRepeatPoss', label: 'Play-by-play: a line is not used again inside this many possessions', def: 12, min: 0, max: 40, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/pbp/PlayByPlay.ts PBP_NO_REPEAT_POSS',
+    hint: 'Higher = fewer repeats; when every line for a moment is still resting, the booth stays quiet rather than repeat itself. 0 = any line at any time.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
