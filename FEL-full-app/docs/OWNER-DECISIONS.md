@@ -1814,3 +1814,33 @@ Every pick was the recommended option of docs/WORLD-LOCATIONS-SPEC.md §6.1:
 Carried out (phase C1, `lane/city-shell`): `/play/city` behind `city.shellOn` (shipped on for the unlisted route only; 0 = a
 "coming soon" card back to Venice), linked from no menu; `/play/venice` unchanged. Details, numbers and flags in `docs/FEEL-PANEL.md`
 "city-shell".
+
+## owner pick 2026-12-14: "worlds come back to life" (lane/env-restore; relayed by the coordinator)
+
+The worlds the grey has drained come back as the story wins them back. Each world has a life level from 0 to 1, read from the
+save's story progress and never written. A drained world is greyer, cooler, emptier and quieter, and loses its signs of play.
+Today's art is the alive end. Details, knobs and numbers are in `docs/FEEL-PANEL.md`, "env-restore".
+
+Defaults taken (reversible, flagged):
+
+- **`world.lifeOn` ships 0**, so every world looks as it does today. `assumption:` the brief's "today's look stays the default" means
+  the switch ships off until the owner has seen the strips. `?world.life=0.3` previews any level. Turning it on drains Stonerise while
+  Chapter 1 is in progress there: life = the Chapter 1 wins before the current beat ÷ 4, and 1 once the chapter is done.
+- **Venice and the Sanctuary stay alive** (`world.coreByStory` = 0). `assumption:` `docs/WORLD-LOCATIONS-SPEC.md` makes Venice ("the
+  shipped home ground; it is never greyed") and the Garden Gate core places that are never drained, while this pick's brief lists
+  them first. Both are built and measured. With `world.coreByStory` = 1 they follow Chapter 1 too, never below 0.35.
+  **The owner picks which stands.**
+- The drained look's numbers are first cuts:
+  - saturation −42, coolness 0.6, a quarter of the people kept, the bed at 0.55, a 3 s ease;
+  - per world (`lib/worldLife/worlds.ts`): which flocks keep how many, and when the shootaround, the court lines and the rim come
+    back.
+
+  None of these is a tuned feel number. No tuned feel number changed.
+- Nothing is added on a phone: a drained world only hides or thins. On a phone whose cached shadow map is on, a flock the cache holds
+  as still is greyed but never thinned. Otherwise the cache would draw it live, which was measured at +2 draws.
+
+Waiting on the owner:
+
+- which reading of the core places stands;
+- whether to ship `world.lifeOn` on;
+- the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.

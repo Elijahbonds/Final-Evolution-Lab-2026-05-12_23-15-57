@@ -3941,3 +3941,73 @@ Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the 
 `from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
 the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
 The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.
+
+## env-restore, 2026-12-14 (owner pick: "worlds come back to life"; group "World · life")
+
+**What it is.** Each world has a **life level**, from 0 (drained) to 1 (alive). It is read from the save's story progress and never
+written. Today's art is the alive end. A drained world:
+
+- is greyer and leans cool: the grade loses saturation and gets a grey-blue tone; the sun, the sky light and the haze go toward a
+  cool grey of the same brightness, so nothing gets darker;
+- is emptier: it keeps a share of its birds, gulls, butterflies, motes, locals and watchers;
+- is quieter: the ambient bed is lower, and the far games and cheers thin out;
+- shows fewer signs of play: the Venice shootaround and the Sanctuary court's lines and rim are gone;
+- has its lanterns at a quarter.
+
+Each win brings back a share, and the change eases in over `world.lifeEaseSec`. Code: `lib/worldLife/` (`level.ts` pure, `mount.ts`
+the writer, `worlds.ts` the per-world groups).
+
+**What drives it** (read-only; a missing flag is today's look):
+
+- **Stonerise (World 1):** while Chapter 1 is in progress, life = the Chapter 1 wins before the current beat ÷ 4. The four wins are
+  b08-camp1, b09-mid, b11-camp2 and b13-boss.
+  - `chapter.ch01.done`, or no chapter in progress, = 1.
+  - The drain follows the camera across World 1 (`stoneriseWeight`), so the hub across the void stays alive.
+- **Venice and the Sanctuary:** `docs/WORLD-LOCATIONS-SPEC.md` calls them core places, never drained, so they stay at 1. With
+  `world.coreByStory` = 1 they follow Chapter 1 too, never below 0.35.
+- **Other worlds:** the hooks are `lifeFromStory(worldId)` for a chapter's world, `lifeFromFlags([...])` for a place relit by flags,
+  and `HubExtension.life(veniceSpec)` for a place grown round the hub. These are for the city's phase C7 (Lanternside's districts).
+
+**How it writes.** At life 1 nothing is written. While a world is drained:
+
+- The light rig's ColorCurves values are written as uniforms. The sun's and the sky's colours and the haze colour are written
+  too, but never an intensity or a direction, so the phone's cached shadow map stays baked.
+- Any other writer is respected: a value someone else wrote becomes the new base. Stonerise's art writes the light every frame,
+  and the life level writes after it.
+- Coming back to life hands every field back exactly, as are dispose and a weight of 0.
+- People are only hidden or thinned, never added. A phone draws less, never more.
+- With the phone's cached shadow map on, a flock the cache holds as static (a static buffer; `ShadowCache.movesByConstruction`) keeps
+  its count and is only greyed. Measured before this rule: the cache judged the Sanctuary's flower heads and blossoms as moved once
+  their count changed and drew them live from then on, 164 -> 166 phone draws, still 166 after the hand-back. With the rule:
+  164 / 164 / 163 / 164 (life 1, 0.5, 0, back to 1).
+- Never touched: the player, the partner, the residents, the Sanctuary play ball, care, quest logic, story text, paths and triggers.
+
+**Knobs** (all new, group "World · life"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `world.lifeOn` | **0** | every world as today (nothing mounted; `?world.life=0.3` previews a level on any world, and `?world.lifeOn=1` turns it on for a load) |
+| `world.coreByStory` | 0 | Venice and the Sanctuary alive (the spec) |
+| `world.drainSaturation` | 42 | no colour taken |
+| `world.drainCool` | 0.6 | the light keeps its warmth |
+| `world.drainPeople` | 0.25 | a drained world keeps none (1 = all) |
+| `world.drainSound` | 0.55 | the drained bed silent (1 = as today) |
+| `world.lifeEaseSec` | 3 | a change shows at once |
+
+The per-world groups (`worlds.ts`, first-cut numbers, `[TUNE]`, none a tuned feel number):
+
+- **Stonerise:** birds keep 0.2, the iron lanterns' glow, the glints' emission.
+- **Venice:** gulls keep 0.34, watchers, locals, the shootaround off below 0.5 (desktop only; hoops and nets are merged into the
+  court models), the lamps.
+- **Sanctuary:** butterflies, birds keep 0.34, motes 0.2, blossoms 0.3, flowers 0.4, the court lines off below 0.3, the rim below
+  0.25 (the pole and board stay), the lanterns.
+
+Stonerise has no sign of play that can be taken away: its rims are merged into the iron mesh and its court lines live in the
+paving's lightmap.
+
+**Evidence** (lane scratch `env-restore/evidence/`):
+
+- `*-strip.jpg`: life 0, 0.5 and 1 in the same frozen frame, desktop and phone, for Venice, the Sanctuary and Stonerise (the
+  causeway and the court).
+- `*-strips.json`: per level, the draws, active meshes, the difference against the life-1 control, and what was left on or off.
+- `STORY-FLAGS.md`: which story progress drives each world.
