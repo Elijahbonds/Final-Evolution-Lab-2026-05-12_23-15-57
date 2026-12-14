@@ -663,6 +663,14 @@ describe('the feel knob catalogue', () => {
     expect(def('net.predictMaxM')).toBe(NET_PREDICT_MAX_M);
     for (const id of ['hoops.sideBySide', 'hoops.lastFormOn', 'net.quickMatch']) expect([FEEL_KNOB_BY_ID.get(id)!.min, FEEL_KNOB_BY_ID.get(id)!.max, FEEL_KNOB_BY_ID.get(id)!.step]).toEqual([0, 1, 1]);
   });
+  it('lane/city-shell: the city shell ships ON for the unlisted /play/city only (owner card 2026-12-08), streaming on; 0 = the coming-soon card', () => {
+    for (const id of ['city.shellOn', 'city.streamOn', 'city.phoneParkQuiet']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k.def, id).toBe(1); expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]); expect(k.group, id).toBe('City · shell');
+    }
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
+  });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);

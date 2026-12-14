@@ -43,6 +43,7 @@ import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BOD
 import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder phase B
 import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
+import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
 import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import {
   type CarnivalStop, type CarnivalRunState,
@@ -160,7 +161,7 @@ function GameShellInner({
   const router = useRouter();
   // venice-v1: a game opened from a Venice court leaves back to that court (lib/adventure/venice/hubReturn); else /play, as before
   const [leaveHref, setLeaveHref] = useState('/play');
-  useEffect(() => { try { setLeaveHref(veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
+  useEffect(() => { try { setLeaveHref(cityReturnHref(window.location.pathname, window.location.search, Date.now()) ?? veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
   // the court the game is built on (?location= or the remembered pick), read after mount so the server's header and the first paint match
   const [court, setCourt] = useState('venice');
   useEffect(() => { setCourt(readPickedCourt()); }, []);

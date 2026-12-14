@@ -27,6 +27,7 @@
 import { MaterialPluginBase, PBRMaterial, ShaderLanguage, Texture } from '@babylonjs/core';
 import type { AbstractEngine, Material, Nullable, Scene, SubMesh, UniformBuffer, DefaultRenderingPipeline } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
+import { TV_UA } from '../../controller-link/tvMode';   // owner-picks-1208: a TV browser keeps its backing budget
 import type { QualityTier } from './tierRule';
 
 // ── the knobs (feel-panel group "Render · edges"; 0 = as before) ────────────────────────────────────────────────────────────────
@@ -35,17 +36,19 @@ import type { QualityTier } from './tierRule';
 export const EDGES_AA = 1;   // shipped ON (lane/sharp-edges, measured; 0 = as before)
 /**
  * render.phoneSharpen: the phones' sharpen strength while render.edgesAA is on (0 = no sharpen pass). Desktop keeps its 0.25.
- * Ships 0: measured, 0.15 gives the phone's frame back about 20 % of its detail, but the sharpen is one more full-screen pass and one
- * more draw, and the Venice hub's sideways worst frame is already at its 66-draw budget (66 → 67). The owner's call (raise the row by
- * one, or keep it off); `?render.phoneSharpen=0.15` shows it for one load.
+ * Measured, 0.15 gives the phone's frame back about 20 % of its detail, for one more full-screen pass and one more draw; the Venice
+ * hub's sideways worst frame was at its 66-draw budget (66 → 67). Owner card v29 (2026-12-08, e-sharpen "Turn on (0.15) and raise
+ * Venice by 1"): 0 → 0.15, and the venice_hub row's draws 66 → 67 (mobileBudget.json). `?render.phoneSharpen=0` shows the frame before.
  */
-export const EDGES_PHONE_SHARPEN = 0;
+export const EDGES_PHONE_SHARPEN = 0.15;
 /** render.hairCoverage: 1 = the hair cards keep their coverage with distance and, on a multisampled frame, alpha-to-coverage. */
 export const EDGES_HAIR_COVERAGE = 1;   // shipped ON (lane/sharp-edges, measured; 0 = as before)
 /** render.groundAniso: 1 = every floor / ground map at the GPU's best anisotropic filtering (≤ 16), every tier. */
 export const EDGES_GROUND_ANISO = 1;   // shipped ON (lane/sharp-edges, measured; 0 = as before)
-/** render.highBackingMpx: the high tier's backing-pixel budget in millions (0 = canvasFit's 2.1 M for every tier, as before). */
-export const EDGES_HIGH_BACKING_MPX = 0;
+/** render.highBackingMpx: the high tier's backing-pixel budget in millions (0 = canvasFit's 2.1 M for every tier, as before).
+ *  Owner card v29 (2026-12-08, e-retina "Turn on (3.7)"): 0 → 3.7. The high tier only (a desktop-class GPU, or Graphics: Quality):
+ *  phones (mobile tier) and the desktop tier keep 2.1 M (backingBudget), and a TV browser never takes it (lookStack: TV_UA). */
+export const EDGES_HIGH_BACKING_MPX = 3.7;
 
 /** How much a hair card's alpha grows per mip level below the full map (Ben Golus's coverage-preserving cut-out: 0.25). */
 export const HAIR_COVERAGE_PER_MIP = 0.25;
@@ -98,9 +101,11 @@ export function edgeRig(tier: QualityTier, base: Omit<EdgeRig, 'sharpenEdge'>, o
   return out;
 }
 
-/** Pure: the backing-pixel budget for a tier (canvasFit's MAX_BACKING_PIXELS unless the high tier is given more). */
-export function backingBudget(tier: QualityTier, defaultBudget: number, highMpx: number): number {
-  if (tier !== 'high' || !(highMpx > 0)) return defaultBudget;
+/** Pure: the backing-pixel budget for a tier (canvasFit's MAX_BACKING_PIXELS unless the high tier is given more). `ua`: the browser's
+ *  user agent — a TV browser (controller-link's TV_UA: Tizen, webOS, Android TV, …) keeps the default whatever its tier (owner card
+ *  v29, e-retina: "phones and TV unaffected"; a TV picked into Graphics: Quality would otherwise take it). */
+export function backingBudget(tier: QualityTier, defaultBudget: number, highMpx: number, ua = ''): number {
+  if (tier !== 'high' || !(highMpx > 0) || TV_UA.test(ua)) return defaultBudget;
   return Math.max(defaultBudget, Math.round(Math.min(highMpx, 8.3) * 1e6));   // never past 4K's 8.3 M, never below the default
 }
 
