@@ -48,6 +48,8 @@ import { looksFor, readPlaceLook, writePlaceLook } from '@/lib/babylon/nexus/pla
 import { restorePlace } from '@/lib/nexus-studio/published';   // NEX-02: Restore the shipped place over a published Studio venue
 import { tierList, readTier, writeTier, profileFor, type Tier } from '@/lib/babylon/core/Difficulty';
 import { headToHeadRun } from '@/lib/babylon/modes/onevoneRules';
+import { SideBySideOffer } from './side-by-side';   // lane/hoops-online: two players, one screen
+import { PickupGameOffer } from './pickup-game';   // lane/hoops-online: pickup games (net.quickMatch, off)
 import { OneVOneWinBy2 } from './onevone-win-by-2';   // owner 2026-10-06: the 1v1's win-by-2 pick
 import { ThreePointOptions } from './three-point-options';   // IMPROVE (2026-10-06): 3PT #5 #6 #8
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the start screen's door to the party room
@@ -862,6 +864,8 @@ export function SplashCard(props: BootSplashProps) {
 
         {/* 1v1 WIN BY 2 (owner 2026-10-06): a player option, off by default; it draws nothing on a staked / head-to-head run */}
         {props.modeId === 'onevone' && (props.phase === 'ready' || props.phase === 'loading') && <OneVOneWinBy2 />}
+        {(props.modeId === 'onevone' || props.modeId === 'threevthree') && (props.phase === 'ready' || props.phase === 'loading') && <SideBySideOffer modeId={props.modeId} />}
+        {(props.modeId === 'onevone' || props.modeId === 'threevthree') && (props.phase === 'ready' || props.phase === 'loading') && <PickupGameOffer modeId={props.modeId} />}
         {/* hoops-builder phase B (owner 2026-11-12): your hoops player — a link in a casual run, "standard ratings" in a rating-free one */}
         {(props.phase === 'ready' || props.phase === 'loading') && <HoopsPlayerLink modeId={props.modeId} />}
         {/* 3PT OPTIONS (IMPROVE 2026-10-06 #5 #6 #8): the shot input, and — never on a staked / head-to-head run — the practice rack

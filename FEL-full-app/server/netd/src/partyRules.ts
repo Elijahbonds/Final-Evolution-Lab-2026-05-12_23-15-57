@@ -145,8 +145,12 @@ export const ONLINE_MODES: readonly OnlineMode[] = [
   { id: 'karate', title: 'Karate Endless (co-op)', path: '/play/karate', humans: 2, guestPeer: 'partner' },
 ];
 
-/** What this build of the party speaks (healthz and p_welcome). `party2`: six-seat 3v3, a seat order, match results. */
-export const PARTY_FEATURES: readonly string[] = ['party1', 'party2'];
+/** What this build of the party speaks (healthz and p_welcome). `party2`: six-seat 3v3, a seat order, match results.
+ *  lane/hoops-online (2026-12-08, `bracket1`, ADDITIVE): `p_start` takes `humans` (seat only that many: a bracket game seats its two
+ *  friends, or one friend against the AI), and the host's `p_cup` (the bracket, Last Form Standing) is relayed to the party. */
+export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1'];
+/** The biggest bracket the host may send (`p_cup`, JSON characters): eight teams and seven games fit in well under 4 000. */
+export const CUP_MAX_CHARS = 6_000;
 
 /** How many humans a mode seats on a party server that speaks `features` (an old one sends none: party1). */
 export function humansFor(mode: OnlineMode, features: readonly string[] | null | undefined): number {
