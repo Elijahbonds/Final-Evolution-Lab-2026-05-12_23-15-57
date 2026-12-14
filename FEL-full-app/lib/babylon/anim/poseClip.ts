@@ -79,6 +79,35 @@ function rigSignature(sk: Skeleton, hips: TransformNode, top: TransformNode): st
 }
 
 export type Deg3 = [number, number, number];
+/** lane/hoops-anim (p-layup2): the ball's centre in the holding hand's node frame — ballRig's PALM_OFFSET (A+ P8 H4, measured on the hero
+ *  rig), the left hand's mirrored across its local x (DUNK-BALL-ARMS-RIM: the rig's LeftHand frame is the right's mirror). */
+export const GUIDE_BALL_IN_HAND: Readonly<Record<'Left' | 'Right', readonly [number, number, number]>> = { Right: [0.12, -0.04, -0.08], Left: [-0.12, -0.04, -0.08] };
+/** The ball's radius (m) and the palm's centre past the wrist (m; animPolish's PALM_M): the guide's palm on the ball's surface. */
+export const GUIDE_BALL_R = 0.12, GUIDE_PALM_M = 0.08;
+/** Which way round the ball the guide palm sits: this much of the body's side (toward the guide hand) and the rest toward its shoulder
+ *  (a hand on the ball's side, a little under and behind it — the gather's cradle). (new) */
+export const GUIDE_SIDE_SHARE = 0.75;
+/** The guide hand's wrist target (world, pure geometry): the ball held by `holder` (a hand node, `holderSide`), the guide palm on the ball's
+ *  surface on the guide's side (`sideDir`, world, unit: toward the guide hand's side of the body), the wrist GUIDE_PALM_M back toward the
+ *  guide's shoulder. */
+export function guideWristTarget(holder: TransformNode, holderSide: 'Left' | 'Right', guideShoulder: TransformNode, sideDir: Vector3): Vector3 {
+  const palm = guidePalmTarget(holder, holderSide, guideShoulder, sideDir); const sh = guideShoulder.getAbsolutePosition();
+  const back = sh.subtract(palm); const lb = back.length() || 1;
+  return palm.add(back.scaleInPlace(GUIDE_PALM_M / lb));
+}
+/** Where the guide PALM goes (world): on the ball's surface on the guide's side (see guideWristTarget). */
+export function guidePalmTarget(holder: TransformNode, holderSide: 'Left' | 'Right', guideShoulder: TransformNode, sideDir: Vector3): Vector3 {
+  holder.computeWorldMatrix(true); guideShoulder.computeWorldMatrix(true);
+  const o = GUIDE_BALL_IN_HAND[holderSide];
+  const ballC = Vector3.TransformCoordinates(new Vector3(o[0], o[1], o[2]), holder.getWorldMatrix());
+  const sh = guideShoulder.getAbsolutePosition();
+  const toSh = sh.subtract(ballC); const L = toSh.length() || 1; toSh.scaleInPlace(1 / L);
+  const u = sideDir.scale(GUIDE_SIDE_SHARE).addInPlace(toSh.scale(1 - GUIDE_SIDE_SHARE)).normalize();
+  return ballC.add(u.scale(GUIDE_BALL_R));
+}
+/** The guide solve's refinements: the palm is PALM_M along the SOLVED forearm, so the wrist is re-aimed off the arm as it came out. */
+export const GUIDE_SOLVE_PASSES = 3;
+
 export interface PoseKey {
   t: number;
   /** Euler degrees per torso/leg bone (Hips, Spine, Spine1, Spine2, Neck, Head, LeftUpLeg, LeftLeg, …). Absolute, like eulerQ keys. */
@@ -106,6 +135,10 @@ export interface PoseKey {
   poles?: { Left?: [number, number, number]; Right?: [number, number, number] };
   /** Ankle targets, body-local metres. */
   feet?: { Left?: [number, number, number]; Right?: [number, number, number] };
+  /** lane/hoops-anim: ankle targets in THIS BODY'S OWN metres in the final pose (as `handsBody` for the hands): not scaled by the leg's
+   *  length, so a planted foot that runs back along the travel at a clip's stride does so at that stride on every body (a `feet` target
+   *  is scaled by the leg ratio: the stepping slide's planted foot ran at that ratio of the stride and slid). Wins over `feet`. */
+  feetBody?: { Left?: [number, number, number]; Right?: [number, number, number] };
   /**
    * Knee pole directions for `feet` (body-local); default: the body's front. HOTFIX (2026-09-24): a knee toward the front is right
    * for a stance and a lunge, but a bent leg reaching BEHIND a low pelvis then points its knee at the floor and through it — the
@@ -123,6 +156,13 @@ export interface PoseKey {
   kneesFront?: boolean;
   /** Hips vertical offset (metres) — the only translation a clip carries. */
   hipsY?: number;
+  /**
+   * lane/hoops-anim (owner card v32 p-layup2, "Fix those animations"): THIS hand goes ON THE BALL the other hand holds. Solved after the
+   * other arm: the ball's centre is that hand's palm offset (ballRig's PALM_OFFSET, the left mirrored) and this hand's wrist goes where its
+   * palm sits on the ball's surface on this hand's side (GUIDE_* below). Wins over `hands` / `handsRel` / `handsBody` for this side. A clip
+   * keys it on its two-hand frames (the gather to the release); the runtime hand pass (animPolish) closes the last centimetres.
+   */
+  guideOn?: 'Left' | 'Right';
   /** A smooth clip eases to a stop on this key (zero velocity in and out): the top of a wind-up, a held accent. */
   hold?: boolean;
 }
@@ -137,6 +177,12 @@ export interface PoseClipOpts {
   /** HOOPS MOTION phase 3c: the clip loops — the smoothing's end slopes are one, across the seam (smoothKeys `periodic`). Default: a clip
    *  whose first key is at 0, whose last is at `duration` and is the same pose as the first. */
   periodic?: boolean;
+  /** lane/hoops-anim (owner card v32 p-layup2): THE GUIDE HAND BAKED ONTO THE BALL. After the clip is solved (and smoothed), it is played
+   *  back every 1/30 s from 0 to `until` (the release) and at each sample the `side` arm is solved onto the ball the other hand holds
+   *  (guidePalmTarget; the elbow kept on the side it was), and those samples replace that arm's keys up to the release — so the hand stays
+   *  on the ball BETWEEN the keys too (the joint-space curve between two guided keys drew the palm up to 26 cm off as the ball rose a
+   *  metre). After `until` the clip's own keys stand. */
+  guide?: { side: 'Left' | 'Right'; until: number };
 }
 /**
  * HOOPS MOTION phase 3c (plan §3 "Anatomical elbow poles"): THE OVERHEAD FAMILIES. Every hoops finish over the head was authored with the
@@ -253,7 +299,7 @@ export function closesLoop(keys: PoseKey[], duration: number): boolean {
   const a = keys[0], b = keys[keys.length - 1];
   if (Math.abs(a.t) > 1e-6 || Math.abs(b.t - duration) > 1e-3) return false;
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
-  return same(a.bones, b.bones) && same(a.hands, b.hands) && same(a.handsRel, b.handsRel) && same(a.handsBody, b.handsBody) && same(a.poles, b.poles) && same(a.feet, b.feet) && same(a.kneePoles, b.kneePoles) && (a.hipsY ?? 0) === (b.hipsY ?? 0);
+  return same(a.bones, b.bones) && same(a.hands, b.hands) && same(a.handsRel, b.handsRel) && same(a.handsBody, b.handsBody) && same(a.poles, b.poles) && same(a.feet, b.feet) && same(a.feetBody, b.feetBody) && same(a.kneePoles, b.kneePoles) && (a.hipsY ?? 0) === (b.hipsY ?? 0);
 }
 
 export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration: number, keys: PoseKey[], opts: PoseClipOpts = {}): AnimationGroup | null {
@@ -391,13 +437,15 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
     // 1) torso and any explicit bone keys
     for (const [bone, deg] of Object.entries(key.bones ?? {})) { const n = nodes.get(bone); if (n) n.rotationQuaternion = keyed(n, deg); }
     refresh();
-    // 2) hands
-    for (const side of ['Left', 'Right'] as const) {
+    // 2) hands (a guide hand last: it goes where the other hand put the ball)
+    for (const side of (key.guideOn === 'Left' ? ['Right', 'Left'] : ['Left', 'Right']) as ('Left' | 'Right')[]) {
       const rel = key.handsRel?.[side]; const body = key.handsBody?.[side]; const tgt = key.hands?.[side]; const arm = arms[side];
-      if (!arm || (!rel && !body && !tgt)) continue;
+      const guide = key.guideOn === side ? arms[side === 'Left' ? 'Right' : 'Left'] : undefined;
+      if (!arm || (!rel && !body && !tgt && !guide)) continue;
       const pole = key.poles?.[side] ?? [side === 'Left' ? -0.7 : 0.7, -0.2, -0.5];
       let world: Vector3;
-      if (rel) {
+      if (guide) world = guideWristTarget(guide.hand, side === 'Left' ? 'Right' : 'Left', arm.shoulder, bodyFrame.right.scale(side === 'Left' ? -1 : 1));
+      else if (rel) {
         const r = ratios.arm[side];
         arm.shoulder.computeWorldMatrix(true);
         world = arm.shoulder.getAbsolutePosition().add(inBody([rel[0] * r, rel[1] * r, rel[2] * r]));
@@ -417,6 +465,14 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
       const upper0 = arm.shoulder.rotationQuaternion?.clone(), fore0 = arm.elbow.rotationQuaternion?.clone();
       reachArm(arm, world, poleW, 1);   // the pole is a body-frame direction too
       refreshFrom(arm.shoulder);
+      if (guide) {   // lane/hoops-anim p-layup2: the palm sits PALM_M along the forearm as SOLVED — re-aim the wrist off it, a few passes
+        const palm = guidePalmTarget(guide.hand, side === 'Left' ? 'Right' : 'Left', arm.shoulder, bodyFrame.right.scale(side === 'Left' ? -1 : 1));
+        for (let pass = 0; pass < GUIDE_SOLVE_PASSES; pass++) {
+          const e = arm.elbow.getAbsolutePosition(), w = arm.hand.getAbsolutePosition(); const d = w.subtract(e); const dl = d.length() || 1;
+          world = palm.subtract(d.scaleInPlace(GUIDE_PALM_M / dl));
+          reachArm(arm, world, poleW, 1); refreshFrom(arm.shoulder);
+        }
+      }
       // HOTFIX (2026-09-24): THE ELBOW DOES NOT PASS THROUGH THE UPPER ARM BETWEEN TWO KEYS. The rule above picks each key's side on
       // its own, and it can jump: the ball hand whipping from the waist to the face (dunk_mocap 0.08 → 0.16, back → down) and the off
       // arm lifting beside a torso leaning back (dunk_360_eastbay 1.0 → 1.25, back → front). Each key was a legal arm, but the forearm's
@@ -448,6 +504,12 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
     for (const side of ['Left', 'Right'] as const) {
       const tgt = key.feet?.[side];
       const [h, k, a] = legs[side].map((b) => nodes.get(b)); if (!h || !k || !a) continue;
+      const fb = key.feetBody?.[side];
+      if (fb) {   // (lane/hoops-anim: this body's own metres in the final pose — raised by the hipsY that lowers the whole body after)
+        const kp = key.kneePoles?.[side];
+        plantLeg(h, k, a, rootPos.add(inBody(fb)).addInPlace(bodyFrame.up.scale(-(key.hipsY ?? 0) * scale)), kp ? inBody(kp).normalize() : bodyFrame.front);
+        refreshFrom(h); continue;
+      }
       if (!tgt) {
         // phase 4c kneesFront: the keyed leg, to its own ankle, the knee toward the body's front (the foot planter's pole)
         if (key.kneesFront) { a.computeWorldMatrix(true); plantLeg(h, k, a, a.getAbsolutePosition().clone(), bodyFrame.front); refreshFrom(h); }
@@ -459,11 +521,46 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
     }
     // 4) read back local rotations for every bone the key touched
     const touched = new Set<string>(Object.keys(key.bones ?? {}));
-    for (const side of ['Left', 'Right'] as const) { if (key.hands?.[side] || key.handsRel?.[side] || key.handsBody?.[side]) for (const b of ARM_BONES) if (b.startsWith(side)) touched.add(b); if (key.feet?.[side] || key.kneesFront) for (const b of LEG_BONES) if (b.startsWith(side)) touched.add(b); }
+    for (const side of ['Left', 'Right'] as const) { if (key.hands?.[side] || key.handsRel?.[side] || key.handsBody?.[side] || key.guideOn === side) for (const b of ARM_BONES) if (b.startsWith(side)) touched.add(b); if (key.feet?.[side] || key.feetBody?.[side] || key.kneesFront) for (const b of LEG_BONES) if (b.startsWith(side)) touched.add(b); }
     for (const bone of touched) { const n = nodes.get(bone); if (n?.rotationQuaternion) push(bone, key.t, n.rotationQuaternion); }
     if (key.hipsY != null) hipsY.push([key.t, key.hipsY * scale]);
   }
   restoreAll();
+  /** lane/hoops-anim p-layup2 (opts.guide): the guide arm re-solved onto the ball at every 1/30 s up to `until`, from the clip as solved. */
+  function bakeGuide(gs: 'Left' | 'Right', until: number): void {
+    const hs = gs === 'Left' ? 'Right' : 'Left'; const arm = arms[gs], hold = arms[hs]; if (!arm || !hold) return;
+    const sample = (tr: [number, Quaternion][], t: number): Quaternion => {
+      if (t <= tr[0][0]) return tr[0][1]; const last = tr[tr.length - 1]; if (t >= last[0]) return last[1];
+      let i = 0; while (i + 1 < tr.length && tr[i + 1][0] < t) i++;
+      const [t0, q0] = tr[i], [t1, q1] = tr[i + 1]; return Quaternion.Slerp(q0, q1, t1 > t0 ? (t - t0) / (t1 - t0) : 0);
+    };
+    const names = [`${gs}Arm`, `${gs}ForeArm`];
+    const baked: [number, Quaternion][][] = names.map(() => []);
+    const side = bodyFrame.right.scale(gs === 'Left' ? -1 : 1);
+    const steps = Math.max(1, Math.round(until * SMOOTH_FPS));
+    for (let k = 0; k <= steps; k++) {
+      const t = (until * k) / steps;
+      setBind();
+      for (const [bone, tr] of Object.entries(out)) { const n = nodes.get(bone); if (n && tr.length) n.rotationQuaternion = sample(tr, t).clone(); }
+      refresh();
+      const palm = guidePalmTarget(hold.hand, hs, arm.shoulder, side);
+      // the elbow stays on the side it was — and an overhead hand's elbow where an elbow can go (HOOPS MOTION 3c's rule: the guide arm
+      // up beside a ball at the release pointed its elbow back on the reverse, 3 / 4 wrong-way frames on the rig test)
+      const sh = arm.shoulder.getAbsolutePosition();
+      const pole = palm.y - sh.y > OVERHEAD_HAND_OVER_SHOULDER_M * scale ? anatomicalElbowPole(elbowSide(arm), sh, palm, bodyFrame.up, bodyFrame.front) : elbowSide(arm);
+      for (let pass = 0; pass <= GUIDE_SOLVE_PASSES; pass++) {
+        const e = arm.elbow.getAbsolutePosition(), w = arm.hand.getAbsolutePosition(); const d = w.subtract(e); const dl = d.length() || 1;
+        reachArm(arm, palm.subtract(d.scaleInPlace(GUIDE_PALM_M / dl)), pole, 1); refreshFrom(arm.shoulder);
+      }
+      names.forEach((bone, i) => { const n = nodes.get(bone); if (n?.rotationQuaternion) baked[i].push([t, n.rotationQuaternion.clone()]); });
+    }
+    names.forEach((bone, i) => {
+      if (!baked[i].length) return;
+      const after = (out[bone] ?? []).filter(([t]) => t > until + 0.5 / SMOOTH_FPS);
+      out[bone] = [...baked[i], ...after];
+    });
+    restoreAll();
+  }
   // DUNK MOTION phase 2: the joint-space cubic between the poses (slow-in / slow-out, velocity continuous through a key,
   // a pose reached and never overshot) instead of Babylon's constant-speed slerp from key to key
   const byDefault = smoothByDefault(name, modeId);
@@ -484,6 +581,7 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
   // GAMEPLAY-CLEAN-7: a listed clip's fast stretch (the celebration's elbows, 28–32° a frame) under a speed cap; knob anim.celebrateEase
   const capBones = SPEED_CAP_CLIPS.get(name);
   if (capBones && celebrateEaseOn()) capTracks(out, capBones, keys.filter((k) => k.hold).map((k) => k.t));
+  if (opts.guide) bakeGuide(opts.guide.side, opts.guide.until);
   if (shareKey) {   // perf.poseClipShare: the solved keys kept for the next body with this rig (a copy: the group's keys are mirrored in place later)
     if (sharedClips.size >= POSE_CLIP_SHARE_MAX) sharedClips.clear();
     const bones: [string, Float64Array][] = Object.entries(out).map(([bone, ks]) => { const a = new Float64Array(ks.length * 5); ks.forEach(([t, q], i) => { a.set([t, q.x, q.y, q.z, q.w], i * 5); }); return [bone, a]; });

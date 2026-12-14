@@ -195,6 +195,8 @@ import { TeamDefense, type TeamDEvent } from '../hoops/teamDefense';   // lane/h
 import { HandCheckPlay } from '../hoops/handCheck';   // lane/hoops-round2 HOP-04: hand-checks, too many = a foul
 import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round2 HOP-04: forearm on hip, arm bar, chest in (drawn only)
 import { mountAnimPolish, type AnimPolishHandle } from '../anim/animPolish';   // lane/anim-polish (owner 2026-12-07)
+import { mountMovingNet, type MovingNetHandle } from '../hoops/courtPhysical';   // lane/hoops-anim: the moving net
+import { mountPopGuard, type PopGuardHandle } from '../anim/hoopsAnimFix';   // lane/hoops-anim: the pop guard
 import { SoundKit } from '../audio/SoundKit';
 import { glassKissSound, driftSound, passThrowClick } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { EffectsKit, applyTrail, type TrailLevel, type AmbientHandle } from '../visual/EffectsKit';
@@ -491,6 +493,8 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   let handleFx: HandleFx | null = null;          // hoops-defense-fx: listens to my carry and the meter (hoops/handleFx)
   let hoopsFx: HoopsCourt | null = null;         // vis-hoops-court: the intro hold, the dead-ball replay, the scuffs, the dusk and the arena (court/hoopsCourt)
   let hoopJuice: HoopJuice | null = null;        // A+ P0 CONTACT-lite: rim spring / net squash / hoop flash on a make
+  let movingNet: MovingNetHandle | null = null;   // lane/hoops-anim: the moving net (courtPhysical)
+  let popGuard: PopGuardHandle | null = null;   // lane/hoops-anim: the pop guard (anim/hoopsAnimFix), after the polish
   let contactLatch = false;                      // A+ P0: the dunk's ONE punch per attempt — never re-fired by the banner or the stun
   // THE MIC (owner, 2026-09-24: "add a MC announcer on the mic at the events so it has better commentary and audio"): the
   // court's MC calls the run — the welcome, the buckets, the stops, the clock, game point, the result — the sidekick answers the
@@ -1300,6 +1304,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         polishes = [me, ...mates, ...foes].map((b, i) => mountAnimPolish({ scene: ctx.scene, skeleton: b.char.skeleton, root: b.char.root, ball, tag: i === 0 ? 'me' : i < 3 ? `mate${i - 1}` : `foe${i - 3}`,
           role: () => (onBall(b) ? 'carrier' : onBallDefender() === b ? 'defender' : 'offball'), man: () => holder()?.char.root.position ?? null, ballLoose: loose, onBall: () => onBall(b),
           dribbleHand: () => { const c = carries.get(b); return c?.active ? (c.crossing ? 'both' : c.handBone) : null; } })); }
+      popGuard?.dispose(); popGuard = mountPopGuard(ctx.scene, [me, ...mates, ...foes].map((b) => b.char), () => ball);   // lane/hoops-anim: the drawn pose's pops eased (anim.popGuard), mounted after the polish
       ballSim = new BallSim(ball, 0.12);
       shotMeter = new ShotMeter();
       turbo = new TurboMeter();
@@ -1318,6 +1323,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         teams: { mine: () => mates.map((b) => b.char.root), theirs: () => foes.map((b) => b.char.root), mineColor: TEAM_JERSEY.mine, theirsColor: TEAM_JERSEY.theirs } });
       handleFx?.dispose(); handleFx = mountHandleFx(ctx, { carry: () => carries.get(me) ?? null });   // hoops-defense-fx
       hoopJuice?.dispose(); hoopJuice = new HoopJuice(ctx.scene, RIM);   // A+ P0: juice-only ring + net, material clones — no meshy_hoop_* transform is touched
+      movingNet?.dispose(); movingNet = mountMovingNet(ctx.scene, RIM, () => ball, (ctx.scene.metadata as { felTier?: string } | null)?.felTier === 'mobile');   // lane/hoops-anim: the net moves (hoops.movingNet)
       meter3d?.dispose(); meter3d = mountShotMeter3D(ctx.scene);
       ftLine?.dispose(); ftLine = new FreeThrowLine({ scene: ctx.scene, ball, rim: RIM, rimFloor: RIM_FLOOR, out: BOARD_NORMAL, tag: '3V3', meter3d: () => meter3d,   // hoops-shot-content
         shooter: () => ftBody(me.char, me.tree, carries.get(me) ?? null), others: () => [...foes, ...mates].map((b) => ftBody(b.char, b.tree, carries.get(b) ?? null)), held: () => me.slot.intent.actionHeld > 0.02,
@@ -2740,6 +2746,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       hoopsFx?.dispose(); hoopsFx = null;
       handleFx?.dispose(); handleFx = null;   // hoops-defense-fx
       hoopJuice?.dispose(); hoopJuice = null;        // A+ P0: restores any hoop material the punch swapped
+      movingNet?.dispose(); movingNet = null;   // lane/hoops-anim
+      popGuard?.dispose(); popGuard = null;   // lane/hoops-anim
       meter3d?.dispose(); meter3d = null;
       ftLine?.dispose(); ftLine = null;   // hoops-shot-content
       mic?.dispose(); mic = null; micParked?.dispose(); micParked = null; micTierOff?.(); micTierOff = null;   // THE MIC stops with the mode

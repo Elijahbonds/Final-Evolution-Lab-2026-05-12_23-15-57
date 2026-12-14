@@ -9,13 +9,14 @@
 // by basketball.test.ts on the shipped hero and the candidate body.
 // Yaw convention (measured 2026-09-03): +yaw turns the RIGHT shoulder FORWARD (+z).
 import type { Scene, Skeleton, AnimationGroup, TransformNode } from '@babylonjs/core';
-import { buildPoseClip, type Deg3, type PoseKey } from '../poseClip';
+import { buildPoseClip, type Deg3, type PoseClipOpts, type PoseKey } from '../poseClip';
 import { hangFor } from './locomotion';
 import { pathFor, pathAt, strokeStretch, type HandleStance, type HandlePath, type PathMove } from '../handlePaths';   // HOOPS MOTION phase 4c: the v2 handle clips follow the ball's path
 import { HOOPS_DRIBBLE, fitDribbleToReach } from '../Dribble';
 import { armChain } from '../HandIK';
 import { bindFrame } from '../bindFrame';
 import { findBone } from '../boneLookup';
+import { feel } from '../../../feel-panel/feel';   // lane/hoops-anim: anim.layupGuideOn (group "Anim · hoops")
 
 export const BASKETBALL_CLIPS = [
   'bball_dribble_idle', 'bball_crossover_left', 'bball_crossover_right', 'bball_hesi',
@@ -70,6 +71,47 @@ const mirror = (v: V3): V3 => [-v[0], v[1], v[2]];
  *  these keys ease to a stop — zero velocity in and out — because the move lives there: a shot's or a finish's RELEASE (the ball leaves
  *  a hand that has arrived), the top of a FAKE (the sell), the hesi's CHECK, the block's reach at its HEIGHT. mirrorKey carries it. */
 function accent<K extends PoseKey>(keys: K[], ...at: number[]): K[] { return keys.map((k) => (at.some((t) => Math.abs(t - k.t) < 1e-6) ? { ...k, hold: true } : k)); }
+
+/** lane/hoops-anim (owner card v32 p-layup2, "Fix those animations": the guide hand held 26–64 cm off the ball on most finishes — the keys
+ *  put it at the chest or out to the side while the ball went up in the other hand). With `anim.layupGuideOn` (read when the clip is
+ *  built) every key of a layup-family finish up to and including its release key puts the guide hand ON the ball (PoseKey.guideOn: the
+ *  palm on the ball's side, solved from where the ball hand put it); after the release the clip's own off-arm keys stand (the shield,
+ *  the follow). The runtime hand pass (anim.polishHandBall) closes what is left. 0 = the keys as before. */
+export const LAYUP_GUIDE_ON = 1;
+export function layupGuideOn(): boolean { return feel('anim.layupGuideOn', LAYUP_GUIDE_ON) >= 0.5; }
+/** The right-handed keys with the LEFT hand on the ball through `releaseT` (mirrorKey turns it into the left-handed clip's right guide). */
+/** The clip option that bakes the guide arm onto the ball between the keys too, through the release (poseClip `guide`). */
+export function guideOpt(side: 'Left' | 'Right', releaseT: number): PoseClipOpts { return layupGuideOn() ? { guide: { side, until: releaseT } } : {}; }
+export function guidedKeys<K extends PoseKey>(keys: K[], releaseT: number): K[] {
+  if (!layupGuideOn()) return keys;
+  // THE POSE (measured on the hero rig: the guide arm ran out of reach, shoulder to wrist at full length, while the ball hand swung out
+  // to the side on its way up — no IK puts a hand on a ball 60 cm past its shoulder): up to the release the ball is carried nearer the
+  // middle (its hand no further out than GUIDE_BALL_X_M), and a finish that goes straight from the pickup to the release gets a GATHER
+  // key between (GUIDE_GATHER_AT of the way): the ball in front of the chest in both hands, the body half-way between its two keys.
+  const inward = (k: K): K => {
+    if (k.t > releaseT + 1e-6) return k;
+    const r = k.hands?.Right; const hands = r && r[0] > GUIDE_BALL_X_M ? { ...k.hands, Right: [GUIDE_BALL_X_M, r[1], r[2]] as V3 } : k.hands;
+    return { ...k, hands, guideOn: 'Left' as const };
+  };
+  const out = keys.map(inward);
+  const next = out.find((k) => k.t > 1e-6);
+  if (next && out[0].t <= 1e-6 && next.t >= releaseT - 1e-6 && out[0].hands?.Right && next.hands?.Right) {
+    const a = out[0], b = next, u = GUIDE_GATHER_AT, t = releaseT * u;
+    const names = new Set([...Object.keys(a.bones ?? {}), ...Object.keys(b.bones ?? {})]);
+    const bones: Record<string, Deg3> = {};
+    for (const n of names) { const p = a.bones?.[n] ?? [0, 0, 0], q = b.bones?.[n] ?? [0, 0, 0]; bones[n] = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]; }
+    const ra = a.hands!.Right!, rb = b.hands!.Right!;
+    const gather = { t, bones, hands: { Right: [GUIDE_GATHER_BALL[0], ra[1] + (rb[1] - ra[1]) * u * 0.6, GUIDE_GATHER_BALL[2]] as V3 }, hipsY: (a.hipsY ?? 0) + ((b.hipsY ?? 0) - (a.hipsY ?? 0)) * u, guideOn: 'Left' as const } as unknown as K;
+    out.splice(out.indexOf(next), 0, gather);
+  }
+  return out;
+}
+/** Up to the release the ball hand is no further out to its side than this (reference metres, body x). (new) */
+export const GUIDE_BALL_X_M = 0.10;
+/** The gather key a straight pickup-to-release finish gets: this share of the way to the release, the ball in front of the chest here
+ *  (reference metres: x, —, z; the height runs 60 % of the way from the pickup's to the release's). (new) */
+export const GUIDE_GATHER_AT = 0.45;
+export const GUIDE_GATHER_BALL: V3 = [0.1, 0, 0.32];
 
 /** Ball-hand pump on a bent-knee stance. Loops. */
 export function buildDribbleIdle(scene: Scene, sk: Skeleton): AnimationGroup | null {
@@ -134,9 +176,11 @@ export function mirrorKey(k: PoseKey): PoseKey {
   if (k.handsRel) out.handsRel = flip(k.handsRel);
   if (k.handsBody) out.handsBody = flip(k.handsBody);   // (phase 4c: a v2 handle clip's hands on the path)
   if (k.feet) out.feet = flip(k.feet);
+  if (k.feetBody) out.feetBody = flip(k.feetBody);   // (lane/hoops-anim: the stepping slide's feet in the body's own metres)
   if (k.kneePoles) out.kneePoles = flip(k.kneePoles);
   if (k.hold !== undefined) out.hold = k.hold;
   if (k.kneesFront) out.kneesFront = true;
+  if (k.guideOn) out.guideOn = k.guideOn === 'Left' ? 'Right' : 'Left';   // (lane/hoops-anim p-layup2: the guide hand is the other side's)
   return out;
 }
 
@@ -152,8 +196,8 @@ const LAYUP_KEYS = accent([
   { t: 0.7, bones: { Hips: [0, 0, 0], Spine: [8, 0, 0],  LeftUpLeg: [-16, 0, 6], RightUpLeg: [-16, 0, -6], LeftLeg: [24, 0, 0], RightLeg: [24, 0, 0] } as Record<string, Deg3>, hands: { Right: [0.24, 1.12, 0.30] as V3, Left: [-0.24, 1.08, 0.28] as V3 }, hipsY: -0.04 },
 ], 0.3);
 export function buildLayupGather(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_gather', 0.7, LAYUP_KEYS);
-  return buildPoseClip(scene, sk, 'bball_layup_gather_left', 0.7, LAYUP_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_gather', 0.7, guidedKeys(LAYUP_KEYS, 0.3), guideOpt('Left', 0.3));
+  return buildPoseClip(scene, sk, 'bball_layup_gather_left', 0.7, guidedKeys(LAYUP_KEYS, 0.3).map(mirrorKey), guideOpt('Right', 0.3));
 }
 
 /** The pull-up GATHER (HOOPS-MOVE-KIT-A M1): off the live dribble the ball comes into both hands at the hip as the knees
@@ -237,8 +281,8 @@ const FLOATER_KEYS: PoseKey[] = accent([
     { t: 0.7,  bones: { Hips: [0, 0, 0], Spine: [8, 0, 0],  Neck: [-4, 0, 0], LeftUpLeg: [-16, 0, 6], RightUpLeg: [-16, 0, -6], LeftLeg: [24, 0, 0], RightLeg: [24, 0, 0] }, hands: { Right: [0.24, 1.12, 0.30], Left: [-0.24, 1.08, 0.28] }, hipsY: -0.04 },   // feet-down, the arm down the front
 ], 0.35);
 export function buildFloater(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_floater', 0.7, FLOATER_KEYS);
-  return buildPoseClip(scene, sk, 'bball_floater_left', 0.7, FLOATER_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_floater', 0.7, guidedKeys(FLOATER_KEYS, 0.35), guideOpt('Left', 0.35));
+  return buildPoseClip(scene, sk, 'bball_floater_left', 0.7, guidedKeys(FLOATER_KEYS, 0.35).map(mirrorKey), guideOpt('Right', 0.35));
 }
 
 // ── THE HANDLE (owner, 2026-09-16: "add more dribble moves and crossovers", "ankle breakers") ────────────────
@@ -640,8 +684,8 @@ const REVERSE_KEYS = accent([
   { t: 0.74, bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-4, 0, 0], LeftUpLeg: [-18, 0, 6], RightUpLeg: [-18, 0, -6], LeftLeg: [26, 0, 0], RightLeg: [26, 0, 0] } as Record<string, Deg3>, hands: { Right: [0.24, 1.12, 0.28] as V3, Left: [-0.24, 1.08, 0.26] as V3 }, hipsY: -0.05 },
 ], 0.34);
 export function buildReverseLayup(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_reverse', 0.74, REVERSE_KEYS);
-  return buildPoseClip(scene, sk, 'bball_layup_reverse_left', 0.74, REVERSE_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_reverse', 0.74, guidedKeys(REVERSE_KEYS, 0.34), guideOpt('Left', 0.34));
+  return buildPoseClip(scene, sk, 'bball_layup_reverse_left', 0.74, guidedKeys(REVERSE_KEYS, 0.34).map(mirrorKey), guideOpt('Right', 0.34));
 }
 
 /** The FINGER ROLL, right-handed (owner, 2026-09-16).
@@ -663,8 +707,8 @@ const FINGER_ROLL_KEYS: PoseKey[] = accent([
   { t: 0.78, bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-4, 0, 0],  LeftUpLeg: [-20, 0, 6], RightUpLeg: [-20, 0, -6], LeftLeg: [30, 0, 0], RightLeg: [30, 0, 0] }, hands: { Right: [0.26, 1.14, 0.30], Left: [-0.24, 1.08, 0.26] }, hipsY: -0.05 },
 ], 0.38);
 export function buildFingerRoll(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_finger_roll', 0.78, FINGER_ROLL_KEYS);
-  return buildPoseClip(scene, sk, 'bball_finger_roll_left', 0.78, FINGER_ROLL_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_finger_roll', 0.78, guidedKeys(FINGER_ROLL_KEYS, 0.38), guideOpt('Left', 0.38));
+  return buildPoseClip(scene, sk, 'bball_finger_roll_left', 0.78, guidedKeys(FINGER_ROLL_KEYS, 0.38).map(mirrorKey), guideOpt('Right', 0.38));
 }
 
 /** The MIKAN, right-handed (owner, 2026-09-16: "add more layup animations, up and unders, reverse layup, mikans").
@@ -685,8 +729,8 @@ const MIKAN_KEYS = accent([
   { t: 0.5,  bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-6, 0, 0], LeftUpLeg: [-22, 0, 6], RightUpLeg: [-22, 0, -6], LeftLeg: [34, 0, 0], RightLeg: [34, 0, 0] } as Record<string, Deg3>, hands: { Right: [0.18, 1.14, 0.18] as V3, Left: [-0.18, 1.12, 0.18] as V3 }, hipsY: -0.05 },
 ], 0.22);
 export function buildMikan(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_mikan', 0.5, MIKAN_KEYS);
-  return buildPoseClip(scene, sk, 'bball_mikan_left', 0.5, MIKAN_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_mikan', 0.5, guidedKeys(MIKAN_KEYS, 0.22), guideOpt('Left', 0.22));
+  return buildPoseClip(scene, sk, 'bball_mikan_left', 0.5, guidedKeys(MIKAN_KEYS, 0.22).map(mirrorKey), guideOpt('Right', 0.22));
 }
 
 /** The UP AND UNDER, right-handed: two moves in one clip, and the clip only works if the first one is a LIE.
@@ -709,8 +753,8 @@ const UP_UNDER_KEYS = accent([
   { t: 0.85, bones: { Hips: [0, 10, 0], Spine: [12, -6, 0], Neck: [-4, 4, 0], LeftUpLeg: [-22, 0, 8], RightUpLeg: [-22, 0, -8], LeftLeg: [32, 0, 0], RightLeg: [32, 0, 0] } as Record<string, Deg3>, hands: { Right: [0.26, 1.12, 0.28] as V3, Left: [-0.22, 1.08, 0.26] as V3 }, hipsY: -0.07 },
 ], 0.16, 0.30, 0.46);
 export function buildUpAndUnder(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_up_and_under', 0.85, UP_UNDER_KEYS);
-  return buildPoseClip(scene, sk, 'bball_up_and_under_left', 0.85, UP_UNDER_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_up_and_under', 0.85, guidedKeys(UP_UNDER_KEYS, 0.46), guideOpt('Left', 0.46));
+  return buildPoseClip(scene, sk, 'bball_up_and_under_left', 0.85, guidedKeys(UP_UNDER_KEYS, 0.46).map(mirrorKey), guideOpt('Right', 0.46));
 }
 
 /** The HOP STEP (M13): off the drive the ball is gathered into BOTH hands as the body hops — both knees come up together,
@@ -880,6 +924,58 @@ export function buildCloseoutStep(scene: Scene, sk: Skeleton): AnimationGroup | 
   return buildPoseClip(scene, sk, 'bball_closeout_step', CLOSEOUT_STEP_SEC, closeoutStepKeys(), { smooth: true });
 }
 
+/**
+ * THE STEPPING SLIDE (lane/hoops-anim; owner queue 2026-12-08 item 3: "the defensive slide's feet glide 8–13 cm a frame → stepping";
+ * HOOPS-GAP-PLAN §6b #1–#4, the names `hoops.steppingDefenceOn` already plays). A step-and-close keyed in the body frame the way the
+ * crossover step and the stepping closeout are: the body travels SLIDE_STEP_M a step at the stride speed the clip list names
+ * (STEP_CLIPS: 2.4 m/s, the sat-down 2.5) and a planted foot runs back along the travel at exactly that pace, so at the stride matcher's
+ * rate it stays put on the floor. One step: the LEAD foot (the travel's side) reaches out in the air over the first 40 % while the trail
+ * foot pushes; both down 40–50 %; then the TRAIL foot closes in the air (50–90 %) while the lead holds; both down again. The stance runs
+ * between SLIDE_WIDE_M (lead out) and SLIDE_WIDE_M − SLIDE_STEP_M (closed); the feet stay centred under the hips over a step. Two steps
+ * a loop (§6b: "at least two full steps a loop"), a seamless seam. The swing eased (smoothstep) and lifted with a flat sin² — no corner
+ * on the floor. The `_left` clip travels to the athlete's left (the lead is the left foot); `_right` is its mirror. (New numbers.)
+ */
+export const SLIDE_STEP_M = 0.48;
+export const SLIDE_WIDE_M = 0.72, SLIDE_WIDE_HARD_M = 0.80;
+export const SLIDE_LIFT_M = 0.06;
+/** The planted ankle's height, the body's own metres (the hero's ankle stands 0.068–0.075 m off the floor: see ANKLE_Y). */
+export const SLIDE_ANKLE_Y = 0.072;
+export const SLIDE_STRIDE_MPS = 2.4, SLIDE_HARD_STRIDE_MPS = 2.5;   // = STEP_CLIPS' strides (basketballTree), the rate-1 speed
+const slideStepKeys = (hard: boolean): PoseKey[] => {
+  const L = SLIDE_STEP_M, WIDE = hard ? SLIDE_WIDE_HARD_M : SLIDE_WIDE_M;
+  const A0 = (WIDE + 0.9 * L) / 2, B0 = (0.9 * L - WIDE) / 2;   // the lead's / trail's planted spot along the travel at a step's start
+  // the foot TRAVELS INSIDE its air time: still for the first 12 %
+  // (up off the floor where it stood) and the last 15 % (straight down onto its new spot), so at 60 Hz the frame it touches down it is
+  // already where it lands (measured: easing the travel over the whole swing landed it moving 3.6 cm a frame)
+  const ease = (u0: number) => { const u = Math.min(1, Math.max(0, (u0 - 0.12) / 0.73)); return u * u * (3 - 2 * u); };
+  const lift = (u: number) => SLIDE_LIFT_M * Math.sin(Math.PI * u) ** 2;
+  const N = 48, keys: PoseKey[] = [];
+  const hipsY0 = hard ? -0.19 : -0.11;
+  const hands = hard ? { Left: [-0.42, 0.98, 0.34] as V3, Right: [0.42, 0.98, 0.34] as V3 } : DEF_HANDS;
+  for (let k = 0; k <= N; k++) {
+    const p = k / N; const ph = (2 * p) % 1;   // the step's phase (two steps a loop)
+    // along the travel, from the hips (+ = the way he slides)
+    let lead: number, leadY = 0, trail: number, trailY = 0;
+    if (ph < 0.4) { const u = ph / 0.4; lead = A0 - L + L * ease(u) - L * ph; leadY = lift(u); } else lead = A0 - L * ph;
+    if (ph < 0.5) trail = B0 - L * ph; else if (ph < 0.9) { const u = (ph - 0.5) / 0.4; trail = B0 + L * ease(u) - L * ph; trailY = lift(u) * 0.85; } else trail = B0 + L - L * ph;
+    const bob = hipsY0 - 0.012 * Math.cos(4 * Math.PI * p);   // a touch lower as the stance opens
+    keys.push({
+      t: (2 * L / (hard ? SLIDE_HARD_STRIDE_MPS : SLIDE_STRIDE_MPS)) * p,
+      bones: { Hips: [0, 0, 2 * Math.sin(4 * Math.PI * p)], Spine: [hard ? 26 : 22, 0, -4], Neck: [-6, 0, 0] },
+      hands, hipsY: bob,
+      feetBody: { Left: [-lead, SLIDE_ANKLE_Y + leadY, 0.07], Right: [-trail, SLIDE_ANKLE_Y + trailY, 0.02] }, kneesFront: true,
+    });
+  }
+  keys[N] = { ...keys[0], t: keys[N].t };   // the seam: the last key IS the first (a loop)
+  return keys;
+};
+/** The stepping slide (`bball_defend_slide_left_v2` / `_right_v2`, and the sat-down `bball_defend_slide_hard_*_v2`). */
+export function buildDefendSlideStep(scene: Scene, sk: Skeleton, dir: 'left' | 'right', hard = false): AnimationGroup | null {
+  const keys = slideStepKeys(hard);
+  const dur = keys[keys.length - 1].t;
+  return buildPoseClip(scene, sk, `bball_defend_slide${hard ? '_hard' : ''}_${dir}_v2`, dur, dir === 'left' ? keys : keys.map(mirrorKey), { smooth: false });   // (the keys ARE the curve, 120 a second: the 30 fps smoothing cut the touch-down's corner and landed the foot a frame late — a 1.8 cm slip)
+}
+
 /** The hard slide: sat down — hips a hand lower than the stance slide, thighs wider, chest tall. Loops. */
 export function buildDefendSlideHard(scene: Scene, sk: Skeleton, dir: 'left' | 'right'): AnimationGroup | null {
   const s = dir === 'left' ? 1 : -1;
@@ -942,8 +1038,8 @@ const SCOOP_KEYS: PoseKey[] = accent([
   { t: 0.72, bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-4, 0, 0],  LeftUpLeg: [-18, 0, 6], RightUpLeg: [-18, 0, -6], LeftLeg: [28, 0, 0], RightLeg: [28, 0, 0] }, hands: { Right: [0.26, 1.14, 0.30], Left: [-0.24, 1.08, 0.26] }, hipsY: -0.05 },
 ], 0.32);
 export function buildScoopLayup(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_scoop', 0.72, SCOOP_KEYS);
-  return buildPoseClip(scene, sk, 'bball_layup_scoop_left', 0.72, SCOOP_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_scoop', 0.72, guidedKeys(SCOOP_KEYS, 0.32), guideOpt('Left', 0.32));
+  return buildPoseClip(scene, sk, 'bball_layup_scoop_left', 0.72, guidedKeys(SCOOP_KEYS, 0.32).map(mirrorKey), guideOpt('Right', 0.32));
 }
 
 /** The spin: a full turn of the HIPS (the root bone — the whole body turns with it) through the hop, the ball tucked in two
@@ -972,8 +1068,8 @@ const SPIN_LAYUP_KEYS: PoseKey[] = accent([
   { t: 0.76, bones: { Hips: [0, 360, 0], Spine: [10, 0, 0], Neck: [-4, 0, 0],  LeftUpLeg: [-18, 0, 6], RightUpLeg: [-18, 0, -6], LeftLeg: [28, 0, 0], RightLeg: [28, 0, 0] }, hands: { Right: [0.26, 1.14, 0.30], Left: [-0.24, 1.08, 0.26] }, hipsY: -0.05 },
 ], 0.34);
 export function buildSpinLayup(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_spin', 0.76, SPIN_LAYUP_KEYS);
-  return buildPoseClip(scene, sk, 'bball_layup_spin_left', 0.76, SPIN_LAYUP_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_spin', 0.76, guidedKeys(SPIN_LAYUP_KEYS, 0.34), guideOpt('Left', 0.34));
+  return buildPoseClip(scene, sk, 'bball_layup_spin_left', 0.76, guidedKeys(SPIN_LAYUP_KEYS, 0.34).map(mirrorKey), guideOpt('Right', 0.34));
 }
 
 /** The hang / double clutch: up, DOWN to the chest while the blocker's hand passes, back up late. The longest finish
@@ -987,8 +1083,8 @@ const HANG_LAYUP_KEYS: PoseKey[] = accent([
   { t: 0.9,  bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-4, 0, 0],  LeftUpLeg: [-18, 0, 6], RightUpLeg: [-18, 0, -6], LeftLeg: [28, 0, 0], RightLeg: [28, 0, 0] }, hands: { Right: [0.26, 1.14, 0.30], Left: [-0.24, 1.08, 0.26] }, hipsY: -0.05 },
 ], 0.18, 0.5);
 export function buildHangLayup(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_hang', 0.9, HANG_LAYUP_KEYS);
-  return buildPoseClip(scene, sk, 'bball_layup_hang_left', 0.9, HANG_LAYUP_KEYS.map(mirrorKey));
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_hang', 0.9, guidedKeys(HANG_LAYUP_KEYS, 0.5), guideOpt('Left', 0.5));
+  return buildPoseClip(scene, sk, 'bball_layup_hang_left', 0.9, guidedKeys(HANG_LAYUP_KEYS, 0.5).map(mirrorKey), guideOpt('Right', 0.5));
 }
 
 // ── THE POST GAME (owner, 2026-09-18) ────────────────────────────────────────────────────────────────────────────────

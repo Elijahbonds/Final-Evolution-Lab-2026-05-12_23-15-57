@@ -26,6 +26,12 @@
 // HANDS ON THE BALL: the palm (wrist + 8 cm along the forearm) to the ball's surface, both hands, on every frame a body HOLDS the ball
 // (parented under it) while a finish clip plays (layup / finger roll / floater / euro / reverse / hook / runner / power / scoop). Per clip:
 // the guide hand (the hand NOT holding the ball) — p50, p90 and max cm.
+//
+// EVIDENCE STRIPS (AE_STRIPS=1, a run WITHOUT NODRAW): every WebGL draw is gated off except while a strip records (the game, the clips and
+// the layers run as drawn; most of a SwiftShader frame's wall time is the draw). A strip starts on an event — 'slide' (a defender on a
+// slide clip at ≥ 1.5 m/s for 8 frames), 'layup' (the hero's layup-family gather), 'net' (a make's net exit), 'rim' (a roll / rattle),
+// 'bump' (a drive bump) — and records AE_STRIP_N frames every AE_STRIP_EVERY (default 16 / 2), up to AE_STRIP_MAX of each kind (3), with
+// the subject's place on the canvas (meta.json, scripts/probes/anim-polish/sheet.mjs's format). Written to OUT/strips/<TAG>/.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -102,8 +108,13 @@ export default async function ({ ev, runFrames, waitGame, say, result, MODE, OUT
       for (let bi = 0; bi < NB; bi++) { for (const [g, w] of prevW[bi]) if (!seen[bi].has(g)) { if (w > 0.2) ev2.push([F, bi, 'out', g.name.replace(/_c\d+$/, ''), 0]); prevW[bi].delete(g); prevF[bi].delete(g); } clipId[F * NB + bi] = best[bi] ? nid(best[bi]) : -1; }
       AE.F++;
     }, undefined, true);
+    AE.clipName = (F, bi) => names[clipId[F * NB + bi]] || '';
+    AE.speed = (F, bi) => { if (F < 1) return 0; const o = (F * NB + bi) * K, p = ((F - 1) * NB + bi) * K; return Math.hypot(pos[o] - pos[p], pos[o + 2] - pos[p + 2]) * 60; };
+    AE.hipsAt = (bi) => { const b = B[bi]; const hp = b && b.w[0]; return hp ? hp.getAbsolutePosition() : null; };
     AE.start = () => { AE.rec = true; AE.F = 0; AE.frame0 = window.__frameNo || 0; };
     AE.stop = () => { AE.rec = false; return AE.F; };
+    // AE_DUMP=1: the raw drawn and base rotations (frames × bodies × WATCH × xyzw, float32, base64) for an offline replay
+    AE.dump = () => { const n = AE.F * NB * NW * 4; const b64 = (a, len = n) => { const u = new Uint8Array(a.buffer, 0, len * 4); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }; const posB = b64(pos, AE.F * NB * K); return { frames: AE.F, NB, NW, K, watch: WATCH, ids: B.map((b) => b.id), names, clipId: Array.from(clipId.subarray(0, AE.F * NB)), qd: b64(qd), qb: b64(qb), pos: posB }; };
     AE.analyse = () => {
       const n = AE.F; const out = { frames: n, bodies: {}, names };
       const ang = (arr, F, bi, j) => { const o = ((F * NB + bi) * NW + j) * 4, p = (((F - 1) * NB + bi) * NW + j) * 4; const d = Math.abs(arr[o] * arr[p] + arr[o + 1] * arr[p + 1] + arr[o + 2] * arr[p + 2] + arr[o + 3] * arr[p + 3]); return 2 * Math.acos(Math.min(1, d)) * 180 / Math.PI * 60; };
@@ -178,6 +189,44 @@ export default async function ({ ev, runFrames, waitGame, say, result, MODE, OUT
     return B.map((b) => b.id).join(',') + ' polish:' + Object.keys(pol).join('/');
   }, [MODE, FRAMES + 60]);
   say('anim recorder: ' + ok);
+  const STRIPS = process.env.AE_STRIPS === '1';
+  if (STRIPS) say('strips: ' + await ev(([N, EVERY, MAXPER]) => {
+    window.__aeNoDraw = true;
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer', 'generateMipmap']) { const f = C.prototype[k]; if (typeof f === 'function' && !f.__ae) { const g = function (...a) { if (window.__aeNoDraw) return undefined; return f.apply(this, a); }; g.__ae = true; C.prototype[k] = g; } } }
+    const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...rest) { const d = gid.call(this, x, y, w, h, ...rest); if (w === 64 && h === 64) d.data.fill(128); return d; };
+    const AE = window.__ae; const scene = window.__FEL_DEV__.scene; const engine = scene.getEngine();
+    AE.strips = {}; AE.cnt = {}; AE.strip = null;
+    const rimMesh = () => scene.getMeshByName('rim');
+    const start = (kind, subj) => { if (AE.strip || !AE.rec) return; const k = (AE.cnt[kind] = (AE.cnt[kind] || 0) + 1); if (k > MAXPER) return; AE.strip = { name: `${kind}-${k}`, subj, n: N, every: EVERY, c: 0, out: [] }; window.__aeNoDraw = false; };
+    const o = console.info.bind(console);
+    console.info = (...a) => { o(...a); try { const m = String(a[0] ?? '');
+      if (/\[1V1-CONTACT\] drive bump|\[3V3-CONTACT\].*bump/.test(m)) start('bump', 0);
+      else if (/\[(1V1|3V3)-NET\]/.test(m)) start('net', 'rim');
+      else if (/\[(1V1|3V3)-RIM\] .*(roll|rattle|in_and_out|around)|JUICE\].*\((roll|rattle|in_and_out|around)/.test(m)) start('rim', 'rim');
+      else if (/\[1V1-SHOT\] gather (layup|finger|floater|reverse|scoop|euro|hook|runner|mikan|spin|hang|up_and)/.test(m)) start('layup', 0);
+    } catch (e) { /* */ } };
+    const slideRun = AE.B.map(() => 0);
+    scene.onAfterRenderObservable.add(() => {
+      if (!AE.rec) return;
+      const F = AE.F - 1; if (F < 1) return;
+      // a defender sliding: its heaviest clip a slide, its root ≥ 1.5 m/s, 8 frames running
+      for (let bi = 0; bi < AE.B.length; bi++) { const nm = AE.clipName(F, bi); const v = AE.speed(F, bi); slideRun[bi] = /defend_slide/.test(nm || '') && v >= 1.5 ? slideRun[bi] + 1 : 0; if (slideRun[bi] === 8) start('slide', bi); }
+      const st = AE.strip; if (!st) return;
+      if ((st.c++ % st.every) === 0) {
+        const cv = engine.getRenderingCanvas(); const W = cv.width, H = cv.height;
+        const p = st.subj === 'rim' ? (rimMesh() ? rimMesh().getAbsolutePosition() : null) : AE.hipsAt(st.subj);
+        let at = [[W / 2, H / 2]];
+        if (p) { const T = scene.getTransformMatrix().m; const x = p.x * T[0] + p.y * T[4] + p.z * T[8] + T[12], y = p.x * T[1] + p.y * T[5] + p.z * T[9] + T[13], w = p.x * T[3] + p.y * T[7] + p.z * T[11] + T[15]; if (w > 1e-6) at = [[(x / w + 1) / 2 * W, (1 - y / w) / 2 * H]]; }
+        try { st.out.push({ f: (window.__frameNo || 0), url: cv.toDataURL('image/jpeg', 0.85), at, w: W, h: H }); } catch (e) { /* */ }
+      }
+      if (st.out.length >= st.n) { AE.strips[st.name] = st.out; AE.strip = null; window.__aeNoDraw = true; }
+    });
+    return 'on';
+  }, [Number(process.env.AE_STRIP_N ?? 16), Number(process.env.AE_STRIP_EVERY ?? 2), Number(process.env.AE_STRIP_MAX ?? 3)]));
+  say('under the rim: ' + JSON.stringify(await ev(() => { const sc = window.__FEL_DEV__.scene; const r = sc.getMeshByName('rim'); const c = r ? r.getAbsolutePosition() : { x: 0, y: 3.05, z: 0 };
+    return sc.meshes.filter((m) => { if (!m.isEnabled()) return false; const bb = m.getBoundingInfo && m.getBoundingInfo().boundingBox; if (!bb) return false; const lo = bb.minimumWorld, hi = bb.maximumWorld; return !(hi.y < c.y - 0.5 || lo.y > c.y + 0.05 || hi.x < c.x - 0.3 || lo.x > c.x + 0.3 || hi.z < c.z - 0.3 || lo.z > c.z + 0.3); })
+      .map((m) => [m.name, m.isVisible, m.getTotalVertices(), m.material ? m.material.name : '', !!m.isAnInstance, !!m.hasThinInstances, +(m.getBoundingInfo().boundingBox.extendSizeWorld.y * 2).toFixed(2)]).slice(0, 40); })));
+  say('hoop meshes: ' + JSON.stringify(await ev(() => window.__FEL_DEV__.scene.meshes.filter((m) => /net|hoop|rim|board/i.test(m.name) && m.isEnabled()).map((m) => [m.name, m.isVisible, m.getTotalVertices(), +m.getAbsolutePosition().y.toFixed(2), m.material ? m.material.name : '']).slice(0, 30))));
   await ev(() => { window.__ae.start(); window.__hg.bot.on = true; });
   let done = 0, k = 0;
   while (done < FRAMES) {
@@ -190,7 +239,22 @@ export default async function ({ ev, runFrames, waitGame, say, result, MODE, OUT
   await ev(() => { window.__hg.bot.on = false; window.__ae.stop(); });
   result.anim = await ev(() => window.__ae.analyse());
   result.animEv = await ev(() => window.__ae.ev2.slice(0, 4000));
+  result.extra = await ev(() => { const md = window.__FEL_DEV__.scene.metadata || {}; return { net: md.movingNet ? md.movingNet.debug : null, guard: md.popGuard ? { jumps: md.popGuard.debug.jumps, ms: +md.popGuard.debug.ms.toFixed(1) } : null }; });
+  say('extra: ' + JSON.stringify(result.extra));
+  result.anim.extra = result.extra;
+  if (process.env.AE_DUMP === '1') { const d = await ev(() => window.__ae.dump()); fs.writeFileSync(path.join(OUT, `dump-${MODE}-${process.env.TAG || 'run'}.json`), JSON.stringify(d)); }
   const sum = {}; for (const [id, R] of Object.entries(result.anim.bodies)) sum[id] = `pops ${R.pops} (${R.severe} sev) = ${R.perMin}/min, base ${R.basePerMin}/min; def slide p50 ${R.defSlide.p50} p90 ${R.defSlide.p90} cm (${R.defSlide.frames} f)`;
   say(JSON.stringify(sum, null, 1));
   fs.writeFileSync(path.join(OUT, `anim-${MODE}-${process.env.TAG || 'run'}.json`), JSON.stringify(result.anim));
+  if (STRIPS) {
+    const names = await ev(() => Object.keys(window.__ae.strips || {}));
+    const dir = path.join(OUT, 'strips', process.env.TAG || 'run'); fs.mkdirSync(dir, { recursive: true });
+    const meta = {};
+    for (const nm of names) {
+      const fr = await ev((n) => window.__ae.strips[n], nm); meta[nm] = fr.map((x) => ({ f: x.f, at: x.at, w: x.w, h: x.h }));
+      fr.forEach((x, i) => fs.writeFileSync(path.join(dir, `${nm}-${String(i).padStart(2, '0')}.jpg`), Buffer.from(x.url.split(',')[1], 'base64')));
+    }
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));
+    say('strips written: ' + names.join(', '));
+  }
 }

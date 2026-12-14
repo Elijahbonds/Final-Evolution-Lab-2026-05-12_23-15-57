@@ -690,6 +690,20 @@ describe('the feel knob catalogue', () => {
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
   });
 
+  it('lane/hoops-anim: the layup guide hand (keyed and IK), the moving net and the pop guard are registered with their constants; each 0 = today', () => {
+    const k = (id: string) => FEEL_KNOB_BY_ID.get(id)!;
+    expect([k('anim.layupGuideOn').def, k('anim.layupGuideOn').min, k('anim.layupGuideOn').max, k('anim.layupGuideOn').step]).toEqual([1, 0, 1, 1]);
+    expect([k('hoops.movingNet').def, k('hoops.movingNet').min, k('hoops.movingNet').max, k('hoops.movingNet').step]).toEqual([1, 0, 2, 1]);
+    expect([k('anim.popGuard').def, k('anim.popGuard').min, k('anim.popGuard').max, k('anim.popGuard').step]).toEqual([1, 0, 1, 1]);
+    expect(k('anim.popGuardHz').def).toBe(18);
+    expect(k('anim.finishGuideM').def).toBe(POLISH.FINISH_REACH_M); expect(POLISH.FINISH_REACH_M).toBe(0.95);
+    for (const id of ['anim.layupGuideOn', 'hoops.movingNet', 'anim.popGuard', 'anim.popGuardHz', 'anim.finishGuideM']) expect(k(id).group, id).toBe('Anim · hoops');
+    expect(readFileSync('lib/babylon/anim/authored/basketball.ts', 'utf8')).toMatch(/export const LAYUP_GUIDE_ON = 1;/);
+    expect(readFileSync('lib/babylon/hoops/courtPhysical.ts', 'utf8')).toMatch(/export const MOVING_NET = 1;/);
+    const fix = readFileSync('lib/babylon/anim/hoopsAnimFix.ts', 'utf8');
+    expect(fix).toMatch(/export const POP_GUARD = 1;/); expect(fix).toMatch(/export const GUARD_HZ = 18;/);
+  });
+
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);
     for (const k of FEEL_KNOBS) {
