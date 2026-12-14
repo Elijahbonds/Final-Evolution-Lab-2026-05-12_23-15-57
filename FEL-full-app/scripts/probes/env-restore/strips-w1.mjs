@@ -79,7 +79,7 @@ try {
     let propsAt = 0;
     page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
     page.on('console', (m) => { const t = m.text(); if (/story dress: \d+ props/.test(t)) propsAt = Date.now(); if (/\[FEL-LIFE\]/.test(t)) console.log('   page:', t.slice(0, 200)); });
-    await page.goto(`${ORIGIN}/play/adventure/index.html?beat=${process.env.BEAT ?? 'b05-rail'}&perf=off&world.life=1`, { waitUntil: 'load' });
+    await page.goto(`${ORIGIN}/play/adventure/index.html?beat=${process.env.BEAT ?? 'b05-rail'}&perf=off${process.env.LIFE_QUERY ?? '&world.life=1'}`, { waitUntil: 'load' });
     const press = (l) => (vp.touch ? l.tap() : l.click()).catch(() => {});
     const pick = await page.waitForSelector('[data-testid="adventure-partner-picker"], [data-testid="adventure-start"]', { timeout: 180000 }).then((h) => h.getAttribute('data-testid')).catch(() => null);
     if (pick === 'adventure-partner-picker') { await press(page.locator('[data-testid^="partner-species-"]').first()); await sleep(300); await press(page.getByTestId('adventure-partner-confirm')); }

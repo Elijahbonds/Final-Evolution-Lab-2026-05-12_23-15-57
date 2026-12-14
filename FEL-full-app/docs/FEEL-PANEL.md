@@ -4011,3 +4011,34 @@ paving's lightmap.
   causeway and the court).
 - `*-strips.json`: per level, the draws, active meshes, the difference against the life-1 control, and what was left on or off.
 - `STORY-FLAGS.md`: which story progress drives each world.
+
+**Frozen-frame numbers.** Each row is one load of the esbuild page, frozen, and rendered as: life 1 (control), 1 again (the noise
+floor), 0.5, 0, and 1 again (the hand-back). The cells are WebGL draws / active meshes.
+
+| World, tier | Life 1 | Life 0.5 | Life 0 | Back to 1 | Back to 1 vs control (share of pixels off by > 2) |
+|---|---|---|---|---|---|
+| Venice, desktop | 895 / 237 | 801 / 219 | 285 / 134 | 895 / 237 | 0.56 % (noise floor 0.76 %); nothing left on or off |
+| Venice, phone | 58 / 38 | 58 / 38 | 58 / 38 | 58 / 38 | 1.66 % (noise floor 0.91 %: the sea); nothing left on or off |
+| Sanctuary, desktop | 946 / 152 | 946 / 152 | 916 / 147 | 946 / 152 | 0.38 % (noise floor 0.47 %) |
+| Sanctuary, phone | 164 / 97 | 164 / 97 | 163 / 96 | 164 / 97 | 0.64 % (noise floor 0.37 %) |
+| Stonerise causeway, desktop | 261 / 65 | 261 / 65 | 261 / 65 | 261 / 65 | 0.62 % (noise floor 0.44 %) |
+| Stonerise court, desktop | 215 / 43 | 215 / 43 | 215 / 43 | 215 / 43 | 0.29 % (noise floor 0.55 %) |
+| Stonerise causeway, phone | 58 / 31 | 58 / 31 | 58 / 31 | 58 / 31 | 1.21 % (noise floor 0.53 %) |
+| Stonerise court, phone | 52 / 26 | 52 / 26 | 52 / 26 | 52 / 26 | 1.11 % (noise floor 0.56 %) |
+
+The hand-back's pixel share is at the noise floor or up to about 2× it. The meshes enabled and drawn are identical to the
+control's; what moves between renders is the sea, the motes and the wings' shading, which keep a clock even when frozen.
+
+**Phone rows** (`mobileBudget.json` is never written; `CHECK=1` only). One round each, with the worst frame per profile:
+
+| Row | Budget | Today (upright / sideways) | Drained (upright / sideways) |
+|---|---|---|---|
+| `venice_hub` (`perf.sh`, `?world.life=0`) | 67 draws, 65 meshes, 88 MB | 54 / 62 draws; 31 / 42 meshes; 85 MB | 55 / 62 draws; 31 / 42 meshes; 85 MB |
+| `adventure-story` (`w1-rig.mts` JOB=perf at b05-rail; drained = `world.lifeOn` 1 through the save's real progress) | 86 draws, 52 meshes, 80 particles, 48 MB | 66 / 69 draws; 39 meshes; 48 particles; 36 MB | 69 / 66 draws; 39 meshes; 48 particles; 36 MB |
+
+Every row is inside its budget on both sides. The ±1–3 draws between sides are the played sweep's run-to-run noise: the worst frame
+lands on different frames. The frozen frames above show no draw added at any level.
+
+**The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
+`[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
+emission is cut, so the frame shows 17 live particles against 67 today.
