@@ -3609,6 +3609,42 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
     hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },
+  // ── lane/env-restore (2026-12-14; the owner's pick "worlds come back to life"): each world's life level from the story's progress ──
+  {
+    id: 'world.lifeOn', label: 'Worlds: drained until the story brings them back to life (1) / every world as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_LIFE_ON',
+    hint: 'On: a world a chapter plays in is drained (less colour, cooler light and haze, fewer birds and people, a quieter bed, the lanterns low) while that chapter is in progress there, and each fight or boss you win brings a share back; the chapter done, it is exactly as today. Today only Chapter 1 and World 1 (Stonerise) exist. Read from the save, never written. A save with no story in progress is today. Ships 0: see the evidence strips first. 0 = every world exactly as today. Applies on the next load; ?world.life=0.3 previews a level on any world.',
+  },
+  {
+    id: 'world.coreByStory', label: 'Worlds: Venice and the Sanctuary follow Chapter 1 too (1) / stay alive as the city spec says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_CORE_BY_STORY',
+    hint: 'The city spec makes Venice and the Garden Gate core places that are never drained. 1 = they drain with World 1 while Chapter 1 is in progress, never below a third (the home ground half-greys at most). Needs Worlds: drained until the story brings them back to life on. 0 = they stay alive. Applies on the next load.',
+  },
+  {
+    id: 'world.drainSaturation', label: 'Worlds: colour the drained end takes from the grade (saturation points of 100)', def: 42, min: 0, max: 100, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_SATURATION',
+    hint: 'How grey a drained world is. 0 = no colour taken; 100 = black and white. A world part way back takes part of it. Only while a world is drained: a living world is untouched.',
+  },
+  {
+    id: 'world.drainCool', label: 'Worlds: how far a drained world light, haze and shadows lean cool and grey', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_COOL',
+    hint: 'The warmth taken out of the sun, the sky light and the haze (toward a cool grey of the same brightness: nothing gets darker), and the grade leaning grey-blue. 0 = the light keeps its warmth; 1 = all of it gone. Only while a world is drained.',
+  },
+  {
+    id: 'world.drainPeople', label: 'Worlds: share of people, creatures and wildlife a drained world keeps', def: 0.25, min: 0, max: 1, step: 0.05, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_PEOPLE',
+    hint: 'The locals, watchers, birds, gulls, butterflies and motes a fully drained world keeps (some groups keep their own share). They come back as the world does. The far pickup games and cheers in Venice scale with it. 1 = all of them. Only ever hides what is there: a phone draws less, never more.',
+  },
+  {
+    id: 'world.drainSound', label: 'Worlds: a drained world ambient bed (times its level today)', def: 0.55, min: 0, max: 1, step: 0.05, unit: 'x', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_SOUND',
+    hint: 'The wind, the ocean or the breeze under a drained world, against today. 1 = as loud as today. The player footsteps never change. A bed something else drives (a stadium crowd) is never touched.',
+  },
+  {
+    id: 'world.lifeEaseSec', label: 'Worlds: seconds a change in a world life takes to show', def: 3, min: 0, max: 10, step: 0.5, unit: 's', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
+    hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
