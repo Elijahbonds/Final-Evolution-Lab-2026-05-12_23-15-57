@@ -612,7 +612,7 @@ describe('the feel knob catalogue', () => {
 
   it('lane/game-shots: shots fit the moment in 1v1 (owner 2026-12-07), the 3v3 behind its own switches (off); each switch 0 = the game before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
-    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(0);
+    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(1);   // lane/hoops-powers g-3v3shots: shipped on after measuring (docs/FEEL-PANEL.md "hoops-powers"), not relaxed
     expect(def('hoops.shotOddsOn')).toBe(SHOTS.SHOT_ODDS_ON); expect(def('hoops.shotOdds3v3')).toBe(SHOTS.SHOT_ODDS_3V3); expect(SHOTS.SHOT_ODDS_3V3).toBe(0);
     expect(def('hoops.contestBehindK')).toBe(SHOTS.CONTEST_BEHIND_K); expect(def('hoops.contestBiteJump')).toBe(SHOTS.CONTEST_BITE_JUMP);
     expect(def('hoops.runnerMaxM')).toBe(SHOTS.RUNNER_MAX_M);

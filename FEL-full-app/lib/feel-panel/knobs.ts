@@ -3463,7 +3463,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: driving in with a body ahead at 3.4–4.6 m and still pushing at the rim is a RUNNER (let go of the stick for the pull-up); set up with him on your chest and the stick pulled back is a FADEAWAY; down the middle at pace and open is a FINGER ROLL, along the baseline a BASELINE LAYUP on the outside hand, off the wing with him in your path a EURO STEP; floaters and layups go up on the hand away from him; a dunk off a short gather is the two-hand flush, off a long run the tomahawk. Off: the shot as before.',
   },
   {
-    id: 'hoops.shotSelect3v3', label: '3v3: the game picks the shot for the situation (1) / the shot as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    id: 'hoops.shotSelect3v3', label: '3v3: the game picks the shot for the situation (1) / the shot as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
     source: 'lib/babylon/hoops/shotSelect.ts SHOT_SELECT_3V3',
     hint: 'The 1v1\'s pick for the 3v3 hero (the runner, the face-up fade, the layups by angle, the hand away from the nearest man). Its own switch: a 3v3 gameplay change. Off: as before.',
   },
