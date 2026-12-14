@@ -56,6 +56,7 @@ import type { Scene, AbstractMesh } from '@babylonjs/core';
 import { enforceStandoff } from './CameraStandoff';   // M69: last-guard standoff
 import { reportDiag } from './diag';
 import { INTRO, introLetterbox, introPose, orbitBlend, smoothstep, type IntroKind } from '../scene/broadcastShots';   // vis-foundation-2 A9.12
+import { introCloseUp } from '../scene/presentationCams';   // lane/variety-presentation: the intro's close-up (knob pres.introCloseUp)
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { feel } from '../../feel-panel/feel';
 import { highCamParams, highFits, highPose, highSideSpan, HIGH_CAM_EDGE, HIGH_CAM_PUSH_MPS, highStep, highWant, HIGH_CAM_CATCHUP, highPunchShare, KICKOFF_CAM_CLEAN, HIGH_CAM_PULL_MIN, HIGH_CAM_CLEAR_M, THREEVTHREE_CAM, HIGH_CAM_ROOM_ON, HIGH_CAM_LEAD_SEC, highEyeBox, leadPoints, teamCourt, teamFrame, type CourtFrame, type HighState, type P2, type P3 } from './HighSidelineCam';   // lane/hoops-cam: the 1v1 high sideline view
@@ -911,7 +912,9 @@ export class CameraDirector {
   // keeps running underneath on its own state (its position is put back before every follow step and taken again after),
   // so when the intro ends — or a press skips it — the frame is exactly where the follow would have had it. Cinematic
   // framing only; FOLLOW_PRESETS and every follow number are unchanged. Reduced motion (travel off): no intro at all.
-  private intro: { kind: IntroKind; t: number; back: Vector3 | null; play: { pos: Vector3; target: Vector3; fov: number } | null; skip: number; last: { pos: Vector3; target: Vector3; fov: number } | null } | null = null;
+  private intro: { kind: IntroKind; t: number; back: Vector3 | null; play: { pos: Vector3; target: Vector3; fov: number } | null; skip: number; last: { pos: Vector3; target: Vector3; fov: number } | null; face?: { x: number; y: number; z: number } | null } | null = null;
+  /** lane/variety-presentation: where the player faces (ground direction), for the intro close-up; the harness sets it. Null = unknown. */
+  introFace: (() => { x: number; y: number; z: number } | null) | null = null;
   /** Arm the intro for the next update(). False (nothing armed) under reduced motion. */
   establish(kind: IntroKind = 'walkIn'): boolean {
     if (!motionPolicy().travel) return false;
@@ -920,6 +923,12 @@ export class CameraDirector {
   }
   /** An intro is on screen. */
   get inIntro(): boolean { return this.intro !== null; }
+  /** lane/variety-presentation: where the intro is (its kind, seconds in, and seconds into a skip or −1), null when none runs — the
+   *  harness reads it for the close-up's depth of field and grade. Read-only. */
+  get introClock(): { kind: IntroKind; t: number; skip: number } | null {
+    const it = this.intro;
+    return it ? { kind: it.kind, t: it.t, skip: it.skip } : null;
+  }
   /** How closed the letterbox should be for the intro (0..1) — the harness's Letterbox reads it. */
   get cinematic01(): number {
     const it = this.intro;
@@ -946,7 +955,9 @@ export class CameraDirector {
     it.play = play;
     const dt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
     it.t += dt;
-    const pose = introPose(it.kind, it.t, subject, it.back ?? new Vector3(0, 0, -1));
+    // lane/variety-presentation: the close-up (0 = the shot as before) films the side the player faces, read once as the player shot starts
+    if (it.t >= INTRO.craneSec && it.face === undefined) { try { it.face = this.introFace?.() ?? null; } catch { it.face = null; } }
+    const pose = introPose(it.kind, it.t, subject, it.back ?? new Vector3(0, 0, -1), introCloseUp((this.scene.metadata as { felModeId?: string } | null)?.felModeId ?? ''), it.face ?? null);
     if (pose === 'play') { this.intro = null; return; }   // the follow just wrote the frame: a clean cut to play
     let pos = new Vector3(pose.pos.x, pose.pos.y, pose.pos.z);
     const target = new Vector3(pose.target.x, pose.target.y, pose.target.z);

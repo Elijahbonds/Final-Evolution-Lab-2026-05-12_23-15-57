@@ -31,8 +31,11 @@ import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
 import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
 
-export type AccessoryId = 'headband' | 'wristbands' | 'armsleeve' | 'legsleeve' | 'crewsocks' | 'chain';
-export const ACCESSORY_IDS: readonly AccessoryId[] = ['headband', 'wristbands', 'armsleeve', 'legsleeve', 'crewsocks', 'chain'];
+export type AccessoryId = 'headband' | 'wristbands' | 'armsleeve' | 'legsleeve' | 'crewsocks' | 'chain' | 'armband' | 'kneesleeve' | 'wideband';
+/** lane/variety-presentation (2026-12-08) appended `armband` (an elastic band round the biceps), `kneesleeve` (a compression sleeve
+ *  at the top of the shin) and `wideband` (the wide terry headband): built here in code like the rest, dealt to NPCs only through
+ *  npcVariety.ts (knob `look.npcAccessoryVariety`), never to the player unless their Closet asks. */
+export const ACCESSORY_IDS: readonly AccessoryId[] = ['headband', 'wristbands', 'armsleeve', 'legsleeve', 'crewsocks', 'chain', 'armband', 'kneesleeve', 'wideband'];
 
 /** Which side a one-sided accessory goes on — a shooting sleeve is on the shooting arm, not both. */
 export type Side = 'Left' | 'Right';
@@ -78,11 +81,16 @@ export function rigScale(skeleton: Skeleton): number {
   } catch { return 1; }
 }
 
+/** lane/variety-presentation: the wide headband's height (m) and how far it stands off the oval it is fitted to (the terry's
+ *  thickness). assumption: by eye against a terry band; the owner's eye is the judge. */
+export const WIDE_BAND_M = 0.042, WIDE_BAND_EASE = 0.004;
+
 /** Frames a tube waits for a shrunk or unposed body to become readable before it settles for the reference sizes. */
 const REFIT_WAIT_FRAMES = 180;
 /** The reference-body diameters (m, parent end → child end) a tube falls back to when the skin cannot be read. */
 const TUBE_DEFAULTS: Record<keyof typeof TUBE_SPANS, [number, number]> = {
   armsleeve: [0.105, 0.082], armsleeve2: [0.082, 0.070], legsleeve: [0.125, 0.10], crewsocks: [0.10, 0.092], wristband: [0.072, 0.068],
+  armband: [0.098, 0.095], kneesleeve: [0.118, 0.112],   // lane/variety-presentation: reference diameters off the kit male (assumption)
 };
 
 function band(scene: Scene, name: string, diameter: number, thickness: number, mat: PBRMaterial, k = 1): Mesh {
@@ -214,10 +222,10 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   // THE HEADBAND IS MEASURED TOO (style pass, 2026-10-16): placed off the Head bone at the reference size, then refitted on the
   // first readable frame to a ring round the head's own skin at the brow (accessoryFit.headRing). Off the bone alone it was a
   // 0.27 m hoop over a forge rival's head (k 1.14, and the forge rig's Head bone sits under its shoulder joints).
-  const headbands: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }[] = [];
+  const headbands: { mesh: Mesh; mat: PBRMaterial; fitted: boolean; wide?: boolean }[] = [];
   const ovalBand = isOn(readRivalFit());   // art-p1 (`art.rivalFit`, 0 = the circle as before)
-  const fitHeadband = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }, P: Float32Array): boolean => {
-    if (ovalBand) return fitOvalBand(h, P);
+  const fitHeadband = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean; wide?: boolean }, P: Float32Array): boolean => {
+    if (ovalBand || h.wide) return fitOvalBand(h, P);   // the wide band is always the oval (a short tube round the head)
     const ring = headRing(P);
     const node = boneNode(skeleton, 'Head');
     if (!ring || !node) return false;
@@ -236,7 +244,7 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     return true;
   };
   /** art-p1: the band as an ELLIPSE in the body's frame (accessoryFit.headEllipse): across the brow, level, tipped back a touch. */
-  const fitOvalBand = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean }, P: Float32Array): boolean => {
+  const fitOvalBand = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean; wide?: boolean }, P: Float32Array): boolean => {
     // the body's frame NOW (the mode may have turned the root since the spawn): across and front, level
     const f = root ? root.getDirection(new Vector3(0, 0, 1)) : fwd.clone(); f.y = 0; if (f.lengthSquared() < 1e-8) f.copyFrom(fwd); f.normalize();
     const r = Vector3.Cross(up, f).normalize();
@@ -246,8 +254,12 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
     node.computeWorldMatrix(true);
     const Wm = node.getWorldMatrix(); const s = Math.hypot(Wm.m[0], Wm.m[1], Wm.m[2]) || 1;   // bone-local units per world metre
     const rm = (e.rx + e.rz) / 2;
-    const nm = MeshBuilder.CreateTorus(h.mesh.name, { diameter: (rm * 2) / s, thickness: 0.016 / s, tessellation: 28 }, scene);
+    // lane/variety-presentation: the wide terry band is a short open tube WIDE_BAND_M tall (+ its ease), not the thin ring
+    const nm = h.wide
+      ? MeshBuilder.CreateCylinder(h.mesh.name, { diameter: (rm * 2 + WIDE_BAND_EASE * 2) / s, height: WIDE_BAND_M / s, tessellation: 28, cap: Mesh.NO_CAP }, scene)
+      : MeshBuilder.CreateTorus(h.mesh.name, { diameter: (rm * 2) / s, thickness: 0.016 / s, tessellation: 28 }, scene);
     nm.scaling.set(e.rx / rm, 1, e.rz / rm);   // the oval, in the band's own frame (x across the head, z front to back)
+    if (h.wide) h.mat.backFaceCulling = false;   // an open tube shows its inside from below: the terry is two-sided
     console.info(`[FEL-ACC] ${tag}: headband oval ${(e.rx * 100).toFixed(1)} x ${(e.rz * 100).toFixed(1)} cm (${e.n} skin points)`);
     nm.material = h.mat; nm.isPickable = false; nm.receiveShadows = false;
     nm.parent = node;
@@ -318,6 +330,19 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
         const m = band(scene, `${tag}_headband`, 0.175, 0.026, mat('headband', accent, 'band'), k);
         on('Head', m, new Vector3(0, 0.132, 0.018), new Vector3(0.14, 0, 0));
         headbands.push({ mesh: m, mat: m.material as PBRMaterial, fitted: false });
+      } else if (id === 'wideband') {
+        // lane/variety-presentation: the wide terry headband — placed like the thin one, then fitted as an oval tube on the head's skin
+        const m = band(scene, `${tag}_wideband`, 0.175, 0.04, mat('wideband', accent, 'band'), k);
+        on('Head', m, new Vector3(0, 0.132, 0.018), new Vector3(0.14, 0, 0));
+        headbands.push({ mesh: m, mat: m.material as PBRMaterial, fitted: false, wide: true });
+      } else if (id === 'armband') {
+        // lane/variety-presentation: a thin elastic band round the biceps, on the arm the shooting sleeve is NOT on
+        const s = set.side === 'Left' ? 'Right' : 'Left';
+        tube({ kind: 'armband', name: `${tag}_armband`, from: `${s}Arm`, to: `${s}ForeArm`, mat: mat('armband', accent, 'band') });
+      } else if (id === 'kneesleeve') {
+        // lane/variety-presentation: a compression sleeve below the knee, on the sleeve arm's side (the leg sleeve takes the other leg)
+        const s = set.side;
+        tube({ kind: 'kneesleeve', name: `${tag}_kneesleeve`, from: `${s}Leg`, to: `${s}Foot`, mat: mat('kneesleeve', dark, 'sock') });
       } else if (id === 'wristbands') {
         // a short tube on the forearm's own skin (style pass: the fixed torus was 0.16 m across a forge rival's wrist)
         for (const s of ['Left', 'Right'] as const) {
