@@ -19,6 +19,11 @@
 //   npx tsx scripts/art/lod-build.mts --shipped              the shipped player bodies (the kit bodies and the 24 rivals), beside
 //                                                            each, and lib/babylon/config/bodyLods.json (what the game reads)
 //   npx tsx scripts/art/lod-build.mts --selftest             the control: a known body built in memory, a known answer
+//   npx tsx scripts/art/lod-build.mts --phone-ktx2           owner-picks-1208 (owner card v29, e-ktx2): the kit bodies' phone files at
+//                                                            FULL size, KTX2 — `<kit>.mobile-ktx2.glb` beside each (heroBody
+//                                                            KIT_BODY_PHONE_KTX2_URL): only step 3 (every map KTX2 with this file's
+//                                                            settings, at its own size: skin 2048², the rest 1024²); no part, triangle,
+//                                                            node, skin, morph or material is touched (GATE 0: heroBody.test)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -28,7 +33,9 @@ import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions';
 import { weld, prune, dedup, simplify } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { encodeToKTX2 } from 'ktx2-encoder';
+// owner-picks-1208: the map encoder (and the Basis log filter, sharp's one thread) moved to ktx2Map.mts unchanged, shared with
+// import-mpfb.mts --textures-only --ktx2 (the kit bodies' full-size KTX2 phone files)
+import { encodeMapKtx2 as encodeMap, mapRoleOf } from './ktx2Map.mts';
 import * as specNs from '../../lib/babylon/core/lodSpec.ts';
 import * as checkNs from './lodCheck.ts';
 import type { LodSpec } from '../../lib/babylon/core/lodSpec.ts';
@@ -45,39 +52,12 @@ const PUBLIC = path.join(APP, 'public');
 const MANIFEST = path.join(APP, 'lib/babylon/config/bodyLods.json');
 
 await MeshoptSimplifier.ready;
+const realLog = console.log;   // (ktx2Map.mts installed the Basis encoder's log filter; the self-test's last line passes through it)
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setLogger(new Logger(Logger.Verbosity.WARN));
-// The Basis encoder (Emscripten) prints every slice it writes through the console.log it finds when its module starts. It is
-// handed this filter instead, so a build's output is its own report, not ~40 lines a map.
-const realLog = console.log;
-console.log = (...a: unknown[]) => { const t = String(a[0] ?? ''); if (/^(Slice: |Mode: |Total slices|basis_compressor|Encoding slice|Using |Processing |Read source|Wrote output|Compression|Effort|ETC1S|UASTC|Total|.*\bbasisu\b)/.test(t)) return; realLog(...a); };
-// one thread for sharp, so a resize gives the same bytes on every machine and run
-sharp.concurrency(1);
-
 /** What a map is for, from the material slots that use it: colour (sRGB), normal, or another linear map. */
 function roleOf(doc: Document, tex: Texture): { role: 'color' | 'normal' | 'linear'; cap: (s: LodSpec) => number } {
-  let role: 'color' | 'normal' | 'linear' = 'linear'; let skin = false;
-  for (const m of doc.getRoot().listMaterials()) {
-    const uses = { color: m.getBaseColorTexture() === tex || m.getEmissiveTexture() === tex, normal: m.getNormalTexture() === tex,
-      other: m.getMetallicRoughnessTexture() === tex || m.getOcclusionTexture() === tex };
-    if (!uses.color && !uses.normal && !uses.other) continue;
-    if (/^skin/i.test(m.getName())) skin = true;
-    if (uses.color) role = 'color'; else if (uses.normal && role !== 'color') role = 'normal';
-  }
+  const { role, skin } = mapRoleOf(doc, tex);
   return { role, cap: (s) => (skin ? s.skinCap : s.otherCap) };
-}
-
-async function encodeMap(img: Uint8Array, cap: number, role: 'color' | 'normal' | 'linear'): Promise<Uint8Array> {
-  const imageDecoder = async (buf: Uint8Array) => {
-    const meta = await sharp(buf).metadata();
-    const side = Math.min(cap, Math.max(meta.width ?? cap, meta.height ?? cap));
-    let s = sharp(buf);
-    if ((meta.width ?? 0) > side || (meta.height ?? 0) > side) s = s.resize(side, side, { fit: 'inside', kernel: 'lanczos3' });
-    const { data, info } = await s.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    return { data: new Uint8Array(data), width: info.width, height: info.height };
-  };
-  const common = { isKTX2File: true, generateMipmap: true, imageDecoder, enableDebug: false };
-  if (role === 'normal') return encodeToKTX2(img, { ...common, isUASTC: true, isNormalMap: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, needSupercompression: true });
-  return encodeToKTX2(img, { ...common, isUASTC: false, qualityLevel: 128, compressionLevel: 2, isPerceptual: role === 'color', isSetKTX2SRGBTransferFunc: role === 'color' });
 }
 
 /** One level, in place on `doc` (a fresh read of the source). */
@@ -224,8 +204,38 @@ async function selftest(): Promise<void> {
   process.exit(fail ? 1 : 0);
 }
 
+/** owner-picks-1208: every map of a body to KTX2 at its own size (never resized: the cap is the map's own edge), nothing else changed. */
+export async function ktx2Only(srcBytes: Uint8Array): Promise<{ bytes: Uint8Array; maps: { name: string; edge: number; role: string; kb: number }[] }> {
+  const doc = await io.readBinary(srcBytes);
+  const maps: { name: string; edge: number; role: string; kb: number }[] = [];
+  for (const tex of doc.getRoot().listTextures()) {
+    const img = tex.getImage(); if (!img || tex.getMimeType() === 'image/ktx2') continue;
+    const { role } = roleOf(doc, tex);
+    const meta = await sharp(img).metadata(); const edge = Math.max(meta.width ?? 0, meta.height ?? 0);
+    const out = await encodeMap(img, edge, role);
+    tex.setImage(out).setMimeType('image/ktx2');
+    if (tex.getURI()) tex.setURI(tex.getURI().replace(/\.(png|jpe?g|webp)$/i, '.ktx2'));
+    maps.push({ name: tex.getName(), edge, role, kb: kb(out.byteLength) });
+  }
+  if (maps.length) doc.createExtension(KHRTextureBasisu).setRequired(true);
+  for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_texture_webp' && !doc.getRoot().listTextures().some((t) => t.getMimeType() === 'image/webp')) e.dispose();
+  return { bytes: await io.writeBinary(doc), maps };
+}
+
 const arg = process.argv[2];
 if (arg === '--selftest') await selftest();
+else if (arg === '--phone-ktx2') {
+  for (const url of ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb']) {
+    const f = path.join(PUBLIC, url); const t0 = Date.now();
+    const { bytes, maps } = await ktx2Only(new Uint8Array(fs.readFileSync(f)));
+    const out = f.replace(/\.glb$/, '.mobile-ktx2.glb');
+    fs.writeFileSync(out, bytes);
+    const gpuMb = maps.reduce((s, m) => s + m.edge * m.edge * 1.33, 0) / 1048576;   // at the GPU's block rate, 1 byte a pixel
+    for (const m of maps) console.log(`  ${m.name.padEnd(36)} ${m.edge}² ${m.role.padEnd(6)} ${m.kb} KB`);
+    console.log(`ok   ${path.relative(PUBLIC, out)}: ${maps.length} maps KTX2 at full size, ${kb(bytes.byteLength)} KB, ~${gpuMb.toFixed(1)} MB at the GPU's block rate (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  }
+  process.exit(0);
+}
 else if (arg === '--shipped') {
   const bodies = shippedBodies(); const records: Record<string, unknown> = {}; let bad = 0;
   for (const url of bodies) { const f = path.join(PUBLIC, url); const { ok, record } = await buildFile(f, path.dirname(f)); if (ok) records[url] = record; else bad++; }

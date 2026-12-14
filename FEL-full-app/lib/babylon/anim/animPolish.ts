@@ -102,8 +102,9 @@ export const LOOK_SPLIT: readonly [number, number] = [0.4, 0.6];
 export const LOOK_MIN_M = 0.35;
 
 // ── the hands (new numbers) ──────────────────────────────────────────────────────────────────────────────────────────────────────
-/** A palm within this of the ball's surface (m) goes onto it, fully from half of it. Knob `anim.polishHandReachM`. (new) */
-export const HAND_REACH_M = 0.2;
+/** A palm within this of the ball's surface (m) goes onto it, fully from half of it. Knob `anim.polishHandReachM`. (new)
+ *  Owner card v29 (2026-12-08, a-layup "Widen to ~26 cm"): 0.2 → 0.26, so the layup's guide hand (measured ~24 cm off) reaches. */
+export const HAND_REACH_M = 0.26;
 /** The hand's weight eases in over this long (s), out over HAND_RELEASE_SEC, and the wrist's pull moves at most HAND_STEP_M a 60 Hz
  *  frame (1.8 m/s off the clip's hand). (new) */
 export const HAND_EASE_SEC = 0.06;

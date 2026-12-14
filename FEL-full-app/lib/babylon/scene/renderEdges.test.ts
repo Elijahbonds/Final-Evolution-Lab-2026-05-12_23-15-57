@@ -14,8 +14,9 @@ const DESKTOP = { msaaSamples: 4, fxaa: false, fxaaMaxDpr: Infinity, sharpen: tr
 const PHONE = { msaaSamples: 1, fxaa: true, fxaaMaxDpr: Infinity, sharpen: false };
 
 describe('render edges: the knobs', () => {
-  it('ship as registered: the edges, the hair and the ground ON (measured), the high tier\'s backing OFF (no GPU to time it)', () => {
-    expect({ EDGES_AA, EDGES_HAIR_COVERAGE, EDGES_GROUND_ANISO, EDGES_HIGH_BACKING_MPX }).toEqual({ EDGES_AA: 1, EDGES_HAIR_COVERAGE: 1, EDGES_GROUND_ANISO: 1, EDGES_HIGH_BACKING_MPX: 0 });
+  it('ship as registered: the edges, the hair and the ground ON (measured); the phone sharpen 0.15 and the high tier\'s backing 3.7 ON (owner card v29)', () => {
+    expect({ EDGES_AA, EDGES_HAIR_COVERAGE, EDGES_GROUND_ANISO, EDGES_HIGH_BACKING_MPX }).toEqual({ EDGES_AA: 1, EDGES_HAIR_COVERAGE: 1, EDGES_GROUND_ANISO: 1, EDGES_HIGH_BACKING_MPX: 3.7 });
+    expect(EDGES_PHONE_SHARPEN).toBe(0.15);   // owner card v29 (2026-12-08): e-sharpen on at 0.15, e-retina on at 3.7
     for (const [id, def] of [['render.edgesAA', EDGES_AA], ['render.phoneSharpen', EDGES_PHONE_SHARPEN], ['render.hairCoverage', EDGES_HAIR_COVERAGE], ['render.groundAniso', EDGES_GROUND_ANISO], ['render.highBackingMpx', EDGES_HIGH_BACKING_MPX]] as const) {
       expect(FEEL_KNOB_BY_ID.get(id)?.def, id).toBe(def);
       expect(FEEL_KNOB_BY_ID.get(id)?.group, id).toBe('Render · edges');
@@ -68,6 +69,14 @@ describe('render edges: the backing budget', () => {
     expect(backingBudget('high', MAX_BACKING_PIXELS, 3.7)).toBe(3_700_000);
     expect(backingBudget('high', MAX_BACKING_PIXELS, 20)).toBe(8_300_000);
     expect(backingBudget('high', MAX_BACKING_PIXELS, 1)).toBe(MAX_BACKING_PIXELS);
+  });
+  it('owner card v29 (e-retina on at 3.7): phones and TV unaffected — the mobile and desktop tiers, and any TV browser, keep the default', () => {
+    expect(backingBudget('mobile', MAX_BACKING_PIXELS, EDGES_HIGH_BACKING_MPX, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(MAX_BACKING_PIXELS);
+    expect(backingBudget('desktop', MAX_BACKING_PIXELS, EDGES_HIGH_BACKING_MPX, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe(MAX_BACKING_PIXELS);
+    for (const tv of ['Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36', 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36', 'Mozilla/5.0 (Linux; Android 12; BRAVIA 4K VH2) Android TV']) {
+      expect(backingBudget('high', MAX_BACKING_PIXELS, EDGES_HIGH_BACKING_MPX, tv), tv).toBe(MAX_BACKING_PIXELS);   // even a TV put on Graphics: Quality
+    }
+    expect(backingBudget('high', MAX_BACKING_PIXELS, EDGES_HIGH_BACKING_MPX, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)')).toBe(3_700_000);   // CONTROL: a desktop-class GPU takes it
   });
   it('a retina laptop (1512 x 982 at DPR 2) draws at DPR 1.18 under the default, 1.56 under 3.7 M (a 1:1 screen is never cut)', () => {
     const def = fitCanvas({ cssWidth: 1512, cssHeight: 982, dpr: 2 });

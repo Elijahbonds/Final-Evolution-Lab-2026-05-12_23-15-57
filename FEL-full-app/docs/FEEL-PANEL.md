@@ -3697,6 +3697,176 @@ spaced spots, read by the release's swing lane; the cut pass itself has its own 
 blocked (PRO 1 → 18) because they go to the rim twice as often. Stops per possession still fall (PRO 60.4 → 58.3 %). Feel-check on the phone: 3v3 PRO on defence — do the cuts read, and is the backdoor punishing enough
 to teach you to stop denying? 1v1 PRO — sit off him for three possessions and watch the jumper come.
 
+## owner-picks-1208, 2026-12-08 (owner decision card v29, 12:48 UTC: a-sprint, a-layup, e-sharpen, e-retina, e-texlimit, e-ktx2)
+
+Six owner picks, each applied as chosen; every number below is from → to and is also in docs/OWNER-DECISIONS.md "owner card v29".
+Rig: the hoops-gap 1v1 (`drive.mjs ext` with `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO; "before" = the two old values
+through `FEEL`, "after" = as shipped), the foot bench (`scripts/probes/anim-polish/foot-bench.mts`, headless), the phone rows' sweep
+(`_perf-sweep.mts` through `scripts/probes/phase1-close/run.sh`, the zone page, SEED 7, RASTER 4, 6 game s). Pictures: session
+scratch `owner-picks/evidence/` (left = before).
+
+| Knob | From → to | Group |
+|---|---|---|
+| `anim.sprintStrideMps` (new, `StrideMatch.ts SPRINT_STRIDE_MPS`) | the capture's 4.57 → **3.7** m/s (0 or 4.57 = as before) | Anim · polish |
+| `anim.polishHandReachM` | 0.2 → **0.26** m | Anim · polish |
+| `render.phoneSharpen` | 0 → **0.15** | Render · edges |
+| `render.highBackingMpx` | 0 → **3.7** Mpx (high tier only; a TV browser never) | Render · edges |
+| `art.phoneKtx2` (new, `heroBody.ts PHONE_KTX2`) | **0, ships off** (the rows' rule; below) | Render · edges |
+| `mobileBudget.json` `venice_hub` drawCalls | budget 66 → **67**, measured 66 → 67 | — |
+| `mobileBudget.json` `adventure-story` textureMb | budget 120 → **48** (the owner's ~60; below), measured 100 → 36 | — |
+
+### a-sprint: the dribbling sprint's stride (`anim.sprintStrideMps` 3.7)
+The sprint states on a captured rig (drive, sprint dribble: the 78_06 capture) paced against 4.57 m/s, the capture's hip speed; at a
+full sprint the feet glided (anim-polish's finding). They pace against 3.7 now: at the 1v1's 6.3 m/s the clip plays 1.71× instead of
+1.38× (RATE_MAX 1.85). **The movement speed is not touched**: the hero's median sprint speed read 6.31 m/s in both runs.
+- Foot bench (the 1v1 hero, straight dribbling sprint, planted travel while within 5 cm): 6.4 m/s 246 → **0.1** cm/s (leg pops 5 → 1);
+  5.4 m/s 255 → **124** (12 → 4). The sweep: 4.57 / 4.2 / 3.9 / 3.8 / 3.7 / 3.6 / 3.5 / 3.4 read 246 / 244 / 253 / 159 / **0.1** / 86 / 109 / 64.
+- 1v1 rig, the sprint segment, stance foot (within 3 cm) slide: **179.6 → 128.6 cm/s** on the pair that started in the same state
+  (−28 %; planted 212 → 179); 142.5 → 95.3 on a second pair (started a hair apart). Stop from a sprint 19.9 → 17.7; the cut (its own
+  run) 151.8 → 126.6. Defence, crossovers, jog and dribble: identical (their own runs). Pops on the sprint 4 → 3.
+- **The bounce.** The dribble is locked to the stride, but the lock never bounces faster than `STRIDE_LOCK_HZ_MAX` 2 Hz (a tuned ball
+  limit, not changed). At a full sprint the stride was already just under 0.5 s (0.485 s: the lock asked 2.06 Hz, capped), so the
+  **bounce period at full sprint stays 0.50 s (measured 0.517 → 0.517 s)** while the stride goes 0.485 → 0.393 s: at full speed the
+  ball now bounces about four times every five strides instead of once a stride. Below full speed the bounce follows the quicker stride:
+  at 5 m/s 0.61 → 0.50 s. Because the ball meets the hand at other moments, a scripted 1v1 played differently from the sprint on (the
+  possessions diverged): accepted on the card ("the bounce timing changes slightly"); the owner's feel test is the judge.
+
+### a-layup: the guide hand's reach (`anim.polishHandReachM` 0.26)
+The reach pulls a free hand onto a held ball, fully from half the reach (13 cm) and fading to nothing at 26 cm, eased and rate-limited
+(3 cm a frame) as before. Measured, the guide hand's palm to the ball on every held frame:
+- The layup that anim-polish measured (the guide hand 21–24 cm off): **it reaches now**, min 21.2 → **0.3 cm** (2 frames on the ball;
+  p25 22.4 → 8.5).
+- **Finding: other finishes hold the guide hand further out** — 29–64 cm in the isolated layup run (a different finish), 26–47 cm in the
+  large-view pair — where 26 cm cannot reach (nothing changes there). The jumper's set: p50 22.9 → 19.8 cm, unchanged on the ball (12
+  frames within 5 cm both).
+- No new snap: the dribble-top palm gap 0.1 → 0.0 cm; the pop test on the hand moments (jumper 3 (1) → 4 (1), layup 21 (7) → 21 (6),
+  crossovers 4 (1) → 5 (1)); the pull is still rate-limited to 3 cm a frame. **A catch is not on the 1v1 rig** (no passes): not measured.
+
+### e-sharpen and e-retina
+- `render.phoneSharpen` 0.15 (phones only): one full-screen pass and one draw. Re-measured, worst frame, upright · sideways, against
+  each row's budget (the zone page on the merged release `12100d16` for the last three): `venice_hub` 62 · **67** (67, raised from 66 by
+  the card), `onevone` 96 · 107 (126), `threevthree` 185 · **207 (208: one draw to spare sideways)**, `threepoint` 146 · 236 (264),
+  `dunk` 81 · 130 (155). Meshes, texture, bodies and particles inside every row (3v3 86 / 98 meshes, 169 / 174 MB; 3-Point 97 / 103,
+  161 / 173; Dunk 76 / 81, 202 / 220, 4 / 12 particles; Venice 50 / 65, 85 / 88). The rows not swept here (the other modes) get the same
+  one pass and one draw; their rows have more headroom than these (`mobileBudget.json`), `assumption:` not re-measured.
+- Same frozen frame, phone (390 × 844 at DPR 3), the sharpen off | on (`edge-shots.mjs`, the dev seam): detail energy on the hero's
+  head crop 4.34 → **5.06** per px (+17 %), the jersey 4.31 → 5.06; the frame's draws 92 → 94. Pictures:
+  `phone-sharpen-onevone-phone-{frame,jersey,hair,rim,court}-before-after.jpg`. (Seen in both: skin shows through the jersey's lower
+  back on the kit body at this angle — not this lane's; for players-cc0 / the garment fit.)
+- `render.highBackingMpx` 3.7: only the high tier (a desktop-class GPU, or Graphics: Quality) draws more than 2.1 M pixels. Phones (the
+  mobile tier) and the desktop tier keep 2.1 M (`backingBudget`), and **a TV browser keeps 2.1 M whatever its tier** (new: Tizen, webOS,
+  Android TV and the rest of controller-link's `TV_UA`; a TV put on Graphics: Quality would otherwise have taken it). Tests in
+  `renderEdges.test.ts`. No GPU frame time can be taken on the rig (SwiftShader).
+
+### e-texlimit: the story's texture row
+`adventure-story` textureMb budget 120 → **48**, measured 100 → 36 (lane/adv-phone's whole-world sweep). **Flag:** the card said ~60, but
+this table's own rule (`scripts/mobile-budget-tests.ts`: a budget is at most measured × 1.2 + 4 MB slack) allows at most 48 for a
+measured 36 — 60 fails "a budget is a measurement, not a raise". 48 is the nearest value the rule accepts.
+
+### e-ktx2: the kit bodies' full-size KTX2 phone files (`art.phoneKtx2`, ships 0)
+Built with the art pipeline's KTX2 step (`npx tsx scripts/art/lod-build.mts --phone-ktx2`; the encoder moved unchanged into
+`scripts/art/ktx2Map.mts`, shared with the LOD build, whose self-test passes): `public/models/candidates/fel-kit-{male,female}.mobile-ktx2.glb`,
+11 maps each at the kit file's own size (skin 2048², hair, eyes, shoes and clothes 1024²; ETC1S colour, UASTC normal), 3.1 / 3.2 MB.
+GATE 0 in `heroBody.test.ts`: nodes, skins, inverse binds, every vertex attribute, indices, morph targets and materials are the kit
+file's; every map KTX2 at the kit file's size. Derived from the CC0 MakeHuman kit bodies (credits entry `models/candidates/`).
+- Phone row `onevone`, with it on: the GPU's real texture memory **132 → 126 MB** (the compressed maps at their block rate), but the
+  rows count every map at 4 bytes a pixel (`texMb`, the table's basis), and on that count the row reads **132 → 161 MB against 156**.
+  Draws, meshes, bodies and particles unchanged. **So it ships off** (the card's rule: on only if the texture rows stay within their
+  limits). **Owner's call:** count compressed maps at their real rate in the phone rows (the runtime PerfMonitor already does,
+  `textureBytes.ts`), then turn it on; or keep the halved maps.
+- The close-up (the camera parked 0.9 m from the head, phone, two loads with the knob 0 | 1; they cannot share one frozen frame, so the
+  pose differs slightly): the runtime's own counter reads **136 → 124 MB** on that frame; by eye the eye maps read cleaner, the skin is
+  **not clearly sharper** (ETC1S at quality 128 gives back part of what the doubled size gains). Pictures:
+  `phone-closeup-face-ktx2-before-after.jpg`, `phone-closeup-frame-ktx2-before-after.jpg`. So the second condition (a sharper frozen
+  frame) is not met clearly either; a UASTC colour encode would hold more detail for a larger download (not built).
+- Not changed: the phone texture cap (a KTX2 map never passes through the path it wraps); the dunk's prefetch list and
+  `hoops-phone-budget-tests.ts` still name today's `.mobile.glb` (they follow if the knob ships on).
+
+## city-shell, 2026-12-08 (WORLD-LOCATIONS-SPEC phase C1 "the city shell"; owner card 2026-12-08, every recommended option; group "City · shell")
+
+**What you can do now** (unlisted `/play/city`, linked from no menu, noindex):
+- Arrive on Crossroads Court's square (a first visit), at a stop (`?at=<stop>`), beside a place you left (`?spot=`), or where you
+  last stood (the last position, local only; a position you could not stand on falls back to the nearest stop).
+- Walk the whole city on foot: Venice as built is its west side (same coordinates, courts, watchers, court life, boat, Lamplit Gate,
+  sound and art: all Venice's own code); its park opens east on one seam street into the Commons; every other district is a streamed
+  placeholder shell in its colours from §2.2 — streets on every piece edge, massed blocks with windows, lamp posts, trees, a name
+  board over each district's street; the edges drawn (sea west, the harbour south, bluffs north, hills east, the mountain past
+  Highpine) and never walked.
+- Crossroads Court: the stone square, the fountain, the gate ring of three arches. **The Stonerise gate** (lit) opens the story by
+  the Play tab's own Story door route (`/play/adventure`; nothing in the story changed); the two dark arches open nothing yet (C2).
+  **The Map Stone** opens the map.
+- A Venice court in the city opens its game told it came from the city (`?from=city&spot=`); the end screen and the game's Leave
+  come back to the city beside that court (`fel.city.return`, the end screen's `city` branch beside `venice` and `coast`).
+- **The map** (the Map button, M, or the Map Stone): every district, Venice's courts, the gate ring and you; tap a stop and you are
+  there (fast travel, 13 stops). **Modes** tab: the Play shelf, every listed mode one tap to its own page.
+
+**How it is built.** `CityMode` is the Venice hub itself, through a new `HubExtension` seam in `VeniceHubMode.ts`
+(`makeHubMode(ext)`: the city's world round Venice's, its arrival, its view and walk-ups; with no extension every hook is skipped,
+so `/play/venice` runs exactly as before). Data in `lib/adventure/city/` (`cityLayout`, `cityBlocks`, `cityWorld`, `cityView`,
+`cityReturn`, `cityUi`). The far city is ONE mesh, the landmarks ONE mesh (out of the haze), the near rings (phone 3 × 3 full,
+5 × 5 for windows; desktop 5 × 5 / 7 × 7) the facades, lamps, trunks and signs, rebuilt once per 64 m walked (hysteresis 6 m).
+Venice unloads too: its whole scene is hidden past 360 m from its park (back inside 320 m). The walkable world is bucketed by
+piece (a few thousand solids; Venice's own pieces still scanned in place, only inside its park). No file loaded: vertex colours, and
+two painted textures (the 64² window tile, the 1024 × 512 sign atlas, 2.7 MB) made only once a city piece is near.
+
+**Knobs** (all new, group "City · shell"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.shellOn` | 1 (the unlisted route only) | `/play/city` shows "Lanternside is coming soon" and the way to Venice |
+| `city.streamOn` | 1 | every piece near at once, Venice never unloaded (the measuring control, not a way to play) |
+| `city.phoneParkQuiet` | 1 | on a phone in Venice's park the far city and landmarks are drawn too (2 draws over Venice's row) |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh`, worst frame per run):
+
+| Where | Upright draws / meshes | Sideways draws / meshes | Texture MB | Bodies |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, 3 rounds) | 61 / 41 | 66 / 50 | 85.2 | 1 |
+| The city at Venice, before `phoneParkQuiet` (round 1) | 63 / 43 | **68** / 52 | 85.2 | 1 |
+| The city at Venice, shipped (2 rounds) | **61 / 41** | **66 / 50** | 85.2 | 1 |
+| The square (Crossroads), Venice not unloaded (round 3) | 47 / 19 | 75 / 58 (403 k verts) | 87.8 | 1 |
+| The square, shipped | 39 / 17 | 45 / 22 (68 k verts) | 87.8 | 1 |
+| Soundcheck Row (Venice 306 m off: still drawn) | 46 / 19 | **76 / 56** | 87.8 | 1 |
+| Hearth Market | 39 / 16 | 40 / 16 | 87.8 | 1 |
+| Floodlight Hill | 39 / 16 | 44 / 20 | 87.8 | 1 |
+
+New row **`city`**: measured = budget = 76 draws, 56 active meshes, 88 MB, 0 particles; bodies 1 (budget 2, as venice_hub's).
+Proposed limits for the owner (the spec's §5.8 city row is ≤ 450 / 300 / 200 MB / 12 bodies; the shell is far inside it): keep the
+row at the measurement until C2's doors add content, each phase re-measures it. `venice_hub` is untouched: Venice inside the city
+draws Venice's frame exactly. **Flag:** the JS frame time on this rig is box noise today (Venice alone read 33–87 ms p50 across
+the day's rounds; the city at Venice read within 2–8 % of Venice in the same round); a real-phone walk is the judge.
+
+**Flags and assumptions.**
+- `assumption:` the city is 21 × 17 pieces (1.34 × 1.09 km), not the spec's "about 21 × 16": the spec's sketch is not to scale and
+  its district stacks do not add up; every district keeps its tabled size. A **Lantern Line Yard** (the sketch's "south yard",
+  4 × 2) fills the gap under Hearth Market. Every number is a first-cut layout size (`[TUNE]`), not a tuned feel number; no tuned feel
+  number was changed.
+- `assumption:` the last position is saved as a position (`fel.city.pos`, localStorage) as the brief asked, though ADVENTURE-PLAN
+  saves named spawns: it is checked against the world on load (never inside a building, a wall or the sea) and falls back to the
+  nearest stop.
+- `assumption:` fast travel puts the player there with the movement sim's own `warp` (A2's substitution landing), the field the
+  combat sim owns; Venice and the city run no combat.
+- The Stonerise gate's story says "Back to Play" on its way out (its own exit, unchanged): a `from=city` branch in
+  `storyDoor.storyExitFor` is a one-line change for the story's owner (C2). The browser's Back lands at the gate.
+- The boat and the Lamplit Gate in the city still come back to `/play/venice` (their own doors). C2: route them to the city.
+- No "Play with your party" on the city's court cards yet: the party's return reads Venice's activity line. C2.
+- Venice's beach umbrellas and bike racks (`art.veniceProps`, no collider) stand on the seam street's sand: the street runs through
+  two of them (seen in the east-looking pictures). Not moved: Venice's art is the env-venice lane's.
+- Venice's thickened haze (`look.zoneHaze`) is the city's too: past ~400 m everything is haze colour, so the landmarks are drawn out
+  of the haze; whether the city wants its own thinner air is a look call for env lanes.
+- Scan lists extended, not relaxed: `pausedLayer.scan.test.ts` (+ the city's page, a third host without a splash), `floatStick.test`
+  (+ city), `registry.drift.test` (+ city as dev-only), `input-contract-tests` (+ the city route's GameShell exemption),
+  `MASTER_MODE_LIST.md` regenerated.
+
+**What C2 needs.** The doors (hoops first: the Commons Courts, Blossom Park, the Lantern Gym), the two dark arches, the story's way
+back to the city, the boat's and the Lamplit Gate's way back to the city, the party seat on the city's courts, Lantern Line Central
+and the "Go to" toggle that walks you there, the art agent's district kits in place of the placeholder massing, and the City chip
+on Play once the owner has walked it on a phone.
+
+Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the city): `overview-desktop.jpg`,
+`from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
+the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
+The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.
 ## env-bake, 2026-12-08 (owner pick 2026-12-07: "Baked light + shadow: pre-computed soft light and shadow in corners, under props and between buildings (baked lighting and ambient occlusion), plus reflections that match each place … cheap on phones because it's computed once"; group "Art · bake")
 
 Two NEW knobs, both ship **2** (every tier); each 0 is today exactly (no file fetched, no material touched). Mounted once per load by the

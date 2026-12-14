@@ -75,7 +75,7 @@ export default async function ({ ev, runFrames, saveStrip, say, result, OUT }) {
   seg.dribble = async () => { await S('offense'); await F(40); await tag('dribble'); await F(120); };
   seg.jog = async () => { await S('offense'); await F(40); await tag('jog'); await steerAcross(0.7); await F(100); };
   seg.stopJog = async () => { await tag('stopJog'); await idle(); await F(60); };
-  seg.sprint = async () => { await S('offense'); await F(40); await tag('sprint'); await ev(() => window.__hg.turbo(true)); await steerAcross(1); await F(80); };
+  seg.sprint = async () => { await S('offense'); await F(40); await tag('sprint'); await ev(() => window.__hg.turbo(true)); await steerAcross(1); if (process.env.AP_SPRINT_STRIP === '1') { await F(40); await strip('sprint', 14, 3); await F(40); } else await F(80); };   // owner-picks-1208: AP_SPRINT_STRIP=1, a strip at full sprint (the same frames)
   seg.stopSprint = async () => { await tag('stopSprint'); await strip('stop', 14, 3); await idle(); await F(70); };
   seg.cut = async () => { await S('offense'); await F(40); await ev(() => window.__hg.turbo(true)); await steerAcross(1); await F(45); await tag('cut'); await strip('cut', 14, 3); await steerRim(1, 0.3); await F(55); await idle(); await F(20); };
   seg.crossJog = async () => { await S('offense'); await F(40); await steerRim(0.7); await F(30); await tag('crossJog'); await strip('crossover', 16, 3); await ev(() => window.__hg.flick('right')); await F(50); await ev(() => window.__hg.flick('left')); await F(50); await idle(); await F(10); };
