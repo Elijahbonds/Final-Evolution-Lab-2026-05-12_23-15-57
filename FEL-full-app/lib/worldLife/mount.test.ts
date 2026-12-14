@@ -29,30 +29,33 @@ const snap = (r: ReturnType<typeof rig>) => JSON.stringify({
   ps: r.scene.particleSystems.map((p) => p.emitRate),
 });
 
-function flock(scene: Scene, name: string, n: number) {
+function flock(scene: Scene, name: string, n: number, staticBuffer = false) {
   const m = MeshBuilder.CreatePlane(name, { size: 1 }, scene);
   const buf = new Float32Array(n * 16);
   for (let i = 0; i < n; i++) Matrix.Translation(i, 0, 0).copyToArray(buf, i * 16);
-  m.thinInstanceSetBuffer('matrix', buf, 16, false);
+  m.thinInstanceSetBuffer('matrix', buf, 16, staticBuffer);
   return m;
 }
 
 describe('mountWorldLife', () => {
-  it('with the phone\'s cached shadow map armed, a flock that casts shadows keeps its count (the cache would draw it live from then on)', () => {
+  it('with the phone\'s cached shadow map on, a static flock keeps its count (the cache would draw it live from then on); one that moves still thins', () => {
     const r = rig();
-    const heads = flock(r.scene, 'sanct_art_heads', 40), wings = flock(r.scene, 'sanct_art_wings', 24);
-    const map = { renderList: [heads] };
-    (r.sun as unknown as { getShadowGenerator(): unknown }).getShadowGenerator = () => ({ getShadowMap: () => map });
-    (r.lights as unknown as { shadowCache: object }).shadowCache = {};
+    const heads = flock(r.scene, 'sanct_art_heads', 40, true), wings = flock(r.scene, 'sanct_art_wings', 24);
+    (r.lights as unknown as { shadowCache: object | null }).shadowCache = {};
     const life = mountWorldLife(r.scene, r.lights, { id: 't', level: () => 0, groups: [...SANCTUARY_GROUPS] });
     life.force(0, true); life.update(0.016);
     expect(heads.thinInstanceCount).toBe(40);
     expect(wings.thinInstanceCount).toBeLessThan(24);
-    // a flock that joins the map later is handed back and left alone
-    map.renderList.push(wings);
-    life.update(1.1);
-    expect(wings.thinInstanceCount).toBe(24);
     life.dispose();
+    expect(wings.thinInstanceCount).toBe(24);
+    // no cache (desktop): the static flock thins too
+    const r2 = rig();
+    const heads2 = flock(r2.scene, 'sanct_art_heads', 40, true);
+    const life2 = mountWorldLife(r2.scene, r2.lights, { id: 't', level: () => 0, groups: [...SANCTUARY_GROUPS] });
+    life2.force(0, true); life2.update(0.016);
+    expect(heads2.thinInstanceCount).toBeLessThan(40);
+    life2.dispose();
+    expect(heads2.thinInstanceCount).toBe(40);
   });
 
   it('at life 1 nothing is ever written: the frame is today\'s', () => {
