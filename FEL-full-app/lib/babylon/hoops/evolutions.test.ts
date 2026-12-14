@@ -175,3 +175,14 @@ describe('where evolutions play', () => {
     expect(code).not.toMatch(/wallet|\/store|economy|purchase|checkout|fetch\(/i);
   });
 });
+
+describe('the AI forms trade, they do not tilt', () => {
+  it('across the five forms every AI trade averages to the game before (a team of forms is no better or worse on average)', () => {
+    const ais = ARCHETYPE_IDS.map((a) => ARCHETYPES[a].ai);
+    const mean = (f: (x: (typeof ais)[number]) => number) => ais.reduce((t, x) => t + f(x), 0) / ais.length;
+    expect(Math.abs(mean((x) => x.jumperMistake) - 1)).toBeLessThanOrEqual(0.005);
+    expect(Math.abs(mean((x) => x.finishContestK) - 1)).toBeLessThanOrEqual(0.005);
+    expect(Math.abs(mean((x) => x.speedK) - 1)).toBeLessThanOrEqual(0.005);
+    expect(Math.abs(mean((x) => x.guardContestAdd))).toBeLessThanOrEqual(0.005);
+  });
+});

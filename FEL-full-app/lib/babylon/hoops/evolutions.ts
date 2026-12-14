@@ -101,25 +101,25 @@ export const ARCHETYPES: Readonly<Record<Archetype, ArchetypeDef>> = {
     id: 'slasher', name: 'SLASHER', tagline: 'Gets to the rim. Every time.', power: 'fastTwitch',
     lean: { speed: 8, handle: 0, shooting: -12, finishing: 14, defense: -10 },
     strengths: ['Fastest first step', 'Finishes through contact'], weaknesses: ['Streaky jumper', 'Gambles on defence'],
-    ai: { jumperMistake: 1.15, finishContestK: 0.88, guardContestAdd: -0.03, speedK: 1.03 },
+    ai: { jumperMistake: 1.1, finishContestK: 0.88, guardContestAdd: -0.03, speedK: 1.03 },
   },
   anchor: {
     id: 'anchor', name: 'ANCHOR', tagline: 'Owns the paint.', power: 'titanShell',
     lean: { speed: -10, handle: -12, shooting: 0, finishing: 8, defense: 14 },
     strengths: ['Longest reach at the rim', 'Strong finisher inside'], weaknesses: ['Slow up the floor', 'Loose handle'],
-    ai: { jumperMistake: 1.1, finishContestK: 0.92, guardContestAdd: 0.05, speedK: 0.96 },
+    ai: { jumperMistake: 1.05, finishContestK: 0.92, guardContestAdd: 0.05, speedK: 0.96 },
   },
   stopper: {
     id: 'stopper', name: 'STOPPER', tagline: 'Takes your best player away.', power: 'mirrorSkin',
     lean: { speed: 6, handle: -12, shooting: -10, finishing: 0, defense: 16 },
     strengths: ['Quickest slide', 'Longest poke'], weaknesses: ['Cold jumper', 'Loose handle'],
-    ai: { jumperMistake: 1.12, finishContestK: 1, guardContestAdd: 0.06, speedK: 1.01 },
+    ai: { jumperMistake: 1.05, finishContestK: 1, guardContestAdd: 0.06, speedK: 1.01 },
   },
   conductor: {
     id: 'conductor', name: 'CONDUCTOR', tagline: 'Makes everyone better.', power: 'hiveLink',
     lean: { speed: 4, handle: 16, shooting: 0, finishing: -8, defense: -12 },
     strengths: ['Tightest handle', 'Best reads'], weaknesses: ['Weak finisher', 'Gets beaten on defence'],
-    ai: { jumperMistake: 1, finishContestK: 1.06, guardContestAdd: -0.05, speedK: 1.01 },
+    ai: { jumperMistake: 0.95, finishContestK: 1.06, guardContestAdd: -0.05, speedK: 1.01 },
   },
 };
 
