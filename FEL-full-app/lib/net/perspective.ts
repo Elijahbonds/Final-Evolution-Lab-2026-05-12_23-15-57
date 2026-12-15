@@ -24,7 +24,7 @@ export function flipBanner(text: string): string {
 
 /** HUD keys that are the RUNNING player's own (their meter, their shot label, their control hints, their momentum): never
  *  drawn on another page. */
-export const PRIVATE_HUD = /^(shot|meter|hint|momentum|stick|combo|turbo|stamina)/i;
+export const PRIVATE_HUD = /^(shot|meter|hint|momentum|stick|combo|turbo|stamina|evoMe)/i;   // (+ lane/hoops-powers: evoMe*, the running hero's own evolution)
 
 /** The HUD writes as this page should apply them. `sameTeam` false = an opponent's page. */
 export function hudForSide(hud: Record<string, unknown>, sameTeam: boolean): Record<string, unknown> {
@@ -34,6 +34,8 @@ export function hudForSide(hud: Record<string, unknown>, sameTeam: boolean): Rec
     if (sameTeam) { out[k] = v; continue; }
     if (k === 'score') out.foeScore = v;
     else if (k === 'foeScore') out.score = v;
+    else if (k === 'evoUs') out.evoThem = v;   // lane/hoops-powers: the running page's mates are this page's rivals
+    else if (k === 'evoThem') out.evoUs = v;
     else if (k === 'banner' && typeof v === 'string') out.banner = v ? flipBanner(v) : v;
     else out[k] = v;
   }

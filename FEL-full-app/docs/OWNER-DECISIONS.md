@@ -1868,6 +1868,22 @@ Measured follow-up by lane/env-bake (2026-12-14, reversible, flagged; numbers in
   its open meadow and hillsides darkened and the sleeping beds wore dark rims. It waits for a re-bake; the knob brings it back.
 - Fixed: World 1's textured ground was read as metal and took the area reflection, dimming its open ground 8–13 % on desktop.
 
+## owner 2026-12-08 (queue item 2 + card v31): beat the 3v3 streetball benchmark — forms, evolutions, rule cards; g-3v3shots (carried out on `lane/hoops-powers`)
+
+Reversible defaults taken (the recommended option, flagged; numbers in `docs/FEEL-PANEL.md` "hoops-powers"):
+
+1. **Five forms with real trades, one evolution each, each with a counter:** MARKSMAN / APEX SIGHT (HAND IN THE EYES), SLASHER / FAST
+   TWITCH (WALL UP), ANCHOR / TITAN SHELL (PULL HIM OUT), STOPPER / MIRROR SKIN (MOVE THE BALL), CONDUCTOR / HIVE LINK (TRAP THE BALL).
+   Original names in the "evolution" theme. Earned in play only. On by default (`hoops.evoOn` 1); off is the game before.
+2. **The hot streak is the evolution's accelerator, not a second buff:** a hot team charges faster, and while evolved the streak's
+   shot multiplier is held at 1. No invisible stacking.
+3. **A rule card each game, and per round in a Last Form Standing cup**, shown before the tip, seeded, switchable on the READY screen
+   (`hoops.ruleCardsOn` 1). Never in a staked, challenge, ladder or ranked run.
+4. **g-3v3shots:** `hoops.shotSelect3v3` on (measured: same ppp, a different shot mix); `hoops.shotOdds3v3` stays off (it drops the
+   rival out of the fun band at every tier).
+5. **No comeback rubber band:** `hoops.evoRallyK` exists, shows RALLY on the chip when it applies, and ships at 1 (off). At PRO it
+   did not change close games.
+
 ## owner pick 2026-12-14: "worlds come back to life" (lane/env-restore; relayed by the coordinator)
 
 The worlds the grey has drained come back as the story wins them back. Each world has a life level from 0 to 1, read from the
@@ -1897,3 +1913,21 @@ Waiting on the owner:
 - which reading of the core places stands;
 - whether to ship `world.lifeOn` on;
 - the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.
+
+## owner 2026-12-14 (card v32): p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48" (lane/phone-ktx2)
+
+Carried out on `lane/phone-ktx2`; numbers and the pictures' names in `docs/FEEL-PANEL.md` "phone-ktx2".
+
+1. **The phone rows count a compressed (KTX2) map at its real GPU size**, as the in-game counter does (`mobileBudget.json`
+   `textureUnit: "gpu"`, guarded by `scripts/mobile-budget-tests.ts`; the static hoops ledger and the Studio's phone meter count the
+   same way). No budget and no measured number moved; the texture budget of the story row stays 48 MB.
+2. **A higher-quality encode for the kit's face and skin maps** is in the bake (`lod-build.mts --phone-ktx2 --face=uastc|uastc-rdo:<q>|etc1s:<q>`);
+   the shipped files keep today's encode (`none`).
+
+Defaults taken by lane/phone-ktx2 (reversible, flagged):
+- **`art.phoneKtx2` stays 0.** With the new count it fits every phone row (1v1 126–127 of 156 MB, the same draws and meshes, both
+  orientations), but the phone face is not clearly sharper with it on: the face's skin map on a phone is the skin library's 1024 JPEG
+  (`playerIdentity`), not the kit file's, and the eyes a 256 px procedural map. The knob changes the hair, shoes and kit, not the face.
+- Not done here (another file's call, recommended): give phones the skin library's 2048 map as a KTX2 (UASTC: 2.3 MB download, 5.3 MB
+  on the GPU, the same as today's 1024 JPEG) — the one variant measured sharper on the phone face (49.6 vs 48.4 dB to desktop; the
+  2048 JPEG 51.5 but 21 MB on the GPU).

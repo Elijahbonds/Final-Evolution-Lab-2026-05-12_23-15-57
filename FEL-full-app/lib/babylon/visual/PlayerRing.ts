@@ -17,14 +17,14 @@ export const RING_GLYPH: Record<RingIcon, string> = {
   martial: '🥋', skate: '🛹', snow: '🏂', surf: '🏄', golf: '⛳', soccer: '⚽', tennis: '🎾', volleyball: '🏐', football: '🏈', baseball: '⚾',
 };
 
-export interface PlayerRingHandle { set(stamina01: number): void; setIcon(icon: RingIcon): void; /** GC-7: hide the ring and glyph during play — boost reads on the HUD bar instead. */ setPlayVisible(on: boolean): void; dispose(): void }
+export interface PlayerRingHandle { set(stamina01: number): void; setIcon(icon: RingIcon): void; /** GC-7: hide the ring and glyph during play — boost reads on the HUD bar instead. */ setPlayVisible(on: boolean): void; /** lane/hoops-powers: the ring's arc in another colour (an evolution's), null = its own again — the same disc and texture, no new draw. Optional: a mode that never tints never calls it. */ setTint?(hex: string | null): void; dispose(): void }
 
 /** True when a MODE mounted its own ring in this scene (1v1, 3v3, 3PT, dunk, the three fight modes) — the harness stays out. */
 export function modeOwnsPlayerRing(scene: Scene): boolean { return !!(scene.metadata as { felPlayerRingMode?: boolean } | null)?.felPlayerRingMode; }
 
 export function mountPlayerRing(scene: Scene, root: TransformNode, opts: { color?: string; icon?: RingIcon; radius?: number; stamina?: boolean; harness?: boolean; y?: number } = {}): PlayerRingHandle {
   if (!opts.harness) ((scene.metadata ??= {}) as { felPlayerRingMode?: boolean }).felPlayerRingMode = true;   // PLAYER RING (all modes, 2026-09-17): a mode's own ring wins
-  const color = Color3.FromHexString(opts.color ?? '#22d3ee'); const R = opts.radius ?? 0.62;
+  const baseColor = Color3.FromHexString(opts.color ?? '#22d3ee'); let color = baseColor; const R = opts.radius ?? 0.62;
   // the ring: a disc at the feet with a dynamic texture (an arc for the stamina over a faint full ring)
   const ring = MeshBuilder.CreateDisc('player_ring', { radius: R, tessellation: 48 }, scene);
   ring.rotation.x = Math.PI / 2; ring.position.y = (opts.y ?? 0) + 0.025; ring.parent = root;   // `y`: the hero's ground in root space (a kart's root sits at axle height) ring.isPickable = false; ring.renderingGroupId = 0;
@@ -68,6 +68,7 @@ export function mountPlayerRing(scene: Scene, root: TransformNode, opts: { color
   return {
     set(v: number) { const q = Math.round(Math.max(0, Math.min(1, v)) * 50) / 50; if (q !== drawn) draw(q); },
     setIcon(icon: RingIcon) { drawTag(icon); },
+    setTint(hex: string | null) { const next = hex ? Color3.FromHexString(hex) : baseColor; if (next.equals(color)) return; color = next; draw(drawn < 0 ? 1 : drawn); },
     setPlayVisible(on: boolean) { if (on === playVisible) return; playVisible = on; syncVis(); },
     dispose() { scene.onBeforeRenderObservable.remove(follow); ring.dispose(); tag.dispose(); tex.dispose(); tagTex.dispose(); mat.dispose(); tagMat.dispose(); },
   };

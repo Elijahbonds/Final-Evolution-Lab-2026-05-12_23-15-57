@@ -94,6 +94,9 @@ export interface Intent {
    * press through `hoops.passVariantsOn` exactly as before.
    */
   passKind?: 'tap' | 'lob' | 'bounce';
+  /** lane/hoops-powers: L3 (the keys' V, the touch EVO chip) pressed — EVOLVE (hoops/evolutions). Edge-detected; set only on the press's
+   *  frame (absent otherwise), so every other source and every existing intent reads exactly as before. */
+  evolve?: boolean;
 }
 
 const NEUTRAL: Intent = { moveX: 0, moveY: 0, sprint: false, action: false, actionHeld: 0, pass: false, steal: false };
@@ -122,6 +125,7 @@ export class LocalInputSource implements ControlSource {
   // shared `braceHeld` meant the trigger's per-frame 0 wiped the held L1 on the very next frame. On a pad, holding L1 did
   // nothing at all: no box-out (KIT-A O2), and no post-up (measured on the KIT-B probe: brace false with the button down).
   private braceTrigger = false; private braceButton = false;
+  private evolveEdge = false;   // lane/hoops-powers: L3 / V — evolve
   private screenEdge = false; private chargeHeld = false;   // Circle — call the screen / plant and take the charge
   private turboHeld = false; private turboSeen = false;   // R2 held — the turbo, and whether a trigger has ever reported
   private intenseHeld = false;                            // L2 held — sit down (defence); the same hold posts up on offence
@@ -200,6 +204,7 @@ export class LocalInputSource implements ControlSource {
       }
     }
     if (e.t === 'button' && e.pressed && e.btn === 'Y') this.jumpEdge = true;   // Triangle — leave the floor to block
+    if (e.t === 'button' && e.pressed && e.btn === 'LS') this.evolveEdge = true;   // lane/hoops-powers: L3 / V — evolve
     // Circle: a screen is a CALL (an edge, once), taking a charge is a COMMITMENT (held — you are standing there
     // hoping he runs into you, and you are not going anywhere while you do it).
     if (e.t === 'button' && e.btn === 'B') { if (e.pressed) this.screenEdge = true; this.chargeHeld = e.pressed; }
@@ -230,7 +235,9 @@ export class LocalInputSource implements ControlSource {
       passFake: this.passDownAt >= 0 && performance.now() - this.passDownAt >= PASS_FAKE_HOLD_MS,
       passHeld: this.passDownAt >= 0,   // hoops-calls: the level the pass variants read (hold = lob, double tap = bounce)
       ...(this.passKind ? { passKind: this.passKind } : {}),   // lane/touch-2k: only a touch swipe sets it (absent = as before)
+      ...(this.evolveEdge ? { evolve: true } : {}),   // lane/hoops-powers: only an L3 press sets it (absent = as before)
     };
+    this.evolveEdge = false;
     this.passKind = undefined;
     this.actionEdge = false; this.passEdge = false; this.stealEdge = false; this.jumpEdge = false; this.screenEdge = false;
     return out;
