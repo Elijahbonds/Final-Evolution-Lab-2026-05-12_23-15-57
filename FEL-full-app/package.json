@@ -17,6 +17,7 @@
     "playtest:ensure": "tsx scripts/ensure-playtest-user.ts",
     "test:suites": "tsx scripts/ci-suite.ts",
     "test:ci": "tsx scripts/ci-suite.ts --require-db",
+    "nightly:clips": "tsx scripts/nightly-clips/run.mts",
     "prisma:generate": "node scripts/prisma-generate.mjs"
   },
   "prisma": {

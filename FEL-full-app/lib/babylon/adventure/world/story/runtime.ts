@@ -10,7 +10,9 @@
  *                (story.foeFallBack): a monster or boss of a live encounter that falls below it is put back where it spawned —
  *                before, it fell for ever, still alive, so its camp could never be cleared (measured: a Chapter 1 resume at the
  *                wall run knocked a skitter off the camp's edge to y −10,629 and the chapter could not go on).
- *   bleed-out    the party back at the checkpoint, stood up through the `revive` event (hp is A2's field).
+ *   bleed-out    the party back at the checkpoint, stood up through the `revive` event (hp is A2's field). The partner system
+ *                only REQUESTS the player's (`bledOut` queues it from inside the partner's step); the events stage applies it,
+ *                as it does a fall, so those are spawn writes charged to the host, never to the partner (PLAYTHROUGH-OWN-1).
  *   the partner  catches up (KH-style) when it falls or is left CATCHUP_M behind: it reappears beside the player.
  *   free roam    with no chapter beat waiting on it, an OPEN gate the player walks into warps the party to its spawn.
  * A respawn and a warp are a spawn's writes (position, velocity, facing, the movement state reset): the field-
@@ -69,6 +71,8 @@ export class StoryRuntime implements StoryPort {
   private readonly archetypes = new Map<ActorId, MonsterArchetype | 'boss'>();
   private gateQuietUntil = -Infinity;
   private tickN = 0;
+  /** PLAYTHROUGH-OWN-1: the player bled out during the partner's step; the events stage applies the respawn (see `bledOut`). */
+  private bleedOutQueued = false;
   private off: (() => void) | null = null;
   private readonly tmp: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -156,8 +160,10 @@ export class StoryRuntime implements StoryPort {
   bodies(): number { return this.host.world.actors.size; }
 
   /**
-   * A party member bled out (no revive in time). The PLAYER: the party back at the checkpoint, stood up. The PARTNER:
-   * it catches up beside the player, stood up (the player's run goes on). The hp goes through `revive` (A2's field).
+   * A party member bled out (no revive in time); called from inside the partner system's step. The PLAYER: only a
+   * request is queued here (the partner system must not write the player's movement fields); the events stage then
+   * puts the party back at the checkpoint, stood up (`applyBleedOut`). The PARTNER: it catches up beside the player,
+   * stood up (the player's run goes on). The hp goes through `revive` (A2's field).
    */
   bledOut(id: ActorId): void {
     const host = this.host;
@@ -167,10 +173,16 @@ export class StoryRuntime implements StoryPort {
       host.bus.emit('revive', { actorId: id, byId: host.playerId, hpRatio: 1 });
       return;
     }
+    this.bleedOutQueued = true;
+  }
+
+  /** The queued player bleed-out, on the events stage: the party at the checkpoint (spawn writes, the host's), then the revives. */
+  private applyBleedOut(): void {
+    const host = this.host;
     this.respawnParty('bleedout');
-    host.bus.emit('revive', { actorId: id, byId: id, hpRatio: 1 });
+    host.bus.emit('revive', { actorId: host.playerId, byId: host.playerId, hpRatio: 1 });
     const q = host.partnerActor;
-    if (q && !(q.stats.hp.cur > 0)) host.bus.emit('revive', { actorId: q.id, byId: id, hpRatio: 1 });
+    if (q && !(q.stats.hp.cur > 0)) host.bus.emit('revive', { actorId: q.id, byId: host.playerId, hpRatio: 1 });
   }
 
   // ── the events stage ──
@@ -183,6 +195,8 @@ export class StoryRuntime implements StoryPort {
     for (const l of this.world.values()) this.sweep(l, t);
     // the chain's wisps (and any 'world' encounter) live while the player is near
     if (this.tickN % WORLD_ENC_EVERY === 1) this.worldEncounters();
+    // bleed-out: the player's, queued by the partner system's step (PLAYTHROUGH-OWN-1), is applied here like a fall
+    if (this.bleedOutQueued) { this.bleedOutQueued = false; this.applyBleedOut(); }
     // falls
     const p = host.player;
     if (p.pos.y < this.killYAt(p.pos)) { this.respawnParty('fall'); return; }

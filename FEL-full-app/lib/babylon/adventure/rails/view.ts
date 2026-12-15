@@ -53,13 +53,14 @@ export class GrindSparksView {
   private anchor: TransformNode | null = null;
 
   /** `feet` is a node at the body's feet (A4's body root). */
-  constructor(scene: Scene, feet: TransformNode, name: string) {
+  /** `sparkCap`: the most sparks alive at once (lane/adv-phone: the story's phone cap, perf.storyPhoneStreaks); absent = as before. */
+  constructor(scene: Scene, feet: TransformNode, name: string, opts: { sparkCap?: number } = {}) {
     try {
       // SparkEmitter seats its node 0.8 m behind its parent (a kart's rear axle): an anchor 0.8 m forward puts it at the feet.
       this.anchor = new TransformNode(`grindSparkAnchor_${name}`, scene);
       this.anchor.parent = feet;
       this.anchor.position.set(0, 0, 0.8);
-      this.emitter = new SparkEmitter(scene, this.anchor, `grind_${name}`, SPARK_COLORS);
+      this.emitter = opts.sparkCap ? new SparkEmitter(scene, this.anchor, `grind_${name}`, SPARK_COLORS, opts.sparkCap) : new SparkEmitter(scene, this.anchor, `grind_${name}`, SPARK_COLORS);
     } catch { this.emitter = null; }
   }
 

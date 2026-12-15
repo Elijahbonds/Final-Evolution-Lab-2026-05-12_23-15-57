@@ -65,11 +65,13 @@ export interface CrowdBake {
 
 interface Md { felCrowdBake?: Promise<CrowdBake | null> }
 
-/** The scene's bake, built on first ask. Null when the device cannot (no float textures) or a body would not load. */
-export function crowdBake(scene: Scene): Promise<CrowdBake | null> {
+/** The scene's bake, built on first ask. Null when the device cannot (no float textures) or a body would not load.
+ *  lane/watchers: `maxBodies` bakes only the first that many bodies (the court watchers wear no more than there are watchers);
+ *  absent, all five as before. The first ask sets it: the bake is the scene's. */
+export function crowdBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | null> {
   const md = (scene.metadata ??= {}) as Md;
   if (!md.felCrowdBake) {
-    md.felCrowdBake = buildBake(scene).catch((e) => { console.warn('[FEL-CROWD] bake failed', (e as Error)?.message ?? e); return null; });
+    md.felCrowdBake = buildBake(scene, maxBodies).catch((e) => { console.warn('[FEL-CROWD] bake failed', (e as Error)?.message ?? e); return null; });
     scene.onDisposeObservable.addOnce(() => { void md.felCrowdBake?.then((b) => b?.dispose()); delete md.felCrowdBake; });
   }
   return md.felCrowdBake;
@@ -81,13 +83,15 @@ export function canBake(scene: Scene): boolean {
   return !!caps.textureFloat;
 }
 
-async function buildBake(scene: Scene): Promise<CrowdBake | null> {
+async function buildBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | null> {
   if (!canBake(scene)) return null;
   const containers: AssetContainer[] = [];
   try {
     const backUrls = crowdBackBodyUrls(CROWD_BODY_URLS);   // DEMO-MODELS-1: the back-row hook (the Meshy five until forge ones land)
+    const limit = maxBodies !== undefined && Number.isFinite(maxBodies) ? Math.max(1, Math.floor(maxBodies)) : Infinity;   // lane/watchers
     for (let i = 0; i < backUrls.length; i++) {
       const url = backUrls[i];
+      if (i >= limit) break;   // lane/watchers: only the bodies the watchers wear
       // eslint-disable-next-line no-await-in-loop
       const c = await LoadAssetContainerAsync(url, scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
       gateContainerRig(c, url);

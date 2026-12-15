@@ -214,10 +214,21 @@ export const HOOPS_RETREAT_SCREEN = 1;
  *  92° off his facing at the 1v1 view's 32.7° swing). The facing rule's own cone was 60° round the back of the body. */
 export const RETREAT_SCREEN_CONE_DEG = 55;
 const SCREEN_CONE_COS = Math.cos((RETREAT_SCREEN_CONE_DEG * Math.PI) / 180);
+// ── lane/padright (owner card, 2026-12-05 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device") ─────────────────────
+// At hoops.retreatScreenRead 1 the screen read was the touch deck's only: on a pad (and the keys) a push to screen-right from the check
+// on the 1v1 view still backed off in the capped backpedal (≈ 3.0 m/s at a jog, 3.04 with TURBO) while screen-left ran (4.3 / 6.4).
+// This switch carries the touch read to every device while hoops.retreatScreenRead stays at 1. It is a second knob rather than shipping
+// hoops.retreatScreenRead 2 so that 0 here is exactly the touch-only game (the panel's own rule: 0 = before) and the first knob keeps
+// its meaning (0 off for everyone, 2 every device whatever this says).
+/** (new) 1 = at hoops.retreatScreenRead 1 the screen read applies to a pad and the keys as well as touch (the owner's pick: every
+ *  device); 0 = touch only, as before this lane. */
+export const HOOPS_RETREAT_SCREEN_PAD = 1;
 /** Is the retreat read by screen direction for this stick? `touch`: the stick that moved last was the touch deck's. */
 export function retreatScreenOn(touch: boolean): boolean {
   const v = feel('hoops.retreatScreenRead', HOOPS_RETREAT_SCREEN);
-  return v >= 1.5 || (v >= 0.5 && touch);
+  if (v >= 1.5) return true;
+  if (v < 0.5) return false;
+  return touch || feel('hoops.retreatScreenReadPad', HOOPS_RETREAT_SCREEN_PAD) >= 0.5;   // lane/padright: every device
 }
 /** The backpedal, read by screen direction (stick space as CourtMovement: +Y = −Z). `backX, backZ`: screen-down on the court (unit,
  *  the camera's flat forward reversed). True when the stick is committed (past 0.6), within the cone of screen-down and more than 90°

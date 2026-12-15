@@ -56,7 +56,11 @@ export function isModelImageUrl(url: string | null | undefined): boolean {
  */
 export const PHONE_FAR_PROP_FILES: readonly string[] = ['/models/meshy/hoopbus.glb', '/models/meshy/sedan.glb',
   // and the ball: 24 cm, it never covers 512 px of a phone's screen, even in a replay's close-up (its 1024² map: 5.3 MB)
-  '/models/meshy/ball-basketball.glb'];
+  '/models/meshy/ball-basketball.glb',
+  // lane/watchers (art.courtWatchers): the crowd bodies the 1v1 and 3v3 watchers wear. They stand off the court, 10–20 m from the high
+  // view (a watcher is ~100 px tall on a phone); their one base-colour map 1024² → 512² saves 4 MB of the 3v3 row (measured 173 of 174
+  // with it at 1024). 3-Point's phone crowd is cards (no crowd GLB loads), so only the watchers meet this.
+  '/models/crowd/scout.glb', '/models/crowd/marlow.glb', '/models/crowd/dodge.glb', '/models/crowd/pike.glb', '/models/crowd/bramble.glb'];
 /** The modes where those vehicles only ever stand far off (the half-court Venice modes). The dunk parks the bus on the court's corner
  *  as a wall-run prop (DunkMode parkCornerProps): there it is close, and keeps its maps. */
 export const PHONE_FAR_PROP_MODES: ReadonlySet<string> = new Set(['onevone', 'threevthree', 'threepoint']);

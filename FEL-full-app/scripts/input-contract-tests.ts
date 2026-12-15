@@ -56,6 +56,8 @@ const SHELL_EXEMPT_ROUTES: Record<string, string> = {
   // COAST & ISLANDS phase A (2026-11-18): the first open zone is a place to walk, like the Venice hub. It records no session and
   // pays nothing; its sports spots (phase D) will open their games' own pages, whose loaders mount their own GameShell.
   coast: 'the Coast & Islands zone: a place to walk, not a game; records no session (its sports spots will open their games, whose own GameShell records them)',
+  // LANTERNSIDE C1 (lane/city-shell, 2026-12-08): the city shell is the Venice hub grown round, a place to walk like Venice.
+  city: 'Lanternside, the city shell round Venice: a place to walk, not a game; records no session (each court and gate opens its own page, whose own GameShell or stage records it)',
   sanctuary: 'the Sanctuary, the partner\'s home garden: a place to walk and care for your partner, not a game; records no session, pays no XP or currency (docs/SANCTUARY-PLAN.md)',
   // PHYSICS ARENA (lane/physics-arena, owner 2026-11-23): a practice court where the sports play on real physics. It records no
   // session and pays nothing (its stage's resultSink is empty; docs/PHYSICS-ARENA-PLAN.md §2); its own stage shows the score and POV.
@@ -64,6 +66,9 @@ const SHELL_EXEMPT_ROUTES: Record<string, string> = {
   // session recorded, nothing paid; it runs body play's space check and the drill engine (lib/drills) on its own page.
   drills: 'Train-owned camera drills (lib/drills): records no play session and pays nothing, so no GameShell',
   'gb-shelf': 'flag-gated Homebrew Shelf (BINJGB_SHELF_ENABLED, off by default): a sandboxed Game Boy emulator that records no play session and pays nothing, so no GameShell',
+  // LAST FORM STANDING (lane/hoops-online, 2026-12-08): the bracket is a menu, not a game. Each of its games opens the real
+  // /play/onevone or /play/threevthree page (lib/hoops/lastForm.ts matchHref, `?cup=&m=`), whose own loader mounts its GameShell.
+  'last-form': 'Last Form Standing bracket: a menu, not a game; records no session (each bracket game opens /play/onevone or /play/threevthree, whose own GameShell records it)',
 };
 
 const LOADER_BYPASS_ROUTES: Record<string, string> = {

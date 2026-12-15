@@ -52,6 +52,7 @@ import { attachBallToHand, releaseBall, runHandOffPath, handOffK, clankOffRim, p
 import { Matrix, Quaternion } from '@babylonjs/core';
 import { bindFrame, type BindFrame } from '../anim/bindFrame';
 import { mountBallCarry, type BallCarry } from '../anim/ballCarry';
+import { mountAnimPolish, type AnimPolishHandle } from '../anim/animPolish';   // lane/anim-polish (owner 2026-12-07)
 import { DEFAULT_DRIBBLE } from '../anim/Dribble';
 import { LEGS, legPose, easeLegPose, cloneLegPose, arcHeight, arcTopT, carryU, slamBufferSec, ARC_TOP_FRAC, PLANT_SEC, WINDMILL_RELEASE_T, GATHER_LEAD_SEC, FOOT_PITCH_CAP, atPalm, type LegPose } from '../core/DunkLegs';
 import { EASTBAY_TIMING as EB } from '../anim/authored/timing';
@@ -519,6 +520,7 @@ export const DunkMode: ModeDefinition = (() => {
   let finishRelease = -1, finishT = 0, finishRate = 1;
   // DUNK-POSTURE-LEGS: the runway dribble (ballCarry) and its gather into the plant; the off hand's reach onto the ball
   let dribble: BallCarry | null = null, gatherLatched = false, pendingBeat: RunwayTrick | null = null;
+  let polish: AnimPolishHandle | null = null;   // lane/anim-polish: the dunker's drawn pose's last word (anim/animPolish)
   let gatherStride = false;   // THE GATHER STRIDE: the last stride into the line is on
   /** DUNK MOTION phase 8: push 1-2's own clock — clip time, its rate, where it started and the speeds it runs between. */
   let gatherRun: { tau: number; rate: number; dist: number; v0: number; vEnd: number; z0: number } | null = null;
@@ -1521,6 +1523,9 @@ export const DunkMode: ModeDefinition = (() => {
       const hi = nodes.findIndex((n) => /Hips/.test(n.name)); if (hi > 0) nodes.unshift(...nodes.splice(hi, 1));
       replay.setPoseNodes(nodes); }
 
+    // lane/anim-polish: the dunker's planted feet on the run-up and his free hand on the ball (drawn only, put back after the draw); the
+    // head stays the posture's (the iron). Mounted last: after the dribble, the hand IK and the hinge.
+    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (dribble?.active ? dribble.handBone : null) });
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
   }
@@ -2930,6 +2935,7 @@ export const DunkMode: ModeDefinition = (() => {
       meter3d?.dispose(); meter3d = null;
       trail?.dispose(); trail = null; trailKey = '';   // IMPROVE (2026-10-06): the ball trail was made at load and never disposed
       dribble?.dispose(); dribble = null;
+      polish?.dispose(); polish = null;   // lane/anim-polish
       if (ikScene && handIkObs) ikScene.onAfterAnimationsObservable.remove(handIkObs);   // A+ P8 H1
       if (ikScene && hingeObs) ikScene.onAfterAnimationsObservable.remove(hingeObs); hingeObs = null;
       handIkObs = null; ikScene = null; handIkT = 0; landAbsorb?.dispose(); landAbsorb = null;

@@ -16,7 +16,8 @@ import { BANK_PCT_BONUS } from './HoopsMoves';
 import { drawDirection, MAKE_RADIUS, MISS_RADIAL_MAX, type RimBias, type RimVerdict } from './RimDecides';
 import { maybeAirball, planRimPlay } from './RimPlay';
 import type { MissProfile } from './RimPhysics';
-import { greenScaleFor, skillVerdict, windowModFactor, gaussFrom, aiTimingSigmaSec, type AiShooter, type ReleaseWindowMods, type SkillVerdict } from '../hoops/rulebook';
+import { greenScaleFor, skillVerdict, windowModFactor, gaussFrom, aiTimingSigmaSec, isJumpShot, type AiShooter, type ReleaseWindowMods, type SkillVerdict } from '../hoops/rulebook';
+import { contestBiteFactor } from '../hoops/shotSelect';   // lane/game-shots: a contested jump shot bites (hoops.shotOddsOn; 0 = as before)
 
 /** Each style's make modifier as classifyShot hands it out on its plain path (BasketballCore classifyShot) — the AI's shot reads it the
  *  way the hero's does. A context classifyShot prices differently (a post fade 0.86, a running fade 0.78) is the caller's to pass. */
@@ -49,11 +50,16 @@ export interface ReleaseWindowIn extends ReleaseWindowMods {
   /** hoops-builder (owner 2026-11-12): the hero's Shooting rating on a jump shot's green (ratings.ts greenScale; the caller passes 1
    *  for a finish and in a rating-free run). The meter showed the green with it, so the release is judged against it too. Absent = 1. */
   ratingGreen?: number;
+  /** lane/game-shots: the shot's own difficulty inside its style (hoops/shotSelect shotTypeGreen; ≤ 1). Absent = 1. */
+  shotGreen?: number;
+  /** lane/game-shots: whose odds knob reads the contest bite at the release (hoops/shotSelect contestBiteFactor). Absent = none. */
+  odds?: '1v1' | '3v3';
 }
 /** The green's half-width a release is judged against (s): the narrower of what the meter showed and what the release's contest gives,
  *  times the modifiers. */
 export function releaseHalfSec(w: ReleaseWindowIn): number {
-  const atRelease = meterFor(w.style, w.releaseContest, w.distM, w.gatherSec ?? 0).greenHalfSec * (w.ratingGreen ?? 1);
+  const bite = w.odds ? contestBiteFactor(isJumpShot(w.style), w.releaseContest, w.odds) : 1;
+  const atRelease = meterFor(w.style, w.releaseContest, w.distM, w.gatherSec ?? 0).greenHalfSec * (w.ratingGreen ?? 1) * Math.min(1, w.shotGreen ?? 1) * bite;
   const shown = w.meterHalfSec > 0 ? w.meterHalfSec : atRelease;
   return Math.min(shown, atRelease) * windowModFactor(w, FATIGUE_PCT_BITE, BANK_PCT_BONUS);
 }
@@ -89,6 +95,8 @@ export interface AiReleaseIn {
   mistake?: number;
   /** A called-glass bank (the 1v1 rival's wing bank). */
   banked?: boolean;
+  /** lane/game-shots: whose odds knob reads the contest bite on his jump shot (the same rule as mine). Absent = none. */
+  odds?: '1v1' | '3v3';
 }
 export interface AiRelease {
   quality: ShotQuality;
@@ -102,6 +110,7 @@ export interface AiRelease {
 /** The AI releases on the shared meter: its hand's error, graded by the same meter as mine. One draw (the hand), nothing else. */
 export function aiRelease(r: AiReleaseIn, rand: () => number): AiRelease {
   const m = meterFor(r.style, r.contest, r.distM, 0);
+  if (r.odds) m.narrowBy(contestBiteFactor(isJumpShot(r.style), r.contest, r.odds));   // lane/game-shots (1 with hoops.shotOddsOn 0)
   const sigma = aiTimingSigmaSec(r.who, r.mistake ?? 1);
   const off = gaussFrom(rand) * sigma;
   const t = Math.max(0, Math.min(1, m.greenCenter01 + off / Math.max(1e-3, m.durationSec)));

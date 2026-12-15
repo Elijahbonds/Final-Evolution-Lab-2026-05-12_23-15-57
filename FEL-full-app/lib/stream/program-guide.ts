@@ -35,7 +35,9 @@ export interface AdSlot { id: string; placement: 'banner_live_tab' | 'preroll' |
 // plans are off sale (owner decision #3), nothing ever animated one, and the avatar was drawn from sample numbers.
 export const AD_SLOTS: AdSlot[] = [
   { id: 'house_scan', placement: 'banner_live_tab', label: 'FEL', weight: 3, headline: 'Run your System Scan', cta: 'Scan now', href: '/try' },
-  { id: 'house_card', placement: 'banner_live_tab', label: 'FEL', weight: 2, headline: 'Build your Creator Card', cta: 'Create', href: '/cards' },
+  // lane/adv-phone (2026-12-08): the card is BUILT in the editor on /profile/edit (its #card section); /cards is the boost-card
+  // shelf, where nothing about a Creator Card can be made. program-guide.test.ts holds every house promo to a page that does its job.
+  { id: 'house_card', placement: 'banner_live_tab', label: 'FEL', weight: 2, headline: 'Build your Creator Card', cta: 'Create', href: '/profile/edit#card' },
 ];
 
 /** Deterministic weighted pick (seeded) so SSR and tests are stable. */

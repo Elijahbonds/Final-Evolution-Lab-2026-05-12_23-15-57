@@ -59,6 +59,31 @@ export function flameRate(level: FireLevel, tier: string | undefined): number {
   return tier === 'mobile' ? Math.round(per / 2) : per;
 }
 
+/**
+ * FX-PHONE (lane/fx-phone, 2026-12-05; owner card: "Hold 18: trim hot-hand and money-ball effects on phones"). On a phone with the
+ * 3-Point cap on (feel knob `perf.threePointPhoneFxCap`), the rim gives up its particles — a make's sparks, the embers one make short
+ * of fire, the ring of flame particles round the iron — and a CROWN OF FLAME burns there instead: one open sleeve standing on the iron,
+ * painted with the flame particles' own teardrop `tongues` times round, additive, flickering. A mesh, not particles (one draw, one
+ * active mesh while the rim burns; the particle system it replaces was one draw too). Its height (m) and strength at each fire level.
+ * Look numbers (desktop and TV keep their flame particles; the owner's eye is the judge).
+ */
+export const PHONE_FLAME_CROWN = {
+  tongues: 9,
+  heightM: { 0: 0, 1: 0.2, 2: 0.5 } as Readonly<Record<FireLevel, number>>,
+  alpha: { 0: 0, 1: 0.45, 2: 0.85 } as Readonly<Record<FireLevel, number>>,
+  /** The flicker: the crown's height swings this much either side (×), and it turns round the iron at `spin` rad/s. */
+  flicker: 0.15,
+  spin: 0.8,
+} as const;
+
+/** Pure: the crown's height scale (0..~1.2 of its full height) and strength at a fire level; `moving` false (reduced motion) holds it still. */
+export function phoneCrown(level: FireLevel, moving: boolean, clock: number): { height: number; alpha: number } {
+  const h = PHONE_FLAME_CROWN.heightM[level] ?? 0, a = PHONE_FLAME_CROWN.alpha[level] ?? 0;
+  if (h <= 0 || !moving) return { height: h, alpha: a };
+  const k = 1 + PHONE_FLAME_CROWN.flicker * (0.65 * Math.sin(clock * 13) + 0.35 * Math.sin(clock * 29 + 1.3));
+  return { height: h * k, alpha: a * (0.9 + 0.1 * Math.sin(clock * 17)) };
+}
+
 /** Pure: how a number eases toward a target at `rate` per second (never overshoots; the same shape the rig's eases use). */
 export function easeToward(cur: number, target: number, rate: number, dt: number): number {
   const k = 1 - Math.exp(-Math.max(0, rate) * Math.max(0, dt));

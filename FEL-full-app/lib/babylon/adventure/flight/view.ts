@@ -24,8 +24,9 @@ export class SpeedFlightView {
   private ring: Mesh | null = null;
   private ringMat: StandardMaterial | null = null;
 
-  constructor(scene: Scene, camera: Camera, name: string) {
-    try { this.lines = new SpeedLines(scene, camera); } catch { this.lines = null; }
+  /** `streakCap`: the most streaks alive at once (lane/adv-phone: the story's phone cap, perf.storyPhoneStreaks); absent = as before. */
+  constructor(scene: Scene, camera: Camera, name: string, opts: { streakCap?: number } = {}) {
+    try { this.lines = opts.streakCap ? new SpeedLines(scene, camera, undefined, opts.streakCap) : new SpeedLines(scene, camera); } catch { this.lines = null; }
     try {
       const ring = MeshBuilder.CreateTorus(`boomRing_${name}`, { diameter: 1, thickness: 0.04, tessellation: 40 }, scene);
       const mat = new StandardMaterial(`boomRingMat_${name}`, scene);

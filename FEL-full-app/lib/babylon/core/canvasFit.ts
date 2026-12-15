@@ -41,6 +41,8 @@ export interface FitInput {
   cssHeight: number;
   /** `window.devicePixelRatio`. */
   dpr: number;
+  /** The backing-pixel budget (default MAX_BACKING_PIXELS). lane/sharp-edges: the high tier may be given more (render.highBackingMpx). */
+  maxBackingPixels?: number;
 }
 
 export interface FitResult {
@@ -72,7 +74,8 @@ export function fitCanvas(input: FitInput): FitResult {
   let effective = Math.min(dpr, MAX_DEVICE_PIXEL_RATIO);
   let limitedBy: FitResult['limitedBy'] = effective < dpr ? 'dpr' : null;
 
-  const budgetRatio = Math.sqrt(MAX_BACKING_PIXELS / (cssW * cssH));
+  const budget = input.maxBackingPixels && input.maxBackingPixels > 0 ? input.maxBackingPixels : MAX_BACKING_PIXELS;
+  const budgetRatio = Math.sqrt(budget / (cssW * cssH));
   if (budgetRatio < effective) {
     effective = budgetRatio;
     limitedBy = 'pixel-budget';
@@ -112,16 +115,27 @@ export interface ScalableEngine {
   resize?(): void;
 }
 
+/**
+ * lane/sharp-edges (render.highBackingMpx; unset = MAX_BACKING_PIXELS, as before): a canvas's own backing-pixel budget, set once the
+ * tier is known (lookStack), so every later re-fit of THAT canvas (a resize, a rotation, a fold) keeps it.
+ */
+const canvasBudgets = new WeakMap<object, number>();
+export function setCanvasBudget(canvas: object, maxBackingPixels: number | null): void {
+  if (maxBackingPixels && maxBackingPixels > 0 && maxBackingPixels !== MAX_BACKING_PIXELS) canvasBudgets.set(canvas, maxBackingPixels);
+  else canvasBudgets.delete(canvas);
+}
+export function canvasBudget(canvas: object): number { return canvasBudgets.get(canvas) ?? MAX_BACKING_PIXELS; }
+
 export function applyCanvasFit(
   engine: ScalableEngine,
   canvas: { clientWidth: number; clientHeight: number },
   dpr = typeof window !== 'undefined' ? window.devicePixelRatio : 1,
 ): FitResult {
-  const fit = fitCanvas({ cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight, dpr });
+  const fit = fitCanvas({ cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight, dpr, maxBackingPixels: canvasBudgets.get(canvas) });
   engine.setHardwareScalingLevel(fit.hardwareScalingLevel);
   engine.resize?.();
   if (fit.limitedBy) {
-    const saved = Math.round(savedFraction({ cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight, dpr }) * 100);
+    const saved = Math.round(savedFraction({ cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight, dpr, maxBackingPixels: canvasBudgets.get(canvas) }) * 100);
     // Announces itself, so `integration_audit.mjs` can see it ran. A subsystem
     // that never speaks is a subsystem nobody can prove ran — which is how
     // CameraStandoff went six batches unnoticed.

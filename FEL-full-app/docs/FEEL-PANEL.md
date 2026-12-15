@@ -2682,3 +2682,1618 @@ the order of the crowd's first lines), so a seed's run is one sample, not a repl
   choice to jump with the dev seam `luck(0.3)`, the hit is geometry).
 - Headless (`scripts/probes/ai-defender/chase-sim.mts`): a man beaten 5–6 m out by a turbo drive is still 2.7 m off at the release with
   the recovery (2.9 m without): a shook defender far from the rim stays beaten, as he should; the recovery wins the closer beats.
+
+## padright, 2026-12-05 (owner card, 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device"; group "Hoops · touch")
+
+One NEW knob, shipped ON, pinned in `lib/feel-panel/knobs.test.ts`:
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `hoops.retreatScreenReadPad` | **1** | With `hoops.retreatScreenRead` at 1, a **controller and the keyboard** read the 1v1 backpedal by screen direction too (touch already did): a push left or right from the check turns and runs, the same pace both ways; a pull toward the bottom of the screen (within 55°) is still the backpedal. 0 = touch only, as before. `hoops.retreatScreenRead` 0 still turns the screen read off for every device and 2 still forces it on, whatever this says |
+
+**No tuned number moved**: the backpedal's cap (`hoops.retreatSpeedK` 0.7), the 55° cone, the jog, the turbo and every gear are as they
+were. Only who gets the screen read changes.
+
+**Measured on the real 1v1** (`scripts/probes/padright/right-runs-right.mjs` + `analyze.mjs` in the hoops-gap rig: seed 7, PRO, the rival
+parked, `QS=dummy=1`, the deterministic 1/60 s clock). Each device sends the stick through its own path: **touch** from inside a pointer
+event (as the deck's handlers do), the **keyboard** as real key events on the window (D, A, S, Shift), the **pad** as a standard-mapping
+gamepad the bus polls every frame (`navigator.getGamepads`). The hero stands at the check facing the rim; the stick is held for 0.5 s.
+"Screen" is the direction the body travelled on screen (90° = right); "pace" is the speed at 0.5 s; "turned" is how far the body turned
+(0° = the backpedal: chest kept to the rim, backing off sideways). Before = `7fae03b0`, after = this lane, defaults.
+
+| Device | Stick | Before: screen / pace / turned | After: screen / pace / turned |
+|---|---|---|---|
+| Touch | right | 90° · 4.29 m/s · turned 122° (runs) | 90° · 4.29 · 122° (unchanged) |
+| Touch | right + TURBO | 90° · 6.06 · 122° | 90° · 6.06 · 122° (unchanged) |
+| **Keyboard** | **right** | 90° · **3.00** · **0°** (backs off) | 90° · **4.29** · **122°** (runs) |
+| **Keyboard** | **right + Shift** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
+| **Controller** | **right** | 90° · **3.00** · **0°** (backs off) | 90° · **4.29** · **122°** (runs) |
+| **Controller** | **right + R2** | 90° · **2.91** · **0°** | 90° · **6.06** · **122°** |
+| every device | left | 270° · 4.29 · −58° | the same |
+| every device | down (toward the camera) | 180° · 3.00 · 0° (the backpedal) | the same: still the backpedal |
+
+Upright (195 × 422, the phone's shape) and sideways (422 × 195) measure **the same to the hundredth** on every row: the 1v1 view keeps
+its 32.7° swing in both, so screen-right is 122.7° off a rim-facing handler either way. Over the first 0.5 s a controller or keyboard
+player pushing right now covers **1.70 m instead of 1.25 m** (3.40 vs 2.50 m/s on average; with turbo 2.21 m instead of 1.16 m).
+**Input latency: 1 frame** on every device, every row, before and after (the input sent, the body moves on the next drawn frame).
+Not explained, flagged: the FIRST possession after START read differently in two smoke runs, whichever device went first (touch first:
+166° on screen, 2 frames; the keys first: the same), and every later possession read as above. Touch reads by screen direction in both
+builds, so it is not this change; the probe now plays one unrecorded warm-up possession first. Whether a real player's first possession
+after the tip feels different was not looked into.
+
+**Secondary (the brief's "only if cheap"): can a better flick reader lift the 93.7 % flick-intent rate to 95 %? No — finding, nothing
+changed.** The audit's thumb model aims each flick with a ±12° Gaussian error and the eight meant directions are equally likely. With
+only the flick's direction to go on, the best possible reader picks the nearest of the eight directions (equal 45° slices): it reads
+the meant one **93.92 %** of the time (the chance the aim error stays inside ±22.5°). No classifier can beat that, because a reader that
+widens one slice narrows its neighbour by the same angle. The shipped `dir8Of` slices (49.6° for left / right / up / down, 40.4° for the
+diagonals, `DIAG_MIN` 0.42) give **93.45 %**; equal slices would add **+0.47 points** and still be short of 95 %. The measured 93.7 % is
+already at the ceiling within the probe's sampling noise. To reach 95 % something outside the reader must change: a steadier aim
+(±10° → 97.6 %), fewer flick directions (4-way: 99.98 %), or slices weighted by how often each move is really thrown (needs play data).
+Each is a move-map or feel decision for the owner. `DIAG_MIN` also governs a pad's flicks, so it was not touched.
+
+**Nothing else changed, with the knob at its old value (0)** — the same rig, before = `7fae03b0`:
+- **Every device, every stick above** (upright, `right-runs-right` at `hoops.retreatScreenReadPad` 0 vs the before build): the hero's
+  position, facing and the camera match **exactly, frame for frame**, on all 12 rows (touch, keys, pad × right, left, right + turbo, down).
+- **Jog, sprint, cut, reverse, each with its stop** (`move-feel/feel-ext.mjs`, the stick the rig sends): the hero's path and facing
+  match exactly (≤ 0.3 mm, the rig's own repeat noise), the clips and the animation states change on the same frames, and the feet, the
+  camera and the pop counts match a before run to ≤ 1 mm / 14 mm / the same count.
+- Caught on the way, flagged as the rig's noise and not this change: one of the two knob-0 runs came out with the hero's feet up to 10.5 cm
+  off the before run from the first recorded frame (the path identical, one fewer pop in the sprint). Repeated, the same build and setting
+  matched the before run to ≤ 1 mm; a bundle with only the new catalogue row (no code change) landed on the same off pose once. Seven runs
+  of these four tests: five on one pose phase, two on the other, regardless of the build.
+- **Input latency: 1 frame** on every device and every row, before, after and at 0.
+
+## watchers, 2026-12-05 (owner card 2026-12-05 02:39 UTC: "People watching around the 1v1 and 3v3 courts" → "Yes, add watchers"; the crowd reactions "Keep")
+
+Group "Art · courts". Three NEW knobs; `art.courtWatchers` 0 builds nothing at all (the courts exactly as before, held by a test:
+no mesh, material, texture, observer or listener is added). Mounted from the courts' shared visual mount (`court/mount/hoopsCourt.ts`);
+no mode file changed. Code: `lib/babylon/visual/crowd/courtWatchers.ts`.
+
+- `art.courtWatchers` **1, new** (`COURT_WATCHERS`): a handful of people on their feet round the 1v1 and 3v3 courts — not stands (the
+  owner removed those on 2026-09-05: the dark stepped stand read as a black bar behind the hoop). Where, in the modes' own frame (rim at
+  z −0.6): twos at the FAR (−x) sideline (1v1 x −9.8…−10.4, 2.4 m and more outside the line; 3v3 x −10.7…−11.2, outside the cage's wire),
+  and the two baseline corners (|x| 6.1–7.4, z −3.7…−4.5: a board's width and more off the backboard, never over it). Nobody on the
+  +x sideline the high view stands off, nobody at the near (+z) end, nobody on the court, every spot ≥ 2.2 m from every location's trees.
+  Orbit (its court floats in space): none (`assumption:`). New look numbers: the twenty spots (`WATCHER_SPOTS`), the play's middle they
+  face (0, 4.5) and each one's own turn (±0.25 rad).
+- `art.courtWatchersDesktop` **8, new** (`COURT_WATCHERS_DESKTOP`; the art plan's bar ≥ 8) and `art.courtWatchersPhone` **4, new**
+  (`COURT_WATCHERS_PHONE`; the bar ≥ 3, the Venice answer 4–6). A phone takes the first four spots (a pair by the key, the far corner,
+  the far sideline's middle).
+- **The bodies:** the crowd's own five spectators baked into the vertex-animation crowd (`crowdBake`), one thin-instanced block (one
+  draw, one active mesh) per watcher, **real 3D on a phone too** (the owner's Venice answer, 2026-11-18: "not cut-outs"); the bake loads
+  only as many bodies as there are watchers (a phone: four). Each watcher is out of the shadow map, the ink, the glow and the mirror
+  (crowdStands' quarantine), never pickable, never a collider. On a phone in 1v1 / 3v3 the bodies' one base-colour map uploads at 512²
+  (`phoneTextureCap` PHONE_FAR_PROP_FILES; it was 1024², which read 173 of the 3v3 row's 174 MB).
+- **The plays:** the same eight reactions as the stands (`art.crowdReactions`): the Game-Breaker meter's reports, named (a dunk, a block, a
+  make) and the mic's calls through crowdLife's registry ('game.make', 'game.dunk', 'game.block', 'game.win' …); the end of the game
+  brings them up applauding. Limit (art phase 6, unchanged): the bodies' arms are not skinned to clap, so a reaction is the body's
+  posture, bob and legs.
+- **The lens guard** (new numbers): a watcher whose body (0.45 m × 2.0 m) is between the active camera and what it looks at, or with the
+  camera inside 2.2 m of it, is put away until the view is clear again (0.4 m of hysteresis) — for the replays' low and side angles, the
+  player shot and the follow camera a player can switch to. Measured in the test: the high view (1v1, and 3v3's team view) from every eye
+  it can truck or pull to never has a 2 m body off the lines between it and any point of the court (it looks down ≥ 27°), and the
+  broadcast intro (crane, player shot, the clean kickoff cut) passes no watcher from any spawn; a control places one on the court and one
+  between the player shot and the player and both are seen.
+- `art.courtWatchersPhoneBodies` **2, new** (`COURT_WATCHERS_PHONE_BODIES`, perf number): on a phone the four watchers wear two of the
+  bodies, alternating spot by spot, and each body's watchers are one block — two draws, two active meshes. The first measure, a block each
+  (four draws), put 3v3's sideways worst frame at **208 of 208**; two blocks hold it at 206. 4 = a body each on a phone too.
+
+**The phone rows** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, SEED 7, RASTER 4, 6 game s, THROTTLE 4,
+`?perf=off`; `scripts/probes/phase1-close/run.sh` on :3965; worst frame of **3 runs a side**, before = `?feel={"art.courtWatchers":0}`):
+
+| Row (budget draws / meshes / MB / particles) | upright: before → after | sideways: before → after | bodies |
+|---|---|---|---|
+| `onevone` (202 / 83 / 256 / 12) | 94 / 46 / 130 / 0 → 95 / 47 / 132 / 0 | 105 / 57 / 130 / 0 → 107 / 59 / 132 / 0 | 4 → 4 |
+| `threevthree` (208 / 98 / 174 / 12) | 184 / 76 / 166 / 0 → 186 / 77 / 168 / 0 | 204 / 84 / 166 / 0 → **206** / 86 / 168 / 0 | 8 → 8 |
+
+Every number inside its row both ways. The watchers cost +2 draws, +1–2 active meshes and +2 MB (the 512² map and two vertex-animation
+textures). **3v3 sideways keeps 2 draws of headroom** (phase1-close once read 206 there without the watchers, so a bad run could read 208:
+still inside). The people counter (`skinnedBodies`) does not count a baked crowd (2026-12-03), so bodies do not move. Run-to-run spread
+on the 1v1 is ±10 draws (before 84 / 84 / 94 upright). Found on the way, not changed: the GPU holds the vertex-animation textures as
+float32 (4× what every counter prices: ~0.7 MB real for two bodies), and the crowd's first body loads its four maps before three are
+dropped (on a phone, at 512², a moment of +4 MB while the watchers build, ~20 frames into play) — the sweep's single texture read sees
+neither.
+`scripts/hoops-phone-budget-tests.ts` now models the watchers in the 1v1 and 3v3 ledgers (draws, meshes and maps from code).
+
+**3v3 (and 1v1) gameplay untouched.** No mode file changed; the module imports no rule, mode, hoops or AI code and writes nothing but its
+own blocks' visibility (`courtWatchers.test.ts` "presentation only", source-level); the crowd it builds is never pickable, never a
+collider, never a shadow caster. The test suites of both modes pass unchanged.
+
+**Pictures** (`scripts/probes/watchers/watcher-shots.mjs` on the hoops-gap dev rig, Venice, desktop 1280×720, phone 390×844 DPR 3; left =
+before; different moments of play, so the players differ; lane scratch `watchers/evidence/`): `<onevone|threevthree>-<desktop|phone>-game-sbs.jpg`
+(the game's own camera), `-side-sbs.jpg` (across the court from the near sideline), `-strip-dunk.jpg` (a staged dunk reaction, the game
+clock stepped 0.4 s a frame, frame 1 before the call).
+
+## budgets, 2026-12-05 (owner card 02:39 UTC, closing Phase 1 "Basketball smooth on phones": p1-3pt-splash and p1-tighten; no game code changed)
+
+Group "Hoops · phone budget". Only `lib/babylon/config/mobileBudget.json` changed: the four hoops rows' measured values and five
+budgets. Nothing on screen changes. No feel number, knob, dependency or deploy file.
+
+**The four rows, 3 runs upright and 3 sideways** (`scripts/probes/phase1-close/run.sh sweep` on the release at `7fae03b0`, as shipped,
+SEED 7, RASTER 4, 6 game s, `?perf=off`; one gate hold a profile; the worst frame of each run, upright | sideways):
+
+| Row | Draws | Active meshes | Bodies | Texture MB | Particles |
+|---|---|---|---|---|---|
+| onevone | 94 / 94 / 84 \| 105 / 105 / 95 | 46 / 46 / 44 \| 57 / 57 / 51 | 4 | 130 | 0 |
+| threevthree | 184 / 183 / 184 \| 204 / 204 / 184 | 71 / 76 / 71 \| 84 / 84 / 71 | 8 | 166 | 0 |
+| dunk | 80 / 80 / 82 \| 129 ×3 | 57 ×3 \| 76 ×3 | 7 | 201 | 4 ×6 |
+| threepoint | 147 ×3 \| 235 / 238 / 235 | 69 ×3 \| 97 / 99 / 97 | 8 | 160 | 0 / 18 / 0 \| 0 / 18 / 0 |
+
+The rig is seeded and on the game clock, so most readings repeat; 3v3 sideways read 204 / 84 in two runs and 184 / 71 in one (where the
+worst frame falls), and the 3-Point's 18 is a make's net splash when a make lands inside the 6 s window (2 of 6 runs).
+
+**Old limit → measured worst → new limit** (new = ceil(measured × 1.2) where that is below the old limit; otherwise unchanged):
+
+| Row | Draws | Active meshes | Texture MB | Particles |
+|---|---|---|---|---|
+| onevone | 202 → 105 → **126** | 83 → 57 → **69** | 256 → 130 → **156** | 12 → 0 → 12 (kept: a make's splash is 18, finding) |
+| threevthree | 208 → 204 → 208 | 98 → 84 → 98 | 174 → 166 → 174 | 12 → 0 → 12 (kept: as 1v1) |
+| dunk | 173 → 129 → **155** | 81 → 76 → 81 | 220 → 201 → 220 | 12 → 4 → 12 (kept: the phone ceiling is 8) |
+| threepoint | 264 → 238 → 264 | 103 → 99 → 103 | 173 → 160 → 173 | **0 → 93 → 118** (the owner's raise) |
+
+Bodies are unchanged (re-derived from people counts on 2026-12-04: 5 / 10 / 9 / 10 against 4 / 8 / 7 / 8).
+
+- **1v1 and 3v3 with the sideline watchers.** Lane watchers is adding watchers to both courts. The brief's allowance was +15 draws / +10
+  meshes over today's worst; 1v1's +20 % (126 / 69) is above that (120 / 67), so the +20 % stands. Lane watchers' own early 3v3 run read
+  208 draws / 88 meshes / 173 MB sideways against this lane's 204 / 84 / 166 (+4 / +4 / +7 MB): inside 3v3's unchanged 208 / 98 / 174, at
+  the draws limit. **The coordinator re-checks 1v1 and 3v3 after watchers lands.**
+- **3-Point's particles: what a phone shows.** `scripts/probes/phase1-close/particles.mts` JOB=census, the same page and profile sideways,
+  20–24 game s, THROTTLE 1 (live particles run on the game clock; the throttle only slows the box), three seeds:
+
+  | Seed | Game s | Worst frame | What was live |
+  |---|---|---|---|
+  | 7 | 20 | 41 at 17.7 s | the hot hand's ball trail 23 + the net splash 18 |
+  | 11 | 24 | **93** at 17.6 s | the trail 23 + the splash 18 + the mode's sparks 20 + the rim's money sparks 32 (a money ball) |
+  | 13 | 24 | 41 at 10.2 s | the trail 23 + the splash 18 |
+
+  An ordinary make is 18; a make on a hot hand 41; a money-ball make 93. The rim flame of a hand on fire is 5 at its first level (seen) and
+  at most 25 at the second on a phone (`hoopsLook.flameRate`: 35 a second × the 0.7 s longest life; not seen in these runs). The row's
+  measured particles is written as 93 and its budget **118** = 93 + 25, so the whole shipped look is covered. `assumption:` a money make
+  and a hand on fire at the same moment is the worst case. 118 is 8 % of the 1,500 phone ceiling.
+- **The Dunk's particles (13–14 in art-courts' report): gone.** 4 in all six runs, the ball trail alone. art-courts measured on its own
+  base (`2b4bf756`), which did not have phase1-close's warm-burst clear (`perf.dunkWarmClear`, merged after it); on today's release the
+  shader-warm bursts are cleared. Nothing to find, nothing raised.
+- **1v1 and 3v3 particles: a finding.** Both rows read 0 because no make lands inside the 6 s window, but both modes burst the net
+  (18) on a make and have no phone ceiling, so a longer run would read 18 or more against the rows' 12: the same stale limit 3-Point had.
+  Not lowered to 0 (that would fail on every make) and not raised (the owner's call).
+
+## env-sanctuary, 2026-12-05 (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first", "Build now + owner's art agent"; group "Art · Sanctuary")
+
+Five NEW knobs, all shipped **1**; each 0 is the garden exactly as before, and with all five at 0 nothing of the pass is built
+(`lib/sanctuary/art/gardenArt.ts` returns null). Look and sound only: no creature, walk path, collider, trigger, camera or tuned feel
+number changes (`lib/sanctuary/art/plan.test.ts` holds the garden's walk rules to the base's hash, `65de80cb`).
+
+- `art.sanctuaryLight` **1, new** (`lib/sanctuary/art/knobs.ts` `SANCTUARY_ART_LIGHT`): the sun moves to 50° up, 35° right of north
+  (ahead-right from the gate), warm `#fff0d6` at **2.35** (was the daylight mood's white at 2.6, 30° off the vertical); the hemisphere
+  `#dcebf7` / `#6d7a4a` at **0.95** (was `#cfe8ff` / `#5a5a52` at 0.85); the haze in the sky's horizon colour `#aabbd2`, half gone at
+  **140 m** (was the daylight haze, half at ~296 m); a CC0 sky dome (Poly Haven "Kloofendal 48d Partly Cloudy", its sun turned to where
+  the light comes from) in place of the "park" backdrop's beach-and-pier photograph (hidden while on); soft warm beams leaning from the
+  sun through the three fruit trees north of the plaza (desktop and TV only, 3; one draw, additive, alpha 0.08–0.14 breathing; none on a
+  phone: fill rate). New look
+  numbers, all in `GARDEN_LIGHT`.
+- `art.sanctuaryGround` **1, new**: CC0 PBR lawn (KTX2, 1024²) over a new land mesh that is flat at 0 wherever the garden is and rolls up
+  into hills past the fence (the old 80 m ground plane is hidden while on), with a slow two-green variation in the shader so the tile
+  never shows; worn paths (one soft-edged strip) from the gate to the deck and from the plaza to the pond, court, sand and climb; cobbles
+  on the plaza; mossy stone on the plaza's and pond's rims and the climb ledges; planks on the shelter's posts and roof (the roof keeps
+  its placeholder red) and a 3 cm deck under it; clear PBR water with a moving surface over a dark bed. Desktop and TV: PBR with the
+  normal maps and the lawn's variation. **A phone: the same colour maps on StandardMaterial, no normal maps, no lawn noise** (the first
+  phone measure read the PBR ground's fill cost on every pixel below the horizon; see the table below).
+- `art.sanctuaryDressing` **1, new**: grass tufts (desktop 900 / phone 200) and flower beds (220 / 70 spots, three heads each, six colours)
+  on open walkable grass only; reeds (64 / 28), stones and a spring in the pond (not walkable); lanterns under the shelter's east and west eaves at
+  2.55 m; boulders (36 / 16) and a ring of kit trees (150 / 70) on the hills; the old tree past the north fence (the placeholder for the
+  art agent's landmark). The kit's mint-teal trees in the garden take natural greens. The four flat flower-blob meshes are hidden while on.
+- `art.sanctuaryLife` **1, new**: one breeze in the vertex shader through the tufts, flowers, reeds, the kit trees and the old tree's
+  crown; butterflies (12 / 6) over the flower beds; glints rising from the crystals and motes over the plaza and pond (42 / 18); rings on
+  the pond and at the spring's foot (6); the spring running; lanterns stirring; birds wheeling far off (5 / 3). Each kind is one draw;
+  none of it is a particle system.
+- `art.sanctuarySound` **1, new**: the garden asks `SoundKit` for its existing "wind" bed at load, so the harness no longer starts the
+  stadium murmur it gives every daylight mode. Birdsong needs CC0 recordings and a garden bed: next (PLAN-ART-10PHASE "The Sanctuary").
+
+Assets: 13 KTX2 maps in `public/textures/sanctuary/` (10.6 MB on disk; `CREDITS.md` there; built by `scripts/art/sanctuary-textures.mts`,
+`--check` verifies them). No new dependency (the declared `ktx2-encoder` was used from a scratch copy: this machine's shared
+`node_modules` lacks it; `KTX2_ENCODER=` points the script at a copy).
+
+### Measured, before → after (phone tier, the garden's own rig; base `ff02ad0f` vs the lane)
+
+`scripts/probes/env-sanctuary/garden-art.mts JOB=budget`: the real garden through `runMode` (esbuild static bundle), 390 × 844
+upright and 844 × 390 sideways, DPR 3, touch, the mobile tier, SwiftShader, CPU × 4 through the load; per run the worst frame over a
+20 s walk (plaza, north, pond, court legs); "before" = every `art.sanctuary*` knob at 0 in the same browser, runs interleaved; worst of
+3 runs a side. **There is no `sanctuary` row in `lib/babylon/config/mobileBudget.json`** (none was added: the brief forbids editing
+the limits); the bars are the Adventure's phone budget the garden has always been measured against (450 draws, 300 active meshes,
+`docs/ADVENTURE-PLAN.md`) and the table's ceiling (600 / 400 / 16 bodies / 256 MB / 1,500 particles).
+
+| Profile | Draws (worst) | Active meshes | Texture MB (RGBA8 basis; at the GPU's rate) | Particles | Skinned bodies | Frame p95 (3 runs) | Time to move |
+|---|---|---|---|---|---|---|---|
+| upright, before | 284 | 92 | 43.1 (43.1) | 0 | 1 | 1.53–1.75 s | 31.4–32.3 s |
+| upright, after | **308** | **107** | **80.8 (48.9)** | 0 | 1 | 1.95–2.07 s | 36.4–40.9 s |
+| sideways, before | 333 | 145 | 43.1 (43.1) | 0 | 1 | 1.65–2.00 s | 34.8–35.9 s |
+| sideways, after | **363** | **164** | **80.8 (48.9)** | 0 | 1 | 2.15–2.65 s | 39.2–43.7 s |
+
+Every number stays inside the 450 / 300 bar and the table's ceiling. The texture rise is the 13 KTX2 maps counted as if uncompressed
+(the rows' basis); at their real GPU rate the garden's maps rose 5.8 MB. The draws vary a lot run to run even before (241–336 sideways:
+which creatures are in view). SwiftShader frame times are the rig's, not a phone's; the comparison is the point. **Finding, acted on:**
+the first phone round drew the ground with PBR and read the frame p50 at 0.75–1.3 s against 0.06–0.08 s before (upright); phones
+now draw the garden's surfaces on StandardMaterial with no lawn noise and no light shafts, and the gap is ~+20 % on p95 (above).
+**Open for the owner's eye:** on StandardMaterial the phone's lawn reads drier (olive) than the desktop's PBR green, even with its own
+tint (`phoneTint` `#9fdc6e`); the next step is a pre-tinted 512² phone lawn map. **Open for the owner's phone:** time to move rises ~5–8 s on the rig (the maps and the far trees' kit load); a real device decodes
+KTX2 natively and should pay less. Not measured on a device.
+
+Desktop (1280 × 720, one load each): texture 119.8 → 189.5 MB on the RGBA8 basis (133.7 at the GPU rate), against the desktop
+monitor's 512 MB.
+
+Same-frame proof (`JOB=shots`, the frozen frame rendered ON, OFF, ON through `window.__FEL_ART_SANCTUARY__.set`): OFF → ON changes
+97–99 % of the pixels; ON → ON again differs by a mean of 0.01–0.16 of 255 on 0.04–0.6 % of the pixels (the lantern and wing buffers
+re-uploaded), so the switch restores the garden before. Pictures (left = before, right = after), desktop and phone at four spots:
+the scratchpad's `env-sanctuary/evidence/`.
+
+Tests: `lib/sanctuary/art/plan.test.ts` (7: the walk rules' hash, ground cover only on open walkable grass, nothing tall where a body
+walks, the land flat under the garden, the paths' routes, fixed placement, phones fewer), one in `knobs.test.ts`.
+## flick-slices, 2026-12-05 (owner card, 21:00 UTC: "Flick moves: the 95% target can't be reached by reading flicks better" → "Accept ~94% (equalise the slices for +0.5)"; group "Hoops · touch")
+
+The 95 % flick-intent target is retired and ~94 % accepted (docs/OWNER-DECISIONS.md, same date). What was built: a TOUCH dribble flick
+(1v1 and 3v3) is read with eight equal 45° slices, the nearest of the eight ways. One NEW knob, shipped ON, pinned in
+`lib/feel-panel/knobs.test.ts`:
+
+| Knob | Shipped | What it does (0 = before) |
+|---|---|---|
+| `touch.flickEqualSlices` | **1** | A touch flick's eight ways are cut at sin 22.5° (`StickHandle.DIAG_MIN_EQUAL` 0.3827): every way 45°. 0 = the stick's old cut (`DIAG_MIN` 0.42): 49.7° for left / right / up / down, 40.3° for the diagonals. **A controller and the keyboard keep the old cut whatever this says** |
+
+How: `DIAG_MIN` (0.42) is **unchanged**, so a pad's and the keys' flicks are exactly what they were. The modes tell the dribble stick's
+reader which device sent each sample (`PressLatency.pressDevice`, the same read `hoops.retreatScreenRead` uses); a touch sample sets the
+reader's threshold to `StickHandle.flickDiagMin(true)`, and the flick carries that threshold to the move map (`stickMoveFor`). A pad's
+flick carries nothing new (the same object as before, field for field). No timing, ring or window changed: the flick ring 0.72, the
+0.16 s window, the zone's 40 px are as they were. **No tuned number moved**; the only new number is the slice edge for touch,
+24.8° → 22.5° off an axis (from → to, flagged).
+
+**Measured: flicks meant** (`scripts/probes/console-1v1/touch-flick.mts`, the audit's model and the shipped floating zone: the thumb
+lands with a 2 mm Gaussian error, flicks 7.4 mm in 80 ms at 60 Hz, aimed with a ±12° Gaussian error, the eight ways equally likely;
+**50 000 flicks a way, seed 7, the same thumbs before and after**; before = `SLICES=old`, which matched the `ff02ad0f` tree's own probe
+to the decimal on every cell of a 2 000-a-way run):
+
+| | Before (old slices) | After (equal slices) | Ceiling for any eight-way reader |
+|---|---|---|---|
+| **Flicks meant, 2 mm landing, 7.4 mm flick, ±12°** | **93.40 %** | **93.91 %** (+0.51) | 93.92 % |
+| the nine landing × flick cells (1–3 mm × 5–10 mm) | 93.4–93.5 % | 93.9–94.0 % | |
+| ±10° aim / ±8° aim | 97.2 % / 99.3 % | 97.6 % / 99.5 % | |
+| no move at all; a move thrown by a resting thumb | 0 % / 0 % | 0 % / 0 % | |
+
+**Per move** (the same run; the move each way throws with the ball in the right hand, standing, guarded: `stickMoveFor`; the left hand
+mirrors it). "Hit" is the share of that way's flicks that threw it; the next two columns are where the misses went:
+
+| Flick | Move | Hit before | Hit after | Change | Misses went to (before → after) |
+|---|---|---|---|---|---|
+| right (toward) | hesi | 96.12 % | 93.92 % | **−2.20** | size-up 2.05 → 3.14, step-back toward 1.83 → 2.94 |
+| left (away) | between the legs | 96.07 % | 93.86 % | **−2.21** | crossover 1.96 → 3.11, behind the back 1.98 → 3.03 |
+| up | in and out | 96.19 % | 93.96 % | **−2.23** | crossover 1.91 → 3.01, size-up 1.90 → 3.03 |
+| down | step-back (away) | 96.17 % | 94.00 % | **−2.17** | behind the back 1.95 → 3.01, step-back toward 1.88 → 3.00 |
+| up-left (up-away) | crossover | 90.55 % | 93.87 % | +3.32 | in and out 4.89 → 3.14, between the legs 4.56 → 2.99 |
+| down-left (down-away) | behind the back (set with room: the BTB slide) | 90.67 % | 93.92 % | +3.25 | between the legs 4.70 → 3.07, step-back 4.62 → 3.01 |
+| up-right (up-toward) | size-up | 90.73 % | 93.96 % | +3.23 | in and out 4.69 → 3.07, hesi 4.58 → 2.98 |
+| down-right (down-toward) | step-back toward the ball | 90.66 % | 93.77 % | +3.11 | hesi 4.71 → 3.12, step-back 4.63 → 3.12 |
+
+**Flagged: four moves' own hit-rate drops, by about 2.2 points each** — the hesi, the between-the-legs, the in-and-out and the step-back
+(the four straight flicks) go from ~96.1 % to ~93.9 %; the four diagonal moves (the crossover, the behind-the-back, the size-up, the
+step-back toward) go from ~90.7 % to ~93.9 %. That is what equal slices mean: the straight flicks had the wider slices (49.7°) and gave
+2.3° each side to the diagonals. After it every move lands within 0.25 points of the others; before, the crossover was the worst read
+(90.6 %: about one in ten went to the in-and-out or the between-the-legs). No flick lands further than one way
+over, before or after. `touch.flickEqualSlices` 0 gives the old cut back on the panel.
+
+**On the real 1v1** (`scripts/probes/flick-slices/flick-devices.mjs` in the hoops-gap rig: the dev bundle, the deterministic 1/60 s clock,
+seed 7, upright 195 × 422, the rival parked (`QS=dummy=1`). Each flick resets the possession at the check, then throws ONE right-stick
+flick through one device's own path — **touch** from inside a pointer event (as the dribble zone sends it), the **pad** as a
+standard-mapping gamepad's right stick the bus polls, the **keys** as real key events (`;` and `.`) — and reads the mode's own
+`[1V1-STICK] flick <way> → <move>` line. Before = the `ff02ad0f` tree; knob 0 = this lane with `touch.flickEqualSlices` 0.
+Angles in stick space, 0° = right, 90° = down; 23.5° off an axis is inside the band that changes):
+
+| Device | Flick | Before | After (shipped) | After, knob 0 |
+|---|---|---|---|---|
+| touch | 0° | hesi | hesi | hesi |
+| touch | **23.5°** (right, a little down) | hesi | **step-back toward** (down-right) | hesi |
+| touch | **−23.5°** (right, a little up) | hesi | **size-up** (up-right) | hesi |
+| touch | **113.5°** (down, a little left) | step-back | **behind the back** (the BTB slide: set, with room) | step-back |
+| touch | 25.5° / 45° | step-back toward | step-back toward | step-back toward |
+| **pad** | 0°, 23.5°, −23.5°, 113.5°, 25.5°, 45° | hesi, hesi, hesi, step-back, step-back toward ×2 | **the same, every row** | the same |
+| **keys** | `;` (right), `.` (down-right) | hesi, step-back toward | **the same** | the same |
+
+**Input latency unchanged:** on every row of every build the mode's move line lands in the same frame relative to the flick (the move
+is taken on the next game frame: frame +0 or +1 by the rig's counter, the same number before and after on each row; the +1 rows are
+the first flick of each run, in every build). The touch flick still fires on the sample that crosses the ring (the reader's timing, the
+0.72 ring and the 0.16 s window are untouched).
+
+**Nothing else changed:** `dir8Of` with no third argument is `dir8Of` with `DIAG_MIN` at every 0.1° (`StickHandle.flickSlices.test.ts`);
+a pad's reader emits exactly the gesture object it did before (no new field); a gesture without the new field reads `DIAG_MIN`'s slices
+in `stickMoveFor`, so every hand-built test flick, the body (`src: 'body'`), Controller Link and the keys read as before. Only the 1v1
+and 3v3 dribble stick sets the threshold; no other mode reads this reader. **No existing test was changed or relaxed**: the tests that pin
+the old cut (`StickHandle.test.ts`'s `dir8Of(1, 0.2)` row, `hoopsBraceCue.test.ts`'s sixteen-way sweep) call `dir8Of` without the new
+argument, which is still the old cut. New: `lib/babylon/core/StickHandle.flickSlices.test.ts` (14 tests) and one knob pin in
+`lib/feel-panel/knobs.test.ts`. 3v3 has the same one line as 1v1; it was measured headless (the shared reader), not in the rig.
+
+Re-run: `N=50000 KINDS=zone FLICKS=30,45,60 CONF=1 ANGS=8,10,12 SLICES=old|equal npx tsx scripts/probes/console-1v1/touch-flick.mts`;
+`gate-run.sh 890 scripts/probes/hoops-gap/run-set.sh <site> <out> "onevone ext EXT=$PWD/scripts/probes/flick-slices/flick-devices.mjs
+TAG=x QS=dummy=1 VIEW=195x422 FS_DEVICES=touch,pad,key"` (FS_FULL=1: every centre and ±22 / ±23.5 / ±25.5° round every axis; the rig
+draws about two frames a second, so the default is the six angles that tell).
+
+## anim-polish, 2026-12-08 (owner 2026-12-07, the hoops players' top fix "Animation polish": "Feet stay planted (no sliding), head and eyes follow the ball, hands lock onto the ball, smoother blends between moves, jersey and hair bounce"; group "Anim · polish")
+
+One new layer, `lib/babylon/anim/animPolish.ts`, mounted last on every hoops body (1v1 both bodies, 3v3 all six, the Dunk's dunker,
+3-Point's shooter; the kit hero and the Forge rivals: the shared 22-bone rig, GATE 0 in `animPolish.rig.test.ts`). **Drawn only**: it writes
+just before the camera draws and, right after the draw, puts back every rotation it wrote AND every cached world matrix under them, so
+nothing the game reads between frames (a hand at a release, a foot, the ball) is touched. It never moves the ball and never touches an
+arm the ball hangs from. Every knob at 0 = the drawn pose as before, to the bit (measured: base vs knobs 0, bones included).
+
+| Knob | Default | 0 = | What it does |
+|---|---|---|---|
+| `anim.polishFootLock` | **1** | the feet as before | A foot two frames on the floor (within 3 cm of its standing height, not rising, not swinging forward) is locked where it touched down (two-bone leg IK, the knee in its own plane, the foot's turn kept) until the clip lifts it, carries it `anim.polishLockDriftM` 0.16 m away or out of the leg's reach; then it catches up IN THE AIR over `anim.polishCatchSec` 0.12 s (it leaves the floor first, lifted up to 7 cm, then comes down where the clip has it). A still body's feet stay footGlide's. |
+| `anim.polishLook` | **1** | as before | A defender's head turns the rest of the way to the chest of the man he guards (1v1: the man; 3v3: the defender nearest the ball carrier), every head to the ball once it is loose or in flight; capped at `anim.polishLookYawDeg` 75° off the chest and 40° up / down, critically damped over `anim.polishLookSec` 0.1 s; the eyes (art-p1's eye meshes) are handed the same point. The man with the ball keeps the posture layer's own read (HoopsLook: the defender, the rim). |
+| `anim.polishHandBall` | **1** | as before | The dribble hand's palm meets the ball at the top of the bounce; while one hand holds it the free hand goes onto its side (gather, set, layup, a catch); a 3v3 pass's receiver reaches for it. Within `anim.polishHandReachM` 0.2 m of the palm, eased in 0.06 s / out 0.1 s, the wrist's pull moving at most 3 cm a frame. |
+| `anim.polishBlend` | **1** | as before | An upper-body bone (spine, neck, head, arms) that jumps in one frame (≥ 600 °/s and ≥ 3.5× its own pace over the last 6 frames: the rig's pop test) turns there at `anim.polishBlendDegS` 720 °/s instead; a bone moving fast at its own pace is left alone. The legs are the foot layers'. |
+| `anim.polishPhone` | 3 | nothing on a phone | What a phone runs: 1 the feet, 2 + the hands, 3 + the head and the snap easing. The eye meshes never get the look's point on a phone. |
+
+Every number above is new (flagged). No tuned number changed: no speed, timer, window, clip rate, hitbox or contact.
+
+### Measured on the 1v1 rig (hoops-gap `drive.mjs`, `ext` scenario `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO)
+
+The same scripted inputs on the same frames, every polish knob at 0 ("before") and the shipped defaults ("after"), the shipped build on
+release `cb116b2b`, read by `scripts/probes/anim-polish/analyze.mjs`. STANCE SLIDE = the lower foot within 3 cm of the floor (footGlide's
+own stance read), its travel, cm/s; PALM GAP = the palm (wrist + 8 cm along the forearm) to the ball's surface at the top of each dribble,
+cm (negative = into the ball); HEAD = the head's forward (as drawn) off the direction to the guarded man's chest, deg, p50; POPS = the
+rig's pop test (severe ≥ 3000 °/s in brackets). (This pair started a hair apart, the hero's ball 0.4 mm on frame 1: the rig's start-state
+noise below; each segment resets the bodies, so the segments line up.)
+
+| Segment | Hero stance slide | Rival stance slide | Dribble-top palm gap | Hero head off his man | Rival head off his man | Pops hero |
+|---|---|---|---|---|---|---|
+| jog | 48.0 → **29.9** | 77.8 → 53.6 | 3.0 → **0.1** | — | 15.9 → **6.9** | 4 → 3 |
+| stop from a jog | 7.7 → 7.7 | 70.6 → 57.3 | 4.2 → **−0.1** | — | 15.7 → 8.1 | 2 → 2 |
+| sprint | 159.7 → 142.5 | 96.8 → 65.2 | 2.6 → **0.2** | — | 14.3 → 9.6 | 15 → 12 |
+| stop from a sprint | 19.0 → 15.9 | 33.7 → 20.4 | 4.2 → 0.2 | — | 13.2 → 7.1 | 1 → 0 |
+| cut | 59.3 → **35.0** | 74.5 → **41.8** | 3.4 → 0.4 | — | 25.7 → 11.8 | 13 → 11 |
+| crossover from a jog | 89.7 → 62.0 | 69.4 → **29.4** | 4.7 → **0.0** | — | 48.6 → **15.9** | 12 → 15 |
+| crossover standing | 26.5 → 24.1 | 63.0 → 52.3 | 1.8 → 0.6 | — | 46.9 → 17.7 | 0 → 2 |
+| jumper | 17.8 → 17.8 | 44.0 → 31.9 | — | — | 25.7 → 7.5 | 2 → 2 |
+| layup / dunk drive | 51.8 → 51.8 | 13.0 → 11.8 | 4.5 → 0.7 | 17.1 → 13.1 | 60.5 → **17.1** | 22 (5) → 10 (2) |
+| defence, standing | 26.1 → 26.1 | 51.7 → **23.6** | — | 34.2 → **15.4** | — | 0 → 0 |
+| defence, slide | 62.8 → 41.5 | 61.0 → 35.2 | — | 6.7 → 3.2 | — | 9 → 5 |
+| defence, backpedal | 42.2 → **10.8** | 43.6 → 17.6 | — | 10.8 → 4.7 | — | 1 → 2 |
+| **whole run** | | | | | | **101 (5) → 76 (3)**; rival 70 (4) → 69 (2) |
+
+- A same-start pair on the lane's previous build (the snap easing on EVERY bone, legs included) read pops 87 (1) → 40 (0) hero and
+  69 (5) → 38 (0) rival, but its cut went the wrong way (stance slide 66 → 102): easing the legs eased the fast leg turns footGlide makes
+  when it lifts a skimming foot, and drew the skim up to 1.6 cm lower. **The shipped build keeps the easing off the legs**: the cut is
+  59 → 35 above, and the leg pops stay the foot layers' own. The foot bench (`scripts/probes/anim-polish/foot-bench.mts`, 4.5 m/s, a 70°
+  cut, the feet alone): stance slide run 25 → 4, cut 21.7 → 10, stop 22.8 → 11 cm/s, no new leg pops, max leg speed unchanged.
+- **The sprint is not fixed — a finding.** At a full sprint the dribble-run clip's stride is slower than the body's pace: both feet spend
+  most of a stride low and gliding (footGlide lifts them about 6 cm so they skim rather than scrape), so there is no stance long enough to
+  plant. A planted sprint needs a faster stride (the clip's rate), and the dribble is stride-locked to it: that moves the ball. Not done
+  under this lane's "only bone poses may change"; recommended next, with the owner's OK.
+- **Hands at a held ball**: the free hand goes onto the ball whenever the clip brings it within 20 cm (the gather, the set). Through the
+  layup's two-hand frames the clip's guide hand stays about 24 cm off the ball (measured), outside the reach, so nothing changes there: a
+  finding for a wider `anim.polishHandReachM` (the owner's feel call) or the clip's guide hand.
+- **Pops**: the shipped build 101 (5) → 76 (3) hero, 70 (4) → 69 (2) rival; most of the drop is the snap easing's, on the arms. An earlier build of the lane, before the hand's pull was rate-limited and shaped
+  (`HandIK.shapeReach`), drew new severe arm pops where the dribble hand let go of a fast protect bounce: that is why the pull moves at
+  most 3 cm a frame now.
+- **Cost**: the layer's wall time on the rig (SwiftShader, the shared box, both bodies): 0.32 ms a frame mean, 0.4 p95 (one ~25 ms frame,
+  the first: the bind-frame build, once). A phone is ~3–4× slower: about 1 ms a frame for 1v1's two bodies. No draw call, mesh,
+  texture or particle is added: every `mobileBudget.json` hoops row is untouched (the budget counts those, not CPU). `anim.polishPhone` 1
+  or 2 is there if a phone's 3v3 needs it.
+
+### Parity: only the drawn bones change
+
+`scripts/probes/anim-polish/parity.mjs` compares two runs frame for frame: every body's root (x y z, facing) and the ball; the game's
+random draws inside each frame; the game log (the announcer's and the crowd voices' word picks left out: they come from wall-timed audio
+decodes); the hero's tree state and held clip; every playing clip and its weight; the possessions.
+
+- **Base (release, no layer) vs knobs 0**: seeds 7, 11, 17 — identical on every frame, **the drawn bones too**.
+- **Knobs 0 / base vs knobs on**: seeds 7, 11, 13, 17, 23 and the polish scenario (2,375 frames) — roots, ball, random draws, log, states,
+  clips and possessions identical on every frame; only the drawn bones differ. Seed 7 re-run on the shipped build against release
+  `cb116b2b`: identical. Seed 13's draws made OUTSIDE a frame (an audio decode)
+  landed a frame apart and totalled the same.
+- **A rig finding**: the rig is not fully deterministic today. The same build, seed and config starts in one of a few poses at the go
+  (the hero's ball 0.81969 / 0.81684 / 0.81286 m up on frame 1 for seed 7), and runs that start apart play different games.
+  `parity.mjs` refuses such a pair (NOT COMPARABLE). Seed 17's first base and polish runs started apart twice; a third pair on the shipped build started together: base = knobs 0
+  (bones too) and knobs 0 vs on identical in every game read, 1,184 frames.
+- Found and fixed on the way (both would have changed the game): the layer forced the root's world matrix after the physics had moved it,
+  which drew the held ball 2.9 mm off and diverged the game at frame 666; and a hand still easing out of a reach kept pulling the hand
+  that had just caught the ball (5 cm for a frame). The layer now never forces a world matrix it does not write and puts back every cache
+  it touched, and lets go of an arm the instant the ball hangs from it (`animPolish.rig.test.ts` pins both).
+- Input latency: the layer reads no input and runs inside the draw; the 1-frame response is the game's and is unchanged.
+
+### Not done here
+- **Jersey and hair bounce**: the shared 22-bone rig has no hair or cloth bones, and the kit's jersey and hair are skinned to the spine and
+  the head, so a spring has nothing to move short of a vertex shader on players-cc0's garments (their files). Left for after players-cc0
+  lands; a hair / jersey bone or two in their new GLBs would let this layer spring them.
+- 3v3, Dunk and 3-Point mount the layer (one line each) but were not re-measured on a rig in this pass (the unit and rig tests cover the
+  mechanism; 1v1 is the parity proof the brief asked for).
+
+## env-world1, 2026-12-05/07 (owner 2026-12-05: "The models and the environments still need big updates", worlds first: Story World 1; group "Art · Stonerise")
+
+World 1 is **Stonerise** (the owner's name): Chapter 1's traversal world, five stone decks over voids from the first gate (z −600) to the
+arena (z −110). Two NEW knobs, appended; each 0 = World 1 exactly as before (nothing built, nothing mounted). Values: 0 off, 1 desktop and
+TV, 2 phones too. Code: `lib/babylon/adventure/world/art/stonerise.ts` (view) and `stonerisePlan.ts` (pure places and numbers, tested);
+wiring in `AdventureMode.ts` (mount after the dressing, one update a frame, the props hook, the dispose, the camera's extra boxes).
+
+- `art.world1` **2, new** (`stonerisePlan.ts` `ART_WORLD1`):
+  - **Light and air.** As the camera crosses into World 1 (full south of z −112, none north of z −58: `stoneriseWeight`), the hemisphere
+    goes to a sky `#d4e6ff` over a warm stone bounce `#a08a6a` at 0.95 (the daylight mood: `#cfe8ff` / `#5a5a52` / 0.85), the sun to a
+    warm `#fff1dc` at 2.35 (was white at 2.6), the air to an EXP2 haze `#c9d8ea` at 0.0042 (daylight 0.0028; phones × 0.75). The sun's
+    direction is not touched (the phone's cached shadow map stays baked). The hub keeps its own light, sky and haze (weight 0 there).
+  - **Sky.** A CC0 photograph (Poly Haven, "Kloofendal 48d Partly Cloudy, Pure Sky") on a dome of its own (2048×1024 desktop, 1024×512
+    phone, KTX2), our own haze-to-pale-blue gradient below the horizon (the islands float: there is no ground under them), level 1.18; the
+    harness's dome (the Venice beach photograph World 1 wore) is put away while ours covers it.
+  - **Cloud sea.** A drifting layer of painted cloud 34 m below the decks (desktop: a second at 58 m), fogged into the haze.
+  - **Surfaces** (CC0 Poly Haven sets, KTX2; desktop 2048² colour + 1024² normal + ORM, phones 512² colour only): "Aerial Grass Rock" on
+    the tops (7 m a tile, tint `#aab59c`, a 46 m value-noise variation through the detail map so the lanes do not repeat), "Cliff Side"
+    down the islands' sides and the run-wall, "Castle Wall Slates" on the cover and the arena walls, "Grassy Cobblestone" for the paving.
+  - **Dressing** (view only): a flagstone causeway 4.4 m wide down every lane and the field (soft edges), the arena's floor paved as an
+    old court with worn rust-red lines (a light map multiplying the paving: white paint did not read on pale stone) and a stone-slab rim
+    with an iron ring on each side wall (the wall is a solid piece), three tiers of stands outside each arena wall on a rock footing, an
+    arch over the start, broken columns along every edge (~15 m apart), 22 lantern posts (the glow in the iron's atlas: no extra draw),
+    banners on posts in the field and at the arena's mouth. Merged by material: stone 1 draw, iron + glow 1, paving + lines 1.
+  - **Phones pay no more draws than before** (measured below). World 1's nature-kit props (thin instances, one draw per model part) are folded into static meshes
+    by the kit's material name (13 parts → 6 draws); the dressing's coping caps and rail posts are folded into the art's stone and iron.
+- `art.world1Life` **2, new** (`ART_WORLD1_LIFE`): the trees, bushes and grass sway (a vertex shader on the kit's materials: a crown
+  ~18 cm, grass ~7 cm, scaled by the blend weight, so the hub's props stay still), the banners stir (±9°), 20 birds circle in four
+  flocks over the drops (one draw), the cloud sea drifts, and on desktop/TV warm light motes (Glints, 70 max) drift round the party.
+- **Tried and taken out:** floating rocks from the nature kit's rocks (pale low-poly shapes through the haze); they are item 7 of
+  `docs/ART-BRIEF-WORLD1.md`.
+- **Camera:** the story camera keeps out of the new stands, columns and arch through its existing clear-view rule (`venue.camClearView`),
+  as it keeps out of the blocks and trees. No tuned number moved.
+- **Paths and triggers:** unchanged. `stonerisePlan.test.ts` holds that World 1's spec (pieces, rails, walls, spawns, encounters, gates) is
+  byte-identical after the plan reads it, every column, pier, lantern and banner post stands on the deck and clear of every spawn, monster,
+  boss, rail, wall and block (the dressing's own `blockedBy` rule), the paving lies inside the decks, the rims hang off the side walls
+  clear of the boss's ring, and the hub gets nothing.
+
+**The same-frame A/B** (`scripts/probes/env-world1/w1-rig.mts` JOB=shots: the static story page, Chapter 1 resumed at b05-rail, the
+party warped to six spots and faced north (the court spot east), the game camera settled, the frame frozen; then rendered with the art
+on, off through its probe hook, on again): on vs on-again differ by 0.01–1.2 of 255 mean (0.0–2.0 % of pixels by more than 16: the
+partner's own effects still running); on vs off 59–76 mean. With the knob at 0 the art is never mounted.
+
+**The phone row `adventure-story`** (budget 86 draws / 52 meshes / 8 bodies / 120 MB / 80 particles). This lane's rig is stricter than
+the one the row was measured with: after 8 s of play it warps the party through seven spots that between them see the whole world
+(390×844 and 844×390, DPR 3, touch, CPU 4×, `?perf=off`, the backing cut 4×, every frame's real WebGL draws, active meshes and live
+particles; texture MB by the sweep's formula). Off = `art.world1` 0 and `art.world1Life` 0 (World 1 as shipped today), on = as shipped
+now, the same bundle, three runs each way:
+
+| Row metric (budget) | upright, off → on (3 runs) | sideways, off → on (3 runs) | worst of all, off → on |
+|---|---|---|---|
+| draws (86) | 109 / 109 / 109 → 109 / 109 / 103 | 109 / 109 / 109 → 109 / 109 / 109 | 109 → 109 |
+| active meshes (52) | 56 / 56 / 56 → 55 / 55 / 55 | 56 / 56 / 56 → 55 / 55 / 55 | 56 → 55 |
+| particles (80) | 162 / 106 / 102 → 137 / 159 / 107 | 123 / 108 / 142 → 112 / 106 / 121 | 162 → 159 (all `speedLines`) |
+| texture MB (120) | 25 → 35 | 25 → 35 | 25 → 35 |
+| skinned bodies (8) | unchanged (no skeleton added) | unchanged | unchanged |
+
+**Finding (not this lane's to fix):** on this whole-world sweep, World 1 *as shipped before this lane* already reads 109 draws and 56
+active meshes, over the row's 86 / 52 (the row was measured at one spot in play), and 102–162 live particles, all of them `speedLines`
+(the movement's own speed effect after a warp), over its 80. The art does not raise any of them. Texture
+memory goes 25 → 35 MB on the sweep's formula, inside 120. The art adds no draw at the worst frame (the fold and the dome swap pay for the sky, the cloud sea, the paving, the stone, the iron, the banners and the birds) and one fewer active mesh. Skinned bodies: unchanged by construction (the art adds no skeleton).
+`mobileBudget.json` is not changed.
+
+Desktop texture memory on the rig (the sweep formula counts every map as 4 bytes a texel; a real desktop GPU keeps the KTX2 maps
+compressed): 69 → 216 MB, inside the 512 MB desktop monitor.
+
+Pictures (lane scratch `env-world1/evidence/`, left = before, right = after): `w1-<desktop|portrait|landscape>-<spot>-before-after.jpg`,
+spots causeway, wall, field, arena, court, edge.
+
+
+## env-venice, 2026-12-05/07 (art plan phase 7, "Venice: the hub and its courts at console grade"; owner 2026-12-05: "The models and the environments still need big updates … Venice"; group "Art · Venice")
+
+Seven NEW knobs, all in `lib/adventure/venice/artVenice.ts` (mounted by one line in `VeniceHubMode.load`, fed its frame, disposed with the
+hub). Each knob's 0 is the hub exactly as before: nothing built, nothing changed. Values: 0 off, 1 desktop and TV, 2 phones too.
+
+- `art.veniceSea` **2, new** (`veniceSea.ts`): the sea as water. A PBR material plugin (OceanSurface's route): long swells from the west
+  (22 m crests, 8.5 s), a chop of two scrolling noise octaves, crests breaking 48 m out and white water trailing each, the swash running up
+  to ~5.5–6.5 m of sand and draining, a wet band behind it, foam lace in the shallows; the sun's glitter path on desktop and TV. One mesh
+  (deep plane, a ramp under the sand's edge, a swash sheet 2 cm over the sand) replaces `venice_sea`: one draw for one, no texture.
+- `art.veniceSun` **2, new**: the golden hour over the ocean. The hub's sun moves from the mood's ESE ~55° up to **WSW ~32° up** over the
+  water (`SUN_LOOK.toward` (−0.78, 0.53, 0.34)), intensity **2.4 → 2.8**, colour **#ffb36b → #ffc48a**, the hemisphere **0.75 → 0.85**
+  (a lower sun lights the ground less). The dome's painted sunset (`beach.jpg`, u 0.332) is turned to stand where the light comes from
+  and held there (it drifted round the horizon), the sky plugin's glow and clouds aimed at it, the phone shadow cache re-baked. Hub only;
+  the moods are not edited. All new look numbers.
+- `art.veniceGround` **2, new**: sand, park concrete and bike path weathered in the shader (slow worn patches, damp/dry drifts, stains; no
+  texture) on every tier; on desktop and TV the painted tiles give way to CC0 Poly Haven sets (`public/textures/venice/`, KTX2: colour
+  ETC1S, normal UASTC, ARM ETC1S; sand_01 3 m, brushed_concrete_03 2.4 m with 4 m joints drawn in, asphalt_02 3 m), each photo tinted to
+  the place (`GROUND_TINT`). Phones never load the photos.
+- `art.venicePalmSway` **2, new**: the palm fronds (every copy, every LOD) sway in the sea wind: 0.32 m at the tips (`SWAY`), gusting, each
+  palm on its own beat. A vertex plugin on the frond materials: no draw. The shadow map keeps the still fronds (a finding, small).
+- `art.veniceProps` **1, new** (`veniceDressing.ts`): two lifeguard towers, ~30 striped umbrellas with towels, four bike racks with parked
+  cruisers, four bins, two vendor carts — all outside the walkable rectangle (the rim), off the jetty, on dry sand; code-built, one mesh,
+  one draw (+ its desktop shadow). Placeholders for the art brief's tower and furniture kit. Ships desktop/TV only: the phone row has no
+  draw to spare.
+- `art.veniceLocals` **1, new** (`veniceLocals.ts`): desktop and TV only — two strollers on the wet sand (1.3 m/s), a cyclist on a
+  code-built cruiser on the bike path (5 m/s, the shipped `prop_bike_rider` pose, the wheels turning) and a skater on the east boardwalk
+  (4 m/s, `prop_skate_rider` on a deck). Shipped NPC path and clips; no collider (outside the rim, or the jogger's bike path).
+- `art.venicePier` **2, new**: the boat landing as carpentry (planks with gaps on stringers, round pilings, rails, a head lamp, a boat with
+  a raked bow and cabin windows) — one mesh for the placeholder's one, vertex colour, every tier. Ring and walk-up untouched.
+
+**Walks.** No walk, collider, walk-up ring, trigger or spawn moved: the art pass adds no world piece (`artVenice.test.ts` holds
+`buildHubWorld().pieces` unchanged); every prop and local stands outside `v1Area` or on the jogger's path (tests hold each footprint).
+
+**Same-frame A/B** (`scripts/probes/env-venice/shots.mjs`: the loop and the clocks frozen, the frame rendered with the art on, off, on):
+the two "on" renders are identical (0 px) in 12 of 14 views (gate, pier, run, story; desktop, phone upright and sideways); the other two
+(desktop and phone at the run, on a box at load 25) differ by at most 6/255 on 0.1 % of pixels, the first render catching a shader
+still compiling (`ready: false`), not the switch.
+
+**Phone row `venice_hub`** (`scripts/probes/env-venice/perf.sh`: the row's own profile — esbuild page, 390×844 / 844×390, DPR 3, mobile
+tier, 4× CPU, SwiftShader, `?perf=off`, SEED 7, RASTER 4, 6 game s; worst frame):
+
+| `venice_hub` phone row | Budget | Before (every Art · Venice knob 0) | After (as shipped) |
+|---|---|---|---|
+| draws, upright / sideways | 66 | 53 / 61 | 53 / 61 |
+| active meshes, upright / sideways | 65 | 31 / 42 | 31 / 42 |
+| texture MB | 88 | 84 | 84 |
+| skinned bodies (people) | 2 | 1 | 1 |
+| particles | 0 | 0 | 0 |
+
+Three rounds, worst frame of each, the same on all three: round 1 (2026-12-06, both sides in the same session) and rounds 2 and 3
+(2026-12-07/08, the final build, as shipped) all read 53 / 61 draws, 31 / 42 active meshes, 84 MB, 1 body, 0 particles. Inside every
+budget, unchanged: the sea, the sun, the ground's weathering, the sway and the landing add no draw, no mesh and no texture on a phone;
+the props and the locals are desktop and TV only. (The row's recorded 66 sideways draws, lane hub-budget 2026-12-02, read 61 on this
+lane's page in every round; the row is not edited.)
+
+Evidence (left = before, right = after, the same frozen frame): the lane's scratchpad `env-venice/evidence/`.
+
+
+## fx-phone, 2026-12-05/07 (owner card 21:00 UTC: "Hold 18: trim hot-hand and money-ball effects on phones", and "1v1 and 3v3: raise to fit the splash, after a longer count")
+
+Group "Hoops · phone budget". **`perf.threePointPhoneFxCap`** (new, ships **1**; 0 = today's phone look). Phone tier only: on desktop and
+TV the knob is never read and nothing new is built.
+
+**What a phone shows now in 3-Point** (the net splash, 18 particles, is the only particle effect left; everything else is light or a mesh):
+
+| Moment | Before (phone) | After (phone, knob 1) |
+|---|---|---|
+| Any make | net splash 18 | net splash 18 (unchanged) |
+| Hot hand (4+ makes in a row) | ball trail (≈ 23) on the flight | the flight's ball glows (its leather's emissive, `HOT_GLOW_HEX` #ff7a1a × `HOT_GLOW_K` 0.6) inside a flame-orange halo (`HOT_HALO_HEX` #ff8f3d, `HOT_HALO_SIZE` 1.3 m; the money halo is 0.95 m) |
+| Money ball / perfect make | + the mode's sparks 20 + the rim's sparks 26–32 + the trail's white flash | gold ball, gold halo, gold screen flash, ring of light and its echo, net flare (all as before), no sparks |
+| Rim on fire | ring of flame particles (up to 25 on a phone) and embers one make short (≈ 5) | a crown of flame on the iron: one additive sleeve painted with the flame particles' own teardrop, 9 tongues round, 0.5 m tall on fire and 0.2 m one make short, strength 0.85 / 0.45, orange (emissive 1.4 / 0.7 / 0.2, the teardrop as its shape), flickering ±15 % and turning 0.8 rad/s (still under reduced motion) — `hoopsLook.PHONE_FLAME_CROWN` |
+
+Why light rather than a shared 18: the effects overlap in time (a hand on fire burns the whole possession; two balls fly at once, so a hot
+flight's trail meets the last make's splash), so a shared budget would trim the owner's splash or need per-frame bookkeeping, and at
+phone size a 0.1 m trail and 5 embers barely read. A halo, a glowing ball and a flame crown read at a glance and cost no particle. Cost:
+the crown is one draw and one active mesh while the rim burns (the flame system it replaces was one draw); the hot halo one draw and one
+mesh during a hot flight (the trail it replaces was one draw); the hot ball's glow is a material swap (no draw). Every new number is a
+look number: **flagged**, the owner's eye is the judge.
+
+**Census** (`scripts/probes/fx-phone/fx.mts`, the static zone page, sideways phone profile 844×390 DPR 3, SEED 7, `?perf=off`, virtual
+clock; DRIVER=green holds each shot and lets go in the green, so the streak builds, the rim catches fire and the money balls land on
+fire — the worst case the budgets lane assumed but never saw):
+
+| Run | Live particles, worst frame | Frames over 18 | Draws max | Active meshes max |
+|---|---|---|---|---|
+| before, 30 game s | **114** (money make on fire: trail 25 + flame 19 + sparks 32 + 20 + splash 18) | 1,114 | 248 | 113 |
+| before, worst by moment | hot-hand make 101 · money make 96 · money make on fire 114 · plain (perfect) make 84 | | | |
+| after, 20.3 game s | **18** (the splash) | 0 | 248 | 112 |
+| after, worst by moment | hot-hand make 18 · money make on fire 18 · plain make 18 | | | |
+Draws and meshes: the same worst draws (248) and active meshes within one (112 vs 113) on the same seed; the games part ways after the
+first particle (particles draw from the same seeded random), so the frames are not the same frames. Texture memory: the new pieces are two
+64² canvases (≈ 32 KB). `assumption:` the sweep rows' 6 s window (rig driver) is unchanged by construction: it holds no hot flight and no fire.
+Finding (not this lane's): with the green driver the 3-Point worst active-mesh frame is 111–113 in both builds, over the row's 103 (the
+row is measured with the rig driver in 6 s, which never reaches a streak or a replay).
+
+**Desktop and TV: unchanged by construction, not yet measured on the rig.** The knob is read only after `felTier === 'mobile'`
+(`phoneFx = … === 'mobile' && feel(…)`), so on desktop and TV it is never read: no hot halo is built (`hotHalos` null), the rim gets
+`particleFree: false` (exactly the old path; `phoneFx.test.ts`' control: no crown, the sparks and flames still fire), and the trail and
+sparks gates are open as before. The rig's frame-for-frame check (knob 1 vs 0 vs 1 on the desktop profile) was tried and did not finish:
+the desktop scene draws ~1,200 calls a frame and a hold reached 3.7 game s, before any make; the short re-run (the opening 3 s, knob on /
+off / on) was withdrawn when the coordinator held the rig for the release smoke. **Open:** that A/B, when the rig is free.
+
+**1v1 and 3v3, the longer count** (DRIVER=rig, the rows' own pad, 24 game s, sideways, SEED 7 / 11 / 13; no code changed in either mode):
+
+| Row | Seed / game s | Live particles, worst frame | What was live | Draws max | Active meshes max |
+|---|---|---|---|---|---|
+| onevone | 7 / 24 | **18** at 19.25 s | the net splash 18 | 100 | 55 |
+| threevthree | 7 / 24 | 0 | (no make: the rig's pad never scored) | 206 | 86 |
+| threevthree | 11 / 14.6 (the hold's wall cap) | 0 | (no make) | 206 | 86 |
+
+1v1 SEED 11 / 13 and 3v3 SEED 13 were queued but not reached: five lanes share the rig and a hold now plays 7–15 game s in 13 minutes.
+**New limits: onevone particles 12 → 18** (measured 18, written as measured; no +20 %: the brief's "round up, no headroom unless the
+method calls for it"), **threevthree 12 → 18** (measured 0 is written as measured; the budget is the splash's 18 — the same
+`EffectsKit.burst(RIM, 'net')`, 18 on a phone — `assumption:`, flagged, because the rig's pad does not score in 3v3).
+Found in the code, not seen in any count (reported, not capped): both modes can stack more on a phone than the splash — a 3v3 big shot
+fires sparks (20) over the shooter with the splash (38), both modes light a shot trail at momentum ≥ 70 (≈ 20, the hot hand's), and a
+drift or a cut puffs dust (26). If a longer or scripted count shows them, the same kind of phone cap fits (a knob per mode); not done
+here, because the brief asked for a cap only where measured past 18.
+
+**Two faults the rig and a preview found, fixed.** (1) The hot ball's glowing leather was cloned on the first hot flight; by then the rack
+balls' set batches had put their material plugin on the shared leather, the clone threw and the run stopped at the first hot flight.
+The clone is now made when the skin lands (as the money clone is) and a failed clone keeps the leather. (2) A preview render of the crown
+beside the desktop flame particles showed one pale tongue: a DynamicTexture clamps by default (so 9 tiled nothing) and an emissive texture
+adds its near-white core over the colour. The teardrop now wraps round the iron as the shape only, and the colour is the flame's orange.
+
+**Guards.** `scripts/mobile-budget-tests.ts` with the shipped table: green; with threepoint measured particles set to **19** (a copy of the
+table): **1 FAILED** — "threepoint.particles: measured 19 is over its budget 18". `lib/babylon/hoops/phoneFx.test.ts` pins the row's budget
+at 18 and the splash (18) inside it, the rim held particle-free firing nothing on any make or fire level (with a control that the same rim
+without the option does fire), the crown, reduced motion, and the mode's wiring. `ParticleBudget.test.ts` and `hoops-phone-budget-tests`
+green.
+
+Evidence (lane scratch, `fx-phone/`, left = before, top the frame, below a zoom on the rim): `3pt-phone-hot-hand-flight-before-after.jpg`
+(the hot hand's ball in the air: trail, flame, sparks → the glowing ball in its halo) and `3pt-phone-hot-hand-make-before-after.jpg` (the
+make on fire: 82 → 18 live particles; the crown on the iron). The runs part ways after the first particle, so the two frames are the same
+moment of play (the same kind of make, a fixed number of frames after it), not the same pixels. **Open:** the money make's after picture: on
+fire the money make cuts to the replay in the same frame, so it has to be taken in flight (queued, withdrawn for the release smoke).
+## players-cc0, 2026-12-07 (owner: "Did we improve our models? Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's console-grade players later)
+
+Group **"Art · players"**, two switches appended, **both shipped ON**; each at 0 is the face before this lane exactly. Read once when a body
+spawns; each takes `?art.<name>=0|1` for one load. New art: one CC0 pack, `public/models/players/face-cc0/` (built by
+`scripts/art/face-cc0-build.mts` from MakeHuman's CC0 assets: the faceunits01 shapes by Mika Suominen, the high-poly eyes, teeth_base,
+tongue01, eyelashes01; licences and sha256 in its CREDITS.md). It fits **every MakeHuman body the game spawns** — the kit bodies every
+player wears and the 24 forge rivals (one vertex order, 14,517 skin vertices, checked by UV in the build and by count in
+`scripts/face-rig-tests.ts`) — and their LOD files (by UV). The art agent's bodies (brief §1.7) carry the same shape names as glTF morph
+targets and are driven by the same code (`faceLife.morphSink`).
+
+- `art.faceRig` **1, new** (`core/faceRig.ts`): **51 face shapes** with the brief's names (§1.2: all 34 of the performance set, plus the
+  rest of the standard set; the jaw is `jawDrop` because `jawOpen` is the Creator's own small slider on the kit and stays exactly what it
+  was; the Closet's sliders are unchanged — these are not morph targets, so `morphNamesOf` never lists them). Stored once per scene as a
+  half-float texture of the 3,313 skin vertices (and the parts' vertices) the shapes move, read in the vertex shader (a material plugin,
+  after Babylon's own morphs, before the skinning); a body carries its scale and its 12 strongest shapes as uniforms; a skin vertex finds
+  its row through a per-skin lookup texture at `gl_VertexID`, so the phone's merged body (bodyMerge) draws the same shader (found on the
+  rig: a row attribute on the skin split the merged bodies apart, 3v3 sideways 73 → 92 active meshes; fixed before shipping). Desktop and TV also
+  get the brief's §1.3 parts: **eyeballs** (MakeHuman's high-poly eyes simplified to 1,000 triangles for the pair, wearing the body's own
+  eye material: its iris colour and art-p1's wet coat, catch-light and lid shade; the old 86-triangle eyes hidden under them), a **cornea**
+  shell (352, clear, wet), a **lid-occlusion strip with a tear line** (224, dark under the upper lid, a wet light line on the lower),
+  **teeth, gums and tongue** (2,648: teeth_base simplified from 7,120), **lashes** (368, upper and lower cards). A forge rival's own brow
+  card gives way to art-p1's fitted brows (they follow the brow shapes; the card cannot). Phones: the shapes on the skin only (no brow
+  shapes: a phone rival's card cannot follow them) — **no new mesh, no new draw**; one data texture per scene. WebGPU: the face as before.
+- `art.faceLife` **1, new** (`core/faceLife.ts`): a **blink** every 2–6 s (70 ms closing, 40 ms shut, 120 ms opening, the second eye
+  12 ms behind, one in six a double); the **eye looks** follow the gaze art-p1's eyeLife computes (the ball in 1v1 and 3v3) — on desktop
+  the new eyeballs turn by the shapes (eyeLife's iris shift is turned off for them), on a phone the lids follow the iris; an **effort**
+  face while a shot, layup or gather clip plays (brows down, eyes narrowed, lips pressed, a sneer), harder on a dunk (the teeth show);
+  a **shout** on a celebration clip, or when the booth calls a dunk, a buzzer or a big make and this body took the last shot (within 4 s),
+  then a **smile**; a small make is the smile; blocked, a moment of **surprise**. The booth's calls reach the faces through
+  `crowdLife.onCourtMoment` (the same calls that move the crowd; told whatever `art.crowdReactions` says). **Every number here is a new
+  LOOK number** (the expressions' weights in `FACE_EXPRESSIONS`, the blink and envelope timings): none is a tuned feel number, none
+  changes play, a timer, a score or a hitbox.
+
+**Phone rows, measured** (`_perf-sweep.mts` as the rows are measured: the esbuild zone page, `scripts/probes/phase1-close/run.sh sweep`,
+SEED 7, RASTER 4, 6 game s, `?perf=off`, upright and sideways, the worst frame of each run; knobs as shipped vs
+`feel={"art.faceRig":0,"art.faceLife":0}` in the same session). One run a row this round (the gate queue was long and the release smoke
+held it for an hour); the 3v3 row, the tightest, has its same-session before.
+
+| Row | Draws upright / sideways (budget) | Active meshes upright / sideways (budget) | Texture MB (budget) | Bodies (budget) | Particles (budget) |
+|---|---|---|---|---|---|
+| `threevthree` before (rig off) | 184 / 206 (208) | 77 / 86 (98) | 168.2 (174) | 8 (10) | 0 (12) |
+| `threevthree` after | **184 / 206** | **77 / 86** | **169.4** | 8 | 0 |
+| `threepoint` after | 147 / 237 (264) | 69 / 99 (103) | 160.9 (173) | 8 (10) | 18 (118) |
+| `dunk` after | 80 / 129 (155) | 57 / 76 (81) | 202.3 (220) | 7 (9) | 4 (12) |
+| `onevone` after | 95 / 107 (126) | 47 / 59 (69) | 133.2 (156) | 4 (5) | 0 (12) |
+
+Every number is inside its row; the rig costs a phone **+1.2 MB of texture and nothing else** (the shapes' half-float table and the
+skins' row lookups). The 3-Point and Dunk numbers match the rows' last record (lane/budgets: 238 / 99 / 160 MB and 129 / 76 / 201 MB); 1v1 reads 107 / 59 / 133 MB against its 105 / 57 / 130 there, which predates the court watchers (lane/watchers, +4 draws / +4 meshes / +7 MB in 3v3).
+**Found and fixed on the way:** the first build marked each skin vertex's row with a vertex attribute, which changed the skin's attribute
+set, so the phone's merged bodies (bodyMerge) fell apart: 3v3 sideways 186 → 201 draws, 73 → 92 active meshes, shadow draws 15 → 30
+(still inside, but a regression). Rows now come from a lookup at `gl_VertexID` and the 3v3 row reads exactly its before.
+
+**Pictures** (session scratch `players-cc0/evidence/`, left = before): the face front, three-quarter and close-ups, the body, the rival's
+face and the 1v1 at the play camera, desktop 1280×720 and the phone; a blink strip (33 ms a frame) and a shout strip (0.23 s a frame,
+the shout then the smile) on both. **Desktop cost** (the 1v1's frozen frame, 1280×720, rig off → on): draws 668 → 711, active meshes
+176 → 197 (seven MakeHuman bodies on the court — the two players and the watchers — × five parts, less the culled), texture 459 → 465 MB
+(the teeth atlas, the lash card, the shape table), shader programs compiled by the 14 s still 305 → 332, **0 compiled after the intro**
+on either. **Found and fixed:** a forge rival's brow card rides under the same `eyes` name and material as its eyeballs; the first build
+fitted the new eyes to it (they sat at the brows, wearing its material). **Known, next pass:** on the shout the open mouth reads mostly
+as the mouth's inside — the teeth read in some frames and not others (the lips' inner skin covers them at most angles); at the play
+camera the faces are a few pixels tall, so the change shows in close-ups and replays, not in the wide 1v1 view.
+
+## sharp-edges, 2026-12-08 (owner pick 2026-12-07: "Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better anti-aliasing), and sharper textures on phones using the new compression"; group "Render · edges")
+
+Code: `lib/babylon/scene/renderEdges.ts` (+ test), mounted by `scene/LightRig.ts` right after the post pipeline; `core/canvasFit.ts` and
+`core/lookStack.ts` for the backing budget. Every switch is read once, when a game mounts; each also takes a one-load URL value
+(`?render.edgesAA=0|1`, …) for the owner's A/B. Probe: `scripts/probes/sharp-edges/edge-shots.mjs` (the hoops-gap rig, the real 1v1,
+the game's own light and post; each variant drawn into the SAME frozen frame through the dev seam `window.__FEL_EDGES__`, zoomed
+crops found by projecting the scene, look-venues' edge numbers) and `sbs.mjs` (before | after sheets, left = before).
+
+**Found on the rig: the desktop has had no anti-aliasing in every mode with replays.** The camera's post chain on the 1v1 (desktop
+tier) read `SSAOOriginalSceneColor:1, ssao, BlurH, BlurV, ssaoCombine, circleOfConfusion:4, …, imageProcessing, sharpen`. The pipeline
+puts its 4x MSAA on its own first pass, but the replay's depth of field (`ReplayDirector.mountReplayDof`, desktop and TV, every mode
+with `replay: true` — 1v1, 3v3, 3-Point, the Dunk's harness, the fights, the boards, the racers, the net sports) rebuilds the pipeline
+after the SSAO attached; the rebuild re-attaches it behind the SSAO, so the scene was drawn into the SSAO's 1-sample pass and the 4
+samples sat on the depth-of-field pass, a full-screen copy with nothing to smooth. That is why art-p1 saw stair-stepped brows and
+silhouettes on the desktop (it put them down to the skin's pre-pass).
+
+- `render.edgesAA` **1** (`EDGES_AA`): desktop and TV — the samples follow the pass the scene is really drawn into (`routeSamples`, on
+  every camera render and after every pipeline rebuild), and leave any later pass (its MSAA buffers were memory for nothing); FXAA
+  where a GPU cannot multisample at all (before: no smoothing there). Phones — the FXAA they already have, plus the sharpen below
+  when it is above 0. 0 = as before.
+- `render.phoneSharpen` **0 — ships OFF, flagged** (`EDGES_PHONE_SHARPEN`; 0.15 measured, a new look number; desktop keeps its 0.25):
+  a light sharpen after the tone map on phones. Measured at 0.15: the phone frame's detail energy on the hero 4.36 → 5.25 per pixel
+  (+20 %: the jersey number and the court grain come back from the FXAA's softening) with the silhouettes still smooth by eye; but it
+  is one more full-screen pass and **one more draw, and the Venice hub's sideways worst frame went 66 → 67 against its 66 budget**.
+  So it waits for the owner: raise that row by one, or keep it off. `?render.phoneSharpen=0.15` shows it for one load.
+- `render.hairCoverage` **1** (`EDGES_HAIR_COVERAGE`): the alpha-tested hair cards — the kit body's and the rivals' `hair.<style>`
+  and the Creator's `felHair` — through one material plugin attached by name at load (players-cc0's files untouched; its lash cards
+  `hair.brows` are alpha-BLENDED and the plugin leaves them as they are). Every tier: a strand's alpha grows 0.25 per mip level below
+  the full map (`HAIR_COVERAGE_PER_MIP`, Ben Golus's coverage-preserving cut-out), so hair does not thin and shimmer with distance.
+  Where the target being drawn is multisampled (desktop and TV): alpha-to-coverage — the cut becomes a sharpened coverage of the
+  samples, so the hairline is smoothed like a silhouette; the coverage is kept out of the target's alpha (colour mask). 0 = as before.
+- `render.groundAniso` **1** (`EDGES_GROUND_ANISO`): every floor and ground surface's maps at up to 16x anisotropy, every tier (the
+  hoops court and the Venice ground already were: `venue.courtDetailV2`). No memory, no pass. No visible change on the rig
+  (SwiftShader); kept because it is free. 0 = as before.
+- `render.highBackingMpx` **0 — ships OFF, flagged** (`EDGES_HIGH_BACKING_MPX`): the high tier (a discrete GPU, or Graphics:
+  Quality) may draw more than canvasFit's 2.1 M backing pixels. A 1:1 screen is never cut (canvasFit's floor), so this only moves
+  HiDPI screens: a retina laptop at 1512 × 982 CSS draws at DPR 1.19 today, 1.58 at 3.7. No frame-rate guard runs on desktop and the
+  rig cannot time a GPU, so the owner's screen decides: `?render.highBackingMpx=3.7`.
+
+**The per-tier caps, reviewed (not changed):** phones stay at 2 backing px per CSS px (canvasFit) and the 2.1 M budget — a DPR-3 phone
+at 3 would be 2.25x the fill, and the governor (phones only) would take it back under load; every tier's floor is 1:1.
+
+**Pictures** (session scratch `sharp-edges/evidence/`, left = before; the 1v1 at the play camera, desktop 1280 × 720 and the phone
+390 × 844 at DPR 3; crops enlarged without smoothing): `play-onevone-desktop-{rim,jersey,hair,court,frame}.jpg`,
+`close-onevone-desktop-hair.jpg` (the camera parked 0.9 m from the head: before | MSAA only | MSAA + the hair's coverage),
+`play-onevone-phone-*.jpg` and `close-onevone-phone-*.jpg` (with the 0.15 phone sharpen, which ships off), `scatter-close-*.jpg`. Edge
+numbers per crop (hard steps of 64+ per 10k pixel pairs; detail energy per pixel), today → on:
+- desktop, play camera: rim 1429 → 1161 hard (−19 %), jersey 1175 → 1059 (−10 %), hair 1388 → 1220 (−12 %), the court's painted lines
+  581 → 578 (texture: no AA pass reaches it). By eye: the backboard, rim, pole, jersey and the players' outlines lose their stairs.
+- desktop, close-up: the head's crop 190 → 121 hard with the MSAA, 119 with the hair's coverage; by eye the hairline's cut-out edge
+  goes from stepped to smooth only with the coverage (MSAA alone cannot touch an alpha-tested edge).
+- phone, play camera, with the 0.15 sharpen (shipped off): detail energy 4.36 → 5.25 per px on the hero, hard steps 12.5 → 54.5 (the
+  sharpen restores contrast; the silhouettes stay smooth by eye). The phone's shipped change is the hair's coverage and the ground's
+  filtering, which the play camera barely shows (the head is a few pixels; the court already had 16x).
+
+**Frame time on the rig** (SwiftShader, a CPU rasteriser: the frozen frame drawn 3 × 8 times, the worst of the three medians): desktop
+48 ms today → 26 ms with the MSAA → 70 ms with all on; phone 49 → 26 → 16 ms. These move with the shared box's load, not with the
+change (the phone's "today" is the slowest of its three); no GPU number can be taken here. Desktop memory: the 4 samples move from the
+depth-of-field pass to the scene's pass, the same size; net about 0.
+
+**The skin scatter (`art.skinScatter`, not changed here):** with the pre-pass on, the frame still came out stair-stepped on the skin's
+silhouette (ear, jaw, nape) after the fix (`scatter-close-onevone-desktop-hair.jpg`): the scene is drawn into the pre-pass's own
+multi-target, which `render.edgesAA` now gives 4 samples, but the scattering pass that composes it does not antialias on the rig.
+Found too: `skinScatter.ts` gives the pre-pass the most `samples` any pipeline lists — the SSAO pipeline's `samples` is its 16 kernel
+taps, not MSAA — so the pre-pass asked for 16 (`render.edgesAA` sets it to the pipeline's 4). **Verdict: art.skinScatter should not
+ship yet**; its next step is unchanged (a real desktop GPU is the judge).
+
+**The phone rows** (`_perf-sweep.mts` the way the rows are measured: the esbuild zone page, 390 × 844 upright and 844 × 390 sideways
+at DPR 3, the mobile tier, SwiftShader, 4× CPU, SEED 7, RASTER 4, 6 game s, `?perf=off`; the worst frame of the run; through
+`scripts/probes/phase1-close/run.sh`, one mode per hold, `?feel=` with the three switches at 0 (off) and as shipped (on); budgets
+unchanged). Draws / active meshes / texture MB / bodies / particles, upright · sideways:
+
+| Row | Off (the frame before) | On, as shipped | Budget |
+|---|---|---|---|
+| `onevone` | 95/47/132/4/0 · 106/58/132/4/0 | 95/47/132/4/0 · 107/59/132/4/0 | 126/69/156/5/12 |
+| `threevthree` | 186/77/168/8/0 · 206/86/168/8/0 | 185/77/168/8/0 · 206/86/168/8/0 | 208/98/174/10/12 |
+| `dunk` | 80/57/201/7/4 · 129/76/201/7/4 | 80/57/201/7/4 · 129/76/201/7/4 | 155/81/220/9/12 |
+| `threepoint` | 147/69/160/8/18 · 237/99/160/8/0 | 147/69/160/8/0 · 237/99/160/8/0 | 264/103/173/10/18 |
+| `venice_hub` | 61/41/84/1/0 · 66/50/84/1/0 | 61/41/84/1/0 · 66/50/84/1/0 | 66/65/88/2/0 |
+
+The shipped switches add no draw, no mesh, no texture and no pass on a phone (the hair's coverage is shader arithmetic, the
+anisotropy a sampler state); the run-to-run spread of a worst frame is a draw or a mesh (1v1 sideways 106 → 107 is the same build's
+spread: a second "on" run read 98 / 53; 3-Point's 18 particles off and 0 on is a make's net splash landing inside one run's
+window and not the other's). **With the 0.15 phone sharpen** every row gains its one pass and one draw (1v1 98 · 88,
+3v3 185, Venice 62 · **67 over 66**), which is why it ships off. Runs: one off and one or two on per row, not three — the shared box ran
+a 3v3 sideways sweep in 11 minutes and crashed the browser twice when several modes shared one, so each mode got its own hold;
+`assumption:` the counts are the seeded frame's and repeat (they did, run to run, within one draw or mesh). The KTX2 question below
+needs no row: nothing was re-encoded.
+
+**Sharper phone textures with KTX2 (blocked, not built).** The phone caps that halve maps today (`scene/phoneTextureCap.ts`): the kit
+body's 2048² skin uploads at 1024² and its other maps (six hair styles, eyes, shoes, clothes: 1024²) at 512²; the far props (bus,
+sedan, ball, watchers) 1024² → 512²; no other hoops model ships a map over 1024² (the rivals' files are 1024² / 512² already). An RGBA
+1024² map with mips is 5.6 MB on the GPU; the same map in KTX2 transcodes to ASTC 4×4 / ETC2 RGBA / BC7 at 1 byte a pixel, so a
+2048² skin costs the same 5.6 MB and a 1024² hair map the same 1.4 MB as today's halved RGBA ones — double the resolution at the
+same memory, every row unchanged in MB. The LOD files art-pipeline made are KTX2 but at the phone sizes (LOD1's skin 1024², hair
+512²), so they bring no extra sharpness. Making full-size KTX2 maps needs the encoder: **`ktx2-encoder` 0.6.0 is in package.json
+(owner-approved 2026-12-04) but missing from the shared node_modules**, and lanes may not install. Next step once it is installed: the
+art-pipeline's KTX2 step at full size for the kit body's phone file, and the phone cap told to leave compressed maps alone (they cannot
+be resized at upload anyway).
+
+## adv-phone, 2026-12-08 (lane/env-world1's finding: the story over its phone row on a whole-world sweep; owner: "Basketball smooth on phones", the standard for every mode; group "Perf · story phone")
+
+**The finding.** On a sweep that sees all of World 1 (8 s of play, then the party warped to seven spots), the story's phone row
+`adventure-story` (86 draws, 52 active meshes, 80 live particles) was already over before Stonerise's new look: 109 / 56 / 102–162. The
+row had been measured at one spot. This lane's rig (`scripts/probes/adv-phone/phone-rig.mts`, JOB=perf: w1-rig's page, profile, drive and
+spots, all seven) also says what the worst frame is made of: the draws split by the viewport they went into, the meshes drawn and the
+shadow casters by name, the live particles by system, and the shadow cache's re-bakes.
+
+**What the worst frames were** (the story as shipped, the merged release): the worst draw frame, the same 109 in every run upright and
+sideways, is a **shadow re-bake at the field** (the phone's cached shadow map redrawn when a monster settles after the warp): 72 draws
+of the picture + 32 into the shadow map + 5 post. In the picture, the **hub across the void** was 21 of the 72 (its props alone ten,
+one per model part, the 17 props of the hub's dressing; its trims, decor boxes and gate rings eight more), every frame you face north
+from World 1, 250–530 m away in the haze. In the shadow map, the stand-in bodies' parts, and the hub's rocks and oaks and World 1's
+birds, which their builders take out of a phone's map but the light rig had put back (it judges a mesh made after the play area is
+known one frame late). The particles were all speed streaks: their system holds 300 and a dropped frame emits a whole frame's worth.
+
+**Three new switches, appended, phones only (the mobile tier; desktop and TV never read them), each 0 = today:**
+- `perf.storyPhoneStreaks` **1, new** (`lib/babylon/adventure/world/storyPhonePerf.ts` `STORY_PHONE_STREAKS`, caps `STORY_PHONE_CAPS`):
+  the speed streaks' system holds 48 on a phone (was 300) and the grind sparks' 24 (was 140). The streaks are made for ~70 alive at
+  full speed (240 a second, 0.18–0.3 s), ~58 on average: a smooth frame barely touches the cap; a dropped frame no longer doubles the
+  streaks on screen when the phone is busiest. (`speedFx.ts`: an optional capacity on `SpeedLines` and `SparkEmitter`, defaults unchanged;
+  the kart, the plane, the free-run and the yard pass none.)
+- `perf.storyPhoneScene` **1, new** (`STORY_PHONE_SCENE`): the same picture in fewer draws. (1) The hub's 17 props fold into **one**
+  static mesh: every kit material is the same PBR recipe but its colour (measured on the GLBs), so each part's albedo goes into its
+  vertices and one white material draws them all; the fold's copy of the material has no sway (the hub keeps still, as before).
+  (2) The stand-in bodies (the partner creature, the flying monsters and wisps, the boss's weak points) join their parts of one
+  material into one mesh under the same pose: one draw in the picture and one in the shadow map instead of two or three. (3) What its
+  builders take out of a phone's shadow map (the dressing, the Stonerise art) is swept out again 3, 30 and 120 frames after the props
+  land, and the cache re-baked once: the hub's rocks and oaks and World 1's birds stop throwing their few small shadows, as
+  `dress.ts` and `stonerise.ts` meant.
+- `perf.storyPhoneFarHub` **250 m, new** (`STORY_PHONE_FAR_HUB`, 0 = never): past 250 m (on the ground, from the hub's floor; back 10 m
+  nearer) a phone stops drawing the hub's small dressing (its props, trims, decor boxes and gate rings). The hub's floor, rim and upper
+  level, its shape across the void, always draw. By the camera's layer (the thin-LOD batches' hidden layer), not by hiding: a hidden
+  caster re-bakes the cached shadow map each time it is shown (measured: the first try hid them and added a full re-bake on the warp
+  back into range), and layer 0 is taken back by bodyMerge (measured: the first hide undone).
+
+**What it costs: nothing measurable, and the picture.** The same frozen frame rendered with the three switches' work on, off, on again
+(JOB=shots, the hook `scene.metadata.felStoryPhonePerf`), the play camera, upright and sideways, at the causeway (530 m from the hub),
+the field (300 m) and the arena (140 m, the hub drawn): on vs off differ by 0.02–0.48 of 255 on average (0.004–0.62 % of pixels by more than 16), on vs on-again
+by 0.02–0.31 (0.015–0.55 %): the switches' difference is inside the frame's own noise (the partner's effects keep running in a frozen
+frame, as env-world1 found). Upright / sideways: causeway 0.017 / 0.066 (on-again 0.049 / 0.020), field 0.216 / 0.098 (0.309 / 0.060),
+arena 0.483 / 0.120 (0.258 / 0.052). The hook cannot undo two of the parts in a frame (the streak cap is a system's size; a joined body
+stays joined), and neither changes a frozen picture: the body join is held to the same triangles in the same place by
+`storyPhonePerf.test.ts`. Pictures: lane scratch `adv-phone/evidence/phone-<portrait|landscape>-<causeway|field|arena>-before-after.jpg`
+(left = the switches' work off, right = on, the same frame).
+
+**The row, measured** (the whole-world sweep; 390×844 upright and 844×390 sideways, DPR 3, touch, CPU 4×, `?perf=off`, the backing cut 4×
+after load, 3 runs each way, off = the three switches 0, the same bundle, the merged release):
+
+| Row metric (budget) | upright, off → on (3 runs) | sideways, off → on (3 runs) | worst of all, off → on |
+|---|---|---|---|
+| draws (86) | 109 / 109 / 109 → 77 / 77 / 78 | 109 / 109 / 109 → 81 / 77 / 77 | **109 → 81** |
+| active meshes (52) | 55 / 55 / 55 → 39 / 39 / 39 | 55 / 55 / 55 → 39 / 39 / 39 | **55 → 39** |
+| live particles (80) | 168 / 141 / 76 → 48 / 48 / 48 (all `speedLines`) | 135 / 94 / 72 → 48 / 48 / 48 | **168 → 48** |
+| texture MB (120) | 36 → 36 | 36 → 36 | 36 → 36 |
+| skinned bodies (8) | unchanged (no skeleton added or taken) | unchanged | unchanged |
+
+The worst frame on is still a shadow re-bake (a monster settling after a warp): 52–56 draws of the picture + 17–20 into the map + 5;
+the worst frame without a re-bake is 101 → 69.
+
+Medians a frame: draws 81–83 → 57, of them into the shadow map 13 → 5; active meshes 49–50 → 31. **Inside the row in every run, with no limit raised or
+lowered.** The row's `measured` drawCalls / activeMeshes / particles are written from the sweep; its notes (`profile`) name the sweep as the
+method from now on. Texture memory is untouched (36 MB on the sweep's formula against the row's recorded 100 and budget 120; not re-written,
+since lowering the budget is the owner's call: a finding).
+
+**Desktop unchanged.** Nothing in the lane runs on a desktop or a TV (the tier gate: the caps come back null and the scene measures are never
+mounted), so there is nothing to switch inside one frame there. Shown across loads instead (JOB=shots TIERS=desktop, three loads: knobs
+on, knobs 0, knobs on again, art.world1Life 0 in all three so the sway and the motes do not move between loads), the frozen frame at the
+causeway, the field and the arena: the scene's make-up is **identical** in all three loads at every spot (every mesh's name, state, layer,
+material and vertex count; the particle systems' sizes, `speedLines` 300 and `sparks_grind_player` 140; the 285–291 shadow casters:
+one hash), and the pixels differ only on the player's own body (its idle pose is wherever the clock left it: `desktop-arena-diff-mask.png`),
+on vs off 0.39–0.50 % of pixels against on vs on-again 0.20–0.43 %. Pictures: `adv-phone/evidence/desktop-<spot>-off-vs-on.jpg`.
+
+Not done (for the record): the hub's trims and decor boxes into one mesh by vertex colour (a StandardMaterial clamps the diffuse light
+before it multiplies the vertex colour, so it is not the same picture); World 1's six folded prop meshes into one (env-world1's sway
+differs by height per mesh); fewer monster shadows (they would show).
+
+## variety-presentation, 2026-12-08 (owner 2026-12-08: close the gap between our basketball players and a console sports game, "variety + presentation"; group "Presentation · players")
+
+Ten switches appended, each at 0 = the game before this lane exactly; each also takes `?<id>=<value>` for one load. A console sports game
+is a quality bar only: nothing of its presentation, names, logos, graphics or UI is copied, and no game text names one.
+
+**Variety for the AI bodies** (`core/npcVariety.ts`; never the player — CharacterLibrary calls it only for a body that is not dressing itself):
+- `look.npcBodyVariety` **1** (0 off / 1 desktop and TV / 2 and phones): a seeded **build** per AI body on the basketball courts
+  (`VARIETY_MODES`: onevone, threevthree, dunk, dunkduel, threepoint, carnival) — lean 15, wiry 15, athletic 30, strong 20, power 12,
+  heavy 8 (weights) — drawn through the Creator's own shape renderer (`creator/shape/renderShape.syncShape`): per-segment **bulk** on the
+  skin and every worn garment (neck, chest, belly, upper arms, forearms, thighs, calves; ±0.02 jitter per body), the **hands and feet**
+  as a mesh scale (±3 %). **No bone moves**: no hitbox, no reach, no ball. Limb bulk is capped at 1.08 (`LIMB_GIRTH_MAX`: the sleeves
+  and bands are rings measured on the unshaped skin with a 6 mm ease); a body wearing a chain keeps its chest as modelled; the head is
+  never bulked (the face rig, brows and hair are fitted to it). **Heights** are the Creator's frame keys and follow its rule: inside the
+  play clamp in casual places, **exactly 1.0 on the 1v1, 3v3, Dunk and 3-Point courts and in ranked play** (REACH-FREEZE,
+  `playFrame.STANDARD_FRAME_MODES`: a taller body there releases the ball higher). So on those courts the bodies differ in build, never
+  in height — lifting that is the R4 / R5 play-frame work, the owner's call. Phones only at 2: a shaped part carries one morph target,
+  and the phone's far-LOD swap (`autoLodDistance`) keeps the full-detail part for a body whose morph count no longer matches its LOD.
+- `look.npcAccessoryVariety` **1** (desktop and TV): three pieces appended to the code-built kit (`core/accessories.ts`) — an **arm band**
+  (a thin tube round the biceps, `TUBE_SPANS.armband` 0.44–0.53 of the upper arm, on the arm the shooting sleeve is not on), a **knee
+  sleeve** (`kneesleeve` 0.03–0.26 of the shin, under the knee), a **wide terry headband** (`wideband`: an open tube 4.2 cm tall fitted
+  as an oval on the head's own skin, art-p1's band fit). About half the AI bodies get one piece more than they wore, never one they have
+  (`extraPieceFor`), dyed white, black or their outfit's accent. Each piece is one more draw, so phones keep what they wore (the 3v3 phone
+  row has 4 draws to spare). No asset: built in code like the first six, so no credits entry.
+- `look.npcShoeVariety` **1** (every tier): the outfit was dealt by the spawn's TINT, so a 3v3 team stood in one pair of shoes. Each body
+  now picks from white, black, grey or its outfit's own (`shoesFor`): a tint on a material it already has, no draw.
+
+**Sweat over a game** (`visual/gameSweat.ts`, mounted by the harness for onevone and threevthree):
+- `look.gameSweat` **2** (0 off / 1 desktop and TV / 2 and phones) and `look.gameSweatFullMin` **8**: every body's sweat rises linearly
+  with the minutes of LIVE play (not the intro, a replay, the celebration or a pause) to full at 8 min. At full: the skin's sheen is 0.7 of
+  A9.14's soaked skin (`GAME_SWEAT_SKIN`; roughness 0.58 → 0.41, specular 0.70 → 0.95), the skin 5 % darker, the jersey 14 % darker and
+  0.08 less rough, the shorts half that. The hero's effort sweat (A9.14) now draws on top of it (`mountSweat`'s new optional floor: the
+  wetter of the two). Uniforms only (albedo colour, roughness, specular): no define, no draw, no texture. Desktop and TV write when it has
+  moved 0.02, checked every second; **phones every 5 s in 0.1 steps** (the cheap version).
+
+**Presentation** (`scene/presentationCams.ts`, PRES_MODES onevone and threevthree; mounted by the harness on the bodies load() spawned):
+- `pres.introCloseUp` **1** (0..1): the walk-in's player shot keeps pushing in to the head and shoulders — from 3.6 m (as before) to
+  **1.55 m** instead of 2.9, the lens 0.62 → **0.50** rad, the camera up to eye level (0.85 → 1.5 m) and the look on the face (1.35 →
+  1.58 m) — from the side the player FACES (their toes, read as the shot starts; the old side was "away from the play camera", which is
+  the back of a player facing the rim). Same 1.5 s, same skip and hand-over; the crane is untouched; 0 = the old shot at every moment.
+- `pres.celebrateCam` **2** (0 / 1 desktop and TV / 2 and phones): a **WIN** holds the result card **2.8 s** (`CELEBRATE_SEC`) for a slow
+  orbit in to the winner's face (3.3 m at chest height → 2.0 m at the face, lens 0.62 → 0.50), behind the letterbox. The mode is held as for
+  a replay; the result and score are the ones the mode passed. Any press skips to the card; never on a loss, with reduced motion or on an
+  agent run; a run torn down mid-shot still records its win.
+- `pres.dof` **1**: the intro close-up and the celebration put the background out of focus on desktop and TV, through the replays' own
+  depth of field (`mountReplayDof`, compiled at load: no hitch; the depth pass refreshes only while a shot is on). Phones stay sharp.
+- `pres.broadcastGrade` **1** (0..1): while a presentation shot is on screen (the intro's player shot, a replay, the celebration) the
+  grade eases to a broadcast one — saturation +14, warm highlights (hue 38, density 16), cool shadows (hue 212, density 22), contrast ×1.07
+  — written as uniforms on the grade the pipeline already runs (ColorCurves fields, the contrast field without its setter's scene-wide
+  re-prepare). Live play keeps the venue's grade exactly. Every tier whose pipeline has the grade (it costs nothing).
+- `pres.broadcastTonemap` **0, shipped OFF**: 1 draws the whole 1v1 / 3v3 on desktop and TV with Khronos' PBR Neutral tone curve instead
+  of ACES (true jersey and skin hues). Set at mount (a define, compiled by the load). It changes live play's look: the owner's eye decides.
+
+**MSAA (sharp-edges' finding):** the presentation shots never rebuild the pipeline (the depth of field is the replays', enabled at load);
+on the rig the 4x multisampling stayed on the camera's first pass ("SSAOOriginalSceneColor", samples 4) in every still, the intro
+close-up and the celebration included.
+
+Every number above is a new LOOK number (`assumption:` by eye; the owner's eye is the judge). **No tuned feel number changed**: no speed,
+timing window, difficulty or play-camera number; the gameplay camera during live play is unchanged.
+
+## game-shots, 2026-12-08 (owner 2026-12-07, closing the gap to a console basketball game: "Shots fit the moment. The game picks the right shot for the situation: floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up. How closely you're guarded really changes the odds. Moves chain into each other smoothly instead of snapping between clips."; group "Hoops · shots")
+
+Three parts, 1v1 first; the 3v3 has its own two switches, wired and **shipped off** (not measured on the 3v3 rig in this pass). Every
+switch's 0 is the game before, exactly. **No tuned number changed**: the open green, its centre, the meter's pace and timing, the free
+finish (0.3), the contest model's weights, the AI's hands (`hoops.aiTiming*Ms`), the ai-defender knobs and anim-polish's are as they were.
+Input latency: nothing here reads input later than before (the pick is made on the press frame, from what the frame already read).
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `hoops.shotSelectOn` | **1** | 1v1: the shot is picked from the situation (`lib/babylon/hoops/shotSelect.ts`), on top of classifyShot's pick, changing it only where the situation names another shot (below). |
+| `hoops.shotSelect3v3` | 0 | The same for the 3v3 hero (wired, not measured: the owner's call). |
+| `hoops.shotOddsOn` | **1** | 1v1: where the man stands and the kind of shot change the green's WIDTH (below). Both sides of the ball (my shots and the rival's jump shots). |
+| `hoops.shotOdds3v3` | 0 | The same in 3v3. |
+| `hoops.contestBehindK` | 0.4 | On a jump shot a man straight behind you puts this share of his distance, hand and closeout terms on it; beside 0.7; in front all of it. His contest jump, a finish's contest and the block are unchanged. 1 = as before. |
+| `hoops.contestBiteJump` | 0.3 | A jump shot's green × (1 − this × contest) on top of the meter's own narrowing: a smothered jumper is a long shot, an open one untouched. |
+| `hoops.runnerMaxM` | 4.6 m | The runner's far edge (its near edge is the floater's 3.4 m). |
+| `hoops.shotEntryMatch` | **0** | A gather, a finish or a footwork clip is entered at the frame of its wind-up that best matches the body (legs, spine, arms; the bones' motion too), and the animator's own crossfade into it is given more frames when the body is far from it (`lib/babylon/anim/entryMatch.ts`). Drawn only. **Ships off: measured no gain with today's clips (§3).** |
+| `hoops.shotEntryMax01` | 0.3 | The furthest into a clip an entry may start (half of a finish's wind-up before its release always kept). |
+| `hoops.shotEntryFadeMaxSec` | 0.15 s | The longest that crossfade gets (asked 0.06 s + 0.0025 s a degree past 15°; the beat rule's 0.1 s floor still holds, so it only lengthens past ~31°). 0.06 = as before. |
+
+### 1. Which shot now comes out when (1v1, `hoops.shotSelectOn` 1)
+
+| Situation at the press | Before | Now |
+|---|---|---|
+| Driving in (≥ 2.6 m/s at the rim), still pushing the stick at the rim, 3.4–4.6 m out, a body ahead (≤ 2.8 m, in front) | a pull-up jumper (or a hop step with turbo) | **RUNNER**: a one-foot floater off the stride on the hand away from him (`bball_floater`/`_left`, priced 0.92: its green × 0.92). Let go of the stick, or pull it back: the pull-up. |
+| Set (≤ 1.6 m/s), him on your chest (≤ 1.35 m, in front), stick pulled off the rim, 2.4–6.5 m | the step-back | **FADEAWAY** (face-up), drifting away from him (`bball_fadeaway`) |
+| Stick pulled back with him 1.35–2.4 m off, or the step-back dribble | STEP-BACK (priced as a jumper) | **STEP-BACK**, priced 0.92 (green × 0.97) |
+| Moving ≥ 1 m/s, no runner | PULL-UP (priced as a set jumper) | **PULL-UP**, priced by its pace (−6 % at a sprint), its drift across the body (−5 %; HUD "PULL-UP — ACROSS" past 0.6 of the pace sideways) and the hand it comes off (−2 % off the left-hand dribble) |
+| A layup down the middle (≤ 28° off straight on), ≥ 2.6 m/s, open, nobody in front | LAYUP (the finger roll needed ≥ 3.2 m/s and ≤ 0.2 contest) | **FINGER ROLL** on the floor side's hand |
+| A layup along the baseline (≥ 62°) | LAYUP on pickLayupSide's hand | **BASELINE LAYUP** on the outside (baseline) hand, the other hand when he is on that side within 1.6 m |
+| A layup off the wing (28–62°), at the rim at ≥ 2.6 m/s, him 1.0–2.4 m ahead in the path, no stick sell | a layup into him (or a hook / floater read) | **EURO STEP**: sells toward him, crosses away (`planEuro`, the existing footwork) |
+| A layup with him ≤ 1.6 m | pickLayupSide (the off hand only when he is on the strong side) | the hand **away from him** |
+| A floater | always the right hand | the hand away from him (≤ 3 m), else the ball hand |
+| A clean straight dunk (no poster, no crowd, < 0.45 across), the run-up < 1.2 m at ≥ 3 m/s | POWER SLAM / TOMAHAWK by speed | **TWO-HAND FLUSH** (two feet, the short gather) |
+| The same off a run-up ≥ 3 m | POWER SLAM below 5 m/s | **TOMAHAWK** (one foot, the long run) |
+| Anything else (the post, a stick shot, the hook, a reverse, the acrobatic layups, the Mikan) | | unchanged |
+
+### 2. The odds (`hoops.shotOddsOn` 1): the green still decides; only its width moves
+
+Inside the existing verdict model (`hoops.skillShotOn`: a release inside the green goes in; RimDecides draws the ring's look). Three
+changes to the WIDTH the release is judged against, applied where the meter starts (what you see) and again at the release (the narrower
+of the two, as before), for my shots and the 1v1 rival's jump shots alike (`SharedShot.releaseHalfSec` / `aiRelease`):
+1. **Where he stands** (jump shots only): his distance, hand and closeout terms × `contestSideK` (1 in front, 0.7 beside, 0.4 straight
+   behind). Before, a man behind you contested a jumper exactly as much as one in your face at the same distance.
+2. **A contested jump shot bites**: × (1 − 0.3 × contest).
+3. **A harder shot of its style**: × (the pick's price ÷ the style's plain price) — the skill model had been ignoring the price
+   (`pctMod`) altogether, so a baseline fade was timed like a straight fade and a step-back like a set jumper.
+Not changed: the open green (a man ≥ 2.6 m away: ±57 ms on a 5 m jumper, before and after), the free finish (an uncontested layup goes in),
+a finish's own contest narrowing, the meter's pace and its centre.
+
+**Headless** (`scripts/probes/game-shots/odds-table.mts`: a person's hand = a release error of σ 45 ms; the one contest model with his
+hand up and square; the release window exactly as the hero's): make %, before → after.
+
+| Shot | nobody | 1.8 m in front | 1.4 m in front, hand up | 1.1 m in front, hand up | 1.1 m beside, hand up | 1.1 m behind, hand up |
+|---|---|---|---|---|---|---|
+| Set jumper 5 m | 79 → 79 | 66 → 61 | 48 → 40 | 41 → **32** | 41 → **46** | 41 → **61** |
+| Pull-up at a sprint 5 m | 79 → 76 | 66 → 58 | 48 → 37 | 41 → 29 | 41 → 42 | 41 → 57 |
+| Step-back 6 m | 77 → 76 | 64 → 58 | 47 → 37 | 39 → 29 | 39 → 42 | 39 → 57 |
+| Baseline fade 4.5 m | 63 → 59 | 49 → 42 | 35 → 26 | 29 → 20 | 29 → 30 | 29 → 42 |
+| Runner 4.2 m (new; was a pull-up) | (79) → 100 | (66) → 62 | (48) → 38 | (41) → 29 | 29 | 29 |
+| Layup 1.5 m | 100 → 100 | 73 → 73 | 47 → 47 | 37 → 37 | 37 | 37 |
+
+So: a smothered jumper is about a 1-in-3 shot, a clean look near 4-in-5, and a man who has been beaten and is chasing from behind no longer
+contests your pull-up like a man in your face; his chase-down still counts on a layup (ai-defender's block and the full contest).
+
+**On the rig** (hoops-gap `drive.mjs poss`, my possessions only, 12 a seed, NODRAW, PRO; "before" = the lane's bundle with the three
+switches at 0 (`hoops.shotSelectOn`, `hoops.shotOddsOn`, `hoops.shotEntryMatch`); points = the first shot of the possession, as
+ai-defender's table). Two bots, because **the rig's own bot cannot feel a narrower green**: its release error is a share of the green it
+sees (σ = 0.75 × the green), so it lands inside about 82 % of the time whatever the width. `BOT_HAND_MS=45` (new, additive) gives it a
+person's thumb (σ 45 ms); `BOT_KEEP_STICK=1` keeps the stick where the drive had it at the press (the default bot lets go of the stick as
+it presses, so it can never ask for a runner or a fade).
+
+| PRO | Before | After |
+|---|---|---|
+| **Rig bot, seeds 7 11 13 17 23** | 59 possessions · **PPP 0.78** · stops 1.53 / 10 (6 strips, 3 blocks) · blocks 3 / 50 | 55 possessions · **PPP 0.95** · stops 2.18 / 10 (7 strips, 5 blocks) · blocks 5 / 49 |
+| make by contest (open < 0.05 · light < 0.3 · contested < 0.6 · tight ≥ 0.6) | 15/15 · 1/1 · 3/4 · 6/30 (20 %) | 11/11 · 2/2 · 5/13 (38 %) · 10/23 (43 %) |
+| shot mix | reverse 19, jumper 13, finger roll 6, spin layup 6, scoop 3, layup 2, fade 1 | reverse 16, jumper 12, spin layup 6, finger roll 5, scoop 4, pull-up across 3, layup 2, hook 1 |
+| **Person's hand (σ 45 ms, stick kept), seeds 17 23** | 24 · **PPP 0.67** · stops 3.75 / 10 · blocks 6 / 20 | 24 · **PPP 0.83** · stops 1.25 / 10 · blocks 3 / 20 |
+| make by contest | 1/2 · 5/5 · 0/2 · 2/11 (18 %) | 4/4 · 0/0 · 4/6 (67 %) · 2/10 (20 %) |
+| shot mix | euro 11, reverse 5, jumper 3, finger roll 1 | euro 14, reverse 3, pull-up 2, spin layup 1 |
+| **ELITE, person's hand, seeds 7 11** | 24 · PPP 0.33 · stops 2.92 / 10 · tight 3/14 (21 %) | 21 · PPP 0.86 · stops 1.43 / 10 · tight 2/8 (25 %) |
+| **ROOKIE, person's hand, seeds 7 11** | 24 · PPP 0.67 · stops 1.25 / 10 · tight 0/6 | 24 · PPP 0.67 · stops 0.83 / 10 · tight 1/5 (20 %) |
+
+How often the pick changed the shot in this natural bot play: **18 of 109** squeezes (the after runs above) — 10 pull-ups named and priced,
+8 finger rolls down the middle. The bot never asks for the rest (it lets go of the stick or drives to 1.7 m before it shoots, and steps
+back only by its random flicks); the scripted scenario below reaches them (the runner is in the pictures).
+
+Read with care: one seed's possessions after the first changed shot are a different game (the runs part), so the rows are samples
+(PPP ± about 0.12 at 55 possessions, ± 0.2 at 24: ELITE's 0.33 → 0.86 is mostly that), not a replay. The **fun band** this lane holds PRO to is **0.80–1.00 points per possession** (ai-defender
+shipped 0.84 on its build; this lane's base measures 0.78 on the release it starts from): after, 0.95 with the rig bot and 0.83 with a
+person's hand. The rise with the rig bot is where the change meant it: a beaten man (beside / behind) no longer contests your jump shot
+in full, while the bite on a tight one cannot reach the rig bot's hand at all. The lever is `hoops.contestBehindK` (1 = where he stands
+does not matter). In the person's-hand runs the euro dominates the mix because the rig bot's drive sways the stick sideways, which the
+game (before and after alike) reads as the euro's sell: a rig artifact, not the pick.
+
+**Parity: the switches at 0 are the game before.** The release this lane started from (`d1e96178`, its own rig bundle) against the lane's
+bundle with the three 1v1 switches at 0, seed 7, 12 possessions on the rig bot: the same 3,410 frames, the same random draws (854,652 in
+frames, 39,693 outside), and all 681 game log lines identical frame for frame (the crowd voices' word picks left out: they come from
+wall-timed audio decodes, as anim-polish found; the release line's new `label … front …` tail cut off for the comparison).
+
+### 3. The chain (`hoops.shotEntryMatch`, shipped 0)
+
+Built on anim-polish's layer, not beside it: the animator's own crossfade and anim-polish's snap easing stay the only blends; this picks
+the frame a shot clip is entered at (the legs, the spine and the arms against the body as it is, the bones' motion too), re-paces it so
+the release still lands on the green and the feet on the floor when they did, and asks the crossfade for more frames when the gap is big.
+**Measured** (`scripts/probes/game-shots/shots-ext.mjs` + `analyze-shots.mjs`, seed 7 with the rival live and with him stood off; the
+same game with the switch at 0 and 1 — frame-identical play: the same shots, contests and greens in every segment, the parity of a drawn-only
+change): the largest one-frame turn of any key bone in the 8 frames after a shot's squeeze, summed over 13 transitions, **382° → 370°**
+(−3 %, inside the noise; 4 of 13 worse, among them a step-back's legs, which a later entry runs through the plant faster). A later frame
+was closer in only 2 of 13 (both the step-back gather, 31° → 18–24° of pose error); everything else opens from one stance, so the first
+key was already the best of the first 30 %. The jumps that remain are mostly the **forearms** taking the ball at the gather (the carry),
+and the strides that arrive on the wrong foot for a gather authored from one foot. **So it ships off**, kept for the foot-order twins in
+`docs/ART-BRIEF-ANIM-SHOTS.md` (A7), which give it something to choose between.
+
+### 4. Pictures (lane scratch `game-shots/evidence/`, left = before, right = after, captioned with the shot, its contest, its green and
+the result)
+`runner-before-after.jpg/.mp4` (before: a hop step into a pull-up jumper; after: the runner off the stride), `fadeaway-…`, `floater-…`,
+`stepback-…`, `layupWing-…` (the wing drive: a jump hook before, a finger roll after with nobody in the path), `layupMiddle-…`,
+`jumper-…` (contested), `open/jumper-before-after.jpg` (the open jumper: the same ±52 ms green before and after). The live-defender runs
+part ways after the first changed play, so a pair is the same scripted input, not the same pixels.
+
+### Not done / open
+- 3v3: wired behind `hoops.shotSelect3v3` and `hoops.shotOdds3v3`, both 0; not measured on the 3v3 rig in this pass. No entry match in 3v3.
+- The clips: every shot type the pick names but has no body of its own (the runner, the face-up and drifting fades, the off-hand and drift
+  pull-ups, the side-step, the baseline and power layups, the contested jumper, the run-up dunks, the foot-order twins) is in
+  `docs/ART-BRIEF-ANIM-SHOTS.md` with a block to paste to the art agent.
+- Phones: no draw, mesh, texture or particle added (a few vector reads at the press); `mobileBudget.json` untouched.
+
+## Hoops · smarter teams (lane/game-ai-teams, owner pick 2026-12-07 "smarter teams")
+
+The rival reads how you defend across possessions, and 3v3 men off the ball keep spacing and cut. Three switches, each `0` = the game
+before exactly (draw for draw: nothing extra is rolled with a switch off; pinned by `hoops/defenseHabit.test.ts` and
+`hoops/offballTeamwork.test.ts`). Every number is new; the owner has felt none of them.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.rivalHabitOn` | **1 (shipped on, flagged)** | 1v1 and 3v3. He keeps a running cushion — how far you play off him while you are in front of him — possession to possession (`hoops/defenseHabit`). Sag and he shoots over you more (the sag read taken more often; in 1v1 a rhythm pull-up off the size-up; in 3v3 the pull-up at the end of the probe when no screen is called). Crowd and he goes at you (a shorter size-up, the go moves weighted up, the shuffle and the post-up down, more moves before he settles). × the tier's adapt rate: **ROOKIE never adapts** (bit-identical with the switch on). No make chance, contest or timing is touched. |
+| `hoops.rivalHabitK` | 1 | How hard he leans on it (× adapt rate: PRO 0.35, ELITE 0.75). |
+| `hoops.rivalHabitSagM` / `hoops.rivalHabitCrowdM` | 1.9 m / 1.2 m | A running cushion at or past the first is a full sag; at or inside the second a full crowd (the bodies rest 1.0–1.1 m apart). Set from the measured cushions: the rig's bot 1.0 m, a trailing human sag 1.77–1.86 m. |
+| `hoops.teamSpacingOn` | **1 (shipped on, flagged)** | 3v3, both teams' men off the ball: the one of five spots (two corners, two wings, the top) with the most room from the ball and their team-mates, kept unless another is clearly better (0.8 m) — the drift and the lift (`hoops/offballTeamwork`). Was: one lane spot at 5.5 m. |
+| `hoops.teamSpaceRadiusM` | 6.0 m | The spots' distance from the rim (the arc is 6.71 m in the corners). |
+| `hoops.teamCutsOn` | **1 (shipped on, flagged)** | 3v3: the backdoor (his man up in the passing lane), the basket cut (his man left him for the ball), the give-and-go (he just passed), to the block with the most room, then spacing again; one cut per 4 s; a fresh brain waits 1 s. Their handler (PRO and up) hits an open cutter with a leading pass (his own lane read, 1.0 m wide). Their team cuts by tier: **ROOKIE never**. Your team-mates read every cut. |
+
+**Measured** (`scripts/probes/ai-teams/teams-sim.mts`: the hoops-gap rig's loops on the real brains, the rig's bot on the ball — 1.0 m in
+front, no lag, a poke every 0.6–1.6 s at 50 %, a block jump 220 ms after the gather — seeds 7 11 13 17 23 × 120 possessions = 600 a cell;
+`sagset` / `crowdset` are patient humans 2.2 m off / 0.6 m in his chest, 220 ms late, never reaching. Points a possession are expected
+values (each shot's make chance × its points). Left = before (all three 0), right = after (as shipped).)
+
+1v1, the rival on the ball:
+
+| Tier · defender | Points a possession | Stops % | Steals · blocks | Shot mix % (rim · pull-up · post · 3PA) |
+|---|---|---|---|---|
+| ROOKIE · bot | 0.805 → **0.805** | 63.2 → 63.2 | 158 · 0 → 158 · 0 | 59 · 41 · 0 · 41 → identical |
+| PRO · bot | 1.149 → 1.159 | 46.2 → 45.3 | 99 · 0 → 115 · 0 | 79.0 · 10.6 · 10.4 · 20.8 → **80.8** · 9.1 · 10.1 · 19.0 |
+| ELITE · bot | 1.441 → 1.442 | 29.5 → 30.0 | 73 · 0 → 74 · 0 | 93.5 · 2.3 · 4.2 · 6.5 → 91.3 · 4.2 · 4.4 · 8.6 |
+| PRO · sagset | 1.096 → 1.134 | 45.2 → 43.3 | 0 · 0 | 71.0 · 25.7 · 3.0 → 61.8 · **35.8** · 2.0 |
+| ELITE · sagset | 1.453 → 1.492 | 27.3 → 25.4 | 0 · 0 | 50.2 · 45.7 · 3.2 → 40.3 · **56.7** · 2.7 |
+| PRO · crowdset | 0.960 → 0.934 | 52.0 → 53.3 | 0 · 0 | 100 at the rim both |
+| ELITE · crowdset | 1.259 → 1.179 | 37.1 → 41.1 | 0 · 0 | 100 at the rim both |
+
+Blocks read 0 in every 1v1 cell before and after: the scripted bot's jump never meets a 1v1 rival release in this sim (the brief's
+"blocks" are reported as measured). Against a patient crowder he already goes to the rim every time, so "drives more" shows only against
+the bot (PRO rim 79.0 → 80.8 %, post-ups down); there the earlier, bolder attack costs him a little (more steals by the reaching bot).
+
+3v3, their possession (my three: the bot on the ball, two DefenderBrains):
+
+| Tier · defender | Points a possession | Stops % | Steals · picks · blocks | Shot mix % (rim · pull-up · catch-and-shoot) | Assists a poss (assisted shots %) | Passes | Screens set | Cuts (backdoor / basket / give-and-go) | Passes to a cutter | Smallest gap between their three (m) | Off-ball men from the ball (m) | My mates on help % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ROOKIE · bot | 0.449 → **0.449** | 79.1 → 79.1 | 135 · 3 · 1 → identical | 10.4 · 85.7 · 3.9 → identical | 0.085 (40.5) → identical | 0.36 → 0.36 | 0.25 → 0.25 | 0 → 0 (their ROOKIE team neither cuts nor takes the spots) | 0 | 2.48 → 2.48 | 4.03 → 4.03 | 12.5 → 12.5 |
+| ROOKIE · sagset | 0.709 → **0.709** | 64.8 → 64.8 | identical | identical | identical | identical | identical | 0 → 0 | 0 | identical | identical | identical |
+| PRO · bot | 0.824 → 0.835 | 60.4 → 58.3 | 132 · 8 · 1 → 114 · **41** · 18 | 17.0 · 68.0 · 15.0 → **34.8 · 44.9** · 20.2 | 0.191 (47) → **0.247 (58.4)** | 0.61 → 0.76 | 0.45 → **0.64** | 0 → **1.20** (0.08 / 0.59 / 0.52) | 0 → 0.127 | 2.35 → **4.10** | 3.92 → 6.45 | 13.1 → 8.7 |
+| ELITE · bot | 1.041 → 1.111 | 49.6 → 44.5 | 123 · 16 · 4 → 89 · 42 · 9 | 17.4 · 66.2 · 16.5 → 29.9 · 42.9 · 27.3 | 0.232 (43.8) → 0.322 (54.8) | 0.66 → 0.78 | 0.54 → 0.74 | 0 → 1.15 | 0 → 0.110 | 2.36 → 3.98 | 3.91 → 6.39 | 13.0 → 8.9 |
+| PRO · sagset | 1.056 → 1.175 | 47.3 → 41.3 | 0 · 39 · 46 → 0 · 27 · 36 | 43.1 · 44.2 · 12.7 → 52.4 · 31.2 · 16.4 | 0.289 → 0.341 | 0.70 → 0.73 | 0.47 → 0.56 | 0 → 1.00 | 0 → 0.155 | 2.55 → 4.37 | 4.07 → 6.74 | 11.7 → 8.3 |
+| ELITE · sagset | 1.269 → 1.385 | 36.7 → 30.9 | 0 · 48 · 33 → 0 · 41 · 29 | 40.9 · 42.9 · 16.1 → 45.8 · 38.5 · 15.7 | 0.337 → 0.337 | 0.77 → 0.64 | 0.54 → 0.62 | 0 → 0.82 | 0 → 0.148 | 2.57 → 4.34 | 4.04 → 6.79 | 11.3 → 7.7 |
+
+Spacing and cuts without the habit (PRO · bot): 0.835 → 0.834 points, rim 34.8 %, assists 0.246, screens set 0.65, cuts 1.21, the
+same picks (40). "Cuts" counts the new reads' cuts; the open-lane read they replace was a flicker even before (1.5 % of off-ball frames, a
+median run of 8 frames, never 30 — measured on 30 PRO possessions), and on the spacing spots it flickered far more (466 runs in 30
+possessions, half of them 3 frames or fewer), which is why a man on the new reads no longer takes it.
+
+The habit alone in 3v3 (spacing and cuts off): against the sagger their pull-ups PRO 44.2 → 53.3 %, ELITE 42.9 → 62.3 %; against the bot
+(a crowder) their rim attempts PRO 17.0 → 19.6 %, ELITE 17.4 → 20.4 %; ROOKIE identical; points a possession PRO 0.824 → 0.792 / 1.056 →
+1.085, ELITE 1.041 → 1.091 / 1.269 → 1.363.
+
+**The fun band** (points a possession, every cell above): ROOKIE 0.45–0.81 before and after (every ROOKIE cell bit-identical); PRO
+0.82–1.15 → 0.84–1.18 (the 1v1 crowder 0.93); ELITE 1.04–1.45 → 1.11–1.49. The largest single moves: 3v3 PRO and ELITE against the
+patient sagger +0.12 (the habit's "shoot over the sag" plus the spacing), 1v1 ELITE against the patient crowder −0.08. **Costs, flagged:** their passes are picked off far more — PRO 8 → 41 in 600 possessions, ELITE 16 → 42 (more passes, longer ones to the
+spaced spots, read by the release's swing lane; the cut pass itself has its own wider lane); and more of their finishes at the rim are
+blocked (PRO 1 → 18) because they go to the rim twice as often. Stops per possession still fall (PRO 60.4 → 58.3 %). Feel-check on the phone: 3v3 PRO on defence — do the cuts read, and is the backdoor punishing enough
+to teach you to stop denying? 1v1 PRO — sit off him for three possessions and watch the jumper come.
+
+## lane/hoops-online (2026-12-08): couch play, pickup games, the bracket, the online prototype
+
+Owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1. Group **Hoops · together** and **Online play**.
+
+| Knob | Default | 0 = | What it is |
+|---|---|---|---|
+| `hoops.sideBySide` | **1** | today: one player | SIDE BY SIDE: two players on one screen in 1v1 and 3v3 (two pads, or a pad and the keyboard). Each presses A to sit; P1's A again tips off. P2 plays the rival (3v3: foe0, the man guarding P1, with two AI team-mates). A two-player game posts nothing and is never paid (the couch rule). Offered on the start card; `?sbs=1`. |
+| `hoops.sbsShotClockSec` | 12 s | (new number) | Side by Side 1v1: P2 with the ball pulls up after this long (the AI rival's own clock is 6 s). |
+| `hoops.lastFormOn` | **1** | today: no bracket | LAST FORM STANDING: a 4 or 8 team single-elimination bracket (rounds FIRST FORM, EVOLVED, FINAL FORM) at `/play/last-form` against the AI, and for friends from a party on a netd with `bracket1`. |
+| `net.quickMatch` | **0** | today: no pickup button | FIND A PICKUP GAME on the 1v1 / 3v3 start cards: netd's queue (`/match`, `quick1`), verified adults only, bots fill after 20 s (1v1) / 30 s (3v3). Off until the owner says public matchmaking is wanted. |
+| `net.predictLocal` | **0** | today: drawn as the world says | Prototype: a page that DRAWS the shared game leads its own player by its stick (speed × the lag its input has), eased and capped. Measured in docs/ONLINE-FINISH-PLAN.md §9. |
+| `net.predictMaxM` | 0.9 m | (new number) | The prototype's cap on the lead. |
+
+The feel panel's session gate keeps overrides off in online and party runs, so the two `net.*` switches are set in code for real games;
+the lane's rig turns them on through its own seam (`scripts/probes/hoops-online/stage-entry.tsx ?feel=`).
+## owner-picks-1208, 2026-12-08 (owner decision card v29, 12:48 UTC: a-sprint, a-layup, e-sharpen, e-retina, e-texlimit, e-ktx2)
+
+Six owner picks, each applied as chosen; every number below is from → to and is also in docs/OWNER-DECISIONS.md "owner card v29".
+Rig: the hoops-gap 1v1 (`drive.mjs ext` with `scripts/probes/anim-polish/polish-ext.mjs`, seed 7, PRO; "before" = the two old values
+through `FEEL`, "after" = as shipped), the foot bench (`scripts/probes/anim-polish/foot-bench.mts`, headless), the phone rows' sweep
+(`_perf-sweep.mts` through `scripts/probes/phase1-close/run.sh`, the zone page, SEED 7, RASTER 4, 6 game s). Pictures: session
+scratch `owner-picks/evidence/` (left = before).
+
+| Knob | From → to | Group |
+|---|---|---|
+| `anim.sprintStrideMps` (new, `StrideMatch.ts SPRINT_STRIDE_MPS`) | the capture's 4.57 → **3.7** m/s (0 or 4.57 = as before) | Anim · polish |
+| `anim.polishHandReachM` | 0.2 → **0.26** m | Anim · polish |
+| `render.phoneSharpen` | 0 → **0.15** | Render · edges |
+| `render.highBackingMpx` | 0 → **3.7** Mpx (high tier only; a TV browser never) | Render · edges |
+| `art.phoneKtx2` (new, `heroBody.ts PHONE_KTX2`) | **0, ships off** (the rows' rule; below) | Render · edges |
+| `mobileBudget.json` `venice_hub` drawCalls | budget 66 → **67**, measured 66 → 67 | — |
+| `mobileBudget.json` `adventure-story` textureMb | budget 120 → **48** (the owner's ~60; below), measured 100 → 36 | — |
+
+### a-sprint: the dribbling sprint's stride (`anim.sprintStrideMps` 3.7)
+The sprint states on a captured rig (drive, sprint dribble: the 78_06 capture) paced against 4.57 m/s, the capture's hip speed; at a
+full sprint the feet glided (anim-polish's finding). They pace against 3.7 now: at the 1v1's 6.3 m/s the clip plays 1.71× instead of
+1.38× (RATE_MAX 1.85). **The movement speed is not touched**: the hero's median sprint speed read 6.31 m/s in both runs.
+- Foot bench (the 1v1 hero, straight dribbling sprint, planted travel while within 5 cm): 6.4 m/s 246 → **0.1** cm/s (leg pops 5 → 1);
+  5.4 m/s 255 → **124** (12 → 4). The sweep: 4.57 / 4.2 / 3.9 / 3.8 / 3.7 / 3.6 / 3.5 / 3.4 read 246 / 244 / 253 / 159 / **0.1** / 86 / 109 / 64.
+- 1v1 rig, the sprint segment, stance foot (within 3 cm) slide: **179.6 → 128.6 cm/s** on the pair that started in the same state
+  (−28 %; planted 212 → 179); 142.5 → 95.3 on a second pair (started a hair apart). Stop from a sprint 19.9 → 17.7; the cut (its own
+  run) 151.8 → 126.6. Defence, crossovers, jog and dribble: identical (their own runs). Pops on the sprint 4 → 3.
+- **The bounce.** The dribble is locked to the stride, but the lock never bounces faster than `STRIDE_LOCK_HZ_MAX` 2 Hz (a tuned ball
+  limit, not changed). At a full sprint the stride was already just under 0.5 s (0.485 s: the lock asked 2.06 Hz, capped), so the
+  **bounce period at full sprint stays 0.50 s (measured 0.517 → 0.517 s)** while the stride goes 0.485 → 0.393 s: at full speed the
+  ball now bounces about four times every five strides instead of once a stride. Below full speed the bounce follows the quicker stride:
+  at 5 m/s 0.61 → 0.50 s. Because the ball meets the hand at other moments, a scripted 1v1 played differently from the sprint on (the
+  possessions diverged): accepted on the card ("the bounce timing changes slightly"); the owner's feel test is the judge.
+
+### a-layup: the guide hand's reach (`anim.polishHandReachM` 0.26)
+The reach pulls a free hand onto a held ball, fully from half the reach (13 cm) and fading to nothing at 26 cm, eased and rate-limited
+(3 cm a frame) as before. Measured, the guide hand's palm to the ball on every held frame:
+- The layup that anim-polish measured (the guide hand 21–24 cm off): **it reaches now**, min 21.2 → **0.3 cm** (2 frames on the ball;
+  p25 22.4 → 8.5).
+- **Finding: other finishes hold the guide hand further out** — 29–64 cm in the isolated layup run (a different finish), 26–47 cm in the
+  large-view pair — where 26 cm cannot reach (nothing changes there). The jumper's set: p50 22.9 → 19.8 cm, unchanged on the ball (12
+  frames within 5 cm both).
+- No new snap: the dribble-top palm gap 0.1 → 0.0 cm; the pop test on the hand moments (jumper 3 (1) → 4 (1), layup 21 (7) → 21 (6),
+  crossovers 4 (1) → 5 (1)); the pull is still rate-limited to 3 cm a frame. **A catch is not on the 1v1 rig** (no passes): not measured.
+
+### e-sharpen and e-retina
+- `render.phoneSharpen` 0.15 (phones only): one full-screen pass and one draw. Re-measured, worst frame, upright · sideways, against
+  each row's budget (the zone page on the merged release `12100d16` for the last three): `venice_hub` 62 · **67** (67, raised from 66 by
+  the card), `onevone` 96 · 107 (126), `threevthree` 185 · **207 (208: one draw to spare sideways)**, `threepoint` 146 · 236 (264),
+  `dunk` 81 · 130 (155). Meshes, texture, bodies and particles inside every row (3v3 86 / 98 meshes, 169 / 174 MB; 3-Point 97 / 103,
+  161 / 173; Dunk 76 / 81, 202 / 220, 4 / 12 particles; Venice 50 / 65, 85 / 88). The rows not swept here (the other modes) get the same
+  one pass and one draw; their rows have more headroom than these (`mobileBudget.json`), `assumption:` not re-measured.
+- Same frozen frame, phone (390 × 844 at DPR 3), the sharpen off | on (`edge-shots.mjs`, the dev seam): detail energy on the hero's
+  head crop 4.34 → **5.06** per px (+17 %), the jersey 4.31 → 5.06; the frame's draws 92 → 94. Pictures:
+  `phone-sharpen-onevone-phone-{frame,jersey,hair,rim,court}-before-after.jpg`. (Seen in both: skin shows through the jersey's lower
+  back on the kit body at this angle — not this lane's; for players-cc0 / the garment fit.)
+- `render.highBackingMpx` 3.7: only the high tier (a desktop-class GPU, or Graphics: Quality) draws more than 2.1 M pixels. Phones (the
+  mobile tier) and the desktop tier keep 2.1 M (`backingBudget`), and **a TV browser keeps 2.1 M whatever its tier** (new: Tizen, webOS,
+  Android TV and the rest of controller-link's `TV_UA`; a TV put on Graphics: Quality would otherwise have taken it). Tests in
+  `renderEdges.test.ts`. No GPU frame time can be taken on the rig (SwiftShader).
+
+### e-texlimit: the story's texture row
+`adventure-story` textureMb budget 120 → **48**, measured 100 → 36 (lane/adv-phone's whole-world sweep). **Flag:** the card said ~60, but
+this table's own rule (`scripts/mobile-budget-tests.ts`: a budget is at most measured × 1.2 + 4 MB slack) allows at most 48 for a
+measured 36 — 60 fails "a budget is a measurement, not a raise". 48 is the nearest value the rule accepts.
+
+### e-ktx2: the kit bodies' full-size KTX2 phone files (`art.phoneKtx2`, ships 0)
+Built with the art pipeline's KTX2 step (`npx tsx scripts/art/lod-build.mts --phone-ktx2`; the encoder moved unchanged into
+`scripts/art/ktx2Map.mts`, shared with the LOD build, whose self-test passes): `public/models/candidates/fel-kit-{male,female}.mobile-ktx2.glb`,
+11 maps each at the kit file's own size (skin 2048², hair, eyes, shoes and clothes 1024²; ETC1S colour, UASTC normal), 3.1 / 3.2 MB.
+GATE 0 in `heroBody.test.ts`: nodes, skins, inverse binds, every vertex attribute, indices, morph targets and materials are the kit
+file's; every map KTX2 at the kit file's size. Derived from the CC0 MakeHuman kit bodies (credits entry `models/candidates/`).
+- Phone row `onevone`, with it on: the GPU's real texture memory **132 → 126 MB** (the compressed maps at their block rate), but the
+  rows count every map at 4 bytes a pixel (`texMb`, the table's basis), and on that count the row reads **132 → 161 MB against 156**.
+  Draws, meshes, bodies and particles unchanged. **So it ships off** (the card's rule: on only if the texture rows stay within their
+  limits). **Owner's call:** count compressed maps at their real rate in the phone rows (the runtime PerfMonitor already does,
+  `textureBytes.ts`), then turn it on; or keep the halved maps.
+- The close-up (the camera parked 0.9 m from the head, phone, two loads with the knob 0 | 1; they cannot share one frozen frame, so the
+  pose differs slightly): the runtime's own counter reads **136 → 124 MB** on that frame; by eye the eye maps read cleaner, the skin is
+  **not clearly sharper** (ETC1S at quality 128 gives back part of what the doubled size gains). Pictures:
+  `phone-closeup-face-ktx2-before-after.jpg`, `phone-closeup-frame-ktx2-before-after.jpg`. So the second condition (a sharper frozen
+  frame) is not met clearly either; a UASTC colour encode would hold more detail for a larger download (not built).
+- Not changed: the phone texture cap (a KTX2 map never passes through the path it wraps); the dunk's prefetch list and
+  `hoops-phone-budget-tests.ts` still name today's `.mobile.glb` (they follow if the knob ships on).
+
+## city-shell, 2026-12-08 (WORLD-LOCATIONS-SPEC phase C1 "the city shell"; owner card 2026-12-08, every recommended option; group "City · shell")
+
+**What you can do now** (unlisted `/play/city`, linked from no menu, noindex):
+- Arrive on Crossroads Court's square (a first visit), at a stop (`?at=<stop>`), beside a place you left (`?spot=`), or where you
+  last stood (the last position, local only; a position you could not stand on falls back to the nearest stop).
+- Walk the whole city on foot: Venice as built is its west side (same coordinates, courts, watchers, court life, boat, Lamplit Gate,
+  sound and art: all Venice's own code); its park opens east on one seam street into the Commons; every other district is a streamed
+  placeholder shell in its colours from §2.2 — streets on every piece edge, massed blocks with windows, lamp posts, trees, a name
+  board over each district's street; the edges drawn (sea west, the harbour south, bluffs north, hills east, the mountain past
+  Highpine) and never walked.
+- Crossroads Court: the stone square, the fountain, the gate ring of three arches. **The Stonerise gate** (lit) opens the story by
+  the Play tab's own Story door route (`/play/adventure`; nothing in the story changed); the two dark arches open nothing yet (C2).
+  **The Map Stone** opens the map.
+- A Venice court in the city opens its game told it came from the city (`?from=city&spot=`); the end screen and the game's Leave
+  come back to the city beside that court (`fel.city.return`, the end screen's `city` branch beside `venice` and `coast`).
+- **The map** (the Map button, M, or the Map Stone): every district, Venice's courts, the gate ring and you; tap a stop and you are
+  there (fast travel, 13 stops). **Modes** tab: the Play shelf, every listed mode one tap to its own page.
+
+**How it is built.** `CityMode` is the Venice hub itself, through a new `HubExtension` seam in `VeniceHubMode.ts`
+(`makeHubMode(ext)`: the city's world round Venice's, its arrival, its view and walk-ups; with no extension every hook is skipped,
+so `/play/venice` runs exactly as before). Data in `lib/adventure/city/` (`cityLayout`, `cityBlocks`, `cityWorld`, `cityView`,
+`cityReturn`, `cityUi`). The far city is ONE mesh, the landmarks ONE mesh (out of the haze), the near rings (phone 3 × 3 full,
+5 × 5 for windows; desktop 5 × 5 / 7 × 7) the facades, lamps, trunks and signs, rebuilt once per 64 m walked (hysteresis 6 m).
+Venice unloads too: its whole scene is hidden past 360 m from its park (back inside 320 m). The walkable world is bucketed by
+piece (a few thousand solids; Venice's own pieces still scanned in place, only inside its park). No file loaded: vertex colours, and
+two painted textures (the 64² window tile, the 1024 × 512 sign atlas, 2.7 MB) made only once a city piece is near.
+
+**Knobs** (all new, group "City · shell"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.shellOn` | 1 (the unlisted route only) | `/play/city` shows "Lanternside is coming soon" and the way to Venice |
+| `city.streamOn` | 1 | every piece near at once, Venice never unloaded (the measuring control, not a way to play) |
+| `city.phoneParkQuiet` | 1 | on a phone in Venice's park the far city and landmarks are drawn too (2 draws over Venice's row) |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh`, worst frame per run):
+
+| Where | Upright draws / meshes | Sideways draws / meshes | Texture MB | Bodies |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, 3 rounds) | 61 / 41 | 66 / 50 | 85.2 | 1 |
+| The city at Venice, before `phoneParkQuiet` (round 1) | 63 / 43 | **68** / 52 | 85.2 | 1 |
+| The city at Venice, shipped (2 rounds) | **61 / 41** | **66 / 50** | 85.2 | 1 |
+| The square (Crossroads), Venice not unloaded (round 3) | 47 / 19 | 75 / 58 (403 k verts) | 87.8 | 1 |
+| The square, shipped | 39 / 17 | 45 / 22 (68 k verts) | 87.8 | 1 |
+| Soundcheck Row (Venice 306 m off: still drawn) | 46 / 19 | **76 / 56** | 87.8 | 1 |
+| Hearth Market | 39 / 16 | 40 / 16 | 87.8 | 1 |
+| Floodlight Hill | 39 / 16 | 44 / 20 | 87.8 | 1 |
+
+New row **`city`**: measured = budget = 76 draws, 56 active meshes, 88 MB, 0 particles; bodies 1 (budget 2, as venice_hub's).
+Proposed limits for the owner (the spec's §5.8 city row is ≤ 450 / 300 / 200 MB / 12 bodies; the shell is far inside it): keep the
+row at the measurement until C2's doors add content, each phase re-measures it. `venice_hub` is untouched: Venice inside the city
+draws Venice's frame exactly. **Flag:** the JS frame time on this rig is box noise today (Venice alone read 33–87 ms p50 across
+the day's rounds; the city at Venice read within 2–8 % of Venice in the same round); a real-phone walk is the judge.
+
+**Flags and assumptions.**
+- `assumption:` the city is 21 × 17 pieces (1.34 × 1.09 km), not the spec's "about 21 × 16": the spec's sketch is not to scale and
+  its district stacks do not add up; every district keeps its tabled size. A **Lantern Line Yard** (the sketch's "south yard",
+  4 × 2) fills the gap under Hearth Market. Every number is a first-cut layout size (`[TUNE]`), not a tuned feel number; no tuned feel
+  number was changed.
+- `assumption:` the last position is saved as a position (`fel.city.pos`, localStorage) as the brief asked, though ADVENTURE-PLAN
+  saves named spawns: it is checked against the world on load (never inside a building, a wall or the sea) and falls back to the
+  nearest stop.
+- `assumption:` fast travel puts the player there with the movement sim's own `warp` (A2's substitution landing), the field the
+  combat sim owns; Venice and the city run no combat.
+- The Stonerise gate's story says "Back to Play" on its way out (its own exit, unchanged): a `from=city` branch in
+  `storyDoor.storyExitFor` is a one-line change for the story's owner (C2). The browser's Back lands at the gate.
+- The boat and the Lamplit Gate in the city still come back to `/play/venice` (their own doors). C2: route them to the city.
+- No "Play with your party" on the city's court cards yet: the party's return reads Venice's activity line. C2.
+- Venice's beach umbrellas and bike racks (`art.veniceProps`, no collider) stand on the seam street's sand: the street runs through
+  two of them (seen in the east-looking pictures). Not moved: Venice's art is the env-venice lane's.
+- Venice's thickened haze (`look.zoneHaze`) is the city's too: past ~400 m everything is haze colour, so the landmarks are drawn out
+  of the haze; whether the city wants its own thinner air is a look call for env lanes.
+- Scan lists extended, not relaxed: `pausedLayer.scan.test.ts` (+ the city's page, a third host without a splash), `floatStick.test`
+  (+ city), `registry.drift.test` (+ city as dev-only), `input-contract-tests` (+ the city route's GameShell exemption),
+  `MASTER_MODE_LIST.md` regenerated.
+
+**What C2 needs.** The doors (hoops first: the Commons Courts, Blossom Park, the Lantern Gym), the two dark arches, the story's way
+back to the city, the boat's and the Lamplit Gate's way back to the city, the party seat on the city's courts, Lantern Line Central
+and the "Go to" toggle that walks you there, the art agent's district kits in place of the placeholder massing, and the City chip
+on Play once the owner has walked it on a phone.
+
+Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the city): `overview-desktop.jpg`,
+`from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
+the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
+The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.
+
+## hoops-sound-2, 2026-12-14 (owner pick 2026-12-08, queue item 4 "beat the 3v3 streetball benchmark": court music and play-by-play; group "Hoops · sound"; the owner has not heard these yet)
+
+Five new knobs, all NEW numbers (no tuned number was changed):
+- `hoops.courtMusicOn` 1 (**ships ON, flagged**): the court music in 1v1, 3v3, 3-Point and on the Last Form Standing bracket page. 0 = as
+  before (the crowd, and the creator soundtrack's bed).
+- `hoops.courtMusicDb` -17 dB (first cut -15, lowered after measuring; see below): the music's level on the MUSIC bus.
+- `hoops.courtMusicMomentDb` -9 dB: the dip on a poster, an alley-oop or a big call (1.2 s).
+- `hoops.pbpOn` 1 (**ships ON, flagged**): the booth's play-by-play. Its lines are not recorded yet, so today it is captions on the CC
+  chip for the story calls (first bucket, lead change, tie, run, drought, cut, game point, the clock, the result, the bracket round,
+  evolutions, the rule card), shown after the MC has spoken; the play calls wait for a rendered take. 0 = as before.
+- `hoops.pbpNoRepeatPoss` 12: no booth line again inside this many possessions (the booth stays quiet rather than repeat itself).
+
+The mood (`courtMood.ts`, all new): CALM before the tip and after the result (the top rolled off at 1500 Hz); GROOVE in play; BUILD
+when the margin is 3 or less and a side is past 60 % of the target or under 60 s on the 3v3 clock (or the hot hand is at hot or more);
+CLUTCH at game point or the last 20 s of a close 3v3; a blowout (8 or more) stays at GROOVE. A rise lands on the next bar, a fall
+waits 4 bars. Grooves: Venice 92 bpm, Blossom 86, Orbit 100, Canopy 88, Rooftop 84, the bracket 96.
+
+Measured (`scripts/probes/hoops-sound-music/`, rendered offline through SoundKit's own graph, EBU R128 at the limiter): the GROOVE
+-24.5 LUFS against the MC's -12.1 (12.4 LU under; it was -22.6 at -15 dB); CALM -30.3; BUILD and CLUTCH add parts, not level (+0.1 LU);
+true peak never above -1.9 dBTP in a stretch. Under each MC line the music steps down about 9 dB (the voice duck), and the dip adds 9 on
+a big play. A phone plays the lite arrangement: about half the Web Audio nodes at every level (CLUTCH 66.5 -> 32.5 nodes/s), the same
+loudness (within 0.4 LU). The kit is 104 KB to fetch, about 0.7 MB decoded with the noise buffer. No mobileBudget row moves (no mesh,
+texture, body or particle). Booth: 436 lines over 61 events; 40 simulated games in a row on one device: shortest gap between two
+hearings of a line 12 possessions, 4.8 % of calls a line from the game before, 2 calls skipped because every line was resting.
+
+Flags and assumptions:
+- `assumption:` there is no reduced-audio setting in the app; the reduced-motion setting caps the music at GROOVE (no clutch pad,
+  riser or hook).
+- `assumption:` the kids rule is the creator soundtrack's: the court music is silent for a visitor under the age line (the age-block
+  cookie or storage key). The booth's lines are clean (the voice script's rules) and name nobody.
+- `assumption:` a phone (the lite arrangement) is a coarse pointer or four cores or fewer.
+- `assumption:` the play-by-play stays silent on a play call until a take is rendered, so the MC and the booth never call the same
+  bucket; once rendered, a booth take on a play replaces the MC's line for that play.
+- The result's booth caption waits for the MC's own result line (the runs stop ticking THE MIC once the game is over, so it rides a
+  timer, at most 6 s).
+- The court music holds music focus, so the creator soundtrack's bed fades while it plays and comes back when it stops.
+
+Feel-check: 1v1 at Venice to 11; let it get close late (the hats and the ghost kicks come in), reach game point (the pad and the riser),
+win (the sting). 3v3 on the Rooftop under 20 s. The MIX panel (hoops): MUSIC and PLAY-BY-PLAY sliders.
+
+## env-bake, 2026-12-08 (owner pick 2026-12-07: "Baked light + shadow: pre-computed soft light and shadow in corners, under props and between buildings (baked lighting and ambient occlusion), plus reflections that match each place … cheap on phones because it's computed once"; group "Art · bake")
+
+Two NEW knobs, both ship **2** (every tier); each 0 is today exactly (no file fetched, no material touched). Mounted once per load by the
+light rig (`LightRig.captureVenue`, beside art-courts) for the three worlds with a bake: the Venice hub (`venice_hub`), Stonerise / World 1
+(`adventure`, the World 1 square only) and the Sanctuary (`sanctuary`). Code: `lib/babylon/scene/artBake.ts` (runtime),
+`artBakePlan.ts` (worlds, knobs, the trace maths; tested), `artBakeCapture.ts` (the offline capture; never loaded by the game: imported on
+demand behind the dev / agent-run gate), `scripts/art/bake-light.mts` (the bake). Files: `public/art/bake/<world>/`.
+
+- `art.bakeAo` **2, new** (`artBakePlan.ts` `ART_BAKE_AO`): the baked light.
+  - **How it is made (offline, once per world and tier).** The real world loads on the rig (the world lanes' static pages, the shipped
+    knobs, the bake's own knobs at 0); its still scenery (not bodies, effects, water, glass, cut-out leaves or anything that moves; World 1
+    and the Sanctuary by a keep-list, because their monsters and creatures are plain meshes) is rendered straight down into two height
+    fields — every still thing, and the floor layer alone. A Node script then traces, per texel, how much of the sky the surroundings hide
+    (horizon-based ambient occlusion: 24 directions, out to 14 m, quarter-turned per texel and blurred so a pole casts a soft halo, not a
+    star) and packs one RGBA map: **R** the floor's light (corners, between buildings, and under a thing by its clearance: a bench dark, an
+    arch or a tree's crown a light shade), **G** the tops of things, **B** a wall's light 2 m up (an alley, a court's side), **A** the
+    floor's height. KTX2 (UASTC + zstd, mipmapped). Control printed by the bake: every floor slab's centre reads its own top in the field
+    (a flipped or shifted field fails it).
+  - **How it is drawn.** One material plugin per scenery material reads the map by the pixel's world position (no UV, no draw, no mesh:
+    one texture fetch). Floors take R, the tops of things G, walls a contact gradient at their foot (as dark as the floor beside it, at least 0.45, rising to 1 by 1.1 m) times B, fading out by 11 m up. The map is RELATIVE to each world's open ground (divided by its 90th percentile), so open ground keeps the light the world's own lane tuned and only what is hidden darkens. In PBR
+    it darkens the sky's fill and the image-based fill fully, the direct light by 0.8 of it, reflections by 0.6 (specular occlusion);
+    StandardMaterial (the Sanctuary's phone surfaces) the lit colour. Only the meshes the map was traced from are lit by it; it stands
+    down by itself when any of the world's scenery knobs (recorded in the manifest) differs from the bake (a prop turned off would leave
+    its shadow), and a test holds the shipped knobs to the bake's, so a lane that changes one re-bakes.
+  - **Why this way** (the brief's options): vertex AO cannot hold a corner on code-built boxes and planes (a 30 m floor has four
+    vertices); a ray-cast per mesh in Node needs the meshes (they exist only in the running scene) and UVs (the pieces have none); a
+    classic lightmap needs a second UV set. The height-field route gets the corners, the alleys and the floor under things from one
+    capture and costs a phone one texture fetch a pixel. Its limit: a wall's face is lit by the floor beside it (a 2.5-D map), so an
+    overhang's underside and a room's ceiling are not traced — none of the three worlds has an interior.
+  - New look numbers (`BAKE_LOOK`, `AO_CONTRAST`): strength 1 (phones 0.95), the wall's foot the floor's light beside it (at least 0.45) rising to 1 by 1.1 m, the wall's light
+    fading out between 2.5 and 11 m, direct share 0.8, specular 0.6, the traced value at contrast 1.6 (a contact shadow reads on a small
+    screen); the trace's 24 directions, 14 m reach, 0.3 m floor blur. **Flagged**: the owner's eye is the judge.
+- `art.bakeReflect` **2, new** (`ART_BAKE_REFLECT`): each area's own reflection. Per area one picture of the place, taken offline on the rig
+  from chest height (the art-courts venue capture's rule, `VenueReflection.probeCaptures`, done ahead of time), prefiltered (GGX) there and
+  shipped as a Babylon `.env` (desktop 128 px faces, phones 64). The shiny materials — PBR at roughness ≤ 0.5, metal, or clear-coated, with
+  no reflection of their own (the sea, the pond, the hoops, the fences and poles, World 1's iron) — reflect the nearest area's picture
+  instead of the mood's 64 px gradient; the area follows the camera (checked four times a second, swapped only when it changes). Nothing is
+  captured on the device, so the phone — where the live capture never completes (art-courts' finding) — gets it too. Areas: Venice courts
+  and beach; World 1 causeway, field and arena; the Sanctuary garden.
+
+**No gameplay change.** No mesh, collider, walk, trigger, camera or tuned feel number is touched; the bake reads the scene and the runtime
+only adds a material plugin and swaps a reflection. Lane adv-phone's story speed lines, merges and culling are untouched.
+
+### env-bake, measured (2026-12-14, after the machine was replaced; the lane re-checked on the merged release `00dceb69`)
+
+**What the re-check found, and what changed.**
+- **World 1's open ground was dimmed by the area reflection, not by the baked light.** Its grass, cliffs and paving carry
+  metallic 1 / roughness 1 as *multipliers* over a rough map (`metallicTexture`), so `wantsAreaReflection` read them as metal and
+  swapped in the area's picture, whose image-based fill is darker than the mood's: on the same frozen desktop frame (field) the open
+  grass read 0.868 of before and the path 0.918 with the reflections alone, 1.000 / 1.000 with the baked light alone. Fixed: a
+  material whose gloss comes from a map counts as shiny only by its clear coat (test in `artBake.test.ts`). After: field grass
+  0.999–1.000, path 1.000, causeway grass 0.99; only the arena's grass under a tree's crown darkens (0.87, the intended shade). Also:
+  where a world names its scenery (World 1, the Sanctuary) only that wears the area's picture (their creatures are plain meshes).
+- **The Sanctuary is not clearly better: `art.bakeSanctuary` NEW, ships 0** (the garden as before; 1 desktop and TV, 2 phones too).
+  On the rig with it on, the open meadow read 0.77–0.81 of before at the gate on desktop and 0.67–0.93 on the phone (the grass tufts
+  are traced as props, so open grass reads as "under things"), the hillsides darkened (the horizon trace reads a slope's own hill as
+  cover) with a dark ring round the big hillside tree, and the sleeping beds under the shelter wore dark rims (their foot is the dark
+  floor under the roof). Next, for a re-bake: leave the grass tufts and flowers out of the capture, trace a slope against its own
+  normal, and floor the contact under a roof. Venice and World 1 keep both parts on (2).
+- **Venice, flagged for the owner's eye:** the pier's deck reads 0.91–0.93 of before, in soft blotches on the phone (0.46 m texels):
+  the top-down capture lands some texels in the 2.5 cm gaps between planks, so the deck reads as pitted. Open sand 0.985–0.99,
+  the courts' run 1.00; the floor under benches, the pier, the umbrellas and the planters darkens as meant.
+- **No body wears the bake:** the player's body pixels on the phone pier frame 0.998 of before, World 1's partner 1.000 (desktop
+  field, after the fix). On→on2 (the switch restores itself) at most 1.2 % of pixels moved by > 8 levels, every frame.
+
+**The phone rows, before (every Art · bake knob 0) → after (as shipped)**, each world by its own row's method (`scripts/probes/env-bake/perf.sh`,
+SwiftShader, DPR 3, 4× CPU, `?perf=off`, one round; the counts are the scene's own, the times the rig's):
+
+| World (row, budget) | Orientation | Draws | Active meshes | Texture MB | Frame |
+|---|---|---|---|---|---|
+| Venice (`venice_hub`, 67 / 65 / 88 MB) | upright | 54 → 54 | 31 → 31 | 85 → 87 | JS work p50 21.7 → 34.7 ms (the ON side ran first, cold) |
+| | sideways | 62 → 62 | 42 → 42 | 85 → 87 | JS work p50 23.5 → 23.0 ms, p95 45.6 → 39.1 |
+| World 1 (`adventure-story`, 86 / 52 / 48 MB; whole-world sweep) | upright | 69 → 66 | 39 → 39 | 36 → 37 | 323 → 323 frames in the same sweep |
+| | sideways | 66 → 66 | 39 → 39 | 36 → 37 | 350 → 355 frames |
+| Sanctuary (no row; the Adventure bar 450 / 300; gate off → on) | upright | 287 → 280 | 105 → 105 | 81.5 → 82.0 | p50 157 → 172 ms |
+| | sideways | 324 → 309 | 159 → 159 | 81.5 → 82.0 | p50 163 → 183 ms |
+
+No draw is added (a material plugin, a reflection swap); a world's map and its area pictures cost 0.5–2 MB on the rows' RGBA count.
+Venice's 87 MB sits 1 MB under its 88 budget: the tightest row; nothing raised. The Sanctuary's frames run about 10 % slower with
+its gate on (the rig's software GL; another reason it waits). `scripts/{mobile,city,venice-hub,perf}-budget-tests.ts`: green (gate below).
+
+Evidence (left = off = before, right = on; the same frozen frame, three spots a world, desktop 1024×576 and phone 390×844 DPR 3):
+`<scratch>/env-bake/evidence/<world>-<desktop|phone>-<spot>-off-vs-on.jpg` (venice gate / run / pier, stonerise causeway / field /
+arena, sanctuary gate / plaza / shelter, the Sanctuary's with its gate on) and the two `…-BEFORE-reflection-fix.jpg` of World 1.
+
+## lane/hoops-anim, 2026-12-14 (the animation lane: bone pops, the stepping slide, p-layup2 "Fix those animations", the moving net; group "Anim · hoops")
+
+**Knobs** (each 0 = the game as before):
+
+| Knob | Default | What it does |
+|---|---|---|
+| `anim.layupGuideOn` | 1 (owner card v32 p-layup2) | The guide hand on the ball through the gather and the release, keyed into eight finishes (both sides; the reverse is left as it was, see below), with a gather key added and the guide arm baked onto the ball by IK (`poseClip.ts` `guide`). |
+| `anim.finishGuideM` | 0.95 | animPolish's hand IK reach for the guide hand while a finish clip plays (it was 0.26 m for every clip). 0 = off. |
+| `anim.popGuard` | **0 (ships off)** | The pop guard (`anim/hoopsAnimFix.ts`): the last pass on every hoops body's drawn pose. It eases the one-frame jumps. |
+| `anim.popGuardHz` | 24 | How fast an eased jump catches up. |
+| `hoops.movingNet` | 1 (desktop and TV; phones keep the make-only net unless 2) | The verlet net under the rim (`hoops/courtPhysical.ts`). It moves the court's own net vertices: no new mesh, no new draw. |
+| `hoops.steppingDefenceOn` | 0 (unchanged) | Now finds the four authored `_v2` stepping slides (`bball_defend_slide_*_v2`). |
+
+**Measured** (rig :3955, 1 min of bot play, seed 7, deterministic clock; the meter is `scripts/probes/hoops-anim/anim-ext.mjs`):
+
+Pops a minute (the drawn pose):
+
+| | Before (all lane knobs 0) | After (guard on, stepping slide on) |
+|---|---|---|
+| 1v1 hero | 245.6 | 104.5 |
+| 1v1 defender | 137.7 | 45.2 |
+
+This is the same seed in two runs; the game diverges after the first possession, so the clips played differ.
+
+The pop guard on one stream (`scripts/probes/hoops-anim/replay.mts`, one dump replayed through the guard): 1v1 hero 244 → 100, defender
+98 → 33. With the guard on, the drawn pose against the layers' pose in the same run (3v3): hero 60 → 31, mates 7 → 3 and 16 → 1, foes
+34 → 15, 37 → 17 and 15 → 8.
+
+The guard's price: the drawn bone sits off the game's pose by p90 3.8°, p99 42° (6% of bone-frames are over 10°). **≤ 2/min is not
+reached.** The pops left are in the clips and the blends themselves: seams, crossfades into authored stops, and animPolish's 720 °/s
+snap easing running into a stop. A causal last pass cannot remove them without trailing the pose far behind (uncapped: 60/min, but p99
+79° off). It ships off for the owner's eye.
+
+Defensive foot slide (lower foot, cm a frame, p50 / p90): 1v1 defender 1.99 / 9.99 before, 3.81 / 12.04 with the stepping slide.
+**Not better in the game.**
+- On the rig the clips hold the planted foot under 1.2 cm a frame at their stride (`hoopsAnim.rig.test.ts`).
+- In play, the tree plays the lateral slide while 30–75% of the defender's travel is forward or back (only 76 of 402 slide frames
+  were lateral), and above 3 m/s.
+- The fix is in the tree's state choice (diagonal travel to its own clip, §6b #5–#6), not in these clips.
+- `hoops.steppingDefenceOn` stays 0.
+
+The moving net: on the 1v1 and 3v3 courts it finds the real net inside the hoop model `meshy_hoop_0_Mesh_0`: 18,297 vertices, in a
+48,978-vertex span uploaded while the net moves. On the rig (phone tier, knob 2), no ball touched it in 30 s of play (0 uploads), so the
+motion is checked by the unit tests only.
+
+Guide palm to ball surface (cm; the `hoopsAnim.rig.test.ts` rig, gather / mid-way / release, before → after):
+
+| Finish | Right hand ball | Left hand ball |
+|---|---|---|
+| layup | 48.3→0.4 / 83.4→-0.1 / 78→2.3 | 48→0.4 / 83.7→-0.1 / 78.5→3.3 |
+| floater | 36.7→0.3 / 6.8→-0.5 / 59.3→3.4 | 36.2→0.3 / 5→-0.4 / 59.7→4.5 |
+| finger roll | 38→0.3 / 33.9→-0.3 / 56.2→4.6 | 37.7→0 / 34.1→-0.3 / 56.5→5.6 |
+| close hook layup | 14.9→-1 / 21.2→0.8 / 46.3→2.4 | 13.8→-1.1 / 20.9→0.8 / 47.3→3.5 |
+| up and under | 44→1.4 / 30.2→0 / 60→5.2 | 43.5→1.6 / 28.8→0 / 61→6.4 |
+| scoop | 42→1.1 / 48.2→1.4 / 57.2→4.8 | 41.7→1.3 / 48.3→1.9 / 57.2→5.7 |
+| spin | 40.1→5.4 / 14.7→0.7 / 59.4→2.8 | 40.1→5.7 / 16.2→1.4 / 60→3.9 |
+| double clutch | 53.1→5.2 / 31.1→-0.1 / 64.8→2.8 | 52.8→5.4 / 31.3→-0.1 / 65.3→3.9 |
+
+Stepping slides on the rig at their stride: worst lower-foot travel 0.07 cm a frame (stance), 0 (sat-down).
+
+**Flags.**
+- Shared-file edits: `poseClip.ts` (the `guide` and `feetBody` options), `animPolish.ts` (the finish guide), `authored/basketball.ts`
+  (the guided keys, the stepping slides), `authored/index.ts` and `clipRegistry.ts` (four clip names), and one hook line each in
+  `OneVOneMode.ts` / `ThreeVThreeMode.ts`.
+- Relaxed test: in `authored/basketball.test.ts`, two assertions that the off hand sits below the head at the release (the layup's
+  mirror, the floater) now run on a build with `anim.layupGuideOn` 0. Owner card v32 p-layup2 asks for that hand to be ON the ball
+  through the release, so with the knob on, the old assertion asserts the defect.
+- New numbers (no tuned number changed):
+  - the pop guard: GUARD_HZ 24, floor 420 °/s, K 3, window 6, hold 6 frames, peak 550 °/s, cap 45°;
+  - the finish guide: FINISH_REACH_M 0.95, FINISH_STEP_M 0.06;
+  - the guided layup keys: GUIDE_BALL_X_M 0.10, the gather key at 0.45 of the release;
+  - the stepping slides: step 0.48 m, wide 0.72 / 0.80 m, lift 6 cm, stride 2.4 / 2.5 m/s.
+- `assumption:` the pop meter's threshold (600 °/s, 3.5× the ±6-frame median, 3× the pace 3 frames away) is what reads as a pop. It
+  was chosen from the drawn streams, not from the owner's eye.
+- The reverse layup is not guided. Keyed onto the ball, its guide arm read as a wrong-way elbow on 3 / 4 frames (HOOPS MOTION 3c's
+  test allows 2). It waits for a re-key.
+- The pop guard's in-game `scene.metadata.popGuard` and the net's `scene.metadata.movingNet` are dev-only probe seams.
+
+**Waiting for the art agent** (`docs/ART-BRIEF-ANIM-SHOTS.md` A1–A11, `docs/HOOPS-GAP-PLAN.md` §6b #5–#8):
+- the runner, the face-up fadeaway left and right, the left-hand pull-up, the drift pull-up and the side-step jumper;
+- the baseline layup, the other-foot gather, the power layup, the contested jumper with the mid-air adjust, the jump-stop dunk and the
+  one-foot running dunk;
+- the retreat run left and right, the re-keyed cross run and the hop step's foot contacts;
+- a re-keyed reverse layup with the guide hand on the ball.
+
+The stepping slides #1–#4 are now keyed here (authored, not captured); a capture can replace them by name.
+
+## env-restore, 2026-12-14 (owner pick: "worlds come back to life"; group "World · life")
+
+**What it is.** Each world has a **life level**, from 0 (drained) to 1 (alive). It is read from the save's story progress and never
+written. Today's art is the alive end. A drained world:
+
+- is greyer and leans cool: the grade loses saturation and gets a grey-blue tone; the sun, the sky light and the haze go toward a
+  cool grey of the same brightness, so nothing gets darker;
+- is emptier: it keeps a share of its birds, gulls, butterflies, motes, locals and watchers;
+- is quieter: the ambient bed is lower, and the far games and cheers thin out;
+- shows fewer signs of play: the Venice shootaround and the Sanctuary court's lines and rim are gone;
+- has its lanterns at a quarter.
+
+Each win brings back a share, and the change eases in over `world.lifeEaseSec`. Code: `lib/worldLife/` (`level.ts` pure, `mount.ts`
+the writer, `worlds.ts` the per-world groups).
+
+**What drives it** (read-only; a missing flag is today's look):
+
+- **Stonerise (World 1):** while Chapter 1 is in progress, life = the Chapter 1 wins before the current beat ÷ 4. The four wins are
+  b08-camp1, b09-mid, b11-camp2 and b13-boss.
+  - `chapter.ch01.done`, or no chapter in progress, = 1.
+  - The drain follows the camera across World 1 (`stoneriseWeight`), so the hub across the void stays alive.
+- **Venice and the Sanctuary:** `docs/WORLD-LOCATIONS-SPEC.md` calls them core places, never drained, so they stay at 1. With
+  `world.coreByStory` = 1 they follow Chapter 1 too, never below 0.35.
+- **Other worlds:** the hooks are `lifeFromStory(worldId)` for a chapter's world, `lifeFromFlags([...])` for a place relit by flags,
+  and `HubExtension.life(veniceSpec)` for a place grown round the hub. These are for the city's phase C7 (Lanternside's districts).
+
+**How it writes.** At life 1 nothing is written. While a world is drained:
+
+- The light rig's ColorCurves values are written as uniforms. The sun's and the sky's colours and the haze colour are written
+  too, but never an intensity or a direction, so the phone's cached shadow map stays baked.
+- Any other writer is respected: a value someone else wrote becomes the new base. Stonerise's art writes the light every frame,
+  and the life level writes after it.
+- Coming back to life hands every field back exactly, as are dispose and a weight of 0.
+- People are only hidden or thinned, never added. A phone draws less, never more.
+- With the phone's cached shadow map on, a flock the cache holds as static (a static buffer; `ShadowCache.movesByConstruction`) keeps
+  its count and is only greyed. Measured before this rule: the cache judged the Sanctuary's flower heads and blossoms as moved once
+  their count changed and drew them live from then on, 164 -> 166 phone draws, still 166 after the hand-back. With the rule:
+  164 / 164 / 163 / 164 (life 1, 0.5, 0, back to 1).
+- Never touched: the player, the partner, the residents, the Sanctuary play ball, care, quest logic, story text, paths and triggers.
+
+**Knobs** (all new, group "World · life"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `world.lifeOn` | **0** | every world as today (nothing mounted; `?world.life=0.3` previews a level on any world, and `?world.lifeOn=1` turns it on for a load) |
+| `world.coreByStory` | 0 | Venice and the Sanctuary alive (the spec) |
+| `world.drainSaturation` | 42 | no colour taken |
+| `world.drainCool` | 0.6 | the light keeps its warmth |
+| `world.drainPeople` | 0.25 | a drained world keeps none (1 = all) |
+| `world.drainSound` | 0.55 | the drained bed silent (1 = as today) |
+| `world.lifeEaseSec` | 3 | a change shows at once |
+
+The per-world groups (`worlds.ts`, first-cut numbers, `[TUNE]`, none a tuned feel number):
+
+- **Stonerise:** birds keep 0.2, the iron lanterns' glow, the glints' emission.
+- **Venice:** gulls keep 0.34, watchers, locals, the shootaround off below 0.5 (desktop only; hoops and nets are merged into the
+  court models), the lamps.
+- **Sanctuary:** butterflies, birds keep 0.34, motes 0.2, blossoms 0.3, flowers 0.4, the court lines off below 0.3, the rim below
+  0.25 (the pole and board stay), the lanterns.
+
+Stonerise has no sign of play that can be taken away: its rims are merged into the iron mesh and its court lines live in the
+paving's lightmap.
+
+**Evidence** (lane scratch `env-restore/evidence/`):
+
+- `*-strip.jpg`: life 0, 0.5 and 1 in the same frozen frame, desktop and phone, for Venice, the Sanctuary and Stonerise (the
+  causeway and the court).
+- `*-strips.json`: per level, the draws, active meshes, the difference against the life-1 control, and what was left on or off.
+- `STORY-FLAGS.md`: which story progress drives each world.
+
+**Frozen-frame numbers.** Each row is one load of the esbuild page, frozen, and rendered as: life 1 (control), 1 again (the noise
+floor), 0.5, 0, and 1 again (the hand-back). The cells are WebGL draws / active meshes.
+
+| World, tier | Life 1 | Life 0.5 | Life 0 | Back to 1 | Back to 1 vs control (share of pixels off by > 2) |
+|---|---|---|---|---|---|
+| Venice, desktop | 895 / 237 | 801 / 219 | 285 / 134 | 895 / 237 | 0.56 % (noise floor 0.76 %); nothing left on or off |
+| Venice, phone | 58 / 38 | 58 / 38 | 58 / 38 | 58 / 38 | 1.66 % (noise floor 0.91 %: the sea); nothing left on or off |
+| Sanctuary, desktop | 946 / 152 | 946 / 152 | 916 / 147 | 946 / 152 | 0.38 % (noise floor 0.47 %) |
+| Sanctuary, phone | 164 / 97 | 164 / 97 | 163 / 96 | 164 / 97 | 0.64 % (noise floor 0.37 %) |
+| Stonerise causeway, desktop | 261 / 65 | 261 / 65 | 261 / 65 | 261 / 65 | 0.62 % (noise floor 0.44 %) |
+| Stonerise court, desktop | 215 / 43 | 215 / 43 | 215 / 43 | 215 / 43 | 0.29 % (noise floor 0.55 %) |
+| Stonerise causeway, phone | 58 / 31 | 58 / 31 | 58 / 31 | 58 / 31 | 1.21 % (noise floor 0.53 %) |
+| Stonerise court, phone | 52 / 26 | 52 / 26 | 52 / 26 | 52 / 26 | 1.11 % (noise floor 0.56 %) |
+
+The hand-back's pixel share is at the noise floor or up to about 2× it. The meshes enabled and drawn are identical to the
+control's; what moves between renders is the sea, the motes and the wings' shading, which keep a clock even when frozen.
+
+**Phone rows** (`mobileBudget.json` is never written; `CHECK=1` only). One round each, with the worst frame per profile:
+
+| Row | Budget | Today (upright / sideways) | Drained (upright / sideways) |
+|---|---|---|---|
+| `venice_hub` (`perf.sh`, `?world.life=0`) | 67 draws, 65 meshes, 88 MB | 54 / 62 draws; 31 / 42 meshes; 85 MB | 55 / 62 draws; 31 / 42 meshes; 85 MB |
+| `adventure-story` (`w1-rig.mts` JOB=perf at b05-rail; drained = `world.lifeOn` 1 through the save's real progress) | 86 draws, 52 meshes, 80 particles, 48 MB | 66 / 69 draws; 39 meshes; 48 particles; 36 MB | 69 / 66 draws; 39 meshes; 48 particles; 36 MB |
+
+Every row is inside its budget on both sides. The ±1–3 draws between sides are the played sweep's run-to-run noise: the worst frame
+lands on different frames. The frozen frames above show no draw added at any level.
+
+**The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
+`[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
+emission is cut, so the frame shows 17 live particles against 67 today.

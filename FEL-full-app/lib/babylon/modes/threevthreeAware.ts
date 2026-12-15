@@ -15,6 +15,8 @@ import { OffBallLook, offBallLookOn } from '../core/OffBallLook';
 import { assignMateMarks, foeSpaceAngle, possessionSwapOn } from '../core/PossessionSwap';
 import { stanceHold, stanceHoldOpts, stancePose } from '../core/DefenseStance';
 import { mountLandingAbsorb, type LandingAbsorbHandle } from '../anim/LandingAbsorb';
+import { runTier } from '../core/Difficulty';   // lane/game-ai-teams: their team's cuts are their tier's
+import { CUT_LEVEL, SPACE_TIER } from '../hoops/offballTeamwork';
 
 /** What the adapter reads of a 3v3 body (ThreeVThreeMode's Body has all of it). */
 export interface AwareBody {
@@ -67,10 +69,16 @@ export class Aware3v3<B extends AwareBody> {
     const di = driver ? foes.indexOf(driver) : -1;
     const key = `${this.v.token()}|${di}`;
     if (key === this.key) return;
+    const [prevTok, prevDi] = this.key.split('|');
     this.key = key;
     const marks = assignMateMarks(mates.map((m) => m.char.root.position), foes.map((f) => f.char.root.position), di);
     mates.forEach((m, i) => this.defBrain(m).setMark(marks[i]));
     foes.forEach((f, i) => this.off.set(f, new TeammateBrain(foeSpaceAngle(i))));   // (the lanes read per possession)
+    // lane/game-ai-teams (hoops/offballTeamwork): their cuts are their tier's (ROOKIE none); the man who just swung it (same possession,
+    // a new driver) cuts — the give-and-go (both read only with hoops.teamCutsOn)
+    const lvl = CUT_LEVEL[runTier()], spaces = SPACE_TIER[runTier()];
+    for (const br of this.off.values()) { br.cutLevel = lvl; br.spaces = spaces; }
+    if (prevTok === String(this.v.token()) && prevDi !== undefined && prevDi !== '-1' && Number(prevDi) !== di) this.off.get(foes[Number(prevDi)])?.giveAndGo();
   }
   /** My teammate's defence brain (aggression 0: a teammate on D never rolls a poke — #313's assumption, kept). */
   private defBrain(b: B): DefenderBrain { let d = this.def.get(b); if (!d) { d = new DefenderBrain(0, null); this.def.set(b, d); } return d; }

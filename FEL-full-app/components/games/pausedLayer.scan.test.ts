@@ -118,7 +118,9 @@ describe('one paused layer (plan step 4a)', () => {
     // …nor a second layer beside the splash's own (a double dim): BootSplash renders it, and the host without a splash
     // lane/venice-arrival (2026-12-01): the Venice hub is the second host without a splash (it starts itself at READY), and it had no pause
     // at all — a phone back from another app found a frozen park with no controls (scripts/probes/venice-arrival arrive.mts ACT=hide)
-    expect(files.filter((f) => /<PausedLayer\b/.test(read(f))).sort()).toEqual([path.join('app', 'play', 'venice', 'stage.tsx'), path.join(GAMES, 'boot-splash.tsx'), path.join(GAMES, 'who-scene-it-babylon.tsx')].sort());
+    // lane/city-shell (2026-12-08): + the city's page, the Venice hub grown into the city — a third host without a splash (it starts
+    // itself at READY like Venice), drawing the same one layer for the same reason
+    expect(files.filter((f) => /<PausedLayer\b/.test(read(f))).sort()).toEqual([path.join('app', 'play', 'city', 'stage.tsx'), path.join('app', 'play', 'venice', 'stage.tsx'), path.join(GAMES, 'boot-splash.tsx'), path.join(GAMES, 'who-scene-it-babylon.tsx')].sort());
     // Brain Brawl: no copy of its own, so BootSplash draws its pause like every host's — one without the other is a
     // Brain Brawl with two pauses stacked, or with none (step 5 deleted the two together)
     expect(read(BRAINBRAWL)).not.toMatch(/phase === 'paused' &&/);

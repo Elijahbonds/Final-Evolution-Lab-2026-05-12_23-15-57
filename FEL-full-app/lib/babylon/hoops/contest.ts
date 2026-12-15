@@ -56,6 +56,9 @@ export interface ContestBody {
   jumpAge: number;
   /** His planar speed along the line TO the shooter (m/s; + = closing, − = backing off). */
   closeMps: number;
+  /** lane/game-shots: how much of his distance, hand and closeout terms reach the shot from where he stands (hoops/shotSelect
+   *  contestSideK: 1 between the shooter and the rim, less beside and behind). Absent = 1 (as before). His jump is never scaled. */
+  sideK?: number;
 }
 export interface ContestParts { contest: number; dist: number; hand: number; jump: number; closeout: number }
 const NONE: ContestParts = { contest: 0, dist: 0, hand: 0, jump: 0, closeout: 0 };
@@ -77,6 +80,8 @@ export function contestFrom(b: ContestBody): ContestParts {
   const closeout = b.dist <= range && b.closeMps > 0
     ? feel('hoops.contestCloseout', CLOSEOUT_CONTEST) * Math.min(1, b.closeMps / feel('hoops.contestCloseoutFullMps', CLOSEOUT_FULL_MPS))
     : 0;
+  const k = b.sideK !== undefined && Number.isFinite(b.sideK) ? Math.max(0, Math.min(1, b.sideK)) : 1;
+  if (k < 1) { const d = dist * k, h = hand * k, c = closeout * k; return { contest: Math.max(0, Math.min(1, d + Math.max(h, jump) + c)), dist: d, hand: h, jump, closeout: c }; }
   const contest = Math.max(0, Math.min(1, dist + Math.max(hand, jump) + closeout));
   return { contest, dist, hand, jump, closeout };
 }

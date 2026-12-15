@@ -40,3 +40,10 @@ export const readRivalFit = (): number => num(urlLook('art.rivalFit'), feel('art
 
 /** Pure: is a switch on (≥ 0.5)? */
 export const isOn = (v: number): boolean => v >= 0.5;
+
+// ── lane/players-cc0 (owner 2026-12-07: "close the gap" → "Both": CC0 players now, the art agent's console-grade players later) ──
+/** art.faceRig: 1 = every MakeHuman body (the kit bodies and the forge rivals) wears the CC0 face rig (faceRig.ts): 51 face shapes
+ *  with the brief's names; on desktop and TV also eyeballs with a cornea, a lid shadow and tear line, teeth, gums, tongue and lashes;
+ *  on a phone the shapes on the skin only (no new mesh or draw). 0 = the face as before. */
+export const FACE_RIG = 1;
+export const readFaceRig = (): number => num(urlLook('art.faceRig'), feel('art.faceRig', FACE_RIG));

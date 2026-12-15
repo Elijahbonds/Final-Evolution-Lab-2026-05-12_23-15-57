@@ -13,7 +13,8 @@ const got = (fx: Effects, peer: string, t: string) => fx.out.filter((o) => o.to.
 const six = () => { const p = createParty('ABC234', T0); const ms = ['ANA', 'BO', 'CY', 'DEE', 'ED', 'FAY'].map((x) => join(p, adult(x))); return { p, ms }; };
 
 describe('party2: what the server says it speaks', () => {
-  it('party1 and party2', () => { expect(PARTY_FEATURES).toEqual(['party1', 'party2']); });
+  // lane/hoops-online: + bracket1 (additive; party1 and party2 are unchanged, so the list grew rather than changed)
+  it('party1 and party2', () => { expect(PARTY_FEATURES).toEqual(['party1', 'party2', 'bracket1']); });
   it('3v3 seats six on party2 and two on a party1 server; 1v1 two everywhere', () => {
     const t = onlineMode('threevthree')!, o = onlineMode('onevone')!;
     expect(humansFor(t, ['party1', 'party2'])).toBe(6);

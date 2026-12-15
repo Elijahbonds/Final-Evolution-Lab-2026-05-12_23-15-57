@@ -3318,6 +3318,530 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/crowd/crowdLife.ts CROWD_REACTIONS_ON',
     hint: 'The crowds already there (the Dunk\'s and 3-Point\'s stands, the Venice boardwalk rail) answer the play the booth calls: applause for a make, out of their seats for a dunk, an "ohh" with hands to the head for a block, everyone up at once for a buzzer. Eight reactions from the existing crowd clips; no new watchers (whether people stand round the 1v1 and 3v3 courts is the owner\'s open question). 0 = as before.',
   },
+  // ── lane/padright (owner card, 2026-12-05 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device"). ──
+  {
+    id: 'hoops.retreatScreenReadPad', label: 'Right runs right on a pad and the keys too (1) / touch only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/core/HoopsStick.ts HOOPS_RETREAT_SCREEN_PAD',
+    hint: '1v1 ball handler, with "Right runs right" (hoops.retreatScreenRead) at 1. 1 = a controller and the keyboard read the backpedal by screen direction too: pushing right from the check runs right at full pace instead of backing off slowly (jog 3.0 → 4.3 m/s on the 1v1 view). A pull toward the bottom of the screen is still the backpedal. 0 = touch only, as before.',
+  },
+  // lane/watchers (owner card 2026-12-05: "People watching around the 1v1 and 3v3 courts" → "Yes, add watchers")
+  {
+    id: 'art.courtWatchers', label: 'Watchers round the 1v1 and 3v3 courts (1) / the empty courts as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS',
+    hint: 'A handful of people at the far sideline and the baseline corners (never behind the board, never on the camera\'s side), on their feet, reacting to the plays with the crowd reactions (applause for a make, up for a dunk, an "ohh" for a block). Not stands. A watcher the camera would look through is put away until the view is clear. 0 = nobody, nothing built.',
+  },
+  {
+    id: 'art.courtWatchersDesktop', label: 'Court watchers on desktop and TV: how many', def: 8, min: 0, max: 10, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_DESKTOP',
+    hint: 'How many watchers stand round the 1v1 or 3v3 court on a desktop or TV. Each is one draw.',
+  },
+  {
+    id: 'art.courtWatchersPhone', label: 'Court watchers on a phone: how many', def: 4, min: 0, max: 10, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_PHONE',
+    hint: 'How many watchers stand round the 1v1 or 3v3 court on a phone (real 3D bodies, not cut-outs). They are drawn as a few blocks (the next knob); the bodies\' maps are about 3 MB of the phone\'s texture memory. Measured inside both phone rows at 4.',
+  },
+  {
+    id: 'art.courtWatchersPhoneBodies', label: 'Court watchers on a phone: how many different bodies (each one draw)', def: 2, min: 1, max: 5, step: 1, unit: '', group: 'Art · courts',
+    source: 'lib/babylon/visual/crowd/courtWatchers.ts COURT_WATCHERS_PHONE_BODIES',
+    hint: 'On a phone the watchers wear this many of the crowd\'s bodies, alternating spot by spot, and each body\'s watchers are one draw and one active mesh. 2 keeps 3v3\'s sideways worst frame two draws inside its 208; 4 gives each phone watcher its own body (four draws). Desktop and TV always give each watcher its own.',
+  },  // ── lane/flick-slices (owner card, 2026-12-05 21:00 UTC: "Flick moves: the 95% target can't be reached by reading flicks better" → "Accept ~94% (equalise the slices for +0.5)"). ──
+  {
+    id: 'touch.flickEqualSlices', label: 'Phone dribble flicks: eight equal 45° slices (1) / the old slices, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
+    hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
+  },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
+  {
+    id: 'perf.threePointPhoneFxCap', label: '3-Point on a phone: the net splash is the only particle effect, the rest said with light (1) / the hot-hand trail, money sparks and rim flame as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
+    hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
+  },
+  // ── lane/env-sanctuary (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first",
+  //    "Build now + owner's art agent"; docs/PLAN-ART-10PHASE.md "The Sanctuary"). Look and sound only; 0 on each = the garden before ──
+  {
+    id: 'art.sanctuaryLight', label: 'Sanctuary: a soft warm sun, a painted sky, a gentle haze and light shafts (1) / the daylight rig and the beach backdrop as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIGHT',
+    hint: 'The sun 50° up from ahead-right of the gate, warm (#fff0d6, 2.35), the hemisphere a little softer and greener; a CC0 partly-cloudy sky (Poly Haven) on a dome with its sun where the light comes from, in place of the beach photograph; haze in the sky\'s horizon colour, half gone at 140 m; soft warm beams leaning from the sun through the fruit trees north of the plaza (3 on desktop and TV, one draw; none on a phone). No shadow, camera or post setting changes.',
+  },
+  {
+    id: 'art.sanctuaryGround', label: 'Sanctuary: CC0 lawn, paths, cobbles, mossy stone, wood and clear water (1) / the procedural ground as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_GROUND',
+    hint: 'Poly Haven CC0 maps, KTX2 (public/textures/sanctuary, CREDITS.md there): the lawn (with a slow two-green variation so it never tiles), worn paths from the gate and the plaza out to every corner, the plaza\'s cobbles, mossy stone on the rims and the climb wall, planks on the shelter (its roof keeps the placeholder red) and a deck under it, clear water with a moving surface. Past the fence the land rolls up into hills. The ground the garden walks on is exactly where it was (flat at 0). Desktop and TV: PBR with the normal maps; a phone: the colour maps on StandardMaterial (fill rate).',
+  },
+  {
+    id: 'art.sanctuaryDressing', label: 'Sanctuary: grass, flower beds, reeds, stones, the spring, lanterns, far trees and the old tree (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_DRESSING',
+    hint: 'Ground cover only on open walkable grass, knee-high or lower (tufts, flowers in beds along the paths and round the plaza); reeds, stones and a spring in the pond (not walkable); lanterns under the shelter\'s east and west eaves (above head height, clear of the camera); a ring of trees on the hills and one old tree past the north fence, the placeholder for the art agent\'s landmark (docs/ART-BRIEF-SANCTUARY.md). The kit\'s mint trees take natural greens. Nothing is placed in a body\'s way; no collider is added. Phones: fewer of each (lib/sanctuary/art/gardenArt.ts ART_COUNTS).',
+  },
+  {
+    id: 'art.sanctuaryLife', label: 'Sanctuary: a breeze through everything that grows, butterflies, glints, ripples, birds (1) / all still (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_LIFE',
+    hint: 'The grass, flowers, reeds and trees lean and sway in one breeze (in the vertex shader: no cost on the CPU); butterflies loop over the flower beds (12 on desktop, 6 on a phone); glints rise from the crystals and motes drift over the plaza and the pond; rings spread on the pond and at the spring\'s foot; the spring runs; lanterns stir; birds wheel far off. Each kind is one draw. Nothing here reaches a creature, the player or the camera.',
+  },
+  {
+    id: 'art.sanctuarySound', label: 'Sanctuary: a soft breeze bed (1) / the stadium murmur the harness gives a daylight mode, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Sanctuary',
+    source: 'lib/sanctuary/art/knobs.ts SANCTUARY_ART_SOUND',
+    hint: 'The garden asks SoundKit for its existing "wind" bed at load, so the harness does not start its "stadium" bed for the daylight mood. Birdsong needs recorded CC0 sounds and a garden bed in SoundKit: listed as next in docs/PLAN-ART-10PHASE.md "The Sanctuary".',
+  },
+  // lane/anim-polish (owner 2026-12-07, "Animation polish": feet planted, head and eyes on the ball, hands on the ball, smoother blends).
+  // Drawn only (anim/animPolish.ts puts every bone back after the draw): no speed, timer, hitbox or ball moves. Each switch's 0 = before.
+  {
+    id: 'anim.polishFootLock', label: 'Feet: a foot on the floor stays where it landed (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_FOOT_LOCK',
+    hint: 'On: a grounded foot is locked where it touched down (leg IK) until the clip lifts it, then it catches up in the air: a creeping foot becomes a step. Off: the feet as before.',
+  },
+  {
+    id: 'anim.polishLook', label: 'Head and eyes: on the man you guard, on a loose ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_LOOK',
+    hint: 'On: a defender\'s head turns the rest of the way to the chest of the man he guards, and every head to the ball once it is loose or in flight; the eyes go with it. The handler keeps the rim / defender read. Off: as before.',
+  },
+  {
+    id: 'anim.polishHandBall', label: 'Hands: the palm meets the ball (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_HAND_BALL',
+    hint: 'On: the dribble hand meets the ball at the top of the bounce, and the free hand goes on the ball beside the holding hand (gather, set, layup). The ball itself never moves. Off: as before.',
+  },
+  {
+    id: 'anim.polishBlend', label: 'Blends: a one-frame snap between moves is eased (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_BLEND',
+    hint: 'On: a bone that jumps in one frame (a clip switch the crossfade missed) turns there over a few frames at the pace below; a bone moving at its own pace, however fast, is left alone. The spine, neck, head and arms only (the legs are the foot layers\'), never the arm holding the ball. Off: as before.',
+  },
+  {
+    id: 'anim.polishBlendDegS', label: 'Blends: a snap is eased at this pace', def: 720, min: 240, max: 2400, step: 30, unit: '°/s', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts SNAP_EASE_DEG_S',
+    hint: 'Lower: a snap becomes a slower, softer turn. Higher: closer to the snap. 720 turns a 60° jump over 5 frames.',
+  },
+  {
+    id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
+    hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
+  },
+  {
+    id: 'anim.polishLockDriftM', label: 'Feet: a locked foot steps once the clip is this far away', def: 0.16, min: 0.06, max: 0.3, step: 0.01, unit: 'm', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOCK_DRIFT_M',
+    hint: 'Lower: the foot lets go sooner (shorter locks, more small steps). Higher: it holds longer and the leg stretches more before it steps.',
+  },
+  {
+    id: 'anim.polishCatchSec', label: 'Feet: a let-go foot catches up over', def: 0.12, min: 0.04, max: 0.3, step: 0.01, unit: 's', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts CATCH_SEC',
+    hint: 'How long a released foot takes, in the air, to reach where the clip has it. Shorter is snappier; longer is softer.',
+  },
+  {
+    id: 'anim.polishLookYawDeg', label: 'Head: furthest turn off the chest', def: 75, min: 30, max: 90, step: 5, unit: '°', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOOK_YAW_MAX_DEG',
+    hint: 'The neck\'s natural range: past it the head stops at the limit and the eyes do the rest.',
+  },
+  {
+    id: 'anim.polishLookSec', label: 'Head: how quickly it follows', def: 0.1, min: 0.03, max: 0.4, step: 0.01, unit: 's', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts LOOK_TAU_SEC',
+    hint: 'The head\'s time constant (critically damped). Lower snaps to the target, higher drifts after it.',
+  },
+  {
+    id: 'anim.polishHandReachM', label: 'Hands: a palm this close to the ball goes onto it', def: 0.26, min: 0.05, max: 0.4, step: 0.01, unit: 'm', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts HAND_REACH_M',
+    hint: 'The reach (m, palm to the ball\'s surface) inside which the hand is pulled onto the ball, fully from half of it. Higher grabs from further. Owner card v29 (2026-12-08): 0.2 → 0.26, so the layup\'s guide hand (about 24 cm off the ball) reaches it.',
+  },
+
+  // lane/env-world1 (owner 2026-12-05: "The models and the environments still need big updates", Story World 1 first; group "Art · Stonerise")
+  {
+    id: 'art.world1', label: 'Stonerise (World 1): new sky, light, stone and grass, the old court, columns and lanterns — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
+    source: 'lib/babylon/adventure/world/art/stonerisePlan.ts ART_WORLD1',
+    hint: 'World 1 as sunlit stone islands over a sea of cloud: a real cumulus sky (a CC0 photograph), a warm stone bounce and a horizon haze that blend in as you cross into World 1 (the hub keeps its look), photographed moss-and-rock grass, cliff rock down the islands\' sides, dry-stone walls, a flagstone causeway down every lane, the arena\'s floor an old court with worn lines and a stone rim at each end, tiered stands, broken columns, an arch over the start, lanterns and banners. View only: no path, collision, spawn or story trigger changes. On a phone: 512 px maps, no normal maps, and the nature kit folded into fewer draws. 0 = World 1 exactly as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'art.world1Life', label: 'Stonerise (World 1): swaying trees and grass, stirring banners, birds, drifting cloud, light motes — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Stonerise',
+    source: 'lib/babylon/adventure/world/art/stonerisePlan.ts ART_WORLD1_LIFE',
+    hint: 'With the Stonerise look on: the trees, bushes and grass sway (a vertex shader, no extra draw), the banners stir, a few birds circle over the drops (one draw), the cloud sea drifts, and on desktop and TV warm motes of light (Glints) drift round the party. 0 = all of it still. Applies on the next load.',
+  },
+  // ── lane/env-venice (art plan phase 7, owner 2026-12-05: "The models and the environments still need big updates"): the Venice hub ──
+  {
+    id: 'art.veniceSea', label: 'Venice hub: a living sea with surf, swash and wet sand — the flat sheet (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_SEA',
+    hint: 'The hub\'s sea: long swells rolling in from the west, white water trailing each breaker, the swash running up the sand and draining, a darker band of wet sand, and the sun\'s glitter path on desktop and TV. One mesh for the old one, no texture: the phone draws what it drew. 0 = the flat dark sheet as before. Applies on the next load.',
+  },
+  {
+    id: 'art.veniceSun', label: 'Venice hub: the golden-hour sun low over the ocean — as before (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_SUN',
+    hint: 'The sun comes down to about 32° and round to the west-south-west, over the water, warmer and a little stronger; the sky\'s painted sunset is turned to stand where the light comes from and held there (it drifted round the horizon), and the sky\'s glow and the sea\'s glitter follow it. Long shadows run east toward the shops. 0 = the mood\'s sun as before (high, in the east). Applies on the next load.',
+  },
+  {
+    id: 'art.veniceGround', label: 'Venice hub: weathered sand and concrete (every tier), photo materials on desktop and TV — as before (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_GROUND',
+    hint: 'The park\'s concrete, the sand and the bike path break their tile repeat with slow worn patches and damp drifts drawn in the shader (no texture). Desktop and TV also get CC0 photo materials (colour, normal, roughness: Poly Haven). Phones never load the photos (their texture row is full); at 2 they get the weathering only. 0 = the painted tiles as before.',
+  },
+  {
+    id: 'art.venicePalmSway', label: 'Venice hub: palm fronds sway in the sea wind — still (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_PALM_SWAY',
+    hint: 'Every palm\'s fronds move in the wind off the sea, tips most, in slow gusts, each palm on its own beat. A vertex sway on the fronds\' own material: no draw, no texture. 0 = still palms as before.',
+  },
+  {
+    id: 'art.veniceProps', label: 'Venice hub: lifeguard towers, umbrellas, bikes, bins and carts on the beach — none (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_PROPS',
+    hint: 'Two lifeguard towers on stilts facing the sea, rows of striped umbrellas with towels, racks of parked beach cruisers, bins and two vendor carts on the sand outside the park\'s rim (never in a walk or at a court\'s ring). Code-built placeholders until the art agent\'s kits land; one mesh, one draw. Phones only at 2: their row is at 66 of 66 draws. 0 = the bare sand as before.',
+  },
+  {
+    id: 'art.veniceLocals', label: 'Venice hub on desktop and TV: strollers at the water, a cyclist and a skater (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_LOCALS',
+    hint: 'Two people walking the wet sand at the water\'s edge, a cyclist on a beach cruiser on the bike path and a skater on the east boardwalk, back and forth. Desktop and TV only (a body costs a phone draws its row does not have). No collider: they pass outside the park or along the bike path the jogger uses. 0 = nobody added.',
+  },  {
+    id: 'art.venicePier', label: 'Venice hub: the boat landing in wood — the placeholder (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · Venice',
+    source: 'lib/adventure/venice/artVenice.ts VENICE_PIER',
+    hint: 'The jetty to the boat as carpentry: sun-bleached planks with gaps on two stringers, round pilings into the water, a rail each side, a lamp at the head, and a boat with a raked bow, a cabin with windows and a mast. The same place and height; one mesh for the placeholder\'s one (no draw added), no texture. The ring and the walk-up are untouched. 0 = the placeholder boxes.',
+  },  // lane/city-shell (2026-12-08, WORLD-LOCATIONS-SPEC phase C1; owner card 2026-12-08: /play/city unlisted until measured)
+  {
+    id: 'city.shellOn', label: 'Lanternside: /play/city walks the city shell (1) / a coming-soon card back to Venice (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityUi.ts CITY_SHELL_ON',
+    hint: 'The unlisted /play/city: Venice as built on the west side, the districts round it as placeholder blocks, Crossroads Court\'s square with the Stonerise gate, the city map with fast travel. Linked from no menu. 0 = the page shows "coming soon" with the way to Venice. /play/venice is never changed by it.',
+  },
+  {
+    id: 'city.streamOn', label: 'Lanternside: the near detail streams with you (1) / every piece near at once (0, the measuring control)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityUi.ts CITY_STREAM_ON',
+    hint: 'The windows, lamp posts, tree trunks and district signs are drawn only on the pieces round you (3 x 3 on a phone, 5 x 5 on desktop, a ring further for the windows) and follow you as you walk. 0 = every piece of the city drawn near at once: a control to measure against, not a way to play.',
+  },
+  {
+    id: 'city.phoneParkQuiet', label: 'Lanternside on a phone: inside the Venice park the far city is not drawn (1) / drawn (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityUi.ts CITY_PHONE_PARK_QUIET',
+    hint: 'Venice\'s phone row is at its draw limit; the far city and its landmarks measured two draws over it from the park. With 1 a phone in the park draws exactly Venice (the city is 70 to 99 percent haze from there anyway) and the skyline appears as you step onto the street out of the park. 0 = drawn in the park too. Desktop and TV always draw it.',
+  },
+  // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
+  // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
+  {
+    id: 'hoops.shotSelectOn', label: '1v1: the game picks the shot for the situation (1) / the shot as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_SELECT_ON',
+    hint: 'On: driving in with a body ahead at 3.4–4.6 m and still pushing at the rim is a RUNNER (let go of the stick for the pull-up); set up with him on your chest and the stick pulled back is a FADEAWAY; down the middle at pace and open is a FINGER ROLL, along the baseline a BASELINE LAYUP on the outside hand, off the wing with him in your path a EURO STEP; floaters and layups go up on the hand away from him; a dunk off a short gather is the two-hand flush, off a long run the tomahawk. Off: the shot as before.',
+  },
+  {
+    id: 'hoops.shotSelect3v3', label: '3v3: the game picks the shot for the situation (1) / the shot as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_SELECT_3V3',
+    hint: 'The 1v1\'s pick for the 3v3 hero (the runner, the face-up fade, the layups by angle, the hand away from the nearest man). Its own switch: a 3v3 gameplay change. Off: as before.',
+  },
+  {
+    id: 'hoops.shotOddsOn', label: '1v1: where he stands and the kind of shot change the odds (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_ODDS_ON',
+    hint: 'The green decides as ever; only its width moves. On: on a jump shot, a man behind or beside you contests less than one between you and the rim (a layup keeps his full contest); a contested jump shot\'s green narrows a little more (both sides of the ball); a harder shot of its kind (a runner, a step-back, a baseline fade, a pull-up at a sprint) has a narrower green. The open green, its centre and its timing are unchanged. Off: as before.',
+  },
+  {
+    id: 'hoops.shotOdds3v3', label: '3v3: where he stands and the kind of shot change the odds (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts SHOT_ODDS_3V3',
+    hint: 'The 1v1\'s odds for the 3v3 (my shots and the rivals\' jump shots). Its own switch: a 3v3 gameplay change. Off: as before.',
+  },
+  {
+    id: 'hoops.contestBehindK', label: 'Shots: a man straight behind you contests this share (beside: halfway)', def: 0.4, min: 0, max: 1, step: 0.05, unit: '×', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts CONTEST_BEHIND_K',
+    hint: 'On a jump shot his distance, hand and closeout count this much from behind you, all of it between you and the rim. A finish, his contest jump and the block are unchanged. 1 = where he stands does not matter (as before).',
+  },
+  {
+    id: 'hoops.contestBiteJump', label: 'Shots: a fully contested jump shot has its green narrowed this much more', def: 0.3, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts CONTEST_BITE_JUMP',
+    hint: 'On top of the meter\'s own contest narrowing, × (1 − this × contest): a smothered jumper is a long shot, an open one is untouched. Both sides of the ball. 0 = as before.',
+  },
+  {
+    id: 'hoops.runnerMaxM', label: 'Shots: the runner reaches this far from the rim', def: 4.6, min: 3.4, max: 6, step: 0.1, unit: 'm', group: 'Hoops · shots',
+    source: 'lib/babylon/hoops/shotSelect.ts RUNNER_MAX_M',
+    hint: 'A drive still pushing at the rim with a body ahead, between the floater\'s 3.4 m and this, goes up as a one-foot runner instead of stopping for a pull-up. 3.4 = no runner.',
+  },
+  {
+    id: 'hoops.shotEntryMatch', label: 'Shots: a shot clip starts where it matches the body (1) / from its first frame (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/anim/entryMatch.ts SHOT_ENTRY_MATCH',
+    hint: 'A gather, a finish or a footwork step is entered at the frame of its wind-up whose legs, spine and arms are closest to the body\'s stride (and moving the same way), instead of snapping to its first frame. The release still lands on the green and the feet on the floor when they did. Drawn only. Ships OFF: measured no gain with today\'s clips (they all open from one stance); it waits for the foot-order twins in the animation brief. Off: as before.',
+  },
+  {
+    id: 'hoops.shotEntryMax01', label: 'Shots: a shot clip may be entered at most this far in', def: 0.3, min: 0, max: 0.6, step: 0.05, unit: '', group: 'Hoops · shots',
+    source: 'lib/babylon/anim/entryMatch.ts ENTRY_MAX01',
+    hint: 'Share of the clip. Half of a finish\'s wind-up before its release is always kept.',
+  },
+  {
+    id: 'hoops.shotEntryFadeMaxSec', label: 'Shots: the blend into a shot clip may last up to this when the body is far from it', def: 0.15, min: 0.06, max: 0.25, step: 0.01, unit: 's', group: 'Hoops · shots',
+    source: 'lib/babylon/anim/entryMatch.ts ENTRY_FADE_MAX_SEC',
+    hint: 'The animator\'s own crossfade into a gather, a finish or a footwork step: asked at 0.06 s plus 0.0025 s a degree the stride is past 15° from the clip\'s start, up to this; the beat rule\'s 0.1 s floor still holds (so it only lengthens past about 31°). 0.06 = as before.',
+  },
+  // ── lane/players-cc0 (owner 2026-12-07: "Trying to close the gap between us and 2k." → "Both": CC0 players now, the art agent's
+  // console-grade players later). Each is read once when a body spawns; each also takes `?art.<name>=0|1` for one load. ──
+  {
+    id: 'art.faceRig', label: 'Faces: the CC0 face rig — 51 face shapes; on desktop and TV real eyeballs, cornea, tear line, teeth, tongue and lashes (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/artPlayers.ts FACE_RIG',
+    hint: 'Every MakeHuman body (your player and the rivals) gets MakeHuman\'s CC0 face shapes with the art brief\'s names (blinks, eye looks, brows, smiles, the jaw…). Desktop and TV also get eyeballs that turn, a clear cornea, a lid shadow and tear line, teeth, gums, a tongue and lash cards. Phones: the shapes on the skin only, no new mesh or draw. 0 = the face as before.',
+  },
+  {
+    id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
+    hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
+  },  // ── lane/game-ai-teams (owner pick 2026-12-07 "smarter teams"): the rival reads how you defend across possessions (hoops/defenseHabit), and
+  // 3v3 men off the ball keep spacing and cut (hoops/offballTeamwork). Every switch 0 = the game before exactly; all three SHIPPED ON, measured
+  // and flagged (docs/FEEL-PANEL.md "Hoops · smarter teams"); every number is new (felt by nobody). ──
+  {
+    id: 'hoops.rivalHabitOn', label: 'Rival reads how you defend: sag and he shoots more, crowd and he drives more (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_ON',
+    hint: '1v1 and 3v3. He keeps a running read of how far you play off him while you are in front of him, possession to possession. Sag (past the sag line) and he shoots over you more: the sag read taken more often, a rhythm pull-up off his size-up. Crowd (inside the crowd line) and he goes at you: a shorter size-up, the go moves (cross, hesitation, in-and-out, spin) weighted up, and he keeps attacking longer before the pull-up. × the tier\'s adapt rate: ROOKIE never adapts. The odds of every shot are unchanged. 0 = no read at all.',
+  },
+  {
+    id: 'hoops.rivalHabitK', label: 'Rival reads how you defend: strength', def: 1, min: 0, max: 2, step: 0.05, unit: '×', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_K',
+    hint: 'How hard he leans on the read (× the tier\'s adapt rate: PRO 0.35, ELITE 0.75, ROOKIE 0).',
+  },
+  {
+    id: 'hoops.rivalHabitSagM', label: 'Rival reads how you defend: you sag past', def: 1.9, min: 1.4, max: 3.5, step: 0.05, unit: 'm', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_SAG_M',
+    hint: 'A running cushion at or past this is a full sag (he shoots over it); the rhythm pull-up needs you this far off at the time.',
+  },
+  {
+    id: 'hoops.rivalHabitCrowdM', label: 'Rival reads how you defend: you crowd inside', def: 1.2, min: 0.8, max: 1.6, step: 0.05, unit: 'm', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/defenseHabit.ts RIVAL_HABIT_CROWD_M',
+    hint: 'A running cushion at or inside this is a full crowd (he drives it). The bodies rest about 1.0–1.1 m apart.',
+  },
+  {
+    id: 'hoops.teamSpacingOn', label: '3v3 off the ball: hold the spot with the most room — drift and lift (1) / one lane spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/offballTeamwork.ts TEAM_SPACING_ON',
+    hint: 'Both teams\' men off the ball pick one of five spots (two corners, two wings, the top) with the most room from the ball and their team-mates, and move only when another is clearly better: a drive at his side sends him to the corner, a swing away lifts him back. 0 = his one lane spot at 5.5 m, as today.',
+  },
+  {
+    id: 'hoops.teamSpaceRadiusM', label: '3v3 off the ball: the spots stand this far from the rim', def: 6, min: 4.5, max: 7.5, step: 0.1, unit: 'm', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/offballTeamwork.ts TEAM_SPACE_RADIUS_M',
+    hint: 'With the spacing on. Today\'s one spot is at 5.5 m; the arc is 6.71 m in the corners and 7.24 m at the top.',
+  },
+  {
+    id: 'hoops.teamCutsOn', label: '3v3 off the ball: cut — backdoor, basket, give-and-go — and the handler finds the cutter (1) / today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · smarter teams',
+    source: 'lib/babylon/hoops/offballTeamwork.ts TEAM_CUTS_ON',
+    hint: 'A man whose defender is up in the passing lane goes backdoor; a man whose defender left him cuts into the space; a man who just passed cuts (give-and-go). He cuts to the block with the most room, then spaces again (one cut per 4 s). Their handler (PRO and up) hits an open cutter with a leading pass. Their team cuts by tier: ROOKIE never. Your team-mates read every cut. 0 = today.',
+  },
+  // ── lane/variety-presentation (owner 2026-12-08: close the gap to a console basketball game, "variety + presentation"). Each is read
+  // when a body spawns, a mode mounts or a shot starts; each also takes `?<id>=<value>` for one load. 0 = as before. ──
+  {
+    id: 'look.npcBodyVariety', label: 'Court NPCs: each body its own build (lean to heavy) — as modelled (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/core/npcVariety.ts NPC_BODY_VARIETY',
+    hint: 'Every AI body on a basketball court is dealt a build from its own seed — lean, wiry, athletic, strong, power or heavy — drawn as bulk on the skin and the clothes (the Creator\'s shape), plus a touch on the hands and feet. No bone moves: no hitbox, reach or ball changes. Heights stay equal on the 1v1 and 3v3 courts (the reach-freeze rule); casual places also vary the height. Never your own player. Phones at 2 only (a shaped body keeps its full-detail parts there).',
+  },
+  {
+    id: 'look.npcAccessoryVariety', label: 'Court NPCs: maybe one more piece — an arm band, a knee sleeve or a wide headband — none (0) / desktop and TV (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/core/npcVariety.ts NPC_ACCESSORY_VARIETY',
+    hint: 'On top of what each AI body already wears, about half get one more piece, never one they have: a band round the biceps, a compression sleeve under the knee or a wide terry headband, in white, black or their outfit\'s accent. Built in code (no asset). Desktop and TV only: each piece is a draw the 3v3 phone row does not have. 0 = what they wore before.',
+  },
+  {
+    id: 'look.npcShoeVariety', label: 'Court NPCs: each body picks its own shoes (1) / the outfit shoes for every body (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/core/npcVariety.ts NPC_SHOE_VARIETY',
+    hint: 'A team in one jersey used to stand in one pair of shoes (the outfit was dealt by the team colour). Each body now picks from white, black, grey or its outfit\'s own. A colour on a material it already has: no draw, every tier. 0 = as before.',
+  },
+  {
+    id: 'look.gameSweat', label: '1v1 / 3v3: everyone gets sweatier as the game goes on — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/visual/gameSweat.ts GAME_SWEAT',
+    hint: 'With every minute of live play the skin of every player takes more sheen and gets a touch darker, and the jerseys (the shorts half as much) darken like damp cloth. The hero\'s own effort sweat still runs on top. Colour and shine only: no draw, no texture, no shader change. Phones write it every 5 s instead of every second. 0 = no game sweat, as before.',
+  },
+  {
+    id: 'look.gameSweatFullMin', label: '1v1 / 3v3: minutes of live play until the sweat is full', def: 8, min: 1, max: 30, step: 1, unit: 'min', group: 'Presentation · players',
+    source: 'lib/babylon/visual/gameSweat.ts GAME_SWEAT_FULL_MIN',
+    hint: 'How fast the game sweat builds: linear from dry at the tip-off to full at this many minutes of live play (the intro, replays and pauses do not count). Lower = wet sooner.',
+  },
+  {
+    id: 'pres.introCloseUp', label: '1v1 / 3v3 intro: the player shot pushes in to a close-up of the face — as before (0) / full (1)', def: 1, min: 0, max: 1, step: 0.1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts INTRO_CLOSE_UP',
+    hint: 'The walk-in intro\'s shot on your player keeps pushing in until it holds the head and shoulders on a longer lens, eye level. Same length, same skip; the play camera is untouched. In between = part of the way. 0 = the shot as before.',
+  },
+  {
+    id: 'pres.celebrateCam', label: '1v1 / 3v3: a celebration close-up on the winner before the result card — none (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts CELEBRATE_CAM',
+    hint: 'When you win, the camera orbits slowly in to your player\'s face for 2.8 s behind the letterbox before the result card (any press skips it). The game is already over: the score and the result are unchanged. Never on a loss or with reduced motion. 0 = the card at once, as before.',
+  },
+  {
+    id: 'pres.dof', label: '1v1 / 3v3: the intro close-up and the celebration blur the background (1) / sharp (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts PRES_DOF',
+    hint: 'A shallow depth of field on the presentation shots, focused on the player: the replays\' own lens, already compiled at load (no hitch). Desktop and TV only; phones stay sharp. The replays keep their blur either way. 0 = sharp.',
+  },
+  {
+    id: 'pres.broadcastGrade', label: '1v1 / 3v3: a broadcast colour grade on the intro, replays and the celebration — the venue grade (0) / full (1)', def: 1, min: 0, max: 1, step: 0.1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts BROADCAST_GRADE',
+    hint: 'While a presentation shot is on screen the picture eases to a TV look: a little more contrast and saturation, warm highlights, cool shadows; back to the venue\'s grade for play. Uniforms on the grade already running: no cost, every tier. 0 = the venue\'s grade throughout.',
+  },
+  {
+    id: 'pres.broadcastTonemap', label: '1v1 / 3v3 on desktop and TV: the neutral broadcast tone curve for the whole game (1) / ACES as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Presentation · players',
+    source: 'lib/babylon/scene/presentationCams.ts BROADCAST_TONEMAP',
+    hint: 'Draws the whole game on the Khronos PBR Neutral tone curve instead of ACES: jerseys and skin keep their true hue (ACES pushes saturated colours toward yellow and blue). It changes live play\'s look, so it ships off for your eye. Applies on the next load.',
+  },
+  // ── lane/sharp-edges (owner pick 2026-12-07: "Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better anti-aliasing), and sharper textures on phones"). ──
+  {
+    id: 'render.edgesAA', label: 'Edges: the best anti-aliasing for each screen (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_AA',
+    hint: 'Desktop and TV: the 4x multisampling reaches the frame on every path — FXAA steps in where a GPU has no multisampling (before: no smoothing at all there), and while the skin scatter draws the frame its own targets are multisampled too. Phones: the FXAA they already have plus a light sharpen (the next knob), so the smoothing does not soften the jersey prints and the court paint with it. 0 = as before. Applies on the next game load; ?render.edgesAA=0 or 1 for one load.',
+  },
+  {
+    id: 'render.phoneSharpen', label: 'Edges: how strongly a phone is sharpened while the edges are on', def: 0.15, min: 0, max: 0.5, step: 0.05, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_PHONE_SHARPEN',
+    hint: 'Phones only, and only while "Edges" is 1: how strongly the frame is sharpened after the tone map (desktop keeps its own 0.25). 0 = no sharpen pass, as before. 0.15 gives back about a fifth of the detail the FXAA softens (jersey numbers, court grain) for one full-screen pass and one draw: the Venice hub\'s sideways frame goes one draw past its old 66. Owner card v29 (2026-12-08): on at 0.15, and the Venice hub\'s phone row raised by one draw (66 → 67).',
+  },
+  {
+    id: 'render.hairCoverage', label: 'Edges: hair cards hold their strands with distance and smooth their edges (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_HAIR_COVERAGE',
+    hint: 'The cut-out hair cards (the players\' and the rivals\' hair, the Creator\'s hair). Every screen: a strand keeps its coverage as the player gets smaller, instead of thinning out and shimmering. Desktop and TV (multisampled): alpha-to-coverage, so a strand\'s edge is smoothed like a silhouette instead of stair-stepped. Lashes and brows are already smooth (blended) and stay as they are. 0 = as before. Applies on the next game load.',
+  },
+  {
+    id: 'render.groundAniso', label: 'Edges: every floor and ground sharp into the distance (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_GROUND_ANISO',
+    hint: 'Every floor and ground surface\'s maps sampled with the GPU\'s best anisotropic filtering (up to 16x), every screen, so lines and grain stay crisp at the camera\'s low angle. The hoops court and the Venice ground already are (venue.courtDetailV2); this reaches the other venues. No memory, no new pass. 0 = as before.',
+  },
+  {
+    id: 'render.highBackingMpx', label: 'Edges: desktop-class GPUs may draw this many million pixels (0 = 2.1, as before)', def: 3.7, min: 0, max: 8.3, step: 0.1, unit: 'Mpx', group: 'Render · edges',
+    source: 'lib/babylon/scene/renderEdges.ts EDGES_HIGH_BACKING_MPX',
+    hint: 'The high tier only (a discrete GPU, or Graphics: Quality). Every screen is capped at 2.1 million drawn pixels (about 1080p) and stretched to fit; 3.7 lets a 1440p monitor draw 1440p. Costs fill rate in proportion; no frame-rate guard runs on desktop. Phones, the desktop tier and TV browsers keep 2.1 million. Owner card v29 (2026-12-08): on at 3.7. 0 = 2.1 million, as before. Applies on the next game load.',
+  },
+  // ── lane/adv-phone (2026-12-08; owner: "Basketball smooth on phones", the standard for every mode): the story inside its phone row ──
+  {
+    id: 'perf.storyPhoneStreaks', label: 'Story on a phone: speed streaks at most 48 alive and grind sparks 24 (1) / their own sizes, 300 and 140 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_STREAKS',
+    hint: 'Phones only. The speed streaks are made for about 70 alive at full speed, but their system held 300, so a frame the phone dropped emitted a whole frame of streaks at once while the last ones were still alive: up to 162 live particles against the story\'s phone row of 80. A smooth frame never reaches the cap, so the streaks at speed look the same; a dropped frame no longer doubles them. Desktop and TV unchanged. 0 = the systems\' own sizes, as before. Applies on the next load.',
+  },
+  {
+    id: 'perf.storyPhoneScene', label: 'Story on a phone: the same picture in fewer draws — the hub props one batch, the stand-in bodies one mesh each, the dressing kept out of the shadow map (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_SCENE',
+    hint: 'Phones only. (1) and (2) draw the same pixels. (1) From World 1 the hub across the void stays in view, and its 17 dressing props were ten draws (one per model part): they are one static batch, each part\'s colour carried in its vertices. (2) The stand-in bodies (the partner creature, the flying monsters and wisps, the boss\'s weak points) were a mesh per part of one material: each is one mesh now, one draw in the picture and one in the shadow map instead of two or three. (3) The dressing and the Stonerise art are built to throw no shadow on a phone, but the light rig judged a mesh made after the play area was known one frame late and put some back (the hub\'s rocks and oaks, World 1\'s birds): they are taken out again, so those few small shadows go, as their builders meant. Desktop and TV unchanged. 0 = as before. Applies on the next load.',
+  },
+  {
+    id: 'perf.storyPhoneFarHub', label: 'Story on a phone: past this far from the hub (m), its small dressing (props, trims, decor, gate rings) is not drawn; 0 = always drawn', def: 250, min: 0, max: 600, step: 10, unit: 'm', group: 'Perf · story phone',
+    source: 'lib/babylon/adventure/world/storyPhonePerf.ts STORY_PHONE_FAR_HUB',
+    hint: 'Phones only, with "Story on a phone: the same picture in fewer draws" on. From deep in World 1 the hub is a far island in the haze: its floor, rim and upper level stay, but its props, the trims along its edges, its two decor boxes and the three gate rings are a few pixels each there. Past this distance (on the ground, from the hub\'s floor) they are not drawn, and they come back 10 m nearer. Measured on the same frozen frame, on and off: see docs/FEEL-PANEL.md (adv-phone). 0 = always drawn, as before. Applies on the next load.',
+  },
+  // ── lane/hoops-online (2026-12-08, owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1): couch play, pickup games, the bracket ──
+  {
+    id: 'hoops.sideBySide', label: '1v1 and 3v3: Side by Side, two players on one screen, offered and seated (1) / one player only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · together',
+    source: 'lib/hoops/sideBySide.ts SIDE_BY_SIDE_ON',
+    hint: 'On: the 1v1 and 3v3 start cards offer SIDE BY SIDE (two pads, or a pad and the keyboard). Each player presses A to sit down; P2 plays the rival (in 3v3 the man who guards P1, with two AI team-mates). A two-player game posts nothing and is never paid. Off = today: one player.',
+  },
+  {
+    id: 'hoops.sbsShotClockSec', label: 'Side by Side 1v1: P2 with the ball pulls up after this long (s)', def: 12, min: 6, max: 30, step: 1, unit: 's', group: 'Hoops · together',
+    source: 'lib/hoops/humanAttacker.ts HUMAN_SHOT_CLOCK_SEC',
+    hint: 'P2 drives the rival with the stick, crosses over on Circle and shoots on Square; if P2 holds the ball this long the shot goes up from where he stands (the AI rival pulls up after 6 s). New number, chosen here.',
+  },
+  {
+    id: 'hoops.lastFormOn', label: 'Last Form Standing, the knockout bracket, offered (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · together',
+    source: 'lib/hoops/lastForm.ts LAST_FORM_ON',
+    hint: 'On: /play/last-form draws a 4 or 8 team single-elimination bracket for 1v1 or 3v3 against the AI (bots fill every spot), and a party host on a server that speaks bracket1 can draw one for friends. Off = today: no bracket.',
+  },
+  {
+    id: 'net.quickMatch', label: 'Online: FIND A PICKUP GAME on the 1v1 and 3v3 start cards, verified adults only (1) / hidden (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/quickMatch.ts NET_QUICK_MATCH',
+    hint: 'Public matchmaking for hoops on the game server: the waiting players of a mode share one game, bots fill the empty seats after 20 s (1v1) or 30 s (3v3). Teens and guests are refused and pointed at a party with friends. Ships OFF until the owner says public matchmaking is wanted, and it needs the game server update.',
+  },
+  {
+    id: 'net.predictLocal', label: 'Online: draw your own player ahead by your stick while another page runs the game (1, a prototype) / as the world says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/localLead.ts NET_PREDICT_LOCAL',
+    hint: 'A page that draws the shared game sees its own player answer the stick a round trip, a tick and the draw delay late. On: your own body is drawn ahead of the world by the distance your stick says it has gone in that time, eased in and out and capped; every other body is drawn as before and nothing extra is sent. Measured in the lane report. A body held up by a wall or a defender is drawn ahead of where it stopped until you let go. Ships OFF.',
+  },
+  {
+    id: 'net.predictMaxM', label: 'Online prototype: the most your own player is drawn ahead (m)', def: 0.9, min: 0.2, max: 2, step: 0.1, unit: 'm', group: 'Online play',
+    source: 'lib/net/localLead.ts NET_PREDICT_MAX_M',
+    hint: 'Only with the prototype on. The cap on the lead: about a stride and a half. New number.',
+    },
+  // ── owner-picks-1208 (owner card v29, 2026-12-08): a-sprint "Fix it (faster stride)" and e-ktx2 "Install it" ──
+  {
+    id: 'anim.sprintStrideMps', label: 'Sprint: the dribbling sprint strides as if one stride covered this speed (m/s; 0 = 4.57, as before)', def: 3.7, min: 0, max: 6, step: 0.01, unit: 'm/s', group: 'Anim · polish',
+    source: 'lib/babylon/core/StrideMatch.ts SPRINT_STRIDE_MPS',
+    hint: 'The captured dribbling sprint (drive, sprint dribble) plays at the body\'s speed divided by this. Lower = a faster stride at the same speed, so planted feet stop gliding at a full sprint. The player\'s movement speed is never changed. The dribble follows the stride, so the bounce at a sprint comes a little quicker. 0 or 4.57 = as before.',
+  },
+  {
+    id: 'art.phoneKtx2', label: 'Phones: the player kit bodies keep full-size, compressed (KTX2) textures (1) / the halved textures, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
+    hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
+  },
+  // ── lane/hoops-anim (owner queue 2026-12-08 item 3, "beat the 3v3 streetball benchmark": animation; owner card v32 p-layup2) ──
+  {
+    id: 'anim.layupGuideOn', label: 'Layups: the guide hand is keyed onto the ball from the gather to the release (1) / the clip keys as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/authored/basketball.ts LAYUP_GUIDE_ON',
+    hint: 'Read when the clips are built (a new game). Every layup-family finish (layup, floater, reverse, finger roll, close-in hook layup, up and under, scoop, spin, double clutch) puts the free hand on the side of the ball on every key up to the release, solved from where the ball hand puts the ball; after the release the clip keys stand. Owner card v32 p-layup2: the guide hand sat 26 to 64 cm off the ball.',
+  },
+  {
+    id: 'hoops.movingNet', label: 'The net: still (0) / a moving cloth net on desktop and TV (1) / on phones too (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/hoops/courtPhysical.ts MOVING_NET',
+    hint: 'The court net is a small cloth under the iron: the ball pushes it, a swish whips it and it swings back and settles. It moves the net mesh the court already draws (no new draw call); phones keep the make-only net unless set to 2.',
+  },
+  {
+    id: 'anim.finishGuideM', label: 'Layups: how far the guide hand reaches to the side of the ball while the ball is held (m, 0 = as before)', def: 0.95, min: 0, max: 1.2, step: 0.05, unit: 'm', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/animPolish.ts FINISH_REACH_M',
+    hint: 'While a body holds the ball and a layup-family finish plays, the free hand goes on the side of the ball (between the far side from the holding hand and its own shoulder) from up to this far, by the arm IK, moving at most 6 cm a frame. The captured layup gathers held it 52 to 86 cm off. 0 = the hand pass as before (it reaches only the 26 cm of the polish).',
+  },
+  {
+    id: 'anim.popGuard', label: 'Bone pops: drawn as they come (0) / one frame jumps eased out after every layer (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/hoopsAnimFix.ts POP_GUARD',
+    hint: 'The last pass on every hoops body as drawn. A bone that jumps in one frame (a clip seam, a blend, the foot lock or hand switching, the head look) carries on where it was going and catches the pose on a smooth spring instead; a bone moving fast at its own pace is let go after a few frames. Drawn only: the game reads the pose as before. 0 = the drawn pose as before (the default). Measured on the rig: about half the pops gone (1v1: 244 to 100 a minute for the hero, 98 to 33 for the defender), but the drawn arm can sit up to 45 degrees off the game pose for a moment. Ships off for the owner to judge by eye.',
+  },
+  {
+    id: 'anim.popGuardHz', label: 'Bone pops: how fast an eased jump catches up (per second)', def: 24, min: 6, max: 40, step: 1, unit: '/s', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
+    hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
+  },
+  // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
+  {
+    id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_ON',
+    hint: 'An original groove made on the device from the FEL 808 kit, one per court. Calm in the warm-up, it builds in a close game and late in the clock, and plays a short sting on the result. It ducks under every voice and dips on a big play. Silent when music or sound is off, the MUSIC slider is 0, the soundtrack is switched off, or the visitor is under the age line. 0 = as before.',
+  },
+  {
+    id: 'hoops.courtMusicDb', label: 'Court music: level under the voices (dB)', def: -17, min: -30, max: 0, step: 0.5, unit: 'dB', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_DB',
+    hint: 'The level of the court music on the music bus, before the MUSIC slider. Lower = a quieter bed. Set from the loudness probe: at -17 the groove sits about 12.5 LU under the MC (and ducks under every line).',
+  },
+  {
+    id: 'hoops.courtMusicMomentDb', label: 'Court music: how far it dips on a big play (dB)', def: -9, min: -24, max: 0, step: 0.5, unit: 'dB', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_MOMENT_DB',
+    hint: 'A poster, an alley-oop or a big call: the music falls this far for about a second and comes back. 0 = no dip (the voice duck still applies).',
+  },
+  {
+    id: 'hoops.pbpOn', label: 'Play-by-play booth: calls the score, the runs and the result (1) / the announcer only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/pbp/PlayByPlay.ts PBP_ON',
+    hint: 'A second voice in the booth for the score and the story: lead changes, ties, runs, droughts, Side by Side P1 and P2, the Last Form Standing rounds, powers and rule cards. Shown as a caption on the CC chip until its lines are recorded. 0 = as before.',
+  },
+  {
+    id: 'hoops.pbpNoRepeatPoss', label: 'Play-by-play: a line is not used again inside this many possessions', def: 12, min: 0, max: 40, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/pbp/PlayByPlay.ts PBP_NO_REPEAT_POSS',
+    hint: 'Higher = fewer repeats; when every line for a moment is still resting, the booth stays quiet rather than repeat itself. 0 = any line at any time.',
+  },
+  // ── lane/env-bake (owner pick 2026-12-07: "Baked light + shadow … plus reflections that match each place"): Venice, World 1, the Sanctuary ──
+  {
+    id: 'art.bakeAo', label: 'Baked light: soft shadow in corners, under props and between buildings (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_AO',
+    hint: 'A light map traced once, offline, from each world\'s real scenery (scripts/art/bake-light.mts): how much of the sky each spot sees. Floors darken softly in corners, between buildings and under benches, carts, towers and arches; walls darken toward their foot and across narrow gaps; the tops of things beside taller ones a little. One KTX2 map per world and tier (phones a coarser one), read by position: no draw, no mesh, one texture fetch a pixel. It stands down by itself when a world\'s scenery knob differs from the bake (a prop turned off would leave its shadow). 0 = the light as before (nothing loaded). Applies on the next load.',
+  },
+  {
+    id: 'art.bakeReflect', label: 'Baked reflections: water, glass, varnish and metal reflect the place they are in (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_REFLECT',
+    hint: 'A picture of each area taken once, offline, from chest height (the court lanes\' venue capture, done ahead of time) and prefiltered: the shiny materials reflect that place\'s own sky and buildings instead of the mood\'s plain gradient, the nearest area\'s as you move. Nothing is captured on the device. 0 = the gradient as before. Applies on the next load.',
+  },
+  {
+    id: 'art.bakeSanctuary', label: 'Baked light and reflections in the Sanctuary too — off (0, as shipped) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
+    source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
+    hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
+  },
+  // ── lane/env-restore (2026-12-14; the owner's pick "worlds come back to life"): each world's life level from the story's progress ──
+  {
+    id: 'world.lifeOn', label: 'Worlds: drained until the story brings them back to life (1) / every world as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_LIFE_ON',
+    hint: 'On: a world a chapter plays in is drained (less colour, cooler light and haze, fewer birds and people, a quieter bed, the lanterns low) while that chapter is in progress there, and each fight or boss you win brings a share back; the chapter done, it is exactly as today. Today only Chapter 1 and World 1 (Stonerise) exist. Read from the save, never written. A save with no story in progress is today. Ships 0: see the evidence strips first. 0 = every world exactly as today. Applies on the next load; ?world.life=0.3 previews a level on any world.',
+  },
+  {
+    id: 'world.coreByStory', label: 'Worlds: Venice and the Sanctuary follow Chapter 1 too (1) / stay alive as the city spec says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_CORE_BY_STORY',
+    hint: 'The city spec makes Venice and the Garden Gate core places that are never drained. 1 = they drain with World 1 while Chapter 1 is in progress, never below a third (the home ground half-greys at most). Needs Worlds: drained until the story brings them back to life on. 0 = they stay alive. Applies on the next load.',
+  },
+  {
+    id: 'world.drainSaturation', label: 'Worlds: colour the drained end takes from the grade (saturation points of 100)', def: 42, min: 0, max: 100, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_SATURATION',
+    hint: 'How grey a drained world is. 0 = no colour taken; 100 = black and white. A world part way back takes part of it. Only while a world is drained: a living world is untouched.',
+  },
+  {
+    id: 'world.drainCool', label: 'Worlds: how far a drained world light, haze and shadows lean cool and grey', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_COOL',
+    hint: 'The warmth taken out of the sun, the sky light and the haze (toward a cool grey of the same brightness: nothing gets darker), and the grade leaning grey-blue. 0 = the light keeps its warmth; 1 = all of it gone. Only while a world is drained.',
+  },
+  {
+    id: 'world.drainPeople', label: 'Worlds: share of people, creatures and wildlife a drained world keeps', def: 0.25, min: 0, max: 1, step: 0.05, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_PEOPLE',
+    hint: 'The locals, watchers, birds, gulls, butterflies and motes a fully drained world keeps (some groups keep their own share). They come back as the world does. The far pickup games and cheers in Venice scale with it. 1 = all of them. Only ever hides what is there: a phone draws less, never more.',
+  },
+  {
+    id: 'world.drainSound', label: 'Worlds: a drained world ambient bed (times its level today)', def: 0.55, min: 0, max: 1, step: 0.05, unit: 'x', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_SOUND',
+    hint: 'The wind, the ocean or the breeze under a drained world, against today. 1 = as loud as today. The player footsteps never change. A bed something else drives (a stadium crowd) is never touched.',
+  },
+  {
+    id: 'world.lifeEaseSec', label: 'Worlds: seconds a change in a world life takes to show', def: 3, min: 0, max: 10, step: 0.5, unit: 's', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
+    hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

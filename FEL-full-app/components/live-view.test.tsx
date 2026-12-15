@@ -63,3 +63,15 @@ describe('/live, schedule door', () => {
     expect(m).toMatch(/Twitch and FEL live slots/);
   });
 });
+
+// lane/adv-phone (2026-12-08): the house banner sends the player to its promo's own href (the Creator Card promo now opens the card
+// editor, /profile/edit#card; lib/stream/program-guide.test.ts holds the href itself).
+describe('/live, the house promo banner', () => {
+  it('pushes the picked promo\'s href, so the Creator Card promo opens the card editor', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, 'live-view.tsx'), 'utf8');
+    expect(src).toMatch(/onClick=\{\(\) => router\.push\(ad\.href\)\}/);
+    expect(src).not.toMatch(/['"]\/cards['"]/);
+  });
+});

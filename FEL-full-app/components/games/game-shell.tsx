@@ -41,12 +41,16 @@ import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dan
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the results card's door to the party room
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
 import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder phase B
+import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
+import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
 import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
 } from '@/lib/carnival-run';
+/** lane/hoops-online: the page's query (the results card's actions read it); '' on the server. */
+const pageSearch = (): string => (typeof window !== 'undefined' ? window.location.search : '');
 
 /** QA-H2: this device's finish outbox (lib/sessions/finishOutbox), and the browser's fetch and timer for its retries. */
 const finishStore = (): Storage | null => { try { return window.localStorage; } catch { return null; } };
@@ -159,7 +163,7 @@ function GameShellInner({
   const router = useRouter();
   // venice-v1: a game opened from a Venice court leaves back to that court (lib/adventure/venice/hubReturn); else /play, as before
   const [leaveHref, setLeaveHref] = useState('/play');
-  useEffect(() => { try { setLeaveHref(veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
+  useEffect(() => { try { setLeaveHref(cityReturnHref(window.location.pathname, window.location.search, Date.now()) ?? veniceReturnHref(window.location.pathname, window.location.search, Date.now()) ?? '/play'); } catch { /* /play */ } }, []);
   // the court the game is built on (?location= or the remembered pick), read after mount so the server's header and the first paint match
   const [court, setCourt] = useState('venice');
   useEffect(() => { setCourt(readPickedCourt()); }, []);
@@ -881,7 +885,7 @@ function GameShellInner({
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
               sideCards={<>{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
-              extraActions={resultsAction(mode, typeof window !== 'undefined' ? window.location.search : '')}
+              extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />
           )}
         </AnimatePresence>

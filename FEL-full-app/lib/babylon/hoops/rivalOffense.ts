@@ -24,6 +24,7 @@
 import { Vector3 } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { profileFor, type Tier, type TierProfile } from '../core/Difficulty';
+import { DefenseHabit, rivalHabitOn } from './defenseHabit';   // lane/game-ai-teams: the read of how you defend, across possessions
 import {
   bodySide, type AttackDecision, type AttackerBrain, type AttackerDelegate, type RivalShotLook,
   RIVAL_DRIVE_SPEED, RIVAL_SIDESTEP_SPEED, CONTAIN_RANGE, CONTAIN_CONE, CONTAIN_PULLUP_SEC, SHOT_CLOCK_SEC, LAYUP_RANGE, GATHER_SEC,
@@ -237,6 +238,16 @@ export function moveWeights(tier: Tier, r: DefenderRead, memory: Readonly<Record
 }
 /** A cautious rival still crosses this share as often (the release's CROSSOVER_FLOOR over its CROSSOVER_CHANCE). */
 export const CROSSOVER_FLOOR_K = 0.36;
+/** lane/game-ai-teams: the habit on a move table (pure): against a crowder (a < 0) the go moves up, the shuffle and the post-up down; a ≥ 0 the
+ *  table unchanged (a sagger is shot over, not dribbled at). */
+export function habitWeights(w: Record<KitMove, number>, a: number): Record<KitMove, number> {
+  if (!(a < 0)) return w;
+  const c = -a;
+  for (const m of ['crossover', 'hesitation', 'in_and_out', 'spin'] as const) w[m] *= 1 + HABIT_GO_K * c;
+  w.shuffle *= Math.max(0, 1 - 0.5 * HABIT_GO_K * c);
+  w.post_up *= Math.max(0.1, 1 - HABIT_POST_CUT * c);   // the back-down is slow: a crowder is beaten by the first step, not the post
+  return w;
+}
 /** Pick from a weight table with one roll in [0, 1). */
 export function pickWeighted<K extends string>(w: Readonly<Record<K, number>>, roll: number): K | null {
   let sum = 0; for (const k in w) sum += Math.max(0, w[k]);
@@ -256,6 +267,9 @@ export class RivalKit implements AttackerDelegate {
   readonly profile: TierProfile;
   /** What has worked against this defender: a lean in [−1, 1] per move (survives the possession; decays per possession). */
   readonly memory: Record<KitMove, number> = { crossover: 0, shuffle: 0, hesitation: 0, in_and_out: 0, behind: 0, spin: 0, post_up: 0 };
+  /** lane/game-ai-teams: how this defender plays him, across possessions (hoops/defenseHabit). */
+  readonly habit = new DefenseHabit();
+  private rhythmRead = false;
   /** Every action this possession, in order (the probes' read; the mode logs dec.action). */
   actions: RivalAction[] = [];
   // per possession
@@ -272,6 +286,7 @@ export class RivalKit implements AttackerDelegate {
 
   reset(b: AttackerBrain): void {
     for (const m of KIT_MOVES) this.memory[m] *= MEMORY_DECAY;
+    this.habit.endPossession(); this.rhythmRead = false;
     this.actions = [];
     this.move = null; this.moveT = 0; this.judge = null; this.pending = null; this.look = null; this.lastMove = null;
     this.gatherSec = 0; this.stepbackSec = 0; this.blowbySec = 0; this.postSec = 0; this.beaten = false; this.drove = 0; this.droveSaid = false;
@@ -322,7 +337,7 @@ export class RivalKit implements AttackerDelegate {
       exposure = Math.min(0.3, Math.abs(swayV) / EXPOSURE_LATERAL_SPEED);
       if (this.sizeT >= this.nextProbeAt && this.sizeT < this.sizeUpFor - 0.3) {
         const read: DefenderRead = { dist: Math.hypot(defender.x - self.x, defender.z - self.z), inLane, closing: this.closing, rimDist: dist };
-        const w = moveWeights(this.tier, read, this.memory, b.caution, this.lastMove);
+        const w = habitWeights(moveWeights(this.tier, read, this.memory, b.caution, this.lastMove), this.habitAct());
         w.post_up = 0; w.spin = 0;   // a post-up and a spin are attacks, never a probe
         const m = pickWeighted(w, this.rng()) ?? 'shuffle';
         this.move = m; this.moveT = 0; step = true;
@@ -339,6 +354,13 @@ export class RivalKit implements AttackerDelegate {
     }
     return decision(intoBody(wish, self, defender, 0), b.phase, { contained: inLane, exposure, step, crossover, action, moveSide });
   }
+
+  /** lane/game-ai-teams: the habit's act for this tier (0 with the knob off, and always 0 for ROOKIE). */
+  private habitAct(): number { return rivalHabitOn() ? this.habit.act(this.tier) : 0; }
+  /** The pull-up clock's stretch against a crowder (1 = today). */
+  private habitPatience(): number { const a = this.habitAct(); return a < 0 ? 1 + HABIT_PATIENCE_K * -a : 1; }
+  /** The habit's sag line (m): the rhythm pull-up needs his man at least this far off. */
+  private habitSagLine(): number { return this.habit.sagLine(); }
 
   decide(b: AttackerBrain, dt: number, self: Vector3, defender: Vector3, hoop: Vector3, opts: { defenderAirborne: boolean }): AttackDecision {
     b.t += dt;
@@ -382,6 +404,8 @@ export class RivalKit implements AttackerDelegate {
       // hoops-p06: the size-up starts here (no draw with the knob at 0: the release's sequence exactly)
       const su = rivalSizeUpSec();
       if (su > 0) { this.sizing = true; this.sizeT = 0; this.sizeUpFor = su * SIZE_UP_TIER[this.tier] * (0.75 + 0.5 * this.rng()); this.nextProbeAt = 0.4 + 0.5 * this.rng(); }
+      // lane/game-ai-teams: a crowder is gone at sooner (no draw: the length only)
+      const a0 = this.habitAct(); if (a0 < 0 && this.sizing) this.sizeUpFor *= 1 - HABIT_SIZEUP_CUT * -a0;
     }
     // the judge of the last move: it WORKED if his body left the lane while I went by (a beaten defender)
     if (this.judge) {
@@ -399,6 +423,20 @@ export class RivalKit implements AttackerDelegate {
     if (opts.defenderAirborne && dDist < 2.2 && b.phase !== 'blowby' && b.phase !== 'post' && this.move !== 'spin') this.blowBy(b);
     // hoops-p06: THE SIZE-UP at the top (see RIVAL_SIZE_UP_SEC). A blow-by (a jump at nothing, a whiffed reach) ends it.
     if (this.sizing && (b.phase === 'blowby' || b.phase === 'post' || this.sizeT >= this.sizeUpFor)) this.sizing = false;
+    // lane/game-ai-teams: THE HABIT — how far he plays off me while he is in front of me (every frame of the possession)
+    if (rivalHabitOn()) this.habit.sample(dt, dDist, along > 0);
+    // …and against a man who has been sagging off me: THE RHYTHM PULL-UP off the size-up (once a possession, at the habit's strength)
+    if (this.sizing && !this.rhythmRead && this.sizeT >= HABIT_RHYTHM_AFTER_SEC && !this.move && along > 0 && dDist >= this.habitSagLine() && dist <= HABIT_RHYTHM_MAX_M) {
+      const a = this.habitAct();
+      if (a > 0) {
+        this.rhythmRead = true;
+        if (this.rng() < a) {
+          this.sizing = false; this.pending = 'jumper'; this.look = null; this.endMove(b);
+          b.phase = 'gather'; this.gatherSec = 0;
+          return decision(ZERO(), 'gather', { contained: inLane, look: null, shotPlan: 'jumper' });
+        }
+      }
+    }
     if (this.sizing) return this.sizeUp(b, dt, self, defender, dist, dir, perp, inLane, lat);
 
     let wish: Vector3; let exposure = 0; let step = false; let crossover: 'left' | 'right' | null = null; let action: RivalAction | null = null;
@@ -433,7 +471,7 @@ export class RivalKit implements AttackerDelegate {
       // CONTAINED: a move, picked by the read
       b.containedSec += dt; b.phase = 'sidestep';
       const read: DefenderRead = { dist: dDist, inLane, closing: this.closing, rimDist: dist };
-      const m = pickWeighted(moveWeights(this.tier, read, this.memory, b.caution, this.lastMove), this.rng()) ?? 'shuffle';
+      const m = pickWeighted(habitWeights(moveWeights(this.tier, read, this.memory, b.caution, this.lastMove), this.habitAct()), this.rng()) ?? 'shuffle';
       this.moveSide = Math.abs(lat) < 0.12 ? (this.rng() < 0.5 ? -1 : 1) : lat > 0 ? -1 : 1;   // away from the defender's shoulder
       this.stealArmed = null;
       if (m === 'post_up') {
@@ -469,7 +507,7 @@ export class RivalKit implements AttackerDelegate {
     // THE FINISH. At the rim: a layup — a dunk on a beaten man (D1). Held in front (or the clock): the tier's finish mix.
     const moving = this.move === 'hesitation' || this.move === 'spin' || this.move === 'in_and_out' || this.move === 'behind';
     if (dist < LAYUP_RANGE && (!inLane || b.containedSec > 0.5)) { this.pending = this.beaten && !inLane ? 'dunk' : 'layup'; this.look = null; }
-    else if (!moving && (b.containedSec >= CONTAIN_PULLUP_SEC * Math.max(0.45, b.patience) || b.t - this.sized >= SHOT_CLOCK_SEC)) {
+    else if (!moving && (b.containedSec >= CONTAIN_PULLUP_SEC * Math.max(0.45, b.patience) * this.habitPatience() || b.t - this.sized >= SHOT_CLOCK_SEC)) {
       if (dist < LAYUP_RANGE) { this.pending = 'layup'; this.look = null; }
       else {
         const fw = FINISH_WEIGHTS[this.tier];
@@ -485,7 +523,8 @@ export class RivalKit implements AttackerDelegate {
     } else if (!this.sagRead && b.phase === 'drive' && !inLane && along > 0 && dDist <= sagM() && dDist >= CONTAIN_RANGE && dist <= pullUpRangeM() && dist >= floaterMaxM()) {
       // THE SAG READ: he is in the lane but giving me the jumper — PRO and up take it (rolled once a possession)
       this.sagRead = true;
-      if (this.rng() < SAG_TAKE[this.tier]) { this.pending = 'jumper'; this.look = null; }
+      const a = this.habitAct(), take = a > 0 ? SAG_TAKE[this.tier] + (1 - SAG_TAKE[this.tier]) * a : SAG_TAKE[this.tier];   // lane/game-ai-teams: a sagger is shot over more
+      if (this.rng() < take) { this.pending = 'jumper'; this.look = null; }
     }
     if (this.pending === 'layup' || this.pending === 'dunk' || this.pending === 'jumper') {
       this.endMove(b);
@@ -517,3 +556,17 @@ export const DRIVE_SAY_SEC = 0.5;
 export const MEMORY_DECAY = 0.85;
 /** The sag read is taken this often by tier (ROOKIE never: he drives into the man). */
 export const SAG_TAKE: Readonly<Record<Tier, number>> = { rookie: 0, pro: 0.35, elite: 0.6 };
+
+// ── lane/game-ai-teams: THE HABIT (hoops/defenseHabit, `hoops.rivalHabitOn`; 0 = none of this runs and nothing extra is drawn) ──────
+// `a` below is the habit's act(tier): + = you sag (he shoots more), − = you crowd (he drives more), × the tier's adaptRate (ROOKIE 0).
+/** Crowded: the size-up at the top is cut by up to this share (× |a|) — he goes at you sooner. */
+export const HABIT_SIZEUP_CUT = 0.6;
+/** Crowded: the go moves (crossover, hesitation, in-and-out, spin) are weighted up by this × |a|; the same-hand shuffle down by half that. */
+export const HABIT_GO_K = 1.2;
+/** Crowded: the post-up's weight is cut by this × |a| (never below a tenth). */
+export const HABIT_POST_CUT = 0.8;
+/** Crowded: held in front, he keeps attacking this much longer (× |a|) before he settles for the pull-up. */
+export const HABIT_PATIENCE_K = 1.0;
+/** Sagged: THE RHYTHM PULL-UP — at the top, his man at least the habit's sag line off him, from inside this of the rim (m; a step past
+ *  the top of the arc, so it can be a three), after this long sizing up (s): rolled once a possession at |a|. */
+export const HABIT_RHYTHM_MAX_M = 7.6, HABIT_RHYTHM_AFTER_SEC = 0.6;

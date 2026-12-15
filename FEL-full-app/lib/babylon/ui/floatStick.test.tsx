@@ -52,7 +52,8 @@ describe('the floating stick on the deck (touch.floatStick)', () => {
     expect(TOUCH_FLOAT_STICK).toBe(1);
     // test changed (coast-islands, 2026-11-18): + coast_zone — the Coast & Islands walks on the hub's stick (the lane brief: "the
     // floating phone stick. Reuse them"). Still an exact list.
-    expect([...FLOAT_STICK_MODES].sort()).toEqual(['coast_zone', 'onevone', 'threevthree', 'venice_hub']);
+    // test changed (city-shell, 2026-12-08): + city — the city walks on Venice's stick (it is the Venice hub grown into the city)
+    expect([...FLOAT_STICK_MODES].sort()).toEqual(['city', 'coast_zone', 'onevone', 'threevthree', 'venice_hub']);
     for (const [w, h] of [[390, 844], [844, 390]]) for (const m of FLOAT_STICK_MODES) expect(deck(m, w, h)).toContain('data-float-stick');
     expect(deck('skateboard')).not.toContain('data-float-stick');
   });

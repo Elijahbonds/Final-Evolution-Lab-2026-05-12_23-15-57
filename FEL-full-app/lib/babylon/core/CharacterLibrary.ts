@@ -41,6 +41,8 @@ import { applySkinShading } from './skinShading';
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
 import { fitForName, wearFit } from './fits';
+import { applyNpcVariety } from './npcVariety';   // lane/variety-presentation: builds, shoes and one more piece for the court's NPCs
+import { syncShape } from '../creator/shape/renderShape';   // (the Creator's own shape renderer, for the NPC builds)
 import { applyKit } from './kit';
 import { attachContactShadow } from '../visual/contactShadow';
 import { applyHairStyle, DEFAULT_HAIR_STYLE, HAIR_KEY_TO_STYLE } from './hairStyles';
@@ -48,7 +50,9 @@ import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
 import { mountBodyMerge, type BodyMergeHandle } from './bodyMerge';
-import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';   // art-p1 (2026-12-04): eyes, hair flow, brows
+import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';
+import { isOn, readFaceRig } from './artPlayers';   // players-cc0
+import { prefetchFaceRig } from './faceRig';   // art-p1 (2026-12-04): eyes, hair flow, brows
 import type { QualityTier } from '../scene/QualityTier';
 
 // art-pipeline: Babylon's KTX2 decoder from this site, never its CDN (the body LOD files' maps; owner 2026-12-04)
@@ -252,6 +256,7 @@ export const CharacterLibrary = {
   /** Instantiate a character with its own animator + authored clips. */
   async spawn(scene: Scene, url: string, opts: SpawnOpts = {}): Promise<SpawnedCharacter> {
     url = normalizeHeroUrl(url);
+    if (isOn(readFaceRig())) void prefetchFaceRig();   // players-cc0: the face rig's pack travels with the body (art.faceRig; off: nothing)
     const heroRequest = url === DEFAULT_HERO_URL;
     const role = decideRole(scene, heroRequest, opts);
     // Ship pass 3 rollout flag: the dev harness and the Closet can point the DEFAULT hero at a candidate body.
@@ -451,6 +456,10 @@ export const CharacterLibrary = {
           ...(fit ? { accent: Color3.FromHexString(fit.accent) } : {}),   // the accessories wear the fit's accent
         }, `acc_${spawnCounter}`)
       : null;
+    // lane/variety-presentation: the same deal, named, so the NPC variety below knows what the body already wears (deterministic: one deal)
+    const dealtLook: AccessorySet | null = wantsAccessories && !playerDressesSelf
+      ? (opts.look ?? baked ?? { ...lookFor(opts.name ?? opts.tint ?? `char_${spawnCounter}`), ...(fit ? { accent: Color3.FromHexString(fit.accent) } : {}) })
+      : null;
     // ship pass 4: a kit body carries every garment; show one per slot even with no identity
     // (anonymous dev captures, guests, rivals) — the identity pipe re-applies the player's own choice below
     applyKit(meshes, null);
@@ -462,6 +471,12 @@ export const CharacterLibrary = {
       .map((n) => n.metadata?.gltf?.extras?.hairStyle as string | undefined)
       .find((v) => typeof v === 'string');
     applyHairStyle(meshes, bakedHair ? HAIR_KEY_TO_STYLE[bakedHair] ?? DEFAULT_HAIR_STYLE : DEFAULT_HAIR_STYLE);
+    // lane/variety-presentation (2026-12-08): an NPC on a basketball court gets its own build, shoes and maybe one more piece
+    // (npcVariety.ts; every knob 0 = the body as before). Never the player: a body dressing itself is skipped. After the kit and the
+    // hair (the shape follows the garments that are SHOWN), before the face rig and the merge (both read the finished parts).
+    const variety = role !== 'player' && !playerDressesSelf
+      ? applyNpcVariety({ scene, root, skeleton, meshes, tier, key: String(opts.rosterSeed ?? opts.name ?? opts.tint ?? `char_${spawnCounter}`), worn: dealtLook, fit: fit ? { shoes: fit.shoes, accent: fit.accent } : null, syncShape: syncShape as never })
+      : null;
     const skinned = meshes.find((m) => m.skeleton === skeleton) ?? meshes[0];
     const secondary = mountSecondaryMotion(scene, skeleton, { intensity: tier === 'mobile' ? 0.6 : 1 });
     // Foot planting (2026-09-03): node-space two-bone solver (TwoBoneIK.ts).
@@ -491,6 +506,7 @@ export const CharacterLibrary = {
         lodFar?.dispose();  // the parts' own geometry back before they go
         sway?.dispose();
         accDispose?.();   // an accessory that outlives its body is a torus floating over the court
+        variety?.dispose();   // lane/variety-presentation: the extra piece goes with its body
         planting?.dispose();
         secondary.dispose();
         animator.dispose();
@@ -533,7 +549,7 @@ export const CharacterLibrary = {
     snapToGround(root, meshes, opts.position?.y ?? 0);
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge
-    art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt() });
+    art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt(), animator });   // players-cc0: + the animator (the face's effort and shout cue)
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
     // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
     // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.

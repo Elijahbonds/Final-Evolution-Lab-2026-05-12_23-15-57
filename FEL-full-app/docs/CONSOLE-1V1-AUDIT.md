@@ -459,3 +459,11 @@ node scripts/probes/hoops-play/input-table.mjs <out>/input-*.json
 # live vs release: the live site's lazy chunks (the webpack runtime lists them), their knob catalogue matched per commit
 node scripts/probes/console-1v1/live-knobs.mjs <workDir>          # --selftest
 ```
+
+---
+
+**Note, 2026-12-05 (owner card 21:00 UTC, lane/flick-slices): the ≥ 95 % flick target in §4 (C4, T2) and in the gap table is retired.**
+The owner accepted **~94 %** ("Accept ~94% (equalise the slices for +0.5)"): under this audit's own thumb model (±12° aim) no eight-way
+reader can exceed 93.92 % (lane/padright). Touch flicks now read eight equal 45° slices (`touch.flickEqualSlices` 1): 93.40 % → 93.91 %
+meant at a 2 mm landing and 7.4 mm flick (`touch-flick.mts`, 50 000 flicks a direction). The "≤ 1 % fire with no flick meant" half of
+the bar stands (0 % measured). The text above is left as written. Details: docs/FEEL-PANEL.md "flick-slices"; docs/OWNER-DECISIONS.md.

@@ -196,6 +196,10 @@ export class InputBus {
    *  default, unchanged). A turn-based host (the 3PT shootout) passes the shooter who is up, so another seat's pad never
    *  fires their shot. The slot stream (`onSlot`), the keyboard and the touch deck are untouched. */
   public padFilter: ((slot: number) => boolean) | null = null;
+  /** lane/hoops-online SIDE BY SIDE (two players, one screen): where the KEYBOARD goes. null = the merged stream (the default,
+   *  unchanged). A number = the slot stream only, as that slot (a keyboard player seated as P2 beside a pad P1, or the join
+   *  screen keeping every device off the merged stream until both seats are taken). The pads and the touch deck are untouched. */
+  public keysSlot: number | null = null;
   // ── the body channel (MOVEMENT PLAY P3) ──
   private bodyListeners = new Set<BodyListener>();
   /** The latest packet since start(); null before any, and after a final one. */
@@ -250,15 +254,15 @@ export class InputBus {
   private releaseAll(): void {
     const held = [...this.held];
     if (!held.length) return;
-    if (held.some((k) => WASD.has(k))) this.emit({ t: 'stick', side: 'L', x: 0, y: 0 });
-    if (held.includes(' ')) this.emit({ t: 'trigger', side: 'R', value: 0 });   // zero the charge; never fire it
-    if (held.some((k) => KEY_RSTICK[k])) this.emit({ t: 'stick', side: 'R', x: 0, y: 0 });   // H-19
+    if (held.some((k) => WASD.has(k))) this.keyOut({ t: 'stick', side: 'L', x: 0, y: 0 });
+    if (held.includes(' ')) this.keyOut({ t: 'trigger', side: 'R', value: 0 });   // zero the charge; never fire it
+    if (held.some((k) => KEY_RSTICK[k])) this.keyOut({ t: 'stick', side: 'R', x: 0, y: 0 });   // H-19
     for (const key of held) {
       if (key.startsWith('pad_dpad_')) { this.emit({ t: 'dpad', dir: key.slice(9) as 'up' | 'down' | 'left' | 'right', pressed: false }); continue; }
       if (key.startsWith('pad_')) { this.emit({ t: 'button', btn: key.slice(4) as FelButton, pressed: false }); continue; }
       const mapped = KEYMAP[key];
-      if (mapped && mapped.t === 'button') this.emit({ ...mapped, pressed: false });
-      else if (mapped && mapped.t === 'dpad') this.emit({ ...mapped, pressed: false });
+      if (mapped && mapped.t === 'button') this.keyOut({ ...mapped, pressed: false });
+      else if (mapped && mapped.t === 'dpad') this.keyOut({ ...mapped, pressed: false });
     }
     this.held.clear();
     this.spaceDownAt = 0;
@@ -271,9 +275,9 @@ export class InputBus {
     const N = 6;
     for (let i = 0; i <= N + 1; i++) {
       setTimeout(() => {
-        if (i > N) { this.emit({ t: 'stick', side: 'R', x: 0, y: 0 }); return; }
+        if (i > N) { this.keyOut({ t: 'stick', side: 'R', x: 0, y: 0 }); return; }
         const a = Math.PI / 2 - sign * (i / N) * Math.PI;   // from below the ball, round the ring
-        this.emit({ t: 'stick', side: 'R', x: Math.cos(a) * 0.95, y: Math.sin(a) * 0.95 });
+        this.keyOut({ t: 'stick', side: 'R', x: Math.cos(a) * 0.95, y: Math.sin(a) * 0.95 });
       }, i * 18);
     }
   }
@@ -293,6 +297,10 @@ export class InputBus {
     // MOVEMENT PLAY P3: the same event, untouched, while the body holds nothing (Z1); composed with it otherwise —
     // and tagged `src: 'body'` where the value it now carries is the body's (arbiter.ts, WHOSE EVENT IT IS)
     this.deliver(this.arbiter.external(e, this.gamepadActive));
+  }
+  /** SIDE BY SIDE: a keyboard event, to the merged stream (keysSlot null, as always) or to its slot. */
+  private keyOut(e: FelInput): void {
+    if (this.keysSlot === null) this.emit(e); else this.emitSlot(this.keysSlot, e);
   }
   /** Straight to the listeners: for an event already arbitrated (a hand's, through external(); a folded pad trigger). */
   private deliver(e: FelInput): void {
@@ -438,7 +446,7 @@ export class InputBus {
       for (const k of this.held) { const v = KEY_RSTICK[k]; if (v) { x += v[0]; y += v[1]; } }
       const m = Math.hypot(x, y);
       if (m > 1) { x /= m; y /= m; }
-      this.emit({ t: 'stick', side: 'R', x, y });
+      this.keyOut({ t: 'stick', side: 'R', x, y });
       return;
     }
     const arrow = ARROWS[key];
@@ -447,8 +455,8 @@ export class InputBus {
       const h = (k: string) => (this.held.has(k) ? 1 : 0);
       const x = Math.max(-1, Math.min(1, h('d') + h('arrowright') - h('a') - h('arrowleft')));
       const y = Math.max(-1, Math.min(1, h('s') + h('arrowdown') - h('w') - h('arrowup')));
-      this.emit({ t: 'stick', side: 'L', x, y });
-      if (arrow) this.emit({ t: 'dpad', dir: arrow, pressed: down, src: 'key' });
+      this.keyOut({ t: 'stick', side: 'L', x, y });
+      if (arrow) this.keyOut({ t: 'dpad', dir: arrow, pressed: down, src: 'key' });
       return;
     }
     // THE KEYBOARD'S TWO TRIGGERS (2K map, 2026-09-16) are SHIFT and F, mapped above as R1 / L1 tagged `src: 'key'`.
@@ -456,12 +464,12 @@ export class InputBus {
     // exists on a pad — which is exactly how the keyboard ended up unable to choose between a dunk and a layup: turbo
     // was inferred from stick magnitude, and a key is always full magnitude, so every keyboard drive was a sprint.
     if (key === ' ') {
-      if (down) { this.spaceDownAt = performance.now(); this.emit({ t: 'trigger', side: 'R', value: KEY_SPACE_DOWN }); }
-      else { this.emit({ t: 'trigger', side: 'R', value: 0 }); this.emit({ t: 'button', btn: 'A', pressed: true, src: 'space' }); }   // HOTFIX (2026-09-24): tagged — the run key's A, not J's
+      if (down) { this.spaceDownAt = performance.now(); this.keyOut({ t: 'trigger', side: 'R', value: KEY_SPACE_DOWN }); }
+      else { this.keyOut({ t: 'trigger', side: 'R', value: 0 }); this.keyOut({ t: 'button', btn: 'A', pressed: true, src: 'space' }); }   // HOTFIX (2026-09-24): tagged — the run key's A, not J's
       return;
     }
     const mapped = KEYMAP[key];
-    if (mapped) this.emit({ ...mapped, pressed: down } as FelInput);
+    if (mapped) this.keyOut({ ...mapped, pressed: down } as FelInput);
   };
 
   // ── Gamepad adoption (DUNK-LIVE-INPUT-FAIL, 2026-09-07) ──
@@ -586,7 +594,7 @@ export class InputBus {
       // deeper of the Space depth and the pad, through emit() — a hand's value, which the arbiter composes like any other.
       this.deliver(this.arbiter.foldTrigger('L', canon.triggers.L));
       padR = canon.triggers.R;
-      if (!spaceHeld) this.deliver(this.arbiter.foldTrigger('R', canon.triggers.R));
+      if (!spaceHeld || this.keysSlot !== null) this.deliver(this.arbiter.foldTrigger('R', canon.triggers.R));   // SIDE BY SIDE: a routed keyboard's Space is not this pad's R
       // the keyboard arrows and the touch overlay's d-pad already emit these same events, so a real
       // controller's physical d-pad feeds the identical path
       for (const dir of DPAD_DIRS) {
@@ -607,7 +615,7 @@ export class InputBus {
     // Space analog charge depth while held (0→1 over 1.1s)
     if (spaceHeld) {
       const depth = Math.min(1, (performance.now() - this.spaceDownAt) / 1100);
-      this.emit({ t: 'trigger', side: 'R', value: Math.max(depth, padR) });   // one R a frame (the HOTFIX above)
+      this.keyOut({ t: 'trigger', side: 'R', value: this.keysSlot === null ? Math.max(depth, padR) : depth });   // one R a frame (the HOTFIX above; SIDE BY SIDE: the keyboard's slot)
     }
     this.raf = requestAnimationFrame(this.pollPads);
   };

@@ -64,7 +64,11 @@ export interface PartnerSystemOptions {
    * system applies (hp is A2's field) — so a host running combat needs no callback; this stays for a rig without A2.
    */
   onRevive?: (r: ReviveRequest) => void;
-  /** A downed actor bled out (DownRevive.BLEED_OUT_SEC) without a revive. */
+  /**
+   * A downed actor bled out (DownRevive.BLEED_OUT_SEC) without a revive. Called from inside this system's step, so a
+   * handler must only REQUEST the stand-up for the player (queue it, apply it on the host's events stage): the player's
+   * movement fields are not this system's to write.
+   */
   onBleedOut?: (actorId: ActorId) => void;
   onEvolve?: (def: PartnerDef, stage: number) => void;
   /**

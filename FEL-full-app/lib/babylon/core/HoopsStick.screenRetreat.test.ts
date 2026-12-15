@@ -5,7 +5,8 @@
 // backpedals. Off (the facing read, every device but touch by default) is today's game exactly.
 import { afterEach, describe, expect, it } from 'vitest';
 import { DribbleController } from './BasketballCore';
-import { retreatScreenRead, retreatScreenOn, retreatCapK, HOOPS_RETREAT_SCREEN, RETREAT_SCREEN_CONE_DEG, HOOPS_RETREAT_SPEED_K } from './HoopsStick';
+import { retreatScreenRead, retreatScreenOn, retreatCapK, HOOPS_RETREAT_SCREEN, HOOPS_RETREAT_SCREEN_PAD, RETREAT_SCREEN_CONE_DEG, HOOPS_RETREAT_SPEED_K } from './HoopsStick';
+import { pressDevice } from './PressLatency';   // lane/padright
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 
 const DT = 1 / 60, D2R = Math.PI / 180, SKEW = 32.7;
@@ -54,9 +55,55 @@ describe('the backpedal by screen direction (hoops.retreatScreenRead)', () => {
   });
   it('the switch: ships at 1 (a touch screen only — the pad and the keys as before); 2 every device; 0 nobody', () => {
     expect(HOOPS_RETREAT_SCREEN).toBe(1);
+    // lane/padright: the "touch only" half of this switch is now hoops.retreatScreenReadPad 0 (shipped 1 = every device, owner 2026-12-05);
+    // the assertion is the same rule, read with the new switch at its "before" value
+    setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.retreatScreenReadPad', 0);
     expect(retreatScreenOn(true)).toBe(true); expect(retreatScreenOn(false)).toBe(false);
-    setFeelUser(true); setFeelSession(null);
     setFeelOverride('hoops.retreatScreenRead', 2); expect(retreatScreenOn(false)).toBe(true);
     setFeelOverride('hoops.retreatScreenRead', 0); expect(retreatScreenOn(true)).toBe(false);
+  });
+});
+
+// lane/padright (owner card, 2026-12-05 02:39 UTC: "'Right runs right' on controllers too?" → "Yes, every device"). OneVOneMode sets
+// screenBack when retreatScreenOn(pressDevice(...) === 'touch'); these pin who gets the screen read for each pair of switch values.
+describe('right runs right on every device (hoops.retreatScreenReadPad)', () => {
+  const on = (read: number | null, pad: number | null, touch: boolean) => {
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    if (read !== null) setFeelOverride('hoops.retreatScreenRead', read);
+    if (pad !== null) setFeelOverride('hoops.retreatScreenReadPad', pad);
+    return retreatScreenOn(touch);
+  };
+  it('ships at 1: with both switches at their defaults a pad, the keys and touch all read by screen direction', () => {
+    expect(HOOPS_RETREAT_SCREEN_PAD).toBe(1);
+    expect(on(null, null, true)).toBe(true);
+    expect(on(null, null, false)).toBe(true);
+  });
+  it('0 is the game before this lane exactly: touch only', () => {
+    expect(on(null, 0, true)).toBe(true);
+    expect(on(null, 0, false)).toBe(false);
+  });
+  it('the first switch still rules: at 0 nobody (whatever this says), at 2 everybody (whatever this says)', () => {
+    for (const pad of [0, 1]) for (const touch of [true, false]) {
+      expect(on(0, pad, touch), `read 0 pad ${pad} touch ${touch}`).toBe(false);
+      expect(on(2, pad, touch), `read 2 pad ${pad} touch ${touch}`).toBe(true);
+    }
+  });
+  it('the devices the mode tells apart: a pad (polled, no DOM event), the keys (a keydown, or a tagged key press) and touch (a pointer event)', () => {
+    const dev = { pad: pressDevice(undefined, true), key: pressDevice({ type: 'keydown' }, false), keySrc: pressDevice(undefined, true, 'key'), touch: pressDevice({ type: 'pointermove' }, false) };
+    expect(dev).toEqual({ pad: 'pad', key: 'keyboard', keySrc: 'keyboard', touch: 'touch' });
+    for (const [name, d] of Object.entries(dev)) {
+      expect(on(null, null, d === 'touch'), `${name} shipped`).toBe(true);
+      expect(on(null, 0, d === 'touch'), `${name} at 0`).toBe(d === 'touch');
+    }
+  });
+  it('on a pad from the check at the 1v1 view\'s swing: before (0) screen-right backs off and left runs; after (1) the two match', () => {
+    const padRun = (b: number) => { const scr = retreatScreenOn(false); return run(b, scr); };
+    resetFeelForTests(); setFeelUser(true); setFeelSession(null); setFeelOverride('hoops.retreatScreenReadPad', 0);
+    const r0 = padRun(90), l0 = padRun(270);
+    expect(r0.speed).toBeCloseTo(3.04, 1); expect(l0.speed).toBeCloseTo(6.39, 1);
+    resetFeelForTests();
+    const r1 = padRun(90), l1 = padRun(270), d1 = padRun(180);
+    expect(r1.speed).toBeCloseTo(l1.speed, 2); expect(r1.speed).toBeGreaterThan(6);
+    expect(d1.speed).toBeCloseTo(3.04, 1); expect(Math.abs(d1.facingTurnedDeg)).toBeLessThan(1);   // a pull down is still the backpedal
   });
 });

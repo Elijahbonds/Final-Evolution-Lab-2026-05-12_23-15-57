@@ -47,6 +47,12 @@ import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody } from '@/l
 import { EmoteKit } from '@/lib/sanctuary/emotes';
 import { SANCTUARY_REBIRTH_ON, rebirth, rebirthView, syncLastSince, withCareDay } from '@/lib/sanctuary/rebirth';
 import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
+import { mountGardenArt, type GardenArt } from '@/lib/sanctuary/art/gardenArt';   // lane/env-sanctuary: the look pass (art.sanctuary*)
+import { SANCTUARY_ART_SOUND } from '@/lib/sanctuary/art/knobs';
+// lane/env-restore (world.lifeOn, 0 = today): the life level (lib/worldLife) — the Sanctuary is core, so alive unless world.coreByStory
+import { kitBed, lifeWanted, mountLife, SANCTUARY_GLOWS, SANCTUARY_GROUPS, targetLife, unmountLife } from '@/lib/worldLife/worlds';
+import type { WorldLife } from '@/lib/worldLife/mount';
+import { SoundKit } from '../audio/SoundKit';
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON,
 } from '@/lib/sanctuary/knobs';
@@ -106,6 +112,10 @@ interface St {
   rebirthOn: boolean;
   evolutions: number;
   scene: Scene;
+  /** lane/env-sanctuary: the look pass (null with every art.sanctuary* knob at 0: nothing built). */
+  art: GardenArt | null;
+  /** lane/env-restore (world.lifeOn): the life level; null with the switch off and no `?world.life=` (nothing mounted). */
+  worldLife: WorldLife | null;
 }
 
 const states = new WeakMap<object, St>();
@@ -286,6 +296,11 @@ export const SanctuaryMode: ModeDefinition = {
     });
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
     const view = mountGardenView(scene);
+    // lane/env-sanctuary (owner 2026-12-05, "Worlds first"): light, ground, dressing and life over the garden; look only
+    const art = mountGardenArt(scene, { lights: ctx.lights, tier: ctx.lights.tier, viewReady: view.ready });
+    // a soft breeze instead of the stadium murmur the harness gives a daylight mode (art.sanctuarySound; 0 = the bed as before)
+    if (feel('art.sanctuarySound', SANCTUARY_ART_SOUND) >= 0.5) SoundKit.startAmbient('wind');
+    if (art && devOrAgentHooks()) (globalThis as { __FEL_ART_SANCTUARY__?: unknown }).__FEL_ART_SANCTUARY__ = { set: (v: boolean) => art.set(v), stats: () => art.stats() };
     await breathe();
 
     // the player: the Creator's look, as the Coast spawns it
@@ -326,7 +341,11 @@ export const SanctuaryMode: ModeDefinition = {
       careTrain: careOn && feel('sanctuary.careTrainOn', SANCTUARY_CARE_TRAIN_ON) >= 0.5,
       careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
       rebirthOn: careOn && !loaned && partner?.kind === 'creature' && feel('sanctuary.rebirthOn', SANCTUARY_REBIRTH_ON) >= 0.5,
-      evolutions: 0, scene,
+      evolutions: 0, scene, art,
+      // lane/env-restore: the save's story progress, read and never written (care, the partner and the residents are never touched)
+      worldLife: lifeWanted() ? mountLife(scene, ctx.lights, {
+        id: 'sanctuary', level: targetLife('sanctuary', () => keeper.doc.story), groups: [...SANCTUARY_GROUPS], glows: SANCTUARY_GLOWS, bed: kitBed(SoundKit),
+      }) : null,
     };
     const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
     const tintOn = feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5, accessoriesOn = feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5;
@@ -395,6 +414,7 @@ export const SanctuaryMode: ModeDefinition = {
     if (!S) return;
     const h = S.host;
     h.frame(dt);
+    S.art?.frame(dt);
     const me = h.player;
     // the pond's edge: a body that ends a frame in the water goes back to where it stood
     if (walkable(me.pos.x, me.pos.z)) { S.lastPos.x = me.pos.x; S.lastPos.z = me.pos.z; }
@@ -466,16 +486,19 @@ export const SanctuaryMode: ModeDefinition = {
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
+    S.worldLife?.update(dt);   // lane/env-restore: last, after the art
   },
 
   dispose() {
     sanctuaryUi.reset();
     for (const S of live) {
-      S.move.dispose(); S.view.dispose(); S.emotes.dispose();
+      unmountLife(S.scene, S.worldLife); S.worldLife = null;   // lane/env-restore: before the art lets go of the light
+      S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose();
       for (const b of S.bodies) { b.creature?.dispose(); if (b.person) { b.person.char.dispose(); b.person.root.dispose(); } }
     }
     live.clear();
     probeState = null;
+    delete (globalThis as { __FEL_ART_SANCTUARY__?: unknown }).__FEL_ART_SANCTUARY__;
     driveTo = null;
   },
 };

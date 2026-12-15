@@ -8,6 +8,8 @@
 //   the scuffs     (hoopsScuffs)     the court keeps the marks of the cuts, stops and landings
 //   the dusk       (hoopsDusk)       the light goes down over the game and the lamps come up
 //   the set        (streetballDressing, 3v3 only)  the cage, the walls, the benches, the pole lights, the team rings
+//   the watchers   (visual/crowd/courtWatchers)  a handful of people at the far sideline and the baseline corners who react to the
+//                  plays (lane/watchers, owner card 2026-12-05; `art.courtWatchers`, 0 = nobody, as before)
 //
 // It owns no rule and no number the modes tune: it is handed what to read (positions, a progress, whether this is the end) and
 // what to do (the reset), and never writes a score, a clock, a speed or a camera distance.
@@ -19,6 +21,7 @@ import { mountHoopsBroadcast, type HoopsBroadcast } from './hoopsBroadcast';
 import { mountHoopsScuffs } from '../hoopsScuffs';
 import { mountDusk } from './hoopsDusk';
 import { mountStreetball, type StreetballTeams } from '../streetballDressing';
+import { mountCourtWatchers } from '../../visual/crowd/courtWatchers';   // lane/watchers: art.courtWatchers
 
 export interface HoopsCourtOpts {
   kind: 'onevone' | 'threevthree';
@@ -46,12 +49,13 @@ export function mountHoopsCourt(ctx: ModeContext, o: HoopsCourtOpts): HoopsCourt
   let forced: number | null = null;
   const dusk = mountDusk(ctx, () => forced ?? o.progress());
   const set = o.kind === 'threevthree' ? mountStreetball(ctx.scene, { tier, rim: o.rim, teams: o.teams }) : null;
+  const watchers = mountCourtWatchers(ctx, o.kind);   // lane/watchers: null with the knob at 0 (nothing built)
   const court: HoopsCourt = {
     kind: o.kind,
     holdIntro: broadcast.holdIntro, deadBall: broadcast.deadBall, note: broadcast.note, reset: broadcast.reset, force(p) { forced = p; },
     get replays() { return broadcast.replays; },
     dispose() {
-      broadcast.dispose(); scuffs.dispose(); dusk.dispose(); set?.dispose();
+      broadcast.dispose(); scuffs.dispose(); dusk.dispose(); set?.dispose(); watchers?.dispose();
       const m = ctx.scene.metadata as { felHoops?: unknown } | null;
       if (m?.felHoops === court) delete m.felHoops;
     },

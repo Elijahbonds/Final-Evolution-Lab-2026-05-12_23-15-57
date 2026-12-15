@@ -1269,3 +1269,631 @@ Decisions taken on the standing rule (reversible, flagged):
 - The player's points per possession fall at PRO (see FEEL-PANEL), which is the intent; the owner judges the feel on the phone.
 - `assumption:` the habit is the SIDE a move goes (left / right), not the move's name: the same flick throws a hesi, an in-and-out or a
   between-the-legs by the ball hand, so "the same move" to a player is the same way.
+
+## owner 2026-12-05: "Right runs right" on every device (lane/padright)
+
+Card, tapped 2026-12-05 02:39 UTC: **"'Right runs right' on controllers too?" → "Yes, every device"**. Background: touch-2k shipped
+`hoops.retreatScreenRead` 1, which read the 1v1 backpedal by screen direction on a touch screen only (its brief said the pad and the keys
+must not change); on a controller and the keyboard a push to screen-right from the check still backed off slowly with the chest to the rim.
+
+Built: a new switch, **`hoops.retreatScreenReadPad` 1** (group "Hoops · touch"), that carries the screen read to a pad and the keys while
+`hoops.retreatScreenRead` stays at 1. 0 is exactly the touch-only game before; `hoops.retreatScreenRead` 0 still turns it off for every
+device and 2 still forces it on. Chosen over shipping `hoops.retreatScreenRead` 2 so the panel's rule (0 = before) holds for the new
+behaviour and touch-2k's row is not edited. **No tuned number moved**: the backpedal's cap (`hoops.retreatSpeedK` 0.7), its 55° cone round
+screen-down, the jog and turbo speeds are as they were. Measured on the real 1v1 per device, upright and sideways: docs/FEEL-PANEL.md
+"padright".
+
+## owner 2026-12-05: watchers round the 1v1 and 3v3 courts (lane/watchers)
+
+Card tapped 2026-12-05 02:39 UTC, relayed by the coordinator: "People watching around the 1v1 and 3v3 courts" → **"Yes, add watchers"**
+("Living courts: a handful of animated watchers at the sidelines (not the stands removed in September). Kept inside each court's phone
+limits."), and **"Keep"** for the new crowd reactions (`art.crowdReactions`). This answers art-plan item 4 (2026-12-02) and card
+d1-watchers (art phase 5). Numbers and pictures: `docs/FEEL-PANEL.md` "watchers".
+
+What was built, shipped **ON** (each knob's 0 is the court as before; with `art.courtWatchers` 0 nothing is built at all):
+- **`art.courtWatchers` 1**: people on their feet in twos at the far sideline and at the two baseline corners — never behind the board,
+  never on the side the high view stands, never on the court, outside the 3v3 cage. Not stands (the owner removed those 2026-09-05).
+- **`art.courtWatchersDesktop` 8**, **`art.courtWatchersPhone` 4**, **`art.courtWatchersPhoneBodies` 2** (on a phone the four wear two of
+  the crowd's bodies, two draws). Real 3D bodies on a phone too (the owner's Venice answer, 2026-11-18: "not cut-outs").
+- They react to the plays with the eight crowd reactions (a make, a dunk, a block, the buzzer and the win). The bodies' arms cannot clap
+  yet (art phase 6): a reaction is the body's posture and bob.
+- A watcher the camera would look through (a replay's low angle, the follow camera a player can switch to) is put away until the view
+  is clear. The default cameras never meet one (measured; the test holds it).
+
+Defaults taken by lane/watchers (reversible, flagged):
+- `assumption:` Orbit gets no watchers (its court floats in space; people on the starfield would read as a bug).
+- `assumption:` the far sideline and the corners, not the near sideline: the high view stands off the near (+x) sideline in both modes,
+  and at Venice the boardwalk rail already stands there.
+- On a phone in 1v1 / 3v3 the watchers' one map is uploaded at 512² (the half-court far-prop cap), which keeps 3v3's texture memory
+  inside its 174 MB.
+- No `mobileBudget.json` change (lane budgets holds it this round); no mode file changed; no new art file; no dependency.
+
+## owner 2026-12-05 (card, 02:39 UTC): phase 1's two budget items (lane/budgets)
+
+Relayed by the coordinator. Carried out on `lane/budgets`: only `lib/babylon/config/mobileBudget.json` changed (details and every run in
+`docs/FEEL-PANEL.md`, "budgets"). Nothing on screen changes.
+
+1. **p1-3pt-splash: "Raise the limit to 18 (keep the splash)."** Done, and taken further as the card asked ("check the hot-hand ball
+   trail … set the limit to cover the shipped look"): an ordinary make is 18 live particles, a make on a hot hand 41 (the ball trail
+   23 + the splash) and a money-ball make 93 (+ the mode's sparks 20 + the rim's money sparks 32), measured. The `threepoint` particles
+   budget is **0 → 118**: the 93 measured plus the rim flame of a hand on fire at its phone bound (25, not seen in the runs). **Flag:**
+   the limit is 118, not 18, because 18 would fail on every hot-hand make. `assumption:` a money make on a hand on fire is the worst case.
+2. **p1-tighten: "Lower them to measured +20%."** Re-measured fresh (3 runs upright and 3 sideways a row, the rows' own rig), every
+   measurement written, and each loose limit lowered to ceil(measured × 1.2): **1v1** draws 202 → 126, active meshes 83 → 69, texture
+   256 → 156 MB; **Dunk** draws 173 → 155. Every other budget of the four rows was already at or under measured + 20 % and is unchanged.
+   1v1's new draws and meshes keep the room the sideline watchers need (lane watchers' 3v3 run: +4 draws, +4 meshes, +7 MB); the
+   coordinator re-checks 1v1 and 3v3 after watchers lands (3v3 reads 204 of its 208 draws today).
+
+Found, for the owner (not changed):
+- **The Dunk's particles: no longer over.** 4 in every run (art-courts' 13–14 was measured before phase1-close's fix reached it).
+- **1v1 and 3v3 particle limits are 12, and a make's net splash is 18 in both** (the 6 s window read 0: no make in it). The same stale
+  limit 3-Point had. Options: (a) raise each to its measured make (as 3-Point), or (b) give them a phone ceiling (the splash shrinks on
+  phones, a visible change). Recommended: (a), after a longer census measures them. Neither was done here.
+
+## owner 2026-12-05: the Sanctuary's look pass (lane/env-sanctuary)
+
+Owner, chat, relayed by the coordinator: *"The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc."* Picks: **"Worlds first"** (Story World 1, Venice and the Sanctuary in parallel) and **"Build
+now + owner's art agent"** (in-engine now with code and free CC0 files; the art agent makes the hero models from a brief per world).
+
+Built for the Sanctuary, shipped **ON**, group "Art · Sanctuary" (each knob's 0 is the garden exactly as before; with all five at 0
+nothing is built): `art.sanctuaryLight` (sun, CC0 sky, haze, light shafts), `art.sanctuaryGround` (CC0 lawn, paths, cobbles, stone,
+wood, water, the hills), `art.sanctuaryDressing` (grass, flowers, reeds, stones, the spring, lanterns, far trees, the old tree),
+`art.sanctuaryLife` (the breeze, butterflies, glints, ripples, birds), `art.sanctuarySound` (a breeze bed instead of the stadium murmur).
+The hero models the garden needs are in `docs/ART-BRIEF-SANCTUARY.md`, ready to paste. Numbers and pictures: `docs/FEEL-PANEL.md`
+"env-sanctuary"; the plan: `docs/PLAN-ART-10PHASE.md` "The Sanctuary".
+
+Defaults taken by lane/env-sanctuary (reversible, flagged):
+- `assumption:` "Keep placeholder tints" (2026-12-01, round 2) covers the garden's structures too: the shelter's roof keeps its red, the
+  beds their yellow, the crystals their violet, the fruit their colours; this pass changes their surfaces (wood, stone), not their hues.
+- `assumption:` the Kenney kit's mint-teal leaves are not a palette choice: the kit trees in the garden take natural greens.
+- `assumption:` the time of day is a calm late morning (the sun 50° up, ahead-right of the gate), not golden hour: "peaceful,
+  hopeful" read as a bright, soft day. One number (`GARDEN_LIGHT` in `lib/sanctuary/art/gardenArt.ts`) moves it.
+- `assumption:` the beach-and-pier photograph behind the garden (the "park" backdrop's bake) was a placeholder, not a choice: the CC0 sky
+  and the hills replace it while `art.sanctuaryLight` is on.
+- No `mobileBudget.json` row exists for the Sanctuary; nothing was added (the brief: never edit the limits). Measured against the
+  Adventure's phone budget (450 draws, 300 active meshes) and the table's ceiling; see FEEL-PANEL.
+## owner 2026-12-07: every mode and feature gets a place in the open world (lane/world-map-spec)
+
+Relayed by the coordinator. The owner, verbatim: **"All of the game modes and features and functions of the app should have physical
+locations within the open world story map. There should be a music studio, a dance studio, basketball gyms, spec every location that
+exist within our ecosystem system. Race tracks, remember every game modes and function of the app, there should be gyms, restruants,
+we could really brain storm this out to be the most interactive world."**
+
+The owner's picks (2026-12-07):
+1. **World first, menus stay.** Going to a place is the main way in; a quick menu and the map's fast travel still jump straight there.
+2. **Home city + planets.** One big home city with districts holds every mode and feature (including the childhood neighbourhood,
+   Venice Beach and new districts); the planets after Chapter 2 add themed versions and their story levels.
+3. **Core open, rest by story.** Basics are open from day one; other places open as the story brings them back to life (drained →
+   restored).
+4. **Real services.** Buildings open the real pages (coach booking, marketplace, store, wallet and the rest). Payments, prices and legal
+   text stay on the real pages exactly as now.
+
+Added the same day (relayed by the coordinator), verbatim:
+- **"Brainstorm creator card usage and a place for creator cards in the open world."**
+- **"Even a physical place for nexus, so I can help people make their own games. Brainstorm."**
+- **"You should be able to play the games you make multiplayer within the app."**
+
+The spec is `docs/WORLD-LOCATIONS-SPEC.md` and the place list `docs/world-locations.json` (a design lane: no code, no tuned number,
+no schema, no dependency). It holds:
+- the inventory of all 234 routes and every mode;
+- the home city (Lanternside `[PLACEHOLDER]`) with twelve districts;
+- 108 places in the city plus 5 later-world landings;
+- Creator Cards in the world (§4c, Evolution Hall `[PLACEHOLDER]`);
+- the Nexus campus (§4d);
+- multiplayer for player-made games (§4e);
+- the build outline and a 12-phase plan;
+- 23 open owner decisions, each with a recommendation (§6.1).
+
+Defaults taken by lane/world-map-spec (reversible, flagged):
+- `assumption:` the childhood neighbourhood is **Stormside**, Chapter 2's Stormside Courts (World 2 in the story's data). The pick
+  called it "Story World 1"; World 1 in the data is Stonerise, which stays a gate world. This is decision 2 on the list.
+- `assumption:` a story place's door still opens its game while drained. The menu always does. This is decision 3.
+- `assumption:` no Creator Card of an under-18 account appears anywhere in the world (CARD-SAFE-1 is stricter than "under 13").
+- `assumption:` "Forge Floor" is renamed the Build Floor, to avoid another game series' editor-mode name.
+- `assumption:` the "7 Dec art/env picks" named in the lane brief are not in the repo at `ff02ad0f`. The spec follows the
+  2026-12-05 env picks ("Worlds first", "Build now + owner's art agent").
+
+## owner 2026-12-07 (later): the in-house channel and in-world promos (lane/world-map-spec)
+
+Relayed by the coordinator. The owner, verbatim: **"Put a live stream of our own in house stream and advertising like how it is in
+2kTV in the open world."** The basketball series' in-game TV show is a feel and scope benchmark only: it is never named in game text,
+and no format names, graphics, set or hosts are copied.
+
+The owner's picks:
+- **Ads: in-house promos only.** Billboards, screens and the show promote our own things: new modes, events, tournaments, creators,
+  made games, store items. **The standing rule "No ads ever inside the app" (2026-10-20) stays.** No tracking and no third-party ads.
+  Sponsors are a later, separate, owner-approved brand-policy item, and not part of this.
+- **The channel shows all four:**
+  1. a weekly show hosted by the voice cast, with a quiz or poll paying cosmetics or XP inside the daily caps and no cash value;
+  2. the owner's live streams on the city's screens, with watch parties at the Bandshell and the schedule on billboards;
+  3. opt-in player highlights;
+  4. live events across the city's screens.
+
+Specced in `docs/WORLD-LOCATIONS-SPEC.md` §4f (the Broadcast House `[PLACEHOLDER]`, where the channel plays, the promo feed, phone
+playback, what is new), with the places in `docs/world-locations.json`, the build step in §6 and decisions 24–28 in §6.1.
+
+Defaults taken by lane/world-map-spec (reversible, flagged):
+- `assumption:` in-world promos extend the Live page's existing house slots (`lib/stream/program-guide.ts` `AD_SLOTS`, `label: 'FEL'`)
+  and never use its `'AD'`, `'SPONSORED'` or `schedule_sponsor` options.
+- `assumption:` no highlight from an under-18 account is shown publicly (the CARD-SAFE-1 line). Camera films are never eligible.
+
+Found, not changed:
+- Nothing streams today: `/live` has no player and no stream URL, and `hlsUrlResolver` is not built.
+- `watchXp` is written but called by nothing.
+- The house promo "Build your Creator Card" links to `/cards` (the boost shelf), not the card editor on `/profile/edit`.
+
+## owner 2026-12-05 (card, 21:00 UTC): flick moves — the 95 % target retired, ~94 % accepted (lane/flick-slices)
+
+Card: **"Flick moves: the 95% target can't be reached by reading flicks better" → "Accept ~94% (equalise the slices for +0.5)"**.
+Background: lane/padright found that under the audit's thumb model (each flick aimed with a ±12° error, the eight directions equally
+likely) no eight-way reader can read more than 93.92 % of flicks as meant, and the shipped slices read 93.45 %
+(docs/FEEL-PANEL.md "padright").
+
+Decided:
+- **The ≥ 95 % flick-intent target (docs/CONSOLE-1V1-AUDIT.md §4 C4 / T2) is retired. ~94 % is the accepted bar** for touch flicks under
+  the audit's thumb model. Reaching 95 % would need a steadier aim, fewer flick directions or play data (padright's options); none was
+  chosen.
+- **Touch flicks are read with eight equal 45° slices**: new knob **`touch.flickEqualSlices` 1** (group "Hoops · touch"; 0 = the old
+  slices). A controller and the keyboard keep the old slices (`DIAG_MIN` 0.42: 49.7° for left / right / up / down, 40.3° for the
+  diagonals) whatever the knob says. Measured and flagged in docs/FEEL-PANEL.md "flick-slices": the straight flicks (hesi,
+  between the legs, in and out, the step-back) each lose about 2.2 points, the diagonals (crossover, behind the back, size-up, the
+  step-back toward the ball) each gain about 3.2.
+
+## owner 2026-12-07: hoops "Animation polish" (lane/anim-polish)
+
+Picked as the top player fix for closing the gap to a console basketball game: "Feet stay planted (no sliding), head and eyes follow the
+ball, hands lock onto the ball, smoother blends between moves, jersey and hair bounce." Numbers, parity and pictures: docs/FEEL-PANEL.md
+"anim-polish".
+
+Built, every part behind a new knob (group "Anim · polish"; 0 = the drawn pose before, to the bit), shipped **ON** because the measured
+targets moved the right way with the game itself unchanged frame for frame:
+- **Planted feet** (`anim.polishFootLock` 1): a foot on the floor is locked where it landed and steps through the air when the clip moves it.
+- **Head and eyes** (`anim.polishLook` 1): a defender watches the chest of the man he guards; everyone watches a loose ball or a shot.
+- **Hands on the ball** (`anim.polishHandBall` 1): the dribble hand meets the ball at the top; the free hand goes on a held ball.
+- **Smoother blends** (`anim.polishBlend` 1): one-frame snaps of the spine, neck, head and arms are eased (the legs are the foot layers').
+
+Decisions taken on the standing rule (reversible, flagged):
+- **No tuned number changed**; every polish number is new. Drawn only: no speed, timer, hitbox, contact or the ball moves.
+- `assumption:` in 3v3 the defender who watches the man is the defending body nearest the ball carrier (a switch or a double reads right).
+- Babylon's BoneIKController is not used: on this rig it decomposes into non-uniform scale (the 2026-09-03 finding in FootPlanting.ts);
+  the lane uses the repo's own two-bone IK. No dependency.
+- **Not done**: jersey and hair bounce (no hair or cloth bones on the shared rig; left for after players-cc0); a planted sprint (needs a
+  faster dribble-run stride, which moves the stride-locked ball: the owner's call).
+
+## owner 2026-12-05: World 1 (Stonerise) in-engine art pass, and its art-agent brief (lane/env-world1)
+
+Owner (chat, relayed by the coordinator): *"The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc."* Picks the same day: worlds first (Story World 1, Venice and the Sanctuary in parallel); build
+in-engine now with code and free CC0 assets; the owner's art agent makes the hero models from a brief per world. Built on
+`lane/env-world1`; the numbers and pictures are in `docs/FEEL-PANEL.md` "env-world1".
+
+- Two switches, group "Art · Stonerise", both **shipped at 2 (desktop, TV and phones)**, each 0 = World 1 exactly as before (nothing
+  built): `art.world1` (sky, light and air, CC0 surfaces, causeways, the old court, columns, stands, lanterns, banners) and
+  `art.world1Life` (sway, banners stirring, birds, the cloud sea's drift, light motes on desktop/TV).
+- The brief for the art agent: `docs/ART-BRIEF-WORLD1.md` (ten hero models in priority order, ready to paste).
+
+Defaults taken (reversible, flagged):
+- `assumption:` **World 1 is Stonerise, not the childhood courts.** The coordinator's brief described World 1 as "the childhood courts
+  and neighbourhood the hero rises from"; in the game the owner approved (card v14, STORY-PROPOSALS §1.3–1.4, §3) those courts are
+  Chapter 2's world (Stormside Courts), which is outlined but not built. This lane dressed the World 1 that plays (Stonerise) and gave its
+  arena floor an old court, so the climb ends on a court; the childhood court's prompt is in the brief's appendix, queued for Chapter 2.
+- `assumption:` the mood: late morning, a cumulus sky, warm stone bounce, a horizon haze, islands over a sea of cloud. The hub (Crossroads
+  Court) keeps its own light and sky: Stonerise's blends in by the camera's position across the void between them.
+- `assumption:` the old court's lines are faded rust-red paint (white paint did not read on pale stone).
+- Floating rocks built from the nature kit's rocks were tried and taken out (pale low-poly shapes through the haze); they are item 7 of
+  the brief.
+- No tuned feel number moved; no path, collider, spawn, encounter or story trigger changed (`stonerisePlan.test.ts` holds it). The story
+  camera keeps out of the new stands, columns and arch as it already keeps out of the blocks and trees (its existing clear-view rule).
+- No `mobileBudget.json` change.
+
+
+## owner 2026-12-05: Venice's environment, in-engine now; the hero models from a brief (lane/env-venice)
+
+Owner, 5 Dec (chat, relayed by the coordinator): "The models and the environments still need big updates. For just about every game mode.
+Story mode, Venice, the sanctuary, etc." Picks: **worlds first** (Story World 1, Venice and the Sanctuary in parallel); **build now + the
+owner's art agent** (in-engine light, sky, water, materials, props and life with code and CC0 files now; the art agent makes the hero
+models from a brief per world, swapped in as they arrive). Venice's part, carried out on `lane/env-venice` (numbers and pictures:
+`docs/FEEL-PANEL.md` "env-venice"):
+
+- Seven knobs in a new group **"Art · Venice"**, each 0 = the hub as before: `art.veniceSea` 2, `art.veniceSun` 2, `art.veniceGround` 2,
+  `art.venicePalmSway` 2, `art.venicePier` 2 (every tier: no draw or texture added on a phone), `art.veniceProps` 1 and `art.veniceLocals` 1
+  (desktop and TV only: the phone row `venice_hub` has no draw to spare).
+- **The brief:** `docs/ART-BRIEF-VENICE.md`, ready to paste, in priority order: the boardwalk shop kit, the palm family, the lifeguard
+  tower, the pier kit, the boardwalk furniture kit, the Lamplit Gate.
+
+Defaults taken (reversible, flagged — the owner's eye is the judge of the look):
+- **The sun is moved for the hub only**: from the golden-hour mood's ESE ~55° up to WSW ~32° up over the ocean, 2.4 → 2.8, #ffb36b →
+  #ffc48a, hemisphere 0.75 → 0.85, so the sunset in the sky, the light on the ground and the glitter on the sea agree. `assumption:` a
+  Venice sunset belongs over the water; `art.veniceSun` 0 restores the mood's sun.
+- `assumption:` the ktx2-encoder devDependency the owner approved (0.6.0) is in `package.json` but not in the shared `node_modules`; the
+  nine ground maps were encoded from the registry's tarball in the session scratchpad (nothing installed, nothing added).
+- No `mobileBudget.json` change; no walk, collider, ring, trigger or tuned feel number moved.
+
+
+## owner 2026-12-05 (card, 21:00 UTC): 3-Point "Hold 18", and 1v1 / 3v3 "Raise to fit the splash" (lane/fx-phone)
+
+Relayed by the coordinator. Carried out on `lane/fx-phone`; details, every run and the pictures' names in `docs/FEEL-PANEL.md` "fx-phone".
+
+1. **"3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones."** Done behind
+   `perf.threePointPhoneFxCap` (ships 1; 0 = today's phone look), phones only. On a phone 3-Point now fires one particle effect, the net
+   splash (18, the owner's signature). The hot hand's ball trail, the money and perfect makes' sparks and the rim's flame and embers are
+   not fired; instead the hot hand's ball flies glowing inside a flame-orange halo, the money ball keeps its gold, gold halo, gold flash
+   and ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron). Measured on the phone profile with a
+   driver that builds a streak: worst frame **114 → 18** live particles (a money make on fire), 0 frames over 18 after. Draws and active
+   meshes unchanged (248 / 112–113 both). Desktop and TV: unchanged by construction (the knob is read only on a phone; nothing new is built there); the rig's desktop frame check is still open (the desktop scene is too slow for a hold to reach a make, and the rig was then held for the release smoke). `mobileBudget.json` threepoint particles: measured
+   93 → 18, budget **118 → 18**. **Flag:** new look numbers (the halo's colour and size, the ball's glow, the crown's size, strength,
+   flicker and turn), all phone-only; the owner's eye is the judge.
+2. **"1v1 and 3v3: the net splash (18) is over their particle limit (12)" → "Raise to fit the splash (after a longer count)."**
+   Done in `mobileBudget.json`: **1v1 particles 12 → 18** (the longer count, 24 game s on
+   the rows' own pad, read 18: one make's splash), **3v3 12 → 18** (no make landed in its counts, 24 s and 14.6 s: the rig's pad does not
+   score in 3v3; the limit is the splash's 18 from the code, `assumption:`). Not counted, found in the code: a 3v3 big shot adds sparks
+   (38 with the splash), a hot hand's shot trail (≈ 20) and dust on a drift (26) can go past 18 on a phone in both modes — reported, not
+   capped (not measured past 18). 1v1 seeds 11 / 13 and 3v3 seed 13 not reached on the shared rig.
+
+Defaults taken by lane/fx-phone (reversible, flagged):
+- Light instead of a shared 18 budget: the effects overlap (a fire burns all possession; two balls fly at once), so sharing would trim the
+  splash or need per-frame bookkeeping; a glow and a crown read better at phone size than a 0.1 m trail and five embers.
+- Under reduced motion on a phone a money make has no ring of light or net flare (as on every tier) and, now, no sparks either: it shows
+  the gold ball, its halo and the splash.
+- `assumption:` two makes landing inside one splash's life (0.4 s) would read 36; not seen in any run (the meter spaces the releases).
+## owner 2026-12-07: "Did we improve our models? Trying to close the gap between us and 2k." → "Both" (lane/players-cc0)
+
+Relayed by the coordinator. **"Both"**: start a players job now with free CC0 parts, while the owner's art agent makes the console-grade
+players of `docs/ART-BRIEF-CONSOLE-GRADE.md` §1.7; theirs replace ours when they arrive. So everything here is built to the brief's names
+and slots (§1.2 shape names, §1.3 parts and material names), and the face driver drives the agent's glTF morph targets the same way.
+Numbers, pictures and the phone rows: `docs/FEEL-PANEL.md` "players-cc0".
+
+Built, shipped **ON** (each knob's 0 is the face as before):
+- **`art.faceRig` 1**: the CC0 face rig on every MakeHuman body (the kit bodies and the 24 forge rivals): 51 face shapes with the brief's
+  names; on desktop and TV eyeballs, a cornea, a lid shadow and tear line, teeth, gums, tongue and lashes; on a phone the shapes only.
+- **`art.faceLife` 1**: blinks, eye looks, an effort face on shots and dunks, a shout on a big make, a smile on a small one.
+
+Defaults taken by lane/players-cc0 (reversible, flagged):
+- `assumption:` the CC0 jaw is named **`jawDrop`**, not the brief's `jawOpen`: on the kit `jawOpen` is the Creator's own slider (a shape
+  3.5 % the size of a real jaw drop), and reusing the name would have changed every saved face that sets it. The agent's files use
+  `jawOpen` for the full jaw and the driver uses it there.
+- `assumption:` the shapes are **not glTF morph targets** on the CC0 bodies but one shared texture read in the vertex shader: as morph
+  targets they cost ~11–22 MB of GPU memory per body and un-merge the phone's merged body on every blink. The agent's files keep real
+  morph targets (the brief); the Closet never lists the CC0 shapes as sliders.
+- `assumption:` on a phone no brow shapes (a phone rival's brow card cannot follow them) and no new parts (no room in the 3v3 row).
+- `assumption:` the shout goes to the body that **played a shot clip in the last 4 s** when the booth calls the play (the booth does not
+  say who scored); a celebration clip shouts on its own.
+- On desktop a forge rival's own brow card is hidden for art-p1's fitted brows, which follow the brow shapes (the card cannot).
+- Every expression weight and timing is a **new look number**, not a tuned feel number; none changes play.
+
+Not done here (the art agent's, or the next pass): the head at ≥ 12k triangles and the body at 35–45k (no subdivision: the code-built
+clothes, the brows and the kit packs are fitted to today's triangles), face maps (ORM, thickness, cavity), new hair cards and low shells,
+textured jerseys and shorts with baked folds, `art.clothSway` re-test.
+
+## owner 2026-12-08: close the gap to a console basketball game — "variety + presentation" (lane/variety-presentation)
+
+Relayed by the coordinator: the owner picked **"variety + presentation"** for the players, on top of what landed this week (the CC0
+faces, the animation polish, the court look). A console sports game is a quality bar only: none of its names, logos, graphics or UI is
+copied, and no game text names one. Numbers, pictures and the phone rows: `docs/FEEL-PANEL.md` "variety-presentation".
+
+Built, ten switches in the feel panel's new group **"Presentation · players"**, each at 0 = the game before this lane:
+- **Body variety for the AI** (`look.npcBodyVariety` 1, desktop and TV): every AI body on a basketball court is dealt a build (lean,
+  wiry, athletic, strong, power, heavy) through the Creator's own shape renderer — bulk on the skin and the clothes, the hands and feet —
+  with no bone moved, so no hitbox, reach or ball changes.
+- **More pieces** (`look.npcAccessoryVariety` 1, desktop and TV): three code-built accessories added to the kit — an **arm band**, a
+  **knee sleeve** and a **wide terry headband** — about half the AI bodies get one more piece, in white, black or their outfit's accent.
+- **Own shoes** (`look.npcShoeVariety` 1, every tier): a team in one jersey no longer stands in one pair of shoes.
+- **Sweat over a game** (`look.gameSweat` 2, every tier; `look.gameSweatFullMin` 8): every player's skin takes more sheen and a touch
+  of darkness, and the jerseys darken like damp cloth, with the minutes of live play.
+- **The intro close-up** (`pres.introCloseUp` 1), **the celebration** (`pres.celebrateCam` 2: a slow close-up on the winner before the
+  result card, phones too), **depth of field** on both (`pres.dof` 1, desktop and TV) and **a broadcast grade** on the presentation shots
+  (`pres.broadcastGrade` 1).
+
+Decisions taken on the standing rule (reversible, flagged):
+- **The player's own character is never touched**: the variety runs only on bodies that do not dress themselves.
+- **Heights do not vary on the 1v1, 3v3, Dunk and 3-Point courts.** The owner's REACH-FREEZE rule (2026-09-29) spawns every body there at
+  the standard frame, because a taller body releases the ball higher. The builds carry the variety there; casual places also vary height
+  inside the play clamp. Lifting it needs the R4 / R5 play-frame work first (playFrame.ts) — the owner's call.
+- **Phones keep today's bodies and pieces** (they get the shoes, the sweat, the close-up, the celebration and the grade): a shaped body
+  keeps its full-detail parts on a phone (the far-LOD swap keys on the morph count) and the 3v3 phone row has 4 draws to spare.
+- **The whole-game broadcast tone curve** (`pres.broadcastTonemap`, Khronos PBR Neutral instead of ACES) is built but **shipped OFF**: it
+  changes live play's look, which is the owner's eye to judge (A/B in the lane's evidence).
+- **No tuned feel number changed**; the gameplay camera, its distances and every timing are untouched. The celebration holds the result
+  card 2.8 s after a WIN (any press skips it); the result itself is unchanged.
+- `assumption:` every build's bulk, the pieces' sizes, the sweat amounts and its 8 minutes, the close-up and celebration framings and the
+  grade's values are look numbers chosen by eye; the variety, the sweat and the cameras apply to the 1v1 and 3v3 (the builds also to the
+  other hoops courts); the other walk-in modes keep their intro.
+
+## owner 2026-12-07: sharper edges (lane/sharp-edges)
+
+Pick (closing the gap to a console basketball game): **"Sharper edges: smooth the jagged edges on hair, jerseys and outlines (better
+anti-aliasing), and sharper textures on phones using the new compression."**
+
+Taken by lane/sharp-edges (reversible, flagged; docs/FEEL-PANEL.md "sharp-edges"), group "Render · edges", each 0 = the frame before:
+- `render.edgesAA` **1**: the desktop's 4x MSAA reaches the frame again. Found on the rig: in every mode with replays the replay's
+  depth of field rebuilt the post pipeline behind the SSAO, so the scene was drawn into a 1-sample pass and the desktop had no
+  anti-aliasing at all. Phones keep their FXAA.
+- `render.phoneSharpen` **0 (off)**: a light phone sharpen (0.15) gives back about a fifth of the detail FXAA softens, but it is one
+  more draw and the Venice hub's sideways frame would be 67 against its 66 budget. **Owner's call:** raise that row by one and turn it
+  on, or keep it off (`?render.phoneSharpen=0.15` to see it).
+- `render.hairCoverage` **1**: hair cards hold their strands with distance on every screen, and use alpha-to-coverage on desktop and TV.
+- `render.groundAniso` **1**: every floor and ground at up to 16x anisotropic filtering.
+- `render.highBackingMpx` **0 (off)**: a desktop-class GPU could draw more than 2.1 M pixels on a HiDPI screen; recommended 3.7, left
+  for the owner's own screen (`?render.highBackingMpx=3.7`) because no GPU frame time can be taken on the rig.
+
+Waiting on the owner:
+- **Phone textures with KTX2 at higher resolution: blocked.** The encoder `ktx2-encoder` 0.6.0 is in package.json (approved
+  2026-12-04) but not in the shared node_modules, and lanes may not install. With it, a phone could keep the kit body's 2048² skin
+  and 1024² hair (today capped to 1024² and 512²) for the same GPU memory (KTX2 transcodes to about 1 byte a pixel against RGBA's 4).
+  Next step: install it on the build machine and run the existing LOD build's KTX2 step at full size for the phone files.
+- **art.skinScatter stays off.** With this lane's fix the pre-pass is multisampled, but the skin's silhouette still steps on the rig
+  once the scattering composes the frame; a real desktop GPU is the judge.
+
+## 2026-12-08 — the story inside its phone row (lane/adv-phone)
+
+The finding (lane/env-world1, PR #789): on a whole-world phone sweep the story's World 1 was already over its phone row
+(`adventure-story`: 86 draws, 52 active meshes, 80 live particles) before its new look. The owner's standing principle ("Basketball
+smooth on phones", the standard for every mode) and the brief: fit the game to the row, raising a limit is the last resort. Built on
+`lane/adv-phone`; the numbers and pictures are in `docs/FEEL-PANEL.md` "adv-phone".
+
+- Three switches, group "Perf · story phone", **phones only**, each 0 = today: `perf.storyPhoneStreaks` 1 (the speed streaks at most
+  48 alive, the grind sparks 24), `perf.storyPhoneScene` 1 (the hub's props one batch, the stand-in bodies one mesh each, the dressing
+  kept out of the phone's shadow map as its builders meant), `perf.storyPhoneFarHub` 250 m (past it the hub's small dressing is not
+  drawn; its floor, rim and upper level always are). Desktop and TV never read them.
+- No limit raised or lowered. Measured on the whole-world sweep, 3 runs upright and sideways: draws 109 → 77–81 (row 86), active
+  meshes 55 → 39 (52), live particles 72–168 → 48 (80). The row's notes gain the whole-world sweep as its method (`mobileBudget.json`
+  `profile`, one dated sentence) and its measured draws / meshes / particles are re-written.
+- **Finding for the owner:** the story's texture memory reads 36 MB on the sweep's formula against the row's recorded 100 and budget
+  120. Not re-written or lowered here (lowering a budget is the owner's call).
+
+Defaults taken (reversible, flagged):
+- `assumption:` the cap numbers (48 streaks, 24 sparks) and the far-hub distance (250 m) are new numbers, not tuned feel numbers: no
+  speed, timing or camera number moved. Their reasons are in `storyPhonePerf.ts` and the pictures in FEEL-PANEL.
+- `assumption:` "no visible loss" was judged on the same frozen frame with the switches on and off (the play camera, upright and
+  sideways, three spots); the few small shadows taken out (the hub's rocks and oaks across the void, World 1's birds) were meant never
+  to be there on a phone (dress.ts, stonerise.ts) and are named in the knob's text.
+- The Live tab's "Build your Creator Card" promo opened `/cards` (the boost-card shelf); it opens the card editor,
+  `/profile/edit#card`, now. A link fix, no copy change.
+
+## owner 2026-12-07: "Shots fit the moment" (lane/game-shots)
+
+The owner's pick for closing the gap to a console basketball game: **"Shots fit the moment. The game picks the right shot for the
+situation: floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up. How closely you're guarded really changes the odds.
+Moves chain into each other smoothly instead of snapping between clips."** A feel benchmark only: no named move, UI or data of any game.
+Numbers, runs and pictures: `docs/FEEL-PANEL.md` "game-shots"; the clips still missing: `docs/ART-BRIEF-ANIM-SHOTS.md`.
+
+Built, every part behind a new knob (group "Hoops · shots"; 0 = the game before):
+- **The pick, 1v1** (`hoops.shotSelectOn` **1**): the runner (driving, still attacking, a body ahead, 3.4–4.6 m), the face-up fade (him on
+  your chest, the stick pulled back), the step-back and the pull-up named and priced, the layups by approach angle (the finger roll down
+  the middle, the baseline layup on the outside hand, the euro off the wing with him in your path), floaters and layups on the hand away
+  from him, the dunk by run-up (a short gather: the two-hand flush; a long run: the tomahawk).
+- **The odds, 1v1, both sides of the ball** (`hoops.shotOddsOn` **1**): on a jump shot a man beside or behind you contests less than one in
+  front (`hoops.contestBehindK` 0.4); a contested jump shot's green narrows a little more (`hoops.contestBiteJump` 0.3); a harder shot of
+  its kind has a narrower green. The open green, its centre and timing, the free finish and every tuned number are unchanged.
+- **The chain** (`hoops.shotEntryMatch` **0**): built and measured; no gain with today's clips (−3 %, inside the noise), so it ships off
+  and waits for the foot-order clips in the art brief.
+- **3v3**: the pick and the odds wired behind their own switches (`hoops.shotSelect3v3`, `hoops.shotOdds3v3`), **shipped 0**, not measured.
+
+Decisions taken on the standing rule (reversible, flagged):
+- **No tuned number changed.** Every number in the group is new (flagged in the commits).
+- `assumption:` "the green window is tuned, so don't move it" = the open green's width, its centre and the meter's timing; the brief's
+  "contest really matters" is carried by NEW narrowing under contest and by shot difficulty, which is what moves.
+- `assumption:` the fun band for PRO is **0.80–1.00 points per possession** on the rig. After: 0.95 (the rig bot, 55 possessions; 0.78
+  before) and 0.83 (a person-like hand, 24; 0.67 before). The rise is the beaten man no longer contesting a jump shot from behind; the
+  lever is `hoops.contestBehindK`.
+- A finish keeps a trailing man's full contest (ai-defender's chase-down stays worth what it was): the side read is for jump shots only.
+- The rig's own bot cannot feel a narrower green (its error scales with the green it sees): `BOT_HAND_MS` and `BOT_KEEP_STICK` were
+  added to the hoops-gap rig (additive; the default bot is unchanged).
+
+## 2026-12-08 — lane/game-ai-teams: "smarter teams" (owner pick 2026-12-07; gameplay queue item 2)
+
+The owner's pick, as relayed: **"smarter teams"** — rival offence variety that adapts to the player's defence (sag and he shoots more,
+crowd and he drives more; 1v1 first, then 3v3), and 3v3 team-mates who set screens, cut, keep spacing and help on defence, with a real
+pick-and-roll for both teams; keep the ai-defender knobs, ROOKIE stays gentle, input latency stays 1 frame. Numbers, method and every
+before → after: `docs/FEEL-PANEL.md` "Hoops · smarter teams".
+
+What was already built and is kept as it was (read and measured, not rebuilt): the 1v1 rival's move kit and per-move memory
+(`hoops/rivalOffense`), the 3v3 team offence with its screens, roll man and shot IQ (`hoops/teamOffense3v3`, `hoops/screenerRoll`), the
+pick-and-roll coverage, the switch when beaten, the double and the low man's help and tag (`hoops/pnrCoverage`, `hoops/teamDefense`,
+`DefenderBrain`), the player's own screen (one mate a possession, or called) and the ratings (`hoops/ratedPlay`). `hoops/aiDefender` and
+its numbers are untouched; no tuned feel number changed; no input path changed (latency stays 1 frame).
+
+Built, shipped **ON** by the lane on measurement (each knob's 0 is the game before, draw for draw) — **flagged for the owner's feel check**:
+- **`hoops.rivalHabitOn` 1**: the rival keeps a running read of how far you play off him and adapts (1v1 and 3v3). Measured: against a
+  patient sagger his pull-ups PRO 25.7 → 35.8 %, ELITE 45.7 → 56.7 % (1v1) and 44 → 53 % / 43 → 62 % (3v3, the habit alone); against the
+  crowding bot more rim attempts (1v1 PRO 79.0 → 80.8 %; 3v3 PRO 17.0 → 19.6 %). ROOKIE never adapts (bit-identical).
+- **`hoops.teamSpacingOn` 1**: 3v3 men off the ball take the five spots (corners, wings, top) with the most room, the drift and the lift.
+- **`hoops.teamCutsOn` 1**: 3v3 backdoor, basket and give-and-go cuts; their handler (PRO and up) hits an open cutter.
+  As shipped (PRO, their possession against the bot): rim attempts 17 → 35 %, pull-ups 68 → 45 %, assists 0.19 → 0.25 a possession,
+  screens set 0.45 → 0.64, cuts 0 → 1.2 a possession, the smallest gap between their three 2.35 → 4.10 m; points a possession
+  0.824 → 0.835. Their ROOKIE team neither cuts nor takes the spots (bit-identical).
+- The fun band, points a possession over every measured cell: ROOKIE 0.45–0.81 (unchanged), PRO 0.82–1.15 → 0.84–1.18, ELITE 1.04–1.45 →
+  1.11–1.49. **Costs, flagged:** their passes picked off PRO 8 → 41 in 600 possessions (more and longer passes to the spaced spots), and
+  more finishes blocked at the rim (they go there twice as often).
+
+Defaults taken by lane/game-ai-teams (reversible, flagged):
+- `assumption:` "measure on the 1v1 rig, bot on ball" is read as the hoops-gap rig's scripted defender on the rival's ball, run headless on
+  the real brains (`scripts/probes/ai-teams/teams-sim.mts`, the same loops as `scripts/probes/hoops-gap/rival-sim*.mts`), 600 possessions
+  a cell; the drawn rig (one frame a second of wall on the shared box) is used for the pictures only.
+- `assumption:` points a possession are expected values (each shot's make chance × its points); an unblocked rival dunk counts at its
+  drive contest's chance (`contestDrive`), a 3v3 rival dunk at `DUNK_PCT.dunk`.
+- `assumption:` "ROOKIE stays gentle" also covers 3v3 spacing: their ROOKIE men keep today's single lane spot; my team-mates take the spots
+  at every tier (it only helps the player).
+- `assumption:` a fresh off-ball brain (a new touch rebuilds their men's brains) waits 1 s before a cut read, and one man cuts at most once
+  every 4 s — without it they cut 3–4 times a possession, which read as constant motion.
+- `assumption:` the cut pass treats the handler's own man as in the lane, as the swing read does (a pass through him is picked off).
+
+Not done here (next): an AI team-mate of mine on the ball does not call a screen for himself (the player's pick-and-roll is the player's:
+the automatic or called screen); the player's own catch-and-cut reads are the player's.
+
+## 2026-12-08 — lane/hoops-online: "beat the 3v3 streetball benchmark", item 1 (owner pick 8 Dec ~18:05)
+
+Online ready for the owner's netd redeploy, pickup games, a knockout bracket with its own name, and two players on one screen. The
+benchmark is a quality bar only: no name, mode name or UI of it anywhere. Built (each behind a knob; 0 = today):
+
+- **SIDE BY SIDE** (`hoops.sideBySide` **1**): 1v1 and 3v3 for two people on one screen — two pads, or a pad and the keyboard. The start
+  card offers it; a join card seats P1 and P2 by pressing A on their own controller (J on the keyboard), P1's A again tips off; the HUD
+  shows both seats; its own end card says who won with REMATCH (the same seats sit down again) and ONE PLAYER. P2 plays the rival: in
+  1v1 the rival himself (his defence off P2's buttons: the poke, the hand up on a held Square, the block on Triangle; his offence through
+  the rival's decision seam: the stick drives, Circle crosses over, Square gathers and shoots, a layup or — with the turbo — a dunk at the
+  rim); in 3v3 foe0, the man who guards P1, with the human offence an online friend gets, his two team-mates the AI. Phones: pads on a TV
+  only (no split touch deck); no draws added anywhere.
+- **LAST FORM STANDING** (`hoops.lastFormOn` **1**): a 4 or 8 team single-elimination bracket for 1v1 or 3v3, rounds FIRST FORM, EVOLVED,
+  FINAL FORM; bots fill every spot. Offline at `/play/last-form` against the AI (each of your games is the real mode at the bot's level;
+  the bots' games settle themselves); online for friends from the party's card (the host draws it, one team per member, and starts each
+  game together; friends only — it lives in the party).
+- **PICKUP GAMES** (`net.quickMatch` **0**, off): "FIND A PICKUP GAME" on the 1v1 / 3v3 start cards — netd's queue, bots fill after
+  20 s (1v1) / 30 s (3v3).
+- **Prediction prototype** (`net.predictLocal` **0**, off): measured, not shipped (docs/ONLINE-FINISH-PLAN.md §9b).
+- The two-browser online 3v3 was run on this lane against a local netd (with `net.remoteOffence` on, as the owner switched it).
+
+Defaults taken by the lane (reversible, flagged):
+- `assumption:` **public matchmaking for hoops is acceptable between verified adults** (the brief's assumption). The city decision is
+  friends only for made games, and teens are friends-only in every party, so the queue refuses anyone whose signed ticket is not a
+  verified adult ("play friends in a party instead"), and the switch ships OFF. **Owner call: turn `net.quickMatch` on?**
+- `assumption:` a Side by Side game with two players posts nothing and pays nothing (the couch rule in `lib/hoops/couchTurns.ts`: couch
+  play is never ranked, staked or paid). One player alone on `?sbs=1` is a normal game.
+- `assumption:` P2 has no shot meter in the 1v1 (the meter is drawn and judged for the hero only); P2's makes use the rival's odds
+  (`rivalShotPct` against the contest P1 puts up). An even game for two friends, not the same skill test on both sides.
+- `assumption:` P2 holding the ball pulls up after 12 s (`hoops.sbsShotClockSec`, new number; the AI rival's own clock is 6 s).
+- `assumption:` in 3v3 P2 is foe0 (the man marking P1), so the two players face each other; P2's passes and shots are his own buttons
+  (the online friend's path), and the AI's reads (the hand up on the load, the block jump, the rim protector) never act for his body.
+- `assumption:` the bracket's people take the top seeds (they meet as late as possible) and the top half of the bot seeds play one level
+  above the pick; bot games are settled by level (0.5 level for level, +0.18 a level, capped 0.14–0.86).
+- `assumption:` online brackets seat one party member per team (a friend alone against a bot is seated alone against the AI at the bot's
+  level); a member who leaves the party forfeits their next game.
+- New numbers (flagged): pickup fill times 20 s / 30 s (server constants, `server/netd/src/quick.ts`), the prototype's cap 0.9 m and its
+  assumed run speed 4.6 m/s (`RIVAL_DRIVE_SPEED`). **No existing tuned feel number was changed.**
+
+Needs the owner: the **netd redeploy** (docs/ONLINE-FINISH-PLAN.md §5; §9a says what it now carries: `bracket1`, `quick1`), and the call on
+`net.quickMatch`.
+## owner 2026-12-08 (card v29, 12:48 UTC): six picks applied (lane/owner-picks-1208)
+
+Relayed by the coordinator; carried out on `lane/owner-picks-1208`. Numbers, runs and pictures in `docs/FEEL-PANEL.md` "owner-picks-1208".
+Owner-approved changes to tuned numbers, recorded here from → to:
+
+1. **a-sprint, "Fix it (faster stride, I'll feel-test)"**: new knob `anim.sprintStrideMps`, the dribbling sprint's stride reference
+   **4.57 → 3.7 m/s** (0 or 4.57 = as before). Movement speed not changed (6.31 m/s in both runs). 1v1 sprint stance-foot slide
+   179.6 → 128.6 cm/s (−28 %); foot bench at 6.4 m/s 246 → 0.1 cm/s. **Bounce period at full sprint 0.50 → 0.50 s** (measured 0.517 both):
+   the 2 Hz bounce cap (`STRIDE_LOCK_HZ_MAX`, not changed) binds, so at full speed the ball bounces about 4 times in 5 strides instead of
+   once a stride; at 5 m/s the bounce goes 0.61 → 0.50 s.
+2. **a-layup, "Widen to ~26 cm"**: `anim.polishHandReachM` **0.2 → 0.26 m**. The measured layup's guide hand now reaches the ball (min
+   21.2 → 0.3 cm). **Finding:** other finishes hold the guide hand 26–64 cm off, out of a 26 cm reach — nothing changes there. No new snap
+   on the dribble, the set, the layup or the crossover; the catch is not on the 1v1 rig.
+3. **e-sharpen, "Turn on (0.15) and raise Venice by 1"**: `render.phoneSharpen` **0 → 0.15**; `mobileBudget.json` `venice_hub` drawCalls
+   budget **66 → 67** (re-measured 62 upright, 67 sideways). Re-measured, every row inside: 1v1 96/107 (126), 3v3 185/207 (208),
+   3-Point 146/236 (264), Dunk 81/130 (155). Detail on the phone frame +17 %.
+4. **e-retina, "Turn on (3.7)"**: `render.highBackingMpx` **0 → 3.7**. High tier only; phones and the desktop tier unchanged; a TV
+   browser (controller-link's `TV_UA`) now keeps 2.1 M even on Graphics: Quality.
+5. **e-texlimit, "Lower to ~60 MB"**: `adventure-story` textureMb budget **120 → 48** (measured 100 → 36, adv-phone's sweep).
+   `assumption:` 48, not 60: the table's guard allows at most measured × 1.2 + 4 = 48 for 36; 60 fails it. The owner may want the rule
+   bent for this row.
+6. **e-ktx2, "Install it (already approved)"**: the kit bodies' full-size KTX2 phone files built (`lod-build.mts --phone-ktx2`), behind
+   new knob `art.phoneKtx2`, **shipped 0**. Real GPU memory on the 1v1 phone row 132 → 126 MB, but the rows count maps as uncompressed:
+   132 → 161 against the row's 156; and the frozen close-up is not clearly sharper (ETC1S). **Waiting on the owner:** count compressed
+   maps at their real rate in the phone rows (and, if wanted, a higher-quality UASTC colour encode), then turn it on.
+
+Defaults taken (reversible, flagged): the sprint reference 3.7 (the bench's best of the sweep); the TV guard on the high backing budget;
+the story budget 48; `art.phoneKtx2` off; both scripted-run evidence pairs are the rig's same seed, not always the same start pose (the
+rig's known start noise: parity.mjs).
+
+## owner 2026-12-08 (card): the city — Lanternside, and how it opens (relayed by the coordinator; phase C1 carried out on `lane/city-shell`)
+
+Every pick was the recommended option of docs/WORLD-LOCATIONS-SPEC.md §6.1:
+
+1. **The city's name: Lanternside**, with the drafted district names (Crossroads Court, Venice Beach, Stormside, The Commons,
+   Soundcheck Row, Hearth Market, Dawnline Campus, Floodlight Hill, Cedar Steps, Harborline, Skyfield, Highpine Lift). A name search
+   still comes before any name goes outside the app.
+2. **Stormside is the childhood neighbourhood (Chapter 2). Stonerise is a gate world**, reached through its arch in Crossroads Court's
+   gate ring.
+3. **Drained doors still open their game; playing a place's game relights it** (phase 7).
+4. **`/play/city` stays unlisted until it is measured on a phone; then a City chip on Play**, and `/play/venice` opens the city at
+   Venice. The city is never a step in front of a game: every menu still opens every mode directly.
+5. **Your party only walks your city** (no strangers).
+6. **The doors are built in this order:** hoops → the real services → the arts, the cards and the Nexus.
+7. **No food buffs**: food is flavour, never a stat.
+8. **Bike and board in the city; the kart on circuits only; the car as a taxi cutaway.**
+9. **New database tables one at a time, each asked first.** Phase C1 needs none (and adds none).
+
+Carried out (phase C1, `lane/city-shell`): `/play/city` behind `city.shellOn` (shipped on for the unlisted route only; 0 = a
+"coming soon" card back to Venice), linked from no menu; `/play/venice` unchanged. Details, numbers and flags in `docs/FEEL-PANEL.md`
+"city-shell".
+
+## owner 2026-12-08 (~18:05, queue item 4 "beat the 3v3 streetball benchmark"): court music and play-by-play (carried out on `lane/hoops-sound-2`)
+
+What was built, and the defaults taken (reversible, flagged; the owner's ear is the judge):
+
+1. **Court music: our own, made on the device.** No track was downloaded. Each court has an original groove written in code
+   (`lib/babylon/audio/court/courtGroove.ts`), played with the FEL 808 kit (first-party, CC0-dedicated; its credit now names the court
+   music). It plays in 1v1, 3v3 and 3-Point, and on the Last Form Standing bracket page. It is calm before the tip, grooves in play,
+   builds in a close game late, goes to clutch at game point or the last 20 s of a close 3v3, and stings the result. It ducks under
+   every voice and dips on a big play. It sits on the MUSIC bus, so the MUSIC slider, the mute and the voice ducking all apply.
+   While it plays, the creator soundtrack steps aside (music focus), and comes back after.
+2. **Silent when** the knob is off, the visitor is under the age line (the soundtrack's own rule), music or sound is off, the
+   soundtrack is switched off, or MUSIC is at 0. `assumption:` the app has no reduced-audio setting, so the reduced-motion setting
+   (the calm presentation) keeps the music at the groove: no clutch build, no riser.
+3. **The booth: a second, play-by-play voice** (`lib/babylon/audio/pbp/`), 436 original lines over 61 events. It calls the story:
+   the first bucket, lead changes, ties, runs, droughts, a comeback, game point, the result, the Last Form Standing round (FIRST
+   FORM, EVOLVED, FINAL FORM), Side by Side's player one and player two, and evolutions and the rule card (a typed hook for
+   hoops-powers: `mic.pbp({ kind: 'evo.on', side: 'us' })`). No line comes back inside 12 possessions. Nobody real is named or
+   imitated. **Its lines are not recorded yet:** the production script is `tools/voice/script-pbp/booth.csv` (the voice-service
+   workflow; persona "booth" in `tools/voice/PERSONAS.md`). Until it is rendered, the story calls show as captions on the CC chip,
+   after the MC has spoken, and the play calls stay with the MC's voiced lines. Once rendered and imported, the booth is heard with
+   no code change.
+4. **A PLAY-BY-PLAY slider** in the hoops MIX panel (beside MUSIC, VOICE and SFX), kept on the device. At 0 the booth is captions only.
+
+Waiting for the owner: choose and render the booth's provider voice; listen to the grooves and the level (`hoops.courtMusicDb`, -17).
+
+## owner 2026-12-07 (queued environment lanes, item 1): "Baked light + shadow … plus reflections that match each place" (lane/env-bake)
+
+Relayed by the coordinator (queue-env-next item 1, after the Venice, World 1 and Sanctuary passes). Carried out on `lane/env-bake`;
+details, numbers and the pictures' names in `docs/FEEL-PANEL.md` "env-bake".
+
+1. **Baked soft light and shadow** — `art.bakeAo` (ships 2, every tier; 0 = today). A light map traced once, offline, from each world's
+   real scenery (Venice hub, Stonerise / World 1, the Sanctuary): floors darken softly in corners, between buildings and under props,
+   walls toward their foot and across narrow gaps. One KTX2 map per world and tier; phones get a coarser one. No draw, no mesh.
+2. **Reflections that match each place** — `art.bakeReflect` (ships 2). A picture of each area taken once, offline (the court lanes'
+   venue capture, done ahead of time), prefiltered and shipped as a small `.env`; water, glass, varnish and metal reflect it.
+
+Defaults taken by lane/env-bake (reversible, flagged):
+- The method: a world-space light map from two top-down height fields (no new dependency; Chromium on the rig, sharp and the declared
+  ktx2-encoder from a scratch copy), not vertex AO or per-mesh lightmaps (the reasons in FEEL-PANEL). `assumption:` "baked lighting" here
+  is the sky's light (ambient occlusion); the sun's own shadows stay the live shadow maps (they move with the art lanes' sun knobs).
+- The map stands down by itself when a world's scenery knob differs from the bake; a re-bake is `scripts/art/bake-light.mts` (capture on
+  the rig, trace on the CPU).
+- New look numbers (strength, contact, contrast, wall fade, the trace's reach): flagged, the owner's eye is the judge.
+- The hoops courts were not baked (time): they keep art-courts' live capture on desktop; a baked `.env` per venue would give phones the
+  same reflections — next.
+- No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.
+
+Measured follow-up by lane/env-bake (2026-12-14, reversible, flagged; numbers in `docs/FEEL-PANEL.md` "env-bake, measured"):
+- **Venice and World 1: the bake stays on (2).** Inside every phone row (no draw added; texture +1–2 MB; Venice 87 of 88 MB).
+- **The Sanctuary: off by its own new gate, `art.bakeSanctuary` 0** (was on through the two knobs). Not clearly better on the rig:
+  its open meadow and hillsides darkened and the sleeping beds wore dark rims. It waits for a re-bake; the knob brings it back.
+- Fixed: World 1's textured ground was read as metal and took the area reflection, dimming its open ground 8–13 % on desktop.
+
+## owner pick 2026-12-14: "worlds come back to life" (lane/env-restore; relayed by the coordinator)
+
+The worlds the grey has drained come back as the story wins them back. Each world has a life level from 0 to 1, read from the
+save's story progress and never written. A drained world is greyer, cooler, emptier and quieter, and loses its signs of play.
+Today's art is the alive end. Details, knobs and numbers are in `docs/FEEL-PANEL.md`, "env-restore".
+
+Defaults taken (reversible, flagged):
+
+- **`world.lifeOn` ships 0**, so every world looks as it does today. `assumption:` the brief's "today's look stays the default" means
+  the switch ships off until the owner has seen the strips. `?world.life=0.3` previews any level. Turning it on drains Stonerise while
+  Chapter 1 is in progress there: life = the Chapter 1 wins before the current beat ÷ 4, and 1 once the chapter is done.
+- **Venice and the Sanctuary stay alive** (`world.coreByStory` = 0). `assumption:` `docs/WORLD-LOCATIONS-SPEC.md` makes Venice ("the
+  shipped home ground; it is never greyed") and the Garden Gate core places that are never drained, while this pick's brief lists
+  them first. Both are built and measured. With `world.coreByStory` = 1 they follow Chapter 1 too, never below 0.35.
+  **The owner picks which stands.**
+- The drained look's numbers are first cuts:
+  - saturation −42, coolness 0.6, a quarter of the people kept, the bed at 0.55, a 3 s ease;
+  - per world (`lib/worldLife/worlds.ts`): which flocks keep how many, and when the shootaround, the court lines and the rim come
+    back.
+
+  None of these is a tuned feel number. No tuned feel number changed.
+- Nothing is added on a phone: a drained world only hides or thins. On a phone whose cached shadow map is on, a flock the cache holds
+  as still is greyed but never thinned. Otherwise the cache would draw it live, which was measured at +2 draws.
+
+Waiting on the owner:
+
+- which reading of the core places stands;
+- whether to ship `world.lifeOn` on;
+- the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.

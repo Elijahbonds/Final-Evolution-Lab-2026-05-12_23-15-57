@@ -24,6 +24,8 @@ import type { Camera, Scene, TransformNode } from '@babylonjs/core';
 export const SPEED_LINE_ON = 0.8;
 /** Streaks a second at full chat. BoostFx runs 420 on a burn; this is the quieter always-on read. */
 export const SPEED_LINE_RATE = 240;
+/** The streak system's capacity (the most alive at once) unless a caller asks for fewer. */
+export const SPEED_LINE_CAPACITY = 300;
 
 /** How far into the top fifth of the speed range the streaks are, 0..1. */
 export function speedLineK(speedFrac: number): number {
@@ -86,13 +88,14 @@ export class SpeedLines {
   private ps: ParticleSystem | null = null;
   private emitter: Mesh | null = null;
 
-  constructor(scene: Scene, camera: Camera, tint = '#ffffff') {
+  /** `capacity`: the most streaks alive at once (lane/adv-phone: the story caps it on a phone, perf.storyPhoneStreaks; 300 = as before). */
+  constructor(scene: Scene, camera: Camera, tint = '#ffffff', capacity = SPEED_LINE_CAPACITY) {
     try {
       this.emitter = MeshBuilder.CreateBox('speedLinesEmitter', { size: 0.01 }, scene);
       this.emitter.isVisible = false; this.emitter.isPickable = false;
       this.emitter.parent = camera;
       this.emitter.position.set(0, 0, 9);
-      const ps = new ParticleSystem('speedLines', 300, scene);
+      const ps = new ParticleSystem('speedLines', Math.max(1, Math.round(capacity)), scene);
       ps.particleTexture = streakTexture(scene);
       ps.emitter = this.emitter;
       ps.isLocal = true;
@@ -171,6 +174,8 @@ export class DustEmitter {
  * slide has reached — the DustEmitter's pattern. Rate 0 at tier 0, so it costs nothing on the straight.
  */
 export const SPARK_RATE: readonly number[] = [0, 50, 75, 100];
+/** The spark system's capacity unless a caller asks for fewer. */
+export const SPARK_CAPACITY = 140;
 export function sparkRateFor(tier: number): number { return SPARK_RATE[Math.max(0, Math.min(3, Math.floor(tier) || 0))]; }
 
 export class SparkEmitter {
@@ -178,13 +183,14 @@ export class SparkEmitter {
   private node: Mesh | null = null;
   private tier = -1;
 
-  constructor(scene: Scene, parent: TransformNode, name: string, private colors: readonly string[]) {
+  /** `capacity`: the most sparks alive at once (lane/adv-phone: the story caps it on a phone, perf.storyPhoneStreaks; 140 = as before). */
+  constructor(scene: Scene, parent: TransformNode, name: string, private colors: readonly string[], capacity = SPARK_CAPACITY) {
     try {
       this.node = MeshBuilder.CreateBox(`sparkNode_${name}`, { size: 0.01 }, scene);
       this.node.isVisible = false; this.node.isPickable = false;
       this.node.parent = parent;
       this.node.position.set(0, 0.1, -0.8);   // the rear axle, where the old bursts landed
-      const ps = new ParticleSystem(`sparks_${name}`, 140, scene);
+      const ps = new ParticleSystem(`sparks_${name}`, Math.max(1, Math.round(capacity)), scene);
       ps.particleTexture = moteTexture(scene);
       ps.emitter = this.node;
       ps.minEmitBox = new Vector3(-0.6, 0, -0.05); ps.maxEmitBox = new Vector3(0.6, 0.05, 0.05);   // both rear wheels

@@ -74,6 +74,8 @@ class SoundKitImpl {
   private sfxEnabled = true;
   /** Sound effects are off (the announcer's voice goes quiet with them — DUNK MOTION phase 12). */
   get muted(): boolean { return !this.sfxEnabled; }
+  /** lane/hoops-sound: music may sound (the music switch and the sound switch both on); the court music reads it every frame. */
+  get musicOn(): boolean { return this.musicEnabled && this.sfxEnabled; }
   // THE MIC (2026-09-24): the MC, the sidekick, the crowd and the players are pre-rendered voice clips (lib/babylon/audio/mic).
   // They share this context (one clock, one iOS unlock) through three nodes: the VOICE bus, the CROWD DUCK (the crowd bed and the
   // crowd one-shots run through it, so the voice can sit on top of them: the harness writes the bed's own gain every frame, so a

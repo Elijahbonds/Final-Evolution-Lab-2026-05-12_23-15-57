@@ -250,16 +250,20 @@
       const pc = possCode();
       if (bot.shooting) {
         const m = meterNow();
-        const target = m.c + bot.plan.off * m.w;
+        // lane/game-shots: BOT_HAND_MS=n — a person's thumb: the release error is n ms (the same draw, z = off / 0.75), not a share of the
+        // green the bot sees (the default hand scales with the green, so no narrowing of the green can ever reach it). The meter's length is
+        // read off its own pace (one frame of t).
+        let target = m.c + bot.plan.off * m.w;
+        if (CFG.botHandMs > 0) { const dT = m.t - (bot.mPrev || 0); bot.mPrev = m.t; if (m.t > 0 && dT > 1e-4) bot.mDur = (1 / 60) / dT; target = bot.mDur ? m.c + (bot.plan.off / 0.75) * (CFG.botHandMs / 1000) / bot.mDur : Infinity; }
         if ((m.t > 0 && m.t >= target) || t - bot.shootT0 > 1800) { release('X'); bot.shooting = false; bot.shots++; }
-        stick(0, 0); return;
+        if (!CFG.botKeepStick || t - bot.shootT0 > 60) stick(0, 0); return;
       }
       if (iHaveBall()) {
         if (bot.mode !== 'off') { bot.mode = 'off'; bot.plan = newOffPlan(); if (bot.plan.turbo) turbo(true); }
         const P = bot.plan;
         const tx = RIM.x - me.x, tz = RIM.z - me.z; const dist = Math.hypot(tx, tz) || 1;
         if (t >= P.passAt) { tap('A'); bot.passes++; P.passAt = Infinity; turbo(false); return; }
-        if (t >= P.shootAt || dist < 1.7) { turbo(false); press('X'); bot.shooting = true; bot.shootT0 = t; stick(0, 0); return; }
+        if (t >= P.shootAt || dist < 1.7) { turbo(false); press('X'); bot.shooting = true; bot.shootT0 = t; bot.mPrev = 0; bot.mDur = 0; if (!CFG.botKeepStick) stick(0, 0); return; }   // lane/game-shots: BOT_KEEP_STICK=1 — the stick stays where the drive had it at the press (a player still attacking)
         if (t >= P.nextMove) { const d = MOVES[Math.floor(rnd() * MOVES.length)]; flick(d); bot.moves++; bot.tally[d] = (bot.tally[d] || 0) + 1; P.nextMove = t + (0.9 + rnd() * 1.4) * 1000; }
         const side = Math.floor((t - P.t0) / 800) % 2 ? P.swaySide : -P.swaySide;
         const fx = tx / dist, fz = tz / dist; const fwd = dist > 2.2 ? 1 : 0.3;
