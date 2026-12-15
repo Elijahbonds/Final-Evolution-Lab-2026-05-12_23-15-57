@@ -3483,9 +3483,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On Venice Courts 1 and 2, the Commons Courts and the Lantern Gym, the party host with at least one friend connected starts the game for the party, and everyone comes back to the city beside that court. Your party only: no strangers. 0 = no party button in the city.',
   },
   {
-    id: 'city.playChip', label: 'Play: the Lanternside chip beside Venice, the Arena and the Sanctuary', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    id: 'city.playChip', label: 'Play: the Lanternside chip beside Venice, the Arena and the Sanctuary', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
     source: 'lib/adventure/city/cityUi.ts CITY_PLAY_CHIP',
-    hint: 'The owner pick: the city stays unlisted until it is measured on a phone, then a chip on Play. 1 = the chip shows. Every game stays one tap on the shelf below it either way.',
+    hint: 'The owner pick: the city stays unlisted until it is measured on a phone, then a chip on Play. Measured inside its phone row (2026-12-15), so 1 = the chip shows. Every game stays one tap on the shelf below it either way.',
   },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──

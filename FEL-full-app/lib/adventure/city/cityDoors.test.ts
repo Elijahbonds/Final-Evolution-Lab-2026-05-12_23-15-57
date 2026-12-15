@@ -1,7 +1,7 @@
 // lane/city-c2 (2026-12-15): Lanternside's phase C2 — the hoops doors, the Garden Gate, the dark arches, the ways back and the party
 // seat (docs/WORLD-LOCATIONS-SPEC.md §6 phase 2; owner card 2026-12-08). The spec's place list and the typed data in step; every door
 // where its card says, on its own route; every switch's 0 = the C1 shell; every ring stood on and walked to.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CITY_PLACES } from './cityPlaces';
 import {
@@ -98,8 +98,8 @@ describe('the place list in step with the spec (§5.1: typed data, held to docs/
 });
 
 describe('every switch\'s 0 is the C1 shell', () => {
-  it('the switches ship on in the unlisted city, the chip off; the live reader gives the shipped mix', () => {
-    expect([CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_DARK_ARCHES, CITY_RETURN_EXITS, CITY_PARTY_SEAT, CITY_PLAY_CHIP]).toEqual([1, 1, 1, 1, 1, 0]);
+  it('the switches ship on, the chip too (measured inside the city\'s phone row); the live reader gives the shipped mix', () => {
+    expect([CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_DARK_ARCHES, CITY_RETURN_EXITS, CITY_PARTY_SEAT, CITY_PLAY_CHIP]).toEqual([1, 1, 1, 1, 1, 1]);
     expect(cityDoorsOn()).toEqual(DOORS_ALL);   // drained false: the life level is read where the city runs (cityLife.ts)
   });
 
@@ -269,5 +269,13 @@ describe('the City chip on Play (owner pick 4)', () => {
     const page = readFileSync('app/play/page.tsx', 'utf8');
     expect(page).toMatch(/\{cityPlayChipOn\(\) && <Chip href=\{CITY_ROUTE\} prefetch=\{false\} testId="play-city-entry"/);
     expect(JSON.parse(readFileSync('messages/en/play.json', 'utf8')).city).toBe('Lanternside');
+  });
+
+  it('is the only way in from a menu: no other page or component names the city\'s route', () => {
+    const files: string[] = [];
+    const walk = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.tsx?$/.test(e.name) && !e.name.includes('.test.')) files.push(p); } };
+    for (const root of ['app', 'components']) walk(root);
+    const users = files.filter((f) => !f.startsWith('app/play/city/') && /\bCITY_ROUTE\b|cityHrefFor|cityAtHref/.test(readFileSync(f, 'utf8')));
+    expect(users).toEqual(['app/play/page.tsx']);
   });
 });

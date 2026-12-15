@@ -42,8 +42,9 @@ export const CITY_DARK_ARCHES = 1;
 export const CITY_RETURN_EXITS = 1;
 /** city.partySeat: 1 = "Play with your party" on the city's courts (the party's host; your party only, no strangers). */
 export const CITY_PARTY_SEAT = 1;
-/** city.playChip: 1 = the City chip on Play (owner card 2026-12-08: only once /play/city is measured inside its phone row). */
-export const CITY_PLAY_CHIP = 0;
+/** city.playChip: 1 = the City chip on Play (owner card 2026-12-08: only once /play/city is measured inside its phone row).
+ *  Shipped 1 (lane/city-c2, 2026-12-15): measured with phoneSharpen on, every place inside the `city` row both ways (FEEL-PANEL.md). */
+export const CITY_PLAY_CHIP = 1;
 
 export const cityDoorsHoopsOn = (): boolean => feel('city.doorsHoops', CITY_DOORS_HOOPS) >= 0.5;
 export const cityDoorsStoryOn = (): boolean => feel('city.doorsStory', CITY_DOORS_STORY) >= 0.5;

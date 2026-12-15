@@ -4254,3 +4254,95 @@ lands on different frames. The frozen frames above show no draw added at any lev
 **The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
 `[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
 emission is cut, so the frame shows 17 live particles against 67 today.
+
+## city-c2, 2026-12-15 (WORLD-LOCATIONS-SPEC phase C2 "the doors"; owner card 2026-12-08 "the city — Lanternside, and how it opens"; group "City · doors")
+
+**What you can do now** (still on the unlisted `/play/city`):
+- **The hoops doors first** (owner pick 6). Walk up to a gold ring and the card opens the door's own pages, one tap each, told
+  they came from the city (`?from=city&spot=<door>`, the page's own query kept): the end screen and the game's Leave come back
+  beside the door, facing it.
+  - **The Commons Courts** (the Commons): two full courts under four light poles and a bleacher — Threes, Ones.
+  - **Blossom Park** (the Commons): a court under pink cherries — Ones, Threes, the Dunk, each at the shipped Blossom location.
+  - **The Lantern Gym** (Floodlight Hill): the old brick gym — Threes, Ones, Beach Rally (`?place=gym`), Build your player. Its
+    card's `unlock` is Chapter 2; drained only through env-restore's life level (below), and it still opens every game (pick 3).
+  - **The Physics Arena** (Floodlight Hill): the glass hall's door opens `/play/arena` while the arena's own switch (`arena.on`)
+    is on; off, the card says "Closed for now." The arena itself is untouched (frozen).
+- **The real services next: the Garden Gate** (Stormside): a hedged garden with a closed gate and an old tree; the card opens the
+  Sanctuary; the Sanctuary's corner link goes back to the city beside the gate (the Play link unchanged otherwise).
+- **Dark arches** for every place of the spec not built yet (78, each in its own district, in front of a building where one
+  stands, freestanding otherwise), plus the gate ring's two dark arches: the card names the place, says it is not built yet, and
+  "Open the menu" opens the map on its Modes list — every mode one tap away (the city is never a step in front of a game).
+- **The ways back**: the Stonerise gate and Venice's Lamplit Gate open the story with `?from=city&spot=`; the story's way out is
+  "Back to the city" beside that gate. The boat from Venice's pier in the city comes back to the city at the pier.
+- **The party seat** (pick 5, your party only): on a court with an online seat (Venice's two courts, the Commons Courts, the
+  Lantern Gym), the party's host with a friend connected gets "Play with your party": the start offer goes out as from the
+  party bar, with the host's activity line naming the court ("In Lanternside · The Commons Courts"); every member's countdown
+  adds the city's way back. No strangers: nothing here matches anyone outside the party.
+- **The City chip on Play** (pick 4), behind `city.playChip`: "Lanternside", beside Venice, the Arena and the Sanctuary.
+
+**How it is built.** Data in `lib/adventure/city/`: `cityPlaces.ts` (the 93 city places of `docs/world-locations.json`, held in
+step by a test), `cityDoors.ts` (the doors, their lots, their rings), `cityArches.ts` (the dark arches), `cityLinks.ts` (the
+lean ways back: no import, read by the party bar on every page and the Sanctuary's first paint), `cityLife.ts` (drained or not).
+Every door and arch is vertex colour in the ONE far mesh and the near facade ring (no draw added by construction:
+`scripts/city-budget-tests.ts` holds the view at five meshes and the far mesh's growth under 4,500 triangles); the gold rings are
+instances of Venice's ring master. No new database table, no new file loaded, no food buff, no ad, no promo.
+
+**Knobs** (all new, group "City · doors"; the spec's `city.doors.hoops` is not a valid knob id — one dot — so `city.doorsHoops`):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.doorsHoops` | 1 | no hoops door (Commons Courts, Blossom Park, Lantern Gym, Physics Arena door): the C1 pieces |
+| `city.doorsStory` | 1 | no Garden Gate: the C1 piece |
+| `city.darkArches` | 1 | no dark arch (the gate ring's two arches stay unlit and open nothing, as in C1) |
+| `city.returnExits` | 1 | the story's gates and the boat come back to Venice or Play as in C1; the Sanctuary's corner says Play; the end screen keeps only its B-button way back |
+| `city.partySeat` | 1 | no "Play with your party" on the city's courts |
+| `city.playChip` | **1** (measured, below) | no Lanternside chip on Play: the city unlisted again |
+
+Drained is not a new switch: it is env-restore's `world.lifeOn` (shipped 0, the owner's open call). On, with a story started and
+Chapter 2 not done, the Lantern Gym is drawn with boarded windows and its card says so; off, it is the brick gym as built. Core
+places are never drained (owner 2026-12-15).
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3965: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds, worst frame), all with
+`render.phoneSharpen` on (0.15, its shipped value). Before = the same page with C2's three content switches at 0 (C1's city).
+
+| Where | Before: upright · sideways draws / meshes | C2 shipped: upright · sideways | Texture MB | Bodies · particles |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, the control) | — | 54 / 31 · 62 / 42 | 86.7 | 1 · 0 |
+| The city at Venice (`at=venice`) | — | 54 / 31 · 62 / 42 (= Venice's frame) | 85.2 | 1 · 0 |
+| The square (Crossroads, dark arches round it) | 38 / 15 · 42 / 19 | 38 / 15 · **43 / 20** | 87.8 | 1 · 0 |
+| Soundcheck Row (C1's worst place) | 40 / 17 · 43 / 19 | 40 / 17 · 43 / 19 | 87.8 | 1 · 0 |
+| Beside the Commons Courts | 39 / 16 · 40 / 17 | 39 / 16 · 40 / **19** | 87.8 | 1 · 0 |
+| Beside the Lantern Gym (and the arena hall) | 38 / 15 · 38 / 15 | 38 / 15 · 38 / 15 | 87.8 | 1 · 0 |
+| Beside the Garden Gate | — | 39 / 17 · 40 / 20 | 87.8 | 1 · 0 |
+| Beside Blossom Park | — | 39 / 16 · 40 / 18 | 87.8 | 1 · 0 |
+| Hearth Market | — | 38 / 15 · 39 / 16 | 87.8 | 1 · 0 |
+| Floodlight Hill | — | 38 / 15 · 39 / 16 | 87.8 | 1 · 0 |
+
+Row `city` (budget 76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): worst **62 / 42**, 87.8 MB, 1 body, 0 particles —
+inside, both ways, with the sharpen pass on. Row `venice_hub` (67 / 65): 62 / 42, inside. No budget raised; `mobileBudget.json`
+untouched (its `measured` block still says C1's 76 / 56: left for the owner, since lane phone-ktx2 holds that file's profile line).
+The +1 draw sideways at the square and the +2 meshes beside the Commons Courts are the gold rings (instances of Venice's ring
+master) coming into the frame; the doors and arches themselves are vertex colour in the far mesh and the facade ring (+3,692
+triangles on the far mesh, guarded at 4,500 by `scripts/city-budget-tests.ts`).
+**Finding:** C1's worst frame (Soundcheck Row sideways, 76 / 56, "Venice 306 m off: still drawn") now reads 43 / 19 on the same
+rig with C2 off too: the drop came in with lane/finish-release after city-shell, not with C2. **Flag:** frame time on this rig is
+box noise (work p50 17–26 ms across the places at 4× CPU); a real-phone walk is still the judge of feel.
+
+**The chip** (`city.playChip` 1): the owner's condition was "only after /play/city is measured on a phone and inside its budget
+row". `assumption:` the mobileBudget phone profile above (every row in this repo is measured this way) counts as "measured on a
+phone". If the owner meant a real handset, set `city.playChip` to 0 — the chip goes, nothing else changes.
+
+**Flags and assumptions.**
+- `assumption:` every place name and card line comes from `docs/world-locations.json` / the spec's cards; `[PLACEHOLDER]` names
+  show without the tag on the card.
+- `assumption:` the Physics Arena door is grouped under `city.doorsHoops` (its card is a hoops-first door) and opens only while
+  `arena.on` is on; the arena page itself is untouched (frozen), so its way back is the browser's Back (the city reads `?spot=`).
+- `assumption:` "Build your player" (`/creator/hoops`) is not a game page: no city mark, its way back is the browser's Back.
+- `assumption:` `/play/venice` keeps working as its own page and is never redirected into the city.
+- `assumption:` the dark arches are not solid (a frame on a wall or freestanding), so they never block a street; a freestanding one
+  stands on its lot, clear of the props.
+- `assumption:` the gate ring's side arch stays dark (its card waits on a later chapter), like the Lantern arch.
+- Flag (a test changed, not relaxed): `scripts/city-budget-tests.ts`'s far/landmark regex now accepts `farGeometry(doors)`; it still
+  asserts one mesh each, and adds three checks.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.

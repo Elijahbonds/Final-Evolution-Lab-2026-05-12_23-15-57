@@ -21,7 +21,7 @@ const VIEWS = {
   'door-courts': { view: 'city', q: 'spot=com.courts', walk: 'com.courts', card: '[data-testid="city-door-open"]' },
   'party-courts': { view: 'city', q: 'spot=com.courts&party=1', walk: 'com.courts', card: '[data-testid="city-party"]' },
   'door-blossom': { view: 'city', q: 'spot=com.blossom', walk: 'com.blossom', card: '[data-testid="city-door-open"]' },
-  'door-gym': { view: 'city', q: 'spot=fh.lanterngym', walk: 'fh.lanterngym', card: '[data-testid="city-door-drained"]' },
+  'door-gym': { view: 'city', q: 'spot=fh.lanterngym', walk: 'fh.lanterngym', card: '[data-testid="city-door-open"]' },   // alive: world.lifeOn 0 (shipped)
   'door-physics': { view: 'city', q: 'spot=fh.lanterngym', walk: 'fh.physics', card: '[data-testid="city-walkup"]' },
   'door-garden': { view: 'city', q: 'spot=sts.gardengate', walk: 'sts.gardengate', card: '[data-testid="city-door-open"]' },
   'arch-crossroads': { view: 'city', q: 'at=crossroads', walk: 'dark.xr.station', card: '[data-testid="city-arch"]' },
@@ -32,7 +32,7 @@ const VIEWS = {
   'chip-on': { view: 'chips', feel: { 'city.playChip': 1 }, card: '[data-testid="play-city-entry"]' },
   'chip-off': { view: 'chips', card: '[data-testid="play-party-entry"]' },
   'exit-sanctuary': { view: 'sanctuary', q: 'from=city&spot=sts.gardengate', card: '[data-testid="sanctuary-back-city"]' },
-  'exit-end': { view: 'end', path: '/play/onevone', q: 'from=city&spot=com.courts', card: 'button, a' },
+  'exit-end': { view: 'end', path: '/play/onevone', q: 'from=city&spot=com.courts', card: '[data-testid="end-back-to-city"]', click: '[data-testid="end-back-to-city"]' },
 };
 const PROFILES = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
@@ -88,7 +88,7 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
     try { await page.screenshot({ path: path.join(out, `${name}-${prof}-fail.jpg`), type: 'jpeg', quality: 60 }); } catch { /* */ }
   }
   rows.push(rec);
+  fs.appendFileSync(path.join(out, 'ui-shots.jsonl'), JSON.stringify(rec) + '\n');   // a row as it lands (a hold can end mid-list)
   await ctx.close();
 }
-fs.appendFileSync(path.join(out, 'ui-shots.jsonl'), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
 await browser.close(); stop();
