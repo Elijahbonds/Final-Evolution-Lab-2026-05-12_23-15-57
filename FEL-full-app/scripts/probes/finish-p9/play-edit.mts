@@ -84,7 +84,7 @@ async function shot(page: Page, name: string): Promise<string | null> {
   const f = join(OUT, `${name}.jpg`);
   return page.screenshot({ path: f, type: 'jpeg', quality: 74, timeout: 120000 }).then(() => f, () => null);
 }
-const docState = `(() => { try { const p = JSON.parse(localStorage.getItem('fel.nexusStudio.v1') || 'null'); const v = p && p.venues.find((x) => x.id === p.activeVenueId); return v ? { mood: v.mood, objects: v.objects.map((o) => ({ id: o.id, type: o.type, p: o.t.p, color: o.color ?? null, role: o.role ?? null })) } : null; } catch (e) { return String(e); } })()`;
+const docState = `(() => { try { const p = JSON.parse(localStorage.getItem('fel.nexusStudio.v1') || 'null'); const v = p && p.venues.find((x) => x.id === p.activeVenueId); return v ? { saved: true, mood: v.mood, objects: v.objects.map((o) => ({ id: o.id, type: o.type, p: o.t.p, color: o.color ?? null, role: o.role ?? null })) } : { saved: false, mood: null, objects: [] }; } catch (e) { return { saved: false, error: String(e), objects: [] }; } })()`;
 
 // ── the in-page player for the live tiebreak: swings on the timing meter, steers its feet under the ball ───────────────
 const PLAYER = `(() => {
@@ -366,7 +366,8 @@ async function partTouch(browser: Browser) {
     let moved = false;
     if (plane && canvasBox) {
       const from = { x: canvasBox.x + plane.grabAt![0], y: canvasBox.y + plane.grabAt![1] };
-      await touchDrag(page, from, { x: from.x + 60, y: from.y + 40 });
+      // up the screen: away from the camera, past the far baseline (the stamp lands on the court; the publish gate refuses lights there)
+      await touchDrag(page, from, { x: from.x + 10, y: Math.max(canvasBox.y + 12, from.y - 120) });
       await page.waitForTimeout(2200);
       const s2 = await page.evaluate(docState) as { objects: Array<{ id: string; p: number[] }> };
       const deltas = added.map((a) => { const b = s2.objects.find((o) => o.id === a.id); return b ? [b.p[0] - a.p[0], b.p[2] - a.p[2]].map((v) => Math.round(v * 100) / 100) : null; });

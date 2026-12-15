@@ -422,7 +422,9 @@ export class StudioViewport {
     const size = this.gizmoSize;
     for (const giz of [g.positionGizmo, g.rotationGizmo, g.scaleGizmo]) if (giz && giz.scaleRatio !== size.scaleRatio) giz.scaleRatio = size.scaleRatio;
     if (g.positionGizmo && g.positionGizmo.planarGizmoEnabled !== size.planar) g.positionGizmo.planarGizmoEnabled = size.planar;
-    if (g.positionGizmo && size.planar) { g.positionGizmo.xPlaneGizmo.isEnabled = false; g.positionGizmo.zPlaneGizmo.isEnabled = false; }   // the ground plane (y) only
+    // the ground plane (y) only; on touch the ground pad moves along x and z together, so the x and z arrows (a thumb could
+    // not pick one out at the centre, measured) step aside — an exact step along one axis is the phone bar's nudge buttons
+    if (g.positionGizmo && size.planar) { const pg = g.positionGizmo; pg.xPlaneGizmo.isEnabled = false; pg.zPlaneGizmo.isEnabled = false; pg.xGizmo.isEnabled = false; pg.zGizmo.isEnabled = false; }
     if (size.planar) this.thumbPads(size);
     this.applySnap();
     for (const giz of [g.positionGizmo, g.rotationGizmo, g.scaleGizmo]) {
@@ -437,7 +439,7 @@ export class StudioViewport {
   /**
    * finish-p9 (touch knob only): invisible thumb pads, each under the handle it grabs for (a gizmo's drag behaviour takes any mesh
    * under its root), apart from one another (playHere.ts TOUCH_PAD_R / TOUCH_TIP_AT): a ball at the centre on the ground handle,
-   * one past each move arrow's tip, a ball on the uniform-scale handle, a thicker ring under the rotate ring. Made once per gizmo;
+   * one past the up arrow's tip, a ball on the uniform-scale handle, a thicker ring under the rotate ring. Made once per gizmo;
    * they go with the gizmo manager.
    */
   private thumbPads(size: GizmoSize): void {
@@ -455,9 +457,7 @@ export class StudioViewport {
     if (pg && !tagged(pg)) {
       const us = pg.gizmoLayer.utilityLayerScene;
       ball('studio_thumbGround', size.padR, pg.yPlaneGizmo._rootMesh, null, us);   // the centre: drag along the ground
-      ball('studio_thumbX', size.padR, pg.xGizmo._rootMesh, new Vector3(size.tipAt, 0, 0), us);
-      ball('studio_thumbY', size.padR, pg.yGizmo._rootMesh, new Vector3(0, size.tipAt, 0), us);
-      ball('studio_thumbZ', size.padR, pg.zGizmo._rootMesh, new Vector3(0, 0, size.tipAt), us);
+      ball('studio_thumbY', size.padR, pg.yGizmo._rootMesh, new Vector3(0, size.tipAt, 0), us);   // up and down
     }
     const sg = g.scaleGizmo;
     if (sg && !tagged(sg)) ball('studio_thumbUniform', size.uniformPad, sg.uniformScaleGizmo._rootMesh, null, sg.gizmoLayer.utilityLayerScene);
