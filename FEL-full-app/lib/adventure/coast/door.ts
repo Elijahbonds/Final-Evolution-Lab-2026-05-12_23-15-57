@@ -15,6 +15,8 @@
  * Pure (no DOM): hrefs only.
  */
 
+import { CITY_ROUTE, FROM_CITY } from '@/lib/adventure/city/cityLinks';   // lane/city-c2: the city's way back (a lean module)
+
 export const COAST_ROUTE = '/play/coast';
 export const VENICE_ROUTE = '/play/venice';
 export const FROM_PARAM = 'from';
@@ -28,9 +30,14 @@ export function coastEntryHref(spot: string = VENICE_PIER_SPOT): string {
   return `${COAST_ROUTE}?${q.toString()}`;
 }
 
+/** lane/city-c2 (city.returnExits): the boat taken from Venice's pier inside the city goes back to the city, at the boat (still
+ *  Venice's pier: the corner's "Venice" and the boat's "Back to Venice" stay true). */
+const fromCity = (search: string): boolean => { try { return new URLSearchParams(search).get(FROM_PARAM) === FROM_CITY; } catch { return false; } };
+
 /** Where the boat back to Venice goes: the hub, at the spot the player left from (the pier end unless the query says else). */
 export function veniceReturnHref(search = ''): string {
   let spot = VENICE_PIER_SPOT;
+  if (fromCity(search)) return `${CITY_ROUTE}?${new URLSearchParams({ [SPOT_PARAM]: VENICE_PIER_SPOT }).toString()}`;   // lane/city-c2
   try {
     const q = new URLSearchParams(search);
     const s = q.get(SPOT_PARAM);

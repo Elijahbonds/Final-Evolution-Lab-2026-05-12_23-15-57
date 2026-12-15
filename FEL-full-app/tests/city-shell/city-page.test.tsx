@@ -32,7 +32,8 @@ describe('/play/city', () => {
     for (const m of rows) expect(m.href, m.key).toMatch(/^\/[a-z]/);   // the shelf's own address for each mode (MODE_INFO)
   });
 
-  it('is unlisted: no page, component or nav file outside the city links to /play/city', () => {
+  // lane/city-c2: the Play chip (city.playChip, measured inside the phone row) links through CITY_ROUTE, never a literal; no other link
+  it('no page, component or nav file outside the city writes the /play/city address itself', () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f) && !/\.test\./.test(f)) files.push(p); } };
     for (const root of ['app', 'components', 'lib/nav']) walk(root);
