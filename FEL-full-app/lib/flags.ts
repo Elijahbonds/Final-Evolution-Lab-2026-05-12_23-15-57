@@ -61,6 +61,17 @@ export function isStudioShareEnabled(): boolean {
 }
 
 /**
+ * PUBLISH WITHOUT A DEPLOY (phase 8, docs/PLAN-FINISH-10PHASE.md; lib/nexus-studio/livePublish.ts). Default OFF: every live
+ * publish route and the players' feed are a 404, the game never asks for the feed, and publishing stays the reviewed JSON file
+ * (lib/nexus-studio/published.ts). ONE variable for both ends: the server reads it here at run time, and the browser reads the
+ * same name baked in at `next build` (lib/nexus-studio/liveFeed.ts), so turning it on is one env line and one deploy; every
+ * publish after that needs none. On, the routes still need the table (docs/PENDING-SQL.md, "Proposed: StudioPublication").
+ */
+export function isNexusLivePublishEnabled(): boolean {
+  return envOn('NEXT_PUBLIC_NEXUS_LIVE_PUBLISH');
+}
+
+/**
  * SHIP-FIX-1 (Cyber SHIP-2026-11-30 F1/F2): the Physics Arena's SERVER XP switch. Default OFF: while ARENA_XP_ENABLED is unset
  * or empty, an arena run (arenaHoops, arenaThrees, arenaThreePoint, arenaSoccer) is started unpaid and finished unpaid
  * (NO_RULES, recorded on its run: no XP, no shards, no Lab Credits, no season XP). Server only: there is no NEXT_PUBLIC twin,

@@ -125,7 +125,11 @@ const UA = 'AgeScreenTest/1.0';
 // the merge (pinned at the merge commit). SQL HARDEN (2026-11-03): both pending files hardened (RLS, guards); re-pinned there.
 // STUDIO-SAVE x RELEASE (2026-11-12): lane/studio-save's merge of lane/finish-release at fbf197fb carries #373's
 // schema + StudioProjectSave SQL beside every pending file above; pinned at that merge, 45c0c93f.
-const PARENT = '45c0c93fa398897fc1882152d150ff838b61038d';
+// STUDIO-PUBLICATION (lane/finish-p8, 2026-12-15; owner 2026-12-15 (chat) "StudioPublication table approved")
+// prisma/pending/2026-12-15-studio-publication.sql (pending SQL only; schema.prisma untouched; StudioPublication, additive raw
+// SQL, docs/PENDING-SQL.md §5) at b114f582, the lane commit carrying it on top of every file above (45c0c93f → b114f582 differs
+// in prisma/ by that one file only); pinned there.
+const PARENT = 'b114f5828e5126c81d7ad3352b5b14fdf148b3c7';
 
 /** Resolve a diff base for the schema-ban check when CI's checkout is shallow. */
 function resolvePrismaDiffBase(): string {
