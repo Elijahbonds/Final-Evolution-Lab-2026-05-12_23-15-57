@@ -3917,7 +3917,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'sanctuary.bodyTrimOn', label: 'Sanctuary: creatures drawn in fewer draws, the same pixels (1) / one draw per part (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/knobs.ts SANCTUARY_BODY_TRIM_ON',
-    hint: 'Each creature parts that move together and share a colour are one mesh, and every eye and eye shine in the garden is drawn in two draws. Same shapes, colours and motion; it is what keeps the garden inside its phone row. Applies on the next visit.',
+    hint: 'Each creature parts that move together and share a colour are one mesh, and every eye and eye shine in the garden is drawn in two draws. Same shapes, colours and motion; the signs, hearts and ball go into the phone shadow map as movers, so showing one does not re-bake the whole garden. It is what keeps the garden inside its phone row. Applies on the next visit.',
   },
   {
     id: 'sanctuary.careAnswerOn', label: 'Sanctuary: a creature answers every care press at once (1) / the press only sets its act (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',

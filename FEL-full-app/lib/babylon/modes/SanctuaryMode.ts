@@ -54,6 +54,7 @@ import { envWeatherFrame, mountEnvWeather } from '@/lib/envWeather/mount';   // 
 import { kitBed, lifeWanted, mountLife, SANCTUARY_GLOWS, SANCTUARY_GROUPS, targetLife, unmountLife } from '@/lib/worldLife/worlds';
 import type { WorldLife } from '@/lib/worldLife/mount';
 import { SoundKit } from '../audio/SoundKit';
+import { markShadowMover } from '../scene/ShadowCache';   // lane/finish-p6
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_BODY_TRIM_ON, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON, SANCTUARY_TRAIN_ON,
 } from '@/lib/sanctuary/knobs';
@@ -407,6 +408,9 @@ export const SanctuaryMode: ModeDefinition = {
       }
     }
     const emotes = new EmoteKit(scene, roster.length);
+    // lane/finish-p6 (sanctuary.bodyTrimOn): what is shown and hidden in play (the signs, the hearts, the ball) is drawn into the phone
+    // shadow map as a mover from the start, so showing it does not re-bake the whole garden (the same map, fewer draws on that frame)
+    if (trim) { emotes.shadowMovers(); const ball = scene.getMeshByName('sanct_ball'); if (ball) markShadowMover(ball); }
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
