@@ -87,7 +87,8 @@ class NumSlot {
 /** A photographed dome's cloud cover under a full overcast (its plugin's `cover`, 0..1; the bakes ship 0–0.38). assumption: a look. */
 const SKY_CLOUD_MAX = 0.85;
 const SKY_RE = /^(bk_dome|bk_ring|w1art_sky|sky_sanct_dome|.*sky.*dome.*|.*_sky|sky)$/i;
-const NOT_WET_RE = /sea|ocean|water|pond|swash|surf|glass|net|rim|backboard|hoop|pole|fence|sky|dome|cloud/i;
+// lane/env-scale: grass_envs (the instanced grass) spans the world as one low, wide box, a ground shape; it stays dry
+const NOT_WET_RE = /sea|ocean|water|pond|swash|surf|glass|net|rim|backboard|hoop|pole|fence|sky|dome|cloud|grass_envs/i;
 
 /** Mount the weather for a world, or null when every knob that reaches it is 0 (nothing touched). */
 export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather | null {

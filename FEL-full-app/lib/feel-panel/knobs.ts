@@ -3835,6 +3835,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
     hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
   },
+  // ── lane/env-scale (queued environment lanes item 3, owner pick 2026-12-07): a real horizon, dense grass, ground decals, scenery LOD, occlusion ──
+  {
+    id: 'art.envHorizon', label: 'Horizon: far hills, ridges, a skyline and islands round the edge of Venice, World 1 and the Sanctuary — off (0) / desktop and TV (1, as shipped) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_HORIZON',
+    hint: 'One ring of far silhouettes round the camera, drawn like the sky (it never comes nearer): the coast hills, the city and an island for Venice, stone islands and far peaks over the cloud sea for World 1, blue ridges behind the hills for the Sanctuary. Coloured by vertex with the haze baked in, so no world ends in empty space. One draw, no texture. 0 = the edge as before (nothing built). Ships 1: clearly better on the frozen frames in Venice and World 1 (docs/FEEL-PANEL.md env-scale); phones stay as today. Applies on the next load.',
+  },
+  {
+    id: 'art.envFoliage', label: 'Dense grass: thousands of grass tufts drawn in one go on open ground (Venice dunes and fence lines, World 1 tops, the Sanctuary lawn and hills) — off (0) / desktop and TV (1, as shipped) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_FOLIAGE',
+    hint: 'One grass tuft drawn as GPU instances: one draw for every tuft in the world. Placed only on open ground by each world\'s own rules (never a path, a court, a spawn, a gate, a rail or a monster\'s spot). The far tufts thin out by distance in the shader (gone past 60 m, phones 34 m) and the blades sway. No texture, no shadow cast. 0 = the ground as before (nothing built). Ships 1: clearly better on desktop in all three worlds; on a phone the fewer tufts read as stray weeds, so phones stay as today. Applies on the next load.',
+  },
+  {
+    id: 'art.envDecals', label: 'Ground detail: cracks in the paving and concrete, fallen leaves, puddles (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_DECALS',
+    hint: 'Hairline cracks, leaves under trees and along edges, shallow puddles where water would stand. Shapes only: no letters, no graffiti, no brands. Never on a court. Two draws on desktop and TV (the marks, the glossy puddles); one on a phone (its puddles are dark wet patches in the marks\' draw). No texture. 0 = the ground as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'art.envLod', label: 'Scenery LOD: small still props are not drawn past the distance where they would cover a pixel or two — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_LOD',
+    hint: 'The engine\'s own level of detail on the three worlds\' small still scenery (under 3 m across): past the distance where it would cover 1.5 pixels of the screen it is skipped. Never a body, an effect or a landmark. 0 = everything drawn at every distance, as before. Applies on the next load.',
+  },
+  {
+    id: 'art.envOcclusion', label: 'Occlusion culling: big still scenery hidden behind other scenery is not drawn — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_OCCLUSION',
+    hint: 'The GPU is asked, for each big still piece of scenery, whether any of it shows; a hidden one is skipped. Each question costs a small draw of its own, so it only pays where a lot hides behind a little: measured in the lane report. 0 = everything in view drawn, as before. Applies on the next load.',
+  },
   // ── lane/env-weather (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds) ──
   {
     id: 'env.weatherWorld1', label: 'World 1 (Stonerise) weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',

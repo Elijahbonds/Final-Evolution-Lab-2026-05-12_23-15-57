@@ -71,9 +71,13 @@ const INIT = `(() => {
   window.__realNow = realNow;
   if (!${REALTIME}) {
     let vt = realNow(); const raf = window.requestAnimationFrame.bind(window);
-    performance.now = () => vt;
+    // lane/finish-p7: IDLE_REAL_MS=<ms> lets the virtual clock catch up with the real one when no frame has stepped it for that long
+    // (a load that waits on a timer with no render loop, such as the shader pre-warm's 8 s cap in golf and derby, never ends on a
+    // frozen clock). Off by default: the clock is the one every row was measured on.
+    let lastReal = realNow(); const IDLE = ${Number(process.env.IDLE_REAL_MS ?? 0)};
+    performance.now = () => { if (IDLE > 0) { const r = realNow(); if (r - lastReal > IDLE) { vt += r - lastReal; lastReal = r; } } return vt; };
     let lastTs = -1;   // one step per display frame: every callback in a frame shares the real timestamp
-    window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; } cb(vt); });
+    window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; lastReal = realNow(); } cb(vt); });
     if (${process.env.VINTERVAL !== '0'}) {
       const si = window.setInterval.bind(window);
       window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
@@ -231,7 +235,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 240000 });
     let state = '';
     let rasterCut = false, cacheAtStart = '';
-    for (let i = 0; i < (START_WHEN_BAKED ? 600 : 180); i++) {
+    for (let i = 0; i < (START_WHEN_BAKED ? 600 : Number(process.env.LOAD_TRIES ?? 180)); i++) {   // lane/finish-p7: LOAD_TRIES=<n> waits longer for a mode whose phone load is slow on this box (derby, golf)
       state = await ev(() => (window as any).__phase ?? (/DEV · \S+ · (\w+)/.exec(document.body.innerText) ?? [])[1] ?? '');
       if (process.env.VERBOSE && i % 10 === 0) console.log(`  [${mode}/${profile}] t+${((Date.now() - t0) / 1000).toFixed(0)}s phase "${state}"`);
       if (state === 'playing') break;

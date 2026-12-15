@@ -325,6 +325,31 @@ Also try **`/try`** signed out: the guest's first dunk.
 
 ---
 
+## From the home-screen icon (launch checklist F7; added by lane/finish-p7, 2026-12-15)
+
+The app can be installed. Installed, it opens without the browser bar, which changes the screen size the games fit to.
+Do this once on each phone you test, after the generic checks.
+
+1. **Install it.** iPhone: Safari → Share → **Add to Home Screen**. Android: Chrome → ⋮ → **Install app** (or **Add to
+   Home screen**).
+   - Good: the icon is the app's own (not a screenshot or a letter), and its name is the app's short name.
+2. **Open it from the icon.** Good: no browser bar; the home page fills the screen, nothing under the notch or the
+   home bar.
+3. **Play one mode** (Dunk is fine): tap it from the shelf, play 30 seconds, upright then sideways.
+   - Good: the game fills the screen in both; the controls overlay sits inside the screen edges; sound starts after
+     your first tap.
+   - Report: black bars, a stretched or squashed picture, a button under the notch, or no sound.
+4. **Go back.** Use the phone's back gesture (Android: swipe from the edge or the back button; iPhone: swipe from the
+   left edge) from inside the game.
+   - Good: you land on the shelf, not out of the app.
+   - Report: the app closing, a blank page, or a game that keeps playing sound after you left.
+5. **Turn the phone off and on again with the app open,** then come back to it. Good: it carries on or is paused.
+
+Write down the phone, its system version, and "home screen: pass" or what went wrong. The service-worker switch
+(`NEXT_PUBLIC_SW_ENABLED`, launch checklist F8) waits on this result.
+
+---
+
 ## Reading back what the phone reported (`game_diag`)
 
 Every mode run through the game engine reports problems on its own. You do not need to do anything during play.
