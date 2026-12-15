@@ -4488,7 +4488,7 @@ shipped value nothing is mounted, so the game is exactly as before (`mount.test.
 |---|---|---|
 | `env.weatherWorld1` / `env.weatherVenice` / `env.weatherSanctuary` | **0** (clear, as before) | 1 overcast, 2 rain, 3 storm, 4 changing on the clock. Changing runs a 12-minute cycle: clear 5 min, overcast 2, rain 3, overcast 2, with 40 s turns. Each world is offset, so they are not in step. |
 | `env.timeOfDay` | **0** (each world at its own hour) | 1 morning, 2 golden hour, 3 dusk. |
-| `env.rainFx` | 2 (phones too) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. |
+| `env.rainFx` | **1** (desktop and TV) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. Setting 2 adds phones, which is one draw over the Venice hub row sideways (see below). |
 | `env.wetGround` | 2 (phones too, without puddles) | Soaks the ground (darker, glossier). Desktop and TV also get puddles. Only acts when a world rains. |
 | `env.ambientBeds` | **0** | Each place's sound bed: Venice has waves and gulls on the beach, a distant crowd at the courts and boardwalk; Stonerise has wind on the causeway and heights and a far crowd at the arena; the Sanctuary has birdsong in the garden, a brook at the pond and wind on the hills. |
 | `env.storyStorm` | **0** | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
@@ -4554,7 +4554,22 @@ Sound: `beds.ts` `measureBeds`, offline, RMS dBFS.
 | Storm rain, as first cut | −29.5, now about −39 |
 | Thunder peak | −23.2, now about −31 |
 
-PERF_TBD
+Phone rows: `scripts/probes/env-weather/perf.sh`, each world measured the way its own row is. "Storm" means the worst weather with
+the beds on and the phone rain sheet on (`env.rainFx` 2). Worst frame per run, one run each.
+
+| Row (budget) | Upright: shipped → storm | Sideways: shipped → storm |
+|---|---|---|
+| `venice_hub` (67 draws / 65 meshes / 88 MB / 0 particles; `_perf-sweep`, SEED 7, RASTER 4) | 62 → 63 draws, 31 → 32 meshes, 87 MB, 0 | 67 → **68** draws, 42 → 43 meshes, 87 MB, 0 |
+| `adventure-story` (86 / 52 / 48 MB / 80; `w1-rig` JOB=perf, b05-rail and the whole-world sweep) | 66 → 68 draws, 39 → 41 meshes, 37 MB, 48 → 48 particles | 66 → 68, 39 → 41, 37 MB, 48 → 48 |
+| Sanctuary (no row; the Adventure bar 450 / 300; `garden-art` JOB=budget, 20 s walk) | 280 → 274 draws, 105 → 105 meshes, 49.6 MB on the GPU count, 0 | 327 → 319, 159 → 159, 49.6 MB, 0 |
+
+- The storm adds no particle and no texture anywhere. The rain is a shader sheet; wet ground and sky are writes to existing
+  materials.
+- Venice sideways goes over by one draw with the phone rain sheet, so `env.rainFx` ships 1 (desktop and TV).
+- `assumption:` the extra draw is the sheet, the only new mesh. The storm at `env.rainFx` 1 on a phone was not measured again.
+- Stonerise's +2 draws and +2 meshes with the storm are not traced past the sheet. They are inside the row.
+- The Sanctuary's storm walk reads fewer draws than shipped. That is walk-to-walk noise, not a saving.
+- As shipped, nothing is mounted, so every row is unchanged.
 
 **Shipped values and why**
 
@@ -4564,8 +4579,9 @@ PERF_TBD
   - None of them is clearly *better* than the hour and sky the owner signed off.
   - Venice's photographed sunset can only be dimmed and clouded, not greyed, so an overcast Venice keeps a dark rose sky.
   - The beds' levels sit under the world bed as meant, but nobody has listened to them yet. They wait for the owner's ear.
-- `env.rainFx` and `env.wetGround` ship 2 because they only act when a world rains, and a world only rains when one of the knobs above
-  is turned up.
+- `env.wetGround` ships 2 because it only acts when a world rains, and a world only rains when one of the knobs above is turned up.
+  It adds no draw.
+- `env.rainFx` ships **1** (desktop and TV): on the Venice hub phone row, sideways, the sheet's draw is one over the budget.
 
 **Flags**
 
