@@ -119,14 +119,14 @@ export function HoopsEvoHud({ hud, phase, onEvolve }: { hud: Hud; phase: string;
       {card && reveal && (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] flex justify-center px-4" data-rule-card={card.id}>
           <div className="rounded-2xl border-2 border-[var(--fel-gold)] bg-black/80 px-6 py-3 text-center shadow-2xl">
-            <p className="text-[11px] font-black tracking-[0.35em] text-[var(--fel-gold)]">TONIGHT&rsquo;S RULE</p>
+            <p className="text-[12px] font-black tracking-[0.35em] text-[var(--fel-gold)]">TONIGHT&rsquo;S RULE</p>
             <p className="text-2xl font-black tracking-wider text-white">{card.title}</p>
             <p className="text-[13px] font-bold text-white/80">{card.line}</p>
           </div>
         </div>
       )}
       {phase === 'playing' && card && !reveal && (
-        <div className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-full border border-[var(--fel-gold)]/70 bg-black/60 px-2.5 py-0.5 text-[11px] font-black tracking-wider text-[var(--fel-gold)]" data-rule-card-chip>
+        <div className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-full border border-fel-gold/70 bg-black/60 px-2.5 py-0.5 text-[12px] font-black tracking-wider text-[var(--fel-gold)]" data-rule-card-chip>
           {card.title}
         </div>
       )}
@@ -137,12 +137,12 @@ export function HoopsEvoHud({ hud, phase, onEvolve }: { hud: Hud; phase: string;
             className={`pointer-events-auto relative min-h-11 overflow-hidden rounded-xl border-2 bg-black/70 px-3 py-1 text-left ${readyNow ? 'animate-pulse' : ''}`}
             style={{ borderColor: on || readyNow ? color : `${color}66`, boxShadow: on ? `0 0 14px ${color}` : undefined }}>
             <span className="absolute inset-y-0 left-0 opacity-35" style={{ width: `${k}%`, background: color }} />
-            <span className="relative block text-[10px] font-black tracking-[0.25em] text-white/60">{typeof hud.evoMeForm === 'string' ? hud.evoMeForm : 'EVO'}{readyNow ? ' · TAP / L3' : hud.evoMeRally === true && !on ? ' · RALLY' : ''}</span>
+            <span className="relative block text-[12px] font-black tracking-[0.25em] text-white/60">{typeof hud.evoMeForm === 'string' ? hud.evoMeForm : 'EVO'}{readyNow ? ' · TAP / L3' : hud.evoMeRally === true && !on ? ' · RALLY' : ''}</span>
             <span className="relative block text-[13px] font-black tracking-wider text-white">{me}</span>
           </button>
-          {typeof hud.evoMeTrait === 'string' && hud.evoMeTrait && <span className="rounded bg-black/50 px-1.5 text-[10px] font-bold text-white/60">{hud.evoMeTrait}</span>}
+          {typeof hud.evoMeTrait === 'string' && hud.evoMeTrait && <span className="rounded bg-black/50 px-1.5 text-[12px] font-bold text-white/60">{hud.evoMeTrait}</span>}
           {others.map((m, i) => (
-            <span key={`${m.form}${i}`} className="rounded-full border bg-black/60 px-2 text-[10px] font-black tracking-wider"
+            <span key={`${m.form}${i}`} className="rounded-full border bg-black/60 px-2 text-[12px] font-black tracking-wider"
               style={{ borderColor: powerColorByName(m.power), color: powerColorByName(m.power) }}>
               {m.us ? 'MATE' : 'THEM'} · {m.power} {m.left}s
             </span>
