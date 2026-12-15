@@ -1841,7 +1841,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const res = arc.step(dt, ball.position, ball);
         rimTouches(arc);   // RIM PLAY
         if (res === 'made') {
-          myScore += evoC.points(arcPoints); evoScored('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers: the card's price, the charge
+          myScore += arcPoints; myScore += evoCardBonus(arcPoints); evoScored('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers: the card's price, the charge
           box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #9
           { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT
           me.shotWin = 'none'; me.celebrateSec = CELEBRATE_SEC; me.tree.beat('bball_score_celebrate', { fadeSec: 0.26 });   // BIOMECH-HOOPS-WAVE1 G5
@@ -3285,7 +3285,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // path was corrected to 2s and 3s and the dunk path was not, so the
         // highest-percentage and most spectacular shot in the game stayed worth
         // half a jump shot. A dunk is always inside the arc, so it is a two.
-        myScore += evoC.points(2, true); evoScored('me', 'dunk');   // lane/hoops-powers
+        myScore += 2; myScore += evoCardBonus(2, true); evoScored('me', 'dunk');   // lane/hoops-powers
         box.fgm++;   // IMPROVE (2026-10-06) #9
         // WHO went down is decided by the CONTACT now, not by proximity at the moment of scoring. This used
         // to pick whichever body happened to be nearest and knock it over — so a bystander could be
@@ -4404,7 +4404,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         foeDunkFlight = null; driver = null;
         shooter.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
         if (made) {
-          foeScore += evoC.points(2, true); foeShotScored = true; evoScored(evoId(shooter), 'dunk');   // lane/hoops-powers
+          foeScore += 2; foeShotScored = true; foeScore += evoCardBonus(2, true); evoScored(evoId(shooter), 'dunk');   // lane/hoops-powers
           SoundKit.play('score', { pitch: 0.9 }); SoundKit.play('crowdGroan', { volume: 0.5 });
           contactPunch(ctx);
           EffectsKit.burst(ctx.scene, RIM, 'net');
