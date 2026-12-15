@@ -36,8 +36,10 @@ const PORT = process.env.PORT ?? '3959';
 const BUNDLE = process.env.BUNDLE ?? 'ktx2';
 const TAG = process.env.TAG ? `${process.env.TAG}-` : '';
 const PARK = Number(process.env.PARK ?? 0.9);
-const VARIANTS = (process.env.VARIANTS ?? 'today=/models/candidates/fel-kit-male.mobile.glb;ref=/models/candidates/fel-kit-male.glb;etc1s=/models/candidates/fel-kit-male.mobile-ktx2.glb')
-  .split(';').filter(Boolean).map((s) => { const [name, url] = s.split('='); return { name, url }; });
+// a variant: `<name>=<glb url>[+@<skin map url>]` — the GLB's maps put on the player by name, and (with `@`) the skin material's albedo
+// replaced by that map (the runtime's skin library map: playerIdentity applySkinMap puts `/models/skins/<tone>-1024.jpg` there on a phone)
+const VARIANTS = (process.env.VARIANTS ?? 'today=/models/candidates/fel-kit-male.mobile.glb;ref=/models/candidates/fel-kit-male.glb+@/models/skins/light-male.jpg;etc1s=/models/candidates/fel-kit-male.mobile-ktx2.glb')
+  .split(';').filter(Boolean).map((s) => { const [name, spec] = s.split('='); const [url, skin] = spec.split('+@'); return { name, url, skin: skin ?? null }; });
 const { chromium } = await import('playwright-core');
 const exe = process.env.CHROMIUM_EXE ?? (() => { const r = '/opt/pw-browsers'; const d = fs.readdirSync(r).filter((x) => /^chromium-\d+$/.test(x)).sort().pop(); return `${r}/${d}/chrome-linux64/chrome`; })();
 
@@ -80,7 +82,20 @@ for (const prof of profArg.split(',')) {
   for (let i = 0; i < 10; i++) { const ph = await ev(() => window.__phase); if (ph === 'playing') break; await ev(() => { window.__bus?.emit({ t: 'button', btn: 'START', pressed: true }); window.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); }); await new Promise((r) => setTimeout(r, 1500)); }
   await new Promise((r) => setTimeout(r, Number(process.env.PLAY_MS ?? 6000)));
   // freeze: the loop stopped, every animation group paused where it is (so the extra renders below do not move the body)
-  await ev(() => { const s = window.__FEL_DEV__.scene; s.getEngine().stopRenderLoop(); for (const g of s.animationGroups) if (g.isPlaying) g.pause(); s.animationsEnabled = false; s.render(); s.render(); });
+  await ev(() => {
+    const s = window.__FEL_DEV__.scene; s.getEngine().stopRenderLoop(); for (const g of s.animationGroups) if (g.isPlaying) g.pause(); s.animationsEnabled = false; s.render();
+    // the pose held: procedural layers (polish, IK, look-at) run on their own clocks in the frame's observers, so every node's local
+    // transform, every bone's local matrix and every morph influence is snapshotted now and put back before each camera render
+    const nodes = [...s.transformNodes, ...s.meshes].map((n) => ({ n, p: n.position.clone(), q: n.rotationQuaternion ? n.rotationQuaternion.clone() : null, r: n.rotation.clone(), sc: n.scaling.clone() }));
+    const bones = s.skeletons.flatMap((sk) => sk.bones.map((b) => ({ b, m: b.getLocalMatrix().clone() })));
+    const morphs = s.meshes.filter((m) => m.morphTargetManager).flatMap((m) => Array.from({ length: m.morphTargetManager.numTargets }, (_, i) => { const t = m.morphTargetManager.getTarget(i); return { t, w: t.influence }; }));
+    window.__HOLD_OBS = s.onBeforeCameraRenderObservable.add(() => {
+      for (const x of nodes) { x.n.position.copyFrom(x.p); if (x.q) x.n.rotationQuaternion.copyFrom(x.q); else x.n.rotation.copyFrom(x.r); x.n.scaling.copyFrom(x.sc); }
+      for (const x of bones) { x.b.getLocalMatrix().copyFrom(x.m); x.b.markAsDirty(); }
+      for (const x of morphs) x.t.influence = x.w;
+    });
+    s.render();
+  });
   const parked = await ev((dist) => {
     const D = window.__FEL_DEV__; const s = D.scene; const cam = s.activeCamera; const V = cam.position.constructor;
     const heroNode = D.hero?.(); if (!heroNode) return 'no hero'; heroNode.computeWorldMatrix(true); const hp = heroNode.getAbsolutePosition();
@@ -99,6 +114,13 @@ for (const prof of profArg.split(',')) {
     return 'parked';
   }, PARK);
   say('park ' + parked);
+  const loaded = await ev(() => {
+    const D = window.__FEL_DEV__; const hero = D.hero(); const seen = new Set(); const out = [];
+    for (const m of [hero, ...hero.getChildMeshes(false)]) { const mat = m.material; if (!mat || seen.has(mat)) continue; seen.add(mat); const t = mat.albedoTexture; const it = t?.getInternalTexture?.();
+      out.push({ mesh: m.name, mat: mat.name, albedo: t ? t.name : null, url: t?.url ?? null, w: it?.width, h: it?.height, format: it ? '0x' + it.format.toString(16) : null, color: mat.albedoColor ? [mat.albedoColor.r, mat.albedoColor.g, mat.albedoColor.b].map((v) => +v.toFixed(3)) : null }); }
+    return out;
+  });
+  say('as loaded: ' + JSON.stringify(loaded.filter((x) => /skin|eye/i.test(`${x.mat} ${x.albedo}`))));
   // the crops: the Head and the Neck bones projected through the camera (CSS px)
   const targets = await ev(() => {
     const D = window.__FEL_DEV__; const s = D.scene; const e = s.getEngine(); const cam = s.activeCamera; const V = cam.position.constructor;
@@ -132,7 +154,7 @@ for (const prof of profArg.split(',')) {
   };
   const asLoaded = await shot('as-loaded');
   for (const v of VARIANTS) {
-    const r = await ev(async ({ url }) => {
+    const r = await ev(async ({ url, skin: skinUrl }) => {
       const D = window.__FEL_DEV__; const s = D.scene; const L = window.__KTX2_PROBE.SceneLoader;
       const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
       const c = await L.LoadAssetContainerAsync('', buf, s, undefined, '.glb');
@@ -159,6 +181,16 @@ for (const prof of profArg.split(',')) {
         }
       }
       window.__CONTAINERS ??= []; window.__CONTAINERS.push(c);
+      // the skin material (the runtime's skin library map on it): back to the as-loaded map, or to the variant's own
+      for (const mat of seen) {
+        if (!/skin/i.test(mat.name)) continue;
+        const o = window.__ORIG.get(mat).albedoTexture; if (!o) continue;
+        let t = o;
+        if (skinUrl) { window.__SKINS ??= new Map(); t = window.__SKINS.get(skinUrl); if (!t) { t = new o.constructor(skinUrl, s, false, o.invertY, o.samplingMode); window.__SKINS.set(skinUrl, t); }
+          for (let i = 0; i < 400 && !t.isReady(); i++) await new Promise((res) => setTimeout(res, 50)); t.coordinatesIndex = o.coordinatesIndex; }
+        mat.albedoTexture = t; const it = t.getInternalTexture();
+        skin.push({ mat: mat.name, name: t.name, w: it?.width, h: it?.height, format: '0x' + (it?.format ?? 0).toString(16) });
+      }
       return { swapped, skin, textures: c.textures.length };
     }, v);
     say(`${v.name} (${v.url}): ${JSON.stringify(r)}`);
@@ -173,7 +205,7 @@ for (const prof of profArg.split(',')) {
   for (const [vname, v] of Object.entries(variants)) for (const [k, c] of Object.entries(v.crops)) c.psnrVsRef = refV ? psnr(c.raw, refV.crops[k].raw) : null;
   for (const [vname, v] of Object.entries(variants)) say(`${vname}: ${Object.entries(v.crops).map(([k, c]) => `${k} energy ${c.energyPerPx} PSNR-vs-ref ${c.psnrVsRef}`).join(' · ')}`);
   const strip = (v) => ({ ...v, crops: Object.fromEntries(Object.entries(v.crops).map(([k, c]) => [k, { ...c, raw: undefined }])) });
-  report.profiles[prof] = { targets, control, asLoaded: strip(asLoaded), variants: Object.fromEntries(Object.entries(variants).map(([k, v]) => [k, strip(v)])), errs: errs.slice(0, 5), wallS: Math.round((Date.now() - T0) / 1000) };
+  report.profiles[prof] = { targets, loaded, control, asLoaded: strip(asLoaded), variants: Object.fromEntries(Object.entries(variants).map(([k, v]) => [k, strip(v)])), errs: errs.slice(0, 5), wallS: Math.round((Date.now() - T0) / 1000) };
   await ctx.close();
 }
 await browser.close(); stop();
