@@ -109,9 +109,9 @@ function rand(seed: number): () => number { let t = (seed >>> 0) || 1; return ()
 /** Each world's grass (root, tip) and decal colours (sRGB). New look numbers, `assumption:`: Venice's dune grass pale olive and straw;
  *  Stonerise's moss green under its calmed grass tint; the Sanctuary's lawn a fresh green. */
 const PALETTE: Record<EnvWorld, { root: string; tip: string; tip2: string; crack: string; leaves: string[]; wet: string }> = {
-  venice: { root: '#5d6640', tip: '#b9b27a', tip2: '#9aa064', crack: '#55524c', leaves: ['#8a6a3e', '#a6844c', '#6e5a36', '#b59a62'], wet: '#4a4a48' },
-  stonerise: { root: '#3f5232', tip: '#9fb27a', tip2: '#7d9a5a', crack: '#4a443b', leaves: ['#8d5a2b', '#b07a32', '#6f4d2a', '#a7963f'], wet: '#4d4a44' },
-  sanctuary: { root: '#2f5a2a', tip: '#8fc261', tip2: '#6faa4a', crack: '#5a554c', leaves: ['#b8733a', '#d39a3a', '#8e5a2e', '#c8b048'], wet: '#3e4a40' },
+  venice: { root: '#5d6640', tip: '#b9b27a', tip2: '#9aa064', crack: '#8c867c', leaves: ['#8a6a3e', '#a6844c', '#6e5a36', '#b59a62'], wet: '#4a4a48' },
+  stonerise: { root: '#3f5232', tip: '#9fb27a', tip2: '#7d9a5a', crack: '#6e6659', leaves: ['#8d5a2b', '#b07a32', '#6f4d2a', '#a7963f'], wet: '#4d4a44' },
+  sanctuary: { root: '#2f5a2a', tip: '#8fc261', tip2: '#6faa4a', crack: '#6f6a5f', leaves: ['#b8733a', '#d39a3a', '#8e5a2e', '#c8b048'], wet: '#3e4a40' },
 };
 
 // ── the parts ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -124,7 +124,10 @@ function skyWalls(scene: Scene): SkyWall[] {
   for (const m of scene.meshes) {
     if (!m.infiniteDistance && !/(sky|dome)/i.test(m.name)) continue;
     if (ENV_MESH_RE.test(m.name) || !m.material || m.material.disableDepthWrite) continue;
-    const r = m.getBoundingInfo().boundingSphere.radius * Math.max(Math.abs(m.scaling.x), Math.abs(m.scaling.z));
+    // the dome's own radius: its box's half-width (its bounding SPHERE is the box's half-diagonal, √3 too big for a sphere: the first
+    // rig run put the ring outside the hub's dome, where the dome hid it)
+    const e = m.getBoundingInfo().boundingBox.extendSize;
+    const r = Math.min(e.x * Math.abs(m.scaling.x), e.z * Math.abs(m.scaling.z));
     if (r > 40) out.push({ mesh: m, r });
   }
   return out;
@@ -311,13 +314,14 @@ function decalGeometry(decals: Decal[], world: EnvWorld, wetInMarks: boolean): {
     const R = rand(d.seed);
     if (d.kind === 'crack') {
       // a wandering line with a branch or two, tapering, dark
-      const lines: Array<{ x: number; z: number; a: number; len: number; w: number }> = [{ x: d.x, z: d.z, a: d.yaw, len: d.size, w: 0.03 + 0.015 * R() }];
-      if (R() > 0.4) lines.push({ x: d.x, z: d.z, a: d.yaw + 1.6 + R() * 1.2, len: d.size * (0.3 + 0.3 * R()), w: 0.02 });
+      // hairline: 6–9 mm at the widest, tapering to 2 mm (a wider strip read as a black snake on the frozen frame, 2026-12-15)
+      const lines: Array<{ x: number; z: number; a: number; len: number; w: number }> = [{ x: d.x, z: d.z, a: d.yaw, len: d.size, w: 0.006 + 0.003 * R() }];
+      if (R() > 0.4) lines.push({ x: d.x, z: d.z, a: d.yaw + 1.6 + R() * 1.2, len: d.size * (0.3 + 0.3 * R()), w: 0.004 });
       for (const L of lines) {
         const segs = 6;
         let x = L.x, z = L.z, a = L.a;
         for (let s = 0; s < segs; s++) {
-          const step = L.len / segs, w0 = L.w * (1 - s / segs) + 0.006, w1 = L.w * (1 - (s + 1) / segs) + 0.006;
+          const step = L.len / segs, w0 = L.w * (1 - s / segs) + 0.002, w1 = L.w * (1 - (s + 1) / segs) + 0.002;
           a += (R() - 0.5) * 0.9;
           const x1 = x + Math.cos(a) * step, z1 = z + Math.sin(a) * step;
           const nx = -Math.sin(a), nz = Math.cos(a);

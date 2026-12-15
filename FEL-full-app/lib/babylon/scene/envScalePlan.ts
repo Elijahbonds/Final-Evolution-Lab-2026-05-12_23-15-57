@@ -220,11 +220,15 @@ export function foliageSpots(world: EnvWorld, tier: string, w1?: StoryWorldSpec 
   if (world === 'venice') {
     // dune grass on the sand band west of the courts (two thirds), and weeds along the foot of the courts' fences (the rest)
     const dune = Math.round(n * 0.62);
-    for (let k = 0; k < dune * 4 && out.length < dune; k++) {
+    for (let k = 0; k < dune * 12 && out.length < dune; k++) {
       const x = VENICE.sand.minX + hash01(k, seed, 1) * (VENICE.sand.maxX - VENICE.sand.minX);
       const z = VENICE.sand.minZ + hash01(k, seed, 2) * (VENICE.sand.maxZ - VENICE.sand.minZ);
-      // in clumps: a slow noise keeps two dunes of three bare
-      if (vnoise1(z / 9 + x / 13, seed) < 0.45) continue;
+      // in clumps: a slow noise keeps most of the sand bare
+      if (vnoise1(z / 9 + x / 13, seed) < 0.55) continue;
+      // at the back of the beach: thinning to none toward the water (an even lawn to the tide line read wrong on the frozen frame,
+      // 2026-12-15; the seaward fifth stays bare sand)
+      const land = (x - VENICE.sand.minX) / (VENICE.sand.maxX - VENICE.sand.minX);
+      if (land < 0.2 || hash01(k, seed, 9) > (land - 0.2) / 0.8) continue;
       push(k, x, VENICE.sandY, z);
     }
     const courts = veniceCourts();
