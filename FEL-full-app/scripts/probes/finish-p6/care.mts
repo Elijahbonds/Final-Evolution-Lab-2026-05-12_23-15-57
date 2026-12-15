@@ -38,6 +38,13 @@ const INIT = `(() => {
   window.__name = window.__name || function (f) { return f; };
   const st = window.setTimeout.bind(window);
   window.setTimeout = (fn, ms, ...a) => st(fn, ms === 20000 ? 300000 : ms, ...a);
+  // real WebGL draws per display frame (as trim-3v3/draws.mts counts them): __glMax is the worst frame since the rig last reset it
+  window.__gl = 0; window.__glMax = 0;
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const P = C.prototype;
+    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[f]; if (!o) continue;
+      P[f] = function (...a) { window.__gl++; return o.apply(this, a); }; } }
+  const tick = () => { if (window.__gl > window.__glMax) window.__glMax = window.__gl; window.__gl = 0; raf(tick); };
+  raf(tick);
 })()`;
 
 type Probe = { x: number; z: number; near: string | null; frame: number; dwellers: Array<{ id: string; x: number; z: number; act: string }>;
@@ -60,15 +67,17 @@ async function toPartner(p: Page, maxS = 30): Promise<boolean> {
 
 /** Press inside a frame callback (between two game frames), then let 24 frames run and read the mode's trace. */
 async function press(p: Page, call: string) {
+  await p.evaluate('window.__glMax = 0');
   await p.evaluate(`new Promise((res) => requestAnimationFrame(() => { ${call}; res(1); }))`);
   await gameWait(p, 26);
+  const glMax = await p.evaluate('window.__glMax') as number;   // the worst frame's real draws over the answer (hearts included)
   const s = await probe(p);
   const tr = s.care;
   if (!tr) return { call, ok: false, note: 'no trace (not near the partner?)', near: s.near };
   const reading = readAnswer(tr.atPress, tr.frames.map((f) => ({ act: f.act, err: f.err, pop: f.pop, head: f.head, sounded: f.sounded })), tr.wantAct);
   const cue = s.cues.at(-1);
   const pass = reading.turn !== null && reading.turn <= ANSWER_FRAMES && reading.clip !== null && reading.clip <= ANSWER_FRAMES && reading.sound !== null && reading.sound <= ANSWER_FRAMES;
-  return { call, ok: true, action: tr.action, outcome: tr.outcome, wantAct: tr.wantAct, errAtPressDeg: Math.round(tr.atPress.err * 180 / Math.PI), reading, cue, pass,
+  return { call, ok: true, glMax, action: tr.action, outcome: tr.outcome, wantAct: tr.wantAct, errAtPressDeg: Math.round(tr.atPress.err * 180 / Math.PI), reading, cue, pass,
     frames: tr.frames.slice(0, 8).map((f) => `${f.f}:${f.act}:${Math.round(f.err * 180 / Math.PI)}°:${f.pop.toFixed(3)}:${f.sounded ? 'S' : '-'}`) };
 }
 

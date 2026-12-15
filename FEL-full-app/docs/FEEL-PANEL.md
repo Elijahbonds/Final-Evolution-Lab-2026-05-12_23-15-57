@@ -4695,3 +4695,36 @@ the beds on and the phone rain sheet on (`env.rainFx` 2). Worst frame per run, o
 - `assumption:` the story storm sits at the hub's Stormside gate (`gate.w2`, (0, 8, 30)), because Chapter 2 (Stormside) is not built.
   It needs Chapter 1 done, and it is weighted away from Stonerise by `stoneriseWeight`.
 - Under WebGPU the rain sheet is off (it is a GLSL material). The rest still applies.
+
+## finish-p6, 2026-12-15 (phase 6 of docs/PLAN-FINISH-10PHASE.md: the Sanctuary — the care loop's feel, look and sound, and the garden's phone row)
+
+Group **Sanctuary**. Seven NEW knobs, appended to `lib/feel-panel/knobs.ts`; each 0 (or the old rate) is the garden as it was. No shipped
+number changed (`sanctuary.*` knobs above, `life.ts` `TURN_RATE` 6, the care rules, the growth caps, the alignment and apex numbers).
+The four that ship 1 were measured on the rig before they were turned on (numbers below); `sanctuary.trainOn` ships 0.
+
+- `sanctuary.bodyTrimOn` **1** (`lib/sanctuary/knobs.ts`, `body.ts` `mergeStill`, `bodyBatch.ts`): each creature's still parts that
+  share a material are one mesh (the head, the legs, the tail and the accessory keep their own, because they move), and every eye and
+  eye shine in the garden is one thin-instanced draw each. The same vertices in the same places with the same materials
+  (`bodyTrim.test.ts` matches every vertex of every body, both ways). The save records nothing about the body, so nothing it records
+  changed. 0 = one mesh per part, as before.
+- `sanctuary.careAnswerOn` **1** (`lib/sanctuary/careAnswer.ts`): a creature answers every care press on the next frame: its head
+  snaps toward you (25 rad/s, at most 1.1 rad off its body) while its body turns at `careTurnRate`, the act starts with a small pop
+  (0.22 s, 14 %), and a press it cannot take (a cooldown, no fruit, no room to throw) makes it stop and look at you for 1.6 s. 0 = the
+  press only sets the act, and the body turns at the walk's 6 rad/s, as before.
+- `sanctuary.careTurnRate` **12 rad/s** (6–30): how fast a creature turns to you while it answers (eating, being petted, turning a
+  fruit down, a drill, the first 0.3 s of a fetch, the look after a press it could not take). 6 is the walk's rate.
+- `sanctuary.careSoundOn` **1** (`lib/sanctuary/careSound.ts`): each press plays its own short sound, synthesised on the device (a purr
+  and "mrrp" for a pet, a crunch and gulp for a fruit, a whoosh and yip for play, a "hup-hup" and ping for a drill, a huff when it is
+  full, a soft blip for a press it cannot take), pitched by stage (a hatchling higher). Through the sound effects bus: the SFX volume
+  and mute silence it, the ambience bed is never touched. Stand-ins for the recorded set of docs/ART-PROMPTS.md §2d. 0 = silent.
+- `sanctuary.careSoundLevel` **1x** (0–2): the care sounds' level on the SFX bus.
+- `sanctuary.growthShowOn` **1** (`lib/sanctuary/growthLook.ts`; needs `sanctuary.careOn`): everything a care press writes to the
+  save shows on the partner, eased in over about a third of a second: fullness the belly (up to 12 % rounder), mood how high it holds
+  its head and how springy its step, affinity how hard it wags or flaps, bond a warm glow, training XP its size between stages (half
+  the way to the next stage's size at the end of a stage), and its gains in the line's own place (strength and power: mass; speed
+  and agility: longer legs; the rest: a bigger head with its crest). Read from the save, never written to it. Residents and
+  visitors keep the body as built. 0 = stage size and line marks only, as before.
+- `sanctuary.trainOn` **0**: a Train button on the care card (key T): a short drill by you, two hops and a spin, `CARE_GAIN.train`
+  (mood +5, affinity +1, fullness −4, 4 s apart), trained as the climb wall's `board` family inside the same 7 XP a day. 0 because it
+  trains the partner, which is the owner's call; the rig measures it with the knob at 1.
+

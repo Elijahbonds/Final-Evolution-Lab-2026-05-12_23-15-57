@@ -35,7 +35,7 @@ const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; cons
 /** Computed 2026-12-15 (+ 5 %): the fullest garden's creature draws with the trim on. */
 export const CREATURE_DRAWS_MAX = 61;   // 58 measured (10 9 5 5 9 9 9 + the eye batch 2) + 5 %; 110 with the trim off
 /** The garden's worst frame before the trim (lane/finish-p6's before sweep: scripts/probes/finish-p6/run.sh, the row's profile). */
-export const ROW_DRAWS_BEFORE = 0;
+export const ROW_DRAWS_BEFORE = 251;   // the before sweep, 3 runs a side on the site built before this lane: 185 upright, 251 sideways
 
 /** The fullest garden a save makes, and what its creatures draw (main pass meshes; the eye batch counts its two). */
 export function fullestGardenDraws(trim: boolean): { creatures: number; draws: number; perBody: number[] } {
