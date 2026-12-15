@@ -676,6 +676,17 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/scene/artBakePlan.ts', 'utf8')).toMatch(/export const ART_BAKE_SANCTUARY = 0;/);
   });
 
+  it('lane/env-scale: the horizon, grass, decals, scenery LOD and occlusion switches (0 = the world as before); horizon and grass ship 1 (desktop and TV), the rest 0', () => {
+    const src = readFileSync('lib/babylon/scene/envScaleKnobs.ts', 'utf8');
+    for (const [id, name] of [['art.envHorizon', 'ENV_HORIZON'], ['art.envFoliage', 'ENV_FOLIAGE'], ['art.envDecals', 'ENV_DECALS'], ['art.envLod', 'ENV_LOD'], ['art.envOcclusion', 'ENV_OCCLUSION']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 2, 1, 'Art · scale']);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    // shipped as measured (docs/FEEL-PANEL.md env-scale): never 2, so no phone row moves
+    expect(['art.envHorizon', 'art.envFoliage', 'art.envDecals', 'art.envLod', 'art.envOcclusion'].map((id) => FEEL_KNOB_BY_ID.get(id)!.def)).toEqual([1, 1, 0, 0, 0]);
+  });
+
   it('lane/game-ai-teams: smarter teams — the habit read, the spacing and the cuts are registered with their constants, each switch 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.rivalHabitOn')).toBe(HABIT.RIVAL_HABIT_ON);
