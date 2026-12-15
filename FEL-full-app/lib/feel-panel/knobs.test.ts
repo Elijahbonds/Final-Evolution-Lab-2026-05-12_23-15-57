@@ -123,6 +123,7 @@ import * as ENTRY from '@/lib/babylon/anim/entryMatch';   // lane/game-shots
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 import * as HABIT from '@/lib/babylon/hoops/defenseHabit';   // lane/game-ai-teams
 import * as OFFBALL from '@/lib/babylon/hoops/offballTeamwork';   // lane/game-ai-teams
+import * as LIFE from '@/lib/worldLife/level';   // lane/env-restore
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -702,6 +703,19 @@ describe('the feel knob catalogue', () => {
     }
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
+  });
+
+  it('lane/env-restore: the worlds\' life level is registered with its constants and ships OFF (0 = every world as today)', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)?.def;
+    expect(def('world.lifeOn')).toBe(LIFE.WORLD_LIFE_ON);
+    expect(def('world.coreByStory')).toBe(LIFE.WORLD_CORE_BY_STORY);
+    expect(def('world.drainSaturation')).toBe(LIFE.WORLD_DRAIN_SATURATION);
+    expect(def('world.drainCool')).toBe(LIFE.WORLD_DRAIN_COOL);
+    expect(def('world.drainPeople')).toBe(LIFE.WORLD_DRAIN_PEOPLE);
+    expect(def('world.drainSound')).toBe(LIFE.WORLD_DRAIN_SOUND);
+    expect(def('world.lifeEaseSec')).toBe(LIFE.WORLD_LIFE_EASE_SEC);
+    expect([LIFE.WORLD_LIFE_ON, LIFE.WORLD_CORE_BY_STORY]).toEqual([0, 0]);
+    for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
