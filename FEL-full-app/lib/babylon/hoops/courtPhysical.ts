@@ -155,7 +155,7 @@ export function mountMovingNet(scene: Scene, rim: Vector3, ball: () => AbstractM
       // the span of the buffer the net's vertices sit in: only it is uploaded (a whole hoop in one mesh is not re-sent for its net)
       let first = Infinity, last = -1; for (const pk of picks) { if (pk.idx < first) first = pk.idx; if (pk.idx > last) last = pk.idx; }
       const range = { from: first, count: last - first + 1 };
-      targets.push({ mesh, base: Float32Array.from(local.subarray(first * 3, (last + 1) * 3)), picks: picks.map((pk) => ({ ...pk, idx: pk.idx - first })), inv: W.clone().invert(), range });
+      targets.push({ mesh, base: Float32Array.from(local.slice(first * 3, (last + 1) * 3)), picks: picks.map((pk) => ({ ...pk, idx: pk.idx - first })), inv: W.clone().invert(), range });
       work.push(new Float32Array(range.count * 3));
       debug.meshes.push(m.name); debug.verts += picks.length; debug.span += range.count;
     }
