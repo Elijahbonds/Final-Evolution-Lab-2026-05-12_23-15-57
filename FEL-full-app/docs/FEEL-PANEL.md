@@ -4403,6 +4403,70 @@ that played it (`evo.counter`), a knock-back from the side that lost the form (`
 A team-mate's own moment is left to the banner, because the booth's lines say "you" and "they". Each mode reads the rule card once a
 game (`rule.card`), on the first frame the mic is up. evoCourt.test "the booth hook" pins the mapping.
 
+## env-scale, 2026-12-15 (queued environment lanes item 3, owner pick 2026-12-07: "a real horizon (skyline, hills, distant islands as impostors/cards); GPU-instanced dense foliage and grass; ground decals (cracks, leaves, puddles); scenery LODs; occlusion culling"; group "Art · scale")
+
+Five knobs, cross-world (Venice hub, Stonerise / World 1 in the story, the Sanctuary; **never the city**: its phone row has no draw
+to spare, 76 of 76). Each knob is 0 = today (nothing built, nothing loaded), 1 = desktop and TV, 2 = phones too (the art-courts rule).
+The light rig mounts the parts with one line (`scene/LightRig.ts`, after the bake), through `scene/envScaleMount.ts`. That file loads
+`scene/envScale.ts` on demand, and only when a knob reaches the tier in one of the three worlds. `scene/envScaleKnobs.ts` holds the
+switches and imports nothing but `feel()`. `scene/envScalePlan.ts` is the pure plan: the placements, the horizon's shape and the LOD
+numbers. It is unit-tested (`envScalePlan.test.ts`).
+
+| Knob | Ships | What it does | Why that value |
+|---|---|---|---|
+| `art.envHorizon` | **1** | One ring of far silhouettes round the camera, drawn like the sky. Venice: coast hills, an inland range, a low city skyline, a headland and an island, with the west open to the sea. World 1: far peaks and stone islands over the cloud sea. The Sanctuary: blue ridges. The colour is per vertex, with the scene's fog colour as haze. Each frame the ring is set just inside the sky dome in every direction, because a dome writes depth and would hide it. 1 draw, no texture, casts no shadow. | Clearly better on the frozen frames in Venice and World 1: the sand behind the courts and the beach no longer meet an empty pink sky, and World 1's tops no longer end in a blank fog wall. The Sanctuary shows no change at its spots, because its own hills stand in front of the ring at 576–600 m. That costs 1 desktop draw. |
+| `art.envFoliage` | **1** | Grass tufts as GPU thin instances: one draw for every tuft in a world, and no shadow cast (receive only). A desktop tuft is 6 blades × 3 segments (30 triangles); a phone tuft is 4 × 2. Far tufts thin out in the vertex shader (all kept to 26 m and gone past 60 m on desktop; 16 / 34 m on phones), and the blades sway. Placement follows each world's own rules: World 1's tops at ground level, off the paving, clear of everything `blockedBy` refuses; Venice's dune grass at the back of the beach and weeds at the foot of the courts' fences, never inside a fence; the Sanctuary's lawn wherever the garden's `busy()` says no (not the hills outside the fence: tufts there read as dark specks floating over the slopes, so that ring was dropped). | Clearly better on desktop in all three worlds: the bare moss tops of World 1, the lawn and hills of the Sanctuary, and the Venice dunes. On a phone the fewer tufts read as stray weeds, which is not clearly better, so phones stay as today. |
+| `art.envDecals` | 0 | Hairline cracks on the paving and concrete, fallen leaves under trees and along edges, and puddles where water would stand (glossy PBR on desktop; dark wet patches on a phone). Shapes only: no letters, no graffiti, no brands. Never on a court. | Not clearly better. At play distance the cracks and leaves are barely there (a few faint dashes and flecks). On the phone frames World 1's wet patches read as dark holes floating on the path. The first build's cracks read as black snakes, so the shipped geometry is hairline (6–9 mm, tapering to 2 mm) and lighter. |
+| `art.envLod` | 0 | The engine's `addLODLevel(d, null)` on small still scenery (radius ≤ 3 m). `d` is where the prop would cover 1.5 px, or where the fog hides it, whichever is nearer. | No gain. Venice has 6 such props, the nearest drop at 330–361 m, beyond its 280 m dome. World 1 has none that qualify (no plain, still mesh of that size in its scenery). The Sanctuary has 62, the nearest drop at 252 m. The Kenney kit models are 30–200 triangles, so a simplified LOD would save nothing either. |
+| `art.envOcclusion` | 0 | Optimistic, conservative occlusion queries on big still scenery (radius 2.5–60 m). | Does not pay. Each query is a small draw of its own. Hidden per frame: Venice 0–2 of 10 queried meshes, World 1 0 of 2, the Sanctuary 4 of 29. |
+
+**Measured on the rig** (`scripts/probes/env-scale/rig.mts`: the env-bake static pages; render loop frozen; the same frame drawn with the
+parts on, off and on again through the dev hook `window.__FEL_ENV_SCALE__`; desktop 1024×576, phone 390×844 DPR 3). The on→on2 noise
+is the player's idle animation: 0.2–1.5 % of pixels moved by more than 8 levels (env-bake's was 1.2 %). Off→on with every part on:
+
+| | Spots | Pixels changed, off → on |
+|---|---|---|
+| Venice desktop | gate, run, pier | 4.2 %, 1.7 %, 12.0 % |
+| Venice phone | gate, run, pier | 3.5 %, 0.6 %, 3.1 % |
+| World 1 desktop | causeway, field, arena, edge | 11.1 %, 13.2 %, 2.3 %, 3.1 % |
+| World 1 phone | causeway, field, arena, edge | 2.9 %, 0.9 %, 0.5 %, 3.9 % |
+| Sanctuary desktop | gate, plaza | 14.3 %, 9.2 % |
+
+What each part adds when it is on: active meshes +3 on a phone (horizon, grass, marks) and +4 on desktop (plus the glossy puddles).
+No texture, so no row's texture MB moves. CPU to place everything (node, first call): World 1 desktop 121 ms, the Sanctuary at most 62 ms (measured with the
+hill ring), Venice 8 ms; on phones 57 / 18 / 1 ms. Paid once on load, in the lazy chunk.
+
+**The phone rows, before → after (as shipped): unchanged, by construction.** Every knob ships at most 1, and at 1
+`envPartsWanted(mode, 'mobile')` is empty, so `envScaleMount.ts` never loads `envScale.ts` on a phone and builds nothing. The unit test
+"as shipped" pins that for all three worlds. So `venice_hub` (67 / 65 / 88 MB) stays at env-bake's 54 / 62 draws (upright / sideways)
+and 87 MB, and `adventure-story` (86 / 52 / 48 MB) stays at 66 / 66 draws and 37 MB. No texture is added at any setting. The MB are env-bake's, read in the old 4 B/px unit; phone-ktx2's GPU unit changes
+nothing here, because env-scale adds no texture in either unit.
+What 2 (phones too) would cost, from the rig's own counters (active meshes, every part forced on, not by the rows' sweep): +3 meshes
+on a phone in Venice (37 → 40) and World 1 (31 → 34). These are the horizon, the grass and the marks; none casts a shadow, so +3 draws,
+or +2 without the decals. On env-bake's numbers that is Venice sideways 62 → 65 of 67 and World 1 66 → 69 of 86. It would fit, but it
+is not measured by the sweep: measure it before switching phones on.
+
+Evidence (left = today, right = on; the same frozen frame, desktop 1024×576 unless named phone):
+- as shipped (horizon 1, grass 1): `<scratch>/env-scale/evidence/shipped/<world>-desktop-<spot>-today-vs-shipped.jpg`, for Venice
+  gate / run / pier, World 1 field / causeway, and the Sanctuary gate / plaza / shelter. The Venice frames predate the grass's light
+  floor.
+- every part on (2, decals, LOD and occlusion included), the frames behind the "not clearly better" calls:
+  `<scratch>/env-scale/evidence/all-parts-2/<world>-<desktop|phone>-<spot>-off-vs-all-on.jpg`.
+
+Flags (reversible; the owner's eye is the judge):
+- New look numbers, all `assumption:` and none tuned before: the tuft counts (Venice 2400 / 900, World 1 9000 / 3200, Sanctuary 4200 /
+  1440 on the lawn only, desktop / phone), the grass keep and drop distances, the palettes (Venice pale olive and straw, World 1 moss green, the Sanctuary
+  fresh green), the grass's light floor (emissive 0.22 times its own colour; the plain material gets no image light, so shaded tufts
+  went near black against the PBR ground), and the horizon's layers, heights and arcs (`HORIZON` in `envScalePlan.ts`).
+- `assumption:` north is −z (`lib/adventure/venice/layout.ts` says so). In Venice the sea is west, so the horizon leaves the west open
+  except for an island arc.
+- Venice's copies of the courts' fence half-sizes and of the midground islands are pinned to their sources by a test.
+- No walk, collider, trigger, camera or tuned feel number moved. No `mobileBudget.json` change.
+- Cross-lane, env-weather (fixed here at the coordinator's request, after that lane closed): its wet-ground scan
+  (`lib/envWeather/mount.ts` `isGround`) reads a low, wide bounding box as ground, and the grass mesh `grass_envs` has that shape. So
+  in rain the grass would have taken the wet look and the puddles. `grass_envs` is now in that file's `NOT_WET_RE`, pinned by a test in
+  `mount.test.ts`. The horizon follows the weather's haze by itself (it reads the fog colour every frame).
+
 ## phone-ktx2, 2026-12-15 (owner card v32: p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48"; knob `art.phoneKtx2`, group "Render · edges")
 
 **1. The phone rows count a compressed map at its real size.** `mobileBudget.json` gains `"textureUnit": "gpu"` and a note: a row's

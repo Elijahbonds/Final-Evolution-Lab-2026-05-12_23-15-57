@@ -96,6 +96,18 @@ describe('mountEnvWeather', () => {
     expect(snap(r)).toBe(before);
   });
 
+  it('lane/env-scale: the instanced grass (grass_envs, one low wide box over the world) is never taken for wet ground', () => {
+    knobs.set('env.weatherVenice', 2);
+    const r = rig();
+    const grass = MeshBuilder.CreateGround('grass_envs', { width: 80, height: 80 }, r.scene);
+    const grassMat = new StandardMaterial('grass_envs_m', r.scene); grassMat.specularColor = new Color3(0, 0, 0); grass.material = grassMat;
+    const h = mountEnvWeather(r.scene, { world: 'venice', lights: r.lights, phone: false })!;
+    h.update(1 / 60);
+    expect(h.state().wetMats).toBe(1);   // the sand only
+    expect(grassMat.specularColor.asArray()).toEqual([0, 0, 0]);
+    h.dispose();
+  });
+
   it('a photographed dome (the FELSky plugin): overcast thickens its clouds, fades its sun glow and greys the clouds; off hands them back', () => {
     knobs.set('env.weatherVenice', 1);
     const r = rig();
