@@ -4855,3 +4855,92 @@ Each was measured on the rig at 390 × 844 touch (`scripts/probes/finish-p9/play
 
 So on touch the x and z arrows step aside. The ground pad moves along both, and the phone bar's nudge buttons step along one.
 No tuned feel number, no mode, and no budget changed.
+
+## city-c3, 2026-12-15 (WORLD-LOCATIONS-SPEC phase C3 "the real services"; owner pick 4 "Real services" 2026-12-07 and card 2026-12-08 pick 6; group "City · services")
+
+**What you can do now** (still on `/play/city`; every menu still opens every page directly: the city is never a step in front):
+- **Façades and door cards** (spec §5.3: "phase 3 may ship them as a façade and a door card, with the room behind added later").
+  Nineteen places that were dark arches in C2 are lit, on the exact slots their arches had: thirteen doors (a lit frame, an
+  awning, a sign band) and six open-air stands (two posts, a board, a roof, a header).
+  - **Hearth Market**: the Fuel Counter, the Market Hall, the Late Bowl, the Bazaar, Shard & Coin, the Ledger House, the Boost
+    Counter, the Pressroom.
+  - **Dawnline Campus**: Dawnline Fitness, the Measuring Field, the Recovery Room, the Playbook Library, the Coach House, the Coach
+    Office, the Camp Grounds, the Drill Court.
+  - **The Commons**: the Fitness Trail. **Crossroads Court**: the Callboard, the Inkstand.
+- **Walk into the gold ring** and the card names the place, says one line, and offers its real pages, one tap each (two columns
+  when there are more than two). The tap goes straight to the page with `?from=city&spot=<place>` and leaves the return mark
+  (`fel.city.return`, 3 h, as for the games). No page was changed: prices, terms, payments, the legal and policy text, and every
+  sign-in, age and coaches-only gate are the page's own. The city shows no price.
+  - Cards with a note: the Fuel Counter ("keeps its own rules for under-18s"; food is flavour, no buff), the Recovery Room
+    ("estimated engagement, never a clinical measure"), the Coach Office ("For coaches. Each page checks who you are."), the
+    Coach House (prices and terms are on its pages), the Camp Grounds (facilitators and guardian consent are on its pages).
+  - A page whose server switch is off (and so 404s) is not offered: the Callboard's `/live/schedule` while
+    `isLiveStreamScheduleEnabled` is off, the Coach Office's `/coach/dashboard` while `isCoachStoreEnabled` is off.
+- **"Back to the city"**: a small chip (bottom left on a phone, under the header on desktop) on a page a service door opened, and
+  on the pages under it. It comes from the `?from=city&spot=` query, or from a fresh return mark naming a service door while you
+  are still on its pages. Leaving those pages spends the mark; the chip is nowhere else (a game's mark is never touched: the end
+  screen keeps its own way back). The sign-in pages keep the mark, so a door to a signed-in page still brings you back.
+- **The map** draws each service door as a dot in its awning colour.
+
+**How it is built.** `lib/adventure/city/cityServiceLinks.ts` (the cards, their pages and the chip's rules; no imports, so the root
+layout's chip stays small), `cityServices.ts` (where each door stands, its ring and its back spot, its boxes). The doors take their
+dark arches' slots (`archSlotOf`), so no arch moved; with `city.services` on, those arches leave the arch list. The façades are
+vertex colour in the ONE far mesh (no draw added by construction: +4,012 triangles over C1 with C2's doors and arches and C3's
+façades, under the 4,500 cap of `scripts/city-budget-tests.ts`; the services' façades replace their arches, so C3's own share is
++320). The façades are not solid. The gold rings are instances of Venice's ring master. **The services' nineteen rings are drawn
+only on the near pieces**: with every ring always on, the Fitness Trail measured +17 active meshes sideways (37 of 56); with the
+near rule, it reads exactly its before. The chip (`components/shell/city-back-chip.tsx`) is mounted once in `app/layout.tsx`
+(a commented one-line hook) and loads the feel panel only when it would show. No new database table, no new file loaded, no food
+buff, no ad, no promo.
+
+**Knob** (new, group "City · services"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.services` | **1** (measured, below) | C2's city: the nineteen places are dark arches again, and no page shows "Back to the city" |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3973: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds, worst frame), with
+`render.phoneSharpen` at its shipped value. Before = the same page with `city.services` 0 (C2's city).
+
+| Where | Before: upright · sideways draws / meshes | C3 shipped: upright · sideways | Texture MB | Bodies · particles |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, the control) | — | 54 / 31 · 62 / 42 (worst 62 / 41 · 67 / 50) | 86.7 | 1 · 0 |
+| Crossroads Court, the square | 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 87.8 | 1 · 0 |
+| Beside the Callboard (Crossroads) | 39 / 16 · 39 / 16 (worst 40 / 16 · 40 / 17) | 40 / 17 · 40 / 20 (worst 40 / 22 · 41 / 25) | 87.8 | 1 · 0 |
+| Beside the Bazaar (Hearth Market) | 39 / 16 · 40 / 17 (worst 41 / 17 · 44 / 23) | 39 / 16 · 40 / 17 (worst 41 / 17 · 44 / 23) | 87.8 | 1 · 0 |
+| Beside Dawnline Fitness (Dawnline Campus) | 40 / 17 · 40 / 17 (worst 42 / 17 · 42 / 18) | 41 / 19 · 41 / 20 (worst 43 / 21 · 43 / 23) | 87.8 | 1 · 0 |
+| Beside the Fitness Trail (the Commons) | 41 / 18 · 42 / 20 (worst 47 / 19 · 47 / 23) | 41 / 18 · 42 / 20 (worst 47 / 19 · 47 / 23) | 87.8 | 1 · 0 |
+
+Each cell is the run's typical frame, then its worst frame. With the services' rings always on (the first cut, not shipped), beside
+the Callboard read 40 / 20 · 40 / 26 and beside the Fitness Trail 41 / 21 · 42 / 37: the near-only rule took those back to the
+table's numbers.
+
+Row `city` (budget 76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): worst frame anywhere in the city **47 / 25**, 87.8 MB, 1 body, 0 particles — inside, both ways. Row `venice_hub`
+(67 / 65): 62 / 42, worst frame 67 / 50 — the same as with C3 off (Venice's own frame; C3 draws nothing in Venice), and its worst
+frame sits on the row's 67 draws, as it did before this lane, inside. No budget raised; `mobileBudget.json` untouched. **Flag:** frame time on this rig is box noise; a
+real-phone walk is still the judge.
+
+**Evidence** (phone, 390 × 844): the cards of the Bazaar, Shard & Coin, the Fuel Counter, Dawnline Fitness, the Recovery Room, the
+Coach Office (with the coach switch on), the Callboard and the Inkstand; a tap on the Bazaar's page (to `/market?from=city&spot=
+mk.bazaar`, mark left); `city.services` 0 (the Bazaar's dark arch); the map's service dots; the chip from the query, from a mark
+(the Ledger House on `/wallet/history`), with neither (no chip) and with the knob at 0 (no chip). Rig:
+`scripts/probes/city-c3/` (`ui-build.mjs`, `ui-shots.mjs`; the pages a door opens are stand-ins there: only the chip is shipped).
+
+**Flags and assumptions.**
+- Flag (a test changed, not relaxed): `lib/adventure/city/cityDoors.test.ts` expected `cityDoorsOn()` to equal C2's switch set;
+  it now includes `services: true` (the new switch ships on). Every C2 field is still asserted.
+- Flag: `scripts/city-budget-tests.ts` measures the shipped mix (C2's doors and arches plus C3's façades) against the same 4,500
+  cap, adds a CONTROL that the services' façades are in the far mesh, and two checks for the near-only rings (a mutation check
+  made the second fail with the line commented out).
+- `assumption:` the Juice Shack (`ven.juice`), the spec's fourth restaurant, stands in Venice, whose places are Venice's own code:
+  left for a Venice lane.
+- `assumption:` the Coach Office's door shows to everyone and says "For coaches"; each coach page checks who is a coach.
+- `assumption:` `/coaches` (404 while the coach marketplace is off) and `/press/receipt` (a checkout's return page) are reached from
+  their own pages, not from a door; pages with an id in the route are reached from their lists.
+- `assumption:` a door opens its page directly (not through the sign-in page): the page's own gate decides, as from any menu.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.
+
+**What is left of C3.** The rooms behind the doors (the spec puts the shared interior kit in phase 4; the doors work without
+them); the Juice Shack; name signs on the façades (the city's sign atlas is full and its texture sits at the row's 88 MB); the
+owner's walk on a real phone.

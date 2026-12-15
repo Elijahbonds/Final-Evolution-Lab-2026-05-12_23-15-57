@@ -20,16 +20,16 @@ const FEEL = process.env.FEEL ?? '';
 
 // walk: the point to walk to (a ring); card: the selector the shot waits for
 const VIEWS = {
-  'svc-bazaar': { view: 'city', q: 'at=market', walk: 'mk.bazaar', card: '[data-testid="city-service-open"]' },
-  'svc-store': { view: 'city', q: 'at=market', walk: 'mk.store', card: '[data-testid="city-service-open"]' },
-  'svc-fuel': { view: 'city', q: 'at=market', walk: 'mk.fuel', card: '[data-testid="city-service-open"]' },
-  'svc-gym': { view: 'city', q: 'at=dawnline', walk: 'dl.gym', card: '[data-testid="city-service-open"]' },
-  'svc-recovery': { view: 'city', q: 'at=dawnline', walk: 'dl.recovery', card: '[data-testid="city-service-open"]' },
-  'svc-office': { view: 'cityflags', q: 'at=dawnline', walk: 'dl.coachoffice', card: '[data-testid="city-service-open"]' },
-  'svc-callboard': { view: 'city', q: 'at=crossroads', walk: 'xr.board', card: '[data-testid="city-service-open"]' },
-  'svc-inkstand': { view: 'city', q: 'at=crossroads', walk: 'xr.inkstand', card: '[data-testid="city-service-open"]' },
-  'svc-open': { view: 'city', q: 'at=market', walk: 'mk.bazaar', card: '[data-testid="city-service-open"]', click: '[data-testid="city-service-open"]' },
-  'svc-off': { view: 'city', q: 'at=market', feel: { 'city.services': 0 }, walk: 'dark.mk.bazaar', card: '[data-testid="city-arch"]' },
+  'svc-bazaar': { view: 'city', q: 'spot=mk.bazaar', walk: 'mk.bazaar', card: '[data-testid="city-service-open"]' },
+  'svc-store': { view: 'city', q: 'spot=mk.store', walk: 'mk.store', card: '[data-testid="city-service-open"]' },
+  'svc-fuel': { view: 'city', q: 'spot=mk.fuel', walk: 'mk.fuel', card: '[data-testid="city-service-open"]' },
+  'svc-gym': { view: 'city', q: 'spot=dl.gym', walk: 'dl.gym', card: '[data-testid="city-service-open"]' },
+  'svc-recovery': { view: 'city', q: 'spot=dl.recovery', walk: 'dl.recovery', card: '[data-testid="city-service-open"]' },
+  'svc-office': { view: 'cityflags', q: 'spot=dl.coachoffice', walk: 'dl.coachoffice', card: '[data-testid="city-service-open"]' },
+  'svc-callboard': { view: 'city', q: 'spot=xr.board', walk: 'xr.board', card: '[data-testid="city-service-open"]' },
+  'svc-inkstand': { view: 'city', q: 'spot=xr.inkstand', walk: 'xr.inkstand', card: '[data-testid="city-service-open"]' },
+  'svc-open': { view: 'city', q: 'spot=mk.bazaar', walk: 'mk.bazaar', card: '[data-testid="city-service-open"]', click: '[data-testid="city-service-open"]' },
+  'svc-off': { view: 'city', q: 'spot=mk.bazaar', feel: { 'city.services': 0 }, walk: 'dark.mk.bazaar', card: '[data-testid="city-arch"]' },
   'map-services': { view: 'city', q: 'at=market', key: 'm', card: '[data-testid^="city-map-service-"]' },
   'chip-query': { view: 'chip', path: '/market', q: 'from=city&spot=mk.bazaar', card: '[data-testid="city-back-chip"]' },
   'chip-mark': { view: 'chip', path: '/wallet/history', mark: 'mk.ledger', card: '[data-testid="city-back-chip"]' },
@@ -91,6 +91,7 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
     rec.file = file; say('shot');
   } catch (e) {
     rec.fail = String(e.message ?? e).slice(0, 300); say(`FAIL ${rec.fail}`);
+    try { rec.state = await page.evaluate(() => window.__CITY__?.state?.() ?? null); } catch { /* */ }
     try { await page.screenshot({ path: path.join(out, `${name}-${prof}-fail.jpg`), type: 'jpeg', quality: 60 }); } catch { /* */ }
   }
   rows.push(rec);

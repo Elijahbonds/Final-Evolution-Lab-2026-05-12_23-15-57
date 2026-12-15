@@ -150,7 +150,8 @@ export const CITY_EXTENSION: HubExtension = {
     const streamOn = cityStreamOn();
     // lane/city-c2: the doors' lots and the dark arches join the far mesh; the open doors get gold rings beside C1's two
     const doors = cityDoorsLive(cityDoorsOn());   // lane/city-c2: the switches, and the life level (world.lifeOn) read once
-    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: cityRings(doors) });   // lane/city-c3: cityRings
+    // lane/city-c3: cityRings; the services' rings drawn only on the near pieces (cityView nearRings)
+    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: cityRings(doors), nearRings: new Set(cityServiceDoors(doors).map((d) => d.id)) });
     // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
     const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;

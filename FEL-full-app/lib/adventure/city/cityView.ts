@@ -268,7 +268,7 @@ export interface CityView {
  *  rule). [TUNE] */
 export const CITY_SKY_SCALE = 3.2;
 
-export function mountCityView(scene: Scene, parent: TransformNode | null, o: { tier: string; streamOn: boolean; doors?: DoorsOn; rings?: ReadonlyArray<{ id: string; x: number; z: number }> }): CityView {
+export function mountCityView(scene: Scene, parent: TransformNode | null, o: { tier: string; streamOn: boolean; doors?: DoorsOn; rings?: ReadonlyArray<{ id: string; x: number; z: number }>; nearRings?: ReadonlySet<string> }): CityView {
   const doors = o.doors ?? DOORS_OFF;   // lane/city-c2 (absent: C1's city)
   const root = new TransformNode('city_root', scene);
   root.parent = parent;
@@ -305,10 +305,16 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
 
   // the gate ring's and the map stone's walk-up rings: instances of Venice's gold ring (courtsView 'venice_ring'), no draw of their own
   const rings: InstancedMesh[] = [];
+  // lane/city-c3: rings named in `nearRings` (the services': nineteen of them, many in one sideways view) are drawn only on the pieces
+  // the near rings hold — measured +17 active meshes sideways in the Commons with every ring always on; C2's rings are as before
+  const nearOnly: Array<{ m: InstancedMesh; k: number; r: number }> = [];
   const master = scene.getMeshByName('venice_ring');
   if (master instanceof Mesh) {
     // lane/city-c2: the open doors' rings too (the page hands them in; absent = C1's two)
-    for (const w of o.rings ?? CITY_WALKUPS) { const i = master.createInstance(`venice_ring_${w.id}`); i.parent = root; i.position.set(w.x, 0.08, w.z); i.isPickable = false; rings.push(i); }
+    for (const w of o.rings ?? CITY_WALKUPS) {
+      const i = master.createInstance(`venice_ring_${w.id}`); i.parent = root; i.position.set(w.x, 0.08, w.z); i.isPickable = false; rings.push(i);
+      if (o.nearRings?.has(w.id)) nearOnly.push({ m: i, k: Math.floor((w.x - CITY_RECT.minX) / 64), r: Math.floor((w.z - CITY_RECT.minZ) / 64) });
+    }
   }
 
   const pieces = cityPieces(doors);
@@ -350,6 +356,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
     const sg = signGeometry(nearSigns, atlas?.slot ?? new Map());
     if (!sg.empty) { signMesh = freeze(sg.mesh('venue_props_city_signs', scene, true)); signMesh.material = signMat; }
     st.signs = nearSigns.length;
+    for (const q of nearOnly) q.m.setEnabled((tiers.get(cellKey(q.k, q.r)) ?? 'far') !== 'far');   // lane/city-c3
   };
 
   const all = (): Map<string, CityTier> => { const m = new Map<string, CityTier>(); for (let r = 0; r < CITY_ROWS; r++) for (let k = 0; k < CITY_COLS; k++) m.set(cellKey(k, r), 'full'); return m; };

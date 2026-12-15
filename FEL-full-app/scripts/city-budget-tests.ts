@@ -95,6 +95,11 @@ if (isMain) {
   const control = facadeQuadsAt(608, 0, 'mobile', false);
   ok(control > FACADE_QUADS_MAX.mobile, `CONTROL: every piece near (city.streamOn 0) draws ${control} facade quads, over the cap — the guard sees the regression it guards`);
   ok(CITY_STREAM_ON === 1, 'city.streamOn ships at 1');
+  // lane/city-c3: the services' nineteen rings are drawn only on the near pieces (measured +17 active meshes sideways in the Commons
+  // with every ring always on, inside the row but most of its headroom); C2's rings keep their C2 rule
+  const mode = readFileSync(resolve(__dirname, '../lib/babylon/modes/CityMode.ts'), 'utf8');
+  ok(/nearRings: new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the services\' rings near-only');
+  ok(/for \(const q of nearOnly\) q\.m\.setEnabled\(\(tiers\.get\(cellKey\(q\.k, q\.r\)\) \?\? 'far'\) !== 'far'\);/.test(src), 'the view shows a near-only ring only on a near piece');
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);
 
