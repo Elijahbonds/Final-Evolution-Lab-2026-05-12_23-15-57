@@ -660,3 +660,125 @@ _Sources: `docs/SHIP-READINESS.md` §3 and §6; `docs/NEXUS-STUDIO-SAVE.md` §0,
 `lib/sessions/runEligibility.ts` (`FEL_TEST_ACCOUNTS`); `lib/books/bookCheckout.ts` (`STRIPE_BOOKS_SECRET_KEY`);
 `app/api/health/route.ts`; `components/reliability/global-error-boundary.tsx` and `app/api/telemetry/crash/route.ts`
 (`[FEL-CRASH]`)._
+
+---
+
+## 15. Owner steps for live Studio (finish-p8, 2026-12-15)
+
+**What it gives you:** from `/studio` on the live site you press **Publish live**, and players see the venue first on that
+mode's splash within 30 seconds, with **no deploy**. **Unpublish** takes it off. **Restore previous** brings back the version
+before (one tap; it is also offered right after every Publish, so a bad publish is one tap from undone). Built by
+`lane/finish-p8`: `lib/nexus-studio/livePublish.ts`, `publicationStore.ts`, `liveFeed.ts`. Nothing here was run against
+production.
+
+**One switch:** `NEXT_PUBLIC_NEXUS_LIVE_PUBLISH`. The server reads it at run time and the browser has it baked in at build,
+so it is one env line and one deploy. Off (unset, the default): the publish routes and the players' feed are a 404, the game
+never asks for the feed, and publishing stays the reviewed JSON file you commit (`lib/nexus-studio/published.ts`).
+
+### 15.1 Owner-only. No agent does these, ever
+
+| Step | Why it is yours |
+|---|---|
+| `NEXUS_STUDIO_ENABLED=1` in production | it opens `/studio` on the live site (to founder and admin only) |
+| `PROD_DIRECT_URL` (the GitHub `production-db` secret, or loaded by hand in §3) | it can write to the production database |
+| The `StudioPublication` table: apply it (**approved by you 2026-12-15, chat**) | a production write (CLAUDE.md); the SQL is `docs/PENDING-SQL.md` §5.2, saved as `prisma/pending/2026-12-15-studio-publication.sql` |
+| Studio save's SQL (`prisma/pending/2026-10-17-studio-project-save.sql`) and its switch `STUDIO_CLOUD_SAVE_ENABLED` | §9 and §9.1 (its policy text first) |
+| The AI builder's paid-model switch, `ABACUS_ENABLED` | it spends money on every request, app-wide (not only the Studio) |
+| `NEXT_PUBLIC_NEXUS_LIVE_PUBLISH=1` in production, and the deploy that carries it | it lets a venue reach players without a PR; the server gate is then the only review |
+
+### 15.2 The order (exact; the table is approved, owner 2026-12-15)
+
+Plan first, then apply through the guarded tool, then the switch on, then the 60-second check. Each step has a marker; do not
+start a step until the one before it shows what it should.
+
+The table and the deploy are safe in either order (without the table every publish route answers 503 `publish_not_ready`, the
+Studio says so, the players' feed says "not live" and the splash keeps the reviewed JSON; nothing 500s), but this order lets you
+check each step before the next, and the switch never goes on over a missing table.
+
+| # | Step | Marker |
+|---|---|---|
+| 1 | Merge `lane/finish-p8` (it carries the SQL file `prisma/pending/2026-12-15-studio-publication.sql`, equal to `docs/PENDING-SQL.md` §5.2, and the registry line). Nothing in it applies anything | merge |
+| 2 | Bring the deploy tree to the merged tip | §2 |
+| 3 | Load `PROD_DIRECT_URL` without printing it | §3 |
+| 4 | **Plan** (read-only): `plan` must list `APPLY 2026-12-15-studio-publication.sql`, and nothing you did not expect | read-only, 15.3 |
+| 5 | **Apply** through the guarded tool (`apply --only` this one file), then `plan` again: `skip … already applied` | **IRREVERSIBLE**, 15.3 |
+| 6 | **Switch on**: the env lines (`NEXUS_STUDIO_ENABLED=1`, `NEXT_PUBLIC_NEXUS_LIVE_PUBLISH=1`), then deploy | 15.4, **DEPLOY** §11 |
+| 7 | **The 60-second check**: the feed answers live; one publish reaches the splash within 60 s; unpublish and restore once | read-only, then **PROD WRITE**, 15.5 |
+
+### 15.3 The table: plan, then apply — **[IRREVERSIBLE]**
+
+The guarded tool is `scripts/pending-sql/cli.ts` (`docs/PENDING-SQL.md` §1–2): it reads production's catalog first, applies only
+a reviewed file from `prisma/pending/` exactly as written, re-reads the catalog after it, and stops on anything unexpected. The
+db-guard GitHub job is **not** the way for this table: it never applies a raw-SQL file (`docs/DB-GUARD.md` §8).
+
+Run in the deploy tree's `FEL-full-app/`, with `PROD_DIRECT_URL` loaded (§3):
+
+```sh
+npx tsx scripts/pending-sql/cli.ts plan                                                   # read-only
+npx tsx scripts/pending-sql/cli.ts apply --only 2026-12-15-studio-publication.sql         # IRREVERSIBLE
+npx tsx scripts/pending-sql/cli.ts plan                                                   # read-only again
+```
+
+**You should see:** the first `plan` lists `APPLY 2026-12-15-studio-publication.sql`; `apply` prints `applied
+2026-12-15-studio-publication.sql` and `done: 1 file(s) applied.`; the second `plan` lists it as `skip … already applied`.
+
+Without the tool, the same file: `npx prisma db execute --url "$PROD_DIRECT_URL" --file prisma/pending/2026-12-15-studio-publication.sql`.
+
+**If not:** a `STOP` or `FAILED` line names what the database has and lacks; stop there. Nothing else depends on it.
+
+**Do not** add a model to `prisma/schema.prisma` and **do not** regenerate `public/_prisma/client`: the table is raw SQL
+(like `StudioShareLink`), and the code never asks the Prisma client for it. A later `prisma migrate diff` will print
+`DROP TABLE "StudioPublication"` for it; that is expected, never apply it (`docs/DB-GUARD.md`).
+
+**Undo:** `DROP TABLE "StudioPublication";` deletes every published version. Live venues leave the splash within 30 s and
+the reviewed JSON files still show. Prefer turning the switch off (15.4 undo), which keeps the history.
+
+### 15.4 The env file (ships with the deploy)
+
+Check first, without printing values:
+
+```sh
+for v in NEXUS_STUDIO_ENABLED NEXT_PUBLIC_NEXUS_LIVE_PUBLISH; do grep -qE "^${v}=" .env.production && echo "SET    $v" || echo "unset  $v"; done
+```
+
+Add or change, in `.env.production` (§10):
+
+```sh
+NEXUS_STUDIO_ENABLED=1
+NEXT_PUBLIC_NEXUS_LIVE_PUBLISH=1
+```
+
+Leave `STUDIO_CLOUD_SAVE_ENABLED` and `ABACUS_ENABLED` as they are: live publish needs neither.
+
+**Undo:** remove `NEXT_PUBLIC_NEXUS_LIVE_PUBLISH` and deploy. The game stops asking for the feed and the routes are a 404;
+the table and its history stay. To take a single venue off without a deploy, press **Unpublish** instead.
+
+### 15.5 The 60-second check
+
+Why 60 s: the players' feed is cached for at most 30 s per server instance and never in the browser, so a publish shows on a
+freshly opened splash within 30 s; 60 s is the line with room to spare. Past 60 s, something is wrong (below).
+
+Read-only first, right after the deploy (replace `<SITE>`):
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://<SITE>/api/nexus/published     # 200
+curl -s https://<SITE>/api/nexus/published                                       # {"live":true,"publications":[]}
+```
+
+A `503` with `"publish_not_ready"` means the table is not there (15.3). A `404` means the switch is not in the deployed env.
+
+Then in a browser:
+
+1. Signed in as **you** (founder or admin): `/studio` opens. Signed in as an ordinary account: `/studio` is a 404, the same page
+   a missing route gives.
+2. **Publish:** open a Tiebreak venue → the budget meter's **Publish** → **Measure on Phone** → **Publish live**. You should see
+   `Live now: version 1`. A refusal lists every reason (something on the court or in the camera's path, over the phone budget,
+   too dark or hazy): fix it and press again. — **[PROD WRITE]**: every Tiebreak player now gets this venue as the default place.
+3. Note the time you pressed Publish. Open `/play/tennis?variant=tiebreak` in another tab, reloading until it shows or 60 s
+   pass: the splash's PLACE row shows the venue first, picked, with **RESTORE TIEBREAK CENTER COURT** under it (the player's
+   own one-tap way back).
+4. **Unpublish** in the Studio: reload the game tab (≤ 30 s): the venue is gone, the shipped places are back.
+5. **Restore previous:** it is live again. Publish a second version and press **Undo: restore version 1**: version 1 is back.
+
+**If not:** the Studio's red lines say what the server answered. A venue not on the splash after 60 s: check the feed with
+`curl` (above); if the feed lists it, the deploy may predate the switch (the browser's half is baked in at build, 15.4).
