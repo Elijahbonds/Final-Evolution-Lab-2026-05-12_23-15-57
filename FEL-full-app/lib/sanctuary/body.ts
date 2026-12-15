@@ -16,6 +16,8 @@ import { Color3, Mesh, MeshBuilder, StandardMaterial, TransformNode, type Abstra
 import type { Element } from '@/lib/babylon/adventure/contracts';
 import type { Act } from './life';
 import type { Shape } from './roster';
+import type { GrowthLook } from './growthLook';
+import { eyeBatch, type EyeSlot } from './bodyBatch';   // lane/finish-p6: the garden's eyes in two draws (sanctuary.bodyTrimOn)
 
 /** The shipped placeholder's element colours (adventure/world/view.ts ELEMENT_BODY), so a partner is the same colour everywhere. */
 export const ELEMENT_BODY: Readonly<Record<Element, string>> = {
@@ -30,6 +32,12 @@ export interface BodySpec {
   tint?: string | null;
   /** Slice 4 (sanctuary.accessoriesOn, OFF): scarf, bow, cap or bell, on primitives. */
   accessory?: string | null;
+  /** lane/finish-p6 (sanctuary.bodyTrimOn): the same body in fewer draws — the parts that move together and share a material merged
+   *  into one mesh, and the eyes and their shines drawn for the whole garden in two (bodyBatch.ts). Same geometry, same materials, same
+   *  transforms: the pixels do not change. false/absent = one mesh per part, as before. */
+  trim?: boolean;
+  /** lane/finish-p6 (sanctuary.growthShowOn): this body's colour gets its own material (the partner's warmth moves it). */
+  ownMaterial?: boolean;
 }
 
 export interface GardenBody {
@@ -44,6 +52,12 @@ export interface GardenBody {
   k: number;
   shape: BodySpec['shape'];
   meshes: AbstractMesh[];
+  /** lane/finish-p6: the hip height as built (the legs' length), the belly part, and this body's own colour material (ownMaterial). */
+  hipY: number;
+  belly: AbstractMesh | null;
+  bodyMat: StandardMaterial;
+  /** lane/finish-p6: the eyes and shines drawn by the garden's batch (trim), else empty. */
+  eyeSlots: EyeSlot[];
   dispose(): void;
 }
 
@@ -75,7 +89,8 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   const br = spec.branch ?? null;
   const hex = spec.tint ?? ELEMENT_BODY[spec.element] ?? '#a3a3a3';
   const key = spec.tint ? `t${spec.tint.slice(1)}` : spec.element;
-  const body = mat(scene, `body_${key}`, hex, { emissive: 0.08 });
+  // lane/finish-p6: a body whose warmth moves (the partner, sanctuary.growthShowOn) gets its own copy, so no other creature changes with it
+  const body = mat(scene, spec.ownMaterial ? `body_${key}_own_${spec.id}` : `body_${key}`, hex, { emissive: 0.08 });
   const belly = mat(scene, `belly_${key}`, lighter(hex, 0.5), { emissive: 0.05 });
   const eye = mat(scene, 'eye', '#111827', { spec: 0.6 });
   const shine = mat(scene, 'shine', '#ffffff', { emissive: 1 });
@@ -99,9 +114,11 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   };
   const mass = br === 'war' ? 1.15 : 1;
   const legLen = br === 'swift' ? 1.2 : 1;
+  let hipAt = 0.08 * k;
 
   if (spec.shape === 'quad') {
     const hipY = 0.32 * k * legLen;
+    hipAt = hipY;
     add(MeshBuilder.CreateSphere(`${id}_torso`, { diameterX: 0.5 * k * mass, diameterY: 0.44 * k * mass, diameterZ: 0.8 * k, segments: 10 }, scene), pose, body, 0, hipY + 0.16 * k, 0);
     add(MeshBuilder.CreateSphere(`${id}_belly`, { diameterX: 0.36 * k * mass, diameterY: 0.28 * k, diameterZ: 0.6 * k, segments: 8 }, scene), pose, belly, 0, hipY + 0.07 * k, 0.04 * k);
     head.position.set(0, hipY + 0.42 * k, 0.4 * k);
@@ -122,6 +139,7 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     t.rotation.x = -0.6;
   } else if (spec.shape === 'strider') {
     const hipY = 0.55 * k * legLen;
+    hipAt = hipY;
     add(MeshBuilder.CreateSphere(`${id}_torso`, { diameterX: 0.42 * k * mass, diameterY: 0.56 * k * mass, diameterZ: 0.5 * k, segments: 10 }, scene), pose, body, 0, hipY + 0.2 * k, 0);
     add(MeshBuilder.CreateSphere(`${id}_belly`, { diameterX: 0.3 * k, diameterY: 0.4 * k, diameterZ: 0.3 * k, segments: 8 }, scene), pose, belly, 0, hipY + 0.16 * k, 0.1 * k);
     head.position.set(0, hipY + 0.6 * k, 0.16 * k);
@@ -170,7 +188,15 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   // eyes (on the head's front), each with a shine: a face, so it reads as someone
   const eyeR = spec.shape === 'round' ? 0.07 : 0.055;
   const eyeAt = spec.shape === 'quad' ? { x: 0.09, y: 0.05, z: 0.17 } : spec.shape === 'strider' ? { x: 0.09, y: 0.04, z: 0.13 } : { x: 0.12, y: -0.04, z: 0.18 };
+  const eyeSlots: EyeSlot[] = [];
+  const batch = spec.trim ? eyeBatch(scene, eye, shine) : null;
   for (const sx of [-1, 1]) {
+    if (batch) {
+      // lane/finish-p6 (trim): the same two spheres, drawn by the garden's batch at this node's place and size (a unit sphere scaled)
+      eyeSlots.push(batch.add('eye', eyes, sx * eyeAt.x * k, eyeAt.y * k, eyeAt.z * k, eyeR * 2 * k));
+      eyeSlots.push(batch.add('shine', eyes, sx * eyeAt.x * k + 0.015 * k, eyeAt.y * k + 0.02 * k, eyeAt.z * k + eyeR * 0.8 * k, eyeR * 0.7 * k));
+      continue;
+    }
     add(MeshBuilder.CreateSphere(`${id}_eye${sx}`, { diameter: eyeR * 2 * k, segments: 6 }, scene), eyes, eye, sx * eyeAt.x * k, eyeAt.y * k, eyeAt.z * k);
     add(MeshBuilder.CreateSphere(`${id}_shine${sx}`, { diameter: eyeR * 0.7 * k, segments: 4 }, scene), eyes, shine, sx * eyeAt.x * k + 0.015 * k, eyeAt.y * k + 0.02 * k, eyeAt.z * k + eyeR * 0.8 * k);
   }
@@ -213,25 +239,73 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     }
   }
 
+  const bellyMesh = meshes.find((m) => m.name === `${id}_belly`) ?? null;
+  const drawn = spec.trim ? mergeStill(meshes as Mesh[], id, bellyMesh) : meshes;
   return {
-    root, pose, head, eyes, tail, legs, wings, k, shape: spec.shape, meshes,
-    dispose() { for (const m of meshes) m.dispose(); for (const n of [...legs, ...wings]) n.dispose(); tail?.dispose(); eyes.dispose(); head.dispose(); pose.dispose(); root.dispose(); },
+    root, pose, head, eyes, tail, legs, wings, k, shape: spec.shape, meshes: drawn, hipY: hipAt, belly: bellyMesh, bodyMat: body, eyeSlots,
+    dispose() {
+      for (const sl of eyeSlots) sl.remove();
+      for (const m of drawn) m.dispose();
+      for (const n of [...legs, ...wings]) n.dispose(); tail?.dispose(); eyes.dispose(); head.dispose(); pose.dispose(); root.dispose();
+      if (spec.ownMaterial) body.dispose();
+    },
   };
 }
 
+/**
+ * lane/finish-p6 (sanctuary.bodyTrimOn): the parts that hang from the same node and share a material become one mesh — a head and its
+ * ears, a strider's three crest feathers and its head, a leg and its foot, a pair of horns. Each part's place under its node is baked
+ * into the merged mesh's vertices, and the merged mesh hangs from the same node, so it moves exactly as the parts did. A part alone in
+ * its group stays as it is (the belly always: the growth look scales it on its own).
+ */
+function mergeStill(meshes: Mesh[], id: string, keep: AbstractMesh | null): AbstractMesh[] {
+  const groups = new Map<string, Mesh[]>();
+  for (const m of meshes) {
+    const k = m === keep ? `keep:${m.uniqueId}` : `${m.parent?.uniqueId ?? 'none'}|${m.material?.uniqueId ?? 'none'}`;
+    const g = groups.get(k);
+    if (g) g.push(m); else groups.set(k, [m]);
+  }
+  const out: AbstractMesh[] = [];
+  let n = 0;
+  for (const g of groups.values()) {
+    if (g.length < 2) { out.push(...g); continue; }
+    const parent = g[0].parent as TransformNode | null;
+    const material = g[0].material;
+    for (const m of g) m.parent = null;   // its local place becomes its world place, which MergeMeshes bakes in
+    const merged = Mesh.MergeMeshes(g, true, true, undefined, false, false);
+    if (!merged) { for (const m of g) { m.parent = parent; out.push(m); } continue; }
+    merged.name = `${id}_still${n++}`;
+    merged.parent = parent;
+    merged.material = material;
+    merged.isPickable = false;
+    out.push(merged);
+  }
+  return out;
+}
+
+/**
+ * lane/finish-p6: what else poses a body this frame (absent = as before, exactly):
+ *   look      the partner's growth look (growthLook.ts, sanctuary.growthShowOn): size, belly, bearing, wag, warmth, the line's lean
+ *   headYaw   the care answer's look toward you (careAnswer.ts, sanctuary.careAnswerOn), on top of the act's own head pose
+ *   pop       the care answer's squash-and-stretch (1 = none)
+ */
+export interface PoseExtra { look?: GrowthLook | null; headYaw?: number; pop?: number }
+
 /** Pose a body for its act (`t` the garden clock, `actSec` the act's own, `speed` m/s on the ground). Allocation-free. */
-export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, speed: number, phase: number): void {
+export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, speed: number, phase: number, x?: PoseExtra): void {
   const k = b.k, p = b.pose, h = b.head;
   p.position.set(0, 0, 0); p.rotation.set(0, 0, 0); p.scaling.set(1, 1, 1);
   h.rotation.set(0, 0, 0);
   b.eyes.scaling.set(1, 1, 1);
+  const look = x?.look ?? null;
+  const spring = look ? look.spring : 1;
   const tt = t + phase;
   // the walk cycle
   const moving = Math.min(1, speed / 2);
   const freq = 4 + speed * 2.2;
   const swing = Math.sin(tt * freq) * 0.7 * moving;
   for (let i = 0; i < b.legs.length; i++) b.legs[i].rotation.x = (i % 2 === 0 ? swing : -swing) * (b.shape === 'quad' && i >= 2 ? -1 : 1);
-  if (moving > 0.05) p.position.y = Math.abs(Math.sin(tt * freq)) * 0.05 * k * moving * (b.shape === 'round' ? 3 : 1);
+  if (moving > 0.05) p.position.y = Math.abs(Math.sin(tt * freq)) * 0.05 * k * moving * (b.shape === 'round' ? 3 : 1) * spring;
   // breathing
   p.scaling.y = 1 + Math.sin(tt * 2.1) * 0.025;
   let wag = Math.sin(tt * 3) * 0.25, flap = Math.sin(tt * 1.5) * 0.08;
@@ -249,7 +323,7 @@ export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, 
       for (const l of b.legs) l.rotation.x = b.shape === 'quad' ? 1.2 : 0;
       break;
     case 'happy': case 'greet':
-      if (act === 'happy') p.position.y = Math.abs(Math.sin(actSec * Math.PI * 2.4)) * 0.22 * k;
+      if (act === 'happy') p.position.y = Math.abs(Math.sin(actSec * Math.PI * 2.4)) * 0.22 * k * spring;
       wag = Math.sin(tt * 16) * 0.6; flap = Math.sin(tt * 14) * 0.5;
       break;
     case 'pet':
@@ -267,8 +341,31 @@ export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, 
     case 'shy':
       p.rotation.x = -0.08; h.rotation.x = 0.12; wag = 0;
       break;
+    case 'train':
+      // lane/finish-p6 (sanctuary.trainOn): a drill — two quick hops, the second with a full spin, the tail up
+      p.position.y = Math.abs(Math.sin(actSec * Math.PI * 2.5)) * 0.24 * k * spring;
+      if (actSec > 0.4 && actSec < 0.8) p.rotation.y = ((actSec - 0.4) / 0.4) * Math.PI * 2;
+      wag = Math.sin(tt * 14) * 0.5; flap = Math.sin(tt * 12) * 0.45;
+      break;
     default: break;
   }
+  if (look) {
+    // lane/finish-p6 (sanctuary.growthShowOn): every care field the save records, on the body (growthLook.ts)
+    wag *= look.wag; flap *= look.wag;
+    h.rotation.x -= look.headLift;
+    h.scaling.setAll(1 + 0.08 * look.crest);
+    p.scaling.x *= 1 + 0.12 * look.mass; p.scaling.z *= 1 + 0.06 * look.mass;
+    if (b.shape !== 'round') {
+      const ls = 1 + 0.18 * look.legs;
+      for (let i = 0; i < b.legs.length; i++) b.legs[i].scaling.y = ls;
+      p.position.y += b.hipY * (ls - 1);
+    }
+    b.belly?.scaling.set(look.belly, look.belly, 1 + (look.belly - 1) * 0.5);
+    b.root.scaling.setAll(look.size);
+    b.bodyMat.emissiveColor.copyFrom(b.bodyMat.diffuseColor).scaleInPlace(look.warmth);
+  }
+  if (x?.headYaw) h.rotation.y += x.headYaw;   // lane/finish-p6: the care answer's look toward you
+  if (x?.pop !== undefined && x.pop !== 1) { p.scaling.y *= x.pop; const w = 1 / Math.sqrt(x.pop); p.scaling.x *= w; p.scaling.z *= w; }
   if (b.tail) b.tail.rotation.y = wag;
   for (let i = 0; i < b.wings.length; i++) b.wings[i].rotation.z = (i === 0 ? -1 : 1) * flap;
 }

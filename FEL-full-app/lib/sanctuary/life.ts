@@ -19,7 +19,7 @@
 import { SLEEP_SPOTS, creatureCanStand, creatureY, hash01 } from './layout';
 import type { Dweller } from './roster';
 
-export type Act = 'wander' | 'idle' | 'sit' | 'toBed' | 'sleep' | 'notice' | 'greet' | 'shy' | 'follow' | 'eat' | 'pet' | 'fetch' | 'bring' | 'happy' | 'refuse';
+export type Act = 'wander' | 'idle' | 'sit' | 'toBed' | 'sleep' | 'notice' | 'greet' | 'shy' | 'follow' | 'eat' | 'pet' | 'fetch' | 'bring' | 'happy' | 'refuse' | 'train';
 export type Emote = 'heart' | 'notice' | 'sleep' | 'question' | 'full';
 
 export interface DwellerState {
@@ -50,6 +50,8 @@ export const HAPPY_SEC = 1.2;
 export const EAT_SEC = 2.4;
 export const PET_SEC = 1.4;
 export const REFUSE_SEC = 1.2;
+/** lane/finish-p6 (sanctuary.trainOn): a drill — two hops and a spin — then a hop and a heart. */
+export const TRAIN_SEC = 1.6;
 /** Energy: a full creature tires in ~4 minutes awake (faster while walking) and sleeps ~45 s. */
 export const ENERGY_DRAIN = 1 / 240;
 export const ENERGY_SLEEP_GAIN = 1 / 45;
@@ -81,6 +83,8 @@ interface Mind {
   hasTarget: boolean;
   /** Idle by you after care (it faces you, and does not wander off until its wait is up). */
   lingering: boolean;
+  /** lane/finish-p6 (the care answer): it stops and looks at you until this garden time (a press it could not take). */
+  attendUntil: number;
 }
 
 const TWO_PI = Math.PI * 2;
@@ -103,6 +107,8 @@ export class GardenLife {
   private ballT = 0;
   t = 0;
   private greeted = false;
+  /** lane/finish-p6 (sanctuary.careAnswerOn): the turn rate toward you while a creature attends to you; null = TURN_RATE (as before). */
+  private careTurn: number | null = null;
 
   constructor(dwellers: readonly Dweller[], private readonly likes: (id: string) => boolean) {
     this.minds = dwellers.map((d, i) => {
@@ -111,7 +117,7 @@ export class GardenLife {
         id: d.id, x, y: creatureY(x, z), z, yaw: hash01(d.seed, 0, 9) * TWO_PI, act: 'idle', actSec: 0, speed: 0, emote: null,
         energy: 0.35 + 0.65 * hash01(d.seed, 0, 4), following: false, carrying: false,
       };
-      return { d, s, tx: x, tz: z, wait: 0.5 + i * 0.4, n: 0, noticedAt: -1e9, bed: i % SLEEP_SPOTS.length, hasTarget: false, lingering: false };
+      return { d, s, tx: x, tz: z, wait: 0.5 + i * 0.4, n: 0, noticedAt: -1e9, bed: i % SLEEP_SPOTS.length, hasTarget: false, lingering: false, attendUntil: -1 };
     });
   }
 
@@ -164,8 +170,17 @@ export class GardenLife {
   }
 
   private face(m: Mind, x: number, z: number, dt: number): void {
-    m.s.yaw = turnToward(m.s.yaw, Math.atan2(x - m.s.x, z - m.s.z), TURN_RATE * dt);
+    const rate = this.careTurn !== null && this.attending(m) ? this.careTurn : TURN_RATE;
+    m.s.yaw = turnToward(m.s.yaw, Math.atan2(x - m.s.x, z - m.s.z), rate * dt);
   }
+
+  /** lane/finish-p6: busy with your care (or looking at you after a press it could not take). */
+  private attending(m: Mind): boolean {
+    const a = m.s.act;
+    return a === 'eat' || a === 'pet' || a === 'refuse' || a === 'train' || (a === 'fetch' && m.s.actSec < 0.3) || m.attendUntil > this.t;
+  }
+  /** lane/finish-p6: is this creature attending to you now (the care answer's head look follows it)? */
+  isAttending(id: string): boolean { const m = this.mind(id); return !!m && this.attending(m); }
 
   /** The meeting spot by the player: ahead and to the right, or the other side when that is not open ground. */
   private meetSpot(p: PlayerSpot): [number, number] {
@@ -186,7 +201,7 @@ export class GardenLife {
   }
 
   private busy(a: Act): boolean {
-    return a === 'eat' || a === 'pet' || a === 'fetch' || a === 'bring' || a === 'happy' || a === 'refuse' || a === 'notice' || a === 'greet' || a === 'shy';
+    return a === 'eat' || a === 'pet' || a === 'fetch' || a === 'bring' || a === 'happy' || a === 'refuse' || a === 'notice' || a === 'greet' || a === 'shy' || a === 'train';
   }
 
   // ── commands (the mode calls these after care.ts said yes) ──
@@ -202,6 +217,19 @@ export class GardenLife {
   }
 
   eat(id: string): void { const m = this.mind(id); if (m) this.setAct(m, 'eat'); }
+  /** lane/finish-p6 (sanctuary.trainOn): a drill by you. */
+  train(id: string): void {
+    const m = this.mind(id);
+    if (!m) return;
+    if (m.s.act === 'sleep') m.s.energy = Math.max(m.s.energy, 0.6);
+    this.setAct(m, 'train');
+  }
+  /** lane/finish-p6 (the care answer): stop and look at you for `sec` (a press it could not take). Never wakes a sleeper. */
+  attend(id: string, sec: number): void {
+    const m = this.mind(id);
+    if (!m || m.s.act === 'sleep') return;
+    m.attendUntil = this.t + sec;
+  }
   refuse(id: string): void { const m = this.mind(id); if (m) this.setAct(m, 'refuse', 'full'); }
   pet(id: string): void {
     const m = this.mind(id);
@@ -230,8 +258,9 @@ export class GardenLife {
 
   // ── the step ──
 
-  step(dt: number, player: PlayerSpot, o: { noticeM: number }): void {
+  step(dt: number, player: PlayerSpot, o: { noticeM: number; careTurn?: number | null }): void {
     this.t += dt;
+    this.careTurn = o.careTurn ?? null;
     this.stepBall(dt);
     for (const m of this.minds) this.think(m, dt, player, o.noticeM);
     this.separate(player);
@@ -302,7 +331,12 @@ export class GardenLife {
         return;
       case 'refuse':
         s.speed = 0;
+        if (this.careTurn !== null) this.face(m, p.x, p.z, dt);   // lane/finish-p6: the answer looks at you while it says no
         if (s.actSec >= REFUSE_SEC) this.linger(m);
+        return;
+      case 'train':
+        s.speed = 0; this.face(m, p.x, p.z, dt);
+        if (s.actSec >= TRAIN_SEC) this.setAct(m, 'happy', 'heart');
         return;
       case 'happy':
         s.speed = 0; this.face(m, p.x, p.z, dt);
@@ -329,6 +363,13 @@ export class GardenLife {
         return;
       }
       default: break;
+    }
+
+    // lane/finish-p6 (the care answer): a press it could not take — it stops and looks at you a moment
+    if (this.careTurn !== null && m.attendUntil > this.t && !s.following) {
+      s.speed = 0; this.face(m, p.x, p.z, dt);
+      if (s.act === 'wander') this.setAct(m, 'idle');
+      return;
     }
 
     // following (your partner, called)

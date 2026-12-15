@@ -400,6 +400,20 @@ export const CREDITS: Credit[] = [
     covers: ['audio/hoops/'],
     manifestLicences: ['CC0 1.0 (public domain)'],
   },
+  // lane/finish-p6 (phase 6, 2026-12-15): the Sanctuary's care sounds are synthesised on the device by our own code (no file, so no
+  // `covers`). They are stand-ins until the recorded care sounds of docs/ART-PROMPTS.md §2d land; that set gets its own entry then.
+  {
+    id: 'fel-sanctuary-care',
+    section: 'sound',
+    title: 'Sanctuary care sounds',
+    by: 'Final Evolution Lab',
+    used: 'The little sounds your partner and the garden creatures make when you pet, feed, play or train with them (a purr, a crunch and gulp, a happy yip, a hup and ping, a no-thanks huff), built from tones and noise in code and played on the device. They follow the sound effects volume and mute.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: ['lib/sanctuary/careSound.ts'],
+    covers: [],
+    manifestLicences: [],
+  },
 
   // ── software the browser runs ───────────────────────────────────────────────────────────────────────────────────
   {
