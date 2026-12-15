@@ -24,8 +24,12 @@ export const ENV_WEATHER_VENICE = 0;
 export const ENV_WEATHER_SANCTUARY = 0;
 /** env.timeOfDay: 0 each world's own hour (today) · 1 morning · 2 golden hour · 3 dusk. A tint; the sun keeps its direction. */
 export const ENV_TIME_OF_DAY = 0;
-/** env.rainFx: the rain itself (a sheet of streaks round the camera, no particle) — 0 none · 1 desktop and TV · 2 phones too. */
-export const ENV_RAIN_FX = 2;
+/**
+ * env.rainFx: the rain itself (a sheet of streaks round the camera, no particle) — 0 none · 1 desktop and TV · 2 phones too.
+ * Ships 1: measured on the venice_hub phone row with a storm, the sheet's one draw made the sideways worst frame 68 against the row's
+ * 67 (shipped 67). Phones still get the wet ground, the sky and the sound.
+ */
+export const ENV_RAIN_FX = 1;
 /** env.wetGround: wet-ground shading while it rains and after — 0 none · 1 desktop and TV (with puddles) · 2 phones too (no puddles). */
 export const ENV_WET_GROUND = 2;
 /** env.ambientBeds: the places' sound beds (waves, birds, wind, a distant crowd, a brook; rain and thunder when it rains) — 0 / 1. */

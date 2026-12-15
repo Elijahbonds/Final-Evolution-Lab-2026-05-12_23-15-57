@@ -118,7 +118,7 @@ describe('mountEnvWeather', () => {
   });
 
   it('a phone: one rain sheet, wet ground without puddles; env.rainFx 1 and env.wetGround 1 leave the phone dry and clear', () => {
-    knobs.set('env.weatherVenice', 3);
+    knobs.set('env.weatherVenice', 3); knobs.set('env.rainFx', 2);   // phones' rain is opt-in (shipped 1: the hub row is full)
     const r = rig();
     const h = mountEnvWeather(r.scene, { world: 'venice', lights: r.lights, phone: true })!;
     h.update(0.016);

@@ -737,7 +737,7 @@ describe('the feel knob catalogue', () => {
     const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
     const rows: Array<[string, string, number, number]> = [
       ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
-      ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 2, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
+      ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 1, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
       ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
     ];
     for (const [id, name, def, max] of rows) {

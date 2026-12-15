@@ -3825,9 +3825,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A tint over each world\'s own light: the sun keeps its direction, so the baked light (the sky\'s occlusion) and the phone\'s cached shadows stay right, and the baked reflections dim with the sky instead of being swapped. Morning is a fresh cool light, golden hour warm and low, dusk a dim blue hour. 0 = each world at its own hour. Applies on the next load.',
   },
   {
-    id: 'env.rainFx', label: 'Rain you can see when a world rains: none (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    id: 'env.rainFx', label: 'Rain you can see when a world rains: none (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
     source: 'lib/envWeather/plan.ts ENV_RAIN_FX',
-    hint: 'A sheet of falling streaks round the camera, drawn by a shader: no particle and no texture, one draw on a phone (two on desktop and TV). Nothing is drawn while no world rains (every weather knob ships 0). 0 = no rain drawn even when it rains.',
+    hint: 'A sheet of falling streaks round the camera, drawn by a shader: no particle and no texture, one draw on a phone (two on desktop and TV). Nothing is drawn while no world rains (every weather knob ships 0). Phones are left out (1) because the Venice hub phone row is full: with a storm the sheet made its sideways worst frame 68 draws against 67. 0 = no rain drawn even when it rains.',
   },
   {
     id: 'env.wetGround', label: 'Wet ground when a world rains: none (0) / desktop and TV, with puddles (1) / and phones, without puddles (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
