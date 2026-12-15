@@ -4446,6 +4446,13 @@ on a phone in Venice (37 → 40) and World 1 (31 → 34). These are the horizon,
 or +2 without the decals. On env-bake's numbers that is Venice sideways 62 → 65 of 67 and World 1 66 → 69 of 86. It would fit, but it
 is not measured by the sweep: measure it before switching phones on.
 
+Evidence (left = today, right = on; the same frozen frame, desktop 1024×576 unless named phone):
+- as shipped (horizon 1, grass 1): `<scratch>/env-scale/evidence/shipped/<world>-desktop-<spot>-today-vs-shipped.jpg`, for Venice
+  gate / run / pier, World 1 field / causeway, and the Sanctuary gate / plaza / shelter. The Venice frames predate the grass's light
+  floor.
+- every part on (2, decals, LOD and occlusion included), the frames behind the "not clearly better" calls:
+  `<scratch>/env-scale/evidence/all-parts-2/<world>-<desktop|phone>-<spot>-off-vs-all-on.jpg`.
+
 Flags (reversible; the owner's eye is the judge):
 - New look numbers, all `assumption:` and none tuned before: the tuft counts (Venice 2400 / 900, World 1 9000 / 3200, Sanctuary 4200 /
   1440 on the lawn only, desktop / phone), the grass keep and drop distances, the palettes (Venice pale olive and straw, World 1 moss green, the Sanctuary
