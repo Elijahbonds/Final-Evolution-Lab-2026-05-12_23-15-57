@@ -57,6 +57,7 @@ import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dan
 import { consumeVeniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: back to the court a game was opened from
 import { consumeCoastReturnHref } from '@/lib/adventure/coast/spotReturn';   // coast-d: back to the coast's sports spot a game was opened from
 import { consumeCityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: back to the city, beside the court a game was opened from
+import { cityReturnExitsOn } from '@/lib/adventure/city/cityUi';   // lane/city-c2: the named button behind city.returnExits
 
 const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
 
@@ -285,6 +286,9 @@ export function EndScreen(props: EndScreenProps) {
   // city-shell: the same for a game opened from the city (read once; null on every other run)
   const [city, setCity] = useState<string | null>(null);
   useEffect(() => { try { setCity(consumeCityReturnHref(window.location.pathname, window.location.search, Date.now())); } catch { setCity(null); } }, []);
+  // lane/city-c2 (city.returnExits): the way back named on a button too; 0 = C1 (the B button only)
+  const [cityButton, setCityButton] = useState(false);
+  useEffect(() => { setCityButton(cityReturnExitsOn()); }, []);
   const exitHref = exitHrefFor(storyNodeId, venice, coast, city);
   const navRef = useRef(onNavigate); navRef.current = onNavigate;
   const armed = () => now() - mountedAt.current >= ARM_MS;
@@ -672,12 +676,19 @@ export function EndScreen(props: EndScreenProps) {
               {showTeaser && pick && <NextTeaser pick={pick} focused={focusId === 'next'} onPress={guard(() => onNavigate(pick.href))} />}
             </div>
             <div className="mt-[0.6em] flex flex-wrap items-center gap-[0.5em]">
-              {venice && (
+              {/* lane/city-c2: a game opened from the city shows its way back by name, beside the door it was opened from (the B
+                  button already went there: exitHrefFor's city branch); Venice's and the coast's buttons give way to it */}
+              {city && cityButton && (
+                <button type="button" data-end-focus="city" data-focused={focusId === 'city'} data-testid="end-back-to-city" onClick={guard(() => onNavigate(city))} className={`${btnBase} border border-white/20 bg-white/[0.04] px-[0.9em] py-[0.55em] text-[0.9em] text-white/85 data-[focused=true]:ring-[#00E5FF]`}>
+                  <MapPin className="h-[1em] w-[1em]" /> Back to the city
+                </button>
+              )}
+              {venice && !(city && cityButton) && (
                 <button type="button" data-end-focus="venice" data-focused={focusId === 'venice'} data-testid="end-back-to-venice" onClick={guard(() => onNavigate(venice))} className={`${btnBase} border border-white/20 bg-white/[0.04] px-[0.9em] py-[0.55em] text-[0.9em] text-white/85 data-[focused=true]:ring-[#00E5FF]`}>
                   <MapPin className="h-[1em] w-[1em]" /> Back to Venice
                 </button>
               )}
-              {coast && !venice && (
+              {coast && !venice && !(city && cityButton) && (
                 <button type="button" data-end-focus="coast" data-focused={focusId === 'coast'} data-testid="end-back-to-coast" onClick={guard(() => onNavigate(coast))} className={`${btnBase} border border-white/20 bg-white/[0.04] px-[0.9em] py-[0.55em] text-[0.9em] text-white/85 data-[focused=true]:ring-[#00E5FF]`}>
                   <MapPin className="h-[1em] w-[1em]" /> Back to the coast
                 </button>

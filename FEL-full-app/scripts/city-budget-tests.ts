@@ -20,18 +20,24 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
-import { CITY_PHONE_PARK_QUIET, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
+import { CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_PHONE_PARK_QUIET, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
+// lane/city-c2 (phase C2): the doors and the dark arches, as shipped
+import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
+import { farGeometry } from '../lib/adventure/city/cityView';
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 
 let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
 const MB = 1048576;
 
+/** C2's switches as they ship (lane/city-c2). */
+export const SHIPPED_DOORS: DoorsOn = { hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false };
+
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
-export function facadeQuadsAt(x: number, z: number, tier: string, streamOn = true): number {
+export function facadeQuadsAt(x: number, z: number, tier: string, streamOn = true, doors: DoorsOn = SHIPPED_DOORS): number {
   const tiers = cityTiersAround(x, z, ringsFor(tier));
   let n = 0;
-  for (const p of cityPieces()) {
+  for (const p of cityPieces(doors)) {
     if (isVeniceCell(p.k, p.r)) continue;
     if (streamOn && (tiers.get(cellKey(p.k, p.r)) ?? 'far') === 'far') continue;
     for (const b of p.buildings) if (b.windows && !b.open && b.h >= 4) n += 4;
@@ -59,7 +65,17 @@ if (isMain) {
   console.log(`city shell: ${CITY_TEX_MB.toFixed(2)} MB of painted textures once a city piece is near; none in Venice's park`);
   ok(CITY_TEX_MB < 3.5, `the painted textures cost under 3.5 MB (${CITY_TEX_MB.toFixed(2)})`);
   // the draws by design: far + landmarks always, the near rings' four only where a city piece is near
-  ok((src.match(/freeze\(farGeometry\(\)\.mesh\(/g) ?? []).length === 1 && (src.match(/freeze\(landmarkGeometry\(\)\.mesh\(/g) ?? []).length === 1, 'the far city is ONE mesh and the landmarks ONE');
+  // (lane/city-c2: the two builders take C2's switches — `farGeometry(doors)` — and are still called once each)
+  ok((src.match(/freeze\(farGeometry\((?:doors)?\)\.mesh\(/g) ?? []).length === 1 && (src.match(/freeze\(landmarkGeometry\((?:doors)?\)\.mesh\(/g) ?? []).length === 1, 'the far city is ONE mesh and the landmarks ONE');
+  // lane/city-c2: the doors and the dark arches are drawn INTO the far mesh (no mesh, no draw, no texture of their own); the same five
+  // meshes as C1 are made, and the far mesh really holds them (its own control: with C2's switches off it is smaller)
+  ok((src.match(/\.mesh\(/g) ?? []).length === 5, `the view makes the same five meshes as C1 (got ${(src.match(/\.mesh\(/g) ?? []).length})`);
+  const farOff = farGeometry(DOORS_OFF).idx.length / 3, farOn = farGeometry(SHIPPED_DOORS).idx.length / 3;
+  console.log(`  the far mesh: ${farOff} triangles in C1, ${farOn} with the doors and the dark arches (+${farOn - farOff})`);
+  ok(farOn > farOff, 'CONTROL: the shipped doors and arches are in the far mesh (it grows with them)');
+  ok(farOn - farOff <= 4500, `the doors and the dark arches add at most 4500 triangles to the far mesh (got ${farOn - farOff})`);
+  const farDrained = farGeometry({ ...SHIPPED_DOORS, drained: true }).idx.length / 3;   // world.lifeOn on, Chapter 2 not done: the gym's boards
+  ok(farDrained - farOff <= 4500, `drained too, at most 4500 more triangles (got ${farDrained - farOff})`);
   for (const s of v1Spots()) ok(nearPiecesAt(s.at[0], s.at[1], 'mobile') === 0, `at ${s.id} a phone has no city piece near (the city adds its far mesh and landmarks only)`);
   // measured 2026-12-08 (perf.sh round 1): those two meshes put Venice's frame 2 draws over its venice_hub row (61 -> 63 upright,
   // 66 -> 68 sideways); so a phone inside Venice's park draws neither (city.phoneParkQuiet), and every court is inside the park

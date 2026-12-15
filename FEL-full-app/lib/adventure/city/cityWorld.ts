@@ -26,6 +26,7 @@ import { v1Area } from '@/lib/adventure/venice/hubWorld';
 import { HUB_MIN_X, HUB_MIN_Z, HUB_COLS, HUB_ROWS } from '@/lib/adventure/venice/layout';
 import { CITY_COLS, CITY_DISTRICTS, CITY_MIN_X, CITY_MIN_Z, CITY_RECT, CITY_ROWS, PIECE_M, SEAM, pieceRect, type Rect } from './cityLayout';
 import { cityPieces, squareFurniture } from './cityBlocks';
+import { DOORS_OFF, type DoorsOn } from './cityDoors';   // lane/city-c2: a door's solids (its hoops' poles, the gym, the hedges)
 
 /** A no-go block's height (m): well above a jump, so the edges and Venice's unbuilt land are walls you cannot stand on. */
 export const NOGO_H = 6;
@@ -44,10 +45,11 @@ export function veniceNoGo(): BlockPiece[] {
   ];
 }
 
-/** Every city solid: the buildings (not their open parts: canopies, jibs, lamp banks), tree trunks, lamp posts, the edges. */
-export function citySolids(): BlockPiece[] {
+/** Every city solid: the buildings (not their open parts: canopies, jibs, lamp banks), tree trunks, lamp posts, the edges.
+ *  lane/city-c2: with C2's switches, the doors' lots (DOORS_OFF = C1's city). */
+export function citySolids(doors: DoorsOn = DOORS_OFF): BlockPiece[] {
   const out: BlockPiece[] = [];
-  for (const p of cityPieces()) {
+  for (const p of cityPieces(doors)) {
     for (const b of p.buildings) if (!b.open) out.push(block(b.id, b.minX, b.maxX, b.minZ, b.maxZ, b.h, b.y0 ?? 0));
     for (const [i, s] of p.props.entries()) {
       const half = s.kind === 'lamp' ? 0.15 : 0.35;
@@ -103,10 +105,10 @@ export interface CityWorld extends HubWorld { index: PieceIndex }
  * The city round Venice's world. `venice` is buildHubWorld()'s (its `pieces` array is kept by reference: Venice's solids and
  * palms pushed into it later are still the ground in the park). Returns a HubWorld whose source is the city's.
  */
-export function wrapCityWorld(venice: HubWorld): CityWorld {
+export function wrapCityWorld(venice: HubWorld, doors: DoorsOn = DOORS_OFF): CityWorld {
   // Venice's east rim opens on the seam street (the no-go blocks hold the rest of that side)
   for (const p of venice.pieces) if (p.id === 'venice.rim.e') p.off = true;
-  const index = new PieceIndex([flat('city.floor', CITY_RECT.minX, CITY_RECT.maxX, CITY_RECT.minZ, CITY_RECT.maxZ, 0), ...veniceNoGo(), ...citySolids()]);
+  const index = new PieceIndex([flat('city.floor', CITY_RECT.minX, CITY_RECT.maxX, CITY_RECT.minZ, CITY_RECT.maxZ, 0), ...veniceNoGo(), ...citySolids(doors)]);
   const park = v1Area();
   const vp = venice.pieces;
   const groundY = (x: number, z: number): number | null => {
