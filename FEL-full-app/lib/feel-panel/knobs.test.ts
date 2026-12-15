@@ -733,6 +733,20 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
   });
 
+  it('lane/env-weather: the weather, the hour, the beds and the gathering storm ship 0 (today); the rain and wet-ground switches reach phones and act only in rain', () => {
+    const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
+    const rows: Array<[string, string, number, number]> = [
+      ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
+      ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 1, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
+      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
+    ];
+    for (const [id, name, def, max] of rows) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([def, 0, max, 1, 'Env · weather']);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${def};`));
+    }
+  });
+
   it('lane/hoops-powers: forms, evolutions and rule cards — the catalogue is the module constants; 0 is the game before', async () => {
     const EVO = await import('@/lib/babylon/hoops/evolutions');
     const RC = await import('@/lib/babylon/hoops/ruleCards');
