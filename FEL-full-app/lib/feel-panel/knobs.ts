@@ -3839,6 +3839,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
     hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
   },
+  // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §15): the Studio plays a mode in place, and thumb-sized handles.
+  // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
+  // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
+  {
+    id: 'studio.playHere', label: 'Studio: Play here, the mode runs over the 3D view and takes edits live (1) / Play-test only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_PLAY_HERE',
+    hint: 'A Play here button on the 3D view runs the real mode from the open venue, in memory. Lamps, props, marks, crowd, weather and scripts reach the round on its next frame; the mood, the sky and ground, the court or the player look restart the round and say so. Nothing is posted or recorded. 0 = today: Play-test opens the game.',
+  },
+  {
+    id: 'studio.touchGizmo', label: 'Studio: thumb-sized move, turn and size handles on a touch screen (1) / mouse size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_TOUCH_GIZMO',
+    hint: 'On a touch screen the gizmo is drawn twice as big with fatter grab areas, and the move gizmo gets a ground square to drag a thing along the floor with one thumb. Mouse screens unchanged. 0 = today.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

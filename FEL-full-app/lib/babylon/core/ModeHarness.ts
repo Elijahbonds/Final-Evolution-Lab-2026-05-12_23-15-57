@@ -301,6 +301,10 @@ export interface HarnessOpts {
   /** COUCH: the seats right now (lib/party/seats.ts couchSeatCount), read live through ctx.seatCount(). Ignored outside a
    *  couch room. */
   seatCount?: () => number;
+  /** finish-p9 (Nexus Studio "Play here", docs/NEXUS-STUDIO.md §15): the Studio runs this mode in place as an editor preview, so
+   *  NOTHING is recorded — the creator record's session, completion and time are not written (and the host's result sink is a
+   *  no-op). Absent (every other host) = a real run, exactly as before. */
+  editorPlay?: boolean;
 }
 
 /** COUCH (FN-0): what runMode holds in place of a body subscription in a couch room — it never listens at all. */
@@ -621,8 +625,10 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       const result: SessionResult = buildResult(def.modeId, outcome, score, stats, startedAt, detail);
       // a run that REACHED ITS END is a completion; the time is whatever it actually took. Both go to the
       // same record the session went to, and nowhere else.
-      emitCreator({ kind: 'completion', discipline: def.modeId });
-      emitCreator({ kind: 'time', discipline: def.modeId, seconds: Math.round((performance.now() - startedAt) / 1000) });
+      if (opts.editorPlay !== true) {   // finish-p9: an editor preview records nothing
+        emitCreator({ kind: 'completion', discipline: def.modeId });
+        emitCreator({ kind: 'time', discipline: def.modeId, seconds: Math.round((performance.now() - startedAt) / 1000) });
+      }
       opts.resultSink(result);
     },
     continuous: opts.continuous === true,
@@ -949,7 +955,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     // rather than in each mode, which is the mission's rule ("No mode may persist its own parallel
     // profile") enforced by there being exactly one call site. A discipline id is the mode id — nothing
     // finer, because a richer stream would be more useful to us and worse for the person it is about.
-    emitCreator({ kind: 'session', discipline: def.modeId });
+    if (opts.editorPlay !== true) emitCreator({ kind: 'session', discipline: def.modeId });   // finish-p9: an editor preview records nothing
     // MOVEMENT PLAY P3 (2026-09-24): a new run, a new play record — and the body begins it clean whoever woke it (a tap,
     // a key, a pad, the agent bridge or the body's own START): the floor re-sends what the body is doing on the first
     // playing frame, and the session knows who is driving. Here and in resume(), not at the call sites, so no way into
