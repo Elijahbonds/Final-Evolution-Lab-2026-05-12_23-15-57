@@ -61,6 +61,17 @@ export function isStudioShareEnabled(): boolean {
 }
 
 /**
+ * finish-p10 (NEX-07, docs/NEXUS-ROADMAP.md §2.6–§2.7): Studio-made MODES — the data-driven Target Attack format and the AI
+ * builder's "Describe a mode" (POST /api/cell/mode, the Studio's mode panel). Default OFF, and ON only together with
+ * NEXUS_STUDIO_ENABLED: while unset the route is a 404 and the Studio shows no mode panel — today's Studio exactly. It must stay off
+ * in production until the owner approves Privacy §1–§3 text naming mode requests (policy text is the owner's). Practice only either
+ * way: a Studio-made mode has no XP, currency, score submission or reward (owner 2026-10-20, NEXUS).
+ */
+export function isStudioModesEnabled(): boolean {
+  return isNexusStudioEnabled() && envOn('STUDIO_MODES_ENABLED');
+}
+
+/**
  * SHIP-FIX-1 (Cyber SHIP-2026-11-30 F1/F2): the Physics Arena's SERVER XP switch. Default OFF: while ARENA_XP_ENABLED is unset
  * or empty, an arena run (arenaHoops, arenaThrees, arenaThreePoint, arenaSoccer) is started unpaid and finished unpaid
  * (NO_RULES, recorded on its run: no XP, no shards, no Lab Credits, no season XP). Server only: there is no NEXT_PUBLIC twin,
