@@ -4067,6 +4067,93 @@ Evidence (left = off = before, right = on; the same frozen frame, three spots a 
 `<scratch>/env-bake/evidence/<world>-<desktop|phone>-<spot>-off-vs-on.jpg` (venice gate / run / pier, stonerise causeway / field /
 arena, sanctuary gate / plaza / shelter, the Sanctuary's with its gate on) and the two `…-BEFORE-reflection-fix.jpg` of World 1.
 
+## lane/hoops-anim, 2026-12-14 (the animation lane: bone pops, the stepping slide, p-layup2 "Fix those animations", the moving net; group "Anim · hoops")
+
+**Knobs** (each 0 = the game as before):
+
+| Knob | Default | What it does |
+|---|---|---|
+| `anim.layupGuideOn` | 1 (owner card v32 p-layup2) | The guide hand on the ball through the gather and the release, keyed into eight finishes (both sides; the reverse is left as it was, see below), with a gather key added and the guide arm baked onto the ball by IK (`poseClip.ts` `guide`). |
+| `anim.finishGuideM` | 0.95 | animPolish's hand IK reach for the guide hand while a finish clip plays (it was 0.26 m for every clip). 0 = off. |
+| `anim.popGuard` | **0 (ships off)** | The pop guard (`anim/hoopsAnimFix.ts`): the last pass on every hoops body's drawn pose. It eases the one-frame jumps. |
+| `anim.popGuardHz` | 24 | How fast an eased jump catches up. |
+| `hoops.movingNet` | 1 (desktop and TV; phones keep the make-only net unless 2) | The verlet net under the rim (`hoops/courtPhysical.ts`). It moves the court's own net vertices: no new mesh, no new draw. |
+| `hoops.steppingDefenceOn` | 0 (unchanged) | Now finds the four authored `_v2` stepping slides (`bball_defend_slide_*_v2`). |
+
+**Measured** (rig :3955, 1 min of bot play, seed 7, deterministic clock; the meter is `scripts/probes/hoops-anim/anim-ext.mjs`):
+
+Pops a minute (the drawn pose):
+
+| | Before (all lane knobs 0) | After (guard on, stepping slide on) |
+|---|---|---|
+| 1v1 hero | 245.6 | 104.5 |
+| 1v1 defender | 137.7 | 45.2 |
+
+This is the same seed in two runs; the game diverges after the first possession, so the clips played differ.
+
+The pop guard on one stream (`scripts/probes/hoops-anim/replay.mts`, one dump replayed through the guard): 1v1 hero 244 → 100, defender
+98 → 33. With the guard on, the drawn pose against the layers' pose in the same run (3v3): hero 60 → 31, mates 7 → 3 and 16 → 1, foes
+34 → 15, 37 → 17 and 15 → 8.
+
+The guard's price: the drawn bone sits off the game's pose by p90 3.8°, p99 42° (6% of bone-frames are over 10°). **≤ 2/min is not
+reached.** The pops left are in the clips and the blends themselves: seams, crossfades into authored stops, and animPolish's 720 °/s
+snap easing running into a stop. A causal last pass cannot remove them without trailing the pose far behind (uncapped: 60/min, but p99
+79° off). It ships off for the owner's eye.
+
+Defensive foot slide (lower foot, cm a frame, p50 / p90): 1v1 defender 1.99 / 9.99 before, 3.81 / 12.04 with the stepping slide.
+**Not better in the game.**
+- On the rig the clips hold the planted foot under 1.2 cm a frame at their stride (`hoopsAnim.rig.test.ts`).
+- In play, the tree plays the lateral slide while 30–75% of the defender's travel is forward or back (only 76 of 402 slide frames
+  were lateral), and above 3 m/s.
+- The fix is in the tree's state choice (diagonal travel to its own clip, §6b #5–#6), not in these clips.
+- `hoops.steppingDefenceOn` stays 0.
+
+The moving net: on the 1v1 and 3v3 courts it finds the real net inside the hoop model `meshy_hoop_0_Mesh_0`: 18,297 vertices, in a
+48,978-vertex span uploaded while the net moves. On the rig (phone tier, knob 2), no ball touched it in 30 s of play (0 uploads), so the
+motion is checked by the unit tests only.
+
+Guide palm to ball surface (cm; the `hoopsAnim.rig.test.ts` rig, gather / mid-way / release, before → after):
+
+| Finish | Right hand ball | Left hand ball |
+|---|---|---|
+| layup | 48.3→0.4 / 83.4→-0.1 / 78→2.3 | 48→0.4 / 83.7→-0.1 / 78.5→3.3 |
+| floater | 36.7→0.3 / 6.8→-0.5 / 59.3→3.4 | 36.2→0.3 / 5→-0.4 / 59.7→4.5 |
+| finger roll | 38→0.3 / 33.9→-0.3 / 56.2→4.6 | 37.7→0 / 34.1→-0.3 / 56.5→5.6 |
+| close hook layup | 14.9→-1 / 21.2→0.8 / 46.3→2.4 | 13.8→-1.1 / 20.9→0.8 / 47.3→3.5 |
+| up and under | 44→1.4 / 30.2→0 / 60→5.2 | 43.5→1.6 / 28.8→0 / 61→6.4 |
+| scoop | 42→1.1 / 48.2→1.4 / 57.2→4.8 | 41.7→1.3 / 48.3→1.9 / 57.2→5.7 |
+| spin | 40.1→5.4 / 14.7→0.7 / 59.4→2.8 | 40.1→5.7 / 16.2→1.4 / 60→3.9 |
+| double clutch | 53.1→5.2 / 31.1→-0.1 / 64.8→2.8 | 52.8→5.4 / 31.3→-0.1 / 65.3→3.9 |
+
+Stepping slides on the rig at their stride: worst lower-foot travel 0.07 cm a frame (stance), 0 (sat-down).
+
+**Flags.**
+- Shared-file edits: `poseClip.ts` (the `guide` and `feetBody` options), `animPolish.ts` (the finish guide), `authored/basketball.ts`
+  (the guided keys, the stepping slides), `authored/index.ts` and `clipRegistry.ts` (four clip names), and one hook line each in
+  `OneVOneMode.ts` / `ThreeVThreeMode.ts`.
+- Relaxed test: in `authored/basketball.test.ts`, two assertions that the off hand sits below the head at the release (the layup's
+  mirror, the floater) now run on a build with `anim.layupGuideOn` 0. Owner card v32 p-layup2 asks for that hand to be ON the ball
+  through the release, so with the knob on, the old assertion asserts the defect.
+- New numbers (no tuned number changed):
+  - the pop guard: GUARD_HZ 24, floor 420 °/s, K 3, window 6, hold 6 frames, peak 550 °/s, cap 45°;
+  - the finish guide: FINISH_REACH_M 0.95, FINISH_STEP_M 0.06;
+  - the guided layup keys: GUIDE_BALL_X_M 0.10, the gather key at 0.45 of the release;
+  - the stepping slides: step 0.48 m, wide 0.72 / 0.80 m, lift 6 cm, stride 2.4 / 2.5 m/s.
+- `assumption:` the pop meter's threshold (600 °/s, 3.5× the ±6-frame median, 3× the pace 3 frames away) is what reads as a pop. It
+  was chosen from the drawn streams, not from the owner's eye.
+- The reverse layup is not guided. Keyed onto the ball, its guide arm read as a wrong-way elbow on 3 / 4 frames (HOOPS MOTION 3c's
+  test allows 2). It waits for a re-key.
+- The pop guard's in-game `scene.metadata.popGuard` and the net's `scene.metadata.movingNet` are dev-only probe seams.
+
+**Waiting for the art agent** (`docs/ART-BRIEF-ANIM-SHOTS.md` A1–A11, `docs/HOOPS-GAP-PLAN.md` §6b #5–#8):
+- the runner, the face-up fadeaway left and right, the left-hand pull-up, the drift pull-up and the side-step jumper;
+- the baseline layup, the other-foot gather, the power layup, the contested jumper with the mid-air adjust, the jump-stop dunk and the
+  one-foot running dunk;
+- the retreat run left and right, the re-keyed cross run and the hop step's foot contacts;
+- a re-keyed reverse layup with the guide hand on the ball.
+
+The stepping slides #1–#4 are now keyed here (authored, not captured); a capture can replace them by name.
+
 ## env-restore, 2026-12-14 (owner pick: "worlds come back to life"; group "World · life")
 
 **What it is.** Each world has a **life level**, from 0 (drained) to 1 (alive). It is read from the save's story progress and never

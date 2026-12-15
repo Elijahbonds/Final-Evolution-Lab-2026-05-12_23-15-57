@@ -7,6 +7,7 @@ import { FreeCamera, NullEngine, Quaternion, Scene, SceneLoader, Vector3 } from 
 import type { AnimationGroup, Skeleton, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { boneNode } from '../boneLookup';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';   // lane/hoops-anim: the guide knob's 0
 import { followThroughFor } from '../../core/BasketballCore';
 import {
   buildBlockReach, buildCrossover, buildDefendSlide, buildDribbleIdle, buildHesi, buildLayupGather, buildStealReach, buildFollowThrough,
@@ -123,11 +124,16 @@ describe('basketball packages on the forge rig', () => {
     at(left, 0.3);
     expect(pos('LeftLeg').y).toBeGreaterThan(pos('RightLeg').y + 0.3);
     expect(pos('LeftHand').y).toBeGreaterThan(pos('Head').y);
-    expect(pos('RightHand').y).toBeLessThan(pos('Head').y);
     const lx = pos('LeftHand').x, rx = pos('RightHand').x;
     at(right, 0.3);
     expect(pos('RightHand').x).toBeCloseTo(-lx, 1);   // the high hand on the other side of the body
     expect(pos('LeftHand').x).toBeCloseTo(-rx, 1);
+    // lane/hoops-anim (owner card v32 p-layup2, "both hands on the ball through the gather and the release"): with anim.layupGuideOn (on)
+    // the right hand is ON the ball at the release (hoopsAnim.rig.test.ts measures it); the one-handed keys — the right hand low — are the
+    // knob's 0, held here as they were
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.layupGuideOn', 0);
+    try { rest(); const old = buildLayupGather(scene, sk, 'left')!; at(old, 0.3); expect(pos('RightHand').y).toBeLessThan(pos('Head').y); old.dispose(); }
+    finally { resetFeelOverride('anim.layupGuideOn'); setFeelUser(false); }
   });
   it('the layup lands with the feet under the body and the hands down the front (no T)', () => {
     at(buildLayupGather(scene, sk)!, 0.7);
@@ -203,7 +209,12 @@ describe('basketball packages on the forge rig', () => {
     rest(); const g = buildFloater(scene, sk)!;
     at(g, 0.35);
     expect(pos('RightHand').y).toBeGreaterThan(pos('Head').y + 0.1);
-    expect(pos('LeftHand').y).toBeLessThan(pos('Head').y);
+    { // lane/hoops-anim p-layup2: the off hand at the chest is the guide knob's 0 (on, it is on the ball to the release: hoopsAnim.rig.test.ts)
+      setFeelUser(true); setFeelSession(null); setFeelOverride('anim.layupGuideOn', 0);
+      try { rest(); const old = buildFloater(scene, sk)!; at(old, 0.35); expect(pos('LeftHand').y).toBeLessThan(pos('Head').y); old.dispose(); }
+      finally { resetFeelOverride('anim.layupGuideOn'); setFeelUser(false); }
+      at(g, 0.35);
+    }
     expect(pos('RightLeg').y).toBeGreaterThan(pos('LeftLeg').y + 0.25);   // the runner's knee
     at(g, 0.7);
     expect(pos('RightHand').y).toBeLessThan((pos('LeftArm').y + pos('RightArm').y) / 2 - 0.15);   // down the front at feet-down
