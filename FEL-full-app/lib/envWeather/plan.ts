@@ -274,16 +274,18 @@ export function bedMixAt(world: WeatherWorld, x: number, z: number): Record<BedL
 /**
  * [sound] Each continuous layer's gain at level 1, into the SFX bus (the player's SFX level and the voice ducking apply; ×0.55 master).
  * For scale: the worlds' own beds play brown noise band-passed at 0.04 (wind) to 0.07 (ocean) into the crowd duck. `assumption:` the
- * places' layers sit under the bed, the rain about level with it, a storm's rain a little over.
+ * places' layers sit under the bed, the rain about level with it, a storm's rain a little over. Measured (beds.ts measureBeds, RMS
+ * dBFS, 2026-12-15): the ocean bed −43, the wind bed −51.6; wind −56.2, crowd −51.2, brook −58; the rain was −32.4 at 0.05 and the
+ * storm's −29.5 at 0.07 (10–14 dB over the bed), so both came down to 0.015 and 0.0235 (≈ −43 and −39).
  */
-export const BED_GAIN = Object.freeze({ wind: 0.028, crowd: 0.022, brook: 0.012, rain: 0.05, stormRain: 0.07 });
+export const BED_GAIN = Object.freeze({ wind: 0.028, crowd: 0.022, brook: 0.012, rain: 0.015, stormRain: 0.0235 });
 /** [sound] Scheduled cues: seconds between (min + random span) at level 1, and their volume. Thunder is far and soft (the kids rule:
  *  no sudden bang — a slow swell, a low rumble, under the bed's peak). */
 export const BED_CUES = Object.freeze({
   waves: { min: 4.5, span: 5, volume: 0.55 },
   birds: { min: 2.5, span: 6, volume: 0.5 },
   gulls: { min: 7, span: 12, volume: 0.35 },
-  thunder: { min: 14, span: 18, volume: 0.5, attackSec: 0.6, sec: 4.5 },
+  thunder: { min: 14, span: 18, volume: 0.2, attackSec: 0.6, sec: 4.5 },   // measured at 0.5: peak −23.2 dBFS (20 dB over the ocean bed); 0.2 ≈ −31
 });
 /** Pure: how a sky changes the places' layers (birds hush in the rain, the wind rises in a storm, the crowd thins). */
 export function skyBedScale(sky: Sky): Record<BedLayer, number> {
