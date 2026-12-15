@@ -3941,6 +3941,47 @@ Evidence (lane scratch `city-shell/evidence/`, left = Venice today, right = the 
 `from-venice-looking-east-desktop.jpg`, `street-{crossroads,soundcheck,stormside}-desktop.jpg`, `stonerise-gate-desktop.jpg`, and
 the same on a phone (`*-phone.jpg`; `from-venice-looking-east-phone.jpg` is identical on both sides by design: city.phoneParkQuiet).
 The top views are drawn straight down and flipped east-west for the page (the engine is left-handed), so north is up, the sea left.
+
+## hoops-sound-2, 2026-12-14 (owner pick 2026-12-08, queue item 4 "beat the 3v3 streetball benchmark": court music and play-by-play; group "Hoops · sound"; the owner has not heard these yet)
+
+Five new knobs, all NEW numbers (no tuned number was changed):
+- `hoops.courtMusicOn` 1 (**ships ON, flagged**): the court music in 1v1, 3v3, 3-Point and on the Last Form Standing bracket page. 0 = as
+  before (the crowd, and the creator soundtrack's bed).
+- `hoops.courtMusicDb` -17 dB (first cut -15, lowered after measuring; see below): the music's level on the MUSIC bus.
+- `hoops.courtMusicMomentDb` -9 dB: the dip on a poster, an alley-oop or a big call (1.2 s).
+- `hoops.pbpOn` 1 (**ships ON, flagged**): the booth's play-by-play. Its lines are not recorded yet, so today it is captions on the CC
+  chip for the story calls (first bucket, lead change, tie, run, drought, cut, game point, the clock, the result, the bracket round,
+  evolutions, the rule card), shown after the MC has spoken; the play calls wait for a rendered take. 0 = as before.
+- `hoops.pbpNoRepeatPoss` 12: no booth line again inside this many possessions (the booth stays quiet rather than repeat itself).
+
+The mood (`courtMood.ts`, all new): CALM before the tip and after the result (the top rolled off at 1500 Hz); GROOVE in play; BUILD
+when the margin is 3 or less and a side is past 60 % of the target or under 60 s on the 3v3 clock (or the hot hand is at hot or more);
+CLUTCH at game point or the last 20 s of a close 3v3; a blowout (8 or more) stays at GROOVE. A rise lands on the next bar, a fall
+waits 4 bars. Grooves: Venice 92 bpm, Blossom 86, Orbit 100, Canopy 88, Rooftop 84, the bracket 96.
+
+Measured (`scripts/probes/hoops-sound-music/`, rendered offline through SoundKit's own graph, EBU R128 at the limiter): the GROOVE
+-24.5 LUFS against the MC's -12.1 (12.4 LU under; it was -22.6 at -15 dB); CALM -30.3; BUILD and CLUTCH add parts, not level (+0.1 LU);
+true peak never above -1.9 dBTP in a stretch. Under each MC line the music steps down about 9 dB (the voice duck), and the dip adds 9 on
+a big play. A phone plays the lite arrangement: about half the Web Audio nodes at every level (CLUTCH 66.5 -> 32.5 nodes/s), the same
+loudness (within 0.4 LU). The kit is 104 KB to fetch, about 0.7 MB decoded with the noise buffer. No mobileBudget row moves (no mesh,
+texture, body or particle). Booth: 436 lines over 61 events; 40 simulated games in a row on one device: shortest gap between two
+hearings of a line 12 possessions, 4.8 % of calls a line from the game before, 2 calls skipped because every line was resting.
+
+Flags and assumptions:
+- `assumption:` there is no reduced-audio setting in the app; the reduced-motion setting caps the music at GROOVE (no clutch pad,
+  riser or hook).
+- `assumption:` the kids rule is the creator soundtrack's: the court music is silent for a visitor under the age line (the age-block
+  cookie or storage key). The booth's lines are clean (the voice script's rules) and name nobody.
+- `assumption:` a phone (the lite arrangement) is a coarse pointer or four cores or fewer.
+- `assumption:` the play-by-play stays silent on a play call until a take is rendered, so the MC and the booth never call the same
+  bucket; once rendered, a booth take on a play replaces the MC's line for that play.
+- The result's booth caption waits for the MC's own result line (the runs stop ticking THE MIC once the game is over, so it rides a
+  timer, at most 6 s).
+- The court music holds music focus, so the creator soundtrack's bed fades while it plays and comes back when it stops.
+
+Feel-check: 1v1 at Venice to 11; let it get close late (the hats and the ghost kicks come in), reach game point (the pad and the riser),
+win (the sting). 3v3 on the Rooftop under 20 s. The MIX panel (hoops): MUSIC and PLAY-BY-PLAY sliders.
+
 ## env-bake, 2026-12-08 (owner pick 2026-12-07: "Baked light + shadow: pre-computed soft light and shadow in corners, under props and between buildings (baked lighting and ambient occlusion), plus reflections that match each place … cheap on phones because it's computed once"; group "Art · bake")
 
 Two NEW knobs, both ship **2** (every tier); each 0 is today exactly (no file fetched, no material touched). Mounted once per load by the
@@ -4112,3 +4153,104 @@ Stepping slides on the rig at their stride: worst lower-foot travel 0.07 cm a fr
 - a re-keyed reverse layup with the guide hand on the ball.
 
 The stepping slides #1–#4 are now keyed here (authored, not captured); a capture can replace them by name.
+
+## env-restore, 2026-12-14 (owner pick: "worlds come back to life"; group "World · life")
+
+**What it is.** Each world has a **life level**, from 0 (drained) to 1 (alive). It is read from the save's story progress and never
+written. Today's art is the alive end. A drained world:
+
+- is greyer and leans cool: the grade loses saturation and gets a grey-blue tone; the sun, the sky light and the haze go toward a
+  cool grey of the same brightness, so nothing gets darker;
+- is emptier: it keeps a share of its birds, gulls, butterflies, motes, locals and watchers;
+- is quieter: the ambient bed is lower, and the far games and cheers thin out;
+- shows fewer signs of play: the Venice shootaround and the Sanctuary court's lines and rim are gone;
+- has its lanterns at a quarter.
+
+Each win brings back a share, and the change eases in over `world.lifeEaseSec`. Code: `lib/worldLife/` (`level.ts` pure, `mount.ts`
+the writer, `worlds.ts` the per-world groups).
+
+**What drives it** (read-only; a missing flag is today's look):
+
+- **Stonerise (World 1):** while Chapter 1 is in progress, life = the Chapter 1 wins before the current beat ÷ 4. The four wins are
+  b08-camp1, b09-mid, b11-camp2 and b13-boss.
+  - `chapter.ch01.done`, or no chapter in progress, = 1.
+  - The drain follows the camera across World 1 (`stoneriseWeight`), so the hub across the void stays alive.
+- **Venice and the Sanctuary:** `docs/WORLD-LOCATIONS-SPEC.md` calls them core places, never drained, so they stay at 1. With
+  `world.coreByStory` = 1 they follow Chapter 1 too, never below 0.35.
+- **Other worlds:** the hooks are `lifeFromStory(worldId)` for a chapter's world, `lifeFromFlags([...])` for a place relit by flags,
+  and `HubExtension.life(veniceSpec)` for a place grown round the hub. These are for the city's phase C7 (Lanternside's districts).
+
+**How it writes.** At life 1 nothing is written. While a world is drained:
+
+- The light rig's ColorCurves values are written as uniforms. The sun's and the sky's colours and the haze colour are written
+  too, but never an intensity or a direction, so the phone's cached shadow map stays baked.
+- Any other writer is respected: a value someone else wrote becomes the new base. Stonerise's art writes the light every frame,
+  and the life level writes after it.
+- Coming back to life hands every field back exactly, as are dispose and a weight of 0.
+- People are only hidden or thinned, never added. A phone draws less, never more.
+- With the phone's cached shadow map on, a flock the cache holds as static (a static buffer; `ShadowCache.movesByConstruction`) keeps
+  its count and is only greyed. Measured before this rule: the cache judged the Sanctuary's flower heads and blossoms as moved once
+  their count changed and drew them live from then on, 164 -> 166 phone draws, still 166 after the hand-back. With the rule:
+  164 / 164 / 163 / 164 (life 1, 0.5, 0, back to 1).
+- Never touched: the player, the partner, the residents, the Sanctuary play ball, care, quest logic, story text, paths and triggers.
+
+**Knobs** (all new, group "World · life"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `world.lifeOn` | **0** | every world as today (nothing mounted; `?world.life=0.3` previews a level on any world, and `?world.lifeOn=1` turns it on for a load) |
+| `world.coreByStory` | 0 | Venice and the Sanctuary alive (the spec) |
+| `world.drainSaturation` | 42 | no colour taken |
+| `world.drainCool` | 0.6 | the light keeps its warmth |
+| `world.drainPeople` | 0.25 | a drained world keeps none (1 = all) |
+| `world.drainSound` | 0.55 | the drained bed silent (1 = as today) |
+| `world.lifeEaseSec` | 3 | a change shows at once |
+
+The per-world groups (`worlds.ts`, first-cut numbers, `[TUNE]`, none a tuned feel number):
+
+- **Stonerise:** birds keep 0.2, the iron lanterns' glow, the glints' emission.
+- **Venice:** gulls keep 0.34, watchers, locals, the shootaround off below 0.5 (desktop only; hoops and nets are merged into the
+  court models), the lamps.
+- **Sanctuary:** butterflies, birds keep 0.34, motes 0.2, blossoms 0.3, flowers 0.4, the court lines off below 0.3, the rim below
+  0.25 (the pole and board stay), the lanterns.
+
+Stonerise has no sign of play that can be taken away: its rims are merged into the iron mesh and its court lines live in the
+paving's lightmap.
+
+**Evidence** (lane scratch `env-restore/evidence/`):
+
+- `*-strip.jpg`: life 0, 0.5 and 1 in the same frozen frame, desktop and phone, for Venice, the Sanctuary and Stonerise (the
+  causeway and the court).
+- `*-strips.json`: per level, the draws, active meshes, the difference against the life-1 control, and what was left on or off.
+- `STORY-FLAGS.md`: which story progress drives each world.
+
+**Frozen-frame numbers.** Each row is one load of the esbuild page, frozen, and rendered as: life 1 (control), 1 again (the noise
+floor), 0.5, 0, and 1 again (the hand-back). The cells are WebGL draws / active meshes.
+
+| World, tier | Life 1 | Life 0.5 | Life 0 | Back to 1 | Back to 1 vs control (share of pixels off by > 2) |
+|---|---|---|---|---|---|
+| Venice, desktop | 895 / 237 | 801 / 219 | 285 / 134 | 895 / 237 | 0.56 % (noise floor 0.76 %); nothing left on or off |
+| Venice, phone | 58 / 38 | 58 / 38 | 58 / 38 | 58 / 38 | 1.66 % (noise floor 0.91 %: the sea); nothing left on or off |
+| Sanctuary, desktop | 946 / 152 | 946 / 152 | 916 / 147 | 946 / 152 | 0.38 % (noise floor 0.47 %) |
+| Sanctuary, phone | 164 / 97 | 164 / 97 | 163 / 96 | 164 / 97 | 0.64 % (noise floor 0.37 %) |
+| Stonerise causeway, desktop | 261 / 65 | 261 / 65 | 261 / 65 | 261 / 65 | 0.62 % (noise floor 0.44 %) |
+| Stonerise court, desktop | 215 / 43 | 215 / 43 | 215 / 43 | 215 / 43 | 0.29 % (noise floor 0.55 %) |
+| Stonerise causeway, phone | 58 / 31 | 58 / 31 | 58 / 31 | 58 / 31 | 1.21 % (noise floor 0.53 %) |
+| Stonerise court, phone | 52 / 26 | 52 / 26 | 52 / 26 | 52 / 26 | 1.11 % (noise floor 0.56 %) |
+
+The hand-back's pixel share is at the noise floor or up to about 2× it. The meshes enabled and drawn are identical to the
+control's; what moves between renders is the sea, the motes and the wings' shading, which keep a clock even when frozen.
+
+**Phone rows** (`mobileBudget.json` is never written; `CHECK=1` only). One round each, with the worst frame per profile:
+
+| Row | Budget | Today (upright / sideways) | Drained (upright / sideways) |
+|---|---|---|---|
+| `venice_hub` (`perf.sh`, `?world.life=0`) | 67 draws, 65 meshes, 88 MB | 54 / 62 draws; 31 / 42 meshes; 85 MB | 55 / 62 draws; 31 / 42 meshes; 85 MB |
+| `adventure-story` (`w1-rig.mts` JOB=perf at b05-rail; drained = `world.lifeOn` 1 through the save's real progress) | 86 draws, 52 meshes, 80 particles, 48 MB | 66 / 69 draws; 39 meshes; 48 particles; 36 MB | 69 / 66 draws; 39 meshes; 48 particles; 36 MB |
+
+Every row is inside its budget on both sides. The ±1–3 draws between sides are the played sweep's run-to-run noise: the worst frame
+lands on different frames. The frozen frames above show no draw added at any level.
+
+**The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
+`[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
+emission is cut, so the frame shows 17 live particles against 67 today.

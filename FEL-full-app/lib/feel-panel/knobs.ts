@@ -3718,6 +3718,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
     hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
   },
+  // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
+  {
+    id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_ON',
+    hint: 'An original groove made on the device from the FEL 808 kit, one per court. Calm in the warm-up, it builds in a close game and late in the clock, and plays a short sting on the result. It ducks under every voice and dips on a big play. Silent when music or sound is off, the MUSIC slider is 0, the soundtrack is switched off, or the visitor is under the age line. 0 = as before.',
+  },
+  {
+    id: 'hoops.courtMusicDb', label: 'Court music: level under the voices (dB)', def: -17, min: -30, max: 0, step: 0.5, unit: 'dB', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_DB',
+    hint: 'The level of the court music on the music bus, before the MUSIC slider. Lower = a quieter bed. Set from the loudness probe: at -17 the groove sits about 12.5 LU under the MC (and ducks under every line).',
+  },
+  {
+    id: 'hoops.courtMusicMomentDb', label: 'Court music: how far it dips on a big play (dB)', def: -9, min: -24, max: 0, step: 0.5, unit: 'dB', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/court/courtMood.ts COURT_MUSIC_MOMENT_DB',
+    hint: 'A poster, an alley-oop or a big call: the music falls this far for about a second and comes back. 0 = no dip (the voice duck still applies).',
+  },
+  {
+    id: 'hoops.pbpOn', label: 'Play-by-play booth: calls the score, the runs and the result (1) / the announcer only, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/pbp/PlayByPlay.ts PBP_ON',
+    hint: 'A second voice in the booth for the score and the story: lead changes, ties, runs, droughts, Side by Side P1 and P2, the Last Form Standing rounds, powers and rule cards. Shown as a caption on the CC chip until its lines are recorded. 0 = as before.',
+  },
+  {
+    id: 'hoops.pbpNoRepeatPoss', label: 'Play-by-play: a line is not used again inside this many possessions', def: 12, min: 0, max: 40, step: 1, unit: '', group: 'Hoops · sound',
+    source: 'lib/babylon/audio/pbp/PlayByPlay.ts PBP_NO_REPEAT_POSS',
+    hint: 'Higher = fewer repeats; when every line for a moment is still resting, the booth stays quiet rather than repeat itself. 0 = any line at any time.',
+  },
   // ── lane/env-bake (owner pick 2026-12-07: "Baked light + shadow … plus reflections that match each place"): Venice, World 1, the Sanctuary ──
   {
     id: 'art.bakeAo', label: 'Baked light: soft shadow in corners, under props and between buildings (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
@@ -3733,6 +3759,42 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.bakeSanctuary', label: 'Baked light and reflections in the Sanctuary too — off (0, as shipped) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
     source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
     hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
+  },
+  // ── lane/env-restore (2026-12-14; the owner's pick "worlds come back to life"): each world's life level from the story's progress ──
+  {
+    id: 'world.lifeOn', label: 'Worlds: drained until the story brings them back to life (1) / every world as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_LIFE_ON',
+    hint: 'On: a world a chapter plays in is drained (less colour, cooler light and haze, fewer birds and people, a quieter bed, the lanterns low) while that chapter is in progress there, and each fight or boss you win brings a share back; the chapter done, it is exactly as today. Today only Chapter 1 and World 1 (Stonerise) exist. Read from the save, never written. A save with no story in progress is today. Ships 0: see the evidence strips first. 0 = every world exactly as today. Applies on the next load; ?world.life=0.3 previews a level on any world.',
+  },
+  {
+    id: 'world.coreByStory', label: 'Worlds: Venice and the Sanctuary follow Chapter 1 too (1) / stay alive as the city spec says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_CORE_BY_STORY',
+    hint: 'The city spec makes Venice and the Garden Gate core places that are never drained. 1 = they drain with World 1 while Chapter 1 is in progress, never below a third (the home ground half-greys at most). Needs Worlds: drained until the story brings them back to life on. 0 = they stay alive. Applies on the next load.',
+  },
+  {
+    id: 'world.drainSaturation', label: 'Worlds: colour the drained end takes from the grade (saturation points of 100)', def: 42, min: 0, max: 100, step: 1, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_SATURATION',
+    hint: 'How grey a drained world is. 0 = no colour taken; 100 = black and white. A world part way back takes part of it. Only while a world is drained: a living world is untouched.',
+  },
+  {
+    id: 'world.drainCool', label: 'Worlds: how far a drained world light, haze and shadows lean cool and grey', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_COOL',
+    hint: 'The warmth taken out of the sun, the sky light and the haze (toward a cool grey of the same brightness: nothing gets darker), and the grade leaning grey-blue. 0 = the light keeps its warmth; 1 = all of it gone. Only while a world is drained.',
+  },
+  {
+    id: 'world.drainPeople', label: 'Worlds: share of people, creatures and wildlife a drained world keeps', def: 0.25, min: 0, max: 1, step: 0.05, unit: '', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_PEOPLE',
+    hint: 'The locals, watchers, birds, gulls, butterflies and motes a fully drained world keeps (some groups keep their own share). They come back as the world does. The far pickup games and cheers in Venice scale with it. 1 = all of them. Only ever hides what is there: a phone draws less, never more.',
+  },
+  {
+    id: 'world.drainSound', label: 'Worlds: a drained world ambient bed (times its level today)', def: 0.55, min: 0, max: 1, step: 0.05, unit: 'x', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_DRAIN_SOUND',
+    hint: 'The wind, the ocean or the breeze under a drained world, against today. 1 = as loud as today. The player footsteps never change. A bed something else drives (a stadium crowd) is never touched.',
+  },
+  {
+    id: 'world.lifeEaseSec', label: 'Worlds: seconds a change in a world life takes to show', def: 3, min: 0, max: 10, step: 0.5, unit: 's', group: 'World · life',
+    source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
+    hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
   },
 ];
 
