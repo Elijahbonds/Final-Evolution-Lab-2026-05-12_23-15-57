@@ -71,6 +71,9 @@ import { gradeStoryScene, STORY_GRADE_V2 } from '../adventure/world/grade';
 // lane/env-world1 (art.world1, art.world1Life): Stonerise's light, sky, surfaces, dressing and life (world/art/stonerise.ts; view only)
 import { mountStonerise, type StoneriseArt } from '../adventure/world/art/stonerise';
 import { ART_WORLD1, ART_WORLD1_LIFE, artOn, stoneriseWeight } from '../adventure/world/art/stonerisePlan';
+// lane/env-weather (group "Env · weather", 0 = today): World 1's weather, hour and sound beds, the storm gathering at the Stormside gate (view and sound only)
+import { envWeatherFrame, mountEnvWeather } from '@/lib/envWeather/mount';
+import { chapterDoneFlag } from '../adventure/story/flags';
 // lane/env-restore (world.lifeOn, 0 = today): World 1 drained while Chapter 1 plays there, relit by its wins (lib/worldLife; view only)
 import { kitBed, lifeWanted, mountLife, STONERISE_GLOWS, STONERISE_GROUPS, STONERISE_PARTICLES, targetLife, unmountLife } from '@/lib/worldLife/worlds';
 import type { WorldLife } from '@/lib/worldLife/mount';
@@ -588,6 +591,8 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     rebake: (r) => (scene.metadata as { felShadowCache?: { invalidate?(r?: string): void } } | null)?.felShadowCache?.invalidate?.(r),
   }) : null;
   if (spp) (scene.metadata ??= {}).felStoryPhonePerf = spp;   // the probe's same-frame A/B (scripts/probes/adv-phone/phone-rig.mts)
+  // lane/env-weather: weighted by the camera as the Stonerise art blends (the hub keeps its own air); the save's chapter flag read, never written
+  if (w1) mountEnvWeather(scene, { world: 'stonerise', lights: ctx.lights, phone: phoneTier, weight: () => stoneriseWeight(ctx.camera.globalPosition.z), storyStorm: () => session.save.story.flags[chapterDoneFlag('ch01')] === true });
 
   // the party's bodies (the yard's way: the player through CharacterLibrary.spawn, a creature as a placeholder)
   const bodies = new Map<ActorId, Body>();
@@ -837,6 +842,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   if (!T.sky) T.sky = ['bk_dome', 'bk_ring'].map((n) => scene.getMeshByName(n)).filter((m): m is NonNullable<typeof m> => !!m);
   for (const m of T.sky) { m.position.x = ctx.camera.position.x; m.position.z = ctx.camera.position.z; }
   T.art?.update(dt, ctx.camera);
+  envWeatherFrame(scene, dt);   // lane/env-weather: after the art, which writes the light every frame
   T.spp?.update(ctx.camera);
   T.life?.update(dt);   // lane/env-restore: after the art, which writes the light every frame
 

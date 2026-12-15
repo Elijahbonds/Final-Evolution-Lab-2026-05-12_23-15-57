@@ -4526,3 +4526,136 @@ Flags: the rows' texture unit changed (the owner's pick; no number moved); the S
 row's sweep reads the GPU count; `assumption:` a WebGL2 phone gets ETC2 for ETC1S and ASTC for UASTC (Babylon's decoder order; an iPhone
 or Android GPU without ASTC gets ETC2 for UASTC too, the same 1 B/px); `assumption:` one sweep run per side is enough for a knob that
 stays 0 (the rows themselves are not re-written). No tuned feel number, no budget, no shipped asset changed.
+
+## env-weather, 2026-12-15 (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds; group "Env · weather")
+
+Venice, World 1 (Stonerise) and the Sanctuary can now be drawn at another hour and in other weather, the ground soaks in rain, the
+rain is drawn without particles, and each place has its own sound bed under the world's bed. Code: `lib/envWeather/` (`plan.ts` the
+numbers, `mount.ts` the hook, `rain.ts` the rain sheet, `beds.ts` the sound). Each mode makes two commented calls: `mountEnvWeather`
+once in its load, and `envWeatherFrame` every frame after its own art and before env-restore's life update. With every knob at its
+shipped value nothing is mounted, so the game is exactly as before (`mount.test.ts` checks all three modes).
+
+**Knobs** (0 = today):
+
+| Knob | Shipped | What it does |
+|---|---|---|
+| `env.weatherWorld1` / `env.weatherVenice` / `env.weatherSanctuary` | **0** (clear, as before) | 1 overcast, 2 rain, 3 storm, 4 changing on the clock. Changing runs a 12-minute cycle: clear 5 min, overcast 2, rain 3, overcast 2, with 40 s turns. Each world is offset, so they are not in step. |
+| `env.timeOfDay` | **0** (each world at its own hour) | 1 morning, 2 golden hour, 3 dusk. |
+| `env.rainFx` | **1** (desktop and TV) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. Setting 2 adds phones, which is one draw over the Venice hub row sideways (see below). |
+| `env.wetGround` | 2 (phones too, without puddles) | Soaks the ground (darker, glossier). Desktop and TV also get puddles. Only acts when a world rains. |
+| `env.ambientBeds` | **0** | Each place's sound bed: Venice has waves and gulls on the beach, a distant crowd at the courts and boardwalk; Stonerise has wind on the causeway and heights and a far crowd at the arena; the Sanctuary has birdsong in the garden, a brook at the pond and wind on the hills. |
+| `env.storyStorm` | **0** | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
+
+**How it stays out of env-bake's and env-restore's way**
+
+- **The bake.** The sun never moves. env-bake's maps are sky occlusion, the same at every hour, and the phone's cached shadow map
+  stays valid. The hour and the clouds are a tint over the bake:
+  - sun and hemisphere intensities;
+  - `scene.environmentIntensity`, which dims the image-based light and the probes;
+  - the grade's global hue, density and exposure, and midtone saturation;
+  - fog density;
+  - the sky dome. For Venice's photographed dome, the `FELSky` plugin's cloud cover, sun glow and cloud colours change. For painted
+    domes, the colour is greyed and dimmed.
+  The baked pictures themselves are never swapped.
+- **env-restore.** Each lane writes its own fields:
+  - env-restore writes the light colours, fog colour, saturation, highlight and shadow grade, glows and the bed level.
+  - This lane writes the fields listed above. Every write is an own-or-adopt slot, so a per-frame writer is never compounded
+    (Stonerise's art writes the light every frame).
+  - The beds build on `lib/worldLife`. The living layers (birds, gulls, crowd) follow its `soundGain()`. The place's own layers
+    (wind, waves, brook) follow `bedGain(drawn, world.drainSound)`, the gain it gives the world's bed. Rain and thunder are weather,
+    so the life level never scales them.
+- **Settings and the kids rule.**
+  - Everything plays into SoundKit's SFX bus, so the SFX level, voice ducking and preset all apply.
+  - Nothing plays while muted, or while the world's own bed is silent (the ambience setting is off).
+  - Thunder is far and soft: a slow swell and a low rumble, with no flash and no bang.
+  - Original procedural audio made from noise and the game's own nature cues, credited in `lib/credits/credits.ts`.
+
+**Measured**
+
+Pictures: `scripts/probes/env-weather/rig.mts` (JOB=shots). The same frozen frame is drawn with the weather off and with each variant.
+Each world is checked at env-bake's three spots, with a control (the OFF frame twice) and off → off2 (switched back off).
+
+| World (desktop) | control (mean / px changed) | off → off2 | overcast | rain | storm | golden | dusk |
+|---|---|---|---|---|---|---|---|
+| Venice gate | 0.08 / 0.25 % | 0.26 / 0.6 % | 18.5 | 28.4 | 52.1 | 9.3 | 44.0 |
+| Venice run | 0.18 / 0.4 % | 0.88 / 1.3 % | 19.7 | 26.2 | 50.9 | 9.8 | 44.9 |
+| Venice pier | 0.22 / 0.5 % | 0.05 / 0.2 % | 26.5 | 39.3 | 69.2 | 15.4 | 60.5 |
+| Stonerise causeway | 0.17 / 0.4 % | 0.22 / 0.5 % | 26.5 | 33.0 | 54.7 | 9.3 | 52.6 |
+| Stonerise field | 0.18 / 0.4 % | 0.11 / 0.3 % | 23.4 | 29.2 | 48.3 | 9.0 | 47.5 |
+| Sanctuary gate | 0.15 / 0.4 % | 0.13 / 0.3 % | 14.1 | 22.0 | 40.1 | 10.3 | 38.5 |
+| Sanctuary plaza | 0.20 / 0.5 % | 0.04 / 0.1 % | 16.4 | 25.2 | 45.3 | 9.9 | 40.1 |
+| Sanctuary shelter | 0.20 / 0.4 % | 0.19 / 0.4 % | 17.5 | 26.2 | 46.6 | 10.0 | 43.3 |
+
+Notes on the table:
+
+- Switching the weather off and on returns the frame to within the control's noise everywhere except the Venice run spot. There it is
+  1.3 % of pixels against the control's 0.4 %. Detaching the puddle plugin when off halved the gate's residue; the run's is not
+  traced.
+- That residue only exists while a weather knob is above 0. At the shipped values nothing mounts.
+- Stonerise's arena spot was not shot: the 900 s hold ran out after two spots.
+
+Sound: `beds.ts` `measureBeds`, offline, RMS dBFS.
+
+| | Level |
+|---|---|
+| Ocean bed | −43 |
+| World 1 wind bed | −51.6 |
+| Places' wind | −56.2 |
+| Crowd | −51.2 |
+| Brook | −58 |
+| Rain, as first cut | −32.4, now about −43 |
+| Storm rain, as first cut | −29.5, now about −39 |
+| Thunder peak | −23.2, now about −31 |
+
+Phone rows: `scripts/probes/env-weather/perf.sh`, each world measured the way its own row is. "Storm" means the worst weather with
+the beds on and the phone rain sheet on (`env.rainFx` 2). Worst frame per run, one run each.
+
+| Row (budget) | Upright: shipped → storm | Sideways: shipped → storm |
+|---|---|---|
+| `venice_hub` (67 draws / 65 meshes / 88 MB / 0 particles; `_perf-sweep`, SEED 7, RASTER 4) | 62 → 63 draws, 31 → 32 meshes, 87 MB, 0 | 67 → **68** draws, 42 → 43 meshes, 87 MB, 0 |
+| `adventure-story` (86 / 52 / 48 MB / 80; `w1-rig` JOB=perf, b05-rail and the whole-world sweep) | 66 → 68 draws, 39 → 41 meshes, 37 MB, 48 → 48 particles | 66 → 68, 39 → 41, 37 MB, 48 → 48 |
+| Sanctuary (no row; the Adventure bar 450 / 300; `garden-art` JOB=budget, 20 s walk) | 280 → 274 draws, 105 → 105 meshes, 49.6 MB on the GPU count, 0 | 327 → 319, 159 → 159, 49.6 MB, 0 |
+
+- The storm adds no particle and no texture anywhere. The rain is a shader sheet; wet ground and sky are writes to existing
+  materials.
+- Venice sideways goes over by one draw with the phone rain sheet, so `env.rainFx` ships 1 (desktop and TV).
+- `assumption:` the extra draw is the sheet, the only new mesh. The storm at `env.rainFx` 1 on a phone was not measured again.
+- Stonerise's +2 draws and +2 meshes with the storm are not traced past the sheet. They are inside the row.
+- The Sanctuary's storm walk reads fewer draws than shipped. That is walk-to-walk noise, not a saving.
+- As shipped, nothing is mounted, so every row is unchanged.
+
+**Shipped values and why**
+
+- Every weather knob, `env.timeOfDay`, `env.ambientBeds` and `env.storyStorm` ship **0**.
+  - The frames show believable overcast, rain, storm and dusk: the sky clouds over and darkens, the ground soaks, and the rain shows
+    in front of the camera.
+  - None of them is clearly *better* than the hour and sky the owner signed off.
+  - Venice's photographed sunset can only be dimmed and clouded, not greyed, so an overcast Venice keeps a dark rose sky.
+  - The beds' levels sit under the world bed as meant, but nobody has listened to them yet. They wait for the owner's ear.
+- `env.wetGround` ships 2 because it only acts when a world rains, and a world only rains when one of the knobs above is turned up.
+  It adds no draw.
+- `env.rainFx` ships **1** (desktop and TV): on the Venice hub phone row, sideways, the sheet's draw is one over the budget.
+
+**Flags**
+
+- No tuned feel number changed. Every number in `plan.ts` is this lane's own first cut (`assumption:` marks each look).
+- The fog factors per weather unit came down after round 1 of the frames. The first cut washed Venice's far palms and sea into the
+  warm haze:
+
+  | Weather unit | First cut | Now |
+  |---|---|---|
+  | cover | 0.9 | 0.25 |
+  | rain | 1.4 | 0.45 |
+  | storm | 1.2 | 0.3 |
+
+- The sound came down after the listening check:
+
+  | Sound | First cut | Now |
+  |---|---|---|
+  | rain gain | 0.05 | 0.015 |
+  | storm rain gain | 0.07 | 0.0235 |
+  | thunder volume | 0.5 | 0.2 |
+
+- `assumption:` the story storm sits at the hub's Stormside gate (`gate.w2`, (0, 8, 30)), because Chapter 2 (Stormside) is not built.
+  It needs Chapter 1 done, and it is weighted away from Stonerise by `stoneriseWeight`.
+- Under WebGPU the rain sheet is off (it is a GLSL material). The rest still applies.

@@ -3829,6 +3829,47 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/envScaleKnobs.ts ENV_OCCLUSION',
     hint: 'The GPU is asked, for each big still piece of scenery, whether any of it shows; a hidden one is skipped. Each question costs a small draw of its own, so it only pays where a lot hides behind a little: measured in the lane report. 0 = everything in view drawn, as before. Applies on the next load.',
   },
+  // ── lane/env-weather (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds) ──
+  {
+    id: 'env.weatherWorld1', label: 'World 1 (Stonerise) weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_WORLD1',
+    hint: 'Clouds dim and soften the sun, grey the sky and cool the frame; rain adds the rain itself, haze, wet ground and its sound; a storm darkens further and rolls far, soft thunder (no flash, no bang). Changing runs a 12 minute cycle on the clock (5 min clear, 2 overcast, 3 rain, 2 clearing). Weighted by the camera like the Stonerise art: the hub keeps its own air. Look only: no path, trigger, fight or tuned number changes. 0 = World 1 as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'env.weatherVenice', label: 'Venice weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_VENICE',
+    hint: 'The same weather in the Venice hub (not the city round it). The rain is drawn without particles (the phone row allows none). 0 = Venice as before. Applies on the next load.',
+  },
+  {
+    id: 'env.weatherSanctuary', label: 'Sanctuary weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_SANCTUARY',
+    hint: 'The same weather in the garden. Care, the partner and the residents are never touched. 0 = the garden as before. Applies on the next load.',
+  },
+  {
+    id: 'env.timeOfDay', label: 'Time of day in Venice, World 1 and the Sanctuary: each world at its own hour, as before (0) / morning (1) / golden hour (2) / dusk (3)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_TIME_OF_DAY',
+    hint: 'A tint over each world\'s own light: the sun keeps its direction, so the baked light (the sky\'s occlusion) and the phone\'s cached shadows stay right, and the baked reflections dim with the sky instead of being swapped. Morning is a fresh cool light, golden hour warm and low, dusk a dim blue hour. 0 = each world at its own hour. Applies on the next load.',
+  },
+  {
+    id: 'env.rainFx', label: 'Rain you can see when a world rains: none (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_RAIN_FX',
+    hint: 'A sheet of falling streaks round the camera, drawn by a shader: no particle and no texture, one draw on a phone (two on desktop and TV). Nothing is drawn while no world rains (every weather knob ships 0). Phones are left out (1) because the Venice hub phone row is full: with a storm the sheet made its sideways worst frame 68 draws against 67. 0 = no rain drawn even when it rains.',
+  },
+  {
+    id: 'env.wetGround', label: 'Wet ground when a world rains: none (0) / desktop and TV, with puddles (1) / and phones, without puddles (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WET_GROUND',
+    hint: 'The ground darkens and turns glossy as the rain soaks in, and dries slowly after (the court weather\'s look and timing). Desktop and TV also grow standing puddles in the low spots. No draw, no texture. Nothing changes while no world rains. 0 = dry ground even in the rain.',
+  },
+  {
+    id: 'env.ambientBeds', label: 'Sound beds for each place: waves and gulls on the beach, a distant crowd by the boardwalk, wind on the heights, birdsong and a brook in the garden (1) / the world beds alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_AMBIENT_BEDS',
+    hint: 'Made in code from noise and the game\'s own nature sounds (no recordings), mixed by where you stand and hushed by the rain. They play under each world\'s own bed through the sound effects level, only while that bed plays and the sound is not muted, and the living ones (birds, gulls, the crowd) thin with a drained world\'s life. 0 = as before.',
+  },
+  {
+    id: 'env.storyStorm', label: 'The storm gathering at the Stormside Courts gate after Chapter 1 (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_STORY_STORM',
+    hint: 'Chapter 1 ends with the guide saying a storm is gathering at the next gate. Once Chapter 1 is done (read from the save, never written), the sky darkens, it rains and far thunder rolls as you near the Stormside Courts gate in the hub, and clears as you walk away. No quest, gate or line changes. 0 = as before.',
+  },
   // ── lane/env-restore (2026-12-14; the owner's pick "worlds come back to life"): each world's life level from the story's progress ──
   {
     id: 'world.lifeOn', label: 'Worlds: drained until the story brings them back to life (1) / every world as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
