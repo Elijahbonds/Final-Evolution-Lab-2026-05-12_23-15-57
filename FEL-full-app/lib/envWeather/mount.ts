@@ -84,6 +84,8 @@ class NumSlot {
   }
 }
 
+/** A photographed dome's cloud cover under a full overcast (its plugin's `cover`, 0..1; the bakes ship 0–0.38). assumption: a look. */
+const SKY_CLOUD_MAX = 0.85;
 const SKY_RE = /^(bk_dome|bk_ring|w1art_sky|sky_sanct_dome|.*sky.*dome.*|.*_sky|sky)$/i;
 const NOT_WET_RE = /sea|ocean|water|pond|swash|surf|glass|net|rim|backboard|hoop|pole|fence|sky|dome|cloud/i;
 
@@ -116,14 +118,27 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
 
   // the sky domes: their colours greyed toward their own luminance and dimmed (StandardMaterial emissive / diffuse, PBR albedo /
   // emissive), a texture's level dimmed
-  interface SkyMat { colors: Array<[NumSlot, NumSlot, NumSlot]>; levels: NumSlot[] }
+  // A photographed dome (SkyDome.ts's FELSky plugin, Venice's bk_dome) cannot be greyed by a colour: its plugin's own numbers are —
+  // the cloud layer thickens over it (desktop; a phone compiles no clouds), the sun's glow fades, the clouds' colours grey. All
+  // uniforms (no define changes), written as slots like every other field.
+  interface SkyMat { colors: Array<[NumSlot, NumSlot, NumSlot]>; levels: NumSlot[]; plugin: { cover: NumSlot; glow: NumSlot; cloud: Array<[NumSlot, NumSlot, NumSlot]> } | null }
   const skyMats = new Map<Material, SkyMat>();
   const scanSky = () => {
     for (const m of scene.meshes) {
       if (!SKY_RE.test(m.name) || !m.material || skyMats.has(m.material)) continue;
       const mat = m.material as Material & Record<string, unknown>;
       if (mat.isFrozen) mat.unfreeze();
-      const sm: SkyMat = { colors: [], levels: [] };
+      const sm: SkyMat = { colors: [], levels: [], plugin: null };
+      const pl = (mat as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin('FELSky') as
+        { cover?: number; glow?: number; cloudLit?: Color3; cloudShade?: Color3 } | null | undefined;
+      if (pl && typeof pl.cover === 'number' && typeof pl.glow === 'number') {
+        const cs = (c: Color3 | undefined) => (c ? [new NumSlot(() => c.r, (v) => { c.r = v; }), new NumSlot(() => c.g, (v) => { c.g = v; }), new NumSlot(() => c.b, (v) => { c.b = v; })] as [NumSlot, NumSlot, NumSlot] : null);
+        sm.plugin = {
+          cover: new NumSlot(() => pl.cover as number, (v) => { pl.cover = v; }),
+          glow: new NumSlot(() => pl.glow as number, (v) => { pl.glow = v; }),
+          cloud: [cs(pl.cloudLit), cs(pl.cloudShade)].filter((x): x is [NumSlot, NumSlot, NumSlot] => !!x),
+        };
+      }
       for (const key of ['emissiveColor', 'diffuseColor', 'albedoColor']) {
         if (!(mat[key] instanceof Color3)) continue;
         // a colour is a uniform, bound every frame (no define changes): written in place, nothing marked dirty
@@ -201,12 +216,25 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
         for (const c of [r, g, b]) c.apply((x) => (x + (lum - x) * look.skyGrey) * look.skyK);
       }
       for (const l of sm.levels) l.apply((x) => x * look.skyK);
+      if (sm.plugin) {
+        const g = look.skyGrey;
+        sm.plugin.cover.apply((x) => x + (Math.max(x, SKY_CLOUD_MAX) - x) * Math.min(1, g / 0.75));
+        sm.plugin.glow.apply((x) => x * (1 - Math.min(1, g / 0.75)));
+        for (const [r, gg, b] of sm.plugin.cloud) {
+          const lum = r.baseNow() * 0.2126 + gg.baseNow() * 0.7152 + b.baseNow() * 0.0722;
+          for (const c of [r, gg, b]) c.apply((x) => (x + (lum - x) * g) * look.skyK);
+        }
+      }
     }
   };
 
   const restoreAll = () => {
     for (const s of slots) s.restore();
-    for (const sm of skyMats.values()) { for (const c of sm.colors) for (const x of c) x.restore(); for (const x of sm.levels) x.restore(); }
+    for (const sm of skyMats.values()) {
+      for (const c of sm.colors) for (const x of c) x.restore();
+      for (const x of sm.levels) x.restore();
+      if (sm.plugin) { sm.plugin.cover.restore(); sm.plugin.glow.restore(); for (const c of sm.plugin.cloud) for (const x of c) x.restore(); }
+    }
     for (const w of wetMats.values()) { w.rough?.restore(); for (const x of [...w.col, ...w.spec]) x.restore(); w.specP?.restore(); w.puddles?.set(0); }
     wetDrawn = -1;
     rain?.update(0, { x: 0, y: 0, z: 0 }, 0, 0);

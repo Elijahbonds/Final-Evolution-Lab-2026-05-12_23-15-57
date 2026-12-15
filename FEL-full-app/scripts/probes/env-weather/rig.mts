@@ -92,6 +92,9 @@ try {
           const meta = await sharp(off).metadata();
           const scale = pn === 'desktop' ? 1 : 0.5, ww = Math.round(meta.width! * scale), hh = Math.round(meta.height! * scale);
           const offRaw = await raw(off), offSmall = await sharp(off).resize(ww, hh).toBuffer();
+          // the control: the same OFF frame rendered again with nothing switched (the renderer's own frame-to-frame noise)
+          await o.page.evaluate(HOLD(null)); const offB = await shot('offB');
+          rec.control = pixelDiff(offRaw, await raw(offB)); fs.rmSync(offB, { force: true });
           rec.variants = {};
           for (const v of VARIANTS) {
             const st = await o.page.evaluate(HOLD(v)); const f = await shot(v);
@@ -108,7 +111,7 @@ try {
           await o.page.evaluate(THAW);
           results.push(rec);
           const vs = rec.variants as Record<string, { diff: unknown; state: { wetMats: number; skyMats: number; rainAlpha: number; puddles: number } }>;
-          console.log(`  ${s.id}: off→off2 ${JSON.stringify(rec.offVsOff2)} | ${Object.entries(vs).map(([k, x]) => `${k} ${JSON.stringify(x.diff)}`).join(' | ')} | wet ${vs.rain?.state.wetMats} puddles ${vs.rain?.state.puddles} sky ${vs.rain?.state.skyMats}`);
+          console.log(`  ${s.id}: control ${JSON.stringify(rec.control)} off→off2 ${JSON.stringify(rec.offVsOff2)} | ${Object.entries(vs).map(([k, x]) => `${k} ${JSON.stringify(x.diff)}`).join(' | ')} | wet ${vs.rain?.state.wetMats} puddles ${vs.rain?.state.puddles} sky ${vs.rain?.state.skyMats}`);
           fs.writeFileSync(jsonPath, JSON.stringify(results, null, 1));
         }
         console.log(`[${w} ${pn}] ${((Date.now() - T0) / 1000).toFixed(0)}s`);

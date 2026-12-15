@@ -128,9 +128,9 @@ export const TIME_LOOK: Readonly<Record<TimeOfDay, Look>> = Object.freeze({
  * itself (soft shadows), the sky light up a touch, a cooler and greyer frame a little darker; rain adds haze; a storm darkens further.
  */
 export const WEATHER_LOOK = Object.freeze({
-  cover: { sunK: -0.78, hemiK: 0.18, envK: -0.25, hue: 212, density: 10, exposure: -8, midSat: -26, fogK: 0.9, skyK: -0.28, skyGrey: 0.75 },
-  rain: { sunK: -0.06, hemiK: -0.1, envK: -0.1, hue: 212, density: 4, exposure: -4, midSat: -8, fogK: 1.4, skyK: -0.12, skyGrey: 0.15 },
-  storm: { sunK: -0.08, hemiK: -0.22, envK: -0.15, hue: 225, density: 8, exposure: -10, midSat: -10, fogK: 1.2, skyK: -0.18, skyGrey: 0.1 },
+  cover: { sunK: -0.78, hemiK: 0.18, envK: -0.25, hue: 212, density: 10, exposure: -8, midSat: -26, fogK: 0.25, skyK: -0.28, skyGrey: 0.75 },
+  rain: { sunK: -0.06, hemiK: -0.1, envK: -0.1, hue: 212, density: 4, exposure: -4, midSat: -8, fogK: 0.45, skyK: -0.12, skyGrey: 0.15 },
+  storm: { sunK: -0.08, hemiK: -0.22, envK: -0.15, hue: 225, density: 8, exposure: -10, midSat: -10, fogK: 0.3, skyK: -0.18, skyGrey: 0.1 },
 });
 
 /** Pure: two grade tints added as vectors on the hue wheel (so a warm hour under a grey sky leans grey, never flips). */

@@ -96,6 +96,24 @@ describe('mountEnvWeather', () => {
     expect(snap(r)).toBe(before);
   });
 
+  it('a photographed dome (the FELSky plugin): overcast thickens its clouds, fades its sun glow and greys the clouds; off hands them back', () => {
+    knobs.set('env.weatherVenice', 1);
+    const r = rig();
+    const plugin = { cover: 0.22, glow: 0.35, cloudLit: new Color3(1, 0.8, 0.6), cloudShade: new Color3(0.6, 0.5, 0.7) };
+    (r.skyMat as unknown as { pluginManager: unknown }).pluginManager = { getPlugin: (n: string) => (n === 'FELSky' ? plugin : null) };
+    const h = mountEnvWeather(r.scene, { world: 'venice', lights: r.lights, phone: false })!;
+    h.update(1 / 60);
+    expect(plugin.cover).toBeGreaterThan(0.6); expect(plugin.glow).toBeLessThan(0.05);
+    expect(Math.abs(plugin.cloudLit.r - plugin.cloudLit.b)).toBeLessThan(0.4 * 0.5);
+    h.update(1 / 60);
+    const held = plugin.cover;
+    h.update(1 / 60);
+    expect(plugin.cover).toBe(held);   // not compounded frame on frame
+    h.setOn(false);
+    expect([plugin.cover, plugin.glow, plugin.cloudLit.asArray(), plugin.cloudShade.asArray()]).toEqual([0.22, 0.35, [1, 0.8, 0.6], [0.6, 0.5, 0.7]]);
+    h.dispose();
+  });
+
   it('a phone: one rain sheet, wet ground without puddles; env.rainFx 1 and env.wetGround 1 leave the phone dry and clear', () => {
     knobs.set('env.weatherVenice', 3);
     const r = rig();
