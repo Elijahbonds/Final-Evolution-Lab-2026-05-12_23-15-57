@@ -11,6 +11,7 @@ import { HUD_FONT_CLASS, HUD_PLATE, HudText, hudColor, hudType } from './tv-hud'
 import { readCcPref, showMicCaption, writeCcPref } from '@/lib/babylon/ui/micSubtitles';
 import { touchTargets44 } from '@/lib/ui/touchTargets';   // improve-screens phase 6 (ui.touchTargets44)
 import { InSlot } from './hud-zones';   // look-screens A2 (ui.hudZonesUpright): on an upright phone the switches live in the "⋯" menu
+import { courtShowLive, pbpLevel, setPbpLevel, subscribeCourtShowLive } from '@/lib/audio/pbpLevel';   // lane/hoops-sound: the MUSIC and PLAY-BY-PLAY rows
 
 // hoops-p08 (2026-11-12): THE PLAYER'S SUBTITLE SWITCH (the CC chip beside MC), one store so the chip and the caption agree.
 const ccListeners = new Set<() => void>();
@@ -55,6 +56,7 @@ function MicSwitches({ className = 'right-3 top-[18%]', flow = false, cc = true,
   const [on, setOn] = useState(() => SoundKit.voiceOn);
   const [mix, setMix] = useState(false);
   const ccOn = useCaptionsOn();
+  const show = useSyncExternalStore(subscribeCourtShowLive, courtShowLive, courtShowLive);   // lane/hoops-sound
   const flip = () => {
     const next = !on;
     SoundKit.setVoice(next); setOn(next);
@@ -105,9 +107,23 @@ function MicSwitches({ className = 'right-3 top-[18%]', flow = false, cc = true,
         // a slider keeps focus after a drag, and the arrow keys would then move it instead of the player: hand focus back on release
         <div className="pointer-events-auto rounded-lg bg-black/75 px-3 py-2 shadow-lg" style={{ width: 240 }}
           onPointerDown={(e) => e.stopPropagation()} onPointerUp={() => { const a = document.activeElement; if (a instanceof HTMLElement) a.blur(); }}>
-          <VolumeMixer buses={['voice', 'sfx']} />
+          <VolumeMixer buses={show.music ? ['music', 'voice', 'sfx'] : ['voice', 'sfx']} />
+          {show.pbp && <PbpLevelRow />}
         </div>
       )}
     </div>
+  );
+}
+
+/** lane/hoops-sound: the play-by-play booth's own level, under the VOICE slider (lib/audio/pbpLevel.ts). Styled as VolumeMixer's rows. */
+function PbpLevelRow() {
+  const [v, setV] = useState(() => pbpLevel());
+  return (
+    <label title="the play-by-play booth, on top of VOICE" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 12, color: 'inherit' }}>
+      <span style={{ width: 48, letterSpacing: '0.06em', opacity: 0.85, fontWeight: 700, lineHeight: 1.1 }}>PLAY BY PLAY</span>
+      <input type="range" min={0} max={100} step={1} value={Math.round(v * 100)} aria-label="Play-by-play volume" data-qa="volume-pbp"
+        onChange={(e) => setV(setPbpLevel(Number(e.target.value) / 100))} style={{ flex: 1, minWidth: 80 }} />
+      <span style={{ width: 34, textAlign: 'right', opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>{Math.round(v * 100)}%</span>
+    </label>
   );
 }

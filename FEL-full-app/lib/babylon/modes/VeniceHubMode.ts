@@ -54,6 +54,11 @@ import { mountStoryDoorView, type StoryDoorView } from '@/lib/adventure/venice/s
 import { mountHubDepth } from '@/lib/adventure/venice/midground';
 import { mountArtVenice, type ArtVenice } from '@/lib/adventure/venice/artVenice';   // lane/env-venice: the Art · Venice knobs (0 = as before)
 import { envWeatherFrame, mountEnvWeather } from '@/lib/envWeather/mount';   // lane/env-weather: the Env · weather knobs (0 = as before)
+// lane/env-restore (world.lifeOn, 0 = today): the life level (lib/worldLife) — Venice is core, so alive unless world.coreByStory
+import {
+  kitBed, lifeCue, lifeWanted, mountLife, readDeviceStory, targetLife, unmountLife, VENICE_GLOWS, VENICE_GROUPS, VENICE_SHOOTAROUND_AT,
+} from '@/lib/worldLife/worlds';
+import type { WorldLife, WorldLifeSpec } from '@/lib/worldLife/mount';
 
 export const VENICE_MODE_ID = 'venice_hub';
 
@@ -70,6 +75,8 @@ export interface HubExtension {
   spawn(world: HubWorld): { pos: { x: number; y: number; z: number }; yaw: number; look: readonly [number, number] } | null;
   /** Mounted once the player is in: called every frame, and asked for its walk-up spot on the hub's walk-up clock. */
   mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }): HubExtensionMount;
+  /** lane/env-restore: the place's own life level (the city's districts, phase C7), given Venice's spec; absent = Venice's own. */
+  life?(venice: WorldLifeSpec): WorldLifeSpec;
 }
 export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -117,6 +124,8 @@ interface St {
   art: ArtVenice | null;
   /** lane/city-shell: the place grown round the hub (the city); null in Venice. */
   ext: HubExtensionMount | null;
+  /** lane/env-restore (world.lifeOn): the life level; null with the switch off and no `?world.life=` (nothing mounted). */
+  worldLife: WorldLife | null;
   disposed: boolean;
   /** The probe seam this hub published (window.__VENICE__), so only its own is ever removed. */
   seam: unknown;
@@ -137,6 +146,7 @@ function closeHub(scene: object): void {
     S.storyView?.dispose(); S.storyView = null;
     S.art?.dispose(); S.art = null;
     S.ext?.dispose(); S.ext = null;
+    unmountLife(null, S.worldLife); S.worldLife = null;   // lane/env-restore
     S.move.dispose(); S.view.dispose();
   }
   if (wasCurrent) {
@@ -168,6 +178,9 @@ function camYawOf(ctx: ModeContext, S: St): number {
   if (S.latchedYaw === null || steering) S.latchedYaw = live;
   return S.latchedYaw;
 }
+
+/** lane/env-restore: the save is read once per load (a hub changes no story progress while it runs). */
+function readOnce<T>(read: () => T): () => T { let v: T | undefined, done = false; return () => { if (!done) { v = read(); done = true; } return v as T; }; }
 
 /** lane/story: the raw `?spot=` (the story gate is not a layout spot, so hubReturn.spotFromSearch does not pass it). */
 function rawSpotParam(search: string): string | null {
@@ -229,13 +242,14 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       walkup: feel('venue.walkupV2', WALKUP_V2) >= 0.5 ? new Walkup(v1Spots()) : null, solids: solidsOn ? world.pieces : null,
       boat: doorOn ? new BoatWalkup() : null, boatView: doorOn ? mountCoastDoorView(scene, view.root) : null,
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
-      art, ext: null,
+      art, ext: null, worldLife: null,
     };
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone
     if (mine && feel('venue.veniceSound', VENICE_SOUND) >= 0.5) {
       SoundKit.startAmbient('ocean');
-      S.sound = new HubSoundscape((name, o) => SoundKit.play(name, o));
+      // lane/env-restore: the far games and the run's cheers thin with the life level (your own steps never do)
+      S.sound = new HubSoundscape((name, o) => { const c = lifeCue(S.worldLife, name, o); if (c) SoundKit.play(name, c); });
     }
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
@@ -285,6 +299,11 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const look = extSpawn ? new Vector3(extSpawn.look[0], 0, extSpawn.look[1]) : fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
     if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world });   // lane/city-shell: the city's view and walk-ups
+    // lane/env-restore: the life level, from the device's story progress (read-only); a place grown round the hub may give its own
+    if (lifeWanted()) {
+      const venice: WorldLifeSpec = { id: 'venice', level: targetLife('venice', readOnce(readDeviceStory)), groups: [...VENICE_GROUPS], glows: VENICE_GLOWS, bed: S.sound ? kitBed(SoundKit) : null };
+      S.worldLife = mountLife(scene, ctx.lights, ext?.life ? ext.life(venice) : venice);
+    }
   },
 
   onInput(ctx: ModeContext, e: FelInput) {
@@ -330,7 +349,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
           // the shootaround's ball on the floor, off the iron and through the net, heard from where the player stands
           const cue = S.sound ? (name: 'bounce' | 'swish' | 'rattle' | 'clang', x: number, z: number) => {
             const p = S.host.player.pos, k = distanceGain(Math.hypot(x - p.x, z - p.z), 6, 70);
-            if (k <= 0) return;
+            if (k <= 0 || (S.worldLife && S.worldLife.drawn < VENICE_SHOOTAROUND_AT)) return;   // lane/env-restore: no shootaround, no sound
             ctx.camDirector.forwardFlatToRef(TMP_FWD);
             SoundKit.play(name, { volume: 0.6 * k, pan: panFor(p.x, p.z, Math.atan2(TMP_FWD.x, TMP_FWD.z), x, z), tag: 'venice.court' });
           } : undefined;
@@ -363,6 +382,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
     S.ext?.frame(dt);   // lane/city-shell
+    S.worldLife?.update(dt);   // lane/env-restore: last, after everything that writes the light
 
     // the walk-up spot under the player (the page's card)
     S.spotSec += dt;

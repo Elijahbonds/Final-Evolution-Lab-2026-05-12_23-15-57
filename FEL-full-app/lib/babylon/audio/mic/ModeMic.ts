@@ -19,6 +19,12 @@ import type { MicGroup } from './moments';
 import { CrowdMicPicker } from '@/lib/pipelines/crowdMic';
 import { crowdMoment } from '../../visual/crowd/crowdLife';
 import { fetchCommunity } from '@/lib/pipelines/client';
+// lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ride THE MIC in the runs and 3-Point (court/CourtShow.ts)
+import { BOOTH_CAST, CourtShow } from '../court/CourtShow';
+import type { PbpPowerEvent, CupRound } from '../pbp/PlayByPlay';
+import { sideBySideOn, sideBySideRequested } from '@/lib/hoops/sideBySide';
+import { cupGameOf } from '@/lib/hoops/lastFormStore';
+import { roundName } from '@/lib/hoops/lastForm';
 
 export interface ModeMicOpts {
   /** The event groups this mode's MC needs ('shared' always rides along; 'names' for the dunk and game-dunk stingers). */
@@ -64,11 +70,16 @@ export class ModeMic {
   private audioAsked = false;   // FIRST-DUNK-BUDGET: a deferAudio mic's loadAudio() has run
   private readonly crowdMic = new CrowdMicPicker();
   private crowdPending: { pick: NonNullable<ReturnType<CrowdMicPicker['hear']>>; at: number } | null = null;
+  /** lane/hoops-sound: the court music and the booth (null outside the runs and 3-Point, or with both knobs off). */
+  private readonly show: CourtShow | null;
+  /** lane/hoops-sound: a waiting big call is being said now (the show heard it when it came in). */
+  private reSaying = false;
 
   constructor(private readonly ctx: ModeContext, private readonly o: ModeMicOpts) {
     this.court = o.court ?? ctx.location ?? 'venice';
     this.mc = mcFor(this.court);
     if (o.deferAudio) VoiceKit.holdAudio(true);
+    this.show = makeShow(this, o);
     void this.load();
     void fetchCommunity('mc-lines').then((l) => this.crowdMic.setLines(l)).catch(() => { /* no community lines */ });
   }
@@ -77,12 +88,16 @@ export class ModeMic {
   say(ev: MicEvent): void {
     if (this.disposed) return;
     crowdMoment(this.ctx?.scene, ev.moment, ev.tier);   // art plan phase 5 (lane/art-courts): the court's crowds answer the play (art.crowdReactions; off: nothing)
+    // lane/hoops-sound: the show hears every moment once (a big call that waited for the banks is not heard twice); a rendered booth
+    // take that answers this play stands in for the MC's own booth line
+    const boothTook = !this.reSaying && !!this.show?.hear(ev, now());
     if (!this.director) { if ((ev.priority ?? 1 + (ev.tier ?? 0)) >= 2) this.pending = { ev, at: now() }; return; }
     if (now() < this.holdUntil && !ev.who) {   // the booth is holding its breath (the dunk's flight): only the stands react
       if (ev.crowd) this.run(this.director.crowd(ev.crowd.moment, ev.crowd.n, now(), ev.tier));
       return;
     }
-    this.run(this.director.hear(ev, now()));
+    const cues = this.director.hear(ev, now());
+    this.run(boothTook ? cues.filter((c) => c.channel !== 'booth') : cues);
     this.communityLine(ev.moment);
   }
   /** PIPELINES: now and then, a fan's approved line for this moment, handed the mic once the booth is done talking. */
@@ -113,7 +128,7 @@ export class ModeMic {
     if (this.disposed) return;
     const t = now();
     if (this.director) {
-      if (this.pending && t - this.pending.at <= 1.5) { const p = this.pending; this.pending = null; this.say(p.ev); }
+      if (this.pending && t - this.pending.at <= 1.5) { const p = this.pending; this.pending = null; this.reSaying = true; try { this.say(p.ev); } finally { this.reSaying = false; } }
       else this.pending = null;
       if (t >= this.holdUntil) {
         this.run(this.director.tick(t));
@@ -123,7 +138,17 @@ export class ModeMic {
       }
     }
     if (this.captionUntil && t >= this.captionUntil) { this.captionUntil = 0; this.ctx.setHud({ mic: '', micWho: '' }); }
+    this.show?.tick(t, typeof this.ctx?.phase === 'function' && this.ctx.phase() === 'playing');   // lane/hoops-sound
   }
+  /** lane/hoops-sound: the run's score, every frame (one hook line in each run's micTick): the booth reads what a bucket meant from
+   *  it, and the court music how close the game is. `clockLeft`: the 3v3's game clock (null in a 1v1). */
+  score(us: number, them: number, target: number, clockLeft: number | null = null): void {
+    if (!this.disposed) this.show?.score(us, them, target, clockLeft, now());
+  }
+  /** lane/hoops-sound: THE HOOK for lane/hoops-powers: an evolution ready, on, countered, knocked back or spent, and the rule card. */
+  pbp(ev: PbpPowerEvent): void { if (!this.disposed) this.show?.power(ev, now()); }
+  /** lane/hoops-sound: the show (probes, tests). */
+  get courtShow(): CourtShow | null { return this.show; }
   /** The booth fills quiet stretches with this moment ('filler.banter', 'filler.crowd'); null while play is live. */
   setFiller(moments: string | string[] | null): void { this.filler = moments; this.director?.setFiller(moments, now()); }
   /** The stands talk among themselves. */
@@ -137,6 +162,7 @@ export class ModeMic {
     this.disposed = true;
     if (this.o.deferAudio) VoiceKit.holdAudio(false);   // the hold is this mic's, not the next mode's
     saveLineMemory();   // VOICEOVER: the next run picks up the rounds where this one left off
+    this.show?.dispose();   // lane/hoops-sound: the music fades out, the booth's lines are remembered
     VoiceKit.stopAll(0.12);
     this.clearCaption();
   }
@@ -161,6 +187,7 @@ export class ModeMic {
     const players = [...new Set(Object.values(this.o.players ?? {}))];
     for (const p of players) needs.push({ cast: p, group: 'chatter' });
     if (this.o.coach) needs.push({ cast: 'coach', group: 'coach' });
+    if (this.show) needs.push(...CourtShow.needs());   // lane/hoops-sound: the booth's bank (an empty index until rendered)
     return needs;
   }
   private crowdCast(): readonly string[] { return this.o.crowd !== false ? CROWD : []; }
@@ -169,8 +196,9 @@ export class ModeMic {
     // FIRST-DUNK-BUDGET: a deferAudio mic reads the words now (the director and the captions need them) and the audio on loadAudio()
     const idx = await (this.o.deferAudio && !this.audioAsked ? VoiceKit.loadIndex(needs) : VoiceKit.load(needs));
     if (this.disposed) return;
+    this.show?.setBank(idx.find((i) => i.cast === BOOTH_CAST) ?? null);   // lane/hoops-sound
     this.director = new MicDirector({
-      scripts: toScripts(idx),
+      scripts: toScripts(idx.filter((i) => i.cast !== BOOTH_CAST)),
       booth: { mc: this.mc, side: SIDEKICK },
       crowd: crowd.filter((c) => idx.some((i) => i.cast === c)),
       players: this.o.coach ? { ...this.o.players, coach: 'coach' } : this.o.players,
@@ -199,6 +227,16 @@ export class ModeMic {
     this.ctx.setHud({ mic: c.caption, micWho: c.speaker, micVoiced: voiced });
     this.captionUntil = now() + c.sec + 0.7;
   }
+  /** lane/hoops-sound: the booth's caption-only line (no audio: the words always show). */
+  boothCaption(text: string, who: string, sec: number): void {
+    if (this.disposed) return;
+    this.ctx.setHud({ mic: text, micWho: who, micVoiced: false });
+    this.captionUntil = now() + sec;
+  }
+  /** lane/hoops-sound: a rendered booth line started. */
+  boothVoiced(c: MicCue): void { this.showCaption(c, true); }
+  get boothBusyUntil(): number { return this.director?.boothBusyUntil ?? 0; }
+  get courtName(): string { return this.court; }
   private clearCaption(): void { this.captionUntil = 0; try { this.ctx.setHud({ mic: '', micWho: '' }); } catch { /* the harness is gone */ } }
 }
 
@@ -210,4 +248,30 @@ export function toScripts(idx: readonly BankIndex[]): CastScript[] {
     const c = castById(cast);
     return { cast, role: c?.role ?? 'crowd', name: c?.name ?? cast.toUpperCase(), lines };
   });
+}
+
+/** lane/hoops-sound: the show for this mic — the runs ('game': 1v1 / 3v3, told apart by their players: a 3v3 seats mates) and
+ *  3-Point ('three'); none for the dunk, the duel or the carnival. Side by Side and a Last Form Standing round are read from the page. */
+function makeShow(mic: ModeMic, o: ModeMicOpts): CourtShow | null {
+  const groups = o.groups as string[];
+  const mode = groups.includes('three') ? 'three' : groups.includes('game') ? (Object.keys(o.players ?? {}).some((k) => k.startsWith('mate')) ? 'threes' : 'ones') : null;
+  if (!mode) return null;
+  let sbs = false, cup: CupRound | null = null;
+  try {
+    const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
+    sbs = mode !== 'three' && sideBySideOn() && sideBySideRequested(search);
+    const game = search ? cupGameOf(search) : null;
+    if (game) {
+      const m = game.cup.matches[game.index];
+      const name = roundName(game.cup.size, m?.round ?? 0);
+      cup = name === 'FINAL FORM' ? 'final' : name === 'EVOLVED' ? 'evolved' : 'first';
+    }
+  } catch { /* no page: a plain run */ }
+  const show = new CourtShow({
+    court: mic.courtName,
+    boothBusyUntil: () => mic.boothBusyUntil,
+    caption: (text, who, sec) => mic.boothCaption(text, who, sec),
+    voiced: (cue) => mic.boothVoiced(cue),
+  }, { mode, sbs, cup });
+  return show.music || show.pbp ? show : null;
 }
