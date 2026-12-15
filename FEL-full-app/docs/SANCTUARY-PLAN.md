@@ -261,4 +261,10 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   92–96, inside the Adventure's phone budget (450, 300). The garden is not slower than the control on either measure.
 - 2026-12-01: the page rig (`scripts/probes/sanctuary/page-rig.mts`, the real page on a 390 × 844 touch phone) found the partner
   card running under the touch deck (the sticks, JUMP and DASH) on a phone; on a touch screen the card now stops above it and scrolls.
-
+- 2026-12-15 (lane/finish-p6, phase 6 of docs/PLAN-FINISH-10PHASE.md): **the care loop's feel, look and sound, and the garden's phone
+  row.** Every care press answers on the rig inside 3 frames (the creature turns to you, its clip starts with a pop, its sound plays
+  on the press frame): `lib/sanctuary/careAnswer.ts`, `careSound.ts`. §3.3 growth that shows, all of it: `growthLook.ts` (fullness the
+  belly, mood the head and step, affinity the wag, bond a glow, training XP the size between stages, gains the line's part). The
+  creature trim (`bodyTrimOn`: still parts merged by material, the eyes batched) and the signs, hearts and ball as shadow movers
+  took the fullest garden's worst phone frame from 354 to 232 draws sideways; its row is `sanctuary` in `mobileBudget.json`. The
+  climb-wall verb is built as a Train button behind `sanctuary.trainOn` 0 (the owner's call). Numbers: `docs/FEEL-PANEL.md` "finish-p6".

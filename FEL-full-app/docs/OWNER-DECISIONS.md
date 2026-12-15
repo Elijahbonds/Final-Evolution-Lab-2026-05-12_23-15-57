@@ -2011,3 +2011,26 @@ Waiting on the owner:
 - whether any hour or weather should become a world's default;
 - whether a phone row should make room for the rain sheet (Venice sideways needs +1 draw);
 - a listen to `env.ambientBeds`.
+
+## 2026-12-15 — lane/finish-p6: phase 6 of docs/PLAN-FINISH-10PHASE.md, the Sanctuary (care loop feel, look and sound; the garden's phone row)
+Carried out on `lane/finish-p6`; knobs and numbers in `docs/FEEL-PANEL.md` "finish-p6". No owner pick was needed; nothing in the
+"unchanged" list moved (`sanctuary.alignOn`, `alignLookOn`, `poleGardensOn`, the apex form OFF; Pole A / Pole B; placeholder names;
+APEX_LIVES 2, APEX_BOND 50, APEX_HOLD_DAYS 7; the garden pays no XP or currency; `sanctuary.exhibitionsOn` 0; no progression or
+reward change; kids' age rules; the Sanctuary never starts drained).
+
+Defaults taken by lane/finish-p6 (reversible, flagged):
+- **The garden has its own phone row** (`mobileBudget.json` `sanctuary`, guarded by `scripts/sanctuary-budget-tests.ts`): measured
+  232 draws sideways as shipped (354 before), budget 279 by the table's rule. The trim that made room (`sanctuary.bodyTrimOn` 1) is
+  the same vertices and materials; the save records nothing about the body, so nothing it records changed.
+- **Every care press answers at once** (`sanctuary.careAnswerOn` 1, `careTurnRate` 12 rad/s, `careSoundOn` 1, `careSoundLevel` 1):
+  measured inside 3 frames for pet, feed, play and train. The walk's turn rate (`life.ts` TURN_RATE 6) is unchanged; the faster
+  turn applies only while a creature answers you. `assumption:` the answer's numbers (head 25 rad/s and 1.1 rad, a 0.22 s 14 %
+  pop, a 1.6 s look after a press it cannot take) are first cuts for the owner's eye.
+- **Care sounds are synthesised stand-ins** (`lib/sanctuary/careSound.ts`, credited as our own work in `lib/credits/credits.ts`
+  `fel-sanctuary-care`) until the recorded set of `docs/ART-PROMPTS.md` §2d exists. They go through the SFX bus (its volume and
+  mute) and never touch the ambience bed.
+- **Growth shows** (`sanctuary.growthShowOn` 1): fullness, mood, affinity, bond, training XP and the line's gains each move one part
+  of the partner's body. Read from the save, never written. Residents and visitors keep the body as built.
+- **Train is built but OFF** (`sanctuary.trainOn` 0): the plan names training as a care verb and there was no Train action. The
+  drill trains the partner (the climb wall's `board` family, inside the same 7 XP a day; alignment unaffected), so turning it on is
+  the owner's call. Recommended: on, once felt.
