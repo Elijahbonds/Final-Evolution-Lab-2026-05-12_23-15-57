@@ -3692,6 +3692,32 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
     hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },
+  // ── lane/hoops-anim (owner queue 2026-12-08 item 3, "beat the 3v3 streetball benchmark": animation; owner card v32 p-layup2) ──
+  {
+    id: 'anim.layupGuideOn', label: 'Layups: the guide hand is keyed onto the ball from the gather to the release (1) / the clip keys as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/authored/basketball.ts LAYUP_GUIDE_ON',
+    hint: 'Read when the clips are built (a new game). Every layup-family finish (layup, floater, reverse, finger roll, close-in hook layup, up and under, scoop, spin, double clutch) puts the free hand on the side of the ball on every key up to the release, solved from where the ball hand puts the ball; after the release the clip keys stand. Owner card v32 p-layup2: the guide hand sat 26 to 64 cm off the ball.',
+  },
+  {
+    id: 'hoops.movingNet', label: 'The net: still (0) / a moving cloth net on desktop and TV (1) / on phones too (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/hoops/courtPhysical.ts MOVING_NET',
+    hint: 'The court net is a small cloth under the iron: the ball pushes it, a swish whips it and it swings back and settles. It moves the net mesh the court already draws (no new draw call); phones keep the make-only net unless set to 2.',
+  },
+  {
+    id: 'anim.finishGuideM', label: 'Layups: how far the guide hand reaches to the side of the ball while the ball is held (m, 0 = as before)', def: 0.95, min: 0, max: 1.2, step: 0.05, unit: 'm', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/animPolish.ts FINISH_REACH_M',
+    hint: 'While a body holds the ball and a layup-family finish plays, the free hand goes on the side of the ball (between the far side from the holding hand and its own shoulder) from up to this far, by the arm IK, moving at most 6 cm a frame. The captured layup gathers held it 52 to 86 cm off. 0 = the hand pass as before (it reaches only the 26 cm of the polish).',
+  },
+  {
+    id: 'anim.popGuard', label: 'Bone pops: drawn as they come (0) / one frame jumps eased out after every layer (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/hoopsAnimFix.ts POP_GUARD',
+    hint: 'The last pass on every hoops body as drawn. A bone that jumps in one frame (a clip seam, a blend, the foot lock or hand switching, the head look) carries on where it was going and catches the pose on a smooth spring instead; a bone moving fast at its own pace is let go after a few frames. Drawn only: the game reads the pose as before. 0 = the drawn pose as before (the default). Measured on the rig: about half the pops gone (1v1: 244 to 100 a minute for the hero, 98 to 33 for the defender), but the drawn arm can sit up to 45 degrees off the game pose for a moment. Ships off for the owner to judge by eye.',
+  },
+  {
+    id: 'anim.popGuardHz', label: 'Bone pops: how fast an eased jump catches up (per second)', def: 24, min: 6, max: 40, step: 1, unit: '/s', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
+    hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
+  },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
     id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
