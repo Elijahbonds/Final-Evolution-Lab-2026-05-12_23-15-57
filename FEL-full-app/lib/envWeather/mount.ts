@@ -23,7 +23,7 @@ import type { LightRigHandle } from '../babylon/scene/LightRig';
 import { NOT_SCENERY_RE, bakeWorldFor, isGroundShape } from '../babylon/scene/artBakePlan';
 import { wetSurface, type WetSurfaceHandle } from '../babylon/visual/WetSurface';
 import {
-  CLEAR, WET_LOOK, ENV_AMBIENT_BEDS, ENV_RAIN_FX, ENV_STORY_STORM, ENV_TIME_OF_DAY, ENV_WET_GROUND, IDENTITY, STORY_STORM, WEATHER_KNOB,
+  CLEAR, WET_LOOK, ENV_AMBIENT_BEDS, ENV_RAIN_FX, ENV_STORY_STORM, ENV_TIME_OF_DAY, ENV_WEATHER_SANCTUARY, ENV_WEATHER_VENICE, ENV_WEATHER_WORLD1, ENV_WET_GROUND, IDENTITY, STORY_STORM,
   bedMixAt, composeLook, isIdentity, lookFor, pickOf, rainAlpha, reaches, skyBedScale, skyFor, stepWet, stormWeight, timeOf, wetMaterial, wetTarget,
   type BedLayer, type Look, type Sky, type TimeOfDay, type WeatherPick, type WeatherWorld,
 } from './plan';
@@ -89,8 +89,9 @@ const NOT_WET_RE = /sea|ocean|water|pond|swash|surf|glass|net|rim|backboard|hoop
 
 /** Mount the weather for a world, or null when every knob that reaches it is 0 (nothing touched). */
 export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather | null {
-  const wk = WEATHER_KNOB[spec.world];
-  const pick = pickOf(feel(wk.id, wk.def));
+  // each knob read by its literal id (the catalogue test finds every read by its text)
+  const pick = pickOf(spec.world === 'venice' ? feel('env.weatherVenice', ENV_WEATHER_VENICE)
+    : spec.world === 'stonerise' ? feel('env.weatherWorld1', ENV_WEATHER_WORLD1) : feel('env.weatherSanctuary', ENV_WEATHER_SANCTUARY));
   const time = timeOf(feel('env.timeOfDay', ENV_TIME_OF_DAY));
   const beds = feel('env.ambientBeds', ENV_AMBIENT_BEDS) >= 0.5;
   const storyStormOn = spec.world === 'stonerise' && !!spec.storyStorm && feel('env.storyStorm', ENV_STORY_STORM) >= 0.5;
