@@ -369,9 +369,24 @@ function requestBase(t: Target): void {
     }
     entry.waiters.clear();
   };
+  // lane/phone-skin2048: a compressed (KTX2) skin map cannot be read back; it names its JPEG twin (phoneSkinMap.ts), which is read
+  // instead, as the paint read it before the knob (a short-lived copy, disposed once read)
+  const twinUrl = (tex.metadata as { felReadableTwin?: string } | null | undefined)?.felReadableTwin;
   const read = () => {
     if (entry.state === 'ready') return;
     if (baseReader) { finish(baseReader(tex, size)); return; }
+    if (twinUrl && tex.getScene()) {
+      const twin = new Texture(twinUrl, tex.getScene()!, false, (tex as Texture).invertY, Texture.TRILINEAR_SAMPLINGMODE);
+      const done = (data: Uint8Array | null) => { finish(data); twin.dispose(); };
+      Texture.WhenAllReady([twin], () => {
+        try {
+          const sz = twin.getSize(); const p = twin.readPixels(0, 0);
+          if (!p) { done(null); return; }
+          void Promise.resolve(p).then((buf) => done(buf && buf.byteLength >= sz.width * sz.height * 4 ? resample(new Uint8Array(buf.buffer, buf.byteOffset, sz.width * sz.height * 4), sz.width, sz.height, size) : null), () => done(null));
+        } catch { done(null); }
+      });
+      return;
+    }
     try {
       const sz = tex.getSize();
       const p = tex.readPixels(0, 0);

@@ -3937,6 +3937,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'world.lifeEaseSec', label: 'Worlds: seconds a change in a world life takes to show', def: 3, min: 0, max: 10, step: 0.5, unit: 's', group: 'World · life',
     source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
     hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
+  },  // ── lane/phone-skin2048 (2026-12-15; the finding of lane/phone-ktx2, owner card v32): the phone face from the skin library's 2048 map ──
+  {
+    id: 'art.phoneSkin2048', label: 'Phones: the player skin and face wear the 2048 skin map as a compressed KTX2 (1) / the 1024 JPEG, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/core/phoneSkinMap.ts PHONE_SKIN_2048',
+    hint: 'Phones only. On a phone the face is drawn from the skin library map, today its 1024 JPEG. On: the 2048 map as a UASTC KTX2 (public/models/skins/<skin>-2048.ktx2, about 2.3 MB each), which stays compressed on the GPU, so twice the detail costs what the JPEG did (5.3 MB). The body wears the JPEG first and switches once the KTX2 is on the GPU; it keeps the JPEG if the file will not load or decode, or the GPU has no compressed format. Desktop and TV unchanged. Applies on the next load. Numbers in FEEL-PANEL phone-skin2048.',
   },
 ];
 
