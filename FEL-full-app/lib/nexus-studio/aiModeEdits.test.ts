@@ -149,3 +149,27 @@ describe('the ten fixed descriptions, OFFLINE (hand-written drafts, no model)', 
     expect(rows.filter((r) => r.problems.length).map((r) => r.n)).toEqual([2, 9]);
   });
 });
+
+describe('the wire: the panel sanitises the route\'s answer again, and that changes nothing', () => {
+  // the route answers with the SANITISED edits (targets and rules nested: { op: 'target', target }, { op: 'rule', rule }); the
+  // panel does not trust the wire and sanitises it again. Found by the rig (finish-p10): the second pass read only the model's
+  // flat shape, so every target fell back to the default spot and every rule was dropped.
+  it('sanitising twice gives the same edits, for all ten offline drafts', () => {
+    OFFLINE_DRAFTS.forEach((draft, i) => {
+      const once = sanitizeAiModeEdits(draft);
+      const wire = JSON.parse(JSON.stringify({ edits: once.edits, dropped: once.dropped }));
+      const twice = sanitizeAiModeEdits(wire);
+      expect(twice.edits, `draft ${i + 1}`).toEqual(once.edits);
+      expect(twice.dropped, `draft ${i + 1}`).toBe(0);
+    });
+  });
+  it('draft 1 through the wire keeps its row: five targets across the board, not five on one spot', () => {
+    const wire = JSON.parse(JSON.stringify(sanitizeAiModeEdits(OFFLINE_DRAFTS[0])));
+    const xs = sanitizeAiModeEdits(wire).edits.flatMap((e) => (e.op === 'target' ? [e.target.at[0]] : []));
+    expect(xs).toEqual([-3, -1.5, 0, 1.5, 3]);
+  });
+  it('a rule survives the wire (draft 7 has one)', () => {
+    const wire = JSON.parse(JSON.stringify(sanitizeAiModeEdits(OFFLINE_DRAFTS[6])));
+    expect(sanitizeAiModeEdits(wire).edits.filter((e) => e.op === 'rule')).toHaveLength(1);
+  });
+});

@@ -88,12 +88,15 @@ export function sanitizeAiModeEdits(answer: unknown): SanitisedModeEdits {
       continue;
     }
     if (op === 'rule') {
-      const g = rules < AI_MODE_LIMITS.rules ? sanitizeRuleGraph({ ...e, nodes: Array.isArray(own(e, 'nodes')) ? (own(e, 'nodes') as unknown[]).slice(0, RULE_LIMITS.nodes) : [] }, 'CELL rule') : null;
+      // the model writes a rule flat ({ op, name, nodes, edges }); the route's sanitised answer nests it ({ op, rule }) — the
+      // panel sanitises that wire again, so both shapes are read (sanitising twice gives the same edits)
+      const r = isObj(own(e, 'rule')) ? (own(e, 'rule') as Json) : e;
+      const g = rules < AI_MODE_LIMITS.rules ? sanitizeRuleGraph({ ...r, nodes: Array.isArray(own(r, 'nodes')) ? (own(r, 'nodes') as unknown[]).slice(0, RULE_LIMITS.nodes) : [] }, 'CELL rule') : null;
       if (g) { edits.push({ op: 'rule', rule: g }); rules++; } else dropped++;
       continue;
     }
     if (op === 'target') {
-      const t = targets < AI_MODE_LIMITS.targets ? targetOf(e) : null;
+      const t = targets < AI_MODE_LIMITS.targets ? targetOf(isObj(own(e, 'target')) ? (own(e, 'target') as Json) : e) : null;   // flat (the model) or nested (the route's answer)
       if (t) { edits.push({ op: 'target', target: t }); targets++; } else dropped++;
       continue;
     }

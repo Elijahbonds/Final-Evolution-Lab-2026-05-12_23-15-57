@@ -137,11 +137,15 @@ checks.firstBodyIsANewMode = widths.every((w) => (modeBodies.filter((q) => q.wid
 checks.secondBodyCarriesTheFirstDraft = widths.every((w) => { const b = modeBodies.filter((q) => q.width === w)[1]?.body as { mode?: { name?: string } }; return b?.mode?.name === 'Five in a Row'; });
 checks.noAccountInAnyBody = allRequests.every((q) => !ACCOUNT.some((a) => JSON.stringify(q.body ?? '').includes(a)));
 checks.noSessionArenaWalletOrScoreRequest = allRequests.every((q) => !NEVER.some((re) => re.test(q.url)));
-checks.onlyTheseApis = allRequests.every((q) => q.url === '/api/cell/mode' || q.url === '/api/ai/status' || /^\/api\/(?:profile|v1\/closet|studio\/)/.test(q.url) || !q.url.startsWith('/api/'));
+// the mode draft, the AI switch, and the Studio's own reads it makes with or without modes (its project shelf: GET only)
+checks.onlyTheseApis = allRequests.every((q) => q.url === '/api/cell/mode' || q.url === '/api/ai/status' || (q.method === 'GET' && /^\/api\/(?:profile|v1\/closet|studio\/projects|cell\/projects)\b/.test(q.url)) || !q.url.startsWith('/api/'));
 for (const w of widths) {
   const r = results[w] as Record<string, unknown>;
   checks[`${w}: each draft is one undo step`] = typeof r.undo1 === 'string' && (r.undo1 as string).startsWith('Undo AI mode:') && typeof r.undo2 === 'string' && (r.undo2 as string).startsWith('Undo AI mode:') && r.afterUndo1 === r.summary1 && r.afterUndo2Card === 0;
   checks[`${w}: the bot test plays to the end and says practice only`] = /^(Won|Lost) with \d+ points/.test(String(r.testResult)) && /Practice only: no XP, no rewards, nothing posted\./.test(String(r.testResult));
+  // the wire keeps what CELL drew: the row across the board (not five on one spot), and the second draft's rule
+  checks[`${w}: the review keeps the row`] = JSON.stringify(r.review1).includes('(-3, 1.2)') && JSON.stringify(r.review1).includes('(3, 1.2)');
+  checks[`${w}: the second draft's rule survives the wire`] = / 1 rule$/.test(String(r.summary2));
   checks[`${w}: no page error`] = (r.errors as string[]).length === 0;
   checks[`${w}: no sideways scroll`] = (r.scrollWidth as number) <= WIDTHS[w].width;
 }
