@@ -4815,3 +4815,43 @@ held, no clip (by design). The worst frame over each answer: 148–156 draws upr
 Frame time: the before and after pages interleaved in one hold (upright, the same garden, before / after / before / after): work
 p50 42.5 / 39.4 / 35.5 / 31.0 ms (CPU ×4, a shared box), so the lane's page is no slower; separate holds read 27–44 ms on either page
 as the box's load moved, and are not compared.
+
+## finish-p9, 2026-12-15 (finish plan phase 9: play and edit live in the Studio, and editing by touch; group "Studio · play")
+
+Two switches, both 0, which is today's Studio:
+
+| Knob | Source | 0 (shipped) | 1 |
+|---|---|---|---|
+| `studio.playHere` | `lib/nexus-studio/playHere.ts` `STUDIO_PLAY_HERE` | no Play here button | the venue toolbar gets "Play here": the target's real mode runs over the 3D view from the open venue, and edits reach it live (`docs/NEXUS-STUDIO.md` §16) |
+| `studio.touchGizmo` | `lib/nexus-studio/playHere.ts` `STUDIO_TOUCH_GIZMO` | today's gizmo | on a touch screen: the gizmo at twice the size, with thumb pads |
+
+**How to turn them on.** The feel panel opens only on `/play/<mode>?playtest=1`, so on `/studio` these knobs always read 0.
+**`/studio?live=1`** turns both on for that page load.
+
+**New numbers.** These apply only with the touch knob on. All are in the gizmo's own units, so they keep their size on screen.
+Each was measured on the rig at 390 × 844 touch (`scripts/probes/finish-p9/play-edit.mts --parts=gizmo`).
+
+| Number | Value | Notes |
+|---|---|---|
+| `TOUCH_GIZMO_SCALE` | 2 | today 1 |
+| `TOUCH_GIZMO_THICKNESS` | 4 | today 2 |
+| `TOUCH_PAD_R` | 0.056 | first tried at 0.05: the ground pad measured 42 px |
+| `TOUCH_TIP_AT` | 0.17 | first tried at 0.14 |
+| `TOUCH_RING_WIDEN` | 2 | |
+| `TOUCH_UNIFORM_PAD` | 0.06 | |
+
+**Measured: the largest square a thumb grabs.**
+
+| Handle | Today | Knob on |
+|---|---|---|
+| Move | 3–6 px | ground 51 px, up 66 px |
+| Rotate | 9 px | 57 px |
+| Scale | 6 px | 57 px |
+
+**Tried and rejected.**
+- Scale and thickness alone gave 9–18 px: Babylon's manager thickness widens a collider by a third at most.
+- Widening the colliders themselves buried the handles in one another at the centre: 21–51 px, with the ground pad at 27 px.
+- Pads past the x and z arrow tips measured 30–54 px: the z arrow points at the camera and runs off the phone's short 3D view.
+
+So on touch the x and z arrows step aside. The ground pad moves along both, and the phone bar's nudge buttons step along one.
+No tuned feel number, no mode, and no budget changed.

@@ -804,6 +804,18 @@ describe('the feel knob catalogue', () => {
     expect(fix).toMatch(/export const POP_GUARD = 0;/); expect(fix).toMatch(/export const GUARD_HZ = 24;/);
   });
 
+  it('lane/finish-p9: Play here and the touch gizmo are registered with their constants and ship OFF (0 = today\'s Studio)', async () => {
+    const P9 = await import('@/lib/nexus-studio/playHere');
+    const k = (id: string) => FEEL_KNOB_BY_ID.get(id)!;
+    expect(k('studio.playHere').def).toBe(P9.STUDIO_PLAY_HERE);
+    expect(k('studio.touchGizmo').def).toBe(P9.STUDIO_TOUCH_GIZMO);
+    expect([P9.STUDIO_PLAY_HERE, P9.STUDIO_TOUCH_GIZMO]).toEqual([0, 0]);
+    for (const id of ['studio.playHere', 'studio.touchGizmo']) {
+      expect([k(id).min, k(id).max, k(id).step, k(id).group], id).toEqual([0, 1, 1, 'Studio · play']);
+      expect(k(id).label, id).not.toMatch(/'/);
+    }
+  });
+
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);
     for (const k of FEEL_KNOBS) {
