@@ -27,6 +27,7 @@ import {
   bedMixAt, composeLook, isIdentity, lookFor, pickOf, rainAlpha, reaches, skyBedScale, skyFor, stepWet, stormWeight, timeOf, wetMaterial, wetTarget,
   type BedLayer, type Look, type Sky, type TimeOfDay, type WeatherPick, type WeatherWorld,
 } from './plan';
+import { bedGain, drainLook } from '../worldLife/level';   // env-restore's bed drain (read only): the places' layers follow the world's bed
 import { mountRain, type RainSheet } from './rain';
 import { measureBeds, mountBeds, type Beds } from './beds';
 
@@ -173,6 +174,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
 
   const rain: RainSheet | null = mayRain && rainOn ? mountRain(scene, spec.phone) : null;
   const sound: Beds | null = beds || mayRain ? mountBeds() : null;
+  const drainSound = sound ? drainLook().sound : 1;   // world.drainSound, read once a load (as env-restore reads it)
 
   let on = true, disposed = false, frozen = false, scanSec = 0, wallT = Date.now() / 1000;
   let forcedPick: WeatherPick | null = null, forcedTime: TimeOfDay | null = null, forcedWet: number | null = null;
@@ -247,14 +249,17 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
       const ra = rainAlpha(sky);
       if (rain && cp) rain.update(dt, cp, ra, sky.storm);
       if (sound) {
-        const life = (scene.metadata as { felWorldLife?: { soundGain?(): number } } | null)?.felWorldLife?.soundGain?.() ?? 1;
+        // env-restore's life (when it is mounted): the living layers at its people share, the place's own at its bed's gain
+        const wl = (scene.metadata as { felWorldLife?: { drawn?: number; soundGain?(): number } } | null)?.felWorldLife;
+        const life = wl?.soundGain?.() ?? 1;
+        const place = wl && typeof wl.drawn === 'number' ? Math.min(1, bedGain(wl.drawn, drainSound)) : 1;
         let mix: Record<BedLayer, number> | null = null;
         if (beds && cp) {
           mix = bedMixAt(spec.world, cp.x, cp.z);
           const k = skyBedScale(sky);
           for (const l of Object.keys(mix) as BedLayer[]) mix[l] *= k[l] * w;
         }
-        sound.update(dt, { mix, sky, life, weatherSound: lookOn });
+        sound.update(dt, { mix, sky, life, place, weatherSound: lookOn });
       }
       last = {
         world: spec.world, on, pick: p, time: t, sky, wet, weight: w, storm: stormW, look, rain: !!rain, rainAlpha: rain ? ra : 0,

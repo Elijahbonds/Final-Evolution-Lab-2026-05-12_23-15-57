@@ -13,13 +13,15 @@
  * preset) and only while the world's own bed is actually sounding (SoundKit.sampleState().bed !== 'none': the music/ambience switch
  * on, a bed chosen) and the sound is not muted (SoundKit.muted). Off, it fades out within a second. It never starts, stops or scales
  * the world's own bed: env-restore's `world.drainSound` scales that one, and the places' living layers here (birds, gulls, the crowd)
- * follow the same life level through its soundGain() (passed in as `life`), so a drained world is quieter in both.
+ * follow the same life level through its soundGain() (passed in as `life`), and the place's own layers (wind, waves, the brook) take
+ * the same gain env-restore gives the bed (bedGain(drawn, world.drainSound), passed in as `place`), so a drained world is quieter in
+ * both. Rain and thunder are the weather's, never scaled by the life.
  */
 import { SoundKit } from '../babylon/audio/SoundKit';
 import { playNature } from '../babylon/audio/natureSfx';
 import { BED_CUES, BED_GAIN, cueWait, type BedLayer, type Sky } from './plan';
 
-type Loop = 'wind' | 'crowd' | 'brook' | 'rain';
+export type Loop = 'wind' | 'crowd' | 'brook' | 'rain';
 interface Voice { out: GainNode; stop(): void }
 
 const NOISE_SEC = 4;
@@ -104,11 +106,30 @@ export interface BedsInput {
   sky: Sky;
   /** × for the living layers (birds, gulls, the crowd): env-restore's soundGain() where a world's life is mounted, else 1. */
   life: number;
+  /**
+   * × for the place's own layers (wind, waves, the brook): the gain env-restore gives the world's bed at its drawn level
+   * (lib/worldLife/level.ts bedGain(drawn, world.drainSound)), so a drained world's places hush with its bed; 1 where no life is
+   * mounted. Rain and thunder are weather, not life: never scaled by it. Absent = 1.
+   */
+  place?: number;
   /** Rain and thunder may sound (a world with weather). */
   weatherSound: boolean;
 }
 
 export interface Beds { update(dt: number, i: BedsInput): void; levels(): Record<string, number>; dispose(): void }
+
+/** Pure: the loops' gains for an input, with the player's settings allowing sound (`allowed`) or not (every loop 0). */
+export function bedLoopLevels(i: BedsInput, allowed: boolean): Record<Loop, number> {
+  const life = Math.max(0, Math.min(1, i.life));
+  const place = Math.max(0, Math.min(1, i.place ?? 1));
+  const m = i.mix;
+  return {
+    wind: allowed && m ? BED_GAIN.wind * m.wind * place : 0,
+    crowd: allowed && m ? BED_GAIN.crowd * m.crowd * life : 0,
+    brook: allowed && m ? BED_GAIN.brook * m.brook * place : 0,
+    rain: allowed && i.weatherSound ? (i.sky.rain > 0.02 ? (BED_GAIN.rain + (BED_GAIN.stormRain - BED_GAIN.rain) * i.sky.storm) * Math.min(1, 0.3 + 0.7 * i.sky.rain) : 0) : 0,
+  };
+}
 
 /** The beds: built lazily once the game's audio context exists, faded by gain, torn down on dispose. */
 export function mountBeds(rand: () => number = Math.random): Beds {
@@ -116,7 +137,6 @@ export function mountBeds(rand: () => number = Math.random): Beds {
   const level: Record<string, number> = { wind: 0, crowd: 0, brook: 0, rain: 0 };
   const wait: Record<'waves' | 'birds' | 'gulls' | 'thunder', number> = { waves: 1.5, birds: 1, gulls: 3, thunder: 6 };
   let disposed = false;
-  const gainOf: Record<Loop, number> = { wind: BED_GAIN.wind, crowd: BED_GAIN.crowd, brook: BED_GAIN.brook, rain: BED_GAIN.rain };
   return {
     update(dt, i) {
       if (disposed) return;
@@ -124,13 +144,9 @@ export function mountBeds(rand: () => number = Math.random): Beds {
       // the player's settings: muted, or the world's own bed silent (the ambience off), and every layer fades out
       const allowed = !!g0 && !SoundKit.muted && SoundKit.sampleState().bed !== 'none';
       const life = Math.max(0, Math.min(1, i.life));
+      const place = Math.max(0, Math.min(1, i.place ?? 1));
       const m = i.mix;
-      const want: Record<Loop, number> = {
-        wind: allowed && m ? gainOf.wind * m.wind : 0,
-        crowd: allowed && m ? gainOf.crowd * m.crowd * life : 0,
-        brook: allowed && m ? gainOf.brook * m.brook : 0,
-        rain: allowed && i.weatherSound ? (i.sky.rain > 0.02 ? (gainOf.rain + (BED_GAIN.stormRain - gainOf.rain) * i.sky.storm) * Math.min(1, 0.3 + 0.7 * i.sky.rain) : 0) : 0,
-      };
+      const want = bedLoopLevels(i, allowed);
       if (!g0) return;
       const { ctx, sfx } = g0;
       for (const k of ['wind', 'crowd', 'brook', 'rain'] as Loop[]) {
@@ -149,7 +165,7 @@ export function mountBeds(rand: () => number = Math.random): Beds {
         if (Number.isFinite(w)) play();
       };
       if (m) {
-        cue('waves', m.waves, () => playNature('wave', { volume: BED_CUES.waves.volume * Math.min(1, m.waves), pitch: 0.85 + 0.3 * rand(), pan: rand() * 0.8 - 0.4 }));
+        cue('waves', m.waves, () => playNature('wave', { volume: BED_CUES.waves.volume * Math.min(1, m.waves) * place, pitch: 0.85 + 0.3 * rand(), pan: rand() * 0.8 - 0.4 }));
         cue('birds', m.birds * life, () => playNature('chirp', { volume: BED_CUES.birds.volume * Math.min(1, m.birds), pitch: 0.8 + 0.5 * rand(), pan: rand() * 1.6 - 0.8 }));
         cue('gulls', m.gulls * life, () => playNature('gull', { volume: BED_CUES.gulls.volume * Math.min(1, m.gulls), pitch: 0.9 + 0.25 * rand(), pan: rand() * 1.6 - 0.8 }));
       }
