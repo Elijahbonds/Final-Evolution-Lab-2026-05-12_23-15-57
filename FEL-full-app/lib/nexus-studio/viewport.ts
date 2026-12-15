@@ -27,7 +27,7 @@ import { replayShot } from '../babylon/scene/broadcastShots';
 import { countSkinnedBodies } from '../babylon/core/skinnedBodies';
 import type { StudioObject, StudioTransform, StudioVenue, V3 } from './doc';
 import type { QualityTier } from '../babylon/scene/QualityTier';
-import { gizmoSize } from './playHere';
+import { gizmoSize, type GizmoSize } from './playHere';
 
 export type Tool = 'select' | 'move' | 'rotate' | 'scale';
 export type CameraMode = 'orbit' | 'pan' | 'fly';
@@ -179,7 +179,7 @@ export class StudioViewport {
     this.attachGizmo();
   }
   /** The gizmo's size now (the rig and the tests read it). */
-  get gizmoSize(): { scaleRatio: number; thickness: number; planar: boolean } { return gizmoSize({ touchGizmo: this.touchGizmo, touch: this.touchScreen }); }
+  get gizmoSize(): GizmoSize { return gizmoSize({ touchGizmo: this.touchGizmo, touch: this.touchScreen }); }
 
   private makeGizmos(scene: Scene): GizmoManager {
     const gm = new GizmoManager(scene, this.gizmoSize.thickness);
@@ -423,6 +423,7 @@ export class StudioViewport {
     for (const giz of [g.positionGizmo, g.rotationGizmo, g.scaleGizmo]) if (giz && giz.scaleRatio !== size.scaleRatio) giz.scaleRatio = size.scaleRatio;
     if (g.positionGizmo && g.positionGizmo.planarGizmoEnabled !== size.planar) g.positionGizmo.planarGizmoEnabled = size.planar;
     if (g.positionGizmo && size.planar) { g.positionGizmo.xPlaneGizmo.isEnabled = false; g.positionGizmo.zPlaneGizmo.isEnabled = false; }   // the ground plane (y) only
+    if (size.planar) this.thumbPads(size);
     this.applySnap();
     for (const giz of [g.positionGizmo, g.rotationGizmo, g.scaleGizmo]) {
       if (!giz || (giz as unknown as { __studioWired?: boolean }).__studioWired) continue;
@@ -430,6 +431,46 @@ export class StudioViewport {
       giz.onDragStartObservable.add(() => { this.dragging = true; this.detachCameraInput(); this.beginDrag(); });
       giz.onDragObservable.add(() => this.followDrag());
       giz.onDragEndObservable.add(() => { this.dragging = false; this.attachCameraInput(); if (this.groupDrag) this.commitGroupDrag(); else this.commitDrag(); });
+    }
+  }
+
+  /**
+   * finish-p9 (touch knob only): invisible thumb pads, each under the handle it grabs for (a gizmo's drag behaviour takes any mesh
+   * under its root), apart from one another (playHere.ts TOUCH_PAD_R / TOUCH_TIP_AT): a ball at the centre on the ground handle,
+   * one past each move arrow's tip, a ball on the uniform-scale handle, a thicker ring under the rotate ring. Made once per gizmo;
+   * they go with the gizmo manager.
+   */
+  private thumbPads(size: GizmoSize): void {
+    const g = this.gizmos?.gizmos; if (!g) return;
+    type Tagged = { __studioPads?: boolean };
+    const tagged = (x: object) => { const t = x as Tagged; if (t.__studioPads) return true; t.__studioPads = true; return false; };
+    const ball = (name: string, r: number, parent: Mesh, at: Vector3 | null, us: Scene) => {
+      const m = MeshBuilder.CreateSphere(name, { diameter: r * 2, segments: 8 }, us);
+      m.visibility = 0;
+      m.parent = parent;
+      if (at) m.position.copyFrom(at);
+      return m;
+    };
+    const pg = g.positionGizmo;
+    if (pg && !tagged(pg)) {
+      const us = pg.gizmoLayer.utilityLayerScene;
+      ball('studio_thumbGround', size.padR, pg.yPlaneGizmo._rootMesh, null, us);   // the centre: drag along the ground
+      ball('studio_thumbX', size.padR, pg.xGizmo._rootMesh, new Vector3(size.tipAt, 0, 0), us);
+      ball('studio_thumbY', size.padR, pg.yGizmo._rootMesh, new Vector3(0, size.tipAt, 0), us);
+      ball('studio_thumbZ', size.padR, pg.zGizmo._rootMesh, new Vector3(0, 0, size.tipAt), us);
+    }
+    const sg = g.scaleGizmo;
+    if (sg && !tagged(sg)) ball('studio_thumbUniform', size.uniformPad, sg.uniformScaleGizmo._rootMesh, null, sg.gizmoLayer.utilityLayerScene);
+    const rg = g.rotationGizmo;
+    if (rg && !tagged(rg)) {
+      for (const giz of [rg.xGizmo, rg.yGizmo, rg.zGizmo]) {
+        const col = giz._rootMesh.getChildMeshes().find((m) => m.name === 'ignore');   // Babylon's invisible ring collider
+        if (!col || !col.parent) continue;
+        const ring = MeshBuilder.CreateTorus('studio_thumbRing', { diameter: 0.6, thickness: 0.03 * size.thickness * size.ringWiden, tessellation: 48 }, giz.gizmoLayer.utilityLayerScene);
+        ring.visibility = 0;
+        ring.parent = col.parent;
+        ring.position.copyFrom(col.position); ring.rotation.copyFrom(col.rotation); ring.scaling.copyFrom(col.scaling);
+      }
     }
   }
 

@@ -24,6 +24,17 @@ export const STUDIO_TOUCH_GIZMO = 0;
  */
 export const TOUCH_GIZMO_SCALE = 2;
 export const TOUCH_GIZMO_THICKNESS = 4;
+/**
+ * Thumb pads (measured on the rig: at scale 2 and thickness 4 Babylon's own grab colliders leave a thumb 9–18 px squares, since
+ * the manager's thickness widens a collider by a third at most; widening the colliders themselves made them bury each other at
+ * the centre). So each handle gets its own invisible pad, apart from the others, in the gizmo's own units (it keeps its size
+ * on screen): a ball of radius `TOUCH_PAD_R` at the centre that drags along the ground, one past each move arrow's tip
+ * (`TOUCH_TIP_AT` out) for that axis, a ball on the uniform-scale handle, and a rotate ring `TOUCH_RING_WIDEN` times as thick.
+ */
+export const TOUCH_PAD_R = 0.05;
+export const TOUCH_TIP_AT = 0.14;
+export const TOUCH_RING_WIDEN = 2;
+export const TOUCH_UNIFORM_PAD = 0.06;
 /** A thumb's target (WCAG 2.5.5 and the phone bar's own 44 px buttons): the rig holds every touch handle at least this wide. */
 export const THUMB_PX = 44;
 
@@ -40,8 +51,11 @@ export function phase9Flags(search: string | null | undefined): Phase9Flags {
 }
 
 /** The gizmo's two numbers for this screen: touch-sized only with the knob on AND a touch screen (or the phone layout). */
-export function gizmoSize(o: { touchGizmo: boolean; touch: boolean }): { scaleRatio: number; thickness: number; planar: boolean } {
-  return o.touchGizmo && o.touch ? { scaleRatio: TOUCH_GIZMO_SCALE, thickness: TOUCH_GIZMO_THICKNESS, planar: true } : { scaleRatio: 1, thickness: 2, planar: false };
+export interface GizmoSize { scaleRatio: number; thickness: number; planar: boolean; padR: number; tipAt: number; ringWiden: number; uniformPad: number }
+export function gizmoSize(o: { touchGizmo: boolean; touch: boolean }): GizmoSize {
+  return o.touchGizmo && o.touch
+    ? { scaleRatio: TOUCH_GIZMO_SCALE, thickness: TOUCH_GIZMO_THICKNESS, planar: true, padR: TOUCH_PAD_R, tipAt: TOUCH_TIP_AT, ringWiden: TOUCH_RING_WIDEN, uniformPad: TOUCH_UNIFORM_PAD }
+    : { scaleRatio: 1, thickness: 2, planar: false, padR: 0, tipAt: 0, ringWiden: 1, uniformPad: 0 };
 }
 
 // ── edit while playing ────────────────────────────────────────────────────────────────────────────────────────────────

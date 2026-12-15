@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   forbiddenInStudioPlay, gizmoSize, isStudioPath, livePlan, phase9Flags, RESTART_COPY, STUDIO_PLAY_HERE, STUDIO_TOUCH_GIZMO,
-  TOUCH_GIZMO_SCALE, TOUCH_GIZMO_THICKNESS,
+  TOUCH_GIZMO_SCALE, TOUCH_GIZMO_THICKNESS, TOUCH_PAD_R, TOUCH_RING_WIDEN, TOUCH_TIP_AT, TOUCH_UNIFORM_PAD,
 } from './playHere';
 import { exportVenue, type StudioVenueExport } from './exportVenue';
 import { everyKindVenue, placed } from '@/tests/helpers/nexusStudio';
@@ -24,9 +24,14 @@ describe('the flags: both off by default (today\'s Studio); ?live=1 turns both o
     expect(phase9Flags('?live=1')).toEqual({ playHere: true, touchGizmo: true });
   });
   it('the gizmo is touch-sized only with the knob on AND a touch screen', () => {
-    expect(gizmoSize({ touchGizmo: false, touch: true })).toEqual({ scaleRatio: 1, thickness: 2, planar: false });
-    expect(gizmoSize({ touchGizmo: true, touch: false })).toEqual({ scaleRatio: 1, thickness: 2, planar: false });
-    expect(gizmoSize({ touchGizmo: true, touch: true })).toEqual({ scaleRatio: TOUCH_GIZMO_SCALE, thickness: TOUCH_GIZMO_THICKNESS, planar: true });
+    const today = { scaleRatio: 1, thickness: 2, planar: false, padR: 0, tipAt: 0, ringWiden: 1, uniformPad: 0 };
+    expect(gizmoSize({ touchGizmo: false, touch: true })).toEqual(today);
+    expect(gizmoSize({ touchGizmo: true, touch: false })).toEqual(today);
+    expect(gizmoSize({ touchGizmo: true, touch: true })).toEqual({
+      scaleRatio: TOUCH_GIZMO_SCALE, thickness: TOUCH_GIZMO_THICKNESS, planar: true, padR: TOUCH_PAD_R, tipAt: TOUCH_TIP_AT, ringWiden: TOUCH_RING_WIDEN, uniformPad: TOUCH_UNIFORM_PAD,
+    });
+    // the pads sit apart: the centre ball ends before each tip ball starts
+    expect(TOUCH_PAD_R).toBeLessThan(TOUCH_TIP_AT - TOUCH_PAD_R);
   });
   it('only /studio may hand a mode an in-memory venue', () => {
     for (const p of ['/studio', '/studio/', '/studio/x']) expect(isStudioPath(p), p).toBe(true);

@@ -297,16 +297,18 @@ const GIZMO = `(() => {
   const groups = new Map();
   for (const m of us.meshes) { if (!m.isEnabled() || !m.isPickable || m.getTotalVertices() === 0) continue; const k = m.parent || m; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
   const vpt = cam.viewport.toGlobal(w, h);
+  // a pick lands on the nearest handle: a pad counts only where it is the one a thumb there would grab
+  const all = new Set([...groups.values()].flat());
   for (const [k, ms] of groups) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const m of ms) { m.computeWorldMatrix(true); for (const c of m.getBoundingInfo().boundingBox.vectorsWorld) { const p = c.constructor.Project(c, m.getWorldMatrix().constructor.Identity(), tm, vpt); x0 = Math.min(x0, p.x * hw); x1 = Math.max(x1, p.x * hw); y0 = Math.min(y0, p.y * hw); y1 = Math.max(y1, p.y * hw); } }
     // a 3 px grid of picks over the box; the largest square of hit cells is the biggest thumb-pad that lands on this handle
     const S = 3, gx0 = Math.max(0, x0), gy0 = Math.max(0, y0), cols = Math.max(0, Math.floor((Math.min(r.width, x1) - gx0) / S) + 1), rows = Math.max(0, Math.floor((Math.min(r.height, y1) - gy0) / S) + 1);
-    let hits = 0, best = 0; let prev = new Array(cols).fill(0);
+    let hits = 0, best = 0, bestAt = null; let prev = new Array(cols).fill(0);
     for (let j = 0; j < rows && cols > 0; j++) { const row = new Array(cols).fill(0);
-      for (let i = 0; i < cols; i++) { const pk = us.pick(gx0 + i * S, gy0 + j * S, (mm) => ms.includes(mm), false, cam); if (pk && pk.hit) { hits++; row[i] = 1 + Math.min(prev[i], i ? row[i - 1] : 0, i ? prev[i - 1] : 0); if (row[i] > best) best = row[i]; } }
+      for (let i = 0; i < cols; i++) { const pk = us.pick(gx0 + i * S, gy0 + j * S, (mm) => all.has(mm), false, cam); if (pk && pk.hit && ms.includes(pk.pickedMesh)) { hits++; row[i] = 1 + Math.min(prev[i], i ? row[i - 1] : 0, i ? prev[i - 1] : 0); if (row[i] > best) { best = row[i]; bestAt = [Math.round(gx0 + (i - (best - 1) / 2) * S), Math.round(gy0 + (j - (best - 1) / 2) * S)]; } } }
       prev = row; }
-    out.push({ name: k.name, parent: k.parent && k.parent.name, meshes: ms.map((m) => m.name), box: [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)], hitAreaPx: hits * S * S, thumbPadPx: best * S });
+    out.push({ name: k.name, parent: k.parent && k.parent.name, meshes: ms.map((m) => m.name), box: [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)], hitAreaPx: hits * S * S, thumbPadPx: best * S, grabAt: bestAt });
   }
   return { size: vp.gizmoSize, meshes: out };
 })()`;
@@ -321,7 +323,16 @@ async function partGizmo(browser: Browser) {
       if (await vis(page, '[data-testid=sheet-assets]').count()) await tap(page, '[data-testid=sheet-assets]', 'Add', steps);
       await tap(page, '[data-testid=asset-list] button:has-text("Lamp post")', 'Lamp post', steps);
       await page.waitForTimeout(1200);
-      res[label] = { gizmo: await page.evaluate(GIZMO), shot: await shot(page, `p9-gizmo-${q ? 'touch' : 'today'}`), steps };
+      const tools: Record<string, unknown> = { move: await page.evaluate(GIZMO) };
+      const moveShot = await shot(page, `p9-gizmo-${q ? 'touch' : 'today'}-move`);
+      for (const t of ['Rotate', 'Scale']) {
+        await tap(page, `button[aria-label="${t}"]`, t, steps);
+        await page.waitForTimeout(800);
+        tools[t.toLowerCase()] = await page.evaluate(GIZMO);
+        await shot(page, `p9-gizmo-${q ? 'touch' : 'today'}-${t.toLowerCase()}`);
+      }
+      await tap(page, 'button[aria-label="Move"]', 'Move', steps);
+      res[label] = { tools, shot: moveShot, steps };
     } catch (e) { res[label] = { error: String(e).slice(0, 300), steps }; }
     finally { await ctx.close(); }
   }
@@ -347,21 +358,21 @@ async function partTouch(browser: Browser) {
     out.selection = await page.evaluate('window.__NEXUS_STUDIO__.selectionIds.length');
     await shot(page, 'p9-touch-1-stamp-placed');
     // 2. move the group: a touch drag on the gizmo's ground handle (the touch knob's plane square)
-    const g = await page.evaluate(GIZMO) as { meshes: Array<{ name: string; parent: string; box: number[]; hitAreaPx: number }> } | null;
-    const handles = (g?.meshes ?? []).filter((m) => m.hitAreaPx > 0).sort((a, b) => b.hitAreaPx - a.hitAreaPx);
-    const plane = handles.find((m) => /plane/i.test(`${m.name} ${m.parent}`)) ?? handles[0];
+    const g = await page.evaluate(GIZMO) as { meshes: Array<{ name: string; parent: string; meshes: string[]; box: number[]; hitAreaPx: number; thumbPadPx: number; grabAt: number[] | null }> } | null;
+    const handles = (g?.meshes ?? []).filter((m) => m.grabAt);
+    const plane = handles.find((m) => m.meshes.includes('studio_thumbGround')) ?? handles.find((m) => /plane/i.test(`${m.name} ${m.parent}`)) ?? handles.sort((a, b) => b.thumbPadPx - a.thumbPadPx)[0];
     out.dragHandle = plane ?? null;
     const canvasBox = await vis(page, '[data-testid=studio-canvas]').boundingBox();
     let moved = false;
     if (plane && canvasBox) {
-      const from = { x: canvasBox.x + plane.box[0] + plane.box[2] / 2, y: canvasBox.y + plane.box[1] + plane.box[3] / 2 };
+      const from = { x: canvasBox.x + plane.grabAt![0], y: canvasBox.y + plane.grabAt![1] };
       await touchDrag(page, from, { x: from.x + 60, y: from.y + 40 });
       await page.waitForTimeout(2200);
       const s2 = await page.evaluate(docState) as { objects: Array<{ id: string; p: number[] }> };
       const deltas = added.map((a) => { const b = s2.objects.find((o) => o.id === a.id); return b ? [b.p[0] - a.p[0], b.p[2] - a.p[2]].map((v) => Math.round(v * 100) / 100) : null; });
       out.groupDelta = deltas;
       moved = deltas.length > 1 && deltas.every((d) => d && (d[0] !== 0 || d[1] !== 0)) && deltas.every((d) => d && d[0] === deltas[0]![0] && d[1] === deltas[0]![1]);
-      steps.push(moved ? `touch drag on ${plane.name}: the group moved together ${JSON.stringify(deltas[0])}` : `✗ touch drag on ${plane.name}: ${JSON.stringify(deltas)}`);
+      steps.push(moved ? `touch drag on ${plane.meshes.join('+')}: the group moved together ${JSON.stringify(deltas[0])}` : `✗ touch drag on ${plane.meshes.join('+')}: ${JSON.stringify(deltas)}`);
     } else steps.push('✗ no gizmo handle on screen');
     out.groupMoved = moved;
     await shot(page, 'p9-touch-2-group-moved');
