@@ -217,6 +217,8 @@ import { HandlerRest } from './handlerRest';   // lane/h3-handler (#312 port): t
 import { JumperRise } from '../core/JumperHop';   // lane/h3-handler (#314 port): the jump shot's hop timed to the release, the hang
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
 import { mountAnimPolish, type AnimPolishHandle } from '../anim/animPolish';   // lane/anim-polish (owner 2026-12-07)
+import { mountMovingNet, type MovingNetHandle } from '../hoops/courtPhysical';   // lane/hoops-anim: the moving net
+import { mountPopGuard, type PopGuardHandle } from '../anim/hoopsAnimFix';   // lane/hoops-anim: the pop guard
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
 import { AiMover, AI_SPRINT_X } from '../core/AiMovement';
 import { aiDefenderTier, aiRecoverOn, aiRecoverBurstX, aiRecoverLeadSec, aiCutoffLeadSec, aiBlockLeanM, aiChaseJumpOn, aiChaseMinLeadSec, aiHabitReadOn, chaseJumpAtSec, HabitBook, habitKey, readsHabit, type DefenderRecovery } from '../hoops/aiDefender';   // lane/ai-defender: the 1v1 rival who defends
@@ -705,6 +707,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   let handleFx: HandleFx | null = null;          // hoops-defense-fx: listens to my carry and the meter (hoops/handleFx)
   let hoopsFx: HoopsCourt | null = null;         // vis-hoops-court: the intro hold, the dead-ball replay, the court's scuffs and its dusk (court/hoopsCourt)
   let hoopJuice: HoopJuice | null = null;        // A+ P0 CONTACT-lite: rim spring / net squash / hoop flash on a make
+  let movingNet: MovingNetHandle | null = null;   // lane/hoops-anim: the moving net (courtPhysical)
+  let popGuard: PopGuardHandle | null = null;   // lane/hoops-anim: the pop guard (anim/hoopsAnimFix), after the polish
   let contactLatch = false;                      // A+ P0: the dunk's ONE punch per attempt — never re-fired by the banner or the stun
   let hud: ModeContext['setHud'] = () => {};
   // THE MIC (owner, 2026-09-24: "add a MC announcer on the mic at the events so it has better commentary and audio"): the
@@ -1292,6 +1296,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       handleFx?.dispose(); handleFx = mountHandleFx(ctx, { carry: () => (possession === 'mine' ? meCarry : null) });   // hoops-defense-fx
       hoopsFx?.dispose(); hoopsFx = mountHoopsCourt(ctx, { kind: 'onevone', rim: RIM, bodies: () => [me?.root, foe?.root], final: () => ended, progress: () => Math.max(myScore, foeScore) / TARGET_SCORE });
       hoopJuice?.dispose(); hoopJuice = new HoopJuice(ctx.scene, RIM);   // A+ P0: juice-only ring + net, material clones — no meshy_hoop_* transform is touched
+      movingNet?.dispose(); movingNet = mountMovingNet(ctx.scene, RIM, () => ball, (ctx.scene.metadata as { felTier?: string } | null)?.felTier === 'mobile');   // lane/hoops-anim: the net moves (hoops.movingNet)
       meter3d?.dispose(); meter3d = mountShotMeter3D(ctx.scene);
       // THE MIC: the court's MC (by ctx.location) and the rival in a court regular's voice; the banks load in the background
       mic?.dispose(); mic = new ModeMic(ctx, { groups: ['game', 'names'], court: ctx.location, players: { foe: HOOPERS[0] } });
@@ -1424,6 +1429,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       mePolish?.dispose(); foePolish?.dispose();   // lane/anim-polish: the last word on each body's drawn pose (anim/animPolish: planted feet, the head on the man / the loose ball, the hands on the ball; drawn only, put back after the draw)
       mePolish = mountAnimPolish({ scene: ctx.scene, skeleton: me.skeleton, root: me.root, ball, tag: 'me', role: () => (possession === 'mine' ? 'carrier' : 'defender'), man: () => foe.root.position, ballLoose: () => loose || arc.active, onBall: () => possession === 'mine' && !arc.active, dribbleHand: () => (meCarry?.active ? (meCarry.crossing ? 'both' : meCarry.handBone) : null) });
       foePolish = mountAnimPolish({ scene: ctx.scene, skeleton: foe.skeleton, root: foe.root, ball, tag: 'foe', role: () => (possession === 'mine' ? 'defender' : 'carrier'), man: () => me.root.position, ballLoose: () => loose || arc.active, onBall: () => possession !== 'mine' && !arc.active, dribbleHand: () => (foeCarry?.active ? (foeCarry.crossing ? 'both' : foeCarry.handBone) : null) });
+      popGuard?.dispose(); popGuard = mountPopGuard(ctx.scene, [me, foe], () => ball);   // lane/hoops-anim: the drawn pose's pops eased (anim.popGuard), mounted after the polish
       shotMeter = new ShotMeter();
       ftLine?.dispose(); ftLine = new FreeThrowLine({ scene: ctx.scene, ball, rim: RIM, rimFloor: RIM_FLOOR, out: BOARD_NORMAL, tag: '1V1', meter3d: () => meter3d,   // hoops-shot-content
         shooter: () => ftBody(me, meAnimTree, meCarry), others: () => [ftBody(foe, foeAnimTree, foeCarry)], held: () => meSlot.intent.actionHeld > 0.02,
@@ -2843,6 +2849,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       hoopsFx?.dispose(); hoopsFx = null;
       handleFx?.dispose(); handleFx = null;   // hoops-defense-fx
       hoopJuice?.dispose(); hoopJuice = null;        // A+ P0: restores any hoop material the punch swapped
+      movingNet?.dispose(); movingNet = null;   // lane/hoops-anim
+      popGuard?.dispose(); popGuard = null;   // lane/hoops-anim
       meter3d?.dispose(); meter3d = null;
       ftLine?.dispose(); ftLine = null;   // hoops-shot-content
       mic?.dispose(); mic = null;   // THE MIC stops with the mode
