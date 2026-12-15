@@ -4288,10 +4288,20 @@ What each part adds when it is on: active meshes +3 on a phone (horizon, grass, 
 No texture, so no row's texture MB moves. CPU to place everything (node, first call): World 1 desktop 121 ms, Sanctuary 62 ms, Venice
 8 ms; on phones 57 / 18 / 1 ms. Paid once on load, in the lazy chunk.
 
+**The phone rows, before → after (as shipped): unchanged, by construction.** Every knob ships at most 1, and at 1
+`envPartsWanted(mode, 'mobile')` is empty, so `envScaleMount.ts` never loads `envScale.ts` on a phone and builds nothing. The unit test
+"as shipped" pins that for all three worlds. So `venice_hub` (67 / 65 / 88 MB) stays at env-bake's 54 / 62 draws (upright / sideways)
+and 87 MB, and `adventure-story` (86 / 52 / 48 MB) stays at 66 / 66 draws and 37 MB. No texture is added at any setting.
+What 2 (phones too) would cost, from the rig's own counters (active meshes, every part forced on, not by the rows' sweep): +3 meshes
+on a phone in Venice (37 → 40) and World 1 (31 → 34). These are the horizon, the grass and the marks; none casts a shadow, so +3 draws,
+or +2 without the decals. On env-bake's numbers that is Venice sideways 62 → 65 of 67 and World 1 66 → 69 of 86. It would fit, but it
+is not measured by the sweep: measure it before switching phones on.
+
 Flags (reversible; the owner's eye is the judge):
 - New look numbers, all `assumption:` and none tuned before: the tuft counts (Venice 2400 / 900, World 1 9000 / 3200, Sanctuary 7000 /
   2400, desktop / phone), the grass keep and drop distances, the palettes (Venice pale olive and straw, World 1 moss green, the Sanctuary
-  fresh green), and the horizon's layers, heights and arcs (`HORIZON` in `envScalePlan.ts`).
+  fresh green), the grass's light floor (emissive 0.22 times its own colour; the plain material gets no image light, so shaded tufts
+  went near black against the PBR ground), and the horizon's layers, heights and arcs (`HORIZON` in `envScalePlan.ts`).
 - `assumption:` north is −z (`lib/adventure/venice/layout.ts` says so). In Venice the sea is west, so the horizon leaves the west open
   except for an island arc.
 - Venice's copies of the courts' fence half-sizes and of the midground islands are pinned to their sources by a test.

@@ -1914,8 +1914,8 @@ details, numbers and the pictures' names are in `docs/FEEL-PANEL.md` "env-scale"
 
 Defaults taken by lane/env-scale (reversible, flagged):
 - Phones stay exactly as today: every knob ships at most 1, and at 1 nothing is built or loaded on a phone. The owner's "full detail,
-  auto-scaled" for phones is not met here yet. The phone grass read as stray weeds and the phone decals as dark holes. The phone cost
-  of 2 was measured (FEEL-PANEL), so the owner can switch phones on per knob.
+  auto-scaled" for phones is not met here yet. The phone grass read as stray weeds and the phone decals as dark holes. The rig's counters put
+  the phone cost of 2 at +3 draws (FEEL-PANEL). That fits the rows on paper, but the rows' sweep must measure it before a knob goes to 2.
 - The city (Lanternside) is left out: its phone row is at 76 of 76 draws.
 - New look numbers (counts, colours, distances, the horizon's shapes): flagged, the owner's eye is the judge.
 - No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.

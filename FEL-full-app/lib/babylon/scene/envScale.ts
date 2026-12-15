@@ -259,7 +259,10 @@ function buildFoliage(scene: Scene, world: EnvWorld, tier: string, w1: StoryWorl
   const mesh = new Mesh('grass_envs', scene);
   tuftGeometry(phone ? 4 : 6, phone ? 2 : 3, world).applyToMesh(mesh);
   const mat = new StandardMaterial('grass_envs_m', scene);
-  mat.diffuseColor = Color3.White(); mat.specularColor = Color3.Black(); mat.backFaceCulling = false; mat.twoSidedLighting = true;   // a blade seen from behind lit as its front (its back read as a dark speck on the far hills, 2026-12-15)
+  mat.diffuseColor = Color3.White(); mat.specularColor = Color3.Black(); mat.backFaceCulling = false;
+  // a floor under the light, times the tuft's own colour: this material gets no image light, so in shadow the PBR ground stays
+  // mid-green while bare tufts went near black (dark specks on the far hills on the frozen frame, 2026-12-15). assumption: 0.22
+  mat.emissiveColor = new Color3(0.22, 0.22, 0.22);
   const plug = new GrassPlugin(mat);
   const t = phone ? 'mobile' : 'desktop';
   plug.full = LOD.grassFull[t]; plug.gone = LOD.grassGone[t];
