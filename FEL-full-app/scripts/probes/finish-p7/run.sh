@@ -5,7 +5,8 @@
 # Jobs (<modes> = a,b,...; MODES= when a job names none):
 #   sweep:<TAG>[:<modes>]      scripts/probes/_perf-sweep.mts as the phone rows are measured (SEED 7, RASTER 4, 6 game s, THROTTLE 4,
 #                              ?perf=off, upright and sideways); SWEEP_RUNS=<n> runs it n times (tags <TAG>, <TAG>-2, ...)
-#   errors:<PROFILE>[:<modes>] scripts/probes/finish-p7/errors.mts (phone | phone-side | desktop): page errors while loading and playing
+#   errors:<PROFILE>[:<modes>[:K=V,K=V]] scripts/probes/finish-p7/errors.mts (phone | phone-side | desktop): page errors while loading and
+#                              playing; the 4th field sets that job's own env (DIAG=1, MERGE_OFF=1, ERR_LEN=600, TAG_SUFFIX=-diag)
 # PAR=1 runs the jobs side by side (the hold owns both cpu slots; the rows' counts are on the virtual clock, so they do not depend on
 # the box's speed, but the sweep's ms timings do: they are not read from a PAR run).
 set -u
@@ -24,14 +25,15 @@ export PAGE="http://127.0.0.1:$PORT/zone.html"
 PIDS=()
 trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]}"; do kill $p 2>/dev/null; done' EXIT
 one() {
-  IFS=: read -r kind tag modes <<< "$1"
+  IFS=: read -r kind tag modes envs <<< "$1"
   modes=${modes:-${MODES:-}}; ms=${modes//,/+}
   echo "== $kind $tag $modes $(date +%T)"
   case $kind in
     sweep) for k in $(seq 1 ${SWEEP_RUNS:-1}); do t=$tag; [ "$k" -gt 1 ] && t=$tag-$k
              OUT="$OUT/sweep" TAG=$t SEED=7 RASTER=4 SECONDS=${GAME_S:-6} THROTTLE=4 PROFILES=${PROFILES:-portrait,landscape} QUERY="?perf=off" \
                MODES=${modes:?modes} timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/_perf-sweep.mts; done ;;
-    errors) OUT="$OUT/errors" PROFILE=$tag TAG=$tag${TAG_SUFFIX:-}-${ms:0:40} MODES=$modes timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/finish-p7/errors.mts ;;
+    errors) ( if [ -n "${envs:-}" ]; then export ${envs//,/ }; fi
+              OUT="$OUT/errors" PROFILE=$tag TAG=$tag${TAG_SUFFIX:-}-${ms:0:40} MODES=$modes timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/finish-p7/errors.mts ) ;;
   esac
   echo "== done $kind $tag $(date +%T)"
 }

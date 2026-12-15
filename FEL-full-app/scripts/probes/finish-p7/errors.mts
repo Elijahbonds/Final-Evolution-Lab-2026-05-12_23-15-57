@@ -29,6 +29,26 @@ const SHOT = process.env.SHOT !== '0';
 /** MERGE_OFF=1: the body merge shows every body's own parts (scene.__felBodyMerge.setMode('off')) as soon as the scene exists, so
  *  SkinningGuard judges the phone tier's bodies as it does the desktop's (the merge hides the parts it judges). Default off. */
 const MERGE_OFF = process.env.MERGE_OFF === '1';
+/** DIAG=1: after the play, per skeleton, how far its sampled bones' linked NODES moved (local and world) and how far the BONES moved over
+ *  30 drawn frames, so a SKINNING STALL reads as the skeleton not following (node local moves, bone does not) or as the guard comparing
+ *  a node's world matrix against a bone's skeleton-space one (only the node's world moves). Default off. */
+const DIAG = process.env.DIAG === '1';
+const DIAG_JS = `new Promise((res) => {
+  const s = window.__FEL_DEV__ && window.__FEL_DEV__.scene; if (!s) return res([]);
+  const NAMES = ['Spine', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'Head'];
+  const find = (sk, n) => sk.bones.find((b) => b.name === n || b.name.endsWith(':' + n) || b.name.endsWith('_' + n));
+  const sks = s.skeletons.map((sk) => ({ sk, bones: NAMES.map((n) => find(sk, n)).filter(Boolean) })).filter((x) => x.bones.length).slice(0, 40);
+  const snap = () => sks.map(({ bones }) => bones.map((b) => { const n = b.getTransformNode(); return { bone: b.getFinalMatrix().clone(), loc: n ? n.getWorldMatrix().clone() : null, local: n && n._localMatrix ? n._localMatrix.clone() : null }; }));
+  const d = (a, b) => { if (!a || !b) return -1; let m = 0; for (let i = 0; i < 16; i++) m = Math.max(m, Math.abs(a.m[i] - b.m[i])); return m; };
+  const a = snap(); let k = 0;
+  const o = s.onAfterRenderObservable.add(() => { if (++k < 30) return; s.onAfterRenderObservable.remove(o); const b = snap();
+    res(sks.map(({ sk, bones }, i) => { const ms = s.meshes.filter((m) => m.skeleton === sk); const act = s.getActiveMeshes(); return {
+      sk: sk.name.slice(0, 40), id: sk.uniqueId, meshes: ms.length, drawn: ms.some((m) => act.indexOf(m) !== -1), gpu: ms.map((m) => m.computeBonesUsingShaders ? 1 : 0).join(''),
+      linked: sk._numBonesWithLinkedTransformNode, initSkin: !!sk.needInitialSkinMatrix,
+      bone: Math.max(...bones.map((_, j) => d(a[i][j].bone, b[i][j].bone))).toFixed(4),
+      nodeLocal: Math.max(...bones.map((_, j) => d(a[i][j].local, b[i][j].local))).toFixed(4),
+      nodeWorld: Math.max(...bones.map((_, j) => d(a[i][j].loc, b[i][j].loc))).toFixed(4) }; })); });
+})`;
 /** How much of each console error to keep (default 200). */
 const ERR_LEN = Number(process.env.ERR_LEN ?? 200);
 fs.mkdirSync(OUT, { recursive: true });
@@ -55,7 +75,7 @@ const CLOCK = `(() => {
   window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
 })()`;
 
-interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; api404: string[]; guard?: string[]; mergeOff?: boolean; tail?: string[] }
+interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; api404: string[]; guard?: string[]; mergeOff?: boolean; diag?: unknown[]; tail?: string[] }
 
 const b = await chromium.launch({
   executablePath: chromiumExe(),
@@ -91,6 +111,7 @@ for (const mode of MODES) {
     p.evaluate(fn) as Promise<T>,
     new Promise<never>((_, rej) => setTimeout(() => rej(new Error('evaluate timed out')), 60000)),
   ]);
+  let diag: unknown[] = [];
   let phase = '', played = false, loadS = 0, gameS = 0, harnessErr = '', note = '';
   try {
     await p.goto(`${PAGE}?mode=${mode}&perf=off`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -127,13 +148,14 @@ for (const mode of MODES) {
         await p.waitForTimeout(400);
       }
       phase = await ev<string>(`String(window.__phase ?? '')`);
+      if (DIAG) diag = await ev<unknown[]>(DIAG_JS).catch((e) => [String(e).slice(0, 120)]);
     }
     harnessErr = await ev<string>(`String(window.__err ?? '')`).catch(() => '');
     if (SHOT && !crashed) await p.screenshot({ path: `${OUT}/${TAG}-${mode}.jpg`, type: 'jpeg', quality: 60 }).catch(() => {});
   } catch (e) {
     note = (note ? note + '; ' : '') + String((e as Error).message ?? e).split('\n')[0].slice(0, 140);
   }
-  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, api404: uniq(api).slice(0, 8), ...(guard.length ? { guard: guard.slice(0, 12) } : {}), ...(MERGE_OFF ? { mergeOff: true } : {}), ...(played ? {} : { tail }) };
+  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, api404: uniq(api).slice(0, 8), ...(guard.length ? { guard: guard.slice(0, 12) } : {}), ...(MERGE_OFF ? { mergeOff: true } : {}), ...(DIAG ? { diag } : {}), ...(played ? {} : { tail }) };
   rows.push(r);
   fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
   const clean = played && !r.pageErrors.length && !r.consoleErrors.length && !r.bad.length && !harnessErr && !crashed && !note;
