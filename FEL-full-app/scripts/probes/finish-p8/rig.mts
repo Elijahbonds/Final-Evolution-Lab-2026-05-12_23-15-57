@@ -129,6 +129,7 @@ const game = await gameCtx.newPage();
 game.on('pageerror', (e) => errors.push(`game: ${String(e).slice(0, 200)}`));
 
 const steps: unknown[] = [];
+const widths: Array<{ at: string; scrollWidth: number; innerWidth: number }> = [];
 try {
   // 1. the game before anything is published
   steps.push(await splash(game, '0-before'));
@@ -136,7 +137,6 @@ try {
   // 2. the Studio at 390 × 844
   await studio.goto(`${ORIGIN}/index.html?fresh=1`, { timeout: 120000 });
   await studio.waitForFunction('document.body.dataset.a11yReady || document.body.dataset.a11yError', null, { timeout: 60000 });
-  const widths: Array<{ at: string; scrollWidth: number; innerWidth: number }> = [];
   const measure = async (at: string) => { const w = await width(studio); widths.push({ at, scrollWidth: w.scrollWidth, innerWidth: w.innerWidth }); };
   await measure('arrival');
   for (const tab of await studio.locator('[role=tablist][aria-label="Studio tracks"] [role=tab]').all()) {
@@ -149,6 +149,9 @@ try {
   await studio.waitForFunction('!!window.__NEXUS_STUDIO__', null, { timeout: 150000, polling: 200 }).catch(() => {});
   const quick = studio.locator('[data-testid=guide-quick]').filter({ visible: true });
   if (await quick.count()) { await quick.first().click({ timeout: 15000 }); await studio.waitForTimeout(1200); }
+  // the first-court guide sits over the editor on a phone; a builder closes it with "Keep building" before publishing
+  const keep = studio.locator('[data-testid=guide-finish]').filter({ visible: true });
+  if (await keep.count()) { await keep.first().click({ timeout: 15000 }); await studio.waitForTimeout(500); }
   await measure('venue made');
   await studio.locator('button[title^="Check the publish gate"]').filter({ visible: true }).first().click({ timeout: 30000 });
   await studio.waitForSelector('[data-testid=publish-panel]', { timeout: 30000 });
@@ -162,9 +165,12 @@ try {
   await measure('live controls shown');
   const panelText = async () => ((await studio.locator('[data-testid=publish-panel]').textContent()) ?? '').replace(/\s+/g, ' ').trim();
   const press = async (sel: string, what: string) => {
+    const answerSel = '[data-testid=live-ok], [data-testid=live-refused]';
+    const before = ((await studio.locator(answerSel).first().textContent({ timeout: 500 }).catch(() => '')) ?? '').trim();
     const t = Date.now();
     await studio.locator(sel).filter({ visible: true }).first().click({ timeout: 30000 });
-    await studio.waitForSelector('[data-testid=live-ok], [data-testid=live-refused]', { timeout: 30000 });
+    // wait for this press's answer, not the one the last press left on screen
+    await studio.waitForFunction(([q, old]) => { const el = document.querySelector(q as string); return !!el && (el.textContent ?? '').trim() !== old; }, [answerSel, before], { timeout: 30000, polling: 100 });
     await studio.waitForTimeout(400);
     const okText = ((await studio.locator('[data-testid=live-ok], [data-testid=live-refused]').first().textContent()) ?? '').trim();
     await measure(`after ${what}`);
@@ -190,11 +196,11 @@ try {
   // 6. Restore previous, and the splash
   steps.push({ ...(await press('[data-testid=live-restore]', 'Restore previous')), pic: await shot(studio, 'studio-5-restored') });
   steps.push(await splash(game, '3-restored'));
-  log('studioWidths', widths);
 } catch (e) {
   log('error', String(e).split('\n').slice(0, 3).join(' '));
   await shot(studio, 'studio-error');
 }
+log('studioWidths', widths);
 log('steps', steps);
 log('storeRows', store.rows.map((r) => ({ mode: r.mode, venueId: r.venueId, version: r.version, status: r.status, by: r.publishedBy, changedBy: r.changedBy })));
 

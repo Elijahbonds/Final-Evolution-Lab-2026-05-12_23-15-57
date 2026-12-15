@@ -10,7 +10,7 @@
 // live), Unpublish, and Restore (the previous version, one tap — and offered on the line Publish live leaves, so a bad publish
 // is one tap from undone). Off, the panel makes no request and looks exactly as before.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, X, Check, AlertTriangle, Smartphone, Link2, Radio, Undo2, EyeOff } from 'lucide-react';
 import type { StudioProject, StudioVenue } from '@/lib/nexus-studio/doc';
 import { exportVenue } from '@/lib/nexus-studio/exportVenue';
@@ -67,6 +67,9 @@ export function PublishPanel({ venue, project, phoneSample, onMeasurePhone, onCl
   const [live, setLive] = useState<LiveState>(() => (liveFeedClientOn() ? { state: 'loading' } : { state: 'off' }));
   const [liveNote, setLiveNote] = useState<LiveNote>(null);
   const [liveBusy, setLiveBusy] = useState(false);
+  // the answer to a press, with its Undo, is brought into view (on a phone the strip around the panel scrolls; see venue-editor)
+  const noteRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { if (liveNote) noteRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [liveNote]);
   const venueId = venue.id;   // exportVenue's venueId
   const refreshLive = useCallback(async () => {
     if (!liveFeedClientOn()) return;
@@ -176,7 +179,7 @@ export function PublishPanel({ venue, project, phoneSample, onMeasurePhone, onCl
         </div>
       )}
       {liveNote && (
-        <div className="mt-1 flex flex-wrap items-center gap-2" data-testid={liveNote.kind === 'ok' ? 'live-ok' : 'live-refused'}>
+        <div ref={noteRef} className="mt-1 flex flex-wrap items-center gap-2" data-testid={liveNote.kind === 'ok' ? 'live-ok' : 'live-refused'}>
           <ul className="space-y-1">{liveNote.lines.map((l, i) => <li key={i} style={{ color: liveNote.kind === 'ok' ? C.emerald : C.ember }}>{l}</li>)}</ul>
           {liveNote.kind === 'ok' && liveNote.restore ? (
             <button type="button" onClick={() => restoreLive(liveNote.restore)} disabled={liveBusy} className="rounded-md border px-2 py-0.5" style={{ borderColor: C.line, color: C.text }} data-testid="live-undo">
