@@ -605,7 +605,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   const evoId = (b: Body | null | undefined): string => !b ? '' : b === me ? 'me' : mates.includes(b) ? `mate${mates.indexOf(b)}` : foes.includes(b) ? `foe${foes.indexOf(b)}` : '';
   /** The momentum multiplier on the hero's shot: held at 1 while he is evolved (no stacked buffs — evolutions.evoMomentum). */
   const evoMul = (): number => evoMomentum(mbus.multiplier(), evoC.active('me'));
+  let evoCardSaid = false;   // the booth has read this game's rule card
   function evoStart(): void {
+    evoCardSaid = false;
     const search = typeof window !== 'undefined' ? window.location.search : '';
     evoC = new EvoCourt({ mode: '3v3', tier: runTier(), search, heroForm: readFormPick(), heroRatings: ratedBase.athlete?.ratings ?? null, heroPosition: ratedBase.athlete?.position ?? null, cardsPicked: readRuleCardsPick(), seed: evoSeedRun });
     evoSeedRun = evoC.seed;
@@ -678,6 +680,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   }
   /** The frame: the press, the clocks, the AI's evolve reads, the trap, the banners, the ring and the HUD. */
   function evoFrame(ctx: ModeContext, dt: number): void {
+    if (evoC.card && !evoCardSaid && mic) { evoCardSaid = true; mic.pbp({ kind: 'rule.card', card: evoC.card.id }); }   // the booth reads the card once
     if (!evoC.on) return;
     if (me.slot.intent.evolve && !ended) {
       if (evoC.evolve('me')) { SoundKit.play('crowdCheer', { volume: 0.6 }); ctx.camDirector.pulse(0.6, 0.4); ctx.feel?.impact?.(0.35); }
@@ -696,7 +699,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       const line = evoC.banner(e);
       if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000);
       if (e.kind === 'evolve' && e.id !== 'me') SoundKit.play('uiTick', { pitch: evoC.teamOf(e.id) === 0 ? 1.4 : 0.8, volume: 0.5 });
-      console.info(`[3V3-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`);
+      console.info(`[3V3-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); { const pe = evoC.pbpOf(e); if (pe) mic?.pbp(pe); }   // the booth (lane/hoops-sound's hook)
     }
     const hex = evoC.colorOf('me') ?? '';
     if (hex !== evoRingHex) { evoRingHex = hex; ring?.setTint?.(hex || null); }   // the ring under him wears the power's colour (no new draw)

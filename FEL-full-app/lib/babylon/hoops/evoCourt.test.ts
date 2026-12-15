@@ -195,3 +195,21 @@ describe('the banners fit a phone', () => {
     for (const l of lines) expect(l.length, l).toBeLessThanOrEqual(36);
   });
 });
+
+describe('the booth hook (lane/hoops-sound: mic.pbp)', () => {
+  it('my moments and theirs reach the booth from my side; a team-mate\'s and their meters stay with the banner', () => {
+    const c = court();
+    expect(c.pbpOf({ kind: 'ready', id: 'me', power: 'apexSight' })).toEqual({ kind: 'evo.ready', side: 'us', power: 'APEX SIGHT' });
+    expect(c.pbpOf({ kind: 'ready', id: 'foe0', power: 'hiveLink' })).toBeNull();
+    expect(c.pbpOf({ kind: 'evolve', id: 'me', power: 'apexSight' })).toMatchObject({ kind: 'evo.on', side: 'us' });
+    expect(c.pbpOf({ kind: 'evolve', id: 'foe1', power: 'titanShell' })).toMatchObject({ kind: 'evo.on', side: 'them' });
+    expect(c.pbpOf({ kind: 'evolve', id: 'mate0', power: 'hiveLink' })).toBeNull();
+    // a counter is told from the side that played it; a knock-back from the side that lost the form
+    expect(c.pbpOf({ kind: 'counter', id: 'foe0', power: 'apexSight', counter: 'HAND IN THE EYES', sec: 0 })).toMatchObject({ kind: 'evo.counter', side: 'us' });
+    expect(c.pbpOf({ kind: 'counter', id: 'me', power: 'apexSight', counter: 'HAND IN THE EYES', sec: 0 })).toMatchObject({ kind: 'evo.counter', side: 'them' });
+    expect(c.pbpOf({ kind: 'counter', id: 'me', power: 'apexSight', counter: 'KNOCKED BACK', sec: 6 })).toMatchObject({ kind: 'evo.knocked', side: 'us' });
+    expect(c.pbpOf({ kind: 'counter', id: 'foe2', power: 'fastTwitch', counter: 'KNOCKED BACK', sec: 6 })).toMatchObject({ kind: 'evo.knocked', side: 'them' });
+    expect(c.pbpOf({ kind: 'end', id: 'me', power: 'apexSight' })).toMatchObject({ kind: 'evo.end', side: 'us' });
+    expect(c.pbpOf({ kind: 'end', id: 'foe0', power: 'apexSight' })).toBeNull();
+  });
+});

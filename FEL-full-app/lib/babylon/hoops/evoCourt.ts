@@ -18,7 +18,8 @@ import {
   type AiForm, type Archetype, type ChargeKind, type EvoEvent, type EvoMember, type EvoSlot, type EvoTier, type PowerId,
 } from './evolutions';
 import { cardPointsFor, cardTarget, deckFor, ruleCardFor, ruleCardsRun, runSeed, seedOf, type RuleCard } from './ruleCards';
-import { cupGameOf } from '../../hoops/lastFormStore';   // the Last Form Standing bracket: a round's game deals that round's card
+import { cupGameOf } from '../../hoops/lastFormStore';
+import type { PbpPowerEvent } from '../audio/pbp/PlayByPlay';   // the booth's typed hook (lane/hoops-sound)   // the Last Form Standing bracket: a round's game deals that round's card
 import { NEUTRAL_ATHLETE, tuningFor, type HoopsRatings } from './ratings';
 import type { RatedRun } from './ratedPlay';
 
@@ -245,6 +246,24 @@ export class EvoCourt {
     return null;
   }
 
+  /** The booth's line for an event (lane/hoops-sound's hook), from the person's side; null = the booth stays quiet. Its lines say
+   *  "you" and "they", so a team-mate's own moment is left to the banner (a mate evolving is not "You evolve!"), as is a meter
+   *  filling for someone else. A counter is told from the side that played it; a knock-back from the side that lost the form. */
+  pbpOf(e: EvoEvent): PbpPowerEvent | null {
+    const team = this.teamOf(e.id), me = e.id === 'me', foe = team === 1;
+    if (!me && !foe) return null;
+    const power = POWERS[e.power].name;
+    switch (e.kind) {
+      case 'ready': return me ? { kind: 'evo.ready', side: 'us', power } : null;
+      case 'evolve': return { kind: 'evo.on', side: me ? 'us' : 'them', power };
+      case 'end': return me ? { kind: 'evo.end', side: 'us', power } : null;
+      case 'counter':
+        if (!e.counter) return null;
+        if (e.counter === 'KNOCKED BACK') return { kind: 'evo.knocked', side: me ? 'us' : 'them', power };
+        return { kind: 'evo.counter', side: me ? 'them' : 'us', power };
+    }
+    return null;
+  }
   /** The HUD fields (only when changed: null = nothing new). */
   hud(force = false): Record<string, string | number | boolean> | null {
     const out: Record<string, string | number | boolean> = { ruleCard: this.card?.id ?? '' };

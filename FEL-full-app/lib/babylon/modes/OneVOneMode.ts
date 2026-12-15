@@ -497,7 +497,9 @@ export const OneVOneMode: ModeDefinition = (() => {
   // lane/hoops-powers: this run's target, shadowing the module's base on purpose (the arena guards pin the base)
   let TARGET_SCORE = BASE_TARGET;
   const evoMul = (): number => evoMomentum(mbus.multiplier(), evoC.active('me'));
+  let evoCardSaid = false;   // the booth has read this game's rule card
   function evoStart(): void {
+    evoCardSaid = false;
     const search = typeof window !== 'undefined' ? window.location.search : '';
     evoC = new EvoCourt({ mode: '1v1', tier: runTier(), search, heroForm: readFormPick(), heroRatings: ratedBase.athlete?.ratings ?? null, heroPosition: ratedBase.athlete?.position ?? null, cardsPicked: readRuleCardsPick(), seed: evoSeedRun });
     evoSeedRun = evoC.seed;
@@ -510,6 +512,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     console.info(`[1V1-EVO] form ${evoC.heroForm} card ${evoC.card?.id ?? 'none'} to ${TARGET_SCORE} evolutions ${evoC.on ? 'on' : 'off'} seed ${evoC.seed}`);
   }
   function evoFrame(ctx: ModeContext, dt: number): void {
+    if (evoC.card && !evoCardSaid && mic) { evoCardSaid = true; mic.pbp({ kind: 'rule.card', card: evoC.card.id }); }   // the booth reads the card once
     if (!evoC.on) return;
     if (meSlot?.intent.evolve && !ended) {
       if (evoC.evolve('me')) { SoundKit.play('crowdCheer', { volume: 0.6 }); ctx.camDirector.pulse(0.6, 0.4); ctx.feel?.impact?.(0.35); }
@@ -520,7 +523,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (foeSlot?.intent.evolve && !ended && evoC.evolve('foe')) { SoundKit.play('crowdCheer', { volume: 0.5 }); ctx.camDirector.pulse(0.5, 0.35); }
     }
     const evs = evoC.tick(dt, { offTeam: ended ? null : possession === 'mine' ? 0 : 1, score: [myScore, foeScore], target: TARGET_SCORE, carrier: null, roll: Math.random, streakTier: mbus.tier });
-    for (const e of evs) { const line = evoC.banner(e); if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000); console.info(`[1V1-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); }
+    for (const e of evs) { const line = evoC.banner(e); if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000); console.info(`[1V1-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); { const pe = evoC.pbpOf(e); if (pe) mic?.pbp(pe); } }   // the booth (lane/hoops-sound's hook)
     const hex = evoC.colorOf('me') ?? '';
     if (hex !== evoRingHex) { evoRingHex = hex; ring?.setTint?.(hex || null); }
     const h = evoC.hud(); if (h) putHud(ctx, h);
