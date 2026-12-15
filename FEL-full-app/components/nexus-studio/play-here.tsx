@@ -85,8 +85,8 @@ export function PlayHere({ exp, onStop }: PlayHereProps) {
   return (
     <div className="absolute inset-0 z-30 overflow-hidden" style={{ background: '#000' }} data-testid="play-here" data-phase={phase} data-round={round}>
       <canvas key={round} ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" data-testid="studio-play-canvas" aria-label={`${label}, playing your venue`} />
-      <div className="pointer-events-none absolute inset-x-2 top-2 z-40 flex min-w-0 flex-wrap items-start gap-2">
-        <span className="max-w-full truncate rounded-md px-2 py-1 text-[12px]" style={{ background: 'rgba(6,9,14,0.72)', color: C.text }} data-testid="play-status">
+      <div className={`pointer-events-none absolute left-2 top-2 z-40 flex min-w-0 items-start gap-2 ${phase === 'ended' ? 'right-[17rem]' : 'right-[9.5rem]'}`}>   {/* clear of the buttons (measured overlap at 390 px) */}
+        <span className="min-w-0 max-w-full truncate rounded-md px-2 py-1 text-[12px]" style={{ background: 'rgba(6,9,14,0.72)', color: C.text }} data-testid="play-status">
           {phase === 'loading' ? `Starting ${label}…` : phase === 'ended' ? 'Round over' : `Playing ${label} here`}{score ? ` · ${score}` : ''}
           <span style={{ color: C.dim }}> · practice: nothing is recorded</span>
         </span>

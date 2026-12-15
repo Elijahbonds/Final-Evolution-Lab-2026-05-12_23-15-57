@@ -169,21 +169,24 @@ async function partLive(browser: Browser) {
     out.loadSec = Math.round((Date.now() - t0) / 100) / 10;
     if (!played) { out.error = 'the round never reached playing'; out.phase = await page.evaluate('window.__NEXUS_STUDIO_PLAY__ && window.__NEXUS_STUDIO_PLAY__.stats.phase'); return out; }
     out.player = await page.evaluate(PLAYER);
-    // wait for a rally: the ball over the net at least twice since the last point
-    const rallied = await page.waitForFunction('(window.__P9_PLAYER__ || {}).rally >= 2', null, { timeout: 90000, polling: 100 }).then(() => true, () => false);
+    // wait for a rally: the ball back over the net at least once since the last point (the in-page player loses most points
+    // on its second ball, so the edit goes in at once; the before-shot and counts come after it)
+    const rallied = await page.waitForFunction('(window.__P9_PLAYER__ || {}).rally >= 1', null, { timeout: 90000, polling: 50 }).then(() => true, () => false);
     out.rallyBefore = await page.evaluate(rallyNow);
     out.rallied = rallied;
-    out.countsPlaying = await page.evaluate(counts);
-    out.shotBefore = await shot(page, 'p9-live-1-rally-before-edit');
     // THE EDIT, mid-rally: the lamp's colour. In-page, the frame that first draws the new colour is caught
     await page.evaluate(`(() => { const dev = window.__FEL_DEV__; const sc = dev.scene; window.__P9_FRAMES__ = { at: 0, seen: -1, frames: 0 };
       const obs = sc.onAfterRenderObservable.add(() => { const f = window.__P9_FRAMES__; f.frames++; if (!f.at) return;
         const head = sc.meshes.find((m) => /^lhead_studio_/.test(m.name) && !m.isDisposed());
-        const c = head && head.material && head.material.emissiveColor; if (c && Math.abs(c.r - 1) < 0.02 && c.g < 0.1 && c.b < 0.1 && f.seen < 0) { f.seen = f.frames - f.at; f.seenMs = performance.now() - f.t; } }); })()`);
+        const c = head && head.material && head.material.emissiveColor; if (c && Math.abs(c.r - 1) < 0.02 && c.g < 0.1 && c.b < 0.1 && f.seen < 0) { f.seen = f.frames - f.at; f.seenMs = performance.now() - f.t; f.framesAfterEdit = f.frames - f.editAt; const b = sc.getMeshByName('ball'); f.ballAtSeen = b ? [b.position.x, b.position.y, b.position.z].map((v) => Math.round(v * 100) / 100) : null; f.rallyAtSeen = (window.__P9_PLAYER__ || {}).rally; f.phaseAtSeen = window.__NEXUS_STUDIO_PLAY__.stats.phase; } if (f.at && f.frames === f.editAt) { const b = sc.getMeshByName('ball'); f.ballAtEdit = b ? [b.position.x, b.position.y, b.position.z].map((v) => Math.round(v * 100) / 100) : null; } }); })()`);
+    // the edit's own moment: the frame the session hands it to the round (React's render of the panels comes before it)
+    await page.evaluate(`(() => { const s = window.__NEXUS_STUDIO_PLAY__, f = window.__P9_FRAMES__, edit = s.edit.bind(s);
+      s.edit = (next) => { if (f.editAt === undefined) { f.editAt = f.frames; f.editMs = performance.now() - f.t; f.rallyAtEdit = (window.__P9_PLAYER__ || {}).rally; } return edit(next); }; })()`);
     await page.evaluate(`(() => { const f = window.__P9_FRAMES__; f.at = f.frames; f.t = performance.now(); })()`);
     out.colourSet = await setLampColour(page, '#ff0000');
     await page.waitForFunction('window.__P9_FRAMES__.seen >= 0', null, { timeout: 15000, polling: 50 }).catch(() => undefined);
     out.lampFrame = await page.evaluate('window.__P9_FRAMES__');
+    out.countsPlaying = await page.evaluate(counts);
     out.shotAfter = await shot(page, 'p9-live-2-lamp-red-rally-goes-on');
     await page.waitForTimeout(4000);
     out.rallyAfter = await page.evaluate(rallyNow);

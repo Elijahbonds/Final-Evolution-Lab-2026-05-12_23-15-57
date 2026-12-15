@@ -87,6 +87,8 @@ describe('never a real session', () => {
     expect(h).toContain("if (opts.editorPlay !== true) emitCreator({ kind: 'session'");
     expect(h).toMatch(/if \(opts\.editorPlay !== true\) \{[^}]*emitCreator\(\{ kind: 'completion'[^}]*\}\);\s*emitCreator\(\{ kind: 'time'/);
     expect(h).toContain('editorPlay?: boolean;');
+    // a Studio round's diagnostics are tagged apart from the game's (the owner's perf rows stay the players')
+    expect(h).toContain('setDiagMode(opts.editorPlay === true ? `studio:${def.modeId}` : def.modeId);');
   });
 
   it('the play session posts nothing: no-op sinks, editorPlay, and no module on its import graph names a session, arena, wallet or score route', () => {

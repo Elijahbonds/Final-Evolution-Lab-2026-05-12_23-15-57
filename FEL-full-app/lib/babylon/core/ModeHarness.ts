@@ -700,7 +700,8 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   const devWindow = window as unknown as { __FEL_DEV__?: unknown };
   if (probeHandle) devWindow.__FEL_DEV__ = probeHandle;
   else delete devWindow.__FEL_DEV__;
-  setDiagMode(def.modeId);
+  // finish-p9: a Studio round's diagnostics (fps, load, frame) are the editor's, not the game's: tagged apart (unset = as before)
+  setDiagMode(opts.editorPlay === true ? `studio:${def.modeId}` : def.modeId);
   // a lost WebGL context is the one failure the player cannot recover from by playing on
   engine.onContextLostObservable.add(() => {
     reportDiag('context', 'WebGL context lost');

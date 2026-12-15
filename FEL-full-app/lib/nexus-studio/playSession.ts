@@ -42,6 +42,8 @@ export class StudioPlaySession {
   private exp: StudioVenueExport | null = null;
   private bus: InputBusT | null = null;
   private starting = 0;
+  /** The runtime module, once a round has loaded it: an edit then swaps in the same task (no promise between it and the frame). */
+  private rt: typeof import('./runtime') | null = null;
   readonly stats: PlayStats = { round: 0, swaps: 0, restarts: 0, phase: 'stopped', lastPlan: null, hud: {} };
 
   constructor(private ev: PlayEvents = {}) {}
@@ -57,6 +59,7 @@ export class StudioPlaySession {
     const load = PLAY_HERE_MODES[exp.target];
     if (!load) { this.ev.onError?.('This venue has no game to play it in yet.'); return; }
     const runtime = await import('./runtime');
+    this.rt = runtime;
     if (!runtime.setStudioLiveVenue(exp)) { this.ev.onError?.('Play here runs on the Studio page only.'); return; }
     this.exp = exp;
     const [{ runMode }, { InputBus }, def] = await Promise.all([import('../babylon/core/ModeHarness'), import('../babylon/core/InputBus'), load()]);
@@ -94,6 +97,7 @@ export class StudioPlaySession {
    * Returns the plan, or null when no round is running.
    */
   edit(next: StudioVenueExport): LivePlan | null {
+    if (this.rt) return this.editNow(next, this.rt);
     const prev = this.exp;
     if (!prev || !this.stopRun) { this.exp = next; return null; }
     const plan = livePlan(prev, next);
