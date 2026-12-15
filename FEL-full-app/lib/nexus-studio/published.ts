@@ -23,6 +23,12 @@
 // published venue is what plays; the shipped places (home first) stay in the list, and the splash's Restore picks `home` again in
 // one tap. With nothing published, looksFor returns exactly the shipped list (the same array), so every mode is byte-identical.
 //
+// LIVE PUBLICATIONS (phase 8, behind NEXT_PUBLIC_NEXUS_LIVE_PUBLISH, off): when the game has read the players' feed
+// (liveFeed.ts, before the mode mounts), setLivePublished puts those publications FIRST, beside the reviewed files (a live one
+// shadows a reviewed one of the same mode and venue id). Every read below then uses that list; each entry still goes through
+// readPublished. Never set (the switch off, or the feed not answering), the source is PUBLISHED_VENUE_FILES itself — the same
+// array — so everything here is exactly as before.
+//
 // Pure: no Babylon, no DOM.
 
 import type { PlaceLook } from '../babylon/nexus/placeLooks';
@@ -130,10 +136,36 @@ export function readPublished(raw: unknown): ReadResult {
 
 const gateLine = (g: GateProblem): string => g.message;
 
+// ── the live list (phase 8) ──────────────────────────────────────────────────────────────────────────────────────────
+
+let liveSource: { live: readonly unknown[]; files: readonly unknown[] } | null = null;
+
+/** The key a publication is known by in a place list. Malformed entries get none (readPublished refuses them anyway). */
+const pubKey = (x: unknown): string | null => {
+  if (!isObj(x) || typeof x.mode !== 'string' || !isObj(x.venue) || typeof x.venue.venueId !== 'string') return null;
+  return `${x.mode}|${x.venue.venueId}`;
+};
+
+/**
+ * The feed's publications (liveFeed.ts), or null to go back to the reviewed files alone. The live ones come first, in the feed's
+ * order (newest live first: the first per mode is its default); a reviewed file of the same mode and venue id is left out.
+ */
+export function setLivePublished(live: readonly unknown[] | null, committed: readonly unknown[] = PUBLISHED_VENUE_FILES): void {
+  if (!live) { liveSource = null; return; }
+  const keys = new Set(live.map(pubKey).filter((k): k is string => k !== null));
+  liveSource = { live, files: [...live, ...committed.filter((f) => { const k = pubKey(f); return k === null || !keys.has(k); })] };
+}
+
+/** What every read uses by default: the live list beside the reviewed files once the feed answered, else the reviewed files. */
+export function currentPublishedFiles(): readonly unknown[] { return liveSource ? liveSource.files : PUBLISHED_VENUE_FILES; }
+
+/** Did the game read the live feed on this page? */
+export function liveSourceActive(): boolean { return liveSource !== null; }
+
 let memo: { files: readonly unknown[]; all: PublishedVenue[] } | null = null;
 
 /** Every valid publication (a bad file is skipped with a warning — CI refuses it first). Memoised on the file list. */
-export function allPublished(files: readonly unknown[] = PUBLISHED_VENUE_FILES): PublishedVenue[] {
+export function allPublished(files: readonly unknown[] = currentPublishedFiles()): PublishedVenue[] {
   if (memo && memo.files === files) return memo.all;
   const all: PublishedVenue[] = [];
   const ids = new Set<string>();
@@ -150,13 +182,13 @@ export function allPublished(files: readonly unknown[] = PUBLISHED_VENUE_FILES):
 }
 
 /** The publications for one place list, in the index's order (the first is the mode's default). */
-export function publishedFor(mode: string, files: readonly unknown[] = PUBLISHED_VENUE_FILES): PublishedVenue[] {
+export function publishedFor(mode: string, files: readonly unknown[] = currentPublishedFiles()): PublishedVenue[] {
   if (!files.length) return [];
   return allPublished(files).filter((p) => p.mode === mode);
 }
 
 /** The publication a place id names in `mode`, or null. */
-export function publishedByPlace(mode: string, placeId: string | null | undefined, files: readonly unknown[] = PUBLISHED_VENUE_FILES): PublishedVenue | null {
+export function publishedByPlace(mode: string, placeId: string | null | undefined, files: readonly unknown[] = currentPublishedFiles()): PublishedVenue | null {
   if (!placeId || !placeId.startsWith(PUBLISHED_PLACE_PREFIX)) return null;
   const id = placeId.slice(PUBLISHED_PLACE_PREFIX.length);
   return publishedFor(mode, files).find((p) => p.venue.venueId === id) ?? null;
@@ -212,7 +244,7 @@ export function publishedPlaceLook(pub: PublishedVenue): PlaceLook {
 let placeMemo: { files: readonly unknown[]; byMode: Map<string, PlaceLook[]> } | null = null;
 
 /** The published places for a mode's splash list, first (the default). Empty when nothing is published. Memoised per mode. */
-export function publishedPlaceLooks(mode: string, files: readonly unknown[] = PUBLISHED_VENUE_FILES): PlaceLook[] {
+export function publishedPlaceLooks(mode: string, files: readonly unknown[] = currentPublishedFiles()): PlaceLook[] {
   if (!files.length) return [];
   if (!placeMemo || placeMemo.files !== files) placeMemo = { files, byMode: new Map() };
   let looks = placeMemo.byMode.get(mode);

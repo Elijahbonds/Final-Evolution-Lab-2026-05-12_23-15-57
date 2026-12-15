@@ -2034,3 +2034,22 @@ Defaults taken by lane/finish-p6 (reversible, flagged):
 - **Train is built but OFF** (`sanctuary.trainOn` 0): the plan names training as a care verb and there was no Train action. The
   drill trains the partner (the climb wall's `board` family, inside the same 7 XP a day; alignment unaffected), so turning it on is
   the owner's call. Recommended: on, once felt.
+
+## owner 2026-12-15 (chat): StudioPublication table approved (lane/finish-p8, live Studio publish)
+
+**owner 2026-12-15 (chat): StudioPublication table approved; the owner applies the reviewed SQL in PENDING-SQL himself, then sets
+the flag.** (Relayed to `lane/finish-p8` by the coordinator.)
+
+- The table is `docs/PENDING-SQL.md` §5.2, now marked approved-awaiting-apply. The block is saved verbatim as
+  `prisma/pending/2026-12-15-studio-publication.sql`, and a test holds the two equal. Its data-rights line is in
+  `lib/data-rights/registry.ts`. Nothing is applied anywhere.
+- It stays raw SQL behind the share links' probe pattern. There is no model in `prisma/schema.prisma` and no client regen in
+  `public/_prisma`, which is the deploy trap in CLAUDE.md.
+- The owner's order is in `docs/OWNER-RUNBOOK.md` §15.2:
+  1. plan (read-only);
+  2. apply through the guarded tool `scripts/pending-sql/cli.ts apply --only 2026-12-15-studio-publication.sql`;
+  3. `NEXUS_STUDIO_ENABLED=1` and `NEXT_PUBLIC_NEXUS_LIVE_PUBLISH=1`, then deploy;
+  4. the 60-second check (§15.5).
+- Known consequence, not new: once production has the table, db-guard's diff carries `DROP TABLE "StudioPublication"` and stops
+  by design, as it does for every raw-SQL table (`docs/DB-GUARD.md` §8). Modelling it in `schema.prisma` later would end in a
+  Linux client regen, so that is a separate owner call.
