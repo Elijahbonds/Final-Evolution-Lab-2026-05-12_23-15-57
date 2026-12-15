@@ -26,6 +26,11 @@ const RASTER = Number(process.env.RASTER ?? 4);
 const LOAD_CAP_S = Number(process.env.LOAD_CAP_S ?? 150);
 const PLAY_CAP_S = Number(process.env.PLAY_CAP_S ?? 120);
 const SHOT = process.env.SHOT !== '0';
+/** MERGE_OFF=1: the body merge shows every body's own parts (scene.__felBodyMerge.setMode('off')) as soon as the scene exists, so
+ *  SkinningGuard judges the phone tier's bodies as it does the desktop's (the merge hides the parts it judges). Default off. */
+const MERGE_OFF = process.env.MERGE_OFF === '1';
+/** How much of each console error to keep (default 200). */
+const ERR_LEN = Number(process.env.ERR_LEN ?? 200);
 fs.mkdirSync(OUT, { recursive: true });
 
 const PROFILES: Record<string, { viewport: { width: number; height: number }; deviceScaleFactor: number; isMobile: boolean; hasTouch: boolean }> = {
@@ -50,7 +55,7 @@ const CLOCK = `(() => {
   window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
 })()`;
 
-interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; api404: string[]; tail?: string[] }
+interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; api404: string[]; guard?: string[]; mergeOff?: boolean; tail?: string[] }
 
 const b = await chromium.launch({
   executablePath: chromiumExe(),
@@ -64,10 +69,11 @@ for (const mode of MODES) {
   const ctx = await b.newContext(prof);
   await ctx.addInitScript({ content: CLOCK });
   const p = await ctx.newPage();
-  const pageErrors: string[] = [], consoleErrors: string[] = [], bad: string[] = [], tail: string[] = [];
+  const pageErrors: string[] = [], consoleErrors: string[] = [], bad: string[] = [], tail: string[] = [], guard: string[] = [];
   p.on('pageerror', (e) => pageErrors.push(String(e.message ?? e).split('\n')[0].slice(0, 200)));
   p.on('console', (m) => {
-    if (m.type() === 'error' && !/^Failed to load resource: the server responded with a status of 4\d\d/.test(m.text())) consoleErrors.push(m.text().split('\n')[0].slice(0, 200));
+    if (m.type() === 'error' && !/^Failed to load resource: the server responded with a status of 4\d\d/.test(m.text())) consoleErrors.push(m.text().split('\n')[0].slice(0, ERR_LEN));
+    if (/SkinningGuard|SKINNING STALL/.test(m.text())) guard.push(`${m.type()} ${m.text().slice(0, ERR_LEN)}`);
     tail.push(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m.type()} ${m.text().split('\n')[0].slice(0, 160)}`); if (tail.length > 25) tail.shift();   // the last lines, kept for a mode that never plays
   });
   // the static server has no API: a refused /api/ call is the rig's (every one of those routes exists in app/api/**; SHIP-READINESS
@@ -91,6 +97,7 @@ for (const mode of MODES) {
     // START as _perf-sweep.mts presses it: on READY, and every 4 s on any other phase but loading (an intro, a pause: the page's own
     // START on ready is a press with no release, so a second press can land as a pause)
     for (let i = 0; ; i++) {
+      if (MERGE_OFF) await ev(`(() => { const s = window.__FEL_DEV__ && window.__FEL_DEV__.scene; const m = s && s.__felBodyMerge; if (m) m.setMode('off'); })()`).catch(() => {});
       phase = await ev<string>(`String(window.__phase ?? '')`);
       if (phase === 'playing' || phase === 'error' || crashed) break;
       if ((Date.now() - t0) / 1000 > LOAD_CAP_S) { note = `no play after ${LOAD_CAP_S} s (phase ${phase || 'none'})`; break; }
@@ -126,7 +133,7 @@ for (const mode of MODES) {
   } catch (e) {
     note = (note ? note + '; ' : '') + String((e as Error).message ?? e).split('\n')[0].slice(0, 140);
   }
-  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, api404: uniq(api).slice(0, 8), ...(played ? {} : { tail }) };
+  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, api404: uniq(api).slice(0, 8), ...(guard.length ? { guard: guard.slice(0, 12) } : {}), ...(MERGE_OFF ? { mergeOff: true } : {}), ...(played ? {} : { tail }) };
   rows.push(r);
   fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
   const clean = played && !r.pageErrors.length && !r.consoleErrors.length && !r.bad.length && !harnessErr && !crashed && !note;

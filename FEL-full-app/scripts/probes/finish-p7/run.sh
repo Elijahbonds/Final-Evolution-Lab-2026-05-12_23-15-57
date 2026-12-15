@@ -31,7 +31,7 @@ one() {
     sweep) for k in $(seq 1 ${SWEEP_RUNS:-1}); do t=$tag; [ "$k" -gt 1 ] && t=$tag-$k
              OUT="$OUT/sweep" TAG=$t SEED=7 RASTER=4 SECONDS=${GAME_S:-6} THROTTLE=4 PROFILES=${PROFILES:-portrait,landscape} QUERY="?perf=off" \
                MODES=${modes:?modes} timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/_perf-sweep.mts; done ;;
-    errors) OUT="$OUT/errors" PROFILE=$tag TAG=$tag-${ms:0:40} MODES=$modes timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/finish-p7/errors.mts ;;
+    errors) OUT="$OUT/errors" PROFILE=$tag TAG=$tag${TAG_SUFFIX:-}-${ms:0:40} MODES=$modes timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/finish-p7/errors.mts ;;
   esac
   echo "== done $kind $tag $(date +%T)"
 }
