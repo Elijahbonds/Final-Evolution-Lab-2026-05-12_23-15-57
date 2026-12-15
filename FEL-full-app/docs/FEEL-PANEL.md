@@ -4462,11 +4462,10 @@ Flags (reversible; the owner's eye is the judge):
   except for an island arc.
 - Venice's copies of the courts' fence half-sizes and of the midground islands are pinned to their sources by a test.
 - No walk, collider, trigger, camera or tuned feel number moved. No `mobileBudget.json` change.
-- Cross-lane, for env-weather (not changed here; its files are its own): its wet-ground scan (`lib/envWeather/mount.ts` `isGround`)
-  reads a wide flat bounding box as ground, and the grass mesh `grass_envs` has that shape (its box spans every tuft). So when a
-  world's weather knob is set to rain, the grass would take the wet look and the puddles. All weather picks ship 0 (clear), so nothing
-  shows today. Adding `^grass_envs` to that lane's skip list would keep the grass dry. The horizon follows the weather's haze by itself
-  (it reads the fog colour every frame).
+- Cross-lane, env-weather (fixed here at the coordinator's request, after that lane closed): its wet-ground scan
+  (`lib/envWeather/mount.ts` `isGround`) reads a low, wide bounding box as ground, and the grass mesh `grass_envs` has that shape. So
+  in rain the grass would have taken the wet look and the puddles. `grass_envs` is now in that file's `NOT_WET_RE`, pinned by a test in
+  `mount.test.ts`. The horizon follows the weather's haze by itself (it reads the fog colour every frame).
 
 ## phone-ktx2, 2026-12-15 (owner card v32: p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48"; knob `art.phoneKtx2`, group "Render · edges")
 
