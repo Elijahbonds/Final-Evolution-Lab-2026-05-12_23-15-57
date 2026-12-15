@@ -20,9 +20,11 @@ import { feel } from '@/lib/feel-panel/feel';
 import { compressedSkinOk, isCompressedFormat, phoneSkinKtx2Url } from './phoneSkinUrl';
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 
-/** Knob `art.phoneSkin2048`: 1 = phones wear the 2048² KTX2 skin map; 0 = the 1024² JPEG, as before. Ships as measured (FEEL-PANEL
- *  "phone-skin2048"). */
-export const PHONE_SKIN_2048 = 0;
+/** Knob `art.phoneSkin2048`: 1 = phones wear the 2048² KTX2 skin map; 0 = the 1024² JPEG, as before. SHIPS 1, measured (FEEL-PANEL
+ *  "phone-skin2048"): the phone face closer to desktop in every close-up crop (upright 47.8 → 50.9 dB, control 50.7; the stubble and
+ *  pores visible at native pixels), every swept phone row inside with the same draws, meshes and GPU texture MB (1v1 133.2 at both),
+ *  first load +2.45 MB on a 1v1 (one 2.38 MB file: only the player wears the skin library). 0 = the 1024 JPEG. */
+export const PHONE_SKIN_2048 = 1;
 /** Pure: the knob's value → on. */
 export function phoneSkin2048On(v: number = feel('art.phoneSkin2048', PHONE_SKIN_2048)): boolean { return v >= 0.5; }
 

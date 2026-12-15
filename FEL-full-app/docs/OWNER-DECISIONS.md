@@ -2053,3 +2053,26 @@ the flag.** (Relayed to `lane/finish-p8` by the coordinator.)
 - Known consequence, not new: once production has the table, db-guard's diff carries `DROP TABLE "StudioPublication"` and stops
   by design, as it does for every raw-SQL table (`docs/DB-GUARD.md` §8). Modelling it in `schema.prisma` later would end in a
   Linux client regen, so that is a separate owner call.
+
+
+## 2026-12-15: the phone face from the skin library's 2048 map, as KTX2 (lane/phone-skin2048; the recommendation phone-ktx2 left)
+
+Carried out on `lane/phone-skin2048`; numbers, pictures and the load rules in `docs/FEEL-PANEL.md` "phone-skin2048".
+
+- **The files:** the skin library's six 2048 maps baked as UASTC KTX2, `public/models/skins/<skin>-2048.ktx2`, 1.8 to 2.7 MB each,
+  **12.80 MB added to `public/`**. On a phone's GPU each costs what today's 1024 JPEG does (5.32 MB).
+- **The knob:** `art.phoneSkin2048` (new, group "Render · edges").
+  - 1: phones wear the 2048 KTX2 skin map once it is on the GPU, and the 1024 JPEG until then.
+  - The JPEG stays on a load or decode failure, an uncompressed upload, or a GPU with no compressed format.
+  - 0: the 1024 JPEG, as before.
+
+- **Shipped at 1** (recommended, reversible: set the knob to 0). Sharper on the phone face: PSNR against desktop went from 47.8 to 50.9 dB
+  on the upright face, which is the control's own level, and was closer in all eight crops. Every swept phone row is inside at the
+  same GPU MB. About 2.45 MB more to download per mode (under the 3 MB flag).
+
+Waiting on the owner:
+- **/try's first dunk.** The guest's /try has a bar of record of 8,000,000 B before dunk 1 (FDB-4,
+  `scripts/probes/_dunk1-requests.mts DIRECT=1`). With the knob at 1, a phone guest also downloads the 2.38 MB KTX2 (and 66 KB of
+  decoder), probably before dunk 1. That needs a production build and is not measured here. If it goes over, set the knob to 0, or
+  ask for the KTX2 to wait until after the first dunk.
+- A look on a real phone: the rig is SwiftShader (it takes ASTC); a real phone's GPU picks its own format by the same rules.

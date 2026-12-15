@@ -22,13 +22,14 @@ const PROFILES = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFa
 const kind = (u) => /\/models\/skins\/.*\.ktx2$/.test(u) ? 'skin-ktx2' : /\/models\/skins\//.test(u) ? 'skin-jpg' : /\/loaders\/ktx2\//.test(u) ? 'ktx2-decoder' : /\.glb$/.test(u) ? 'glb' : /\.js$/.test(u) ? 'js' : /\.(jpg|png|webp|ktx2|env|hdr)$/.test(u) ? 'image' : /\.wasm$/.test(u) ? 'wasm' : /\.(mp3|ogg|wav)$/.test(u) ? 'audio' : 'other';
 const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'] });
 const report = { at: new Date().toISOString(), mode, prof, holdS: HOLD_S, runs: {} };
-for (const [name, feel] of [['knob0', { 'art.phoneSkin2048': 0 }], ['knob1', { 'art.phoneSkin2048': 1 }]]) {
+const RUNS = (process.env.RUNS ?? 'knob0,knob1').split(',');   // RUNS=knob1: only the knob-1 run (e.g. with a long HOLD_S, to see the swap land)
+for (const [name, feel] of [['knob0', { 'art.phoneSkin2048': 0 }], ['knob1', { 'art.phoneSkin2048': 1 }]].filter(([n]) => RUNS.includes(n))) {
   const ctx = await browser.newContext(PROFILES[prof]);
   const page = await ctx.newPage();
-  const got = []; let phase = 'load';
-  ctx.on('requestfinished', async (r) => { try { const z = await r.sizes(); got.push({ url: r.url().replace(/^https?:\/\/[^/]+/, ''), bytes: z.responseBodySize + z.responseHeadersSize, phase }); } catch { /* closed */ } });
+  const got = []; let phase = 'load'; const t0 = Date.now();
+  ctx.on('requestfinished', async (r) => { try { const z = await r.sizes(); got.push({ url: r.url().replace(/^https?:\/\/[^/]+/, ''), bytes: z.responseBodySize + z.responseHeadersSize, phase, atS: +((Date.now() - t0) / 1000).toFixed(1) }); } catch { /* closed */ } });
   const errs = []; page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
-  const t0 = Date.now();
+  page.on('console', (m) => { if (/ktx2|KTX2/.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });
   await page.goto(`http://127.0.0.1:${port}/zone.html?mode=${mode}&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
   let ok = false;
   for (let i = 0; i < 600; i++) { const ph = await page.evaluate(() => [window.__phase, window.__err]).catch(() => null); if (ph?.[1]) break; if (ph && (ph[0] === 'ready' || ph[0] === 'playing')) { ok = true; break; } await new Promise((r) => setTimeout(r, 250)); }
@@ -48,8 +49,8 @@ for (const [name, feel] of [['knob0', { 'art.phoneSkin2048': 0 }], ['knob1', { '
   await ctx.close();
 }
 const a = report.runs.knob0, b = report.runs.knob1;
-report.delta = { firstLoadBytes: b.firstLoadBytes - a.firstLoadBytes, withPlayBytes: b.withPlayBytes - a.withPlayBytes };
-console.log(`delta knob1 − knob0: first load ${(report.delta.firstLoadBytes / 1e6).toFixed(2)} MB · with ${HOLD_S} s of play ${(report.delta.withPlayBytes / 1e6).toFixed(2)} MB`);
+if (a && b) report.delta = { firstLoadBytes: b.firstLoadBytes - a.firstLoadBytes, withPlayBytes: b.withPlayBytes - a.withPlayBytes };
+if (report.delta) console.log(`delta knob1 − knob0: first load ${(report.delta.firstLoadBytes / 1e6).toFixed(2)} MB · with ${HOLD_S} s of play ${(report.delta.withPlayBytes / 1e6).toFixed(2)} MB`);
 await browser.close();
 fs.mkdirSync(path.dirname(outJson), { recursive: true });
 fs.writeFileSync(outJson, JSON.stringify(report, null, 1));
