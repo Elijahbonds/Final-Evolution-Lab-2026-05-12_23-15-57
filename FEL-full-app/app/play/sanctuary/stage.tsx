@@ -7,7 +7,7 @@
 // Keys on a keyboard: E pet, Q play, 1 2 3 feed the red, blue or gold fruit, F follow me.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Footprints, Heart, IdCard, PawPrint, Sparkles } from 'lucide-react';
+import { Dumbbell, Footprints, Heart, IdCard, PawPrint, Sparkles } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
@@ -124,6 +124,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
       const k = e.key.toLowerCase();
       if (k === 'e') sanctuaryUi.pet();
       else if (k === 'q') sanctuaryUi.play();
+      else if (k === 't') sanctuaryUi.train();   // lane/finish-p6 (sanctuary.trainOn): the mode ignores it with the switch off
       else if (k === 'f') sanctuaryUi.toggleFollow();
       else if (k === '1' || k === '2' || k === '3') sanctuaryUi.feed(FRUIT_KINDS[Number(k) - 1]);
     };
@@ -213,6 +214,13 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#38bdf8] px-3 text-base font-bold text-black disabled:opacity-40">
                   <PawPrint aria-hidden className="h-4 w-4" /> Play
                 </button>
+                {ui.trainOn && (
+                  // lane/finish-p6 (sanctuary.trainOn, 0 until the owner says): a drill by you; it trains like the other care, inside the day's cap
+                  <button type="button" data-testid="sanctuary-train" onClick={() => sanctuaryUi.train()} disabled={near.asleep}
+                    className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#a3e635] px-3 text-base font-bold text-black disabled:opacity-40">
+                    <Dumbbell aria-hidden className="h-4 w-4" /> Train
+                  </button>
+                )}
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {FRUIT_KINDS.map((k) => (

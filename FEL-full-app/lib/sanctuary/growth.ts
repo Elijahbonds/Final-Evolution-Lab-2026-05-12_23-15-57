@@ -43,6 +43,9 @@ export const SANCTUARY_GROWTH_LOOK_ON = 1;
 export const CARE_FAMILY: Readonly<Record<string, { family: TrainingEvent['modeFamily']; q: number }>> = {
   red: { family: 'combat', q: 1 }, blue: { family: 'board', q: 1 }, gold: { family: 'precision', q: 1 },
   play: { family: 'court', q: 1 }, pet: { family: 'rhythm', q: 0.5 },
+  // lane/finish-p6 (sanctuary.trainOn, 0 until the owner says): a drill is the plan's climb-wall training (§3.3: `board`), inside the
+  // same 7 XP a day — it adds a way to spend the day's training, never more of it
+  train: { family: 'board', q: 1 },
 };
 
 /** The training event one care action is, or null. */

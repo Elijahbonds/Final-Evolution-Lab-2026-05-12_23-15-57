@@ -3938,6 +3938,43 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
     hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
   },
+  // ── lane/finish-p6 (2026-12-15; phase 6 of docs/PLAN-FINISH-10PHASE.md: the Sanctuary care loop, its feel, look and sound). Each 0
+  // restores the garden before this lane exactly; group "Sanctuary". Numbers: docs/FEEL-PANEL.md "finish-p6" ──
+  {
+    id: 'sanctuary.bodyTrimOn', label: 'Sanctuary: creatures drawn in fewer draws, the same pixels (1) / one draw per part (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_BODY_TRIM_ON',
+    hint: 'Each creature parts that move together and share a colour are one mesh, and every eye and eye shine in the garden is drawn in two draws. Same shapes, colours and motion; the signs, hearts and ball go into the phone shadow map as movers, so showing one does not re-bake the whole garden. It is what keeps the garden inside its phone row. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careAnswerOn', label: 'Sanctuary: a creature answers every care press at once (1) / the press only sets its act (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/careAnswer.ts SANCTUARY_CARE_ANSWER_ON',
+    hint: 'On a press its head turns to you at once and its body follows, its reaction starts with a small hop of the body, and a press it cannot take (a cooldown, no fruit) still gets a look. Measured within 3 game frames for pet, feed, play and train. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careTurnRate', label: 'Sanctuary: how fast a creature turns to you while it answers', def: 12, min: 6, max: 30, step: 1, unit: 'rad/s', group: 'Sanctuary',
+    source: 'lib/sanctuary/careAnswer.ts CARE_TURN_RATE',
+    hint: 'With the care answer on: the body turn toward you during care. 6 is the garden walking turn (half a second to face you from behind); the head is already looking at you.',
+  },
+  {
+    id: 'sanctuary.careSoundOn', label: 'Sanctuary: each care press plays its sound (1) / silent (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/careSound.ts SANCTUARY_CARE_SOUND_ON',
+    hint: 'A purr for a pet, a crunch for a fruit, a toss and a yip for play, a hup for a drill, a hmph for a refusal: made in code, on the SFX level, silent when muted. A hatchling sounds higher than a grown partner.',
+  },
+  {
+    id: 'sanctuary.careSoundLevel', label: 'Sanctuary: the care sounds level', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
+    source: 'lib/sanctuary/careSound.ts CARE_SOUND_LEVEL',
+    hint: 'Times each care sound level as made. 1 = as made; the SFX level and the mute still apply on top.',
+  },
+  {
+    id: 'sanctuary.growthShowOn', label: 'Sanctuary: everything care changes shows on the partner (1) / stage size and line marks only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growthLook.ts SANCTUARY_GROWTH_SHOW_ON',
+    hint: 'Training toward the next stage grows it a little, its stats lean its build (mass, legs or a larger head), a full belly is rounder, a happy mood holds its head up and springs its step, each point of affinity wags its tail harder, and the bond warms its colour. Read from the save, never written.',
+  },
+  {
+    id: 'sanctuary.trainOn', label: 'Sanctuary: a Train button for a drill by you (1) / no Train button (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
+    hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
