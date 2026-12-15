@@ -23,6 +23,7 @@ import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: 
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): what the court's MC just said, and the switch for the voice
 import { pipBias } from '@/lib/babylon/modes/onevoneRules';   // IMPROVE (2026-10-06) #10
 import { HoopsBottomStack, StackLine } from './hoops-bottom-stack';   // hoops-p08: one column for the bottom layers
+import { HoopsEvoHud, HoopsEvoReady } from './hoops-evo';   // lane/hoops-powers: the form, the evolution chip and the rule card
 import { recordCupResult } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game reports to its bracket
 import { SideBySideEnd, SideBySideJoin, SideBySideSeats, sbsHeadToHead, type SbsResult } from './side-by-side';   // lane/hoops-online: two players, one screen
 import { useHintDevice, useHoopsHint } from './use-hoops-hint';   // hoops-p08: the hint for the first plays, in the device's words
@@ -121,6 +122,9 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
   const tapStart = useCallback(() => {
     emit({ t: 'button', btn: 'START', pressed: true });
   }, [emit]);
+  // lane/hoops-powers: the EVO chip is the L3 press (the same wire as the pad's L3 and the keys' V)
+  const evolve = useCallback(() => { emit({ t: 'button', btn: 'LS', pressed: true }); emit({ t: 'button', btn: 'LS', pressed: false }); }, [emit]);
+  const toN = typeof hud.target === 'number' ? hud.target : 11;   // lane/hoops-powers: a rule card can move the target
 
   const meter = typeof hud.shotMeterT === 'number' ? Math.max(0, Math.min(1, hud.shotMeterT)) : null;
   // hoops-p08: the control hint for the first plays only, and never in pad or key words on a touch screen
@@ -142,7 +146,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
           {phase === 'playing' && <HoopsShotClock value={hud.shotClock} />}
         </Scorebug>
         <span className="flex flex-col items-end gap-1">
-          <HudChip tone="score" size="body">{hud.winBy2 === true ? 'TO 11 · WIN BY 2' : 'TO 11'}</HudChip>
+          <HudChip tone="score" size="body">{hud.winBy2 === true ? `TO ${toN} · WIN BY 2` : `TO ${toN}`}</HudChip>
           {/* IMPROVE (2026-10-06) #10: the last five releases, oldest first — green in the window, amber early / late, red way late —
               and the lean once there are three to read, so a player can see their timing bias */}
           {phase === 'playing' && typeof hud.shotPips === 'string' && hud.shotPips && (
@@ -169,6 +173,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
           ['call', typeof hud.banner === 'string' && hud.banner ? <div className="sm:hidden"><HudBanner flow text={hud.banner} tone="you" plate={false} /></div> : null],
         ]} />
       )}
+      <HoopsEvoHud hud={hud} phase={phase} onEvolve={evolve} />
       </HudFrame>
       {phase === 'playing' && <MicToggle />}
 
@@ -179,6 +184,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
         detail={phase === 'error' ? (loadError ?? undefined) : (countdown ?? undefined)}
         onStart={tapStart}
         onRetry={retryBoot}
+        readyExtra={<HoopsEvoReady modeId="onevone" />}
       />
       <SideBySideJoin hud={hud} phase={phase} onStart={tapStart} modeLabel="1V1" />
       {phase === 'playing' && <SideBySideSeats hud={hud} />}
