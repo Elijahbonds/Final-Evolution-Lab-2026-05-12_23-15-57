@@ -1913,3 +1913,21 @@ Waiting on the owner:
 - which reading of the core places stands;
 - whether to ship `world.lifeOn` on;
 - the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.
+
+## owner 2026-12-14 (card v32): p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48" (lane/phone-ktx2)
+
+Carried out on `lane/phone-ktx2`; numbers and the pictures' names in `docs/FEEL-PANEL.md` "phone-ktx2".
+
+1. **The phone rows count a compressed (KTX2) map at its real GPU size**, as the in-game counter does (`mobileBudget.json`
+   `textureUnit: "gpu"`, guarded by `scripts/mobile-budget-tests.ts`; the static hoops ledger and the Studio's phone meter count the
+   same way). No budget and no measured number moved; the texture budget of the story row stays 48 MB.
+2. **A higher-quality encode for the kit's face and skin maps** is in the bake (`lod-build.mts --phone-ktx2 --face=uastc|uastc-rdo:<q>|etc1s:<q>`);
+   the shipped files keep today's encode (`none`).
+
+Defaults taken by lane/phone-ktx2 (reversible, flagged):
+- **`art.phoneKtx2` stays 0.** With the new count it fits every phone row (1v1 126–127 of 156 MB, the same draws and meshes, both
+  orientations), but the phone face is not clearly sharper with it on: the face's skin map on a phone is the skin library's 1024 JPEG
+  (`playerIdentity`), not the kit file's, and the eyes a 256 px procedural map. The knob changes the hair, shoes and kit, not the face.
+- Not done here (another file's call, recommended): give phones the skin library's 2048 map as a KTX2 (UASTC: 2.3 MB download, 5.3 MB
+  on the GPU, the same as today's 1024 JPEG) — the one variant measured sharper on the phone face (49.6 vs 48.4 dB to desktop; the
+  2048 JPEG 51.5 but 21 MB on the GPU).
