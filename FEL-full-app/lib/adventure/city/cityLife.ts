@@ -1,0 +1,23 @@
+/**
+ * lane/city-c2 (2026-12-15): whether the city's doors that wait on the story are drawn drained, through env-restore's life level
+ * (lib/worldLife: `world.lifeOn` and the story's flags, read-only; never forked). Off (`world.lifeOn` 0, shipped) every door is alive:
+ * today's look. On, a door whose `unlock` flag is unset is drained (the Lantern Gym, until Chapter 2) — and still opens every game on
+ * its card (owner pick 3). Core places are never drained (owner 2026-12-15: "No to the drained question"); no door here is one.
+ */
+import { lifeFromFlags, lifeSwitches, type StoryProgressView } from '@/lib/worldLife/level';
+import { readDeviceStory } from '@/lib/worldLife/worlds';
+import { CITY_DOORS, type DoorsOn } from './cityDoors';
+
+/** Pure: drained under these switches and this story — the switch on, and a waiting door's flag unset (a story never started reads
+ *  as today's look, lifeFromFlags' rule). */
+export function doorsDrained(on: boolean, story: StoryProgressView | null | undefined): boolean {
+  if (!on) return false;
+  return CITY_DOORS.some((d) => !!d.drained && !!d.unlock && lifeFromFlags([d.unlock], story) < 1);
+}
+
+/** The city's switches with the life level read on this device (the mode's world, its view and the stage's card all read this). */
+export function cityDoorsLive(o: DoorsOn): DoorsOn {
+  let drained = false;
+  try { drained = doorsDrained(lifeSwitches().on, readDeviceStory()); } catch { drained = false; }
+  return { ...o, drained };
+}

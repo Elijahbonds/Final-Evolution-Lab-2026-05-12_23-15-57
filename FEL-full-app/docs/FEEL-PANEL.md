@@ -4473,3 +4473,225 @@ Flags: the rows' texture unit changed (the owner's pick; no number moved); the S
 row's sweep reads the GPU count; `assumption:` a WebGL2 phone gets ETC2 for ETC1S and ASTC for UASTC (Babylon's decoder order; an iPhone
 or Android GPU without ASTC gets ETC2 for UASTC too, the same 1 B/px); `assumption:` one sweep run per side is enough for a knob that
 stays 0 (the rows themselves are not re-written). No tuned feel number, no budget, no shipped asset changed.
+
+## city-c2, 2026-12-15 (WORLD-LOCATIONS-SPEC phase C2 "the doors"; owner card 2026-12-08 "the city — Lanternside, and how it opens"; group "City · doors")
+
+**What you can do now** (still on the unlisted `/play/city`):
+- **The hoops doors first** (owner pick 6). Walk up to a gold ring and the card opens the door's own pages, one tap each, told
+  they came from the city (`?from=city&spot=<door>`, the page's own query kept): the end screen and the game's Leave come back
+  beside the door, facing it.
+  - **The Commons Courts** (the Commons): two full courts under four light poles and a bleacher — Threes, Ones.
+  - **Blossom Park** (the Commons): a court under pink cherries — Ones, Threes, the Dunk, each at the shipped Blossom location.
+  - **The Lantern Gym** (Floodlight Hill): the old brick gym — Threes, Ones, Beach Rally (`?place=gym`), Build your player. Its
+    card's `unlock` is Chapter 2; drained only through env-restore's life level (below), and it still opens every game (pick 3).
+  - **The Physics Arena** (Floodlight Hill): the glass hall's door opens `/play/arena` while the arena's own switch (`arena.on`)
+    is on; off, the card says "Closed for now." The arena itself is untouched (frozen).
+- **The real services next: the Garden Gate** (Stormside): a hedged garden with a closed gate and an old tree; the card opens the
+  Sanctuary; the Sanctuary's corner link goes back to the city beside the gate (the Play link unchanged otherwise).
+- **Dark arches** for every place of the spec not built yet (78, each in its own district, in front of a building where one
+  stands, freestanding otherwise), plus the gate ring's two dark arches: the card names the place, says it is not built yet, and
+  "Open the menu" opens the map on its Modes list — every mode one tap away (the city is never a step in front of a game).
+- **The ways back**: the Stonerise gate and Venice's Lamplit Gate open the story with `?from=city&spot=`; the story's way out is
+  "Back to the city" beside that gate. The boat from Venice's pier in the city comes back to the city at the pier.
+- **The party seat** (pick 5, your party only): on a court with an online seat (Venice's two courts, the Commons Courts, the
+  Lantern Gym), the party's host with a friend connected gets "Play with your party": the start offer goes out as from the
+  party bar, with the host's activity line naming the court ("In Lanternside · The Commons Courts"); every member's countdown
+  adds the city's way back. No strangers: nothing here matches anyone outside the party.
+- **The City chip on Play** (pick 4), behind `city.playChip`: "Lanternside", beside Venice, the Arena and the Sanctuary.
+
+**How it is built.** Data in `lib/adventure/city/`: `cityPlaces.ts` (the 93 city places of `docs/world-locations.json`, held in
+step by a test), `cityDoors.ts` (the doors, their lots, their rings), `cityArches.ts` (the dark arches), `cityLinks.ts` (the
+lean ways back: no import, read by the party bar on every page and the Sanctuary's first paint), `cityLife.ts` (drained or not).
+Every door and arch is vertex colour in the ONE far mesh and the near facade ring (no draw added by construction:
+`scripts/city-budget-tests.ts` holds the view at five meshes and the far mesh's growth under 4,500 triangles); the gold rings are
+instances of Venice's ring master. No new database table, no new file loaded, no food buff, no ad, no promo.
+
+**Knobs** (all new, group "City · doors"; the spec's `city.doors.hoops` is not a valid knob id — one dot — so `city.doorsHoops`):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.doorsHoops` | 1 | no hoops door (Commons Courts, Blossom Park, Lantern Gym, Physics Arena door): the C1 pieces |
+| `city.doorsStory` | 1 | no Garden Gate: the C1 piece |
+| `city.darkArches` | 1 | no dark arch (the gate ring's two arches stay unlit and open nothing, as in C1) |
+| `city.returnExits` | 1 | the story's gates and the boat come back to Venice or Play as in C1; the Sanctuary's corner says Play; the end screen keeps only its B-button way back |
+| `city.partySeat` | 1 | no "Play with your party" on the city's courts |
+| `city.playChip` | **1** (measured, below) | no Lanternside chip on Play: the city unlisted again |
+
+Drained is not a new switch: it is env-restore's `world.lifeOn` (shipped 0, the owner's open call). On, with a story started and
+Chapter 2 not done, the Lantern Gym is drawn with boarded windows and its card says so; off, it is the brick gym as built. Core
+places are never drained (owner 2026-12-15).
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3965: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds, worst frame), all with
+`render.phoneSharpen` on (0.15, its shipped value). Before = the same page with C2's three content switches at 0 (C1's city).
+
+| Where | Before: upright · sideways draws / meshes | C2 shipped: upright · sideways | Texture MB | Bodies · particles |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, the control) | — | 54 / 31 · 62 / 42 | 86.7 | 1 · 0 |
+| The city at Venice (`at=venice`) | — | 54 / 31 · 62 / 42 (= Venice's frame) | 85.2 | 1 · 0 |
+| The square (Crossroads, dark arches round it) | 38 / 15 · 42 / 19 | 38 / 15 · **43 / 20** | 87.8 | 1 · 0 |
+| Soundcheck Row (C1's worst place) | 40 / 17 · 43 / 19 | 40 / 17 · 43 / 19 | 87.8 | 1 · 0 |
+| Beside the Commons Courts | 39 / 16 · 40 / 17 | 39 / 16 · 40 / **19** | 87.8 | 1 · 0 |
+| Beside the Lantern Gym (and the arena hall) | 38 / 15 · 38 / 15 | 38 / 15 · 38 / 15 | 87.8 | 1 · 0 |
+| Beside the Garden Gate | — | 39 / 17 · 40 / 20 | 87.8 | 1 · 0 |
+| Beside Blossom Park | — | 39 / 16 · 40 / 18 | 87.8 | 1 · 0 |
+| Hearth Market | — | 38 / 15 · 39 / 16 | 87.8 | 1 · 0 |
+| Floodlight Hill | — | 38 / 15 · 39 / 16 | 87.8 | 1 · 0 |
+
+Row `city` (budget 76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): worst **62 / 42**, 87.8 MB, 1 body, 0 particles —
+inside, both ways, with the sharpen pass on. Row `venice_hub` (67 / 65): 62 / 42, inside. No budget raised; `mobileBudget.json`
+untouched (its `measured` block still says C1's 76 / 56: left for the owner, since lane phone-ktx2 holds that file's profile line).
+The +1 draw sideways at the square and the +2 meshes beside the Commons Courts are the gold rings (instances of Venice's ring
+master) coming into the frame; the doors and arches themselves are vertex colour in the far mesh and the facade ring (+3,692
+triangles on the far mesh, guarded at 4,500 by `scripts/city-budget-tests.ts`).
+**Finding:** C1's worst frame (Soundcheck Row sideways, 76 / 56, "Venice 306 m off: still drawn") now reads 43 / 19 on the same
+rig with C2 off too: the drop came in with lane/finish-release after city-shell, not with C2. **Flag:** frame time on this rig is
+box noise (work p50 17–26 ms across the places at 4× CPU); a real-phone walk is still the judge of feel.
+
+**The chip** (`city.playChip` 1): the owner's condition was "only after /play/city is measured on a phone and inside its budget
+row". `assumption:` the mobileBudget phone profile above (every row in this repo is measured this way) counts as "measured on a
+phone". If the owner meant a real handset, set `city.playChip` to 0 — the chip goes, nothing else changes.
+
+**Flags and assumptions.**
+- `assumption:` every place name and card line comes from `docs/world-locations.json` / the spec's cards; `[PLACEHOLDER]` names
+  show without the tag on the card.
+- `assumption:` the Physics Arena door is grouped under `city.doorsHoops` (its card is a hoops-first door) and opens only while
+  `arena.on` is on; the arena page itself is untouched (frozen), so its way back is the browser's Back (the city reads `?spot=`).
+- `assumption:` "Build your player" (`/creator/hoops`) is not a game page: no city mark, its way back is the browser's Back.
+- `assumption:` `/play/venice` keeps working as its own page and is never redirected into the city.
+- `assumption:` the dark arches are not solid (a frame on a wall or freestanding), so they never block a street; a freestanding one
+  stands on its lot, clear of the props.
+- `assumption:` the gate ring's side arch stays dark (its card waits on a later chapter), like the Lantern arch.
+- Flag (a test changed, not relaxed): `scripts/city-budget-tests.ts`'s far/landmark regex now accepts `farGeometry(doors)`; it still
+  asserts one mesh each, and adds three checks.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.
+## env-weather, 2026-12-15 (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds; group "Env · weather")
+
+Venice, World 1 (Stonerise) and the Sanctuary can now be drawn at another hour and in other weather, the ground soaks in rain, the
+rain is drawn without particles, and each place has its own sound bed under the world's bed. Code: `lib/envWeather/` (`plan.ts` the
+numbers, `mount.ts` the hook, `rain.ts` the rain sheet, `beds.ts` the sound). Each mode makes two commented calls: `mountEnvWeather`
+once in its load, and `envWeatherFrame` every frame after its own art and before env-restore's life update. With every knob at its
+shipped value nothing is mounted, so the game is exactly as before (`mount.test.ts` checks all three modes).
+
+**Knobs** (0 = today):
+
+| Knob | Shipped | What it does |
+| `env.weatherWorld1` / `env.weatherVenice` / `env.weatherSanctuary` | **0** (clear, as before) | 1 overcast, 2 rain, 3 storm, 4 changing on the clock. Changing runs a 12-minute cycle: clear 5 min, overcast 2, rain 3, overcast 2, with 40 s turns. Each world is offset, so they are not in step. |
+| `env.timeOfDay` | **0** (each world at its own hour) | 1 morning, 2 golden hour, 3 dusk. |
+| `env.rainFx` | **1** (desktop and TV) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. Setting 2 adds phones, which is one draw over the Venice hub row sideways (see below). |
+| `env.wetGround` | 2 (phones too, without puddles) | Soaks the ground (darker, glossier). Desktop and TV also get puddles. Only acts when a world rains. |
+| `env.ambientBeds` | **0** | Each place's sound bed: Venice has waves and gulls on the beach, a distant crowd at the courts and boardwalk; Stonerise has wind on the causeway and heights and a far crowd at the arena; the Sanctuary has birdsong in the garden, a brook at the pond and wind on the hills. |
+| `env.storyStorm` | **0** | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
+
+**How it stays out of env-bake's and env-restore's way**
+
+- **The bake.** The sun never moves. env-bake's maps are sky occlusion, the same at every hour, and the phone's cached shadow map
+  stays valid. The hour and the clouds are a tint over the bake:
+  - sun and hemisphere intensities;
+  - `scene.environmentIntensity`, which dims the image-based light and the probes;
+  - the grade's global hue, density and exposure, and midtone saturation;
+  - fog density;
+  - the sky dome. For Venice's photographed dome, the `FELSky` plugin's cloud cover, sun glow and cloud colours change. For painted
+    domes, the colour is greyed and dimmed.
+  The baked pictures themselves are never swapped.
+- **env-restore.** Each lane writes its own fields:
+  - env-restore writes the light colours, fog colour, saturation, highlight and shadow grade, glows and the bed level.
+  - This lane writes the fields listed above. Every write is an own-or-adopt slot, so a per-frame writer is never compounded
+    (Stonerise's art writes the light every frame).
+  - The beds build on `lib/worldLife`. The living layers (birds, gulls, crowd) follow its `soundGain()`. The place's own layers
+    (wind, waves, brook) follow `bedGain(drawn, world.drainSound)`, the gain it gives the world's bed. Rain and thunder are weather,
+    so the life level never scales them.
+- **Settings and the kids rule.**
+  - Everything plays into SoundKit's SFX bus, so the SFX level, voice ducking and preset all apply.
+  - Nothing plays while muted, or while the world's own bed is silent (the ambience setting is off).
+  - Thunder is far and soft: a slow swell and a low rumble, with no flash and no bang.
+  - Original procedural audio made from noise and the game's own nature cues, credited in `lib/credits/credits.ts`.
+
+**Measured**
+
+Pictures: `scripts/probes/env-weather/rig.mts` (JOB=shots). The same frozen frame is drawn with the weather off and with each variant.
+Each world is checked at env-bake's three spots, with a control (the OFF frame twice) and off → off2 (switched back off).
+
+| World (desktop) | control (mean / px changed) | off → off2 | overcast | rain | storm | golden | dusk |
+|---|---|---|---|---|---|---|---|
+| Venice gate | 0.08 / 0.25 % | 0.26 / 0.6 % | 18.5 | 28.4 | 52.1 | 9.3 | 44.0 |
+| Venice run | 0.18 / 0.4 % | 0.88 / 1.3 % | 19.7 | 26.2 | 50.9 | 9.8 | 44.9 |
+| Venice pier | 0.22 / 0.5 % | 0.05 / 0.2 % | 26.5 | 39.3 | 69.2 | 15.4 | 60.5 |
+| Stonerise causeway | 0.17 / 0.4 % | 0.22 / 0.5 % | 26.5 | 33.0 | 54.7 | 9.3 | 52.6 |
+| Stonerise field | 0.18 / 0.4 % | 0.11 / 0.3 % | 23.4 | 29.2 | 48.3 | 9.0 | 47.5 |
+| Sanctuary gate | 0.15 / 0.4 % | 0.13 / 0.3 % | 14.1 | 22.0 | 40.1 | 10.3 | 38.5 |
+| Sanctuary plaza | 0.20 / 0.5 % | 0.04 / 0.1 % | 16.4 | 25.2 | 45.3 | 9.9 | 40.1 |
+| Sanctuary shelter | 0.20 / 0.4 % | 0.19 / 0.4 % | 17.5 | 26.2 | 46.6 | 10.0 | 43.3 |
+
+Notes on the table:
+
+- Switching the weather off and on returns the frame to within the control's noise everywhere except the Venice run spot. There it is
+  1.3 % of pixels against the control's 0.4 %. Detaching the puddle plugin when off halved the gate's residue; the run's is not
+  traced.
+- That residue only exists while a weather knob is above 0. At the shipped values nothing mounts.
+- Stonerise's arena spot was not shot: the 900 s hold ran out after two spots.
+
+Sound: `beds.ts` `measureBeds`, offline, RMS dBFS.
+
+| | Level |
+|---|---|
+| Ocean bed | −43 |
+| World 1 wind bed | −51.6 |
+| Places' wind | −56.2 |
+| Crowd | −51.2 |
+| Brook | −58 |
+| Rain, as first cut | −32.4, now about −43 |
+| Storm rain, as first cut | −29.5, now about −39 |
+| Thunder peak | −23.2, now about −31 |
+
+Phone rows: `scripts/probes/env-weather/perf.sh`, each world measured the way its own row is. "Storm" means the worst weather with
+the beds on and the phone rain sheet on (`env.rainFx` 2). Worst frame per run, one run each.
+
+| Row (budget) | Upright: shipped → storm | Sideways: shipped → storm |
+| `venice_hub` (67 draws / 65 meshes / 88 MB / 0 particles; `_perf-sweep`, SEED 7, RASTER 4) | 62 → 63 draws, 31 → 32 meshes, 87 MB, 0 | 67 → **68** draws, 42 → 43 meshes, 87 MB, 0 |
+| `adventure-story` (86 / 52 / 48 MB / 80; `w1-rig` JOB=perf, b05-rail and the whole-world sweep) | 66 → 68 draws, 39 → 41 meshes, 37 MB, 48 → 48 particles | 66 → 68, 39 → 41, 37 MB, 48 → 48 |
+| Sanctuary (no row; the Adventure bar 450 / 300; `garden-art` JOB=budget, 20 s walk) | 280 → 274 draws, 105 → 105 meshes, 49.6 MB on the GPU count, 0 | 327 → 319, 159 → 159, 49.6 MB, 0 |
+
+- The storm adds no particle and no texture anywhere. The rain is a shader sheet; wet ground and sky are writes to existing
+  materials.
+- Venice sideways goes over by one draw with the phone rain sheet, so `env.rainFx` ships 1 (desktop and TV).
+- `assumption:` the extra draw is the sheet, the only new mesh. The storm at `env.rainFx` 1 on a phone was not measured again.
+- Stonerise's +2 draws and +2 meshes with the storm are not traced past the sheet. They are inside the row.
+- The Sanctuary's storm walk reads fewer draws than shipped. That is walk-to-walk noise, not a saving.
+- As shipped, nothing is mounted, so every row is unchanged.
+
+**Shipped values and why**
+
+- Every weather knob, `env.timeOfDay`, `env.ambientBeds` and `env.storyStorm` ship **0**.
+  - The frames show believable overcast, rain, storm and dusk: the sky clouds over and darkens, the ground soaks, and the rain shows
+    in front of the camera.
+  - None of them is clearly *better* than the hour and sky the owner signed off.
+  - Venice's photographed sunset can only be dimmed and clouded, not greyed, so an overcast Venice keeps a dark rose sky.
+  - The beds' levels sit under the world bed as meant, but nobody has listened to them yet. They wait for the owner's ear.
+- `env.wetGround` ships 2 because it only acts when a world rains, and a world only rains when one of the knobs above is turned up.
+  It adds no draw.
+- `env.rainFx` ships **1** (desktop and TV): on the Venice hub phone row, sideways, the sheet's draw is one over the budget.
+
+**Flags**
+
+- No tuned feel number changed. Every number in `plan.ts` is this lane's own first cut (`assumption:` marks each look).
+- The fog factors per weather unit came down after round 1 of the frames. The first cut washed Venice's far palms and sea into the
+  warm haze:
+
+  | Weather unit | First cut | Now |
+  |---|---|---|
+  | cover | 0.9 | 0.25 |
+  | rain | 1.4 | 0.45 |
+  | storm | 1.2 | 0.3 |
+
+- The sound came down after the listening check:
+
+  | Sound | First cut | Now |
+  |---|---|---|
+  | rain gain | 0.05 | 0.015 |
+  | storm rain gain | 0.07 | 0.0235 |
+  | thunder volume | 0.5 | 0.2 |
+
+- `assumption:` the story storm sits at the hub's Stormside gate (`gate.w2`, (0, 8, 30)), because Chapter 2 (Stormside) is not built.
+  It needs Chapter 1 done, and it is weighted away from Stonerise by `stoneriseWeight`.
+- Under WebGPU the rain sheet is off (it is a GLSL material). The rest still applies.

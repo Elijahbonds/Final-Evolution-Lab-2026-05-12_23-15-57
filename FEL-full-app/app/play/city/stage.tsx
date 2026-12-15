@@ -6,11 +6,14 @@
 //   * the walk-up card: a Venice court (its games in one tap, back to the city after), the boat and the Lamplit Gate (Venice's own
 //     doors, unchanged), the Stonerise gate (the story, its own route), the Map Stone (the map);
 //   * the touch deck with the floating stick on a phone; the pause screen when the page was hidden.
+//   * lane/city-c2 (phase C2): a door's card (its real pages in one tap, back to the city after; "Play with your party" for the
+//     party's host on a court with a seat; a drained door says so and still opens), a dark arch's card (its name, not built yet,
+//     the Play menu), and the story's gates and the boat coming back to the city (city.returnExits).
 // Venice's own page (/play/venice) is untouched: this page reuses its stores and helpers, never its component.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Map as MapIcon, Play, Sailboat } from 'lucide-react';
+import { BookOpen, DoorClosed, Map as MapIcon, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
@@ -23,8 +26,17 @@ import { STORY_PLAY_LABEL, STORY_SPOT_ID, storyEntryHref } from '@/lib/adventure
 import { useCardKeys } from '../venice/wayfinding';
 import { CITY_DISTRICTS, MAP_STONE, STONERISE_SPOT_ID } from '@/lib/adventure/city/cityLayout';
 import { cityHrefFor, cityLaunchChoices, cityNavigationHref, stoneriseEntryHref, writeCityReturn } from '@/lib/adventure/city/cityReturn';
-import { cityUi } from '@/lib/adventure/city/cityUi';
+import { cityDoorsOn, cityPartySeatOn, cityReturnExitsOn, cityUi } from '@/lib/adventure/city/cityUi';
 import { CityMap } from './map';
+// lane/city-c2 (phase C2): the doors' cards (their pages, the party seat), the dark arches' cards, the story's and the boat's way back
+import { cityDoorById, doorDrained, type CityDoor } from '@/lib/adventure/city/cityDoors';
+import { cityDoorsLive } from '@/lib/adventure/city/cityLife';
+import { darkArchById } from '@/lib/adventure/city/cityArches';
+import { cityCoastHref, cityDoorHref, cityStoryHref } from '@/lib/adventure/city/cityReturn';
+import { cityActivity, cityPartyMode } from '@/lib/adventure/city/cityLinks';
+import { partyClient } from '@/lib/party/social/client';
+import { isHost } from '@/lib/party/social/state';
+import { arenaOn } from '@/lib/babylon/arena/arenaConfig';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -37,6 +49,11 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   const [touch, setTouch] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapTab, setMapTab] = useState<'map' | 'modes'>('map');   // lane/city-c2: a dark arch's card opens the map on its Modes list
+  const party = useSyncExternalStore(partyClient().subscribe, partyClient().getState, partyClient().getState);
+  // C2's switches, read on the client after mount (the feel panel lives in the browser)
+  const [c2, setC2] = useState(() => ({ doors: { hoops: false, story: false, dark: false, drained: false }, exits: false, seat: false, arena: false }));
+  useEffect(() => { setC2({ doors: cityDoorsLive(cityDoorsOn()), exits: cityReturnExitsOn(), seat: cityPartySeatOn(), arena: arenaOn() }); }, []);
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -93,23 +110,42 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
   const lamplit = spot?.id === STORY_SPOT_ID;
   const stonerise = spot?.id === STONERISE_SPOT_ID;
   const stone = spot?.id === MAP_STONE.id;
-  const choices = spot && !boat && !lamplit && !stonerise && !stone ? cityLaunchChoices(spot, MODE_INFO) : [];
+  const door: CityDoor | undefined = cityDoorById(spot?.id);   // lane/city-c2
+  const arch = door ? undefined : darkArchById(spot?.id, c2.doors);
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch ? cityLaunchChoices(spot, MODE_INFO) : [];
+  // a door's page (its own route and query), told it came from the city; the Physics Arena's only while its own switch is on
+  const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? door.opens.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
+  // the party seat (city.partySeat): the party's host on a court with an online seat; your party only, never strangers
+  const partyMode = c2.seat ? cityPartyMode(spot?.id) : undefined;
+  const crowd = party.members.filter((m) => m.connected).length;
+  const canPartyStart = !!spot && !!partyMode && isHost(party) && crowd >= 2;
   const cardUp = !!spot && phase === 'playing' && !mapOpen;
   const district = CITY_DISTRICTS.find((d) => d.id === city.district);
 
   // every door leaves a way back: the browser's Back lands beside the place (the page reads ?spot=)
   const markBack = (id: string) => { try { window.history.replaceState(window.history.state, '', cityHrefFor(id)); } catch { /* history is a convenience */ } };
-  const play = (href: string | undefined = choices[0]?.href) => {
+  const play = (href: string | undefined = choices[0]?.href ?? doorOpens[0]?.href) => {
     if (!spot || !href) return;
     writeCityReturn(spot.id, href, Date.now());
     markBack(spot.id);
     router.push(cityNavigationHref(href, signedIn));
   };
-  const takeBoat = () => { markBack(PIER_SPOT_ID); router.push(coastEntryHref(PIER_SPOT_ID)); };
-  const enterLamplit = () => { markBack(STORY_SPOT_ID); router.push(storyEntryHref()); };
-  const enterStonerise = () => { const href = stoneriseEntryHref(); writeCityReturn(STONERISE_SPOT_ID, href, Date.now()); markBack(STONERISE_SPOT_ID); router.push(href); };
-  const primary = () => (boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : play());
-  useCardKeys(cardUp ? busRef.current : null, cardUp, primary, null);
+  // lane/city-c2 (city.returnExits): the boat and the two story gates carry the city's way back; 0 = C1 (back to Venice or Play)
+  const takeBoat = () => { markBack(PIER_SPOT_ID); router.push(c2.exits ? cityCoastHref() : coastEntryHref(PIER_SPOT_ID)); };
+  const enterLamplit = () => { markBack(STORY_SPOT_ID); router.push(c2.exits ? cityStoryHref(STORY_SPOT_ID) : storyEntryHref()); };
+  const enterStonerise = () => { const href = c2.exits ? cityStoryHref(STONERISE_SPOT_ID) : stoneriseEntryHref(); writeCityReturn(STONERISE_SPOT_ID, href, Date.now()); markBack(STONERISE_SPOT_ID); router.push(href); };
+  const openMenu = () => { setMapTab('modes'); setMapOpen(true); };
+  const playParty = () => {
+    if (!spot || !partyMode) return;
+    writeCityReturn(spot.id, `/play/${partyMode}`, Date.now());
+    markBack(spot.id);
+    // every member comes back here: the host's activity names the court before the start offer goes out (cityLinks)
+    const c = partyClient();
+    c.setActivity(cityActivity(spot.id));
+    c.startTogether(partyMode);
+  };
+  const primary = () => (boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : play());
+  useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
   return (
@@ -139,10 +175,29 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? `Play ${c.label}` : `Sign in to play ${c.label}`}
               </button>
             ))}
+            {door && <p className="text-base text-white/80">{door.line}</p>}
+            {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-white/70">{door.drained}</p>}
+            {door && !doorOpens.length && <p className="text-base text-white/70">Closed for now.</p>}
+            {doorOpens.map((o, i) => (
+              <button key={o.key} type="button" data-testid={i === 0 ? 'city-door-open' : `city-door-open-${i}`} onClick={() => play(o.href)} className={btn}>
+                <Play aria-hidden className="h-4 w-4" /> {signedIn ? o.label : `Sign in: ${o.label}`}
+              </button>
+            ))}
+            {canPartyStart && (
+              <button type="button" data-testid="city-party" onClick={playParty} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#facc15]/60 px-4 text-base font-bold text-white">
+                <Users aria-hidden className="h-4 w-4" /> Play with your party
+              </button>
+            )}
+            {arch && (
+              <>
+                <p data-testid="city-arch" className="text-base text-white/80">{arch.note}</p>
+                <button type="button" data-testid="city-arch-menu" onClick={openMenu} className={btn}><DoorClosed aria-hidden className="h-4 w-4" /> Open the menu</button>
+              </>
+            )}
           </div>
         </div>
       )}
-      {mapOpen && phase === 'playing' && <CityMap district={city.district} onClose={() => setMapOpen(false)} />}
+      {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
     </div>
