@@ -4067,6 +4067,148 @@ Evidence (left = off = before, right = on; the same frozen frame, three spots a 
 `<scratch>/env-bake/evidence/<world>-<desktop|phone>-<spot>-off-vs-on.jpg` (venice gate / run / pier, stonerise causeway / field /
 arena, sanctuary gate / plaza / shelter, the Sanctuary's with its gate on) and the two `…-BEFORE-reflection-fix.jpg` of World 1.
 
+## hoops-powers (lane/hoops-powers, 2026-12-14): forms, evolutions, rule cards; g-3v3shots
+
+Owner queue 2026-12-08 item 2 ("beat the 3v3 streetball benchmark": star players with real strengths and weaknesses, a
+signature power that charges and runs ~30 s, a house rule each game) and owner card v31 g-3v3shots. The benchmark is a quality bar
+only: every name below is Final Evolution Lab's own.
+
+**The five forms (archetypes), their evolutions and the counters.** Each form leans the builder ratings (`formRatings`, ×
+`hoops.evoFormK`); the AI's form trades are small and average to neutral (evolutions.test "the AI forms trade, they do not tilt").
+
+| Form | Strengths | Weaknesses | Evolution (24 s) | Counter |
+|---|---|---|---|---|
+| MARKSMAN | widest jump-shot green, deep range | soft at the rim, slow feet on defence | APEX SIGHT: jump-shot green ×1.35 | HAND IN THE EYES: a contest from in front at 0.45+ shuts it for that shot |
+| SLASHER | fastest first step, finishes through contact | streaky jumper, gambles on defence | FAST TWITCH: speed ×1.08, finishes take 35 % less contest | WALL UP: a set defender in his path takes the shrug away; a charge drawn ends it |
+| ANCHOR | longest reach at the rim, strong inside | slow up the floor, loose handle | TITAN SHELL: block reach +0.25 m, +0.15 contest in the paint | PULL HIM OUT: it only holds inside 3.5 m of the rim |
+| STOPPER | quickest slide, longest poke | cold jumper, loose handle | MIRROR SKIN: slide ×1.1, poke ×1.2, +0.15 contest on his man | MOVE THE BALL: every completed pass peels 5 s |
+| CONDUCTOR | tightest handle, best reads | weak finisher, beaten on defence | HIVE LINK: mates' green ×1.25 off his pass, passes 35 % harder to pick | TRAP THE BALL: two men on him peel 6 s; a steal ends it |
+
+Any evolved player stripped or blocked is KNOCKED BACK 6 s. The meter (0–100) fills from his own good plays (make 12, three 18,
+dunk 18, assist 14, block 22, steal 20, stop 6, charge 22) and 35 % of his mates'; it never drains on a miss. Full, he evolves when he
+chooses (pad L3, keys V, a tap on the EVO chip). AI by tier: ROOKIE charges ×0.6 at half strength and evolves late; PRO ×0.85 at
+0.8 on the right end; ELITE ×1, full strength, held for a close game. **Earned in play only**: evolutions.test checks the module
+imports nothing from the wallet, store or economy.
+
+**The hot streak (MomentumBus) and the evolution: decided, not stacked.** The streak stays the one channel for good plays and is
+the evolution's accelerator (my team charges ×1.15 warming, ×1.3 hot, ×1.5 on fire). While evolved, the streak's shot multiplier
+(0.94–1.10) is held at 1 on the skill-shot path: the evolution is the buff then, and it is the one you can see. The team overdrive
+keeps its own role (speed/turbo); a Fast Twitch body takes the larger of the two speed scales, never their product.
+
+**Rule cards** (one per game, seeded so every page agrees; shown before the tip; a READY-screen switch turns them off; never in a
+staked, challenge, ladder or ranked run): LONG RANGE (threes 4), RIM QUAKE (dunks 4), ONES AND TWOS (1 and 2, 3v3 to 15), SHORT
+GAME (two-thirds the target), EVOLUTION SURGE (charge ×2), PRIMORDIAL START (everyone tips off ready), LOCKDOWN NIGHT (stops charge
+×3), HOUSE RULES (the game as it is, half weight). **Per round:** a Last Form Standing bracket game (`?cup=&m=`) deals from the cup's
+own seed and that match's round (`evoCourt.bracketGame` via `lastFormStore.cupGameOf`), so each round has its own card and a replay
+deals the same one; any page can also pass `?round=`.
+
+**Draws.** No new mesh, particle system or material: the hero's ring recolours (`PlayerRing.setTint`), an evolved shot reuses the
+existing ball trail in the power's colour (`applyTrail(.., hex)`), and everything else is HUD (DOM). Not re-measured on the phone rig (see the assumption below).
+
+**Net (host-authoritative, serialisable).** The running page owns the court (`EvoCourt`); clients only draw. HUD fields on the
+snapshot: `ruleCard` (card id), `evo` (`EvoSquad.toNet`: every member's meter, time left and fires), `evoUs` / `evoThem` (the
+side's lines; `lib/net/perspective.hudForSide` swaps them for the other side's page), and the private `evoMe*` (`evoMe`, `evoMeK`,
+`evoMeOn`, `evoMeReady`, `evoMeForm`, `evoMeColor`, `evoMeTrait`, `evoMeRally`; in `PRIVATE_HUD`). Input: `Intent.evolve` (an
+L3/V edge) rides `packIntent` like every other intent key. Side by Side: P2's man is a person (`EvoCourt.seatHuman`): his L3 evolves
+him, the AI read and form trade stand down, his power runs at the hero's strength.
+
+**Knobs** (group "Hoops · evolutions", all new; each one's 0 / 1 is the game before):
+`hoops.evoOn` 1, `hoops.evoSec` 24 s, `hoops.evoChargeK` 1, `hoops.evoAiOn` 1, `hoops.evoFormK` 1, `hoops.evoPowerK` 1,
+`hoops.evoRallyK` 1 (no rally), `hoops.ruleCardsOn` 1.
+
+**g-3v3shots (owner card v31: "Turn on in 3v3 too (measure first)").** Headless 3v3 sim (`scripts/probes/hoops-powers/powers-sim.mts`,
+the game-ai-teams possession model; its control matches teams-sim's 0.835 at PRO), seeds 7 11 13 17 23, 600 possessions a tier.
+
+| Rival offence ppp | `shotOdds3v3` 0 | `shotOdds3v3` 1 | fun band |
+|---|---|---|---|
+| ROOKIE | 0.449 | 0.368 | 0.45–0.81 |
+| PRO | 0.834 | 0.755 | 0.84–1.18 |
+| ELITE | 1.110 | 1.019 | 1.11–1.49 |
+
+| Hero ppp (select / odds) | 0 / 0 | 1 / 0 | 0 / 1 | 1 / 1 |
+|---|---|---|---|---|
+| ROOKIE | 1.011 | 1.011 | 1.003 | 1.003 |
+| PRO | 0.963 | 0.963 | 0.960 | 0.950 |
+| ELITE | 0.925 | 0.925 | 0.913 | 0.903 |
+
+**Shipped `hoops.shotSelect3v3` 0 → 1** (flag): it changes which shot the hero takes, not how often it goes in (hero ppp identical at every
+tier; PRO's jumpers 21.7 % become pull-ups 7.2 % + pull-ups across 13.1 %); the rival's ppp does not read it. **`hoops.shotOdds3v3`
+stays 0**: on, it drops the rival's offence out of the band at every tier (PRO 0.834 → 0.755). knobs.test's pin now reads 1 with the
+measurement in its comment (changed, not relaxed). g-behind untouched (40 %).
+
+**Balance: evolutions on vs off** (same sim, same seeds; the player's side as the mode fields it: one person, form rotating with the
+seed, two PRO mates on the AI's read).
+
+| Rival offence ppp | off | on | seed range on | evolved poss | fires / player / 100 poss | band |
+|---|---|---|---|---|---|---|
+| ROOKIE | 0.449 | 0.435 | 0.412–0.460 | 7.5 % | 1.33 | 0.45–0.81 |
+| PRO | 0.834 | 0.904 | 0.850–0.977 | 27.2 % | 5.44 | 0.84–1.18 |
+| ELITE | 1.110 | 1.082 | 0.960–1.177 | 32.7 % | 6.72 | 1.11–1.49 |
+
+| Hero ppp | off | on | evolved / not | evolved poss |
+|---|---|---|---|---|
+| ROOKIE | 1.011 | 1.035 | 1.095 / 1.010 | 29.0 % |
+| PRO | 0.963 | 0.925 | 0.890 / 0.938 | 27.8 % |
+| ELITE | 0.925 | 0.898 | 0.928 / 0.886 | 28.0 % |
+
+| Bot v bot game, 300 games a tier | ppp off → on | close games (≤ 3) off → on | lead changes / game | comebacks from 6 down | fires / player / game |
+|---|---|---|---|---|---|
+| ROOKIE | 0.421 → 0.417 | 22.3 → 22.3 % | 1.92 → 1.87 | 14.3 → 12.0 % | 0.45 |
+| PRO | 0.864 → 0.837 | 23.0 → 22.3 % | 1.33 → 1.31 | 13.0 → 12.3 % | 1.09 |
+| ELITE | 1.100 → 1.113 | 27.7 → 23.7 % | 1.25 → 1.20 | 9.7 → 7.0 % | 1.01 |
+
+Read: PRO's rival comes up into its band (0.834 was just under it). ROOKIE and ELITE move −0.014 and −0.028, inside their seed spread,
+and their powers-off numbers already sat on the floor; **flag for the owner's eye, not hidden**. The close-game swing is small at
+ROOKIE and PRO and −4 points at ELITE. A 100-game first pass read PRO close games 29 → 16 %; at 300 games it was 23.0 → 22.3, so the
+first read was noise.
+
+**The rally knob, measured and left off.** `hoops.evoRallyK` 1.5 (a side 6+ down charges ×1.5, the chip says RALLY): close games
+ROOKIE 26.0 %, PRO 23.0 %, ELITE 24.7 %; comebacks 17.3 / 11.3 / 8.0 %. At PRO it moves nothing, so it ships at 1 (off) for the
+owner to feel.
+
+**Rule cards at PRO, evolutions on, 100 games each:**
+
+| Card | ppp | close games | lead changes | comebacks | fires / player / game | evolved plays |
+|---|---|---|---|---|---|---|
+| HOUSE RULES | 0.822 | 16 % | 1.20 | 12 % | 1.10 | 30.6 % |
+| LONG RANGE | 0.825 | 15 % | 1.19 | 14 % | 1.09 | 30.6 % |
+| RIM QUAKE | 0.866 | 17 % | 1.36 | 13 % | 1.03 | 30.6 % |
+| ONES AND TWOS | 0.434 (1s and 2s) | 62 % | 1.81 | 0 % | 1.60 | 33.3 % |
+| SHORT GAME | 0.835 | 29 % | 1.01 | 6 % | 0.42 | 19.2 % |
+| EVOLUTION SURGE | 0.867 | 18 % | 1.47 | 13 % | 2.13 | 53.1 % |
+| PRIMORDIAL START | 0.840 | 25 % | 1.40 | 13 % | 2.00 | 36.6 % |
+| LOCKDOWN NIGHT | 0.865 | 24 % | 1.45 | 11 % | 2.07 | 50.0 % |
+
+LONG RANGE, RIM QUAKE, ONES AND TWOS and SHORT GAME ran before the AI form trades were evened out (the rest after); the differences are inside the
+sample's noise at 100 games. LONG RANGE barely moves the sim because the AI takes almost no threes (0.2 % at PRO). It is the person's card.
+
+**Flags and assumptions.**
+- Flag: `hoops.shotSelect3v3` 0 → 1 (above). Evolutions (`hoops.evoOn` 1) and rule cards (`hoops.ruleCardsOn` 1) ship ON, with the
+  numbers above; 0 on either is the game before.
+- Flag: the AI form trades are this lane's own new numbers (not owner-tuned). Their jumper factors average to 1: marksman 0.85,
+  slasher 1.1, anchor 1.05, stopper 1.05, conductor 0.95. A first cut (slasher 1.15, anchor 1.1, stopper 1.12, conductor 1) averaged 1.044 and tilted ROOKIE down.
+- Flag: the evolve banners for other players are short ("MATE: HIVE LINK", "THEM: APEX SIGHT — HAND IN THE EYES"). The rig's picture
+  clipped the old 52-character line; a test holds every banner to 36 characters.
+- `assumption:` mates evolve as PRO (strength 0.8, the AI's read), whatever the opponent tier.
+- `assumption:` the streak's shot multiplier is held at 1 only on the skill-shot path (`heroSkillVerdict`); the dice-off path keeps
+  `mbus.multiplier()` (pinned by HoopsMomentum3v3.test).
+- `assumption:` a remote person on a mate seat online is evolved by the AI's read (the host owns the court). Side by Side's P2 is the
+  one second person this lane seats.
+- `assumption:` an online party cup deals off the net room's seed at round 0; `cupGameOf` does not read online cups, so the host
+  would have to pass `?round=` for a per-round card online.
+- `assumption:` `shotSelect3v3` also gates the drive's euro and runner reads; the sim does not model those, so they are unmeasured.
+- `assumption:` the rival sim charges the other end of the floor (not played there) as a coin flip between a stop and a make.
+- `assumption:` no phone draw re-measure was run for this lane. The VFX adds no mesh, material or particle system (a ring recolour, the
+  existing trail recoloured, DOM HUD), so the 207/208 sideways count is not expected to move.
+
+**Evidence** (lane scratch `hoops-powers/evidence/`, real stages bundled by `scripts/probes/hoops-powers/build.mjs`, headless Chrome with
+swiftshader at about 1 fps on the shared box): `strips/01-select-strengths-weaknesses.jpg` (the READY card for each form, and the
+rule-card switch), `02-rule-card-reveal.jpg`, `03-evolve-by-L3.jpg` (the chip goes READY → ON on the pad's L3), `04-powers-firing.jpg`,
+`05-counters.jpg`, `06-old-banner-clipped-then-fixed.jpg`; the frames are in `final/`. The tour's evolves and counters go through the
+court's own entry points (`EvoCourt.evolve` / `countered`) via the dev seam, with a spent AI meter refilled by the rig first, and the
+3D drawn at quarter resolution during the tour so a frame lands inside the 1 s banner. Organic evolves (AI at ELITE, the person's L3)
+and organic counters (KNOCKED BACK on a strip) also landed in play.
+
 ## lane/hoops-anim, 2026-12-14 (the animation lane: bone pops, the stepping slide, p-layup2 "Fix those animations", the moving net; group "Anim · hoops")
 
 **Knobs** (each 0 = the game as before):
@@ -4254,6 +4396,12 @@ lands on different frames. The frozen frames above show no draw added at any lev
 **The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
 `[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
 emission is cut, so the frame shows 17 live particles against 67 today.
+
+**hoops-powers, addendum (2026-12-15): the booth.** The evolutions and the rule card are wired to lane/hoops-sound's typed hook
+(`mic.pbp`): `EvoCourt.pbpOf` sends my meter full (`evo.ready`, us), my evolution and theirs (`evo.on`), a counter told from the side
+that played it (`evo.counter`), a knock-back from the side that lost the form (`evo.knocked`), and my evolution's end (`evo.end`).
+A team-mate's own moment is left to the banner, because the booth's lines say "you" and "they". Each mode reads the rule card once a
+game (`rule.card`), on the first frame the mic is up. evoCourt.test "the booth hook" pins the mapping.
 
 ## phone-ktx2, 2026-12-15 (owner card v32: p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48"; knob `art.phoneKtx2`, group "Render · edges")
 
