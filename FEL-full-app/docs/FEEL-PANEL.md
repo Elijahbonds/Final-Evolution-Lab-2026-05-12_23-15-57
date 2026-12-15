@@ -4812,3 +4812,6 @@ frame 2 (the turn seen), 13° at frame 3 (facing), 0° at frame 5, the pet clip 
 second pet: facing at frame 1, clip at frame 1, sound at frame 0; a pet inside its cooldown: the "nope" sound at frame 0 and the look
 held, no clip (by design). The worst frame over each answer: 148–156 draws upright (hearts included).
 
+Frame time: the before and after pages interleaved in one hold (upright, the same garden, before / after / before / after): work
+p50 42.5 / 39.4 / 35.5 / 31.0 ms (CPU ×4, a shared box), so the lane's page is no slower; separate holds read 27–44 ms on either page
+as the box's load moved, and are not compared.
