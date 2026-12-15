@@ -29,6 +29,7 @@ import { listShelf, removeShelved, swapIn, type ShelfSummary } from '@/lib/nexus
 import { CharactersTrack } from './characters';
 import { ScriptsTrack } from './script-editor';
 import { AiVenuePanel } from './ai-venue-panel';
+import { AiModePanel } from './ai-mode-panel';   // finish-p10 (NEX-07): "Describe a mode", shown only with STUDIO_MODES_ENABLED
 import { AccountSave } from './account-save';
 import { C, ToolButton } from './ui';
 
@@ -45,7 +46,8 @@ const TRACK_ICON: Record<Track, typeof Box> = { venue: Box, ai: Sparkles, charac
 const SHORT_SAVE: Record<SaveState, string> = { saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving…', 'no-storage': 'Not kept: export', error: 'Not saved' };
 const SAVE_LABEL: Record<SaveState, string> = { saved: 'Saved on this device', unsaved: 'Unsaved changes', saving: 'Saving…', 'no-storage': 'Not kept on this device — export to keep', error: 'Not saved' };
 
-export function NexusStudioApp() {
+/** `modes` (finish-p10, NEX-07): STUDIO_MODES_ENABLED, read on the server by app/studio/page.tsx. Off/absent = the Studio as before. */
+export function NexusStudioApp({ modes = false }: { modes?: boolean } = {}) {
   const studio = useStudio();
   const [track, setTrack] = useState<Track>('venue');
   // NEX-05 (owner 2026-10-20 Q8: "the whole editor, AI-first"): on a phone the Studio opens on the AI builder — describe a change,
@@ -216,6 +218,8 @@ export function NexusStudioApp() {
           <aside className="min-h-0 shrink-0 border-b md:overflow-y-auto md:border-b-0 md:border-r" style={{ borderColor: C.line, background: C.surface }}>
             <AiVenuePanel studio={studio} onApplied={() => { setTrack('venue'); setMessage(`CELL’s edits are in “${venue?.name ?? 'the venue'}” as one step — Undo takes them back.`); }}
               onBuildByHand={() => setTrack('venue')} onGuide={startGuide} />
+            {/* finish-p10 (NEX-07): Describe a mode — one undo step; practice only. Absent while the flag is off. */}
+            {modes && <AiModePanel studio={studio} onApplied={() => setMessage('CELL’s mode draft is in the project as one step — Undo takes it back.')} />}
           </aside>
           {/* CELL's game-file builder, unchanged (its file holds the ABACUS guard lines) */}
           <button type="button" onClick={() => setCellOpen((v) => !v)} aria-expanded={cellOpen} className="min-h-11 border-b px-3 text-left text-[12px] md:hidden" style={{ borderColor: C.line, color: C.dim }} data-testid="cell-toggle">
