@@ -15,7 +15,7 @@
 //   shared     `?share=<id>`: a share link's venue its landing handed over in this tab (shareHandoff.ts) — practice only, never
 //              in a competitive run; GameShell starts the run unpaid.
 //   studio     the venue open in the Studio, handed over IN MEMORY by the /studio page's "Play here" (finish-p9,
-//              docs/NEXUS-STUDIO.md §15): only that page can set it (setStudioLiveVenue refuses any other path), never in a
+//              docs/NEXUS-STUDIO.md §16): only that page can set it (setStudioLiveVenue refuses any other path), never in a
 //              competitive run, and it is the one source whose layers swap into a running round (`swapStudioLive`).
 //   published  a venue the owner published (published.ts: committed, reviewed JSON), when the player's place pick for the mode
 //              names it — which it does by default, since a published venue is first in the mode's place list.

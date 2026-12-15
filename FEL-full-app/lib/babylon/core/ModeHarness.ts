@@ -301,7 +301,7 @@ export interface HarnessOpts {
   /** COUCH: the seats right now (lib/party/seats.ts couchSeatCount), read live through ctx.seatCount(). Ignored outside a
    *  couch room. */
   seatCount?: () => number;
-  /** finish-p9 (Nexus Studio "Play here", docs/NEXUS-STUDIO.md §15): the Studio runs this mode in place as an editor preview, so
+  /** finish-p9 (Nexus Studio "Play here", docs/NEXUS-STUDIO.md §16): the Studio runs this mode in place as an editor preview, so
    *  NOTHING is recorded — the creator record's session, completion and time are not written (and the host's result sink is a
    *  no-op). Absent (every other host) = a real run, exactly as before. */
   editorPlay?: boolean;

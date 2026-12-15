@@ -1,4 +1,4 @@
-// finish-p9 (docs/NEXUS-STUDIO.md §15): EDIT WHILE PLAYING, headless. The live tiebreak (TennisMode.ts TennisTiebreakMode — the mode
+// finish-p9 (docs/NEXUS-STUDIO.md §16): EDIT WHILE PLAYING, headless. The live tiebreak (TennisMode.ts TennisTiebreakMode — the mode
 // /play/tennis?variant=tiebreak plays) runs on a NullEngine from the Studio's IN-MEMORY venue (runtime.ts setStudioLiveVenue), and
 // 20 edits swap into the running round: the lamp's new colour is on its head the very next frame, the rally is bit-identical to a
 // round nobody edited (every HUD line, every frame's ball and hero position), and the scene ends with exactly the objects it would

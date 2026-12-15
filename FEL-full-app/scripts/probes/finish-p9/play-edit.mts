@@ -1,4 +1,4 @@
-// finish pass phase 9 (docs/NEXUS-STUDIO.md §15): the Studio, played and edited live, and edited by touch — on the rig, at a phone
+// finish pass phase 9 (docs/NEXUS-STUDIO.md §16): the Studio, played and edited live, and edited by touch — on the rig, at a phone
 // (390 × 844, touch), through the REAL /studio page module (scripts/probes/_studio-easy-entry.tsx bundled by the a11y rig, Babylon
 // bundled), served at /studio so the in-memory source accepts it. No server of the app's, no new dependency.
 //

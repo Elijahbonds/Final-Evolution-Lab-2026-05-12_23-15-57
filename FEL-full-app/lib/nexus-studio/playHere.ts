@@ -1,5 +1,5 @@
 // PLAY HERE, EDIT WHILE PLAYING, AND THUMB-SIZED HANDLES (finish pass phase 9; docs/NEXUS-ROADMAP.md §2.4–§2.5,
-// docs/NEXUS-STUDIO.md §15). Pure: no Babylon, no DOM. What it decides:
+// docs/NEXUS-STUDIO.md §16). Pure: no Babylon, no DOM. What it decides:
 //
 //   - whether this page has the phase-9 Studio at all (two knobs, both 0 = today's Studio; `/studio?live=1` turns both on for
 //     one page, which is how the owner tries it on his phone: the feel panel is mounted under /play only, so a knob cannot be
@@ -18,7 +18,7 @@ export const STUDIO_PLAY_HERE = 0;
 export const STUDIO_TOUCH_GIZMO = 0;
 
 /**
- * The gizmo on a touch screen (NEW numbers, flagged; measured on the rig at 390 × 844, docs/NEXUS-STUDIO.md §15.4). Babylon's
+ * The gizmo on a touch screen (NEW numbers, flagged; measured on the rig at 390 × 844, docs/NEXUS-STUDIO.md §16.3). Babylon's
  * gizmo keeps a constant size on screen; `scaleRatio` multiplies it (1 = today), the manager's `thickness` widens every handle's
  * grab collider (2 = today's), and the position gizmo's plane handles let a thumb drag a thing along the ground in one go.
  */

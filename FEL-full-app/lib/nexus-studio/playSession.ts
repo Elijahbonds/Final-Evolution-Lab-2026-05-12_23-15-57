@@ -1,4 +1,4 @@
-// PLAY HERE (finish pass phase 9; docs/NEXUS-ROADMAP.md §2.4, docs/NEXUS-STUDIO.md §15). The Studio runs the target's REAL mode
+// PLAY HERE (finish pass phase 9; docs/NEXUS-ROADMAP.md §2.4, docs/NEXUS-STUDIO.md §16). The Studio runs the target's REAL mode
 // in its own viewport, from the venue it has open, in memory — no new tab, no storage hand-off — and an edit made while the round
 // runs reaches it on the next frame (or restarts the round, and says so, when the mode cannot take it live).
 //

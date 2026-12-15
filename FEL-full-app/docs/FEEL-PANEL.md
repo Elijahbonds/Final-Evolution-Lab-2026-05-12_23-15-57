@@ -4766,7 +4766,7 @@ Two switches, both 0, which is today's Studio:
 
 | Knob | Source | 0 (shipped) | 1 |
 |---|---|---|---|
-| `studio.playHere` | `lib/nexus-studio/playHere.ts` `STUDIO_PLAY_HERE` | no Play here button | the venue toolbar gets "Play here": the target's real mode runs over the 3D view from the open venue, and edits reach it live (`docs/NEXUS-STUDIO.md` §15) |
+| `studio.playHere` | `lib/nexus-studio/playHere.ts` `STUDIO_PLAY_HERE` | no Play here button | the venue toolbar gets "Play here": the target's real mode runs over the 3D view from the open venue, and edits reach it live (`docs/NEXUS-STUDIO.md` §16) |
 | `studio.touchGizmo` | `lib/nexus-studio/playHere.ts` `STUDIO_TOUCH_GIZMO` | today's gizmo | on a touch screen: the gizmo at twice the size, with thumb pads |
 
 **How to turn them on.** The feel panel opens only on `/play/<mode>?playtest=1`, so on `/studio` these knobs always read 0.

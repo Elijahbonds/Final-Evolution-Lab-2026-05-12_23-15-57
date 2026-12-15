@@ -70,7 +70,7 @@ export interface LightRigHandle {
   /** A9.7: after load(), capture the venue once for the glossy materials (high tier; false elsewhere). `at` = the play
    *  area. The capture waits for the scene to be ready, so a scanned venue map still streaming in is in the picture. */
   captureVenue(at?: Vector3 | null): boolean;
-  /** finish-p9 (Nexus Studio play-and-edit, docs/NEXUS-STUDIO.md §15): re-mount ONLY the fixtures' clustered lights (the
+  /** finish-p9 (Nexus Studio play-and-edit, docs/NEXUS-STUDIO.md §16): re-mount ONLY the fixtures' clustered lights (the
    *  captureVenue line, desktop/high), after the Studio swapped a running round's fixtures. No mode calls it; optional so a
    *  stand-in rig need not carry it. */
   recaptureFixtures?(at?: Vector3 | null): void;

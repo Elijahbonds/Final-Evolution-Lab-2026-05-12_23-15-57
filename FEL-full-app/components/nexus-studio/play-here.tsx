@@ -1,6 +1,6 @@
 'use client';
 
-// PLAY HERE (finish pass phase 9; docs/NEXUS-STUDIO.md §15): the target's real mode, running over the editor's 3D view from the
+// PLAY HERE (finish pass phase 9; docs/NEXUS-STUDIO.md §16): the target's real mode, running over the editor's 3D view from the
 // venue open in the Studio, while every panel stays live — an edit in the inspector, the scene tree, the thumb bar or the AI
 // builder reaches the running round on its next frame (lib/nexus-studio/playSession.ts). A change the mode cannot take live
 // restarts the round and says so here. Practice in the plainest sense: nothing is sent or recorded.

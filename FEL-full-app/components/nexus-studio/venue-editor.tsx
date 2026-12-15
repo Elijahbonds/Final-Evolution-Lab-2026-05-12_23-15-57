@@ -80,7 +80,7 @@ export function VenueEditor({ studio, onHandle, overlay }: { studio: StudioApi; 
   }, [sheet, selected]);
   useEffect(() => { setPhoneSample(null); }, [venue]);   // an edit asks for a fresh measurement
   const [note, setNote] = useState<string | null>(null);
-  // finish-p9 (docs/NEXUS-STUDIO.md §15): Play here and the thumb-sized gizmo, each behind its knob (0 = today) or `?live=1`.
+  // finish-p9 (docs/NEXUS-STUDIO.md §16): Play here and the thumb-sized gizmo, each behind its knob (0 = today) or `?live=1`.
   // Read after mount: the server render is today's Studio.
   const [p9, setP9] = useState<Phase9Flags>({ playHere: false, touchGizmo: false });
   useEffect(() => { try { setP9(phase9Flags(window.location.search)); } catch { /* today's Studio */ } }, []);
@@ -259,7 +259,9 @@ export function VenueEditor({ studio, onHandle, overlay }: { studio: StudioApi; 
             if (id.startsWith(STAMP_DRAG_PREFIX)) { const st = allStamps(doc).find((x) => x.id === id.slice(STAMP_DRAG_PREFIX.length)); if (st) stampPlace(st, at); return; }
             const item = catalogItem(id); if (item) place(item, at);
           }} />
-        <div className="border-t" style={{ borderColor: C.line, background: C.surface }}>
+        {/* finish-p8: on a phone, with Publish open, this strip scrolls inside the 62dvh column instead of running out of it,
+            so the panel's last line (the live answer and its one-tap Undo) can always be reached; desktop is unchanged */}
+        <div className={`border-t ${publishing ? 'max-md:min-h-0 max-md:overflow-y-auto' : ''}`} style={{ borderColor: C.line, background: C.surface }}>
           <BudgetMeter sample={stats} budgetKey={target.budgetKey} phone={phone} onPhone={(v) => { setStats(null); setPhone(v); }}
             onPublish={() => setPublishing((x) => !x)} publishing={publishing} />
           {publishing && (

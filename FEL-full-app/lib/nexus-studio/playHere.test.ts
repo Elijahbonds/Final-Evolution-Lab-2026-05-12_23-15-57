@@ -1,4 +1,4 @@
-// finish-p9 (docs/NEXUS-STUDIO.md §15): what an edit does to a running round, the flags, the gizmo's touch size, and "never a real
+// finish-p9 (docs/NEXUS-STUDIO.md §16): what an edit does to a running round, the flags, the gizmo's touch size, and "never a real
 // session" held on the play path's whole import graph.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

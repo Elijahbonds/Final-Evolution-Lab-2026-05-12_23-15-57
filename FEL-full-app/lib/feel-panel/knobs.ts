@@ -3938,7 +3938,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
     hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
   },
-  // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §15): the Studio plays a mode in place, and thumb-sized handles.
+  // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
   // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
   // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
   {
