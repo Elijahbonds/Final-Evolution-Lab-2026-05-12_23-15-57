@@ -110,6 +110,15 @@ export const HAND_REACH_M = 0.26;
 export const HAND_EASE_SEC = 0.06;
 export const HAND_RELEASE_SEC = 0.1;
 export const HAND_STEP_M = 0.03;
+/** lane/hoops-anim (owner card v32 p-layup2, "both hands on the ball through the gather and the release"): while a body HOLDS the ball
+ *  and a layup-family finish plays (FINISH_CLIP_RE), its guide hand goes on the ball's SIDE — between the far side from the holding hand
+ *  and its own shoulder (FINISH_SIDE_SHARE), not the nearest point of the ball — from up to this far (m; the capture gathers hold the guide
+ *  52–86 cm off, measured on the rig), its pull moving FINISH_STEP_M a frame. The authored finishes are keyed on the ball already
+ *  (anim.layupGuideOn); this closes the captures'. Knob `anim.finishGuideM`; 0 = the hands as before. (new) */
+export const FINISH_REACH_M = 0.95;
+export const FINISH_STEP_M = 0.06;
+export const FINISH_SIDE_SHARE = 0.6;
+export const FINISH_CLIP_RE = /layup|finger_roll|floater|euro|reverse|hook|runner|scoop|mikan|up_and_under/;
 /** The palm's centre: this far on from the wrist along the forearm (m; the hoops rig has no finger bones). The rig probe's PALM_M. */
 export const PALM_M = 0.08;
 /** The ball's radius (m; the hoops ball, the rig probe's BALL_R). */
@@ -384,9 +393,35 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     }
   };
 
+  // lane/hoops-anim p-layup2: is a layup-family finish playing on THIS body (one of its animation groups, by name, weighted in)?
+  const bodyNodes = new Set<unknown>(skeleton.bones.map((x) => x.getTransformNode()).filter((n) => !!n));
+  const groupMine = new WeakMap<object, boolean>();
+  const finishPlaying = (): boolean => {
+    for (const g of scene.animationGroups) {
+      if (!g.isPlaying || !FINISH_CLIP_RE.test(g.name)) continue;
+      let mine = groupMine.get(g);
+      if (mine === undefined) { const t = g.targetedAnimations[0]?.target; mine = !!t && bodyNodes.has(t); groupMine.set(g, mine); }
+      if (mine && (g.weight < 0 || g.weight > 0.3)) return true;
+    }
+    return false;
+  };
+  /** The guide's wrist target onto `out` (the palm on the ball's side: off the holding hand, toward its own shoulder); returns the palm's
+   *  distance from there (m). */
+  const _g1 = new Vector3(), _g2 = new Vector3();
+  const guideOnBall = (a: PArm, holder: TransformNode, out: Vector3): number => {
+    const e = a.elbow.getAbsolutePosition(), w = a.hand.getAbsolutePosition();
+    const dx = w.x - e.x, dy = w.y - e.y, dz = w.z - e.z; const L = Math.hypot(dx, dy, dz) || 1;
+    const px = w.x + dx / L * PALM_M, py = w.y + dy / L * PALM_M, pz = w.z + dz / L * PALM_M;
+    _g1.copyFrom(_bc).subtractInPlace(holder.getAbsolutePosition()).normalize().scaleInPlace(1 - FINISH_SIDE_SHARE);
+    _g2.copyFrom(a.shoulder.getAbsolutePosition()).subtractInPlace(_bc).normalize().scaleInPlace(FINISH_SIDE_SHARE);
+    _g1.addInPlace(_g2).normalize().scaleInPlace(BALL_R).addInPlace(_bc);   // the palm's spot
+    out.set(w.x + (_g1.x - px), w.y + (_g1.y - py), w.z + (_g1.z - pz));
+    return Math.hypot(_g1.x - px, _g1.y - py, _g1.z - pz);
+  };
   const applyHands = (dt: number): void => {
     const b = o.ball; if (!b || !arms.length) { debug.hands[0] = debug.hands[1] = 0; return; }
     const reach = feel('anim.polishHandReachM', HAND_REACH_M);
+    const finishReach = feel('anim.finishGuideM', FINISH_REACH_M); const finishOn = finishReach > 0 && finishPlaying();
     const held = holderHand();
     const onBall = o.onBall ? o.onBall() : false;
     const dribble = o.dribbleHand ? o.dribbleHand() : null;
@@ -401,18 +436,19 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       // which hands may go to the ball: never the one holding it (the ball hangs from it); the free hand beside a holding one; the dribble
       // hand while this body dribbles; either hand of the body on a loose ball's catch (onBall with nobody holding it)
       const may = held ? held !== a.hand : onBall && (dribble ? dribble === 'both' || `${a.side}Hand` === dribble : loose);
+      const fin = !!held && held !== a.hand && finishReach > 0 && finishOn;   // lane/hoops-anim p-layup2: the guide on a finish
       let want = 0;
       if (may) {
-        const gap = palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr.copyFrom(a.hand.getAbsolutePosition()), _bc, _w);
-        want = handWeight(gap, reach);
+        const gap = fin ? guideOnBall(a, held!, _w) : palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr.copyFrom(a.hand.getAbsolutePosition()), _bc, _w);
+        want = handWeight(gap, fin ? Math.max(reach, finishReach) : reach);
       }
       a.w += (want - a.w) * (want > a.w ? k : kOff); if (a.w < 1e-3) a.w = 0;
       debug.hands[i] = a.w;
       // the hand's pull, as an OFFSET of the wrist from where the clip has it, moved at most HAND_STEP_M a frame: a ball that drops away
       // fast (the protect dribble's short bounce) is let go of smoothly, never with the arm whipped after it
       _wr.copyFrom(a.hand.getAbsolutePosition());
-      if (a.w > 0) { palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr, _bc, _w); _w.subtractInPlace(_wr).scaleInPlace(a.w); } else _w.set(0, 0, 0);
-      _t.copyFrom(_w).subtractInPlace(a.off); const stepL = _t.length(), stepMax = HAND_STEP_M * dt * 60;
+      if (a.w > 0) { if (fin) guideOnBall(a, held!, _w); else palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr, _bc, _w); _w.subtractInPlace(_wr).scaleInPlace(a.w); } else _w.set(0, 0, 0);
+      _t.copyFrom(_w).subtractInPlace(a.off); const stepL = _t.length(), stepMax = (fin ? FINISH_STEP_M : HAND_STEP_M) * dt * 60;
       if (stepL > stepMax) _t.scaleInPlace(stepMax / stepL);
       a.off.addInPlace(_t);
       if (a.off.lengthSquared() < 1e-8) { a.off.set(0, 0, 0); continue; }
