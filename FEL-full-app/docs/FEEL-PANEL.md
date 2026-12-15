@@ -4309,3 +4309,9 @@ lands on different frames. The frozen frames above show no draw added at any lev
 **The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
 `[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
 emission is cut, so the frame shows 17 live particles against 67 today.
+
+**hoops-powers, addendum (2026-12-15): the booth.** The evolutions and the rule card are wired to lane/hoops-sound's typed hook
+(`mic.pbp`): `EvoCourt.pbpOf` sends my meter full (`evo.ready`, us), my evolution and theirs (`evo.on`), a counter told from the side
+that played it (`evo.counter`), a knock-back from the side that lost the form (`evo.knocked`), and my evolution's end (`evo.end`).
+A team-mate's own moment is left to the banner, because the booth's lines say "you" and "they". Each mode reads the rule card once a
+game (`rule.card`), on the first frame the mic is up. evoCourt.test "the booth hook" pins the mapping.
