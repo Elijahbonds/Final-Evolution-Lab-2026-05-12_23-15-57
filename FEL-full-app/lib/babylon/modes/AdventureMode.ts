@@ -70,7 +70,10 @@ import { dressCutOf, mountWorldDress, STORY_WORLD_DRESSED, type WorldDress } fro
 import { gradeStoryScene, STORY_GRADE_V2 } from '../adventure/world/grade';
 // lane/env-world1 (art.world1, art.world1Life): Stonerise's light, sky, surfaces, dressing and life (world/art/stonerise.ts; view only)
 import { mountStonerise, type StoneriseArt } from '../adventure/world/art/stonerise';
-import { ART_WORLD1, ART_WORLD1_LIFE, artOn } from '../adventure/world/art/stonerisePlan';
+import { ART_WORLD1, ART_WORLD1_LIFE, artOn, stoneriseWeight } from '../adventure/world/art/stonerisePlan';
+// lane/env-restore (world.lifeOn, 0 = today): World 1 drained while Chapter 1 plays there, relit by its wins (lib/worldLife; view only)
+import { kitBed, lifeWanted, mountLife, STONERISE_GLOWS, STONERISE_GROUPS, STONERISE_PARTICLES, targetLife, unmountLife } from '@/lib/worldLife/worlds';
+import type { WorldLife } from '@/lib/worldLife/mount';
 // lane/adv-phone (group "Perf · story phone"): the story inside its phone row (world/storyPhonePerf.ts; phone tier only, 0 = today)
 import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PHONE_SCENE, type StoryPhonePerf } from '../adventure/world/storyPhonePerf';
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
@@ -498,6 +501,8 @@ interface StoryState {
   art: StoneriseArt | null;
   /** lane/adv-phone (perf.storyPhoneScene): the phone's scene measures; null on a desktop or with the knob at 0. */
   spp: StoryPhonePerf | null;
+  /** lane/env-restore (world.lifeOn): World 1's life level; null with the switch off and no `?world.life=` (nothing mounted). */
+  life: WorldLife | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
   cam: { blocks: CamBox[]; all: CamBox[]; near: CamBox[]; sec: number; pulls: number } | null;
 }
@@ -628,6 +633,11 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
     chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art, spp,
+    // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
+    life: lifeWanted() ? mountLife(scene, ctx.lights, {
+      id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
+      groups: [...STONERISE_GROUPS], glows: STONERISE_GLOWS, particles: STONERISE_PARTICLES, bed: kitBed(SoundKit),
+    }) : null,
     cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? (() => {
       const blocks = session.map.pieces.filter((p) => p.kind === 'block').map((p) => {
         const b = p as Extract<typeof p, { kind: 'block' }>;
@@ -828,6 +838,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   for (const m of T.sky) { m.position.x = ctx.camera.position.x; m.position.z = ctx.camera.position.z; }
   T.art?.update(dt, ctx.camera);
   T.spp?.update(ctx.camera);
+  T.life?.update(dt);   // lane/env-restore: after the art, which writes the light every frame
 
   T.budgetIn.eye = me.pos;
   T.budget.update(h.world.actors.values(), dt, T.budgetIn);
@@ -850,6 +861,7 @@ function closeStory(T: StoryState): void {
   STORY_SPEAKER.cancel();
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   T.offKeys?.(); T.offKeys = null;
+  unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();

@@ -1814,6 +1814,32 @@ Every pick was the recommended option of docs/WORLD-LOCATIONS-SPEC.md §6.1:
 Carried out (phase C1, `lane/city-shell`): `/play/city` behind `city.shellOn` (shipped on for the unlisted route only; 0 = a
 "coming soon" card back to Venice), linked from no menu; `/play/venice` unchanged. Details, numbers and flags in `docs/FEEL-PANEL.md`
 "city-shell".
+
+## owner 2026-12-08 (~18:05, queue item 4 "beat the 3v3 streetball benchmark"): court music and play-by-play (carried out on `lane/hoops-sound-2`)
+
+What was built, and the defaults taken (reversible, flagged; the owner's ear is the judge):
+
+1. **Court music: our own, made on the device.** No track was downloaded. Each court has an original groove written in code
+   (`lib/babylon/audio/court/courtGroove.ts`), played with the FEL 808 kit (first-party, CC0-dedicated; its credit now names the court
+   music). It plays in 1v1, 3v3 and 3-Point, and on the Last Form Standing bracket page. It is calm before the tip, grooves in play,
+   builds in a close game late, goes to clutch at game point or the last 20 s of a close 3v3, and stings the result. It ducks under
+   every voice and dips on a big play. It sits on the MUSIC bus, so the MUSIC slider, the mute and the voice ducking all apply.
+   While it plays, the creator soundtrack steps aside (music focus), and comes back after.
+2. **Silent when** the knob is off, the visitor is under the age line (the soundtrack's own rule), music or sound is off, the
+   soundtrack is switched off, or MUSIC is at 0. `assumption:` the app has no reduced-audio setting, so the reduced-motion setting
+   (the calm presentation) keeps the music at the groove: no clutch build, no riser.
+3. **The booth: a second, play-by-play voice** (`lib/babylon/audio/pbp/`), 436 original lines over 61 events. It calls the story:
+   the first bucket, lead changes, ties, runs, droughts, a comeback, game point, the result, the Last Form Standing round (FIRST
+   FORM, EVOLVED, FINAL FORM), Side by Side's player one and player two, and evolutions and the rule card (a typed hook for
+   hoops-powers: `mic.pbp({ kind: 'evo.on', side: 'us' })`). No line comes back inside 12 possessions. Nobody real is named or
+   imitated. **Its lines are not recorded yet:** the production script is `tools/voice/script-pbp/booth.csv` (the voice-service
+   workflow; persona "booth" in `tools/voice/PERSONAS.md`). Until it is rendered, the story calls show as captions on the CC chip,
+   after the MC has spoken, and the play calls stay with the MC's voiced lines. Once rendered and imported, the booth is heard with
+   no code change.
+4. **A PLAY-BY-PLAY slider** in the hoops MIX panel (beside MUSIC, VOICE and SFX), kept on the device. At 0 the booth is captions only.
+
+Waiting for the owner: choose and render the booth's provider voice; listen to the grooves and the level (`hoops.courtMusicDb`, -17).
+
 ## owner 2026-12-07 (queued environment lanes, item 1): "Baked light + shadow … plus reflections that match each place" (lane/env-bake)
 
 Relayed by the coordinator (queue-env-next item 1, after the Venice, World 1 and Sanctuary passes). Carried out on `lane/env-bake`;
@@ -1857,3 +1883,33 @@ Reversible defaults taken (the recommended option, flagged; numbers in `docs/FEE
    rival out of the fun band at every tier).
 5. **No comeback rubber band:** `hoops.evoRallyK` exists, shows RALLY on the chip when it applies, and ships at 1 (off). At PRO it
    did not change close games.
+
+## owner pick 2026-12-14: "worlds come back to life" (lane/env-restore; relayed by the coordinator)
+
+The worlds the grey has drained come back as the story wins them back. Each world has a life level from 0 to 1, read from the
+save's story progress and never written. A drained world is greyer, cooler, emptier and quieter, and loses its signs of play.
+Today's art is the alive end. Details, knobs and numbers are in `docs/FEEL-PANEL.md`, "env-restore".
+
+Defaults taken (reversible, flagged):
+
+- **`world.lifeOn` ships 0**, so every world looks as it does today. `assumption:` the brief's "today's look stays the default" means
+  the switch ships off until the owner has seen the strips. `?world.life=0.3` previews any level. Turning it on drains Stonerise while
+  Chapter 1 is in progress there: life = the Chapter 1 wins before the current beat ÷ 4, and 1 once the chapter is done.
+- **Venice and the Sanctuary stay alive** (`world.coreByStory` = 0). `assumption:` `docs/WORLD-LOCATIONS-SPEC.md` makes Venice ("the
+  shipped home ground; it is never greyed") and the Garden Gate core places that are never drained, while this pick's brief lists
+  them first. Both are built and measured. With `world.coreByStory` = 1 they follow Chapter 1 too, never below 0.35.
+  **The owner picks which stands.**
+- The drained look's numbers are first cuts:
+  - saturation −42, coolness 0.6, a quarter of the people kept, the bed at 0.55, a 3 s ease;
+  - per world (`lib/worldLife/worlds.ts`): which flocks keep how many, and when the shootaround, the court lines and the rim come
+    back.
+
+  None of these is a tuned feel number. No tuned feel number changed.
+- Nothing is added on a phone: a drained world only hides or thins. On a phone whose cached shadow map is on, a flock the cache holds
+  as still is greyed but never thinned. Otherwise the cache would draw it live, which was measured at +2 draws.
+
+Waiting on the owner:
+
+- which reading of the core places stands;
+- whether to ship `world.lifeOn` on;
+- the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.

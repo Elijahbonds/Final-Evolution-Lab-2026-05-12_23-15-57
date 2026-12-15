@@ -49,6 +49,9 @@ import { SANCTUARY_REBIRTH_ON, rebirth, rebirthView, syncLastSince, withCareDay 
 import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
 import { mountGardenArt, type GardenArt } from '@/lib/sanctuary/art/gardenArt';   // lane/env-sanctuary: the look pass (art.sanctuary*)
 import { SANCTUARY_ART_SOUND } from '@/lib/sanctuary/art/knobs';
+// lane/env-restore (world.lifeOn, 0 = today): the life level (lib/worldLife) — the Sanctuary is core, so alive unless world.coreByStory
+import { kitBed, lifeWanted, mountLife, SANCTUARY_GLOWS, SANCTUARY_GROUPS, targetLife, unmountLife } from '@/lib/worldLife/worlds';
+import type { WorldLife } from '@/lib/worldLife/mount';
 import { SoundKit } from '../audio/SoundKit';
 import {
   SANCTUARY_BASKET_MAX, SANCTUARY_CARE_ON, SANCTUARY_CARE_R, SANCTUARY_FRUIT_REGROW_SEC, SANCTUARY_RESIDENTS_ON,
@@ -111,6 +114,8 @@ interface St {
   scene: Scene;
   /** lane/env-sanctuary: the look pass (null with every art.sanctuary* knob at 0: nothing built). */
   art: GardenArt | null;
+  /** lane/env-restore (world.lifeOn): the life level; null with the switch off and no `?world.life=` (nothing mounted). */
+  worldLife: WorldLife | null;
 }
 
 const states = new WeakMap<object, St>();
@@ -337,6 +342,10 @@ export const SanctuaryMode: ModeDefinition = {
       careBond: careOn && feel('sanctuary.careBondOn', SANCTUARY_CARE_BOND_ON) >= 0.5,
       rebirthOn: careOn && !loaned && partner?.kind === 'creature' && feel('sanctuary.rebirthOn', SANCTUARY_REBIRTH_ON) >= 0.5,
       evolutions: 0, scene, art,
+      // lane/env-restore: the save's story progress, read and never written (care, the partner and the residents are never touched)
+      worldLife: lifeWanted() ? mountLife(scene, ctx.lights, {
+        id: 'sanctuary', level: targetLife('sanctuary', () => keeper.doc.story), groups: [...SANCTUARY_GROUPS], glows: SANCTUARY_GLOWS, bed: kitBed(SoundKit),
+      }) : null,
     };
     const renameOn = feel('sanctuary.renameOn', SANCTUARY_RENAME_ON) >= 0.5;
     const tintOn = feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5, accessoriesOn = feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5;
@@ -477,11 +486,13 @@ export const SanctuaryMode: ModeDefinition = {
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
     TMP_VEL.set(me.vel.x, me.vel.y, me.vel.z);
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
+    S.worldLife?.update(dt);   // lane/env-restore: last, after the art
   },
 
   dispose() {
     sanctuaryUi.reset();
     for (const S of live) {
+      unmountLife(S.scene, S.worldLife); S.worldLife = null;   // lane/env-restore: before the art lets go of the light
       S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose();
       for (const b of S.bodies) { b.creature?.dispose(); if (b.person) { b.person.char.dispose(); b.person.root.dispose(); } }
     }

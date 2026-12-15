@@ -4519,6 +4519,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function micTick(ctx: ModeContext): void {
     if (!mic) return;
     mic.update();
+    mic.score(myScore, foeScore, TARGET_SCORE, timeLeft);   // lane/hoops-sound: the booth and the court music read the score and the clock
     if (!micOpened && ctx.phase() === 'playing') {
       // the welcome to this court, then what the run is (to 21, a 90 s clock: said on a 90 s game only, hoops-flow) — once the voices are in (the 1v1's gate: a call
       // made before the banks land is let go), and not at all if they arrive after the run is under way. PRIORITY 1: the ball
@@ -4585,6 +4586,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function micEnd(verdict: 'WIN' | 'LOSS' | 'DRAW'): void {
     if (!mic) return;
     mic.release(); mic.hush();   // a buzzer inside my dunk's flight must not be held
+    mic.score(myScore, foeScore, TARGET_SCORE, timeLeft);   // lane/hoops-sound: the final score, before the result is called
     mic.say(verdict === 'WIN' ? { moment: 'game.win', priority: 3, crowd: { moment: 'crowd.erupt', n: 3 } }
       : verdict === 'LOSS' ? { moment: 'game.loss', priority: 3, crowd: { moment: 'crowd.groan', n: 2 } }
       : { moment: 'game.draw', priority: 3, crowd: { moment: 'crowd.ooh', n: 2 } });
