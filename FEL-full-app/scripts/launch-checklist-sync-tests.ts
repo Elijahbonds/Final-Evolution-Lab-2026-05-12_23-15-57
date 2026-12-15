@@ -66,4 +66,23 @@ for (const stale of [
   assert.ok(!checklist.includes(stale), `launch checklist still contains stale blocker text: ${stale}`);
 }
 
-console.log('launch-checklist-sync-tests: PWA and perf telemetry rows match the current tree');
+// lane/finish-p7 (2026-12-15; phase 7 of docs/PLAN-FINISH-10PHASE.md): the summary table is counted from the rows, so it cannot
+// drift again (the 2026-11-18 summary said C had 0 done while its row C8 said done). Every row's status cell is exactly one of
+// **done**, **not done** or **owner-only** (anything after it is a note), and each area's summary line carries those three counts.
+const STATUSES = ['done', 'not done', 'owner-only'] as const;
+const counted: Record<string, Record<(typeof STATUSES)[number], number>> = {};
+for (const m of checklist.matchAll(/^\| ([A-H])(\d+) \| [^|]+ \| ([^|]+) \|/gm)) {
+  const status = /^\*\*(done|not done|owner-only)\*\*/.exec(m[3].trim())?.[1] as (typeof STATUSES)[number] | undefined;
+  assert.ok(status, `row ${m[1]}${m[2]}: the status cell must start with **done**, **not done** or **owner-only** (got "${m[3].trim().slice(0, 40)}")`);
+  (counted[m[1]] ??= { done: 0, 'not done': 0, 'owner-only': 0 })[status]++;
+}
+assert.deepEqual(Object.keys(counted).sort(), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], 'every area A-H has rows');
+for (const [area, n] of Object.entries(counted)) {
+  const line = new RegExp(`^\\| ${area}\\. [^|]+ \\| (\\d+) \\| (\\d+) \\| (\\d+) \\|`, 'm').exec(checklist);
+  assert.ok(line, `the summary has a line for area ${area}`);
+  assert.deepEqual([Number(line[1]), Number(line[2]), Number(line[3])], [n.done, n['not done'], n['owner-only']],
+    `summary for ${area} says ${line[1]} done / ${line[2]} not done / ${line[3]} owner-only; its rows count ${n.done} / ${n['not done']} / ${n['owner-only']}`);
+}
+assert.ok(/^## Owner steps to launch/m.test(checklist), 'the checklist opens with the owner steps to launch');
+
+console.log('launch-checklist-sync-tests: PWA and perf telemetry rows match the current tree; the summary counts match the rows');

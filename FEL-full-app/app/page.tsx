@@ -27,8 +27,10 @@ export default async function HomePage({ searchParams }: { searchParams: { sessi
   // would unmount any verify before it fired — so a checkout landing detours through
   // this page's verify first, and the redirect happens only after (client-side).
   if (session && !searchParams.session_id) redirect('/play');
+  // lane/finish-p7 (2026-12-15, LAUNCH-CHECKLIST E5): the page is the document's <main> landmark (WCAG 1.3.1 / 2.4.1; the a11y
+  // audit's one finding here, "no <main>"). Same box and classes as the <div> it was; nothing inside it renders a <main>.
   return (
-    <div className="min-h-screen bg-fel-bg">
+    <main className="min-h-screen bg-fel-bg">
       {/* Suspense: useSearchParams bails out of prerendering. VerifyCheckoutParams
           renders null and redirects to /play itself once the verify has settled. */}
       <Suspense fallback={null}>
@@ -37,6 +39,6 @@ export default async function HomePage({ searchParams }: { searchParams: { sessi
       {!session && <GuestLandingHero />}
       {/* ONB-06: coach and parent quotes, each with consent; renders nothing until the owner adds one (OWN-17) */}
       {!session && <SocialProof />}
-    </div>
+    </main>
   );
 }

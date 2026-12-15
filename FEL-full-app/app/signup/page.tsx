@@ -17,5 +17,5 @@ export default async function SignupPage({ searchParams }: { searchParams?: { ne
   // visitor back to /login.
   if (session) redirect(safePostSignInDestination(raw, '/'));
   if (cookies().get(AGE_BLOCK_COOKIE)) return <AgeTurnAway />;
-  return <AuthForm mode="signup" />;
+  return <main><AuthForm mode="signup" /></main>;   // lane/finish-p7 (E5): the <main> landmark, as app/login/page.tsx has it
 }
