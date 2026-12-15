@@ -1841,3 +1841,19 @@ Measured follow-up by lane/env-bake (2026-12-14, reversible, flagged; numbers in
 - **The Sanctuary: off by its own new gate, `art.bakeSanctuary` 0** (was on through the two knobs). Not clearly better on the rig:
   its open meadow and hillsides darkened and the sleeping beds wore dark rims. It waits for a re-bake; the knob brings it back.
 - Fixed: World 1's textured ground was read as metal and took the area reflection, dimming its open ground 8–13 % on desktop.
+
+## owner 2026-12-08 (queue item 2 + card v31): beat the 3v3 streetball benchmark — forms, evolutions, rule cards; g-3v3shots (carried out on `lane/hoops-powers`)
+
+Reversible defaults taken (the recommended option, flagged; numbers in `docs/FEEL-PANEL.md` "hoops-powers"):
+
+1. **Five forms with real trades, one evolution each, each with a counter:** MARKSMAN / APEX SIGHT (HAND IN THE EYES), SLASHER / FAST
+   TWITCH (WALL UP), ANCHOR / TITAN SHELL (PULL HIM OUT), STOPPER / MIRROR SKIN (MOVE THE BALL), CONDUCTOR / HIVE LINK (TRAP THE BALL).
+   Original names in the "evolution" theme. Earned in play only. On by default (`hoops.evoOn` 1); off is the game before.
+2. **The hot streak is the evolution's accelerator, not a second buff:** a hot team charges faster, and while evolved the streak's
+   shot multiplier is held at 1. No invisible stacking.
+3. **A rule card each game, and per round in a Last Form Standing cup**, shown before the tip, seeded, switchable on the READY screen
+   (`hoops.ruleCardsOn` 1). Never in a staked, challenge, ladder or ranked run.
+4. **g-3v3shots:** `hoops.shotSelect3v3` on (measured: same ppp, a different shot mix); `hoops.shotOdds3v3` stays off (it drops the
+   rival out of the fun band at every tier).
+5. **No comeback rubber band:** `hoops.evoRallyK` exists, shows RALLY on the chip when it applies, and ships at 1 (off). At PRO it
+   did not change close games.
