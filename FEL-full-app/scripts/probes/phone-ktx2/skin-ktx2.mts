@@ -9,6 +9,9 @@
 // (lib/babylon/core/phoneSkinMap.ts). Deterministic (sharp runs one thread). The detail normal is not re-encoded: it is not the face's
 // colour, and stays the 1024 JPEG.
 //   npx tsx scripts/probes/phone-ktx2/skin-ktx2.mts --ship [public/models/skins]
+// Each skin's entry in the manifest names its KTX2 (`albedoKtx2`, right after `albedo`), so the credits guard
+// (lib/credits/credits.test.ts: the skins folder holds only the files the manifest names) covers it. `--ship` writes it; `--manifest`
+// writes only that, without re-encoding.
 import fs from 'node:fs';
 import path from 'node:path';
 import { encodeMapKtx2, parseColorEncode } from '../../art/ktx2Map.mts';
@@ -17,8 +20,24 @@ import * as skinUrlNs from '../../../lib/babylon/core/phoneSkinUrl.ts';
 const skinUrl = ((skinUrlNs as { default?: typeof skinUrlNs }).default ?? skinUrlNs);
 const { PHONE_SKIN_ENCODE, phoneSkinKtx2Url } = skinUrl;
 
+type SkinEntry = { key: string; albedo: string; albedoKtx2?: string };
+/** Name each skin's shipped KTX2 in the manifest (`albedoKtx2` after `albedo`; the file's own two-space format, no final newline). */
+function nameKtx2InManifest(dir: string): void {
+  const f = path.join(dir, 'manifest.json');
+  const m = JSON.parse(fs.readFileSync(f, 'utf8')) as { skins: SkinEntry[] };
+  m.skins = m.skins.map((s) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(s)) { if (k === 'albedoKtx2') continue; out[k] = v; if (k === 'albedo') out.albedoKtx2 = phoneSkinKtx2Url(s.albedo); }
+    return out as SkinEntry;
+  });
+  fs.writeFileSync(f, JSON.stringify(m, null, 2));
+  console.log(`${f}: albedoKtx2 named for ${m.skins.length} skins`);
+}
+
 const args = process.argv.slice(2);
-if (args[0] === '--ship') {
+if (args[0] === '--manifest') {
+  nameKtx2InManifest(args[1] ?? 'public/models/skins');
+} else if (args[0] === '--ship') {
   const dir = args[1] ?? 'public/models/skins';
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) as { skins: { key: string; albedo: string }[] };
   let total = 0;
@@ -30,6 +49,7 @@ if (args[0] === '--ship') {
     console.log(`${f}: ${b.byteLength} B = ${Math.round(b.byteLength / 1024)} KB (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }
   console.log(`total ${total} B = ${(total / 1048576).toFixed(2)} MB for ${manifest.skins.length} skins (${PHONE_SKIN_ENCODE})`);
+  nameKtx2InManifest(dir);
 } else {
   const [out, key, ...encs] = args;
   fs.mkdirSync(out, { recursive: true });

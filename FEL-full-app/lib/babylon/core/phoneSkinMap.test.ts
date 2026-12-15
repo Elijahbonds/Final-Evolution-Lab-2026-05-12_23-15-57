@@ -51,6 +51,11 @@ describe('the shipped files (scripts/probes/phone-ktx2/skin-ktx2.mts --ship)', (
     }
     expect(PHONE_SKIN_ENCODE).toBe('uastc-rdo:1');
   });
+  it('the skins manifest names each KTX2 at the URL the runtime loads (the credits guard covers the folder by the manifest)', () => {
+    const m = JSON.parse(readFileSync(join(PUB, 'models/skins/manifest.json'), 'utf8')) as { skins: { key: string; albedo: string; albedoKtx2?: string }[] };
+    expect(m.skins.map((s) => s.key).sort()).toEqual(SKIN_LIBRARY.map((s) => s.key).sort());
+    for (const s of m.skins) expect(s.albedoKtx2, s.key).toBe(phoneSkinKtx2Url(s.albedo));
+  });
 });
 
 // ── the runtime, on a fake scene ──
