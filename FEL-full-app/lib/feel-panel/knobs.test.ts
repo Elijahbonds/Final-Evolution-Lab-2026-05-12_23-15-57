@@ -704,6 +704,20 @@ describe('the feel knob catalogue', () => {
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
   });
 
+  it('lane/env-weather: the weather, the hour, the beds and the gathering storm ship 0 (today); the rain and wet-ground switches reach phones and act only in rain', () => {
+    const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
+    const rows: Array<[string, string, number, number]> = [
+      ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
+      ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 2, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
+      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
+    ];
+    for (const [id, name, def, max] of rows) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([def, 0, max, 1, 'Env · weather']);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${def};`));
+    }
+  });
+
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);
     for (const k of FEEL_KNOBS) {

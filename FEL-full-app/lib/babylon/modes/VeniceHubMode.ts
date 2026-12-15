@@ -53,6 +53,7 @@ import { STORY_SPOT_ID, StoryWalkup, storyReturnSpawn, storyRoute, VENICE_STORY_
 import { mountStoryDoorView, type StoryDoorView } from '@/lib/adventure/venice/storyDoorView';
 import { mountHubDepth } from '@/lib/adventure/venice/midground';
 import { mountArtVenice, type ArtVenice } from '@/lib/adventure/venice/artVenice';   // lane/env-venice: the Art · Venice knobs (0 = as before)
+import { envWeatherFrame, mountEnvWeather } from '@/lib/envWeather/mount';   // lane/env-weather: the Env · weather knobs (0 = as before)
 
 export const VENICE_MODE_ID = 'venice_hub';
 
@@ -203,6 +204,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const view = mountCourtsView(scene);
     mountHubDepth(scene, view.root, solidsOn ? world.pieces : null);   // the depth pass, phase 8 (venue.hubMidgroundV1, look.zoneHaze; 0 = nothing)
     const art = mountArtVenice(scene, view.root);   // lane/env-venice: the Art · Venice knobs (drawing only; 0 = nothing built)
+    if (!ext) mountEnvWeather(scene, { world: 'venice', lights: ctx.lights, phone: (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile' });   // lane/env-weather (Venice only, not the city)
 
     // the player: the Creator's look through the identity layer, at the hoops builder's playing height (drawing only)
     const body = new TransformNode('venice_player', scene);
@@ -346,6 +348,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     S.life?.update(dt);
     S.court?.update(dt);
     S.art?.update(dt);
+    envWeatherFrame(ctx.scene, dt);   // lane/env-weather
     if (S.sound) {
       ctx.camDirector.forwardFlatToRef(TMP_FWD);
       S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z));

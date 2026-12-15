@@ -589,11 +589,11 @@ export const CREDITS: Credit[] = [
     section: 'ours',
     title: 'Final Evolution Lab',
     by: 'Final Evolution Lab',
-    used: 'What we make ourselves: the voice scripts, the synthesised sound effects and walk-out music, the painted beach sky, the code-built first hero and its rivals, the Venice pier and sail-boat props, the link-preview image, the navigation meshes, the icon and the app’s data files.',
+    used: 'What we make ourselves: the voice scripts, the synthesised sound effects and walk-out music, the places’ sound beds and weather sounds (waves, wind, birds, a distant crowd, a brook, rain and far thunder, made in code from noise), the painted beach sky, the code-built first hero and its rivals, the Venice pier and sail-boat props, the link-preview image, the navigation meshes, the icon and the app’s data files.',
     licence: 'Our own work',
     status: 'first-party',
     recordedIn: [
-      'lib/babylon/audio/SoundKit.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
+      'lib/babylon/audio/SoundKit.ts', 'lib/envWeather/beds.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
       'scripts/anim-audit.ts', 'scripts/avatar/forge.mts', 'scripts/avatar/roster.mts', 'docs/history/SHIP-PASS-3.md', 'docs/history/SHIP-PASS-6-LOOK.md',
       'scripts/brand/make-app-icons.ts', 'public/models/props/smooth/CREDITS.md', 'public/models/crowd-forge-v4/CREDITS.md', 'public/models/crowd-forge-v4set/CREDITS.md',
     ],
