@@ -15,7 +15,7 @@ export function sessionUserId(session: unknown): string | null {
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
-/** The store on the app's database (raw SQL against the proposed table; inert until the owner creates it). */
+/** The store on the app's database (raw SQL against StudioPublication; inert until the owner applies it). */
 export function publicationStore(): PublicationStore { return rawPublicationStore(prisma as unknown as RawTxDb); }
 
 export function livePublishDeps(userId: string | null): WriteDeps {

@@ -15,7 +15,7 @@ const RUN = process.env.STUDIO_PUBLICATION_IT === '1' && LOCAL_THROWAWAY;
 
 const ROOT = join(__dirname, '..', '..');
 const DOC = readFileSync(join(ROOT, 'docs/PENDING-SQL.md'), 'utf8');
-const SQL = /```sql\n([\s\S]*?)```/.exec(DOC.slice(DOC.indexOf('## 5. Proposed: `StudioPublication`')))?.[1] ?? '';
+const SQL = /```sql\n([\s\S]*?)```/.exec(DOC.slice(DOC.indexOf('## 5. `StudioPublication`')))?.[1] ?? '';
 
 describe.skipIf(!RUN)('the publication store on a real Postgres with the proposed table', () => {
   let db: RawTxDb & { $disconnect(): Promise<void> };

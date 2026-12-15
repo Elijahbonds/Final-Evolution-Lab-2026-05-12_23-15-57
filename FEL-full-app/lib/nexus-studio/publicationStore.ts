@@ -7,9 +7,10 @@
 //
 // TWO ADAPTERS, ONE INTERFACE:
 //   memoryPublicationStore()   in memory: the tests and the rig (scripts/probes/finish-p8/).
-//   rawPublicationStore(db)    Postgres through parameterised raw SQL against the PROPOSED table "StudioPublication"
-//                              (docs/PENDING-SQL.md, "Proposed: StudioPublication"). The table is NOT in prisma/schema.prisma
-//                              and NOT in prisma/pending/: creating it is the owner's decision. So this adapter never names a
+//   rawPublicationStore(db)    Postgres through parameterised raw SQL against the table "StudioPublication": approved by
+//                              the owner 2026-12-15, saved as prisma/pending/2026-12-15-studio-publication.sql (docs/
+//                              PENDING-SQL.md §5), applied by the owner. It is NOT in prisma/schema.prisma (no client
+//                              regen: the deploy trap). So this adapter never names a
 //                              Prisma model (it cannot fail to compile against a missing one) and asks the database first,
 //                              through the coach pendingSchema probe (the share links' pattern, share.ts): until the table
 //                              exists every write route answers 503 publish_not_ready and the players' feed says "not live",
@@ -152,7 +153,7 @@ export function memoryPublicationStore(): PublicationStore & { rows: Publication
   };
 }
 
-// ── the Postgres adapter (raw SQL against the PROPOSED table; inert until the owner creates it) ───────────────────────
+// ── the Postgres adapter (raw SQL against StudioPublication; inert until the owner applies it) ───────────────────────
 
 /** A route's `prisma` (cast), or a test stand-in: raw calls plus an interactive transaction. */
 export interface RawTxDb extends RawDb {
@@ -167,7 +168,7 @@ export const publicationProbe = pendingProbe(
 /** The advisory-lock key for one venue's publication writes. hashtext() folds it to the lock's integer. */
 export const publicationLockKey = (mode: string, venueId: string) => `studio-publication:${mode}|${venueId}`;
 const TX = { timeout: 10_000, maxWait: 5_000 } as const;
-/** Every column of the proposed table, in its order (publicationSql.test.ts holds the SQL in docs/PENDING-SQL.md to it). */
+/** Every column of the table, in its order (publicationSql.test.ts holds the SQL in docs/PENDING-SQL.md to it). */
 export const PUBLICATION_COLUMNS = ['id', 'kind', 'mode', 'venueId', 'version', 'status', 'payload', 'publishedBy', 'createdAt', 'liveAt', 'endedAt', 'changedBy'] as const;
 const COLS = PUBLICATION_COLUMNS.map((c) => `"${c}"`).join(', ');
 

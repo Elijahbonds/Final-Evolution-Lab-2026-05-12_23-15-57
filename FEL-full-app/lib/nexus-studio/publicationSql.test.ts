@@ -1,7 +1,8 @@
-// finish-p8: THE HARD LINE and the proposed table. No schema change: the StudioPublication table is a PROPOSAL in
-// docs/PENDING-SQL.md §5, not in prisma/schema.prisma and not a file in prisma/pending/ (which `cli.ts apply` and db-guard
-// would apply). The proposed SQL matches what the adapter reads and writes, and the registry line the owner's PR adds covers
-// every person column the data-rights guard will find in it.
+// finish-p8: THE HARD LINE and the table. No schema change: StudioPublication is raw SQL, never a model in
+// prisma/schema.prisma (a client regen is the deploy trap in CLAUDE.md). Until the owner approved it (2026-12-15, chat) it
+// lived only in docs/PENDING-SQL.md §5; on approval it was saved verbatim as prisma/pending/2026-12-15-studio-publication.sql
+// for the owner to apply with scripts/pending-sql/cli.ts. The SQL matches what the adapter reads and writes, the file equals the
+// reviewed block statement for statement, and the registry line covers every person column the data-rights guard finds in it.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,15 +11,21 @@ import { PUBLICATION_COLUMNS, PUBLICATION_TABLE } from './publicationStore';
 
 const ROOT = join(__dirname, '..', '..');
 const DOC = readFileSync(join(ROOT, 'docs/PENDING-SQL.md'), 'utf8');
-const section = DOC.slice(DOC.indexOf('## 5. Proposed: `StudioPublication`'));
+const section = DOC.slice(DOC.indexOf('## 5. `StudioPublication`'));
+const PENDING_FILE = '2026-12-15-studio-publication.sql';
+const stmtsOf = (sql: string) => stripSqlComments(sql).split(';').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
 const SQL = /```sql\n([\s\S]*?)```/.exec(section)?.[1] ?? '';
 
 describe('no schema change', () => {
-  it('the table is in neither prisma/schema.prisma nor prisma/pending/ (creating it is the owner’s call)', () => {
+  it('the table is not in prisma/schema.prisma (raw SQL; no model, no client regen)', () => {
+    expect(SQL.length).toBeGreaterThan(0);
     expect(readFileSync(join(ROOT, 'prisma/schema.prisma'), 'utf8')).not.toContain(PUBLICATION_TABLE);
-    for (const f of readdirSync(join(ROOT, 'prisma/pending'))) {
-      expect(readFileSync(join(ROOT, 'prisma/pending', f), 'utf8'), f).not.toContain(PUBLICATION_TABLE);
-    }
+  });
+  it('the doc marks it approved-awaiting-apply, and exactly one pending file creates it: the reviewed block, statement for statement', () => {
+    expect(section).toMatch(/^## 5\. `StudioPublication`[^\n]*APPROVED, AWAITING APPLY/);
+    const makers = readdirSync(join(ROOT, 'prisma/pending')).filter((f) => f.endsWith('.sql') && readFileSync(join(ROOT, 'prisma/pending', f), 'utf8').includes(`CREATE TABLE "${PUBLICATION_TABLE}"`));
+    expect(makers).toEqual([PENDING_FILE]);
+    expect(stmtsOf(readFileSync(join(ROOT, 'prisma/pending', PENDING_FILE), 'utf8'))).toEqual(stmtsOf(SQL));
   });
   it('the adapter names no Prisma model for it (it compiles and runs with the table missing)', () => {
     const src = readFileSync(join(ROOT, 'lib/nexus-studio/publicationStore.ts'), 'utf8');
@@ -39,12 +46,13 @@ describe('the proposed SQL (docs/PENDING-SQL.md §5.2)', () => {
     // one live version per venue, held by the database itself
     expect(SQL).toMatch(/CREATE UNIQUE INDEX "StudioPublication_one_live_key" ON "StudioPublication"\("mode", "venueId"\) WHERE "status" = 'live'/);
   });
-  it('the registry line the owner’s PR adds classifies every person column the data-rights guard will find', () => {
+  it('the registry line (in the doc and in lib/data-rights/registry.ts) classifies every person column the data-rights guard will find', () => {
     const persons = personTables(scanPendingSql(SQL, 'proposed')).find((t) => t.table === PUBLICATION_TABLE);
     expect([...(persons?.personColumns ?? [])].sort()).toEqual(['changedBy', 'publishedBy']);
     const line = /`StudioPublication: \{ subjects: \[(.*)\] \},`/.exec(section)?.[1] ?? '';
     const cols = [...line.matchAll(/col: '(\w+)'/g)].map((m) => m[1]).sort();
     expect(cols).toEqual(['changedBy', 'publishedBy']);
     expect(line).toMatch(/erase: 'nullify'/);
+    expect(readFileSync(join(ROOT, 'lib/data-rights/registry.ts'), 'utf8')).toContain(`StudioPublication: { subjects: [${line}] },`);
   });
 });

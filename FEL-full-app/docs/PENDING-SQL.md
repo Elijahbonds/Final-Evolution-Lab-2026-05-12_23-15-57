@@ -69,13 +69,20 @@ hardened files guard for both cases), and a database with rows in the tables.
 
 ---
 
-## 5. Proposed: `StudioPublication` (finish-p8, 2026-12-15). NOT applied, NOT in `prisma/pending/`
+## 5. `StudioPublication` (finish-p8, 2026-12-15). APPROVED, AWAITING APPLY
 
-**Status: a proposal for the owner.** Live Studio publishing (phase 8 of `docs/PLAN-FINISH-10PHASE.md`, "publish without a
-deploy") needs one new table. A new table is the owner's call (CLAUDE.md), so the SQL lives **here only**. It is deliberately
-**not** a file in `prisma/pending/`: `cli.ts apply` with no `--only` and the db-guard job apply every file in that folder, so a
-file there could reach production before the owner said yes. When the owner approves, the file is created from the block below
-(§5.3).
+**Status: approved-awaiting-apply.** owner 2026-12-15 (chat): StudioPublication table approved; the owner applies the reviewed
+SQL in PENDING-SQL himself, then sets the flag (`docs/OWNER-DECISIONS.md`, same date). Live Studio publishing (phase 8 of
+`docs/PLAN-FINISH-10PHASE.md`, "publish without a deploy") needs this one new table.
+
+- On approval the block in §5.2 was saved, verbatim, as **`prisma/pending/2026-12-15-studio-publication.sql`** (a test holds the
+  file and this block statement for statement equal), and its line was added to `lib/data-rights/registry.ts` (§5.3).
+- It is **not applied anywhere**. The owner applies it with the two commands in §1, `--only` this file: `docs/OWNER-RUNBOOK.md`
+  §15.3. Note that a plain `apply` (no `--only`) now includes it too; that is approved, and it is inert until the switch is on.
+- It stays **raw SQL**, like `StudioShareLink`: no model in `prisma/schema.prisma`, no client regeneration (CLAUDE.md, the deploy
+  trap). db-guard never applies a raw-SQL file (`docs/DB-GUARD.md` §8), and once production has the table, db-guard's diff
+  carries `DROP TABLE "StudioPublication"` and stops by design, as it does for the other raw-SQL tables. Modelling it later is a
+  separate lane that ends in a Linux client regen, so that one is the owner's call too.
 
 ### 5.1 Why a new table, and not an existing one (checked 2026-12-15 on `50cf8074`)
 
@@ -151,8 +158,8 @@ ALTER TABLE "StudioPublication" ADD CONSTRAINT "StudioPublication_changedBy_fkey
 ### 5.3 What the owner decides
 
 1. **Approve the table** (yes / change it / no). Recommended: yes, as written. With no, live publish stays off and
-   publishing stays the reviewed JSON file in a PR.
-2. On yes, in one PR on a lane branch (an agent can do this part once told "approved"):
+   publishing stays the reviewed JSON file in a PR. **Done: approved, owner 2026-12-15 (chat).**
+2. On yes, in one PR on a lane branch (an agent can do this part once told "approved"). **Done in `lane/finish-p8`:**
    - save the block above as `prisma/pending/2026-12-15-studio-publication.sql`;
    - add its line to `lib/data-rights/registry.ts` (the registry test then requires it):
      `StudioPublication: { subjects: [{ col: 'publishedBy', export: OTHERS, erase: 'nullify', why: "The owner's or an admin's act of publishing a venue for every player; the venue stays, the account is no longer named." }, { col: 'changedBy', export: OTHERS, erase: 'nullify', why: 'Who last unpublished or restored a venue; the venue stays, the account is no longer named.' }] },`

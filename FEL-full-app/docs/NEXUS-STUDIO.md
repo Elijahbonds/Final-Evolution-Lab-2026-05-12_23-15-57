@@ -929,8 +929,8 @@ Behind **`NEXT_PUBLIC_NEXUS_LIVE_PUBLISH`** (off). One name for both ends: the s
 nothing changes: no route answers, the game asks for nothing, and §14.3's reviewed JSON file is the only publish.
 
 - **The store** (`publicationStore.ts`): `PublicationStore`, versioned per (mode, venueId), at most one live version. Two
-  adapters: in memory (tests, the rig) and raw SQL against the **proposed** `StudioPublication` table (`docs/PENDING-SQL.md` §5;
-  NOT applied, NOT in `prisma/pending/`). The raw adapter names no Prisma model and probes for the table (the share links'
+  adapters: in memory (tests, the rig) and raw SQL against the `StudioPublication` table (`docs/PENDING-SQL.md` §5; **approved by the owner 2026-12-15**, saved as
+  `prisma/pending/2026-12-15-studio-publication.sql`, NOT applied; no Prisma model). The raw adapter names no Prisma model and probes for the table (the share links'
   pattern), so until the owner creates it every write answers 503 `publish_not_ready` and the feed says "not live".
 - **The handlers** (`livePublish.ts`, routes `app/api/studio/publish/**` and `app/api/nexus/published`): Publish, Unpublish,
   Restore (the version before the live one; with nothing live, the newest), the Studio panel's list, and the players' feed. The
