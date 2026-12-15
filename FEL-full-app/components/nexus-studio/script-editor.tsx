@@ -242,6 +242,14 @@ function GraphCanvas({ script, run, seal }: { script: StudioScript; run: StudioA
       <div className="pointer-events-none absolute bottom-2 left-3 text-[12px]" style={{ color: C.dim }}>Drag a node, or Tab to it and use the arrows · connect from its right dot or “Then” · Delete removes</div>
       <Minimap nodes={script.nodes} edges={script.edges} view={view} canvas={size} selected={selected} onView={setView} />
       {selected && byId.get(selected) && <NodeInspector script={script} node={byId.get(selected)!} run={run} seal={seal} />}
+      {/* finish-p9: a selected WIRE had no button — Delete / Backspace were its only way out, so a touch screen could not remove one */}
+      {selected && !byId.get(selected) && script.edges.some((ed) => ed.id === selected) && (
+        <button type="button" data-testid="script-wire-delete" aria-label="Delete wire"
+          onClick={() => { const c = deleteFromScript(script, [selected]); if (c) { run(c); setSelected(null); } }}
+          className="absolute right-3 top-3 flex h-11 items-center gap-1.5 rounded-lg border px-3 text-[12px]" style={{ borderColor: C.line, background: 'rgba(12,12,17,0.94)', color: C.text }}>
+          <Trash2 className="h-4 w-4" aria-hidden /> Delete wire
+        </button>
+      )}
     </section>
   );
 }
@@ -268,7 +276,7 @@ function NodeInspector({ script, node, run, seal }: { script: StudioScript; node
   const spec = NODE_SPECS[node.kind];
   return (
     <div className="absolute right-3 top-3 w-64 rounded-lg border pb-2" style={{ borderColor: C.line, background: 'rgba(12,12,17,0.94)' }} data-testid="node-inspector">
-      <PanelTitle right={<button type="button" aria-label="Delete node" onClick={() => { const c = deleteFromScript(script, [node.id]); if (c) run(c); }} className="rounded p-0.5 hover:bg-white/5"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>{spec.label}</PanelTitle>
+      <PanelTitle right={<button type="button" aria-label="Delete node" onClick={() => { const c = deleteFromScript(script, [node.id]); if (c) run(c); }} className="inline-flex items-center justify-center rounded p-0.5 hover:bg-white/5 max-md:h-11 max-md:w-11"><Trash2 className="h-3.5 w-3.5" style={{ color: C.dim }} /></button>}>{spec.label}</PanelTitle>
       <p className="px-3 pb-1 text-[12px]" style={{ color: C.dim }}>{spec.hint}</p>
       <NextField script={script} node={node} run={run} />
       {(spec.params as readonly ParamSpec[]).map((p) => {

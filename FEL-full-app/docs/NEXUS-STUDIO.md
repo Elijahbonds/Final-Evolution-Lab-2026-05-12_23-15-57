@@ -948,3 +948,71 @@ nothing changes: no route answers, the game asks for nothing, and §14.3's revie
 - **Owner steps:** `docs/OWNER-RUNBOOK.md` §15. Proof: `scripts/probes/finish-p8/rig.mts` (the real Studio page and game page,
   the real handlers, the in-memory store), `lib/nexus-studio/publicationStore.integration.test.ts` (the proposed SQL on a local
   throwaway Postgres).
+
+## 16. Play here, edit while it plays; editing by touch (2026-12-15, lane/finish-p9)
+
+The finish plan's phase 9 (`docs/PLAN-FINISH-10PHASE.md`). Both parts sit behind knobs whose 0 is today's Studio:
+`studio.playHere` and `studio.touchGizmo` (group "Studio · play"). The feel panel only opens on `/play/<mode>?playtest=1`, so
+**`/studio?live=1`** turns both on for that page load. Nothing else turns them on.
+
+### 16.1 Play here
+
+With the flag on, a "Play here" button in the venue toolbar runs the target's real mode over the editor's 3D view. It plays the
+venue open in the editor, and every panel stays live while it runs. For the tiebreak it runs Tennis's tiebreak variant, the one
+players get.
+
+- **A real round, with no session.** It goes through `runMode`, with the READY gate (passed for the creator, who pressed Play),
+  the load watchdog, the perf guard and the touch deck. The result and card sinks are no-ops. `editorPlay` (optional in
+  `HarnessOpts`; unset is today's behaviour) stops the harness writing the creator record, and tags the round's diagnostics
+  `studio:<mode>` so the owner's perf rows stay the players' own.
+- **Nothing is posted.** There is no request to `/api/sessions`, the arena, the wallet or a score route. `playHere.test.ts`
+  walks the import graph of `playSession.ts` and `play-here.tsx`, and the rig logs every request.
+- **How the venue reaches the mode.** A third runtime source, `studio`, holds the venue in memory (`runtime.ts`). Only `/studio`
+  can set it, and no competitive run reads it.
+- **An edit while it plays.** `livePlan` sorts each edit:
+  - **Swapped into the running round** (the next frame draws it): the presentation layers, that is meshy props, fixtures,
+    decals, crowd, weather and scripts. The fixtures' lights are re-made on their own (`LightRig.recaptureFixtures`, optional;
+    nothing else calls it).
+  - **Round restarted** on a fresh canvas, with a line on screen saying why (`RESTART_COPY`): the mood, the court, the sky,
+    ground, dressing, kit or glossy floor, and the cast.
+  - **Applied from the next round:** the intro and the replay angles.
+- **The editor waits.** While the round runs, the editor's own stage pauses (its render loop stops and its updates wait). It
+  resumes on "Back to editing".
+
+### 16.2 Touch
+
+- **Every command has a touch path.** `components/nexus-studio/touch-table.ts` lists them, and its test holds the table to the
+  code: a key handler with no row fails it.
+- **Found and fixed.** A selected script wire could only be deleted with Delete or Backspace. It now has a "Delete wire" button,
+  and the node delete button is 44 px on a phone.
+- **The touch gizmo.** With the touch knob on and a touch screen, the gizmo is drawn at twice the size. Each handle also gets an
+  invisible thumb pad, kept apart from the others (`playHere.ts`):
+  - a ball at the centre, which drags the selection (or a group) along the ground;
+  - a ball past the up arrow's tip;
+  - a ball on the uniform-scale handle;
+  - a rotate ring twice as thick.
+
+  On touch the x and z arrows step aside. The ground pad moves along both axes, and the phone bar's nudge buttons step along
+  one.
+
+### 16.3 Measured (rig, 390 × 844, touch, SwiftShader; `scripts/probes/finish-p9/play-edit.mts`)
+
+| What | Today | Knob on |
+|---|---|---|
+| Largest square a thumb grabs, move handles | 3–6 px (arrows) | ground pad 51 px, up 66 px |
+| Rotate ring | 9 px | 57 px |
+| Uniform scale | 6 px | 57 px |
+
+**The live round.** The lamp's new colour draws on the first frame after the play session receives the edit. The rally in
+progress (2 crossings) is still in play on that frame: same round, same scene, phase "playing".
+
+**Hot swaps.** After 20 swaps, every count is back where it was: meshes 130, materials 97, scene textures 66, engine textures 90,
+particle systems 3, lights 4.
+
+**Memory.** The editor's phone stage (22.2 MB) plus the round's phone stage (53.2 MB) come to 75.4 MB of the 256 MB ceiling.
+
+**Network.** A 2-minute play-and-edit session made 0 requests to a session, arena, wallet or score route. A mood change
+restarted the round and said so.
+
+**Overflow and touch.** At 390 px, no track, sheet or playing state is wider than the screen. A touch-only session placed a
+stamp, moved its group with one drag, edited a colour, undid twice and published.

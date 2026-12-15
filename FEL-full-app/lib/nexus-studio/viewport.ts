@@ -27,6 +27,7 @@ import { replayShot } from '../babylon/scene/broadcastShots';
 import { countSkinnedBodies } from '../babylon/core/skinnedBodies';
 import type { StudioObject, StudioTransform, StudioVenue, V3 } from './doc';
 import type { QualityTier } from '../babylon/scene/QualityTier';
+import { gizmoSize, type GizmoSize } from './playHere';
 
 export type Tool = 'select' | 'move' | 'rotate' | 'scale';
 export type CameraMode = 'orbit' | 'pan' | 'fly';
@@ -94,6 +95,12 @@ export class StudioViewport {
   private dragging = false;
   private lastDraws = 0;
 
+  /** finish-p9: the editor's frames stop while "Play here" runs the mode over it (one engine drawing at a time on a phone). */
+  private paused = false;
+  /** finish-p9 (knob studio.touchGizmo): thumb-sized gizmo handles on a touch screen (playHere.ts gizmoSize). */
+  private touchGizmo = false;
+  private touchScreen = false;
+
   private venueTimer: ReturnType<typeof setTimeout> | null = null;
   private engine: AbstractEngine | null = null;
   private detectedTier: QualityTier | undefined;
@@ -140,11 +147,45 @@ export class StudioViewport {
       this.setSelection(this.selectedIds);
       if (!this.engineOverride) {
         stage.engine.stopRenderLoop();
-        stage.engine.runRenderLoop(() => { if (this.stage?.scene.activeCamera) this.stage.scene.render(); });
+        if (!this.paused) this.runLoop(stage);
       }
     };
     this.building = (this.building ?? Promise.resolve()).then(run, run).catch((e) => { this.cb.onError?.(e instanceof Error ? e.message : String(e)); });
     return this.building;
+  }
+
+  private runLoop(stage: Stage): void {
+    stage.engine.runRenderLoop(() => { if (this.stage?.scene.activeCamera) this.stage.scene.render(); });
+  }
+
+  /** finish-p9: stop (or start again) the editor's own frames — "Play here" runs the mode over the 3D view meanwhile. */
+  setPaused(on: boolean): void {
+    if (this.paused === on) return;
+    this.paused = on;
+    const s = this.stage; if (!s || this.engineOverride) return;
+    s.engine.stopRenderLoop();
+    if (!on) this.runLoop(s);
+  }
+  get isPaused(): boolean { return this.paused; }
+
+  /** finish-p9 (knob studio.touchGizmo): thumb-sized handles when on AND the screen is a touch screen. Rebuilds the gizmo. */
+  setTouchGizmo(on: boolean, touchScreen: boolean): void {
+    if (this.touchGizmo === on && this.touchScreen === touchScreen) return;
+    this.touchGizmo = on; this.touchScreen = touchScreen;
+    const scene = this.stage?.scene; if (!scene || !this.gizmos) return;
+    this.gizmos.dispose();
+    this.gizmos = this.makeGizmos(scene);
+    this.applyTool();
+    this.attachGizmo();
+  }
+  /** The gizmo's size now (the rig and the tests read it). */
+  get gizmoSize(): GizmoSize { return gizmoSize({ touchGizmo: this.touchGizmo, touch: this.touchScreen }); }
+
+  private makeGizmos(scene: Scene): GizmoManager {
+    const gm = new GizmoManager(scene, this.gizmoSize.thickness);
+    gm.usePointerToAttachGizmos = false;
+    gm.clearGizmoOnEmptyPointerEvent = false;
+    return gm;
   }
 
   /** A new document state: re-realise what changed (the whole stage for a mood, spec or target change). */
@@ -182,10 +223,7 @@ export class StudioViewport {
     this.markMat.emissiveColor = Color3.FromHexString('#ffd700'); this.markMat.diffuseColor = Color3.Black(); this.markMat.disableLighting = true; this.markMat.alpha = 0.7;
     this.grid = buildGrid(scene); this.grid.setEnabled(this.gridOn);
     this.pivot = new TransformNode('__studio_group_pivot', scene);
-    const gm = new GizmoManager(scene, 2);
-    gm.usePointerToAttachGizmos = false;
-    gm.clearGizmoOnEmptyPointerEvent = false;
-    this.gizmos = gm;
+    this.gizmos = this.makeGizmos(scene);   // thickness 2 as before unless the touch knob asks (playHere.ts gizmoSize)
     this.applyTool();
     this.applyCamera();
     const pointer = scene.onPointerObservable.add((pi) => this.onPointer(pi));
@@ -379,6 +417,15 @@ export class StudioViewport {
     if (g.rotationGizmo) { g.rotationGizmo.xGizmo.isEnabled = false; g.rotationGizmo.zGizmo.isEnabled = false; g.rotationGizmo.updateGizmoRotationToMatchAttachedMesh = false; }
     if (g.scaleGizmo) { g.scaleGizmo.xGizmo.isEnabled = false; g.scaleGizmo.yGizmo.isEnabled = false; g.scaleGizmo.zGizmo.isEnabled = false; g.scaleGizmo.incrementalSnap = true; }
     if (g.positionGizmo) g.positionGizmo.updateGizmoRotationToMatchAttachedMesh = false;
+    // finish-p9: on a touch screen with the knob on, every handle at TOUCH_GIZMO_SCALE and the position gizmo's plane handles
+    // (drag along the ground with one thumb); otherwise scaleRatio 1 and no plane handles, as before
+    const size = this.gizmoSize;
+    for (const giz of [g.positionGizmo, g.rotationGizmo, g.scaleGizmo]) if (giz && giz.scaleRatio !== size.scaleRatio) giz.scaleRatio = size.scaleRatio;
+    if (g.positionGizmo && g.positionGizmo.planarGizmoEnabled !== size.planar) g.positionGizmo.planarGizmoEnabled = size.planar;
+    // the ground plane (y) only; on touch the ground pad moves along x and z together, so the x and z arrows (a thumb could
+    // not pick one out at the centre, measured) step aside — an exact step along one axis is the phone bar's nudge buttons
+    if (g.positionGizmo && size.planar) { const pg = g.positionGizmo; pg.xPlaneGizmo.isEnabled = false; pg.zPlaneGizmo.isEnabled = false; pg.xGizmo.isEnabled = false; pg.zGizmo.isEnabled = false; }
+    if (size.planar) this.thumbPads(size);
     this.applySnap();
     for (const giz of [g.positionGizmo, g.rotationGizmo, g.scaleGizmo]) {
       if (!giz || (giz as unknown as { __studioWired?: boolean }).__studioWired) continue;
@@ -386,6 +433,44 @@ export class StudioViewport {
       giz.onDragStartObservable.add(() => { this.dragging = true; this.detachCameraInput(); this.beginDrag(); });
       giz.onDragObservable.add(() => this.followDrag());
       giz.onDragEndObservable.add(() => { this.dragging = false; this.attachCameraInput(); if (this.groupDrag) this.commitGroupDrag(); else this.commitDrag(); });
+    }
+  }
+
+  /**
+   * finish-p9 (touch knob only): invisible thumb pads, each under the handle it grabs for (a gizmo's drag behaviour takes any mesh
+   * under its root), apart from one another (playHere.ts TOUCH_PAD_R / TOUCH_TIP_AT): a ball at the centre on the ground handle,
+   * one past the up arrow's tip, a ball on the uniform-scale handle, a thicker ring under the rotate ring. Made once per gizmo;
+   * they go with the gizmo manager.
+   */
+  private thumbPads(size: GizmoSize): void {
+    const g = this.gizmos?.gizmos; if (!g) return;
+    type Tagged = { __studioPads?: boolean };
+    const tagged = (x: object) => { const t = x as Tagged; if (t.__studioPads) return true; t.__studioPads = true; return false; };
+    const ball = (name: string, r: number, parent: Mesh, at: Vector3 | null, us: Scene) => {
+      const m = MeshBuilder.CreateSphere(name, { diameter: r * 2, segments: 8 }, us);
+      m.visibility = 0;
+      m.parent = parent;
+      if (at) m.position.copyFrom(at);
+      return m;
+    };
+    const pg = g.positionGizmo;
+    if (pg && !tagged(pg)) {
+      const us = pg.gizmoLayer.utilityLayerScene;
+      ball('studio_thumbGround', size.padR, pg.yPlaneGizmo._rootMesh, null, us);   // the centre: drag along the ground
+      ball('studio_thumbY', size.padR, pg.yGizmo._rootMesh, new Vector3(0, size.tipAt, 0), us);   // up and down
+    }
+    const sg = g.scaleGizmo;
+    if (sg && !tagged(sg)) ball('studio_thumbUniform', size.uniformPad, sg.uniformScaleGizmo._rootMesh, null, sg.gizmoLayer.utilityLayerScene);
+    const rg = g.rotationGizmo;
+    if (rg && !tagged(rg)) {
+      for (const giz of [rg.xGizmo, rg.yGizmo, rg.zGizmo]) {
+        const col = giz._rootMesh.getChildMeshes().find((m) => m.name === 'ignore');   // Babylon's invisible ring collider
+        if (!col || !col.parent) continue;
+        const ring = MeshBuilder.CreateTorus('studio_thumbRing', { diameter: 0.6, thickness: 0.03 * size.thickness * size.ringWiden, tessellation: 48 }, giz.gizmoLayer.utilityLayerScene);
+        ring.visibility = 0;
+        ring.parent = col.parent;
+        ring.position.copyFrom(col.position); ring.rotation.copyFrom(col.rotation); ring.scaling.copyFrom(col.scaling);
+      }
     }
   }
 

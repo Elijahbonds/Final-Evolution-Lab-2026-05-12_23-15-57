@@ -3982,6 +3982,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
     hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
   },
+  // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
+  // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
+  // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
+  {
+    id: 'studio.playHere', label: 'Studio: Play here, the mode runs over the 3D view and takes edits live (1) / Play-test only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_PLAY_HERE',
+    hint: 'A Play here button on the 3D view runs the real mode from the open venue, in memory. Lamps, props, marks, crowd, weather and scripts reach the round on its next frame; the mood, the sky and ground, the court or the player look restart the round and say so. Nothing is posted or recorded. 0 = today: Play-test opens the game.',
+  },
+  {
+    id: 'studio.touchGizmo', label: 'Studio: thumb-sized move, turn and size handles on a touch screen (1) / mouse size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_TOUCH_GIZMO',
+    hint: 'On a touch screen the gizmo is drawn twice as big and each handle gets a thumb pad: the centre drags a thing along the floor, one past the up arrow lifts it, and the turn ring and size handle are wider. The x and z arrows step aside (the phone bar nudges along one axis). Mouse screens unchanged. 0 = today.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
