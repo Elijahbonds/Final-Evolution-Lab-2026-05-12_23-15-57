@@ -684,8 +684,10 @@ const REVERSE_KEYS = accent([
   { t: 0.74, bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-4, 0, 0], LeftUpLeg: [-18, 0, 6], RightUpLeg: [-18, 0, -6], LeftLeg: [26, 0, 0], RightLeg: [26, 0, 0] } as Record<string, Deg3>, hands: { Right: [0.24, 1.12, 0.28] as V3, Left: [-0.24, 1.08, 0.26] as V3 }, hipsY: -0.05 },
 ], 0.34);
 export function buildReverseLayup(scene: Scene, sk: Skeleton, side: 'left' | 'right' = 'right'): AnimationGroup | null {
-  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_reverse', 0.74, guidedKeys(REVERSE_KEYS, 0.34), guideOpt('Left', 0.34));
-  return buildPoseClip(scene, sk, 'bball_layup_reverse_left', 0.74, guidedKeys(REVERSE_KEYS, 0.34).map(mirrorKey), guideOpt('Right', 0.34));
+  // lane/hoops-anim: the reverse is NOT guided (yet). Keyed onto the ball, its guide arm read as a wrong-way elbow on 3 / 4 frames
+  // (HOOPS MOTION 3c's rig test allows 2), with the anatomical pole too. It keeps its keys until the clip is re-keyed (the art list).
+  if (side === 'right') return buildPoseClip(scene, sk, 'bball_layup_reverse', 0.74, REVERSE_KEYS);
+  return buildPoseClip(scene, sk, 'bball_layup_reverse_left', 0.74, REVERSE_KEYS.map(mirrorKey));
 }
 
 /** The FINGER ROLL, right-handed (owner, 2026-09-16).

@@ -545,9 +545,9 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
       refresh();
       const palm = guidePalmTarget(hold.hand, hs, arm.shoulder, side);
       // the elbow stays on the side it was — and an overhead hand's elbow where an elbow can go (HOOPS MOTION 3c's rule: the guide arm
-      // up beside a ball at the release pointed its elbow back on the reverse, 3 / 4 wrong-way frames on the rig test)
+      // up beside a ball at the release pointed its elbow back on the reverse, 3 / 4 wrong-way frames on the rig test; held at every height)
       const sh = arm.shoulder.getAbsolutePosition();
-      const pole = palm.y - sh.y > OVERHEAD_HAND_OVER_SHOULDER_M * scale ? anatomicalElbowPole(elbowSide(arm), sh, palm, bodyFrame.up, bodyFrame.front) : elbowSide(arm);
+      const pole = anatomicalElbowPole(elbowSide(arm), sh, palm, bodyFrame.up, bodyFrame.front);   // (high AND low: a low guide hand's elbow pointed forward at the gather)
       for (let pass = 0; pass <= GUIDE_SOLVE_PASSES; pass++) {
         const e = arm.elbow.getAbsolutePosition(), w = arm.hand.getAbsolutePosition(); const d = w.subtract(e); const dl = d.length() || 1;
         reachArm(arm, palm.subtract(d.scaleInPlace(GUIDE_PALM_M / dl)), pole, 1); refreshFrom(arm.shoulder);

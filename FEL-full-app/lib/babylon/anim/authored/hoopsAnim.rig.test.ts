@@ -11,7 +11,7 @@ import { gateContainerRig } from '../rigNormalize';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { GUIDE_BALL_IN_HAND, GUIDE_BALL_R, GUIDE_PALM_M } from '../poseClip';
 import {
-  LAYUP_GUIDE_ON, buildLayupGather, buildFloater, buildReverseLayup, buildFingerRoll, buildMikan, buildUpAndUnder, buildScoopLayup, buildSpinLayup, buildHangLayup,
+  LAYUP_GUIDE_ON, buildLayupGather, buildFloater, buildFingerRoll, buildMikan, buildUpAndUnder, buildScoopLayup, buildSpinLayup, buildHangLayup,
   buildDefendSlideStep, SLIDE_STEP_M, SLIDE_STRIDE_MPS, SLIDE_HARD_STRIDE_MPS,
 } from './basketball';
 
@@ -49,7 +49,7 @@ const build = (on: number, fn: (s: Scene, k: Skeleton) => AnimationGroup | null)
 
 // [name, builder, release key (s), the right- / left-handed builder]
 const FINISHES: [string, number, (s: Scene, k: Skeleton, side: 'left' | 'right') => AnimationGroup | null][] = [
-  ['layup', 0.3, buildLayupGather], ['floater', 0.35, buildFloater], ['reverse', 0.34, buildReverseLayup], ['finger roll', 0.38, buildFingerRoll],
+  ['layup', 0.3, buildLayupGather], ['floater', 0.35, buildFloater], ['finger roll', 0.38, buildFingerRoll],
   ['close hook layup', 0.22, buildMikan], ['up and under', 0.46, buildUpAndUnder], ['scoop', 0.32, buildScoopLayup], ['spin', 0.34, buildSpinLayup], ['double clutch', 0.5, buildHangLayup],
 ];
 
