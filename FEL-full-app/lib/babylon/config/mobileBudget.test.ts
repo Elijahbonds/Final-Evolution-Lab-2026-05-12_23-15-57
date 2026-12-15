@@ -65,4 +65,12 @@ describe('mobile budget rules', () => {
       expect(r.budget.skinnedBodies, k).toBeLessThanOrEqual(budgetFor(r.measured.skinnedBodies, t.headroom, t.ceiling.skinnedBodies));
     }
   });
+  // lane/phone-ktx2 (owner card v32, p-ktx2count: "count KTX2 at its real size"): textureMb is the GPU's real memory
+  it('the shipped table counts textures in the GPU\'s unit (a KTX2 map at its block rate), and a table in another unit fails', () => {
+    const t = JSON.parse(readFileSync(join(__dirname, 'mobileBudget.json'), 'utf8')) as BudgetTable;
+    expect(t.textureUnit).toBe('gpu');
+    expect(readFileSync(join(__dirname, '../../..', t.probe), 'utf8')).toMatch(/textureMb: Math\.round\(Number\(r\.texGpuMb/);
+    expect(checkTable({ ...table({ a: row({}) }), textureUnit: 'rgba' }).fail.join()).toMatch(/textureUnit is "gpu"/);
+    expect(checkTable({ ...table({ a: row({}) }), textureUnit: 'gpu' }).fail).toEqual([]);
+  });
 });

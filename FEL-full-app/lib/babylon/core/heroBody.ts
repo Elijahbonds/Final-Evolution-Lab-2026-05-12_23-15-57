@@ -108,7 +108,11 @@ export const KIT_BODY_PHONE_KTX2_URL: Readonly<Record<BodyType, string | null>> 
  *  SHIPS 0 (owner card v29's rule: on only if the phone texture-memory rows stay within their limits). Measured on the 1v1 phone row
  *  (scripts/probes/_perf-sweep.mts, the rows' method): the GPU's real texture memory goes DOWN, 132 → 126 MB, but the rows count every
  *  map at 4 bytes a pixel as if uncompressed (mobileBudget.json's basis), and on that count the row reads 132 → 161 MB against its 156.
- *  The owner's call: count compressed maps at their real rate in the rows (as the runtime PerfMonitor already does), then turn it on. */
+ *  The owner's call: count compressed maps at their real rate in the rows (as the runtime PerfMonitor already does), then turn it on.
+ *  lane/phone-ktx2 (2026-12-15, owner p-ktx2count): the rows now count KTX2 at its real size (1v1 with the knob on: 126 MB of 156, inside
+ *  every row upright and sideways), but the knob STAYS 0: on the phone close-up the face is no sharper with it on (PSNR to desktop 48.4 dB
+ *  today, 48.0 on), because the face's skin map is the skin library's -1024.jpg (playerIdentity) and the eyes a 256 px procedural map,
+ *  not this file's maps. Details in docs/FEEL-PANEL.md "phone-ktx2". */
 export const PHONE_KTX2 = 0;
 /** Pure: the knob's value → on. */
 export function phoneKtx2On(v: number = feel('art.phoneKtx2', PHONE_KTX2)): boolean { return v >= 0.5; }
