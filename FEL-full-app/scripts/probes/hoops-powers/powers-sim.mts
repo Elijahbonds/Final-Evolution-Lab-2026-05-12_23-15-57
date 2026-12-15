@@ -311,9 +311,13 @@ for (const tier of TIERS) {
       const rng = mkRng(seed * 104729 + tier.length * 31 + (SIM === 'hero' ? 7 : 0));
       const plan = new TeamOffense3v3((SIM === 'hero' ? 'pro' : tier) as 'pro', rules.TEAM_READS, rng);
       // the player's three (a person: evolves at once on its own end) and the rival three (its tier)
-      const theirs = EVO.aiForms(seed, 3), ours: ('marksman' | 'slasher' | 'anchor' | 'stopper' | 'conductor')[] = ['stopper', 'conductor', 'anchor'];
+      // as the mode has it (EvoCourt): ONE person (his form rotates with the seed, so all five are measured) and two PRO mates on the
+      // AI's read with forms the person does not hold; the rival three at the tier. (Was: three people at full strength, all
+      // defensive forms — the rival's worst case, not the game.)
+      const heroArch = EVO.ARCHETYPE_IDS[SEEDS.indexOf(seed) % EVO.ARCHETYPE_IDS.length];
+      const theirs = EVO.aiForms(seed, 3), ours = [heroArch, ...EVO.aiForms(seed + 1, 5).filter((a) => a !== heroArch).slice(0, 2)];
       const ids = [['p0', 'p1', 'p2'], ['r0', 'r1', 'r2']];
-      const sq = new EVO.EvoSquad([...ours.map((a, i) => ({ id: ids[0][i], team: 0 as const, arch: a, tier: 'hero' as const })), ...theirs.map((a, i) => ({ id: ids[1][i], team: 1 as const, arch: a, tier: (SIM === 'hero' ? 'hero' : tier) as 'pro' }))]);
+      const sq = new EVO.EvoSquad([...ours.map((a, i) => ({ id: ids[0][i], team: 0 as const, arch: a, tier: (i === 0 ? 'hero' : 'pro') as 'pro' })), ...theirs.map((a, i) => ({ id: ids[1][i], team: 1 as const, arch: a, tier: (SIM === 'hero' ? 'hero' : tier) as 'pro' }))]);
       const offTeam = (SIM === 'hero' ? 0 : 1) as 0 | 1;
       if (SIM === 'hero') { sq.slots.forEach((s) => { if (s.team === 1) s.tier = tier as 'pro'; }); }
       let pts = 0, clock = 0;
