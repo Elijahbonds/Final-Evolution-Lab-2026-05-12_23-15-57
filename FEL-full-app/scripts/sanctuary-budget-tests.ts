@@ -43,7 +43,7 @@ export const ROW_DRAWS_BEFORE = 354;   // the before sweep (worst frame, the row
 /** The fullest garden a save makes, and what its creatures draw (main pass meshes; the eye batch counts its two). */
 export function fullestGardenDraws(trim: boolean): { creatures: number; draws: number; perBody: number[] } {
   const scene = new Scene(new NullEngine());
-  const partner = createCreaturePartner({ id: 'partner', speciesId: 'strideraptor' });   // the strider has the most parts
+  const partner = createCreaturePartner({ id: 'partner', speciesId: 'strideraptor' })!;   // the strider has the most parts
   partner.creature!.stage = 2;
   const save = emptyAdventureSave(0);
   for (const c of ZONE_CREATURES) save.story.flags[`coast.log.${c.id}`] = 2;
