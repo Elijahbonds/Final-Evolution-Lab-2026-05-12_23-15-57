@@ -37,6 +37,14 @@ describe('env-scale: the switches', () => {
     for (const m of ['city', 'onevone', 'coast_zone', null, undefined]) { expect(envWorldOf(m)).toBeNull(); expect(envPartsWanted(m, 'desktop')).toEqual([]); }
   });
 
+  it('as shipped: desktop and TV get the horizon and the grass in the three worlds; a phone gets nothing (nothing loaded, no row moves)', () => {
+    for (const m of ['venice_hub', 'adventure', 'sanctuary']) {
+      expect(envPartsWanted(m, 'desktop'), m).toEqual(['horizon', 'foliage']);
+      expect(envPartsWanted(m, 'high'), m).toEqual(['horizon', 'foliage']);
+      expect(envPartsWanted(m, 'mobile'), m).toEqual([]);
+    }
+  });
+
   it('the light rig\'s hook imports nothing heavy: the knobs file reads feel() only, the mount loads the rest on demand', () => {
     const knobs = readFileSync('lib/babylon/scene/envScaleKnobs.ts', 'utf8');
     expect([...knobs.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1])).toEqual(['@/lib/feel-panel/feel']);

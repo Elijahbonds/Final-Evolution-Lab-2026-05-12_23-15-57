@@ -3736,14 +3736,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/env-scale (queued environment lanes item 3, owner pick 2026-12-07): a real horizon, dense grass, ground decals, scenery LOD, occlusion ──
   {
-    id: 'art.envHorizon', label: 'Horizon: far hills, ridges, a skyline and islands round the edge of Venice, World 1 and the Sanctuary — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    id: 'art.envHorizon', label: 'Horizon: far hills, ridges, a skyline and islands round the edge of Venice, World 1 and the Sanctuary — off (0) / desktop and TV (1, as shipped) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
     source: 'lib/babylon/scene/envScaleKnobs.ts ENV_HORIZON',
-    hint: 'One ring of far silhouettes round the camera, drawn like the sky (it never comes nearer): the coast hills, the city and an island for Venice, stone islands and far peaks over the cloud sea for World 1, blue ridges behind the hills for the Sanctuary. Coloured by vertex with the haze baked in, so no world ends in empty space. One draw, no texture. 0 = the edge as before (nothing built). Applies on the next load.',
+    hint: 'One ring of far silhouettes round the camera, drawn like the sky (it never comes nearer): the coast hills, the city and an island for Venice, stone islands and far peaks over the cloud sea for World 1, blue ridges behind the hills for the Sanctuary. Coloured by vertex with the haze baked in, so no world ends in empty space. One draw, no texture. 0 = the edge as before (nothing built). Ships 1: clearly better on the frozen frames in Venice and World 1 (docs/FEEL-PANEL.md env-scale); phones stay as today. Applies on the next load.',
   },
   {
-    id: 'art.envFoliage', label: 'Dense grass: thousands of grass tufts drawn in one go on open ground (Venice dunes and fence lines, World 1 tops, the Sanctuary lawn and hills) — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    id: 'art.envFoliage', label: 'Dense grass: thousands of grass tufts drawn in one go on open ground (Venice dunes and fence lines, World 1 tops, the Sanctuary lawn and hills) — off (0) / desktop and TV (1, as shipped) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
     source: 'lib/babylon/scene/envScaleKnobs.ts ENV_FOLIAGE',
-    hint: 'One grass tuft drawn as GPU instances: one draw for every tuft in the world. Placed only on open ground by each world\'s own rules (never a path, a court, a spawn, a gate, a rail or a monster\'s spot). The far tufts thin out by distance in the shader (gone past 60 m, phones 34 m) and the blades sway. No texture, no shadow cast. 0 = the ground as before (nothing built). Applies on the next load.',
+    hint: 'One grass tuft drawn as GPU instances: one draw for every tuft in the world. Placed only on open ground by each world\'s own rules (never a path, a court, a spawn, a gate, a rail or a monster\'s spot). The far tufts thin out by distance in the shader (gone past 60 m, phones 34 m) and the blades sway. No texture, no shadow cast. 0 = the ground as before (nothing built). Ships 1: clearly better on desktop in all three worlds; on a phone the fewer tufts read as stray weeds, so phones stay as today. Applies on the next load.',
   },
   {
     id: 'art.envDecals', label: 'Ground detail: cracks in the paving and concrete, fallen leaves, puddles (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',

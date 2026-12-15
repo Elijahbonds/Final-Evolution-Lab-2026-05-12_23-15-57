@@ -259,7 +259,7 @@ function buildFoliage(scene: Scene, world: EnvWorld, tier: string, w1: StoryWorl
   const mesh = new Mesh('grass_envs', scene);
   tuftGeometry(phone ? 4 : 6, phone ? 2 : 3, world).applyToMesh(mesh);
   const mat = new StandardMaterial('grass_envs_m', scene);
-  mat.diffuseColor = Color3.White(); mat.specularColor = Color3.Black(); mat.backFaceCulling = false;
+  mat.diffuseColor = Color3.White(); mat.specularColor = Color3.Black(); mat.backFaceCulling = false; mat.twoSidedLighting = true;   // a blade seen from behind lit as its front (its back read as a dark speck on the far hills, 2026-12-15)
   const plug = new GrassPlugin(mat);
   const t = phone ? 'mobile' : 'desktop';
   plug.full = LOD.grassFull[t]; plug.gone = LOD.grassGone[t];

@@ -1897,3 +1897,25 @@ Waiting on the owner:
 - which reading of the core places stands;
 - whether to ship `world.lifeOn` on;
 - the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.
+
+## owner 2026-12-07 (queued environment lanes, item 3): "a real horizon … dense foliage and grass … ground decals … scenery LODs … occlusion culling" (lane/env-scale)
+
+Relayed by the coordinator. Carried out on `lane/env-scale` across Venice hub, Stonerise / World 1 (story) and the Sanctuary. The
+details, numbers and the pictures' names are in `docs/FEEL-PANEL.md` "env-scale".
+
+1. **A real horizon** (`art.envHorizon`, ships 1 = desktop and TV). Far hills, ridges, a low skyline and islands are drawn as one ring
+   of cards round the camera, hazed into the sky, so no world ends in empty space.
+2. **Dense grass** (`art.envFoliage`, ships 1). Thousands of tufts in one GPU-instanced draw, only on open ground by each world's own
+   rules.
+3. **Ground detail** (`art.envDecals`, ships 0). Cracks, fallen leaves and puddles. Built, but not clearly better on the frozen frames,
+   so it waits behind the knob.
+4. **Scenery LOD** (`art.envLod`, 0) and **occlusion culling** (`art.envOcclusion`, 0). Measured, and no gain in these three worlds
+   (they are small and open; the props are already cheap).
+
+Defaults taken by lane/env-scale (reversible, flagged):
+- Phones stay exactly as today: every knob ships at most 1, and at 1 nothing is built or loaded on a phone. The owner's "full detail,
+  auto-scaled" for phones is not met here yet. The phone grass read as stray weeds and the phone decals as dark holes. The phone cost
+  of 2 was measured (FEEL-PANEL), so the owner can switch phones on per knob.
+- The city (Lanternside) is left out: its phone row is at 76 of 76 draws.
+- New look numbers (counts, colours, distances, the horizon's shapes): flagged, the owner's eye is the judge.
+- No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.

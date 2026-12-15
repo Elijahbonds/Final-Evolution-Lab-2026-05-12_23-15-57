@@ -9,9 +9,9 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** art.envHorizon: the far horizon ring (hills, ridges, a skyline, islands: impostor cards round the camera). */
-export const ENV_HORIZON = 0;
+export const ENV_HORIZON = 1;
 /** art.envFoliage: the dense grass (GPU thin instances, thinned by distance in the shader). */
-export const ENV_FOLIAGE = 0;
+export const ENV_FOLIAGE = 1;
 /** art.envDecals: cracks, fallen leaves and puddles on the ground. */
 export const ENV_DECALS = 0;
 /** art.envLod: small still scenery is not drawn past the distance where it would cover a pixel or two. */
