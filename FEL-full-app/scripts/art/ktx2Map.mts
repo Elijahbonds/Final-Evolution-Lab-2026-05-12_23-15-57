@@ -8,6 +8,10 @@
 //
 // Used by scripts/art/lod-build.mts (the LOD chain) and scripts/avatar/import-mpfb.mts `--textures-only --ktx2` (owner card v29,
 // e-ktx2: the kit bodies' phone files at full size, KTX2).
+//
+// lane/phone-ktx2 (owner card v32, p-ktx2count): a colour map can be given its own encode (`ColorEncode`): UASTC (+ zstd, optionally RDO)
+// or ETC1S at another quality. Only the kit bodies' phone files ask for it, and only for the face and skin maps (`faceMapOf`); with no
+// `enc` every map is encoded exactly as above (the LOD chain never passes one).
 import type { Document, Texture } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { encodeToKTX2 } from 'ktx2-encoder';
@@ -34,8 +38,25 @@ export function mapRoleOf(doc: Document, tex: Texture): { role: MapRole; skin: b
   return { role, skin };
 }
 
-/** One map's bytes (PNG / JPEG / WebP) → KTX2 bytes, at most `cap` on its long edge. */
-export async function encodeMapKtx2(img: Uint8Array, cap: number, role: MapRole): Promise<Uint8Array> {
+/** lane/phone-ktx2: whether a `skin*` or `eyes` material uses the map as its colour (the face: the skin map carries it; the eyes). */
+export function faceMapOf(doc: Document, tex: Texture): boolean {
+  return doc.getRoot().listMaterials().some((m) => /^(skin|eyes?$)/i.test(m.getName()) && (m.getBaseColorTexture() === tex || m.getEmissiveTexture() === tex));
+}
+
+/** lane/phone-ktx2: a colour map's own encode. `uastc`: UASTC + zstd (with RDO at `rdo`, 0..10, when given: a smaller download, a
+ *  little detail given back); else ETC1S at `quality` (1..255; the pipeline's 128) and `level` (0..6; the pipeline's 2). */
+export interface ColorEncode { uastc?: boolean; rdo?: number; quality?: number; level?: number }
+
+/** A ColorEncode from its command-line spelling: `uastc`, `uastc-rdo:<q>`, `etc1s:<quality>[:<level>]`. */
+export function parseColorEncode(s: string): ColorEncode {
+  if (s === 'uastc') return { uastc: true };
+  let m = /^uastc-rdo:(\d+(?:\.\d+)?)$/.exec(s); if (m) return { uastc: true, rdo: Number(m[1]) };
+  m = /^etc1s:(\d+)(?::(\d))?$/.exec(s); if (m) return { quality: Number(m[1]), level: m[2] === undefined ? 2 : Number(m[2]) };
+  throw new Error(`bad encode "${s}" (uastc | uastc-rdo:<q> | etc1s:<quality>[:<level>])`);
+}
+
+/** One map's bytes (PNG / JPEG / WebP) → KTX2 bytes, at most `cap` on its long edge. `enc` (lane/phone-ktx2): a colour map's own encode. */
+export async function encodeMapKtx2(img: Uint8Array, cap: number, role: MapRole, enc?: ColorEncode): Promise<Uint8Array> {
   const imageDecoder = async (buf: Uint8Array) => {
     const meta = await sharp(buf).metadata();
     const side = Math.min(cap, Math.max(meta.width ?? cap, meta.height ?? cap));
@@ -46,6 +67,10 @@ export async function encodeMapKtx2(img: Uint8Array, cap: number, role: MapRole)
   };
   const common = { isKTX2File: true, generateMipmap: true, imageDecoder, enableDebug: false };
   if (role === 'normal') return encodeToKTX2(img, { ...common, isUASTC: true, isNormalMap: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, needSupercompression: true });
+  if (enc && role === 'color') {
+    if (enc.uastc) return encodeToKTX2(img, { ...common, isUASTC: true, needSupercompression: true, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, ...(enc.rdo !== undefined ? { enableRDO: true, rdoQualityLevel: enc.rdo } : {}) });
+    return encodeToKTX2(img, { ...common, isUASTC: false, qualityLevel: enc.quality ?? 128, compressionLevel: enc.level ?? 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true });
+  }
   return encodeToKTX2(img, { ...common, isUASTC: false, qualityLevel: 128, compressionLevel: 2, isPerceptual: role === 'color', isSetKTX2SRGBTransferFunc: role === 'color' });
 }
 

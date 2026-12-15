@@ -114,5 +114,8 @@ describe('the budget meter', () => {
   it('texture memory counts what is loaded, not the render targets', () => {
     expect(textureMb([{ width: 1024, height: 1024 }, { source: 5, width: 4096, height: 4096 }])).toBeCloseTo(4, 6);
     expect(textureMb([{ width: 512, height: 512, isCube: true }])).toBeCloseTo(6, 6);
+    // lane/phone-ktx2 (owner card v32): a compressed map at its block rate, as the phone rows count it (ASTC 4x4: 1 B/px; ETC2 RGB: 0.5)
+    expect(textureMb([{ width: 2048, height: 2048, format: 0x93b0 }])).toBeCloseTo(4, 6);
+    expect(textureMb([{ width: 2048, height: 2048, format: 0x9274 }])).toBeCloseTo(2, 6);
   });
 });

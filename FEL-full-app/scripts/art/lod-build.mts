@@ -35,7 +35,7 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 // owner-picks-1208: the map encoder (and the Basis log filter, sharp's one thread) moved to ktx2Map.mts unchanged, shared with
 // import-mpfb.mts --textures-only --ktx2 (the kit bodies' full-size KTX2 phone files)
-import { encodeMapKtx2 as encodeMap, mapRoleOf } from './ktx2Map.mts';
+import { encodeMapKtx2 as encodeMap, mapRoleOf, faceMapOf, parseColorEncode, type ColorEncode } from './ktx2Map.mts';
 import * as specNs from '../../lib/babylon/core/lodSpec.ts';
 import * as checkNs from './lodCheck.ts';
 import type { LodSpec } from '../../lib/babylon/core/lodSpec.ts';
@@ -102,6 +102,9 @@ export async function buildChain(srcBytes: Uint8Array): Promise<{ src: DocMeasur
 
 const sha = (b: Uint8Array) => crypto.createHash('sha256').update(b).digest('hex');
 const kb = (n: number) => Math.round(n / 1024);
+/** lane/phone-ktx2 (owner card v32): the face and skin colour maps' encode in the kit bodies' KTX2 phone files (`--phone-ktx2`).
+ *  'none' = as every other colour map (ETC1S quality 128: owner-picks-1208's build). */
+export const PHONE_KTX2_FACE = 'none';
 
 async function buildFile(inFile: string, outDir: string): Promise<{ ok: boolean; record: Record<string, unknown> }> {
   const srcBytes = new Uint8Array(fs.readFileSync(inFile));
@@ -204,18 +207,21 @@ async function selftest(): Promise<void> {
   process.exit(fail ? 1 : 0);
 }
 
-/** owner-picks-1208: every map of a body to KTX2 at its own size (never resized: the cap is the map's own edge), nothing else changed. */
-export async function ktx2Only(srcBytes: Uint8Array): Promise<{ bytes: Uint8Array; maps: { name: string; edge: number; role: string; kb: number }[] }> {
+/** owner-picks-1208: every map of a body to KTX2 at its own size (never resized: the cap is the map's own edge), nothing else changed.
+ *  lane/phone-ktx2: `face` gives the face and skin colour maps (ktx2Map faceMapOf: the `skin*` and `eyes` materials') their own encode;
+ *  without it every map is encoded as before. */
+export async function ktx2Only(srcBytes: Uint8Array, face?: ColorEncode): Promise<{ bytes: Uint8Array; maps: { name: string; edge: number; role: string; kb: number; face: boolean }[] }> {
   const doc = await io.readBinary(srcBytes);
-  const maps: { name: string; edge: number; role: string; kb: number }[] = [];
+  const maps: { name: string; edge: number; role: string; kb: number; face: boolean }[] = [];
   for (const tex of doc.getRoot().listTextures()) {
     const img = tex.getImage(); if (!img || tex.getMimeType() === 'image/ktx2') continue;
     const { role } = roleOf(doc, tex);
     const meta = await sharp(img).metadata(); const edge = Math.max(meta.width ?? 0, meta.height ?? 0);
-    const out = await encodeMap(img, edge, role);
+    const isFace = !!face && faceMapOf(doc, tex);
+    const out = await encodeMap(img, edge, role, isFace ? face : undefined);
     tex.setImage(out).setMimeType('image/ktx2');
     if (tex.getURI()) tex.setURI(tex.getURI().replace(/\.(png|jpe?g|webp)$/i, '.ktx2'));
-    maps.push({ name: tex.getName(), edge, role, kb: kb(out.byteLength) });
+    maps.push({ name: tex.getName(), edge, role, kb: kb(out.byteLength), face: isFace });
   }
   if (maps.length) doc.createExtension(KHRTextureBasisu).setRequired(true);
   for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_texture_webp' && !doc.getRoot().listTextures().some((t) => t.getMimeType() === 'image/webp')) e.dispose();
@@ -225,14 +231,21 @@ export async function ktx2Only(srcBytes: Uint8Array): Promise<{ bytes: Uint8Arra
 const arg = process.argv[2];
 if (arg === '--selftest') await selftest();
 else if (arg === '--phone-ktx2') {
+  // lane/phone-ktx2 (owner card v32): `--face=<encode>` (ktx2Map parseColorEncode: uastc | uastc-rdo:<q> | etc1s:<quality>[:<level>]) for
+  // the face and skin colour maps, PHONE_KTX2_FACE by default; `--face=none` encodes them as every other colour map (owner-picks-1208's
+  // build); `--out=<dir>` writes the files there instead of beside the kit files (to compare candidates before one ships).
+  const opt = (k: string) => process.argv.slice(3).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+  const faceArg = opt('face') ?? PHONE_KTX2_FACE;
+  const face = faceArg === 'none' ? undefined : parseColorEncode(faceArg);
+  const outDir = opt('out');
+  if (outDir) fs.mkdirSync(outDir, { recursive: true });
   for (const url of ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb']) {
     const f = path.join(PUBLIC, url); const t0 = Date.now();
-    const { bytes, maps } = await ktx2Only(new Uint8Array(fs.readFileSync(f)));
-    const out = f.replace(/\.glb$/, '.mobile-ktx2.glb');
+    const { bytes, maps } = await ktx2Only(new Uint8Array(fs.readFileSync(f)), face);
+    const out = outDir ? path.join(outDir, path.basename(f).replace(/\.glb$/, '.mobile-ktx2.glb')) : f.replace(/\.glb$/, '.mobile-ktx2.glb');
     fs.writeFileSync(out, bytes);
-    const gpuMb = maps.reduce((s, m) => s + m.edge * m.edge * 1.33, 0) / 1048576;   // at the GPU's block rate, 1 byte a pixel
-    for (const m of maps) console.log(`  ${m.name.padEnd(36)} ${m.edge}² ${m.role.padEnd(6)} ${m.kb} KB`);
-    console.log(`ok   ${path.relative(PUBLIC, out)}: ${maps.length} maps KTX2 at full size, ${kb(bytes.byteLength)} KB, ~${gpuMb.toFixed(1)} MB at the GPU's block rate (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    for (const m of maps) console.log(`  ${m.name.padEnd(36)} ${m.edge}² ${m.role.padEnd(6)} ${m.face ? `face ${faceArg}` : ''} ${m.kb} KB`);
+    console.log(`ok   ${outDir ? out : path.relative(PUBLIC, out)}: ${maps.length} maps KTX2 at full size (face and skin: ${faceArg}), ${kb(bytes.byteLength)} KB (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }
   process.exit(0);
 }
