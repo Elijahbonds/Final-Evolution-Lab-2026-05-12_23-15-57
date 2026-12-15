@@ -7,6 +7,11 @@
 // colliding id. `migrateProject` is the one place a later version reads this one.
 
 import { sanitizeGraph, type ScriptGraph } from './scripts';
+// finish-p10 (NEX-07, additive): the mode format is self-contained (it imports only modeRules.ts), so no cycle through here
+import { MODE_LIMITS, sanitizeModeDef, type StudioModeDef } from './modeDef';
+// finish-p10: the two primitives scripts.ts needs live in a leaf, so the script interpreter's graph never reaches the mode format
+import { clampNum, newId } from './docPrims';
+export { clampNum, newId };
 
 export const STUDIO_DOC_KIND = 'nexus-studio-project' as const;
 export const STUDIO_DOC_VERSION = 1 as const;
@@ -136,6 +141,9 @@ export interface StudioProject {
   /** Track 1 (§11): the project's own prefab stamps ("save selection as stamp"). Absent = none; no version bump (an older
    *  reader drops the key, a newer one reads a project without it). */
   stamps?: StudioStamp[];
+  /** finish-p10 (NEX-07): the project's data-driven modes (modeDef.ts, Target Attack first). Absent = none; no version bump, as
+   *  stamps (an older reader drops the key). Practice only: a mode carries no reward field of any kind. */
+  modes?: StudioModeDef[];
 }
 
 // ── limits ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -170,15 +178,7 @@ const CODE = /^FEL\d{1,3}\.[A-Za-z0-9_-]+\.[0-9a-z]{7}$/;
 
 // ── constructors ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-let idCounter = 0;
-/** A short id, unique within a session and very likely across them. */
-export function newId(prefix: string): string {
-  idCounter = (idCounter + 1) % 1_679_616;
-  const rand = typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function'
-    ? Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join('')
-    : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-  return `${prefix}_${rand.slice(0, 8)}${idCounter.toString(36)}`;
-}
+// newId lives in docPrims.ts (finish-p10: so the script side's import graph stays clear of the mode format; re-exported here)
 
 export const IDENTITY: StudioTransform = { p: [0, 0, 0], ry: 0, s: 1 };
 
@@ -231,11 +231,6 @@ const isObj = (x: unknown): x is Json => typeof x === 'object' && x !== null && 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ID = /^[A-Za-z0-9_:-]{1,64}$/;
 
-export function clampNum(x: unknown, lo: number, hi: number, dflt: number): number {
-  const n = typeof x === 'number' ? x : Number.NaN;
-  if (!Number.isFinite(n)) return dflt;
-  return Math.min(hi, Math.max(lo, n));
-}
 function str(x: unknown, max: number, dflt: string): string {
   if (typeof x !== 'string') return dflt;
   // control characters out; the rest is a label the UI escapes
@@ -461,6 +456,16 @@ export function sanitizeProject(raw: unknown, now = new Date()): ParseResult {
     }
     if (objects.length) stamps.push({ id: idOr(st.id, 'stamp', seen), name: str(st.name, LIMITS.name, 'Stamp'), objects });
   }
+  // finish-p10 (NEX-07): modes through their own sanitiser (unknown kinds dropped, numbers clamped, rule loops refused); ids unique
+  const modes: StudioModeDef[] = [];
+  for (const md of Array.isArray(x.modes) ? x.modes : []) {
+    if (modes.length >= MODE_LIMITS.modes) { dropped++; continue; }
+    const clean = sanitizeModeDef(md);
+    if (!clean) { dropped++; continue; }
+    clean.id = idOr(clean.id, 'mode', seen);
+    if (clean.venueId && !venues.some((v) => v.id === clean.venueId)) delete clean.venueId;
+    modes.push(clean);
+  }
   const at = now.toISOString();
   const activeVenueId = typeof x.activeVenueId === 'string' && venues.some((v) => v.id === x.activeVenueId) ? x.activeVenueId : venues[0].id;
   const iso = (s: unknown) => (typeof s === 'string' && !Number.isNaN(Date.parse(s)) ? new Date(s).toISOString() : at);
@@ -473,6 +478,7 @@ export function sanitizeProject(raw: unknown, now = new Date()): ParseResult {
       createdAt: iso(x.createdAt), updatedAt: iso(x.updatedAt),
       venues, activeVenueId, characters, scripts,
       ...(stamps.length ? { stamps } : {}),
+      ...(modes.length ? { modes } : {}),
     },
   };
 }

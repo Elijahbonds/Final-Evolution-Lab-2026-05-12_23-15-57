@@ -1,0 +1,11 @@
+{
+  "//": "finish-p10: only for real-model.mts. The app's own paths, plus 'server-only' mapped to the test stub so the route's model call (lib/cell-engine.ts completeText, behind lib/abacus/killSwitch.ts) can run under tsx, outside a Next server.",
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../../..",
+    "paths": {
+      "@/*": ["./*"],
+      "server-only": ["./tests/stubs/server-only.ts"]
+    }
+  }
+}

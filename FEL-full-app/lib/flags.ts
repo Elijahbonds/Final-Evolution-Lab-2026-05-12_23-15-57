@@ -61,6 +61,17 @@ export function isStudioShareEnabled(): boolean {
 }
 
 /**
+ * finish-p10 (NEX-07, docs/NEXUS-ROADMAP.md §2.6–§2.7): Studio-made MODES — the data-driven Target Attack format and the AI
+ * builder's "Describe a mode" (POST /api/cell/mode, the Studio's mode panel). Default OFF, and ON only together with
+ * NEXUS_STUDIO_ENABLED: while unset the route is a 404 and the Studio shows no mode panel — today's Studio exactly. It must stay off
+ * in production until the owner approves Privacy §1–§3 text naming mode requests (policy text is the owner's). Practice only either
+ * way: a Studio-made mode has no XP, currency, score submission or reward (owner 2026-10-20, NEXUS).
+ */
+export function isStudioModesEnabled(): boolean {
+  return isNexusStudioEnabled() && envOn('STUDIO_MODES_ENABLED');
+}
+
+/**
  * PUBLISH WITHOUT A DEPLOY (phase 8, docs/PLAN-FINISH-10PHASE.md; lib/nexus-studio/livePublish.ts). Default OFF: every live
  * publish route and the players' feed are a 404, the game never asks for the feed, and publishing stays the reviewed JSON file
  * (lib/nexus-studio/published.ts). ONE variable for both ends: the server reads it here at run time, and the browser reads the
