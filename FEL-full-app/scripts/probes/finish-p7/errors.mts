@@ -7,7 +7,7 @@
 //   PAGE=http://127.0.0.1:3967/zone.html PROFILE=phone|phone-side|desktop MODES=a,b OUT=<dir> TAG=<tag> npx tsx scripts/probes/finish-p7/errors.mts
 //
 // The page's clock is virtual (each display frame is 1/60 s of game time, as scripts/probes/_perf-sweep.mts), so every mode plays the
-// same GAME_S game seconds on a software-GL box; RASTER=<k> cuts the backing k x after load (the same draws, the same code paths).
+// same GAME_S game seconds on a software-GL box (with no frame for 3 real s it catches up with the real clock: a load cap still ends); RASTER=<k> cuts the backing k x after load (the same draws, the same code paths).
 // Input: START on ready (the page does it too), then the left stick, A, R1 and B through the page's InputBus (window.__bus), so code
 // that only runs once something moves is reached. A phone profile is 390 x 844 (phone-side 844 x 390), DPR 3, isMobile, hasTouch
 // (the harness picks the mobile tier the way a phone does); desktop is 1280 x 800, DPR 1, no touch.
@@ -40,14 +40,17 @@ const CLOCK = `(() => {
   const realNow = performance.now.bind(performance);
   window.__realNow = realNow;
   let vt = realNow(); const raf = window.requestAnimationFrame.bind(window);
-  performance.now = () => vt;
+  // when no frame has stepped the clock for 3 real seconds (a load waiting on a timer, the shader pre-warm's 8 s cap), it catches up
+  // with the real clock, so a cap still runs out as it does on a phone (_perf-sweep.mts IDLE_REAL_MS)
+  let lastReal = realNow();
+  performance.now = () => { const r = realNow(); if (r - lastReal > 3000) { vt += r - lastReal; lastReal = r; } return vt; };
   let lastTs = -1;
-  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; } cb(vt); });
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; lastReal = realNow(); } cb(vt); });
   const si = window.setInterval.bind(window);
   window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
 })()`;
 
-interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string }
+interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; tail?: string[] }
 
 const b = await chromium.launch({
   executablePath: chromiumExe(),
@@ -61,25 +64,30 @@ for (const mode of MODES) {
   const ctx = await b.newContext(prof);
   await ctx.addInitScript({ content: CLOCK });
   const p = await ctx.newPage();
-  const pageErrors: string[] = [], consoleErrors: string[] = [], bad: string[] = [];
+  const pageErrors: string[] = [], consoleErrors: string[] = [], bad: string[] = [], tail: string[] = [];
   p.on('pageerror', (e) => pageErrors.push(String(e.message ?? e).split('\n')[0].slice(0, 200)));
-  p.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().split('\n')[0].slice(0, 200)); });
+  p.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text().split('\n')[0].slice(0, 200));
+    tail.push(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m.type()} ${m.text().split('\n')[0].slice(0, 160)}`); if (tail.length > 25) tail.shift();   // the last lines, kept for a mode that never plays
+  });
   p.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(`${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 100)}`); });
+  const t0 = Date.now();
   let crashed = false;
   p.on('crash', () => { crashed = true; });
   const ev = <T,>(fn: string): Promise<T> => Promise.race([
     p.evaluate(fn) as Promise<T>,
     new Promise<never>((_, rej) => setTimeout(() => rej(new Error('evaluate timed out')), 60000)),
   ]);
-  const t0 = Date.now();
   let phase = '', played = false, loadS = 0, gameS = 0, harnessErr = '', note = '';
   try {
     await p.goto(`${PAGE}?mode=${mode}&perf=off`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-    for (;;) {
+    // START as _perf-sweep.mts presses it: on READY, and every 4 s on any other phase but loading (an intro, a pause: the page's own
+    // START on ready is a press with no release, so a second press can land as a pause)
+    for (let i = 0; ; i++) {
       phase = await ev<string>(`String(window.__phase ?? '')`);
       if (phase === 'playing' || phase === 'error' || crashed) break;
-      if ((Date.now() - t0) / 1000 > LOAD_CAP_S) { note = `no play after ${LOAD_CAP_S} s`; break; }
-      if (phase === 'ready') await ev(`(() => { const b = window.__bus; if (b) { b.emit({ t: 'button', btn: 'START', pressed: true }); b.emit({ t: 'button', btn: 'START', pressed: false }); } })()`);
+      if ((Date.now() - t0) / 1000 > LOAD_CAP_S) { note = `no play after ${LOAD_CAP_S} s (phase ${phase || 'none'})`; break; }
+      if ((phase === 'ready' && i % 2 === 1) || (phase && phase !== 'loading' && phase !== 'ready' && i % 4 === 3)) await ev(`(() => { const b = window.__bus; if (b) { b.emit({ t: 'button', btn: 'START', pressed: true }); b.emit({ t: 'button', btn: 'START', pressed: false }); } })()`);
       await p.waitForTimeout(1000);
     }
     loadS = (Date.now() - t0) / 1000;
@@ -111,7 +119,7 @@ for (const mode of MODES) {
   } catch (e) {
     note = (note ? note + '; ' : '') + String((e as Error).message ?? e).split('\n')[0].slice(0, 140);
   }
-  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note };
+  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, ...(played ? {} : { tail }) };
   rows.push(r);
   fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
   const clean = played && !r.pageErrors.length && !r.consoleErrors.length && !r.bad.length && !harnessErr && !crashed && !note;
@@ -119,6 +127,7 @@ for (const mode of MODES) {
   for (const e of r.pageErrors) console.log(`     pageerror  ${e}`);
   for (const e of r.consoleErrors) console.log(`     console    ${e}`);
   for (const e of r.bad) console.log(`     response   ${e}`);
+  if (!played) for (const e of r.tail ?? []) console.log(`     tail       ${e}`);
   await Promise.race([ctx.close(), new Promise((res) => setTimeout(res, 20000))]);
 }
 await b.close();
