@@ -240,6 +240,9 @@ import { retreatFor, closeoutFor, defendRunFor, approachFor } from '../anim/bask
 import { applyInertialBlend } from '../anim/inertialize';   // AF-1: inertial clip transitions, behind the anim.inertial knob (default off)
 /** H2c (dev log): the defender states the stepping pass added or re-routed. */
 const H2C_STEP_STATES: ReadonlySet<string> = new Set(['defend_run', 'defend_run_right', 'run', 'closeout']);   // DEFENSE-LOOK (2026-09-17)
+import { EvoCourt, readFormPick, formedRun } from '../hoops/evoCourt';   // lane/hoops-powers: the forms, the evolutions and the rule card (one court a run)
+import { readRuleCardsPick } from '../hoops/ruleCards';
+import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
@@ -297,6 +300,8 @@ const RIM_FLOOR = new Vector3(RIM.x, 0, RIM.z);
 /** HOOPS-MOVE-KIT-B M12: the backboard hangs behind the ring and faces the court (+z) — the square's own direction. */
 const BOARD_NORMAL = new Vector3(0, 0, 1);
 const TARGET_SCORE = 11;
+/** lane/hoops-powers: the game's base target — the rule card can move it; the closure's own `TARGET_SCORE` is this run's, set at the tip. */
+const BASE_TARGET = TARGET_SCORE;
 /**
  * Score and you keep it — classic 1-on-1, both ways.
  *
@@ -480,6 +485,66 @@ export const OneVOneMode: ModeDefinition = (() => {
     if (kind === 'miss' || kind === 'turnover') micDry++;   // THE MIC: counted before the report, so a fall to cold knows it was earned
     mbus.report({ kind });
     momentum = Math.round(mbus.score01 * 100);
+    // lane/hoops-powers: the hero's highlight plays charge the evolutions (a turnover is the rival's steal, a miss his stop)
+    if (kind === 'steal') { evoC.play('me', 'steal'); evoC.knock('foe'); }
+    else if (kind === 'block') { evoC.play('me', 'block'); evoC.knock('foe'); }
+    else if (kind === 'turnover') { evoC.play('foe', 'steal'); evoC.knock('me'); }
+    else if (kind === 'miss') evoC.play('foe', 'stop');
+  }
+  // lane/hoops-powers: THE FORMS, THE EVOLUTIONS AND THE RULE CARD (hoops/evoCourt) — the 3v3's court, one on one: dealt at load, re-dealt
+  // at the tip on the same seed; every read returns the game before when the run has none.
+  let evoC: EvoCourt = EvoCourt.off('1v1');
+  let evoSeedRun: number | undefined;
+  let evoRingHex = '', evoTrail = false, evoGreenNow = 1;
+  // lane/hoops-powers: this run's target, shadowing the module's base on purpose (the arena guards pin the base)
+  let TARGET_SCORE = BASE_TARGET;
+  const evoMul = (): number => evoMomentum(mbus.multiplier(), evoC.active('me'));
+  let evoCardSaid = false;   // the booth has read this game's rule card
+  function evoStart(): void {
+    evoCardSaid = false;
+    const search = typeof window !== 'undefined' ? window.location.search : '';
+    evoC = new EvoCourt({ mode: '1v1', tier: runTier(), search, heroForm: readFormPick(), heroRatings: ratedBase.athlete?.ratings ?? null, heroPosition: ratedBase.athlete?.position ?? null, cardsPicked: readRuleCardsPick(), seed: evoSeedRun });
+    evoSeedRun = evoC.seed;
+    rated = formedRun(ratedBase, evoC.heroForm, search);
+    const q = Number(new URLSearchParams(search).get('handle'));
+    if (!(Number.isFinite(q) && q > 0)) handle = rated.tuning.handle;   // the form's Handle lean (?handle= still wins)
+    TARGET_SCORE = evoC.target(BASE_TARGET); winCond = winRule(TARGET_SCORE, winCond.winBy2);
+    evoRingHex = ''; ring?.setTint?.(null);
+    hud({ target: TARGET_SCORE, ...(evoC.hud(true) ?? {}) });
+    console.info(`[1V1-EVO] form ${evoC.heroForm} card ${evoC.card?.id ?? 'none'} to ${TARGET_SCORE} evolutions ${evoC.on ? 'on' : 'off'} seed ${evoC.seed}`);
+  }
+  function evoFrame(ctx: ModeContext, dt: number): void {
+    if (evoC.card && !evoCardSaid && mic) { evoCardSaid = true; mic.pbp({ kind: 'rule.card', card: evoC.card.id }); }   // the booth reads the card once
+    if (!evoC.on) return;
+    if (meSlot?.intent.evolve && !ended) {
+      if (evoC.evolve('me')) { SoundKit.play('crowdCheer', { volume: 0.6 }); ctx.camDirector.pulse(0.6, 0.4); ctx.feel?.impact?.(0.35); }
+      else if (!evoC.active('me')) refuse(ctx, 'EVOLUTION NOT CHARGED');
+    }
+    if (h2h()) {   // lane/hoops-online SIDE BY SIDE: P2 drives the rival — his own L3 evolves him, never the AI's read
+      evoC.seatHuman('foe');
+      if (foeSlot?.intent.evolve && !ended && evoC.evolve('foe')) { SoundKit.play('crowdCheer', { volume: 0.5 }); ctx.camDirector.pulse(0.5, 0.35); }
+    }
+    const evs = evoC.tick(dt, { offTeam: ended ? null : possession === 'mine' ? 0 : 1, score: [myScore, foeScore], target: TARGET_SCORE, carrier: null, roll: Math.random, streakTier: mbus.tier });
+    for (const e of evs) { const line = evoC.banner(e); if (line) bannerFlash(ctx, line, e.kind === 'evolve' ? 1300 : 1000); console.info(`[1V1-EVO] ${e.kind} ${e.id} ${e.power}${e.counter ? ` (${e.counter})` : ''}`); { const pe = evoC.pbpOf(e); if (pe) mic?.pbp(pe); } }   // the booth (lane/hoops-sound's hook)
+    const hex = evoC.colorOf('me') ?? '';
+    if (hex !== evoRingHex) { evoRingHex = hex; ring?.setTint?.(hex || null); }
+    const h = evoC.hud(); if (h) putHud(ctx, h);
+  }
+  /** The rival's evolution on his release: my guard (MIRROR SKIN, TITAN SHELL), his finish (× FAST TWITCH / TITAN SHELL) and his hand
+   *  (APEX SIGHT; his form) as a factor on the mistake. All 1 / + 0 off. */
+  function evoRival(style: string, contest: number): { contest: number; mistakeK: number } {
+    if (!evoC.on) return { contest, mistakeK: 1 };
+    const md = distXZ(me.root.position, foe.root.position), fc = frontCosOf(foe.root.position, RIM_FLOOR, me.root.position);
+    const g = evoC.guardAdd([{ id: 'me', distToShooter: md, distToRim: distXZ(me.root.position, RIM_FLOOR) }]);
+    if (g.pulledOut) evoC.countered('me', POWERS.titanShell.counterName);
+    let c = Math.min(1, contest + g.add), mk = 1;
+    if (style === 'layup') {
+      const f = evoC.finishK('foe', distXZ(foe.root.position, RIM_FLOOR), { dist: md, frontCos: fc, speed: Math.hypot(meDribble.vel.x, meDribble.vel.z) });
+      c = Math.max(0, Math.min(1, c * f.k)); if (f.walled) evoC.countered('foe', POWERS.fastTwitch.counterName);
+    } else {
+      const r = evoC.aiMistake('foe', 1, c, fc); mk = r.m; if (r.blinded) evoC.countered('foe', POWERS.apexSight.counterName);
+    }
+    return { contest: c, mistakeK: mk };
   }
   let possession: Possession = 'mine';
   /** Bumped on every possession change — every timer that changes possession checks it (a stale watchdog used to force
@@ -631,7 +696,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     meterJump = isJumpShot(style ?? 'jumper');   // hoops-p09: the AI closes out on a jump shot's gather
     ratedGreenStart(shotMeter, style ?? 'jumper', rated.tuning);   // hoops-builder: the Shooting rating's green (jump shots; 1 at 50)
     shotMeter.narrowBy(greenScaleFor(style ?? 'jumper', contest));   // hoops-p09: the jump shots' green scale and a finish's contest narrowing (hoops/rulebook; hoops.jumpGreenScale 1 / hoops.skillShotOn 0 = today)
-    shotMeter.narrowBy(shotTypeGreen(currentShot && currentShot.style === (style ?? 'jumper') ? currentShot : null) * contestBiteFactor(isJumpShot(style ?? 'jumper'), contest));   // lane/game-shots: a harder shot of its style, a contested jump shot (hoops.shotOddsOn 0 = 1)
+    shotMeter.narrowBy(shotTypeGreen(currentShot && currentShot.style === (style ?? 'jumper') ? currentShot : null) * contestBiteFactor(isJumpShot(style ?? 'jumper'), contest));
+    evoGreenNow = 1;   // lane/hoops-powers: APEX SIGHT (1 off; blinded by a man in front)
+    if (evoC.on && isJumpShot(style ?? 'jumper')) { const g = evoC.greenK('me', contest, frontCosOf(me.root.position, RIM_FLOOR, foe.root.position)); if (g.blinded) evoC.countered('me', POWERS.apexSight.counterName); evoGreenNow = g.k; shotMeter.widenBy(g.k); }   // lane/game-shots: a harder shot of its style, a contested jump shot (hoops.shotOddsOn 0 = 1)
     hudGreen = `${shotMeter.greenCenter01.toFixed(3)},${shotMeter.greenHalfWidth01.toFixed(3)}`; hud({ shotMeterPerfect: perfectHud(shotMeter.greenHalfWidth01) });   // lane/hoops-shot-core: the PERFECT band on the HUD bar
     meter3d?.begin({ center: shotMeter.greenCenter01, half: shotMeter.greenHalfWidth01 });
   };
@@ -682,6 +749,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  run, for a guest and with hoops.ratingsOn 0. `heroDrawnScaled`: his body is drawn at his playing height, so his ball is read on the
    *  standard frame (playFrameWorld) and the drawn size changes no outcome (REACH-FREEZE). */
   let rated: RatedRun = { ...TODAY_RUN }; let heroDrawnScaled = false;
+  let ratedBase: RatedRun = { ...TODAY_RUN };   // lane/hoops-powers: the run before the form's lean
   /** What just happened in my hands, and how long ago — a chain, not a sequence of separate presses. */
   let chain: ChainState = { ...CHAIN_IDLE };
   /** Phase 4: the chain as it stood before the last stick flick, and when — a sweep resolving inside FLICK_RETRACT_SEC of it
@@ -1167,6 +1235,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     onPlay(ctx: ModeContext) {
       if (myScore !== 0 || foeScore !== 0) return;   // only before the first bucket
       foeLens?.setTier(runTier());   // lane/hoops-round2 HOP-02: the pick's reaction delay
+      evoStart(); putHud(ctx, { winBy2: winCond.winBy2 });   // lane/hoops-powers: the READY screen's form, card switch and tier (the load's seed)
       const r = readRules();
       if (r.knobs === knobs && r.winCond.winBy2 === winCond.winBy2) return;
       knobs = r.knobs; winCond = r.winCond;
@@ -1189,7 +1258,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       const lm = loadMarks(); lm.mark('venue');   // lane/improve-hoops phase 3: the load's stages (logging only)
       me = await CharacterPipeline.spawnPlayer(ctx.scene, cfg.heroUrl, { position: MY_SPAWN.clone(), yawRad: Math.PI, startClip: SPORT_CLIP.idle });
       // hoops-builder phase B: the hero's ratings, and his body drawn at his playing height (casual runs; the standard frame otherwise)
-      rated = await loadRatedTuning(ctx.scene.metadata); heroDrawnScaled = ratedLookScale(rated) !== 1;
+      rated = await loadRatedTuning(ctx.scene.metadata); ratedBase = rated; evoSeedRun = undefined; heroDrawnScaled = ratedLookScale(rated) !== 1;
       if (heroDrawnScaled) applyProportions(me, { heightScale: ratedLookScale(rated), buildScale: 1 });
       console.info(`[1V1-RATED] ${ratedLog(rated)}`); lm.mark('body.hero');
       ring?.dispose(); ring = mountPlayerRing(ctx.scene, me.root, { color: '#22d3ee', icon: readPlayerIcon() });   // PLAYER RING
@@ -1246,6 +1315,8 @@ export const OneVOneMode: ModeDefinition = (() => {
         handle = rated.tuning.handle;   // hoops-builder: the Handle rating (BASELINE_HANDLE at 50); ?handle= below still wins
         const q = Number(new URLSearchParams(window.location.search).get('handle'));
         if (Number.isFinite(q) && q > 0) { handle = Math.max(0, Math.min(100, q)); console.info(`[1V1-HANDLE] handle ${handle} (override)`); }
+        evoStart();   // lane/hoops-powers: the court dealt at load (the tip re-deals it with the READY picks)
+      if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsEvo?: unknown } }).__FEL_DEV__; if (dev) dev.hoopsEvo = () => evoC; }   // the evidence rig's seam (dev only)
         dummyFoe = process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('dummy') === '1';
         if (dummyFoe) console.info('[1V1-DEV] dummy defender: the rival stands still');
       }
@@ -1495,7 +1566,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       // hoops-p09: THE CLOSEOUT ON THE GATHER — once his tier's reaction has passed inside my jump-shot meter, the on-ball brain steps up
       if (foeBrain) foeBrain.closeOnGather = gatherCloseoutOn() && possession === 'mine' && meterJump && shotMeter.active && shotMeter.t * shotMeter.durationSec >= aiReactMs(runTier()) / 1000;
       // lane/ai-defender: the rival's recovery path and cut-off lead (hoops/aiDefender), read each frame (the knobs can move); null = today
-      foeMover.speedScale = 1;   // the recovery burst is set below, on my possession only, while he recovers
+      foeMover.speedScale = evoC.speedK('foe') * (possession === 'mine' ? evoC.slideK('foe') : 1);   // (lane/hoops-powers: FAST TWITCH, MIRROR SKIN's slide, the form; 1 off) the recovery burst is set below, on my possession only, while he recovers
       if (foeBrain) foeBrain.recovery = rivalRecovery();
       foeSlot.poll(dt);
       if (h2h()) sbsDefence(ctx);   // lane/hoops-online: P2's hand up and his block jump are his own buttons, never the AI's reads
@@ -1540,7 +1611,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       // ── the ball in flight (either end's shot) ──
       // THE HOT HAND'S TRAIL (suite pass): my shot streaks when the momentum meter is up — the dunk contest's ball trail, on the game
       // IMPROVE (2026-10-06) #20: off = stop() (the live particles die out as they did at rate 0, then the system stops animating)
-      if (shotTrail) { const want: TrailLevel = arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel) { shotTrailLevel = want; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want); shotTrail.start(); } } }
+      evoFrame(ctx, dt);   // lane/hoops-powers
+      if (shotTrail) { const evoHex = arc.active && possession === 'mine' ? evoC.colorOf('me') : null; const want: TrailLevel = evoHex ? 'hang' : arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel || !!evoHex !== evoTrail) { shotTrailLevel = want; evoTrail = !!evoHex; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want); shotTrail.start(); } if (evoHex && want !== 'off') applyTrail(shotTrail, want, evoHex); } }   // lane/hoops-powers: an evolved shot streaks in its power's colour
       if (arc.active) {
         const res = arc.step(dt, ball.position, ball);
         rimTouches();   // RIM PLAY: the iron answers every touch of the dwell
@@ -1554,7 +1626,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           EffectsKit.burst(ctx.scene, RIM, 'net');
           { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT: the swish leaves with the shot's own pace, a layup drops
           if (possession === 'mine') {
-            myScore += arcPoints;
+            myScore += evoC.points(arcPoints); evoC.play('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
             box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #4
             swing('big_make');
             meShotWin = 'none'; meCelebrateSec = CELEBRATE_SEC; meAnimTree.beat('bball_score_celebrate', { fadeSec: 0.26 });   // BIOMECH-HOOPS-WAVE1 G5: the make's end pose
@@ -1589,7 +1661,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             if (checkGameOver(ctx)) return;
             later(700, () => { ctx.setHud({ banner: '' }); ftAfter(andOne, false, () => resetPositions()); });   // hoops-shot-content: an and-one shoots its one first   // make it, take it
           } else {
-            foeScore += arcPoints;
+            foeScore += evoC.points(arcPoints); evoC.play('foe', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
             foeShotWin = 'none';
             SoundKit.play('crowdGroan', { volume: 0.4 });
             // your defence is graded on their makes too — a wide-open look
@@ -1723,7 +1795,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         console.info(`[1V1-REF] ${call.id} (ball y ${ball.position.y.toFixed(2)} falling ${ballVelY.toFixed(1)}) → ${call.ball}`);
         if (call.whistle) SoundKit.play('whistle');
         arc.active = false;
-        foeScore += arcPoints || 2;
+        foeScore += evoC.points(arcPoints || 2);   // lane/hoops-powers: the card's price
         ctx.setHud({ foeScore, banner: call.banner });
         micBucket('them', { moment: 'game.foul', priority: 1, crowd: { moment: 'crowd.groan', n: 1 } });   // THE MIC: the whistle, and the basket counts for him
         later(900, () => { ctx.setHud({ banner: '' }); if (!checkGameOver(ctx)) resetPositions(); });
@@ -1768,7 +1840,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // HOOPS MOTION phase 3 (review): the crossover's side is read against the facing BEFORE the cut — cutTo turns the facing onto the
         // cut and face() below writes it, after which the cut has no lateral part left (the side was float noise: a coin flip, measured)
         const yawBeforeCut = me.root.rotation.y;
-        meDribble.speedScale = ratedSpeedScale(rated.tuning, false);   // hoops-builder: the Speed rating (1 at 50)
+        meDribble.speedScale = ratedSpeedScale(rated.tuning, false) * evoSpeed(evoC.speedK('me'), 1);   // (lane/hoops-powers: FAST TWITCH)   // hoops-builder: the Speed rating (1 at 50)
         // lane/touch-2k (owner card v14 #1, "right runs right"): screen-down is the camera's flat forward reversed — the same axes camRel
         // just read the stick through (the held frame while the stick is held)
         if (retreatScreenOn(stickTouch)) { _screenBack.x = -_camF.x; _screenBack.z = -_camF.z; meDribble.screenBack = _screenBack; } else meDribble.screenBack = null;
@@ -2105,7 +2177,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // H2c: a reaction (core/DefenderReact) owns his feet for its beat — through the mover, under a stun too (the jab's retreat)
         const foeReacting = !!foeReact && !foeFloored;
         // lane/ai-defender: beaten, he sprints his recovery path with a burst (hoops.aiRecoverBurstX; his own legs, the mover's limits)
-        if (foeBrain?.recoveryKind && !dummyFoe) foeMover.speedScale = aiRecoverBurstX();
+        if (foeBrain?.recoveryKind && !dummyFoe) foeMover.speedScale = aiRecoverBurstX() * evoC.speedK('foe') * evoC.slideK('foe');
         if ((foeBrain?.recoveryKind ?? null) !== lastRecoverKind) { lastRecoverKind = foeBrain?.recoveryKind ?? null; if (lastRecoverKind) console.info(`[1V1-DEF] recover ${lastRecoverKind} at ${distXZ(foe.root.position, me.root.position).toFixed(2)} m`); }
         if (foeStunSec > 0 && !foeReacting) foeMover.stop(); else observeFoe(ctx, dt);   // (the physics step and the contacts moved him last frame: he carries the speed he really had)
         const foeMove = foeReacting ? foeMover.track(dt, reactionWish(foeReact!)) : foeMover.stepIntent(dt, foeStunSec > 0 ? { moveX: 0, moveY: 0 } : foeIntent);
@@ -2477,7 +2549,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         });
         const scaled = stanceWish(new Vector3(mxRaw, 0, myRaw), me.root.rotation.y, engagedStance, sitting);
         const mx = scaled.x, my = scaled.z;
-        meDribble.speedScale = ratedSpeedScale(rated.tuning, true);   // hoops-builder: Speed × the Defense rating's slide (1 at 50)
+        meDribble.speedScale = ratedSpeedScale(rated.tuning, true) * evoC.slideK('me');   // (lane/hoops-powers: MIRROR SKIN)   // hoops-builder: Speed × the Defense rating's slide (1 at 50)
         meDribble.screenBack = null;   // lane/touch-2k: the screen read is the ball handler's; the defence keeps the facing rule
         const drib = meStunSec > 0 || takingCharge   // planted: a charge is taken standing still, or it is a block
           ? meDribble.update(dt, 0, 0, false)
@@ -2619,7 +2691,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             // hoops-play: and my hand can get to his ball — the AI's own strip rule (hoops/steals myStripHandOk; knob hoops.myStripHandOn, 0 = the read alone)
             const handOk = myStripHandOk(me.root.position, foe.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC);
             { const hr = aiStripLands(me.root.position, foe.root.position, ballWorld(), bumpAge <= BUMP_STRIP_WINDOW_SEC); console.info(`[1V1-DEF] my poke: phase ${dec.phase} exposure ${dec.exposure.toFixed(2)} bumpAge ${bumpAge === Infinity ? 'none' : bumpAge.toFixed(2)} dist ${dist.toFixed(2)} hand reach ${hr.reach.toFixed(2)} clear ${hr.clear.toFixed(2)} ball y ${hr.ballY.toFixed(2)} → ${hr.lands ? 'on the ball' : 'no hand'}${handOk ? '' : ' (refused)'}`); }   // hoops-play: the rig reads every poke
-            if (dist < ratedStealRange(STEAL_RANGE, rated.tuning) && (dec.exposure >= STEAL_EXPOSURE_MIN || exposure >= STEAL_EXPOSURE_MIN) && dec.phase !== 'gather' && dec.phase !== 'check' && handOk) {
+            if (dist < ratedStealRange(STEAL_RANGE, rated.tuning) * evoC.pokeK('me') && (dec.exposure >= STEAL_EXPOSURE_MIN || exposure >= STEAL_EXPOSURE_MIN) && dec.phase !== 'gather' && dec.phase !== 'check' && handOk) {
               const onBump = bumpAge <= 0.4 && dec.exposure < STEAL_EXPOSURE_MIN;
               SoundKit.play('impact', { pitch: 1.3, volume: 0.4 });
               swing('steal'); box.steals++;   // IMPROVE (2026-10-06) #4
@@ -2914,8 +2986,9 @@ export const OneVOneMode: ModeDefinition = (() => {
     const rep = shotReport({ site: 'oneRivalRelease', body: { dist: distDef, facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp, jumpAge: myJumpAge, closeMps: closingSpeed(me.root.position, meVelEst, foe.root.position), sideK: style === 'jumper' && look !== 'floater' ? contestSideK(frontCosOf(foe.root.position, RIM_FLOOR, me.root.position)) : undefined },   // lane/game-shots: his jump shot's sideK (1 with hoops.shotOddsOn 0)
       ground: { dist: distXZ(me.root.position, foe.root.position), facingCos: facingCos(me.root.rotation.y, me.root.position, foe.root.position), handUp: meHandUp }, gather: attacker.phase === 'gather' });
     const one = rep.parts;
-    const contest = rep.contest;
     const handShown = rep.handShown;
+    const evoR = evoRival(style, rep.contest);   // lane/hoops-powers: his evolution, my guard
+    const contest = evoR.contest;
     defContest = contest;
     const range = distXZ(foe.root.position, RIM_FLOOR);
     // THE RIVAL FEELS THE SCORE NOW. His make chance came straight off range and contest, so he shot the
@@ -2939,12 +3012,13 @@ export const OneVOneMode: ModeDefinition = (() => {
     // hoops-p09 ONE RULEBOOK: he releases on MY meter with his tier's hand (core/SharedShot aiRelease) — the same grade, the same rule
     // (skill: inside the green; or the same rate table under hoops.skillShotOn 0); his own table behind hoops.aiSharedShotOn 0
     const rStyle: ShotStyle = style === 'layup' ? (look === 'hook' ? 'hook' : 'layup') : look === 'floater' ? 'floater' : look === 'fade' ? 'fadeaway' : 'jumper';
-    const rRel = aiSharedShotOn() ? aiRelease({ who: runTier(), style: rStyle, contest, distM: range, mistake: nrv.mistake, banked: !!rivalBank, odds: '1v1' }, roll) : null;
+    const rRel = aiSharedShotOn() ? aiRelease({ who: runTier(), style: rStyle, contest, distM: range, mistake: nrv.mistake * evoR.mistakeK, banked: !!rivalBank, odds: '1v1' }, roll) : null;
     if (rRel) { const ms = missShapeFor(rRel.quality, contest); shotMiss.quality01 = ms.quality01; shotMiss.short = ms.short; console.info(`[1V1-RIM] rival release ${rStyle} ${rRel.quality} ${(rRel.offsetSec * 1000).toFixed(0)} ms off, green ±${(rRel.halfSec * 1000).toFixed(0)} ms (${runTier()} hand)`); }
     const rivalVerdict = rRel && skillShotOn() ? rimFromRelease(RIM, flatFrom(foe.root.position), rRel.verdict.made, rRel.verdict.closeness, shotMiss.quality01, { short: shotMiss.short, lateral: shotMiss.lateral })
       : rRel ? rimVerdictFor(foe.root.position, rRel.ratePct, shotMiss.quality01, shotMiss.short, shotMiss.lateral)   // dice-off: hoops.skillShotOn 0
-      : rimVerdictFor(foe.root.position, Math.min(0.98, rivalShotPct(range, contest, style) / Math.max(0.5, nrv.mistake) + (rivalBank ? BANK_PCT_BONUS : 0)), shotMiss.quality01, shotMiss.short, shotMiss.lateral);   // dice-off: hoops.aiSharedShotOn 0
+      : rimVerdictFor(foe.root.position, Math.min(0.98, rivalShotPct(range, contest, style) / Math.max(0.5, nrv.mistake * evoR.mistakeK) + (rivalBank ? BANK_PCT_BONUS : 0)), shotMiss.quality01, shotMiss.short, shotMiss.lateral);   // dice-off: hoops.aiSharedShotOn 0
     const made = rivalVerdict.made;
+    if (!made) evoC.play('me', 'stop');   // lane/hoops-powers: my stop
     arcPoints = style === 'layup' ? 2 : isThree(foe.root.position, RIM) ? 3 : 2;
     console.info(`[1V1-RIM] rival shot ${made ? 'IN' : 'out'} (${arcPoints})`);   // hoops-p09: the rival's verdict on one line (the probes count it)
     // The RIVAL's miss has to be readable too. Measured with a probe: every rim contact in a 150 s run
@@ -3261,7 +3335,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // 2s and 3s — but only the JUMP SHOT path was updated. The dunk kept
         // awarding 1, so the best shot in basketball stayed worth half a jumper,
         // the exact bug that fix was written to remove. 3v3 had it too.
-        myScore += 2;
+        myScore += evoC.points(2, true); evoC.play('me', 'dunk');   // lane/hoops-powers
         box.fgm++;   // IMPROVE (2026-10-06) #4
         const posterized = kind === 'poster';
         swing(posterized ? 'posterize' : 'highlight_dunk');
@@ -3789,6 +3863,16 @@ export const OneVOneMode: ModeDefinition = (() => {
     // HOOPS-MOVE-KIT-B M5: the shielding shoulder is between him and the ball — the hand that gets there is worth less
     if (currentShot?.style === 'hook') shotContest = hookShield(shotContest);
     shotContest = ratedFinishContest(shotContest, currentShot?.style ?? 'jumper', rated.tuning);   // hoops-builder: the Finishing rating (1 at 50)
+    if (evoC.on && foeStunSec === 0 && !foeFloored) {   // lane/hoops-powers: his guard (MIRROR SKIN, TITAN SHELL, his form) and my FAST TWITCH / TITAN SHELL finish
+      const fd = distXZ(foe.root.position, me.root.position), fc = frontCosOf(me.root.position, RIM_FLOOR, foe.root.position);
+      const g = evoC.guardAdd([{ id: 'foe', distToShooter: fd, distToRim: distXZ(foe.root.position, RIM_FLOOR) }]);
+      if (g.pulledOut) evoC.countered('foe', POWERS.titanShell.counterName);
+      shotContest = Math.min(1, shotContest + g.add);
+      if (!isJumpShot(currentShot?.style ?? 'jumper')) {
+        const fk = evoC.finishK('me', distXZ(me.root.position, RIM_FLOOR), { dist: fd, frontCos: fc, speed: Math.hypot(foeVelLast.x, foeVelLast.z) });
+        shotContest = Math.max(0, Math.min(1, shotContest * fk.k)); if (fk.walled) evoC.countered('me', POWERS.fastTwitch.counterName);
+      }
+    }
     // M12: CALLED GLASS — R1 held inside the band routes the ball through the square, and a bank from there is a real edge
     if (!banked && meSlot.intent.glass && inBankBand(me.root.position, RIM_FLOOR, BOARD_NORMAL)) banked = bankPoint(me.root.position, RIM, BOARD_NORMAL);
     if (banked) console.info(`[1V1-MOVE] called glass at ${banked.x.toFixed(2)}, ${banked.y.toFixed(2)}, ${banked.z.toFixed(2)}`);
@@ -3805,7 +3889,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     };
     // hoops-p09 ONE RULEBOOK: the release decides (core/SharedShot) — inside the green it goes in, outside it misses, the contest at the
     // release and the distance narrow the green; the grade's rate and the ring's draw behind hoops.skillShotOn 0
-    const skillV = skillShotOn() ? heroSkillVerdict(quality, shotMeter.offsetSec, { style: currentShot?.style ?? 'jumper', meterHalfSec: shotMeter.greenHalfSec, releaseContest: shotContest, distM: distXZ(me.root.position, RIM_FLOOR), gatherSec: shotMeter.gatherSec, fatigue01: meFatigue01, momentum: mbus.multiplier(), banked: !!banked, ratingGreen: ratedGreenRelease(currentShot?.style ?? 'jumper', rated.tuning), shotGreen: shotTypeGreen(currentShot), odds: '1v1' }) : null;   // lane/game-shots: shotGreen / odds (1 with hoops.shotOddsOn 0)
+    const skillV = skillShotOn() ? heroSkillVerdict(quality, shotMeter.offsetSec, { style: currentShot?.style ?? 'jumper', meterHalfSec: shotMeter.greenHalfSec, releaseContest: shotContest, distM: distXZ(me.root.position, RIM_FLOOR), gatherSec: shotMeter.gatherSec, fatigue01: meFatigue01, momentum: evoMul(), banked: !!banked, ratingGreen: ratedGreenRelease(currentShot?.style ?? 'jumper', rated.tuning) * evoGreenNow, shotGreen: shotTypeGreen(currentShot), odds: '1v1' }) : null;   // lane/game-shots: shotGreen / odds (1 with hoops.shotOddsOn 0)
     if (skillV) console.info(`[1V1-RIM] release ${skillV.why}: ${(shotMeter.offsetSec * 1000).toFixed(0)} ms off, green ±${(skillV.halfSec * 1000).toFixed(0)} ms → ${skillV.made ? 'IN' : 'out'}`);
     const verdict = skillV ? rimFromRelease(RIM, flatFrom(me.root.position), skillV.made, skillV.closeness, shotMiss.quality01, { short: shotMiss.short, lateral: shotMiss.lateral })
       : rimVerdictFor(me.root.position, Math.min(0.98, pct), shotMiss.quality01, shotMiss.short, shotMiss.lateral);   // dice-off: hoops.skillShotOn 0
@@ -4219,7 +4303,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         SoundKit.play('score'); SoundKit.play('swish', { volume: 0.6 }); EffectsKit.burst(ctx.scene, RIM, 'net');
         console.info(`[1V1-BOARD] TIP-IN by ${who} contest ${contest.toFixed(2)}`);
         if (who === 'me') {
-          myScore += 2;
+          myScore += evoC.points(2); evoC.play('me', 'make');   // lane/hoops-powers
           box.fga++; box.fgm++;   // IMPROVE (2026-10-06) #4: a tip-in is a shot and a make
           meAnimTree.beat('bball_score_celebrate', { fadeSec: 0.2 });
           ctx.setHud({ score: myScore, momentum });
@@ -4227,7 +4311,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           if (checkGameOver(ctx)) return;
           later(700, () => { ctx.setHud({ banner: '' }); resetPositions(); });   // make it, take it — same cadence as every other make
         } else {
-          foeScore += 2;
+          foeScore += evoC.points(2); evoC.play('foe', 'make');   // lane/hoops-powers
           foeAnimTree.beat('bball_score_celebrate', { fadeSec: 0.2 });
           ctx.setHud({ foeScore });
           bannerFlash(ctx, 'THEY TIP IT IN', 900);
@@ -4540,7 +4624,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeDunkFlight = null; contact?.setAirborne('foe', false); foeReach?.set(0);
       foeAnimTree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
       if (made) {
-        foeScore += 2;
+        foeScore += evoC.points(2, true); evoC.play('foe', 'dunk');   // lane/hoops-powers
         SoundKit.play('score', { pitch: 0.9 }); SoundKit.play('crowdGroan', { volume: 0.5 });
         contactPunch(ctx);
         EffectsKit.burst(ctx.scene, RIM, 'net');
