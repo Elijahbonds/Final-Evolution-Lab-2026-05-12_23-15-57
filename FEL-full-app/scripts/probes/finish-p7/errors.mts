@@ -1,0 +1,126 @@
+// FINISH-P7 (lane/finish-p7, 2026-12-15; phase 7 of docs/PLAN-FINISH-10PHASE.md, LAUNCH-CHECKLIST A3 and A4): every enabled mode
+// loaded and played on a phone profile and on a desktop profile, listening for trouble. The page is the static esbuild zone page
+// (scripts/probes/trim-3v3/build-site.mjs: the real mode through runMode -> ModeHarness, no React / Next; ?mode=<id>), the one
+// the phone rows are measured on, so A3 and B1 read the same build. What counts as trouble (as scripts/probes/_all-modes-errors.mts):
+// an uncaught page error, a console error, a 4xx/5xx response, a mode that never reaches `playing`, or the harness's own error phase.
+//
+//   PAGE=http://127.0.0.1:3967/zone.html PROFILE=phone|phone-side|desktop MODES=a,b OUT=<dir> TAG=<tag> npx tsx scripts/probes/finish-p7/errors.mts
+//
+// The page's clock is virtual (each display frame is 1/60 s of game time, as scripts/probes/_perf-sweep.mts), so every mode plays the
+// same GAME_S game seconds on a software-GL box; RASTER=<k> cuts the backing k x after load (the same draws, the same code paths).
+// Input: START on ready (the page does it too), then the left stick, A, R1 and B through the page's InputBus (window.__bus), so code
+// that only runs once something moves is reached. A phone profile is 390 x 844 (phone-side 844 x 390), DPR 3, isMobile, hasTouch
+// (the harness picks the mobile tier the way a phone does); desktop is 1280 x 800, DPR 1, no touch.
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import { chromiumExe } from '../_chromium.mts';
+import { enabledModes } from '../_mode-list-source.mts';
+
+const PAGE = process.env.PAGE ?? 'http://127.0.0.1:3967/zone.html';
+const PROFILE = process.env.PROFILE ?? 'phone';
+const MODES = (process.env.MODES ? process.env.MODES.split(',') : enabledModes()).filter(Boolean);
+const OUT = process.env.OUT ?? '/tmp/finish-p7-errors';
+const TAG = process.env.TAG ?? PROFILE;
+const GAME_S = Number(process.env.GAME_S ?? 8);
+const RASTER = Number(process.env.RASTER ?? 4);
+const LOAD_CAP_S = Number(process.env.LOAD_CAP_S ?? 150);
+const PLAY_CAP_S = Number(process.env.PLAY_CAP_S ?? 120);
+const SHOT = process.env.SHOT !== '0';
+fs.mkdirSync(OUT, { recursive: true });
+
+const PROFILES: Record<string, { viewport: { width: number; height: number }; deviceScaleFactor: number; isMobile: boolean; hasTouch: boolean }> = {
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  'phone-side': { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+};
+const prof = PROFILES[PROFILE];
+if (!prof) throw new Error(`PROFILE must be one of ${Object.keys(PROFILES).join(', ')}`);
+
+const CLOCK = `(() => {
+  const realNow = performance.now.bind(performance);
+  window.__realNow = realNow;
+  let vt = realNow(); const raf = window.requestAnimationFrame.bind(window);
+  performance.now = () => vt;
+  let lastTs = -1;
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; } cb(vt); });
+  const si = window.setInterval.bind(window);
+  window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
+})()`;
+
+interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string }
+
+const b = await chromium.launch({
+  executablePath: chromiumExe(),
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+});
+const jsonl = `${OUT}/errors-${TAG}.jsonl`;
+const rows: Row[] = [];
+const uniq = (a: string[]) => [...new Set(a)];
+
+for (const mode of MODES) {
+  const ctx = await b.newContext(prof);
+  await ctx.addInitScript({ content: CLOCK });
+  const p = await ctx.newPage();
+  const pageErrors: string[] = [], consoleErrors: string[] = [], bad: string[] = [];
+  p.on('pageerror', (e) => pageErrors.push(String(e.message ?? e).split('\n')[0].slice(0, 200)));
+  p.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().split('\n')[0].slice(0, 200)); });
+  p.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(`${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 100)}`); });
+  let crashed = false;
+  p.on('crash', () => { crashed = true; });
+  const ev = <T,>(fn: string): Promise<T> => Promise.race([
+    p.evaluate(fn) as Promise<T>,
+    new Promise<never>((_, rej) => setTimeout(() => rej(new Error('evaluate timed out')), 60000)),
+  ]);
+  const t0 = Date.now();
+  let phase = '', played = false, loadS = 0, gameS = 0, harnessErr = '', note = '';
+  try {
+    await p.goto(`${PAGE}?mode=${mode}&perf=off`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    for (;;) {
+      phase = await ev<string>(`String(window.__phase ?? '')`);
+      if (phase === 'playing' || phase === 'error' || crashed) break;
+      if ((Date.now() - t0) / 1000 > LOAD_CAP_S) { note = `no play after ${LOAD_CAP_S} s`; break; }
+      if (phase === 'ready') await ev(`(() => { const b = window.__bus; if (b) { b.emit({ t: 'button', btn: 'START', pressed: true }); b.emit({ t: 'button', btn: 'START', pressed: false }); } })()`);
+      await p.waitForTimeout(1000);
+    }
+    loadS = (Date.now() - t0) / 1000;
+    if (phase === 'playing') {
+      played = true;
+      if (RASTER !== 1) await ev(`(() => { const e = window.__FEL_DEV__ && window.__FEL_DEV__.scene && window.__FEL_DEV__.scene.getEngine(); if (e) e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); })()`).catch(() => {});
+      const g0 = await ev<number>('performance.now()');
+      const emit = (o: object) => ev(`(() => { const b = window.__bus; if (b) b.emit(${JSON.stringify(o)}); })()`).catch(() => {});
+      const tPlay = Date.now();
+      // a script of input over the game seconds: walk, press A, sprint, press B, turn; repeated
+      const steps: Array<[number, object]> = [
+        [0.5, { t: 'stick', side: 'L', x: 0, y: -1 }], [1.5, { t: 'button', btn: 'A', pressed: true }], [1.7, { t: 'button', btn: 'A', pressed: false }],
+        [2.5, { t: 'button', btn: 'R1', pressed: true }], [3.5, { t: 'stick', side: 'L', x: 1, y: 0 }], [4.0, { t: 'button', btn: 'R1', pressed: false }],
+        [4.5, { t: 'button', btn: 'B', pressed: true }], [4.7, { t: 'button', btn: 'B', pressed: false }], [5.5, { t: 'stick', side: 'L', x: -1, y: 0.5 }],
+        [6.5, { t: 'button', btn: 'A', pressed: true }], [6.8, { t: 'button', btn: 'A', pressed: false }], [7.5, { t: 'stick', side: 'L', x: 0, y: 0 }],
+      ];
+      let si = 0;
+      for (;;) {
+        gameS = ((await ev<number>('performance.now()')) - g0) / 1000;
+        while (si < steps.length && steps[si][0] * (GAME_S / 8) <= gameS) await emit(steps[si++][1]);
+        if (gameS >= GAME_S || crashed) break;
+        if ((Date.now() - tPlay) / 1000 > PLAY_CAP_S) { note = `played ${gameS.toFixed(1)} game s in ${PLAY_CAP_S} real s`; break; }
+        await p.waitForTimeout(400);
+      }
+      phase = await ev<string>(`String(window.__phase ?? '')`);
+    }
+    harnessErr = await ev<string>(`String(window.__err ?? '')`).catch(() => '');
+    if (SHOT && !crashed) await p.screenshot({ path: `${OUT}/${TAG}-${mode}.jpg`, type: 'jpeg', quality: 60 }).catch(() => {});
+  } catch (e) {
+    note = (note ? note + '; ' : '') + String((e as Error).message ?? e).split('\n')[0].slice(0, 140);
+  }
+  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note };
+  rows.push(r);
+  fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
+  const clean = played && !r.pageErrors.length && !r.consoleErrors.length && !r.bad.length && !harnessErr && !crashed && !note;
+  console.log(`${clean ? '·' : '✗'} ${mode.padEnd(18)} ${PROFILE.padEnd(10)} ${played ? 'played' : 'NO PLAY'} load ${r.loadS}s game ${r.gameS}s  pageerr ${r.pageErrors.length} conerr ${r.consoleErrors.length} 4xx ${r.bad.length} ${harnessErr ? 'HARNESS ' + harnessErr.slice(0, 60) : ''} ${crashed ? 'CRASHED' : ''} ${note}`);
+  for (const e of r.pageErrors) console.log(`     pageerror  ${e}`);
+  for (const e of r.consoleErrors) console.log(`     console    ${e}`);
+  for (const e of r.bad) console.log(`     response   ${e}`);
+  await Promise.race([ctx.close(), new Promise((res) => setTimeout(res, 20000))]);
+}
+await b.close();
+const clean = rows.filter((r) => r.played && !r.pageErrors.length && !r.consoleErrors.length && !r.bad.length && !r.harnessErr && !r.crashed && !r.note).length;
+console.log(`\n${clean}/${rows.length} modes clean on ${PROFILE}. wrote ${jsonl}`);
