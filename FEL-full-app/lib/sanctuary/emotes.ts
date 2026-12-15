@@ -6,6 +6,7 @@
 
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, type Scene } from '@babylonjs/core';
 import type { Emote } from './life';
+import { markShadowMover } from '@/lib/babylon/scene/ShadowCache';   // lane/finish-p6
 
 const SIZE = 128;
 
@@ -80,6 +81,17 @@ export class EmoteKit {
       p.billboardMode = Mesh.BILLBOARDMODE_ALL; p.isPickable = false; p.material = this.mats.get('heart')!; p.setEnabled(false); p.renderingGroupId = SIGN_GROUP;
       this.pool.push({ m: p, t: -1, x: 0, y: 0, z: 0, dx: 0, dz: 0 });
     }
+  }
+
+  /**
+   * lane/finish-p6 (sanctuary.bodyTrimOn): the signs and hearts are drawn into the phone shadow map as MOVERS from the start
+   * (ShadowCache.markShadowMover, trim-3v3's pass-ring precedent). Hidden when the cache baked, each one's first showing re-baked the
+   * whole garden into the map (measured: 290 draws on that frame sideways, against 184 steady). As movers they cost their own draw
+   * while shown and nothing hidden: the map is the same picture, only when it is re-made changes.
+   */
+  shadowMovers(): void {
+    for (const s of this.signs) markShadowMover(s);
+    for (const h of this.pool) markShadowMover(h.m);
   }
 
   /** Creature `i`'s sign at (x, y, z), or none. A sign bobs gently. */

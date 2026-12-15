@@ -4760,6 +4760,62 @@ the beds on and the phone rain sheet on (`env.rainFx` 2). Worst frame per run, o
   It needs Chapter 1 done, and it is weighted away from Stonerise by `stoneriseWeight`.
 - Under WebGPU the rain sheet is off (it is a GLSL material). The rest still applies.
 
+## finish-p6, 2026-12-15 (phase 6 of docs/PLAN-FINISH-10PHASE.md: the Sanctuary — the care loop's feel, look and sound, and the garden's phone row)
+
+Group **Sanctuary**. Seven NEW knobs, appended to `lib/feel-panel/knobs.ts`; each 0 (or the old rate) is the garden as it was. No shipped
+number changed (`sanctuary.*` knobs above, `life.ts` `TURN_RATE` 6, the care rules, the growth caps, the alignment and apex numbers).
+The four that ship 1 were measured on the rig before they were turned on (numbers below); `sanctuary.trainOn` ships 0.
+
+- `sanctuary.bodyTrimOn` **1** (`lib/sanctuary/knobs.ts`, `body.ts` `mergeStill`, `bodyBatch.ts`): each creature's still parts that
+  share a material are one mesh (the head, the legs, the tail and the accessory keep their own, because they move), and every eye and
+  eye shine in the garden is one thin-instanced draw each. The same vertices in the same places with the same materials
+  (`bodyTrim.test.ts` matches every vertex of every body, both ways). The save records nothing about the body, so nothing it records
+  changed. With it, the emote signs, the hearts and the ball are drawn into the phone shadow map as movers from the start
+  (`ShadowCache.markShadowMover`, trim-3v3's pass-ring precedent): hidden when the cache baked, a sign's first showing re-baked the
+  whole garden into the map, the worst frame of every run. 0 = one mesh per part and the old shadow ledger, as before.
+- `sanctuary.careAnswerOn` **1** (`lib/sanctuary/careAnswer.ts`): a creature answers every care press on the next frame: its head
+  snaps toward you (25 rad/s, at most 1.1 rad off its body) while its body turns at `careTurnRate`, the act starts with a small pop
+  (0.22 s, 14 %), and a press it cannot take (a cooldown, no fruit, no room to throw) makes it stop and look at you for 1.6 s. 0 = the
+  press only sets the act, and the body turns at the walk's 6 rad/s, as before.
+- `sanctuary.careTurnRate` **12 rad/s** (6–30): how fast a creature turns to you while it answers (eating, being petted, turning a
+  fruit down, a drill, the first 0.3 s of a fetch, the look after a press it could not take). 6 is the walk's rate.
+- `sanctuary.careSoundOn` **1** (`lib/sanctuary/careSound.ts`): each press plays its own short sound, synthesised on the device (a purr
+  and "mrrp" for a pet, a crunch and gulp for a fruit, a whoosh and yip for play, a "hup-hup" and ping for a drill, a huff when it is
+  full, a soft blip for a press it cannot take), pitched by stage (a hatchling higher). Through the sound effects bus: the SFX volume
+  and mute silence it, the ambience bed is never touched. Stand-ins for the recorded set of docs/ART-PROMPTS.md §2d. 0 = silent.
+- `sanctuary.careSoundLevel` **1x** (0–2): the care sounds' level on the SFX bus.
+- `sanctuary.growthShowOn` **1** (`lib/sanctuary/growthLook.ts`; needs `sanctuary.careOn`): everything a care press writes to the
+  save shows on the partner, eased in over about a third of a second: fullness the belly (up to 12 % rounder), mood how high it holds
+  its head and how springy its step, affinity how hard it wags or flaps, bond a warm glow, training XP its size between stages (half
+  the way to the next stage's size at the end of a stage), and its gains in the line's own place (strength and power: mass; speed
+  and agility: longer legs; the rest: a bigger head with its crest). Read from the save, never written to it. Residents and
+  visitors keep the body as built. 0 = stage size and line marks only, as before.
+- `sanctuary.trainOn` **0**: a Train button on the care card (key T): a short drill by you, two hops and a spin, `CARE_GAIN.train`
+  (mood +5, affinity +1, fullness −4, 4 s apart), trained as the climb wall's `board` family inside the same 7 XP a day. 0 because it
+  trains the partner, which is the owner's call; the rig measures it with the knob at 1.
+
+**Measured (lane/finish-p6, 2026-12-15).** The standard phone profile (390 × 844 DPR 3, SwiftShader, CPU ×4, RASTER 4, SEED 7,
+`?perf=off`, 6 game s) through the esbuild static page (`scripts/probes/finish-p6/run.sh`, port 3973), the fullest garden a save
+makes (`seed=1&met=all`: the partner, two residents and every Coast creature, 7 creatures), the worst frame of each run (the phone
+rows' own method), 3 runs a side, the page built before this lane against the lane's:
+
+| | draws upright | draws sideways | active meshes | shadow draws (worst) |
+|---|---|---|---|---|
+| before | 291 / 291 / 291 | 354 / 354 / 354 | 117 / 179 | 215 |
+| creature trim only | 242 / 242 / 242 | 290 / 290 / 290 | 98 / 153 | 164 |
+| as shipped (trim + shadow movers) | 176 / 176 / 176 | 232 / 232 / 232 | 98 / 154 | 59 |
+
+Steady frame (median): 185 → 136 upright, 251 → 183 sideways. The creatures alone (headless, `scripts/sanctuary-budget-tests.ts`):
+110 → 58 meshes. The loaned partner's garden (no save): 130 / 186 draws. The care rig (`scripts/probes/finish-p6/care.mts`, upright,
+the virtual clock, `sanctuary.trainOn` 1 for the rig): every press answers inside 3 frames — pet from 101° away: 69° at frame 1, 37° at
+frame 2 (the turn seen), 13° at frame 3 (facing), 0° at frame 5, the pet clip and pop on frame 1, the sound on the press frame (0); feed, play, train and a
+second pet: facing at frame 1, clip at frame 1, sound at frame 0; a pet inside its cooldown: the "nope" sound at frame 0 and the look
+held, no clip (by design). The worst frame over each answer: 148–156 draws upright (hearts included).
+
+Frame time: the before and after pages interleaved in one hold (upright, the same garden, before / after / before / after): work
+p50 42.5 / 39.4 / 35.5 / 31.0 ms (CPU ×4, a shared box), so the lane's page is no slower; separate holds read 27–44 ms on either page
+as the box's load moved, and are not compared.
+
 ## finish-p9, 2026-12-15 (finish plan phase 9: play and edit live in the Studio, and editing by touch; group "Studio · play")
 
 Two switches, both 0, which is today's Studio:

@@ -15,6 +15,7 @@ import {
   findObject, venueSettings,
   type StudioCharacter, type StudioObject, type StudioProject, type StudioScript, type StudioStamp, type StudioVenue, type VenueSettings,
 } from './doc';
+import type { StudioModeDef } from './modeDef';
 
 export type ObjectPatch = { [K in keyof StudioObject]?: StudioObject[K] } & Record<string, unknown>;
 
@@ -39,6 +40,11 @@ export type Op =
   | { op: 'addStamp'; stamp: StudioStamp; index?: number }
   | { op: 'removeStamp'; id: string }
   | { op: 'patchStamp'; id: string; patch: Partial<Omit<StudioStamp, 'id'>> }
+  // finish-p10 (NEX-07, additive): the project's data-driven modes (modeDef.ts; an optional list, as stamps: the last one removed
+  // takes the key with it). An AI mode draft is ONE addMode or patchMode: one undo step.
+  | { op: 'addMode'; mode: StudioModeDef; index?: number }
+  | { op: 'removeMode'; id: string }
+  | { op: 'patchMode'; id: string; patch: Partial<Omit<StudioModeDef, 'id' | 'kind' | 'version'>> }
   | { op: 'replaceProject'; project: StudioProject };
 
 export interface Command { label: string; ops: Op[]; group?: string }
@@ -217,6 +223,36 @@ export function applyOp(doc: StudioProject, op: Op): { doc: StudioProject; inver
       }
       const next = list.slice(); next[i] = merged as unknown as StudioStamp;
       return { doc: { ...doc, stamps: next }, inverse: { op: 'patchStamp', id: op.id, patch: before as Partial<StudioStamp> } };
+    }
+    // finish-p10 (NEX-07): modes, the stamps' pattern
+    case 'addMode': {
+      const list = (doc.modes ?? []).slice();
+      if (list.some((x) => x.id === op.mode.id)) throw new CommandError(`${op.mode.id} already exists`);
+      list.splice(op.index === undefined ? list.length : Math.max(0, Math.min(list.length, op.index)), 0, clone(op.mode));
+      return { doc: { ...doc, modes: list }, inverse: { op: 'removeMode', id: op.mode.id } };
+    }
+    case 'removeMode': {
+      const list = doc.modes ?? [];
+      const index = list.findIndex((x) => x.id === op.id);
+      if (index < 0) throw new CommandError(`no mode ${op.id}`);
+      const rest = list.filter((x) => x.id !== op.id);
+      const next: StudioProject = { ...doc, modes: rest };
+      if (!rest.length) delete next.modes;   // a project with no modes carries no key: undo of the first draft is exact
+      return { doc: next, inverse: { op: 'addMode', mode: list[index], index } };
+    }
+    case 'patchMode': {
+      const list = doc.modes ?? [];
+      const i = list.findIndex((x) => x.id === op.id);
+      if (i < 0) throw new CommandError(`no mode ${op.id}`);
+      const before: Record<string, unknown> = {};
+      const merged: Record<string, unknown> = { ...list[i] };
+      for (const [k, val] of Object.entries(op.patch)) {
+        if (k === 'id' || k === 'kind' || k === 'version') throw new CommandError(`a mode's ${k} cannot change`);
+        before[k] = k in list[i] ? clone((list[i] as unknown as Record<string, unknown>)[k]) : undefined;
+        if (val === undefined) delete merged[k]; else merged[k] = clone(val);
+      }
+      const next = list.slice(); next[i] = merged as unknown as StudioModeDef;
+      return { doc: { ...doc, modes: next }, inverse: { op: 'patchMode', id: op.id, patch: before as Partial<StudioModeDef> } };
     }
     case 'replaceProject':
       return { doc: clone(op.project), inverse: { op: 'replaceProject', project: doc } };

@@ -48,13 +48,15 @@ export interface SanctuarySnapshot {
   accessoriesOn: boolean;
   /** Slice 10's rebirth (sanctuary.rebirthOn): what it takes and how far along your partner is, while its card shows; else null. */
   rebirth: RebirthView | null;
+  /** lane/finish-p6 (sanctuary.trainOn, 0): the card shows a Train button. */
+  trainOn: boolean;
 }
 
 type Feed = (kind: FruitKind) => void;
 type Act = (action: Exclude<CareAction, 'feed'>) => void;
 
 function emptyBasket(): Basket { return { red: 0, blue: 0, gold: 0 }; }
-const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0, card: null, renameOn: false, tintOn: false, accessoriesOn: false, rebirth: null };
+const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0, card: null, renameOn: false, tintOn: false, accessoriesOn: false, rebirth: null, trainOn: false };
 
 let snap: SanctuarySnapshot = EMPTY;
 const subs = new Set<() => void>();
@@ -82,7 +84,7 @@ export const sanctuaryUi = {
   setNear(near: NearCard | null): void { if (!sameNear(near, snap.near)) set({ near }); },
   setBasket(basket: Basket, picked: FruitKind | null, at: number): void { set({ basket: { ...basket }, picked: picked ? { kind: picked, at } : snap.picked }); },
   setNote(note: CareNote): void { set({ note }); },
-  setMeta(m: { careOn: boolean; needsPartner: boolean; dwellers: number; renameOn: boolean; tintOn?: boolean; accessoriesOn?: boolean }): void { set({ tintOn: false, accessoriesOn: false, ...m }); },
+  setMeta(m: { careOn: boolean; needsPartner: boolean; dwellers: number; renameOn: boolean; tintOn?: boolean; accessoriesOn?: boolean; trainOn?: boolean }): void { set({ tintOn: false, accessoriesOn: false, trainOn: false, ...m }); },
   setCard(card: PartnerCard | null): void { if (JSON.stringify(card) !== JSON.stringify(snap.card)) set({ card }); },
   onRenamePartner(f: (name: string) => void): void { onRename = f; },
   onPickLook(f: (look: PartnerLook) => void): void { onLook = f; },
@@ -94,6 +96,8 @@ export const sanctuaryUi = {
   feed(kind: FruitKind): void { onFeed?.(kind); },
   pet(): void { onAct?.('pet'); },
   play(): void { onAct?.('play'); },
+  /** lane/finish-p6 (sanctuary.trainOn): a drill by you. */
+  train(): void { onAct?.('train'); },
   toggleFollow(): void { onFollow?.(); },
   rename(name: string): void { onRename?.(name); },
   pickLook(look: PartnerLook): void { onLook?.(look); },

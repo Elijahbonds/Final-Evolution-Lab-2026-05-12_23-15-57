@@ -3,6 +3,9 @@
 // from the same store the page reads (lib/sanctuary/ui).
 //   ?mode=tennis              the same rig on tennis (the control)
 //   ?seed=1                   a fresh device save with a partner (a cinderpup) and two Coast creatures met (they visit)
+//   &met=all                  (lane/finish-p6) with seed=1: all four Coast creatures met (seven creatures in the garden)
+//   &basket=1                 (lane/finish-p6) with seed=1: two of each fruit in the basket
+//   &grown=<0..2>             (lane/finish-p6) with seed=1: the partner at that stage, trained toward power, bond 40
 //   ?feel=<json>              feel-panel values, e.g. {"sanctuary.careOn":0}
 //   ?bodies=1                 no garden: the creature bodies side by side, today's placeholder (adventure/world/view.ts) against the
 //                             garden's (lib/sanctuary/body.ts), three species × three stages, for the before/after sheet
@@ -35,6 +38,18 @@ if (q.get('seed') === '1') {
   const save = { ...emptyAdventureSave(Date.now()), partner: createCreaturePartner({ id: 'partner', speciesId: 'cinderpup' }) };
   save.story.flags['coast.log.embergull'] = 2;
   save.story.flags['coast.log.shellhopper'] = 2;
+  // lane/finish-p6: &met=all — every Coast creature met, so all four visit (the fullest garden a save makes: 7 creatures)
+  if (q.get('met') === 'all') for (const id of ['palmglider', 'reefstone']) save.story.flags[`coast.log.${id}`] = 2;
+  // lane/finish-p6: &basket=1 — two of each fruit carried (the care rig feeds without a walk to the trees)
+  if (q.get('basket') === '1') save.story.flags['sanctuary.basket'] = '2|2|2';
+  // lane/finish-p6: &grown=<stage> — the partner at that stage with some training on its lean (the look sheet's grown partner)
+  const grown = Number(q.get('grown') ?? NaN);
+  if (Number.isFinite(grown) && save.partner?.creature) {
+    save.partner.creature.stage = Math.max(0, Math.min(2, Math.round(grown)));
+    save.partner.creature.xp = save.partner.creature.stage * 25 + 15;
+    save.partner.attrs.power += 6; save.partner.attrs.strength += 4;
+    save.partner.bond = 40;
+  }
   storeAdventureSave(save, { now: Date.now(), policy: adventureSavePolicy({ signedIn: false }) });
 }
 
