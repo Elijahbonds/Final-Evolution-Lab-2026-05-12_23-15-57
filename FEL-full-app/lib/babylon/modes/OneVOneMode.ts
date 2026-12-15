@@ -1048,6 +1048,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   function micTick(ctx: ModeContext): void {
     if (!mic) return;
     mic.update();
+    mic.score(myScore, foeScore, TARGET_SCORE);   // lane/hoops-sound: the booth and the court music read the score (ModeMic.score)
     const live = ctx.phase() === 'playing';
     if (!micOpened && live) {
       // there is no 3-2-1: the ball is live on this frame, so the welcome rides the first possession — once the voices are in
@@ -1086,6 +1087,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  under the end card (the host stays mounted behind it). */
   function micFinal(won: boolean): void {
     if (!mic) return;
+    mic.score(myScore, foeScore, TARGET_SCORE);   // lane/hoops-sound: the final score, before the result is called
     mic.hush();
     mic.say({ moment: won ? 'game.win' : 'game.loss', priority: 3, crowd: { moment: won ? 'crowd.erupt' : 'crowd.groan', n: won ? 3 : 2 } });
   }

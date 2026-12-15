@@ -123,6 +123,8 @@ import * as ENTRY from '@/lib/babylon/anim/entryMatch';   // lane/game-shots
 import { TOUCH_FLICK_EQUAL_SLICES } from '@/lib/babylon/core/StickHandle';   // lane/flick-slices
 import * as HABIT from '@/lib/babylon/hoops/defenseHabit';   // lane/game-ai-teams
 import * as OFFBALL from '@/lib/babylon/hoops/offballTeamwork';   // lane/game-ai-teams
+import * as MOOD from '@/lib/babylon/audio/court/courtMood';   // lane/hoops-sound
+import * as PBP from '@/lib/babylon/audio/pbp/PlayByPlay';   // lane/hoops-sound
 import * as LIFE from '@/lib/worldLife/level';   // lane/env-restore
 
 function tsFiles(dir: string): string[] {
@@ -703,6 +705,19 @@ describe('the feel knob catalogue', () => {
     }
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
+  });
+  it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);
+    expect(def('hoops.courtMusicDb')).toBe(MOOD.COURT_MUSIC_DB);
+    expect(def('hoops.courtMusicMomentDb')).toBe(MOOD.COURT_MUSIC_MOMENT_DB);
+    expect(def('hoops.pbpOn')).toBe(PBP.PBP_ON); expect(PBP.PBP_ON).toBe(1);
+    expect(def('hoops.pbpNoRepeatPoss')).toBe(PBP.PBP_NO_REPEAT_POSS);
+    for (const id of ['hoops.courtMusicOn', 'hoops.pbpOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Hoops · sound']);
+    }
+    for (const id of ['hoops.courtMusicOn', 'hoops.courtMusicDb', 'hoops.courtMusicMomentDb', 'hoops.pbpOn', 'hoops.pbpNoRepeatPoss']) expect(FEEL_KNOB_BY_ID.get(id)!.label, id).not.toMatch(/'/);
   });
 
   it('lane/env-restore: the worlds\' life level is registered with its constants and ships OFF (0 = every world as today)', () => {
