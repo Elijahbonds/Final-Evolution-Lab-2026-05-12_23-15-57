@@ -34,6 +34,8 @@ export interface RatedRun {
   heightIn: number;
   /** Why it is today's numbers, when it is (a log line). */
   why: 'rated' | 'ratingFree' | 'agent' | 'off' | 'guest' | 'failed';
+  /** lane/hoops-powers: the builder athlete the tuning was made from (a rated run only), so a form's lean can be laid on it at the tip. */
+  athlete?: HoopsAthlete;
 }
 
 export const TODAY_RUN: Readonly<RatedRun> = Object.freeze({ tuning: TODAY_TUNING, heightIn: HEIGHT_DEFAULT_IN, why: 'off' as const });
@@ -112,7 +114,7 @@ export async function loadRatedTuning(
     if (answer === 'guest') return { ...TODAY_RUN, why: 'guest' };
     const athlete = athleteFromView((answer as { hoops?: unknown } | null)?.hoops);
     if (!athlete) return { ...TODAY_RUN, why: 'failed' };
-    return { tuning: tuningFor(athlete, { ratingFree: false }), heightIn: athlete.heightIn, why: 'rated' };
+    return { tuning: tuningFor(athlete, { ratingFree: false }), heightIn: athlete.heightIn, why: 'rated', athlete };
   } catch {
     return { ...TODAY_RUN, why: 'failed' };
   }
