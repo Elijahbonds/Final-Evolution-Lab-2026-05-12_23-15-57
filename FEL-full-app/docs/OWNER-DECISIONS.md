@@ -1958,3 +1958,34 @@ Defaults taken by lane/phone-ktx2 (reversible, flagged):
 - Not done here (another file's call, recommended): give phones the skin library's 2048 map as a KTX2 (UASTC: 2.3 MB download, 5.3 MB
   on the GPU, the same as today's 1024 JPEG) — the one variant measured sharper on the phone face (49.6 vs 48.4 dB to desktop; the
   2048 JPEG 51.5 but 21 MB on the GPU).
+
+## owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds (lane/env-weather)
+
+Venice, World 1 (Stonerise) and the Sanctuary can each be set to:
+
+- an hour: morning, golden hour or dusk;
+- a weather: overcast, rain, storm, or changing on a 12-minute clock.
+
+Rain soaks the ground and is drawn as a shader sheet with no particles. Each place has its own procedural sound bed. After Chapter 1,
+a storm can gather over the Stormside Courts gate. Details, knobs, frames and numbers are in `docs/FEEL-PANEL.md`, "env-weather".
+
+Defaults taken (reversible, flagged):
+
+- **Every weather, the hour, the beds and the story storm ship 0**, so the game is exactly as before and nothing is mounted.
+  - The frames show the looks working: `/tmp/claude-0/s/588657014458/scratchpad/env-weather/evidence/`, OFF on the left and the
+    variant on the right.
+  - None is clearly better than the signed-off sunset, garden and World 1 sky, which is the brief's bar for shipping a knob at 1.
+  - The beds measure under the world bed as intended (ocean −43 dBFS, places' layers −51 to −58), but no one has listened to them.
+    They wait for the owner's ear.
+- **`env.rainFx` ships 1** (desktop and TV). On the Venice hub phone row, sideways, a storm with the phone sheet measured 68 draws
+  against the row's 67. Phones still get the wet ground, the sky and the sound. No budget was raised.
+- **`env.wetGround` ships 2** (phones too, without puddles). It adds no draw, and it only acts when a world rains.
+- `assumption:` the story storm stands at the hub's Stormside gate, because Chapter 2 is not built. No quest or story logic changed;
+  the save is only read.
+- No tuned feel number changed. Every number is this lane's own first cut.
+
+Waiting on the owner:
+
+- whether any hour or weather should become a world's default;
+- whether a phone row should make room for the rain sheet (Venice sideways needs +1 draw);
+- a listen to `env.ambientBeds`.
