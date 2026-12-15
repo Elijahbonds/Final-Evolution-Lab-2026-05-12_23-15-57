@@ -15,8 +15,12 @@
 //   - the JPEG was put on flipped (invertY: a compressed map cannot be flipped on upload; every MakeHuman body is glTF, invertY false).
 // A paint layer (creator paint) reads the skin map's pixels, which a compressed map cannot give: the KTX2 carries its JPEG twin's url
 // (`metadata.felReadableTwin`) and renderPaint reads that instead (the same pixels it read before).
+// /TRY'S FIRST DUNK FIRST (FDB-4: the guest's bar of record, < 8,000,000 B before dunk 1, measured 7,784,430 B): on /try the KTX2
+// waits until the first dunk is in (DunkMode's contest set → phoneSkinFirstDunkIn, the moment the soundtrack waits for too), so its
+// 2.38 MB is never in that bar; the guest dunks in the 1024 JPEG, as before, and the face sharpens after. Every other page as above.
 import type { Material, Scene, Texture } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { FIRST_DUNK_PATH } from '@/lib/soundtrack/policy';
 import { compressedSkinOk, isCompressedFormat, phoneSkinKtx2Url } from './phoneSkinUrl';
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 
@@ -27,6 +31,22 @@ import { useSelfHostedKtx2 } from './ktx2Decoder';
 export const PHONE_SKIN_2048 = 1;
 /** Pure: the knob's value → on. */
 export function phoneSkin2048On(v: number = feel('art.phoneSkin2048', PHONE_SKIN_2048)): boolean { return v >= 0.5; }
+
+/** Pure: the KTX2 waits for the first dunk on this page (/try, until dunk 1 is in). */
+export function phoneSkinWaitsForDunk1(pathname: string | null | undefined, dunk1In: boolean): boolean {
+  return !dunk1In && pathname === FIRST_DUNK_PATH;
+}
+let dunk1In = false;
+const heldStarts: (() => void)[] = [];
+/** DunkMode: the first dunk is in (with soundtrackFirstDunkIn). The KTX2 loads held on /try start now. */
+export function phoneSkinFirstDunkIn(): void {
+  if (dunk1In) return;
+  dunk1In = true;
+  for (const go of heldStarts.splice(0)) go();
+}
+/** Tests only: back to a page where no dunk is in yet. */
+export function resetPhoneSkinDunk1ForTests(): void { dunk1In = false; heldStarts.length = 0; }
+function pagePath(): string | null { try { return typeof location !== 'undefined' ? location.pathname : null; } catch { return null; } }
 
 /** Builds the KTX2 texture (playerIdentity passes `new Texture(url, scene, false, invertY, TRILINEAR, onLoad, onError)`). */
 export type MakeTexture = (url: string, onLoad: () => void, onError: (why?: string) => void) => Texture;
@@ -81,7 +101,8 @@ export function phoneSkinAlbedo(scene: Scene, albedoUrl: string, jpeg: () => Tex
     t.metadata = { ...((t.metadata as object | null) ?? {}), felReadableTwin: j.url };
     if ((e.state as State) === 'failed') { try { t.dispose(); } catch { /* already gone */ } } else if (loaded) check();
   };
-  if (typeof scene.executeWhenReady === 'function') scene.executeWhenReady(start); else start();
+  const go = () => { if (phoneSkinWaitsForDunk1(pagePath(), dunk1In)) heldStarts.push(start); else start(); };
+  if (typeof scene.executeWhenReady === 'function') scene.executeWhenReady(go); else go();
   return j;
 }
 

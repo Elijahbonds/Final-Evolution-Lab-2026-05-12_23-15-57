@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PHONE_SKIN_2048, phoneSkin2048On, phoneSkinAlbedo, phoneSkinStates, type MakeTexture } from './phoneSkinMap';
+import { PHONE_SKIN_2048, phoneSkin2048On, phoneSkinAlbedo, phoneSkinFirstDunkIn, phoneSkinStates, phoneSkinWaitsForDunk1, resetPhoneSkinDunk1ForTests, type MakeTexture } from './phoneSkinMap';
 import { PHONE_SKIN_ENCODE, compressedSkinOk, isCompressedFormat, phoneSkinKtx2Url } from './phoneSkinUrl';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY } from './skinLibrary';
 import { skinMapUrl } from './playerIdentity';
@@ -85,7 +85,7 @@ function rig(caps?: Record<string, unknown>, jpegOpts: Partial<FakeTex> = {}) {
 }
 
 describe('phoneSkinAlbedo (the runtime)', () => {
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); resetPhoneSkinDunk1ForTests(); });
   it('the knob ships as measured, read through feel()', () => {
     expect(phoneSkin2048On(0)).toBe(false); expect(phoneSkin2048On(1)).toBe(true); expect(phoneSkin2048On()).toBe(PHONE_SKIN_2048 >= 0.5);
   });
@@ -144,5 +144,30 @@ describe('phoneSkinAlbedo (the runtime)', () => {
     r.made[0].tex.format = 0x93b0; r.made[0].onLoad();
     vi.runAllTimers(); expect(r.jpeg.disposed).toBe(false);
     r.jpeg.ready = true; r.jpeg._onLoad.forEach((f) => f()); vi.runAllTimers(); expect(r.jpeg.disposed).toBe(true);
+  });
+  it('/try (FDB-4): the KTX2 waits for the first dunk, so it is never in the guest\'s bar before dunk 1; every other page loads it once ready', () => {
+    expect(phoneSkinWaitsForDunk1('/try', false)).toBe(true);
+    expect(phoneSkinWaitsForDunk1('/try', true)).toBe(false);
+    expect(phoneSkinWaitsForDunk1('/play/dunk', false)).toBe(false);
+    expect(phoneSkinWaitsForDunk1(null, false)).toBe(false);
+    vi.stubGlobal('location', { pathname: '/try' });
+    const r = rig(); const a = { name: 'skin', albedoTexture: r.wear() }; r.scene.materials.push(a);
+    r.scene.ready();
+    expect(r.made.length).toBe(0);   // ready, but no dunk yet: the guest dunks in the JPEG
+    expect(a.albedoTexture).toBe(r.jpeg);
+    phoneSkinFirstDunkIn();
+    expect(r.made.map((m) => m.url)).toEqual(['/models/skins/light-male-2048.ktx2']);
+    phoneSkinFirstDunkIn();   // the contest's later sets do not start it twice
+    expect(r.made.length).toBe(1);
+    // after dunk 1, a new scene on /try (DUNK AGAIN) loads it once ready, as anywhere else
+    const r2 = rig(); r2.wear(); r2.scene.ready();
+    expect(r2.made.length).toBe(1);
+  });
+  it('a held /try load of a scene disposed before dunk 1 never starts', () => {
+    vi.stubGlobal('location', { pathname: '/try' });
+    const r = rig(); r.wear(); r.scene.ready();
+    r.scene.isDisposed = true;
+    phoneSkinFirstDunkIn();
+    expect(r.made.length).toBe(0);
   });
 });

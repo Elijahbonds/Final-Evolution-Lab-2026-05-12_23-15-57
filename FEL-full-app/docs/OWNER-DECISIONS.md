@@ -2070,9 +2070,13 @@ Carried out on `lane/phone-skin2048`; numbers, pictures and the load rules in `d
   on the upright face, which is the control's own level, and was closer in all eight crops. Every swept phone row is inside at the
   same GPU MB. About 2.45 MB more to download per mode (under the 3 MB flag).
 
+- **/try waits for dunk 1** (FDB-4, the guest's bar of under 8,000,000 B before dunk 1). Measured on production builds: with no
+  wait the KTX2 lands before dunk 1 (+2.38 MB). So on /try it loads only once the first dunk is in, and the guest dunks in the 1024
+  JPEG as before. Before dunk 1: 15,997,675 B at knob 1, against 15,997,673 B at knob 0.
+
 Waiting on the owner:
-- **/try's first dunk.** The guest's /try has a bar of record of 8,000,000 B before dunk 1 (FDB-4,
-  `scripts/probes/_dunk1-requests.mts DIRECT=1`). With the knob at 1, a phone guest also downloads the 2.38 MB KTX2 (and 66 KB of
-  decoder), probably before dunk 1. That needs a production build and is not measured here. If it goes over, set the knob to 0, or
-  ask for the KTX2 to wait until after the first dunk.
+- **Today's /try reads about 16.0 MB before dunk 1 on the cloud rig, at knob 0**, twice the bar. Before the mark it loads the contest,
+  loaded behind the intro (seven rival bodies, about 3.7 MB), `sedan.glb` (2.4 MB) and the face rig (1.4 MB). The rig (SwiftShader,
+  4× CPU) is slower than the Mac FDB-4 was measured on, so this needs a run on the owner's rig before anyone acts on it
+  (`docs/FEEL-PANEL.md` "phone-skin2048" 4.).
 - A look on a real phone: the rig is SwiftShader (it takes ASTC); a real phone's GPU picks its own format by the same rules.

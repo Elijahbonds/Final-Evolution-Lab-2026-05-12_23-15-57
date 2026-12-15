@@ -4890,6 +4890,9 @@ so a paint layer reading it has read it). It stays on the JPEG, for good in that
 A paint layer (creator paint) reads the skin map's pixels, which a compressed map cannot give back. The KTX2 names its JPEG twin
 (`metadata.felReadableTwin`), and `renderPaint` reads that instead: the same pixels it read before. Only the player's body wears the
 skin library (the rivals carry their own maps in their files), so a mode loads one KTX2.
+**On /try the KTX2 waits for the first dunk** (FDB-4, below): DunkMode's contest set, the moment the soundtrack also waits for,
+calls `phoneSkinFirstDunkIn`, and only then does a held load start. The guest dunks in the 1024 JPEG, exactly as before, and the
+face sharpens after. Every other page, `/play/dunk` included, loads it once the scene is ready.
 
 **1. The close-up** (`scripts/probes/phone-ktx2/closeup.mjs`, unchanged: the 1v1 through the hoops-gap rig, the phone profile, one
 held pose, the camera parked 0.9 m from the head; PSNR of each crop against desktop's map in the same frame; "control" = the file the
@@ -4967,11 +4970,39 @@ decoder, which a mode already loading KTX2 art shares. It lands before READY or 
 later in any run. That is under the brief's flag line of about 3 MB per mode, for every skin (the largest, light-female, 2.67 MB).
 The rig's light-male is the second largest.
 
+**4. /try's first dunk** (FDB-4: the guest's bar of record is under 8,000,000 B before dunk 1; recorded 7,784,430 B on
+2026-10-17, under by 215,570 B). These are production builds of this branch (`next build`, `next start -p 3969`), measured with
+`scripts/probes/_dunk1-requests.mts DIRECT=1`'s method and accounting. Two changes were needed to run it here, in a scratch copy;
+the repo's probe is unchanged:
+- it uses SwiftShader, because the probe's `--use-angle=metal` gives no WebGL on Linux;
+- it answers today's age step ("Play without saving"; the year question came on 2026-10-19, after FDB-4) and waits out the start
+  card before the inputs. Only the timing changed, not the accounting.
+
+| Build | Before dunk 1 (cold direct /try, to `fel:dunk1-in`) | The KTX2 |
+|---|---|---|
+| knob 0 (baseline, a temporary uncommitted build) | 15,997,673 B, both runs | not loaded |
+| knob 1, the KTX2 loading once the scene is ready | 18,381,840 B (one run) | 2,384,065 B before dunk 1: +2.38 MB |
+| knob 1, **as shipped** (/try waits for dunk 1) | 15,997,675 B, both runs | after dunk 1, with the decoder (25 KB) |
+
+Without the wait, the KTX2 lands before dunk 1. Its 2.38 MB is 11 times the bar's recorded margin, so /try now waits for dunk 1.
+With the wait, knob 1 costs /try's bar nothing (2 B, a chunk name).
+
+A finding for the owner, not this lane's change: on this rig **today's /try reads about 16.0 MB before dunk 1 at knob 0**, twice
+the bar. Before the mark it loads:
+- the contest, loaded "behind the intro" (`[DUNK-PRELOAD]`): seven rival bodies, about 3.7 MB;
+- `models/meshy/sedan.glb` (2.4 MB);
+- `face-cc0/face-rig.bin` (1.4 MB);
+- `hoopbus.glb` (0.8 MB).
+
+The rig is slower than the owner's Mac (SwiftShader at 4× CPU), so more of what loads behind the intro lands before the dunk. Its
+absolute number is not comparable with FDB-4's. The knob's difference is.
+
 Evidence (`/tmp/claude-0/s/588657014458/scratchpad/phone-skin2048/evidence/`):
 - `closeup-{phone,sideways}-{face,shoulders}-knob0-vs-knob1.jpg`: run A (today | knob 1 | 2048 JPEG | desktop).
 - `closeup-…-knob1-as-loaded.jpg`: run B (today's JPEG | knob 1 as loaded | desktop).
 - `zoom-phone-face-ear-and-hairline.jpg`, `zoom-phone-face-knob1-as-loaded.jpg`, `zoom-sideways-face.jpg`: native pixels at 3×.
 - `closeup-k0.json`, `closeup-k1.json`, `firstload-*.json`, `rows-*.jsonl`.
+- `dunk1-*.log`: the /try runs above (knob 0, knob 1 before the wait, knob 1 as shipped).
 
 **Decision: the knob ships at 1** (`PHONE_SKIN_2048 = 1`, the knob's default 0 → 1). The brief's three conditions:
 - the face is sharper beyond the control: 6 of 8 crops, all 8 point the same way, and the stubble and pores show at native pixels;
@@ -4979,9 +5010,11 @@ Evidence (`/tmp/claude-0/s/588657014458/scratchpad/phone-skin2048/evidence/`):
 - the first-load growth is about 2.45 MB per mode, under the 3 MB flag.
 
 Flags:
-- **/try's first dunk** (FDB-4, a bar of 8,000,000 B before dunk 1, `scripts/probes/_dunk1-requests.mts DIRECT=1`) is not measured:
-  it needs a production build. The KTX2 probably lands before dunk 1. If it breaks the bar, set the knob to 0.
-- `prefetchDunk` still prefetches the JPEG, not the KTX2.
+- **/try's first dunk** (FDB-4): measured (4. above). The KTX2 would have landed before dunk 1 (+2.38 MB), so /try waits for dunk 1:
+  0 B added to the bar. `prefetchDunk` prefetches the JPEG, which is what /try wears to dunk 1.
+- Shared file: `lib/babylon/modes/DunkMode.ts` (+2 lines, the import and `phoneSkinFirstDunkIn()` beside `soundtrackFirstDunkIn()`).
+- **Today's /try is about 16.0 MB before dunk 1 on this rig at knob 0** (4. above), against the 8,000,000 B bar. Not this lane's
+  change; for the owner.
 - assumption: the SwiftShader rig stands in for a phone (it takes ASTC). A real phone's GPU picks its format by the same tree,
   and with no compressed format at all it stays on the JPEG.
 - One sweep run per side; the close-up was run twice (A and B).
