@@ -27,7 +27,7 @@ import { groundYOf } from '../adventure/world/pieces';
 import { COURT, pavingOf, solidsOf } from '../adventure/world/art/stonerisePlan';
 import type { StoryWorldSpec } from '../adventure/world/story/spec';
 import { SPOTS } from '@/lib/adventure/venice/layout';
-import { FLAT_HALF, HEART_TREE, busy, hillY, onPath } from '@/lib/sanctuary/art/plan';
+import { busy, onPath } from '@/lib/sanctuary/art/plan';
 import { FRUIT_TREES } from '@/lib/sanctuary/layout';
 
 // ── the knobs live in ./envScaleKnobs.ts (the light rig loads that one in every mode); re-exported here ──
@@ -181,7 +181,7 @@ export interface Decal { kind: DecalKind; x: number; y: number; z: number; yaw: 
 export const COUNTS: Readonly<Record<EnvWorld, { tufts: [number, number]; cracks: [number, number]; leaves: [number, number]; puddles: [number, number] }>> = Object.freeze({
   venice: { tufts: [2400, 900], cracks: [90, 45], leaves: [320, 140], puddles: [5, 3] },
   stonerise: { tufts: [9000, 3200], cracks: [150, 70], leaves: [420, 180], puddles: [14, 8] },
-  sanctuary: { tufts: [7000, 2400], cracks: [24, 12], leaves: [300, 140], puddles: [5, 3] },
+  sanctuary: { tufts: [4200, 1440], cracks: [24, 12], leaves: [300, 140], puddles: [5, 3] },
 });
 export const countOf = (n: [number, number], tier: string): number => (tier === 'mobile' ? n[1] : n[0]);
 
@@ -260,22 +260,15 @@ export function foliageSpots(world: EnvWorld, tier: string, w1?: StoryWorldSpec 
     }
     return out;
   }
-  // the Sanctuary: the open lawn inside the fence (the garden's own `busy` rule), then the meadow on the hills outside it
-  const lawn = Math.round(n * 0.6);
+  // the Sanctuary: the open lawn inside the fence (the garden's own `busy` rule). Not the hills outside it: their tufts read as dark
+  // specks floating over the far slopes on the frozen frame (2026-12-15; assumption: `hillY` is not exactly the drawn slope), so the
+  // meadow ring was dropped and its share left out
+  const lawn = n;
   const half = 26.8;
   for (let k = 0; out.length < lawn && k < lawn * 5; k++) {
     const x = (hash01(k, seed, 1) * 2 - 1) * half, z = (hash01(k, seed, 2) * 2 - 1) * half;
     if (busy(x, z)) continue;
     push(k, x, 0, z);
-  }
-  for (let k = 0; out.length < n && k < n * 8; k++) {
-    const a = hash01(k, seed, 5) * Math.PI * 2, u = hash01(k, seed, 6);
-    const r = FLAT_HALF + 1.5 + (70 - FLAT_HALF) * u * u;
-    const x = Math.sin(a) * r, z = Math.cos(a) * r;
-    if (Math.max(Math.abs(x), Math.abs(z)) < FLAT_HALF + 1) continue;
-    if (Math.hypot(x - HEART_TREE.x, z - HEART_TREE.z) < HEART_TREE.trunkR + 1.5) continue;
-    if (Math.abs(x) < 4 && z < 0) continue;   // the view back out of the gate stays open (farTrees' own rule)
-    push(k + 100000, x, hillY(x, z), z);
   }
   return out;
 }
