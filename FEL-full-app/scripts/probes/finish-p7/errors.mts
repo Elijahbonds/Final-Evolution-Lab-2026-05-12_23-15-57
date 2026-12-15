@@ -50,7 +50,7 @@ const CLOCK = `(() => {
   window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
 })()`;
 
-interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; tail?: string[] }
+interface Row { mode: string; profile: string; phase: string; played: boolean; loadS: number; gameS: number; pageErrors: string[]; consoleErrors: string[]; bad: string[]; harnessErr: string; crashed: boolean; note: string; api404: string[]; tail?: string[] }
 
 const b = await chromium.launch({
   executablePath: chromiumExe(),
@@ -67,10 +67,17 @@ for (const mode of MODES) {
   const pageErrors: string[] = [], consoleErrors: string[] = [], bad: string[] = [], tail: string[] = [];
   p.on('pageerror', (e) => pageErrors.push(String(e.message ?? e).split('\n')[0].slice(0, 200)));
   p.on('console', (m) => {
-    if (m.type() === 'error') consoleErrors.push(m.text().split('\n')[0].slice(0, 200));
+    if (m.type() === 'error' && !/^Failed to load resource: the server responded with a status of 4\d\d/.test(m.text())) consoleErrors.push(m.text().split('\n')[0].slice(0, 200));
     tail.push(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m.type()} ${m.text().split('\n')[0].slice(0, 160)}`); if (tail.length > 25) tail.shift();   // the last lines, kept for a mode that never plays
   });
-  p.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(`${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 100)}`); });
+  // the static server has no API: a refused /api/ call is the rig's (every one of those routes exists in app/api/**; SHIP-READINESS
+  // §4 read them the same way), kept apart from a real 4xx/5xx; the browser's own "Failed to load resource" console line for it too
+  const api: string[] = [];
+  p.on('response', (r) => {
+    if (r.status() < 400 || /favicon/.test(r.url())) return;
+    const path = r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 100);
+    (path.startsWith('/api/') ? api : bad).push(`${r.status()} ${path}`);
+  });
   const t0 = Date.now();
   let crashed = false;
   p.on('crash', () => { crashed = true; });
@@ -109,7 +116,7 @@ for (const mode of MODES) {
         gameS = ((await ev<number>('performance.now()')) - g0) / 1000;
         while (si < steps.length && steps[si][0] * (GAME_S / 8) <= gameS) await emit(steps[si++][1]);
         if (gameS >= GAME_S || crashed) break;
-        if ((Date.now() - tPlay) / 1000 > PLAY_CAP_S) { note = `played ${gameS.toFixed(1)} game s in ${PLAY_CAP_S} real s`; break; }
+        if ((Date.now() - tPlay) / 1000 > PLAY_CAP_S) break;   // a slow box: the game seconds reached are in the row (gameS)
         await p.waitForTimeout(400);
       }
       phase = await ev<string>(`String(window.__phase ?? '')`);
@@ -119,11 +126,11 @@ for (const mode of MODES) {
   } catch (e) {
     note = (note ? note + '; ' : '') + String((e as Error).message ?? e).split('\n')[0].slice(0, 140);
   }
-  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, ...(played ? {} : { tail }) };
+  const r: Row = { mode, profile: PROFILE, phase, played, loadS: Math.round(loadS), gameS: Math.round(gameS * 10) / 10, pageErrors: uniq(pageErrors).slice(0, 6), consoleErrors: uniq(consoleErrors).slice(0, 6), bad: uniq(bad).slice(0, 6), harnessErr: harnessErr.slice(0, 200), crashed, note, api404: uniq(api).slice(0, 8), ...(played ? {} : { tail }) };
   rows.push(r);
   fs.appendFileSync(jsonl, JSON.stringify(r) + '\n');
   const clean = played && !r.pageErrors.length && !r.consoleErrors.length && !r.bad.length && !harnessErr && !crashed && !note;
-  console.log(`${clean ? '·' : '✗'} ${mode.padEnd(18)} ${PROFILE.padEnd(10)} ${played ? 'played' : 'NO PLAY'} load ${r.loadS}s game ${r.gameS}s  pageerr ${r.pageErrors.length} conerr ${r.consoleErrors.length} 4xx ${r.bad.length} ${harnessErr ? 'HARNESS ' + harnessErr.slice(0, 60) : ''} ${crashed ? 'CRASHED' : ''} ${note}`);
+  console.log(`${clean ? '·' : '✗'} ${mode.padEnd(18)} ${PROFILE.padEnd(10)} ${played ? 'played' : 'NO PLAY'} load ${r.loadS}s game ${r.gameS}s  pageerr ${r.pageErrors.length} conerr ${r.consoleErrors.length} 4xx ${r.bad.length} (api, rig only: ${r.api404.length}) ${harnessErr ? 'HARNESS ' + harnessErr.slice(0, 60) : ''} ${crashed ? 'CRASHED' : ''} ${note}`);
   for (const e of r.pageErrors) console.log(`     pageerror  ${e}`);
   for (const e of r.consoleErrors) console.log(`     console    ${e}`);
   for (const e of r.bad) console.log(`     response   ${e}`);

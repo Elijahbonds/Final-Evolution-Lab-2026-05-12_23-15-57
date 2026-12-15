@@ -13,6 +13,7 @@ type Nums = Record<(typeof METRICS)[number], number>;
 const t = JSON.parse(fs.readFileSync(TABLE, 'utf8'));
 const worst: Record<string, Nums> = {};
 const sides: Record<string, string[]> = {};
+const added: string[] = [];
 for (const f of process.argv.slice(2)) {
   for (const line of fs.readFileSync(f, 'utf8').split('\n').filter(Boolean)) {
     const r = JSON.parse(line);
@@ -33,11 +34,16 @@ for (const [mode, m] of Object.entries(worst).sort()) {
   console.log(`${has ? 'HAS ROW, left alone' : 'new'} ${mode.padEnd(18)} (${sides[mode].join(', ')}) ${METRICS.map((k) => `${k} ${m[k]}/${budget[k]}`).join('  ')}${over.length ? `  OVER ${over.join(',')}` : ''}`);
   if (has || !process.env.WRITE) continue;
   if (!sides[mode].includes('portrait') || !sides[mode].includes('landscape')) { console.log(`  not written: ${mode} needs both profiles`); continue; }
-  t.modes[mode] = { measured: m, budget };
+  t.modes[mode] = { measured: m, budget }; added.push(mode);
   if (over.length) t.knownOver[mode] = over;
 }
 if (process.env.WRITE) {
-  t.modes = Object.fromEntries(Object.entries(t.modes).sort(([a], [b]) => a.localeCompare(b)));
+  // the existing rows keep their order (a clean diff: only the new rows show); each new row goes before the first row whose name
+  // sorts after it, case and separators ignored
+  const key = (s: string) => s.replace(/[-_]/g, '').toLowerCase();
+  const order = Object.keys(t.modes).filter((k) => !added.includes(k));
+  for (const k of [...added].sort()) { const i = order.findIndex((e) => key(e) > key(k)); order.splice(i < 0 ? order.length : i, 0, k); }
+  t.modes = Object.fromEntries(order.map((k) => [k, t.modes[k]]));
   fs.writeFileSync(TABLE, JSON.stringify(t, null, 2) + '\n');
   console.log(`wrote ${TABLE}`);
 }
