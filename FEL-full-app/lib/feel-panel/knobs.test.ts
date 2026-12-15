@@ -623,7 +623,7 @@ describe('the feel knob catalogue', () => {
 
   it('lane/game-shots: shots fit the moment in 1v1 (owner 2026-12-07), the 3v3 behind its own switches (off); each switch 0 = the game before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
-    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(0);
+    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(1);   // lane/hoops-powers g-3v3shots: shipped on after measuring (docs/FEEL-PANEL.md "hoops-powers"), not relaxed
     expect(def('hoops.shotOddsOn')).toBe(SHOTS.SHOT_ODDS_ON); expect(def('hoops.shotOdds3v3')).toBe(SHOTS.SHOT_ODDS_3V3); expect(SHOTS.SHOT_ODDS_3V3).toBe(0);
     expect(def('hoops.contestBehindK')).toBe(SHOTS.CONTEST_BEHIND_K); expect(def('hoops.contestBiteJump')).toBe(SHOTS.CONTEST_BITE_JUMP);
     expect(def('hoops.runnerMaxM')).toBe(SHOTS.RUNNER_MAX_M);
@@ -743,6 +743,22 @@ describe('the feel knob catalogue', () => {
     expect(def('world.lifeEaseSec')).toBe(LIFE.WORLD_LIFE_EASE_SEC);
     expect([LIFE.WORLD_LIFE_ON, LIFE.WORLD_CORE_BY_STORY]).toEqual([0, 0]);
     for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
+  });
+
+  it('lane/hoops-powers: forms, evolutions and rule cards — the catalogue is the module constants; 0 is the game before', async () => {
+    const EVO = await import('@/lib/babylon/hoops/evolutions');
+    const RC = await import('@/lib/babylon/hoops/ruleCards');
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.evoOn')).toBe(EVO.EVO_ON); expect(def('hoops.evoSec')).toBe(EVO.EVO_SEC); expect(def('hoops.evoChargeK')).toBe(EVO.EVO_CHARGE_K);
+    expect(def('hoops.evoAiOn')).toBe(EVO.EVO_AI_ON); expect(def('hoops.evoFormK')).toBe(EVO.EVO_FORM_K); expect(def('hoops.evoPowerK')).toBe(EVO.EVO_POWER_K);
+    expect(def('hoops.ruleCardsOn')).toBe(RC.RULE_CARDS_ON);
+    expect(def('hoops.evoRallyK')).toBe(EVO.EVO_RALLY_K);
+    expect(EVO.EVO_SEC).toBeGreaterThanOrEqual(20); expect(EVO.EVO_SEC).toBeLessThanOrEqual(30);   // the brief: about 20–30 s
+    for (const id of ['hoops.evoOn', 'hoops.evoAiOn', 'hoops.ruleCardsOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Hoops · evolutions']);
+    }
+    for (const id of ['hoops.evoOn', 'hoops.evoSec', 'hoops.evoChargeK', 'hoops.evoAiOn', 'hoops.evoFormK', 'hoops.evoPowerK', 'hoops.evoRallyK', 'hoops.ruleCardsOn']) expect(FEEL_KNOB_BY_ID.get(id)!.label, id).not.toMatch(/'/);
   });
 
   it('lane/hoops-anim: the layup guide hand (keyed and IK), the moving net and the pop guard are registered with their constants; each 0 = today', () => {
