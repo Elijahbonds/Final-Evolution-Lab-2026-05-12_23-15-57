@@ -4346,3 +4346,74 @@ phone". If the owner meant a real handset, set `city.playChip` to 0 — the chip
 - Flag (a test changed, not relaxed): `scripts/city-budget-tests.ts`'s far/landmark regex now accepts `farGeometry(doors)`; it still
   asserts one mesh each, and adds three checks.
 - No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.
+
+## phone-ktx2, 2026-12-15 (owner card v32: p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48"; knob `art.phoneKtx2`, group "Render · edges")
+
+**1. The phone rows count a compressed map at its real size.** `mobileBudget.json` gains `"textureUnit": "gpu"` and a note: a row's
+`textureMb` is the GPU's real texture memory, the count the in-game PerfMonitor already keeps — a KTX2 map at its block format's rate
+(ETC2 RGB 0.5 B/px, ETC2 RGBA / ASTC 4×4 / BC7 1 B/px), every other texture 4 B/px, ×1.33 with mips, render targets not counted.
+Until now the rows' sweep (`scripts/probes/_perf-sweep.mts`) wrote its RGBA count (every map 4 B/px). What changed:
+- `_perf-sweep.mts` writes `texGpuMb` into a row (it already read both); `adv-phone/phone-rig.mts` (the story row's whole-world sweep)
+  counts the same way. `scripts/mobile-budget-tests.ts` fails if the table drops the unit or the probe goes back to the RGBA count.
+- `scripts/hoops-phone-budget-tests.ts` (the static per-mode ledger) prices a KTX2 file from its own header at a phone's upload rate
+  (`lib/babylon/core/textureBytes.ts` `ktx2PhoneBytes`: Babylon's decoder on a WebGL2 phone takes ETC2 for ETC1S — RGB 0.5 B/px, RGBA
+  1 B/px — and ASTC 4×4 for UASTC, 1 B/px; a test pins that to the vendored decoder), never under the phone texture cap (it only caps
+  canvas-decoded maps), and checks the kit body by the shipped rule (`bodyUrlForTier`) and both phone files mode by mode.
+- `lib/nexus-studio/budget.ts` (the Studio's phone meter) counts in the same unit.
+- **No budget and no measured number moved.** A frame with no compressed map reads the same in both units, and every row was measured
+  so (1v1 as shipped: 133 MB RGBA = 133 MB GPU). adventure-story's 36 MB was read in the old unit while World 1 loads KTX2 maps, so it
+  is an upper bound; its budget stays 48 (p-tex48).
+
+**The rows, knob 0 (today) → knob 1 (the KTX2 kit body), the rows' own method** (zone page, `scripts/probes/phase1-close/run.sh`
+sweep: SwiftShader, 390×844 DPR 3, RASTER 4, SEED 7, 6 game s, `?perf=off`; one run each):
+
+| Row (budget draws / meshes / MB) | Orientation | Draws | Active meshes | Texture MB, RGBA count / GPU count |
+|---|---|---|---|---|
+| `onevone` (126 / 69 / 156), knob 0 → knob 1 (shipped ETC1S file) | upright | 86 → 86 | 45 → 45 | 133 / 133 → 161 / 126 |
+| | sideways | 96 → 97 | 52 → 53 | 133 / 133 → 161 / 126 |
+| `onevone`, knob 1 with the UASTC-face file (candidate) | upright / sideways | 86 / 97 | 45 / 53 | 161 / 127 |
+| `venice_hub` (67 / 65 / 88), knob 0 (the unit change only) | upright | 54 | 31 | 87 / 86 (env-bake's KTX2 light map) |
+| | sideways | 62 | 42 | 87 / 86 |
+
+The old count would have put knob 1 at 161 MB, over 1v1's 156; the real count is 126, inside. Venice's row was 1 MB under its 88 on
+the old count; it reads 86 on the real one (not re-written: the row's measured number stays as it was, the same frame).
+The other three hoops rows by the static ledger (the bodies they load × their real rates; knob 0 → knob 1, same draws and meshes):
+threevthree 167 → 162 MB of 174, threepoint 159 → 153 of 173, onevone 131 → 125 of 156, dunk 201 → 196 of 220. The kit body's own
+maps: halved file 17.6 MB, KTX2 file 12.4 MB at its real rate (61.5 MB if it were counted at 4 B/px — the old count's 161).
+
+**2. A higher-quality encode for the kit's skin and face maps.** `scripts/art/lod-build.mts --phone-ktx2 --face=<enc>` (`uastc`,
+`uastc-rdo:<q>`, `etc1s:<q>[:<level>]`, or `none` = today's ETC1S, byte-identical to the shipped files — checked with `cmp`) re-encodes
+only the colour maps of the skin and eye materials (`faceMapOf`); every other map and the LOD chain are unchanged. Measured offline
+(`scripts/probes/phone-ktx2/map-quality.mts`: Babylon's own decoder in Node, the head's UV triangles as the mask; PSNR to the full map,
+"detail" = the high-frequency energy kept):
+
+| Male face | today's halved 1024 webp | ETC1S q128 (shipped) | ETC1S q255 | UASTC RDO 1 | UASTC |
+|---|---|---|---|---|---|
+| PSNR / detail | 34.4 dB / 0.56 | 36.9 / 0.84 | 38.9 / 0.93 | 49.0 / 1.02 | 54.2 / 1.00 |
+| male file | 2.1 MB (halved) | 3146 KB | 3242 KB | 5072 KB | 5507 KB |
+| female file | 2.2 MB | 3237 KB | 3354 KB | 5576 KB | 6189 KB |
+
+(Female face: 32.6 / 35.1 / 37.5 / 48.0 / 51.5 dB. Eyes: 41.3 / 41.7 / 50.4 / 55.0 dB for the four encodes.)
+
+**3. The knob stays 0 — not clearly sharper on the phone.** The frozen-frame close-up (`scripts/probes/phone-ktx2/closeup.mjs`: one
+held pose, the same frame rendered with each file, phone 390×844 DPR 3 upright and sideways, face and shoulders crops; a control render
+of the same file twice reads 55–61 dB, so differences under ~55 dB are real and above it noise) reads the phone face against desktop:
+today 48.4 dB, knob 1 with the shipped file 48.0, with the UASTC face maps 47.6; sideways 51.7 / 52.1 / 51.1; the detail energy the same
+(0.40 upright, 1.61 sideways) in every variant. Why: **on the phone the player's face is not drawn from the kit file's skin map.** The
+skin material's albedo is the skin library's `/models/skins/<skin>-1024.jpg`, put on at runtime (`playerIdentity` `skinMapUrl`, the
+mobile tier's 1024 map), and the eyes are a 256 px procedural map; the kit file's skin and eye maps are replaced before the first frame.
+Only the hair, shoes and other kit maps come from the KTX2 file, and those are not what reads as the face. So `art.phoneKtx2` stays 0
+and the shipped phone files keep their ETC1S face maps (`PHONE_KTX2_FACE = 'none'`); the encode switch is there for when they matter.
+
+What would sharpen the phone face (measured, not shipped — another file's call): the skin library's 2048 map on phones. Swapped in
+the same frame, the face reads 51.5 dB as the JPEG (sideways 60.5), 49.6 as a UASTC KTX2 (2328 KB on disk; 5.3 MB on the GPU, the same
+as today's 1024 JPEG at 4 B/px), 48.3 as ETC1S q255 (469 KB). `scripts/probes/phone-ktx2/skin-ktx2.mts` encodes those.
+
+Evidence (`<scratch>` = `/tmp/claude-0/s/588657014458/scratchpad/phone-ktx2/evidence`): `closeup-{phone,sideways}-{face,shoulders}-today-vs-ktx2.jpg`
+(today | knob 1 shipped | knob 1 UASTC face | desktop), `closeup-…-skin-library.jpg` (the 2048 skin map variants), `map-{male,female}-{face,eyes}.jpg`
+and `map-quality-{male,female}.json`, `closeup.json`.
+
+Flags: the rows' texture unit changed (the owner's pick; no number moved); the Studio phone meter now reads the GPU count; the story
+row's sweep reads the GPU count; `assumption:` a WebGL2 phone gets ETC2 for ETC1S and ASTC for UASTC (Babylon's decoder order; an iPhone
+or Android GPU without ASTC gets ETC2 for UASTC too, the same 1 B/px); `assumption:` one sweep run per side is enough for a knob that
+stays 0 (the rows themselves are not re-written). No tuned feel number, no budget, no shipped asset changed.

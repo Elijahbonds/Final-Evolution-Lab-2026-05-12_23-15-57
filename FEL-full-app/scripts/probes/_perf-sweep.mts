@@ -171,7 +171,7 @@ const SNAPSHOT = `(() => {
   const scene = window.__FEL_DEV__.scene; const engine = scene.getEngine();
   const cache = engine._internalTexturesCache || [];
   const RT = new Set([5, 6, 12, 14]);
-  let texB = 0, rtB = 0, texGpuB = 0;   // texB: every map as RGBA8 (the rows' basis until 2026-12-04); texGpuB: a compressed map at its format's rate (textureBytes.ts)
+  let texB = 0, rtB = 0, texGpuB = 0;   // texB: every map as RGBA8 (the rows' basis until 2026-12-14); texGpuB: a compressed map at its format's rate (textureBytes.ts; the rows' basis from 2026-12-14, lane/phone-ktx2)
   for (const t of cache) {
     const b = t.width * t.height * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1) * (t.is3D ? Math.max(1, t.depth) : 1);
     if (RT.has(t.source)) rtB += b; else { texB += b; texGpuB += (${TEXTURE_BYTES_JS})(t); }
@@ -353,7 +353,10 @@ for (const r of rows) {
   if (!r.ok) continue;
   const m: Nums = {
     drawCalls: Math.round(Number(r.drawsMax)), activeMeshes: Math.round(Number(r.meshesMax)),
-    skinnedBodies: Number(r.bodies), textureMb: Math.round(Number(r.texMb)), particles: Math.round(Number(r.partsMax)),
+    // lane/phone-ktx2 (owner card v32, p-ktx2count: "count KTX2 at its real size"): the rows' texture MB is the GPU's real memory —
+    // a compressed (KTX2) map at its block format's rate (texGpuMb, lib/babylon/core/textureBytes.ts, as PerfMonitor counts it); every
+    // other texture at 4 B/px as before, so a frame with no compressed map reads exactly what the RGBA count (texMb) read
+    skinnedBodies: Number(r.bodies), textureMb: Math.round(Number(r.texGpuMb ?? r.texMb)), particles: Math.round(Number(r.partsMax)),
   };
   const w = worst[r.mode];
   worst[r.mode] = w ? (Object.fromEntries(METRICS.map((k) => [k, Math.max(w[k], m[k])])) as Nums) : m;
