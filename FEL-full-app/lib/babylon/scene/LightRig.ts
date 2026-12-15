@@ -70,6 +70,10 @@ export interface LightRigHandle {
   /** A9.7: after load(), capture the venue once for the glossy materials (high tier; false elsewhere). `at` = the play
    *  area. The capture waits for the scene to be ready, so a scanned venue map still streaming in is in the picture. */
   captureVenue(at?: Vector3 | null): boolean;
+  /** finish-p9 (Nexus Studio play-and-edit, docs/NEXUS-STUDIO.md §16): re-mount ONLY the fixtures' clustered lights (the
+   *  captureVenue line, desktop/high), after the Studio swapped a running round's fixtures. No mode calls it; optional so a
+   *  stand-in rig need not carry it. */
+  recaptureFixtures?(at?: Vector3 | null): void;
   /** The venue capture, once taken (high tier). */
   readonly venueProbe: VenueReflectionHandle | null;
   /** A9.10: the cached static shadows (ShadowCache.ts) — the phones' single map; null elsewhere. Armed by
@@ -387,6 +391,11 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
         venueProbe = captureVenueReflection(scene, where, probeSize);
       });
       return true;
+    },
+    recaptureFixtures(at) {
+      // finish-p9: the same line captureVenue runs, alone — a live fixture swap must not re-arm the shadow cache, re-mount the
+      // sky or the decal pool the mode stamps, or take a new reflection probe mid-round
+      if (!legacy && tier !== 'mobile' && !lookFeatureOff('fixtures')) { fixtureLights?.dispose(); fixtureLights = mountFixtureLights(scene, tier, mood, at ?? playAt ?? null); }
     },
     get venueProbe() { return venueProbe; },
     get fixtureLights() { return fixtureLights; },

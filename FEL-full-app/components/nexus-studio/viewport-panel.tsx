@@ -51,6 +51,17 @@ export interface ViewportPanelProps {
   cast?: ExportCast | null;
   /** STUDIO-EASY: a card laid over the 3D view's top-left (the first-court guide), so it never covers a panel or a button. */
   overlay?: ReactNode;
+  /** finish-p9: "Play here" — the running mode, laid over the whole 3D view. While it is up the editor's frames stop (`paused`)
+   *  and the editor's stage catches up with the edits when it comes back. */
+  cover?: ReactNode;
+  paused?: boolean;
+  /** finish-p9 (knob studio.touchGizmo): thumb-sized gizmo handles on a touch screen. */
+  touchGizmo?: boolean;
+}
+
+/** A touch screen (the gizmo's touch size applies only there). */
+function touchScreen(): boolean {
+  try { return (navigator.maxTouchPoints ?? 0) > 0 || window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
 }
 
 export const ViewportPanel = forwardRef<ViewportHandle, ViewportPanelProps>(function ViewportPanel(p, ref) {
@@ -80,6 +91,7 @@ export const ViewportPanel = forwardRef<ViewportHandle, ViewportPanelProps>(func
       vpRef.current = vp;
       await vp.load(venueRef.current, phoneRef.current ? 'mobile' : undefined);
       if (!alive) { vp.dispose(); return; }
+      vp.setTouchGizmo(!!cbs.current.touchGizmo, touchScreen());   // finish-p9: before the tool, so the first gizmo is the right size
       vp.setTool(cbs.current.tool); vp.setCamera(cbs.current.camera); vp.setSnap(cbs.current.snap); vp.setGrid(cbs.current.grid);
       vp.setSelection(cbs.current.selection);
       setStatus((s) => (s === 'error' ? s : 'ready'));
@@ -100,7 +112,10 @@ export const ViewportPanel = forwardRef<ViewportHandle, ViewportPanelProps>(func
     void vp.load(venueRef.current, p.phone ? 'mobile' : undefined).then(() => setStatus((s) => (s === 'error' ? s : 'ready')));
   }, [p.phone]);
 
-  useEffect(() => { if (status === 'ready') void vpRef.current?.update(p.venue); }, [p.venue, status]);
+  // finish-p9: while Play here runs, the editor's stage waits (the round takes the edits); it catches up when play stops
+  useEffect(() => { if (status === 'ready' && !p.paused) void vpRef.current?.update(p.venue); }, [p.venue, status, p.paused]);
+  useEffect(() => { vpRef.current?.setPaused(!!p.paused); }, [p.paused, status]);
+  useEffect(() => { vpRef.current?.setTouchGizmo(!!p.touchGizmo, touchScreen()); }, [p.touchGizmo, status]);
   const selKey = p.selection.join(',');
   useEffect(() => { vpRef.current?.setSelection(cbs.current.selection); }, [selKey, status]);
   useEffect(() => { if (status === 'ready') vpRef.current?.setCast(p.cast ?? null); }, [p.cast, status]);
@@ -165,6 +180,7 @@ export const ViewportPanel = forwardRef<ViewportHandle, ViewportPanelProps>(func
       }}>
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--fel-focus,#00E5FF)]" style={{ touchAction: 'none' }} tabIndex={0} aria-label="Venue viewport: drag to orbit, right-drag to pan, wheel to zoom, click to select, Shift- or Ctrl-click to add, Shift-drag to box-select" data-testid="studio-canvas" />
       {p.overlay && <div className="pointer-events-none absolute inset-x-2 top-2 z-20 md:right-auto">{p.overlay}</div>}
+      {p.cover}
       {box && (
         <div aria-hidden data-testid="select-box" className="pointer-events-none absolute border"
           style={{ left: Math.min(box.a.x, box.b.x), top: Math.min(box.a.y, box.b.y), width: Math.abs(box.b.x - box.a.x), height: Math.abs(box.b.y - box.a.y), borderColor: C.cyan, background: 'rgba(0,229,255,0.08)' }} />

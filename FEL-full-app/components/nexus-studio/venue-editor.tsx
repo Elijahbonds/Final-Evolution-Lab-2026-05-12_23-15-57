@@ -9,8 +9,8 @@
 // Ctrl/⌘+A select all · H hide / show · L lock / unlock · arrows nudge a grid step · Esc deselect / stop a preview.
 // §11: every one of these takes the whole selection, as one undo step.
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { MousePointer2, Move3d, Rotate3d, Scale3d, Orbit, Hand, Plane, Grid3x3, Magnet, Focus, ClipboardPaste } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MousePointer2, Move3d, Rotate3d, Scale3d, Orbit, Hand, Plane, Grid3x3, Magnet, Focus, ClipboardPaste, Gamepad2 } from 'lucide-react';
 import { catalogItem, type CatalogItem } from '@/lib/nexus-studio/catalog';
 import { moveObject, placeItem, addVenue, switchVenue } from '@/lib/nexus-studio/edits';
 import { boxSelect, clickSelect, groupDeleteCommand, groupFlagCommand, groupTransformCommand, selectedObjects, treeSelect, type GroupDelta } from '@/lib/nexus-studio/group';
@@ -33,6 +33,10 @@ import { PublishPanel } from './publish-panel';
 import { PhoneBar } from './phone-bar';
 import { worstPhone, type PhoneSample } from '@/lib/nexus-studio/publishGate';
 import { isPhoneWidth, revealOwnFields } from '@/lib/nexus-studio/phoneInspect';
+import { exportVenue } from '@/lib/nexus-studio/exportVenue';
+import { scriptsForVenue } from '@/lib/nexus-studio/scripts';
+import { phase9Flags, type Phase9Flags } from '@/lib/nexus-studio/playHere';
+import { PlayHere } from './play-here';
 import { C, ToolButton } from './ui';
 
 /** Pure: is this key event aimed at a text field (where the editor's shortcuts must not fire)? */
@@ -76,10 +80,17 @@ export function VenueEditor({ studio, onHandle, overlay }: { studio: StudioApi; 
   }, [sheet, selected]);
   useEffect(() => { setPhoneSample(null); }, [venue]);   // an edit asks for a fresh measurement
   const [note, setNote] = useState<string | null>(null);
+  // finish-p9 (docs/NEXUS-STUDIO.md §16): Play here and the thumb-sized gizmo, each behind its knob (0 = today) or `?live=1`.
+  // Read after mount: the server render is today's Studio.
+  const [p9, setP9] = useState<Phase9Flags>({ playHere: false, touchGizmo: false });
+  useEffect(() => { try { setP9(phase9Flags(window.location.search)); } catch { /* today's Studio */ } }, []);
+  const [playing, setPlaying] = useState(false);
 
   const object = venue?.objects.find((o) => o.id === selected) ?? null;
   const group = venue && selection.length > 1 ? selectedObjects(venue, selection) : undefined;
   const cast = useResolvedCast(doc, venue);   // track 3: the cast, decoded, stood on the hero's spot
+  // finish-p9: what the running round loads — the Play-test export (the cast and this venue's scripts ride it)
+  const playExp = useMemo(() => (venue && playing ? exportVenue(venue, cast, scriptsForVenue(doc.scripts, venue.id)) : null), [venue, cast, doc.scripts, playing]);
 
   const place = useCallback((item: CatalogItem, at?: V3) => {
     if (!venue) return;
@@ -228,6 +239,9 @@ export function VenueEditor({ studio, onHandle, overlay }: { studio: StudioApi; 
             {SNAP_MOVES.map((m) => <option key={m} value={m}>{m} m · {snap.turn}°</option>)}
           </select>
           <ToolButton title={clip ? `Paste ${clip.objects.length === 1 ? clip.objects[0].name : `${clip.objects.length} objects`} at the view's centre` : 'Paste (copy something first)'} shortcut="Ctrl+V" disabled={!clip} onClick={paste}><ClipboardPaste className="h-4 w-4" /></ToolButton>
+          {p9.playHere && (
+            <ToolButton title={playing ? 'Back to editing' : 'Play here (edit while it plays)'} active={playing} onClick={() => { vp.current?.stopPreview(); setPlaying((x) => !x); }}><Gamepad2 className="h-4 w-4" /><span className="max-md:hidden">Play here</span></ToolButton>
+          )}
           {selection.length > 1 && <span className="ml-1 rounded px-1.5 py-0.5 text-[12px]" style={{ color: C.cyan, background: 'rgba(0,229,255,0.10)' }} data-testid="selection-count">{selection.length} selected</span>}
           {note && <span className="ml-2 text-[12px]" style={{ color: C.gold }}>{note}</span>}
         </div>
@@ -236,7 +250,8 @@ export function VenueEditor({ studio, onHandle, overlay }: { studio: StudioApi; 
           onDeselect={() => { vp.current?.stopPreview(); setSelected(null); }}
           onDelete={() => del()} onDuplicate={() => dup()} onCopy={copy}
           onHide={() => flag('hidden')} onLock={() => flag('locked')} onNudge={nudge} onTurn={turn} />
-        <ViewportPanel ref={vp} overlay={overlay} venue={venue} cast={cast} selection={selection} tool={tool} camera={camera} snap={snap} grid={grid} phone={phone}
+        <ViewportPanel ref={vp} overlay={overlay} venue={venue} paused={playing} touchGizmo={p9.touchGizmo}
+          cover={playing && playExp ? <PlayHere exp={playExp} onStop={() => setPlaying(false)} /> : undefined} cast={cast} selection={selection} tool={tool} camera={camera} snap={snap} grid={grid} phone={phone}
           onPick={(id, mods) => setSelection(clickSelect(selection, id, mods.toggle || (multi && id !== null) ? 'toggle' : 'replace'))}
           onBox={(ids, mode) => setSelection(boxSelect(selection, ids, mode))}
           onTransform={onTransform} onGroupTransform={onGroupTransform} onStats={onStats} onPreviewEnd={() => setNote(null)}

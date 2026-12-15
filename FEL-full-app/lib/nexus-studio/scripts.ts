@@ -10,7 +10,7 @@
 //
 // Pure: no Babylon, no DOM. Untrusted JSON goes through `sanitizeScript` (the import path and the mode's side both call it).
 
-import { clampNum, newId } from './doc';
+import { clampNum, newId } from './docPrims';   // finish-p10: the leaf, not doc.ts (which now reaches the mode format)
 
 export const SCRIPT_LIMITS = { nodes: 64, edges: 128, text: 40, depth: 12 } as const;
 

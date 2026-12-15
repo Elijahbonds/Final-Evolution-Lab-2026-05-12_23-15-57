@@ -3943,6 +3943,56 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/phoneSkinMap.ts PHONE_SKIN_2048',
     hint: 'Phones only. On a phone the face is drawn from the skin library map, today its 1024 JPEG. On: the 2048 map as a UASTC KTX2 (public/models/skins/<skin>-2048.ktx2, about 2.3 MB each), which stays compressed on the GPU, so twice the detail costs what the JPEG did (5.3 MB). The body wears the JPEG first and switches once the KTX2 is on the GPU; it keeps the JPEG if the file will not load or decode, or the GPU has no compressed format. Desktop and TV unchanged. Applies on the next load. Numbers in FEEL-PANEL phone-skin2048.',
   },
+  // ── lane/finish-p6 (2026-12-15; phase 6 of docs/PLAN-FINISH-10PHASE.md: the Sanctuary care loop, its feel, look and sound). Each 0
+  // restores the garden before this lane exactly; group "Sanctuary". Numbers: docs/FEEL-PANEL.md "finish-p6" ──
+  {
+    id: 'sanctuary.bodyTrimOn', label: 'Sanctuary: creatures drawn in fewer draws, the same pixels (1) / one draw per part (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_BODY_TRIM_ON',
+    hint: 'Each creature parts that move together and share a colour are one mesh, and every eye and eye shine in the garden is drawn in two draws. Same shapes, colours and motion; the signs, hearts and ball go into the phone shadow map as movers, so showing one does not re-bake the whole garden. It is what keeps the garden inside its phone row. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careAnswerOn', label: 'Sanctuary: a creature answers every care press at once (1) / the press only sets its act (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/careAnswer.ts SANCTUARY_CARE_ANSWER_ON',
+    hint: 'On a press its head turns to you at once and its body follows, its reaction starts with a small hop of the body, and a press it cannot take (a cooldown, no fruit) still gets a look. Measured within 3 game frames for pet, feed, play and train. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careTurnRate', label: 'Sanctuary: how fast a creature turns to you while it answers', def: 12, min: 6, max: 30, step: 1, unit: 'rad/s', group: 'Sanctuary',
+    source: 'lib/sanctuary/careAnswer.ts CARE_TURN_RATE',
+    hint: 'With the care answer on: the body turn toward you during care. 6 is the garden walking turn (half a second to face you from behind); the head is already looking at you.',
+  },
+  {
+    id: 'sanctuary.careSoundOn', label: 'Sanctuary: each care press plays its sound (1) / silent (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/careSound.ts SANCTUARY_CARE_SOUND_ON',
+    hint: 'A purr for a pet, a crunch for a fruit, a toss and a yip for play, a hup for a drill, a hmph for a refusal: made in code, on the SFX level, silent when muted. A hatchling sounds higher than a grown partner.',
+  },
+  {
+    id: 'sanctuary.careSoundLevel', label: 'Sanctuary: the care sounds level', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
+    source: 'lib/sanctuary/careSound.ts CARE_SOUND_LEVEL',
+    hint: 'Times each care sound level as made. 1 = as made; the SFX level and the mute still apply on top.',
+  },
+  {
+    id: 'sanctuary.growthShowOn', label: 'Sanctuary: everything care changes shows on the partner (1) / stage size and line marks only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growthLook.ts SANCTUARY_GROWTH_SHOW_ON',
+    hint: 'Training toward the next stage grows it a little, its stats lean its build (mass, legs or a larger head), a full belly is rounder, a happy mood holds its head up and springs its step, each point of affinity wags its tail harder, and the bond warms its colour. Read from the save, never written.',
+  },
+  {
+    id: 'sanctuary.trainOn', label: 'Sanctuary: a Train button for a drill by you (1) / no Train button (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
+    hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
+  },
+  // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
+  // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
+  // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
+  {
+    id: 'studio.playHere', label: 'Studio: Play here, the mode runs over the 3D view and takes edits live (1) / Play-test only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_PLAY_HERE',
+    hint: 'A Play here button on the 3D view runs the real mode from the open venue, in memory. Lamps, props, marks, crowd, weather and scripts reach the round on its next frame; the mood, the sky and ground, the court or the player look restart the round and say so. Nothing is posted or recorded. 0 = today: Play-test opens the game.',
+  },
+  {
+    id: 'studio.touchGizmo', label: 'Studio: thumb-sized move, turn and size handles on a touch screen (1) / mouse size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_TOUCH_GIZMO',
+    hint: 'On a touch screen the gizmo is drawn twice as big and each handle gets a thumb pad: the centre drags a thing along the floor, one past the up arrow lifts it, and the turn ring and size handle are wider. The x and z arrows step aside (the phone bar nudges along one axis). Mouse screens unchanged. 0 = today.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

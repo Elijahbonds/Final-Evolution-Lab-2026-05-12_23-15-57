@@ -27,7 +27,8 @@ export interface CareState {
   atMin: number;
 }
 
-export type CareAction = 'feed' | 'pet' | 'play';
+/** lane/finish-p6: `train` (a drill by you) only with sanctuary.trainOn (0: the owner's call, it trains the partner). */
+export type CareAction = 'feed' | 'pet' | 'play' | 'train';
 export type CareOutcome = 'ok' | 'cooldown' | 'full' | 'asleep';
 
 /** sanctuary.fruitFill-like constants (not knobs: the care rules as a set; the plan's bar tests them). */
@@ -47,6 +48,7 @@ export const CARE_GAIN: Readonly<Record<CareAction, { mood: number; aff: number;
   feed: { mood: 8, aff: 1.5, full: FRUIT_FILL, cooldownSec: 2.5 },
   pet: { mood: 6, aff: 1, full: 0, cooldownSec: 2 },
   play: { mood: 10, aff: 2, full: -3, cooldownSec: 5 },
+  train: { mood: 5, aff: 1, full: -4, cooldownSec: 4 },   // lane/finish-p6 (sanctuary.trainOn, 0): this lane's first cut
 };
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));

@@ -14,6 +14,9 @@
 //   dev        `?venue=` (a play-test hand-off): outside a production build only, and never in a competitive run.
 //   shared     `?share=<id>`: a share link's venue its landing handed over in this tab (shareHandoff.ts) — practice only, never
 //              in a competitive run; GameShell starts the run unpaid.
+//   studio     the venue open in the Studio, handed over IN MEMORY by the /studio page's "Play here" (finish-p9,
+//              docs/NEXUS-STUDIO.md §16): only that page can set it (setStudioLiveVenue refuses any other path), never in a
+//              competitive run, and it is the one source whose layers swap into a running round (`swapStudioLive`).
 //   published  a venue the owner published (published.ts: committed, reviewed JSON), when the player's place pick for the mode
 //              names it — which it does by default, since a published venue is first in the mode's place list.
 // With neither, `studioVenueFor` answers null and a mode that reads it behaves exactly as it shipped.
@@ -50,6 +53,7 @@ import type { CrowdReactions } from './castCheer';
 import type { ReactionKind } from '../babylon/visual/crowd/crowdReact';
 import { mountScriptHost, type ScriptHost, type ScriptHostCtx } from './scriptHost';
 import { invalidateIdentity, primeIdentity } from '../babylon/core/playerIdentity';
+import { isStudioPath, type LiveLayer } from './playHere';
 
 // ── the mode's side: is there a Studio venue for this mode? ─────────────────────────────────────────────────────────
 
@@ -59,9 +63,40 @@ export function studioLoadAllowed(env: string | undefined = process.env.NODE_ENV
 let cache: { key: string; exp: StudioVenueExport | null } | null = null;
 
 /** Where a mode's Studio venue came from, and whether the run is competitive (then it is the look only). */
-export interface StudioPick { exp: StudioVenueExport; source: 'dev' | 'shared' | 'published'; competitive: boolean; published?: PublishedVenue }
+export interface StudioPick { exp: StudioVenueExport; source: 'studio' | 'dev' | 'shared' | 'published'; competitive: boolean; published?: PublishedVenue }
 
 const pageSearch = (): string => { try { return typeof window !== 'undefined' ? window.location.search : ''; } catch { return ''; } };
+const pagePath = (): string => { try { return typeof window !== 'undefined' ? window.location.pathname : ''; } catch { return ''; } };
+
+// ── finish-p9: the Studio's in-memory source ("Play here") ─────────────────────────────────────────────────────────────
+
+let liveVenue: StudioVenueExport | null = null;
+/** The extras a round mounted from the in-memory source: the one handle `swapStudioLive` swaps layers into. */
+let liveExtras: StudioExtras | null = null;
+
+/**
+ * The /studio page hands the venue it has open to a mode it runs in place (null takes it back). Refused (false) on any page but
+ * /studio, so no game page can be made to load an unreviewed venue this way. Not a hand-off: nothing is written to storage.
+ */
+export function setStudioLiveVenue(exp: StudioVenueExport | null, pathname: string = pagePath()): boolean {
+  if (exp && !isStudioPath(pathname)) return false;
+  liveVenue = exp;
+  if (!exp) liveExtras = null;
+  return true;
+}
+/** The venue the Studio is playing in place, or null. */
+export function studioLiveVenue(): StudioVenueExport | null { return liveVenue; }
+
+/**
+ * Swap `which` layers of `next` into the round running the Studio's venue (playHere.ts livePlan decides which; a change the
+ * mode cannot take live restarts the round instead). False when no round is running it. The next frame draws them.
+ */
+export function swapStudioLive(next: StudioVenueExport, which: Iterable<LiveLayer>): boolean {
+  if (!liveVenue || !liveExtras?.swap || next.target !== liveVenue.target) return false;
+  liveVenue = next;
+  liveExtras.swap(next, which);
+  return true;
+}
 
 /** The look only (NEX-03): no scripts, no camera actions, no cast — what a competitive run may load. */
 export function lookOnly(exp: StudioVenueExport): StudioVenueExport {
@@ -80,6 +115,8 @@ export function studioPickFor(modeKey: string, o: { search?: string; kv?: KV | n
   if (!targetOf(modeKey)) return null;
   const q = o.search ?? pageSearch();
   const competitive = o.competitive === true || playStampFor(q).felCompetitive;
+  // finish-p9: the venue the Studio is playing in place (only /studio can set it; never in a competitive run)
+  if (!competitive && liveVenue && liveVenue.target === modeKey) return { exp: liveVenue, source: 'studio', competitive: false };
   if (!competitive && studioLoadAllowed(o.env)) {
     const dev = devVenueFor(modeKey, q, o.kv, o.search !== undefined || o.kv !== undefined);
     if (dev) return { exp: dev, source: 'dev', competitive: false };
@@ -314,7 +351,16 @@ export interface StudioModeCtx {
   highlight?: () => Promise<void>;
 }
 
-export interface StudioExtras extends Layer { readonly layers: Record<'meshy' | 'fixtures' | 'decals' | 'crowd' | 'weather', Layer>; readonly scripts?: ScriptHost }
+export interface StudioExtras extends Layer {
+  readonly layers: Record<'meshy' | 'fixtures' | 'decals' | 'crowd' | 'weather', Layer>;
+  readonly scripts?: ScriptHost;
+  /** finish-p9: re-mount these layers from `next` in the running round (dispose the old, mount the new; the next frame draws
+   *  them). A crowd or fixtures swap re-mounts the scripts too (they hold the crowd and the lamp heads). */
+  swap?(next: StudioVenueExport, which: Iterable<LiveLayer>): void;
+}
+
+/** finish-p9: mountStudioExtras' layers, each re-mountable by a live swap. */
+type StudioLayers = { meshy: Layer; fixtures: Layer & { heads: Mesh[] }; decals: Layer; crowd: Layer & { crowd: StudioCrowd | null }; weather: Layer; crowdCast: Layer | null };
 
 /** Mount everything the export adds over the venue (call right after mountVenue with `studioLook(exp)`). */
 export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, opts: { stepIntro?: boolean } = {}): StudioExtras {
@@ -324,14 +370,15 @@ export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, op
   // the routed GlossyFloor line reads this (docs/NEXUS-STUDIO.md §8); the floor kind is the export's own
   const meta = (scene.metadata ??= {}) as Record<string, unknown>;
   if (exp.glossyFloor) meta.felStudioGround = 'court'; else delete meta.felStudioGround;
+  // finish-p9: the fields are re-assigned by a live swap (StudioLayers keeps them typed wide enough for that)
   const layers = {
     meshy: mountMeshyLayer(scene, null, exp.meshy),
     fixtures: mountFixtureLayer(scene, null, exp.fixtures),
     decals: mountDecalLayer(scene, tier, exp.decals),
     crowd: mountCrowdLayer({ scene, momentum: ctx.momentum, phase: ctx.phase }, exp.crowd),
     weather: mountWeatherLayer(scene, ctx.lights ?? null, exp.weather, family, { tier, keepSky: !!exp.look.sky }),
-    crowdCast: null as Layer | null,
-  };
+    crowdCast: null,
+  } as StudioLayers;
   // studio-4b: project characters seated among the fans (castLayer.ts), visual only; none on the mobile tier.
   // studio-5: they hear the crowd's reactions and cheer with it (castCheer.ts)
   layers.crowdCast = mountCrowdCastLayer(scene, exp.cast?.crowd, exp.crowd, { tier, frame: castFrameFor(exp.target), hears: layers.crowd.crowd });
@@ -342,9 +389,10 @@ export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, op
   let held: { subject: Vector3; objective: Vector3 | null; pos: Vector3; target: Vector3; fov: number } | null = null;
   // track 4: a project's scripts, run by the host on the mode's own events (presentation only — scriptHost.ts)
   const target = targetOf(exp.target);
-  const scripts = mountScriptHost(ctx as ScriptHostCtx, exp.scripts ?? [], {
-    crowd: layers.crowd.crowd, fixtureHeads: layers.fixtures.heads, subject: exp.subject ?? target?.subject, ...(target?.scoreKeys ? { scoreKeys: target.scoreKeys } : {}),
+  const hostFor = (e: StudioVenueExport): ScriptHost => mountScriptHost(ctx as ScriptHostCtx, e.scripts ?? [], {
+    crowd: layers.crowd.crowd, fixtureHeads: layers.fixtures.heads, subject: e.subject ?? target?.subject, ...(target?.scoreKeys ? { scoreKeys: target.scoreKeys } : {}),
   });
+  let scripts = hostFor(exp);
   const scriptedShots = (exp.scripts ?? []).some((s) => s.nodes.some((n) => n.kind === 'camera' && n.params.shot !== 'replay'));
   const stepper = opts.stepIntro && ctx.camDirector && (exp.intro !== 'none' || scriptedShots)
     ? scene.onBeforeRenderObservable.add(() => {
@@ -366,7 +414,28 @@ export function mountStudioExtras(ctx: StudioModeCtx, exp: StudioVenueExport, op
     })
     : null;
   return {
-    layers, scripts,
+    layers,
+    get scripts() { return scripts; },
+    swap(next, which) {
+      // finish-p9 (play-and-edit): each named layer is disposed and mounted again from `next`, exactly as it was first mounted
+      const set = new Set(which);
+      const rescript = set.has('scripts') || set.has('crowd') || set.has('fixtures');
+      if (rescript) scripts.dispose();   // first: it holds the crowd and the lamp heads it may light
+      if (set.has('meshy')) { layers.meshy.dispose(); layers.meshy = mountMeshyLayer(scene, null, next.meshy); }
+      if (set.has('fixtures')) {
+        layers.fixtures.dispose(); layers.fixtures = mountFixtureLayer(scene, null, next.fixtures);
+        // the fixtures' own lights (desktop/high): only that line of captureVenue, centred where the round centred it
+        ctx.lights?.recaptureFixtures?.(ctx.heroRef?.current?.getAbsolutePosition() ?? null);
+      }
+      if (set.has('decals')) { layers.decals.dispose(); layers.decals = mountDecalLayer(scene, tier, next.decals); }
+      if (set.has('crowd')) {
+        layers.crowdCast?.dispose(); layers.crowd.dispose();
+        layers.crowd = mountCrowdLayer({ scene, momentum: ctx.momentum, phase: ctx.phase }, next.crowd);
+        layers.crowdCast = mountCrowdCastLayer(scene, next.cast?.crowd, next.crowd, { tier, frame: castFrameFor(next.target), hears: layers.crowd.crowd });
+      }
+      if (set.has('weather')) { layers.weather.dispose(); layers.weather = mountWeatherLayer(scene, ctx.lights ?? null, next.weather, family, { tier, keepSky: !!next.look.sky }); }
+      if (rescript) scripts = hostFor(next);
+    },
     dispose() {
       scripts.dispose();
       if (stepper) scene.onBeforeRenderObservable.remove(stepper);
@@ -395,8 +464,13 @@ export function mountStudioFor(modeKey: string, ctx: StudioModeCtx): StudioExtra
   if (cast) primeIdentity(castIdentity(cast, { frame: castFrameFor(modeKey) }));
   // a mode that steps its own director (Football Rush's follow camera) runs the intro itself; a second stepper would double it
   const extras = mountStudioExtras(ctx, exp, { stepIntro: !pick.competitive && targetOf(modeKey)?.stepsOwnDirector !== true });
-  return {
-    layers: extras.layers, scripts: extras.scripts,
-    dispose() { extras.dispose(); if (cast) invalidateIdentity(); },
+  const out: StudioExtras = {
+    layers: extras.layers,
+    get scripts() { return extras.scripts; },
+    swap: (next, which) => extras.swap?.(next, which),
+    dispose() { if (liveExtras === out) liveExtras = null; extras.dispose(); if (cast) invalidateIdentity(); },
   };
+  // finish-p9: a round running the Studio's in-memory venue is the one the Studio swaps edits into
+  if (pick.source === 'studio') liveExtras = out;
+  return out;
 }

@@ -127,6 +127,10 @@ import * as OFFBALL from '@/lib/babylon/hoops/offballTeamwork';   // lane/game-a
 import * as MOOD from '@/lib/babylon/audio/court/courtMood';   // lane/hoops-sound
 import * as PBP from '@/lib/babylon/audio/pbp/PlayByPlay';   // lane/hoops-sound
 import * as LIFE from '@/lib/worldLife/level';   // lane/env-restore
+import * as SANCT_P6 from '@/lib/sanctuary/knobs';   // lane/finish-p6
+import * as SANCT_ANSWER from '@/lib/sanctuary/careAnswer';   // lane/finish-p6
+import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
+import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -807,6 +811,18 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/core/phoneSkinMap.ts', 'utf8')).toMatch(new RegExp(`export const PHONE_SKIN_2048 = ${PHONE_SKIN_2048};`));
   });
 
+  it('lane/finish-p9: Play here and the touch gizmo are registered with their constants and ship OFF (0 = today\'s Studio)', async () => {
+    const P9 = await import('@/lib/nexus-studio/playHere');
+    const k = (id: string) => FEEL_KNOB_BY_ID.get(id)!;
+    expect(k('studio.playHere').def).toBe(P9.STUDIO_PLAY_HERE);
+    expect(k('studio.touchGizmo').def).toBe(P9.STUDIO_TOUCH_GIZMO);
+    expect([P9.STUDIO_PLAY_HERE, P9.STUDIO_TOUCH_GIZMO]).toEqual([0, 0]);
+    for (const id of ['studio.playHere', 'studio.touchGizmo']) {
+      expect([k(id).min, k(id).max, k(id).step, k(id).group], id).toEqual([0, 1, 1, 'Studio · play']);
+      expect(k(id).label, id).not.toMatch(/'/);
+    }
+  });
+
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
     expect(new Set(FEEL_KNOBS.map((k) => k.id)).size).toBe(FEEL_KNOBS.length);
     for (const k of FEEL_KNOBS) {
@@ -848,4 +864,24 @@ describe('the feel knob catalogue', () => {
     expect(stepDecimals(0.001)).toBe(3);
     expect(stepDecimals(1)).toBe(0);
   });
+  it('lane/finish-p6: the care loop (phase 6) — the trim, the answer, its sound and growth that shows ship ON, the drill OFF; each 0 = the garden before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('sanctuary.bodyTrimOn')).toBe(SANCT_P6.SANCTUARY_BODY_TRIM_ON); expect(SANCT_P6.SANCTUARY_BODY_TRIM_ON).toBe(1);
+    expect(def('sanctuary.careAnswerOn')).toBe(SANCT_ANSWER.SANCTUARY_CARE_ANSWER_ON); expect(SANCT_ANSWER.SANCTUARY_CARE_ANSWER_ON).toBe(1);
+    expect(def('sanctuary.careTurnRate')).toBe(SANCT_ANSWER.CARE_TURN_RATE); expect(SANCT_ANSWER.CARE_TURN_RATE).toBe(12);
+    expect(def('sanctuary.careSoundOn')).toBe(SANCT_SOUND.SANCTUARY_CARE_SOUND_ON); expect(SANCT_SOUND.SANCTUARY_CARE_SOUND_ON).toBe(1);
+    expect(def('sanctuary.careSoundLevel')).toBe(SANCT_SOUND.CARE_SOUND_LEVEL); expect(SANCT_SOUND.CARE_SOUND_LEVEL).toBe(1);
+    expect(def('sanctuary.growthShowOn')).toBe(SANCT_SHOW.SANCTUARY_GROWTH_SHOW_ON); expect(SANCT_SHOW.SANCTUARY_GROWTH_SHOW_ON).toBe(1);
+    expect(def('sanctuary.trainOn')).toBe(SANCT_P6.SANCTUARY_TRAIN_ON); expect(SANCT_P6.SANCTUARY_TRAIN_ON).toBe(0);   // the owner's: it trains the partner
+    for (const id of ['sanctuary.bodyTrimOn', 'sanctuary.careAnswerOn', 'sanctuary.careSoundOn', 'sanctuary.growthShowOn', 'sanctuary.trainOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Sanctuary']);
+    }
+    // the owner's switches this lane must not move (OWNER-DECISIONS 2026-11-25, 2026-12-01; PLAN-FINISH phase 6 "Unchanged")
+    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id);
+      if (k) expect(k.def, id).toBe(0);
+    }
+  });
+
 });
