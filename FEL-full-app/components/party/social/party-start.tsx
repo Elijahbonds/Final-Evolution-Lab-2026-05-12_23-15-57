@@ -15,6 +15,7 @@ import { ONLINE_MODES, humansFor } from '@/server/netd/src/partyRules';
 import { startableModes } from '@/lib/party/social/startable';
 import { nextGame, sync } from '@/lib/party/social/run';
 import { FROM_PARAM, FROM_VENICE, partyVeniceReturn, SPOT_PARAM, writeReturn } from '@/lib/adventure/venice/hubReturn';   // venice-v1: every member back to the court
+import { FROM_CITY, partyCityReturn, writeCityPartyMark } from '@/lib/adventure/city/cityLinks';   // lane/city-c2: or back to the city's court (a lean module)
 import { Bracket } from '@/components/hoops/last-form-bracket';   // lane/hoops-online: Last Form Standing with friends
 import { lastFormOn, teamById, type CupMode, type CupSize } from '@/lib/hoops/lastForm';
 
@@ -137,6 +138,9 @@ export function StartCountdown({ s }: { s: PartyState }) {
       // venice-v1: the host started it from a Venice court — every member's game comes back to that court
       const venice = partyVeniceReturn(c.getState().members);
       if (venice) { q.set(FROM_PARAM, FROM_VENICE); q.set(SPOT_PARAM, venice); writeReturn({ id: venice, route: offer.path }, Date.now()); }
+      // lane/city-c2: the host started it from a court in the city ("In Lanternside · …") — every member comes back to the city
+      const city = venice ? null : partyCityReturn(c.getState().members);
+      if (city) { q.set(FROM_PARAM, FROM_CITY); q.set(SPOT_PARAM, city); writeCityPartyMark(city, offer.path, Date.now()); }
       router.push(`${offer.path}?${q.toString()}`);
       // the host's page connects first so the host is the match's authority (netd: first in holds it)
     }, wait + (offer.seat && !offer.seat.startsWith('h') ? 400 : 0));
@@ -164,6 +168,8 @@ export function StartCountdown({ s }: { s: PartyState }) {
             const q = new URLSearchParams({ net: offer.room, peer: `w${Math.random().toString(36).slice(2, 8)}`, party: '1' });
             const venice = partyVeniceReturn(partyClient().getState().members);
             if (venice) { q.set(FROM_PARAM, FROM_VENICE); q.set(SPOT_PARAM, venice); writeReturn({ id: venice, route: offer.path }, Date.now()); }
+            const city = venice ? null : partyCityReturn(partyClient().getState().members);   // lane/city-c2
+            if (city) { q.set(FROM_PARAM, FROM_CITY); q.set(SPOT_PARAM, city); writeCityPartyMark(city, offer.path, Date.now()); }
             partyClient().patch({ start: null });
             router.push(`${offer.path}?${q.toString()}`);
           }} className="rounded-lg border border-white/25 px-3 py-1.5 text-sm font-bold">Watch</button>

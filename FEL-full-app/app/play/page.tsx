@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import { ArrowUpFromLine, Atom, Camera, MapPin, ScanLine, Sprout, Swords, Users } from 'lucide-react';
+import { ArrowUpFromLine, Atom, Building2, Camera, MapPin, ScanLine, Sprout, Swords, Users } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { TabPage } from '@/components/shell/tab-page';
@@ -30,6 +30,9 @@ import { veniceDoorOn, VENICE_DOOR_HREF } from '@/lib/adventure/venice/door';
 import { arenaOn, ARENA_HREF } from '@/lib/babylon/arena/arenaConfig';
 // THE SANCTUARY (owner 2026-12-01: "Add a door now"): the partner's home garden, a place beside Venice and the Arena (sanctuary.doorsOn)
 import { sanctuaryDoorOn, SANCTUARY_HREF } from '@/lib/sanctuary/door';
+// LANTERNSIDE (owner card 2026-12-08, pick 4: a City chip on Play once /play/city is measured on a phone; lane/city-c2, city.playChip)
+import { cityPlayChipOn } from '@/lib/adventure/city/cityUi';
+import { CITY_ROUTE } from '@/lib/adventure/city/cityLinks';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,6 +73,7 @@ export default async function PlayPage() {
             {veniceDoorOn() && <Chip href={VENICE_DOOR_HREF} prefetch={false} testId="play-venice-entry" icon={<MapPin aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.venice')}</Chip>}
             {arenaOn() && <Chip href={ARENA_HREF} prefetch={false} testId="play-arena-entry" icon={<Atom aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.arena')}</Chip>}
             {sanctuaryDoorOn() && <Chip href={SANCTUARY_HREF} prefetch={false} testId="play-sanctuary-entry" icon={<Sprout aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.sanctuary')}</Chip>}
+            {cityPlayChipOn() && <Chip href={CITY_ROUTE} prefetch={false} testId="play-city-entry" icon={<Building2 aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.city')}</Chip>}
             <Chip href="/play/party" testId="play-party-entry" icon={<Users aria-hidden className="h-4 w-4 text-fel-cyan" />}>{t('play.couch')}</Chip>
             <Chip href="/multiplayer" icon={<Swords aria-hidden className="h-4 w-4 text-fel-crimson" />}>{t('play.versus')}</Chip>
             {/* VERTICAL-EASY (2026-10-27): the one front door to measuring a vertical, one tap from the signed-in home */}

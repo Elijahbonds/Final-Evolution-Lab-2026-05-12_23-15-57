@@ -16,6 +16,7 @@ import { v1Spots } from '@/lib/adventure/venice/hubWorld';
 import { FAMILIES } from '@/lib/nav/families';
 import { MODE_INFO } from '@/lib/game-data';
 import { isUnlistedMode } from '@/lib/unlisted-modes';
+import { DOORS_OFF, doorsOnList, type DoorsOn } from '@/lib/adventure/city/cityDoors';   // lane/city-c2: the open doors on the map
 
 const W = CITY_RECT.maxX - CITY_RECT.minX, H = CITY_RECT.maxZ - CITY_RECT.minZ;
 
@@ -34,8 +35,8 @@ export function quickModes(): Array<{ family: string; modes: Array<{ key: string
   })).filter((f) => f.modes.length > 0);
 }
 
-export function CityMap({ onClose, district }: { onClose: () => void; district: string | null }) {
-  const [tab, setTab] = useState<'map' | 'modes'>('map');
+export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: { onClose: () => void; district: string | null; tab0?: 'map' | 'modes'; doors?: DoorsOn }) {
+  const [tab, setTab] = useState<'map' | 'modes'>(tab0);
   const me = useSyncExternalStore(hubPos.subscribe, hubPos.getSnapshot, () => null);
   const go = (id: string) => { cityUi.travel(id); onClose(); };
   const here = CITY_DISTRICTS.find((d) => d.id === district);
@@ -59,6 +60,7 @@ export function CityMap({ onClose, district }: { onClose: () => void; district: 
             {CITY_DISTRICTS.map((d) => d.cells.map(([k, r]) => { const q = pieceRect(k, r); return <rect key={`${d.id}${k},${r}`} x={q.minX} y={q.minZ} width={64.5} height={64.5} fill={d.color} opacity={d.edge && !d.walkable ? 0.45 : d.id === district ? 1 : 0.8} />; }))}
             {v1Spots().map((s) => <rect key={s.id} x={s.at[0] - 9} y={s.at[1] - 15} width={18} height={30} fill="#3B6E8F" />)}
             {GATE_ARCHES.map((a) => <circle key={a.id} cx={a.x} cy={a.z} r={7} fill={a.lit ? '#FFC65A' : '#4A4F5C'} stroke="#000" strokeWidth={2} />)}
+            {doorsOnList(doors).map((d) => <rect key={d.id} data-testid={`city-map-door-${d.id}`} x={d.ring[0] - 9} y={d.ring[1] - 9} width={18} height={18} fill="#FFC65A" stroke="#000" strokeWidth={3}><title>{d.name}</title></rect>)}
             {CITY_DISTRICTS.filter((d) => d.walkable).map((d) => { const [x, z] = labelAt(d); return <text key={d.id} x={x} y={z} textAnchor="middle" fontSize={28} fontWeight={800} fill="#fff" stroke="#000" strokeWidth={5} paintOrder="stroke">{d.name}</text>; })}
             {CITY_STOPS.map((s) => (
               <g key={s.id} role="button" aria-label={`Go to ${s.name}`} onClick={() => go(s.id)} style={{ cursor: 'pointer' }}>

@@ -48,6 +48,13 @@ const VIEWS = {
   'city-floodlight': { mode: 'city', q: 'at=floodlight', cam: { kind: 'player' } },
   'city-market': { mode: 'city', q: 'at=market', cam: { kind: 'player' } },
   'city-harbor': { mode: 'city', q: 'at=harbor', cam: { kind: 'player' } },
+  // lane/city-c2 (2026-12-15): the doors and the dark arches, street level
+  'c2-courts': { mode: 'city', q: 'spot=com.courts', cam: { kind: 'eye', from: [320, 9, 0], to: [320, 0, 32], fov: 1.1 } },
+  'c2-blossom': { mode: 'city', q: 'spot=com.blossom', cam: { kind: 'eye', from: [256, 8, 66], to: [256, 0, 96], fov: 1.1 } },
+  'c2-hill': { mode: 'city', q: 'spot=fh.lanterngym', cam: { kind: 'eye', from: [640, 10, -172], to: [640, 4, -230], fov: 1.25 } },
+  'c2-garden': { mode: 'city', q: 'spot=sts.gardengate', cam: { kind: 'eye', from: [330, 6, 300], to: [384, 1, 288], fov: 1.1 } },
+  'c2-arches': { mode: 'city', q: 'at=crossroads', cam: { kind: 'eye', from: [576, 2.5, 56], to: [576, 2, 72], fov: 1.2 } },
+  'c2-gates': { mode: 'city', q: 'at=crossroads', cam: { kind: 'eye', from: [608, 4, 20], to: [608, 4, -40], fov: 1.2 } },
 };
 const PROFILES = {
   desktop: { viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 },
