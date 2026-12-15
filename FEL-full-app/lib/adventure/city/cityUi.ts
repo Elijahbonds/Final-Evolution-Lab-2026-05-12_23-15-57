@@ -52,9 +52,19 @@ export const cityDarkArchesOn = (): boolean => feel('city.darkArches', CITY_DARK
 export const cityReturnExitsOn = (): boolean => feel('city.returnExits', CITY_RETURN_EXITS) >= 0.5;
 export const cityPartySeatOn = (): boolean => feel('city.partySeat', CITY_PARTY_SEAT) >= 0.5;
 export const cityPlayChipOn = (): boolean => feel('city.playChip', CITY_PLAY_CHIP) >= 0.5;
+// ── lane/city-c3 (phase C3 of docs/WORLD-LOCATIONS-SPEC.md §6, "the real services"; owner 2026-12-07 pick 4 "Real services" and
+// card 2026-12-08 pick 6, the doors' order). Group "City · services". 0 = C2's city exactly. ──────────────────────────────────
+
+/** city.services: 1 = the real services' doors (Hearth Market, Dawnline Campus, the Fitness Trail, the Callboard, the Inkstand) on
+ *  their dark arches' slots, each card opening its real pages, and the "Back to the city" chip on those pages when the city opened
+ *  them. 0 = their dark arches (C2) and no chip. Shipped 1 (lane/city-c3): measured inside the `city` phone row (FEEL-PANEL.md). */
+export const CITY_SERVICES = 1;
+export const cityServicesOn = (): boolean => feel('city.services', CITY_SERVICES) >= 0.5;
+
 /** C2's switches for the city's world and view (read once per load: what is drawn and what is solid always agree). */
-/** The switches (drained false: the life level is read where the city runs, cityLife.ts cityDoorsLive — this module stays lean). */
-export const cityDoorsOn = (): DoorsOn => ({ hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false });
+/** The switches (drained false: the life level is read where the city runs, cityLife.ts cityDoorsLive — this module stays lean).
+ *  lane/city-c3: and `services`. */
+export const cityDoorsOn = (): DoorsOn => ({ hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn() });
 
 export interface CityUiState { district: string | null }
 

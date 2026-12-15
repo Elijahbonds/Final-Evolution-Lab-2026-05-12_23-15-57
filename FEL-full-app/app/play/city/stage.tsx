@@ -9,6 +9,9 @@
 //   * lane/city-c2 (phase C2): a door's card (its real pages in one tap, back to the city after; "Play with your party" for the
 //     party's host on a court with a seat; a drained door says so and still opens), a dark arch's card (its name, not built yet,
 //     the Play menu), and the story's gates and the boat coming back to the city (city.returnExits).
+//   * lane/city-c3 (phase C3, the real services; city.services): a service door's card — its name, what it is, a rule it keeps, and
+//     its real pages one tap each, opened directly (the page keeps its own sign-in, age and coaches-only gates; no price here). A
+//     page a server switch keeps closed (lib/flags.ts) is not offered. The return mark brings the "Back to the city" chip.
 // Venice's own page (/play/venice) is untouched: this page reuses its stores and helpers, never its component.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -29,7 +32,7 @@ import { cityHrefFor, cityLaunchChoices, cityNavigationHref, stoneriseEntryHref,
 import { cityDoorsOn, cityPartySeatOn, cityReturnExitsOn, cityUi } from '@/lib/adventure/city/cityUi';
 import { CityMap } from './map';
 // lane/city-c2 (phase C2): the doors' cards (their pages, the party seat), the dark arches' cards, the story's and the boat's way back
-import { cityDoorById, doorDrained, type CityDoor } from '@/lib/adventure/city/cityDoors';
+import { cityDoorById, doorDrained, type CityDoor, type DoorsOn } from '@/lib/adventure/city/cityDoors';
 import { cityDoorsLive } from '@/lib/adventure/city/cityLife';
 import { darkArchById } from '@/lib/adventure/city/cityArches';
 import { cityCoastHref, cityDoorHref, cityStoryHref } from '@/lib/adventure/city/cityReturn';
@@ -37,11 +40,14 @@ import { cityActivity, cityPartyMode } from '@/lib/adventure/city/cityLinks';
 import { partyClient } from '@/lib/party/social/client';
 import { isHost } from '@/lib/party/social/state';
 import { arenaOn } from '@/lib/babylon/arena/arenaConfig';
+// lane/city-c3: the real services' doors and their cards
+import { serviceDoorById } from '@/lib/adventure/city/cityServices';
+import { SERVICE_FLAGS_OFF, serviceOpens, type ServiceFlags } from '@/lib/adventure/city/cityServiceLinks';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
 
-export function CityStage({ signedIn }: { signedIn: boolean }) {
+export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: boolean; flags?: ServiceFlags }) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
@@ -52,7 +58,7 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
   const [mapTab, setMapTab] = useState<'map' | 'modes'>('map');   // lane/city-c2: a dark arch's card opens the map on its Modes list
   const party = useSyncExternalStore(partyClient().subscribe, partyClient().getState, partyClient().getState);
   // C2's switches, read on the client after mount (the feel panel lives in the browser)
-  const [c2, setC2] = useState(() => ({ doors: { hoops: false, story: false, dark: false, drained: false }, exits: false, seat: false, arena: false }));
+  const [c2, setC2] = useState<{ doors: DoorsOn; exits: boolean; seat: boolean; arena: boolean }>(() => ({ doors: { hoops: false, story: false, dark: false, drained: false, services: false }, exits: false, seat: false, arena: false }));
   useEffect(() => { setC2({ doors: cityDoorsLive(cityDoorsOn()), exits: cityReturnExitsOn(), seat: cityPartySeatOn(), arena: arenaOn() }); }, []);
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
@@ -111,8 +117,11 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
   const stonerise = spot?.id === STONERISE_SPOT_ID;
   const stone = spot?.id === MAP_STONE.id;
   const door: CityDoor | undefined = cityDoorById(spot?.id);   // lane/city-c2
-  const arch = door ? undefined : darkArchById(spot?.id, c2.doors);
-  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch ? cityLaunchChoices(spot, MODE_INFO) : [];
+  const svc = door ? undefined : serviceDoorById(spot?.id, c2.doors);   // lane/city-c3
+  const arch = door || svc ? undefined : darkArchById(spot?.id, c2.doors);
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc ? cityLaunchChoices(spot, MODE_INFO) : [];
+  // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
+  const svcOpens = svc ? serviceOpens(svc, flags).map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) })) : [];
   // a door's page (its own route and query), told it came from the city; the Physics Arena's only while its own switch is on
   const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? door.opens.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
   // the party seat (city.partySeat): the party's host on a court with an online seat; your party only, never strangers
@@ -135,6 +144,13 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
   const enterLamplit = () => { markBack(STORY_SPOT_ID); router.push(c2.exits ? cityStoryHref(STORY_SPOT_ID) : storyEntryHref()); };
   const enterStonerise = () => { const href = c2.exits ? cityStoryHref(STONERISE_SPOT_ID) : stoneriseEntryHref(); writeCityReturn(STONERISE_SPOT_ID, href, Date.now()); markBack(STONERISE_SPOT_ID); router.push(href); };
   const openMenu = () => { setMapTab('modes'); setMapOpen(true); };
+  // lane/city-c3: a service page opens directly — the page's own gate (sign-in, age, coaches only) decides, never the city
+  const openService = (href: string | undefined = svcOpens[0]?.href) => {
+    if (!spot || !href) return;
+    writeCityReturn(spot.id, href, Date.now());
+    markBack(spot.id);
+    router.push(href);
+  };
   const playParty = () => {
     if (!spot || !partyMode) return;
     writeCityReturn(spot.id, `/play/${partyMode}`, Date.now());
@@ -144,7 +160,7 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
     c.setActivity(cityActivity(spot.id));
     c.startTogether(partyMode);
   };
-  const primary = () => (boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : play());
+  const primary = () => (boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openService() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -187,6 +203,20 @@ export function CityStage({ signedIn }: { signedIn: boolean }) {
               <button type="button" data-testid="city-party" onClick={playParty} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#facc15]/60 px-4 text-base font-bold text-white">
                 <Users aria-hidden className="h-4 w-4" /> Play with your party
               </button>
+            )}
+            {svc && (
+              <>
+                <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
+                {svc.note && <p data-testid="city-service-note" className="text-sm text-white/70">{svc.note}</p>}
+                <div className={`grid gap-2 ${svcOpens.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {svcOpens.map((o, i) => (
+                    <button key={o.key} type="button" data-testid={i === 0 ? 'city-service-open' : `city-service-open-${i}`} onClick={() => openService(o.href)}
+                      className={`inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl bg-[#facc15] px-2 text-center text-sm font-bold leading-tight text-black ${i === 0 && svcOpens.length % 2 === 1 && svcOpens.length > 2 ? 'col-span-2' : ''}`}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
             {arch && (
               <>

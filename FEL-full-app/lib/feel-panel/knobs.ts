@@ -3487,6 +3487,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_PLAY_CHIP',
     hint: 'The owner pick: the city stays unlisted until it is measured on a phone, then a chip on Play. Measured inside its phone row (2026-12-15), so 1 = the chip shows. Every game stays one tap on the shelf below it either way.',
   },
+  // lane/city-c3 (2026-12-15, WORLD-LOCATIONS-SPEC phase C3 "the real services"; owner 2026-12-07 pick 4 "Real services" and card
+  // 2026-12-08 pick 6, the doors' order). Group "City · services". 0 = C2's city exactly.
+  {
+    id: 'city.services', label: 'Lanternside: the real services - Hearth Market, Dawnline Campus, the Callboard, the Inkstand - and Back to the city on their pages', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · services',
+    source: 'lib/adventure/city/cityUi.ts CITY_SERVICES',
+    hint: 'Nineteen dark arches become lit doors and stands, each with a gold ring and a card that opens its real pages directly (the diner, the market hall, the noodle bar, the Bazaar, Shard and Coin, the Ledger House, the Boost Counter, the Pressroom, the gym, the field, the Recovery Room, the library, the Coach House and office, the camp, the drill court, the Fitness Trail, the Callboard, the Inkstand). Each page keeps its own sign-in, age and coaches-only gates; no price is shown in the city. A page the city opened shows a small Back to the city chip. Drawn into the far city mesh: no draw added. 0 = their dark arches and no chip.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {

@@ -19,6 +19,7 @@ import { CITY_DISTRICTS, CITY_STOPS, GATE_ARCHES, isVeniceCell, pieceRect, type 
 import { cityPieces, isSquarePiece, lotOf, type Building, type PieceContent } from './cityBlocks';
 import { CITY_PLACES, type CityPlace } from './cityPlaces';
 import { CITY_DOORS, doorAtCell, doorFrame, doorOn, type DoorsOn } from './cityDoors';
+import { SERVICE_IDS } from './cityServiceLinks';   // lane/city-c3: the real services' places, doors on their arches' slots
 
 export interface DarkArch {
   id: string;
@@ -47,9 +48,10 @@ export const GATE_NOTES: Readonly<Record<string, string>> = {
   'xr.gate.side': 'This arch stays dark for now.',
 };
 
-/** The city's places no phase has built yet (with C2's switches as given). */
+/** The city's places no phase has built yet (with C2's switches as given; lane/city-c3: and the real services' places once
+ *  `city.services` builds them). */
 export function unbuiltPlaces(o: DoorsOn): CityPlace[] {
-  const built = new Set([...C1_BUILT, ...CITY_DOORS.filter((d) => doorOn(d, o)).map((d) => d.id)]);
+  const built = new Set([...C1_BUILT, ...CITY_DOORS.filter((d) => doorOn(d, o)).map((d) => d.id), ...(o.services ? SERVICE_IDS : [])]);
   return CITY_PLACES.filter((p) => !built.has(p.id) && !CITY_FIXTURES.has(p.id));
 }
 
@@ -88,29 +90,48 @@ export function frontsOf(p: PieceContent): Front[] {
 
 const cache = new Map<string, DarkArch[]>();
 
-/** Every dark arch (place arches with city.darkArches, gate arches with city.doorsStory). */
+/**
+ * Every place arch's slot, the real services' places included whatever `city.services` says (lane/city-c3): a service door takes
+ * the slot its dark arch had, so switching the services on or off moves no other arch (and no ring).
+ */
+function placeSlots(o: DoorsOn): readonly DarkArch[] {
+  const key = `slots${+o.hoops}${+o.story}`;   // the slots do not depend on whether the arches are drawn
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const out: DarkArch[] = [];
+  const pieces = cityPieces(o);
+  const places = unbuiltPlaces({ ...o, services: false });
+  for (const d of CITY_DISTRICTS) {
+    const mine = places.filter((p) => p.district === d.id);
+    if (!mine.length) continue;
+    const stop = CITY_STOPS.find((s) => s.district === d.id)!;
+    const own = pieces.filter((p) => p.district === d.id && !isVeniceCell(p.k, p.r) && !isSquarePiece(p.k, p.r) && !doorAtCell(p.k, p.r, o));
+    const dist = (p: PieceContent) => { const q = pieceRect(p.k, p.r); return Math.hypot((q.minX + q.maxX) / 2 - stop.at[0], (q.minZ + q.maxZ) / 2 - stop.at[1]); };
+    const fronts = own.sort((a, b) => dist(a) - dist(b) || a.r - b.r || a.k - b.k).flatMap(frontsOf);
+    mine.forEach((pl, i) => {
+      const f = fronts[i];
+      if (!f) return;   // city.test.ts holds that every place has its arch
+      out.push({ id: `dark.${pl.id}`, name: pl.name, district: d.id, kind: 'place', x: f.x, z: f.z, onWall: f.onWall, ring: [f.x, f.z - ARCH_RING_OUT], note: DARK_PLACE_NOTE });
+    });
+  }
+  cache.set(key, out);
+  return out;
+}
+
+/** lane/city-c3: the slot a place's arch stands on (undefined: no slot). The services' doors stand on theirs, arches drawn or not. */
+export const archSlotOf = (placeId: string, o: DoorsOn): DarkArch | undefined => placeSlots(o).find((a) => a.id === `dark.${placeId}`);
+
+/** Every dark arch (place arches with city.darkArches, gate arches with city.doorsStory). lane/city-c3: with city.services on, the
+ *  real services' places are doors, not dark arches (cityServices.ts), on the same slots. */
 export function cityDarkArches(o: DoorsOn): readonly DarkArch[] {
-  const key = `${+o.hoops}${+o.story}${+o.dark}`;   // `drained` changes no arch
+  const key = `${+o.hoops}${+o.story}${+o.dark}${+!!o.services}`;   // `drained` changes no arch
   const hit = cache.get(key);
   if (hit) return hit;
   const out: DarkArch[] = [];
   if (o.story) for (const a of GATE_ARCHES.filter((g) => !g.lit)) out.push(gateArch(a));
   if (o.dark) {
-    const pieces = cityPieces(o);
-    const places = unbuiltPlaces(o);
-    for (const d of CITY_DISTRICTS) {
-      const mine = places.filter((p) => p.district === d.id);
-      if (!mine.length) continue;
-      const stop = CITY_STOPS.find((s) => s.district === d.id)!;
-      const own = pieces.filter((p) => p.district === d.id && !isVeniceCell(p.k, p.r) && !isSquarePiece(p.k, p.r) && !doorAtCell(p.k, p.r, o));
-      const dist = (p: PieceContent) => { const q = pieceRect(p.k, p.r); return Math.hypot((q.minX + q.maxX) / 2 - stop.at[0], (q.minZ + q.maxZ) / 2 - stop.at[1]); };
-      const fronts = own.sort((a, b) => dist(a) - dist(b) || a.r - b.r || a.k - b.k).flatMap(frontsOf);
-      mine.forEach((pl, i) => {
-        const f = fronts[i];
-        if (!f) return;   // city.test.ts holds that every place has its arch
-        out.push({ id: `dark.${pl.id}`, name: pl.name, district: d.id, kind: 'place', x: f.x, z: f.z, onWall: f.onWall, ring: [f.x, f.z - ARCH_RING_OUT], note: DARK_PLACE_NOTE });
-      });
-    }
+    const dark = new Set(unbuiltPlaces(o).map((p) => `dark.${p.id}`));
+    out.push(...placeSlots(o).filter((a) => dark.has(a.id)));
   }
   cache.set(key, out);
   return out;

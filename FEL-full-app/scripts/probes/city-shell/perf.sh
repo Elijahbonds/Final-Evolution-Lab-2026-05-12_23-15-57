@@ -14,6 +14,12 @@
 #   db       MODES=city  spot=com.blossom      Blossom Park's court under the cherries
 #   dg       MODES=city  spot=fh.lanterngym    the Lantern Gym and the arena hall beside it on the hill
 #   dk       MODES=city  spot=sts.gardengate   the Garden Gate in Stormside
+# lane/city-c3 (2026-12-15): the real services (city.services; XQ='&feel={"city.services":0}' for C2's city, the before):
+#   cd       MODES=city  at=dawnline           Dawnline Campus's stop (the gym, the field, the library round it)
+#   sm       MODES=city  spot=mk.bazaar        back beside the Bazaar: Hearth Market's eight doors and their rings
+#   sg       MODES=city  spot=dl.gym           back beside Dawnline Fitness
+#   sb       MODES=city  spot=xr.board         back beside the Callboard on the square
+#   st       MODES=city  spot=com.trail        back beside the Fitness Trail in the Commons
 # Run under the shared gate (it serves <site> on $PORT itself and stops the server by its PID):
 #   PORT=3925 /home/user/wt/gate-run.sh 900 scripts/probes/city-shell/perf.sh <site> <outDir> <round> [places: venice,cv,cx]
 SITE=$1; OUT=$2; R=$3; PLACES=${4:-venice,cv,cx}
@@ -39,5 +45,10 @@ for p in ${PLACES//,/ }; do
     db) run db city '&spot=com.blossom' ;;
     dg) run dg city '&spot=fh.lanterngym' ;;
     dk) run dk city '&spot=sts.gardengate' ;;
+    cd) run cd city '&at=dawnline' ;;
+    sm) run sm city '&spot=mk.bazaar' ;;
+    sg) run sg city '&spot=dl.gym' ;;
+    sb) run sb city '&spot=xr.board' ;;
+    st) run st city '&spot=com.trail' ;;
   esac
 done
