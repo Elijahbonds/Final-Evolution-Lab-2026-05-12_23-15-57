@@ -13,6 +13,7 @@ import {
 import { Bracket } from '@/components/hoops/last-form-bracket';
 import { loadCup, saveCup } from '@/lib/hoops/lastFormStore';
 import { TIERS, type Tier } from '@/lib/babylon/core/Difficulty';
+import { useCourtMenuMusic } from '@/components/hoops/court-menu-music';   // lane/hoops-sound: the bracket's own groove
 
 const GOLD = '#facc15', CYAN = '#22d3ee', PINK = '#f43f5e';
 const MODE_LABEL: Record<CupMode, string> = { onevone: '1V1', threevthree: '3V3' };
@@ -41,6 +42,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
   const [tier, setTier] = useState<Tier>('pro');
   useEffect(() => { setCup(loadCup()); setLoaded(true); }, []);
   const me = useMemo(() => cup?.teams.find((t) => t.human) ?? null, [cup]);
+  useCourtMenuMusic(cup ? 1 : 0, !!cup?.champion && cup.champion === me?.id, lastFormOn());   // lane/hoops-sound: calm before the draw, the groove once it is live
 
   if (!lastFormOn()) return <main className="p-6 text-white/70">Last Form Standing is switched off.</main>;
 

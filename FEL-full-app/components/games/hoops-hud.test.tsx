@@ -135,7 +135,10 @@ describe('the pieces read no scoring or judging module', () => {
     /^@\/lib\/ui\/touchTargets$/,
     // test changed (look-screens A2, 2026-11-24): + the upright HUD zones' slot (`./hud-zones`: on an upright phone the MIX / MC / CC
     // switches portal into the shell's "⋯" menu) — a layout rule, not a scoring or judging module
-    /^\.\/hud-zones$/];
+    /^\.\/hud-zones$/,
+    // test changed (hoops-sound-2, 2026-12-14): + the PLAY-BY-PLAY level and whether a court show is live (`@/lib/audio/pbpLevel`:
+    // the booth's volume on this device, the same kind of audio level as VolumeMixer's) — an audio setting, not a scoring module
+    /^@\/lib\/audio\/pbpLevel$/];
   for (const f of ['hoops-shot-meter.tsx', 'judge-cards.tsx', 'dunk-beat-strip.tsx', 'dunk-field-board.tsx', 'mic-caption.tsx']) {
     it(`${f} imports only what it draws with`, () => {
       const specs = [...read(f).matchAll(/^import [^;]*? from '([^']+)'/gm)].map((m) => m[1]);

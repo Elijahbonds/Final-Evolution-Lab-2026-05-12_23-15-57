@@ -1814,6 +1814,32 @@ Every pick was the recommended option of docs/WORLD-LOCATIONS-SPEC.md §6.1:
 Carried out (phase C1, `lane/city-shell`): `/play/city` behind `city.shellOn` (shipped on for the unlisted route only; 0 = a
 "coming soon" card back to Venice), linked from no menu; `/play/venice` unchanged. Details, numbers and flags in `docs/FEEL-PANEL.md`
 "city-shell".
+
+## owner 2026-12-08 (~18:05, queue item 4 "beat the 3v3 streetball benchmark"): court music and play-by-play (carried out on `lane/hoops-sound-2`)
+
+What was built, and the defaults taken (reversible, flagged; the owner's ear is the judge):
+
+1. **Court music: our own, made on the device.** No track was downloaded. Each court has an original groove written in code
+   (`lib/babylon/audio/court/courtGroove.ts`), played with the FEL 808 kit (first-party, CC0-dedicated; its credit now names the court
+   music). It plays in 1v1, 3v3 and 3-Point, and on the Last Form Standing bracket page. It is calm before the tip, grooves in play,
+   builds in a close game late, goes to clutch at game point or the last 20 s of a close 3v3, and stings the result. It ducks under
+   every voice and dips on a big play. It sits on the MUSIC bus, so the MUSIC slider, the mute and the voice ducking all apply.
+   While it plays, the creator soundtrack steps aside (music focus), and comes back after.
+2. **Silent when** the knob is off, the visitor is under the age line (the soundtrack's own rule), music or sound is off, the
+   soundtrack is switched off, or MUSIC is at 0. `assumption:` the app has no reduced-audio setting, so the reduced-motion setting
+   (the calm presentation) keeps the music at the groove: no clutch build, no riser.
+3. **The booth: a second, play-by-play voice** (`lib/babylon/audio/pbp/`), 436 original lines over 61 events. It calls the story:
+   the first bucket, lead changes, ties, runs, droughts, a comeback, game point, the result, the Last Form Standing round (FIRST
+   FORM, EVOLVED, FINAL FORM), Side by Side's player one and player two, and evolutions and the rule card (a typed hook for
+   hoops-powers: `mic.pbp({ kind: 'evo.on', side: 'us' })`). No line comes back inside 12 possessions. Nobody real is named or
+   imitated. **Its lines are not recorded yet:** the production script is `tools/voice/script-pbp/booth.csv` (the voice-service
+   workflow; persona "booth" in `tools/voice/PERSONAS.md`). Until it is rendered, the story calls show as captions on the CC chip,
+   after the MC has spoken, and the play calls stay with the MC's voiced lines. Once rendered and imported, the booth is heard with
+   no code change.
+4. **A PLAY-BY-PLAY slider** in the hoops MIX panel (beside MUSIC, VOICE and SFX), kept on the device. At 0 the booth is captions only.
+
+Waiting for the owner: choose and render the booth's provider voice; listen to the grooves and the level (`hoops.courtMusicDb`, -17).
+
 ## owner 2026-12-07 (queued environment lanes, item 1): "Baked light + shadow … plus reflections that match each place" (lane/env-bake)
 
 Relayed by the coordinator (queue-env-next item 1, after the Venice, World 1 and Sanctuary passes). Carried out on `lane/env-bake`;
