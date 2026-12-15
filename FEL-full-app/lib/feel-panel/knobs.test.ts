@@ -710,6 +710,18 @@ describe('the feel knob catalogue', () => {
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
   });
+  it('lane/city-c2: the doors, the dark arches, the ways back and the party seat are switches in their own group; 0 = the C1 shell', () => {
+    const ids = ['city.doorsHoops', 'city.doorsStory', 'city.darkArches', 'city.returnExits', 'city.partySeat', 'city.playChip'];
+    for (const id of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · doors']);
+      expect(k.label, id).not.toMatch(/'/);
+    }
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.doorsHoops', 'CITY_DOORS_HOOPS'], ['city.doorsStory', 'CITY_DOORS_STORY'], ['city.darkArches', 'CITY_DARK_ARCHES'], ['city.returnExits', 'CITY_RETURN_EXITS'], ['city.partySeat', 'CITY_PARTY_SEAT'], ['city.playChip', 'CITY_PLAY_CHIP']] as const) {
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${FEEL_KNOB_BY_ID.get(id)!.def};`));
+    }
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);
@@ -735,6 +747,20 @@ describe('the feel knob catalogue', () => {
     expect(def('world.lifeEaseSec')).toBe(LIFE.WORLD_LIFE_EASE_SEC);
     expect([LIFE.WORLD_LIFE_ON, LIFE.WORLD_CORE_BY_STORY]).toEqual([0, 0]);
     for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
+  });
+
+  it('lane/env-weather: the weather, the hour, the beds and the gathering storm ship 0 (today); the rain and wet-ground switches reach phones and act only in rain', () => {
+    const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
+    const rows: Array<[string, string, number, number]> = [
+      ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
+      ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 1, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
+      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
+    ];
+    for (const [id, name, def, max] of rows) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([def, 0, max, 1, 'Env · weather']);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${def};`));
+    }
   });
 
   it('lane/hoops-powers: forms, evolutions and rule cards — the catalogue is the module constants; 0 is the game before', async () => {

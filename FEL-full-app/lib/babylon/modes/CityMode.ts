@@ -29,7 +29,11 @@ import {
 import { standable, wrapCityWorld, type CityWorld } from '@/lib/adventure/city/cityWorld';
 import { mountCityView, type CityView } from '@/lib/adventure/city/cityView';
 import { arrivalFrom, CITY_SAVE_EVERY_S, isVeniceSpot, nearestStop, readSavedPos, writeSavedPos } from '@/lib/adventure/city/cityReturn';
-import { cityPhoneParkQuiet, cityStreamOn, cityUi } from '@/lib/adventure/city/cityUi';
+import { cityDoorsOn, cityPhoneParkQuiet, cityStreamOn, cityUi } from '@/lib/adventure/city/cityUi';
+import { cityDoorsLive } from '@/lib/adventure/city/cityLife';   // lane/city-c2: drained doors through world.lifeOn (env-restore's level)
+// lane/city-c2 (phase C2): the doors (hoops first, the Garden Gate) and the dark arches; their switches are read once per load
+import { cityDoorById, doorsOnList, type CityDoor, type DoorsOn } from '@/lib/adventure/city/cityDoors';
+import { cityDarkArches, type DarkArch } from '@/lib/adventure/city/cityArches';
 import { v1Area } from '@/lib/adventure/venice/hubWorld';
 
 export const CITY_MODE_ID = 'city';
@@ -50,11 +54,24 @@ export function walkupSpot(w: CityWalkup): Spot {
   return { id: w.id, label: w.name, district: 'crossroads', at: [w.x, w.z], radius: CITY_RING_R, modes: [], route: w.kind === 'gate' ? STONERISE_ROUTE : '', kind: w.kind === 'gate' ? 'wilds' : 'plaza' };
 }
 
+/** lane/city-c2: a door as a hub spot (the page's card reads the door by its id). */
+export function doorSpot(d: CityDoor): Spot {
+  return { id: d.id, label: d.name, district: d.district, at: d.ring, radius: CITY_RING_R, modes: [], route: d.opens[0]?.href ?? '', kind: d.id.startsWith('com.') ? 'court' : d.id === 'fh.lanterngym' ? 'gym' : 'plaza' };
+}
+/** lane/city-c2: a dark arch as a hub spot (its card names it; it opens nothing). */
+export function archSpot(a: DarkArch): Spot {
+  return { id: a.id, label: a.name, district: a.district, at: a.ring, radius: CITY_RING_R, modes: [], route: '', kind: a.kind === 'gate' ? 'wilds' : 'plaza' };
+}
+/** Every city walk-up with C2's switches: C1's (the Stonerise gate, the Map Stone), the open doors, the dark arches. */
+export function citySpots(o: DoorsOn): Spot[] {
+  return [...CITY_WALKUPS.map(walkupSpot), ...doorsOnList(o).map(doorSpot), ...cityDarkArches(o).map(archSpot)];
+}
+
 /** Venice's walk-up rule (hubSolids Walkup, storyDoor StoryWalkup) for the city's rings: dwell to show, hold a metre past to keep. */
 export class CityWalkups {
   private shown: Spot | null = null;
   private dwell = 0;
-  private readonly spots = CITY_WALKUPS.map(walkupSpot);
+  constructor(private readonly spots: readonly Spot[] = CITY_WALKUPS.map(walkupSpot)) {}
   step(dt: number, x: number, z: number): Spot | null {
     const inside = (s: Spot, grow: number) => Math.hypot(x - s.at[0], z - s.at[1]) <= s.radius + grow;
     if (this.shown && inside(this.shown, WALKUP_HOLD)) return this.shown;
@@ -81,6 +98,8 @@ export function cityArrival(world: CityWorld, q: string = search()): { pos: { x:
   switch (a.kind) {
     case 'spot': {
       if (isVeniceSpot(a.spot)) return null;   // a Venice court, the boat or the Lamplit Gate: Venice's code places you
+      const door = cityDoorById(a.spot);   // lane/city-c2: back beside the door, facing it
+      if (door) return { pos: { x: door.back[0], y: 0, z: door.back[1] }, yaw: faceYaw(door.back, door.face), look: door.face };
       const w = CITY_WALKUPS.find((q) => q.id === a.spot)!;
       // beside the ring on the fountain's side, facing the gate (or the stone)
       const at: [number, number] = [w.x, w.z + CITY_RING_R + 3];
@@ -108,18 +127,20 @@ interface CityMount {
 
 export const CITY_EXTENSION: HubExtension = {
   modeId: CITY_MODE_ID,
-  world: (venice) => wrapCityWorld(venice),
+  world: (venice) => wrapCityWorld(venice, cityDoorsLive(cityDoorsOn())),   // lane/city-c2: the doors' solids (drained or not, the same solids)
   spawn: (world) => cityArrival(world as CityWorld),
   mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }) {
     const host = hub.host;
     const tier = tierOf(ctx);
     const streamOn = cityStreamOn();
-    const view = mountCityView(ctx.scene, null, { tier, streamOn });
+    // lane/city-c2: the doors' lots and the dark arches join the far mesh; the open doors get gold rings beside C1's two
+    const doors = cityDoorsLive(cityDoorsOn());   // lane/city-c2: the switches, and the life level (world.lifeOn) read once
+    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: [...CITY_WALKUPS, ...doorsOnList(doors).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))] });
     // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
     const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;
     if (quiet) view.setFar(!inPark(host.player.pos.x, host.player.pos.z));
-    const M: CityMount = { view, walkups: new CityWalkups(), saveSec: 0, lastSaved: null, districtSec: 1 };
+    const M: CityMount = { view, walkups: new CityWalkups(citySpots(doors)), saveSec: 0, lastSaved: null, districtSec: 1 };
     cityUi.reset();
     view.stream(host.player.pos.x, host.player.pos.z);
     const save = (): void => {
@@ -143,6 +164,8 @@ export const CITY_EXTENSION: HubExtension = {
     // PROBES ONLY (dev, or an agent run on a loopback host): fast travel, where you are, what streams
     const seam = devOrAgentHooks() && typeof window !== 'undefined' ? {
       stops: () => CITY_STOPS.map((s) => s.id),
+      // lane/city-c2: the walk-ups by id (the probes walk to a door's or an arch's ring)
+      spots: () => citySpots(doors).map((q) => ({ id: q.id, x: q.at[0], z: q.at[1] })),
       travel,
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
       state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), venice: hub.root.isEnabled(false) }),

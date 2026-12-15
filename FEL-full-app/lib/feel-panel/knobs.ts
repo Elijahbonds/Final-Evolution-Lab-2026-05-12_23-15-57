@@ -3455,6 +3455,38 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_PHONE_PARK_QUIET',
     hint: 'Venice\'s phone row is at its draw limit; the far city and its landmarks measured two draws over it from the park. With 1 a phone in the park draws exactly Venice (the city is 70 to 99 percent haze from there anyway) and the skyline appears as you step onto the street out of the park. 0 = drawn in the park too. Desktop and TV always draw it.',
   },
+  // lane/city-c2 (2026-12-15, WORLD-LOCATIONS-SPEC phase C2; owner card 2026-12-08: the doors hoops first, drained doors open,
+  // your party only, the City chip once measured). Group "City · doors". Every switch's 0 = the C1 shell exactly.
+  {
+    id: 'city.doorsHoops', label: 'Lanternside: the hoops doors - the Commons Courts, Blossom Park, the Lantern Gym, the Physics Arena door', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DOORS_HOOPS',
+    hint: 'Two park courts and the cherry-tree court in the Commons, the old brick gym and the glass Physics Arena hall on Floodlight Hill, each with a gold ring: walk up and its games open on their own pages, and you come back beside the door. The gym stands drained until Chapter 2 and still opens. Drawn into the far city mesh: no draw added. 0 = the C1 shell (no doors).',
+  },
+  {
+    id: 'city.doorsStory', label: 'Lanternside: the Garden Gate to the Sanctuary, and the gate ring dark arches say what they wait for', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DOORS_STORY',
+    hint: 'A hedged garden in Stormside whose gate opens the Sanctuary, and a card on each dark arch of the gate ring. 0 = neither.',
+  },
+  {
+    id: 'city.darkArches', label: 'Lanternside: a dark arch with its name at every place not built yet', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DARK_ARCHES',
+    hint: 'Every place of the world list that no phase has built yet stands in its district as a dark door in a stone frame. Walking up names it, says it is not built yet and offers the Play menu. It opens nothing. Drawn into the far city mesh: no draw added. 0 = none.',
+  },
+  {
+    id: 'city.returnExits', label: 'Lanternside: the story gates, the boat and the Sanctuary come back to the city (1) / to Venice or Play (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_RETURN_EXITS',
+    hint: 'Opened from the city, the story says Back to the city, the boat back lands at the pier inside the city, and the Sanctuary corner link says City. 0 = as C1: the story and the boat go back to Venice or Play.',
+  },
+  {
+    id: 'city.partySeat', label: 'Lanternside: Play with your party on the city courts (the party host only)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_PARTY_SEAT',
+    hint: 'On Venice Courts 1 and 2, the Commons Courts and the Lantern Gym, the party host with at least one friend connected starts the game for the party, and everyone comes back to the city beside that court. Your party only: no strangers. 0 = no party button in the city.',
+  },
+  {
+    id: 'city.playChip', label: 'Play: the Lanternside chip beside Venice, the Arena and the Sanctuary', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_PLAY_CHIP',
+    hint: 'The owner pick: the city stays unlisted until it is measured on a phone, then a chip on Play. Measured inside its phone row (2026-12-15), so 1 = the chip shows. Every game stays one tap on the shelf below it either way.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {
@@ -3802,6 +3834,47 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.bakeSanctuary', label: 'Baked light and reflections in the Sanctuary too — off (0, as shipped) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · bake',
     source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
     hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
+  },
+  // ── lane/env-weather (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds) ──
+  {
+    id: 'env.weatherWorld1', label: 'World 1 (Stonerise) weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_WORLD1',
+    hint: 'Clouds dim and soften the sun, grey the sky and cool the frame; rain adds the rain itself, haze, wet ground and its sound; a storm darkens further and rolls far, soft thunder (no flash, no bang). Changing runs a 12 minute cycle on the clock (5 min clear, 2 overcast, 3 rain, 2 clearing). Weighted by the camera like the Stonerise art: the hub keeps its own air. Look only: no path, trigger, fight or tuned number changes. 0 = World 1 as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'env.weatherVenice', label: 'Venice weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_VENICE',
+    hint: 'The same weather in the Venice hub (not the city round it). The rain is drawn without particles (the phone row allows none). 0 = Venice as before. Applies on the next load.',
+  },
+  {
+    id: 'env.weatherSanctuary', label: 'Sanctuary weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_SANCTUARY',
+    hint: 'The same weather in the garden. Care, the partner and the residents are never touched. 0 = the garden as before. Applies on the next load.',
+  },
+  {
+    id: 'env.timeOfDay', label: 'Time of day in Venice, World 1 and the Sanctuary: each world at its own hour, as before (0) / morning (1) / golden hour (2) / dusk (3)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_TIME_OF_DAY',
+    hint: 'A tint over each world\'s own light: the sun keeps its direction, so the baked light (the sky\'s occlusion) and the phone\'s cached shadows stay right, and the baked reflections dim with the sky instead of being swapped. Morning is a fresh cool light, golden hour warm and low, dusk a dim blue hour. 0 = each world at its own hour. Applies on the next load.',
+  },
+  {
+    id: 'env.rainFx', label: 'Rain you can see when a world rains: none (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_RAIN_FX',
+    hint: 'A sheet of falling streaks round the camera, drawn by a shader: no particle and no texture, one draw on a phone (two on desktop and TV). Nothing is drawn while no world rains (every weather knob ships 0). Phones are left out (1) because the Venice hub phone row is full: with a storm the sheet made its sideways worst frame 68 draws against 67. 0 = no rain drawn even when it rains.',
+  },
+  {
+    id: 'env.wetGround', label: 'Wet ground when a world rains: none (0) / desktop and TV, with puddles (1) / and phones, without puddles (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WET_GROUND',
+    hint: 'The ground darkens and turns glossy as the rain soaks in, and dries slowly after (the court weather\'s look and timing). Desktop and TV also grow standing puddles in the low spots. No draw, no texture. Nothing changes while no world rains. 0 = dry ground even in the rain.',
+  },
+  {
+    id: 'env.ambientBeds', label: 'Sound beds for each place: waves and gulls on the beach, a distant crowd by the boardwalk, wind on the heights, birdsong and a brook in the garden (1) / the world beds alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_AMBIENT_BEDS',
+    hint: 'Made in code from noise and the game\'s own nature sounds (no recordings), mixed by where you stand and hushed by the rain. They play under each world\'s own bed through the sound effects level, only while that bed plays and the sound is not muted, and the living ones (birds, gulls, the crowd) thin with a drained world\'s life. 0 = as before.',
+  },
+  {
+    id: 'env.storyStorm', label: 'The storm gathering at the Stormside Courts gate after Chapter 1 (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_STORY_STORM',
+    hint: 'Chapter 1 ends with the guide saying a storm is gathering at the next gate. Once Chapter 1 is done (read from the save, never written), the sky darkens, it rains and far thunder rolls as you near the Stormside Courts gate in the hub, and clears as you walk away. No quest, gate or line changes. 0 = as before.',
   },
   // ── lane/env-restore (2026-12-14; the owner's pick "worlds come back to life"): each world's life level from the story's progress ──
   {

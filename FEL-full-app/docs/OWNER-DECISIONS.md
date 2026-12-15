@@ -1914,6 +1914,33 @@ Waiting on the owner:
 - whether to ship `world.lifeOn` on;
 - the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.
 
+## owner 2026-12-15 (chat): core places stay alive
+
+Verbatim, relayed by the coordinator: **"No to the drained question"**.
+
+- Venice and the Sanctuary do **not** start drained: `world.coreByStory` stays **0** (env-restore's shipped default, confirmed).
+  This answers the first item env-restore left waiting ("which reading of the core places stands").
+- The city's core places are never drained: Venice, the Sanctuary, and Crossroads Court's basics (the square, the fountain, the
+  gate ring, the Map Stone). Lane city-c2 treats them as always alive; its one drained door is the Lantern Gym on Floodlight Hill
+  (the spec's card: boarded windows until Chapter 2), which still opens every game on its card (owner pick 3).
+- Still open, unchanged: whether to ship `world.lifeOn` on.
+
+## owner 2026-12-08 (card): the city — phase C2, the doors (carried out on `lane/city-c2`, 2026-12-15)
+
+Applied as the card chose, each behind a "City · doors" knob (docs/FEEL-PANEL.md, "city-c2"):
+
+- **Order: hoops first** (pick 6): the Commons Courts, Blossom Park, the Lantern Gym and the Physics Arena's door; then the real
+  services (the Garden Gate to the Sanctuary). The arts, the cards and the Nexus stay dark arches until their phases.
+- **Every place not built yet is a dark arch** whose card names it and opens the menu: the city is never a step in front of a game.
+- **A drained door still opens its game** (pick 3): the Lantern Gym waits on Chapter 2 through env-restore's `world.lifeOn` (not
+  forked); with it off (shipped) the gym is alive. Core places never drain (owner 2026-12-15).
+- **Your party only walks your city** (pick 5): the party's host on a court with an online seat starts the party's game from it;
+  nothing matches strangers.
+- **The City chip on Play** (pick 4): measured first — every place inside the `city` phone row both ways with `phoneSharpen` on
+  (worst 62 / 42 against 76 / 56) — so `city.playChip` ships **1**. `assumption:` the repo's phone profile counts as "measured on a
+  phone"; 0 takes the chip away and nothing else.
+- No new database table, no food buff, no ad or promo, no price or legal text; `/play/venice` keeps working as its own page.
+
 ## owner 2026-12-14 (card v32): p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48" (lane/phone-ktx2)
 
 Carried out on `lane/phone-ktx2`; numbers and the pictures' names in `docs/FEEL-PANEL.md` "phone-ktx2".
@@ -1931,3 +1958,34 @@ Defaults taken by lane/phone-ktx2 (reversible, flagged):
 - Not done here (another file's call, recommended): give phones the skin library's 2048 map as a KTX2 (UASTC: 2.3 MB download, 5.3 MB
   on the GPU, the same as today's 1024 JPEG) — the one variant measured sharper on the phone face (49.6 vs 48.4 dB to desktop; the
   2048 JPEG 51.5 but 21 MB on the GPU).
+
+## owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds (lane/env-weather)
+
+Venice, World 1 (Stonerise) and the Sanctuary can each be set to:
+
+- an hour: morning, golden hour or dusk;
+- a weather: overcast, rain, storm, or changing on a 12-minute clock.
+
+Rain soaks the ground and is drawn as a shader sheet with no particles. Each place has its own procedural sound bed. After Chapter 1,
+a storm can gather over the Stormside Courts gate. Details, knobs, frames and numbers are in `docs/FEEL-PANEL.md`, "env-weather".
+
+Defaults taken (reversible, flagged):
+
+- **Every weather, the hour, the beds and the story storm ship 0**, so the game is exactly as before and nothing is mounted.
+  - The frames show the looks working: `/tmp/claude-0/s/588657014458/scratchpad/env-weather/evidence/`, OFF on the left and the
+    variant on the right.
+  - None is clearly better than the signed-off sunset, garden and World 1 sky, which is the brief's bar for shipping a knob at 1.
+  - The beds measure under the world bed as intended (ocean −43 dBFS, places' layers −51 to −58), but no one has listened to them.
+    They wait for the owner's ear.
+- **`env.rainFx` ships 1** (desktop and TV). On the Venice hub phone row, sideways, a storm with the phone sheet measured 68 draws
+  against the row's 67. Phones still get the wet ground, the sky and the sound. No budget was raised.
+- **`env.wetGround` ships 2** (phones too, without puddles). It adds no draw, and it only acts when a world rains.
+- `assumption:` the story storm stands at the hub's Stormside gate, because Chapter 2 is not built. No quest or story logic changed;
+  the save is only read.
+- No tuned feel number changed. Every number is this lane's own first cut.
+
+Waiting on the owner:
+
+- whether any hour or weather should become a world's default;
+- whether a phone row should make room for the rain sheet (Venice sideways needs +1 draw);
+- a listen to `env.ambientBeds`.

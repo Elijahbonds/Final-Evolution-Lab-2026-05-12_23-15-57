@@ -49,6 +49,7 @@ import { SANCTUARY_REBIRTH_ON, rebirth, rebirthView, syncLastSince, withCareDay 
 import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
 import { mountGardenArt, type GardenArt } from '@/lib/sanctuary/art/gardenArt';   // lane/env-sanctuary: the look pass (art.sanctuary*)
 import { SANCTUARY_ART_SOUND } from '@/lib/sanctuary/art/knobs';
+import { envWeatherFrame, mountEnvWeather } from '@/lib/envWeather/mount';   // lane/env-weather: the Env · weather knobs (0 = as before)
 // lane/env-restore (world.lifeOn, 0 = today): the life level (lib/worldLife) — the Sanctuary is core, so alive unless world.coreByStory
 import { kitBed, lifeWanted, mountLife, SANCTUARY_GLOWS, SANCTUARY_GROUPS, targetLife, unmountLife } from '@/lib/worldLife/worlds';
 import type { WorldLife } from '@/lib/worldLife/mount';
@@ -374,6 +375,7 @@ export const SanctuaryMode: ModeDefinition = {
     // a soft breeze instead of the stadium murmur the harness gives a daylight mode (art.sanctuarySound; 0 = the bed as before)
     if (feel('art.sanctuarySound', SANCTUARY_ART_SOUND) >= 0.5) SoundKit.startAmbient('wind');
     if (art && devOrAgentHooks()) (globalThis as { __FEL_ART_SANCTUARY__?: unknown }).__FEL_ART_SANCTUARY__ = { set: (v: boolean) => art.set(v), stats: () => art.stats() };
+    mountEnvWeather(scene, { world: 'sanctuary', lights: ctx.lights, phone: ctx.lights.tier === 'mobile' });   // lane/env-weather (look and sound only)
     await breathe();
 
     // the player: the Creator's look, as the Coast spawns it
@@ -493,6 +495,7 @@ export const SanctuaryMode: ModeDefinition = {
     const h = S.host;
     h.frame(dt);
     S.art?.frame(dt);
+    envWeatherFrame(ctx.scene, dt);   // lane/env-weather
     const me = h.player;
     // the pond's edge: a body that ends a frame in the water goes back to where it stood
     if (walkable(me.pos.x, me.pos.z)) { S.lastPos.x = me.pos.x; S.lastPos.z = me.pos.z; }
