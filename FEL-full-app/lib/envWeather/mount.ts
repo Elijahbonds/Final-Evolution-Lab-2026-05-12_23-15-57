@@ -43,7 +43,7 @@ export interface EnvWeatherSpec {
 
 export interface EnvWeatherState {
   world: WeatherWorld; on: boolean; pick: WeatherPick; time: TimeOfDay; sky: Sky; wet: number; weight: number; storm: number;
-  look: Look; rain: boolean; rainAlpha: number; wetMats: number; puddles: number; skyMats: number; beds: Record<string, number> | null;
+  look: Look; rain: boolean; rainAlpha: number; wetMats: number; puddles: number; skyMats: number; skyPlugins: number; beds: Record<string, number> | null;
 }
 
 export interface EnvWeather {
@@ -123,22 +123,26 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
   // uniforms (no define changes), written as slots like every other field.
   interface SkyMat { colors: Array<[NumSlot, NumSlot, NumSlot]>; levels: NumSlot[]; plugin: { cover: NumSlot; glow: NumSlot; cloud: Array<[NumSlot, NumSlot, NumSlot]> } | null }
   const skyMats = new Map<Material, SkyMat>();
+  // the dome's plugin is mounted after load (SkyDome.ts mountSkyDome), so a dome already held is looked at again until it has one
+  const pluginOf = (mat: Material): SkyMat['plugin'] => {
+    const pl = (mat as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin('FELSky') as
+      { cover?: number; glow?: number; cloudLit?: Color3; cloudShade?: Color3 } | null | undefined;
+    if (!pl || typeof pl.cover !== 'number' || typeof pl.glow !== 'number') return null;
+    const cs = (c: Color3 | undefined) => (c ? [new NumSlot(() => c.r, (v) => { c.r = v; }), new NumSlot(() => c.g, (v) => { c.g = v; }), new NumSlot(() => c.b, (v) => { c.b = v; })] as [NumSlot, NumSlot, NumSlot] : null);
+    return {
+      cover: new NumSlot(() => pl.cover as number, (v) => { pl.cover = v; }),
+      glow: new NumSlot(() => pl.glow as number, (v) => { pl.glow = v; }),
+      cloud: [cs(pl.cloudLit), cs(pl.cloudShade)].filter((x): x is [NumSlot, NumSlot, NumSlot] => !!x),
+    };
+  };
   const scanSky = () => {
     for (const m of scene.meshes) {
-      if (!SKY_RE.test(m.name) || !m.material || skyMats.has(m.material)) continue;
+      if (!SKY_RE.test(m.name) || !m.material) continue;
+      const held = skyMats.get(m.material);
+      if (held) { if (!held.plugin) held.plugin = pluginOf(m.material); continue; }
       const mat = m.material as Material & Record<string, unknown>;
       if (mat.isFrozen) mat.unfreeze();
-      const sm: SkyMat = { colors: [], levels: [], plugin: null };
-      const pl = (mat as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin('FELSky') as
-        { cover?: number; glow?: number; cloudLit?: Color3; cloudShade?: Color3 } | null | undefined;
-      if (pl && typeof pl.cover === 'number' && typeof pl.glow === 'number') {
-        const cs = (c: Color3 | undefined) => (c ? [new NumSlot(() => c.r, (v) => { c.r = v; }), new NumSlot(() => c.g, (v) => { c.g = v; }), new NumSlot(() => c.b, (v) => { c.b = v; })] as [NumSlot, NumSlot, NumSlot] : null);
-        sm.plugin = {
-          cover: new NumSlot(() => pl.cover as number, (v) => { pl.cover = v; }),
-          glow: new NumSlot(() => pl.glow as number, (v) => { pl.glow = v; }),
-          cloud: [cs(pl.cloudLit), cs(pl.cloudShade)].filter((x): x is [NumSlot, NumSlot, NumSlot] => !!x),
-        };
-      }
+      const sm: SkyMat = { colors: [], levels: [], plugin: pluginOf(mat) };
       for (const key of ['emissiveColor', 'diffuseColor', 'albedoColor']) {
         if (!(mat[key] instanceof Color3)) continue;
         // a colour is a uniform, bound every frame (no define changes): written in place, nothing marked dirty
@@ -154,7 +158,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
   };
 
   // wet ground: the world's ground (env-bake's ground rule, or any big flat slab of scenery), PBR or Standard
-  interface WetMat { m: Material; pbr: PBRMaterial | null; std: StandardMaterial | null; rough: NumSlot | null; col: NumSlot[]; spec: NumSlot[]; specP: NumSlot | null; puddles: WetSurfaceHandle | null }
+  interface WetMat { m: Material; pbr: PBRMaterial | null; std: StandardMaterial | null; rough: NumSlot | null; col: NumSlot[]; spec: NumSlot[]; specP: NumSlot | null; canPuddle: boolean; puddles: WetSurfaceHandle | null }
   const wetMats = new Map<Material, WetMat>();
   const bakeSpec = bakeWorldFor(scene.metadata && (scene.metadata as { felModeId?: string }).felModeId);
   const isGround = (mesh: AbstractMesh): boolean => {
@@ -181,7 +185,10 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
         m: mat, pbr, std, col, spec: specS,
         rough: pbr ? new NumSlot(() => pbr.roughness ?? 1, (v) => { pbr.roughness = v; }) : null,
         specP: std ? new NumSlot(() => std.specularPower, (v) => { std.specularPower = v; }) : null,
-        puddles: pbr && !spec.phone ? wetSurface(pbr) : null,   // standing water: desktop and TV (a shader branch a phone skips)
+        // standing water: desktop and TV (a shader branch a phone skips); attached while the ground is wet and taken off when the
+        // weather is off, so off is today's shader exactly (left on at wet 0, Venice desktop's off -> off2 moved 1.3 % of the pixels
+        // against the control's 0.5 %)
+        canPuddle: !!pbr && !spec.phone, puddles: null,
       });
     }
   };
@@ -235,7 +242,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
       for (const x of sm.levels) x.restore();
       if (sm.plugin) { sm.plugin.cover.restore(); sm.plugin.glow.restore(); for (const c of sm.plugin.cloud) for (const x of c) x.restore(); }
     }
-    for (const w of wetMats.values()) { w.rough?.restore(); for (const x of [...w.col, ...w.spec]) x.restore(); w.specP?.restore(); w.puddles?.set(0); }
+    for (const w of wetMats.values()) { w.rough?.restore(); for (const x of [...w.col, ...w.spec]) x.restore(); w.specP?.restore(); w.puddles?.dispose(); w.puddles = null; }
     wetDrawn = -1;
     rain?.update(0, { x: 0, y: 0, z: 0 }, 0, 0);
     last = null;
@@ -273,6 +280,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
         for (const c of m.col) c.apply((b) => b * k);
         for (const s of m.spec) s.apply((b) => Math.max(b, WET_LOOK.specular * wq + b * (1 - wq)));
         m.specP?.apply((b) => (b < WET_LOOK.specPower ? b + (WET_LOOK.specPower - b) * wq : b));
+        if (!m.puddles && m.canPuddle && m.pbr && wq > 0) m.puddles = wetSurface(m.pbr);
         m.puddles?.set(wq);
       } }
       const ra = rainAlpha(sky);
@@ -292,7 +300,8 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
       }
       last = {
         world: spec.world, on, pick: p, time: t, sky, wet, weight: w, storm: stormW, look, rain: !!rain, rainAlpha: rain ? ra : 0,
-        wetMats: wetMats.size, puddles: [...wetMats.values()].filter((m) => m.puddles).length, skyMats: skyMats.size, beds: sound ? sound.levels() : null,
+        wetMats: wetMats.size, puddles: [...wetMats.values()].filter((m) => m.puddles).length, skyMats: skyMats.size,
+        skyPlugins: [...skyMats.values()].filter((m) => m.plugin).length, beds: sound ? sound.levels() : null,
       };
     },
     setOn(v) {
@@ -311,7 +320,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
     freeze(f) { frozen = f; rain?.freeze(f); },
     state: () => last ?? {
       world: spec.world, on, pick: forcedPick ?? pick, time: forcedTime ?? time, sky: CLEAR, wet: Math.max(0, wet), weight: 0, storm: 0, look: IDENTITY,
-      rain: !!rain, rainAlpha: 0, wetMats: wetMats.size, puddles: 0, skyMats: skyMats.size, beds: sound ? sound.levels() : null,
+      rain: !!rain, rainAlpha: 0, wetMats: wetMats.size, puddles: 0, skyMats: skyMats.size, skyPlugins: [...skyMats.values()].filter((m) => m.plugin).length, beds: sound ? sound.levels() : null,
     },
     dispose() {
       if (disposed) return;

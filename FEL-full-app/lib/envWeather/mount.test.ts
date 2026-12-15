@@ -100,9 +100,12 @@ describe('mountEnvWeather', () => {
     knobs.set('env.weatherVenice', 1);
     const r = rig();
     const plugin = { cover: 0.22, glow: 0.35, cloudLit: new Color3(1, 0.8, 0.6), cloudShade: new Color3(0.6, 0.5, 0.7) };
-    (r.skyMat as unknown as { pluginManager: unknown }).pluginManager = { getPlugin: (n: string) => (n === 'FELSky' ? plugin : null) };
     const h = mountEnvWeather(r.scene, { world: 'venice', lights: r.lights, phone: false })!;
     h.update(1 / 60);
+    // the plugin arrives after load (mountSkyDome): the next look round picks it up
+    (r.skyMat as unknown as { pluginManager: unknown }).pluginManager = { getPlugin: (n: string) => (n === 'FELSky' ? plugin : null) };
+    h.update(4.1);
+    expect(h.state().skyPlugins).toBe(1);
     expect(plugin.cover).toBeGreaterThan(0.6); expect(plugin.glow).toBeLessThan(0.05);
     expect(Math.abs(plugin.cloudLit.r - plugin.cloudLit.b)).toBeLessThan(0.4 * 0.5);
     h.update(1 / 60);

@@ -110,8 +110,8 @@ try {
           fs.rmSync(off2, { force: true });
           await o.page.evaluate(THAW);
           results.push(rec);
-          const vs = rec.variants as Record<string, { diff: unknown; state: { wetMats: number; skyMats: number; rainAlpha: number; puddles: number } }>;
-          console.log(`  ${s.id}: control ${JSON.stringify(rec.control)} off→off2 ${JSON.stringify(rec.offVsOff2)} | ${Object.entries(vs).map(([k, x]) => `${k} ${JSON.stringify(x.diff)}`).join(' | ')} | wet ${vs.rain?.state.wetMats} puddles ${vs.rain?.state.puddles} sky ${vs.rain?.state.skyMats}`);
+          const vs = rec.variants as Record<string, { diff: unknown; state: { wetMats: number; skyMats: number; skyPlugins: number; rainAlpha: number; puddles: number } }>;
+          console.log(`  ${s.id}: control ${JSON.stringify(rec.control)} off→off2 ${JSON.stringify(rec.offVsOff2)} | ${Object.entries(vs).map(([k, x]) => `${k} ${JSON.stringify(x.diff)}`).join(' | ')} | wet ${vs.rain?.state.wetMats} puddles ${vs.rain?.state.puddles} sky ${vs.rain?.state.skyMats} skyPlugins ${vs.rain?.state.skyPlugins}`);
           fs.writeFileSync(jsonPath, JSON.stringify(results, null, 1));
         }
         console.log(`[${w} ${pn}] ${((Date.now() - T0) / 1000).toFixed(0)}s`);
