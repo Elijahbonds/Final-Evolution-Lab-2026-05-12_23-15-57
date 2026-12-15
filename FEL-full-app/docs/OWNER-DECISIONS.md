@@ -1936,6 +1936,33 @@ Defaults taken by lane/env-scale (reversible, flagged):
 - New look numbers (counts, colours, distances, the horizon's shapes): flagged, the owner's eye is the judge.
 - No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.
 
+## owner 2026-12-15 (chat): core places stay alive
+
+Verbatim, relayed by the coordinator: **"No to the drained question"**.
+
+- Venice and the Sanctuary do **not** start drained: `world.coreByStory` stays **0** (env-restore's shipped default, confirmed).
+  This answers the first item env-restore left waiting ("which reading of the core places stands").
+- The city's core places are never drained: Venice, the Sanctuary, and Crossroads Court's basics (the square, the fountain, the
+  gate ring, the Map Stone). Lane city-c2 treats them as always alive; its one drained door is the Lantern Gym on Floodlight Hill
+  (the spec's card: boarded windows until Chapter 2), which still opens every game on its card (owner pick 3).
+- Still open, unchanged: whether to ship `world.lifeOn` on.
+
+## owner 2026-12-08 (card): the city — phase C2, the doors (carried out on `lane/city-c2`, 2026-12-15)
+
+Applied as the card chose, each behind a "City · doors" knob (docs/FEEL-PANEL.md, "city-c2"):
+
+- **Order: hoops first** (pick 6): the Commons Courts, Blossom Park, the Lantern Gym and the Physics Arena's door; then the real
+  services (the Garden Gate to the Sanctuary). The arts, the cards and the Nexus stay dark arches until their phases.
+- **Every place not built yet is a dark arch** whose card names it and opens the menu: the city is never a step in front of a game.
+- **A drained door still opens its game** (pick 3): the Lantern Gym waits on Chapter 2 through env-restore's `world.lifeOn` (not
+  forked); with it off (shipped) the gym is alive. Core places never drain (owner 2026-12-15).
+- **Your party only walks your city** (pick 5): the party's host on a court with an online seat starts the party's game from it;
+  nothing matches strangers.
+- **The City chip on Play** (pick 4): measured first — every place inside the `city` phone row both ways with `phoneSharpen` on
+  (worst 62 / 42 against 76 / 56) — so `city.playChip` ships **1**. `assumption:` the repo's phone profile counts as "measured on a
+  phone"; 0 takes the chip away and nothing else.
+- No new database table, no food buff, no ad or promo, no price or legal text; `/play/venice` keeps working as its own page.
+
 ## owner 2026-12-14 (card v32): p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48" (lane/phone-ktx2)
 
 Carried out on `lane/phone-ktx2`; numbers and the pictures' names in `docs/FEEL-PANEL.md` "phone-ktx2".

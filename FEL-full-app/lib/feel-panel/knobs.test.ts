@@ -717,6 +717,18 @@ describe('the feel knob catalogue', () => {
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
   });
+  it('lane/city-c2: the doors, the dark arches, the ways back and the party seat are switches in their own group; 0 = the C1 shell', () => {
+    const ids = ['city.doorsHoops', 'city.doorsStory', 'city.darkArches', 'city.returnExits', 'city.partySeat', 'city.playChip'];
+    for (const id of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · doors']);
+      expect(k.label, id).not.toMatch(/'/);
+    }
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.doorsHoops', 'CITY_DOORS_HOOPS'], ['city.doorsStory', 'CITY_DOORS_STORY'], ['city.darkArches', 'CITY_DARK_ARCHES'], ['city.returnExits', 'CITY_RETURN_EXITS'], ['city.partySeat', 'CITY_PARTY_SEAT'], ['city.playChip', 'CITY_PLAY_CHIP']] as const) {
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${FEEL_KNOB_BY_ID.get(id)!.def};`));
+    }
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);

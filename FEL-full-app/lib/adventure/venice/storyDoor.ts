@@ -79,8 +79,10 @@ export function storyEntryHref(): string { return `${STORY_ROUTE}?from=venice`; 
 
 /** The story's way out: back to the gate when it was opened from Venice, else the Play tab. */
 export function storyExitFor(search: string | null | undefined): { href: string; label: string; venice: boolean } {
-  let from: string | null = null;
-  try { from = new URLSearchParams(search ?? '').get('from'); } catch { from = null; }
+  let from: string | null = null, spot: string | null = null;
+  try { const q = new URLSearchParams(search ?? ''); from = q.get('from'); spot = q.get('spot'); } catch { from = null; }
+  // lane/city-c2 (city.returnExits): opened from one of the city's story gates, the way out is the city, beside that gate
+  if (from === 'city') return { href: `/play/city?spot=${spot && /^[a-z0-9.]{1,40}$/.test(spot) ? spot : 'xr.gate.stonerise'}`, label: 'Back to the city', venice: false };
   return from === 'venice'
     ? { href: `${VENICE_ROUTE}?spot=${STORY_SPOT_ID}`, label: 'Back to Venice', venice: true }
     : { href: '/play', label: 'Back to Play', venice: false };
