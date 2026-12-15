@@ -12,6 +12,7 @@
  */
 
 import { feel } from '@/lib/feel-panel/feel';
+import type { DoorsOn } from './cityDoors';
 
 /** city.shellOn (owner card 2026-12-08: `/play/city` unlisted until measured; shipped on for the unlisted route only). */
 export const CITY_SHELL_ON = 1;
@@ -27,6 +28,32 @@ export const cityPhoneParkQuiet = (): boolean => feel('city.phoneParkQuiet', CIT
 
 export const cityShellOn = (): boolean => feel('city.shellOn', CITY_SHELL_ON) >= 0.5;
 export const cityStreamOn = (): boolean => feel('city.streamOn', CITY_STREAM_ON) >= 0.5;
+
+// ── lane/city-c2 (phase C2 of docs/WORLD-LOCATIONS-SPEC.md §6; owner card 2026-12-08: the doors hoops first, drained doors open,
+// party only, the City chip once measured). Group "City · doors". Every switch's 0 = the C1 shell exactly. ─────────────────────
+
+/** city.doorsHoops: 1 = the hoops doors (the Commons Courts, Blossom Park Court, the Lantern Gym, the Physics Arena's door). */
+export const CITY_DOORS_HOOPS = 1;
+/** city.doorsStory: 1 = the Garden Gate (the Sanctuary) and the gate ring's two dark arches say what they are. */
+export const CITY_DOORS_STORY = 1;
+/** city.darkArches: 1 = a dark arch, with its name, at every place of the city not built yet (none opens anything). */
+export const CITY_DARK_ARCHES = 1;
+/** city.returnExits: 1 = the story's gates, the boat and the Sanctuary come back to the city (0 = C1: back to Venice or Play). */
+export const CITY_RETURN_EXITS = 1;
+/** city.partySeat: 1 = "Play with your party" on the city's courts (the party's host; your party only, no strangers). */
+export const CITY_PARTY_SEAT = 1;
+/** city.playChip: 1 = the City chip on Play (owner card 2026-12-08: only once /play/city is measured inside its phone row). */
+export const CITY_PLAY_CHIP = 0;
+
+export const cityDoorsHoopsOn = (): boolean => feel('city.doorsHoops', CITY_DOORS_HOOPS) >= 0.5;
+export const cityDoorsStoryOn = (): boolean => feel('city.doorsStory', CITY_DOORS_STORY) >= 0.5;
+export const cityDarkArchesOn = (): boolean => feel('city.darkArches', CITY_DARK_ARCHES) >= 0.5;
+export const cityReturnExitsOn = (): boolean => feel('city.returnExits', CITY_RETURN_EXITS) >= 0.5;
+export const cityPartySeatOn = (): boolean => feel('city.partySeat', CITY_PARTY_SEAT) >= 0.5;
+export const cityPlayChipOn = (): boolean => feel('city.playChip', CITY_PLAY_CHIP) >= 0.5;
+/** C2's switches for the city's world and view (read once per load: what is drawn and what is solid always agree). */
+/** The switches (drained false: the life level is read where the city runs, cityLife.ts cityDoorsLive — this module stays lean). */
+export const cityDoorsOn = (): DoorsOn => ({ hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false });
 
 export interface CityUiState { district: string | null }
 

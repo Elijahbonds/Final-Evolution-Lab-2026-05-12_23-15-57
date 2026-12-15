@@ -3455,6 +3455,38 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_PHONE_PARK_QUIET',
     hint: 'Venice\'s phone row is at its draw limit; the far city and its landmarks measured two draws over it from the park. With 1 a phone in the park draws exactly Venice (the city is 70 to 99 percent haze from there anyway) and the skyline appears as you step onto the street out of the park. 0 = drawn in the park too. Desktop and TV always draw it.',
   },
+  // lane/city-c2 (2026-12-15, WORLD-LOCATIONS-SPEC phase C2; owner card 2026-12-08: the doors hoops first, drained doors open,
+  // your party only, the City chip once measured). Group "City · doors". Every switch's 0 = the C1 shell exactly.
+  {
+    id: 'city.doorsHoops', label: 'Lanternside: the hoops doors - the Commons Courts, Blossom Park, the Lantern Gym, the Physics Arena door', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DOORS_HOOPS',
+    hint: 'Two park courts and the cherry-tree court in the Commons, the old brick gym and the glass Physics Arena hall on Floodlight Hill, each with a gold ring: walk up and its games open on their own pages, and you come back beside the door. The gym stands drained until Chapter 2 and still opens. Drawn into the far city mesh: no draw added. 0 = the C1 shell (no doors).',
+  },
+  {
+    id: 'city.doorsStory', label: 'Lanternside: the Garden Gate to the Sanctuary, and the gate ring dark arches say what they wait for', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DOORS_STORY',
+    hint: 'A hedged garden in Stormside whose gate opens the Sanctuary, and a card on each dark arch of the gate ring. 0 = neither.',
+  },
+  {
+    id: 'city.darkArches', label: 'Lanternside: a dark arch with its name at every place not built yet', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DARK_ARCHES',
+    hint: 'Every place of the world list that no phase has built yet stands in its district as a dark door in a stone frame. Walking up names it, says it is not built yet and offers the Play menu. It opens nothing. Drawn into the far city mesh: no draw added. 0 = none.',
+  },
+  {
+    id: 'city.returnExits', label: 'Lanternside: the story gates, the boat and the Sanctuary come back to the city (1) / to Venice or Play (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_RETURN_EXITS',
+    hint: 'Opened from the city, the story says Back to the city, the boat back lands at the pier inside the city, and the Sanctuary corner link says City. 0 = as C1: the story and the boat go back to Venice or Play.',
+  },
+  {
+    id: 'city.partySeat', label: 'Lanternside: Play with your party on the city courts (the party host only)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_PARTY_SEAT',
+    hint: 'On Venice Courts 1 and 2, the Commons Courts and the Lantern Gym, the party host with at least one friend connected starts the game for the party, and everyone comes back to the city beside that court. Your party only: no strangers. 0 = no party button in the city.',
+  },
+  {
+    id: 'city.playChip', label: 'Play: the Lanternside chip beside Venice, the Arena and the Sanctuary', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_PLAY_CHIP',
+    hint: 'The owner pick: the city stays unlisted until it is measured on a phone, then a chip on Play. 1 = the chip shows. Every game stays one tap on the shelf below it either way.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {

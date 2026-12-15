@@ -19,15 +19,18 @@ import { loginPath } from '@/lib/auth/safeNext';
 import { SPOTS } from '@/lib/adventure/venice/layout';
 import { V1_SPOT_IDS } from '@/lib/adventure/venice/hubWorld';
 import { PIER_SPOT_ID } from '@/lib/adventure/venice/coastDoor';
+import { COAST_ROUTE } from '@/lib/adventure/coast/door';   // lane/city-c2: the boat's page, by its own constant
 import { STORY_SPOT_ID } from '@/lib/adventure/venice/storyDoor';
 import { CITY_STOPS, MAP_STONE, STONERISE_ROUTE, STONERISE_SPOT_ID, stopById } from './cityLayout';
+import { CITY_DOOR_IDS, type CityDoor } from './cityDoors';   // lane/city-c2: the doors come back beside themselves
+import { CITY_RETURN_KEY as RETURN_KEY, CITY_ROUTE as ROUTE, FROM_CITY as FROM } from './cityLinks';   // lane/city-c2: one source
 
-export const CITY_ROUTE = '/play/city';
+export const CITY_ROUTE = ROUTE;
 export const FROM_PARAM = 'from';
-export const FROM_CITY = 'city';
+export const FROM_CITY = FROM;
 export const SPOT_PARAM = 'spot';
 export const AT_PARAM = 'at';
-export const CITY_RETURN_KEY = 'fel.city.return';
+export const CITY_RETURN_KEY = RETURN_KEY;
 export const CITY_POS_KEY = 'fel.city.pos';
 /** A return mark older than this is ignored (Venice's 3 h). [TUNE] */
 export const CITY_RETURN_TTL_MS = 3 * 60 * 60 * 1000;
@@ -41,8 +44,9 @@ export interface CityPos { x: number; z: number; yaw: number; t: number }
 const session = (): StoreLike | null => { try { return typeof window !== 'undefined' ? window.sessionStorage : null; } catch { return null; } };
 const local = (): StoreLike | null => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
 
-/** The spots a city arrival can name: Venice's four courts (and the camera hoop's id), the boat, the Lamplit Gate, and the city's. */
-export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id];
+/** The spots a city arrival can name: Venice's four courts (and the camera hoop's id), the boat, the Lamplit Gate, and the city's
+ *  (lane/city-c2: and its doors, whichever switch is on: a way back is never refused). */
+export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS];
 export const isCitySpot = (id: string | null | undefined): id is string => !!id && CITY_SPOT_IDS.includes(id);
 /** The spots that are Venice's own (Venice's code puts you there). */
 export const isVeniceSpot = (id: string): boolean => (V1_SPOT_IDS as readonly string[]).includes(id) || id === PIER_SPOT_ID || id === STORY_SPOT_ID;
@@ -157,3 +161,19 @@ export function nearestStop(x: number, z: number): string {
 
 /** Venice's own spots exist in the city with their Venice ids (layout.ts SPOTS), so the courts' cards read as on /play/venice. */
 export const veniceSpotById = (id: string) => SPOTS.find((s) => s.id === id);
+
+// ── lane/city-c2: the doors, the ways back, the party ────────────────────────────────────────────────────────────────────
+
+/** A door's page, told it came from the city (`?from=city&spot=<door>`); the page's own query is kept (`?location=blossom`). */
+export function cityDoorHref(door: Pick<CityDoor, 'id'>, href: string): string {
+  const [path, query = ''] = href.split('?');
+  const q = new URLSearchParams(query);
+  q.set(FROM_PARAM, FROM_CITY);
+  q.set(SPOT_PARAM, door.id);
+  return `${path}?${q.toString()}`;
+}
+
+/** city.returnExits: the story's two gates and the boat, from the city, carry the city's way back (the story's exit, the coast's
+ *  boat back and the end screens read it). */
+export const cityStoryHref = (spot: string): string => `${STONERISE_ROUTE}?${new URLSearchParams({ [FROM_PARAM]: FROM_CITY, [SPOT_PARAM]: spot }).toString()}`;
+export const cityCoastHref = (): string => `${COAST_ROUTE}?${new URLSearchParams({ [FROM_PARAM]: FROM_CITY, [SPOT_PARAM]: PIER_SPOT_ID }).toString()}`;

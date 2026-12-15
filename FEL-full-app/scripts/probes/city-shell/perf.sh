@@ -8,6 +8,12 @@
 #   cs       MODES=city  at=soundcheck         a warehouse street
 #   cm       MODES=city  at=market             the market streets and the clock tower
 #   cf       MODES=city  at=floodlight         the hill and its masts
+# lane/city-c2 (2026-12-15): back beside each C2 door (the arrival a game's end screen gives), and $XQ appended to every query
+# (e.g. XQ='&feel={"render.phoneSharpen":0}' for the control without the sharpen pass):
+#   dc       MODES=city  spot=com.courts       the Commons Courts (its lights, its bleacher, the far city behind)
+#   db       MODES=city  spot=com.blossom      Blossom Park's court under the cherries
+#   dg       MODES=city  spot=fh.lanterngym    the Lantern Gym and the arena hall beside it on the hill
+#   dk       MODES=city  spot=sts.gardengate   the Garden Gate in Stormside
 # Run under the shared gate (it serves <site> on $PORT itself and stops the server by its PID):
 #   PORT=3925 /home/user/wt/gate-run.sh 900 scripts/probes/city-shell/perf.sh <site> <outDir> <round> [places: venice,cv,cx]
 SITE=$1; OUT=$2; R=$3; PLACES=${4:-venice,cv,cx}
@@ -19,7 +25,7 @@ sleep 1
 export PAGE="http://127.0.0.1:${PORT}/${TAG:-cs}.html" SEED=7 RASTER=4 SECONDS=6 THROTTLE=4 OUT PROFILES=${PROFILES:-portrait,landscape}
 export CHROMIUM_EXE=${CHROMIUM_EXE:-/opt/pw-browsers/chromium-1243/chrome-linux64/chrome}
 mkdir -p "$OUT"
-run() { TAG=$R-$1 QUERY="?perf=off$3" MODES=$2 timeout 800 npx tsx scripts/probes/_perf-sweep.mts; }
+run() { TAG=$R-$1 QUERY="?perf=off$3${XQ:-}" MODES=$2 timeout 800 npx tsx scripts/probes/_perf-sweep.mts; }
 for p in ${PLACES//,/ }; do
   echo "== $p $(date +%T)"
   case $p in
@@ -29,5 +35,9 @@ for p in ${PLACES//,/ }; do
     cs) run cs city '&at=soundcheck' ;;
     cm) run cm city '&at=market' ;;
     cf) run cf city '&at=floodlight' ;;
+    dc) run dc city '&spot=com.courts' ;;
+    db) run db city '&spot=com.blossom' ;;
+    dg) run dg city '&spot=fh.lanterngym' ;;
+    dk) run dk city '&spot=sts.gardengate' ;;
   esac
 done

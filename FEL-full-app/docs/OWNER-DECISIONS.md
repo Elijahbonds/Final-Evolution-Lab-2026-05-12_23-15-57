@@ -1897,3 +1897,14 @@ Waiting on the owner:
 - which reading of the core places stands;
 - whether to ship `world.lifeOn` on;
 - the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.
+
+## owner 2026-12-15 (chat): core places stay alive
+
+Verbatim, relayed by the coordinator: **"No to the drained question"**.
+
+- Venice and the Sanctuary do **not** start drained: `world.coreByStory` stays **0** (env-restore's shipped default, confirmed).
+  This answers the first item env-restore left waiting ("which reading of the core places stands").
+- The city's core places are never drained: Venice, the Sanctuary, and Crossroads Court's basics (the square, the fountain, the
+  gate ring, the Map Stone). Lane city-c2 treats them as always alive; its one drained door is the Lantern Gym on Floodlight Hill
+  (the spec's card: boarded windows until Chapter 2), which still opens every game on its card (owner pick 3).
+- Still open, unchanged: whether to ship `world.lifeOn` on.
