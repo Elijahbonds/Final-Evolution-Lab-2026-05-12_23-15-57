@@ -921,3 +921,30 @@ numbers are in `docs/STUDIO-EASY-AUDIT.md`. What changed in the editor:
 - **App chrome:** `/studio` hides the app rail and tab bar (`chromeHiddenFor`) and owns its arrow keys (`data-own-input`).
 - **The AI builder** stays off by default, because it calls a paid model. It now says so in plain words and offers the two
   ways on.
+
+## 15. Publish without a deploy (2026-12-15, lane/finish-p8; phase 8 of docs/PLAN-FINISH-10PHASE.md)
+
+Behind **`NEXT_PUBLIC_NEXUS_LIVE_PUBLISH`** (off). One name for both ends: the server reads it at run time
+(`lib/flags.ts isNexusLivePublishEnabled`), the browser has it baked in at build (`lib/nexus-studio/liveFeedSwitch.ts`). Off,
+nothing changes: no route answers, the game asks for nothing, and §14.3's reviewed JSON file is the only publish.
+
+- **The store** (`publicationStore.ts`): `PublicationStore`, versioned per (mode, venueId), at most one live version. Two
+  adapters: in memory (tests, the rig) and raw SQL against the **proposed** `StudioPublication` table (`docs/PENDING-SQL.md` §5;
+  NOT applied, NOT in `prisma/pending/`). The raw adapter names no Prisma model and probes for the table (the share links'
+  pattern), so until the owner creates it every write answers 503 `publish_not_ready` and the feed says "not live".
+- **The handlers** (`livePublish.ts`, routes `app/api/studio/publish/**` and `app/api/nexus/published`): Publish, Unpublish,
+  Restore (the version before the live one; with nothing live, the newest), the Studio panel's list, and the players' feed. The
+  **server gate** is `readPublished` on the publication exactly as it will be stored (sanitiser, no cast, mode match, keep-out,
+  phone budget, readability); Restore re-runs it on the stored version; the feed runs it on every live row; the browser runs it
+  once more. Writes are the Studio's audience only, the role read from the database each call; everyone else, signed out
+  included, gets the switch-off 404.
+- **The game** (`liveFeed.ts`, one hook in `game-shell.tsx`): with the switch on, GameShell reads the feed beside its profile
+  request (2.5 s timeout) before the mode mounts and hands it to `published.ts setLivePublished`. Live publications lead every
+  place list, beside the reviewed files (a live one shadows a reviewed one of the same id); any failure falls back to the
+  reviewed files. The feed is cached ≤ 30 s per server instance and never in the browser, so a publish shows on the splash within
+  30 s.
+- **The panel** (`publish-panel.tsx`): Publish live, Unpublish, Restore previous, and an "Undo: restore version n" on the line
+  every Publish leaves (a bad publish is one tap from undone).
+- **Owner steps:** `docs/OWNER-RUNBOOK.md` §15. Proof: `scripts/probes/finish-p8/rig.mts` (the real Studio page and game page,
+  the real handlers, the in-memory store), `lib/nexus-studio/publicationStore.integration.test.ts` (the proposed SQL on a local
+  throwaway Postgres).

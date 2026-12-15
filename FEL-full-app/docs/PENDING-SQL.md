@@ -66,3 +66,96 @@ hardened files guard for both cases), and a database with rows in the tables.
 - The raw-SQL tables are not in `schema.prisma`, so that diff prints `DROP TABLE` for them afterwards. That is expected
   (`DB-GUARD.md` "Never apply the DROP").
 - Tests: `scripts/pending-sql-tests.ts` (17 checks, offline, in the ci-suite).
+
+---
+
+## 5. Proposed: `StudioPublication` (finish-p8, 2026-12-15). NOT applied, NOT in `prisma/pending/`
+
+**Status: a proposal for the owner.** Live Studio publishing (phase 8 of `docs/PLAN-FINISH-10PHASE.md`, "publish without a
+deploy") needs one new table. A new table is the owner's call (CLAUDE.md), so the SQL lives **here only**. It is deliberately
+**not** a file in `prisma/pending/`: `cli.ts apply` with no `--only` and the db-guard job apply every file in that folder, so a
+file there could reach production before the owner said yes. When the owner approves, the file is created from the block below
+(§5.3).
+
+### 5.1 Why a new table, and not an existing one (checked 2026-12-15 on `50cf8074`)
+
+No table in `prisma/schema.prisma` or `prisma/pending/` holds a versioned, owner-written, every-player-read document without
+side effects on another feature:
+
+| Candidate | Why it does not fit |
+|---|---|
+| `MetricRollup` (`day` unique, `payload` JSON) | The admin metrics page reads `findMany({ orderBy: { day: 'desc' }, take: 30 })` (`app/api/admin/metrics/route.ts`): a `studio:…` key sorts above every `2026-…` day and would push real days off the dashboard. The nightly rollup upserts by day. |
+| `StudioProjectSave` (`doc` JSON) | Each row belongs to one account and is erased and exported with it (`lib/data-rights/registry.ts`): an erased owner would unpublish every venue. Its own SQL is not applied in production either (it waits on `PROD_DIRECT_URL`), so it removes no step. |
+| `CellProject` / `ProjectFile` | CELL's builds, listed in CELL's own UI, cascaded with the account. |
+| `ShareLink`, `StudioShareLink` | Capability links (a token per row, revoke nulls the payload). `StudioShareLink` is pending too. |
+| `AnalyticsEvent` (`props` JSON) | An append-only event log under the retention job; dashboards count names. |
+| `MarketplaceListing`, `CreativeCard`, `RewardRule`, `CellSettings`, `AdventureSave` | Money, player cards, economy rules, per-user settings, a per-user save. |
+
+So the code is built against the proposed table behind an interface (`lib/nexus-studio/publicationStore.ts`
+`PublicationStore`): an in-memory adapter (tests and the rig) and a raw-SQL adapter (`rawPublicationStore`) that names no
+Prisma model, probes for the table (`lib/coach/pendingSchema.ts`, the share links' pattern) and answers 503
+`publish_not_ready` until it exists. It stays a **raw-SQL table** like `StudioShareLink` and `PartyReport`: no
+`schema.prisma` model and no client regeneration, so the `public/_prisma/client` trap does not arise.
+
+### 5.2 The SQL (reviewed; additive only)
+
+Proven on a local throwaway Postgres 16 with the adapter's own statements (`lib/nexus-studio/publicationStore.integration.test.ts`
+and `scripts/probes/finish-p8/`). Not run anywhere else.
+
+```sql
+-- STUDIO-PUBLICATION (lane/finish-p8, 2026-12-15; owner Q1 A 2026-10-20: "committed JSON first, then live publish").
+-- ADDITIVE ONLY: one new table, three indexes, two check constraints and two foreign keys. No existing table or column changes.
+-- WHAT IS STORED: one row per published VERSION of a Studio venue for one mode's place list. payload is the publication exactly
+-- as the server gate passed it (lib/nexus-studio/livePublish.ts gatePublish): sanitised, no cast and no look code.
+-- WHO READS IT: every player of the mode (the live rows, through GET /api/nexus/published); founder and admin in /studio.
+-- WHO WRITES IT: founder and admin only, the role read from the database on every write.
+-- ACCOUNT ERASE: publishedBy and changedBy are set to NULL (the venue stays: it is the game's content, not the account's).
+-- ROLLBACK (every live venue leaves the splash within 30 s; the reviewed JSON files still show): DROP TABLE "StudioPublication";
+
+-- CreateTable
+CREATE TABLE "StudioPublication" (
+    "id" TEXT NOT NULL,
+    "kind" TEXT NOT NULL DEFAULT 'venue',
+    "mode" TEXT NOT NULL,
+    "venueId" TEXT NOT NULL,
+    "version" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'live',
+    "payload" JSONB NOT NULL,
+    "publishedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "liveAt" TIMESTAMP(3),
+    "endedAt" TIMESTAMP(3),
+    "changedBy" TEXT,
+
+    CONSTRAINT "StudioPublication_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "StudioPublication_status_check" CHECK ("status" IN ('live', 'retired')),
+    CONSTRAINT "StudioPublication_kind_check" CHECK ("kind" IN ('venue'))
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "StudioPublication_mode_venueId_version_key" ON "StudioPublication"("mode", "venueId", "version");
+
+-- CreateIndex: at most one live version of a venue, whatever a writer does
+CREATE UNIQUE INDEX "StudioPublication_one_live_key" ON "StudioPublication"("mode", "venueId") WHERE "status" = 'live';
+
+-- CreateIndex
+CREATE INDEX "StudioPublication_status_liveAt_idx" ON "StudioPublication"("status", "liveAt");
+
+-- AddForeignKey
+ALTER TABLE "StudioPublication" ADD CONSTRAINT "StudioPublication_publishedBy_fkey" FOREIGN KEY ("publishedBy") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "StudioPublication" ADD CONSTRAINT "StudioPublication_changedBy_fkey" FOREIGN KEY ("changedBy") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+```
+
+### 5.3 What the owner decides
+
+1. **Approve the table** (yes / change it / no). Recommended: yes, as written. With no, live publish stays off and
+   publishing stays the reviewed JSON file in a PR.
+2. On yes, in one PR on a lane branch (an agent can do this part once told "approved"):
+   - save the block above as `prisma/pending/2026-12-15-studio-publication.sql`;
+   - add its line to `lib/data-rights/registry.ts` (the registry test then requires it):
+     `StudioPublication: { subjects: [{ col: 'publishedBy', export: OTHERS, erase: 'nullify', why: "The owner's or an admin's act of publishing a venue for every player; the venue stays, the account is no longer named." }, { col: 'changedBy', export: OTHERS, erase: 'nullify', why: 'Who last unpublished or restored a venue; the venue stays, the account is no longer named.' }] },`
+3. Apply it to production (yours: `docs/OWNER-RUNBOOK.md`, "Owner steps for live Studio").
+4. Retention: versions are never deleted (the history is the Restore list and the audit). Recommended: keep them all (a version
+   is a few kB; the owner publishes by hand). Say if you want a cap.
