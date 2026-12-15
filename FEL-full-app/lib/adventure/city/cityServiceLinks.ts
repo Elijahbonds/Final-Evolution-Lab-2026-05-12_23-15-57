@@ -156,7 +156,7 @@ export const SERVICE_CARDS: readonly ServiceCard[] = [
     line: 'Long tables, shelves and a lecture room.',
     opens: [
       { label: 'Learn', href: '/learn' }, { label: 'The Playbook', href: '/education/playbook' }, { label: 'Pathways', href: '/guidance' },
-      { label: 'Teach on FEL', href: '/teach' }, { label: 'Motion lessons', href: '/teach/motion' },
+      { label: 'Teach on FEL', href: '/teach' },
     ],
     colors: { frame: '#6A4A32', awning: '#8A2E2E', lit: '#FFE6B8' },
   },

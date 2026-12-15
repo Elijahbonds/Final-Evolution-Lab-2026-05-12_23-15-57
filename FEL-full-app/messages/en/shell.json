@@ -20,5 +20,9 @@
     "liveBadge": "Live",
     "artwork": "{name} venue artwork",
     "browse": "Browse by venue"
+  },
+  "cityBack": {
+    "label": "Back to the city",
+    "aria": "Back to the city, beside {name}"
   }
 }

@@ -80,8 +80,16 @@ describe('the cards, in step with the spec (§3, §6 phase 3)', () => {
     }
   });
 
-  it('every route the spec card lists without an id is offered, but a receipt and the coach directory (reached from their pages)', () => {
-    const skipped = new Set(['/press/receipt', '/coaches']);
+  // the routes lib/nav/reachability.test.ts holds dark ('HOLD': /teach/motion, the owner's sign-off preview, and the like)
+  const HELD = [...readFileSync('lib/nav/reachability.test.ts', 'utf8').matchAll(/^\s*'([^']+)': 'HOLD/gm)].map((m) => m[1]);
+
+  it('no door opens a page held dark (nothing in the app may link to it)', () => {
+    expect(HELD).toContain('/teach/motion');   // the control: the list is read
+    for (const c of SERVICE_CARDS) for (const o of c.opens) expect(HELD.some((h) => o.href === h || o.href.startsWith(h + '/')), `${c.id} ${o.href}`).toBe(false);
+  });
+
+  it('every route the spec card lists without an id is offered, but a receipt, the coach directory (reached from their pages) and a held page', () => {
+    const skipped = new Set(['/press/receipt', '/coaches', ...HELD]);
     for (const c of SERVICE_CARDS) {
       const card = JSON_PLACES.find((p) => p.id === c.id)!;
       for (const r of card.opens.filter((h) => !h.includes('[') && !skipped.has(h))) expect(c.opens.map((o) => o.href), `${c.id} ${r}`).toContain(r);
@@ -255,7 +263,9 @@ describe('"Back to the city" (§5.4 step 5): only on a page a service door opene
     expect(layout.match(/<CityBackChip \/>/g)?.length).toBe(1);
     const chip = readFileSync('components/shell/city-back-chip.tsx', 'utf8');
     const imports = [...chip.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    expect(imports).toEqual(['next/link', 'next/navigation', 'react', 'lucide-react', '@/lib/adventure/city/cityServiceLinks']);
+    // '@/lib/i18n': the shell's message seam (tests/i18n-ratchet.test.ts: components/shell keeps its words in messages/en/shell.json);
+    // the tab bar already brings it into every page, so the chip adds nothing to the bundle with it
+    expect(imports).toEqual(['next/link', '@/lib/i18n', 'next/navigation', 'react', 'lucide-react', '@/lib/adventure/city/cityServiceLinks']);
     expect(chip).toMatch(/import\('@\/lib\/feel-panel\/feel'\)\.then\(\(m\) => \{ if \(live && m\.feel\('city\.services', CITY_SERVICES_DEF\) >= 0\.5\) setBack\(b\); \}\)/);
     expect(chip).toContain('serviceBackFor(pathname, window.location.search, Date.now(), store)');
   });

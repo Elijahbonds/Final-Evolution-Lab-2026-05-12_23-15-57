@@ -4938,6 +4938,9 @@ mk.bazaar`, mark left); `city.services` 0 (the Bazaar's dark arch); the map's se
 - `assumption:` the Coach Office's door shows to everyone and says "For coaches"; each coach page checks who is a coach.
 - `assumption:` `/coaches` (404 while the coach marketplace is off) and `/press/receipt` (a checkout's return page) are reached from
   their own pages, not from a door; pages with an id in the route are reached from their lists.
+- The Playbook Library does not offer `/teach/motion`, though the spec card lists it: it is held dark for the owner's sign-off
+  (`lib/nav/reachability.test.ts` HOLD; `components/motion-lesson/motion-player.test.tsx` fails if anything links to it).
+  `lib/adventure/city/cityServices.test.ts` now reads that HOLD list and fails if any door offers a held page.
 - `assumption:` a door opens its page directly (not through the sign-in page): the page's own gate decides, as from any menu.
 - No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.
 

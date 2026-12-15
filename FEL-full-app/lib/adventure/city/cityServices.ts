@@ -86,7 +86,7 @@ export function serviceDoorBoxes(doors: readonly ServiceDoor[]): Building[] {
       for (const s of [-1, 1]) out.push(box(`${id}.post${s}`, x + s * 1.9 - 0.12, x + s * 1.9 + 0.12, z - 0.9, z - 0.66, 0, 3.4, frame));
       out.push(box(`${id}.board`, x - 1.8, x + 1.8, z - 0.82, z - 0.74, 0.9, 3.0, lit, frame));      // the board (cork, covers, a map)
       out.push(box(`${id}.roof`, x - 2.3, x + 2.3, z - 1.5, z - 0.2, 3.4, 3.6, awning));            // a little roof over it
-      out.push(box(`${id}.header`, x - 2.1, x + 2.1, z - 0.86, z - 0.7, 3.05, 3.35, awning, frame));  // the name strip
+      out.push(box(`${id}.header`, x - 2.1, x + 2.1, z - 0.86, z - 0.7, 3.08, 3.36, awning, frame));  // the name strip (not 3.05: courtDims.hu.test.ts keeps rim-height literals out)
     }
   }
   return out;

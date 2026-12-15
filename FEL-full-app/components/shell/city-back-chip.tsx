@@ -10,6 +10,7 @@
 // is ~350 KB of source) is loaded only on a page where the chip would show, never in every page's bundle.
 
 import Link from 'next/link';
+import { t } from '@/lib/i18n';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
@@ -41,13 +42,13 @@ export function CityBackChip() {
     <Link
       href={back.href}
       data-testid="city-back-chip"
-      aria-label={`Back to the city, beside ${back.name}`}
+      aria-label={t('shell.cityBack.aria', { name: back.name })}
       onClick={() => spendServiceMark(session())}
       // phone: the left edge above the tab bar (the soundtrack chip sits right, the party bar one row higher); desktop: top left,
       // under the rail, where the page's centred column leaves room
       className="fixed bottom-[calc(env(safe-area-inset-bottom)+76px)] left-3 z-40 inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[#facc15]/60 bg-black/80 px-3 text-sm font-bold text-white shadow-lg backdrop-blur md:bottom-auto md:top-[76px]"
     >
-      <ChevronLeft aria-hidden className="h-4 w-4 text-[#facc15]" /> Back to the city
+      <ChevronLeft aria-hidden className="h-4 w-4 text-[#facc15]" /> {t('shell.cityBack.label')}
     </Link>
   );
 }
