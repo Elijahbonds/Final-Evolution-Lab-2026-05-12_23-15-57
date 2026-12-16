@@ -153,6 +153,7 @@ import { ModeMic } from '../audio/mic/ModeMic';   // THE MIC (2026-09-24): the c
 import { dunkStingers } from '../audio/mic/names';
 import { DUNK_RIVAL_VOICES } from '../audio/mic/cast';   // DUNK MOTION phase 11: the rival's pad decides like a player
 import { soundtrackFirstDunkIn } from '@/lib/soundtrack/client';
+import { phoneSkinFirstDunkIn } from '@/lib/babylon/core/phoneSkinMap';   // lane/phone-skin2048: /try's KTX2 skin waits for dunk 1 (FDB-4)
 import { createFlightGate } from './flightGate';   // PERF-834-LCP (b): no late-asset work between takeoff and the slam   // FDB-2: /try's soundtrack waits for dunk 1 (policy.holdsForFirstDunk)
 import { isStaticControlsHint } from '../ui/staticControls';   // DUNK-LIVE-TIMING-FIX LP-04: the runway's default line is static (the harness blanks it in play)
 import { HOOP, DUNK_RIM_RADIUS } from '../core/courtDims';   // HOOP-UNIFY step 1: the glass box and the ring read the shared dims (values unchanged)
@@ -1331,6 +1332,7 @@ export const DunkMode: ModeDefinition = (() => {
     try { performance.mark('fel:dunk1-in'); } catch { /* no User Timing: the console line still says it */ }
     // FDB-2 (PM, 2026-10-17): the menu soundtrack's first song (a 0.43–0.51 MB preview) waited on /try for this moment; it starts now
     soundtrackFirstDunkIn();
+    phoneSkinFirstDunkIn();   // lane/phone-skin2048 (FDB-4): on /try the phone's 2048 KTX2 skin map loads only now
     rivalArrival = bringRival(ctx);
     void rivalArrival.finally(() => whenQuietBeat(dunkQuiet, () => ctx.scene.isDisposed)).then(() => {   // RUNUP-STALL-1: and what follows him waits for a quiet beat
       if (ctx.scene.isDisposed) return;

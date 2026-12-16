@@ -4856,6 +4856,169 @@ Each was measured on the rig at 390 × 844 touch (`scripts/probes/finish-p9/play
 So on touch the x and z arrows step aside. The ground pad moves along both, and the phone bar's nudge buttons step along one.
 No tuned feel number, no mode, and no budget changed.
 
+
+## phone-skin2048, 2026-12-15 (the closing finding of "phone-ktx2": the phone face from the skin library's 2048 map; knob `art.phoneSkin2048`, group "Render · edges")
+
+**What it is.** On a phone the player's face and skin are drawn from the skin library's map, put on at runtime
+(`playerIdentity` `applySkinMap`): today the 1024² JPEG twin `/models/skins/<skin>-1024.jpg`. With `art.phoneSkin2048` at 1 a phone
+wears the 2048² map as a UASTC KTX2 instead, `/models/skins/<skin>-2048.ktx2`. On the GPU it is the same memory as the 1024 JPEG
+(ASTC 4×4 at 1 B/px against RGBA's 4: 5.32 MB with mips each). Desktop and TV are unchanged.
+
+**The files** (`scripts/probes/phone-ktx2/skin-ktx2.mts --ship`: the encoder phone-ktx2 measured, UASTC + zstd with RDO 1,
+deterministic):
+
+| Skin | `<skin>-2048.ktx2` | today's `<skin>-1024.jpg` |
+|---|---|---|
+| dark-male | 1,880,897 B (1837 KB) | 47,028 B |
+| dark-female | 1,878,243 B (1834 KB) | 40,736 B |
+| medium-male | 2,430,595 B (2374 KB) | 65,291 B |
+| medium-female | 2,117,593 B (2068 KB) | 49,189 B |
+| light-male | 2,383,886 B (2328 KB) | 61,951 B |
+| light-female | 2,731,082 B (2667 KB) | 71,287 B |
+| **added to `public/`** | **13,422,296 B (12.80 MB)** | |
+
+The detail normal keeps its 1024 JPEG: it is not the face's colour.
+
+**How it loads** (`lib/babylon/core/phoneSkinMap.ts`, pure half `phoneSkinUrl.ts`). The body wears the JPEG first, exactly as today.
+The KTX2 starts once the scene is ready (`scene.executeWhenReady`), so it never holds the mode's READY back. Once it is on the GPU
+compressed, every material in the scene wearing that JPEG switches to it, and the JPEG is released and disposed (after it has loaded,
+so a paint layer reading it has read it). It stays on the JPEG, for good in that scene:
+- on a load or decode failure (the texture's onError: a 404, a decoder or worker error);
+- on an upload that came out uncompressed (its GL format is 4 B/px);
+- on a GPU with no format the decoder can give a UASTC map (ASTC, BC7, ETC2, ETC1, S3TC, PVRTC: with none it would upload 22 MB of RGBA);
+- on a flipped map (`invertY`: a compressed map cannot be flipped; every MakeHuman body is glTF, so this does not happen today).
+A paint layer (creator paint) reads the skin map's pixels, which a compressed map cannot give back. The KTX2 names its JPEG twin
+(`metadata.felReadableTwin`), and `renderPaint` reads that instead: the same pixels it read before. Only the player's body wears the
+skin library (the rivals carry their own maps in their files), so a mode loads one KTX2.
+**On /try the KTX2 waits for the first dunk** (FDB-4, below): DunkMode's contest set, the moment the soundtrack also waits for,
+calls `phoneSkinFirstDunkIn`, and only then does a held load start. The guest dunks in the 1024 JPEG, exactly as before, and the
+face sharpens after. Every other page, `/play/dunk` included, loads it once the scene is ready.
+
+**1. The close-up** (`scripts/probes/phone-ktx2/closeup.mjs`, unchanged: the 1v1 through the hoops-gap rig, the phone profile, one
+held pose, the camera parked 0.9 m from the head; PSNR of each crop against desktop's map in the same frame; "control" = the file the
+player loaded drawn twice, so a number near it is noise). Two runs, each upright and sideways:
+- **A.** The page at knob 0, each map swapped into the same frozen frame.
+- **B.** The page at knob 1: the frame as the game loads it, against today's JPEG swapped back in.
+
+In run B the skin material's albedo read `/models/skins/light-male-2048.ktx2`, 2048², GL 0x93B0 (ASTC 4×4): the runtime swap
+happened.
+
+| Crop | Control | Today (1024 JPEG) | Knob 1 (2048 KTX2) | 2048 JPEG (21 MB on the GPU) |
+|---|---|---|---|---|
+| A · upright face | 50.7 | 47.8 | **50.9** | 52.2 |
+| A · upright shoulders | 51.2 | 48.9 | **51.2** | 52.5 |
+| A · sideways face | 57.3 | 52.0 | **54.9** | 57.7 |
+| A · sideways shoulders | 58.4 | 50.3 | **53.2** | 59.4 |
+| B · upright face | 54.0 | 48.2 | **52.0** | — |
+| B · upright shoulders | 55.4 | 49.3 | **52.0** | — |
+| B · sideways face | 52.7 | 52.5 | **55.2** | — |
+| B · sideways shoulders | 50.9 | 51.5 | **53.2** | — |
+
+The KTX2 is closer to desktop in all eight crops, by 1.6 to 3.8 dB.
+- In six of the eight, today's gap to desktop is 2.3 to 8.1 dB beyond the control, and the KTX2 narrows it by 1.6 to 3.8 dB.
+  Upright, it reads at the control's own level, which is desktop within the rig's noise.
+- In run B sideways the control itself was noisy (50.9 and 52.7), so those two are not beyond the noise; they point the same way.
+
+Visibly, at native pixels (`zoom-*.jpg`): the stubble above the ear and the pores on the temple are there with knob 1 and on desktop,
+and smoothed away on today's 1024 map. The detail energy metric (luminance steps ≥ 8) does not move (0.39 → 0.40 upright, 1.61 → 1.62
+sideways): the gain is finer than its threshold.
+
+**2. The phone rows** (`_perf-sweep.mts` through `scripts/probes/phase1-close/run.sh`, the rows' own method: the zone page, 390×844
+DPR 3 upright and 844×390 sideways, SwiftShader, RASTER 4, SEED 7, 6 game s, `?perf=off`; texture MB in the GPU unit; one run each):
+
+| Row (budget draws / meshes / GPU MB) | Knob | Upright: draws / meshes / GPU MB | Sideways: draws / meshes / GPU MB |
+|---|---|---|---|
+| `onevone` (126 / 69 / 156) | 0 | 86 / 45 / 133.2 | 98 / 53 / 133.2 |
+| | 1 | 86 / 45 / 133.2 | 97 / 52 / 133.1 |
+| `threevthree` (208 / 98 / 174) | 0 (control, upright) | 187 / 73 / 169.4 | — |
+| | 1 | 186 / 72 / 169.4 | 187 / 73 / 169.4 |
+| `threepoint` (264 / 103 / 173) | 1 | 146 / 67 / 161.0 | 236 / 97 / 161.0 |
+| `dunk` (155 / 81 / 220; particles 12) | 1 | 81 / 57 / 202.3 | 130 / 76 / 202.3 (particles 4) |
+| `venice_hub` (67 / 65 / 88) | 1 | 62 / 41 / 85.7 | 67 / 50 / 85.7 |
+
+Every row is inside its budget at knob 1, both ways. Bodies are under each row's limit too (1v1 4, 3v3 8, 3-Point 8, Dunk 7, hub 1).
+The hub's 67 sideways draws are its recorded measurement (67), not the knob's: a texture swap adds no draw.
+
+The knob-0 numbers of the other four rows are in `mobileBudget.json`'s `measured` block (3v3 166, 3-Point 160, Dunk 201, hub 84 MB, read
+on earlier builds) and phone-ktx2's hub run (86).
+
+Not swept: the table's other 36 rows, and `sanctuary` (merged in after the sweep; its player is the same hero body). They wear the same one skin library map on the same rule, and the swap costs 0 MB on the GPU
+and no draw or mesh (above, and the static guard below).
+
+The draws and meshes do not move with the map (the same material, another texture). The texture count in the GPU unit does not
+either: 1v1 133.2 MB at both knobs, upright and sideways. The RGBA count (the old unit) reads 133 → 149, because it prices the
+2048² map at 4 B/px.
+
+The static guard `scripts/hoops-phone-budget-tests.ts` now prices the player's skin map by the shipped rule (a KTX2 at the phone's
+upload rate). It checks every hoops row with both maps and both kit body files: the 1024 JPEG costs 5.32 MB and the 2048 KTX2 5.32 MB,
+with the same draws and meshes, and every row holds.
+
+**3. First load on a phone** (`scripts/probes/phone-skin2048/firstload.mjs`: the zone page opened cold on the phone profile, every
+response counted, page and workers, body + headers; to READY, then 12 s of play; the JS is the rig's one bundle, not Next's chunks,
+so the difference between the runs is the knob's own cost):
+
+| Mode (phone, upright) | Knob | READY | To READY + 1.5 s | + play | What the knob added |
+|---|---|---|---|---|---|
+| 1v1 | 0 | 16.2 s | 34,201,793 B | 34,346,206 B (12 s) | |
+| | 1 | 15.3 s | 36,585,857 B | 36,796,727 B (12 s) | +2.38 MB to READY, **+2.45 MB in all** (the KTX2 2,384,065 B + the decoder 66,457 B) |
+| Dunk | 0 | 13.8 s | 27,255,004 B | 30,197,725 B (12 s) | |
+| | 1 | 13.0 s | 27,255,004 B | 32,581,790 B (12 s) | 0 to READY, +2.38 MB in play (the KTX2 arrived after READY; it had not swapped in by 12 s) |
+| | 1 (45 s hold) | 15.6 s | 29,705,525 B | 32,648,612 B (45 s) | the KTX2 arrived at 6.4 s, before READY, and swapped in (2048², ASTC 4×4) |
+
+So a mode costs about **2.45 MB more to download** with the knob at 1. That is one skin's KTX2 (1.8–2.7 MB by skin) plus 66 KB of
+decoder, which a mode already loading KTX2 art shares. It lands before READY or just after, depending on timing; READY did not move
+later in any run. That is under the brief's flag line of about 3 MB per mode, for every skin (the largest, light-female, 2.67 MB).
+The rig's light-male is the second largest.
+
+**4. /try's first dunk** (FDB-4: the guest's bar of record is under 8,000,000 B before dunk 1; recorded 7,784,430 B on
+2026-10-17, under by 215,570 B). These are production builds of this branch (`next build`, `next start -p 3969`), measured with
+`scripts/probes/_dunk1-requests.mts DIRECT=1`'s method and accounting. Two changes were needed to run it here, in a scratch copy;
+the repo's probe is unchanged:
+- it uses SwiftShader, because the probe's `--use-angle=metal` gives no WebGL on Linux;
+- it answers today's age step ("Play without saving"; the year question came on 2026-10-19, after FDB-4) and waits out the start
+  card before the inputs. Only the timing changed, not the accounting.
+
+| Build | Before dunk 1 (cold direct /try, to `fel:dunk1-in`) | The KTX2 |
+|---|---|---|
+| knob 0 (baseline, a temporary uncommitted build) | 15,997,673 B, both runs | not loaded |
+| knob 1, the KTX2 loading once the scene is ready | 18,381,840 B (one run) | 2,384,065 B before dunk 1: +2.38 MB |
+| knob 1, **as shipped** (/try waits for dunk 1) | 15,997,675 B, both runs | after dunk 1, with the decoder (25 KB) |
+
+Without the wait, the KTX2 lands before dunk 1. Its 2.38 MB is 11 times the bar's recorded margin, so /try now waits for dunk 1.
+With the wait, knob 1 costs /try's bar nothing (2 B, a chunk name).
+
+A finding for the owner, not this lane's change: on this rig **today's /try reads about 16.0 MB before dunk 1 at knob 0**, twice
+the bar. Before the mark it loads:
+- the contest, loaded "behind the intro" (`[DUNK-PRELOAD]`): seven rival bodies, about 3.7 MB;
+- `models/meshy/sedan.glb` (2.4 MB);
+- `face-cc0/face-rig.bin` (1.4 MB);
+- `hoopbus.glb` (0.8 MB).
+
+The rig is slower than the owner's Mac (SwiftShader at 4× CPU), so more of what loads behind the intro lands before the dunk. Its
+absolute number is not comparable with FDB-4's. The knob's difference is.
+
+Evidence (`/tmp/claude-0/s/588657014458/scratchpad/phone-skin2048/evidence/`):
+- `closeup-{phone,sideways}-{face,shoulders}-knob0-vs-knob1.jpg`: run A (today | knob 1 | 2048 JPEG | desktop).
+- `closeup-…-knob1-as-loaded.jpg`: run B (today's JPEG | knob 1 as loaded | desktop).
+- `zoom-phone-face-ear-and-hairline.jpg`, `zoom-phone-face-knob1-as-loaded.jpg`, `zoom-sideways-face.jpg`: native pixels at 3×.
+- `closeup-k0.json`, `closeup-k1.json`, `firstload-*.json`, `rows-*.jsonl`.
+- `dunk1-*.log`: the /try runs above (knob 0, knob 1 before the wait, knob 1 as shipped).
+
+**Decision: the knob ships at 1** (`PHONE_SKIN_2048 = 1`, the knob's default 0 → 1). The brief's three conditions:
+- the face is sharper beyond the control: 6 of 8 crops, all 8 point the same way, and the stubble and pores show at native pixels;
+- every swept phone row holds, both ways, at the same GPU MB;
+- the first-load growth is about 2.45 MB per mode, under the 3 MB flag.
+
+Flags:
+- **/try's first dunk** (FDB-4): measured (4. above). The KTX2 would have landed before dunk 1 (+2.38 MB), so /try waits for dunk 1:
+  0 B added to the bar. `prefetchDunk` prefetches the JPEG, which is what /try wears to dunk 1.
+- Shared file: `lib/babylon/modes/DunkMode.ts` (+2 lines, the import and `phoneSkinFirstDunkIn()` beside `soundtrackFirstDunkIn()`).
+- **Today's /try is about 16.0 MB before dunk 1 on this rig at knob 0** (4. above), against the 8,000,000 B bar. Not this lane's
+  change; for the owner.
+- assumption: the SwiftShader rig stands in for a phone (it takes ASTC). A real phone's GPU picks its format by the same tree,
+  and with no compressed format at all it stays on the JPEG.
+- One sweep run per side; the close-up was run twice (A and B).
+
 ## city-c3, 2026-12-15 (WORLD-LOCATIONS-SPEC phase C3 "the real services"; owner pick 4 "Real services" 2026-12-07 and card 2026-12-08 pick 6; group "City · services")
 
 **What you can do now** (still on `/play/city`; every menu still opens every page directly: the city is never a step in front):
@@ -4896,7 +5059,6 @@ buff, no ad, no promo.
 **Knob** (new, group "City · services"):
 
 | Knob | Ships | 0 = |
-|---|---|---|
 | `city.services` | **1** (measured, below) | C2's city: the nineteen places are dark arches again, and no page shows "Back to the city" |
 
 **Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3973: 390 × 844
@@ -4904,7 +5066,6 @@ upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 
 `render.phoneSharpen` at its shipped value. Before = the same page with `city.services` 0 (C2's city).
 
 | Where | Before: upright · sideways draws / meshes | C3 shipped: upright · sideways | Texture MB | Bodies · particles |
-|---|---|---|---|---|
 | Venice today (`venice_hub`, the control) | — | 54 / 31 · 62 / 42 (worst 62 / 41 · 67 / 50) | 86.7 | 1 · 0 |
 | Crossroads Court, the square | 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 87.8 | 1 · 0 |
 | Beside the Callboard (Crossroads) | 39 / 16 · 39 / 16 (worst 40 / 16 · 40 / 17) | 40 / 17 · 40 / 20 (worst 40 / 22 · 41 / 25) | 87.8 | 1 · 0 |

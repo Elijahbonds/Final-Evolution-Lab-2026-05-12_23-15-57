@@ -28,6 +28,7 @@ import { SIDE_BY_SIDE_ON } from '@/lib/hoops/sideBySide';   // lane/hoops-online
 import { HUMAN_SHOT_CLOCK_SEC } from '@/lib/hoops/humanAttacker';   // lane/hoops-online
 import { LAST_FORM_ON } from '@/lib/hoops/lastForm';   // lane/hoops-online
 import { NET_QUICK_MATCH } from '@/lib/net/quickMatch';   // lane/hoops-online
+import { PHONE_SKIN_2048 } from '@/lib/babylon/core/phoneSkinMap';   // lane/phone-skin2048
 import { NET_PREDICT_LOCAL, NET_PREDICT_MAX_M } from '@/lib/net/localLead';   // lane/hoops-online
 import { AI_HAND_RANGE_M, AI_HAND_DWELL_SEC, AI_HAND_GAP_SEC } from '@/lib/babylon/core/AiBallHand';
 import { HAND_CLEAR_M } from '@/lib/babylon/anim/Dribble';
@@ -811,6 +812,12 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/hoops/courtPhysical.ts', 'utf8')).toMatch(/export const MOVING_NET = 1;/);
     const fix = readFileSync('lib/babylon/anim/hoopsAnimFix.ts', 'utf8');
     expect(fix).toMatch(/export const POP_GUARD = 0;/); expect(fix).toMatch(/export const GUARD_HZ = 24;/);
+  });
+
+  it('lane/phone-skin2048: phones wear the 2048 KTX2 skin map behind art.phoneSkin2048, registered with its constant (0 = the 1024 JPEG)', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.phoneSkin2048')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([PHONE_SKIN_2048, 0, 1, 1, 'Render · edges']);
+    expect(readFileSync('lib/babylon/core/phoneSkinMap.ts', 'utf8')).toMatch(new RegExp(`export const PHONE_SKIN_2048 = ${PHONE_SKIN_2048};`));
   });
 
   it('lane/finish-p9: Play here and the touch gizmo are registered with their constants and ship OFF (0 = today\'s Studio)', async () => {

@@ -2054,6 +2054,32 @@ the flag.** (Relayed to `lane/finish-p8` by the coordinator.)
   by design, as it does for every raw-SQL table (`docs/DB-GUARD.md` §8). Modelling it in `schema.prisma` later would end in a
   Linux client regen, so that is a separate owner call.
 
+
+## 2026-12-15: the phone face from the skin library's 2048 map, as KTX2 (lane/phone-skin2048; the recommendation phone-ktx2 left)
+
+Carried out on `lane/phone-skin2048`; numbers, pictures and the load rules in `docs/FEEL-PANEL.md` "phone-skin2048".
+
+- **The files:** the skin library's six 2048 maps baked as UASTC KTX2, `public/models/skins/<skin>-2048.ktx2`, 1.8 to 2.7 MB each,
+  **12.80 MB added to `public/`**. On a phone's GPU each costs what today's 1024 JPEG does (5.32 MB).
+- **The knob:** `art.phoneSkin2048` (new, group "Render · edges").
+  - 1: phones wear the 2048 KTX2 skin map once it is on the GPU, and the 1024 JPEG until then.
+  - The JPEG stays on a load or decode failure, an uncompressed upload, or a GPU with no compressed format.
+  - 0: the 1024 JPEG, as before.
+
+- **Shipped at 1** (recommended, reversible: set the knob to 0). Sharper on the phone face: PSNR against desktop went from 47.8 to 50.9 dB
+  on the upright face, which is the control's own level, and was closer in all eight crops. Every swept phone row is inside at the
+  same GPU MB. About 2.45 MB more to download per mode (under the 3 MB flag).
+
+- **/try waits for dunk 1** (FDB-4, the guest's bar of under 8,000,000 B before dunk 1). Measured on production builds: with no
+  wait the KTX2 lands before dunk 1 (+2.38 MB). So on /try it loads only once the first dunk is in, and the guest dunks in the 1024
+  JPEG as before. Before dunk 1: 15,997,675 B at knob 1, against 15,997,673 B at knob 0.
+
+Waiting on the owner:
+- **Today's /try reads about 16.0 MB before dunk 1 on the cloud rig, at knob 0**, twice the bar. Before the mark it loads the contest,
+  loaded behind the intro (seven rival bodies, about 3.7 MB), `sedan.glb` (2.4 MB) and the face rig (1.4 MB). The rig (SwiftShader,
+  4× CPU) is slower than the Mac FDB-4 was measured on, so this needs a run on the owner's rig before anyone acts on it
+  (`docs/FEEL-PANEL.md` "phone-skin2048" 4.).
+- A look on a real phone: the rig is SwiftShader (it takes ASTC); a real phone's GPU picks its own format by the same rules.
 ## owner 2026-12-07 pick 4 "Real services" and card 2026-12-08 pick 6: the city — phase C3, the real services (carried out on `lane/city-c3`, 2026-12-15)
 
 Applied behind one new knob, `city.services` (group "City · services"; docs/FEEL-PANEL.md, "city-c3"):

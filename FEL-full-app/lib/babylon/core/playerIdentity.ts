@@ -10,6 +10,7 @@ import { reportDiag } from './diag';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
+import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
 import type { Material, Mesh } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
 import type { AccessoryId } from './accessories';
@@ -574,7 +575,13 @@ function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMater
     mat.albedoTexture = fantasySkinTexture(skinMapUrl(entry.albedo, tier), scene, tier, invertY);
     mat.albedoColor = fantasySkinColour(tone);
   } else {
-    mat.albedoTexture = tex(entry.albedo);
+    // lane/phone-skin2048 (art.phoneSkin2048): a phone wears the 2048² KTX2 map once it is on the GPU, the 1024² JPEG until then and
+    // whenever it cannot (phoneSkinMap.ts says when); off, or off the phone, the tier's JPEG as before
+    mat.albedoTexture = tier === 'mobile' && phoneSkin2048On()
+      ? phoneSkinAlbedo(scene, entry.albedo, () => tex(entry.albedo),
+        (url, onLoad, onError) => new Texture(url, scene, false, invertY, Texture.TRILINEAR_SAMPLINGMODE, onLoad, (m) => onError(m)),
+        (j) => { if (cache!.get(j.url ?? '') === j) cache!.delete(j.url ?? ''); })
+      : tex(entry.albedo);
     const [mr, mg, mb] = entry.meanRGB.map((v) => Math.max(8, v) / 255);
     const clamp = (v: number) => Math.min(1.25, Math.max(0.35, v));   // past 1.25 the map washes out; the light family already sits near the swatch
     mat.albedoColor = new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));

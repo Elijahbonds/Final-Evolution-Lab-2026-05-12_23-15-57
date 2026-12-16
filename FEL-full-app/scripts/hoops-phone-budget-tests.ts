@@ -37,6 +37,9 @@ import { phoneCapFor, PHONE_FAR_PROP_MAX, PHONE_FAR_PROP_MODES, PHONE_MODEL_TEXT
 // player's phone kit body by the shipped rule (heroBody bodyUrlForTier: the KTX2 file when art.phoneKtx2 is on, else the halved one)
 import { ktx2PhoneBytes } from '../lib/babylon/core/textureBytes';
 import { bodyUrlForTier, KIT_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL } from '../lib/babylon/core/heroBody';
+// lane/phone-skin2048: the player's skin map by the shipped rule (art.phoneSkin2048: the skin library's 2048 KTX2, else its 1024 JPEG)
+import { phoneSkin2048On } from '../lib/babylon/core/phoneSkinMap';
+import { phoneSkinKtx2Url } from '../lib/babylon/core/phoneSkinUrl';
 import { PROP_MERGE_ON } from '../lib/babylon/visual/VenueProps';
 import { HALF_COURT_CROWD_CARDS, PHONE_RAIL_BODIES, SHARED_GROUND_ON } from '../lib/babylon/nexus/veniceBoardwalk';
 import { BODY_INDEX_JOIN, BODY_MERGE_ON, meshesAfterMerge } from '../lib/babylon/core/bodyMerge';
@@ -102,8 +105,12 @@ export function phoneTexMbOf(url: string, farProp: number, ktx2AsRgba = false): 
   return mb;
 }
 function ktx2SizeOf(b: Buffer): { w: number; h: number } { return { w: b.readUInt32LE(20), h: b.readUInt32LE(24) }; }
-/** Plain image files (the hero's skin maps). */
-function phoneTexMbOfImage(url: string): number { const { w, h } = imageSize(readFileSync(resolve(PUB, url.replace(/^\//, '')))); return (w * h * 4 * 1.33) / 1048576; }
+/** Plain image files (the hero's skin maps). lane/phone-skin2048: a KTX2 file at the rate a phone uploads it (never capped). */
+function phoneTexMbOfImage(url: string): number {
+  const bytes = readFileSync(resolve(PUB, url.replace(/^\//, '')));
+  const k = ktx2PhoneBytes(bytes); if (k !== null) return k / 1048576;
+  const { w, h } = imageSize(bytes); return (w * h * 4 * 1.33) / 1048576;
+}
 
 // ── the bodies ───────────────────────────────────────────────────────────────────────────────────────────────────────
 export interface Part { name: string; mat: string; skinned: boolean; /** carries morph targets (the skin: the face shapes) */ morph?: boolean; /** drawn with 32-bit indices: a garment the kit gives an atlas (garmentFixes.ensureGarmentUVs: a garment with no UVs is unwelded, Uint32) */ idx32?: boolean }
@@ -193,7 +200,11 @@ export function propFiles(set: string): string[] {
 // the guest player's phone kit body (census: fel-kit-male.mobile.glb). lane/phone-ktx2: by the shipped rule, so the guard follows
 // art.phoneKtx2 (the full-size KTX2 file when it is on; the halved file, as before, when it is off)
 export const KIT_BODY = bodyUrlForTier(KIT_BODY_URL.male, 'mobile');
-const HERO_SKIN_MAPS = ['/models/skins/light-male-1024.jpg', '/models/skins/detail-normal-1024.jpg'];
+/** The player's skin library maps on a phone (the guest's light-male): its colour map by the shipped rule (art.phoneSkin2048), and the
+ *  detail normal (always the 1024 JPEG). */
+export const HERO_SKIN_JPEG = '/models/skins/light-male-1024.jpg', HERO_SKIN_KTX2 = phoneSkinKtx2Url('/models/skins/light-male.jpg')!;
+export const HERO_SKIN = phoneSkin2048On() ? HERO_SKIN_KTX2 : HERO_SKIN_JPEG;
+const HERO_DETAIL_NORMAL = '/models/skins/detail-normal-1024.jpg';
 const COMMON_FILES = ['/models/meshy/hoop.glb', '/models/meshy/ball-basketball.glb'];
 interface ModeScene {
   /** The budget row (mobileBudget.json) and the cast (athleteRoster MODE_CAST). */
@@ -250,7 +261,7 @@ function rivalFiles(cast: string): string[] {
 }
 export interface Ledger { draws: number; meshes: number; textureMb: number; bodies: number; propMasters: number; files: number }
 /** The modeled part of a mode's phone frame under the rules (no base), and with it. */
-export function ledger(mode: string, r: Rules, withBase = true, kitBody: string = KIT_BODY): Ledger {   // lane/phone-ktx2: kitBody, to price either phone file
+export function ledger(mode: string, r: Rules, withBase = true, kitBody: string = KIT_BODY, heroSkin: string = HERO_SKIN): Ledger {   // lane/phone-ktx2: kitBody, to price either phone file; lane/phone-skin2048: heroSkin, either skin map
   const s = SCENES[mode];
   const half = s.court === 'half', venice = s.court !== 'other';
   // the rules that the half court alone takes; the dunk keeps its crowd cards, rail and maps whatever the knobs say
@@ -269,7 +280,7 @@ export function ledger(mode: string, r: Rules, withBase = true, kitBody: string 
   const bodies = Math.min(casts.length, s.rivalsInScene + rail);
   const far = half && PHONE_FAR_PROP_MODES.has(mode) ? rr.farProp : PHONE_MODEL_TEXTURE_MAX;
   const files = [...COMMON_FILES, ...(venice ? [...propFiles('venice-dunk'), ...dressingFiles(rr.crowdCards >= 0.5)] : [])];
-  let tex = phoneTexMbOf(kitBody, far) + HERO_SKIN_MAPS.reduce((a, u) => a + phoneTexMbOfImage(u), 0);
+  let tex = phoneTexMbOf(kitBody, far) + phoneTexMbOfImage(heroSkin) + phoneTexMbOfImage(HERO_DETAIL_NORMAL);
   for (let i = 0; i < bodies; i++) tex += byMb[i].mb;
   for (const u of files) tex += phoneTexMbOf(u, far);
   if (venice && rr.sharedGround < 0.5) tex += s.copiedGroundMb;
@@ -360,6 +371,23 @@ if (isMain) {
       const on = ledger(mode, SHIPPED, true, k), off = ledger(mode, SHIPPED, true, half);
       console.log(`    ${mode.padEnd(12)} with the KTX2 kit body: draws ${on.draws}/${b.drawCalls} · active meshes ${on.meshes}/${b.activeMeshes} · texture ${on.textureMb}/${b.textureMb} MB (halved file: ${off.textureMb} MB)`);
       ok(on.draws === off.draws && on.meshes === off.meshes, `${mode}: the two phone files of one body draw the same (${on.draws}/${on.meshes} vs ${off.draws}/${off.meshes})`);
+    }
+  }
+  // lane/phone-skin2048 (art.phoneSkin2048): the player's skin map as the skin library's 2048 KTX2 is priced at a phone's upload rate
+  // (UASTC → ASTC 4×4, 1 B/px), the same GPU memory as the 1024 JPEG at 4 B/px; draws and meshes do not move with the map. Every hoops
+  // row holds with either map, with either kit body file.
+  {
+    const jpg = phoneTexMbOfImage(HERO_SKIN_JPEG), ktx = phoneTexMbOfImage(HERO_SKIN_KTX2);
+    console.log(`  the player's skin map on a phone: 1024 JPEG ${jpg.toFixed(2)} MB · 2048 KTX2 ${ktx.toFixed(2)} MB · this guard models ${HERO_SKIN}`);
+    ok(HERO_SKIN === (phoneSkin2048On() ? HERO_SKIN_KTX2 : HERO_SKIN_JPEG), 'the modelled skin map is the shipped rule\'s (art.phoneSkin2048)');
+    ok(Math.abs(ktx - jpg) < 0.01, `the 2048 KTX2 skin map costs what the 1024 JPEG does on a phone (${ktx.toFixed(2)} vs ${jpg.toFixed(2)} MB)`);
+    for (const mode of Object.keys(SCENES)) {
+      const b = table.modes[SCENES[mode].row].budget;
+      for (const kit of [KIT_BODY_MOBILE_URL.male, KIT_BODY_PHONE_KTX2_URL.male!]) {
+        const on = ledger(mode, SHIPPED, true, kit, HERO_SKIN_KTX2), off = ledger(mode, SHIPPED, true, kit, HERO_SKIN_JPEG);
+        ok(on.draws === off.draws && on.meshes === off.meshes, `${mode}: the skin map does not change the draws or meshes`);
+        ok(on.draws <= b.drawCalls && on.meshes <= b.activeMeshes && on.textureMb <= b.textureMb, `${mode} (${kit.replace(/^.*\//, '')}) with the 2048 KTX2 skin map: ${on.draws}/${b.drawCalls} draws, ${on.meshes}/${b.activeMeshes} meshes, ${on.textureMb}/${b.textureMb} MB`);
+      }
     }
   }
   if (fail.length) { console.error(`hoops-phone-budget-tests: ${fail.length} FAILED of ${checks}`); for (const f of fail) console.error('  ✗ ' + f); process.exit(1); }
