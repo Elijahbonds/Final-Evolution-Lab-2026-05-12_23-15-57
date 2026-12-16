@@ -2220,3 +2220,25 @@ Defaults taken by lane/city-c6 (reversible, flagged):
 - `assumption:` grids named `[PLACEHOLDER]`; edge-district grids share their district's Chapter 3 gate.
 - `assumption:` the Boardwalk Loop's grid is left to a Venice lane; routes whose place is outside the city get no grid.
 - `assumption:` one edges ring at a time (the nearest within 12 m); the lit door is the sign from further off.
+
+## city-c4a's, city-c4b's, city-c5's and city-c6's finding: the city's phone frame facing Venice (carried out on `lane/city-cull`, 2026-12-16)
+
+Not an owner pick: a bug fix the lanes found (the `city` phone row read over, 76 / 56, on the frames facing Venice at Soundcheck Row,
+the Nexus campus, the seam street's east end and Highpine's Cable Car and Mountain Road, every lane's switches off). Applied behind two
+new knobs, both **shipped 1** (group "City · shell"; docs/FEEL-PANEL.md, "city-cull"):
+
+- `city.veniceCull`: from the city, a piece of Venice past the shell's own hide distance (360 m) from the camera is not drawn; the
+  haze leaves it ~2 % of its colour there.
+- `city.veniceBatch`: from the city, Venice's sets of one shape (its hoops, its gold rings, its court paint) are drawn as one mesh
+  each — the same picture, pixel for pixel in the measured frames.
+- Measured inside 76 / 56 at every city place Venice is drawn from, both ways up, with `city.arts`, `city.artsRooms` and `city.nexus`
+  on as well as off (worst: 70 / 52 at the Cable Car). `/play/venice` and Venice's park are unchanged; no tuned number and no budget
+  row moved. `scripts/city-budget-tests.ts` now fails if a recorded frame facing Venice reads over the row.
+
+For the owner (nothing flipped here):
+- `city.arts`, `city.artsRooms` and `city.nexus` (ship 0) measure +0–1 draws and +0–3 active meshes on those frames with the fix in,
+  and stay inside the row everywhere measured: the reason they were held at 0 is gone. Turning them on is the owner's (or their
+  lanes') call; this lane did not.
+- city-c5's sports and city-c6's edges (incl. Highpine's) measure inside the row at their seam-street and Highpine spots with the fix
+  in (71 / 48, 71 / 54, 71 / 52 at worst).
+- One measured pixel change: at Soundcheck's stop a 3 × 4-point speck at the horizon, ~360 m off in the haze, is no longer drawn.
