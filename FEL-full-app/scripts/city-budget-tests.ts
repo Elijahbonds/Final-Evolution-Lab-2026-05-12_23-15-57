@@ -36,6 +36,10 @@ import { cityServiceDoors } from '../lib/adventure/city/cityServices';
 import { cityArtsDoors } from '../lib/adventure/city/cityArts';
 import { HAZE_DENSITY } from '../lib/babylon/scene/Atmosphere';
 import { ZONE_HAZE, zoneHazeDensity } from '../lib/adventure/zoneHaze';
+// lane/city-c6 (phase 6, wheels and edges): the doors on the arches' boxes, the rest near-only
+import { CITY_EDGES, CITY_EDGES_HIGHPINE } from '../lib/adventure/city/cityUi';
+import { cityEdgesDoors } from '../lib/adventure/city/cityEdges';
+import { edgesNearAt, edgesNearGeometry } from '../lib/adventure/city/cityEdgesView';
 
 let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
@@ -47,6 +51,7 @@ export const SHIPPED_DOORS: DoorsOn = {
   cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
   arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
   ...((CITY_SPORTS as number) === 1 ? { sports: true } : {}),   // lane/city-c5: sports, as shipped (absent while off)
+  ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges, as shipped (absent while off)
 };
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
@@ -86,13 +91,11 @@ export function nearPiecesAt(x: number, z: number, tier: string): number {
 //     reads over it, so the rig sees what it guards. A new place nearer Venice changes the model's pick, and the record must be re-run.
 /** How far from the player the camera can stand (m): the runner rig's follow distance and the shoulder, rounded up. */
 export const CAM_REACH_M = 12;
-/** city-c6's Highpine spots (lane/city-c6, PR #826, not on this branch yet): the Cable Car (`hp.lift`, 72 / 62 sideways) and the
- *  Mountain Road grid (`grid.highpine`, 71 / 59), with its switches off — where their doors' ways back stand (cityEdges, measured from
- *  lane/city-c6 at 3207e02b). look.mjs arrives at Highpine's stop and walks there. Once c6 lands they are `spot=hp.lift` and
- *  `spot=grid.highpine`. */
+/** city-c6's Highpine spots (its finding, with its switches off: the Cable Car `hp.lift` 72 / 62 sideways, the Mountain Road grid
+ *  `grid.highpine` 71 / 59): their doors' ways back (cityEdges; a `spot=` arrival stands there whatever the switch). */
 export const HIGHPINE_EDGE_PLACES = [
-  { id: 'hp.lift', place: 'at=highpine&wx=48&wz=-385.5', x: 48, z: -385.5 },
-  { id: 'grid.highpine', place: 'at=highpine&wx=112&wz=-343', x: 112, z: -343 },
+  { id: 'hp.lift', place: 'spot=hp.lift', x: 48, z: -385.5 },
+  { id: 'grid.highpine', place: 'spot=grid.highpine', x: 112, z: -343 },
 ] as const;
 /** The places of the finding (city-c4a, city-c4b; city-c5: the seam street's east end, its ven.bikepath door's way back, 147, -21 —
  *  77 / 56 sideways with its sports off; a `spot=` arrival stands there whatever the sports switch): the record must hold them
@@ -136,6 +139,8 @@ export interface CullRecordRow { place: string; feel: Record<string, number>; pr
 
 /** The two painted textures, RGBA with mips (× 1.33). */
 export const CITY_TEX_MB = ((64 * 64 + 1024 * 512) * 4 * 1.33) / MB;
+/** lane/city-c6: the edges' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 546 / 604). */
+export const EDGES_NEAR_TRIS_MAX = { mobile: 574, desktop: 635 } as const;
 /** The facade quads' cap, phone and desktop: the busiest stop's figure + 5 % (computed 2026-12-08). */
 export const FACADE_QUADS_MAX = { mobile: 404, desktop: 551 } as const;
 
@@ -203,6 +208,29 @@ if (isMain) {
   const farAll = farGeometry({ ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true }).idx.length / 3;
   console.log(`  every C4 switch on (the house and the arts): ${farAll} triangles (+${farAll - farOff} over C1, cap 4500)`);
   ok(farAll - farOff <= 4500, `with the house and the arts all on, at most 4500 triangles over C1 (got ${farAll - farOff})`);
+  // lane/city-c6: wheels and edges. The far mesh is at its shared cap, so the five places stand on their dark arches' own boxes (the far
+  // mesh does not grow by one triangle; its control: with the arches off it holds the doors) and the rest — the places' extras and
+  // every start grid — is ONE near-only mesh of its own (cityEdgesView: the near pieces' only, hidden in Venice's park on a phone)
+  {
+    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+    const farC6 = farGeometry({ ...ALL4, edges: true, edgesHighpine: true }).idx.length / 3;
+    console.log(`  every switch on with the edges too: ${farC6} triangles (+${farC6 - farOff} over C1, cap 4500; the edges add ${farC6 - farAll})`);
+    ok(farC6 <= farAll, `the edges' doors add no triangle to the far mesh (${farAll} -> ${farC6})`);
+    ok(farC6 - farOff <= 4500, `with the edges on too, at most 4500 triangles over C1 (got ${farC6 - farOff})`);
+    ok(farGeometry({ ...ALL4, dark: false, edges: true, edgesHighpine: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the edges\' doors are in the far mesh (with the arches off it grows by them)');
+    const farEvery = farGeometry({ ...ALL4, sports: true, edges: true, edgesHighpine: true }).idx.length / 3;   // merging lane/city-c5: every switch at once
+    ok(farEvery <= farAll && farEvery - farOff <= 4500, `with the sports and the edges on together, still at most 4500 over C1 and no growth (got ${farEvery - farOff})`);
+    const ds = cityEdgesDoors({ ...ALL4, edges: true, edgesHighpine: true });   // every edge, Highpine's too (the worst case)
+    const worst = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
+    for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) worst[t] = Math.max(worst[t], edgesNearGeometry(edgesNearAt(ds, x, z, t)).idx.length / 3);
+    console.log(`  the edges' near mesh at its busiest: ${worst.mobile} triangles on a phone, ${worst.desktop} on desktop (${edgesNearGeometry(ds).idx.length / 3} for all of them)`);
+    ok(worst.mobile <= EDGES_NEAR_TRIS_MAX.mobile && worst.desktop <= EDGES_NEAR_TRIS_MAX.desktop, `the edges' near mesh stays within ${EDGES_NEAR_TRIS_MAX.mobile} / ${EDGES_NEAR_TRIS_MAX.desktop} triangles`);
+    ok(worst.mobile > 0, 'CONTROL: near an edge a phone does build its near mesh');
+    ok(edgesNearAt(ds, 608, 300, 'mobile').length === 0, 'CONTROL: far from every edge and grid a phone builds none of it (no draw)');
+    const ev = readFileSync(resolve(__dirname, '../lib/adventure/city/cityEdgesView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((ev.match(/\.mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(ev), 'the edges view makes ONE mesh, with no texture and no file');
+    ok(/if \(edges\) \{ if \(quiet\) edges\.setOn\(!inPark\(p\.x, p\.z\)\); edges\.stream\(p\.x, p\.z\); \}/.test(mode), 'the mode applies the quiet rule to the edges view every frame (Venice\'s frame exactly in its park)');
+  }
   // lane/city-c4a: a room is its own small scene (interior/roomView): ONE mesh, no texture, no file, inside the interior row's first cut
   const room = readFileSync(resolve(__dirname, '../lib/adventure/city/interior/roomView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
   ok((room.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(room), 'a room is one mesh with no texture and no file');
@@ -263,6 +291,10 @@ if (isMain) {
   ok(scOn <= 1, `with the cull at most one (got ${scOn}; the model's camera stands anywhere within ${CAM_REACH_M} m of you)`);
   // the seam street's east end (city-c5): ~100 m from the park, every court is inside the hide distance, cull or not — the one-mesh
   // sets and the record hold it, not the cull (the model says so: that is why the place is in the record)
+  for (const h of HIGHPINE_EDGE_PLACES) {
+    const d = cityEdgesDoors({ ...ALL_SWITCHES, edges: true, edgesHighpine: true }).find((q) => q.id === h.id);
+    ok(!!d && Math.hypot(d.back[0] - h.x, d.back[1] - h.z) < 0.5, `city-c6's ${h.id}: its way back is where the record stood (${d?.back.join(', ')})`);
+  }
   for (const h of HIGHPINE_EDGE_PLACES) ok(veniceCourtsDrawn(h.x, h.z, false, hideM, showM) === 4, `city-c6's ${h.id} (${h.x}, ${h.z}) is inside Venice's show distance and draws all four courts without the cull: the record holds it`);
   ok(veniceCourtsDrawn(147, -21, true, hideM, showM) === 4, 'the seam street\'s east end draws all four courts with the cull too: the record holds it');
   for (const id of ['spot=sr.studio', 'spot=nx.campus']) {
@@ -275,8 +307,9 @@ if (isMain) {
   const rec: CullRecordRow[] = readFileSync(recFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const need = cullRecordPlaces(hideM, showM);
   console.log(`  the record must hold (every switch on, both ways up): ${need.join(', ')}`);
-  // (city-c5's sports switch ships 0 and is its lane's to measure: a row with it on is printed, not held to the row here)
-  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1 && !r.feel['city.sports'];
+  // (city-c5's sports and city-c6's edges ship 0 and are their lanes' to measure: a row with one on is printed, not held to the row)
+  const other = (r: CullRecordRow) => !!(r.feel['city.sports'] || r.feel['city.edges'] || r.feel['city.edgesHighpine']);
+  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1 && !other(r);
   for (const pl of need) for (const prof of ['portrait', 'landscape']) {
     const rows = rec.filter((r) => r.place === pl && r.profile === prof && allOn(r));
     const last = rows[rows.length - 1];
@@ -286,8 +319,8 @@ if (isMain) {
     ok(!!row && last.drawsMax <= row.budget.drawCalls && last.meshesMax <= row.budget.activeMeshes,
       `${pl} ${prof}: the worst frame facing any way, ${last.drawsMax} draws / ${last.meshesMax} active meshes, is inside the city row (${row?.budget.drawCalls} / ${row?.budget.activeMeshes})`);
   }
-  for (const r of rec.filter((x) => x.feel['city.sports'])) console.log(`  (sports on, not held here) ${r.place} ${r.profile}: ${r.drawsMax} / ${r.meshesMax}`);
-  for (const r of rec.filter((x) => x.feel['city.veniceCull'] === 1 && x.feel['city.veniceBatch'] !== 0 && !x.feel['city.sports'])) {
+  for (const r of rec.filter(other)) console.log(`  (${JSON.stringify(r.feel)}, not held here) ${r.place} ${r.profile}: ${r.drawsMax} / ${r.meshesMax}`);
+  for (const r of rec.filter((x) => x.feel['city.veniceCull'] === 1 && x.feel['city.veniceBatch'] !== 0 && !other(x))) {
     ok(!!row && r.drawsMax <= row.budget.drawCalls && r.meshesMax <= row.budget.activeMeshes, `recorded ${r.place} ${r.profile} ${JSON.stringify(r.feel)}: ${r.drawsMax} / ${r.meshesMax} inside the row`);
   }
   const ctl = rec.filter((r) => r.place === 'at=soundcheck' && r.feel['city.veniceCull'] === 0);
