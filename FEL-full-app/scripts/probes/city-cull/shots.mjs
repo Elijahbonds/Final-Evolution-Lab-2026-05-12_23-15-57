@@ -3,7 +3,8 @@
 // pad's right stick) to each heading asked, then the clock is FROZEN (nothing moves) and four PNGs are taken: the cull on, the cull on
 // again (the control: must be the same picture), every piece the cull hid put back on its layer (the before), and every piece of Venice
 // hidden, the near ones too (the probe's own control: when Venice is in view at all, that picture must differ). The draws and active
-// meshes of each are recorded. Read-only: nothing here ships.
+// meshes of each are recorded. Read-only: nothing here ships. The "before" also takes the one-mesh sets (city.veniceBatch) off: their
+// twins go to a layer no camera draws and their members are back on their own. WALK=x,z walks the player there first (the seam street).
 //   PORT=3909 /home/user/wt/gate-run.sh 900 node scripts/probes/city-cull/shots.mjs <site> <tag> "<query>" <portrait|landscape> <outDir> <name> <yaw,yaw,...>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,14 +67,25 @@ await page.evaluate(`(() => {
   });
   // the pieces the cull hid: Venice's (under its root, or its watchers), on the hidden layer, not a palm or a thin batch
   const isV = (m) => { if (/^__crowd_venice/.test(m.name)) return true; for (let p = m.parent; p; p = p.parent) if (p === vRoot) return true; return false; };
-  window.__UNCULL = () => { const L = window.__UNCULLED = []; for (const m of scene.meshes) if (m.layerMask === 0x20000000 && isV(m) && !/palm|^__felThin_/i.test(m.name)) { m.layerMask = 0x0FFFFFFF; L.push(m); } return L.length; };
-  window.__RECULL = () => { for (const m of window.__UNCULLED ?? []) m.layerMask = 0x20000000; window.__UNCULLED = []; };
+  window.__UNCULL = () => { const L = window.__UNCULLED = []; for (const m of scene.meshes) if (m.layerMask === 0x20000000 && isV(m) && !/palm|^__felThin_/i.test(m.name)) { m.layerMask = 0x0FFFFFFF; L.push(m); }
+    const T = window.__TWINS = []; for (const m of scene.meshes) if (/^venice_cullbatch_/.test(m.name)) { T.push([m, m.layerMask]); m.layerMask = 0x10000000; } return L.length; };
+  window.__RECULL = () => { for (const m of window.__UNCULLED ?? []) m.layerMask = 0x20000000; window.__UNCULLED = []; for (const [m, k] of window.__TWINS ?? []) m.layerMask = k; window.__TWINS = []; };
 })()`);
 const frames = (n) => page.evaluate((k) => new Promise((res) => { const s = window.__rafs; const t = () => (window.__rafs - s >= k ? res() : requestAnimationFrame(t)); requestAnimationFrame(t); }), n);
 // the deferred scenery lands (3 game seconds)
 await page.waitForFunction(() => performance.now() > 0, null, { timeout: 5000 });
 const g0 = await page.evaluate(() => performance.now());
 while (await page.evaluate(() => performance.now()) < g0 + 4000) await page.waitForTimeout(500);
+if (process.env.WALK) {
+  const [wx, wz] = process.env.WALK.split(',').map(Number);
+  await page.evaluate(([x, z]) => window.__CITY__.walkToPoint(x, z), [wx, wz]);
+  for (let k = 0; k < 120; k++) {
+    const st = await page.evaluate(() => window.__CITY__.state());
+    if (Math.hypot(st.x - wx, st.z - wz) < 2) break;
+    await page.waitForTimeout(500);
+  }
+  console.log('walked to', JSON.stringify(await page.evaluate(() => window.__CITY__.state())));
+}
 const rows = [];
 for (const want of yaws.split(',').map(Number)) {
   await page.evaluate(() => { window.__frozen = false; const e = window.__FEL_DEV__.scene.getEngine(); window.__HW = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__HW * 4); });   // turn at a cut backing

@@ -17,7 +17,10 @@ rc=0
 for p in ${PLACES//,/ }; do
   for prof in ${PROFS//,/ }; do
     echo "== $p $prof $FEEL $(date +%T)"
-    node scripts/probes/city-cull/look.mjs "$SITE" ca "$p&feel=$FEEL" "$prof" "" "${SECS:-12}" || rc=1
+    node scripts/probes/city-cull/look.mjs "$SITE" ca "$p&feel=$FEEL" "$prof" "" "${SECS:-12}"; r=$?
+    # the page now and then stays paused at load (exit 3, nothing recorded): once more
+    if [ $r -eq 3 ]; then echo "   (did not start: again)"; node scripts/probes/city-cull/look.mjs "$SITE" ca "$p&feel=$FEEL" "$prof" "" "${SECS:-12}"; r=$?; fi
+    [ $r -ne 0 ] && rc=1
   done
 done
 exit $rc

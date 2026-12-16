@@ -42,7 +42,7 @@ import { ARTS_RING_SHOW_M, artsDoorById, artsRoomDoors, cityArtsDoors, type Arts
 import { mountRooms, withRoomWorld, type RoomWorldHook, type RoomsMount } from '@/lib/adventure/city/interior/cityRooms';
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-cull (city.veniceCull): from the city, Venice's pieces the haze has taken are drawn by no camera
-import { cityVeniceCullOn, mountVeniceCull } from '@/lib/adventure/city/cityVeniceCull';
+import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adventure/city/cityVeniceCull';
 
 export const CITY_MODE_ID = 'city';
 
@@ -174,7 +174,7 @@ export const CITY_EXTENSION: HubExtension = {
     if (quiet) view.setFar(!inPark(host.player.pos.x, host.player.pos.z));
     // lane/city-cull: outside the park, a piece of Venice whose nearest point is past VENICE_HIDE_M from the camera is not drawn (the
     // shell's own distance, per piece instead of the whole hub; cityVeniceCull). Off with the stream (the measuring control).
-    const cull = streamOn && cityVeniceCullOn() ? mountVeniceCull(ctx.scene, hub.root, VENICE_HIDE_M) : null;
+    const cull = streamOn && cityVeniceCullOn() ? mountVeniceCull(ctx.scene, hub.root, VENICE_HIDE_M, cityVeniceBatchOn()) : null;   // and its one-mesh sets (city.veniceBatch)
     const M: CityMount = { view, walkups: new CityWalkups(citySpots(doors)), saveSec: 0, lastSaved: null, districtSec: 1 };
     // lane/city-c4a (city.artsRooms): the rooms behind the arts doors, built at the bay when you go in (the city and Venice not drawn)
     const roomHook = (hub.world as HubWorld & { rooms?: RoomWorldHook }).rooms;
