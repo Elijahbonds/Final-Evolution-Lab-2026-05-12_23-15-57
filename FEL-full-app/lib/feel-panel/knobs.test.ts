@@ -955,4 +955,15 @@ describe('the feel knob catalogue', () => {
     }
     expect(FEEL_KNOBS.filter((k) => k.id.startsWith('city.edges')).length).toBe(3);   // unique ids
   });
+
+  it('lane/city-c7: drained to restored and Stormside are two switches in their own group, constants in cityRestoreLinks; restore 1 (measured), stormside 0', () => {
+    const src = readFileSync('lib/adventure/city/cityRestoreLinks.ts', 'utf8');
+    for (const [id, name] of [['city.restore', 'CITY_RESTORE'], ['city.stormside', 'CITY_STORMSIDE']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · restore']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
+  });
 });

@@ -14,6 +14,7 @@ import {
   type CityDistrict, type Massing, type Rect,
 } from './cityLayout';
 import { DOORS_OFF, doorLot, doorsKey, type DoorsOn } from './cityDoors';   // lane/city-c2: a door's lot (absent = C1's massing)
+import { STORMSIDE_CLEARED } from './cityRestoreLinks';   // lane/city-c7: the blocks Stormside's courts stand on
 
 /** Half a street's width (m): the road straddles every piece edge. */
 export const ROAD_HALF = 5;
@@ -151,7 +152,9 @@ export function pieceContent(k: number, r: number, doors: DoorsOn = DOORS_OFF): 
       break;
     }
     case 'lowrise':
-      out.buildings.push(...grid(id, lot, 2, 2, 7, d, R));
+      // lane/city-c7 (city.stormside): the First Court's, the School Yard's and the Block Court's blocks are not built (the same
+      // random draws, so every other block is exactly as before)
+      out.buildings.push(...grid(id, lot, 2, 2, 7, d, R).filter((b) => !(doors.stormside && STORMSIDE_CLEARED.has(b.id))));
       break;
     case 'market': {
       const rows = grid(id, lot, 3, 2, 5, d, R);

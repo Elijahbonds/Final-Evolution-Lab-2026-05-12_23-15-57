@@ -66,6 +66,10 @@ import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c6: wheels and edges (city.edges) and their rooms (city.edgesRooms), on the arts card
 import { edgesDoorById, edgesRoomOf } from '@/lib/adventure/city/cityEdges';
 import { cityEdgesRoomsOn } from '@/lib/adventure/city/cityUi';
+// lane/city-c7 (phase 7; city.stormside, city.restore): Stormside's six on the arts card (C4a's), the Corner Store's room, the line
+// that says your play relights a drained place
+import { stormDoorById, stormRoomOf } from '@/lib/adventure/city/cityStormside';
+import { PLAY_RELIGHTS_LINE, cityRestoreOn, markRelit } from '@/lib/adventure/city/cityRestoreLinks';
 // lane/city-c8: the life places' cards and the court doors' life lines (city.lifeNpcs)
 import { lifeDoorById, withLifeDrained } from '@/lib/adventure/city/cityLifePlaces';
 import { CourtLifeLines, LifeCardBody, useCityLife } from './lifeCard';
@@ -92,6 +96,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   useEffect(() => { setSportsRoomsOn(citySportsRoomsOn()); }, []);
   const [edgesRoomsOn, setEdgesRoomsOn] = useState(false);   // lane/city-c6: city.edgesRooms, read on the client
   useEffect(() => { setEdgesRoomsOn(cityEdgesRoomsOn()); }, []);
+  const [restoreOn, setRestoreOn] = useState(false);   // lane/city-c7: city.restore, read on the client
+  useEffect(() => { setRestoreOn(cityRestoreOn()); }, []);
   const fade = useRoomFade();
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
@@ -154,7 +160,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const svc = door ? undefined : serviceDoorById(spot?.id, c2.doors);   // lane/city-c3
   // lane/city-c4a: an arts door, or a room's ring (the desk: its place's card; the way out)
   const inRoom = roomSpotOf(spot?.id);
-  const art = door || svc ? undefined : artsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, arts: true });
+  const art = door || svc ? undefined : artsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, arts: true })
+    ?? stormDoorById(inRoom ? inRoom.place : spot?.id, c2.doors);   // lane/city-c7: a Stormside place rides the arts card
   const sport = door || svc || art ? undefined : sportsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, sports: true });   // lane/city-c5
   const edge = door || svc || art || sport ? undefined : edgesDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, edges: true, edgesHighpine: true });   // lane/city-c6
   const life = door || svc || art || sport || edge ? undefined : lifeDoorById(spot?.id, c2.doors);   // lane/city-c8
@@ -199,11 +206,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const openArts = (o: { href: string; game: boolean } | undefined = art ? artsButtons(art, flags)[0] : undefined) => {
     if (!art || !o) return;
     const href = cityDoorHref(art, o.href);
+    // lane/city-c7 (city.restore): a place with no game (the Corner Store, the Fence) is relit by opening its page from its door;
+    // a game relights its place when its end screen brings you back (cityReturn.consumeCityReturnHref)
+    if (!o.game && !artsButtons(art, flags).some((b) => b.game)) markRelit(art.id, Date.now());
     writeCityReturn(art.id, href, Date.now());
     markBack(art.id);
     router.push(o.game ? cityNavigationHref(href, signedIn) : href);
   };
-  const canEnter = !!art && !inRoom && roomsOn && !!artsRoomOf(art.id);
+  const canEnter = !!art && !inRoom && ((roomsOn && !!artsRoomOf(art.id)) || !!stormRoomOf(art.id));   // lane/city-c7: the Corner Store's room
   // lane/city-c5: a sports button, as an arts button (a game: sign-in for a guest; a page: its own gate decides, the fights' age rule too)
   const openSports = (o: { href: string; game: boolean } | undefined = sport ? artsButtons(sport, flags)[0] : undefined) => {
     if (!sport || !o) return;
@@ -274,6 +284,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {door && <p className="text-base text-white/80">{door.line}</p>}
             {door && c2.doors.life && <CourtLifeLines doorId={door.id} life={lifeData} />}{/* lane/city-c8 */}
             {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-white/70">{door.drained}</p>}
+            {restoreOn && door && doorDrained(door, c2.doors) && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {door && !doorOpens.length && <p className="text-base text-white/70">Closed for now.</p>}
             {doorOpens.map((o, i) => (
               <button key={o.key} type="button" data-testid={i === 0 ? 'city-door-open' : `city-door-open-${i}`} onClick={() => play(o.href)} className={btn}>
@@ -307,6 +318,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {sport && inRoom?.kind !== 'exit' && <ArtsCardBody door={sport} flags={flags} signedIn={signedIn} canEnter={canEnterSport} onOpen={(o) => openSports(o)} onEnter={() => fade.enter(sport.id)} />}
             {edge && inRoom?.kind === 'exit' && <RoomExitBody name={edge.name} onExit={fade.exit} />}{/* lane/city-c6 */}
             {edge && inRoom?.kind !== 'exit' && <ArtsCardBody door={edge} flags={flags} signedIn={signedIn} canEnter={canEnterEdge} onOpen={(o) => openEdges(o)} onEnter={() => fade.enter(edge.id)} />}
+            {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}
             {arch && (
               <>

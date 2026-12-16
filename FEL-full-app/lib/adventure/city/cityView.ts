@@ -131,8 +131,11 @@ export function farGeometry(doors: DoorsOn = DOORS_OFF): Geo {
   for (const b of edgesDoorBoxes(cityEdgesDoors(doors))) g.box(b);   // lane/city-c6 (none unless city.edges)
   for (const b of lifeDoorBoxes(cityLifeDoors(doors))) g.box(b);   // lane/city-c8 (none unless city.lifeNpcs; the arches' own box count)
   // the square: the fountain's rim and its water, the map stone; the gate ring's arches (posts, lintel, the opening's light)
+  // lane/city-c7 (city.restore): the water dry until Chapter 1 is done, then light (cityRestoreView draws the light); the stone is
+  // core and never changes; the same triangles, only the water's colour; absent or 'today' = as C1 drew it
+  const water = doors.fountain === 'dry' ? '#8E8474' : doors.fountain === 'light' ? '#FFE9A8' : '#9FB6BF';
   for (const b of squareFurniture()) if (!/\.post/.test(b.id)) g.box(b);
-  g.ground({ minX: FOUNTAIN.x - FOUNTAIN.r + 0.6, maxX: FOUNTAIN.x + FOUNTAIN.r - 0.6, minZ: FOUNTAIN.z - FOUNTAIN.r + 0.6, maxZ: FOUNTAIN.z + FOUNTAIN.r - 0.6, color: '#9FB6BF', y: 0.72 });
+  g.ground({ minX: FOUNTAIN.x - FOUNTAIN.r + 0.6, maxX: FOUNTAIN.x + FOUNTAIN.r - 0.6, minZ: FOUNTAIN.z - FOUNTAIN.r + 0.6, maxZ: FOUNTAIN.z + FOUNTAIN.r - 0.6, color: water, y: 0.72 });
   for (const a of GATE_ARCHES) {
     for (const s of [-1, 1]) g.turned(a.x + Math.cos(a.yaw) * 3 * s, a.z + Math.sin(a.yaw) * 3 * s, a.yaw, 1, 1, 0, 6, '#B9AE9C');
     g.turned(a.x, a.z, a.yaw, 7.4, 1.2, 6, 6.9, '#A39883');

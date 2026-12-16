@@ -13,6 +13,7 @@
 
 import { feel } from '@/lib/feel-panel/feel';
 import type { DoorsOn } from './cityDoors';
+import { cityStormsideOn } from './cityRestoreLinks';   // lane/city-c7: city.stormside (its constant lives there, with city.restore)
 import type { LifePaint } from './cityLifePlaces';   // lane/city-c8
 
 /** city.shellOn (owner card 2026-12-08: `/play/city` unlisted until measured; shipped on for the unlisted route only). */
@@ -109,6 +110,7 @@ export const cityDoorsOn = (): DoorsOn => ({
   ...(cityArtsOn() ? { arts: true } : {}),   // lane/city-c4a: arts (absent while off: C3's switches exactly)
   ...(citySportsOn() ? { sports: true } : {}),   // lane/city-c5: sports (absent while off: today's switches exactly)
   ...(cityEdgesOn() ? { edges: true, ...(cityEdgesHighpineOn() ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges (absent while off)
+  ...(cityStormsideOn() ? { stormside: true } : {}),   // lane/city-c7: Stormside's six (absent while off)
   ...(cityLifeOn() ? { life: true } : {}),   // lane/city-c8: phase 8 (absent while off: today's switches exactly)
 });
 

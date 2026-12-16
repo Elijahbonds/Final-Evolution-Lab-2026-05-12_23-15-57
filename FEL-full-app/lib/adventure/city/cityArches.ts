@@ -23,6 +23,7 @@ import { SERVICE_IDS, houseIdsOn } from './cityServiceLinks';   // lane/city-c3:
 import { ARTS_IDS } from './cityArtsLinks';
 import { SPORTS_CITY_IDS } from './citySportsLinks';   // lane/city-c5: sports grounds and the fighting quarter, on their arches' slots too   // lane/city-c4a: the arts and the party, doors on their arches' slots too
 import { edgesIdsOn } from './cityEdgesLinks';   // lane/city-c6: the edges' places, doors on their arches' slots too
+import { STORMSIDE_IDS } from './cityRestoreLinks';   // lane/city-c7: Stormside's six, built on their own lots (cityStormside)
 import { LIFE_IDS } from './cityLifeLinks';   // lane/city-c8: phase 8's places, doors on their arches' slots too
 
 export interface DarkArch {
@@ -57,6 +58,7 @@ export const GATE_NOTES: Readonly<Record<string, string>> = {
 export function unbuiltPlaces(o: DoorsOn): CityPlace[] {
   const built = new Set([...C1_BUILT, ...CITY_DOORS.filter((d) => doorOn(d, o)).map((d) => d.id), ...(o.services ? SERVICE_IDS : []), ...houseIdsOn(o), ...(o.arts ? ARTS_IDS : []), ...edgesIdsOn(o)]);   // lane/city-c4a: arts (lane/city-c6: edges)
   if (o.sports) for (const id of SPORTS_CITY_IDS) built.add(id);   // lane/city-c5: sports
+  if (o.stormside) for (const id of STORMSIDE_IDS) built.add(id);   // lane/city-c7: Stormside's six
   if (o.life) for (const id of LIFE_IDS) built.add(id);   // lane/city-c8: phase 8's places (cityLifePlaces), on their arches' slots
   return CITY_PLACES.filter((p) => !built.has(p.id) && !CITY_FIXTURES.has(p.id));
 }
@@ -105,8 +107,8 @@ function placeSlots(o: DoorsOn): readonly DarkArch[] {
   const hit = cache.get(key);
   if (hit) return hit;
   const out: DarkArch[] = [];
-  const pieces = cityPieces(o);
-  const places = unbuiltPlaces({ ...o, services: false, cards: false, nexus: false, promos: false, arts: false, sports: false, edges: false, edgesHighpine: false, life: false });   // lane/city-c8: life too;   // lane/city-c4b: the house's too (lane/city-c4a: the arts' slots stay put too; lane/city-c5: the sports'; lane/city-c6: the edges')
+  const pieces = cityPieces({ ...o, stormside: false });   // lane/city-c7: the slots as if Stormside were not built (no arch moves)
+  const places = unbuiltPlaces({ ...o, services: false, cards: false, nexus: false, promos: false, arts: false, sports: false, edges: false, edgesHighpine: false, stormside: false, life: false });   // lane/city-c4b: the house's too (lane/city-c4a: the arts' slots stay put too; lane/city-c5: the sports'; lane/city-c6: the edges'; lane/city-c7: Stormside's; lane/city-c8: the life places')
   for (const d of CITY_DISTRICTS) {
     const mine = places.filter((p) => p.district === d.id);
     if (!mine.length) continue;
@@ -130,7 +132,7 @@ export const archSlotOf = (placeId: string, o: DoorsOn): DarkArch | undefined =>
 /** Every dark arch (place arches with city.darkArches, gate arches with city.doorsStory). lane/city-c3: with city.services on, the
  *  real services' places are doors, not dark arches (cityServices.ts), on the same slots. */
 export function cityDarkArches(o: DoorsOn): readonly DarkArch[] {
-  const key = `${+o.hoops}${+o.story}${+o.dark}${+!!o.services}${+!!o.cards}${+!!o.nexus}${+!!o.promos}${+!!o.arts}${+!!o.sports}${+!!o.edges}${+!!o.edgesHighpine}${+!!o.life}`;   // lane/city-c8: life;   // `drained` changes no arch (lane/city-c4b: the house's switches do; lane/city-c4a: `arts` does; lane/city-c6: `edges` does)
+  const key = `${+o.hoops}${+o.story}${+o.dark}${+!!o.services}${+!!o.cards}${+!!o.nexus}${+!!o.promos}${+!!o.arts}${+!!o.sports}${+!!o.edges}${+!!o.edgesHighpine}${+!!o.life}${o.stormside ? 's' : ''}`;   // lane/city-c8: life   // lane/city-c7: stormside   // `drained` changes no arch (lane/city-c4b: the house's switches do; lane/city-c4a: `arts` does; lane/city-c6: `edges` does)
   const hit = cache.get(key);
   if (hit) return hit;
   const out: DarkArch[] = [];

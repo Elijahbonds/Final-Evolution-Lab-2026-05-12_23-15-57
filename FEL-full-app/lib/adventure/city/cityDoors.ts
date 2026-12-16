@@ -49,6 +49,12 @@ export interface DoorsOn {
   edgesDrained?: readonly string[];
   /** lane/city-c6 (`city.edgesHighpine`): Highpine's two too (the Cable Car and its grid). Absent = off. */
   edgesHighpine?: boolean;
+  /** lane/city-c7 (`city.stormside`): Stormside's six story places (cityStormside.ts); their open-air places' blocks are cleared, so
+   *  it changes pieces and is in `doorsKey` (as a suffix: every key without it is as before). `stormDrained`: the six drawn drained.
+   *  `fountain` (`city.restore`): the square's fountain dry or running as light ('today' or absent: as C1 drew it). */
+  stormside?: boolean;
+  stormDrained?: readonly string[];
+  fountain?: 'today' | 'dry' | 'light';
   /** lane/city-c8 (`city.lifeNpcs`): phase 8's places (cityLifePlaces.ts) on their dark arches' slots and Venice's seam street, the
    *  people, the posters and the card walls. Absent = off. Not in `doorsKey` (no piece changes). */
   life?: boolean;
@@ -56,7 +62,7 @@ export interface DoorsOn {
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };
-export const doorsKey = (o: DoorsOn): string => `${+o.hoops}${+o.story}${+o.dark}${+o.drained}`;
+export const doorsKey = (o: DoorsOn): string => `${+o.hoops}${+o.story}${+o.dark}${+o.drained}${o.stormside ? 's' : ''}`;   // lane/city-c7: Stormside's cleared blocks
 
 export interface DoorOpen {
   /** A MODE_INFO key: the card names the game as the shelf does. */
