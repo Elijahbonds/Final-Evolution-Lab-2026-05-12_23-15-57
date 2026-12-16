@@ -3983,7 +3983,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Training toward the next stage grows it a little, its stats lean its build (mass, legs or a larger head), a full belly is rounder, a happy mood holds its head up and springs its step, each point of affinity wags its tail harder, and the bond warms its colour. Read from the save, never written.',
   },
   {
-    id: 'sanctuary.trainOn', label: 'Sanctuary: a Train button for a drill by you (1) / no Train button (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.trainOn', label: 'Sanctuary: a Train button for a drill by you (1) / no Train button (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
     hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
   },
