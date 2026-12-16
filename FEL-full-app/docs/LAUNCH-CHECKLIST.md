@@ -87,9 +87,9 @@ PT). What each answer means in the tree:
 9. **Lanternside on the Play screen: keep it.** No change.
 10. **Big text on the end screen for TVs: fix it now.** Done in `app/globals.css` (G7).
 11. **Desktop animation warning: he checks on his own desktop.** His step; A5's note (1) stays open until then.
-12. **Train button in the Sanctuary: turn on.** Not flipped yet: `lib/feel-panel/knobs.test.ts` pins
-    `SANCTUARY_TRAIN_ON` to 0, so turning it on edits an existing test, which needs the owner's own OK for that test
-    edit. Once given, `lib/sanctuary/knobs.ts` `SANCTUARY_TRAIN_ON` and the `sanctuary.trainOn` default go to 1.
+12. **Train button in the Sanctuary: turn on.** Done: `lib/sanctuary/knobs.ts` `SANCTUARY_TRAIN_ON` and the
+    `sanctuary.trainOn` default are 1. The one existing test line that pinned it to 0 (`lib/feel-panel/knobs.test.ts`
+    line 884) was changed with the owner's own OK for that edit (2026-12-15, 6:11 PM PT).
 13. **Anything else: nothing else.**
 
 ---
