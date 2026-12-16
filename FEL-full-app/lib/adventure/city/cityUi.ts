@@ -65,22 +65,22 @@ export const cityServicesOn = (): boolean => feel('city.services', CITY_SERVICES
 
 /** city.arts: 1 = Soundcheck Row's eight, Venice's stage, screen and arcade, and the Commons' lawn, bandshell and clubhouse as lit
  *  façades with cards that open their games and pages (cityArts.ts); 0 = their dark arches (Venice's three: nothing). */
-export const CITY_ARTS = 0;
+export const CITY_ARTS = 1;   // lane/city-flip: shipped 1, measured inside the city phone row with every switch on (FEEL-PANEL.md "city-flip")
 export const cityArtsOn = (): boolean => feel('city.arts', CITY_ARTS) >= 0.5;
 /** city.artsRooms: 1 = the nine arts places the spec calls interiors have a room behind their door (the shared interior kit); 0 = the
  *  façade and its card only (C3's rule). Needs city.arts. */
-export const CITY_ARTS_ROOMS = 0;
+export const CITY_ARTS_ROOMS = 1;   // lane/city-flip: shipped 1, measured inside the city phone row with every switch on (FEEL-PANEL.md "city-flip")
 export const cityArtsRoomsOn = (): boolean => cityArtsOn() && feel('city.artsRooms', CITY_ARTS_ROOMS) >= 0.5;
 // ── lane/city-c5 (phase 5 of docs/WORLD-LOCATIONS-SPEC.md §6: sports grounds and the fighting quarter). Group "City · sports".
 // 0 = today's city exactly. ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** city.sports: 1 = Venice's ten V4 spots on the seam street, Floodlight Hill's five, Cedar Steps' five and the Pitch-and-Putt as
  *  lit façades with cards that open their existing games and pages (citySports.ts); 0 = their dark arches (Venice's ten: nothing). */
-export const CITY_SPORTS = 0;
+export const CITY_SPORTS = 1;   // lane/city-flip: shipped 1, measured inside the city phone row with every switch on (FEEL-PANEL.md "city-flip")
 export const citySportsOn = (): boolean => feel('city.sports', CITY_SPORTS) >= 0.5;
 /** city.sportsRooms: 1 = the five sports places the spec calls interiors have a room behind their door (the shared interior kit);
  *  0 = the façade and its card only. Needs city.sports. */
-export const CITY_SPORTS_ROOMS = 0;
+export const CITY_SPORTS_ROOMS = 1;   // lane/city-flip: shipped 1, measured inside the city phone row with every switch on (FEEL-PANEL.md "city-flip")
 export const citySportsRoomsOn = (): boolean => citySportsOn() && feel('city.sportsRooms', CITY_SPORTS_ROOMS) >= 0.5;
 
 // ── lane/city-c6 (phase 6 of docs/WORLD-LOCATIONS-SPEC.md §6: wheels and edges). Group "City · edges". 0 = today's city exactly. ───
@@ -95,8 +95,8 @@ export const cityEdgesOn = (): boolean => feel('city.edges', CITY_EDGES) >= 0.5;
 export const CITY_EDGES_ROOMS = 1;
 export const cityEdgesRoomsOn = (): boolean => cityEdgesOn() && feel('city.edgesRooms', CITY_EDGES_ROOMS) >= 0.5;
 /** city.edgesHighpine: 1 = Highpine's two too (the Cable Car and its grid); 0 = the Cable Car stays a dark arch and Highpine has no grid
- *  (Venice is drawn from Highpine, so that frame is already over the `city` phone row with the edges off). Needs city.edges. */
-export const CITY_EDGES_HIGHPINE = 0;
+ *  (Venice is drawn from Highpine: over the `city` phone row before city-cull's Venice cull, inside it since). Needs city.edges. */
+export const CITY_EDGES_HIGHPINE = 1;   // lane/city-flip: shipped 1, measured inside the city phone row with every switch on (FEEL-PANEL.md "city-flip")
 export const cityEdgesHighpineOn = (): boolean => cityEdgesOn() && feel('city.edgesHighpine', CITY_EDGES_HIGHPINE) >= 0.5;
 
 /** C2's switches for the city's world and view (read once per load: what is drawn and what is solid always agree). */
@@ -118,7 +118,7 @@ export const cityDoorsOn = (): DoorsOn => ({
 export const CITY_CARDS = 1;
 /** city.nexus: 1 = the Nexus [PLACEHOLDER] campus shell: the campus, the classroom and the help desk open to all; the benches and
  *  rooms behind the Studio's own gates say "open soon" to anyone outside its audience. */
-export const CITY_NEXUS = 0;
+export const CITY_NEXUS = 0;   // lane/city-flip: still 0 — its frames fit the city row, but with the arts on the far mesh drawn drained is 32 triangles over its 4500 cap (FEEL-PANEL.md "city-flip")
 /** city.promos: 1 = the Broadcast House [PLACEHOLDER], the Show Board, billboards, stop panels and the Tall Screen, showing FEL's own
  *  house promos (program-guide pickCityPromo; no ads, no tracking). */
 export const CITY_PROMOS = 1;

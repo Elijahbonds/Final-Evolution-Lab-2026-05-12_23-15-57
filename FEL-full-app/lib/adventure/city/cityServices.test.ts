@@ -121,7 +121,10 @@ describe('the cards, in step with the spec (§3, §6 phase 3)', () => {
 describe('the doors stand on their dark arches\' slots', () => {
   it('city.services ships 1; the live reader carries it; 0 (or absent) = no service door, every arch as in C2', () => {
     expect(CITY_SERVICES).toBe(1);
-    expect(cityDoorsOn()).toEqual({ ...ON, cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1, ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}) });   // lane/city-c4b: the house's switches, as shipped (lane/city-c6: and the edges')
+    // lane/city-c4b: the house's switches, as shipped (lane/city-c6: and the edges'). lane/city-flip: the shipped switches EXACTLY, the
+    // arts, the sports and Highpine's edges now among them (the Nexus stays 0) (measured inside the city phone row; FEEL-PANEL.md "city-flip")
+    expect([CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_EDGES, CITY_EDGES_HIGHPINE]).toEqual([1, 0, 1, 1, 1]);
+    expect(cityDoorsOn()).toEqual({ ...ON, cards: true, nexus: false, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true });
     expect(cityServiceDoors(DOORS_ALL)).toEqual([]);
     expect(cityServiceDoors({ ...DOORS_ALL, services: false })).toEqual([]);
     expect(cityServiceDoors(DOORS_OFF)).toEqual([]);

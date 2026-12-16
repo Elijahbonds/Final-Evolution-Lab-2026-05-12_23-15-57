@@ -3514,12 +3514,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // lane/city-c4a (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party"; owner card 2026-12-08 pick 6, the doors'
   // order). Group "City · arts". 0 = C3's city exactly.
   {
-    id: 'city.arts', label: 'Lanternside: the arts and the party - Soundcheck Row, the Boardwalk Stage, Screen and Arcade, the Picnic Lawn, Bandshell and Clubhouse', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
+    id: 'city.arts', label: 'Lanternside: the arts and the party - Soundcheck Row, the Boardwalk Stage, Screen and Arcade, the Picnic Lawn, Bandshell and Clubhouse', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
     source: 'lib/adventure/city/cityUi.ts CITY_ARTS',
     hint: 'Fourteen places get lit facades with a gold ring and a card that opens their games and pages directly: Groove Academy, The Cypher, The Read, The Scene Vault, Deep Crates, the Maker Loft, The Chair and the Night Rooftop Court on Soundcheck Row; the Boardwalk Stage, the Screen and the Arcade on the street out of Venice; the Picnic Lawn, the Bandshell and the Clubhouse in the Commons. Each page keeps its own sign-in and age gates. A place that waits on a chapter is drawn dark under the life switch and still opens. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
   },
   {
-    id: 'city.artsRooms', label: 'Lanternside: rooms behind the arts doors, built from the shared interior kit', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
+    id: 'city.artsRooms', label: 'Lanternside: rooms behind the arts doors, built from the shared interior kit', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
     source: 'lib/adventure/city/cityUi.ts CITY_ARTS_ROOMS',
     hint: 'With the arts on, the nine places that are interiors (the studio, the dance floor, the theatre, the cinema, the record shop, the loft, the barber, the arcade and the clubhouse) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the facade and its card only.',
   },
@@ -3537,12 +3537,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
   // first, menus stay"). Group "City · sports". 0 = today's city exactly.
   {
-    id: 'city.sports', label: 'Lanternside: sports grounds and the fighting quarter - the Venice spots, Floodlight Hill, Cedar Steps and the Pitch-and-Putt', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
+    id: 'city.sports', label: 'Lanternside: sports grounds and the fighting quarter - the Venice spots, Floodlight Hill, Cedar Steps and the Pitch-and-Putt', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
     source: 'lib/adventure/city/cityUi.ts CITY_SPORTS',
     hint: 'Twenty-one places get a lit door or a stand with a gold ring and a card that opens their existing games and pages directly: the ten Venice spots on the street out of the park (skate, the bowl, the nets, the pitch, the ring, the weights, the paddle courts, the start line, the sandlot, the break), Triumph Arena, Floodlight Stadium, Hilltop Ballpark, the Clay Courts and the Hall of Banners, Cedar Dojo, the Ring Hall, the Neon Cage, the Tournament Yard and Canopy Court, and the Pitch-and-Putt. Each page keeps its own sign-in and age gates (the fights too). A place that waits on a chapter is drawn dark under the life switch and still opens. The doors reuse their dark arches boxes in the far city mesh (no growth); the stands and extras are one near-only mesh, and one ring shows at a time. 0 = their dark arches.',
   },
   {
-    id: 'city.sportsRooms', label: 'Lanternside: rooms behind the sports doors, built from the shared interior kit', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
+    id: 'city.sportsRooms', label: 'Lanternside: rooms behind the sports doors, built from the shared interior kit', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
     source: 'lib/adventure/city/cityUi.ts CITY_SPORTS_ROOMS',
     hint: 'With the sports on, the five places that are interiors (Triumph Arena, the Hall of Banners, Cedar Dojo, the Ring Hall and the Neon Cage) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. 0 = the facade and its card only.',
   },
@@ -4064,9 +4064,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'With the edges on, Pit Row Garage (your kart on its lift, the tyre racks, the parts counter) and the Cable Car (a cabin with benches and windows) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the door and its card only.',
   },
   {
-    id: 'city.edgesHighpine', label: 'Lanternside: wheels and edges in Highpine too - the Cable Car and the Mountain Road grid', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    id: 'city.edgesHighpine', label: 'Lanternside: wheels and edges in Highpine too - the Cable Car and the Mountain Road grid', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
     source: 'lib/adventure/city/cityUi.ts CITY_EDGES_HIGHPINE',
-    hint: 'With the edges on, Highpine gets its two as well: the Cable Car door (Gate Crasher and Stomp, a cabin room with the rooms switch) and the Mountain Road start grid. Venice is still drawn from Highpine, so that frame is over the city phone row with the edges off; turn this on once it is inside. 0 = the Cable Car stays a dark arch and Highpine has no grid.',
+    hint: 'With the edges on, Highpine gets its two as well: the Cable Car door (Gate Crasher and Stomp, a cabin room with the rooms switch) and the Mountain Road start grid. Venice is still drawn from Highpine; with the Venice cull (city.veniceCull) that frame is inside the city phone row, measured with every switch on (city-flip). 0 = the Cable Car stays a dark arch and Highpine has no grid.',
   },
 ];
 
