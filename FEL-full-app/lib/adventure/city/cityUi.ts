@@ -75,7 +75,27 @@ export const cityArtsRoomsOn = (): boolean => cityArtsOn() && feel('city.artsRoo
 /** C2's switches for the city's world and view (read once per load: what is drawn and what is solid always agree). */
 /** The switches (drained false: the life level is read where the city runs, cityLife.ts cityDoorsLive — this module stays lean).
  *  lane/city-c3: and `services`. */
-export const cityDoorsOn = (): DoorsOn => ({ hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn(), ...(cityArtsOn() ? { arts: true } : {}) });   // lane/city-c4a: arts (absent while off: C3's switches exactly)
+export const cityDoorsOn = (): DoorsOn => ({
+  hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn(),
+  cards: cityCardsOn(), nexus: cityNexusOn(), promos: cityPromosOn(),   // lane/city-c4b
+  ...(cityArtsOn() ? { arts: true } : {}),   // lane/city-c4a: arts (absent while off: C3's switches exactly)
+});
+
+// ── lane/city-c4b (phase 4 of docs/WORLD-LOCATIONS-SPEC.md §6, part B: the cards, the Nexus and the house screens). Group
+// "City · cards and Nexus". Each 0 = today's city (C3's) exactly. ─────────────────────────────────────────────────────────────
+
+/** city.cards: 1 = Evolution Hall [PLACEHOLDER] and its wings (the Frame Walls, the Print Studio, the Challenge Kiosks, the Teacher
+ *  Wing, the Made by Players stand) as doors on their dark arches' slots, each opening the real card pages. */
+export const CITY_CARDS = 1;
+/** city.nexus: 1 = the Nexus [PLACEHOLDER] campus shell: the campus, the classroom and the help desk open to all; the benches and
+ *  rooms behind the Studio's own gates say "open soon" to anyone outside its audience. */
+export const CITY_NEXUS = 0;
+/** city.promos: 1 = the Broadcast House [PLACEHOLDER], the Show Board, billboards, stop panels and the Tall Screen, showing FEL's own
+ *  house promos (program-guide pickCityPromo; no ads, no tracking). */
+export const CITY_PROMOS = 1;
+export const cityCardsOn = (): boolean => feel('city.cards', CITY_CARDS) >= 0.5;
+export const cityNexusOn = (): boolean => feel('city.nexus', CITY_NEXUS) >= 0.5;
+export const cityPromosOn = (): boolean => feel('city.promos', CITY_PROMOS) >= 0.5;
 
 export interface CityUiState { district: string | null }
 

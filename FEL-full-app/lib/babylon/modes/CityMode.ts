@@ -83,7 +83,9 @@ export function citySpots(o: DoorsOn): Spot[] {
 }
 /** The gold rings the view draws: C1's two, the open doors' and (lane/city-c3) the services'. */
 export function cityRings(o: DoorsOn): Array<{ id: string; x: number; z: number }> {
-  return [...CITY_WALKUPS, ...doorsOnList(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })), ...cityServiceDoors(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })),
+  // lane/city-c4b: a closed room that opens soon gets no gold ring (like a dark arch; its card still shows on the walk-up): the
+  // Nexus's six closed rooms measured +5 active meshes sideways at the campus with their rings drawn
+  return [...CITY_WALKUPS, ...doorsOnList(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })), ...cityServiceDoors(o).filter((d) => d.look !== 'soon').map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })),
     ...cityArtsDoors(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))];   // lane/city-c4a
 }
 
@@ -121,7 +123,7 @@ export function cityArrival(world: CityWorld, q: string = search()): { pos: { x:
       const door = cityDoorById(a.spot);   // lane/city-c2: back beside the door, facing it
       if (door) return { pos: { x: door.back[0], y: 0, z: door.back[1] }, yaw: faceYaw(door.back, door.face), look: door.face };
       // lane/city-c3: back beside a service door, facing it (its slot whatever the switch: a way back is never refused)
-      const svc = serviceDoorById(a.spot, { ...cityDoorsOn(), services: true });
+      const svc = serviceDoorById(a.spot, { ...cityDoorsOn(), services: true, cards: true, nexus: true, promos: true });   // lane/city-c4b: the house's too
       if (svc) return { pos: { x: svc.back[0], y: 0, z: svc.back[1] }, yaw: faceYaw(svc.back, svc.face), look: svc.face };
       // lane/city-c4a: back beside an arts door, facing it (whatever the switch: a way back is never refused)
       const art = artsDoorById(a.spot, { ...cityDoorsOn(), arts: true });

@@ -2104,6 +2104,26 @@ Defaults taken by lane/city-c3 (reversible, flagged):
   from their own pages, not from a door.
 - Rooms (interiors) are not built: the spec puts the shared interior kit in phase 4; the doors work without them (§5.3).
 
+## owner 2026-12-07 picks (cards, Nexus, in-house promos) and card 2026-12-08 pick 6: the city — phase 4 part B, the cards, the Nexus and the house screens (carried out on `lane/city-c4b`, 2026-12-16)
+
+Applied behind three new knobs (group "City · cards and Nexus"; docs/FEEL-PANEL.md, "city-c4b"), on C3's door machinery:
+
+- **Evolution Hall `[PLACEHOLDER]`** and its wings (`city.cards`, ships 1, measured inside the `city` row): doors to the real card
+  pages (the editor, your challenges, the ladder, teaching, courses, coaching). No card of anyone is shown, so CARD-SAFE-1 holds by
+  construction. Made by Players opens soon.
+- **The Nexus `[PLACEHOLDER]` campus shell** (`city.nexus`, ships **0**): the classroom and the help desk open to all; the Studio's
+  benches say "open soon" to everyone and link nothing (`/studio` is HOLD). Shipped 0 because arriving beside the campus already
+  reads over the row's active meshes sideways with the house off (a streaming finding, not this lane's content).
+- **The Broadcast House `[PLACEHOLDER]`, the Show Board, billboards, stop panels and the Tall Screen** (`city.promos`, ships 1):
+  in-house promos only, `AD_SLOTS` house entries (`label: 'FEL'`, a `city` placement the Live tab never picks). No tracking, no
+  third party, no price, no video. "No ads ever" stands.
+
+Defaults taken by lane/city-c4b (reversible, flagged):
+- `assumption:` the city's "Build your Creator Card" promo opens the card editor (`/profile/edit#card`), as the Live tab's does since
+  lane/adv-phone; the brief's `/cards` is the boost-card shelf.
+- `assumption:` the names Evolution Hall, The Nexus and The Broadcast House stay placeholders until the owner names them.
+- Rooms wait on city-c4a's shared interior kit.
+
 ## 2026-12-16: /try's first dunk, the contest after the mark (lane/trydunk-bytes; FDB-4, phone-skin2048's finding)
 
 Carried out on `lane/trydunk-bytes`; numbers, pictures and the probe in `docs/FEEL-PANEL.md` "trydunk-bytes".

@@ -30,6 +30,11 @@ export interface DoorsOn {
   /** lane/city-c3 (`city.services`): the real services' doors (cityServices.ts) on their dark arches' slots. Absent = off (C2's city).
    *  Optional so every C2 literal stays C2's; it changes no piece (the doors are not solid and not in a lot), so `doorsKey` omits it. */
   services?: boolean;
+  /** lane/city-c4b (`city.cards`, `city.nexus`, `city.promos`): Evolution Hall, the Nexus campus shell, the Broadcast House and the
+   *  house screens (cityHouse.ts), C3's machinery on their arches' slots. Absent = off. Not solid, in no lot: `doorsKey` omits them. */
+  cards?: boolean;
+  nexus?: boolean;
+  promos?: boolean;
   /** lane/city-c4a (`city.arts`): the arts and the party (cityArts.ts) on their dark arches' slots and Venice's seam street; and the
    *  arts places drawn drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   arts?: boolean;

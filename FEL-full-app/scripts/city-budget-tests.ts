@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
-import { CITY_ARTS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_PHONE_PARK_QUIET, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
+import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_NEXUS, CITY_PHONE_PARK_QUIET, CITY_PROMOS, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
@@ -31,7 +31,11 @@ const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; cons
 const MB = 1048576;
 
 /** C2's switches as they ship (lane/city-c2); lane/city-c3: and the real services' doors (city.services). */
-export const SHIPPED_DOORS: DoorsOn = { hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1, arts: (CITY_ARTS as number) === 1 };   // lane/city-c4a: arts (a literal 0 while it ships off)
+export const SHIPPED_DOORS: DoorsOn = {
+  hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1,
+  cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
+  arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
+};
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
 export function facadeQuadsAt(x: number, z: number, tier: string, streamOn = true, doors: DoorsOn = SHIPPED_DOORS): number {
@@ -77,6 +81,13 @@ if (isMain) {
   ok(!SHIPPED_DOORS.services || farOn > farC2, `CONTROL: the shipped services' façades are in the far mesh (C2 ${farC2}, C3 ${farOn})`);
   ok(farOn > farOff, 'CONTROL: the shipped doors and arches are in the far mesh (it grows with them)');
   ok(farOn - farOff <= 4500, `the doors, the dark arches and the services' façades add at most 4500 triangles to the far mesh (got ${farOn - farOff})`);
+  // lane/city-c4b: the house (Evolution Hall, the Nexus, the Broadcast House and its screens) with every switch on fits the same cap
+  // whatever ships (its own control: with the house off the far mesh is smaller)
+  const HOUSE_ON: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true };
+  const farHouse = farGeometry(HOUSE_ON).idx.length / 3, farNoHouse = farGeometry({ ...SHIPPED_DOORS, cards: false, nexus: false, promos: false }).idx.length / 3;
+  console.log(`  the house with all three switches on: ${farHouse} triangles (+${farHouse - farNoHouse} over the city without it)`);
+  ok(farHouse > farNoHouse, `CONTROL: the house's façades and screens are in the far mesh (${farNoHouse} -> ${farHouse})`);
+  ok(farHouse - farOff <= 4500, `with the house on too, at most 4500 triangles over C1 (got ${farHouse - farOff})`);
   const farDrained = farGeometry({ ...SHIPPED_DOORS, drained: true }).idx.length / 3;   // world.lifeOn on, Chapter 2 not done: the gym's boards
   ok(farDrained - farOff <= 4500, `drained too, at most 4500 more triangles (got ${farDrained - farOff})`);
   for (const s of v1Spots()) ok(nearPiecesAt(s.at[0], s.at[1], 'mobile') === 0, `at ${s.id} a phone has no city piece near (the city adds its far mesh and landmarks only)`);
@@ -106,6 +117,10 @@ if (isMain) {
   const farC3 = farGeometry({ ...SHIPPED_DOORS, arts: false }).idx.length / 3, farC4 = farGeometry({ ...SHIPPED_DOORS, arts: true }).idx.length / 3;
   ok(farC4 > farC3, `CONTROL: the arts' façades are in the far mesh (C3 ${farC3}, with the arts ${farC4})`);
   ok(farC4 - farOff <= 4500, `with the arts on too, the far mesh grows at most 4500 triangles (got ${farC4 - farOff})`);
+  // lane/city-c4b (merging city-c4a): the cap is shared, so every C4 switch on at once (the house and the arts) fits it too
+  const farAll = farGeometry({ ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true }).idx.length / 3;
+  console.log(`  every C4 switch on (the house and the arts): ${farAll} triangles (+${farAll - farOff} over C1, cap 4500)`);
+  ok(farAll - farOff <= 4500, `with the house and the arts all on, at most 4500 triangles over C1 (got ${farAll - farOff})`);
   // lane/city-c4a: a room is its own small scene (interior/roomView): ONE mesh, no texture, no file, inside the interior row's first cut
   const room = readFileSync(resolve(__dirname, '../lib/adventure/city/interior/roomView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
   ok((room.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(room), 'a room is one mesh with no texture and no file');

@@ -5109,6 +5109,106 @@ mk.bazaar`, mark left); `city.services` 0 (the Bazaar's dark arch); the map's se
 them); the Juice Shack; name signs on the façades (the city's sign atlas is full and its texture sits at the row's 88 MB); the
 owner's walk on a real phone.
 
+## city-c4b, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 4 part B "the cards, the Nexus and the house screens"; owner picks 2026-12-07 and 2026-12-07 later "in-house promos only"; group "City · cards and Nexus")
+
+**What you can do now** (still on `/play/city`; every menu still opens every page directly: the city is never a step in front).
+C3's door and card machinery, not a second one: each place is a façade on the slot its dark arch had, with a gold ring and a card
+whose buttons open the real pages directly (`?from=city&spot=<place>`, the return mark, the "Back to the city" chip). No page
+changed; no price, no card of anyone, no ad.
+- **Evolution Hall `[PLACEHOLDER]` and its wings** (Crossroads Court, `city.cards`): the hall (your card in the editor, your
+  profile), the Frame Walls (the ladder; the frames fill when the owner picks the featured cards), the Print Studio (design your
+  card), the Challenge Kiosks (your challenges; a challenge keeps its own rules), the Teacher Wing (teach, courses, coaching;
+  booking, prices and terms stay on those pages), Made by Players ("opening soon": publishing). No card of anyone is framed, so no
+  under-18 card can be; the boost cards stay at C3's Boost Counter (never on a Creator Card wall).
+- **The Nexus `[PLACEHOLDER]` campus shell** (Soundcheck Row, `city.nexus`, shipped 0, below): the campus, the classroom and the
+  help desk open their pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say "open soon" to
+  everyone and link nothing: `/studio` is HOLD (deliberately unlinked), so their buttons wait for the owner to lift it. The arcade and the jam stage open
+  soon (no page lists made games yet). A closed room is a door frame in the campus colours round a dark opening, with no gold ring.
+- **The Broadcast House `[PLACEHOLDER]` and the house screens** (`city.promos`): the house on the square (the Live page, the
+  schedule while its switch is on), the Show Board beside it, the Tall Screen's foot, four billboards (the square, Soundcheck Row,
+  Hearth Market, the Commons) and a stop panel at each of the twelve city stops. Each screen shows one house promo of the day and
+  its button: a real page, or a place of the city (the city fast-travels you to that stop). No video (phase 8).
+- **The promo list** is `lib/stream/program-guide.ts` `AD_SLOTS`, six new entries with `placement: 'city'` and `label: 'FEL'`
+  (your Creator Card, the Commons Courts, the Stonerise gate, a challenge, the Playbook, the channel), picked by weight and the UTC
+  day (`pickCityPromo`): the same for everyone, nothing personalised, nothing tracked, no third party. `pickAd` never picks a
+  `city` slot, so the Live tab is exactly as before (a test checks 334 seeds).
+
+**How it is built.** `lib/adventure/city/cityServiceLinks.ts` (the cards, in their own block: the chip must stay import-free),
+`cityHouse.ts` (where the Show Board, the Tall Screen's ring, the billboards and the stop panels stand: the first spot outward from
+the anchor on open ground of its own district, 8.5 m from every other ring, 6 m from a stop's arrival point, with a clear way
+back; and the day's promo), `cityServices.ts` (the same `cityServiceDoors` and far-mesh boxes, each house card under its switch).
+Small commented hooks: `DoorsOn` gains `cards`, `nexus`, `promos`; `cityArches` takes the built house places out of the arches;
+`cityReturn` knows their spots; `CityMode` (no gold ring for a closed room; the way back finds every house spot); the stage shows the promo and "open soon". Everything is vertex colour in the far mesh: no draw, no
+texture, not solid. **Rooms are not built**: the shared interior kit is city-c4a's; `origin/lane/city-c4a` landed at the very end
+of this lane and is merged in (both lanes' hooks kept), but no room of this lane is built on it yet; the doors work without rooms (§5.3).
+
+**Knobs** (new, group "City · cards and Nexus"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.cards` | **1** (measured, below) | Evolution Hall and its wings are dark arches again |
+| `city.nexus` | **0** (see the finding) | the Nexus's nine places are dark arches |
+| `city.promos` | **1** (measured, below) | no house screens; the Broadcast House a dark arch |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3903: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds). Before = the city with the three
+switches 0 (C3's city); after = all three on. Each cell is the run's typical frame, then its worst frame (draws / active meshes).
+
+| Where (`perf.sh` key) | Before: upright · sideways | After: upright · sideways | Texture MB | Bodies · particles |
+|---|---|---|---|---|
+| Beside Evolution Hall (`eh`; the wings, the Broadcast House, the Show Board) | 40 / 18 · 40 / 22 (worst 42 / 19 · 42 / 25) | 40 / 19 · 40 / 26 (worst 42 / 23 · 42 / 30) | 87.8 | 1 · 0 |
+| The Tall Screen's foot (`bt`; the square's billboard, the stop panel) | 39 / 16 · 40 / 16 (worst 40 / 17 · 41 / 18) | 39 / 16 · 40 / 17 (worst 41 / 17 · 42 / 18) | 87.8 | 1 · 0 |
+| Hearth Market's stop panel (`sp`; its billboard) | 38 / 15 · 40 / 17 (worst 40 / 16 · 42 / 18) | 38 / 15 · 40 / 17 (worst 41 / 18 · 42 / 20) | 87.8 | 1 · 0 |
+| The square (`cx`) | C3: 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 39 / 16 · 43 / 24 (worst 41 / 18 · 46 / 29) | 87.8 | 1 · 0 |
+| Beside the Nexus campus (`nx`) | 41 / 19 · 43 / 21 (worst 47 / 20 · **72 / 60**) | 41 / 19 · 43 / 24 (worst 47 / 21 · **72 / 63**) | 87.8 | 1 · 0 |
+| Merged with city-c4a, as shipped (no `?feel`): beside Evolution Hall (`eh`) | | 40 / 19 · 40 / 26 (worst 42 / 23 · 42 / 30) | 87.8 | 1 · 0 |
+| Merged, as shipped: beside the Broadcast House (`bh`; the Show Board) | | 40 / 22 · 41 / 34 (worst 42 / 25 · 43 / 36) | 87.8 | 1 · 0 |
+| Merged, as shipped: the square (`cx`) | | 39 / 16 · 43 / 23 (worst 40 / 18 · 46 / 28) | 87.8 | 1 · 0 |
+
+Row `city` (76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): with Evolution Hall and the house screens, the worst frame
+measured is **46 / 30**, 87.8 MB, 1 body, 0 particles — inside, both ways. `mobileBudget.json` untouched; no budget raised.
+The far mesh: +370 triangles with all three on (4,382 over C1, under the C2 guard's unchanged 4,500); `city.cards` +80,
+`city.nexus` +60, `city.promos` +230; a closed room costs nothing over its arch.
+
+**Finding (the Nexus ships 0).** Arriving beside the Nexus campus (`?spot=nx.campus`, 320, −218: Soundcheck Row's west end, about
+285 m from Venice's park, inside Venice's 360 m unload distance), the sideways run's worst frame is 72 draws / 60 active meshes
+**with the house off** — over the row's 56 meshes before this lane added anything; its typical frame is 43 / 21. With the Nexus on
+it read 72 / 65 (the closed rooms' rings), then 72 / 63 with them removed (the three open doors' rings and Soundcheck's billboard
+and stop panel). So `city.nexus` ships **0**: the spot is outside the row whatever this lane does, and only the Nexus would bring a
+player there by a way back. The cause looks like Venice still drawn from Soundcheck Row's west end for a moment (C1 measured 76 / 56
+at Soundcheck with "Venice 306 m off: still drawn"); a city-streaming lane should look at it. Then set `city.nexus` 1 and
+re-measure. **Flag:** frame time on this rig is box noise; a real-phone walk is still the judge.
+
+**Evidence** (phone, 390 × 844, lane scratch `city-c4b/evidence/`): the cards of Evolution Hall, the Print Studio, the Teacher Wing,
+the Frame Walls, Made by Players (open soon), the Nexus campus, the classroom, the Build Floor (open soon), the Broadcast House, the Show Board, the Tall Screen, a billboard, a stop panel and a promo's tap; the knobs at 0 (Evolution
+Hall's dark arch); the map's dots; the chip on a page the Print Studio and a billboard opened. Rig: `scripts/probes/city-c4b/`
+(C3's).
+
+**Flags and assumptions.**
+- Flag (tests changed, not relaxed): `cityDoors.test.ts` and `cityServices.test.ts` expect `cityDoorsOn()` to carry the three new
+  switches at their shipped values; every C2 and C3 field is asserted as before.
+- Flag: the brief said the "Build your Creator Card" promo links to `/cards`. `lib/stream/program-guide.test.ts` (lane/adv-phone,
+  2026-12-08) pins the Live tab's promo to `/profile/edit#card`, the card editor, because `/cards` is the boost-card shelf where no
+  Creator Card can be made (spec §4c: boost cards never share a wall with Creator Cards). The city's promo opens the editor too.
+- Flag: `/studio` is held dark (`lib/nav/reachability.test.ts` HOLD, "deliberately unlinked"). A first cut offered it behind the
+  Studio's own audience gate; the HOLD guard caught the link in the source, so the benches now link nothing and the city page reads
+  no Studio gate. `cityHouse.test.ts` holds that. Lifting the hold is the owner's call.
+- Flag: the far-mesh guard's 4,500 triangles are shared with city-c4a; this lane uses 370 of the 488 C3 left (310 as shipped). The
+  second of the two lanes to merge must re-measure against the same cap. Merged with city-c4a: every C4 switch on at once (the house
+  and the arts) is 4,492 of the 4,500 (`scripts/city-budget-tests.ts` checks it); there are 8 triangles left for anything else.
+- `assumption:` the Show Board and the Tall Screen carry the day's house promo beside their own Live page buttons.
+- `assumption:` "open soon" rooms (the Studio's benches, publishing, the jam stage) are closed doors, not
+  dark arches: their card says what they are and that they open soon.
+- `assumption:` a promo for a place of the city is written as `/play/city?at=<stop>` (a real route) and, in the city, fast-travels.
+- `assumption:` the Help Desk opens the coaching pages; the owner's own coach page has an id in its route, reached from there.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no page, no price, no
+  legal or policy text.
+
+**What is left.** The rooms of the hall, the campus and the house on city-c4a's interior kit (merged here, not yet used); `city.nexus` on after the Soundcheck finding; the Voice Booth Wall, the
+Set and the Green Room (phase 8, with the channel on screens and video); the Frame Walls' featured cards (the owner's picks; a list
+read would need the CARD-SAFE-1 lookup); the arcade, the jam stage and Made by Players once publishing lists games; the owner's
+walk on a real phone.
+
 ## trydunk-bytes, 2026-12-16 (FDB-4: /try's first dunk under 8,000,000 B; phone-skin2048's finding 4; no knob)
 
 **What changed.** On `/try` only, the contest's preload (knob `dunk.preloadSet`, on since 2026-12-02) now waits for the first dunk.

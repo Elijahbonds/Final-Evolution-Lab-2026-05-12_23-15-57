@@ -45,6 +45,10 @@ import { arenaOn } from '@/lib/babylon/arena/arenaConfig';
 // lane/city-c3: the real services' doors and their cards
 import { serviceDoorById } from '@/lib/adventure/city/cityServices';
 import { SERVICE_FLAGS_OFF, serviceOpens, type ServiceFlags } from '@/lib/adventure/city/cityServiceLinks';
+// lane/city-c4b: the house's cards (Evolution Hall, the Nexus, the Broadcast House) ride C3's card; a promo surface adds the day's
+// house promo (FEL's own, label 'FEL'; no tracking) and a closed room says it opens soon
+import { houseCardById } from '@/lib/adventure/city/cityServiceLinks';
+import { cityPromoOpen } from '@/lib/adventure/city/cityHouse';
 // lane/city-c4a: the arts and the party (city.arts) and their rooms (city.artsRooms)
 import { artsDoorById, artsRoomOf } from '@/lib/adventure/city/cityArts';
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
@@ -134,7 +138,10 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const arch = door || svc || art ? undefined : darkArchById(spot?.id, c2.doors);
   const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
-  const svcOpens = svc ? serviceOpens(svc, flags).map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) })) : [];
+  const house = houseCardById(svc?.id);   // lane/city-c4b
+  const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
+  const svcOpens: Array<{ key: string; label: string; href: string; at?: string }> = svc ? [...(promo ? [{ key: `promo:${promo.path}`, label: promo.cta, href: promo.at ? '' : `${cityDoorHref(svc, promo.path)}${promo.hash}`, at: promo.at }] : []),
+    ...serviceOpens(svc, flags).map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) }))] : [];
   // a door's page (its own route and query), told it came from the city; the Physics Arena's only while its own switch is on
   const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? door.opens.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
   // the party seat (city.partySeat): the party's host on a court with an online seat; your party only, never strangers
@@ -183,7 +190,9 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     c.setActivity(cityActivity(spot.id));
     c.startTogether(partyMode);
   };
-  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openService() : play());
+  // lane/city-c4b: a button of a house card; a promo for a place of the city takes you there (fast travel to its stop)
+  const openSvc = (o: { href: string; at?: string } | undefined = svcOpens[0]) => { if (o?.at) cityUi.travel(o.at); else openService(o?.href); };
+  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -203,7 +212,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       )}
       {cardUp && spot && (
         <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
-          <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '')}</p>
+          <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
             {lamplit && <button type="button" data-testid="city-lamplit" onClick={enterLamplit} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
@@ -231,9 +240,11 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
               <>
                 <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
                 {svc.note && <p data-testid="city-service-note" className="text-sm text-white/70">{svc.note}</p>}
+                {promo && <p data-testid="city-promo" className="text-base font-bold text-[#facc15]">{promo.headline}</p>}
+                {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-white/70">{house.soon}</p>}
                 <div className={`grid gap-2 ${svcOpens.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {svcOpens.map((o, i) => (
-                    <button key={o.key} type="button" data-testid={i === 0 ? 'city-service-open' : `city-service-open-${i}`} onClick={() => openService(o.href)}
+                    <button key={o.key} type="button" data-testid={i === 0 ? 'city-service-open' : `city-service-open-${i}`} onClick={() => openSvc(o)}
                       className={`inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl bg-[#facc15] px-2 text-center text-sm font-bold leading-tight text-black ${i === 0 && svcOpens.length % 2 === 1 && svcOpens.length > 2 ? 'col-span-2' : ''}`}>
                       {o.label}
                     </button>

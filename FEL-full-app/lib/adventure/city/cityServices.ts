@@ -20,7 +20,8 @@ import { CITY_RING_R } from './cityLayout';
 import { cityPieces, type Building } from './cityBlocks';
 import { archSlotOf } from './cityArches';
 import { doorFrame, type DoorsOn } from './cityDoors';
-import { SERVICE_CARDS, type ServiceCard } from './cityServiceLinks';
+import { SERVICE_CARDS, allHouseCards, type ServiceCard } from './cityServiceLinks';
+import { houseFixtureSpot } from './cityHouse';   // lane/city-c4b: where the house's promo surfaces stand (no arch of their own)
 
 export interface ServiceDoor extends ServiceCard {
   /** The door's base on the face it stands on (it faces north, −z, as the arch did). */
@@ -40,28 +41,39 @@ export const BACK_OUT: ReadonlyArray<readonly [dx: number, dz: number]> = [[0, 9
 
 /** Is (x, z) clear of every solid the city builds (buildings and props), with half a metre to spare? Pure: the same data the sim
  *  stands on (cityWorld.citySolids). */
-export function clearAt(x: number, z: number, o: DoorsOn): boolean {   // lane/city-c4a: exported, the arts doors' ways back use it too
+export function clearAt(x: number, z: number, o: DoorsOn, m = 0.6): boolean {   // lane/city-c4a: exported, the arts doors' ways back use it too (lane/city-c4b: `m`, the margin, C3's 0.6 by default)
   for (const p of cityPieces(o)) {
-    for (const b of p.buildings) if (!b.open && x > b.minX - 0.6 && x < b.maxX + 0.6 && z > b.minZ - 0.6 && z < b.maxZ + 0.6) return false;
-    for (const q of p.props) if (Math.hypot(q.x - x, q.z - z) < 1) return false;
+    for (const b of p.buildings) if (!b.open && x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m) return false;
+    for (const q of p.props) if (Math.hypot(q.x - x, q.z - z) < m + 0.4) return false;
   }
   return true;
 }
 
+/** lane/city-c4b: the house doors' ways back (C3's, with two nearer straight-out spots first tried after C3's three). */
+export const HOUSE_BACK_OUT: ReadonlyArray<readonly [dx: number, dz: number]> = [[0, 9], [0, 8], [0, 7.5], [0, 7], [0, 6.5], [6, 3.5], [-6, 3.5], [7, 3.5], [-7, 3.5]];
+
 const cache = new Map<string, ServiceDoor[]>();
 
-/** The services' doors with these switches (none unless `city.services` is on). */
+/** The services' doors with these switches (none unless `city.services` is on). lane/city-c4b: and the house's doors and screens,
+ *  each under its own switch (`city.cards`, `city.nexus`, `city.promos`), the same machinery. */
 export function cityServiceDoors(o: DoorsOn): readonly ServiceDoor[] {
-  if (!o.services) return [];
-  const key = `${+o.hoops}${+o.story}`;
+  if (!o.services && !o.cards && !o.nexus && !o.promos) return [];
+  const key = `${+o.hoops}${+o.story}${+!!o.services}${+!!o.cards}${+!!o.nexus}${+!!o.promos}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const out: ServiceDoor[] = [];
-  for (const c of SERVICE_CARDS) {
+  // lane/city-c4b: the house's cards, after C3's (on their arches' slots; the promo surfaces where cityHouse places them)
+  const house = allHouseCards().filter((c) => o[c.knob]);
+  for (const c of [...(o.services ? SERVICE_CARDS : []), ...house]) {
+    const fix = house.includes(c as never) ? houseFixtureSpot(c.id, o) : undefined;
+    if (fix) { out.push({ ...c, x: fix.x, z: fix.z, onWall: false, ring: fix.ring, back: fix.back, face: fix.face }); continue; }
     const slot = archSlotOf(c.id, o);
     if (!slot) continue;   // cityServices.test.ts holds that every service has its slot
     const ring = slot.ring;
-    const [dx, dz] = BACK_OUT.find(([a, b]) => clearAt(slot.x + a, slot.z - b, o)) ?? [0, CITY_RING_R + 2];
+    // lane/city-c4b: a house door's way back keeps 1.5 m off every wall (one in a 10 m alley stood 0.75 m off the far wall, which the
+    // walk test could not reach); C3's doors keep their own rule and spots
+    const isHouse = house.includes(c as never);
+    const [dx, dz] = (isHouse ? HOUSE_BACK_OUT : BACK_OUT).find(([a, b]) => clearAt(slot.x + a, slot.z - b, o, isHouse ? 1.5 : 0.6)) ?? [0, CITY_RING_R + 2];
     out.push({ ...c, x: slot.x, z: slot.z, onWall: slot.onWall, ring, back: [slot.x + dx, slot.z - dz], face: [slot.x, slot.z] });
   }
   cache.set(key, out);
@@ -82,12 +94,30 @@ export function serviceDoorBoxes(doors: readonly ServiceDoor[]): Building[] {
       out.push(...doorFrame(id, x, z, 'n', { post: frame, lintel: frame, opening: lit }, 3, 3.8));
       out.push(box(`${id}.awning`, x - 2.6, x + 2.6, z - 1.7, z - 0.05, 4.35, 4.55, awning));      // the awning over the door
       out.push(box(`${id}.sign`, x - 2.2, x + 2.2, z - 0.2, z - 0.02, 4.7, 5.6, lit, frame));       // the lit sign band above it
-    } else {
+    } else if (d.look === 'stand') {
       for (const s of [-1, 1]) out.push(box(`${id}.post${s}`, x + s * 1.9 - 0.12, x + s * 1.9 + 0.12, z - 0.9, z - 0.66, 0, 3.4, frame));
       out.push(box(`${id}.board`, x - 1.8, x + 1.8, z - 0.82, z - 0.74, 0.9, 3.0, lit, frame));      // the board (cork, covers, a map)
       out.push(box(`${id}.roof`, x - 2.3, x + 2.3, z - 1.5, z - 0.2, 3.4, 3.6, awning));            // a little roof over it
       out.push(box(`${id}.header`, x - 2.1, x + 2.1, z - 0.86, z - 0.7, 3.08, 3.36, awning, frame));  // the name strip (not 3.05: courtDims.hu.test.ts keeps rim-height literals out)
-    }
+    } else out.push(...houseBoxes(d));   // lane/city-c4b
   }
   return out;
+}
+
+/** lane/city-c4b: the house's looks. A door that opens soon is a door frame in its own colours round a dark opening (the same four
+ *  boxes as the dark arch it replaces: no triangle added); a stop panel and the Show Board one slab; a billboard a post and its
+ *  board; the Tall Screen nothing (its tower is the screen). Each slab faces its ring. */
+function houseBoxes(d: ServiceDoor): Building[] {
+  const { frame, awning, lit } = d.colors, x = d.x, z = d.z, id = `svc.${d.id}`;
+  if (d.look === 'soon') return doorFrame(id, x, z, 'n', { post: frame, lintel: awning, opening: lit }, 3, 3.8);
+  const nx = d.ring[0] - x, nz = d.ring[1] - z, alongX = Math.abs(nz) >= Math.abs(nx);   // the slab spans across its normal
+  const slab = (sid: string, half: number, y0: number, y1: number, col: string, deep = 0.08): Building => (alongX
+    ? box(sid, x - half, x + half, z - deep, z + deep, y0, y1, col, frame)
+    : box(sid, x - deep, x + deep, z - half, z + half, y0, y1, col, frame));
+  switch (d.look) {
+    case 'panel': return [slab(`${id}.panel`, 0.8, 0.3, 2.5, lit)];
+    case 'board': return [slab(`${id}.board`, 1.3, 0.4, 2.7, lit)];
+    case 'billboard': return [box(`${id}.pole`, x - 0.16, x + 0.16, z - 0.16, z + 0.16, 0, 4.2, frame), slab(`${id}.face`, 2.6, 4.2, 7.0, lit, 0.12)];
+    default: return [];   // 'screen'
+  }
 }

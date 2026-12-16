@@ -3494,6 +3494,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_SERVICES',
     hint: 'Nineteen dark arches become lit doors and stands, each with a gold ring and a card that opens its real pages directly (the diner, the market hall, the noodle bar, the Bazaar, Shard and Coin, the Ledger House, the Boost Counter, the Pressroom, the gym, the field, the Recovery Room, the library, the Coach House and office, the camp, the drill court, the Fitness Trail, the Callboard, the Inkstand). Each page keeps its own sign-in, age and coaches-only gates; no price is shown in the city. A page the city opened shows a small Back to the city chip. Drawn into the far city mesh: no draw added. 0 = their dark arches and no chip.',
   },
+  // lane/city-c4b (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part B: the cards, the Nexus and the house screens; owner 2026-12-07 picks
+  // and 2026-12-07 later "in-house promos only"). Group "City · cards and Nexus". Each 0 = the city before this lane exactly.
+  {
+    id: 'city.cards', label: 'Lanternside: Evolution Hall and its wings - the Frame Walls, the Print Studio, the Challenge Kiosks, the Teacher Wing, Made by Players', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityUi.ts CITY_CARDS',
+    hint: 'Six dark arches on Crossroads Court become the hall of Creator Cards and its wings, each card opening the real card pages directly (your card in the editor, your challenges, the ladder, teaching and courses). No card of anyone is framed yet, so no under-18 card can be. Made by Players opens soon. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
+  },
+  {
+    id: 'city.nexus', label: 'Lanternside: the Nexus campus shell - the classroom, the help desk, and the Studio benches (open soon)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityUi.ts CITY_NEXUS',
+    hint: 'Nine dark arches in Soundcheck Row become the game-maker campus. The campus, the classroom and the help desk open their real pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say open soon to everyone (Nexus Studio is on hold and linked from nowhere). The arcade and the jam stage open soon. 0 = their dark arches.',
+  },
+  {
+    id: 'city.promos', label: 'Lanternside: the Broadcast House, the Show Board, billboards, stop panels and the Tall Screen, with house promos only', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityUi.ts CITY_PROMOS',
+    hint: 'The channel house on the square and the city screens. Each shows a promo from the curated house list (FEL modes, places and pages; never an ad, a sponsor or tracking; the same for everyone, picked by the day) and opens a real page or walks you to a place. No video yet. 0 = no house screens and the Broadcast House a dark arch.',
+  },
   // lane/city-c4a (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party"; owner card 2026-12-08 pick 6, the doors'
   // order). Group "City · arts". 0 = C3's city exactly.
   {
