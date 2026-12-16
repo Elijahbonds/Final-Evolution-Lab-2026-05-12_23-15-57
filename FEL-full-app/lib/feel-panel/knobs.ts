@@ -3523,6 +3523,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_ARTS_ROOMS',
     hint: 'With the arts on, the nine places that are interiors (the studio, the dance floor, the theatre, the cinema, the record shop, the loft, the barber, the arcade and the clubhouse) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the facade and its card only.',
   },
+  // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
+  // first, menus stay"). Group "City · sports". 0 = today's city exactly.
+  {
+    id: 'city.sports', label: 'Lanternside: sports grounds and the fighting quarter - the Venice spots, Floodlight Hill, Cedar Steps and the Pitch-and-Putt', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
+    source: 'lib/adventure/city/cityUi.ts CITY_SPORTS',
+    hint: 'Twenty-one places get a lit door or a stand with a gold ring and a card that opens their existing games and pages directly: the ten Venice spots on the street out of the park (skate, the bowl, the nets, the pitch, the ring, the weights, the paddle courts, the start line, the sandlot, the break), Triumph Arena, Floodlight Stadium, Hilltop Ballpark, the Clay Courts and the Hall of Banners, Cedar Dojo, the Ring Hall, the Neon Cage, the Tournament Yard and Canopy Court, and the Pitch-and-Putt. Each page keeps its own sign-in and age gates (the fights too). A place that waits on a chapter is drawn dark under the life switch and still opens. The doors reuse their dark arches boxes in the far city mesh (no growth); the stands and extras are one near-only mesh, and one ring shows at a time. 0 = their dark arches.',
+  },
+  {
+    id: 'city.sportsRooms', label: 'Lanternside: rooms behind the sports doors, built from the shared interior kit', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
+    source: 'lib/adventure/city/cityUi.ts CITY_SPORTS_ROOMS',
+    hint: 'With the sports on, the five places that are interiors (Triumph Arena, the Hall of Banners, Cedar Dojo, the Ring Hall and the Neon Cage) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. 0 = the facade and its card only.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {
