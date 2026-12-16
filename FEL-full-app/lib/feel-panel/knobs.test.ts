@@ -761,6 +761,12 @@ describe('the feel knob catalogue', () => {
       expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
   });
+  it('lane/city-cull: the Venice cull is one switch in the shell group, its constant in cityVeniceCull, ON (measured inside the city row)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.veniceCull')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityVeniceCull.ts', 'utf8')).toMatch(new RegExp(`export const CITY_VENICE_CULL = ${k.def};`));
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);

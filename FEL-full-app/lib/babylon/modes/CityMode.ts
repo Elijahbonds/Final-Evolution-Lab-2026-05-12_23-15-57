@@ -41,6 +41,8 @@ import { cityServiceDoors, serviceDoorById, type ServiceDoor } from '@/lib/adven
 import { ARTS_RING_SHOW_M, artsDoorById, artsRoomDoors, cityArtsDoors, type ArtsDoor } from '@/lib/adventure/city/cityArts';
 import { mountRooms, withRoomWorld, type RoomWorldHook, type RoomsMount } from '@/lib/adventure/city/interior/cityRooms';
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
+// lane/city-cull (city.veniceCull): from the city, Venice's pieces the haze has taken are drawn by no camera
+import { cityVeniceCullOn, mountVeniceCull } from '@/lib/adventure/city/cityVeniceCull';
 
 export const CITY_MODE_ID = 'city';
 
@@ -170,6 +172,9 @@ export const CITY_EXTENSION: HubExtension = {
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
     const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;
     if (quiet) view.setFar(!inPark(host.player.pos.x, host.player.pos.z));
+    // lane/city-cull: outside the park, a piece of Venice whose nearest point is past VENICE_HIDE_M from the camera is not drawn (the
+    // shell's own distance, per piece instead of the whole hub; cityVeniceCull). Off with the stream (the measuring control).
+    const cull = streamOn && cityVeniceCullOn() ? mountVeniceCull(ctx.scene, hub.root, VENICE_HIDE_M) : null;
     const M: CityMount = { view, walkups: new CityWalkups(citySpots(doors)), saveSec: 0, lastSaved: null, districtSec: 1 };
     // lane/city-c4a (city.artsRooms): the rooms behind the arts doors, built at the bay when you go in (the city and Venice not drawn)
     const roomHook = (hub.world as HubWorld & { rooms?: RoomWorldHook }).rooms;
@@ -205,7 +210,7 @@ export const CITY_EXTENSION: HubExtension = {
       spots: () => [...citySpots(doors), ...(rooms?.spots() ?? [])].map((q) => ({ id: q.id, x: q.at[0], z: q.at[1] })),   // lane/city-c4a: and the open room's two
       travel,
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
-      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null }),
+      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, cull: cull?.stats() ?? null }),   // lane/city-cull: and the cull's count
       ground: (x: number, z: number) => hub.world.source.groundY(x, z),
     } : null;
     if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
@@ -223,6 +228,7 @@ export const CITY_EXTENSION: HubExtension = {
         }
         const cam = ctx.scene.activeCamera?.position;
         view.frame(cam?.x ?? p.x, cam?.z ?? p.z);
+        cull?.frame(cam?.x ?? p.x, cam?.z ?? p.z, !inPark(p.x, p.z));   // lane/city-cull
         M.districtSec += dt;
         if (M.districtSec >= 0.25) { M.districtSec = 0; cityUi.setDistrict(cityDistrictAt(p.x, p.z)?.id ?? null); }
         M.saveSec += dt;
@@ -234,6 +240,7 @@ export const CITY_EXTENSION: HubExtension = {
       dispose() {
         save();
         rooms?.dispose();   // lane/city-c4a
+        cull?.dispose();   // lane/city-cull
         if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onHide);
         if (seam && (window as unknown as { __CITY__?: unknown }).__CITY__ === seam) delete (window as unknown as { __CITY__?: unknown }).__CITY__;
         cityUi.reset();

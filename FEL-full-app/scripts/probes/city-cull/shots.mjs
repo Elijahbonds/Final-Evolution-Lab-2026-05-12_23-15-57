@@ -1,0 +1,115 @@
+// lane/city-cull (2026-12-16): the same frame with Venice's far pieces culled and drawn — the phone rig's page (city-c4a's esbuild entry)
+// at the phone's own backing (mobile tier, DPR 3, no raster cut), the virtual clock and SEED of _perf-sweep. The camera is turned (the
+// pad's right stick) to each heading asked, then the clock is FROZEN (nothing moves) and four PNGs are taken: the cull on, the cull on
+// again (the control: must be the same picture), every piece the cull hid put back on its layer (the before), and every piece of Venice
+// hidden, the near ones too (the probe's own control: when Venice is in view at all, that picture must differ). The draws and active
+// meshes of each are recorded. Read-only: nothing here ships.
+//   PORT=3909 /home/user/wt/gate-run.sh 900 node scripts/probes/city-cull/shots.mjs <site> <tag> "<query>" <portrait|landscape> <outDir> <name> <yaw,yaw,...>
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(path.join(HERE, '../../../package.json'));
+const { chromium } = require('playwright-core');
+const [site, tag, query, profile = 'landscape', outDir, name, yaws = '-90'] = process.argv.slice(2);
+const PORT = process.env.PORT ?? '3909';
+fs.mkdirSync(outDir, { recursive: true });
+const srv = spawn(process.execPath, [path.join(HERE, '../hoops-gap/serve.mjs'), site, PORT], { stdio: 'ignore' });
+const stop = () => { try { srv.kill(); } catch { /* gone */ } };
+process.on('exit', stop);
+await new Promise((r) => setTimeout(r, 800));
+const INIT = `(() => {
+  const realNow = performance.now.bind(performance); window.__realNow = realNow;
+  let vt = realNow(); const raf = window.requestAnimationFrame.bind(window); let lastTs = -1;
+  window.__frozen = false; window.__rafs = 0;
+  performance.now = () => vt;
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; window.__rafs++; if (!window.__frozen) vt += 1000 / 60; } cb(vt); });
+  const si = window.setInterval.bind(window);
+  window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
+  let t = 7 >>> 0;
+  Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  Date.now = () => 1.7e12;
+  window.__name = window.__name || function (f) { return f; };
+  const st = window.setTimeout.bind(window);
+  window.setTimeout = (fn, ms, ...a) => st(fn, ms === 20000 ? 300000 : ms, ...a);
+})()`;
+const VIEW = { portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } };
+const exe = process.env.CHROMIUM_EXE ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
+const b = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
+const ctx = await b.newContext({ viewport: VIEW[profile], deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+await ctx.addInitScript({ content: INIT });
+const page = await ctx.newPage();
+const errs = [];
+page.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
+await page.goto(`http://127.0.0.1:${PORT}/${tag}.html?mode=city&perf=off&${query}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+for (let i = 0; i < 400; i++) {
+  const ph = await page.evaluate(() => window.__phase ?? '');
+  if (ph === 'playing' || ph === 'error') break;
+  if (ph === 'ready') await page.evaluate(() => { const b = window.__bus; b?.emit({ t: 'button', btn: 'START', pressed: true }); b?.emit({ t: 'button', btn: 'START', pressed: false }); });
+  await page.waitForTimeout(1000);
+}
+if (await page.evaluate(() => window.__phase) !== 'playing') { console.error('never played', errs.slice(0, 3)); await b.close(); stop(); process.exit(3); }
+await page.evaluate(`(() => {
+  const dev = window.__FEL_DEV__; const scene = dev.scene; const engine = scene.getEngine();
+  const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+  navigator.getGamepads = () => [pad];
+  const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
+  const si = dev.instrument();
+  const vRoot = scene.transformNodes.find((n) => n.name === 'venice_courts');
+  window.__SH = { pad, stick: 0, last: null };
+  engine.onEndFrameObservable.add(() => {
+    pad.axes[2] = window.__SH.stick; pad.timestamp = performance.now();
+    const f = scene.activeCamera.getDirection(new (scene.activeCamera.position.constructor)(0, 0, 1));
+    window.__SH.last = { yaw: Math.atan2(f.x, f.z) * 180 / Math.PI, draws: si.drawCallsCounter.current, meshes: scene.getActiveMeshes().length };
+  });
+  // the pieces the cull hid: Venice's (under its root, or its watchers), on the hidden layer, not a palm or a thin batch
+  const isV = (m) => { if (/^__crowd_venice/.test(m.name)) return true; for (let p = m.parent; p; p = p.parent) if (p === vRoot) return true; return false; };
+  window.__UNCULL = () => { const L = window.__UNCULLED = []; for (const m of scene.meshes) if (m.layerMask === 0x20000000 && isV(m) && !/palm|^__felThin_/i.test(m.name)) { m.layerMask = 0x0FFFFFFF; L.push(m); } return L.length; };
+  window.__RECULL = () => { for (const m of window.__UNCULLED ?? []) m.layerMask = 0x20000000; window.__UNCULLED = []; };
+})()`);
+const frames = (n) => page.evaluate((k) => new Promise((res) => { const s = window.__rafs; const t = () => (window.__rafs - s >= k ? res() : requestAnimationFrame(t)); requestAnimationFrame(t); }), n);
+// the deferred scenery lands (3 game seconds)
+await page.waitForFunction(() => performance.now() > 0, null, { timeout: 5000 });
+const g0 = await page.evaluate(() => performance.now());
+while (await page.evaluate(() => performance.now()) < g0 + 4000) await page.waitForTimeout(500);
+const rows = [];
+for (const want of yaws.split(',').map(Number)) {
+  await page.evaluate(() => { window.__frozen = false; const e = window.__FEL_DEV__.scene.getEngine(); window.__HW = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__HW * 4); });   // turn at a cut backing
+  // turn at a steady rate toward the heading and let go within 3 degrees (the camera eases, so it settles a little past: recorded)
+  for (let k = 0; k < 900; k++) {
+    const yaw = await page.evaluate(() => window.__SH.last?.yaw ?? 0);
+    const dy = ((want - yaw + 540) % 360) - 180;
+    if (Math.abs(dy) <= 3) break;
+    await page.evaluate((s) => { window.__SH.stick = s; }, Math.sign(dy) * (Math.abs(dy) > 20 ? 0.3 : 0.12));
+    await frames(1);
+  }
+  await page.evaluate(() => { window.__SH.stick = 0; window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(window.__HW); });   // the phone's own backing
+  await frames(20);   // the camera settles, the cull has looked (every 10 frames)
+  await page.evaluate(() => { window.__frozen = true; });
+  await frames(3);
+  const on = await page.evaluate(() => ({ ...window.__SH.last, cull: window.__CITY__?.state?.().cull ?? null }));
+  const base = path.join(outDir, `${name}-${profile}-y${want}`);
+  await page.screenshot({ path: `${base}-on.png` });
+  await frames(2);
+  await page.screenshot({ path: `${base}-on2.png` });
+  const back = await page.evaluate(() => window.__UNCULL());
+  await frames(3);
+  const off = await page.evaluate(() => window.__SH.last);
+  await page.screenshot({ path: `${base}-off.png` });
+  // the probe's own control: every piece of Venice hidden (the near ones too) must change the picture when Venice is in view at all
+  const all = await page.evaluate(() => { const L = window.__ALLV = []; const sc = window.__FEL_DEV__.scene; const vRoot = sc.transformNodes.find((n) => n.name === 'venice_courts');
+    for (const m of sc.meshes) { let v = /^__crowd_venice|^__felThin_vb_/.test(m.name); for (let p = m.parent; p && !v; p = p.parent) if (p === vRoot) v = true; if (v && m.layerMask !== 0x10000000) { L.push([m, m.layerMask]); m.layerMask = 0x10000000; } } return L.length; });
+  await frames(3);
+  await page.screenshot({ path: `${base}-novenice.png` });
+  await page.evaluate(() => { for (const [m, k] of window.__ALLV) m.layerMask = k; });
+  rows.push({ want, on, off, back, noVenicePieces: all });
+  console.log(JSON.stringify({ name, profile, want, on, off, uncull: back, noVenicePieces: all }));
+  // the pieces back on the hidden layer (the cull still counts them as hidden), and the clock running again
+  await page.evaluate(() => { window.__RECULL(); window.__frozen = false; });
+  await frames(4);
+}
+fs.writeFileSync(path.join(outDir, `${name}-${profile}.json`), JSON.stringify({ query, rows, errs }, null, 1));
+await b.close();
+stop();

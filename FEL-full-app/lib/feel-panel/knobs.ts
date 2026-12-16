@@ -3523,6 +3523,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_ARTS_ROOMS',
     hint: 'With the arts on, the nine places that are interiors (the studio, the dance floor, the theatre, the cinema, the record shop, the loft, the barber, the arcade and the clubhouse) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the facade and its card only.',
   },
+  // lane/city-cull (2026-12-16; city-c4a's and city-c4b's finding: the city phone row read over on Soundcheck Row facing west). 0 = today.
+  {
+    id: 'city.veniceCull', label: 'Lanternside: from the city, the pieces of Venice the haze has taken are not drawn (1) / all of Venice while it streams in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_CULL',
+    hint: 'Venice streams in as one scene inside 320 m of its park, so from Soundcheck Row and the Nexus campus all of it was drawn: the hoops, the courts, the rings, the pier and the watchers, 300 to 500 m off and 98 percent haze colour, and a phone frame facing west read over the city row. With 1, from the city (never in the park, never in /play/venice) each piece of Venice further than 360 m from the camera, the shell own hide distance, is not drawn, and comes back 8 m inside it. Every tier. 0 = all of Venice whenever it is streamed in.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {
