@@ -266,7 +266,8 @@ if (isMain) {
   const rec: CullRecordRow[] = readFileSync(recFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const need = cullRecordPlaces(hideM, showM);
   console.log(`  the record must hold (every switch on, both ways up): ${need.join(', ')}`);
-  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1;
+  // (city-c5's sports switch ships 0 and is its lane's to measure: a row with it on is printed, not held to the row here)
+  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1 && !r.feel['city.sports'];
   for (const pl of need) for (const prof of ['portrait', 'landscape']) {
     const rows = rec.filter((r) => r.place === pl && r.profile === prof && allOn(r));
     const last = rows[rows.length - 1];
@@ -276,7 +277,8 @@ if (isMain) {
     ok(!!row && last.drawsMax <= row.budget.drawCalls && last.meshesMax <= row.budget.activeMeshes,
       `${pl} ${prof}: the worst frame facing any way, ${last.drawsMax} draws / ${last.meshesMax} active meshes, is inside the city row (${row?.budget.drawCalls} / ${row?.budget.activeMeshes})`);
   }
-  for (const r of rec.filter((x) => x.feel['city.veniceCull'] === 1 && x.feel['city.veniceBatch'] !== 0)) {
+  for (const r of rec.filter((x) => x.feel['city.sports'])) console.log(`  (sports on, not held here) ${r.place} ${r.profile}: ${r.drawsMax} / ${r.meshesMax}`);
+  for (const r of rec.filter((x) => x.feel['city.veniceCull'] === 1 && x.feel['city.veniceBatch'] !== 0 && !x.feel['city.sports'])) {
     ok(!!row && r.drawsMax <= row.budget.drawCalls && r.meshesMax <= row.budget.activeMeshes, `recorded ${r.place} ${r.profile} ${JSON.stringify(r.feel)}: ${r.drawsMax} / ${r.meshesMax} inside the row`);
   }
   const ctl = rec.filter((r) => r.place === 'at=soundcheck' && r.feel['city.veniceCull'] === 0);

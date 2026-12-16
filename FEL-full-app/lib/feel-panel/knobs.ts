@@ -3533,6 +3533,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.veniceBatch', label: 'Lanternside: from the city, the sets of one shape in Venice are drawn as one mesh each (1) / as Venice builds them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
     source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_BATCH',
     hint: 'From Commons and Highpine, about 180 m from the park, every piece of Venice is inside the hide distance, and the frames facing Venice still read 60 active meshes on a phone against the city row of 56. Venice draws its four hoops (one scan), its gold rings and its painted courts as separate meshes. With 1, from the city (never in the park, never in /play/venice) each such set is drawn as one mesh with a copy per member: the same shape, material and place, so the same picture, about 11 fewer active meshes. Needs city.veniceCull. 0 = the meshes as Venice builds them.',
+  },
   // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
   // first, menus stay"). Group "City · sports". 0 = today's city exactly.
   {
