@@ -13,6 +13,7 @@
 
 import { feel } from '@/lib/feel-panel/feel';
 import type { DoorsOn } from './cityDoors';
+import { cityStormsideOn } from './cityRestoreLinks';   // lane/city-c7: city.stormside (its constant lives there, with city.restore)
 
 /** city.shellOn (owner card 2026-12-08: `/play/city` unlisted until measured; shipped on for the unlisted route only). */
 export const CITY_SHELL_ON = 1;
@@ -79,6 +80,7 @@ export const cityDoorsOn = (): DoorsOn => ({
   hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn(),
   cards: cityCardsOn(), nexus: cityNexusOn(), promos: cityPromosOn(),   // lane/city-c4b
   ...(cityArtsOn() ? { arts: true } : {}),   // lane/city-c4a: arts (absent while off: C3's switches exactly)
+  ...(cityStormsideOn() ? { stormside: true } : {}),   // lane/city-c7: Stormside's six (absent while off)
 });
 
 // ── lane/city-c4b (phase 4 of docs/WORLD-LOCATIONS-SPEC.md §6, part B: the cards, the Nexus and the house screens). Group

@@ -24,6 +24,8 @@ import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_S
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
+import { cityStormDoors } from '../lib/adventure/city/cityStormside';   // lane/city-c7
+import { stormNearAt, stormNearGeometry } from '../lib/adventure/city/cityRestoreView';   // lane/city-c7
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 
 let failed = 0, passed = 0;
@@ -127,6 +129,25 @@ if (isMain) {
   ok(/for \(const q of nearOnly\) q\.m\.setEnabled\(\(tiers\.get\(cellKey\(q\.k, q\.r\)\) \?\? 'far'\) !== 'far'\);/.test(src), 'the view shows a near-only ring only on a near piece');
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);
+
+  // lane/city-c7 (phase 7): Stormside's six are NEAR ONLY (the far mesh is at its shared cap): with city.stormside on the far mesh gets
+  // smaller (their arches and cleared blocks leave it), never bigger; the fountain's states change colours, never triangles; their own
+  // view is one small mesh, one emissive light mesh, and ring instances, no texture and no file
+  const ALL_C4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+  const farStorm = farGeometry({ ...ALL_C4, stormside: true }).idx.length / 3;
+  console.log(`  Stormside on (with every C4 switch): ${farStorm} far triangles (${farStorm - farAll} against ${farAll})`);
+  ok(farStorm < farAll, `Stormside leaves the far mesh smaller (${farAll} -> ${farStorm})`);
+  for (const f of ['dry', 'light'] as const) ok(farGeometry({ ...ALL_C4, stormside: true, fountain: f }).idx.length / 3 === farStorm, `the fountain ${f}: the same far triangles`);
+  const rv = readFileSync(resolve(__dirname, '../lib/adventure/city/cityRestoreView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+  ok((rv.match(/\.mesh\(/g) ?? []).length === 2 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(rv), 'the restore view makes two small meshes (Stormside near, the light fountain) and no texture or file');
+  ok(/rv\.setOn\(!inPark\(p\.x, p\.z\)\)/.test(mode), 'the mode applies the phone\'s quiet rule to the restore view every frame');
+  const stormLit = cityStormDoors({ ...ALL_C4, stormside: true });
+  const stormTrisAll = stormNearGeometry(stormLit).idx.length / 3;
+  let stormNearMax = 0;
+  for (const st of CITY_STOPS) stormNearMax = Math.max(stormNearMax, stormNearGeometry(stormNearAt(stormLit, st.at[0], st.at[1], 'mobile')).idx.length / 3);
+  console.log(`  Stormside's near mesh: ${stormTrisAll} triangles all six restored; ${stormNearMax} at the busiest stop on a phone`);
+  ok(stormTrisAll <= 1600, `Stormside's near mesh stays within 1600 triangles (got ${stormTrisAll})`);
+  ok(stormNearGeometry(stormNearAt(stormLit, 0, 0, 'mobile')).empty, 'CONTROL: none of it from the square on a phone');
 
   console.log(`\ncity-budget: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);

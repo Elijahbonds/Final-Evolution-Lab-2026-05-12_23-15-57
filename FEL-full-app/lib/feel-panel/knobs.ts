@@ -4029,6 +4029,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/nexus-studio/playHere.ts STUDIO_TOUCH_GIZMO',
     hint: 'On a touch screen the gizmo is drawn twice as big and each handle gets a thumb pad: the centre drags a thing along the floor, one past the up arrow lifts it, and the turn ring and size handle are wider. The x and z arrows step aside (the phone bar nudges along one axis). Mouse screens unchanged. 0 = today.',
   },
+  // ── lane/city-c7 (phase 7 of docs/WORLD-LOCATIONS-SPEC.md: drained → restored, and Stormside). Two switches in their own group
+  // "City · restore"; 0 = the city before. city.restore draws nothing by itself: it needs world.lifeOn (shipped 0), or `?city.life=`
+  // for one load. Constants in cityRestoreLinks.ts. ──
+  {
+    id: 'city.restore', label: 'Lanternside: each story place drained until its chapter or your play relights it, and the fountain runs as light after Chapter 1', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
+    source: 'lib/adventure/city/cityRestoreLinks.ts CITY_RESTORE',
+    hint: 'With the life switch on, a story place whose chapter is not done is drawn drained: a grey grade round that place only (core places such as the square, home and every real-service door lift it), its lamps dimmed, its sound quieter. Its door still opens its game, and finishing a game entered from that door relights the place on this device. The square fountain is dry until Chapter 1 is done, then runs as light (one small glowing mesh near the square). ?city.life=0 previews every story place drained for one load. 0 = the C2 and C4a rule only.',
+  },
+  {
+    id: 'city.stormside', label: 'Lanternside: Stormside six places - the First Court, the School Yard, the Corner Store and its room, the Stoop, the Block Court, the Fence', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
+    source: 'lib/adventure/city/cityRestoreLinks.ts CITY_STORMSIDE',
+    hint: 'Round the Stormside stop: two courts and a school yard on cleared lots, a corner store and a stoop on the street faces, and the gap in the Block Court fence, each with a gold ring and a card that opens its game or page directly (the Corner Store also has Go inside). Drawn near only, one small mesh, never in the far city mesh. Drained until Chapter 2 under the life switch with city.restore; a drained place draws fewer pieces than a restored one. 0 = their dark arches.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

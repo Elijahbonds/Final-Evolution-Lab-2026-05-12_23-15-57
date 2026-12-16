@@ -26,6 +26,7 @@ import { CITY_DOOR_IDS, type CityDoor } from './cityDoors';   // lane/city-c2: t
 import { CITY_RETURN_KEY as RETURN_KEY, CITY_ROUTE as ROUTE, FROM_CITY as FROM } from './cityLinks';   // lane/city-c2: one source
 import { HOUSE_IDS, SERVICE_IDS } from './cityServiceLinks';   // lane/city-c3: the real services' doors come back beside themselves too (lane/city-c4b: and the house's)
 import { ARTS_IDS } from './cityArtsLinks';   // lane/city-c4a: and the arts'
+import { STORMSIDE_IDS, relightFromCityHref } from './cityRestoreLinks';   // lane/city-c7: and Stormside's six; a finished game relights its place
 
 export const CITY_ROUTE = ROUTE;
 export const FROM_PARAM = 'from';
@@ -48,7 +49,7 @@ const local = (): StoreLike | null => { try { return typeof window !== 'undefine
 
 /** The spots a city arrival can name: Venice's four courts (and the camera hoop's id), the boat, the Lamplit Gate, and the city's
  *  (lane/city-c2: and its doors, whichever switch is on: a way back is never refused). */
-export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS, ...SERVICE_IDS, ...HOUSE_IDS, ...ARTS_IDS];
+export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS, ...SERVICE_IDS, ...HOUSE_IDS, ...ARTS_IDS, ...STORMSIDE_IDS];   // lane/city-c7: STORMSIDE_IDS
 export const isCitySpot = (id: string | null | undefined): id is string => !!id && CITY_SPOT_IDS.includes(id);
 /** The spots that are Venice's own (Venice's code puts you there). */
 export const isVeniceSpot = (id: string): boolean => (V1_SPOT_IDS as readonly string[]).includes(id) || id === PIER_SPOT_ID || id === STORY_SPOT_ID;
@@ -114,10 +115,12 @@ export function cityReturnHref(pathname: string, search: string, now: number, st
   return m && m.route === pathname ? cityHrefFor(m.spot) : null;
 }
 
-/** As cityReturnHref, and the mark is used up (the next game opened from the shelf does not come back here). */
+/** As cityReturnHref, and the mark is used up (the next game opened from the shelf does not come back here).
+ *  lane/city-c7 (city.restore): this is the end screen of a game opened from the city, so the story place it was opened from is
+ *  relit by play (owner pick 3; the city's own device save, cityRestoreLinks.markRelit; nothing when the switch is off). */
 export function consumeCityReturnHref(pathname: string, search: string, now: number, store: StoreLike | null = session()): string | null {
   const href = cityReturnHref(pathname, search, now, store);
-  if (href) clearCityReturn(store);
+  if (href) { clearCityReturn(store); relightFromCityHref(href, now); }
   return href;
 }
 

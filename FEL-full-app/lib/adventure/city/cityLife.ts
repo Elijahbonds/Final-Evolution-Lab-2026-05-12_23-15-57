@@ -8,6 +8,9 @@ import { lifeFromFlags, lifeSwitches, type StoryProgressView } from '@/lib/world
 import { readDeviceStory } from '@/lib/worldLife/worlds';
 import { CITY_DOORS, type DoorsOn } from './cityDoors';
 import { artsDrained } from './cityArts';   // lane/city-c4a: the arts places that wait on a chapter
+// lane/city-c7 (city.restore): a place your play relit is alive; `?city.life=` previews every story place; Stormside's six; the fountain
+import { fountainState, placeDrained, restoreRule } from './cityRestore';
+import { STORMSIDE_IDS } from './cityRestoreLinks';
 
 /** Pure: drained under these switches and this story — the switch on, and a waiting door's flag unset (a story never started reads
  *  as today's look, lifeFromFlags' rule). */
@@ -18,11 +21,19 @@ export function doorsDrained(on: boolean, story: StoryProgressView | null | unde
 
 /** The city's switches with the life level read on this device (the mode's world, its view and the stage's card all read this). */
 export function cityDoorsLive(o: DoorsOn): DoorsOn {
-  let drained = false, arts: string[] = [];
+  let drained = false, arts: string[] = [], storm: string[] = [], fountain: DoorsOn['fountain'] = 'today';
   try {
     drained = doorsDrained(lifeSwitches().on, readDeviceStory());
     // lane/city-c4a: each arts place by its own flag (Chapter 1 or 2), the same rule
     if (o.arts) { const story = readDeviceStory(); arts = artsDrained(lifeSwitches().on, (f) => lifeFromFlags([f], story) < 1); }
-  } catch { drained = false; arts = []; }
-  return { ...o, drained, ...(o.arts ? { artsDrained: arts } : {}) };
+    // lane/city-c7: with city.restore off and no preview, placeDrained IS the rule above; on, a place your play relit is alive
+    const R = restoreRule(readDeviceStory());
+    if (R.restore || R.preview !== null) {
+      drained = CITY_DOORS.some((d) => !!d.drained && !!d.unlock && placeDrained(d.id, R, [d.unlock]));
+      if (o.arts) arts = artsDrained(true, () => true).filter((id) => placeDrained(id, R));
+    }
+    if (o.stormside) storm = STORMSIDE_IDS.filter((id) => placeDrained(id, R));
+    fountain = fountainState(R);
+  } catch { drained = false; arts = []; storm = []; fountain = 'today'; }
+  return { ...o, drained, ...(o.arts ? { artsDrained: arts } : {}), ...(o.stormside ? { stormDrained: storm } : {}), ...(fountain !== 'today' ? { fountain } : {}) };
 }
