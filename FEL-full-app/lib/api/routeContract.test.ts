@@ -65,6 +65,8 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   'v1/pipelines/community/route.ts': 'approved, public cards by adult creators as slim credited entries (Dance songs and routines, scene packs, recipes, reads, MC lines) that every player is shown in the game anyway',
   'coach/invite/code/[code]/route.ts': 'a typed coach-invite code is looked up before sign-in (the /coach/join page welcomes signed-out athletes); answers only the landing path, never a name or account, rate limited per address, and unknown, expired, closed or malformed codes all answer the same 404; joining itself still requires a session and the teen gate',
   'onboarding/host/route.ts': 'a visitor who scanned a card has no session yet; returns only a published card\'s display name, signature mode and accent',
+  // lane/city-c8 (2026-12-16): the city's walls are seen by every walker, signed in or not, like the card page they link to.
+  'city/life/route.ts': 'the city walls (Legends Wall, Walk of Fame, the voice booths, the portal makers): read-only, stores nothing, display fields of published cards whose owner is a verified adult (canPublishCard, CARD-SAFE-1), no-store, rate limited',
   'nexus/published/route.ts': 'finish-p8: the players\' feed of live Studio publications, the game\'s own content served to every player of a mode (no account id, no look code: the server gate strips the cast); a 404 while NEXT_PUBLIC_NEXUS_LIVE_PUBLISH is off, a 503 until its table exists (lib/nexus-studio/livePublish.ts feedHandler)',
 };
 

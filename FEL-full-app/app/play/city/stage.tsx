@@ -16,6 +16,8 @@
 //     drained line, "Go inside" where it has a room); inside a room, the desk's card and "Step outside", with a short fade each way.
 //   * lane/city-c5 (phase 5, sports grounds and the fighting quarter; city.sports, city.sportsRooms): a sports door's card is the arts
 //     card (its games and pages one tap each; a fight's page keeps its own sign-in and age gate), with its room where it has one.
+//   * lane/city-c8 (phase 8, Life I: people, without the channel; city.lifeNpcs): a life place's card (./lifeCard: the walls' cleared
+//     cards, each opening /card/<slug>; the portals' approved games), and on a court door's card who is here, the poster, the trophies.
 // Venice's own page (/play/venice) is untouched: this page reuses its stores and helpers, never its component.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -59,6 +61,9 @@ import { ArtsCardBody, RoomExitBody, RoomFadeLayer, artsButtons, useRoomFade } f
 // lane/city-c5: sports grounds and the fighting quarter (city.sports) and their rooms (city.sportsRooms), on the arts card
 import { sportsDoorById, sportsRoomOf } from '@/lib/adventure/city/citySports';
 import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
+// lane/city-c8: the life places' cards and the court doors' life lines (city.lifeNpcs)
+import { lifeDoorById, withLifeDrained } from '@/lib/adventure/city/cityLifePlaces';
+import { CourtLifeLines, LifeCardBody, useCityLife } from './lifeCard';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -75,12 +80,13 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const party = useSyncExternalStore(partyClient().subscribe, partyClient().getState, partyClient().getState);
   // C2's switches, read on the client after mount (the feel panel lives in the browser)
   const [c2, setC2] = useState<{ doors: DoorsOn; exits: boolean; seat: boolean; arena: boolean }>(() => ({ doors: { hoops: false, story: false, dark: false, drained: false, services: false }, exits: false, seat: false, arena: false }));
-  useEffect(() => { setC2({ doors: cityDoorsLive(cityDoorsOn()), exits: cityReturnExitsOn(), seat: cityPartySeatOn(), arena: arenaOn() }); }, []);
+  useEffect(() => { setC2({ doors: withLifeDrained(cityDoorsLive(cityDoorsOn())), exits: cityReturnExitsOn(), seat: cityPartySeatOn(), arena: arenaOn() }); }, []);
   const [roomsOn, setRoomsOn] = useState(false);   // lane/city-c4a: city.artsRooms, read on the client
   useEffect(() => { setRoomsOn(cityArtsRoomsOn()); }, []);
   const [sportsRoomsOn, setSportsRoomsOn] = useState(false);   // lane/city-c5: city.sportsRooms, read on the client
   useEffect(() => { setSportsRoomsOn(citySportsRoomsOn()); }, []);
   const fade = useRoomFade();
+  const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -143,8 +149,9 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const inRoom = roomSpotOf(spot?.id);
   const art = door || svc ? undefined : artsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, arts: true });
   const sport = door || svc || art ? undefined : sportsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, sports: true });   // lane/city-c5
-  const arch = door || svc || art || sport ? undefined : darkArchById(spot?.id, c2.doors);
-  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport ? cityLaunchChoices(spot, MODE_INFO) : [];
+  const life = door || svc || art || sport ? undefined : lifeDoorById(spot?.id, c2.doors);   // lane/city-c8
+  const arch = door || svc || art || sport || life ? undefined : darkArchById(spot?.id, c2.doors);
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !life ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const house = houseCardById(svc?.id);   // lane/city-c4b
   const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
@@ -198,6 +205,13 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     router.push(o.game ? cityNavigationHref(href, signedIn) : href);
   };
   const canEnterSport = !!sport && !inRoom && sportsRoomsOn && !!sportsRoomOf(sport.id);
+  // lane/city-c8: a life card's button: a card page opens directly (public); a game (a court's, a portal's) as a door's game
+  const openLife = (href: string, game: boolean) => {
+    if (!life) return;
+    writeCityReturn(life.id, href, Date.now());
+    markBack(life.id);
+    router.push(game ? cityNavigationHref(href, signedIn) : href);
+  };
   const playParty = () => {
     if (!spot || !partyMode) return;
     writeCityReturn(spot.id, `/play/${partyMode}`, Date.now());
@@ -209,7 +223,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   };
   // lane/city-c4b: a button of a house card; a promo for a place of the city takes you there (fast travel to its stop)
   const openSvc = (o: { href: string; at?: string } | undefined = svcOpens[0]) => { if (o?.at) cityUi.travel(o.at); else openService(o?.href); };
-  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
+  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : life ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -241,6 +255,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
               </button>
             ))}
             {door && <p className="text-base text-white/80">{door.line}</p>}
+            {door && c2.doors.life && <CourtLifeLines doorId={door.id} life={lifeData} />}{/* lane/city-c8 */}
             {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-white/70">{door.drained}</p>}
             {door && !doorOpens.length && <p className="text-base text-white/70">Closed for now.</p>}
             {doorOpens.map((o, i) => (
@@ -273,6 +288,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {art && inRoom?.kind !== 'exit' && <ArtsCardBody door={art} flags={flags} signedIn={signedIn} canEnter={canEnter} onOpen={(o) => openArts(o)} onEnter={() => fade.enter(art.id)} />}
             {sport && inRoom?.kind === 'exit' && <RoomExitBody name={sport.name} onExit={fade.exit} />}{/* lane/city-c5 */}
             {sport && inRoom?.kind !== 'exit' && <ArtsCardBody door={sport} flags={flags} signedIn={signedIn} canEnter={canEnterSport} onOpen={(o) => openSports(o)} onEnter={() => fade.enter(sport.id)} />}
+            {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}
             {arch && (
               <>
                 <p data-testid="city-arch" className="text-base text-white/80">{arch.note}</p>

@@ -4040,6 +4040,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'studio.touchGizmo', label: 'Studio: thumb-sized move, turn and size handles on a touch screen (1) / mouse size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
     source: 'lib/nexus-studio/playHere.ts STUDIO_TOUCH_GIZMO',
     hint: 'On a touch screen the gizmo is drawn twice as big and each handle gets a thumb pad: the centre drags a thing along the floor, one past the up arrow lifts it, and the turn ring and size handle are wider. The x and z arrows step aside (the phone bar nudges along one axis). Mouse screens unchanged. 0 = today.',
+  },  // ── lane/city-c8 (phase 8 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life I: people", WITHOUT the channel on the city screens: owner
+  // pick 2026-12-16 "game-life"). Group "City · life". 0 = today's city exactly. ──
+  {
+    id: 'city.lifeNpcs', label: 'Lanternside: people with day routines, court posters and trophies, the Legends Wall, Walk of Fame, Voice Booth Wall, Radio Tower and Made-Game Portals', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
+    source: 'lib/adventure/city/cityUi.ts CITY_LIFE_NPCS',
+    hint: 'People from the shipped crowd stand and sit at the Commons Courts bleacher and sideline, the Blossom Park bench and court, and round the fountain, by the time of day (morning, midday, evening, night; ?daypart= previews one); on a desktop a pickup shooter and rebounder play on the Commons Courts and the bleacher cheers a make. The court door cards say who is here, show this week Signature poster and your trophy case. The five phase 8 places stand on their dark arches slots and the street out of Venice: each frame shows only a published card of an adult player and opens its card page; the voice walls show only signed voice cards; the portals only approved made games (none yet, so they stand dark). The Radio Tower is drawn drained until Chapter 2 under the life switch and still opens. No new art, no far mesh growth, one ring at a time. 0 = their dark arches, nobody added.',
+  },
+  {
+    id: 'city.lifePhonePeople', label: 'Lanternside: a phone draws the city people too, a few a stand near you (1) / places and walls only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
+    source: 'lib/adventure/city/cityUi.ts CITY_LIFE_PHONE_PEOPLE',
+    hint: 'Needs the city life switch. A phone draws at most three people a stand, one body, only within 60 m, and never the pickup run. 0 = a phone gets the places, posters and walls but no people. Desktop and TV always draw them.',
   },
 ];
 
