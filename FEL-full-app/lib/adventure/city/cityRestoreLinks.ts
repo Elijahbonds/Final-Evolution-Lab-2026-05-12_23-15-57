@@ -27,9 +27,12 @@
 
 import { feel } from '@/lib/feel-panel/feel';
 
-/** city.restore: 1 = the story places' two states and "play relights a place" (needs world.lifeOn, or a preview); 0 = today. */
-export const CITY_RESTORE = 0;
-/** city.stormside: 1 = Stormside's six story places as façades and door cards (the Corner Store with its room); 0 = dark arches. */
+/** city.restore: 1 = the story places' two states and "play relights a place" (needs world.lifeOn, or a preview); 0 = today.
+ *  Ships 1 (measured 2026-12-16 inside the city row drained and restored, docs/FEEL-PANEL.md "city-c7"): with world.lifeOn 0
+ *  (shipped) nothing is drawn differently; your play's relit marks are kept on this device for when the life switch is on. */
+export const CITY_RESTORE = 1;
+/** city.stormside: 1 = Stormside's six story places as façades and door cards (the Corner Store with its room); 0 = dark arches.
+ *  Ships 0: measured inside the row, but it changes today's city with world.lifeOn 0, which the brief keeps as today (owner's call). */
 export const CITY_STORMSIDE = 0;
 export const cityRestoreOn = (): boolean => feel('city.restore', CITY_RESTORE) >= 0.5;
 export const cityStormsideOn = (): boolean => feel('city.stormside', CITY_STORMSIDE) >= 0.5;
