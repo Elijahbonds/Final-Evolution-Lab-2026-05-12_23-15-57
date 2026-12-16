@@ -20,10 +20,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
+import { CITY_SPORTS } from '../lib/adventure/city/cityUi';   // lane/city-c5
 import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_NEXUS, CITY_PHONE_PARK_QUIET, CITY_PROMOS, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
+import { citySportsDoors } from '../lib/adventure/city/citySports';   // lane/city-c5
+import { sportsNearAt, sportsNearGeometry } from '../lib/adventure/city/citySportsView';   // lane/city-c5
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 // lane/city-cull: the frames facing Venice (Venice's pieces culled from the city by the haze's own distance)
 import { CITY_VENICE_BATCH, CITY_VENICE_CULL, VENICE_CULL_HYST_M, veniceBatchKey, veniceBatchable, veniceCullable, veniceCulled, type BatchTraits } from '../lib/adventure/city/cityVeniceCull';
@@ -43,6 +46,7 @@ export const SHIPPED_DOORS: DoorsOn = {
   hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1,
   cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
   arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
+  ...((CITY_SPORTS as number) === 1 ? { sports: true } : {}),   // lane/city-c5: sports, as shipped (absent while off)
 };
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
@@ -82,10 +86,10 @@ export function nearPiecesAt(x: number, z: number, tier: string): number {
 //     reads over it, so the rig sees what it guards. A new place nearer Venice changes the model's pick, and the record must be re-run.
 /** How far from the player the camera can stand (m): the runner rig's follow distance and the shoulder, rounded up. */
 export const CAM_REACH_M = 12;
-/** The places of the finding (city-c4a, city-c4b; city-c5: the seam street's east end, where its ven.bikepath door's way back stands,
- *  147, -21 — 77 / 56 sideways with its sports off): the record must hold them whatever the model picks. A place with no stop or
- *  door on this branch is `wx=<x>&wz=<z>` (look.mjs arrives at Venice's stop and walks there). */
-export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus', 'wx=147&wz=-21'] as const;
+/** The places of the finding (city-c4a, city-c4b; city-c5: the seam street's east end, its ven.bikepath door's way back, 147, -21 —
+ *  77 / 56 sideways with its sports off; a `spot=` arrival stands there whatever the sports switch): the record must hold them
+ *  whatever the model picks. */
+export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus', 'spot=ven.bikepath'] as const;
 /** Every switch on (the record's rows): the house, the Nexus and the arts as well as what ships. */
 export const ALL_SWITCHES: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
 const distToRect = (x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }): number =>
@@ -126,6 +130,9 @@ export interface CullRecordRow { place: string; feel: Record<string, number>; pr
 export const CITY_TEX_MB = ((64 * 64 + 1024 * 512) * 4 * 1.33) / MB;
 /** The facade quads' cap, phone and desktop: the busiest stop's figure + 5 % (computed 2026-12-08). */
 export const FACADE_QUADS_MAX = { mobile: 404, desktop: 551 } as const;
+
+/** lane/city-c5: the sports' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 742 / 824). */
+export const SPORTS_NEAR_TRIS_MAX = { mobile: 780, desktop: 866 } as const;
 
 const isMain = (() => { try { return resolve(process.argv[1] ?? '') === resolve(new URL(import.meta.url).pathname); } catch { return false; } })();
 if (isMain) {
@@ -192,6 +199,26 @@ if (isMain) {
   const room = readFileSync(resolve(__dirname, '../lib/adventure/city/interior/roomView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
   ok((room.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(room), 'a room is one mesh with no texture and no file');
   ok(/for \(const q of nearOnly\) q\.m\.setEnabled\(\(tiers\.get\(cellKey\(q\.k, q\.r\)\) \?\? 'far'\) !== 'far'\);/.test(src), 'the view shows a near-only ring only on a near piece');
+  // lane/city-c5: the sports places. The far mesh is at its shared cap with every phase-4 switch on, so their doors stand on their
+  // dark arches' own boxes (the far mesh does not grow by one triangle; its own control: with the arches off it holds the doors) and
+  // everything else is ONE near-only mesh of their own (citySportsView: the near pieces' places only, hidden in Venice's park on a phone)
+  {
+    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+    const farC5 = farGeometry({ ...ALL4, sports: true }).idx.length / 3, farC4all = farGeometry(ALL4).idx.length / 3;
+    console.log(`  every switch on with the sports too: ${farC5} triangles (+${farC5 - farOff} over C1, cap 4500; the sports add ${farC5 - farC4all})`);
+    ok(farC5 <= farC4all, `the sports doors add no triangle to the far mesh (${farC4all} -> ${farC5})`);
+    ok(farC5 - farOff <= 4500, `with the sports on too, at most 4500 triangles over C1 (got ${farC5 - farOff})`);
+    ok(farGeometry({ ...ALL4, dark: false, sports: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the sports doors are in the far mesh (with the arches off it grows by them)');
+    const ds = citySportsDoors({ ...ALL4, sports: true });
+    const worstNear = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
+    for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) worstNear[t] = Math.max(worstNear[t], sportsNearGeometry(sportsNearAt(ds, x, z, t)).idx.length / 3);
+    console.log(`  the sports' near mesh at its busiest: ${worstNear.mobile} triangles on a phone, ${worstNear.desktop} on desktop (${sportsNearGeometry(ds).idx.length / 3} for all of them)`);
+    ok(worstNear.mobile <= SPORTS_NEAR_TRIS_MAX.mobile && worstNear.desktop <= SPORTS_NEAR_TRIS_MAX.desktop, `the sports' near mesh stays within ${SPORTS_NEAR_TRIS_MAX.mobile} / ${SPORTS_NEAR_TRIS_MAX.desktop} triangles`);
+    ok(sportsNearAt(ds, 608, 300, 'mobile').length === 0, 'CONTROL: far from every sports place a phone builds none of it (no draw)');
+    const sv = readFileSync(resolve(__dirname, '../lib/adventure/city/citySportsView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((sv.match(/\.mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(sv), 'the sports view makes ONE mesh, with no texture and no file');
+    ok(/if \(sports\) \{ if \(quiet\) sports\.setOn\(!inPark\(p\.x, p\.z\)\); sports\.stream\(p\.x, p\.z\); \}/.test(mode), 'the mode applies the quiet rule to the sports view every frame (Venice\'s frame exactly in its park)');
+  }
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);
 
@@ -229,7 +256,7 @@ if (isMain) {
   // the seam street's east end (city-c5): ~100 m from the park, every court is inside the hide distance, cull or not — the one-mesh
   // sets and the record hold it, not the cull (the model says so: that is why the place is in the record)
   ok(veniceCourtsDrawn(147, -21, true, hideM, showM) === 4, 'the seam street\'s east end draws all four courts with the cull too: the record holds it');
-  for (const id of CULL_FINDING_PLACES.filter((q) => q.startsWith('spot='))) {
+  for (const id of ['spot=sr.studio', 'spot=nx.campus']) {
     const d = [...cityServiceDoors(ALL_SWITCHES), ...cityArtsDoors(ALL_SWITCHES)].find((q) => `spot=${q.id}` === id)!;
     ok(!!d && veniceCourtsDrawn(d.back[0], d.back[1], false, hideM, showM) === 4 && veniceCourtsDrawn(d.back[0], d.back[1], true, hideM, showM) <= 2,
       `${id}: all four of Venice's courts without the cull, at most two with it`);

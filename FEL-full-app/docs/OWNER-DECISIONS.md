@@ -2171,3 +2171,30 @@ Defaults taken by lane/city-c4a (reversible, flagged):
 - `assumption:` `/create/scene` and `/create/music` are not built, so no card offers them; the homebrew shelf is not linked from
   the city (its F2 hardening keeps its path in its own files).
 - `assumption:` a save made inside a room saves the spot outside its door.
+
+## owner 2026-12-07 pick 1 "World first, menus stay": the city — phase 5, sports grounds and the fighting quarter (carried out on `lane/city-c5`, 2026-12-16)
+
+Applied behind two new knobs, `city.sports` and `city.sportsRooms` (group "City · sports"; docs/FEEL-PANEL.md, "city-c5"),
+**both shipped 0**:
+
+- **Façades and door cards** for the spec's twenty-one phase-5 places: Venice's ten V4 spots (on the seam street out of the park),
+  Floodlight Hill's five, Cedar Steps' five and the Pitch-and-Putt. Each card opens the existing game or page only, with a place,
+  arena or court query only where the mode already reads one; no mode or page changed. Five places have a room from city-c4a's
+  shared interior kit ("Go inside").
+- **Gates are the pages' own**: each fight's page keeps its sign-in and age rule (the body fight's 18+), Triumph Arena's page serves
+  a teen its practice Arena; the city adds no gate and loosens none. Story gates follow C2's rule (drained only under
+  `world.lifeOn`; the door always opens; Venice's places are core, never drained).
+- **The far mesh does not grow** (it is at its shared 4,500-triangle cap): the doors reuse their dark arches' boxes; the rest is
+  one small near-only mesh of its own. No ad, no price, no new database table, no dependency. `/play/venice` unchanged.
+
+Why 0 (waiting on the owner):
+- **Today's city, with the sports off, is already over the `city` phone row sideways at the seam street's east end** (77 / 56
+  against 76 / 56), because Venice is drawn from there (`VENICE_SHOW_M`, city-shell's tuned number) — city-c4a's Soundcheck finding
+  on the seam street. The sports add +1 draw and +1–2 active meshes there; elsewhere they are far inside. Once that frame is inside
+  the row (a feel call on city-shell's number), turning them on is one constant each.
+
+Defaults taken by lane/city-c5 (reversible, flagged):
+- `assumption:` Venice's ten stand on the seam street (as city-c4a's stage, screen and arcade do); Venice's park is untouched.
+- `assumption:` one sports ring shows at a time (the nearest within 12 m); the lit stand is the sign from further off.
+- `assumption:` the eleven city places use their dark arches' slots (the spec's district, no new lots); the extras (masts, court
+  paint, torii beams, the tee's flag) are a first cut by eye.
