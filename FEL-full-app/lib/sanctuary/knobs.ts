@@ -24,4 +24,4 @@ export const SANCTUARY_BASKET_MAX = 6;
 export const SANCTUARY_BODY_TRIM_ON = 1;
 /** sanctuary.trainOn: 1 = the care card has a Train button (a drill by you; it trains the partner like the other care, inside the
  *  same 7 XP a day); 0 = no Train button, as before. OFF: it touches the partner's training, which is the owner's call. */
-export const SANCTUARY_TRAIN_ON = 0;
+export const SANCTUARY_TRAIN_ON = 1;   // owner call 12 (2026-12-15): "Train button on"

@@ -14,8 +14,9 @@ import type { FrozenRep } from '@/lib/assess/scoring';
 import { ResultsView } from './results-view';
 import { NotSavedCard } from './not-saved';
 import { ScreenFrame, StepCard } from './screen-ui';
+import type { ScreenOffer } from '@/lib/sessions/screenOffer';
 
-export function ResultsPage({ trainWithElijahHref = null }: { trainWithElijahHref?: string | null }) {
+export function ResultsPage({ trainWithElijahHref = null, offer = null }: { trainWithElijahHref?: string | null; offer?: ScreenOffer | null }) {
   const router = useRouter();
   const [state, setState] = useState<{ summary: ScreenSummary; age: AgeBand | null } | 'none' | 'reading'>('reading');
   // MIRROR step 2: the worst-rep frames, page memory only; leaving this page forgets them (lib/screen/rep-memory.ts)
@@ -38,7 +39,7 @@ export function ResultsPage({ trainWithElijahHref = null }: { trainWithElijahHre
     <ScreenFrame back={SCREEN_HOME}>
       {state === 'reading' ? <StepCard testId="reading"><p className="text-white/60">Reading your results…</p></StepCard> : null}
       {state === 'none' ? <NotSavedCard /> : null}
-      {typeof state === 'object' ? <ResultsView summary={state.summary} age={state.age} onClear={clear} onRunAgain={() => router.replace(ASSESS_PATH)} trainWithElijahHref={trainWithElijahHref} replay={replay} /> : null}
+      {typeof state === 'object' ? <ResultsView summary={state.summary} age={state.age} onClear={clear} onRunAgain={() => router.replace(ASSESS_PATH)} trainWithElijahHref={trainWithElijahHref} replay={replay} offer={offer} /> : null}
     </ScreenFrame>
   );
 }
