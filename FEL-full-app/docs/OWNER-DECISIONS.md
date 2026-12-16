@@ -2143,3 +2143,31 @@ Waiting on the owner:
 - **A run on the owner's Mac**, where FDB-4 was recorded: the probe runs there again as it is (`ANGLE` defaults to metal on a Mac).
 - **A finding, every page:** on a device slower than the preload's 20 s cap, "Getting the contest ready" stays on screen at 100 % for
   the rest of the night (its later steps write the progress again after the cap cleared it). One line fixes it; it changes `/play/dunk`.
+
+## owner card 2026-12-08 pick 6: the city — phase 4 part A, the arts and the party, and the shared interior kit (carried out on `lane/city-c4a`, 2026-12-16)
+
+Applied behind two new knobs, `city.arts` and `city.artsRooms` (group "City · arts"; docs/FEEL-PANEL.md, "city-c4a"), **both
+shipped 0**:
+
+- **The shared interior kit first** (spec §5.3): a room is a size, a palette and items from 19 kinds, drawn as one mesh with no
+  texture, walls facing inward; city-c4b builds its rooms on the same kit.
+- **Façades and door cards**, then rooms: Soundcheck Row's eight, Venice's stage, screen and arcade, the Commons' lawn, bandshell
+  and clubhouse. Each card opens the existing page or game only; nothing was changed on any page, and a page that does not exist
+  yet is not offered. Nine places have a room ("Go inside"; you leave beside the door you came in by).
+- **Story gates follow C2's rule**: drained (and saying which chapter relights it) only while `world.lifeOn` is on; the door
+  always opens.
+- No ad, no price, no new database table, no dependency. `/play/venice` unchanged.
+
+Why 0 (waiting on the owner):
+- **Today's city, with the arts off, already reads over the `city` phone row sideways on Soundcheck Row** (77 / 56 at the stop,
+  68–69 / 57–58 beside Groove Academy, against 76 / 56) on the frames that face Venice, which is drawn from there because
+  Soundcheck is inside `VENICE_SHOW_M` (320 m, city-shell's tuned number). The arts add 0 draws and at most 1 active mesh to
+  those frames and nothing measurable elsewhere; the rooms are far inside. The rule was "ship 1 only if measured inside", so they
+  ship 0. Once that frame is inside the row (a feel call on city-shell's number), turning them on is one constant each.
+
+Defaults taken by lane/city-c4a (reversible, flagged):
+- `assumption:` Venice's three arts places stand on the seam street at Venice's own spots' x; Venice's park is untouched.
+- `assumption:` the arts' gold rings show only within 24 m (at most three at once); the lit façade is the sign from further off.
+- `assumption:` `/create/scene` and `/create/music` are not built, so no card offers them; the homebrew shelf is not linked from
+  the city (its F2 hardening keeps its path in its own files).
+- `assumption:` a save made inside a room saves the spot outside its door.

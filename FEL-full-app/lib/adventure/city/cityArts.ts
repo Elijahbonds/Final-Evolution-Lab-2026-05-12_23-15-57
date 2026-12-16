@@ -142,7 +142,7 @@ export const ARTS_ROOMS: Readonly<Record<string, RoomSpec>> = {
     id: 'sr.studio', w: W, d: D, desk: DESK,
     palette: { floor: '#5A4636', wall: '#3B3346', trim: '#2A2630', accent: '#8A3FD0', lit: '#FFD27A' },
     items: [
-      { kind: 'counter', x: 0, z: -4.8, w: 3.6, d: 1 }, { kind: 'chair', x: 0, z: -3.9, turn: 2 },
+      { kind: 'counter', x: 0, z: -4.8, w: 3.6, d: 1 }, { kind: 'chair', x: 0, z: -5.9 },
       { kind: 'speaker', x: -2.8, z: -5.2 }, { kind: 'speaker', x: 2.8, z: -5.2 },
       { kind: 'screen', x: 0, z: -6.9, w: 3, color: '#E0453A' },   // the ON AIR light over the glass
       { kind: 'booth', x: -5.6, z: -4.6, w: 3.2, d: 3.6 }, { kind: 'rug', x: 0, z: -0.5, w: 6, d: 4 },

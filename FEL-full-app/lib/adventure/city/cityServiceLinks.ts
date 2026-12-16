@@ -22,7 +22,7 @@ export interface ServiceOpen {
   /** The page's own route (no query: the door adds `?from=city&spot=`). */
   href: string;
   /** A page that 404s while a server switch is off (lib/flags.ts): the button shows only while it is on. */
-  flag?: 'liveSchedule' | 'coachStore' | 'gbShelf';   // lane/city-c4a: 'gbShelf', the arcade's Homebrew Shelf (BINJGB_SHELF_ENABLED)
+  flag?: 'liveSchedule' | 'coachStore';
 }
 
 export interface ServiceCard {
@@ -202,8 +202,8 @@ export const SERVICE_IDS: readonly string[] = SERVICE_CARDS.map((c) => c.id);
 export const serviceCardById = (id: string | null | undefined): ServiceCard | undefined => (id ? SERVICE_CARDS.find((c) => c.id === id) ?? houseCardById(id) : undefined);
 
 /** The server switches a service button may wait on (the city's page reads them on the server and hands them in). */
-export interface ServiceFlags { liveSchedule: boolean; coachStore: boolean; gbShelf?: boolean }   // lane/city-c4a: gbShelf
-export const SERVICE_FLAGS_OFF: ServiceFlags = { liveSchedule: false, coachStore: false, gbShelf: false };
+export interface ServiceFlags { liveSchedule: boolean; coachStore: boolean }
+export const SERVICE_FLAGS_OFF: ServiceFlags = { liveSchedule: false, coachStore: false };
 /** A card's buttons with these switches (a page that would 404 is not offered). */
 export const serviceOpens = <O extends ServiceOpen>(c: { opens: readonly O[] }, f: ServiceFlags): O[] => c.opens.filter((o) => !o.flag || !!f[o.flag]);   // lane/city-c4a: generic, the arts cards' buttons carry `mode`
 

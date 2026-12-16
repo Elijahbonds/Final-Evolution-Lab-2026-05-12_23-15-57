@@ -88,7 +88,7 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
     if (V.click) { await page.click(V.click); await page.waitForTimeout(800); }
     if (V.room) {
       // the door's card with its "Go inside", then in: the desk's card, the way out, and back on the street beside the door
-      const shot = async (tag) => { const f = path.join(out, `${name}-${tag}-${prof}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 80 }); (rec.files ||= []).push(f); say(`shot ${tag}`); };
+      const shot = async (tag) => { const f = path.join(out, `${name}-${tag}-${prof}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 80 }); (rec.files ||= []).push(f); (rec.at ||= {})[tag] = await page.evaluate(() => window.__CITY__?.state?.() ?? null); say(`shot ${tag}`); };
       await page.waitForTimeout(500); await shot('door');
       await page.click(ENTER);
       await page.waitForFunction((id) => window.__CITY__?.state?.().room === id, V.room, { timeout: 60000 });
