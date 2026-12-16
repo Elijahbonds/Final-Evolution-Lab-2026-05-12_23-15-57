@@ -5417,3 +5417,75 @@ Flags:
 - No knob: a card stuck at 100 % is a bug, not a feel, and nothing changes on a device inside the cap. `assumption:` the lane rule
   "every behaviour change behind a new knob" is for feel changes; a knob here would only make the stuck card selectable.
 - Shared file: `lib/babylon/modes/DunkMode.ts` (+1 line, one guard in `preloadContestSet`).
+
+
+## city-c5, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World first, menus stay"; group "City · sports")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **Twenty-one places with a lit door or stand and a gold ring.** Venice's ten V4 spots stand on the seam street out of Venice's
+  park (Venice's park and `VeniceHubMode.ts` are untouched), each a board on two posts under a little roof with its sport's prop
+  (the skate ramp, Beach Bowl's goalposts, the Nets' net, the Beach Pitch's goal, the Ring's ropes, the Weight Pen's rack, the
+  Paddle Courts' low net, the Start Line's banner, the Sandlot's backstop, the Break's boards). Floodlight Hill's five (Triumph
+  Arena, Floodlight Stadium, Hilltop Ballpark, the Clay Courts, the Hall of Banners), Cedar Steps' five (Cedar Dojo, the Ring Hall,
+  the Neon Cage, the Tournament Yard, Canopy Court) and the Commons' Pitch-and-Putt take the slots their dark arches had (no arch
+  moved): a gate with a sign band and a floodlight mast, a door with banners, the dojo's roof and lanterns, a torii, a court's
+  header with its paint and net, the first tee's flag.
+- **Walk into the gold ring** and the card (city-c4a's card, reused) names the place, says one line, and offers the place's
+  EXISTING games and pages, one tap each. A query is added only where the mode already reads it: a place look (`?place=beach-bowl`,
+  `beach-pitch`, `beach-dash`, `sandlot`, `clay`, `grass`, `dome-night`, `night-meet`, `night-dome`), a combat arena
+  (`?arena=dojo`, `cage`) or a court location (`?location=canopy`). No mode file changed. **Each fight keeps its own page's gate**
+  (the body fight's 18+ birth-date check, the duel's sign-in; Triumph Arena's page serves a teen its practice Arena): the card says
+  so and the page decides. The Physics Arena (C2's own door on Floodlight Hill) is frozen and not touched.
+- **Story gates** (the spec's `unlock`): C2's rule. With `world.lifeOn` on, Floodlight Hill's places (Chapter 3) and Cedar Steps'
+  and the Pitch-and-Putt (Chapter 1) are drawn dark until their chapter and say so; the door still opens. Venice's ten are core:
+  never drained. With `world.lifeOn` off (it ships off) every door is lit.
+- **Go inside** (`city.sportsRooms`): Triumph Arena, the Hall of Banners, Cedar Dojo, the Ring Hall and the Neon Cage have a room
+  from city-c4a's shared kit (the arena's court and seats, the banners and trophy shelves, the dojo's mat and scroll, the ring and
+  its seats, the cage floor under neon). Same fade, desk card and "Step outside" as the arts rooms.
+- **The map** draws each sports place as a dot.
+
+**How it is drawn, and the far-mesh cap.** The far city's ONE mesh is at its shared cap (4,492 of 4,500 triangles over C1 with
+every phase-4 switch on; the cap is never raised). So the eleven non-Venice doors are drawn there as their dark arch's own four
+boxes, recoloured (a gate wider, a torii red): **the far mesh is exactly the same size with the sports on (15,050 = 15,050)**,
+tested. Everything else — Venice's ten stands and props, every extra — is ONE small mesh of its own (`citySportsView.ts`:
+vertex colour, no texture, no file), built only from the places on the near pieces (the phone's 5 × 5, C3's near-only rule per
+piece) and hidden in Venice's park on a phone (the quiet rule): 742 triangles at its busiest on a phone, 824 on desktop, none
+far from a sports place (guarded in `scripts/city-budget-tests.ts` at the measurement + 5 %). Not solid. **One sports ring shows
+at a time**: the nearest within 12 m (`SPORTS_RING_SHOW_M`); your own from its way back.
+
+**Knobs** (new, group "City · sports"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.sports` | **0** (see the phone numbers: the row is already over at one place with it off) | today's city exactly: the eleven city places are dark arches, Venice's ten nothing (tested) |
+| `city.sportsRooms` | **0** (needs `city.sports`) | the doors work, no "Go inside" |
+
+**Phone numbers** (`scripts/probes/city-c5/perf.sh` on :3907, the mobileBudget profile through the esbuild page built from
+`scripts/probes/city-c4a/entry.mjs`: 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7,
+6 game seconds). Each cell: the typical frame, then the worst frame, as draws / active meshes. Before = `city.sports` 0 (today's
+city, with city-c4a and city-c4b merged); after = `{"city.sports":1,"city.sportsRooms":1}`. A `spot=` arrival stands you beside
+the door whatever the switch, so before and after stand on the same spot. Texture 87.8 MB (85.2 at the control), 1 body,
+0 particles, 0 page errors in every run. The `city` row: 76 / 56 / 88 MB / 2 / 0.
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| Where Venice puts you (control, in the park) | 54 / 31 · 62 / 42 (worst 62 / 41 · 67 / 50) | — (phone quiet rule: nothing drawn in the park) |
+| Beside the Bowl (seam street, west end) | 58 / 37 · 64 / 48 (worst 67 / 44 · 70 / 52) | 58 / 37 · 64 / 48 (worst 68 / 45 · 70 / 54) |
+| Beside the Ring (seam street, middle) | 58 / 35 · 68 / 53 (worst 71 / 45 · 75 / 54) | 58 / 35 · 69 / 54 (worst 72 / 47 · **76 / 56**) |
+| Beside the Start Line (seam street, east end) | 49 / 26 · 71 / 55 (worst 72 / 48 · **77 / 56**) | 50 / 27 · 72 / 56 (worst 74 / 50 · **78 / 58**) |
+| Cedar Steps' stop | 40 / 17 · 41 / 18 (worst 47 / 19 · 49 / 20) | 41 / 18 · 42 / 19 (worst 48 / 20 · 50 / 21) |
+| Floodlight Hill's stop | 38 / 15 · 39 / 16 (worst 41 / 17 · 46 / 22) | 39 / 16 · 40 / 17 (worst 42 / 18 · 47 / 23) |
+| Beside the Pitch-and-Putt (the Commons) | 41 / 18 · 42 / 21 (worst 47 / 19 · 47 / 22) | 42 / 19 · 43 / 22 (worst 48 / 21 · 48 / 24) |
+| Inside Triumph Arena's room | — | 35 / 12 · 39 / 16 (worst 40 / 16 · 40 / 17) |
+| Inside Cedar Dojo's room | — | 35 / 12 upright (worst 40 / 16); its sideways run was cut by the hold's time limit |
+
+**Why both ship 0.** The rule was "ship 1 only if measured inside". **Today's city, with the sports off, is already over the row
+sideways at the seam street's east end** (77 / 56 against 76 / 56: Venice is drawn from there, `VENICE_SHOW_M`, city-shell's
+tuned number — city-c4a's Soundcheck finding, on the seam street). The sports add +1 draw and +1 active mesh typical (their near
+mesh), +1–2 at worst (and their one ring), so the middle of the seam street sits exactly on the row (76 / 56) and the east end
+goes to 78 / 58. Everywhere else they are far inside. Once the seam street's frame is inside the row (a feel call on city-shell's
+number), turning them on is one constant each.
+
+**What is left.** The switches at 1 once the seam street's frame is inside the row; walking the rooms on a real phone; the
+art plan's indoor-arena court location (art phase 6's); the Physics Arena stays C2's door only.

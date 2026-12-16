@@ -20,10 +20,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
+import { CITY_SPORTS } from '../lib/adventure/city/cityUi';   // lane/city-c5
 import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_NEXUS, CITY_PHONE_PARK_QUIET, CITY_PROMOS, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
+import { citySportsDoors } from '../lib/adventure/city/citySports';   // lane/city-c5
+import { sportsNearAt, sportsNearGeometry } from '../lib/adventure/city/citySportsView';   // lane/city-c5
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 // lane/city-c6 (phase 6, wheels and edges): the doors on the arches' boxes, the rest near-only
 import { CITY_EDGES, CITY_EDGES_HIGHPINE } from '../lib/adventure/city/cityUi';
@@ -39,6 +42,7 @@ export const SHIPPED_DOORS: DoorsOn = {
   hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1,
   cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
   arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
+  ...((CITY_SPORTS as number) === 1 ? { sports: true } : {}),   // lane/city-c5: sports, as shipped (absent while off)
   ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges, as shipped (absent while off)
 };
 
@@ -66,6 +70,9 @@ export const CITY_TEX_MB = ((64 * 64 + 1024 * 512) * 4 * 1.33) / MB;
 export const EDGES_NEAR_TRIS_MAX = { mobile: 574, desktop: 635 } as const;
 /** The facade quads' cap, phone and desktop: the busiest stop's figure + 5 % (computed 2026-12-08). */
 export const FACADE_QUADS_MAX = { mobile: 404, desktop: 551 } as const;
+
+/** lane/city-c5: the sports' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 742 / 824). */
+export const SPORTS_NEAR_TRIS_MAX = { mobile: 780, desktop: 866 } as const;
 
 const isMain = (() => { try { return resolve(process.argv[1] ?? '') === resolve(new URL(import.meta.url).pathname); } catch { return false; } })();
 if (isMain) {
@@ -138,6 +145,8 @@ if (isMain) {
     ok(farC6 <= farAll, `the edges' doors add no triangle to the far mesh (${farAll} -> ${farC6})`);
     ok(farC6 - farOff <= 4500, `with the edges on too, at most 4500 triangles over C1 (got ${farC6 - farOff})`);
     ok(farGeometry({ ...ALL4, dark: false, edges: true, edgesHighpine: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the edges\' doors are in the far mesh (with the arches off it grows by them)');
+    const farEvery = farGeometry({ ...ALL4, sports: true, edges: true, edgesHighpine: true }).idx.length / 3;   // merging lane/city-c5: every switch at once
+    ok(farEvery <= farAll && farEvery - farOff <= 4500, `with the sports and the edges on together, still at most 4500 over C1 and no growth (got ${farEvery - farOff})`);
     const ds = cityEdgesDoors({ ...ALL4, edges: true, edgesHighpine: true });   // every edge, Highpine's too (the worst case)
     const worst = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
     for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) worst[t] = Math.max(worst[t], edgesNearGeometry(edgesNearAt(ds, x, z, t)).idx.length / 3);
@@ -153,6 +162,26 @@ if (isMain) {
   const room = readFileSync(resolve(__dirname, '../lib/adventure/city/interior/roomView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
   ok((room.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(room), 'a room is one mesh with no texture and no file');
   ok(/for \(const q of nearOnly\) q\.m\.setEnabled\(\(tiers\.get\(cellKey\(q\.k, q\.r\)\) \?\? 'far'\) !== 'far'\);/.test(src), 'the view shows a near-only ring only on a near piece');
+  // lane/city-c5: the sports places. The far mesh is at its shared cap with every phase-4 switch on, so their doors stand on their
+  // dark arches' own boxes (the far mesh does not grow by one triangle; its own control: with the arches off it holds the doors) and
+  // everything else is ONE near-only mesh of their own (citySportsView: the near pieces' places only, hidden in Venice's park on a phone)
+  {
+    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+    const farC5 = farGeometry({ ...ALL4, sports: true }).idx.length / 3, farC4all = farGeometry(ALL4).idx.length / 3;
+    console.log(`  every switch on with the sports too: ${farC5} triangles (+${farC5 - farOff} over C1, cap 4500; the sports add ${farC5 - farC4all})`);
+    ok(farC5 <= farC4all, `the sports doors add no triangle to the far mesh (${farC4all} -> ${farC5})`);
+    ok(farC5 - farOff <= 4500, `with the sports on too, at most 4500 triangles over C1 (got ${farC5 - farOff})`);
+    ok(farGeometry({ ...ALL4, dark: false, sports: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the sports doors are in the far mesh (with the arches off it grows by them)');
+    const ds = citySportsDoors({ ...ALL4, sports: true });
+    const worstNear = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
+    for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) worstNear[t] = Math.max(worstNear[t], sportsNearGeometry(sportsNearAt(ds, x, z, t)).idx.length / 3);
+    console.log(`  the sports' near mesh at its busiest: ${worstNear.mobile} triangles on a phone, ${worstNear.desktop} on desktop (${sportsNearGeometry(ds).idx.length / 3} for all of them)`);
+    ok(worstNear.mobile <= SPORTS_NEAR_TRIS_MAX.mobile && worstNear.desktop <= SPORTS_NEAR_TRIS_MAX.desktop, `the sports' near mesh stays within ${SPORTS_NEAR_TRIS_MAX.mobile} / ${SPORTS_NEAR_TRIS_MAX.desktop} triangles`);
+    ok(sportsNearAt(ds, 608, 300, 'mobile').length === 0, 'CONTROL: far from every sports place a phone builds none of it (no draw)');
+    const sv = readFileSync(resolve(__dirname, '../lib/adventure/city/citySportsView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((sv.match(/\.mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(sv), 'the sports view makes ONE mesh, with no texture and no file');
+    ok(/if \(sports\) \{ if \(quiet\) sports\.setOn\(!inPark\(p\.x, p\.z\)\); sports\.stream\(p\.x, p\.z\); \}/.test(mode), 'the mode applies the quiet rule to the sports view every frame (Venice\'s frame exactly in its park)');
+  }
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);
 

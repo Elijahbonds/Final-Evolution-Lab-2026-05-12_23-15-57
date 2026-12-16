@@ -71,6 +71,17 @@ export const cityArtsOn = (): boolean => feel('city.arts', CITY_ARTS) >= 0.5;
  *  façade and its card only (C3's rule). Needs city.arts. */
 export const CITY_ARTS_ROOMS = 0;
 export const cityArtsRoomsOn = (): boolean => cityArtsOn() && feel('city.artsRooms', CITY_ARTS_ROOMS) >= 0.5;
+// ── lane/city-c5 (phase 5 of docs/WORLD-LOCATIONS-SPEC.md §6: sports grounds and the fighting quarter). Group "City · sports".
+// 0 = today's city exactly. ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** city.sports: 1 = Venice's ten V4 spots on the seam street, Floodlight Hill's five, Cedar Steps' five and the Pitch-and-Putt as
+ *  lit façades with cards that open their existing games and pages (citySports.ts); 0 = their dark arches (Venice's ten: nothing). */
+export const CITY_SPORTS = 0;
+export const citySportsOn = (): boolean => feel('city.sports', CITY_SPORTS) >= 0.5;
+/** city.sportsRooms: 1 = the five sports places the spec calls interiors have a room behind their door (the shared interior kit);
+ *  0 = the façade and its card only. Needs city.sports. */
+export const CITY_SPORTS_ROOMS = 0;
+export const citySportsRoomsOn = (): boolean => citySportsOn() && feel('city.sportsRooms', CITY_SPORTS_ROOMS) >= 0.5;
 
 // ── lane/city-c6 (phase 6 of docs/WORLD-LOCATIONS-SPEC.md §6: wheels and edges). Group "City · edges". 0 = today's city exactly. ───
 
@@ -95,6 +106,7 @@ export const cityDoorsOn = (): DoorsOn => ({
   hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn(),
   cards: cityCardsOn(), nexus: cityNexusOn(), promos: cityPromosOn(),   // lane/city-c4b
   ...(cityArtsOn() ? { arts: true } : {}),   // lane/city-c4a: arts (absent while off: C3's switches exactly)
+  ...(citySportsOn() ? { sports: true } : {}),   // lane/city-c5: sports (absent while off: today's switches exactly)
   ...(cityEdgesOn() ? { edges: true, ...(cityEdgesHighpineOn() ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges (absent while off)
 });
 

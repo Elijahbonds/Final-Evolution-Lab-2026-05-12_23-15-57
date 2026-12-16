@@ -30,6 +30,7 @@ import { archSlotOf, cityDarkArches } from './cityArches';
 import { CITY_DOORS, doorFrame, type DoorsOn } from './cityDoors';
 import { BACK_OUT, clearAt } from './cityServices';
 import { houseFixtureSpots } from './cityHouse';
+import { citySportsDoors } from './citySports';   // merging lane/city-c5: its rings too
 import { CITY_MIN_X, CITY_MIN_Z, CITY_RING_R, CITY_STOPS, CITY_WALKUPS, FOUNTAIN, GATE_ARCHES, MAP_STONE, PIECE_M, cityDistrictAt, isVeniceCell, pieceAt } from './cityLayout';
 import { EDGES_CARDS, edgesCardById, edgesIdsOn, type EdgesCard } from './cityEdgesLinks';
 import { shade, type RoomSpec } from './interior/roomKit';
@@ -63,7 +64,7 @@ export const EDGES_RING_GAP = 8.5, EDGES_STOP_GAP = 6;
 // ── where they stand ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Every ring of the city that is not this lane's, whatever is switched on (the slots do not move with the switches): C1's walk-ups,
- *  C2's doors, every place's arch slot (the dark ones and the ones a door stands on) and the house's promo screens. */
+ *  C2's doors, every place's arch slot (the dark ones and the ones a door stands on), the house's promo screens and city-c5's sports. */
 export function edgesOtherRings(o: Pick<DoorsOn, 'hoops'>): Array<readonly [number, number]> {
   const all: DoorsOn = { hoops: o.hoops, story: true, dark: true, drained: false };
   return [
@@ -71,6 +72,7 @@ export function edgesOtherRings(o: Pick<DoorsOn, 'hoops'>): Array<readonly [numb
     ...CITY_DOORS.map((d) => d.ring),
     ...cityDarkArches(all).map((a) => a.ring),
     ...houseFixtureSpots(all).map((s) => s.ring),
+    ...citySportsDoors({ ...all, sports: true }).map((d) => d.ring),   // lane/city-c5's sports places (the seam street's too)
   ];
 }
 

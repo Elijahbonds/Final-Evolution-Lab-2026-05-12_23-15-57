@@ -11,6 +11,7 @@ import { cityDarkArches, unbuiltPlaces } from './cityArches';
 import { cityServiceDoors } from './cityServices';
 import { cityArtsDoors } from './cityArts';
 import { houseFixtureSpots } from './cityHouse';
+import { citySportsDoors } from './citySports';   // merging lane/city-c5
 import { EDGES_CARDS, EDGES_HIGHPINE_IDS, EDGES_IDS, EDGES_PLACE_IDS, edgesCardById } from './cityEdgesLinks';
 import {
   EDGES_RING_GAP, EDGES_RING_SHOW_M, EDGES_ROOMS, EDGES_STOP_GAP, cityEdgesDoors, edgesDoorBoxes, edgesDoorById, edgesDrained, edgesNearOf,
@@ -239,6 +240,7 @@ describe('standing, walking and coming back', () => {
       ...cityServiceDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
       ...cityArtsDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
       ...houseFixtureSpots(ON).map((s) => [s.id, s.ring[0], s.ring[1]] as [string, number, number]),
+      ...citySportsDoors({ ...ON, sports: true }).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),   // lane/city-c5's
       ...cityEdgesDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
       ...v1Spots().map((s) => [s.id, s.at[0], s.at[1]] as [string, number, number]),
     ];

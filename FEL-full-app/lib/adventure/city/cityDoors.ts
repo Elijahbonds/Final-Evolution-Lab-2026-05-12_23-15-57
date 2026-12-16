@@ -39,6 +39,10 @@ export interface DoorsOn {
    *  arts places drawn drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   arts?: boolean;
   artsDrained?: readonly string[];
+  /** lane/city-c5 (`city.sports`): sports grounds and the fighting quarter (citySports.ts) on their dark arches' slots and Venice's
+   *  seam street; and the sports places drawn drained (cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
+  sports?: boolean;
+  sportsDrained?: readonly string[];
   /** lane/city-c6 (`city.edges`): the edges' places (cityEdges.ts) on their dark arches' slots, and the start grids; and those drawn
    *  drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   edges?: boolean;
