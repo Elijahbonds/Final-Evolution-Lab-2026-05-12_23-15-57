@@ -1,4 +1,4 @@
-// lane/city-c4b (2026-12-16; city-c3's kit, plus ?view=citystudio — the city page for an account the Studio's gate lets in).
+// lane/city-c4b (2026-12-16; city-c3's kit, unchanged in what it renders).
 // lane/city-c3 (2026-12-15; city-c2's kit, plus ?view=chip — the "Back to the city" chip over a stand-in page, at the route the
 // shot gives it): the city's real React pages on the esbuild static rig (no Next): the city page with its stage (the
 // Babylon city through runMode, the door and arch cards, the map), the Play tab's place chips, the Sanctuary's corner link and a
@@ -93,4 +93,3 @@ else if (view === 'chip') root.render(createElement(() => (
   </div>
 )));
 else if (view === 'cityflags') root.render(createElement(CityLoader, { signedIn: false, flags: { liveSchedule: true, coachStore: true } }));
-else if (view === 'citystudio') root.render(createElement(CityLoader, { signedIn: true, flags: { liveSchedule: true, coachStore: false, studio: true, studioSave: false, studioModes: false, studioPublish: false } }));

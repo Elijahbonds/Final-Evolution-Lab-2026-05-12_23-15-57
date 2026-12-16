@@ -21,9 +21,8 @@ export interface ServiceOpen {
   label: string;
   /** The page's own route (no query: the door adds `?from=city&spot=`). */
   href: string;
-  /** A page that 404s while a server switch is off (lib/flags.ts): the button shows only while it is on. lane/city-c4b: the
-   *  Studio's own gates too (`studio*`: NEXUS_STUDIO_ENABLED and the account in the Studio's audience, read on the server). */
-  flag?: 'liveSchedule' | 'coachStore' | 'gbShelf' | HouseFlag;   // lane/city-c4a: 'gbShelf', the arcade's Homebrew Shelf (BINJGB_SHELF_ENABLED)
+  /** A page that 404s while a server switch is off (lib/flags.ts): the button shows only while it is on. */
+  flag?: 'liveSchedule' | 'coachStore' | 'gbShelf';   // lane/city-c4a: 'gbShelf', the arcade's Homebrew Shelf (BINJGB_SHELF_ENABLED)
 }
 
 export interface ServiceCard {
@@ -202,9 +201,8 @@ export const SERVICE_IDS: readonly string[] = SERVICE_CARDS.map((c) => c.id);
 /** lane/city-c4b: the house cards (below) are found here too, so the chip and the way back know them. */
 export const serviceCardById = (id: string | null | undefined): ServiceCard | undefined => (id ? SERVICE_CARDS.find((c) => c.id === id) ?? houseCardById(id) : undefined);
 
-/** The server switches a service button may wait on (the city's page reads them on the server and hands them in).
- *  lane/city-c4b: the Studio's gates are optional (absent = closed). */
-export interface ServiceFlags extends Partial<Record<HouseFlag, boolean>> { liveSchedule: boolean; coachStore: boolean; gbShelf?: boolean }   // lane/city-c4a: gbShelf
+/** The server switches a service button may wait on (the city's page reads them on the server and hands them in). */
+export interface ServiceFlags { liveSchedule: boolean; coachStore: boolean; gbShelf?: boolean }   // lane/city-c4a: gbShelf
 export const SERVICE_FLAGS_OFF: ServiceFlags = { liveSchedule: false, coachStore: false, gbShelf: false };
 /** A card's buttons with these switches (a page that would 404 is not offered). */
 export const serviceOpens = <O extends ServiceOpen>(c: { opens: readonly O[] }, f: ServiceFlags): O[] => c.opens.filter((o) => !o.flag || !!f[o.flag]);   // lane/city-c4a: generic, the arts cards' buttons carry `mode`
@@ -293,12 +291,10 @@ export function leavesServicePages(pathname: string, mark: MarkLike | null): boo
 export type HouseKnob = 'cards' | 'nexus' | 'promos';
 /** A closed door that opens soon (a dark opening in its own colours), a stop panel, a billboard, the Show Board, the Tall Screen. */
 export type HouseLook = 'soon' | 'panel' | 'billboard' | 'board' | 'screen';
-/** The Studio's own gates, read on the server for the signed-in account (app/play/city/page.tsx): the flag, then the role. */
-export type HouseFlag = 'studio' | 'studioSave' | 'studioModes' | 'studioPublish';
 
 export interface HouseCard extends ServiceCard {
   knob: HouseKnob;
-  /** Said when the card has no page to offer (or the Studio's gate keeps its only page closed): "opening soon". */
+  /** Said when the card has no page to offer: "opening soon". */
   soon?: string;
   /** A promo surface: the card shows the day's house promo (program-guide pickCityPromo) above its own pages. */
   promo?: boolean;
@@ -353,8 +349,9 @@ export const HOUSE_CARDS: readonly HouseCard[] = [
     line: 'Published player-made games, each with its maker\'s card.',
     soon: PUBLISH_SOON, opens: [],
   },
-  // ── The Nexus [PLACEHOLDER]: the campus shell (§4d; city.nexus). The doors are open to all; the benches follow the Studio's
-  //    own audience gate (/studio is a 404 for anyone outside it), so they show "open soon" to everyone else ──
+  // ── The Nexus [PLACEHOLDER]: the campus shell (§4d; city.nexus). The doors are open to all. /studio is HOLD (deliberately
+  //    unlinked: lib/nav/reachability.test.ts), so the Studio's benches link nothing and say "open soon" to everyone; their buttons
+  //    come when the owner lifts the hold ──
   {
     id: 'nx.campus', name: 'The Nexus [PLACEHOLDER]', district: 'soundcheck', look: 'door', knob: 'nexus', colors: NX,
     line: 'A game-maker\'s campus: the classroom and the help desk are open to everyone.',
@@ -374,22 +371,22 @@ export const HOUSE_CARDS: readonly HouseCard[] = [
   {
     id: 'nx.buildfloor', name: 'The Build Floor', district: 'soundcheck', look: 'soon', knob: 'nexus', colors: NX_SOON,
     line: 'Open benches; each opens Nexus Studio.',
-    soon: STUDIO_SOON, opens: [{ label: 'Open Nexus Studio', href: '/studio', flag: 'studio' }],
+    soon: STUDIO_SOON, opens: [],
   },
   {
     id: 'nx.ideawall', name: 'The Idea Wall', district: 'soundcheck', look: 'soon', knob: 'nexus', colors: NX_SOON,
     line: 'Write a game in plain words and get a playable draft.',
-    soon: 'The Idea Wall opens soon.', opens: [{ label: 'Describe a mode', href: '/studio', flag: 'studioModes' }],
+    soon: 'The Idea Wall opens soon.', opens: [],
   },
   {
     id: 'nx.library', name: 'The Parts Library', district: 'soundcheck', look: 'soon', knob: 'nexus', colors: NX_SOON,
     line: 'Shelves of reusable parts, made here or free to use.',
-    soon: 'The Parts Library opens soon.', opens: [{ label: 'Your saved projects', href: '/studio', flag: 'studioSave' }],
+    soon: 'The Parts Library opens soon.', opens: [],
   },
   {
     id: 'nx.launchpad', name: 'The Launch Pad', district: 'soundcheck', look: 'soon', knob: 'nexus', colors: NX_SOON,
     line: 'Publish, unpublish and restore, with the review step.',
-    soon: 'The Launch Pad opens soon, once publishing opens.', opens: [{ label: 'Publish from the Studio', href: '/studio', flag: 'studioPublish' }],
+    soon: 'The Launch Pad opens soon, once publishing opens.', opens: [],
   },
   {
     id: 'nx.arcade', name: 'The Arcade of Made Games', district: 'soundcheck', look: 'soon', knob: 'nexus', colors: NX_SOON,

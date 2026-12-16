@@ -2111,8 +2111,8 @@ Applied behind three new knobs (group "City · cards and Nexus"; docs/FEEL-PANEL
 - **Evolution Hall `[PLACEHOLDER]`** and its wings (`city.cards`, ships 1, measured inside the `city` row): doors to the real card
   pages (the editor, your challenges, the ladder, teaching, courses, coaching). No card of anyone is shown, so CARD-SAFE-1 holds by
   construction. Made by Players opens soon.
-- **The Nexus `[PLACEHOLDER]` campus shell** (`city.nexus`, ships **0**): the classroom and the help desk open to all; the benches
-  follow the Studio's own audience gate and say "open soon" to everyone else. Shipped 0 because arriving beside the campus already
+- **The Nexus `[PLACEHOLDER]` campus shell** (`city.nexus`, ships **0**): the classroom and the help desk open to all; the Studio's
+  benches say "open soon" to everyone and link nothing (`/studio` is HOLD). Shipped 0 because arriving beside the campus already
   reads over the row's active meshes sideways with the house off (a streaming finding, not this lane's content).
 - **The Broadcast House `[PLACEHOLDER]`, the Show Board, billboards, stop panels and the Tall Screen** (`city.promos`, ships 1):
   in-house promos only, `AD_SLOTS` house entries (`label: 'FEL'`, a `city` placement the Live tab never picks). No tracking, no

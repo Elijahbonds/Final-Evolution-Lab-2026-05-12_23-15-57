@@ -31,9 +31,8 @@ const VIEWS = {
   'classroom': { view: 'city', q: 'spot=nx.classroom', walk: 'nx.classroom', card: '[data-testid="city-service-open"]' },
   'helpdesk': { view: 'city', q: 'spot=nx.helpdesk', walk: 'nx.helpdesk', card: '[data-testid="city-service-open"]' },
   'buildfloor': { view: 'city', q: 'spot=nx.buildfloor', walk: 'nx.buildfloor', card: '[data-testid="city-service-soon"]' },
-  'buildfloor-studio': { view: 'citystudio', q: 'spot=nx.buildfloor', walk: 'nx.buildfloor', card: '[data-testid="city-service-open"]' },
   'arcade': { view: 'city', q: 'spot=nx.arcade', walk: 'nx.arcade', card: '[data-testid="city-service-soon"]' },
-  'house': { view: 'citystudio', q: 'spot=bc.house', walk: 'bc.house', card: '[data-testid="city-service-open"]' },
+  'house': { view: 'cityflags', q: 'spot=bc.house', walk: 'bc.house', card: '[data-testid="city-service-open"]' },
   'showboard': { view: 'city', q: 'spot=bc.showboard', walk: 'bc.showboard', card: '[data-testid="city-promo"]' },
   'tallscreen': { view: 'city', q: 'spot=xr.tallscreen', walk: 'xr.tallscreen', card: '[data-testid="city-promo"]' },
   'billboard': { view: 'city', q: 'spot=xr.billboards.square', walk: 'xr.billboards.square', card: '[data-testid="city-promo"]' },
@@ -74,7 +73,7 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
   const rec = { name, prof, errs };
   try {
     await page.goto(`http://127.0.0.1:${PORT}/ui.html?${qs}`, { waitUntil: 'load', timeout: 60000 });
-    if (V.view === 'city' || V.view === 'cityflags' || V.view === 'citystudio') {
+    if (V.view === 'city' || V.view === 'cityflags') {
       await page.waitForFunction(() => !!window.__CITY__, null, { timeout: 180000 });
       say('city up');
       await page.waitForTimeout(1500);

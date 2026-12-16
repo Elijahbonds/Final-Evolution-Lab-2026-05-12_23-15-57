@@ -3502,9 +3502,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Six dark arches on Crossroads Court become the hall of Creator Cards and its wings, each card opening the real card pages directly (your card in the editor, your challenges, the ladder, teaching and courses). No card of anyone is framed yet, so no under-18 card can be. Made by Players opens soon. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
   },
   {
-    id: 'city.nexus', label: 'Lanternside: the Nexus campus shell - the classroom, the help desk, and benches behind the Studio gate', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    id: 'city.nexus', label: 'Lanternside: the Nexus campus shell - the classroom, the help desk, and the Studio benches (open soon)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
     source: 'lib/adventure/city/cityUi.ts CITY_NEXUS',
-    hint: 'Nine dark arches in Soundcheck Row become the game-maker campus. The campus, the classroom and the help desk open their real pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad open Nexus Studio only for an account the Studio itself lets in (its switch, then the role), and say open soon to everyone else. The arcade and the jam stage open soon. 0 = their dark arches.',
+    hint: 'Nine dark arches in Soundcheck Row become the game-maker campus. The campus, the classroom and the help desk open their real pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say open soon to everyone (Nexus Studio is on hold and linked from nowhere). The arcade and the jam stage open soon. 0 = their dark arches.',
   },
   {
     id: 'city.promos', label: 'Lanternside: the Broadcast House, the Show Board, billboards, stop panels and the Tall Screen, with house promos only', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',

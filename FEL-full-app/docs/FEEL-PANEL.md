@@ -5121,9 +5121,8 @@ changed; no price, no card of anyone, no ad.
   booking, prices and terms stay on those pages), Made by Players ("opening soon": publishing). No card of anyone is framed, so no
   under-18 card can be; the boost cards stay at C3's Boost Counter (never on a Creator Card wall).
 - **The Nexus `[PLACEHOLDER]` campus shell** (Soundcheck Row, `city.nexus`, shipped 0, below): the campus, the classroom and the
-  help desk open their pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad offer `/studio` only
-  to an account the Studio's own gate lets in (the city's page reads `studioAudienceOk`, the same call as `app/studio/layout.tsx`,
-  plus each room's own switch: cloud save, modes, live publish); everyone else reads "open soon". The arcade and the jam stage open
+  help desk open their pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say "open soon" to
+  everyone and link nothing: `/studio` is HOLD (deliberately unlinked), so their buttons wait for the owner to lift it. The arcade and the jam stage open
   soon (no page lists made games yet). A closed room is a door frame in the campus colours round a dark opening, with no gold ring.
 - **The Broadcast House `[PLACEHOLDER]` and the house screens** (`city.promos`): the house on the square (the Live page, the
   schedule while its switch is on), the Show Board beside it, the Tall Screen's foot, four billboards (the square, Soundcheck Row,
@@ -5139,8 +5138,7 @@ changed; no price, no card of anyone, no ad.
 the anchor on open ground of its own district, 8.5 m from every other ring, 6 m from a stop's arrival point, with a clear way
 back; and the day's promo), `cityServices.ts` (the same `cityServiceDoors` and far-mesh boxes, each house card under its switch).
 Small commented hooks: `DoorsOn` gains `cards`, `nexus`, `promos`; `cityArches` takes the built house places out of the arches;
-`cityReturn` knows their spots; `CityMode` (no gold ring for a closed room; the way back finds every house spot); the city page
-reads the Studio's gate; the stage shows the promo and "open soon". Everything is vertex colour in the far mesh: no draw, no
+`cityReturn` knows their spots; `CityMode` (no gold ring for a closed room; the way back finds every house spot); the stage shows the promo and "open soon". Everything is vertex colour in the far mesh: no draw, no
 texture, not solid. **Rooms are not built**: the shared interior kit is city-c4a's; `origin/lane/city-c4a` landed at the very end
 of this lane and is merged in (both lanes' hooks kept), but no room of this lane is built on it yet; the doors work without rooms (§5.3).
 
@@ -5182,10 +5180,9 @@ at Soundcheck with "Venice 306 m off: still drawn"); a city-streaming lane shoul
 re-measure. **Flag:** frame time on this rig is box noise; a real-phone walk is still the judge.
 
 **Evidence** (phone, 390 × 844, lane scratch `city-c4b/evidence/`): the cards of Evolution Hall, the Print Studio, the Teacher Wing,
-the Frame Walls, Made by Players (open soon), the Nexus campus, the classroom, the Build Floor (open soon; and with the Studio's gate
-open), the Broadcast House, the Show Board, the Tall Screen, a billboard, a stop panel and a promo's tap; the knobs at 0 (Evolution
+the Frame Walls, Made by Players (open soon), the Nexus campus, the classroom, the Build Floor (open soon), the Broadcast House, the Show Board, the Tall Screen, a billboard, a stop panel and a promo's tap; the knobs at 0 (Evolution
 Hall's dark arch); the map's dots; the chip on a page the Print Studio and a billboard opened. Rig: `scripts/probes/city-c4b/`
-(C3's, with a `citystudio` view).
+(C3's).
 
 **Flags and assumptions.**
 - Flag (tests changed, not relaxed): `cityDoors.test.ts` and `cityServices.test.ts` expect `cityDoorsOn()` to carry the three new
@@ -5193,13 +5190,14 @@ Hall's dark arch); the map's dots; the chip on a page the Print Studio and a bil
 - Flag: the brief said the "Build your Creator Card" promo links to `/cards`. `lib/stream/program-guide.test.ts` (lane/adv-phone,
   2026-12-08) pins the Live tab's promo to `/profile/edit#card`, the card editor, because `/cards` is the boost-card shelf where no
   Creator Card can be made (spec §4c: boost cards never share a wall with Creator Cards). The city's promo opens the editor too.
-- Flag: `/studio` is held dark (`lib/nav/reachability.test.ts` HOLD). The city offers it only to an account the Studio's own gate
-  lets in; with `NEXUS_STUDIO_ENABLED` off (production) nobody sees a link. `cityHouse.test.ts` holds that.
+- Flag: `/studio` is held dark (`lib/nav/reachability.test.ts` HOLD, "deliberately unlinked"). A first cut offered it behind the
+  Studio's own audience gate; the HOLD guard caught the link in the source, so the benches now link nothing and the city page reads
+  no Studio gate. `cityHouse.test.ts` holds that. Lifting the hold is the owner's call.
 - Flag: the far-mesh guard's 4,500 triangles are shared with city-c4a; this lane uses 370 of the 488 C3 left (310 as shipped). The
   second of the two lanes to merge must re-measure against the same cap. Merged with city-c4a: every C4 switch on at once (the house
   and the arts) is 4,492 of the 4,500 (`scripts/city-budget-tests.ts` checks it); there are 8 triangles left for anything else.
 - `assumption:` the Show Board and the Tall Screen carry the day's house promo beside their own Live page buttons.
-- `assumption:` "open soon" rooms (the Studio's benches outside its audience, publishing, the jam stage) are closed doors, not
+- `assumption:` "open soon" rooms (the Studio's benches, publishing, the jam stage) are closed doors, not
   dark arches: their card says what they are and that they open soon.
 - `assumption:` a promo for a place of the city is written as `/play/city?at=<stop>` (a real route) and, in the city, fast-travels.
 - `assumption:` the Help Desk opens the coaching pages; the owner's own coach page has an id in its route, reached from there.
