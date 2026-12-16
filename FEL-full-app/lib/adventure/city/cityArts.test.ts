@@ -9,7 +9,7 @@ import { DOORS_ALL, DOORS_OFF, CITY_DOORS, type DoorsOn } from './cityDoors';
 import { cityDarkArches, unbuiltPlaces } from './cityArches';
 import { cityServiceDoors } from './cityServices';
 import { ARTS_CARDS, ARTS_IDS, artsCardById } from './cityArtsLinks';
-import { ARTS_ROOMS, VENICE_ARTS, artsDoorBoxes, artsDoorById, artsDrained, artsRoomDoors, artsRoomOf, cityArtsDoors } from './cityArts';
+import { ARTS_RING_SHOW_M, ARTS_ROOMS, VENICE_ARTS, artsDoorBoxes, artsDoorById, artsDrained, artsRoomDoors, artsRoomOf, cityArtsDoors } from './cityArts';
 import { SERVICE_FLAGS_OFF, serviceOpens } from './cityServiceLinks';
 import { arrivalFrom, cityDoorHref, isCitySpot } from './cityReturn';
 import { CITY_RING_R, CITY_WALKUPS, SEAM, cityDistrictAt } from './cityLayout';
@@ -208,7 +208,14 @@ describe('standing, walking and coming back', () => {
       expect(a.look, d.id).toEqual(d.face);
     }
     expect(citySpots(C3).some((s) => ARTS_IDS.includes(s.id))).toBe(false);
-    expect(readFileSync('lib/babylon/modes/CityMode.ts', 'utf8')).toMatch(/nearRings: withIds\(new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\), cityArtsDoors\(doors\)\.map\(\(d\) => d\.id\)\)/);
+    expect(readFileSync('lib/babylon/modes/CityMode.ts', 'utf8')).toMatch(/closeRings: \{ ids: new Set\(cityArtsDoors\(doors\)\.map\(\(d\) => d\.id\)\), r: ARTS_RING_SHOW_M \}/);
+  });
+  it('the arts rings show only close by: your own ring from its way back, never more than three at once anywhere', () => {
+    const ds = cityArtsDoors(ON);
+    for (const d of ds) expect(Math.hypot(d.ring[0] - d.back[0], d.ring[1] - d.back[1]), d.id).toBeLessThan(ARTS_RING_SHOW_M - 4);
+    let most = 0;
+    for (let x = -200; x <= 700; x += 4) for (let z = -500; z <= 300; z += 4) most = Math.max(most, ds.filter((d) => Math.hypot(d.ring[0] - x, d.ring[1] - z) <= ARTS_RING_SHOW_M).length);
+    expect(most).toBeLessThanOrEqual(3);
   });
 });
 

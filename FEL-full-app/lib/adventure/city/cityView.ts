@@ -270,7 +270,7 @@ export interface CityView {
  *  rule). [TUNE] */
 export const CITY_SKY_SCALE = 3.2;
 
-export function mountCityView(scene: Scene, parent: TransformNode | null, o: { tier: string; streamOn: boolean; doors?: DoorsOn; rings?: ReadonlyArray<{ id: string; x: number; z: number }>; nearRings?: ReadonlySet<string> }): CityView {
+export function mountCityView(scene: Scene, parent: TransformNode | null, o: { tier: string; streamOn: boolean; doors?: DoorsOn; rings?: ReadonlyArray<{ id: string; x: number; z: number }>; nearRings?: ReadonlySet<string>; closeRings?: { ids: ReadonlySet<string>; r: number } }): CityView {
   const doors = o.doors ?? DOORS_OFF;   // lane/city-c2 (absent: C1's city)
   const root = new TransformNode('city_root', scene);
   root.parent = parent;
@@ -310,12 +310,16 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
   // lane/city-c3: rings named in `nearRings` (the services': nineteen of them, many in one sideways view) are drawn only on the pieces
   // the near rings hold — measured +17 active meshes sideways in the Commons with every ring always on; C2's rings are as before
   const nearOnly: Array<{ m: InstancedMesh; k: number; r: number }> = [];
+  // lane/city-c4a: rings named in `closeRings` (the arts': eight on Soundcheck Row's one street) show only within r of the player —
+  // the near-only rule kept them all on across a sideways view (+5 active meshes typical, +6 worst there)
+  const closeOnly: Array<{ m: InstancedMesh; x: number; z: number; on: boolean }> = [];
   const master = scene.getMeshByName('venice_ring');
   if (master instanceof Mesh) {
     // lane/city-c2: the open doors' rings too (the page hands them in; absent = C1's two)
     for (const w of o.rings ?? CITY_WALKUPS) {
       const i = master.createInstance(`venice_ring_${w.id}`); i.parent = root; i.position.set(w.x, 0.08, w.z); i.isPickable = false; rings.push(i);
       if (o.nearRings?.has(w.id)) nearOnly.push({ m: i, k: Math.floor((w.x - CITY_RECT.minX) / 64), r: Math.floor((w.z - CITY_RECT.minZ) / 64) });
+      else if (o.closeRings?.ids.has(w.id)) { i.setEnabled(false); closeOnly.push({ m: i, x: w.x, z: w.z, on: false }); }   // lane/city-c4a
     }
   }
 
@@ -366,6 +370,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
   return {
     root,
     stream(x, z) {
+      for (const q of closeOnly) { const on = Math.hypot(q.x - x, q.z - z) <= o.closeRings!.r; if (on !== q.on) { q.on = on; q.m.setEnabled(on); } }   // lane/city-c4a
       if (!o.streamOn) { if (!centre) { centre = [0, 0]; st.centre = 'all'; rebuild(all()); } return; }
       const c = streamCentre(centre, x, z);
       if (centre && c[0] === centre[0] && c[1] === centre[1]) return;
