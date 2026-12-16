@@ -5184,3 +5184,35 @@ Flags:
 - `assumption:` the mark is where the contest set starts (the first quiet beat after your first dunk is in, in practice his first
   turn), as FDB-2 defined it; this lane did not move it.
 - The rig is slower than the owner's Mac; the absolute numbers are this rig's. The difference is the change's.
+
+## dunk-card, 2026-12-16 (the contest's preload card past its cap; trydunk-bytes' finding; no knob)
+
+**The bug.** On a device slower than the preload's cap (`PRELOAD_CAP_MS`, 20 s), the cap lifted the hold and cleared "Getting the
+contest ready", then the preload's later steps, still loading, wrote their progress again (50 → 65 → 70 → 100 %) and nothing cleared
+it a second time. The card sat at 100 % for the rest of the night, through the cut, on every dunk page (`/play/dunk` and `/try`).
+
+**The fix** (`DunkMode.preloadContestSet`, one flag): once the hold has lifted, at the end of the work or at the cap, `progress()` writes
+nothing. The preload keeps loading and its result still lands (his body, the onlookers, the finalists, the shaders); only the card
+stays gone, as RUNUP-STALL-3 meant ("the card goes with the hold"). Inside the cap nothing changes: 0, 15, 20, 50, 65, 70, 100 % and
+gone, as before. The cap, the card's look and every timing are unchanged.
+
+**The guard** (`lib/babylon/modes/dunkPreloadCardCap.test.ts`, no browser): it runs `preloadContestSet`'s own source (transpiled, each
+step it awaits stubbed) on a fake clock. Onlookers settling at 24 s: before the fix the writes after the clear were 0.5, 0.65, 0.7, 1
+(the test failed); after, none, and every step still finished. A preload inside the cap: the same eight writes as before.
+
+**Measured** (production builds, `/try`, the FDB-4 rig: SwiftShader, 393×852 DPR 3, 9/1.5 Mbps at 150 ms, 4× CPU; one run each; the
+card's % read once a probe tick, about a second, for 75 ticks after `fel:dunk1-in`):
+
+| Build | The preload | The card after the mark |
+|---|---|---|
+| Before (`a79426c5`, trydunk-bytes) | in after 49.5 s | 0 → 20 %, cleared by the cap (tick 9), back at 50 % (tick 10), **100 % from tick 31 to the end** |
+| After (`lane/dunk-card`) | in after 44.5 s | 0 → 50 %, cleared by the cap (tick 10), **gone to the end** |
+
+Evidence (`/tmp/claude-0/s/588657014458/scratchpad/dunkcard/`): `evidence-card-before-after.jpg` (+5 / +30 / +60 / +75 s; before, the
+card over the cut screen at 100 %; after, none), `measure-{before,after}.log`, `card-{before,after}.json`, `shots-{before,after}/`.
+
+Flags:
+- No tuned number changed: `PRELOAD_CAP_MS` stays 20000; the card, its steps and the hold are as they were.
+- No knob: a card stuck at 100 % is a bug, not a feel, and nothing changes on a device inside the cap. `assumption:` the lane rule
+  "every behaviour change behind a new knob" is for feel changes; a knob here would only make the stuck card selectable.
+- Shared file: `lib/babylon/modes/DunkMode.ts` (+1 line, one guard in `preloadContestSet`).
