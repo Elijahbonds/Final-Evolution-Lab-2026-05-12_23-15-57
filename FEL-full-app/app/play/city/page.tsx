@@ -3,6 +3,11 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { CityLoader } from './loader';
 import { isCoachStoreEnabled, isLiveStreamScheduleEnabled } from '@/lib/flags';   // lane/city-c3: a service page that 404s while off is not offered
+// lane/city-c4b: the Nexus benches follow the Studio's own gate (the flag, then the account's role from the database), read here
+import { isNexusLivePublishEnabled, isStudioCloudSaveEnabled, isStudioModesEnabled } from '@/lib/flags';
+import { prisma } from '@/lib/db';
+import { studioAudienceOk } from '@/lib/nexus-studio/audience';
+import type { ServiceFlags } from '@/lib/adventure/city/cityServiceLinks';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +24,18 @@ export const metadata: Metadata = {
 };
 
 export default async function CityPage() {
-  let signedIn = false;
-  try { signedIn = !!(await getServerSession(authOptions))?.user; } catch { signedIn = false; }
-  return <CityLoader signedIn={signedIn} flags={{ liveSchedule: isLiveStreamScheduleEnabled(), coachStore: isCoachStoreEnabled() }} />;
+  let signedIn = false, userId: string | null = null;
+  try {
+    const user = (await getServerSession(authOptions))?.user as { id?: string } | undefined;
+    signedIn = !!user; userId = user?.id ?? null;
+  } catch { signedIn = false; }
+  return <CityLoader signedIn={signedIn} flags={{ liveSchedule: isLiveStreamScheduleEnabled(), coachStore: isCoachStoreEnabled(), ...(await studioFlags(userId)) }} />;
+}
+
+/** lane/city-c4b: which Studio pages this account may open (/studio is a 404 for anyone outside its audience, so the city offers
+ *  it to nobody else: the benches say "open soon"). studioAudienceOk is false at once while NEXUS_STUDIO_ENABLED is off (no read). */
+async function studioFlags(userId: string | null): Promise<Partial<ServiceFlags>> {
+  let studio = false;
+  try { studio = await studioAudienceOk(prisma, userId); } catch { studio = false; }
+  return { studio, studioSave: studio && isStudioCloudSaveEnabled(), studioModes: studio && isStudioModesEnabled(), studioPublish: studio && isNexusLivePublishEnabled() };
 }

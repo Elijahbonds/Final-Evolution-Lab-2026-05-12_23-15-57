@@ -20,6 +20,13 @@
 #   sg       MODES=city  spot=dl.gym           back beside Dawnline Fitness
 #   sb       MODES=city  spot=xr.board         back beside the Callboard on the square
 #   st       MODES=city  spot=com.trail        back beside the Fitness Trail in the Commons
+# lane/city-c4b (2026-12-16): the cards, the Nexus and the house screens (city.cards, city.nexus, city.promos; all 0 ship = the before;
+# XQ='&feel={"city.cards":1,"city.nexus":1,"city.promos":1}' for the after):
+#   eh       MODES=city  spot=ev.hall          back beside Evolution Hall (its wings, the Broadcast House and the Show Board round it)
+#   nx       MODES=city  spot=nx.campus        back beside the Nexus campus in Soundcheck Row (its rooms and the billboard there)
+#   bh       MODES=city  spot=bc.house         back beside the Broadcast House and the Show Board
+#   bt       MODES=city  spot=xr.tallscreen    at the Tall Screen's foot, looking over the square (its billboard, the stop panel)
+#   sp       MODES=city  spot=xr.stoppanels.market  at Hearth Market's stop panel and billboard
 # Run under the shared gate (it serves <site> on $PORT itself and stops the server by its PID):
 #   PORT=3925 /home/user/wt/gate-run.sh 900 scripts/probes/city-shell/perf.sh <site> <outDir> <round> [places: venice,cv,cx]
 SITE=$1; OUT=$2; R=$3; PLACES=${4:-venice,cv,cx}
@@ -50,5 +57,10 @@ for p in ${PLACES//,/ }; do
     sg) run sg city '&spot=dl.gym' ;;
     sb) run sb city '&spot=xr.board' ;;
     st) run st city '&spot=com.trail' ;;
+    eh) run eh city '&spot=ev.hall' ;;
+    nx) run nx city '&spot=nx.campus' ;;
+    bh) run bh city '&spot=bc.house' ;;
+    bt) run bt city '&spot=xr.tallscreen' ;;
+    sp) run sp city '&spot=xr.stoppanels.market' ;;
   esac
 done

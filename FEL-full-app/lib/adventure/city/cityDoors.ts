@@ -30,6 +30,11 @@ export interface DoorsOn {
   /** lane/city-c3 (`city.services`): the real services' doors (cityServices.ts) on their dark arches' slots. Absent = off (C2's city).
    *  Optional so every C2 literal stays C2's; it changes no piece (the doors are not solid and not in a lot), so `doorsKey` omits it. */
   services?: boolean;
+  /** lane/city-c4b (`city.cards`, `city.nexus`, `city.promos`): Evolution Hall, the Nexus campus shell, the Broadcast House and the
+   *  house screens (cityHouse.ts), C3's machinery on their arches' slots. Absent = off. Not solid, in no lot: `doorsKey` omits them. */
+  cards?: boolean;
+  nexus?: boolean;
+  promos?: boolean;
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };

@@ -16,7 +16,7 @@ import { CITY_RETURN_KEY, CITY_ROUTE, FROM_CITY } from './cityLinks';
 import { CITY_RETURN_TTL_MS, arrivalFrom, cityDoorHref, cityHrefFor, isCitySpot, writeCityReturn } from './cityReturn';
 import { CITY_RING_R, CITY_WALKUPS, cityDistrictAt } from './cityLayout';
 import { CITY_DOORS } from './cityDoors';
-import { CITY_SERVICES, cityDoorsOn } from './cityUi';
+import { CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_SERVICES, cityDoorsOn } from './cityUi';
 import { standable, wrapCityWorld, type CityWorld } from './cityWorld';
 import { farGeometry } from './cityView';
 import { buildHubWorld, v1Spots } from '@/lib/adventure/venice/hubWorld';
@@ -120,7 +120,7 @@ describe('the cards, in step with the spec (§3, §6 phase 3)', () => {
 describe('the doors stand on their dark arches\' slots', () => {
   it('city.services ships 1; the live reader carries it; 0 (or absent) = no service door, every arch as in C2', () => {
     expect(CITY_SERVICES).toBe(1);
-    expect(cityDoorsOn()).toEqual(ON);
+    expect(cityDoorsOn()).toEqual({ ...ON, cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1 });   // lane/city-c4b: the house's switches, as shipped
     expect(cityServiceDoors(DOORS_ALL)).toEqual([]);
     expect(cityServiceDoors({ ...DOORS_ALL, services: false })).toEqual([]);
     expect(cityServiceDoors(DOORS_OFF)).toEqual([]);
