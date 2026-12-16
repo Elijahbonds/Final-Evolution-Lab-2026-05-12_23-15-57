@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { CityLoader } from './loader';
-import { isBinjgbShelfEnabled, isCoachStoreEnabled, isLiveStreamScheduleEnabled } from '@/lib/flags';   // lane/city-c3: a service page that 404s while off is not offered (lane/city-c4a: and the arcade's Homebrew Shelf)
+import { isCoachStoreEnabled, isLiveStreamScheduleEnabled } from '@/lib/flags';   // lane/city-c3: a service page that 404s while off is not offered
 
 export const dynamic = 'force-dynamic';
 
@@ -21,5 +21,5 @@ export const metadata: Metadata = {
 export default async function CityPage() {
   let signedIn = false;
   try { signedIn = !!(await getServerSession(authOptions))?.user; } catch { signedIn = false; }
-  return <CityLoader signedIn={signedIn} flags={{ liveSchedule: isLiveStreamScheduleEnabled(), coachStore: isCoachStoreEnabled(), gbShelf: isBinjgbShelfEnabled() }} />;
+  return <CityLoader signedIn={signedIn} flags={{ liveSchedule: isLiveStreamScheduleEnabled(), coachStore: isCoachStoreEnabled() }} />;
 }

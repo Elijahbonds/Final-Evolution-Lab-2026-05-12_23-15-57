@@ -122,6 +122,12 @@ describe('every arts room, walked', () => {
         expect(Math.abs(it.x), `${it.kind} x`).toBeLessThan(spec.w / 2);
         expect(Math.abs(it.z), `${it.kind} z`).toBeLessThan(spec.d / 2);
       }
+      // round the desk's ring (and a metre past it: a walker slows to a stop there) nothing you can stand inside of: the shots found
+      // the studio's chair there, walked into and hiding the player's legs at the desk
+      const [dx, dz] = spec.desk, R = ROOM_RING_R + 1;
+      const into = roomBoxes(spec).boxes.filter((q) => !q.solid && q.y1 > 0.45 && q.y0 < 1.8
+        && Math.max(q.minX - dx, 0, dx - q.maxX) ** 2 + Math.max(q.minZ - dz, 0, dz - q.maxZ) ** 2 < R * R);
+      expect(into.length, 'a walk-through piece by the desk').toBe(0);
     });
   }
 });

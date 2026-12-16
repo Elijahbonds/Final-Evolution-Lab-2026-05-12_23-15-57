@@ -5197,7 +5197,7 @@ never a step in front):
   ("Play Groove Academy", "Your party", ...). A game goes through the city's own launch (`cityNavigationHref`: its end screen
   brings you back beside the door); a page gets `?from=city&spot=<place>` and the return mark, as C3's doors. No page was changed:
   every sign-in, age and price rule is the page's own. A door to a page that does not exist yet (`/create/scene`, `/create/music`)
-  is not offered; the arcade's Homebrew Shelf only while its own server switch (`isBinjgbShelfEnabled`) is on.
+  is not offered; the arcade's homebrew shelf is not linked from the city (its own F2 hardening keeps its path in its own files).
 - **Story gates** (the spec's `unlock`): C2's rule. With `world.lifeOn` on, a place whose chapter is not reached is drawn dark
   and its card says "Its lights come back with Chapter N. The door is open now." — the door still opens (§2: never refuse play).
   With `world.lifeOn` off (it ships off), every door is lit.
@@ -5264,9 +5264,13 @@ city-shell's number), `city.arts` and `city.artsRooms` are one constant each in 
 untouched: the arts draw nothing in Venice's park. No budget raised; `mobileBudget.json` untouched.
 
 **Evidence** (phone, 390 × 844, `/tmp/claude-0/s/588657014458/scratchpad/city-c4a/evidence/`, rig `scripts/probes/city-c4a/`
-with city-c3's `ui-build.mjs`): the cards of Venice's stage, the arcade (with "Go inside"), the bandshell, the clubhouse and the
-Night Rooftop; Groove Academy's door, inside its room, its desk's card and its way out, and the arcade's; a drained card under
-`world.lifeOn`; a tap on Groove Academy's game; `city.arts` 0 (the dark arch); the map's arts dots.
+with city-c3's `ui-build.mjs`): the cards of Venice's stage, the arcade (with "Go inside"), the bandshell, the clubhouse, the
+Read and the Night Rooftop; Groove Academy's door, inside its room, its desk's card, its way out and back on the street, and the
+arcade's; a tap on Groove Academy's game (to `/play/music?from=city&spot=sr.studio`, the return mark left); `city.arts` 0 (the
+dark arch); the map's arts dots. The rig has no story state, so `world.lifeOn` draws no place dark there: the drained card is
+covered by `cityArts.test.ts`, not a picture. The shots found the studio's chair (not solid) beside the desk's ring, walked into
+and hiding the player's legs at the desk: it now stands behind the counter, and `roomKit.test.ts` keeps every walk-through piece
+out of a metre round each desk's ring.
 
 **Flags and assumptions.**
 - New tuned numbers (nothing changed from before): `ARTS_RING_SHOW_M` 24 m, `ROOM_FADE_MS` 220 ms, `ROOM_SELF_LIGHT` 0.45, the

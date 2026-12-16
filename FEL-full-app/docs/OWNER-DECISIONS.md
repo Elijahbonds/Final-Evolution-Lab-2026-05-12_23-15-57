@@ -2148,6 +2148,6 @@ Why 0 (waiting on the owner):
 Defaults taken by lane/city-c4a (reversible, flagged):
 - `assumption:` Venice's three arts places stand on the seam street at Venice's own spots' x; Venice's park is untouched.
 - `assumption:` the arts' gold rings show only within 24 m (at most three at once); the lit façade is the sign from further off.
-- `assumption:` `/create/scene` and `/create/music` are not built, so no card offers them; the Homebrew Shelf only under its own
-  server switch.
+- `assumption:` `/create/scene` and `/create/music` are not built, so no card offers them; the homebrew shelf is not linked from
+  the city (its F2 hardening keeps its path in its own files).
 - `assumption:` a save made inside a room saves the spot outside its door.

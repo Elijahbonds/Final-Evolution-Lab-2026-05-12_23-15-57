@@ -82,24 +82,23 @@ describe('the cards, in step with the spec (§3.2, §3.4, §3.5, §6 phase 4 par
     }
   });
 
-  it('every listed route the app has is offered; a route it does not have yet is not (and is the only one left out)', () => {
+  it('every listed route the app has is offered (but the shelf, which only its own files link); a route it does not have yet is not', () => {
     for (const c of ARTS_CARDS) {
       const card = JSON_PLACES.find((p) => p.id === c.id)!;
       for (const r of card.opens.filter((h) => h.startsWith('/'))) {
         const has = existsSync(`app${r.split('?')[0]}/page.tsx`);
-        expect(c.opens.some((o) => o.href === r), `${c.id} ${r}`).toBe(has);
+        const shelf = r.startsWith('/play/gb');   // the homebrew shelf: linked only from its own files (its F2 hardening test)
+        expect(c.opens.some((o) => o.href === r), `${c.id} ${r}`).toBe(has && !shelf);
       }
     }
     // the two the spec names that the app does not have: the cinema's scene pack and the record shop's music discipline
     expect(existsSync('app/create/scene/page.tsx') || existsSync('app/create/music/page.tsx')).toBe(false);
   });
 
-  it('the Homebrew Shelf is offered only while its server switch is on (its page 404s while off); the page reads the switch', () => {
+  it('the arcade offers its game; the homebrew shelf is not linked from the city (its F2 hardening: its path only in its own files)', () => {
     const arcade = artsCardById('ven.arcade')!;
     expect(serviceOpens(arcade, SERVICE_FLAGS_OFF).map((o) => o.href)).toEqual(['/play/brain-brawl']);
-    expect(serviceOpens(arcade, { ...SERVICE_FLAGS_OFF, gbShelf: true }).map((o) => o.href)).toEqual(['/play/brain-brawl', '/play/gb-shelf']);
-    expect(readFileSync('app/play/gb-shelf/page.tsx', 'utf8')).toMatch(/if \(!isBinjgbShelfEnabled\(\)\) notFound\(\);/);
-    expect(readFileSync('app/play/city/page.tsx', 'utf8')).toMatch(/gbShelf: isBinjgbShelfEnabled\(\)/);
+    expect(ARTS_CARDS.flatMap((c) => c.opens).some((o) => /^\/play\/gb/.test(o.href))).toBe(false);
     for (const c of ARTS_CARDS) expect(serviceOpens(c, SERVICE_FLAGS_OFF).length, c.id).toBeGreaterThan(0);   // never an empty card
   });
 

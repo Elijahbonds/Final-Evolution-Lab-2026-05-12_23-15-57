@@ -7,9 +7,9 @@
  * The Scene Vault, Deep Crates, the Maker Loft, The Chair, the Night Rooftop Court), Venice's stage, screen and arcade, and the
  * Commons' lawn, bandshell and clubhouse. It names the place, says one line of what it is, and offers the place's EXISTING games and
  * pages, one tap each (C3's card: cityServiceLinks.ServiceCard, with `mode` on a game's button so it reads as the Play shelf does and
- * its end screen brings you back). A route the app does not have yet (`/create/scene`, `/create/music`) is not offered; a page a
- * server switch keeps closed (the Homebrew Shelf) is offered only while it is on. Each page keeps its own gates (sign-in, age): the
- * card only opens it.
+ * its end screen brings you back). A route the app does not have yet (`/create/scene`, `/create/music`) is not offered, and the
+ * arcade's homebrew shelf is reached only from its own pages (its F2 hardening keeps its path out of every other file). Each page
+ * keeps its own gates (sign-in, age): the card only opens it.
  *
  * `unlock`: the place's story gate (the spec card's `story:` flag). Under env-restore's life level (`world.lifeOn`, shipped 0) a place
  * whose flag is unset is drawn drained and its card says so — and its door still opens every game (owner card 2026-12-08, pick 3: the
@@ -64,7 +64,6 @@ export const ARTS_CARDS: readonly ArtsCard[] = [
     line: 'A neon arcade of cabinets.',
     opens: [
       { mode: 'brainBrawl', label: 'Brain Brawl', href: '/play/brain-brawl' },
-      { label: 'The Homebrew Shelf', href: '/play/gb-shelf', flag: 'gbShelf' },
     ],
     colors: { frame: '#3A2A5A', awning: '#D0478F', lit: '#7FFFE8' },
   },
