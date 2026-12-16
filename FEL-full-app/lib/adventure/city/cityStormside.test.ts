@@ -157,10 +157,13 @@ describe('standing, walking and coming back', () => {
 
   it('the courts are open ground with Stormside on (their blocks cleared); before, their middles were a block', () => {
     const before = worldWith(BEFORE);
-    for (const C of [FIRST_COURT, SCHOOL_YARD, BLOCK_COURT]) {
-      const x = (C.minX + C.maxX) / 2, z = (C.minZ + C.maxZ) / 2;
-      expect(standable(world, x, z), `${x},${z} on`).toBe(true);
-      expect(standable(before, x, z), `${x},${z} before`).toBe(false);   // CONTROL
+    const blocks = cityPieces(BEFORE).flatMap((p) => p.buildings).filter((b) => STORMSIDE_CLEARED.has(b.id));
+    expect(blocks.length).toBe(STORMSIDE_CLEARED.size);
+    for (const b of blocks) {
+      const x = (b.minX + b.maxX) / 2, z = (b.minZ + b.maxZ) / 2;
+      expect(standable(world, x, z), `${b.id} on`).toBe(true);
+      expect(standable(before, x, z), `${b.id} before`).toBe(false);   // CONTROL
+      expect([FIRST_COURT, SCHOOL_YARD, BLOCK_COURT].some((C) => x > C.minX && x < C.maxX && z > C.minZ && z < C.maxZ), `${b.id} under a court`).toBe(true);
     }
   });
 
@@ -215,13 +218,13 @@ describe('drained and restored, near only', () => {
     for (const d of lit) expect(d.isDrained, d.id).toBe(false);
   });
 
-  it('each place: drained draws no more than restored (a phone only ever draws less for the grey), and they differ', () => {
+  it('each place: drained draws no more than restored (a phone only ever draws less for the grey), and they differ; none of it is in the walk world (C3: a façade is not solid)', () => {
     for (const d of lit) {
       const dr = stormNearOf({ kind: d.kind, isDrained: true }), re = stormNearOf({ kind: d.kind, isDrained: false });
       expect(stormTris(dr), d.id).toBeLessThanOrEqual(stormTris(re));
       expect(JSON.stringify(dr), d.id).not.toBe(JSON.stringify(re));
-      for (const b of [...dr.boxes, ...re.boxes]) expect(b.open, `${d.id} ${b.id} is not solid`).toBe(true);
     }
+    for (const f of ['cityWorld.ts', 'cityBlocks.ts']) expect(readFileSync(`lib/adventure/city/${f}`, 'utf8'), f).not.toMatch(/cityStormside|stormNear/);
   });
 
   it('the near mesh is small: all six restored under 1,600 triangles; the geometry is what stormTris counts', () => {

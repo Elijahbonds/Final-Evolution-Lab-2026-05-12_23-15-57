@@ -148,7 +148,7 @@ const box = (id: string, x0: number, x1: number, z0: number, z1: number, y0: num
   ({ id, minX: Math.min(x0, x1), maxX: Math.max(x0, x1), minZ: Math.min(z0, z1), maxZ: Math.max(z0, z1), y0, h, wall, roof, windows: false, open: true });
 const patch = (minX: number, maxX: number, minZ: number, maxZ: number, color: string, y: number): Patch => ({ minX, maxX, minZ, maxZ, color, y });
 
-const LINK = '#9AA1A8', LINK_DIM = '#7C8288', POST_EVERY = 3.2, FENCE_H = 3;
+const LINK = '#9AA1A8', LINK_DIM = '#7C8288', POST_EVERY = 6.4, FENCE_H = 3;   // posts every 6.4 m (3.2 measured 1,960 near triangles for the six)
 
 /** A chain-link run along x (at z) or along z (at x): posts every few metres, a top and a bottom rail. `gaps`: open spans. */
 function chainLink(id: string, axis: 'x' | 'z', at: number, from: number, to: number, gaps: ReadonlyArray<readonly [number, number]>, c = LINK): Building[] {
