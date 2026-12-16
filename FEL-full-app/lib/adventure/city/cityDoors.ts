@@ -39,6 +39,10 @@ export interface DoorsOn {
    *  arts places drawn drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   arts?: boolean;
   artsDrained?: readonly string[];
+  /** lane/city-c5 (`city.sports`): sports grounds and the fighting quarter (citySports.ts) on their dark arches' slots and Venice's
+   *  seam street; and the sports places drawn drained (cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
+  sports?: boolean;
+  sportsDrained?: readonly string[];
   /** lane/city-c7 (`city.stormside`): Stormside's six story places (cityStormside.ts); their open-air places' blocks are cleared, so
    *  it changes pieces and is in `doorsKey` (as a suffix: every key without it is as before). `stormDrained`: the six drawn drained.
    *  `fountain` (`city.restore`): the square's fountain dry or running as light ('today' or absent: as C1 drew it). */
