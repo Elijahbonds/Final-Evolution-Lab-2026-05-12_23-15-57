@@ -1391,7 +1391,8 @@ export const DunkMode: ModeDefinition = (() => {
     console.info('[DUNK-PRELOAD] the contest loads behind the intro (his body, the onlookers, the shaders)');
     // RUNUP-STALL-3: a frame between the heavy steps (each body, the particles, each shader batch), and the card's bar
     const frame = (): Promise<void> => nextFrameOf(ctx);
-    const progress = (f: number): void => { ctx.setHud({ preloadReady: Math.round(Math.max(0, Math.min(1, f)) * 100) / 100 }); };
+    let lifted = false;   // lane/dunk-card: once the hold has lifted (all in, or the cap), the card is gone and the steps still loading write no progress
+    const progress = (f: number): void => { if (!lifted) ctx.setHud({ preloadReady: Math.round(Math.max(0, Math.min(1, f)) * 100) / 100 }); };
     progress(0);
     const work = (async () => {
       await bringRival(ctx);
@@ -1419,6 +1420,7 @@ export const DunkMode: ModeDefinition = (() => {
     try { await Promise.race([work, new Promise<void>((r) => setTimeout(r, PRELOAD_CAP_MS))]); }
     catch (e) { console.warn('[DUNK-PRELOAD] failed; the set loads between rounds', e); }
     finally { preloadHold = false; }
+    lifted = true;   // lane/dunk-card: past the cap the work keeps loading (its result still lands) but never re-shows the card
     if (!ctx.scene.isDisposed) ctx.setHud({ preloadReady: null });   // RUNUP-STALL-3: the card goes with the hold
   }
   /** RUNUP-STALL-3: resolves on the scene's next frame (at once on a disposed scene). */
