@@ -75,7 +75,9 @@ export function citySpots(o: DoorsOn): Spot[] {
 }
 /** The gold rings the view draws: C1's two, the open doors' and (lane/city-c3) the services'. */
 export function cityRings(o: DoorsOn): Array<{ id: string; x: number; z: number }> {
-  return [...CITY_WALKUPS, ...doorsOnList(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })), ...cityServiceDoors(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))];
+  // lane/city-c4b: a closed room that opens soon gets no gold ring (like a dark arch; its card still shows on the walk-up): the
+  // Nexus's six closed rooms measured +5 active meshes sideways at the campus with their rings drawn
+  return [...CITY_WALKUPS, ...doorsOnList(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })), ...cityServiceDoors(o).filter((d) => d.look !== 'soon').map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))];
 }
 
 /** Venice's walk-up rule (hubSolids Walkup, storyDoor StoryWalkup) for the city's rings: dwell to show, hold a metre past to keep. */

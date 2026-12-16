@@ -74,13 +74,13 @@ export const cityDoorsOn = (): DoorsOn => ({
 
 /** city.cards: 1 = Evolution Hall [PLACEHOLDER] and its wings (the Frame Walls, the Print Studio, the Challenge Kiosks, the Teacher
  *  Wing, the Made by Players stand) as doors on their dark arches' slots, each opening the real card pages. */
-export const CITY_CARDS = 0;
+export const CITY_CARDS = 1;
 /** city.nexus: 1 = the Nexus [PLACEHOLDER] campus shell: the campus, the classroom and the help desk open to all; the benches and
  *  rooms behind the Studio's own gates say "open soon" to anyone outside its audience. */
 export const CITY_NEXUS = 0;
 /** city.promos: 1 = the Broadcast House [PLACEHOLDER], the Show Board, billboards, stop panels and the Tall Screen, showing FEL's own
  *  house promos (program-guide pickCityPromo; no ads, no tracking). */
-export const CITY_PROMOS = 0;
+export const CITY_PROMOS = 1;
 export const cityCardsOn = (): boolean => feel('city.cards', CITY_CARDS) >= 0.5;
 export const cityNexusOn = (): boolean => feel('city.nexus', CITY_NEXUS) >= 0.5;
 export const cityPromosOn = (): boolean => feel('city.promos', CITY_PROMOS) >= 0.5;

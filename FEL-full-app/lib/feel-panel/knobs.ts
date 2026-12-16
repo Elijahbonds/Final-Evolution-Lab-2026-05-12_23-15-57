@@ -3497,7 +3497,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // lane/city-c4b (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part B: the cards, the Nexus and the house screens; owner 2026-12-07 picks
   // and 2026-12-07 later "in-house promos only"). Group "City · cards and Nexus". Each 0 = the city before this lane exactly.
   {
-    id: 'city.cards', label: 'Lanternside: Evolution Hall and its wings - the Frame Walls, the Print Studio, the Challenge Kiosks, the Teacher Wing, Made by Players', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    id: 'city.cards', label: 'Lanternside: Evolution Hall and its wings - the Frame Walls, the Print Studio, the Challenge Kiosks, the Teacher Wing, Made by Players', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
     source: 'lib/adventure/city/cityUi.ts CITY_CARDS',
     hint: 'Six dark arches on Crossroads Court become the hall of Creator Cards and its wings, each card opening the real card pages directly (your card in the editor, your challenges, the ladder, teaching and courses). No card of anyone is framed yet, so no under-18 card can be. Made by Players opens soon. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
   },
@@ -3507,7 +3507,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Nine dark arches in Soundcheck Row become the game-maker campus. The campus, the classroom and the help desk open their real pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad open Nexus Studio only for an account the Studio itself lets in (its switch, then the role), and say open soon to everyone else. The arcade and the jam stage open soon. 0 = their dark arches.',
   },
   {
-    id: 'city.promos', label: 'Lanternside: the Broadcast House, the Show Board, billboards, stop panels and the Tall Screen, with house promos only', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    id: 'city.promos', label: 'Lanternside: the Broadcast House, the Show Board, billboards, stop panels and the Tall Screen, with house promos only', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
     source: 'lib/adventure/city/cityUi.ts CITY_PROMOS',
     hint: 'The channel house on the square and the city screens. Each shows a promo from the curated house list (FEL modes, places and pages; never an ad, a sponsor or tracking; the same for everyone, picked by the day) and opens a real page or walks you to a place. No video yet. 0 = no house screens and the Broadcast House a dark arch.',
   },

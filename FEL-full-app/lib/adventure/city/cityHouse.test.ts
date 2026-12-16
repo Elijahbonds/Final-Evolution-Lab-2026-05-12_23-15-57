@@ -216,7 +216,8 @@ describe('standing, walking and coming back', () => {
     for (const d of house) {
       expect(isCitySpot(d.id), d.id).toBe(true);
       expect(spots.find((s) => s.id === d.id)?.at, d.id).toEqual(d.ring);
-      expect(rings.find((r) => r.id === d.id), d.id).toEqual({ id: d.id, x: d.ring[0], z: d.ring[1] });
+      // a closed room that opens soon has no gold ring (as a dark arch has none); every other house place has its ring
+      expect(rings.find((r) => r.id === d.id), d.id).toEqual(d.look === 'soon' ? undefined : { id: d.id, x: d.ring[0], z: d.ring[1] });
       expect(arrivalFrom(`?spot=${d.id}`, null)).toEqual({ kind: 'spot', spot: d.id });
       const a = cityArrival(world, `?spot=${d.id}`)!;
       expect([a.pos.x, a.pos.z], d.id).toEqual([d.back[0], d.back[1]]);
