@@ -912,9 +912,9 @@ describe('the feel knob catalogue', () => {
   });
 
 
-  it('lane/city-c6: the edges and their rooms are two switches in their own group, constants in cityUi; 0 or 1 as measured', () => {
+  it('lane/city-c6: the edges, their rooms and Highpine are three switches in their own group, constants in cityUi; 0 or 1 as measured', () => {
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
-    for (const [id, name] of [['city.edges', 'CITY_EDGES'], ['city.edgesRooms', 'CITY_EDGES_ROOMS']] as const) {
+    for (const [id, name] of [['city.edges', 'CITY_EDGES'], ['city.edgesRooms', 'CITY_EDGES_ROOMS'], ['city.edgesHighpine', 'CITY_EDGES_HIGHPINE']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect(k, id).toBeDefined();
       expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · edges']);
@@ -922,6 +922,6 @@ describe('the feel knob catalogue', () => {
       expect(k.label, id).not.toMatch(/'/);
       expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
-    expect(FEEL_KNOBS.filter((k) => k.id === 'city.edges' || k.id === 'city.edgesRooms').length).toBe(2);   // unique ids
+    expect(FEEL_KNOBS.filter((k) => k.id.startsWith('city.edges')).length).toBe(3);   // unique ids
   });
 });

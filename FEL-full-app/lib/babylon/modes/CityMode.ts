@@ -137,7 +137,7 @@ export function cityArrival(world: CityWorld, q: string = search()): { pos: { x:
       const art = artsDoorById(a.spot, { ...cityDoorsOn(), arts: true });
       if (art) return { pos: { x: art.back[0], y: 0, z: art.back[1] }, yaw: faceYaw(art.back, art.face), look: art.face };
       // lane/city-c6: back beside an edges door or start grid, facing it (whatever the switch: a way back is never refused)
-      const edge = edgesDoorById(a.spot, { ...cityDoorsOn(), edges: true });
+      const edge = edgesDoorById(a.spot, { ...cityDoorsOn(), edges: true, edgesHighpine: true });
       if (edge) return { pos: { x: edge.back[0], y: 0, z: edge.back[1] }, yaw: faceYaw(edge.back, edge.face), look: edge.face };
       const w = CITY_WALKUPS.find((q) => q.id === a.spot);
       if (!w) return atStop(FIRST_STOP);   // lane/city-c3: a spot with no place under these switches: the square

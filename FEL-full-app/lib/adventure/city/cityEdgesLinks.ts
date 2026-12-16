@@ -155,4 +155,10 @@ export const EDGES_CARDS: readonly EdgesCard[] = [
 export const EDGES_IDS: readonly string[] = EDGES_CARDS.map((c) => c.id);
 /** The five places of the JSON (each on its dark arch's slot); the grids are the rest. */
 export const EDGES_PLACE_IDS: readonly string[] = EDGES_CARDS.filter((c) => !c.grid).map((c) => c.id);
+/** Highpine's two (the Cable Car and its grid): Venice is drawn from there (inside VENICE_SHOW_M), so that frame is already over the
+ *  `city` phone row with the edges off. They wait on their own switch, `city.edgesHighpine`, until it is inside (FEEL-PANEL city-c6). */
+export const EDGES_HIGHPINE_IDS: readonly string[] = ['hp.lift', 'grid.highpine'];
+/** The edges' walk-ups on under these switches (`edges`, and `edgesHighpine` for Highpine's two). */
+export const edgesIdsOn = (o: { edges?: boolean; edgesHighpine?: boolean }): string[] =>
+  !o.edges ? [] : EDGES_IDS.filter((id) => o.edgesHighpine || !EDGES_HIGHPINE_IDS.includes(id));
 export const edgesCardById = (id: string | null | undefined): EdgesCard | undefined => (id ? EDGES_CARDS.find((c) => c.id === id) : undefined);

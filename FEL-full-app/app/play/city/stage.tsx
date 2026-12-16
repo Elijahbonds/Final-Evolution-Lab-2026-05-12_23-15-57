@@ -142,7 +142,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // lane/city-c4a: an arts door, or a room's ring (the desk: its place's card; the way out)
   const inRoom = roomSpotOf(spot?.id);
   const art = door || svc ? undefined : artsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, arts: true });
-  const edge = door || svc || art ? undefined : edgesDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, edges: true });   // lane/city-c6
+  const edge = door || svc || art ? undefined : edgesDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, edges: true, edgesHighpine: true });   // lane/city-c6
   const arch = door || svc || art || edge ? undefined : darkArchById(spot?.id, c2.doors);
   const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !edge ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered

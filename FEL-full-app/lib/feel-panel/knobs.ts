@@ -4031,14 +4031,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/city-c6 (phase 6 of docs/WORLD-LOCATIONS-SPEC.md §6: wheels and edges). 0 = today's city exactly. ──
   {
-    id: 'city.edges', label: 'Lanternside: wheels and edges - the Harbor Circuit, Pit Row Garage, the Freight Yard, the Airfield, the Cable Car and the start grids', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    id: 'city.edges', label: 'Lanternside: wheels and edges - the Harbor Circuit, Pit Row Garage, the Freight Yard, the Airfield, the Cable Car and the start grids', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
     source: 'lib/adventure/city/cityUi.ts CITY_EDGES',
     hint: 'Five places get lit doors with a gold ring and a card that opens their modes directly: the Harbor Circuit, Pit Row Garage and the Freight Yard in Harborline, the Airfield in Skyfield and the Cable Car in Highpine. Every racing route in the city gets a start grid (a chequered line, the slots, a gantry with its lights) whose card opens that circuit, track or venue straight away. A place that waits on Chapter 3 is drawn dark under the life switch and still opens. The doors take their dark arches boxes (the far city mesh does not grow); the rest is one small near-only mesh, one ring at a time. 0 = their dark arches and no grid.',
   },
   {
-    id: 'city.edgesRooms', label: 'Lanternside: rooms behind Pit Row Garage and the Cable Car, built from the shared interior kit', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    id: 'city.edgesRooms', label: 'Lanternside: rooms behind Pit Row Garage and the Cable Car, built from the shared interior kit', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
     source: 'lib/adventure/city/cityUi.ts CITY_EDGES_ROOMS',
     hint: 'With the edges on, Pit Row Garage (your kart on its lift, the tyre racks, the parts counter) and the Cable Car (a cabin with benches and windows) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the door and its card only.',
+  },
+  {
+    id: 'city.edgesHighpine', label: 'Lanternside: wheels and edges in Highpine too - the Cable Car and the Mountain Road grid', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    source: 'lib/adventure/city/cityUi.ts CITY_EDGES_HIGHPINE',
+    hint: 'With the edges on, Highpine gets its two as well: the Cable Car door (Gate Crasher and Stomp, a cabin room with the rooms switch) and the Mountain Road start grid. Venice is still drawn from Highpine, so that frame is over the city phone row with the edges off; turn this on once it is inside. 0 = the Cable Car stays a dark arch and Highpine has no grid.',
   },
 ];
 

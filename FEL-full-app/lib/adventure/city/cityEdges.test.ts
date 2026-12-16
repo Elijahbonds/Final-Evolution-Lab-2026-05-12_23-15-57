@@ -11,7 +11,7 @@ import { cityDarkArches, unbuiltPlaces } from './cityArches';
 import { cityServiceDoors } from './cityServices';
 import { cityArtsDoors } from './cityArts';
 import { houseFixtureSpots } from './cityHouse';
-import { EDGES_CARDS, EDGES_IDS, EDGES_PLACE_IDS, edgesCardById } from './cityEdgesLinks';
+import { EDGES_CARDS, EDGES_HIGHPINE_IDS, EDGES_IDS, EDGES_PLACE_IDS, edgesCardById } from './cityEdgesLinks';
 import {
   EDGES_RING_GAP, EDGES_RING_SHOW_M, EDGES_ROOMS, EDGES_STOP_GAP, cityEdgesDoors, edgesDoorBoxes, edgesDoorById, edgesDrained, edgesNearOf,
   edgesRingShown, edgesRoomDoors, edgesRoomOf,
@@ -20,7 +20,7 @@ import { edgesNearAt, edgesNearGeometry } from './cityEdgesView';
 import { SERVICE_FLAGS_OFF, serviceOpens } from './cityServiceLinks';
 import { arrivalFrom, cityDoorHref, isCitySpot } from './cityReturn';
 import { CITY_RING_R, CITY_STOPS, CITY_WALKUPS, cityDistrictAt, isVeniceCell, pieceAt } from './cityLayout';
-import { CITY_EDGES, CITY_EDGES_ROOMS, cityDoorsOn } from './cityUi';
+import { CITY_EDGES, CITY_EDGES_HIGHPINE, CITY_EDGES_ROOMS, cityDoorsOn } from './cityUi';
 import { standable, wrapCityWorld, type CityWorld } from './cityWorld';
 import { farGeometry } from './cityView';
 import { buildHubWorld, v1Area, v1Spots } from '@/lib/adventure/venice/hubWorld';
@@ -33,7 +33,8 @@ import { readyVenues } from '@/lib/babylon/nexus/boardVenues';
 
 const JSON_PLACES = JSON.parse(readFileSync('docs/world-locations.json', 'utf8')) as Array<{ id: string; name: string; district: string; phase: number; opens: string[]; unlock: string; interior: boolean }>;
 const C4: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true };
-const ON: DoorsOn = { ...C4, edges: true };
+const ON: DoorsOn = { ...C4, edges: true, edgesHighpine: true };   // every edge (Highpine's two wait on their own switch)
+const LOW: DoorsOn = { ...C4, edges: true };   // the edges without Highpine's two
 const worldWith = (o: DoorsOn): CityWorld => { const v = buildHubWorld(); v.pieces.push(...hubSolids(v1Spots(), true)); return wrapCityWorld(v, o); };
 
 /** Every 2 m cell reached on foot from Venice's court gate (city.test.ts's walk). */
@@ -119,8 +120,10 @@ describe('the cards, in step with the spec (§6 phase 6, §2.3)', () => {
 
 describe('where they stand', () => {
   it('city.edges and city.edgesRooms ship as measured; 0 (or absent) = today\'s city exactly', () => {
-    expect([CITY_EDGES, CITY_EDGES_ROOMS].every((v) => v === 0 || v === 1)).toBe(true);
+    expect([CITY_EDGES, CITY_EDGES_ROOMS, CITY_EDGES_HIGHPINE].every((v) => v === 0 || v === 1)).toBe(true);
     expect(cityDoorsOn().edges ?? false).toBe((CITY_EDGES as number) === 1);
+    expect(cityDoorsOn().edgesHighpine ?? false).toBe((CITY_EDGES as number) === 1 && (CITY_EDGES_HIGHPINE as number) === 1);
+    expect(cityEdgesDoors({ ...C4, edgesHighpine: true })).toEqual([]);   // Highpine's switch alone opens nothing
     expect(cityEdgesDoors(C4)).toEqual([]);
     expect(cityEdgesDoors({ ...C4, edges: false })).toEqual([]);
     expect(cityEdgesDoors(DOORS_OFF)).toEqual([]);
@@ -145,6 +148,17 @@ describe('where they stand', () => {
     expect(cityArtsDoors(ON)).toEqual(cityArtsDoors(C4));
     expect(cityEdgesDoors({ ...ON, dark: false })).toEqual(cityEdgesDoors(ON));   // the slots do not depend on the arches being drawn
     expect(cityEdgesDoors({ ...ON, arts: false, cards: false })).toEqual(cityEdgesDoors(ON));   // nor on the other phases' switches
+  });
+
+  it('without city.edgesHighpine, Highpine\'s two are not built: the Cable Car stays a dark arch, no grid there; the rest is the same', () => {
+    expect([...EDGES_HIGHPINE_IDS].sort()).toEqual(['grid.highpine', 'hp.lift']);
+    const low = cityEdgesDoors(LOW), all = cityEdgesDoors(ON);
+    expect(low.map((d) => d.id).sort()).toEqual(all.map((d) => d.id).filter((id) => !EDGES_HIGHPINE_IDS.includes(id)).sort());
+    for (const d of low) expect(d, d.id).toEqual(all.find((q) => q.id === d.id));   // nothing else moves
+    expect(cityDarkArches(LOW).some((a) => a.id === 'dark.hp.lift')).toBe(true);
+    expect(cityDarkArches(ON).some((a) => a.id === 'dark.hp.lift')).toBe(false);
+    expect(edgesRoomDoors({ ...LOW }).map((r) => r.id)).toEqual(['hb.garage']);
+    expect(farGeometry(LOW).idx.length).toBe(farGeometry(C4).idx.length);
   });
 
   it('every start grid stands in its own district, outside Venice, its ring clear of every other ring and every stop', () => {

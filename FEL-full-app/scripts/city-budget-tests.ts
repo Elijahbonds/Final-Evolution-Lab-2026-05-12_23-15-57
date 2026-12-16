@@ -26,7 +26,7 @@ import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 // lane/city-c6 (phase 6, wheels and edges): the doors on the arches' boxes, the rest near-only
-import { CITY_EDGES } from '../lib/adventure/city/cityUi';
+import { CITY_EDGES, CITY_EDGES_HIGHPINE } from '../lib/adventure/city/cityUi';
 import { cityEdgesDoors } from '../lib/adventure/city/cityEdges';
 import { edgesNearAt, edgesNearGeometry } from '../lib/adventure/city/cityEdgesView';
 
@@ -39,7 +39,7 @@ export const SHIPPED_DOORS: DoorsOn = {
   hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1,
   cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
   arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
-  ...((CITY_EDGES as number) === 1 ? { edges: true } : {}),   // lane/city-c6: edges, as shipped (absent while off)
+  ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges, as shipped (absent while off)
 };
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
@@ -133,12 +133,12 @@ if (isMain) {
   // every start grid — is ONE near-only mesh of its own (cityEdgesView: the near pieces' only, hidden in Venice's park on a phone)
   {
     const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
-    const farC6 = farGeometry({ ...ALL4, edges: true }).idx.length / 3;
+    const farC6 = farGeometry({ ...ALL4, edges: true, edgesHighpine: true }).idx.length / 3;
     console.log(`  every switch on with the edges too: ${farC6} triangles (+${farC6 - farOff} over C1, cap 4500; the edges add ${farC6 - farAll})`);
     ok(farC6 <= farAll, `the edges' doors add no triangle to the far mesh (${farAll} -> ${farC6})`);
     ok(farC6 - farOff <= 4500, `with the edges on too, at most 4500 triangles over C1 (got ${farC6 - farOff})`);
-    ok(farGeometry({ ...ALL4, dark: false, edges: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the edges\' doors are in the far mesh (with the arches off it grows by them)');
-    const ds = cityEdgesDoors({ ...ALL4, edges: true });
+    ok(farGeometry({ ...ALL4, dark: false, edges: true, edgesHighpine: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the edges\' doors are in the far mesh (with the arches off it grows by them)');
+    const ds = cityEdgesDoors({ ...ALL4, edges: true, edgesHighpine: true });   // every edge, Highpine's too (the worst case)
     const worst = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
     for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) worst[t] = Math.max(worst[t], edgesNearGeometry(edgesNearAt(ds, x, z, t)).idx.length / 3);
     console.log(`  the edges' near mesh at its busiest: ${worst.mobile} triangles on a phone, ${worst.desktop} on desktop (${edgesNearGeometry(ds).idx.length / 3} for all of them)`);

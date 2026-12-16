@@ -75,13 +75,18 @@ export const cityArtsRoomsOn = (): boolean => cityArtsOn() && feel('city.artsRoo
 // ── lane/city-c6 (phase 6 of docs/WORLD-LOCATIONS-SPEC.md §6: wheels and edges). Group "City · edges". 0 = today's city exactly. ───
 
 /** city.edges: 1 = Harborline's circuit, garage and freight yard, the Airfield and the Cable Car as lit façades with cards that open
- *  their modes, and a start grid for every racing route in the city (cityEdges.ts); 0 = their dark arches and no grid. */
-export const CITY_EDGES = 0;
+ *  their modes, and a start grid for every racing route in the city (cityEdges.ts); 0 = their dark arches and no grid. Shipped 1
+ *  (lane/city-c6): measured inside the `city` phone row at every spot it draws (FEEL-PANEL.md, city-c6); Highpine's two wait below. */
+export const CITY_EDGES = 1;
 export const cityEdgesOn = (): boolean => feel('city.edges', CITY_EDGES) >= 0.5;
 /** city.edgesRooms: 1 = Pit Row Garage and the Cable Car have a room behind their door (the shared interior kit); 0 = the façade and
- *  its card only. Needs city.edges. */
-export const CITY_EDGES_ROOMS = 0;
+ *  its card only. Needs city.edges. Shipped 1 (lane/city-c6): both rooms measured far inside the row (42 / 17 at worst). */
+export const CITY_EDGES_ROOMS = 1;
 export const cityEdgesRoomsOn = (): boolean => cityEdgesOn() && feel('city.edgesRooms', CITY_EDGES_ROOMS) >= 0.5;
+/** city.edgesHighpine: 1 = Highpine's two too (the Cable Car and its grid); 0 = the Cable Car stays a dark arch and Highpine has no grid
+ *  (Venice is drawn from Highpine, so that frame is already over the `city` phone row with the edges off). Needs city.edges. */
+export const CITY_EDGES_HIGHPINE = 0;
+export const cityEdgesHighpineOn = (): boolean => cityEdgesOn() && feel('city.edgesHighpine', CITY_EDGES_HIGHPINE) >= 0.5;
 
 /** C2's switches for the city's world and view (read once per load: what is drawn and what is solid always agree). */
 /** The switches (drained false: the life level is read where the city runs, cityLife.ts cityDoorsLive — this module stays lean).
@@ -90,7 +95,7 @@ export const cityDoorsOn = (): DoorsOn => ({
   hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn(),
   cards: cityCardsOn(), nexus: cityNexusOn(), promos: cityPromosOn(),   // lane/city-c4b
   ...(cityArtsOn() ? { arts: true } : {}),   // lane/city-c4a: arts (absent while off: C3's switches exactly)
-  ...(cityEdgesOn() ? { edges: true } : {}),   // lane/city-c6: edges (absent while off)
+  ...(cityEdgesOn() ? { edges: true, ...(cityEdgesHighpineOn() ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges (absent while off)
 });
 
 // ── lane/city-c4b (phase 4 of docs/WORLD-LOCATIONS-SPEC.md §6, part B: the cards, the Nexus and the house screens). Group

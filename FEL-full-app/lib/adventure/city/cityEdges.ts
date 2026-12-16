@@ -31,7 +31,7 @@ import { CITY_DOORS, doorFrame, type DoorsOn } from './cityDoors';
 import { BACK_OUT, clearAt } from './cityServices';
 import { houseFixtureSpots } from './cityHouse';
 import { CITY_MIN_X, CITY_MIN_Z, CITY_RING_R, CITY_STOPS, CITY_WALKUPS, FOUNTAIN, GATE_ARCHES, MAP_STONE, PIECE_M, cityDistrictAt, isVeniceCell, pieceAt } from './cityLayout';
-import { EDGES_CARDS, edgesCardById, type EdgesCard } from './cityEdgesLinks';
+import { EDGES_CARDS, edgesCardById, edgesIdsOn, type EdgesCard } from './cityEdgesLinks';
 import { shade, type RoomSpec } from './interior/roomKit';
 import type { RoomDoor } from './interior/cityRooms';
 
@@ -141,14 +141,15 @@ export function edgesSpots(o: DoorsOn): ReadonlyArray<Omit<EdgesDoor, 'isDrained
 
 const cache = new Map<string, EdgesDoor[]>();
 
-/** The edges' walk-ups with these switches (none unless `city.edges` is on). */
+/** The edges' walk-ups with these switches (none unless `city.edges` is on; Highpine's two only with `city.edgesHighpine` too). */
 export function cityEdgesDoors(o: DoorsOn): readonly EdgesDoor[] {
   if (!o.edges) return [];
   const drained = new Set(o.edgesDrained ?? []);
-  const key = `${+o.hoops}${+o.story}|${[...drained].sort().join(',')}`;
+  const key = `${+o.hoops}${+o.story}${+!!o.edgesHighpine}|${[...drained].sort().join(',')}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const out = edgesSpots(o).map((s) => ({ ...s, isDrained: !!s.unlock && drained.has(s.id) }));
+  const on = new Set(edgesIdsOn(o));
+  const out = edgesSpots(o).filter((s) => on.has(s.id)).map((s) => ({ ...s, isDrained: !!s.unlock && drained.has(s.id) }));
   cache.set(key, out);
   return out;
 }
