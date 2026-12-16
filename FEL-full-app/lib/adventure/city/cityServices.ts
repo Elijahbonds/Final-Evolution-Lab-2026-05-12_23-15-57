@@ -41,7 +41,7 @@ export const BACK_OUT: ReadonlyArray<readonly [dx: number, dz: number]> = [[0, 9
 
 /** Is (x, z) clear of every solid the city builds (buildings and props), with half a metre to spare? Pure: the same data the sim
  *  stands on (cityWorld.citySolids). */
-function clearAt(x: number, z: number, o: DoorsOn, m = 0.6): boolean {   // lane/city-c4b: `m`, the margin (C3's 0.6 by default)
+export function clearAt(x: number, z: number, o: DoorsOn, m = 0.6): boolean {   // lane/city-c4a: exported, the arts doors' ways back use it too (lane/city-c4b: `m`, the margin, C3's 0.6 by default)
   for (const p of cityPieces(o)) {
     for (const b of p.buildings) if (!b.open && x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m) return false;
     for (const q of p.props) if (Math.hypot(q.x - x, q.z - z) < m + 0.4) return false;

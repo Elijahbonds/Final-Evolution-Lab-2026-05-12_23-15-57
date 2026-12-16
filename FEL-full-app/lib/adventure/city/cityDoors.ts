@@ -35,6 +35,10 @@ export interface DoorsOn {
   cards?: boolean;
   nexus?: boolean;
   promos?: boolean;
+  /** lane/city-c4a (`city.arts`): the arts and the party (cityArts.ts) on their dark arches' slots and Venice's seam street; and the
+   *  arts places drawn drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
+  arts?: boolean;
+  artsDrained?: readonly string[];
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };

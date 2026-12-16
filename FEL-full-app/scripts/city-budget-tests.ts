@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
-import { CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_NEXUS, CITY_PHONE_PARK_QUIET, CITY_PROMOS, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
+import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_NEXUS, CITY_PHONE_PARK_QUIET, CITY_PROMOS, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
@@ -34,6 +34,7 @@ const MB = 1048576;
 export const SHIPPED_DOORS: DoorsOn = {
   hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1,
   cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
+  arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
 };
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
@@ -108,7 +109,19 @@ if (isMain) {
   // lane/city-c3: the services' nineteen rings are drawn only on the near pieces (measured +17 active meshes sideways in the Commons
   // with every ring always on, inside the row but most of its headroom); C2's rings keep their C2 rule
   const mode = readFileSync(resolve(__dirname, '../lib/babylon/modes/CityMode.ts'), 'utf8');
-  ok(/nearRings: new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the services\' rings near-only');
+  ok(/nearRings: (?:withIds\()?new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the services\' rings near-only');
+  // lane/city-c4a: the arts' fourteen rings follow the same near-only rule; their façades are in the far mesh (their own control)
+  ok(/nearRings: withIds\(new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\), cityArtsDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the arts\' rings near-only');
+  const farC3 = farGeometry({ ...SHIPPED_DOORS, arts: false }).idx.length / 3, farC4 = farGeometry({ ...SHIPPED_DOORS, arts: true }).idx.length / 3;
+  ok(farC4 > farC3, `CONTROL: the arts' façades are in the far mesh (C3 ${farC3}, with the arts ${farC4})`);
+  ok(farC4 - farOff <= 4500, `with the arts on too, the far mesh grows at most 4500 triangles (got ${farC4 - farOff})`);
+  // lane/city-c4b (merging city-c4a): the cap is shared, so every C4 switch on at once (the house and the arts) fits it too
+  const farAll = farGeometry({ ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true }).idx.length / 3;
+  console.log(`  every C4 switch on (the house and the arts): ${farAll} triangles (+${farAll - farOff} over C1, cap 4500)`);
+  ok(farAll - farOff <= 4500, `with the house and the arts all on, at most 4500 triangles over C1 (got ${farAll - farOff})`);
+  // lane/city-c4a: a room is its own small scene (interior/roomView): ONE mesh, no texture, no file, inside the interior row's first cut
+  const room = readFileSync(resolve(__dirname, '../lib/adventure/city/interior/roomView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+  ok((room.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(room), 'a room is one mesh with no texture and no file');
   ok(/for \(const q of nearOnly\) q\.m\.setEnabled\(\(tiers\.get\(cellKey\(q\.k, q\.r\)\) \?\? 'far'\) !== 'far'\);/.test(src), 'the view shows a near-only ring only on a near piece');
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);

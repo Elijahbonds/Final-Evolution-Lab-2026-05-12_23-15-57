@@ -23,7 +23,7 @@ export interface ServiceOpen {
   href: string;
   /** A page that 404s while a server switch is off (lib/flags.ts): the button shows only while it is on. lane/city-c4b: the
    *  Studio's own gates too (`studio*`: NEXUS_STUDIO_ENABLED and the account in the Studio's audience, read on the server). */
-  flag?: 'liveSchedule' | 'coachStore' | HouseFlag;
+  flag?: 'liveSchedule' | 'coachStore' | 'gbShelf' | HouseFlag;   // lane/city-c4a: 'gbShelf', the arcade's Homebrew Shelf (BINJGB_SHELF_ENABLED)
 }
 
 export interface ServiceCard {
@@ -204,10 +204,10 @@ export const serviceCardById = (id: string | null | undefined): ServiceCard | un
 
 /** The server switches a service button may wait on (the city's page reads them on the server and hands them in).
  *  lane/city-c4b: the Studio's gates are optional (absent = closed). */
-export interface ServiceFlags extends Partial<Record<HouseFlag, boolean>> { liveSchedule: boolean; coachStore: boolean }
-export const SERVICE_FLAGS_OFF: ServiceFlags = { liveSchedule: false, coachStore: false };
+export interface ServiceFlags extends Partial<Record<HouseFlag, boolean>> { liveSchedule: boolean; coachStore: boolean; gbShelf?: boolean }   // lane/city-c4a: gbShelf
+export const SERVICE_FLAGS_OFF: ServiceFlags = { liveSchedule: false, coachStore: false, gbShelf: false };
 /** A card's buttons with these switches (a page that would 404 is not offered). */
-export const serviceOpens = (c: Pick<ServiceCard, 'opens'>, f: ServiceFlags): ServiceOpen[] => c.opens.filter((o) => !o.flag || f[o.flag]);
+export const serviceOpens = <O extends ServiceOpen>(c: { opens: readonly O[] }, f: ServiceFlags): O[] => c.opens.filter((o) => !o.flag || !!f[o.flag]);   // lane/city-c4a: generic, the arts cards' buttons carry `mode`
 
 // ── the way back from a service page ─────────────────────────────────────────────────────────────────────────────────────
 

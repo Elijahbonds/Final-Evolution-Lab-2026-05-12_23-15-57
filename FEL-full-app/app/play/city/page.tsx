@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { CityLoader } from './loader';
-import { isCoachStoreEnabled, isLiveStreamScheduleEnabled } from '@/lib/flags';   // lane/city-c3: a service page that 404s while off is not offered
+import { isBinjgbShelfEnabled, isCoachStoreEnabled, isLiveStreamScheduleEnabled } from '@/lib/flags';   // lane/city-c3: a service page that 404s while off is not offered (lane/city-c4a: and the arcade's Homebrew Shelf)
 // lane/city-c4b: the Nexus benches follow the Studio's own gate (the flag, then the account's role from the database), read here
 import { isNexusLivePublishEnabled, isStudioCloudSaveEnabled, isStudioModesEnabled } from '@/lib/flags';
 import { prisma } from '@/lib/db';
@@ -29,7 +29,7 @@ export default async function CityPage() {
     const user = (await getServerSession(authOptions))?.user as { id?: string } | undefined;
     signedIn = !!user; userId = user?.id ?? null;
   } catch { signedIn = false; }
-  return <CityLoader signedIn={signedIn} flags={{ liveSchedule: isLiveStreamScheduleEnabled(), coachStore: isCoachStoreEnabled(), ...(await studioFlags(userId)) }} />;
+  return <CityLoader signedIn={signedIn} flags={{ liveSchedule: isLiveStreamScheduleEnabled(), coachStore: isCoachStoreEnabled(), gbShelf: isBinjgbShelfEnabled(), ...(await studioFlags(userId)) }} />;
 }
 
 /** lane/city-c4b: which Studio pages this account may open (/studio is a 404 for anyone outside its audience, so the city offers
