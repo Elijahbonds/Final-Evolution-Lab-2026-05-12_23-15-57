@@ -5489,3 +5489,88 @@ number), turning them on is one constant each.
 
 **What is left.** The switches at 1 once the seam street's frame is inside the row; walking the rooms on a real phone; the
 art plan's indoor-arena court location (art phase 6's); the Physics Arena stays C2's door only.
+
+## city-c6, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 6 "wheels and edges", §2.3 the racing routes; group "City · edges")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every mode directly: the city is never a
+step in front):
+- **Five doors** on the slots their dark arches had (no arch moved): the Harbor Circuit, Pit Row Garage and the Freight Yard in
+  Harborline, the Airfield in Skyfield, the Cable Car in Highpine. Walk into the gold ring and the card (C4a's arts card, the same
+  machinery) opens the mode one tap each: the Harbor Circuit "Velocity Kart, Harbor Run"; the garage Velocity Kart ("Pick your kart
+  on the start screen"); the Freight Yard Free Run on the Freight Terminal Grid; the Airfield Aero Aces and three of its circuits;
+  the Cable Car Gate Crasher on three venues and Stomp. A guest signs in first and lands on the same link (`cityNavigationHref`);
+  the end screen brings you back beside the door.
+- **A start grid for every racing route in the city** (§2.3), named `[PLACEHOLDER]`: the Stadium Grid (Stadium Oval), the Rooftop
+  Grid (Rooftop Circuit, Neon Rooftop Run), the Mountain Road (Alpine Descent, Summit Climb, the Hydro-Dam), the Orbit Grid (Orbit
+  Station), the Plaza Line (Venice Lines at the City Plaza), the Warehouse Line (Venice Lines at the Warehouse). A chequered line,
+  six painted slots and a gantry with five lights and a name board, on open ground of its own district. Its card opens that
+  circuit, track or venue directly.
+- **`?circuit=`** (Velocity Kart and Aero Aces, `RaceCourse.readCourse`): additive. Read only when `?map=` and `?course=` are
+  absent, before the remembered pick, so a grid opens its circuit; the start screen still lets you change it (it writes `?map=`,
+  which wins). No param = exactly as before (`RaceCourse.circuit.test.ts`). Free Run's `?place=` and the boards' `?venue=` already
+  existed; the cards use them.
+- **Story gates** (C2's rule): everything in an edge district waits on Chapter 3. With `world.lifeOn` on (it ships off) those
+  doors and grids are drawn dark and the card says so; they still open. The Stadium, Rooftop and Plaza grids have no gate.
+- **Go inside** (`city.edgesRooms`): Pit Row Garage (your kart on its lift, the tyre racks, the parts counter) and the Cable Car's
+  cabin, from the shared interior kit.
+- **The map** draws each door and grid as a dot.
+
+**How it is built.** `lib/adventure/city/cityEdgesLinks.ts` (the cards), `cityEdges.ts` (where each stands, the drawing, the rooms),
+`cityEdgesView.ts` (the near mesh and rings). **The far mesh does not grow**: it is at 4,492 of its 4,500-triangle cap with every
+C4 switch on, so each door is its dark arch's own four boxes re-coloured (net 0; `scripts/city-budget-tests.ts` checks it, and with
+c5's sports and the edges both on). Everything else (the places' extras: the circuit's mini grid and sign, the garage's slats and
+parked kart, the freight crane beam, barrier and light mast, the Airfield's windsock and plane, the Cable Car's roof, cable and
+cabin; every start grid) is ONE near-only mesh of its own, vertex colour, no texture: built only from the walk-ups on the near pieces
+(nothing far from them, so no draw), hidden in Venice's park on a phone. Busiest 546 triangles on a phone, 604 on desktop (capped at
++5 %). Not solid. **One ring at a time**: the nearest edges ring within 12 m. A grid is placed by searching outward from its card's
+anchor for open ground of its own district, clear of every solid, its ring 8.5 m from every other ring of the city (c5's included)
+and 6 m from every stop.
+
+**Knobs** (new, group "City · edges"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.edges` | **1** (measured inside the `city` row at every spot it draws) | today's city exactly: the five are dark arches, no grid (tested) |
+| `city.edgesRooms` | **1** (needs `city.edges`; both rooms 42 / 17 at worst) | the doors work, no "Go inside" |
+| `city.edgesHighpine` | **0** (Highpine is over with the edges off: below) | the Cable Car stays a dark arch, no Mountain Road grid |
+
+**Phone numbers** (`scripts/probes/city-c6/perf.sh` on :3913, the esbuild page from `scripts/probes/city-c4a/entry.mjs`: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds; arriving at the spot by `?spot=`).
+Worst frame, draws / active meshes. Row `city` = 76 / 56. Before = `city.edges` 0; after = every edges switch on (Highpine's too).
+Texture 87.8 MB, 1 body, 0 particles, 0 page errors in every run.
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| The Harbor Circuit (with the garage and freight gate) | 40 / 17 · 42 / 17 | 42 / 19 · 43 / 19 |
+| The Airfield | 41 / 19 · 42 / 22 | 42 / 19 · 43 / 23 |
+| The Warehouse Line | 44 / 22 · 46 / 27 | 45 / 23 · 47 / 28 |
+| The Orbit Grid | 42 / 19 · 46 / 26 | 44 / 21 · 48 / 28 |
+| The Stadium Grid | 40 / 15 · 44 / 19 | 41 / 17 · 46 / 21 |
+| The Rooftop Grid (Soundcheck) | 47 / 23 · 47 / 27 | 47 / 23 · 48 / 29 |
+| The Plaza Line (the square) | 40 / 17 · 45 / 24 | 42 / 17 · 47 / 26 |
+| **The Cable Car (Highpine)** | 70 / 54 · **72 / 62** | 71 / 55 · **73 / 63** |
+| **The Mountain Road (Highpine)** | 70 / 54 · **71 / 59** | 70 / 54 · **71 / 59** |
+| Inside Pit Row Garage | — | 40 / 16 · 40 / 17 |
+| Inside the Cable Car | — | 42 / 16 · 42 / 17 |
+
+**Why Highpine waits.** Highpine is inside `VENICE_SHOW_M` (320 m from Venice's park; city-shell's tuned number, not changed here),
+so Venice's whole scene is drawn on the frames facing it, and **today's city with the edges off already reads over the row
+sideways there** (62 and 59 active meshes against 56). The edges add at most 1 / 1. Rather than ship nothing, the two Highpine
+walk-ups sit behind their own switch, `city.edgesHighpine` (0): with it off nothing of this lane is drawn in Highpine (the Cable Car
+is its dark arch, as today), and everywhere the edges are drawn the after is inside. city-cull's Venice cull is the fix that brings
+Highpine inside; then `city.edgesHighpine` is one constant in `lib/adventure/city/cityUi.ts`. No budget raised;
+`mobileBudget.json` untouched; row `venice_hub` untouched (nothing of this lane is drawn in Venice's park).
+
+**Flags and assumptions.**
+- No tuned feel number changed (the racing modes' speeds, handling, AI and timing untouched). New layout sizes ([TUNE]):
+  `EDGES_RING_SHOW_M` 12 m, `GRID_HALF` 5.5 m, the grid search's radii (0–38 m), the garage room 16 × 14 m, the cabin 10 × 10 m.
+- `?circuit=` is new and additive; `?map=` and `?course=` already pre-picked a course and still win over it.
+- `assumption:` the grids' names are `[PLACEHOLDER]`; a grid in an edge district shares its district's Chapter 3 gate.
+- `assumption:` the Boardwalk Loop's grid is left to a Venice lane (Venice's park is Venice's code); Beach Sprint and Venice Park
+  are c5's cards; routes whose place is not in the city (the coast, the canyon, the reef...) get no grid.
+- `assumption:` the Hangar (`sf.hangar`) is phase 11 and stays a dark arch.
+- `cityDoors.test.ts` and `cityServices.test.ts` compare `cityDoorsOn()` with the shipped switches; they now carry the edges'
+  switches at their shipped values (still an exact comparison, not relaxed).
+
+**What is left.** `city.edgesHighpine` at 1 once Highpine's frame is inside the row (city-cull); "Back to the city" chips on the
+racing pages (the end screen already comes back); the owner's walk on a real phone.

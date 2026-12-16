@@ -2198,3 +2198,25 @@ Defaults taken by lane/city-c5 (reversible, flagged):
 - `assumption:` one sports ring shows at a time (the nearest within 12 m); the lit stand is the sign from further off.
 - `assumption:` the eleven city places use their dark arches' slots (the spec's district, no new lots); the extras (masts, court
   paint, torii beams, the tee's flag) are a first cut by eye.
+
+## owner card 2026-12-08 pick 6: the city — phase 6, wheels and edges (carried out on `lane/city-c6`, 2026-12-16)
+
+Applied behind three new knobs (group "City · edges"; docs/FEEL-PANEL.md, "city-c6"): `city.edges` **1**, `city.edgesRooms`
+**1**, `city.edgesHighpine` **0**.
+
+- Harborline's circuit, garage and freight yard, the Airfield and the Cable Car as doors with cards on their dark arches' slots;
+  a `[PLACEHOLDER]` start grid for every racing route whose place is in the city (§2.3). Each card opens the existing mode only,
+  with the circuit, track or venue picked (`?circuit=` is new on Velocity Kart and Aero Aces: additive, no param = unchanged).
+- Pit Row Garage and the Cable Car have rooms from the shared interior kit.
+- Story gates follow C2's rule (Chapter 3 for the edge districts); a drained door always opens. No ad, no price, no new database
+  table, no dependency. `/play/venice` unchanged. Racing feel untouched.
+
+Waiting on the owner:
+- **Highpine (the Cable Car and the Mountain Road grid) ships 0**: that frame is already over the `city` phone row with the
+  edges off, because Venice is drawn from Highpine (`VENICE_SHOW_M`, city-shell's number). Once city-cull's Venice cull brings it
+  inside, turning it on is one constant.
+
+Defaults taken by lane/city-c6 (reversible, flagged):
+- `assumption:` grids named `[PLACEHOLDER]`; edge-district grids share their district's Chapter 3 gate.
+- `assumption:` the Boardwalk Loop's grid is left to a Venice lane; routes whose place is outside the city get no grid.
+- `assumption:` one edges ring at a time (the nearest within 12 m); the lit door is the sign from further off.
