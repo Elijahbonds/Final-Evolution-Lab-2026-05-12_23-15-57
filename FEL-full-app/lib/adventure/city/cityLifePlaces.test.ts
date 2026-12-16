@@ -34,8 +34,8 @@ import { hubHome } from '@/lib/adventure/venice/layout';
 import { CAST, type CastMember } from '@/lib/babylon/audio/mic/cast';
 
 const JSON_PLACES = JSON.parse(readFileSync('docs/world-locations.json', 'utf8')) as Array<{ id: string; name: string; district: string; phase: number; opens: string[]; unlock: string; interior: boolean }>;
-/** Every switch of phases 2–5 on (the most crowded city), and the life on top. */
-const C5: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true, sports: true };
+/** Every switch of phases 2–6 on (the most crowded city), and the life on top. */
+const C5: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true };   // and city-c6's edges
 const ON: DoorsOn = { ...C5, life: true };
 const worldWith = (o: DoorsOn): CityWorld => { const v = buildHubWorld(); v.pieces.push(...hubSolids(v1Spots(), true)); return wrapCityWorld(v, o); };
 const CHANNEL = ['bc.set', 'bc.greenroom', 'fh.jumbotron', 'mk.diner.tv', 'sts.home.tv'];
