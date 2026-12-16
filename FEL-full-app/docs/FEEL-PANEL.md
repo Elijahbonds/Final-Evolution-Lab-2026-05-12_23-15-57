@@ -5476,8 +5476,9 @@ the door whatever the switch, so before and after stand on the same spot. Textur
 | Beside the Start Line (seam street, east end) | 49 / 26 · 71 / 55 (worst 72 / 48 · **77 / 56**) | 50 / 27 · 72 / 56 (worst 74 / 50 · **78 / 58**) |
 | Cedar Steps' stop | 40 / 17 · 41 / 18 (worst 47 / 19 · 49 / 20) | 41 / 18 · 42 / 19 (worst 48 / 20 · 50 / 21) |
 | Floodlight Hill's stop | 38 / 15 · 39 / 16 (worst 41 / 17 · 46 / 22) | 39 / 16 · 40 / 17 (worst 42 / 18 · 47 / 23) |
-| Beside the Pitch-and-Putt (the Commons) | 41 / 18 · 42 / 21 (worst 47 / 19 · 47 / 22) | ROWS-CG |
-ROWS-ROOMS
+| Beside the Pitch-and-Putt (the Commons) | 41 / 18 · 42 / 21 (worst 47 / 19 · 47 / 22) | 42 / 19 · 43 / 22 (worst 48 / 21 · 48 / 24) |
+| Inside Triumph Arena's room | — | 35 / 12 · 39 / 16 (worst 40 / 16 · 40 / 17) |
+| Inside Cedar Dojo's room | — | 35 / 12 upright (worst 40 / 16); its sideways run was cut by the hold's time limit |
 
 **Why both ship 0.** The rule was "ship 1 only if measured inside". **Today's city, with the sports off, is already over the row
 sideways at the seam street's east end** (77 / 56 against 76 / 56: Venice is drawn from there, `VENICE_SHOW_M`, city-shell's
