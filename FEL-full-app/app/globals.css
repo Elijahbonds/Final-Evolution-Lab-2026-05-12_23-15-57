@@ -219,3 +219,20 @@ html[data-fel-couch] [data-couch-scale] {
   max-width: var(--fel-couch-col, 1080px);
 }
 html[data-fel-couch] { scroll-padding-top: calc(4.5rem * var(--fel-couch-zoom, 1)); }
+
+/* COUCH END SCREEN (owner call 10, 2026-12-15: "fix it now", docs/LAUNCH-CHECKLIST.md G7): the end card is not in the
+   zoomed column (it sizes its panel by the viewport, components/games/end-screen/end-screen.tsx), so on a 1080p TV its
+   smallest labels (text-[0.68em] to [0.75em]) drew at 16.7-18.5 px, under the menus' 24.8 px couch bar. Under the couch
+   view only, the panel's body text and every smaller label get a floor that grows with the screen's height: 2.3vh is
+   24.8 px at 1080p, the menus' bar (the body was 24.6 px; the panel's own clamp is unchanged above the floor). Labels
+   keep their weight, case and colour; at the floor they read at the body's size. Headline, score and layout are
+   untouched (measured 2026-12-15 on /dev/end-screen at 1920 x 1080: the panel still fits, nothing scrolls). Phones,
+   laptops and touch never have data-fel-couch. */
+html[data-fel-couch] [data-end-screen] section[role="dialog"] {
+  font-size: max(clamp(15px, calc(1vw + 0.5vh), 28px), 2.3vh) !important;
+}
+html[data-fel-couch] [data-end-screen] [class*="text-[0."],
+html[data-fel-couch] [data-end-screen] [class*="text-xs"],
+html[data-fel-couch] [data-end-screen] [class*="text-sm"] {
+  font-size: max(0.75em, 2.3vh);
+}
