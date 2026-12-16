@@ -2220,3 +2220,29 @@ Defaults taken by lane/city-c6 (reversible, flagged):
 - `assumption:` grids named `[PLACEHOLDER]`; edge-district grids share their district's Chapter 3 gate.
 - `assumption:` the Boardwalk Loop's grid is left to a Venice lane; routes whose place is outside the city get no grid.
 - `assumption:` one edges ring at a time (the nearest within 12 m); the lit door is the sign from further off.
+
+## owner card 2026-12-08 pick 3: the city — phase 7, drained → restored, and Stormside (carried out on `lane/city-c7`, 2026-12-16)
+
+Applied behind two new knobs (group "City · restore"; docs/FEEL-PANEL.md, "city-c7"): **`city.restore` ships 1, `city.stormside`
+ships 0.**
+
+- **Every story place has its two states** through env-restore's life level (`world.lifeOn`, still shipped 0, so today's city is
+  unchanged): drained until its chapter, restored after; the grey is per place and lifts by every core place. Core places are never
+  drained (owner 2026-12-15), and `world.coreByStory` stays 0.
+- **Playing a place's game there relights it** (pick 3): the end screen of a game opened from its door marks it on this device.
+  A drained door always opens its game; the menu still opens every mode.
+- **The square's fountain** is dry until Chapter 1 is done, then runs as light.
+- **Stormside's six** as façades and door cards, the Corner Store with a room; no Chapter 2 content invented.
+- No ad, no price, no page changed, no new database table, no server write, no dependency. `/play/venice` unchanged.
+
+Why `city.stormside` ships 0: it measured inside the `city` phone row, but the brief keeps the city exactly as today while
+`world.lifeOn` is 0, and the six façades change it. Turning it on is one constant.
+
+Defaults taken by lane/city-c7 (reversible, flagged):
+- `assumption:` two knobs, not the brief's one (above).
+- `assumption:` the relit marks are kept on this device (`fel.city.relit`), not in the Adventure save's `story.flags` as §5.6
+  says: that save is cloud-synced, a server write the brief said to stop before.
+- `assumption:` a place with no game (the Corner Store, the Fence) is relit by opening one of its pages from its door.
+- `assumption:` the Fence offers the join only: `/profile/referrals` is a 404 while its server switch is off.
+- `assumption:` the First Court offers the 1v1 only (its spec card also lists `/play/adventure`, the chapter that is not built).
+- `assumption:` the "relit in Chapter N" sign is the card's line, not an in-world sign.

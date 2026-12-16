@@ -5574,3 +5574,73 @@ Highpine inside; then `city.edgesHighpine` is one constant in `lib/adventure/cit
 
 **What is left.** `city.edgesHighpine` at 1 once Highpine's frame is inside the row (city-cull); "Back to the city" chips on the
 racing pages (the end screen already comes back); the owner's walk on a real phone.
+
+## city-c7, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 7 "drained → restored, and Stormside", §2.6, §3.3, §5.6; owner card 2026-12-08 pick 3; group "City · restore")
+
+**Two switches, not one.** The brief named one knob, `city.restore`, and also said that with it at 0 or `world.lifeOn` at 0 the city
+must look exactly as today. Stormside's six façades change today's city whatever the life switch says, so they sit on their own
+switch, `city.stormside`; `city.restore` is the two states and "play relights it", and draws nothing while `world.lifeOn` is 0.
+
+**What `city.restore` does** (with `world.lifeOn` on, or `?city.life=<0..1>` for one load):
+- **Every story place has two states** (§2.6; `lib/adventure/city/cityRestoreLinks.ts` `STORY_PLACES`, held in step with
+  `docs/world-locations.json` by `cityRestore.test.ts`): drained until its flag is set, restored after. A place's life is
+  env-restore's own rule, `lifeFromFlags` on its flags (never forked; a story never started is today's look). With `city.restore`
+  0 the rule is exactly C2's and C4a's (and C5's, C6's): `world.lifeOn` and the flag.
+- **Play relights it** (owner pick 3): finishing a game entered from a story place's door relights that place — the end screen's
+  way back (`cityReturn.consumeCityReturnHref`) marks it. A place with no game (the Corner Store, the Fence) is relit by opening
+  one of its pages from its door. The marks are the city's own save on this device (`localStorage` `fel.city.relit`, named
+  `city.r.<placeId>` as §5.6 names them): no server write, no Adventure-save write, no table.
+- **The grey grade is per place**: env-restore's mount through the seam it left for this phase (`HubExtension.life`), given a
+  level and a weight by where you stand: full inside a drained place, fading to nothing `DRAIN_FADE_M` (18 m) past it, and lifted
+  within `CORE_CLEAR_M` + `CORE_FADE_M` (6 + 8 m) of any core place's ring (the square, the gates, the Map Stone, home, every
+  real-service door: never drained). The city's lamp heads dim with it; Venice's people are never thinned (Venice is core) unless
+  `world.coreByStory` is on. Nothing is added on a phone for the grey: it is uniforms, and a drained Stormside place draws fewer
+  pieces than its restored one.
+- **The square's fountain** (its stone is core and never changes): dry until Chapter 1 is done, then it runs as light (a glowing
+  basin and a column of light, one small emissive mesh, drawn only while the square's piece is near). The far mesh changes only
+  the water's colour (the same triangles).
+- **The card** of a drained door still opens every game (pick 3) and adds "Play here and its lights come back."
+
+**What `city.stormside` does**: Stormside's six story places round the Stormside stop (§3.3) — the First Court, the School Yard
+and the Block Court on four cleared lowrise lots, the Corner Store and the Stoop on the street faces of two blocks that stay, the
+Fence in the gap of the Block Court's west fence. Each has a gold ring (the nearest within 24 m only) and C4a's arts card, its
+games and pages one tap each; the Corner Store has a room from the shared interior kit (three aisles, the counter with your list
+and today's drill). Chapter 2 is not built: the First Court offers the 1v1 it has today, nothing of the chapter; its beat flags
+`ch02.b04`, `ch02.b09`, `ch02.b10` are the spec's proposed names, read and never written, so Stormside restores by play only.
+**Near only**: the far mesh (at its shared cap, C1 + 4,492 of 4,500) holds none of it and gets smaller (−280 triangles: their
+arches and cleared blocks leave it); the six are one vertex-colour mesh of 1,550 triangles at most (`cityRestoreView`), built
+from the places on the near pieces only. Your Place and the Bus Stop keep their arches; no other arch moves.
+
+**Knobs** (new, group "City · restore"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.restore` | **1** (measured inside the row; with `world.lifeOn` 0, shipped, nothing is drawn differently) | C2's and C4a's rule only: no relit marks, the fountain as C1 drew it |
+| `city.stormside` | **0** (measured inside the row, but it changes today's city with `world.lifeOn` 0: the owner's call) | their dark arches (tested) |
+
+`?city.life=0` (or `1`) previews every story place drained (or restored) for one load, whatever the switches and the save.
+
+**Phone numbers** (`scripts/probes/city-c7/perf.sh` on :3915, the mobileBudget profile through the esbuild page built from
+`scripts/probes/city-c7/entry.mjs`: 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7,
+6 game seconds). Each cell: the typical frame, then the worst, as draws / active meshes. Before = both switches 0; on =
+`{"city.stormside":1,"city.restore":1}` (what shipping both at 1 looks like with `world.lifeOn` 0); drained and restored = on with
+`?city.life=0` and `?city.life=1` (the life mounted, as `world.lifeOn` would). A `spot=` arrival stands you beside the place
+whatever the switch. Texture 87.8 MB, 1 body, 0 particles, 0 page errors in every run. The `city` row: 76 / 56 / 88 MB / 2 / 0.
+Measured on the tree with city-c5 merged, before city-c6's merge.
+
+| Where | Before: upright · sideways | On | Drained | Restored |
+|---|---|---|---|---|
+| Stormside's stop | 39/16 (41/18) · 40/17 (43/19) | 40/17 (43/19) · 41/19 (44/20) | the same as on | — |
+| Beside the First Court | 40/16 (45/19) · 41/19 (47/19) | 41/17 (46/21) · 42/20 (48/21) | the same as on | the same as on |
+| Beside the Block Court | 40/19 (44/21) · 43/22 (46/23) | — | 41/20 (47/23) · 44/24 (47/25) | the same as drained |
+| The square (the fountain) | 39/16 (40/18) · 43/23 (46/28) | the same as before | the same as before (dry) | 39/16 (41/18) · 43/24 (47/29) (light) |
+| Inside the Corner Store | — | — | — | 36/13 (42/16) · 38/15 (42/17) |
+
+Every frame is far inside the row. The places add +1 draw and +1–2 active meshes (their near mesh and their one ring); the light
+fountain +1 active mesh near the square; the grey adds nothing measurable. Other over-row frames in today's city (Soundcheck Row,
+the seam street's east end: Venice is drawn from there) are pre-existing and are lane/city-cull's.
+
+**What is left.** `city.stormside` at 1 (the owner's call); an in-world "relit in Chapter N" sign (the card says it instead: a
+sign is an addition on a phone for the grey state, and the sign atlas is nearly full); the drained places' people and music
+(phase 8's); Block Court rain; Chapter 2's beats setting `ch02.bNN`; moving the relit marks into the Adventure save if the owner
+wants them synced (a server write, not done).
