@@ -25,6 +25,7 @@ import { CITY_STOPS, MAP_STONE, STONERISE_ROUTE, STONERISE_SPOT_ID, stopById } f
 import { CITY_DOOR_IDS, type CityDoor } from './cityDoors';   // lane/city-c2: the doors come back beside themselves
 import { CITY_RETURN_KEY as RETURN_KEY, CITY_ROUTE as ROUTE, FROM_CITY as FROM } from './cityLinks';   // lane/city-c2: one source
 import { SERVICE_IDS } from './cityServiceLinks';   // lane/city-c3: the real services' doors come back beside themselves too
+import { ARTS_IDS } from './cityArtsLinks';   // lane/city-c4a: and the arts'
 
 export const CITY_ROUTE = ROUTE;
 export const FROM_PARAM = 'from';
@@ -47,7 +48,7 @@ const local = (): StoreLike | null => { try { return typeof window !== 'undefine
 
 /** The spots a city arrival can name: Venice's four courts (and the camera hoop's id), the boat, the Lamplit Gate, and the city's
  *  (lane/city-c2: and its doors, whichever switch is on: a way back is never refused). */
-export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS, ...SERVICE_IDS];
+export const CITY_SPOT_IDS: readonly string[] = [...V1_SPOT_IDS, PIER_SPOT_ID, STORY_SPOT_ID, STONERISE_SPOT_ID, MAP_STONE.id, ...CITY_DOOR_IDS, ...SERVICE_IDS, ...ARTS_IDS];
 export const isCitySpot = (id: string | null | undefined): id is string => !!id && CITY_SPOT_IDS.includes(id);
 /** The spots that are Venice's own (Venice's code puts you there). */
 export const isVeniceSpot = (id: string): boolean => (V1_SPOT_IDS as readonly string[]).includes(id) || id === PIER_SPOT_ID || id === STORY_SPOT_ID;

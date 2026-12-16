@@ -33,6 +33,7 @@ import { VENICE_RECT } from './cityWorld';
 import { DOORS_OFF, type DoorsOn } from './cityDoors';   // lane/city-c2: the doors' lots, drawn into the far mesh (no draw added)
 import { cityDarkArches, darkArchBoxes } from './cityArches';
 import { cityServiceDoors, serviceDoorBoxes } from './cityServices';   // lane/city-c3: the real services' façades, in the far mesh too
+import { artsDoorBoxes, cityArtsDoors } from './cityArts';   // lane/city-c4a: the arts' façades, in the far mesh too
 
 // ── geometry ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -122,6 +123,7 @@ export function farGeometry(doors: DoorsOn = DOORS_OFF): Geo {
   }
   for (const b of darkArchBoxes(cityDarkArches(doors))) g.box(b);   // lane/city-c2
   for (const b of serviceDoorBoxes(cityServiceDoors(doors))) g.box(b);   // lane/city-c3 (none unless city.services)
+  for (const b of artsDoorBoxes(cityArtsDoors(doors))) g.box(b);   // lane/city-c4a (none unless city.arts)
   // the square: the fountain's rim and its water, the map stone; the gate ring's arches (posts, lintel, the opening's light)
   for (const b of squareFurniture()) if (!/\.post/.test(b.id)) g.box(b);
   g.ground({ minX: FOUNTAIN.x - FOUNTAIN.r + 0.6, maxX: FOUNTAIN.x + FOUNTAIN.r - 0.6, minZ: FOUNTAIN.z - FOUNTAIN.r + 0.6, maxZ: FOUNTAIN.z + FOUNTAIN.r - 0.6, color: '#9FB6BF', y: 0.72 });

@@ -3494,6 +3494,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_SERVICES',
     hint: 'Nineteen dark arches become lit doors and stands, each with a gold ring and a card that opens its real pages directly (the diner, the market hall, the noodle bar, the Bazaar, Shard and Coin, the Ledger House, the Boost Counter, the Pressroom, the gym, the field, the Recovery Room, the library, the Coach House and office, the camp, the drill court, the Fitness Trail, the Callboard, the Inkstand). Each page keeps its own sign-in, age and coaches-only gates; no price is shown in the city. A page the city opened shows a small Back to the city chip. Drawn into the far city mesh: no draw added. 0 = their dark arches and no chip.',
   },
+  // lane/city-c4a (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party"; owner card 2026-12-08 pick 6, the doors'
+  // order). Group "City · arts". 0 = C3's city exactly.
+  {
+    id: 'city.arts', label: 'Lanternside: the arts and the party - Soundcheck Row, the Boardwalk Stage, Screen and Arcade, the Picnic Lawn, Bandshell and Clubhouse', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
+    source: 'lib/adventure/city/cityUi.ts CITY_ARTS',
+    hint: 'Fourteen places get lit facades with a gold ring and a card that opens their games and pages directly: Groove Academy, The Cypher, The Read, The Scene Vault, Deep Crates, the Maker Loft, The Chair and the Night Rooftop Court on Soundcheck Row; the Boardwalk Stage, the Screen and the Arcade on the street out of Venice; the Picnic Lawn, the Bandshell and the Clubhouse in the Commons. Each page keeps its own sign-in and age gates. A place that waits on a chapter is drawn dark under the life switch and still opens. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
+  },
+  {
+    id: 'city.artsRooms', label: 'Lanternside: rooms behind the arts doors, built from the shared interior kit', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
+    source: 'lib/adventure/city/cityUi.ts CITY_ARTS_ROOMS',
+    hint: 'With the arts on, the nine places that are interiors (the studio, the dance floor, the theatre, the cinema, the record shop, the loft, the barber, the arcade and the clubhouse) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the facade and its card only.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {

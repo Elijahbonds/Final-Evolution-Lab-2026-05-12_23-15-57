@@ -12,6 +12,8 @@
 //   * lane/city-c3 (phase C3, the real services; city.services): a service door's card — its name, what it is, a rule it keeps, and
 //     its real pages one tap each, opened directly (the page keeps its own sign-in, age and coaches-only gates; no price here). A
 //     page a server switch keeps closed (lib/flags.ts) is not offered. The return mark brings the "Back to the city" chip.
+//   * lane/city-c4a (phase 4 part A; city.arts, city.artsRooms): an arts door's card (./artsCard: its games and pages one tap each, a
+//     drained line, "Go inside" where it has a room); inside a room, the desk's card and "Step outside", with a short fade each way.
 // Venice's own page (/play/venice) is untouched: this page reuses its stores and helpers, never its component.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -43,6 +45,11 @@ import { arenaOn } from '@/lib/babylon/arena/arenaConfig';
 // lane/city-c3: the real services' doors and their cards
 import { serviceDoorById } from '@/lib/adventure/city/cityServices';
 import { SERVICE_FLAGS_OFF, serviceOpens, type ServiceFlags } from '@/lib/adventure/city/cityServiceLinks';
+// lane/city-c4a: the arts and the party (city.arts) and their rooms (city.artsRooms)
+import { artsDoorById, artsRoomOf } from '@/lib/adventure/city/cityArts';
+import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
+import { roomSpotOf } from '@/lib/adventure/city/interior/roomKit';
+import { ArtsCardBody, RoomExitBody, RoomFadeLayer, artsButtons, useRoomFade } from './artsCard';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -60,6 +67,9 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // C2's switches, read on the client after mount (the feel panel lives in the browser)
   const [c2, setC2] = useState<{ doors: DoorsOn; exits: boolean; seat: boolean; arena: boolean }>(() => ({ doors: { hoops: false, story: false, dark: false, drained: false, services: false }, exits: false, seat: false, arena: false }));
   useEffect(() => { setC2({ doors: cityDoorsLive(cityDoorsOn()), exits: cityReturnExitsOn(), seat: cityPartySeatOn(), arena: arenaOn() }); }, []);
+  const [roomsOn, setRoomsOn] = useState(false);   // lane/city-c4a: city.artsRooms, read on the client
+  useEffect(() => { setRoomsOn(cityArtsRoomsOn()); }, []);
+  const fade = useRoomFade();
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -118,8 +128,11 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const stone = spot?.id === MAP_STONE.id;
   const door: CityDoor | undefined = cityDoorById(spot?.id);   // lane/city-c2
   const svc = door ? undefined : serviceDoorById(spot?.id, c2.doors);   // lane/city-c3
-  const arch = door || svc ? undefined : darkArchById(spot?.id, c2.doors);
-  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc ? cityLaunchChoices(spot, MODE_INFO) : [];
+  // lane/city-c4a: an arts door, or a room's ring (the desk: its place's card; the way out)
+  const inRoom = roomSpotOf(spot?.id);
+  const art = door || svc ? undefined : artsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, arts: true });
+  const arch = door || svc || art ? undefined : darkArchById(spot?.id, c2.doors);
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const svcOpens = svc ? serviceOpens(svc, flags).map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) })) : [];
   // a door's page (its own route and query), told it came from the city; the Physics Arena's only while its own switch is on
@@ -128,7 +141,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const partyMode = c2.seat ? cityPartyMode(spot?.id) : undefined;
   const crowd = party.members.filter((m) => m.connected).length;
   const canPartyStart = !!spot && !!partyMode && isHost(party) && crowd >= 2;
-  const cardUp = !!spot && phase === 'playing' && !mapOpen;
+  const cardUp = !!spot && phase === 'playing' && !mapOpen && !fade.dark;
   const district = CITY_DISTRICTS.find((d) => d.id === city.district);
 
   // every door leaves a way back: the browser's Back lands beside the place (the page reads ?spot=)
@@ -151,6 +164,16 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     markBack(spot.id);
     router.push(href);
   };
+  // lane/city-c4a: an arts button — a game as a door's game (sign-in for a guest, its end screen comes back), a page as a service's
+  // (opened directly, its own gate decides); the way back is the place's door, inside a room too
+  const openArts = (o: { href: string; game: boolean } | undefined = art ? artsButtons(art, flags)[0] : undefined) => {
+    if (!art || !o) return;
+    const href = cityDoorHref(art, o.href);
+    writeCityReturn(art.id, href, Date.now());
+    markBack(art.id);
+    router.push(o.game ? cityNavigationHref(href, signedIn) : href);
+  };
+  const canEnter = !!art && !inRoom && roomsOn && !!artsRoomOf(art.id);
   const playParty = () => {
     if (!spot || !partyMode) return;
     writeCityReturn(spot.id, `/play/${partyMode}`, Date.now());
@@ -160,7 +183,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     c.setActivity(cityActivity(spot.id));
     c.startTogether(partyMode);
   };
-  const primary = () => (boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openService() : play());
+  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openService() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -218,6 +241,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                 </div>
               </>
             )}
+            {art && inRoom?.kind === 'exit' && <RoomExitBody name={art.name} onExit={fade.exit} />}
+            {art && inRoom?.kind !== 'exit' && <ArtsCardBody door={art} flags={flags} signedIn={signedIn} canEnter={canEnter} onOpen={(o) => openArts(o)} onEnter={() => fade.enter(art.id)} />}
             {arch && (
               <>
                 <p data-testid="city-arch" className="text-base text-white/80">{arch.note}</p>
@@ -227,6 +252,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
           </div>
         </div>
       )}
+      <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
