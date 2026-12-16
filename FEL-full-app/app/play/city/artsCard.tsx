@@ -24,7 +24,7 @@ export function artsButtons(door: Pick<ArtsDoor, 'opens'>, flags: ServiceFlags):
 }
 
 export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter }: {
-  door: ArtsDoor; flags: ServiceFlags; signedIn: boolean; canEnter: boolean;
+  door: Pick<ArtsDoor, 'line' | 'note' | 'isDrained' | 'drained' | 'opens'>; flags: ServiceFlags; signedIn: boolean; canEnter: boolean;
   onOpen: (o: { href: string; game: boolean }) => void; onEnter: () => void;
 }) {
   const opens = artsButtons(door, flags);

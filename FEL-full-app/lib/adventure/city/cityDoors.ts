@@ -39,6 +39,10 @@ export interface DoorsOn {
    *  arts places drawn drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   arts?: boolean;
   artsDrained?: readonly string[];
+  /** lane/city-c6 (`city.edges`): the edges' places (cityEdges.ts) on their dark arches' slots, and the start grids; and those drawn
+   *  drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
+  edges?: boolean;
+  edgesDrained?: readonly string[];
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };

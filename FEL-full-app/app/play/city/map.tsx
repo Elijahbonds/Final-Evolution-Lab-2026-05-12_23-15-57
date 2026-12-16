@@ -19,6 +19,7 @@ import { isUnlistedMode } from '@/lib/unlisted-modes';
 import { DOORS_OFF, doorsOnList, type DoorsOn } from '@/lib/adventure/city/cityDoors';   // lane/city-c2: the open doors on the map
 import { cityServiceDoors } from '@/lib/adventure/city/cityServices';   // lane/city-c3: and the real services' doors
 import { cityArtsDoors } from '@/lib/adventure/city/cityArts';   // lane/city-c4a: and the arts'
+import { cityEdgesDoors } from '@/lib/adventure/city/cityEdges';   // lane/city-c6: and the edges' places and start grids
 
 const W = CITY_RECT.maxX - CITY_RECT.minX, H = CITY_RECT.maxZ - CITY_RECT.minZ;
 
@@ -64,6 +65,7 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
             {GATE_ARCHES.map((a) => <circle key={a.id} cx={a.x} cy={a.z} r={7} fill={a.lit ? '#FFC65A' : '#4A4F5C'} stroke="#000" strokeWidth={2} />)}
             {cityServiceDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-service-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name}</title></circle>)}
             {cityArtsDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-arts-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name}</title></circle>)}{/* lane/city-c4a */}
+            {cityEdgesDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-edges-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name.replace('[PLACEHOLDER] ', '')}</title></circle>)}{/* lane/city-c6 */}
             {doorsOnList(doors).map((d) => <rect key={d.id} data-testid={`city-map-door-${d.id}`} x={d.ring[0] - 9} y={d.ring[1] - 9} width={18} height={18} fill="#FFC65A" stroke="#000" strokeWidth={3}><title>{d.name}</title></rect>)}
             {CITY_DISTRICTS.filter((d) => d.walkable).map((d) => { const [x, z] = labelAt(d); return <text key={d.id} x={x} y={z} textAnchor="middle" fontSize={28} fontWeight={800} fill="#fff" stroke="#000" strokeWidth={5} paintOrder="stroke">{d.name}</text>; })}
             {CITY_STOPS.map((s) => (

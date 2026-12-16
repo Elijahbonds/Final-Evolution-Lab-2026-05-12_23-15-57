@@ -911,4 +911,17 @@ describe('the feel knob catalogue', () => {
     }
   });
 
+
+  it('lane/city-c6: the edges and their rooms are two switches in their own group, constants in cityUi; 0 or 1 as measured', () => {
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.edges', 'CITY_EDGES'], ['city.edgesRooms', 'CITY_EDGES_ROOMS']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · edges']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect(FEEL_KNOBS.filter((k) => k.id === 'city.edges' || k.id === 'city.edgesRooms').length).toBe(2);   // unique ids
+  });
 });
