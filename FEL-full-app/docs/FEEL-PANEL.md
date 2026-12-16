@@ -5141,8 +5141,8 @@ back; and the day's promo), `cityServices.ts` (the same `cityServiceDoors` and f
 Small commented hooks: `DoorsOn` gains `cards`, `nexus`, `promos`; `cityArches` takes the built house places out of the arches;
 `cityReturn` knows their spots; `CityMode` (no gold ring for a closed room; the way back finds every house spot); the city page
 reads the Studio's gate; the stage shows the promo and "open soon". Everything is vertex colour in the far mesh: no draw, no
-texture, not solid. **Rooms are not built**: the shared interior kit is city-c4a's, and `origin/lane/city-c4a` had not landed
-when this lane closed; the doors work without rooms (§5.3).
+texture, not solid. **Rooms are not built**: the shared interior kit is city-c4a's; `origin/lane/city-c4a` landed at the very end
+of this lane and is merged in (both lanes' hooks kept), but no room of this lane is built on it yet; the doors work without rooms (§5.3).
 
 **Knobs** (new, group "City · cards and Nexus"):
 
@@ -5163,6 +5163,9 @@ switches 0 (C3's city); after = all three on. Each cell is the run's typical fra
 | Hearth Market's stop panel (`sp`; its billboard) | 38 / 15 · 40 / 17 (worst 40 / 16 · 42 / 18) | 38 / 15 · 40 / 17 (worst 41 / 18 · 42 / 20) | 87.8 | 1 · 0 |
 | The square (`cx`) | C3: 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 39 / 16 · 43 / 24 (worst 41 / 18 · 46 / 29) | 87.8 | 1 · 0 |
 | Beside the Nexus campus (`nx`) | 41 / 19 · 43 / 21 (worst 47 / 20 · **72 / 60**) | 41 / 19 · 43 / 24 (worst 47 / 21 · **72 / 63**) | 87.8 | 1 · 0 |
+| Merged with city-c4a, as shipped (no `?feel`): beside Evolution Hall (`eh`) | | 40 / 19 · 40 / 26 (worst 42 / 23 · 42 / 30) | 87.8 | 1 · 0 |
+| Merged, as shipped: beside the Broadcast House (`bh`; the Show Board) | | 40 / 22 · 41 / 34 (worst 42 / 25 · 43 / 36) | 87.8 | 1 · 0 |
+| Merged, as shipped: the square (`cx`) | | 39 / 16 · 43 / 23 (worst 40 / 18 · 46 / 28) | 87.8 | 1 · 0 |
 
 Row `city` (76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): with Evolution Hall and the house screens, the worst frame
 measured is **46 / 30**, 87.8 MB, 1 body, 0 particles — inside, both ways. `mobileBudget.json` untouched; no budget raised.
@@ -5193,7 +5196,8 @@ Hall's dark arch); the map's dots; the chip on a page the Print Studio and a bil
 - Flag: `/studio` is held dark (`lib/nav/reachability.test.ts` HOLD). The city offers it only to an account the Studio's own gate
   lets in; with `NEXUS_STUDIO_ENABLED` off (production) nobody sees a link. `cityHouse.test.ts` holds that.
 - Flag: the far-mesh guard's 4,500 triangles are shared with city-c4a; this lane uses 370 of the 488 C3 left (310 as shipped). The
-  second of the two lanes to merge must re-measure against the same cap.
+  second of the two lanes to merge must re-measure against the same cap. Merged with city-c4a: every C4 switch on at once (the house
+  and the arts) is 4,492 of the 4,500 (`scripts/city-budget-tests.ts` checks it); there are 8 triangles left for anything else.
 - `assumption:` the Show Board and the Tall Screen carry the day's house promo beside their own Live page buttons.
 - `assumption:` "open soon" rooms (the Studio's benches outside its audience, publishing, the jam stage) are closed doors, not
   dark arches: their card says what they are and that they open soon.
@@ -5202,7 +5206,7 @@ Hall's dark arch); the map's dots; the chip on a page the Print Studio and a bil
 - No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no page, no price, no
   legal or policy text.
 
-**What is left.** The rooms (the interior kit, city-c4a); `city.nexus` on after the Soundcheck finding; the Voice Booth Wall, the
+**What is left.** The rooms of the hall, the campus and the house on city-c4a's interior kit (merged here, not yet used); `city.nexus` on after the Soundcheck finding; the Voice Booth Wall, the
 Set and the Green Room (phase 8, with the channel on screens and video); the Frame Walls' featured cards (the owner's picks; a list
 read would need the CARD-SAFE-1 lookup); the arcade, the jam stage and Made by Players once publishing lists games; the owner's
 walk on a real phone.

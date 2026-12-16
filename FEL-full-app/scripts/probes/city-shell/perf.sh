@@ -20,8 +20,9 @@
 #   sg       MODES=city  spot=dl.gym           back beside Dawnline Fitness
 #   sb       MODES=city  spot=xr.board         back beside the Callboard on the square
 #   st       MODES=city  spot=com.trail        back beside the Fitness Trail in the Commons
-# lane/city-c4b (2026-12-16): the cards, the Nexus and the house screens (city.cards, city.nexus, city.promos; all 0 ship = the before;
-# XQ='&feel={"city.cards":1,"city.nexus":1,"city.promos":1}' for the after):
+# lane/city-c4b (2026-12-16): the cards, the Nexus and the house screens (city.cards, city.nexus, city.promos; the before is
+# XQ='&feel={"city.cards":0,"city.nexus":0,"city.promos":0}', the after XQ='&feel={"city.cards":1,"city.nexus":1,"city.promos":1}';
+# cards and promos ship 1, the Nexus 0):
 #   eh       MODES=city  spot=ev.hall          back beside Evolution Hall (its wings, the Broadcast House and the Show Board round it)
 #   nx       MODES=city  spot=nx.campus        back beside the Nexus campus in Soundcheck Row (its rooms and the billboard there)
 #   bh       MODES=city  spot=bc.house         back beside the Broadcast House and the Show Board
