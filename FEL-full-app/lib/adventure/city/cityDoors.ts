@@ -43,6 +43,12 @@ export interface DoorsOn {
    *  seam street; and the sports places drawn drained (cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   sports?: boolean;
   sportsDrained?: readonly string[];
+  /** lane/city-c6 (`city.edges`): the edges' places (cityEdges.ts) on their dark arches' slots, and the start grids; and those drawn
+   *  drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
+  edges?: boolean;
+  edgesDrained?: readonly string[];
+  /** lane/city-c6 (`city.edgesHighpine`): Highpine's two too (the Cable Car and its grid). Absent = off. */
+  edgesHighpine?: boolean;
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };

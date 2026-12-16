@@ -28,6 +28,10 @@ import { farGeometry } from '../lib/adventure/city/cityView';
 import { citySportsDoors } from '../lib/adventure/city/citySports';   // lane/city-c5
 import { sportsNearAt, sportsNearGeometry } from '../lib/adventure/city/citySportsView';   // lane/city-c5
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
+// lane/city-c6 (phase 6, wheels and edges): the doors on the arches' boxes, the rest near-only
+import { CITY_EDGES, CITY_EDGES_HIGHPINE } from '../lib/adventure/city/cityUi';
+import { cityEdgesDoors } from '../lib/adventure/city/cityEdges';
+import { edgesNearAt, edgesNearGeometry } from '../lib/adventure/city/cityEdgesView';
 
 let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
@@ -39,6 +43,7 @@ export const SHIPPED_DOORS: DoorsOn = {
   cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1,   // lane/city-c4b: the house, as shipped
   arts: (CITY_ARTS as number) === 1,   // lane/city-c4a: arts (a literal 0 while it ships off)
   ...((CITY_SPORTS as number) === 1 ? { sports: true } : {}),   // lane/city-c5: sports, as shipped (absent while off)
+  ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges, as shipped (absent while off)
 };
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
@@ -61,6 +66,8 @@ export function nearPiecesAt(x: number, z: number, tier: string): number {
 
 /** The two painted textures, RGBA with mips (× 1.33). */
 export const CITY_TEX_MB = ((64 * 64 + 1024 * 512) * 4 * 1.33) / MB;
+/** lane/city-c6: the edges' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 546 / 604). */
+export const EDGES_NEAR_TRIS_MAX = { mobile: 574, desktop: 635 } as const;
 /** The facade quads' cap, phone and desktop: the busiest stop's figure + 5 % (computed 2026-12-08). */
 export const FACADE_QUADS_MAX = { mobile: 404, desktop: 551 } as const;
 
@@ -128,6 +135,29 @@ if (isMain) {
   const farAll = farGeometry({ ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true }).idx.length / 3;
   console.log(`  every C4 switch on (the house and the arts): ${farAll} triangles (+${farAll - farOff} over C1, cap 4500)`);
   ok(farAll - farOff <= 4500, `with the house and the arts all on, at most 4500 triangles over C1 (got ${farAll - farOff})`);
+  // lane/city-c6: wheels and edges. The far mesh is at its shared cap, so the five places stand on their dark arches' own boxes (the far
+  // mesh does not grow by one triangle; its control: with the arches off it holds the doors) and the rest — the places' extras and
+  // every start grid — is ONE near-only mesh of its own (cityEdgesView: the near pieces' only, hidden in Venice's park on a phone)
+  {
+    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+    const farC6 = farGeometry({ ...ALL4, edges: true, edgesHighpine: true }).idx.length / 3;
+    console.log(`  every switch on with the edges too: ${farC6} triangles (+${farC6 - farOff} over C1, cap 4500; the edges add ${farC6 - farAll})`);
+    ok(farC6 <= farAll, `the edges' doors add no triangle to the far mesh (${farAll} -> ${farC6})`);
+    ok(farC6 - farOff <= 4500, `with the edges on too, at most 4500 triangles over C1 (got ${farC6 - farOff})`);
+    ok(farGeometry({ ...ALL4, dark: false, edges: true, edgesHighpine: true }).idx.length > farGeometry({ ...ALL4, dark: false }).idx.length, 'CONTROL: the edges\' doors are in the far mesh (with the arches off it grows by them)');
+    const farEvery = farGeometry({ ...ALL4, sports: true, edges: true, edgesHighpine: true }).idx.length / 3;   // merging lane/city-c5: every switch at once
+    ok(farEvery <= farAll && farEvery - farOff <= 4500, `with the sports and the edges on together, still at most 4500 over C1 and no growth (got ${farEvery - farOff})`);
+    const ds = cityEdgesDoors({ ...ALL4, edges: true, edgesHighpine: true });   // every edge, Highpine's too (the worst case)
+    const worst = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
+    for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) worst[t] = Math.max(worst[t], edgesNearGeometry(edgesNearAt(ds, x, z, t)).idx.length / 3);
+    console.log(`  the edges' near mesh at its busiest: ${worst.mobile} triangles on a phone, ${worst.desktop} on desktop (${edgesNearGeometry(ds).idx.length / 3} for all of them)`);
+    ok(worst.mobile <= EDGES_NEAR_TRIS_MAX.mobile && worst.desktop <= EDGES_NEAR_TRIS_MAX.desktop, `the edges' near mesh stays within ${EDGES_NEAR_TRIS_MAX.mobile} / ${EDGES_NEAR_TRIS_MAX.desktop} triangles`);
+    ok(worst.mobile > 0, 'CONTROL: near an edge a phone does build its near mesh');
+    ok(edgesNearAt(ds, 608, 300, 'mobile').length === 0, 'CONTROL: far from every edge and grid a phone builds none of it (no draw)');
+    const ev = readFileSync(resolve(__dirname, '../lib/adventure/city/cityEdgesView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((ev.match(/\.mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(ev), 'the edges view makes ONE mesh, with no texture and no file');
+    ok(/if \(edges\) \{ if \(quiet\) edges\.setOn\(!inPark\(p\.x, p\.z\)\); edges\.stream\(p\.x, p\.z\); \}/.test(mode), 'the mode applies the quiet rule to the edges view every frame (Venice\'s frame exactly in its park)');
+  }
   // lane/city-c4a: a room is its own small scene (interior/roomView): ONE mesh, no texture, no file, inside the interior row's first cut
   const room = readFileSync(resolve(__dirname, '../lib/adventure/city/interior/roomView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
   ok((room.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(room), 'a room is one mesh with no texture and no file');

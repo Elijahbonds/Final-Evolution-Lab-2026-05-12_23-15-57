@@ -35,6 +35,7 @@ import { cityDarkArches, darkArchBoxes } from './cityArches';
 import { cityServiceDoors, serviceDoorBoxes } from './cityServices';   // lane/city-c3: the real services' façades, in the far mesh too
 import { artsDoorBoxes, cityArtsDoors } from './cityArts';   // lane/city-c4a: the arts' façades, in the far mesh too
 import { citySportsDoors, sportsDoorBoxes } from './citySports';   // lane/city-c5: the sports doors, on their arches' boxes
+import { cityEdgesDoors, edgesDoorBoxes } from './cityEdges';   // lane/city-c6: the edges' doors, on their arches' own boxes (the rest is near-only: cityEdgesView)
 
 // ── geometry ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -126,6 +127,7 @@ export function farGeometry(doors: DoorsOn = DOORS_OFF): Geo {
   for (const b of serviceDoorBoxes(cityServiceDoors(doors))) g.box(b);   // lane/city-c3 (none unless city.services)
   for (const b of artsDoorBoxes(cityArtsDoors(doors))) g.box(b);   // lane/city-c4a (none unless city.arts)
   for (const b of sportsDoorBoxes(citySportsDoors(doors))) g.box(b);   // lane/city-c5 (none unless city.sports; the arches' own box count)
+  for (const b of edgesDoorBoxes(cityEdgesDoors(doors))) g.box(b);   // lane/city-c6 (none unless city.edges)
   // the square: the fountain's rim and its water, the map stone; the gate ring's arches (posts, lintel, the opening's light)
   for (const b of squareFurniture()) if (!/\.post/.test(b.id)) g.box(b);
   g.ground({ minX: FOUNTAIN.x - FOUNTAIN.r + 0.6, maxX: FOUNTAIN.x + FOUNTAIN.r - 0.6, minZ: FOUNTAIN.z - FOUNTAIN.r + 0.6, maxZ: FOUNTAIN.z + FOUNTAIN.r - 0.6, color: '#9FB6BF', y: 0.72 });
