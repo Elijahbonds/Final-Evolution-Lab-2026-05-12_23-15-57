@@ -881,7 +881,7 @@ describe('the feel knob catalogue', () => {
     expect(def('sanctuary.careSoundOn')).toBe(SANCT_SOUND.SANCTUARY_CARE_SOUND_ON); expect(SANCT_SOUND.SANCTUARY_CARE_SOUND_ON).toBe(1);
     expect(def('sanctuary.careSoundLevel')).toBe(SANCT_SOUND.CARE_SOUND_LEVEL); expect(SANCT_SOUND.CARE_SOUND_LEVEL).toBe(1);
     expect(def('sanctuary.growthShowOn')).toBe(SANCT_SHOW.SANCTUARY_GROWTH_SHOW_ON); expect(SANCT_SHOW.SANCTUARY_GROWTH_SHOW_ON).toBe(1);
-    expect(def('sanctuary.trainOn')).toBe(SANCT_P6.SANCTUARY_TRAIN_ON); expect(SANCT_P6.SANCTUARY_TRAIN_ON).toBe(0);   // the owner's: it trains the partner
+    expect(def('sanctuary.trainOn')).toBe(SANCT_P6.SANCTUARY_TRAIN_ON); expect(SANCT_P6.SANCTUARY_TRAIN_ON).toBe(1);   // the owner's: it trains the partner (owner call 12, 2026-12-15: on)
     for (const id of ['sanctuary.bodyTrimOn', 'sanctuary.careAnswerOn', 'sanctuary.careSoundOn', 'sanctuary.growthShowOn', 'sanctuary.trainOn']) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Sanctuary']);

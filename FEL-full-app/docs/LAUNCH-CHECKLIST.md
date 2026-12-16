@@ -69,6 +69,29 @@ with the exact commands. No agent runs any of these.
     for launch: D1 is final, and no row here needs payments.
 18. **Announce.**
 
+### Owner calls (answered 2026-12-15)
+
+The owner took the recommended answer on all 13 open calls ("Yes, use all 13 recommended answers", 2026-12-15, 5:46 PM
+PT). What each answer means in the tree:
+
+1. **First mode the AI drafts: Target Attack.** Stays switched off; trying it with the real AI uses the paid model and
+   needs the privacy text to mention mode requests, both still his.
+2. **Court music in 1v1, 3v3, 3-Point and the bracket: keep at −17 dB.** No change.
+3. **Play-by-play voice: captions for now.** No change; voiced lines wait on `tools/voice/script-pbp/booth.csv` being
+   recorded.
+4. **Baked light in the Sanctuary: keep off.** No change until a re-bake.
+5. **Worlds come back to life with the story: keep off for launch.** No change.
+6. **Smooth one-frame jumps on basketball bodies: keep off.** No change.
+7. **Weather: clear everywhere.** No change (today's default).
+8. **Place sounds: off until he listens.** No change.
+9. **Lanternside on the Play screen: keep it.** No change.
+10. **Big text on the end screen for TVs: fix it now.** Done in `app/globals.css` (G7).
+11. **Desktop animation warning: he checks on his own desktop.** His step; A5's note (1) stays open until then.
+12. **Train button in the Sanctuary: turn on.** Done: `lib/sanctuary/knobs.ts` `SANCTUARY_TRAIN_ON` and the
+    `sanctuary.trainOn` default are 1. The one existing test line that pinned it to 0 (`lib/feel-panel/knobs.test.ts`
+    line 884) was changed with the owner's own OK for that edit (2026-12-15, 6:11 PM PT).
+13. **Anything else: nothing else.**
+
 ---
 
 ## Summary
@@ -81,7 +104,7 @@ with the exact commands. No agent runs any of these.
 | D. Legal pages | 3 | 0 | 1 | the retention cron (step 8) |
 | E. Accessibility basics | 6 | 0 | 0 | no |
 | F. Installable PWA | 6 | 0 | 2 | **yes**: the home-screen pass, then the service-worker switch (steps 12–13) |
-| G. TV and big screen | 5 | 1 | 1 | the real-TV test, or "game screens only" (step 14); G7 is a polish fix, not a blocker unless you test on a TV |
+| G. TV and big screen | 6 | 0 | 1 | the real-TV test, or "game screens only" (step 14) |
 | H. Analytics and diagnostics | 8 | 0 | 2 | the `admin` role and the uptime monitor (steps 9, 16) |
 
 **Before this refresh** (2026-11-18, its own summary, "unknown" where this one says owner-only): A 2 done / 2 not /
@@ -200,7 +223,7 @@ switch (F8).
 | G4 | Screen-mirroring lag compensation (AirPlay, Chromecast) | **done** | `lib/controller-link/tvMode.ts`: 1.35× timing windows when mirrored. Detection suggests it and the player chooses |
 | G5 | Remote or pad navigation of the menus on a TV browser | **done** (A11-02) | same as E4: a remote's arrows and Back keys (LG 461, Tizen 10009) drive `lib/nav/focus.ts` |
 | G6 | A real TV test: a TV browser on `/host`, and phone-to-TV mirroring of a mode | **owner-only** | `docs/DEPLOY-CHECKLIST-PARTY.md` §4 has the five-minute test. It is not recorded as run against production (step 14) |
-| G7 | Text legible from a couch on the non-game pages (shelf, end screen) | **not done** (the menus are; the end screen is not zoomed) | **Menus done** (A11-05): `lib/design/couch.ts`: with a pad or remote on a big sideways screen (or Account → Big-screen menus: On) the page column zooms like the HUD, 2.25× at 1080p. Rig: every text run on `/play` ≥ 24.8 px at 1080p (was min 9 px, 62 runs under 24). **End screen not:** `components/games/end-screen/end-screen.tsx` sizes its panel by the viewport (`font-size: clamp(15px, calc(1vw + 0.5vh), 28px)`), not by the couch zoom, so at 1920 × 1080 its body text is 24.6 px and its smallest labels (`text-[0.68em]`–`[0.75em]`, 13 runs) 16.7–18.5 px, under the menus' 24.8 px bar (read from the code, 2026-12-15; not rendered). Raising it is a layout change to a TV screen (the panel already fills the height at 1080p), so it is left for a lane that owns the end screen, behind a knob, with pictures |
+| G7 | Text legible from a couch on the non-game pages (shelf, end screen) | **done** (menus and end screen; owner call 10, 2026-12-15) | **Menus** (A11-05): `lib/design/couch.ts`: with a pad or remote on a big sideways screen (or Account → Big-screen menus: On) the page column zooms like the HUD, 2.25× at 1080p. Rig: every text run on `/play` ≥ 24.8 px at 1080p (was min 9 px, 62 runs under 24). **End screen** (owner call 10, "fix it now", `lane/launch-calls-1215`): `app/globals.css` "COUCH END SCREEN" gives the panel body and every label under 1em a floor of 2.3vh (24.8 px at 1080p) under `html[data-fel-couch]` only. Rendered on `/dev/end-screen` at 1920 × 1080 (win, levelup, record, loss): text runs under 24.8 px went from 48–60 to 0, smallest from 16.7 px to 24.8 px; the panel still fits (top 54, bottom 1026, nothing new scrolls the panel). Trade-off: the larger footer and wrapped reward tiles push more of the rewards column (season and mastery cards) and the left column's chips below its existing scroll fold on the busiest card (levelup). Phones, laptops and touch are unchanged. Confirm on a real TV in step 14 |
 
 ---
 
