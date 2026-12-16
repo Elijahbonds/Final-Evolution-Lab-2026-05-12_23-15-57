@@ -33,6 +33,8 @@ import { worstTrust } from '@/lib/screen/trust-rows';
 import { ChevronDown } from 'lucide-react';
 import { MORE_DETAIL, OVERALL_WORK_LINE } from '@/lib/screen-easy/copy';
 import { KidResults } from './kid-results';
+import { ScreenOfferCard } from '@/components/screen/screen-offer-card';
+import type { ScreenOffer } from '@/lib/sessions/screenOffer';
 import { DrillDemo } from './drill-demo';
 import { FaultReplay } from './fault-replay';
 import { pickReplay } from '@/lib/screen/rep-memory';
@@ -65,12 +67,14 @@ export function checkCards(s: ScreenSummary): CheckCard[] {
 /** A row's plain name without the check it belongs to: "Knees cave in (overhead squat)" → "Knees cave in". */
 const rowName = (id: CheckId): string => checkById(id).name.replace(/\s*\([^)]*\)$/, '');
 
-export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijahHref = null, replay = null }: {
+export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijahHref = null, replay = null, offer = null }: {
   summary: ScreenSummary; age: AgeBand | null; onClear: () => void; onRunAgain: () => void;
   /** MIRROR step 2: the frozen worst-rep frames held in page memory (lib/screen/rep-memory.ts); drawn for adults only. */
   replay?: readonly FrozenRep[] | null;
   /** Set by the server only for a verified adult while the coach store is on. Hidden for a kid answer. */
   trainWithElijahHref?: string | null;
+  /** SCREEN-OFFER-1: set by the server only for a verified adult (lib/sessions/screenOffer.ts). Drawn only for an 18+ answer. */
+  offer?: ScreenOffer | null;
 }) {
   const s = summary;
   if (isKid(age)) return <KidResults jumpIn={s.jumpBestIn} lastIn={null} onRunAgain={onRunAgain} />;
@@ -185,6 +189,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
               )}
             </section>
           ) : null}
+          {offer && !isKid(age) ? <ScreenOfferCard offer={offer} /> : null}
           {trainWithElijahHref && !isKid(age) ? (
             <p className="text-center text-[16px]">
               <a href={trainWithElijahHref} data-train-with-elijah>Train with Elijah</a>
