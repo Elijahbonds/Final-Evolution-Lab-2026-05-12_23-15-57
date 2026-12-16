@@ -39,6 +39,10 @@ export interface ArtsDoor extends ArtsCard {
   isDrained: boolean;
 }
 
+/** An arts door's gold ring shows only within this many metres of the player (cityView closeRings). Its lit façade is the sign from
+ *  further off; eight rings on one street, all shown, measured +5 active meshes sideways on Soundcheck Row. [TUNE] */
+export const ARTS_RING_SHOW_M = 24;
+
 /** Venice's three on the seam street (cityLayout SEAM: x 46–160, z −32…−8): the stage and the screen on its north side (their faces
  *  at z −32), the arcade on its south side (its face at z −8, looking north across the street). [TUNE] */
 export const VENICE_ARTS: Readonly<Record<string, { x: number; z: number; ring: readonly [number, number]; back: readonly [number, number]; face: readonly [number, number] }>> = {

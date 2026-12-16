@@ -38,7 +38,7 @@ import { v1Area } from '@/lib/adventure/venice/hubWorld';
 // lane/city-c3 (phase C3, the real services): their doors on the dark arches' slots, walk-ups, rings and ways back
 import { cityServiceDoors, serviceDoorById, type ServiceDoor } from '@/lib/adventure/city/cityServices';
 // lane/city-c4a (phase 4 part A, the arts and the party): their doors (city.arts) and their rooms from the shared interior kit (city.artsRooms)
-import { artsDoorById, artsRoomDoors, cityArtsDoors, type ArtsDoor } from '@/lib/adventure/city/cityArts';
+import { ARTS_RING_SHOW_M, artsDoorById, artsRoomDoors, cityArtsDoors, type ArtsDoor } from '@/lib/adventure/city/cityArts';
 import { mountRooms, withRoomWorld, type RoomWorldHook, type RoomsMount } from '@/lib/adventure/city/interior/cityRooms';
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
 
@@ -86,8 +86,6 @@ export function cityRings(o: DoorsOn): Array<{ id: string; x: number; z: number 
   return [...CITY_WALKUPS, ...doorsOnList(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })), ...cityServiceDoors(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })),
     ...cityArtsDoors(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))];   // lane/city-c4a
 }
-/** lane/city-c4a: add ids to a near-only ring set (the arts' rings follow the services' near-only rule). */
-const withIds = (s: Set<string>, ids: readonly string[]): Set<string> => { for (const id of ids) s.add(id); return s; };
 
 /** Venice's walk-up rule (hubSolids Walkup, storyDoor StoryWalkup) for the city's rings: dwell to show, hold a metre past to keep. */
 export class CityWalkups {
@@ -165,7 +163,7 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/city-c2: the doors' lots and the dark arches join the far mesh; the open doors get gold rings beside C1's two
     const doors = cityDoorsLive(cityDoorsOn());   // lane/city-c2: the switches, and the life level (world.lifeOn) read once
     // lane/city-c3: cityRings; the services' rings drawn only on the near pieces (cityView nearRings)
-    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: cityRings(doors), nearRings: withIds(new Set(cityServiceDoors(doors).map((d) => d.id)), cityArtsDoors(doors).map((d) => d.id)) });   // lane/city-c4a: the arts' rings near-only too
+    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: cityRings(doors), nearRings: new Set(cityServiceDoors(doors).map((d) => d.id)), closeRings: { ids: new Set(cityArtsDoors(doors).map((d) => d.id)), r: ARTS_RING_SHOW_M } });   // lane/city-c4a: the arts' rings only close by
     // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
     const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;

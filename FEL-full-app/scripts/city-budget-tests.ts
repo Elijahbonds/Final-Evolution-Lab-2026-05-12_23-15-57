@@ -98,9 +98,11 @@ if (isMain) {
   // lane/city-c3: the services' nineteen rings are drawn only on the near pieces (measured +17 active meshes sideways in the Commons
   // with every ring always on, inside the row but most of its headroom); C2's rings keep their C2 rule
   const mode = readFileSync(resolve(__dirname, '../lib/babylon/modes/CityMode.ts'), 'utf8');
-  ok(/nearRings: (?:withIds\()?new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the services\' rings near-only');
-  // lane/city-c4a: the arts' fourteen rings follow the same near-only rule; their façades are in the far mesh (their own control)
-  ok(/nearRings: withIds\(new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\), cityArtsDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the arts\' rings near-only');
+  ok(/nearRings: new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the services\' rings near-only');
+  // lane/city-c4a: the arts' fourteen rings show only close by (eight on Soundcheck Row's one street, all on, measured +5 active
+  // meshes sideways); their façades are in the far mesh (their own control)
+  ok(/closeRings: \{ ids: new Set\(cityArtsDoors\(doors\)\.map\(\(d\) => d\.id\)\), r: ARTS_RING_SHOW_M \}/.test(mode), 'the mode names the arts\' rings close-only');
+  ok(/for \(const q of closeOnly\) \{ const on = Math\.hypot\(q\.x - x, q\.z - z\) <= o\.closeRings!\.r;/.test(src) && /closeRings\?\.ids\.has\(w\.id\)\) \{ i\.setEnabled\(false\)/.test(src), 'the view shows a close-only ring only within its distance, and starts it hidden');
   const farC3 = farGeometry({ ...SHIPPED_DOORS, arts: false }).idx.length / 3, farC4 = farGeometry({ ...SHIPPED_DOORS, arts: true }).idx.length / 3;
   ok(farC4 > farC3, `CONTROL: the arts' façades are in the far mesh (C3 ${farC3}, with the arts ${farC4})`);
   ok(farC4 - farOff <= 4500, `with the arts on too, the far mesh grows at most 4500 triangles (got ${farC4 - farOff})`);
