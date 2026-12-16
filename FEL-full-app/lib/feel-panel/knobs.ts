@@ -4056,6 +4056,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.edgesHighpine', label: 'Lanternside: wheels and edges in Highpine too - the Cable Car and the Mountain Road grid', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
     source: 'lib/adventure/city/cityUi.ts CITY_EDGES_HIGHPINE',
     hint: 'With the edges on, Highpine gets its two as well: the Cable Car door (Gate Crasher and Stomp, a cabin room with the rooms switch) and the Mountain Road start grid. Venice is still drawn from Highpine, so that frame is over the city phone row with the edges off; turn this on once it is inside. 0 = the Cable Car stays a dark arch and Highpine has no grid.',
+  },
   // ── lane/city-c7 (phase 7 of docs/WORLD-LOCATIONS-SPEC.md: drained → restored, and Stormside). Two switches in their own group
   // "City · restore"; 0 = the city before. city.restore draws nothing by itself: it needs world.lifeOn (shipped 0), or `?city.life=`
   // for one load; it ships 1 (measured inside the city row drained and restored; with world.lifeOn 0 the city is today's).
