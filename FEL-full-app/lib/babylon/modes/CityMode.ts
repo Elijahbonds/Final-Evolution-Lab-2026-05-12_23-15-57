@@ -45,6 +45,10 @@ import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
 import { citySportsDoors, sportsDoorById, sportsRoomDoors, type SportsDoor } from '@/lib/adventure/city/citySports';
 import { mountSportsView } from '@/lib/adventure/city/citySportsView';
 import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
+// lane/city-c6 (phase 6, wheels and edges): their doors and start grids (city.edges), their near-only mesh and rings, their rooms
+import { cityEdgesDoors, edgesDoorById, edgesRoomDoors, type EdgesDoor } from '@/lib/adventure/city/cityEdges';
+import { mountEdgesView } from '@/lib/adventure/city/cityEdgesView';
+import { cityEdgesRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c7 (phase 7, city.restore / city.stormside): Stormside's six (near only), the light fountain, the grey grade per place
 import { cityStormDoors, stormDoorById, stormRoomDoors, type StormDoor } from '@/lib/adventure/city/cityStormside';
 import { mountRestoreView, type RestoreView } from '@/lib/adventure/city/cityRestoreView';
@@ -91,12 +95,16 @@ export function artsSpot(d: ArtsDoor): Spot {
 export function sportsSpot(d: SportsDoor): Spot {
   return { id: d.id, label: d.name, district: d.district, at: d.ring, radius: CITY_RING_R, modes: [], route: d.opens[0]?.href ?? '', kind: 'plaza' };
 }
+/** lane/city-c6: an edges door or start grid as a hub spot (the page's card reads it by its id). */
+export function edgesSpot(d: EdgesDoor): Spot {
+  return { id: d.id, label: d.name, district: d.district, at: d.ring, radius: CITY_RING_R, modes: [], route: d.opens[0]?.href ?? '', kind: 'plaza' };
+}
 /** lane/city-c7: a Stormside place as a hub spot (the page's card reads it by its id). */
 export const stormSpot = (d: StormDoor): Spot => ({ ...artsSpot(d), kind: d.kind === 'firstcourt' || d.kind === 'schoolyard' || d.kind === 'blockcourt' ? 'court' : 'plaza' });
 /** Every city walk-up with C2's switches: C1's (the Stonerise gate, the Map Stone), the open doors, the dark arches; lane/city-c3:
  *  the real services' doors; lane/city-c4a: the arts'; lane/city-c7: Stormside's six (city.stormside). */
 export function citySpots(o: DoorsOn): Spot[] {
-  return [...CITY_WALKUPS.map(walkupSpot), ...doorsOnList(o).map(doorSpot), ...cityDarkArches(o).map(archSpot), ...cityServiceDoors(o).map(serviceSpot), ...cityArtsDoors(o).map(artsSpot), ...citySportsDoors(o).map(sportsSpot), ...cityStormDoors(o).map(stormSpot)];   // lane/city-c5: sports (their rings: citySportsView); lane/city-c7: Stormside
+  return [...CITY_WALKUPS.map(walkupSpot), ...doorsOnList(o).map(doorSpot), ...cityDarkArches(o).map(archSpot), ...cityServiceDoors(o).map(serviceSpot), ...cityArtsDoors(o).map(artsSpot), ...citySportsDoors(o).map(sportsSpot), ...cityEdgesDoors(o).map(edgesSpot), ...cityStormDoors(o).map(stormSpot)];   // lane/city-c5: sports (their rings: citySportsView); lane/city-c6: edges (cityEdgesView)   // lane/city-c7: Stormside
 }
 /** The gold rings the view draws: C1's two, the open doors' and (lane/city-c3) the services'. */
 export function cityRings(o: DoorsOn): Array<{ id: string; x: number; z: number }> {
@@ -148,6 +156,9 @@ export function cityArrival(world: CityWorld, q: string = search()): { pos: { x:
       // lane/city-c5: back beside a sports door, facing it (whatever the switch: a way back is never refused)
       const sp = sportsDoorById(a.spot, { ...cityDoorsOn(), sports: true });
       if (sp) return { pos: { x: sp.back[0], y: 0, z: sp.back[1] }, yaw: faceYaw(sp.back, sp.face), look: sp.face };
+      // lane/city-c6: back beside an edges door or start grid, facing it (whatever the switch: a way back is never refused)
+      const edge = edgesDoorById(a.spot, { ...cityDoorsOn(), edges: true, edgesHighpine: true });
+      if (edge) return { pos: { x: edge.back[0], y: 0, z: edge.back[1] }, yaw: faceYaw(edge.back, edge.face), look: edge.face };
       // lane/city-c7: back beside a Stormside place, facing it (whatever the switch: a way back is never refused)
       const st = stormDoorById(a.spot, { ...cityDoorsOn(), stormside: true });
       if (st) return { pos: { x: st.back[0], y: 0, z: st.back[1] }, yaw: faceYaw(st.back, st.face), look: st.face };
@@ -202,10 +213,14 @@ export const CITY_EXTENSION: HubExtension = {
     const sportsDoors = citySportsDoors(doors);
     const sports = sportsDoors.length ? mountSportsView(ctx.scene, view.root, { tier, streamOn, doors: sportsDoors }) : null;
     if (quiet) sports?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
+    // lane/city-c6: the edges' near-only mesh and one-at-a-time rings (none unless city.edges; the far mesh is at its cap)
+    const edgesDoors = cityEdgesDoors(doors);
+    const edges = edgesDoors.length ? mountEdgesView(ctx.scene, view.root, { tier, streamOn, doors: edgesDoors }) : null;
+    if (quiet) edges?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
     const M: CityMount = { view, walkups: new CityWalkups(citySpots(doors)), saveSec: 0, lastSaved: null, districtSec: 1 };
     // lane/city-c4a (city.artsRooms): the rooms behind the arts doors, built at the bay when you go in (the city and Venice not drawn)
     const roomHook = (hub.world as HubWorld & { rooms?: RoomWorldHook }).rooms;
-    const roomDoors = [...(cityArtsRoomsOn() ? artsRoomDoors(doors) : []), ...(citySportsRoomsOn() ? sportsRoomDoors(doors) : []), ...stormRoomDoors(doors)];   // lane/city-c5: and the sports rooms; lane/city-c7: the Corner Store's
+    const roomDoors = [...(cityArtsRoomsOn() ? artsRoomDoors(doors) : []), ...(citySportsRoomsOn() ? sportsRoomDoors(doors) : []), ...(cityEdgesRoomsOn() ? edgesRoomDoors(doors) : []), ...stormRoomDoors(doors)];   // lane/city-c5: and the sports rooms (lane/city-c6: and the edges')   // lane/city-c7: the Corner Store's
     const rooms: RoomsMount | null = roomHook && roomDoors.length ? mountRooms({
       scene: ctx.scene, doors: roomDoors, hook: roomHook, player: host.player, roots: [view.root, hub.root],
       snap: (at, look) => ctx.camDirector.snapTo(new Vector3(at[0], 0, at[1]), new Vector3(look[0], 0, look[1])),
@@ -222,6 +237,7 @@ export const CITY_EXTENSION: HubExtension = {
     cityUi.reset();
     view.stream(host.player.pos.x, host.player.pos.z);
     sports?.stream(host.player.pos.x, host.player.pos.z);   // lane/city-c5
+    edges?.stream(host.player.pos.x, host.player.pos.z);   // lane/city-c6
     rv?.stream(host.player.pos.x, host.player.pos.z);
     const save = (): void => {
       const r = rooms?.savePos() ?? null;   // lane/city-c4a: inside a room, the door's way back (never the bay)
@@ -241,6 +257,7 @@ export const CITY_EXTENSION: HubExtension = {
       ctx.camDirector.snapTo(new Vector3(s.at[0], 0, s.at[1]), new Vector3(s.look[0], 0, s.look[1]));
       view.stream(s.at[0], s.at[1]);
       sports?.stream(s.at[0], s.at[1]);   // lane/city-c5
+      edges?.stream(s.at[0], s.at[1]);   // lane/city-c6
       rv?.stream(s.at[0], s.at[1]);   // lane/city-c7
       return true;
     };
@@ -251,7 +268,7 @@ export const CITY_EXTENSION: HubExtension = {
       spots: () => [...citySpots(doors), ...(rooms?.spots() ?? [])].map((q) => ({ id: q.id, x: q.at[0], z: q.at[1] })),   // lane/city-c4a: and the open room's two
       travel,
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
-      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), sports: sports?.stats() ?? null, venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, restore: rv?.stats() ?? null }),   // lane/city-c7: restore
+      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), sports: sports?.stats() ?? null, edges: edges?.stats() ?? null, venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, restore: rv?.stats() ?? null }),   // lane/city-c7: restore
       ground: (x: number, z: number) => hub.world.source.groundY(x, z),
     } : null;
     if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
@@ -263,6 +280,7 @@ export const CITY_EXTENSION: HubExtension = {
         view.stream(p.x, p.z);
         if (quiet) view.setFar(!inPark(p.x, p.z));
         if (sports) { if (quiet) sports.setOn(!inPark(p.x, p.z)); sports.stream(p.x, p.z); }   // lane/city-c5
+        if (edges) { if (quiet) edges.setOn(!inPark(p.x, p.z)); edges.stream(p.x, p.z); }   // lane/city-c6
         if (rv) { if (quiet) rv.setOn(!inPark(p.x, p.z)); rv.stream(p.x, p.z); }   // lane/city-c7
         ownLife?.update(dt);   // lane/city-c7: the ?city.life= preview's own mount
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
@@ -288,6 +306,7 @@ export const CITY_EXTENSION: HubExtension = {
         if (seam && (window as unknown as { __CITY__?: unknown }).__CITY__ === seam) delete (window as unknown as { __CITY__?: unknown }).__CITY__;
         cityUi.reset();
         sports?.dispose();   // lane/city-c5
+        edges?.dispose();   // lane/city-c6
         view.dispose();
       },
     };

@@ -11,6 +11,8 @@ import { cityPieces } from './cityBlocks';
 import { cityDarkArches, unbuiltPlaces } from './cityArches';
 import { cityServiceDoors } from './cityServices';
 import { cityArtsDoors } from './cityArts';
+import { citySportsDoors } from './citySports';
+import { cityEdgesDoors } from './cityEdges';
 import { SERVICE_FLAGS_OFF, serviceOpens } from './cityServiceLinks';
 import { arrivalFrom, cityDoorHref, isCitySpot } from './cityReturn';
 import { CITY_RING_R, CITY_WALKUPS, cityDistrictAt } from './cityLayout';
@@ -29,8 +31,8 @@ import { hubHome } from '@/lib/adventure/venice/layout';
 import { MODE_INFO } from '@/lib/game-data';
 
 const JSON_PLACES = JSON.parse(readFileSync('docs/world-locations.json', 'utf8')) as Array<{ id: string; name: string; district: string; phase: number; opens: string[]; unlock: string; interior: boolean }>;
-/** The city with every phase before this one on (C2's doors, C3's services, C4a's arts, C4b's house). */
-const BEFORE: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true };
+/** The city with every phase before this one on (C2's doors, C3's services, C4a's arts, C4b's house, C5's sports, C6's edges). */
+const BEFORE: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true };
 const ON: DoorsOn = { ...BEFORE, stormside: true };
 const worldWith = (o: DoorsOn): CityWorld => { const v = buildHubWorld(); v.pieces.push(...hubSolids(v1Spots(), true)); return wrapCityWorld(v, o); };
 /** Routes the spec lists that the cards leave out, and why (asserted below, so a change is seen). */
@@ -119,6 +121,8 @@ describe('the switch', () => {
     expect(unbuiltPlaces(ON).length).toBe(unbuiltPlaces(BEFORE).length - 6);
     expect(cityServiceDoors(ON)).toEqual(cityServiceDoors(BEFORE));
     expect(cityArtsDoors(ON)).toEqual(cityArtsDoors(BEFORE));
+    expect(citySportsDoors(ON)).toEqual(citySportsDoors(BEFORE));
+    expect(cityEdgesDoors(ON)).toEqual(cityEdgesDoors(BEFORE));
   });
 
   it('on: only the four cleared blocks go; every other block of the city is exactly as before', () => {
@@ -174,6 +178,8 @@ describe('standing, walking and coming back', () => {
       ...cityDarkArches(ON).map((a) => [a.id, a.ring[0], a.ring[1]] as [string, number, number]),
       ...cityServiceDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
       ...cityArtsDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
+      ...citySportsDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
+      ...cityEdgesDoors(ON).map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
       ...doors.map((d) => [d.id, d.ring[0], d.ring[1]] as [string, number, number]),
       ...v1Spots().map((s) => [s.id, s.at[0], s.at[1]] as [string, number, number]),
     ];

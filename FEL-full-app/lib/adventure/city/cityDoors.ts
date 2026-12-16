@@ -43,6 +43,12 @@ export interface DoorsOn {
    *  seam street; and the sports places drawn drained (cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
   sports?: boolean;
   sportsDrained?: readonly string[];
+  /** lane/city-c6 (`city.edges`): the edges' places (cityEdges.ts) on their dark arches' slots, and the start grids; and those drawn
+   *  drained (world.lifeOn, their story flag unset: cityLife.cityDoorsLive). Absent = off. Not in `doorsKey` (no piece changes). */
+  edges?: boolean;
+  edgesDrained?: readonly string[];
+  /** lane/city-c6 (`city.edgesHighpine`): Highpine's two too (the Cable Car and its grid). Absent = off. */
+  edgesHighpine?: boolean;
   /** lane/city-c7 (`city.stormside`): Stormside's six story places (cityStormside.ts); their open-air places' blocks are cleared, so
    *  it changes pieces and is in `doorsKey` (as a suffix: every key without it is as before). `stormDrained`: the six drawn drained.
    *  `fountain` (`city.restore`): the square's fountain dry or running as light ('today' or absent: as C1 drew it). */

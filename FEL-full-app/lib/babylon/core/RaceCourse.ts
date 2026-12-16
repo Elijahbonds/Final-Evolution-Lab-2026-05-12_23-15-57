@@ -198,7 +198,9 @@ export function readCourse(kind: 'aero' | 'kart'): Course {
       // `?course=` is the name both modes already accepted; `?map=` is what the picker writes. Honour both,
       // because a link someone saved before the picker existed should still open the course it names.
       const params = new URLSearchParams(window.location.search);
-      const q = params.get('map') ?? params.get('course');
+      // lane/city-c6: `?circuit=` is what a city start grid links with (cityEdgesLinks), so the grid opens its circuit even over
+      // the remembered pick. Additive: read only when `?map=` and `?course=` are absent; with none of the three, nothing changes.
+      const q = params.get('map') ?? params.get('course') ?? params.get('circuit');
       const byQuery = list.find((c) => c.id === q);
       if (byQuery) return byQuery;
       const s = window.localStorage.getItem(COURSE_KEY_PREFIX + kind);

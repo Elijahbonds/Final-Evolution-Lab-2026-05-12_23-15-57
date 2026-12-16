@@ -30,6 +30,7 @@ import { CH01_DONE, STORY_PLACES, cityRestoreOn, isStoryPlace, readRelit } from 
 import { CITY_DOORS, doorDrained, type DoorsOn } from './cityDoors';
 import { cityArtsDoors } from './cityArts';
 import { citySportsDoors } from './citySports';   // lane/city-c5's places, drained by the same rule
+import { cityEdgesDoors } from './cityEdges';   // lane/city-c6's places and start grids, the same
 import { BLOCK_COURT, FIRST_COURT, SCHOOL_YARD, cityStormDoors, type StormKind } from './cityStormside';
 
 /** A drained place greys the frame fully within its own reach, fading to nothing this far past it (m). [TUNE] first cut */
@@ -122,13 +123,14 @@ const STORM_COURTS: Partial<Record<StormKind, { x: number; z: number; r: number 
 };
 
 /** Pure: the drained places under these switches (cityLife.cityDoorsLive's verdict): the Lantern Gym's door (C2), the arts doors
- *  drawn drained (C4a), the sports places drawn drained (C5), Stormside's six drawn drained — a court by its own ground, a door by its ring. `life`: theirs (0, or the
+ *  drawn drained (C4a), the sports places drawn drained (C5), the edges' (C6), Stormside's six drawn drained — a court by its own ground, a door by its ring. `life`: theirs (0, or the
  *  `?city.life=` preview's level). */
 export function cityDrainSources(o: DoorsOn, life = 0): DrainSource[] {
   const out: DrainSource[] = [];
   for (const d of CITY_DOORS) if (doorDrained(d, o)) out.push({ id: d.id, x: d.ring[0], z: d.ring[1], r: DOOR_REACH_M, life });
   for (const d of cityArtsDoors(o)) if (d.isDrained) out.push({ id: d.id, x: d.ring[0], z: d.ring[1], r: DOOR_REACH_M, life });
   for (const d of citySportsDoors(o)) if (d.isDrained) out.push({ id: d.id, x: d.ring[0], z: d.ring[1], r: DOOR_REACH_M, life });
+  for (const d of cityEdgesDoors(o)) if (d.isDrained) out.push({ id: d.id, x: d.ring[0], z: d.ring[1], r: DOOR_REACH_M, life });
   for (const d of cityStormDoors(o)) if (d.isDrained) {
     const c = STORM_COURTS[d.kind];
     out.push(c ? { id: d.id, ...c, life } : { id: d.id, x: d.ring[0], z: d.ring[1], r: DOOR_REACH_M, life });
