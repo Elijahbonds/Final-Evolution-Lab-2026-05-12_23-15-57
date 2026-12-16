@@ -46,9 +46,10 @@ await ctx.addInitScript({ content: INIT });
 const page = await ctx.newPage();
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
-// a place with no stop or door of its own (wx=<x>&wz=<z>: the seam street's east end, city-c5's finding): arrive at Venice's stop and walk
+// a place with no stop or door on this branch (wx=<x>&wz=<z>; city-c6's Highpine spots: at=highpine&wx=..): arrive (at Venice's stop
+// when the query names no stop) and walk there
 const qp = new URLSearchParams(query), WX = qp.get('wx'), WZ = qp.get('wz');
-await page.goto(`http://127.0.0.1:${PORT}/${tag}.html?mode=city&perf=off&${WX !== null ? 'at=venice&' : ''}${query}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+await page.goto(`http://127.0.0.1:${PORT}/${tag}.html?mode=city&perf=off&${WX !== null && !qp.has('at') && !qp.has('spot') ? 'at=venice&' : ''}${query}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
 for (let i = 0; i < 300; i++) {
   const ph = await page.evaluate(() => window.__phase ?? '');
   if (ph === 'playing' || ph === 'error') break;

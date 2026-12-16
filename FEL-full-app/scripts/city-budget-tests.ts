@@ -86,10 +86,18 @@ export function nearPiecesAt(x: number, z: number, tier: string): number {
 //     reads over it, so the rig sees what it guards. A new place nearer Venice changes the model's pick, and the record must be re-run.
 /** How far from the player the camera can stand (m): the runner rig's follow distance and the shoulder, rounded up. */
 export const CAM_REACH_M = 12;
+/** city-c6's Highpine spots (lane/city-c6, PR #826, not on this branch yet): the Cable Car (`hp.lift`, 72 / 62 sideways) and the
+ *  Mountain Road grid (`grid.highpine`, 71 / 59), with its switches off — where their doors' ways back stand (cityEdges, measured from
+ *  lane/city-c6 at 3207e02b). look.mjs arrives at Highpine's stop and walks there. Once c6 lands they are `spot=hp.lift` and
+ *  `spot=grid.highpine`. */
+export const HIGHPINE_EDGE_PLACES = [
+  { id: 'hp.lift', place: 'at=highpine&wx=48&wz=-385.5', x: 48, z: -385.5 },
+  { id: 'grid.highpine', place: 'at=highpine&wx=112&wz=-343', x: 112, z: -343 },
+] as const;
 /** The places of the finding (city-c4a, city-c4b; city-c5: the seam street's east end, its ven.bikepath door's way back, 147, -21 —
  *  77 / 56 sideways with its sports off; a `spot=` arrival stands there whatever the sports switch): the record must hold them
  *  whatever the model picks. */
-export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus', 'spot=ven.bikepath'] as const;
+export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus', 'spot=ven.bikepath', ...HIGHPINE_EDGE_PLACES.map((p) => p.place)] as const;
 /** Every switch on (the record's rows): the house, the Nexus and the arts as well as what ships. */
 export const ALL_SWITCHES: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
 const distToRect = (x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }): number =>
@@ -255,6 +263,7 @@ if (isMain) {
   ok(scOn <= 1, `with the cull at most one (got ${scOn}; the model's camera stands anywhere within ${CAM_REACH_M} m of you)`);
   // the seam street's east end (city-c5): ~100 m from the park, every court is inside the hide distance, cull or not — the one-mesh
   // sets and the record hold it, not the cull (the model says so: that is why the place is in the record)
+  for (const h of HIGHPINE_EDGE_PLACES) ok(veniceCourtsDrawn(h.x, h.z, false, hideM, showM) === 4, `city-c6's ${h.id} (${h.x}, ${h.z}) is inside Venice's show distance and draws all four courts without the cull: the record holds it`);
   ok(veniceCourtsDrawn(147, -21, true, hideM, showM) === 4, 'the seam street\'s east end draws all four courts with the cull too: the record holds it');
   for (const id of ['spot=sr.studio', 'spot=nx.campus']) {
     const d = [...cityServiceDoors(ALL_SWITCHES), ...cityArtsDoors(ALL_SWITCHES)].find((q) => `spot=${q.id}` === id)!;

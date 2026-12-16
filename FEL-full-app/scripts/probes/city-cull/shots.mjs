@@ -93,30 +93,19 @@ await page.evaluate(() => { window.__FEL_DEV__.scene.getEngine().setHardwareScal
 const rows = [];
 for (const want of yaws.split(',').map(Number)) {
   await page.evaluate(() => { window.__frozen = false; const e = window.__FEL_DEV__.scene.getEngine(); window.__HW = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__HW * 4); });   // turn at a cut backing
-  // which way the stick turns the camera (measured, not assumed: a push of +0.3 for 12 frames)
+  // turn at a steady push (look.mjs's way: the camera eases, so a let-go overshoots) and FREEZE the clock the frame the heading is
+  // within 4 degrees: the stick is still held, but no game time passes, so nothing moves. A full turn at most.
   const yawNow = () => page.evaluate(() => window.__SH.last?.yaw ?? 0);
-  const y0 = await yawNow();
-  await page.evaluate(() => { window.__SH.stick = 0.3; }); await frames(12); await page.evaluate(() => { window.__SH.stick = 0; }); await frames(6);
-  const turned = ((await yawNow()) - y0 + 540) % 360 - 180;
-  const dir = turned >= 0 ? 1 : -1;
-  // turn toward the heading and let go within 3 degrees; the camera eases on past, so settle and correct (up to six rounds, slower each)
-  let k = 0, round = 0;
-  for (; round < 6; round++) {
-    const mag = [0.35, 0.15, 0.08, 0.05, 0.04, 0.03][round];
-    for (; k < 900; k++) {
-      const dy = ((want - (await yawNow()) + 540) % 360) - 180;
-      if (Math.abs(dy) <= 3) break;
-      await page.evaluate((v) => { window.__SH.stick = v; }, dir * Math.sign(dy) * (Math.abs(dy) > 25 ? mag : Math.min(mag, 0.1)));
-      await frames(1);
-    }
-    await page.evaluate(() => { window.__SH.stick = 0; }); await frames(30);
-    if (Math.abs(((want - (await yawNow()) + 540) % 360) - 180) <= 6) break;
+  await page.evaluate(() => { window.__SH.stick = 0.4; });
+  let k = 0, dy = 999;
+  for (; k < 1500; k++) {
+    dy = ((want - (await yawNow()) + 540) % 360) - 180;
+    if (Math.abs(dy) <= 4) break;
+    await frames(1);
   }
-  console.log(`turn: +0.3 turned ${turned.toFixed(1)} deg, ${k} steps, ${round + 1} rounds to ${want}`);
-  await page.evaluate(() => { window.__SH.stick = 0; window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(window.__HW); });   // the phone's own backing
-  await frames(20);   // the camera settles, the cull has looked (every 10 frames)
-  await page.evaluate(() => { window.__frozen = true; });
-  await frames(3);
+  await page.evaluate(() => { window.__frozen = true; window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(window.__HW); });   // the phone's own backing
+  console.log(`turn: ${k} frames to ${want} (off by ${dy.toFixed(1)})`);
+  await frames(12);   // the cull has looked (every 10 frames; no game time passes)
   const on = await page.evaluate(() => ({ ...window.__SH.last, cull: window.__CITY__?.state?.().cull ?? null }));
   const base = path.join(outDir, `${name}-${profile}-y${want}`);
   await page.screenshot({ path: `${base}-on.png` });
@@ -135,7 +124,7 @@ for (const want of yaws.split(',').map(Number)) {
   rows.push({ want, on, off, back, noVenicePieces: all });
   console.log(JSON.stringify({ name, profile, want, on, off, uncull: back, noVenicePieces: all }));
   // the pieces back on the hidden layer (the cull still counts them as hidden), and the clock running again
-  await page.evaluate(() => { window.__RECULL(); window.__frozen = false; });
+  await page.evaluate(() => { window.__RECULL(); window.__SH.stick = 0; window.__frozen = false; });
   await frames(4);
 }
 fs.writeFileSync(path.join(outDir, `${name}-${profile}.json`), JSON.stringify({ query, rows, errs }, null, 1));
