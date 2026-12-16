@@ -35,6 +35,8 @@ import { cityDoorsLive } from '@/lib/adventure/city/cityLife';   // lane/city-c2
 import { cityDoorById, doorsOnList, type CityDoor, type DoorsOn } from '@/lib/adventure/city/cityDoors';
 import { cityDarkArches, type DarkArch } from '@/lib/adventure/city/cityArches';
 import { v1Area } from '@/lib/adventure/venice/hubWorld';
+// lane/city-c3 (phase C3, the real services): their doors on the dark arches' slots, walk-ups, rings and ways back
+import { cityServiceDoors, serviceDoorById, type ServiceDoor } from '@/lib/adventure/city/cityServices';
 
 export const CITY_MODE_ID = 'city';
 
@@ -62,9 +64,18 @@ export function doorSpot(d: CityDoor): Spot {
 export function archSpot(a: DarkArch): Spot {
   return { id: a.id, label: a.name, district: a.district, at: a.ring, radius: CITY_RING_R, modes: [], route: '', kind: a.kind === 'gate' ? 'wilds' : 'plaza' };
 }
-/** Every city walk-up with C2's switches: C1's (the Stonerise gate, the Map Stone), the open doors, the dark arches. */
+/** lane/city-c3: a service door as a hub spot (the page's card reads it by its id). */
+export function serviceSpot(d: ServiceDoor): Spot {
+  return { id: d.id, label: d.name, district: d.district, at: d.ring, radius: CITY_RING_R, modes: [], route: d.opens[0]?.href ?? '', kind: 'plaza' };
+}
+/** Every city walk-up with C2's switches: C1's (the Stonerise gate, the Map Stone), the open doors, the dark arches; lane/city-c3:
+ *  the real services' doors. */
 export function citySpots(o: DoorsOn): Spot[] {
-  return [...CITY_WALKUPS.map(walkupSpot), ...doorsOnList(o).map(doorSpot), ...cityDarkArches(o).map(archSpot)];
+  return [...CITY_WALKUPS.map(walkupSpot), ...doorsOnList(o).map(doorSpot), ...cityDarkArches(o).map(archSpot), ...cityServiceDoors(o).map(serviceSpot)];
+}
+/** The gold rings the view draws: C1's two, the open doors' and (lane/city-c3) the services'. */
+export function cityRings(o: DoorsOn): Array<{ id: string; x: number; z: number }> {
+  return [...CITY_WALKUPS, ...doorsOnList(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] })), ...cityServiceDoors(o).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))];
 }
 
 /** Venice's walk-up rule (hubSolids Walkup, storyDoor StoryWalkup) for the city's rings: dwell to show, hold a metre past to keep. */
@@ -100,7 +111,11 @@ export function cityArrival(world: CityWorld, q: string = search()): { pos: { x:
       if (isVeniceSpot(a.spot)) return null;   // a Venice court, the boat or the Lamplit Gate: Venice's code places you
       const door = cityDoorById(a.spot);   // lane/city-c2: back beside the door, facing it
       if (door) return { pos: { x: door.back[0], y: 0, z: door.back[1] }, yaw: faceYaw(door.back, door.face), look: door.face };
-      const w = CITY_WALKUPS.find((q) => q.id === a.spot)!;
+      // lane/city-c3: back beside a service door, facing it (its slot whatever the switch: a way back is never refused)
+      const svc = serviceDoorById(a.spot, { ...cityDoorsOn(), services: true });
+      if (svc) return { pos: { x: svc.back[0], y: 0, z: svc.back[1] }, yaw: faceYaw(svc.back, svc.face), look: svc.face };
+      const w = CITY_WALKUPS.find((q) => q.id === a.spot);
+      if (!w) return atStop(FIRST_STOP);   // lane/city-c3: a spot with no place under these switches: the square
       // beside the ring on the fountain's side, facing the gate (or the stone)
       const at: [number, number] = [w.x, w.z + CITY_RING_R + 3];
       return { pos: { x: at[0], y: 0, z: at[1] }, yaw: faceYaw(at, [w.x, w.z]), look: [w.x, w.z - 4] };
@@ -135,7 +150,8 @@ export const CITY_EXTENSION: HubExtension = {
     const streamOn = cityStreamOn();
     // lane/city-c2: the doors' lots and the dark arches join the far mesh; the open doors get gold rings beside C1's two
     const doors = cityDoorsLive(cityDoorsOn());   // lane/city-c2: the switches, and the life level (world.lifeOn) read once
-    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: [...CITY_WALKUPS, ...doorsOnList(doors).map((d) => ({ id: d.id, x: d.ring[0], z: d.ring[1] }))] });
+    // lane/city-c3: cityRings; the services' rings drawn only on the near pieces (cityView nearRings)
+    const view = mountCityView(ctx.scene, null, { tier, streamOn, doors, rings: cityRings(doors), nearRings: new Set(cityServiceDoors(doors).map((d) => d.id)) });
     // a phone inside Venice's park draws Venice's frame exactly (city.phoneParkQuiet): the far city waits for the seam street
     const quiet = tier === 'mobile' && cityPhoneParkQuiet(), park = v1Area();
     const inPark = (x: number, z: number): boolean => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;

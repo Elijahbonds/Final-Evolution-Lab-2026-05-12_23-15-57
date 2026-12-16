@@ -2080,3 +2080,26 @@ Waiting on the owner:
   4× CPU) is slower than the Mac FDB-4 was measured on, so this needs a run on the owner's rig before anyone acts on it
   (`docs/FEEL-PANEL.md` "phone-skin2048" 4.).
 - A look on a real phone: the rig is SwiftShader (it takes ASTC); a real phone's GPU picks its own format by the same rules.
+## owner 2026-12-07 pick 4 "Real services" and card 2026-12-08 pick 6: the city — phase C3, the real services (carried out on `lane/city-c3`, 2026-12-15)
+
+Applied behind one new knob, `city.services` (group "City · services"; docs/FEEL-PANEL.md, "city-c3"):
+
+- **Façades and door cards first** (spec §6 phase 3, §5.3): nineteen places become lit doors or open-air stands on the exact
+  slots their dark arches had — Hearth Market's Fuel Counter, Market Hall, Late Bowl, Bazaar, Shard & Coin, Ledger House, Boost
+  Counter and Pressroom; Dawnline Campus's gym, Measuring Field, Recovery Room, Playbook Library, Coach House, Coach Office, Camp
+  Grounds and Drill Court; the Commons' Fitness Trail; Crossroads Court's Callboard and Inkstand. Each card opens its real pages
+  directly, one tap each.
+- **Payments, prices and legal text stay on the real pages** (pick 4): no page was changed; the city never shows a price. Each page
+  keeps its own sign-in, age and coaches-only gate, so a door to an adult-only page shows its card and the page decides.
+- **"Back to the city"**: a small chip on a page a service door opened (nothing on a page opened any other way). The city is never a
+  step in front of a page: every menu still opens every page directly.
+- No new database table, no food buff (the diner's card says food is flavour), no ad or promo. `/play/venice` unchanged.
+
+Defaults taken by lane/city-c3 (reversible, flagged):
+- `assumption:` the spec's fourth restaurant, the Juice Shack, stands in Venice, whose places are Venice's own code: left for a
+  Venice lane rather than drawn by the city over Venice.
+- `assumption:` the Coach Office's STAFF door shows to everyone and says "For coaches"; each coach page checks who is a coach.
+- `assumption:` a page that 404s while its server switch is off (`/live/schedule`, `/coach/dashboard`) is not offered on the card
+  until the switch is on; `/coaches` (404 while the marketplace is off) and `/press/receipt` (a checkout's return page) are reached
+  from their own pages, not from a door.
+- Rooms (interiors) are not built: the spec puts the shared interior kit in phase 4; the doors work without them (§5.3).

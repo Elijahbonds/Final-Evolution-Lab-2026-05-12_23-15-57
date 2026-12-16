@@ -734,6 +734,15 @@ describe('the feel knob catalogue', () => {
       expect(ui, id).toMatch(new RegExp(`export const ${name} = ${FEEL_KNOB_BY_ID.get(id)!.def};`));
     }
   });
+  it('lane/city-c3: the real services are one switch in its own group, its constant in cityUi; 0 = C2\'s city', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.services')!;
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'City · services']);
+    expect(k.label).not.toMatch(/'/);
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    expect(ui).toMatch(new RegExp(`export const CITY_SERVICES = ${k.def};`));
+    // the chip repeats the default so it stays out of every page's bundle; the two never drift
+    expect(readFileSync('components/shell/city-back-chip.tsx', 'utf8')).toMatch(new RegExp(`const CITY_SERVICES_DEF = ${k.def};`));
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);
