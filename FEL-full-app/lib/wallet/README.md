@@ -22,8 +22,9 @@ separate from the legacy LC economy (`lib/economy.ts`, `lib/ledger.ts`,
    A DB CHECK constraint (`prisma/wallet-constraints.sql`) is the backstop.
 5. **Reward rules live server-side** in the editable `RewardRule` table (seed +
    fallback in `lib/wallet/reward-rules.ts`). Editing pay needs no client release.
-6. **Stripe purchases mint COINS ONLY. Shards are never purchasable** — there is
-   no shard SKU and no code path from a purchase to a shard grant.
+6. **Shards can be bought** (Elijah, Dec 16 2026, 10:27 AM PT), but only as shard packs through
+   `/api/v1/wallet/shard-checkout`, and every purchase stays behind VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST
+   (product id `shards`). The coin checkout still mints COINS ONLY.
 
 ## Files
 

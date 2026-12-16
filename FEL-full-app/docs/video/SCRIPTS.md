@@ -141,7 +141,7 @@ mission section; let it be quiet.
 
 **The card, and the economy** — *card + QR*
 > "Everything you do becomes a card. Somebody scans yours, makes an account, and you both earn. Shards are earned
-> — never sold — and they buy creator cards, kits and sessions."
+> or bought — and they buy creator cards, kits and sessions."
 
 **Pathways** — *the counsellor*
 > "And it watches what you keep coming back to, across nineteen roads in nine disciplines, and names one next
@@ -182,7 +182,7 @@ mission section; let it be quiet.
 - "estimated", never "measured muscle activation" — the Mirror's copy rule (`brief §2.4`), enforced in
   `mirror-v2-tests.ts`
 - "never uploaded" — true, the pose pipeline is entirely client-side
-- "shards are earned, never sold" — `prisma/schema.prisma` says so and `lib/wallet` enforces it
+- "shards are earned or bought" — shard packs sell only behind VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST (Elijah, Dec 16 2026, 10:27 AM PT)
 - "a bought number cannot change your meal prescription" — enforced by test in `lib/cards/boosts.test.ts`
 - "it never closes a door" — the pathways module's own stated rule, tested
 - do **not** say "diagnose", "assessment" in a clinical sense, or imply injury prediction
