@@ -5109,6 +5109,82 @@ mk.bazaar`, mark left); `city.services` 0 (the Bazaar's dark arch); the map's se
 them); the Juice Shack; name signs on the façades (the city's sign atlas is full and its texture sits at the row's 88 MB); the
 owner's walk on a real phone.
 
+## trydunk-bytes, 2026-12-16 (FDB-4: /try's first dunk under 8,000,000 B; phone-skin2048's finding 4; no knob)
+
+**What changed.** On `/try` only, the contest's preload (knob `dunk.preloadSet`, on since 2026-12-02) now waits for the first dunk.
+Since that flip it loaded behind the intro and held the guest's first runways ("Getting the contest ready") until it was in: his
+body, the venue's dressing (the parked bus and sedan, the racing props, the pier and the sail boards), the onlookers and the
+finalists, seven rival bodies in all. That is what put /try at twice the bar on the cloud rig. On /try it now starts at the contest
+set's `fel:dunk1-in` mark, released by the same hold the soundtrack (FDB-2) and the 2048 skin (phone-skin2048) wait on:
+`lib/babylon/core/firstDunkHold.ts`, phone-skin2048's hold moved to a shared home unchanged. `/play/dunk` and every other page
+preload at once, as before. The preload itself is unchanged: once released it holds the guest's next run until it is in, as it
+holds the first run elsewhere.
+
+**How it was measured.** `scripts/probes/_dunk1-requests.mts DIRECT=1`, the FDB-4 method and accounting, now runnable here (below),
+against a production build of this branch (`next build`, `next start -p 3933`), cloud rig: SwiftShader, 393×852 DPR 3, 9/1.5 Mbps at
+150 ms, 4× CPU. Two runs each.
+
+| Build | Cold direct /try → `fel:dunk1-in` | Run 1 / run 2 |
+|---|---|---|
+| Before (`2a07167e`, the preload behind the intro) | **16,001,650 B** | the same both runs |
+| After (the preload waits for the mark on /try) | **8,913,681 B** (−7,087,969 B) | the same both runs |
+| Experiment, not shipped: the face rig waits too | 7,423,245 B (−1,490,436 B more; 576,755 B under the bar) | the same both runs |
+
+Before, the biggest files ahead of the mark: `sedan.glb` 2,457,810 B, `face-rig.bin` 1,482,555 B, the Babylon chunk 1,100,595 B, the
+player's body 1,066,220 B, `hoop.glb` 885,671 B, `hoopbus.glb` 844,466 B, then seven rival bodies (mako, umber, jinx, ace, bolt,
+volt, grit: 3,756,073 B). After: the face rig, the Babylon chunk, the body, the hoop, the palms (507 KB), the ball (280 KB), the
+crest on the age step (245 KB); the JavaScript is 3.32 MB of the 8.91 MB. No rival, bus or sedan is requested before the mark; jinx
+(his body) is the first GLB after it (+24 ms, +18 ms). No song preview before the mark, no babylonjs.com request, in all four runs.
+
+**What the guest sees before the mark.** The same scene: the court, the hoop, the stalls, the palms, the boardwalk crowd and you
+(`evidence-pre-mark-base-vs-try.jpg`: the frame after the start card, before | after | the pixels that differ). None of the deferred
+dressing was in frame before the mark in either build. Two things differ, both the preload's own:
+- the "Getting the contest ready" card is not on screen before the mark (before, it sat over the scoreboard from the first runway);
+- the first runways are not held for it, so dunk 1 comes sooner (READY 32.7 / 31.3 s before, 26.4 / 23.8 s after on this rig).
+
+After the mark, the card shows during his first turn while the set loads (15 % at +2 s, 65 % at +12 s on this rig), and the guest's
+next run waits for it ("THE CONTEST IS GETTING READY"), as the first run did before. His body comes first; his turn waits for it, as
+FIRST-DUNK-BUDGET shipped it.
+
+**Not under the bar yet: 8,913,681 B, 913,681 B over.** What is left before the mark is what dunk 1 draws, plus the CC0 face rig
+(`face-rig.bin`, 1,482,555 B). The face rig is the player's own face on a phone (blinks, eye looks, the mouth: `art.faceRig` and
+`art.faceLife`, both 1), and it is on screen from the first frame, so it stays (the brief's rule: what the guest sees before dunk 1
+does not change). Measured as an experiment (uncommitted, `experiment-face-rig.patch`: `prefetchFaceRig` waits on the same hold):
+7,423,245 B both runs, under the bar by 576,755 B. The cost: on /try the player's face would not blink or move until the mark, and the
+face rig's shader variant would compile on the player mid-night instead of in the load. That is the owner's call, not this lane's.
+
+**The probe** (`scripts/probes/_dunk1-requests.mts`), the accounting unchanged:
+- `ANGLE=` picks the GL backend: metal on a Mac, swiftshader elsewhere (`--use-angle=metal` gives no WebGL on Linux);
+- it answers today's age step the way a guest who does not save does ("Play without saving") and taps the start card until it goes;
+- `next start` needs `NEXTAUTH_SECRET` in production: the header comment says to pass a throwaway value inline, for the local server
+  only, never a real secret and never in a file;
+- `OUT=` writes every response before the mark (url, bytes, start), `SHOTS=` the frames before and after the mark.
+
+**The guard** (`lib/babylon/modes/dunkTryHold.test.ts`, no browser): the hold's rule (/try until dunk 1, nowhere else, one release
+for the skin and the contest), the preload's first step is the hold (nothing is held, fetched or set up before it), the contest set
+releases it right after its mark, and /try's prefetch list (the age step's files) carries no rival body, bus or sedan.
+
+**A finding, not changed (every page, not only /try):** on a device slower than the preload's 20 s cap (`PRELOAD_CAP_MS`) the card
+"Getting the contest ready" never leaves. The cap lifts the hold and clears the card, then the preload's later steps write its
+progress again (0.5 → 1), and nothing clears it a second time: on this rig it sat at 100 % for the rest of the night, through the
+cut (base run, frames 3 and 4). A one-line fix (no progress once the hold has lifted) would change `/play/dunk`, which this lane may
+not; for the owner.
+
+Evidence (`/tmp/claude-0/s/588657014458/scratchpad/trydunk/`): `dunk1-{base,try,face}-run{1,2}.{log,json}` (every response before the
+mark), `shots-*/` (the frames), `strip-base-run1.jpg`, `strip-try-run1.jpg`, `evidence-pre-mark-base-vs-try.jpg`,
+`experiment-face-rig.patch`.
+
+Flags:
+- No tuned feel number changed, no knob added (the brief: none is needed unless a deferral is visible). The preload's own timing on
+  /try moves from the first runway to the mark; on every other page it is unchanged.
+- Shared files: `lib/babylon/modes/DunkMode.ts` (+1 import, +9 lines at the top of `preloadContestSet`), `lib/babylon/core/phoneSkinMap.ts`
+  (its hold moved to `firstDunkHold.ts`; the same exported names and behaviour; `phoneSkinMap.test.ts` unchanged).
+- `assumption:` "what the guest sees before dunk 1" is the scene, the player and the HUD's content; the loading card and the held runway
+  are the preload's wait, not content, so removing them before the mark is the point of the change, not a visible change to undo.
+- `assumption:` the mark is where the contest set starts (the first quiet beat after your first dunk is in, in practice his first
+  turn), as FDB-2 defined it; this lane did not move it.
+- The rig is slower than the owner's Mac; the absolute numbers are this rig's. The difference is the change's.
+
 ## city-c4a, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party", and §5.3 the shared interior kit; owner card 2026-12-08 pick 6; group "City · arts")
 
 **What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
