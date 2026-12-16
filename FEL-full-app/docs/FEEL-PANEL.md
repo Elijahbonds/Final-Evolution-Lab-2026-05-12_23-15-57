@@ -5575,6 +5575,113 @@ Highpine inside; then `city.edgesHighpine` is one constant in `lib/adventure/cit
 **What is left.** `city.edgesHighpine` at 1 once Highpine's frame is inside the row (city-cull); "Back to the city" chips on the
 racing pages (the end screen already comes back); the owner's walk on a real phone.
 
+## city-cull, 2026-12-16 (city-c4a's, city-c4b's and city-c5's finding: the `city` phone row read over on the frames facing Venice; group "City · shell")
+
+**What was wrong.** Venice streams into the city as ONE scene inside `VENICE_SHOW_M` (320 m) of its park (CityMode; city-shell's
+tuned number, unchanged). Soundcheck Row's west end, the Nexus campus, the Commons, Highpine and the seam street are all inside it, so
+on a frame facing west the whole of Venice was drawn: four 78 k-vertex hoops, the court paint, the gold rings, the pier, the kit, the
+watchers. That took a sideways phone frame over the `city` row (76 draws / 56 active meshes): 77 / 56 at the Soundcheck stop, 68–69 /
+57–58 beside Groove Academy, 72 / 60 beside the campus (c4a, c4b), 77 / 56 at the seam street's east end (c5), 72 / 62 at the Cable
+Car and 71 / 59 at the Mountain Road (c6), each with its lane's switches off. `scripts/city-budget-tests.ts`
+held the design only, and the browser rigs measured where a pad walked, not the frames facing Venice.
+
+**What it does now** (`lib/adventure/city/cityVeniceCull.ts`, wired by three short commented lines in `CityMode.ts`; never in Venice's
+park, never in `/play/venice`):
+- **`city.veniceCull` (ships 1): piece by piece, from the camera.** A piece of Venice whose nearest point is past `VENICE_HIDE_M`
+  (360 m, the shell's own number) from the camera goes to the layer no camera draws (the thin-LOD batches' hidden layer, as
+  lane/adv-phone's far hub; no setEnabled, so the phone's cached shadow map is not re-baked); it comes back 8 m inside. Through
+  Venice's haze a piece that far keeps ~2 % of its colour, so the picture is the same. Palms (their thin batches own their layer) and
+  the city's own rings are never touched. It re-reads every 10 frames, or at once after a 4 m move.
+- **`city.veniceBatch` (ships 1): one shape, one mesh.** From Commons, Highpine and the seam street every piece is inside 360 m, and
+  the frames facing Venice still read 60 / 61 active meshes. Venice draws its four hoops (one scan, four clones), its gold ring (a
+  master and its instances) and its court paint (a master and three instances) as separate meshes. From the city each set is drawn
+  as ONE mesh with a thin copy per member: the same geometry, material, place, winding (a mirrored glTF scan gets a mirrored twin),
+  shadows received and layer; the members go to the hidden layer, a copy past 360 m is dropped as its piece would be. The city's own
+  rings stay instances of Venice's ring master (it draws them while it is itself on the hidden layer). In the park the members are
+  themselves again and the twins are not drawn.
+
+**The same picture** (frozen clock, the phone's own backing, `scripts/probes/city-cull/shots.mjs`: the cull on, on again as the
+control, everything it hid put back with the twins off as the before, and all of Venice hidden as the probe's own control; build `394ebe7d`):
+
+| Frame (landscape unless said) | Venice in the picture (all of it hidden: % of pixels changed) | After vs before | On vs on again (control) | Draws / meshes after, before |
+|---|---|---|---|---|
+| Seam street west end (60, -20), facing Venice, yaw -88 | 26 % | **0 pixels** | 0 | 63 / 40, 65 / 48 |
+| Same, yaw -129 | 25 % | **0 pixels** | 0 | 62 / 39, 65 / 50 |
+| Seam street east end (`ven.bikepath`), portrait, yaw -101 | 9 % | **0 pixels** | 0 | 65 / 42, 66 / 49 |
+| The Commons' stop, yaw -136 | 0.5 % | **0 pixels** | 0 | 68 / 47, 68 / 50 |
+| Soundcheck's stop, yaw -82 | 0.04 % | 74 pixels of 2.96 M (13 by more than 8 of 255) | 0 | 61 / 43, 73 / 64 |
+
+The one difference: at Soundcheck a 3 × 4-point speck at the horizon, ~360 m off in the haze (a sliver of a Venice piece past the
+hide distance), is not drawn. Everything nearer, the sets included, is pixel for pixel the same: the twins draw what the members drew.
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/city-cull/evidence/` (`<frame>.jpg`: before | after | difference ×16 | no Venice;
+`soundcheck-landscape-y-84-zoom.jpg`, the speck; `diffs.json`).
+
+**Measured** (`scripts/probes/city-cull/look.mjs` via `sweep.sh`: the c4a/c4b phone rig — esbuild page from `../city-c4a/entry.mjs`,
+390 × 844 and 844 × 390, DPR 3, mobile tier, RASTER 4, SEED 7, virtual clock — standing at the place and turning the camera a full
+circle with the right stick; the worst frame of the turn, any heading). Draws / active meshes against the row's 76 / 56:
+| Place | Before, portrait | Before, landscape | After, portrait | After, landscape | After, arts + rooms + Nexus on, portrait | ... landscape |
+|---|---|---|---|---|---|---|
+| `at=soundcheck` | **71 / 57** (over) | **72 / 64** (over) | 60 / 38 | 61 / 44 | 60 / 38 | 61 / 44 |
+| `spot=sr.studio` | **72 / 57** (over) | **72 / 60** (over) | 62 / 39 | 63 / 42 | 63 / 41 | 63 / 45 |
+| `spot=nx.campus` | **72 / 57** (over) | **72 / 60** (over) | 61 / 38 | 62 / 43 | 62 / 40 | 62 / 46 |
+| `at=commons` | **72 / 58** (over) | **72 / 59** (over) | 70 / 47 | 70 / 48 | 70 / 48 | 70 / 49 |
+| `at=highpine` | 70 / 54 | **71 / 60** (over) | 67 / 44 | 69 / 49 | 67 / 44 | 69 / 50 |
+| `at=cedar` | — | — | — | — | 59 / 35 | 59 / 41 |
+| `spot=com.courts` | — | — | — | — | 62 / 40 | 63 / 43 |
+| `spot=com.blossom` | — | — | — | — | 66 / 43 | 67 / 47 |
+| `spot=com.trail` | — | — | — | — | 66 / 44 | 67 / 48 |
+| `spot=nx.classroom` | — | — | — | — | 68 / 45 | 69 / 49 |
+| `spot=nx.launchpad` | — | — | — | — | 67 / 44 | 68 / 47 |
+| `spot=nx.jamstage` | — | — | — | — | 68 / 45 | 69 / 47 |
+| `spot=ven.stage` | — | — | — | — | 65 / 42 | 67 / 44 |
+| `spot=ven.arcade` | — | — | — | — | 67 / 44 | 68 / 45 |
+| `spot=com.lawn` | — | — | — | — | 69 / 46 | 70 / 47 |
+| `spot=sr.records` | — | — | — | — | 61 / 38 | 62 / 44 |
+| `spot=ven.bikepath` | **72 / 57** (over) | **72 / 57** (over) | 69 / 46 | 69 / 46 | 69 / 46 | 69 / 46 |
+| `spot=hp.lift` | 70 / 54 | **72 / 63** (over) | 67 / 44 | 70 / 52 | 67 / 44 | 70 / 52 |
+| `spot=grid.highpine` | 71 / 56 | **72 / 61** (over) | 69 / 46 | 70 / 50 | 69 / 46 | 70 / 50 |
+
+Before = `city.veniceCull` 0 (the city as `lane/finish-release` ships it, every other switch at its default); after = both new switches
+at 1 (as shipped here); the last two columns also turn on `city.arts`, `city.artsRooms` and `city.nexus`. The rows were measured on
+`04d2d962` (this lane with city-c6 merged); the places without a before (Cedar to the records shop) on `394ebe7d` (with city-c5 merged,
+before c6): the eight places run on both builds read the same to the unit. This rig turns the camera through every heading, so its
+before differs from the c4a / c4b / c5 / c6 rigs' (which walk a path): both read over the row at every place of the findings.
+
+Controls in the record: the sets off with the cull on read over at the Commons (72 / 59, 72 / 60) and Highpine's stop (71 / 61
+landscape): the cull alone does not hold the places ~180 m from Venice. Measured, not held by the guard (other lanes' switches, ship 0):
+city-c5's sports on at `ven.bikepath` 70 / 47, 71 / 48; city-c6's edges and Highpine edges on at `hp.lift` 69 / 46, 71 / 54 and at
+`grid.highpine` 70 / 48, 71 / 52 — all inside the row.
+
+**The switches when on** (asked: `city.arts`, `city.artsRooms`, `city.nexus`; none was flipped, they ship 0):
+at the same places, the worst frame of a full turn, all three on minus shipped: Soundcheck's stop +0 / +0, beside Groove Academy
++0–1 draws / +2–3 active meshes, beside the Nexus campus +0–1 / +2–3, the Commons +0 / +1, Highpine +0 / +0–1, the seam street's east
+end +0 / +0, the Cable Car +0 / +0, the Mountain Road +0 / +0. With all three on, the worst frame anywhere in the record is 70 / 52
+(the Cable Car, landscape), 6 draws and 4 active meshes inside the row.
+
+**The guard** (`scripts/city-budget-tests.ts`, the "FRAMES FACING VENICE" block): the shell's 360 / 320 unchanged; both switches
+ship 1 and are wired; the haze leaves at most 2.1 % at the hide distance (control: more than twice that at the show distance); the
+pure rules (hysteresis, what the cull may take, what a set may take and what splits a set); THE MODEL — how many of Venice's courts a
+camera within 12 m of you draws, with its control (all four at Soundcheck without the cull); THE RECORD
+(`scripts/probes/city-cull/record.jsonl`): the finding's places (Soundcheck's stop, Groove Academy's studio, the Nexus campus, the
+seam street's east end `spot=ven.bikepath`) and, on every city piece Venice is drawn from, the place the model says draws most of
+it — both ways up, every switch on, a full turn with no page error, inside the row; and two CONTROLS the rig must see over the row:
+the cull off at Soundcheck, and the sets off (cull on) at the Commons. A new place nearer Venice changes the model's pick and the
+record must be re-run (`PORT=3909 /home/user/wt/gate-run.sh 900 scripts/probes/city-cull/sweep.sh <site> <places>`).
+
+**Knobs** (new, group "City · shell"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.veniceCull` | 1 | all of Venice while it is streamed in (before) |
+| `city.veniceBatch` | 1 | Venice's meshes as Venice builds them (needs the cull: it rides its look) |
+
+Flags:
+- No tuned number changed: `VENICE_HIDE_M` 360 and `VENICE_SHOW_M` 320 are as city-shell tuned them; no budget row moved.
+- New numbers (this lane): `VENICE_CULL_HYST_M` 8 m (at 352 m the haze leaves 2.4 %), `VENICE_CULL_EVERY` 10 frames,
+  `VENICE_CULL_MOVE_M` 4 m, the guard's `CAM_REACH_M` 12 m.
+- `assumption:` the first time the hoops' twin is drawn the phone compiles one more shader variant (the hoop material with
+  instances); the rings' and the courts' twins reuse their masters' instanced variant. Measured nothing; it is once a session.
+- The speck at Soundcheck (above) is the one pixel change measured; the owner's eye is the judge of whether it shows.
 ## city-c7, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 7 "drained → restored, and Stormside", §2.6, §3.3, §5.6; owner card 2026-12-08 pick 3; group "City · restore")
 
 **Two switches, not one.** The brief named one knob, `city.restore`, and also said that with it at 0 or `world.lifeOn` at 0 the city
