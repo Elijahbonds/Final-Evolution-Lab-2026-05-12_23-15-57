@@ -60,11 +60,22 @@ export const cityPlayChipOn = (): boolean => feel('city.playChip', CITY_PLAY_CHI
  *  them. 0 = their dark arches (C2) and no chip. Shipped 1 (lane/city-c3): measured inside the `city` phone row (FEEL-PANEL.md). */
 export const CITY_SERVICES = 1;
 export const cityServicesOn = (): boolean => feel('city.services', CITY_SERVICES) >= 0.5;
+// ── lane/city-c4a (phase 4 of docs/WORLD-LOCATIONS-SPEC.md §6, part A: the arts and the party; owner card 2026-12-08 pick 6). Group
+// "City · arts". 0 = C3's city exactly. ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** city.arts: 1 = Soundcheck Row's eight, Venice's stage, screen and arcade, and the Commons' lawn, bandshell and clubhouse as lit
+ *  façades with cards that open their games and pages (cityArts.ts); 0 = their dark arches (Venice's three: nothing). */
+export const CITY_ARTS = 0;
+export const cityArtsOn = (): boolean => feel('city.arts', CITY_ARTS) >= 0.5;
+/** city.artsRooms: 1 = the nine arts places the spec calls interiors have a room behind their door (the shared interior kit); 0 = the
+ *  façade and its card only (C3's rule). Needs city.arts. */
+export const CITY_ARTS_ROOMS = 0;
+export const cityArtsRoomsOn = (): boolean => cityArtsOn() && feel('city.artsRooms', CITY_ARTS_ROOMS) >= 0.5;
 
 /** C2's switches for the city's world and view (read once per load: what is drawn and what is solid always agree). */
 /** The switches (drained false: the life level is read where the city runs, cityLife.ts cityDoorsLive — this module stays lean).
  *  lane/city-c3: and `services`. */
-export const cityDoorsOn = (): DoorsOn => ({ hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn() });
+export const cityDoorsOn = (): DoorsOn => ({ hoops: cityDoorsHoopsOn(), story: cityDoorsStoryOn(), dark: cityDarkArchesOn(), drained: false, services: cityServicesOn(), ...(cityArtsOn() ? { arts: true } : {}) });   // lane/city-c4a: arts (absent while off: C3's switches exactly)
 
 export interface CityUiState { district: string | null }
 

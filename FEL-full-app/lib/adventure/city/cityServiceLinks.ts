@@ -201,7 +201,7 @@ export const serviceCardById = (id: string | null | undefined): ServiceCard | un
 export interface ServiceFlags { liveSchedule: boolean; coachStore: boolean }
 export const SERVICE_FLAGS_OFF: ServiceFlags = { liveSchedule: false, coachStore: false };
 /** A card's buttons with these switches (a page that would 404 is not offered). */
-export const serviceOpens = (c: Pick<ServiceCard, 'opens'>, f: ServiceFlags): ServiceOpen[] => c.opens.filter((o) => !o.flag || f[o.flag]);
+export const serviceOpens = <O extends ServiceOpen>(c: { opens: readonly O[] }, f: ServiceFlags): O[] => c.opens.filter((o) => !o.flag || !!f[o.flag]);   // lane/city-c4a: generic, the arts cards' buttons carry `mode`
 
 // ── the way back from a service page ─────────────────────────────────────────────────────────────────────────────────────
 

@@ -5185,6 +5185,108 @@ Flags:
   turn), as FDB-2 defined it; this lane did not move it.
 - The rig is slower than the owner's Mac; the absolute numbers are this rig's. The difference is the change's.
 
+## city-c4a, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party", and §5.3 the shared interior kit; owner card 2026-12-08 pick 6; group "City · arts")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **Façades and door cards** on the slots the dark arches had (no arch moved): Soundcheck Row's Groove Academy, the Cypher, the
+  Read, the Scene Vault, Deep Crates, the Maker Loft, the Chair and the Night Rooftop; the Commons' lawn (an open-air stand), the
+  bandshell (a shell) and the clubhouse (a house); Venice's stage, screen and arcade, on the seam street at Venice's own spots' x
+  (Venice's park and `VeniceHubMode.ts` are untouched).
+- **Walk into the gold ring** and the card names the place, says one line, and offers its real pages and games, one tap each
+  ("Play Groove Academy", "Your party", ...). A game goes through the city's own launch (`cityNavigationHref`: its end screen
+  brings you back beside the door); a page gets `?from=city&spot=<place>` and the return mark, as C3's doors. No page was changed:
+  every sign-in, age and price rule is the page's own. A door to a page that does not exist yet (`/create/scene`, `/create/music`)
+  is not offered; the arcade's homebrew shelf is not linked from the city (its own F2 hardening keeps its path in its own files).
+- **Story gates** (the spec's `unlock`): C2's rule. With `world.lifeOn` on, a place whose chapter is not reached is drawn dark
+  and its card says "Its lights come back with Chapter N. The door is open now." — the door still opens (§2: never refuse play).
+  With `world.lifeOn` off (it ships off), every door is lit.
+- **Go inside** (`city.artsRooms`): nine places have a room — seven on Soundcheck Row (all but the Night Rooftop, a roof), the arcade
+  and the clubhouse. The screen fades (220 ms), you stand inside the door facing the desk; walk to the desk's ring for the same card,
+  and to the way-out ring by the door for "Step outside", which puts you back on the street beside the door. A save while
+  inside saves the door's way back, never the room.
+- **The map** draws each arts door as a dot.
+
+**The shared interior kit** (`lib/adventure/city/interior/`; city-c4b builds its rooms on it): `roomKit.ts` is pure — a room is
+a size, a palette (floor, wall, trim, accent, lit) and items from 19 kinds (counter, shelf, chair, table, screen, light, stage,
+rug, rack, mirror, booth, speaker, cabinet, seats, locker, crate, bench, board, plant), each turned 0–3 quarter turns; it gives
+the boxes and quads to draw (walls face inward only, so the camera sees in from outside them), the solids (walls, the door wall
+closed, tall items; low ones stepped on), and the desk and way-out rings. `roomView.ts` draws a room as ONE mesh with one
+material, vertex colour, a self-light lift, no texture and no file (rooms here are 312–802 triangles; the kit's cap is 6,000).
+`cityRooms.ts` builds the room at a bay off the map (x 1152, z 600), switches the city's and Venice's roots off while you are
+inside, gives the world the room's ground and walls, and puts you back beside the door on the way out (a fast travel from inside
+closes the room too).
+
+**How the doors are built.** `lib/adventure/city/cityArtsLinks.ts` (the cards), `cityArts.ts` (where each stands, its ring, its way
+back, its boxes, its room). The façades are vertex colour in the ONE far mesh, and most reuse the dark arch's own four boxes
+recoloured (net 0 triangles): the far mesh grows +110 triangles over C3 (14,570 → 14,680; `scripts/city-budget-tests.ts` caps it
+at C1 + 4,500 = 15,058, a cap city-c4b shares). Not solid, like C3's. **The arts' rings show only within 24 m of the player**
+(`ARTS_RING_SHOW_M`, `cityView` `closeRings`): on C3's near-only rule, Soundcheck Row's eight rings were all on in a sideways
+view, +5 active meshes typical; within 24 m at most three show anywhere (the Venice seam's three), and your own ring always shows
+from its way back.
+
+**Knobs** (new, group "City · arts"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.arts` | **0** (see the phone numbers: the row is already over at one place with it off) | C3's city exactly: the fourteen places are dark arches (tested) |
+| `city.artsRooms` | **0** (needs `city.arts`) | the doors work, no "Go inside" |
+
+**Phone numbers** (`scripts/probes/city-c4a/perf.sh` on :3935, the mobileBudget profile through the esbuild page built from
+`scripts/probes/city-c4a/entry.mjs`: 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7,
+6 game seconds). Each cell: the typical frame, then the worst frame, as draws / active meshes. Before = the same page with
+`city.arts` 0 (today's city); after = `{"city.arts":1,"city.artsRooms":1}`. Texture 87.8 MB, 1 body, 0 particles, 0 page
+errors in every run.
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| Soundcheck Row's stop | 40 / 17 · 43 / 19 (worst 47 / 19 · **77 / 56**) | 40 / 17 · 44 / 19 (worst 47 / 19 · **77 / 56**) |
+| Beside Groove Academy (Soundcheck) | 41 / 19 · 43 / 21 (worst 47 / 20 · **68–69 / 57–58**) | 41 / 19 · 43 / 22 (worst 49 / 21 · **69 / 59**) |
+| Beside Venice's stage (the seam street) | 60 / 36 · 67 / 52 (worst 71 / 45 · 74 / 54) | 59 / 36 · 67 / 52 (worst 71 / 45 · 74 / 55) |
+| Beside the bandshell (the Commons) | 43 / 20 · 43 / 22 (worst 50 / 21 · 51 / 28) | 44 / 21 · 43 / 24 (worst 50 / 23 · 51 / 28) |
+| Beside the clubhouse (the Commons) | 42 / 19 · 43 / 22 (worst 48 / 21 · 51 / 28) | 42 / 19 · 43 / 23 (worst 48 / 22 · 51 / 28) |
+| Inside Groove Academy's room | — | 36 / 13 · 38 / 15 (worst 42 / 16 · 42 / 16) |
+| Inside the arcade's room | — | 36 / 13 · 38 / 15 (worst 42 / 16 · 42 / 16) |
+| Inside the clubhouse | — | 36 / 13 · 38 / 15 (worst 42 / 16 · 42 / 17) |
+
+The first cut (every arts ring on the near-only rule) read beside Groove Academy 43 / 26 sideways typical and 68 / 63 worst; the
+24 m rule took it to the table's numbers.
+
+**Why the switches ship 0.** Row `city` is 76 draws / 56 active meshes. **With the arts off, today's city already reads over it
+sideways on Soundcheck Row** — 77 / 56 at the stop, 68–69 / 57–58 beside Groove Academy — on the frames where the camera faces
+west: Venice's whole scene is drawn there (about 400 k vertices), because Soundcheck stands inside `VENICE_SHOW_M` (320 m from
+Venice's park; `CityMode.ts`, city-shell's tuned number, not changed here). The arts add 0 draws and at most 1 active mesh to
+those frames (their own ring), and nothing measurable anywhere else; the rooms are far inside (42 / 17 worst). The rule is
+"ship 1 only if measured inside", and on those frames the after is not, so both switches ship 0 and this is a **finding for the
+owner**: once the Soundcheck frame is back inside the row (for example Venice hidden from further in, which is a feel call on
+city-shell's number), `city.arts` and `city.artsRooms` are one constant each in `lib/adventure/city/cityUi.ts` (and the two
+`cityDoorsOn()` equality tests in `cityDoors.test.ts` and `cityServices.test.ts` then gain `arts: true`). Row `venice_hub`
+untouched: the arts draw nothing in Venice's park. No budget raised; `mobileBudget.json` untouched.
+
+**Evidence** (phone, 390 × 844, `/tmp/claude-0/s/588657014458/scratchpad/city-c4a/evidence/`, rig `scripts/probes/city-c4a/`
+with city-c3's `ui-build.mjs`): the cards of Venice's stage, the arcade (with "Go inside"), the bandshell, the clubhouse, the
+Read and the Night Rooftop; Groove Academy's door, inside its room, its desk's card, its way out and back on the street, and the
+arcade's; a tap on Groove Academy's game (to `/play/music?from=city&spot=sr.studio`, the return mark left); `city.arts` 0 (the
+dark arch); the map's arts dots. The rig has no story state, so `world.lifeOn` draws no place dark there: the drained card is
+covered by `cityArts.test.ts`, not a picture. The shots found the studio's chair (not solid) beside the desk's ring, walked into
+and hiding the player's legs at the desk: it now stands behind the counter, and `roomKit.test.ts` keeps every walk-through piece
+out of a metre round each desk's ring.
+
+**Flags and assumptions.**
+- New tuned numbers (nothing changed from before): `ARTS_RING_SHOW_M` 24 m, `ROOM_FADE_MS` 220 ms, `ROOM_SELF_LIGHT` 0.45, the
+  rooms' 16 × 14 m size, the bay at (1152, 600).
+- `assumption:` Venice's stage, screen and arcade stand on the seam street at Venice's own spots' x (Venice's park is Venice's code).
+- `assumption:` the façades are not solid (as C3's), the clubhouse's body included.
+- `assumption:` a room returns you beside its door (never inside a room on load), and a save inside saves that spot.
+- `assumption:` `/create/scene` and `/create/music` do not exist, so no card offers them; Deep Crates offers Groove Academy ("Your
+  songs in Groove Academy").
+- `assumption:` the clubhouse's card offers `/squads` and `/team`, each page showing its own members only (§2 kids' rules).
+- `scripts/city-budget-tests.ts`: C3's checks unchanged; added the arts' far-mesh CONTROL and cap, the close-only ring checks and
+  "a room is one mesh with no texture". `SHIPPED_DOORS` reads `city.arts` too.
+- The probe seam (`window.__CITY__`, dev or loopback agent runs only) also lists the open room's rings and names the room.
+
+**What is left.** The switches at 1 once the Soundcheck frame is inside the row (above); "Back to the city" on the arts' pages
+(C3's chip knows the services' pages only; the games already come back by their end screen); the owner's walk on a real phone.
 ## dunk-card, 2026-12-16 (the contest's preload card past its cap; trydunk-bytes' finding; no knob)
 
 **The bug.** On a device slower than the preload's cap (`PRELOAD_CAP_MS`, 20 s), the cap lifted the hold and cleared "Getting the
@@ -5204,7 +5306,6 @@ step it awaits stubbed) on a fake clock. Onlookers settling at 24 s: before the 
 card's % read once a probe tick, about a second, for 75 ticks after `fel:dunk1-in`):
 
 | Build | The preload | The card after the mark |
-|---|---|---|
 | Before (`a79426c5`, trydunk-bytes) | in after 49.5 s | 0 → 20 %, cleared by the cap (tick 9), back at 50 % (tick 10), **100 % from tick 31 to the end** |
 | After (`lane/dunk-card`) | in after 44.5 s | 0 → 50 %, cleared by the cap (tick 10), **gone to the end** |
 
