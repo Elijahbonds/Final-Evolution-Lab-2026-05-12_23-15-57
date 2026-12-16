@@ -82,8 +82,10 @@ export function nearPiecesAt(x: number, z: number, tier: string): number {
 //     reads over it, so the rig sees what it guards. A new place nearer Venice changes the model's pick, and the record must be re-run.
 /** How far from the player the camera can stand (m): the runner rig's follow distance and the shoulder, rounded up. */
 export const CAM_REACH_M = 12;
-/** The places of the finding (city-c4a, city-c4b): the record must hold them whatever the model picks. */
-export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus'] as const;
+/** The places of the finding (city-c4a, city-c4b; city-c5: the seam street's east end, where its ven.bikepath door's way back stands,
+ *  147, -21 — 77 / 56 sideways with its sports off): the record must hold them whatever the model picks. A place with no stop or
+ *  door on this branch is `wx=<x>&wz=<z>` (look.mjs arrives at Venice's stop and walks there). */
+export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus', 'wx=147&wz=-21'] as const;
 /** Every switch on (the record's rows): the house, the Nexus and the arts as well as what ships. */
 export const ALL_SWITCHES: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
 const distToRect = (x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }): number =>
@@ -224,7 +226,10 @@ if (isMain) {
   const scOff = veniceCourtsDrawn(sc.at[0], sc.at[1], false, hideM, showM), scOn = veniceCourtsDrawn(sc.at[0], sc.at[1], true, hideM, showM);
   ok(scOff === 4, `CONTROL: without the cull a camera at Soundcheck's stop draws all of Venice's courts (got ${scOff}): the model sees the finding`);
   ok(scOn <= 1, `with the cull at most one (got ${scOn}; the model's camera stands anywhere within ${CAM_REACH_M} m of you)`);
-  for (const id of CULL_FINDING_PLACES.slice(1)) {
+  // the seam street's east end (city-c5): ~100 m from the park, every court is inside the hide distance, cull or not — the one-mesh
+  // sets and the record hold it, not the cull (the model says so: that is why the place is in the record)
+  ok(veniceCourtsDrawn(147, -21, true, hideM, showM) === 4, 'the seam street\'s east end draws all four courts with the cull too: the record holds it');
+  for (const id of CULL_FINDING_PLACES.filter((q) => q.startsWith('spot='))) {
     const d = [...cityServiceDoors(ALL_SWITCHES), ...cityArtsDoors(ALL_SWITCHES)].find((q) => `spot=${q.id}` === id)!;
     ok(!!d && veniceCourtsDrawn(d.back[0], d.back[1], false, hideM, showM) === 4 && veniceCourtsDrawn(d.back[0], d.back[1], true, hideM, showM) <= 2,
       `${id}: all four of Venice's courts without the cull, at most two with it`);

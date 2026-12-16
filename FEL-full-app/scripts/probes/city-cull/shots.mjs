@@ -48,7 +48,8 @@ await page.goto(`http://127.0.0.1:${PORT}/${tag}.html?mode=city&perf=off&${query
 for (let i = 0; i < 400; i++) {
   const ph = await page.evaluate(() => window.__phase ?? '');
   if (ph === 'playing' || ph === 'error') break;
-  if (ph === 'ready') await page.evaluate(() => { const b = window.__bus; b?.emit({ t: 'button', btn: 'START', pressed: true }); b?.emit({ t: 'button', btn: 'START', pressed: false }); });
+  // 'paused': the page now and then pauses itself while it loads (a focus or visibility blip in the headless page): START resumes it
+  if (ph === 'ready' || ph === 'paused') await page.evaluate(() => { const b = window.__bus; b?.emit({ t: 'button', btn: 'START', pressed: true }); b?.emit({ t: 'button', btn: 'START', pressed: false }); });
   await page.waitForTimeout(1000);
 }
 if (await page.evaluate(() => window.__phase) !== 'playing') { console.error('never played', errs.slice(0, 3)); await b.close(); stop(); process.exit(3); }
@@ -74,6 +75,8 @@ await page.evaluate(`(() => {
 const frames = (n) => page.evaluate((k) => new Promise((res) => { const s = window.__rafs; const t = () => (window.__rafs - s >= k ? res() : requestAnimationFrame(t)); requestAnimationFrame(t); }), n);
 // the deferred scenery lands (3 game seconds)
 await page.waitForFunction(() => performance.now() > 0, null, { timeout: 5000 });
+// (at a cut backing: at the phone's full backing a frame takes about a second here)
+await page.evaluate(() => { const e = window.__FEL_DEV__.scene.getEngine(); window.__HW0 = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__HW0 * 4); });
 const g0 = await page.evaluate(() => performance.now());
 while (await page.evaluate(() => performance.now()) < g0 + 4000) await page.waitForTimeout(500);
 if (process.env.WALK) {
@@ -86,17 +89,30 @@ if (process.env.WALK) {
   }
   console.log('walked to', JSON.stringify(await page.evaluate(() => window.__CITY__.state())));
 }
+await page.evaluate(() => { window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(window.__HW0); });
 const rows = [];
 for (const want of yaws.split(',').map(Number)) {
   await page.evaluate(() => { window.__frozen = false; const e = window.__FEL_DEV__.scene.getEngine(); window.__HW = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__HW * 4); });   // turn at a cut backing
-  // turn at a steady rate toward the heading and let go within 3 degrees (the camera eases, so it settles a little past: recorded)
-  for (let k = 0; k < 900; k++) {
-    const yaw = await page.evaluate(() => window.__SH.last?.yaw ?? 0);
-    const dy = ((want - yaw + 540) % 360) - 180;
-    if (Math.abs(dy) <= 3) break;
-    await page.evaluate((s) => { window.__SH.stick = s; }, Math.sign(dy) * (Math.abs(dy) > 20 ? 0.3 : 0.12));
-    await frames(1);
+  // which way the stick turns the camera (measured, not assumed: a push of +0.3 for 12 frames)
+  const yawNow = () => page.evaluate(() => window.__SH.last?.yaw ?? 0);
+  const y0 = await yawNow();
+  await page.evaluate(() => { window.__SH.stick = 0.3; }); await frames(12); await page.evaluate(() => { window.__SH.stick = 0; }); await frames(6);
+  const turned = ((await yawNow()) - y0 + 540) % 360 - 180;
+  const dir = turned >= 0 ? 1 : -1;
+  // turn toward the heading and let go within 3 degrees; the camera eases on past, so settle and correct (up to six rounds, slower each)
+  let k = 0, round = 0;
+  for (; round < 6; round++) {
+    const mag = [0.35, 0.15, 0.08, 0.05, 0.04, 0.03][round];
+    for (; k < 900; k++) {
+      const dy = ((want - (await yawNow()) + 540) % 360) - 180;
+      if (Math.abs(dy) <= 3) break;
+      await page.evaluate((v) => { window.__SH.stick = v; }, dir * Math.sign(dy) * (Math.abs(dy) > 25 ? mag : Math.min(mag, 0.1)));
+      await frames(1);
+    }
+    await page.evaluate(() => { window.__SH.stick = 0; }); await frames(30);
+    if (Math.abs(((want - (await yawNow()) + 540) % 360) - 180) <= 6) break;
   }
+  console.log(`turn: +0.3 turned ${turned.toFixed(1)} deg, ${k} steps, ${round + 1} rounds to ${want}`);
   await page.evaluate(() => { window.__SH.stick = 0; window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(window.__HW); });   // the phone's own backing
   await frames(20);   // the camera settles, the cull has looked (every 10 frames)
   await page.evaluate(() => { window.__frozen = true; });

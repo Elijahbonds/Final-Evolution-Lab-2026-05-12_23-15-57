@@ -46,16 +46,31 @@ await ctx.addInitScript({ content: INIT });
 const page = await ctx.newPage();
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
-await page.goto(`http://127.0.0.1:${PORT}/${tag}.html?mode=city&perf=off&${query}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+// a place with no stop or door of its own (wx=<x>&wz=<z>: the seam street's east end, city-c5's finding): arrive at Venice's stop and walk
+const qp = new URLSearchParams(query), WX = qp.get('wx'), WZ = qp.get('wz');
+await page.goto(`http://127.0.0.1:${PORT}/${tag}.html?mode=city&perf=off&${WX !== null ? 'at=venice&' : ''}${query}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
 for (let i = 0; i < 300; i++) {
   const ph = await page.evaluate(() => window.__phase ?? '');
   if (ph === 'playing' || ph === 'error') break;
-  if (ph === 'ready') await page.evaluate(() => { const b = window.__bus; b?.emit({ t: 'button', btn: 'START', pressed: true }); b?.emit({ t: 'button', btn: 'START', pressed: false }); });
+  // 'paused': the page now and then pauses itself while it loads (a focus or visibility blip in the headless page): START resumes it
+  if (ph === 'ready' || ph === 'paused') await page.evaluate(() => { const b = window.__bus; b?.emit({ t: 'button', btn: 'START', pressed: true }); b?.emit({ t: 'button', btn: 'START', pressed: false }); });
   await page.waitForTimeout(1000);
 }
 const phase = await page.evaluate(() => window.__phase ?? '');
 if (phase !== 'playing') { console.error('never played', phase, errs.slice(0, 3)); await b.close(); stop(); process.exit(3); }
 await page.evaluate(`(() => { const e = window.__FEL_DEV__.scene.getEngine(); e.setHardwareScalingLevel(e.getHardwareScalingLevel() * ${RASTER}); })()`);
+if (WX !== null) {
+  const wx = Number(WX), wz = Number(WZ);
+  await page.evaluate(([x, z]) => window.__CITY__.walkToPoint(x, z), [wx, wz]);
+  let st = null;
+  for (let k = 0; k < 240; k++) {
+    st = await page.evaluate(() => window.__CITY__.state());
+    if (Math.hypot(st.x - wx, st.z - wz) < 2) break;
+    await page.waitForTimeout(500);
+  }
+  console.log('walked to', st.x.toFixed(1), st.z.toFixed(1));
+  if (Math.hypot(st.x - wx, st.z - wz) >= 2) { console.error('look: did not reach', wx, wz); await b.close(); stop(); process.exit(2); }
+}
 // let the deferred scenery land (Venice's dressing, the life) before turning: 3 game seconds standing still
 const SETUP = `(() => {
   const dev = window.__FEL_DEV__; const scene = dev.scene; const engine = scene.getEngine();
