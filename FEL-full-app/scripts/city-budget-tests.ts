@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CITY_STOPS, cellKey, cityTiersAround, isVeniceCell, ringsFor } from '../lib/adventure/city/cityLayout';
 import { cityPieces } from '../lib/adventure/city/cityBlocks';
-import { CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_PHONE_PARK_QUIET, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
+import { CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_PHONE_PARK_QUIET, CITY_SERVICES, CITY_STREAM_ON } from '../lib/adventure/city/cityUi';
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
@@ -30,8 +30,8 @@ let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
 const MB = 1048576;
 
-/** C2's switches as they ship (lane/city-c2). */
-export const SHIPPED_DOORS: DoorsOn = { hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false };
+/** C2's switches as they ship (lane/city-c2); lane/city-c3: and the real services' doors (city.services). */
+export const SHIPPED_DOORS: DoorsOn = { hoops: CITY_DOORS_HOOPS === 1, story: CITY_DOORS_STORY === 1, dark: CITY_DARK_ARCHES === 1, drained: false, services: CITY_SERVICES === 1 };
 
 /** The facade quads the near rings draw for a player at (x, z) on a tier (cityView.facadeGeometry's rule: a window building's 4 walls). */
 export function facadeQuadsAt(x: number, z: number, tier: string, streamOn = true, doors: DoorsOn = SHIPPED_DOORS): number {
@@ -71,9 +71,12 @@ if (isMain) {
   // meshes as C1 are made, and the far mesh really holds them (its own control: with C2's switches off it is smaller)
   ok((src.match(/\.mesh\(/g) ?? []).length === 5, `the view makes the same five meshes as C1 (got ${(src.match(/\.mesh\(/g) ?? []).length})`);
   const farOff = farGeometry(DOORS_OFF).idx.length / 3, farOn = farGeometry(SHIPPED_DOORS).idx.length / 3;
-  console.log(`  the far mesh: ${farOff} triangles in C1, ${farOn} with the doors and the dark arches (+${farOn - farOff})`);
+  console.log(`  the far mesh: ${farOff} triangles in C1, ${farOn} with the doors, the dark arches and the services' façades (+${farOn - farOff})`);
+  // lane/city-c3: the services' façades are in it too (their own control: with city.services off it is smaller), inside the same cap
+  const farC2 = farGeometry({ ...SHIPPED_DOORS, services: false }).idx.length / 3;
+  ok(!SHIPPED_DOORS.services || farOn > farC2, `CONTROL: the shipped services' façades are in the far mesh (C2 ${farC2}, C3 ${farOn})`);
   ok(farOn > farOff, 'CONTROL: the shipped doors and arches are in the far mesh (it grows with them)');
-  ok(farOn - farOff <= 4500, `the doors and the dark arches add at most 4500 triangles to the far mesh (got ${farOn - farOff})`);
+  ok(farOn - farOff <= 4500, `the doors, the dark arches and the services' façades add at most 4500 triangles to the far mesh (got ${farOn - farOff})`);
   const farDrained = farGeometry({ ...SHIPPED_DOORS, drained: true }).idx.length / 3;   // world.lifeOn on, Chapter 2 not done: the gym's boards
   ok(farDrained - farOff <= 4500, `drained too, at most 4500 more triangles (got ${farDrained - farOff})`);
   for (const s of v1Spots()) ok(nearPiecesAt(s.at[0], s.at[1], 'mobile') === 0, `at ${s.id} a phone has no city piece near (the city adds its far mesh and landmarks only)`);
@@ -92,6 +95,11 @@ if (isMain) {
   const control = facadeQuadsAt(608, 0, 'mobile', false);
   ok(control > FACADE_QUADS_MAX.mobile, `CONTROL: every piece near (city.streamOn 0) draws ${control} facade quads, over the cap — the guard sees the regression it guards`);
   ok(CITY_STREAM_ON === 1, 'city.streamOn ships at 1');
+  // lane/city-c3: the services' nineteen rings are drawn only on the near pieces (measured +17 active meshes sideways in the Commons
+  // with every ring always on, inside the row but most of its headroom); C2's rings keep their C2 rule
+  const mode = readFileSync(resolve(__dirname, '../lib/babylon/modes/CityMode.ts'), 'utf8');
+  ok(/nearRings: new Set\(cityServiceDoors\(doors\)\.map\(\(d\) => d\.id\)\)/.test(mode), 'the mode names the services\' rings near-only');
+  ok(/for \(const q of nearOnly\) q\.m\.setEnabled\(\(tiers\.get\(cellKey\(q\.k, q\.r\)\) \?\? 'far'\) !== 'far'\);/.test(src), 'the view shows a near-only ring only on a near piece');
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);
 

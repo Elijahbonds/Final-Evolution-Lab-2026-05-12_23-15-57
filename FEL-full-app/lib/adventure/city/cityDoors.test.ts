@@ -100,7 +100,9 @@ describe('the place list in step with the spec (§5.1: typed data, held to docs/
 describe('every switch\'s 0 is the C1 shell', () => {
   it('the switches ship on, the chip too (measured inside the city\'s phone row); the live reader gives the shipped mix', () => {
     expect([CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_DARK_ARCHES, CITY_RETURN_EXITS, CITY_PARTY_SEAT, CITY_PLAY_CHIP]).toEqual([1, 1, 1, 1, 1, 1]);
-    expect(cityDoorsOn()).toEqual(DOORS_ALL);   // drained false: the life level is read where the city runs (cityLife.ts)
+    // drained false: the life level is read where the city runs (cityLife.ts). lane/city-c3: the reader also carries city.services
+    // (shipped 1; its own tests are cityServices.test.ts) — C2's four switches are asserted exactly as before
+    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true });
   });
 
   it('with every switch off there is no door, no arch, and the far mesh is C1\'s', () => {

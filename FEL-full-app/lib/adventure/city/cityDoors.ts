@@ -25,7 +25,12 @@ import type { Building, Patch, PropSpot } from './cityBlocks';
 /** Which of C2's switches are on (cityUi reads the knobs; the pure code is handed them, so a test can build every mix). */
 /** `drained`: the doors that wait on a story flag (`unlock`) are drawn drained — true only under `world.lifeOn` with that flag unset
  *  (cityLife.ts: env-restore's life level, read-only; the owner 2026-12-15: core places are never drained, and none of these is one). */
-export interface DoorsOn { hoops: boolean; story: boolean; dark: boolean; drained: boolean }
+export interface DoorsOn {
+  hoops: boolean; story: boolean; dark: boolean; drained: boolean;
+  /** lane/city-c3 (`city.services`): the real services' doors (cityServices.ts) on their dark arches' slots. Absent = off (C2's city).
+   *  Optional so every C2 literal stays C2's; it changes no piece (the doors are not solid and not in a lot), so `doorsKey` omits it. */
+  services?: boolean;
+}
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };
 export const doorsKey = (o: DoorsOn): string => `${+o.hoops}${+o.story}${+o.dark}${+o.drained}`;
