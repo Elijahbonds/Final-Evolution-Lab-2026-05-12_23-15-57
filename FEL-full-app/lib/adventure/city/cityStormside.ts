@@ -30,6 +30,7 @@
  */
 
 import type { Building, Patch } from './cityBlocks';
+import { RIM_HEIGHT_M } from '@/lib/babylon/core/courtDims';   // the rim's height (courtDims.hu.test keeps the literal out)
 import { cityPieces } from './cityBlocks';
 import { DOORS_OFF, courtHoops, courtPaint, doorFrame, type DoorsOn } from './cityDoors';
 import type { ArtsDoor } from './cityArts';
@@ -204,7 +205,7 @@ export function stormNearOf(d: Pick<StormDoor, 'kind' | 'isDrained'>): StormNear
       if (dr) patches.push(patch(C.cx - 5, C.cx - 4.85, C.baseZ - 12, C.baseZ - 3, '#3E4144', 0.034), patch(C.cx + 1, C.cx + 6, C.baseZ - 9.1, C.baseZ - 8.95, '#3E4144', 0.034));
       else patches.push(patch(C.cx - 7.6, C.cx + 7.6, C.baseZ - 14, C.baseZ - 13.88, '#F2F2F2', 0.034), patch(C.cx - 2.45, C.cx + 2.45, C.baseZ - 5.86, C.baseZ - 5.74, '#F2F2F2', 0.034), patch(C.cx - 7.6, C.cx + 7.6, C.baseZ - 0.12, C.baseZ, '#F2F2F2', 0.034));
       // the hoop: the rim bent low (drained), up with its net (restored)
-      boxes.push(...hoopZ('sts.fc.hoop', C.cx, C.baseZ + 1.0, -1, dr ? 2.55 : 3.05, !dr, dr ? '#8A5A44' : '#E8622A'));
+      boxes.push(...hoopZ('sts.fc.hoop', C.cx, C.baseZ + 1.0, -1, dr ? 2.55 : RIM_HEIGHT_M, !dr, dr ? '#8A5A44' : '#E8622A'));
       // the chain-link round it, its gate on the street (north) side; the bench (SET-01) by the west fence
       boxes.push(...chainLink('sts.fc.n', 'x', C.minZ, C.minX, C.maxX, [[C.gate - C.gateHalf, C.gate + C.gateHalf]], dr ? LINK_DIM : LINK));
       boxes.push(...chainLink('sts.fc.s', 'x', C.maxZ, C.minX, C.maxX, [], dr ? LINK_DIM : LINK));
@@ -219,7 +220,7 @@ export function stormNearOf(d: Pick<StormDoor, 'kind' | 'isDrained'>): StormNear
       // the handball wall along the north side (always: it is the yard's), painted when restored
       boxes.push(box('sts.sy.wall', C.minX + 0.4, C.maxX - 0.4, C.minZ + 0.2, C.minZ + 0.9, 0, 4.2, dr ? '#7E848C' : '#B98A5A', dr ? '#6E737A' : '#A8784C'));
       // two hoops at different heights on the west side
-      boxes.push(...hoopX('sts.sy.hoopA', C.minX + 0.8, C.minZ + 7, 3.05), ...hoopX('sts.sy.hoopB', C.minX + 0.8, C.minZ + 17, 2.6));
+      boxes.push(...hoopX('sts.sy.hoopA', C.minX + 0.8, C.minZ + 7, RIM_HEIGHT_M), ...hoopX('sts.sy.hoopB', C.minX + 0.8, C.minZ + 17, 2.6));
       // the fence: the street (south) side with the school gate, the east side on the stop's street
       boxes.push(...chainLink('sts.sy.s', 'x', C.maxZ, C.minX, C.maxX, [[C.gate - C.gateHalf, C.gate + C.gateHalf]], dr ? LINK_DIM : LINK));
       boxes.push(...chainLink('sts.sy.e', 'z', C.maxX, C.minZ + 1, C.maxZ, [], dr ? LINK_DIM : LINK));
