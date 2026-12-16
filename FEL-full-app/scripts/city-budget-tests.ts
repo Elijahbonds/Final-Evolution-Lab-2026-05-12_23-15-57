@@ -32,6 +32,14 @@ import { cityLifeDoors, lifeFixtures } from '../lib/adventure/city/cityLifePlace
 import { lifeNearAt, lifeNearGeometry, standsNear } from '../lib/adventure/city/cityLifeView';
 import { DAY_PARTS, PHONE_MAX_PEOPLE } from '../lib/adventure/city/cityLifePeople';
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
+// lane/city-cull: the frames facing Venice (Venice's pieces culled from the city by the haze's own distance)
+import { CITY_VENICE_BATCH, CITY_VENICE_CULL, VENICE_CULL_HYST_M, veniceBatchKey, veniceBatchable, veniceCullable, veniceCulled, type BatchTraits } from '../lib/adventure/city/cityVeniceCull';
+import { pieceAt } from '../lib/adventure/city/cityLayout';
+import { doorsOnList } from '../lib/adventure/city/cityDoors';
+import { cityServiceDoors } from '../lib/adventure/city/cityServices';
+import { cityArtsDoors } from '../lib/adventure/city/cityArts';
+import { HAZE_DENSITY } from '../lib/babylon/scene/Atmosphere';
+import { ZONE_HAZE, zoneHazeDensity } from '../lib/adventure/zoneHaze';
 // lane/city-c6 (phase 6, wheels and edges): the doors on the arches' boxes, the rest near-only
 import { CITY_EDGES, CITY_EDGES_HIGHPINE } from '../lib/adventure/city/cityUi';
 import { cityEdgesDoors } from '../lib/adventure/city/cityEdges';
@@ -67,6 +75,71 @@ export function nearPiecesAt(x: number, z: number, tier: string): number {
   for (const [k, t] of tiers) { const [a, b] = k.split(',').map(Number); if (t !== 'far' && !isVeniceCell(a, b)) n++; }
   return n;
 }
+
+// ── lane/city-cull (2026-12-16): THE FRAMES FACING VENICE ─────────────────────────────────────────────────────────────────────────
+// city-c4a and city-c4b found the city's phone frame over its row on Soundcheck Row and beside the Nexus campus (77 / 56 at the stop,
+// 68–69 / 57–58 beside Groove Academy, 72 / 60 at the campus, against 76 / 56) on the frames facing west: Venice streams in as ONE
+// scene inside VENICE_SHOW_M of its park, so the whole of it — four 78 k-vertex hoops, the courts, rings, pier, kit and watchers — was
+// drawn from 300–500 m. Nothing here saw it: this file held the design, and the browser rigs measured the frame where a pad walked.
+// What holds it now:
+//   * the cull (city.veniceCull): from the city, a piece of Venice past VENICE_HIDE_M from the camera is drawn by no camera — the haze
+//     leaves it ~2 % of its colour there, so the picture is the same; its pure rule and its wiring are checked below;
+//   * the one-mesh sets (city.veniceBatch): from Commons and Highpine (~180 m from the park) every piece is inside that distance and the
+//     frames facing Venice read 60 / 61 active meshes; Venice's hoops, rings and court paint (one shape each, several meshes) are drawn
+//     from the city as one mesh a set with a thin copy per member — the same picture; its pure rule and its wiring are checked below;
+//   * THE MODEL: from each city place where Venice streams in, how many of Venice's four courts (the heavy part of its frame) a camera
+//     within CAM_REACH_M of you draws — with the cull, and without it (the CONTROL: at Soundcheck's stop, all four);
+//   * THE RECORD (scripts/probes/city-cull/record.jsonl, written by scripts/probes/city-cull/sweep.sh: the phone rig turning the camera a
+//     full circle, both ways up, every switch on): at the three places of the finding and, on each city piece Venice is drawn from, the
+//     place the model says draws the most of Venice, every frame is inside the row; and the record's CONTROL (the cull off at Soundcheck)
+//     reads over it, so the rig sees what it guards. A new place nearer Venice changes the model's pick, and the record must be re-run.
+/** How far from the player the camera can stand (m): the runner rig's follow distance and the shoulder, rounded up. */
+export const CAM_REACH_M = 12;
+/** city-c6's Highpine spots (its finding, with its switches off: the Cable Car `hp.lift` 72 / 62 sideways, the Mountain Road grid
+ *  `grid.highpine` 71 / 59): their doors' ways back (cityEdges; a `spot=` arrival stands there whatever the switch). */
+export const HIGHPINE_EDGE_PLACES = [
+  { id: 'hp.lift', place: 'spot=hp.lift', x: 48, z: -385.5 },
+  { id: 'grid.highpine', place: 'spot=grid.highpine', x: 112, z: -343 },
+] as const;
+/** The places of the finding (city-c4a, city-c4b; city-c5: the seam street's east end, its ven.bikepath door's way back, 147, -21 —
+ *  77 / 56 sideways with its sports off; a `spot=` arrival stands there whatever the sports switch): the record must hold them
+ *  whatever the model picks. */
+export const CULL_FINDING_PLACES = ['at=soundcheck', 'spot=sr.studio', 'spot=nx.campus', 'spot=ven.bikepath', ...HIGHPINE_EDGE_PLACES.map((p) => p.place)] as const;
+/** Every switch on (the record's rows): the house, the Nexus and the arts as well as what ships. */
+export const ALL_SWITCHES: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+const distToRect = (x: number, z: number, r: { minX: number; maxX: number; minZ: number; maxZ: number }): number =>
+  Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
+/** Venice's courts as rectangles (the court, 16 × 28 m, with its hoop, ring, paint and watchers). */
+export function veniceCourts(): Array<{ id: string; minX: number; maxX: number; minZ: number; maxZ: number }> {
+  return v1Spots().map((s) => ({ id: s.id, minX: s.at[0] - 8, maxX: s.at[0] + 8, minZ: s.at[1] - 14, maxZ: s.at[1] + 14 }));
+}
+/** THE MODEL: the courts of Venice drawn from a player at (x, z) — none when Venice is not streamed in (past VENICE_SHOW_M of its
+ *  park); with the cull, only a court whose nearest point is within the hide distance of a camera CAM_REACH_M from the player. */
+export function veniceCourtsDrawn(x: number, z: number, cull: boolean, hideM: number, showM: number): number {
+  if (distToRect(x, z, v1Area()) >= showM) return 0;
+  return veniceCourts().filter((c) => !cull || !veniceCulled(distToRect(x, z, c) - CAM_REACH_M, hideM, false)).length;
+}
+/** Every city place you can arrive at (a stop, a door's way back) outside Venice's park where Venice streams in. */
+export function veniceFacingPlaces(o: DoorsOn, showM: number): Array<{ place: string; x: number; z: number; piece: string }> {
+  const all: Array<{ place: string; x: number; z: number }> = [
+    ...CITY_STOPS.map((s) => ({ place: `at=${s.id}`, x: s.at[0], z: s.at[1] })),
+    ...[...doorsOnList(o), ...cityServiceDoors(o), ...cityArtsDoors(o)].map((d) => ({ place: `spot=${d.id}`, x: d.back[0], z: d.back[1] })),
+  ];
+  return all.filter((p) => { const d = distToRect(p.x, p.z, v1Area()); return d > 0 && d < showM; })
+    .map((p) => ({ ...p, piece: String(pieceAt(p.x, p.z) ?? '?') }));
+}
+/** The record must hold: the finding's places, and per city piece (64 m: one piece's content) the place the model says draws the most of
+ *  Venice (the nearest to the park wins a tie). */
+export function cullRecordPlaces(hideM: number, showM: number): string[] {
+  const best = new Map<string, { place: string; n: number; d: number }>();
+  for (const p of veniceFacingPlaces(ALL_SWITCHES, showM)) {
+    const n = veniceCourtsDrawn(p.x, p.z, true, hideM, showM), d = distToRect(p.x, p.z, v1Area());
+    const b = best.get(p.piece);
+    if (!b || n > b.n || (n === b.n && d < b.d)) best.set(p.piece, { place: p.place, n, d });
+  }
+  return [...new Set([...CULL_FINDING_PLACES, ...[...best.values()].map((b) => b.place)])];
+}
+export interface CullRecordRow { place: string; feel: Record<string, number>; profile: string; drawsMax: number; meshesMax: number; headings: number; errors: number; date: string }
 
 /** The two painted textures, RGBA with mips (× 1.33). */
 export const CITY_TEX_MB = ((64 * 64 + 1024 * 512) * 4 * 1.33) / MB;
@@ -216,6 +289,78 @@ if (isMain) {
   }
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);
+
+  // lane/city-cull: THE FRAMES FACING VENICE (the block's header above)
+  const hideM = Number(/export const VENICE_HIDE_M = (\d+);/.exec(mode)?.[1]), showM = Number(/export const VENICE_SHOW_M = (\d+);/.exec(mode)?.[1]);
+  ok(hideM === 360 && showM === 320, `the shell's streaming distances are as tuned (hide ${hideM}, show ${showM}): the cull uses them, it does not move them`);
+  ok(CITY_VENICE_CULL === 1, 'city.veniceCull ships at 1');
+  ok(CITY_VENICE_BATCH === 1, 'city.veniceBatch ships at 1');
+  ok(/const cull = streamOn && cityVeniceCullOn\(\) \? mountVeniceCull\(ctx\.scene, hub\.root, VENICE_HIDE_M, cityVeniceBatchOn\(\)\) : null;/.test(mode)
+    && /cull\?\.frame\(cam\?\.x \?\? p\.x, cam\?\.z \?\? p\.z, !inPark\(p\.x, p\.z\)\);/.test(mode), 'the mode culls Venice piece by piece from the camera every frame, at the hide distance, never in the park');
+  // the same picture: the city's haze (the golden hour's, thickened on Venice by look.zoneHaze) leaves ~2 % of a piece's colour at the
+  // hide distance; its control: at the show distance it leaves more than twice that (what the cull still draws is seen)
+  const rho = zoneHazeDensity('venice', ZONE_HAZE, HAZE_DENSITY.goldenHour), left = (m: number) => Math.exp(-((rho * m) ** 2));
+  console.log(`  the haze leaves ${(100 * left(hideM)).toFixed(1)} % of a piece's colour at ${hideM} m, ${(100 * left(showM)).toFixed(1)} % at ${showM} m`);
+  ok(left(hideM) <= 0.021, `a piece of Venice past ${hideM} m keeps at most 2.1 % of its colour through the haze (got ${(100 * left(hideM)).toFixed(2)} %): culled, it is not missed`);
+  ok(left(showM) > 2 * left(hideM), 'CONTROL: the haze rule can tell a near piece from a far one');
+  ok(veniceCulled(hideM + 1, hideM, false) && !veniceCulled(hideM - 1, hideM, false) && veniceCulled(hideM - 1, hideM, true)
+    && !veniceCulled(hideM - VENICE_CULL_HYST_M - 1, hideM, true) && VENICE_CULL_HYST_M > 0 && VENICE_CULL_HYST_M <= 10, 'the cull hides past the distance and shows again a little inside it');
+  ok(veniceCullable('venice_hoop_court.run_Mesh_0', true) && veniceCullable('__crowd_venice_run_phone_2', false) && !veniceCullable('vb_palm_12', true)
+    && !veniceCullable('__felThin_vb_palm_palm_hero_lod2_primitive0_1', false) && !veniceCullable('city_far_ground', false) && !veniceCullable('venice_ring_com.courts', false),
+  'the cull takes Venice\'s own pieces and its watchers, never the palms\' thin batches or the city\'s own (its rings are instances of Venice\'s ring, parented to the city)');
+  // the one-mesh sets: only what a thin copy draws the same, one set per shape, material, winding, shadows, group and layer
+  const bt: BatchTraits = { geometryId: 1, materialId: 2, subMeshes: 1, wholeRange: true, skinned: false, morphed: false, billboard: 0, thin: 0, perInstanceBuffers: 0,
+    observed: false, outlined: false, flipped: false, receiveShadows: true, renderingGroupId: 0, layerMask: 0x0fffffff, alphaIndex: 0, visibility: 1, sideOverride: null, vertexAlpha: false };
+  ok(veniceBatchable(bt) && !veniceBatchable({ ...bt, skinned: true }) && !veniceBatchable({ ...bt, billboard: 2 }) && !veniceBatchable({ ...bt, visibility: 0.4 })
+    && !veniceBatchable({ ...bt, subMeshes: 2 }) && !veniceBatchable({ ...bt, observed: true }) && !veniceBatchable({ ...bt, thin: 4 }),
+  'a set takes only a whole shape with one material, unskinned, no billboard, fully opaque to the mesh, nothing run per mesh, no thin copies of its own');
+  ok(veniceBatchKey({ ...bt, flipped: true }) !== veniceBatchKey(bt) && veniceBatchKey({ ...bt, layerMask: 1 }) !== veniceBatchKey(bt) && veniceBatchKey({ ...bt, receiveShadows: false }) !== veniceBatchKey(bt),
+    'a mirrored member, another layer or another shadow rule is another set');
+  // THE MODEL, and its CONTROL: at Soundcheck's stop Venice is streamed in and all four courts were drawn; with the cull none are
+  const sc = CITY_STOPS.find((s) => s.id === 'soundcheck')!;
+  const scOff = veniceCourtsDrawn(sc.at[0], sc.at[1], false, hideM, showM), scOn = veniceCourtsDrawn(sc.at[0], sc.at[1], true, hideM, showM);
+  ok(scOff === 4, `CONTROL: without the cull a camera at Soundcheck's stop draws all of Venice's courts (got ${scOff}): the model sees the finding`);
+  ok(scOn <= 1, `with the cull at most one (got ${scOn}; the model's camera stands anywhere within ${CAM_REACH_M} m of you)`);
+  // the seam street's east end (city-c5): ~100 m from the park, every court is inside the hide distance, cull or not — the one-mesh
+  // sets and the record hold it, not the cull (the model says so: that is why the place is in the record)
+  for (const h of HIGHPINE_EDGE_PLACES) {
+    const d = cityEdgesDoors({ ...ALL_SWITCHES, edges: true, edgesHighpine: true }).find((q) => q.id === h.id);
+    ok(!!d && Math.hypot(d.back[0] - h.x, d.back[1] - h.z) < 0.5, `city-c6's ${h.id}: its way back is where the record stood (${d?.back.join(', ')})`);
+  }
+  for (const h of HIGHPINE_EDGE_PLACES) ok(veniceCourtsDrawn(h.x, h.z, false, hideM, showM) === 4, `city-c6's ${h.id} (${h.x}, ${h.z}) is inside Venice's show distance and draws all four courts without the cull: the record holds it`);
+  ok(veniceCourtsDrawn(147, -21, true, hideM, showM) === 4, 'the seam street\'s east end draws all four courts with the cull too: the record holds it');
+  for (const id of ['spot=sr.studio', 'spot=nx.campus']) {
+    const d = [...cityServiceDoors(ALL_SWITCHES), ...cityArtsDoors(ALL_SWITCHES)].find((q) => `spot=${q.id}` === id)!;
+    ok(!!d && veniceCourtsDrawn(d.back[0], d.back[1], false, hideM, showM) === 4 && veniceCourtsDrawn(d.back[0], d.back[1], true, hideM, showM) <= 2,
+      `${id}: all four of Venice's courts without the cull, at most two with it`);
+  }
+  // THE RECORD: every place the model and the finding name, both ways up, every switch on, inside the row; the CONTROL over it
+  const recFile = resolve(__dirname, 'probes/city-cull/record.jsonl');
+  const rec: CullRecordRow[] = readFileSync(recFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const need = cullRecordPlaces(hideM, showM);
+  console.log(`  the record must hold (every switch on, both ways up): ${need.join(', ')}`);
+  // (city-c5's sports and city-c6's edges ship 0 and are their lanes' to measure: a row with one on is printed, not held to the row)
+  const other = (r: CullRecordRow) => !!(r.feel['city.sports'] || r.feel['city.edges'] || r.feel['city.edgesHighpine']);
+  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1 && !other(r);
+  for (const pl of need) for (const prof of ['portrait', 'landscape']) {
+    const rows = rec.filter((r) => r.place === pl && r.profile === prof && allOn(r));
+    const last = rows[rows.length - 1];
+    ok(!!last, `the record has ${pl} ${prof} with every switch on (run scripts/probes/city-cull/sweep.sh)`);
+    if (!last) continue;
+    ok(last.headings >= 24 && last.errors === 0, `${pl} ${prof}: a full turn of the camera with no page error`);
+    ok(!!row && last.drawsMax <= row.budget.drawCalls && last.meshesMax <= row.budget.activeMeshes,
+      `${pl} ${prof}: the worst frame facing any way, ${last.drawsMax} draws / ${last.meshesMax} active meshes, is inside the city row (${row?.budget.drawCalls} / ${row?.budget.activeMeshes})`);
+  }
+  for (const r of rec.filter(other)) console.log(`  (${JSON.stringify(r.feel)}, not held here) ${r.place} ${r.profile}: ${r.drawsMax} / ${r.meshesMax}`);
+  for (const r of rec.filter((x) => x.feel['city.veniceCull'] === 1 && x.feel['city.veniceBatch'] !== 0 && !other(x))) {
+    ok(!!row && r.drawsMax <= row.budget.drawCalls && r.meshesMax <= row.budget.activeMeshes, `recorded ${r.place} ${r.profile} ${JSON.stringify(r.feel)}: ${r.drawsMax} / ${r.meshesMax} inside the row`);
+  }
+  const ctl = rec.filter((r) => r.place === 'at=soundcheck' && r.feel['city.veniceCull'] === 0);
+  ok(ctl.length > 0 && ctl.some((r) => !!row && (r.drawsMax > row.budget.drawCalls || r.meshesMax > row.budget.activeMeshes)),
+    `CONTROL: the record's Soundcheck run with the cull off reads over the row (${ctl.map((r) => `${r.profile} ${r.drawsMax} / ${r.meshesMax}`).join(', ') || 'none'}): the rig sees the finding`);
+  const ctlB = rec.filter((r) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] === 0);
+  ok(ctlB.length > 0 && ctlB.some((r) => !!row && (r.drawsMax > row.budget.drawCalls || r.meshesMax > row.budget.activeMeshes)),
+    `CONTROL: a record run with the cull on and the sets off reads over the row (${ctlB.map((r) => `${r.place} ${r.profile} ${r.drawsMax} / ${r.meshesMax}`).join(', ') || 'none'}): the sets are what holds the places nearer Venice`);
 
   console.log(`\ncity-budget: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
