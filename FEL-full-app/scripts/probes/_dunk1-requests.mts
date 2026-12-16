@@ -13,6 +13,20 @@
 // the document and the decoder's worker fetches included.
 // Exit 1 if any request went to *.babylonjs.com, a song preview (/audio/songs/*/preview.mp3) started before the mark (FDB-2:
 // /try's soundtrack waits for dunk 1), or the dunk never came.
+//
+// lane/trydunk-bytes (2026-12-16): it runs on Linux and macOS again, with the same accounting.
+//   · ANGLE= picks the GL backend (as _dunk-next-smoke.mts does): metal on a Mac (the probe's original), swiftshader elsewhere
+//     (`--use-angle=metal` gives no WebGL on Linux, and the page never reaches READY).
+//   · /try asks the birth year first (the age step, 2026-10-19, after FDB-4). The probe answers it the way a guest who does not save
+//     does: "Play without saving" (no year typed, nothing sent). Then it taps the start card until it is gone, as a slow rig needs.
+//     Only the timing of the inputs changed; every byte from the navigation (or the click) to the mark is counted as before.
+//   · `next start` needs NEXTAUTH_SECRET in production (next-auth answers 500 without one). For this local server only, pass a
+//     THROWAWAY value inline on the command line, never a real secret and never in a file:
+//       NEXTAUTH_SECRET=local-probe-throwaway NEXTAUTH_URL=http://localhost:3197 npx next start -p 3197
+//   · OUT=<file.json> also writes every response before the mark (url, bytes, start) and the totals; SHOTS=<dir> saves a JPG at the
+//     start card, after it, at each run-up (what the guest sees before dunk 1) and 2, 6 and 12 s after the mark.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromiumExe } from './_chromium.mts';
 
@@ -21,7 +35,9 @@ const THROTTLE = process.env.THROTTLE !== '0';
 const DIRECT = process.env.DIRECT === '1';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=metal'] });
+const ANGLE = process.env.ANGLE ?? (process.platform === 'darwin' ? 'metal' : 'swiftshader');
+const SHOTS = process.env.SHOTS ?? '';
+const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', `--use-angle=${ANGLE}`, ...(ANGLE === 'swiftshader' ? ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [])] });
 const context = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
 const page = await context.newPage();
 const bytes: { url: string; bytes: number }[] = [];   // every finished response, page and workers
@@ -34,6 +50,7 @@ if (THROTTLE) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 }
 await page.addInitScript(() => { try { performance.setResourceTimingBufferSize(5000); } catch { /* old engine */ } });
+const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); };
 
 let clickAt = 0;   // the page's clock: /links → /try is one document; a direct open counts from its navigation (0)
 if (DIRECT) {
@@ -44,6 +61,9 @@ if (DIRECT) {
   clickAt = await page.evaluate(() => performance.now());
   await page.click('a[data-link="play"]');
 }
+// the age step (2026-10-19): a guest who does not save taps "Play without saving"
+await page.getByRole('button', { name: 'Play without saving' }).click({ timeout: 180_000 });
+console.log(`age step: Play without saving at ${((await page.evaluate(() => performance.now())) / 1000).toFixed(1)} s`);
 const t0 = Date.now();
 let state = '';
 while (Date.now() - t0 < 300_000 && state !== 'loaded' && state !== 'failed') { state = await page.evaluate(() => document.getElementById('fel-ready')?.dataset.state ?? '').catch(() => ''); await sleep(250); }
@@ -51,16 +71,20 @@ console.log(`ready: ${state || 'never'} after ${((Date.now() - t0) / 1000).toFix
 let marked = false;
 if (state === 'loaded') {
   await sleep(1500);
-  await page.getByText('TAP TO START').first().click({ timeout: 10_000 }).catch(() => {});
-  await sleep(1500);
-  for (let attempt = 0; attempt < 4 && !marked; attempt++) {
+  await shot('1-start-card');
+  // a slow rig (SwiftShader at 4× CPU) can miss the first tap: tap until the start card is gone, then give the intro a beat
+  for (let k = 0; k < 6 && await page.getByText('TAP TO START').first().isVisible().catch(() => false); k++) { await page.getByText('TAP TO START').first().click({ timeout: 10_000 }).catch(() => {}); await sleep(2500); }
+  await sleep(3000);
+  await shot('2-after-start');
+  for (let attempt = 0; attempt < 8 && !marked; attempt++) {
     await page.keyboard.down('ArrowUp'); await page.keyboard.down(' ');
-    await sleep(2600);
+    await sleep(1300); await shot(`3-run-${attempt}`); await sleep(1300);
     await page.keyboard.up(' '); await page.keyboard.up('ArrowUp');
     await sleep(250); await page.keyboard.press('j'); await sleep(200); await page.keyboard.press('j');
     for (let i = 0; i < 60 && !marked; i++) { marked = await page.evaluate(() => performance.getEntriesByName('fel:dunk1-in').length > 0); await sleep(200); }
   }
 }
+if (SHOTS && marked) for (const [s, wait] of [[2, 2000], [6, 4000], [12, 6000]]) { await sleep(wait); await shot(`4-after-mark-${s}s`); }   // what follows the mark
 // let the contest set land (the network quiet for 15 s, at most 120 s)
 let last = bytes.length, quietSince = Date.now();
 for (const end = Date.now() + 120_000; Date.now() < end && Date.now() - quietSince < 15_000; await sleep(500)) if (bytes.length !== last) { last = bytes.length; quietSince = Date.now(); }
@@ -89,6 +113,8 @@ const counted = (DIRECT ? before : fromClick).reduce((a, b) => a + b.bytes, 0);
 const workerDraco = bytes.filter((b) => /\/loaders\/draco\//.test(b.url) && !startOf.has(b.url)).reduce((a, b) => a + b.bytes, 0);
 const total = counted + workerDraco;
 console.log(`${DIRECT ? 'cold direct /try' : 'from the click'} → fel:dunk1-in: ${counted.toLocaleString('en-US')} B + Draco worker ${workerDraco.toLocaleString('en-US')} B = ${total.toLocaleString('en-US')} B (bar < 8,000,000 B: ${total < 8_000_000 ? 'under' : 'OVER'})`);
+if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify({ base: BASE, direct: DIRECT, angle: ANGLE, mark: clock.mark, counted, workerDraco, total, after, unknown,
+  before: (DIRECT ? before : fromClick).map((b) => ({ url: b.url.replace(BASE, ''), bytes: b.bytes, start: Math.round(startOf.get(b.url) ?? 0) })) }, null, 1));
 for (const b of before.filter((x) => x.bytes >= 20_000)) console.log(`  ${(b.bytes / 1024).toFixed(0).padStart(6)} KB  ${b.url.replace(BASE, '')}`);
 const offClock = [...bytes].filter((b) => !b.url.startsWith('data:') && !b.url.startsWith('blob:') && (clock.mark == null || !startOf.has(b.url)));
 console.log(`worker/unknown: ${offClock.map((b) => `${b.url.replace(BASE, '')} ${(b.bytes / 1024).toFixed(0)} KB`).join(' · ') || 'none'}`);

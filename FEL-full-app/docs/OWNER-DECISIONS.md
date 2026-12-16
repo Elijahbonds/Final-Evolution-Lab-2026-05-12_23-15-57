@@ -2123,3 +2123,23 @@ Defaults taken by lane/city-c4b (reversible, flagged):
   lane/adv-phone; the brief's `/cards` is the boost-card shelf.
 - `assumption:` the names Evolution Hall, The Nexus and The Broadcast House stay placeholders until the owner names them.
 - Rooms wait on city-c4a's shared interior kit.
+
+## 2026-12-16: /try's first dunk, the contest after the mark (lane/trydunk-bytes; FDB-4, phone-skin2048's finding)
+
+Carried out on `lane/trydunk-bytes`; numbers, pictures and the probe in `docs/FEEL-PANEL.md` "trydunk-bytes".
+
+- **On /try the contest's preload waits for the first dunk** (the `fel:dunk1-in` mark, the hold the soundtrack and the 2048 skin wait
+  on). Before it: his body, the parked bus and sedan, the onlookers and the finalists (seven rival bodies). `/play/dunk` and every
+  other page are unchanged. No knob.
+- **Measured on the cloud rig, production builds, two runs each: 16,001,650 B → 8,913,681 B** before dunk 1 (−7.09 MB).
+- **What the guest sees before the mark is the same scene.** The "Getting the contest ready" card and the held first runway are gone
+  before the mark (that was the preload's wait); they come after it, during his first turn.
+
+Waiting on the owner:
+- **Still 913,681 B over the bar on this rig.** The rest is what dunk 1 draws, plus the CC0 face rig (1.48 MB), which is the player's
+  own face on a phone (blinks, eye looks, the mouth), on screen from the first frame. It stays, because it is visible.
+  Measured as an experiment: holding it for the mark too gives **7,423,245 B, under by 576,755 B**, at the price of a still face (no
+  blinks) on /try until the mark and its shader compiling mid-night. **Owner: hold the face rig on /try too, or keep the face?**
+- **A run on the owner's Mac**, where FDB-4 was recorded: the probe runs there again as it is (`ANGLE` defaults to metal on a Mac).
+- **A finding, every page:** on a device slower than the preload's 20 s cap, "Getting the contest ready" stays on screen at 100 % for
+  the rest of the night (its later steps write the progress again after the cap cleared it). One line fixes it; it changes `/play/dunk`.
