@@ -3523,6 +3523,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_ARTS_ROOMS',
     hint: 'With the arts on, the nine places that are interiors (the studio, the dance floor, the theatre, the cinema, the record shop, the loft, the barber, the arcade and the clubhouse) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the facade and its card only.',
   },
+  // lane/city-cull (2026-12-16; city-c4a's and city-c4b's finding: the city phone row read over on Soundcheck Row facing west). 0 = today.
+  {
+    id: 'city.veniceCull', label: 'Lanternside: from the city, the pieces of Venice the haze has taken are not drawn (1) / all of Venice while it streams in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_CULL',
+    hint: 'Venice streams in as one scene inside 320 m of its park, so from Soundcheck Row and the Nexus campus all of it was drawn: the hoops, the courts, the rings, the pier and the watchers, 300 to 500 m off and 98 percent haze colour, and a phone frame facing west read over the city row. With 1, from the city (never in the park, never in /play/venice) each piece of Venice further than 360 m from the camera, the shell own hide distance, is not drawn, and comes back 8 m inside it. Every tier. 0 = all of Venice whenever it is streamed in.',
+  },
+  {
+    id: 'city.veniceBatch', label: 'Lanternside: from the city, the sets of one shape in Venice are drawn as one mesh each (1) / as Venice builds them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_BATCH',
+    hint: 'From Commons and Highpine, about 180 m from the park, every piece of Venice is inside the hide distance, and the frames facing Venice still read 60 active meshes on a phone against the city row of 56. Venice draws its four hoops (one scan), its gold rings and its painted courts as separate meshes. With 1, from the city (never in the park, never in /play/venice) each such set is drawn as one mesh with a copy per member: the same shape, material and place, so the same picture, about 11 fewer active meshes. Needs city.veniceCull. 0 = the meshes as Venice builds them.',
+  },
   // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
   // first, menus stay"). Group "City · sports". 0 = today's city exactly.
   {

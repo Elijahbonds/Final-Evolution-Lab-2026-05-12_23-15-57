@@ -761,6 +761,19 @@ describe('the feel knob catalogue', () => {
       expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
   });
+  it('lane/city-cull: the Venice cull is one switch in the shell group, its constant in cityVeniceCull, ON (measured inside the city row)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.veniceCull')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityVeniceCull.ts', 'utf8')).toMatch(new RegExp(`export const CITY_VENICE_CULL = ${k.def};`));
+  });
+  it('lane/city-cull: the Venice one-mesh sets are one switch in the shell group, its constant in cityVeniceCull, ON (measured inside the city row)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.veniceBatch')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityVeniceCull.ts', 'utf8')).toMatch(new RegExp(`export const CITY_VENICE_BATCH = ${k.def};`));
+  });
   it('lane/city-c5: the sports places and their rooms are two switches in their own group, constants in cityUi; both 0 until measured', () => {
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     for (const [id, name] of [['city.sports', 'CITY_SPORTS'], ['city.sportsRooms', 'CITY_SPORTS_ROOMS']] as const) {
