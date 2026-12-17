@@ -16,6 +16,7 @@ import { P1_KEYS, P2_KEYS, createTestPad, keysToVel, stickToVel, type SeatInput,
 import { MadeNetGame, type MadeNetStatus } from '@/lib/net/madeGame';
 import { NetdTransport } from '@/lib/net/NetdTransport';
 import { MadeGameBoard } from './made-game-board';
+import { readPad } from '@/lib/input/profiles';
 
 export interface MadeNetSeat { url: string; room: string; peer: string }
 
@@ -107,8 +108,9 @@ export function MadeGamePlay({ def, ver, title, maker, net, seed = SEED, local2 
       for (let i = 0; i < 2; i++) {
         const gp = pads[i];
         if (!gp) continue;
-        stick[i] = stickToVel(gp.axes[0] ?? 0, gp.axes[1] ?? 0);
-        const a = !!gp.buttons[0]?.pressed;
+        const c = readPad(gp);   // the input layer's canonical pad (lib/input/profiles.ts): its own deadzone, any controller
+        stick[i] = stickToVel(c.lx + (c.dpad.right ? 1 : 0) - (c.dpad.left ? 1 : 0), c.ly + (c.dpad.down ? 1 : 0) - (c.dpad.up ? 1 : 0), 0);
+        const a = c.buttons.A;
         if (a && !padA.current[i]) press(i);
         padA.current[i] = a;
       }
@@ -159,7 +161,7 @@ export function MadeGamePlay({ def, ver, title, maker, net, seed = SEED, local2 
     <div className="fixed inset-0 flex flex-col bg-[#05070c] text-white" data-testid="made-game" data-role={status?.role ?? 'local'}>
       <header className="flex items-center gap-3 px-3 py-2 text-[13px]">
         <p className="min-w-0 flex-1 truncate"><b>{title}</b>{maker ? <span className="text-white/60"> · made by {maker}</span> : null}</p>
-        <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-bold tracking-widest text-white/70">PRACTICE</span>
+        <span className="rounded bg-white/10 px-2 py-0.5 text-[12px] font-bold tracking-widest text-white/70">PRACTICE</span>
       </header>
       <div className="relative min-h-0 flex-1">
         <MadeGameBoard def={def} view={view} mine={mine} onAim={aim} onPress={() => press(0)} />
