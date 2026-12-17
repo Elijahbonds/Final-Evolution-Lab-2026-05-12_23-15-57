@@ -2333,3 +2333,27 @@ ways up, a full camera turn, every switch on together (docs/FEEL-PANEL.md, "city
 - Nothing else changed: every menu still opens every page and mode directly; no page, price, policy text, table or dependency;
   `/play/venice` unchanged; the door cards keep each page's own sign-in and age gate; names marked `[PLACEHOLDER]` stay so; promos
   stay in-house (city-c4b's, unchanged).
+
+## WORLD-LOCATIONS-SPEC §6 phase 10: the city's "Together" (carried out on `lane/city-c10`, 2026-12-17)
+
+Built behind one new knob, `city.presence` **0** (group "City · together"; docs/FEEL-PANEL.md, "city-c10"): your party in the
+city (decision 22: party only, no strangers, no public room), pickup runs from a court's bench through the existing Start
+together, Watch a friend's real game from its door (the receive-only seat), and the made-game party room (§4e Stages B and C:
+the netd message and the portal's who-is-playing line; Join and Watch wait for a made game's page to read a seat).
+
+- netd: additive only (`city1`, `made1`; `server/netd/README.md`). Teens: no voice, no typed text, no colours sent, enforced by
+  netd. Places are clamped and rate-limited by netd and never recorded or logged. Blocks apply both ways.
+- An old netd (the one in production) leaves the city solo with no notice; with the knob at 0 nothing is reachable.
+- The Pick-up Lobby and the jam showcases stay "opening soon"; `/studio` stays held; only approved games are portals; practice
+  only (no session, no pay). No page, price, policy text, table, route or dependency; no ad; `/play/venice` unchanged.
+- Phone: friends are one mesh (+1 draw, +1 active mesh) and count inside city-c8's people caps (never raised); worst frame 76 / 56,
+  on the row, with switches that ship 0 also on.
+
+Waiting on the owner:
+- **Redeploy netd** from the merged tree (`server/netd/README.md`, "Owner's redeploy steps", step 2; no new secret or variable).
+  Check: `/healthz` reads `"features":["party1","party2","bracket1","city1","made1"]`. A lane never deploys.
+- **The two-phone test** (docs/FEEL-PANEL.md, "city-c10"), then turning `city.presence` to 1 is one constant.
+
+Defaults taken by lane/city-c10 (reversible, flagged): presence rides the party socket (the party is the city's room); "playing
+now" is the party's own activity line; a phone draws 3 friends and a desktop 5; the bench is 12 m round the door; made-game Join
+and Watch stay off (`MADE_NET_SEAT` false) until a made game's page reads a seat.

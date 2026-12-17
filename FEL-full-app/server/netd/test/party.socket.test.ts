@@ -54,7 +54,7 @@ test('healthz names the party feature', async () => {
   const j = await r.json() as { ok: boolean; features: string[] };
   assert.equal(j.ok, true);
   // lane/online-play (party2, additive): party1 is still named first; party2 adds six-seat 3v3, a seat order and match results
-  assert.deepEqual(j.features, ['party1', 'party2', 'bracket1']);   // lane/hoops-online: + bracket1 (additive)
+  assert.deepEqual(j.features, ['party1', 'party2', 'bracket1', 'city1', 'made1']);   // lane/city-c10: + city1, made1 (additive)   // lane/hoops-online: + bracket1 (additive)
 });
 
 test('the legacy match room is unchanged', async () => {
@@ -71,7 +71,7 @@ test('create, join by code, chat between adults, a teen refused free text', asyn
   const hw = await host.next('p_welcome');
   assert.match(String(hw.code), /^[2-9A-HJKMNP-Z]{6}$/);
   assert.deepEqual(hw.rights, { text: true, voice: true });
-  assert.deepEqual(hw.features, ['party1', 'party2', 'bracket1']);   // lane/online-play: the page learns what this server speaks (+ lane/hoops-online: bracket1)
+  assert.deepEqual(hw.features, ['party1', 'party2', 'bracket1', 'city1', 'made1']);   // lane/city-c10: + city1, made1   // lane/online-play: the page learns what this server speaks (+ lane/hoops-online: bracket1)
 
   const guest = client('/party');
   await guest.opened;

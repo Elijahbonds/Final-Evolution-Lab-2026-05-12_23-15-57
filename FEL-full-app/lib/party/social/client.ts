@@ -52,6 +52,8 @@ const browserIo = (): PartyIo => ({
 
 /** Reconnect waits: quick first (a blip, a reload), then patient. Gives up inside netd's resume grace. */
 export const PARTY_RETRY_MS = [400, 1000, 2000, 4000, 8000, 8000];
+/** lane/city-c10: the frames of the party's city presence and made-game room (server/netd/src/together.ts), handed to `tap` listeners. */
+export const TOGETHER_FRAMES: ReadonlySet<string> = new Set(['p_city', 'p_city_gone', 'p_watch', 'p_made']);
 const PING_MS = 20_000;
 
 type Target = { create: true } | { code: string };
@@ -85,6 +87,10 @@ export class PartyClient {
   /** lane/hoops-online (bracket1): the bracket game this host page started together, waiting for its p_result. */
   private cupGame: CupGame | null = null;
   private cupSentTo = '';
+  /** lane/city-c10: listeners for the Together frames (p_city, p_city_gone, p_watch, p_made). */
+  private taps = new Set<(f: Record<string, unknown>) => void>();
+  /** lane/city-c10: hear the Together frames (lib/party/social/together.ts). Returns the way to stop. */
+  tap(fn: (f: Record<string, unknown>) => void): () => void { this.taps.add(fn); return () => { this.taps.delete(fn); }; }
 
   constructor(private io: PartyIo = browserIo(), private url: string | null = partySocketUrl()) {
     this.state = { ...EMPTY_PARTY, status: url ? 'idle' : 'unavailable' };
@@ -177,6 +183,13 @@ export class PartyClient {
       return;
     }
     if (f.t === 'p_pong') return;
+    // lane/city-c10 (city1, made1; additive): the Together frames go to their listeners (lib/party/social/together.ts), never into
+    // the party's state — and so does an older party server's "unknown message" answer to one of them (they fall back to solo,
+    // quietly: no notice on the party bar)
+    if (TOGETHER_FRAMES.has(f.t as string) || (f.t === 'p_error' && f.code === 'unknown_message' && TOGETHER_FRAMES.has(f.got as string))) {
+      this.taps.forEach((fn) => fn(f));
+      return;
+    }
     if (f.t === 'p_welcome') {
       this.retries = 0;
       this.resume = typeof f.resume === 'string' ? f.resume : this.resume;
