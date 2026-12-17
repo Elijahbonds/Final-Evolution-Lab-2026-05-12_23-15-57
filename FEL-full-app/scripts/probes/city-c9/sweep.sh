@@ -5,7 +5,7 @@
 # FEEL is the run's feel JSON; XQ is appended to every query (&daypart=night&weather=storm&ride=board). Places: look.mjs queries.
 #   PORT=3915 RECORD=<file> FEEL='{"city.lifeTime":1}' XQ='&daypart=night' /home/user/wt/gate-run.sh 900 \
 #     scripts/probes/city-c9/sweep.sh <site> "at=commons,spot=com.courts" [portrait,landscape]
-# SHOTDIR=<dir> (TAGP=<prefix>) keeps a JPG of each run's worst-draws frame (look.mjs SHOT).
+# OUTDIR=<dir> keeps each run's JSON (the worst frames' active meshes). SHOTDIR=<dir> (TAGP=<prefix>) keeps a JPG of each run's worst-draws frame (look.mjs SHOT).
 # About 75 s a run: keep a hold to six runs. Read-only: nothing here ships.
 SITE=$1; PLACES=$2; PROFS=${3:-portrait,landscape}
 HERE=$(cd "$(dirname "$0")" && pwd); APP=$(cd "$HERE/../../.." && pwd); cd "$APP"
@@ -16,7 +16,8 @@ for p in ${PLACES//,/ }; do
   for prof in ${PROFS//,/ }; do
     echo "== $p $prof $FEEL ${XQ:-} $(date +%T)"
     shot=""; [ -n "${SHOTDIR:-}" ] && shot="$SHOTDIR/${TAGP:-run}-$(echo "$p" | tr '=.&' '---')-$prof.jpg"
-    SHOT="$shot" node scripts/probes/city-cull/look.mjs "$SITE" c9 "$p&feel=$FEEL${XQ:-}" "$prof" "" "${SECS:-12}"; r=$?
+    out=""; [ -n "${OUTDIR:-}" ] && out="$OUTDIR/${TAGP:-run}-$(echo "$p" | tr '=.&' '---')-$prof.json"
+    SHOT="$shot" node scripts/probes/city-cull/look.mjs "$SITE" c9 "$p&feel=$FEEL${XQ:-}" "$prof" "$out" "${SECS:-12}"; r=$?
     if [ $r -eq 3 ]; then echo "   (did not start: again)"; node scripts/probes/city-cull/look.mjs "$SITE" c9 "$p&feel=$FEEL${XQ:-}" "$prof" "" "${SECS:-12}"; r=$?; fi
     echo "   exit $r"
     [ $r -ne 0 ] && rc=1
