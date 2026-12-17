@@ -52,6 +52,11 @@ import { ERRAND_IDS, ERRAND_PLACES } from '../lib/adventure/city/cityErrands';
 import { rideNearAt, rideNearGeometry, vehicleGeometry } from '../lib/adventure/city/cityRideView';
 import { cityLifeTwoPlan, routineDoorsOf } from '../lib/adventure/city/cityLifeTwo';
 import { cityDarkArches } from '../lib/adventure/city/cityArches';
+// lane/city-flip: the switches held at 0 for the phone row turned on (measured), and their rooms in the record
+import { CITY_ARTS_ROOMS, CITY_EDGES_ROOMS, CITY_SPORTS_ROOMS } from '../lib/adventure/city/cityUi';
+import { artsRoomDoors } from '../lib/adventure/city/cityArts';
+import { sportsRoomDoors } from '../lib/adventure/city/citySports';
+import { edgesRoomDoors } from '../lib/adventure/city/cityEdges';
 
 let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
@@ -131,7 +136,7 @@ export function veniceCourtsDrawn(x: number, z: number, cull: boolean, hideM: nu
 export function veniceFacingPlaces(o: DoorsOn, showM: number): Array<{ place: string; x: number; z: number; piece: string }> {
   const all: Array<{ place: string; x: number; z: number }> = [
     ...CITY_STOPS.map((s) => ({ place: `at=${s.id}`, x: s.at[0], z: s.at[1] })),
-    ...[...doorsOnList(o), ...cityServiceDoors(o), ...cityArtsDoors(o)].map((d) => ({ place: `spot=${d.id}`, x: d.back[0], z: d.back[1] })),
+    ...[...doorsOnList(o), ...cityServiceDoors(o), ...cityArtsDoors(o), ...citySportsDoors(o), ...cityEdgesDoors(o)].map((d) => ({ place: `spot=${d.id}`, x: d.back[0], z: d.back[1] })),   // lane/city-flip: the sports' and the edges' doors too (they ship)
   ];
   return all.filter((p) => { const d = distToRect(p.x, p.z, v1Area()); return d > 0 && d < showM; })
     .map((p) => ({ ...p, piece: String(pieceAt(p.x, p.z) ?? '?') }));
@@ -146,6 +151,27 @@ export function cullRecordPlaces(hideM: number, showM: number): string[] {
     if (!b || n > b.n || (n === b.n && d < b.d)) best.set(p.piece, { place: p.place, n, d });
   }
   return [...new Set([...CULL_FINDING_PLACES, ...[...best.values()].map((b) => b.place)])];
+}
+/** lane/city-flip: the city's switches the record's rows are measured with, at their shipped values. */
+export const FLIP_SWITCHES: Readonly<Record<string, number>> = {
+  'city.arts': CITY_ARTS, 'city.artsRooms': CITY_ARTS_ROOMS, 'city.nexus': CITY_NEXUS, 'city.sports': CITY_SPORTS, 'city.sportsRooms': CITY_SPORTS_ROOMS,
+  'city.edges': CITY_EDGES, 'city.edgesHighpine': CITY_EDGES_HIGHPINE,
+};
+/** lane/city-flip: the places the record must hold for the switches city-flip ships at 1 — each door they add (its way back, where a
+ *  `spot=` arrival stands), each room behind one (`room=`), and the stop nearest each door. */
+export function flipRecordPlaces(): string[] {
+  const on = (k: string) => FLIP_SWITCHES[k] === 1, all: DoorsOn = { ...ALL_SWITCHES, sports: true, edges: true, edgesHighpine: true };
+  const nexusIds = new Set(cityServiceDoors({ ...all, nexus: false }).map((d) => d.id)), hpIds = new Set(cityEdgesDoors({ ...all, edgesHighpine: false }).map((d) => d.id));
+  const doors: Array<{ id: string; back: readonly [number, number] }> = [
+    ...(on('city.arts') ? cityArtsDoors(all) : []), ...(on('city.nexus') ? cityServiceDoors(all).filter((d) => !nexusIds.has(d.id)) : []),
+    ...(on('city.sports') ? citySportsDoors(all) : []), ...(on('city.edges') && on('city.edgesHighpine') ? cityEdgesDoors(all).filter((d) => !hpIds.has(d.id)) : []),
+  ];
+  const rooms = [
+    ...(on('city.arts') && on('city.artsRooms') ? artsRoomDoors(all) : []), ...(on('city.sports') && on('city.sportsRooms') ? sportsRoomDoors(all) : []),
+    ...(on('city.edges') && on('city.edgesHighpine') && CITY_EDGES_ROOMS === 1 ? edgesRoomDoors(all).filter((d) => !hpIds.has(d.id)) : []),
+  ];
+  const nearestStop = (x: number, z: number) => CITY_STOPS.reduce((b, s) => (Math.hypot(s.at[0] - x, s.at[1] - z) < Math.hypot(b.at[0] - x, b.at[1] - z) ? s : b));
+  return [...new Set([...doors.map((d) => `spot=${d.id}`), ...rooms.map((d) => `spot=${d.id}&room=${d.id}`), ...doors.map((d) => `at=${nearestStop(d.back[0], d.back[1]).id}`)])];
 }
 export interface CullRecordRow { place: string; feel: Record<string, number>; profile: string; drawsMax: number; meshesMax: number; headings: number; errors: number; date: string }
 
@@ -229,7 +255,9 @@ if (isMain) {
   // mesh does not grow by one triangle; its control: with the arches off it holds the doors) and the rest — the places' extras and
   // every start grid — is ONE near-only mesh of its own (cityEdgesView: the near pieces' only, hidden in Venice's park on a phone)
   {
-    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+    // lane/city-flip: the sports and Highpine's edges ship 1 now, so the C4 base turns phase 5 and 6 off itself (the controls compare against it)
+    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true, sports: false, edges: false, edgesHighpine: false };
+    const farAll = farGeometry(ALL4).idx.length / 3;   // lane/city-flip: every C4 switch on, phase 5 and 6 off (the outer farAll holds what ships)
     const farC6 = farGeometry({ ...ALL4, edges: true, edgesHighpine: true }).idx.length / 3;
     console.log(`  every switch on with the edges too: ${farC6} triangles (+${farC6 - farOff} over C1, cap 4500; the edges add ${farC6 - farAll})`);
     ok(farC6 <= farAll, `the edges' doors add no triangle to the far mesh (${farAll} -> ${farC6})`);
@@ -256,7 +284,8 @@ if (isMain) {
   // dark arches' own boxes (the far mesh does not grow by one triangle; its own control: with the arches off it holds the doors) and
   // everything else is ONE near-only mesh of their own (citySportsView: the near pieces' places only, hidden in Venice's park on a phone)
   {
-    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true };
+    // lane/city-flip: the sports and Highpine's edges ship 1 now, so the C4 base turns phase 5 and 6 off itself (the controls compare against it)
+    const ALL4: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true, sports: false, edges: false, edgesHighpine: false };
     const farC5 = farGeometry({ ...ALL4, sports: true }).idx.length / 3, farC4all = farGeometry(ALL4).idx.length / 3;
     console.log(`  every switch on with the sports too: ${farC5} triangles (+${farC5 - farOff} over C1, cap 4500; the sports add ${farC5 - farC4all})`);
     ok(farC5 <= farC4all, `the sports doors add no triangle to the far mesh (${farC4all} -> ${farC5})`);
@@ -356,9 +385,11 @@ if (isMain) {
   const rec: CullRecordRow[] = readFileSync(recFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const need = cullRecordPlaces(hideM, showM);
   console.log(`  the record must hold (every switch on, both ways up): ${need.join(', ')}`);
-  // (city-c5's sports and city-c6's edges ship 0 and are their lanes' to measure: a row with one on is printed, not held to the row)
-  const other = (r: CullRecordRow) => !!(r.feel['city.sports'] || r.feel['city.edges'] || r.feel['city.edgesHighpine']);
-  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1 && !other(r);
+  // lane/city-flip: a row that turns on a switch shipped 0 is printed, not held to the row (city-cull's arts and Nexus excepted: its
+  // rows measured them on before they shipped); "every switch on" is the arts and the Nexus and every switch that ships 1
+  const other = (r: CullRecordRow) => Object.entries(FLIP_SWITCHES).some(([k, v]) => v !== 1 && r.feel[k] === 1 && !['city.arts', 'city.artsRooms', 'city.nexus'].includes(k));
+  const allOn = (r: CullRecordRow) => r.feel['city.veniceCull'] === 1 && r.feel['city.veniceBatch'] !== 0 && r.feel['city.arts'] === 1 && r.feel['city.nexus'] === 1
+    && Object.entries(FLIP_SWITCHES).every(([k, v]) => v !== 1 || r.feel[k] === 1) && !other(r);
   for (const pl of need) for (const prof of ['portrait', 'landscape']) {
     const rows = rec.filter((r) => r.place === pl && r.profile === prof && allOn(r));
     const last = rows[rows.length - 1];
@@ -371,6 +402,16 @@ if (isMain) {
   for (const r of rec.filter(other)) console.log(`  (${JSON.stringify(r.feel)}, not held here) ${r.place} ${r.profile}: ${r.drawsMax} / ${r.meshesMax}`);
   for (const r of rec.filter((x) => x.feel['city.veniceCull'] === 1 && x.feel['city.veniceBatch'] !== 0 && !other(x))) {
     ok(!!row && r.drawsMax <= row.budget.drawCalls && r.meshesMax <= row.budget.activeMeshes, `recorded ${r.place} ${r.profile} ${JSON.stringify(r.feel)}: ${r.drawsMax} / ${r.meshesMax} inside the row`);
+  }
+  // lane/city-flip: every place a switch shipped by city-flip adds (its door's way back), every room behind one, and the stop nearest
+  // each, both ways up, every switch on, a full turn with no page error, inside the row (scripts/probes/city-cull/sweep.sh)
+  const flipNeed = flipRecordPlaces();
+  console.log(`  city-flip's places the record must hold (every switch on, both ways up): ${flipNeed.length}`);
+  ok(flipNeed.length >= (CITY_ARTS as number) * 14 + (CITY_SPORTS as number) * 21 + (CITY_NEXUS as number) * 9, `CONTROL: the shipped switches' places are listed (${flipNeed.length})`);
+  for (const pl of flipNeed) for (const prof of ['portrait', 'landscape']) {
+    const last = rec.filter((r) => r.place === pl && r.profile === prof && allOn(r)).at(-1);
+    ok(!!last && last.headings >= 24 && last.errors === 0 && !!row && last.drawsMax <= row.budget.drawCalls && last.meshesMax <= row.budget.activeMeshes,
+      `city-flip: ${pl} ${prof} recorded with every switch on, a full turn, inside the row (${last ? `${last.drawsMax} / ${last.meshesMax}` : 'not recorded'})`);
   }
   const ctl = rec.filter((r) => r.place === 'at=soundcheck' && r.feel['city.veniceCull'] === 0);
   ok(ctl.length > 0 && ctl.some((r) => !!row && (r.drawsMax > row.budget.drawCalls || r.meshesMax > row.budget.activeMeshes)),

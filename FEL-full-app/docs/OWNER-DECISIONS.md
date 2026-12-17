@@ -2315,3 +2315,21 @@ city switch on); **`city.lifeTime` ships 0** and **`city.weather` ships 0** (loo
 Defaults taken by lane/city-c9 (reversible, flagged): every player has a board (no item); the Laundromat opens `/closet` (no kit
 tab exists); the Mailbox reads squads and the party (no invite inbox exists); the Photo Booth's pose is the card editor; no rack
 in Venice's park; night is dusk with a darker sky on top and reads very dark on a phone (tune before flipping `city.lifeTime`).
+
+## owner card 2026-12-08 pick 6 and 2026-12-07 pick 1: the city places held at 0 for the phone row, turned on (carried out on `lane/city-flip`, 2026-12-16)
+
+Not a new pick: the owner had decided these places ship once they fit the phone limit (city-c4a, city-c5, city-c6 held them at 0
+only because the frames facing Venice read over the `city` row; city-cull fixed that). Measured on the production phone rig, both
+ways up, a full camera turn, every switch on together (docs/FEEL-PANEL.md, "city-flip"):
+
+- **Shipped 1:** `city.arts` and `city.artsRooms` (Soundcheck Row, Venice's stage, screen and arcade, the Commons' lawn, bandshell and
+  clubhouse; nine rooms), `city.sports` and `city.sportsRooms` (Venice's ten spots on the seam street, Floodlight Hill, Cedar Steps,
+  the Pitch-and-Putt; five rooms), `city.edgesHighpine` (the Cable Car and its room, the Mountain Road grid). Worst frame anywhere
+  71 / 54 (the Cable Car, sideways) against 76 / 56; with city-c8's life on too (it merged meanwhile), 72 / 51 at the Commons; every
+  room 35 / 12; texture 87.84 MB against 88 (no texture added).
+- **Held at 0: `city.nexus`.** Its frames fit (70 / 49 at worst), but with the arts on, the far city mesh drawn drained
+  (`world.lifeOn` on, which ships 0) is 4532 triangles over C1 against the guard's cap of 4500 (32 over). The cap is not raised here.
+  **Owner: accept 32 triangles over the cap in the drained city, have a lane trim the far mesh by 32, or keep the Nexus campus at 0?**
+- Nothing else changed: every menu still opens every page and mode directly; no page, price, policy text, table or dependency;
+  `/play/venice` unchanged; the door cards keep each page's own sign-in and age gate; names marked `[PLACEHOLDER]` stay so; promos
+  stay in-house (city-c4b's, unchanged).
