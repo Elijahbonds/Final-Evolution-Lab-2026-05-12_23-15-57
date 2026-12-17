@@ -7,7 +7,7 @@
 //      (the game allows 1 spectator); tab E (net2, the teen) arrives after the start — no late join in this game, so it watches
 //   4. every frame each tab sent and got (page.on('websocket')): the host sends only made/mdef/hello; the others only hello/input/bye
 //   5. a second room whose game syncs ['score'] only: the client's frames carry no c/p/o
-//   6. the host closes its tab: B reads host_left inside the 5 s silence rule
+//   6. the host closes its tab mid-round: the other reads host_left inside the 5 s silence rule (after the end: nothing changes)
 //   one gate hold: hold.sh starts the static site (:3939) and netd (:3940), runs this, stops them by PID.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,6 +78,7 @@ async function open(tag: string, room: string, peer: string, extra = ''): Promis
   };
   page.on('websocket', (ws: any) => { ws.on('framesent', (f: any) => note('sent', String(f.payload))); ws.on('framereceived', (f: any) => note('got', String(f.payload))); });
   page.on('pageerror', (e: Error) => errs[tag].push(e.message.slice(0, 200)));
+  page.on('console', (m: any) => { if (m.type() === 'error') errs[tag].push(m.text().slice(0, 200)); });
   await page.goto(`${SITE}/made.html?net=${encodeURIComponent(room)}&peer=${encodeURIComponent(peer)}&netd=${encodeURIComponent(NETD + '/')}${extra}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   for (let i = 0; i < 120; i++) { if (await page.evaluate(() => !!(window as any).__made)) break; await page.waitForTimeout(250); }
   return page;
@@ -88,6 +89,7 @@ const until = async (p: Page, fn: () => Promise<boolean>, ms = 20000) => { const
 const shot = (p: Page, name: string) => p.screenshot({ path: path.join(OUT, name), type: 'jpeg', quality: 80 });
 
 const room = made2.room as string;
+try {
 const PA = await open('A', room, seatOf(wa!.you));
 const PB = await open('B', room, seatOf(wb!.you));
 const bReady = await until(PB, async () => (await st(PB))?.ready === true);
@@ -108,6 +110,7 @@ for (let k = 0; k < 40; k++) {
     await p.evaluate(([x, y]: number[]) => { (window as any).__made.aim(x, y); (window as any).__made.press(); }, aims[tag]);
   }
   await PA.waitForTimeout(500);
+  if (k === 3) { R.mid = { A: await view(PA), B: await view(PB) }; await shot(PA, 'made-A-host-mid.jpg'); await shot(PB, 'made-B-player-mid.jpg'); await shot(PC, 'made-C-watcher-mid.jpg'); }
   if ((await st(PA))?.end) break;
 }
 await until(PB, async () => !!(await st(PB))?.end, 15000);
@@ -132,12 +135,17 @@ for (let k = 0; k < 6; k++) { await SB.evaluate(() => { (window as any).__made.a
 R.scoreOnly = { room: m3.room, B: await st(SB), viewB: await view(SB) };
 await shot(SB, 'made-score-only-B.jpg');
 
-// 6. the host closes its tab: B (still in room 1) reads host_left
+// 6. a host leaving: in the score-only room mid-round, SB reads host_left inside the 5 s silence rule; in room 1 (the round is over)
+//    A closing changes nothing for B: the end screen stays
+R.scoreOnlyBeforeLeave = await st(SB);
+await SA.context().close();
+const left = await until(SB, async () => (await st(SB))?.problem === 'host_left', 12000);
+R.hostLeft = { left, SB: await st(SB) };
+await shot(SB, 'made-SB-host-left.jpg');
 await PA.context().close();
-const left = await until(PB, async () => (await st(PB))?.problem === 'host_left', 12000);
-R.hostLeft = { left, B: await st(PB) };
-await shot(PB, 'made-B-host-left.jpg');
-
+await PB.waitForTimeout(6000);
+R.hostLeftAfterEnd = await st(PB);
+} catch (e) { R.failed = String((e as Error).stack ?? e).slice(0, 600); }
 R.wire = wire;
 R.errors = errs;
 fs.writeFileSync(path.join(OUT, 'loopback.json'), JSON.stringify(R, null, 1));

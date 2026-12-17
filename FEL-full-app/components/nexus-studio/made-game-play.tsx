@@ -165,7 +165,7 @@ export function MadeGamePlay({ def, ver, title, maker, net, seed = SEED, local2 
         <MadeGameBoard def={def} view={view} mine={mine} onAim={aim} onPress={() => press(0)} />
       </div>
       <footer className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <p className="min-w-0 flex-1 text-[12px] text-white/70" role="status" data-testid="made-status">{line}</p>
+        <p className="min-w-0 flex-1 basis-full text-[12px] text-white/70 sm:basis-0" role="status" data-testid="made-status">{line}</p>
         {net && status?.role === 'host' && !status.started && (
           <button type="button" data-testid="made-start" className="h-11 rounded-xl bg-emerald-400 px-5 font-bold text-black disabled:opacity-40"
             disabled={status.present < modeSeats(def).min} onClick={() => online.current?.start()}>Start ({status.present}/{modeSeats(def).max})</button>
