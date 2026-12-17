@@ -41,7 +41,7 @@ describe('the central list', () => {
 
 describe('nothing is deleted — the rows stay, the listings drop them', () => {
   it('MODE_INFO keeps the Iron Paradise row (stored keys still resolve), but no listing offers it', () => {
-    expect(MODE_INFO.training).toMatchObject({ name: 'Iron Paradise', venue: 'Muscle Beach Gym', href: '/play/training' });
+    expect(MODE_INFO.training).toMatchObject({ name: 'Sand Pit Circuit', venue: 'The Sand Pit Gym', href: '/play/training' });   // LANG-PASS B3: was Iron Paradise at Muscle Beach Gym
     expect(listedModeKeys()).not.toContain('training');
     expect(listedModeEntries().some(([k]) => k === 'training')).toBe(false);
     // a listed mode at the same venue is untouched
@@ -49,7 +49,7 @@ describe('nothing is deleted — the rows stay, the listings drop them', () => {
   });
 
   it('the mode menu keeps the tile copy but never lists the tile', () => {
-    expect(MODE_MENU_META.training?.desc).toContain('Iron Paradise');
+    expect(MODE_MENU_META.training?.desc).toContain('Sand Pit Circuit');
     expect(visibleModeEntries().some(([k]) => k === 'training')).toBe(false);
   });
 

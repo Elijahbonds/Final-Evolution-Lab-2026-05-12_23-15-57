@@ -123,7 +123,10 @@ export const NOTHING_TO_RANK = 'Not every check was read clearly, so there is no
  * assumption: the label wording (the brief's example).
  */
 export const KINDLE_BOOK_URL = 'https://www.amazon.com/dp/B0H5J1M18H';
-export const KINDLE_BOOK_LABEL = 'Get the book: The Neuro-Mechanic\'s Blueprint (Kindle)';
+// LANG-PASS B9 (owner 2026-12-17): no retailer named in the label (was "… (Kindle)"). The link itself is unchanged: it is the
+// screen's one pinned offsite link (lib/screen/offsite.test.ts); pointing it at the owner's own store (/press/blueprint) is a
+// follow-up that moves that pin, left for the owner.
+export const KINDLE_BOOK_LABEL = 'Get the book: The Neuro-Mechanic\'s Blueprint';
 
 /**
  * Under 18, or "rather not say" (SCREEN-FIX-2, Research 2026-09-29 11:01 AM PT): their own number, how it changed since

@@ -131,7 +131,7 @@ export const MAPS: Record<string, MapConfig> = {
   },
   'dojo': {
     key: 'dojo',
-    label: 'Shimogamo Dojo',
+    label: 'Cedar Dojo',
     glb: '/models/maps/baked/dojo.glb',
     scale: 8,
     spawnPos: [0, 0, 3],

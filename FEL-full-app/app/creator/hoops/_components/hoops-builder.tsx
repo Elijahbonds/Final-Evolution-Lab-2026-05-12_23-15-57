@@ -16,10 +16,11 @@ import { TYPE } from '@/lib/design/type';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import { Chip } from '@/components/ui/fel/chip';
 import {
-  HOOPS_RATING_IDS, HOOPS_POSITIONS, HEIGHT_DEFAULT_IN, HEIGHT_MAX_IN, HEIGHT_MIN_IN, RATING_BASE, RATING_MAX, RATING_MIN,
-  POSITION_ABOUT, POSITION_LABEL, RATING_ABOUT, RATING_LABEL, effectLine, heightLabel, heightLine, startingRatings,
+  HOOPS_RATING_IDS, HOOPS_POSITIONS, HEIGHT_DEFAULT_IN, HEIGHT_MAX_IN, RATING_BASE, RATING_MAX, RATING_MIN,
+  POSITION_ABOUT, POSITION_LABEL, RATING_ABOUT, RATING_LABEL, builderMinHeightIn, effectLine, heightLabel, heightLine, startingRatings,
   type HoopsPosition, type HoopsRatingId, type HoopsRatings,
 } from '@/lib/babylon/hoops/ratings';
+import { UNITS_DEFAULT, UNITS_LABEL, readUnits, writeUnits, type UnitSystem } from '@/lib/units/units';
 import { POINTS_DAY_CAP, POINTS_PER_GAME, POINTS_PER_WIN, pointsSpent, stepCost, type HoopsView } from '@/lib/creator/hoops/hoopsBuild';
 
 const ZERO: HoopsRatings = { speed: 0, handle: 0, shooting: 0, finishing: 0, defense: 0 };
@@ -70,6 +71,13 @@ export default function HoopsBuilder() {
   const left = Math.max(0, earned - spent);
   const rating = (id: HoopsRatingId) => Math.max(RATING_MIN, Math.min(ceilings[id], start[id] + draft.steps[id]));
   const live = view !== null && !busy && !readOnly;
+  // LANG-PASS B18: every length on this screen in ONE unit system, the player's pick (per device); the first frame draws the default
+  // so the server render and the first client frame match, then the stored pick replaces it.
+  const [units, setUnits] = useState<UnitSystem>(UNITS_DEFAULT);
+  useEffect(() => { setUnits(readUnits()); }, []);
+  const pickUnits = (u: UnitSystem) => { setUnits(u); writeUnits(u); };
+  // the builder's lowest step: the widened range (5'10"), or the old 6'0" floor with knob hoops.heightMinIn at 72
+  const minHeight = builderMinHeightIn();
   const dirty = !sameDraft(draft, saved);
 
   const canRaise = (id: HoopsRatingId) => live && start[id] + draft.steps[id] < ceilings[id] && left >= stepCost(draft.steps[id] + 1);
@@ -134,13 +142,23 @@ export default function HoopsBuilder() {
 
       {/* HEIGHT */}
       <section aria-labelledby="hb-height" className="fel-surface flex flex-col gap-3 p-4">
-        <h2 id="hb-height" className={`${TYPE.heading} text-white`}>Height</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="hb-height" className={`${TYPE.heading} text-white`}>Height</h2>
+          <div role="group" aria-label="Units" className="flex gap-1">
+            {(['imperial', 'metric'] as const).map((u) => (
+              <button key={u} type="button" aria-pressed={units === u} onClick={() => pickUnits(u)} data-testid={`hb-units-${u}`}
+                className={`fel-press min-h-11 min-w-11 rounded-xl border px-3 ${TYPE.small} ${units === u ? 'border-fel-cyan bg-fel-cyan/[0.14] text-white' : 'border-white/12 bg-white/[0.04] text-fel-soft hover:text-white'}`}>
+                {UNITS_LABEL[u]}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-3">
-          <StepButton label="Shorter" disabled={!live || draft.heightIn <= HEIGHT_MIN_IN} onClick={() => setDraft((d) => ({ ...d, heightIn: d.heightIn - 1 }))}><Minus aria-hidden className="h-5 w-5" /></StepButton>
-          <p className={`${TYPE.title} min-w-[4ch] text-center tabular-nums text-white`} aria-live="polite">{heightLabel(draft.heightIn)}</p>
+          <StepButton label="Shorter" disabled={!live || draft.heightIn <= minHeight} onClick={() => setDraft((d) => ({ ...d, heightIn: d.heightIn - 1 }))}><Minus aria-hidden className="h-5 w-5" /></StepButton>
+          <p className={`${TYPE.title} min-w-[4ch] text-center tabular-nums text-white`} aria-live="polite">{heightLabel(draft.heightIn, units)}</p>
           <StepButton label="Taller" disabled={!live || draft.heightIn >= HEIGHT_MAX_IN} onClick={() => setDraft((d) => ({ ...d, heightIn: d.heightIn + 1 }))}><Plus aria-hidden className="h-5 w-5" /></StepButton>
         </div>
-        <p className={`${TYPE.small} text-fel-soft`}>{heightLine(draft.heightIn)}. Taller finishes and defends better, but is a little slower with a looser handle.</p>
+        <p className={`${TYPE.small} text-fel-soft`}>{heightLine(draft.heightIn, undefined, units)}. Taller finishes and defends better, but is a little slower with a looser handle.</p>
       </section>
 
       {/* THE FIVE RATINGS */}
@@ -160,7 +178,7 @@ export default function HoopsBuilder() {
                 <p className={`${TYPE.title} shrink-0 tabular-nums text-white`} aria-label={`${RATING_LABEL[id]} ${r}`}>{r}</p>
               </div>
               <Bar value={r} cap={ceilings[id]} />
-              <p className={`${TYPE.small} text-fel-text`} aria-live="polite">{effectLine(id, r)}</p>
+              <p className={`${TYPE.small} text-fel-text`} aria-live="polite">{effectLine(id, r, undefined, units)}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <StepButton label={`Lower ${RATING_LABEL[id]}`} disabled={!canLower(id)} onClick={() => step(id, -1)}><Minus aria-hidden className="h-5 w-5" /></StepButton>
                 <StepButton label={`Raise ${RATING_LABEL[id]}`} disabled={!canRaise(id)} onClick={() => step(id, 1)}><Plus aria-hidden className="h-5 w-5" /></StepButton>

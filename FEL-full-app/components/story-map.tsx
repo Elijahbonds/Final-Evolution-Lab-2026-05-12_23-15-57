@@ -115,7 +115,7 @@ export default function StoryMap({ initialData, className }: StoryMapProps) {
       <header className="relative z-10 flex items-end justify-between px-5 pb-3 pt-5">
         <div>
           <p className="text-[12px] font-medium uppercase tracking-[0.35em] text-cyan-400/70">
-            Story Mode
+            Archive {/* LANG-PASS B21: the first story, kept as an archive; Open Run is the story now */}
           </p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-white">
             {data.campaign.title}

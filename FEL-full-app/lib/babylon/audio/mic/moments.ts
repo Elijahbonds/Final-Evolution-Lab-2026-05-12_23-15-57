@@ -127,7 +127,7 @@ export const MOMENTS: readonly MomentSpec[] = [
 
   // ── the court carnival (Game Night) ─────────────────────────────────────────────────────────────────────────────
   { id: 'carnival.intro', group: 'carnival', say: 'Game Night opens: four mini-events tonight, points for each, one champion.', maxWords: 20, mc: 3 },
-  { id: 'carnival.event', group: 'carnival', say: 'Introduce the next event. Slam Rush: dunk as many as you can in twenty seconds. Strike Storm: land hits on the pads. Trick Gauntlet: a skate trick run. Hot Shot: shots on goal. Coin Storm: grab the coins. Counter Strike: counter the jab in the window.', maxWords: 12, mc: 0, tags: CARNIVAL_TAGS },
+  { id: 'carnival.event', group: 'carnival', say: 'Introduce the next event. Slam Rush: dunk as many as you can in twenty seconds. Strike Storm: land hits on the pads. Trick Gauntlet: a skate trick run. Hot Shot: shots on goal. Coin Storm: grab the coins. Reversal: counter the jab in the window.', maxWords: 12, mc: 0, tags: CARNIVAL_TAGS },
   { id: 'carnival.go', group: 'carnival', say: 'The event starts.', maxWords: 3, mc: 3 },
   { id: 'carnival.clock', group: 'carnival', say: 'Five seconds left in the event.', maxWords: 5, mc: 3 },
   { id: 'carnival.eventwin', group: 'carnival', say: 'The player wins the event.', maxWords: 10, mc: 4 },

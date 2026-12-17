@@ -42,7 +42,7 @@ export function AthletePicker({ initialKey }: { initialKey: string | null }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="fel-heading text-[19px] font-bold text-white">YOUR ATHLETE</h2>
-          <p className={`${TYPE.body} text-white/50`}>Pick the body type you're building toward. Your athlete shows up across the Lab.</p>
+          <p className={`${TYPE.body} text-white/50`}>Pick the play style you're building toward. Your athlete shows up across the Lab.</p>
         </div>
         <a
           href="/closet"
@@ -77,7 +77,7 @@ export function AthletePicker({ initialKey }: { initialKey: string | null }) {
                 {saving === r.key ? 'SAVING…' : r.name.toUpperCase()}
               </div>
               <div className="text-center text-[12px] uppercase tracking-wider text-white/70">
-                {r.sex} · {r.build} · {r.bias.join(' / ')}
+                {r.bias.join(' / ')}{/* LANG-PASS L5 (A5): the play-style bias only, never the internal build key or sex */}
               </div>
               <p className="mt-1 hidden text-center text-[12px] leading-snug text-white/70 sm:block">{r.tagline}</p>
             </button>

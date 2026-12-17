@@ -147,9 +147,53 @@ export function touchHint(line: string, mode: string): string {
   return parts.join(' · ');
 }
 
-/** The hint as this device should read it ('' = nothing to show). Pad and keys keep the line as the mode wrote it. */
-export function hintForDevice(line: string, mode: string, device: HintDevice): string {
-  return device === 'touch' ? touchHint(line, mode) : line;
+// ── 4. LANG-PASS B5 (owner 2026-12-17): action words, and a pad's own button names only when a pad is there ─────────────
+// The hoops lines are written in one console family's words with the key in brackets ("SQUARE (L) SHOOT", "L1 BOXES OUT"). On the
+// keys that names buttons the player does not have; on another pad it names the wrong ones. `hud.actionWords` (1): the keys read the
+// keys ("L SHOOT", "Q BOXES OUT", "HOLD SPACE TO RUN"), a pad reads its own family's names ("X SHOOT" on an Xbox pad, "SQUARE SHOOT"
+// on a PlayStation pad) with the bracketed keys dropped. The touch deck is unchanged (section 3). 0 = every line as the mode wrote it.
+/** hud.actionWords: 1 = the keys / pad words above; 0 = the line as the mode wrote it (the old behaviour). */
+export const ACTION_WORDS = 1;
+type Btn = 'A' | 'B' | 'X' | 'Y' | 'L1' | 'R1' | 'L2' | 'R2';
+/** The face names the lines are written in → the canonical slot. */
+const FACE_NAMES: ReadonlyArray<[RegExp, Btn]> = [[/\bSQUARE\b/g, 'X'], [/\bTRIANGLE\b/g, 'Y'], [/\bCIRCLE\b/g, 'B'], [/\b(?:CROSS|BOTTOM BUTTON)\b/g, 'A']];
+const SHOULDERS = /(?<![\w-])(L1|R1|L2|R2|LB|RB|LT|RT)(?![\w-])/g;
+const SHOULDER_ALIAS: Record<string, Btn> = { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' };
+const canonBtn = (t: string): Btn => SHOULDER_ALIAS[t] ?? (t as Btn);
+/** A key in brackets after a pad name: " (L)", " (SHIFT + L)", " (SHIFT)". */
+const KEY_IN_BRACKETS = /\s\((?:SHIFT(?: \+ [A-Z])?|[A-Z])\)/g;
+/** One or more pad names (joined by " + ") followed by the keys in brackets: "R2 + SQUARE (SHIFT + L)" → "SHIFT + L". */
+const PADS_THEN_KEYS = /(?<![\w-])(?:(?:L1|R1|L2|R2|LB|RB|LT|RT|SQUARE|TRIANGLE|CIRCLE|CROSS|BOTTOM BUTTON)(?: \+ )?)+\s\(((?:SHIFT|[A-Z])(?: \+ [A-Z])?)\)/g;
+/** A face letter, only where it is plainly a button (padLabels' own rule): "A / B GOES", "+ Y", "(A)". */
+const FACE_LETTER_BEFORE = /(?<![\w-])([ABXY])(?=\s[·—/+]\s|\)|$)/g;
+const FACE_LETTER_AFTER = /(?<=[+/]\s)([ABXY])(?![\w-])/g;
+
+/** The line on a pad of `family` (null = a pad we cannot name: the canonical letters and shoulders). */
+export function padWords(line: string, family: PadFamily | null): string {
+  const L = PAD_LABELS[family ?? 'generic'];
+  let s = line.replace(KEY_IN_BRACKETS, '');
+  for (const [re, b] of FACE_NAMES) s = s.replace(re, L[b]);
+  s = s.replace(SHOULDERS, (t: string) => L[canonBtn(t)]);
+  return s.replace(FACE_LETTER_BEFORE, (t: string) => L[t as Btn]).replace(FACE_LETTER_AFTER, (t: string) => L[t as Btn]);
+}
+
+/** The line on the keys: each pad name becomes the key that presses it (the bracketed key when the line gives one). A pad button
+ *  with no key (the dunk's L2) is dropped from a bracket and kept as written elsewhere. */
+export function keyWords(line: string): string {
+  const K = PAD_LABELS.keyboard;
+  let s = line.replace(PADS_THEN_KEYS, '$1');
+  s = s.replace(/\s\((L1|R1|L2|R2|LB|RB|LT|RT)\)/g, (_m: string, t: string) => (K[canonBtn(t)] ? ` (${K[canonBtn(t)]})` : ''));
+  for (const [re, b] of FACE_NAMES) s = s.replace(re, K[b]);
+  s = s.replace(SHOULDERS, (t: string) => K[canonBtn(t)] || t);
+  return s.replace(FACE_LETTER_BEFORE, (t: string) => K[t as Btn]).replace(FACE_LETTER_AFTER, (t: string) => K[t as Btn]);
+}
+
+/** The hint as this device should read it ('' = nothing to show). With hud.actionWords at 0, pad and keys keep the line as the mode
+ *  wrote it. `family` is the connected pad's family (null when unknown). */
+export function hintForDevice(line: string, mode: string, device: HintDevice, family: PadFamily | null = null): string {
+  if (device === 'touch') return touchHint(line, mode);
+  if (!line || Math.round(feel('hud.actionWords', ACTION_WORDS)) <= 0) return line;
+  return device === 'pad' ? padWords(line, family) : keyWords(line);
 }
 
 /** The 3v3 pass chip's button: the deck needs none (its button says PASS), a pad its own word for A, the keyboard J (as before). */

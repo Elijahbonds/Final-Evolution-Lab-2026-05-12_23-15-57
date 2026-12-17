@@ -64,12 +64,12 @@ export const APPEARANCE: SectionTable<AnyRow> = {
     face('skinTone', 'Skin Tone', SKIN_TONES, 'Twelve swatches spanning the full range. Applied through the tint system, so garments and ink sit on top of it correctly.'),
     face('faceShape', 'Face Shape', FACE_SHAPES, 'The base skull shape the fine-tune morphs blend on top of.'),
     face('hairStyle', 'Hair', HAIR_STYLES, 'Four packs — textured & protective, fades & cuts, long & tied, game flair — every style its own shape, built to fit your head. Textured, protective and cultural styles are first-class here, not an afterthought list. Beards, a second colour and accessories are on the Closet\'s Hair tab.'),
-    face('hairColor', 'Hair Colour', HAIR_COLORS, 'Natural shades plus the three the Nexus palette uses.'),
+    face('hairColor', 'Hair Colour', HAIR_COLORS, 'Natural shades plus the three the Lab palette uses.'),
     // IMPROVE (2026-10-06), research item 3: these glossaries promised 3D geometry the body does not have. They say
     // what is true now; the Closet labels the same options.
     face('eyeShape', 'Eye Shape', EYE_SHAPES, `Lid and corner shape. ${SAVED_ONLY_3D}`),
     // CREATOR-PLAN phase 4a: eye colour renders now (the procedural eye texture), any colour in the Closet
-    face('eyeColor', 'Eye Colour', EYE_COLORS, 'Iris colour, drawn into the 3D eyes. The cyan one is a Nexus look rather than a natural one.'),
+    face('eyeColor', 'Eye Colour', EYE_COLORS, 'Iris colour, drawn into the 3D eyes. The cyan one is a Lab look rather than a natural one.'),
     face('brows', 'Brows', BROWS, 'Brow weight and arch. Arched lifts the brow on the 3D body; the other brow weights save with your look.'),
     face('mouth', 'Mouth', MOUTHS, `Lip shape and fullness. ${SAVED_ONLY_3D}`),
     face('nose', 'Nose', NOSES, `Bridge and tip shape. ${SAVED_ONLY_3D}`),

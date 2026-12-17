@@ -14,5 +14,5 @@ const MixedCombatBabylon = dynamicImport(() => import('@/components/games/mixedc
 export function MixedCombatLoader({ dobYear, dob = null }: { dobYear: number | null; dob?: string | null }) {
   useHeldDobYear(dobYear);
   useHeldDob(dob);
-  return <GameShell mode="mixedcombat" title="RING'S EDGE" venue="The Octagon" Game={MixedCombatBabylon} ownControls />;
+  return <GameShell mode="mixedcombat" title="RING'S EDGE" venue="The Ring Hall" Game={MixedCombatBabylon} ownControls />;
 }

@@ -160,7 +160,7 @@ export function endlessCeilingFor(durationSec: number, won: boolean): { xp: numb
 
 /** Where ENDLESS_SESSION_CEILING comes from, in a phrase (for logs and the phase report). */
 export const ENDLESS_CEILING_BASIS =
-  'a flawless Iron Paradise win (training 9,400 → 14,150 XP, 473 shards): the best-paying finite rules-mode maximum in '
+  'a flawless Sand Pit Circuit win (training 9,400 → 14,150 XP, 473 shards): the best-paying finite rules-mode maximum in '
   + 'lib/arena-score-integrity.ts SCORE_CEILINGS, the music rooms and big air left out';
 
 /**

@@ -23,7 +23,7 @@ import { readLocalLook } from '@/lib/creator/localLook';
 
 const MODE_KEY = 'sanctuary';
 const NOTE_MS = 2200;
-const bare = (t: string) => t.replace('[PLACEHOLDER] ', '');
+const bare = (t: string) => t.replace(/\[PLACEHOLDER\] /g, ''); // LANG-PASS B23: every marker, not only the first (a name and its line both carry one)
 
 function noteText(n: CareNote, name: string): string {
   if (n.outcome === 'cooldown') return `${name} needs a moment.`;
