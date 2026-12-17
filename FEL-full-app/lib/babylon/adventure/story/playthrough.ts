@@ -18,6 +18,12 @@ import { partnerFromPick, type PartnerPick } from './party';
 import { StorySession, type StorySessionOptions } from './session';
 import { routeStoryInput, settleStoryInput, storyInputState, type StoryInputState } from './input';
 import { W1_WALL } from '../world/ch1/world1';
+import { isAnchorId } from '../world/ch2/bestiary';
+import { W2_COURTS, W2_WALL, type CourtSpec } from '../world/ch2/world2';
+import { insideRing, ringRoute, rimTarget, type XZ } from './playthroughCh2';
+import { chapterDoneFlag, FLAG_FLIGHT_UNLOCKED, FLAG_FUSION_UNLOCKED } from './flags';
+import { CH2 } from './ch2';
+import type { StoryBeat } from './format';
 
 export interface PlaythroughDriver {
   /** Send this step's input (call once before each session.tick()). */
@@ -31,6 +37,18 @@ export interface PlaythroughDriver {
 export function playthroughSave(pick: PartnerPick = { kind: 'creature', speciesId: 'strideraptor' }): AdventureSave {
   const s = emptyAdventureSave(0);
   s.partner = partnerFromPick(pick);
+  return s;
+}
+
+/** lane/story-ch2: a save that has played Chapter 1 (its done flag, fusion and flight, the partner's bolt, a stance), for Chapter 2. */
+export function playthroughSaveCh2(stance: 'lead' | 'together' = 'lead', pick?: PartnerPick): AdventureSave {
+  const s = playthroughSave(pick);
+  Object.assign(s.story.flags, { [chapterDoneFlag('ch01')]: true, [FLAG_FUSION_UNLOCKED]: true, [FLAG_FLIGHT_UNLOCKED]: true, 'ch01.stance': stance, 'learned:bolt': true });
+  const bolt = `bolt.${s.partner?.element ?? 'light'}`;
+  s.player.spells.known.push(bolt);
+  s.player.spells.equipped[0] = bolt;
+  s.story.worldsVisited.push('hub', 'w1');
+  s.story.checkpoint = { worldId: 'hub', spawnId: 'hub.home' };
   return s;
 }
 
@@ -64,7 +82,7 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
   const btn = (b: 'A' | 'B' | 'X' | 'Y' | 'L1' | 'R1', down: boolean) => send({ t: 'button', btn: b, pressed: down });
   const tap = (b: 'A' | 'B' | 'X' | 'Y' | 'L1' | 'R1', hold = 2) => { btn(b, true); after(hold, () => btn(b, false)); };
   const trig = (v: number) => send({ t: 'trigger', side: 'R', value: v });
-  const dpad = (dir: 'up' | 'down', down: boolean) => send({ t: 'dpad', dir, pressed: down });
+  const dpad = (dir: 'up' | 'down' | 'left' | 'right', down: boolean) => send({ t: 'dpad', dir, pressed: down });
   const state = (): MovementState => P().state;
 
   // the scene's taps: one every TAP_EVERY ticks once a line is fully shown; one scene is skipped with a hold
@@ -76,14 +94,14 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
   const nearestHostile = (maxM = 80): AdventureActor | null => {
     let best: AdventureActor | null = null, bd = maxM;
     for (const a of host.world.actors.values()) {
-      if ((a.kind !== 'monster' && a.kind !== 'boss') || !(a.stats.hp.cur > 0) || a.id.startsWith('wisp')) continue;
+      if ((a.kind !== 'monster' && a.kind !== 'boss') || !(a.stats.hp.cur > 0) || isAnchorId(a.id)) continue;   // lane/story-ch2: every anchor, not only wisps
       const d = Math.hypot(a.pos.x - P().pos.x, a.pos.z - P().pos.z);
       if (d < bd) { bd = d; best = a; }
     }
     return best;
   };
 
-  const fight = (t: number) => {
+  const fight = (t: number, press?: () => 'X' | 'Y') => {
     const p = P();
     // lane/story: a resumed save can start a fight beat from an earlier checkpoint, out of sight of the camp (Chapter 1 at b10-learn
     // resumes at camp 1, ~110 m short of camp 2): a person walks on toward the fight, so the script does too
@@ -91,7 +109,7 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
     if (!m) { stick(0, 0); return; }
     // lock the fight's target (a lock that landed on a wisp, or on a body that is down, is let go and taken again)
     const locked = p.lock?.hard ? host.world.actors.get(p.lock.actorId) : undefined;
-    const lockOk = !!locked && locked.stats.hp.cur > 0 && !locked.id.startsWith('wisp');
+    const lockOk = !!locked && locked.stats.hp.cur > 0 && !isAnchorId(locked.id);
     if (!lockOk && tick % 20 === 0) tap('R1');
     const lk = lockOk ? locked! : m;
     const d = Math.hypot(lk.pos.x - p.pos.x, lk.pos.z - p.pos.z);
@@ -107,8 +125,142 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
     }
     if (t < guardUntil) return;
     // light, light, heavy: a press every 0.3 s in reach
-    if (tick % 18 === 0 && d < reach + 1.2) tap(Math.floor(tick / 18) % 3 === 2 ? 'Y' : 'X');
+    if (tick % 18 === 0 && d < reach + 1.2) tap(press ? press() : Math.floor(tick / 18) % 3 === 2 ? 'Y' : 'X');
     if (session.save.player.spells.known.length && t - lastCast > 2.5 && d < 14 && p.stats.energy.cur > 30) { lastCast = t; trig(1); after(2, () => trig(0)); }
+  };
+
+
+  // ── lane/story-ch2: Chapter 2's beats ──
+  let routeKey = '', route: XZ[] = [], castDone = false, strIx = 0, strAt = 0, shotRim: string | null = null, homed = false, unfuseAt = -99;
+  /** A shooter's strings for the shadow's read (phase 2): each differs from the last in its first two presses. */
+  const STRINGS: ('X' | 'Y')[][] = [['X', 'X', 'Y'], ['X', 'Y', 'X'], ['Y', 'X', 'X'], ['X', 'Y', 'Y']];
+  const varied = (): 'X' | 'Y' => {
+    const s = STRINGS[strIx % STRINGS.length], k = strAt++;
+    if (strAt >= s.length) { strAt = 0; strIx++; }
+    return s[k];
+  };
+  const follow = (key: string, mk: () => XZ[], mag = 1): void => {
+    const p = P();
+    if (key !== routeKey) { routeKey = key; route = mk(); }
+    while (route.length > 1 && Math.hypot(route[0].x - p.pos.x, route[0].z - p.pos.z) < 1.5) route.shift();
+    const w = route[0];
+    if (w) towards(w.x, w.z, mag); else stick(0, 0);
+  };
+  const shoot = (c: CourtSpec, bt: number): void => {
+    const p = P();
+    if (state() === 'ground' && !insideRing(p.pos, c)) { follow(`in:${c.id}`, () => ringRoute(p.pos, { x: c.x, z: c.z }, c)); return; }
+    routeKey = '';
+    const rims: { id: string; pos: AdventureActor['pos'] }[] = [];
+    for (const a of host.world.actors.values()) if (a.id.startsWith(`rim.${c.id}.`)) rims.push(a);
+    // the rim to shoot at: kept until you are under it (then the far one), so the run does not flip between them
+    let r = rims.find((x) => x.id === shotRim) ?? null;
+    if (!r || (state() === 'ground' && Math.hypot(r.pos.x - p.pos.x, r.pos.z - p.pos.z) < 3)) { r = rimTarget(p.pos, c, rims); shotRim = r?.id ?? null; }
+    if (!r) { towards(c.x, c.z); return; }
+    const d = Math.hypot(r.pos.x - p.pos.x, r.pos.z - p.pos.z);
+    if (state() === 'ground') {
+      homed = false;
+      towards(r.pos.x, r.pos.z);
+      if (d < 7.5 && d > 3 && bt - retry > 0.8) { retry = bt; btn('A', true); after(12, () => btn('A', false)); }
+    } else {
+      // one homing a jump (a shot): jump, home onto the rim, land; never a bounce chain on the same rim
+      towards(r.pos.x, r.pos.z, 0.6);
+      if (!homed && p.vel.y < 1 && bt - retry > 0.25) { retry = bt; homed = true; tap('A'); }
+    }
+  };
+  // Timeout (slow-time) is held focus, the L trigger (host/inputMap.ts), not a slot cast
+  const castTimeout = (): boolean => {
+    if (!session.save.player.spells.known.includes('mind.slowTime')) return true;
+    send({ t: 'trigger', side: 'L', value: 1 }); after(30, () => send({ t: 'trigger', side: 'L', value: 0 }));
+    return true;
+  };
+  const ch2 = (b: StoryBeat, bt: number, t: number): void => {
+    const p = P(), dir = session.ch2;
+    // the fused flight up to the gate ends on foot (§3.2 beat 2): past the gate, a person lets the fusion go (the fuse button)
+    if (b.kind !== 'travel' && p.fusion.active && state() === 'ground' && t - unfuseAt > 2) { unfuseAt = t; dpad('down', true); after(2, () => dpad('down', false)); }
+    const park = W2_COURTS.park, ev = W2_COURTS.event;
+    switch (b.kind) {
+      case 'travel': {
+        // beat 2: fused, fly up to the hub's upper level, set down, walk into the gate
+        doing = `up to the gate (${state()})`;
+        const g = { x: 0, y: 8, z: 30 };
+        if (state() === 'flight') {
+          const dz = g.z - p.pos.z;
+          send({ t: 'stick', side: 'L', x: Math.max(-1, Math.min(1, -p.pos.x * 0.2)), y: dz > 3 ? -0.8 : 0 });
+          btn('A', p.pos.y < 11);
+          btn('L1', p.pos.z > 24 && p.pos.y > 8.4);
+        } else if (p.pos.y > 7) { btn('A', false); btn('L1', false); towards(g.x, g.z, 0.6); }
+        else if (p.fusion.active) {
+          btn('L1', false); stick(0, 0.4);
+          if (state() === 'ground' && bt - retry > 1) { retry = bt; tap('A', 3); after(10, () => tap('A', 3)); }
+        } else stick(0, 0);
+        break;
+      }
+      case 'court': {
+        const f = dir?.view().friend;
+        if (b.giveAndGo && f && !f.passed) { doing = 'to the friend'; follow('friend', () => ringRoute(p.pos, f.pos, ev)); break; }
+        const c = b.targets === 'w2.rims.event' ? ev : park;
+        doing = `shoot ${c.id} (${state()})`;
+        shoot(c, bt);
+        break;
+      }
+      case 'objective': {
+        const g = b.goal;
+        if (g.type === 'storm') { doing = `hold the court ${(dir?.light01 ?? 0).toFixed(2)}`; shoot(park, bt); break; }
+        if (g.type === 'callers') {
+          const c = g.callers.includes('caller.first') ? park : ev;
+          const v = dir?.view();
+          const open = v?.callers.find((x) => g.callers.includes(x.id) && x.state !== 'answered' && x.state !== 'quiet');
+          const answered = v ? v.callers.filter((x) => g.callers.includes(x.id) && x.state === 'answered').length : 0;
+          // the exam: answer one, steady the court with Timeout, answer the other
+          if (!castDone && answered >= 1 && session.save.player.spells.known.includes('mind.slowTime')) { doing = 'Timeout'; stick(0, 0); castDone = castTimeout(); break; }
+          if (open) {
+            const to: XZ = open.state === 'calling' ? open.pos : open.state === 'carrying' ? open.drop : { x: c.x, z: c.z };
+            doing = `${open.id} ${open.state}`;
+            follow(`${open.id}:${open.state}`, () => ringRoute(p.pos, to, c));
+            break;
+          }
+          doing = `play the light up ${(dir?.light01 ?? 0).toFixed(2)}`;
+          shoot(c, bt);
+          break;
+        }
+        if (g.type === 'reach') { doing = `the wall (${state()})`; wallRun(bt); break; }
+        stick(0, 0);
+        break;
+      }
+      case 'fight': case 'boss': {
+        if (b.encounterId === 'w2.shadow' && dir && dir.shadowPhase !== 2) { doing = `shadow ${dir.shadowPhase}: shoot`; shoot(ev, bt); break; }
+        doing = `fight ${b.id}`;
+        fight(t, b.encounterId === 'w2.shadow' ? varied : undefined);
+        break;
+      }
+      default: stick(0, 0);
+    }
+  };
+  /** Beat 9: Chapter 1's wall run and chain, 650 m north (world2.ts W2_FROM_W1_DZ), from the park court. */
+  const wallRun = (bt: number): void => {
+    const p = P(), W = W2_WALL, z0 = W.z0;   // W1's thresholds, shifted: −428 → z0 + 2 …
+    if (state() === 'ground' && insideRing(p.pos, W2_COURTS.park)) { follow('out:park', () => ringRoute(p.pos, { x: 0, z: 216 }, W2_COURTS.park)); return; }
+    if (p.pos.z < W.z1 - 8) {   // up to the ledge (z 246)
+      if (state() === 'wallrun') { stick(0.3, 1); if (p.stateSec > 0.8) tap('A'); return; }
+      if (state() === 'air') {
+        stick(0, 1);
+        if (W.x0 - p.pos.x < 1.6 && p.pos.z < z0 + 30 && p.vel.y > -2) tap('A');
+        else if (p.pos.z > z0 + 18 && p.pos.z < z0 + 26 && p.vel.y < 0 && bt - retry > 0.5) { retry = bt; tap('B'); }
+        return;
+      }
+      if (p.pos.z < z0 + 2) stick(Math.max(-1, Math.min(1, (3.6 - p.pos.x) * 0.6)), 1);
+      else { stick(0.8, 1); if (W.x0 - p.pos.x < 3.2 && p.pos.z > z0 + 4 && bt - retry > 0.6) { retry = bt; btn('A', true); after(10, () => btn('A', false)); } }
+      return;
+    }
+    // the chain over the chasm (W1's −376..−371 → 274..279), then on to the district
+    if (state() === 'ground') {
+      if (p.pos.z > 304) { towards(0, 312); return; }
+      stick(Math.max(-1, Math.min(1, -p.pos.x * 0.8)), 1);
+      if (p.pos.z > 274 && p.pos.z < 279 && bt - retry > 0.8) { retry = bt; btn('A', true); after(12, () => btn('A', false)); }
+    } else {
+      stick(0, 1);
+      if (p.vel.y < 1 && bt - retry > 0.25) { retry = bt; tap('A'); }
+    }
   };
 
   const driver: PlaythroughDriver = {
@@ -132,6 +284,7 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
         tick++;
         return;
       }
+      if (runner.chapterId === CH2.chapterId) { ch2(b, bt, t); tick++; return; }   // lane/story-ch2
       const p = P();
       switch (b.kind) {
         case 'objective': {

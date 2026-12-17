@@ -35,7 +35,7 @@ export function DialogueBox({ d, cmd }: { d: StoryDialogueSnapshot; cmd: StoryUi
           <span className="text-sm font-black tracking-wide text-[#7dd3fc]">{d.speaker.toUpperCase()}</span>
           {d.placeholder && (
             <span className="rounded border border-amber-300/70 bg-amber-300/15 px-1.5 py-0.5 text-[12px] font-black tracking-[0.2em] text-amber-200"
-              data-testid="adventure-placeholder-tag" title="Placeholder story text until the owner's chapters arrive">
+              data-testid="adventure-placeholder-tag" title="More story coming soon">
               PLACEHOLDER
             </span>
           )}
