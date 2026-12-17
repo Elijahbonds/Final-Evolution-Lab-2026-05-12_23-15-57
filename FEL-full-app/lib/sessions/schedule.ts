@@ -3,17 +3,19 @@
  * ========================
  * PURE scheduling core for M21 group sessions + booking.
  *  - Group workouts: Elijah Bonds, every Wed + Fri 17:30 America/Los_Angeles,
- *    60 min, capacity 100, 150 shards (or included with class_monthly).
- *  - Seminars: ad-hoc, seat-based (default 250 shards, cap 25).
+ *    60 min, capacity 100, 800 shards (or included with class_monthly).
+ *  - Seminars: ad-hoc, seat-based (default 1,500 shards, cap 25).
  *  - Private 1-on-1: ONLY offered when no seminar in next 14 days; 45 min,
- *    900 shards, availability Mon/Thu 16:00-19:00 PT. Minors cannot book.
- * All prices in SHARDS (server-owned). Timezone-correct via Intl (pure, no DOM).
+ *    6,500 shards, availability Mon/Thu 16:00-19:00 PT. Minors cannot book.
+ * All prices in SHARDS (server-owned). SESSION-PRICES-1216: Elijah's pick, Dec 16 2026 10:34 AM PT
+ *   ("Set private 1-on-1 to 6,500 shards, seminar seat to 1,500, group workout to 800.").
+ * Timezone-correct via Intl (pure, no DOM).
  */
 
 export const SESSION_PRICING = {
-  group_workout: 150,
-  seminar_seat: 250,
-  private_1on1: 900,
+  group_workout: 800,
+  seminar_seat: 1500,
+  private_1on1: 6500,
 } as const;
 
 export const GROUP_CONFIG = {

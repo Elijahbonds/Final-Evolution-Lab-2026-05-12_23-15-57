@@ -1,10 +1,9 @@
 /**
  * lib/wallet/exchange.ts
  * ======================
- * Coin → Shard exchange. This is the ONLY sanctioned way to *acquire* shards
- * with money: buy coins (real-money, existing Stripe coins-only path) then
- * convert coins into shards here. The Stripe webhook still mints COINS ONLY —
- * shards are never sold directly — but players now have a demand-driven reason
+ * Coin → Shard exchange: buy coins (real-money, existing Stripe coins-only path) then
+ * convert coins into shards here. Shards can also be bought directly as shard packs
+ * (Elijah, Dec 16 2026, 10:27 AM PT), behind VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST. Players now have a demand-driven reason
  * to purchase coins (premium workouts / scans / class passes / sessions are
  * SHARD sinks).
  *
