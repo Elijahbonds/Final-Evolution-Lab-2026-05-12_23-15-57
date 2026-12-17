@@ -81,6 +81,16 @@ export function standsNear(x: number, z: number, part: DayPart, phone: boolean, 
   return out;
 }
 
+/** The crowds the stands are drawn as (pure, tested). A desktop: one crowd per stand, as laid. A phone: its few stands as ONE crowd
+ *  of one block (every seat under one stand name): one mesh, one draw. (Each block's Mesh.clone also deep-copied its body's float
+ *  animation texture, ~0.17 MB left on the GPU; the life's crowds clone without it, crowdStands `shareVat`.) */
+export const PHONE_CROWD_STAND = 'city_life_phone';
+export function crowdGroups(want: ReadonlyArray<{ stand: LifeStand; n: number }>, phone: boolean): Array<{ key: string; stands: Array<{ stand: LifeStand; n: number }>; n: number }> {
+  if (!phone) return want.map((w) => ({ key: w.stand.id, stands: [w], n: w.n }));
+  if (!want.length) return [];
+  return [{ key: want.map((w) => w.stand.id).join('+'), stands: [...want], n: want.reduce((a, w) => a + w.n, 0) }];
+}
+
 export interface LifeView {
   stream(x: number, z: number): void;
   frame(dt: number, x: number, z: number): void;
@@ -88,7 +98,7 @@ export interface LifeView {
   setOn(on: boolean): void;
   /** The walls' cards arrived (or changed): repaint the frames. */
   setPaint(p: LifePaint): void;
-  stats(): { places: number; fixtures: number; tris: number; ring: string | null; part: DayPart; stands: string[]; people: number; pickup: boolean };
+  stats(): { places: number; fixtures: number; tris: number; ring: string | null; part: DayPart; stands: string[]; crowds: number; people: number; drawn: number; pickup: boolean; pickupBodies: number };
   dispose(): void;
 }
 
@@ -135,26 +145,30 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
   };
 
   // ── the people ──
-  const crowds = new Map<string, { crowd: CrowdHandle; n: number }>();
+  const crowds = new Map<string, { crowd: CrowdHandle; n: number; stands: string[]; ready: boolean }>();
   const venueOf = (st: LifeStand): CrowdVenue => {
     const cx = (st.a[0] + st.b[0]) / 2, cy = (st.a[1] + st.b[1]) / 2, cz = (st.a[2] + st.b[2]) / 2;
-    // no camera line (the city's camera walks anywhere); the eye at the stand, so every seat is a body, never a card
+    // no camera line (the city's camera walks anywhere); every seat is laid at dist 0, so each is a body, never a card
     return { stands: [], focus: [st.focus[0], st.focus[1], st.focus[2]], camera: { at: [cx, 0, cz], into: [0, 1], margin: -1e4 }, eye: [cx, cy + 1.7, cz] };
   };
+  const drawnStands = (): Set<string> => new Set([...crowds.values()].flatMap((c) => c.stands));
   const people = (x: number, z: number): void => {
     if (disposed) return;
-    const want = on ? standsNear(x, z, part, phone, o.phonePeople, new Set(crowds.keys())) : [];
-    for (const [id, c] of crowds) {
+    const want = on ? standsNear(x, z, part, phone, o.phonePeople, drawnStands()) : [];
+    const groups = crowdGroups(want, phone);
+    for (const [key, c] of crowds) {
       // let go when out of reach (+ LET_GO_M), out of the phone's count, or re-laid by the day part
-      const w = want.find((q) => q.stand.id === id);
-      if (!w || w.n !== c.n) { c.crowd.dispose(); crowds.delete(id); }
+      if (!groups.some((g) => g.key === key && g.n === c.n)) { c.crowd.dispose(); crowds.delete(key); }
     }
-    for (const w of want) {
-      if (crowds.has(w.stand.id)) continue;
+    for (const g of groups) {
+      if (crowds.has(g.key)) continue;
       // a desktop's crowd at its own tier; a phone's as real baked bodies too (the crowd's phone tier is cut-out cards only, which
       // the owner turned down: Venice's V2 rule), so few that this is all it draws
-      const crowd = mountCrowd(scene, venueOf(w.stand), { tier: phone ? 'desktop' : o.tier, seed: 41, seats: standSeats(w.stand, w.n, phone) });
-      crowds.set(w.stand.id, { crowd, n: w.n });
+      const seats = g.stands.flatMap((w) => standSeats(w.stand, w.n, phone)).map((s) => (phone ? { ...s, stand: PHONE_CROWD_STAND } : s));
+      const crowd = mountCrowd(scene, venueOf(g.stands[0].stand), { tier: phone ? 'desktop' : o.tier, seed: 41, seats, shareVat: true });
+      const entry = { crowd, n: g.n, stands: g.stands.map((w) => w.stand.id), ready: false };
+      crowds.set(g.key, entry);
+      void crowd.ready.then((ok) => { entry.ready = ok; }, () => {});
     }
   };
 
@@ -236,7 +250,7 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
       if (!v) stopPickup();
     },
     setPaint(p) { paint = p; build(true); },
-    stats: () => ({ places, fixtures, tris, ring: shown, part, stands: [...crowds.keys()], people: [...crowds.values()].reduce((a, c) => a + c.n, 0), pickup: !!pickup }),
+    stats: () => ({ places, fixtures, tris, ring: shown, part, stands: [...drawnStands()], crowds: crowds.size, people: [...crowds.values()].reduce((a, c) => a + c.n, 0), drawn: [...crowds.values()].filter((c) => c.ready).reduce((a, c) => a + c.crowd.meshes().length, 0), pickup: !!pickup, pickupBodies: (pickup?.shooter ? 1 : 0) + (pickup?.rebounder ? 1 : 0) }),
     dispose() {
       disposed = true;
       stopPickup();

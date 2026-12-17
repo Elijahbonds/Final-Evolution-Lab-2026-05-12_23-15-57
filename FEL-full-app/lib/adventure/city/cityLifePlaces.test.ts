@@ -17,12 +17,12 @@ import {
   portalHref, readLifeAnswer, readPoster, shownVoices, signedVoices, trophyLines, type CityLifeCards, type PublicCityCard,
 } from './cityLifeLinks';
 import {
-  EMPTY_PAINT, LIFE_FIXTURES, LIFE_RING_SHOW_M, VENICE_LIFE, cityLifeDoors, lifeDoorBoxes, lifeDoorById, lifeFixtures, lifeNearOf, lifePaintOf, withLifeDrained,
+  EMPTY_PAINT, LIFE_FIXTURES, LIFE_RING_SHOW_M, VENICE_LIFE, cityLifeDoors, lifeDoorBoxes, lifeDoorById, lifeDrainedNow, lifeFixtures, lifeNearOf, lifePaintOf, withLifeDrained,
 } from './cityLifePlaces';
 import {
   DAY_PARTS, LIFE_STANDS, NPC_SCHEDULES, PHONE_MAX_PEOPLE, PHONE_NEAR_M, PHONE_PER_STAND, PICKUP_COURT, dayPartAt, dayPartOf, pickupOn, standCount, standSeats, whoIsHere,
 } from './cityLifePeople';
-import { lifeNearAt, lifeNearGeometry, lifeRingShown, standsNear } from './cityLifeView';
+import { PHONE_CROWD_STAND, crowdGroups, lifeNearAt, lifeNearGeometry, lifeRingShown, standsNear } from './cityLifeView';
 import { arrivalFrom, isCitySpot } from './cityReturn';
 import { CITY_RING_R, CITY_WALKUPS, SEAM, cityDistrictAt } from './cityLayout';
 import { CITY_LIFE_NPCS, CITY_LIFE_PHONE_PEOPLE, cityDoorsOn } from './cityUi';
@@ -259,6 +259,14 @@ describe('the Radio Tower: drained until Chapter 2, only under the life switch, 
     const n0 = lifeNearOf(lit.find((d) => d.id === 'sr.radio')!), n1 = lifeNearOf(dark.find((d) => d.id === 'sr.radio')!);
     expect(n1.boxes.length).toBe(n0.boxes.length);
   });
+
+  it('city-c7\'s one-load preview (?city.life=) drains or lights it like every story place; without it, off = on air', () => {
+    expect(lifeDrainedNow('?city.life=0')).toBe(true);
+    expect(lifeDrainedNow('?city.life=0.4')).toBe(true);
+    expect(lifeDrainedNow('?city.life=1')).toBe(false);
+    // CONTROL: no preview and world.lifeOn shipped 0 → on air (today)
+    expect(lifeDrainedNow('')).toBe(false);
+  });
 });
 
 describe('CARD-SAFE-1 and SPEC-THE-MIC on the walls', () => {
@@ -354,6 +362,11 @@ describe('the people: day routines, capped on a phone, never on a court or in a 
     expect(atCourts.length).toBeGreaterThan(0);
     for (const p of DAY_PARTS) expect(whoIsHere('com.courts', p).every((l) => !/undefined|null/.test(l)), p).toBe(true);
     expect(DAY_PARTS.some((p) => whoIsHere('com.courts', p).length > 0)).toBe(true);
+    // the pickup line only where a pickup run is drawn (never on a phone)
+    for (const p of DAY_PARTS) {
+      expect(whoIsHere('com.courts', p, true).some((l) => /pickup/i.test(l)), p).toBe(false);
+      expect(whoIsHere('com.courts', p, false).some((l) => /pickup/i.test(l)), p).toBe(pickupOn(p, false));
+    }
   });
 
   it('a phone: at most PHONE_PER_STAND a stand, one body, within PHONE_NEAR_M, never the pickup run; off with phonePeople 0', () => {
@@ -384,6 +397,25 @@ describe('the people: day routines, capped on a phone, never on a court or in a 
     const part = DAY_PARTS.find((p) => standCount('courts.bleacher', p, true) > 0)!;
     expect(standsNear(COMMONS_COURTS.cx, bz, part, true, true, new Set(['courts.bleacher'])).some((w) => w.stand.id === 'courts.bleacher')).toBe(true);
     expect(standsNear(COMMONS_COURTS.cx, bz, part, true, true).some((w) => w.stand.id === 'courts.bleacher')).toBe(false);
+  });
+
+  it('a phone draws its stands as ONE crowd (one block: each block clones its body texture); a desktop one crowd per stand', () => {
+    let seen = 0;
+    for (let x = 200; x <= 680; x += 6) for (let z = -40; z <= 120; z += 6) for (const p of DAY_PARTS) {
+      const want = standsNear(x, z, p, true, true);
+      const g = crowdGroups(want, true);
+      expect(g.length).toBe(want.length ? 1 : 0);
+      if (!g.length) continue;
+      expect(g[0].n).toBe(want.reduce((a, w) => a + w.n, 0));
+      expect(g[0].n).toBeLessThanOrEqual(PHONE_MAX_PEOPLE);
+      if (want.length > 1) seen++;
+    }
+    expect(seen, 'CONTROL: some phone spot has more than one stand near (so the merge is exercised)').toBeGreaterThan(0);
+    // CONTROL: a desktop keeps one crowd per stand (the pickup cheer finds the bleacher's crowd by its stand id)
+    const part = DAY_PARTS.find((p) => standsNear(COMMONS_COURTS.cx, 30, p, false, true).length > 1)!;
+    const want = standsNear(COMMONS_COURTS.cx, 30, part, false, true);
+    expect(crowdGroups(want, false).map((g) => g.key)).toEqual(want.map((w) => w.stand.id));
+    expect(PHONE_CROWD_STAND.startsWith('city_life_')).toBe(true);
   });
 
   it('nobody stands on a playing court, in a ring or on a way back; the pickup run stays on court A\'s east half', () => {

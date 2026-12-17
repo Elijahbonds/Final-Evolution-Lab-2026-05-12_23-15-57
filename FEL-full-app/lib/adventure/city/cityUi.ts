@@ -136,8 +136,9 @@ export const cityPromosOn = (): boolean => feel('city.promos', CITY_PROMOS) >= 0
 /** city.lifeNpcs: 1 = people with day schedules at the courts, Blossom Park's bench and the square (the shipped crowd and the
  *  court-life hooper, no new art), the posters and the trophy case by the court doors, and phase 8's five places on their dark
  *  arches' slots and the seam street: the Legends Wall, the Walk of Fame, the Voice Booth Wall, the Radio Tower and the Made-Game
- *  Portals (cityLifeLinks.ts; CARD-SAFE-1 and SPEC-THE-MIC hold there). 0 = their dark arches, nobody added. */
-export const CITY_LIFE_NPCS = 0;
+ *  Portals (cityLifeLinks.ts; CARD-SAFE-1 and SPEC-THE-MIC hold there). 0 = their dark arches, nobody added. Ships 1: measured inside
+ *  the `city` phone row at every spot it draws (docs/FEEL-PANEL.md, "city-c8"). */
+export const CITY_LIFE_NPCS = 1;
 export const cityLifeOn = (): boolean => feel('city.lifeNpcs', CITY_LIFE_NPCS) >= 0.5;
 /** city.lifePhonePeople: 1 = a phone draws the people too (a few a stand, one body, only near you); 0 = a phone gets the places,
  *  posters and walls but no people. Needs city.lifeNpcs. Desktop and TV always draw them. */
@@ -165,6 +166,8 @@ class CityUi {
    *  a reset, so a mode mounted after the cards arrived still paints them). */
   lifePaint: LifePaint | null = null;
   paintLife(p: LifePaint): void { this.lifePaint = p; }
+  /** lane/city-c8: the mode draws the city for a phone (no pickup run: the court card does not claim one). */
+  lifePhone = false;
 }
 
 export const cityUi = new CityUi();

@@ -783,7 +783,7 @@ describe('the feel knob catalogue', () => {
       expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
   });
-  it('lane/city-c8: the city life (phase 8, Life I: people) is two switches in their own group, constants in cityUi; city.lifeNpcs 0 until measured', () => {
+  it('lane/city-c8: the city life (phase 8, Life I: people) is two switches in their own group, constants in cityUi; city.lifeNpcs ships 1 (measured inside the city row)', () => {
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     for (const [id, name] of [['city.lifeNpcs', 'CITY_LIFE_NPCS'], ['city.lifePhonePeople', 'CITY_LIFE_PHONE_PEOPLE']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

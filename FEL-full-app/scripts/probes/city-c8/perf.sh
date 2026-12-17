@@ -4,7 +4,8 @@
 # DPR 3, the mobile tier, 4x CPU, SwiftShader, ?perf=off, SEED 7, RASTER 4, 6 game seconds; the worst frame per metric). $XQ is
 # appended to every query: XQ='&feel={"city.lifeNpcs":0}' is today's city (the before), XQ='&feel={"city.lifeNpcs":1}&daypart=evening'
 # the after at the busiest hour (the most people at the courts and the square). The static page has no API: the walls stand empty
-# (their frames are drawn either way; a card only repaints one).
+# (their frames are drawn either way; a card only repaints one). GAME_S=20 where people stand: the crowd builds after 20 frames and
+# its shared bake, which under 4x CPU can land after the rig's usual 6 game seconds (measured: the people must be IN the frames).
 # A `spot=` arrival stands you beside the place's door whatever the switch (cityArrival), so before and after stand on the same spot.
 #   cv  at=venice              the city where Venice puts you (the control)
 #   cm  at=commons             the Commons' stop
@@ -24,7 +25,7 @@ PORT=${PORT:-3917}
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > /dev/null 2>&1 & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-export PAGE="http://127.0.0.1:${PORT}/${TAG:-c8}.html" SEED=7 RASTER=4 SECONDS=6 THROTTLE=4 OUT PROFILES=${PROFILES:-portrait,landscape}
+export PAGE="http://127.0.0.1:${PORT}/${TAG:-c8}.html" SEED=7 RASTER=4 SECONDS=${GAME_S:-6} THROTTLE=4 OUT PROFILES=${PROFILES:-portrait,landscape}
 export CHROMIUM_EXE=${CHROMIUM_EXE:-/opt/pw-browsers/chromium-1243/chrome-linux64/chrome}
 mkdir -p "$OUT"
 run() { TAG=$R-$1 QUERY="?perf=off$3${XQ:-}" MODES=$2 timeout 800 npx tsx scripts/probes/_perf-sweep.mts; }

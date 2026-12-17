@@ -153,7 +153,7 @@ const wrap = (a: number): number => { let d = a % (Math.PI * 2); if (d > Math.PI
 const list = (names: string[]): string => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 /** The lines a court door's card shows: who is here now (the named NPCs and the regulars), in plain words. */
-export function whoIsHere(door: string, part: DayPart): string[] {
+export function whoIsHere(door: string, part: DayPart, phone = false): string[] {
   const stands = LIFE_STANDS.filter((s) => s.door === door).map((s) => s.id);
   const here = (w: Where) => stands.includes(w) || (door === PICKUP_COURT.door && w === 'courts.run');
   const named = NPC_SCHEDULES.filter((n) => here(n.where[part]) && n.name !== 'a court regular');
@@ -165,7 +165,7 @@ export function whoIsHere(door: string, part: DayPart): string[] {
     const w = n.where[part];
     out.push(`${n.name} is ${w.endsWith('.bench') ? 'on the bench' : w.endsWith('.bleacher') ? 'in the bleachers' : 'by the court'}.`);
   }
-  const shoot = door === PICKUP_COURT.door && NPC_SCHEDULES.some((n) => n.where[part] === 'courts.run');
+  const shoot = door === PICKUP_COURT.door && pickupOn(part, phone);   // a phone draws no pickup run, so its card claims none
   if (shoot) out.push('A pickup run is going on court A. Step in through the door to play your own.');
   const regulars = stands.reduce((a, s) => a + (REGULARS[s]?.[part] ?? 0), 0) + NPC_SCHEDULES.filter((n) => n.name === 'a court regular' && stands.includes(n.where[part])).length;
   if (regulars) out.push(`${regulars} regular${regulars > 1 ? 's' : ''} watching.`);

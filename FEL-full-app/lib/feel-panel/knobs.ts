@@ -4083,16 +4083,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Round the Stormside stop: two courts and a school yard on cleared lots, a corner store and a stoop on the street faces, and the gap in the Block Court fence, each with a gold ring and a card that opens its game or page directly (the Corner Store also has Go inside). Drawn near only, one small mesh, never in the far city mesh. Drained until Chapter 2 under the life switch with city.restore; a drained place draws fewer pieces than a restored one. 0 = their dark arches.',
   },
   // ── lane/city-c8 (phase 8 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life I: people", WITHOUT the channel on the city screens: owner
-  // pick 2026-12-16 "game-life"). Group "City · life". 0 = today's city exactly. ──
+  // pick 2026-12-16 "game-life"). Group "City · life". 0 = today's city exactly; city.lifeNpcs ships 1 (measured inside the city phone row at every spot it draws). ──
   {
-    id: 'city.lifeNpcs', label: 'Lanternside: people with day routines, court posters and trophies, the Legends Wall, Walk of Fame, Voice Booth Wall, Radio Tower and Made-Game Portals', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
+    id: 'city.lifeNpcs', label: 'Lanternside: people with day routines, court posters and trophies, the Legends Wall, Walk of Fame, Voice Booth Wall, Radio Tower and Made-Game Portals', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
     source: 'lib/adventure/city/cityUi.ts CITY_LIFE_NPCS',
     hint: 'People from the shipped crowd stand and sit at the Commons Courts bleacher and sideline, the Blossom Park bench and court, and round the fountain, by the time of day (morning, midday, evening, night; ?daypart= previews one); on a desktop a pickup shooter and rebounder play on the Commons Courts and the bleacher cheers a make. The court door cards say who is here, show this week Signature poster and your trophy case. The five phase 8 places stand on their dark arches slots and the street out of Venice: each frame shows only a published card of an adult player and opens its card page; the voice walls show only signed voice cards; the portals only approved made games (none yet, so they stand dark). The Radio Tower is drawn drained until Chapter 2 under the life switch and still opens. No new art, no far mesh growth, one ring at a time. 0 = their dark arches, nobody added.',
   },
   {
     id: 'city.lifePhonePeople', label: 'Lanternside: a phone draws the city people too, a few a stand near you (1) / places and walls only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
     source: 'lib/adventure/city/cityUi.ts CITY_LIFE_PHONE_PEOPLE',
-    hint: 'Needs the city life switch. A phone draws at most three people a stand, one body, only within 60 m, and never the pickup run. 0 = a phone gets the places, posters and walls but no people. Desktop and TV always draw them.',
+    hint: 'Needs the city life switch. A phone draws at most three people a stand and six in all (the nearest whole stands, as one crowd), one body, only within 60 m, and never the pickup run. 0 = a phone gets the places, posters and walls but no people. Desktop and TV always draw them.',
   },
 ];
 

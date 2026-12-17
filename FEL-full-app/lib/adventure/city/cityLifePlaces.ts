@@ -24,7 +24,7 @@ import { BLOSSOM_COURT, COMMONS_COURTS, CITY_DOORS, doorFrame, type DoorsOn } fr
 import { BACK_OUT, clearAt } from './cityServices';
 import { CITY_MIN_X, CITY_MIN_Z, CITY_RING_R, PIECE_M } from './cityLayout';
 import { FAME_PLATES, LEGEND_MODES, LIFE_CARDS, PORTAL_FRAMES, litPortals, shownVoices, type CityLifeCards, type LifePlaceCard } from './cityLifeLinks';
-import { lifeFromFlags, lifeSwitches } from '@/lib/worldLife/level';
+import { lifeFromFlags, lifeSwitches, urlNumber } from '@/lib/worldLife/level';
 import { readDeviceStory } from '@/lib/worldLife/worlds';
 
 export interface LifeDoor extends LifePlaceCard {
@@ -49,8 +49,11 @@ const SEAM_S = -8;
 export const LIFE_RING_SHOW_M = 12;
 
 /** Is the Radio Tower drained on this device (world.lifeOn on and Chapter 2 not done)? Off (shipped) it is on air. */
-export function lifeDrainedNow(): boolean {
+export function lifeDrainedNow(search?: string): boolean {
   try {
+    // lane/city-c7's one-load preview `?city.life=<0..1>` (every story place at that level, whatever the switches): the tower too
+    const preview = urlNumber('city.life', search);
+    if (preview !== null) return preview < 1;
     if (!lifeSwitches().on) return false;
     const story = readDeviceStory();
     return LIFE_CARDS.some((c) => !!c.unlock && lifeFromFlags([c.unlock], story) < 1);

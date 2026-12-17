@@ -236,6 +236,7 @@ export const CITY_EXTENSION: HubExtension = {
     const lifeDoors = cityLifeDoors(doors);
     const life = lifeDoors.length ? mountLifeView(ctx.scene, view.root, { tier, streamOn, doors: lifeDoors, fixtures: lifeFixtures(doors), phonePeople: cityLifePhonePeopleOn() }) : null;
     let lifePainted: unknown = null;   // lane/city-c8: the page's paint last applied (cityUi.lifePaint)
+    cityUi.lifePhone = tier === 'mobile';   // lane/city-c8
     if (quiet) life?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
     const M: CityMount = { view, walkups: new CityWalkups(citySpots(doors)), saveSec: 0, lastSaved: null, districtSec: 1 };
     // lane/city-c4a (city.artsRooms): the rooms behind the arts doors, built at the bay when you go in (the city and Venice not drawn)

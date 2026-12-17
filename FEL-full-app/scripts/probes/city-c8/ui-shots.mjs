@@ -6,7 +6,7 @@
 // (made-up cards, slugs rig-*), so the picture shows the frames painted and the buttons; without it the walls stand empty.
 //   node scripts/probes/city-c3/ui-build.mjs <site>                         (under cpu-run.sh)
 //   PORT=3917 /home/user/wt/gate-run.sh 900 node scripts/probes/city-c8/ui-shots.mjs <site> <outDir> <views> [phone|landscape|desktop]
-//   FEEL='{"city.lifeNpcs":1}' for the life while the knob ships 0
+//   FEEL='{"city.lifeNpcs":1}' forces the life on (it ships 1; a view's own feel wins, e.g. life-off's 0)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -39,15 +39,16 @@ const VIEWS = {
   'life-fame': { view: 'city', q: 'spot=ven.walkoffame', walk: 'ven.walkoffame', card: LINE, fixture: true },
   'life-voices': { view: 'city', q: 'spot=ev.voices', walk: 'ev.voices', card: '[data-testid="city-life-empty"]', fixture: true },
   'life-radio': { view: 'city', q: 'spot=sr.radio', walk: 'sr.radio', card: LINE },
-  'life-radio-drained': { view: 'city', q: 'spot=sr.radio', feel: { 'world.lifeOn': 1 }, walk: 'sr.radio', card: '[data-testid="city-life-drained"]' },
+  'life-radio-drained': { view: 'city', q: 'spot=sr.radio&city.life=0', walk: 'sr.radio', card: '[data-testid="city-life-drained"]' },   // city-c7's one-load preview: every story place drained
   'life-portals': { view: 'city', q: 'spot=com.portals', walk: 'com.portals', card: '[data-testid="city-life-empty"]', fixture: true },
   'life-open-card': { view: 'city', q: 'spot=ven.legends', walk: 'ven.legends', card: '[data-testid="city-life-king-dunk"]', click: '[data-testid="city-life-king-dunk"]', fixture: true },
   'court-commons': { view: 'city', q: 'spot=com.courts&daypart=evening', walk: 'com.courts', card: COURT, fixture: true },
   'court-blossom': { view: 'city', q: 'spot=com.blossom&daypart=morning', walk: 'com.blossom', card: COURT, fixture: true },
   // the people, no card up: standing beside the door, looking at the courts (or the fountain)
-  'people-courts': { view: 'city', q: 'spot=com.courts&daypart=evening', wait: 6000 },
-  'people-square': { view: 'city', q: 'at=crossroads&daypart=evening', wait: 6000 },
-  'people-blossom': { view: 'city', q: 'spot=com.blossom&daypart=morning', wait: 6000 },
+  // (`look`: the player walks toward that point first, so the camera behind faces the people)
+  'people-courts': { view: 'city', q: 'spot=com.courts&daypart=evening', look: [320, 33], people: true, wait: 3000 },
+  'people-square': { view: 'city', q: 'at=crossroads&daypart=evening', look: [608, 26], people: true, wait: 3000 },
+  'people-blossom': { view: 'city', q: 'spot=com.blossom&daypart=morning', look: [256, 90], people: true, wait: 3000 },
   'life-off': { view: 'city', q: 'spot=ev.voices', feel: { 'city.lifeNpcs': 0 }, walk: 'dark.ev.voices', card: '[data-testid="city-arch"]' },
   'set-dark': { view: 'city', q: 'at=crossroads', walk: 'dark.bc.set', card: '[data-testid="city-arch"]' },
 };
@@ -99,6 +100,9 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
       if (V.key) await page.keyboard.press(V.key);
     }
     if (V.card) await page.waitForSelector(V.card, { state: 'visible', timeout: 120000 });
+    if (V.look) await page.evaluate(([x, z]) => window.__CITY__.walkToPoint(x, z), V.look);
+    // the people: wait until their crowd is built (after 20 frames and the shared bake; slow on a DPR 3 SwiftShader page)
+    if (V.people) await page.waitForFunction(() => (window.__CITY__?.state?.().life?.drawn ?? 0) > 0, null, { timeout: 240000, polling: 1000 });
     if (V.wait) await page.waitForTimeout(V.wait);
     if (V.click) { await page.click(V.click); await page.waitForTimeout(800); }
     await page.waitForTimeout(700);

@@ -115,7 +115,7 @@ export function LifeCardBody({ door, life, signedIn, onOpen }: { door: LifeDoor;
 
 /** On a court door's card: who is here now, this week's poster, and (the Commons Courts) your trophy case. */
 export function CourtLifeLines({ doorId, life }: { doorId: string; life: CityLife }) {
-  const who = whoIsHere(doorId, life.part);
+  const who = whoIsHere(doorId, life.part, cityUi.lifePhone);
   const poster = doorId === 'com.courts' || doorId === 'com.blossom' ? life.poster : [];
   const trophies = doorId === 'com.courts' ? life.trophies : [];
   if (!who.length && !poster.length && doorId !== 'com.courts') return null;

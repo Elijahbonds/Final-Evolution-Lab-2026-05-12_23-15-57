@@ -31,7 +31,7 @@ import { cityStormDoors } from '../lib/adventure/city/cityStormside';   // lane/
 import { stormNearAt, stormNearGeometry } from '../lib/adventure/city/cityRestoreView';   // lane/city-c7
 // lane/city-c8: the life places (phase 8, Life I: people), their near mesh and the people's caps
 import { cityLifeDoors, lifeFixtures } from '../lib/adventure/city/cityLifePlaces';
-import { lifeNearAt, lifeNearGeometry, standsNear } from '../lib/adventure/city/cityLifeView';
+import { crowdGroups, lifeNearAt, lifeNearGeometry, standsNear } from '../lib/adventure/city/cityLifeView';
 import { DAY_PARTS, PHONE_MAX_PEOPLE } from '../lib/adventure/city/cityLifePeople';
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 // lane/city-cull: the frames facing Venice (Venice's pieces culled from the city by the haze's own distance)
@@ -281,8 +281,14 @@ if (isMain) {
     ok(worstNear.mobile <= LIFE_NEAR_TRIS_MAX.mobile && worstNear.desktop <= LIFE_NEAR_TRIS_MAX.desktop, `the life near mesh stays within ${LIFE_NEAR_TRIS_MAX.mobile} / ${LIFE_NEAR_TRIS_MAX.desktop} triangles`);
     const none = lifeNearAt(ds, fs, 608, 300, 'mobile');
     ok(none.doors.length === 0 && none.fixtures.length === 0, 'CONTROL: far from every life place a phone builds none of it (no draw)');
-    let phonePeople = 0;
-    for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) for (const p of DAY_PARTS) phonePeople = Math.max(phonePeople, standsNear(x, z, p, true, true).reduce((a, w) => a + w.n, 0));
+    let phonePeople = 0, phoneCrowds = 0;
+    for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) for (const p of DAY_PARTS) {
+      const want = standsNear(x, z, p, true, true);
+      phonePeople = Math.max(phonePeople, want.reduce((a, w) => a + w.n, 0));
+      phoneCrowds = Math.max(phoneCrowds, crowdGroups(want, true).length);
+    }
+    // each crowd block clones its body's float animation texture (~0.18 MB): a phone's people are one block, so one clone
+    ok(phoneCrowds <= 1, `a phone draws its people as at most ONE crowd anywhere (got ${phoneCrowds})`);
     console.log(`  a phone's people at the busiest spot and hour: ${phonePeople}`);
     ok(phonePeople <= PHONE_MAX_PEOPLE, `a phone draws at most ${PHONE_MAX_PEOPLE} people anywhere (got ${phonePeople})`);
     const lv = readFileSync(resolve(__dirname, '../lib/adventure/city/cityLifeView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
