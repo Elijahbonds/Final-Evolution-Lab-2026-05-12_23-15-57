@@ -37,8 +37,10 @@ const CODE_RUNNERS = /\beval\s*\(|new\s+Function\b|\bFunction\s*\(|\bimport\s*\(
 
 describe('the interpreter: the vocabulary and nothing else', () => {
   const g = valueGraph('lib/nexus-studio/interpreter.ts');
-  it('reaches only the interpreter, the script vocabulary and the document (no Babylon, no package at all)', () => {
-    expect([...g].sort()).toEqual(['lib/nexus-studio/doc.ts', 'lib/nexus-studio/interpreter.ts', 'lib/nexus-studio/scripts.ts']);
+  it('reaches only the interpreter, the script vocabulary and the document\'s two primitives (no Babylon, no package at all)', () => {
+    // finish-p10: was doc.ts; scripts.ts now takes clampNum/newId from the leaf docPrims.ts, so the graph is smaller (doc.ts
+    // reaches the mode format, which the script side must never meet)
+    expect([...g].sort()).toEqual(['lib/nexus-studio/docPrims.ts', 'lib/nexus-studio/interpreter.ts', 'lib/nexus-studio/scripts.ts']);
   });
   it('runs no code: no eval, no Function, no dynamic import; no fetch, no window', () => {
     for (const f of g) {

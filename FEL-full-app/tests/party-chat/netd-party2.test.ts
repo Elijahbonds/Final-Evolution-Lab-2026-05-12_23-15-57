@@ -14,7 +14,7 @@ const six = () => { const p = createParty('ABC234', T0); const ms = ['ANA', 'BO'
 
 describe('party2: what the server says it speaks', () => {
   // lane/hoops-online: + bracket1 (additive; party1 and party2 are unchanged, so the list grew rather than changed)
-  it('party1 and party2', () => { expect(PARTY_FEATURES).toEqual(['party1', 'party2', 'bracket1']); });
+  it('party1 and party2 (lane/city-c10: + city1, made1 after bracket1, additive)', () => { expect(PARTY_FEATURES).toEqual(['party1', 'party2', 'bracket1', 'city1', 'made1']); });
   it('3v3 seats six on party2 and two on a party1 server; 1v1 two everywhere', () => {
     const t = onlineMode('threevthree')!, o = onlineMode('onevone')!;
     expect(humansFor(t, ['party1', 'party2'])).toBe(6);

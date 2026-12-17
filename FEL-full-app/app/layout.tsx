@@ -15,6 +15,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { ChunkLoadErrorHandler } from '@/components/chunk-load-error-handler'
 import { SoundtrackDock } from '@/components/soundtrack/soundtrack-dock'
 import { PartyDock } from '@/components/party/social/party-dock'
+import { CityBackChip } from '@/components/shell/city-back-chip'
 import { ServiceWorkerRegistrar } from '@/components/pwa/sw-register'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { APP_NAME, APP_SHORT_NAME, APPLE_TOUCH_ICON_HREF, MANIFEST_HREF, THEME_COLOR } from '@/lib/pwa/manifest'
@@ -153,6 +154,8 @@ export default function RootLayout({
               "Install FEL" offer, which shows only on the hub pages, never in a game or on a TV. */}
           <ServiceWorkerRegistrar />
           <InstallPrompt />
+          {/* LANTERNSIDE C3 (lane/city-c3): "Back to the city" on a page a city service door opened; nothing anywhere else */}
+          <CityBackChip />
         </Providers>
         {/* PSN-STYLE PARTY (owner, 2026-10-09): outside <Providers> so nothing ever remounts it — the party and its voice
             carry on across every page and into every game. Renders nothing when you are not in a party. */}

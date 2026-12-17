@@ -1868,6 +1868,22 @@ Measured follow-up by lane/env-bake (2026-12-14, reversible, flagged; numbers in
   its open meadow and hillsides darkened and the sleeping beds wore dark rims. It waits for a re-bake; the knob brings it back.
 - Fixed: World 1's textured ground was read as metal and took the area reflection, dimming its open ground 8–13 % on desktop.
 
+## owner 2026-12-08 (queue item 2 + card v31): beat the 3v3 streetball benchmark — forms, evolutions, rule cards; g-3v3shots (carried out on `lane/hoops-powers`)
+
+Reversible defaults taken (the recommended option, flagged; numbers in `docs/FEEL-PANEL.md` "hoops-powers"):
+
+1. **Five forms with real trades, one evolution each, each with a counter:** MARKSMAN / APEX SIGHT (HAND IN THE EYES), SLASHER / FAST
+   TWITCH (WALL UP), ANCHOR / TITAN SHELL (PULL HIM OUT), STOPPER / MIRROR SKIN (MOVE THE BALL), CONDUCTOR / HIVE LINK (TRAP THE BALL).
+   Original names in the "evolution" theme. Earned in play only. On by default (`hoops.evoOn` 1); off is the game before.
+2. **The hot streak is the evolution's accelerator, not a second buff:** a hot team charges faster, and while evolved the streak's
+   shot multiplier is held at 1. No invisible stacking.
+3. **A rule card each game, and per round in a Last Form Standing cup**, shown before the tip, seeded, switchable on the READY screen
+   (`hoops.ruleCardsOn` 1). Never in a staked, challenge, ladder or ranked run.
+4. **g-3v3shots:** `hoops.shotSelect3v3` on (measured: same ppp, a different shot mix); `hoops.shotOdds3v3` stays off (it drops the
+   rival out of the fun band at every tier).
+5. **No comeback rubber band:** `hoops.evoRallyK` exists, shows RALLY on the chip when it applies, and ships at 1 (off). At PRO it
+   did not change close games.
+
 ## owner pick 2026-12-14: "worlds come back to life" (lane/env-restore; relayed by the coordinator)
 
 The worlds the grey has drained come back as the story wins them back. Each world has a life level from 0 to 1, read from the
@@ -1897,3 +1913,447 @@ Waiting on the owner:
 - which reading of the core places stands;
 - whether to ship `world.lifeOn` on;
 - the city's phase C7 districts, through `HubExtension.life` and `lifeFromFlags`.
+
+## owner 2026-12-07 (queued environment lanes, item 3): "a real horizon … dense foliage and grass … ground decals … scenery LODs … occlusion culling" (lane/env-scale)
+
+Relayed by the coordinator. Carried out on `lane/env-scale` across Venice hub, Stonerise / World 1 (story) and the Sanctuary. The
+details, numbers and the pictures' names are in `docs/FEEL-PANEL.md` "env-scale".
+
+1. **A real horizon** (`art.envHorizon`, ships 1 = desktop and TV). Far hills, ridges, a low skyline and islands are drawn as one ring
+   of cards round the camera, hazed into the sky, so no world ends in empty space.
+2. **Dense grass** (`art.envFoliage`, ships 1). Thousands of tufts in one GPU-instanced draw, only on open ground by each world's own
+   rules.
+3. **Ground detail** (`art.envDecals`, ships 0). Cracks, fallen leaves and puddles. Built, but not clearly better on the frozen frames,
+   so it waits behind the knob.
+4. **Scenery LOD** (`art.envLod`, 0) and **occlusion culling** (`art.envOcclusion`, 0). Measured, and no gain in these three worlds
+   (they are small and open; the props are already cheap).
+
+Defaults taken by lane/env-scale (reversible, flagged):
+- Phones stay exactly as today: every knob ships at most 1, and at 1 nothing is built or loaded on a phone. The owner's "full detail,
+  auto-scaled" for phones is not met here yet. The phone grass read as stray weeds and the phone decals as dark holes. The rig's counters put
+  the phone cost of 2 at +3 draws (FEEL-PANEL). That fits the rows on paper, but the rows' sweep must measure it before a knob goes to 2.
+- The city (Lanternside) is left out: its phone row is at 76 of 76 draws.
+- New look numbers (counts, colours, distances, the horizon's shapes): flagged, the owner's eye is the judge.
+- No `mobileBudget.json` change; no walk, collider, trigger, camera or tuned feel number moved.
+
+## owner 2026-12-15 (chat): core places stay alive
+
+Verbatim, relayed by the coordinator: **"No to the drained question"**.
+
+- Venice and the Sanctuary do **not** start drained: `world.coreByStory` stays **0** (env-restore's shipped default, confirmed).
+  This answers the first item env-restore left waiting ("which reading of the core places stands").
+- The city's core places are never drained: Venice, the Sanctuary, and Crossroads Court's basics (the square, the fountain, the
+  gate ring, the Map Stone). Lane city-c2 treats them as always alive; its one drained door is the Lantern Gym on Floodlight Hill
+  (the spec's card: boarded windows until Chapter 2), which still opens every game on its card (owner pick 3).
+- Still open, unchanged: whether to ship `world.lifeOn` on.
+
+## owner 2026-12-08 (card): the city — phase C2, the doors (carried out on `lane/city-c2`, 2026-12-15)
+
+Applied as the card chose, each behind a "City · doors" knob (docs/FEEL-PANEL.md, "city-c2"):
+
+- **Order: hoops first** (pick 6): the Commons Courts, Blossom Park, the Lantern Gym and the Physics Arena's door; then the real
+  services (the Garden Gate to the Sanctuary). The arts, the cards and the Nexus stay dark arches until their phases.
+- **Every place not built yet is a dark arch** whose card names it and opens the menu: the city is never a step in front of a game.
+- **A drained door still opens its game** (pick 3): the Lantern Gym waits on Chapter 2 through env-restore's `world.lifeOn` (not
+  forked); with it off (shipped) the gym is alive. Core places never drain (owner 2026-12-15).
+- **Your party only walks your city** (pick 5): the party's host on a court with an online seat starts the party's game from it;
+  nothing matches strangers.
+- **The City chip on Play** (pick 4): measured first — every place inside the `city` phone row both ways with `phoneSharpen` on
+  (worst 62 / 42 against 76 / 56) — so `city.playChip` ships **1**. `assumption:` the repo's phone profile counts as "measured on a
+  phone"; 0 takes the chip away and nothing else.
+- No new database table, no food buff, no ad or promo, no price or legal text; `/play/venice` keeps working as its own page.
+
+## owner 2026-12-14 (card v32): p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48" (lane/phone-ktx2)
+
+Carried out on `lane/phone-ktx2`; numbers and the pictures' names in `docs/FEEL-PANEL.md` "phone-ktx2".
+
+1. **The phone rows count a compressed (KTX2) map at its real GPU size**, as the in-game counter does (`mobileBudget.json`
+   `textureUnit: "gpu"`, guarded by `scripts/mobile-budget-tests.ts`; the static hoops ledger and the Studio's phone meter count the
+   same way). No budget and no measured number moved; the texture budget of the story row stays 48 MB.
+2. **A higher-quality encode for the kit's face and skin maps** is in the bake (`lod-build.mts --phone-ktx2 --face=uastc|uastc-rdo:<q>|etc1s:<q>`);
+   the shipped files keep today's encode (`none`).
+
+Defaults taken by lane/phone-ktx2 (reversible, flagged):
+- **`art.phoneKtx2` stays 0.** With the new count it fits every phone row (1v1 126–127 of 156 MB, the same draws and meshes, both
+  orientations), but the phone face is not clearly sharper with it on: the face's skin map on a phone is the skin library's 1024 JPEG
+  (`playerIdentity`), not the kit file's, and the eyes a 256 px procedural map. The knob changes the hair, shoes and kit, not the face.
+- Not done here (another file's call, recommended): give phones the skin library's 2048 map as a KTX2 (UASTC: 2.3 MB download, 5.3 MB
+  on the GPU, the same as today's 1024 JPEG) — the one variant measured sharper on the phone face (49.6 vs 48.4 dB to desktop; the
+  2048 JPEG 51.5 but 21 MB on the GPU).
+
+## owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds (lane/env-weather)
+
+Venice, World 1 (Stonerise) and the Sanctuary can each be set to:
+
+- an hour: morning, golden hour or dusk;
+- a weather: overcast, rain, storm, or changing on a 12-minute clock.
+
+Rain soaks the ground and is drawn as a shader sheet with no particles. Each place has its own procedural sound bed. After Chapter 1,
+a storm can gather over the Stormside Courts gate. Details, knobs, frames and numbers are in `docs/FEEL-PANEL.md`, "env-weather".
+
+Defaults taken (reversible, flagged):
+
+- **Every weather, the hour, the beds and the story storm ship 0**, so the game is exactly as before and nothing is mounted.
+  - The frames show the looks working: `/tmp/claude-0/s/588657014458/scratchpad/env-weather/evidence/`, OFF on the left and the
+    variant on the right.
+  - None is clearly better than the signed-off sunset, garden and World 1 sky, which is the brief's bar for shipping a knob at 1.
+  - The beds measure under the world bed as intended (ocean −43 dBFS, places' layers −51 to −58), but no one has listened to them.
+    They wait for the owner's ear.
+- **`env.rainFx` ships 1** (desktop and TV). On the Venice hub phone row, sideways, a storm with the phone sheet measured 68 draws
+  against the row's 67. Phones still get the wet ground, the sky and the sound. No budget was raised.
+- **`env.wetGround` ships 2** (phones too, without puddles). It adds no draw, and it only acts when a world rains.
+- `assumption:` the story storm stands at the hub's Stormside gate, because Chapter 2 is not built. No quest or story logic changed;
+  the save is only read.
+- No tuned feel number changed. Every number is this lane's own first cut.
+
+Waiting on the owner:
+
+- whether any hour or weather should become a world's default;
+- whether a phone row should make room for the rain sheet (Venice sideways needs +1 draw);
+- a listen to `env.ambientBeds`.
+
+## 2026-12-15 — lane/finish-p6: phase 6 of docs/PLAN-FINISH-10PHASE.md, the Sanctuary (care loop feel, look and sound; the garden's phone row)
+Carried out on `lane/finish-p6`; knobs and numbers in `docs/FEEL-PANEL.md` "finish-p6". No owner pick was needed; nothing in the
+"unchanged" list moved (`sanctuary.alignOn`, `alignLookOn`, `poleGardensOn`, the apex form OFF; Pole A / Pole B; placeholder names;
+APEX_LIVES 2, APEX_BOND 50, APEX_HOLD_DAYS 7; the garden pays no XP or currency; `sanctuary.exhibitionsOn` 0; no progression or
+reward change; kids' age rules; the Sanctuary never starts drained).
+
+Defaults taken by lane/finish-p6 (reversible, flagged):
+- **The garden has its own phone row** (`mobileBudget.json` `sanctuary`, guarded by `scripts/sanctuary-budget-tests.ts`): measured
+  232 draws sideways as shipped (354 before), budget 279 by the table's rule. The trim that made room (`sanctuary.bodyTrimOn` 1) is
+  the same vertices and materials; the save records nothing about the body, so nothing it records changed.
+- **Every care press answers at once** (`sanctuary.careAnswerOn` 1, `careTurnRate` 12 rad/s, `careSoundOn` 1, `careSoundLevel` 1):
+  measured inside 3 frames for pet, feed, play and train. The walk's turn rate (`life.ts` TURN_RATE 6) is unchanged; the faster
+  turn applies only while a creature answers you. `assumption:` the answer's numbers (head 25 rad/s and 1.1 rad, a 0.22 s 14 %
+  pop, a 1.6 s look after a press it cannot take) are first cuts for the owner's eye.
+- **Care sounds are synthesised stand-ins** (`lib/sanctuary/careSound.ts`, credited as our own work in `lib/credits/credits.ts`
+  `fel-sanctuary-care`) until the recorded set of `docs/ART-PROMPTS.md` §2d exists. They go through the SFX bus (its volume and
+  mute) and never touch the ambience bed.
+- **Growth shows** (`sanctuary.growthShowOn` 1): fullness, mood, affinity, bond, training XP and the line's gains each move one part
+  of the partner's body. Read from the save, never written. Residents and visitors keep the body as built.
+- **Train is built but OFF** (`sanctuary.trainOn` 0): the plan names training as a care verb and there was no Train action. The
+  drill trains the partner (the climb wall's `board` family, inside the same 7 XP a day; alignment unaffected), so turning it on is
+  the owner's call. Recommended: on, once felt.
+
+## owner 2026-12-15 (chat): StudioPublication table approved (lane/finish-p8, live Studio publish)
+
+**owner 2026-12-15 (chat): StudioPublication table approved; the owner applies the reviewed SQL in PENDING-SQL himself, then sets
+the flag.** (Relayed to `lane/finish-p8` by the coordinator.)
+
+- The table is `docs/PENDING-SQL.md` §5.2, now marked approved-awaiting-apply. The block is saved verbatim as
+  `prisma/pending/2026-12-15-studio-publication.sql`, and a test holds the two equal. Its data-rights line is in
+  `lib/data-rights/registry.ts`. Nothing is applied anywhere.
+- It stays raw SQL behind the share links' probe pattern. There is no model in `prisma/schema.prisma` and no client regen in
+  `public/_prisma`, which is the deploy trap in CLAUDE.md.
+- The owner's order is in `docs/OWNER-RUNBOOK.md` §15.2:
+  1. plan (read-only);
+  2. apply through the guarded tool `scripts/pending-sql/cli.ts apply --only 2026-12-15-studio-publication.sql`;
+  3. `NEXUS_STUDIO_ENABLED=1` and `NEXT_PUBLIC_NEXUS_LIVE_PUBLISH=1`, then deploy;
+  4. the 60-second check (§15.5).
+- Known consequence, not new: once production has the table, db-guard's diff carries `DROP TABLE "StudioPublication"` and stops
+  by design, as it does for every raw-SQL table (`docs/DB-GUARD.md` §8). Modelling it in `schema.prisma` later would end in a
+  Linux client regen, so that is a separate owner call.
+
+
+## 2026-12-15: the phone face from the skin library's 2048 map, as KTX2 (lane/phone-skin2048; the recommendation phone-ktx2 left)
+
+Carried out on `lane/phone-skin2048`; numbers, pictures and the load rules in `docs/FEEL-PANEL.md` "phone-skin2048".
+
+- **The files:** the skin library's six 2048 maps baked as UASTC KTX2, `public/models/skins/<skin>-2048.ktx2`, 1.8 to 2.7 MB each,
+  **12.80 MB added to `public/`**. On a phone's GPU each costs what today's 1024 JPEG does (5.32 MB).
+- **The knob:** `art.phoneSkin2048` (new, group "Render · edges").
+  - 1: phones wear the 2048 KTX2 skin map once it is on the GPU, and the 1024 JPEG until then.
+  - The JPEG stays on a load or decode failure, an uncompressed upload, or a GPU with no compressed format.
+  - 0: the 1024 JPEG, as before.
+
+- **Shipped at 1** (recommended, reversible: set the knob to 0). Sharper on the phone face: PSNR against desktop went from 47.8 to 50.9 dB
+  on the upright face, which is the control's own level, and was closer in all eight crops. Every swept phone row is inside at the
+  same GPU MB. About 2.45 MB more to download per mode (under the 3 MB flag).
+
+- **/try waits for dunk 1** (FDB-4, the guest's bar of under 8,000,000 B before dunk 1). Measured on production builds: with no
+  wait the KTX2 lands before dunk 1 (+2.38 MB). So on /try it loads only once the first dunk is in, and the guest dunks in the 1024
+  JPEG as before. Before dunk 1: 15,997,675 B at knob 1, against 15,997,673 B at knob 0.
+
+Waiting on the owner:
+- **Today's /try reads about 16.0 MB before dunk 1 on the cloud rig, at knob 0**, twice the bar. Before the mark it loads the contest,
+  loaded behind the intro (seven rival bodies, about 3.7 MB), `sedan.glb` (2.4 MB) and the face rig (1.4 MB). The rig (SwiftShader,
+  4× CPU) is slower than the Mac FDB-4 was measured on, so this needs a run on the owner's rig before anyone acts on it
+  (`docs/FEEL-PANEL.md` "phone-skin2048" 4.).
+- A look on a real phone: the rig is SwiftShader (it takes ASTC); a real phone's GPU picks its own format by the same rules.
+## owner 2026-12-07 pick 4 "Real services" and card 2026-12-08 pick 6: the city — phase C3, the real services (carried out on `lane/city-c3`, 2026-12-15)
+
+Applied behind one new knob, `city.services` (group "City · services"; docs/FEEL-PANEL.md, "city-c3"):
+
+- **Façades and door cards first** (spec §6 phase 3, §5.3): nineteen places become lit doors or open-air stands on the exact
+  slots their dark arches had — Hearth Market's Fuel Counter, Market Hall, Late Bowl, Bazaar, Shard & Coin, Ledger House, Boost
+  Counter and Pressroom; Dawnline Campus's gym, Measuring Field, Recovery Room, Playbook Library, Coach House, Coach Office, Camp
+  Grounds and Drill Court; the Commons' Fitness Trail; Crossroads Court's Callboard and Inkstand. Each card opens its real pages
+  directly, one tap each.
+- **Payments, prices and legal text stay on the real pages** (pick 4): no page was changed; the city never shows a price. Each page
+  keeps its own sign-in, age and coaches-only gate, so a door to an adult-only page shows its card and the page decides.
+- **"Back to the city"**: a small chip on a page a service door opened (nothing on a page opened any other way). The city is never a
+  step in front of a page: every menu still opens every page directly.
+- No new database table, no food buff (the diner's card says food is flavour), no ad or promo. `/play/venice` unchanged.
+
+Defaults taken by lane/city-c3 (reversible, flagged):
+- `assumption:` the spec's fourth restaurant, the Juice Shack, stands in Venice, whose places are Venice's own code: left for a
+  Venice lane rather than drawn by the city over Venice.
+- `assumption:` the Coach Office's STAFF door shows to everyone and says "For coaches"; each coach page checks who is a coach.
+- `assumption:` a page that 404s while its server switch is off (`/live/schedule`, `/coach/dashboard`) is not offered on the card
+  until the switch is on; `/coaches` (404 while the marketplace is off) and `/press/receipt` (a checkout's return page) are reached
+  from their own pages, not from a door.
+- Rooms (interiors) are not built: the spec puts the shared interior kit in phase 4; the doors work without them (§5.3).
+
+## owner 2026-12-07 picks (cards, Nexus, in-house promos) and card 2026-12-08 pick 6: the city — phase 4 part B, the cards, the Nexus and the house screens (carried out on `lane/city-c4b`, 2026-12-16)
+
+Applied behind three new knobs (group "City · cards and Nexus"; docs/FEEL-PANEL.md, "city-c4b"), on C3's door machinery:
+
+- **Evolution Hall `[PLACEHOLDER]`** and its wings (`city.cards`, ships 1, measured inside the `city` row): doors to the real card
+  pages (the editor, your challenges, the ladder, teaching, courses, coaching). No card of anyone is shown, so CARD-SAFE-1 holds by
+  construction. Made by Players opens soon.
+- **The Nexus `[PLACEHOLDER]` campus shell** (`city.nexus`, ships **0**): the classroom and the help desk open to all; the Studio's
+  benches say "open soon" to everyone and link nothing (`/studio` is HOLD). Shipped 0 because arriving beside the campus already
+  reads over the row's active meshes sideways with the house off (a streaming finding, not this lane's content).
+- **The Broadcast House `[PLACEHOLDER]`, the Show Board, billboards, stop panels and the Tall Screen** (`city.promos`, ships 1):
+  in-house promos only, `AD_SLOTS` house entries (`label: 'FEL'`, a `city` placement the Live tab never picks). No tracking, no
+  third party, no price, no video. "No ads ever" stands.
+
+Defaults taken by lane/city-c4b (reversible, flagged):
+- `assumption:` the city's "Build your Creator Card" promo opens the card editor (`/profile/edit#card`), as the Live tab's does since
+  lane/adv-phone; the brief's `/cards` is the boost-card shelf.
+- `assumption:` the names Evolution Hall, The Nexus and The Broadcast House stay placeholders until the owner names them.
+- Rooms wait on city-c4a's shared interior kit.
+
+## 2026-12-16: /try's first dunk, the contest after the mark (lane/trydunk-bytes; FDB-4, phone-skin2048's finding)
+
+Carried out on `lane/trydunk-bytes`; numbers, pictures and the probe in `docs/FEEL-PANEL.md` "trydunk-bytes".
+
+- **On /try the contest's preload waits for the first dunk** (the `fel:dunk1-in` mark, the hold the soundtrack and the 2048 skin wait
+  on). Before it: his body, the parked bus and sedan, the onlookers and the finalists (seven rival bodies). `/play/dunk` and every
+  other page are unchanged. No knob.
+- **Measured on the cloud rig, production builds, two runs each: 16,001,650 B → 8,913,681 B** before dunk 1 (−7.09 MB).
+- **What the guest sees before the mark is the same scene.** The "Getting the contest ready" card and the held first runway are gone
+  before the mark (that was the preload's wait); they come after it, during his first turn.
+
+Waiting on the owner:
+- **Still 913,681 B over the bar on this rig.** The rest is what dunk 1 draws, plus the CC0 face rig (1.48 MB), which is the player's
+  own face on a phone (blinks, eye looks, the mouth), on screen from the first frame. It stays, because it is visible.
+  Measured as an experiment: holding it for the mark too gives **7,423,245 B, under by 576,755 B**, at the price of a still face (no
+  blinks) on /try until the mark and its shader compiling mid-night. **Owner: hold the face rig on /try too, or keep the face?**
+- **A run on the owner's Mac**, where FDB-4 was recorded: the probe runs there again as it is (`ANGLE` defaults to metal on a Mac).
+- **A finding, every page:** on a device slower than the preload's 20 s cap, "Getting the contest ready" stays on screen at 100 % for
+  the rest of the night (its later steps write the progress again after the cap cleared it). One line fixes it; it changes `/play/dunk`.
+
+## owner card 2026-12-08 pick 6: the city — phase 4 part A, the arts and the party, and the shared interior kit (carried out on `lane/city-c4a`, 2026-12-16)
+
+Applied behind two new knobs, `city.arts` and `city.artsRooms` (group "City · arts"; docs/FEEL-PANEL.md, "city-c4a"), **both
+shipped 0**:
+
+- **The shared interior kit first** (spec §5.3): a room is a size, a palette and items from 19 kinds, drawn as one mesh with no
+  texture, walls facing inward; city-c4b builds its rooms on the same kit.
+- **Façades and door cards**, then rooms: Soundcheck Row's eight, Venice's stage, screen and arcade, the Commons' lawn, bandshell
+  and clubhouse. Each card opens the existing page or game only; nothing was changed on any page, and a page that does not exist
+  yet is not offered. Nine places have a room ("Go inside"; you leave beside the door you came in by).
+- **Story gates follow C2's rule**: drained (and saying which chapter relights it) only while `world.lifeOn` is on; the door
+  always opens.
+- No ad, no price, no new database table, no dependency. `/play/venice` unchanged.
+
+Why 0 (waiting on the owner):
+- **Today's city, with the arts off, already reads over the `city` phone row sideways on Soundcheck Row** (77 / 56 at the stop,
+  68–69 / 57–58 beside Groove Academy, against 76 / 56) on the frames that face Venice, which is drawn from there because
+  Soundcheck is inside `VENICE_SHOW_M` (320 m, city-shell's tuned number). The arts add 0 draws and at most 1 active mesh to
+  those frames and nothing measurable elsewhere; the rooms are far inside. The rule was "ship 1 only if measured inside", so they
+  ship 0. Once that frame is inside the row (a feel call on city-shell's number), turning them on is one constant each.
+
+Defaults taken by lane/city-c4a (reversible, flagged):
+- `assumption:` Venice's three arts places stand on the seam street at Venice's own spots' x; Venice's park is untouched.
+- `assumption:` the arts' gold rings show only within 24 m (at most three at once); the lit façade is the sign from further off.
+- `assumption:` `/create/scene` and `/create/music` are not built, so no card offers them; the homebrew shelf is not linked from
+  the city (its F2 hardening keeps its path in its own files).
+- `assumption:` a save made inside a room saves the spot outside its door.
+
+## owner 2026-12-07 pick 1 "World first, menus stay": the city — phase 5, sports grounds and the fighting quarter (carried out on `lane/city-c5`, 2026-12-16)
+
+Applied behind two new knobs, `city.sports` and `city.sportsRooms` (group "City · sports"; docs/FEEL-PANEL.md, "city-c5"),
+**both shipped 0**:
+
+- **Façades and door cards** for the spec's twenty-one phase-5 places: Venice's ten V4 spots (on the seam street out of the park),
+  Floodlight Hill's five, Cedar Steps' five and the Pitch-and-Putt. Each card opens the existing game or page only, with a place,
+  arena or court query only where the mode already reads one; no mode or page changed. Five places have a room from city-c4a's
+  shared interior kit ("Go inside").
+- **Gates are the pages' own**: each fight's page keeps its sign-in and age rule (the body fight's 18+), Triumph Arena's page serves
+  a teen its practice Arena; the city adds no gate and loosens none. Story gates follow C2's rule (drained only under
+  `world.lifeOn`; the door always opens; Venice's places are core, never drained).
+- **The far mesh does not grow** (it is at its shared 4,500-triangle cap): the doors reuse their dark arches' boxes; the rest is
+  one small near-only mesh of its own. No ad, no price, no new database table, no dependency. `/play/venice` unchanged.
+
+Why 0 (waiting on the owner):
+- **Today's city, with the sports off, is already over the `city` phone row sideways at the seam street's east end** (77 / 56
+  against 76 / 56), because Venice is drawn from there (`VENICE_SHOW_M`, city-shell's tuned number) — city-c4a's Soundcheck finding
+  on the seam street. The sports add +1 draw and +1–2 active meshes there; elsewhere they are far inside. Once that frame is inside
+  the row (a feel call on city-shell's number), turning them on is one constant each.
+
+Defaults taken by lane/city-c5 (reversible, flagged):
+- `assumption:` Venice's ten stand on the seam street (as city-c4a's stage, screen and arcade do); Venice's park is untouched.
+- `assumption:` one sports ring shows at a time (the nearest within 12 m); the lit stand is the sign from further off.
+- `assumption:` the eleven city places use their dark arches' slots (the spec's district, no new lots); the extras (masts, court
+  paint, torii beams, the tee's flag) are a first cut by eye.
+
+## owner card 2026-12-08 pick 6: the city — phase 6, wheels and edges (carried out on `lane/city-c6`, 2026-12-16)
+
+Applied behind three new knobs (group "City · edges"; docs/FEEL-PANEL.md, "city-c6"): `city.edges` **1**, `city.edgesRooms`
+**1**, `city.edgesHighpine` **0**.
+
+- Harborline's circuit, garage and freight yard, the Airfield and the Cable Car as doors with cards on their dark arches' slots;
+  a `[PLACEHOLDER]` start grid for every racing route whose place is in the city (§2.3). Each card opens the existing mode only,
+  with the circuit, track or venue picked (`?circuit=` is new on Velocity Kart and Aero Aces: additive, no param = unchanged).
+- Pit Row Garage and the Cable Car have rooms from the shared interior kit.
+- Story gates follow C2's rule (Chapter 3 for the edge districts); a drained door always opens. No ad, no price, no new database
+  table, no dependency. `/play/venice` unchanged. Racing feel untouched.
+
+Waiting on the owner:
+- **Highpine (the Cable Car and the Mountain Road grid) ships 0**: that frame is already over the `city` phone row with the
+  edges off, because Venice is drawn from Highpine (`VENICE_SHOW_M`, city-shell's number). Once city-cull's Venice cull brings it
+  inside, turning it on is one constant.
+
+Defaults taken by lane/city-c6 (reversible, flagged):
+- `assumption:` grids named `[PLACEHOLDER]`; edge-district grids share their district's Chapter 3 gate.
+- `assumption:` the Boardwalk Loop's grid is left to a Venice lane; routes whose place is outside the city get no grid.
+- `assumption:` one edges ring at a time (the nearest within 12 m); the lit door is the sign from further off.
+
+## city-c4a's, city-c4b's, city-c5's and city-c6's finding: the city's phone frame facing Venice (carried out on `lane/city-cull`, 2026-12-16)
+
+Not an owner pick: a bug fix the lanes found (the `city` phone row read over, 76 / 56, on the frames facing Venice at Soundcheck Row,
+the Nexus campus, the seam street's east end and Highpine's Cable Car and Mountain Road, every lane's switches off). Applied behind two
+new knobs, both **shipped 1** (group "City · shell"; docs/FEEL-PANEL.md, "city-cull"):
+
+- `city.veniceCull`: from the city, a piece of Venice past the shell's own hide distance (360 m) from the camera is not drawn; the
+  haze leaves it ~2 % of its colour there.
+- `city.veniceBatch`: from the city, Venice's sets of one shape (its hoops, its gold rings, its court paint) are drawn as one mesh
+  each — the same picture, pixel for pixel in the measured frames.
+- Measured inside 76 / 56 at every city place Venice is drawn from, both ways up, with `city.arts`, `city.artsRooms` and `city.nexus`
+  on as well as off (worst: 70 / 52 at the Cable Car). `/play/venice` and Venice's park are unchanged; no tuned number and no budget
+  row moved. `scripts/city-budget-tests.ts` now fails if a recorded frame facing Venice reads over the row.
+
+For the owner (nothing flipped here):
+- `city.arts`, `city.artsRooms` and `city.nexus` (ship 0) measure +0–1 draws and +0–3 active meshes on those frames with the fix in,
+  and stay inside the row everywhere measured: the reason they were held at 0 is gone. Turning them on is the owner's (or their
+  lanes') call; this lane did not.
+- city-c5's sports and city-c6's edges (incl. Highpine's) measure inside the row at their seam-street and Highpine spots with the fix
+  in (71 / 48, 71 / 54, 71 / 52 at worst).
+- One measured pixel change: at Soundcheck's stop a 3 × 4-point speck at the horizon, ~360 m off in the haze, is no longer drawn.
+## owner card 2026-12-08 pick 3: the city — phase 7, drained → restored, and Stormside (carried out on `lane/city-c7`, 2026-12-16)
+
+Applied behind two new knobs (group "City · restore"; docs/FEEL-PANEL.md, "city-c7"): **`city.restore` ships 1, `city.stormside`
+ships 0.**
+
+- **Every story place has its two states** through env-restore's life level (`world.lifeOn`, still shipped 0, so today's city is
+  unchanged): drained until its chapter, restored after; the grey is per place and lifts by every core place. Core places are never
+  drained (owner 2026-12-15), and `world.coreByStory` stays 0.
+- **Playing a place's game there relights it** (pick 3): the end screen of a game opened from its door marks it on this device.
+  A drained door always opens its game; the menu still opens every mode.
+- **The square's fountain** is dry until Chapter 1 is done, then runs as light.
+- **Stormside's six** as façades and door cards, the Corner Store with a room; no Chapter 2 content invented.
+- No ad, no price, no page changed, no new database table, no server write, no dependency. `/play/venice` unchanged.
+
+Why `city.stormside` ships 0: it measured inside the `city` phone row, but the brief keeps the city exactly as today while
+`world.lifeOn` is 0, and the six façades change it. Turning it on is one constant.
+
+Defaults taken by lane/city-c7 (reversible, flagged):
+- `assumption:` two knobs, not the brief's one (above).
+- `assumption:` the relit marks are kept on this device (`fel.city.relit`), not in the Adventure save's `story.flags` as §5.6
+  says: that save is cloud-synced, a server write the brief said to stop before.
+- `assumption:` a place with no game (the Corner Store, the Fence) is relit by opening one of its pages from its door.
+- `assumption:` the Fence offers the join only: `/profile/referrals` is a 404 while its server switch is off.
+- `assumption:` the First Court offers the 1v1 only (its spec card also lists `/play/adventure`, the chapter that is not built).
+- `assumption:` the "relit in Chapter N" sign is the card's line, not an in-world sign.
+
+## owner 2026-12-16 (chat): "game-life" — the city, phase 8 "Life I: people", the channel left out (carried out on `lane/city-c8`, 2026-12-16)
+
+Applied behind two new knobs (group "City · life"; docs/FEEL-PANEL.md, "city-c8"): **`city.lifeNpcs` ships 1** (measured inside
+the `city` phone row at every spot it draws, both ways up), **`city.lifePhonePeople` ships 1**.
+
+- **People with day routines** from the shipped crowd only (no new art): the Commons Courts' bleacher and sideline, Blossom
+  Park's bench and court side, the square's fountain, by the time of day. A desktop or TV also gets a pickup run on the Commons
+  Courts (Venice's court-life shooter and rebounder) and the bleacher cheers a make. A phone draws a few (3 a stand, 6 in all,
+  one body, as one crowd, within 60 m) and never the pickup run; in Venice's park a phone draws none of it.
+- **Posters and a trophy case** by the court doors, from existing reads only (`/api/signature`, `/api/bests`, the device's own
+  records); a poster never shows a name.
+- **The Legends Wall, the Walk of Fame, the Voice Booth Wall, the Radio Tower, the Made-Game Portals** as door cards, each frame
+  opening `/card/<slug>`. CARD-SAFE-1: only a published card of a verified adult (the server's `canPublishCard`), never an
+  under-18 or unknown-age account. SPEC-THE-MIC: a voice shows only when signed (none is), no take is played. The Radio Tower is
+  drained until `chapter.ch02.done` under `world.lifeOn`, its door still opens, no route of its own. The portals light only for a
+  curated, approved published game: none is approved, so they stand dark with their card.
+- **Left out: the channel.** The Set, the Green Room, the Jumbotron, the Diner TVs and Your TV stay dark; no video surface,
+  no `/live`, no streaming.
+- One new read-only route, `GET /api/city/life` (stores nothing, no new table). No ad, no price, no payment, no policy text, no
+  dependency, no schema. `/play/venice` unchanged; the city is never a step in front of a game or page.
+
+Defaults taken by lane/city-c8 (reversible, flagged):
+- `assumption:` the knob is `city.lifeNpcs`, not `city.life.npcs` as the brief and spec name it (the catalogue takes one dot).
+- `assumption:` the court rivals warm up at the Commons Courts; Venice's two stand on the seam street, Venice's park untouched.
+- `assumption:` the Radio Tower and the Voice Booth Wall are cards (no room); the posters show no names.
+- `assumption:` `CITY_PORTALS` is empty until the owner curates a made game.
+- Finding, fixed for this lane only: a crowd block's clone kept a stray copy of its body's animation texture (~0.17 MB on the GPU
+  each); Venice's phone watchers still keep four. Passing `shareVat: true` fixes it there (their lanes' call).
+
+## owner card 2026-12-08 pick 8 and §6 phase 9: the city's "Life II" — time, routines, weather, vehicles (carried out on `lane/city-c9`, 2026-12-17)
+
+Applied behind four new knobs (group "City · life II"; docs/FEEL-PANEL.md, "city-c9"): **`city.vehicles` ships 1** and
+**`city.lifeSpots` ships 1** (each measured inside the `city` phone row at every spot it draws, both ways up, with every held
+city switch on); **`city.lifeTime` ships 0** and **`city.weather` ships 0** (looks for the owner's eye; measured inside the row too).
+
+- **Bike and board in the city** (decision 9): racks at the stops, the bike at about twice the run on the streets and the seam
+  street, the board at lib/board's skate pace on flat ground; a walk among people and on the square; off in rooms and in
+  Venice's park. No kart in the city, no driving among people, the car stays a taxi cutaway. Nothing bought, nothing owned.
+- **The Photo Booth, the Mailbox, the Laundromat** (near only, nothing in the far mesh): pages opened directly; the booth never
+  posts for you; the Mailbox is read-only; the Laundromat follows Stormside and its TV stays dark (the channel left out).
+- **The clock, routines and weather**, built and waiting: env-weather's looks by your own clock (midday = today's light exactly),
+  the regulars' routines under city-c8's caps, the city's own weather pick and the drained Block Court's own rain.
+- No new table, route, write path, dependency or deploy file; no ad, price, payment or policy text; `/play/venice` unchanged.
+
+Defaults taken by lane/city-c9 (reversible, flagged): every player has a board (no item); the Laundromat opens `/closet` (no kit
+tab exists); the Mailbox reads squads and the party (no invite inbox exists); the Photo Booth's pose is the card editor; no rack
+in Venice's park; night is dusk with a darker sky on top and reads very dark on a phone (tune before flipping `city.lifeTime`).
+
+## owner card 2026-12-08 pick 6 and 2026-12-07 pick 1: the city places held at 0 for the phone row, turned on (carried out on `lane/city-flip`, 2026-12-16)
+
+Not a new pick: the owner had decided these places ship once they fit the phone limit (city-c4a, city-c5, city-c6 held them at 0
+only because the frames facing Venice read over the `city` row; city-cull fixed that). Measured on the production phone rig, both
+ways up, a full camera turn, every switch on together (docs/FEEL-PANEL.md, "city-flip"):
+
+- **Shipped 1:** `city.arts` and `city.artsRooms` (Soundcheck Row, Venice's stage, screen and arcade, the Commons' lawn, bandshell and
+  clubhouse; nine rooms), `city.sports` and `city.sportsRooms` (Venice's ten spots on the seam street, Floodlight Hill, Cedar Steps,
+  the Pitch-and-Putt; five rooms), `city.edgesHighpine` (the Cable Car and its room, the Mountain Road grid). Worst frame anywhere
+  71 / 54 (the Cable Car, sideways) against 76 / 56; with city-c8's life on too (it merged meanwhile), 72 / 51 at the Commons; every
+  room 35 / 12; texture 87.84 MB against 88 (no texture added).
+- **Held at 0: `city.nexus`.** Its frames fit (70 / 49 at worst), but with the arts on, the far city mesh drawn drained
+  (`world.lifeOn` on, which ships 0) is 4532 triangles over C1 against the guard's cap of 4500 (32 over). The cap is not raised here.
+  **Owner: accept 32 triangles over the cap in the drained city, have a lane trim the far mesh by 32, or keep the Nexus campus at 0?**
+- Nothing else changed: every menu still opens every page and mode directly; no page, price, policy text, table or dependency;
+  `/play/venice` unchanged; the door cards keep each page's own sign-in and age gate; names marked `[PLACEHOLDER]` stay so; promos
+  stay in-house (city-c4b's, unchanged).
+
+## WORLD-LOCATIONS-SPEC §6 phase 10: the city's "Together" (carried out on `lane/city-c10`, 2026-12-17)
+
+Built behind one new knob, `city.presence` **0** (group "City · together"; docs/FEEL-PANEL.md, "city-c10"): your party in the
+city (decision 22: party only, no strangers, no public room), pickup runs from a court's bench through the existing Start
+together, Watch a friend's real game from its door (the receive-only seat), and the made-game party room (§4e Stages B and C:
+the netd message and the portal's who-is-playing line; Join and Watch wait for a made game's page to read a seat).
+
+- netd: additive only (`city1`, `made1`; `server/netd/README.md`). Teens: no voice, no typed text, no colours sent, enforced by
+  netd. Places are clamped and rate-limited by netd and never recorded or logged. Blocks apply both ways.
+- An old netd (the one in production) leaves the city solo with no notice; with the knob at 0 nothing is reachable.
+- The Pick-up Lobby and the jam showcases stay "opening soon"; `/studio` stays held; only approved games are portals; practice
+  only (no session, no pay). No page, price, policy text, table, route or dependency; no ad; `/play/venice` unchanged.
+- Phone: friends are one mesh (+1 draw, +1 active mesh) and count inside city-c8's people caps (never raised); worst frame 76 / 56,
+  on the row, with switches that ship 0 also on.
+
+Waiting on the owner:
+- **Redeploy netd** from the merged tree (`server/netd/README.md`, "Owner's redeploy steps", step 2; no new secret or variable).
+  Check: `/healthz` reads `"features":["party1","party2","bracket1","city1","made1"]`. A lane never deploys.
+- **The two-phone test** (docs/FEEL-PANEL.md, "city-c10"), then turning `city.presence` to 1 is one constant.
+
+Defaults taken by lane/city-c10 (reversible, flagged): presence rides the party socket (the party is the city's room); "playing
+now" is the party's own activity line; a phone draws 3 friends and a desktop 5; the bench is 12 m round the door; made-game Join
+and Watch stay off (`MADE_NET_SEAT` false) until a made game's page reads a seat.

@@ -71,9 +71,13 @@ const INIT = `(() => {
   window.__realNow = realNow;
   if (!${REALTIME}) {
     let vt = realNow(); const raf = window.requestAnimationFrame.bind(window);
-    performance.now = () => vt;
+    // lane/finish-p7: IDLE_REAL_MS=<ms> lets the virtual clock catch up with the real one when no frame has stepped it for that long
+    // (a load that waits on a timer with no render loop, such as the shader pre-warm's 8 s cap in golf and derby, never ends on a
+    // frozen clock). Off by default: the clock is the one every row was measured on.
+    let lastReal = realNow(); const IDLE = ${Number(process.env.IDLE_REAL_MS ?? 0)};
+    performance.now = () => { if (IDLE > 0) { const r = realNow(); if (r - lastReal > IDLE) { vt += r - lastReal; lastReal = r; } } return vt; };
     let lastTs = -1;   // one step per display frame: every callback in a frame shares the real timestamp
-    window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; } cb(vt); });
+    window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; lastReal = realNow(); } cb(vt); });
     if (${process.env.VINTERVAL !== '0'}) {
       const si = window.setInterval.bind(window);
       window.setInterval = (fn, ms, ...a) => { let last = performance.now(); const want = Math.max(1, Number(ms) || 0); return si(() => { const n = performance.now(); if (n - last >= want) { last = n; fn(...a); } }, Math.min(want, 50)); };
@@ -171,7 +175,7 @@ const SNAPSHOT = `(() => {
   const scene = window.__FEL_DEV__.scene; const engine = scene.getEngine();
   const cache = engine._internalTexturesCache || [];
   const RT = new Set([5, 6, 12, 14]);
-  let texB = 0, rtB = 0, texGpuB = 0;   // texB: every map as RGBA8 (the rows' basis until 2026-12-04); texGpuB: a compressed map at its format's rate (textureBytes.ts)
+  let texB = 0, rtB = 0, texGpuB = 0;   // texB: every map as RGBA8 (the rows' basis until 2026-12-14); texGpuB: a compressed map at its format's rate (textureBytes.ts; the rows' basis from 2026-12-14, lane/phone-ktx2)
   for (const t of cache) {
     const b = t.width * t.height * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1) * (t.is3D ? Math.max(1, t.depth) : 1);
     if (RT.has(t.source)) rtB += b; else { texB += b; texGpuB += (${TEXTURE_BYTES_JS})(t); }
@@ -231,7 +235,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 240000 });
     let state = '';
     let rasterCut = false, cacheAtStart = '';
-    for (let i = 0; i < (START_WHEN_BAKED ? 600 : 180); i++) {
+    for (let i = 0; i < (START_WHEN_BAKED ? 600 : Number(process.env.LOAD_TRIES ?? 180)); i++) {   // lane/finish-p7: LOAD_TRIES=<n> waits longer for a mode whose phone load is slow on this box (derby, golf)
       state = await ev(() => (window as any).__phase ?? (/DEV · \S+ · (\w+)/.exec(document.body.innerText) ?? [])[1] ?? '');
       if (process.env.VERBOSE && i % 10 === 0) console.log(`  [${mode}/${profile}] t+${((Date.now() - t0) / 1000).toFixed(0)}s phase "${state}"`);
       if (state === 'playing') break;
@@ -353,7 +357,10 @@ for (const r of rows) {
   if (!r.ok) continue;
   const m: Nums = {
     drawCalls: Math.round(Number(r.drawsMax)), activeMeshes: Math.round(Number(r.meshesMax)),
-    skinnedBodies: Number(r.bodies), textureMb: Math.round(Number(r.texMb)), particles: Math.round(Number(r.partsMax)),
+    // lane/phone-ktx2 (owner card v32, p-ktx2count: "count KTX2 at its real size"): the rows' texture MB is the GPU's real memory —
+    // a compressed (KTX2) map at its block format's rate (texGpuMb, lib/babylon/core/textureBytes.ts, as PerfMonitor counts it); every
+    // other texture at 4 B/px as before, so a frame with no compressed map reads exactly what the RGBA count (texMb) read
+    skinnedBodies: Number(r.bodies), textureMb: Math.round(Number(r.texGpuMb ?? r.texMb)), particles: Math.round(Number(r.partsMax)),
   };
   const w = worst[r.mode];
   worst[r.mode] = w ? (Object.fromEntries(METRICS.map((k) => [k, Math.max(w[k], m[k])])) as Nums) : m;

@@ -32,6 +32,7 @@ import { SIDE_BY_SIDE_ON } from '@/lib/hoops/sideBySide';   // lane/hoops-online
 import { HUMAN_SHOT_CLOCK_SEC } from '@/lib/hoops/humanAttacker';   // lane/hoops-online
 import { LAST_FORM_ON } from '@/lib/hoops/lastForm';   // lane/hoops-online
 import { NET_QUICK_MATCH } from '@/lib/net/quickMatch';   // lane/hoops-online
+import { PHONE_SKIN_2048 } from '@/lib/babylon/core/phoneSkinMap';   // lane/phone-skin2048
 import { NET_PREDICT_LOCAL, NET_PREDICT_MAX_M } from '@/lib/net/localLead';   // lane/hoops-online
 import { AI_HAND_RANGE_M, AI_HAND_DWELL_SEC, AI_HAND_GAP_SEC } from '@/lib/babylon/core/AiBallHand';
 import { HAND_CLEAR_M } from '@/lib/babylon/anim/Dribble';
@@ -130,6 +131,10 @@ import * as OFFBALL from '@/lib/babylon/hoops/offballTeamwork';   // lane/game-a
 import * as MOOD from '@/lib/babylon/audio/court/courtMood';   // lane/hoops-sound
 import * as PBP from '@/lib/babylon/audio/pbp/PlayByPlay';   // lane/hoops-sound
 import * as LIFE from '@/lib/worldLife/level';   // lane/env-restore
+import * as SANCT_P6 from '@/lib/sanctuary/knobs';   // lane/finish-p6
+import * as SANCT_ANSWER from '@/lib/sanctuary/careAnswer';   // lane/finish-p6
+import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
+import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -629,7 +634,7 @@ describe('the feel knob catalogue', () => {
 
   it('lane/game-shots: shots fit the moment in 1v1 (owner 2026-12-07), the 3v3 behind its own switches (off); each switch 0 = the game before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
-    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(0);
+    expect(def('hoops.shotSelectOn')).toBe(SHOTS.SHOT_SELECT_ON); expect(def('hoops.shotSelect3v3')).toBe(SHOTS.SHOT_SELECT_3V3); expect(SHOTS.SHOT_SELECT_3V3).toBe(1);   // lane/hoops-powers g-3v3shots: shipped on after measuring (docs/FEEL-PANEL.md "hoops-powers"), not relaxed
     expect(def('hoops.shotOddsOn')).toBe(SHOTS.SHOT_ODDS_ON); expect(def('hoops.shotOdds3v3')).toBe(SHOTS.SHOT_ODDS_3V3); expect(SHOTS.SHOT_ODDS_3V3).toBe(0);
     expect(def('hoops.contestBehindK')).toBe(SHOTS.CONTEST_BEHIND_K); expect(def('hoops.contestBiteJump')).toBe(SHOTS.CONTEST_BITE_JUMP);
     expect(def('hoops.runnerMaxM')).toBe(SHOTS.RUNNER_MAX_M);
@@ -678,6 +683,17 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/scene/artBakePlan.ts', 'utf8')).toMatch(/export const ART_BAKE_SANCTUARY = 0;/);
   });
 
+  it('lane/env-scale: the horizon, grass, decals, scenery LOD and occlusion switches (0 = the world as before); horizon and grass ship 1 (desktop and TV), the rest 0', () => {
+    const src = readFileSync('lib/babylon/scene/envScaleKnobs.ts', 'utf8');
+    for (const [id, name] of [['art.envHorizon', 'ENV_HORIZON'], ['art.envFoliage', 'ENV_FOLIAGE'], ['art.envDecals', 'ENV_DECALS'], ['art.envLod', 'ENV_LOD'], ['art.envOcclusion', 'ENV_OCCLUSION']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 2, 1, 'Art · scale']);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    // shipped as measured (docs/FEEL-PANEL.md env-scale): never 2, so no phone row moves
+    expect(['art.envHorizon', 'art.envFoliage', 'art.envDecals', 'art.envLod', 'art.envOcclusion'].map((id) => FEEL_KNOB_BY_ID.get(id)!.def)).toEqual([1, 1, 0, 0, 0]);
+  });
+
   it('lane/game-ai-teams: smarter teams — the habit read, the spacing and the cuts are registered with their constants, each switch 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.rivalHabitOn')).toBe(HABIT.RIVAL_HABIT_ON);
@@ -712,6 +728,92 @@ describe('the feel knob catalogue', () => {
     const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
     expect(ui).toMatch(/export const CITY_SHELL_ON = 1;/); expect(ui).toMatch(/export const CITY_STREAM_ON = 1;/); expect(ui).toMatch(/export const CITY_PHONE_PARK_QUIET = 1;/);
   });
+  it('lane/city-c2: the doors, the dark arches, the ways back and the party seat are switches in their own group; 0 = the C1 shell', () => {
+    const ids = ['city.doorsHoops', 'city.doorsStory', 'city.darkArches', 'city.returnExits', 'city.partySeat', 'city.playChip'];
+    for (const id of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · doors']);
+      expect(k.label, id).not.toMatch(/'/);
+    }
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.doorsHoops', 'CITY_DOORS_HOOPS'], ['city.doorsStory', 'CITY_DOORS_STORY'], ['city.darkArches', 'CITY_DARK_ARCHES'], ['city.returnExits', 'CITY_RETURN_EXITS'], ['city.partySeat', 'CITY_PARTY_SEAT'], ['city.playChip', 'CITY_PLAY_CHIP']] as const) {
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${FEEL_KNOB_BY_ID.get(id)!.def};`));
+    }
+  });
+  it('lane/city-c3: the real services are one switch in its own group, its constant in cityUi; 0 = C2\'s city', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.services')!;
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'City · services']);
+    expect(k.label).not.toMatch(/'/);
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    expect(ui).toMatch(new RegExp(`export const CITY_SERVICES = ${k.def};`));
+    // the chip repeats the default so it stays out of every page's bundle; the two never drift
+    expect(readFileSync('components/shell/city-back-chip.tsx', 'utf8')).toMatch(new RegExp(`const CITY_SERVICES_DEF = ${k.def};`));
+  });
+  it('lane/city-c4b: the cards, the Nexus and the promos are three switches in their own group, constants in cityUi; 0 = the city before', () => {
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.cards', 'CITY_CARDS'], ['city.nexus', 'CITY_NEXUS'], ['city.promos', 'CITY_PROMOS']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · cards and Nexus']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
+  it('lane/city-c4a: the arts and their rooms are two switches in their own group, constants in cityUi; both 1, measured inside the city row (lane/city-flip)', () => {
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.arts', 'CITY_ARTS'], ['city.artsRooms', 'CITY_ARTS_ROOMS']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · arts']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
+  it('lane/city-cull: the Venice cull is one switch in the shell group, its constant in cityVeniceCull, ON (measured inside the city row)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.veniceCull')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityVeniceCull.ts', 'utf8')).toMatch(new RegExp(`export const CITY_VENICE_CULL = ${k.def};`));
+  });
+  it('lane/city-cull: the Venice one-mesh sets are one switch in the shell group, its constant in cityVeniceCull, ON (measured inside the city row)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.veniceBatch')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityVeniceCull.ts', 'utf8')).toMatch(new RegExp(`export const CITY_VENICE_BATCH = ${k.def};`));
+  });
+  it('lane/city-c5: the sports places and their rooms are two switches in their own group, constants in cityUi; both 1, measured inside the city row (lane/city-flip)', () => {
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.sports', 'CITY_SPORTS'], ['city.sportsRooms', 'CITY_SPORTS_ROOMS']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · sports']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
+  it('lane/city-c8: the city life (phase 8, Life I: people) is two switches in their own group, constants in cityUi; city.lifeNpcs ships 1 (measured inside the city row)', () => {
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.lifeNpcs', 'CITY_LIFE_NPCS'], ['city.lifePhonePeople', 'CITY_LIFE_PHONE_PEOPLE']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · life']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
+  it('lane/city-c9: life II (phase 9: time, routines, weather, vehicles) is four switches in their own group, constants in cityTime', () => {
+    const src = readFileSync('lib/adventure/city/cityTime.ts', 'utf8');
+    for (const [id, name, max] of [['city.lifeTime', 'CITY_LIFE_TIME', 1], ['city.weather', 'CITY_WEATHER', 4], ['city.vehicles', 'CITY_VEHICLES', 1], ['city.lifeSpots', 'CITY_LIFE_SPOTS', 1]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, max, 1, 'City · life II']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
+  it('lane/city-c10: Together (phase 10) is one switch in its own group, constant in cityPresence, shipped 0 (the owner redeploys netd first)', () => {
+    const src = readFileSync('lib/adventure/city/cityPresence.ts', 'utf8');
+    const k = FEEL_KNOB_BY_ID.get('city.presence')!;
+    expect([k.min, k.max, k.step, k.group, k.def]).toEqual([0, 1, 1, 'City · together', 0]);
+    expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(new RegExp(`export const CITY_PRESENCE = ${k.def};`));
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);
@@ -739,6 +841,36 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => x.group === 'World · life')) expect(k.label, k.id).not.toMatch(/'/);
   });
 
+  it('lane/env-weather: the weather, the hour, the beds and the gathering storm ship 0 (today); the rain and wet-ground switches reach phones and act only in rain', () => {
+    const src = readFileSync('lib/envWeather/plan.ts', 'utf8');
+    const rows: Array<[string, string, number, number]> = [
+      ['env.weatherWorld1', 'ENV_WEATHER_WORLD1', 0, 4], ['env.weatherVenice', 'ENV_WEATHER_VENICE', 0, 4], ['env.weatherSanctuary', 'ENV_WEATHER_SANCTUARY', 0, 4],
+      ['env.timeOfDay', 'ENV_TIME_OF_DAY', 0, 3], ['env.rainFx', 'ENV_RAIN_FX', 1, 2], ['env.wetGround', 'ENV_WET_GROUND', 2, 2],
+      ['env.ambientBeds', 'ENV_AMBIENT_BEDS', 0, 1], ['env.storyStorm', 'ENV_STORY_STORM', 0, 1],
+    ];
+    for (const [id, name, def, max] of rows) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([def, 0, max, 1, 'Env · weather']);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${def};`));
+    }
+  });
+
+  it('lane/hoops-powers: forms, evolutions and rule cards — the catalogue is the module constants; 0 is the game before', async () => {
+    const EVO = await import('@/lib/babylon/hoops/evolutions');
+    const RC = await import('@/lib/babylon/hoops/ruleCards');
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('hoops.evoOn')).toBe(EVO.EVO_ON); expect(def('hoops.evoSec')).toBe(EVO.EVO_SEC); expect(def('hoops.evoChargeK')).toBe(EVO.EVO_CHARGE_K);
+    expect(def('hoops.evoAiOn')).toBe(EVO.EVO_AI_ON); expect(def('hoops.evoFormK')).toBe(EVO.EVO_FORM_K); expect(def('hoops.evoPowerK')).toBe(EVO.EVO_POWER_K);
+    expect(def('hoops.ruleCardsOn')).toBe(RC.RULE_CARDS_ON);
+    expect(def('hoops.evoRallyK')).toBe(EVO.EVO_RALLY_K);
+    expect(EVO.EVO_SEC).toBeGreaterThanOrEqual(20); expect(EVO.EVO_SEC).toBeLessThanOrEqual(30);   // the brief: about 20–30 s
+    for (const id of ['hoops.evoOn', 'hoops.evoAiOn', 'hoops.ruleCardsOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Hoops · evolutions']);
+    }
+    for (const id of ['hoops.evoOn', 'hoops.evoSec', 'hoops.evoChargeK', 'hoops.evoAiOn', 'hoops.evoFormK', 'hoops.evoPowerK', 'hoops.evoRallyK', 'hoops.ruleCardsOn']) expect(FEEL_KNOB_BY_ID.get(id)!.label, id).not.toMatch(/'/);
+  });
+
   it('lane/hoops-anim: the layup guide hand (keyed and IK), the moving net and the pop guard are registered with their constants; each 0 = today', () => {
     const k = (id: string) => FEEL_KNOB_BY_ID.get(id)!;
     expect([k('anim.layupGuideOn').def, k('anim.layupGuideOn').min, k('anim.layupGuideOn').max, k('anim.layupGuideOn').step]).toEqual([1, 0, 1, 1]);
@@ -751,6 +883,24 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/babylon/hoops/courtPhysical.ts', 'utf8')).toMatch(/export const MOVING_NET = 1;/);
     const fix = readFileSync('lib/babylon/anim/hoopsAnimFix.ts', 'utf8');
     expect(fix).toMatch(/export const POP_GUARD = 0;/); expect(fix).toMatch(/export const GUARD_HZ = 24;/);
+  });
+
+  it('lane/phone-skin2048: phones wear the 2048 KTX2 skin map behind art.phoneSkin2048, registered with its constant (0 = the 1024 JPEG)', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.phoneSkin2048')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([PHONE_SKIN_2048, 0, 1, 1, 'Render · edges']);
+    expect(readFileSync('lib/babylon/core/phoneSkinMap.ts', 'utf8')).toMatch(new RegExp(`export const PHONE_SKIN_2048 = ${PHONE_SKIN_2048};`));
+  });
+
+  it('lane/finish-p9: Play here and the touch gizmo are registered with their constants and ship OFF (0 = today\'s Studio)', async () => {
+    const P9 = await import('@/lib/nexus-studio/playHere');
+    const k = (id: string) => FEEL_KNOB_BY_ID.get(id)!;
+    expect(k('studio.playHere').def).toBe(P9.STUDIO_PLAY_HERE);
+    expect(k('studio.touchGizmo').def).toBe(P9.STUDIO_TOUCH_GIZMO);
+    expect([P9.STUDIO_PLAY_HERE, P9.STUDIO_TOUCH_GIZMO]).toEqual([0, 0]);
+    for (const id of ['studio.playHere', 'studio.touchGizmo']) {
+      expect([k(id).min, k(id).max, k(id).step, k(id).group], id).toEqual([0, 1, 1, 'Studio · play']);
+      expect(k(id).label, id).not.toMatch(/'/);
+    }
   });
 
   it('every row is well formed: unique `<area>.<camelName>` id, min ≤ default ≤ max, the default on the step grid, a source', () => {
@@ -793,5 +943,49 @@ describe('the feel knob catalogue', () => {
     expect(stepDecimals(0.05)).toBe(2);
     expect(stepDecimals(0.001)).toBe(3);
     expect(stepDecimals(1)).toBe(0);
+  });
+  it('lane/finish-p6: the care loop (phase 6) — the trim, the answer, its sound and growth that shows ship ON, the drill OFF; each 0 = the garden before', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('sanctuary.bodyTrimOn')).toBe(SANCT_P6.SANCTUARY_BODY_TRIM_ON); expect(SANCT_P6.SANCTUARY_BODY_TRIM_ON).toBe(1);
+    expect(def('sanctuary.careAnswerOn')).toBe(SANCT_ANSWER.SANCTUARY_CARE_ANSWER_ON); expect(SANCT_ANSWER.SANCTUARY_CARE_ANSWER_ON).toBe(1);
+    expect(def('sanctuary.careTurnRate')).toBe(SANCT_ANSWER.CARE_TURN_RATE); expect(SANCT_ANSWER.CARE_TURN_RATE).toBe(12);
+    expect(def('sanctuary.careSoundOn')).toBe(SANCT_SOUND.SANCTUARY_CARE_SOUND_ON); expect(SANCT_SOUND.SANCTUARY_CARE_SOUND_ON).toBe(1);
+    expect(def('sanctuary.careSoundLevel')).toBe(SANCT_SOUND.CARE_SOUND_LEVEL); expect(SANCT_SOUND.CARE_SOUND_LEVEL).toBe(1);
+    expect(def('sanctuary.growthShowOn')).toBe(SANCT_SHOW.SANCTUARY_GROWTH_SHOW_ON); expect(SANCT_SHOW.SANCTUARY_GROWTH_SHOW_ON).toBe(1);
+    expect(def('sanctuary.trainOn')).toBe(SANCT_P6.SANCTUARY_TRAIN_ON); expect(SANCT_P6.SANCTUARY_TRAIN_ON).toBe(1);   // the owner's: it trains the partner (owner call 12, 2026-12-15: on)
+    for (const id of ['sanctuary.bodyTrimOn', 'sanctuary.careAnswerOn', 'sanctuary.careSoundOn', 'sanctuary.growthShowOn', 'sanctuary.trainOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Sanctuary']);
+    }
+    // the owner's switches this lane must not move (OWNER-DECISIONS 2026-11-25, 2026-12-01; PLAN-FINISH phase 6 "Unchanged")
+    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id);
+      if (k) expect(k.def, id).toBe(0);
+    }
+  });
+
+
+  it('lane/city-c6: the edges, their rooms and Highpine are three switches in their own group, constants in cityUi; 0 or 1 as measured', () => {
+    const ui = readFileSync('lib/adventure/city/cityUi.ts', 'utf8');
+    for (const [id, name] of [['city.edges', 'CITY_EDGES'], ['city.edgesRooms', 'CITY_EDGES_ROOMS'], ['city.edgesHighpine', 'CITY_EDGES_HIGHPINE']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · edges']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect(FEEL_KNOBS.filter((k) => k.id.startsWith('city.edges')).length).toBe(3);   // unique ids
+  });
+
+  it('lane/city-c7: drained to restored and Stormside are two switches in their own group, constants in cityRestoreLinks; restore 1 (measured), stormside 0', () => {
+    const src = readFileSync('lib/adventure/city/cityRestoreLinks.ts', 'utf8');
+    for (const [id, name] of [['city.restore', 'CITY_RESTORE'], ['city.stormside', 'CITY_STORMSIDE']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'City · restore']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
   });
 });

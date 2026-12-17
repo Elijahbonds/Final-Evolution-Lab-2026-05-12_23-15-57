@@ -26,6 +26,7 @@ import { mountVenueIBL } from './venueQualityV1';   // look pass B2: venue.iblEn
 import { edgeRig, mountRenderEdges, readEdgeKnobs } from './renderEdges';   // lane/sharp-edges: the "Render · edges" knobs
 import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle } from './artCourts';   // art plan phase 5 (lane/art-courts)
 import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the worlds' baked light and area reflections (art.bake*; 0 = nothing)
+import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { FLASH_GAIN, stepFlashLevel } from '../core/ImpactFrame';
@@ -69,6 +70,10 @@ export interface LightRigHandle {
   /** A9.7: after load(), capture the venue once for the glossy materials (high tier; false elsewhere). `at` = the play
    *  area. The capture waits for the scene to be ready, so a scanned venue map still streaming in is in the picture. */
   captureVenue(at?: Vector3 | null): boolean;
+  /** finish-p9 (Nexus Studio play-and-edit, docs/NEXUS-STUDIO.md §16): re-mount ONLY the fixtures' clustered lights (the
+   *  captureVenue line, desktop/high), after the Studio swapped a running round's fixtures. No mode calls it; optional so a
+   *  stand-in rig need not carry it. */
+  recaptureFixtures?(at?: Vector3 | null): void;
   /** The venue capture, once taken (high tier). */
   readonly venueProbe: VenueReflectionHandle | null;
   /** A9.10: the cached static shadows (ShadowCache.ts) — the phones' single map; null elsewhere. Armed by
@@ -320,6 +325,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   let venueProbe: VenueReflectionHandle | null = null;
   let artCourts: ArtCourtsHandle | null = null;   // art plan phase 5
   let artBake: ArtBake | null = null;   // lane/env-bake
+  let envScale: EnvScaleSlot | null = null;   // lane/env-scale
   let fixtureLights: FixtureLightsHandle | null = null;
   let sky: SkyDomeHandle | null = null;
   let atmosphere: AtmosphereHandle | null = null;
@@ -375,6 +381,8 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       if (!legacy) { artCourts?.dispose(); artCourts = mountArtCourts(scene, tier, mood, { probe: () => venueProbe, probeIsOurs: !probeBase && probeArt > 0 }); }
       // lane/env-bake (art.bakeAo, art.bakeReflect; 0 = as before): the Venice hub's, World 1's and the Sanctuary's baked light and reflections
       if (!legacy) { artBake?.dispose(); artBake = mountArtBake(scene, tier); }
+      // lane/env-scale (art.envHorizon, art.envFoliage, art.envDecals, art.envLod, art.envOcclusion; 0 = nothing loaded): the three worlds' scale
+      if (!legacy) { envScale?.dispose(); envScale = mountEnvScaleLazy(scene, tier); }
       if (!probeSize) return false;
       const where = at?.clone() ?? null;
       scene.executeWhenReady(() => {
@@ -383,6 +391,11 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
         venueProbe = captureVenueReflection(scene, where, probeSize);
       });
       return true;
+    },
+    recaptureFixtures(at) {
+      // finish-p9: the same line captureVenue runs, alone — a live fixture swap must not re-arm the shadow cache, re-mount the
+      // sky or the decal pool the mode stamps, or take a new reflection probe mid-round
+      if (!legacy && tier !== 'mobile' && !lookFeatureOff('fixtures')) { fixtureLights?.dispose(); fixtureLights = mountFixtureLights(scene, tier, mood, at ?? playAt ?? null); }
     },
     get venueProbe() { return venueProbe; },
     get fixtureLights() { return fixtureLights; },
@@ -422,6 +435,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       artCourts?.dispose();
       edges?.dispose();
       artBake?.dispose(); artBake = null;
+      envScale?.dispose(); envScale = null;   // lane/env-scale
       fixtureLights?.dispose();
       sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();

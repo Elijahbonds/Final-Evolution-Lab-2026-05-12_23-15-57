@@ -30,10 +30,17 @@ import {
 } from './cityLayout';
 import { MOUNTAIN, cityPieces, squareFurniture, type Building, type Patch, type PieceContent } from './cityBlocks';
 import { VENICE_RECT } from './cityWorld';
+import { DOORS_OFF, type DoorsOn } from './cityDoors';   // lane/city-c2: the doors' lots, drawn into the far mesh (no draw added)
+import { cityDarkArches, darkArchBoxes } from './cityArches';
+import { cityServiceDoors, serviceDoorBoxes } from './cityServices';   // lane/city-c3: the real services' façades, in the far mesh too
+import { artsDoorBoxes, cityArtsDoors } from './cityArts';   // lane/city-c4a: the arts' façades, in the far mesh too
+import { citySportsDoors, sportsDoorBoxes } from './citySports';   // lane/city-c5: the sports doors, on their arches' boxes
+import { cityEdgesDoors, edgesDoorBoxes } from './cityEdges';   // lane/city-c6: the edges' doors, on their arches' own boxes (the rest is near-only: cityEdgesView)
+import { cityLifeDoors, lifeDoorBoxes } from './cityLifePlaces';   // lane/city-c8: phase 8's doors, on their arches' boxes
 
 // ── geometry ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-class Geo {
+export class Geo {   // lane/city-c5: exported, the sports' near mesh (citySportsView) draws with it
   pos: number[] = []; nrm: number[] = []; col: number[] = []; uv: number[] = []; idx: number[] = [];
   get empty(): boolean { return this.idx.length === 0; }
   private c4(hex: string, tint: [Color3, number] | null): [number, number, number] {
@@ -97,8 +104,9 @@ function taperOf(b: Building): number {
   return 0;
 }
 
-/** The far mesh's geometry: the whole city round Venice (pure apart from Babylon's colour maths; the test counts it). */
-export function farGeometry(): Geo {
+/** The far mesh's geometry: the whole city round Venice (pure apart from Babylon's colour maths; the test counts it).
+ *  lane/city-c2: with C2's switches, the doors' lots and the dark arches join it (one mesh still; DOORS_OFF = C1's). */
+export function farGeometry(doors: DoorsOn = DOORS_OFF): Geo {
   const g = new Geo();
   // past the grid: the sea west and south, land north and east (under everything, so the world does not end at the grid)
   const R = CITY_RECT, F = 2600;
@@ -110,15 +118,24 @@ export function farGeometry(): Geo {
   g.ground({ minX: VENICE_RECT.minX + 20, maxX: VENICE_RECT.maxX, minZ: VENICE_RECT.minZ, maxZ: VENICE_RECT.maxZ, color: '#D9C08A', y: -0.08 });
   // the seam street out of Venice's park (the city's road colour)
   g.ground({ minX: SEAM.minX, maxX: SEAM.maxX, minZ: SEAM.minZ, maxZ: SEAM.maxZ, color: '#5A5F66', y: 0.012 });
-  for (const p of cityPieces()) {
+  for (const p of cityPieces(doors)) {
     const d = districtOfCell(p.k, p.r);
     if (!d || isVeniceCell(p.k, p.r)) continue;
     for (const q of p.ground) g.ground(d.massing === 'water' ? { ...q, y: -0.45 } : q);
     for (const b of p.buildings) if (!b.landmark) g.box(b, taperOf(b));
   }
+  for (const b of darkArchBoxes(cityDarkArches(doors))) g.box(b);   // lane/city-c2
+  for (const b of serviceDoorBoxes(cityServiceDoors(doors))) g.box(b);   // lane/city-c3 (none unless city.services)
+  for (const b of artsDoorBoxes(cityArtsDoors(doors))) g.box(b);   // lane/city-c4a (none unless city.arts)
+  for (const b of sportsDoorBoxes(citySportsDoors(doors))) g.box(b);   // lane/city-c5 (none unless city.sports; the arches' own box count)
+  for (const b of edgesDoorBoxes(cityEdgesDoors(doors))) g.box(b);   // lane/city-c6 (none unless city.edges)
+  for (const b of lifeDoorBoxes(cityLifeDoors(doors))) g.box(b);   // lane/city-c8 (none unless city.lifeNpcs; the arches' own box count)
   // the square: the fountain's rim and its water, the map stone; the gate ring's arches (posts, lintel, the opening's light)
+  // lane/city-c7 (city.restore): the water dry until Chapter 1 is done, then light (cityRestoreView draws the light); the stone is
+  // core and never changes; the same triangles, only the water's colour; absent or 'today' = as C1 drew it
+  const water = doors.fountain === 'dry' ? '#8E8474' : doors.fountain === 'light' ? '#FFE9A8' : '#9FB6BF';
   for (const b of squareFurniture()) if (!/\.post/.test(b.id)) g.box(b);
-  g.ground({ minX: FOUNTAIN.x - FOUNTAIN.r + 0.6, maxX: FOUNTAIN.x + FOUNTAIN.r - 0.6, minZ: FOUNTAIN.z - FOUNTAIN.r + 0.6, maxZ: FOUNTAIN.z + FOUNTAIN.r - 0.6, color: '#9FB6BF', y: 0.72 });
+  g.ground({ minX: FOUNTAIN.x - FOUNTAIN.r + 0.6, maxX: FOUNTAIN.x + FOUNTAIN.r - 0.6, minZ: FOUNTAIN.z - FOUNTAIN.r + 0.6, maxZ: FOUNTAIN.z + FOUNTAIN.r - 0.6, color: water, y: 0.72 });
   for (const a of GATE_ARCHES) {
     for (const s of [-1, 1]) g.turned(a.x + Math.cos(a.yaw) * 3 * s, a.z + Math.sin(a.yaw) * 3 * s, a.yaw, 1, 1, 0, 6, '#B9AE9C');
     g.turned(a.x, a.z, a.yaw, 7.4, 1.2, 6, 6.9, '#A39883');
@@ -130,9 +147,9 @@ export function farGeometry(): Geo {
 /** The haze the landmarks are tinted toward (the golden hour's, scene/Atmosphere HAZE), and how far. */
 const LANDMARK_TINT: [Color3, number] = [Color3.FromHexString('#D8C2A4'), 0.3];
 
-export function landmarkGeometry(): Geo {
+export function landmarkGeometry(doors: DoorsOn = DOORS_OFF): Geo {
   const g = new Geo();
-  for (const p of cityPieces()) for (const b of p.buildings) if (b.landmark) g.box(b, 0, LANDMARK_TINT);
+  for (const p of cityPieces(doors)) for (const b of p.buildings) if (b.landmark) g.box(b, 0, LANDMARK_TINT);
   const M = MOUNTAIN;
   g.box({ minX: M.x - M.w / 2, maxX: M.x + M.w / 2, minZ: M.z - M.d / 2, maxZ: M.z + M.d / 2, h: M.h, wall: '#7C8794', roof: '#E8EEF2' }, 0.8, LANDMARK_TINT);
   return g;
@@ -262,7 +279,8 @@ export interface CityView {
  *  rule). [TUNE] */
 export const CITY_SKY_SCALE = 3.2;
 
-export function mountCityView(scene: Scene, parent: TransformNode | null, o: { tier: string; streamOn: boolean }): CityView {
+export function mountCityView(scene: Scene, parent: TransformNode | null, o: { tier: string; streamOn: boolean; doors?: DoorsOn; rings?: ReadonlyArray<{ id: string; x: number; z: number }>; nearRings?: ReadonlySet<string>; closeRings?: { ids: ReadonlySet<string>; r: number } }): CityView {
+  const doors = o.doors ?? DOORS_OFF;   // lane/city-c2 (absent: C1's city)
   const root = new TransformNode('city_root', scene);
   root.parent = parent;
   const mats: StandardMaterial[] = [];
@@ -273,12 +291,12 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
 
   // far: one mesh, receives the player's shadow (its name carries "ground": scene/LightRig RECEIVER_HINTS)
   const farMat = mat('city_far_mat');
-  const far = freeze(farGeometry().mesh('city_far_ground', scene));
+  const far = freeze(farGeometry(doors).mesh('city_far_ground', scene));
   far.material = farMat;
   // landmarks: one mesh, out of the haze
   const lmMat = mat('city_landmark_mat');
   lmMat.emissiveColor = new Color3(0.18, 0.16, 0.14);
-  const landmarks = freeze(landmarkGeometry().mesh('city_landmarks', scene));
+  const landmarks = freeze(landmarkGeometry(doors).mesh('city_landmarks', scene));
   landmarks.material = lmMat; landmarks.applyFog = false;
 
   // near: the facades, the props, the signs
@@ -298,12 +316,23 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
 
   // the gate ring's and the map stone's walk-up rings: instances of Venice's gold ring (courtsView 'venice_ring'), no draw of their own
   const rings: InstancedMesh[] = [];
+  // lane/city-c3: rings named in `nearRings` (the services': nineteen of them, many in one sideways view) are drawn only on the pieces
+  // the near rings hold — measured +17 active meshes sideways in the Commons with every ring always on; C2's rings are as before
+  const nearOnly: Array<{ m: InstancedMesh; k: number; r: number }> = [];
+  // lane/city-c4a: rings named in `closeRings` (the arts': eight on Soundcheck Row's one street) show only within r of the player —
+  // the near-only rule kept them all on across a sideways view (+5 active meshes typical, +6 worst there)
+  const closeOnly: Array<{ m: InstancedMesh; x: number; z: number; on: boolean }> = [];
   const master = scene.getMeshByName('venice_ring');
   if (master instanceof Mesh) {
-    for (const w of CITY_WALKUPS) { const i = master.createInstance(`venice_ring_${w.id}`); i.parent = root; i.position.set(w.x, 0.08, w.z); i.isPickable = false; rings.push(i); }
+    // lane/city-c2: the open doors' rings too (the page hands them in; absent = C1's two)
+    for (const w of o.rings ?? CITY_WALKUPS) {
+      const i = master.createInstance(`venice_ring_${w.id}`); i.parent = root; i.position.set(w.x, 0.08, w.z); i.isPickable = false; rings.push(i);
+      if (o.nearRings?.has(w.id)) nearOnly.push({ m: i, k: Math.floor((w.x - CITY_RECT.minX) / 64), r: Math.floor((w.z - CITY_RECT.minZ) / 64) });
+      else if (o.closeRings?.ids.has(w.id)) { i.setEnabled(false); closeOnly.push({ m: i, x: w.x, z: w.z, on: false }); }   // lane/city-c4a
+    }
   }
 
-  const pieces = cityPieces();
+  const pieces = cityPieces(doors);
   const byKey = new Map(pieces.map((p) => [cellKey(p.k, p.r), p] as const));
   const rings2 = ringsFor(o.tier);
   let centre: CityCell | null = null;
@@ -342,6 +371,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
     const sg = signGeometry(nearSigns, atlas?.slot ?? new Map());
     if (!sg.empty) { signMesh = freeze(sg.mesh('venue_props_city_signs', scene, true)); signMesh.material = signMat; }
     st.signs = nearSigns.length;
+    for (const q of nearOnly) q.m.setEnabled((tiers.get(cellKey(q.k, q.r)) ?? 'far') !== 'far');   // lane/city-c3
   };
 
   const all = (): Map<string, CityTier> => { const m = new Map<string, CityTier>(); for (let r = 0; r < CITY_ROWS; r++) for (let k = 0; k < CITY_COLS; k++) m.set(cellKey(k, r), 'full'); return m; };
@@ -349,6 +379,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
   return {
     root,
     stream(x, z) {
+      for (const q of closeOnly) { const on = Math.hypot(q.x - x, q.z - z) <= o.closeRings!.r; if (on !== q.on) { q.on = on; q.m.setEnabled(on); } }   // lane/city-c4a
       if (!o.streamOn) { if (!centre) { centre = [0, 0]; st.centre = 'all'; rebuild(all()); } return; }
       const c = streamCentre(centre, x, z);
       if (centre && c[0] === centre[0] && c[1] === centre[1]) return;

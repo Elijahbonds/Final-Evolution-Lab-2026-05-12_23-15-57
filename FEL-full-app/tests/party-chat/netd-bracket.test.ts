@@ -13,7 +13,7 @@ const got = (fx: Effects, peer: string, t: string) => fx.out.filter((o) => o.to.
 const party = (k = 4) => { const p = createParty('CUP234', T0); const ms = ['ANA', 'BO', 'CY', 'DEE', 'ED', 'FAY'].slice(0, k).map((x) => join(p, adult(x))); return { p, ms }; };
 
 describe('bracket1: what the server says it speaks', () => {
-  it('party1, party2 and bracket1', () => { expect(PARTY_FEATURES).toEqual(['party1', 'party2', 'bracket1']); });
+  it('party1, party2 and bracket1 (lane/city-c10: then city1, made1, additive)', () => { expect(PARTY_FEATURES).toEqual(['party1', 'party2', 'bracket1', 'city1', 'made1']); });
 });
 
 describe('bracket1: p_start with `humans`', () => {

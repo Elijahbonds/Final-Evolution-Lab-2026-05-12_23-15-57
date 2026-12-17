@@ -4110,6 +4110,148 @@ Evidence (left = off = before, right = on; the same frozen frame, three spots a 
 `<scratch>/env-bake/evidence/<world>-<desktop|phone>-<spot>-off-vs-on.jpg` (venice gate / run / pier, stonerise causeway / field /
 arena, sanctuary gate / plaza / shelter, the Sanctuary's with its gate on) and the two `…-BEFORE-reflection-fix.jpg` of World 1.
 
+## hoops-powers (lane/hoops-powers, 2026-12-14): forms, evolutions, rule cards; g-3v3shots
+
+Owner queue 2026-12-08 item 2 ("beat the 3v3 streetball benchmark": star players with real strengths and weaknesses, a
+signature power that charges and runs ~30 s, a house rule each game) and owner card v31 g-3v3shots. The benchmark is a quality bar
+only: every name below is Final Evolution Lab's own.
+
+**The five forms (archetypes), their evolutions and the counters.** Each form leans the builder ratings (`formRatings`, ×
+`hoops.evoFormK`); the AI's form trades are small and average to neutral (evolutions.test "the AI forms trade, they do not tilt").
+
+| Form | Strengths | Weaknesses | Evolution (24 s) | Counter |
+|---|---|---|---|---|
+| MARKSMAN | widest jump-shot green, deep range | soft at the rim, slow feet on defence | APEX SIGHT: jump-shot green ×1.35 | HAND IN THE EYES: a contest from in front at 0.45+ shuts it for that shot |
+| SLASHER | fastest first step, finishes through contact | streaky jumper, gambles on defence | FAST TWITCH: speed ×1.08, finishes take 35 % less contest | WALL UP: a set defender in his path takes the shrug away; a charge drawn ends it |
+| ANCHOR | longest reach at the rim, strong inside | slow up the floor, loose handle | TITAN SHELL: block reach +0.25 m, +0.15 contest in the paint | PULL HIM OUT: it only holds inside 3.5 m of the rim |
+| STOPPER | quickest slide, longest poke | cold jumper, loose handle | MIRROR SKIN: slide ×1.1, poke ×1.2, +0.15 contest on his man | MOVE THE BALL: every completed pass peels 5 s |
+| CONDUCTOR | tightest handle, best reads | weak finisher, beaten on defence | HIVE LINK: mates' green ×1.25 off his pass, passes 35 % harder to pick | TRAP THE BALL: two men on him peel 6 s; a steal ends it |
+
+Any evolved player stripped or blocked is KNOCKED BACK 6 s. The meter (0–100) fills from his own good plays (make 12, three 18,
+dunk 18, assist 14, block 22, steal 20, stop 6, charge 22) and 35 % of his mates'; it never drains on a miss. Full, he evolves when he
+chooses (pad L3, keys V, a tap on the EVO chip). AI by tier: ROOKIE charges ×0.6 at half strength and evolves late; PRO ×0.85 at
+0.8 on the right end; ELITE ×1, full strength, held for a close game. **Earned in play only**: evolutions.test checks the module
+imports nothing from the wallet, store or economy.
+
+**The hot streak (MomentumBus) and the evolution: decided, not stacked.** The streak stays the one channel for good plays and is
+the evolution's accelerator (my team charges ×1.15 warming, ×1.3 hot, ×1.5 on fire). While evolved, the streak's shot multiplier
+(0.94–1.10) is held at 1 on the skill-shot path: the evolution is the buff then, and it is the one you can see. The team overdrive
+keeps its own role (speed/turbo); a Fast Twitch body takes the larger of the two speed scales, never their product.
+
+**Rule cards** (one per game, seeded so every page agrees; shown before the tip; a READY-screen switch turns them off; never in a
+staked, challenge, ladder or ranked run): LONG RANGE (threes 4), RIM QUAKE (dunks 4), ONES AND TWOS (1 and 2, 3v3 to 15), SHORT
+GAME (two-thirds the target), EVOLUTION SURGE (charge ×2), PRIMORDIAL START (everyone tips off ready), LOCKDOWN NIGHT (stops charge
+×3), HOUSE RULES (the game as it is, half weight). **Per round:** a Last Form Standing bracket game (`?cup=&m=`) deals from the cup's
+own seed and that match's round (`evoCourt.bracketGame` via `lastFormStore.cupGameOf`), so each round has its own card and a replay
+deals the same one; any page can also pass `?round=`.
+
+**Draws.** No new mesh, particle system or material: the hero's ring recolours (`PlayerRing.setTint`), an evolved shot reuses the
+existing ball trail in the power's colour (`applyTrail(.., hex)`), and everything else is HUD (DOM). Not re-measured on the phone rig (see the assumption below).
+
+**Net (host-authoritative, serialisable).** The running page owns the court (`EvoCourt`); clients only draw. HUD fields on the
+snapshot: `ruleCard` (card id), `evo` (`EvoSquad.toNet`: every member's meter, time left and fires), `evoUs` / `evoThem` (the
+side's lines; `lib/net/perspective.hudForSide` swaps them for the other side's page), and the private `evoMe*` (`evoMe`, `evoMeK`,
+`evoMeOn`, `evoMeReady`, `evoMeForm`, `evoMeColor`, `evoMeTrait`, `evoMeRally`; in `PRIVATE_HUD`). Input: `Intent.evolve` (an
+L3/V edge) rides `packIntent` like every other intent key. Side by Side: P2's man is a person (`EvoCourt.seatHuman`): his L3 evolves
+him, the AI read and form trade stand down, his power runs at the hero's strength.
+
+**Knobs** (group "Hoops · evolutions", all new; each one's 0 / 1 is the game before):
+`hoops.evoOn` 1, `hoops.evoSec` 24 s, `hoops.evoChargeK` 1, `hoops.evoAiOn` 1, `hoops.evoFormK` 1, `hoops.evoPowerK` 1,
+`hoops.evoRallyK` 1 (no rally), `hoops.ruleCardsOn` 1.
+
+**g-3v3shots (owner card v31: "Turn on in 3v3 too (measure first)").** Headless 3v3 sim (`scripts/probes/hoops-powers/powers-sim.mts`,
+the game-ai-teams possession model; its control matches teams-sim's 0.835 at PRO), seeds 7 11 13 17 23, 600 possessions a tier.
+
+| Rival offence ppp | `shotOdds3v3` 0 | `shotOdds3v3` 1 | fun band |
+|---|---|---|---|
+| ROOKIE | 0.449 | 0.368 | 0.45–0.81 |
+| PRO | 0.834 | 0.755 | 0.84–1.18 |
+| ELITE | 1.110 | 1.019 | 1.11–1.49 |
+
+| Hero ppp (select / odds) | 0 / 0 | 1 / 0 | 0 / 1 | 1 / 1 |
+|---|---|---|---|---|
+| ROOKIE | 1.011 | 1.011 | 1.003 | 1.003 |
+| PRO | 0.963 | 0.963 | 0.960 | 0.950 |
+| ELITE | 0.925 | 0.925 | 0.913 | 0.903 |
+
+**Shipped `hoops.shotSelect3v3` 0 → 1** (flag): it changes which shot the hero takes, not how often it goes in (hero ppp identical at every
+tier; PRO's jumpers 21.7 % become pull-ups 7.2 % + pull-ups across 13.1 %); the rival's ppp does not read it. **`hoops.shotOdds3v3`
+stays 0**: on, it drops the rival's offence out of the band at every tier (PRO 0.834 → 0.755). knobs.test's pin now reads 1 with the
+measurement in its comment (changed, not relaxed). g-behind untouched (40 %).
+
+**Balance: evolutions on vs off** (same sim, same seeds; the player's side as the mode fields it: one person, form rotating with the
+seed, two PRO mates on the AI's read).
+
+| Rival offence ppp | off | on | seed range on | evolved poss | fires / player / 100 poss | band |
+|---|---|---|---|---|---|---|
+| ROOKIE | 0.449 | 0.435 | 0.412–0.460 | 7.5 % | 1.33 | 0.45–0.81 |
+| PRO | 0.834 | 0.904 | 0.850–0.977 | 27.2 % | 5.44 | 0.84–1.18 |
+| ELITE | 1.110 | 1.082 | 0.960–1.177 | 32.7 % | 6.72 | 1.11–1.49 |
+
+| Hero ppp | off | on | evolved / not | evolved poss |
+|---|---|---|---|---|
+| ROOKIE | 1.011 | 1.035 | 1.095 / 1.010 | 29.0 % |
+| PRO | 0.963 | 0.925 | 0.890 / 0.938 | 27.8 % |
+| ELITE | 0.925 | 0.898 | 0.928 / 0.886 | 28.0 % |
+
+| Bot v bot game, 300 games a tier | ppp off → on | close games (≤ 3) off → on | lead changes / game | comebacks from 6 down | fires / player / game |
+|---|---|---|---|---|---|
+| ROOKIE | 0.421 → 0.417 | 22.3 → 22.3 % | 1.92 → 1.87 | 14.3 → 12.0 % | 0.45 |
+| PRO | 0.864 → 0.837 | 23.0 → 22.3 % | 1.33 → 1.31 | 13.0 → 12.3 % | 1.09 |
+| ELITE | 1.100 → 1.113 | 27.7 → 23.7 % | 1.25 → 1.20 | 9.7 → 7.0 % | 1.01 |
+
+Read: PRO's rival comes up into its band (0.834 was just under it). ROOKIE and ELITE move −0.014 and −0.028, inside their seed spread,
+and their powers-off numbers already sat on the floor; **flag for the owner's eye, not hidden**. The close-game swing is small at
+ROOKIE and PRO and −4 points at ELITE. A 100-game first pass read PRO close games 29 → 16 %; at 300 games it was 23.0 → 22.3, so the
+first read was noise.
+
+**The rally knob, measured and left off.** `hoops.evoRallyK` 1.5 (a side 6+ down charges ×1.5, the chip says RALLY): close games
+ROOKIE 26.0 %, PRO 23.0 %, ELITE 24.7 %; comebacks 17.3 / 11.3 / 8.0 %. At PRO it moves nothing, so it ships at 1 (off) for the
+owner to feel.
+
+**Rule cards at PRO, evolutions on, 100 games each:**
+
+| Card | ppp | close games | lead changes | comebacks | fires / player / game | evolved plays |
+|---|---|---|---|---|---|---|
+| HOUSE RULES | 0.822 | 16 % | 1.20 | 12 % | 1.10 | 30.6 % |
+| LONG RANGE | 0.825 | 15 % | 1.19 | 14 % | 1.09 | 30.6 % |
+| RIM QUAKE | 0.866 | 17 % | 1.36 | 13 % | 1.03 | 30.6 % |
+| ONES AND TWOS | 0.434 (1s and 2s) | 62 % | 1.81 | 0 % | 1.60 | 33.3 % |
+| SHORT GAME | 0.835 | 29 % | 1.01 | 6 % | 0.42 | 19.2 % |
+| EVOLUTION SURGE | 0.867 | 18 % | 1.47 | 13 % | 2.13 | 53.1 % |
+| PRIMORDIAL START | 0.840 | 25 % | 1.40 | 13 % | 2.00 | 36.6 % |
+| LOCKDOWN NIGHT | 0.865 | 24 % | 1.45 | 11 % | 2.07 | 50.0 % |
+
+LONG RANGE, RIM QUAKE, ONES AND TWOS and SHORT GAME ran before the AI form trades were evened out (the rest after); the differences are inside the
+sample's noise at 100 games. LONG RANGE barely moves the sim because the AI takes almost no threes (0.2 % at PRO). It is the person's card.
+
+**Flags and assumptions.**
+- Flag: `hoops.shotSelect3v3` 0 → 1 (above). Evolutions (`hoops.evoOn` 1) and rule cards (`hoops.ruleCardsOn` 1) ship ON, with the
+  numbers above; 0 on either is the game before.
+- Flag: the AI form trades are this lane's own new numbers (not owner-tuned). Their jumper factors average to 1: marksman 0.85,
+  slasher 1.1, anchor 1.05, stopper 1.05, conductor 0.95. A first cut (slasher 1.15, anchor 1.1, stopper 1.12, conductor 1) averaged 1.044 and tilted ROOKIE down.
+- Flag: the evolve banners for other players are short ("MATE: HIVE LINK", "THEM: APEX SIGHT — HAND IN THE EYES"). The rig's picture
+  clipped the old 52-character line; a test holds every banner to 36 characters.
+- `assumption:` mates evolve as PRO (strength 0.8, the AI's read), whatever the opponent tier.
+- `assumption:` the streak's shot multiplier is held at 1 only on the skill-shot path (`heroSkillVerdict`); the dice-off path keeps
+  `mbus.multiplier()` (pinned by HoopsMomentum3v3.test).
+- `assumption:` a remote person on a mate seat online is evolved by the AI's read (the host owns the court). Side by Side's P2 is the
+  one second person this lane seats.
+- `assumption:` an online party cup deals off the net room's seed at round 0; `cupGameOf` does not read online cups, so the host
+  would have to pass `?round=` for a per-round card online.
+- `assumption:` `shotSelect3v3` also gates the drive's euro and runner reads; the sim does not model those, so they are unmeasured.
+- `assumption:` the rival sim charges the other end of the floor (not played there) as a coin flip between a stop and a make.
+- `assumption:` no phone draw re-measure was run for this lane. The VFX adds no mesh, material or particle system (a ring recolour, the
+  existing trail recoloured, DOM HUD), so the 207/208 sideways count is not expected to move.
+
+**Evidence** (lane scratch `hoops-powers/evidence/`, real stages bundled by `scripts/probes/hoops-powers/build.mjs`, headless Chrome with
+swiftshader at about 1 fps on the shared box): `strips/01-select-strengths-weaknesses.jpg` (the READY card for each form, and the
+rule-card switch), `02-rule-card-reveal.jpg`, `03-evolve-by-L3.jpg` (the chip goes READY → ON on the pad's L3), `04-powers-firing.jpg`,
+`05-counters.jpg`, `06-old-banner-clipped-then-fixed.jpg`; the frames are in `final/`. The tour's evolves and counters go through the
+court's own entry points (`EvoCourt.evolve` / `countered`) via the dev seam, with a spent AI meter refilled by the rig first, and the
+3D drawn at quarter resolution during the tour so a frame lands inside the 1 s banner. Organic evolves (AI at ELITE, the person's L3)
+and organic counters (KNOCKED BACK on a strip) also landed in play.
+
 ## lane/hoops-anim, 2026-12-14 (the animation lane: bone pops, the stepping slide, p-layup2 "Fix those animations", the moving net; group "Anim · hoops")
 
 **Knobs** (each 0 = the game as before):
@@ -4358,3 +4500,1805 @@ The numbers beside the code. No top speed forward and no jump height changed.
 | `core/fighterRamp.ts` (not changed) | 90 % of full speed in 0.13 s, stopped in 0.08 s | only the player in Mixed Combat had it |
 
 Always on, whatever the knobs say: in arena 1v1 soccer a ball stuck in one place for 4 s is dropped back in, as the 3v3 already did.
+**hoops-powers, addendum (2026-12-15): the booth.** The evolutions and the rule card are wired to lane/hoops-sound's typed hook
+(`mic.pbp`): `EvoCourt.pbpOf` sends my meter full (`evo.ready`, us), my evolution and theirs (`evo.on`), a counter told from the side
+that played it (`evo.counter`), a knock-back from the side that lost the form (`evo.knocked`), and my evolution's end (`evo.end`).
+A team-mate's own moment is left to the banner, because the booth's lines say "you" and "they". Each mode reads the rule card once a
+game (`rule.card`), on the first frame the mic is up. evoCourt.test "the booth hook" pins the mapping.
+
+## env-scale, 2026-12-15 (queued environment lanes item 3, owner pick 2026-12-07: "a real horizon (skyline, hills, distant islands as impostors/cards); GPU-instanced dense foliage and grass; ground decals (cracks, leaves, puddles); scenery LODs; occlusion culling"; group "Art · scale")
+
+Five knobs, cross-world (Venice hub, Stonerise / World 1 in the story, the Sanctuary; **never the city**: its phone row has no draw
+to spare, 76 of 76). Each knob is 0 = today (nothing built, nothing loaded), 1 = desktop and TV, 2 = phones too (the art-courts rule).
+The light rig mounts the parts with one line (`scene/LightRig.ts`, after the bake), through `scene/envScaleMount.ts`. That file loads
+`scene/envScale.ts` on demand, and only when a knob reaches the tier in one of the three worlds. `scene/envScaleKnobs.ts` holds the
+switches and imports nothing but `feel()`. `scene/envScalePlan.ts` is the pure plan: the placements, the horizon's shape and the LOD
+numbers. It is unit-tested (`envScalePlan.test.ts`).
+
+| Knob | Ships | What it does | Why that value |
+|---|---|---|---|
+| `art.envHorizon` | **1** | One ring of far silhouettes round the camera, drawn like the sky. Venice: coast hills, an inland range, a low city skyline, a headland and an island, with the west open to the sea. World 1: far peaks and stone islands over the cloud sea. The Sanctuary: blue ridges. The colour is per vertex, with the scene's fog colour as haze. Each frame the ring is set just inside the sky dome in every direction, because a dome writes depth and would hide it. 1 draw, no texture, casts no shadow. | Clearly better on the frozen frames in Venice and World 1: the sand behind the courts and the beach no longer meet an empty pink sky, and World 1's tops no longer end in a blank fog wall. The Sanctuary shows no change at its spots, because its own hills stand in front of the ring at 576–600 m. That costs 1 desktop draw. |
+| `art.envFoliage` | **1** | Grass tufts as GPU thin instances: one draw for every tuft in a world, and no shadow cast (receive only). A desktop tuft is 6 blades × 3 segments (30 triangles); a phone tuft is 4 × 2. Far tufts thin out in the vertex shader (all kept to 26 m and gone past 60 m on desktop; 16 / 34 m on phones), and the blades sway. Placement follows each world's own rules: World 1's tops at ground level, off the paving, clear of everything `blockedBy` refuses; Venice's dune grass at the back of the beach and weeds at the foot of the courts' fences, never inside a fence; the Sanctuary's lawn wherever the garden's `busy()` says no (not the hills outside the fence: tufts there read as dark specks floating over the slopes, so that ring was dropped). | Clearly better on desktop in all three worlds: the bare moss tops of World 1, the lawn and hills of the Sanctuary, and the Venice dunes. On a phone the fewer tufts read as stray weeds, which is not clearly better, so phones stay as today. |
+| `art.envDecals` | 0 | Hairline cracks on the paving and concrete, fallen leaves under trees and along edges, and puddles where water would stand (glossy PBR on desktop; dark wet patches on a phone). Shapes only: no letters, no graffiti, no brands. Never on a court. | Not clearly better. At play distance the cracks and leaves are barely there (a few faint dashes and flecks). On the phone frames World 1's wet patches read as dark holes floating on the path. The first build's cracks read as black snakes, so the shipped geometry is hairline (6–9 mm, tapering to 2 mm) and lighter. |
+| `art.envLod` | 0 | The engine's `addLODLevel(d, null)` on small still scenery (radius ≤ 3 m). `d` is where the prop would cover 1.5 px, or where the fog hides it, whichever is nearer. | No gain. Venice has 6 such props, the nearest drop at 330–361 m, beyond its 280 m dome. World 1 has none that qualify (no plain, still mesh of that size in its scenery). The Sanctuary has 62, the nearest drop at 252 m. The Kenney kit models are 30–200 triangles, so a simplified LOD would save nothing either. |
+| `art.envOcclusion` | 0 | Optimistic, conservative occlusion queries on big still scenery (radius 2.5–60 m). | Does not pay. Each query is a small draw of its own. Hidden per frame: Venice 0–2 of 10 queried meshes, World 1 0 of 2, the Sanctuary 4 of 29. |
+
+**Measured on the rig** (`scripts/probes/env-scale/rig.mts`: the env-bake static pages; render loop frozen; the same frame drawn with the
+parts on, off and on again through the dev hook `window.__FEL_ENV_SCALE__`; desktop 1024×576, phone 390×844 DPR 3). The on→on2 noise
+is the player's idle animation: 0.2–1.5 % of pixels moved by more than 8 levels (env-bake's was 1.2 %). Off→on with every part on:
+
+| | Spots | Pixels changed, off → on |
+|---|---|---|
+| Venice desktop | gate, run, pier | 4.2 %, 1.7 %, 12.0 % |
+| Venice phone | gate, run, pier | 3.5 %, 0.6 %, 3.1 % |
+| World 1 desktop | causeway, field, arena, edge | 11.1 %, 13.2 %, 2.3 %, 3.1 % |
+| World 1 phone | causeway, field, arena, edge | 2.9 %, 0.9 %, 0.5 %, 3.9 % |
+| Sanctuary desktop | gate, plaza | 14.3 %, 9.2 % |
+
+What each part adds when it is on: active meshes +3 on a phone (horizon, grass, marks) and +4 on desktop (plus the glossy puddles).
+No texture, so no row's texture MB moves. CPU to place everything (node, first call): World 1 desktop 121 ms, the Sanctuary at most 62 ms (measured with the
+hill ring), Venice 8 ms; on phones 57 / 18 / 1 ms. Paid once on load, in the lazy chunk.
+
+**The phone rows, before → after (as shipped): unchanged, by construction.** Every knob ships at most 1, and at 1
+`envPartsWanted(mode, 'mobile')` is empty, so `envScaleMount.ts` never loads `envScale.ts` on a phone and builds nothing. The unit test
+"as shipped" pins that for all three worlds. So `venice_hub` (67 / 65 / 88 MB) stays at env-bake's 54 / 62 draws (upright / sideways)
+and 87 MB, and `adventure-story` (86 / 52 / 48 MB) stays at 66 / 66 draws and 37 MB. No texture is added at any setting. The MB are env-bake's, read in the old 4 B/px unit; phone-ktx2's GPU unit changes
+nothing here, because env-scale adds no texture in either unit.
+What 2 (phones too) would cost, from the rig's own counters (active meshes, every part forced on, not by the rows' sweep): +3 meshes
+on a phone in Venice (37 → 40) and World 1 (31 → 34). These are the horizon, the grass and the marks; none casts a shadow, so +3 draws,
+or +2 without the decals. On env-bake's numbers that is Venice sideways 62 → 65 of 67 and World 1 66 → 69 of 86. It would fit, but it
+is not measured by the sweep: measure it before switching phones on.
+
+Evidence (left = today, right = on; the same frozen frame, desktop 1024×576 unless named phone):
+- as shipped (horizon 1, grass 1): `<scratch>/env-scale/evidence/shipped/<world>-desktop-<spot>-today-vs-shipped.jpg`, for Venice
+  gate / run / pier, World 1 field / causeway, and the Sanctuary gate / plaza / shelter. The Venice frames predate the grass's light
+  floor.
+- every part on (2, decals, LOD and occlusion included), the frames behind the "not clearly better" calls:
+  `<scratch>/env-scale/evidence/all-parts-2/<world>-<desktop|phone>-<spot>-off-vs-all-on.jpg`.
+
+Flags (reversible; the owner's eye is the judge):
+- New look numbers, all `assumption:` and none tuned before: the tuft counts (Venice 2400 / 900, World 1 9000 / 3200, Sanctuary 4200 /
+  1440 on the lawn only, desktop / phone), the grass keep and drop distances, the palettes (Venice pale olive and straw, World 1 moss green, the Sanctuary
+  fresh green), the grass's light floor (emissive 0.22 times its own colour; the plain material gets no image light, so shaded tufts
+  went near black against the PBR ground), and the horizon's layers, heights and arcs (`HORIZON` in `envScalePlan.ts`).
+- `assumption:` north is −z (`lib/adventure/venice/layout.ts` says so). In Venice the sea is west, so the horizon leaves the west open
+  except for an island arc.
+- Venice's copies of the courts' fence half-sizes and of the midground islands are pinned to their sources by a test.
+- No walk, collider, trigger, camera or tuned feel number moved. No `mobileBudget.json` change.
+- Cross-lane, env-weather (fixed here at the coordinator's request, after that lane closed): its wet-ground scan
+  (`lib/envWeather/mount.ts` `isGround`) reads a low, wide bounding box as ground, and the grass mesh `grass_envs` has that shape. So
+  in rain the grass would have taken the wet look and the puddles. `grass_envs` is now in that file's `NOT_WET_RE`, pinned by a test in
+  `mount.test.ts`. The horizon follows the weather's haze by itself (it reads the fog colour every frame).
+
+## phone-ktx2, 2026-12-15 (owner card v32: p-ktx2count "count KTX2 at its real size", p-tex48 "keep 48"; knob `art.phoneKtx2`, group "Render · edges")
+
+**1. The phone rows count a compressed map at its real size.** `mobileBudget.json` gains `"textureUnit": "gpu"` and a note: a row's
+`textureMb` is the GPU's real texture memory, the count the in-game PerfMonitor already keeps — a KTX2 map at its block format's rate
+(ETC2 RGB 0.5 B/px, ETC2 RGBA / ASTC 4×4 / BC7 1 B/px), every other texture 4 B/px, ×1.33 with mips, render targets not counted.
+Until now the rows' sweep (`scripts/probes/_perf-sweep.mts`) wrote its RGBA count (every map 4 B/px). What changed:
+- `_perf-sweep.mts` writes `texGpuMb` into a row (it already read both); `adv-phone/phone-rig.mts` (the story row's whole-world sweep)
+  counts the same way. `scripts/mobile-budget-tests.ts` fails if the table drops the unit or the probe goes back to the RGBA count.
+- `scripts/hoops-phone-budget-tests.ts` (the static per-mode ledger) prices a KTX2 file from its own header at a phone's upload rate
+  (`lib/babylon/core/textureBytes.ts` `ktx2PhoneBytes`: Babylon's decoder on a WebGL2 phone takes ETC2 for ETC1S — RGB 0.5 B/px, RGBA
+  1 B/px — and ASTC 4×4 for UASTC, 1 B/px; a test pins that to the vendored decoder), never under the phone texture cap (it only caps
+  canvas-decoded maps), and checks the kit body by the shipped rule (`bodyUrlForTier`) and both phone files mode by mode.
+- `lib/nexus-studio/budget.ts` (the Studio's phone meter) counts in the same unit.
+- **No budget and no measured number moved.** A frame with no compressed map reads the same in both units, and every row was measured
+  so (1v1 as shipped: 133 MB RGBA = 133 MB GPU). adventure-story's 36 MB was read in the old unit while World 1 loads KTX2 maps, so it
+  is an upper bound; its budget stays 48 (p-tex48).
+
+**The rows, knob 0 (today) → knob 1 (the KTX2 kit body), the rows' own method** (zone page, `scripts/probes/phase1-close/run.sh`
+sweep: SwiftShader, 390×844 DPR 3, RASTER 4, SEED 7, 6 game s, `?perf=off`; one run each):
+
+| Row (budget draws / meshes / MB) | Orientation | Draws | Active meshes | Texture MB, RGBA count / GPU count |
+|---|---|---|---|---|
+| `onevone` (126 / 69 / 156), knob 0 → knob 1 (shipped ETC1S file) | upright | 86 → 86 | 45 → 45 | 133 / 133 → 161 / 126 |
+| | sideways | 96 → 97 | 52 → 53 | 133 / 133 → 161 / 126 |
+| `onevone`, knob 1 with the UASTC-face file (candidate) | upright / sideways | 86 / 97 | 45 / 53 | 161 / 127 |
+| `venice_hub` (67 / 65 / 88), knob 0 (the unit change only) | upright | 54 | 31 | 87 / 86 (env-bake's KTX2 light map) |
+| | sideways | 62 | 42 | 87 / 86 |
+
+The old count would have put knob 1 at 161 MB, over 1v1's 156; the real count is 126, inside. Venice's row was 1 MB under its 88 on
+the old count; it reads 86 on the real one (not re-written: the row's measured number stays as it was, the same frame).
+The other three hoops rows by the static ledger (the bodies they load × their real rates; knob 0 → knob 1, same draws and meshes):
+threevthree 167 → 162 MB of 174, threepoint 159 → 153 of 173, onevone 131 → 125 of 156, dunk 201 → 196 of 220. The kit body's own
+maps: halved file 17.6 MB, KTX2 file 12.4 MB at its real rate (61.5 MB if it were counted at 4 B/px — the old count's 161).
+
+**2. A higher-quality encode for the kit's skin and face maps.** `scripts/art/lod-build.mts --phone-ktx2 --face=<enc>` (`uastc`,
+`uastc-rdo:<q>`, `etc1s:<q>[:<level>]`, or `none` = today's ETC1S, byte-identical to the shipped files — checked with `cmp`) re-encodes
+only the colour maps of the skin and eye materials (`faceMapOf`); every other map and the LOD chain are unchanged. Measured offline
+(`scripts/probes/phone-ktx2/map-quality.mts`: Babylon's own decoder in Node, the head's UV triangles as the mask; PSNR to the full map,
+"detail" = the high-frequency energy kept):
+
+| Male face | today's halved 1024 webp | ETC1S q128 (shipped) | ETC1S q255 | UASTC RDO 1 | UASTC |
+|---|---|---|---|---|---|
+| PSNR / detail | 34.4 dB / 0.56 | 36.9 / 0.84 | 38.9 / 0.93 | 49.0 / 1.02 | 54.2 / 1.00 |
+| male file | 2.1 MB (halved) | 3146 KB | 3242 KB | 5072 KB | 5507 KB |
+| female file | 2.2 MB | 3237 KB | 3354 KB | 5576 KB | 6189 KB |
+
+(Female face: 32.6 / 35.1 / 37.5 / 48.0 / 51.5 dB. Eyes: 41.3 / 41.7 / 50.4 / 55.0 dB for the four encodes.)
+
+**3. The knob stays 0 — not clearly sharper on the phone.** The frozen-frame close-up (`scripts/probes/phone-ktx2/closeup.mjs`: one
+held pose, the same frame rendered with each file, phone 390×844 DPR 3 upright and sideways, face and shoulders crops; a control render
+of the same file twice reads 55–61 dB, so differences under ~55 dB are real and above it noise) reads the phone face against desktop:
+today 48.4 dB, knob 1 with the shipped file 48.0, with the UASTC face maps 47.6; sideways 51.7 / 52.1 / 51.1; the detail energy the same
+(0.40 upright, 1.61 sideways) in every variant. Why: **on the phone the player's face is not drawn from the kit file's skin map.** The
+skin material's albedo is the skin library's `/models/skins/<skin>-1024.jpg`, put on at runtime (`playerIdentity` `skinMapUrl`, the
+mobile tier's 1024 map), and the eyes are a 256 px procedural map; the kit file's skin and eye maps are replaced before the first frame.
+Only the hair, shoes and other kit maps come from the KTX2 file, and those are not what reads as the face. So `art.phoneKtx2` stays 0
+and the shipped phone files keep their ETC1S face maps (`PHONE_KTX2_FACE = 'none'`); the encode switch is there for when they matter.
+
+What would sharpen the phone face (measured, not shipped — another file's call): the skin library's 2048 map on phones. Swapped in
+the same frame, the face reads 51.5 dB as the JPEG (sideways 60.5), 49.6 as a UASTC KTX2 (2328 KB on disk; 5.3 MB on the GPU, the same
+as today's 1024 JPEG at 4 B/px), 48.3 as ETC1S q255 (469 KB). `scripts/probes/phone-ktx2/skin-ktx2.mts` encodes those.
+
+Evidence (`<scratch>` = `/tmp/claude-0/s/588657014458/scratchpad/phone-ktx2/evidence`): `closeup-{phone,sideways}-{face,shoulders}-today-vs-ktx2.jpg`
+(today | knob 1 shipped | knob 1 UASTC face | desktop), `closeup-…-skin-library.jpg` (the 2048 skin map variants), `map-{male,female}-{face,eyes}.jpg`
+and `map-quality-{male,female}.json`, `closeup.json`.
+
+Flags: the rows' texture unit changed (the owner's pick; no number moved); the Studio phone meter now reads the GPU count; the story
+row's sweep reads the GPU count; `assumption:` a WebGL2 phone gets ETC2 for ETC1S and ASTC for UASTC (Babylon's decoder order; an iPhone
+or Android GPU without ASTC gets ETC2 for UASTC too, the same 1 B/px); `assumption:` one sweep run per side is enough for a knob that
+stays 0 (the rows themselves are not re-written). No tuned feel number, no budget, no shipped asset changed.
+
+## city-c2, 2026-12-15 (WORLD-LOCATIONS-SPEC phase C2 "the doors"; owner card 2026-12-08 "the city — Lanternside, and how it opens"; group "City · doors")
+
+**What you can do now** (still on the unlisted `/play/city`):
+- **The hoops doors first** (owner pick 6). Walk up to a gold ring and the card opens the door's own pages, one tap each, told
+  they came from the city (`?from=city&spot=<door>`, the page's own query kept): the end screen and the game's Leave come back
+  beside the door, facing it.
+  - **The Commons Courts** (the Commons): two full courts under four light poles and a bleacher — Threes, Ones.
+  - **Blossom Park** (the Commons): a court under pink cherries — Ones, Threes, the Dunk, each at the shipped Blossom location.
+  - **The Lantern Gym** (Floodlight Hill): the old brick gym — Threes, Ones, Beach Rally (`?place=gym`), Build your player. Its
+    card's `unlock` is Chapter 2; drained only through env-restore's life level (below), and it still opens every game (pick 3).
+  - **The Physics Arena** (Floodlight Hill): the glass hall's door opens `/play/arena` while the arena's own switch (`arena.on`)
+    is on; off, the card says "Closed for now." The arena itself is untouched (frozen).
+- **The real services next: the Garden Gate** (Stormside): a hedged garden with a closed gate and an old tree; the card opens the
+  Sanctuary; the Sanctuary's corner link goes back to the city beside the gate (the Play link unchanged otherwise).
+- **Dark arches** for every place of the spec not built yet (78, each in its own district, in front of a building where one
+  stands, freestanding otherwise), plus the gate ring's two dark arches: the card names the place, says it is not built yet, and
+  "Open the menu" opens the map on its Modes list — every mode one tap away (the city is never a step in front of a game).
+- **The ways back**: the Stonerise gate and Venice's Lamplit Gate open the story with `?from=city&spot=`; the story's way out is
+  "Back to the city" beside that gate. The boat from Venice's pier in the city comes back to the city at the pier.
+- **The party seat** (pick 5, your party only): on a court with an online seat (Venice's two courts, the Commons Courts, the
+  Lantern Gym), the party's host with a friend connected gets "Play with your party": the start offer goes out as from the
+  party bar, with the host's activity line naming the court ("In Lanternside · The Commons Courts"); every member's countdown
+  adds the city's way back. No strangers: nothing here matches anyone outside the party.
+- **The City chip on Play** (pick 4), behind `city.playChip`: "Lanternside", beside Venice, the Arena and the Sanctuary.
+
+**How it is built.** Data in `lib/adventure/city/`: `cityPlaces.ts` (the 93 city places of `docs/world-locations.json`, held in
+step by a test), `cityDoors.ts` (the doors, their lots, their rings), `cityArches.ts` (the dark arches), `cityLinks.ts` (the
+lean ways back: no import, read by the party bar on every page and the Sanctuary's first paint), `cityLife.ts` (drained or not).
+Every door and arch is vertex colour in the ONE far mesh and the near facade ring (no draw added by construction:
+`scripts/city-budget-tests.ts` holds the view at five meshes and the far mesh's growth under 4,500 triangles); the gold rings are
+instances of Venice's ring master. No new database table, no new file loaded, no food buff, no ad, no promo.
+
+**Knobs** (all new, group "City · doors"; the spec's `city.doors.hoops` is not a valid knob id — one dot — so `city.doorsHoops`):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.doorsHoops` | 1 | no hoops door (Commons Courts, Blossom Park, Lantern Gym, Physics Arena door): the C1 pieces |
+| `city.doorsStory` | 1 | no Garden Gate: the C1 piece |
+| `city.darkArches` | 1 | no dark arch (the gate ring's two arches stay unlit and open nothing, as in C1) |
+| `city.returnExits` | 1 | the story's gates and the boat come back to Venice or Play as in C1; the Sanctuary's corner says Play; the end screen keeps only its B-button way back |
+| `city.partySeat` | 1 | no "Play with your party" on the city's courts |
+| `city.playChip` | **1** (measured, below) | no Lanternside chip on Play: the city unlisted again |
+
+Drained is not a new switch: it is env-restore's `world.lifeOn` (shipped 0, the owner's open call). On, with a story started and
+Chapter 2 not done, the Lantern Gym is drawn with boarded windows and its card says so; off, it is the brick gym as built. Core
+places are never drained (owner 2026-12-15).
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3965: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds, worst frame), all with
+`render.phoneSharpen` on (0.15, its shipped value). Before = the same page with C2's three content switches at 0 (C1's city).
+
+| Where | Before: upright · sideways draws / meshes | C2 shipped: upright · sideways | Texture MB | Bodies · particles |
+|---|---|---|---|---|
+| Venice today (`venice_hub`, the control) | — | 54 / 31 · 62 / 42 | 86.7 | 1 · 0 |
+| The city at Venice (`at=venice`) | — | 54 / 31 · 62 / 42 (= Venice's frame) | 85.2 | 1 · 0 |
+| The square (Crossroads, dark arches round it) | 38 / 15 · 42 / 19 | 38 / 15 · **43 / 20** | 87.8 | 1 · 0 |
+| Soundcheck Row (C1's worst place) | 40 / 17 · 43 / 19 | 40 / 17 · 43 / 19 | 87.8 | 1 · 0 |
+| Beside the Commons Courts | 39 / 16 · 40 / 17 | 39 / 16 · 40 / **19** | 87.8 | 1 · 0 |
+| Beside the Lantern Gym (and the arena hall) | 38 / 15 · 38 / 15 | 38 / 15 · 38 / 15 | 87.8 | 1 · 0 |
+| Beside the Garden Gate | — | 39 / 17 · 40 / 20 | 87.8 | 1 · 0 |
+| Beside Blossom Park | — | 39 / 16 · 40 / 18 | 87.8 | 1 · 0 |
+| Hearth Market | — | 38 / 15 · 39 / 16 | 87.8 | 1 · 0 |
+| Floodlight Hill | — | 38 / 15 · 39 / 16 | 87.8 | 1 · 0 |
+
+Row `city` (budget 76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): worst **62 / 42**, 87.8 MB, 1 body, 0 particles —
+inside, both ways, with the sharpen pass on. Row `venice_hub` (67 / 65): 62 / 42, inside. No budget raised; `mobileBudget.json`
+untouched (its `measured` block still says C1's 76 / 56: left for the owner, since lane phone-ktx2 holds that file's profile line).
+The +1 draw sideways at the square and the +2 meshes beside the Commons Courts are the gold rings (instances of Venice's ring
+master) coming into the frame; the doors and arches themselves are vertex colour in the far mesh and the facade ring (+3,692
+triangles on the far mesh, guarded at 4,500 by `scripts/city-budget-tests.ts`).
+**Finding:** C1's worst frame (Soundcheck Row sideways, 76 / 56, "Venice 306 m off: still drawn") now reads 43 / 19 on the same
+rig with C2 off too: the drop came in with lane/finish-release after city-shell, not with C2. **Flag:** frame time on this rig is
+box noise (work p50 17–26 ms across the places at 4× CPU); a real-phone walk is still the judge of feel.
+
+**The chip** (`city.playChip` 1): the owner's condition was "only after /play/city is measured on a phone and inside its budget
+row". `assumption:` the mobileBudget phone profile above (every row in this repo is measured this way) counts as "measured on a
+phone". If the owner meant a real handset, set `city.playChip` to 0 — the chip goes, nothing else changes.
+
+**Flags and assumptions.**
+- `assumption:` every place name and card line comes from `docs/world-locations.json` / the spec's cards; `[PLACEHOLDER]` names
+  show without the tag on the card.
+- `assumption:` the Physics Arena door is grouped under `city.doorsHoops` (its card is a hoops-first door) and opens only while
+  `arena.on` is on; the arena page itself is untouched (frozen), so its way back is the browser's Back (the city reads `?spot=`).
+- `assumption:` "Build your player" (`/creator/hoops`) is not a game page: no city mark, its way back is the browser's Back.
+- `assumption:` `/play/venice` keeps working as its own page and is never redirected into the city.
+- `assumption:` the dark arches are not solid (a frame on a wall or freestanding), so they never block a street; a freestanding one
+  stands on its lot, clear of the props.
+- `assumption:` the gate ring's side arch stays dark (its card waits on a later chapter), like the Lantern arch.
+- Flag (a test changed, not relaxed): `scripts/city-budget-tests.ts`'s far/landmark regex now accepts `farGeometry(doors)`; it still
+  asserts one mesh each, and adds three checks.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.
+## env-weather, 2026-12-15 (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds; group "Env · weather")
+
+Venice, World 1 (Stonerise) and the Sanctuary can now be drawn at another hour and in other weather, the ground soaks in rain, the
+rain is drawn without particles, and each place has its own sound bed under the world's bed. Code: `lib/envWeather/` (`plan.ts` the
+numbers, `mount.ts` the hook, `rain.ts` the rain sheet, `beds.ts` the sound). Each mode makes two commented calls: `mountEnvWeather`
+once in its load, and `envWeatherFrame` every frame after its own art and before env-restore's life update. With every knob at its
+shipped value nothing is mounted, so the game is exactly as before (`mount.test.ts` checks all three modes).
+
+**Knobs** (0 = today):
+
+| Knob | Shipped | What it does |
+| `env.weatherWorld1` / `env.weatherVenice` / `env.weatherSanctuary` | **0** (clear, as before) | 1 overcast, 2 rain, 3 storm, 4 changing on the clock. Changing runs a 12-minute cycle: clear 5 min, overcast 2, rain 3, overcast 2, with 40 s turns. Each world is offset, so they are not in step. |
+| `env.timeOfDay` | **0** (each world at its own hour) | 1 morning, 2 golden hour, 3 dusk. |
+| `env.rainFx` | **1** (desktop and TV) | Draws the rain sheet. It only acts when a world rains, and every weather ships 0. Setting 2 adds phones, which is one draw over the Venice hub row sideways (see below). |
+| `env.wetGround` | 2 (phones too, without puddles) | Soaks the ground (darker, glossier). Desktop and TV also get puddles. Only acts when a world rains. |
+| `env.ambientBeds` | **0** | Each place's sound bed: Venice has waves and gulls on the beach, a distant crowd at the courts and boardwalk; Stonerise has wind on the causeway and heights and a far crowd at the arena; the Sanctuary has birdsong in the garden, a brook at the pond and wind on the hills. |
+| `env.storyStorm` | **0** | After Chapter 1 is done, a storm gathers over the Stormside Courts gate (hub gate w2). It is a look and sound only. The save is read, never written. Chapter 1's last line is "A storm is gathering there". |
+
+**How it stays out of env-bake's and env-restore's way**
+
+- **The bake.** The sun never moves. env-bake's maps are sky occlusion, the same at every hour, and the phone's cached shadow map
+  stays valid. The hour and the clouds are a tint over the bake:
+  - sun and hemisphere intensities;
+  - `scene.environmentIntensity`, which dims the image-based light and the probes;
+  - the grade's global hue, density and exposure, and midtone saturation;
+  - fog density;
+  - the sky dome. For Venice's photographed dome, the `FELSky` plugin's cloud cover, sun glow and cloud colours change. For painted
+    domes, the colour is greyed and dimmed.
+  The baked pictures themselves are never swapped.
+- **env-restore.** Each lane writes its own fields:
+  - env-restore writes the light colours, fog colour, saturation, highlight and shadow grade, glows and the bed level.
+  - This lane writes the fields listed above. Every write is an own-or-adopt slot, so a per-frame writer is never compounded
+    (Stonerise's art writes the light every frame).
+  - The beds build on `lib/worldLife`. The living layers (birds, gulls, crowd) follow its `soundGain()`. The place's own layers
+    (wind, waves, brook) follow `bedGain(drawn, world.drainSound)`, the gain it gives the world's bed. Rain and thunder are weather,
+    so the life level never scales them.
+- **Settings and the kids rule.**
+  - Everything plays into SoundKit's SFX bus, so the SFX level, voice ducking and preset all apply.
+  - Nothing plays while muted, or while the world's own bed is silent (the ambience setting is off).
+  - Thunder is far and soft: a slow swell and a low rumble, with no flash and no bang.
+  - Original procedural audio made from noise and the game's own nature cues, credited in `lib/credits/credits.ts`.
+
+**Measured**
+
+Pictures: `scripts/probes/env-weather/rig.mts` (JOB=shots). The same frozen frame is drawn with the weather off and with each variant.
+Each world is checked at env-bake's three spots, with a control (the OFF frame twice) and off → off2 (switched back off).
+
+| World (desktop) | control (mean / px changed) | off → off2 | overcast | rain | storm | golden | dusk |
+|---|---|---|---|---|---|---|---|
+| Venice gate | 0.08 / 0.25 % | 0.26 / 0.6 % | 18.5 | 28.4 | 52.1 | 9.3 | 44.0 |
+| Venice run | 0.18 / 0.4 % | 0.88 / 1.3 % | 19.7 | 26.2 | 50.9 | 9.8 | 44.9 |
+| Venice pier | 0.22 / 0.5 % | 0.05 / 0.2 % | 26.5 | 39.3 | 69.2 | 15.4 | 60.5 |
+| Stonerise causeway | 0.17 / 0.4 % | 0.22 / 0.5 % | 26.5 | 33.0 | 54.7 | 9.3 | 52.6 |
+| Stonerise field | 0.18 / 0.4 % | 0.11 / 0.3 % | 23.4 | 29.2 | 48.3 | 9.0 | 47.5 |
+| Sanctuary gate | 0.15 / 0.4 % | 0.13 / 0.3 % | 14.1 | 22.0 | 40.1 | 10.3 | 38.5 |
+| Sanctuary plaza | 0.20 / 0.5 % | 0.04 / 0.1 % | 16.4 | 25.2 | 45.3 | 9.9 | 40.1 |
+| Sanctuary shelter | 0.20 / 0.4 % | 0.19 / 0.4 % | 17.5 | 26.2 | 46.6 | 10.0 | 43.3 |
+
+Notes on the table:
+
+- Switching the weather off and on returns the frame to within the control's noise everywhere except the Venice run spot. There it is
+  1.3 % of pixels against the control's 0.4 %. Detaching the puddle plugin when off halved the gate's residue; the run's is not
+  traced.
+- That residue only exists while a weather knob is above 0. At the shipped values nothing mounts.
+- Stonerise's arena spot was not shot: the 900 s hold ran out after two spots.
+
+Sound: `beds.ts` `measureBeds`, offline, RMS dBFS.
+
+| | Level |
+|---|---|
+| Ocean bed | −43 |
+| World 1 wind bed | −51.6 |
+| Places' wind | −56.2 |
+| Crowd | −51.2 |
+| Brook | −58 |
+| Rain, as first cut | −32.4, now about −43 |
+| Storm rain, as first cut | −29.5, now about −39 |
+| Thunder peak | −23.2, now about −31 |
+
+Phone rows: `scripts/probes/env-weather/perf.sh`, each world measured the way its own row is. "Storm" means the worst weather with
+the beds on and the phone rain sheet on (`env.rainFx` 2). Worst frame per run, one run each.
+
+| Row (budget) | Upright: shipped → storm | Sideways: shipped → storm |
+| `venice_hub` (67 draws / 65 meshes / 88 MB / 0 particles; `_perf-sweep`, SEED 7, RASTER 4) | 62 → 63 draws, 31 → 32 meshes, 87 MB, 0 | 67 → **68** draws, 42 → 43 meshes, 87 MB, 0 |
+| `adventure-story` (86 / 52 / 48 MB / 80; `w1-rig` JOB=perf, b05-rail and the whole-world sweep) | 66 → 68 draws, 39 → 41 meshes, 37 MB, 48 → 48 particles | 66 → 68, 39 → 41, 37 MB, 48 → 48 |
+| Sanctuary (no row; the Adventure bar 450 / 300; `garden-art` JOB=budget, 20 s walk) | 280 → 274 draws, 105 → 105 meshes, 49.6 MB on the GPU count, 0 | 327 → 319, 159 → 159, 49.6 MB, 0 |
+
+- The storm adds no particle and no texture anywhere. The rain is a shader sheet; wet ground and sky are writes to existing
+  materials.
+- Venice sideways goes over by one draw with the phone rain sheet, so `env.rainFx` ships 1 (desktop and TV).
+- `assumption:` the extra draw is the sheet, the only new mesh. The storm at `env.rainFx` 1 on a phone was not measured again.
+- Stonerise's +2 draws and +2 meshes with the storm are not traced past the sheet. They are inside the row.
+- The Sanctuary's storm walk reads fewer draws than shipped. That is walk-to-walk noise, not a saving.
+- As shipped, nothing is mounted, so every row is unchanged.
+
+**Shipped values and why**
+
+- Every weather knob, `env.timeOfDay`, `env.ambientBeds` and `env.storyStorm` ship **0**.
+  - The frames show believable overcast, rain, storm and dusk: the sky clouds over and darkens, the ground soaks, and the rain shows
+    in front of the camera.
+  - None of them is clearly *better* than the hour and sky the owner signed off.
+  - Venice's photographed sunset can only be dimmed and clouded, not greyed, so an overcast Venice keeps a dark rose sky.
+  - The beds' levels sit under the world bed as meant, but nobody has listened to them yet. They wait for the owner's ear.
+- `env.wetGround` ships 2 because it only acts when a world rains, and a world only rains when one of the knobs above is turned up.
+  It adds no draw.
+- `env.rainFx` ships **1** (desktop and TV): on the Venice hub phone row, sideways, the sheet's draw is one over the budget.
+
+**Flags**
+
+- No tuned feel number changed. Every number in `plan.ts` is this lane's own first cut (`assumption:` marks each look).
+- The fog factors per weather unit came down after round 1 of the frames. The first cut washed Venice's far palms and sea into the
+  warm haze:
+
+  | Weather unit | First cut | Now |
+  |---|---|---|
+  | cover | 0.9 | 0.25 |
+  | rain | 1.4 | 0.45 |
+  | storm | 1.2 | 0.3 |
+
+- The sound came down after the listening check:
+
+  | Sound | First cut | Now |
+  |---|---|---|
+  | rain gain | 0.05 | 0.015 |
+  | storm rain gain | 0.07 | 0.0235 |
+  | thunder volume | 0.5 | 0.2 |
+
+- `assumption:` the story storm sits at the hub's Stormside gate (`gate.w2`, (0, 8, 30)), because Chapter 2 (Stormside) is not built.
+  It needs Chapter 1 done, and it is weighted away from Stonerise by `stoneriseWeight`.
+- Under WebGPU the rain sheet is off (it is a GLSL material). The rest still applies.
+
+## finish-p6, 2026-12-15 (phase 6 of docs/PLAN-FINISH-10PHASE.md: the Sanctuary — the care loop's feel, look and sound, and the garden's phone row)
+
+Group **Sanctuary**. Seven NEW knobs, appended to `lib/feel-panel/knobs.ts`; each 0 (or the old rate) is the garden as it was. No shipped
+number changed (`sanctuary.*` knobs above, `life.ts` `TURN_RATE` 6, the care rules, the growth caps, the alignment and apex numbers).
+The four that ship 1 were measured on the rig before they were turned on (numbers below); `sanctuary.trainOn` ships 0.
+
+- `sanctuary.bodyTrimOn` **1** (`lib/sanctuary/knobs.ts`, `body.ts` `mergeStill`, `bodyBatch.ts`): each creature's still parts that
+  share a material are one mesh (the head, the legs, the tail and the accessory keep their own, because they move), and every eye and
+  eye shine in the garden is one thin-instanced draw each. The same vertices in the same places with the same materials
+  (`bodyTrim.test.ts` matches every vertex of every body, both ways). The save records nothing about the body, so nothing it records
+  changed. With it, the emote signs, the hearts and the ball are drawn into the phone shadow map as movers from the start
+  (`ShadowCache.markShadowMover`, trim-3v3's pass-ring precedent): hidden when the cache baked, a sign's first showing re-baked the
+  whole garden into the map, the worst frame of every run. 0 = one mesh per part and the old shadow ledger, as before.
+- `sanctuary.careAnswerOn` **1** (`lib/sanctuary/careAnswer.ts`): a creature answers every care press on the next frame: its head
+  snaps toward you (25 rad/s, at most 1.1 rad off its body) while its body turns at `careTurnRate`, the act starts with a small pop
+  (0.22 s, 14 %), and a press it cannot take (a cooldown, no fruit, no room to throw) makes it stop and look at you for 1.6 s. 0 = the
+  press only sets the act, and the body turns at the walk's 6 rad/s, as before.
+- `sanctuary.careTurnRate` **12 rad/s** (6–30): how fast a creature turns to you while it answers (eating, being petted, turning a
+  fruit down, a drill, the first 0.3 s of a fetch, the look after a press it could not take). 6 is the walk's rate.
+- `sanctuary.careSoundOn` **1** (`lib/sanctuary/careSound.ts`): each press plays its own short sound, synthesised on the device (a purr
+  and "mrrp" for a pet, a crunch and gulp for a fruit, a whoosh and yip for play, a "hup-hup" and ping for a drill, a huff when it is
+  full, a soft blip for a press it cannot take), pitched by stage (a hatchling higher). Through the sound effects bus: the SFX volume
+  and mute silence it, the ambience bed is never touched. Stand-ins for the recorded set of docs/ART-PROMPTS.md §2d. 0 = silent.
+- `sanctuary.careSoundLevel` **1x** (0–2): the care sounds' level on the SFX bus.
+- `sanctuary.growthShowOn` **1** (`lib/sanctuary/growthLook.ts`; needs `sanctuary.careOn`): everything a care press writes to the
+  save shows on the partner, eased in over about a third of a second: fullness the belly (up to 12 % rounder), mood how high it holds
+  its head and how springy its step, affinity how hard it wags or flaps, bond a warm glow, training XP its size between stages (half
+  the way to the next stage's size at the end of a stage), and its gains in the line's own place (strength and power: mass; speed
+  and agility: longer legs; the rest: a bigger head with its crest). Read from the save, never written to it. Residents and
+  visitors keep the body as built. 0 = stage size and line marks only, as before.
+- `sanctuary.trainOn` **0**: a Train button on the care card (key T): a short drill by you, two hops and a spin, `CARE_GAIN.train`
+  (mood +5, affinity +1, fullness −4, 4 s apart), trained as the climb wall's `board` family inside the same 7 XP a day. 0 because it
+  trains the partner, which is the owner's call; the rig measures it with the knob at 1.
+
+**Measured (lane/finish-p6, 2026-12-15).** The standard phone profile (390 × 844 DPR 3, SwiftShader, CPU ×4, RASTER 4, SEED 7,
+`?perf=off`, 6 game s) through the esbuild static page (`scripts/probes/finish-p6/run.sh`, port 3973), the fullest garden a save
+makes (`seed=1&met=all`: the partner, two residents and every Coast creature, 7 creatures), the worst frame of each run (the phone
+rows' own method), 3 runs a side, the page built before this lane against the lane's:
+
+| | draws upright | draws sideways | active meshes | shadow draws (worst) |
+|---|---|---|---|---|
+| before | 291 / 291 / 291 | 354 / 354 / 354 | 117 / 179 | 215 |
+| creature trim only | 242 / 242 / 242 | 290 / 290 / 290 | 98 / 153 | 164 |
+| as shipped (trim + shadow movers) | 176 / 176 / 176 | 232 / 232 / 232 | 98 / 154 | 59 |
+
+Steady frame (median): 185 → 136 upright, 251 → 183 sideways. The creatures alone (headless, `scripts/sanctuary-budget-tests.ts`):
+110 → 58 meshes. The loaned partner's garden (no save): 130 / 186 draws. The care rig (`scripts/probes/finish-p6/care.mts`, upright,
+the virtual clock, `sanctuary.trainOn` 1 for the rig): every press answers inside 3 frames — pet from 101° away: 69° at frame 1, 37° at
+frame 2 (the turn seen), 13° at frame 3 (facing), 0° at frame 5, the pet clip and pop on frame 1, the sound on the press frame (0); feed, play, train and a
+second pet: facing at frame 1, clip at frame 1, sound at frame 0; a pet inside its cooldown: the "nope" sound at frame 0 and the look
+held, no clip (by design). The worst frame over each answer: 148–156 draws upright (hearts included).
+
+Frame time: the before and after pages interleaved in one hold (upright, the same garden, before / after / before / after): work
+p50 42.5 / 39.4 / 35.5 / 31.0 ms (CPU ×4, a shared box), so the lane's page is no slower; separate holds read 27–44 ms on either page
+as the box's load moved, and are not compared.
+
+## finish-p9, 2026-12-15 (finish plan phase 9: play and edit live in the Studio, and editing by touch; group "Studio · play")
+
+Two switches, both 0, which is today's Studio:
+
+| Knob | Source | 0 (shipped) | 1 |
+|---|---|---|---|
+| `studio.playHere` | `lib/nexus-studio/playHere.ts` `STUDIO_PLAY_HERE` | no Play here button | the venue toolbar gets "Play here": the target's real mode runs over the 3D view from the open venue, and edits reach it live (`docs/NEXUS-STUDIO.md` §16) |
+| `studio.touchGizmo` | `lib/nexus-studio/playHere.ts` `STUDIO_TOUCH_GIZMO` | today's gizmo | on a touch screen: the gizmo at twice the size, with thumb pads |
+
+**How to turn them on.** The feel panel opens only on `/play/<mode>?playtest=1`, so on `/studio` these knobs always read 0.
+**`/studio?live=1`** turns both on for that page load.
+
+**New numbers.** These apply only with the touch knob on. All are in the gizmo's own units, so they keep their size on screen.
+Each was measured on the rig at 390 × 844 touch (`scripts/probes/finish-p9/play-edit.mts --parts=gizmo`).
+
+| Number | Value | Notes |
+|---|---|---|
+| `TOUCH_GIZMO_SCALE` | 2 | today 1 |
+| `TOUCH_GIZMO_THICKNESS` | 4 | today 2 |
+| `TOUCH_PAD_R` | 0.056 | first tried at 0.05: the ground pad measured 42 px |
+| `TOUCH_TIP_AT` | 0.17 | first tried at 0.14 |
+| `TOUCH_RING_WIDEN` | 2 | |
+| `TOUCH_UNIFORM_PAD` | 0.06 | |
+
+**Measured: the largest square a thumb grabs.**
+
+| Handle | Today | Knob on |
+|---|---|---|
+| Move | 3–6 px | ground 51 px, up 66 px |
+| Rotate | 9 px | 57 px |
+| Scale | 6 px | 57 px |
+
+**Tried and rejected.**
+- Scale and thickness alone gave 9–18 px: Babylon's manager thickness widens a collider by a third at most.
+- Widening the colliders themselves buried the handles in one another at the centre: 21–51 px, with the ground pad at 27 px.
+- Pads past the x and z arrow tips measured 30–54 px: the z arrow points at the camera and runs off the phone's short 3D view.
+
+So on touch the x and z arrows step aside. The ground pad moves along both, and the phone bar's nudge buttons step along one.
+No tuned feel number, no mode, and no budget changed.
+
+
+## phone-skin2048, 2026-12-15 (the closing finding of "phone-ktx2": the phone face from the skin library's 2048 map; knob `art.phoneSkin2048`, group "Render · edges")
+
+**What it is.** On a phone the player's face and skin are drawn from the skin library's map, put on at runtime
+(`playerIdentity` `applySkinMap`): today the 1024² JPEG twin `/models/skins/<skin>-1024.jpg`. With `art.phoneSkin2048` at 1 a phone
+wears the 2048² map as a UASTC KTX2 instead, `/models/skins/<skin>-2048.ktx2`. On the GPU it is the same memory as the 1024 JPEG
+(ASTC 4×4 at 1 B/px against RGBA's 4: 5.32 MB with mips each). Desktop and TV are unchanged.
+
+**The files** (`scripts/probes/phone-ktx2/skin-ktx2.mts --ship`: the encoder phone-ktx2 measured, UASTC + zstd with RDO 1,
+deterministic):
+
+| Skin | `<skin>-2048.ktx2` | today's `<skin>-1024.jpg` |
+|---|---|---|
+| dark-male | 1,880,897 B (1837 KB) | 47,028 B |
+| dark-female | 1,878,243 B (1834 KB) | 40,736 B |
+| medium-male | 2,430,595 B (2374 KB) | 65,291 B |
+| medium-female | 2,117,593 B (2068 KB) | 49,189 B |
+| light-male | 2,383,886 B (2328 KB) | 61,951 B |
+| light-female | 2,731,082 B (2667 KB) | 71,287 B |
+| **added to `public/`** | **13,422,296 B (12.80 MB)** | |
+
+The detail normal keeps its 1024 JPEG: it is not the face's colour.
+
+**How it loads** (`lib/babylon/core/phoneSkinMap.ts`, pure half `phoneSkinUrl.ts`). The body wears the JPEG first, exactly as today.
+The KTX2 starts once the scene is ready (`scene.executeWhenReady`), so it never holds the mode's READY back. Once it is on the GPU
+compressed, every material in the scene wearing that JPEG switches to it, and the JPEG is released and disposed (after it has loaded,
+so a paint layer reading it has read it). It stays on the JPEG, for good in that scene:
+- on a load or decode failure (the texture's onError: a 404, a decoder or worker error);
+- on an upload that came out uncompressed (its GL format is 4 B/px);
+- on a GPU with no format the decoder can give a UASTC map (ASTC, BC7, ETC2, ETC1, S3TC, PVRTC: with none it would upload 22 MB of RGBA);
+- on a flipped map (`invertY`: a compressed map cannot be flipped; every MakeHuman body is glTF, so this does not happen today).
+A paint layer (creator paint) reads the skin map's pixels, which a compressed map cannot give back. The KTX2 names its JPEG twin
+(`metadata.felReadableTwin`), and `renderPaint` reads that instead: the same pixels it read before. Only the player's body wears the
+skin library (the rivals carry their own maps in their files), so a mode loads one KTX2.
+**On /try the KTX2 waits for the first dunk** (FDB-4, below): DunkMode's contest set, the moment the soundtrack also waits for,
+calls `phoneSkinFirstDunkIn`, and only then does a held load start. The guest dunks in the 1024 JPEG, exactly as before, and the
+face sharpens after. Every other page, `/play/dunk` included, loads it once the scene is ready.
+
+**1. The close-up** (`scripts/probes/phone-ktx2/closeup.mjs`, unchanged: the 1v1 through the hoops-gap rig, the phone profile, one
+held pose, the camera parked 0.9 m from the head; PSNR of each crop against desktop's map in the same frame; "control" = the file the
+player loaded drawn twice, so a number near it is noise). Two runs, each upright and sideways:
+- **A.** The page at knob 0, each map swapped into the same frozen frame.
+- **B.** The page at knob 1: the frame as the game loads it, against today's JPEG swapped back in.
+
+In run B the skin material's albedo read `/models/skins/light-male-2048.ktx2`, 2048², GL 0x93B0 (ASTC 4×4): the runtime swap
+happened.
+
+| Crop | Control | Today (1024 JPEG) | Knob 1 (2048 KTX2) | 2048 JPEG (21 MB on the GPU) |
+|---|---|---|---|---|
+| A · upright face | 50.7 | 47.8 | **50.9** | 52.2 |
+| A · upright shoulders | 51.2 | 48.9 | **51.2** | 52.5 |
+| A · sideways face | 57.3 | 52.0 | **54.9** | 57.7 |
+| A · sideways shoulders | 58.4 | 50.3 | **53.2** | 59.4 |
+| B · upright face | 54.0 | 48.2 | **52.0** | — |
+| B · upright shoulders | 55.4 | 49.3 | **52.0** | — |
+| B · sideways face | 52.7 | 52.5 | **55.2** | — |
+| B · sideways shoulders | 50.9 | 51.5 | **53.2** | — |
+
+The KTX2 is closer to desktop in all eight crops, by 1.6 to 3.8 dB.
+- In six of the eight, today's gap to desktop is 2.3 to 8.1 dB beyond the control, and the KTX2 narrows it by 1.6 to 3.8 dB.
+  Upright, it reads at the control's own level, which is desktop within the rig's noise.
+- In run B sideways the control itself was noisy (50.9 and 52.7), so those two are not beyond the noise; they point the same way.
+
+Visibly, at native pixels (`zoom-*.jpg`): the stubble above the ear and the pores on the temple are there with knob 1 and on desktop,
+and smoothed away on today's 1024 map. The detail energy metric (luminance steps ≥ 8) does not move (0.39 → 0.40 upright, 1.61 → 1.62
+sideways): the gain is finer than its threshold.
+
+**2. The phone rows** (`_perf-sweep.mts` through `scripts/probes/phase1-close/run.sh`, the rows' own method: the zone page, 390×844
+DPR 3 upright and 844×390 sideways, SwiftShader, RASTER 4, SEED 7, 6 game s, `?perf=off`; texture MB in the GPU unit; one run each):
+
+| Row (budget draws / meshes / GPU MB) | Knob | Upright: draws / meshes / GPU MB | Sideways: draws / meshes / GPU MB |
+|---|---|---|---|
+| `onevone` (126 / 69 / 156) | 0 | 86 / 45 / 133.2 | 98 / 53 / 133.2 |
+| | 1 | 86 / 45 / 133.2 | 97 / 52 / 133.1 |
+| `threevthree` (208 / 98 / 174) | 0 (control, upright) | 187 / 73 / 169.4 | — |
+| | 1 | 186 / 72 / 169.4 | 187 / 73 / 169.4 |
+| `threepoint` (264 / 103 / 173) | 1 | 146 / 67 / 161.0 | 236 / 97 / 161.0 |
+| `dunk` (155 / 81 / 220; particles 12) | 1 | 81 / 57 / 202.3 | 130 / 76 / 202.3 (particles 4) |
+| `venice_hub` (67 / 65 / 88) | 1 | 62 / 41 / 85.7 | 67 / 50 / 85.7 |
+
+Every row is inside its budget at knob 1, both ways. Bodies are under each row's limit too (1v1 4, 3v3 8, 3-Point 8, Dunk 7, hub 1).
+The hub's 67 sideways draws are its recorded measurement (67), not the knob's: a texture swap adds no draw.
+
+The knob-0 numbers of the other four rows are in `mobileBudget.json`'s `measured` block (3v3 166, 3-Point 160, Dunk 201, hub 84 MB, read
+on earlier builds) and phone-ktx2's hub run (86).
+
+Not swept: the table's other 36 rows, and `sanctuary` (merged in after the sweep; its player is the same hero body). They wear the same one skin library map on the same rule, and the swap costs 0 MB on the GPU
+and no draw or mesh (above, and the static guard below).
+
+The draws and meshes do not move with the map (the same material, another texture). The texture count in the GPU unit does not
+either: 1v1 133.2 MB at both knobs, upright and sideways. The RGBA count (the old unit) reads 133 → 149, because it prices the
+2048² map at 4 B/px.
+
+The static guard `scripts/hoops-phone-budget-tests.ts` now prices the player's skin map by the shipped rule (a KTX2 at the phone's
+upload rate). It checks every hoops row with both maps and both kit body files: the 1024 JPEG costs 5.32 MB and the 2048 KTX2 5.32 MB,
+with the same draws and meshes, and every row holds.
+
+**3. First load on a phone** (`scripts/probes/phone-skin2048/firstload.mjs`: the zone page opened cold on the phone profile, every
+response counted, page and workers, body + headers; to READY, then 12 s of play; the JS is the rig's one bundle, not Next's chunks,
+so the difference between the runs is the knob's own cost):
+
+| Mode (phone, upright) | Knob | READY | To READY + 1.5 s | + play | What the knob added |
+|---|---|---|---|---|---|
+| 1v1 | 0 | 16.2 s | 34,201,793 B | 34,346,206 B (12 s) | |
+| | 1 | 15.3 s | 36,585,857 B | 36,796,727 B (12 s) | +2.38 MB to READY, **+2.45 MB in all** (the KTX2 2,384,065 B + the decoder 66,457 B) |
+| Dunk | 0 | 13.8 s | 27,255,004 B | 30,197,725 B (12 s) | |
+| | 1 | 13.0 s | 27,255,004 B | 32,581,790 B (12 s) | 0 to READY, +2.38 MB in play (the KTX2 arrived after READY; it had not swapped in by 12 s) |
+| | 1 (45 s hold) | 15.6 s | 29,705,525 B | 32,648,612 B (45 s) | the KTX2 arrived at 6.4 s, before READY, and swapped in (2048², ASTC 4×4) |
+
+So a mode costs about **2.45 MB more to download** with the knob at 1. That is one skin's KTX2 (1.8–2.7 MB by skin) plus 66 KB of
+decoder, which a mode already loading KTX2 art shares. It lands before READY or just after, depending on timing; READY did not move
+later in any run. That is under the brief's flag line of about 3 MB per mode, for every skin (the largest, light-female, 2.67 MB).
+The rig's light-male is the second largest.
+
+**4. /try's first dunk** (FDB-4: the guest's bar of record is under 8,000,000 B before dunk 1; recorded 7,784,430 B on
+2026-10-17, under by 215,570 B). These are production builds of this branch (`next build`, `next start -p 3969`), measured with
+`scripts/probes/_dunk1-requests.mts DIRECT=1`'s method and accounting. Two changes were needed to run it here, in a scratch copy;
+the repo's probe is unchanged:
+- it uses SwiftShader, because the probe's `--use-angle=metal` gives no WebGL on Linux;
+- it answers today's age step ("Play without saving"; the year question came on 2026-10-19, after FDB-4) and waits out the start
+  card before the inputs. Only the timing changed, not the accounting.
+
+| Build | Before dunk 1 (cold direct /try, to `fel:dunk1-in`) | The KTX2 |
+|---|---|---|
+| knob 0 (baseline, a temporary uncommitted build) | 15,997,673 B, both runs | not loaded |
+| knob 1, the KTX2 loading once the scene is ready | 18,381,840 B (one run) | 2,384,065 B before dunk 1: +2.38 MB |
+| knob 1, **as shipped** (/try waits for dunk 1) | 15,997,675 B, both runs | after dunk 1, with the decoder (25 KB) |
+
+Without the wait, the KTX2 lands before dunk 1. Its 2.38 MB is 11 times the bar's recorded margin, so /try now waits for dunk 1.
+With the wait, knob 1 costs /try's bar nothing (2 B, a chunk name).
+
+A finding for the owner, not this lane's change: on this rig **today's /try reads about 16.0 MB before dunk 1 at knob 0**, twice
+the bar. Before the mark it loads:
+- the contest, loaded "behind the intro" (`[DUNK-PRELOAD]`): seven rival bodies, about 3.7 MB;
+- `models/meshy/sedan.glb` (2.4 MB);
+- `face-cc0/face-rig.bin` (1.4 MB);
+- `hoopbus.glb` (0.8 MB).
+
+The rig is slower than the owner's Mac (SwiftShader at 4× CPU), so more of what loads behind the intro lands before the dunk. Its
+absolute number is not comparable with FDB-4's. The knob's difference is.
+
+Evidence (`/tmp/claude-0/s/588657014458/scratchpad/phone-skin2048/evidence/`):
+- `closeup-{phone,sideways}-{face,shoulders}-knob0-vs-knob1.jpg`: run A (today | knob 1 | 2048 JPEG | desktop).
+- `closeup-…-knob1-as-loaded.jpg`: run B (today's JPEG | knob 1 as loaded | desktop).
+- `zoom-phone-face-ear-and-hairline.jpg`, `zoom-phone-face-knob1-as-loaded.jpg`, `zoom-sideways-face.jpg`: native pixels at 3×.
+- `closeup-k0.json`, `closeup-k1.json`, `firstload-*.json`, `rows-*.jsonl`.
+- `dunk1-*.log`: the /try runs above (knob 0, knob 1 before the wait, knob 1 as shipped).
+
+**Decision: the knob ships at 1** (`PHONE_SKIN_2048 = 1`, the knob's default 0 → 1). The brief's three conditions:
+- the face is sharper beyond the control: 6 of 8 crops, all 8 point the same way, and the stubble and pores show at native pixels;
+- every swept phone row holds, both ways, at the same GPU MB;
+- the first-load growth is about 2.45 MB per mode, under the 3 MB flag.
+
+Flags:
+- **/try's first dunk** (FDB-4): measured (4. above). The KTX2 would have landed before dunk 1 (+2.38 MB), so /try waits for dunk 1:
+  0 B added to the bar. `prefetchDunk` prefetches the JPEG, which is what /try wears to dunk 1.
+- Shared file: `lib/babylon/modes/DunkMode.ts` (+2 lines, the import and `phoneSkinFirstDunkIn()` beside `soundtrackFirstDunkIn()`).
+- **Today's /try is about 16.0 MB before dunk 1 on this rig at knob 0** (4. above), against the 8,000,000 B bar. Not this lane's
+  change; for the owner.
+- assumption: the SwiftShader rig stands in for a phone (it takes ASTC). A real phone's GPU picks its format by the same tree,
+  and with no compressed format at all it stays on the JPEG.
+- One sweep run per side; the close-up was run twice (A and B).
+
+## city-c3, 2026-12-15 (WORLD-LOCATIONS-SPEC phase C3 "the real services"; owner pick 4 "Real services" 2026-12-07 and card 2026-12-08 pick 6; group "City · services")
+
+**What you can do now** (still on `/play/city`; every menu still opens every page directly: the city is never a step in front):
+- **Façades and door cards** (spec §5.3: "phase 3 may ship them as a façade and a door card, with the room behind added later").
+  Nineteen places that were dark arches in C2 are lit, on the exact slots their arches had: thirteen doors (a lit frame, an
+  awning, a sign band) and six open-air stands (two posts, a board, a roof, a header).
+  - **Hearth Market**: the Fuel Counter, the Market Hall, the Late Bowl, the Bazaar, Shard & Coin, the Ledger House, the Boost
+    Counter, the Pressroom.
+  - **Dawnline Campus**: Dawnline Fitness, the Measuring Field, the Recovery Room, the Playbook Library, the Coach House, the Coach
+    Office, the Camp Grounds, the Drill Court.
+  - **The Commons**: the Fitness Trail. **Crossroads Court**: the Callboard, the Inkstand.
+- **Walk into the gold ring** and the card names the place, says one line, and offers its real pages, one tap each (two columns
+  when there are more than two). The tap goes straight to the page with `?from=city&spot=<place>` and leaves the return mark
+  (`fel.city.return`, 3 h, as for the games). No page was changed: prices, terms, payments, the legal and policy text, and every
+  sign-in, age and coaches-only gate are the page's own. The city shows no price.
+  - Cards with a note: the Fuel Counter ("keeps its own rules for under-18s"; food is flavour, no buff), the Recovery Room
+    ("estimated engagement, never a clinical measure"), the Coach Office ("For coaches. Each page checks who you are."), the
+    Coach House (prices and terms are on its pages), the Camp Grounds (facilitators and guardian consent are on its pages).
+  - A page whose server switch is off (and so 404s) is not offered: the Callboard's `/live/schedule` while
+    `isLiveStreamScheduleEnabled` is off, the Coach Office's `/coach/dashboard` while `isCoachStoreEnabled` is off.
+- **"Back to the city"**: a small chip (bottom left on a phone, under the header on desktop) on a page a service door opened, and
+  on the pages under it. It comes from the `?from=city&spot=` query, or from a fresh return mark naming a service door while you
+  are still on its pages. Leaving those pages spends the mark; the chip is nowhere else (a game's mark is never touched: the end
+  screen keeps its own way back). The sign-in pages keep the mark, so a door to a signed-in page still brings you back.
+- **The map** draws each service door as a dot in its awning colour.
+
+**How it is built.** `lib/adventure/city/cityServiceLinks.ts` (the cards, their pages and the chip's rules; no imports, so the root
+layout's chip stays small), `cityServices.ts` (where each door stands, its ring and its back spot, its boxes). The doors take their
+dark arches' slots (`archSlotOf`), so no arch moved; with `city.services` on, those arches leave the arch list. The façades are
+vertex colour in the ONE far mesh (no draw added by construction: +4,012 triangles over C1 with C2's doors and arches and C3's
+façades, under the 4,500 cap of `scripts/city-budget-tests.ts`; the services' façades replace their arches, so C3's own share is
++320). The façades are not solid. The gold rings are instances of Venice's ring master. **The services' nineteen rings are drawn
+only on the near pieces**: with every ring always on, the Fitness Trail measured +17 active meshes sideways (37 of 56); with the
+near rule, it reads exactly its before. The chip (`components/shell/city-back-chip.tsx`) is mounted once in `app/layout.tsx`
+(a commented one-line hook) and loads the feel panel only when it would show. No new database table, no new file loaded, no food
+buff, no ad, no promo.
+
+**Knob** (new, group "City · services"):
+
+| Knob | Ships | 0 = |
+| `city.services` | **1** (measured, below) | C2's city: the nineteen places are dark arches again, and no page shows "Back to the city" |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3973: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds, worst frame), with
+`render.phoneSharpen` at its shipped value. Before = the same page with `city.services` 0 (C2's city).
+
+| Where | Before: upright · sideways draws / meshes | C3 shipped: upright · sideways | Texture MB | Bodies · particles |
+| Venice today (`venice_hub`, the control) | — | 54 / 31 · 62 / 42 (worst 62 / 41 · 67 / 50) | 86.7 | 1 · 0 |
+| Crossroads Court, the square | 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 87.8 | 1 · 0 |
+| Beside the Callboard (Crossroads) | 39 / 16 · 39 / 16 (worst 40 / 16 · 40 / 17) | 40 / 17 · 40 / 20 (worst 40 / 22 · 41 / 25) | 87.8 | 1 · 0 |
+| Beside the Bazaar (Hearth Market) | 39 / 16 · 40 / 17 (worst 41 / 17 · 44 / 23) | 39 / 16 · 40 / 17 (worst 41 / 17 · 44 / 23) | 87.8 | 1 · 0 |
+| Beside Dawnline Fitness (Dawnline Campus) | 40 / 17 · 40 / 17 (worst 42 / 17 · 42 / 18) | 41 / 19 · 41 / 20 (worst 43 / 21 · 43 / 23) | 87.8 | 1 · 0 |
+| Beside the Fitness Trail (the Commons) | 41 / 18 · 42 / 20 (worst 47 / 19 · 47 / 23) | 41 / 18 · 42 / 20 (worst 47 / 19 · 47 / 23) | 87.8 | 1 · 0 |
+
+Each cell is the run's typical frame, then its worst frame. With the services' rings always on (the first cut, not shipped), beside
+the Callboard read 40 / 20 · 40 / 26 and beside the Fitness Trail 41 / 21 · 42 / 37: the near-only rule took those back to the
+table's numbers.
+
+Row `city` (budget 76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): worst frame anywhere in the city **47 / 25**, 87.8 MB, 1 body, 0 particles — inside, both ways. Row `venice_hub`
+(67 / 65): 62 / 42, worst frame 67 / 50 — the same as with C3 off (Venice's own frame; C3 draws nothing in Venice), and its worst
+frame sits on the row's 67 draws, as it did before this lane, inside. No budget raised; `mobileBudget.json` untouched. **Flag:** frame time on this rig is box noise; a
+real-phone walk is still the judge.
+
+**Evidence** (phone, 390 × 844): the cards of the Bazaar, Shard & Coin, the Fuel Counter, Dawnline Fitness, the Recovery Room, the
+Coach Office (with the coach switch on), the Callboard and the Inkstand; a tap on the Bazaar's page (to `/market?from=city&spot=
+mk.bazaar`, mark left); `city.services` 0 (the Bazaar's dark arch); the map's service dots; the chip from the query, from a mark
+(the Ledger House on `/wallet/history`), with neither (no chip) and with the knob at 0 (no chip). Rig:
+`scripts/probes/city-c3/` (`ui-build.mjs`, `ui-shots.mjs`; the pages a door opens are stand-ins there: only the chip is shipped).
+
+**Flags and assumptions.**
+- Flag (a test changed, not relaxed): `lib/adventure/city/cityDoors.test.ts` expected `cityDoorsOn()` to equal C2's switch set;
+  it now includes `services: true` (the new switch ships on). Every C2 field is still asserted.
+- Flag: `scripts/city-budget-tests.ts` measures the shipped mix (C2's doors and arches plus C3's façades) against the same 4,500
+  cap, adds a CONTROL that the services' façades are in the far mesh, and two checks for the near-only rings (a mutation check
+  made the second fail with the line commented out).
+- `assumption:` the Juice Shack (`ven.juice`), the spec's fourth restaurant, stands in Venice, whose places are Venice's own code:
+  left for a Venice lane.
+- `assumption:` the Coach Office's door shows to everyone and says "For coaches"; each coach page checks who is a coach.
+- `assumption:` `/coaches` (404 while the coach marketplace is off) and `/press/receipt` (a checkout's return page) are reached from
+  their own pages, not from a door; pages with an id in the route are reached from their lists.
+- The Playbook Library does not offer `/teach/motion`, though the spec card lists it: it is held dark for the owner's sign-off
+  (`lib/nav/reachability.test.ts` HOLD; `components/motion-lesson/motion-player.test.tsx` fails if anything links to it).
+  `lib/adventure/city/cityServices.test.ts` now reads that HOLD list and fails if any door offers a held page.
+- `assumption:` a door opens its page directly (not through the sign-in page): the page's own gate decides, as from any menu.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no price, no legal text.
+
+**What is left of C3.** The rooms behind the doors (the spec puts the shared interior kit in phase 4; the doors work without
+them); the Juice Shack; name signs on the façades (the city's sign atlas is full and its texture sits at the row's 88 MB); the
+owner's walk on a real phone.
+
+## city-c4b, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 4 part B "the cards, the Nexus and the house screens"; owner picks 2026-12-07 and 2026-12-07 later "in-house promos only"; group "City · cards and Nexus")
+
+**What you can do now** (still on `/play/city`; every menu still opens every page directly: the city is never a step in front).
+C3's door and card machinery, not a second one: each place is a façade on the slot its dark arch had, with a gold ring and a card
+whose buttons open the real pages directly (`?from=city&spot=<place>`, the return mark, the "Back to the city" chip). No page
+changed; no price, no card of anyone, no ad.
+- **Evolution Hall `[PLACEHOLDER]` and its wings** (Crossroads Court, `city.cards`): the hall (your card in the editor, your
+  profile), the Frame Walls (the ladder; the frames fill when the owner picks the featured cards), the Print Studio (design your
+  card), the Challenge Kiosks (your challenges; a challenge keeps its own rules), the Teacher Wing (teach, courses, coaching;
+  booking, prices and terms stay on those pages), Made by Players ("opening soon": publishing). No card of anyone is framed, so no
+  under-18 card can be; the boost cards stay at C3's Boost Counter (never on a Creator Card wall).
+- **The Nexus `[PLACEHOLDER]` campus shell** (Soundcheck Row, `city.nexus`, shipped 0, below): the campus, the classroom and the
+  help desk open their pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say "open soon" to
+  everyone and link nothing: `/studio` is HOLD (deliberately unlinked), so their buttons wait for the owner to lift it. The arcade and the jam stage open
+  soon (no page lists made games yet). A closed room is a door frame in the campus colours round a dark opening, with no gold ring.
+- **The Broadcast House `[PLACEHOLDER]` and the house screens** (`city.promos`): the house on the square (the Live page, the
+  schedule while its switch is on), the Show Board beside it, the Tall Screen's foot, four billboards (the square, Soundcheck Row,
+  Hearth Market, the Commons) and a stop panel at each of the twelve city stops. Each screen shows one house promo of the day and
+  its button: a real page, or a place of the city (the city fast-travels you to that stop). No video (phase 8).
+- **The promo list** is `lib/stream/program-guide.ts` `AD_SLOTS`, six new entries with `placement: 'city'` and `label: 'FEL'`
+  (your Creator Card, the Commons Courts, the Stonerise gate, a challenge, the Playbook, the channel), picked by weight and the UTC
+  day (`pickCityPromo`): the same for everyone, nothing personalised, nothing tracked, no third party. `pickAd` never picks a
+  `city` slot, so the Live tab is exactly as before (a test checks 334 seeds).
+
+**How it is built.** `lib/adventure/city/cityServiceLinks.ts` (the cards, in their own block: the chip must stay import-free),
+`cityHouse.ts` (where the Show Board, the Tall Screen's ring, the billboards and the stop panels stand: the first spot outward from
+the anchor on open ground of its own district, 8.5 m from every other ring, 6 m from a stop's arrival point, with a clear way
+back; and the day's promo), `cityServices.ts` (the same `cityServiceDoors` and far-mesh boxes, each house card under its switch).
+Small commented hooks: `DoorsOn` gains `cards`, `nexus`, `promos`; `cityArches` takes the built house places out of the arches;
+`cityReturn` knows their spots; `CityMode` (no gold ring for a closed room; the way back finds every house spot); the stage shows the promo and "open soon". Everything is vertex colour in the far mesh: no draw, no
+texture, not solid. **Rooms are not built**: the shared interior kit is city-c4a's; `origin/lane/city-c4a` landed at the very end
+of this lane and is merged in (both lanes' hooks kept), but no room of this lane is built on it yet; the doors work without rooms (§5.3).
+
+**Knobs** (new, group "City · cards and Nexus"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.cards` | **1** (measured, below) | Evolution Hall and its wings are dark arches again |
+| `city.nexus` | **0** (see the finding) | the Nexus's nine places are dark arches |
+| `city.promos` | **1** (measured, below) | no house screens; the Broadcast House a dark arch |
+
+**Phone numbers** (the mobileBudget profile through the esbuild page, `scripts/probes/city-shell/perf.sh` on :3903: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds). Before = the city with the three
+switches 0 (C3's city); after = all three on. Each cell is the run's typical frame, then its worst frame (draws / active meshes).
+
+| Where (`perf.sh` key) | Before: upright · sideways | After: upright · sideways | Texture MB | Bodies · particles |
+|---|---|---|---|---|
+| Beside Evolution Hall (`eh`; the wings, the Broadcast House, the Show Board) | 40 / 18 · 40 / 22 (worst 42 / 19 · 42 / 25) | 40 / 19 · 40 / 26 (worst 42 / 23 · 42 / 30) | 87.8 | 1 · 0 |
+| The Tall Screen's foot (`bt`; the square's billboard, the stop panel) | 39 / 16 · 40 / 16 (worst 40 / 17 · 41 / 18) | 39 / 16 · 40 / 17 (worst 41 / 17 · 42 / 18) | 87.8 | 1 · 0 |
+| Hearth Market's stop panel (`sp`; its billboard) | 38 / 15 · 40 / 17 (worst 40 / 16 · 42 / 18) | 38 / 15 · 40 / 17 (worst 41 / 18 · 42 / 20) | 87.8 | 1 · 0 |
+| The square (`cx`) | C3: 38 / 15 · 43 / 20 (worst 40 / 17 · 46 / 24) | 39 / 16 · 43 / 24 (worst 41 / 18 · 46 / 29) | 87.8 | 1 · 0 |
+| Beside the Nexus campus (`nx`) | 41 / 19 · 43 / 21 (worst 47 / 20 · **72 / 60**) | 41 / 19 · 43 / 24 (worst 47 / 21 · **72 / 63**) | 87.8 | 1 · 0 |
+| Merged with city-c4a, as shipped (no `?feel`): beside Evolution Hall (`eh`) | | 40 / 19 · 40 / 26 (worst 42 / 23 · 42 / 30) | 87.8 | 1 · 0 |
+| Merged, as shipped: beside the Broadcast House (`bh`; the Show Board) | | 40 / 22 · 41 / 34 (worst 42 / 25 · 43 / 36) | 87.8 | 1 · 0 |
+| Merged, as shipped: the square (`cx`) | | 39 / 16 · 43 / 23 (worst 40 / 18 · 46 / 28) | 87.8 | 1 · 0 |
+
+Row `city` (76 draws, 56 active meshes, 88 MB, 2 bodies, 0 particles): with Evolution Hall and the house screens, the worst frame
+measured is **46 / 30**, 87.8 MB, 1 body, 0 particles — inside, both ways. `mobileBudget.json` untouched; no budget raised.
+The far mesh: +370 triangles with all three on (4,382 over C1, under the C2 guard's unchanged 4,500); `city.cards` +80,
+`city.nexus` +60, `city.promos` +230; a closed room costs nothing over its arch.
+
+**Finding (the Nexus ships 0).** Arriving beside the Nexus campus (`?spot=nx.campus`, 320, −218: Soundcheck Row's west end, about
+285 m from Venice's park, inside Venice's 360 m unload distance), the sideways run's worst frame is 72 draws / 60 active meshes
+**with the house off** — over the row's 56 meshes before this lane added anything; its typical frame is 43 / 21. With the Nexus on
+it read 72 / 65 (the closed rooms' rings), then 72 / 63 with them removed (the three open doors' rings and Soundcheck's billboard
+and stop panel). So `city.nexus` ships **0**: the spot is outside the row whatever this lane does, and only the Nexus would bring a
+player there by a way back. The cause looks like Venice still drawn from Soundcheck Row's west end for a moment (C1 measured 76 / 56
+at Soundcheck with "Venice 306 m off: still drawn"); a city-streaming lane should look at it. Then set `city.nexus` 1 and
+re-measure. **Flag:** frame time on this rig is box noise; a real-phone walk is still the judge.
+
+**Evidence** (phone, 390 × 844, lane scratch `city-c4b/evidence/`): the cards of Evolution Hall, the Print Studio, the Teacher Wing,
+the Frame Walls, Made by Players (open soon), the Nexus campus, the classroom, the Build Floor (open soon), the Broadcast House, the Show Board, the Tall Screen, a billboard, a stop panel and a promo's tap; the knobs at 0 (Evolution
+Hall's dark arch); the map's dots; the chip on a page the Print Studio and a billboard opened. Rig: `scripts/probes/city-c4b/`
+(C3's).
+
+**Flags and assumptions.**
+- Flag (tests changed, not relaxed): `cityDoors.test.ts` and `cityServices.test.ts` expect `cityDoorsOn()` to carry the three new
+  switches at their shipped values; every C2 and C3 field is asserted as before.
+- Flag: the brief said the "Build your Creator Card" promo links to `/cards`. `lib/stream/program-guide.test.ts` (lane/adv-phone,
+  2026-12-08) pins the Live tab's promo to `/profile/edit#card`, the card editor, because `/cards` is the boost-card shelf where no
+  Creator Card can be made (spec §4c: boost cards never share a wall with Creator Cards). The city's promo opens the editor too.
+- Flag: `/studio` is held dark (`lib/nav/reachability.test.ts` HOLD, "deliberately unlinked"). A first cut offered it behind the
+  Studio's own audience gate; the HOLD guard caught the link in the source, so the benches now link nothing and the city page reads
+  no Studio gate. `cityHouse.test.ts` holds that. Lifting the hold is the owner's call.
+- Flag: the far-mesh guard's 4,500 triangles are shared with city-c4a; this lane uses 370 of the 488 C3 left (310 as shipped). The
+  second of the two lanes to merge must re-measure against the same cap. Merged with city-c4a: every C4 switch on at once (the house
+  and the arts) is 4,492 of the 4,500 (`scripts/city-budget-tests.ts` checks it); there are 8 triangles left for anything else.
+- `assumption:` the Show Board and the Tall Screen carry the day's house promo beside their own Live page buttons.
+- `assumption:` "open soon" rooms (the Studio's benches, publishing, the jam stage) are closed doors, not
+  dark arches: their card says what they are and that they open soon.
+- `assumption:` a promo for a place of the city is written as `/play/city?at=<stop>` (a real route) and, in the city, fast-travels.
+- `assumption:` the Help Desk opens the coaching pages; the owner's own coach page has an id in its route, reached from there.
+- No tuned feel number changed. No new database table, no schema, no Prisma, no dependency, no deploy file, no page, no price, no
+  legal or policy text.
+
+**What is left.** The rooms of the hall, the campus and the house on city-c4a's interior kit (merged here, not yet used); `city.nexus` on after the Soundcheck finding; the Voice Booth Wall, the
+Set and the Green Room (phase 8, with the channel on screens and video); the Frame Walls' featured cards (the owner's picks; a list
+read would need the CARD-SAFE-1 lookup); the arcade, the jam stage and Made by Players once publishing lists games; the owner's
+walk on a real phone.
+
+## trydunk-bytes, 2026-12-16 (FDB-4: /try's first dunk under 8,000,000 B; phone-skin2048's finding 4; no knob)
+
+**What changed.** On `/try` only, the contest's preload (knob `dunk.preloadSet`, on since 2026-12-02) now waits for the first dunk.
+Since that flip it loaded behind the intro and held the guest's first runways ("Getting the contest ready") until it was in: his
+body, the venue's dressing (the parked bus and sedan, the racing props, the pier and the sail boards), the onlookers and the
+finalists, seven rival bodies in all. That is what put /try at twice the bar on the cloud rig. On /try it now starts at the contest
+set's `fel:dunk1-in` mark, released by the same hold the soundtrack (FDB-2) and the 2048 skin (phone-skin2048) wait on:
+`lib/babylon/core/firstDunkHold.ts`, phone-skin2048's hold moved to a shared home unchanged. `/play/dunk` and every other page
+preload at once, as before. The preload itself is unchanged: once released it holds the guest's next run until it is in, as it
+holds the first run elsewhere.
+
+**How it was measured.** `scripts/probes/_dunk1-requests.mts DIRECT=1`, the FDB-4 method and accounting, now runnable here (below),
+against a production build of this branch (`next build`, `next start -p 3933`), cloud rig: SwiftShader, 393×852 DPR 3, 9/1.5 Mbps at
+150 ms, 4× CPU. Two runs each.
+
+| Build | Cold direct /try → `fel:dunk1-in` | Run 1 / run 2 |
+|---|---|---|
+| Before (`2a07167e`, the preload behind the intro) | **16,001,650 B** | the same both runs |
+| After (the preload waits for the mark on /try) | **8,913,681 B** (−7,087,969 B) | the same both runs |
+| Experiment, not shipped: the face rig waits too | 7,423,245 B (−1,490,436 B more; 576,755 B under the bar) | the same both runs |
+
+Before, the biggest files ahead of the mark: `sedan.glb` 2,457,810 B, `face-rig.bin` 1,482,555 B, the Babylon chunk 1,100,595 B, the
+player's body 1,066,220 B, `hoop.glb` 885,671 B, `hoopbus.glb` 844,466 B, then seven rival bodies (mako, umber, jinx, ace, bolt,
+volt, grit: 3,756,073 B). After: the face rig, the Babylon chunk, the body, the hoop, the palms (507 KB), the ball (280 KB), the
+crest on the age step (245 KB); the JavaScript is 3.32 MB of the 8.91 MB. No rival, bus or sedan is requested before the mark; jinx
+(his body) is the first GLB after it (+24 ms, +18 ms). No song preview before the mark, no babylonjs.com request, in all four runs.
+
+**What the guest sees before the mark.** The same scene: the court, the hoop, the stalls, the palms, the boardwalk crowd and you
+(`evidence-pre-mark-base-vs-try.jpg`: the frame after the start card, before | after | the pixels that differ). None of the deferred
+dressing was in frame before the mark in either build. Two things differ, both the preload's own:
+- the "Getting the contest ready" card is not on screen before the mark (before, it sat over the scoreboard from the first runway);
+- the first runways are not held for it, so dunk 1 comes sooner (READY 32.7 / 31.3 s before, 26.4 / 23.8 s after on this rig).
+
+After the mark, the card shows during his first turn while the set loads (15 % at +2 s, 65 % at +12 s on this rig), and the guest's
+next run waits for it ("THE CONTEST IS GETTING READY"), as the first run did before. His body comes first; his turn waits for it, as
+FIRST-DUNK-BUDGET shipped it.
+
+**Not under the bar yet: 8,913,681 B, 913,681 B over.** What is left before the mark is what dunk 1 draws, plus the CC0 face rig
+(`face-rig.bin`, 1,482,555 B). The face rig is the player's own face on a phone (blinks, eye looks, the mouth: `art.faceRig` and
+`art.faceLife`, both 1), and it is on screen from the first frame, so it stays (the brief's rule: what the guest sees before dunk 1
+does not change). Measured as an experiment (uncommitted, `experiment-face-rig.patch`: `prefetchFaceRig` waits on the same hold):
+7,423,245 B both runs, under the bar by 576,755 B. The cost: on /try the player's face would not blink or move until the mark, and the
+face rig's shader variant would compile on the player mid-night instead of in the load. That is the owner's call, not this lane's.
+
+**The probe** (`scripts/probes/_dunk1-requests.mts`), the accounting unchanged:
+- `ANGLE=` picks the GL backend: metal on a Mac, swiftshader elsewhere (`--use-angle=metal` gives no WebGL on Linux);
+- it answers today's age step the way a guest who does not save does ("Play without saving") and taps the start card until it goes;
+- `next start` needs `NEXTAUTH_SECRET` in production: the header comment says to pass a throwaway value inline, for the local server
+  only, never a real secret and never in a file;
+- `OUT=` writes every response before the mark (url, bytes, start), `SHOTS=` the frames before and after the mark.
+
+**The guard** (`lib/babylon/modes/dunkTryHold.test.ts`, no browser): the hold's rule (/try until dunk 1, nowhere else, one release
+for the skin and the contest), the preload's first step is the hold (nothing is held, fetched or set up before it), the contest set
+releases it right after its mark, and /try's prefetch list (the age step's files) carries no rival body, bus or sedan.
+
+**A finding, not changed (every page, not only /try):** on a device slower than the preload's 20 s cap (`PRELOAD_CAP_MS`) the card
+"Getting the contest ready" never leaves. The cap lifts the hold and clears the card, then the preload's later steps write its
+progress again (0.5 → 1), and nothing clears it a second time: on this rig it sat at 100 % for the rest of the night, through the
+cut (base run, frames 3 and 4). A one-line fix (no progress once the hold has lifted) would change `/play/dunk`, which this lane may
+not; for the owner.
+
+Evidence (`/tmp/claude-0/s/588657014458/scratchpad/trydunk/`): `dunk1-{base,try,face}-run{1,2}.{log,json}` (every response before the
+mark), `shots-*/` (the frames), `strip-base-run1.jpg`, `strip-try-run1.jpg`, `evidence-pre-mark-base-vs-try.jpg`,
+`experiment-face-rig.patch`.
+
+Flags:
+- No tuned feel number changed, no knob added (the brief: none is needed unless a deferral is visible). The preload's own timing on
+  /try moves from the first runway to the mark; on every other page it is unchanged.
+- Shared files: `lib/babylon/modes/DunkMode.ts` (+1 import, +9 lines at the top of `preloadContestSet`), `lib/babylon/core/phoneSkinMap.ts`
+  (its hold moved to `firstDunkHold.ts`; the same exported names and behaviour; `phoneSkinMap.test.ts` unchanged).
+- `assumption:` "what the guest sees before dunk 1" is the scene, the player and the HUD's content; the loading card and the held runway
+  are the preload's wait, not content, so removing them before the mark is the point of the change, not a visible change to undo.
+- `assumption:` the mark is where the contest set starts (the first quiet beat after your first dunk is in, in practice his first
+  turn), as FDB-2 defined it; this lane did not move it.
+- The rig is slower than the owner's Mac; the absolute numbers are this rig's. The difference is the change's.
+
+## city-c4a, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party", and §5.3 the shared interior kit; owner card 2026-12-08 pick 6; group "City · arts")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **Façades and door cards** on the slots the dark arches had (no arch moved): Soundcheck Row's Groove Academy, the Cypher, the
+  Read, the Scene Vault, Deep Crates, the Maker Loft, the Chair and the Night Rooftop; the Commons' lawn (an open-air stand), the
+  bandshell (a shell) and the clubhouse (a house); Venice's stage, screen and arcade, on the seam street at Venice's own spots' x
+  (Venice's park and `VeniceHubMode.ts` are untouched).
+- **Walk into the gold ring** and the card names the place, says one line, and offers its real pages and games, one tap each
+  ("Play Groove Academy", "Your party", ...). A game goes through the city's own launch (`cityNavigationHref`: its end screen
+  brings you back beside the door); a page gets `?from=city&spot=<place>` and the return mark, as C3's doors. No page was changed:
+  every sign-in, age and price rule is the page's own. A door to a page that does not exist yet (`/create/scene`, `/create/music`)
+  is not offered; the arcade's homebrew shelf is not linked from the city (its own F2 hardening keeps its path in its own files).
+- **Story gates** (the spec's `unlock`): C2's rule. With `world.lifeOn` on, a place whose chapter is not reached is drawn dark
+  and its card says "Its lights come back with Chapter N. The door is open now." — the door still opens (§2: never refuse play).
+  With `world.lifeOn` off (it ships off), every door is lit.
+- **Go inside** (`city.artsRooms`): nine places have a room — seven on Soundcheck Row (all but the Night Rooftop, a roof), the arcade
+  and the clubhouse. The screen fades (220 ms), you stand inside the door facing the desk; walk to the desk's ring for the same card,
+  and to the way-out ring by the door for "Step outside", which puts you back on the street beside the door. A save while
+  inside saves the door's way back, never the room.
+- **The map** draws each arts door as a dot.
+
+**The shared interior kit** (`lib/adventure/city/interior/`; city-c4b builds its rooms on it): `roomKit.ts` is pure — a room is
+a size, a palette (floor, wall, trim, accent, lit) and items from 19 kinds (counter, shelf, chair, table, screen, light, stage,
+rug, rack, mirror, booth, speaker, cabinet, seats, locker, crate, bench, board, plant), each turned 0–3 quarter turns; it gives
+the boxes and quads to draw (walls face inward only, so the camera sees in from outside them), the solids (walls, the door wall
+closed, tall items; low ones stepped on), and the desk and way-out rings. `roomView.ts` draws a room as ONE mesh with one
+material, vertex colour, a self-light lift, no texture and no file (rooms here are 312–802 triangles; the kit's cap is 6,000).
+`cityRooms.ts` builds the room at a bay off the map (x 1152, z 600), switches the city's and Venice's roots off while you are
+inside, gives the world the room's ground and walls, and puts you back beside the door on the way out (a fast travel from inside
+closes the room too).
+
+**How the doors are built.** `lib/adventure/city/cityArtsLinks.ts` (the cards), `cityArts.ts` (where each stands, its ring, its way
+back, its boxes, its room). The façades are vertex colour in the ONE far mesh, and most reuse the dark arch's own four boxes
+recoloured (net 0 triangles): the far mesh grows +110 triangles over C3 (14,570 → 14,680; `scripts/city-budget-tests.ts` caps it
+at C1 + 4,500 = 15,058, a cap city-c4b shares). Not solid, like C3's. **The arts' rings show only within 24 m of the player**
+(`ARTS_RING_SHOW_M`, `cityView` `closeRings`): on C3's near-only rule, Soundcheck Row's eight rings were all on in a sideways
+view, +5 active meshes typical; within 24 m at most three show anywhere (the Venice seam's three), and your own ring always shows
+from its way back.
+
+**Knobs** (new, group "City · arts"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.arts` | **0** (see the phone numbers: the row is already over at one place with it off) | C3's city exactly: the fourteen places are dark arches (tested) |
+| `city.artsRooms` | **0** (needs `city.arts`) | the doors work, no "Go inside" |
+
+**Phone numbers** (`scripts/probes/city-c4a/perf.sh` on :3935, the mobileBudget profile through the esbuild page built from
+`scripts/probes/city-c4a/entry.mjs`: 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7,
+6 game seconds). Each cell: the typical frame, then the worst frame, as draws / active meshes. Before = the same page with
+`city.arts` 0 (today's city); after = `{"city.arts":1,"city.artsRooms":1}`. Texture 87.8 MB, 1 body, 0 particles, 0 page
+errors in every run.
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| Soundcheck Row's stop | 40 / 17 · 43 / 19 (worst 47 / 19 · **77 / 56**) | 40 / 17 · 44 / 19 (worst 47 / 19 · **77 / 56**) |
+| Beside Groove Academy (Soundcheck) | 41 / 19 · 43 / 21 (worst 47 / 20 · **68–69 / 57–58**) | 41 / 19 · 43 / 22 (worst 49 / 21 · **69 / 59**) |
+| Beside Venice's stage (the seam street) | 60 / 36 · 67 / 52 (worst 71 / 45 · 74 / 54) | 59 / 36 · 67 / 52 (worst 71 / 45 · 74 / 55) |
+| Beside the bandshell (the Commons) | 43 / 20 · 43 / 22 (worst 50 / 21 · 51 / 28) | 44 / 21 · 43 / 24 (worst 50 / 23 · 51 / 28) |
+| Beside the clubhouse (the Commons) | 42 / 19 · 43 / 22 (worst 48 / 21 · 51 / 28) | 42 / 19 · 43 / 23 (worst 48 / 22 · 51 / 28) |
+| Inside Groove Academy's room | — | 36 / 13 · 38 / 15 (worst 42 / 16 · 42 / 16) |
+| Inside the arcade's room | — | 36 / 13 · 38 / 15 (worst 42 / 16 · 42 / 16) |
+| Inside the clubhouse | — | 36 / 13 · 38 / 15 (worst 42 / 16 · 42 / 17) |
+
+The first cut (every arts ring on the near-only rule) read beside Groove Academy 43 / 26 sideways typical and 68 / 63 worst; the
+24 m rule took it to the table's numbers.
+
+**Why the switches ship 0.** Row `city` is 76 draws / 56 active meshes. **With the arts off, today's city already reads over it
+sideways on Soundcheck Row** — 77 / 56 at the stop, 68–69 / 57–58 beside Groove Academy — on the frames where the camera faces
+west: Venice's whole scene is drawn there (about 400 k vertices), because Soundcheck stands inside `VENICE_SHOW_M` (320 m from
+Venice's park; `CityMode.ts`, city-shell's tuned number, not changed here). The arts add 0 draws and at most 1 active mesh to
+those frames (their own ring), and nothing measurable anywhere else; the rooms are far inside (42 / 17 worst). The rule is
+"ship 1 only if measured inside", and on those frames the after is not, so both switches ship 0 and this is a **finding for the
+owner**: once the Soundcheck frame is back inside the row (for example Venice hidden from further in, which is a feel call on
+city-shell's number), `city.arts` and `city.artsRooms` are one constant each in `lib/adventure/city/cityUi.ts` (and the two
+`cityDoorsOn()` equality tests in `cityDoors.test.ts` and `cityServices.test.ts` then gain `arts: true`). Row `venice_hub`
+untouched: the arts draw nothing in Venice's park. No budget raised; `mobileBudget.json` untouched.
+
+**Evidence** (phone, 390 × 844, `/tmp/claude-0/s/588657014458/scratchpad/city-c4a/evidence/`, rig `scripts/probes/city-c4a/`
+with city-c3's `ui-build.mjs`): the cards of Venice's stage, the arcade (with "Go inside"), the bandshell, the clubhouse, the
+Read and the Night Rooftop; Groove Academy's door, inside its room, its desk's card, its way out and back on the street, and the
+arcade's; a tap on Groove Academy's game (to `/play/music?from=city&spot=sr.studio`, the return mark left); `city.arts` 0 (the
+dark arch); the map's arts dots. The rig has no story state, so `world.lifeOn` draws no place dark there: the drained card is
+covered by `cityArts.test.ts`, not a picture. The shots found the studio's chair (not solid) beside the desk's ring, walked into
+and hiding the player's legs at the desk: it now stands behind the counter, and `roomKit.test.ts` keeps every walk-through piece
+out of a metre round each desk's ring.
+
+**Flags and assumptions.**
+- New tuned numbers (nothing changed from before): `ARTS_RING_SHOW_M` 24 m, `ROOM_FADE_MS` 220 ms, `ROOM_SELF_LIGHT` 0.45, the
+  rooms' 16 × 14 m size, the bay at (1152, 600).
+- `assumption:` Venice's stage, screen and arcade stand on the seam street at Venice's own spots' x (Venice's park is Venice's code).
+- `assumption:` the façades are not solid (as C3's), the clubhouse's body included.
+- `assumption:` a room returns you beside its door (never inside a room on load), and a save inside saves that spot.
+- `assumption:` `/create/scene` and `/create/music` do not exist, so no card offers them; Deep Crates offers Groove Academy ("Your
+  songs in Groove Academy").
+- `assumption:` the clubhouse's card offers `/squads` and `/team`, each page showing its own members only (§2 kids' rules).
+- `scripts/city-budget-tests.ts`: C3's checks unchanged; added the arts' far-mesh CONTROL and cap, the close-only ring checks and
+  "a room is one mesh with no texture". `SHIPPED_DOORS` reads `city.arts` too.
+- The probe seam (`window.__CITY__`, dev or loopback agent runs only) also lists the open room's rings and names the room.
+
+**What is left.** The switches at 1 once the Soundcheck frame is inside the row (above); "Back to the city" on the arts' pages
+(C3's chip knows the services' pages only; the games already come back by their end screen); the owner's walk on a real phone.
+## dunk-card, 2026-12-16 (the contest's preload card past its cap; trydunk-bytes' finding; no knob)
+
+**The bug.** On a device slower than the preload's cap (`PRELOAD_CAP_MS`, 20 s), the cap lifted the hold and cleared "Getting the
+contest ready", then the preload's later steps, still loading, wrote their progress again (50 → 65 → 70 → 100 %) and nothing cleared
+it a second time. The card sat at 100 % for the rest of the night, through the cut, on every dunk page (`/play/dunk` and `/try`).
+
+**The fix** (`DunkMode.preloadContestSet`, one flag): once the hold has lifted, at the end of the work or at the cap, `progress()` writes
+nothing. The preload keeps loading and its result still lands (his body, the onlookers, the finalists, the shaders); only the card
+stays gone, as RUNUP-STALL-3 meant ("the card goes with the hold"). Inside the cap nothing changes: 0, 15, 20, 50, 65, 70, 100 % and
+gone, as before. The cap, the card's look and every timing are unchanged.
+
+**The guard** (`lib/babylon/modes/dunkPreloadCardCap.test.ts`, no browser): it runs `preloadContestSet`'s own source (transpiled, each
+step it awaits stubbed) on a fake clock. Onlookers settling at 24 s: before the fix the writes after the clear were 0.5, 0.65, 0.7, 1
+(the test failed); after, none, and every step still finished. A preload inside the cap: the same eight writes as before.
+
+**Measured** (production builds, `/try`, the FDB-4 rig: SwiftShader, 393×852 DPR 3, 9/1.5 Mbps at 150 ms, 4× CPU; one run each; the
+card's % read once a probe tick, about a second, for 75 ticks after `fel:dunk1-in`):
+
+| Build | The preload | The card after the mark |
+| Before (`a79426c5`, trydunk-bytes) | in after 49.5 s | 0 → 20 %, cleared by the cap (tick 9), back at 50 % (tick 10), **100 % from tick 31 to the end** |
+| After (`lane/dunk-card`) | in after 44.5 s | 0 → 50 %, cleared by the cap (tick 10), **gone to the end** |
+
+Evidence (`/tmp/claude-0/s/588657014458/scratchpad/dunkcard/`): `evidence-card-before-after.jpg` (+5 / +30 / +60 / +75 s; before, the
+card over the cut screen at 100 %; after, none), `measure-{before,after}.log`, `card-{before,after}.json`, `shots-{before,after}/`.
+
+Flags:
+- No tuned number changed: `PRELOAD_CAP_MS` stays 20000; the card, its steps and the hold are as they were.
+- No knob: a card stuck at 100 % is a bug, not a feel, and nothing changes on a device inside the cap. `assumption:` the lane rule
+  "every behaviour change behind a new knob" is for feel changes; a knob here would only make the stuck card selectable.
+- Shared file: `lib/babylon/modes/DunkMode.ts` (+1 line, one guard in `preloadContestSet`).
+
+
+## city-c5, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World first, menus stay"; group "City · sports")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **Twenty-one places with a lit door or stand and a gold ring.** Venice's ten V4 spots stand on the seam street out of Venice's
+  park (Venice's park and `VeniceHubMode.ts` are untouched), each a board on two posts under a little roof with its sport's prop
+  (the skate ramp, Beach Bowl's goalposts, the Nets' net, the Beach Pitch's goal, the Ring's ropes, the Weight Pen's rack, the
+  Paddle Courts' low net, the Start Line's banner, the Sandlot's backstop, the Break's boards). Floodlight Hill's five (Triumph
+  Arena, Floodlight Stadium, Hilltop Ballpark, the Clay Courts, the Hall of Banners), Cedar Steps' five (Cedar Dojo, the Ring Hall,
+  the Neon Cage, the Tournament Yard, Canopy Court) and the Commons' Pitch-and-Putt take the slots their dark arches had (no arch
+  moved): a gate with a sign band and a floodlight mast, a door with banners, the dojo's roof and lanterns, a torii, a court's
+  header with its paint and net, the first tee's flag.
+- **Walk into the gold ring** and the card (city-c4a's card, reused) names the place, says one line, and offers the place's
+  EXISTING games and pages, one tap each. A query is added only where the mode already reads it: a place look (`?place=beach-bowl`,
+  `beach-pitch`, `beach-dash`, `sandlot`, `clay`, `grass`, `dome-night`, `night-meet`, `night-dome`), a combat arena
+  (`?arena=dojo`, `cage`) or a court location (`?location=canopy`). No mode file changed. **Each fight keeps its own page's gate**
+  (the body fight's 18+ birth-date check, the duel's sign-in; Triumph Arena's page serves a teen its practice Arena): the card says
+  so and the page decides. The Physics Arena (C2's own door on Floodlight Hill) is frozen and not touched.
+- **Story gates** (the spec's `unlock`): C2's rule. With `world.lifeOn` on, Floodlight Hill's places (Chapter 3) and Cedar Steps'
+  and the Pitch-and-Putt (Chapter 1) are drawn dark until their chapter and say so; the door still opens. Venice's ten are core:
+  never drained. With `world.lifeOn` off (it ships off) every door is lit.
+- **Go inside** (`city.sportsRooms`): Triumph Arena, the Hall of Banners, Cedar Dojo, the Ring Hall and the Neon Cage have a room
+  from city-c4a's shared kit (the arena's court and seats, the banners and trophy shelves, the dojo's mat and scroll, the ring and
+  its seats, the cage floor under neon). Same fade, desk card and "Step outside" as the arts rooms.
+- **The map** draws each sports place as a dot.
+
+**How it is drawn, and the far-mesh cap.** The far city's ONE mesh is at its shared cap (4,492 of 4,500 triangles over C1 with
+every phase-4 switch on; the cap is never raised). So the eleven non-Venice doors are drawn there as their dark arch's own four
+boxes, recoloured (a gate wider, a torii red): **the far mesh is exactly the same size with the sports on (15,050 = 15,050)**,
+tested. Everything else — Venice's ten stands and props, every extra — is ONE small mesh of its own (`citySportsView.ts`:
+vertex colour, no texture, no file), built only from the places on the near pieces (the phone's 5 × 5, C3's near-only rule per
+piece) and hidden in Venice's park on a phone (the quiet rule): 742 triangles at its busiest on a phone, 824 on desktop, none
+far from a sports place (guarded in `scripts/city-budget-tests.ts` at the measurement + 5 %). Not solid. **One sports ring shows
+at a time**: the nearest within 12 m (`SPORTS_RING_SHOW_M`); your own from its way back.
+
+**Knobs** (new, group "City · sports"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.sports` | **0** (see the phone numbers: the row is already over at one place with it off) | today's city exactly: the eleven city places are dark arches, Venice's ten nothing (tested) |
+| `city.sportsRooms` | **0** (needs `city.sports`) | the doors work, no "Go inside" |
+
+**Phone numbers** (`scripts/probes/city-c5/perf.sh` on :3907, the mobileBudget profile through the esbuild page built from
+`scripts/probes/city-c4a/entry.mjs`: 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7,
+6 game seconds). Each cell: the typical frame, then the worst frame, as draws / active meshes. Before = `city.sports` 0 (today's
+city, with city-c4a and city-c4b merged); after = `{"city.sports":1,"city.sportsRooms":1}`. A `spot=` arrival stands you beside
+the door whatever the switch, so before and after stand on the same spot. Texture 87.8 MB (85.2 at the control), 1 body,
+0 particles, 0 page errors in every run. The `city` row: 76 / 56 / 88 MB / 2 / 0.
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| Where Venice puts you (control, in the park) | 54 / 31 · 62 / 42 (worst 62 / 41 · 67 / 50) | — (phone quiet rule: nothing drawn in the park) |
+| Beside the Bowl (seam street, west end) | 58 / 37 · 64 / 48 (worst 67 / 44 · 70 / 52) | 58 / 37 · 64 / 48 (worst 68 / 45 · 70 / 54) |
+| Beside the Ring (seam street, middle) | 58 / 35 · 68 / 53 (worst 71 / 45 · 75 / 54) | 58 / 35 · 69 / 54 (worst 72 / 47 · **76 / 56**) |
+| Beside the Start Line (seam street, east end) | 49 / 26 · 71 / 55 (worst 72 / 48 · **77 / 56**) | 50 / 27 · 72 / 56 (worst 74 / 50 · **78 / 58**) |
+| Cedar Steps' stop | 40 / 17 · 41 / 18 (worst 47 / 19 · 49 / 20) | 41 / 18 · 42 / 19 (worst 48 / 20 · 50 / 21) |
+| Floodlight Hill's stop | 38 / 15 · 39 / 16 (worst 41 / 17 · 46 / 22) | 39 / 16 · 40 / 17 (worst 42 / 18 · 47 / 23) |
+| Beside the Pitch-and-Putt (the Commons) | 41 / 18 · 42 / 21 (worst 47 / 19 · 47 / 22) | 42 / 19 · 43 / 22 (worst 48 / 21 · 48 / 24) |
+| Inside Triumph Arena's room | — | 35 / 12 · 39 / 16 (worst 40 / 16 · 40 / 17) |
+| Inside Cedar Dojo's room | — | 35 / 12 upright (worst 40 / 16); its sideways run was cut by the hold's time limit |
+
+**Why both ship 0.** The rule was "ship 1 only if measured inside". **Today's city, with the sports off, is already over the row
+sideways at the seam street's east end** (77 / 56 against 76 / 56: Venice is drawn from there, `VENICE_SHOW_M`, city-shell's
+tuned number — city-c4a's Soundcheck finding, on the seam street). The sports add +1 draw and +1 active mesh typical (their near
+mesh), +1–2 at worst (and their one ring), so the middle of the seam street sits exactly on the row (76 / 56) and the east end
+goes to 78 / 58. Everywhere else they are far inside. Once the seam street's frame is inside the row (a feel call on city-shell's
+number), turning them on is one constant each.
+
+**What is left.** The switches at 1 once the seam street's frame is inside the row; walking the rooms on a real phone; the
+art plan's indoor-arena court location (art phase 6's); the Physics Arena stays C2's door only.
+
+## city-c6, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 6 "wheels and edges", §2.3 the racing routes; group "City · edges")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every mode directly: the city is never a
+step in front):
+- **Five doors** on the slots their dark arches had (no arch moved): the Harbor Circuit, Pit Row Garage and the Freight Yard in
+  Harborline, the Airfield in Skyfield, the Cable Car in Highpine. Walk into the gold ring and the card (C4a's arts card, the same
+  machinery) opens the mode one tap each: the Harbor Circuit "Velocity Kart, Harbor Run"; the garage Velocity Kart ("Pick your kart
+  on the start screen"); the Freight Yard Free Run on the Freight Terminal Grid; the Airfield Aero Aces and three of its circuits;
+  the Cable Car Gate Crasher on three venues and Stomp. A guest signs in first and lands on the same link (`cityNavigationHref`);
+  the end screen brings you back beside the door.
+- **A start grid for every racing route in the city** (§2.3), named `[PLACEHOLDER]`: the Stadium Grid (Stadium Oval), the Rooftop
+  Grid (Rooftop Circuit, Neon Rooftop Run), the Mountain Road (Alpine Descent, Summit Climb, the Hydro-Dam), the Orbit Grid (Orbit
+  Station), the Plaza Line (Venice Lines at the City Plaza), the Warehouse Line (Venice Lines at the Warehouse). A chequered line,
+  six painted slots and a gantry with five lights and a name board, on open ground of its own district. Its card opens that
+  circuit, track or venue directly.
+- **`?circuit=`** (Velocity Kart and Aero Aces, `RaceCourse.readCourse`): additive. Read only when `?map=` and `?course=` are
+  absent, before the remembered pick, so a grid opens its circuit; the start screen still lets you change it (it writes `?map=`,
+  which wins). No param = exactly as before (`RaceCourse.circuit.test.ts`). Free Run's `?place=` and the boards' `?venue=` already
+  existed; the cards use them.
+- **Story gates** (C2's rule): everything in an edge district waits on Chapter 3. With `world.lifeOn` on (it ships off) those
+  doors and grids are drawn dark and the card says so; they still open. The Stadium, Rooftop and Plaza grids have no gate.
+- **Go inside** (`city.edgesRooms`): Pit Row Garage (your kart on its lift, the tyre racks, the parts counter) and the Cable Car's
+  cabin, from the shared interior kit.
+- **The map** draws each door and grid as a dot.
+
+**How it is built.** `lib/adventure/city/cityEdgesLinks.ts` (the cards), `cityEdges.ts` (where each stands, the drawing, the rooms),
+`cityEdgesView.ts` (the near mesh and rings). **The far mesh does not grow**: it is at 4,492 of its 4,500-triangle cap with every
+C4 switch on, so each door is its dark arch's own four boxes re-coloured (net 0; `scripts/city-budget-tests.ts` checks it, and with
+c5's sports and the edges both on). Everything else (the places' extras: the circuit's mini grid and sign, the garage's slats and
+parked kart, the freight crane beam, barrier and light mast, the Airfield's windsock and plane, the Cable Car's roof, cable and
+cabin; every start grid) is ONE near-only mesh of its own, vertex colour, no texture: built only from the walk-ups on the near pieces
+(nothing far from them, so no draw), hidden in Venice's park on a phone. Busiest 546 triangles on a phone, 604 on desktop (capped at
++5 %). Not solid. **One ring at a time**: the nearest edges ring within 12 m. A grid is placed by searching outward from its card's
+anchor for open ground of its own district, clear of every solid, its ring 8.5 m from every other ring of the city (c5's included)
+and 6 m from every stop.
+
+**Knobs** (new, group "City · edges"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.edges` | **1** (measured inside the `city` row at every spot it draws) | today's city exactly: the five are dark arches, no grid (tested) |
+| `city.edgesRooms` | **1** (needs `city.edges`; both rooms 42 / 17 at worst) | the doors work, no "Go inside" |
+| `city.edgesHighpine` | **0** (Highpine is over with the edges off: below) | the Cable Car stays a dark arch, no Mountain Road grid |
+
+**Phone numbers** (`scripts/probes/city-c6/perf.sh` on :3913, the esbuild page from `scripts/probes/city-c4a/entry.mjs`: 390 × 844
+upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7, 6 game seconds; arriving at the spot by `?spot=`).
+Worst frame, draws / active meshes. Row `city` = 76 / 56. Before = `city.edges` 0; after = every edges switch on (Highpine's too).
+Texture 87.8 MB, 1 body, 0 particles, 0 page errors in every run.
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| The Harbor Circuit (with the garage and freight gate) | 40 / 17 · 42 / 17 | 42 / 19 · 43 / 19 |
+| The Airfield | 41 / 19 · 42 / 22 | 42 / 19 · 43 / 23 |
+| The Warehouse Line | 44 / 22 · 46 / 27 | 45 / 23 · 47 / 28 |
+| The Orbit Grid | 42 / 19 · 46 / 26 | 44 / 21 · 48 / 28 |
+| The Stadium Grid | 40 / 15 · 44 / 19 | 41 / 17 · 46 / 21 |
+| The Rooftop Grid (Soundcheck) | 47 / 23 · 47 / 27 | 47 / 23 · 48 / 29 |
+| The Plaza Line (the square) | 40 / 17 · 45 / 24 | 42 / 17 · 47 / 26 |
+| **The Cable Car (Highpine)** | 70 / 54 · **72 / 62** | 71 / 55 · **73 / 63** |
+| **The Mountain Road (Highpine)** | 70 / 54 · **71 / 59** | 70 / 54 · **71 / 59** |
+| Inside Pit Row Garage | — | 40 / 16 · 40 / 17 |
+| Inside the Cable Car | — | 42 / 16 · 42 / 17 |
+
+**Why Highpine waits.** Highpine is inside `VENICE_SHOW_M` (320 m from Venice's park; city-shell's tuned number, not changed here),
+so Venice's whole scene is drawn on the frames facing it, and **today's city with the edges off already reads over the row
+sideways there** (62 and 59 active meshes against 56). The edges add at most 1 / 1. Rather than ship nothing, the two Highpine
+walk-ups sit behind their own switch, `city.edgesHighpine` (0): with it off nothing of this lane is drawn in Highpine (the Cable Car
+is its dark arch, as today), and everywhere the edges are drawn the after is inside. city-cull's Venice cull is the fix that brings
+Highpine inside; then `city.edgesHighpine` is one constant in `lib/adventure/city/cityUi.ts`. No budget raised;
+`mobileBudget.json` untouched; row `venice_hub` untouched (nothing of this lane is drawn in Venice's park).
+
+**Flags and assumptions.**
+- No tuned feel number changed (the racing modes' speeds, handling, AI and timing untouched). New layout sizes ([TUNE]):
+  `EDGES_RING_SHOW_M` 12 m, `GRID_HALF` 5.5 m, the grid search's radii (0–38 m), the garage room 16 × 14 m, the cabin 10 × 10 m.
+- `?circuit=` is new and additive; `?map=` and `?course=` already pre-picked a course and still win over it.
+- `assumption:` the grids' names are `[PLACEHOLDER]`; a grid in an edge district shares its district's Chapter 3 gate.
+- `assumption:` the Boardwalk Loop's grid is left to a Venice lane (Venice's park is Venice's code); Beach Sprint and Venice Park
+  are c5's cards; routes whose place is not in the city (the coast, the canyon, the reef...) get no grid.
+- `assumption:` the Hangar (`sf.hangar`) is phase 11 and stays a dark arch.
+- `cityDoors.test.ts` and `cityServices.test.ts` compare `cityDoorsOn()` with the shipped switches; they now carry the edges'
+  switches at their shipped values (still an exact comparison, not relaxed).
+
+**What is left.** `city.edgesHighpine` at 1 once Highpine's frame is inside the row (city-cull); "Back to the city" chips on the
+racing pages (the end screen already comes back); the owner's walk on a real phone.
+
+## city-cull, 2026-12-16 (city-c4a's, city-c4b's and city-c5's finding: the `city` phone row read over on the frames facing Venice; group "City · shell")
+
+**What was wrong.** Venice streams into the city as ONE scene inside `VENICE_SHOW_M` (320 m) of its park (CityMode; city-shell's
+tuned number, unchanged). Soundcheck Row's west end, the Nexus campus, the Commons, Highpine and the seam street are all inside it, so
+on a frame facing west the whole of Venice was drawn: four 78 k-vertex hoops, the court paint, the gold rings, the pier, the kit, the
+watchers. That took a sideways phone frame over the `city` row (76 draws / 56 active meshes): 77 / 56 at the Soundcheck stop, 68–69 /
+57–58 beside Groove Academy, 72 / 60 beside the campus (c4a, c4b), 77 / 56 at the seam street's east end (c5), 72 / 62 at the Cable
+Car and 71 / 59 at the Mountain Road (c6), each with its lane's switches off. `scripts/city-budget-tests.ts`
+held the design only, and the browser rigs measured where a pad walked, not the frames facing Venice.
+
+**What it does now** (`lib/adventure/city/cityVeniceCull.ts`, wired by three short commented lines in `CityMode.ts`; never in Venice's
+park, never in `/play/venice`):
+- **`city.veniceCull` (ships 1): piece by piece, from the camera.** A piece of Venice whose nearest point is past `VENICE_HIDE_M`
+  (360 m, the shell's own number) from the camera goes to the layer no camera draws (the thin-LOD batches' hidden layer, as
+  lane/adv-phone's far hub; no setEnabled, so the phone's cached shadow map is not re-baked); it comes back 8 m inside. Through
+  Venice's haze a piece that far keeps ~2 % of its colour, so the picture is the same. Palms (their thin batches own their layer) and
+  the city's own rings are never touched. It re-reads every 10 frames, or at once after a 4 m move.
+- **`city.veniceBatch` (ships 1): one shape, one mesh.** From Commons, Highpine and the seam street every piece is inside 360 m, and
+  the frames facing Venice still read 60 / 61 active meshes. Venice draws its four hoops (one scan, four clones), its gold ring (a
+  master and its instances) and its court paint (a master and three instances) as separate meshes. From the city each set is drawn
+  as ONE mesh with a thin copy per member: the same geometry, material, place, winding (a mirrored glTF scan gets a mirrored twin),
+  shadows received and layer; the members go to the hidden layer, a copy past 360 m is dropped as its piece would be. The city's own
+  rings stay instances of Venice's ring master (it draws them while it is itself on the hidden layer). In the park the members are
+  themselves again and the twins are not drawn.
+
+**The same picture** (frozen clock, the phone's own backing, `scripts/probes/city-cull/shots.mjs`: the cull on, on again as the
+control, everything it hid put back with the twins off as the before, and all of Venice hidden as the probe's own control; build `394ebe7d`):
+
+| Frame (landscape unless said) | Venice in the picture (all of it hidden: % of pixels changed) | After vs before | On vs on again (control) | Draws / meshes after, before |
+|---|---|---|---|---|
+| Seam street west end (60, -20), facing Venice, yaw -88 | 26 % | **0 pixels** | 0 | 63 / 40, 65 / 48 |
+| Same, yaw -129 | 25 % | **0 pixels** | 0 | 62 / 39, 65 / 50 |
+| Seam street east end (`ven.bikepath`), portrait, yaw -101 | 9 % | **0 pixels** | 0 | 65 / 42, 66 / 49 |
+| The Commons' stop, yaw -136 | 0.5 % | **0 pixels** | 0 | 68 / 47, 68 / 50 |
+| Soundcheck's stop, yaw -82 | 0.04 % | 74 pixels of 2.96 M (13 by more than 8 of 255) | 0 | 61 / 43, 73 / 64 |
+
+The one difference: at Soundcheck a 3 × 4-point speck at the horizon, ~360 m off in the haze (a sliver of a Venice piece past the
+hide distance), is not drawn. Everything nearer, the sets included, is pixel for pixel the same: the twins draw what the members drew.
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/city-cull/evidence/` (`<frame>.jpg`: before | after | difference ×16 | no Venice;
+`soundcheck-landscape-y-84-zoom.jpg`, the speck; `diffs.json`).
+
+**Measured** (`scripts/probes/city-cull/look.mjs` via `sweep.sh`: the c4a/c4b phone rig — esbuild page from `../city-c4a/entry.mjs`,
+390 × 844 and 844 × 390, DPR 3, mobile tier, RASTER 4, SEED 7, virtual clock — standing at the place and turning the camera a full
+circle with the right stick; the worst frame of the turn, any heading). Draws / active meshes against the row's 76 / 56:
+| Place | Before, portrait | Before, landscape | After, portrait | After, landscape | After, arts + rooms + Nexus on, portrait | ... landscape |
+|---|---|---|---|---|---|---|
+| `at=soundcheck` | **71 / 57** (over) | **72 / 64** (over) | 60 / 38 | 61 / 44 | 60 / 38 | 61 / 44 |
+| `spot=sr.studio` | **72 / 57** (over) | **72 / 60** (over) | 62 / 39 | 63 / 42 | 63 / 41 | 63 / 45 |
+| `spot=nx.campus` | **72 / 57** (over) | **72 / 60** (over) | 61 / 38 | 62 / 43 | 62 / 40 | 62 / 46 |
+| `at=commons` | **72 / 58** (over) | **72 / 59** (over) | 70 / 47 | 70 / 48 | 70 / 48 | 70 / 49 |
+| `at=highpine` | 70 / 54 | **71 / 60** (over) | 67 / 44 | 69 / 49 | 67 / 44 | 69 / 50 |
+| `at=cedar` | — | — | — | — | 59 / 35 | 59 / 41 |
+| `spot=com.courts` | — | — | — | — | 62 / 40 | 63 / 43 |
+| `spot=com.blossom` | — | — | — | — | 66 / 43 | 67 / 47 |
+| `spot=com.trail` | — | — | — | — | 66 / 44 | 67 / 48 |
+| `spot=nx.classroom` | — | — | — | — | 68 / 45 | 69 / 49 |
+| `spot=nx.launchpad` | — | — | — | — | 67 / 44 | 68 / 47 |
+| `spot=nx.jamstage` | — | — | — | — | 68 / 45 | 69 / 47 |
+| `spot=ven.stage` | — | — | — | — | 65 / 42 | 67 / 44 |
+| `spot=ven.arcade` | — | — | — | — | 67 / 44 | 68 / 45 |
+| `spot=com.lawn` | — | — | — | — | 69 / 46 | 70 / 47 |
+| `spot=sr.records` | — | — | — | — | 61 / 38 | 62 / 44 |
+| `spot=ven.bikepath` | **72 / 57** (over) | **72 / 57** (over) | 69 / 46 | 69 / 46 | 69 / 46 | 69 / 46 |
+| `spot=hp.lift` | 70 / 54 | **72 / 63** (over) | 67 / 44 | 70 / 52 | 67 / 44 | 70 / 52 |
+| `spot=grid.highpine` | 71 / 56 | **72 / 61** (over) | 69 / 46 | 70 / 50 | 69 / 46 | 70 / 50 |
+
+Before = `city.veniceCull` 0 (the city as `lane/finish-release` ships it, every other switch at its default); after = both new switches
+at 1 (as shipped here); the last two columns also turn on `city.arts`, `city.artsRooms` and `city.nexus`. The rows were measured on
+`04d2d962` (this lane with city-c6 merged); the places without a before (Cedar to the records shop) on `394ebe7d` (with city-c5 merged,
+before c6): the eight places run on both builds read the same to the unit. This rig turns the camera through every heading, so its
+before differs from the c4a / c4b / c5 / c6 rigs' (which walk a path): both read over the row at every place of the findings.
+
+Controls in the record: the sets off with the cull on read over at the Commons (72 / 59, 72 / 60) and Highpine's stop (71 / 61
+landscape): the cull alone does not hold the places ~180 m from Venice. Measured, not held by the guard (other lanes' switches, ship 0):
+city-c5's sports on at `ven.bikepath` 70 / 47, 71 / 48; city-c6's edges and Highpine edges on at `hp.lift` 69 / 46, 71 / 54 and at
+`grid.highpine` 70 / 48, 71 / 52 — all inside the row.
+
+**The switches when on** (asked: `city.arts`, `city.artsRooms`, `city.nexus`; none was flipped, they ship 0):
+at the same places, the worst frame of a full turn, all three on minus shipped: Soundcheck's stop +0 / +0, beside Groove Academy
++0–1 draws / +2–3 active meshes, beside the Nexus campus +0–1 / +2–3, the Commons +0 / +1, Highpine +0 / +0–1, the seam street's east
+end +0 / +0, the Cable Car +0 / +0, the Mountain Road +0 / +0. With all three on, the worst frame anywhere in the record is 70 / 52
+(the Cable Car, landscape), 6 draws and 4 active meshes inside the row.
+
+**The guard** (`scripts/city-budget-tests.ts`, the "FRAMES FACING VENICE" block): the shell's 360 / 320 unchanged; both switches
+ship 1 and are wired; the haze leaves at most 2.1 % at the hide distance (control: more than twice that at the show distance); the
+pure rules (hysteresis, what the cull may take, what a set may take and what splits a set); THE MODEL — how many of Venice's courts a
+camera within 12 m of you draws, with its control (all four at Soundcheck without the cull); THE RECORD
+(`scripts/probes/city-cull/record.jsonl`): the finding's places (Soundcheck's stop, Groove Academy's studio, the Nexus campus, the
+seam street's east end `spot=ven.bikepath`) and, on every city piece Venice is drawn from, the place the model says draws most of
+it — both ways up, every switch on, a full turn with no page error, inside the row; and two CONTROLS the rig must see over the row:
+the cull off at Soundcheck, and the sets off (cull on) at the Commons. A new place nearer Venice changes the model's pick and the
+record must be re-run (`PORT=3909 /home/user/wt/gate-run.sh 900 scripts/probes/city-cull/sweep.sh <site> <places>`).
+
+**Knobs** (new, group "City · shell"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.veniceCull` | 1 | all of Venice while it is streamed in (before) |
+| `city.veniceBatch` | 1 | Venice's meshes as Venice builds them (needs the cull: it rides its look) |
+
+Flags:
+- No tuned number changed: `VENICE_HIDE_M` 360 and `VENICE_SHOW_M` 320 are as city-shell tuned them; no budget row moved.
+- New numbers (this lane): `VENICE_CULL_HYST_M` 8 m (at 352 m the haze leaves 2.4 %), `VENICE_CULL_EVERY` 10 frames,
+  `VENICE_CULL_MOVE_M` 4 m, the guard's `CAM_REACH_M` 12 m.
+- `assumption:` the first time the hoops' twin is drawn the phone compiles one more shader variant (the hoop material with
+  instances); the rings' and the courts' twins reuse their masters' instanced variant. Measured nothing; it is once a session.
+- The speck at Soundcheck (above) is the one pixel change measured; the owner's eye is the judge of whether it shows.
+## city-c7, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 7 "drained → restored, and Stormside", §2.6, §3.3, §5.6; owner card 2026-12-08 pick 3; group "City · restore")
+
+**Two switches, not one.** The brief named one knob, `city.restore`, and also said that with it at 0 or `world.lifeOn` at 0 the city
+must look exactly as today. Stormside's six façades change today's city whatever the life switch says, so they sit on their own
+switch, `city.stormside`; `city.restore` is the two states and "play relights it", and draws nothing while `world.lifeOn` is 0.
+
+**What `city.restore` does** (with `world.lifeOn` on, or `?city.life=<0..1>` for one load):
+- **Every story place has two states** (§2.6; `lib/adventure/city/cityRestoreLinks.ts` `STORY_PLACES`, held in step with
+  `docs/world-locations.json` by `cityRestore.test.ts`): drained until its flag is set, restored after. A place's life is
+  env-restore's own rule, `lifeFromFlags` on its flags (never forked; a story never started is today's look). With `city.restore`
+  0 the rule is exactly C2's and C4a's (and C5's, C6's): `world.lifeOn` and the flag.
+- **Play relights it** (owner pick 3): finishing a game entered from a story place's door relights that place — the end screen's
+  way back (`cityReturn.consumeCityReturnHref`) marks it. A place with no game (the Corner Store, the Fence) is relit by opening
+  one of its pages from its door. The marks are the city's own save on this device (`localStorage` `fel.city.relit`, named
+  `city.r.<placeId>` as §5.6 names them): no server write, no Adventure-save write, no table.
+- **The grey grade is per place**: env-restore's mount through the seam it left for this phase (`HubExtension.life`), given a
+  level and a weight by where you stand: full inside a drained place, fading to nothing `DRAIN_FADE_M` (18 m) past it, and lifted
+  within `CORE_CLEAR_M` + `CORE_FADE_M` (6 + 8 m) of any core place's ring (the square, the gates, the Map Stone, home, every
+  real-service door: never drained). The city's lamp heads dim with it; Venice's people are never thinned (Venice is core) unless
+  `world.coreByStory` is on. Nothing is added on a phone for the grey: it is uniforms, and a drained Stormside place draws fewer
+  pieces than its restored one.
+- **The square's fountain** (its stone is core and never changes): dry until Chapter 1 is done, then it runs as light (a glowing
+  basin and a column of light, one small emissive mesh, drawn only while the square's piece is near). The far mesh changes only
+  the water's colour (the same triangles).
+- **The card** of a drained door still opens every game (pick 3) and adds "Play here and its lights come back."
+
+**What `city.stormside` does**: Stormside's six story places round the Stormside stop (§3.3) — the First Court, the School Yard
+and the Block Court on four cleared lowrise lots, the Corner Store and the Stoop on the street faces of two blocks that stay, the
+Fence in the gap of the Block Court's west fence. Each has a gold ring (the nearest within 24 m only) and C4a's arts card, its
+games and pages one tap each; the Corner Store has a room from the shared interior kit (three aisles, the counter with your list
+and today's drill). Chapter 2 is not built: the First Court offers the 1v1 it has today, nothing of the chapter; its beat flags
+`ch02.b04`, `ch02.b09`, `ch02.b10` are the spec's proposed names, read and never written, so Stormside restores by play only.
+**Near only**: the far mesh (at its shared cap, C1 + 4,492 of 4,500) holds none of it and gets smaller (−280 triangles: their
+arches and cleared blocks leave it); the six are one vertex-colour mesh of 1,550 triangles at most (`cityRestoreView`), built
+from the places on the near pieces only. Your Place and the Bus Stop keep their arches; no other arch moves.
+
+**Knobs** (new, group "City · restore"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.restore` | **1** (measured inside the row; with `world.lifeOn` 0, shipped, nothing is drawn differently) | C2's and C4a's rule only: no relit marks, the fountain as C1 drew it |
+| `city.stormside` | **0** (measured inside the row, but it changes today's city with `world.lifeOn` 0: the owner's call) | their dark arches (tested) |
+
+`?city.life=0` (or `1`) previews every story place drained (or restored) for one load, whatever the switches and the save.
+
+**Phone numbers** (`scripts/probes/city-c7/perf.sh` on :3915, the mobileBudget profile through the esbuild page built from
+`scripts/probes/city-c7/entry.mjs`: 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, 4× CPU, SwiftShader, SEED 7,
+6 game seconds). Each cell: the typical frame, then the worst, as draws / active meshes. Before = both switches 0; on =
+`{"city.stormside":1,"city.restore":1}` (what shipping both at 1 looks like with `world.lifeOn` 0); drained and restored = on with
+`?city.life=0` and `?city.life=1` (the life mounted, as `world.lifeOn` would). A `spot=` arrival stands you beside the place
+whatever the switch. Texture 87.8 MB, 1 body, 0 particles, 0 page errors in every run. The `city` row: 76 / 56 / 88 MB / 2 / 0.
+Measured on the tree with city-c5 merged, before city-c6's merge.
+
+| Where | Before: upright · sideways | On | Drained | Restored |
+|---|---|---|---|---|
+| Stormside's stop | 39/16 (41/18) · 40/17 (43/19) | 40/17 (43/19) · 41/19 (44/20) | the same as on | — |
+| Beside the First Court | 40/16 (45/19) · 41/19 (47/19) | 41/17 (46/21) · 42/20 (48/21) | the same as on | the same as on |
+| Beside the Block Court | 40/19 (44/21) · 43/22 (46/23) | — | 41/20 (47/23) · 44/24 (47/25) | the same as drained |
+| The square (the fountain) | 39/16 (40/18) · 43/23 (46/28) | the same as before | the same as before (dry) | 39/16 (41/18) · 43/24 (47/29) (light) |
+| Inside the Corner Store | — | — | — | 36/13 (42/16) · 38/15 (42/17) |
+
+Every frame is far inside the row. The places add +1 draw and +1–2 active meshes (their near mesh and their one ring); the light
+fountain +1 active mesh near the square; the grey adds nothing measurable. Other over-row frames in today's city (Soundcheck Row,
+the seam street's east end: Venice is drawn from there) are pre-existing and are lane/city-cull's.
+
+**What is left.** `city.stormside` at 1 (the owner's call); an in-world "relit in Chapter N" sign (the card says it instead: a
+sign is an addition on a phone for the grey state, and the sign atlas is nearly full); the drained places' people and music
+(phase 8's); Block Court rain; Chapter 2's beats setting `ch02.bNN`; moving the relit marks into the Adventure save if the owner
+wants them synced (a server write, not done).
+
+
+## city-c8, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 8 "Life I: people", WITHOUT the channel on the city's screens; owner pick 2026-12-16 "game-life"; group "City · life")
+
+**What you can do with the switch on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **People with day routines.** By the time of day (morning 5–11, midday 11–16, evening 16–21, night; `?daypart=evening`
+  previews one), the shipped crowd stands and sits at the Commons Courts' bleacher and sideline, Blossom Park's bench and court
+  side, and round the fountain in the square. The court rivals (Cass, Ty, Pilot, Zo, Stack) warm up at the courts and wait for
+  next; Uncle June keeps his bench; the MCs and Scoop drift between their places. On a desktop or TV a **pickup run** plays on the
+  Commons Courts' court A (Venice's court-life shooter and rebounder, the shipped NPC hooper and ball) and the bleacher cheers a
+  make. No new art: the crowd's baked bodies and the NPC hooper only.
+- **The court doors' cards say who is here** (in plain words), show **this week's poster** (the Signature Challenge from the
+  existing `GET /api/signature`: the twist, the target and the top score, never a name off the leaderboard) and, at the Commons
+  Courts, **your trophy case** (the end screen's own records on this device, with a verified adult's account bests through the
+  existing `GET /api/bests`). A poster board and a trophy case stand by the court doors (near-only mesh).
+- **The Legends Wall** (on the seam street out of Venice's park): four framed cards, the king of each of Venice's four courts'
+  games; **the Walk of Fame**: six brass plates in the street; **the Voice Booth Wall** (Crossroads) and **the Radio Tower**
+  (Soundcheck Row, a mast with its red light; drained until Chapter 2 under `world.lifeOn`, or by city-c7's one-load `?city.life=` preview; its door still opens); **the
+  Made-Game Portals** (the Commons). Each frame opens the card page, `/card/<slug>`. The Legends Wall also offers each court's
+  game ("Beat the best"; a guest signs in first, as at a door).
+- **The rules the walls keep.** CARD-SAFE-1: a frame shows only a **published card of a verified adult** (`canPublishCard`, the
+  public card's own check, on the server); never a card of an under-18 account or of an unknown age. SPEC-THE-MIC: a voice card
+  shows only when **signed** (none is signed today, so both voice walls say so honestly; no take is ever played by the city).
+  The portals light only for a curated, approved published game with its maker's card: **none is approved yet**
+  (`CITY_PORTALS` is empty), so the portals stand dark and the card says so.
+- **Left out on purpose (the channel):** The Set, the Green Room, the Jumbotron, the Diner TVs and Your TV stay dark arches or
+  unlit fixtures. No video surface, no `/live`, no stream, no episode storage.
+
+**How it is drawn.** The far city's ONE mesh is at its shared cap (4,492 of 4,500 over C1); the three city places stand on their
+dark arches' own four boxes, recoloured, so **the far mesh is the same size with the life on** (tested: the life adds 0 triangles).
+Venice's two, the near parts of all five (the frames, the plates, the booth's mic, the tower's mast and light, the two side
+portals) and the court fixtures are ONE small near-only mesh (`cityLifeView.ts`: vertex colour, no texture, no file): 424
+triangles at its busiest on a phone, 554 on desktop, none far from them (guarded at the measurement + 5 %). A card repaints a
+frame with its accent (the same triangles). One life ring at a time (the nearest within 12 m). Not solid. The people: the shipped
+crowd (one per stand on a desktop), mounted within reach (desktop 150 m, a phone 60 m) and let go 30 m past it; **a phone draws at most 3 people a
+stand, one body, at most 6 in all (the nearest whole stands, drawn as ONE crowd: one mesh), and never the pickup run**; `city.lifePhonePeople` 0 gives a phone
+the places and walls but no people. In Venice's park a phone draws none of it (the quiet rule).
+
+**The data.** `GET /api/city/life` (new, read-only): the display fields (slug, name, accent, mode, top score, PRQ) of the cards
+the walls may show; it stores nothing (no view count, no row), no cache, rate limited; asked once per visit and only while the
+switch is on (0 = nothing is fetched). The posters and trophies read existing endpoints only.
+
+**Knobs** (new, group "City · life"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.lifeNpcs` | **1** (measured inside the `city` row at every spot it draws, both ways up: below) | today's city exactly: the five places are dark arches (Venice's two are not there), no people, no poster, no fetch (tested) |
+| `city.lifePhonePeople` | **1** (needs `city.lifeNpcs`) | a phone gets the places, posters and walls but no people |
+
+The id is `city.lifeNpcs`, not the brief's `city.life.npcs`: the catalogue takes one dot (knobs.test.ts), and the test was not
+relaxed.
+
+**Phone numbers.** Two rigs on the esbuild page from `scripts/probes/city-c4a/entry.mjs` (390 × 844 upright and 844 × 390
+sideways, DPR 3, mobile tier, 4× CPU, SwiftShader), on `lane/city-c8` with city-cull (`aa985710`) and city-c7 (`2b169b18`) merged,
+arriving at each spot by `?spot=` / `?at=` at the busiest hour (`&daypart=evening`). Before = `city.lifeNpcs` 0, after = 1.
+(1) city-cull's turning rig (`scripts/probes/city-cull/look.mjs`, the camera a full turn, 14 game seconds, every heading's worst
+frame; draws / active meshes against the row's **76 / 56**):
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| The Commons Courts (bleacher, sideline, poster, trophy case; the people) | 62 / 40 · 63 / 43 | 63 / 41 · 65 / 45 |
+| The square (the fountain's two groups) | 41 / 24 · 41 / 32 | 41 / 24 · 43 / 32 |
+| Blossom Park Court (the bench, the court side, its poster) | 66 / 43 · 67 / 47 | 67 / 44 · 69 / 48 |
+| The Commons' stop | 70 / 47 · 70 / 48 | 71 / 48 · 71 / 49 |
+| The Legends Wall (the seam street) | 67 / 44 · 67 / 44 | 68 / 45 · 69 / 46 |
+| The Walk of Fame (the seam street's east end) | — | 70 / 47 · 70 / 47 |
+| The Radio Tower (Soundcheck Row) | — | 60 / 36 · 62 / 39 |
+| The Voice Booth Wall (Crossroads) | — | 43 / 30 · 43 / 33 |
+| The Made-Game Portals (the Commons) | — | 64 / 43 · 65 / 45 |
+
+(2) the c8 rig (`scripts/probes/city-c8/perf.sh`, standing at the Commons Courts 20 game seconds so the people are in the frames):
+**texture 87.84 MB with the people and without** (row 88), 1 skinned body (row 2), 0 particles, 0 page errors.
+
+**The texture finding (fixed here, flagged).** The first measurement read **88.18 MB** with the people (87.84 without): each crowd
+block's `Mesh.clone` deep-copies its body's baked-animation manager, and that copy's `RawTexture.clone` allocates a fresh float
+texture (92 × 484, ~0.17 MB) and then swaps it for the shared one, so the fresh one stays on the GPU with nothing to free it.
+The life's crowds now clone their blocks with the manager detached (`crowdStands.ts` option `shareVat`, opt-in: no other crowd
+changes; `cityLifeCrowd.test.ts` with a CONTROL), and a phone draws its few stands as ONE crowd (one block, one draw). Every other
+crowd still pays it: **Venice's phone watchers hold 4 such copies (~0.7 MB) in the `city` and `venice_hub` rows today**, and a
+desktop crowd one per block; passing `shareVat: true` there is one line each (their lanes' call, not done here).
+
+The seam street's east end and Soundcheck Row read inside the row now (city-cull's Venice cull); Highpine is not a life spot.
+Nothing of this lane is in the far mesh; no budget raised; `mobileBudget.json` untouched; nothing of it is drawn in Venice's park
+on a phone (row `venice_hub` untouched).
+
+**Flags and assumptions.**
+- No tuned feel number changed. New layout and cap numbers ([TUNE]): `PHONE_PER_STAND` 3, `PHONE_MAX_PEOPLE` 6, `PHONE_NEAR_M`
+  60 m, `DESKTOP_NEAR_M` 150 m, `PICKUP_NEAR_M` 90 m, `LET_GO_M` 30 m, the life ring 12 m, the day parts' hours, the stands' places.
+- `assumption:` the court rivals warm up at the Commons Courts (the spec names them as the city's regulars, not where).
+- `assumption:` Venice's two (the Legends Wall, the Walk of Fame) stand on the seam street out of the park, as c4a's and c5's
+  Venice places do; Venice's park is untouched.
+- `assumption:` the Radio Tower and the Voice Booth Wall are cards on their places (no room), though the spec lists an interior:
+  no audio is ever played by the city, and no take is shown unless signed.
+- `assumption:` the posters show the challenge's twist, target and top score, never a name off the leaderboard (a poster is
+  public; names stay on the leaderboard page).
+- `assumption:` `CITY_PORTALS` is empty: no made game is curated and approved yet, so the portals stand dark with their card.
+- `GET /api/city/life` is new and public by design (read-only, `lib/api/routeContract.test.ts` PUBLIC_BY_DESIGN entry).
+
+
+## city-c9, 2026-12-17 (WORLD-LOCATIONS-SPEC phase 9 "Life II: time, routines, weather, vehicles"; group "City · life II")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **The city clock** (`city.lifeTime`). Your own clock lights the day through env-weather's time-of-day looks (never forked):
+  morning (6:30–9:30), today's signed-off light exactly from 11:30 to 16:00, golden hour (18), dusk (20) and night (21:30–4:30:
+  dusk with a darker, cooler sky on top), eased between. The sun never moves (env-bake's maps and a phone's cached shadow stay
+  valid): it is a tint over the bake, as env-weather's own hours are. `?hour=21.5` or city-c8's `?daypart=night` previews one.
+  The place line gains a clock chip; tapping it opens **"Today in the city"**: the day part's loops (the drill at the Drill
+  Court in the morning, lunch at the Market Hall, the evening run at the Commons Courts, a show at the Bandshell at night...),
+  each a fast travel to its stop. Nothing is timed against you, nothing runs out.
+- **Daily routines.** City-c8's regulars also stand at the routines' places by the day part (`routine.<place>` stands beside each
+  open door's ring, never on it), with city-c8's caps never raised: a phone 3 a stand and 6 in all, as ONE crowd.
+- **The weather** (`city.weather` 0 clear · 1 overcast · 2 rain · 3 storm · 4 changing; `?weather=storm` for one load).
+  Env-weather mounted for the city as Venice's world (the city is Venice grown round: its dome, its rain sheet, the wet ground)
+  with the city's own pick instead of `env.weatherVenice`. Its phone rule is kept: `env.rainFx` ships 1, so a phone gets the
+  sky, the light and the wet ground (material writes, no draw) and never the rain sheet. **The drained Block Court rains on its
+  own** (the "rain that never stops" city-c7 left): full rain within 30 m of its middle, none past 75 m, only while Stormside is
+  built and the court drained. It mounts whenever that is true, whatever `city.weather` is.
+- **The bike and the board** (`city.vehicles`, decision 9). A rack beside every Lantern Line stop outside Venice's park (12):
+  "Take a bike" on its card; the bike rides at **18 m/s on the streets and the seam street** (twice the run's 9), 6 m/s off them.
+  **The board** ("Ride your board" chip, every player has one: no item, no price) rolls at **lib/board's skate pace, 13 m/s**,
+  on flat ground outside only. **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
+  a walk (3.2 m/s); inside a room and in Venice's park you step off. Cosmetic physics only: it is the player's own movement with
+  a ride's top speed (movement's new optional `rideTopOf`, like a mount's pace), so the solids, slopes, turning and skid are the
+  run's. The rider takes the clip library's seated bike pose or the board's ride pose. No kart, no car (the taxi stays fast travel).
+- **Three small places** (`city.lifeSpots`). **The Photo Booth** beside Evolution Hall: "Your week's share card"
+  (`/profile/week`, its own share sheet) and "Your card" (`/profile/edit`); it never posts for you. **The Mailbox** at Your
+  Place: your squads (`GET /api/groups`, signed in, read-only) and your party's state (the party client already on the page);
+  it writes and sends nothing. **The Laundromat** (Stormside, across from the Corner Store; only while `city.stormside` is on):
+  opens the Closet; its TV is dark (the channel left out, owner 2026-12-16).
+
+**How it is drawn.** The racks and the three places are ONE small near-only mesh (`cityRideView.ts`, vertex colour, no texture,
+no file): 360 triangles at its busiest on a phone, 780 on a desktop (guarded at the measurement + 5 %); none of it is a far arch,
+so **the far mesh is untouched** (it is at its shared cap). Their rings are `venice_ring` instances, the nearest within 10 m only.
+The ridden bike (130 triangles) or board (50) is one mesh under the rider. The light and weather are uniform writes.
+
+**Knobs** (new, group "City · life II"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.lifeTime` | **0**: measured inside the row, but the day's looks are first cuts for the owner's eye (night reads very dark on a phone, below) | today's light; no routines; no clock chip |
+| `city.weather` | **0** (a pick, not a measurement: env-weather's own picks ship 0 too) | clear (the Block Court still rains while drained and built) |
+| `city.vehicles` | **1** (measured inside the `city` row at every spot, both ways up, riding the board) | no racks, no rides, the run as today |
+| `city.lifeSpots` | **1** (measured inside the row at each place, both ways up) | no Photo Booth, Mailbox or Laundromat |
+
+**Phone numbers.** City-cull's turning rig (`scripts/probes/city-cull/look.mjs` via `scripts/probes/city-c9/sweep.sh`, the
+camera a full turn, every heading's worst frame) on this lane's esbuild page (`scripts/probes/city-c9/entry.mjs`: city-c4a's
+entry plus `?ride=board`), 390 × 844 and 844 × 390, DPR 3, mobile tier, SwiftShader. **Every held city switch on** (the
+`city-flip` state: nexus, arts, artsRooms, sports, sportsRooms, edgesHighpine, stormside) in both columns. Before = this lane's
+four knobs 0; after = all four 1 with `city.weather` 3 (storm) and riding the board. Draws / active meshes against the row's
+**76 / 56**:
+
+| Where | Before (evening): upright · sideways | After, evening + storm: upright · sideways | After, night + storm | After, midday clear |
+|---|---|---|---|---|
+| The Commons' stop | 72 / 50 · 72 / 51 | 75 / 54 · **75 / 55** | 75 / 54 · 75 / 55 | 74 / 53 · 74 / 54 |
+| The square (Crossroads) | 41 / 24 · 43 / 27 | 42 / 26 · 44 / 29 | — | — |
+| Soundcheck Row | 61 / 39 · 63 / 46 | 63 / 42 · 65 / 49 | — | — |
+| Highpine | 68 / 45 · 70 / 51 | 71 / 48 · 72 / 54 | 71 / 48 · 72 / 54 | — |
+| The Commons Courts | 64 / 42 · 66 / 46 | 66 / 44 · 68 / 48 | 66 / 44 · 67 / 47 | 66 / 44 · 68 / 48 |
+| The Photo Booth | — | 42 / 25 · — | — | 42 / 25 · 43 / 30 |
+| The Mailbox (Your Place) | — | 58 / 36 · 58 / 38 | — | — |
+| The Laundromat | — | 53 / 30 · 53 / 35 | — | — |
+
+What the after adds at the Commons (the active-mesh lists, sideways): the racks' near mesh (+1 draw), the board (+1), a rack's
+ring instance (+1 mesh, no draw) and, at the Commons only, the routines' phone crowd (the Bandshell's and the trail's regulars
+within 60 m: +1, one crowd, the caps kept). **The Commons' stop is the tightest place: 75 / 55, one draw and one mesh inside the
+row.** `scripts/probes/city-c9/perf.sh` (city-c8's rig, 20 game seconds, the Commons' stop and the Mailbox, after): **texture
+87.84 MB** (row 88, the same as city-c8's), **1 skinned body** (row 2), **0 particles**, 0 page errors. Nothing of this lane is
+in the far mesh; no budget raised; `mobileBudget.json` untouched; in Venice's park a phone draws none of it (the quiet rule, and
+no rack and no ride there). Evidence frames: the lane's scratch `city-c9/evidence/` (each run's worst-draws frame).
+
+**Flags and assumptions.**
+- No tuned feel number changed. **RIG-ADJACENT:** movement gains an optional `rideTopOf` (`MovementSystemOptions`, passed through
+  `AdventureHost` and `VeniceHubMode`); absent = every mode tick-for-tick identical (`rideTop.test.ts`). New first-cut numbers
+  ([TUNE]): the bike 18 m/s (2 × run), 6 m/s off the street, a walk 3.2 m/s within 10 m of people; the board is lib/board's 13.
+  Note the run itself builds to 14 m/s at its top flow tier, so the board is a little slower than a fully built run.
+- Env-weather gains an optional `place` spec (`lib/envWeather/mount.ts`); absent = every world as before (tested).
+- `assumption:` night is dusk plus `NIGHT_OVER_DUSK` (sun ×0.55, hemi ×0.72, exposure −6); on a phone it reads very dark
+  (the evidence frames). Tune before flipping `city.lifeTime`.
+- `assumption:` every player carries a board (no inventory item exists; adding one would be a store change).
+- `assumption:` the Closet has no kit tab or deep link (its tabs are local state), so the Laundromat opens `/closet`.
+- `assumption:` "notices" are the party's own notice line; no stored invite inbox exists, so the Mailbox reads squads and the party.
+- `assumption:` the Photo Booth's "card pose" is the card editor (`/profile/edit`); no pose capture was built.
+- `assumption:` the Laundromat needs both `city.lifeSpots` and `city.stormside` (it follows Stormside, shipped 0).
+- `assumption:` racks leave out Venice's stop (in its park you go on foot); the Venice stop is the only one without a rack.
+
+## city-flip, 2026-12-16 (turn on the city places held at 0 only for the phone row, now that city-cull fixed Venice's draw cost; groups "City · arts", "City · sports", "City · edges", "City · cards and Nexus")
+
+**What changed.** Knob defaults only (and their constants in `lib/adventure/city/cityUi.ts`); no view, door, page or limit changed:
+
+| Knob | Was | Ships | Why |
+|---|---|---|---|
+| `city.arts` | 0 | **1** | inside the `city` row at every place it adds, both ways up |
+| `city.artsRooms` | 0 | **1** | its nine rooms 35 / 12 |
+| `city.sports` | 0 | **1** | inside the row at every place it adds |
+| `city.sportsRooms` | 0 | **1** | its five rooms 35 / 12 |
+| `city.edgesHighpine` | 0 | **1** | the Cable Car and the Mountain Road inside the row (71 / 54 and 71 / 52 at worst) |
+| `city.nexus` | 0 | **0** (unchanged) | its frames fit the row (70 / 49 at worst), but see below |
+
+**Why the Nexus stays 0.** Not a frame: `scripts/city-budget-tests.ts` caps what the doors, arches and façades add to the far city
+mesh at 4500 triangles over C1, and checks it drawn drained (`world.lifeOn` on, Chapter 2 not done: the Lantern Gym's boards). With
+the arts and the Nexus both on that case is **4532** (32 over); with the arts alone 4472, with the Nexus alone 4422, undrained with
+both 4492. `world.lifeOn` ships 0, so a player never sees the drained case today, but the cap is a limit and limits are not raised
+here. The arts were kept over the Nexus because they are more of the city (fourteen places and nine rooms against nine doors).
+Turning the Nexus on needs one of: the owner accepts 32 triangles over the cap in the drained city, a lane trims 32 triangles from
+the far mesh's façades (C1's mesh, cityView), or `world.lifeOn` is retired.
+
+**How it was measured** (city-cull's method, unchanged: `scripts/probes/city-cull/sweep.sh` → `look.mjs` on the production esbuild
+page `ENTRY=../city-c4a/entry.mjs`, 390 × 844 and 844 × 390, DPR 3, mobile tier, RASTER 4, SEED 7, the virtual clock; standing at
+the place and turning the camera a full circle with the right stick, 25 headings; the worst frame of the turn; CHECK=1 against the
+row). Every switch on together, the Nexus too (a superset of what ships), at every door the five switches add (its way back, where a
+`spot=` arrival stands), inside every room behind one, at the stop nearest each, and at city-cull's model places. Then the exact
+shipped set (the Nexus off) at the worst places, with the JPGs. Builds: `aa985710` (+ this lane's guard) and, after merging
+city-c7, `016b71a6`; the 22 place-orientations run on both read the same to the unit.
+
+Draws / active meshes, every switch on, against the row's 76 / 56 (88 MB; the switches add no texture: their views, façades and
+rooms are vertex colour, one mesh each, and the guard holds that):
+
+| Place (where a `spot=` arrival stands, or the stop) | Portrait | Landscape | Build |
+|---|---|---|---|
+| `at=soundcheck` | 60 / 38 | 62 / 45 | 016b71a6 |
+| `spot=sr.studio` | 63 / 41 | 64 / 45 | 016b71a6 |
+| `spot=sr.cypher` | 62 / 39 | 63 / 47 | aa985710 |
+| `spot=sr.theatre` | 55 / 33 | 56 / 39 | aa985710 |
+| `spot=sr.cinema` | 58 / 36 | 58 / 43 | aa985710 |
+| `spot=sr.records` | 62 / 39 | 64 / 45 | 016b71a6 |
+| `spot=sr.maker` | 63 / 42 | 66 / 46 | aa985710 |
+| `spot=sr.chair` | 59 / 38 | 59 / 44 | aa985710 |
+| `spot=sr.rooftop` | 60 / 38 | 60 / 44 | aa985710 |
+| `at=commons` | 71 / 49 | 71 / 50 | 016b71a6 |
+| `spot=com.lawn` | 70 / 47 | 71 / 48 | 016b71a6 |
+| `spot=com.bandshell` | 71 / 48 | 71 / 49 | aa985710 |
+| `spot=com.clubhouse` | 71 / 48 | 71 / 49 | aa985710 |
+| `spot=com.green` | 70 / 48 | 70 / 51 | aa985710 |
+| `spot=ven.stage` | 66 / 43 | 68 / 46 | aa985710 |
+| `spot=ven.screen` | 68 / 45 | 69 / 48 | aa985710 |
+| `spot=ven.arcade` | 69 / 46 | 69 / 47 | aa985710 |
+| `spot=ven.skate` | 65 / 42 | 67 / 44 | 016b71a6 |
+| `spot=ven.bowl` | 65 / 42 | 67 / 44 | aa985710 |
+| `spot=ven.nets` | 64 / 41 | 67 / 44 | aa985710 |
+| `spot=ven.pitch` | 64 / 41 | 67 / 45 | aa985710 |
+| `spot=ven.ring` | 67 / 44 | 68 / 46 | aa985710 |
+| `spot=ven.weights` | 69 / 46 | 69 / 48 | 016b71a6 |
+| `spot=ven.paddle` | 67 / 44 | 68 / 46 | aa985710 |
+| `spot=ven.bikepath` | 70 / 47 | 71 / 48 | 016b71a6 |
+| `spot=ven.sandlot` | 70 / 47 | 70 / 48 | aa985710 |
+| `spot=ven.break` | 69 / 46 | 69 / 48 | aa985710 |
+| `at=venice` | 60 / 40 | 66 / 50 | aa985710 |
+| `spot=nx.campus` | 62 / 40 | 63 / 46 | 016b71a6 |
+| `spot=nx.classroom` | 68 / 45 | 70 / 49 | 016b71a6 |
+| `spot=nx.helpdesk` | 69 / 46 | 69 / 49 | aa985710 |
+| `spot=nx.jamstage` | 69 / 46 | 70 / 48 | 016b71a6 |
+| `at=highpine` | 68 / 45 | 70 / 51 | 016b71a6 |
+| `spot=hp.lift` | 69 / 46 | 71 / 54 | 016b71a6 |
+| `spot=grid.highpine` | 70 / 48 | 71 / 52 | 016b71a6 |
+| `at=cedar` | 60 / 36 | 60 / 42 | 016b71a6 |
+| `spot=cs.dojo` | 57 / 34 | 58 / 40 | aa985710 |
+| `spot=cs.ringhall` | 51 / 28 | 52 / 34 | aa985710 |
+| `spot=cs.cage` | 41 / 21 | 41 / 25 | aa985710 |
+| `spot=cs.yard` | 41 / 20 | 41 / 24 | aa985710 |
+| `spot=cs.canopy` | 66 / 43 | 68 / 46 | 016b71a6 |
+| `at=floodlight` | 42 / 19 | 42 / 24 | 016b71a6 |
+| `spot=fh.arena` | 42 / 22 | 42 / 26 | 016b71a6 |
+| `spot=fh.banners` | 42 / 20 | 42 / 23 | 016b71a6 |
+| `spot=fh.stadium` | 42 / 23 | 42 / 26 | 016b71a6 |
+| `spot=fh.ballpark` | 42 / 23 | 42 / 26 | 016b71a6 |
+| `spot=com.courts` | 63 / 41 | 64 / 44 | 016b71a6 |
+| `spot=com.blossom` | 67 / 44 | 68 / 48 | 016b71a6 |
+| `spot=com.trail` | 66 / 44 | 68 / 48 | 016b71a6 |
+| `spot=nx.buildfloor` | 52 / 31 | 53 / 35 | 016b71a6 |
+| `spot=nx.ideawall` | 42 / 21 | 42 / 23 | 016b71a6 |
+| `spot=nx.library` | 40 / 19 | 41 / 23 | 016b71a6 |
+| `spot=nx.launchpad` | 68 / 45 | 69 / 48 | 016b71a6 |
+| `spot=nx.arcade` | 52 / 31 | 53 / 36 | 016b71a6 |
+| `spot=fh.clay` | 42 / 20 | 42 / 23 | 016b71a6 |
+| inside each of the 16 rooms (`spot=<id>&room=<id>`: sr.studio, hb.garage, ven.arcade, com.clubhouse, sr.cypher, sr.theatre, sr.cinema, sr.records, sr.maker, sr.chair, fh.arena, fh.banners, cs.dojo, cs.ringhall, cs.cage, hp.lift) | 35 / 12 | 35 / 12 | both |
+
+Worst anywhere: **71 / 54** (the Cable Car `spot=hp.lift`, landscape) — 5 draws and 2 active meshes inside the row. Nothing over.
+
+**With city-c8's life on as well** (it merged while this lane measured: `city.lifeNpcs` and `city.lifePhonePeople` ship 1). Re-run
+on the build with city-c8 merged (`3652c5d6`), every switch here as shipped (the Nexus off) and the life on, at the busiest hour
+(`&daypart=evening`), at every place within reach of the life's people and walls (the Commons, Venice's stop and the seam street,
+Soundcheck Row and the Nexus campus' street) and at city-c8's own four places; 78 rows in the record. The far places (Cedar Steps,
+Floodlight Hill, Highpine) and the rooms draw none of it (a phone mounts the people within 60 m; the city is not drawn in a room):
+
+| Place | Portrait | Landscape |
+|---|---|---|
+| `at=commons` | 72 / 50 | 72 / 51 |
+| `spot=com.courts` | 64 / 42 | 66 / 46 |
+| `spot=com.blossom` | 68 / 45 | 70 / 49 |
+| `spot=com.trail` | 67 / 45 | 69 / 48 |
+| `spot=com.lawn` | 71 / 48 | 72 / 49 |
+| `spot=com.bandshell` | 72 / 49 | 72 / 50 |
+| `spot=com.clubhouse` | 72 / 49 | 72 / 50 |
+| `spot=com.green` | 71 / 49 | 71 / 50 |
+| `at=venice` | 60 / 40 | 66 / 50 |
+| `spot=ven.stage` | 66 / 43 | 68 / 46 |
+| `spot=ven.screen` | 69 / 46 | 70 / 50 |
+| `spot=ven.arcade` | 69 / 46 | 70 / 48 |
+| `spot=ven.skate` | 65 / 42 | 67 / 44 |
+| `spot=ven.bowl` | 65 / 42 | 67 / 44 |
+| `spot=ven.nets` | 64 / 41 | 67 / 44 |
+| `spot=ven.pitch` | 64 / 41 | 67 / 45 |
+| `spot=ven.ring` | 67 / 44 | 68 / 46 |
+| `spot=ven.weights` | 69 / 46 | 70 / 49 |
+| `spot=ven.paddle` | 67 / 44 | 68 / 46 |
+| `spot=ven.bikepath` | 71 / 48 | 72 / 50 |
+| `spot=ven.sandlot` | 71 / 48 | 71 / 49 |
+| `spot=ven.break` | 70 / 47 | 70 / 50 |
+| `at=soundcheck` | 61 / 39 | 63 / 46 |
+| `spot=sr.studio` | 62 / 39 | 64 / 43 |
+| `spot=sr.cypher` | 63 / 40 | 64 / 47 |
+| `spot=sr.theatre` | 55 / 32 | 57 / 37 |
+| `spot=sr.cinema` | 59 / 37 | 59 / 43 |
+| `spot=sr.records` | 63 / 40 | 65 / 46 |
+| `spot=sr.maker` | 64 / 43 | 67 / 47 |
+| `spot=sr.chair` | 60 / 39 | 60 / 44 |
+| `spot=sr.rooftop` | 61 / 39 | 61 / 43 |
+| `spot=nx.campus` | 61 / 38 | 63 / 43 |
+| `spot=nx.classroom` | 67 / 44 | 70 / 47 |
+| `spot=nx.launchpad` | 69 / 46 | 70 / 49 |
+| `spot=nx.jamstage` | 70 / 47 | 71 / 49 |
+| `spot=ven.legends` | 69 / 46 | 70 / 49 |
+| `spot=ven.walkoffame` | 71 / 48 | 71 / 49 |
+| `spot=com.portals` | 65 / 44 | 65 / 46 |
+| `spot=sr.radio` | 60 / 36 | 63 / 39 |
+
+Worst with the life on: **72 / 51** (the Commons' stop, the bandshell, the clubhouse, the lawn, the seam street's east end) — 4 draws
+and 5 active meshes inside the row; the life adds +0–1 draws and +0–2 active meshes to this lane's frames. Nothing over.
+
+**Texture** (city-c8's rig, `scripts/probes/city-c8/perf.sh` — _perf-sweep, 20 game seconds standing, the people in the frames —
+with every switch here as shipped and the life on, evening): **87.84 MB** at the Commons Courts, the Legends Wall and the Commons'
+stop, both ways up, against the row's 88: to the byte what city-c8 measured without this lane's switches. The switches add no texture.
+
+**Before → after** (before = `lane/finish-release` as shipped, every switch here 0; after = what ships now; the same rig, the same
+place, a full turn):
+
+| Place | Before, portrait | Before, landscape | After, portrait | After, landscape |
+|---|---|---|---|---|
+| `at=commons` | 70 / 47 | 70 / 48 | 71 / 49 | 71 / 50 |
+| `spot=com.bandshell` | 69 / 46 | 69 / 46 | 71 / 48 | 71 / 49 |
+| `spot=ven.bikepath` (the seam street's east end) | 69 / 46 | 69 / 46 | 70 / 47 | 71 / 48 |
+| `spot=hp.lift` (the Cable Car) | 67 / 44 | 70 / 52 | 69 / 46 | 71 / 54 |
+| `spot=grid.highpine` (the Mountain Road) | 69 / 46 | 70 / 50 | 70 / 48 | 71 / 52 |
+| `at=soundcheck` (city-cull's "after") | 60 / 38 | 61 / 44 | 60 / 38 | 62 / 45 |
+| `spot=sr.studio` (city-cull's "after") | 62 / 39 | 63 / 42 | 63 / 41 | 64 / 45 |
+
+The exact shipped set (the Nexus off), with the pictures: the Commons' stop 71 / 50, the Cable Car 71 / 54, the Mountain Road
+71 / 52 (landscape), the bandshell 71 / 48 (portrait), the seam street's east end 71 / 48, the Pitch-and-Putt 70 / 49, Venice's stop
+66 / 50 (landscape) — the same as with the Nexus on, to the unit, except the Pitch-and-Putt (70 / 51 with it). Evidence:
+`/tmp/claude-0/s/588657014458/scratchpad/city-flip/evidence/` (`<place>-<orientation>.jpg`: the worst-draws frame of the turn).
+
+**The guard** (`scripts/city-budget-tests.ts`):
+- THE RECORD now holds what ships: a row that turns on a switch shipped 0 is printed, not held (city-cull's arts and Nexus excepted,
+  as before); "every switch on" is the arts, the Nexus and every switch that ships 1. 164 + 9 + 78 rows appended to
+  `scripts/probes/city-cull/record.jsonl` (every switch on; the exact shipped set; with city-c8's life on).
+- New: every door each shipped city-flip switch adds, every room behind one and the stop nearest each (58 places, from the door
+  modules, so a new place fails the guard until it is measured) must be in the record, both ways up, every switch on, a full turn,
+  inside the row. Controls run here: a place's rows removed → it fails ("not recorded"); a row edited over → it fails.
+- City-cull's model also picks among the sports' and the edges' doors now (they ship).
+- C5's and C6's far-mesh controls ("the doors are in the far mesh: with the arches off it grows by them", "add no triangle") compared
+  against a base that already held them once they shipped; the base now turns phase 5 and 6 off explicitly. Not relaxed: the same
+  assertions, on the base they were written for.
+
+Flags:
+- No tuned number changed; no budget row or guard cap moved. The knob defaults above are the change (0 → 1), each measured.
+- `cityDoors.test` / `cityServices.test`: the `cityDoorsOn()` lists now name the shipped switches exactly (arts, sports, edgesHighpine
+  on; the Nexus off) — an expected change because the switches ship, not a relaxed test.
+- `assumption:` turning a switch on only adds draws, so every-switch-on rows (a superset) bound each switch alone and the shipped set;
+  the exact shipped set was run at the worst places as the check.
+- `assumption:` 88 MB holds by construction (no switch here adds a texture; guarded); measured 87.84 MB with the life on (above).
+- `assumption:` the guard's city-flip list is held by the every-switch-on rows, which predate city-c8; the life-on rows are held as
+  "inside the row" but not required per place (a place's life-on row is not demanded by the guard). city-c8's own guard holds its places.
+- Every room reads 35 / 12: a room is one mesh from the shared kit and the city is not drawn inside.
+
+## city-c10, 2026-12-17 (WORLD-LOCATIONS-SPEC phase 10 "Together"; group "City · together")
+
+One switch, **`city.presence`, ships 0** (`lib/adventure/city/cityPresence.ts` `CITY_PRESENCE`). It waits on the owner: the
+netd in production does not speak the new messages yet (redeploy steps: `server/netd/README.md`, "city1, made1"), and nothing
+here has been tried on two real phones. With it at 0 nothing new is reachable: no frame is sent, no mesh is made, no line is shown.
+With it at 1 against an old netd the city stays solo and says nothing (measured below).
+
+**What you can do with the switch on** (`/play/city` only, and only with your party: no strangers, no public room; every menu
+still opens every page and game directly):
+- **Your party in the city.** Party members who are in the city see each other walk, run, bike and ride a board there, with a
+  name chip over each. Your place goes over the party's own socket (at most 10 a second while you move, one a second at rest);
+  netd clamps it to the city, rate-limits it and relays it only to your party members who are in the city too, never to anyone
+  you blocked or who blocked you. Nothing is recorded. Your colours go with it only on an adult ticket: a teen is drawn in the
+  default colours, and a teen gets no voice and no typed text here either (netd's party rules, unchanged).
+- **Pickup runs from the bench.** At a party court's door, "At the bench: Ana and Ben." names party members within 12 m of it.
+  The host's **Play with your party** then seats those at the bench first, through the existing Start together (the 5 s
+  countdown, Cancel, anyone who declines stays). With nobody at the bench it is the usual Start together.
+- **Watch a friend's real game.** A party court's door says "Ana is playing now." while a party member is in that court's game
+  (the party's own "Playing ..." line), and offers **Watch**: netd hands out a receive-only seat (`w…`), the same watcher seat
+  the countdown card's Watch already uses. Back to the city returns you to that door.
+- **Made games.** At the Made-Game Portals, "Ana is playing <game> now." names party members in that made game's party room.
+  Join and Watch wait for a made game's page to read a seat (`MADE_NET_SEAT`, false): until then the line reads "Joining and
+  watching made games online opens soon. Practice only: no session, no pay." Only approved games are portals (city-c8's list,
+  empty today). The Pick-up Lobby and the jam showcases stay "opening soon"; `/studio` stays held.
+
+**How it is drawn.** Friends are ONE vertex-coloured mesh (`cityPresenceView.ts`: 11 boxes a figure, 110 triangles, no texture,
+no file, no skeleton), posed on the CPU, at most **3 on a phone** and **5 on a desktop**, nearest first. On a phone they count
+inside city-c8's people caps: every friend drawn takes one of the 6 people, so a phone never draws more than 6 bodies in all
+(c8's 3 a stand and 6 in all are not raised). Inside a room nothing is drawn and your place is not sent; in Venice's park a
+phone draws no friend (the quiet rule).
+
+**Phone rows (production rig, the `city` row 76 draws / 56 active meshes; a full camera turn; switches on:** the Nexus, Stormside,
+the clock, storm weather, the vehicles and the errands, evening, riding the board; after = `city.presence` 1 and three friends
+round you, `&fake=3`)**:**
+
+| Place | Before, portrait | Before, landscape | After, portrait | After, landscape |
+|---|---|---|---|---|
+| `at=commons` | 75 / 54 | 75 / 55 | 76 / 55 | 76 / 56 |
+| `spot=com.courts` | 66 / 44 | 68 / 48 | 67 / 45 | 69 / 49 |
+
+Friends cost +1 draw and +1 active mesh, whatever their number. At the Commons Courts the people drawn went 6 → 3 with three
+friends (6 bodies in all). Texture unchanged (no texture added). The worst frame, the Commons' stop sideways, sits **on** the row
+(76 / 56) with every switch above on, several of which ship 0 (the Nexus, the clock, the weather, the vehicles, the errands);
+with what ships today it is lower. Evidence: `/tmp/claude-0/s/588657014458/scratchpad/city-c10/evidence/` (`phone-<before|after>-<place>-<orientation>.jpg`).
+
+**The loopback** (two tabs, one machine, `scripts/probes/city-c10/loopback.mts` inside a `gate-run.sh` hold: a netd built from
+this worktree on :3922, the old party netd on :3923): A sees B walk 7 m in front (one figure, 110 triangles, B's chip and colours)
+and B sees A; Watch reads nothing before a game and a `pt-…` room with a `w…` seat after A's Start together; B leaves and A draws
+none; tab C on the old netd: the party works, presence reads unavailable, nothing is sent, no notice. No page error.
+
+**The owner's two-phone test** (after the netd redeploy and with `city.presence` at 1 in the panel on both):
+1. Phone A (an adult account) starts a party at `/party`; phone B (on mobile data, another account) joins by the code.
+2. Both open `/play/city`. Walk A towards B: B appears on A's screen with a name chip and the right colours, moving smoothly;
+   ride the board and the bike; walk into a room on one phone and check the figure goes on the other.
+3. Both walk to the Commons Courts' door. A (the host) sees "At the bench: B." Tap **Play with your party**: the 5 s
+   countdown shows on both, Cancel works, and when it runs both land in the same game.
+4. B goes back to the city while A plays a party game from another door: B's door for that game says "A is playing now."
+   and **Watch** opens the game as a spectator only (B cannot move anyone). Back to the city returns B to that door.
+5. With a teen account on one phone: the other sees the teen in default colours; no typed chat, no voice.
+6. Block B from A's party card: they stop seeing each other in the city.
+7. Anything that feels off (smoothing, the chip size, the 12 m bench, the phone's 3 friends) is a tune note for this lane.
+
+Flags:
+- No tuned number changed; no budget row or cap moved. New numbers are new: `RATE.city` 24 burst / 2 s, the city box, 5 cm
+  rounding, the 4 s stale time, 100 ms / 1 s / 5 s send rhythm, the 12 m bench, 3 / 5 friends, the 30 min watch window, 6 a made room.
+- The exact feature lists pinned in `tests/party-chat/netd-bracket.test.ts`, `netd-party2.test.ts` and `server/netd/test/party.socket.test.ts`
+  now end with `city1`, `made1`: the list grew additively; the pins stay exact (not relaxed).
+- `assumption:` the city's room is the party itself (decision 22: party only), so presence rides the party socket and reuses its
+  members, blocks, ticket age and rate limits instead of a second room kind.
+- `assumption:` "playing now" is the party's own activity line (what each member already shares with the party), not a new signal.
+- `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
+  the app's call (only city-c8's approved portals are shown).

@@ -34,9 +34,9 @@ export const CATALOG: Record<string, CatalogSku> = {
   class_monthly:       { skuId: 'class_monthly',       currency: 'shards', unitPrice: 300, consumable: false },
 
   // ── M21 group sessions / seminars / private (SHARD sinks) ──
-  session_group_workout: { skuId: 'session_group_workout', currency: 'shards', unitPrice: 150, consumable: true },
-  seminar_seat:          { skuId: 'seminar_seat',          currency: 'shards', unitPrice: 250, consumable: true },
-  private_1on1:          { skuId: 'private_1on1',          currency: 'shards', unitPrice: 900, consumable: true },
+  session_group_workout: { skuId: 'session_group_workout', currency: 'shards', unitPrice: 800, consumable: true },
+  seminar_seat:          { skuId: 'seminar_seat',          currency: 'shards', unitPrice: 1500, consumable: true },
+  private_1on1:          { skuId: 'private_1on1',          currency: 'shards', unitPrice: 6500, consumable: true },
 
   // ── The Music Room (SHARD sinks) — generated from lib/babylon/music/purchases ──
   // Kits and the Cell assist. Registered here so the room charges through the same server-priced, atomic,
@@ -125,7 +125,8 @@ export function coinPackForPrice(priceId: string | null | undefined): CoinPack |
 // COIN STORE (§ monetization) — real-money coin packs priced INLINE in USD.
 // No external Stripe price ids required: the checkout route builds a
 // price_data line item and the webhook mints `coins` from session metadata.
-// Shards are NEVER sold here (permanent, earn-only). Prices SERVER-OWNED.
+// Shards are not sold here: this is the COIN store. Shards CAN be bought (Elijah, Dec 16 2026, 10:27 AM PT), only through the shard-pack
+// checkout (/api/v1/wallet/shard-checkout), kept behind VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST ('shards'). Prices SERVER-OWNED.
 // ---------------------------------------------------------------------------
 export interface CoinStorePack {
   id: string;

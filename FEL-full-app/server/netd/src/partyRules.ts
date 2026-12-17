@@ -50,6 +50,8 @@ export const RATE = {
   // a voice join trickles ~10–20 ICE candidates per peer, and a mesh of six has five peers
   signal: { burst: 200, perMs: 10_000 },
   status: { burst: 10, perMs: 10_000 },
+  // lane/city-c10 (city1): a member's place in the city — a page sends at most 10 a second (at rest, one a second)
+  city: { burst: 24, perMs: 2_000 },
 } as const;
 export type RateKind = keyof typeof RATE;
 
@@ -148,7 +150,7 @@ export const ONLINE_MODES: readonly OnlineMode[] = [
 /** What this build of the party speaks (healthz and p_welcome). `party2`: six-seat 3v3, a seat order, match results.
  *  lane/hoops-online (2026-12-08, `bracket1`, ADDITIVE): `p_start` takes `humans` (seat only that many: a bracket game seats its two
  *  friends, or one friend against the AI), and the host's `p_cup` (the bracket, Last Form Standing) is relayed to the party. */
-export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1'];
+export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1', 'city1', 'made1'];   // lane/city-c10: city1, made1 (togetherRules.ts TOGETHER_FEATURES, pinned equal by a test)
 /** The biggest bracket the host may send (`p_cup`, JSON characters): eight teams and seven games fit in well under 4 000. */
 export const CUP_MAX_CHARS = 6_000;
 

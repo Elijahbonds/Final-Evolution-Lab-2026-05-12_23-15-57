@@ -9,6 +9,7 @@
       "sex": "male",
       "age": "middle",
       "albedo": "/models/skins/dark-male.jpg",
+      "albedoKtx2": "/models/skins/dark-male-2048.ktx2",
       "meanRGB": [
         95,
         59,
@@ -28,6 +29,7 @@
       "sex": "female",
       "age": "middle",
       "albedo": "/models/skins/dark-female.jpg",
+      "albedoKtx2": "/models/skins/dark-female-2048.ktx2",
       "meanRGB": [
         97,
         56,
@@ -47,6 +49,7 @@
       "sex": "male",
       "age": "middle",
       "albedo": "/models/skins/medium-male.jpg",
+      "albedoKtx2": "/models/skins/medium-male-2048.ktx2",
       "meanRGB": [
         209,
         163,
@@ -66,6 +69,7 @@
       "sex": "female",
       "age": "middle",
       "albedo": "/models/skins/medium-female.jpg",
+      "albedoKtx2": "/models/skins/medium-female-2048.ktx2",
       "meanRGB": [
         213,
         168,
@@ -85,6 +89,7 @@
       "sex": "male",
       "age": "middle",
       "albedo": "/models/skins/light-male.jpg",
+      "albedoKtx2": "/models/skins/light-male-2048.ktx2",
       "meanRGB": [
         205,
         160,
@@ -104,6 +109,7 @@
       "sex": "female",
       "age": "young",
       "albedo": "/models/skins/light-female.jpg",
+      "albedoKtx2": "/models/skins/light-female-2048.ktx2",
       "meanRGB": [
         206,
         158,

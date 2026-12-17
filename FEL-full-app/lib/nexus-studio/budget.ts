@@ -4,6 +4,7 @@
 
 import mobileBudget from '../babylon/config/mobileBudget.json';
 import { DESKTOP_BUDGET, MOBILE_BUDGET } from '../babylon/core/PerfMonitor';
+import { gpuTextureBytes } from '../babylon/core/textureBytes';   // lane/phone-ktx2: a KTX2 map at its real size, as the rows count it
 
 export interface BudgetSample {
   drawCalls: number;
@@ -62,13 +63,15 @@ export function worst(rows: readonly MeterRow[]): Level {
   return rows.some((r) => r.level === 'over') ? 'over' : rows.some((r) => r.level === 'near') ? 'near' : 'ok';
 }
 
-/** Texture memory as the capture rigs measure it: every texture in the engine's cache but the render targets, ×1.33 with mips. */
-export function textureMb(cache: ReadonlyArray<{ source?: number; width: number; height: number; generateMipMaps?: boolean; isCube?: boolean; is3D?: boolean; depth?: number }>): number {
+/** Texture memory as the capture rigs measure it: every texture in the engine's cache but the render targets, ×1.33 with mips.
+ *  lane/phone-ktx2 (owner card v32, p-ktx2count): a compressed (KTX2) map at its block format's rate (core/textureBytes), as the phone
+ *  rows and PerfMonitor count it from 2026-12-14; every other texture at 4 B/px, exactly as before. */
+export function textureMb(cache: ReadonlyArray<{ source?: number; width: number; height: number; format?: number; generateMipMaps?: boolean; isCube?: boolean; is3D?: boolean; depth?: number }>): number {
   const RT = new Set([5, 6, 12, 14]);   // InternalTextureSource: RenderTarget, MultiRenderTarget, Depth, DepthStencil
   let bytes = 0;
   for (const t of cache) {
     if (t.source !== undefined && RT.has(t.source)) continue;
-    bytes += t.width * t.height * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1) * (t.is3D ? Math.max(1, t.depth ?? 1) : 1);
+    bytes += gpuTextureBytes(t);
   }
   return bytes / 1048576;
 }

@@ -13,6 +13,8 @@ import {
   CITY_COLS, CITY_DISTRICTS, CITY_ROWS, FOUNTAIN, GATE_ARCHES, MAP_STONE, SQUARE, districtOfCell, isVeniceCell, pieceRect,
   type CityDistrict, type Massing, type Rect,
 } from './cityLayout';
+import { DOORS_OFF, doorLot, doorsKey, type DoorsOn } from './cityDoors';   // lane/city-c2: a door's lot (absent = C1's massing)
+import { STORMSIDE_CLEARED } from './cityRestoreLinks';   // lane/city-c7: the blocks Stormside's courts stand on
 
 /** Half a street's width (m): the road straddles every piece edge. */
 export const ROAD_HALF = 5;
@@ -99,8 +101,9 @@ function trees(lot: Rect, n: number, R: () => number, kind: 'tree' | 'pine', avo
   return out;
 }
 
-/** Everything on one piece. Venice's pieces are empty here: Venice draws itself (courtsView and the env lanes). */
-export function pieceContent(k: number, r: number): PieceContent {
+/** Everything on one piece. Venice's pieces are empty here: Venice draws itself (courtsView and the env lanes).
+ *  lane/city-c2: `doors` names C2's switches; a door's piece holds its door (cityDoors.doorLot). DOORS_OFF = C1's piece exactly. */
+export function pieceContent(k: number, r: number, doors: DoorsOn = DOORS_OFF): PieceContent {
   const d = districtOfCell(k, r);
   const out: PieceContent = { k, r, district: d?.id ?? '', ground: [], buildings: [], props: [] };
   if (!d || isVeniceCell(k, r)) return out;
@@ -118,6 +121,8 @@ export function pieceContent(k: number, r: number): PieceContent {
     if (r === CITY_ROWS - 1 || !districtOfCell(k, r + 1)?.walkable) out.ground.push({ minX: p.minX, maxX: p.maxX, minZ: p.maxZ - ROAD_HALF, maxZ: p.maxZ, color: L.street, y: 0.02 });
     out.props.push(...streetLamps(k, r));
   }
+  const door = doorLot(k, r, doors);   // lane/city-c2
+  if (door?.replace) { out.ground.push(...door.ground); out.buildings.push(...door.buildings); out.props.push(...door.props); return out; }
   const m: Massing = d.massing;
   switch (m) {
     case 'downtown': {
@@ -139,14 +144,17 @@ export function pieceContent(k: number, r: number): PieceContent {
       out.buildings.push(...pav);
       out.ground.push({ minX: lot.minX + 2, maxX: lot.maxX - 2, minZ: lot.minZ + 2, maxZ: lot.maxZ - 2, color: '#78AE5E', y: 0.01 });
       // the big trees: canopies the far ring draws as one green mass each; the near ring adds their trunks
-      for (const t of trees(lot, 5, R, 'tree', pav)) {
+      const canopy = door?.canopy ?? { wall: '#4F8A3E', roof: '#5E9A48' };   // lane/city-c2: Blossom's cherries
+      for (const t of trees(lot, 5, R, 'tree', door ? [...pav, ...door.avoid] : pav)) {
         out.props.push(t);
-        out.buildings.push(bld(`${id}.canopy.${out.buildings.length}`, t.x - 3.2 * t.s, t.x + 3.2 * t.s, t.z - 3.2 * t.s, t.z + 3.2 * t.s, 9 * t.s, '#4F8A3E', '#5E9A48', { open: true, windows: false }));
+        out.buildings.push(bld(`${id}.canopy.${out.buildings.length}`, t.x - 3.2 * t.s, t.x + 3.2 * t.s, t.z - 3.2 * t.s, t.z + 3.2 * t.s, 9 * t.s, canopy.wall, canopy.roof, { open: true, windows: false }));
       }
       break;
     }
     case 'lowrise':
-      out.buildings.push(...grid(id, lot, 2, 2, 7, d, R));
+      // lane/city-c7 (city.stormside): the First Court's, the School Yard's and the Block Court's blocks are not built (the same
+      // random draws, so every other block is exactly as before)
+      out.buildings.push(...grid(id, lot, 2, 2, 7, d, R).filter((b) => !(doors.stormside && STORMSIDE_CLEARED.has(b.id))));
       break;
     case 'market': {
       const rows = grid(id, lot, 3, 2, 5, d, R);
@@ -221,17 +229,21 @@ export function pieceContent(k: number, r: number): PieceContent {
     case 'venice':
       break;
   }
+  if (door) { out.ground.push(...door.ground); out.buildings.push(...door.buildings); out.props.push(...door.props); }   // lane/city-c2
   return out;
 }
 
-let cache: PieceContent[] | null = null;
-/** Every piece's content (built once). */
-export function cityPieces(): readonly PieceContent[] {
-  if (!cache) {
-    cache = [];
-    for (let r = 0; r < CITY_ROWS; r++) for (let k = 0; k < CITY_COLS; k++) cache.push(pieceContent(k, r));
+const cache = new Map<string, PieceContent[]>();
+/** Every piece's content (built once per mix of C2's switches; DOORS_OFF = C1's city). */
+export function cityPieces(doors: DoorsOn = DOORS_OFF): readonly PieceContent[] {
+  const key = doorsKey(doors);
+  let c = cache.get(key);
+  if (!c) {
+    c = [];
+    for (let r = 0; r < CITY_ROWS; r++) for (let k = 0; k < CITY_COLS; k++) c.push(pieceContent(k, r, doors));
+    cache.set(key, c);
   }
-  return cache;
+  return c;
 }
 
 /** The far mountain beyond Highpine (a landmark silhouette north of the grid: the Mountain zone the lift goes up to). */

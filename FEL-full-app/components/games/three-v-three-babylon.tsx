@@ -26,6 +26,7 @@ import { recordCupResult } from '@/lib/hoops/lastFormStore';   // lane/hoops-onl
 import { SideBySideEnd, SideBySideJoin, SideBySideSeats, sbsHeadToHead, type SbsResult } from './side-by-side';   // lane/hoops-online: two players, one screen
 import { useHintDevice, useHoopsHint } from './use-hoops-hint';   // hoops-p08: the hint for the first plays, in the device's words
 import { passKey } from '@/lib/babylon/ui/hudHints';
+import { HoopsEvoHud, HoopsEvoReady } from './hoops-evo';   // lane/hoops-powers: the form, the evolution chip and the rule card
 
 type Hud = Record<string, HudValue>;
 
@@ -122,6 +123,8 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
   const tapStart = useCallback(() => {
     emit({ t: 'button', btn: 'START', pressed: true });
   }, [emit]);
+  // lane/hoops-powers: the EVO chip is the L3 press (the same wire as the pad's L3 and the keys' V)
+  const evolve = useCallback(() => { emit({ t: 'button', btn: 'LS', pressed: true }); emit({ t: 'button', btn: 'LS', pressed: false }); }, [emit]);
 
   const meter = typeof hud.shotMeterT === 'number' ? Math.max(0, Math.min(1, hud.shotMeterT)) : null;
   // hoops-p08: the control hint for the first plays only, never in pad or key words on a touch screen; the pass chip names the
@@ -182,6 +185,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
           ['call', typeof hud.banner === 'string' && hud.banner ? <div className="sm:hidden"><HudBanner flow text={hud.banner} tone="you" plate={false} /></div> : null],
         ]} />
       )}
+      <HoopsEvoHud hud={hud} phase={phase} onEvolve={evolve} />
       </HudFrame>
 
       {phase === 'playing' && <MicToggle />}
@@ -193,6 +197,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
         detail={phase === 'error' ? (loadError ?? undefined) : (countdown ?? undefined)}
         onStart={tapStart}
         onRetry={retryBoot}
+        readyExtra={<HoopsEvoReady modeId="threevthree" />}
       />
       <SideBySideJoin hud={hud} phase={phase} onStart={tapStart} modeLabel="3V3" />
       {phase === 'playing' && <SideBySideSeats hud={hud} />}

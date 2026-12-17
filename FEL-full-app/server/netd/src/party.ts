@@ -19,6 +19,7 @@
 //
 // Owner decisions: PSN-style party (2026-10-09), in the lane brief.
 
+import { handleTogether, togetherGone, type MadeRoom, type TogetherHelpers } from './together.js';   // lane/city-c10: additive
 import {
   PARTY_MAX, RESUME_GRACE_MS, KNOCK_MAX, KNOCK_TTL_MS, START_COUNTDOWN_MS,
   cleanPartyName, cleanChatText, quickLine, emoteById, onlineMode, takeToken, freshBucket, REPORT_REASON_IDS,
@@ -50,6 +51,8 @@ export interface Member {
   /** Pubs this member blocked: the server stops relaying their chat to this member, and any voice between them. */
   blocks: Set<string>;
   buckets: Partial<Record<RateKind, Bucket>>;
+  /** lane/city-c10 (city1): in /play/city (a flag only; no position is kept). Absent = not. */
+  city?: boolean;
 }
 
 export interface StartPlan {
@@ -74,6 +77,8 @@ export interface Party {
   seq: number;
   start: StartPlan | null;
   emptySince: number | null;
+  /** lane/city-c10 (made1): the party's made-game room, in memory only. Absent = none. */
+  made?: MadeRoom | null;
 }
 
 /** A frame to send: to these peers. */
@@ -190,6 +195,7 @@ export function remove(p: Party, peer: string, now: number): Effects {
   p.members.delete(peer);
   if (p.start) p.start.seats.delete(peer);
   const fx: Effects = { out: [], close: [] };
+  fx.out.push(...togetherGone(p, peer, TOGETHER).out);   // lane/city-c10: out of the made room too
   // a voice peer leaving: everyone tears down that connection now, not when ICE notices
   fx.out.push({ to: live(p).map((x) => x.peer), msg: { t: 'p_left', peer, name: m.name } });
   if (p.members.size === 0) p.emptySince = now;
@@ -205,6 +211,7 @@ export function disconnect(p: Party, peer: string, now: number): Effects {
   // voice is NOT switched off: the audio is peer-to-peer and outlives a signaling blip; the page re-states its voice
   // when it resumes, and p_left ends it everywhere if the grace runs out
   m.connected = false; m.goneAt = now;
+  m.city = false;   // lane/city-c10: a page that comes back says again where it is (its friends drop a gone member's figure on p_state)
   return { out: broadcastState(p), close: [] };
 }
 
@@ -463,8 +470,14 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
       return { out, close: [] };
     }
   }
+  // lane/city-c10 (city1, made1; ADDITIVE): the city presence, Watch and the made-game room — on the party's own rules
+  const tg = handleTogether(p, me, msg, now, rand, TOGETHER);
+  if (tg) return tg;
   return err(peer, 'unknown_message', { got: typeof msg.t === 'string' ? msg.t.slice(0, 24) : null });
 }
+
+/** lane/city-c10: the party's own helpers, lent to together.ts (the same blocks, buckets and live list as the chat's). */
+const TOGETHER: TogetherHelpers = { limited, audience, live };
 
 /** The personal "Joining X…" frame: the same room for everyone, and this member's own seat (or none). */
 function startFrames(p: Party, now: number, only?: string[]): Out[] {

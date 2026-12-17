@@ -35,8 +35,11 @@ import type { ShotContext, ShotStyle } from '../core/BasketballCore';
 // ── the knobs (every one NEW; 0 = the game before) ─────────────────────────────────────────────────────────────────────────────────
 /** 1 = the 1v1 hero's shot is picked from the situation (selectShot); 0 = classifyShot's pick as before. Knob `hoops.shotSelectOn`. */
 export const SHOT_SELECT_ON = 1;
-/** The same for the 3v3 hero. Knob `hoops.shotSelect3v3`. */
-export const SHOT_SELECT_3V3 = 0;
+/** The same for the 3v3 hero. Knob `hoops.shotSelect3v3`. lane/hoops-powers (g-3v3shots, owner card v31 "turn on in 3v3 too, measure
+ *  first"): 0 → 1 — measured on the 3v3 headless sim, the hero's points a possession unchanged at every tier (ROOKIE 1.011, PRO 0.963,
+ *  ELITE 0.925, both ways) and the rivals untouched (the pick is the hero's); only the shot mix moves (PRO jumpers 21.7 % → pull-ups
+ *  20.3 % across / square). The odds (`SHOT_ODDS_3V3`) stay 0: on, they took the rivals out of the fun band at every tier. */
+export const SHOT_SELECT_3V3 = 1;
 /** 1 = the odds read where the man is, a contested jump shot bites, a harder shot has a narrower green; 0 = as before. Knob `hoops.shotOddsOn`. */
 export const SHOT_ODDS_ON = 1;
 /** …the same in 3v3 (its own knob: a 3v3 gameplay change). Knob `hoops.shotOdds3v3`. */

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { GameLoading } from '@/components/games/game-loading';
 import { cityShellOn } from '@/lib/adventure/city/cityUi';
+import type { ServiceFlags } from '@/lib/adventure/city/cityServiceLinks';   // lane/city-c3: the server switches a service page waits on
 
 // The Babylon stage is client-only (WebGL); the page stays a server component (its metadata and the session read).
 const Stage = dynamicImport(() => import('./stage').then((m) => ({ default: m.CityStage })), { ssr: false, loading: () => <GameLoading className="min-h-[60vh]" /> });
@@ -23,14 +24,14 @@ export function CityComingSoon() {
   );
 }
 
-export function CityLoader({ signedIn }: { signedIn: boolean }) {
+export function CityLoader({ signedIn, flags }: { signedIn: boolean; flags?: ServiceFlags }) {
   // the knob is the player's (feel panel), read on the client; null until read, so neither the city nor the card flashes first
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => { setOn(cityShellOn()); }, []);
   // the way back is here, outside the client-only stage, so it is in the server's HTML from the first paint (Venice's lesson)
   return (
     <>
-      {on === true && <Stage signedIn={signedIn} />}
+      {on === true && <Stage signedIn={signedIn} flags={flags} />}
       {on === false && <CityComingSoon />}
       <Link href="/play" data-testid="city-back" aria-label="Back to Play"
         className="fixed left-3 top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold text-white">

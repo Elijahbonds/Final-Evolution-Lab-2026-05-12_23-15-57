@@ -153,6 +153,8 @@ import { ModeMic } from '../audio/mic/ModeMic';   // THE MIC (2026-09-24): the c
 import { dunkStingers } from '../audio/mic/names';
 import { DUNK_RIVAL_VOICES } from '../audio/mic/cast';   // DUNK MOTION phase 11: the rival's pad decides like a player
 import { soundtrackFirstDunkIn } from '@/lib/soundtrack/client';
+import { phoneSkinFirstDunkIn } from '@/lib/babylon/core/phoneSkinMap';   // lane/phone-skin2048: /try's KTX2 skin waits for dunk 1 (FDB-4)
+import { dunk1OnTry, heldForDunk1 } from '@/lib/babylon/core/firstDunkHold';   // lane/trydunk-bytes: /try's contest preload waits for dunk 1 (FDB-4)
 import { createFlightGate } from './flightGate';   // PERF-834-LCP (b): no late-asset work between takeoff and the slam   // FDB-2: /try's soundtrack waits for dunk 1 (policy.holdsForFirstDunk)
 import { isStaticControlsHint } from '../ui/staticControls';   // DUNK-LIVE-TIMING-FIX LP-04: the runway's default line is static (the harness blanks it in play)
 import { HOOP, DUNK_RIM_RADIUS } from '../core/courtDims';   // HOOP-UNIFY step 1: the glass box and the ring read the shared dims (values unchanged)
@@ -1331,6 +1333,7 @@ export const DunkMode: ModeDefinition = (() => {
     try { performance.mark('fel:dunk1-in'); } catch { /* no User Timing: the console line still says it */ }
     // FDB-2 (PM, 2026-10-17): the menu soundtrack's first song (a 0.43–0.51 MB preview) waited on /try for this moment; it starts now
     soundtrackFirstDunkIn();
+    phoneSkinFirstDunkIn();   // lane/phone-skin2048 (FDB-4): on /try the phone's 2048 KTX2 skin map loads only now
     rivalArrival = bringRival(ctx);
     void rivalArrival.finally(() => whenQuietBeat(dunkQuiet, () => ctx.scene.isDisposed)).then(() => {   // RUNUP-STALL-1: and what follows him waits for a quiet beat
       if (ctx.scene.isDisposed) return;
@@ -1372,6 +1375,15 @@ export const DunkMode: ModeDefinition = (() => {
   let preloadHold = false;
   async function preloadContestSet(ctx: ModeContext): Promise<void> {
     if (preloadHold || ctx.scene.isDisposed) return;
+    // lane/trydunk-bytes (FDB-4: the guest's bar of record, < 8,000,000 B before dunk 1): on /try the preload waits for the first dunk
+    // (firstDunkHold, released at the contest set's fel:dunk1-in mark with the soundtrack and the 2048 skin), and the guest's first
+    // runways are not held for it: dunk 1 has the court, the hoop, the ball and you, as FIRST-DUNK-BUDGET shipped it. Every other
+    // page, /play/dunk included, preloads here at once, as before.
+    if (heldForDunk1()) {
+      console.info('[DUNK-PRELOAD] /try: the contest loads once the first dunk is in');
+      await dunk1OnTry();
+      if (preloadHold || ctx.scene.isDisposed) return;
+    }
     preloadHold = true;
     setMaskOnePerFrame(ctx.scene, true);   // RUNUP-STALL-4: each body's mask fitting on its own frame (this scene, knob on)
     dunkVenue?.paceDressing?.();   // RUNUP-STALL-4: the venue's dressing jobs one a frame
@@ -1379,7 +1391,8 @@ export const DunkMode: ModeDefinition = (() => {
     console.info('[DUNK-PRELOAD] the contest loads behind the intro (his body, the onlookers, the shaders)');
     // RUNUP-STALL-3: a frame between the heavy steps (each body, the particles, each shader batch), and the card's bar
     const frame = (): Promise<void> => nextFrameOf(ctx);
-    const progress = (f: number): void => { ctx.setHud({ preloadReady: Math.round(Math.max(0, Math.min(1, f)) * 100) / 100 }); };
+    let lifted = false;   // lane/dunk-card: once the hold has lifted (all in, or the cap), the card is gone and the steps still loading write no progress
+    const progress = (f: number): void => { if (!lifted) ctx.setHud({ preloadReady: Math.round(Math.max(0, Math.min(1, f)) * 100) / 100 }); };
     progress(0);
     const work = (async () => {
       await bringRival(ctx);
@@ -1407,6 +1420,7 @@ export const DunkMode: ModeDefinition = (() => {
     try { await Promise.race([work, new Promise<void>((r) => setTimeout(r, PRELOAD_CAP_MS))]); }
     catch (e) { console.warn('[DUNK-PRELOAD] failed; the set loads between rounds', e); }
     finally { preloadHold = false; }
+    lifted = true;   // lane/dunk-card: past the cap the work keeps loading (its result still lands) but never re-shows the card
     if (!ctx.scene.isDisposed) ctx.setHud({ preloadReady: null });   // RUNUP-STALL-3: the card goes with the hold
   }
   /** RUNUP-STALL-3: resolves on the scene's next frame (at once on a disposed scene). */

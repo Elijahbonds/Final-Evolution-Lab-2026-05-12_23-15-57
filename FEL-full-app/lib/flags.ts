@@ -61,6 +61,28 @@ export function isStudioShareEnabled(): boolean {
 }
 
 /**
+ * finish-p10 (NEX-07, docs/NEXUS-ROADMAP.md §2.6–§2.7): Studio-made MODES — the data-driven Target Attack format and the AI
+ * builder's "Describe a mode" (POST /api/cell/mode, the Studio's mode panel). Default OFF, and ON only together with
+ * NEXUS_STUDIO_ENABLED: while unset the route is a 404 and the Studio shows no mode panel — today's Studio exactly. It must stay off
+ * in production until the owner approves Privacy §1–§3 text naming mode requests (policy text is the owner's). Practice only either
+ * way: a Studio-made mode has no XP, currency, score submission or reward (owner 2026-10-20, NEXUS).
+ */
+export function isStudioModesEnabled(): boolean {
+  return isNexusStudioEnabled() && envOn('STUDIO_MODES_ENABLED');
+}
+
+/**
+ * PUBLISH WITHOUT A DEPLOY (phase 8, docs/PLAN-FINISH-10PHASE.md; lib/nexus-studio/livePublish.ts). Default OFF: every live
+ * publish route and the players' feed are a 404, the game never asks for the feed, and publishing stays the reviewed JSON file
+ * (lib/nexus-studio/published.ts). ONE variable for both ends: the server reads it here at run time, and the browser reads the
+ * same name baked in at `next build` (lib/nexus-studio/liveFeed.ts), so turning it on is one env line and one deploy; every
+ * publish after that needs none. On, the routes still need the table (docs/PENDING-SQL.md, "Proposed: StudioPublication").
+ */
+export function isNexusLivePublishEnabled(): boolean {
+  return envOn('NEXT_PUBLIC_NEXUS_LIVE_PUBLISH');
+}
+
+/**
  * SHIP-FIX-1 (Cyber SHIP-2026-11-30 F1/F2): the Physics Arena's SERVER XP switch. Default OFF: while ARENA_XP_ENABLED is unset
  * or empty, an arena run (arenaHoops, arenaThrees, arenaThreePoint, arenaSoccer) is started unpaid and finished unpaid
  * (NO_RULES, recorded on its run: no XP, no shards, no Lab Credits, no season XP). Server only: there is no NEXT_PUBLIC twin,
@@ -322,4 +344,14 @@ export function isB2bMirrorDemoEnabled(): boolean {
  */
 export function isCoachFeeCardEnabled(): boolean {
   return envOn('COACH_FEE_CARD_ENABLED');
+}
+
+/**
+ * SCREEN-OFFER-1 (FE PM 2026-12-12, Elijah's pick): "Book a private session with Elijah" (paid in shards) at the end of
+ * an adult's Quick Screen results (lib/sessions/screenOffer.ts). Default OFF: the results render exactly as before. It links to
+ * the existing private 1-on-1 booking on /sessions, so it acts only while COACH_STORE_ENABLED is off (the store takes
+ * that section over when on), and only for a verified adult whose screen age answer is 18 or older. Kids never see it.
+ */
+export function isScreenOfferEnabled(): boolean {
+  return envOn('SCREEN_OFFER_ENABLED');
 }

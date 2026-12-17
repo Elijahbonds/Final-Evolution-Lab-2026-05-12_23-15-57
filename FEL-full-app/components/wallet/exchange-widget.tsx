@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * Coin → Shard exchange. Shards are never sold directly; this converts the
+ * Coin → Shard exchange. Shards can also be bought as shard packs (Elijah, Dec 16 2026, 10:27 AM PT), behind
+ * VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST; this converts the
  * real-money coin balance into shards at a server-owned rate, giving a
  * purchase-driven path to the shard-gated premium surfaces (workouts,
  * sessions). Client sends only the shard amount; price is owned by the server.

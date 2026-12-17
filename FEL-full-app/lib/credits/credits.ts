@@ -400,6 +400,20 @@ export const CREDITS: Credit[] = [
     covers: ['audio/hoops/'],
     manifestLicences: ['CC0 1.0 (public domain)'],
   },
+  // lane/finish-p6 (phase 6, 2026-12-15): the Sanctuary's care sounds are synthesised on the device by our own code (no file, so no
+  // `covers`). They are stand-ins until the recorded care sounds of docs/ART-PROMPTS.md §2d land; that set gets its own entry then.
+  {
+    id: 'fel-sanctuary-care',
+    section: 'sound',
+    title: 'Sanctuary care sounds',
+    by: 'Final Evolution Lab',
+    used: 'The little sounds your partner and the garden creatures make when you pet, feed, play or train with them (a purr, a crunch and gulp, a happy yip, a hup and ping, a no-thanks huff), built from tones and noise in code and played on the device. They follow the sound effects volume and mute.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: ['lib/sanctuary/careSound.ts'],
+    covers: [],
+    manifestLicences: [],
+  },
 
   // ── software the browser runs ───────────────────────────────────────────────────────────────────────────────────
   {
@@ -589,11 +603,11 @@ export const CREDITS: Credit[] = [
     section: 'ours',
     title: 'Final Evolution Lab',
     by: 'Final Evolution Lab',
-    used: 'What we make ourselves: the voice scripts, the synthesised sound effects and walk-out music, the painted beach sky, the code-built first hero and its rivals, the Venice pier and sail-boat props, the link-preview image, the navigation meshes, the icon and the app’s data files.',
+    used: 'What we make ourselves: the voice scripts, the synthesised sound effects and walk-out music, the places’ sound beds and weather sounds (waves, wind, birds, a distant crowd, a brook, rain and far thunder, made in code from noise), the painted beach sky, the code-built first hero and its rivals, the Venice pier and sail-boat props, the link-preview image, the navigation meshes, the icon and the app’s data files.',
     licence: 'Our own work',
     status: 'first-party',
     recordedIn: [
-      'lib/babylon/audio/SoundKit.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
+      'lib/babylon/audio/SoundKit.ts', 'lib/envWeather/beds.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
       'scripts/anim-audit.ts', 'scripts/avatar/forge.mts', 'scripts/avatar/roster.mts', 'docs/history/SHIP-PASS-3.md', 'docs/history/SHIP-PASS-6-LOOK.md',
       'scripts/brand/make-app-icons.ts', 'public/models/props/smooth/CREDITS.md', 'public/models/crowd-forge-v4/CREDITS.md', 'public/models/crowd-forge-v4set/CREDITS.md',
     ],

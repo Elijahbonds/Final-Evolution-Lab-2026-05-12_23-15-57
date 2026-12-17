@@ -22,6 +22,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromiumExe } from '../_chromium.mts';
+// lane/phone-ktx2 (owner card v32, p-ktx2count): the row's texture MB at the GPU's real size (a KTX2 map at its block rate, as
+// _perf-sweep.mts and PerfMonitor count it); the old count (every map at 4 B/px) is left in the page as window.__rgbaMb
+import * as tbNs from '../../../lib/babylon/core/textureBytes.ts';
+const { TEXTURE_BYTES_JS } = ((tbNs as unknown as { default?: typeof tbNs }).default ?? tbNs);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '../../..');
@@ -101,9 +105,10 @@ const INIT = `(() => {
     w.__dc.now = 0; w.__dc.by = {}; w.__dc.names = {}; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 })();`;
-const TEXMB = `(() => { const s = window.__FEL_DEV__.scene; const C = s.getEngine().getLoadedTexturesCache(), RT = new Set([5, 6, 12, 14]); let sweep = 0;
-  for (const t of C) { const w = t.width, h = t.height; if (!w || !h || RT.has(t.source)) continue; sweep += w * h * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1); }
-  return Math.round(sweep / 1048576); })()`;
+const TEXMB = `(() => { const s = window.__FEL_DEV__.scene; const C = s.getEngine().getLoadedTexturesCache(), RT = new Set([5, 6, 12, 14]); let sweep = 0, gpu = 0;
+  for (const t of C) { const w = t.width, h = t.height; if (!w || !h || RT.has(t.source)) continue; sweep += w * h * 4 * (t.generateMipMaps ? 1.33 : 1) * (t.isCube ? 6 : 1); gpu += (${TEXTURE_BYTES_JS})(t); }
+  window.__rgbaMb = Math.round(sweep / 1048576);
+  return Math.round(gpu / 1048576); })()`;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SEAM = 'window.__FEL_DEV__.scene.metadata.adventure';

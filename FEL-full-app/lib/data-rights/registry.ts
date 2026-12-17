@@ -361,6 +361,8 @@ export const REGISTRY: Record<string, TableRights> = {
 
   // NEXUS-PUBLISH (lane/nexus-publish, NEX-06, prisma/pending/2026-10-26-studio-share.sql): Studio venue share links
   StudioShareLink: { omit: ['tokenHash'], subjects: [{ col: 'creatorId', export: true, erase: 'delete', why: "The creator's own share links (the venue they shared, its name, the display name shown on it, how often it was opened). Erasing the creator deletes them, and every link stops working (the foreign key cascades the same way). The token's hash is never exported: it is a credential." }] },
+  // finish-p8 (owner 2026-12-15, approved): the live Studio publications, raw SQL (prisma/pending/2026-12-15-studio-publication.sql)
+  StudioPublication: { subjects: [{ col: 'publishedBy', export: OTHERS, erase: 'nullify', why: "The owner's or an admin's act of publishing a venue for every player; the venue stays, the account is no longer named." }, { col: 'changedBy', export: OTHERS, erase: 'nullify', why: 'Who last unpublished or restored a venue; the venue stays, the account is no longer named.' }] },
 
   // COACH-PARITY (lane/coach-parity, prisma/pending/2026-10-26-coach-parity.sql): check-in forms and coach habits
   CoachCheckinForm: { subjects: [{ col: 'coachId', export: true, erase: 'delete', why: "The coach's own forms. The assignments and the answers under them cascade with them (the athletes' answers to an erased coach's form go too: owner call, docs/COACH-PARITY.md)." }] },

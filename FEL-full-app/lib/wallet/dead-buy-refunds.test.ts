@@ -656,7 +656,7 @@ describe('a booking is paid back the charge that booked it, once', () => {
     id, walletId, currency: 'shards', delta: BigInt(-price), balanceAfter: 0n, reasonCode: 'SPEND_CATALOG_ITEM', source: 'spend',
     idempotencyKey: key, metadata: { skuId: sku, quantity: 1, unitPrice: price }, createdAt,
   });
-  const booking = (s: Store, id: string, userId: string, kind: string, sessionKey: string, startsAt: Date, createdAt: Date, shardsPaid = 150) =>
+  const booking = (s: Store, id: string, userId: string, kind: string, sessionKey: string, startsAt: Date, createdAt: Date, shardsPaid = 800) =>
     s.bookings.push({ id, userId, kind, sessionKey, status: 'confirmed', shardsPaid, startsAt, createdAt });
   const later = (ms: number) => new Date(NOW.getTime() + ms);
   let tick = 0;
@@ -669,6 +669,7 @@ describe('a booking is paid back the charge that booked it, once', () => {
 
   it('a used key books nothing more: one charge, one seat, and only that seat is paid back when it ends with no link', async () => {
     const s = bare();
+    walletOf(s, 'p1').shards = 2300n;   // SESSION-PRICES-1216: two 800-shard seats need more than bare()'s 1,000
     h.client = client(s);
     const slots = upcomingGroupSlots(NOW, 6);
     for (const [key, mine] of [['mine:1', slots.slice(0, 3)], [UUID(80), slots.slice(3, 6)]] as const) {
@@ -688,13 +689,13 @@ describe('a booking is paid back the charge that booked it, once', () => {
     // every session over, none with a link: each seat's own charge comes back, once, keyed on that charge
     vi.setSystemTime(new Date(Date.parse(slots[5].startsAtIso) + 61 * 60_000));
     await readWallet(client(s) as never, 'p1');
-    expect(walletOf(s, 'p1').shards).toBe(1000n);
+    expect(walletOf(s, 'p1').shards).toBe(2300n);
     expect(refundsIn(s).map((r) => r.idempotencyKey).sort()).toEqual(charges.map((e) => refundKey(e.id)).sort());
     expect(s.bookings.map((b) => b.status)).toEqual(['refunded', 'refunded']);
     // and a paid-back charge's key books nothing either
     const next = upcomingGroupSlots(new Date(), 1)[0];
     for (const key of ['mine:1', UUID(80)]) expect((await post(sessionsBook, { kind: 'group_workout', sessionKey: next.sessionKey, idempotency_key: key })).status, key).toBe(409);
-    expect(walletOf(s, 'p1').shards).toBe(1000n);
+    expect(walletOf(s, 'p1').shards).toBe(2300n);
   });
 
   it('bookings already made on one charge\'s receipt: the charge comes back once, the other seats are closed with nothing, and the key replays nothing', async () => {
@@ -744,7 +745,7 @@ describe('a booking is paid back the charge that booked it, once', () => {
     h.client = a;
     const slot = upcomingGroupSlots(NOW, 1)[0];
     expect((await bookAs('p1', slot.sessionKey, UUID(95))).status).toBe(200);   // booked through instance a
-    expect(walletOf(s, 'p1').shards).toBe(850n);
+    expect(walletOf(s, 'p1').shards).toBe(200n);
     // on instance b, which never saw the booking: once the session is over with no link, the charge comes back
     vi.setSystemTime(new Date(Date.parse(slot.startsAtIso) + 61 * 60_000));
     await readWallet(b as never, 'p1');

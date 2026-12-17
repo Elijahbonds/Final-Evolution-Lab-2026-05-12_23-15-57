@@ -41,6 +41,7 @@ import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dan
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the results card's door to the party room
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
 import { resultsAction } from '@/lib/creator/hoops/links';   // hoops-builder phase B
+import { liveFeedClientOn } from '@/lib/nexus-studio/liveFeedSwitch';   // finish-p8: live Studio publications (off by default)
 import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
 import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
@@ -189,6 +190,15 @@ function GameShellInner({
   // nothing else. Say so, and offer a retry.
   const [unreachable, setUnreachable] = useState(false);
   const [profileTry, setProfileTry] = useState(0);
+  // finish-p8 (publish without a deploy, NEXT_PUBLIC_NEXUS_LIVE_PUBLISH, off): read the live Studio publications before the mode
+  // mounts, beside the profile request (lib/nexus-studio/liveFeed.ts). Off: ready at once, no request — exactly as before.
+  const [liveFeedReady, setLiveFeedReady] = useState(() => !liveFeedClientOn());
+  useEffect(() => {
+    if (liveFeedReady) return;
+    let on = true;
+    void import('@/lib/nexus-studio/liveFeed').then((m) => m.loadLiveFeed()).catch(() => 'fallback').finally(() => { if (on) setLiveFeedReady(true); });
+    return () => { on = false; };
+  }, [liveFeedReady]);
   const [result, setResult] = useState<GameResult | null>(null);
   const [recap, setRecap] = useState<RecapData | null>(null);
   /** The wallet coins this run's earn reports were granted (BRAINBRAWL-POLISH-2 N10), and whether a cap cut the coin earn —
@@ -837,7 +847,7 @@ function GameShellInner({
             <button type="button" onClick={() => setProfileTry((n) => n + 1)} className="rounded-md border border-[#00E5FF]/60 px-4 py-2 font-mono text-sm text-[#00E5FF]">RETRY</button>
           </div>
         )}
-        {profile ? (
+        {profile && liveFeedReady ? (
           <>
             <PageDiagnostics mode={mode} active={!isBabylon(mode) && !result} />
             <ReplayInPlaceContext.Provider value={registerReplay}>

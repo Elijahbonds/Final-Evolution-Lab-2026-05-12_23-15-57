@@ -3537,6 +3537,97 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityUi.ts CITY_PHONE_PARK_QUIET',
     hint: 'Venice\'s phone row is at its draw limit; the far city and its landmarks measured two draws over it from the park. With 1 a phone in the park draws exactly Venice (the city is 70 to 99 percent haze from there anyway) and the skyline appears as you step onto the street out of the park. 0 = drawn in the park too. Desktop and TV always draw it.',
   },
+  // lane/city-c2 (2026-12-15, WORLD-LOCATIONS-SPEC phase C2; owner card 2026-12-08: the doors hoops first, drained doors open,
+  // your party only, the City chip once measured). Group "City · doors". Every switch's 0 = the C1 shell exactly.
+  {
+    id: 'city.doorsHoops', label: 'Lanternside: the hoops doors - the Commons Courts, Blossom Park, the Lantern Gym, the Physics Arena door', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DOORS_HOOPS',
+    hint: 'Two park courts and the cherry-tree court in the Commons, the old brick gym and the glass Physics Arena hall on Floodlight Hill, each with a gold ring: walk up and its games open on their own pages, and you come back beside the door. The gym stands drained until Chapter 2 and still opens. Drawn into the far city mesh: no draw added. 0 = the C1 shell (no doors).',
+  },
+  {
+    id: 'city.doorsStory', label: 'Lanternside: the Garden Gate to the Sanctuary, and the gate ring dark arches say what they wait for', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DOORS_STORY',
+    hint: 'A hedged garden in Stormside whose gate opens the Sanctuary, and a card on each dark arch of the gate ring. 0 = neither.',
+  },
+  {
+    id: 'city.darkArches', label: 'Lanternside: a dark arch with its name at every place not built yet', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_DARK_ARCHES',
+    hint: 'Every place of the world list that no phase has built yet stands in its district as a dark door in a stone frame. Walking up names it, says it is not built yet and offers the Play menu. It opens nothing. Drawn into the far city mesh: no draw added. 0 = none.',
+  },
+  {
+    id: 'city.returnExits', label: 'Lanternside: the story gates, the boat and the Sanctuary come back to the city (1) / to Venice or Play (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_RETURN_EXITS',
+    hint: 'Opened from the city, the story says Back to the city, the boat back lands at the pier inside the city, and the Sanctuary corner link says City. 0 = as C1: the story and the boat go back to Venice or Play.',
+  },
+  {
+    id: 'city.partySeat', label: 'Lanternside: Play with your party on the city courts (the party host only)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_PARTY_SEAT',
+    hint: 'On Venice Courts 1 and 2, the Commons Courts and the Lantern Gym, the party host with at least one friend connected starts the game for the party, and everyone comes back to the city beside that court. Your party only: no strangers. 0 = no party button in the city.',
+  },
+  {
+    id: 'city.playChip', label: 'Play: the Lanternside chip beside Venice, the Arena and the Sanctuary', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · doors',
+    source: 'lib/adventure/city/cityUi.ts CITY_PLAY_CHIP',
+    hint: 'The owner pick: the city stays unlisted until it is measured on a phone, then a chip on Play. Measured inside its phone row (2026-12-15), so 1 = the chip shows. Every game stays one tap on the shelf below it either way.',
+  },
+  // lane/city-c3 (2026-12-15, WORLD-LOCATIONS-SPEC phase C3 "the real services"; owner 2026-12-07 pick 4 "Real services" and card
+  // 2026-12-08 pick 6, the doors' order). Group "City · services". 0 = C2's city exactly.
+  {
+    id: 'city.services', label: 'Lanternside: the real services - Hearth Market, Dawnline Campus, the Callboard, the Inkstand - and Back to the city on their pages', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · services',
+    source: 'lib/adventure/city/cityUi.ts CITY_SERVICES',
+    hint: 'Nineteen dark arches become lit doors and stands, each with a gold ring and a card that opens its real pages directly (the diner, the market hall, the noodle bar, the Bazaar, Shard and Coin, the Ledger House, the Boost Counter, the Pressroom, the gym, the field, the Recovery Room, the library, the Coach House and office, the camp, the drill court, the Fitness Trail, the Callboard, the Inkstand). Each page keeps its own sign-in, age and coaches-only gates; no price is shown in the city. A page the city opened shows a small Back to the city chip. Drawn into the far city mesh: no draw added. 0 = their dark arches and no chip.',
+  },
+  // lane/city-c4b (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part B: the cards, the Nexus and the house screens; owner 2026-12-07 picks
+  // and 2026-12-07 later "in-house promos only"). Group "City · cards and Nexus". Each 0 = the city before this lane exactly.
+  {
+    id: 'city.cards', label: 'Lanternside: Evolution Hall and its wings - the Frame Walls, the Print Studio, the Challenge Kiosks, the Teacher Wing, Made by Players', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityUi.ts CITY_CARDS',
+    hint: 'Six dark arches on Crossroads Court become the hall of Creator Cards and its wings, each card opening the real card pages directly (your card in the editor, your challenges, the ladder, teaching and courses). No card of anyone is framed yet, so no under-18 card can be. Made by Players opens soon. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
+  },
+  {
+    id: 'city.nexus', label: 'Lanternside: the Nexus campus shell - the classroom, the help desk, and the Studio benches (open soon)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityUi.ts CITY_NEXUS',
+    hint: 'Nine dark arches in Soundcheck Row become the game-maker campus. The campus, the classroom and the help desk open their real pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say open soon to everyone (Nexus Studio is on hold and linked from nowhere). The arcade and the jam stage open soon. 0 = their dark arches.',
+  },
+  {
+    id: 'city.promos', label: 'Lanternside: the Broadcast House, the Show Board, billboards, stop panels and the Tall Screen, with house promos only', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityUi.ts CITY_PROMOS',
+    hint: 'The channel house on the square and the city screens. Each shows a promo from the curated house list (FEL modes, places and pages; never an ad, a sponsor or tracking; the same for everyone, picked by the day) and opens a real page or walks you to a place. No video yet. 0 = no house screens and the Broadcast House a dark arch.',
+  },
+  // lane/city-c4a (2026-12-16, WORLD-LOCATIONS-SPEC phase 4 part A "the arts and the party"; owner card 2026-12-08 pick 6, the doors'
+  // order). Group "City · arts". 0 = C3's city exactly.
+  {
+    id: 'city.arts', label: 'Lanternside: the arts and the party - Soundcheck Row, the Boardwalk Stage, Screen and Arcade, the Picnic Lawn, Bandshell and Clubhouse', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
+    source: 'lib/adventure/city/cityUi.ts CITY_ARTS',
+    hint: 'Fourteen places get lit facades with a gold ring and a card that opens their games and pages directly: Groove Academy, The Cypher, The Read, The Scene Vault, Deep Crates, the Maker Loft, The Chair and the Night Rooftop Court on Soundcheck Row; the Boardwalk Stage, the Screen and the Arcade on the street out of Venice; the Picnic Lawn, the Bandshell and the Clubhouse in the Commons. Each page keeps its own sign-in and age gates. A place that waits on a chapter is drawn dark under the life switch and still opens. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
+  },
+  {
+    id: 'city.artsRooms', label: 'Lanternside: rooms behind the arts doors, built from the shared interior kit', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · arts',
+    source: 'lib/adventure/city/cityUi.ts CITY_ARTS_ROOMS',
+    hint: 'With the arts on, the nine places that are interiors (the studio, the dance floor, the theatre, the cinema, the record shop, the loft, the barber, the arcade and the clubhouse) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the facade and its card only.',
+  },
+  // lane/city-cull (2026-12-16; city-c4a's and city-c4b's finding: the city phone row read over on Soundcheck Row facing west). 0 = today.
+  {
+    id: 'city.veniceCull', label: 'Lanternside: from the city, the pieces of Venice the haze has taken are not drawn (1) / all of Venice while it streams in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_CULL',
+    hint: 'Venice streams in as one scene inside 320 m of its park, so from Soundcheck Row and the Nexus campus all of it was drawn: the hoops, the courts, the rings, the pier and the watchers, 300 to 500 m off and 98 percent haze colour, and a phone frame facing west read over the city row. With 1, from the city (never in the park, never in /play/venice) each piece of Venice further than 360 m from the camera, the shell own hide distance, is not drawn, and comes back 8 m inside it. Every tier. 0 = all of Venice whenever it is streamed in.',
+  },
+  {
+    id: 'city.veniceBatch', label: 'Lanternside: from the city, the sets of one shape in Venice are drawn as one mesh each (1) / as Venice builds them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_BATCH',
+    hint: 'From Commons and Highpine, about 180 m from the park, every piece of Venice is inside the hide distance, and the frames facing Venice still read 60 active meshes on a phone against the city row of 56. Venice draws its four hoops (one scan), its gold rings and its painted courts as separate meshes. With 1, from the city (never in the park, never in /play/venice) each such set is drawn as one mesh with a copy per member: the same shape, material and place, so the same picture, about 11 fewer active meshes. Needs city.veniceCull. 0 = the meshes as Venice builds them.',
+  },
+  // lane/city-c5 (2026-12-16, WORLD-LOCATIONS-SPEC phase 5 "sports grounds and the fighting quarter"; owner 2026-12-07 pick 1 "World
+  // first, menus stay"). Group "City · sports". 0 = today's city exactly.
+  {
+    id: 'city.sports', label: 'Lanternside: sports grounds and the fighting quarter - the Venice spots, Floodlight Hill, Cedar Steps and the Pitch-and-Putt', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
+    source: 'lib/adventure/city/cityUi.ts CITY_SPORTS',
+    hint: 'Twenty-one places get a lit door or a stand with a gold ring and a card that opens their existing games and pages directly: the ten Venice spots on the street out of the park (skate, the bowl, the nets, the pitch, the ring, the weights, the paddle courts, the start line, the sandlot, the break), Triumph Arena, Floodlight Stadium, Hilltop Ballpark, the Clay Courts and the Hall of Banners, Cedar Dojo, the Ring Hall, the Neon Cage, the Tournament Yard and Canopy Court, and the Pitch-and-Putt. Each page keeps its own sign-in and age gates (the fights too). A place that waits on a chapter is drawn dark under the life switch and still opens. The doors reuse their dark arches boxes in the far city mesh (no growth); the stands and extras are one near-only mesh, and one ring shows at a time. 0 = their dark arches.',
+  },
+  {
+    id: 'city.sportsRooms', label: 'Lanternside: rooms behind the sports doors, built from the shared interior kit', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · sports',
+    source: 'lib/adventure/city/cityUi.ts CITY_SPORTS_ROOMS',
+    hint: 'With the sports on, the five places that are interiors (Triumph Arena, the Hall of Banners, Cedar Dojo, the Ring Hall and the Neon Cage) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. 0 = the facade and its card only.',
+  },
   // ── lane/game-shots (owner 2026-12-07: "Shots fit the moment … floaters, fadeaways, step-backs, layups by approach angle, dunks by run-up.
   // How closely you're guarded really changes the odds. Moves chain into each other smoothly"). Every switch's 0 = the game before. ──
   {
@@ -3545,7 +3636,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: driving in with a body ahead at 3.4–4.6 m and still pushing at the rim is a RUNNER (let go of the stick for the pull-up); set up with him on your chest and the stick pulled back is a FADEAWAY; down the middle at pace and open is a FINGER ROLL, along the baseline a BASELINE LAYUP on the outside hand, off the wing with him in your path a EURO STEP; floaters and layups go up on the hand away from him; a dunk off a short gather is the two-hand flush, off a long run the tomahawk. Off: the shot as before.',
   },
   {
-    id: 'hoops.shotSelect3v3', label: '3v3: the game picks the shot for the situation (1) / the shot as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
+    id: 'hoops.shotSelect3v3', label: '3v3: the game picks the shot for the situation (1) / the shot as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · shots',
     source: 'lib/babylon/hoops/shotSelect.ts SHOT_SELECT_3V3',
     hint: 'The 1v1\'s pick for the 3v3 hero (the runner, the face-up fade, the layups by angle, the hand away from the nearest man). Its own switch: a 3v3 gameplay change. Off: as before.',
   },
@@ -3774,6 +3865,49 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroBody.ts PHONE_KTX2',
     hint: 'Phones only. Today a phone loads the kit body with its maps halved (skin 2048 → 1024, hair, eyes, shoes and clothes 1024 → 512) to save memory. On: it loads the same body with every map at full size in the KTX2 format, which stays compressed on the GPU (about a quarter of the memory per pixel), so twice the texture detail costs about what the halved maps did. A phone that cannot decode it plays the full body under the old phone cap. Desktop and TV unchanged. Ships 0: measured on the 1v1 phone row, real GPU texture memory 132 → 126 MB, but the phone rows count every map as uncompressed (132 → 161 against 156), so it waits for the owner (count compressed maps at their real rate, then 1). 0 = as before. Applies on the next load.',
   },
+  // ── lane/hoops-powers (owner queue 2026-12-08 "beat the 3v3 streetball benchmark", item 2): forms with strengths and weaknesses, an
+  // evolution per player (a signature power, ~24 s) charged by good plays, each with a counter; a house rule a game. Every switch 0 = the game
+  // before. Numbers, runs and pictures: docs/FEEL-PANEL.md "hoops-powers". ──
+  {
+    id: 'hoops.evoOn', label: 'Evolutions: every player has a form and a signature power charged by good plays (1) / the game before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_ON',
+    hint: '1v1 and 3v3. Five forms (Marksman, Slasher, Anchor, Stopper, Conductor), each a trade on the builder ratings, each with its evolution (Apex Sight, Fast Twitch, Titan Shell, Mirror Skin, Hive Link) and a counter the other side can play. The meter fills from makes, threes, dunks, assists, blocks, steals and stops, never drains on a miss; full, L3 (V, or tap the EVO chip) evolves for the set time. Never in a staked, challenge, ladder or ranked run. Earned in play only. 0 = no forms, no meters.',
+  },
+  {
+    id: 'hoops.evoSec', label: 'Evolutions: an evolution runs this long', def: 24, min: 10, max: 40, step: 1, unit: 's', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_SEC',
+    hint: 'Counters peel seconds off it (a pass against Mirror Skin 5 s, a trap on Hive Link 6 s, a strip or block on anyone 6 s).',
+  },
+  {
+    id: 'hoops.evoChargeK', label: 'Evolutions: how fast the meter fills (x the charge table)', def: 1, min: 0, max: 3, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_CHARGE_K',
+    hint: 'Per play: a make 12, a three 18, a dunk 18, an assist 14, a block 22, a steal 20, a drawn charge 22, a stop 6 (the meter is 100); a team-mate gets 35 % of yours; a hot team charges up to 1.5 times as fast. 0 = the meters never fill.',
+  },
+  {
+    id: 'hoops.evoAiOn', label: 'Evolutions: the AI evolves too, by its tier (1) / only people do (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_AI_ON',
+    hint: 'ROOKIE charges at 0.6, plays its evolution at half strength and fires it late; PRO charges at 0.85, strength 0.8, on the right end of the floor; ELITE full rate and strength and holds it for a close game.',
+  },
+  {
+    id: 'hoops.evoFormK', label: 'Evolutions: how far a form leans the builder ratings (x the form table)', def: 1, min: 0, max: 2, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_FORM_K',
+    hint: 'Each form adds to some ratings and takes the same total from others (a Marksman: shooting +16, handle +4, finishing -10, defense -10), inside the builder 40 to 90, through the rating bands. Casual runs only, like every rating; the AI plays its form as a release-error and contest trade. 0 = a form only picks your evolution.',
+  },
+  {
+    id: 'hoops.evoPowerK', label: 'Evolutions: how strong an evolution is (x the power table)', def: 1, min: 0, max: 2, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_POWER_K',
+    hint: 'At 1: Apex Sight green x1.35; Fast Twitch speed x1.08 and a finish takes 35 % less contest; Titan Shell block reach +0.25 m, +0.15 contest in the paint, own finishes 25 % less contest; Mirror Skin slide x1.1, poke x1.2, +0.15 contest on his man; Hive Link team-mates green x1.25 off his pass, passes 35 % harder to pick off. The AI tier scales it again.',
+  },
+  {
+    id: 'hoops.evoRallyK', label: 'Evolutions: a team 6 or more points behind charges this much faster (the chip says RALLY)', def: 1, min: 1, max: 2, step: 0.05, unit: 'x', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/evolutions.ts EVO_RALLY_K',
+    hint: 'At 1 there is no rally: the meter fills the same whatever the score. Above 1 the side that is behind charges faster while it is 6 or more down, and the EVO chip says RALLY, so it is never a hidden rubber band. Measured on the headless 3v3 sim for the close-game swing (docs/FEEL-PANEL.md hoops-powers).',
+  },
+  {
+    id: 'hoops.ruleCardsOn', label: 'Rule cards: a random house rule each game, shown before the tip (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · evolutions',
+    source: 'lib/babylon/hoops/ruleCards.ts RULE_CARDS_ON',
+    hint: 'Long Range (threes 4), Rim Quake (dunks 4), Ones and Twos (1 and 2, first to 15 in 3v3), Short Game (two-thirds the target), Evolution Surge (charge x2), Primordial Start (everyone starts full), Lockdown Night (stops charge x3), House Rules. Seeded, so every page of an online game shows the same card. The player can turn cards off on the READY screen. Never in a staked, challenge, ladder or ranked run.',
+  },
   // ── lane/hoops-anim (owner queue 2026-12-08 item 3, "beat the 3v3 streetball benchmark": animation; owner card v32 p-layup2) ──
   {
     id: 'anim.layupGuideOn', label: 'Layups: the guide hand is keyed onto the ball from the gather to the release (1) / the clip keys as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
@@ -3842,6 +3976,73 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/artBakePlan.ts ART_BAKE_SANCTUARY',
     hint: 'The garden\'s own gate on the two bake knobs above. Ships 0: measured on the rig (docs/FEEL-PANEL.md env-bake, measured), the Sanctuary map darkened its open meadow 7 to 33 percent (the grass tufts are traced as props), darkened its hillsides and gave the sleeping beds under the shelter dark rims, so it waits for a re-bake. Venice and World 1 keep the bake. 0 = the garden as before (nothing loaded there). Applies on the next load.',
   },
+  // ── lane/env-scale (queued environment lanes item 3, owner pick 2026-12-07): a real horizon, dense grass, ground decals, scenery LOD, occlusion ──
+  {
+    id: 'art.envHorizon', label: 'Horizon: far hills, ridges, a skyline and islands round the edge of Venice, World 1 and the Sanctuary — off (0) / desktop and TV (1, as shipped) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_HORIZON',
+    hint: 'One ring of far silhouettes round the camera, drawn like the sky (it never comes nearer): the coast hills, the city and an island for Venice, stone islands and far peaks over the cloud sea for World 1, blue ridges behind the hills for the Sanctuary. Coloured by vertex with the haze baked in, so no world ends in empty space. One draw, no texture. 0 = the edge as before (nothing built). Ships 1: clearly better on the frozen frames in Venice and World 1 (docs/FEEL-PANEL.md env-scale); phones stay as today. Applies on the next load.',
+  },
+  {
+    id: 'art.envFoliage', label: 'Dense grass: thousands of grass tufts drawn in one go on open ground (Venice dunes and fence lines, World 1 tops, the Sanctuary lawn and hills) — off (0) / desktop and TV (1, as shipped) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_FOLIAGE',
+    hint: 'One grass tuft drawn as GPU instances: one draw for every tuft in the world. Placed only on open ground by each world\'s own rules (never a path, a court, a spawn, a gate, a rail or a monster\'s spot). The far tufts thin out by distance in the shader (gone past 60 m, phones 34 m) and the blades sway. No texture, no shadow cast. 0 = the ground as before (nothing built). Ships 1: clearly better on desktop in all three worlds; on a phone the fewer tufts read as stray weeds, so phones stay as today. Applies on the next load.',
+  },
+  {
+    id: 'art.envDecals', label: 'Ground detail: cracks in the paving and concrete, fallen leaves, puddles (Venice, World 1, the Sanctuary) — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_DECALS',
+    hint: 'Hairline cracks, leaves under trees and along edges, shallow puddles where water would stand. Shapes only: no letters, no graffiti, no brands. Never on a court. Two draws on desktop and TV (the marks, the glossy puddles); one on a phone (its puddles are dark wet patches in the marks\' draw). No texture. 0 = the ground as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'art.envLod', label: 'Scenery LOD: small still props are not drawn past the distance where they would cover a pixel or two — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_LOD',
+    hint: 'The engine\'s own level of detail on the three worlds\' small still scenery (under 3 m across): past the distance where it would cover 1.5 pixels of the screen it is skipped. Never a body, an effect or a landmark. 0 = everything drawn at every distance, as before. Applies on the next load.',
+  },
+  {
+    id: 'art.envOcclusion', label: 'Occlusion culling: big still scenery hidden behind other scenery is not drawn — off (0) / desktop and TV (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · scale',
+    source: 'lib/babylon/scene/envScaleKnobs.ts ENV_OCCLUSION',
+    hint: 'The GPU is asked, for each big still piece of scenery, whether any of it shows; a hidden one is skipped. Each question costs a small draw of its own, so it only pays where a lot hides behind a little: measured in the lane report. 0 = everything in view drawn, as before. Applies on the next load.',
+  },
+  // ── lane/env-weather (owner queue 2026-12-07, item 4: time of day and weather per world, wet ground, rain inside the phone rows, the places' sound beds) ──
+  {
+    id: 'env.weatherWorld1', label: 'World 1 (Stonerise) weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_WORLD1',
+    hint: 'Clouds dim and soften the sun, grey the sky and cool the frame; rain adds the rain itself, haze, wet ground and its sound; a storm darkens further and rolls far, soft thunder (no flash, no bang). Changing runs a 12 minute cycle on the clock (5 min clear, 2 overcast, 3 rain, 2 clearing). Weighted by the camera like the Stonerise art: the hub keeps its own air. Look only: no path, trigger, fight or tuned number changes. 0 = World 1 as before (nothing built). Applies on the next load.',
+  },
+  {
+    id: 'env.weatherVenice', label: 'Venice weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_VENICE',
+    hint: 'The same weather in the Venice hub (not the city round it). The rain is drawn without particles (the phone row allows none). 0 = Venice as before. Applies on the next load.',
+  },
+  {
+    id: 'env.weatherSanctuary', label: 'Sanctuary weather: clear, as before (0) / overcast (1) / rain (2) / storm (3) / changing on the clock (4)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WEATHER_SANCTUARY',
+    hint: 'The same weather in the garden. Care, the partner and the residents are never touched. 0 = the garden as before. Applies on the next load.',
+  },
+  {
+    id: 'env.timeOfDay', label: 'Time of day in Venice, World 1 and the Sanctuary: each world at its own hour, as before (0) / morning (1) / golden hour (2) / dusk (3)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_TIME_OF_DAY',
+    hint: 'A tint over each world\'s own light: the sun keeps its direction, so the baked light (the sky\'s occlusion) and the phone\'s cached shadows stay right, and the baked reflections dim with the sky instead of being swapped. Morning is a fresh cool light, golden hour warm and low, dusk a dim blue hour. 0 = each world at its own hour. Applies on the next load.',
+  },
+  {
+    id: 'env.rainFx', label: 'Rain you can see when a world rains: none (0) / desktop and TV (1) / and phones (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_RAIN_FX',
+    hint: 'A sheet of falling streaks round the camera, drawn by a shader: no particle and no texture, one draw on a phone (two on desktop and TV). Nothing is drawn while no world rains (every weather knob ships 0). Phones are left out (1) because the Venice hub phone row is full: with a storm the sheet made its sideways worst frame 68 draws against 67. 0 = no rain drawn even when it rains.',
+  },
+  {
+    id: 'env.wetGround', label: 'Wet ground when a world rains: none (0) / desktop and TV, with puddles (1) / and phones, without puddles (2)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_WET_GROUND',
+    hint: 'The ground darkens and turns glossy as the rain soaks in, and dries slowly after (the court weather\'s look and timing). Desktop and TV also grow standing puddles in the low spots. No draw, no texture. Nothing changes while no world rains. 0 = dry ground even in the rain.',
+  },
+  {
+    id: 'env.ambientBeds', label: 'Sound beds for each place: waves and gulls on the beach, a distant crowd by the boardwalk, wind on the heights, birdsong and a brook in the garden (1) / the world beds alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_AMBIENT_BEDS',
+    hint: 'Made in code from noise and the game\'s own nature sounds (no recordings), mixed by where you stand and hushed by the rain. They play under each world\'s own bed through the sound effects level, only while that bed plays and the sound is not muted, and the living ones (birds, gulls, the crowd) thin with a drained world\'s life. 0 = as before.',
+  },
+  {
+    id: 'env.storyStorm', label: 'The storm gathering at the Stormside Courts gate after Chapter 1 (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Env · weather',
+    source: 'lib/envWeather/plan.ts ENV_STORY_STORM',
+    hint: 'Chapter 1 ends with the guide saying a storm is gathering at the next gate. Once Chapter 1 is done (read from the save, never written), the sky darkens, it rains and far thunder rolls as you near the Stormside Courts gate in the hub, and clears as you walk away. No quest, gate or line changes. 0 = as before.',
+  },
   // ── lane/env-restore (2026-12-14; the owner's pick "worlds come back to life"): each world's life level from the story's progress ──
   {
     id: 'world.lifeOn', label: 'Worlds: drained until the story brings them back to life (1) / every world as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'World · life',
@@ -3877,6 +4078,131 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'world.lifeEaseSec', label: 'Worlds: seconds a change in a world life takes to show', def: 3, min: 0, max: 10, step: 0.5, unit: 's', group: 'World · life',
     source: 'lib/worldLife/level.ts WORLD_LIFE_EASE_SEC',
     hint: 'When you win a fight that brings a world back, its colour, light, people and sound return over this long. 0 = at once.',
+  },  // ── lane/phone-skin2048 (2026-12-15; the finding of lane/phone-ktx2, owner card v32): the phone face from the skin library's 2048 map ──
+  {
+    id: 'art.phoneSkin2048', label: 'Phones: the player skin and face wear the 2048 skin map as a compressed KTX2 (1) / the 1024 JPEG, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Render · edges',
+    source: 'lib/babylon/core/phoneSkinMap.ts PHONE_SKIN_2048',
+    hint: 'Phones only. On a phone the face is drawn from the skin library map, today its 1024 JPEG. On: the 2048 map as a UASTC KTX2 (public/models/skins/<skin>-2048.ktx2, about 2.3 MB each), which stays compressed on the GPU, so twice the detail costs what the JPEG did (5.3 MB). The body wears the JPEG first and switches once the KTX2 is on the GPU; it keeps the JPEG if the file will not load or decode, or the GPU has no compressed format. Desktop and TV unchanged. Ships 1: measured sharper on the phone face (47.8 to 50.9 dB against desktop, upright), every swept phone row inside, about 2.4 MB more to download per mode. 0 = as before. Applies on the next load. Numbers in FEEL-PANEL phone-skin2048.',
+  },
+  // ── lane/finish-p6 (2026-12-15; phase 6 of docs/PLAN-FINISH-10PHASE.md: the Sanctuary care loop, its feel, look and sound). Each 0
+  // restores the garden before this lane exactly; group "Sanctuary". Numbers: docs/FEEL-PANEL.md "finish-p6" ──
+  {
+    id: 'sanctuary.bodyTrimOn', label: 'Sanctuary: creatures drawn in fewer draws, the same pixels (1) / one draw per part (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_BODY_TRIM_ON',
+    hint: 'Each creature parts that move together and share a colour are one mesh, and every eye and eye shine in the garden is drawn in two draws. Same shapes, colours and motion; the signs, hearts and ball go into the phone shadow map as movers, so showing one does not re-bake the whole garden. It is what keeps the garden inside its phone row. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careAnswerOn', label: 'Sanctuary: a creature answers every care press at once (1) / the press only sets its act (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/careAnswer.ts SANCTUARY_CARE_ANSWER_ON',
+    hint: 'On a press its head turns to you at once and its body follows, its reaction starts with a small hop of the body, and a press it cannot take (a cooldown, no fruit) still gets a look. Measured within 3 game frames for pet, feed, play and train. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.careTurnRate', label: 'Sanctuary: how fast a creature turns to you while it answers', def: 12, min: 6, max: 30, step: 1, unit: 'rad/s', group: 'Sanctuary',
+    source: 'lib/sanctuary/careAnswer.ts CARE_TURN_RATE',
+    hint: 'With the care answer on: the body turn toward you during care. 6 is the garden walking turn (half a second to face you from behind); the head is already looking at you.',
+  },
+  {
+    id: 'sanctuary.careSoundOn', label: 'Sanctuary: each care press plays its sound (1) / silent (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/careSound.ts SANCTUARY_CARE_SOUND_ON',
+    hint: 'A purr for a pet, a crunch for a fruit, a toss and a yip for play, a hup for a drill, a hmph for a refusal: made in code, on the SFX level, silent when muted. A hatchling sounds higher than a grown partner.',
+  },
+  {
+    id: 'sanctuary.careSoundLevel', label: 'Sanctuary: the care sounds level', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Sanctuary',
+    source: 'lib/sanctuary/careSound.ts CARE_SOUND_LEVEL',
+    hint: 'Times each care sound level as made. 1 = as made; the SFX level and the mute still apply on top.',
+  },
+  {
+    id: 'sanctuary.growthShowOn', label: 'Sanctuary: everything care changes shows on the partner (1) / stage size and line marks only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/growthLook.ts SANCTUARY_GROWTH_SHOW_ON',
+    hint: 'Training toward the next stage grows it a little, its stats lean its build (mass, legs or a larger head), a full belly is rounder, a happy mood holds its head up and springs its step, each point of affinity wags its tail harder, and the bond warms its colour. Read from the save, never written.',
+  },
+  {
+    id: 'sanctuary.trainOn', label: 'Sanctuary: a Train button for a drill by you (1) / no Train button (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
+    hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
+  },
+  // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
+  // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
+  // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
+  {
+    id: 'studio.playHere', label: 'Studio: Play here, the mode runs over the 3D view and takes edits live (1) / Play-test only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_PLAY_HERE',
+    hint: 'A Play here button on the 3D view runs the real mode from the open venue, in memory. Lamps, props, marks, crowd, weather and scripts reach the round on its next frame; the mood, the sky and ground, the court or the player look restart the round and say so. Nothing is posted or recorded. 0 = today: Play-test opens the game.',
+  },
+  {
+    id: 'studio.touchGizmo', label: 'Studio: thumb-sized move, turn and size handles on a touch screen (1) / mouse size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Studio · play',
+    source: 'lib/nexus-studio/playHere.ts STUDIO_TOUCH_GIZMO',
+    hint: 'On a touch screen the gizmo is drawn twice as big and each handle gets a thumb pad: the centre drags a thing along the floor, one past the up arrow lifts it, and the turn ring and size handle are wider. The x and z arrows step aside (the phone bar nudges along one axis). Mouse screens unchanged. 0 = today.',
+  },  // ── lane/city-c6 (phase 6 of docs/WORLD-LOCATIONS-SPEC.md §6: wheels and edges). 0 = today's city exactly. ──
+  {
+    id: 'city.edges', label: 'Lanternside: wheels and edges - the Harbor Circuit, Pit Row Garage, the Freight Yard, the Airfield, the Cable Car and the start grids', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    source: 'lib/adventure/city/cityUi.ts CITY_EDGES',
+    hint: 'Five places get lit doors with a gold ring and a card that opens their modes directly: the Harbor Circuit, Pit Row Garage and the Freight Yard in Harborline, the Airfield in Skyfield and the Cable Car in Highpine. Every racing route in the city gets a start grid (a chequered line, the slots, a gantry with its lights) whose card opens that circuit, track or venue straight away. A place that waits on Chapter 3 is drawn dark under the life switch and still opens. The doors take their dark arches boxes (the far city mesh does not grow); the rest is one small near-only mesh, one ring at a time. 0 = their dark arches and no grid.',
+  },
+  {
+    id: 'city.edgesRooms', label: 'Lanternside: rooms behind Pit Row Garage and the Cable Car, built from the shared interior kit', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    source: 'lib/adventure/city/cityUi.ts CITY_EDGES_ROOMS',
+    hint: 'With the edges on, Pit Row Garage (your kart on its lift, the tyre racks, the parts counter) and the Cable Car (a cabin with benches and windows) get Go inside on their card: a short fade, a room from the shared kit (one mesh, no texture) with the place card at its desk and a ring to step back out. The city is not drawn while you are inside. 0 = the door and its card only.',
+  },
+  {
+    id: 'city.edgesHighpine', label: 'Lanternside: wheels and edges in Highpine too - the Cable Car and the Mountain Road grid', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · edges',
+    source: 'lib/adventure/city/cityUi.ts CITY_EDGES_HIGHPINE',
+    hint: 'With the edges on, Highpine gets its two as well: the Cable Car door (Gate Crasher and Stomp, a cabin room with the rooms switch) and the Mountain Road start grid. Venice is still drawn from Highpine; with the Venice cull (city.veniceCull) that frame is inside the city phone row, measured with every switch on (city-flip). 0 = the Cable Car stays a dark arch and Highpine has no grid.',
+  },
+  // ── lane/city-c7 (phase 7 of docs/WORLD-LOCATIONS-SPEC.md: drained → restored, and Stormside). Two switches in their own group
+  // "City · restore"; 0 = the city before. city.restore draws nothing by itself: it needs world.lifeOn (shipped 0), or `?city.life=`
+  // for one load; it ships 1 (measured inside the city row drained and restored; with world.lifeOn 0 the city is today's).
+  // city.stormside ships 0 (inside the row too, but it changes today's city with world.lifeOn 0: the owner's call). Constants in
+  // cityRestoreLinks.ts. ──
+  {
+    id: 'city.restore', label: 'Lanternside: each story place drained until its chapter or your play relights it, and the fountain runs as light after Chapter 1', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
+    source: 'lib/adventure/city/cityRestoreLinks.ts CITY_RESTORE',
+    hint: 'With the life switch on, a story place whose chapter is not done is drawn drained: a grey grade round that place only (core places such as the square, home and every real-service door lift it), its lamps dimmed, its sound quieter. Its door still opens its game, and finishing a game entered from that door relights the place on this device. The square fountain is dry until Chapter 1 is done, then runs as light (one small glowing mesh near the square). ?city.life=0 previews every story place drained for one load. 0 = the C2 and C4a rule only.',
+  },
+  {
+    id: 'city.stormside', label: 'Lanternside: Stormside six places - the First Court, the School Yard, the Corner Store and its room, the Stoop, the Block Court, the Fence', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
+    source: 'lib/adventure/city/cityRestoreLinks.ts CITY_STORMSIDE',
+    hint: 'Round the Stormside stop: two courts and a school yard on cleared lots, a corner store and a stoop on the street faces, and the gap in the Block Court fence, each with a gold ring and a card that opens its game or page directly (the Corner Store also has Go inside). Drawn near only, one small mesh, never in the far city mesh. Drained until Chapter 2 under the life switch with city.restore; a drained place draws fewer pieces than a restored one. 0 = their dark arches.',
+  },
+  // ── lane/city-c8 (phase 8 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life I: people", WITHOUT the channel on the city screens: owner
+  // pick 2026-12-16 "game-life"). Group "City · life". 0 = today's city exactly; city.lifeNpcs ships 1 (measured inside the city phone row at every spot it draws). ──
+  {
+    id: 'city.lifeNpcs', label: 'Lanternside: people with day routines, court posters and trophies, the Legends Wall, Walk of Fame, Voice Booth Wall, Radio Tower and Made-Game Portals', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
+    source: 'lib/adventure/city/cityUi.ts CITY_LIFE_NPCS',
+    hint: 'People from the shipped crowd stand and sit at the Commons Courts bleacher and sideline, the Blossom Park bench and court, and round the fountain, by the time of day (morning, midday, evening, night; ?daypart= previews one); on a desktop a pickup shooter and rebounder play on the Commons Courts and the bleacher cheers a make. The court door cards say who is here, show this week Signature poster and your trophy case. The five phase 8 places stand on their dark arches slots and the street out of Venice: each frame shows only a published card of an adult player and opens its card page; the voice walls show only signed voice cards; the portals only approved made games (none yet, so they stand dark). The Radio Tower is drawn drained until Chapter 2 under the life switch and still opens. No new art, no far mesh growth, one ring at a time. 0 = their dark arches, nobody added.',
+  },
+  {
+    id: 'city.lifePhonePeople', label: 'Lanternside: a phone draws the city people too, a few a stand near you (1) / places and walls only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life',
+    source: 'lib/adventure/city/cityUi.ts CITY_LIFE_PHONE_PEOPLE',
+    hint: 'Needs the city life switch. A phone draws at most three people a stand and six in all (the nearest whole stands, as one crowd), one body, only within 60 m, and never the pickup run. 0 = a phone gets the places, posters and walls but no people. Desktop and TV always draw them.',
+  },
+  // ── lane/city-c9 (phase 9 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life II: time, routines, weather, vehicles"). Group "City · life II".
+  // Every switch 0 = today's city exactly; city.vehicles and city.lifeSpots ship 1 (measured inside the city phone row both ways up). ──
+  {
+    id: 'city.lifeTime', label: 'Lanternside: the city clock lights the day (morning, midday, evening, night) and the regulars keep daily routines', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/city/cityTime.ts CITY_LIFE_TIME',
+    hint: 'Your own clock drives the light and the sky through the weather tint (the sun never moves, the bake stays valid): morning, today at midday, golden hour, dusk, night. ?daypart= or ?hour= previews one. The regulars stand at more places by the day part (drill court mornings, the hall at lunch, the bandshell at night) with the same phone caps. Nothing is timed against you.',
+  },
+  {
+    id: 'city.weather', label: 'Lanternside: the city weather (0 clear, 1 overcast, 2 rain, 3 storm, 4 changing)', def: 0, min: 0, max: 4, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/city/cityTime.ts CITY_WEATHER',
+    hint: 'The weather mount reused for the whole city (the sky, the light, the wet ground; the rain sheet follows the rain effects switch, desktop and TV). ?weather= previews one for a load. The drained Block Court rains on its own while Stormside is built.',
+  },
+  {
+    id: 'city.vehicles', label: 'Lanternside: bike racks at the stops, the bike (about twice the run) and the board on flat ground', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/city/cityTime.ts CITY_VEHICLES',
+    hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace on flat ground outside. Among people and on the square the ride goes at a walk; inside a room and in Venice you step off. No kart, no car (the taxi stays fast travel).',
+  },
+  {
+    id: 'city.lifeSpots', label: 'Lanternside: the Photo Booth and the Mailbox (and the Laundromat with Stormside)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/city/cityTime.ts CITY_LIFE_SPOTS',
+    hint: 'The Photo Booth beside Evolution Hall opens your card and your week share card (it never posts for you). The Mailbox at Your Place shows your squads and your party, read-only. The Laundromat in Stormside opens the Closet; its TV stays dark. Near only: nothing joins the far mesh.',
+  },  // ── lane/city-c10 (phase 10 of docs/WORLD-LOCATIONS-SPEC.md §6, "Together"). Group "City · together". Ships 0: the owner's netd
+  // redeploy and two-phone test come first. 0 = nothing of it is constructed, sent or drawn. ──────────────────────────────────────
+  {
+    id: 'city.presence', label: 'Lanternside: your party in the city (see each other, run the bench together, watch a friend, made-game rooms)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · together',
+    source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
+    hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
 ];
 
