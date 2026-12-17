@@ -80,7 +80,7 @@ async function timeJob(): Promise<void> {
         await pc(page, 'clear');
         const row = { subject: sub, knobs: label, rep: r, ...m, frameMs: (m.frameMs as number[]).slice(0, 12) };
         out.push(row);
-        console.log(`  ${sub} ${label} r${r}: spawn ${m.spawnMs} ms, first30 ${m.first30Ms} ms, worst ${m.worstMs} ms, mask f${m.maskFrame}${m.bakedMask ? ' (baked)' : ''}, merged f${m.mergedFrame}, builds ${m.builds}, dissolves ${m.dissolves} · ${m.why}`);
+        console.log(`  ${sub} ${label} r${r}: spawn ${m.spawnMs} ms, first30 ${m.first30Ms} ms, worst ${m.worstMs} ms, mask f${m.maskFrame}${m.bakedMask ? ' (baked)' : ''}, merged f${m.mergedFrame}, builds ${m.builds}, dissolves ${m.dissolves} · ${m.why} · ${JSON.stringify(m.vs)}`);
         writeFileSync(join(OUT, 'time.json'), JSON.stringify(out, null, 1));
       }
     }

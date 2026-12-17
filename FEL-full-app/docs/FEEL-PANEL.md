@@ -6199,3 +6199,78 @@ Flags:
 - `assumption:` "playing now" is the party's own activity line (what each member already shares with the party), not a new signal.
 - `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
   the app's call (only city-c8's approved portals are shown).
+
+## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
+
+Three new knobs, appended at the end of `lib/feel-panel/knobs.ts`:
+
+| Knob | Group | Ships | What it does |
+|---|---|---|---|
+| `crowd.shareVat` | Crowd | **1** | Every crowd (the Venice watchers, the court watchers, the arena crowds) shares its body's vertex-animation manager, as the city's crowd already did. 0 = each fan block copies the animation texture, as before. |
+| `kit.bakedHide` | Kit · fit | **0** | A kit body or forge rival hides the skin under its clothes from bits stored in its file, before the first frame. 0 = the skin is measured and hidden after the first frame, as before. |
+| `perf.mergeAfterFit` | Hoops · phone budget | **0** | The body merge waits until the body's fitting has finished, so a body merges once. 0 = the merge settles on its own 12-frame clock, as before. |
+
+**crowd.shareVat (ships 1).** A cloned crowd block deep-copied its animation manager, and that copy cloned the animation texture
+(a stray texture of about 0.17 MB per block). Sharing cannot make fans move in step, because each fan's place in its loop lives in
+its own per-instance setting, not in the manager. Measured on the probe (`scripts/probes/perf-carry/spawn.mts JOB=crowd`, Venice's
+phone watchers): every fan's loop offset is the same with the knob at 0 and at 1, and all six offsets are different. With the knob
+at 1 a re-mount adds 0 textures; at 0 it adds 4. The figures still animate between frames.
+
+Phone rows, measured on the same profile as `mobileBudget.json` (esbuild static page, 390×844 and 844×390, DPR 3, mobile tier,
+4× CPU throttle, SwiftShader, SEED 7, RASTER 4, `?perf=off`). Texture memory is on the GPU, and the same in both orientations:
+
+| Row | Texture MB, shareVat 0 → 1 | Budget | Draws (worst) | Active meshes (worst) |
+|---|---|---|---|---|
+| venice_hub | 85.75 → 85.07 | 88 | 58 / 62 (unchanged) | 35 / 42 (unchanged) |
+| city (standing in Venice) | 85.16 → 84.48 | 88 | 58 / 62 (unchanged) | 35 / 42 (unchanged) |
+| onevone | 133.16 → 132.82 | 156 | 86 / 98 (unchanged) | 45 / 53 (unchanged) |
+| threevthree | 169.36 → 169.03 | 174 | 186 / 187 (unchanged) | 72 / 73 (unchanged) |
+| dunk | 202.27 → 202.27 | 220 | 83 / 130 vs 81 / 130 | 57 / 76 (unchanged) |
+
+No budget was raised or lowered, and every row is inside its limits. threepoint was not re-measured: the change only removes a
+texture copy, so it cannot add a draw, a mesh or a megabyte. threevthree reads 169.4 MB with the knob at 0 on today's release,
+above the 166 MB its row records, but still under its 174 MB budget. That is a finding, not something this lane changed.
+
+**kit.bakedHide and perf.mergeAfterFit (both ship 0, measured not safe to turn on).**
+- *The bake:* `scripts/avatar/kit-fit/hide-bake.ts` runs the real fitting headless on every kit body file (male and female, desktop,
+  phone and phone KTX2) and on the 24 forge rivals, in the idle pose one frame in. It measures each garment alone on the exact
+  surfaces the fitting measures. For every top × short pair it checks that the union of those masks equals the fitting's own mask,
+  vertex for vertex, and it stops if they differ. It then writes the bits to the Body node's `extras.felHide`.
+- *What changed in the files:* only the JSON chunk. Every BIN byte is the same. The kit files grew by about 35 KB and each rival by
+  about 10 KB. `scripts/kit-hide-tests.ts` holds that.
+- *Headless:* with the knob at 1, the body wears exactly the runtime mask's indices when applyKit returns, before any frame
+  (`bodyHideBake.test.ts`, ace).
+- *In the browser,* through the real spawn (`spawn.mts JOB=shots` and `JOB=time`, the phone profile), it is not equivalent:
+  - *A later re-mask takes over.* A body's late accessory fit re-runs the mask through `withSiblings`, which reads only the
+    body's direct siblings. That leaves out the shoes, which are multi-primitive meshes one level down, so the mask the player
+    finally wears hides no foot skin. The bits do hide it: 2,532 to 2,563 foot vertices more than that final mask on every body
+    measured.
+  - *The settled frame differs a little.* After that re-mask, the settled frame with the knob at 1 still differs from the frame
+    at 0 on every rival by 94 to 151 pixels (largest step 66 to 72 of 255), where two spawns at 0 differ by 0 pixels. The tight
+    fit tightens the clothes once, over the skin that the first mask hides, so a different first mask leaves slightly different
+    clothes.
+  - *No measured spawn-time gain.* The first 30 frames take 544 to 665 ms at 1 and 567 to 682 ms at 0 (male, ace, grit; 4×
+    throttle; warm), which is within run-to-run noise. Every spawn merged once (12 frames after the mask) with 0 dissolves at both
+    settings, so the merge, unmerge and merge again that §9.5 described does not happen on this rig.
+- *What turning it on would need:* the re-mask's mesh list fixed to include nested garment meshes, and the tight fit made
+  independent of which mask came first. Both change today's look, so that is the owner's call.
+
+Evidence (JPGs and JSON): `/tmp/claude-0/s/588657014458/scratchpad/perf-carry/evidence/` (`crowd/`, `spawn-shots/` with the
+before-bake / baked-knob-off / baked-knob-on set for the kits on phone, desktop and phone KTX2 and for 4 rivals, `spawn-time/`,
+`phone-rows/`).
+
+- *Re-baked file, knob 0, against the file before the bake:* 0 px on the male kit and on every rival.
+- *The female kit:* differs by about 2,300 to 2,650 px, but two spawns of the same file differ by 5,000 to 5,700 px (that shot
+  is not deterministic), so the difference is inside its noise.
+
+Flags:
+- `crowd.shareVat` ships 1. This is a behaviour change, not a relaxed test: `cityLifeCrowd.test.ts` pinned that only the city
+  opts in, and it now pins that every other crowd opts in through the knob.
+- Re-pinned: in `meshyProps.draco.test.ts`, `fel-kit-male.glb`'s whole-file sha moved from `d2aa002f…` to `e68e3a16…` and its
+  JSON-rest sha from `bf2a2e43…` to `045e030b…`. Its 54-view geometry hash did not change. The bake also updated the source
+  `sha256` values in `bodyLods.json` (the geometry is the same, so the LOD sets are current).
+- `scripts/avatar/kit-fit/glb.ts` `rigPrint` ignores `extras.felHide`, so the kit-fit rig pins stand as they were.
+- Finding, not changed: any re-mask that goes through `bodyMask.withSiblings` (the accessories' late fit, `kit.ts`'s sibling
+  re-fit) drops multi-primitive garments such as the evo shoe, so the shoe stops hiding the foot after that re-mask.
+- `assumption:` the bake pose is `idle_stand` one frame in (CharacterLibrary's base loop), mode onevone. In the browser the bits
+  and the runtime mask disagree on up to 60 non-foot vertices per rival.

@@ -17,7 +17,7 @@ import { CharacterLibrary, type SpawnedCharacter } from '@/lib/babylon/core/Char
 import { mountLightRig } from '@/lib/babylon/scene/LightRig';
 import { autoInk, inkStyleFor } from '@/lib/babylon/visual/AnimeInk';
 import { isBodyMesh } from '@/lib/babylon/core/bodyMask';
-import { bakedHideFor, bodyPrint, garmentPrint, hideItemOf, hideKey } from '@/lib/babylon/core/bodyHideBake';
+import { bakedHideFor, bakedHideStill, bodyPrint, garmentPrint, hideItemOf, hideKey } from '@/lib/babylon/core/bodyHideBake';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
 import { phoneWatchersVenue } from '@/lib/adventure/venice/hubLife';
@@ -74,12 +74,19 @@ async function measure(o: { url: string; role: 'player' | 'opponent'; frames: nu
     if (!merged && mergedFrame >= 0) lastUnmerged = f;
   }
   const s1 = bm()?.stats();
+  // the bits against the runtime mask on this very body: vertices hidden by one and not the other, per slot
+  const all = s.root.getChildMeshes(false);
+  const bits = body ? bakedHideFor(body, all) : null, run = md() as { felBodyMask?: { hidden: Uint8Array; hiddenBySlot: Record<string, number> } };
+  let bitsOnly = 0, runOnly = 0;
+  if (bits && run.felBodyMask) for (let v = 0; v < bits.hidden.length; v++) { if (bits.hidden[v] && !run.felBodyMask.hidden[v]) bitsOnly++; if (!bits.hidden[v] && run.felBodyMask.hidden[v]) runOnly++; }
+  const scaledBones = (body?.skeleton?.bones ?? []).filter((b) => { const q = b.getTransformNode()?.scaling ?? b.scaling; return Math.abs(q.x - 1) > 1e-3 || Math.abs(q.y - 1) > 1e-3 || Math.abs(q.z - 1) > 1e-3; }).map((b) => b.name);
+  const vs = { bitsBySlot: bits?.hiddenBySlot ?? null, maskBySlot: run.felBodyMask?.hiddenBySlot ?? null, bitsOnly, runOnly, still: body ? !!bakedHideStill(body, all) : null, scaledBones: scaledBones.slice(0, 6), nScaled: scaledBones.length, playing: scene.animationGroups.filter((g) => g.isPlaying).map((g) => g.name).slice(0, 6) };
   const sum = (a: number[]) => +a.reduce((x, y) => x + y, 0).toFixed(1);
   return {
     url: o.url, spawnMs: +spawnMs.toFixed(1), frames: o.frames, frameMs, first30Ms: sum(frameMs.slice(0, 30)), worstMs: Math.max(...frameMs),
     maskFrame, bakedAtSpawn, bakedMask: !!md().felBodyMask?.baked, indicesAtSpawn: fullAtSpawn, trisAfter: md().felBodyMask?.trisAfter ?? null,
     mergedFrame, lastUnmerged, builds: (s1?.builds ?? 0) - (s0?.builds ?? 0), dissolves: (s1?.dissolves ?? 0) - (s0?.dissolves ?? 0), lastDissolve: s1?.lastDissolve ?? '',
-    why, errors: errors.splice(0),
+    why, vs, errors: errors.splice(0),
   };
 }
 

@@ -2357,3 +2357,27 @@ Waiting on the owner:
 Defaults taken by lane/city-c10 (reversible, flagged): presence rides the party socket (the party is the city's room); "playing
 now" is the party's own activity line; a phone draws 3 friends and a desktop 5; the bench is 12 m round the door; made-game Join
 and Watch stay off (`MADE_NET_SEAT` false) until a made game's page reads a seat.
+
+### perf-carry (lane/perf-carry, 2026-12-17)
+
+Two carried perf items (docs/FEEL-PANEL.md, "perf-carry"):
+
+- **`crowd.shareVat` ships 1.** Every crowd shares its body's animation texture, as the city already did. That saves about
+  0.68 MB of GPU texture memory on venice_hub and the city, and 0.34 MB on onevone and threevthree. Draws and meshes are
+  unchanged, and the fans still move out of step (each fan keeps its own loop offset). No budget row was moved.
+- **`kit.bakedHide` and `perf.mergeAfterFit` ship 0.** The skin-hiding is baked into the 6 kit body files and the 24 forge rivals.
+  Only new extra data was added to each file's JSON; the geometry, textures and look are byte for byte the same. With the knob on,
+  a spawn wears that mask before its first frame. In the real spawn it did not measure safe:
+  - the settled frame differs by about 100 to 150 pixels per rival;
+  - there is no measurable spawn-time gain on the phone profile;
+  - a body's late accessory fit re-runs the mask anyway, and that re-run leaves out the shoes.
+
+Waiting on the owner (a look change, so not taken by the lane):
+- Whether a re-mask should keep hiding the foot under multi-primitive shoes, such as the evo shoe. Today it stops after a body's
+  accessories fit. Fixing that, and making the tight fit independent of which mask came first, is what `kit.bakedHide` needs
+  before it can be turned on.
+
+Defaults taken by lane/perf-carry (reversible, flagged):
+- `crowd.shareVat` is on.
+- The bake pose is `idle_stand` one frame in, mode onevone.
+- LOD files are not baked (they load only with `perf.autoLod` on).
