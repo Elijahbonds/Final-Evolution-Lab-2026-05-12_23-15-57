@@ -25,6 +25,8 @@ const PLAY: Record<string, { hx: number; z: [number, number]; fan?: boolean }> =
   'venice-court': { hx: 8, z: [-14, 14] },       // 16×28 court
   'venice-court-meshy': { hx: 8, z: [-14, 14] }, // the same court with the owner's Meshy hoopbus and sedan behind the hoop
   'venice-dunk': { hx: 8, z: [-14, 14] },        // DUNK-VENICE-ENV-RENDER: the dunk's own Venice, same court
+  'arena-court':  { hx: 12, z: [-8, 17] },       // the physics arena's half court inside its glass walls
+  'arena-pitch':  { hx: 11, z: [-16, 16] },      // its soccer cage: boards, goals and the 3 m margin
   'canopy-court': { hx: 8, z: [-14, 14] },       // court locations (docs/SPEC-COURT-LOCATIONS.md): the same court
   'night-rooftop': { hx: 8, z: [-14, 14] },
   'dojo':         { hx: 7, z: [-7, 7] },         // 14×14 mat

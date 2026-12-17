@@ -39,6 +39,37 @@ export const SURF_GRABS: readonly BoardTrick[] = [
   { id: 'slob_grab', label: 'SLOB GRAB', discipline: 'surf', kind: 'air', dir: 'up', btn: 'X', spinDeg: 0, flipDeg: 0, grab: 'method', difficulty: 3.0, airSec: 0.45, clip: 'board_grab' },
 ];
 
+/**
+ * 2026-12-16 (owner: "way more and way better tricks"): FIVE MORE MOVES ON THE FACE, on X. B has its five, and X with the board on
+ * the wave only said GRAB IN THE AIR. They pay, decay and link exactly as B's moves do (SurfBreakMode.waveMove).
+ */
+export const SURF_FACE_MOVES: readonly BoardTrick[] = [
+  { id: 'layback', label: 'LAYBACK', discipline: 'surf', kind: 'revert', dir: null, btn: 'X', spinDeg: 0, flipDeg: 0, grab: 'none', difficulty: 2.2, airSec: 0, clip: 'board_carve_left' },
+  { id: 'roundhouse', label: 'ROUNDHOUSE', discipline: 'surf', kind: 'revert', dir: 'left', btn: 'X', spinDeg: 180, flipDeg: 0, grab: 'none', difficulty: 2.6, airSec: 0, clip: 'board_carve_left' },
+  { id: 'hang_ten', label: 'HANG TEN', discipline: 'surf', kind: 'manual', dir: 'right', btn: 'X', spinDeg: 0, flipDeg: 0, grab: 'none', difficulty: 2.4, airSec: 0, clip: 'board_ride_idle' },
+  { id: 'reentry', label: 'RE-ENTRY', discipline: 'surf', kind: 'revert', dir: 'up', btn: 'X', spinDeg: 180, flipDeg: 0, grab: 'none', difficulty: 2.7, airSec: 0, clip: 'board_carve_right' },
+  { id: 'soul_arch', label: 'SOUL ARCH', discipline: 'surf', kind: 'manual', dir: 'down', btn: 'X', spinDeg: 0, flipDeg: 0, grab: 'none', difficulty: 1.6, airSec: 0, clip: 'board_ride_idle' },
+];
+export const surfFaceMoveFor = (dir: BoardTrick['dir']): BoardTrick => SURF_FACE_MOVES.find((t) => t.dir === dir) ?? SURF_FACE_MOVES[0];
+
+/** What a move on the face looks like at its fullest, radians: the rider's lean, the board's nose and its slide. Only the yaw of a
+ *  turn showed before, so a FLOATER and a TUBE RIDE were the same picture as riding along. [TUNE] */
+export interface FaceShape { bodyTilt: number; boardPitch: number; boardYaw: number }
+const FACE_SHAPES: Readonly<Record<string, FaceShape>> = {
+  bottom_turn: { bodyTilt: 0.1, boardPitch: 0.06, boardYaw: 0.12 }, cutback: { bodyTilt: -0.08, boardPitch: -0.05, boardYaw: 0.18 },
+  snap: { bodyTilt: -0.14, boardPitch: -0.28, boardYaw: 0.4 }, floater: { bodyTilt: 0.08, boardPitch: -0.14, boardYaw: -0.12 },
+  tube: { bodyTilt: 0.16, boardPitch: 0.05, boardYaw: 0 }, layback: { bodyTilt: -0.42, boardPitch: -0.1, boardYaw: 0.3 },
+  roundhouse: { bodyTilt: -0.12, boardPitch: -0.06, boardYaw: 0.26 }, hang_ten: { bodyTilt: -0.14, boardPitch: 0.1, boardYaw: 0 },
+  reentry: { bodyTilt: -0.1, boardPitch: -0.4, boardYaw: 0.22 }, soul_arch: { bodyTilt: -0.24, boardPitch: 0.02, boardYaw: 0 },
+};
+/** The shape `u` (0..1) of the way through a move: in, held, and back to the stance. */
+export function faceShapeAt(id: string, u: number): FaceShape | null {
+  const s = FACE_SHAPES[id];
+  if (!s || u <= 0 || u >= 1) return null;
+  const k = Math.min(1, Math.sin(Math.PI * u) * 1.4);
+  return { bodyTilt: s.bodyTilt * k, boardPitch: s.boardPitch * k, boardYaw: s.boardYaw * k };
+}
+
 /** The named grab a held direction asks for (null: the plain GRAB). */
 export function surfGrabFor(dir: BoardTrick['dir']): BoardTrick | null {
   if (dir === 'left' || dir === 'right') return SURF_GRABS[0];

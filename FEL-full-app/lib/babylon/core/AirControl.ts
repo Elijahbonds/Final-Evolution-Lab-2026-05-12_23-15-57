@@ -92,6 +92,18 @@ export class AirControl {
     if (trick.family !== 'grab') s.chain.push(trick);
   }
 
+  /** 2026-12-16: the last trick thrown goes up a rung (boardTrickUps): the same link of the chain, renamed and worth more, and
+   *  its caught turn heads `flipAdd` / `spinAdd` radians further in `sec`. A grab's hold keeps counting. */
+  upgradeTrick(t: Pick<AirTrick, 'id' | 'label' | 'difficulty'>, addPts: number, flipAdd: number, spinAdd: number, sec: number): boolean {
+    const s = this.state, link = s.chain[s.chain.length - 1];
+    if (!s.airborne || !link) return false;
+    link.id = t.id; link.label = t.label; link.difficulty = t.difficulty; link.basePts += addPts;
+    const over = Math.max(0.1, sec);
+    if (flipAdd) { s.flipTarget += flipAdd; s.flipRate = Math.abs(s.flipTarget - s.rotation.z) / over; }
+    if (spinAdd) { s.spinTarget += spinAdd; s.spinRate = Math.abs(s.spinTarget - s.rotation.y) / over; }
+    return true;
+  }
+
   releaseGrab(): number {              // returns accrued grab points
     const s = this.state;
     if (!s.grabHeld) return 0;

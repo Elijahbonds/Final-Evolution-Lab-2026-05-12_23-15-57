@@ -15,6 +15,7 @@ import { buildGuardStep } from './authored/karate';
 import { buildCarryRun } from './authored/football';
 import { MOCAP_OPPONENT_CLIPS, buildMocapOpponentClip } from './authored/mocapOpponents';
 import { freeRunRate } from './freeRunTree';
+import { GEAR_CLIPS } from './runGears';
 import { LOCO_TUNE } from './LocoBus';
 import { COMBAT_STRIDE, GUARD_STEP_CEILING, RATE_MIN, combatGait } from '../core/StrideMatch';
 
@@ -94,11 +95,11 @@ describe('the authored stepping loops on the hero rig sweep the planted foot BAC
 
 describe('the stride references follow the fixed loops', () => {
   it('free run paces its ground gaits on the loco references; choreography keeps its rate', () => {
-    expect(freeRunRate('run', LOCO_TUNE.runRef)).toBeCloseTo(1);
+    // MOVEMENT DEPTH (2026-12-17): the rate belongs to the clip now — each gear is paced against its own measured stride
     expect(freeRunRate('walk', LOCO_TUNE.walkRef)).toBeCloseTo(1);
-    expect(freeRunRate('wallrun', LOCO_TUNE.runRef * 1.2)).toBeCloseTo(1.2);
-    expect(freeRunRate('run', 7)!).toBeGreaterThan(freeRunRate('run', 4)!);
-    for (const s of ['jump', 'air', 'tuck', 'land_clean', 'land_sketchy', 'bail', 'floor', 'get_up', 'celebrate', 'slide', 'idle'] as const) expect(freeRunRate(s, 5)).toBeNull();
+    for (const g of ['jog', 'run', 'sprint'] as const) expect(freeRunRate(GEAR_CLIPS[g].clip, GEAR_CLIPS[g].mps)).toBeCloseTo(1);
+    expect(freeRunRate('freerun_run', 7)!).toBeGreaterThan(freeRunRate('freerun_run', 4)!);
+    for (const s of ['jump_up', 'freerun_takeoff', 'freerun_leap', 'freerun_twist', 'freerun_land_light', 'karate_floor_hold', 'freerun_slide', 'idle_stand', null]) expect(freeRunRate(s, 5)).toBeNull();
   });
   it('the combat gait split did not move when the guard step\'s reference did', () => {
     expect(GUARD_STEP_CEILING).toBeCloseTo(1.11, 2);

@@ -19,7 +19,7 @@ import { Matrix, Ray, Vector3, type TransformNode } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
 import { rideFilter } from '../core/rideFilter';
 import { BannerQueue, BANNER_PRIO } from '../core/BannerQueue';   // IMPROVE (2026-10-06): one banner, ticked on the mode's clock
-import { grindTrickFor, grindLabel, railKey, wallKey, lipKey, comboLine, settlePrompt, buzzerCue, wallCamSide, TRANSFER_BONUS, type GrindTrick } from './skateLine';
+import { grindTrickFor, grindLabel, railKey, wallKey, lipKey, comboLine, settlePrompt, buzzerCue, wallCamSide, TRANSFER_BONUS, grindSwitchFor, GRIND_SWITCH_SEC, GRIND_SWITCH_TIP, type GrindSwitch, type GrindTrick } from './skateLine';
 import type { FelInput } from '../core/InputBus';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import { buildRig, landsSwitch, TRICKS, type BoardRig } from './boardCore';
@@ -54,6 +54,7 @@ import { BoardAnimTree } from '../anim/boardTree';
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { BoardTrickLayer } from '../anim/BoardTrickLayer';   // TRICK POSE (2026-09-15): tricks recognisable on sight
 import { trickSeconds, BOARD_ONLY_SPINS } from '../core/TrickPose';
+import { upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
 import { boardPose, boardBank, lookAhead, BOARD_INPUT_IDLE, type BoardPostureInput } from '../core/BoardPosture';
 import { angulate } from '../core/DynamicPosture';   // a rider ANGULATES: the board banks, the spine comes back out of it
 import { MomentumBus } from '../core/MomentumBus';
@@ -226,7 +227,9 @@ export const SkateRunMode: ModeDefinition = (() => {
   /** The goals line is rebuilt when a goal falls, not every frame (it was a map/join per frame). */
   let goalsShown = -1;
   // IMPROVE (2026-10-06): the grind the held stick picked at the lock (item 11), and the link it pays into (item 12)
-  let grindPose: GrindTrick | null = null;
+  let grindPose: GrindTrick | GrindSwitch | null = null;
+  /** 2026-12-16: the grind's angle off the bar, eased between two grinds (a lock takes its shape at once); when it last changed. */
+  let grindYaw = 0, grindSwitchT = 0;
   let grindLink: { label: string; key: string } | null = null;
   /** IMPROVE (item 19): seconds since the last LAND IT! */
   let sinceLandIt = 99;
@@ -491,6 +494,40 @@ export const SkateRunMode: ModeDefinition = (() => {
   const FLICK_ALIAS: Readonly<Record<string, string>> = { treflip: 'tre' };
   /** SK-2: a whole-turn spin no table row names (the flick's BS 360) is caught in the FS 360's own time (trickSeconds). */
   const UNNAMED_SPIN_SEC = 0.62;
+  /** 2026-12-16 (owner: "way better tricks, it needs to be more fun"): the named trick this air threw last. */
+  let liveTrick: BoardTrick | null = null;
+  /** THE SAME PRESS AGAIN GOES BIGGER (core/boardTrickUps): kickflip → double → triple, in the one air, while it still fits. */
+  function goBigger(ctx: ModeContext, held: BoardTrick['dir'], btn: BoardTrick['btn']): boolean {
+    if (!liveTrick || !trickLayer || trickLayer.current.trick !== liveTrick || !air.state.chain.length) return false;
+    if (lastTrickAt - timeLeft < TRICK_CADENCE_SEC) return false;   // (the trick door answers it: LET IT TURN)
+    const a = airNow(), was = liveTrick;
+    const up = upgradeFor(was, trickLayer.trickElapsed, held, btn, a.left, a.budget);
+    if (!up) return false;
+    const t = up.trick, rad = Math.PI / 180;
+    const spin = BOARD_ONLY_SPINS.has(t.id) ? 0 : (was.id.startsWith('bs') ? -1 : 1) * (t.spinDeg - was.spinDeg) * rad;
+    if (!air.upgradeTrick({ id: t.id, label: t.label, difficulty: Math.max(1, Math.round(t.difficulty)) }, up.addPts, (t.flipDeg - was.flipDeg) * rad, spin, up.need)) return false;
+    lastTrickAt = timeLeft; liveTrick = t;
+    trickLayer.upgrade(t, up.elapsed);
+    bannerFlash(ctx, `${t.label}!`, 600);
+    SoundKit.play('whoosh', { pitch: 1.2 + t.difficulty * 0.12, volume: 0.5 });
+    ctx.feel?.impact?.(0.12);
+    console.info(`[SKATE-TRICK] ${was.id} → ${t.id} with ${a.left.toFixed(2)}s left`);
+    return true;
+  }
+  /** B / Y with the board on a bar: into another grind (skateLine.GRIND_SWITCHES) — a fresh link, and a tip of the needle for it. */
+  function changeGrind(ctx: ModeContext, held: BoardTrick['dir'], btn: string): void {
+    if (!grindCh || !grindPose || grindCh.heldSec - grindSwitchT < GRIND_SWITCH_SEC) return;
+    const g = grindSwitchFor(held, btn, grindPose.id);
+    if (!g) return;
+    grindSwitchT = grindCh.heldSec; grindPose = g;
+    grindCh.needle += (grindCh.needle >= 0 ? 1 : -1) * GRIND_SWITCH_TIP;
+    grindLink = { label: g.label, key: `grind:${g.id}` };
+    const paid = combo.add(g.label, g.pts, 'grind', grindLink.key);
+    bannerFlash(ctx, `${g.label}!`, 600);
+    SoundKit.play('powerUp', { volume: 0.3, pitch: 1.2 });
+    ctx.feel?.impact?.(0.18);
+    console.info(`[SKATE-GRIND] into ${g.label} (paid ${paid})`);
+  }
   const airTrick = (
     ctx: ModeContext, id: string, label: string,
     family: 'flip' | 'grab' | 'spin', basePts: number, difficulty: number,
@@ -518,6 +555,7 @@ export const SkateRunMode: ModeDefinition = (() => {
     // SK-1: a grab is a link of this air's chain from the moment it is thrown, paid its named points at the landing — and so
     // is a spin thrown with a grab (the 540), which AirControl holds as a grab and never put in the chain either
     if (family === 'grab' && air.state.airborne) grabs.thrown(air.state.chain, { id, label, basePts, difficulty });
+    liveTrick = named ?? null;   // 2026-12-16: what a second press builds on (null: a spin no row names)
     if (named) trickLayer?.start(named);
     bannerFlash(ctx, label, 500);   // IMPROVE (item 17): through the one banner, not a timer of its own
     SoundKit.play('whoosh', { pitch: 1 + difficulty * 0.15, volume: 0.4 });
@@ -697,7 +735,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         // G1 on a board sport: the "objective" is where the board is TAKING you. 7 m down the current heading at head
         // height — the chest squares to it and the eyes go with it.
         // IMPROVE (2026-10-06): a slide turns the whole rider off the rail (item 11) — the eyes stay DOWN the rail
-        const la = lookAhead(rig.char.root.position, rig.char.root.rotation.y - (rig.rider.grinding && grindPose ? grindPose.bodyYaw : 0), 7, 1.5);
+        const la = lookAhead(rig.char.root.position, rig.char.root.rotation.y - (rig.rider.grinding && grindPose ? grindYaw : 0), 7, 1.5);
         const at = lookAt.set(la.x, la.y, la.z);   // item 7: one scratch vector (the layer reads it the same frame)
         return { pose: angled, legs, aim: at, eyes: at, window };
       }, 'SKATE-PP');
@@ -951,6 +989,10 @@ export const SkateRunMode: ModeDefinition = (() => {
         // flick path uses, so the landing grades and banks them.
         // (asset-polish: never while the wall or a lip has the board — the rider counts as airborne there, and B/Y threw air
         // tricks and X a grab while pinned to the wall)
+        // 2026-12-16: on a bar B / Y change the grind; in the air the same press again goes bigger
+        const onBar = !!rig.rider.grinding && !!grindCh && (e.btn === 'B' || e.btn === 'Y');
+        const wentBigger = !onBar && !popped && !wallRide && !lipStall && air.state.airborne && goBigger(ctx, heldTrickDir(stickX, stickY), e.btn as BoardTrick['btn']);
+        if (onBar) changeGrind(ctx, heldTrickDir(stickX, stickY), e.btn);
         if (!rig.rider.grounded && !popped && !wallRide && !lipStall) {
           // THE NAMED VOCABULARY. Three buttons used to mean three fixed tricks; now the HELD DIRECTION picks which
           // trick a button throws — the dunk's own grammar (DunkSystem.runwayTrickFor reads dir+btn the same way) — so
@@ -965,7 +1007,8 @@ export const SkateRunMode: ModeDefinition = (() => {
           const a = airNow();
           // air tricks only (ANIM-RESIDUAL): the whole-list search handed a mid-air press the NOSE MANUAL and the slides
           const fits = fitToAir((b) => airTrickFor('skate', held, e.btn as BoardTrick['btn'], b), a.budget, a.left);
-          if (fits) {
+          if (onBar || wentBigger) { /* answered above */ }
+          else if (fits) {
             airTrick(ctx, fits.id, fits.label, fits.grab !== 'none' ? 'grab' : fits.flipDeg !== 0 ? 'flip' : 'spin',
               trickPts(fits), Math.max(1, Math.round(fits.difficulty)));
           } else if (e.btn === 'X') {
@@ -1242,7 +1285,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         // nothing = 50-50, across = BOARDSLIDE, forward = NOSESLIDE, back = TAILSLIDE) and the rider takes its shape. Every
         // lock was "GRIND" although the slides were in the trick table. The rail pays what it always paid.
         // Item 12: the link decays by the RAIL — re-locking the same bar in one combo paid full and raised the multiplier.
-        grindPose = grindTrickFor(heldTrickDir(stickX, stickY));
+        grindPose = grindTrickFor(heldTrickDir(stickX, stickY)); grindYaw = grindPose.bodyYaw; grindSwitchT = 0;
         grindLink = { label: grindLabel(grindPose, line.bonus), key: railKey(line.gapId, world.grindLines.indexOf(line)) };
         const paid = combo.add(grindLink.label, line.bonus, 'grind', grindLink.key);
         bannerFlash(ctx, line.bonus >= TRANSFER_BONUS ? `${grindLink.label} +${line.bonus}` : `${grindLink.label}!`, 700);
@@ -1323,7 +1366,7 @@ export const SkateRunMode: ModeDefinition = (() => {
         const sp = move.speed; move.vel.set(Math.sin(move.yaw) * sp, 0, Math.cos(move.yaw) * sp);
         // IMPROVE (item 11): a slide rides the deck ACROSS the bar — the rider turns off the rail's line (the rail rewrites the
         // yaw every frame, so this never accumulates, and move.yaw above keeps the rail's own heading for the dismount)
-        if (grindPose?.bodyYaw) rig.char.root.rotation.y += grindPose.bodyYaw;
+        if (grindPose) { grindYaw += (grindPose.bodyYaw - grindYaw) * Math.min(1, 14 * dt); rig.char.root.rotation.y += grindYaw; }
       } else {
         // air.state alone (not rider.grounded): the frame the wheels touch, the landing block above has not run yet —
         // reading grounded here dropped the spin one frame before the fold put it back (a −65° / +67° two-frame flip)

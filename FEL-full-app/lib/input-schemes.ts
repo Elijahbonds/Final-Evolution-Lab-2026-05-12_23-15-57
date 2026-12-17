@@ -236,10 +236,10 @@ export const SCHEMES: Record<string, VCScheme> = {
     buttons: [
       { pos: 'a', label: 'JUMP', key: 'j', color: GREEN },
       { pos: 'b', label: 'SLIDE', key: 'k', color: RED },
-      { pos: 'x', label: 'FLIP', key: 'l', color: CYAN },
+      { pos: 'x', label: 'TRICK', key: 'l', color: CYAN },
       { pos: 'y', label: 'TWIST', key: 'i', color: GREEN },
     ],
-    hint: 'Run with the stick — speed unlocks the vault, the wall and the ledges. Flip off anything.',
+    hint: 'Run with the stick — speed unlocks the vault, the wall and the ledges. Trick off anything.',
   },
   training: {
     dir: null,

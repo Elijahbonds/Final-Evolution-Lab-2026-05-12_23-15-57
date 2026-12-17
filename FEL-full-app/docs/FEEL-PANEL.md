@@ -4297,3 +4297,32 @@ lands on different frames. The frozen frames above show no draw added at any lev
 **The story path, end to end.** `world.lifeOn` 1 alone, with no `?world.life`, at Chapter 1's b05-rail (no win yet): the page logs
 `[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
 emission is cut, so the frame shows 17 live particles against 67 today.
+
+## movement-depth: the running arms (owner 2026-12-16: "the arms look bent")
+
+| Knob | Default | Was | What it does |
+|---|---|---|---|
+| `hoops.offArmRun` | 1 | (new) | The dribbler's free arm swings from its own shoulder at a run. 0 = the fixed spot beside the hip. |
+| `anim.captureElbowOpen` | 78° | (new) | The least an elbow opens to in the recorded runs and the backpedal. 0 = as recorded. Read when a body loads. |
+
+Measured on the hero (`lib/babylon/anim/runArms.test.ts`; the elbow's inside angle, 180 = straight): the dribbler's free elbow at full
+speed was 27–55°, and the recorded run's 34–81°.
+
+## movement-depth: moving at more than one speed (owner 2026-12-17)
+
+One new knob: `arena.surroundV1`, default 1. Textured palms and market tents between the arena's walls and its horizon, in every
+arena sport. 0 = empty ground, the look before.
+
+The rest are constants beside the code, not knobs. No running speed, jump height or score changed in any of them.
+
+| Where | Number | What it does |
+|---|---|---|
+| `anim/runGears.ts` | walk from 0.3, jog 2.5, run 4.7, sprint 7.2 m/s; left 12 % lower | Which stride the open world, Free Run and arena soccer play |
+| `anim/runGears.ts` | 1.75 / 3.7 / 5.8 / 8.6 m/s | The ground each stride covers at its normal pace (the walk's was 1.6) |
+| `adventure/movement/look.ts` | rising 4.5, falling -5, dropping -17 m/s | Which jump pose plays |
+| `adventure/movement/look.ts` | soft landing 0.17 s; heavy from 17 m/s, 0.45 s | The knees on landing, drawn only |
+| `modes/KarateEndlessMode.ts` | `WALL_JUMP_SEC` 0.72 | The wall jump keeps the wall flip's safe time |
+| `arena/arenaGait.ts` | sideways past 45 degrees, backward past 135 | When an arena defender slides or backpedals |
+| `arena/arenaGait.ts` | `ARENA_HOLD` 0.14 | How far under an edge a stride is kept, so it does not flicker |
+
+`assumption:` arena soccer's dribble covers 3.6 m/s at its normal pace (not measured).

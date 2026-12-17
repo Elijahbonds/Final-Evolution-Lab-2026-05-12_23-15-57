@@ -113,7 +113,7 @@ interface St {
    *  it latches wall-clock beats (take-off, landing) and feeds the tree once per frame. */
   tree: FreeRunAnimTree | null; jumpAt: number; landAt: number; landing: 'none' | 'clean' | 'sketchy';
   /** PARKOUR captures for the current beats (null = the base clip), and how long the landing beat holds. */
-  takeoffClip: string | null; landClip: string | null; slideClip: string | null; landBeatSec: number;
+  landDropM: number; takeoffClip: string | null; landClip: string | null; slideClip: string | null; landBeatSec: number;
   /** BIOMECH-WAVE2: the Posture Poses layer and the body it is fed. */
   posture: { layer: PostureLayer; dispose(): void } | null; bio: FreeRunPostureInput;
   /** Vertical velocity, owned here: the controller integrates the velocity it is handed, so gravity is ours to apply. */
@@ -367,6 +367,7 @@ export const FreeRunMode: ModeDefinition = (() => {
     // PARKOUR: a timed roll out of a real drop lands in the captured dive roll, and the beat holds for it
     S.landClip = rolled && landing === 'clean' && S.hero?.animator.clipNames.has('pk_dive_roll') ? 'pk_dive_roll' : null;
     S.landBeatSec = S.landClip ? Math.max(LAND_BEAT_SEC, (S.hero!.animator.durationOf('pk_dive_roll') ?? 1.1) * 0.8) : LAND_BEAT_SEC;
+    S.landDropM = 0;   // (a hit or a ledge is no drop: land() writes the real one after this)
     S.landAt = S.clock; S.landing = landing; S.tree?.clearBeat('land_clean', 'land_sketchy');
   }
 
@@ -517,7 +518,8 @@ export const FreeRunMode: ModeDefinition = (() => {
       speedMps: S.finished ? 0 : S.speed,   // MOVEMENT POLISH (2026-10-06): the walk and the run pace their stride to the ground (freeRunTree)
       airborne,
       jumpBeat: airborne && S.clock - S.jumpAt < JUMP_BEAT_SEC,
-      tricking: airborne && !!S.trick,
+      tricking: airborne && !!S.trick, trickClip: S.trick?.pose ?? null,
+      vy: S.vy, dropM: S.landDropM,   // MOVEMENT DEPTH: the air follows the rise and the fall, the landing answers the drop
       wallrun: S.state === 'wallrun',
       sliding: S.state === 'slide' || S.state === 'surf',
       landing: !airborne && S.clock - S.landAt < S.landBeatSec ? S.landing : 'none',
@@ -592,6 +594,7 @@ export const FreeRunMode: ModeDefinition = (() => {
     } else {
       S.state = 'ground'; S.groundSec = 0;
       landBeat(S, landing, rolledWithin !== null && rolledWithin <= ROLL_WINDOW_S && drop >= 1.2);
+      S.landDropM = drop;
       ctx.feel?.impact?.(landing === 'sketchy' ? 0.45 : 0.2);
       if (S.trick || drop >= 2.4) softBeat(ctx, S.trick ? 'trick land' : 'big land');   // A+ P0: a big land answers softly
       if (landing === 'sketchy') flash(ctx, 'HARD LANDING — roll next time', 700);
@@ -704,7 +707,7 @@ export const FreeRunMode: ModeDefinition = (() => {
     S.pb = loadPb(S.track.id, S.tier.id); S.gateTimes = [];
     behindRunner(ctx, S);
     ctx.camDirector.establish('walkIn');   // vis-board (wave 2): the crane over the course, then the runner — inside the 4 s the clock waits at the line; the first input skips it
-    ctx.setHud({ banner: '', hint: 'stick RUNS · RT SPRINT · A JUMP / VAULT / REBOUND / WALL RUN · LT or B SLIDE · X FLIP / KICK · Y OVERDRIVE · LB GRAPPLE · R-stick TRICKS' });
+    ctx.setHud({ banner: '', hint: 'stick RUNS · RT SPRINT · A JUMP / VAULT / REBOUND / WALL RUN · LT or B SLIDE · X TRICK / KICK · Y OVERDRIVE · LB GRAPPLE · R-stick TRICKS' });
     hud(ctx, S);
   }
 
@@ -731,7 +734,7 @@ export const FreeRunMode: ModeDefinition = (() => {
         combo: new ComboChain(undefined, 'all'), started: false, runSec: 0, finished: false, waitSec: 0,
         checkpoint: 0, highTouched: false, bails: 0, barsCleared: new Set(),
         env: { vaultAhead: false, wallAhead: false, ledgeAhead: false, barAhead: false }, vy: 0,
-        tree: null, jumpAt: -9, landAt: -9, landing: 'none', takeoffClip: null, landClip: null, slideClip: null, landBeatSec: LAND_BEAT_SEC,
+        tree: null, jumpAt: -9, landAt: -9, landing: 'none', landDropM: 0, takeoffClip: null, landClip: null, slideClip: null, landBeatSec: LAND_BEAT_SEC,
         posture: null, bio: { ...FREERUN_INPUT_IDLE },
         bailAt: 0, finishLatch: false,
         track: trackById(trackQ ?? readPlaceLook('freerun')?.id), flow: new FlowMeter(), kinetic: new KineticMeter(),
@@ -929,7 +932,7 @@ export const FreeRunMode: ModeDefinition = (() => {
       } else if (e.btn === 'X' || e.btn === 'Y') {
         if (e.btn === 'X' && S.state !== 'air' && kickHazard(ctx, S)) return;   // FLOW: X kicks a loose hazard down the line
         if (e.btn === 'Y' && S.state !== 'air') { overdrive(ctx, S); return; }   // FLOW: Y is the kinetic overdrive on the ground
-        if (S.state !== 'air') refuse(ctx, e.btn === 'X' ? 'FLIP IN THE AIR' : 'TWIST IN THE AIR');   // PHONE CONTROLS: FLIP / TWIST on the ground
+        if (S.state !== 'air') refuse(ctx, e.btn === 'X' ? 'LEAP TRICK: IN THE AIR' : 'TWIST IN THE AIR');   // PHONE CONTROLS: TRICK / TWIST on the ground
         else if (S.trick) refuse(ctx, 'ONE TRICK PER JUMP');
         if (S.state === 'air' && !S.trick) {
           if (e.btn === 'Y' && verbs.includes('CAT LEAP')) {
@@ -1042,7 +1045,7 @@ export const FreeRunMode: ModeDefinition = (() => {
           const step = Math.min(Math.abs(rate) * dt, Math.max(0, trickTotalRad(t) - S.trickSpun));
           S.trickSpun += step;
           const d = Math.sign(rate) * step;
-          if (t.axis === 'x') root.rotation.x += d; else if (t.axis === 'z') root.rotation.z += d; else root.rotation.y += d;
+          if (t.axis === 'y') root.rotation.y += d;   // a held shape ('none') is timed the same and turns nothing (owner: no somersaults)
         }
       } else if (S.state === 'down') {
         S.downSec -= dt; S.vy = supported ? 0 : Math.max(-30, S.vy + G * dt); cc.setVelocity(TMP_VEL.set(0, S.vy, 0));

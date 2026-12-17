@@ -34,6 +34,7 @@ import { CENTRE, GOAL, PITCH, SOCCER_BALL, goalCrossingAt, goalLineZ, type End }
 import type { ArenaSoccerLog } from '@/lib/sessions/arenaScore';
 import { FOOT_AHEAD_M, REACH_M, WIND_SEC, strike, type KickKind } from '../arena/soccerKick';
 import { seeded } from '../arena/shotModel';
+import { FieldGait } from '../arena/arenaGaitField';
 import type { P3 } from '../arena/hoopGeometry';
 import { povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { applyPov, fovForAspect, povLook, povPose, type PovView } from '../arena/povCamera';
@@ -75,6 +76,7 @@ interface Athlete {
   head: TransformNode | null;
   yaw: number;
   clip: string;
+  gait: FieldGait;
   clipHoldT: number;
   wish: { x: number; z: number };
   /** A kick being wound up: its kind and the hold so far (s); `aiAt` the AI's release time. */
@@ -396,9 +398,10 @@ function facing(S: St, dt: number): void {
     a.yaw = a.who === 'me' && S.pov.on ? want : slewYaw(a.yaw, want, a.kick ? 4 : 10, dt);
     a.view.position.copyFrom(a.node.position);
     a.view.rotation.y = a.yaw;
+    a.gait.floor(a.body.grounded, dt);
     if (a.clipHoldT > 0) { a.clipHoldT -= dt; continue; }
     const nearBall = flat(b, a.node.position) < 1.2;
-    playClip(a, nearBall && sp > 1.2 ? 'soccer_dribble_jog' : sp > 3.5 ? 'run' : sp > 0.5 ? 'walk' : 'idle_stand');
+    if (a.char) a.clip = a.gait.drive(a.char.animator, a.clip, { vx: v.x, vy: v.y, vz: v.z, yaw: a.yaw, grounded: a.body.grounded, ball: nearBall, guarding: false }, dt);
   }
 }
 
@@ -488,7 +491,7 @@ export const PhysicsArenaSoccerMode: ModeDefinition = {
       c.root.parent = v; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.rotationQuaternion = null;
     }
     const mk = (who: Who, node: TransformNode, body: ArenaPlayer, view: TransformNode, char: SpawnedCharacter | null, attacks: End): Athlete =>
-      ({ who, node, body, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', clipHoldT: 0, wish: { x: 0, z: 0 }, kick: null, touchCd: 0, tackleCd: 0, attacks });
+      ({ who, node, body, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', gait: new FieldGait(), clipHoldT: 0, wish: { x: 0, z: 0 }, kick: null, touchCd: 0, tackleCd: 0, attacks });
     const S: St = {
       scene, world, pitch, ballMesh, me: mk('me', meNode, meBody, meView, meChar, 'north'), foe: mk('foe', foeNode, foeBody, foeView, foeChar, 'south'),
       rng: seeded(0x50cc3), tier: runTier(), t: 0, score: { me: 0, foe: 0 }, phase: 'kickoff', phaseT: 0, kicker: 'me', conceded: 'me', lastTouch: null, lastTouchAt: 0,

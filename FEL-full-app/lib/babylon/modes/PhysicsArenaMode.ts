@@ -36,6 +36,7 @@ import { DUNK_CONFIG } from './modeConfigs';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { ArenaPhysics, type ArenaHands, type ArenaPlayer } from '../arena/arenaPhysics';
 import { handTargets } from '../arena/handTargets';
+import { HoopsGait } from '../arena/arenaGaitHoops';
 import { mountArenaCourt, RIM_VEC, type ArenaCourt } from '../arena/arenaCourt';
 import { ARC_M, ARENA_RIM, ARENA_RIM_RADIUS, BALL_BOUNDS, BALL_R, CHECK_SPOT, COURT, RIM_FLOOR, type P3 } from '../arena/hoopGeometry';
 import { HoopSensor } from '../arena/hoopSensor';
@@ -105,6 +106,7 @@ interface Athlete {
   head: TransformNode | null;
   yaw: number;
   clip: string;
+  gait: HoopsGait;
   /** A jump shot in progress: t since the gather, whether he has left the floor, a release asked for. */
   shot: { t: number; jumped: boolean; wantRelease: boolean; aiReleaseAt: number; kind: ShotKind } | null;
   /** A plain jump (rebound, contest) in progress. */
@@ -677,15 +679,11 @@ function facing(ctx: ModeContext, S: St, dt: number): void {
     a.yaw = a.who === 'me' && S.pov.on ? want : slewYaw(a.yaw, want, 9, dt);
     a.view.position.copyFrom(a.node.position);
     a.view.rotation.y = a.yaw;
-    // the clip over the capsule
+    // the clip over the capsule (arenaGait: the stride by speed and direction, the jump and the landing)
+    a.gait.floor(a.body.grounded, dt);
     if (a.downT > 0) continue;   // the knockdown, the floor and the get-up play out (shotsAndJumps)
     if (a.shot || (!a.body.grounded && a.clip === 'bball_shoot_jumper')) continue;   // the follow-through holds until he lands
-    const hasBall = S.handler === a.who && S.ball === 'dribble';
-    const clip = hasBall
-      ? (sp > 4.8 ? 'bball_dribble_run' : sp > 2.2 ? 'bball_dribble_jog' : sp > 0.5 ? 'bball_dribble_walk' : 'bball_dribble_idle')
-      : S.handler && S.handler !== a.who ? (sp > 3 ? 'run' : 'bball_defend_stance')
-        : sp > 3 ? 'run' : sp > 0.5 ? 'walk' : 'bball_idle_stand';
-    playClip(a, clip);
+    if (a.char) a.clip = a.gait.drive(a.char.animator, a.clip, { vx: v.x, vy: v.y, vz: v.z, yaw: a.yaw, grounded: a.body.grounded, ball: S.handler === a.who && S.ball === 'dribble', guarding: !!S.handler && S.handler !== a.who }, dt);
   }
   void ctx;
 }
@@ -771,7 +769,7 @@ export const PhysicsArenaMode: ModeDefinition = {
     const handsOn = physicsHandsOn(), armsOn = physicsArmsMode();
     const handsFor = (body: ArenaPlayer) => { const h = world.addHands(body); if (armsOn) world.addArms(h, armsOn === 1); return h; };
     const mk = (who: Who, node: TransformNode, body: ArenaPlayer, view: TransformNode, char: SpawnedCharacter | null): Athlete =>
-      ({ who, node, body, hands: handsOn ? handsFor(body) : null, reachT: 0, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', shot: null, hopT: 0, pokeCd: 0, wish: { x: 0, z: 0 }, committed: { x: 0, z: 0 }, downT: 0 });
+      ({ who, node, body, hands: handsOn ? handsFor(body) : null, reachT: 0, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', gait: new HoopsGait(!!char?.animator.clipNames.has('bball_mc_run')), shot: null, hopT: 0, pokeCd: 0, wish: { x: 0, z: 0 }, committed: { x: 0, z: 0 }, downT: 0 });
     const S: St = {
       scene, world, court, ballMesh, me: mk('me', meNode, meBody, meView, meChar), foe: mk('foe', foeNode, foeBody, foeView, foeChar),
       sensor: new HoopSensor(ARENA_RIM, ARENA_RIM_RADIUS), rng: seeded(0x0a7e4a), tier: runTier(), t: 0,

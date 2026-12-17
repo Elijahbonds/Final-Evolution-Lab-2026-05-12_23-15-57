@@ -1,7 +1,7 @@
 // IMPROVE (2026-10-06, surf items 10-20): the pure rules SurfBreakMode's improvements feed (./surfBreak).
 import { describe, expect, it } from 'vitest';
 import {
-  surfAirLeft, SURF_GRAVITY, SURF_GRAB, SURF_GRABS, surfGrabFor, grabFits, SURF_AIR_MOVES, neutralCutSign, pocketBar,
+  surfAirLeft, SURF_GRAVITY, SURF_GRAB, SURF_GRABS, surfGrabFor, grabFits, SURF_AIR_MOVES, SURF_FACE_MOVES, surfFaceMoveFor, faceShapeAt, neutralCutSign, pocketBar,
   POCKET_BAR_LIP_U, barrelVerdict, tubeRead, BuoyWatch, BUOY_WARN_AHEAD_M, NEAR_MISS_M, NEAR_MISS_COOLDOWN_SEC,
   BUOY_CONTACT_PAD_M, BUOY_WARN_LANE_M, TrimCoach, COACH_TEXT, COACH_MAX_SEC, swellWorth, setCall, rideCounts, SWELL_WORTH_MAX,
 } from './surfBreak';
@@ -178,5 +178,25 @@ describe('items 9 / 20 — the swell', () => {
     expect(rideCounts(1, 0, 0.2)).toBe(true);
     expect(rideCounts(0, 0.4, 0.5)).toBe(true);
     expect(rideCounts(0, 0, 3)).toBe(true);
+  });
+});
+
+describe('2026-12-16: five more moves on the face', () => {
+  it('each on its own direction, none an air, none a name the table has', () => {
+    expect(new Set(SURF_FACE_MOVES.map((t) => t.dir)).size).toBe(5);
+    for (const t of SURF_FACE_MOVES) {
+      expect(surfFaceMoveFor(t.dir).id).toBe(t.id);
+      expect(t.kind).not.toBe('air');
+      expect(SURF_TRICKS.some((x) => x.label === t.label)).toBe(false);
+    }
+  });
+  it('every face move has a shape that comes in and goes back to the stance', () => {
+    for (const t of [...SURF_TRICKS.filter((x) => x.kind !== 'air'), ...SURF_FACE_MOVES]) {
+      const mid = faceShapeAt(t.id, 0.5)!;
+      expect(Math.abs(mid.bodyTilt) + Math.abs(mid.boardPitch) + Math.abs(mid.boardYaw), t.id).toBeGreaterThan(0.05);
+      const start = faceShapeAt(t.id, 0.01)!;
+      expect(Math.abs(start.bodyTilt), t.id).toBeLessThan(0.03);
+      expect(faceShapeAt(t.id, 1)).toBeNull();
+    }
   });
 });

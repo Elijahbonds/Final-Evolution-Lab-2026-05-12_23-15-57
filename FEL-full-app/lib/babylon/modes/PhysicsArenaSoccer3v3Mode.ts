@@ -31,6 +31,7 @@ import { buildSoccerColliders, mountSoccerPitch, type SoccerPitch } from '../are
 import { GOAL, PITCH, SOCCER_BALL, goalCrossingAt, goalLineZ, type End } from '../arena/soccerGeometry';
 import { FOOT_AHEAD_M, WIND_SEC, strike, type KickKind } from '../arena/soccerKick';
 import { seeded } from '../arena/shotModel';
+import { FieldGait } from '../arena/arenaGaitField';
 import type { P3 } from '../arena/hoopGeometry';
 import { arenaBodyLodOn, arenaTeamRingsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { mountBodyLod, type BodyLodHandle } from '../arena/bodyLod';
@@ -90,6 +91,7 @@ interface Pl {
   head: TransformNode | null;
   yaw: number;
   clip: string;
+  gait: FieldGait;
   clipHoldT: number;
   wish: { x: number; z: number };
   kick: { kind: KickKind; t: number; aiAt: number; to: number; side?: number } | null;
@@ -696,9 +698,9 @@ function facing(S: St, dt: number): void {
     a.yaw = mine && S.pov.on ? want : slewYaw(a.yaw, want, a.kick ? 4 : 10, dt);
     a.view.position.copyFrom(a.node.position);
     a.view.rotation.y = a.yaw;
+    a.gait.floor(a.body.grounded, dt);
     if (a.clipHoldT > 0) { a.clipHoldT -= dt; continue; }
-    if (a.keeper) { playClip(a, sp > 3.5 ? 'run' : 'keeper_set'); continue; }
-    playClip(a, flat(b, a.node.position) < 1.2 && sp > 1.2 ? 'soccer_dribble_jog' : sp > 3.5 ? 'run' : sp > 0.5 ? 'walk' : 'idle_stand');
+    if (a.char) a.clip = a.gait.drive(a.char.animator, a.clip, { vx: v.x, vy: v.y, vz: v.z, yaw: a.yaw, grounded: a.body.grounded, ball: !a.keeper && flat(b, a.node.position) < 1.2, guarding: false }, dt);
   }
 }
 
@@ -788,7 +790,7 @@ export const PhysicsArenaSoccer3v3Mode: ModeDefinition = {
       const c = chars[i];
       if (c) { installSafePlay(c.animator, ARENA_SOCCER_3V3_MODE_ID); c.root.parent = b.view; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.rotationQuaternion = null; }
       return { i, team: i < 4 ? 'home' : 'away', keeper: b.keeper, node: b.node, body: b.body, hands: b.hands, view: b.view, char: c, head: c ? boneNode(c.skeleton, 'Head') : null,
-        yaw: 0, clip: '', clipHoldT: 0, wish: { x: 0, z: 0 }, kick: null, touchCd: 0, tackleCd: 0, reactAt: 0, readErr: 0, noCatchUntil: 0, round: false };
+        yaw: 0, clip: '', gait: new FieldGait(b.keeper), clipHoldT: 0, wish: { x: 0, z: 0 }, kick: null, touchCd: 0, tackleCd: 0, reactAt: 0, readErr: 0, noCatchUntil: 0, round: false };
     });
     const S: St = {
       scene, world, pitch, ballMesh, pl, ctrl: 0, ctrlAt: 0, rng: seeded(0x50c33), tier: runTier(), t: 0, score: { home: 0, away: 0 },

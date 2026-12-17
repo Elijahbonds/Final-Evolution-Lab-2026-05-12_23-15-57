@@ -103,6 +103,8 @@ export interface MovementTelemetry {
   mountStamina01: number | null;
   jumpedAt: number;
   landedAt: number;
+  /** How hard the last touchdown was (m/s downward). */
+  landedMps: number;
 }
 
 export interface MovementSystem extends AdventureSystem {
@@ -127,7 +129,7 @@ function newTelemetry(id: ActorId): MovementTelemetry {
     airDashing: false, homingTargetId: null, homingChain: 0,
     rail: { lean: 0, needle: 0, turn: 0, tricking: false, trickChain: 0, switching: false },
     flight: { mode: 'free', bank: 0, pitch: 0, glide: false, dashing: false, boomAtSec: null, reserve01: 0 },
-    mountStamina01: null, jumpedAt: -Infinity, landedAt: -Infinity,
+    mountStamina01: null, jumpedAt: -Infinity, landedAt: -Infinity, landedMps: 0,
   };
 }
 
@@ -486,7 +488,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       ? (b.mountStaminaMax > 0 && riderOf.has(id) ? b.mountStamina / b.mountStaminaMax : a.stats.energy.cur / Math.max(1, a.stats.energy.max))
       : 1;
     t.mountStamina01 = b.mountStaminaMax > 0 ? b.mountStamina / b.mountStaminaMax : null;
-    t.jumpedAt = b.jumpedAt; t.landedAt = b.landedAt;
+    t.jumpedAt = b.jumpedAt; t.landedAt = b.landedAt; t.landedMps = b.landedMps;
     return t;
   }
 

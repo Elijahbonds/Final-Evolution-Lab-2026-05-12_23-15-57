@@ -1542,6 +1542,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'When a shot or a pass takes the ball out of the dribble, the ball arm eases all the way back to the clip pose over the same fade. 0 = it eased part of the way and cut the rest in one frame.',
   },
   // hoops-p05b: the first bounce's palm rides the same fade as its ball (the gear stop into the sprint: the first top 12.8 cm off the palm)
+  // movement-depth (owner 2026-12-16: "the arms look bent"): the running arms
+  {
+    id: 'hoops.offArmRun', label: 'Dribbling run: the free arm swings from the shoulder (0 = the old fixed spot)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts OFF_ARM_RUN',
+    hint: 'On: the arm without the ball swings like a runner\'s, elbow near a right angle. 0 = the hand held beside the hip, which folded the arm up at speed.',
+  },
+  {
+    id: 'anim.captureElbowOpen', label: 'Running captures: no elbow shuts past (0 = as recorded)', def: 78, min: 0, max: 110, step: 1, unit: '°', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts CAPTURE_ELBOW_MIN_DEG',
+    hint: 'How open the elbows stay in the recorded runs and the backpedal (180 is a straight arm). Takes effect the next time the game loads. 0 = the recording\'s own arms.',
+  },
   {
     id: 'hoops.carryStartHandOn', label: 'Ball carry: the first bounce palm follows the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/ballCarry.ts CARRY_START_HAND_ON',
@@ -2768,6 +2779,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'arena.setV1', label: 'Arena set: the cage, lamps and benches round the court (1) / the court alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_SET_V1',
     hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (the look before 2026-12-01). ON: owner 2026-12-01.',
+  },
+  {
+    id: 'arena.surroundV1', label: 'Arena middle distance: palms and tents past the walls (1) / empty ground (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SURROUND_V1',
+    hint: 'On: textured palms and market tents stand between the arena walls and the horizon, in every arena sport. Off: empty ground (the look before 2026-12-17).',
   },
   // ── lane/depth-world (the depth pass, phase 7: docs/DEPTH-PASS-AUDIT.md finding 5) ──
   {

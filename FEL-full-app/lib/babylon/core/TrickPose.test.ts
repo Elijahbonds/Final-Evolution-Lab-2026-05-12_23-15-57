@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allBoardTricks, SKATE_TRICKS, SNOW_TRICKS } from './BoardTricks';
-import { trickPose, trickSeconds, GRAB_SPECS } from './TrickPose';
+import { trickPose, trickSeconds, CORK_TILT_MAX, GRAB_SPECS } from './TrickPose';
 
 const by = (id: string) => allBoardTricks().find((t) => t.id === id)!;
 const D = Math.PI / 180;
@@ -29,9 +29,10 @@ describe('a trick is recognised by its shape', () => {
   });
 
   it('a CORK / RODEO tips over and comes back upright to land', () => {
-    expect(Math.abs(mid('rodeo').bodyTilt)).toBeGreaterThan(150 * D);
+    // 2026-12-16 (owner: "Not doing sonic flips anywhere"): laid over, never upside down — it was > 150° and > 90°
+    expect(Math.abs(mid('rodeo').bodyTilt)).toBeCloseTo(CORK_TILT_MAX);
     expect(Math.abs(end('rodeo').bodyTilt)).toBeLessThan(1 * D);
-    expect(Math.abs(mid('cork720').bodyTilt)).toBeGreaterThan(90 * D);
+    expect(Math.abs(mid('cork720').bodyTilt)).toBeCloseTo(CORK_TILT_MAX);
   });
 
   it('every trick completes inside its own air budget', () => {

@@ -44,6 +44,7 @@ import { rule, type Side } from '../core/Ref';
 import type { ArenaHoopsLog } from '@/lib/sessions/arenaScore';
 import { aimYawErr, applyPov, fovForAspect, povLook, povPose, type PovView } from '../arena/povCamera';
 import { handTargets } from '../arena/handTargets';
+import { HoopsGait } from '../arena/arenaGaitHoops';
 import { RIVAL_BY_TIER, SCORED_PAUSE_SEC, shotKindFor, type ShotKind } from './PhysicsArenaMode';
 
 export const ARENA_3V3_MODE_ID = 'physics_arena_3v3';
@@ -83,6 +84,7 @@ interface Pl {
   head: TransformNode | null;
   yaw: number;
   clip: string;
+  gait: HoopsGait;
   shot: { t: number; jumped: boolean; wantRelease: boolean; aiReleaseAt: number; kind: ShotKind } | null;
   hopT: number;
   pokeCd: number;
@@ -656,11 +658,10 @@ function facing(S: St, dt: number): void {
     a.yaw = a.human && S.pov.on ? want : slewYaw(a.yaw, want, 9, dt);
     a.view.position.copyFrom(a.node.position);
     a.view.rotation.y = a.yaw;
+    a.gait.floor(a.body.grounded, dt);
     if (a.downT > 0) continue;   // the knockdown, the floor and the get-up play out (decisions)
     if (a.shot || (!a.body.grounded && a.clip === 'bball_shoot_jumper')) continue;
-    const hasBall = S.handler === a && S.ball === 'dribble';
-    playClip(a, hasBall ? (sp > 4.8 ? 'bball_dribble_run' : sp > 2.2 ? 'bball_dribble_jog' : sp > 0.5 ? 'bball_dribble_walk' : 'bball_dribble_idle')
-      : S.handler && S.handler.team !== a.team ? (sp > 3 ? 'run' : 'bball_defend_stance') : sp > 3 ? 'run' : sp > 0.5 ? 'walk' : 'bball_idle_stand');
+    if (a.char) a.clip = a.gait.drive(a.char.animator, a.clip, { vx: v.x, vy: v.y, vz: v.z, yaw: a.yaw, grounded: a.body.grounded, ball: S.handler === a && S.ball === 'dribble', guarding: !!S.handler && S.handler.team !== a.team }, dt);
   }
 }
 
@@ -723,7 +724,7 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
       const c = chars[i];
       if (c) { installSafePlay(c.animator, ARENA_3V3_MODE_ID); c.root.parent = b.view; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.rotationQuaternion = null; }
       return {
-        i, team: i < 3 ? 'home' : 'away', human: i === 0, ...b, char: c, head: c ? boneNode(c.skeleton, 'Head') : null, yaw: 0, clip: '', shot: null,
+        i, team: i < 3 ? 'home' : 'away', human: i === 0, ...b, char: c, head: c ? boneNode(c.skeleton, 'Head') : null, yaw: 0, clip: '', gait: new HoopsGait(!!c?.animator.clipNames.has('bball_mc_run')), shot: null,
         hopT: 0, pokeCd: 0, reachT: 0, wish: { x: 0, z: 0 }, committed: { x: 0, z: 0 }, guards: i < 3 ? i + 3 : i - 3, spot: i % 3, reactAt: 0, downT: 0,
       };
     });

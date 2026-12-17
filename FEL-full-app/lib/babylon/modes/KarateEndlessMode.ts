@@ -199,6 +199,7 @@ const LAUNCH_FLOOR_SEC = 1.6;
 const DODGE_TAP_MS = 220;          // hold longer than this = block, not dodge
 const DODGE_IFRAME_SEC = 0.38;
 const DODGE_DISTANCE = 3.2;
+const WALL_JUMP_SEC = 0.72;        // the jump back off the wall: the flip's own length, so its safe frames are unchanged
 const DODGE_SLIDE_SEC = 0.36;      // the slide, on the GAME clock — a perfect read stretches it with the slow-mo
 // The perfect-read window now lives in core/DodgeRead alongside the duel's, so the two cannot drift apart
 // unnoticed — they are deliberately different sizes (a horde is not one telegraph) and that difference is
@@ -1728,8 +1729,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     let to = from.add(dir.scale(dashM)); clampDisc(to);
     let slideSec = kind === 'homing' ? Math.max(0.22, Math.min(0.5, dashM / 13)) : DODGE_SLIDE_SEC;
     // PARKOUR IN THE HUNDRED (2026-09-15, owner decision): the dodge reads the ring. Steered OUT at the edge it is a WALL
-    // FLIP back into the fight; steered AT a staggered or downed body close in front it is a VAULT over it. Both are the
-    // captured moves (pk_*), with the dodge's i-frames held for the whole move.
+    // JUMP back into the fight (it was the captured backflip until 2026-12-17: no flips, owner); steered AT a staggered or downed body close in front it is a VAULT over it
+    // (the captured pk_vault). Both keep the dodge's i-frames held for the whole move.
     const owned = player.animator.clipNames;
     if (steered) {
       const pos = player.root.position, r = Math.hypot(pos.x, pos.z);
@@ -1738,11 +1739,11 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         const p = e.mob.char.root.position, dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz);
         return d > 0.4 && d < 2.4 && (e.stunUntil > gameSec || e.airUntil > gameSec) && (dx * dir.x + dz * dir.z) / d > 0.8;
       });
-      if (insideBy(pos, arena.shape) < 1.3 && outward > 0.6 && owned.has('pk_backflip')) {
-        dodgeClip = 'pk_backflip';
+      if (insideBy(pos, arena.shape) < 1.3 && outward > 0.6) {
+        dodgeClip = 'karate_jump';
         to = from.subtract(dir.scale(2.2)); clampDisc(to);
-        slideSec = Math.max(DODGE_SLIDE_SEC, (player.animator.durationOf('pk_backflip') ?? 0.85) * 0.85);
-        ctx.setHud({ banner: 'WALL FLIP' }); setTimeout(() => ctx.setHud({ banner: '' }), 600);
+        slideSec = Math.max(DODGE_SLIDE_SEC, WALL_JUMP_SEC);
+        ctx.setHud({ banner: 'WALL JUMP' }); setTimeout(() => ctx.setHud({ banner: '' }), 600);
       } else if (over && owned.has('pk_vault')) {
         dodgeClip = 'pk_vault';
         const p = over.mob.char.root.position;

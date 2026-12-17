@@ -283,8 +283,8 @@ export function fitsAirLeft(t: BoardTrick, airLeft: number): boolean { return mo
 export function shortenToAir(want: BoardTrick, airLeft: number, table: readonly BoardTrick[] = SNOW_TRICKS): BoardTrick | null {
   if (fitsAirLeft(want, airLeft)) return want;
   if (want.spinDeg === 0 && want.flipDeg === 0) return null;
-  const shorter = table.filter((t) => t.kind === 'air' && t.spinDeg > 0 && t.spinDeg <= want.spinDeg && t.id !== want.id && fitsAirLeft(t, airLeft));
-  shorter.sort((a, b) => b.spinDeg - a.spinDeg || Math.abs(a.flipDeg - want.flipDeg) - Math.abs(b.flipDeg - want.flipDeg) || b.difficulty - a.difficulty);
+  const shorter = table.filter((t) => t.kind === 'air' && t.spinDeg !== 0 && Math.abs(t.spinDeg) <= Math.abs(want.spinDeg) && t.id !== want.id && fitsAirLeft(t, airLeft));
+  shorter.sort((a, b) => Math.abs(b.spinDeg) - Math.abs(a.spinDeg) || Math.abs(a.flipDeg - want.flipDeg) - Math.abs(b.flipDeg - want.flipDeg) || b.difficulty - a.difficulty);
   return shorter[0] ?? null;
 }
 
