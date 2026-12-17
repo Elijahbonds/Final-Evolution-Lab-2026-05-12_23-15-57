@@ -82,7 +82,45 @@ export interface StudioModeDef {
   params: TargetAttackParams;
   targets: ModeTarget[];
   rules: RuleGraph[];
+  // ── lane/made-mp (WORLD-LOCATIONS-SPEC §4e, "the made-game format declares its players"). ALL OPTIONAL AND ADDITIVE: a def
+  // without them is a one-player mode exactly as before, and the sanitiser writes none of them back unless the input had it, so
+  // every existing def and saved project round-trips byte for byte (modeDef.players.test.ts). `modeSeats` reads the effective values.
+  /** How many can play: 1–6 (netd's room of six). Absent = one. */
+  players?: ModePlayers;
+  /** None (absent), or 2–3 teams, each with a size and a colour; the sizes add up to at most `players.max` (and then are the seats). */
+  teams?: ModeTeam[];
+  /** Where each seat stands, relative to the spot: [x across, z back] metres. One per seat; a seat without one stands on the spot. */
+  spawns?: Array<[number, number]>;
+  /** What the host sends: a closed list (SYNC_KEYS). Nothing else crosses the wire. Absent = all four. */
+  sync?: SyncKey[];
+  /** Always the host: the host's interpreter decides every point, hit and end. Not a choice; written back only when given. */
+  authority?: 'host';
+  /** May someone take a free seat mid-round? Absent = no. */
+  lateJoin?: boolean;
+  /** How many may watch (receive-only seats). Absent = none. Players and watchers together fit netd's room of six. */
+  spectators?: number;
 }
+
+/** lane/made-mp (§4e): what the host may send, a closed list. `players` the seats' reticles, meters and shots; `objects` the
+ *  targets and the balls in flight; `score` the points, hits and combos (and the result); `timer` the clock and shots left. */
+export const SYNC_KEYS = ['players', 'objects', 'score', 'timer'] as const;
+export type SyncKey = (typeof SYNC_KEYS)[number];
+export interface ModePlayers { min: number; max: number }
+export interface ModeTeam { size: number; color: string }
+
+/** lane/made-mp (§4e) clamps. assumption: (flagged) the spec's first cut — 1–6 seats (netd's MAX_PLAYERS), 2–3 teams, a spawn
+ *  inside the board's width and 3 m either side of the spot, watchers so that players + watchers ≤ 6 (netd counts both in a room). */
+export const PLAYER_LIMITS = {
+  players: [1, 6] as const,
+  /** the party room's same-room cap: the pads it serves today (threepoint / dunk: maxPlayers 4) */
+  sameRoom: 4,
+  teams: [2, 3] as const,
+  spawnZ: [-3, 3] as const,
+  /** netd's room of six (server/netd/src/room.ts MAX_PLAYERS): players and watchers together */
+  room: 6,
+} as const;
+/** Team colours when a def gives none (or a bad one): the seat colours a made game draws in. */
+export const TEAM_COLORS = ['#22d3ee', '#f97316', '#a3e635'] as const;
 
 /** The ranges (assumption: this lane's, flagged — not tuned numbers). */
 export const MODE_LIMITS = {
@@ -231,6 +269,98 @@ export function sanitizeModeDef(raw: unknown): StudioModeDef | null {
     archetype: 'targetAttack',
     ...(typeof venueId === 'string' && ID.test(venueId) ? { venueId } : {}),
     params, targets, rules,
+    ...sanitizePlayerFields(raw, params.board),
+  };
+}
+
+// ── lane/made-mp (§4e): the player fields, sanitised. Each is written back ONLY when the input carried it (a def without them stays
+// exactly as it was). Every number clamped, every list capped, the sync list closed. ─────────────────────────────────────────────
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+export function sanitizePlayerFields(raw: Json, board: TargetAttackParams['board']): Pick<StudioModeDef, 'players' | 'teams' | 'spawns' | 'sync' | 'authority' | 'lateJoin' | 'spectators'> {
+  const out: Pick<StudioModeDef, 'players' | 'teams' | 'spawns' | 'sync' | 'authority' | 'lateJoin' | 'spectators'> = {};
+  const has = (k: string) => own(raw, k) !== undefined;
+  let max: number = PLAYER_LIMITS.players[0];
+  if (has('players')) {
+    const p = isObj(own(raw, 'players')) ? (own(raw, 'players') as Json) : {};
+    max = Math.round(n(own(p, 'max'), PLAYER_LIMITS.players, 1));
+    const min = Math.min(max, Math.round(n(own(p, 'min'), PLAYER_LIMITS.players, 1)));
+    out.players = { min, max };
+  }
+  if (has('teams')) {
+    const list = Array.isArray(own(raw, 'teams')) ? (own(raw, 'teams') as unknown[]).slice(0, PLAYER_LIMITS.teams[1]) : [];
+    if (list.length >= PLAYER_LIMITS.teams[0] && max >= list.length) {
+      // each team at least one seat; the sizes together at most players.max (the largest trimmed first)
+      const teams: ModeTeam[] = list.map((t, i) => {
+        const o = isObj(t) ? t : {};
+        const color = typeof own(o, 'color') === 'string' && HEX.test(own(o, 'color') as string) ? (own(o, 'color') as string).toLowerCase() : TEAM_COLORS[i];
+        return { size: Math.round(n(own(o, 'size'), [1, PLAYER_LIMITS.players[1]], 1)), color };
+      });
+      while (teams.reduce((s, t) => s + t.size, 0) > max) { const big = teams.reduce((a, t) => (t.size > a.size ? t : a)); big.size--; }
+      out.teams = teams;
+      // with teams, the seats are the teams' sizes
+      const seats = teams.reduce((s, t) => s + t.size, 0);
+      if (out.players) out.players = { min: Math.min(out.players.min, seats), max: seats };
+    }
+  }
+  const seatCap = out.players?.max ?? 1;
+  if (has('spawns')) {
+    const list = Array.isArray(own(raw, 'spawns')) ? (own(raw, 'spawns') as unknown[]).slice(0, seatCap) : [];
+    out.spawns = list.map((sp) => {
+      const a = Array.isArray(sp) ? sp : [];
+      return [r2(clampRuleNum(a[0], -board.halfW, board.halfW, 0)), r2(clampRuleNum(a[1], PLAYER_LIMITS.spawnZ[0], PLAYER_LIMITS.spawnZ[1], 0))] as [number, number];
+    });
+  }
+  if (has('sync')) {
+    const list = Array.isArray(own(raw, 'sync')) ? (own(raw, 'sync') as unknown[]) : [];
+    out.sync = SYNC_KEYS.filter((k) => list.includes(k));   // closed, unique, in the canonical order
+  }
+  if (has('authority')) out.authority = 'host';             // fixed, not a choice
+  if (has('lateJoin')) out.lateJoin = own(raw, 'lateJoin') === true;
+  if (has('spectators')) out.spectators = Math.round(n(own(raw, 'spectators'), [0, PLAYER_LIMITS.room - seatCap], 0));
+  return out;
+}
+
+/** The effective seats of a def (the player fields with their defaults): what the match, the bots, the gate and the wire read. */
+export interface ModeSeats {
+  min: number; max: number;
+  /** each team's size and colour (empty: every seat for itself) */
+  teams: ModeTeam[];
+  /** seat → team index (null: no teams). Seats alternate between teams that still have room (3v3's alternating rule). */
+  teamOf: Array<number | null>;
+  spawns: Array<[number, number]>;
+  sync: SyncKey[];
+  authority: 'host';
+  lateJoin: boolean;
+  spectators: number;
+  multiplayer: boolean;
+}
+
+export function modeSeats(def: Pick<StudioModeDef, 'players' | 'teams' | 'spawns' | 'sync' | 'lateJoin' | 'spectators'>): ModeSeats {
+  const max = def.players?.max ?? 1;
+  const min = Math.min(max, def.players?.min ?? 1);
+  const teams = (def.teams ?? []).map((t) => ({ ...t }));
+  const teamOf: Array<number | null> = [];
+  const left = teams.map((t) => t.size);
+  let next = 0;
+  for (let s = 0; s < max; s++) {
+    if (!teams.length) { teamOf.push(null); continue; }
+    let k = 0;
+    while (k < teams.length && left[(next + k) % teams.length] <= 0) k++;
+    const t = k < teams.length ? (next + k) % teams.length : null;
+    teamOf.push(t);
+    if (t !== null) { left[t]--; next = t + 1; }
+  }
+  const spawns: Array<[number, number]> = [];
+  for (let s = 0; s < max; s++) spawns.push(def.spawns?.[s] ? [def.spawns[s][0], def.spawns[s][1]] : [0, 0]);
+  return {
+    min, max, teams, teamOf, spawns,
+    sync: def.sync ? [...def.sync] : [...SYNC_KEYS],
+    authority: 'host',
+    lateJoin: def.lateJoin === true,
+    spectators: def.spectators ?? 0,
+    multiplayer: max > 1,
   };
 }
 
