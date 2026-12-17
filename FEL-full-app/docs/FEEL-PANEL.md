@@ -6126,3 +6126,76 @@ Flags:
 - `assumption:` the guard's city-flip list is held by the every-switch-on rows, which predate city-c8; the life-on rows are held as
   "inside the row" but not required per place (a place's life-on row is not demanded by the guard). city-c8's own guard holds its places.
 - Every room reads 35 / 12: a room is one mesh from the shared kit and the city is not drawn inside.
+
+## city-c10, 2026-12-17 (WORLD-LOCATIONS-SPEC phase 10 "Together"; group "City · together")
+
+One switch, **`city.presence`, ships 0** (`lib/adventure/city/cityPresence.ts` `CITY_PRESENCE`). It waits on the owner: the
+netd in production does not speak the new messages yet (redeploy steps: `server/netd/README.md`, "city1, made1"), and nothing
+here has been tried on two real phones. With it at 0 nothing new is reachable: no frame is sent, no mesh is made, no line is shown.
+With it at 1 against an old netd the city stays solo and says nothing (measured below).
+
+**What you can do with the switch on** (`/play/city` only, and only with your party: no strangers, no public room; every menu
+still opens every page and game directly):
+- **Your party in the city.** Party members who are in the city see each other walk, run, bike and ride a board there, with a
+  name chip over each. Your place goes over the party's own socket (at most 10 a second while you move, one a second at rest);
+  netd clamps it to the city, rate-limits it and relays it only to your party members who are in the city too, never to anyone
+  you blocked or who blocked you. Nothing is recorded. Your colours go with it only on an adult ticket: a teen is drawn in the
+  default colours, and a teen gets no voice and no typed text here either (netd's party rules, unchanged).
+- **Pickup runs from the bench.** At a party court's door, "At the bench: Ana and Ben." names party members within 12 m of it.
+  The host's **Play with your party** then seats those at the bench first, through the existing Start together (the 5 s
+  countdown, Cancel, anyone who declines stays). With nobody at the bench it is the usual Start together.
+- **Watch a friend's real game.** A party court's door says "Ana is playing now." while a party member is in that court's game
+  (the party's own "Playing ..." line), and offers **Watch**: netd hands out a receive-only seat (`w…`), the same watcher seat
+  the countdown card's Watch already uses. Back to the city returns you to that door.
+- **Made games.** At the Made-Game Portals, "Ana is playing <game> now." names party members in that made game's party room.
+  Join and Watch wait for a made game's page to read a seat (`MADE_NET_SEAT`, false): until then the line reads "Joining and
+  watching made games online opens soon. Practice only: no session, no pay." Only approved games are portals (city-c8's list,
+  empty today). The Pick-up Lobby and the jam showcases stay "opening soon"; `/studio` stays held.
+
+**How it is drawn.** Friends are ONE vertex-coloured mesh (`cityPresenceView.ts`: 11 boxes a figure, 110 triangles, no texture,
+no file, no skeleton), posed on the CPU, at most **3 on a phone** and **5 on a desktop**, nearest first. On a phone they count
+inside city-c8's people caps: every friend drawn takes one of the 6 people, so a phone never draws more than 6 bodies in all
+(c8's 3 a stand and 6 in all are not raised). Inside a room nothing is drawn and your place is not sent; in Venice's park a
+phone draws no friend (the quiet rule).
+
+**Phone rows (production rig, the `city` row 76 draws / 56 active meshes; a full camera turn; switches on:** the Nexus, Stormside,
+the clock, storm weather, the vehicles and the errands, evening, riding the board; after = `city.presence` 1 and three friends
+round you, `&fake=3`)**:**
+
+| Place | Before, portrait | Before, landscape | After, portrait | After, landscape |
+|---|---|---|---|---|
+| `at=commons` | 75 / 54 | 75 / 55 | 76 / 55 | 76 / 56 |
+| `spot=com.courts` | 66 / 44 | 68 / 48 | 67 / 45 | 69 / 49 |
+
+Friends cost +1 draw and +1 active mesh, whatever their number. At the Commons Courts the people drawn went 6 → 3 with three
+friends (6 bodies in all). Texture unchanged (no texture added). The worst frame, the Commons' stop sideways, sits **on** the row
+(76 / 56) with every switch above on, several of which ship 0 (the Nexus, the clock, the weather, the vehicles, the errands);
+with what ships today it is lower. Evidence: `/tmp/claude-0/s/588657014458/scratchpad/city-c10/evidence/` (`phone-<before|after>-<place>-<orientation>.jpg`).
+
+**The loopback** (two tabs, one machine, `scripts/probes/city-c10/loopback.mts` inside a `gate-run.sh` hold: a netd built from
+this worktree on :3922, the old party netd on :3923): A sees B walk 7 m in front (one figure, 110 triangles, B's chip and colours)
+and B sees A; Watch reads nothing before a game and a `pt-…` room with a `w…` seat after A's Start together; B leaves and A draws
+none; tab C on the old netd: the party works, presence reads unavailable, nothing is sent, no notice. No page error.
+
+**The owner's two-phone test** (after the netd redeploy and with `city.presence` at 1 in the panel on both):
+1. Phone A (an adult account) starts a party at `/party`; phone B (on mobile data, another account) joins by the code.
+2. Both open `/play/city`. Walk A towards B: B appears on A's screen with a name chip and the right colours, moving smoothly;
+   ride the board and the bike; walk into a room on one phone and check the figure goes on the other.
+3. Both walk to the Commons Courts' door. A (the host) sees "At the bench: B." Tap **Play with your party**: the 5 s
+   countdown shows on both, Cancel works, and when it runs both land in the same game.
+4. B goes back to the city while A plays a party game from another door: B's door for that game says "A is playing now."
+   and **Watch** opens the game as a spectator only (B cannot move anyone). Back to the city returns B to that door.
+5. With a teen account on one phone: the other sees the teen in default colours; no typed chat, no voice.
+6. Block B from A's party card: they stop seeing each other in the city.
+7. Anything that feels off (smoothing, the chip size, the 12 m bench, the phone's 3 friends) is a tune note for this lane.
+
+Flags:
+- No tuned number changed; no budget row or cap moved. New numbers are new: `RATE.city` 24 burst / 2 s, the city box, 5 cm
+  rounding, the 4 s stale time, 100 ms / 1 s / 5 s send rhythm, the 12 m bench, 3 / 5 friends, the 30 min watch window, 6 a made room.
+- The exact feature lists pinned in `tests/party-chat/netd-bracket.test.ts`, `netd-party2.test.ts` and `server/netd/test/party.socket.test.ts`
+  now end with `city1`, `made1`: the list grew additively; the pins stay exact (not relaxed).
+- `assumption:` the city's room is the party itself (decision 22: party only), so presence rides the party socket and reuses its
+  members, blocks, ticket age and rate limits instead of a second room kind.
+- `assumption:` "playing now" is the party's own activity line (what each member already shares with the party), not a new signal.
+- `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
+  the app's call (only city-c8's approved portals are shown).

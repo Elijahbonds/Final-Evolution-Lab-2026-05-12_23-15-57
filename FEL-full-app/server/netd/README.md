@@ -103,3 +103,25 @@ this README already uses; correct them if yours differ.
 **Rollback:** netd — `gcloud run services update-traffic fel-netd --to-revisions <previous revision>=100 --region us-central1`
 (old netd = "Parties need a server update", nothing else changes). App — unset `NEXT_PUBLIC_NETD_URL` and redeploy: the
 party UI says "Parties aren't switched on here yet" and draws nothing anywhere else.
+
+### city1, made1 (lane/city-c10, 2026-12-17) — additive
+
+The city's "Together" (WORLD-LOCATIONS-SPEC phase 10) rides the party socket: the party is the city's room, so its members,
+`blocks`, ticket age, knock rule and rate limits apply unchanged. No stranger, no public room, nothing stored or logged.
+`src/together.ts` (the rules) and `src/togetherRules.ts` (the clamps, imported by the app too).
+
+- `p_welcome` and `/healthz` add `city1` and `made1` to `features`. A page that does not see them keeps the city solo and says
+  nothing; an older build answers the new frames with `p_error unknown_message`, which the page also swallows quietly.
+- **`p_city {x, z, yaw, act, look?}`** — where you stand in the city. Rate-limited (`RATE.city`: 24 burst, one per ~83 ms) and
+  clamped to the city's box; x and z rounded to 5 cm, an unknown `act` becomes `idle`. `look` (five `#rrggbb` colours) is kept
+  only from an adult ticket: a teen's frame is relayed without it. Relayed, stamped with the sender, only to members who are in
+  the city too. **`p_city {on: false}`** (or a disconnect or leave) sends `p_city_gone {from}`.
+- **`p_watch`** — "what is my party playing, and where can I watch it": while a Start together game is live (up to 30 min) the
+  reply names the room, the page and a fresh receive-only watcher peer (`w…`, the shape `lib/net/seats.ts` already reads);
+  otherwise `{none: true}`. Nothing is seated or kept.
+- **`p_made {def, ver}`** / **`p_made {leave: true}`** — the party's made-game room: one `StudioModeDef` id and version at a time,
+  up to 6, seats `h…`, `net1`…; the room is told to every member. Practice only: no session, no pay, no listing (approval is the
+  app's: the page only offers approved games).
+
+Test: `test/together.socket.test.ts` (real server, real sockets; old-page and other-party isolation included).
+After the redeploy, step 3 above reads `"features":["party1","party2","bracket1","city1","made1"]`.
