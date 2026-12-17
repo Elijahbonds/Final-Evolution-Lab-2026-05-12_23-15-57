@@ -107,7 +107,7 @@ describe('the results screen', () => {
   it('18+ with an offer → exactly one card, its price, and links only to /sessions', () => {
     const h = view('18+', { offer: offerWith(PRICE) });
     expect(h.match(/data-screen-offer="/g)).toHaveLength(1);
-    expect(h).toContain(`${PRICE} shards`);
+    expect(h).toContain(`${PRICE.toLocaleString('en-US')} shards`);
     const card = h.slice(h.indexOf('data-screen-offer="'), h.indexOf('</section>', h.indexOf('data-screen-offer="')));
     expect(card.match(/href="([^"]+)"/g)).toEqual([`href="${SCREEN_OFFER_HREF}"`]);
     expect(h).not.toMatch(/checkout|stripe/i);
@@ -116,7 +116,7 @@ describe('the results screen', () => {
     const h = view('18+', { offer: offerWith(0) });
     const card = h.slice(h.indexOf('data-screen-offer="'), h.indexOf('</section>', h.indexOf('data-screen-offer="')));
     expect(card.match(/href="([^"]+)"/g)).toEqual([`href="${SCREEN_OFFER_HREF}"`, `href="${SCREEN_OFFER_TOP_UP_HREF}"`]);
-    expect(card).toContain(`You need ${PRICE} more shards`);
+    expect(card).toContain(`You need ${PRICE.toLocaleString('en-US')} more shards`);
   });
   it.each(KID_BANDS.map((a) => [a]))('%s → no card, no price, no booking link, no wallet link, no parent line', (age) => {
     const h = view(age, { offer: offerWith(0) });

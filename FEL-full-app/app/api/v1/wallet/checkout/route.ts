@@ -17,7 +17,8 @@ import { adultBuyerGate } from '@/lib/stripe/adult-gate';
  * Body: { pack_id }
  * Returns: { url } — redirect to Stripe Checkout for a COIN pack.
  *
- * Monetization entry point. Coins ONLY (shards are never sold). The pack price
+ * Monetization entry point. Coins ONLY here; shards are bought through /api/v1/wallet/shard-checkout
+ * (Elijah, Dec 16 2026, 10:27 AM PT), behind VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST. The pack price
  * is SERVER-OWNED (from the catalog); a client-supplied price is ignored. The
  * granted coin amount travels in session metadata so the webhook can mint them
  * WITHOUT needing a pre-registered Stripe price id.

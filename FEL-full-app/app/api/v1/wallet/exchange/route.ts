@@ -10,8 +10,8 @@ import { readWallet, WalletError } from '@/lib/wallet/wallet-service';
 /**
  * POST /api/v1/wallet/exchange
  * Body: { idempotency_key, shard_amount }
- * Converts coins -> shards at a server-owned rate. Shards are never sold
- * directly; this is the sanctioned demand path (buy coins -> exchange).
+ * Converts coins -> shards at a server-owned rate. Shards can also be bought (Elijah, Dec 16 2026, 10:27 AM PT),
+ * only through shard packs behind VIRTUAL_PURCHASES_ENABLED + PURCHASES_ALLOWLIST; this is the coin path (buy coins -> exchange).
  */
 export async function GET() {
   return NextResponse.json({ coins_per_shard: COINS_PER_SHARD });
