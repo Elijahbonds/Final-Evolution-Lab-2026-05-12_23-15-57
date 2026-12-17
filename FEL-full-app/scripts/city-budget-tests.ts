@@ -404,7 +404,7 @@ if (isMain) {
     const C9: DoorsOn = { ...ALL_C4, sports: true, edges: true, edgesHighpine: true, stormside: true, life: true };
     for (const a of cityDarkArches(C9)) ok(!ERRAND_IDS.includes(a.id), `${a.id}: no errand place is a far arch`);
     const racks = bikeRacks((x, z) => clearAt(x, z, C9), []);
-    ok(racks.length === CITY_STOPS.length, `a rack at every stop (${racks.length} of ${CITY_STOPS.length})`);
+    ok(racks.length === CITY_STOPS.length, `a rack beside every stop (${racks.length} of ${CITY_STOPS.length}; the plan leaves out Venice's, in its park)`);
     const pts: Array<[string, number, number]> = [...CITY_STOPS.map((q) => [q.id, q.at[0], q.at[1]] as [string, number, number]), ...ERRAND_PLACES.map((q) => [q.id, q.ring[0], q.ring[1]] as [string, number, number]), ...racks.map((q) => [q.id, q.ring[0], q.ring[1]] as [string, number, number])];
     for (const tier of ['mobile', 'desktop'] as const) {
       let worst = 0, at = '';

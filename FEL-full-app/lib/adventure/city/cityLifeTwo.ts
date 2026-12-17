@@ -8,6 +8,7 @@
 import type { Scene, TransformNode } from '@babylonjs/core';
 import type { LightRigHandle } from '@/lib/babylon/scene/LightRig';
 import type { Spot } from '@/lib/adventure/venice/layout';
+import { v1Area } from '@/lib/adventure/venice/hubWorld';
 import type { DoorsOn } from './cityDoors';
 import { LIFE_STANDS, type ExtraStands, type LifeStand } from './cityLifePeople';
 import { cityLifeTimeOn, cityLifeSpotsOn, cityVehiclesOn, cityWeatherPick, routineStands, type RoutineSpot } from './cityTime';
@@ -73,7 +74,9 @@ export function cityLifeTwoPlan(i: LifeTwoInput, read: { clock: boolean; pick: W
     if (r.stands.length) extra = r;
   }
   const errands = cityErrands(spotsOn, !!i.doors.stormside);
-  const racks = vehicles ? bikeRacks(i.clear, [...i.rings, ...errands.map((p) => p.ring)]) : [];
+  // a rack at every stop outside Venice's park (in the park you go on foot: its courts and watchers, Venice's phone frame exactly)
+  const park = v1Area(), inPark = (x: number, z: number) => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;
+  const racks = vehicles ? bikeRacks(i.clear, [...i.rings, ...errands.map((p) => p.ring)]).filter((r) => !inPark(r.ring[0], r.ring[1]) && !inPark(r.x, r.z)) : [];
   const spots: Spot[] = [
     ...racks.map((r): Spot => ({ id: r.id, label: 'Bike rack', district: '', at: r.ring, radius: RACK_RING_R, modes: [], route: '', kind: 'plaza' })),
     ...errands.map((p): Spot => ({ id: p.id, label: p.name, district: p.district, at: p.ring, radius: ERRAND_RING_R, modes: [], route: p.opens[0]?.href ?? '', kind: 'plaza' })),

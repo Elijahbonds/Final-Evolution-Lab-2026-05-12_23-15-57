@@ -4095,7 +4095,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the city life switch. A phone draws at most three people a stand and six in all (the nearest whole stands, as one crowd), one body, only within 60 m, and never the pickup run. 0 = a phone gets the places, posters and walls but no people. Desktop and TV always draw them.',
   },
   // ── lane/city-c9 (phase 9 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life II: time, routines, weather, vehicles"). Group "City · life II".
-  // Every switch 0 = today's city exactly. ──
+  // Every switch 0 = today's city exactly; city.vehicles and city.lifeSpots ship 1 (measured inside the city phone row both ways up). ──
   {
     id: 'city.lifeTime', label: 'Lanternside: the city clock lights the day (morning, midday, evening, night) and the regulars keep daily routines', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_LIFE_TIME',
@@ -4107,12 +4107,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The weather mount reused for the whole city (the sky, the light, the wet ground; the rain sheet follows the rain effects switch, desktop and TV). ?weather= previews one for a load. The drained Block Court rains on its own while Stormside is built.',
   },
   {
-    id: 'city.vehicles', label: 'Lanternside: bike racks at the stops, the bike (about twice the run) and the board on flat ground', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'city.vehicles', label: 'Lanternside: bike racks at the stops, the bike (about twice the run) and the board on flat ground', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_VEHICLES',
-    hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace on flat ground outside. Among people, on the square and in Venice the ride goes at a walk; inside a room you step off. No kart, no car (the taxi stays fast travel).',
+    hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace on flat ground outside. Among people and on the square the ride goes at a walk; inside a room and in Venice you step off. No kart, no car (the taxi stays fast travel).',
   },
   {
-    id: 'city.lifeSpots', label: 'Lanternside: the Photo Booth and the Mailbox (and the Laundromat with Stormside)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'city.lifeSpots', label: 'Lanternside: the Photo Booth and the Mailbox (and the Laundromat with Stormside)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_LIFE_SPOTS',
     hint: 'The Photo Booth beside Evolution Hall opens your card and your week share card (it never posts for you). The Mailbox at Your Place shows your squads and your party, read-only. The Laundromat in Stormside opens the Closet; its TV stays dark. Near only: nothing joins the far mesh.',
   },

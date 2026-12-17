@@ -9,8 +9,8 @@
  *           solids, the slopes, the turning and the skid are the run's. Off the street it rolls at a jog.
  *   board   from your inventory (every player has one: no item, no price), on flat ground anywhere outside, at lib/board's skate
  *           pace (BoardPhysics 'skate' maxSpeed, 13 m/s): the board modes' ride feel at the city's scale.
- *   people  "no driving among people" (decision 9): within PEOPLE_CLEAR_M of a stand that has people, in Venice's park (its courts
- *           and watchers: untouched), and on the square, a vehicle goes at a walk. Inside a room you step off.
+ *   people  "no driving among people" (decision 9): within PEOPLE_CLEAR_M of a stand that has people and on the square, a vehicle
+ *           goes at a walk. Inside a room and in Venice's park (its courts and watchers: untouched) you step off.
  *   never   no kart in the city, no car (the taxi is fast travel), no driving among people. No new database row, nothing bought.
  *
  * Every number is a first-cut size or pace ([TUNE]), not a tuned feel number: the run's own numbers are untouched.
@@ -27,7 +27,7 @@ export const RUN_SPEED = 9;
 export const BIKE_TOP = 2 * RUN_SPEED;
 /** Off the street the bike rolls at a jog (the run's jogSpeed). [TUNE] */
 export const BIKE_OFF_STREET = 6;
-/** Among people, on the square and in Venice's park: a walk. [TUNE] */
+/** Among people and on the square: a walk. [TUNE] */
 export const AMONG_PEOPLE_TOP = 3.2;
 export const PEOPLE_CLEAR_M = 10;
 /** The board's top: lib/board's skate pace (BoardPhysics 'skate' cfg.maxSpeed), the board modes' own feel. */
@@ -67,9 +67,9 @@ export interface RideHere {
 /** Pure: a vehicle's top speed at (x, z), or 'off' (you step off: a room, or the board off flat ground). */
 export function rideTop(ride: Ride, x: number, z: number, h: RideHere): number | 'off' | undefined {
   if (ride === 'none') return undefined;
-  if (h.inRoom) return 'off';
+  if (h.inRoom || h.inVenicePark) return 'off';   // Venice's park (its courts and watchers): on foot, and a phone draws Venice's frame exactly
   if (ride === 'board' && !h.flat) return 'off';
-  if (h.inVenicePark || h.peopleM < PEOPLE_CLEAR_M || inSquare(x, z)) return AMONG_PEOPLE_TOP;
+  if (h.peopleM < PEOPLE_CLEAR_M || inSquare(x, z)) return AMONG_PEOPLE_TOP;
   if (ride === 'bike') return onStreet(x, z) ? BIKE_TOP : BIKE_OFF_STREET;
   return boardTopSpeed();
 }

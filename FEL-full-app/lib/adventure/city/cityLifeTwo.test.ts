@@ -69,9 +69,9 @@ function walkFrom(world: CityWorld): (x: number, z: number) => boolean {
 }
 const REACHED = walkFrom(WORLD);
 
-describe('the switches ship 0 and 0 is today', () => {
-  it('the four constants are 0 (each turned on only once measured inside the phone rows)', () => {
-    expect([CITY_LIFE_TIME, CITY_WEATHER, CITY_VEHICLES, CITY_LIFE_SPOTS]).toEqual([0, 0, 0, 0]);
+describe('the switches, and 0 is today', () => {
+  it('the clock and the weather ship 0 (looks for the owner); the vehicles and the small places ship 1 (measured inside the phone row)', () => {
+    expect([CITY_LIFE_TIME, CITY_WEATHER, CITY_VEHICLES, CITY_LIFE_SPOTS]).toEqual([0, 0, 1, 1]);
   });
   it('every switch off: the plan is empty (no stands, racks, places or walk-ups; no weather mounted)', () => {
     const off = cityLifeTwoPlan({ doors: ON, routineDoors: routineDoorsOf(ON), rings: RINGS, clear: () => true }, { clock: false, pick: 'clear', vehicles: false, spotsOn: false });
@@ -180,10 +180,10 @@ describe('the bike and the board (decision 9: cosmetic physics, never among peop
     expect(st).toBeTruthy();
     expect(rideTop('none', 0, 0, free)).toBe(undefined);
   });
-  it('a walk among people, on the square and in Venice\'s park; step off in a room; the board steps off off-flat', () => {
+  it('a walk among people and on the square; step off in a room and in Venice\'s park; the board steps off off-flat', () => {
     const [x, z] = [(SEAM.minX + SEAM.maxX) / 2, (SEAM.minZ + SEAM.maxZ) / 2];
     expect(rideTop('bike', x, z, { ...free, peopleM: 4 })).toBe(AMONG_PEOPLE_TOP);
-    expect(rideTop('bike', x, z, { ...free, inVenicePark: true })).toBe(AMONG_PEOPLE_TOP);
+    expect(rideTop('bike', x, z, { ...free, inVenicePark: true })).toBe('off');
     expect(inSquare(SQUARE.x, SQUARE.z)).toBe(true);
     expect(rideTop('bike', SQUARE.x, SQUARE.z, free)).toBe(AMONG_PEOPLE_TOP);
     expect(onStreet(SQUARE.x, SQUARE.z)).toBe(false);
@@ -197,8 +197,10 @@ describe('the bike and the board (decision 9: cosmetic physics, never among peop
     expect(mayRide('board', null, false)).toBe(false);
     expect(mayRide('none', null, false)).toBe(true);
   });
-  it('a rack at every stop, on clear reachable ground, its ring off every other ring and never on the stop', () => {
-    expect(PLAN.racks.map((r) => r.stop).sort()).toEqual(CITY_STOPS.map((s) => s.id).sort());
+  it('a rack at every stop outside Venice\'s park, on clear reachable ground, its ring off every other ring and never on the stop', () => {
+    const park = v1Area(), inPark = (x: number, z: number) => x >= park.minX && x <= park.maxX && z >= park.minZ && z <= park.maxZ;
+    expect(PLAN.racks.map((r) => r.stop).sort()).toEqual(CITY_STOPS.filter((s) => !inPark(s.at[0], s.at[1])).map((s) => s.id).sort());
+    expect(PLAN.racks.some((r) => r.stop === 'venice')).toBe(false);
     for (const r of PLAN.racks) {
       expect(clearAt(r.x, r.z, ON), r.id).toBe(true);
       expect(standable(WORLD, r.ring[0], r.ring[1]), `${r.id} ring standable`).toBe(true);

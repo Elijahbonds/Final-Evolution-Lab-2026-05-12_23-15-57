@@ -2296,3 +2296,22 @@ Defaults taken by lane/city-c8 (reversible, flagged):
 - `assumption:` `CITY_PORTALS` is empty until the owner curates a made game.
 - Finding, fixed for this lane only: a crowd block's clone kept a stray copy of its body's animation texture (~0.17 MB on the GPU
   each); Venice's phone watchers still keep four. Passing `shareVat: true` fixes it there (their lanes' call).
+
+## owner card 2026-12-08 pick 8 and §6 phase 9: the city's "Life II" — time, routines, weather, vehicles (carried out on `lane/city-c9`, 2026-12-17)
+
+Applied behind four new knobs (group "City · life II"; docs/FEEL-PANEL.md, "city-c9"): **`city.vehicles` ships 1** and
+**`city.lifeSpots` ships 1** (each measured inside the `city` phone row at every spot it draws, both ways up, with every held
+city switch on); **`city.lifeTime` ships 0** and **`city.weather` ships 0** (looks for the owner's eye; measured inside the row too).
+
+- **Bike and board in the city** (decision 9): racks at the stops, the bike at about twice the run on the streets and the seam
+  street, the board at lib/board's skate pace on flat ground; a walk among people and on the square; off in rooms and in
+  Venice's park. No kart in the city, no driving among people, the car stays a taxi cutaway. Nothing bought, nothing owned.
+- **The Photo Booth, the Mailbox, the Laundromat** (near only, nothing in the far mesh): pages opened directly; the booth never
+  posts for you; the Mailbox is read-only; the Laundromat follows Stormside and its TV stays dark (the channel left out).
+- **The clock, routines and weather**, built and waiting: env-weather's looks by your own clock (midday = today's light exactly),
+  the regulars' routines under city-c8's caps, the city's own weather pick and the drained Block Court's own rain.
+- No new table, route, write path, dependency or deploy file; no ad, price, payment or policy text; `/play/venice` unchanged.
+
+Defaults taken by lane/city-c9 (reversible, flagged): every player has a board (no item); the Laundromat opens `/closet` (no kit
+tab exists); the Mailbox reads squads and the party (no invite inbox exists); the Photo Booth's pose is the card editor; no rack
+in Venice's park; night is dusk with a darker sky on top and reads very dark on a phone (tune before flipping `city.lifeTime`).
