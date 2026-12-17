@@ -4122,6 +4122,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
+  {
+    id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
+    source: 'lib/babylon/visual/crowd/crowdStands.ts CROWD_SHARE_VAT',
+    hint: 'Venice watchers, the court watchers and every mode stands clone their fan blocks with the body animation manager detached, as the city life crowds already do: about 0.17 MB of GPU memory saved per block. Each fan keeps its own step (its phase is in its own instance numbers). Read when a crowd mounts.',
+  },
+  {
+    id: 'kit.bakedHide', label: 'Kit bodies and rivals: skin under the clothes hidden from the file, before the first frame (1) / measured after it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/bodyHideBake.ts KIT_BAKED_HIDE',
+    hint: 'The body files carry the hidden skin of each garment, baked by the real fitting (scripts/avatar/kit-fit/hide-bake.ts). On: a spawn wearing baked garments gets its mask at once and skips the CPU mask after its first frame (about 97 percent of that fitting). A Creator or NPC build, code-built clothes, a kit pack or any garment not the baked one measure as before.',
+  },
+  {
+    id: 'perf.mergeAfterFit', label: 'Body merge waits for the body fitting, so a body merges once (1) / settles on its own clock as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts MERGE_AFTER_FIT',
+    hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

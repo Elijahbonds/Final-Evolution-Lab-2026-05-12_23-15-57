@@ -982,4 +982,28 @@ describe('the feel knob catalogue', () => {
     }
     expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
   });
+
+  it('lane/perf-carry: crowd.shareVat is one switch in the Crowd group, its constant in crowdStands; ships 1 (measured)', () => {
+    const src = readFileSync('lib/babylon/visual/crowd/crowdStands.ts', 'utf8');
+    const k = FEEL_KNOB_BY_ID.get('crowd.shareVat')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Crowd']);
+    expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(new RegExp(`export const CROWD_SHARE_VAT = ${k.def};`));
+    expect(k.def).toBe(1);
+    expect(FEEL_KNOBS.filter((x) => x.id === 'crowd.shareVat').length).toBe(1);
+  });
+
+
+  it('lane/perf-carry: kit.bakedHide and perf.mergeAfterFit are 0 / 1 switches whose defaults are their constants', () => {
+    for (const [id, file, name, group] of [['kit.bakedHide', 'lib/babylon/core/bodyHideBake.ts', 'KIT_BAKED_HIDE', 'Kit · fit'], ['perf.mergeAfterFit', 'lib/babylon/core/bodyMerge.ts', 'MERGE_AFTER_FIT', 'Hoops · phone budget']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, group]);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+  });
+
 });
