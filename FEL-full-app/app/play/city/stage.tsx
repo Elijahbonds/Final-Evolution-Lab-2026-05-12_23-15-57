@@ -72,6 +72,9 @@ import { stormDoorById, stormRoomOf } from '@/lib/adventure/city/cityStormside';
 import { PLAY_RELIGHTS_LINE, cityRestoreOn, markRelit } from '@/lib/adventure/city/cityRestoreLinks';
 // lane/city-c8: the life places' cards and the court doors' life lines (city.lifeNpcs)
 import { lifeDoorById, withLifeDrained } from '@/lib/adventure/city/cityLifePlaces';
+// lane/city-c9 (phase 9, life II; city.lifeTime, city.vehicles, city.lifeSpots): the clock chip, the ride chip, the rack and errand cards
+import { ClockChip, ErrandCardBody, RackCardBody, RideChip, useLifeTwoOn } from './lifeTwo';
+import { errandById } from '@/lib/adventure/city/cityErrands';
 import { CourtLifeLines, LifeCardBody, useCityLife } from './lifeCard';
 
 const MODE_KEY = 'city';
@@ -100,6 +103,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   useEffect(() => { setRestoreOn(cityRestoreOn()); }, []);
   const fade = useRoomFade();
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
+  const two = useLifeTwoOn();   // lane/city-c9: every switch 0 = nothing of it on the page
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -166,7 +170,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const edge = door || svc || art || sport ? undefined : edgesDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, edges: true, edgesHighpine: true });   // lane/city-c6
   const life = door || svc || art || sport || edge ? undefined : lifeDoorById(spot?.id, c2.doors);   // lane/city-c8
   const arch = door || svc || art || sport || edge || life ? undefined : darkArchById(spot?.id, c2.doors);
-  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !edge && !life ? cityLaunchChoices(spot, MODE_INFO) : [];
+  const errand = errandById(spot?.id), rack = !!spot?.id.startsWith('ride.rack.');   // lane/city-c9
+  const choices = spot && !boat && !lamplit && !stonerise && !stone && !door && !arch && !svc && !art && !sport && !edge && !life && !errand && !rack ? cityLaunchChoices(spot, MODE_INFO) : [];
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const house = houseCardById(svc?.id);   // lane/city-c4b
   const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
@@ -239,6 +244,13 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     markBack(life.id);
     router.push(game ? cityNavigationHref(href, signedIn) : href);
   };
+  // lane/city-c9: an errand place's page opens directly (its own gate decides); the way back is beside the place
+  const openErrand = (href: string | undefined = errand?.opens[0]?.href) => {
+    if (!errand || !href) return;
+    writeCityReturn(errand.id, href, Date.now());
+    markBack(errand.id);
+    router.push(href);
+  };
   const playParty = () => {
     if (!spot || !partyMode) return;
     writeCityReturn(spot.id, `/play/${partyMode}`, Date.now());
@@ -250,7 +262,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   };
   // lane/city-c4b: a button of a house card; a promo for a place of the city takes you there (fast travel to its stop)
   const openSvc = (o: { href: string; at?: string } | undefined = svcOpens[0]) => { if (o?.at) cityUi.travel(o.at); else openService(o?.href); };
-  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
+  const primary = () => (inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -261,6 +273,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Heading into Lanternside…</p>}
       {phase === 'playing' && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+          <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
+          <RideChip on={two.vehicles} />{/* lane/city-c9 */}
           {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-black/60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold">
@@ -320,6 +334,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {edge && inRoom?.kind !== 'exit' && <ArtsCardBody door={edge} flags={flags} signedIn={signedIn} canEnter={canEnterEdge} onOpen={(o) => openEdges(o)} onEnter={() => fade.enter(edge.id)} />}
             {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}
+            {errand && <ErrandCardBody place={errand} signedIn={signedIn} party={party} onOpen={openErrand} />}{/* lane/city-c9 */}
+            {rack && <RackCardBody />}{/* lane/city-c9 */}
             {arch && (
               <>
                 <p data-testid="city-arch" className="text-base text-white/80">{arch.note}</p>

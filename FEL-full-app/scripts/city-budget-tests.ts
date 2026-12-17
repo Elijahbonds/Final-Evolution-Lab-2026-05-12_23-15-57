@@ -38,7 +38,7 @@ import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 import { CITY_VENICE_BATCH, CITY_VENICE_CULL, VENICE_CULL_HYST_M, veniceBatchKey, veniceBatchable, veniceCullable, veniceCulled, type BatchTraits } from '../lib/adventure/city/cityVeniceCull';
 import { pieceAt } from '../lib/adventure/city/cityLayout';
 import { doorsOnList } from '../lib/adventure/city/cityDoors';
-import { cityServiceDoors } from '../lib/adventure/city/cityServices';
+import { cityServiceDoors, clearAt } from '../lib/adventure/city/cityServices';
 import { cityArtsDoors } from '../lib/adventure/city/cityArts';
 import { HAZE_DENSITY } from '../lib/babylon/scene/Atmosphere';
 import { ZONE_HAZE, zoneHazeDensity } from '../lib/adventure/zoneHaze';
@@ -46,6 +46,12 @@ import { ZONE_HAZE, zoneHazeDensity } from '../lib/adventure/zoneHaze';
 import { CITY_EDGES, CITY_EDGES_HIGHPINE } from '../lib/adventure/city/cityUi';
 import { cityEdgesDoors } from '../lib/adventure/city/cityEdges';
 import { edgesNearAt, edgesNearGeometry } from '../lib/adventure/city/cityEdgesView';
+// lane/city-c9 (phase 9, life II): the racks and the three small places (near only), the ridden vehicle, the routines' people
+import { bikeRacks } from '../lib/adventure/city/cityVehicles';
+import { ERRAND_IDS, ERRAND_PLACES } from '../lib/adventure/city/cityErrands';
+import { rideNearAt, rideNearGeometry, vehicleGeometry } from '../lib/adventure/city/cityRideView';
+import { cityLifeTwoPlan, routineDoorsOf } from '../lib/adventure/city/cityLifeTwo';
+import { cityDarkArches } from '../lib/adventure/city/cityArches';
 // lane/city-flip: the switches held at 0 for the phone row turned on (measured), and their rooms in the record
 import { CITY_ARTS_ROOMS, CITY_EDGES_ROOMS, CITY_SPORTS_ROOMS } from '../lib/adventure/city/cityUi';
 import { artsRoomDoors } from '../lib/adventure/city/cityArts';
@@ -180,6 +186,9 @@ export const FACADE_QUADS_MAX = { mobile: 404, desktop: 551 } as const;
 const LIFE_NEAR_TRIS_MAX = { mobile: 446, desktop: 582 } as const;
 /** lane/city-c5: the sports' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 742 / 824). */
 export const SPORTS_NEAR_TRIS_MAX = { mobile: 780, desktop: 866 } as const;
+
+/** lane/city-c9: the racks' and errand places' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-17: 360 / 780). */
+const RIDE_NEAR_TRIS_MAX = { mobile: 378, desktop: 819 } as const;
 
 const isMain = (() => { try { return resolve(process.argv[1] ?? '') === resolve(new URL(import.meta.url).pathname); } catch { return false; } })();
 if (isMain) {
@@ -428,6 +437,33 @@ if (isMain) {
   console.log(`  Stormside's near mesh: ${stormTrisAll} triangles all six restored; ${stormNearMax} at the busiest stop on a phone`);
   ok(stormTrisAll <= 1600, `Stormside's near mesh stays within 1600 triangles (got ${stormTrisAll})`);
   ok(stormNearGeometry(stormNearAt(stormLit, 0, 0, 'mobile')).empty, 'CONTROL: none of it from the square on a phone');
+
+  // lane/city-c9 (phase 9, life II): the racks and the Laundromat, Photo Booth and Mailbox are NEAR ONLY (the far mesh is at its cap):
+  // none of them is a far arch; their one near mesh stays inside its measured cap at every stop and every place; the ridden vehicle
+  // is one small mesh; no texture, no file; the routines' people keep city-c8's phone caps
+  {
+    const C9: DoorsOn = { ...ALL_C4, sports: true, edges: true, edgesHighpine: true, stormside: true, life: true };
+    for (const a of cityDarkArches(C9)) ok(!ERRAND_IDS.includes(a.id), `${a.id}: no errand place is a far arch`);
+    const racks = bikeRacks((x, z) => clearAt(x, z, C9), []);
+    ok(racks.length === CITY_STOPS.length, `a rack beside every stop (${racks.length} of ${CITY_STOPS.length}; the plan leaves out Venice's, in its park)`);
+    const pts: Array<[string, number, number]> = [...CITY_STOPS.map((q) => [q.id, q.at[0], q.at[1]] as [string, number, number]), ...ERRAND_PLACES.map((q) => [q.id, q.ring[0], q.ring[1]] as [string, number, number]), ...racks.map((q) => [q.id, q.ring[0], q.ring[1]] as [string, number, number])];
+    for (const tier of ['mobile', 'desktop'] as const) {
+      let worst = 0, at = '';
+      for (const [id, x, z] of pts) { const n = rideNearAt(racks, ERRAND_PLACES, x, z, tier); const t = rideNearGeometry(n.racks, n.places).idx.length / 3; if (t > worst) { worst = t; at = id; } }
+      console.log(`  life II near mesh (${tier}): ${worst} triangles at its busiest (${at})`);
+      ok(worst <= RIDE_NEAR_TRIS_MAX[tier], `the racks' and places' near mesh on ${tier} stays within ${RIDE_NEAR_TRIS_MAX[tier]} triangles (got ${worst})`);
+      ok(RIDE_NEAR_TRIS_MAX[tier] <= Math.ceil(worst * 1.05) + 4, `the ${tier} cap ${RIDE_NEAR_TRIS_MAX[tier]} is the measurement + 5 %, not a raise (computed ${worst})`);
+    }
+    ok(rideNearGeometry(racks, ERRAND_PLACES).idx.length / 3 > RIDE_NEAR_TRIS_MAX.mobile, 'CONTROL: every rack and place at once is over the phone cap — the near rule is what holds it');
+    ok(vehicleGeometry('bike').idx.length / 3 <= 160 && vehicleGeometry('board').idx.length / 3 <= 60, `the ridden bike and board are small (${vehicleGeometry('bike').idx.length / 3} / ${vehicleGeometry('board').idx.length / 3} triangles)`);
+    const rv2 = readFileSync(resolve(__dirname, '../lib/adventure/city/cityRideView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((rv2.match(/\.mesh\(/g) ?? []).length === 2 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(rv2), 'the ride view makes two small meshes (the near mesh, the ridden vehicle) and no texture or file');
+    ok(/two\.setOn\(!inPark\(p\.x, p\.z\)\)/.test(mode), 'the mode applies the phone\'s quiet rule to life II every frame');
+    const plan = cityLifeTwoPlan({ doors: C9, routineDoors: routineDoorsOf(C9), rings: [], clear: () => true }, { clock: true, pick: 'clear', vehicles: false, spotsOn: false });
+    let most = 0;
+    for (const st of plan.extra?.stands ?? []) for (const part of DAY_PARTS) most = Math.max(most, standsNear(st.a[0], st.a[2], part, true, true, new Set(), plan.extra).reduce((a, w) => a + w.n, 0));
+    ok((plan.extra?.stands.length ?? 0) > 0 && most <= PHONE_MAX_PEOPLE, `with the routines a phone still draws at most ${PHONE_MAX_PEOPLE} people (most ${most})`);
+  }
 
   console.log(`\ncity-budget: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);

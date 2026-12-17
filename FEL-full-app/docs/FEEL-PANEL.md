@@ -5851,6 +5851,93 @@ on a phone (row `venice_hub` untouched).
 - `GET /api/city/life` is new and public by design (read-only, `lib/api/routeContract.test.ts` PUBLIC_BY_DESIGN entry).
 
 
+## city-c9, 2026-12-17 (WORLD-LOCATIONS-SPEC phase 9 "Life II: time, routines, weather, vehicles"; group "City · life II")
+
+**What you can do with the switches on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **The city clock** (`city.lifeTime`). Your own clock lights the day through env-weather's time-of-day looks (never forked):
+  morning (6:30–9:30), today's signed-off light exactly from 11:30 to 16:00, golden hour (18), dusk (20) and night (21:30–4:30:
+  dusk with a darker, cooler sky on top), eased between. The sun never moves (env-bake's maps and a phone's cached shadow stay
+  valid): it is a tint over the bake, as env-weather's own hours are. `?hour=21.5` or city-c8's `?daypart=night` previews one.
+  The place line gains a clock chip; tapping it opens **"Today in the city"**: the day part's loops (the drill at the Drill
+  Court in the morning, lunch at the Market Hall, the evening run at the Commons Courts, a show at the Bandshell at night...),
+  each a fast travel to its stop. Nothing is timed against you, nothing runs out.
+- **Daily routines.** City-c8's regulars also stand at the routines' places by the day part (`routine.<place>` stands beside each
+  open door's ring, never on it), with city-c8's caps never raised: a phone 3 a stand and 6 in all, as ONE crowd.
+- **The weather** (`city.weather` 0 clear · 1 overcast · 2 rain · 3 storm · 4 changing; `?weather=storm` for one load).
+  Env-weather mounted for the city as Venice's world (the city is Venice grown round: its dome, its rain sheet, the wet ground)
+  with the city's own pick instead of `env.weatherVenice`. Its phone rule is kept: `env.rainFx` ships 1, so a phone gets the
+  sky, the light and the wet ground (material writes, no draw) and never the rain sheet. **The drained Block Court rains on its
+  own** (the "rain that never stops" city-c7 left): full rain within 30 m of its middle, none past 75 m, only while Stormside is
+  built and the court drained. It mounts whenever that is true, whatever `city.weather` is.
+- **The bike and the board** (`city.vehicles`, decision 9). A rack beside every Lantern Line stop outside Venice's park (12):
+  "Take a bike" on its card; the bike rides at **18 m/s on the streets and the seam street** (twice the run's 9), 6 m/s off them.
+  **The board** ("Ride your board" chip, every player has one: no item, no price) rolls at **lib/board's skate pace, 13 m/s**,
+  on flat ground outside only. **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
+  a walk (3.2 m/s); inside a room and in Venice's park you step off. Cosmetic physics only: it is the player's own movement with
+  a ride's top speed (movement's new optional `rideTopOf`, like a mount's pace), so the solids, slopes, turning and skid are the
+  run's. The rider takes the clip library's seated bike pose or the board's ride pose. No kart, no car (the taxi stays fast travel).
+- **Three small places** (`city.lifeSpots`). **The Photo Booth** beside Evolution Hall: "Your week's share card"
+  (`/profile/week`, its own share sheet) and "Your card" (`/profile/edit`); it never posts for you. **The Mailbox** at Your
+  Place: your squads (`GET /api/groups`, signed in, read-only) and your party's state (the party client already on the page);
+  it writes and sends nothing. **The Laundromat** (Stormside, across from the Corner Store; only while `city.stormside` is on):
+  opens the Closet; its TV is dark (the channel left out, owner 2026-12-16).
+
+**How it is drawn.** The racks and the three places are ONE small near-only mesh (`cityRideView.ts`, vertex colour, no texture,
+no file): 360 triangles at its busiest on a phone, 780 on a desktop (guarded at the measurement + 5 %); none of it is a far arch,
+so **the far mesh is untouched** (it is at its shared cap). Their rings are `venice_ring` instances, the nearest within 10 m only.
+The ridden bike (130 triangles) or board (50) is one mesh under the rider. The light and weather are uniform writes.
+
+**Knobs** (new, group "City · life II"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.lifeTime` | **0**: measured inside the row, but the day's looks are first cuts for the owner's eye (night reads very dark on a phone, below) | today's light; no routines; no clock chip |
+| `city.weather` | **0** (a pick, not a measurement: env-weather's own picks ship 0 too) | clear (the Block Court still rains while drained and built) |
+| `city.vehicles` | **1** (measured inside the `city` row at every spot, both ways up, riding the board) | no racks, no rides, the run as today |
+| `city.lifeSpots` | **1** (measured inside the row at each place, both ways up) | no Photo Booth, Mailbox or Laundromat |
+
+**Phone numbers.** City-cull's turning rig (`scripts/probes/city-cull/look.mjs` via `scripts/probes/city-c9/sweep.sh`, the
+camera a full turn, every heading's worst frame) on this lane's esbuild page (`scripts/probes/city-c9/entry.mjs`: city-c4a's
+entry plus `?ride=board`), 390 × 844 and 844 × 390, DPR 3, mobile tier, SwiftShader. **Every held city switch on** (the
+`city-flip` state: nexus, arts, artsRooms, sports, sportsRooms, edgesHighpine, stormside) in both columns. Before = this lane's
+four knobs 0; after = all four 1 with `city.weather` 3 (storm) and riding the board. Draws / active meshes against the row's
+**76 / 56**:
+
+| Where | Before (evening): upright · sideways | After, evening + storm: upright · sideways | After, night + storm | After, midday clear |
+|---|---|---|---|---|
+| The Commons' stop | 72 / 50 · 72 / 51 | 75 / 54 · **75 / 55** | 75 / 54 · 75 / 55 | 74 / 53 · 74 / 54 |
+| The square (Crossroads) | 41 / 24 · 43 / 27 | 42 / 26 · 44 / 29 | — | — |
+| Soundcheck Row | 61 / 39 · 63 / 46 | 63 / 42 · 65 / 49 | — | — |
+| Highpine | 68 / 45 · 70 / 51 | 71 / 48 · 72 / 54 | 71 / 48 · 72 / 54 | — |
+| The Commons Courts | 64 / 42 · 66 / 46 | 66 / 44 · 68 / 48 | 66 / 44 · 67 / 47 | 66 / 44 · 68 / 48 |
+| The Photo Booth | — | 42 / 25 · — | — | 42 / 25 · 43 / 30 |
+| The Mailbox (Your Place) | — | 58 / 36 · 58 / 38 | — | — |
+| The Laundromat | — | 53 / 30 · 53 / 35 | — | — |
+
+What the after adds at the Commons (the active-mesh lists, sideways): the racks' near mesh (+1 draw), the board (+1), a rack's
+ring instance (+1 mesh, no draw) and, at the Commons only, the routines' phone crowd (the Bandshell's and the trail's regulars
+within 60 m: +1, one crowd, the caps kept). **The Commons' stop is the tightest place: 75 / 55, one draw and one mesh inside the
+row.** `scripts/probes/city-c9/perf.sh` (city-c8's rig, 20 game seconds, the Commons' stop and the Mailbox, after): **texture
+87.84 MB** (row 88, the same as city-c8's), **1 skinned body** (row 2), **0 particles**, 0 page errors. Nothing of this lane is
+in the far mesh; no budget raised; `mobileBudget.json` untouched; in Venice's park a phone draws none of it (the quiet rule, and
+no rack and no ride there). Evidence frames: the lane's scratch `city-c9/evidence/` (each run's worst-draws frame).
+
+**Flags and assumptions.**
+- No tuned feel number changed. **RIG-ADJACENT:** movement gains an optional `rideTopOf` (`MovementSystemOptions`, passed through
+  `AdventureHost` and `VeniceHubMode`); absent = every mode tick-for-tick identical (`rideTop.test.ts`). New first-cut numbers
+  ([TUNE]): the bike 18 m/s (2 × run), 6 m/s off the street, a walk 3.2 m/s within 10 m of people; the board is lib/board's 13.
+  Note the run itself builds to 14 m/s at its top flow tier, so the board is a little slower than a fully built run.
+- Env-weather gains an optional `place` spec (`lib/envWeather/mount.ts`); absent = every world as before (tested).
+- `assumption:` night is dusk plus `NIGHT_OVER_DUSK` (sun ×0.55, hemi ×0.72, exposure −6); on a phone it reads very dark
+  (the evidence frames). Tune before flipping `city.lifeTime`.
+- `assumption:` every player carries a board (no inventory item exists; adding one would be a store change).
+- `assumption:` the Closet has no kit tab or deep link (its tabs are local state), so the Laundromat opens `/closet`.
+- `assumption:` "notices" are the party's own notice line; no stored invite inbox exists, so the Mailbox reads squads and the party.
+- `assumption:` the Photo Booth's "card pose" is the card editor (`/profile/edit`); no pose capture was built.
+- `assumption:` the Laundromat needs both `city.lifeSpots` and `city.stormside` (it follows Stormside, shipped 0).
+- `assumption:` racks leave out Venice's stop (in its park you go on foot); the Venice stop is the only one without a rack.
+
 ## city-flip, 2026-12-16 (turn on the city places held at 0 only for the phone row, now that city-cull fixed Venice's draw cost; groups "City · arts", "City · sports", "City · edges", "City · cards and Nexus")
 
 **What changed.** Knob defaults only (and their constants in `lib/adventure/city/cityUi.ts`); no view, door, page or limit changed:

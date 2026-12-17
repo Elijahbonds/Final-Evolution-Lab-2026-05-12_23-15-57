@@ -792,6 +792,15 @@ describe('the feel knob catalogue', () => {
       expect(ui, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
   });
+  it('lane/city-c9: life II (phase 9: time, routines, weather, vehicles) is four switches in their own group, constants in cityTime', () => {
+    const src = readFileSync('lib/adventure/city/cityTime.ts', 'utf8');
+    for (const [id, name, max] of [['city.lifeTime', 'CITY_LIFE_TIME', 1], ['city.weather', 'CITY_WEATHER', 4], ['city.vehicles', 'CITY_VEHICLES', 1], ['city.lifeSpots', 'CITY_LIFE_SPOTS', 1]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, max, 1, 'City · life II']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);

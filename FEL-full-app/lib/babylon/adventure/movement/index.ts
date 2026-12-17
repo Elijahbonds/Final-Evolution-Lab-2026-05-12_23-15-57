@@ -77,6 +77,11 @@ export interface MovementSystemOptions {
    * the jog (6 m/s): circling is a fight's footwork, not a run.
    */
   lockedTopSpeed?: number;
+  /**
+   * lane/city-c9 (the city's bike and board, `city.vehicles`): a ground top speed for a body that rides something the host draws
+   * (m/s, exact, like a mount's), or undefined for the body's own run. Absent (every mode but the city) = today exactly.
+   */
+  rideTopOf?: (a: AdventureActor) => number | undefined;
 }
 
 /** A fused partner's body is inside its player (contracts v2: A3's while fused). */
@@ -368,7 +373,9 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       : innate ? 'fusion' : canTakeOff(a, false);
     env.freeFlight = innate;
     const locked = lockYaw(a);
+    const rideTop = !isMount && opts.rideTopOf ? opts.rideTopOf(a) : undefined;   // lane/city-c9: the city's bike or board (absent: today)
     const groundTop = isMount && spec ? spec.groundSpeed * b.feel.run
+      : rideTop !== undefined && rideTop > 0 ? rideTop * b.feel.run
       : a.kind !== 'player' && a.maxSpeed !== undefined && a.maxSpeed > 0 ? a.maxSpeed
       : locked !== null ? lockedTop * b.feel.run
       : undefined;

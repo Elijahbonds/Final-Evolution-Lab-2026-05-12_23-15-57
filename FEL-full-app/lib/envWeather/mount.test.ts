@@ -10,7 +10,7 @@ import type { LightRigHandle } from '@/lib/babylon/scene/LightRig';
 const knobs = new Map<string, number>();
 vi.mock('../feel-panel/feel', () => ({ feel: (id: string, def: number) => (knobs.has(id) ? knobs.get(id)! : def) }));
 const { mountEnvWeather } = await import('./mount');
-const { lookFor, SKIES, STORY_STORM } = await import('./plan');
+const { lookFor, SKIES, STORY_STORM, TIME_LOOK, composeLook } = await import('./plan');
 
 function rig(modeId = 'venice_hub') {
   const scene = new Scene(new NullEngine());
@@ -127,6 +127,28 @@ describe('mountEnvWeather', () => {
     h.setOn(false);
     expect([plugin.cover, plugin.glow, plugin.cloudLit.asArray(), plugin.cloudShade.asArray()]).toEqual([0.22, 0.35, [1, 0.8, 0.6], [0.6, 0.5, 0.7]]);
     h.dispose();
+  });
+
+  it('lane/city-c9: a place grown round the world (the city) brings its own picks: absent = the knobs; its weather, its clock, its local rain', () => {
+    // nothing asked: nothing mounted (the city with every life II switch at 0 never calls it, and a clear place with no clock is null)
+    expect(mountEnvWeather(rig().scene, { world: 'venice', lights: rig().lights, phone: false, place: { pick: 'clear' } })).toBeNull();
+    // the place's pick, not env.weatherVenice; the place's clock, not env.timeOfDay
+    knobs.set('env.weatherVenice', 3); knobs.set('env.timeOfDay', 2);
+    const r = rig();
+    const h = mountEnvWeather(r.scene, { world: 'venice', lights: r.lights, phone: false, place: { pick: 'clear', look: () => TIME_LOOK.dusk } })!;
+    h.update(1 / 60);
+    expect(h.state().pick).toBe('clear'); expect(h.state().time).toBe('own');
+    expect(r.sun.intensity).toBeCloseTo(2.8 * TIME_LOOK.dusk.sunK, 6);
+    h.dispose();
+    // a local rain where the place rains (the drained Block Court), composed over the world's clear sky, then the clock
+    knobs.clear();
+    const r2 = rig(), before = snap(r2);
+    const h2 = mountEnvWeather(r2.scene, { world: 'venice', lights: r2.lights, phone: false, place: { pick: 'clear', look: () => null, localSky: () => SKIES.rain } })!;
+    h2.update(1 / 60);
+    expect(r2.sun.intensity).toBeCloseTo(2.8 * composeLook(lookFor('own', SKIES.clear, 1), lookFor('own', SKIES.rain)).sunK, 6);
+    expect(h2.state().sky.rain).toBeCloseTo(SKIES.rain.rain, 9);
+    h2.dispose();
+    expect(snap(r2)).toBe(before);
   });
 
   it('a phone: one rain sheet, wet ground without puddles; env.rainFx 1 and env.wetGround 1 leave the phone dry and clear', () => {
