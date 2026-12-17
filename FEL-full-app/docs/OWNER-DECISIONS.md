@@ -2267,3 +2267,32 @@ Defaults taken by lane/city-c7 (reversible, flagged):
 - `assumption:` the Fence offers the join only: `/profile/referrals` is a 404 while its server switch is off.
 - `assumption:` the First Court offers the 1v1 only (its spec card also lists `/play/adventure`, the chapter that is not built).
 - `assumption:` the "relit in Chapter N" sign is the card's line, not an in-world sign.
+
+## owner 2026-12-16 (chat): "game-life" — the city, phase 8 "Life I: people", the channel left out (carried out on `lane/city-c8`, 2026-12-16)
+
+Applied behind two new knobs (group "City · life"; docs/FEEL-PANEL.md, "city-c8"): **`city.lifeNpcs` ships 1** (measured inside
+the `city` phone row at every spot it draws, both ways up), **`city.lifePhonePeople` ships 1**.
+
+- **People with day routines** from the shipped crowd only (no new art): the Commons Courts' bleacher and sideline, Blossom
+  Park's bench and court side, the square's fountain, by the time of day. A desktop or TV also gets a pickup run on the Commons
+  Courts (Venice's court-life shooter and rebounder) and the bleacher cheers a make. A phone draws a few (3 a stand, 6 in all,
+  one body, as one crowd, within 60 m) and never the pickup run; in Venice's park a phone draws none of it.
+- **Posters and a trophy case** by the court doors, from existing reads only (`/api/signature`, `/api/bests`, the device's own
+  records); a poster never shows a name.
+- **The Legends Wall, the Walk of Fame, the Voice Booth Wall, the Radio Tower, the Made-Game Portals** as door cards, each frame
+  opening `/card/<slug>`. CARD-SAFE-1: only a published card of a verified adult (the server's `canPublishCard`), never an
+  under-18 or unknown-age account. SPEC-THE-MIC: a voice shows only when signed (none is), no take is played. The Radio Tower is
+  drained until `chapter.ch02.done` under `world.lifeOn`, its door still opens, no route of its own. The portals light only for a
+  curated, approved published game: none is approved, so they stand dark with their card.
+- **Left out: the channel.** The Set, the Green Room, the Jumbotron, the Diner TVs and Your TV stay dark; no video surface,
+  no `/live`, no streaming.
+- One new read-only route, `GET /api/city/life` (stores nothing, no new table). No ad, no price, no payment, no policy text, no
+  dependency, no schema. `/play/venice` unchanged; the city is never a step in front of a game or page.
+
+Defaults taken by lane/city-c8 (reversible, flagged):
+- `assumption:` the knob is `city.lifeNpcs`, not `city.life.npcs` as the brief and spec name it (the catalogue takes one dot).
+- `assumption:` the court rivals warm up at the Commons Courts; Venice's two stand on the seam street, Venice's park untouched.
+- `assumption:` the Radio Tower and the Voice Booth Wall are cards (no room); the posters show no names.
+- `assumption:` `CITY_PORTALS` is empty until the owner curates a made game.
+- Finding, fixed for this lane only: a crowd block's clone kept a stray copy of its body's animation texture (~0.17 MB on the GPU
+  each); Venice's phone watchers still keep four. Passing `shareVat: true` fixes it there (their lanes' call).

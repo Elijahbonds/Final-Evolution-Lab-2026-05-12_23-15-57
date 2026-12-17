@@ -29,6 +29,10 @@ import { citySportsDoors } from '../lib/adventure/city/citySports';   // lane/ci
 import { sportsNearAt, sportsNearGeometry } from '../lib/adventure/city/citySportsView';   // lane/city-c5
 import { cityStormDoors } from '../lib/adventure/city/cityStormside';   // lane/city-c7
 import { stormNearAt, stormNearGeometry } from '../lib/adventure/city/cityRestoreView';   // lane/city-c7
+// lane/city-c8: the life places (phase 8, Life I: people), their near mesh and the people's caps
+import { cityLifeDoors, lifeFixtures } from '../lib/adventure/city/cityLifePlaces';
+import { crowdGroups, lifeNearAt, lifeNearGeometry, standsNear } from '../lib/adventure/city/cityLifeView';
+import { DAY_PARTS, PHONE_MAX_PEOPLE } from '../lib/adventure/city/cityLifePeople';
 import { v1Area, v1Spots } from '../lib/adventure/venice/hubWorld';
 // lane/city-cull: the frames facing Venice (Venice's pieces culled from the city by the haze's own distance)
 import { CITY_VENICE_BATCH, CITY_VENICE_CULL, VENICE_CULL_HYST_M, veniceBatchKey, veniceBatchable, veniceCullable, veniceCulled, type BatchTraits } from '../lib/adventure/city/cityVeniceCull';
@@ -172,6 +176,8 @@ export const EDGES_NEAR_TRIS_MAX = { mobile: 574, desktop: 635 } as const;
 /** The facade quads' cap, phone and desktop: the busiest stop's figure + 5 % (computed 2026-12-08). */
 export const FACADE_QUADS_MAX = { mobile: 404, desktop: 551 } as const;
 
+/** lane/city-c8: the life places' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 424 / 554). */
+const LIFE_NEAR_TRIS_MAX = { mobile: 446, desktop: 582 } as const;
 /** lane/city-c5: the sports' near mesh's cap, phone and desktop: its busiest figure + 5 % (computed 2026-12-16: 742 / 824). */
 export const SPORTS_NEAR_TRIS_MAX = { mobile: 780, desktop: 866 } as const;
 
@@ -285,6 +291,38 @@ if (isMain) {
     const sv = readFileSync(resolve(__dirname, '../lib/adventure/city/citySportsView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
     ok((sv.match(/\.mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(sv), 'the sports view makes ONE mesh, with no texture and no file');
     ok(/if \(sports\) \{ if \(quiet\) sports\.setOn\(!inPark\(p\.x, p\.z\)\); sports\.stream\(p\.x, p\.z\); \}/.test(mode), 'the mode applies the quiet rule to the sports view every frame (Venice\'s frame exactly in its park)');
+  }
+  // lane/city-c8: the life places (city.lifeNpcs). The far mesh is at its shared cap, so the three city places stand on their dark
+  // arches' own boxes (no growth; with the arches off it holds them: the control) and Venice's two and the court fixtures are ONE
+  // near-only mesh of their own (cityLifeView). The people are the shipped crowd, capped a stand on a phone, and only near.
+  {
+    const ALL5: DoorsOn = { ...SHIPPED_DOORS, cards: true, nexus: true, promos: true, arts: true, sports: true };
+    const ON8: DoorsOn = { ...ALL5, life: true };
+    const far5 = farGeometry(ALL5).idx.length / 3, far8 = farGeometry(ON8).idx.length / 3;
+    console.log(`  every switch on with the life too: ${far8} triangles (+${far8 - farOff} over C1, cap 4500; the life adds ${far8 - far5})`);
+    ok(far8 <= far5, `the life places add no triangle to the far mesh (${far5} -> ${far8})`);
+    ok(far8 - farOff <= 4500, `with the life on too, at most 4500 triangles over C1 (got ${far8 - farOff})`);
+    ok(farGeometry({ ...ON8, dark: false }).idx.length > farGeometry({ ...ALL5, dark: false }).idx.length, 'CONTROL: the life places are in the far mesh (with the arches off it grows by them)');
+    const ds = cityLifeDoors(ON8), fs = lifeFixtures(ON8);
+    const worstNear = { mobile: 0, desktop: 0 } as Record<'mobile' | 'desktop', number>;
+    for (const t of ['mobile', 'desktop'] as const) for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) { const n = lifeNearAt(ds, fs, x, z, t); worstNear[t] = Math.max(worstNear[t], lifeNearGeometry(n.doors, n.fixtures).idx.length / 3); }
+    console.log(`  the life near mesh at its busiest: ${worstNear.mobile} triangles on a phone, ${worstNear.desktop} on desktop`);
+    ok(worstNear.mobile <= LIFE_NEAR_TRIS_MAX.mobile && worstNear.desktop <= LIFE_NEAR_TRIS_MAX.desktop, `the life near mesh stays within ${LIFE_NEAR_TRIS_MAX.mobile} / ${LIFE_NEAR_TRIS_MAX.desktop} triangles`);
+    const none = lifeNearAt(ds, fs, 608, 300, 'mobile');
+    ok(none.doors.length === 0 && none.fixtures.length === 0, 'CONTROL: far from every life place a phone builds none of it (no draw)');
+    let phonePeople = 0, phoneCrowds = 0;
+    for (let x = -160; x < 1184; x += 8) for (let z = -448; z < 640; z += 8) for (const p of DAY_PARTS) {
+      const want = standsNear(x, z, p, true, true);
+      phonePeople = Math.max(phonePeople, want.reduce((a, w) => a + w.n, 0));
+      phoneCrowds = Math.max(phoneCrowds, crowdGroups(want, true).length);
+    }
+    // each crowd block clones its body's float animation texture (~0.18 MB): a phone's people are one block, so one clone
+    ok(phoneCrowds <= 1, `a phone draws its people as at most ONE crowd anywhere (got ${phoneCrowds})`);
+    console.log(`  a phone's people at the busiest spot and hour: ${phonePeople}`);
+    ok(phonePeople <= PHONE_MAX_PEOPLE, `a phone draws at most ${PHONE_MAX_PEOPLE} people anywhere (got ${phonePeople})`);
+    const lv = readFileSync(resolve(__dirname, '../lib/adventure/city/cityLifeView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((lv.match(/\.mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|\.glb|\.ktx2|\.png|\.jpg/.test(lv), 'the life view makes ONE mesh, with no texture and no file (the people: the shipped crowd and NPC hooper)');
+    ok(/if \(life\) \{ if \(quiet\) life\.setOn\(!inPark\(p\.x, p\.z\)\);/.test(mode), 'the mode applies the quiet rule to the life view every frame (Venice\'s frame exactly in its park)');
   }
   const row = JSON.parse(readFileSync(resolve(__dirname, '../lib/babylon/config/mobileBudget.json'), 'utf8')).modes?.city;
   if (row) ok(CITY_TEX_MB <= row.budget.textureMb, `the shell's textures fit inside the city row's texture budget (${row.budget.textureMb} MB)`);

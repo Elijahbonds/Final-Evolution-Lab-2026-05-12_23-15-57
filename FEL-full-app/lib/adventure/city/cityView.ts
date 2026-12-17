@@ -36,6 +36,7 @@ import { cityServiceDoors, serviceDoorBoxes } from './cityServices';   // lane/c
 import { artsDoorBoxes, cityArtsDoors } from './cityArts';   // lane/city-c4a: the arts' façades, in the far mesh too
 import { citySportsDoors, sportsDoorBoxes } from './citySports';   // lane/city-c5: the sports doors, on their arches' boxes
 import { cityEdgesDoors, edgesDoorBoxes } from './cityEdges';   // lane/city-c6: the edges' doors, on their arches' own boxes (the rest is near-only: cityEdgesView)
+import { cityLifeDoors, lifeDoorBoxes } from './cityLifePlaces';   // lane/city-c8: phase 8's doors, on their arches' boxes
 
 // ── geometry ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -128,6 +129,7 @@ export function farGeometry(doors: DoorsOn = DOORS_OFF): Geo {
   for (const b of artsDoorBoxes(cityArtsDoors(doors))) g.box(b);   // lane/city-c4a (none unless city.arts)
   for (const b of sportsDoorBoxes(citySportsDoors(doors))) g.box(b);   // lane/city-c5 (none unless city.sports; the arches' own box count)
   for (const b of edgesDoorBoxes(cityEdgesDoors(doors))) g.box(b);   // lane/city-c6 (none unless city.edges)
+  for (const b of lifeDoorBoxes(cityLifeDoors(doors))) g.box(b);   // lane/city-c8 (none unless city.lifeNpcs; the arches' own box count)
   // the square: the fountain's rim and its water, the map stone; the gate ring's arches (posts, lintel, the opening's light)
   // lane/city-c7 (city.restore): the water dry until Chapter 1 is done, then light (cityRestoreView draws the light); the stone is
   // core and never changes; the same triangles, only the water's colour; absent or 'today' = as C1 drew it

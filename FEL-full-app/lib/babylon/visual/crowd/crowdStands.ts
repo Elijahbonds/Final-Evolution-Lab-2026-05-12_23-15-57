@@ -49,6 +49,11 @@ export interface CrowdOptions {
   /** lane/watchers: bake at most this many of the crowd's bodies (a handful of watchers loads only the bodies they wear; the bake is
    *  the scene's, so the first crowd to ask sets it). Absent: all of them, as before. */
   bodies?: number;
+  /** lane/city-c8 (city.lifeNpcs): clone each block's body with its VAT manager detached. Mesh.clone deep-copies the manager, and
+   *  the copy's RawTexture.clone allocates a fresh float texture it then drops for the shared one: ~0.17 MB of GPU memory per block
+   *  that nothing frees (measured on the phone rig: +0.34 MB at the courts). The block wears the body's own manager either way.
+   *  Absent: as before (every other crowd is unchanged). */
+  shareVat?: boolean;
 }
 
 /** The crowd starts building this many rendered frames after it is mounted (well after the mode's load has returned). */
@@ -176,7 +181,11 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
       const parts: CrowdBody[] = bodyS.startsWith('f') ? b.front[Number(bodyS.slice(1))].parts : [b.bodies[Number(bodyS)]];
       for (let pi = 0; pi < parts.length; pi++) {
       const body = parts[pi];
+      // lane/city-c8 (opts.shareVat): the body's VAT manager off while it is cloned, so the clone does not copy it (below)
+      const vat = opts.shareVat ? body.mesh.bakedVertexAnimationManager : null;
+      if (vat) body.mesh.bakedVertexAnimationManager = null;
       const mesh = body.mesh.clone(`${CROWD_MESH}${stand}_${bodyS}${parts.length > 1 ? `_${pi}` : ''}`, null, true) as Mesh;
+      if (vat) body.mesh.bakedVertexAnimationManager = vat;
       // its OWN geometry: a thin instance's extra buffers (the VAT numbers) are set on the geometry, so two blocks sharing
       // one would share one settings buffer (and a disposed block would leave the others drawing with none)
       mesh.makeGeometryUnique();

@@ -14,6 +14,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import type { DoorsOn } from './cityDoors';
 import { cityStormsideOn } from './cityRestoreLinks';   // lane/city-c7: city.stormside (its constant lives there, with city.restore)
+import type { LifePaint } from './cityLifePlaces';   // lane/city-c8
 
 /** city.shellOn (owner card 2026-12-08: `/play/city` unlisted until measured; shipped on for the unlisted route only). */
 export const CITY_SHELL_ON = 1;
@@ -110,6 +111,7 @@ export const cityDoorsOn = (): DoorsOn => ({
   ...(citySportsOn() ? { sports: true } : {}),   // lane/city-c5: sports (absent while off: today's switches exactly)
   ...(cityEdgesOn() ? { edges: true, ...(cityEdgesHighpineOn() ? { edgesHighpine: true } : {}) } : {}),   // lane/city-c6: edges (absent while off)
   ...(cityStormsideOn() ? { stormside: true } : {}),   // lane/city-c7: Stormside's six (absent while off)
+  ...(cityLifeOn() ? { life: true } : {}),   // lane/city-c8: phase 8 (absent while off: today's switches exactly)
 });
 
 // ── lane/city-c4b (phase 4 of docs/WORLD-LOCATIONS-SPEC.md §6, part B: the cards, the Nexus and the house screens). Group
@@ -128,6 +130,21 @@ export const cityCardsOn = (): boolean => feel('city.cards', CITY_CARDS) >= 0.5;
 export const cityNexusOn = (): boolean => feel('city.nexus', CITY_NEXUS) >= 0.5;
 export const cityPromosOn = (): boolean => feel('city.promos', CITY_PROMOS) >= 0.5;
 
+// ── lane/city-c8 (phase 8 of docs/WORLD-LOCATIONS-SPEC.md §6, "Life I: people", WITHOUT the channel on the city's screens: owner
+// pick 2026-12-16 "game-life"). Group "City · life". 0 = today's city exactly. ────────────────────────────────────────────────
+
+/** city.lifeNpcs: 1 = people with day schedules at the courts, Blossom Park's bench and the square (the shipped crowd and the
+ *  court-life hooper, no new art), the posters and the trophy case by the court doors, and phase 8's five places on their dark
+ *  arches' slots and the seam street: the Legends Wall, the Walk of Fame, the Voice Booth Wall, the Radio Tower and the Made-Game
+ *  Portals (cityLifeLinks.ts; CARD-SAFE-1 and SPEC-THE-MIC hold there). 0 = their dark arches, nobody added. Ships 1: measured inside
+ *  the `city` phone row at every spot it draws (docs/FEEL-PANEL.md, "city-c8"). */
+export const CITY_LIFE_NPCS = 1;
+export const cityLifeOn = (): boolean => feel('city.lifeNpcs', CITY_LIFE_NPCS) >= 0.5;
+/** city.lifePhonePeople: 1 = a phone draws the people too (a few a stand, one body, only near you); 0 = a phone gets the places,
+ *  posters and walls but no people. Needs city.lifeNpcs. Desktop and TV always draw them. */
+export const CITY_LIFE_PHONE_PEOPLE = 1;
+export const cityLifePhonePeopleOn = (): boolean => cityLifeOn() && feel('city.lifePhonePeople', CITY_LIFE_PHONE_PEOPLE) >= 0.5;
+
 export interface CityUiState { district: string | null }
 
 class CityUi {
@@ -145,6 +162,12 @@ class CityUi {
   travel(stop: string): void { this.travelAsk = stop; }
   takeTravel(): string | null { const t = this.travelAsk; this.travelAsk = null; return t; }
   reset(): void { this.travelAsk = null; this.setDistrict(null); }
+  /** lane/city-c8: the walls' frames as the page's cards paint them (the mode repaints its near mesh when this changes; kept across
+   *  a reset, so a mode mounted after the cards arrived still paints them). */
+  lifePaint: LifePaint | null = null;
+  paintLife(p: LifePaint): void { this.lifePaint = p; }
+  /** lane/city-c8: the mode draws the city for a phone (no pickup run: the court card does not claim one). */
+  lifePhone = false;
 }
 
 export const cityUi = new CityUi();

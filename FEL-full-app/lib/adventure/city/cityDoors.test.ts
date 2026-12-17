@@ -16,6 +16,7 @@ import { farGeometry } from './cityView';
 import { arrivalFrom, cityCoastHref, cityDoorHref, cityHrefFor, cityReturnHref, cityStoryHref, isCitySpot } from './cityReturn';
 import { CITY_ACTIVITY_PREFIX, CITY_PARTY_PLACES, cityActivity, cityBackFor, partyCityReturn } from './cityLinks';
 import { CITY_EDGES, CITY_EDGES_HIGHPINE } from './cityUi';   // lane/city-c6
+import { CITY_LIFE_NPCS } from './cityUi';   // lane/city-c8
 import { CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_PARTY_SEAT, CITY_PLAY_CHIP, CITY_RETURN_EXITS, cityDoorsOn } from './cityUi';
 import { buildHubWorld, v1Spots } from '@/lib/adventure/venice/hubWorld';
 import { hubSolids } from '@/lib/adventure/venice/hubSolids';
@@ -107,8 +108,8 @@ describe('every switch\'s 0 is the C1 shell', () => {
     // lane/city-c6: and the edges' switches, at their shipped values (cityEdges.test.ts holds them)
     // lane/city-flip: the shipped switches EXACTLY — the arts, the sports and Highpine's edges ship 1 now (the Nexus stays 0) (measured inside the
     // city phone row with every switch on; FEEL-PANEL.md "city-flip"), so the reader carries arts, sports and edgesHighpine too
-    expect([CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_EDGES, CITY_EDGES_HIGHPINE]).toEqual([1, 0, 1, 1, 1]);
-    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true, cards: true, nexus: false, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true });
+    expect([CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_EDGES, CITY_EDGES_HIGHPINE, CITY_LIFE_NPCS]).toEqual([1, 0, 1, 1, 1, 1]);   // lane/city-c8: and the life
+    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true, cards: true, nexus: false, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true, life: true });
   });
 
   it('with every switch off there is no door, no arch, and the far mesh is C1\'s', () => {

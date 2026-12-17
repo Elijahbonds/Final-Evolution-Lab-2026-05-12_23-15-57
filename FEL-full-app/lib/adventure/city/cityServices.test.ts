@@ -18,6 +18,7 @@ import { CITY_RING_R, CITY_WALKUPS, cityDistrictAt } from './cityLayout';
 import { CITY_DOORS } from './cityDoors';
 import { CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_SERVICES, cityDoorsOn } from './cityUi';
 import { CITY_EDGES, CITY_EDGES_HIGHPINE } from './cityUi';   // lane/city-c6
+import { CITY_LIFE_NPCS } from './cityUi';   // lane/city-c8
 import { standable, wrapCityWorld, type CityWorld } from './cityWorld';
 import { farGeometry } from './cityView';
 import { buildHubWorld, v1Spots } from '@/lib/adventure/venice/hubWorld';
@@ -123,8 +124,8 @@ describe('the doors stand on their dark arches\' slots', () => {
     expect(CITY_SERVICES).toBe(1);
     // lane/city-c4b: the house's switches, as shipped (lane/city-c6: and the edges'). lane/city-flip: the shipped switches EXACTLY, the
     // arts, the sports and Highpine's edges now among them (the Nexus stays 0) (measured inside the city phone row; FEEL-PANEL.md "city-flip")
-    expect([CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_EDGES, CITY_EDGES_HIGHPINE]).toEqual([1, 0, 1, 1, 1]);
-    expect(cityDoorsOn()).toEqual({ ...ON, cards: true, nexus: false, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true });
+    expect([CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_EDGES, CITY_EDGES_HIGHPINE, CITY_LIFE_NPCS]).toEqual([1, 0, 1, 1, 1, 1]);   // lane/city-c8: and the life
+    expect(cityDoorsOn()).toEqual({ ...ON, cards: true, nexus: false, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true, life: true });
     expect(cityServiceDoors(DOORS_ALL)).toEqual([]);
     expect(cityServiceDoors({ ...DOORS_ALL, services: false })).toEqual([]);
     expect(cityServiceDoors(DOORS_OFF)).toEqual([]);

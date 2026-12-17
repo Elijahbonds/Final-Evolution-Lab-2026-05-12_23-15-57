@@ -5751,3 +5751,102 @@ the seam street's east end: Venice is drawn from there) are pre-existing and are
 sign is an addition on a phone for the grey state, and the sign atlas is nearly full); the drained places' people and music
 (phase 8's); Block Court rain; Chapter 2's beats setting `ch02.bNN`; moving the relit marks into the Adventure save if the owner
 wants them synced (a server write, not done).
+
+
+## city-c8, 2026-12-16 (WORLD-LOCATIONS-SPEC phase 8 "Life I: people", WITHOUT the channel on the city's screens; owner pick 2026-12-16 "game-life"; group "City · life")
+
+**What you can do with the switch on** (`/play/city` only; every menu still opens every page and game directly: the city is
+never a step in front):
+- **People with day routines.** By the time of day (morning 5–11, midday 11–16, evening 16–21, night; `?daypart=evening`
+  previews one), the shipped crowd stands and sits at the Commons Courts' bleacher and sideline, Blossom Park's bench and court
+  side, and round the fountain in the square. The court rivals (Cass, Ty, Pilot, Zo, Stack) warm up at the courts and wait for
+  next; Uncle June keeps his bench; the MCs and Scoop drift between their places. On a desktop or TV a **pickup run** plays on the
+  Commons Courts' court A (Venice's court-life shooter and rebounder, the shipped NPC hooper and ball) and the bleacher cheers a
+  make. No new art: the crowd's baked bodies and the NPC hooper only.
+- **The court doors' cards say who is here** (in plain words), show **this week's poster** (the Signature Challenge from the
+  existing `GET /api/signature`: the twist, the target and the top score, never a name off the leaderboard) and, at the Commons
+  Courts, **your trophy case** (the end screen's own records on this device, with a verified adult's account bests through the
+  existing `GET /api/bests`). A poster board and a trophy case stand by the court doors (near-only mesh).
+- **The Legends Wall** (on the seam street out of Venice's park): four framed cards, the king of each of Venice's four courts'
+  games; **the Walk of Fame**: six brass plates in the street; **the Voice Booth Wall** (Crossroads) and **the Radio Tower**
+  (Soundcheck Row, a mast with its red light; drained until Chapter 2 under `world.lifeOn`, or by city-c7's one-load `?city.life=` preview; its door still opens); **the
+  Made-Game Portals** (the Commons). Each frame opens the card page, `/card/<slug>`. The Legends Wall also offers each court's
+  game ("Beat the best"; a guest signs in first, as at a door).
+- **The rules the walls keep.** CARD-SAFE-1: a frame shows only a **published card of a verified adult** (`canPublishCard`, the
+  public card's own check, on the server); never a card of an under-18 account or of an unknown age. SPEC-THE-MIC: a voice card
+  shows only when **signed** (none is signed today, so both voice walls say so honestly; no take is ever played by the city).
+  The portals light only for a curated, approved published game with its maker's card: **none is approved yet**
+  (`CITY_PORTALS` is empty), so the portals stand dark and the card says so.
+- **Left out on purpose (the channel):** The Set, the Green Room, the Jumbotron, the Diner TVs and Your TV stay dark arches or
+  unlit fixtures. No video surface, no `/live`, no stream, no episode storage.
+
+**How it is drawn.** The far city's ONE mesh is at its shared cap (4,492 of 4,500 over C1); the three city places stand on their
+dark arches' own four boxes, recoloured, so **the far mesh is the same size with the life on** (tested: the life adds 0 triangles).
+Venice's two, the near parts of all five (the frames, the plates, the booth's mic, the tower's mast and light, the two side
+portals) and the court fixtures are ONE small near-only mesh (`cityLifeView.ts`: vertex colour, no texture, no file): 424
+triangles at its busiest on a phone, 554 on desktop, none far from them (guarded at the measurement + 5 %). A card repaints a
+frame with its accent (the same triangles). One life ring at a time (the nearest within 12 m). Not solid. The people: the shipped
+crowd (one per stand on a desktop), mounted within reach (desktop 150 m, a phone 60 m) and let go 30 m past it; **a phone draws at most 3 people a
+stand, one body, at most 6 in all (the nearest whole stands, drawn as ONE crowd: one mesh), and never the pickup run**; `city.lifePhonePeople` 0 gives a phone
+the places and walls but no people. In Venice's park a phone draws none of it (the quiet rule).
+
+**The data.** `GET /api/city/life` (new, read-only): the display fields (slug, name, accent, mode, top score, PRQ) of the cards
+the walls may show; it stores nothing (no view count, no row), no cache, rate limited; asked once per visit and only while the
+switch is on (0 = nothing is fetched). The posters and trophies read existing endpoints only.
+
+**Knobs** (new, group "City · life"):
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.lifeNpcs` | **1** (measured inside the `city` row at every spot it draws, both ways up: below) | today's city exactly: the five places are dark arches (Venice's two are not there), no people, no poster, no fetch (tested) |
+| `city.lifePhonePeople` | **1** (needs `city.lifeNpcs`) | a phone gets the places, posters and walls but no people |
+
+The id is `city.lifeNpcs`, not the brief's `city.life.npcs`: the catalogue takes one dot (knobs.test.ts), and the test was not
+relaxed.
+
+**Phone numbers.** Two rigs on the esbuild page from `scripts/probes/city-c4a/entry.mjs` (390 × 844 upright and 844 × 390
+sideways, DPR 3, mobile tier, 4× CPU, SwiftShader), on `lane/city-c8` with city-cull (`aa985710`) and city-c7 (`2b169b18`) merged,
+arriving at each spot by `?spot=` / `?at=` at the busiest hour (`&daypart=evening`). Before = `city.lifeNpcs` 0, after = 1.
+(1) city-cull's turning rig (`scripts/probes/city-cull/look.mjs`, the camera a full turn, 14 game seconds, every heading's worst
+frame; draws / active meshes against the row's **76 / 56**):
+
+| Where | Before: upright · sideways | After: upright · sideways |
+|---|---|---|
+| The Commons Courts (bleacher, sideline, poster, trophy case; the people) | 62 / 40 · 63 / 43 | 63 / 41 · 65 / 45 |
+| The square (the fountain's two groups) | 41 / 24 · 41 / 32 | 41 / 24 · 43 / 32 |
+| Blossom Park Court (the bench, the court side, its poster) | 66 / 43 · 67 / 47 | 67 / 44 · 69 / 48 |
+| The Commons' stop | 70 / 47 · 70 / 48 | 71 / 48 · 71 / 49 |
+| The Legends Wall (the seam street) | 67 / 44 · 67 / 44 | 68 / 45 · 69 / 46 |
+| The Walk of Fame (the seam street's east end) | — | 70 / 47 · 70 / 47 |
+| The Radio Tower (Soundcheck Row) | — | 60 / 36 · 62 / 39 |
+| The Voice Booth Wall (Crossroads) | — | 43 / 30 · 43 / 33 |
+| The Made-Game Portals (the Commons) | — | 64 / 43 · 65 / 45 |
+
+(2) the c8 rig (`scripts/probes/city-c8/perf.sh`, standing at the Commons Courts 20 game seconds so the people are in the frames):
+**texture 87.84 MB with the people and without** (row 88), 1 skinned body (row 2), 0 particles, 0 page errors.
+
+**The texture finding (fixed here, flagged).** The first measurement read **88.18 MB** with the people (87.84 without): each crowd
+block's `Mesh.clone` deep-copies its body's baked-animation manager, and that copy's `RawTexture.clone` allocates a fresh float
+texture (92 × 484, ~0.17 MB) and then swaps it for the shared one, so the fresh one stays on the GPU with nothing to free it.
+The life's crowds now clone their blocks with the manager detached (`crowdStands.ts` option `shareVat`, opt-in: no other crowd
+changes; `cityLifeCrowd.test.ts` with a CONTROL), and a phone draws its few stands as ONE crowd (one block, one draw). Every other
+crowd still pays it: **Venice's phone watchers hold 4 such copies (~0.7 MB) in the `city` and `venice_hub` rows today**, and a
+desktop crowd one per block; passing `shareVat: true` there is one line each (their lanes' call, not done here).
+
+The seam street's east end and Soundcheck Row read inside the row now (city-cull's Venice cull); Highpine is not a life spot.
+Nothing of this lane is in the far mesh; no budget raised; `mobileBudget.json` untouched; nothing of it is drawn in Venice's park
+on a phone (row `venice_hub` untouched).
+
+**Flags and assumptions.**
+- No tuned feel number changed. New layout and cap numbers ([TUNE]): `PHONE_PER_STAND` 3, `PHONE_MAX_PEOPLE` 6, `PHONE_NEAR_M`
+  60 m, `DESKTOP_NEAR_M` 150 m, `PICKUP_NEAR_M` 90 m, `LET_GO_M` 30 m, the life ring 12 m, the day parts' hours, the stands' places.
+- `assumption:` the court rivals warm up at the Commons Courts (the spec names them as the city's regulars, not where).
+- `assumption:` Venice's two (the Legends Wall, the Walk of Fame) stand on the seam street out of the park, as c4a's and c5's
+  Venice places do; Venice's park is untouched.
+- `assumption:` the Radio Tower and the Voice Booth Wall are cards on their places (no room), though the spec lists an interior:
+  no audio is ever played by the city, and no take is shown unless signed.
+- `assumption:` the posters show the challenge's twist, target and top score, never a name off the leaderboard (a poster is
+  public; names stay on the leaderboard page).
+- `assumption:` `CITY_PORTALS` is empty: no made game is curated and approved yet, so the portals stand dark with their card.
+- `GET /api/city/life` is new and public by design (read-only, `lib/api/routeContract.test.ts` PUBLIC_BY_DESIGN entry).
+
