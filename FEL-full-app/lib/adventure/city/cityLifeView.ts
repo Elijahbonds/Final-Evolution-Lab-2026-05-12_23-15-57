@@ -63,7 +63,7 @@ export const LET_GO_M = 30;
 
 /** The stands to draw for a player at (x, z) in a day part (pure: the view's rule, tested): each with how many people. A stand in
  *  `kept` (drawn already) is kept to its reach + LET_GO_M. A phone takes the nearest whole stands up to PHONE_MAX_PEOPLE in all. */
-export function standsNear(x: number, z: number, part: DayPart, phone: boolean, phonePeople: boolean, kept: ReadonlySet<string> = new Set(), extra?: ExtraStands): Array<{ stand: LifeStand; n: number }> {
+export function standsNear(x: number, z: number, part: DayPart, phone: boolean, phonePeople: boolean, kept: ReadonlySet<string> = new Set(), extra?: ExtraStands, maxPeople: number = PHONE_MAX_PEOPLE): Array<{ stand: LifeStand; n: number }> {   // lane/city-c10: maxPeople (the six less the friends drawn)
   if (phone && !phonePeople) return [];
   const reach = phone ? PHONE_NEAR_M : DESKTOP_NEAR_M;
   const near: Array<{ stand: LifeStand; n: number; d: number }> = [];
@@ -77,7 +77,7 @@ export function standsNear(x: number, z: number, part: DayPart, phone: boolean, 
   near.sort((a, b) => a.d - b.d);
   const out: Array<{ stand: LifeStand; n: number }> = [];
   let total = 0;
-  for (const w of near) if (total + w.n <= PHONE_MAX_PEOPLE) { out.push({ stand: w.stand, n: w.n }); total += w.n; }
+  for (const w of near) if (total + w.n <= Math.min(PHONE_MAX_PEOPLE, maxPeople)) { out.push({ stand: w.stand, n: w.n }); total += w.n; }
   return out;
 }
 
@@ -112,6 +112,8 @@ export interface LifeViewOpts {
   partNow?: () => DayPart;
   /** lane/city-c9 (city.lifeTime): the daily routines' stands; absent = city-c8's stands exactly. */
   extra?: ExtraStands;
+  /** lane/city-c10 (city.presence): how many of a phone's six people your party's figures take now (absent = 0: city-c8's six). */
+  reserve?: () => number;
 }
 
 /** How often the day part is read again (s). */
@@ -156,7 +158,7 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
   const drawnStands = (): Set<string> => new Set([...crowds.values()].flatMap((c) => c.stands));
   const people = (x: number, z: number): void => {
     if (disposed) return;
-    const want = on ? standsNear(x, z, part, phone, o.phonePeople, drawnStands(), o.extra) : [];   // lane/city-c9: o.extra
+    const want = on ? standsNear(x, z, part, phone, o.phonePeople, drawnStands(), o.extra, PHONE_MAX_PEOPLE - (o.reserve?.() ?? 0)) : [];   // lane/city-c9: o.extra; lane/city-c10: the friends' places
     const groups = crowdGroups(want, phone);
     for (const [key, c] of crowds) {
       // let go when out of reach (+ LET_GO_M), out of the phone's count, or re-laid by the day part

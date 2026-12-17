@@ -4115,6 +4115,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.lifeSpots', label: 'Lanternside: the Photo Booth and the Mailbox (and the Laundromat with Stormside)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_LIFE_SPOTS',
     hint: 'The Photo Booth beside Evolution Hall opens your card and your week share card (it never posts for you). The Mailbox at Your Place shows your squads and your party, read-only. The Laundromat in Stormside opens the Closet; its TV stays dark. Near only: nothing joins the far mesh.',
+  },  // ── lane/city-c10 (phase 10 of docs/WORLD-LOCATIONS-SPEC.md §6, "Together"). Group "City · together". Ships 0: the owner's netd
+  // redeploy and two-phone test come first. 0 = nothing of it is constructed, sent or drawn. ──────────────────────────────────────
+  {
+    id: 'city.presence', label: 'Lanternside: your party in the city (see each other, run the bench together, watch a friend, made-game rooms)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · together',
+    source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
+    hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
 ];
 

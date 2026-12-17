@@ -76,6 +76,9 @@ import { lifeDoorById, withLifeDrained } from '@/lib/adventure/city/cityLifePlac
 import { ClockChip, ErrandCardBody, RackCardBody, RideChip, useLifeTwoOn } from './lifeTwo';
 import { errandById } from '@/lib/adventure/city/cityErrands';
 import { CourtLifeLines, LifeCardBody, useCityLife } from './lifeCard';
+// lane/city-c10 (phase 10, Together; city.presence ships 0 = none of it): friends' chips, the bench, Watch, the portals' rooms
+import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchStart, useTogetherOn } from './together';
+import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';
@@ -104,6 +107,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const fade = useRoomFade();
   const lifeData = useCityLife(!!c2.doors.life, signedIn);   // lane/city-c8: nothing is fetched while city.lifeNpcs is 0
   const two = useLifeTwoOn();   // lane/city-c9: every switch 0 = nothing of it on the page
+  const together = useTogetherOn();   // lane/city-c10: city.presence, read on the client
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const city = useSyncExternalStore(cityUi.subscribe, cityUi.getSnapshot, cityUi.getSnapshot);
   const [sideways, setSideways] = useState('');
@@ -257,6 +261,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     markBack(spot.id);
     // every member comes back here: the host's activity names the court before the start offer goes out (cityLinks)
     const c = partyClient();
+    // lane/city-c10 (city.presence): the friends at the bench are seated (only they); else the plain Start together, as before
+    if (together) { c.setActivity(cityActivity(spot.id)); if (togetherBenchStart(spot.id, spot.at, partyMode)) return; }
     c.setActivity(cityActivity(spot.id));
     c.startTogether(partyMode);
   };
@@ -310,6 +316,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                 <Users aria-hidden className="h-4 w-4" /> Play with your party
               </button>
             )}
+            {together && spot && cityPartyMode(spot.id) && <TogetherDoorLines on spotId={spot.id} at={spot.at} party={party} />}{/* lane/city-c10 */}
             {svc && (
               <>
                 <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
@@ -334,6 +341,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {edge && inRoom?.kind !== 'exit' && <ArtsCardBody door={edge} flags={flags} signedIn={signedIn} canEnter={canEnterEdge} onOpen={(o) => openEdges(o)} onEnter={() => fade.enter(edge.id)} />}
             {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}
+            {together && life?.look === 'portals' && <TogetherPortalLines on portals={litPortals(lifeData.cards)} party={party} />}{/* lane/city-c10 */}
             {errand && <ErrandCardBody place={errand} signedIn={signedIn} party={party} onOpen={openErrand} />}{/* lane/city-c9 */}
             {rack && <RackCardBody />}{/* lane/city-c9 */}
             {arch && (
@@ -346,6 +354,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
         </div>
       )}
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
+      <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}

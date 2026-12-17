@@ -115,7 +115,7 @@ export const LEGEND_MODES: readonly string[] = LEGEND_COURTS.map((c) => c.mode);
 export const FAME_PLATES = 6;
 
 /** A curated made game for a portal: its share token (the owner pastes the link the maker gave him), its title, its maker's card. */
-export interface CityPortal { token: string; title: string; maker: string }
+export interface CityPortal { token: string; title: string; maker: string; /** lane/city-c10: its StudioModeDef id and version (the party's made-game room names them; absent = no room shown) */ def?: string; ver?: number }
 /** The curated list (owner-reviewed, like lib/nexus-studio/published). EMPTY: nothing is approved for the city yet. A portal is
  *  only ever an approved, published game (spec §4d "A made game appears in the world only after approval"). */
 export const CITY_PORTALS: readonly CityPortal[] = [];

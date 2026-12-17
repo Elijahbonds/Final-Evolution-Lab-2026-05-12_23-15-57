@@ -66,6 +66,10 @@ import { cityLifePhonePeopleOn } from '@/lib/adventure/city/cityUi';
 import { cityLifeTwoPlan, mountLifeTwo, routineDoorsOf, type LifeTwo } from '@/lib/adventure/city/cityLifeTwo';
 import { clearAt } from '@/lib/adventure/city/cityServices';
 import { errandById } from '@/lib/adventure/city/cityErrands';
+// lane/city-c10 (phase 10, Together; city.presence, ships 0): your party's figures, this page's place sent to them
+import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPresence';
+import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
+import { rideUi } from '@/lib/adventure/city/cityVehicles';
 
 export const CITY_MODE_ID = 'city';
 
@@ -245,7 +249,7 @@ export const CITY_EXTENSION: HubExtension = {
     const lifeDoors = cityLifeDoors(doors);
     // lane/city-c9: life II's plan (every knob 0: empty) — the routines' extra stands go to city-c8's people (same caps)
     const two0 = cityLifeTwoPlan({ doors, routineDoors: routineDoorsOf(doors), rings: citySpots(doors).map((q) => q.at), clear: (x, z) => clearAt(x, z, doors) });
-    const life = lifeDoors.length ? mountLifeView(ctx.scene, view.root, { tier, streamOn, doors: lifeDoors, fixtures: lifeFixtures(doors), phonePeople: cityLifePhonePeopleOn(), ...(two0.extra ? { extra: two0.extra } : {}) }) : null;   // lane/city-c9: extra
+    const life = lifeDoors.length ? mountLifeView(ctx.scene, view.root, { tier, streamOn, doors: lifeDoors, fixtures: lifeFixtures(doors), phonePeople: cityLifePhonePeopleOn(), ...(two0.extra ? { extra: two0.extra } : {}), reserve: cityPeopleReserve }) : null;   // lane/city-c9: extra; lane/city-c10: reserve (0 while city.presence is 0)
     let lifePainted: unknown = null;   // lane/city-c8: the page's paint last applied (cityUi.lifePaint)
     cityUi.lifePhone = tier === 'mobile';   // lane/city-c8
     if (quiet) life?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
@@ -265,6 +269,8 @@ export const CITY_EXTENSION: HubExtension = {
     const two = mountLifeTwo(ctx.scene, view.root, two0, { tier, streamOn, lights: ctx.lights, rider: hub.rider ?? null, inRoom: () => !!rooms?.inside(), inVenicePark: inPark, groundY: (x, z) => hub.world.source.groundY(x, z), peopleStands: () => life?.stats().stands ?? [] });
     lifeTwoNow = two;
     if (quiet) two?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
+    // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
+    const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
     const R = restoreRule(readDeviceStory());
     cityLifeIn = restoreDrawn(R) ? { at: () => host.player.pos, sources: cityDrainSources(doors, R.preview ?? 0), cores: coreSpots(citySpots(doors)) } : null;
@@ -308,7 +314,7 @@ export const CITY_EXTENSION: HubExtension = {
       spots: () => [...citySpots(doors), ...two0.spots, ...(rooms?.spots() ?? [])].map((q) => ({ id: q.id, x: q.at[0], z: q.at[1] })),   // lane/city-c4a: and the open room's two
       travel,
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
-      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), sports: sports?.stats() ?? null, life: life?.stats() ?? null, edges: edges?.stats() ?? null, venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, cull: cull?.stats() ?? null, restore: rv?.stats() ?? null, two: two?.stats() ?? null }),   // lane/city-cull: and the cull's count; lane/city-c7: restore
+      state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), sports: sports?.stats() ?? null, life: life?.stats() ?? null, edges: edges?.stats() ?? null, venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, cull: cull?.stats() ?? null, restore: rv?.stats() ?? null, two: two?.stats() ?? null, together: together?.stats() ?? null }),   // lane/city-c10: together   // lane/city-cull: and the cull's count; lane/city-c7: restore
       ground: (x: number, z: number) => hub.world.source.groundY(x, z),
     } : null;
     if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
@@ -325,6 +331,7 @@ export const CITY_EXTENSION: HubExtension = {
         ownLife?.update(dt);   // lane/city-c7: the ?city.life= preview's own mount
         if (life) { if (quiet) life.setOn(!inPark(p.x, p.z)); life.stream(p.x, p.z); life.frame(dt, p.x, p.z); if (cityUi.lifePaint && cityUi.lifePaint !== lifePainted) { lifePainted = cityUi.lifePaint; life.setPaint(cityUi.lifePaint); } }   // lane/city-c8
         if (two) { if (quiet) two.setOn(!inPark(p.x, p.z)); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
+        together?.frame(dt);   // lane/city-c10
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
           if (shown && d > VENICE_HIDE_M) hub.root.setEnabled(false);
@@ -353,6 +360,7 @@ export const CITY_EXTENSION: HubExtension = {
         edges?.dispose();   // lane/city-c6
         life?.dispose();   // lane/city-c8
         two?.dispose(); lifeTwoNow = null;   // lane/city-c9
+        together?.dispose();   // lane/city-c10
         view.dispose();
       },
     };
