@@ -160,7 +160,7 @@ export function hintFor(s: HintState): string {
   if (s.possession === 'defense') {
     if (s.loose) return 'LOOSE BALL — GO GET IT · L1 BOXES OUT';
     if (s.defPhase === 'shot') return 'SHOT UP — L1 BOX OUT · TRIANGLE (I) TO CONTEST';
-    if (s.gathering) return 'HE IS GATHERING — TRIANGLE (I) TO BLOCK';
+    if (s.gathering) return 'RIVAL IS GATHERING — TRIANGLE (I) TO BLOCK';
     return 'STAY IN FRONT · SQUARE (L) STEAL ON THE CROSSOVER · HOLD CIRCLE (K) TAKE THE CHARGE';
   }
   if (s.paintWarn) return HINT_PAINT;
@@ -179,7 +179,7 @@ export const HINT_DWELL_SEC = 0.35;
 /** The lines that never wait: the ref's warning, the beats of a shot or a flight, and the block cue. */
 export function hintUrgent(text: string): boolean {
   return text === HINT_PAINT || text.startsWith('LET GO OF SQUARE') || text.startsWith('SQUARE AT THE RIM') || text.startsWith('FLICK THE RIGHT STICK')
-    || text.startsWith('HE IS GATHERING') || text.startsWith('SHOT UP');
+    || text.startsWith('RIVAL IS GATHERING') || text.startsWith('SHOT UP');
 }
 /** Should the shown hint change to `want` now? */
 export function hintSwap(shown: string, want: string, shownForSec: number, possessionChanged: boolean): boolean {

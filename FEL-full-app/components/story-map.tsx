@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { friendlyLoadError, logged } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Award, ChevronRight, Lock, Play, Star, Trophy, X } from 'lucide-react';
@@ -53,7 +54,7 @@ export default function StoryMap({ initialData, className }: StoryMapProps) {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Story load failed');
+          setError(logged(friendlyLoadError('The archive map'), 'story-map', err));   // LANG-PASS L2: was the raw message and status
         }
       });
     return () => {

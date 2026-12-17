@@ -195,8 +195,8 @@ export default function HoopsBuilder() {
       <p className={`${TYPE.body} min-h-[3rem] text-fel-gold`} role="status" aria-live="polite">{note}</p>
 
       <div className="flex flex-wrap gap-2">
-        <Chip href="/play/onevone">Play ONES</Chip>
-        <Chip href="/play/threevthree">Play THREES</Chip>
+        <Chip href="/play/onevone">Play Ones</Chip>
+        <Chip href="/play/threevthree">Play Threes</Chip>
         <Chip href="/creator/athlete">Athlete Creator</Chip>
         {dirty && (
           <button type="button" onClick={() => setDraft(saved)} disabled={busy}

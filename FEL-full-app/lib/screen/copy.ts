@@ -255,7 +255,7 @@ export const TRUST_REASON_LINES: Record<TrustReason, string> = {
   dim: 'more light, or a plainer background',
   wrongView: 'camera angle off — set up the way the test shows',
   cutOff: 'part of the body was out of the picture',
-  distance: 'too close, too far or off-centre',
+  distance: 'too close, too far or off-center',
   tooFewFrames: 'only part of the movement was read clearly',
   lowPoseHz: 'the camera gave too few frames each second',
   fewValidReps: 'not enough clean reps',

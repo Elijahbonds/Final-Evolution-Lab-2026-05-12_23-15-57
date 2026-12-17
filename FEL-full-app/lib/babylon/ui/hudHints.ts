@@ -150,8 +150,8 @@ export function touchHint(line: string, mode: string): string {
 // ── 4. LANG-PASS B5 (owner 2026-12-17): action words, and a pad's own button names only when a pad is there ─────────────
 // The hoops lines are written in one console family's words with the key in brackets ("SQUARE (L) SHOOT", "L1 BOXES OUT"). On the
 // keys that names buttons the player does not have; on another pad it names the wrong ones. `hud.actionWords` (1): the keys read the
-// keys ("L SHOOT", "Q BOXES OUT", "HOLD SPACE TO RUN"), a pad reads its own family's names ("X SHOOT" on an Xbox pad, "SQUARE SHOOT"
-// on a PlayStation pad) with the bracketed keys dropped. The touch deck is unchanged (section 3). 0 = every line as the mode wrote it.
+// keys ("L SHOOT", "Q BOXES OUT", "HOLD SPACE TO RUN"), a pad reads its own family's names ("X SHOOT" on one pad family, "SQUARE SHOOT"
+// on the other) with the bracketed keys dropped. The touch deck is unchanged (section 3). 0 = every line as the mode wrote it.
 /** hud.actionWords: 1 = the keys / pad words above; 0 = the line as the mode wrote it (the old behaviour). */
 export const ACTION_WORDS = 1;
 type Btn = 'A' | 'B' | 'X' | 'Y' | 'L1' | 'R1' | 'L2' | 'R2';

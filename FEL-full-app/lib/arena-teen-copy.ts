@@ -28,7 +28,7 @@ export const TEEN_ARENA_COPY = {
   olderTitle: 'Older duels',
   olderEntry: (n: number) => `Older duel: ${n} Lab Credits entry`,
   olderCancel: 'CANCEL AND GET LAB CREDITS BACK',
-  olderCancelled: 'Cancelled. Your Lab Credits are back.',
+  olderCancelled: 'Canceled. Your Lab Credits are back.',
   olderPlay: 'Play it to finish it.',
   birthYearBanner: 'Add your birth year to see every Arena option. Until then you can play free practice duels.',
   birthYearLink: 'Add birth year',

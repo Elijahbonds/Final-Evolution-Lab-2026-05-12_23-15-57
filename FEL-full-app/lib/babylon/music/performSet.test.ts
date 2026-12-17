@@ -1074,7 +1074,7 @@ describe('P6: the real recap', () => {
     expect(r.hist.find((b) => b.fromMs === 25)?.count).toBe(32);
     expect(performTimingLine(r.meanErrorMs)).toBe('you drag — 30 ms late on average');
     expect(performTimingLine(-18.4)).toBe('you rush — 18 ms early on average');
-    expect(performTimingLine(4)).toBe('dead centre (+4 ms)');
+    expect(performTimingLine(4)).toBe('dead center (+4 ms)');
     expect(performTimingLine(null)).toBe('no hits to read your timing from');
     expect([r.maxCombo, r.bars, r.grade]).toEqual([32, 8, 'S']);        // best streak and bars played ride along
   });

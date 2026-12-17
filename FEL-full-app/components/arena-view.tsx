@@ -114,7 +114,7 @@ const EXPIRED_META: Record<'refunded' | 'won_by_forfeit' | 'lost_by_forfeit' | '
 /** MUSIC-SUITE P6 FIX PASS: a music duel whose one attempt is used but not posted — PLAY posts it (the room submits it). */
 const ATTEMPT_USED_META = { label: 'Attempt used — PLAY posts it', color: '#FFD700' };
 /** IRON-PARADISE-OUT: an old duel can outlive the mode's shelf listing; don't send PLAY to a redirect. */
-const UNLISTED_META = { label: 'Mode parked', color: '#FFD700' };
+const UNLISTED_META = { label: 'Coming back soon', color: '#FFD700' };   // LANG-PASS L11: was "Mode parked"
 
 /** "2d 4h left" / "5h left" / "40m left" for an open duel's deadline; null once it has passed (or on an older row). */
 export function timeLeft(expiresAt: string | null | undefined, now = Date.now()): string | null {
@@ -328,7 +328,7 @@ export function ArenaView() {
       if (!r.ok) {
         flash('err', j?.detail || j?.error || 'Could not cancel the duel.');
       } else {
-        flash('ok', 'Duel cancelled — your entry was refunded.');
+        flash('ok', 'Duel canceled — your entry was refunded.');
         window.dispatchEvent(new Event(WALLET_REFRESH_EVENT));
         await refreshAll();
       }

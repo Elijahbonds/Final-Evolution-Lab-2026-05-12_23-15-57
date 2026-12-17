@@ -88,7 +88,7 @@ const pillars: BlueprintTrack = {
           ref: 'blueprint/m1/speed', title: 'Speed — covering ground',
           body: [
             'Speed is how fast a body crosses space once it is moving. It is the pillar players feel most and mentors overrate most: a fast athlete with poor reads arrives early to the wrong place.',
-            'The lab measures speed from movement drills and from mode telemetry — the sprint to a loose ball, the recovery slide on defence. Pair the number with a read: where did they go, and was it right?',
+            'The lab measures speed from movement drills and from mode telemetry — the sprint to a loose ball, the recovery slide on defense. Pair the number with a read: where did they go, and was it right?',
           ],
           keyPoints: ['Speed is movement rate once moving.', 'Pair every speed number with a decision read.', 'Fast to the wrong place is not speed.'],
           drill: { modeKey: 'threevthree', text: 'Win three loose-ball races in one game while your team keeps its matchups.' },
@@ -213,7 +213,7 @@ const pillars: BlueprintTrack = {
         {
           ref: 'blueprint/m4/vertical', title: 'Vertical explosion — the step before the step',
           body: [
-            'A vertical jump is decided before the foot that jumps ever lands. The PENULTIMATE step — the second to last — is where an athlete lowers their centre of mass and sets the angle everything after it inherits. Long and low, and the final plant has something to push against. Short and tall, and the jump is whatever the legs can produce from standing.',
+            'A vertical jump is decided before the foot that jumps ever lands. The PENULTIMATE step — the second to last — is where an athlete lowers their center of mass and sets the angle everything after it inherits. Long and low, and the final plant has something to push against. Short and tall, and the jump is whatever the legs can produce from standing.',
             'This is the most coachable centimetre in the sport, and it is almost never coached, because it happens too fast to see and too early to feel. It is why Flight Night scores the run-up at all: the charge and the approach angle are not decoration, they are the jump.',
             'A mentor watching for it is not watching the jump. They are watching two steps earlier, and they are watching height of hips rather than speed of feet.',
           ],
@@ -243,7 +243,7 @@ const pillars: BlueprintTrack = {
           body: [
             'Breath is not a warm-up ritual. It is the mechanism that sets rib position over the pelvis, and rib position is what decides whether a brace has anything to brace against. An athlete stacked and exhaled can transmit force through the middle; an athlete holding air high in a lifted chest is producing force into a section that gives.',
             'The practical version is short: a full exhale to empty, ribs settling down rather than flaring, and the effort happening on that exhale. Every corrective in the Mirror pairs with a breath for this reason — the position is not held by trying harder, it is held by breathing in a way that makes the position available.',
-            'It is also the only lesson here an athlete can practise with no equipment, no readiness threshold and no supervision, which is why the breathing reset is the one protocol in the catalogue that is never gated.',
+            'It is also the only lesson here an athlete can practice with no equipment, no readiness threshold and no supervision, which is why the breathing reset is the one protocol in the catalogue that is never gated.',
           ],
           keyPoints: [
             'Rib position over the pelvis is what a brace braces against.',

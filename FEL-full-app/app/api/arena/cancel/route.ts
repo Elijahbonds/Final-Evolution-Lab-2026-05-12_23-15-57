@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
       if (!match) throw new ArenaError('NOT_FOUND', 'Match not found', 404);
       if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not an Arena match', 400);
       if (match.player1Id !== userId) throw new ArenaError('NOT_OWNER', 'Only the creator can cancel this duel.', 403);
-      if (match.status !== 'WAITING') throw new ArenaError('NOT_CANCELLABLE', 'This duel can no longer be cancelled.', 409);
+      if (match.status !== 'WAITING') throw new ArenaError('NOT_CANCELLABLE', 'This duel can no longer be canceled.', 409);
 
       await arenaRefund(tx, { userId, matchId, feeLc: match.entryFeeCents });
       const u = await tx.competitionMatch.update({ where: { id: matchId }, data: { status: 'VOIDED' } });

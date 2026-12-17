@@ -77,10 +77,10 @@ const VENUE_ART: Record<string, { venue: string; sub: string; tint: string }> = 
   snowboard_slalom: { venue: 'mountain-slope', sub: 'MOUNTAIN SLOPE', tint: '#cfe8ff' },
   snowboard: { venue: 'mountain-slope', sub: 'MOUNTAIN SLOPE', tint: '#cfe8ff' },
   surf: { venue: 'surf-break', sub: 'SURF BREAK', tint: '#37b6d9' },
-  tennis: { venue: 'tennis-court', sub: 'CENTER COURT', tint: '#7bd88f' },   // QA P1-18: US spelling, as everywhere else
+  tennis: { venue: 'tennis-court', sub: 'VENICE TENNIS COURT', tint: '#7bd88f' },   // LANG-PASS L7: MODE_INFO's name (was CENTER COURT; QA P1-18 US spelling kept)
   golf: { venue: 'coastal-links', sub: 'COASTAL LINKS', tint: '#8fe0a0' },
-  baseball: { venue: 'ballpark', sub: 'THE BALLPARK', tint: '#ffd08a' },
-  soccer: { venue: 'fc-stadium', sub: 'FC STADIUM', tint: '#7be0a8' },
+  baseball: { venue: 'ballpark', sub: 'CATALINA BALLPARK', tint: '#ffd08a' },   // LANG-PASS L7: MODE_INFO's name (was THE BALLPARK)
+  soccer: { venue: 'fc-stadium', sub: 'COASTAL FC STADIUM', tint: '#7be0a8' },   // LANG-PASS L7: MODE_INFO's name (was FC STADIUM)
   velocitykart: { venue: 'skatepark', sub: 'SOVEREIGN CIRCUIT', tint: '#ffb36b' },   // LANG-PASS B27: MODE_INFO's one name (was BOARDWALK LOOP; a picked course still shows its own)
   aeroaces: { venue: 'surf-break', sub: 'THE FLYWAY', tint: '#22d3ee' },   // LANG-PASS B27: MODE_INFO's one name (was BAY CIRCUIT)
   default: { venue: 'default', sub: 'FINAL EVOLUTION', tint: '#22d3ee' },

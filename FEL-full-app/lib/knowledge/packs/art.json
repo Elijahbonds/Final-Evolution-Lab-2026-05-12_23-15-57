@@ -19,9 +19,9 @@
       "id": "art.complementary",
       "topic": "art",
       "type": "lesson",
-      "headline": "Complementary colours",
+      "headline": "Complementary colors",
       "lines": [
-        "Colours opposite each other on the colour wheel — like blue and orange — are complementary.",
+        "Colors opposite each other on the color wheel — like blue and orange — are complementary.",
         "Side by side, they make each other look more intense.",
         "Painters and designers use them to make a subject pop."
       ],
@@ -61,8 +61,8 @@
       "headline": "The rule of thirds",
       "lines": [
         "Imagine the frame split into a 3 × 3 grid.",
-        "Placing the subject on a line or crossing, rather than dead centre, often feels more dynamic.",
-        "It's a guideline — centred compositions can be powerful too."
+        "Placing the subject on a line or crossing, rather than dead center, often feels more dynamic.",
+        "It's a guideline — centered compositions can be powerful too."
       ],
       "visual": { "kind": "motif", "motif": "thirds" },
       "source": "Smith, 'Remarks on Rural Scenery' (1797), which named it; standard photography texts."
@@ -81,7 +81,7 @@
       "id": "art.q-primaries",
       "topic": "art",
       "type": "quiz",
-      "question": "In traditional painting, the three primary colours are…",
+      "question": "In traditional painting, the three primary colors are…",
       "options": ["Red, yellow, blue", "Red, green, blue", "Cyan, magenta, yellow", "Orange, green, purple"],
       "answer": 0,
       "why": "Painters traditionally mix from red, yellow and blue. Screens use red, green and blue light; printers use cyan, magenta and yellow.",
@@ -170,10 +170,10 @@
       "headline": "Art & music: the takeaways",
       "points": [
         "Parallel lines meet at a vanishing point.",
-        "Complementary colours sit opposite on the wheel.",
+        "Complementary colors sit opposite on the wheel.",
         "An octave doubles the frequency.",
         "A time signature counts the beats in a bar.",
-        "Off-centre subjects can feel more dynamic."
+        "Off-center subjects can feel more dynamic."
       ],
       "source": "Summary of this topic's cards."
     }

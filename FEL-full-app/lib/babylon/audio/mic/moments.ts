@@ -35,7 +35,7 @@ export const MOMENTS: readonly MomentSpec[] = [
   // ── shared: every event ──────────────────────────────────────────────────────────────────────────────────────────
   { id: 'intro.court', group: 'shared', say: 'The MC welcomes everyone to THIS court (its own look and flavour) before the event starts. Who the MC is, where we are.', maxWords: 24, mc: 4, side: 2 },
   { id: 'filler.crowd', group: 'shared', say: 'Crowd work between plays: get the stands loud, call out a section, shout-outs to made-up regulars.', maxWords: 14, mc: 6, side: 2 },
-  { id: 'filler.banter', group: 'shared', say: 'Colour between plays: the court\'s life, a short story, a joke, the weather, the food stand. No game facts (the score is unknown).', maxWords: 18, mc: 8, side: 6 },
+  { id: 'filler.banter', group: 'shared', say: 'Color between plays: the court\'s life, a short story, a joke, the weather, the food stand. No game facts (the score is unknown).', maxWords: 18, mc: 8, side: 6 },
   { id: 'momentum.warming', group: 'shared', say: 'The player is heating up (a couple of good plays in a row).', maxWords: 8, mc: 3, side: 1 },
   { id: 'momentum.hot', group: 'shared', say: 'The player is hot now: the crowd is into it.', maxWords: 8, mc: 3 },
   { id: 'momentum.fire', group: 'shared', say: 'The player is on fire: can\'t miss, the whole court is up.', maxWords: 8, mc: 4, side: 2 },

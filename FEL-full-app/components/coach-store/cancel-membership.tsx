@@ -6,7 +6,7 @@ function endLabel(accessUntil: string | null): string {
   if (!accessUntil) return 'Cancelled.';
   const d = new Date(accessUntil);
   if (Number.isNaN(d.getTime())) return 'Cancelled.';
-  return `Cancelled. Access ends ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.`;
+  return `Canceled. Access ends ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.`;
 }
 
 export function CancelMembership({ accessId }: { accessId: string }) {

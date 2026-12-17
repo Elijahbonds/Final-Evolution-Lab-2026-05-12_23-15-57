@@ -60,7 +60,7 @@ describe('no pad or keyboard words on a touch screen', () => {
     hint1({ ...base, carrying: false }), hint1({ ...base, possession: 'defense', defPhase: 'drive' }), hint1({ ...base, possession: 'defense', defPhase: 'shot' }),
     hint1({ ...base, possession: 'defense', defPhase: 'drive', gathering: true }), hint1({ ...base, possession: 'defense', loose: true }),
   ];
-  const threes = ['LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'TAP THE STICK TO JAB · BOTTOM BUTTON (J) PASS · CIRCLE (K) SCREEN', 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MAN'];
+  const threes = ['LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'TAP THE STICK TO JAB · BOTTOM BUTTON (J) PASS · CIRCLE (K) SCREEN', 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MARK'];
   it('every 1v1, 3v3 and dunk line, on touch, has no pad or key word left', () => {
     for (const l of ones) expect(touchHint(l, 'onevone'), l).not.toMatch(PAD_OR_KEY);
     for (const l of threes) expect(touchHint(l, 'threevthree'), l).not.toMatch(PAD_OR_KEY);
@@ -73,7 +73,7 @@ describe('no pad or keyboard words on a touch screen', () => {
     expect(touchHint('TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP', 'onevone')).toBe('TAP THE STICK TO JAB · SHOOT · POST UP');
     expect(touchHint('R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN', 'onevone')).toBe('SPRINT + SHOOT = DUNK · SHOOT ALONE = LAY IT IN');
     expect(touchHint('RIGHT STICK = DRIBBLE MOVES · R2 (SHIFT) SPRINT · SQUARE (L) SHOOT', 'onevone')).toBe('RIGHT STICK = DRIBBLE MOVES · PUSH THE STICK FAR = SPRINT · SHOOT');
-    expect(touchHint('HE IS GATHERING — TRIANGLE (I) TO BLOCK', 'onevone')).toBe('HE IS GATHERING — TAP BLOCK');
+    expect(touchHint('RIVAL IS GATHERING — TRIANGLE (I) TO BLOCK', 'onevone')).toBe('RIVAL IS GATHERING — TAP BLOCK');
     expect(touchHint('LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'threevthree')).toBe('LEAN THE STICK AT A MATE + TAP PASS · SCREEN · SHOOT');
     expect(touchHint('X — NEXT PROP FAMILY · D-PAD picks inside: RIGHT oops, LEFT lobs, DOWN the rest, UP none', 'dunk')).toBe('');
     // the dunk's Y is RUN (a held trigger) on the deck, not the Y button: it is never renamed, so the line goes

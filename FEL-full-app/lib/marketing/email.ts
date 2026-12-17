@@ -79,13 +79,14 @@ function shell(inner: string): string {
   </div>`;
 }
 
+// LANG-PASS L10 (A10): the landing's own voice, not currency talk (was "earn coins and prestige shards, and climb the ranks", to /modes).
 export async function sendWelcomeEmail(to: string, name?: string | null): Promise<boolean> {
   const url = process.env.NEXTAUTH_URL || '';
   const inner = `
-    <h2 style="margin:0 0 10px;font-size:22px">Welcome${name ? `, ${name}` : ''} 🔥</h2>
-    <p style="color:#c7cbd1;line-height:1.6">You just stepped into the lab. Train across every mode, earn <b style="color:#FFD700">coins</b> and prestige <b style="color:#C79BFF">shards</b>, and climb the ranks.</p>
-    <p style="color:#c7cbd1;line-height:1.6">Jump in and play your first session to start earning.</p>
-    <a href="${url}/modes" style="display:inline-block;margin-top:8px;background:#00E5FF;color:#001014;font-weight:700;padding:11px 20px;border-radius:10px;text-decoration:none">Enter the Lab</a>`;
+    <h2 style="margin:0 0 10px;font-size:22px">Welcome to the Lab${name ? `, ${name}` : ''}</h2>
+    <p style="color:#c7cbd1;line-height:1.6">Throw down in Venice, then start training to dunk for real, with a coach in your corner when you're ready.</p>
+    <p style="color:#c7cbd1;line-height:1.6">— Elijah</p>
+    <a href="${url}/play" style="display:inline-block;margin-top:8px;background:#00E5FF;color:#001014;font-weight:700;padding:11px 20px;border-radius:10px;text-decoration:none">Play now</a>`;
   return send({ kind: 'welcome', notificationId: process.env.NOTIF_ID_WELCOME_EMAIL, subject: 'Welcome to Final Evolution Lab', body: shell(inner), recipient: to });
 }
 

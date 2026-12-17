@@ -1846,12 +1846,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/ui/hudHints.ts HINT_PLAYS',
     hint: 'The one-line control hint shows for this many plays of a mode in a session (a score, a shot or the next ball ends a play), then stops. 0 = always, as before.',
   },
-  // ── lane/lang-pass (owner 2026-12-17, the language pass, B5). Group "Hoops · screen". Ships 1: words only, nothing drawn changes. ──
-  {
-    id: 'hud.actionWords', label: 'Control hint: the keys and the pad in hand named (1) / one console family for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
-    source: 'lib/babylon/ui/hudHints.ts ACTION_WORDS',
-    hint: 'On: on the keyboard the hoops hints name the keys (L SHOOT, Q BOXES OUT, HOLD SPACE TO RUN); with a pad they name that pad (X on an Xbox pad, SQUARE on a PlayStation pad). Touch is unchanged. 0 = every line in one console family with the key in brackets, as before.',
-  },
   {
     id: 'venue.halfCourtCrowdCards', label: 'Flat cut-out crowd behind the 1v1 / 3v3 / 3-Point rim: on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
     source: 'lib/babylon/nexus/veniceBoardwalk.ts HALF_COURT_CROWD_CARDS',
@@ -2199,12 +2193,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.heightLookPerIn', label: 'Playing height: drawn taller per inch over the standard', def: 0.01, min: 0, max: 0.01, step: 0.001, unit: 'x', group: 'Hoops · ratings',
     source: 'lib/babylon/hoops/ratings.ts HEIGHT_LOOK_PER_IN',
     hint: 'How much bigger the hero is drawn per inch of playing height (6ft 8 at 104 percent, 6ft 0 at 96). Drawing only, casual runs only. 0 = the standard body.',
-  },
-  // ── lane/lang-pass B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story) ──
-  {
-    id: 'hoops.heightMinIn', label: 'Hoops builder: shortest playing height (inches)', def: 70, min: 70, max: 72, step: 1, unit: 'in', group: 'Hoops · ratings',
-    source: 'lib/babylon/hoops/ratings.ts HEIGHT_MIN_BUILDER_IN',
-    hint: 'How far the builder Shorter button goes. 70 = 5ft 10, the widened range (every inch from 6ft 0 up plays exactly as before). 72 = the old 6ft 0 floor. The server accepts 5ft 10 and up either way.',
   },
   // ── hoops-gather G1 (owner 2026-11-12, "good gathers and pick ups"; docs/HOOPS-GATHER-ESCAPE-PLAN.md): the pick-up reads the bounce ──
   {
@@ -4133,6 +4121,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.presence', label: 'Lanternside: your party in the city (see each other, run the bench together, watch a friend, made-game rooms)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · together',
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
+  },
+  // ── lane/lang-pass (owner 2026-12-17, the language pass, B5). Group "Hoops · screen". Ships 1: words only, nothing drawn changes. ──
+  {
+    id: 'hud.actionWords', label: 'Control hint: the keys and the pad in hand named (1) / one console family for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/ui/hudHints.ts ACTION_WORDS',
+    hint: 'On: on the keyboard the hoops hints name the keys (L SHOOT, Q BOXES OUT, HOLD SPACE TO RUN); with a pad they name that pad (X on one pad family, SQUARE on the other). Touch is unchanged. 0 = every line in one console family with the key in brackets, as before.',
+  },
+  // ── lane/lang-pass B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story) ──
+  {
+    id: 'hoops.heightMinIn', label: 'Hoops builder: shortest playing height (inches)', def: 70, min: 70, max: 72, step: 1, unit: 'in', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts HEIGHT_MIN_BUILDER_IN',
+    hint: 'How far the builder Shorter button goes. 70 = 5ft 10, the widened range (every inch from 6ft 0 up plays exactly as before). 72 = the old 6ft 0 floor. The server accepts 5ft 10 and up either way.',
   },
 ];
 
