@@ -106,7 +106,10 @@ describe('every switch\'s 0 is the C1 shell', () => {
     // (shipped 1; its own tests are cityServices.test.ts) — C2's four switches are asserted exactly as before
     // lane/city-c4b: the reader carries the house's three switches too, at their shipped values (cityHouse.test.ts holds them)
     // lane/city-c6: and the edges' switches, at their shipped values (cityEdges.test.ts holds them)
-    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true, cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1, ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}), ...((CITY_LIFE_NPCS as number) === 1 ? { life: true } : {}) });   // lane/city-c8: and the life's switch, as shipped (cityLifePlaces.test.ts holds it)
+    // lane/city-flip: the shipped switches EXACTLY — the arts, the sports and Highpine's edges ship 1 now (the Nexus stays 0) (measured inside the
+    // city phone row with every switch on; FEEL-PANEL.md "city-flip"), so the reader carries arts, sports and edgesHighpine too
+    expect([CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_EDGES, CITY_EDGES_HIGHPINE, CITY_LIFE_NPCS]).toEqual([1, 0, 1, 1, 1, 1]);   // lane/city-c8: and the life
+    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true, cards: true, nexus: false, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true, life: true });
   });
 
   it('with every switch off there is no door, no arch, and the far mesh is C1\'s', () => {
