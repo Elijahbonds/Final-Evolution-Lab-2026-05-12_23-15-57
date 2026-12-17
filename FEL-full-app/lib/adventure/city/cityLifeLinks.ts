@@ -147,7 +147,14 @@ export interface CityLifeCards {
   fame: PublicCityCard[];
   /** Cleared cards by slug (the signed voices' and the portals' makers'). */
   named: Record<string, PublicCityCard>;
+  /** lane/city-finish (§4c item 7): the Callboard's daily card challenge — one cleared card a day and its maker's own challenge
+   *  link (absent: none today; the board shows nothing for it). */
+  daily?: DailyCityCard;
 }
+/** lane/city-finish: the day's featured card, its maker's live challenge code (/c/<code>) and the UTC day it was picked for. */
+export interface DailyCityCard extends PublicCityCard { code: string; day: string }
+/** lane/city-finish: the challenge page of a "Beat my card" link (its own rules: 48 hours, guest play, receipts). */
+export const challengeHref = (code: string): string => `/c/${encodeURIComponent(code)}`;
 export const NO_LIFE_CARDS: CityLifeCards = Object.freeze({ legends: {}, fame: [], named: {} }) as CityLifeCards;
 
 function readCard(j: unknown): PublicCityCard | null {
@@ -174,7 +181,11 @@ export function readLifeAnswer(j: unknown): CityLifeCards {
   if (o.named && typeof o.named === 'object') {
     for (const [k, v] of Object.entries(o.named as Record<string, unknown>)) { const c = readCard(v); if (c && c.slug === k) named[k] = c; }
   }
-  return { legends, fame, named };
+  // lane/city-finish: the daily card, checked as the others are, with a well-formed challenge code and day
+  const dj = o.daily as Record<string, unknown> | undefined, dc = readCard(dj);
+  const daily: DailyCityCard | null = dc && typeof dj?.code === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(dj.code) && typeof dj.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dj.day)
+    ? { ...dc, code: dj.code, day: dj.day } : null;
+  return { legends, fame, named, ...(daily ? { daily } : {}) };
 }
 
 /** The portals that may light: curated, a well-formed token, and the maker's card cleared by the server (no maker card, no

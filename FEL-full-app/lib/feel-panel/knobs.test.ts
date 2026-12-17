@@ -982,4 +982,19 @@ describe('the feel knob catalogue', () => {
     }
     expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
   });
+  it('lane/city-finish: the far mesh trim is one switch in the shell group, its constant in cityFarTrim, ON (the same picture, pixel for pixel)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.farTrim')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityFarTrim.ts', 'utf8')).toMatch(new RegExp(`export const CITY_FAR_TRIM = ${k.def};`));
+  });
+  it('lane/city-finish: the house rooms are one switch in the cards and Nexus group, its constant in cityHouseRooms', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.houseRooms')!;
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'City · cards and Nexus']);
+    expect([0, 1]).toContain(k.def);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityHouseRooms.ts', 'utf8')).toMatch(new RegExp(`export const CITY_HOUSE_ROOMS = ${k.def};`));
+  });
 });

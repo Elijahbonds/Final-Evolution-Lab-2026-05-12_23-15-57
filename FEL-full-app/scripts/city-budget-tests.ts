@@ -25,6 +25,7 @@ import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_S
 // lane/city-c2 (phase C2): the doors and the dark arches, as shipped
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
+import { CITY_FAR_TRIM } from '../lib/adventure/city/cityFarTrim';   // lane/city-finish
 import { citySportsDoors } from '../lib/adventure/city/citySports';   // lane/city-c5
 import { sportsNearAt, sportsNearGeometry } from '../lib/adventure/city/citySportsView';   // lane/city-c5
 import { cityStormDoors } from '../lib/adventure/city/cityStormside';   // lane/city-c7
@@ -177,6 +178,13 @@ export function flipRecordPlaces(): string[] {
   const nearestStop = (x: number, z: number) => CITY_STOPS.reduce((b, s) => (Math.hypot(s.at[0] - x, s.at[1] - z) < Math.hypot(b.at[0] - x, b.at[1] - z) ? s : b));
   return [...new Set([...doors.map((d) => `spot=${d.id}`), ...rooms.map((d) => `spot=${d.id}&room=${d.id}`), ...doors.map((d) => `at=${nearestStop(d.back[0], d.back[1]).id}`)])];
 }
+/** lane/city-finish: a record row's place without what the rig adds to the frame (friends round you, a ride, the hour, the weather):
+ *  those rows draw more than the place alone, so they hold it too (a superset, as every-switch-on rows are). */
+export function recordPlace(place: string): string {
+  const q = new URLSearchParams(place);
+  for (const k of ['fake', 'ride', 'daypart', 'hour', 'weather']) q.delete(k);
+  return q.toString();
+}
 export interface CullRecordRow { place: string; feel: Record<string, number>; profile: string; drawsMax: number; meshesMax: number; headings: number; errors: number; date: string }
 
 /** The two painted textures, RGBA with mips (× 1.33). */
@@ -224,6 +232,20 @@ if (isMain) {
   ok(farHouse - farOff <= 4500, `with the house on too, at most 4500 triangles over C1 (got ${farHouse - farOff})`);
   const farDrained = farGeometry({ ...SHIPPED_DOORS, drained: true }).idx.length / 3;   // world.lifeOn on, Chapter 2 not done: the gym's boards
   ok(farDrained - farOff <= 4500, `drained too, at most 4500 more triangles (got ${farDrained - farOff})`);
+  // lane/city-finish: the far mesh leaves out the box faces hidden inside another box (city.farTrim, ships 1: the same picture, pixel
+  // for pixel — scripts/probes/city-finish/farshots.mjs). That made room under the cap for the Nexus with the arts on, drawn drained:
+  // city-flip's finding was 4532 (32 over). Its CONTROL: with the trim off the same city reads over the cap; C1 itself loses nothing,
+  // so the cap's base is C1 exactly as it was drawn.
+  {
+    const NX: DoorsOn = { ...SHIPPED_DOORS, nexus: true, arts: true, drained: true };
+    const c1 = farGeometry(DOORS_OFF, false).idx.length / 3;
+    const before = farGeometry(NX, false).idx.length / 3 - c1, after = farGeometry(NX, true).idx.length / 3 - c1;
+    console.log(`  the Nexus and the arts on, drained: +${before} over C1 with every face, +${after} with the hidden faces left out (cap 4500)`);
+    ok(CITY_FAR_TRIM === 1, 'city.farTrim ships at 1');
+    ok(farGeometry(DOORS_OFF, true).idx.length / 3 === c1, `the trim takes nothing from C1's far mesh (${c1} triangles both ways)`);
+    ok(before > 4500, `CONTROL: with every face drawn the Nexus and the arts, drained, are over the cap (+${before}): the guard sees city-flip's finding`);
+    ok(after <= 4500, `with the hidden faces left out, the Nexus and the arts, drained, fit the cap (+${after})`);
+  }
   for (const s of v1Spots()) ok(nearPiecesAt(s.at[0], s.at[1], 'mobile') === 0, `at ${s.id} a phone has no city piece near (the city adds its far mesh and landmarks only)`);
   // measured 2026-12-08 (perf.sh round 1): those two meshes put Venice's frame 2 draws over its venice_hub row (61 -> 63 upright,
   // 66 -> 68 sideways); so a phone inside Venice's park draws neither (city.phoneParkQuiet), and every court is inside the park
@@ -386,7 +408,7 @@ if (isMain) {
   }
   // THE RECORD: every place the model and the finding name, both ways up, every switch on, inside the row; the CONTROL over it
   const recFile = resolve(__dirname, 'probes/city-cull/record.jsonl');
-  const rec: CullRecordRow[] = readFileSync(recFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const rec: CullRecordRow[] = readFileSync(recFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((r: CullRecordRow) => ({ ...r, place: recordPlace(r.place) }));
   const need = cullRecordPlaces(hideM, showM);
   console.log(`  the record must hold (every switch on, both ways up): ${need.join(', ')}`);
   // lane/city-flip: a row that turns on a switch shipped 0 is printed, not held to the row (city-cull's arts and Nexus excepted: its
