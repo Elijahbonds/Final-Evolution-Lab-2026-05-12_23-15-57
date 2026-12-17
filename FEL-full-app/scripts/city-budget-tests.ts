@@ -57,6 +57,10 @@ import { CITY_ARTS_ROOMS, CITY_EDGES_ROOMS, CITY_SPORTS_ROOMS } from '../lib/adv
 import { artsRoomDoors } from '../lib/adventure/city/cityArts';
 import { sportsRoomDoors } from '../lib/adventure/city/citySports';
 import { edgesRoomDoors } from '../lib/adventure/city/cityEdges';
+// lane/city-c10 (phase 10, Together): the party's figures (one mesh) and their places among the phone's six people
+import { CITY_PRESENCE, PHONE_FRIENDS_MAX, DESKTOP_FRIENDS_MAX } from '../lib/adventure/city/cityPresence';
+import { TRIS_PER_FIGURE } from '../lib/adventure/city/cityPresenceView';
+import { LIFE_STANDS } from '../lib/adventure/city/cityLifePeople';
 
 let failed = 0, passed = 0;
 const ok = (c: boolean, msg: string) => { if (c) passed++; else { failed++; console.error(`  ✗ ${msg}`); } };
@@ -463,6 +467,26 @@ if (isMain) {
     let most = 0;
     for (const st of plan.extra?.stands ?? []) for (const part of DAY_PARTS) most = Math.max(most, standsNear(st.a[0], st.a[2], part, true, true, new Set(), plan.extra).reduce((a, w) => a + w.n, 0));
     ok((plan.extra?.stands.length ?? 0) > 0 && most <= PHONE_MAX_PEOPLE, `with the routines a phone still draws at most ${PHONE_MAX_PEOPLE} people (most ${most})`);
+  }
+
+  // lane/city-c10 (phase 10, Together; city.presence ships 0): every friend drawn is ONE small mesh (no texture, no file, no skinned
+  // body); a phone draws at most a stand of friends, and each takes one of city-c8's six people — the six never grows
+  {
+    ok(CITY_PRESENCE === 0, 'city.presence ships 0 (the owner redeploys netd and runs the two-phone test first)');
+    const pv = readFileSync(resolve(__dirname, '../lib/adventure/city/cityPresenceView.ts'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    ok((pv.match(/new Mesh\(/g) ?? []).length === 1 && !/Texture|SceneLoader|ImportMesh|spawnNpc|\.glb|\.ktx2|\.png|\.jpg/.test(pv), 'the figures are one mesh, with no texture, file or skinned body');
+    const phoneTris = TRIS_PER_FIGURE * PHONE_FRIENDS_MAX, deskTris = TRIS_PER_FIGURE * DESKTOP_FRIENDS_MAX;
+    console.log(`  the party's figures: ${phoneTris} triangles at most on a phone, ${deskTris} on a desktop`);
+    ok(phoneTris <= 350 && deskTris <= 560, `the figures' mesh stays small (${phoneTris} / ${deskTris} triangles)`);
+    let worst = 0, control = 0;
+    for (const st of LIFE_STANDS) for (const part of DAY_PARTS) for (let f = 0; f <= PHONE_FRIENDS_MAX; f++) {
+      const x = (st.a[0] + st.b[0]) / 2, z = (st.a[2] + st.b[2]) / 2;
+      worst = Math.max(worst, f + standsNear(x, z, part, true, true, new Set(), undefined, PHONE_MAX_PEOPLE - f).reduce((a, w) => a + w.n, 0));
+      control = Math.max(control, f + standsNear(x, z, part, true, true).reduce((a, w) => a + w.n, 0));
+    }
+    ok(worst <= PHONE_MAX_PEOPLE, `with the party's figures a phone draws at most ${PHONE_MAX_PEOPLE} people in all (most ${worst})`);
+    ok(control > PHONE_MAX_PEOPLE, `CONTROL: without the friends' places taken from the crowd it would be ${control} — the reserve is what holds it`);
+    ok(/cityPresenceOn\(\) \? mountCityTogether\(/.test(mode) && /reserve: cityPeopleReserve/.test(mode), 'the mode mounts the figures only with city.presence on, and hands the life view the reserve');
   }
 
   console.log(`\ncity-budget: ${passed} passed, ${failed} failed`);
