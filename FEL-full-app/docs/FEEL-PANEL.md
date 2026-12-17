@@ -5850,3 +5850,135 @@ on a phone (row `venice_hub` untouched).
 - `assumption:` `CITY_PORTALS` is empty: no made game is curated and approved yet, so the portals stand dark with their card.
 - `GET /api/city/life` is new and public by design (read-only, `lib/api/routeContract.test.ts` PUBLIC_BY_DESIGN entry).
 
+
+## city-flip, 2026-12-16 (turn on the city places held at 0 only for the phone row, now that city-cull fixed Venice's draw cost; groups "City · arts", "City · sports", "City · edges", "City · cards and Nexus")
+
+**What changed.** Knob defaults only (and their constants in `lib/adventure/city/cityUi.ts`); no view, door, page or limit changed:
+
+| Knob | Was | Ships | Why |
+|---|---|---|---|
+| `city.arts` | 0 | **1** | inside the `city` row at every place it adds, both ways up |
+| `city.artsRooms` | 0 | **1** | its nine rooms 35 / 12 |
+| `city.sports` | 0 | **1** | inside the row at every place it adds |
+| `city.sportsRooms` | 0 | **1** | its five rooms 35 / 12 |
+| `city.edgesHighpine` | 0 | **1** | the Cable Car and the Mountain Road inside the row (71 / 54 and 71 / 52 at worst) |
+| `city.nexus` | 0 | **0** (unchanged) | its frames fit the row (70 / 49 at worst), but see below |
+
+**Why the Nexus stays 0.** Not a frame: `scripts/city-budget-tests.ts` caps what the doors, arches and façades add to the far city
+mesh at 4500 triangles over C1, and checks it drawn drained (`world.lifeOn` on, Chapter 2 not done: the Lantern Gym's boards). With
+the arts and the Nexus both on that case is **4532** (32 over); with the arts alone 4472, with the Nexus alone 4422, undrained with
+both 4492. `world.lifeOn` ships 0, so a player never sees the drained case today, but the cap is a limit and limits are not raised
+here. The arts were kept over the Nexus because they are more of the city (fourteen places and nine rooms against nine doors).
+Turning the Nexus on needs one of: the owner accepts 32 triangles over the cap in the drained city, a lane trims 32 triangles from
+the far mesh's façades (C1's mesh, cityView), or `world.lifeOn` is retired.
+
+**How it was measured** (city-cull's method, unchanged: `scripts/probes/city-cull/sweep.sh` → `look.mjs` on the production esbuild
+page `ENTRY=../city-c4a/entry.mjs`, 390 × 844 and 844 × 390, DPR 3, mobile tier, RASTER 4, SEED 7, the virtual clock; standing at
+the place and turning the camera a full circle with the right stick, 25 headings; the worst frame of the turn; CHECK=1 against the
+row). Every switch on together, the Nexus too (a superset of what ships), at every door the five switches add (its way back, where a
+`spot=` arrival stands), inside every room behind one, at the stop nearest each, and at city-cull's model places. Then the exact
+shipped set (the Nexus off) at the worst places, with the JPGs. Builds: `aa985710` (+ this lane's guard) and, after merging
+city-c7, `016b71a6`; the 22 place-orientations run on both read the same to the unit.
+
+Draws / active meshes, every switch on, against the row's 76 / 56 (88 MB; the switches add no texture: their views, façades and
+rooms are vertex colour, one mesh each, and the guard holds that):
+
+| Place (where a `spot=` arrival stands, or the stop) | Portrait | Landscape | Build |
+|---|---|---|---|
+| `at=soundcheck` | 60 / 38 | 62 / 45 | 016b71a6 |
+| `spot=sr.studio` | 63 / 41 | 64 / 45 | 016b71a6 |
+| `spot=sr.cypher` | 62 / 39 | 63 / 47 | aa985710 |
+| `spot=sr.theatre` | 55 / 33 | 56 / 39 | aa985710 |
+| `spot=sr.cinema` | 58 / 36 | 58 / 43 | aa985710 |
+| `spot=sr.records` | 62 / 39 | 64 / 45 | 016b71a6 |
+| `spot=sr.maker` | 63 / 42 | 66 / 46 | aa985710 |
+| `spot=sr.chair` | 59 / 38 | 59 / 44 | aa985710 |
+| `spot=sr.rooftop` | 60 / 38 | 60 / 44 | aa985710 |
+| `at=commons` | 71 / 49 | 71 / 50 | 016b71a6 |
+| `spot=com.lawn` | 70 / 47 | 71 / 48 | 016b71a6 |
+| `spot=com.bandshell` | 71 / 48 | 71 / 49 | aa985710 |
+| `spot=com.clubhouse` | 71 / 48 | 71 / 49 | aa985710 |
+| `spot=com.green` | 70 / 48 | 70 / 51 | aa985710 |
+| `spot=ven.stage` | 66 / 43 | 68 / 46 | aa985710 |
+| `spot=ven.screen` | 68 / 45 | 69 / 48 | aa985710 |
+| `spot=ven.arcade` | 69 / 46 | 69 / 47 | aa985710 |
+| `spot=ven.skate` | 65 / 42 | 67 / 44 | 016b71a6 |
+| `spot=ven.bowl` | 65 / 42 | 67 / 44 | aa985710 |
+| `spot=ven.nets` | 64 / 41 | 67 / 44 | aa985710 |
+| `spot=ven.pitch` | 64 / 41 | 67 / 45 | aa985710 |
+| `spot=ven.ring` | 67 / 44 | 68 / 46 | aa985710 |
+| `spot=ven.weights` | 69 / 46 | 69 / 48 | 016b71a6 |
+| `spot=ven.paddle` | 67 / 44 | 68 / 46 | aa985710 |
+| `spot=ven.bikepath` | 70 / 47 | 71 / 48 | 016b71a6 |
+| `spot=ven.sandlot` | 70 / 47 | 70 / 48 | aa985710 |
+| `spot=ven.break` | 69 / 46 | 69 / 48 | aa985710 |
+| `at=venice` | 60 / 40 | 66 / 50 | aa985710 |
+| `spot=nx.campus` | 62 / 40 | 63 / 46 | 016b71a6 |
+| `spot=nx.classroom` | 68 / 45 | 70 / 49 | 016b71a6 |
+| `spot=nx.helpdesk` | 69 / 46 | 69 / 49 | aa985710 |
+| `spot=nx.jamstage` | 69 / 46 | 70 / 48 | 016b71a6 |
+| `at=highpine` | 68 / 45 | 70 / 51 | 016b71a6 |
+| `spot=hp.lift` | 69 / 46 | 71 / 54 | 016b71a6 |
+| `spot=grid.highpine` | 70 / 48 | 71 / 52 | 016b71a6 |
+| `at=cedar` | 60 / 36 | 60 / 42 | 016b71a6 |
+| `spot=cs.dojo` | 57 / 34 | 58 / 40 | aa985710 |
+| `spot=cs.ringhall` | 51 / 28 | 52 / 34 | aa985710 |
+| `spot=cs.cage` | 41 / 21 | 41 / 25 | aa985710 |
+| `spot=cs.yard` | 41 / 20 | 41 / 24 | aa985710 |
+| `spot=cs.canopy` | 66 / 43 | 68 / 46 | 016b71a6 |
+| `at=floodlight` | 42 / 19 | 42 / 24 | 016b71a6 |
+| `spot=fh.arena` | 42 / 22 | 42 / 26 | 016b71a6 |
+| `spot=fh.banners` | 42 / 20 | 42 / 23 | 016b71a6 |
+| `spot=fh.stadium` | 42 / 23 | 42 / 26 | 016b71a6 |
+| `spot=fh.ballpark` | 42 / 23 | 42 / 26 | 016b71a6 |
+| `spot=com.courts` | 63 / 41 | 64 / 44 | 016b71a6 |
+| `spot=com.blossom` | 67 / 44 | 68 / 48 | 016b71a6 |
+| `spot=com.trail` | 66 / 44 | 68 / 48 | 016b71a6 |
+| `spot=nx.buildfloor` | 52 / 31 | 53 / 35 | 016b71a6 |
+| `spot=nx.ideawall` | 42 / 21 | 42 / 23 | 016b71a6 |
+| `spot=nx.library` | 40 / 19 | 41 / 23 | 016b71a6 |
+| `spot=nx.launchpad` | 68 / 45 | 69 / 48 | 016b71a6 |
+| `spot=nx.arcade` | 52 / 31 | 53 / 36 | 016b71a6 |
+| `spot=fh.clay` | 42 / 20 | 42 / 23 | 016b71a6 |
+| inside each of the 16 rooms (`spot=<id>&room=<id>`: sr.studio, hb.garage, ven.arcade, com.clubhouse, sr.cypher, sr.theatre, sr.cinema, sr.records, sr.maker, sr.chair, fh.arena, fh.banners, cs.dojo, cs.ringhall, cs.cage, hp.lift) | 35 / 12 | 35 / 12 | both |
+
+Worst anywhere: **71 / 54** (the Cable Car `spot=hp.lift`, landscape) — 5 draws and 2 active meshes inside the row. Nothing over.
+
+**Before → after** (before = `lane/finish-release` as shipped, every switch here 0; after = what ships now; the same rig, the same
+place, a full turn):
+
+| Place | Before, portrait | Before, landscape | After, portrait | After, landscape |
+|---|---|---|---|---|
+| `at=commons` | 70 / 47 | 70 / 48 | 71 / 49 | 71 / 50 |
+| `spot=com.bandshell` | 69 / 46 | 69 / 46 | 71 / 48 | 71 / 49 |
+| `spot=ven.bikepath` (the seam street's east end) | 69 / 46 | 69 / 46 | 70 / 47 | 71 / 48 |
+| `spot=hp.lift` (the Cable Car) | 67 / 44 | 70 / 52 | 69 / 46 | 71 / 54 |
+| `spot=grid.highpine` (the Mountain Road) | 69 / 46 | 70 / 50 | 70 / 48 | 71 / 52 |
+| `at=soundcheck` (city-cull's "after") | 60 / 38 | 61 / 44 | 60 / 38 | 62 / 45 |
+| `spot=sr.studio` (city-cull's "after") | 62 / 39 | 63 / 42 | 63 / 41 | 64 / 45 |
+
+The exact shipped set (the Nexus off), with the pictures: the Commons' stop 71 / 50, the Cable Car 71 / 54, the Mountain Road
+71 / 52 (landscape), the bandshell 71 / 48 (portrait), the seam street's east end 71 / 48, the Pitch-and-Putt 70 / 49, Venice's stop
+66 / 50 (landscape) — the same as with the Nexus on, to the unit, except the Pitch-and-Putt (70 / 51 with it). Evidence:
+`/tmp/claude-0/s/588657014458/scratchpad/city-flip/evidence/` (`<place>-<orientation>.jpg`: the worst-draws frame of the turn).
+
+**The guard** (`scripts/city-budget-tests.ts`):
+- THE RECORD now holds what ships: a row that turns on a switch shipped 0 is printed, not held (city-cull's arts and Nexus excepted,
+  as before); "every switch on" is the arts, the Nexus and every switch that ships 1. 164 + 7 rows appended to
+  `scripts/probes/city-cull/record.jsonl`.
+- New: every door each shipped city-flip switch adds, every room behind one and the stop nearest each (58 places, from the door
+  modules, so a new place fails the guard until it is measured) must be in the record, both ways up, every switch on, a full turn,
+  inside the row. Controls run here: a place's rows removed → it fails ("not recorded"); a row edited over → it fails.
+- City-cull's model also picks among the sports' and the edges' doors now (they ship).
+- C5's and C6's far-mesh controls ("the doors are in the far mesh: with the arches off it grows by them", "add no triangle") compared
+  against a base that already held them once they shipped; the base now turns phase 5 and 6 off explicitly. Not relaxed: the same
+  assertions, on the base they were written for.
+
+Flags:
+- No tuned number changed; no budget row or guard cap moved. The knob defaults above are the change (0 → 1), each measured.
+- `cityDoors.test` / `cityServices.test`: the `cityDoorsOn()` lists now name the shipped switches exactly (arts, sports, edgesHighpine
+  on; the Nexus off) — an expected change because the switches ship, not a relaxed test.
+- `assumption:` turning a switch on only adds draws, so every-switch-on rows (a superset) bound each switch alone and the shipped set;
+  the exact shipped set was run at the worst places as the check.
+- `assumption:` 88 MB holds by construction (no switch here adds a texture; guarded), with _perf-sweep's texture reading below.
+- Every room reads 35 / 12: a room is one mesh from the shared kit and the city is not drawn inside.
