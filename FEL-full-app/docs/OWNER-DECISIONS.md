@@ -2306,7 +2306,8 @@ ways up, a full camera turn, every switch on together (docs/FEEL-PANEL.md, "city
 - **Shipped 1:** `city.arts` and `city.artsRooms` (Soundcheck Row, Venice's stage, screen and arcade, the Commons' lawn, bandshell and
   clubhouse; nine rooms), `city.sports` and `city.sportsRooms` (Venice's ten spots on the seam street, Floodlight Hill, Cedar Steps,
   the Pitch-and-Putt; five rooms), `city.edgesHighpine` (the Cable Car and its room, the Mountain Road grid). Worst frame anywhere
-  71 / 54 (the Cable Car, sideways) against 76 / 56; every room 35 / 12; no texture added.
+  71 / 54 (the Cable Car, sideways) against 76 / 56; with city-c8's life on too (it merged meanwhile), 72 / 51 at the Commons; every
+  room 35 / 12; texture 87.84 MB against 88 (no texture added).
 - **Held at 0: `city.nexus`.** Its frames fit (70 / 49 at worst), but with the arts on, the far city mesh drawn drained
   (`world.lifeOn` on, which ships 0) is 4532 triangles over C1 against the guard's cap of 4500 (32 over). The cap is not raised here.
   **Owner: accept 32 triangles over the cap in the drained city, have a lane trim the far mesh by 32, or keep the Nexus campus at 0?**

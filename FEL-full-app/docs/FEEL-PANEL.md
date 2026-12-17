@@ -5944,6 +5944,61 @@ rooms are vertex colour, one mesh each, and the guard holds that):
 
 Worst anywhere: **71 / 54** (the Cable Car `spot=hp.lift`, landscape) — 5 draws and 2 active meshes inside the row. Nothing over.
 
+**With city-c8's life on as well** (it merged while this lane measured: `city.lifeNpcs` and `city.lifePhonePeople` ship 1). Re-run
+on the build with city-c8 merged (`3652c5d6`), every switch here as shipped (the Nexus off) and the life on, at the busiest hour
+(`&daypart=evening`), at every place within reach of the life's people and walls (the Commons, Venice's stop and the seam street,
+Soundcheck Row and the Nexus campus' street) and at city-c8's own four places; 78 rows in the record. The far places (Cedar Steps,
+Floodlight Hill, Highpine) and the rooms draw none of it (a phone mounts the people within 60 m; the city is not drawn in a room):
+
+| Place | Portrait | Landscape |
+|---|---|---|
+| `at=commons` | 72 / 50 | 72 / 51 |
+| `spot=com.courts` | 64 / 42 | 66 / 46 |
+| `spot=com.blossom` | 68 / 45 | 70 / 49 |
+| `spot=com.trail` | 67 / 45 | 69 / 48 |
+| `spot=com.lawn` | 71 / 48 | 72 / 49 |
+| `spot=com.bandshell` | 72 / 49 | 72 / 50 |
+| `spot=com.clubhouse` | 72 / 49 | 72 / 50 |
+| `spot=com.green` | 71 / 49 | 71 / 50 |
+| `at=venice` | 60 / 40 | 66 / 50 |
+| `spot=ven.stage` | 66 / 43 | 68 / 46 |
+| `spot=ven.screen` | 69 / 46 | 70 / 50 |
+| `spot=ven.arcade` | 69 / 46 | 70 / 48 |
+| `spot=ven.skate` | 65 / 42 | 67 / 44 |
+| `spot=ven.bowl` | 65 / 42 | 67 / 44 |
+| `spot=ven.nets` | 64 / 41 | 67 / 44 |
+| `spot=ven.pitch` | 64 / 41 | 67 / 45 |
+| `spot=ven.ring` | 67 / 44 | 68 / 46 |
+| `spot=ven.weights` | 69 / 46 | 70 / 49 |
+| `spot=ven.paddle` | 67 / 44 | 68 / 46 |
+| `spot=ven.bikepath` | 71 / 48 | 72 / 50 |
+| `spot=ven.sandlot` | 71 / 48 | 71 / 49 |
+| `spot=ven.break` | 70 / 47 | 70 / 50 |
+| `at=soundcheck` | 61 / 39 | 63 / 46 |
+| `spot=sr.studio` | 62 / 39 | 64 / 43 |
+| `spot=sr.cypher` | 63 / 40 | 64 / 47 |
+| `spot=sr.theatre` | 55 / 32 | 57 / 37 |
+| `spot=sr.cinema` | 59 / 37 | 59 / 43 |
+| `spot=sr.records` | 63 / 40 | 65 / 46 |
+| `spot=sr.maker` | 64 / 43 | 67 / 47 |
+| `spot=sr.chair` | 60 / 39 | 60 / 44 |
+| `spot=sr.rooftop` | 61 / 39 | 61 / 43 |
+| `spot=nx.campus` | 61 / 38 | 63 / 43 |
+| `spot=nx.classroom` | 67 / 44 | 70 / 47 |
+| `spot=nx.launchpad` | 69 / 46 | 70 / 49 |
+| `spot=nx.jamstage` | 70 / 47 | 71 / 49 |
+| `spot=ven.legends` | 69 / 46 | 70 / 49 |
+| `spot=ven.walkoffame` | 71 / 48 | 71 / 49 |
+| `spot=com.portals` | 65 / 44 | 65 / 46 |
+| `spot=sr.radio` | 60 / 36 | 63 / 39 |
+
+Worst with the life on: **72 / 51** (the Commons' stop, the bandshell, the clubhouse, the lawn, the seam street's east end) — 4 draws
+and 5 active meshes inside the row; the life adds +0–1 draws and +0–2 active meshes to this lane's frames. Nothing over.
+
+**Texture** (city-c8's rig, `scripts/probes/city-c8/perf.sh` — _perf-sweep, 20 game seconds standing, the people in the frames —
+with every switch here as shipped and the life on, evening): **87.84 MB** at the Commons Courts, the Legends Wall and the Commons'
+stop, both ways up, against the row's 88: to the byte what city-c8 measured without this lane's switches. The switches add no texture.
+
 **Before → after** (before = `lane/finish-release` as shipped, every switch here 0; after = what ships now; the same rig, the same
 place, a full turn):
 
@@ -5964,8 +6019,8 @@ The exact shipped set (the Nexus off), with the pictures: the Commons' stop 71 /
 
 **The guard** (`scripts/city-budget-tests.ts`):
 - THE RECORD now holds what ships: a row that turns on a switch shipped 0 is printed, not held (city-cull's arts and Nexus excepted,
-  as before); "every switch on" is the arts, the Nexus and every switch that ships 1. 164 + 7 rows appended to
-  `scripts/probes/city-cull/record.jsonl`.
+  as before); "every switch on" is the arts, the Nexus and every switch that ships 1. 164 + 9 + 78 rows appended to
+  `scripts/probes/city-cull/record.jsonl` (every switch on; the exact shipped set; with city-c8's life on).
 - New: every door each shipped city-flip switch adds, every room behind one and the stop nearest each (58 places, from the door
   modules, so a new place fails the guard until it is measured) must be in the record, both ways up, every switch on, a full turn,
   inside the row. Controls run here: a place's rows removed → it fails ("not recorded"); a row edited over → it fails.
@@ -5980,5 +6035,7 @@ Flags:
   on; the Nexus off) — an expected change because the switches ship, not a relaxed test.
 - `assumption:` turning a switch on only adds draws, so every-switch-on rows (a superset) bound each switch alone and the shipped set;
   the exact shipped set was run at the worst places as the check.
-- `assumption:` 88 MB holds by construction (no switch here adds a texture; guarded), with _perf-sweep's texture reading below.
+- `assumption:` 88 MB holds by construction (no switch here adds a texture; guarded); measured 87.84 MB with the life on (above).
+- `assumption:` the guard's city-flip list is held by the every-switch-on rows, which predate city-c8; the life-on rows are held as
+  "inside the row" but not required per place (a place's life-on row is not demanded by the guard). city-c8's own guard holds its places.
 - Every room reads 35 / 12: a room is one mesh from the shared kit and the city is not drawn inside.
