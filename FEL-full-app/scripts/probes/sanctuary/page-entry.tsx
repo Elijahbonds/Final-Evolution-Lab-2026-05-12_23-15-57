@@ -5,6 +5,7 @@
 //   ?grown=1   a device save with a grown partner (a strideraptor at its last stage, 4 hearts, a happy
 //              mood, 15 days at its last stage, care on 5 of the last 14 days), so the look picker and rebirth both have something
 //              to show. Without it: the device as it is.
+//   ?feel=<json>  (lane/sanctuary-finish) feel-panel values for this page, e.g. {"sanctuary.exhibitionsOn":1}
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
@@ -18,9 +19,11 @@ import { dayOf, freshCare } from '@/lib/sanctuary/care';
 import { withCare } from '@/lib/sanctuary/save';
 import { LAST_FLAG, withCareDay } from '@/lib/sanctuary/rebirth';
 import { SINCE_FLAG } from '@/lib/sanctuary/custom';
+import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 setAgentRunHooksAllowed(true);
 const q = new URLSearchParams(window.location.search);
+if (q.get('feel')) { setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(q.get('feel')!))) setFeelOverride(k, Number(v)); }   // lane/sanctuary-finish
 if (q.get('grown') === '1') {
   try { localStorage.clear(); } catch { /* none */ }
   const now = Date.now(), today = dayOf(now);

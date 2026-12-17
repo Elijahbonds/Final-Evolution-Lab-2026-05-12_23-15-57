@@ -49,7 +49,8 @@ import { mountZoneTownView, type ZoneTownView } from '@/lib/adventure/coast/zone
 import { spotFromSearch } from '@/lib/adventure/coast/spotReturn';
 import { COAST_QUESTS_ON, questById, readQuests, withPlayed, withQuestTaken, withQuestsChecked } from '@/lib/adventure/coast/zoneQuests';
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
-import { signedOutVisitor } from '../core/visitor';   // the harness sets it from runMode's `guest` on every mount
+import { signedOutVisitor } from '../core/visitor';
+import { coastGateFrame, disposeCoastGates, mountCoastGate } from '@/lib/sanctuary/coastGateView';   // lane/sanctuary-finish: the Sanctuary's gate sign   // the harness sets it from runMode's `guest` on every mount
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
 import { SoundKit } from '../audio/SoundKit';
 import { playNature } from '../audio/natureSfx';
@@ -289,6 +290,7 @@ export const CoastZoneMode: ModeDefinition = {
     // back from a spot's game: it counts as played there (the beach net's quest)
     if (back) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
     S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm }) : null;
+    mountCoastGate(scene);   // lane/sanctuary-finish (sanctuary.coastDoorOn): the Sanctuary's gate sign by the Landing (nothing with it off)
     S.spots = ALL_SPOTS.filter((x) => (x.kind === 'sport' ? sportsOn : x.kind === 'person' ? townOn && TOWNSFOLK.indexOf(x as (typeof TOWNSFOLK)[number]) < Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)) : true));
     S.questsOn = questsOn;
     if (questsOn) {
@@ -376,6 +378,7 @@ export const CoastZoneMode: ModeDefinition = {
     if (S.spotSec >= SPOT_EVERY) {
       S.spotSec = 0;
       zoneUi.setSpot(spotAtAll(me.pos.x, me.pos.z, S.spots));
+      coastGateFrame(ctx.scene, me.pos.x, me.pos.z);   // lane/sanctuary-finish: at the Sanctuary's gate sign?
       // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
       if (S.herd) {
         const seenM = feel('coast.logSeenM', COAST_LOG_SEEN_M), meetM = feel('coast.logMeetM', COAST_LOG_MEET_M);
@@ -394,6 +397,7 @@ export const CoastZoneMode: ModeDefinition = {
     zoneUi.reset();
     for (const S of live) { S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.town?.dispose(); }
     live.clear();
+    disposeCoastGates();   // lane/sanctuary-finish
     probeState = null;
     driveTo = null;
   },

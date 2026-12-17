@@ -16,6 +16,7 @@ import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
+import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
 /** How long the "new in your log" note stays up (ms). */
 const NOTE_MS = 3500;
@@ -208,6 +209,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           </button>
         </div>
       )}
+      {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
+      <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
     </div>
   );

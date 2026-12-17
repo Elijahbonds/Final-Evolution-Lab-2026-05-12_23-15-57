@@ -4039,6 +4039,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
     hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
   },
+  // ── lane/sanctuary-finish (2026-12-17; owner: "Let's finish everything that's specced"): docs/SANCTUARY-PLAN.md slice 5 (the Garden
+  // run on screen) and slice 7's last two doors (the Coast's gate sign, the story's end card). Group "Sanctuary". 0 = as before. ──
+  {
+    id: 'sanctuary.exhibitionsOn', label: 'Sanctuary: the Garden run, a race on screen from your partner card (1) / no race (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/exhibition.ts SANCTUARY_EXHIBITIONS_ON',
+    hint: 'Your own partner card offers a Garden run (a placeholder name): every creature in the garden runs a fixed course round the sand pit, the climb wall and the pond, and stats and the course alone decide it, never luck. A banner shows the count and who leads, then the finish order. A win adds a ribbon to the partner card and nothing else: no XP, no currency, no item. 0 = no race and nothing of it built. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.coastDoorOn', label: 'Sanctuary: a gate sign by the Coast Landing opens it (1) / no sign (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_COAST_DOOR_ON',
+    hint: 'Needs sanctuary.doorsOn. On the sand beside the Landing a ring and a sign say The Sanctuary; standing in the ring shows a card with Visit the Sanctuary, and the garden corner link then goes back to the Coast. Two draws on the Coast. 0 = no sign and no card, as before.',
+  },
+  {
+    id: 'sanctuary.storyDoorOn', label: 'Sanctuary: Visit the Sanctuary on the chapter end card (1) / not there (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_STORY_DOOR_ON',
+    hint: 'Needs sanctuary.doorsOn. The card a finished chapter brings up gets a Visit the Sanctuary button under Keep exploring and the way out; the garden corner link then goes back to the story. 0 = no button, as before.',
+  },
   // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
   // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
   // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──

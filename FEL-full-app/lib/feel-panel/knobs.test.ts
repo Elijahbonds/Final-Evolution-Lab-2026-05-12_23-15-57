@@ -131,6 +131,8 @@ import * as SANCT_P6 from '@/lib/sanctuary/knobs';   // lane/finish-p6
 import * as SANCT_ANSWER from '@/lib/sanctuary/careAnswer';   // lane/finish-p6
 import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
+import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
+import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -955,6 +957,19 @@ describe('the feel knob catalogue', () => {
     for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
       const k = FEEL_KNOB_BY_ID.get(id);
       if (k) expect(k.def, id).toBe(0);
+    }
+  });
+  it('lane/sanctuary-finish: the Garden run (slice 5) and the Coast and story doors (slice 7) are three switches in group Sanctuary, their constants the defaults', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('sanctuary.exhibitionsOn')).toBe(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON);
+    expect(def('sanctuary.coastDoorOn')).toBe(SANCT_DOOR.SANCTUARY_COAST_DOOR_ON);
+    expect(def('sanctuary.storyDoorOn')).toBe(SANCT_DOOR.SANCTUARY_STORY_DOOR_ON);
+    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.coastDoorOn', 'sanctuary.storyDoorOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Sanctuary']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
     }
   });
 
