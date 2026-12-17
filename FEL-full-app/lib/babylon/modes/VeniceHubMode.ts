@@ -25,7 +25,7 @@ import type { SpawnedCharacter } from '../core/CharacterLibrary';
 import { applyProportions } from '../core/playerIdentity';
 import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
-import { emptyAdventureSave, type MoveInput } from '../adventure/contracts';
+import { emptyAdventureSave, type AdventureActor, type MoveInput } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -74,10 +74,14 @@ export interface HubExtension {
   /** Where to arrive, when the extension places the player (null: Venice's own rule: a court, the boat, the gate, the court gate). */
   spawn(world: HubWorld): { pos: { x: number; y: number; z: number }; yaw: number; look: readonly [number, number] } | null;
   /** Mounted once the player is in: called every frame, and asked for its walk-up spot on the hub's walk-up clock. */
-  mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld }): HubExtensionMount;
+  mount(ctx: ModeContext, hub: { host: AdventureHost; root: TransformNode; world: HubWorld; rider?: HubRider }): HubExtensionMount;
+  /** lane/city-c9: a ridden vehicle's ground top speed for a body (the city's bike and board); absent or undefined = the run. */
+  rideTop?(a: AdventureActor): number | undefined;
   /** lane/env-restore: the place's own life level (the city's districts, phase C7), given Venice's spec; absent = Venice's own. */
   life?(venice: WorldLifeSpec): WorldLifeSpec;
 }
+/** lane/city-c9: the player's body as a place may dress it (the city's bike or board under it, and the rider's pose). */
+export interface HubRider { animator: SpawnedCharacter['animator']; body: TransformNode; model: TransformNode; clip: () => string | null }
 export interface HubExtensionMount { frame(dt: number): void; spot(x: number, z: number, dt: number): Spot | null; dispose(): void }
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
 const STICK_LATCH = 0.15;
@@ -211,7 +215,8 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const fromStory = storyOn && typeof window !== 'undefined' && rawSpotParam(window.location.search) === STORY_SPOT_ID;
     const extSpawn = ext ? ext.spawn(world) : null;   // lane/city-shell: the city's arrival (a stop, the last position, the square)
     const spawn = extSpawn ?? (fromStory ? storyReturnSpawn() : arrivalFor(back, doorOn)) ?? world.spawn;
-    const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null });
+    const rideTop = ext?.rideTop;   // lane/city-c9: the city's bike and board (absent: Venice's run exactly)
+    const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
@@ -298,7 +303,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     // back from the coast: past the ring, out along the jetty to the boat
     const look = extSpawn ? new Vector3(extSpawn.look[0], 0, extSpawn.look[1]) : fromStory && S.story ? new Vector3(S.story.spot.at[0] + 10, 0, S.story.spot.at[1]) : court?.id === PIER_SPOT_ID ? new Vector3(court.at[0] - 30, 0, court.at[1]) : court ? new Vector3(court.at[0], 0, court.at[1]) : new Vector3((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2);
     ctx.camDirector.snapTo(new Vector3(host.player.pos.x, host.player.pos.y, host.player.pos.z), look);
-    if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world });   // lane/city-shell: the city's view and walk-ups
+    if (ext) S.ext = ext.mount(ctx, { host, root: view.root, world, rider: { animator: me.animator, body, model: me.root, clip: () => move.clip } });   // lane/city-shell: the city's view and walk-ups (lane/city-c9: and the rider)
     // lane/env-restore: the life level, from the device's story progress (read-only); a place grown round the hub may give its own
     if (lifeWanted()) {
       const venice: WorldLifeSpec = { id: 'venice', level: targetLife('venice', readOnce(readDeviceStory)), groups: [...VENICE_GROUPS], glows: VENICE_GLOWS, bed: S.sound ? kitBed(SoundKit) : null };

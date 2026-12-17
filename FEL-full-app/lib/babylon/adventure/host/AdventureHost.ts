@@ -74,6 +74,8 @@ export interface AdventureHostOptions {
    */
   fusionUnlocked?: () => boolean;
   flightUnlocked?: () => boolean;
+  /** lane/city-c9 (`city.vehicles`): the city's bike or board top speed for a body (movement's `rideTopOf`). Absent = today. */
+  rideTopOf?: (a: AdventureActor) => number | undefined;
 }
 
 /** What a tick listener sees (the host's "events" stage, after the systems). */
@@ -157,6 +159,7 @@ export class AdventureHost {
       mountSpecOf: (id) => (partner && id === partnerId ? mountSpecFromPartner(partner.def()) : null),
       localId: this.playerId,
       seed: seed ^ 0xa1,
+      ...(o.rideTopOf ? { rideTopOf: o.rideTopOf } : {}),   // lane/city-c9
     });
     this.combat = createCombatSystem({ localPlayerId: this.playerId, seed: seed ^ 0xa2 });
     const loadout: SpellLoadout = o.loadout ?? o.save.player.spells;

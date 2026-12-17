@@ -24,7 +24,7 @@ import {
 } from './cityLifePlaces';
 import {
   DESKTOP_NEAR_M, LIFE_STANDS, PHONE_MAX_PEOPLE, PHONE_NEAR_M, PICKUP_COURT, PICKUP_NEAR_M, dayPartOf, pickupOn, standCount, standSeats,
-  type DayPart, type LifeStand,
+  type DayPart, type ExtraStands, type LifeStand,
 } from './cityLifePeople';
 import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
 import type { CrowdVenue } from '@/lib/babylon/visual/crowd/crowdLayout';
@@ -63,14 +63,14 @@ export const LET_GO_M = 30;
 
 /** The stands to draw for a player at (x, z) in a day part (pure: the view's rule, tested): each with how many people. A stand in
  *  `kept` (drawn already) is kept to its reach + LET_GO_M. A phone takes the nearest whole stands up to PHONE_MAX_PEOPLE in all. */
-export function standsNear(x: number, z: number, part: DayPart, phone: boolean, phonePeople: boolean, kept: ReadonlySet<string> = new Set()): Array<{ stand: LifeStand; n: number }> {
+export function standsNear(x: number, z: number, part: DayPart, phone: boolean, phonePeople: boolean, kept: ReadonlySet<string> = new Set(), extra?: ExtraStands): Array<{ stand: LifeStand; n: number }> {
   if (phone && !phonePeople) return [];
   const reach = phone ? PHONE_NEAR_M : DESKTOP_NEAR_M;
   const near: Array<{ stand: LifeStand; n: number; d: number }> = [];
-  for (const st of LIFE_STANDS) {
+  for (const st of extra ? [...LIFE_STANDS, ...extra.stands] : LIFE_STANDS) {   // lane/city-c9: and the routines' stands (same caps)
     const d = Math.hypot((st.a[0] + st.b[0]) / 2 - x, (st.a[2] + st.b[2]) / 2 - z);
     if (d > reach + (kept.has(st.id) ? LET_GO_M : 0)) continue;
-    const n = standCount(st.id, part, phone);
+    const n = standCount(st.id, part, phone, extra);
     if (n > 0) near.push({ stand: st, n, d });
   }
   if (!phone) return near.map(({ stand, n }) => ({ stand, n }));
@@ -110,6 +110,8 @@ export interface LifeViewOpts {
   phonePeople: boolean;
   /** The day part's source (tests and probes hand one in; the city reads the clock and `?daypart=`). */
   partNow?: () => DayPart;
+  /** lane/city-c9 (city.lifeTime): the daily routines' stands; absent = city-c8's stands exactly. */
+  extra?: ExtraStands;
 }
 
 /** How often the day part is read again (s). */
@@ -154,7 +156,7 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
   const drawnStands = (): Set<string> => new Set([...crowds.values()].flatMap((c) => c.stands));
   const people = (x: number, z: number): void => {
     if (disposed) return;
-    const want = on ? standsNear(x, z, part, phone, o.phonePeople, drawnStands()) : [];
+    const want = on ? standsNear(x, z, part, phone, o.phonePeople, drawnStands(), o.extra) : [];   // lane/city-c9: o.extra
     const groups = crowdGroups(want, phone);
     for (const [key, c] of crowds) {
       // let go when out of reach (+ LET_GO_M), out of the phone's count, or re-laid by the day part

@@ -39,6 +39,22 @@ export interface EnvWeatherSpec {
   weight?: () => number;
   /** The story only: is the storm gathering at the Stormside Courts gate (Chapter 1 done)? Read-only. */
   storyStorm?: () => boolean;
+  /** lane/city-c9: a place grown round this world (the city round Venice) brings its own picks instead of the world's knobs. */
+  place?: EnvWeatherPlace;
+}
+
+/**
+ * lane/city-c9 (`city.lifeTime`, `city.weather`): the city is Venice's world grown round (its coordinates, its sky dome), so it reuses
+ * Venice's weather (the areas, the rain sheet, the wet ground, the beds) with its OWN weather pick (not `env.weatherVenice`), its
+ * clock's look composed over the world's (the hour is the city's, `env.timeOfDay` is not read), and a local sky that rains where a
+ * place does (the drained Block Court). Absent = the world's knobs exactly (every mode but the city).
+ */
+export interface EnvWeatherPlace {
+  pick: WeatherPick;
+  /** The clock's look now (null or absent: today's light). */
+  look?: () => Look | null;
+  /** A local sky at the camera (the drained Block Court's rain), already weighted; absent: none can rain locally. */
+  localSky?: (x: number, z: number) => Sky | null;
 }
 
 export interface EnvWeatherState {
@@ -93,16 +109,19 @@ const NOT_WET_RE = /sea|ocean|water|pond|swash|surf|glass|net|rim|backboard|hoop
 /** Mount the weather for a world, or null when every knob that reaches it is 0 (nothing touched). */
 export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather | null {
   // each knob read by its literal id (the catalogue test finds every read by its text)
-  const pick = pickOf(spec.world === 'venice' ? feel('env.weatherVenice', ENV_WEATHER_VENICE)
+  const knobPick = pickOf(spec.world === 'venice' ? feel('env.weatherVenice', ENV_WEATHER_VENICE)
     : spec.world === 'stonerise' ? feel('env.weatherWorld1', ENV_WEATHER_WORLD1) : feel('env.weatherSanctuary', ENV_WEATHER_SANCTUARY));
-  const time = timeOf(feel('env.timeOfDay', ENV_TIME_OF_DAY));
+  const knobTime = timeOf(feel('env.timeOfDay', ENV_TIME_OF_DAY));
+  const place = spec.place ?? null;   // lane/city-c9: the city's own picks (its weather knob, its clock), else the world's knobs
+  const pick = place ? place.pick : knobPick;
+  const time: TimeOfDay = place ? 'own' : knobTime;
   const beds = feel('env.ambientBeds', ENV_AMBIENT_BEDS) >= 0.5;
   const storyStormOn = spec.world === 'stonerise' && !!spec.storyStorm && feel('env.storyStorm', ENV_STORY_STORM) >= 0.5;
   const rainOn = reaches(feel('env.rainFx', ENV_RAIN_FX), spec.phone);
   const wetOn = reaches(feel('env.wetGround', ENV_WET_GROUND), spec.phone);
-  const lookOn = pick !== 'clear' || time !== 'own' || storyStormOn;
+  const lookOn = pick !== 'clear' || time !== 'own' || storyStormOn || !!place?.look || !!place?.localSky;
   if (!lookOn && !beds) return null;
-  const mayRain = pick === 'rain' || pick === 'storm' || pick === 'changing' || storyStormOn;
+  const mayRain = pick === 'rain' || pick === 'storm' || pick === 'changing' || storyStormOn || !!place?.localSky;
   const L = spec.lights ?? null;
 
   // the fields
@@ -263,12 +282,18 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
       const worldSky = skyFor(p, spec.world, wallT);
       const stormW = storyStormOn && spec.storyStorm!() && cp ? stormWeight(cp.x, cp.z) * (1 - w) : 0;
       // the world's sky by its weight, the gathering storm by its own (the hub keeps its own hour: the time of day is the world's)
+      const loc = place?.localSky && cp ? place.localSky(cp.x, cp.z) : null;   // lane/city-c9: a place's own rain (the Block Court)
       const sky: Sky = {
-        cover: Math.max(worldSky.cover * w, STORY_STORM.sky.cover * stormW),
-        rain: Math.max(worldSky.rain * w, STORY_STORM.sky.rain * stormW),
-        storm: Math.max(worldSky.storm * w, STORY_STORM.sky.storm * stormW),
+        cover: Math.max(worldSky.cover * w, STORY_STORM.sky.cover * stormW, loc?.cover ?? 0),
+        rain: Math.max(worldSky.rain * w, STORY_STORM.sky.rain * stormW, loc?.rain ?? 0),
+        storm: Math.max(worldSky.storm * w, STORY_STORM.sky.storm * stormW, loc?.storm ?? 0),
       };
-      const look = composeLook(lookFor(t, worldSky, w), lookFor('own', STORY_STORM.sky, stormW));
+      let look = composeLook(lookFor(t, worldSky, w), lookFor('own', STORY_STORM.sky, stormW));
+      if (place) {   // lane/city-c9: the local rain's look over the world's sky (never doubled), then the clock's
+        if (loc) look = composeLook(look, lookFor('own', { cover: Math.max(0, loc.cover - worldSky.cover * w), rain: Math.max(0, loc.rain - worldSky.rain * w), storm: Math.max(0, loc.storm - worldSky.storm * w) }));
+        const clock = place.look?.() ?? null;
+        if (clock) look = composeLook(look, clock);
+      }
       writeLook(look);
       // the ground soaks and dries
       const target = wetTarget(sky);
@@ -338,7 +363,7 @@ export function mountEnvWeather(scene: Scene, spec: EnvWeatherSpec): EnvWeather 
   REG.get(scene)?.dispose();
   REG.set(scene, handle);
   scene.onDisposeObservable.addOnce(() => handle.dispose());
-  console.info(`[FEL-WEATHER] ${spec.world}: ${pick}, ${time}${storyStormOn ? ', the gathering storm' : ''}${beds ? ', beds' : ''}${rain ? `, rain sheet ×${rain.meshes.length}` : ''}${wetOn && mayRain ? ', wet ground' : ''}`);
+  console.info(`[FEL-WEATHER] ${place ? 'city on ' : ''}${spec.world}: ${pick}, ${time}${storyStormOn ? ', the gathering storm' : ''}${beds ? ', beds' : ''}${rain ? `, rain sheet ×${rain.meshes.length}` : ''}${wetOn && mayRain ? ', wet ground' : ''}`);
   if (typeof window !== 'undefined' && devOrAgentHooks()) {
     (window as unknown as { __FEL_ENV_WEATHER__?: unknown }).__FEL_ENV_WEATHER__ = { live: handle, measureBeds };
   }

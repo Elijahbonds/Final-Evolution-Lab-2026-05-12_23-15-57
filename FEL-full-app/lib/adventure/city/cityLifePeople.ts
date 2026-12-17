@@ -121,12 +121,16 @@ export const PHONE_NEAR_M = 60;
 export const DESKTOP_NEAR_M = 150;
 export const PICKUP_NEAR_M = 90;
 
+/** lane/city-c9 (city.lifeTime): the daily routines' extra stands and their regulars per day part (cityTime.routineStands). Absent
+ *  or empty = city-c8's stands exactly. The phone caps below apply to them as to every stand. */
+export interface ExtraStands { stands: readonly LifeStand[]; counts: Readonly<Record<string, Readonly<Record<DayPart, number>>>> }
+
 /** How many people a stand holds in a day part on a tier (the named NPCs there and the regulars, capped). */
-export function standCount(standId: string, part: DayPart, phone: boolean): number {
-  const st = lifeStandById(standId);
+export function standCount(standId: string, part: DayPart, phone: boolean, extra?: ExtraStands): number {
+  const st = lifeStandById(standId) ?? extra?.stands.find((s) => s.id === standId);   // lane/city-c9: a routine's stand
   if (!st) return 0;
   const named = NPC_SCHEDULES.filter((n) => n.where[part] === standId).length;
-  const n = Math.min(st.max, named + (REGULARS[standId]?.[part] ?? 0));
+  const n = Math.min(st.max, named + (REGULARS[standId]?.[part] ?? extra?.counts[standId]?.[part] ?? 0));
   return phone ? Math.min(PHONE_PER_STAND, n) : n;
 }
 /** Is the shootaround on in this day part (someone is scheduled on the court)? Never on a phone. */
