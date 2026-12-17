@@ -55,6 +55,10 @@ export interface DoorsOn {
   stormside?: boolean;
   stormDrained?: readonly string[];
   fountain?: 'today' | 'dry' | 'light';
+  /** lane/city-c8 (`city.lifeNpcs`): phase 8's places (cityLifePlaces.ts) on their dark arches' slots and Venice's seam street, the
+   *  people, the posters and the card walls. Absent = off. Not in `doorsKey` (no piece changes). */
+  life?: boolean;
+  lifeDrained?: boolean;
 }
 export const DOORS_OFF: DoorsOn = { hoops: false, story: false, dark: false, drained: false };
 export const DOORS_ALL: DoorsOn = { hoops: true, story: true, dark: true, drained: false };

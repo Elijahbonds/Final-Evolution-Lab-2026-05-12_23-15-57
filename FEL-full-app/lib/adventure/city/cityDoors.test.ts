@@ -16,6 +16,7 @@ import { farGeometry } from './cityView';
 import { arrivalFrom, cityCoastHref, cityDoorHref, cityHrefFor, cityReturnHref, cityStoryHref, isCitySpot } from './cityReturn';
 import { CITY_ACTIVITY_PREFIX, CITY_PARTY_PLACES, cityActivity, cityBackFor, partyCityReturn } from './cityLinks';
 import { CITY_EDGES, CITY_EDGES_HIGHPINE } from './cityUi';   // lane/city-c6
+import { CITY_LIFE_NPCS } from './cityUi';   // lane/city-c8
 import { CITY_CARDS, CITY_NEXUS, CITY_PROMOS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_STORY, CITY_PARTY_SEAT, CITY_PLAY_CHIP, CITY_RETURN_EXITS, cityDoorsOn } from './cityUi';
 import { buildHubWorld, v1Spots } from '@/lib/adventure/venice/hubWorld';
 import { hubSolids } from '@/lib/adventure/venice/hubSolids';
@@ -105,7 +106,7 @@ describe('every switch\'s 0 is the C1 shell', () => {
     // (shipped 1; its own tests are cityServices.test.ts) — C2's four switches are asserted exactly as before
     // lane/city-c4b: the reader carries the house's three switches too, at their shipped values (cityHouse.test.ts holds them)
     // lane/city-c6: and the edges' switches, at their shipped values (cityEdges.test.ts holds them)
-    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true, cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1, ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}) });
+    expect(cityDoorsOn()).toEqual({ ...DOORS_ALL, services: true, cards: Number(CITY_CARDS) === 1, nexus: Number(CITY_NEXUS) === 1, promos: Number(CITY_PROMOS) === 1, ...((CITY_EDGES as number) === 1 ? { edges: true, ...((CITY_EDGES_HIGHPINE as number) === 1 ? { edgesHighpine: true } : {}) } : {}), ...((CITY_LIFE_NPCS as number) === 1 ? { life: true } : {}) });   // lane/city-c8: and the life's switch, as shipped (cityLifePlaces.test.ts holds it)
   });
 
   it('with every switch off there is no door, no arch, and the far mesh is C1\'s', () => {
