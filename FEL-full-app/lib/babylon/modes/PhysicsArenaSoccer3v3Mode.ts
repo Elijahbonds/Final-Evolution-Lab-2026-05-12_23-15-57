@@ -32,6 +32,7 @@ import { GOAL, PITCH, SOCCER_BALL, goalCrossingAt, goalLineZ, type End } from '.
 import { FOOT_AHEAD_M, WIND_SEC, strike, type KickKind } from '../arena/soccerKick';
 import { seeded } from '../arena/shotModel';
 import { FieldGait } from '../arena/arenaGaitField';
+import { driveCap, moveWeightOn } from '../arena/arenaMove';
 import type { P3 } from '../arena/hoopGeometry';
 import { arenaBodyLodOn, arenaTeamRingsOn, povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { mountBodyLod, type BodyLodHandle } from '../arena/bodyLod';
@@ -636,7 +637,7 @@ function beforeStep(ctx: ModeContext, S: St, h: number): void {
     if ((p.x > PITCH.halfW - 0.4 && w.x > 0) || (p.x < -PITCH.halfW + 0.4 && w.x < 0)) w.x = 0;
     if ((p.z > PITCH.halfL - 0.4 && w.z > 0) || (p.z < -PITCH.halfL + 0.4 && w.z < 0)) w.z = 0;
     a.wish = w;
-    if (a.body.grounded) a.body.drive(w.x, w.z, h, DRIVE_ACCEL);
+    if (a.body.grounded) a.body.drive(w.x, w.z, h, moveWeightOn() ? driveCap(a.body.vel(TMP2), w, DRIVE_ACCEL) : DRIVE_ACCEL);
     if (a.tackleCd > 0) a.tackleCd -= h;
   }
   keepers(S, h);

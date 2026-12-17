@@ -1781,6 +1781,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: water tanks on the rooftop, stone lanterns at the shrine, scoreboards at the ballparks and so on. Off: the sets before 2026-12-17.',
   },
   {
+    id: 'arena.moveWeightV1', label: 'Weight in the feet on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaMove.ts ARENA_MOVE_WEIGHT_V1',
+    hint: 'On: a quick first step, a sprint that builds, longer stops and cuts at speed, a heavy landing, and a dunk that leaves the floor at the ring. Off: the feet before 2026-12-17.',
+  },
+  {
+    id: 'combat.fightWeightV1', label: 'Fighters start, stop and back off with weight on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/core/fightFootwork.ts FIGHT_WEIGHT_V1',
+    hint: 'On: backing off and side steps are slower than closing, and the walk starts and stops over a few frames. Off: the walk before 2026-12-17.',
+  },
+  {
     id: 'venue.iblEnvV1', label: 'Prefiltered .env sky light on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
     source: 'lib/babylon/scene/venueQualityV1.ts VQ',
     hint: 'On: each mood lights from a prefiltered CC0 .env (public/env). Off: the procedural environment light.',

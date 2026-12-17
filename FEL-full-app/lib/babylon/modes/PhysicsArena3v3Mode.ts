@@ -45,6 +45,7 @@ import type { ArenaHoopsLog } from '@/lib/sessions/arenaScore';
 import { aimYawErr, applyPov, fovForAspect, povLook, povPose, type PovView } from '../arena/povCamera';
 import { handTargets } from '../arena/handTargets';
 import { HoopsGait } from '../arena/arenaGaitHoops';
+import { ArenaFeet, directionScale, driveCap, dunkRun, DUNK_HAND_M, meanCap, moveWeightOn, PressKeep, softLine } from '../arena/arenaMove';
 import { RIVAL_BY_TIER, SCORED_PAUSE_SEC, shotKindFor, type ShotKind } from './PhysicsArenaMode';
 
 export const ARENA_3V3_MODE_ID = 'physics_arena_3v3';
@@ -57,6 +58,8 @@ const CATCH_HOLD_SEC = 0.2;
 const JOG = 4.4, SPRINT = 6.0;
 const STALL_SEC = 7;
 const DRIVE_ACCEL = 30;
+/** A shot pressed while a pass is on its way to the player is his catch-and-shoot, for this long (s): the longest pass. */
+const CATCH_SHOT_SEC = 1.2;
 /** After a poke or a lost dribble, the handler who lost it cannot secure it for this long (the ball is loose for everyone else). */
 const POKE_GRACE_SEC = 0.35;
 /** Where the offence spaces (x, z on the floor): the top, the wings, the corners. */
@@ -97,6 +100,8 @@ interface Pl {
   /** Where he spaces on offence (index into SPACING). */
   spot: number;
   reactAt: number;
+  /** The weight in the feet (arenaMove). */
+  feet: ArenaFeet;
   /** Knocked down (arena.knockdowns): seconds until he is back up. Out of the play until then. */
   downT: number;
 }
@@ -131,7 +136,7 @@ interface St {
   /** Who last lost the dribble, and when (a poked ball is not his to pick straight back up: arena3v3 POKE_GRACE_SEC). */
   lostBy: Pl | null;
   lostAt: number;
-  input: { lx: number; ly: number; rx: number; ry: number; sprint: boolean };
+  input: { lx: number; ly: number; rx: number; ry: number; sprint: boolean; hop: PressKeep; catchShot: PressKeep; xDown: boolean };
   pov: { on: boolean; view: PovView; savedFov: number };
   camModeSeen: CamMode;
   banner: string;
@@ -267,7 +272,7 @@ function push(S: St, a: Pl): void {
   }
   const hand = dribbleHand(p3(a.node.position), a.yaw, S.dribble.side);
   const v = a.body.vel(TMP);
-  const pu = dribblePush(p3(ball.pos), hand, { x: v.x, y: 0, z: v.z }, BALL_R, floorBounce(), a.wish, DRIVE_ACCEL);
+  const pu = dribblePush(p3(ball.pos), hand, { x: v.x, y: 0, z: v.z }, BALL_R, floorBounce(), a.wish, moveWeightOn() ? meanCap({ x: v.x, z: v.z }, a.wish) : DRIVE_ACCEL);
   ball.launch(pu.vel, pu.spin);
   a.committed.x = a.wish.x; a.committed.z = a.wish.z;
   S.dribble.pushedAt = S.t; S.dribble.due = S.t + pu.period;
@@ -304,7 +309,7 @@ function release(S: St, a: Pl): void {
 function dunkHold(a: Pl): P3 {
   const p = a.node.position;
   const dx = ARENA_RIM.x - p.x, dz = ARENA_RIM.z - p.z, d = Math.hypot(dx, dz) || 1, reach = Math.min(0.55, d);
-  return { x: p.x + (dx / d) * reach, y: p.y + 2.45, z: p.z + (dz / d) * reach };
+  return { x: p.x + (dx / d) * reach, y: p.y + DUNK_HAND_M, z: p.z + (dz / d) * reach };
 }
 
 /** A hand at the ball. With physics hands (arena.physicsHands) the hand swings and the contact is the physics'; without, an impulse
@@ -398,6 +403,7 @@ function aiWish(S: St, a: Pl): { x: number; z: number } {
 }
 
 function keepIn(p: { x: number; z: number }, w: { x: number; z: number }): { x: number; z: number } {
+  if (moveWeightOn()) return softLine(p, w, COURT);   // 2026-12-17: he slows into the line instead of being thrown back off it
   let { x, z } = w;
   if (p.x < COURT.minX && x < 0) x = 1.5; if (p.x > COURT.maxX && x > 0) x = -1.5;
   if (p.z < COURT.minZ && z < 0) z = 1.5; if (p.z > COURT.maxZ && z > 0) z = -1.5;
@@ -411,10 +417,12 @@ function beforeStep(ctx: ModeContext, S: St, h: number): void {
   for (const a of S.pl) {
     let w = a.human ? humanWish(ctx, S) : aiWish(S, a);
     if (S.phase === 'check' || a.downT > 0 || (a.shot && !a.shot.jumped && a.shot.kind !== 'dunk')) w = { x: 0, z: 0 };   // a body on the floor does not run
+    if (moveWeightOn() && S.handler !== a) { const k = directionScale(a.yaw, w); w = { x: w.x * k, z: w.z * k }; }
     w = keepIn(a.node.position, w);
     a.wish.x = w.x; a.wish.z = w.z;
     const drive = S.handler === a && S.ball === 'dribble' && dribbleCommit(a.committed, w).changing ? a.committed : w;
-    if (a.body.grounded) a.body.drive(drive.x, drive.z, h, a.shot ? 40 : DRIVE_ACCEL);
+    a.feet.step(a.body.grounded, h);
+    if (a.body.grounded) a.body.drive(drive.x, drive.z, h, a.shot ? 40 : moveWeightOn() ? driveCap(a.body.vel(TMP2), drive) * a.feet.push : DRIVE_ACCEL);
     if (a.hands) {
       const tg = handTargets({
         feet: p3(a.node.position), yaw: a.yaw, ball: p3(ball.pos),
@@ -583,6 +591,11 @@ function deadBall(S: St, to: Team, banner: string): void {
 
 function decisions(S: St, dt: number): void {
   const prof = RIVAL_BY_TIER[S.tier];
+  const mine = S.pl[0];
+  if (moveWeightOn() && mine.downT <= 0 && !mine.shot) {
+    if (S.handler === mine) { if (S.phase === 'live' && S.input.catchShot.take(S.t, CATCH_SHOT_SEC)) { startShot(S, mine); const sh = (mine as Pl).shot; if (sh && !S.input.xDown) sh.wantRelease = true; } }   // let go already: a quick tap, as ever
+    else if (mine.hopT === 0 && mine.body.grounded && S.input.hop.take(S.t)) { mine.body.jump(jumpVy()); mine.hopT = 0.001; }
+  }
   for (const a of S.pl) {
     if (a.pokeCd > 0) a.pokeCd -= dt;
     if (a.reachT > 0) a.reachT -= dt;
@@ -596,7 +609,11 @@ function decisions(S: St, dt: number): void {
     }
     if (!a.shot) continue;
     a.shot.t += dt;
-    if (!a.shot.jumped && a.shot.t >= GATHER_SEC) { a.body.jump(a.shot.kind === 'dunk' ? dunkJumpVy() : jumpVy()); a.shot.jumped = true; a.shot.t = 0; }
+    if (!a.shot.jumped && a.shot.t >= GATHER_SEC) {
+      const dunk = a.shot.kind === 'dunk';
+      a.body.jump(dunk ? dunkJumpVy() : jumpVy(), dunk && moveWeightOn() ? dunkRun(a.node.position, ARENA_RIM, a.body.vel(TMP), dunkJumpVy(), ARENA_RIM.y + BALL_R + 0.06 - DUNK_HAND_M) : undefined);
+      a.shot.jumped = true; a.shot.t = 0;
+    }
     if (a.shot.jumped && a.shot.kind === 'dunk') {
       const b = S.world.ball.pos;
       if (a.shot.wantRelease || (b.y > ARENA_RIM.y + BALL_R + 0.06 && flatDist(b, ARENA_RIM) < 0.5) || (a.shot.t > 0.2 && a.body.grounded)) release(S, a);
@@ -724,7 +741,7 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
       const c = chars[i];
       if (c) { installSafePlay(c.animator, ARENA_3V3_MODE_ID); c.root.parent = b.view; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.rotationQuaternion = null; }
       return {
-        i, team: i < 3 ? 'home' : 'away', human: i === 0, ...b, char: c, head: c ? boneNode(c.skeleton, 'Head') : null, yaw: 0, clip: '', gait: new HoopsGait(!!c?.animator.clipNames.has('bball_mc_run')), shot: null,
+        i, team: i < 3 ? 'home' : 'away', human: i === 0, ...b, char: c, head: c ? boneNode(c.skeleton, 'Head') : null, yaw: 0, clip: '', feet: new ArenaFeet(), gait: new HoopsGait(!!c?.animator.clipNames.has('bball_mc_run')), shot: null,
         hopT: 0, pokeCd: 0, reachT: 0, wish: { x: 0, z: 0 }, committed: { x: 0, z: 0 }, guards: i < 3 ? i + 3 : i - 3, spot: i % 3, reactAt: 0, downT: 0,
       };
     });
@@ -732,7 +749,7 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
       scene, world, court, ballMesh, pl, sensor: new HoopSensor(ARENA_RIM, ARENA_RIM_RADIUS), rng: seeded(0x33a7e), tier: runTier(), t: 0,
       score: { home: 0, away: 0 }, phase: 'check', phaseT: 0, possession: 'home', handler: null, ball: 'held', ballT: 0,
       dribble: { side: 1, pushedAt: 0, due: 0, crossAt: -9 }, lastTouch: null, shotBy: null, shotFromM: 0, shotTouched: false, passFrom: null, passTo: null,
-      holdT: 0, calledAt: -9, lostBy: null, lostAt: -9, input: { lx: 0, ly: 0, rx: 0, ry: 0, sprint: false },
+      holdT: 0, calledAt: -9, lostBy: null, lostAt: -9, input: { lx: 0, ly: 0, rx: 0, ry: 0, sprint: false, hop: new PressKeep(), catchShot: new PressKeep(), xDown: false },
       pov: { on: false, view: { yaw: 0, pitch: 0, bobPhase: 0 }, savedFov: ctx.camera.fov }, camModeSeen: ctx.camDirector.mode,
       banner: '', bannerT: 0, timing: '', prevBall: { x: 0, y: 1, z: 6 }, hudKey: '',
       stats: { shots: { home: 0, away: 0 }, makes: { home: 0, away: 0 }, passes: 0, completed: 0, intercepted: 0, steals: 0, lostHandles: 0, blocksByHand: 0, blocksByArm: 0, limbHits: 0, outOfBounds: 0, stalls: 0, bodyHits: 0, hardestHitMps: 0, knockdowns: 0, fouls: {}, andOnes: 0, callLog: [] },
@@ -761,13 +778,17 @@ export const PhysicsArena3v3Mode: ModeDefinition = {
     if (e.t === 'trigger' && e.side === 'R') { S.input.sprint = e.value > 0.4; return; }
     if (e.t !== 'button') return;
     if (e.btn === 'R1') { S.input.sprint = e.pressed; return; }
+    if (e.btn === 'X') S.input.xDown = e.pressed;
     if (!e.pressed) { if (e.btn === 'X' && me.shot) me.shot.wantRelease = true; return; }
     if (me.downT > 0) return;   // on the floor: nothing until he is up
     if (e.btn === 'X') {
       if (S.handler === me && S.phase === 'live') startShot(S, me);
+      else if (moveWeightOn() && S.ball === 'pass' && S.passTo === me && S.phase === 'live') S.input.catchShot.press(S.t);   // the pass is on its way: catch and shoot
       else if (me.body.grounded && me.hopT === 0) { me.body.jump(jumpVy()); me.hopT = 0.001; }
+      else S.input.hop.press(S.t);
     } else if (e.btn === 'A') {
       if (me.body.grounded && me.hopT === 0 && !me.shot) { me.body.jump(jumpVy()); me.hopT = 0.001; }
+      else if (!me.shot) S.input.hop.press(S.t);
     } else if (e.btn === 'B') {
       if (S.handler === me && (S.ball === 'dribble' || S.ball === 'held') && !me.shot) {
         // pass toward the stick (or to the most open mate with the stick at rest)

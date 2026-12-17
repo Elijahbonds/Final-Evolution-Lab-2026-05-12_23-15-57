@@ -54,6 +54,7 @@
 // original-content-only rule (already enforced for NeuroArena/Who Scene It).
 
 import { cloneForTint, SLOT_KEYS } from '../core/playerIdentity';   // EYE SORES: the agents wear a kit, their skin stays skin (IMPROVE 2026-10-06: from a cache, dressAgent)
+import { stepFeet } from '../core/fightFootwork';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (owner): who you are, and the gauge at your feet
 import { readPlayerIcon } from '../visual/playerIcon';
 import { prqMaxHp, prqSpeedMult } from '../core/PrqVitals';
@@ -318,6 +319,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   let finDone = false, finT = 0, finFallen = { x: 0, z: 0 }, finBearing = 0;
   let hazardTickAt = -1e9;
   const heroVel = new Vector3();
+  const heroFeetS = new Vector3();   // GAMEPLAY PASS: the ramped run (fightFootwork); `vel` stays the stick's wish
   const matrixStats = { wallRuns: 0, wallKicks: 0, kickHits: 0, focusStrikes: 0 };
   const enemyLastPos = new Map<Enemy, Vector3>(); let roomMps = 0, heroMps = 0; const heroLastPos = new Vector3();   // MATRIX telemetry: who is moving at what speed
   const FOCUS_TINT = 'rgba(16, 70, 34, 0.75)';
@@ -2209,17 +2211,18 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       heroVel.copyFrom(vel);
       let mySpeed01 = Math.min(1, vel.length() / (MOVE_SPEED * perks.speedMult * prqSpeed));
       if (wallRun) mySpeed01 = 1;   // MATRIX: three strides on the wall   // the INTENT, striking or not: a strike that runs out under a held stick settles straight into the guard step
-      if (!striking && !blocking && !dodging && !myDown.downed && vel.lengthSquared() > 0.05) {   // the shop never freezes the feet: the ring is empty, the drops are yours to walk over
+      if (striking || blocking || dodging || myDown.downed || wallRun) heroFeetS.setAll(0); else stepFeet(heroFeetS, vel, dtHero);
+      if (!striking && !blocking && !dodging && !myDown.downed && (vel.lengthSquared() > 0.05 || heroFeetS.lengthSquared() > 0.05)) {   // the shop never freezes the feet: the ring is empty, the drops are yours to walk over
         const before = player.root.position.clone();
-        player.root.position.addInPlace(vel.scale(dtHero));
+        player.root.position.addInPlaceFromFloats(heroFeetS.x * dtHero, 0, heroFeetS.z * dtHero);
         // Inset from the mat so the camera always has somewhere to stand behind
         // the player — see THE PLAY AREA note at the top.
         clampDisc(player.root.position);
         // G1/G3: the body TURNS onto its travel. This was `rotation.y = atan2(vel)` — a stick reversal moved the whole
         // body (and the over-shoulder camera behind it) in ONE frame; measured 172° between two rendered frames.
-        player.root.rotation.y = slewYaw(player.root.rotation.y, Math.atan2(vel.x, vel.z), TRAVEL_TURN_RATE, dt);
-        faceTarget = null;                       // the stick owns the facing again the moment the feet are free
-        if (dt > 0 && Vector3.Distance(before, player.root.position) / dt < 0.3) mySpeed01 = 0;   // pinned on the ring's edge: no stepping on the spot
+        if (vel.lengthSquared() > 0.05) player.root.rotation.y = slewYaw(player.root.rotation.y, Math.atan2(vel.x, vel.z), TRAVEL_TURN_RATE, dt);
+        if (vel.lengthSquared() > 0.05) faceTarget = null;                       // the stick owns the facing again the moment the feet are free
+        if (dt > 0 && heroFeetS.lengthSquared() > 0.09 && Vector3.Distance(before, player.root.position) / dt < 0.3) mySpeed01 = 0;   // pinned on the ring's edge: no stepping on the spot
       }
       // G1: a committed strike TURNS onto its target across the startup (it used to arrive in one frame)
       if (faceTarget !== null) {

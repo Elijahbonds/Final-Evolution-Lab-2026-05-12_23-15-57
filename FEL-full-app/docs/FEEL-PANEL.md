@@ -4335,3 +4335,26 @@ The rest are constants beside the code, not knobs. No running speed, jump height
 | `venue.structuresV1` | 1 | The built scenery in `visual/venueStructures.ts`: tanks, lanterns, scoreboards, lift towers and so on. 0 = none. A phone leaves out the pieces marked `far` |
 
 The Beach Bowl and the Beach Pitch have their own prop sets now. They wore the volleyball court's, which stood palms, tents and a fence in the field.
+
+## The gameplay pass (2026-12-17)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `arena.moveWeightV1` | 1 | Weight in the Physics Arena's feet, in all four arena games. 0 = the feet before |
+| `combat.fightWeightV1` | 1 | Karate Versus, Mixed Combat and The Hundred: the walk starts and stops over a few frames. In the two versus modes both fighters also back off and side-step slower than they close. 0 = as before |
+
+The numbers beside the code. No top speed forward and no jump height changed.
+
+| Where | Number | Before |
+|---|---|---|
+| `arena/arenaMove.ts` `MOVE` | push 30 m/s² from rest; at a full sprint 14 to build, 22 to turn, 20 to stop (soccer: the same shares of 28) | 30 (soccer 28) at every speed |
+| `arena/arenaMove.ts` `LANDING` | half the push for 0.14 s after a jump (hoops) | none |
+| `arena/arenaMove.ts` `DIRECTION` | 94 % sideways, 86 % backward (hoops, without the ball) | 100 % |
+| `arena/arenaMove.ts` `LINE_BRAKE` | slows into the court line at 16 m/s² | thrown back at 1.5 m/s |
+| `arena/arenaMove.ts` `PRESS_KEEP_SEC` | a jump pressed up to 0.16 s before landing counts | lost |
+| `arena/arenaMove.ts` `DUNK_RUN` | the take-off bends the run by up to 3.2 m/s so the hand meets the ring | kept the run he had |
+| `modes/PhysicsArena3v3Mode.ts` `CATCH_SHOT_SEC` | shoot held while a pass is coming (up to 1.2 s) is a catch and shoot | lost |
+| `core/fightFootwork.ts` `FIGHT_STEP` | 92 % sideways, 82 % backward, both fighters | 100 % |
+| `core/fighterRamp.ts` (not changed) | 90 % of full speed in 0.13 s, stopped in 0.08 s | only the player in Mixed Combat had it |
+
+Always on, whatever the knobs say: in arena 1v1 soccer a ball stuck in one place for 4 s is dropped back in, as the 3v3 already did.
