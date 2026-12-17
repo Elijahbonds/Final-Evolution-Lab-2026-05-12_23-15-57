@@ -22,7 +22,7 @@ import { creatureCanStand } from './layout';
 import type { Dweller, Shape } from './roster';
 
 /** sanctuary.exhibitionsOn: 1 = the partner's card offers a Garden run and the race runs on screen; 0 = no race (as before). */
-export const SANCTUARY_EXHIBITIONS_ON = 0;
+export const SANCTUARY_EXHIBITIONS_ON = 1;   // lane/sanctuary-finish 2026-12-17: 0 → 1, measured inside the `sanctuary` phone row both ways (docs/FEEL-PANEL.md "sanctuary-finish")
 export const RACE_LABEL = '[PLACEHOLDER] Garden run';
 export const RIBBONS_FLAG = 'sanctuary.ribbons';
 

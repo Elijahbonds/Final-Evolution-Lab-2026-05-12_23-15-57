@@ -4042,9 +4042,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/sanctuary-finish (2026-12-17; owner: "Let's finish everything that's specced"): docs/SANCTUARY-PLAN.md slice 5 (the Garden
   // run on screen) and slice 7's last two doors (the Coast's gate sign, the story's end card). Group "Sanctuary". 0 = as before. ──
   {
-    id: 'sanctuary.exhibitionsOn', label: 'Sanctuary: the Garden run, a race on screen from your partner card (1) / no race (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    id: 'sanctuary.exhibitionsOn', label: 'Sanctuary: the Garden run, a race on screen from your partner card (1) / no race (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
     source: 'lib/sanctuary/exhibition.ts SANCTUARY_EXHIBITIONS_ON',
-    hint: 'Your own partner card offers a Garden run (a placeholder name): every creature in the garden runs a fixed course round the sand pit, the climb wall and the pond, and stats and the course alone decide it, never luck. A banner shows the count and who leads, then the finish order. A win adds a ribbon to the partner card and nothing else: no XP, no currency, no item. 0 = no race and nothing of it built. Applies on the next visit.',
+    hint: 'Your own partner card offers a Garden run (a placeholder name): every creature in the garden runs a fixed course round the sand pit, the climb wall and the pond, and stats and the course alone decide it, never luck. A banner shows the count and who leads, then the finish order. A win adds a ribbon to the partner card and nothing else: no XP, no currency, no item. ON since 2026-12-17, measured inside the garden phone row upright and sideways. 0 = no race and nothing of it built. Applies on the next visit.',
   },
   {
     id: 'sanctuary.coastDoorOn', label: 'Sanctuary: a gate sign by the Coast Landing opens it (1) / no sign (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',

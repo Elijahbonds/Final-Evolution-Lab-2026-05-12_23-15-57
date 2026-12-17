@@ -2357,3 +2357,29 @@ Waiting on the owner:
 Defaults taken by lane/city-c10 (reversible, flagged): presence rides the party socket (the party is the city's room); "playing
 now" is the party's own activity line; a phone draws 3 friends and a desktop 5; the bench is 12 m round the door; made-game Join
 and Watch stay off (`MADE_NET_SEAT` false) until a made game's page reads a seat.
+
+## owner 2026-12-17 (chat): "let's finish everything that's specced": the Sanctuary's slice 5 on screen and slice 7's last doors (carried out on `lane/sanctuary-finish`, 2026-12-17)
+
+docs/SANCTUARY-PLAN.md §3.5 and §3.7. The numbers are in docs/FEEL-PANEL.md, "sanctuary-finish".
+
+**The Garden run** (`[PLACEHOLDER]` name, kept a placeholder) is behind `sanctuary.exhibitionsOn`, which ships **1**. It was
+measured inside the garden's phone row (`sanctuary`), upright and sideways. One number changes it back.
+- The prize is the `sanctuary.ribbons` flag only: no XP, no currency, no item.
+- Stats and the fixed course decide it, with no luck roll.
+- Only your own partner can start a run. A loaned partner gets no ribbon.
+
+**The doors.** Each has its own switch, and both also follow `sanctuary.doorsOn`.
+- `sanctuary.storyDoorOn` **1**: "Visit the Sanctuary" on the Adventure's chapter end card.
+- `sanctuary.coastDoorOn` **1**: a gate sign by the Coast's Landing.
+- The garden's corner link goes back to the Coast or the Story.
+- The Play chip and the picker are unchanged. Every menu still opens every page directly.
+- No page, price, policy text, table, route, dependency or ad. `/play/venice` is unchanged.
+
+Defaults taken by lane/sanctuary-finish (reversible, flagged):
+- `assumption:` the two new doors ship 1 under the owner's 2026-12-01 "Add a door now" for the Sanctuary's doors, and under
+  the plan's "Behind one switch". Each new door also has its own switch.
+- `assumption:` the gate stands at (85, 19), on the sand just south of the Landing's beach end.
+- The Coast's sign is a label over the page and draws nothing on the canvas. The reason: the Landing already sits at the Coast
+  guard's `PLACE_DRAWS` 87, and a drawn sign and ring made 89. The limit was not raised.
+- `assumption:` visitors run on the baseline stats (30 each), and residents on their species' base stats.
+- The course got two extra bends so no leg crosses a trunk or the basket (FEEL-PANEL lists the points).

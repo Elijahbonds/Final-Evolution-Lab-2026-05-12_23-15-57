@@ -3,6 +3,7 @@
 //   garden.html          the real garden through runMode (scripts/probes/sanctuary/garden-entry.ts: ?seed=1&met=all&race=1&feel=...),
 //                        the page the `sanctuary` phone row is measured on (finish-p6's build, unchanged)
 //   zone.html            the real Coast (scripts/probes/coast-islands/zone-entry.ts: ?drive=<x>,<z>&feel=...), the `coast_zone` row's page
+//   zonegate.html        the same Coast with the gate's sign and card over it (zone-gate-entry.tsx), for the gate's pictures
 //   play/sanctuary/      the REAL /play/sanctuary stage in React (scripts/probes/sanctuary/page-entry.tsx: ?grown=1&feel=...), with the
 //                        app's Tailwind, for the race's banner and finish order on a phone
 //   cards.html           the story's chapter end card and the Coast's gate card, rendered from the real components (cards-entry.tsx)
@@ -25,6 +26,9 @@ const common = {
 execFileSync(process.execPath, [path.join(APP, 'scripts/probes/finish-p6/build-site.mjs'), SITE], { cwd: APP, stdio: 'inherit' });
 await esbuild.build({ ...common, entryPoints: [path.join(APP, 'scripts/probes/coast-islands/zone-entry.ts')], outfile: path.join(SITE, 'zone.js') });
 fs.writeFileSync(path.join(SITE, 'zone.html'), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}#card{display:none;position:fixed;left:16px;right:16px;top:16px;padding:12px;border-radius:16px;background:rgba(0,0,0,.75);color:#fff;font:600 16px system-ui}#card .btn{margin-top:8px;padding:12px;border-radius:12px;background:#facc15;color:#000;text-align:center;font-weight:800}</style></head><body><canvas id="c"></canvas><div id="card"></div><script src="zone.js"></script></body></html>`);
+// the same Coast with the gate's sign and card over it (the real component), for the gate's pictures
+await esbuild.build({ ...common, entryPoints: [path.join(HERE, 'zone-gate-entry.tsx')], outfile: path.join(SITE, 'zonegate.js') });
+fs.writeFileSync(path.join(SITE, 'zonegate.html'), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}#card{display:none}#root{position:fixed;inset:0;pointer-events:none;color:#fff}</style></head><body><canvas id="c"></canvas><div id="card"></div><div id="root"></div><script src="/zonegate.js"></script></body></html>`);
 await esbuild.build({ ...common, entryPoints: [path.join(APP, 'scripts/probes/sanctuary/page-entry.tsx')], outfile: path.join(SITE, 'sanctuary.js') });
 await esbuild.build({ ...common, entryPoints: [path.join(HERE, 'cards-entry.tsx')], outfile: path.join(SITE, 'cards.js') });
 execFileSync(path.join(APP, 'node_modules/.bin/tailwindcss'), ['-c', path.join(APP, 'tailwind.config.ts'), '-i', path.join(APP, 'app/globals.css'), '-o', path.join(SITE, 'app.css')], { cwd: APP, stdio: 'ignore' });

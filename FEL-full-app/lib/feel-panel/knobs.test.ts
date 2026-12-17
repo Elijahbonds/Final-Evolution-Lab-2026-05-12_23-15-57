@@ -954,14 +954,16 @@ describe('the feel knob catalogue', () => {
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Sanctuary']);
     }
     // the owner's switches this lane must not move (OWNER-DECISIONS 2026-11-25, 2026-12-01; PLAN-FINISH phase 6 "Unchanged")
-    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
+    // lane/sanctuary-finish 2026-12-17: sanctuary.exhibitionsOn left this list. The plan ships it ON once measured inside the phone
+    // row ("ON only when the bar holds", docs/SANCTUARY-PLAN.md slice 5). It was measured inside and ships 1; its own test is below.
+    for (const id of ['sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
       const k = FEEL_KNOB_BY_ID.get(id);
       if (k) expect(k.def, id).toBe(0);
     }
   });
   it('lane/sanctuary-finish: the Garden run (slice 5) and the Coast and story doors (slice 7) are three switches in group Sanctuary, their constants the defaults', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
-    expect(def('sanctuary.exhibitionsOn')).toBe(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON);
+    expect(def('sanctuary.exhibitionsOn')).toBe(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON); expect(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON).toBe(1);   // measured inside the row, 2026-12-17
     expect(def('sanctuary.coastDoorOn')).toBe(SANCT_DOOR.SANCTUARY_COAST_DOOR_ON);
     expect(def('sanctuary.storyDoorOn')).toBe(SANCT_DOOR.SANCTUARY_STORY_DOOR_ON);
     for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.coastDoorOn', 'sanctuary.storyDoorOn']) {
