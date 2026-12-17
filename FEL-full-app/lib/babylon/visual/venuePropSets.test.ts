@@ -49,6 +49,8 @@ const PLAY: Record<string, { hx: number; z: [number, number]; fan?: boolean }> =
   'surf-break':   { hx: 78, z: [-60, 110] },
   'beach-court':  { hx: 7.5, z: [-12, 12] },     // ARENA-10PHASE P5: the 18×9 court plus its 3 m free zone
   'gym':          { hx: 10, z: [-12, 12] },
+  'beach-bowl':   { hx: 21, z: [-12, 42] },      // 2026-12-17: the gridiron on the sand, and the runner camera behind its start
+  'beach-pitch':  { hx: 12, z: [-30, 12] },      // the penalty box side of the pitch, goal line z 10.4
 };
 
 describe('venuePropSets', () => {

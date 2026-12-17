@@ -1771,6 +1771,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: 1v1, 3v3 and carnival use the dunk Venice boardwalk (sand, no kit palms / bushes / lawn tufts). Off: the lawn.',
   },
   {
+    id: 'venue.kitSurfaceV1', label: 'Scenery surfaces and varied trees on (1) / flat colours, identical copies (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
+    source: 'lib/babylon/visual/kitSurfaces.ts KIT_SURFACE_V1',
+    hint: 'On: bark, leaves, rock, canvas, steel and concrete have a grain and relief, and no two trees in a row match. Off: the flat look before 2026-12-17.',
+  },
+  {
+    id: 'venue.structuresV1', label: 'Built scenery round each venue on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
+    source: 'lib/babylon/visual/venueStructures.ts VENUE_STRUCTURES_V1',
+    hint: 'On: water tanks on the rooftop, stone lanterns at the shrine, scoreboards at the ballparks and so on. Off: the sets before 2026-12-17.',
+  },
+  {
     id: 'venue.iblEnvV1', label: 'Prefiltered .env sky light on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
     source: 'lib/babylon/scene/venueQualityV1.ts VQ',
     hint: 'On: each mood lights from a prefiltered CC0 .env (public/env). Off: the procedural environment light.',

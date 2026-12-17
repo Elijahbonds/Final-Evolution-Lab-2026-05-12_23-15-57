@@ -4326,3 +4326,12 @@ The rest are constants beside the code, not knobs. No running speed, jump height
 | `arena/arenaGait.ts` | `ARENA_HOLD` 0.14 | How far under an edge a stride is kept, so it does not flicker |
 
 `assumption:` arena soccer's dribble covers 3.6 m/s at its normal pace (not measured).
+
+## The venue pass (2026-12-17)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `venue.kitSurfaceV1` | 1 | Bark, leaf, rock, canvas, steel, brick and concrete on the flat-coloured kit models; trees and bushes differ by up to 16 % in size and 14 % in light; the forest courts' trees get lumpy crowns, roots and limbs. 0 = the flat look |
+| `venue.structuresV1` | 1 | The built scenery in `visual/venueStructures.ts`: tanks, lanterns, scoreboards, lift towers and so on. 0 = none. A phone leaves out the pieces marked `far` |
+
+The Beach Bowl and the Beach Pitch have their own prop sets now. They wore the volleyball court's, which stood palms, tents and a fence in the field.

@@ -2,7 +2,7 @@
 // Positions are metres in the venue's frame; every prop sits OUTSIDE the play
 // area the mode defines (court 16×28 centred; dojo mat 14×14; pitch 50×70 with the
 // goal line at z 10.4; gridiron x ±20 over z 0..40; links green 60×90, holes at
-// z 26–39; skatepark ±33; piste half-width 17; surf half-width 45).
+// z 26–39; skatepark ±33; what is BUILT round the same venues is in venueStructures.ts; piste half-width 17; surf half-width 45).
 export interface PropPlacement {
   kit: string; model: string; at: [number, number, number]; yaw?: number; scale?: number;
   /** replace the kit palette colour (e.g. a green over the nature kit's teal canopy): one hex for every part, or a hex per
@@ -392,6 +392,18 @@ export const VENUE_PROP_SETS: Record<string, PropPlacement[]> = {
     ...line('nature', 'tree_palmTall', [-60, 52], [60, 52], 9, 0, 5.5), ...line('nature', 'tree_palmBend', [-56, -30], [-58, 40], 5, 0.4, 5.0), ...line('nature', 'tree_palm', [56, -30], [58, 40], 5, 0.4, 5.0),
     { kit: 'venice', model: 'pier_far', at: [-50, 0, -125], yaw: 0.2 },
     { kit: 'venice', model: 'sail_billboard_0', at: [36, 0, -8], yaw: -Math.PI / 2 }, { kit: 'venice', model: 'sail_billboard_2', at: [36, 0, 14], yaw: -Math.PI / 2 },
+  ],
+  // 2026-12-17: the Beach Bowl (football) and the Beach Pitch (penalty) borrowed the volleyball court's set, so its palms, tents, fence
+  // line and shop stood IN the field: the gridiron runs x ±20 over z 0..40 and that fence crossed it at z 26. Their own sets, textured.
+  'beach-bowl': [
+    ...[-6, 46, 54].flatMap((z, i) => [palm(-25, z, 11 + i, i * 1.7), palm(25.5, z - 1, 12 + i * 0.6, 2 + i)]),
+    palm(-38, -12, 13, 0.7), palm(38, -14, 12.4, 1.9), palm(-41, 38, 14, 3.1), palm(41, 41, 13.2, 4.2), palm(-14, 63, 13, 5.2), palm(15, 64, 14, 0.5), palm(0, -24, 12.5, 2.6),
+    { ...SMOOTH_TENT, at: [-24.5, 0, 2], yaw: Math.PI / 2, scale: 2.6 }, { ...SMOOTH_TENT, at: [24.5, 0, 2], yaw: -Math.PI / 2, scale: 2.6 }, { ...SMOOTH_TENT, at: [-8, 0, 50], yaw: Math.PI, scale: 2.8 },
+    { kit: 'racing', model: 'flagRed', at: [-22.5, 0, 42], scale: 2.4 }, { kit: 'racing', model: 'flagGreen', at: [22.5, 0, 42], scale: 2.4 },
+  ],
+  'beach-pitch': [
+    palm(-17, 19, 10.5, 0.4), palm(17.5, 18, 11.2, 2.3), palm(-7, 24, 12, 3.6), palm(8, 25, 11.4, 5.1),
+    { ...SMOOTH_TENT, at: [0, 0, 20], yaw: Math.PI, scale: 2.6 }, { kit: 'racing', model: 'flagGreen', at: [-13, 0, 14], scale: 2.2 }, { kit: 'racing', model: 'flagRed', at: [13, 0, 14], scale: 2.2 },
   ],
   'gym': [
     { kit: 'racing', model: 'grandStand', at: [0, 0, 16], yaw: Math.PI, scale: 2.4 }, { kit: 'racing', model: 'overheadLights', at: [0, 0, -14], scale: 2.4 },

@@ -20,6 +20,8 @@ import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
 import { buildNexusScene, type BuiltScene } from '../nexus/NexusWebScene';
 import { mountVenueProps, propSetFor, type VenuePropsHandle } from '../visual/VenueProps';
 import { VENUE_PROP_SETS, surroundSize, surroundColor, surroundDetail } from '../visual/venuePropSets';
+import { mountStructures, type StructuresHandle } from '../visual/venueStructureBuild';
+import { VENUE_STRUCTURES, structureKeys, structuresOn } from '../visual/venueStructures';
 import { Color3, MeshBuilder, PBRMaterial } from '@babylonjs/core';
 import { dressHoop } from '../visual/meshyProps';
 import { VQ } from '../scene/venueQualityV1';
@@ -247,8 +249,12 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   // not of the county around it — so a mapped venue needs the surround at least as much as an unmapped one:
   // tennis, derby and penalty all carry a mapKey and all three were the ones floating props. The surround sits
   // 4 cm under everything, so it shows only where nothing else reaches.
-  if (propSet && VENUE_PROP_SETS[propSet]?.length) {
-    const [sw, sd] = surroundSize(VENUE_PROP_SETS[propSet], spec.ground.size);
+  // 2026-12-17: what is built round the place itself (a fight arena, a court location, a picked look), beside its prop set's own.
+  const builtKeys = structureKeys({ arenaId: options.arena?.id, locationId: location?.id, modeId, lookId: options.arena ? undefined : options.look?.id });
+  const stood = [...(propSet ? VENUE_PROP_SETS[propSet] ?? [] : []), ...(structuresOn() && !spec.props.some((p) => p.kind === 'stage') ? [...builtKeys, ...structureKeys({ propSet })].flatMap((k) => VENUE_STRUCTURES[k]).map((s) => ({ kit: '', model: s.kind, at: [s.x, 0, s.z] as [number, number, number] })) : [])];
+  // Blossom lays its own ground to the horizon (courtLocations GROUND_DISC): a second plane at the same height would fight it
+  if (stood.length && location?.id !== 'blossom') {
+    const [sw, sd] = surroundSize(stood, spec.ground.size);
     if (sw > spec.ground.size[0] || sd > spec.ground.size[1]) {
       surround = MeshBuilder.CreateGround('venue_surround', { width: sw, height: sd }, ctx.scene);
       surround.position.y = -0.04;
@@ -332,6 +338,8 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     { crowdCards: modeId === 'basketball_dunk' || feel('venue.halfCourtCrowdCards', HALF_COURT_CROWD_CARDS) >= 0.5, phoneRail: modeId !== 'basketball_dunk' });   // VENUE-QUALITY v1: venue.veniceHoopsV1 (off) gives 1v1/3v3 the dunk's Venice
   void dressHoop(ctx.scene, built.root);   // owner 2026-09-05: the scanned Venice hoop stands in for the procedural one, every court, every location
   let props: VenuePropsHandle | null = null; let propsGone = false;
+  let structures: StructuresHandle | null = null;
+  if (builtKeys.length) dressingJobs.push(() => { if (!propsGone) structures = mountStructures(ctx.scene, builtKeys, { parent: built.root }); });
   // HIDE THE STUBS WHEN THE KIT IS ON (SHARED-PLACE-FLOOR). A spec's 'palm' is a cylinder under a six-sided cone and its
   // plain 'lamp' is a pole with a glowing ball; both were placeholders for exactly what the CC0 set stands around the same
   // venue (real palms, real light masts), so a venue with a set drew both — a cone tree beside a palm. Only once the set
@@ -455,7 +463,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     dispose() {
       disposed = true;
       ctx.camDirector?.invalidateBounds?.();
-      propsGone = true; props?.dispose(); props = null;
+      propsGone = true; props?.dispose(); props = null; structures?.dispose(); structures = null;
       built.dispose();
     },
   };
