@@ -32,8 +32,9 @@ import { feel } from '@/lib/feel-panel/feel';
  *  (shipped) nothing is drawn differently; your play's relit marks are kept on this device for when the life switch is on. */
 export const CITY_RESTORE = 1;
 /** city.stormside: 1 = Stormside's six story places as façades and door cards (the Corner Store with its room); 0 = dark arches.
- *  Ships 0: measured inside the row, but it changes today's city with world.lifeOn 0, which the brief keeps as today (owner's call). */
-export const CITY_STORMSIDE = 0;
+ *  Ships 0: measured inside the row, but it changes today's city with world.lifeOn 0, which the brief keeps as today (owner's call).
+ *  lane/city-finish: ships 1, the owner's call on card c-storm (2026-12-17, "Stormside on"), re-measured on the phone row. */
+export const CITY_STORMSIDE = 1;
 export const cityRestoreOn = (): boolean => feel('city.restore', CITY_RESTORE) >= 0.5;
 export const cityStormsideOn = (): boolean => feel('city.stormside', CITY_STORMSIDE) >= 0.5;
 
