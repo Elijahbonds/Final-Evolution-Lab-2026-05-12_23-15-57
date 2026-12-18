@@ -34,11 +34,11 @@
       "type": "lesson",
       "headline": "If–then plans",
       "lines": [
-        "'When it's 6 pm, I'll practise for 10 minutes' beats 'I'll practise more.'",
+        "'When it's 6 pm, I'll practice for 10 minutes' beats 'I'll practice more.'",
         "Psychologist Peter Gollwitzer called these implementation intentions.",
         "A review of 94 studies found they reliably improve follow-through."
       ],
-      "visual": { "kind": "compare", "left": { "label": "Vague goal", "text": "I want to practise" }, "right": { "label": "If–then plan", "text": "At 6 pm, I practise" } },
+      "visual": { "kind": "compare", "left": { "label": "Vague goal", "text": "I want to practice" }, "right": { "label": "If–then plan", "text": "At 6 pm, I practice" } },
       "source": "Gollwitzer & Sheeran (2006), Advances in Experimental Social Psychology."
     },
     {

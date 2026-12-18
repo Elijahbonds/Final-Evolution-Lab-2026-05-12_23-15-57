@@ -166,3 +166,26 @@ describe('the words', () => {
     expect(clampHeight(99)).toBe(HEIGHT_MAX_IN); expect(clampHeight(10)).toBe(HEIGHT_MIN_IN); expect(clampHeight('x')).toBe(HEIGHT_DEFAULT_IN);
   });
 });
+
+// LANG-PASS B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story). A tuned range, flagged: the
+// floor widens 6'0" → 5'10"; every height that was legal plays exactly as before; the lengths follow the screen's one unit system.
+describe('B18: the height range widens downward, the old numbers unchanged, one unit system', () => {
+  it('5\'10" is legal and every position still trades to 0 there (no rating pinned under the 40 floor)', () => {
+    expect(HEIGHT_MIN_IN).toBe(70); expect(HEIGHT_MAX_IN).toBe(80); expect(HEIGHT_DEFAULT_IN).toBe(76);
+    for (const p of HOOPS_POSITIONS) {
+      for (let h = HEIGHT_MIN_IN; h <= HEIGHT_MAX_IN; h++) {
+        const r = startingRatings(p, h);
+        expect(HOOPS_RATING_IDS.reduce((s, id) => s + r[id], 0), `${p} ${h}`).toBe(HOOPS_RATING_IDS.length * 50);
+      }
+    }
+    expect(startingRatings('guard', 70)).toEqual({ speed: 59, handle: 60, shooting: 51, finishing: 40, defense: 40 });
+    expect(startingRatings('guard', 72)).toEqual({ speed: 57, handle: 58, shooting: 51, finishing: 42, defense: 42 });   // as before
+    expect(heightLabel(70)).toBe('5\'10"'); expect(heightLine(70)).toBe('Reach −9 cm'); expect(heightLookScale(70)).toBeCloseTo(0.96, 12);
+  });
+  it('labels in one unit system: no system named is today\'s words; imperial reads inches, metric reads centimetres', () => {
+    expect(heightLabel(76, 'imperial')).toBe('6\'4"'); expect(heightLabel(76, 'metric')).toBe('193 cm');
+    expect(heightLine(80, bands(), 'metric')).toBe('Reach +6 cm'); expect(heightLine(80, bands(), 'imperial')).toBe('Reach +2.4 in');
+    expect(effectLine('defense', 90, bands(), 'imperial')).not.toMatch(/cm/);
+    expect(effectLine('defense', 90, bands(), 'metric')).toBe(effectLine('defense', 90, bands()));
+  });
+});

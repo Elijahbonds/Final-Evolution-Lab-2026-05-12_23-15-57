@@ -3,7 +3,7 @@
  *
  * A registered athlete gets a stable share code (/?ref=CODE). When a lead who
  * arrived via that code converts to a registered account, the REFERRER earns
- * shards exactly once (idempotent per referred user), the conversion is
+ * a reward exactly once (Lab Credits plus a cosmetic since LANG-PASS B14; shards before) (idempotent per referred user), the conversion is
  * recorded, and the referrer is emailed. All conversion work is best-effort:
  * a referral hiccup must NEVER fail a signup.
  *
@@ -12,16 +12,51 @@
  */
 import 'server-only';
 import type { PrismaClient } from '@/lib/generated/prisma';
-import { grantServerReward } from '@/lib/wallet/wallet-service';
-import { REASON } from '@/lib/wallet/reward-rules';
+import { applyLc, grantServerReward, resolveRule } from '@/lib/wallet/wallet-service';
+import { DEFAULT_REWARD_RULES, REASON, computeGrant } from '@/lib/wallet/reward-rules';
 import { areBothReferralAdults } from '@/lib/marketing/referralAdult';
 import { sendReferralRewardEmail } from '@/lib/marketing/email';
 import { normalizeEmail } from '@/lib/marketing/funnel';
-import { generateReferralCode, isValidReferralCode } from '@/lib/marketing/referral-core';
+import {
+  REFERRAL_SIGNUP_COSMETIC, REFERRAL_SIGNUP_COSMETIC_NAME, REFERRAL_SIGNUP_DAILY_MAX, REFERRAL_SIGNUP_PAYS_LC,
+  generateReferralCode, isValidReferralCode,
+} from '@/lib/marketing/referral-core';
 import { isCoachReferralTrackingEnabled } from '@/lib/flags';
 import { coachAttributionGate } from '@/lib/marketing/coachReferral';
 
 export { generateReferralCode, isValidReferralCode };
+
+// LANG-PASS B14: what the ?ref= sign-up pays (Lab Credits plus a cosmetic) is set in lib/marketing/referral-core.ts, pure, so the
+// share cards can say the same numbers the payout uses.
+/** The referrer's Lab Credits (inside the daily limit) and, the first time, the cosmetic. Throws only on a database error. */
+async function payReferralLcAndCosmetic(
+  prisma: PrismaClient, referrerId: string, referredUserId: string, code: string,
+): Promise<{ lc: number; cosmetic: string | null }> {
+  let lc = 0;
+  const rule = (await resolveRule(prisma as never, REASON.REFERRAL_SIGNUP_LC).catch(() => null)) ?? DEFAULT_REWARD_RULES[REASON.REFERRAL_SIGNUP_LC];
+  const amount = rule && rule.active && rule.currency === 'lc' ? computeGrant(rule, {}) : 0;
+  if (amount > 0) {
+    const paidToday = await prisma.walletLedgerEntry.count({
+      where: { wallet: { playerId: referrerId }, reasonCode: REASON.REFERRAL_SIGNUP_LC, createdAt: { gte: new Date(Date.now() - 86_400_000) } },
+    });
+    if (paidToday < REFERRAL_SIGNUP_DAILY_MAX) {
+      // the same key the shard grant used, so a sign-up that was already paid in shards is never paid again
+      const paid = await applyLc(prisma, {
+        playerId: referrerId, delta: amount, reasonCode: REASON.REFERRAL_SIGNUP_LC, source: 'milestone',
+        idempotencyKey: `referral:${referredUserId}`, metadata: { referredUserId, code },
+      });
+      lc = paid.replayed ? 0 : paid.delta;
+    }
+  }
+  let cosmetic: string | null = null;
+  try {
+    await prisma.cardOwnership.create({ data: { userId: referrerId, cardKey: REFERRAL_SIGNUP_COSMETIC } });
+    cosmetic = REFERRAL_SIGNUP_COSMETIC;
+  } catch (e: any) {
+    if (e?.code !== 'P2002') throw e; // P2002: already owned, so this referral pays Lab Credits only
+  }
+  return { lc, cosmetic };
+}
 
 /** Get or lazily create the caller's stable referral code. */
 export async function ensureReferralCode(prisma: PrismaClient, userId: string): Promise<string> {
@@ -46,13 +81,27 @@ export async function ensureReferralCode(prisma: PrismaClient, userId: string): 
   throw new Error('could not allocate referral code');
 }
 
+/** LANG-PASS B14: the Lab Credits sign-up referrals have paid this referrer (the ledger's REFERRAL_SIGNUP_LC rows). Best-effort: a
+ *  failed read shows 0 and never fails the card. */
+async function referralLcEarned(prisma: PrismaClient, userId: string): Promise<number> {
+  try {
+    const agg = await prisma.walletLedgerEntry.aggregate({
+      where: { wallet: { playerId: userId }, reasonCode: REASON.REFERRAL_SIGNUP_LC, delta: { gt: 0 } },
+      _sum: { delta: true },
+    });
+    return Number(agg._sum.delta ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
 /** Referral stats for the caller's profile UI. */
 export async function getReferralStats(prisma: PrismaClient, userId: string) {
   const rc = await prisma.referralCode.findUnique({
     where: { userId },
     include: { _count: { select: { conversions: true } } },
   });
-  if (!rc) return { code: null as string | null, clicks: 0, signups: 0, conversions: 0, shardsEarned: 0 };
+  if (!rc) return { code: null as string | null, clicks: 0, signups: 0, conversions: 0, shardsEarned: 0, lcEarned: 0 };
   const agg = await prisma.referralConversion.aggregate({
     where: { referrerId: userId },
     _sum: { shardsAwarded: true },
@@ -63,6 +112,7 @@ export async function getReferralStats(prisma: PrismaClient, userId: string) {
     signups: rc.signups,
     conversions: rc._count.conversions,
     shardsEarned: agg._sum.shardsAwarded ?? 0,
+    lcEarned: await referralLcEarned(prisma, userId),
   };
 }
 
@@ -75,7 +125,7 @@ export async function getReferralStats(prisma: PrismaClient, userId: string) {
 export async function convertReferralOnSignup(
   prisma: PrismaClient,
   args: { referredUserId: string; email: string; refCode?: string | null }
-): Promise<{ converted: boolean; shards: number }> {
+): Promise<{ converted: boolean; shards: number; lc?: number; cosmetic?: string | null }> {
   try {
     const email = normalizeEmail(args.email);
     const lead = await prisma.marketingLead.findUnique({ where: { email } });
@@ -116,13 +166,20 @@ export async function convertReferralOnSignup(
     // `converted`: that is the lead's lifecycle, not attribution.
     if (!(await areBothReferralAdults(prisma, rc.userId, args.referredUserId))) return { converted: false, shards: 0 };
 
-    const grant = await grantServerReward(prisma, {
-      playerId: rc.userId,
-      reasonCode: REASON.REFERRAL_BONUS,
-      idempotencyKey: `referral:${args.referredUserId}`,
-      metadata: { referredUserId: args.referredUserId, code },
-    });
-    const shards = grant.granted.shards;
+    // LANG-PASS B14: Lab Credits plus a cosmetic; REFERRAL_SIGNUP_PAYS_LC = 0 restores the shards exactly as before.
+    let shards = 0;
+    let reward: { lc: number; cosmetic: string | null } | null = null;
+    if (REFERRAL_SIGNUP_PAYS_LC > 0) {
+      reward = await payReferralLcAndCosmetic(prisma, rc.userId, args.referredUserId, code);
+    } else {
+      const grant = await grantServerReward(prisma, {
+        playerId: rc.userId,
+        reasonCode: REASON.REFERRAL_BONUS,
+        idempotencyKey: `referral:${args.referredUserId}`,
+        metadata: { referredUserId: args.referredUserId, code },
+      });
+      shards = grant.granted.shards;
+    }
 
     await prisma.referralConversion.create({
       data: {
@@ -136,9 +193,13 @@ export async function convertReferralOnSignup(
 
     // Email the referrer their reward (best-effort).
     const referrer = await prisma.user.findUnique({ where: { id: rc.userId }, select: { email: true, name: true } });
-    if (referrer?.email) void sendReferralRewardEmail(referrer.email, referrer.name ?? 'Athlete', shards);
+    if (referrer?.email) {
+      // nothing to tell when the daily limit held the LC back and the cosmetic was already owned
+      if (reward) { if (reward.lc > 0 || reward.cosmetic) void sendReferralRewardEmail(referrer.email, referrer.name ?? 'Athlete', { lc: reward.lc, cosmetic: reward.cosmetic ? REFERRAL_SIGNUP_COSMETIC_NAME : null }); }
+      else void sendReferralRewardEmail(referrer.email, referrer.name ?? 'Athlete', shards);
+    }
 
-    return { converted: true, shards };
+    return reward ? { converted: true, shards, lc: reward.lc, cosmetic: reward.cosmetic } : { converted: true, shards };
   } catch (err) {
     console.error('convertReferralOnSignup failed', err);
     return { converted: false, shards: 0 };

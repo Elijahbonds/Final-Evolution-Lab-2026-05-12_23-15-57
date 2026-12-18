@@ -39,7 +39,7 @@ export interface CoachSetupStep {
 }
 
 export const COACH_SETUP_STEPS: readonly CoachSetupStep[] = [
-  { id: 'brand', title: 'Brand your space', line: 'Your coaching name and one accent colour. Athletes see it on your page and on their Today.', adultOnly: false },
+  { id: 'brand', title: 'Brand your space', line: 'Your coaching name and one accent color. Athletes see it on your page and on their Today.', adultOnly: false },
   { id: 'offer', title: 'Pick an offer template', line: 'Start from a template, not a blank page. You can change every word later.', adultOnly: false },
   { id: 'price', title: 'Set the price people will see', line: 'Nothing is charged here. It stays a draft until payments open, or pick "coming later".', adultOnly: true },
   { id: 'invite', title: 'Invite your first person', line: 'One link, for one athlete.', adultOnly: false },

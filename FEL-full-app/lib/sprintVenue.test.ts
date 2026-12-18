@@ -15,6 +15,7 @@ describe('Beach Sprint names its track', () => {
   it('the loader names the place that loads, not the gym', () => {
     const loader = readFileSync(path.resolve(__dirname, '../app/play/sprint/_components/loader.tsx'), 'utf8');
     expect(loader).not.toContain('venue="Muscle Beach Gym"');
+    expect(loader).not.toContain('venue="The Sand Pit Gym"');   // LANG-PASS B3: the gym's new name
     expect(loader).toContain("readPlaceLook('sprint')");
     expect(loader).toContain('venue={venue}');
   });

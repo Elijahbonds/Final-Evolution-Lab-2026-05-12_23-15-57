@@ -80,7 +80,7 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
 
       <section className={card} data-start-squad>
         <h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Start a squad</h2>
-        <p className="mt-1 text-[12.5px] text-white/50">Pick a name and a colour. Friends join with your code.</p>
+        <p className="mt-1 text-[12.5px] text-white/50">Pick a name and a color. Friends join with your code.</p>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Squad name">
           {names.map((n) => (
             <button key={n} role="radio" aria-checked={name === n} onClick={() => setName(n)}
@@ -103,7 +103,7 @@ export function GroupsHome({ initial, initialNames }: { initial: GroupsHomeData;
       {initial.certifiedCoach && (
         <section className={card} data-start-team>
           <div className="flex items-center gap-2"><Users className="h-4 w-4 text-fel-violet" /><h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Start a team</h2></div>
-          <p className="mt-1 text-[12.5px] text-white/50">For coaches: athletes who join a team join your roster. The colour above is the team’s too.</p>
+          <p className="mt-1 text-[12.5px] text-white/50">For coaches: athletes who join a team join your roster. The color above is the team’s too.</p>
           <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void create('team'); }}>
             <input value={teamName} onChange={(e) => setTeamName(e.target.value.slice(0, 32))} placeholder="Team name" aria-label="Team name" maxLength={32}
               className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-[15px] text-white placeholder:text-white/50" />

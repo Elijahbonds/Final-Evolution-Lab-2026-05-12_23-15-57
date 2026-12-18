@@ -58,7 +58,7 @@ export function SquadSection({ data }: { data: ProfileV2Data }) {
         </Card>
       </div>
       <div className="mt-3">
-        <Coming title="Friends & Squads" text="A friends list, and Squads with a name, a colour and a home court. Until then, duels and challenge links are how you play friends." />
+        <Coming title="Friends & Squads" text="A friends list, and Squads with a name, a color and a home court. Until then, duels and challenge links are how you play friends." />
       </div>
     </Section>
   );

@@ -35,7 +35,7 @@
       "headline": "Testing yourself is a way of learning",
       "lines": [
         "Pulling an answer out of memory strengthens it more than re-reading it.",
-        "Students who practised recall remembered more a week later than students who re-studied.",
+        "Students who practiced recall remembered more a week later than students who re-studied.",
         "So the quizzes here aren't exams — they're the workout."
       ],
       "visual": { "kind": "compare", "left": { "label": "Re-read", "text": "Feels easy, fades" }, "right": { "label": "Recall", "text": "Feels hard, sticks" } },
@@ -146,7 +146,7 @@
       "topic": "psychology",
       "type": "fact",
       "headline": "The halo effect",
-      "text": "One good trait colours how we judge the rest. Thorndike found officers who rated a soldier highly on one quality tended to rate him highly on unrelated ones too.",
+      "text": "One good trait colors how we judge the rest. Thorndike found officers who rated a soldier highly on one quality tended to rate him highly on unrelated ones too.",
       "source": "Thorndike (1920), 'A Constant Error in Psychological Ratings', Journal of Applied Psychology."
     },
     {

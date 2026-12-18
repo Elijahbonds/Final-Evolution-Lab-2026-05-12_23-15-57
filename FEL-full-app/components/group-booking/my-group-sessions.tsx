@@ -29,7 +29,7 @@ export function MyGroupSessions({ compact = false }: { compact?: boolean } = {})
   const act = async (body: Record<string, unknown>, okLine: string) => {
     const r = await postJson(fetch, ME_API, body);
     const code = String(r?.json.error ?? '');
-    setMsg(r && r.status < 300 ? (r.json.late ? 'Cancelled. This one counts as used.' : okLine) : (MAKEUP_REFUSAL_COPY as Record<string, string>)[code] ?? errorLine(code));
+    setMsg(r && r.status < 300 ? (r.json.late ? 'Canceled. This one counts as used.' : okLine) : (MAKEUP_REFUSAL_COPY as Record<string, string>)[code] ?? errorLine(code));
     setConfirm(null);
     load();
   };

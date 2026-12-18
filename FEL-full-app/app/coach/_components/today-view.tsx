@@ -86,6 +86,7 @@ import { EmptyState } from '@/components/ui/fel/empty-state';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { logged, saveErrorMessage } from '@/lib/ui/friendlyErrors';
 import { CheckCircle2, ChevronRight, ExternalLink, KeyRound, Loader2, MessageSquare, Video, X } from 'lucide-react';
 import { GateHeldList, GateSwapLine } from '@/components/coach/protocol-gate-line';
 import { SetLogger, UnitSwitch, readWeightUnit, writeWeightUnit } from '@/components/coach/set-logger';
@@ -239,7 +240,7 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
         return;
       }
       if (copy && j.sessionExerciseId) setErrors({ [j.sessionExerciseId]: `${j.set ? `Set ${j.set}: ` : ''}${copy}` });
-      toast.error(copy ? `Not saved. ${j.set ? `Set ${j.set}: ` : ''}${copy}` : `Could not save (${j.error ?? r.status})`);
+      toast.error(copy ? `Not saved. ${j.set ? `Set ${j.set}: ` : ''}${copy}` : logged(saveErrorMessage(), 'today', j.error ?? r.status));   // LANG-PASS L2: was the raw code or status
       return;
     }
     toast.success(complete ? 'Session done — your coach will see it' : 'Saved');

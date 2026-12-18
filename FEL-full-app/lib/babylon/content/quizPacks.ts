@@ -51,7 +51,7 @@ export const WHO_SCENE_IT_PACK: QuizPack = {
       options: [{ id: 'gym', label: 'Evolution Gym' }, { id: 'cypher', label: 'The Cypher' },
                 { id: 'neuro', label: 'Neuro Arena' }, { id: 'vault', label: 'Scene Vault' }] },
     { id: 'ws8', difficulty: 2, sceneVenueId: 'dance', prompt: 'Where do you battle?',
-      answer: 'cypher', explain: 'The Cypher — lit deck, four coloured lamps, crowd at your back.',
+      answer: 'cypher', explain: 'The Cypher — lit deck, four colored lamps, crowd at your back.',
       options: [{ id: 'cypher', label: 'The Cypher' }, { id: 'gym', label: 'Evolution Gym' },
                 { id: 'neuro', label: 'Neuro Arena' }, { id: 'vault', label: 'Scene Vault' }] },
     { id: 'ws9', difficulty: 3, sceneVenueId: 'brain_brawl', prompt: 'Which stage is this?',
@@ -185,6 +185,6 @@ export const BRAIN_BRAWL_PACK: QuizPack = {
     { id: 'bb12', difficulty: 2, prompt: 'Sleep most directly supports which training outcome?',
       answer: 'adapt', explain: 'Adaptation and repair happen largely during sleep.',
       options: [{ id: 'adapt', label: 'Recovery and adaptation' }, { id: 'rom2', label: 'Instant flexibility' },
-                { id: 'skill', label: 'Skill you never practised' }, { id: 'none2', label: 'Nothing' }] },
+                { id: 'skill', label: 'Skill you never practiced' }, { id: 'none2', label: 'Nothing' }] },
   ],
 };

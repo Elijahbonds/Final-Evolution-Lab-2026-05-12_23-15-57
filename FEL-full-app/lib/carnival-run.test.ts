@@ -21,7 +21,7 @@ describe('Game Night\'s lineup', () => {
 
   it('the Court Carnival venue card lists the native round\'s real events', () => {
     const card = VENUES.find((v) => v.key === 'courtcarnival')!;
-    for (const e of ['Slam Rush', 'Strike Storm', 'Trick Gauntlet', 'Hot Shot', 'Coin Storm', 'Counter Strike']) expect(card.modes).toContain(e);
+    for (const e of ['Slam Rush', 'Strike Storm', 'Trick Gauntlet', 'Hot Shot', 'Coin Storm', 'Reversal']) expect(card.modes).toContain(e);
   });
 
   it('does not mark the off-sale Luma shop as a live playable venue', () => {

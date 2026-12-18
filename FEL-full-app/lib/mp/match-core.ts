@@ -68,7 +68,7 @@ export const MP_MODES: { key: string; label: string }[] = [
   { key: 'tennis', label: 'Match Point' },
   { key: 'tiebreak', label: 'Tiebreak Blitz' },
   // pass 5: head-to-head modes join with their session score (rounds × 100 − rival rounds × 40 for fights; points for ball games)
-  { key: 'karate-vs', label: 'Storm Duel' },
+  { key: 'karate-vs', label: 'Rival Rounds' },
   { key: 'onevone', label: 'Ones' },
   { key: 'threevthree', label: 'Threes' },
   { key: 'carnival', label: 'Game Night' },

@@ -32,7 +32,7 @@ import { decodeTakeoff, ZONE_HEX } from '@/lib/babylon/core/DunkTakeoffRead';
 import { MicCaption, MicToggle } from './mic-caption';
 import { LINE_SLOT_CSS, useBelowFold } from './hoops-bottom-stack';   // hoops-p08; look-screens A2: the MC's line clamp in the zones
 import { useHintDevice } from './use-hoops-hint';   // hoops-p08
-import { touchHint } from '@/lib/babylon/ui/hudHints';   // hoops-p08
+import { touchHint, hintForDevice } from '@/lib/babylon/ui/hudHints';   // hoops-p08
 import { DunkPreloadCard } from './dunk-preload-card';   // RUNUP-STALL-3
 import { HUD_PLATE, HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, LINE_CLAMP_STYLE, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
 import { JudgeCards } from './judge-cards';
@@ -274,7 +274,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
         const beats = typeof hud.beats === 'string' && hud.beats ? hud.beats : '';
         const cutting = typeof hud.cut === 'string' && hud.cut;
         // CONTROLLER-TRY-FIX item 4: the live hint names the pad's own buttons (withButtons; the mode's words are unchanged, null = as written)
-        const hint = typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? withButtons(hud.hint, padFamily) : '';
+        const hint = typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? (hintDevice === 'keys' ? hintForDevice(hud.hint, 'dunk', 'keys') : withButtons(hud.hint, padFamily)) : '';   // LANG-PASS B5: the keys read the keys
         const takeoff = t && phase === 'playing' && !judging && !beats ? t : null;
         const strip = beats && phase === 'playing' && !judging && !cutting ? beats : '';
         const mic = phase === 'playing' && !judging && typeof hud.mic === 'string' && hud.mic ? hud.mic : '';

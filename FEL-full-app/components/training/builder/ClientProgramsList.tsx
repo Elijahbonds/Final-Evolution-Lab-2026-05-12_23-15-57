@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 
 interface ProgramSummary {
   tree: {
@@ -28,11 +29,11 @@ export function ClientProgramsList() {
     fetch('/api/coach/programs')
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? `Failed to load programs (${res.status})`);
+        if (!res.ok) throw new Error(data?.error ?? `programs ${res.status}`);   // console only (logged below)
         if (live) setPrograms((data.programs ?? []).filter((p: ProgramSummary) => p.role === 'coach'));
       })
       .catch((err) => {
-        if (live) setError(err instanceof Error ? err.message : 'Could not load programs');
+        if (live) setError(logged(actionErrorMessage('load your programs'), 'programs', err));   // LANG-PASS L2: was the raw code or status
       })
       .finally(() => {
         if (live) setLoading(false);

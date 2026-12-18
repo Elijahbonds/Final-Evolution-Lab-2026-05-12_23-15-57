@@ -26,7 +26,7 @@ import { readLocalLook } from '@/lib/creator/localLook';
 
 const MODE_KEY = 'sanctuary';
 const NOTE_MS = 2200;
-const bare = (t: string) => t.replace('[PLACEHOLDER] ', '');
+const bare = (t: string) => t.replace(/\[PLACEHOLDER\] /g, ''); // LANG-PASS B23: every marker, not only the first (a name and its line both carry one)
 
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 

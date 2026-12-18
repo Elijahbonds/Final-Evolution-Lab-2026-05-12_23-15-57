@@ -159,7 +159,7 @@
       "steps": [
         { "headline": "1 · Too much in too little", "lines": ["When a very massive star collapses, its core can shrink without limit.", "Gravity becomes so strong that nothing — not even light — can escape."], "visual": { "kind": "motif", "motif": "planet" } },
         { "headline": "2 · The event horizon", "lines": ["The boundary of no return is called the event horizon.", "Well outside it, things can orbit safely, as planets orbit the Sun."] },
-        { "headline": "3 · Giants at the centre", "lines": ["Most large galaxies have a supermassive black hole at their core.", "Ours, Sagittarius A*, is about 4 million times the Sun's mass."], "visual": { "kind": "stat", "value": "≈ 4 million Suns", "caption": "mass of Sagittarius A*" } },
+        { "headline": "3 · Giants at the center", "lines": ["Most large galaxies have a supermassive black hole at their core.", "Ours, Sagittarius A*, is about 4 million times the Sun's mass."], "visual": { "kind": "stat", "value": "≈ 4 million Suns", "caption": "mass of Sagittarius A*" } },
         { "headline": "4 · Seeing the unseeable", "lines": ["In 2019 the Event Horizon Telescope imaged the shadow of the black hole in galaxy M87.", "In 2022 it released an image of Sagittarius A*."] }
       ],
       "source": "Event Horizon Telescope Collaboration (2019, 2022), Astrophysical Journal Letters; Nobel Prize in Physics 2020."

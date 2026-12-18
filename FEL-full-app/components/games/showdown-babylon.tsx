@@ -115,7 +115,7 @@ export default function ShowdownBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-start gap-1">
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
             <CombatStat label="GUARD" value={hnum(hud.guard, 100)} tone="them" />
-            <CombatStat label="CHI" value={hnum(hud.chi, 0)} tone="power" />
+            <CombatStat label="POWER" value={hnum(hud.chi, 0)} tone="power" />
             {/* IMPROVE (2026-10-06): the assist's cooldown — the mode sent it every frame and nothing drew it */}
             <CombatStat label="ASSIST" value={hnode(hud.assist, 'READY')} tone="info" />
           </div>
@@ -125,7 +125,7 @@ export default function ShowdownBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />
-            <CombatStat label="FOE CHI" value={hnum(hud.foeChi, 0)} tone="power" />
+            <CombatStat label="FOE POWER" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
         </div>
         </CombatHudBand>

@@ -163,7 +163,7 @@ describe('the big plays (core/bigPlay): a slow beat and a phone buzz, nothing un
     expect(src).toMatch(/if \(made\) \{ dunkFlush = [^\n]*if \(kind === 'poster'\) bigPlayHere\(ctx, 'poster'\); \}[^\n]*\n\s*else \{ missClank\(ctx\);/);
     expect(src).toMatch(/if \(made\) \{ dunkFlush = [^\n]*if \(inLane\) bigPlayHere\(ctx, 'poster'\); \}[^\n]*\n\s*else/);
     expect(src.match(/bigPlayHere\(ctx, 'rimBlock'\)/g)).toHaveLength(3);
-    expect(src).toMatch(/bannerFlash\(ctx, 'ANKLES — HE IS DOWN!', 1100\);\s*bigPlayHere\(ctx, 'ankles'\);/);
+    expect(src).toMatch(/bannerFlash\(ctx, 'ANKLES!', 1100\);\s*bigPlayHere\(ctx, 'ankles'\);/);
     expect(src).toMatch(/\* slowScale\(nowMs\);/);   // the dunk flights' real-time clock slows with it
     expect(src).toMatch(/const bigPlayHere = \(ctx: ModeContext, kind: BigPlayKind\): void => \{ if \(!net\) bigPlay\(ctx, kind\); \};/);   // never online
   });

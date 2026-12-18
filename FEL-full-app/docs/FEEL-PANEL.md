@@ -6200,6 +6200,19 @@ Flags:
 - `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
   the app's call (only city-c8's approved portals are shown).
 
+## lang-pass, 2026-12-17 (the language and brand review, table B as the owner approved it: "take every recommendation")
+
+Two knobs, both at the end of `FEEL_KNOBS`. Both ship ON because the owner chose these changes on 2026-12-17 (B5, B18);
+0 / 72 puts back what was there before.
+
+| Knob | Group | Ships | 0 / old value | What it does |
+|---|---|---|---|---|
+| `hud.actionWords` | Hoops · screen | 1 | 0 = every hint as written (one pad family's button names with a letter key) | The hoops control hints name the device in hand: keys on a keyboard (L SHOOT), the pad's own buttons with a pad (X on one family, SQUARE on the other). Touch is unchanged. Words only; nothing drawn moves. |
+| `hoops.heightMinIn` | Hoops · ratings | 70 | 72 = the old 6 ft 0 floor | How far the hoops builder's Shorter button goes (5 ft 10). Every height from 6 ft 0 up plays exactly as before; 5 ft 10 and 5 ft 11 trade height for speed on the same per-inch line, and no rating drops under the 40 floor. |
+
+Flag (tuned number): `HEIGHT_MIN_IN` in `lib/babylon/hoops/ratings.ts` moved 72 → 70 (the server's accepted range). Why 70 and
+not lower: below 70 a guard's weakest rating would sit on the 40 floor, so a shorter build would gain speed for free. The
+drawn size stays inside the 96–104 percent cosmetic clamp. No phone budget row is touched (words and a builder range only).
 ## sanctuary-finish, 2026-12-17 (docs/SANCTUARY-PLAN.md slice 5, the Garden run on screen, and slice 7's last two doors; group "Sanctuary")
 
 Three NEW knobs, placed after `sanctuary.trainOn` in `lib/feel-panel/knobs.ts`. Setting any of them to 0 gives back the garden and

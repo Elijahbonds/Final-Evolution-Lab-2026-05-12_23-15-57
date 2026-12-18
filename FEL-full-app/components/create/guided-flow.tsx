@@ -16,6 +16,7 @@ import {
 } from '@/lib/create/flow';
 import { guideFor, visibleShowcases } from '@/lib/create/disciplines';
 import { statusOf } from '@/lib/create/status';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { lineSize } from '@/lib/design/type';   // EVERY-SCREEN P9
 import { uploadMedia, UploadError } from '@/lib/create/upload';
 import { uploadMime } from '@/lib/create/media';
@@ -30,6 +31,9 @@ import type { ScenePublishPayload } from '@/components/creator/modes/scene-mode'
 import type { CookingPublishPayload } from '@/components/creator/modes/cooking-mode';
 import type { WritingPublishPayload } from '@/components/creator/modes/writing-mode';
 import type { FashionPublishPayload } from '@/components/creator/modes/fashion-mode';
+/** LANG-PASS L2: the 402 card-slot answer is a sentence for the player; other thrown errors are not shown. */
+class SlotsFullError extends Error {}
+const slotsLine = (e: unknown): boolean => e instanceof SlotsFullError;
 
 const loading = () => <p className="p-4 text-sm text-neutral-400">Loading the editor…</p>;
 const ArtMode = dynamic(() => import('@/components/creator/modes/art-mode'), { ssr: false, loading });
@@ -109,12 +113,14 @@ export default function GuidedFlow({ discipline, entry, ...props }: FlowProps & 
       setPhase('saving');
       const res = await fetch('/api/v1/creative-card', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 402) { setSlotsFull(true); throw new Error(data?.error ?? 'Your card slots are full.'); }
-      if (!res.ok) throw new Error(data?.error ?? `Could not submit (${res.status}).`);
+      if (res.status === 402) { setSlotsFull(true); throw new SlotsFullError(data?.error ?? 'Your card slots are full.'); }
+      if (!res.ok) throw new Error(`create ${res.status} ${data?.error ?? ''}`);   // LANG-PASS L2: console only; the player reads the sentence below
       rememberCard(data.card);
       setDone(data.card as CreativeCard);
     } catch (e) {
-      setError(e instanceof UploadError || e instanceof Error ? e.message : 'Could not submit.');
+      // LANG-PASS L2: an UploadError and the card-slot line are written for players; anything else (a network TypeError, a server
+      // code) gets the plain sentence, and the detail goes to the console.
+      setError(e instanceof UploadError || slotsLine(e) ? (e as Error).message : logged(actionErrorMessage('submit it'), 'create', e));
     } finally { setPhase('idle'); }
   }
 

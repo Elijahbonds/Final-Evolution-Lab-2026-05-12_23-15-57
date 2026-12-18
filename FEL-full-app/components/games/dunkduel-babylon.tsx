@@ -18,7 +18,7 @@ import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudTe
 import { JudgeCards } from './judge-cards';
 import { MicCaption, MicToggle } from './mic-caption';
 import { useHintDevice } from './use-hoops-hint';   // hoops-p08
-import { touchHint } from '@/lib/babylon/ui/hudHints';   // hoops-p08
+import { touchHint, hintForDevice } from '@/lib/babylon/ui/hudHints';   // hoops-p08
 
 type Hud = Record<string, HudValue>;
 
@@ -108,7 +108,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
   }, [emit]);
 
   const showHud = phase === 'playing';
-  const { device: hintDevice } = useHintDevice();   // hoops-p08: no pad or key words on a touch screen
+  const { device: hintDevice, family: padFamilyDD } = useHintDevice();   // hoops-p08: no pad or key words on a touch screen; LANG-PASS B5: the pad's family
 
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
@@ -130,7 +130,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
             </div>
             {typeof hud.hint === 'string' && hud.hint && (hintDevice !== 'touch' || touchHint(hud.hint, 'dunkduel')) && (
               <HudPlate className="mx-auto mt-1 max-w-xs px-2 py-0.5">
-                <HudText size="body" alpha={0.85}>{hintDevice === 'touch' ? touchHint(hud.hint, 'dunkduel') : hud.hint}</HudText>
+                <HudText size="body" alpha={0.85}>{hintForDevice(hud.hint, 'dunkduel', hintDevice, padFamilyDD)}</HudText>{/* LANG-PASS B5: touch, keys or the pad's own words */}
               </HudPlate>
             )}
             {/* charge meter — the loaded jump, while it loads */}

@@ -12,6 +12,7 @@ import { progressionFor } from '@/lib/creator/cardProgression-server';
 import { ensureReferralCode } from '@/lib/marketing/referral';
 import { signupPathFor } from '@/lib/creator/share-link';
 import { DEFAULT_REWARD_RULES, REASON } from '@/lib/wallet/reward-rules';
+import { REFERRAL_SIGNUP_LC_AMOUNT, REFERRAL_SIGNUP_PAYS_LC } from '@/lib/marketing/referral-core';
 import { Sparkles } from 'lucide-react';
 import { CreatorTracks } from '@/components/soundtrack/creator-tracks';
 import { SignatureMoves } from '@/components/create/signature-moves';
@@ -51,7 +52,9 @@ export default async function CardPage({ params }: { params: { slug: string } })
   // a sticker could be scanned, land on the card, make an account, and pay its owner nothing. The code goes in the QR,
   // the copy link and the CTA now, so the scan carries the attribution the rest of the chain is waiting for.
   const refCode = await ensureReferralCode(prisma, card.ownerId).catch(() => null);
-  const refShards = DEFAULT_REWARD_RULES[REASON.REFERRAL_BONUS]?.baseAmount ?? 0;
+  // LANG-PASS B14: the referral pays Lab Credits plus a cosmetic (lib/marketing/referral-core.ts); shards only with the switch back
+  const refLc = REFERRAL_SIGNUP_PAYS_LC > 0 ? REFERRAL_SIGNUP_LC_AMOUNT : 0;
+  const refShards = REFERRAL_SIGNUP_PAYS_LC > 0 ? 0 : (DEFAULT_REWARD_RULES[REASON.REFERRAL_BONUS]?.baseAmount ?? 0);
 
   return (
     <div className="min-h-screen bg-[#050505]">
@@ -81,7 +84,7 @@ export default async function CardPage({ params }: { params: { slug: string } })
         <SignatureMoves ownerId={card.ownerId} accent={card.accent} />
 
         {/* the share surface: bio link + QR (stickers/flyers) */}
-        <CardShare slug={card.slug} accent={card.accent} refCode={refCode} refShards={refShards} />
+        <CardShare slug={card.slug} accent={card.accent} refCode={refCode} refShards={refShards} refLc={refLc} />
 
         <Link
           href={signupPathFor(refCode)}

@@ -55,7 +55,7 @@ export const GROUP_DARK = {
 
 export const MAKEUP_REFUSAL_COPY: Record<MakeupRefusal, string> = {
   not_package: 'Make-ups come with a package.',
-  not_missed: 'Only a missed or cancelled session can be made up.',
+  not_missed: 'Only a missed or canceled session can be made up.',
   already_made_up: 'That session has been made up already.',
   wrong_gym: 'Make-ups are at your group\'s gym.',
   not_makeup_slot: 'Pick a Friday or Saturday make-up time.',

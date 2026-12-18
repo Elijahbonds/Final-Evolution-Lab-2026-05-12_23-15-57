@@ -22,6 +22,9 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { WALLET_EARN_EVENT, WALLET_SYNC_EVENT, reportEarn, type WalletEarnDetail, type WalletSyncDetail } from '@/lib/wallet/client';
 import { shardSaleCopy } from '@/lib/wallet/purchases';
+// LANG-PASS B10: the chip's tooltips are the one sentence per currency (were "Coins — earned by playing, buyable in the shop",
+// "Credits — arena stake & shop").
+import { CURRENCY_LINE } from '@/lib/wallet/currencyCopy';
 import { usePurchasesEnabled } from '@/lib/wallet/use-purchases-enabled';
 import { refundToastTexts, unseenRefundNotes, type RefundNote } from '@/lib/wallet/dead-buys';
 import { ptDay } from '@/lib/wallet/dailyKey';
@@ -208,7 +211,7 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       {/* Coins */}
       <span
         className="inline-flex items-center gap-1.5 rounded-md border border-[#FFD700]/40 bg-[#FFD700]/5 px-2.5 py-1 font-mono text-xs text-[#FFD700]"
-        title="Coins — earned by playing, buyable in the shop"
+        title={CURRENCY_LINE.coins}
       >
         <Coins className="h-3.5 w-3.5" aria-hidden="true" />
         {state === 'error' ? (
@@ -236,7 +239,7 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       {/* Lab credits — the arena's and the shop's currency, folded into the wallet 2026-09-04 */}
       <span
         className="inline-flex items-center gap-1.5 rounded-md border border-[#00E5FF]/40 bg-[#00E5FF]/5 px-2.5 py-1 font-mono text-xs text-[#7FEFFF]"
-        title="Credits — arena stake & shop"
+        title={CURRENCY_LINE.lc}
       >
         <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
         {state === 'error' ? (

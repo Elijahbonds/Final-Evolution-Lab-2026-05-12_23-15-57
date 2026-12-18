@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { GameProps } from '@/components/games/game-shell';
 import { prqDisplay } from '@/lib/prq-display';   // QA P0-01: the badge prints the measured PRQ
 import { QUIZ_CATEGORIES, QUIZ_BANK, type QuizQuestion } from '@/lib/quiz-data';
+import { passesIpScreen } from './who-scene-it-game';
 import { SessionRecorder } from '@/lib/game-systems';
 import { QuizCore } from '@/lib/feel/quiz-core';
 
@@ -101,9 +102,11 @@ export default function BrainBrawlGame({ grade, prqDisplay: shownPrq, onEnd, gam
     const cat = QUIZ_CATEGORIES?.[idx] ?? QUIZ_CATEGORIES[0];
     setCategory(cat);
     const diff = difficulty();
-    const pool = (QUIZ_BANK?.[cat.key] ?? []).filter((q) => q.difficulty === diff && !usedRef.current.has(q.q));
-    const fallback = (QUIZ_BANK?.[cat.key] ?? []).filter((q) => !usedRef.current.has(q.q));
-    const pick = (pool.length ? pool : fallback.length ? fallback : QUIZ_BANK?.[cat.key] ?? [])[Math.floor(Math.random() * Math.max(pool.length || fallback.length || 1, 1))];
+    // LANG-PASS L9: the same original-content IP screen the other quiz applies, so no third-party title ever asks here
+    const bank = (QUIZ_BANK?.[cat.key] ?? []).filter(passesIpScreen);
+    const pool = bank.filter((q) => q.difficulty === diff && !usedRef.current.has(q.q));
+    const fallback = bank.filter((q) => !usedRef.current.has(q.q));
+    const pick = (pool.length ? pool : fallback.length ? fallback : bank)[Math.floor(Math.random() * Math.max(pool.length || fallback.length || 1, 1))];
     if (!pick) { finish(); return; }
     usedRef.current.add(pick.q);
     const limit = pick.difficulty === 'hard' ? 10 : pick.difficulty === 'medium' ? 12 : 15;
