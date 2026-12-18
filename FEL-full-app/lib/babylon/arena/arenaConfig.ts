@@ -115,6 +115,9 @@ export const ARENA_SOCCER_APRON = 1;   // ON: the owner's palette call, 2026-12-
  *  benches round the court, and an apron to the horizon. 0 = the court alone (the look before 2026-12-01 exactly). ON (owner 2026-12-01:
  *  "Turn it on"). */
 export const ARENA_SET_V1 = 1;
+/** The middle distance (2026-12-17, venuePropSets 'arena-court' / 'arena-pitch'): textured palms and market tents between the walls and
+ *  the horizon, in every arena sport. 0 = empty ground out to the horizon (the look before 2026-12-17 exactly). */
+export const ARENA_SURROUND_V1 = 1;
 /** The depth pass, phase 7 (docs/DEPTH-PASS-AUDIT.md finding 5, arenaHorizon.ts): a horizon past the walls in all four sports, from
  *  a shipped baked backdrop (1 the stadium, 2 the coast and its far city, 3 the clifftop links), the ground running out to it, both under
  *  the mood's aerial haze. 0 = nothing past the walls (the look before 2026-12-01 exactly). Which picture is the owner's call:
@@ -179,6 +182,7 @@ export const ARENA_TEAM_RINGS = 1;
 export const arenaTeamRingsOn = (): boolean => feel('arena.teamRings', ARENA_TEAM_RINGS) >= 0.5;
 export const arenaSetOn = (): boolean => feel('arena.setV1', ARENA_SET_V1) >= 0.5;
 /** Which horizon stands past the walls (0 none, 1..3 a picture; see ARENA_HORIZON_V1). */
+export const arenaSurroundOn = (): boolean => feel('arena.surroundV1', ARENA_SURROUND_V1) >= 0.5;
 export const arenaHorizonPick = (): number => Math.round(feel('arena.horizonV1', ARENA_HORIZON_V1));
 export const arenaMaterialsOn = (): boolean => feel('arena.materialsV1', ARENA_MATERIALS_V1) >= 0.5;
 /** A check that never comes back (owner-calls-2, 2026-12-01, a bug fix found when the arms shipped at 2): in the 3v3, a check pass

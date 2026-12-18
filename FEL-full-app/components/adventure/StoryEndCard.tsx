@@ -7,13 +7,16 @@
 // them (the dialogue box's PLACEHOLDER rule).
 
 import type { ChapterEnding } from '@/lib/babylon/adventure/story/progress';
+import { SPELL_NAMES } from '@/lib/babylon/adventure/story/names';
+import { SANCTUARY_DOOR_WORDS, sanctuaryHrefFrom, sanctuaryStoryDoorOn } from '@/lib/sanctuary/door';   // lane/sanctuary-finish: the Sanctuary's door
 
 const UNLOCK_WORDS: Record<string, string> = { fusion: 'Fusion with your partner', flight: 'Flight while fused' };
-const spellWord = (id: string) => (id.startsWith('bolt.') ? `Your partner's ${id.slice(5)} bolt` : id);
+// lane/story-ch2: a spell the owner named reads as its name (Chapter 2 teaches mind.slowTime, "Timeout"); before, the raw id showed
+const spellWord = (id: string) => SPELL_NAMES[id] ?? (id.startsWith('bolt.') ? `Your partner's ${id.slice(5)} bolt` : id);
 
 export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEnding; exit: { href: string; label: string }; onExplore: () => void }) {
   const gains = [
-    `+${ending.xp} Adventure XP · level ${ending.level}`,
+    `+${ending.xp} Open Run XP · level ${ending.level}`,
     ...ending.spells.map((s) => `Learned: ${spellWord(s)}`),
     ...ending.unlocked.map((u) => `Unlocked: ${UNLOCK_WORDS[u] ?? u}`),
   ];
@@ -23,7 +26,7 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
         <div className="flex items-center justify-between gap-2">
           <p className="text-[12px] font-black tracking-[0.3em] text-white/50">CHAPTER {ending.chapterNumber} COMPLETE</p>
           {ending.draft && (
-            <span className="rounded bg-[#facc15] px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="story-end-draft" title="Draft story text until the owner writes it">DRAFT</span>
+            <span className="rounded bg-[#facc15] px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="story-end-draft" title="More story coming soon">DRAFT</span>
           )}
         </div>
         <p className="text-lg font-black leading-tight">{ending.chapterTitle}</p>
@@ -45,6 +48,11 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
           <a href={exit.href} data-testid="story-end-exit"
             className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-white/25 px-4 font-bold text-white/90">{exit.label}</a>
         </div>
+        {/* lane/sanctuary-finish (docs/SANCTUARY-PLAN.md §3.7, sanctuary.storyDoorOn): the Sanctuary's door from the end card; its corner link comes back here */}
+        {sanctuaryStoryDoorOn() && (
+          <a href={sanctuaryHrefFrom('story')} data-testid="story-end-sanctuary"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#a3e635]/50 px-4 font-bold text-[#d9f99d]">{SANCTUARY_DOOR_WORDS}</a>
+        )}
       </div>
     </div>
   );

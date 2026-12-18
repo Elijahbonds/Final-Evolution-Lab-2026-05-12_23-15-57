@@ -22,7 +22,8 @@ import type { ShadowGenerator } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import { buildRig, TrickMachine, TRICKS, type BoardRig } from './boardCore';
-import { trickFor, bestFitting, airPressFor, asTrickDef, heldTrickDir, type BoardTrick } from '../core/BoardTricks';   // the named vocabulary
+import { upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
+import { trickFor, bestFitting, airPressFor, airTrickFor, asTrickDef, heldTrickDir, type BoardTrick } from '../core/BoardTricks';   // the named vocabulary
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { BoardTrickLayer } from '../anim/BoardTrickLayer';   // TRICK POSE (2026-09-15): tricks recognisable on sight
 import { boardPose, lookAhead, BOARD_INPUT_IDLE, type BoardPostureInput } from '../core/BoardPosture';
@@ -119,7 +120,7 @@ function touchOnly(ctx: ModeContext): boolean {
 function hudFor(body: boolean): { hint: string; boostHint: string } {
   return body
     ? { hint: 'Lean to carve between the poles · crouch to tuck · hop to jump · a hand to the board grabs · turn your shoulders to spin', boostHint: 'FILLS FROM GATES + TRICKS' }
-    : { hint: 'Between the poles for 100 · JUMP rocks · grind the rails · hold RB / Shift to BOOST', boostHint: 'HOLD RB · SHIFT' };
+    : { hint: 'Between the poles for 100 · JUMP rocks · SAME TRICK AGAIN in the air goes bigger · grind the rails · hold RB / Shift to BOOST', boostHint: 'HOLD RB · SHIFT' };
 }
 
 export const SnowboardSlalomMode: ModeDefinition = (() => {
@@ -465,6 +466,22 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
       }
     }
   }
+  /** 2026-12-16 (owner: "way better tricks"): the same press again takes the trick in the air up a rung — 720 → 900 → 1080
+   *  (core/boardTrickUps). The air LEFT is the whole test, as GC-2 has it for the first press. */
+  function goBigger(ctx: ModeContext, held: BoardTrick['dir'], btn: BoardTrick['btn']): boolean {
+    const was = trickLayer?.current.trick ?? null;
+    if (!was || !trickLayer || rig.rider.grounded || rig.rider.grinding) return false;
+    const up = upgradeFor(was, trickLayer.trickElapsed, held, btn, airLeftNow(ctx), Infinity);
+    if (!up || !tricks.upgrade(asTrickDef(up.trick), up.elapsed)) return false;
+    const t = up.trick;
+    trickLayer.upgrade(t, up.elapsed);
+    trickCall(ctx, `${t.label}!`, 620);
+    SoundKit.play('whoosh', { pitch: 1.2 + t.difficulty * 0.08, volume: 0.45 });
+    ctx.feel?.impact?.(0.12);
+    if (t.spinDeg !== 0) boostKit.earn('trickSmall', 1);
+    console.info(`[SNOW-TRICK] ${was.id} → ${t.id}`);
+    return true;
+  }
   function bodyVerb(ctx: ModeContext, it: RideIntent): void {
     if (it.kind === 'grab') {
       // GATE-CRASHER-POLISH-2 (GC-2): named from the hand and the edge as phase 8 names it, then held to the air that is LEFT
@@ -734,11 +751,13 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
           }
           return;
         }
+        let jumpedNow = false;   // 2026-12-16: the press that jumps is spent on the jump (`jump()` clears grounded inside this handler)
         if (e.btn === 'A') {
           // IMPROVE (2026-10-06, item 3): COYOTE. A press within the Coyote window after the board left the snow WITHOUT a jump (a
           // roll-off, a flicker of contact on the pitch) still jumps, told late (`jump(…, true)`); after a real jump it never re-pops.
           const late = !rig.rider.grounded && !rig.rider.grinding && coyote.ok && jumpedAt < leftGroundAt;
           if (rig.rider.grounded || late) {
+            jumpedNow = true;
             const vy = rig.rider.vel.y;   // (a late press off a kicker's lip never takes back the air the lip threw)
             rig.rider.jump(0.5 + tuck * 0.5, late);   // the tree reads the air and plays board_air (a direct one-shot here ran out mid-flight)
             if (late) rig.rider.vel.y = Math.max(vy, rig.rider.vel.y);
@@ -755,11 +774,24 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
         // kickflip on a SNOWBOARD, which is not even a snowboard trick. The held direction now picks which of the
         // twelve snow tricks a button throws, and the air the rider actually has decides what is legal: a cork 720
         // needs over a second of hang and must not be thrown off a roller.
+        // 2026-12-16: A WITH A DIRECTION SPINS. The 360, the 540 MELON and the BACKSIDE 180 sit on A in the table and no pad press
+        // ever threw them here: A in the air only asked for a rail. It still asks; a held direction now throws its spin as well.
+        if (e.btn === 'A' && !rig.rider.grounded && !rig.rider.grinding && !jumpedNow) {
+          const held = heldTrickDir(stickX, stickY);
+          if ((held === 'left' || held === 'right' || held === 'down') && !goBigger(ctx, held, 'A')) {
+            const named = airTrickFor('snow', held, 'A', AIR_BUDGET_SEC);
+            const t = named ? fitToAir(ctx, named, 'pad') : null;
+            if (t) {
+              tricks.start(asTrickDef(t)); trickLayer?.start(t); trickCall(ctx, t.label, 520);
+              if (t.spinDeg !== 0) boostKit.earn(Math.abs(t.spinDeg) >= 540 ? 'trickBig' : 'trickSmall', Math.max(1, Math.abs(t.spinDeg) / 360));
+            }
+          }
+        }
         if ((e.btn === 'B' || e.btn === 'X' || e.btn === 'Y') && rig.rider.grounded && !rig.rider.grinding) {
           // MECHANICS PASS (2026-09-15): the air budget floor (0.3 s) let an air trick START on the snow, so mashing B / X / Y
           // down the run landed a stream of straight airs and grabs (mash 936 vs deliberate 440). Air tricks are thrown in the air.
           refuse(ctx, 'IN THE AIR');
-        } else if (e.btn === 'B' || e.btn === 'X' || e.btn === 'Y') {
+        } else if ((e.btn === 'B' || e.btn === 'X' || e.btn === 'Y') && !goBigger(ctx, heldTrickDir(stickX, stickY), e.btn)) {
           const held = heldTrickDir(stickX, stickY);
           const air = Math.max(0.3, rig.rider.grounded ? 0 : AIR_BUDGET_SEC);
           const btn = e.btn as BoardTrick['btn'];

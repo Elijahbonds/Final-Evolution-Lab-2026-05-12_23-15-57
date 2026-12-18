@@ -60,7 +60,7 @@ describe('teen Arena copy', () => {
       practiceResultLine({ settled: false }),
     ];
     for (const l of lines) expect(l).not.toMatch(BANNED);
-    expect(lines[0]).toContain('Prize: +25 Credits');
+    expect(lines[0]).toContain('Prize: +25 Lab Credits'); // LANG-PASS B10: the wallet's one name (was "Credits")
     expect(lines[1]).toMatch(/prize limit/);
   });
 

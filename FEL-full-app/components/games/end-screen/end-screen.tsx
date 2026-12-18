@@ -375,7 +375,7 @@ export function EndScreen(props: EndScreenProps) {
   const primary: { label: string; Icon: typeof RotateCcw; act: () => void; gold?: boolean } = carnivalRun
     ? carnivalRun.index < carnivalRun.lineup.length
       ? { label: `Next: ${pick?.title ?? 'next stop'}`, Icon: ArrowRight, act: () => onNavigate(pick?.href ?? '/play/carnival'), gold: true }
-      : { label: 'See carnival results', Icon: PartyPopper, act: () => onNavigate('/play/carnival/recap'), gold: true }
+      : { label: 'See Game Night results', Icon: PartyPopper, act: () => onNavigate('/play/carnival/recap'), gold: true }
     : { label: 'Play again', Icon: RotateCcw, act: onReplay };
   const showTeaser = Boolean(pick) && !carnivalRun;
   // THE CLAIM (owner, 2026-10-13): reveal-only — claim.ts. Nothing is granted or requested; it confirms the numbers above.
@@ -697,12 +697,12 @@ export function EndScreen(props: EndScreenProps) {
                 <LayoutGrid className="h-[1em] w-[1em]" /> All modes
               </button>
               <button type="button" data-end-focus="home" data-focused={focusId === 'home'} onClick={guard(() => onNavigate(storyNodeId ? '/story' : '/'))} className={`${btnBase} border border-white/20 bg-white/[0.04] px-[0.9em] py-[0.55em] text-[0.9em] text-white/85 data-[focused=true]:ring-[#00E5FF]`}>
-                {storyNodeId ? <><MapIcon className="h-[1em] w-[1em]" /> Story map</> : <><Home className="h-[1em] w-[1em]" /> Home</>}
+                {storyNodeId ? <><MapIcon className="h-[1em] w-[1em]" /> Archive map</> : <><Home className="h-[1em] w-[1em]" /> Home</>}
               </button>
               {/* M13.4 share challenge (K-factor loop) — not for a score the Arena refused, nor a free-dance run (lane/dance-extras-2: no score to beat) */}
               {!arenaRefused && !isFreeDanceResult(run as never) && (
                 <button type="button" data-end-focus="challenge" data-focused={focusId === 'challenge'} onClick={guard(share.onChallenge)} disabled={share.state === 'minting'} className={`${btnBase} border border-[#A855F7]/60 bg-[#A855F7]/10 px-[0.9em] py-[0.55em] text-[0.9em] text-[#C99BFF] data-[focused=true]:ring-[#A855F7]`}>
-                  {share.state === 'copied' ? <><Check className="h-[1em] w-[1em]" /> Challenge link copied</> : share.state === 'minting' ? <><Loader2 className="h-[1em] w-[1em] animate-spin" /> Minting…</> : <><Share2 className="h-[1em] w-[1em]" /> Challenge a friend</>}
+                  {share.state === 'copied' ? <><Check className="h-[1em] w-[1em]" /> Challenge link copied</> : share.state === 'minting' ? <><Loader2 className="h-[1em] w-[1em] animate-spin" /> Saving…</> : <><Share2 className="h-[1em] w-[1em]" /> Challenge a friend</>}
                 </button>
               )}
               {proofLine && (

@@ -18,10 +18,12 @@ import { buildStoryMap, spawnOf, storyWorldSource, type StoryMap } from '../worl
 import { StoryRuntime } from '../world/story/runtime';
 import { HubGates } from './gates';
 import { ChapterRunner, type RunnerEvent } from './chapter';
-import { STORY_INDEX, chapterById, storyChapters } from './data';
+import { activeStoryIndex, chapterById, storyChapters } from './data';
 import { chapterDoneFlag, storyGates } from './flags';
 import type { StoryVoice } from './voice';
 import type { StoryIndex } from './format';
+import { Ch2Director } from '../world/ch2/storm';
+import { CH2 } from './ch2';
 
 export interface StorySessionOptions {
   /** The player's real save (A3's loader, sanitised), WITH a partner (the first-run picker made sure). */
@@ -50,12 +52,14 @@ export class StorySession {
   readonly runner: ChapterRunner;
   readonly gates: HubGates;
   readonly index: StoryIndex;
+  /** lane/story-ch2: Chapter 2's storm, callers, wall, shadow and friend (world/ch2/storm.ts), when the map has World 2. */
+  readonly ch2: Ch2Director | null = null;
   private mode: StoryMode = 'free';
   private readonly onSave?: StorySessionOptions['onSave'];
 
   constructor(o: StorySessionOptions) {
     if (!o.save.partner) throw new Error('a story session needs the save\'s partner (the first-run picker)');
-    this.index = o.index ?? STORY_INDEX;
+    this.index = o.index ?? activeStoryIndex();   // lane/story-ch2: Chapter 2 joins while story.ch2 is on
     this.map = o.map ?? buildStoryMap();
     this.gates = new HubGates(this.map);
     this.onSave = o.onSave;
@@ -86,10 +90,15 @@ export class StorySession {
         bossOf: (id) => this.runtime.bossOf(id), storyFuse: () => this.runtime.storyFuse(), fused: () => this.runtime.fused(),
         partnerName: () => this.runtime.partnerName(), partnerElement: () => this.runtime.partnerElement(),
         grantXp: (n) => this.runtime.grantXp(n), save: (r) => this.persist(r), clearFallen: () => this.runtime.clearFallen(),
+        goalDone: (b) => this.ch2?.goalDone(b) ?? false,   // lane/story-ch2
       },
       cast: this.index.cast,
       voice: o.voice ?? null,
-      onEvent: (e) => { if (e.kind === 'chapter') this.mode = 'free'; o.onEvent?.(e); },
+      onEvent: (e) => {
+        if (e.kind === 'chapter') this.mode = 'free';
+        if (e.kind === 'beat') this.ch2?.follow();   // lane/story-ch2: a scene's beat is taken at once (its sim is paused)
+        o.onEvent?.(e);
+      },
     });
     runtime = new StoryRuntime(this.host, this.map, this.gates, {
       onRespawn: () => { this.runner.respawned(); o.onWarp?.(); },
@@ -99,6 +108,11 @@ export class StorySession {
     });
     this.runtime = runtime;
     runtime.start();
+    // lane/story-ch2: World 2's director runs after the runtime in the events stage, on Chapter 2's beats only
+    if (this.map.worlds.has(CH2.worldId)) {
+      this.ch2 = new Ch2Director(this.host, runtime, this.map, () => (this.runner.chapterId === CH2.chapterId ? this.runner.beat : null));
+      this.ch2.start();
+    }
   }
 
   get save(): AdventureSave { return this.host.save; }
@@ -145,7 +159,7 @@ export class StorySession {
     return k === 0;
   }
 
-  dispose(): void { this.runtime.dispose(); this.host.dispose(); }
+  dispose(): void { this.ch2?.dispose(); this.runtime.dispose(); this.host.dispose(); }
 
   private persist(reason: 'beat' | 'checkpoint' | 'chapter'): void { this.onSave?.(this.host.progressSave(), reason); }
 

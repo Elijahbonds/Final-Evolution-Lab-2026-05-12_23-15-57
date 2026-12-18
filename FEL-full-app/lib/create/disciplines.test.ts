@@ -24,7 +24,7 @@ describe('the Create tiles', () => {
       'music: The Dance floor, with its chart',
       'sport: Signature moves on your athlete card',
       'art: Board decks in board runs (Apply from My Creations)',
-      'art: Centre court on the hoops courts',
+      'art: Center court on the hoops courts',
       'dance: The Dance floor routine pick',
       'acting: MC callouts at the moment you picked',
       'scene: A Spot the Scene pack you can share as a link',

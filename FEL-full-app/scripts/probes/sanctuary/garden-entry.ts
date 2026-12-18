@@ -6,6 +6,8 @@
 //   &met=all                  (lane/finish-p6) with seed=1: all four Coast creatures met (seven creatures in the garden)
 //   &basket=1                 (lane/finish-p6) with seed=1: two of each fruit in the basket
 //   &grown=<0..2>             (lane/finish-p6) with seed=1: the partner at that stage, trained toward power, bond 40
+//   &race=1                   (lane/sanctuary-finish) with seed=1 and sanctuary.exhibitionsOn 1: a Garden run starts as the garden opens
+//                             (window.__sanct().race follows it), so the phone sweep measures the frames of a run
 //   ?feel=<json>              feel-panel values, e.g. {"sanctuary.careOn":0}
 //   ?bodies=1                 no garden: the creature bodies side by side, today's placeholder (adventure/world/view.ts) against the
 //                             garden's (lib/sanctuary/body.ts), three species × three stages, for the before/after sheet
@@ -105,6 +107,7 @@ if (q.get('bodies') === '1') {
       if (p === 'error') W.__err = String(d);
       if (p === 'ready') { W.__readyAt = performance.now(); setTimeout(() => bus.emit({ t: 'button', btn: 'START', pressed: true }), 50); }
       if (p === 'playing' && !W.__ttfp) requestAnimationFrame(() => { W.__ttfp = performance.now(); });
+      if (p === 'playing' && q.get('race') === '1' && !W.__raced) { W.__raced = true; sanctuaryUi.startRace(); }   // lane/sanctuary-finish
     },
     onHud: () => {},
     resultSink: async () => {},

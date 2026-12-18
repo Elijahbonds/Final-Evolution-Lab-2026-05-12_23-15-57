@@ -13,6 +13,7 @@
 
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { CopyPlus, Loader2 } from 'lucide-react';
 
 export interface AssignRosterRow { clientId: string; name: string; programs: { id: string; name: string; isActive: boolean }[] }
@@ -46,7 +47,7 @@ export function AssignProgram({ program, roster, onDone }: { program: { id: stri
         body: JSON.stringify({ programId: program.id, clientIds: [...picked], startDate: new Date(`${start}T12:00:00`).toISOString() }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { toast.error(r.status === 403 ? 'Assigning is for certified coaches.' : `Could not assign (${j.error ?? r.status}).`); return; }
+      if (!r.ok) { toast.error(r.status === 403 ? 'Assigning is for certified coaches.' : logged(actionErrorMessage('assign the program'), 'assign', j.error ?? r.status)); return; }   // LANG-PASS L2
       const made = (j.created ?? []).length, skipped = (j.skipped ?? []).length;
       toast.success(`${made} cop${made === 1 ? 'y' : 'ies'} of ${program.name}${skipped ? ` · ${skipped} skipped (already have it, or not on your roster)` : ''}.`);
       setPicked(new Set()); setOpen(false); onDone?.();

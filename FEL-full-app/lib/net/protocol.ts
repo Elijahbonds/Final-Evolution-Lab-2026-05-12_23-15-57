@@ -119,7 +119,42 @@ export interface EndMsg { t: 'end'; from: PeerId; sent: number; outcome: string;
 
 export type PlayMsg = WorldMsg | HudMsg | PossMsg | EndMsg;
 
-export type NetMsg = HelloMsg | InputMsg | SnapshotMsg | ByeMsg | PlayMsg;
+// ── MADE GAMES (lane/made-mp, 2026-12-17; WORLD-LOCATIONS-SPEC §4e Stage B) ───────────────────────────────────────────────
+// A player-made game online: host-authoritative like the rest. The others send the existing `input` (Intent: moveX/moveY carry the
+// reticle's place on the board, `action` a press); the host sends `made` frames carrying ONLY the def's sync list
+// (lib/nexus-studio/madeSync.ts) and, to a page that has no copy of the game, `mdef` (the def, which that page sanitises and checks
+// against the id and version netd's made room named). CLIENT-ONLY like PlayMsg: every netd build relays them; an older page ignores them.
+
+/** Host → everyone: the made game's state, only the def's sync keys (c / p / o / s) beside this envelope. */
+export interface MadeFrameMsg {
+  t: 'made';
+  from: PeerId;
+  sent: number;
+  tick: number;
+  /** the StudioModeDef id and version this frame belongs to */
+  def: string;
+  ver: number;
+  /** who sits where: peer → seat index (a peer not listed is watching) */
+  seats: Record<PeerId, number>;
+  /** the round is over, and why (absent while it runs) */
+  end?: string;
+  /** watchers past the def's spectator cap: told, and sent nothing more */
+  away?: PeerId[];
+  c?: unknown; p?: unknown; o?: unknown; s?: unknown;
+}
+
+/** Host → one page (`to`): the game itself, for a page that has no copy of it. Untrusted on arrival: sanitised and checked. */
+export interface MadeDefMsg { t: 'mdef'; from: PeerId; sent: number; to: PeerId; def: unknown; ver: number }
+
+export type MadeMsg = MadeFrameMsg | MadeDefMsg;
+
+export function isMadeMsg(x: unknown): x is MadeMsg {
+  if (!x || typeof x !== 'object') return false;
+  const t = (x as { t?: unknown }).t;
+  return t === 'made' || t === 'mdef';
+}
+
+export type NetMsg = HelloMsg | InputMsg | SnapshotMsg | ByeMsg | PlayMsg | MadeMsg;
 
 /** A transport is anything that can move a NetMsg between peers. Supabase Realtime, a WebSocket,
  *  a BroadcastChannel in a test — the netcode never knows which. */
@@ -139,7 +174,7 @@ export function packIntent(i: Intent): Intent {
 export function isNetMsg(x: unknown): x is NetMsg {
   if (!x || typeof x !== 'object') return false;
   const t = (x as { t?: unknown }).t;
-  return t === 'hello' || t === 'input' || t === 'snap' || t === 'bye' || isPlayMsg(x);
+  return t === 'hello' || t === 'input' || t === 'snap' || t === 'bye' || isPlayMsg(x) || isMadeMsg(x);   // lane/made-mp: + made, mdef
 }
 
 export function isPlayMsg(x: unknown): x is PlayMsg {

@@ -499,8 +499,8 @@ export const COMBAT_VERBS: Record<Btn, { vs: string; hundred: string; showdown: 
   B: { vs: 'kick', hundred: 'strike (B string)', showdown: 'kick (book)' },
   Y: { vs: 'heavy', hundred: 'strike (Y string)', showdown: 'heavy / ultimate' },
   X: { vs: `guard; a release < ${DASH.tapSec * 1000} ms dashes`, hundred: 'block; a release < 220 ms dashes', showdown: `guard; a release < ${DASH.tapSec * 1000} ms dashes` },
-  L1: { vs: 'roll', hundred: 'jump / grab', showdown: 'chakra dash' },
-  R1: { vs: 'jump', hundred: 'chi burst', showdown: 'substitution' },
+  L1: { vs: 'roll', hundred: 'jump / grab', showdown: 'power dash' },
+  R1: { vs: 'jump', hundred: 'power burst', showdown: 'substitution' },
 };
 
 export interface ActRead {

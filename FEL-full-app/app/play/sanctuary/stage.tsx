@@ -5,13 +5,16 @@
 // creature you are next to (its name, mood, hearts and fullness, and Pet / Play / Feed, plus Follow me for your partner), a short note
 // after a care press, the partner picker for a player who has none yet, and the touch deck on a phone.
 // Keys on a keyboard: E pet, Q play, 1 2 3 feed the red, blue or gold fruit, F follow me.
+// lane/sanctuary-finish (slice 5, sanctuary.exhibitionsOn): your partner's card starts a Garden run [PLACEHOLDER]; a banner while it runs,
+// the finish order after (a win: a ribbon on the partner card, and nothing else).
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Dumbbell, Footprints, Heart, IdCard, PawPrint, Sparkles } from 'lucide-react';
+import { Dumbbell, Flag, Footprints, Heart, IdCard, PawPrint, Sparkles, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { sanctuaryUi, type CareNote } from '@/lib/sanctuary/ui';
+import { sanctuaryUi, type CareNote, type RaceView } from '@/lib/sanctuary/ui';
+import { RACE_LABEL } from '@/lib/sanctuary/exhibition';
 import { LookPicker } from '@/lib/sanctuary/LookPicker';
 import { RebirthPanel } from '@/lib/sanctuary/RebirthPanel';
 import { MOOD_LABEL, HEARTS_MAX } from '@/lib/sanctuary/care';
@@ -23,7 +26,18 @@ import { readLocalLook } from '@/lib/creator/localLook';
 
 const MODE_KEY = 'sanctuary';
 const NOTE_MS = 2200;
-const bare = (t: string) => t.replace('[PLACEHOLDER] ', '');
+const bare = (t: string) => t.replace(/\[PLACEHOLDER\] /g, ''); // LANG-PASS B23: every marker, not only the first (a name and its line both carry one)
+
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
+
+/** lane/sanctuary-finish (slice 5, sanctuary.exhibitionsOn): the Garden run's one-line banner while it is on. */
+function raceLine(r: RaceView): string {
+  const label = bare(RACE_LABEL);
+  if (r.phase === 'gather') return `${label}: to the start line`;
+  if (r.phase === 'count') return `${label}: ${r.count}`;
+  const lead = r.order[0], mine = r.order.findIndex((o) => o.partner);
+  return `${lead ? `${lead.name} leads` : label}${mine > 0 ? ` · yours ${ordinal(mine + 1)} of ${r.order.length}` : ''}`;
+}
 
 function noteText(n: CareNote, name: string): string {
   if (n.outcome === 'cooldown') return `${name} needs a moment.`;
@@ -142,6 +156,10 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
 
   const near = ui.near;
   const playing = phase === 'playing';
+  // lane/sanctuary-finish: the Garden run — a one-line banner while it runs, the finish order once it is done
+  const race = ui.race;
+  const racing = !!race && race.phase !== 'done';
+  const raceDone = !!race && race.phase === 'done';
   const total = ui.basket.red + ui.basket.blue + ui.basket.gold;
 
   return (
@@ -183,11 +201,37 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
           Walk up to a creature to say hello. Stand under a fruit tree to pick fruit.
         </p>
       )}
-      {playing && near && !picking && (
+      {playing && racing && race && (
+        <p role="status" aria-live="polite" data-testid="sanctuary-race-banner"
+          className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-2xl bg-black/75 px-3 text-center text-base font-bold">
+          <Flag aria-hidden className="h-4 w-4 shrink-0 text-[#facc15]" /> {raceLine(race)}
+        </p>
+      )}
+      {playing && raceDone && race && !picking && (
+        <section data-testid="sanctuary-race-result" aria-label={`${bare(RACE_LABEL)}: the finish order`}
+          className={`absolute inset-x-4 top-[4.25rem] z-20 mx-auto ${touch ? 'max-h-[calc(100dvh-21.5rem)]' : 'max-h-[calc(100dvh-5.5rem)]'} max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/85 p-3 backdrop-blur`}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 text-lg font-bold"><Flag aria-hidden className="h-5 w-5 text-[#facc15]" /> {bare(RACE_LABEL)}</p>
+            <button type="button" data-testid="sanctuary-race-close" onClick={() => sanctuaryUi.closeRace()} aria-label="Close the finish order"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/10"><X aria-hidden className="h-5 w-5" /></button>
+          </div>
+          <ol className="mt-2 flex flex-col gap-1">
+            {race.order.map((o, i) => (
+              <li key={o.id} className={`flex items-center justify-between rounded-lg px-2 py-1 text-base ${o.partner ? 'bg-[#facc15]/20 font-bold' : 'bg-white/5'}`}>
+                <span>{ordinal(i + 1)} · {o.name}</span><span className="text-white/75">{o.time !== null ? `${o.time.toFixed(1)} s` : ''}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-center text-base" data-testid="sanctuary-race-ribbon">
+            {race.ribbon ? 'A ribbon for your partner\'s card!' : 'Stats and the course decide each run. Care for your partner and try again.'}
+          </p>
+        </section>
+      )}
+      {playing && near && !picking && !raceDone && (
         <section data-testid="sanctuary-card" aria-label={`${bare(near.name)}, ${MOOD_LABEL[near.mood]}`}
           // the card scrolls inside the screen; on a touch screen it stops above the touch deck (about the lower 21 rem: the sticks,
           // JUMP and DASH), so no button of the partner card sits under the deck (sanctuary-calls page rig, 2026-12-01)
-          className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto ${touch ? 'max-h-[calc(100dvh-21.5rem)]' : 'max-h-[calc(100dvh-5.5rem)]'} max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/80 p-3 backdrop-blur`}>
+          className={`absolute inset-x-4 ${racing ? 'top-[7.5rem]' : 'top-[4.25rem]'} z-10 mx-auto ${touch ? (racing ? 'max-h-[calc(100dvh-24.75rem)]' : 'max-h-[calc(100dvh-21.5rem)]') : (racing ? 'max-h-[calc(100dvh-8.75rem)]' : 'max-h-[calc(100dvh-5.5rem)]')} max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-black/80 p-3 backdrop-blur`}>
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-lg font-bold leading-tight" data-testid="sanctuary-card-name">{bare(near.name)}</p>
@@ -237,6 +281,13 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
                   <IdCard aria-hidden className="h-4 w-4" /> {cardOpen ? 'Close the card' : 'Partner card'}
                 </button>
               )}
+              {ui.exhibitionsOn && ui.card && near.kind === 'partner' && !racing && (
+                // lane/sanctuary-finish (slice 5, sanctuary.exhibitionsOn): every creature in the garden runs the course; stats decide
+                <button type="button" data-testid="sanctuary-race-start" onClick={() => sanctuaryUi.startRace()}
+                  className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-base font-bold">
+                  <Flag aria-hidden className="h-4 w-4" /> Start a {bare(RACE_LABEL).toLowerCase()}
+                </button>
+              )}
               {near.following !== null && (
                 <button type="button" data-testid="sanctuary-follow" onClick={() => sanctuaryUi.toggleFollow()}
                   className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-3 text-base font-bold text-black">
@@ -250,6 +301,10 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
               <p className="font-bold">{ui.card.name}</p>
               <p className="text-white/75">{ui.card.species} · {ui.card.form}{ui.card.line ? ` · ${bare(ui.card.line)}` : ''}</p>
               <p className="mt-1 text-white/75">Bond {ui.card.bond} · {ui.card.daysTogether === 1 ? '1 day' : `${ui.card.daysTogether} days`} together</p>
+              {ui.exhibitionsOn && (
+                // lane/sanctuary-finish (slice 5): a Garden run's win is a ribbon on this card, and that is all
+                <p className="mt-1 inline-flex items-center gap-1.5 text-white/75" data-testid="sanctuary-ribbons"><Flag aria-hidden className="h-4 w-4 text-[#facc15]" /> {ui.ribbons === 1 ? '1 ribbon' : `${ui.ribbons} ribbons`}</p>
+              )}
               <ul className="mt-2 grid grid-cols-3 gap-1 text-center text-sm">
                 {ui.card.top.map((t) => <li key={t.attr} className="rounded-lg bg-white/10 px-1 py-1"><span className="block capitalize text-white/70">{t.attr}</span><b>{t.value}</b></li>)}
               </ul>

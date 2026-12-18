@@ -2,7 +2,7 @@
 // Positions are metres in the venue's frame; every prop sits OUTSIDE the play
 // area the mode defines (court 16×28 centred; dojo mat 14×14; pitch 50×70 with the
 // goal line at z 10.4; gridiron x ±20 over z 0..40; links green 60×90, holes at
-// z 26–39; skatepark ±33; piste half-width 17; surf half-width 45).
+// z 26–39; skatepark ±33; what is BUILT round the same venues is in venueStructures.ts; piste half-width 17; surf half-width 45).
 export interface PropPlacement {
   kit: string; model: string; at: [number, number, number]; yaw?: number; scale?: number;
   /** replace the kit palette colour (e.g. a green over the nature kit's teal canopy): one hex for every part, or a hex per
@@ -118,7 +118,27 @@ export const VENICE_BOARDWALK_ROW = {
  *  copy of the set's, one download). */
 export const SMOOTH_TENT = { kit: 'smooth', model: 'market_tent_v2_lod0' } as const;
 
+/** The baked palm at its middle LOD (904 triangles, textured), for a set that is seen from 15 m and further. `h` metres tall. */
+export const BAKED_PALM = { kit: 'venice/env2', model: 'palm_hero_lod1' } as const;
+const palm = (x: number, z: number, h: number, yaw: number): PropPlacement => ({ ...BAKED_PALM, at: [x, 0, z], yaw, stretch: heroPalmScale(h) });
+
 export const VENUE_PROP_SETS: Record<string, PropPlacement[]> = {
+  // THE PHYSICS ARENA (2026-12-17, owner: "venues and scenes are incomplete and need more depth and detail"): a cage, then nothing until
+  // a photograph 120 m out. A near row of tents, then two ragged depths of palms, textured models only. Quiet behind the rim (the thing
+  // you aim at) and clear behind the court camera (+z). Knob arena.surroundV1.
+  'arena-court': [
+    { ...SMOOTH_TENT, at: [-19, 0, -3], yaw: Math.PI / 2, scale: 3.2 }, { ...SMOOTH_TENT, at: [-19.5, 0, 15], yaw: Math.PI / 2, scale: 3 },
+    { ...SMOOTH_TENT, at: [19, 0, 1], yaw: -Math.PI / 2, scale: 3 }, { ...SMOOTH_TENT, at: [19.5, 0, 5.5], yaw: -Math.PI / 2, scale: 3.2 },
+    palm(-17, -11, 11, 0.4), palm(-24, 5, 12.5, 2.1), palm(-22, 21, 11.5, 3.6), palm(17.5, -10, 12, 1.2), palm(24, 11, 11, 4.4), palm(22.5, 23, 12.8, 5.5),
+    palm(-34, -24, 13.5, 0.9), palm(-38, -4, 12, 2.8), palm(-36, 18, 14, 4.0), palm(-20, -36, 13, 5.1), palm(21, -38, 14, 0.2), palm(35, -22, 12.5, 1.7), palm(39, 2, 13.8, 3.1), palm(36, 24, 12.2, 5.9),
+  ],
+  // The soccer cage: wider play, so everything steps back. Quiet behind both goals, which is also where the camera stands.
+  'arena-pitch': [
+    { ...SMOOTH_TENT, at: [-23.5, 0, -8], yaw: Math.PI / 2, scale: 3.2 }, { ...SMOOTH_TENT, at: [-23.5, 0, 9], yaw: Math.PI / 2, scale: 3.2 },
+    { ...SMOOTH_TENT, at: [23.5, 0, -5], yaw: -Math.PI / 2, scale: 3 }, { ...SMOOTH_TENT, at: [23.5, 0, 11], yaw: -Math.PI / 2, scale: 3 },
+    palm(-18, -20, 11, 0.4), palm(-25, 1, 12.5, 2.1), palm(-18.5, 21, 11.5, 3.6), palm(18.5, -21, 12, 1.2), palm(25.5, 3, 11, 4.4), palm(18, 22, 12.8, 5.5),
+    palm(-33, -31, 13.5, 0.9), palm(-37, -9, 12, 2.8), palm(-35, 16, 14, 4.0), palm(-24, 38, 13, 5.1), palm(25, -39, 14, 0.2), palm(35, -18, 12.5, 1.7), palm(38, 8, 13.8, 3.1), palm(33, 31, 12.2, 5.9),
+  ],
   // Court locations (docs/SPEC-COURT-LOCATIONS.md) — placed for the dunk camera: sides at x ±11–13, a back row behind the
   // crowd tier at z −20…−26; nothing inside the court (x ±8, z ±14) or the player's clamp (x ±6).
   'canopy-court': [   // trees are procedural (courtLocations.plantTrees); the kit supplies undergrowth
@@ -133,12 +153,14 @@ export const VENUE_PROP_SETS: Record<string, PropPlacement[]> = {
     { kit: 'city-suburban', model: 'planter', at: [-10, 0, 16], scale: 2.4 }, { kit: 'city-suburban', model: 'planter', at: [10, 0, 16], scale: 2.4 },
   ],
   'venice-court': [   // the scanned court has its own fence and crowd; palms and lamps stand outside it
-    { kit: 'nature', model: 'tree_palmDetailedTall', at: [-16, 0, 12], scale: 4.4 }, { kit: 'nature', model: 'tree_palm', at: [16, 0, 13], scale: 4.4 },
-    { kit: 'nature', model: 'tree_palmBend', at: [-17, 0, -10], scale: 4.4 }, { kit: 'nature', model: 'tree_palmShort', at: [17, 0, -12], scale: 4.4 },
+    // 2026-12-17 (owner: more depth and detail to every asset): the flat-coloured kit palms are the baked, textured palm, and the far line
+    // has a second depth behind it; two market tents stand past the lamps
+    palm(-16, 12, 11, 0.6), palm(16, 13, 12, 2.2), palm(-17, -10, 12.4, 3.5), palm(17, -12, 11.2, 5.0),
+    { ...SMOOTH_TENT, at: [-20, 0, 4], yaw: Math.PI / 2, scale: 3 }, { ...SMOOTH_TENT, at: [-20, 0, -4], yaw: Math.PI / 2, scale: 3 },
     { kit: 'racing', model: 'lightPostModern', at: [-15, 0, 0], scale: 2.4 }, { kit: 'racing', model: 'lightPostModern', at: [15, 0, 0], yaw: Math.PI, scale: 2.4 },
     // props+depth pass 2026-09-05 (tennis keeps the plain court) — NEAR planters · FAR palm line
     ...line('nature', 'plant_bushLarge', [19, -12], [19, 12], 4, 0, 2.6),   // was an empty planter row — see venice-court-meshy
-    ...line('nature', 'tree_palmTall', [-28, -40], [-28, 40], 5, 0.3, 5.0),
+    ...[-40, -20, 0, 20, 40].map((z, i) => palm(-28, z, 13 + (i % 3) * 0.7, i * 1.3)), ...[-30, -10, 10, 30].map((z, i) => palm(-37, z, 12 + (i % 2) * 2, 2 + i * 1.7)),
   ],
   // Owner 2026-09-05 ("use my other Meshy assets too"): the basketball courts add the owner's Meshy hoopbus and sedan
   // parked on the boardwalk side behind the hoop (real-metre bakes under /models/meshy, aliased as kit 'meshy').
@@ -263,7 +285,7 @@ export const VENUE_PROP_SETS: Record<string, PropPlacement[]> = {
     ...line('racing', 'barrierWhite', [-24, 14], [24, 14], 12, 0, 2), { kit: 'racing', model: 'lightPostLarge', at: [-24, 0, 18], scale: 3 }, { kit: 'racing', model: 'lightPostLarge', at: [24, 0, 18], scale: 3 },
     { kit: 'racing', model: 'bannerTowerGreen', at: [-20, 0, 24], scale: 2.5 }, { kit: 'racing', model: 'flagGreen', at: [20, 0, 24], scale: 2.5 },
     // props+depth pass 2026-09-05 — NEAR: team benches under tents · MID: side stands · FAR: trees behind the round stand
-    { kit: 'racing', model: 'tent', at: [-14, 0, 19], scale: 2.2 }, { kit: 'racing', model: 'tent', at: [14, 0, 19], scale: 2.2 },
+    { ...SMOOTH_TENT, at: [-13, 0, 18], yaw: Math.PI, scale: 2.6 }, { ...SMOOTH_TENT, at: [15, 0, 18], yaw: Math.PI, scale: 2.6 },   // 2026-12-17: the textured tent, standing where the kit's stood
     { kit: 'racing', model: 'grandStand', at: [-30, 0, -8], yaw: Math.PI / 2, scale: 3 }, { kit: 'racing', model: 'grandStand', at: [30, 0, -8], yaw: -Math.PI / 2, scale: 3 },
     ...line('nature', 'tree_tall', [-36, 40], [36, 40], 8, 0, 6.0), ...line('nature', 'tree_default', [-40, -30], [40, -30], 6, 0, 5.4),
   ],
@@ -371,6 +393,18 @@ export const VENUE_PROP_SETS: Record<string, PropPlacement[]> = {
     { kit: 'venice', model: 'pier_far', at: [-50, 0, -125], yaw: 0.2 },
     { kit: 'venice', model: 'sail_billboard_0', at: [36, 0, -8], yaw: -Math.PI / 2 }, { kit: 'venice', model: 'sail_billboard_2', at: [36, 0, 14], yaw: -Math.PI / 2 },
   ],
+  // 2026-12-17: the Beach Bowl (football) and the Beach Pitch (penalty) borrowed the volleyball court's set, so its palms, tents, fence
+  // line and shop stood IN the field: the gridiron runs x ±20 over z 0..40 and that fence crossed it at z 26. Their own sets, textured.
+  'beach-bowl': [
+    ...[-6, 46, 54].flatMap((z, i) => [palm(-25, z, 11 + i, i * 1.7), palm(25.5, z - 1, 12 + i * 0.6, 2 + i)]),
+    palm(-38, -12, 13, 0.7), palm(38, -14, 12.4, 1.9), palm(-41, 38, 14, 3.1), palm(41, 41, 13.2, 4.2), palm(-14, 63, 13, 5.2), palm(15, 64, 14, 0.5), palm(0, -24, 12.5, 2.6),
+    { ...SMOOTH_TENT, at: [-24.5, 0, 2], yaw: Math.PI / 2, scale: 2.6 }, { ...SMOOTH_TENT, at: [24.5, 0, 2], yaw: -Math.PI / 2, scale: 2.6 }, { ...SMOOTH_TENT, at: [-8, 0, 50], yaw: Math.PI, scale: 2.8 },
+    { kit: 'racing', model: 'flagRed', at: [-22.5, 0, 42], scale: 2.4 }, { kit: 'racing', model: 'flagGreen', at: [22.5, 0, 42], scale: 2.4 },
+  ],
+  'beach-pitch': [
+    palm(-17, 19, 10.5, 0.4), palm(17.5, 18, 11.2, 2.3), palm(-7, 24, 12, 3.6), palm(8, 25, 11.4, 5.1),
+    { ...SMOOTH_TENT, at: [0, 0, 20], yaw: Math.PI, scale: 2.6 }, { kit: 'racing', model: 'flagGreen', at: [-13, 0, 14], scale: 2.2 }, { kit: 'racing', model: 'flagRed', at: [13, 0, 14], scale: 2.2 },
+  ],
   'gym': [
     { kit: 'racing', model: 'grandStand', at: [0, 0, 16], yaw: Math.PI, scale: 2.4 }, { kit: 'racing', model: 'overheadLights', at: [0, 0, -14], scale: 2.4 },
     { kit: 'mini-arena', model: 'banner', at: [-12, 0, 14], scale: 2.4 }, { kit: 'mini-arena', model: 'banner', at: [12, 0, 14], scale: 2.4 },
@@ -400,6 +434,7 @@ export const PROP_FOOTPRINTS: Readonly<Record<string, PropBase>> = {
   'racing/lightPostModern': { box: pole(0, 0, 0.018), dark: 0.5 },
   'racing/flagRed': { box: pole(0.017, -0.017, 0.017), dark: 0.45 },
   'racing/flagGreen': { box: pole(0.017, -0.017, 0.017), dark: 0.45 },
+  'venice/env2/palm_hero_lod1': { box: pole(0, 0, 0.28), dark: 0.5 },
   'racing/tent': { box: [0, -1, 1, 0], dark: 0.3 },          // the shade under the canopy
   'smooth/market_tent_v2_lod0': { box: [-0.505, -0.505, 0.505, 0.505], dark: 0.3 },
   'meshy/hoopbus': { box: [-4.5, -2.07, 4.5, 2.07], dark: 0.55 },

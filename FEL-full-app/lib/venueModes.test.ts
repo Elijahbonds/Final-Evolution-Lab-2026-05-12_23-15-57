@@ -26,7 +26,7 @@ describe('venue cards list their live modes', () => {
 
   it('a mode off the shelf is not listed, and the Duel is not in the dojo', () => {
     expect(modesAtVenue('Venice Beach Court', new Set(['dunkContest']))).toEqual(['Flight Night']);
-    expect(modesAtVenue('Shimogamo Dojo')).not.toContain('Duel');
+    expect(modesAtVenue('Cedar Dojo')).not.toContain('Duel');
   });
 
   it('only game-route venues appear in the Play venue browser', () => {

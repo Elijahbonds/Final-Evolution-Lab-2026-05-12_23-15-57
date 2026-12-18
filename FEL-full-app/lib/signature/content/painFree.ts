@@ -24,7 +24,7 @@ const hips = () => it('90-90-hip-switch', 'prep', 2, '6 each side', 15);
 
 export const PAIN_FREE: SignatureProgram = {
   id: 'pain-free',
-  title: 'Pain-Free Prehab',
+  title: 'Prehab Foundations', // LANG-PASS B16 (owner 2026-12-17): was "Pain-Free Prehab", a health outcome promise. Id unchanged.
   tagline: 'Knees, ankles, hips and shoulders: Down, Up, Check, then load it, in the owner\'s corrective order.',
   summary:
     'Eight weeks of the owner\'s Down, Up, Check: calm what is overworking, wake the position up, then check it. Each week has a knees and ankles day, a hips and trunk day and a shoulders day, building from holds to slow strength to load. The Mirror re-checks you every Friday. If a check-in says something has not settled, the plan eases off and tells you who to see; it never pushes through.',

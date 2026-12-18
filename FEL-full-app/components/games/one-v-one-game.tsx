@@ -101,7 +101,7 @@ export default function OneVOneGame({ grade, prq, onEnd, gamepad }: GameProps) {
           rec.recordHit(deep);
           if (!checkWin('defense')) showMsg(deep ? 'DEEP BUCKET +2' : 'BUCKET +1', deep ? '#FFD700' : '#00FF9D', 'defense');
         } else {
-          rec.recordMiss(); showMsg('BRICK! AI BALL', '#FF3366', 'defense');
+          rec.recordMiss(); showMsg('BRICK! RIVAL BALL', '#FF3366', 'defense');
         }
       }
     }
@@ -116,7 +116,7 @@ export default function OneVOneGame({ grade, prq, onEnd, gamepad }: GameProps) {
       } else {
         aiScore += 1;
         rec.recordMiss();
-        if (!checkWin('offense-aim')) showMsg('AI SCORES', '#FF3366', 'offense-aim');
+        if (!checkWin('offense-aim')) showMsg('RIVAL SCORES', '#FF3366', 'offense-aim');
       }
     }
 
@@ -146,7 +146,7 @@ export default function OneVOneGame({ grade, prq, onEnd, gamepad }: GameProps) {
         if (defenseTimer <= 0 && !defenseChoice) {
           aiScore += 1;
           rec.recordMiss();
-          if (!checkWin('offense-aim')) showMsg('TOO SLOW — AI SCORES', '#FF3366', 'offense-aim');
+          if (!checkWin('offense-aim')) showMsg('TOO SLOW — RIVAL SCORES', '#FF3366', 'offense-aim');
         }
       }
       if (phase === 'msg') {
@@ -209,7 +209,7 @@ export default function OneVOneGame({ grade, prq, onEnd, gamepad }: GameProps) {
       ctx.fillStyle = '#FFF'; ctx.font = 'bold 22px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(`YOU ${myScore}`, W * 0.2 + 16, 44);
       ctx.textAlign = 'center'; ctx.fillText(`FIRST TO ${TARGET}`, W / 2, 44);
-      ctx.textAlign = 'right'; ctx.fillText(`AI ${aiScore}`, W * 0.8 - 16, 44);
+      ctx.textAlign = 'right'; ctx.fillText(`RIVAL ${aiScore}`, W * 0.8 - 16, 44);
       ctx.fillStyle = 'rgba(0,229,255,0.8)'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.textAlign = 'right'; ctx.fillText(`PRQ ${prq.toFixed(0)} · ${gradeRef.current.label}`, W - 14, 24);
 

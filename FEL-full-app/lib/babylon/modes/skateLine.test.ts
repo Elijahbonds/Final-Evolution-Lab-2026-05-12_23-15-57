@@ -2,7 +2,7 @@
 // buzzer's warnings (19) and the wall ride's camera side (20).
 import { describe, expect, it } from 'vitest';
 import {
-  grindTrickFor, grindLabel, railKey, wallKey, lipKey, comboLine, settlePrompt, buzzerCue, wallCamSide,
+  grindTrickFor, GRIND_SWITCHES, grindSwitchFor, grindLabel, railKey, wallKey, lipKey, comboLine, settlePrompt, buzzerCue, wallCamSide,
   TRANSFER_BONUS, BUZZER_WARN_SEC, LAND_IT_EVERY_SEC, COMBO_LINE_LINKS,
 } from './skateLine';
 import { heldTrickDir, SKATE_TRICKS } from '../core/BoardTricks';
@@ -88,5 +88,20 @@ describe('the wall ride camera (item 20)', () => {
     expect(wallCamSide(5, 0, 0, 1)).toBe(-1);
     // travelling the other way flips it
     expect(wallCamSide(-5, 0, 0, -1)).toBe(-1);
+  });
+});
+
+describe('2026-12-16: changing the grind on the rail', () => {
+  it('ten grinds, each on a press of its own, none of them a lock\'s', () => {
+    expect(GRIND_SWITCHES).toHaveLength(10);
+    expect(new Set(GRIND_SWITCHES.map((g) => `${g.btn}${g.dir}`)).size).toBe(10);
+    const locks = ([null, 'left', 'up', 'down'] as const).map((d) => grindTrickFor(d).label);
+    expect(new Set([...GRIND_SWITCHES.map((g) => g.label), ...locks]).size).toBe(10 + new Set(locks).size);
+    expect(new Set(GRIND_SWITCHES.map((g) => `${g.bodyYaw}|${g.boardPitch}`)).size).toBe(10);   // ten different pictures
+  });
+  it('a press moves into another grind, and never into the one the board is in', () => {
+    expect(grindSwitchFor('left', 'B', '5050')?.id).toBe('crooked');
+    expect(grindSwitchFor('left', 'B', 'crooked')).toBeNull();
+    expect(grindSwitchFor(null, 'A', '5050')).toBeNull();
   });
 });

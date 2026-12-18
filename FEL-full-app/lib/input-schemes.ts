@@ -129,7 +129,7 @@ export const SCHEMES: Record<string, VCScheme> = {
       { pos: 'x', label: 'KICK', key: 'u', color: GREEN },
       { pos: 'y', label: 'GUARD', key: 'l', color: GOLD, hold: true },
     ],
-    hint: 'D-Pad steps · A slash (tracks) · B heavy (linear, big) · X kick · hold Y to guard. Full chi turns HEAVY into the Dragon super.',
+    hint: 'D-Pad steps · A slash (tracks) · B heavy (linear, big) · X kick · hold Y to guard. Full power turns HEAVY into the Dragon super.',
   },
   tennis: {
     dir: null,
@@ -236,10 +236,10 @@ export const SCHEMES: Record<string, VCScheme> = {
     buttons: [
       { pos: 'a', label: 'JUMP', key: 'j', color: GREEN },
       { pos: 'b', label: 'SLIDE', key: 'k', color: RED },
-      { pos: 'x', label: 'FLIP', key: 'l', color: CYAN },
+      { pos: 'x', label: 'TRICK', key: 'l', color: CYAN },
       { pos: 'y', label: 'TWIST', key: 'i', color: GREEN },
     ],
-    hint: 'Run with the stick — speed unlocks the vault, the wall and the ledges. Flip off anything.',
+    hint: 'Run with the stick — speed unlocks the vault, the wall and the ledges. Trick off anything.',
   },
   training: {
     dir: null,

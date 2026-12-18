@@ -26,6 +26,7 @@ import { BoardAnimTree } from '../anim/boardTree';
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { BoardTrickLayer } from '../anim/BoardTrickLayer';   // TRICK POSE (2026-09-15): tricks recognisable on sight
 import { boardPose, boardBank, lookAhead, BOARD_INPUT_IDLE, type BoardPostureInput } from '../core/BoardPosture';
+import { upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
 import { trickFor, airTrickFor, asTrickDef, heldTrickDir, basePts as trickPts, SURF_TRICKS, type BoardTrick } from '../core/BoardTricks';   // the named vocabulary
 import { angulate } from '../core/DynamicPosture';   // a rider ANGULATES: the board banks, the spine comes back out of it
 import { SoundKit } from '../audio/SoundKit';
@@ -53,6 +54,7 @@ import { fitToAir, skateAirBudget } from './skateScore';
 import {
   SURF_GRAB, surfGrabFor, grabFits, surfAirLeft, neutralCutSign, pocketBar, barrelVerdict, tubeRead, BuoyWatch, NEAR_MISS_PTS,
   TrimCoach, swellWorth, setCall, rideCounts, type BuoySpot,
+  surfFaceMoveFor, faceShapeAt,
 } from './surfBreak';
 
 const RUN_SEC = 90;
@@ -131,6 +133,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
   let yawTarget = 0;
   /** MECHANICS PASS: one wave move at a time (the carve finishes first), and repeats on this wave pay less. */
   let waveMoveUntil = 0;
+  let faceMove: string | null = null;   // 2026-12-16: the move being shown on the face (surfBreak.faceShapeAt)
   const waveMoveRepeats = new Map<string, number>();
   const WAVE_MOVE_LOCK_SEC = 0.55;
   /** phase 7: lateral speed INTO the channel wall that is a wipe rather than a turn-back (a hard carve tops ~4 m/s). */
@@ -393,7 +396,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
   function waveMove(ctx: ModeContext, wave: BoardTrick, turnSign: number): void {
     const rep = waveMoveRepeats.get(wave.id) ?? 0;
     waveMoveRepeats.set(wave.id, rep + 1);
-    waveMoveUntil = t + WAVE_MOVE_LOCK_SEC;
+    waveMoveUntil = t + WAVE_MOVE_LOCK_SEC; faceMove = wave.id;
     // only the reverts swing the board round; a floater or a tube ride holds the line
     if (wave.kind === 'revert') {
       yawTarget += Math.PI * 0.5 * turnSign;
@@ -546,7 +549,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
       boostKit = new BoostKit(0.2); boostHeld = false;
       boostFx?.dispose(); boostFx = new BoostFx(ctx.scene, ctx.camera, { trailFrom: rig.char.root, trailWidth: 0.5, color: '#bff4ff' });
       boostPads?.dispose(); boostPads = new BoostPads(ctx.scene, PAD_XS.map((x) => ({ pos: new Vector3(x, 0, 0), radius: 2.8 })));   // SHARD-PICKUP: one colour for the mechanic
-      ctx.setHud({ score: 0, hint: 'Ride the pocket under the lip · pull BACK to climb, push to drop in · R2 drives · hold RB / Shift to BOOST · miss the buoys' });
+      ctx.setHud({ score: 0, hint: 'Ride the pocket under the lip · pull BACK to climb, push to drop in · R2 drives · B / X + a direction: wave moves · hold RB / Shift to BOOST · miss the buoys' });
       // IMPROVE (2026-10-06): the per-frame keys through the delta; the heat (item 9), the pocket band (item 12) and the first
       // wave's lesson (item 19) from the start
       const band = pocketBar(0, POCKET, WAVE_FACE_LEN);
@@ -606,6 +609,17 @@ export const SurfBreakMode: ModeDefinition = (() => {
           if (t < waveMoveUntil) { refuse(ctx, 'MID-TURN'); return; }
           waveMove(ctx, wave, Math.abs(stickX) > 0.3 ? Math.sign(stickX) : neutralCutSign(rig.char.root.rotation.y, rig.rider.vel.x, rig.char.root.position.x));   // (MOVEMENT PLAY P8: the body's cutback pays through the same move)
         }
+        // 2026-12-16 (owner: "way better tricks"): the same press again goes bigger — alley-oop → 360, air reverse → full rotation
+        if ((e.btn === 'Y' || e.btn === 'X') && !rig.rider.grounded && trickLayer?.current.trick) {
+          const left = airLeftNow(), layer = trickLayer;
+          const up = upgradeFor(layer.current.trick, layer.trickElapsed, heldTrickDir(stickX, stickY), e.btn, left, skateAirBudget(airT, left));
+          if (up && tricks.upgrade(asTrickDef(up.trick), up.elapsed)) {
+            layer.upgrade(up.trick, up.elapsed);
+            bannerFlash(ctx, `${up.trick.label}!`, 620);
+            SoundKit.play('whoosh', { pitch: 1.6, volume: 0.45 });
+            return;
+          }
+        }
         if (e.btn === 'Y') {
           // the AIRS: only legal off the lip, and the air the rider has decides which one. IMPROVE (2026-10-06, item 10): the air
           // LEFT decides — the held direction's air (or the straight air), stepped down the table while its motion cannot finish
@@ -624,7 +638,10 @@ export const SurfBreakMode: ModeDefinition = (() => {
           // PHONE CONTROLS: a grab on the face was silent. IMPROVE (2026-10-06, item 18): X + a held direction NAMES the grab —
           // across for the RAIL GRAB, up / down for the SLOB (surfBreak.SURF_GRABS); a bare X is the plain grab, as before. And
           // (item 10) a grab the air left cannot hold clean is said rather than thrown into a bail.
-          if (rig.rider.grounded) refuse(ctx, 'GRAB IN THE AIR');
+          if (rig.rider.grounded) {   // 2026-12-16: X on the face is five more wave moves; in the air it is the grab
+            if (t < waveMoveUntil) refuse(ctx, 'MID-TURN');
+            else waveMove(ctx, surfFaceMoveFor(heldTrickDir(stickX, stickY)), Math.abs(stickX) > 0.3 ? Math.sign(stickX) : neutralCutSign(rig.char.root.rotation.y, rig.rider.vel.x, rig.char.root.position.x));
+          }
           else {
             const named = surfGrabFor(heldTrickDir(stickX, stickY));
             const shape = named ?? SURF_GRAB;
@@ -840,6 +857,11 @@ export const SurfBreakMode: ModeDefinition = (() => {
       if (!wipedOut && rig.rider.grounded) {
         const want = boardBank(rideLean, Math.min(1, rig.rider.vel.length() / MAX_FORWARD_SPEED));
         rig.char.root.rotation.z += (want - rig.char.root.rotation.z) * Math.min(1, 10 * dt);
+      }
+      if (trickLayer) {   // 2026-12-16: a move on the face has a shape of its own
+        const s = faceMove && rig.rider.grounded && !wipedOut ? faceShapeAt(faceMove, 1 - (waveMoveUntil - t) / WAVE_MOVE_LOCK_SEC) : null;
+        if (!s && t >= waveMoveUntil) faceMove = null;
+        trickLayer.overridePose = s;
       }
       trickLayer?.apply(dt, !rig.rider.grounded);   // TRICK POSE: the spin, the cork, the grab — after the mode's own root writes
       ctx.camDirector.setAir(!rig.rider.grounded && !rig.rider.grinding ? 1 : 0);   // the AIR CAM: the trick in the picture

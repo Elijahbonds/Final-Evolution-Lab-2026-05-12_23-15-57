@@ -1542,6 +1542,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'When a shot or a pass takes the ball out of the dribble, the ball arm eases all the way back to the clip pose over the same fade. 0 = it eased part of the way and cut the rest in one frame.',
   },
   // hoops-p05b: the first bounce's palm rides the same fade as its ball (the gear stop into the sprint: the first top 12.8 cm off the palm)
+  // movement-depth (owner 2026-12-16: "the arms look bent"): the running arms
+  {
+    id: 'hoops.offArmRun', label: 'Dribbling run: the free arm swings from the shoulder (0 = the old fixed spot)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts OFF_ARM_RUN',
+    hint: 'On: the arm without the ball swings like a runner\'s, elbow near a right angle. 0 = the hand held beside the hip, which folded the arm up at speed.',
+  },
+  {
+    id: 'anim.captureElbowOpen', label: 'Running captures: no elbow shuts past (0 = as recorded)', def: 78, min: 0, max: 110, step: 1, unit: '°', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts CAPTURE_ELBOW_MIN_DEG',
+    hint: 'How open the elbows stay in the recorded runs and the backpedal (180 is a straight arm). Takes effect the next time the game loads. 0 = the recording\'s own arms.',
+  },
   {
     id: 'hoops.carryStartHandOn', label: 'Ball carry: the first bounce palm follows the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/ballCarry.ts CARRY_START_HAND_ON',
@@ -1758,6 +1769,26 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'venue.veniceHoopsV1', label: 'Venice sand for 1v1 / 3v3 on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
     source: 'lib/babylon/scene/venueQualityV1.ts VQ',
     hint: 'On: 1v1, 3v3 and carnival use the dunk Venice boardwalk (sand, no kit palms / bushes / lawn tufts). Off: the lawn.',
+  },
+  {
+    id: 'venue.kitSurfaceV1', label: 'Scenery surfaces and varied trees on (1) / flat colours, identical copies (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
+    source: 'lib/babylon/visual/kitSurfaces.ts KIT_SURFACE_V1',
+    hint: 'On: bark, leaves, rock, canvas, steel and concrete have a grain and relief, and no two trees in a row match. Off: the flat look before 2026-12-17.',
+  },
+  {
+    id: 'venue.structuresV1', label: 'Built scenery round each venue on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
+    source: 'lib/babylon/visual/venueStructures.ts VENUE_STRUCTURES_V1',
+    hint: 'On: water tanks on the rooftop, stone lanterns at the shrine, scoreboards at the ballparks and so on. Off: the sets before 2026-12-17.',
+  },
+  {
+    id: 'arena.moveWeightV1', label: 'Weight in the feet on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaMove.ts ARENA_MOVE_WEIGHT_V1',
+    hint: 'On: a quick first step, a sprint that builds, longer stops and cuts at speed, a heavy landing, and a dunk that leaves the floor at the ring. Off: the feet before 2026-12-17.',
+  },
+  {
+    id: 'combat.fightWeightV1', label: 'Fighters start, stop and back off with weight on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/core/fightFootwork.ts FIGHT_WEIGHT_V1',
+    hint: 'On: backing off and side steps are slower than closing, and the walk starts and stops over a few frames. Off: the walk before 2026-12-17.',
   },
   {
     id: 'venue.iblEnvV1', label: 'Prefiltered .env sky light on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
@@ -2445,6 +2476,52 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/coast/zoneQuests.ts COAST_QUESTS_ON',
     hint: 'Three small quests, saved with your Adventure progress.',
   },
+  // ── lane/open-world-2 (2026-12-08), open-world pass phase 2: riding the partner on the Coast. Ships OFF (nobody has seen it yet). ──
+  {
+    id: 'coast.rideRule', label: 'Coast zone: riding — off (0) / its creature stage decides (1) / any creature partner carries you (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneRide.ts COAST_RIDE_RULE',
+    hint: 'The Ride button beside your partner (D-pad down / 2). A ridden mount swims: ride straight across the sea between the islands. You get off only where you can stand.',
+  },
+  {
+    id: 'coast.wayfinding', label: 'Coast zone: the mini-map and your quest goal (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneWayfinding.ts COAST_WAYFINDING',
+    hint: 'A map of the land, the shallows, the dock, the bridge and the spots, north up, top centre. Your quest goal is the gold ring, with a line to it from you.',
+  },
+  {
+    id: 'coast.richGround', label: 'Coast zone: richer ground colour, paths and more dressing (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneDressing.ts COAST_RICH_GROUND',
+    hint: 'On: the sand and grass vary, a tide line, worn paths between the places, pale wading lines with marker rocks, reef patches, undergrowth and a back grove. Reload to apply.',
+  },
+  {
+    id: 'coast.assetDetail', label: 'Coast zone: detailed houses, boat, deck lanterns and sports markers (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneAssets.ts COAST_ASSET_DETAIL',
+    hint: 'On: windows, flower boxes, steps, awnings and chimneys on the houses; windows, rails, a mast and fenders on the boat; a lantern on every third post; a board rack, net strings, tee markers, start lights. Reload to apply.',
+  },
+  {
+    id: 'coast.creatureAware', label: 'Coast zone: the creatures notice you (1) / wander past you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneCreatures.ts COAST_CREATURE_AWARE',
+    hint: 'On: the Shellhopper comes over to you, the Ember Gull and the Palm Glider watch you walk up but bolt if you run at them, the Reef Stone turns to keep you in view. Reload to apply.',
+  },
+  {
+    id: 'coast.gulls', label: 'Coast zone: gulls wheeling overhead', def: 0, min: 0, max: 16, step: 1, unit: 'gulls', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneAmbient.ts COAST_GULLS',
+    hint: 'How many gulls circle over the Landing, the islands and the surf. One draw and two triangles a gull. 0 is the shipped empty sky. Reload to apply.',
+  },
+  {
+    id: 'coast.seaGlass', label: 'Coast zone: twenty pieces of sea glass to find (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneFinds.ts COAST_SEA_GLASS',
+    hint: 'On: a small teal gem floats at twenty places across the beach, the town, the back land, the three islands and both wading lines. Walk over one to keep it. The count is saved with the creature log. Reload to apply.',
+  },
+  {
+    id: 'coast.playedProof', label: 'Coast zone: a game counts as played only from its end screen (1) / any arrival at the spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/spotReturn.ts COAST_PLAYED_PROOF',
+    hint: 'On: the beach net quest needs a match played to its end screen, then Back to the coast. Off: opening the coast with a spot in the address counts, as before. Reload to apply.',
+  },
+  {
+    id: 'coast.richSound', label: 'Coast zone: a sound for each event, and birdsong under the palms (1) / the sea and steps only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneSound.ts COAST_RICH_SOUND',
+    hint: 'On: a cue when you find or meet a creature, finish a quest, step into a spot, get on or off your partner, or pick up sea glass; birds sing near the palms. Needs the ocean bed on. Reload to apply.',
+  },
   // ── lane/kit-numbers (2026-11-19): the player's number and name printed on the new court jerseys ──
   {
     id: 'kit.jerseyDecals', label: 'Court jerseys: print the number and name (1) / blank (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
@@ -2722,6 +2799,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'arena.setV1', label: 'Arena set: the cage, lamps and benches round the court (1) / the court alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
     source: 'lib/babylon/arena/arenaConfig.ts ARENA_SET_V1',
     hint: 'On: the shipped streetball cage, lamp poles and benches stand round the arena court, and the ground runs to the horizon. Off: the court alone (the look before 2026-12-01). ON: owner 2026-12-01.',
+  },
+  {
+    id: 'arena.surroundV1', label: 'Arena middle distance: palms and tents past the walls (1) / empty ground (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Physics arena',
+    source: 'lib/babylon/arena/arenaConfig.ts ARENA_SURROUND_V1',
+    hint: 'On: textured palms and market tents stand between the arena walls and the horizon, in every arena sport. Off: empty ground (the look before 2026-12-17).',
   },
   // ── lane/depth-world (the depth pass, phase 7: docs/DEPTH-PASS-AUDIT.md finding 5) ──
   {
@@ -4039,6 +4121,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
     hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
   },
+  // ── lane/sanctuary-finish (2026-12-17; owner: "Let's finish everything that's specced"): docs/SANCTUARY-PLAN.md slice 5 (the Garden
+  // run on screen) and slice 7's last two doors (the Coast's gate sign, the story's end card). Group "Sanctuary". 0 = as before. ──
+  {
+    id: 'sanctuary.exhibitionsOn', label: 'Sanctuary: the Garden run, a race on screen from your partner card (1) / no race (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/exhibition.ts SANCTUARY_EXHIBITIONS_ON',
+    hint: 'Your own partner card offers a Garden run (a placeholder name): every creature in the garden runs a fixed course round the sand pit, the climb wall and the pond, and stats and the course alone decide it, never luck. A banner shows the count and who leads, then the finish order. A win adds a ribbon to the partner card and nothing else: no XP, no currency, no item. ON since 2026-12-17, measured inside the garden phone row upright and sideways. 0 = no race and nothing of it built. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.coastDoorOn', label: 'Sanctuary: a gate sign by the Coast Landing opens it (1) / no sign (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_COAST_DOOR_ON',
+    hint: 'Needs sanctuary.doorsOn. On the sand beside the Landing a ring and a sign say The Sanctuary; standing in the ring shows a card with Visit the Sanctuary, and the garden corner link then goes back to the Coast. Two draws on the Coast. 0 = no sign and no card, as before.',
+  },
+  {
+    id: 'sanctuary.storyDoorOn', label: 'Sanctuary: Visit the Sanctuary on the chapter end card (1) / not there (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_STORY_DOOR_ON',
+    hint: 'Needs sanctuary.doorsOn. The card a finished chapter brings up gets a Visit the Sanctuary button under Keep exploring and the way out; the garden corner link then goes back to the story. 0 = no button, as before.',
+  },
   // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
   // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
   // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
@@ -4132,6 +4231,42 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.houseRooms', label: 'Lanternside: rooms behind Evolution Hall and its wings and the Nexus Classroom and Help Desk', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
     source: 'lib/adventure/city/cityHouseRooms.ts CITY_HOUSE_ROOMS',
     hint: 'Go inside the hall, the Frame Walls, the Print Studio, the Teacher Wing, the Classroom and the Help Desk: a room from the shared interior kit, the same card at its desk, every page one tap. The Help Desk drop-in queue and the rooms that need publishing stay opening soon. 0 = the door and its card only.',
+  },
+  // ── lane/lang-pass (owner 2026-12-17, the language pass, B5). Group "Hoops · screen". Ships 1: words only, nothing drawn changes. ──
+  {
+    id: 'hud.actionWords', label: 'Control hint: the keys and the pad in hand named (1) / one console family for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/ui/hudHints.ts ACTION_WORDS',
+    hint: 'On: on the keyboard the hoops hints name the keys (L SHOOT, Q BOXES OUT, HOLD SPACE TO RUN); with a pad they name that pad (X on one pad family, SQUARE on the other). Touch is unchanged. 0 = every line in one console family with the key in brackets, as before.',
+  },
+  // ── lane/lang-pass B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story) ──
+  {
+    id: 'hoops.heightMinIn', label: 'Hoops builder: shortest playing height (inches)', def: 70, min: 70, max: 72, step: 1, unit: 'in', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts HEIGHT_MIN_BUILDER_IN',
+    hint: 'How far the builder Shorter button goes. 70 = 5ft 10, the widened range (every inch from 6ft 0 up plays exactly as before). 72 = the old 6ft 0 floor. The server accepts 5ft 10 and up either way.',
+  },
+  // ── lane/made-mp (WORLD-LOCATIONS-SPEC §4e: multiplayer for player-made games, built dark). Group "Nexus · made games". Both ship 0:
+  // /studio is held and nothing is approved; 0 = the Studio and the party room exactly as before. ─────────────────────────────────────
+  {
+    id: 'made.testPad', label: 'Nexus Studio: the test pad for multiplayer made games (players, seat bots, a local player 2, the bot match check)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/nexus-studio/madeKnobs.ts MADE_TEST_PAD',
+    hint: 'On the Studio mode card: how many play (1 to 6), a bot match with every seat filled (the publish check: it must finish and every seat must shoot), and play the draft on this screen with bots and a second player (I J K L and Enter, or a second gamepad). Practice only, nothing posted. The Studio stays held.',
+  },
+  {
+    id: 'made.partyRow', label: 'Party room: approved player-made games on the shelf (phones and pads are seats)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
+    hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
+  },
+  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
+  // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
+  {
+    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2',
+    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines stay placeholders for the owner. 0 = the story index, the hub and the worlds are as before.',
+  },
+  {
+    id: 'story.ch2Grey', label: 'Story: Chapter 2 creeping grey drains the court colour where the storm reaches (1) / colours stay (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2_GREY',
+    hint: 'World 2 surfaces lose their colour as the court light falls and get it back as you play. A colour shift on the story own materials, no extra pass. Measured inside the phone row with it on, so it ships 1; it does nothing while story.ch2 is 0.',
   },
 ];
 

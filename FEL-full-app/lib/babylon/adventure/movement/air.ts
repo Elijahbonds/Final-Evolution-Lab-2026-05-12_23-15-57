@@ -77,6 +77,7 @@ export function tryLand(a: AdventureActor, b: BodyState, env: StepEnv): boolean 
   const gy = env.world.groundY(a.pos.x, a.pos.z);
   if (gy === null || a.pos.y > gy) return false;
   a.pos.y = gy;
+  b.landedMps = -a.vel.y;
   a.vel.y = 0;
   a.grounded = true;
   b.speed = Math.hypot(a.vel.x, a.vel.z);

@@ -11,6 +11,8 @@ import { feel } from '@/lib/feel-panel/feel';   // depth pass phase 6: venue.loc
 import { lookFeatureOff, lookFeatureOn } from '../scene/graphicsSetting';
 import { applyFloorDetailToMesh } from '../visual/groundTextures';
 import { mountFootprints, type Footprint } from '../visual/GroundDecals';
+import { boxUv2, dressMaterial, kitSurfaceOn } from '../visual/kitSurfaces';
+import { dent } from '../visual/venueStructureBuild';
 
 export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop'] as const;
 export type CourtLocationId = (typeof COURT_LOCATION_IDS)[number];
@@ -141,16 +143,30 @@ export function plantTrees(scene: Scene, holder: TransformNode, tag: string, spo
     m.emissiveColor = Color3.FromHexString(hex).scale(0.04);
     return m;
   });
+  // 2026-12-17: bark and leaf on the trunk and crown, crowns that are lumps rather than balls, roots and a fork. Knob venue.kitSurfaceV1.
+  const dressed = kitSurfaceOn();
+  if (dressed) { dressMaterial(scene, trunkMat, 'bark'); headMats.forEach((m) => dressMaterial(scene, m, 'leaf')); }
   let seed = seed0;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   spots.forEach(([x, z, s], i) => {
     const h = 3.0 * s;
-    const trunk = MeshBuilder.CreateCylinder(`loc_${tag}_trunk_${i}`, { height: h, diameterTop: 0.22 * s, diameterBottom: 0.36 * s, tessellation: 7 }, scene);
-    trunk.position.set(x, h / 2, z); trunk.material = trunkMat; trunk.parent = holder; trunk.isPickable = false;
+    let trunk = MeshBuilder.CreateCylinder(`loc_${tag}_trunk_${i}`, { height: h, diameterTop: 0.22 * s, diameterBottom: 0.36 * s, tessellation: dressed ? 9 : 7 }, scene);
+    trunk.position.set(x, h / 2, z);
+    if (dressed) {   // three roots at the foot and two limbs up into the crown, merged into the trunk: still one draw, one name to fade
+      const limbs = Array.from({ length: 5 }, (_, b) => {
+        const root = b < 3, a = i * 1.9 + b * (root ? 2.09 : 2.7), out = (root ? 0.3 : 0.42) * s, tilt = root ? -1.05 : 0.7;
+        const limb = MeshBuilder.CreateCylinder('loc_limb', { height: (root ? 0.75 : 1.2) * s, diameterTop: (root ? 0.16 : 0.07) * s, diameterBottom: (root ? 0.05 : 0.15) * s, tessellation: 6 }, scene);
+        limb.position.set(x + Math.sin(a) * out, root ? 0.16 * s : h * 0.9, z + Math.cos(a) * out); limb.rotation.set(Math.cos(a) * tilt, 0, -Math.sin(a) * tilt);
+        return limb;
+      });
+      trunk = Mesh.MergeMeshes([trunk, ...limbs], true) ?? trunk; trunk.name = `loc_${tag}_trunk_${i}`; boxUv2(trunk, 'bark');
+    }
+    trunk.material = trunkMat; trunk.parent = holder; trunk.isPickable = false;
     const n = 6 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) {
       const r = (0.6 + rnd() * 0.5) * s;
       const head = MeshBuilder.CreateSphere(`loc_${tag}_head_${i}_${k}`, { diameter: r * 2, segments: 6 }, scene);
+      if (dressed) { dent(head, 0.2, i * 2.3 + k * 1.7); boxUv2(head, 'leaf'); }
       head.position.set(x + (rnd() - 0.5) * 2.0 * s, h + (rnd() - 0.15) * 1.1 * s, z + (rnd() - 0.5) * 2.0 * s);
       head.scaling.y = 0.8;
       head.material = headMats[(i + k) % headMats.length]; head.parent = holder; head.isPickable = false;

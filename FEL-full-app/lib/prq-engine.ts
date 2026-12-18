@@ -1,7 +1,7 @@
 /**
  * lib/prq-engine.ts
  *
- * Unified PRQ (Performance Rating Quotient) math for FEL.
+ * Unified PRQ (Performance Readiness Quotient — LANG-PASS L4: one expansion, the one players read) math for FEL.
  *
  * Pure, deterministic, unit-testable functions only — no I/O, no Prisma, no
  * Date.now() defaults inside the math (callers pass timestamps explicitly).

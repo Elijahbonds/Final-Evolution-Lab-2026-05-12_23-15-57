@@ -54,6 +54,8 @@ export interface StoryPort {
   save(reason: 'beat' | 'checkpoint' | 'chapter'): void;
   /** A scene starts: bodies already down are cleared away now (a corpse must not fill the cutscene's frame). */
   clearFallen?(): void;
+  /** lane/story-ch2: a goal the chapter's own world decides (a `court` beat, a `storm` or `callers` objective; world/ch2/director). */
+  goalDone?(b: StoryBeat): boolean;
 }
 
 export type RunnerEvent =
@@ -171,7 +173,7 @@ export class ChapterRunner {
   /** The runtime put the party back at the checkpoint (a fall, a bleed-out): a flight home re-fuses. */
   respawned(): void {
     const b = this.beat;
-    if (b?.kind === 'travel' && b.via === 'flight' && !this.o.port.fused()) this.o.port.storyFuse();
+    if (b?.kind === 'travel' && (b.via === 'flight' || b.fuse) && !this.o.port.fused()) this.o.port.storyFuse();
   }
 
   // ── internals ──
@@ -208,10 +210,12 @@ export class ChapterRunner {
       }
       case 'fight': case 'boss': port.startEncounter(b.encounterId); break;
       case 'travel':
-        if (b.via === 'gate') { port.warpParty(b.to.worldId, b.to.spawnId); this.visited(b.to.worldId); this.beatDone = true; }
-        else if (!port.fused()) port.storyFuse();
+        // lane/story-ch2 (beat 2): a gate travel may fuse first (the flight up) and wait for the party to step through its gate
+        if (b.fuse && !port.fused()) port.storyFuse();
+        if (b.via === 'gate' && !b.gateId) { port.warpParty(b.to.worldId, b.to.spawnId); this.visited(b.to.worldId); this.beatDone = true; }
+        else if (b.via === 'flight' && !port.fused()) port.storyFuse();
         break;
-      case 'objective': break;
+      case 'objective': case 'court': break;
     }
     port.save(b.checkpoint ? 'checkpoint' : 'beat');
   }
@@ -221,8 +225,10 @@ export class ChapterRunner {
     switch (b.kind) {
       case 'objective':
         if (b.goal.type === 'gate') { const g = port.gateAt(); if (g && g.id === b.goal.gateId && g.open) this.beatDone = true; }
+        else if (b.goal.type === 'storm' || b.goal.type === 'callers') { if (port.goalDone?.(b)) this.beatDone = true; }   // lane/story-ch2
         else if (this.arrived(b.goal.spawnId, b.goal.radiusM) && port.playerGrounded()) this.beatDone = true;   // standing there, not flying over
         break;
+      case 'court': if (port.goalDone?.(b)) this.beatDone = true; break;   // lane/story-ch2
       case 'fight': case 'boss':
         if (port.encounterCleared(b.encounterId)) {
           if (b.kind === 'boss') { const id = port.bossOf(b.encounterId); if (id) this.pushOnce(this.o.save.story.clearedBosses, id); }
@@ -230,7 +236,10 @@ export class ChapterRunner {
         }
         break;
       case 'travel':
-        if (b.via === 'flight' && this.arrived(b.to.spawnId, b.radiusM ?? 12, b.to.worldId) && port.playerGrounded()) {
+        if (b.via === 'gate' && b.gateId) {   // lane/story-ch2: the warp waits for the party in the open gate
+          const g = port.gateAt();
+          if (g && g.id === b.gateId && g.open) { port.warpParty(b.to.worldId, b.to.spawnId); this.visited(b.to.worldId); this.beatDone = true; }
+        } else if (b.via === 'flight' && this.arrived(b.to.spawnId, b.radiusM ?? 12, b.to.worldId) && port.playerGrounded()) {
           this.visited(b.to.worldId);
           this.beatDone = true;
         }
@@ -321,7 +330,10 @@ export class ChapterRunner {
 
   private resolve(lines: readonly StoryLine[]): DialogueLine[] {
     const ph = !!this.chapter?.placeholder;
-    return lines.map((l) => ({
+    const flags = this.o.save.story.flags;
+    // lane/story-ch2: a conditional line plays only when its flag says so (a line with no condition always plays)
+    const plays = (l: StoryLine) => !l.ifFlag || ((flags[l.ifFlag.flag] === l.ifFlag.is) !== !!l.ifFlag.not);
+    return lines.filter(plays).map((l) => ({
       ...l,
       speakerName: l.speaker === 'partner' ? this.o.port.partnerName() : l.speaker === 'player' ? 'YOU' : displayName(this.o.cast[l.speaker]?.name ?? l.speaker),
       placeholder: ph,

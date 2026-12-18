@@ -5,6 +5,7 @@
 // ticked lines in one step (the builder's import_program); "Undo" puts the blank weeks back in one step while nothing has
 // been logged. The AI only adds a one-line summary, when it is on.
 import { useState } from 'react';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { Sparkles, Undo2 } from 'lucide-react';
 import type { ProgramTree } from '@/lib/coach/loop';
 
@@ -45,7 +46,7 @@ export function FirstBlockDraft({ program, blank, onTree }: { program: { id: str
       const weeks = draft.weeks.map((w) => ({ label: w.label, days: w.days.map((d) => ({ label: d.label, items: d.items.filter((l) => !off.has(l.id)).map(({ id: _i, name: _n, why: _w, ...item }) => item) })) }));
       const r = await fetch(`/api/coach/programs/${program.id}/exercises`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'import_program', weeks }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { setMsg(ERRORS[j.error] ?? `Not added (${j.error ?? r.status}).`); return; }
+      if (!r.ok) { setMsg(ERRORS[j.error] ?? logged(actionErrorMessage('add the block'), 'first-block', j.error ?? r.status)); return; }   // LANG-PASS L2
       onTree(j.tree); setApplied(true); setMsg('Added. Every line is editable in the builder below.');
     } finally { setBusy(false); }
   };

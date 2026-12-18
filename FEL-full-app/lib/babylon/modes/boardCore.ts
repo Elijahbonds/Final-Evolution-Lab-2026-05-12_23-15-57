@@ -176,6 +176,15 @@ export class TrickMachine {
     this.spun = 0;
     if (t.clip) { this.grabbing = true; this.grabT = 0; this.grabReleaseAsked = false; this.playClip(t.clip, { loop: true }); }
   }
+  /** 2026-12-16: the trick in the air goes up a rung (core/boardTrickUps), `elapsed` seconds into the bigger one's motion: it is
+   *  graded on the whole of the turn it now names. False when there is nothing in the air to take up. */
+  upgrade(t: TrickDef, elapsed: number): boolean {
+    if (!this.active || this.rig.rider.grounded) return false;
+    this.active = t;
+    this.spun = Math.max(this.spun, t.sec ? Math.min(1, elapsed / t.sec) * Math.abs(t.turns) * 2 * Math.PI : 0);
+    if (t.clip) { this.grabbing = true; this.grabReleaseAsked = false; }
+    return true;
+  }
   /** The grab button was released. Ends the grab — or, inside the minimum hold (`minGrabSec`) of a trick still in the
    *  air, when that runs out. */
   endGrab(): void {

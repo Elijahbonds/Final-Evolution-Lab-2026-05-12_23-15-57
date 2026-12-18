@@ -15,7 +15,7 @@
  */
 
 import type { AdventureSave } from '../contracts';
-import { CHAPTER_FILES, STORY_INDEX, chapterById, nextChapterId, storyChapters } from './data';
+import { ALL_CHAPTER_FILES, activeStoryIndex, chapterById, nextChapterId, storyChapters } from './data';
 import { chapterDoneFlag, flightUnlockedIn, fusionUnlockedIn, FLAG_FLIGHT_UNLOCKED, FLAG_FUSION_UNLOCKED } from './flags';
 import { DRAFT_PREFIX, PLACEHOLDER_PREFIX, type StoryBeat, type StoryChapter, type StoryIndex } from './format';
 import { PARTNER_BOLT } from './chapter';
@@ -65,7 +65,7 @@ export function bare(text: string): string {
 
 const beatLineOf = (b: StoryBeat | undefined): string | null => (b && 'text' in b && typeof b.text === 'string' ? b.text : null);
 
-export function storyProgress(save: Pick<AdventureSave, 'story'>, ix: StoryIndex = STORY_INDEX, files: Readonly<Record<string, StoryChapter>> = CHAPTER_FILES): StoryProgress {
+export function storyProgress(save: Pick<AdventureSave, 'story'>, ix: StoryIndex = activeStoryIndex(), files: Readonly<Record<string, StoryChapter>> = ALL_CHAPTER_FILES): StoryProgress {
   const s = save.story;
   const all = storyChapters(ix, files);
   const done = (id: string) => s.flags[chapterDoneFlag(id)] === true;
@@ -123,7 +123,7 @@ export interface ChapterEnding {
 
 const isDraft = (t: string | undefined | null) => !!t && (t.startsWith(DRAFT_PREFIX) || t.startsWith(PLACEHOLDER_PREFIX));
 
-export function chapterEnding(chapterId: string, save: Pick<AdventureSave, 'story' | 'player' | 'partner'>, ix: StoryIndex = STORY_INDEX, files: Readonly<Record<string, StoryChapter>> = CHAPTER_FILES): ChapterEnding | null {
+export function chapterEnding(chapterId: string, save: Pick<AdventureSave, 'story' | 'player' | 'partner'>, ix: StoryIndex = activeStoryIndex(), files: Readonly<Record<string, StoryChapter>> = ALL_CHAPTER_FILES): ChapterEnding | null {
   const c = chapterById(chapterId, ix, files);
   if (!c) return null;
   const xp = c.beats.reduce((n, b) => n + (b.xp ?? 0), 0);

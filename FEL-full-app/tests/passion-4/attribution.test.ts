@@ -11,8 +11,22 @@ const h = vi.hoisted(() => ({
   log: [] as string[],
   userSelects: [] as unknown[],
 }));
-vi.mock('@/lib/wallet/wallet-service', () => ({ grantServerReward: vi.fn(async () => { h.log.push('grant'); return { granted: { shards: 25 } }; }) }));
-vi.mock('@/lib/wallet/reward-rules', () => ({ REASON: { REFERRAL_BONUS: 'REFERRAL_BONUS' } }));
+// LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17): the sign-up referral pays Lab Credits (applyLc) plus a cosmetic; the log
+// names that grant 'grant' exactly as the shard grant was named, so every order checked below is unchanged.
+vi.mock('@/lib/wallet/wallet-service', () => ({
+  grantServerReward: vi.fn(async () => { h.log.push('grant'); return { granted: { shards: 25 } }; }),
+  applyLc: vi.fn(async (_db: unknown, a: { delta: number }) => { h.log.push('grant'); return { entryId: 'e1', delta: a.delta, balanceAfter: a.delta, replayed: false }; }),
+  resolveRule: vi.fn(async () => null),
+}));
+vi.mock('@/lib/wallet/reward-rules', () => {
+  const rule = { reasonCode: 'REFERRAL_SIGNUP_LC', currency: 'lc', formula: 'flat', baseAmount: 50, scaleNum: 0, minGrant: 50, maxGrant: 50, perMinuteCap: 0, perDayCurrencyCap: 0, active: true };
+  return {
+    REASON: { REFERRAL_BONUS: 'REFERRAL_BONUS', REFERRAL_SIGNUP_LC: 'REFERRAL_SIGNUP_LC' },
+    DEFAULT_REWARD_RULES: { REFERRAL_SIGNUP_LC: rule },
+    computeGrant: (r: { baseAmount: number }) => r.baseAmount,
+  };
+});
+const PAID = { converted: true, shards: 0, lc: 50, cosmetic: 'card_avatar_neon_visor' };
 vi.mock('@/lib/marketing/email', () => ({ sendReferralRewardEmail: vi.fn(() => { h.log.push('email'); }) }));
 
 import { convertReferralOnSignup } from '@/lib/marketing/referral';
@@ -35,6 +49,8 @@ const db = () => ({
     findUnique: async () => h.existing,
     create: async () => { h.log.push('conversion.create'); return {}; },
   },
+  walletLedgerEntry: { count: async () => 0 },
+  cardOwnership: { create: async () => ({}) },
   user: {
     findUnique: async (a: { where: { id: string }; select: Record<string, boolean> }) => {
       h.userSelects.push(a.select);
@@ -57,7 +73,7 @@ afterEach(() => { vi.unstubAllGlobals(); if (ORIGINAL === undefined) delete proc
 
 describe('PASSION-4 conversion, switch OFF (the default): exactly as today', () => {
   it('converts, grants and emails two verified adults, and reads only their birth years', async () => {
-    expect(await run()).toEqual({ converted: true, shards: 25 });
+    expect(await run()).toEqual(PAID);
     expect(h.log).toEqual(['grant', 'conversion.create', 'code.signups++', 'email']);
     expect(h.userSelects.filter((s) => (s as Record<string, boolean>).dobYear)).toEqual([{ dobYear: true }, { dobYear: true }]);
   });
@@ -81,7 +97,7 @@ describe('PASSION-4 conversion, switch ON', () => {
   };
 
   it('two verified adults: attributed, as before', async () => {
-    expect(await run()).toEqual({ converted: true, shards: 25 });
+    expect(await run()).toEqual(PAID);
     expect(h.log).toEqual(['grant', 'conversion.create', 'code.signups++', 'email']);
   });
 
@@ -111,7 +127,7 @@ describe('PASSION-4 conversion, switch ON', () => {
 
   it('a code carried by an earlier lead counts inside the 30-day window and not outside it', async () => {
     h.lead = { email: 'new@example.test', stage: 'lead', referredByCode: 'ABCDEFGH23', lastSeenAt: new Date(Date.now() - 10 * DAY) };
-    expect(await run({ refCode: null })).toEqual({ converted: true, shards: 25 });
+    expect(await run({ refCode: null })).toEqual(PAID);
     h.log = [];
     h.lead = { ...h.lead, lastSeenAt: new Date(Date.now() - 45 * DAY) };
     expect(await run({ refCode: null })).toEqual({ converted: false, shards: 0 });
@@ -120,7 +136,7 @@ describe('PASSION-4 conversion, switch ON', () => {
 
   it('a code sent in the sign-up itself needs no window', async () => {
     h.lead = { email: 'new@example.test', stage: 'lead', referredByCode: null, lastSeenAt: new Date(Date.now() - 400 * DAY) };
-    expect(await run()).toEqual({ converted: true, shards: 25 });
+    expect(await run()).toEqual(PAID);
   });
 
   it('only the two accounts\' own birth years are read, by id, with a one-column select', async () => {

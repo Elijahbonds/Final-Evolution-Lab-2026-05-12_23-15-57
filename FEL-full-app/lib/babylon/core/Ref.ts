@@ -75,7 +75,7 @@ export const HANDBOOK: readonly RuleEntry[] = [
     shots: 0,
     whistle: true,
     says: 'A ball that leaves the floor is dead. It goes to the team that did not put it out — on a '
-      + 'missed shot nobody has touched since, that is the defence.',
+      + 'missed shot nobody has touched since, that is the defense.',
   },
   {
     id: 'charge',
@@ -143,7 +143,7 @@ export const HANDBOOK: readonly RuleEntry[] = [
     deadBall: true,
     shots: 0,
     whistle: true,
-    says: 'A forearm on the handler\'s hip is defence; putting it back on him again and again is not. Too many hand-checks in a '
+    says: 'A forearm on the handler\'s hip is defense; putting it back on him again and again is not. Too many hand-checks in a '
       + 'few seconds and the handler keeps the ball.',
   },
   {

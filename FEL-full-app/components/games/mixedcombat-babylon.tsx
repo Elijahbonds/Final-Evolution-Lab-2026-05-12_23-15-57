@@ -135,7 +135,7 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
             <CombatStat label="GUARD" value={hnum(hud.guard, 100)} tone="them" />
             {/* IMPROVE (2026-10-06): a full bar is the DRAGON in this mode (mixedRules.dragonLicensed) — the line says so */}
-            <CombatStat label="CHI" value={`${hnum(hud.chi, 0)}${hud.dragonReady ? ' · DRAGON' : ''}`} tone={hud.dragonReady ? 'score' : 'power'} glow={Boolean(hud.dragonReady)} />
+            <CombatStat label="POWER" value={`${hnum(hud.chi, 0)}${hud.dragonReady ? ' · DRAGON' : ''}`} tone={hud.dragonReady ? 'score' : 'power'} glow={Boolean(hud.dragonReady)} />
             {hud.focus != null && <CombatStat label="FOCUS" value={hnum(hud.focus, 0)} tone="good" glow={Boolean(hud.focusOn)} title="FOCUS — hold R2" />}
           </div>
           <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
@@ -144,7 +144,7 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />
-            <CombatStat label="FOE CHI" value={hnum(hud.foeChi, 0)} tone="power" />
+            <CombatStat label="FOE POWER" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
         </div>
         </CombatHudBand>

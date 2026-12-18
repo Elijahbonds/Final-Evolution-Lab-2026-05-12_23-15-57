@@ -149,6 +149,9 @@ jobs:
           { echo; echo "env keys shipped (names only):"; echo '```'; cut -d= -f1 .env.production | grep -E '^[A-Za-z_]' | sort; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: firebase deploy (${{ inputs.mode }})
+        env:
+          # firebase deploy runs next build; the build's heap reached the default ~4 GB limit in CI (owner, 2026-12-17).
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           args=(deploy --only hosting --project "$PROJECT" --non-interactive --force)
           if [ "$MODE" = "dry-run" ]; then args+=(--dry-run); fi

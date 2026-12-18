@@ -1,4 +1,8 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
+import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
+import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
+import { ARENA_MOVE_WEIGHT_V1 } from '@/lib/babylon/arena/arenaMove';
+import { FIGHT_WEIGHT_V1 } from '@/lib/babylon/core/fightFootwork';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -131,6 +135,8 @@ import * as SANCT_P6 from '@/lib/sanctuary/knobs';   // lane/finish-p6
 import * as SANCT_ANSWER from '@/lib/sanctuary/careAnswer';   // lane/finish-p6
 import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
+import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
+import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -541,6 +547,8 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(3);   // owner 2026-12-01, round 2: "Links (cliffs and palms)" (was 0)
     expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(1);   // owner 2026-12-01, round 2: "Turn it on" (was 0)
     expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(1);   // owner 2026-12-02, round 3: hub planters "Turn it on" (was 0: round 2 not answered)
+    expect(def('venue.kitSurfaceV1')).toBe(KIT_SURFACE_V1); expect(def('venue.structuresV1')).toBe(VENUE_STRUCTURES_V1);   // venue pass, 2026-12-17
+    expect(def('arena.moveWeightV1')).toBe(ARENA_MOVE_WEIGHT_V1); expect(def('combat.fightWeightV1')).toBe(FIGHT_WEIGHT_V1);   // gameplay pass, 2026-12-17
     expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
@@ -637,6 +645,22 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => /^hoops\.(shotSelect|shotOdds|shotEntry|contestBehindK|contestBiteJump|runnerMaxM)/.test(x.id))) expect(k.group).toBe('Hoops · shots');
   });
 
+  it('lane/lang-pass: hud.actionWords is one switch in Hoops · screen, the constant in hudHints, shipped 1 (words only)', () => {
+    const k = FEEL_KNOB_BY_ID.get('hud.actionWords')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.def, k.group]).toEqual([0, 1, 1, 1, 'Hoops · screen']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/babylon/ui/hudHints.ts', 'utf8')).toMatch(new RegExp(`export const ACTION_WORDS = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'hud.actionWords').length).toBe(1);
+  });
+  it('lane/lang-pass: hoops.heightMinIn is the builder floor, shipped 70 (5ft 10), 72 = the old 6ft 0; the server floor matches', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.heightMinIn')!;
+    expect([k.min, k.max, k.step, k.def, k.group]).toEqual([70, 72, 1, 70, 'Hoops · ratings']);
+    expect(k.label).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/hoops/ratings.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const HEIGHT_MIN_BUILDER_IN = ${k.def};`));
+    expect(src).toMatch(new RegExp(`export const HEIGHT_MIN_IN = ${k.min};`));
+  });
   it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);
@@ -808,6 +832,14 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     expect(src).toMatch(new RegExp(`export const CITY_PRESENCE = ${k.def};`));
   });
+  it('lane/made-mp: multiplayer made games (§4e) are two switches in their own group, constants beside their reads, both shipped 0 (built dark)', () => {
+    for (const [id, file, name] of [['made.testPad', 'lib/nexus-studio/madeKnobs.ts', 'MADE_TEST_PAD'], ['made.partyRow', 'lib/party/madeRoom.ts', 'MADE_PARTY_ROW']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group, k.def], id).toEqual([0, 1, 1, 'Nexus · made games', 0]);
+      expect(k.label).not.toMatch(/'/);
+      expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);
@@ -952,9 +984,24 @@ describe('the feel knob catalogue', () => {
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Sanctuary']);
     }
     // the owner's switches this lane must not move (OWNER-DECISIONS 2026-11-25, 2026-12-01; PLAN-FINISH phase 6 "Unchanged")
-    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
+    // lane/sanctuary-finish 2026-12-17: sanctuary.exhibitionsOn left this list. The plan ships it ON once measured inside the phone
+    // row ("ON only when the bar holds", docs/SANCTUARY-PLAN.md slice 5). It was measured inside and ships 1; its own test is below.
+    for (const id of ['sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
       const k = FEEL_KNOB_BY_ID.get(id);
       if (k) expect(k.def, id).toBe(0);
+    }
+  });
+  it('lane/sanctuary-finish: the Garden run (slice 5) and the Coast and story doors (slice 7) are three switches in group Sanctuary, their constants the defaults', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('sanctuary.exhibitionsOn')).toBe(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON); expect(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON).toBe(1);   // measured inside the row, 2026-12-17
+    expect(def('sanctuary.coastDoorOn')).toBe(SANCT_DOOR.SANCTUARY_COAST_DOOR_ON);
+    expect(def('sanctuary.storyDoorOn')).toBe(SANCT_DOOR.SANCTUARY_STORY_DOOR_ON);
+    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.coastDoorOn', 'sanctuary.storyDoorOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Sanctuary']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
     }
   });
 
@@ -997,5 +1044,18 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     expect(k.hint).not.toMatch(/'/);
     expect(readFileSync('lib/adventure/city/cityHouseRooms.ts', 'utf8')).toMatch(new RegExp(`export const CITY_HOUSE_ROOMS = ${k.def};`));
+  });
+
+  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 0, the grey 1 (measured)', () => {
+    const src = readFileSync('lib/babylon/adventure/story/ch2.ts', 'utf8');
+    for (const [id, name] of [['story.ch2', 'STORY_CH2'], ['story.ch2Grey', 'STORY_CH2_GREY']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Story · chapter 2']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
+    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
   });
 });

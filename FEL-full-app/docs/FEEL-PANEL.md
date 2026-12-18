@@ -1100,6 +1100,49 @@ Group **Coast · zone**. All new; each off restores phase B.
   brings you back to the spot. 0 = none.
 - `coast.questsOn` 1 (`lib/adventure/coast/zoneQuests.ts`): the townsfolk give three quests, saved in the Adventure save like the
   creature log. 0 = they only say hello.
+- `coast.rideRule` **0** (`lib/adventure/coast/zoneRide.ts` `COAST_RIDE_RULE`; lane/open-world-2, open-world pass phase 2, NEW, ships
+  OFF): riding your partner on the Coast. 1 = the Adventure's own rule (a creature carries you from its rideable stage). 2 = any
+  creature partner carries you here, the loaned default too. While you ride, the mount swims: water is a floor 0.5 m under the
+  surface (`zoneWorld.ts` `SWIM_DRAFT`) and not a wall, so you ride straight across between the islands; the dismount press is
+  dropped over water you cannot stand in. No movement or camera number changes: the mount's pace and the ride camera are the
+  Adventure's. Held headless on the real host (`zoneRide.test.ts`, with controls for 0 and 1). NOT yet seen on screen.
+- `coast.wayfinding` **0** (`lib/adventure/coast/zoneWayfinding.ts` `COAST_WAYFINDING`; open-world pass phase 3, NEW, ships OFF): the
+  Coast's mini-map (`app/play/coast/wayfinding.tsx`), top centre: the land and wadeable shallows sampled from the ground itself, the
+  dock, the bridge, the boat, the sports spots, the townsfolk with a quest on offer, and you. Your quest's goal is a gold ring with a
+  dashed line to it (a taken quest's place; with none taken, the nearest quest giver). 120 x 90 px. NOT yet seen on a phone: where it
+  sits against the Log and Quests buttons is unjudged.
+- `coast.richGround` **0** (`lib/adventure/coast/zoneDressing.ts` `COAST_RICH_GROUND`; open-world pass phase 4, NEW, ships OFF): the
+  Coast's richer ground. Colour only (no triangles): the sand and grass vary across the land, a tide line, worn paths between the
+  places the quests send you, the sandbar and sandbank crests paler through the water, reef patches round Reef Rock. More dressing
+  from the same seven Kenney models (no new file; 126 props, +6,312 triangles at the worst place, against a 42,900 guard): undergrowth behind the dunes, a back grove, scree on Reef Rock, brush on
+  Gull Key, tall marker rocks down both wading lines. Its look numbers are `GROUND_LOOK` and `MARKER` in that file. NOT yet seen;
+  its triangle cost is measured in `zoneDressing.test.ts`. Read at load: reload to apply.
+- `coast.assetDetail` **0** (`lib/adventure/coast/zoneAssets.ts` `COAST_ASSET_DETAIL`; open-world pass phase 5, NEW, ships OFF): the
+  Coast's built things, detailed with small coloured boxes merged into the meshes that already draw (no new file, texture or draw):
+  each house gets a plinth, windows with frames and flower boxes, a step, an awning and a chimney; the boat gets cabin windows, rails,
+  a mast with a pennant, a life ring, fenders and a bench; every third deck post gets a lantern; the surf break a board rack, the beach
+  net its strings, the tee its markers and cup, the kart gantry its start lights. NOT yet seen. The lanterns and the markers ride the
+  town's mesh, so `coast.townOn` 0 drops them. Read at load: reload to apply.
+- `coast.creatureAware` **0** (`lib/adventure/coast/zoneCreatures.ts` `COAST_CREATURE_AWARE`; open-world pass phase 6, NEW, ships OFF):
+  the Coast's creatures notice you, each by its temper. Curious (Shellhopper): it comes over and stops 2.2 m off. Shy (Ember Gull,
+  Palm Glider): it stands and watches while you walk up, bolts if you run within 11 m, settles after 2.5 s. Still (Reef Stone): it
+  turns to keep you in view. Every one can still be met by walking up. Its numbers are `AWARE` in that file. NOT yet seen.
+- `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
+  (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
+  draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `coast.seaGlass` **0** (`lib/adventure/coast/zoneFinds.ts` `COAST_SEA_GLASS`; open-world pass phase 7, NEW, ships OFF): twenty pieces
+  of sea glass to find, on every landform (beach, dunes, back grove, town, Palm Key, the sandbar, Reef Rock, the sandbank, Gull
+  Key). Each lies at the nearest point to its target that can be walked to from the Landing. Walk within 1.3 m to keep it; the
+  page shows the count (top left) and a note. Saved in the Adventure save as one flag, `coast.glass` (a bit a piece). One mesh, thin
+  instances, 8 triangles a gem (`GEM` in `zoneFindsView.ts`). NOT yet played or seen. Read at load: reload to apply.
+- `coast.playedProof` **1** (`lib/adventure/coast/spotReturn.ts` `COAST_PLAYED_PROOF`; open-world pass phase 8, NEW, ships ON): an
+  arrival at a sports spot counts as "played a game there" only with the ticket the game's end screen leaves (the spot and the time,
+  good for 15 minutes, spent by setting out for the next game). 0 = any arrival with the spot in the address counts, as phase D
+  shipped (typing the address finished the beach net's quest). With storage that cannot keep a ticket the arrival still counts.
+- `coast.richSound` **0** (`lib/adventure/coast/zoneSound.ts` `COAST_RICH_SOUND`; open-world pass phase 9, NEW, ships OFF): a cue for
+  each thing that happens on the Coast (a creature seen, met; a quest done; a spot stepped into; on and off your partner; sea glass,
+  and the last piece), from SoundKit's own synths (`EVENT_CUE` in that file), and birdsong under the palms (`BIRDS`: full within 8 m
+  of a palm, none past 32 m, none on the wet sand or the water). No new audio file. NOT yet heard. Needs `coast.oceanBed` 1.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
@@ -4397,6 +4440,66 @@ lands on different frames. The frozen frames above show no draw added at any lev
 `[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
 emission is cut, so the frame shows 17 live particles against 67 today.
 
+## movement-depth: the running arms (owner 2026-12-16: "the arms look bent")
+
+| Knob | Default | Was | What it does |
+|---|---|---|---|
+| `hoops.offArmRun` | 1 | (new) | The dribbler's free arm swings from its own shoulder at a run. 0 = the fixed spot beside the hip. |
+| `anim.captureElbowOpen` | 78° | (new) | The least an elbow opens to in the recorded runs and the backpedal. 0 = as recorded. Read when a body loads. |
+
+Measured on the hero (`lib/babylon/anim/runArms.test.ts`; the elbow's inside angle, 180 = straight): the dribbler's free elbow at full
+speed was 27–55°, and the recorded run's 34–81°.
+
+## movement-depth: moving at more than one speed (owner 2026-12-17)
+
+One new knob: `arena.surroundV1`, default 1. Textured palms and market tents between the arena's walls and its horizon, in every
+arena sport. 0 = empty ground, the look before.
+
+The rest are constants beside the code, not knobs. No running speed, jump height or score changed in any of them.
+
+| Where | Number | What it does |
+|---|---|---|
+| `anim/runGears.ts` | walk from 0.3, jog 2.5, run 4.7, sprint 7.2 m/s; left 12 % lower | Which stride the open world, Free Run and arena soccer play |
+| `anim/runGears.ts` | 1.75 / 3.7 / 5.8 / 8.6 m/s | The ground each stride covers at its normal pace (the walk's was 1.6) |
+| `adventure/movement/look.ts` | rising 4.5, falling -5, dropping -17 m/s | Which jump pose plays |
+| `adventure/movement/look.ts` | soft landing 0.17 s; heavy from 17 m/s, 0.45 s | The knees on landing, drawn only |
+| `modes/KarateEndlessMode.ts` | `WALL_JUMP_SEC` 0.72 | The wall jump keeps the wall flip's safe time |
+| `arena/arenaGait.ts` | sideways past 45 degrees, backward past 135 | When an arena defender slides or backpedals |
+| `arena/arenaGait.ts` | `ARENA_HOLD` 0.14 | How far under an edge a stride is kept, so it does not flicker |
+
+`assumption:` arena soccer's dribble covers 3.6 m/s at its normal pace (not measured).
+
+## The venue pass (2026-12-17)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `venue.kitSurfaceV1` | 1 | Bark, leaf, rock, canvas, steel, brick and concrete on the flat-coloured kit models; trees and bushes differ by up to 16 % in size and 14 % in light; the forest courts' trees get lumpy crowns, roots and limbs. 0 = the flat look |
+| `venue.structuresV1` | 1 | The built scenery in `visual/venueStructures.ts`: tanks, lanterns, scoreboards, lift towers and so on. 0 = none. A phone leaves out the pieces marked `far` |
+
+The Beach Bowl and the Beach Pitch have their own prop sets now. They wore the volleyball court's, which stood palms, tents and a fence in the field.
+
+## The gameplay pass (2026-12-17)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `arena.moveWeightV1` | 1 | Weight in the Physics Arena's feet, in all four arena games. 0 = the feet before |
+| `combat.fightWeightV1` | 1 | Karate Versus, Mixed Combat and The Hundred: the walk starts and stops over a few frames. In the two versus modes both fighters also back off and side-step slower than they close. 0 = as before |
+
+The numbers beside the code. No top speed forward and no jump height changed.
+
+| Where | Number | Before |
+|---|---|---|
+| `arena/arenaMove.ts` `MOVE` | push 30 m/s² from rest; at a full sprint 14 to build, 22 to turn, 20 to stop (soccer: the same shares of 28) | 30 (soccer 28) at every speed |
+| `arena/arenaMove.ts` `LANDING` | half the push for 0.14 s after a jump (hoops) | none |
+| `arena/arenaMove.ts` `DIRECTION` | 94 % sideways, 86 % backward (hoops, without the ball) | 100 % |
+| `arena/arenaMove.ts` `LINE_BRAKE` | slows into the court line at 16 m/s² | thrown back at 1.5 m/s |
+| `arena/arenaMove.ts` `PRESS_KEEP_SEC` | a jump pressed up to 0.16 s before landing counts | lost |
+| `arena/arenaMove.ts` `DUNK_RUN` | the take-off bends the run by up to 3.2 m/s so the hand meets the ring | kept the run he had |
+| `modes/PhysicsArena3v3Mode.ts` `CATCH_SHOT_SEC` | shoot held while a pass is coming (up to 1.2 s) is a catch and shoot | lost |
+| `core/fightFootwork.ts` `FIGHT_STEP` | 92 % sideways, 82 % backward, both fighters | 100 % |
+| `core/fighterRamp.ts` (not changed) | 90 % of full speed in 0.13 s, stopped in 0.08 s | only the player in Mixed Combat had it |
+
+Always on, whatever the knobs say: in arena 1v1 soccer a ball stuck in one place for 4 s is dropped back in, as the 3v3 already did.
 **hoops-powers, addendum (2026-12-15): the booth.** The evolutions and the rule card are wired to lane/hoops-sound's typed hook
 (`mic.pbp`): `EvoCourt.pbpOf` sends my meter full (`evo.ready`, us), my evolution and theirs (`evo.on`), a counter told from the side
 that played it (`evo.counter`), a knock-back from the side that lost the form (`evo.knocked`), and my evolution's end (`evo.end`).
@@ -6199,3 +6302,229 @@ Flags:
 - `assumption:` "playing now" is the party's own activity line (what each member already shares with the party), not a new signal.
 - `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
   the app's call (only city-c8's approved portals are shown).
+
+## lang-pass, 2026-12-17 (the language and brand review, table B as the owner approved it: "take every recommendation")
+
+Two knobs, both at the end of `FEEL_KNOBS`. Both ship ON because the owner chose these changes on 2026-12-17 (B5, B18);
+0 / 72 puts back what was there before.
+
+| Knob | Group | Ships | 0 / old value | What it does |
+|---|---|---|---|---|
+| `hud.actionWords` | Hoops · screen | 1 | 0 = every hint as written (one pad family's button names with a letter key) | The hoops control hints name the device in hand: keys on a keyboard (L SHOOT), the pad's own buttons with a pad (X on one family, SQUARE on the other). Touch is unchanged. Words only; nothing drawn moves. |
+| `hoops.heightMinIn` | Hoops · ratings | 70 | 72 = the old 6 ft 0 floor | How far the hoops builder's Shorter button goes (5 ft 10). Every height from 6 ft 0 up plays exactly as before; 5 ft 10 and 5 ft 11 trade height for speed on the same per-inch line, and no rating drops under the 40 floor. |
+
+Flag (tuned number): `HEIGHT_MIN_IN` in `lib/babylon/hoops/ratings.ts` moved 72 → 70 (the server's accepted range). Why 70 and
+not lower: below 70 a guard's weakest rating would sit on the 40 floor, so a shorter build would gain speed for free. The
+drawn size stays inside the 96–104 percent cosmetic clamp. No phone budget row is touched (words and a builder range only).
+## sanctuary-finish, 2026-12-17 (docs/SANCTUARY-PLAN.md slice 5, the Garden run on screen, and slice 7's last two doors; group "Sanctuary")
+
+Three NEW knobs, placed after `sanctuary.trainOn` in `lib/feel-panel/knobs.ts`. Setting any of them to 0 gives back the garden and
+the Coast as they were. No shipped feel number changed: the walk, the camera, the care rules and the race's arithmetic are the same.
+
+**The knobs:**
+- `sanctuary.exhibitionsOn` **1** (`lib/sanctuary/exhibition.ts`). Your own partner's card offers "Start a garden run"
+  (`[PLACEHOLDER]` name).
+  - Every creature in the garden runs to its mark on the start line, and a banner counts 3, 2, 1.
+  - They run the course in lanes, and the banner shows who leads.
+  - Then comes the finish order with times. A win adds one `sanctuary.ribbons` flag, the save's only change.
+  - It shipped 0 until it was measured (below). It ships 1 because the race is inside the `sanctuary` row upright and sideways.
+- `sanctuary.storyDoorOn` **1** (`lib/sanctuary/door.ts`). The Adventure's chapter end card has "Visit the Sanctuary"
+  (`/play/sanctuary?from=story`). The garden's corner link reads "Back to the story".
+- `sanctuary.coastDoorOn` **1** (`door.ts`, `coastGate.ts`, `coastGateView.ts`, `CoastGateCard.tsx`).
+  - A gate sign by the Coast's Landing at (85, 19). Walk into its 3 m ring and a card opens `/play/sanctuary?from=coast`.
+  - The garden's corner link goes back to the Coast.
+  - The sign is a label over the page, pinned to the spot by projecting it through the Coast's camera each frame. It draws
+    nothing on the canvas.
+
+**New numbers** (all `[TUNE]`; none replaces a tuned one):
+- Lane spacing 0.6 m. Runners in the outer lanes squeeze in by at most 0.6 m per metre of course near trunks and rocks.
+- Gather cap 8 s; count 3 s; finish hold 1.5 s; the result stays up for 20 s.
+- A runner turns at twice the walk's turn rate.
+
+**COURSE changed** (flag). Two bends were added, (13.5, 2) and (2.6, 0), because two legs crossed a tree trunk and the plaza
+basket.
+- Before: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[10,9],[2,8],[0,-9]]`.
+- Now: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[13.5,2],[10,9],[2,8],[2.6,0],[0,-9]]`, about 104.4 m.
+- `race` and `runTime` are unchanged. `raceMarks` repeats their steps, so the screen shows exactly the model's result.
+
+**Measured (lane/sanctuary-finish, 2026-12-17).** These are the rows' own method: `scripts/probes/_perf-sweep.mts` through this
+lane's esbuild static pages (`scripts/probes/sanctuary-finish/run.sh`, port 3927). The phone is 390 × 844 and 844 × 390, DPR 3,
+SwiftShader, CPU ×4, RASTER 4, SEED 7, `?perf=off`, with `CHECK=1` against `mobileBudget.json`. Each figure is the worst frame;
+`p95` is the work p95.
+
+The garden, the fullest garden (`seed=1&met=all`, 24 game s). The race ran from the first second: gather, count and the run.
+
+| | draws | meshes | bodies | GPU tex MB | p95 ms |
+|---|---|---|---|---|---|
+| upright, race off (control) | 176 | 98 | 1 | 50 | 26.9 |
+| upright, race on | 180 | 101 | 1 | 50 | 30.5 |
+| upright, race on (repeat) | 180 | 101 | 1 | 50 | 31.1 |
+| sideways, race off (control) | 231 | 153 | 1 | 50 | 30.1 |
+| sideways, race on | 237 | 158 | 1 | 50 | 32.3 |
+| sideways, race on (repeat) | 237 | 158 | 1 | 50 | 33.2 |
+| **`sanctuary` row budget** | **279** | **185** | **2** | **60** | |
+
+Every run is inside the row, both ways. The race's cost is the start line (one box, a shadow mover) plus creatures bunched on
+the course in view.
+
+**Flag, the plan's p95 bar.** The plan's bar for slice 5 also asks for "phone p95 during a race within the control's noise". The
+race adds about 3 to 4 ms of work p95:
+- Upright: 26.9 → 30.5 / 31.1 ms.
+- Sideways: 30.1 → 32.3 / 33.2 ms.
+- Two race runs agree within 1 ms. There was one control run.
+- On the Coast, two runs whose content differed only by a label that draws nothing were 7 to 9 ms apart.
+
+So "within the noise" is not proven either way. The knob ships 1 on the coordinator brief's rule (inside the row both ways). If the
+owner's eye disagrees, `sanctuary.exhibitionsOn` 0 takes it away.
+
+The Coast at the gate (`drive=85,19`: the player runs from the Landing's arrival into the gate's ring; 12 game s).
+
+| | draws | meshes | bodies | GPU tex MB | p95 ms |
+|---|---|---|---|---|---|
+| upright, gate on | 136 | 66 | 5 | 84 | 49.0 |
+| upright, gate off (control, `coastDoorOn` 0) | 124 | 66 | 5 | 84 | 41.7 |
+| sideways, gate on | 185 | 103 | 5 | 84 | 55.4 |
+| sideways, gate off (control) | 185 | 103 | 5 | 84 | 46.8 |
+| **`coast_zone` row budget** | **164** | **81** | **6** | **76** | |
+
+The gate adds nothing: no mesh, no texture.
+- The same walk with the gate off is the same 185 / 103 / 84 MB.
+- The 12-draw gap upright is noise: the gate has no mesh to draw.
+- **Finding, pre-existing, not this lane's:** walking to the Landing's beach end, the Coast is over its own row sideways, with or
+  without the gate: draws 185 > 164, meshes 103 > 81, texture 84 > 76 MB. The row (136 / 67 / 5 / 63, from the 2026-12-08
+  measurement) was taken on an earlier Coast or at another spot. No limit was raised, and nothing of the Coast's was changed to
+  hide it.
+
+The Coast's static guard (`scripts/coast-zone-budget-tests.ts`) is unchanged and green (19 / 19). A drawn ring and sign
+(2 draws) made its worst place 89 > `PLACE_DRAWS` 87, because the Landing's pieces 6,2 and 6,3 already compute 87. That is why the
+sign is a label.
+
+**The race on the real page** (`race-rig.mts`, the real `/play/sanctuary` stage, 390 × 844 touch):
+- The partner's card offers the run, and the banner counts "Garden run: 3".
+- Mid-run (6.3 s) all three runners are in the `race` act, and the banner reads "ZEPHYR leads".
+- Finish order: ZEPHYR 22.3 s, Pup 28.8 s, Sprout 43.5 s. This is the model's own `race()` result.
+- The save's only changed flag is `sanctuary.ribbons` (0 → 1), and the card reads "1 ribbon". No page error.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/sanctuary-finish/evidence/`.
+## made-mp, 2026-12-17 (WORLD-LOCATIONS-SPEC §4e: made games multiplayer, built dark; group "Nexus · made games")
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `made.testPad` | **0** | The Studio mode card gains **Players** (1 to 6), **Bot match, every seat** (the publish check) and **Play on the test pad** (bots in the empty seats, a local player 2 on I J K L and Enter or a second pad). `/studio` stays held either way. |
+| `made.partyRow` | **0** | The party room's shelf gains a row per approved made game (the list is empty today): the TV runs the game, each phone or pad is a seat (up to 4 in one room). |
+
+`MADE_NET_SEAT` (`lib/adventure/city/cityPresence.ts`, a constant, not a knob) is now **true**: the approved made game's page
+(`/play/shared/<token>`) reads the netd seat a portal's Join or Watch carries. Those buttons still show only with `city.presence`
+(0) on and an approved portal (none), so nothing a player can reach changed.
+
+**What a made game now says** (all optional; every saved game loads unchanged and a one-seat game plays digest-for-digest as
+the solo game did, checked on every fixture): how many play (1 to 6; 4 in one room), teams (2 or 3, colours cyan, orange, lime),
+where each seat starts, what the host sends (`sync`: players, objects, score, timer), late join, how many may watch (what the
+room of 6 leaves). Rules keep their meaning per seat: a seat's hit adds to that seat; a round start or the clock adds to everyone.
+
+**The publish check for a multiplayer game** (`publishGate.ts multiplayerGate`): a seeded bot match (seed 7) with every seat
+filled must finish, and every seat must get a shot. Bot matches at 2, 4 and 6 seats pass on the fixtures; a game with nothing to
+shoot, an empty `sync`, or rules that end the round before anyone shoots is refused with a plain line.
+
+**Online** (host-authoritative, `lib/net/madeGame.ts`): the host's page runs the rules and sends frames of the `sync` list only
+(15 a second, 1 a second after the end) plus the game itself to each seat that arrives (checked by the text screen before use);
+everyone else sends only their aim and shot (30 a second while moving). Invites and codes only (the party's made room, city-c10's
+`p_made`); no chat; nothing ranked, saved, posted or paid; never recorded.
+
+**The loopback** (`scripts/probes/made-mp/loopback.mts` in one `gate-run.sh` hold: this worktree's netd on :3940, the rig page on
+:3939; JSON and JPGs in `/tmp/claude-0/s/588657014458/scratchpad/made-mp/evidence/`):
+- Party: A creates, B joins by code, both ask for the made room: one room, A `h…`, B `net1`. A teen knocking asks too: refused
+  (`waiting`) until the host lets them in, then `net2`.
+- Tabs A (host) and B (`net1`): B gets the game from the host (ready), the host starts at 2 of 3 seats, both shoot their 6 shots;
+  A 10, B 25; the end and every score read the same on A, B and the watcher.
+- Watch: C (`w…`, the portal's watcher seat) draws the game and sends only hello and keep-alive; D, a second watcher, reads
+  "Watching is full for this game." (the fixture allows 1); E (the teen's `net2`, arriving after the start, no late join in this
+  game) does not play.
+- The wire: the host sent only `made`, `mdef` and keep-alive; the others only `hello`, `input` and keep-alive. With `sync`
+  ['score'] the frames carry `s` and the envelope, no `c`, `p` or `o`.
+- The host closing its tab mid-round: the other reads "the host left" inside 5 s. After the end, nothing changes (the result stays).
+- No page error (one 404: the rig has no favicon).
+
+**Phone rows** (re-measured with the knobs at 1):
+- The made game's page draws one 2D canvas: **0 WebGL contexts** (so 0 draws, 0 active meshes, 0 texture MB against any row),
+  backing 780×1336 portrait / 1688×560 landscape, a frame every 16.7 ms (p95 16.8) at 4× CPU throttle, 390×844 DPR 3, both ways.
+- The `city` row (76 draws / 56 active meshes), city-c10's exact sweep (Commons, evening, storm, the board, three friends, its
+  switches on) with `city.presence`, `made.partyRow` and `made.testPad` at 1: portrait 75 / 54 → 76 / 55 (city-c10's after) →
+  **76 / 55**; landscape 75 / 55 → 76 / 56 → **76 / 56**. Unchanged by this lane, on the row, no limit raised.
+
+**The owner's two-phone test** (after the netd redeploy city-c10 lists and a first approved made game):
+1. Phone A starts a party; phone B joins by code. Both open the made game from its portal (`city.presence` 1): A's Join makes the
+   room, B's Join takes `net1`. A sees "2 of N seats taken" and **Start**.
+2. Both aim and shoot: the reticles and scores move together on both; the end banner reads the same.
+3. A third account taps **Watch**: it sees the game and cannot move anyone.
+4. A closes the page mid-round: B reads that the host left.
+
+Flags:
+- No tuned number changed; no budget row or cap moved. New numbers: frames 15 / s, end frames 1 / s, hello 1 s, host gone 5 s,
+  input 30 / s (rest 0.5 s), the game resent every 3 s until received; aim speed 3.6 m/s on the test pad; gate seed 7;
+  players 1 to 6, 4 in one room, 2 to 3 teams, start spots within ±3 m.
+- Tests whose expected behaviour changed (not relaxed): `tests/city-presence/together-client.test.ts` (Join null, Watch a link,
+  now that `MADE_NET_SEAT` is true; the explicit false case is still null); `modeInterpreter.wiring.test.ts` (the bot's import
+  graph now includes `modeMatch.ts`, fenced the same); `touch-table.test.ts` (knows `made-game-play.tsx`, with play rows for its
+  keys and a new test that each has one).
+- `assumption:` the made game's page is `/play/shared/<token>`'s approved-game branch; the board is a flat 2D view until a 3D
+  made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
+  told when watching is full).
+
+## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
+
+Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The
+chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REAL-LIFE SLOT: …]` lines, and pays no XP and no Lab Credits.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
+
+**Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
+raster ×4; the adv-phone sweep's method, plus a skinned-mesh count):
+
+- `JOB=play` (390×844 touch, `?demo=1`, both knobs at 1) plays the whole chapter: 17 beats in order, the end card, no page error,
+  XP 0, `boss.shadow` cleared, `ch02.answer` set.
+- The same run with the knobs at 0 plays Chapter 1 to its end card, unchanged.
+
+**The `adventure-story` row** (86 draws / 52 active meshes / 8 skinned / 48 MB texture / 80 particles). Each cell is the worst
+frame of the sweep as draws / meshes / skinned / texture MB / particles. Portrait and landscape were each measured.
+
+| Where | Knobs | Portrait | Landscape |
+|---|---|---|---|
+| World 1 sweep (causeway → edge) + the hub facing north | off (before) | 79 / 39 / 6 / 30 / 48 | 79 / 39 / 6 / 30 / 48 |
+| World 1 sweep + the hub facing north | on (after) | 78 / 39 / 6 / 30 / 48 | 79 / 39 / 6 / 30 / 48 |
+| The hub facing World 2 (`hub.n`) | on | 72 / 33 | 72 / 33 |
+| World 2 sweep, beat 4 (the courts) | on | 67 / 37 / 6 / 30 / 0 | 68 / 38 / 6 / 30 / 0 |
+| World 2 sweep, beat 14 (the shadow) | on | 82 / 31 / 8 / 39 / 0 | 82 / 34 / 8 / 39 / 0 |
+
+Every cell is inside the row; no limit was raised. Getting there took four cuts, each measured:
+
+1. **World 2 hides past 200 m.** First, with the knob on, World 1 measured 115 / 60 at the arena, because World 2 drew from 330 m away. World 2 now switches off past `FAR_WORLD_M` 200 m. A layer mask was tried first; it left World 2 in the shadow map.
+2. **World 1 hides from World 2.** World 1 switches off from World 2 by the same rule.
+3. **The hub hides from deep in World 2.** The hub switches off only from deep inside World 2, more than 200 m from it. From World 1 it always draws.
+4. **The courts' furniture is one mount.** One Venice dressing mount serves both courts, which saves 5 draws. The furniture and World 2's gates cast no shadow.
+
+The shadow rival's body casts no shadow. Its colours are drained in place: a swapped material undid its body merge, and 8 skinned meshes became 15.
+
+**Why `story.ch2` stays 0 although both of the brief's conditions held.** At 1, ten of the shipped story's own tests go red:
+
+- `data.test.ts`: 2
+- `progress.test.ts`: 4
+- `shown.test.ts`: 1
+- `storyMap.test.ts`: 2
+- `gates.test.ts`: 1
+
+They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
+means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+
+Flags:
+- No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
+  clock, 55% and 4.5 m ceiling, `FAR_WORLD_M` 200 m) is new and [TUNE].
+- `assumption:` the storm does no damage; it greys the court and raises the wall.
+- `assumption:` Timeout is the existing slow-time (`mind.slowTime`, held focus on the L trigger).
+- `assumption:` the shadow wears the default hero frame in the roster's clothes, drained to grey. Spawning a second copy of the player's own identity look was not attempted.
+- `assumption:` a real-life slot shows as "…" to players and in full in review.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/story-ch2/evidence/` (one JPG per beat, `ch2off-*` for Chapter 1 with the knobs at 0, the perf JSONs).

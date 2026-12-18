@@ -58,9 +58,10 @@ export default async function ArenaPage() {
         {/* HOTFIX (2026-09-24): "the same seeded challenge" was never true — no mode reads the match seed. Each player
             plays their own run of the same mode. */}
         <p className="mt-1 max-w-2xl font-mono text-xs text-white/50">
-          Head-to-head skill duels wagered in Lab Credits. Post a stake, match an
-          opponent, then each of you plays the same mode. Highest score takes the
-          pot &mdash; ties are refunded in full.
+          {/* LANG-PASS B12 (owner 2026-12-17): stake words softened. Was "wagered in Lab Credits. Post a stake … takes the pot". */}
+          Head-to-head skill duels for Lab Credits. Enter some LC, match an
+          opponent, then each of you plays the same mode. Highest score wins
+          the entries, less the house cut shown below &mdash; ties are refunded in full.
         </p>
         <ArenaView />
       </main>
