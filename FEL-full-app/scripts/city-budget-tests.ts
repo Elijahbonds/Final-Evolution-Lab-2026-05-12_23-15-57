@@ -163,6 +163,9 @@ export function cullRecordPlaces(hideM: number, showM: number): string[] {
 export const FLIP_SWITCHES: Readonly<Record<string, number>> = {
   'city.arts': CITY_ARTS, 'city.artsRooms': CITY_ARTS_ROOMS, 'city.nexus': CITY_NEXUS, 'city.sports': CITY_SPORTS, 'city.sportsRooms': CITY_SPORTS_ROOMS,
   'city.edges': CITY_EDGES, 'city.edgesHighpine': CITY_EDGES_HIGHPINE,
+  // lane/city-finish: city-c10's party presence (ships 0): its rows (three friends round you, `&fake=3`) are printed, not held, as
+  // every switch shipped 0 is here; the record's shipped rows carry it at 0
+  'city.presence': CITY_PRESENCE,
 };
 /** lane/city-flip: the places the record must hold for the switches city-flip ships at 1 — each door they add (its way back, where a
  *  `spot=` arrival stands), each room behind one (`room=`), and the stop nearest each door. */

@@ -2357,3 +2357,27 @@ Waiting on the owner:
 Defaults taken by lane/city-c10 (reversible, flagged): presence rides the party socket (the party is the city's room); "playing
 now" is the party's own activity line; a phone draws 3 friends and a desktop 5; the bench is 12 m round the door; made-game Join
 and Watch stay off (`MADE_NET_SEAT` false) until a made game's page reads a seat.
+
+## The city finished as specced (carried out on `lane/city-finish`, 2026-12-17; owner: "Let's finish everything that's specced")
+
+- **2026-12-17 card c-storm: Stormside on.** `city.stormside` 0 → 1 (the owner's choice, not the recommended option). Re-measured
+  on the phone row: Stormside's stop 45 / 24 upright and 45 / 27 sideways, the Laundromat (it follows Stormside) 54 / 31 and
+  54 / 36: far inside the `city` row (76 / 56).
+- **The Nexus campus is on** (`city.nexus` 1; card "nexus" = trim). The far city mesh was 32 triangles over its cap with the arts
+  and the Nexus on, drained; a hidden-face trim (`city.farTrim` 1) brings it to 4116 over C1 against the cap of 4500, not raised,
+  with the same picture pixel for pixel (28 phone frames, 0 pixels changed). Its doors measure 65–74 draws / 43–53 active meshes
+  with every shipped switch on and three party friends round you; the Commons' stop, the tightest, 75 / 55.
+- **Evolution Hall's wings and the Nexus Classroom and Help Desk have rooms** (`city.houseRooms` 1, 35 / 12 on a phone). The Help
+  Desk's free drop-in queue needs new storage, so its card still says it comes later; the publishing rooms stay "opening soon".
+- **The Callboard's daily card** (§4c item 7): one published card a day from a maker CARD-SAFE-1 allows, with that maker's own
+  live "Beat my card" link; the same pick for everyone all day (by the UTC date); nothing when no card is eligible. No table, no
+  write path.
+- **Back to the city** now shows on the arts', sports' and racing doors' pages (their game buttons rely on the game's end screen).
+- **Night is tuned to read on a phone** (`NIGHT_OVER_DUSK`, flagged in docs/FEEL-PANEL.md "city-finish", from → to → why). Card
+  "daytime" = walk: `city.lifeTime` and `city.weather` stay 0 until the owner has looked at the day parts on a phone (the sheets
+  are in the lane's evidence). Card "together" = later: `city.presence` stays 0. Cards c3, c4, life, face and relit: kept as shipped.
+- Nothing else changed: every menu still opens every page and game directly; no page, price, policy text, table or dependency;
+  `/play/venice` unchanged; doors to adult pages follow the page's own gate; names marked `[PLACEHOLDER]` stay so; no ads.
+
+Waiting on the owner: the Help Desk's drop-in queue (new storage); the Frame Walls' featured cards (the owner's picks); the
+look at the day parts before `city.lifeTime`; a wet-street lift before `city.weather`.
