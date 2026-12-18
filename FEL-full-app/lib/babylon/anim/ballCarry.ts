@@ -44,6 +44,7 @@ import { rigHandOnSide, sideOfRigHand, type AthleteSide, type RigHand } from './
 import { animDt } from './motionLayers';
 import { ClipHandClock, clipLockTune, guardTune, stepGuardK, GUARD_BAR_POLE } from './RestDribble';   // lane/h3-handler (#312 port): the bounce at rest, the guard
 import { feel } from '../../feel-panel/feel';   // hoops-p04b: knob hoops.carryArmSpeedSec (lib/feel-panel/knobs.ts)
+import { runArmPose, OFF_ARM_RUN } from './runArm';   // 2026-12-16: the free arm swings from the shoulder
 import { ArmEase } from './MoveEase';   // lane/h3-handler (#314 port): a move's hand-overs ease
 // HOOPS-SOUND (phase 11a, 2026-11-12): the ball this carry draws meeting the floor plays the bounce (audio/dribbleSound.ts)
 import { SoundKit } from '../audio/SoundKit';
@@ -539,6 +540,17 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
     opts.root.computeWorldMatrix(true);
     const f = new Vector3(0, 0, 1).applyRotationQuaternion(opts.root.absoluteRotationQuaternion ?? Quaternion.Identity());
     return Math.atan2(f.x, f.z);
+  };
+  /** 2026-12-16 (owner: "the arms look bent"): the free arm's hand, off where its own shoulder IS (runArm.runArmPose), into `offLocal` —
+   *  the body leans into a run, and a spot fixed beside an upright hip shut the elbow to 27–55°. `out` is the arm's own side. */
+  const _rs = new Vector3(), _rq = new Quaternion();
+  const runArmFromShoulder = (a: ArmChain, out: number, swing: number, intensity: number): void => {
+    a.shoulder.computeWorldMatrix(true); a.elbow.computeWorldMatrix(true); a.hand.computeWorldMatrix(true);
+    const sh = a.shoulder.getAbsolutePosition(), el = a.elbow.getAbsolutePosition();
+    const pose = runArmPose(swing, intensity, Vector3.Distance(sh, el), Vector3.Distance(el, a.hand.getAbsolutePosition()));
+    Quaternion.InverseToRef(opts.root.absoluteRotationQuaternion ?? Quaternion.Identity(), _rq);
+    sh.subtractToRef(opts.root.getAbsolutePosition(), _rs); _rs.applyRotationQuaternionInPlace(_rq);   // the shoulder in the root's frame
+    offLocal.set(_rs.x + out * pose.hand.x, _rs.y + pose.hand.y, _rs.z + pose.hand.z);
   };
   /** A root-frame point placed with the BALL's facing (ballYaw) instead of the root's — the hoops dribble's ball; on the floor. */
   const ballToWorld = (x: number, y: number, z: number, out: Vector3): Vector3 => {
@@ -1248,6 +1260,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
         const swing = Math.max(-1, Math.min(1, -knee / 0.35));
         const baseY = Math.max(0.9, offFloorY) + 0.04;
         offLocal.set(-sx * 0.28, baseY + 0.16 * Math.max(0, swing) - 0.03 * Math.max(0, -swing), 0.10 + OFF_SWING_M * swing);
+        if (feel('hoops.offArmRun', OFF_ARM_RUN) >= 0.5) runArmFromShoulder(offArm, -sx, swing, Math.min(1, Math.max(0, (armSpeed01 - 0.35) / 0.65)));
         toWorld(offLocal.x, offLocal.y, offLocal.z, offT); offW = ow;
         toWorld(-sx * OFF_ELBOW_POLE[0], OFF_ELBOW_POLE[1], OFF_ELBOW_POLE[2], offPole).subtractInPlace(opts.root.getAbsolutePosition());
         reachShaped(offArm, offT, offPole, ow, frameDt, stamp);

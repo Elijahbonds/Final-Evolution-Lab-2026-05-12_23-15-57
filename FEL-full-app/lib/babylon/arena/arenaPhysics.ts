@@ -231,10 +231,11 @@ export class ArenaPlayer {
   /** Set on a jump until the body is clearly up (so the landing clamp in drive() never eats the take-off). */
   private jumping = false;
   private jumpAt = 0;
-  jump(vy: number): void {
+  /** Leave the floor at `vy`; `run` replaces the planar speed (a dunk's take-off, arenaMove.dunkRun). */
+  jump(vy: number, run?: { x: number; z: number }): void {
     this.jumping = true; this.jumpAt = this.world.time;
     const cur = this.vel(this.tmp);
-    this.body.setLinearVelocity(cur.set(cur.x, vy, cur.z));
+    this.body.setLinearVelocity(cur.set(run ? run.x : cur.x, vy, run ? run.z : cur.z));
   }
   teleport(p: Readonly<P3>): void {
     this.node.position.set(p.x, p.y, p.z);

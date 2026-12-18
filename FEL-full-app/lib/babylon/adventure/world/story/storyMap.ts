@@ -12,6 +12,9 @@ import { clearBetween, groundYOf, type GroundPiece } from '../pieces';
 import type { WorldSource } from '../../host/hostWorld';
 import { buildHub, HUB_ID } from '../hub/hub';
 import { buildWorld1 } from '../ch1/world1';
+// lane/story-ch2 (story.ch2): World 2 joins the map when Chapter 2 is in the story (0 = the hub and World 1, as before)
+import { buildWorld2 } from '../ch2/world2';
+import { ch2On } from '../../story/ch2';
 import { STORY_BESTIARY, STORY_BOSSES } from '../ch1/bestiary';
 import { namedOrPlaceholder } from '../../story/names';
 import type { EncounterSpec, StoryGateSpec, StorySpawn, StoryWorldSpec } from './spec';
@@ -28,7 +31,12 @@ export interface StoryMap {
 /** The margin flight may stray past the worlds' footprints, metres. [TUNE] */
 export const MAP_FLIGHT_MARGIN = 24;
 
-export function buildStoryMap(worlds: StoryWorldSpec[] = [buildHub(), buildWorld1()]): StoryMap {
+/** The story's worlds as shipped: the hub and World 1; with `ch2` (default: the story.ch2 knob) World 2 and the hub's gate to it. */
+export function storyWorlds(ch2: boolean = ch2On()): StoryWorldSpec[] {
+  return ch2 ? [buildHub({ ch2: true }), buildWorld1(), buildWorld2()] : [buildHub(), buildWorld1()];
+}
+
+export function buildStoryMap(worlds: StoryWorldSpec[] = storyWorlds()): StoryMap {
   const byId = new Map(worlds.map((w) => [w.id, w]));
   const pieces = worlds.flatMap((w) => w.pieces);
   const rails: RailNetwork = { id: 'story.rails', segments: worlds.flatMap((w) => w.rails) };
@@ -124,6 +132,11 @@ export function validateStoryMap(map: StoryMap): string[] {
       if (!namedOrPlaceholder(g.label)) errs.push(`${g.id}: label must stay [PLACEHOLDER] until the owner names it (story/names.ts)`);
       if (g.to && !spawnOf(map, g.to.worldId, g.to.spawnId)) errs.push(`${g.id}: leads to a missing spawn ${g.to.worldId}/${g.to.spawnId}`);
       onGround(g.pos, `gate ${g.id}`);
+    }
+    for (const c of w.callers ?? []) {   // lane/story-ch2
+      once(ids.spawn, c.id, 'caller');
+      if (!namedOrPlaceholder(c.label) && !/^\[REAL-LIFE SLOT: [^\]]+\]$/.test(c.label)) errs.push(`${c.id}: words must stay a [REAL-LIFE SLOT: …] or [PLACEHOLDER] until the owner gives them`);
+      onGround(c.pos, `${w.id}/${c.id}`); onGround(c.drop, `${w.id}/${c.id} drop`);
     }
     for (const r of w.rails) {
       for (const p of r.points) if (p.x < w.area.minX || p.x > w.area.maxX || p.z < w.area.minZ || p.z > w.area.maxZ) errs.push(`${r.id}: leaves ${w.id}`);

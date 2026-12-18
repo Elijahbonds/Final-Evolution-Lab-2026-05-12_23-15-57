@@ -15,6 +15,8 @@
 import { MONSTERS, type MonsterDef } from '../../combat/monsters/defs';
 import { PLACEHOLDER_BOSS, type BossDef } from '../../combat/bosses/defs';
 import { STORY_NAMES } from '../../story/names';
+// lane/story-ch2: Chapter 2's storm-born, anchors and bosses join the story's tables (new keys only; Chapter 1's are unchanged)
+import { CH2_BESTIARY, CH2_BOSSES } from '../ch2/bestiary';
 
 export const WISP: MonsterDef = {
   ...MONSTERS.flyer,
@@ -34,7 +36,7 @@ export const CH1_BOSS: BossDef = {
 
 /** Every monster a story encounter may name, by key. */
 export const STORY_BESTIARY: Readonly<Record<string, MonsterDef>> = {
-  ...MONSTERS, wisp: WISP, champion: CHAMPION,
+  ...MONSTERS, wisp: WISP, champion: CHAMPION, ...CH2_BESTIARY,
 };
 
-export const STORY_BOSSES: Readonly<Record<string, BossDef>> = { ch1: CH1_BOSS };
+export const STORY_BOSSES: Readonly<Record<string, BossDef>> = { ch1: CH1_BOSS, ...CH2_BOSSES };

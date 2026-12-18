@@ -8,14 +8,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { friendlyLoadError, logLoadError } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Play, ScrollText, Ship, X } from 'lucide-react';
+import { BookOpen, Gem, PawPrint, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { zoneUi } from '@/lib/adventure/coast/zoneUi';
+import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
+import { CoastMiniMap } from './wayfinding';
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
 import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
@@ -38,12 +39,26 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const [logOpen, setLogOpen] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
   const [questNote, setQuestNote] = useState<typeof ui.questNote>(null);
+  // The note's clock starts when the screen can show it (it renders only while playing), once per note. The beach net's quest
+  // finishes in the zone's LOAD (the arrival back from the game), so a clock started then could run out before play began.
+  const questShownAt = useRef(0);
   useEffect(() => {
-    if (!ui.questNote) return;
-    setQuestNote(ui.questNote);
+    const n = ui.questNote;
+    if (!noteDue(n, phase === 'playing', questShownAt.current)) return;
+    questShownAt.current = n.at;
+    setQuestNote(n);
     const t = setTimeout(() => setQuestNote(null), NOTE_MS);
+    return () => { clearTimeout(t); setQuestNote(null); };
+  }, [ui.questNote, phase]);
+  // sea glass (coast.seaGlass): a short note each time a piece is picked up
+  const [glassNote, setGlassNote] = useState<number | null>(null);
+  const glassAt = ui.finds?.last?.at ?? 0, glassN = ui.finds?.last?.n ?? 0;
+  useEffect(() => {
+    if (!glassAt) return;
+    setGlassNote(glassN);
+    const t = setTimeout(() => setGlassNote(null), NOTE_MS);
     return () => clearTimeout(t);
-  }, [ui.questNote]);
+  }, [glassAt, glassN]);
   const [note, setNote] = useState<typeof ui.sighting>(null);
   useEffect(() => {
     if (!ui.sighting) return;
@@ -104,6 +119,13 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const questsDone = ui.quests.filter((q) => q.state === 2).length, questsTaken = ui.quests.filter((q) => q.state >= 1).length;
   const playSport = () => { if (!sport) return; writeReturn(sport, Date.now()); router.push(launchHref(sport)); };
   const panelOpen = logOpen || questsOpen;
+  // riding (coast.rideRule): the pad's D-pad down / the keyboard's 2 is the Adventure's mount button; this is the same press
+  const pressRide = () => {
+    const bus = busRef.current;
+    if (!bus) return;
+    bus.emit({ t: 'dpad', dir: 'down', pressed: true });
+    setTimeout(() => bus.emit({ t: 'dpad', dir: 'down', pressed: false }), 80);
+  };
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
@@ -124,6 +146,26 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           <ScrollText aria-hidden className="h-5 w-5" /> Quests {questsDone}/{questsTaken}
         </button>
       )}
+      {phase === 'playing' && !panelOpen && <CoastMiniMap quests={ui.quests} />}
+      {phase === 'playing' && ui.finds && !panelOpen && (
+        <p data-testid="coast-glass" aria-label={`Sea glass, ${ui.finds.found} of ${ui.finds.total} found`}
+          className="absolute left-3 top-[7.25rem] z-10 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-black/60 px-3 text-base font-bold text-white">
+          <Gem aria-hidden className="h-5 w-5 text-[#5eead4]" /> {ui.finds.found}/{ui.finds.total}
+        </p>
+      )}
+      {glassNote !== null && ui.finds && !spot && !panelOpen && phase === 'playing' && (
+        <p role="status" data-testid="coast-glass-note" className="absolute inset-x-4 top-[13.5rem] mx-auto max-w-sm rounded-2xl bg-black/75 p-3 text-center text-base text-white">
+          {glassNote >= ui.finds.total ? <>You found <b>all {ui.finds.total}</b> pieces of sea glass!</> : <>Sea glass: <b>{glassNote} of {ui.finds.total}</b></>}
+        </p>
+      )}
+      {ui.ride && !spot && phase === 'playing' && !panelOpen && (ui.ride === 'sea' ? (
+        <p role="status" data-testid="coast-ride-sea" className="absolute right-3 top-[7rem] z-10 rounded-full bg-black/60 px-3 py-2 text-base font-bold text-white">Ride to shore to get off</p>
+      ) : (
+        <button type="button" data-testid="coast-ride" onClick={pressRide} aria-label={ui.ride === 'can' ? 'Ride your partner' : 'Get off your partner'}
+          className="absolute right-3 top-[7rem] z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-[#facc15] px-3 text-base font-bold text-black">
+          <PawPrint aria-hidden className="h-5 w-5" /> {ui.ride === 'can' ? 'Ride' : 'Get off'}
+        </button>
+      ))}
       {questNote && !spot && !panelOpen && phase === 'playing' && (
         <p role="status" data-testid="coast-quest-note" className="absolute inset-x-4 top-[17rem] mx-auto max-w-sm rounded-2xl bg-black/75 p-3 text-center text-base text-white">
           Quest done: <b>{questNote.title.replace('[PLACEHOLDER] ', '')}</b>
@@ -185,6 +227,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {sport && phase === 'playing' && !panelOpen && (
         <div data-testid="coast-sport" className="absolute inset-x-4 top-[7.25rem] mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur">
           <p className="text-base font-bold">{sport.label.replace('[PLACEHOLDER] ', '')}</p>
+          {ui.played.includes(sport.id) && <p data-testid="coast-played" className="mt-0.5 text-base text-white/80">You have played here.</p>}
           <button type="button" data-testid="coast-play" onClick={playSport}
             className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
             <Play aria-hidden className="h-4 w-4" /> Play {sport.game}

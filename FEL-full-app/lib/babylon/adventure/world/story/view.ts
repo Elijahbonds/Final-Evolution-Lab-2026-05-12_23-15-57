@@ -13,11 +13,13 @@ import { buildRailMeshes } from '../../rails/view';
 import type { GroundPiece } from '../pieces';
 import type { StoryMap } from './storyMap';
 import type { HubGates } from '../../story/gates';
+import { RING_ID } from '../ch2/world2';
 
 /** Per world: the ground, the raised blocks, the walls. Placeholder palette. [PLACEHOLDER] */
 const LOOK: Readonly<Record<string, { ground: string; block: string; wall: string }>> = {
   hub: { ground: '#334155', block: '#475569', wall: '#94a3b8' },
   w1: { ground: '#2f3a2c', block: '#57534e', wall: '#a8a29e' },
+  w2: { ground: '#4b5563', block: '#6b6f78', wall: '#b8b4ad' },   // lane/story-ch2: World 2's asphalt and brick greys
 };
 const DEFAULT_LOOK = { ground: '#3f3f46', block: '#52525b', wall: '#a1a1aa' };
 /** The slab under a flat, metres (the cliff a void shows). [TUNE] */
@@ -77,6 +79,7 @@ export function buildStoryView(scene: Scene, map: StoryMap, gates: HubGates): St
     const look = LOOK[w.id] ?? DEFAULT_LOOK;
     const groups: Record<'ground' | 'block' | 'wall', Mesh[]> = { ground: [], block: [], wall: [] };
     for (const p of w.pieces) {
+      if (RING_ID.test(p.id)) continue;   // lane/story-ch2: the storm wall's sections move; world/ch2/view.ts draws them
       // a run-wall reads lighter than the rest of the blocks (its id names it)
       const g = p.kind === 'flat' || p.kind === 'ramp' ? 'ground' : /(^|\.)wall$/.test(p.id) ? 'wall' : 'block';
       groups[g].push(pieceMesh(scene, p));

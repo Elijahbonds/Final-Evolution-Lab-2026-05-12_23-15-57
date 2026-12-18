@@ -69,6 +69,11 @@ export function withPlayed(save: AdventureSave, spotId: string, known: (id: stri
   return withFlag(save, playedFlag(spotId), 1);
 }
 
+/** The sports spots marked as played in a save, of the ids given (open-world pass, phase 8: the page's "played here"). */
+export function readPlayed(save: Pick<AdventureSave, 'story'>, spotIds: readonly string[]): string[] {
+  return spotIds.filter((id) => save.story.flags[playedFlag(id)] === 1);
+}
+
 /** Every taken quest whose thing is now done becomes done. Returns the new save and the quests it finished (none: null). */
 export function withQuestsChecked(save: AdventureSave): { save: AdventureSave; finished: QuestDef[] } | null {
   let next = save;
