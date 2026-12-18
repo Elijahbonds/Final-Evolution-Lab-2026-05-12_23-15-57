@@ -17,6 +17,8 @@ import { buttonMap } from '@/lib/creator/cardSlot';
 import { CONTROLS_SHEET } from '@/lib/babylon/adventure/host/inputMap';
 import type { BRResult } from '@/lib/babylon/adventure/br/match';
 import { AdventureRadial } from './radial';
+import { FightBar, FIGHT_BAR_PX } from '@/components/games/combat-bars';   // lane/combat-hud: the shared fight bars
+import { combatBars2On } from '@/lib/babylon/combat/supers';
 
 /** The route's name, as app/play/adventure-br/page.tsx titles it. */
 export const ADVENTURE_BR_TITLE = 'Adventure Battle Royale';
@@ -154,8 +156,15 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
       </div>
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-48 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="br-hud">
         <MiniMap hud={hud} />
+        {/* lane/combat-hud (combat.bars2): the same HP / EN drawn as the shared fight bars; 0 = the meters, as before */}
+        {combatBars2On() ? <>
+        <FightBar value={n('hp')} max={n('hpMax')} tone={hud.downed ? 'heat' : 'you'} px={FIGHT_BAR_PX.health} label="HP" figure={hud.downed ? `DOWN ${n('bleed')}s` : n('hp')} title="Health" />
+        <FightBar value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="EN" figure={n('energy')} title="Energy" />
+        {typeof hud.special === 'number' && <FightBar value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SP" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'SP full: a super is ready' : 'Special'} />}
+        </> : <>
         <Meter label="HP" fill={bar(n('hp'), n('hpMax'))} color={hud.downed ? '#f59e0b' : '#ef4444'} text={hud.downed ? `DOWN ${n('bleed')}s` : `${n('hp')}`} />
         <Meter label="EN" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />
+        </>}
         <Meter label="FU" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s` : `${n('fusion')}%`} />
         <p className="text-[12px] text-white/70">{`SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')!.replace('[PLACEHOLDER] ', '')}` : ''} · PARTNER ${s('summon') ?? ''}`}</p>
       </div>

@@ -31,6 +31,8 @@ import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
 import { storyExitFor } from '@/lib/adventure/venice/storyDoor';
 import { progressLine, startProgressOn, storyProgress, type StoryProgress } from '@/lib/babylon/adventure/story/progress';
 import { StoryEndCard } from '@/components/adventure/StoryEndCard';
+import { BossBar, FightBar, FIGHT_BAR_PX } from '@/components/games/combat-bars';   // lane/combat-hud: the shared fight bars
+import { combatBars2On } from '@/lib/babylon/combat/supers';
 import { shown } from '@/lib/babylon/adventure/story/shown';
 import { DialogueBox } from '@/components/adventure/DialogueBox';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
@@ -261,10 +263,23 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
         <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[60vw] text-[12px] font-bold tracking-wide text-white/85"
           style={{ left: 'max(0.75rem, env(safe-area-inset-left))' }} data-testid="adventure-objective">◆ {s('objective')!.toUpperCase()}</p>
       )}
+      {/* lane/combat-hud (combat.bars2): the boss's big bar, a tick at each phase threshold; the keys are null when no boss */}
+      {typeof hud.bossHpMax === 'number' && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[16%] z-10 mx-auto w-[min(56vw,26rem)]" data-testid="adventure-boss-bar">
+          <BossBar name={hud.bossName} hp={hud.bossHp} hpMax={hud.bossHpMax} phases={hud.bossPhases} phase={hud.bossPhase} />
+        </div>
+      )}
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-56 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="adventure-hud">
+        {/* lane/combat-hud (combat.bars2): the same HP / EN / SP drawn as the shared fight bars; 0 = the meters, as before */}
+        {combatBars2On() ? <>
+        <FightBar value={n('hp')} max={n('hpMax')} tone="you" px={FIGHT_BAR_PX.health} label="HP" figure={`${n('hp')}/${n('hpMax')}`} title="Health" />
+        <FightBar value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="EN" figure={n('energy')} title="Energy" />
+        <FightBar value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SP" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'SP full: a super is ready' : 'Special'} />
+        </> : <>
         <Meter label="HP" fill={bar(n('hp'), n('hpMax'))} color="#ef4444" text={`${n('hp')}/${n('hpMax')}`} />
         <Meter label="EN" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />
         <Meter label="SP" fill={bar(n('special'), 100)} color="#facc15" text={`${n('special')}%`} />
+        </>}
         {hud.fusionOpen === true && (
           <Meter label="FU" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s · T${n('tier')}` : `${n('fusion')}% · T${n('tier')}`} />
         )}

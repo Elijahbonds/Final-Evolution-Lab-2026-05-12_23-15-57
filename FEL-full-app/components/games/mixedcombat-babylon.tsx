@@ -17,6 +17,8 @@ import { hnode, hnum } from './hud-format';
 import { HudFrame, HudLine, HudText } from './tv-hud';
 import { CombatEdgeCall, CombatHudBand, CombatRound, CombatStat } from './combat-hud-band';   // QA P1-09: the banner line sits below the HUD, above the juice overlay
 import { ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present)
+import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
+import { combatBars2On } from '@/lib/babylon/combat/supers';
 
 type Hud = Record<string, HudValue>;
 
@@ -114,6 +116,7 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
   // WAVE 3: a KO replay (hud.replay) is the shot — the stat band steps aside and the REPLAY tag says how to skip it
   const replaying = Number(hud.replay) === 1;
   const showHud = phase === 'playing' && !replaying;
+  const bars2 = combatBars2On();   // lane/combat-hud
   // Edge danger — the ring-out is the signature, so the warning must be on the bezel, pulsing, the moment a back nears
   // the rim. In the HUD band's banner line (QA P1-09): at top-22% it sat on the stacked HP / GUARD chips of a short stage.
   const edgeAlert = typeof hud.edge === 'string' && hud.edge ? (
@@ -130,6 +133,15 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
       <HudFrame>
       {showHud && (
         <CombatHudBand banner={typeof hud.banner === 'string' ? hud.banner : ''} alert={edgeAlert}>
+        {/* lane/combat-hud (combat.bars2): the same numbers drawn as the shared fight bars; 0 = the chips below, as before */}
+        {bars2 ? (
+          <DuelBarsRow hud={hud}>
+            <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
+              {typeof hud.loadout === 'string' && hud.loadout && <HudText size="label" tone="you">{hud.loadout}</HudText>}
+              {hud.focus != null && <CombatStat label="FOCUS" value={hnum(hud.focus, 0)} tone="good" glow={Boolean(hud.focusOn)} title="FOCUS — hold R2" />}
+            </CombatRound>
+          </DuelBarsRow>
+        ) : (
         <div className="flex justify-between px-4 py-3">
           <div className="flex flex-col items-start gap-1">
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
@@ -147,6 +159,7 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
             <CombatStat label="FOE CHI" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
         </div>
+        )}
         </CombatHudBand>
       )}
 

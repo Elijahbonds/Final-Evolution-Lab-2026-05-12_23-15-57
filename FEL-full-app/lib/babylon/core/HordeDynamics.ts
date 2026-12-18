@@ -194,6 +194,8 @@ export class StringBook {
   }
   /** The string so far (for the HUD / telemetry). */
   get history(): readonly StrikeBtn[] { return this.hist; }
+  /** lane/combat-hud: a press at `now` would OPEN a string (none running, or the last one lapsed) — the supers' stick-back special reads it. */
+  opensAt(now: number): boolean { return this.hist.length === 0 || now - this.lastAt > STRING_WINDOW_SEC; }
   reset(): void { this.hist = []; this.lastAt = -Infinity; }
 }
 

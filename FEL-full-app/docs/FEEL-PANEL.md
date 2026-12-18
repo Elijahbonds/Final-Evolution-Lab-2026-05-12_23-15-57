@@ -6354,3 +6354,41 @@ Flags:
 - `assumption:` the made game's page is `/play/shared/<token>`'s approved-game branch; the board is a flat 2D view until a 3D
   made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
   told when watching is full).
+
+## combat-hud, 2026-12-18 (owner 2026-12-17: health and energy bars; specials, finishers and ultimates; the Higgsfield stinger slot; group "Combat · bars and supers")
+
+The owner, 2026-12-17: *"For the combat we should have health bars/energy bars. There should also be clips from higgsfield to create
+special moves and special finishers, ultimate attacks."* Built behind three switches; the moves run in the engine, a clip may only
+open an ultimate and shows no person (`docs/CLIPS.md`). The Physics Arena is frozen and untouched.
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `combat.bars2` | see "Shipped values" below | One look for every fight's numbers (`components/games/combat-bars.tsx`): health, energy and guard as bars with the figure beside each and a trailing chunk on a hit; the rival's side mirrored and scaled to its powered body (`foeHpMax`); the story's HP / EN / SP column; a boss bar with a tick at each phase threshold (`fromHp01`); small bars over enemies only while hurt (4 s after a hit) or locked, as DOM overlays (0 draw calls; the horde's mesh bars stand down). Each mode's numbers are untouched. |
+| `combat.ultimates` | see below | Three tiers on the HEAVY button in every fighting mode: a **special** (stick pulled back on a string opener; 40% of the meter), a **finisher** (the foe at or under its threshold and reeling, in reach; free), the **ultimate** (a full meter; once a round, once a wave in the horde, once on each foe in the story and the BR). The beat (`superDirector.ts`): a camera swing on the cinema rig, a hit-stop, a shake, a colour grade, speed lines, an impact frame; no new particles. |
+| `combat.clipStingers` | **0** | Before an ultimate, a muted, skippable stinger of at most 2 s from `public/clips/ultimates/<id>.mp4` when the file exists. No clip ships. The story and the BR never play one (their sims do not hold). |
+
+**Flagged — new tuned numbers** (all in `lib/babylon/combat/supers.ts`; each from nothing to the value; the owner's eye is the judge):
+- Costs: every special 40% of its mode's meter (chi, chakra, the story's special); a finisher 0; an ultimate the whole meter.
+- Damage on a 100-health fighter: specials 16 (the BR's 14); finishers 25 (the BR's 22); ultimates: Karate VS / Mixed Combat keep the
+  DRAGON's 26, Showdown keeps the RISING DRAGON FLASH's 38, Duel's new `[PLACEHOLDER] Full-Court Press` 30, the story's
+  `[PLACEHOLDER] Downtown` 35, the BR's `[PLACEHOLDER] Lights Out` 30. The story and the BR apply the share to the foe's own pool
+  (`superDamageFor`), capped at 20% / 30% / 40% for special / finisher / ultimate. The horde lands its special and finisher through its
+  own `HIT_DAMAGE` weights (heavy and a launched finisher); the CHI BURST is unchanged.
+- Finisher thresholds: 25% of health in the duels and the horde, 20% in the story and the BR.
+- Reach: specials / finishers 2.2–2.6 m, ultimates 2.2–4.6 m (the shipped ones keep theirs).
+- The duels' super swings: the special 260 ms startup, 0.7 s stun, 1.8 m knockback, 40 guard chip; the finisher 300 ms, 1.2 s, 3.4 m,
+  a guard break (100).
+- The beat: special grade 0.3 s, lines 380 ms, hit-stop 70 ms, shake 0.08 / 120 ms; finisher 0.5 s, 520 ms, 120 ms, 0.12 / 180 ms, an
+  impact frame, a camera swing; ultimate 0.7 s, 640 ms, 140 ms, 0.14 / 220 ms, an impact frame, a camera swing.
+
+**Flagged — behaviour the switch changes** (at 1 only): the shipped ultimates become once a round (the DRAGON in Karate VS and Mixed
+Combat — the rival's too; Showdown's — the rival's too; the horde's CHI BURST once a wave, R1 says "CHI BURST SPENT — NEXT WAVE"). In
+Mixed Combat the DRAGON gets the camera swing it never had. Duel's player gets an ultimate (the rival keeps its CRITICAL EDGE).
+
+`assumption:` "staggered" for a finisher = the foe is stunned or staggered at the press (`stunSec > 0 || staggerSec > 0`; the story:
+`stunSec > 0`; the horde: `stunUntil` ahead). `assumption:` the bots throw no special or finisher (their brains are unchanged); in the
+BR every seat, bots included, reads the same super table off its heavy. `assumption:` names are court words from STORY-PROPOSALS §1.12
+that the owner has not used, each `[PLACEHOLDER]` until named; the three shipped names stay.
+
+Hooks: `StringBook.opensAt(now)` (HordeDynamics, additive), `CombatSystem.bossDefOf` / `drainSupers` and the `supers` option (A2),
+A3 spends the meter on a super's blow (`via: 'super:<id>'`, once per swing), `foeHpMax` / Duel's `chi` HUD keys.

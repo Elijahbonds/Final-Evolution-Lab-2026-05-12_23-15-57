@@ -128,7 +128,10 @@ const INSTRUMENT = `(() => {
     // the pad: a slow circle on the left stick, A tapped every ~1.5 s of game time
     const g = (performance.now() - R.t0) / 1000;
     pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3;
-    const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now();
+    const a = ${process.env.PAD === 'supers'} ? (g % 0.45) < 0.08 : (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now();
+    // lane/combat-hud (PAD=supers): A every 0.45 s fills the meter, Y every 1.6 s throws whatever super it buys (the stick's circle
+    // pulls it back from the foe part of the time: the special), so the rows are measured with the supers' beats in them
+    if (${process.env.PAD === 'supers'}) { const y = (g % 1.6) > 1.48; pad.buttons[3].pressed = y; pad.buttons[3].value = y ? 1 : 0; }
     const h = heap(); if (h > h0) R.churn += h - h0; h0 = h; if (h > R.peak) R.peak = h;
     if (R.frames.length % 10 === 5) { const c0 = now(); let x = 0; for (let i = 0; i < 200000; i++) x += Math.sqrt(i) * 1.0001; R.calib.push(now() - c0 + (x < 0 ? 1 : 0)); }
     if (!ta) return;
@@ -220,7 +223,8 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
   const errs: string[] = [];
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 120)));
   const cons: string[] = [];
-  p.on('console', (m) => { if (m.type() === 'error' || /FEL-MODE|load failed|WATCHDOG/.test(m.text())) cons.push(m.text().slice(0, 160)); });
+  const supers: string[] = [];   // lane/combat-hud: the supers thrown ('[SUPER] <id> me|foe <CALL>')
+  p.on('console', (m) => { if (m.text().startsWith('[SUPER]')) supers.push(m.text().slice(8, 60)); if (m.type() === 'error' || /FEL-MODE|load failed|WATCHDOG/.test(m.text())) cons.push(m.text().slice(0, 160)); });
   // a renderer the OOM killer took (a shared box) must not hang the sweep: every evaluate races the crash and a timeout
   let crashed = false;
   const crash = new Promise<never>((_, rej) => p.on('crash', () => { crashed = true; rej(new Error('page crashed')); }));
@@ -275,6 +279,8 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       if (g >= SECONDS || Date.now() - tPlay > Number(process.env.PLAY_CAP_S ?? 360) * 1000) break;
       await p.waitForTimeout(500);
     }
+    // lane/combat-hud (SHOT=1): the frame the run ends on, as a JPG beside the JSONL (evidence of what was measured)
+    if (process.env.SHOT === '1') await p.screenshot({ path: `${OUT}/${TAG}-${mode}-${profile}.jpg`, type: 'jpeg', quality: 80, timeout: 120000 }).catch(() => {});
     const snap = await ev(SNAPSHOT) as Record<string, unknown>;
     // hoops-followups: the frames of play the main recorder missed (from the START press until it started), from the READY recorder
     const early = TRACE ? (await ev(() => (window as any).__EARLY ?? []) as Array<{ phase: string; draws: number; shadowDraws: number; bakes: number; why: string; state: string }>) : [];
@@ -303,7 +309,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       heapPeakMb: heapRec.peak / 1048576, heapAfterGcMb: heapUse.usedSize / 1048576,
       churnMbPerS: heapRec.churn / 1048576 / Math.max(0.1, (heapRec.now - heapRec.t0) / 1000), calibMs: pct(heapRec.calib, 0.5),
       fillMpx: (Number(snap.backingPx) * (1 + postPasses) + shadowPx) / 1e6,
-      ...snap, govLog, errors: errs.length, err0: errs[0],
+      ...snap, govLog, errors: errs.length, err0: errs[0], ...(supers.length ? { supers } : {}),
       // hoops-items (TRACE_WORST=1): the 6 frames with the most draws, each with what the shadow cache and the body merge did on it
       ...(process.env.TRACE_WORST === '1' ? { worstFrames: f.map((x, i) => ({ i, ...x, bakedHere: i > 0 && x.bakes > f[i - 1].bakes })).sort((a, b) => b.draws - a.draws).slice(0, 6),
         // hoops-followups: the cache when START was pressed, and the whole run INCLUDING the first 30 frames (draw counts do not

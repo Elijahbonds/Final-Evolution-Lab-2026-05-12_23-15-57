@@ -17,7 +17,9 @@ import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
 import { HudFrame } from './tv-hud';
 import { CombatClock, CombatHudBand, CombatRound, CombatStat } from './combat-hud-band';   // QA P1-09: the banner line sits below the HUD, above the juice overlay
-import { FightIntroPlates, FightSlam, ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present): the intro's name plates, ROUND / FIGHT / K.O. slam text, the replay tag
+import { FightIntroPlates, FightSlam, ReplayBug } from './fight-presentation';
+import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
+import { combatBars2On } from '@/lib/babylon/combat/supers';   // WAVE 3 (lane/w3-present): the intro's name plates, ROUND / FIGHT / K.O. slam text, the replay tag
 
 type Hud = Record<string, HudValue>;
 
@@ -106,6 +108,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
   }, [emit]);
 
   const showHud = phase === 'playing';
+  const bars2 = combatBars2On();   // lane/combat-hud
   // WAVE 3: during the intro walk-in (hud.intro) and a KO replay (hud.replay) the stat band steps aside — the shot is the picture
   const intro = typeof hud.intro === 'string' ? hud.intro : '';
   const replaying = Number(hud.replay) === 1;
@@ -119,6 +122,15 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
         <HudFrame>
         {!intro && !replaying && (
         <CombatHudBand banner={typeof hud.banner === 'string' ? hud.banner : ''} slam={hud.slam}>
+        {/* lane/combat-hud (combat.bars2): the same numbers drawn as the shared fight bars; 0 = the chips below, as before */}
+        {bars2 ? (
+          <DuelBarsRow hud={hud}>
+            <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
+              {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
+              {hud.focus != null && <CombatStat label="FOCUS" value={hnum(hud.focus, 0)} tone="good" glow={Boolean(hud.focusOn)} title="FOCUS — hold R2" />}
+            </CombatRound>
+          </DuelBarsRow>
+        ) : (
         <div className="flex justify-between px-4 py-3">
           <div className="flex flex-col items-start gap-1">
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
@@ -136,6 +148,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
             <CombatStat label="FOE CHI" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
         </div>
+        )}
         </CombatHudBand>
         )}
         <FightIntroPlates beat={hud.intro} foeName={hud.foeName} foeSub={hud.foeSub} meName={hud.meName} meSub={hud.meSub} />

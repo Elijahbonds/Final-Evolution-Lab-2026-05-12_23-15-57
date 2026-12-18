@@ -19,6 +19,8 @@ import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
 import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, HUD_LINE_TRIM_PAD } from './tv-hud';
 import { CombatEdgeCall } from './combat-hud-band';
+import { FighterBars } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
+import { combatBars2On } from '@/lib/babylon/combat/supers';
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 type Hud = Record<string, HudValue>;
@@ -117,6 +119,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
   const chi = Number(hud.chi ?? 0);
   const focus = hud.focus == null ? null : Number(hud.focus);   // MATRIX FOCUS: the bullet-time meter (the horde publishes it)
   const focusOn = !!hud.focusOn;
+  const bars2 = combatBars2On();   // lane/combat-hud
 
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
@@ -127,8 +130,11 @@ export default function KarateBabylon({ onEnd }: GameProps) {
       {/* HUD bezel */}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 py-3">
         <div className="min-w-[7rem] space-y-1">
+          {/* lane/combat-hud (combat.bars2): the same hp/chi on the shared fight bars; 0 = the two meters, as before */}
+          {bars2 ? <FighterBars side="you" hp={hp} energy={chi} energyLabel="CHI" width="min(34vw, 11rem)" /> : <>
           {hp !== null && <HudMeter value={hp} max={100} tone="danger" height="bar" width="100%" />}
           <HudMeter value={chi} max={100} tone="you" height="thin" width="100%" />
+          </>}
           {focus !== null && (
             <HudMeter value={focus} max={100} tone="good" fillAlpha={focusOn ? 1 : 0.6} glow={focusOn} height="thin" width="100%" title="FOCUS — hold R2" />
           )}

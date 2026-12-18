@@ -58,6 +58,7 @@ import { flightUnlockedIn } from '../adventure/story/flags';
 import { chapterEnding, SHUT_GATE_LINE, STORY_END_CARD, STORY_SHUT_GATE_LINE, type ChapterEnding } from '../adventure/story/progress';
 import { feel } from '@/lib/feel-panel/feel';
 import { shown, shownDialogue, shownEnding, shownOrNull } from '../adventure/story/shown';
+import { fightHudKeys, fightHudTick, fightSupersTick } from '../combat/adventureFightHud';   // lane/combat-hud
 import { buildStoryView, type StoryView } from '../adventure/world/story/view';
 import { cancelNatural, speakNatural } from '../audio/voice/speakNatural';
 // improve pass phase 5 (story.sfxOn): the story's sound effects, from the host's events (adventure/audio/storySfx)
@@ -439,10 +440,12 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   S.hudSec += dt;
   if (S.hudSec >= 1 / HUD_HZ || S.frame === 1) {
     S.hudSec = 0;
-    const hud = hudOf(S);
+    const hud = { ...hudOf(S), ...fightHudKeys(h) };   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
+  fightHudTick(ctx.scene, h, h.tSec);   // lane/combat-hud: the small bars over hurt or locked foes (no-op at combat.bars2 0)
+  fightSupersTick(ctx, h, 'adventure', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
 
   // the body budget, every half-second (the player, the partner, the lock and a boss are always full)
   S.budgetIn.eye = me.pos;
@@ -820,10 +823,13 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       fusion: Math.round(me.fusion.meter * 100), fused: me.fusion.active ? Math.ceil(me.fusion.remainingSec) : 0, tier: me.fusion.tier,
       slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state,
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
+      ...fightHudKeys(h, shown),   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
     };
     const key = JSON.stringify(hud);
     if (key !== T.lastHud) { T.lastHud = key; ctx.setHud(hud); }
   }
+  fightHudTick(ctx.scene, h, h.tSec);   // lane/combat-hud: the small bars over hurt or locked foes (no-op at combat.bars2 0)
+  fightSupersTick(ctx, h, 'adventure', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
   T.uiSec += dt;
   if (T.uiSec >= 1 / STORY_UI_HZ || T.frame === 1 || !s.paused) {
     T.uiSec = 0;
