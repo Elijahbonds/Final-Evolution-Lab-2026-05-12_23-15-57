@@ -7,8 +7,10 @@ kaelor, all the partners."
 phone. Not gameplay: no rule, score, timer, hitbox, camera or tuned feel number is part of this pass.
 
 This file is phase 1: the inventory, the measurements, the findings and the plan. **Nothing in the app was changed by this lane**: the only
-new files are this one and the read-only probes in `scripts/probes/models-audit/`. Base: `lane/finish-release` at `b3da0c38`, with
-`lane/sanctuary-finish` (PR #838), `lane/movement-depth` (PR #835) and `lane/story-ch2` read for their current state and not edited.
+new files are this one and the read-only probes in `scripts/probes/models-audit/`. Measured on `lane/finish-release` at `b3da0c38`,
+with `lane/sanctuary-finish` (PR #838), `lane/movement-depth` (PR #835) and `lane/story-ch2` read for their current state and not
+edited. #838 landed while this was written (`5af1aa59`); it does not touch `lib/sanctuary/body.ts`, `world/view.ts` or the evolution's
+`redrawPartner`, so the measurements stand.
 
 It follows the 2026-09 athlete pass (`docs/PLAN-MODELS-10PHASE.md`: the 22 Meshy bodies converted, cast and later taken off the roster)
 and the 2026-12 art pass (`docs/PLAN-ART-10PHASE.md`: faces, eyes, hair, the LOD chain and the art briefs for people). It does not redo
@@ -248,7 +250,7 @@ The same bar the depth pass and the art pass used, applied to bodies:
 phase 5 lands; P touches no creature file. **The Physics Arena is frozen: no phase touches `PhysicsArena*`, `lib/babylon/arena/**` or
 its rows.** Every phase ships behind a new knob appended to `lib/feel-panel/knobs.ts` (0 = today exactly), with a same-frame A/B, the
 full gate, its rows re-measured upright and sideways on the rows' own method, and this lane's sheets re-shot tile for tile.
-`lib/sanctuary/**` waits for `lane/sanctuary-finish` (#838) to land, and `AdventureMode.ts` / `world/view.ts` for `lane/story-ch2`;
+`lib/sanctuary/**` is free now that `lane/sanctuary-finish` (#838) has landed; `AdventureMode.ts` / `world/view.ts` wait for `lane/story-ch2`;
 their hooks into those files stay small and commented.
 
 **No phase raises a row.** Where a row has no room (the city's 76 / 76 draws, Venice's 67 / 67), the phase ships less there and says
@@ -313,7 +315,7 @@ ART-BRIEF §4's morph names, `blink`, `happy`, `eat`, `sad`, `surprised`, so the
 without a pop (the stage's size eases, new parts grow in over ~1 s with a burst of the element's light, F5); the line's marks sized to
 read at play distance on a phone (≥ 3 CSS px, F5). The garden takes phase 2's one-mesh bake too, so the new parts cost the
 `sanctuary` row nothing: at this rig's +13 to +27 draws a creature, the seven in a full garden are most of that row's 232 (an estimate; the row's own sweep decides). Knob **`art.growthReads`** 0.
-**Files.** `lib/sanctuary/body.ts` (after #838 lands), `lib/sanctuary/bodyBake.ts` (phase 2's), `lib/sanctuary/bodyBatch.ts`.
+**Files.** `lib/sanctuary/body.ts`, `lib/sanctuary/bodyBake.ts` (phase 2's), `lib/sanctuary/bodyBatch.ts`.
 **Bar.** The `sanctuary` row with the fullest garden (7 creatures) ≤ 279 draws / 185 meshes sideways, ≤ 60 MB; the 3 × 3 × 3 sheet
 (shape × stage × line) re-shot.
 
