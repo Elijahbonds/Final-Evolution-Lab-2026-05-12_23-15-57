@@ -32,6 +32,8 @@ import { badgeBackgrounds, quietInk, readableInk } from './ink';
 // SCREEN-FIXES (2026-11-10): the small coloured text at AA (components/party/ink.ts). Worked out once: the colours are fixed.
 const SEAT_INK = SEAT_COLORS.map((c) => quietInk(c));
 const BADGE_INK: Record<string, string> = Object.fromEntries(PARTY_MODES.map((m) => [m.id, readableInk(m.color, badgeBackgrounds(m.color))]));
+/** lane/made-mp: a made-game row's badge ink (its colour is the same for every made game) */
+const madeInk = (m: { color: string }): string => readableInk(m.color, badgeBackgrounds(m.color));
 
 const loading = () => (
   <div className="grid h-full w-full place-items-center bg-black"><Loader2 className="h-8 w-8 animate-spin text-[#00E5FF]" /></div>
@@ -44,6 +46,8 @@ const GAMES: Record<string, ComponentType<GameProps>> = {
   threepoint: dynamicImport(() => import('@/components/games/three-point-babylon'), { ssr: false, loading }),
   dunk: dynamicImport(() => import('@/components/games/dunk-babylon'), { ssr: false, loading }),
 };
+/** lane/made-mp (§4e Stage A): every approved made game plays on the one made-game board (lib/party/madeRoom.ts). */
+const MadeRoomGame = dynamicImport(() => import('@/components/nexus-studio/made-room-game'), { ssr: false, loading });
 
 const GRADE = prqGrade(0);
 
@@ -75,7 +79,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
     try { await navigator.clipboard.writeText(invite); setShared('copied'); setTimeout(() => setShared('idle'), 2500); } catch { /* no clipboard: the code is on screen */ }
   };
 
-  const Game = GAMES[mode.id];
+  const Game = mode.made ? MadeRoomGame : GAMES[mode.id];
   const showGame = phase !== 'lobby' && !(phase === 'playing' && room.between) && !(phase === 'results' && mode.style === 'turns');
   const openSeats = room.table.seats.length < PARTY_CAPACITY;
 
@@ -212,7 +216,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
               <span className="hidden sm:inline">the first phone in can pick too</span>
             </div>
             <div className="grid grid-cols-2 gap-[1.2vh] md:h-[calc(100%-1.25rem)] md:grid-cols-4">
-              {PARTY_MODES.map((m, i) => {
+              {room.shelf.map((m, i) => {
                 const on = i === room.modeIndex;
                 return (
                   <button key={m.id} type="button" data-testid={`party-game-${m.id}`} aria-pressed={on} onClick={() => room.pickMode(i)}
@@ -223,7 +227,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
                       <span className="mt-1 hidden text-[12px] leading-snug text-white/50 md:block">{m.blurb}</span>
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1 font-mono text-[12px] font-bold">
-                      <span data-party-players className="rounded px-1.5 py-0.5" style={{ background: `${m.color}33`, color: BADGE_INK[m.id] }}>{playersBadge(m)}</span>
+                      <span data-party-players className="rounded px-1.5 py-0.5" style={{ background: `${m.color}33`, color: BADGE_INK[m.id] ?? madeInk(m) }}>{playersBadge(m)}</span>
                       <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/60">{styleLine(m)}</span>
                     </span>
                   </button>

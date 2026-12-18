@@ -33,6 +33,8 @@ export interface PartyMode {
   href: string;
   /** Accent colour on the TV card. */
   color: string;
+  /** lane/made-mp (§4e Stage A): a player-made game, approved (lib/nexus-studio/madeGames.ts). Absent on every shipped row. */
+  made?: { def: string; ver: number; token: string; maker: string };
 }
 
 export const PARTY_MODES: readonly PartyMode[] = [
@@ -144,4 +146,31 @@ export function couchHref(m: CouchMode): string {
 export function couchRequested(searchParams: { [k: string]: string | string[] | undefined } | undefined): boolean {
   const v = searchParams?.[COUCH_PARAM];
   return (Array.isArray(v) ? v[0] : v) === '1';
+}
+
+// ── MADE GAMES IN THE ROOM (lane/made-mp, WORLD-LOCATIONS-SPEC §4e Stage A) ─────────────────────────────────────────────────
+// A player-made game runs in the party room like Downtown and Flight Night: the TV runs the made game's host (the test pad's match,
+// lib/nexus-studio/testPad.ts) and each pad is a seat (lib/controller-link/modeBridge.ts toMadeSeat). The rows come ONLY from the
+// approved list (madeGames.ts; empty today): an unapproved game is never listed. Same room: at most PLAYER_LIMITS.sameRoom (4) pads.
+// Behind `made.partyRow` (0: the shelf is exactly PARTY_MODES).
+
+/** The id a made-game row carries: `made:<def id>` (the controller layout is MADE_CONTROLLER's, whatever the game). */
+export const MADE_ROW_PREFIX = 'made:';
+export const isMadeRow = (m: Pick<PartyMode, 'made'>): boolean => !!m.made;
+
+/** An approved made game as a party row: same time on one board, its own seats (capped at the room's four pads). */
+export function madePartyRow(g: { token: string; ver: number; title: string; maker: string; def: { id: string; players?: { min: number; max: number } } }, sameRoomCap = 4): PartyMode {
+  const max = Math.max(1, Math.min(sameRoomCap, g.def.players?.max ?? 1));
+  return {
+    id: `${MADE_ROW_PREFIX}${g.def.id}`, infoKey: `${MADE_ROW_PREFIX}${g.def.id}`, title: g.title, style: 'buzz',
+    minPlayers: Math.min(max, Math.max(1, g.def.players?.min ?? 1)), maxPlayers: max,
+    blurb: `Made by ${g.maker}. Practice: nothing is ranked or saved.`, href: `/play/shared/${encodeURIComponent(g.token)}`, color: '#34d399',
+    made: { def: g.def.id, ver: g.ver, token: g.token, maker: g.maker },
+  };
+}
+
+/** The room's shelf: the shipped games, then (with the knob on) the approved made games. Off: PARTY_MODES itself. */
+export function partyShelf(on: boolean, approved: ReadonlyArray<Parameters<typeof madePartyRow>[0]>): readonly PartyMode[] {
+  if (!on || !approved.length) return PARTY_MODES;
+  return [...PARTY_MODES, ...approved.map((g) => madePartyRow(g))];
 }
