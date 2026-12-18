@@ -14,6 +14,7 @@ import { DEFAULT_HERO_URL } from '../core/athleteRoster';
 import { registerPerfTarget } from '../core/perfGuard';
 import type { PerfLevel } from '../core/PerfGovernor';
 import { onePerFrame } from '../core/onePerFrame';   // RUNUP-STALL-1 v3
+import { bodyMergeState } from '../core/bodyMerge';   // lane/perf-carry: nextAfterMergeSec
 import { onlookerClipFilter } from './onlookerClips';   // lane/improve-hoops phase 3: an onlooker builds only the clips it plays
 import { scopeForScene } from '../anim/clipScope';
 
@@ -36,6 +37,12 @@ export interface OnlookersOpts {
   /** RUNUP-STALL-1 v3: request and set up the bodies one at a time, the next on the frame after the last one lands, so no two
    *  bodies' setup (pose bind, body mask) share a frame. Off by default (every crowd but the dunk's deferred rail is unchanged). */
   oneBodyPerFrame?: boolean;
+  /** lane/perf-carry: each body loads its phone LOD set on the phone tier (CharacterLibrary SpawnOpts.phoneLod). Off by default. */
+  phoneLod?: boolean;
+  /** lane/perf-carry (coast.townsfolkWaitMerge), with oneBodyPerFrame: the next body is requested only once the last one is merged into
+   *  its one mesh (bodyMerge), or after this many seconds, whichever comes first — so the crowd never draws every body's parts unmerged
+   *  in the same frame. A body with no merge (the knob off, not the phone tier) does not wait. 0 / unset: off, as before. */
+  nextAfterMergeSec?: number;
 }
 /** A body rests this long after it lands and after a cheer ends (s): its clip has posed it (a clip held before its
  *  first evaluated frame would leave the bind pose) and the fade-in has finished. */
@@ -95,12 +102,12 @@ export class Onlookers {
     this.unperf = registerPerfTarget(scene, this);
     let landed: () => void = () => {};
     const clipFilter = onlookerClipFilter(scopeForScene(scene));   // perf.onlookerClipsOnly (off: every clip in scope, as before)
-    const spawnOne = (p: Vector3, i: number): Promise<void> => {
+    const spawnOne = (p: Vector3, i: number): Promise<TransformNode | null> => {
       const seed = SEEDS[(i + tint.length) % SEEDS.length];
       const yaw = Math.atan2(lookAt.x - p.x, lookAt.z - p.z);   // face the action
-      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}) })
+      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}) })
         .then((char) => {
-          if (this.disposed) { char.dispose(); return; }
+          if (this.disposed) { char.dispose(); return null; }
           // A9.9: past ~14 m from the camera, no ink hull and no cast shadow. Best-effort: a scene the LOD cannot watch must not
           // lose the body (integration-2: the crowd's headless suites build on a bare scene and lost every body here)
           try { registerCrowdBody(scene, char.root); } catch (e) { console.warn('[FEL-ONLOOKERS] crowd LOD skipped', (e as Error)?.message ?? e); }
@@ -110,10 +117,23 @@ export class Onlookers {
           this.figures.push({ char, root: char.root, baseY: p.y, phase: (i * 2.399) % (Math.PI * 2), bounds, parked: false, resting: false, age: 0 });
           try { this.onSpawn?.(char.root); } catch (e) { console.warn('[FEL-ONLOOKERS] onSpawn failed', (e as Error)?.message ?? e); }
           if (this.still) this.hold(char);
+          return char.root;
         })
-        .catch((e) => console.warn('[FEL-ONLOOKERS] body did not spawn', (e as Error)?.message ?? e))
+        .catch((e) => { console.warn('[FEL-ONLOOKERS] body did not spawn', (e as Error)?.message ?? e); return null; })
         .finally(() => landed());
     };
+    // lane/perf-carry (nextAfterMergeSec): hold the queue, a frame at a time, until this body is merged (or the cap passes)
+    const waitCap = Math.max(0, opts.nextAfterMergeSec ?? 0);
+    const afterMerge = (root: TransformNode | null): Promise<void> => new Promise((done) => {
+      if (!root || waitCap <= 0) { done(); return; }
+      const t0 = performance.now();
+      const poll = (): void => {
+        if (this.disposed || root.isDisposed() || bodyMergeState(scene, root) !== 'pending' || performance.now() - t0 >= waitCap * 1000) { done(); return; }
+        // not from inside the observable's own notify (it walks its live list: an observer added there runs the same frame, for ever)
+        void Promise.resolve().then(() => scene.onBeforeRenderObservable.addOnce(poll));
+      };
+      poll();
+    });
     if (opts.oneBodyPerFrame) {   // RUNUP-STALL-2: Onlookers.settled resolves when the last of these lands (or the crowd is disposed)
       let left = chosen.length;
       const queue = new Promise<void>((r) => { this.settle = r; });
@@ -121,7 +141,7 @@ export class Onlookers {
       let set = Onlookers.queues.get(scene); if (!set) Onlookers.queues.set(scene, (set = new Set()));
       set.add(queue); void queue.then(() => set!.delete(queue));
     }
-    if (opts.oneBodyPerFrame) void onePerFrame(chosen.map((p, i) => () => spawnOne(p, i)), (cb) => { scene.onBeforeRenderObservable.addOnce(cb); }, () => this.disposed);
+    if (opts.oneBodyPerFrame) void onePerFrame(chosen.map((p, i) => () => spawnOne(p, i).then(afterMerge)), (cb) => { scene.onBeforeRenderObservable.addOnce(cb); }, () => this.disposed);
     else chosen.forEach((p, i) => { void spawnOne(p, i); });
   }
 

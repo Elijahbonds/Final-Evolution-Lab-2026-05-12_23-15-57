@@ -995,8 +995,8 @@ describe('the feel knob catalogue', () => {
   });
 
 
-  it('lane/perf-carry: kit.bakedHide and perf.mergeAfterFit are 0 / 1 switches whose defaults are their constants', () => {
-    for (const [id, file, name, group] of [['kit.bakedHide', 'lib/babylon/core/bodyHideBake.ts', 'KIT_BAKED_HIDE', 'Kit · fit'], ['perf.mergeAfterFit', 'lib/babylon/core/bodyMerge.ts', 'MERGE_AFTER_FIT', 'Hoops · phone budget']] as const) {
+  it('lane/perf-carry: kit.bakedHide, perf.mergeAfterFit and coast.townsfolkLod are 0 / 1 switches whose defaults are their constants', () => {
+    for (const [id, file, name, group] of [['kit.bakedHide', 'lib/babylon/core/bodyHideBake.ts', 'KIT_BAKED_HIDE', 'Kit · fit'], ['perf.mergeAfterFit', 'lib/babylon/core/bodyMerge.ts', 'MERGE_AFTER_FIT', 'Hoops · phone budget'], ['coast.townsfolkLod', 'lib/adventure/coast/zoneTownView.ts', 'COAST_TOWNSFOLK_LOD', 'Coast · zone']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect(k, id).toBeDefined();
       expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, group]);
@@ -1004,6 +1004,15 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
       expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
     }
+  });
+
+  it('lane/perf-carry: coast.townsfolkWaitMerge is a 0 to 6 s cap (0 off) whose default is its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('coast.townsfolkWaitMerge')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.unit, k.group]).toEqual([0, 6, 0.5, 's', 'Coast · zone']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/coast/zoneTownView.ts', 'utf8')).toMatch(new RegExp(`export const COAST_TOWNSFOLK_WAIT_MERGE = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'coast.townsfolkWaitMerge').length).toBe(1);
   });
 
 });

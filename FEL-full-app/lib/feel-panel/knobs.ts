@@ -4138,6 +4138,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/bodyMerge.ts MERGE_AFTER_FIT',
     hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
   },
+  {
+    id: 'coast.townsfolkLod', label: 'Coast townsfolk on a phone: their lighter LOD2 bodies (1) / their full bodies, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_LOD',
+    hint: 'The phone tier only. The four townsfolk are forge rivals standing on the street; on 1 each loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps; perf.autoLod rule for a body that is not you) whatever perf.autoLod says. Desktop and TV always load the full bodies. Read when the town loads. Ships 1 (lane/perf-carry, measured at the gate ring on the phone profile: textures 84 MB to 50 MB against the row of 76).',
+  },
+  {
+    id: 'coast.townsfolkWaitMerge', label: 'Coast townsfolk: wait this long at most for each body to join into one mesh before the next one comes (s, 0 off)', def: 3, min: 0, max: 6, step: 0.5, unit: 's', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_WAIT_MERGE',
+    hint: 'The townsfolk come one at a time already; on a phone each body is then joined into one mesh (perf.bodyMergeOn) a few frames after it lands. Above 0 the next body is asked for only once the last one is joined, or after this many seconds, so the street never draws every body in pieces in the same frame (the coast_zone row went over its draw and mesh limits in that window). Where nothing joins (desktop, TV) nobody waits. Read when the town loads. Ships 3 (lane/perf-carry, measured with coast.townsfolkLod 1 at the gate ring: worst sideways frame 168 draws and 103 meshes to 154 and 73 against the row of 164 and 81).',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

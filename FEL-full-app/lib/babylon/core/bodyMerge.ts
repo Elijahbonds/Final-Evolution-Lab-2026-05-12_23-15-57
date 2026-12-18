@@ -1118,6 +1118,16 @@ function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
   };
 }
 
+/** lane/perf-carry (coast.townsfolkWaitMerge): where one body's merge stands, for a caller that spaces its bodies out — 'off' (no merge
+ *  mounted for this root: the knob is off, not the phone tier, or the body is gone), 'pending' (settling, or built and not all swapped in
+ *  yet), 'done' (built and every group swapped in, or nothing to build, or it gave up). Read only; changes nothing. */
+export function bodyMergeState(scene: Scene, root: TransformNode): 'off' | 'pending' | 'done' {
+  const b = regs.get(scene)?.bodies.find((x) => x.root === root && !x.disposed);
+  if (!b) return 'off';
+  if (!b.built) return 'pending';
+  return b.groups.every((g) => g.swapped) ? 'done' : 'pending';
+}
+
 export interface BodyMergeHandle { dispose(): void }
 /** Merge this body's parts (when the knob is on), now and after every change. Disposing restores every part. */
 export function mountBodyMerge(scene: Scene, root: TransformNode, skeleton: Skeleton, on = feel('perf.bodyMergeOn', BODY_MERGE_ON)): BodyMergeHandle {

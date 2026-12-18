@@ -6274,3 +6274,52 @@ Flags:
   re-fit) drops multi-primitive garments such as the evo shoe, so the shoe stops hiding the foot after that re-mask.
 - `assumption:` the bake pose is `idle_stand` one frame in (CharacterLibrary's base loop), mode onevone. In the browser the bits
   and the runtime mask disagree on up to 60 non-foot vertices per rival.
+
+### perf-carry, coast add-on (2026-12-18): the coast_zone phone row back inside its limits
+
+The coordinator's add-on: lane/sanctuary-finish found the coast_zone phone row over its limits on lane/finish-release as shipped
+(walking from the Landing into its gate ring, with no sanctuary change: sideways 185 draws / 103 active meshes / 84 MB textures, upright
+124-136 / 66 / 84 MB, against the row's 164 / 81 / 76). The row's budget is not raised.
+
+*What pushed it over:* the four townsfolk. Each is a forge rival standing on the street (visual/Onlookers), and on the phone each
+loaded its full body file. They come one a frame, and on the phone each is joined into one mesh (perf.bodyMergeOn) a few frames after
+it lands, but the four land close together, so for a moment all four are drawn in pieces at once. Measured at the gate ring on
+finish-release's code (`crowd.shareVat` 0, every other knob as shipped):
+- the 4 townsfolk hold 37.3 MB of the 84.02 MB of textures (110 textures), and about 60 draws and 46 meshes of the worst frames;
+- with `coast.townsfolk` 0 the same walk reads 46.5 MB, 113 draws, 58 meshes sideways;
+- once every body is joined the frame is inside (sideways 151 draws / 69 meshes): the worst frame is the spawn window.
+
+`assumption:` the row (136 / 67 / 63 MB) was measured in a 6 s window that ended before the townsfolk landed (they land 9 to 16 s in on
+this rig), so it never saw them.
+
+*Two new knobs (group "Coast · zone"), both shipped on:*
+- `coast.townsfolkLod` 0 -> 1: on the phone tier each townsperson loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps), the
+  autoLod rule for a body that is not you, whatever `perf.autoLod` says. Desktop and TV are not touched.
+  (`lib/babylon/core/CharacterLibrary.ts` SpawnOpts.phoneLod, `lib/babylon/visual/Onlookers.ts` opts.phoneLod.)
+- `coast.townsfolkWaitMerge` 0 -> 3 s: the next townsperson is asked for only once the last one is joined into one mesh, or after
+  3 s. A body with no join (desktop, TV) does not wait. (`Onlookers` opts.nextAfterMergeSec, read through a new read-only
+  `bodyMergeState(scene, root)` in `lib/babylon/core/bodyMerge.ts`.) `assumption:` 3 s as the cap; every body joined well inside it.
+
+Measured on the phone profile (390x844 / 844x390, DPR 3, mobile, SwiftShader, RASTER 4, SEED 7, ?perf=off), the esbuild coast page
+(`scripts/probes/perf-carry/coast-{entry,build,inv}`), 22 s from playable, the worst frame of the run, one run per setting
+(draws / active meshes / texture MB on the GPU):
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring (drive 85,19) | finish-release (both 0, shareVat 0) | 137 / 69 / 84.0 | **171 / 105 / 84.0** |
+| gate ring | townsfolkLod 1 only | 142 / 70 / 50.1 | **168 / 103** / 50.1 |
+| gate ring | townsfolkWaitMerge 3 only | 123 / 58 / **84.0** | 160 / 73 / **84.0** |
+| gate ring | both | 111 / 55 / 50.1 | 154 / 73 / 50.1 |
+| gate ring | both, shareVat 1 (as shipped) | 124 / 54 / 50.1 | 146 / 73 / 50.1 |
+| the zone spawn | finish-release | 102 / 46 / 84.0 | 124 / 58 / 84.0 |
+| the zone spawn | both | 102 / 46 / 50.1 | 114 / 58 / 50.1 |
+| the street (drive 104,22) | finish-release | 149 / 80 / 84.0 | **171 / 104 / 84.0** |
+| the street | both | 130 / 59 / 50.1 | 139 / 75 / 50.1 |
+
+Row: 164 / 81 / 76 MB. Bold = over. Both knobs together are inside it everywhere measured, in both orientations; neither alone is.
+Bodies are 5 in every run (the player and 4 townsfolk, as before); particles not changed by this work. The row's numbers in
+`mobileBudget.json` are not re-written (that file is not this lane's). Evidence: `/tmp/claude-0/s/588657014458/scratchpad/perf-carry/evidence/coast/`
+(a JPG and the full inventory JSON per run).
+
+Not seen: a close look at a LOD2 townsperson. The probe's shots show them only at street distance, where they read the same.
+

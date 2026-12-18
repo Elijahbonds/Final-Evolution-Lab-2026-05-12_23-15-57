@@ -2381,3 +2381,15 @@ Defaults taken by lane/perf-carry (reversible, flagged):
 - `crowd.shareVat` is on.
 - The bake pose is `idle_stand` one frame in, mode onevone.
 - LOD files are not baked (they load only with `perf.autoLod` on).
+
+### perf-carry coast add-on (lane/perf-carry, 2026-12-18)
+
+The coast_zone phone row was over its limits on finish-release (sideways about 171-185 draws / 103-105 meshes / 84 MB against
+164 / 81 / 76) because of the four townsfolk: full body files, and all four drawn in pieces in the window before each is joined into
+one mesh. Both fixes ship on, reversible, flagged (docs/FEEL-PANEL.md, "perf-carry, coast add-on"):
+- `coast.townsfolkLod` 1: phone townsfolk use their LOD2 bodies (textures 84 -> 50 MB).
+- `coast.townsfolkWaitMerge` 3: the next townsperson comes only once the last is joined, or after 3 s (sideways worst 171 / 105 ->
+  146-154 / 73 at the gate ring).
+
+The row's budget is not raised and its measured numbers are not re-written. For the owner's eye: the LOD2 townsfolk close up.
+
