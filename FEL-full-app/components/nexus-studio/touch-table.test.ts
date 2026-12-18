@@ -56,12 +56,18 @@ describe('every Studio command has a touch path (finish-p9)', () => {
   });
 
   it('no other Studio component listens to the keyboard (a new handler needs rows here first)', () => {
-    const known = new Set(['venue-editor.tsx', 'studio-app.tsx', 'asset-browser.tsx', 'script-editor.tsx', 'help-sheet.tsx', 'projects-sheet.tsx']);
+    const known = new Set(['venue-editor.tsx', 'studio-app.tsx', 'asset-browser.tsx', 'script-editor.tsx', 'help-sheet.tsx', 'projects-sheet.tsx',
+      'made-game-play.tsx']);   // lane/made-mp: its rows are the 'play' rows naming made-game-play.tsx / made-game-board.tsx
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.tsx') && !x.includes('.test.'))) {
       const t = read(f);
       const listens = /addEventListener\('keydown'|onKeyDown=/.test(t);
       if (listens) expect(known.has(f), `${f} listens to keys but has no rows in STUDIO_TOUCH_TABLE`).toBe(true);
     }
+  });
+
+  it('lane/made-mp: a made game keys (player 1 and player 2 on one screen) each have a play row with a touch path', () => {
+    expect(read('made-game-play.tsx')).toContain("window.addEventListener('keydown', down)");
+    for (const k of ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd', 'space', 'i', 'j', 'k', 'l', 'enter']) expect(keysOf('play').has(k), k).toBe(true);
   });
 
   it('a selected script wire has its own Delete button (it was Delete / Backspace only), and the node delete is thumb-sized on a phone', () => {

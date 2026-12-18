@@ -4134,6 +4134,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/hoops/ratings.ts HEIGHT_MIN_BUILDER_IN',
     hint: 'How far the builder Shorter button goes. 70 = 5ft 10, the widened range (every inch from 6ft 0 up plays exactly as before). 72 = the old 6ft 0 floor. The server accepts 5ft 10 and up either way.',
   },
+  // ── lane/made-mp (WORLD-LOCATIONS-SPEC §4e: multiplayer for player-made games, built dark). Group "Nexus · made games". Both ship 0:
+  // /studio is held and nothing is approved; 0 = the Studio and the party room exactly as before. ─────────────────────────────────────
+  {
+    id: 'made.testPad', label: 'Nexus Studio: the test pad for multiplayer made games (players, seat bots, a local player 2, the bot match check)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/nexus-studio/madeKnobs.ts MADE_TEST_PAD',
+    hint: 'On the Studio mode card: how many play (1 to 6), a bot match with every seat filled (the publish check: it must finish and every seat must shoot), and play the draft on this screen with bots and a second player (I J K L and Enter, or a second gamepad). Practice only, nothing posted. The Studio stays held.',
+  },
+  {
+    id: 'made.partyRow', label: 'Party room: approved player-made games on the shelf (phones and pads are seats)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
+    hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

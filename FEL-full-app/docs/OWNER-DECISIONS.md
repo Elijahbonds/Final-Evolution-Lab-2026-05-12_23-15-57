@@ -2387,3 +2387,30 @@ no other game's names or UI, no ads (in-house promos only, 2026-12-07), and no p
 - **B23** the [PLACEHOLDER] names stay; the `.replace` that stripped only the first "[PLACEHOLDER] " is fixed.
 - **B24** the battle royale stays dev-only; its name is `[PLACEHOLDER]`. **B25, B26** the owner's items. **B28** the trademark search
   is outward-facing and the owner's. **B27** one circuit name everywhere: MODE_INFO's.
+## WORLD-LOCATIONS-SPEC §4e: made games multiplayer, built dark (carried out on `lane/made-mp`, 2026-12-17)
+
+Built behind two new knobs, both **0** (group "Nexus · made games"; docs/FEEL-PANEL.md, "made-mp"): `made.testPad` (the
+Studio mode card's Players, bot match check and test pad) and `made.partyRow` (approved made games on the party shelf). The
+city's Join and Watch for a made game's room now light up (`MADE_NET_SEAT` true) but stay behind `city.presence`, which stays 0,
+and behind an approved portal (none).
+
+- A made game says how many play (1 to 6; 4 in one room), teams (2 or 3), where each seat starts, what the host sends (`sync`),
+  late join and how many may watch. All optional: every existing and saved game loads exactly as before, and a one-seat game
+  plays bit-for-bit as the solo game did.
+- The publish check for a multiplayer game: a seeded bot match (seed 7) with every seat filled must finish, and every seat must
+  get a shot. A solo game is not checked by it.
+- Online is host-authoritative: the host runs the rules and sends only the game's `sync` list; everyone else sends their aim and
+  shot. Invites and codes only (the party's room); no chat of its own; teens follow the party's rules (a knocking teen gets no
+  seat until the host lets them in); practice only, nothing ranked, saved, posted or paid; never recorded.
+- Only approved games are listed or played online (`lib/nexus-studio/madeGames.ts`, empty today); `/studio` stays held.
+- No netd change (city-c10's `made1` already carries the room), no page beyond the shared page's approved-game branch, no table,
+  dependency, deploy file, price, policy text or ad; `/play/venice` unchanged.
+
+Waiting on the owner:
+- **The netd redeploy** city-c10 listed (it carries `made1`); nothing new for netd from this lane.
+- **The first approved made game** (a Studio publishing and approval flow does not exist yet: `/studio` is held), then the
+  two-phone test in docs/FEEL-PANEL.md, "made-mp".
+
+Defaults taken by lane/made-mp (reversible, flagged): the host's page runs the round and nobody takes over if it leaves (the round
+ends for the others); the made game's page is `/play/shared/<token>` for an approved game; the board is a flat 2D view until a 3D
+made-game mode exists; frames 15 a second; player 2 on one screen uses I J K L and Enter or a second pad.
