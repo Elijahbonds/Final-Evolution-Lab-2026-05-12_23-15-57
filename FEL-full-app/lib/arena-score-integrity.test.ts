@@ -57,7 +57,9 @@ import { EVENTS_PER_NIGHT } from './babylon/core/CarnivalNight';
 import type { GrindLine } from './babylon/core/GroundRide';
 import { SNOW_SLOPE } from './babylon/modes/snowSlope';
 import { timeBonus, TIME_BONUS_MAX, gateStreakBonus, GATE_STREAK_MAX, GRAB_HOLD_MAX } from './babylon/modes/gateCrasher';
-import { SURF_GRABS, NEAR_MISS_PTS, NEAR_MISS_COOLDOWN_SEC, SWELL_WORTH_MAX } from './babylon/modes/surfBreak';   // IMPROVE (2026-10-06, surf)
+import { SURF_GRABS, SURF_FACE_MOVES, NEAR_MISS_PTS, NEAR_MISS_COOLDOWN_SEC, SWELL_WORTH_MAX } from './babylon/modes/surfBreak';
+import { topRung, upgradesOf } from './babylon/core/boardTrickUps';   // 2026-12-16 (owner-approved: the limits count the new tricks)
+import { GRIND_SWITCHES, GRIND_SWITCH_SEC } from './babylon/modes/skateLine';   // IMPROVE (2026-10-06, surf)
 import { WAVE_PROFILES } from './babylon/modes/surfLineup';   // GATE-CRASHER-POLISH-2 (GC-9): the time curve
 
 const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
@@ -285,7 +287,7 @@ function bigAirRun(plantAt: number | null): { score: number; maxTurns: number } 
 /** IMPROVE (2026-10-06): Big Air's banked line, scored as AirSessionMode scores it — one ComboChain (scope 'air') for the
  *  session, every landing a stuck one naming `named(i)` (a line is each trick once, scoreTrick at landed01 1), banked at the
  *  end. The default names every snow air trick in a fresh order each air, so no line repeats. */
-function bigAirLineRun(named: (i: number) => typeof SNOW_TRICKS = (i) => { const a = SNOW_TRICKS.filter((t) => t.kind === 'air'); return [...a.slice(i), ...a.slice(0, i)]; }): number {
+function bigAirLineRun(named: (i: number) => typeof SNOW_TRICKS = (i) => { const a = SNOW_TRICKS.filter((t) => t.kind === 'air').map(topRung); return [...a.slice(i), ...a.slice(0, i)]; }): number {
   const chain = new ComboChain(undefined, 'air');
   for (let i = 0; i < BIG_AIR_TUNING.attemptsPerRound; i++) {
     const line = named(i);
@@ -420,14 +422,14 @@ const PERFECT_RUNS: Record<string, () => number> = {
   surfing: () => {
     const m = MIRRORED;
     // (IMPROVE 2026-10-06, surf: the named X grabs are airs too, and a wave move pays × its swell's worth — the CAVE's at most)
-    const airs = trickMachineRun([...SURF_TRICKS.filter((t) => t.kind === 'air').map(asTrickDef), ...SURF_GRABS.map(asTrickDef), TRICKS.grab], m.surfRunSec);
-    const waveMoves = (Math.floor(m.surfRunSec / m.surfWaveMoveLockSec) + 1) * (Math.max(...SURF_TRICKS.filter((t) => t.kind !== 'air').map(basePts)) + m.surfFlowMax / 4) * m.surfWorthMax;
+    const airs = trickMachineRun([...SURF_TRICKS.filter((t) => t.kind === 'air').map(asTrickDef), ...upgradesOf('surf').map(asTrickDef), ...SURF_GRABS.map(asTrickDef), TRICKS.grab], m.surfRunSec);
+    const waveMoves = (Math.floor(m.surfRunSec / m.surfWaveMoveLockSec) + 1) * (Math.max(...[...SURF_TRICKS.filter((t) => t.kind !== 'air'), ...SURF_FACE_MOVES].map(basePts)) + m.surfFlowMax / 4) * m.surfWorthMax;
     const barrels = Math.floor(m.surfRunSec / m.surfBarrelHoldSec) * m.surfBarrelBonus;
     return airs + waveMoves + barrels;
   },
   snowboarding: () => {
     const m = MIRRORED;
-    const run = trickMachineRun([...SNOW_TRICKS.filter((t) => t.kind === 'air').map(asTrickDef), ...Object.values(TRICKS)], UNTIMED_RUN_SEC, m.boardRailMax);
+    const run = trickMachineRun([...SNOW_TRICKS.filter((t) => t.kind === 'air').map(asTrickDef), ...upgradesOf('snow').map(asTrickDef), ...Object.values(TRICKS)], UNTIMED_RUN_SEC, m.boardRailMax);
     // (IMPROVE 2026-10-06, snow item 5: every gate in one streak, each paying its streak bonus on top)
     const streak = Array.from({ length: m.slalomGates }, (_, i) => gateStreakBonus(i + 1)).reduce((a, b) => a + b, 0);
     return run + m.slalomGates * m.slalomGatePts + streak + m.yetiClearPts + m.snowTimeBonusMax;
@@ -452,7 +454,7 @@ describe('the ceiling table', () => {
 
   it('sets the rules ceilings at what the rules can award', () => {
     const want: Record<string, number> = {
-      dunkContest: 240, hoops1v1: 13, hoops3v3: 23, threePoint: 30, bigAir: 33_260, golf: 2250, derby: 6432, baseball: 27,   // DERBY-KEY
+      dunkContest: 240, hoops1v1: 13, hoops3v3: 23, threePoint: 30, bigAir: 53_495, golf: 2250, derby: 6432, baseball: 27,   // DERBY-KEY
       soccer: 6660, tennis: 6, tiebreak: 1350, brainBrawl: 4500, whoSceneIt: 3540, karateVersus: 300, mixedcombat: 250,
       dance: 79680, training: 9400, music: 378_300,
     };
@@ -654,7 +656,7 @@ describe('a perfect run of maximum length stays under its ceiling — every stak
   // IMPROVE (2026-10-06, owner-approved "Big Air ceiling counts the line bonus"): the card posts rotation + the banked line,
   // and the ceiling counted rotation only (8,000) — a top session (~14,000 measured) was refused as a stake.
   it('Big Air: the ceiling counts the banked line bonus, exactly what the real ComboChain banks for the biggest fresh lines', () => {
-    const airs = SNOW_TRICKS.filter((t) => t.kind === 'air');
+    const airs = SNOW_TRICKS.filter((t) => t.kind === 'air').map(topRung);   // each taken to the top of its ladder
     expect(bigAirLineMax()).toBe(airs.reduce((s, t) => s + scoreTrick(t, 1), 0));   // every snow air named once, stuck
     expect(bigAirLineRun()).toBe(bigAirLineBonusMax());                              // the chain's N× links, five fresh lines
     // the same line every air (the repeat decay) or a fresh but shorter line banks less
@@ -902,7 +904,9 @@ describe('drift guards — the numbers mirrored out of mode files still match th
     expect(t).not.toMatch(/S\.chain\.accrue\(/);
     expect(t).toMatch(/const linePts = S\.named\.reduce\(\(sum, t\) => sum \+ scoreTrick\(t, landed01\), 0\);/);
     for (const m of t.matchAll(/(?:airTrickFor|airPressFor|grabTrickFor)\('(\w+)'/g)) expect(m[1]).toBe('snow');
-    for (const m of t.matchAll(/S\.named\.push\(t\)/g)) expect(t.slice(Math.max(0, m.index! - 400), m.index)).toMatch(/S\.named\.some\(\(n\) => n\.id === t\.id\)/);
+    for (const m of t.matchAll(/S\.named\.push\(t\)/g)) expect(t.slice(Math.max(0, m.index! - 400), m.index)).toMatch(/S\.named\.some\(\(n\) => rootTrick\(n\)\.id === t\.id\)/);   // one rung of a ladder an air
+    expect(t.match(/S\.named\[/g), 'an upgrade replaces the trick it grew from, never adds one').toHaveLength(1);
+    expect(t).toContain('S.named[S.named.indexOf(live)] = up.trick;');
     expect(t).toMatch(/const total = S\.score \+ S\.bonus;/);
   });
 
@@ -1100,10 +1104,13 @@ describe('drift guards — the numbers mirrored out of mode files still match th
     const calls = [...skate.matchAll(/combo\.(add|accrue)\(([^;]*?), ([^,;]+), '(air|grind|manual|revert)'(?:, [^;]*?)?\)/g)];
     expect(calls.length).toBe(skate.match(/combo\.(add|accrue)\(/g)!.length);
     for (const m of calls) {
-      expect(['pts', 'WALL_RIDE.pts', 'WALL_RIDE.plantPts', 'Math.round(WALL_RIDE.ptsPerSec * ridden)', 'gp', 'chainPts', 'Math.round(chainPts * SKETCHY_SCORE_MULT)', 'line.bonus', 'Math.round(r.pts)'], m[0]).toContain(m[3].trim());
+      expect(['pts', 'WALL_RIDE.pts', 'WALL_RIDE.plantPts', 'Math.round(WALL_RIDE.ptsPerSec * ridden)', 'gp', 'chainPts', 'Math.round(chainPts * SKETCHY_SCORE_MULT)', 'line.bonus', 'g.pts', 'Math.round(r.pts)'], m[0]).toContain(m[3].trim());
     }
+    // 2026-12-16: g.pts is a grind changed on the rail — under the rail's own most, and no faster than a link is counted
+    expect(Math.max(...GRIND_SWITCHES.map((g) => g.pts))).toBeLessThanOrEqual(MIRRORED.boardRailMax);
+    expect(GRIND_SWITCH_SEC).toBeGreaterThanOrEqual(SKATE_LINK_SEC);
     expect(skateLinkMax()).toBe(Math.max(
-      ...SKATE_TRICKS.filter((t) => t.kind === 'air').map(basePts), ...Object.values(LIP_TRICKS).map((t) => t.pts + LIP.ptsPerSec * LIP.maxSec),
+      ...SKATE_TRICKS.filter((t) => t.kind === 'air').map((t) => basePts(topRung(t))), ...Object.values(LIP_TRICKS).map((t) => t.pts + LIP.ptsPerSec * LIP.maxSec),
       WALL_RIDE.pts, WALL_RIDE.plantPts, MIRRORED.boardRailMax,
     ));
   });
@@ -1149,6 +1156,7 @@ describe('drift guards — the numbers mirrored out of mode files still match th
     expect(surf).toContain("tricks.link('NEAR MISS', NEAR_MISS_PTS)");
     expect(surf.match(/tricks\.link\(/g)).toHaveLength(2);
     expect(SURF_GRABS.map(basePts)).toEqual([...MIRRORED.surfGrabPts]);
+    expect(SURF_FACE_MOVES.map(basePts)).toEqual([...MIRRORED.surfFaceMovePts]);
     expect(NEAR_MISS_PTS).toBe(MIRRORED.surfNearMissPts);
     expect(NEAR_MISS_COOLDOWN_SEC).toBe(MIRRORED.surfNearMissCooldownSec);
     expect(SWELL_WORTH_MAX).toBe(MIRRORED.surfWorthMax);

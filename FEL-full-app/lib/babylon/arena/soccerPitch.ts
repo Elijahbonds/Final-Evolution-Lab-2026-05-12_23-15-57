@@ -12,6 +12,7 @@ import type { Material, Scene } from '@babylonjs/core';
 import type { ArenaPhysics } from './arenaPhysics';
 import { arenaHorizonPick, arenaMaterialsOn, arenaSoccerApronOn } from './arenaConfig';
 import { mountArenaHorizon } from './arenaHorizon';
+import { mountArenaSurround } from './arenaSurround';
 import { makeTexture } from '../court/texture';
 import { applyFloorDetailToMesh } from '../visual/groundTextures';
 import { BOARD, GOAL, PITCH, goalFrame, goalLineZ, inGoalNet, type End } from './soccerGeometry';
@@ -140,7 +141,8 @@ export function mountSoccerPitch(scene: Scene): SoccerPitch {
   }
   // the depth pass, phase 7 (arena.horizonV1): a place past the boards; 0 = nothing (today). The apron is the floor when it is on.
   const horizon = mountArenaHorizon(scene, { x: 0, z: 0 }, arenaHorizonPick(), { floor: !arenaSoccerApronOn() });
-  return { root, dispose: () => { horizon?.dispose(); root.dispose(false, true); } };
+  const surround = mountArenaSurround(scene, 'pitch');
+  return { root, dispose: () => { surround?.dispose(); horizon?.dispose(); root.dispose(false, true); } };
 }
 
 /** The pitch's grain with arena.materialsV1: the shipped grass grain, lighter than groundTextures' 'pitch' preset (0.55): at 0.55 the

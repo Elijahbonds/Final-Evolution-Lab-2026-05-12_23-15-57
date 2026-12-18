@@ -15,7 +15,7 @@ import {
   SANCTUARY_COAST_DOOR_ON, SANCTUARY_DOOR_WORDS, SANCTUARY_STORY_DOOR_ON, sanctuaryBackFor, sanctuaryCoastDoorOn, sanctuaryHrefFrom, sanctuaryStoryDoorOn,
 } from './door';
 import { COAST_GATE_AT, COAST_GATE_DRAWS, COAST_GATE_R, coastGateUi, nearCoastGate, type GateSignPlace } from './coastGate';
-import { coastGateFrame, disposeCoastGates, mountCoastGate } from './coastGateView';
+import { closeCoastGate, coastGateFrame, disposeCoastGates, mountCoastGate } from './coastGateView';
 import { CoastGateCard } from './CoastGateCard';
 
 const withKnobs = <T,>(v: Record<string, number>, f: () => T): T => {
@@ -93,6 +93,21 @@ describe('the Sanctuary\'s doors from the story and the Coast (lane/sanctuary-fi
     scene.dispose();
   });
 
+  it('each Coast scene\'s gate closes with its own zone: an older scene closing late leaves the newer gate and its label alone', () => {
+    const older = new Scene(new NullEngine()), newer = new Scene(new NullEngine());
+    mountCoastGate(older); mountCoastGate(newer);
+    closeCoastGate(older, false);   // the older zone closes after the newer one became current
+    coastGateFrame(older, COAST_GATE_AT[0], COAST_GATE_AT[1]);
+    expect(coastGateUi.getSnapshot()).toBe(false);   // the older scene's gate is gone
+    coastGateFrame(newer, COAST_GATE_AT[0], COAST_GATE_AT[1]);
+    expect(coastGateUi.getSnapshot()).toBe(true);    // the newer one still stands
+    closeCoastGate(newer, true);    // the current zone closes: its gate goes and the label resets
+    expect(coastGateUi.getSnapshot()).toBe(false);
+    coastGateFrame(newer, COAST_GATE_AT[0], COAST_GATE_AT[1]);
+    expect(coastGateUi.getSnapshot()).toBe(false);
+    older.dispose(); newer.dispose();
+  });
+
   it('the label moves without a render, and only when it moved half a pixel or showed or hid', () => {
     const seen: GateSignPlace[] = [];
     const off = coastGateUi.onPlace((p) => seen.push(p));
@@ -108,10 +123,11 @@ describe('the Sanctuary\'s doors from the story and the Coast (lane/sanctuary-fi
     coastGateUi.place({ show: false, x: 0, y: 0 });
   });
 
-  it('the Coast hooks it with one call each (load, the spot check, dispose) and its page with one card', () => {
+  it('the Coast hooks it with one call each (load, the spot check, each zone\'s close) and its page with one card', () => {
     expect(mode.match(/mountCoastGate\(scene\)/g)?.length).toBe(1);
     expect(mode.match(/coastGateFrame\(ctx\.scene, me\.pos\.x, me\.pos\.z\)/g)?.length).toBe(1);
-    expect(mode.match(/disposeCoastGates\(\)/g)?.length).toBe(1);
+    // lane/movement-depth closes each scene with its own zone (closeZone), so the gate closes per scene there, not all at once in dispose
+    expect(mode.match(/closeCoastGate\(scene, wasCurrent\)/g)?.length).toBe(1);
     expect(coastPage).toContain('<CoastGateCard show={phase === \'playing\' && !panelOpen && !spot} />');
   });
 });

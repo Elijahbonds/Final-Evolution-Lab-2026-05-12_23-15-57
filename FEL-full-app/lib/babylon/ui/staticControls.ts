@@ -53,14 +53,14 @@ export const STATIC_CONTROLS: readonly StaticControlsLine[] = [
   { mode: 'mixedcombat', file: 'MixedCombatMode.ts', text: 'Knock them past the glowing edge for a RING OUT · side-step verticals (A/Y), punish steppers with the sweep (B) · tap GUARD at the last instant to parry · full POWER + Y = the DRAGON' },
   { mode: 'duel', file: 'duelRules.ts', text: 'Stick orbits your foe · A / B / Y strike · tap X step, double-tap X close in · hold X block — flick TOWARD them at impact for GUARD IMPACT · hold R2 focus · knock them OFF the edge' },
   // ── race / ride ──
-  { mode: 'freerun', file: 'FreeRunMode.ts', text: 'stick RUNS · RT SPRINT · A JUMP / VAULT / REBOUND / WALL RUN · LT or B SLIDE · X FLIP / KICK · Y OVERDRIVE · LB GRAPPLE · R-stick TRICKS' },
+  { mode: 'freerun', file: 'FreeRunMode.ts', text: 'stick RUNS · RT SPRINT · A JUMP / VAULT / REBOUND / WALL RUN · LT or B SLIDE · X TRICK / KICK · Y OVERDRIVE · LB GRAPPLE · R-stick TRICKS' },
   { mode: 'football', file: 'FootballRushMode.ts', text: 'Juke, spin, hurdle — or HOLD TRUCK and run THROUGH them' },
   // the sprint's line follows the race (SprintMode hintFor): the run's map is static; before GO ("Do NOT tap before GO …")
   // and the last 20 m's dip call are live prompts, and stay.
   { mode: 'sprint', file: 'SprintMode.ts', text: 'Alternate D-PAD ←/→ — tap as the ring closes.' },
   { mode: 'bigair', file: 'bigAirPlay.ts', text: '◀ ▶ STRIDE · HOLD RB BOOST · AIR: ◀ ▶ SIDE · A SPIN, A PLANT · X GRAB · Y BIG SPIN (stick picks) · B STOMP' },
-  { mode: 'surf', file: 'SurfBreakMode.ts', text: 'Ride the pocket under the lip · pull BACK to climb, push to drop in · R2 drives · hold RB / Shift to BOOST · miss the buoys' },
-  { mode: 'snowboard_slalom', file: 'SnowboardSlalomMode.ts', text: 'Between the poles for 100 · JUMP rocks · grind the rails · hold RB / Shift to BOOST' },
+  { mode: 'surf', file: 'SurfBreakMode.ts', text: 'Ride the pocket under the lip · pull BACK to climb, push to drop in · R2 drives · B / X + a direction: wave moves · hold RB / Shift to BOOST · miss the buoys' },
+  { mode: 'snowboard_slalom', file: 'SnowboardSlalomMode.ts', text: 'Between the poles for 100 · JUMP rocks · SAME TRICK AGAIN in the air goes bigger · grind the rails · hold RB / Shift to BOOST' },
   { mode: 'snowboard_slalom', file: 'SnowboardSlalomMode.ts', body: true, text: 'Lean to carve between the poles · crouch to tuck · hop to jump · a hand to the board grabs · turn your shoulders to spin' },
   { mode: 'skateboard', file: 'rideHud.ts', text: SKATE_PAD_HINT },
   { mode: 'skateboard', file: 'rideHud.ts', body: true, text: SKATE_BODY_HINT },

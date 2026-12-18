@@ -33,7 +33,7 @@ describe('GC-13: a body is told a body\'s words', () => {
 
 describe('GC-13: a pad, the keys and touch keep exactly what they had', () => {
   it('skate says the words SkateRunMode said at the parent, and the gauge its own default', () => {
-    expect(skateHudWords(false)).toEqual({ hint: 'HOLD FORWARD to push · POP to ollie · B to MANUAL · GRIND the rails · hold RB / Shift to BOOST', boostHint: 'HOLD RB · SHIFT' });
+    expect(skateHudWords(false)).toEqual({ hint: 'HOLD FORWARD to push · POP to ollie · SAME TRICK AGAIN in the air goes bigger · B to MANUAL · GRIND the rails, B / Y change the grind · hold RB / Shift to BOOST', boostHint: 'HOLD RB · SHIFT' });
     const gauge = readFileSync(path.join(__dirname, '../../../components/games/boost-hud.tsx'), 'utf8');
     // test changed (controls-screen-2, owner 2026-10-06: "the meter itself stays … with no instruction text"): the gauge
     // drew PAD_BOOST_HINT as its default caption; it now draws no caption at all, and the pad's words are the CONTROLS
