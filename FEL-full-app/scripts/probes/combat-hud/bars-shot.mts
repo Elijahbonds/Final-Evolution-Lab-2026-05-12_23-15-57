@@ -7,7 +7,10 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from 'playwright-core';
 import { chromiumExe } from '../_chromium.mts';
-import { BossBar, DuelBarsRow, FightBar, FIGHT_BAR_PX, FighterBars } from '../../../components/games/combat-bars';
+import * as CBM from '../../../components/games/combat-bars';
+// tsx loads the .tsx as CommonJS here, so the named exports sit on the module's default
+const CB = ((CBM as unknown as { default?: typeof CBM }).default ?? CBM) as typeof CBM;
+const { BossBar, DuelBarsRow, FightBar, FIGHT_BAR_PX, FighterBars } = CB;
 
 const OUT = process.env.OUT ?? '/tmp/combat-hud-bars';
 fs.mkdirSync(OUT, { recursive: true });
