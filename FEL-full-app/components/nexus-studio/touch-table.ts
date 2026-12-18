@@ -59,4 +59,13 @@ export const STUDIO_TOUCH_TABLE: readonly TouchRow[] = [
   { area: 'play', key: '(button)', command: 'Play here / back to editing', touch: 'toolbar: Play here', file: 'components/nexus-studio/venue-editor.tsx', find: "'Play here (edit while it plays)'" },
   { area: 'play', key: '(button)', command: 'Stop playing', touch: 'Back to editing', file: 'components/nexus-studio/play-here.tsx', find: 'data-testid="play-stop"' },
   { area: 'play', key: '(button)', command: 'Play the round again', touch: 'Play again', file: 'components/nexus-studio/play-here.tsx', find: 'data-testid="play-again"' },
+  // lane/made-mp (§4e): a made game on the test pad / online (made-game-play.tsx): player 1 aims on the board and shoots with SHOOT;
+  // player 2 on one screen is a second pad, or the party room (every phone is a pad)
+  ...(['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd'] as const).map((key) => ({
+    area: 'play' as const, key, command: 'Aim (player 1)', touch: 'drag on the board', file: 'components/nexus-studio/made-game-board.tsx', find: 'onPointerMove={aimFrom}',
+  })),
+  { area: 'play', key: 'space', command: 'Shoot (player 1)', touch: 'SHOOT (or tap the board)', file: 'components/nexus-studio/made-game-play.tsx', find: 'data-testid="made-shoot"' },
+  ...(['i', 'j', 'k', 'l', 'enter'] as const).map((key) => ({
+    area: 'play' as const, key, command: 'Aim and shoot (player 2 on one screen)', touch: 'a second pad, or the party room (each phone is a pad)', file: 'components/nexus-studio/made-game-play.tsx', find: 'getGamepads',
+  })),
 ];

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PerfGradeCard, gradeForCard } from './grade-card';
-import { letterTone, liveLetter, liveRun, CHIP_READ_MS, CHIP_MIN_SEC } from './grade-chip';
+import { letterTone, liveLetter, liveRun, CHIP_READ_MS, CHIP_MIN_SEC, CHIP_FROM_SHARE } from './grade-chip';
 import { PERF_GRADE_STORE_KEY, type GradeStorage } from '@/lib/performance-grade/store';
 import { perfLiveSource, resetPerfLiveForTests } from '@/lib/performance-grade/live';
 import { botMatch } from '@/lib/performance-grade/bots';
@@ -88,6 +88,14 @@ describe('the live chip', () => {
     perfLiveSource('hoops1v1', () => ({ ...m.stats, perfScore: m.run.score, perfOpp: m.run.opponentScore, perfSec: sec }));
     expect(liveLetter('hoops1v1')).toBeNull();
     sec = CHIP_MIN_SEC;
+    expect(liveLetter('hoops1v1')).not.toBeNull();
+  });
+  it('where the mode tallies its target, waits until one side is half way there', () => {
+    const m = botMatch('hoops1v1', 'good', 5)!;
+    let score = 0;
+    perfLiveSource('hoops1v1', () => ({ ...m.stats, perfScore: score, perfOpp: 2, perfTarget: 11, perfSec: 120 }));
+    expect(liveLetter('hoops1v1')).toBeNull();
+    score = Math.ceil(CHIP_FROM_SHARE * 11);
     expect(liveLetter('hoops1v1')).not.toBeNull();
   });
 });

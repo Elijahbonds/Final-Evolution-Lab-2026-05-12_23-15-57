@@ -30,12 +30,17 @@ export function liveRun(s: StatBag): { score: number; opponentScore: number; won
 /** How long a run plays before the chip shows a letter (s, TUNED, new): two baskets in, a letter swings from F to B and back, and
  *  an early F over a lead reads as a verdict, not a coach. */
 export const CHIP_MIN_SEC = 45;
+/** And, where the mode tallies its target, until one side is this far to it (TUNED, new): the counting parts (assists, stops, passes)
+ *  are read against a whole game, so a letter before half time undersells the player (a 3v3 up 2-0 read F at 46 s on the rig). */
+export const CHIP_FROM_SHARE = 0.5;
 
 /** The chip's letter now, or null (pure: the test reads it). */
 export function liveLetter(mode: string): GradeLetter | null {
   const s = perfLiveSnapshot(mode);
   if (!s) return null;
   if (!(typeof s.perfSec === 'number' && s.perfSec >= CHIP_MIN_SEC)) return null;
+  const target = typeof s.perfTarget === 'number' ? s.perfTarget : 0;
+  if (target > 0 && Math.max(Number(s.perfScore) || 0, Number(s.perfOpp) || 0) < CHIP_FROM_SHARE * target) return null;
   return gradeRun(mode, s, liveRun(s))?.letter ?? null;
 }
 

@@ -808,6 +808,14 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     expect(src).toMatch(new RegExp(`export const CITY_PRESENCE = ${k.def};`));
   });
+  it('lane/made-mp: multiplayer made games (§4e) are two switches in their own group, constants beside their reads, both shipped 0 (built dark)', () => {
+    for (const [id, file, name] of [['made.testPad', 'lib/nexus-studio/madeKnobs.ts', 'MADE_TEST_PAD'], ['made.partyRow', 'lib/party/madeRoom.ts', 'MADE_PARTY_ROW']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group, k.def], id).toEqual([0, 1, 1, 'Nexus · made games', 0]);
+      expect(k.label).not.toMatch(/'/);
+      expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);

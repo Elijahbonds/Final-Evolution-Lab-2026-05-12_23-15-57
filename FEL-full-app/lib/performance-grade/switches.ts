@@ -11,8 +11,8 @@ import { feel } from '@/lib/feel-panel/feel';
 /** The whole grade (1 on, 0 off everywhere). */
 export const PERF_GRADE = 1;
 
-export const PERF_GRADE_HOOPS1V1 = 0;
-export const PERF_GRADE_HOOPS3V3 = 0;
+export const PERF_GRADE_HOOPS1V1 = 1;
+export const PERF_GRADE_HOOPS3V3 = 1;
 export const PERF_GRADE_THREE_POINT = 0;
 export const PERF_GRADE_DUNK_CONTEST = 0;
 export const PERF_GRADE_DUNKDUEL = 0;

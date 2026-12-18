@@ -233,6 +233,13 @@ describe('the switches', () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     for (const k of PERF_GRADE_MODE_KNOBS) { expect(src).toMatch(new RegExp(`export const ${k.constant} = [01];`)); expect(src).toContain(`feel('${k.id}', ${k.constant})`); }
   });
+  it('ships on only where a played rig run proved it (the 1v1 and the 3v3, scripts/probes/perf-grade); every other mode ships off', () => {
+    const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
+    const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
+    expect(on).toEqual(['hoops1v1', 'hoops3v3']);
+    expect(src).toMatch(/export const PERF_GRADE = 1;/);
+    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(false);
+  });
   it('a mode with no recipe is never on', () => {
     expect(perfGradeOn('mirror')).toBe(false);
     expect(perfGradeOn('nope')).toBe(false);

@@ -85,7 +85,7 @@ function Overlay() {
   const def = (MODES as Record<string, any>)[key];
   if (!def) { W.__err = 'no mode ' + key; return; }
   // the rig's reads: the live letter (what the chip shows) and the end card's grade, both through the components' own functions
-  W.__perf = { live: () => perfLiveSnapshot(MODE), letter: () => liveLetter(MODE), end: () => (st.result ? gradeForCard(MODE, st.result, st.live) : null), result: () => st.result };
+  W.__perf = { live: () => perfLiveSnapshot(MODE), letter: () => liveLetter(MODE), end: () => (st.result ? gradeForCard(MODE, st.result, st.live) : null), result: () => st.result, endLive: () => st.live };
   try {
     W.__stop = await runMode(def, {
       canvas, location: readCourtLocation(), input: bus,

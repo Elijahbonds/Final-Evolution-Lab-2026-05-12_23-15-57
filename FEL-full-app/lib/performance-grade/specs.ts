@@ -106,16 +106,17 @@ const steady = (made: number, tries: number, lo: number, hi: number): number => 
  *  new: 5 in 1v1, 3 in 3v3 where passing is the job) is how many shots count in full; fewer scale the part down. */
 function shooting(s: StatBag, w: number, fullAt: number): ComponentScore {
   const fgm = n0(s, 'fgm'), fga = n0(s, 'fga');
-  return part('shooting', 'Shooting', w, fga > 0 ? ramp(steady(fgm, fga, 0.3, 0.58), 0.3, 0.58) * ramp(fga, 0, fullAt) : 0, `${fgm} of ${plural(fga, 'shot')}`, fga < fullAt ? TIPS.takeShot : TIPS.shooting);
+  return part('shooting', 'Shooting', w, fga > 0 ? ramp(steady(fgm, fga, 0.25, 0.55), 0.25, 0.55) * ramp(fga, 0, fullAt) : 0, `${fgm} of ${plural(fga, 'shot')}`, fga < fullAt ? TIPS.takeShot : TIPS.shooting);
 }
 function shotChoice(s: StatBag, w: number, fullAt: number): ComponentScore {
   const fga = n0(s, 'fga'), ppa = fga > 0 ? boxPoints(s) / fga : 0;
-  return part('shotChoice', 'Shot choice', w, fga > 0 ? ramp(steady(boxPoints(s), fga, 0.7, 1.25), 0.7, 1.25) * ramp(fga, 0, fullAt) : 0, `${ppa.toFixed(1)} points a shot`, fga < fullAt ? TIPS.takeShot : TIPS.shotChoice);
+  return part('shotChoice', 'Shot choice', w, fga > 0 ? ramp(steady(boxPoints(s), fga, 0.6, 1.15), 0.6, 1.15) * ramp(fga, 0, fullAt) : 0, `${ppa.toFixed(1)} points a shot`, fga < fullAt ? TIPS.takeShot : TIPS.shotChoice);
 }
 function timing(s: StatBag, w: number): ComponentScore {
   if (!has(s, 'perfTimed')) return part('timing', 'Release timing', w, null, '', TIPS.timing);
   const timed = n0(s, 'perfTimed'), greens = n0(s, 'perfGreens');
-  return part('timing', 'Release timing', w, timed > 0 ? ramp(greens / timed, 0.2, 0.7) : 0, `${greens} of ${plural(timed, 'release')} on time`, TIPS.timing);
+  // consistency needs a run of releases: one on-time release from one is not a steady hand (the same rule as the shooting parts)
+  return part('timing', 'Release timing', w, timed > 0 ? ramp(steady(greens, timed, 0.2, 0.7), 0.2, 0.7) * ramp(timed, 0, 4) : 0, `${greens} of ${plural(timed, 'release')} on time`, TIPS.timing);
 }
 
 /** The scoreboard: my share of the points (a 50-50 game reads 0.4; two to one and better reads full). A grade is about how you played,
@@ -139,7 +140,7 @@ const hoops1v1: ModeGradeSpec = {
       part('defence', 'Defence', 25, 0.6 * held + 0.4 * ramp(stops, 0, 4), `${plural(stops, 'stop')}, rival scored ${foe}`, TIPS.defence),
       timing(s, 15),
       part('moves', 'Moves', 10, ramp(n0(s, 'ankles'), 0, 2), plural(n0(s, 'ankles'), 'ankle breaker'), TIPS.moves),
-      scoreboard(run.score, foe, 15),
+      scoreboard(run.score, foe, 25),
     ];
   },
 };
@@ -165,7 +166,7 @@ const hoops3v3: ModeGradeSpec = {
       part('defence', 'Help defence', 20, 0.5 * ramp(stops, 0, 4) + 0.5 * ramp(1 - foe / target, 0, 0.5), `${plural(stops, 'stop')}, they scored ${foe}`, TIPS.teamDefence),
       shotChoice(s, 15, 3),
       part('overdrive', 'Overdrive', 10, ramp(n0(s, 'overdrives'), 0, 2), plural(n0(s, 'overdrives'), 'overdrive'), TIPS.overdrive),
-      scoreboard(run.score, foe, 10),
+      scoreboard(run.score, foe, 20),
     ];
   },
 };

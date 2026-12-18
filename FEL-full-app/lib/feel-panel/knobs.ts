@@ -4131,12 +4131,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'One A+ to F grade at the end of a match with the two or three parts that counted and one next time tip, plus a small live GRADE chip where the mode has a HUD. Kept on this device only; pays nothing. 0 = off in every mode.',
   },
   {
-    id: 'perf.gradeHoops1v1', label: 'Performance grade in Hoops 1v1', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeHoops1v1', label: 'Performance grade in Hoops 1v1', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_HOOPS1V1',
     hint: 'Shows the grade card at the end of Hoops 1v1 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeHoops3v3', label: 'Performance grade in Hoops 3v3', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeHoops3v3', label: 'Performance grade in Hoops 3v3', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_HOOPS3V3',
     hint: 'Shows the grade card at the end of Hoops 3v3 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4284,6 +4284,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_MUSIC',
     hint: 'Shows the grade card at the end of Music (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  // ── lane/made-mp (WORLD-LOCATIONS-SPEC §4e: multiplayer for player-made games, built dark). Group "Nexus · made games". Both ship 0:
+  // /studio is held and nothing is approved; 0 = the Studio and the party room exactly as before. ─────────────────────────────────────
+  {
+    id: 'made.testPad', label: 'Nexus Studio: the test pad for multiplayer made games (players, seat bots, a local player 2, the bot match check)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/nexus-studio/madeKnobs.ts MADE_TEST_PAD',
+    hint: 'On the Studio mode card: how many play (1 to 6), a bot match with every seat filled (the publish check: it must finish and every seat must shoot), and play the draft on this screen with bots and a second player (I J K L and Enter, or a second gamepad). Practice only, nothing posted. The Studio stays held.',
+  },
+  {
+    id: 'made.partyRow', label: 'Party room: approved player-made games on the shelf (phones and pads are seats)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
+    hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
   },
 ];
 
