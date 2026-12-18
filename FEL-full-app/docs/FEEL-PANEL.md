@@ -6213,6 +6213,96 @@ Two knobs, both at the end of `FEEL_KNOBS`. Both ship ON because the owner chose
 Flag (tuned number): `HEIGHT_MIN_IN` in `lib/babylon/hoops/ratings.ts` moved 72 → 70 (the server's accepted range). Why 70 and
 not lower: below 70 a guard's weakest rating would sit on the 40 floor, so a shorter build would gain speed for free. The
 drawn size stays inside the 96–104 percent cosmetic clamp. No phone budget row is touched (words and a builder range only).
+## sanctuary-finish, 2026-12-17 (docs/SANCTUARY-PLAN.md slice 5, the Garden run on screen, and slice 7's last two doors; group "Sanctuary")
+
+Three NEW knobs, placed after `sanctuary.trainOn` in `lib/feel-panel/knobs.ts`. Setting any of them to 0 gives back the garden and
+the Coast as they were. No shipped feel number changed: the walk, the camera, the care rules and the race's arithmetic are the same.
+
+**The knobs:**
+- `sanctuary.exhibitionsOn` **1** (`lib/sanctuary/exhibition.ts`). Your own partner's card offers "Start a garden run"
+  (`[PLACEHOLDER]` name).
+  - Every creature in the garden runs to its mark on the start line, and a banner counts 3, 2, 1.
+  - They run the course in lanes, and the banner shows who leads.
+  - Then comes the finish order with times. A win adds one `sanctuary.ribbons` flag, the save's only change.
+  - It shipped 0 until it was measured (below). It ships 1 because the race is inside the `sanctuary` row upright and sideways.
+- `sanctuary.storyDoorOn` **1** (`lib/sanctuary/door.ts`). The Adventure's chapter end card has "Visit the Sanctuary"
+  (`/play/sanctuary?from=story`). The garden's corner link reads "Back to the story".
+- `sanctuary.coastDoorOn` **1** (`door.ts`, `coastGate.ts`, `coastGateView.ts`, `CoastGateCard.tsx`).
+  - A gate sign by the Coast's Landing at (85, 19). Walk into its 3 m ring and a card opens `/play/sanctuary?from=coast`.
+  - The garden's corner link goes back to the Coast.
+  - The sign is a label over the page, pinned to the spot by projecting it through the Coast's camera each frame. It draws
+    nothing on the canvas.
+
+**New numbers** (all `[TUNE]`; none replaces a tuned one):
+- Lane spacing 0.6 m. Runners in the outer lanes squeeze in by at most 0.6 m per metre of course near trunks and rocks.
+- Gather cap 8 s; count 3 s; finish hold 1.5 s; the result stays up for 20 s.
+- A runner turns at twice the walk's turn rate.
+
+**COURSE changed** (flag). Two bends were added, (13.5, 2) and (2.6, 0), because two legs crossed a tree trunk and the plaza
+basket.
+- Before: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[10,9],[2,8],[0,-9]]`.
+- Now: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[13.5,2],[10,9],[2,8],[2.6,0],[0,-9]]`, about 104.4 m.
+- `race` and `runTime` are unchanged. `raceMarks` repeats their steps, so the screen shows exactly the model's result.
+
+**Measured (lane/sanctuary-finish, 2026-12-17).** These are the rows' own method: `scripts/probes/_perf-sweep.mts` through this
+lane's esbuild static pages (`scripts/probes/sanctuary-finish/run.sh`, port 3927). The phone is 390 × 844 and 844 × 390, DPR 3,
+SwiftShader, CPU ×4, RASTER 4, SEED 7, `?perf=off`, with `CHECK=1` against `mobileBudget.json`. Each figure is the worst frame;
+`p95` is the work p95.
+
+The garden, the fullest garden (`seed=1&met=all`, 24 game s). The race ran from the first second: gather, count and the run.
+
+| | draws | meshes | bodies | GPU tex MB | p95 ms |
+|---|---|---|---|---|---|
+| upright, race off (control) | 176 | 98 | 1 | 50 | 26.9 |
+| upright, race on | 180 | 101 | 1 | 50 | 30.5 |
+| upright, race on (repeat) | 180 | 101 | 1 | 50 | 31.1 |
+| sideways, race off (control) | 231 | 153 | 1 | 50 | 30.1 |
+| sideways, race on | 237 | 158 | 1 | 50 | 32.3 |
+| sideways, race on (repeat) | 237 | 158 | 1 | 50 | 33.2 |
+| **`sanctuary` row budget** | **279** | **185** | **2** | **60** | |
+
+Every run is inside the row, both ways. The race's cost is the start line (one box, a shadow mover) plus creatures bunched on
+the course in view.
+
+**Flag, the plan's p95 bar.** The plan's bar for slice 5 also asks for "phone p95 during a race within the control's noise". The
+race adds about 3 to 4 ms of work p95:
+- Upright: 26.9 → 30.5 / 31.1 ms.
+- Sideways: 30.1 → 32.3 / 33.2 ms.
+- Two race runs agree within 1 ms. There was one control run.
+- On the Coast, two runs whose content differed only by a label that draws nothing were 7 to 9 ms apart.
+
+So "within the noise" is not proven either way. The knob ships 1 on the coordinator brief's rule (inside the row both ways). If the
+owner's eye disagrees, `sanctuary.exhibitionsOn` 0 takes it away.
+
+The Coast at the gate (`drive=85,19`: the player runs from the Landing's arrival into the gate's ring; 12 game s).
+
+| | draws | meshes | bodies | GPU tex MB | p95 ms |
+|---|---|---|---|---|---|
+| upright, gate on | 136 | 66 | 5 | 84 | 49.0 |
+| upright, gate off (control, `coastDoorOn` 0) | 124 | 66 | 5 | 84 | 41.7 |
+| sideways, gate on | 185 | 103 | 5 | 84 | 55.4 |
+| sideways, gate off (control) | 185 | 103 | 5 | 84 | 46.8 |
+| **`coast_zone` row budget** | **164** | **81** | **6** | **76** | |
+
+The gate adds nothing: no mesh, no texture.
+- The same walk with the gate off is the same 185 / 103 / 84 MB.
+- The 12-draw gap upright is noise: the gate has no mesh to draw.
+- **Finding, pre-existing, not this lane's:** walking to the Landing's beach end, the Coast is over its own row sideways, with or
+  without the gate: draws 185 > 164, meshes 103 > 81, texture 84 > 76 MB. The row (136 / 67 / 5 / 63, from the 2026-12-08
+  measurement) was taken on an earlier Coast or at another spot. No limit was raised, and nothing of the Coast's was changed to
+  hide it.
+
+The Coast's static guard (`scripts/coast-zone-budget-tests.ts`) is unchanged and green (19 / 19). A drawn ring and sign
+(2 draws) made its worst place 89 > `PLACE_DRAWS` 87, because the Landing's pieces 6,2 and 6,3 already compute 87. That is why the
+sign is a label.
+
+**The race on the real page** (`race-rig.mts`, the real `/play/sanctuary` stage, 390 × 844 touch):
+- The partner's card offers the run, and the banner counts "Garden run: 3".
+- Mid-run (6.3 s) all three runners are in the `race` act, and the banner reads "ZEPHYR leads".
+- Finish order: ZEPHYR 22.3 s, Pup 28.8 s, Sprout 43.5 s. This is the model's own `race()` result.
+- The save's only changed flag is `sanctuary.ribbons` (0 → 1), and the card reads "1 ribbon". No page error.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/sanctuary-finish/evidence/`.
 ## made-mp, 2026-12-17 (WORLD-LOCATIONS-SPEC §4e: made games multiplayer, built dark; group "Nexus · made games")
 
 | Knob | Ships | What 1 does |
