@@ -13,7 +13,7 @@
  *   watch      a friend playing a party game shows "playing now" on that game's court door, with Watch: the existing receive-only
  *              seat (`?net=<room>&peer=w…`, lib/net/seats.ts isWatcherPeer; the countdown card's own Watch).
  *   made games the Made-Game Portals show who in your party is in a portal game's room (§4e Stage C) and Join / Watch, which wait on
- *              the made game's page reading a netd seat (MADE_NET_SEAT, false today: no page does yet). Only curated, approved
+ *              the made game's page reading a netd seat (MADE_NET_SEAT: true since lane/made-mp). Only curated, approved
  *              portals are ever shown (CITY_PORTALS; empty today).
  *
  * Knob (group "City · together"): `city.presence` ships 0 — the owner has not redeployed netd nor run the two-phone test. 0 = nothing
@@ -39,8 +39,10 @@ export const DESKTOP_FRIENDS_MAX = 5;
 export const PHONE_FRIENDS_MAX = PHONE_PER_STAND;
 /** Standing within this of a party court's ring is "at the bench" (m). [TUNE] */
 export const BENCH_R = 12;
-/** A made game's page reads a netd seat (`?net=&peer=`) — false: no made-game page does yet, so Join and Watch wait (§4e Stage B). */
-export const MADE_NET_SEAT = false;
+/** A made game's page reads a netd seat (`?net=&peer=`). lane/made-mp: true — the approved made game's page (/play/shared/[token],
+ *  components/nexus-studio/made-game-page.tsx) reads it, proven on the two-tab loopback against a local netd (docs/FEEL-PANEL.md,
+ *  "made-mp"). Join and Watch still show only with `city.presence` on (0) and an approved portal (none). Was false (city-c10). */
+export const MADE_NET_SEAT = true;
 
 /** The friends drawn for a player at (x, z): the nearest within reach, a phone's few (PHONE_FRIENDS_MAX), a desktop's five. */
 export function friendsDrawn<R extends Pick<Remote, 'x' | 'z' | 'peer'>>(remotes: readonly R[], x: number, z: number, phone: boolean): R[] {

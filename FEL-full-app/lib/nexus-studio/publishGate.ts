@@ -22,6 +22,8 @@ import { VENUE_SPECS } from '../babylon/nexus/venueSpecs';
 import { standPoint, type StandSpec } from '../babylon/visual/crowd/crowdLayout';
 import type { StudioVenueExport } from './exportVenue';
 import { targetOf, type PlaytestTarget } from './targets';
+import { modeSeats, type StudioModeDef } from './modeDef';
+import { matchPlayedToEnd, playMatchWithBots } from './modeBot';
 
 /** What the meter measured on the phone tier when the owner published (budget.ts BudgetSample, minus the tier). */
 export interface PhoneSample { drawCalls: number; activeMeshes: number; textureMb: number; skinnedBodies: number }
@@ -212,3 +214,32 @@ export function publishGate(exp: StudioVenueExport, phone: PhoneSample | null): 
 }
 
 const BUDGET_WORD: Record<keyof PhoneSample, string> = { drawCalls: 'draw calls', activeMeshes: 'meshes', textureMb: 'MB of textures', skinnedBodies: 'animated bodies' };
+
+// ── lane/made-mp (WORLD-LOCATIONS-SPEC §4e): THE MULTIPLAYER CHECK. "The publish gate adds one check: a multiplayer game must finish a
+// seeded bot match with every seat filled." A made game with players.max > 1 is played to its end by a seat bot in EVERY seat
+// (modeBot.ts playMatchWithBots, on MULTI_GATE_SEED): it must end the way a player's round can (shots, time, cleared, a rule —
+// never empty or stalled), and every seat must have had a shot. A solo game (no player fields, or max 1) is not checked here: it is
+// exactly as before. Like the venue gate, every problem is a refusal with a reason; nothing is fixed silently.
+
+/** The seed of the gate's bot match. assumption: (flagged) any fixed seed does; this one is the solo Test button's neighbour. */
+export const MULTI_GATE_SEED = 7;
+
+export interface MultiGateResult { ok: boolean; problems: string[]; checked: boolean; seats: number }
+
+export function multiplayerGate(def: StudioModeDef, seed: number = MULTI_GATE_SEED): MultiGateResult {
+  const seats = modeSeats(def);
+  if (!seats.multiplayer) return { ok: true, problems: [], checked: false, seats: seats.max };
+  const problems: string[] = [];
+  if (!seats.sync.length) problems.push('Nothing is sent to the other players (the sync list is empty): they would see nothing. Tick at least one thing to send.');
+  const { result } = playMatchWithBots(def, seed, seats.max);
+  if (!matchPlayedToEnd(result)) {
+    problems.push(result.reason === 'empty'
+      ? `A bot match with all ${seats.max} seats filled had nothing to shoot at: there is nothing to do.`
+      : `A bot match with all ${seats.max} seats filled never finished: the round has no end the players can reach.`);
+  }
+  const idle = result.standings.filter((st) => st.shots === 0).map((st) => st.seat + 1);
+  if (result.standings.length && idle.length) {
+    problems.push(`In a bot match with every seat filled, player${idle.length === 1 ? '' : 's'} ${idle.join(', ')} never got a shot: the round ended before every seat could play.`);
+  }
+  return { ok: problems.length === 0, problems, checked: true, seats: seats.max };
+}
