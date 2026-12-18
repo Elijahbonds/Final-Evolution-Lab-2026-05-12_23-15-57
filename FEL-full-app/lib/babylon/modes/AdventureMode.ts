@@ -24,7 +24,7 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
-import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { Color3, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
@@ -50,7 +50,11 @@ import { createScriptDriver } from '../adventure/host/sandboxScript';
 import { StorySession } from '../adventure/story/session';
 import { StoryVoice, type StorySpeaker } from '../adventure/story/voice';
 import { routeStoryInput, settleStoryInput, storyInputState, type StoryInputState } from '../adventure/story/input';
-import { createPlaythroughDriver, type PlaythroughDriver } from '../adventure/story/playthrough';
+import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } from '../adventure/story/playthrough';
+// lane/story-ch2 (story.ch2, story.ch2Grey): Chapter 2's view, its grey, its ids
+import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
+import { mountCh2Grey } from '../adventure/world/ch2/grey';
+import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
 import { chapterById } from '../adventure/story/data';
@@ -511,6 +515,8 @@ interface StoryState {
   life: WorldLife | null;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
   cam: { blocks: CamBox[]; all: CamBox[]; near: CamBox[]; sec: number; pulls: number } | null;
+  /** lane/story-ch2 (story.ch2): World 2's view, its grey (story.ch2Grey) and the shadow's body (the player's look, drained); null = no World 2. */
+  ch2: { view: Ch2Mount; grey: ReturnType<typeof mountCh2Grey> | null; shadow: Body | null; loading: boolean; spawnShadow: () => Promise<Body> } | null;
 }
 
 /** The story's trees (the dressing's tall props) are solids for the camera; low grass, bushes and rocks are not. */
@@ -544,10 +550,21 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   // last checkpoint before it, through the real resume path; nothing of it is saved
   const probeBeat = param('beat');
   const ch1 = probeBeat ? chapterById('ch01') : null;
-  const at = ch1 ? ch1.beats.findIndex((b) => b.id === probeBeat) : -1;
+  let at = ch1 ? ch1.beats.findIndex((b) => b.id === probeBeat) : -1;
   if (ch1 && at >= 0) {
     const cp = ch1.beats.slice(0, at + 1).reverse().find((b) => b.checkpoint)?.checkpoint ?? null;
     loaded.story = { ...loaded.story, chapterId: ch1.id, beatId: probeBeat, checkpoint: cp, flags: {} };
+  }
+  // lane/story-ch2: `?beat=` names a Chapter 2 beat too (with story.ch2 on): a save that played Chapter 1, resumed there; never stored
+  const ch2c = probeBeat && at < 0 ? chapterById(CH2.chapterId) : null;
+  const at2 = ch2c ? ch2c.beats.findIndex((b) => b.id === probeBeat) : -1;
+  if (ch2c && at2 >= 0) {
+    const s2 = playthroughSaveCh2('lead');
+    const cp = ch2c.beats.slice(0, at2 + 1).reverse().find((b) => b.checkpoint)?.checkpoint ?? s2.story.checkpoint;
+    const bolt = `bolt.${loaded.partner?.element ?? 'light'}`;
+    loaded.story = { ...s2.story, chapterId: ch2c.id, beatId: probeBeat, checkpoint: cp };
+    loaded.player = { ...loaded.player, spells: { known: [bolt], equipped: [bolt, null, null, null] } };
+    at = at2;
   }
   const seedQ = Number(param('seed'));
   let T: StoryState | null = null;
@@ -567,6 +584,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   });
   const host = session.host;
   const view = buildStoryView(scene, session.map, session.gates);
+  const ch2v = session.ch2 ? mountCh2View(scene, session.map, session.ch2) : null;   // lane/story-ch2: World 2 only
   // look pass C1: the dressing never casts on a phone (only a desktop's trees do), its props per world; story.gradeV2 its palette linear
   const gradeOn = feel('story.gradeV2', STORY_GRADE_V2) >= 0.5;
   const dress = feel('story.worldDressed', STORY_WORLD_DRESSED) >= 0.5 ? mountWorldDress(scene, [...session.map.worlds.values()], undefined, {
@@ -621,7 +639,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       bodies.set(q.id, { kind: 'placeholder', root: ph.root, pose: ph.pose, ph, view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => host.world.actors.get(q.id), telemetry: () => host.movement.inspect(q.id), clock: () => host.tSec }) });
     }
   }
-  if (scene.isDisposed) { session.dispose(); spp?.dispose(); art?.dispose(); dress?.dispose(); view.dispose(); return; }
+  if (scene.isDisposed) { session.dispose(); spp?.dispose(); art?.dispose(); dress?.dispose(); ch2v?.dispose(); view.dispose(); return; }
   const me = bodies.get(host.playerId)!;
   const combatView = bindCombatView({
     scene, bus: host.bus, combat: host.combat, actors: host.world.actors, localPlayerId: host.playerId,
@@ -654,6 +672,15 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       if (art) blocks.push(...art.camBoxes.map((b) => ({ ...b, insideOnly: true })));   // env-world1: the stands, columns and arch
       return { blocks, all: blocks, near: [], sec: 0, pulls: 0 };
     })() : null,
+    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (CharacterLibrary's tint), spawned when it steps out
+    ch2: ch2v && session.ch2 ? {
+      view: ch2v, grey: ch2GreyOn() ? mountCh2Grey(scene, session.ch2, ch2v.materials) : null, shadow: null, loading: false,
+      // the shadow casts no shadow (and so costs the phone's shadow map nothing), and every colour it wears is drained to its grey
+      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, '#8b8f96').then((b) => {
+        for (const m of b.root.getChildMeshes()) { ctx.lights?.shadows?.removeShadowCaster(m, false); drainColour(scene, b.root, m); }
+        return b;
+      }),
+    } : null,
     budgetIn: {
       tier: (scene.metadata as { felTier?: 'mobile' | 'desktop' } | undefined)?.felTier ?? 'desktop',
       eye: host.player.pos,
@@ -751,7 +778,16 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     if (T.bodies.has(a.id)) continue;
     const kind = s.runtime.archetypeOf(a.id);
     if (!kind) continue;
+    // lane/story-ch2: a rim's body is its hoop; the shadow is the player's look (loaded once, then handed to the body map)
+    const c2 = T.ch2;
+    if (c2?.view.skipBody(a.id)) continue;
+    if (c2 && a.id === 'boss.shadow') {
+      if (c2.shadow) { T.bodies.set(a.id, c2.shadow); c2.shadow = null; }
+      else if (!c2.loading) { c2.loading = true; void c2.spawnShadow().then((b) => { if (scene.isDisposed) { b.char?.dispose(); b.root.dispose(); } else c2.shadow = b; }).catch((e) => console.warn('[FEL-CH2] shadow body', e)); }
+      continue;
+    }
     const ph = buildMonsterBody(scene, a, kind);
+    c2?.view.tint(a.id, ph);
     T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
     T.bodies.set(a.id, {
       kind: 'placeholder', root: ph.root, pose: ph.pose, ph,
@@ -767,6 +803,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
     if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) b.pose.rotation.x = -Math.PI / 2;
   }
+  if (T.ch2) { T.ch2.view.sync(dt); T.ch2.grey?.sync(); }   // lane/story-ch2
   const me = h.player;
   T.sparks.sync(me, h.movement.inspect(h.playerId));
   T.speed.sync(me, h.movement.inspect(h.playerId), h.tSec);
@@ -862,6 +899,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
  *  the line that says so — before, a shut gate did nothing and said nothing. */
 function storyObjective(s: StorySession): string | null {
   const o = s.runner.objective();
+  if (o && s.ch2 && s.runner.chapterId === CH2.chapterId) return s.ch2.objective(o);   // lane/story-ch2: the callers' words, the makes
   if (o || s.storyMode !== 'free' || feel('story.shutGateLine', STORY_SHUT_GATE_LINE) < 0.5) return o;
   const g = s.runtime.gateAt();
   return g && !g.open ? SHUT_GATE_LINE : null;
@@ -877,5 +915,18 @@ function closeStory(T: StoryState): void {
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
+  if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
+}
+
+/** lane/story-ch2: a body part's colour drained to its own grey (luminance, a little darker), IN PLACE: a new material would undo the
+ *  body's merge for good (core/bodyMerge.ts unmerges on any material swap; measured: 8 skinned meshes became 15), and a colour is not
+ *  a swap. A material some other body also wears is left as it is. Textures keep their pattern; the colour multiplying them goes. */
+function drainColour(scene: Scene, root: TransformNode, m: AbstractMesh): void {
+  const mat = m.material as (Material & { albedoColor?: Color3; diffuseColor?: Color3 }) | null;
+  if (!mat || mat.getClassName() === 'MultiMaterial') return;
+  const c = mat.albedoColor ?? mat.diffuseColor;
+  if (!c || scene.meshes.some((o) => o.material === mat && !o.isDescendantOf(root))) return;
+  const g = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 0.8;
+  c.set(g, g, g);
 }

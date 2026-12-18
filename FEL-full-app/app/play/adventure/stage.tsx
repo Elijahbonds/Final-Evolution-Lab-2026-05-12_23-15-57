@@ -260,7 +260,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
   return (
     <>
       {s('objective') && (
-        <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[60vw] text-[12px] font-bold tracking-wide text-white/85"
+        <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(60vw,calc(100vw-16rem))] text-[12px] font-bold tracking-wide text-white/85"
           style={{ left: 'max(0.75rem, env(safe-area-inset-left))' }} data-testid="adventure-objective">◆ {s('objective')!.toUpperCase()}</p>
       )}
       {/* lane/combat-hud (combat.bars2): the boss's big bar, a tick at each phase threshold; the keys are null when no boss */}
@@ -270,20 +270,20 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
         </div>
       )}
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-56 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="adventure-hud">
-        {/* lane/combat-hud (combat.bars2): the same HP / EN / SP drawn as the shared fight bars; 0 = the meters, as before */}
+        {/* lane/combat-hud (combat.bars2): the same HEART / STAMINA / SPELL drawn as the shared fight bars; 0 = the meters, as before */}
         {combatBars2On() ? <>
-        <FightBar value={n('hp')} max={n('hpMax')} tone="you" px={FIGHT_BAR_PX.health} label="HP" figure={`${n('hp')}/${n('hpMax')}`} title="Health" />
-        <FightBar value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="EN" figure={n('energy')} title="Energy" />
-        <FightBar value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SP" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'SP full: a super is ready' : 'Special'} />
+        <FightBar value={n('hp')} max={n('hpMax')} tone="you" px={FIGHT_BAR_PX.health} label="HEART" figure={`${n('hp')}/${n('hpMax')}`} title="Heart" />
+        <FightBar value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
+        <FightBar value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />
         </> : <>
-        <Meter label="HP" fill={bar(n('hp'), n('hpMax'))} color="#ef4444" text={`${n('hp')}/${n('hpMax')}`} />
-        <Meter label="EN" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />
-        <Meter label="SP" fill={bar(n('special'), 100)} color="#facc15" text={`${n('special')}%`} />
+        <Meter label="HEART" fill={bar(n('hp'), n('hpMax'))} color="#ef4444" text={`${n('hp')}/${n('hpMax')}`} />
+        <Meter label="STAMINA" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />
+        <Meter label="SPELL" fill={bar(n('special'), 100)} color="#facc15" text={`${n('special')}%`} />
         </>}
         {hud.fusionOpen === true && (
-          <Meter label="FU" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s · T${n('tier')}` : `${n('fusion')}% · T${n('tier')}`} />
+          <Meter label="BOND" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s · Tier ${n('tier')}` : `${n('fusion')}% · Tier ${n('tier')}`} />
         )}
-        <p className="text-[12px] text-white/70">{`SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')}` : ''}${s('partner') ? ` · PARTNER ${s('partner')!.toUpperCase()}` : ''}`}</p>
+        <p className="text-[12px] text-white/70">{`SPELL SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')}` : ''}${s('partner') ? ` · PARTNER ${s('partner')!.toUpperCase()}` : ''}`}</p>
         {s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
       </div>
     </>
@@ -293,11 +293,11 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
 function Meter({ label, fill, color, text }: { label: string; fill: string; color: string; text: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-5 text-[12px] text-white/50">{label}</span>
+      <span className="w-14 shrink-0 text-[12px] text-white/50">{label}</span>
       <div className="relative h-2.5 flex-1 overflow-hidden rounded bg-white/10">
         <div className="absolute inset-y-0 left-0" style={{ width: fill, background: color }} />
       </div>
-      <span className="w-20 text-right text-[12px] text-white/70">{text}</span>
+      <span className="w-24 shrink-0 whitespace-nowrap text-right text-[12px] text-white/70">{text}</span>
     </div>
   );
 }
