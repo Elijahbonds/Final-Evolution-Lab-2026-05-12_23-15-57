@@ -6663,3 +6663,15 @@ Re-measured after merging finish-release 5af1aa59 (with lane/sanctuary-finish's 
 | the street | as shipped | 130 / 59 / 50.1 | 138 / 75 / 50.1 |
 
 (`evidence/coast/coast-inv6/`.)
+
+Re-measured again after merging finish-release e0240487 (movement-depth's Coast changes, coast.assetDetail among them; story-ch2), the
+same rig and settings:
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 137 / 69 / 84.0 | **170 / 104 / 84.0** |
+| gate ring | as shipped | 113 / 53 / 50.1 | 155 / 74 / 50.1 |
+| the street | before | 149 / 81 / **84.0** | **173 / 104 / 84.0** |
+| the street | as shipped | 130 / 59 / 50.1 | 140 / 75 / 50.1 |
+
+(`evidence/coast/coast-inv7/`.)
