@@ -9,8 +9,9 @@ phone. Not gameplay: no rule, score, timer, hitbox, camera or tuned feel number 
 This file is phase 1: the inventory, the measurements, the findings and the plan. **Nothing in the app was changed by this lane**: the only
 new files are this one and the read-only probes in `scripts/probes/models-audit/`. Measured on `lane/finish-release` at `b3da0c38`,
 with `lane/sanctuary-finish` (PR #838), `lane/movement-depth` (PR #835) and `lane/story-ch2` read for their current state and not
-edited. #838 landed while this was written (`5af1aa59`); it does not touch `lib/sanctuary/body.ts`, `world/view.ts` or the evolution's
-`redrawPartner`, so the measurements stand.
+edited. All three landed while this was written (`lane/finish-release` at `e0240487`, merged here); none touches `lib/sanctuary/body.ts`,
+`world/view.ts`, `CharacterLibrary.ts`, the boss and monster defs, `mobileBudget.json` or the evolution's `redrawPartner`, so the
+measurements stand. Chapter 2's new bodies are in the inventory (§2c) from the code.
 
 It follows the 2026-09 athlete pass (`docs/PLAN-MODELS-10PHASE.md`: the 22 Meshy bodies converted, cast and later taken off the roster)
 and the 2026-12 art pass (`docs/PLAN-ART-10PHASE.md`: faces, eyes, hair, the LOD chain and the art briefs for people). It does not redo
@@ -63,7 +64,7 @@ cannot be undone in production (taking 63 MB of retired bodies off the deploy).
 **What it cannot say.** SwiftShader is a CPU rasteriser: a frame time here is the rig's, compared only with the control; a phone's
 frame rate is the owner's phone. The isolated cost of a body is not a mode's row: each mode's row (`lib/babylon/config/mobileBudget.json`,
 last re-measured by the lanes named there) is quoted beside it, and **every phase below re-measures the rows it touches**. Not
-measured: a real device, production, the replay and intro close-ups, the Chapter 2 bodies (on `lane/story-ch2`, not merged).
+measured: a real device, production, the replay and intro close-ups, Chapter 2's bodies (merged at `e0240487`, built dark behind `story.ch2` 0: read, not run).
 
 The pictures: `/tmp/claude-0/s/588657014458/scratchpad/models-audit/` (`sheet-<id>.jpg`, `shots/<id>-<shot>.jpg`,
 `shots/phone-<id>-<dist>.jpg`) and a copy of the ones the findings name in `.../models-audit/evidence/`.
@@ -114,7 +115,10 @@ meshes as spawned are the rig's (`sheet-*-results.json`). The phone column is wh
 | The Glints (light spirits on the chain) | Chapter 1, the chasm | the flyer placeholder, 0.5 / 0.8 m, `light` | as above | 2 meshes | none (hovers) | placeholder |
 | Stonebanner (mid-boss) | Chapter 1's arena | the brute placeholder at 3.1 m | as above | 1 box | none | placeholder |
 | The Stillwarden (Chapter 1's boss) | Chapter 1 | a capsule with two orange spheres (its weak points) | as above | 3 meshes | none | placeholder |
-| Chapter 2's storm-born, the Downpour, the rim anchors, the shadow rival, the friend (`lane/story-ch2`, not merged) | Chapter 2 | the same placeholders in storm colours; the Downpour a brute at 3.2 m; the shadow rival **the player's own body drained of colour**; the friend **one capsule** | `world/ch2/view.ts` (that lane's) | — | none | in flight on `lane/story-ch2`; read, not edited |
+| World 2's foes (`[PLACEHOLDER]` Drizzle = the swarm, Gust = the flyer, the Storm Skitter = a Glint-like anchor in a skitter's body, the rim anchors = Glints at rim height) | Chapter 2 (`story.ch2` **0**, built dark; merged at `e0240487`) | A2's placeholders in storm grey `#64748b` | `world/ch2/bestiary.ts`, `world/ch2/view.ts`, A2's `buildMonsterBody` | 1–2 meshes each | none | built dark, read, not run |
+| The Downpour (Chapter 2's mid-boss) | Chapter 2 | A2's brute **box** at 1.1 / 3.2 m | as above | 1 box | none | built dark |
+| The shadow rival (Chapter 2's boss) | Chapter 2 | **the player's own look, spawned a second time** through `CharacterLibrary` and drained to grey `#8b8f96`; casts no shadow; weak points at a player's height | `AdventureMode.ts` (`spawnShadow`), `ch2/bestiary.ts SHADOW_BOSS` | one person (the kit's cost, §3 F8) | the people's clips | built dark; **a second kit spawn in one scene: the first screen to check for F11** |
+| The friend (a younger kid) | Chapter 2, outside the fence | **one capsule and a sphere head**, merged, sky blue and hood navy | `world/ch2/view.ts` | 1 mesh | none | built dark `[PLACEHOLDER]` |
 | The art for all of them | — | — | `docs/ART-PROMPTS.md` §3b, `docs/ART-BRIEF-CONSOLE-GRADE.md` §4 | — | — | asked for, not delivered |
 
 ---
@@ -146,8 +150,8 @@ the worse.
 0.9 m forward) sits wholly within the capsule's 1.6 m radius, and the cracked shoulder shows a sliver (`combat/bosses/defs.ts`
 offsets against `world/view.ts`'s body; any lock-on marker is not part of the body); Stonebanner is a red box; a Glint a sphere
 with a flat bar; the five archetypes the same (`sheet-line-foes.jpg`). None plays its attack: the tell (`tellSec`, 0.38–0.9 s), the strike and the recovery are timed in the defs and
-shown only by the telegraph on the ground. Chapter 2's storm-born and the Downpour (on `lane/story-ch2`) are the same placeholders
-tinted. The art is asked for (ART-PROMPTS §3b) and not delivered; nothing stands in for it.
+shown only by the telegraph on the ground. Chapter 2's storm-born and the Downpour (merged at `e0240487`, built dark behind `story.ch2` 0) are the same
+placeholders tinted grey. The art is asked for (ART-PROMPTS §3b) and not delivered; nothing stands in for it.
 
 **F5. Growth reads as size.** Stage 0 → 1 → 2 scales the body 0.62 → 0.82 → 1.02 and adds parts (wings at stage 2, the line's horns,
 legs or crest): `sheet-garden-quad-s0.jpg` against `sheet-garden-quad-s2-war.jpg`, and the row `sheet-line-garden.jpg`. The look at
@@ -210,7 +214,8 @@ spawn the guest's kit, dispose it with `SpawnedCharacter.dispose()` (the modes' 
 sits on the head (its box 1.53–1.74 m, the head bone at 1.53); the second body's is a 2 cm sliver at **1.81–1.83 m**, floating above a
 bald head (`sheet-kit-male.jpg`, `shots/kit-male-close.jpg`; the first spawn, `shots/phone-kit-male-close.jpg`, is right). It repeated
 on two runs (the second with the modes' own dispose only), and no first spawn on either profile shows it. Not established: which
-screens spawn the kit twice in one scene (a look change in the Closet's preview, a rematch, a story respawn are the candidates) and
+screens spawn the kit twice in one scene (Chapter 2's shadow rival is one by construction: the player's look spawned again, drained
+to grey; a look change in the Closet's preview, a rematch and a story respawn are the other candidates) and
 why (the hair's fit or the merge on a second spawn, assumption). Phase 6 starts with it.
 
 **K1. The people hold up.** The kit (`sheet-kit-male.jpg`, `sheet-kit-female.jpg`), the coach (`sheet-coach.jpg`) and the 24 forge
@@ -250,7 +255,7 @@ The same bar the depth pass and the art pass used, applied to bodies:
 phase 5 lands; P touches no creature file. **The Physics Arena is frozen: no phase touches `PhysicsArena*`, `lib/babylon/arena/**` or
 its rows.** Every phase ships behind a new knob appended to `lib/feel-panel/knobs.ts` (0 = today exactly), with a same-frame A/B, the
 full gate, its rows re-measured upright and sideways on the rows' own method, and this lane's sheets re-shot tile for tile.
-`lib/sanctuary/**` is free now that `lane/sanctuary-finish` (#838) has landed; `AdventureMode.ts` / `world/view.ts` wait for `lane/story-ch2`;
+`lib/sanctuary/**` is free now that `lane/sanctuary-finish` (#838) has landed; `lane/story-ch2` has landed too (`e0240487`), so `AdventureMode.ts` / `world/view.ts` are free;
 their hooks into those files stay small and commented.
 
 **No phase raises a row.** Where a row has no room (the city's 76 / 76 draws, Venice's 67 / 67), the phase ships less there and says
@@ -303,7 +308,7 @@ points are glowing cores **set in its surface where the def puts them** (today t
 the weak points, the weak points never move). One merged, vertex-coloured mesh per still part, the moving parts on nodes. Each moves from its def's own
 timings (no number changed): the tell (`tellSec`) a wind-up lean, the strike, a flinch on a hit, a collapse on defeat. Chapter 2's
 storm tint still paints them. Knob **`art.foeBodiesV1`** 0.
-**Files.** New `lib/babylon/adventure/world/foeBodies.ts`; one hook in `world/view.ts buildMonsterBody` (after `lane/story-ch2`).
+**Files.** New `lib/babylon/adventure/world/foeBodies.ts`; one hook in `world/view.ts buildMonsterBody` (Chapter 2's storm-born take it through the same call).
 **Bar.** `adventure-story` ≤ 86 / 52 on the whole-world sweep; on the phone profile the boss ≤ +7 draws (its placeholder's cost today) and each foe no more than its placeholder today; hitboxes and capsules
 unchanged (the body is drawn inside the same capsule: a test pins its bounds, and that each weak point's centre is on or outside
 the body's surface, facing out).
@@ -320,7 +325,7 @@ read at play distance on a phone (≥ 3 CSS px, F5). The garden takes phase 2's 
 (shape × stage × line) re-shot.
 
 ### Phase 6 — People on phones: the LOD chain and the cloth, row by row (lane P)
-**Scope.** First the kit's hair on a second spawn in one scene (F11): find which screens hit it, fix it, and pin it with a test
+**Scope.** First the kit's hair on a second spawn in one scene (F11): find which screens hit it (Chapter 2's shadow rival first), fix it, and pin it with a test
 (spawn, dispose, spawn: the hair's box on the head). Then two things the art pass built and left at 0 (§7): `perf.autoLod` (phones load the player's LOD1 and every rival's LOD2) shipped
 0 because the 1v1 row's draws rose 101 → 110 with it on; find why (`bodyMerge.ts` against a LOD file's parts is the first suspect,
 assumption), fix it, then turn it on mode by mode where every row holds or drops. Then `art.clothSway` on each hoops row. Also the
@@ -447,7 +452,7 @@ loader takes them when they land.
 
 ### 6.4 Chapter 2's storm-born and the Downpour
 
-**Stand-in until it arrives:** phase 4's foes in the storm colours `lane/story-ch2` paints them.
+**Stand-in until it arrives:** phase 4's foes in the storm grey Chapter 2 paints them (`world/ch2/view.ts`).
 
 > **Paste to the art agent:**
 >
@@ -536,7 +541,7 @@ terms for its outputs (ART-BRIEF §0).
 - `assumption:` Ember and Court open from the start, Sand at Chapter 6, Tide at Chapter 7 (the card ties Sand and Tide to those
   chapters and says nothing on the other two).
 - SwiftShader: frame times are relative to the control only; GPU memory is the textures' count, not the driver's.
-- Not measured: a real phone; production; the replay and intro close-ups; Chapter 2's bodies on `lane/story-ch2` (read, not run); the
+- Not measured: a real phone; production; the replay and intro close-ups; Chapter 2's bodies (merged at `e0240487` behind `story.ch2` 0: read, not run, and not on the sheets); the
   ride dragon inside a mode (none mounts it); the people's saved looks; the Sanctuary with seven creatures at once (the row's own sweep
   owns that).
 - Nothing in the app changed. No knob was added, so no knob ships; no tuned number moved; no test was relaxed.
