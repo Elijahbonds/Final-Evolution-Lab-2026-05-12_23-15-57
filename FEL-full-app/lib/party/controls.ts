@@ -24,6 +24,9 @@ export const ANSWER_BUTTONS = [
 ] as const;
 
 export function partyControllerConfig(mode: PartyMode): ModeControllerConfig {
+  // lane/made-mp (§4e Stage A): a made-game row (catalog.ts madePartyRow) takes the one made-game layout, whatever its id
+  const made = mode.made ? controllerConfigFor('made_game') : undefined;
+  if (made) return { ...made, modeId: mode.id, title: mode.title, maxPlayers: PARTY_CAPACITY, askName: true };
   if (mode.style === 'buzz') {
     return {
       modeId: mode.id,
