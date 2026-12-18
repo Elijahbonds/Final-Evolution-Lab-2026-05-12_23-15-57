@@ -28,6 +28,24 @@ import { RING_ID, W2_COURTS, W2_ID, type CourtSpec } from './world2';
 import { isStormBornId } from './bestiary';
 import type { Ch2Director } from './storm';
 import { RIM_RADIUS } from '../../../core/courtDims';
+import { distToArea, farHubHidden } from '../storyPhonePerf';
+
+/** Past this many metres (camera to a world's area, on the ground) World 1 and World 2 are not drawn while Chapter 2 is on: from
+ *  World 1 (260 m and more) World 2 is a speck behind the hub that cost ~17 draws on a phone, and from World 2 World 1 cost ~17 more
+ *  (measured, ch2-rig.mts). The hub never is (its floor always draws, storyPhonePerf.ts), and from the hub both worlds stay in view
+ *  across the void (146 m and 186 m at most). The hub's far-dressing rule, the same hysteresis. [TUNE] */
+export const FAR_WORLD_M = 200;
+/** A world's own meshes: the story view's merged pieces, the dressing's, its gates; World 1's Stonerise art; all this view mounts. */
+const WORLD_MESH: Record<'w1' | 'w2' | 'hub', RegExp> = {
+  w1: /^(story_w1_|dress_w1_|w1art_|story_gate_gate\.w1\.)/,
+  w2: /^(story_w2_|dress_w2_|story_gate_gate\.w2\.)/,
+  // the hub only from deep inside World 2 (its far end is 376 m from the hub, which cost ~9 draws there with its shadows); from World 1
+  // and the void it always draws, as storyPhonePerf.ts keeps it
+  hub: /^(story_hub_|dress_hub_|spp_hub_|story_gate_gate\.w[0-9]$)/,
+};
+/** What of World 2 casts no shadow on a phone or anywhere: the furniture and the dressing's trim (phoneNeverCasts' rule, kept for
+ *  what lands after its sweep). */
+const W2_NO_CAST = /^(venice_|dress_w2_|story_gate_gate\.w2\.|story_w2_friend$)/;
 
 /** The storm's look. [PLACEHOLDER] */
 const STORM = { color: '#1f2937', alpha: 0.38, heightM: 44, belowM: 6 } as const;
@@ -174,14 +192,41 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
   friend.name = 'story_w2_friend'; friend.parent = root;
   friend.material = keepMat(matte(scene, 'story_w2_friend_mat', '#ffffff', 0.15));
 
-  // ── the courts' furniture (Venice's, gapped for the storm wall) ──
-  const furniture: CourtsDressing[] = [W2_COURTS.park, W2_COURTS.event].map((c) =>
-    mountCourtsDressing(scene, root, { spots: [spotOf(c)], boards: false, runs: ch2FenceRuns(c) }));
+  // ── the courts' furniture (Venice's, gapped for the storm wall): ONE mount for both courts, so five draws, not ten (the two rings'
+  //    gaps are the same width, so one run rule serves both) ──
+  const furniture: CourtsDressing[] = [
+    mountCourtsDressing(scene, root, { spots: [spotOf(W2_COURTS.park), spotOf(W2_COURTS.event)], boards: false, runs: ch2FenceRuns(W2_COURTS.park) }),
+  ];
   for (const f of furniture) owned.push(f);
 
   // storm colours for the storm-born (A2's bodies, one shared material)
   let stormMat: StandardMaterial | null = null;
   const stormBody = () => (stormMat ??= keepMat(matte(scene, 'ch2_stormborn_mat', COL.stormBody, 0.25)));
+
+  // A world out of sight past FAR_WORLD_M: its meshes switched off (out of the picture AND the shadow map: a layer mask kept them in
+  // the map, measured). Only what this switched off is switched back on, so a mesh another view hid stays hidden.
+  const far = (['w1', 'w2', 'hub'] as const).flatMap((id) => {
+    const w = map.worlds.get(id);
+    return w ? [{ id, area: w.area, re: WORLD_MESH[id], hidden: false, off: new Set<AbstractMesh>() }] : [];
+  });
+  const inW2 = (x: number, z: number) => distToArea(x, z, w2.area) === 0;
+  const showFar = (f: (typeof far)[number], hide: boolean) => {
+    if (hide) {
+      for (const m of scene.meshes) {
+        if (m.isDisposed() || f.off.has(m) || !m.isEnabled(false) || !(f.re.test(m.name) || (f.id === 'w2' && m.isDescendantOf(root)))) continue;
+        m.setEnabled(false); f.off.add(m);
+      }
+    } else { for (const m of f.off) if (!m.isDisposed()) m.setEnabled(true); f.off.clear(); }
+  };
+  owned.push({ dispose: () => { for (const f of far) showFar(f, false); } });
+  const uncast = () => {
+    const g = scene.lights.map((l) => (l as { getShadowGenerator?: () => unknown }).getShadowGenerator?.()).find(Boolean) as
+      { getShadowMap(): { renderList: AbstractMesh[] | null } | null; removeShadowCaster(m: AbstractMesh, kids?: boolean): unknown } | undefined;
+    const list = g?.getShadowMap()?.renderList;
+    if (!g || !list) return;
+    for (const m of list.slice()) if (W2_NO_CAST.test(m.name) && (!m.name.startsWith('venice_') || m.isDescendantOf(root))) g.removeShadowCaster(m, false);
+  };
+  let frame = 0;
 
   let t = 0;
   return {
@@ -190,6 +235,17 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
     tint(id, ph) { if (!isStormBornId(id)) return; const m = stormBody(); for (const x of ph.meshes) x.material = m; },
     sync(dt) {
       t += dt;
+      const cam = scene.activeCamera;
+      const again = ++frame % 60 === 0;   // re-asserted: the dressing and the art land late
+      if (again) uncast();
+      if (cam) {
+        for (const f of far) {
+          const x = cam.globalPosition.x, z = cam.globalPosition.z;
+          const hide = (f.id !== 'hub' || inW2(x, z)) && farHubHidden(distToArea(x, z, f.area), FAR_WORLD_M, f.hidden);
+          if (hide !== f.hidden || again) { f.hidden = hide; showFar(f, hide); }
+        }
+        if (far.find((f) => f.id === 'w2')?.hidden) return;
+      }
       const v = dir.view();
       // the wall
       if (writeWall()) wall.thinInstanceBufferUpdated('matrix');

@@ -150,6 +150,8 @@ export function createPlaythroughDriver(session: StorySession, mapper: InputMapp
     const p = P();
     if (state() === 'ground' && !insideRing(p.pos, c)) { follow(`in:${c.id}`, () => ringRoute(p.pos, { x: c.x, z: c.z }, c)); return; }
     routeKey = '';
+    // a lock held from the fight (the shadow's phase 2) would pull every homing jump onto the body: a person lets it go to shoot
+    if (p.lock?.hard && !p.lock.actorId.startsWith('rim.') && tick % 20 === 0) tap('R1');
     const rims: { id: string; pos: AdventureActor['pos'] }[] = [];
     for (const a of host.world.actors.values()) if (a.id.startsWith(`rim.${c.id}.`)) rims.push(a);
     // the rim to shoot at: kept until you are under it (then the far one), so the run does not flip between them

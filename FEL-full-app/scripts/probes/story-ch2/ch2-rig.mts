@@ -35,6 +35,8 @@ const ALL_SPOTS: Record<string, { w: string; s: string; x: number; z: number; ya
   causeway: { w: 'w1', s: 'w1.start', x: 0, z: -566, yaw: 0 }, wall: { w: 'w1', s: 'w1.start', x: -2, z: -436, yaw: 0 }, chain: { w: 'w1', s: 'w1.start', x: 0, z: -384, yaw: 0 },
   field: { w: 'w1', s: 'w1.start', x: 0, z: -330, yaw: 0 }, arena: { w: 'w1', s: 'w1.start', x: 0, z: -176, yaw: 0 },
   court: { w: 'w1', s: 'w1.start', x: -12, z: -150, yaw: Math.PI / 2 }, edge: { w: 'w1', s: 'w1.start', x: 0, z: -118, yaw: 0 },
+  // the hub facing north across the void, where World 2 is in view (lane/story-ch2)
+  'hub.n': { w: 'hub', s: 'hub.home', x: 0, z: 24, yaw: 0 },
   // World 2 (lane/story-ch2): the arrival, the childhood court both ways, the wall run, the chain, the district, the event court, the friend's side
   'w2.start': { w: 'w2', s: 'w2.start', x: 0, z: 156, yaw: 0 }, 'w2.court': { w: 'w2', s: 'w2.start', x: -6, z: 180, yaw: 0.6 },
   'w2.courtS': { w: 'w2', s: 'w2.start', x: 4, z: 204, yaw: Math.PI }, 'w2.wall': { w: 'w2', s: 'w2.start', x: 2, z: 216, yaw: 0 },
@@ -93,13 +95,14 @@ const INIT = `(() => {
     if (w.__rec && s) { let parts = 0; for (const ps of s.particleSystems) parts += ps.getActiveCount ? ps.getActiveCount() : 0;
       const am = s.getActiveMeshes(); const n = am.length; const dc = w.__dc.now;
       const sc = s.metadata && s.metadata.felShadowCache; const st = sc && sc.stats ? sc.stats() : null;
-      w.__rec.push([dc, n, parts, Object.assign({}, w.__dc.by), st ? st.bakes : -1, w.__spot]);
+      let sk = 0; for (let i = 0; i < n; i++) if (am.data[i].skeleton) sk++;
+      w.__rec.push([dc, n, parts, Object.assign({}, w.__dc.by), st ? st.bakes : -1, w.__spot, sk]);
       const cam = s.activeCamera; const at = cam ? [Math.round(cam.globalPosition.x), Math.round(cam.globalPosition.y), Math.round(cam.globalPosition.z)] : null;
       const names = () => { const o = []; for (let i = 0; i < n; i++) { const m = am.data[i]; o.push(m.name + (m.subMeshes && m.subMeshes.length > 1 ? '[' + m.subMeshes.length + ']' : '') + (m.thinInstanceCount ? '{ti' + m.thinInstanceCount + '}' : '')); } return o.sort(); };
       if (!w.__worst.d || dc > w.__worst.d.n) w.__worst.d = { n: dc, by: Object.assign({}, w.__dc.by), at, meshes: names(), spot: w.__spot, cache: st, names: Object.assign({}, w.__dc.names),
         casters: (() => { try { const L = s.lights.find((l) => l.getShadowGenerator && l.getShadowGenerator()); const g = L && L.getShadowGenerator(); const rl = g && g.getShadowMap().renderList; return rl ? rl.filter((m) => m.isEnabled() && m.isVisible).map((m) => m.name) : null; } catch (e) { return String(e); } })() };
       w.__bySpot = w.__bySpot || {}; const ws = w.__bySpot[w.__spot];
-      if (!ws || dc > ws.n) w.__bySpot[w.__spot] = { n: dc, by: Object.assign({}, w.__dc.by), meshes: n, names: Object.assign({}, w.__dc.names), bakes: st ? st.bakes : -1 };
+      if (!ws || dc > ws.n) w.__bySpot[w.__spot] = { n: dc, at, by: Object.assign({}, w.__dc.by), meshes: n, names: Object.assign({}, w.__dc.names), bakes: st ? st.bakes : -1 };
       if (!w.__worst.m || n > w.__worst.m.n) w.__worst.m = { n, at, meshes: names(), spot: w.__spot };
       if (!w.__worst.p || parts > w.__worst.p.n) w.__worst.p = { n: parts, at, spot: w.__spot, by: s.particleSystems.map((p) => [p.name, p.getActiveCount ? p.getActiveCount() : 0, p.getCapacity ? p.getCapacity() : 0]).filter((x) => x[1] > 0) }; }
     w.__dc.now = 0; w.__dc.by = {}; w.__dc.names = {}; requestAnimationFrame(tick); };
@@ -184,7 +187,7 @@ async function perf(SIDES: { name: string; feel: Record<string, number> }[], TAG
           bakes: bakeFrames.map((i) => ({ spot: rec[i][5], draws: rec[i][0], shadow: split[i].sq })),
           worstNoBake: Math.max(0, ...rec.map((f, i) => (bakeFrames.includes(i) ? 0 : f[0]))),
           worstSceneDraws: Math.max(0, ...split.map((x) => x.sc)), worstShadowDraws: Math.max(0, ...split.map((x) => x.sq)),
-          frames: rec.length, drawCalls: max(0), activeMeshes: max(1), particles: max(2), textureMb: await o.page.evaluate(TEXMB).catch(() => null),
+          frames: rec.length, drawCalls: max(0), activeMeshes: max(1), particles: max(2), skinned: max(6), textureMb: await o.page.evaluate(TEXMB).catch(() => null),
           worst: await o.page.evaluate('window.__worst').catch(() => null), bySpot: await o.page.evaluate('window.__bySpot').catch(() => null),
           series: rec.map((f, i) => [f[0], split[i].sc, split[i].sq, f[1], f[2], f[5], bakeFrames.includes(i) ? 1 : 0]), knobs: await o.page.evaluate('(() => { const h = window.__FEL_DEV__.scene.metadata.felStoryPhonePerf; return h ? h.report() : null; })()').catch(() => null) });
       }
@@ -192,7 +195,7 @@ async function perf(SIDES: { name: string; feel: Record<string, number> }[], TAG
       out.push(row);
       const W = row.worst as { d?: { by: unknown; spot: string }; m?: { spot: string }; p?: { by: unknown; spot: string } } | undefined;
       console.log(`   median ${JSON.stringify(row.median)} bakes ${JSON.stringify(row.bakes)} worst(no bake) ${row.worstNoBake} worst scene ${row.worstSceneDraws} worst shadow ${row.worstShadowDraws}`);
-      console.log(`perf r${r} ${orient} ${side.name} ${Math.round((Date.now() - t) / 1000)}s ready ${o.readySec} frames ${row.frames} draws ${row.drawCalls} (${W?.d?.spot} ${JSON.stringify(W?.d?.by)}) meshes ${row.activeMeshes} (${W?.m?.spot}) parts ${row.particles} (${W?.p?.spot} ${JSON.stringify(W?.p?.by)}) tex ${row.textureMb} MB err ${o.errors.length}`);
+      console.log(`perf r${r} ${orient} ${side.name} ${Math.round((Date.now() - t) / 1000)}s ready ${o.readySec} frames ${row.frames} draws ${row.drawCalls} (${W?.d?.spot} ${JSON.stringify(W?.d?.by)}) meshes ${row.activeMeshes} (${W?.m?.spot}) skinned ${row.skinned} parts ${row.particles} (${W?.p?.spot} ${JSON.stringify(W?.p?.by)}) tex ${row.textureMb} MB err ${o.errors.length}`);
       fs.writeFileSync(path.join(OUT, `${TAG}-perf.json`), JSON.stringify(out, null, 1));
       await o.ctx.close();
     }
@@ -268,7 +271,8 @@ async function shots() {
 
 /** JOB=play: Chapter 2 start to end on the phone profile, by the page's own ?demo=1 script (the same driver as the headless test). */
 async function play() {
-  const feelQ = encodeURIComponent(JSON.stringify(SIDES[0]?.feel ?? { 'story.ch2': 1, 'story.ch2Grey': 1 }));
+  const f0 = SIDES[0]?.feel ?? {};   // SIDES defaults to 'on={}': an empty side means the chapter's own two knobs on
+  const feelQ = encodeURIComponent(JSON.stringify(Object.keys(f0).length ? f0 : { 'story.ch2': 1, 'story.ch2Grey': 1 }));
   const browser = await chromium.launch({ executablePath: chromiumExe(), args: LAUNCH });
   const verdict: Record<string, unknown> = { ok: true, failures: [] as string[], beats: [] as unknown[] };
   const fail = (why: string) => { verdict.ok = false; (verdict.failures as string[]).push(why); console.log('FAIL', why); };

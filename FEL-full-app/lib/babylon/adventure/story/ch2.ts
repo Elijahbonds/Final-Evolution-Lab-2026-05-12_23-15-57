@@ -5,9 +5,12 @@
  *   story.ch2       1 = Chapter 2 is in the story: the hub's upper gate leads to World 2 (Stormside Courts), the index lists the chapter
  *                   after Chapter 1, and the start screen, the end card and CONTINUE follow it. 0 = the story exactly as before (Chapter 1,
  *                   then "to be continued"; the upper gate leads nowhere). SHIPS 0 until the whole chapter plays start to end on the rig
- *                   and measures inside the `adventure-story` phone row (the brief's rule).
+ *                   and measures inside the `adventure-story` phone row (the brief's rule). Both held on 2026-12-18 (scripts/probes/story-ch2/
+ *                   ch2-rig.mts; docs/FEEL-PANEL.md "story-ch2"), but at 1 ten of the shipped story's own tests go red (they pin the
+ *                   story as Chapter 1 only, approved and unmarked), so the flip is the owner's call: it stays 0.
  *   story.ch2Grey   1 = the creeping grey: World 2's own surfaces drain toward grey as the storm closes and their colour comes back as
- *                   you play (world/ch2/grey.ts). 0 = World 2 keeps its colours. Its own knob, OFF until measured (§3.1).
+ *                   you play (world/ch2/grey.ts). 0 = World 2 keeps its colours. Its own knob, off until measured (§3.1): measured inside
+ *                   the phone row with it on (2026-12-18), so it ships 1 (it draws nothing while story.ch2 is 0).
  */
 
 import { feel } from '@/lib/feel-panel/feel';
@@ -15,7 +18,7 @@ import { feel } from '@/lib/feel-panel/feel';
 /** story.ch2 (see the header). */
 export const STORY_CH2 = 0;
 /** story.ch2Grey (see the header). */
-export const STORY_CH2_GREY = 0;
+export const STORY_CH2_GREY = 1;
 
 /** Chapter 2 is in the story now (the feel panel's read; tests pass `true` explicitly where they need it on). */
 export function ch2On(): boolean { return feel('story.ch2', STORY_CH2) >= 0.5; }

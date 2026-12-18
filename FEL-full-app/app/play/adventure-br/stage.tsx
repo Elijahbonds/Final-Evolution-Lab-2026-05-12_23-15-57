@@ -191,7 +191,7 @@ function Meter({ label, fill, color, text }: { label: string; fill: string; colo
       <div className="relative h-2.5 flex-1 overflow-hidden rounded bg-white/10">
         <div className="absolute inset-y-0 left-0" style={{ width: fill, background: color }} />
       </div>
-      <span className="w-16 text-right text-[12px] text-white/70">{text}</span>
+      <span className="w-16 shrink-0 whitespace-nowrap text-right text-[12px] text-white/70">{text}</span>
     </div>
   );
 }

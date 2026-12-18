@@ -24,7 +24,7 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
-import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { Color3, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
@@ -672,7 +672,11 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (CharacterLibrary's tint), spawned when it steps out
     ch2: ch2v && session.ch2 ? {
       view: ch2v, grey: ch2GreyOn() ? mountCh2Grey(scene, session.ch2, ch2v.materials) : null, shadow: null, loading: false,
-      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, '#8b8f96'),
+      // the shadow casts no shadow (and so costs the phone's shadow map nothing), and every colour it wears is drained to its grey
+      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, '#8b8f96').then((b) => {
+        for (const m of b.root.getChildMeshes()) { ctx.lights?.shadows?.removeShadowCaster(m, false); drainColour(scene, b.root, m); }
+        return b;
+      }),
     } : null,
     budgetIn: {
       tier: (scene.metadata as { felTier?: 'mobile' | 'desktop' } | undefined)?.felTier ?? 'desktop',
@@ -907,4 +911,16 @@ function closeStory(T: StoryState): void {
   T.bodies.clear();
   if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
+}
+
+/** lane/story-ch2: a body part's colour drained to its own grey (luminance, a little darker), IN PLACE: a new material would undo the
+ *  body's merge for good (core/bodyMerge.ts unmerges on any material swap; measured: 8 skinned meshes became 15), and a colour is not
+ *  a swap. A material some other body also wears is left as it is. Textures keep their pattern; the colour multiplying them goes. */
+function drainColour(scene: Scene, root: TransformNode, m: AbstractMesh): void {
+  const mat = m.material as (Material & { albedoColor?: Color3; diffuseColor?: Color3 }) | null;
+  if (!mat || mat.getClassName() === 'MultiMaterial') return;
+  const c = mat.albedoColor ?? mat.diffuseColor;
+  if (!c || scene.meshes.some((o) => o.material === mat && !o.isDescendantOf(root))) return;
+  const g = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 0.8;
+  c.set(g, g, g);
 }

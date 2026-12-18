@@ -258,7 +258,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
   return (
     <>
       {s('objective') && (
-        <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[60vw] text-[12px] font-bold tracking-wide text-white/85"
+        <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(60vw,calc(100vw-16rem))] text-[12px] font-bold tracking-wide text-white/85"
           style={{ left: 'max(0.75rem, env(safe-area-inset-left))' }} data-testid="adventure-objective">◆ {s('objective')!.toUpperCase()}</p>
       )}
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-56 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="adventure-hud">
@@ -282,7 +282,7 @@ function Meter({ label, fill, color, text }: { label: string; fill: string; colo
       <div className="relative h-2.5 flex-1 overflow-hidden rounded bg-white/10">
         <div className="absolute inset-y-0 left-0" style={{ width: fill, background: color }} />
       </div>
-      <span className="w-20 text-right text-[12px] text-white/70">{text}</span>
+      <span className="w-24 shrink-0 whitespace-nowrap text-right text-[12px] text-white/70">{text}</span>
     </div>
   );
 }

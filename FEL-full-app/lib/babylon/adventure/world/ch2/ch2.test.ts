@@ -37,9 +37,9 @@ const ctxOf = (): ChapterContext => {
 };
 
 describe('Chapter 2: the data', () => {
-  it('ships off: story.ch2 and story.ch2Grey are 0, and with them off the story is Chapter 1 only, as before', () => {
-    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([0, 0]);
-    expect([ch2On(), ch2GreyOn()]).toEqual([false, false]);
+  it('ships off: story.ch2 is 0 (the grey ships 1, measured, and draws nothing without it), so the story is Chapter 1 only, as before', () => {
+    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([0, 1]);
+    expect([ch2On(), ch2GreyOn()]).toEqual([false, true]);
     expect(activeStoryIndex()).toBe(STORY_INDEX);
     expect(storyChapters().map((c) => c.id)).toEqual(['ch01']);
     expect(nextChapterId('ch01')).toBeNull();
@@ -221,5 +221,18 @@ describe('Chapter 2, start to finish, headless', () => {
     expect(xp).toEqual([]);
     expect(save.story.worldsVisited).toContain('w2');
     expect(run.maxBodies).toBeLessThanOrEqual(16);
+  });
+});
+
+describe('Chapter 2, start to finish, the page\'s own run', () => {
+  // the phone rig's config (the fire partner, the page's seed 0x5eed): a lock held from the shadow's phase 2 once pulled every homing
+  // jump of phase 3 onto the shadow's body, so the chapter never ended there; a person lets the lock go to shoot (the driver does)
+  const run = runPlaythrough({
+    save: playthroughSaveCh2('lead', { kind: 'creature', speciesId: 'cinderpup' }), index: STORY_INDEX_CH2, map: map2(), seed: 0x5eed, maxSec: 600,
+  });
+  it('finishes with the fire partner and the page\'s seed', () => {
+    expect(run.session.runner.done).toBe(true);
+    expect(run.session.save.story.clearedBosses).toEqual(['boss.shadow']);
+    expect(run.nonFinite).toEqual([]);
   });
 });
