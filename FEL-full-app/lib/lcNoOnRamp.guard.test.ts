@@ -29,6 +29,10 @@ const LC_MOVERS = new Set([
   'app/api/shop/purchase/route.ts', 'app/api/signup/route.ts', 'lib/arena-rivals.ts', 'lib/arena.ts',
   'lib/daily-drill/claim.ts', 'lib/profile-service.ts', 'lib/social/challenge-referral.ts', 'lib/wallet/wallet-service.ts',
   'lib/arena-teen.ts',
+  // LANG-PASS B14 (owner 2026-12-17, docs/OWNER-DECISIONS.md, "take every recommendation"): a friend's signup pays the referrer
+  // Lab Credits (REASON.REFERRAL_SIGNUP_LC, at most 5 a day, both accounts verified adults) instead of shards. Earned in play
+  // by sharing, never bought; the file talks to no payment provider (checked above).
+  'lib/marketing/referral.ts',
 ]);
 
 describe('no LC on-ramp, no LC transfer', () => {
