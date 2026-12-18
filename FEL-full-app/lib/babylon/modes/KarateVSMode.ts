@@ -26,6 +26,7 @@
 
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
 import { EvadeMoves } from '../core/EvadeMoves';
+import { stepFeet, weighStep } from '../core/fightFootwork';
 import { FOCUS, FocusMeter, WALL_RUN, wallRunAvailableOn, startWallRunOn, wallRunOnAt, wallRunOnSide, startWallKick, wallKickAt, kickHits, type WallRunOn, type WallKickState } from '../core/MatrixFocus';   // MATRIX FOCUS (2026-09-18): bullet time held on the right trigger
 import { readCombatArena, arenasFor, arenaClamp, knockTo, hazardAt, describeArena, crowdRing, CROWD_GAP, CROWD_PHASE, ROPES, type CombatArena, type ArenaWall } from '../combat/arenas';   // COMBAT ARENAS (2026-09-18)
 import { buildArena, type ArenaHandle } from '../combat/arenaBuild';
@@ -363,6 +364,7 @@ export const KarateVSMode: ModeDefinition = (() => {
   let ctx0!: ModeContext;   // STORM: the context the stick read needs (set every update)
   let lastMyVel: Vector3 | null = null, lastFoeVel: Vector3 | null = null;   // FREE RUN: last frame's travel, for the facing
   // IMPROVE (2026-10-06): the per-frame velocities live in scratch vectors (each was a fresh Vector3 a frame)
+  const myFeetS = new Vector3(), foeFeetS = new Vector3();   // GAMEPLAY PASS: the ramped walks (fightFootwork)
   const moveVelS = new Vector3(), myDashVelS = new Vector3(), foeVelS = new Vector3();
   const FREE_RUN_M = 3.4;
   // STORM (2026-09-17): the string book (every press is its own link), the X reader, the dash and the launched body
@@ -1174,12 +1176,14 @@ export const KarateVSMode: ModeDefinition = (() => {
       // IMPROVE (2026-10-06): into scratch vectors (moveVel, the dash's velocity) — they were new Vector3s every frame
       const camF = ctx.camDirector.forwardFlat(), camR = ctx.camDirector.rightFlat();
       const moveVel = moveVelS.set(camF.x * -stickY * MOVE_SPEED + camR.x * stickX * MOVE_SPEED, 0, camF.z * -stickY * MOVE_SPEED + camR.z * stickX * MOVE_SPEED);
+      weighStep(moveVel, player.root.position, rival.root.position);   // backing off is slower than closing
       lastMyVel = meDash ? myDashVelS.set(meDash.dir.x * DASH.speed, 0, meDash.dir.z * DASH.speed) : moveVel;   // FREE RUN
       // the roll outranks the stick: while it owns the body the stick is ignored entirely, which is the
       // commitment that makes it a read rather than a better walk
       const rollVel = meEvade.update(sdtHero);
       meCounter = tickCounter(meCounter, sdtHero);
       let mySpeed01 = moveVel.length() / MOVE_SPEED;   // the INTENT, striking or not: a strike that runs out under a held stick settles straight into the guard step
+      if (meDash || rollVel || !meState.controllable || striking || meState.blockHeld) myFeetS.setAll(0);   // a walk resumes from rest
       if (meDash) {   // STORM: the dash owns the body — a burst, or the chakra dash that homes on the rival and stops a reach short
         if (meDash.homing) { const tx = rival.root.position.x - player.root.position.x, tz = rival.root.position.z - player.root.position.z, d = Math.hypot(tx, tz); if (d <= DASH.homingStopM) meDash.left = 0; else meDash.dir.set(tx / d, 0, tz / d); }
         const k = (meDash.homing ? DASH.homingSpeed : DASH.speed) * sdtHero;
@@ -1194,9 +1198,10 @@ export const KarateVSMode: ModeDefinition = (() => {
         mySpeed01 = 0;
       } else if (meState.controllable && !striking && !meState.blockHeld) {
         const p = player.root.position, bx = p.x, bz = p.z;
-        p.addInPlaceFromFloats(moveVel.x * sdtHero, 0, moveVel.z * sdtHero);
+        stepFeet(myFeetS, moveVel, sdtHero);
+        p.addInPlaceFromFloats(myFeetS.x * sdtHero, 0, myFeetS.z * sdtHero);
         arenaClamp(p, arena);
-        if (sdtHero > 0 && Math.hypot(p.x - bx, p.z - bz) / sdtHero < 0.3) mySpeed01 = 0;   // pinned on the boundary: no stepping on the spot
+        if (sdtHero > 0 && Math.hypot(myFeetS.x, myFeetS.z) >= 0.3 && Math.hypot(p.x - bx, p.z - bz) / sdtHero < 0.3) mySpeed01 = 0;   // pinned on the boundary: no stepping on the spot
       }
       // P7 AUTO-SPACING: a body player has no stick — a strike out of range closes a little, a step in / out / across moves
       // the fighter; a stick past its dead zone always wins
@@ -1236,6 +1241,8 @@ export const KarateVSMode: ModeDefinition = (() => {
       }
       let foeSpeed01 = Math.min(1, Math.hypot(action.moveX, action.moveY));   // the brain's INTENT, striking or not — the strike's settle lands on the step, not a one-frame stance
       const foeVel = foeVelS.set(action.moveX * MOVE_SPEED * 0.92, 0, -action.moveY * MOVE_SPEED * 0.92);   // IMPROVE (2026-10-06): scratch
+      weighStep(foeVel, rival.root.position, player.root.position);
+      if (foeDash || !foeState.controllable || foeStriking || foeState.blockHeld) foeFeetS.setAll(0);
       lastFoeVel = foeVel;   // FREE RUN
       if (foeDash) {   // IMPROVE (2026-10-06): the rival's dash owns its body — a burst at me that stops a reach short (the power dash's stop)
         const r = rival.root.position, step = DASH.speed * sdtRoom;
@@ -1247,9 +1254,10 @@ export const KarateVSMode: ModeDefinition = (() => {
         foeSpeed01 = 1;
       } else if (foeState.controllable && !foeStriking && !foeState.blockHeld) {
         const r = rival.root.position, bx = r.x, bz = r.z;
-        r.addInPlaceFromFloats(foeVel.x * sdtRoom, 0, foeVel.z * sdtRoom);
+        stepFeet(foeFeetS, foeVel, sdtRoom);
+        r.addInPlaceFromFloats(foeFeetS.x * sdtRoom, 0, foeFeetS.z * sdtRoom);
         arenaClamp(r, arena);
-        foeSpeed01 = sdtRoom > 0 && Math.hypot(r.x - bx, r.z - bz) / sdtRoom < 0.3 ? 0 : foeVel.length() / MOVE_SPEED;   // the step only while the body moves
+        foeSpeed01 = sdtRoom > 0 && Math.hypot(foeFeetS.x, foeFeetS.z) >= 0.3 && Math.hypot(r.x - bx, r.z - bz) / sdtRoom < 0.3 ? 0 : foeVel.length() / MOVE_SPEED;   // the step only while the body moves
       }
 
       faceEachOther(dt);

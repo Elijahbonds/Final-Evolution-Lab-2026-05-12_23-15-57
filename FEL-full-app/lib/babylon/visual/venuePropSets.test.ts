@@ -25,6 +25,8 @@ const PLAY: Record<string, { hx: number; z: [number, number]; fan?: boolean }> =
   'venice-court': { hx: 8, z: [-14, 14] },       // 16×28 court
   'venice-court-meshy': { hx: 8, z: [-14, 14] }, // the same court with the owner's Meshy hoopbus and sedan behind the hoop
   'venice-dunk': { hx: 8, z: [-14, 14] },        // DUNK-VENICE-ENV-RENDER: the dunk's own Venice, same court
+  'arena-court':  { hx: 12, z: [-8, 17] },       // the physics arena's half court inside its glass walls
+  'arena-pitch':  { hx: 11, z: [-16, 16] },      // its soccer cage: boards, goals and the 3 m margin
   'canopy-court': { hx: 8, z: [-14, 14] },       // court locations (docs/SPEC-COURT-LOCATIONS.md): the same court
   'night-rooftop': { hx: 8, z: [-14, 14] },
   'dojo':         { hx: 7, z: [-7, 7] },         // 14×14 mat
@@ -47,6 +49,8 @@ const PLAY: Record<string, { hx: number; z: [number, number]; fan?: boolean }> =
   'surf-break':   { hx: 78, z: [-60, 110] },
   'beach-court':  { hx: 7.5, z: [-12, 12] },     // ARENA-10PHASE P5: the 18×9 court plus its 3 m free zone
   'gym':          { hx: 10, z: [-12, 12] },
+  'beach-bowl':   { hx: 21, z: [-12, 42] },      // 2026-12-17: the gridiron on the sand, and the runner camera behind its start
+  'beach-pitch':  { hx: 12, z: [-30, 12] },      // the penalty box side of the pitch, goal line z 10.4
 };
 
 describe('venuePropSets', () => {

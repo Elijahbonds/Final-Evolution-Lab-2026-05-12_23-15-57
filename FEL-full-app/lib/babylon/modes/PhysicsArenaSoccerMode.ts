@@ -34,6 +34,8 @@ import { CENTRE, GOAL, PITCH, SOCCER_BALL, goalCrossingAt, goalLineZ, type End }
 import type { ArenaSoccerLog } from '@/lib/sessions/arenaScore';
 import { FOOT_AHEAD_M, REACH_M, WIND_SEC, strike, type KickKind } from '../arena/soccerKick';
 import { seeded } from '../arena/shotModel';
+import { FieldGait } from '../arena/arenaGaitField';
+import { driveCap, moveWeightOn } from '../arena/arenaMove';
 import type { P3 } from '../arena/hoopGeometry';
 import { povBobM, povEyeM, povFovDeg, povLookDegS, povOn, stepHz } from '../arena/arenaConfig';
 import { applyPov, fovForAspect, povLook, povPose, type PovView } from '../arena/povCamera';
@@ -50,6 +52,8 @@ const TOUCH_R = 0.36, TOUCH_GAP_SEC = 0.26;
 /** A running touch pushes the ball this much faster than the run (it leads the body, the hoops dribble's rule). */
 const TOUCH_LEAD = 1.32;
 /** A tackle reaches this far from the foot (m); then the foot is out of play this long (s). */
+/** A live ball that has not left a 0.3 m circle for this long (two bodies leaning on it at the boards) is dropped back in, as in the 3v3. */
+const STALL_SEC = 4;
 const TACKLE_REACH_M = 1.25, TACKLE_GAP_SEC = 0.9;
 /** After a goal the ball sits in the net this long (s); a finished game shows its score this long. The server's score rules lean on
  *  SCORED_SEC (lib/sessions/arenaScore.ts ARENA_MIRRORED.soccerScoredSec: two goals at least this far apart). */
@@ -75,6 +79,7 @@ interface Athlete {
   head: TransformNode | null;
   yaw: number;
   clip: string;
+  gait: FieldGait;
   clipHoldT: number;
   wish: { x: number; z: number };
   /** A kick being wound up: its kind and the hold so far (s); `aiAt` the AI's release time. */
@@ -103,6 +108,8 @@ interface St {
   conceded: Who;
   lastTouch: Who | null;
   lastTouchAt: number;
+  /** Where the live ball last settled, and since when (the stall rule). */
+  stillAt: P3; stillSince: number;
   prevBall: P3;
   input: { lx: number; ly: number; rx: number; ry: number; sprint: boolean };
   pov: { on: boolean; view: PovView; savedFov: number };
@@ -344,7 +351,7 @@ function beforeStep(ctx: ModeContext, S: St, h: number): void {
     if ((p.x > PITCH.halfW - 0.4 && w.x > 0) || (p.x < -PITCH.halfW + 0.4 && w.x < 0)) w.x = 0;
     if ((p.z > PITCH.halfL - 0.4 && w.z > 0) || (p.z < -PITCH.halfL + 0.4 && w.z < 0)) w.z = 0;
     a.wish = w;
-    if (a.body.grounded) a.body.drive(w.x, w.z, h, DRIVE_ACCEL);
+    if (a.body.grounded) a.body.drive(w.x, w.z, h, moveWeightOn() ? driveCap(a.body.vel(TMP2), w, DRIVE_ACCEL) : DRIVE_ACCEL);
     if (a.tackleCd > 0) a.tackleCd -= h;
   }
   touches(S, h);
@@ -377,6 +384,13 @@ function frameRules(S: St, dt: number): void {
   // a ball out of the cage (a chip over the boards): dropped back in where it left
   const b = S.world.ball.pos;
   const out = Math.abs(b.x) > PITCH.halfW + 0.6 || (Math.abs(b.z) > PITCH.halfL + GOAL.depth + 0.6) || (Math.abs(b.z) > PITCH.halfL + 0.6 && Math.abs(b.x) > GOAL.halfW + 0.3) || b.y < -1;
+  if (S.phase !== 'live' || flat(b, S.stillAt) > 0.3) { S.stillAt = p3(b); S.stillSince = S.t; }
+  else if (S.t - S.stillSince > STALL_SEC) {
+    S.world.ball.teleport({ x: Math.max(-PITCH.halfW + 1.5, Math.min(PITCH.halfW - 1.5, b.x)), y: SOCCER_BALL.r, z: Math.max(-PITCH.halfL + 1.5, Math.min(PITCH.halfL - 1.5, b.z)) });
+    S.world.ball.launch({ x: 0, y: 3, z: 0 });   // a referee's drop
+    S.prevBall = p3(S.world.ball.pos); S.stillAt = p3(S.world.ball.pos); S.stillSince = S.t; S.stats.drops++;
+    say(S, 'Drop ball', 0.8);
+  }
   if (out && S.phase === 'live') {
     S.world.ball.teleport({ x: Math.max(-PITCH.halfW + 0.8, Math.min(PITCH.halfW - 0.8, b.x)), y: SOCCER_BALL.r, z: Math.max(-PITCH.halfL + 0.8, Math.min(PITCH.halfL - 0.8, b.z)) });
     S.prevBall = p3(S.world.ball.pos);
@@ -396,9 +410,10 @@ function facing(S: St, dt: number): void {
     a.yaw = a.who === 'me' && S.pov.on ? want : slewYaw(a.yaw, want, a.kick ? 4 : 10, dt);
     a.view.position.copyFrom(a.node.position);
     a.view.rotation.y = a.yaw;
+    a.gait.floor(a.body.grounded, dt);
     if (a.clipHoldT > 0) { a.clipHoldT -= dt; continue; }
     const nearBall = flat(b, a.node.position) < 1.2;
-    playClip(a, nearBall && sp > 1.2 ? 'soccer_dribble_jog' : sp > 3.5 ? 'run' : sp > 0.5 ? 'walk' : 'idle_stand');
+    if (a.char) a.clip = a.gait.drive(a.char.animator, a.clip, { vx: v.x, vy: v.y, vz: v.z, yaw: a.yaw, grounded: a.body.grounded, ball: nearBall, guarding: false }, dt);
   }
 }
 
@@ -488,10 +503,10 @@ export const PhysicsArenaSoccerMode: ModeDefinition = {
       c.root.parent = v; c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.rotationQuaternion = null;
     }
     const mk = (who: Who, node: TransformNode, body: ArenaPlayer, view: TransformNode, char: SpawnedCharacter | null, attacks: End): Athlete =>
-      ({ who, node, body, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', clipHoldT: 0, wish: { x: 0, z: 0 }, kick: null, touchCd: 0, tackleCd: 0, attacks });
+      ({ who, node, body, view, char, head: char ? boneNode(char.skeleton, 'Head') : null, yaw: 0, clip: '', gait: new FieldGait(), clipHoldT: 0, wish: { x: 0, z: 0 }, kick: null, touchCd: 0, tackleCd: 0, attacks });
     const S: St = {
       scene, world, pitch, ballMesh, me: mk('me', meNode, meBody, meView, meChar, 'north'), foe: mk('foe', foeNode, foeBody, foeView, foeChar, 'south'),
-      rng: seeded(0x50cc3), tier: runTier(), t: 0, score: { me: 0, foe: 0 }, phase: 'kickoff', phaseT: 0, kicker: 'me', conceded: 'me', lastTouch: null, lastTouchAt: 0,
+      rng: seeded(0x50cc3), tier: runTier(), t: 0, stillAt: { x: 0, y: 0, z: 0 }, stillSince: 0, score: { me: 0, foe: 0 }, phase: 'kickoff', phaseT: 0, kicker: 'me', conceded: 'me', lastTouch: null, lastTouchAt: 0,
       prevBall: { x: 0, y: SOCCER_BALL.r, z: 0 }, input: { lx: 0, ly: 0, rx: 0, ry: 0, sprint: false },
       pov: { on: false, view: { yaw: 0, pitch: 0, bobPhase: 0 }, savedFov: ctx.camera.fov }, camModeSeen: ctx.camDirector.mode,
       ai: { reactAt: 0, aimX: 0.6, curl: 0 }, banner: '', bannerT: 0, timing: '', hudKey: '',

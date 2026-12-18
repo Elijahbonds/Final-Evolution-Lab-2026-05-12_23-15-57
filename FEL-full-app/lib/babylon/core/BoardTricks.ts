@@ -39,7 +39,8 @@ export type TrickDiscipline = BoardDiscipline | 'kart';
 export type TrickKind = 'air' | 'grind' | 'manual' | 'revert';
 
 /** The grab shape the posture layer holds through the air. */
-export type GrabShape = 'none' | 'indy' | 'melon' | 'method' | 'stalefish' | 'nose' | 'tail' | 'japan';
+export type GrabShape = 'none' | 'indy' | 'melon' | 'method' | 'stalefish' | 'nose' | 'tail' | 'japan'
+  | 'nosebone' | 'rocket' | 'tailbone' | 'roastbeef' | 'powermethod';   // 2026-12-16: the tweaked grabs a second tap reaches (boardTrickUps)
 
 export interface BoardTrick {
   id: string;
@@ -66,7 +67,8 @@ const T = (t: Omit<BoardTrick, 'basePts'>): BoardTrick => t;
 
 /** Points before the combo multiplier: difficulty is the score, so the table cannot drift from the feel. */
 export function basePts(t: BoardTrick): number {
-  return Math.round(40 * t.difficulty + t.spinDeg * 0.18 + t.flipDeg * 0.08);
+  // 2026-12-16: the size of the turn, not its sign: a HEELFLIP's -360 SUBTRACTED 29 points, so it paid less than the KICKFLIP
+  return Math.round(40 * t.difficulty + Math.abs(t.spinDeg) * 0.18 + Math.abs(t.flipDeg) * 0.08);
 }
 
 // ── SKATE ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -99,6 +101,10 @@ export const SKATE_TRICKS: readonly BoardTrick[] = [
   T({ id: 'bs180', label: 'BACKSIDE 180', discipline: 'skate', kind: 'air', dir: 'right', btn: 'B', spinDeg: 180, flipDeg: 0, grab: 'none', difficulty: 1.8, airSec: 0.66, clip: 'board_air' }),
   T({ id: 'fs360', label: 'FRONTSIDE 360', discipline: 'skate', kind: 'air', dir: 'right', btn: 'Y', spinDeg: 360, flipDeg: 0, grab: 'none', difficulty: 2.6, airSec: 1.04, clip: 'board_air' }),
   T({ id: 'spin540', label: '540', discipline: 'skate', kind: 'air', dir: 'left', btn: 'Y', spinDeg: 540, flipDeg: 0, grab: 'indy', difficulty: 3.6, airSec: 1.24, clip: 'board_grab' }),
+  // 2026-12-16 (owner: "way more and way better tricks"): the empty slots. Both flips turn the deck only.
+  T({ id: 'nosegrab', label: 'NOSE GRAB', discipline: 'skate', kind: 'air', dir: null, btn: 'B', spinDeg: 0, flipDeg: 0, grab: 'nose', difficulty: 1.4, airSec: 0.5, clip: 'board_grab' }),
+  T({ id: 'varial', label: 'VARIAL KICKFLIP', discipline: 'skate', kind: 'air', dir: null, btn: 'Y', spinDeg: 180, flipDeg: 360, grab: 'none', difficulty: 2.2, airSec: 0.72, clip: 'skate_kickflip' }),
+  T({ id: 'laser', label: 'LASER FLIP', discipline: 'skate', kind: 'air', dir: 'down', btn: 'Y', spinDeg: -360, flipDeg: -360, grab: 'none', difficulty: 3.4, airSec: 1.16, clip: 'skate_kickflip' }),
   // ground links
   T({ id: 'boardslide', label: 'BOARDSLIDE', discipline: 'skate', kind: 'grind', dir: null, btn: 'X', spinDeg: 90, flipDeg: 0, grab: 'none', difficulty: 1.6, airSec: 0, clip: 'board_grind' }),
   T({ id: 'noseslide', label: 'NOSESLIDE', discipline: 'skate', kind: 'grind', dir: 'up', btn: 'X', spinDeg: 90, flipDeg: 0, grab: 'nose', difficulty: 2.0, airSec: 0, clip: 'board_grind' }),
@@ -126,6 +132,10 @@ export const SNOW_TRICKS: readonly BoardTrick[] = [
   T({ id: 'snow720', label: '720', discipline: 'snow', kind: 'air', dir: 'right', btn: 'Y', spinDeg: 720, flipDeg: 0, grab: 'indy', difficulty: 4.4, airSec: 1.14, clip: 'board_grab' }),
   T({ id: 'cork720', label: 'CORK 720', discipline: 'snow', kind: 'air', dir: 'left', btn: 'Y', spinDeg: 720, flipDeg: 180, grab: 'melon', difficulty: 5.2, airSec: 1.22, clip: 'board_grab' }),
   T({ id: 'rodeo', label: 'RODEO 540', discipline: 'snow', kind: 'air', dir: 'down', btn: 'Y', spinDeg: 540, flipDeg: 180, grab: 'tail', difficulty: 4.6, airSec: 0.95, clip: 'board_grab' }),
+  // 2026-12-16: the empty slots
+  T({ id: 'nosegrab_snow', label: 'NOSEGRAB', discipline: 'snow', kind: 'air', dir: null, btn: 'B', spinDeg: 0, flipDeg: 0, grab: 'nose', difficulty: 1.5, airSec: 0.42, clip: 'board_grab' }),
+  T({ id: 'snow_bs180', label: 'BACKSIDE 180', discipline: 'snow', kind: 'air', dir: 'down', btn: 'A', spinDeg: -180, flipDeg: 0, grab: 'none', difficulty: 1.6, airSec: 0.42, clip: 'board_air' }),
+  T({ id: 'japan_snow', label: 'JAPAN AIR', discipline: 'snow', kind: 'air', dir: 'up', btn: 'Y', spinDeg: 0, flipDeg: 0, grab: 'japan', difficulty: 3.0, airSec: 0.9, clip: 'board_grab' }),
   T({ id: 'boardslide_snow', label: 'BOARDSLIDE', discipline: 'snow', kind: 'grind', dir: null, btn: 'X', spinDeg: 90, flipDeg: 0, grab: 'none', difficulty: 1.8, airSec: 0, clip: 'board_grind' }),
   T({ id: 'press', label: 'NOSE PRESS', discipline: 'snow', kind: 'manual', dir: 'up', btn: 'A', spinDeg: 0, flipDeg: 0, grab: 'nose', difficulty: 2.0, airSec: 0, clip: 'board_ride_idle' }),
 ];
@@ -221,7 +231,7 @@ export function airPressFor(discipline: BoardDiscipline, dir: BoardTrick['dir'],
   if (named || btn !== 'X') return named;
   const grabs = TRICKS_BY_DISCIPLINE[discipline].filter((t) => t.kind === 'air' && t.grab !== 'none' && t.spinDeg === 0 && t.flipDeg === 0 && fitsAir(t, airSec));
   if (!grabs.length) return null;
-  return grabs.find((t) => t.dir === dir) ?? grabs.reduce((easy, t) => (t.difficulty < easy.difficulty ? t : easy));
+  return (dir ? grabs.find((t) => t.dir === dir) : undefined) ?? grabs.reduce((easy, t) => (t.difficulty < easy.difficulty ? t : easy));
 }
 
 /**

@@ -15,8 +15,8 @@
 // the tree itself cut the clip (state + token guard), and holds the floor after a bail until the mode lets him rise.
 
 import type { CharacterAnimator } from './CharacterAnimator';
-import { StrideRateFilter, strideRate } from '../core/StrideMatch';
-import { LOCO_TUNE } from './LocoBus';
+import { StrideRateFilter } from '../core/StrideMatch';
+import { GEAR_CLIPS, StridePhase, gearFor, gearOfClip, gearRate } from './runGears';
 
 export type FreeRunAnimState =
   | 'idle' | 'walk' | 'run'
@@ -35,8 +35,14 @@ export interface FreeRunAnimInput {
   airborne: boolean;
   /** One-beat: the take-off just happened (jump / vault / wall kick / drop) — plays the take-off clip, then the air hold. */
   jumpBeat: boolean;
-  /** A flip / twist is spinning the root. */
+  /** An air trick is on: the body holds `trickClip` (the trick's own open shape; the twist when none is named). */
   tricking: boolean;
+  trickClip?: string | null;
+  /** MOVEMENT DEPTH (2026-12-17): the vertical speed (m/s, + = up) — with it the air is a rise, a stride over the top and a reach for
+   *  the floor; without it, the one air hold. */
+  vy?: number;
+  /** How far the last drop was (m): a small one lands through a soft knee, a big one goes down to a hand. */
+  dropM?: number;
   wallrun: boolean;
   sliding: boolean;
   /** One-beat: touchdown. */
@@ -59,7 +65,7 @@ const CLIP_FOR: Record<FreeRunAnimState, { clip: string; loop: boolean; fadeSec:
   run:          { clip: 'run', loop: true, fadeSec: 0.12 },
   jump:         { clip: 'jump_up', loop: false, fadeSec: 0.08 },
   air:          { clip: 'freerun_air_hold', loop: true, fadeSec: 0.14 },
-  tuck:         { clip: 'freerun_tuck', loop: true, fadeSec: 0.16 },   // overhead → the shins is 1.3 m of hand travel: 0.16 s keeps it under 0.15 m a frame
+  tuck:         { clip: 'freerun_twist', loop: true, fadeSec: 0.16 },   // (the state keeps its name; nothing tucks — owner, 2026-12-16: "Not doing sonic flips anywhere")
   wallrun:      { clip: 'run', loop: true, fadeSec: 0.1 },
   slide:        { clip: 'freerun_slide', loop: true, fadeSec: 0.1 },
   land_clean:   { clip: 'jump_land', loop: false, fadeSec: 0.06 },
@@ -81,8 +87,21 @@ const pick = (state: FreeRunAnimState): FreeRunClipChoice => ({ state, ...CLIP_F
  */
 const GAIT_DROP = { run: 0.40, walk: 0.035 };
 
+// MOVEMENT DEPTH (2026-12-17, owner: "not just 1 speed 1 animation but different intensities"): the run is three strides by speed
+// (runGears), the air follows the vertical speed, and the landing answers the drop.
+/** Off the ground faster than this is a take-off off one leg (m/s). [TUNE] */
+export const RUN_JUMP_MPS = 2.5;
+/** Rising faster than this is the drive up, falling faster than that the reach for the floor, faster still the long drop (m/s). [TUNE] */
+export const AIR_RISE_MPS = 2.5, AIR_FALL_MPS = -3, AIR_DROP_MPS = -11;
+/** A drop under this is a soft knee (m). [TUNE] */
+export const SOFT_DROP_M = 1.6;
+const runClipAt = (mps: number, prevClip?: string | null): string => { const g = gearFor(mps, gearOfClip(prevClip ?? null)); return GEAR_CLIPS[g === 'idle' || g === 'walk' ? 'jog' : g].clip; };
+export function airClipAt(vy: number): string {
+  return vy >= AIR_RISE_MPS ? 'freerun_rise' : vy > AIR_FALL_MPS ? 'freerun_leap' : vy > AIR_DROP_MPS ? 'freerun_fall' : 'freerun_drop';
+}
+
 /** The single decision: run context in, clip choice out. Pure. `prev` is the gait already playing, for its hold band. */
-export function chooseFreeRunClip(i: FreeRunAnimInput, prev?: FreeRunAnimState | null): FreeRunClipChoice {
+export function chooseFreeRunClip(i: FreeRunAnimInput, prev?: FreeRunAnimState | null, prevClip?: string | null): FreeRunClipChoice {
   let state: FreeRunAnimState;
   const runFloor = prev === 'run' ? GAIT_DROP.run : 0.5;
   const walkFloor = prev === 'walk' || prev === 'run' ? GAIT_DROP.walk : 0.06;
@@ -96,19 +115,22 @@ export function chooseFreeRunClip(i: FreeRunAnimInput, prev?: FreeRunAnimState |
   else if (i.speed01 > walkFloor) state = 'walk';
   else state = 'idle';
   const c = pick(state);
-  if (state === 'jump' && i.takeoffClip) c.clip = i.takeoffClip;
-  if (state === 'land_clean' && i.landClip) c.clip = i.landClip;
+  const mps = i.speedMps;
+  if (state === 'run' && mps !== undefined) c.clip = runClipAt(mps, prevClip);
+  if (state === 'wallrun' && mps !== undefined) c.clip = runClipAt(Math.max(mps, GEAR_CLIPS.run.mps), prevClip);
+  if (state === 'jump') c.clip = i.takeoffClip ?? (mps !== undefined && mps >= RUN_JUMP_MPS ? 'freerun_takeoff' : c.clip);
+  if (state === 'air' && i.vy !== undefined) c.clip = airClipAt(i.vy);
+  if (state === 'tuck' && i.trickClip) c.clip = i.trickClip;
+  if (state === 'land_clean') c.clip = i.landClip ?? (i.dropM === undefined ? c.clip : i.dropM < SOFT_DROP_M ? 'freerun_land_light' : c.clip);
+  if (state === 'land_sketchy' && i.dropM !== undefined && i.dropM >= SOFT_DROP_M) c.clip = 'freerun_land_heavy';
   if (state === 'slide' && i.slideClip) { c.clip = i.slideClip; c.loop = false; }
   return c;
 }
 
-/** MOVEMENT POLISH (2026-10-06): the stride rate for a free-run state at `speedMps`, or null where the rate is choreography (the
- *  jump, the air, a landing, the floor). The walk and the run (and the wall run, which plays the run) are the base clips LocoBus
- *  paces Sprint's runner on, against the same references. */
-export function freeRunRate(state: FreeRunAnimState | null, speedMps: number): number | null {
-  if (state === 'walk') return strideRate(speedMps, LOCO_TUNE.walkRef);
-  if (state === 'run' || state === 'wallrun') return strideRate(speedMps, LOCO_TUNE.runRef);
-  return null;
+/** The stride rate for a clip at `speedMps`, or null where the rate is choreography (the jump, the air, a landing, the floor). */
+export function freeRunRate(clip: string | null, speedMps: number): number | null {
+  const g = gearOfClip(clip);
+  return g ? gearRate(g, speedMps) : null;
 }
 
 export const FLOOR_FAMILY: ReadonlySet<FreeRunAnimState> = new Set<FreeRunAnimState>(['bail', 'floor', 'get_up']);
@@ -140,20 +162,25 @@ export class FreeRunAnimTree {
   /** MOVEMENT POLISH (2026-10-06): stride matching for the ground gaits (FreeRunAnimInput.speedMps). */
   private strideFilter = new StrideRateFilter();
   private strideClip: string | null = null;
+  /** The clip playing, and where in its stride the body is: a change of gear carries on at the same point of the step. */
+  private clip: string | null = null;
+  private phase = new StridePhase();
   constructor(private animator: CharacterAnimator) {}
   get state(): FreeRunAnimState | null { return this.current; }
   update(input: FreeRunAnimInput): FreeRunAnimState {
     this.lastInput = input;
-    let c = chooseFreeRunClip(input, this.gait);
+    this.phase.step(this.strideClip, this.strideFilter.value, 1 / 60);
+    let c = chooseFreeRunClip(input, this.gait, this.clip);
     if (this.spent && c.state !== this.spent) this.spent = null;
     if (this.spent && c.state === this.spent) c = settleAfter(this.spent, input, this.gait);
     const cur = this.current;
     if (cur === 'get_up' && c.state !== 'bail') return cur;                                          // the get-up finishes before any standing state
     if (cur && FLOOR_FAMILY.has(cur) && cur !== 'get_up' && !FLOOR_FAMILY.has(c.state)) c = pick('get_up');   // the floor is left through the get-up
-    if (c.state !== cur) this.enter(c);
+    // a new state, or a loop whose own clip moved on (a gear, or the air from the rise to the fall)
+    if (c.state !== cur || (c.loop && c.clip !== this.clip)) this.enter(c);
     // MOVEMENT POLISH (2026-10-06): pace the playing gait to the ground, on the RUNNING clip (never through play(), which would restart it)
     if (this.strideClip && input.speedMps !== undefined) {
-      const want = freeRunRate(this.current, input.speedMps);
+      const want = freeRunRate(this.strideClip, input.speedMps);
       if (want !== null) this.animator.setPlaybackScale(this.strideClip, this.strideFilter.step(want, 1 / 60));
     }
     return c.state;
@@ -169,10 +196,10 @@ export class FreeRunAnimTree {
       this.onSettle?.(st);
       this.enter(settleAfter(st, this.lastInput ?? EMPTY_INPUT, this.gait));
     } : undefined;
-    this.animator.play(c.clip, onEnd ? { loop: c.loop, fadeSec: c.fadeSec, onEnd } : { loop: c.loop, fadeSec: c.fadeSec });
-    this.current = st;
+    const r0 = this.lastInput?.speedMps === undefined ? null : freeRunRate(c.clip, this.lastInput.speedMps);
+    this.animator.play(c.clip, onEnd ? { loop: c.loop, fadeSec: c.fadeSec, onEnd } : { loop: c.loop, fadeSec: c.fadeSec, ...(r0 !== null && this.phase.value > 0 ? { phase01: this.phase.value } : {}) });
+    this.current = st; this.clip = c.clip;
     if (st === 'run' || st === 'walk' || st === 'idle') this.gait = st;
-    const r0 = this.lastInput?.speedMps === undefined ? null : freeRunRate(st, this.lastInput.speedMps);
     this.strideClip = r0 === null ? null : c.clip;
     if (r0 !== null) this.strideFilter.set(r0);
   }
@@ -181,7 +208,7 @@ export class FreeRunAnimTree {
     if (this.current && states.includes(this.current)) this.current = null;
     if (this.spent && states.includes(this.spent)) this.spent = null;
   }
-  reset(): void { this.current = null; this.spent = null; this.gait = null; this.lastInput = null; }
+  reset(): void { this.current = null; this.spent = null; this.gait = null; this.lastInput = null; this.clip = null; this.strideClip = null; }
 }
 
 const EMPTY_INPUT: FreeRunAnimInput = { speed01: 0, airborne: false, jumpBeat: false, tricking: false, wallrun: false, sliding: false, landing: 'none', down: false };

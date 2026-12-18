@@ -89,6 +89,7 @@ import type { BodyEvent } from '@/lib/pose/BodyReader';
 import type { BodyView } from '../core/ModeHarness';
 import { boneNode } from '../anim/boneLookup';
 import { rampFighterVel } from '../core/fighterRamp';
+import { stepFeet, weighStep } from '../core/fightFootwork';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
 
 type Phase = 'loadout' | 'fighting' | 'roundOver' | 'matchOver';
@@ -317,6 +318,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
   let lastMyVel: Vector3 | null = null, lastFoeVel: Vector3 | null = null;   // FREE RUN: last frame's travel, for the facing
   // IMPROVE (2026-10-06): the per-frame velocities and the fall camera's target live in scratch vectors (#19)
   const myWalkVelS = new Vector3();   // MC75-2: the walk's ramped velocity (fighterRamp, T7) — never the stick in one frame
+  const foeFeetS = new Vector3();   // GAMEPLAY PASS: the rival's walk, ramped the same way (fightFootwork)
   const moveVelS = new Vector3(), myDashVelS = new Vector3(), foeVelS = new Vector3(), fallCamS = new Vector3();
   const FREE_RUN_M = 3.4;
   // STORM (2026-09-17): the string book (every press is its own link), the X reader, the dash and the launched body
@@ -1116,6 +1118,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
       // (forwardFlat / rightFlat still allocate inside CameraDirector, which is not this mode's file)
       const cf = ctx.camDirector.forwardFlat(), cr = ctx.camDirector.rightFlat();
       const moveVel = moveVelS.set((cf.x * -stickY + cr.x * stickX) * MOVE_SPEED, 0, (cf.z * -stickY + cr.z * stickX) * MOVE_SPEED);
+      weighStep(moveVel, player.root.position, rival.root.position);   // backing off is slower than closing
       lastMyVel = meDash ? myDashVelS.copyFrom(meDash.dir).scaleInPlace(DASH.speed) : moveVel;   // FREE RUN
       const rollVel = meEvade.update(sdtHero);
       meCounter = tickCounter(meCounter, sdtHero);
@@ -1175,14 +1178,17 @@ export const MixedCombatMode: ModeDefinition = (() => {
       if (action.attack) swing(ctx, false, action.attack);
       let foeSpeed01 = Math.min(1, Math.hypot(amx, amy));   // the brain's INTENT, striking or not — the strike's settle lands on the step, not a one-frame stance
       const foeVel = foeVelS.set(amx * MOVE_SPEED * 0.9, 0, -amy * MOVE_SPEED * 0.9);   // IMPROVE (2026-10-06): scratch
+      weighStep(foeVel, rival.root.position, player.root.position);
+      if (!foeState.controllable || foeStriking || foeState.blockHeld) foeFeetS.setAll(0);
       lastFoeVel = foeVel;   // FREE RUN
       if (foeState.controllable && !foeStriking && !foeState.blockHeld) {
         const rp = rival.root.position;
         const bx = rp.x, bz = rp.z;   // IMPROVE (2026-10-06): two numbers, not a clone a frame
-        rp.addInPlaceFromFloats(foeVel.x * sdtRoom, 0, foeVel.z * sdtRoom);
+        stepFeet(foeFeetS, foeVel, sdtRoom);
+        rp.addInPlaceFromFloats(foeFeetS.x * sdtRoom, 0, foeFeetS.z * sdtRoom);
         arenaClamp(rp, arena);
         if (arena.edge === 'drop' && insideBy(rp, arena.shape) < 0.3) { if (arena.shape.kind === 'disc') { const r = Math.hypot(rp.x, rp.z) || 1; rp.x *= (arena.shape.radius - 0.3) / r; rp.z *= (arena.shape.radius - 0.3) / r; } else { rp.x = Math.max(-(arena.shape.halfX - 0.3), Math.min(arena.shape.halfX - 0.3, rp.x)); rp.z = Math.max(-(arena.shape.halfZ - 0.3), Math.min(arena.shape.halfZ - 0.3, rp.z)); } }   // it never voluntarily steps off — only knockback can send it over
-        foeSpeed01 = sdtRoom > 0 && Math.hypot(rp.x - bx, rp.z - bz) / sdtRoom < 0.3 ? 0 : foeVel.length() / MOVE_SPEED;   // the step only while the body moves
+        foeSpeed01 = sdtRoom > 0 && Math.hypot(foeFeetS.x, foeFeetS.z) >= 0.3 && Math.hypot(rp.x - bx, rp.z - bz) / sdtRoom < 0.3 ? 0 : foeVel.length() / MOVE_SPEED;   // the step only while the body moves
       }
 
       faceEachOther(dt);

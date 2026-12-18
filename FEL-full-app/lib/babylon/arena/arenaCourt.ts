@@ -10,6 +10,7 @@ import { ARC_M, ARENA_RIM, ARENA_RIM_RADIUS, NET, RIM_TUBE_R, armBox, boardBox, 
 import { arenaHorizonPick, arenaMaterialsOn, arenaSetOn } from './arenaConfig';
 import { mountArenaSet } from './arenaSet';
 import { mountArenaHorizon } from './arenaHorizon';
+import { mountArenaSurround } from './arenaSurround';
 import { applyFloorDetailToMesh } from '../visual/groundTextures';
 
 /** The painted court (m): sidelines at ±HALF_W, the baseline under the glass, the half-court line. */
@@ -127,7 +128,8 @@ export function mountArenaCourt(scene: Scene, o: { cage?: boolean } = {}): Arena
   const set = setOn ? mountArenaSet(scene, o) : null;
   // the depth pass, phase 7 (arena.horizonV1): a place past the walls; 0 = nothing (today). The set's apron is the floor when it is on.
   const horizon = mountArenaHorizon(scene, { x: cx, z: cz }, arenaHorizonPick(), { floor: !setOn });
-  return { root, dispose: () => { horizon?.dispose(); set?.dispose(); root.dispose(false, true); } };
+  const surround = mountArenaSurround(scene, 'court');
+  return { root, dispose: () => { surround?.dispose(); horizon?.dispose(); set?.dispose(); root.dispose(false, true); } };
 }
 
 /** The court floor's grain with arena.materialsV1 (groundTextures' hard-court preset: a light concrete multiply). */

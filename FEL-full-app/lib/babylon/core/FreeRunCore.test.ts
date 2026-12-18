@@ -115,7 +115,8 @@ describe('FreeRun — a trick is judged on the rotation it spun (item 1)', () =>
     const t = FREERUN_TRICKS.front;
     expect(trickTotalRad(t)).toBeCloseTo(2 * Math.PI, 9);
     expect(trickTotalRad(FREERUN_TRICKS.spin)).toBeCloseTo(3 * Math.PI, 9);
-    expect(trickTotalRad(FREERUN_TRICKS.back)).toBeCloseTo(2 * Math.PI, 9);   // a negative turn is still a whole turn
+    expect(trickTotalRad(FREERUN_TRICKS.back)).toBeCloseTo(2 * Math.PI, 9);   // a held shape is timed as one whole turn
+    expect(trickTotalRad(FREERUN_TRICKS.side)).toBeCloseTo(2 * Math.PI, 9);   // a negative turn is still a whole turn
     expect(trickRotationComplete(t, trickTotalRad(t) * TRICK_AROUND)).toBe(true);
     expect(trickRotationComplete(t, trickTotalRad(t) * (TRICK_AROUND - 0.01))).toBe(false);
     // the late flip: plenty of air (a long drop) but thrown just before touchdown — half round is a bail now
@@ -130,6 +131,9 @@ describe('FreeRun — a trick is judged on the rotation it spun (item 1)', () =>
         expect(trickRotationComplete(t, spun), `${t.id} at ${air}`).toBe(trickCompletes(t, air));
       }
     }
+  });
+  it('no trick somersaults: an upright turn or an open shape, each holding its own runner\'s clip', () => {
+    for (const t of Object.values(FREERUN_TRICKS)) { expect(['y', 'none'], t.id).toContain(t.axis); expect(t.name).not.toMatch(/FLIP/); expect(t.pose).toMatch(/^freerun_(leap|kick|star|twist)$/); }
   });
   it('the progress read-out is clamped 0..1', () => {
     expect(trickProgress(FREERUN_TRICKS.side, -1)).toBe(0);
