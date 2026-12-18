@@ -982,4 +982,20 @@ describe('the feel knob catalogue', () => {
     }
     expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
   });
+
+  it('lane/perf-grade: the Performance Grade is one switch plus one per graded mode, group Performance grade, constants in switches.ts', async () => {
+    const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
+    const { PERF_GRADE_MODE_KNOBS } = await import('@/lib/performance-grade/switches');
+    const ids = ['perf.grade', ...PERF_GRADE_MODE_KNOBS.map((m) => m.id)];
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Performance grade').map((k) => k.id)).toEqual(ids);
+    for (const id of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect(k.label, id).not.toMatch(/'/);
+      const name = k.source.split(' ')[1];
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect(FEEL_KNOB_BY_ID.get('perf.grade')!.def).toBe(1);
+  });
 });
