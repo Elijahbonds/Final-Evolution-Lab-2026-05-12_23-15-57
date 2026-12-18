@@ -129,7 +129,7 @@ export const SCHEMES: Record<string, VCScheme> = {
       { pos: 'x', label: 'KICK', key: 'u', color: GREEN },
       { pos: 'y', label: 'GUARD', key: 'l', color: GOLD, hold: true },
     ],
-    hint: 'D-Pad steps · A slash (tracks) · B heavy (linear, big) · X kick · hold Y to guard. Full chi turns HEAVY into the Dragon super.',
+    hint: 'D-Pad steps · A slash (tracks) · B heavy (linear, big) · X kick · hold Y to guard. Full power turns HEAVY into the Dragon super.',
   },
   tennis: {
     dir: null,

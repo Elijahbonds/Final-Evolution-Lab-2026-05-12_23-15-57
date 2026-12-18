@@ -107,10 +107,10 @@ export const COURT_BODY: ModeBodySpec = {
     { move: 'Step left / right', verb: 'MOVE / SLIDE' },
     { move: 'Low hand across your body', verb: 'CROSSOVER' },
     { move: 'Jump, release at the top', verb: 'SHOOT' },
-    { move: 'Jump on defence', verb: 'BLOCK' },
+    { move: 'Jump on defense', verb: 'BLOCK' },
     { move: 'Hand up, feet down', verb: 'CONTEST' },
     { move: 'Reach at the ball', verb: 'STEAL' },
-    { move: 'Sit low on defence', verb: 'INTENSE D' },
+    { move: 'Sit low on defense', verb: 'INTENSE D' },
   ],
 };
 

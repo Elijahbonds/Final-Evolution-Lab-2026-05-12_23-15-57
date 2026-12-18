@@ -92,7 +92,7 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
         opponentScore: aiWins * 300,
         won,
         duration: Math.round((Date.now() - startTime) / 1000),
-        headline: won ? `${myWins}-${aiWins} — SENSEI APPROVED` : `${myWins}-${aiWins} — MEDITATE AND RETURN`,
+        headline: won ? `${myWins}-${aiWins} — CHAMPION BEATEN` : `${myWins}-${aiWins} — RESET AND RUN IT BACK`,
         tallies: rec.tallies(), maxCombo: rec.bestChain,
       });
     }
@@ -105,7 +105,7 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
         aiHp -= dmg; totalDamage += dmg;
         chi = Math.min(100, chi + 18);
         rec.recordHit(aiState === 'stunned');
-        showMsg(aiState === 'stunned' ? 'COUNTER STRIKE!' : 'CLEAN HIT!', '#00FF9D');
+        showMsg(aiState === 'stunned' ? 'COUNTER!' : 'CLEAN HIT!', '#00FF9D');
         aiKnock = aiState === 'stunned' ? 30 : 20; // M8.3 stagger proportional to hit // TUNE(elijah)
         aiState = 'idle'; aiTimer = 0.8 + Math.random() * 0.8;
       } else if (aiState === 'attack') {
@@ -214,7 +214,7 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
             aiState = 'attack'; aiTimer = 0.35;
             if (blockHeld) {
               chi = Math.min(100, chi + 12);
-              showMsg('BLOCKED! CHI +12', '#00E5FF');
+              showMsg('BLOCKED! POWER +12', '#00E5FF');
             } else {
               myHp -= 14; showMsg('HIT! -14', '#FF3366');
               checkHp();
@@ -274,7 +274,7 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
       ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.strokeRect(30, 20, 380, 26); ctx.strokeRect(W - 410, 20, 380, 26);
       ctx.fillStyle = '#FFF'; ctx.font = 'bold 15px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText('YOU', 34, 62);
-      ctx.textAlign = 'right'; ctx.fillText('RIVAL SENSEI', W - 34, 62);
+      ctx.textAlign = 'right'; ctx.fillText('THE CHAMPION', W - 34, 62);
       ctx.textAlign = 'center'; ctx.fillText(`ROUND ${round} · ${myWins}-${aiWins}`, W / 2, 38);
 
       // chi bar
@@ -324,9 +324,9 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
-            <h2 className="fel-heading text-4xl text-white">STORM DUEL</h2>
+            <h2 className="fel-heading text-4xl text-white">RIVAL ROUNDS</h2>
             <p className="max-w-md text-sm text-gray-300">
-              Best of 3 vs the Rival Sensei. <span className="text-[#00FF9D]">SPACE</span> strikes — punish gold wind-ups. Hold <span className="text-[#00E5FF]">↓</span> to block incoming red attacks and build chi. Full chi? <span className="text-[#FFD700]">↑</span> unleashes the Dragon Palm.
+              Best of 3 vs the Champion. <span className="text-[#00FF9D]">SPACE</span> strikes — punish gold wind-ups. Hold <span className="text-[#00E5FF]">↓</span> to block incoming red attacks and build power. Full power? <span className="text-[#FFD700]">↑</span> unleashes the Dragon Palm.
             </p>
             <button onClick={() => setStarted(true)} className="rounded-lg bg-[#FF3366] px-8 py-3 font-bold text-white transition hover:bg-[#e02050]">BOW & FIGHT</button>
           </div>

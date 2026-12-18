@@ -105,7 +105,7 @@ describe('#9 sectionOf / SectionTally', () => {
     for (let i = 0; i < 4; i++) t.note(hook2Beat + i * 2, 'MISS');
     for (let i = 0; i < 9; i++) t.note(16, 'PERFECT');
     expect(t.weakest()).toEqual({ label: 'HOOK 2', misses: 4 });
-    expect(t.line()).toBe('PRACTISE HOOK 2 · 4 MISSES');
+    expect(t.line()).toBe('PRACTICE HOOK 2 · 4 MISSES');
     const tie = new SectionTally(song);
     tie.note(16, 'MISS'); tie.note(0, 'MISS');
     expect(tie.weakest()?.label).toBe('INTRO');

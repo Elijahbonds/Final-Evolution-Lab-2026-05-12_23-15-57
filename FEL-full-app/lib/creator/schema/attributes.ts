@@ -46,7 +46,7 @@ export const ATTRIBUTES: SectionTable<RatedRow> = {
     r('offRebound', 'Offensive Rebound', 'Offense', null, 'Pursuing your own team’s misses.'),
     r('standingDunk', 'Standing Dunk', 'Offense', 'power', 'Dunking from a standstill under the rim.'),
     r('drivingDunk', 'Driving Dunk', 'Offense', 'power', 'Dunking off a run-up, in traffic or in space.'),
-    r('shotIq', 'Shot IQ', 'Offense', null, 'Shot selection — taking the shot the defence gave you.'),
+    r('shotIq', 'Shot IQ', 'Offense', null, 'Shot selection — taking the shot the defense gave you.'),
     r('courtVision', 'Court Vision', 'Offense', null, 'Seeing the floor and the man two passes away.'),
     r('hands', 'Hands', 'Offense', null, 'Catching a hard pass and holding a contested ball.'),
 

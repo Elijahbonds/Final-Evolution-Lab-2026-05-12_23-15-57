@@ -1,7 +1,7 @@
 /**
  * lib/board/trick-table.ts
  *
- * THPS-style input -> trick lookup for the three board disciplines.
+ * Input -> trick lookup for the three board disciplines (button + direction at press).
  * A trick is (button, direction-at-press) -> TrickDef; air spin is layered on
  * top and folded into the display name ("BS 360 Kickflip") and the score.
  *
@@ -126,20 +126,28 @@ export const GRAB_TRICKS: Record<TrickDir, TrickDef> = {
 };
 
 /**
- * ÜBER TRICKS — SSX3-style signature set. Only fires in TRICKY (full boost).
- * The direction held at the special-button press selects the über, giving the
- * variety SSX3 is known for instead of a single canned move. Every über is
+ * ÜBER TRICKS — the signature set. Only fires in TRICKY (full boost).
+ * The direction held at the special-button press selects the über, giving
+ * variety instead of a single canned move. Every über is
  * high-value and slow (long durationMs) so it demands real air. // TUNE(elijah)
+ *
+ * LANG-PASS B4 (owner 2026-12-17): display names only. Real riders' signature
+ * tricks and franchise names were renamed to FEL originals (ids and save keys
+ * unchanged): The 900 → Sunset 900, Christ Air → Skyline Air, Ghetto Bird →
+ * Gull Flip, Sproctologist → Pier Twister, Superman Backflip → Flying Backflip,
+ * Yardsale Wildcat → Powder Wildcat, Kerrupt Flip → Tide Flip, Superman
+ * Reverse → Flying Reverse. The sport's common words (kickflip, method, rodeo,
+ * double cork, misty, sushi roll…) are generic vocabulary and stay.
  */
 export const UBER_TRICKS: Record<TrickDir, TrickDef> = {
   neutral: {
     id: 'uber_neutral',
-    names: { skate: 'The 900', snow: 'Superman Backflip', surf: 'Sushi Roll' },
+    names: { skate: 'Sunset 900', snow: 'Flying Backflip', surf: 'Sushi Roll' },
     base: 2500, durationMs: 1050, boardRoll: 1, boardPitch: -1, special: true,
   },
   up: {
     id: 'uber_up',
-    names: { skate: 'Christ Air', snow: 'Misty Flip Grab', surf: 'Kerrupt Flip' },
+    names: { skate: 'Skyline Air', snow: 'Misty Flip Grab', surf: 'Tide Flip' },
     base: 2800, durationMs: 1120, boardRoll: 0, boardPitch: 2, special: true,
   },
   down: {
@@ -149,12 +157,12 @@ export const UBER_TRICKS: Record<TrickDir, TrickDef> = {
   },
   left: {
     id: 'uber_left',
-    names: { skate: 'Ghetto Bird', snow: 'Yardsale Wildcat', surf: 'Superman Reverse' },
+    names: { skate: 'Gull Flip', snow: 'Powder Wildcat', surf: 'Flying Reverse' },
     base: 2600, durationMs: 1080, boardRoll: -2, boardPitch: 0, special: true,
   },
   right: {
     id: 'uber_right',
-    names: { skate: 'Sproctologist', snow: 'Rocket Air Tamedog', surf: 'Pop-Shuv Alley-Oop' },
+    names: { skate: 'Pier Twister', snow: 'Rocket Air Tamedog', surf: 'Pop-Shuv Alley-Oop' },
     base: 2600, durationMs: 1080, boardRoll: 2, boardPitch: 0, special: true,
   },
 };
@@ -191,7 +199,7 @@ export interface ScoredTrick {
 }
 
 /**
- * Score a landed trick. THPS-style repetition decay: each reuse of the same
+ * Score a landed trick. Repetition decay: each reuse of the same
  * trick id in a single run is worth 80% of the previous one, floored at 25%.
  */
 export function scoreTrick(

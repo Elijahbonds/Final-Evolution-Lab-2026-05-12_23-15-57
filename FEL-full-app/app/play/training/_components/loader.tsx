@@ -12,5 +12,5 @@ const TrainingGame = dynamicImport(() => import('@/components/games/training-gam
 });
 
 export function TrainingLoader() {
-  return <GameShell mode="training" title="IRON PARADISE" venue="Muscle Beach Gym" Game={TrainingGame} />;
+  return <GameShell mode="training" title="SAND PIT CIRCUIT" venue="The Sand Pit Gym" Game={TrainingGame} />;
 }

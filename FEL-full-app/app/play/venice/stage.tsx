@@ -6,6 +6,7 @@
 // with the floating stick on a phone, and the party bar (the root layout's, on every page). Nothing else on screen.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { friendlyLoadError, logLoadError } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
 import { BookOpen, Play, Sailboat, Users } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
@@ -32,6 +33,7 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { logLoadError('Venice', err); }, [err]);
   const [touch, setTouch] = useState(false);
   const ui = useSyncExternalStore(hubUi.subscribe, hubUi.getSnapshot, hubUi.getSnapshot);
   const party = useSyncExternalStore(partyClient().subscribe, partyClient().getState, partyClient().getState);
@@ -132,7 +134,8 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Venice Beach: walk to a court to play" tabIndex={0} />
       {/* the way back is the loader's (loader.tsx): in the server's HTML from the first paint, not after this chunk loads */}
-      {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-base">The courts did not load. {err}</p>}
+      {/* LANG-PASS L1: a friendly line and a tap to try again; the raw error goes to the console only */}
+      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-left text-base">{friendlyLoadError('Venice')}</button>}
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Heading to the courts…</p>}
       {wayfinding && phase === 'playing' && <MiniMap active={spot?.id ?? null} boat={boatOn} story={storyOn} />}
       {hint && !cardUp && <FirstVisitHint onDismiss={dismissHint} touch={touch} />}

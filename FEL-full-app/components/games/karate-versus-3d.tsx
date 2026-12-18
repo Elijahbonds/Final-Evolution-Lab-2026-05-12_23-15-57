@@ -189,7 +189,7 @@ function KarateVsScene({
       opponentScore: s.aiWins * 300,
       won,
       duration: Math.round((Date.now() - s.startTime) / 1000),
-      headline: won ? `${s.myWins}-${s.aiWins} — SENSEI APPROVED` : `${s.myWins}-${s.aiWins} — MEDITATE AND RETURN`,
+      headline: won ? `${s.myWins}-${s.aiWins} — CHAMPION BEATEN` : `${s.myWins}-${s.aiWins} — RESET AND RUN IT BACK`,
     });
   }, []);
 
@@ -464,7 +464,7 @@ function KarateVsScene({
           });
           s.guardMeter = res.guardMeter;
           if (res.outcome === 'whiff' || res.outcome === 'sidestepped') { showMsg('DODGED!', '#00FF9D'); }
-          else if (res.outcome === 'perfectBlocked') { s.chi = Math.min(100, s.chi + 16); showMsg('PERFECT GUARD! CHI +16', '#00E5FF'); }
+          else if (res.outcome === 'perfectBlocked') { s.chi = Math.min(100, s.chi + 16); showMsg('PERFECT GUARD! POWER +16', '#00E5FF'); }
           else if (res.outcome === 'blocked') { s.myHp -= res.damage; s.chi = Math.min(100, s.chi + 10); showMsg(`GUARD — ${Math.round((s.guardMeter / GUARD_BREAK_THRESHOLD) * 100)}%`, '#00E5FF'); checkHp(); }
           else if (res.outcome === 'guardBreak') { s.myHp -= res.damage; s.playerFlinch = 0.5; s.blockHeld = false; showMsg('GUARD BROKEN!', '#FF3366'); checkHp(); }
           else { s.myHp -= res.damage; s.playerFlinch = 0.35; showMsg(`HIT! -${res.damage}`, '#FF3366'); checkHp(); }
@@ -639,7 +639,7 @@ export default function KarateVersus3D(props: GameProps) {
               <span className="text-xs text-white/60">{hud.myWins} – {hud.aiWins}</span>
             </div>
             <div className="w-[42%]">
-              <div className="flex justify-between text-xs font-bold text-white/80 mb-1"><span>{Math.max(0, Math.round(hud.aiHp))}</span><span>RIVAL SENSEI</span></div>
+              <div className="flex justify-between text-xs font-bold text-white/80 mb-1"><span>{Math.max(0, Math.round(hud.aiHp))}</span><span>THE CHAMPION</span></div>
               <div className="h-3 rounded-full bg-black/60 overflow-hidden flex justify-end"><div className="h-full rounded-full bg-[#FF3366] transition-all" style={{ width: `${Math.max(0, hud.aiHp)}%` }} /></div>
             </div>
           </div>

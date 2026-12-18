@@ -3,14 +3,17 @@
 /**
  * components/marketing/referral-card.tsx — the athlete's viral share card.
  * Fetches /api/marketing/referral (lazily mints the code), shows the share
- * link + live stats, and copies the link to the clipboard. Shards are earned
- * when a referred friend registers.
+ * link + live stats, and copies the link to the clipboard. Lab Credits and a cosmetic are earned
+ * when a referred friend registers (LANG-PASS B14, owner 2026-10-20; shards before).
  */
 
 import { useEffect, useState } from 'react';
 import { Copy, Check, Gift, Users, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { TYPE } from '@/lib/design/type';
+import { REFERRAL_SIGNUP_LC_AMOUNT } from '@/lib/marketing/referral-core';
+
+const referralLcLine = () => (REFERRAL_SIGNUP_LC_AMOUNT > 0 ? `${REFERRAL_SIGNUP_LC_AMOUNT} Lab Credits` : 'Lab Credits');
 
 interface Stats {
   code: string | null;
@@ -18,6 +21,7 @@ interface Stats {
   signups: number;
   conversions: number;
   shardsEarned: number;
+  lcEarned?: number;
 }
 
 export function ReferralCard() {
@@ -53,11 +57,12 @@ export function ReferralCard() {
     <div className="mx-auto mt-6 max-w-[680px] rounded-2xl border border-[#A855F7]/25 bg-[#A855F7]/[0.06] p-5">
       <div className="flex items-center gap-2">
         <Gift className="h-5 w-5 text-[#A855F7]" />
-        <h3 className="fel-heading text-lg font-bold text-white">Invite &amp; earn shards</h3>
+        <h3 className="fel-heading text-lg font-bold text-white">Share the game, earn rewards</h3>
       </div>
+      {/* LANG-PASS B14: was "Invite & earn shards … the currency you can't buy" (shards can be bought where the store is open) */}
       <p className={`mt-1 ${TYPE.body} text-white/60`}>
-        Share your link. When a friend creates an athlete, you earn{' '}
-        <span className="font-semibold text-[#C79BFF]">shards</span> — the currency you can’t buy.
+        Share your link. When a friend makes an account, you earn{' '}
+        <span className="font-semibold text-[#00E5FF]">{referralLcLine()}</span>, plus a cosmetic the first time.
       </p>
       <p className={`mt-2 ${TYPE.small} text-white/60`} data-invite-adults>
         Invites are for adults 18+
@@ -81,8 +86,11 @@ export function ReferralCard() {
       <div className="mt-4 grid grid-cols-3 gap-3">
         <Stat icon={<Users className="h-4 w-4" />} label="Signups" value={stats?.signups ?? 0} color="#00E5FF" />
         <Stat icon={<Check className="h-4 w-4" />} label="Converted" value={stats?.conversions ?? 0} color="#00FF9D" />
-        <Stat icon={<Sparkles className="h-4 w-4" />} label="Shards earned" value={stats?.shardsEarned ?? 0} color="#C79BFF" />
+        <Stat icon={<Sparkles className="h-4 w-4" />} label="LC earned" value={stats?.lcEarned ?? 0} color="#00E5FF" />
       </div>
+      {(stats?.shardsEarned ?? 0) > 0 && (
+        <p className={`mt-2 ${TYPE.small} text-white/50`}>Plus {stats!.shardsEarned} shards from earlier invites.</p>
+      )}
     </div>
   );
 }

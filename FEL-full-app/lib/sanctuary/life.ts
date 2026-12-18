@@ -9,6 +9,9 @@
  *   follow                    your partner, called: it keeps a slot behind your right shoulder, running when it falls behind
  *   eat · pet · fetch/bring   care (the mode asks, after care.ts said yes): it chews, wiggles, or chases the ball and brings it back
  *   happy · refuse            a hop and a heart; a full creature turns a fruit down
+ *   toStart · race            lane/sanctuary-finish (sanctuary.exhibitionsOn): the Garden run — it runs to its mark on the start line
+ *                             and waits; then the mode places it on the course each frame (exhibition.ts GardenRun), and after the
+ *                             finish the winner hops and the rest go back to their day. Unused, nothing here changes.
  *
  * On arrival your partner runs to meet you, wherever it is.
  *
@@ -19,7 +22,7 @@
 import { SLEEP_SPOTS, creatureCanStand, creatureY, hash01 } from './layout';
 import type { Dweller } from './roster';
 
-export type Act = 'wander' | 'idle' | 'sit' | 'toBed' | 'sleep' | 'notice' | 'greet' | 'shy' | 'follow' | 'eat' | 'pet' | 'fetch' | 'bring' | 'happy' | 'refuse' | 'train';
+export type Act = 'wander' | 'idle' | 'sit' | 'toBed' | 'sleep' | 'notice' | 'greet' | 'shy' | 'follow' | 'eat' | 'pet' | 'fetch' | 'bring' | 'happy' | 'refuse' | 'train' | 'toStart' | 'race';
 export type Emote = 'heart' | 'notice' | 'sleep' | 'question' | 'full';
 
 export interface DwellerState {
@@ -70,6 +73,8 @@ export const LINGER_SEC = 9;
  *  your shoulder sees it, not hidden behind your own body (m). */
 export const MEET_AHEAD_M = 1.1;
 export const MEET_SIDE_M = 1.0;
+/** lane/sanctuary-finish: a runner this near its start mark is on it (m). */
+export const RACE_MARK_M = 0.3;
 
 interface Mind {
   d: Dweller;
@@ -85,6 +90,8 @@ interface Mind {
   lingering: boolean;
   /** lane/finish-p6 (the care answer): it stops and looks at you until this garden time (a press it could not take). */
   attendUntil: number;
+  /** lane/sanctuary-finish: the way it faces on its start mark (rad). */
+  raceYaw: number;
 }
 
 const TWO_PI = Math.PI * 2;
@@ -117,7 +124,7 @@ export class GardenLife {
         id: d.id, x, y: creatureY(x, z), z, yaw: hash01(d.seed, 0, 9) * TWO_PI, act: 'idle', actSec: 0, speed: 0, emote: null,
         energy: 0.35 + 0.65 * hash01(d.seed, 0, 4), following: false, carrying: false,
       };
-      return { d, s, tx: x, tz: z, wait: 0.5 + i * 0.4, n: 0, noticedAt: -1e9, bed: i % SLEEP_SPOTS.length, hasTarget: false, lingering: false, attendUntil: -1 };
+      return { d, s, tx: x, tz: z, wait: 0.5 + i * 0.4, n: 0, noticedAt: -1e9, bed: i % SLEEP_SPOTS.length, hasTarget: false, lingering: false, attendUntil: -1, raceYaw: 0 };
     });
   }
 
@@ -256,6 +263,38 @@ export class GardenLife {
     return false;
   }
 
+  // ── lane/sanctuary-finish (sanctuary.exhibitionsOn): the Garden run. The mode moves a runner; its own day waits until the run is over.
+
+  /** Run to a start mark (x, z) and wait there facing `yaw`. Wakes a sleeper; the follow switch is kept for after the run. */
+  raceGather(id: string, x: number, z: number, yaw: number): void {
+    const m = this.mind(id);
+    if (!m) return;
+    if (m.s.act === 'sleep') m.s.energy = Math.max(m.s.energy, 0.6);
+    m.tx = x; m.tz = z; m.raceYaw = yaw; m.lingering = false;
+    this.setAct(m, 'toStart', 'notice');
+  }
+  /** On its start mark (and waiting there)? */
+  raceReady(id: string): boolean {
+    const m = this.mind(id);
+    return !!m && (m.s.act === 'race' || (m.s.act === 'toStart' && Math.hypot(m.tx - m.s.x, m.tz - m.s.z) <= RACE_MARK_M));
+  }
+  /** Placed by the run (each frame): where it is on the course, the way it runs (turned toward at the run's own rate, so a bend is a
+   *  turn and not a snap) and its pace for the stride. */
+  racePlace(id: string, x: number, z: number, yaw: number, speed: number, dt: number): void {
+    const m = this.mind(id);
+    if (!m) return;
+    if (m.s.act !== 'race') this.setAct(m, 'race');
+    m.s.x = x; m.s.z = z; m.s.y = creatureY(x, z); m.s.speed = speed; m.s.emote = null;
+    m.s.yaw = speed > 0 ? turnToward(m.s.yaw, yaw, TURN_RATE * 2 * dt) : turnToward(m.s.yaw, yaw, TURN_RATE * dt);
+  }
+  /** The run is over: the winner hops with a heart, the rest stay a while by the line, then go back to their day. */
+  raceEnd(id: string, won: boolean): void {
+    const m = this.mind(id);
+    if (!m || (m.s.act !== 'race' && m.s.act !== 'toStart')) return;
+    m.s.speed = 0;
+    if (won) this.setAct(m, 'happy', 'heart'); else this.linger(m);
+  }
+
   // ── the step ──
 
   step(dt: number, player: PlayerSpot, o: { noticeM: number; careTurn?: number | null }): void {
@@ -338,6 +377,11 @@ export class GardenLife {
         s.speed = 0; this.face(m, p.x, p.z, dt);
         if (s.actSec >= TRAIN_SEC) this.setAct(m, 'happy', 'heart');
         return;
+      case 'toStart':   // lane/sanctuary-finish: to its mark on the start line, then wait there facing up the course
+        if (this.walkTo(m, m.tx, m.tz, d.run, dt, RACE_MARK_M * 0.5) <= RACE_MARK_M) { s.speed = 0; s.emote = null; s.yaw = turnToward(s.yaw, m.raceYaw, TURN_RATE * dt); }
+        return;
+      case 'race':   // lane/sanctuary-finish: the mode places it (racePlace)
+        return;
       case 'happy':
         s.speed = 0; this.face(m, p.x, p.z, dt);
         if (s.actSec >= HAPPY_SEC) this.linger(m);
@@ -413,7 +457,7 @@ export class GardenLife {
     const ms = this.minds;
     for (let i = 0; i < ms.length; i++) {
       const a = ms[i].s;
-      if (a.act === 'sleep') continue;
+      if (a.act === 'sleep' || a.act === 'race') continue;   // lane/sanctuary-finish: a runner keeps its lane
       const pd = Math.hypot(a.x - p.x, a.z - p.z);
       if (pd < PERSONAL_SPACE_M && pd > 1e-4) this.nudge(a, (a.x - p.x) / pd, (a.z - p.z) / pd, PERSONAL_SPACE_M - pd);
       for (let j = i + 1; j < ms.length; j++) {
@@ -422,7 +466,7 @@ export class GardenLife {
         if (dd < 0.75 && dd > 1e-4) {
           const k = (0.75 - dd) / 2;
           this.nudge(a, dx / dd, dz / dd, k);
-          if (b.act !== 'sleep') this.nudge(b, -dx / dd, -dz / dd, k);
+          if (b.act !== 'sleep' && b.act !== 'race') this.nudge(b, -dx / dd, -dz / dd, k);
         }
       }
     }

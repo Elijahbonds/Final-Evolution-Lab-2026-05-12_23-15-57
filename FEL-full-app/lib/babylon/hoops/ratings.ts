@@ -21,6 +21,7 @@
 // pulling Babylon in; ratings.test.ts pins them against HandleSystem and the rulebook.
 
 import { feel } from '../../feel-panel/feel';
+import { CM_PER_IN, type UnitSystem } from '../../units/units';
 import { COSMETIC_CLAMP, playStampFor } from '../core/playFrame';
 
 // ── the athlete ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -49,10 +50,22 @@ export const POSITION_LEAN: Readonly<Record<HoopsPosition, Readonly<HoopsRatings
   big: { speed: -4, handle: -4, shooting: -2, finishing: 5, defense: 5 },
 };
 
-/** Playing height, in inches: 6'0" to 6'8". 6'4" is the standard frame every athlete plays at today. */
-export const HEIGHT_MIN_IN = 72;
+/** Playing height, in inches: 5'10" to 6'8". 6'4" is the standard frame every athlete plays at today.
+ *  LANG-PASS B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story): the range widens DOWNWARD,
+ *  72 (6'0") → 70 (5'10"). Every number from 6'0" to 6'8" is unchanged (the per-inch trade below is the same). assumption: 5'10" and
+ *  not lower, because 5'10" is the shortest height at which every position's trade still adds up to 0 — a guard at 5'10" already
+ *  sits on the 40 floor for finishing and defense (50 − 4 − 6), so a shorter guard would gain speed and handle for free. Going lower
+ *  means moving RATING_MIN, the owner's call. The look stays inside the 96–104 % cosmetic clamp (5'10" draws at 96 %, like 6'0"). */
+export const HEIGHT_MIN_IN = 70;
+/** The builder's lowest step (knob `hoops.heightMinIn`): 70 = the widened range, 72 = the old 6'0" floor. The server accepts
+ *  HEIGHT_MIN_IN and up whatever this says; the knob only decides how far the Shorter button goes. */
+export const HEIGHT_MIN_BUILDER_IN = 70;
 export const HEIGHT_MAX_IN = 80;
 export const HEIGHT_DEFAULT_IN = 76;
+/** The builder's lowest step as read now: the knob, never below what the server accepts. */
+export function builderMinHeightIn(): number {
+  return Math.max(HEIGHT_MIN_IN, Math.min(HEIGHT_MAX_IN, Math.round(feel('hoops.heightMinIn', HEIGHT_MIN_BUILDER_IN))));
+}
 /** What each inch over 6'4" does to the starting ratings (an inch under does the opposite). Adds up to 0: taller is a trade. */
 export const HEIGHT_LEAN_PER_IN: Readonly<HoopsRatings> = { speed: -1, handle: -1, shooting: 0, finishing: 1, defense: 1 };
 
@@ -66,9 +79,10 @@ export const NEUTRAL_ATHLETE: Readonly<HoopsAthlete> = Object.freeze({
   ratings: { ...NEUTRAL_RATINGS }, position: DEFAULT_POSITION, heightIn: HEIGHT_DEFAULT_IN,
 });
 
-/** Feet and inches, the way a player reads a height: 76 → 6'4". */
-export function heightLabel(inches: number): string {
+/** Feet and inches, the way a player reads a height: 76 → 6'4". With `units` 'metric' (LANG-PASS B18): 76 → 193 cm. */
+export function heightLabel(inches: number, units?: UnitSystem): string {
   const n = Math.round(inches);
+  if (units === 'metric') return `${Math.round(n * CM_PER_IN)} cm`;
   return `${Math.floor(n / 12)}'${n % 12}"`;
 }
 
@@ -262,13 +276,15 @@ const signed = (x: number, digits: number, unit: string) => {
 };
 const pct = (x: number) => signed(x * 100, 1, '%');
 const cm = (m: number) => signed(m * 100, 1, ' cm');
+/** A reach in the screen's one unit system (LANG-PASS B18): centimetres when no system is named (today) or metric; inches imperial. */
+const reach = (m: number, units?: UnitSystem) => (units === 'imperial' ? signed((m * 100) / CM_PER_IN, 1, ' in') : cm(m));
 const sec = (s: number) => signed(s, 2, ' s');
 
 /**
  * What a rating does, in plain words, against today's standard — the line the builder prints under each rating. `rating` 50 reads
  * "Standard". Built from the same bands as `tuningFor`, so the screen cannot promise a number the game does not play.
  */
-export function effectLine(id: HoopsRatingId, rating: number, b: RatingBands = bands()): string {
+export function effectLine(id: HoopsRatingId, rating: number, b: RatingBands = bands(), units?: UnitSystem): string {
   const l = lift(rating);
   if (l === 0) return 'Standard';
   switch (id) {
@@ -276,14 +292,14 @@ export function effectLine(id: HoopsRatingId, rating: number, b: RatingBands = b
     case 'handle': return `Combo window ${sec(l * b.handle * CHAIN_WINDOW_SEC_PER_HANDLE)}, moves beat a defender ${l > 0 ? 'more' : 'less'} easily`;
     case 'shooting': return `Green window ${pct(l * b.green)}`;
     case 'finishing': return `Defenders bother your finishes ${pct(l * b.finish).replace(/^[+−]/, '')} ${l > 0 ? 'less' : 'more'}`;
-    case 'defense': return `Slide ${pct(l * b.slide)}, steal reach ${cm(l * b.stealReach * TODAY_STEAL_RANGE_M)}, block reach ${cm(l * b.blockReachM)}`;
+    case 'defense': return `Slide ${pct(l * b.slide)}, steal reach ${reach(l * b.stealReach * TODAY_STEAL_RANGE_M, units)}, block reach ${reach(l * b.blockReachM, units)}`;
   }
 }
 
 /** What a playing height does, in plain words: 6'4" reads "Standard reach". */
-export function heightLine(heightIn: number, b: RatingBands = bands()): string {
+export function heightLine(heightIn: number, b: RatingBands = bands(), units?: UnitSystem): string {
   const dh = clampHeight(heightIn) - HEIGHT_DEFAULT_IN;
-  return dh === 0 ? 'Standard reach' : `Reach ${cm(dh * b.heightReachMPerIn)}`;
+  return dh === 0 ? 'Standard reach' : `Reach ${reach(dh * b.heightReachMPerIn, units)}`;
 }
 
 /** How tall the hero is DRAWN at this playing height (a root scale; 1 at 6'4"), inside the cosmetic clamp. Rating-free runs and

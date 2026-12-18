@@ -72,7 +72,8 @@ describe('CT-10 — withButtons names the buttons in a line; no family is the li
   });
   it('the dunk host decorates the live hint at render; the mode\'s literals are unchanged', () => {
     const host = read('components/games/dunk-babylon.tsx');
-    expect(host).toContain("const hint = typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? withButtons(hud.hint, padFamily) : '';");
+    // LANG-PASS B5 (owner 2026-12-17): a pad still reads its own buttons through withButtons; the keyboard now reads the keys
+    expect(host).toContain("const hint = typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? (hintDevice === 'keys' ? hintForDevice(hud.hint, 'dunk', 'keys') : withButtons(hud.hint, padFamily)) : '';");
     expect(host).toContain('bus.onPads((pads) => setPadFamily(pads.length ? familyFor(pads[0].profileId) : null))');
     expect(read('lib/babylon/modes/DunkMode.ts')).toContain("const RUN_LIVE_HINT = 'HOLD to run — then tap jump';");
   });

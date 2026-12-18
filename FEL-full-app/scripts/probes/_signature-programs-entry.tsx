@@ -9,7 +9,7 @@
 //   pain       a pain check-in that said stop and check with a clinician: calm work only, the check-in's own words
 //   locked     week 2 for an adult without FEL Pro, payments off: the lock, no content
 //   youth      a 15-year-old in Basketball Skills: kept on the phone, youth rules, the free week only
-//   painfree   Pain-Free Prehab: the prehab note on top, week 1 in progress
+//   painfree   Prehab Foundations: the prehab note on top, week 1 in progress
 //   review     /coach/admin/programs: the owner's review with the checks, the gaps and the editor open
 import { createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';

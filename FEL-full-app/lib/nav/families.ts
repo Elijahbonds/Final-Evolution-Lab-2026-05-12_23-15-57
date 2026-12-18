@@ -57,13 +57,15 @@ export const FAMILIES: Family[] = [
     modes: ['football', 'soccer', 'baseball', 'derby', 'tennis', 'volleyball', 'golf', 'tiebreak'],   // DERBY-KEY: the derby is back on the shelf
   },
   {
-    id: 'party', label: 'Party', blurb: 'What you put on when people are round.', accent: PALETTE.gold,
+    id: 'party', label: 'Party', blurb: 'What you put on when people are around.', accent: PALETTE.gold,
     modes: ['carnival', 'brainBrawl', 'whoSceneIt', 'irl'],
   },
   {
-    id: 'craft', label: 'Craft', blurb: 'Rhythm, performance and the story.', accent: PALETTE.indigo,
+    id: 'craft', label: 'Craft', blurb: 'Rhythm and performance.', accent: PALETTE.indigo,
     // HOTFIX (2026-09-24): 'music' (was 'musicAcademy'), the key MODE_INFO and the Academy's GameShell use.
-    modes: ['dance', 'music', 'acting', 'storyMode'],
+    // LANG-PASS L3 + B21 (owner 2026-12-17): 'storyMode' (The Nexus Initiative) left the shelf; it is an archive now (OFF_SHELF).
+    // The Story door opens Open Run. Nothing is deleted: /story and /modes still open it.
+    modes: ['dance', 'music', 'acting'],
   },
 ];
 
@@ -73,9 +75,10 @@ export const FAMILIES: Family[] = [
  */
 export const OFF_SHELF: Record<string, string> = {
   mirror: 'the movement screen lives on Train, beside the programming it feeds',
-  training: 'Iron Paradise is training, not a game to pick from a shelf',
+  training: 'the Sand Pit Circuit is training, not a game to pick from a shelf',
   kitchens: 'the Fuel floor and the kitchen marketplace live on Train',
   marketplace: 'the store is reached from Profile, where the wallet is',
+  storyMode: 'Archive: The Nexus Initiative, the first story map. The Story door opens Open Run now; the archive stays at /story and on All modes',
 };
 
 // IRON-PARADISE-OUT (2026-10-03): a parked mode (lib/unlisted-modes.ts) can never reach the shelf, even if a

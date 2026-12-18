@@ -79,13 +79,14 @@ function shell(inner: string): string {
   </div>`;
 }
 
+// LANG-PASS L10 (A10): the landing's own voice, not currency talk (was "earn coins and prestige shards, and climb the ranks", to /modes).
 export async function sendWelcomeEmail(to: string, name?: string | null): Promise<boolean> {
   const url = process.env.NEXTAUTH_URL || '';
   const inner = `
-    <h2 style="margin:0 0 10px;font-size:22px">Welcome${name ? `, ${name}` : ''} 🔥</h2>
-    <p style="color:#c7cbd1;line-height:1.6">You just stepped into the lab. Train across every mode, earn <b style="color:#FFD700">coins</b> and prestige <b style="color:#C79BFF">shards</b>, and climb the ranks.</p>
-    <p style="color:#c7cbd1;line-height:1.6">Jump in and play your first session to start earning.</p>
-    <a href="${url}/modes" style="display:inline-block;margin-top:8px;background:#00E5FF;color:#001014;font-weight:700;padding:11px 20px;border-radius:10px;text-decoration:none">Enter the Lab</a>`;
+    <h2 style="margin:0 0 10px;font-size:22px">Welcome to the Lab${name ? `, ${name}` : ''}</h2>
+    <p style="color:#c7cbd1;line-height:1.6">Throw down in Venice, then start training to dunk for real, with a coach in your corner when you're ready.</p>
+    <p style="color:#c7cbd1;line-height:1.6">— Elijah</p>
+    <a href="${url}/play" style="display:inline-block;margin-top:8px;background:#00E5FF;color:#001014;font-weight:700;padding:11px 20px;border-radius:10px;text-decoration:none">Play now</a>`;
   return send({ kind: 'welcome', notificationId: process.env.NOTIF_ID_WELCOME_EMAIL, subject: 'Welcome to Final Evolution Lab', body: shell(inner), recipient: to });
 }
 
@@ -96,18 +97,32 @@ export async function notifyAdminNewLead(email: string, source: string): Promise
   return send({ kind: 'lead-alert', notificationId: process.env.NOTIF_ID_NEW_LEAD_CAPTURED, subject: `New FEL lead: ${email}`, body: shell(inner), recipient: owner, replyTo: email });
 }
 
-export async function sendReengageEmail(to: string, name: string | null | undefined, coins: number, shards: number): Promise<boolean> {
+// LANG-PASS B15 (owner 2026-12-17, "take every recommendation"): softened, no pressure mechanic. It said "Your Final Evolution
+// Lab rewards are waiting", "You've banked N coins and N shards" (the route's teaser numbers, not the reader's balance) and
+// "keep the streak alive". The two numbers are still accepted so older callers compile; they are no longer shown. The send
+// is for verified adults only (app/api/marketing/reengage/route.ts): marketing is off for teens.
+export async function sendReengageEmail(to: string, name: string | null | undefined, _coins?: number, _shards?: number): Promise<boolean> {
   const url = process.env.NEXTAUTH_URL || '';
-  const inner = `<h2 style="margin:0 0 10px;font-size:22px">Your lab is waiting${name ? `, ${name}` : ''}</h2>
-    <p style="color:#c7cbd1;line-height:1.6">You've banked <b style="color:#FFD700">${coins.toLocaleString('en-US')} coins</b> and <b style="color:#C79BFF">${shards.toLocaleString('en-US')} shards</b>. Come back for a run and keep the streak alive.</p>
+  const inner = `<h2 style="margin:0 0 10px;font-size:22px">Your court's still lit${name ? `, ${name}` : ''}</h2>
+    <p style="color:#c7cbd1;line-height:1.6">Come run it back whenever you're ready. Every mode is free to play.</p>
     <a href="${url}/modes" style="display:inline-block;margin-top:8px;background:#00FF9D;color:#00140c;font-weight:700;padding:11px 20px;border-radius:10px;text-decoration:none">Play Now</a>`;
-  return send({ kind: 'reengage', notificationId: process.env.NOTIF_ID_COME_BACK_PLAY, subject: 'Your Final Evolution Lab rewards are waiting', body: shell(inner), recipient: to });
+  return send({ kind: 'reengage', notificationId: process.env.NOTIF_ID_COME_BACK_PLAY, subject: "Your court's still lit", body: shell(inner), recipient: to });
 }
 
-export async function sendReferralRewardEmail(to: string, name: string | null | undefined, shards: number): Promise<boolean> {
+export async function sendReferralRewardEmail(
+  to: string, name: string | null | undefined, reward: number | { lc: number; cosmetic: string | null },
+): Promise<boolean> {
   const url = process.env.NEXTAUTH_URL || '';
-  const inner = `<h2 style="margin:0 0 10px;font-size:22px">Referral reward unlocked 💠</h2>
-    <p style="color:#c7cbd1;line-height:1.6">Someone joined using your link — you earned <b style="color:#C79BFF">${shards} shards</b>. Keep sharing to earn more.</p>
+  // LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17): the referral pays Lab Credits plus a cosmetic, and the email says
+  // exactly what landed (lib/marketing/referral.ts). A bare number is the old shard payout (REFERRAL_SIGNUP_PAYS_LC = 0).
+  const earned = typeof reward === 'number'
+    ? `<b style="color:#C79BFF">${reward} shards</b>`
+    : [
+        reward.lc > 0 ? `<b style="color:#00E5FF">${reward.lc.toLocaleString('en-US')} Lab Credits</b>` : '',
+        reward.cosmetic ? `a cosmetic, the <b style="color:#00E5FF">${reward.cosmetic}</b>` : '',
+      ].filter(Boolean).join(' and ');
+  const inner = `<h2 style="margin:0 0 10px;font-size:22px">A friend joined from your link</h2>
+    <p style="color:#c7cbd1;line-height:1.6">Thanks for sharing the game${name ? `, ${name}` : ''}. Someone made an account from your link, and you earned ${earned}.${typeof reward === 'number' ? '' : ' Lab Credits have no cash value.'}</p>
     <a href="${url}/profile" style="display:inline-block;margin-top:8px;background:#A855F7;color:#fff;font-weight:700;padding:11px 20px;border-radius:10px;text-decoration:none">See your rewards</a>`;
   return send({ kind: 'referral', notificationId: process.env.NOTIF_ID_REFERRAL_REWARD, subject: 'You earned a referral reward', body: shell(inner), recipient: to });
 }

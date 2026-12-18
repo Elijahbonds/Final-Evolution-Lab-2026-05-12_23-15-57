@@ -8,7 +8,7 @@
 //   build.hoops = {
 //     v: 1,
 //     position: 'guard' | 'wing' | 'big',
-//     heightIn: 72–80,                      // playing height, 6'0"–6'8"
+//     heightIn: 70–80,                      // playing height, 5'10"–6'8" (LANG-PASS B18: was 72–80)
 //     steps: { speed, handle, shooting, finishing, defense },   // upgrade steps bought, each ≥ 0
 //     points: { earned, through, day, dayEarned },              // upgrade points: all ever earned, and the claim ledger
 //   }
@@ -38,7 +38,7 @@ import { ceilingFor } from '../schema/ceilings';
 import type { PrqAxisId, RatedRow } from '../schema/types';
 import {
   HOOPS_RATING_IDS, HOOPS_POSITIONS, DEFAULT_POSITION, HEIGHT_DEFAULT_IN, HEIGHT_MIN_IN, HEIGHT_MAX_IN, RATING_MAX, RATING_MIN,
-  RATING_LABEL, startingRatings, type HoopsAthlete, type HoopsPosition, type HoopsRatingId, type HoopsRatings,
+  RATING_LABEL, heightLabel, startingRatings, type HoopsAthlete, type HoopsPosition, type HoopsRatingId, type HoopsRatings,
 } from '../../babylon/hoops/ratings';
 
 export const HOOPS_BUILD_VERSION = 1;
@@ -237,7 +237,7 @@ export function applyChoice(current: HoopsBuild, choice: HoopsChoice, prq?: Part
   if (!(HOOPS_POSITIONS as readonly unknown[]).includes(position)) issues.push({ field: 'position', message: 'Pick Guard, Wing or Big.' });
   const h = choice.heightIn;
   if (!(typeof h === 'number' && Number.isInteger(h) && h >= HEIGHT_MIN_IN && h <= HEIGHT_MAX_IN)) {
-    issues.push({ field: 'heightIn', message: 'Height must be from 6\'0" to 6\'8".' });
+    issues.push({ field: 'heightIn', message: `Height must be from ${heightLabel(HEIGHT_MIN_IN)} to ${heightLabel(HEIGHT_MAX_IN)}.` });
   }
   const raw = (choice.steps && typeof choice.steps === 'object' && !Array.isArray(choice.steps) ? choice.steps : null) as Record<string, unknown> | null;
   const steps = {} as HoopsRatings;

@@ -122,7 +122,7 @@ const BUDGET_SEC: Record<Phase, number> = { loadout: 12, fighting: 120, roundOve
  *  not hold and a dispose did not cancel — it called enterLoadout on disposed rigs). */
 const ROUND_OVER_SEC = 2.4;
 /** The fight-phase controls line: ONE static string. IMPROVE (2026-10-06): it names the DRAGON now (mixedRules). */
-const MIXED_HINT = 'Knock them past the glowing edge for a RING OUT · side-step verticals (A/Y), punish steppers with the sweep (B) · tap GUARD at the last instant to parry · full CHI + Y = the DRAGON';
+const MIXED_HINT = 'Knock them past the glowing edge for a RING OUT · side-step verticals (A/Y), punish steppers with the sweep (B) · tap GUARD at the last instant to parry · full POWER + Y = the DRAGON';
 const LOADOUT_HINT = 'D-PAD or STICK up/down — pick FISTS or STAFF (rival takes the other) · any attack button to lock in';
 /** IMPROVE (2026-10-06): one shared zero for the velocity defaults (it was a new Vector3 per call). Never written. */
 const ZERO: Readonly<Vector3> = Vector3.Zero();
@@ -445,7 +445,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
     meDash = { dir, left: homing ? DASH.homingMaxSec : DASH.sec, homing };
     meDashIframeSec = DASH.iframes; meDashUntil = now() + (homing ? DASH.homingMaxSec : DASH.sec) * 1000; lastDashSec = now() / 1000;
     SoundKit.play('whoosh', { pitch: homing ? 1.35 : 1.2, volume: 0.45 }); if (homing) ctx.camDirector.pulse(0.25, 0.3);
-    console.info(`[MC-STORM] ${homing ? 'chakra dash' : 'dash'}`);
+    console.info(`[MC-STORM] ${homing ? 'power dash' : 'dash'}`);
   }
   function endStrike(mine: boolean): void { if (mine) { striking = false; myImpactAt = null; } else { foeStriking = false; foeImpactAt = null; } animOf(mine).strike = null; }
   /** IMPROVE (2026-10-06): when MY swing connects (page ms) — the rival's parry is timed to it, and past it my swing is a

@@ -21,8 +21,8 @@
     "body": "Reduced turns off screen flashes and camera shake in every game, and cuts hit-stops and slow-motion to a blink. Only the picture changes: every window, timer and score is the same. A slow-mo you are timing a press inside (the dunk's hang) keeps its length for that reason."
   },
   "colorVision": {
-    "title": "COLOUR VISION",
-    "body": "Swaps the game HUD's colours for ones you can tell apart, and adds a pattern beside each colour cue: the perfect band hatched, the good band edged. Only colours and patterns change; every window, meter and score is the same.",
+    "title": "COLOR VISION",
+    "body": "Swaps the game HUD's colors for ones you can tell apart, and adds a pattern beside each color cue: the perfect band hatched, the good band edged. Only colors and patterns change; every window, meter and score is the same.",
     "off": "Standard",
     "deuteranopia": "Deuteranopia (green-weak)",
     "protanopia": "Protanopia (red-weak)",

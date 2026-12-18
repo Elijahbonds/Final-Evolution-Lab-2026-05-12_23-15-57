@@ -54,7 +54,7 @@ export function BrandingPanel({ api = COACH_BRANDING_API }: { api?: string }) {
       <div className="mt-3 space-y-2">
         <input aria-label="Brand name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Dee Strength" className={input} />
         <div className="flex items-center gap-2">
-          <input aria-label="Accent colour" type="color" value={accent} onChange={(e) => setAccent(e.target.value.toUpperCase())} className="h-10 w-14 shrink-0 rounded-lg border border-white/10 bg-transparent" />
+          <input aria-label="Accent color" type="color" value={accent} onChange={(e) => setAccent(e.target.value.toUpperCase())} className="h-10 w-14 shrink-0 rounded-lg border border-white/10 bg-transparent" />
           <input aria-label="Accent hex" value={accent} onChange={(e) => setAccent(e.target.value)} className={input} />
         </div>
         <div className="flex flex-wrap gap-2">

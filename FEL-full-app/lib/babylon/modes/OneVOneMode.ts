@@ -1920,9 +1920,9 @@ export const OneVOneMode: ModeDefinition = (() => {
               foeStunSec = Math.max(foeStunSec, 0.3);
               if (rr) defReact(rr); else foeAnimTree.beat('bball_contact_react', { fadeSec: 0.07 });
               ctx.feel?.impact?.(0.2);
-              bannerFlash(ctx, 'HE BIT THE JAB — GO!', 600);
+              bannerFlash(ctx, 'BIT THE JAB — GO!', 600);
               micBite();   // THE MIC
-            } else if (threat.shown >= 3) bannerFlash(ctx, 'HE IS NOT BUYING IT', 550);
+            } else if (threat.shown >= 3) bannerFlash(ctx, 'NOT BUYING IT', 550);
             console.info(`[1V1-THREAT] jab #${threat.shown} odds ${odds.toFixed(2)} bought ${bought}`);
           }
           stickHeld = 0; stickPeak = 0; jabEligible = false;
@@ -2270,7 +2270,7 @@ export const OneVOneMode: ModeDefinition = (() => {
 
         // shot start — drive context first: a hot drive DUNKS instead of metering
         if (stickShot && !stickShot.started) {   // POST HOOK: the shimmy beat before the hook; a tap let go before the shot is nothing
-          if (stickShot.shimmy && !stickShot.shimmied) { stickShot.shimmied = true; meAnimTree.beat('bball_shimmy_quick', { fadeSec: 0.05, speedRatio: 1 }); SoundKit.play('whoosh', { pitch: 1.1, volume: 0.3 });   /* H2b (plan §4.23): its own 0.22 s sell, not the hesi at 1.5× */ if (foeStunSec === 0 && !foeFloored && distXZ(me.root.position, foe.root.position) < 2.0 && roll() < 0.45) { foeStunSec = 0.4; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); bannerFlash(ctx, 'SHIMMY — HE BIT!', 600); micBite(); } }   // THE MIC: the bite
+          if (stickShot.shimmy && !stickShot.shimmied) { stickShot.shimmied = true; meAnimTree.beat('bball_shimmy_quick', { fadeSec: 0.05, speedRatio: 1 }); SoundKit.play('whoosh', { pitch: 1.1, volume: 0.3 });   /* H2b (plan §4.23): its own 0.22 s sell, not the hesi at 1.5× */ if (foeStunSec === 0 && !foeFloored && distXZ(me.root.position, foe.root.position) < 2.0 && roll() < 0.45) { foeStunSec = 0.4; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); bannerFlash(ctx, 'SHIMMY — BIT!', 600); micBite(); } }   // THE MIC: the bite
           shimmyLeft = Math.max(0, shimmyLeft - dt);
           if (Math.hypot(postStick.x, postStick.y) < 0.35 && shimmyLeft <= 0) stickShot = null;
         }
@@ -3133,7 +3133,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       const right = new Vector3(dir.z, 0, -dir.x);
       ctx.camDirector.setFixed(RIM_FLOOR.add(right.scale(3.6)).add(dir.scale(-1.4)).add(new Vector3(0, 1.5, 0)), 1.7, true);
       showtimeCam = true;
-      bannerFlash(ctx, kind === 'poster' ? 'SHOWTIME — OVER HIM · SQUARE AT THE RIM' : 'SHOWTIME — SQUARE AT THE RIM', 900);
+      bannerFlash(ctx, kind === 'poster' ? 'SHOWTIME — OVER THE TOP · SQUARE AT THE RIM' : 'SHOWTIME — SQUARE AT THE RIM', 900);
       console.info(`[1V1-SHOWTIME] ${picked.label} (${picked.clip}) ${kind === 'poster' ? 'over a body' : 'open'} — time the flush`);
     }
     // THE STANDING DUNK GATHERS FIRST (DEFENSE-LOOK, 2026-09-17): a two-foot squat under the rim, then the flight.
@@ -3223,7 +3223,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             micName = spec.label; mic?.crowd('crowd.ooh', 1);   // THE MIC: the stands gasp at the trick; the call will name it
             ctx.camDirector.pulse(0.4, 0.45);
             SoundKit.play('whoosh', { pitch: 1.3, volume: 0.45 });
-            bannerFlash(ctx, onTheBump ? `${spec.label} ON HIM!` : spec.label, 900);
+            bannerFlash(ctx, onTheBump ? `${spec.label} ON 'EM!` : spec.label, 900);
           } else {
             // a trick you could not land is a decision with a price — that is what makes throwing one mean anything
             made = roll() < pressFloored(trickPctFor(c.pct, spec, judge), c.pct);   // hoops-p09: a mistimed trick never pays less than the plain dunk (hoops.pressFloorOn)
@@ -3611,7 +3611,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       SoundKit.play('whoosh', { pitch: 0.9, volume: 0.4 });
     }
     putHud(ctx, { shotType: '', shotMeterT: 0 });
-    bannerFlash(ctx, bit ? 'HE BIT THE PUMP!' : 'PUMP FAKE', 500);
+    bannerFlash(ctx, bit ? 'BIT THE PUMP!' : 'PUMP FAKE', 500);
     if (bit) micBite();   // THE MIC
     console.info(`[1V1-MOVE] pump fake bit ${bit}`);
   }
@@ -3722,7 +3722,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       const beaten = inReach && !habitReadsKey(key);   // lane/ai-defender: a spin he has seen too often is read — he stays with it
       if (inReach) habits.note(key);
       if (beaten) { foeStunSec = SPIN_STUN_SEC; foeAnimTree.beat('bball_contact_react', { fadeSec: 0.06 }); }
-      bannerFlash(ctx, beaten ? 'SPIN — BEAT HIM!' : 'SPIN!', 500);
+      bannerFlash(ctx, beaten ? 'SPIN — BLOW BY!' : 'SPIN!', 500);
       console.info(`[1V1-MOVE] spin shoulder clear beaten ${beaten}`);
     }
     if (spin.t < spin.plan.sec) return;
@@ -3987,7 +3987,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       SoundKit.play('thud', { volume: 0.8 });   // a body hits the floor; a floor does not ring
       ctx.feel?.impact?.(0.55);
       ctx.juice.shake(0.09, 140);
-      bannerFlash(ctx, 'ANKLES — HE IS DOWN!', 1100);
+      bannerFlash(ctx, 'ANKLES!', 1100);
       bigPlayHere(ctx, 'ankles');   // lane/cam-impact: the ankle-breaker that drops him
       micAnkles('down');   // THE MIC
       console.info(`[1V1-HANDLE] HARD ankle break, chain ${chain.length} handle ${handle}`);
@@ -3998,7 +3998,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       { const f = meDribble.facing; const right = new Vector3(Math.cos(f), 0, -Math.sin(f)); const bite = right.scale(moveDir === 'right' ? -1 : 1);
         victimSlide = { dir: bite, left: ANKLE_BITE.dist, mps: ANKLE_BITE.mps }; console.info(`[1V1-HANDLE] bite ${moveDir === 'right' ? 'left' : 'right'} ${ANKLE_BITE.dist} m`); }
       ctx.feel?.impact?.(0.35);
-      bannerFlash(ctx, tier === 'highlight' ? 'ANKLES!' : 'SHOOK HIM!');
+      bannerFlash(ctx, tier === 'highlight' ? 'ANKLES!' : "SHOOK 'EM!");
       micAnkles(tier === 'highlight' ? 'big' : 'shook');   // THE MIC
       console.info(`[1V1-HANDLE] ankle break, chain ${chain.length} handle ${handle} odds ${odds.toFixed(2)}`);
     }

@@ -36,7 +36,7 @@ const LIVE: readonly string[] = [
   // hintFor, owner picks 1v1 #1 and 3v3 #7): each line is keyed to what is happening now — the ball loose, a shot up, a
   // gather, a flight, a post-up, the rim in reach, standing set, dribbling, defending — and changes as play does
   'GET OUT OF THE PAINT',
-  'LOOSE BALL — GO GET IT · L1 BOXES OUT', 'SHOT UP — L1 BOX OUT · TRIANGLE (I) TO CONTEST', 'HE IS GATHERING — TRIANGLE (I) TO BLOCK',
+  'LOOSE BALL — GO GET IT · L1 BOXES OUT', 'SHOT UP — L1 BOX OUT · TRIANGLE (I) TO CONTEST', 'RIVAL IS GATHERING — TRIANGLE (I) TO BLOCK',
   'STAY IN FRONT · SQUARE (L) STEAL ON THE CROSSOVER · HOLD CIRCLE (K) TAKE THE CHARGE', 'SQUARE AT THE RIM — TIME THE FLUSH',
   'FLICK THE RIGHT STICK FOR A TRICK', 'LET GO OF SQUARE (L) IN THE GREEN · EARLY = PUMP FAKE', 'GO GET THE BOARD · L1 BOXES OUT',
   'POST: SQUARE HOOK · STICK OFF THE RIM + SQUARE FADE · SWING THE STICK = SPIN', 'R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN',
@@ -48,7 +48,7 @@ const LIVE: readonly string[] = [
   'Q / F HELD: U 8 O H ; M , . ARE STILL THE PRO STICK — THE SAME DRIBBLE MOVES',
   'BRACED: THE DRIBBLE STICK IS STILL THE PRO STICK — THE SAME DRIBBLE MOVES',
   'TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP', 'RIGHT STICK = DRIBBLE MOVES · R2 (SHIFT) SPRINT · SQUARE (L) SHOOT',
-  'LOOSE BALL — GO GET IT · L1 (Q) BOXES OUT', 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MAN', 'THEY SWUNG IT — CLOSE OUT ON THE CATCH',
+  'LOOSE BALL — GO GET IT · L1 (Q) BOXES OUT', 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MARK', 'THEY SWUNG IT — CLOSE OUT ON THE CATCH',
   'STAY IN FRONT OF THE RING · SQUARE (L) POKE · HOLD CIRCLE (K) TAKE THE CHARGE', 'GO GET THE BOARD · L1 (Q) BOXES OUT',
   'CRASH THE GLASS · HOLD L1 (Q) TO BOX OUT', 'GET OPEN · BOTTOM BUTTON (J) CALLS FOR THE BALL',
   'TAP THE STICK TO JAB · BOTTOM BUTTON (J) PASS · CIRCLE (K) SCREEN', 'LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT',
@@ -88,7 +88,7 @@ const LIVE: readonly string[] = [
   // not hints at all: a boost gauge's caption (boost-hud.tsx), and the strings a hint's condition compares against
   'HOLD RB · SHIFT', 'LANDINGS FILL IT · RB ON PAD / TOUCH', 'DRIFTS FILL IT · RB ON PAD / TOUCH', 'CLOSE PASSES FILL IT · RB ON PAD / TOUCH',
   'rival', 'mine', 'defense', 'gather', 'shot', 'Ready', 'Set',
-  'LET GO OF SQUARE', 'SQUARE AT THE RIM', 'FLICK THE RIGHT STICK', 'HE IS GATHERING', 'SHOT UP',   // onevoneRules hintUrgent's prefixes
+  'LET GO OF SQUARE', 'SQUARE AT THE RIM', 'FLICK THE RIGHT STICK', 'RIVAL IS GATHERING', 'SHOT UP',   // onevoneRules hintUrgent's prefixes
 ];
 
 /** Code no route runs (each file says so, or nothing registered imports it). Checked below to stay unreachable. */

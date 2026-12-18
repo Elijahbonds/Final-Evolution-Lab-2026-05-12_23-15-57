@@ -85,6 +85,7 @@ describe('mode menu contract', () => {
     expect(html).toContain('Tiebreak Blitz');
     // IRON-PARADISE-OUT (#150): training stays unlisted. The catalogue reads visibleModeEntries(),
     // which already drops parked modes, so Iron Paradise must not reappear on /modes.
+    expect(html).not.toContain('Sand Pit Circuit');   // LANG-PASS B3: the parked mode's new name (was Iron Paradise)
     expect(html).not.toContain('Iron Paradise');
     expect(html).toContain('Neuro-Mechanic Mirror');
     expect(html).not.toContain('Marketplace');

@@ -91,7 +91,7 @@ const ASSIST_COOLDOWN_SEC = 9;
 const ASSIST_DMG = 8;
 const ASSIST_HIT_SEC = 0.35;   // the assist lands its blow this long after blinking in
 /** IMPROVE (2026-10-06): one static hint — L1 is the chakra charge now (it advertised a paid copy of the free X dash). */
-export const SHOWDOWN_HINT = 'X tap dash · hold X guard · hold L1 charge chakra · R1 substitute their strike · SELECT assist · R2 focus · full chakra + Y = ULTIMATE';
+export const SHOWDOWN_HINT = 'X tap dash · hold X guard · hold L1 charge power · R1 substitute their strike · SELECT assist · R2 focus · full power + Y = ULTIMATE';
 
 // IMPROVE (2026-10-06): 'ready' — the round-start beat (ROUND n … FIGHT!); 'roundOver' — the KO pause. The fight used to
 // carry on under the KO banner for 1.8 s (a second KO in it counted a second round) and the next round began with no call.
@@ -143,7 +143,7 @@ export const ShowdownMode: ModeDefinition = (() => {
   // IMPROVE (2026-10-06): who is in the ultimate's cut, and the rival's — armed on one heavy, played only if it lands
   let ultBy: 'me' | 'foe' = 'me';
   const foeUlt = new UltimateArm();
-  let foeFullCalled = false;   // the "RIVAL CHAKRA FULL" call, once per fill
+  let foeFullCalled = false;   // the "RIVAL POWER FULL" call, once per fill
   let foeSubstituted = 0;      // IMPROVE (2026-10-06): a rival substitution's beat — my swing in flight finds nobody
   let charging = false;        // IMPROVE (2026-10-06): L1 held — the chakra charge
   let clock = 0;               // IMPROVE (2026-10-06): the mode's game clock (banners)
@@ -464,7 +464,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     const foeSwing = foeStrike.current && foeStrike.current.phase !== 'done';
     const dist = Vector3.Distance(player.root.position, rival.root.position);
     if (!foeSwing || dist > 3) { banner(ctx, 'NOTHING TO SUBSTITUTE', 500); return; }
-    if (!meDef.canSubstitute(chakra.value, now())) { banner(ctx, 'NO CHAKRA', 500); return; }
+    if (!meDef.canSubstitute(chakra.value, now())) { banner(ctx, 'NO POWER', 500); return; }
     chakra.spend(SUBSTITUTION_CHI_COST);
     meDef.spendSubstitution(now());
     meSubstituted = now() + 400;
@@ -537,7 +537,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     // IMPROVE (2026-10-06), TUNED: the reach is checked BEFORE the bar is spent — it was only checked after the 1.1 s cut,
     // so a full bar could be paid for "ULTIMATE WHIFFED!"
     if (!ultimateReaches(Vector3.Distance(player.root.position, rival.root.position))) { banner(ctx, 'GET CLOSE FOR THE ULTIMATE', 600); return; }
-    if (!chakra.spendUltimate()) { banner(ctx, 'CHAKRA NOT FULL', 600); return; }
+    if (!chakra.spendUltimate()) { banner(ctx, 'POWER NOT FULL', 600); return; }
     startUltimate(ctx, 'me');
   }
 
@@ -884,7 +884,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       if (e.pressed && e.btn === 'L1' && !chakra.full) {
         charging = true;
         SoundKit.play('powerUp', { pitch: 0.8, volume: 0.35 });
-        ctx.juice.callout('CHAKRA CHARGE…', '#9b7bff', 450);
+        ctx.juice.callout('POWER CHARGE…', '#9b7bff', 450);
         console.info('[SD-STORM] chakra charge');
       }
       if (e.pressed && e.btn === 'R1') { charging = false; trySubstitution(ctx); }
@@ -909,7 +909,7 @@ export const ShowdownMode: ModeDefinition = (() => {
           const w = wish(ctx);
           const useStick = g === 'tap' && Math.hypot(w.x, w.z) > 0.25;
           const dir = useStick ? w : (to.lengthSquared() > 1e-4 ? to.normalize() : w);
-          if (meState.controllable && meMove.dash(dir.x, dir.z, g === 'double')) { SoundKit.play('whoosh', { pitch: g === 'double' ? 1.35 : 1.2, volume: 0.45 }); if (g === 'double') ctx.camDirector.pulse(0.25, 0.3); console.info(`[SD-STORM] ${g === 'double' ? 'chakra dash' : 'dash'}`); }
+          if (meState.controllable && meMove.dash(dir.x, dir.z, g === 'double')) { SoundKit.play('whoosh', { pitch: g === 'double' ? 1.35 : 1.2, volume: 0.45 }); if (g === 'double') ctx.camDirector.pulse(0.25, 0.3); console.info(`[SD-STORM] ${g === 'double' ? 'power dash' : 'dash'}`); }
         }
       }
     },
@@ -1033,7 +1033,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       if (phase !== 'fighting') { animate(dt); pushHud(ctx); return; }   // a KO, or the rival's ultimate, just began
 
       // ── rival AI: the shared brain approaches, uses the moveset, and spends chakra ──
-      if (foeChakra.full) { if (!foeFullCalled) { foeFullCalled = true; ctx.juice.callout('RIVAL CHAKRA FULL', '#ff4d5e', 700); } }   // IMPROVE (2026-10-06): the tell before its ultimate
+      if (foeChakra.full) { if (!foeFullCalled) { foeFullCalled = true; ctx.juice.callout('RIVAL POWER FULL', '#ff4d5e', 700); } }   // IMPROVE (2026-10-06): the tell before its ultimate
       else foeFullCalled = false;
       if (foeState.controllable) {
         // (NERVE: set once per round in roundStartRival — IMPROVE 2026-10-06)

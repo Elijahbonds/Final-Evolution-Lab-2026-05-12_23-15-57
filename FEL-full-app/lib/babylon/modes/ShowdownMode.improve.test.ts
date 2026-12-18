@@ -204,7 +204,7 @@ describe('#14 L1 is the chakra charge', () => {
     expect(CODE).toContain('chakra.value = Math.min(CHAKRA.max, chakra.value + SHOWDOWN.chargePerSec * dt)');
     expect(CODE).toMatch(/const meOpen = [^;]*\|\| charging;/);   // the rival reads it as an opening
     const hint = /export const SHOWDOWN_HINT = '([^']+)'/.exec(SRC)?.[1] ?? '';
-    expect(hint).toContain('hold L1 charge chakra');
+    expect(hint).toContain('hold L1 charge power');
     expect(hint).not.toMatch(/dash-cancel/i);
     expect(CODE).toContain('hint: SHOWDOWN_HINT');
   });
