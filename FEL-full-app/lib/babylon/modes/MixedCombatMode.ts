@@ -301,6 +301,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
   /** VISUAL PASS: the DRAGON's super beat — the grade swings gold (crimson when the rival lands it), anime speed lines fan out and one
    *  negative frame cuts in. Gated by reduced motion; changes no number and not the camera. */
   function dragonBeat(mine: boolean): void {
+    if (sups) return;   // lane/combat-hud: with the supers on, the super director plays this beat (sups.land) — not twice
     pres?.grade(mine ? 'gold' : 'crimson', 0.55);
     pres?.speedLines(mine ? '255,214,120' : '255,120,130', 560);
     pres?.impactFrame();
@@ -689,7 +690,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
           ctx.momentum.report(mine ? { kind: 'clean_hit', weight: special ? 16 : 9 } : { kind: 'blunder', weight: -8 });
           if (special || key === 'heavy') { heavyPunch(ctx, special ? 'special' : 'heavy'); console.info(mine ? '[MC-JUICE] heavy landed' : '[MC-JUICE] heavy taken'); } else { ctx.juice.hitStop(key === 'kick' ? 45 : 28); console.info(mine ? '[MC-JUICE] hit' : '[MC-JUICE] taken'); }   // phase 5: every connect holds for its weight (the horde's rule)
           if (fx) fx.hit(defChar.root.position.add(new Vector3(0, 1.2, 0)), atkChar.root.position, hitKindOf(key, special), special ? (mine ? '#ffd36b' : '#ff4d5e') : (mine ? myLoadout : foeLoadout()) === 'staff' ? '#e8c07a' : undefined);   // a staff's blow cracks pale wood-gold, a fist's is the plain spark else EffectsKit.burst(ctx.scene, defChar.root.position.add(new Vector3(0, 1.2, 0)), special ? 'glitch' : 'sparks');
-          if (special && !sups) dragonBeat(mine);   // the DRAGON lands: a grade swing, speed lines, one negative frame
+          if (special) dragonBeat(mine);   // the DRAGON lands: a grade swing, speed lines, one negative frame
           if (sup) sups?.land(sup, mine);   // lane/combat-hud: the tier's beat (the DRAGON's included: grade, lines, impact frame, the cut's blow)
           beatHit(!mine, mine && move?.slam ? 'finisher' : mine && move?.launch ? 'heavy' : special ? 'finisher' : WEIGHT_OF[key]);
           if (mine && move?.launch) { foeLaunchedSec = LAUNCH_AIR_SEC; console.info('[MC-STORM] LAUNCHED — air string open'); } else if (mine && move?.air && !move.slam) foeLaunchedSec = Math.max(foeLaunchedSec, 0.5); else if (mine && move?.slam) foeLaunchedSec = 0;   // STORM   // the DRAGON launches (knockdown → floor → get up)
