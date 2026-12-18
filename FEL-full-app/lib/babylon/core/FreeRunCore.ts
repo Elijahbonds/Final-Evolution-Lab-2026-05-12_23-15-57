@@ -75,15 +75,18 @@ export function speedAfterLanding(speed: number, landing: Landing): number {
 }
 
 // ── tricks ──────────────────────────────────────────────────────────────
-export interface FreeRunTrick { id: string; name: string; pts: number; axis: 'x' | 'y' | 'z'; turns: number; airSec: number }
+/** `axis` is what the body turns about: 'y' an upright turn, 'none' a shape held open. There is no somersault axis (owner, 2026-12-16:
+ *  "Not doing sonic flips anywhere"). A held shape is still timed by `turns` (its share of the hold, read as a rotation), so every rule
+ *  below grades it exactly as it graded the flip it replaced. `pose` is the clip the body holds. */
+export interface FreeRunTrick { id: string; name: string; pts: number; axis: 'y' | 'none'; turns: number; airSec: number; pose: string }
 
-/** The trick set — flips, twists, spins — with the air-time each needs to complete. */
+/** The trick set — leaps, kicks, turns — with the air-time each needs to complete. The ids, points and times are the flips' own. */
 export const FREERUN_TRICKS: Record<string, FreeRunTrick> = {
-  front: { id: 'front', name: 'FRONT FLIP', pts: 150, axis: 'x', turns: 1, airSec: 0.55 },
-  back: { id: 'back', name: 'BACK FLIP', pts: 180, axis: 'x', turns: -1, airSec: 0.6 },
-  side: { id: 'side', name: 'SIDE FLIP', pts: 200, axis: 'z', turns: 1, airSec: 0.6 },
-  twist: { id: 'twist', name: 'TWIST', pts: 120, axis: 'y', turns: 1, airSec: 0.45 },
-  spin: { id: 'spin', name: '540 SPIN', pts: 170, axis: 'y', turns: 1.5, airSec: 0.7 },
+  front: { id: 'front', name: 'SPLIT LEAP', pts: 150, axis: 'none', turns: 1, airSec: 0.55, pose: 'freerun_leap' },
+  back: { id: 'back', name: 'FLYING KICK', pts: 180, axis: 'none', turns: 1, airSec: 0.6, pose: 'freerun_kick' },
+  side: { id: 'side', name: 'STAR 360', pts: 200, axis: 'y', turns: -1, airSec: 0.6, pose: 'freerun_star' },
+  twist: { id: 'twist', name: 'TWIST', pts: 120, axis: 'y', turns: 1, airSec: 0.45, pose: 'freerun_twist' },
+  spin: { id: 'spin', name: '540 SPIN', pts: 170, axis: 'y', turns: 1.5, airSec: 0.7, pose: 'freerun_twist' },
 };
 
 /** Where a trick was launched from raises its difficulty (Skate 3: the gap pays). */

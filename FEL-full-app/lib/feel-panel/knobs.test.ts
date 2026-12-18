@@ -1,4 +1,8 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
+import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
+import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
+import { ARENA_MOVE_WEIGHT_V1 } from '@/lib/babylon/arena/arenaMove';
+import { FIGHT_WEIGHT_V1 } from '@/lib/babylon/core/fightFootwork';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -543,6 +547,8 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(3);   // owner 2026-12-01, round 2: "Links (cliffs and palms)" (was 0)
     expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(1);   // owner 2026-12-01, round 2: "Turn it on" (was 0)
     expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(1);   // owner 2026-12-02, round 3: hub planters "Turn it on" (was 0: round 2 not answered)
+    expect(def('venue.kitSurfaceV1')).toBe(KIT_SURFACE_V1); expect(def('venue.structuresV1')).toBe(VENUE_STRUCTURES_V1);   // venue pass, 2026-12-17
+    expect(def('arena.moveWeightV1')).toBe(ARENA_MOVE_WEIGHT_V1); expect(def('combat.fightWeightV1')).toBe(FIGHT_WEIGHT_V1);   // gameplay pass, 2026-12-17
     expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
@@ -1024,6 +1030,19 @@ describe('the feel knob catalogue', () => {
     expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
   });
 
+  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 0, the grey 1 (measured)', () => {
+    const src = readFileSync('lib/babylon/adventure/story/ch2.ts', 'utf8');
+    for (const [id, name] of [['story.ch2', 'STORY_CH2'], ['story.ch2Grey', 'STORY_CH2_GREY']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Story · chapter 2']);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
+    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
+  });
+
   it('lane/perf-carry: crowd.shareVat is one switch in the Crowd group, its constant in crowdStands; ships 1 (measured)', () => {
     const src = readFileSync('lib/babylon/visual/crowd/crowdStands.ts', 'utf8');
     const k = FEEL_KNOB_BY_ID.get('crowd.shareVat')!;
@@ -1055,5 +1074,4 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/adventure/coast/zoneTownView.ts', 'utf8')).toMatch(new RegExp(`export const COAST_TOWNSFOLK_WAIT_MERGE = ${k.def};`));
     expect(FEEL_KNOBS.filter((x) => x.id === 'coast.townsfolkWaitMerge').length).toBe(1);
   });
-
 });

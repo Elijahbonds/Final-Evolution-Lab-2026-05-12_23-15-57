@@ -1100,6 +1100,49 @@ Group **Coast · zone**. All new; each off restores phase B.
   brings you back to the spot. 0 = none.
 - `coast.questsOn` 1 (`lib/adventure/coast/zoneQuests.ts`): the townsfolk give three quests, saved in the Adventure save like the
   creature log. 0 = they only say hello.
+- `coast.rideRule` **0** (`lib/adventure/coast/zoneRide.ts` `COAST_RIDE_RULE`; lane/open-world-2, open-world pass phase 2, NEW, ships
+  OFF): riding your partner on the Coast. 1 = the Adventure's own rule (a creature carries you from its rideable stage). 2 = any
+  creature partner carries you here, the loaned default too. While you ride, the mount swims: water is a floor 0.5 m under the
+  surface (`zoneWorld.ts` `SWIM_DRAFT`) and not a wall, so you ride straight across between the islands; the dismount press is
+  dropped over water you cannot stand in. No movement or camera number changes: the mount's pace and the ride camera are the
+  Adventure's. Held headless on the real host (`zoneRide.test.ts`, with controls for 0 and 1). NOT yet seen on screen.
+- `coast.wayfinding` **0** (`lib/adventure/coast/zoneWayfinding.ts` `COAST_WAYFINDING`; open-world pass phase 3, NEW, ships OFF): the
+  Coast's mini-map (`app/play/coast/wayfinding.tsx`), top centre: the land and wadeable shallows sampled from the ground itself, the
+  dock, the bridge, the boat, the sports spots, the townsfolk with a quest on offer, and you. Your quest's goal is a gold ring with a
+  dashed line to it (a taken quest's place; with none taken, the nearest quest giver). 120 x 90 px. NOT yet seen on a phone: where it
+  sits against the Log and Quests buttons is unjudged.
+- `coast.richGround` **0** (`lib/adventure/coast/zoneDressing.ts` `COAST_RICH_GROUND`; open-world pass phase 4, NEW, ships OFF): the
+  Coast's richer ground. Colour only (no triangles): the sand and grass vary across the land, a tide line, worn paths between the
+  places the quests send you, the sandbar and sandbank crests paler through the water, reef patches round Reef Rock. More dressing
+  from the same seven Kenney models (no new file; 126 props, +6,312 triangles at the worst place, against a 42,900 guard): undergrowth behind the dunes, a back grove, scree on Reef Rock, brush on
+  Gull Key, tall marker rocks down both wading lines. Its look numbers are `GROUND_LOOK` and `MARKER` in that file. NOT yet seen;
+  its triangle cost is measured in `zoneDressing.test.ts`. Read at load: reload to apply.
+- `coast.assetDetail` **0** (`lib/adventure/coast/zoneAssets.ts` `COAST_ASSET_DETAIL`; open-world pass phase 5, NEW, ships OFF): the
+  Coast's built things, detailed with small coloured boxes merged into the meshes that already draw (no new file, texture or draw):
+  each house gets a plinth, windows with frames and flower boxes, a step, an awning and a chimney; the boat gets cabin windows, rails,
+  a mast with a pennant, a life ring, fenders and a bench; every third deck post gets a lantern; the surf break a board rack, the beach
+  net its strings, the tee its markers and cup, the kart gantry its start lights. NOT yet seen. The lanterns and the markers ride the
+  town's mesh, so `coast.townOn` 0 drops them. Read at load: reload to apply.
+- `coast.creatureAware` **0** (`lib/adventure/coast/zoneCreatures.ts` `COAST_CREATURE_AWARE`; open-world pass phase 6, NEW, ships OFF):
+  the Coast's creatures notice you, each by its temper. Curious (Shellhopper): it comes over and stops 2.2 m off. Shy (Ember Gull,
+  Palm Glider): it stands and watches while you walk up, bolts if you run within 11 m, settles after 2.5 s. Still (Reef Stone): it
+  turns to keep you in view. Every one can still be met by walking up. Its numbers are `AWARE` in that file. NOT yet seen.
+- `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
+  (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
+  draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `coast.seaGlass` **0** (`lib/adventure/coast/zoneFinds.ts` `COAST_SEA_GLASS`; open-world pass phase 7, NEW, ships OFF): twenty pieces
+  of sea glass to find, on every landform (beach, dunes, back grove, town, Palm Key, the sandbar, Reef Rock, the sandbank, Gull
+  Key). Each lies at the nearest point to its target that can be walked to from the Landing. Walk within 1.3 m to keep it; the
+  page shows the count (top left) and a note. Saved in the Adventure save as one flag, `coast.glass` (a bit a piece). One mesh, thin
+  instances, 8 triangles a gem (`GEM` in `zoneFindsView.ts`). NOT yet played or seen. Read at load: reload to apply.
+- `coast.playedProof` **1** (`lib/adventure/coast/spotReturn.ts` `COAST_PLAYED_PROOF`; open-world pass phase 8, NEW, ships ON): an
+  arrival at a sports spot counts as "played a game there" only with the ticket the game's end screen leaves (the spot and the time,
+  good for 15 minutes, spent by setting out for the next game). 0 = any arrival with the spot in the address counts, as phase D
+  shipped (typing the address finished the beach net's quest). With storage that cannot keep a ticket the arrival still counts.
+- `coast.richSound` **0** (`lib/adventure/coast/zoneSound.ts` `COAST_RICH_SOUND`; open-world pass phase 9, NEW, ships OFF): a cue for
+  each thing that happens on the Coast (a creature seen, met; a quest done; a spot stepped into; on and off your partner; sea glass,
+  and the last piece), from SoundKit's own synths (`EVENT_CUE` in that file), and birdsong under the palms (`BIRDS`: full within 8 m
+  of a palm, none past 32 m, none on the wet sand or the water). No new audio file. NOT yet heard. Needs `coast.oceanBed` 1.
 
 ## hoops-followups, 2026-11-19 (the two items the hoops-items lane left: the 3v3 worst frame after the body merge, every-screen on the two hoops pages)
 
@@ -4397,6 +4440,66 @@ lands on different frames. The frozen frames above show no draw added at any lev
 `[FEL-LIFE] stonerise: mounted, target 0.00`, and the drain is live before any probe forces a level. For example, the glints'
 emission is cut, so the frame shows 17 live particles against 67 today.
 
+## movement-depth: the running arms (owner 2026-12-16: "the arms look bent")
+
+| Knob | Default | Was | What it does |
+|---|---|---|---|
+| `hoops.offArmRun` | 1 | (new) | The dribbler's free arm swings from its own shoulder at a run. 0 = the fixed spot beside the hip. |
+| `anim.captureElbowOpen` | 78° | (new) | The least an elbow opens to in the recorded runs and the backpedal. 0 = as recorded. Read when a body loads. |
+
+Measured on the hero (`lib/babylon/anim/runArms.test.ts`; the elbow's inside angle, 180 = straight): the dribbler's free elbow at full
+speed was 27–55°, and the recorded run's 34–81°.
+
+## movement-depth: moving at more than one speed (owner 2026-12-17)
+
+One new knob: `arena.surroundV1`, default 1. Textured palms and market tents between the arena's walls and its horizon, in every
+arena sport. 0 = empty ground, the look before.
+
+The rest are constants beside the code, not knobs. No running speed, jump height or score changed in any of them.
+
+| Where | Number | What it does |
+|---|---|---|
+| `anim/runGears.ts` | walk from 0.3, jog 2.5, run 4.7, sprint 7.2 m/s; left 12 % lower | Which stride the open world, Free Run and arena soccer play |
+| `anim/runGears.ts` | 1.75 / 3.7 / 5.8 / 8.6 m/s | The ground each stride covers at its normal pace (the walk's was 1.6) |
+| `adventure/movement/look.ts` | rising 4.5, falling -5, dropping -17 m/s | Which jump pose plays |
+| `adventure/movement/look.ts` | soft landing 0.17 s; heavy from 17 m/s, 0.45 s | The knees on landing, drawn only |
+| `modes/KarateEndlessMode.ts` | `WALL_JUMP_SEC` 0.72 | The wall jump keeps the wall flip's safe time |
+| `arena/arenaGait.ts` | sideways past 45 degrees, backward past 135 | When an arena defender slides or backpedals |
+| `arena/arenaGait.ts` | `ARENA_HOLD` 0.14 | How far under an edge a stride is kept, so it does not flicker |
+
+`assumption:` arena soccer's dribble covers 3.6 m/s at its normal pace (not measured).
+
+## The venue pass (2026-12-17)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `venue.kitSurfaceV1` | 1 | Bark, leaf, rock, canvas, steel, brick and concrete on the flat-coloured kit models; trees and bushes differ by up to 16 % in size and 14 % in light; the forest courts' trees get lumpy crowns, roots and limbs. 0 = the flat look |
+| `venue.structuresV1` | 1 | The built scenery in `visual/venueStructures.ts`: tanks, lanterns, scoreboards, lift towers and so on. 0 = none. A phone leaves out the pieces marked `far` |
+
+The Beach Bowl and the Beach Pitch have their own prop sets now. They wore the volleyball court's, which stood palms, tents and a fence in the field.
+
+## The gameplay pass (2026-12-17)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `arena.moveWeightV1` | 1 | Weight in the Physics Arena's feet, in all four arena games. 0 = the feet before |
+| `combat.fightWeightV1` | 1 | Karate Versus, Mixed Combat and The Hundred: the walk starts and stops over a few frames. In the two versus modes both fighters also back off and side-step slower than they close. 0 = as before |
+
+The numbers beside the code. No top speed forward and no jump height changed.
+
+| Where | Number | Before |
+|---|---|---|
+| `arena/arenaMove.ts` `MOVE` | push 30 m/s² from rest; at a full sprint 14 to build, 22 to turn, 20 to stop (soccer: the same shares of 28) | 30 (soccer 28) at every speed |
+| `arena/arenaMove.ts` `LANDING` | half the push for 0.14 s after a jump (hoops) | none |
+| `arena/arenaMove.ts` `DIRECTION` | 94 % sideways, 86 % backward (hoops, without the ball) | 100 % |
+| `arena/arenaMove.ts` `LINE_BRAKE` | slows into the court line at 16 m/s² | thrown back at 1.5 m/s |
+| `arena/arenaMove.ts` `PRESS_KEEP_SEC` | a jump pressed up to 0.16 s before landing counts | lost |
+| `arena/arenaMove.ts` `DUNK_RUN` | the take-off bends the run by up to 3.2 m/s so the hand meets the ring | kept the run he had |
+| `modes/PhysicsArena3v3Mode.ts` `CATCH_SHOT_SEC` | shoot held while a pass is coming (up to 1.2 s) is a catch and shoot | lost |
+| `core/fightFootwork.ts` `FIGHT_STEP` | 92 % sideways, 82 % backward, both fighters | 100 % |
+| `core/fighterRamp.ts` (not changed) | 90 % of full speed in 0.13 s, stopped in 0.08 s | only the player in Mixed Combat had it |
+
+Always on, whatever the knobs say: in arena 1v1 soccer a ball stuck in one place for 4 s is dropped back in, as the 3v3 already did.
 **hoops-powers, addendum (2026-12-15): the booth.** The evolutions and the rule card are wired to lane/hoops-sound's typed hook
 (`mic.pbp`): `EvoCourt.pbpOf` sends my meter full (`evo.ready`, us), my evolution and theirs (`evo.on`), a counter told from the side
 that played it (`evo.counter`), a knock-back from the side that lost the form (`evo.knocked`), and my evolution's end (`evo.end`).
@@ -6368,6 +6471,64 @@ Flags:
   made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
   told when watching is full).
 
+## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
+
+Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The
+chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REAL-LIFE SLOT: …]` lines, and pays no XP and no Lab Credits.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
+
+**Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
+raster ×4; the adv-phone sweep's method, plus a skinned-mesh count):
+
+- `JOB=play` (390×844 touch, `?demo=1`, both knobs at 1) plays the whole chapter: 17 beats in order, the end card, no page error,
+  XP 0, `boss.shadow` cleared, `ch02.answer` set.
+- The same run with the knobs at 0 plays Chapter 1 to its end card, unchanged.
+
+**The `adventure-story` row** (86 draws / 52 active meshes / 8 skinned / 48 MB texture / 80 particles). Each cell is the worst
+frame of the sweep as draws / meshes / skinned / texture MB / particles. Portrait and landscape were each measured.
+
+| Where | Knobs | Portrait | Landscape |
+|---|---|---|---|
+| World 1 sweep (causeway → edge) + the hub facing north | off (before) | 79 / 39 / 6 / 30 / 48 | 79 / 39 / 6 / 30 / 48 |
+| World 1 sweep + the hub facing north | on (after) | 78 / 39 / 6 / 30 / 48 | 79 / 39 / 6 / 30 / 48 |
+| The hub facing World 2 (`hub.n`) | on | 72 / 33 | 72 / 33 |
+| World 2 sweep, beat 4 (the courts) | on | 67 / 37 / 6 / 30 / 0 | 68 / 38 / 6 / 30 / 0 |
+| World 2 sweep, beat 14 (the shadow) | on | 82 / 31 / 8 / 39 / 0 | 82 / 34 / 8 / 39 / 0 |
+
+Every cell is inside the row; no limit was raised. Getting there took four cuts, each measured:
+
+1. **World 2 hides past 200 m.** First, with the knob on, World 1 measured 115 / 60 at the arena, because World 2 drew from 330 m away. World 2 now switches off past `FAR_WORLD_M` 200 m. A layer mask was tried first; it left World 2 in the shadow map.
+2. **World 1 hides from World 2.** World 1 switches off from World 2 by the same rule.
+3. **The hub hides from deep in World 2.** The hub switches off only from deep inside World 2, more than 200 m from it. From World 1 it always draws.
+4. **The courts' furniture is one mount.** One Venice dressing mount serves both courts, which saves 5 draws. The furniture and World 2's gates cast no shadow.
+
+The shadow rival's body casts no shadow. Its colours are drained in place: a swapped material undid its body merge, and 8 skinned meshes became 15.
+
+**Why `story.ch2` stays 0 although both of the brief's conditions held.** At 1, ten of the shipped story's own tests go red:
+
+- `data.test.ts`: 2
+- `progress.test.ts`: 4
+- `shown.test.ts`: 1
+- `storyMap.test.ts`: 2
+- `gates.test.ts`: 1
+
+They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
+means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+
+Flags:
+- No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
+  clock, 55% and 4.5 m ceiling, `FAR_WORLD_M` 200 m) is new and [TUNE].
+- `assumption:` the storm does no damage; it greys the court and raises the wall.
+- `assumption:` Timeout is the existing slow-time (`mind.slowTime`, held focus on the L trigger).
+- `assumption:` the shadow wears the default hero frame in the roster's clothes, drained to grey. Spawning a second copy of the player's own identity look was not attempted.
+- `assumption:` a real-life slot shows as "…" to players and in full in review.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/story-ch2/evidence/` (one JPG per beat, `ch2off-*` for Chapter 1 with the knobs at 0, the perf JSONs).
+
 ## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
 
 Three new knobs, appended at the end of `lib/feel-panel/knobs.ts`:
@@ -6502,4 +6663,3 @@ Re-measured after merging finish-release 5af1aa59 (with lane/sanctuary-finish's 
 | the street | as shipped | 130 / 59 / 50.1 | 138 / 75 / 50.1 |
 
 (`evidence/coast/coast-inv6/`.)
-

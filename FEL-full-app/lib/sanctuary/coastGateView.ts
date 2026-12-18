@@ -42,3 +42,10 @@ export function disposeCoastGates(): void {
   coastGateUi.set(false);
   coastGateUi.place(HIDDEN);
 }
+
+/** One Coast scene's zone closing (CoastZoneMode closes each scene with its own zone): drop that scene's gate; the label is
+ *  hidden only when that zone was the page's current one, so an older scene closing late leaves a newer gate's label alone. */
+export function closeCoastGate(scene: object, wasCurrent: boolean): void {
+  gates.delete(scene as Scene);
+  if (wasCurrent) { coastGateUi.set(false); coastGateUi.place(HIDDEN); }
+}

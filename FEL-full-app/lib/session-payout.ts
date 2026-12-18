@@ -129,7 +129,7 @@ export function sessionShards(score: number, won: boolean): number {
  * 60 s, each perfect on a streak, 9,400 points → 14,150 XP, 473 shards). The two music rooms are left out: their rows
  * bound the longest chart an exported song can hold (dance, 79,680) and a quadratic combo over 512 notes (music, 2,647,100)
  * rather than a game's own clock or target — counting them would set the ceiling at 119,570 or 3,970,700 XP, which is no
- * ceiling. IMPROVE (2026-10-06): Big Air is left out too — its row now counts the banked line bonus (33,260: every snow air
+ * ceiling. IMPROVE (2026-10-06): Big Air is left out too — its row now counts the banked line bonus (33,260 then; 53,495 since 2026-12-16: every snow air
  * trick named in every air, a bound of the trick table, not of a clock or target), and counting it would set this at 49,940
  * XP / 1,666 shards. So an endless run pays, at most, what a flawless training minute pays; a strong real run of The Hundred (the
  * 4,000 "strong run" of lib/babylon/core/scoreScale.ts:64-66 → 6,010 XP) is under it and pays exactly what it did.

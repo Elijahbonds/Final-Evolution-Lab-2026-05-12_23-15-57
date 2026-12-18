@@ -7,7 +7,7 @@ import { suiteOfClip } from '@/lib/babylon/anim/clipScope';
 import { MOVEMENT_STATES, type MovementState } from '../contracts';
 import type { MovementTelemetry } from './index';
 import {
-  BOOM_SEC, CRUISE_BODY_PITCH, MOVEMENT_CLIP_SUITES, SPIN_BALL_RATE, boomProgress, movementClipFor, poseTiltFor,
+  BOOM_SEC, CRUISE_BODY_PITCH, MOVEMENT_CLIP_SUITES, RAIL_TRICK_TURN_RATE, boomProgress, movementClipFor, poseTiltFor,
   sparkTierFor, streakFracFor,
 } from './look';
 
@@ -16,13 +16,14 @@ const tele = (over: Partial<MovementTelemetry> = {}): MovementTelemetry => ({
   airDashing: false, homingTargetId: null, homingChain: 0,
   rail: { lean: 0, needle: 0, turn: 0, tricking: false, trickChain: 0, switching: false },
   flight: { mode: 'free', bank: 0, pitch: 0, glide: false, dashing: false, boomAtSec: null, reserve01: 1 },
-  mountStamina01: null, jumpedAt: -Infinity, landedAt: -Infinity, ...over,
+  mountStamina01: null, jumpedAt: -Infinity, landedAt: -Infinity, landedMps: 0, ...over,
 });
 
 describe('look: clips', () => {
   it('every state, in every variant, asks only for a real clip from an allowed suite', () => {
     const variants: Partial<MovementTelemetry>[] = [
-      {}, { speed: 2 }, { speed: 9 }, { speed: 14 }, { landedAt: 0 }, { jumpedAt: 0 }, { spinning: true },
+      {}, { speed: 2 }, { speed: 4 }, { speed: 6 }, { speed: 14 }, { landedAt: 0 }, { landedAt: 0, landedMps: 20 }, { jumpedAt: 0 }, { jumpedAt: 0, speed: 6 },
+      { spinning: true }, { spinning: true, homingTargetId: 'x' },
       { airDashing: true, spinning: true },
       { rail: { lean: 1, needle: 0, turn: 0.1, tricking: true, trickChain: 1, switching: false } },
       { rail: { lean: 0, needle: 0, turn: 0, tricking: false, trickChain: 0, switching: true } },
@@ -30,8 +31,8 @@ describe('look: clips', () => {
     ];
     const seen = new Set<string>();
     for (const state of MOVEMENT_STATES as readonly MovementState[]) {
-      for (const v of variants) for (const stateSec of [0, 2]) {
-        const c = movementClipFor({ state, stateSec }, tele(v), 0.05);
+      for (const v of variants) for (const stateSec of [0, 2]) for (const y of [8, 0, -8, -20]) {
+        const c = movementClipFor({ state, stateSec, vel: { x: 0, y, z: 0 } }, tele(v), 0.05);
         seen.add(c.clip);
         expect(REAL_CLIPS.has(c.clip) || isResolvable(c.clip), c.clip).toBe(true);
         expect(['core', ...MOVEMENT_CLIP_SUITES]).toContain(suiteOfClip(c.clip));
@@ -39,26 +40,47 @@ describe('look: clips', () => {
       }
     }
     expect(seen).toEqual(new Set([
-      'idle_stand', 'walk', 'run', 'jump_land', 'jump_up', 'freerun_tuck', 'freerun_air_hold', 'board_grind',
-      'prop_bike_rider', 'karate_hit_react', 'karate_knockdown', 'karate_floor_hold',
+      'idle_stand', 'walk', 'freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_land_light', 'freerun_land_heavy',
+      'jump_up', 'freerun_takeoff', 'freerun_rise', 'freerun_leap', 'freerun_fall', 'freerun_drop', 'freerun_air_hold', 'freerun_kick',
+      'freerun_twist', 'board_grind', 'prop_bike_rider', 'karate_hit_react', 'karate_knockdown', 'karate_floor_hold',
     ]));
   });
 
-  it('the run clip speeds up with the run (and clamps), the spin jump is the tucked ball', () => {
-    expect(movementClipFor({ state: 'ground', stateSec: 1 }, tele({ speed: 9.6 }), 5).speedRatio).toBeCloseTo(2);
-    expect(movementClipFor({ state: 'ground', stateSec: 1 }, tele({ speed: 30 }), 5).speedRatio).toBe(2.4);
-    expect(movementClipFor({ state: 'air', stateSec: 0.2 }, tele({ spinning: true }), 5).clip).toBe('freerun_tuck');
+  it('nothing ever curls into a ball: not a jump, a homing dash or a rail trick (owner: "Not doing sonic flips anywhere")', () => {
+    for (const homingTargetId of [null, 'x']) for (const y of [9, 0, -9]) for (const speed of [0, 6, 14]) {
+      const t = tele({ spinning: true, homingTargetId, speed });
+      expect(movementClipFor({ state: 'air', stateSec: 1, vel: { x: 0, y, z: 0 } }, t, 5).clip).not.toBe('freerun_tuck');
+      expect(poseTiltFor({ state: 'air' }, t)).toEqual({ pitch: 0, roll: 0, turnRate: 0 });
+    }
+  });
+
+  const run = (speed: number) => movementClipFor({ state: 'ground', stateSec: 1 }, tele({ speed }), 5);
+  it('a faster body runs differently, not just faster', () => {
+    expect([1.5, 3.5, 6, 14].map((v) => run(v).clip)).toEqual(['walk', 'freerun_jog', 'freerun_run', 'freerun_sprint']);
+    for (const v of [3.5, 6, 9, 14]) expect(run(v).speedRatio, `${v} m/s`).toBeLessThanOrEqual(1.7);
+  });
+
+  it('a running jump drives up off one leg, strides over the top, reaches for the floor', () => {
+    const air = (y: number, sinceJump: number, speed = 8) => movementClipFor({ state: 'air', stateSec: sinceJump, vel: { x: 0, y, z: speed } }, tele({ speed, jumpedAt: 5 - sinceJump }), 5).clip;
+    expect([air(11, 0.1), air(7, 0.4), air(0, 0.6), air(-8, 0.8), air(-20, 1.4)]).toEqual(['freerun_takeoff', 'freerun_rise', 'freerun_leap', 'freerun_fall', 'freerun_drop']);
+    expect(air(11, 0.1, 0)).toBe('jump_up');   // from a stand: off both feet
+  });
+
+  it('the landing answers the drop: a hop is a soft knee, a long fall goes down to a hand, a sprint runs straight out', () => {
+    const land = (landedMps: number, speed: number) => movementClipFor({ state: 'ground', stateSec: 0.1 }, tele({ landedAt: 4.95, landedMps, speed }), 5).clip;
+    expect([land(11, 0), land(11, 6), land(20, 0), land(20, 6), land(11, 13)]).toEqual(['freerun_land_light', 'freerun_land_light', 'freerun_land_heavy', 'freerun_land_light', 'freerun_sprint']);
     expect(movementClipFor({ state: 'ko', stateSec: 2 }, tele(), 5).clip).toBe('karate_floor_hold');
   });
 });
 
 describe('look: tilt, sparks, boom, streaks', () => {
-  it('the ball spins, the rail leans, cruise lies flat and banks', () => {
-    expect(poseTiltFor({ state: 'air' }, tele({ spinning: true })).spinRate).toBe(SPIN_BALL_RATE);
-    expect(poseTiltFor({ state: 'grind' }, tele({ rail: { lean: 1, needle: 0, turn: 0, tricking: false, trickChain: 0, switching: false } })).roll).toBeGreaterThan(0);
+  it('the rail leans and its trick turns upright, cruise lies flat and banks', () => {
+    const rail = (tricking: boolean) => poseTiltFor({ state: 'grind' }, tele({ rail: { lean: 1, needle: 0, turn: 0, tricking, trickChain: 0, switching: false } }));
+    expect(rail(false).roll).toBeGreaterThan(0); expect(rail(false).turnRate).toBe(0);
+    expect(rail(true).turnRate).toBe(RAIL_TRICK_TURN_RATE); expect(rail(true).pitch).toBe(0);
     const c = poseTiltFor({ state: 'flight' }, tele({ flight: { mode: 'cruise', bank: 0.8, pitch: 0, glide: false, dashing: false, boomAtSec: null, reserve01: 1 } }));
     expect(c.pitch).toBeCloseTo(CRUISE_BODY_PITCH); expect(c.roll).toBeCloseTo(0.8);
-    expect(poseTiltFor({ state: 'ground' }, tele({ speed: 14 }))).toEqual({ pitch: 0, roll: 0, spinRate: 0 });
+    expect(poseTiltFor({ state: 'ground' }, tele({ speed: 14 }))).toEqual({ pitch: 0, roll: 0, turnRate: 0 });
   });
 
   it('sparks only on a rail, hotter with speed and against the curve', () => {

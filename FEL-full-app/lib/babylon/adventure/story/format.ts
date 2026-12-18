@@ -18,7 +18,8 @@
  * an approved chapter with a mark left in it fails. The index carries `approved` too once its "to be continued" is approved.
  * Names in the data are `[PLACEHOLDER]` or the owner's (names.ts `namedOrPlaceholder`); the cast is checked here.
  *
- * THE BEATS (plan): cutscene, dialogue, objective, fight, boss, travel, choice. A beat may set flags when it completes,
+ * THE BEATS (plan): cutscene, dialogue, objective, fight, boss, travel, choice, and (lane/story-ch2, STORY-PROPOSALS §3.4) court: a
+ * short basketball moment, its rims homing anchors you dunk with the homing jump. A beat may set flags when it completes,
  * name a checkpoint (`{worldId, spawnId}`, never raw coordinates: the open world streams later), learn a spell, or
  * (the Chapter 1 finale only) fuse the party for the first time.
  *
@@ -33,7 +34,7 @@ export const PLACEHOLDER_PREFIX = '[PLACEHOLDER]';
  *  placeholder chapter's ending and a placeholder index's ending keep this mark; the end card shows a DRAFT tag for it. */
 export const DRAFT_PREFIX = '[DRAFT]';
 
-export const BEAT_KINDS = ['cutscene', 'dialogue', 'objective', 'fight', 'boss', 'travel', 'choice'] as const;
+export const BEAT_KINDS = ['cutscene', 'dialogue', 'objective', 'fight', 'boss', 'travel', 'choice', 'court'] as const;
 export type BeatKind = (typeof BEAT_KINDS)[number];
 
 export type FlagValue = boolean | number | string;
@@ -52,6 +53,8 @@ export interface StoryLine {
   sourceRef?: string;
   /** A recorded take's clip id (audio/voice bakedLine) when the owner records it; absent = the browser voice (TTS). */
   voice?: string;
+  /** lane/story-ch2 (§3.4 "one conditional line"): the line plays only when the save's flag `flag` is (`not`: is not) `is`. */
+  ifFlag?: { flag: string; is: FlagValue; not?: boolean };
 }
 
 export interface StoryChoice {
@@ -94,7 +97,11 @@ export interface DialogueBeat extends BeatBase { kind: 'dialogue'; lines: StoryL
 
 export type ObjectiveGoal =
   | { type: 'reach'; spawnId: string; radiusM: number }
-  | { type: 'gate'; gateId: string };
+  | { type: 'gate'; gateId: string }
+  /** lane/story-ch2: play until the storm's light reaches `light01` (world/ch2/storm.ts: 1 = its edge out at the fence). */
+  | { type: 'storm'; light01: number }
+  /** lane/story-ch2: answer every one of these callers (their task, then back on the court); `light01`, when set, the court lit again. */
+  | { type: 'callers'; callers: string[]; light01?: number };
 
 export interface ObjectiveBeat extends BeatBase {
   kind: 'objective';
@@ -114,6 +121,10 @@ export interface TravelBeat extends BeatBase {
   via: 'gate' | 'flight';
   /** For 'flight': how close to the spawn counts as arrived. [TUNE] */
   radiusM?: number;
+  /** lane/story-ch2 (beat 2): for 'gate', the gate the party steps through first (the warp waits for it); absent = at once. */
+  gateId?: string;
+  /** lane/story-ch2 (beat 2): the party fuses as the beat starts (the flight up to the hub's upper level). */
+  fuse?: boolean;
 }
 
 export interface ChoiceBeat extends BeatBase {
@@ -125,7 +136,20 @@ export interface ChoiceBeat extends BeatBase {
   defaultChoice?: string;
 }
 
-export type StoryBeat = CutsceneBeat | DialogueBeat | ObjectiveBeat | FightBeat | BossBeat | TravelBeat | ChoiceBeat;
+/**
+ * lane/story-ch2 (STORY-PROPOSALS §3.2 beats 4, 16; §3.4's first build): a basketball moment. The rims are a 'world' encounter of
+ * homing anchors (`targets`); a homing jump that lands on one is a make. `makes` of them complete it. `giveAndGo`: first reach the
+ * friend at that spawn (the pass), then the makes (the return pass and the basket).
+ */
+export interface CourtBeat extends BeatBase {
+  kind: 'court';
+  text: string;
+  targets: string;
+  makes: number;
+  giveAndGo?: { spawnId: string; radiusM: number };
+}
+
+export type StoryBeat = CutsceneBeat | DialogueBeat | ObjectiveBeat | FightBeat | BossBeat | TravelBeat | ChoiceBeat | CourtBeat;
 
 export interface StoryChapter {
   formatVersion: typeof STORY_FORMAT_VERSION;
@@ -203,7 +227,7 @@ export interface ChapterContext {
   /** Cast ids index.json knows. */
   cast: ReadonlySet<string>;
   /** Worlds that exist (world specs), with their spawn ids, encounter ids and gate ids. */
-  worlds: ReadonlyMap<string, { spawns: ReadonlySet<string>; encounters: ReadonlySet<string>; gates: ReadonlySet<string> }>;
+  worlds: ReadonlyMap<string, { spawns: ReadonlySet<string>; encounters: ReadonlySet<string>; gates: ReadonlySet<string>; callers?: ReadonlySet<string> }>;
   /** The manuscript this chapter is adapted from, when it exists (Phase E). Null = none. */
   manuscript: ManuscriptIds | null;
   /** Spell ids a beat may teach (A2's table), plus `partner.bolt`. */
@@ -245,6 +269,7 @@ export function validateChapter(c: StoryChapter, ctx: ChapterContext): string[] 
       if (typeof l.text !== 'string' || !l.text.trim()) errs.push(at(`${l.id}: empty text`));
       else if (l.text.length > 280) errs.push(at(`${l.id}: longer than 280 characters`));
       if (!(PARTY_SPEAKERS as readonly string[]).includes(l.speaker) && !ctx.cast.has(l.speaker)) errs.push(at(`${l.id}: unknown speaker ${l.speaker}`));
+      if (l.ifFlag !== undefined && !(l.ifFlag && typeof l.ifFlag.flag === 'string' && l.ifFlag.flag && ['boolean', 'number', 'string'].includes(typeof l.ifFlag.is))) errs.push(at(`${l.id}: ifFlag needs a flag and a value`));
       if (l.sourceRef !== undefined) {
         if (!ctx.manuscript) errs.push(at(`${l.id}: sourceRef ${l.sourceRef} but the chapter has no manuscript`));
         else if (!ctx.manuscript.has(l.sourceRef)) errs.push(at(`${l.id}: sourceRef ${l.sourceRef} points at nothing`));
@@ -270,7 +295,20 @@ export function validateChapter(c: StoryChapter, ctx: ChapterContext): string[] 
           if (!(b.goal.radiusM > 0)) errs.push(at('reach: radius must be > 0'));
         } else if (b.goal?.type === 'gate') {
           if (!anyWorldHas('gates', b.goal.gateId)) errs.push(at(`gate: unknown gate ${b.goal.gateId}`));
+        } else if (b.goal?.type === 'storm') {
+          if (!(b.goal.light01 > 0 && b.goal.light01 <= 1)) errs.push(at('storm: light01 must be in (0, 1]'));
+        } else if (b.goal?.type === 'callers') {
+          const g = b.goal;
+          if (!Array.isArray(g.callers) || !g.callers.length) errs.push(at('callers: none named'));
+          else for (const id of g.callers) if (![...ctx.worlds.values()].some((w) => w.callers?.has(id))) errs.push(at(`callers: unknown caller ${id}`));
+          if (g.light01 !== undefined && !(g.light01 > 0 && g.light01 <= 1)) errs.push(at('callers: light01 must be in (0, 1]'));
         } else errs.push(at('unknown goal'));
+        break;
+      case 'court':
+        if (!b.text) errs.push(at('no objective text'));
+        if (!anyWorldHas('encounters', b.targets)) errs.push(at(`court: unknown targets ${b.targets}`));
+        if (!(Number.isInteger(b.makes) && b.makes >= 1 && b.makes <= 20)) errs.push(at('court: makes must be 1..20'));
+        if (b.giveAndGo && (![...ctx.worlds.values()].some((w) => w.spawns.has(b.giveAndGo!.spawnId)) || !(b.giveAndGo.radiusM > 0))) errs.push(at('court: giveAndGo needs a spawn and a radius'));
         break;
       case 'fight': case 'boss':
         if (!anyWorldHas('encounters', b.encounterId)) errs.push(at(`unknown encounter ${b.encounterId}`));
@@ -279,6 +317,7 @@ export function validateChapter(c: StoryChapter, ctx: ChapterContext): string[] 
         if (!spawnOk(b.to?.worldId, b.to?.spawnId)) errs.push(at(`travel to ${b.to?.worldId}/${b.to?.spawnId}: no such spawn`));
         if (b.via !== 'gate' && b.via !== 'flight') errs.push(at('via must be gate or flight'));
         if (b.via === 'flight' && !(b.radiusM && b.radiusM > 0)) errs.push(at('a flight travel needs radiusM'));
+        if (b.gateId !== undefined && (b.via !== 'gate' || !anyWorldHas('gates', b.gateId))) errs.push(at(`travel: gateId ${b.gateId} must name a gate of a gate travel`));
         break;
     }
   }

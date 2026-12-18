@@ -12,7 +12,7 @@
  *                  never writes a loaned partner.
  */
 
-import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
+import { Color3, Matrix, Mesh, Quaternion, StandardMaterial, TransformNode, Vector3, VertexData, type Scene } from '@babylonjs/core';
 import type { AdventureActor, AdventureSave, PartnerDef } from '@/lib/babylon/adventure/contracts';
 import type { AdventureHost } from '@/lib/babylon/adventure/host/AdventureHost';
 import { bindMovementView, type MovementView } from '@/lib/babylon/adventure/movement/view';
@@ -27,6 +27,7 @@ import { pieceAt, pieceKey, type Tier } from './zoneLayout';
 import { ZONE_CREATURES, type CreatureHerd } from './zoneCreatures';
 import { readLog, withLog, type LogEntry } from './creatureLog';
 import type { Sighting } from './zoneUi';
+import { GULL, gullAt, gullOrbits, type GullOrbit, type GullPose } from './zoneAmbient';
 
 const NO_ANIM: Pick<CharacterAnimator, 'play' | 'setSpeed'> = { play: () => null, setSpeed: () => {} };
 
@@ -79,12 +80,62 @@ export class CreatureBodies {
       shown++;
       b.root.position.set(s.x, s.y, s.z);
       b.root.rotation.y = s.yaw;
-      b.pose.position.y = s.moving ? Math.abs(Math.sin(this.t * 9 + i)) * 0.12 : 0;
+      // a hop while it walks; quicker and higher when it is coming over to you or bolting (open-world pass, phase 6)
+      const lively = s.mood === 'come' || s.mood === 'flee';
+      b.pose.position.y = s.moving ? Math.abs(Math.sin(this.t * (lively ? 13 : 9) + i)) * (lively ? 0.2 : 0.12) : 0;
     });
     return shown;
   }
 
   dispose(): void { for (const b of this.bodies) b.dispose(); }
+}
+
+// ── the gulls (open-world pass, phase 6: zoneAmbient.ts is where they fly) ──────────────────────────────────────────────
+
+/** The flock: ONE mesh (two wings, 2 triangles), a thin instance a gull. A wing beat is the instance's height scale. */
+export class GullFlock {
+  readonly mesh: Mesh;
+  private readonly orbits: GullOrbit[];
+  private readonly buf: Float32Array;
+  private readonly mat: StandardMaterial;
+  private t = 0;
+  private readonly pose: GullPose = { x: 0, y: 0, z: 0, yaw: 0, bank: 0, flap: 0 };
+  private readonly m = new Matrix(); private readonly q = new Quaternion(); private readonly sc = new Vector3(); private readonly at = new Vector3();
+  constructor(scene: Scene, count: number) {
+    this.orbits = gullOrbits(count);
+    const mesh = new Mesh('coast_gulls', scene), vd = new VertexData();
+    // nose, tail, left tip, right tip: the tips a little up and back (a shallow M from behind)
+    vd.positions = [0, 0, 0.22, 0, 0, -0.2, -0.5, 0.14, -0.06, 0.5, 0.14, -0.06];
+    vd.indices = [0, 1, 2, 0, 3, 1];
+    vd.normals = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+    vd.applyToMesh(mesh);
+    this.mat = new StandardMaterial('coast_gull_mat', scene);
+    this.mat.disableLighting = true; this.mat.emissiveColor = new Color3(0.93, 0.94, 0.95); this.mat.backFaceCulling = false;
+    mesh.material = this.mat; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true;   // its instances are spread over the whole zone
+    this.buf = new Float32Array(Math.max(1, this.orbits.length) * 16);
+    mesh.thinInstanceSetBuffer('matrix', this.buf, 16, false);
+    mesh.thinInstanceCount = this.orbits.length;
+    mesh.setEnabled(this.orbits.length > 0);
+    this.mesh = mesh;
+    this.frame(0);
+  }
+
+  get count(): number { return this.orbits.length; }
+
+  frame(dt: number): void {
+    this.t += dt;
+    this.orbits.forEach((o, i) => {
+      const p = gullAt(o, this.t, this.pose);
+      Quaternion.RotationYawPitchRollToRef(p.yaw, 0, p.bank, this.q);
+      this.sc.set(GULL.spanM, GULL.spanM * (0.4 + p.flap * 1.4), GULL.spanM);
+      this.at.set(p.x, p.y, p.z);
+      Matrix.ComposeToRef(this.sc, this.q, this.at, this.m);
+      this.m.copyToArray(this.buf, i * 16);
+    });
+    if (this.orbits.length) this.mesh.thinInstanceBufferUpdated('matrix');
+  }
+
+  dispose(): void { this.mesh.dispose(); this.mat.dispose(); }
 }
 
 // ── the log's keeper ─────────────────────────────────────────────────────────────────────────────────────────────────

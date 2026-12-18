@@ -70,6 +70,9 @@ export interface ClipScope {
 // The contact reactions a ball sport borrows from the fighter / the carrier: knocked down, on the floor, back up.
 const FLOOR = ['karate_hit_react', 'karate_knockdown', 'karate_floor_hold', 'karate_get_up', 'football_tackled_fall'] as const;
 const HOOPS = { suites: ['hoops', 'dunk'], borrow: [...FLOOR, 'football_juke_left'] } as const;
+/** ARENA GAIT (2026-12-17): the runner's gears, his fall and his soft landing, for the arena's bodies. */
+const RUNNER = ['freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_fall', 'freerun_land_light'] as const;
+const ARENA_HOOPS = { suites: HOOPS.suites, borrow: [...HOOPS.borrow, 'freerun_fall', 'freerun_land_light'] } as const;
 const COMBAT = { suites: ['combat'], borrow: ['football_tackled_fall', 'dunk_celebrate_big'] } as const;   // victory pose = arms overhead
 const BOARD = { suites: ['board'], borrow: [] } as const;
 const NET = { suites: ['tennis', 'volleyball'], borrow: [] } as const;   // netTree drives both rackets and the net
@@ -98,11 +101,11 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   dunk: { suites: ['dunk'], borrow: ['bball_dribble_run'] },
   dunkduel: { suites: ['dunk'], borrow: ['bball_dribble_run'] },
   onevone: HOOPS,
-  physics_arena: HOOPS,   // lane/physics-arena (2026-11-23): the arena's 1v1 plays the hoops clips over its capsules
-  physics_arena_3v3: HOOPS,   // lane/physics-arena: the arena's 3v3
+  physics_arena: ARENA_HOOPS,   // lane/physics-arena (2026-11-23): the arena's 1v1 plays the hoops clips over its capsules
+  physics_arena_3v3: ARENA_HOOPS,   // lane/physics-arena: the arena's 3v3
   physics_arena_3pt: HOOPS,   // lane/physics-arena phase 3: the arena's three-point contest
-  physics_arena_soccer: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide'] },
-  physics_arena_soccer_3v3: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide'] },   // lane/physics-arena §9 slice 2: the 3v3 with keepers (the same; the keepers play the soccer suite's keeper_set and dives)   // lane/physics-arena §9: the arena's soccer (the soccer suite; its goal celebration and slide tackle are aliases of these two)
+  physics_arena_soccer: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide', ...RUNNER] },
+  physics_arena_soccer_3v3: { suites: ['soccer'], borrow: ['dunk_celebrate_big', 'freerun_slide', ...RUNNER] },   // lane/physics-arena §9 slice 2: the 3v3 with keepers (the same; the keepers play the soccer suite's keeper_set and dives)   // lane/physics-arena §9: the arena's soccer (the soccer suite; its goal celebration and slide tackle are aliases of these two)
   threevthree: HOOPS,
   threepoint: { suites: ['hoops'], borrow: ['karate_hit_react', 'football_juke_left', 'dunk_celebrate_big'] },   // the make's celebration
   carnival: { suites: ['hoops', 'dunk', 'board', 'combat', 'soccer'], borrow: [] },   // the hub rotates four sports' bursts

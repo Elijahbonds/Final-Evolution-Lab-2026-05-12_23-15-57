@@ -154,10 +154,10 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
       </div>
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-48 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="br-hud">
         <MiniMap hud={hud} />
-        <Meter label="HP" fill={bar(n('hp'), n('hpMax'))} color={hud.downed ? '#f59e0b' : '#ef4444'} text={hud.downed ? `DOWN ${n('bleed')}s` : `${n('hp')}`} />
-        <Meter label="EN" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />
-        <Meter label="FU" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s` : `${n('fusion')}%`} />
-        <p className="text-[12px] text-white/70">{`SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')!.replace('[PLACEHOLDER] ', '')}` : ''} · PARTNER ${s('summon') ?? ''}`}</p>
+        <Meter label="HEART" fill={bar(n('hp'), n('hpMax'))} color={hud.downed ? '#f59e0b' : '#ef4444'} text={hud.downed ? `DOWN ${n('bleed')}s` : `${n('hp')}`} />
+        <Meter label="STAMINA" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />
+        <Meter label="BOND" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s` : `${n('fusion')}%`} />
+        <p className="text-[12px] text-white/70">{`SPELL SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')!.replace('[PLACEHOLDER] ', '')}` : ''} · PARTNER ${s('summon') ?? ''}`}</p>
       </div>
     </>
   );
@@ -187,11 +187,11 @@ function MiniMap({ hud }: { hud: Record<string, HudValue> }) {
 function Meter({ label, fill, color, text }: { label: string; fill: string; color: string; text: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-5 text-[12px] text-white/50">{label}</span>
+      <span className="w-14 shrink-0 text-[12px] text-white/50">{label}</span>
       <div className="relative h-2.5 flex-1 overflow-hidden rounded bg-white/10">
         <div className="absolute inset-y-0 left-0" style={{ width: fill, background: color }} />
       </div>
-      <span className="w-16 text-right text-[12px] text-white/70">{text}</span>
+      <span className="w-16 shrink-0 whitespace-nowrap text-right text-[12px] text-white/70">{text}</span>
     </div>
   );
 }

@@ -198,6 +198,8 @@ export function railPostsOf(w: StoryWorldSpec): Array<{ x: number; z: number; to
 const DRESS_LOOK: Readonly<Record<string, { top: 'grass' | 'concrete'; topTint: string; side: string; block: string; wall: string; lip: string; cap: string }>> = {
   hub: { top: 'concrete', topTint: '#c9c6cf', side: '#7c766e', block: '#a8a29e', wall: '#d6d3d1', lip: '#57534e', cap: '#e7e5e4' },
   w1: { top: 'grass', topTint: '#ffffff', side: '#8a7a66', block: '#9c958c', wall: '#cfc8bd', lip: '#4a3f33', cap: '#d6d0c4' },
+  // lane/story-ch2: World 2 (Stormside Courts) is asphalt and brick, not grass
+  w2: { top: 'concrete', topTint: '#b9b6bf', side: '#6f6a64', block: '#9a8f86', wall: '#d2cdc6', lip: '#4b4743', cap: '#e2dfdb' },
 };
 const DEFAULT_DRESS = DRESS_LOOK.w1;
 /** The textures' anisotropic filtering in the story (groundTextures paints them at 8, for the courts' long grazing views). A phone

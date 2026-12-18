@@ -20,6 +20,10 @@ import { prewarmMeshes } from '@/lib/babylon/core/hitchProbe';
 import { groundTextureFor, TILE_M } from '@/lib/babylon/visual/groundTextures';
 import { terrainY } from './zoneLayout';
 import { feel } from '@/lib/feel-panel/feel';
+// open-world pass, phase 5 (coast.assetDetail): the houses', the decks' and the markers' details, merged into the town's one mesh
+import { townDetails } from './zoneAssets';
+import { buildDetailBox } from './zoneAssetsView';
+import { HOUSES, MARKET, MARKET_KIT_URL, RING_SEGMENTS, SPORT_SPOTS, STREET, TOWNSFOLK, houseBase, type SportSpot } from './zoneTown';
 
 /** lane/perf-carry (coast_zone phone row, `coast.townsfolkLod`): 1 = on the phone tier the townsfolk load their LOD2 bodies (the
  *  rivals' lighter files and KTX2 maps, autoLod's rule for a body that is not you); 0 = their full files, as before. Desktop and TV
@@ -29,7 +33,6 @@ export const COAST_TOWNSFOLK_LOD = 1;
  *  been joined into one mesh (bodyMerge, the phone tier), or after this many seconds — the four bodies are never all drawn in pieces in
  *  the same frame. 0 = the next one comes the frame after the last lands, as before. */
 export const COAST_TOWNSFOLK_WAIT_MERGE = 3;
-import { HOUSES, MARKET, MARKET_KIT_URL, RING_SEGMENTS, SPORT_SPOTS, STREET, TOWNSFOLK, houseBase, type SportSpot } from './zoneTown';
 
 /** A flat band on the ground (radius r, width w): RING_SEGMENTS × 2 triangles (a torus at the same look was 2,592). */
 function groundRing(name: string, r: number, w: number, scene: Scene): Mesh {
@@ -65,7 +68,7 @@ const paint = (m: Mesh, hex: string): Mesh => {
 
 /** `heavyAfterSec`: the market kit and the townsfolk's bodies (the town's two downloads) start this long after the zone's first
  *  frame, not during its load (coast-d d1: loading them with the zone made it playable about 5 s later on the rig). */
-export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean }): ZoneTownView {
+export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: boolean; heavyAfterSec?: number; prewarm?: boolean; /** coast.assetDetail */ detail?: boolean }): ZoneTownView {
   const root = new TransformNode('coast_town', scene);
   const mats: StandardMaterial[] = [], texs: DynamicTexture[] = [];
   const vcMat = new StandardMaterial('coast_town_mat', scene); vcMat.specularColor = new Color3(0.1, 0.1, 0.1); mats.push(vcMat);
@@ -111,6 +114,7 @@ export function mountZoneTownView(scene: Scene, o: { townsfolk: number; sports: 
       startStrip.position.set(x + 2, y + 0.04, z); startStrip.material = cm; startStrip.isPickable = false; startStrip.parent = root;
     }
   }
+  if (o.detail) for (const b of townDetails({ sports: o.sports })) parts.push(buildDetailBox(scene, b));
   const town = Mesh.MergeMeshes(parts, true, true)!;
   town.name = 'coast_town_built'; town.material = vcMat; town.isPickable = false; town.receiveShadows = true; town.parent = root;
   town.freezeWorldMatrix();
