@@ -24,7 +24,7 @@ export const TRAIL_MS = 620;
 const pct = (v: unknown, max: number): number => Math.round(clamp01((typeof v === 'number' ? v : Number(v)) / (max > 0 ? max : 1)) * 10000) / 100;
 
 /** One bar. `mirror`: the fill grows from the right (the rival's side). */
-export function FightBar({ value, max = 100, tone, px = FIGHT_BAR_PX.health, width = '100%', mirror = false, glow = false, figure, label, ticks, title }: {
+export function FightBar({ value, max = 100, tone, px = FIGHT_BAR_PX.health, width = '100%', mirror = false, glow = false, figure, label, ticks, title, labelWidth = '2.6em', figureWidth = '2em' }: {
   value: number | null | undefined;
   max?: number;
   tone: HudTone;
@@ -38,16 +38,19 @@ export function FightBar({ value, max = 100, tone, px = FIGHT_BAR_PX.health, wid
   /** Fractions 0..1 along the bar where a thin line is drawn (the boss's phases); `dim` once passed. */
   ticks?: { at: number; dim?: boolean }[];
   title?: string;
+  /** A stack's shared label / figure column widths, so its bars line up (the story's HEART / STAMINA / SPELL). */
+  labelWidth?: string;
+  figureWidth?: string;
 }) {
   const reduced = useHudReducedMotion();
   const p = value == null || !Number.isFinite(value) ? 0 : pct(value, max);
   const side = mirror ? 'right' : 'left';
   const radius = px <= 10 ? 999 : 6;
   const labelEl = label != null && label !== '' && (
-    <span style={{ ...hudType('caption'), color: hudColor('text', 0.8), minWidth: '2.6em', textAlign: mirror ? 'right' : 'left' }}>{label}</span>
+    <span style={{ ...hudType('caption'), color: hudColor('text', 0.8), minWidth: labelWidth, textAlign: mirror ? 'right' : 'left' }}>{label}</span>
   );
   const figureEl = figure != null && figure !== '' && (
-    <span data-fight-figure style={{ ...hudType('caption'), fontWeight: 800, color: hudColor('text', 0.92), minWidth: '2em', textAlign: mirror ? 'left' : 'right', fontVariantNumeric: 'tabular-nums' }}>{figure}</span>
+    <span data-fight-figure style={{ ...hudType('caption'), fontWeight: 800, color: hudColor('text', 0.92), minWidth: figureWidth, textAlign: mirror ? 'left' : 'right', fontVariantNumeric: 'tabular-nums' }}>{figure}</span>
   );
   const bar = (
     <div data-fight-bar={tone} className="relative min-w-0 flex-1 overflow-hidden" title={title}

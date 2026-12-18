@@ -158,9 +158,9 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
         <MiniMap hud={hud} />
         {/* lane/combat-hud (combat.bars2): the same HEART / STAMINA drawn as the shared fight bars; 0 = the meters, as before */}
         {combatBars2On() ? <>
-        <FightBar value={n('hp')} max={n('hpMax')} tone={hud.downed ? 'heat' : 'you'} px={FIGHT_BAR_PX.health} label="HEART" figure={hud.downed ? `DOWN ${n('bleed')}s` : n('hp')} title="Heart" />
-        <FightBar value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
-        {typeof hud.special === 'number' && <FightBar value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />}
+        <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('hp')} max={n('hpMax')} tone={hud.downed ? 'heat' : 'you'} px={FIGHT_BAR_PX.health} label="HEART" figure={hud.downed ? `DOWN ${n('bleed')}s` : n('hp')} title="Heart" />
+        <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
+        {typeof hud.special === 'number' && <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />}
         </> : <>
         <Meter label="HEART" fill={bar(n('hp'), n('hpMax'))} color={hud.downed ? '#f59e0b' : '#ef4444'} text={hud.downed ? `DOWN ${n('bleed')}s` : `${n('hp')}`} />
         <Meter label="STAMINA" fill={bar(n('energy'), n('energyMax'))} color="#38bdf8" text={`${n('energy')}`} />

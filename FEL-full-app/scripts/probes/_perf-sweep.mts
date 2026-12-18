@@ -224,7 +224,8 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 120)));
   const cons: string[] = [];
   const supers: string[] = [];   // lane/combat-hud: the supers thrown ('[SUPER] <id> me|foe <CALL>')
-  p.on('response', (r) => { if (r.status() === 404 && cons.length < 6) cons.push(`404 ${r.url().slice(-90)}`); });   // lane/combat-hud: name the missing file
+  p.on('response', (r) => { if (r.status() === 404 && !r.url().includes('/api/') && cons.length < 6) cons.push(`404 ${r.url().slice(-90)}`); });   // lane/combat-hud: name a missing file (not the API, which a static page has none of)
+  if (process.env.VERBOSE) p.on('console', (m) => { if (/^\[(FEL-PERF|FEL-MODE|ARENA|SUPER)\]/.test(m.text())) console.log(`  [${mode}/${profile}] ${m.text().slice(0, 150)}`); });   // lane/combat-hud: the load's own steps, live
   p.on('console', (m) => { if (m.text().startsWith('[SUPER]')) supers.push(m.text().slice(8, 60)); if (m.type() === 'error' || /FEL-MODE|load failed|WATCHDOG/.test(m.text())) cons.push(m.text().slice(0, 160)); });
   // a renderer the OOM killer took (a shared box) must not hang the sweep: every evaluate races the crash and a timeout
   let crashed = false;

@@ -3,7 +3,9 @@
 // from components/games/combat-bars.tsx itself (renderToStaticMarkup) over a dark frame, shot at 390×844 and 844×390, DPR 3.
 // A browser job: run it inside a gate-run.sh hold.   OUT=<dir> npx tsx scripts/probes/combat-hud/bars-shot.mts
 import fs from 'node:fs';
+import * as ReactNs from 'react';
 import { createElement as h } from 'react';
+(globalThis as unknown as { React: unknown }).React = (ReactNs as unknown as { default?: unknown }).default ?? ReactNs;   // the app's .tsx compile to React.createElement here (jsx: preserve)
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from 'playwright-core';
 import { chromiumExe } from '../_chromium.mts';
@@ -34,9 +36,9 @@ const duel = renderToStaticMarkup(h(DuelBarsRow, { hud: { hp: 72, chi: 100, guar
   h('div', { className: 'round' }, 'ROUND 2 · 1–0')));
 const horde = renderToStaticMarkup(h(FighterBars, { side: 'you', hp: null, energy: 64, energyLabel: 'CHI', width: '100%' }));
 const story = renderToStaticMarkup(h('div', null,
-  h(FightBar, { value: 142, max: 220, tone: 'you', px: FIGHT_BAR_PX.health, label: 'HEART', figure: '142/220', title: 'Heart' }),
-  h(FightBar, { value: 60, max: 100, tone: 'info', px: FIGHT_BAR_PX.energy, label: 'STAMINA', figure: 60, title: 'Stamina' }),
-  h(FightBar, { value: 100, max: 100, tone: 'power', px: FIGHT_BAR_PX.energy, label: 'SPELL', figure: '100%', glow: true, title: 'Spell full: a super is ready' })));
+  h(FightBar, { value: 142, max: 220, tone: 'you', px: FIGHT_BAR_PX.health, labelWidth: '4.7em', figureWidth: '3.6em', label: 'HEART', figure: '142/220', title: 'Heart' }),
+  h(FightBar, { value: 60, max: 100, tone: 'info', px: FIGHT_BAR_PX.energy, labelWidth: '4.7em', figureWidth: '3.6em', label: 'STAMINA', figure: 60, title: 'Stamina' }),
+  h(FightBar, { value: 100, max: 100, tone: 'power', px: FIGHT_BAR_PX.energy, labelWidth: '4.7em', figureWidth: '3.6em', label: 'SPELL', figure: '100%', glow: true, title: 'Spell full: a super is ready' })));
 const boss = renderToStaticMarkup(h(BossBar, { name: '[PLACEHOLDER] Stone Warden', hp: 410, hpMax: 900, phases: '0.66,0.33', phase: 2 }));
 
 const pages: Record<string, string> = {
