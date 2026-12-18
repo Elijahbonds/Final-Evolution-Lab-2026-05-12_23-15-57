@@ -84,7 +84,9 @@ export function wearableLabel(w: Pick<Wearable, 'name' | 'label'>): string { ret
 
 // TUNE(elijah) — cosmetic catalog + coin pricing.
 export const WEARABLES: Wearable[] = [
-  { itemId: 'cap_nexus', slot: 'headwear', name: 'Nexus Visor', coinPrice: 300, accent: '#00E5FF' },
+  // LANG-PASS B20 (owner 2026-12-17): "Nexus" is the engine's and the Studio's name only, so the screens say Lab Visor (display
+  // label only; the stored name stays for the ledger and the refund notes, lib/wallet/dead-buys.ts).
+  { itemId: 'cap_nexus', slot: 'headwear', name: 'Nexus Visor', label: 'Lab Visor', coinPrice: 300, accent: '#00E5FF' },
   { itemId: 'band_flow', slot: 'headwear', name: 'Flow Headband', coinPrice: 150, accent: '#00FF9D' },
   { itemId: 'top_lab', slot: 'tops', name: 'Lab Compression Tee', coinPrice: 400, accent: '#A855F7' },
   { itemId: 'top_bonds', slot: 'tops', name: 'Bonds Signature Jersey', coinPrice: 700, accent: '#FFD700' },

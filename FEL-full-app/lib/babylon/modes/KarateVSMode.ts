@@ -157,7 +157,7 @@ const RIVAL_DASH_CHI = 12;
 const KVS_PHONE_ONLOOKERS = 4;
 /** IMPROVE (2026-10-06): the controls, all of them (dash, roll, jump, Focus and the wall run were missing), in one
  *  static line. The DRAGON needs a body that can throw it (FighterStyle force ≥ 78 — an ELITE scan or ?fight=). */
-export const KVS_HINT = 'A jab · B kick · Y heavy · hold X guard, press it at the last instant to parry · tap X dash, double-tap chakra dash · L1 roll · R1 jump · hold R2 Focus (L1 into a wall: wall run) · full chi + an ELITE body: HEAVY becomes the DRAGON';
+export const KVS_HINT = 'A jab · B kick · Y heavy · hold X guard, press it at the last instant to parry · tap X dash, double-tap power dash · L1 roll · R1 jump · hold R2 Focus (L1 into a wall: wall run) · full power + an ELITE body: HEAVY becomes the DRAGON';
 const BUDGET_SEC: Record<Phase, number> = { intro: 4, walkIn: FIGHT_INTRO_SEC + 3, ready: 3, fighting: ROUND_SEC, roundOver: 4, matchOver: 999 };
 /** IMPROVE (2026-10-06): one read-only zero for the default velocities (was a fresh Vector3.Zero() per call). */
 const ZERO: Readonly<Vector3> = Vector3.Zero();
@@ -448,7 +448,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     meDash = { dir, left: homing ? DASH.homingMaxSec : DASH.sec, homing };
     meDashIframeSec = DASH.iframes; meDashUntil = now() + (homing ? DASH.homingMaxSec : DASH.sec) * 1000; lastDashSec = now() / 1000;
     SoundKit.play('whoosh', { pitch: homing ? 1.35 : 1.2, volume: 0.45 }); if (homing) ctx.camDirector.pulse(0.25, 0.3);
-    console.info(`[KVS-STORM] ${homing ? 'chakra dash' : 'dash'}`);
+    console.info(`[KVS-STORM] ${homing ? 'power dash' : 'dash'}`);
   }
   /** COMBAT DIFFICULTY (2026-10-13): THE BREAK — the rival's substitution out of a combo (ShowdownMode / DuelMode.comboBreak, the same
    *  rules): its chi pays the substitution, the stun is gone, it is behind you, your swing in flight finds nobody for DUEL.subWhiffMs
@@ -827,7 +827,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     animOf(!playerWon).out = true;                                   // KO: knockdown, then the floor until the next round
     animOf(playerWon).celebrateUntil = now() + CELEBRATE_SEC * 1000;
     ctx.setHud({ wins: myWins, foeWins });
-    banner(ctx, `${why ? `${why} — ` : ''}${playerWon ? `ROUND ${round} — YOU` : `ROUND ${round} — RIVAL SENSEI`}`, Infinity);
+    banner(ctx, `${why ? `${why} — ` : ''}${playerWon ? `ROUND ${round} — YOU` : `ROUND ${round} — THE CHAMPION`}`, Infinity);
     // WAVE 3: K.O. (or TIME) slammed on screen; a swing still winding up is cut off; a KO that is not the match's last is offered a replay
     slam(ctx, why === 'TIME' ? 'TIME!' : 'K.O.');
     if (!dragon.landed) dragon.abort();
@@ -920,7 +920,7 @@ export const KarateVSMode: ModeDefinition = (() => {
     setPhase('walkIn');
     banner(ctx, '', 0);
     ctx.setHud({
-      intro: 'foe', foeName: 'RIVAL SENSEI', foeSub: (TIER_PROFILES[runTier()]?.name ?? 'PRO').toUpperCase(),
+      intro: 'foe', foeName: 'THE CHAMPION', foeSub: (TIER_PROFILES[runTier()]?.name ?? 'PRO').toUpperCase(),
       meName: 'YOU', meSub: blendName(readBlend()).toUpperCase(),
     });
     SoundKit.play('whoosh', { pitch: 0.55, volume: 0.3 });
@@ -1055,7 +1055,7 @@ export const KarateVSMode: ModeDefinition = (() => {
 
       setPhase('intro');
       ctx.setHud({ hp: 100, foeHp: 100, chi: 0, foeChi: 0, round: '1', wins: 0, foeWins: 0, timeLeft: ROUND_SEC, hint: KVS_HINT });
-      banner(ctx, 'BEST OF 3 — RIVAL SENSEI', Infinity);
+      banner(ctx, 'BEST OF 3 — THE CHAMPION', Infinity);
       // IMPROVE (2026-10-06): round 1 starts on the first frame of play (update()), not on a 1.8 s setTimeout from load —
       // that ran out on the READY card and outlived a dispose
     },
@@ -1237,7 +1237,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       let foeSpeed01 = Math.min(1, Math.hypot(action.moveX, action.moveY));   // the brain's INTENT, striking or not — the strike's settle lands on the step, not a one-frame stance
       const foeVel = foeVelS.set(action.moveX * MOVE_SPEED * 0.92, 0, -action.moveY * MOVE_SPEED * 0.92);   // IMPROVE (2026-10-06): scratch
       lastFoeVel = foeVel;   // FREE RUN
-      if (foeDash) {   // IMPROVE (2026-10-06): the rival's dash owns its body — a burst at me that stops a reach short (the chakra dash's stop)
+      if (foeDash) {   // IMPROVE (2026-10-06): the rival's dash owns its body — a burst at me that stops a reach short (the power dash's stop)
         const r = rival.root.position, step = DASH.speed * sdtRoom;
         r.addInPlaceFromFloats(foeDash.dx * step, 0, foeDash.dz * step);
         arenaClamp(r, arena);

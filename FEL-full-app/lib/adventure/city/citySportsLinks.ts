@@ -93,7 +93,7 @@ export const SPORTS_CARDS: readonly SportsCard[] = [
     line: 'A raised ring at the outdoor gym. The fighting quarter holds their indoor homes.',
     note: FIGHT_NOTE,
     opens: [
-      { mode: 'karateVersus', label: 'Storm Duel', href: '/play/karate-vs' }, { mode: 'mixedcombat', label: 'Ring\'s Edge', href: '/play/mixedcombat' },
+      { mode: 'karateVersus', label: 'Rival Rounds', href: '/play/karate-vs' }, { mode: 'mixedcombat', label: 'Ring\'s Edge', href: '/play/mixedcombat' },
       { mode: 'duel', label: 'Duel', href: '/play/duel' }, { mode: 'showdown', label: 'Showdown', href: '/play/showdown' },
     ],
     colors: { frame: '#5A3A34', awning: '#B5463A', lit: '#FFE3D0' },
@@ -189,7 +189,7 @@ export const SPORTS_CARDS: readonly SportsCard[] = [
     note: FIGHT_NOTE,
     opens: [
       { mode: 'karateEndless', label: 'The Hundred', href: '/play/karate' },
-      { mode: 'karateVersus', label: 'Storm Duel', href: '/play/karate-vs?arena=dojo' },
+      { mode: 'karateVersus', label: 'Rival Rounds', href: '/play/karate-vs?arena=dojo' },
     ],
     colors: { frame: '#5A3A2A', awning: '#8A2E24', lit: '#FFE2A8' },
     unlock: 'chapter.ch01.done', drained: CH1,

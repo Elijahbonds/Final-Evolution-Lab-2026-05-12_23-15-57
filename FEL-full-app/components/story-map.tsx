@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { friendlyLoadError, logged } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Award, ChevronRight, Lock, Play, Star, Trophy, X } from 'lucide-react';
@@ -53,7 +54,7 @@ export default function StoryMap({ initialData, className }: StoryMapProps) {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Story load failed');
+          setError(logged(friendlyLoadError('The archive map'), 'story-map', err));   // LANG-PASS L2: was the raw message and status
         }
       });
     return () => {
@@ -115,7 +116,7 @@ export default function StoryMap({ initialData, className }: StoryMapProps) {
       <header className="relative z-10 flex items-end justify-between px-5 pb-3 pt-5">
         <div>
           <p className="text-[12px] font-medium uppercase tracking-[0.35em] text-cyan-400/70">
-            Story Mode
+            Archive {/* LANG-PASS B21: the first story, kept as an archive; Open Run is the story now */}
           </p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-white">
             {data.campaign.title}

@@ -117,6 +117,6 @@ export class SectionTally {
   /** The results line: "PRACTISE HOOK 2 · 4 MISSES", or '' for a run with no misses. */
   line(): string {
     const w = this.weakest();
-    return w ? `PRACTISE ${w.label} · ${w.misses} MISS${w.misses === 1 ? '' : 'ES'}` : '';
+    return w ? `PRACTICE ${w.label} · ${w.misses} MISS${w.misses === 1 ? '' : 'ES'}` : '';
   }
 }

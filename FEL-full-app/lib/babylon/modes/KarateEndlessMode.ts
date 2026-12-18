@@ -693,7 +693,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // hasFightMove('dragon') (FORCE 78; the baseline is 50) while chiBurst() itself has no such gate — the player's
     // special (see the header: "always fires"), so a normal player had a working burst that was never announced.
     if (CHI_BURST_ENABLED && !bursting && before < 100 && chi >= 100) {
-      ctx.setHud({ banner: 'CHI READY · R1' });
+      ctx.setHud({ banner: 'POWER READY · R1' });
       setTimeout(() => ctx.setHud({ banner: '' }), 900);
     }
   }
@@ -791,7 +791,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       SoundKit.play('crowdCheer', { volume: 0.9 });
     }
     bursting = true; chi = 0;
-    ctx.setHud({ chi, banner: isCrowdClear ? 'CROWD CLEAR!' : 'CHI BURST' });
+    ctx.setHud({ chi, banner: isCrowdClear ? 'CROWD CLEAR!' : 'POWER BURST' });
     setTimeout(() => { ctx.setHud({ banner: '' }); }, 900);
     matrix(ctx, 'chiBurst');                                    // the special is a Matrix beat: the uppercut at full length, the ring slowed
     vitals.iframeSec = Math.max(vitals.iframeSec, SLOWMO.chiBurst);   // untouchable through the burst
@@ -2030,7 +2030,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       publishFight(ctx);
       await spawnWave(ctx);
       publishHp(ctx, true); publishPartnerHp(ctx, true);
-      ctx.setHud({ chi, coins: shards, hint: 'Strings: A A A · A A B WHIRLWIND · A B Y HAMMER · B B Y TYPHOON · stick AT a body + Y = RUSH · pull back + B = SPIN BACK KICK · L1 on a staggered body = GRAB (A swing · Y throw) · tap BLOCK late on a wind-up = COUNTER · land 8 = TAKEDOWN (L1) · a miss or a hit taken breaks the flow · R1 = CHI BURST' });
+      ctx.setHud({ chi, coins: shards, hint: 'Strings: A A A · A A B WHIRLWIND · A B Y HAMMER · B B Y TYPHOON · stick AT a body + Y = RUSH · pull back + B = SPIN BACK KICK · L1 on a staggered body = GRAB (A swing · Y throw) · tap BLOCK late on a wind-up = COUNTER · land 8 = TAKEDOWN (L1) · a miss or a hit taken breaks the flow · R1 = POWER BURST' });
     },
 
     onInput(ctx, e: FelInput) {

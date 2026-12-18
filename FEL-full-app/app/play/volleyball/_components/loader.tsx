@@ -19,5 +19,5 @@ const VolleyballBabylon = dynamicImport(
 export function VolleyballLoader() {
   // M74: volleyball is Babylon-only (no legacy 2D fallback).
   const Game = VolleyballBabylon;
-  return <GameShell mode="volleyball" title="BEACH RALLY" venue="Nexus Volleyball Court" Game={Game} ownControls />;
+  return <GameShell mode="volleyball" title="BEACH RALLY" venue="Venice Volleyball Court" Game={Game} ownControls />;
 }

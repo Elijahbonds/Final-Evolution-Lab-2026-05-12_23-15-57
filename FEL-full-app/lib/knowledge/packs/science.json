@@ -157,7 +157,7 @@
       "type": "deeper",
       "headline": "Natural selection in four steps",
       "steps": [
-        { "headline": "1 · Variation", "lines": ["Individuals differ — in size, colour, speed and more.", "Some of those differences are inherited."], "visual": { "kind": "motif", "motif": "leaf" } },
+        { "headline": "1 · Variation", "lines": ["Individuals differ — in size, color, speed and more.", "Some of those differences are inherited."], "visual": { "kind": "motif", "motif": "leaf" } },
         { "headline": "2 · Too many offspring", "lines": ["Most species produce more young than can survive.", "So individuals compete for food, space and mates."] },
         { "headline": "3 · Selection", "lines": ["Traits that help an individual survive and reproduce get passed on more often.", "Darwin and Wallace reached the idea independently; their papers were presented together in 1858."] },
         { "headline": "4 · Change over time", "lines": ["Over many generations, helpful traits become more common.", "Example: bacteria evolving resistance to antibiotics."], "visual": { "kind": "cycle", "steps": ["Vary", "Compete", "Survive", "Inherit"] } }

@@ -65,14 +65,14 @@ export default function DevUiPage() {
           <h2 className={TYPE.heading}>Cards</h2>
           <div className="grid gap-3 md:grid-cols-3">
             <MediaCard href="#" image="/venues/venicebeach.jpg" title="Venice Beach" line="The court. Five games." badge={<Chip tone="accent">Live</Chip>} />
-            <MediaCard href="#" image="/venues/musclebeachgym.jpg" title="Muscle Beach" line="Lift, jump, measure." />
+            <MediaCard href="#" image="/venues/musclebeachgym.jpg" title="The Sand Pit Gym" line="Lift, jump, measure." />
             <MediaCard href="#" image="/venues/dojo.jpg" title="The Dojo" line="Strike and block." />
           </div>
           <StatCard label="This week" value={5} max={7} display="5/7" sub="Days trained" href="#" />
           <div className="fel-surface p-2">
             <ListRow href="#" icon={Timer} title="Quick Screen" line="A movement check. One minute." />
             <ListRow href="#" icon={Library} title="Exercise library" line="Every exercise, with cues." />
-            <ListRow href="#" thumb="/venues/musclebeachgym.jpg" title="Iron Paradise" line="The gym floor." />
+            <ListRow href="#" thumb="/venues/musclebeachgym.jpg" title="Sand Pit Circuit" line="The gym floor." />
             <ListRow href="#" icon={Dumbbell} accent="#00FF9D" title="Drills" />
           </div>
         </section>

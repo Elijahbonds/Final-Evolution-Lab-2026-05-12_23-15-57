@@ -27,7 +27,7 @@ export const AGENT_MODES: AgentModeDescriptor[] = [
   { id: 'freerun',           route: '/play/freerun',       label: 'Free Run',       actions: ['move', 'sprint', 'idle'] },
   { id: 'golf',              route: '/play/golf',          label: 'The Loop',       actions: ['move', 'shoot', 'idle'] },
   { id: 'karate',            route: '/play/karate',        label: 'Karate Endless', actions: ['move', 'guard', 'strike', 'idle'] },
-  { id: 'karate_vs',         route: '/play/karate-vs',     label: 'Storm Duel',     actions: ['move', 'guard', 'strike', 'idle'] },
+  { id: 'karate_vs',         route: '/play/karate-vs',     label: 'Rival Rounds',     actions: ['move', 'guard', 'strike', 'idle'] },
   { id: 'mixedcombat',       route: '/play/mixedcombat',   label: "Ring's Edge",    actions: ['move', 'guard', 'strike', 'idle'] },
   { id: 'onevone',           route: '/play/onevone',       label: '1v1 Hoops',      actions: ['move', 'sprint', 'shoot', 'pass', 'steal', 'block', 'contest', 'turbo', 'intense', 'postup', 'screen', 'charge', 'idle'] },
   { id: 'penalty',           route: '/play/soccer',        label: 'Twelve Yards',   actions: ['move', 'shoot', 'idle'] },

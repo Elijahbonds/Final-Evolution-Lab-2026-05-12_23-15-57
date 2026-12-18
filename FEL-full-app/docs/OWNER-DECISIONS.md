@@ -2358,6 +2358,62 @@ Defaults taken by lane/city-c10 (reversible, flagged): presence rides the party 
 now" is the party's own activity line; a phone draws 3 friends and a desktop 5; the bench is 12 m round the door; made-game Join
 and Watch stay off (`MADE_NET_SEAT` false) until a made game's page reads a seat.
 
+## owner 2026-12-17: the brand, and "take every recommendation" on the language review's table B (relayed by the coordinator; carried out on `lane/lang-pass`)
+
+**The brand (standing rule, confirmed by the owner 2026-12-17), verbatim:** "A free game you play first, then train for real, built by
+pro dunker Elijah Bonds. Hopeful, warm and street-real; winning means lifting others up; kid-safe, every body welcome; no ads, no copied
+games, no health promises." Every new line of player text is checked against it: hopeful and warm, never shaming a body or an effort,
+no other game's names or UI, no ads (in-house promos only, 2026-12-07), and no promised health outcome.
+
+**Table B of the 2026-12-17 language and culture review: "Take every recommendation."** As the owner approved them:
+- **B1** "Counter Strike" (a commercial game's title) → the Game Night event is **Reversal**; the karate shout is **COUNTER!**. Ids unchanged.
+- **B2** "The Octagon" → **The Ring Hall** (the city's own name for that place).
+- **B3** "Iron Paradise" at "Muscle Beach Gym" → **Sand Pit Circuit** at **The Sand Pit Gym**, an original Venice gym.
+- **B4** real riders' and franchise trick names → FEL originals (display names only; ids and save keys unchanged). "Ghetto Bird" first.
+- **B5** console button names → the keys on a keyboard, and a pad's own names only when a pad is connected (`hud.actionWords`).
+- **B6** "Storm Duel" / "Storm-style showdown" → **Rival Rounds** / a plain showdown line.
+- **B7** YouTube demo links **stay** until own-hosted demos exist. **B8** Twitch **waits** on the owner's streaming plan.
+- **B9** "Get the book … (Kindle)" → "Get the book", to the owner's store page (no retailer named).
+- **B10** one sentence per currency, in one module used everywhere. **B11** shard packs are neutral sizes with no urgency badges.
+- **B12** the Arena's stake words softened. **B13** Pro says exactly what it adds; free players keep everything they earn.
+- **B14** the referral pays **Lab Credits plus a cosmetic** (the 2026-10-20 decision), in the email and in the payout code.
+- **B15** the re-engage email is off for teens and softened. **B16** "Pain-Free Prehab" → **Prehab Foundations**.
+- **B17** roster archetypes describe play style, not body size; a non-binary option where the roster allows it without a schema change.
+- **B18** the hoops heights range widens downward (shorter hoopers are the brand's story), the old range's numbers unchanged, one unit
+  system with a toggle. A tuned feel change: flagged.
+- **B19** no recommendation: nothing changes. **B20** "Nexus" is kept for the engine, the Studio and its city campus only.
+- **B21** The Nexus Initiative is **"Archive: The Nexus Initiative"**, off the main shelf. **Never deleted.**
+- **B22** no "Rival Sensei", no chi wording in player text, an original dojo name (**Cedar Dojo**, the city's own).
+- **B23** the [PLACEHOLDER] names stay; the `.replace` that stripped only the first "[PLACEHOLDER] " is fixed.
+- **B24** the battle royale stays dev-only; its name is `[PLACEHOLDER]`. **B25, B26** the owner's items. **B28** the trademark search
+  is outward-facing and the owner's. **B27** one circuit name everywhere: MODE_INFO's.
+## owner 2026-12-17 (chat): "let's finish everything that's specced": the Sanctuary's slice 5 on screen and slice 7's last doors (carried out on `lane/sanctuary-finish`, 2026-12-17)
+
+docs/SANCTUARY-PLAN.md §3.5 and §3.7. The numbers are in docs/FEEL-PANEL.md, "sanctuary-finish".
+
+**The Garden run** (`[PLACEHOLDER]` name, kept a placeholder) is behind `sanctuary.exhibitionsOn`, which ships **1**. It was
+measured inside the garden's phone row (`sanctuary`), upright and sideways. One number changes it back.
+- The prize is the `sanctuary.ribbons` flag only: no XP, no currency, no item.
+- Stats and the fixed course decide it, with no luck roll.
+- Only your own partner can start a run. A loaned partner gets no ribbon.
+
+**The doors.** Each has its own switch, and both also follow `sanctuary.doorsOn`.
+- `sanctuary.storyDoorOn` **1**: "Visit the Sanctuary" on the Adventure's chapter end card.
+- `sanctuary.coastDoorOn` **1**: a gate sign by the Coast's Landing.
+- The garden's corner link goes back to the Coast or the Story.
+- The Play chip and the picker are unchanged. Every menu still opens every page directly.
+- No page, price, policy text, table, route, dependency or ad. `/play/venice` is unchanged.
+
+Defaults taken by lane/sanctuary-finish (reversible, flagged):
+- `assumption:` the two new doors ship 1 under the owner's 2026-12-01 "Add a door now" for the Sanctuary's doors, and under
+  the plan's "Behind one switch". Each new door also has its own switch.
+- `assumption:` the gate stands at (85, 19), on the sand just south of the Landing's beach end.
+- The Coast's sign is a label over the page and draws nothing on the canvas. The reason: the Landing already sits at the Coast
+  guard's `PLACE_DRAWS` 87, and a drawn sign and ring made 89. The limit was not raised.
+- `assumption:` visitors run on the baseline stats (30 each), and residents on their species' base stats.
+- The course got two extra bends so no leg crosses a trunk or the basket (FEEL-PANEL lists the points).
+- Flag: during a run the work p95 rises by about 3 to 4 ms on the phone rig (FEEL-PANEL, "sanctuary-finish"). The plan's
+  "within the control's noise" is not proven either way. `sanctuary.exhibitionsOn` 0 takes the race away if that feels off.
 ## WORLD-LOCATIONS-SPEC §4e: made games multiplayer, built dark (carried out on `lane/made-mp`, 2026-12-17)
 
 Built behind two new knobs, both **0** (group "Nexus · made games"; docs/FEEL-PANEL.md, "made-mp"): `made.testPad` (the

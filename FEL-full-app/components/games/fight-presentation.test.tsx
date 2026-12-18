@@ -9,7 +9,7 @@ import { FightIntroPlates, FightSlam, ReplayBug, SLAM_MS, slamMs } from './fight
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el).replace(/&amp;/g, '&').replace(/&gt;/g, '>');
 const read = (f: string) => readFileSync(path.resolve(__dirname, f), 'utf8');
-const plates = (beat: unknown) => html(h(FightIntroPlates, { beat, foeName: 'RIVAL SENSEI', foeSub: 'PRO', meName: 'YOU', meSub: 'STRAIGHT' }));
+const plates = (beat: unknown) => html(h(FightIntroPlates, { beat, foeName: 'THE CHAMPION', foeSub: 'PRO', meName: 'YOU', meSub: 'STRAIGHT' }));
 
 describe('the intro name plates', () => {
   it('the rival\'s plate while the camera is on him, the player\'s on the player, both in the wide', () => {
@@ -17,7 +17,7 @@ describe('the intro name plates', () => {
     expect(foe).toContain('data-fight-plate="foe"'); expect(foe).not.toContain('data-fight-plate="me"');
     expect(me).toContain('data-fight-plate="me"'); expect(me).not.toContain('data-fight-plate="foe"');
     expect(wide).toContain('data-fight-plate="foe"'); expect(wide).toContain('data-fight-plate="me"');
-    expect(foe).toContain('RIVAL SENSEI'); expect(foe).toContain('PRO'); expect(me).toContain('YOU'); expect(me).toContain('STRAIGHT');
+    expect(foe).toContain('THE CHAMPION'); expect(foe).toContain('PRO'); expect(me).toContain('YOU'); expect(me).toContain('STRAIGHT');
   });
   it('outside the intro nothing is drawn (the hud key is empty / absent / junk)', () => {
     for (const beat of ['', undefined, null, 7, 'nonsense']) { const m = plates(beat); expect(m).not.toContain('data-fight-plate'); }

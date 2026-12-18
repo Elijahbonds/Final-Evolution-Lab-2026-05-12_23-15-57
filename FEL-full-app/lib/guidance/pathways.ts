@@ -45,7 +45,7 @@ export const PATHWAYS: Pathway[] = [
   // art / fashion / writing
   { id: 'illustrator', discipline: 'art', title: 'Illustrator', looksLike: 'Drawing the thing in your head until other people can see it too.', firstStep: 'Make one card a day for five days. Speed teaches more than polish.', neighbours: ['designer', 'fashion_designer'] },
   { id: 'designer', discipline: 'art', title: 'Designer', looksLike: 'Deciding how a thing should look and work so it feels obvious.', firstStep: 'Redesign one screen in FEL you find annoying, and say why it is better.', neighbours: ['illustrator', 'fashion_designer'] },
-  { id: 'fashion_designer', discipline: 'fashion', title: 'Fashion designer', looksLike: 'Silhouette, colour, and what a fit says before anyone speaks.', firstStep: 'Build one full kit in the Closet and name the person who wears it.', neighbours: ['designer', 'illustrator'] },
+  { id: 'fashion_designer', discipline: 'fashion', title: 'Fashion designer', looksLike: 'Silhouette, color, and what a fit says before anyone speaks.', firstStep: 'Build one full kit in the Closet and name the person who wears it.', neighbours: ['designer', 'illustrator'] },
   { id: 'writer', discipline: 'writing', title: 'Writer', looksLike: 'Getting the thought out of your head in the order it lands best.', firstStep: 'Write 200 words about a game you lost. Losses are better material.', neighbours: ['songwriter', 'scene_maker'] },
   // dance / acting / scene
   { id: 'dancer', discipline: 'dance', title: 'Dancer', looksLike: 'Moving on the beat until the body stops thinking about it.', firstStep: 'Learn eight counts properly rather than a whole routine badly.', neighbours: ['choreographer', 'performer'] },

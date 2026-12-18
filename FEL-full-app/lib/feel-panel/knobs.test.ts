@@ -131,6 +131,8 @@ import * as SANCT_P6 from '@/lib/sanctuary/knobs';   // lane/finish-p6
 import * as SANCT_ANSWER from '@/lib/sanctuary/careAnswer';   // lane/finish-p6
 import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
+import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
+import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -637,6 +639,22 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => /^hoops\.(shotSelect|shotOdds|shotEntry|contestBehindK|contestBiteJump|runnerMaxM)/.test(x.id))) expect(k.group).toBe('Hoops · shots');
   });
 
+  it('lane/lang-pass: hud.actionWords is one switch in Hoops · screen, the constant in hudHints, shipped 1 (words only)', () => {
+    const k = FEEL_KNOB_BY_ID.get('hud.actionWords')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.def, k.group]).toEqual([0, 1, 1, 1, 'Hoops · screen']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/babylon/ui/hudHints.ts', 'utf8')).toMatch(new RegExp(`export const ACTION_WORDS = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'hud.actionWords').length).toBe(1);
+  });
+  it('lane/lang-pass: hoops.heightMinIn is the builder floor, shipped 70 (5ft 10), 72 = the old 6ft 0; the server floor matches', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.heightMinIn')!;
+    expect([k.min, k.max, k.step, k.def, k.group]).toEqual([70, 72, 1, 70, 'Hoops · ratings']);
+    expect(k.label).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/hoops/ratings.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const HEIGHT_MIN_BUILDER_IN = ${k.def};`));
+    expect(src).toMatch(new RegExp(`export const HEIGHT_MIN_IN = ${k.min};`));
+  });
   it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);
@@ -960,9 +978,24 @@ describe('the feel knob catalogue', () => {
       expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Sanctuary']);
     }
     // the owner's switches this lane must not move (OWNER-DECISIONS 2026-11-25, 2026-12-01; PLAN-FINISH phase 6 "Unchanged")
-    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
+    // lane/sanctuary-finish 2026-12-17: sanctuary.exhibitionsOn left this list. The plan ships it ON once measured inside the phone
+    // row ("ON only when the bar holds", docs/SANCTUARY-PLAN.md slice 5). It was measured inside and ships 1; its own test is below.
+    for (const id of ['sanctuary.alignOn', 'sanctuary.alignLookOn', 'sanctuary.poleGardensOn', 'sanctuary.apexOn']) {
       const k = FEEL_KNOB_BY_ID.get(id);
       if (k) expect(k.def, id).toBe(0);
+    }
+  });
+  it('lane/sanctuary-finish: the Garden run (slice 5) and the Coast and story doors (slice 7) are three switches in group Sanctuary, their constants the defaults', () => {
+    const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
+    expect(def('sanctuary.exhibitionsOn')).toBe(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON); expect(SANCT_RACE.SANCTUARY_EXHIBITIONS_ON).toBe(1);   // measured inside the row, 2026-12-17
+    expect(def('sanctuary.coastDoorOn')).toBe(SANCT_DOOR.SANCTUARY_COAST_DOOR_ON);
+    expect(def('sanctuary.storyDoorOn')).toBe(SANCT_DOOR.SANCTUARY_STORY_DOOR_ON);
+    for (const id of ['sanctuary.exhibitionsOn', 'sanctuary.coastDoorOn', 'sanctuary.storyDoorOn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Sanctuary']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
     }
   });
 

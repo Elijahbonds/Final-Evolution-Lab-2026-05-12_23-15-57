@@ -30,14 +30,16 @@ export const STRIPE_PRODUCTS = {
   // exclusive drills, 2x LC earn", none of which is what is being sold now.
   FEL_PRO: {
     name: 'FEL Pro — Weekly',
-    description: 'Keep the attribute upgrades you earn. Playing and PRQ scanning stay free, and your scanned base is always yours.',
+    // LANG-PASS B13 (owner 2026-12-17): say exactly what Pro adds, never imply a free player loses what they earn
+    // (lib/progression/upgradeGate.ts: without Pro the upgrades are paused and saved, never deleted). Was "Keep the attribute upgrades you earn."
+    description: 'Turns on the attribute upgrades your training adds on top of your scan. Without Pro they stay saved, never lost. Playing and PRQ scanning stay free, and your scanned base is always yours.',
     priceUsd: 600,                 // $6.00/week — FEL_PRO_WEEKLY_USD is the source of truth for copy
     interval: 'week' as const,
     product: 'FEL_PRO' as const,
   },
   FEL_PRO_MONTHLY: {
     name: 'FEL Pro — Monthly',
-    description: 'Keep the attribute upgrades you earn, billed monthly. Playing and PRQ scanning stay free.',
+    description: 'Turns on the attribute upgrades your training adds, billed monthly. Without Pro they stay saved, never lost. Playing and PRQ scanning stay free.',
     priceUsd: 999,                 // $9.99/month — the original FEL Pro price, kept
     interval: 'month' as const,
     product: 'FEL_PRO' as const,   // SAME entitlement: one Pro, two ways to pay

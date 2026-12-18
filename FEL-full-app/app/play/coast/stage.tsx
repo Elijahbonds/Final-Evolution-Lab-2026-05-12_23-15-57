@@ -6,6 +6,7 @@
 // player stands at the boat on the dock, the touch deck with the floating stick on a phone, and the party bar (the root layout's).
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { friendlyLoadError, logLoadError } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
 import { BookOpen, Play, ScrollText, Ship, X } from 'lucide-react';
 import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
@@ -16,6 +17,7 @@ import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
+import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
 /** How long the "new in your log" note stays up (ms). */
 const NOTE_MS = 3500;
@@ -30,6 +32,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { logLoadError('The coast', err); }, [err]);
   const [touch, setTouch] = useState(false);
   const ui = useSyncExternalStore(zoneUi.subscribe, zoneUi.getSnapshot, zoneUi.getSnapshot);
   const [logOpen, setLogOpen] = useState(false);
@@ -106,7 +109,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="The Coast: walk the beach and the islands" tabIndex={0} />
       {/* the way back to Venice is the loader's (loader.tsx): on screen before this stage has loaded */}
-      {err && <p role="alert" className="absolute inset-x-4 top-[7.25rem] rounded-lg bg-black/80 p-3 text-base">The coast did not load. {err}</p>}
+      {/* LANG-PASS L1: a friendly line and a tap to try again; the raw error goes to the console only */}
+      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[7.25rem] rounded-lg bg-black/80 p-3 text-left text-base">{friendlyLoadError('The coast')}</button>}
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Sailing to the coast…</p>}
       {phase === 'playing' && ui.log.length > 0 && (
         <button type="button" data-testid="coast-log-open" onClick={() => { setQuestsOpen(false); setLogOpen(true); }} aria-label={`Creature log, ${count.seen} of ${count.total} found`}
@@ -208,6 +212,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           </button>
         </div>
       )}
+      {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
+      <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
     </div>
   );
