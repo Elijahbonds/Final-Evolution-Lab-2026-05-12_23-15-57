@@ -18,6 +18,7 @@ import type { Mesh, Scene } from '@babylonjs/core';
 import { CharacterLibrary, type SpawnedCharacter } from '../core/CharacterLibrary';
 import { mountPostureLayer } from '../anim/PostureLayer';
 import { BOARD_POSTURE, BOARD_LEGS, type BoardWindow } from '../core/BoardPosture';
+import { rootTrick, upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
 import { airTrickFor, airPressFor, heldTrickDir, scoreTrick, type BoardTrick } from '../core/BoardTricks';   // boards pass phase 3: the family's trick table on big air
 import { ComboChain } from '../core/ComboChain';   // phase 4: the THPS loop — a landed line is a link, a crash burns the pot
 import { DEFAULT_HERO_URL } from '../core/athleteRoster';
@@ -239,13 +240,13 @@ export function makeAirSessionMode(opts: AirSessionModeOpts): ModeDefinition {
       core.trick();
       plantAt = target;
       const t = airTrickFor('snow', it.side === 'R' ? 'right' : 'left', 'A', 1.2);
-      if (t && t.kind === 'air' && !S.named.some((n) => n.id === t.id)) { S.named.push(t); if (t.grab !== 'none') grabThisAir = true; }
+      if (t && t.kind === 'air' && !S.named.some((n) => rootTrick(n).id === t.id)) { S.named.push(t); if (t.grab !== 'none') grabThisAir = true; }
       say(t?.label ?? 'SPIN', 0.7); SoundKit.play('whoosh', { pitch: 1.2, volume: 0.35 });
       bodyStats.spins++; bodyStats.last = `${it.dir} → ${target} turns`;
       console.info(`[AIR-TRICK] body ${it.dir} quarter (${it.side}) → spin to ${target} turns`);
     } else if (it.kind === 'grab') {
       const t = grabTrickFor('snow', it.hand, it.edge, 1.2);
-      if (!t || S.named.some((n) => n.id === t.id)) return;
+      if (!t || S.named.some((n) => rootTrick(n).id === t.id)) return;
       S.named.push(t); grabThisAir = true; say(t.label, 0.7);
       trickLayer?.start(t);   // IMPROVE (2026-10-06, item 7): the body's grab gets the hand too
       bodyStats.grabs++; bodyStats.last = t.label;
@@ -560,9 +561,17 @@ export function makeAirSessionMode(opts: AirSessionModeOpts): ModeDefinition {
         const nameTrick = (btn: 'A' | 'X' | 'Y'): void => {
           // the air LEFT names what fits (skate's fitToAir idea: the core's own forecast of the touchdown)
           const left = Math.max(0.3, core?.predictTouchdown()?.sec ?? 1.2);
+          const live = trickLayer?.current.trick ?? null;
+          const up = live && S.named.includes(live) ? upgradeFor(live, trickLayer!.trickElapsed, heldTrickDir(S.stickX, S.stickY), btn, left, Infinity) : null;
+          if (up && live) {
+            S.named[S.named.indexOf(live)] = up.trick; trickLayer!.upgrade(up.trick, up.elapsed);
+            if (up.trick.grab !== 'none') grabThisAir = true;
+            say(`${up.trick.label}!`, 0.8); console.info(`[AIR-TRICK] ${live.id} → ${up.trick.id}`);
+            return;
+          }
           const t = btn === 'X' ? airPressFor('snow', heldTrickDir(S.stickX, S.stickY), 'X', left) : airTrickFor('snow', heldTrickDir(S.stickX, S.stickY), btn, left);
           if (!t || t.kind !== 'air') return;
-          if (S.named.some((n) => n.id === t.id)) { say(`${t.label} · REPEAT`, 0.5); return; }
+          if (S.named.some((n) => rootTrick(n).id === t.id)) { say(`${t.label} · REPEAT`, 0.5); return; }
           S.named.push(t); if (t.grab !== 'none') grabThisAir = true; say(t.label, 0.7); console.info(`[AIR-TRICK] ${t.id} (${btn} ${heldTrickDir(S.stickX, S.stickY) ?? 'neutral'})`);
           trickLayer?.start(t);   // IMPROVE (item 7): its shape on the body — the hand to the edge, the cork's tilt
         };

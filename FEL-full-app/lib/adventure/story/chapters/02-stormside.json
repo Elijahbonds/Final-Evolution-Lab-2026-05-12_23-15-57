@@ -1,0 +1,77 @@
+{
+  "formatVersion": 1,
+  "id": "ch02",
+  "number": 2,
+  "title": "[PLACEHOLDER] Chapter 2 — Play Through It",
+  "placeholder": true,
+  "worldId": "w2",
+  "ending": { "recap": "[DRAFT] The storm came for your court. You answered the voices without running, outplayed your own shadow, and kept the lights on. And you didn't play alone: your friend is on the court now." },
+  "beats": [
+    { "id": "b01-gate-wakes", "kind": "cutscene", "shot": "wide", "focus": "spawn", "focusSpawn": "hub.upper",
+      "checkpoint": { "worldId": "hub", "spawnId": "hub.home" },
+      "lines": [
+        { "id": "c2l01", "speaker": "guide", "text": "This one opens on the courts where you first played." },
+        { "id": "c2l02", "speaker": "partner", "text": "Then let's go home. The first home." }
+      ] },
+    { "id": "b02-up-to-gate", "kind": "travel", "text": "Fly up to the upper gate", "via": "gate", "gateId": "gate.w2", "fuse": true,
+      "to": { "worldId": "w2", "spawnId": "w2.start" } },
+    { "id": "b03-court", "kind": "dialogue",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.start" },
+      "lines": [
+        { "id": "c2l03", "speaker": "partner", "text": "This is where it started, isn't it?" },
+        { "id": "c2l04", "speaker": "player", "text": "[REAL-LIFE SLOT: the real court: its name, its city, one detail only you'd know]" }
+      ] },
+    { "id": "b04-first-shots", "kind": "court", "text": "Make three baskets", "targets": "w2.rims.park", "makes": 3,
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.court" } },
+    { "id": "b05-storm", "kind": "cutscene", "shot": "wide", "focus": "player",
+      "lines": [
+        { "id": "c2l05", "speaker": "partner", "text": "Something's coming. Keep playing. It doesn't like it when you play." }
+      ] },
+    { "id": "b06-hold", "kind": "objective", "text": "Play the storm back to the fence", "goal": { "type": "storm", "light01": 1 } },
+    { "id": "b07-caller", "kind": "objective", "text": "Answer the call, then come back to play", "goal": { "type": "callers", "callers": ["caller.first"] } },
+    { "id": "b08-storm-born", "kind": "fight", "text": "Clear the storm-born", "encounterId": "w2.storm1",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.court" } },
+    { "id": "b09-wall", "kind": "objective", "text": "Climb the wall to the other courts",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.north" },
+      "goal": { "type": "reach", "spawnId": "w2.district", "radiusM": 12 } },
+    { "id": "b10-downpour", "kind": "boss", "text": "Stop the [PLACEHOLDER] Downpour", "encounterId": "w2.downpour",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.district" } },
+    { "id": "b11-mentor", "kind": "cutscene", "shot": "orbit", "focus": "player",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.event" },
+      "learnSpell": "mind.slowTime", "setFlags": { "learned:slowTime": true },
+      "lines": [
+        { "id": "c2l06", "speaker": "mentor", "text": "[REAL-LIFE SLOT: the coach / older player / family member who showed you how to breathe in a storm]" },
+        { "id": "c2l07", "speaker": "mentor", "text": "When it all comes at once, take a timeout. Breathe. Slow it down." }
+      ] },
+    { "id": "b12-balance", "kind": "objective", "text": "Answer both, then come back and play",
+      "goal": { "type": "callers", "callers": ["caller.home", "caller.store"], "light01": 0.6 } },
+    { "id": "b13-shadow-speaks", "kind": "choice", "defaultChoice": "playing",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.event" },
+      "lines": [
+        { "id": "c2l08", "speaker": "shadow", "text": "Sit down. It's easier. Nobody's watching anyway." },
+        { "id": "c2l09", "speaker": "shadow", "text": "You always go first. Go first off the court too.", "ifFlag": { "flag": "ch01.stance", "is": "lead" } }
+      ],
+      "choices": [
+        { "id": "playing", "text": "I'm still playing", "flag": "ch02.answer", "value": "playing" },
+        { "id": "together", "text": "Not alone, I'm not", "flag": "ch02.answer", "value": "together" }
+      ] },
+    { "id": "b14-shadow", "kind": "boss", "text": "Outplay the [PLACEHOLDER] shadow", "encounterId": "w2.shadow",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.event" } },
+    { "id": "b15-pulls-back", "kind": "cutscene", "shot": "wide", "focus": "player",
+      "lines": [
+        { "id": "c2l11", "speaker": "shadow", "text": "You'll hear me again." },
+        { "id": "c2l12", "speaker": "player", "text": "I know. I'll still be playing." }
+      ] },
+    { "id": "b16-friend", "kind": "court", "text": "Bring your friend onto the court", "targets": "w2.rims.event", "makes": 1,
+      "giveAndGo": { "spawnId": "w2.friend", "radiusM": 3 },
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.event" } },
+    { "id": "b17-two-on-court", "kind": "cutscene", "shot": "wide", "focus": "player",
+      "lines": [
+        { "id": "c2l13", "speaker": "friend", "text": "[REAL-LIFE SLOT: the friend you brought onto the court]" },
+        { "id": "c2l14", "speaker": "partner", "text": "Two on the court now." },
+        { "id": "c2l15", "speaker": "friend", "text": "Same time tomorrow?" },
+        { "id": "c2l16", "speaker": "partner", "text": "There's a whole sky past the storm." },
+        { "id": "c2l17", "speaker": "guide", "text": "That's how it starts. One more, then one more." }
+      ] }
+  ]
+}

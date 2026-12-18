@@ -129,8 +129,8 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
 
   const meter = typeof hud.shotMeterT === 'number' ? Math.max(0, Math.min(1, hud.shotMeterT)) : null;
   // hoops-p08: the control hint for the first plays only, and never in pad or key words on a touch screen
-  const { device } = useHintDevice();
-  const hint = useHoopsHint('onevone', typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? hud.hint : '', hud, phase === 'playing', device);
+  const { device, family } = useHintDevice();
+  const hint = useHoopsHint('onevone', typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? hud.hint : '', hud, phase === 'playing', device, family);   // LANG-PASS B5: + family
 
   return (
     <div className="relative h-[calc(100dvh-3.25rem)] w-full overflow-hidden rounded-none border-0 bg-transparent">

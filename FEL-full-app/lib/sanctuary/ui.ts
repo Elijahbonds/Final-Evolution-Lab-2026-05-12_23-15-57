@@ -50,13 +50,30 @@ export interface SanctuarySnapshot {
   rebirth: RebirthView | null;
   /** lane/finish-p6 (sanctuary.trainOn, 0): the card shows a Train button. */
   trainOn: boolean;
+  /** lane/sanctuary-finish (sanctuary.exhibitionsOn): your partner's card offers a Garden run; the ribbons it has won; the run now. */
+  exhibitionsOn: boolean;
+  ribbons: number;
+  race: RaceView | null;
+}
+
+/** lane/sanctuary-finish: the Garden run as the page draws it (names without their [PLACEHOLDER] tag). */
+export interface RaceView {
+  phase: 'gather' | 'count' | 'run' | 'done';
+  /** 3, 2, 1 while counting; else 0. */
+  count: number;
+  /** Seconds since the off (the run), else 0. */
+  t: number;
+  /** The order now (the finish order once done), first first. */
+  order: Array<{ id: string; name: string; partner: boolean; finished: boolean; time: number | null }>;
+  /** Done, and your own partner came first: a ribbon was added to its card. */
+  ribbon: boolean;
 }
 
 type Feed = (kind: FruitKind) => void;
 type Act = (action: Exclude<CareAction, 'feed'>) => void;
 
 function emptyBasket(): Basket { return { red: 0, blue: 0, gold: 0 }; }
-const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0, card: null, renameOn: false, tintOn: false, accessoriesOn: false, rebirth: null, trainOn: false };
+const EMPTY: SanctuarySnapshot = { near: null, basket: emptyBasket(), picked: null, note: null, careOn: true, needsPartner: false, dwellers: 0, card: null, renameOn: false, tintOn: false, accessoriesOn: false, rebirth: null, trainOn: false, exhibitionsOn: false, ribbons: 0, race: null };
 
 let snap: SanctuarySnapshot = EMPTY;
 const subs = new Set<() => void>();
@@ -66,6 +83,8 @@ let onFollow: (() => void) | null = null;
 let onRename: ((name: string) => void) | null = null;
 let onLook: ((look: PartnerLook) => void) | null = null;
 let onReborn: (() => void) | null = null;
+let onRace: (() => void) | null = null;
+let onRaceClose: (() => void) | null = null;
 
 function set(patch: Partial<SanctuarySnapshot>): void {
   snap = { ...snap, ...patch };
@@ -78,7 +97,7 @@ const sameNear = (a: NearCard | null, b: NearCard | null): boolean =>
 export const sanctuaryUi = {
   subscribe(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; },
   getSnapshot(): SanctuarySnapshot { return snap; },
-  reset(): void { snap = { ...EMPTY, basket: emptyBasket() }; onFeed = null; onAct = null; onFollow = null; onRename = null; onLook = null; onReborn = null; for (const f of subs) f(); },
+  reset(): void { snap = { ...EMPTY, basket: emptyBasket() }; onFeed = null; onAct = null; onFollow = null; onRename = null; onLook = null; onReborn = null; onRace = null; onRaceClose = null; for (const f of subs) f(); },
 
   // the mode's side
   setNear(near: NearCard | null): void { if (!sameNear(near, snap.near)) set({ near }); },
@@ -91,6 +110,10 @@ export const sanctuaryUi = {
   setRebirth(v: RebirthView | null): void { if (JSON.stringify(v) !== JSON.stringify(snap.rebirth)) set({ rebirth: v }); },
   onRebirth(f: () => void): void { onReborn = f; },
   onCare(feed: Feed, act: Act, follow: () => void): void { onFeed = feed; onAct = act; onFollow = follow; },
+  /** lane/sanctuary-finish: the run's switch and the ribbons; the run as it goes; the start and close handlers. */
+  setExhibitions(on: boolean, ribbons: number): void { if (on !== snap.exhibitionsOn || ribbons !== snap.ribbons) set({ exhibitionsOn: on, ribbons }); },
+  setRace(v: RaceView | null): void { if (JSON.stringify(v) !== JSON.stringify(snap.race)) set({ race: v }); },
+  onRace(start: () => void, close: () => void): void { onRace = start; onRaceClose = close; },
 
   // the page's side
   feed(kind: FruitKind): void { onFeed?.(kind); },
@@ -103,4 +126,8 @@ export const sanctuaryUi = {
   pickLook(look: PartnerLook): void { onLook?.(look); },
   /** The confirmed press only (the card's warning), never on its own. */
   rebirth(): void { onReborn?.(); },
+  /** lane/sanctuary-finish: start a Garden run (the mode refuses one while a run is on, or with the switch off). */
+  startRace(): void { onRace?.(); },
+  /** lane/sanctuary-finish: put the finish order away (a run under way carries on). */
+  closeRace(): void { onRaceClose?.(); },
 };

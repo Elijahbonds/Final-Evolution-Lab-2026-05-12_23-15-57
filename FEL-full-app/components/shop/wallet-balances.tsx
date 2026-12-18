@@ -5,13 +5,16 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SHOP_LOOK as L } from './look';
+import { CURRENCY_LINE, CURRENCY_NAME } from '@/lib/wallet/currencyCopy';
 
 export interface EarnLine { label: string; amount: string; href: string }
 
 export const WALLET_COPY = {
-  lc: { name: 'Lab Credits', line: 'Earned by training.' },
-  coins: { name: 'Coins', line: 'Bought in the Coin Store.' },
-  shards: { name: 'Shards', line: 'For group and 1-on-1 sessions.' },
+  // LANG-PASS B10: the one sentence per currency (lib/wallet/currencyCopy.ts). Was "Earned by training." / "Bought in the
+  // Coin Store." / "For group and 1-on-1 sessions."
+  lc: { name: CURRENCY_NAME.lc, line: CURRENCY_LINE.lc },
+  coins: { name: CURRENCY_NAME.coins, line: CURRENCY_LINE.coins },
+  shards: { name: CURRENCY_NAME.shards, line: CURRENCY_LINE.shards },
   earn: 'Earn today',
   spend: 'Spend',
 } as const;

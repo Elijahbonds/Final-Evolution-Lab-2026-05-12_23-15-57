@@ -21,10 +21,14 @@ export const STORY_SHOW_DRAFT_TAGS = 0;
 export function showDraftTags(): boolean { return feel('story.showDraftTags', STORY_SHOW_DRAFT_TAGS) >= 0.5; }
 
 const TAG = /\s*\[(?:PLACEHOLDER|DRAFT|TUNE)\]\s*/g;
+/** lane/story-ch2: a real-life slot the owner has not filled yet (`[REAL-LIFE SLOT: what goes here]`, STORY-PROPOSALS §3). A player sees
+ *  a pause ("…") where the owner's line will go, never the note to the owner; review (knob 1) shows the note. */
+const SLOT = /\[REAL-LIFE SLOT:[^\]]*\]/g;
+export const SLOT_SHOWN = '…';
 
-/** A story string as the screen shows it: its bracket tags dropped (knob 0), or as written (knob 1). */
+/** A story string as the screen shows it: its bracket tags dropped and its open real-life slots a pause (knob 0), or as written (knob 1). */
 export function shown(text: string, tags: boolean = showDraftTags()): string {
-  return tags ? text : text.replace(TAG, ' ').replace(/\s{2,}/g, ' ').trim();
+  return tags ? text : text.replace(SLOT, SLOT_SHOWN).replace(TAG, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
 export const shownOrNull = (text: string | null | undefined, tags: boolean = showDraftTags()): string | null => (text == null ? null : shown(text, tags));

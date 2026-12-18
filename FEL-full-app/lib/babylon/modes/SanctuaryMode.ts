@@ -62,6 +62,10 @@ import {
 import { ATTEND_SEC, CARE_TURN_RATE, SANCTUARY_CARE_ANSWER_ON, actFor, cueFor, faceError, popAt, stepHeadYaw, yawTo, type PressOutcome } from '@/lib/sanctuary/careAnswer';
 import { CARE_SOUND_LEVEL, SANCTUARY_CARE_SOUND_ON, careCueLog, cuePitch, playCareCue } from '@/lib/sanctuary/careSound';
 import { SANCTUARY_GROWTH_SHOW_ON, easeLook, growthLook, NEUTRAL_LOOK, type GrowthLook } from '@/lib/sanctuary/growthLook';
+// lane/sanctuary-finish (slice 5, sanctuary.exhibitionsOn; 0 = no run, nothing built): the Garden run on screen
+import { GardenRun, SANCTUARY_EXHIBITIONS_ON, readRibbons, runnerOf, startLine, withRibbon } from '@/lib/sanctuary/exhibition';
+import { mountRaceLine, type RaceLine } from '@/lib/sanctuary/raceView';
+import type { RaceView } from '@/lib/sanctuary/ui';
 
 export const SANCTUARY_MODE_ID = 'sanctuary';
 const STICK_LATCH = 0.15;
@@ -69,6 +73,9 @@ const CARD_EVERY = 0.1;
 /** Seconds standing under a tree per fruit picked. */
 const PICK_EVERY = 0.45;
 const DEFAULT_PARTNER_SPECIES = 'strideraptor';
+/** lane/sanctuary-finish: the finish order stays up this long after a run unless closed (s); the banner is re-sent this often (s). */
+const RACE_RESULT_SEC = 20;
+const RACE_PUBLISH_EVERY = 0.1;
 
 interface Body {
   d: Dweller;
@@ -137,6 +144,13 @@ interface St {
   /** lane/finish-p6: game frames drawn, and the rig's trace of the frames after the last care press (dev or agent runs only). */
   frame: number;
   trace: CareTrace | null;
+  /** lane/sanctuary-finish (sanctuary.exhibitionsOn, read once per visit): the Garden run, its line, the banner's clock, its ribbon. */
+  exhibitionsOn: boolean;
+  run: GardenRun | null;
+  raceLine: RaceLine | null;
+  racePub: number;
+  ribbonWon: boolean;
+  races: number;
 }
 
 /** lane/finish-p6: what the rig (scripts/probes/finish-p6/care.mts) reads after a care press. */
@@ -158,6 +172,8 @@ export interface SanctuaryProbe {
   partner: { stage: number; bond: number; xp: number } | null; evolutions: number; emotesShown: number;
   /** lane/finish-p6: the last care press's trace, the cues asked for, the partner's growth look now, the frames drawn. */
   care: CareTrace | null; cues: Array<{ cue: string; at: number; played: boolean; why?: string }>; look: GrowthLook | null; frame: number;
+  /** lane/sanctuary-finish: the Garden run now (null: none), the runs started this visit, and the partner's ribbons. */
+  race: { phase: string; t: number; order: string[]; result: string[]; times: Record<string, number> } | null; races: number; ribbons: number;
 }
 let probeState: St | null = null;
 export function sanctuaryProbe(): SanctuaryProbe | null {
@@ -170,6 +186,8 @@ export function sanctuaryProbe(): SanctuaryProbe | null {
     partner: S.keeper.doc.partner ? { stage: S.keeper.doc.partner.creature?.stage ?? 0, bond: S.keeper.doc.partner.bond, xp: (S.keeper.doc.partner.creature as { xp?: number } | undefined)?.xp ?? 0 } : null,
     evolutions: S.evolutions, emotesShown: S.emotes.shown(),
     care: S.trace, cues: careCueLog().slice(-12).map((c) => ({ ...c })), look: S.bodies.find((b) => b.d.id === PARTNER_DWELLER_ID)?.look ?? null, frame: S.frame,
+    race: S.run ? { phase: S.run.phase, t: S.run.t, order: S.run.standings(), result: [...S.run.result.order], times: { ...S.run.result.times } } : null,
+    races: S.races, ribbons: readRibbons(S.keeper.doc),
   };
 }
 let driveTo: { x: number; z: number } | null = null;
@@ -277,6 +295,7 @@ function doCare(S: St, action: CareAction, fruit?: FruitKind): void {
   if (action === 'train' && !S.trainOn) return;
   const s = S.life.state(id);
   if (!s) return;
+  if (S.run && S.run.phase !== 'done' && S.run.ids.includes(id)) return;   // lane/sanctuary-finish: a runner is busy until the finish
   const now = Date.now(), t = S.life.t;
   if (action === 'feed' && (!fruit || S.basket[fruit] <= 0)) { sanctuaryUi.setNote({ id, action, outcome: 'noFruit', at: now }); answer(S, id, action, 'noFruit'); return; }
   const key = `${id}:${action}`;
@@ -335,6 +354,63 @@ function wantLook(S: St): void {
   const c = S.care.get(PARTNER_DWELLER_ID);
   b.lookWant = growthLook(def ?? null, c ? settle(c, Date.now()) : null);
   b.look ??= { ...NEUTRAL_LOOK };
+}
+
+/** lane/sanctuary-finish (slice 5): start a Garden run — every creature in the garden runs, decided by its stats and the course alone
+ *  (exhibition.ts). Only your own partner's run (a loaned partner's would win nothing the save could keep), one at a time. */
+function startRace(S: St): void {
+  if (!S.exhibitionsOn || S.loaned || (S.run && S.run.phase !== 'done')) return;
+  const partner = S.keeper.doc.partner;
+  if (!partner) return;
+  const R = new GardenRun(S.bodies.map((b) => runnerOf(b.d, partner)));
+  S.run = R; S.ribbonWon = false; S.races++; S.racePub = RACE_PUBLISH_EVERY;
+  for (const id of R.ids) { const p = R.slot(id); S.life.raceGather(id, p.x, p.z, p.yaw); }
+  S.raceLine?.show(true);
+  publishRace(S);
+}
+
+/** lane/sanctuary-finish: the run's frame — its clock, the runners placed on the course, the finish (a ribbon if your partner won). */
+function stepRace(S: St, dt: number): void {
+  const R = S.run;
+  if (!R) return;
+  const was = R.phase;
+  R.step(dt, R.phase === 'gather' && R.ids.every((id) => S.life.raceReady(id)));
+  if (R.phase === 'count' || R.phase === 'run') for (const id of R.ids) { const p = R.pose(id); S.life.racePlace(id, p.x, p.z, p.yaw, p.speed, dt); }
+  if (R.phase === 'done' && was !== 'done') {
+    const winner = R.result.order[0];
+    for (const id of R.ids) S.life.raceEnd(id, id === winner);
+    if (winner === PARTNER_DWELLER_ID && !S.loaned && S.keeper.update((sv) => withRibbon(sv))) S.ribbonWon = true;   // the save's only change
+    sanctuaryUi.setExhibitions(true, readRibbons(S.keeper.doc));
+    S.raceLine?.show(false);
+    publishRace(S);
+  }
+  if (R.phase === 'done' && R.t >= RACE_RESULT_SEC) { closeRace(S); return; }
+  S.racePub += dt;
+  if (R.phase !== was || S.racePub >= RACE_PUBLISH_EVERY) publishRace(S);
+}
+
+function publishRace(S: St): void {
+  const R = S.run;
+  S.racePub = 0;
+  if (!R) { sanctuaryUi.setRace(null); return; }
+  const name = (id: string) => (S.bodies.find((b) => b.d.id === id)?.d.name ?? id).replace('[PLACEHOLDER] ', '');
+  const order = R.phase === 'done' ? R.result.order : R.standings();
+  const v: RaceView = {
+    phase: R.phase, count: R.count(), t: R.phase === 'run' ? Math.round(R.t * 10) / 10 : 0,
+    order: order.map((id) => {
+      const finished = R.phase === 'done' || (R.phase === 'run' && R.t >= R.result.times[id]);
+      return { id, name: name(id), partner: id === PARTNER_DWELLER_ID, finished, time: finished ? R.result.times[id] : null };
+    }),
+    ribbon: S.ribbonWon,
+  };
+  sanctuaryUi.setRace(v);
+}
+
+/** lane/sanctuary-finish: put the finish order away (only once the run is over: a run under way carries on). */
+function closeRace(S: St): void {
+  if (!S.run || S.run.phase !== 'done') return;
+  S.run = null;
+  publishRace(S);
 }
 
 export const SanctuaryMode: ModeDefinition = {
@@ -425,6 +501,8 @@ export const SanctuaryMode: ModeDefinition = {
       answerOn: careOn && feel('sanctuary.careAnswerOn', SANCTUARY_CARE_ANSWER_ON) >= 0.5,
       soundOn: careOn && feel('sanctuary.careSoundOn', SANCTUARY_CARE_SOUND_ON) >= 0.5,
       growthShow, trim, trainOn: careOn && feel('sanctuary.trainOn', SANCTUARY_TRAIN_ON) >= 0.5, frame: 0, trace: null,
+      // lane/sanctuary-finish (sanctuary.exhibitionsOn): with the switch off nothing of the run is built
+      exhibitionsOn: feel('sanctuary.exhibitionsOn', SANCTUARY_EXHIBITIONS_ON) >= 0.5, run: null, raceLine: null, racePub: 0, ribbonWon: false, races: 0,
       // lane/env-restore: the save's story progress, read and never written (care, the partner and the residents are never touched)
       worldLife: lifeWanted() ? mountLife(scene, ctx.lights, {
         id: 'sanctuary', level: targetLife('sanctuary', () => keeper.doc.story), groups: [...SANCTUARY_GROUPS], glows: SANCTUARY_GLOWS, bed: kitBed(SoundKit),
@@ -435,6 +513,12 @@ export const SanctuaryMode: ModeDefinition = {
     const ownCreature = !loaned && partner?.kind === 'creature';
     sanctuaryUi.setMeta({ careOn, needsPartner: loaned, dwellers: roster.length, renameOn: renameOn && !loaned, tintOn: tintOn && ownCreature, accessoriesOn: accessoriesOn && ownCreature, trainOn: S.trainOn });
     wantLook(S);   // lane/finish-p6: the partner arrives looking as its save says
+    // lane/sanctuary-finish (slice 5): the Garden run — offered on your own partner's card; the line is built hidden, with the switch on
+    if (S.exhibitionsOn && !loaned) {
+      S.raceLine = mountRaceLine(scene, startLine(roster.length));
+      sanctuaryUi.setExhibitions(true, readRibbons(keeper.doc));
+      sanctuaryUi.onRace(() => startRace(S), () => closeRace(S));
+    }
     // rebirth: the day it reached its last stage (a partner already there when this first runs starts its two weeks today)
     if (S.rebirthOn) keeper.update((sv) => syncLastSince(sv, dayOf(now)));
     // the card's confirmed "Yes, start over" (never on its own): a baby again, redrawn with a burst
@@ -510,6 +594,7 @@ export const SanctuaryMode: ModeDefinition = {
     // garden life
     const spot = { x: me.pos.x, z: me.pos.z, yaw: me.facingYaw };
     S.life.step(dt, spot, { noticeM: feel('sanctuary.noticeM', SANCTUARY_NOTICE_M), careTurn: S.answerOn ? feel('sanctuary.careTurnRate', CARE_TURN_RATE) : null });
+    stepRace(S, dt);   // lane/sanctuary-finish: the Garden run places its runners (nothing without a run)
     const t = S.life.t;
     S.frame++;
     for (let i = 0; i < S.bodies.length; i++) {
@@ -598,7 +683,7 @@ export const SanctuaryMode: ModeDefinition = {
     sanctuaryUi.reset();
     for (const S of live) {
       unmountLife(S.scene, S.worldLife); S.worldLife = null;   // lane/env-restore: before the art lets go of the light
-      S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose();
+      S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose(); S.raceLine?.dispose();
       for (const b of S.bodies) { b.creature?.dispose(); if (b.person) { b.person.char.dispose(); b.person.root.dispose(); } }
     }
     live.clear();

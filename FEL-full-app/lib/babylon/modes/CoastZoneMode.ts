@@ -35,25 +35,31 @@ import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
 import { buildCoastWorld, COAST_DEEP_WATER_TURN_BACK, WaterEdge } from '@/lib/adventure/coast/zoneWorld';
+import { COAST_RICH_GROUND } from '@/lib/adventure/coast/zoneDressing';
+import { COAST_ASSET_DETAIL } from '@/lib/adventure/coast/zoneAssets';
 import { COAST_PREWARM_LATE, COAST_STREAM_ON, COAST_STREAM_SLICED, mountZoneView, type ZoneView, type ZoneViewStats } from '@/lib/adventure/coast/zoneView';
 import {
   COAST_STREAM_FULL, COAST_STREAM_KEEP, COAST_STREAM_LOD, COAST_ZONE_GROW, DECKS, ISLANDS, ZONE_SPOTS, ZoneStreamer, pieceAt, setZoneGrow, terrainY, zonePieces,
 } from '@/lib/adventure/coast/zoneLayout';
 import { zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { besidePlayer, COAST_PARTNER_CATCHUP_M, COAST_PARTNER_ON, COAST_PARTNER_STUCK_SEC, PartnerKeeper, zonePartner, type CatchupWhy } from '@/lib/adventure/coast/zonePartner';
-import { COAST_CREATURES_ON, COAST_LOG_MEET_M, COAST_LOG_SEEN_M, CreatureHerd } from '@/lib/adventure/coast/zoneCreatures';
-import { CreatureBodies, LogKeeper, mountPartnerBody, type PartnerBody } from '@/lib/adventure/coast/zoneLife';
+import { COAST_CREATURES_ON, COAST_CREATURE_AWARE, COAST_LOG_MEET_M, COAST_LOG_SEEN_M, CreatureHerd } from '@/lib/adventure/coast/zoneCreatures';
+import { CreatureBodies, GullFlock, LogKeeper, mountPartnerBody, type PartnerBody } from '@/lib/adventure/coast/zoneLife';
+import { COAST_GULLS } from '@/lib/adventure/coast/zoneAmbient';
+import { COAST_SEA_GLASS, findAt, foundCount, readFound, withFound, zoneFinds, type Find } from '@/lib/adventure/coast/zoneFinds';
+import { FindsView } from '@/lib/adventure/coast/zoneFindsView';
 import { adventureSavePolicy } from '../adventure/save/policy';
-import { ALL_SPOTS, COAST_SPORTS_ON, COAST_TOWN_LOAD_AFTER_SEC, COAST_TOWN_ON, COAST_TOWNSFOLK, TOWNSFOLK, returnSpawnFor, sportSpotById, spotAtAll, townSolids } from '@/lib/adventure/coast/zoneTown';
+import { ALL_SPOTS, COAST_SPORTS_ON, COAST_TOWN_LOAD_AFTER_SEC, COAST_TOWN_ON, COAST_TOWNSFOLK, SPORT_SPOTS, TOWNSFOLK, returnSpawnFor, sportSpotById, spotAtAll, townSolids } from '@/lib/adventure/coast/zoneTown';
 import { mountZoneTownView, type ZoneTownView } from '@/lib/adventure/coast/zoneTownView';
-import { spotFromSearch } from '@/lib/adventure/coast/spotReturn';
-import { COAST_QUESTS_ON, questById, readQuests, withPlayed, withQuestTaken, withQuestsChecked } from '@/lib/adventure/coast/zoneQuests';
+import { COAST_PLAYED_PROOF, arrivalPlayed, spotFromSearch } from '@/lib/adventure/coast/spotReturn';
+import { COAST_QUESTS_ON, questById, readPlayed, readQuests, withPlayed, withQuestTaken, withQuestsChecked } from '@/lib/adventure/coast/zoneQuests';
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
-import { signedOutVisitor } from '../core/visitor';   // the harness sets it from runMode's `guest` on every mount
+import { signedOutVisitor } from '../core/visitor';
+import { closeCoastGate, coastGateFrame, mountCoastGate } from '@/lib/sanctuary/coastGateView';   // lane/sanctuary-finish: the Sanctuary's gate sign   // the harness sets it from runMode's `guest` on every mount
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
 import { SoundKit } from '../audio/SoundKit';
 import { playNature } from '../audio/natureSfx';
-import { COAST_OCEAN_BED, CoastSoundscape } from '@/lib/adventure/coast/zoneSound';
+import { COAST_OCEAN_BED, COAST_RICH_SOUND, CoastSoundscape } from '@/lib/adventure/coast/zoneSound';
 // improve pass phase 9 (venue.camClearView): the camera keeps out of the boat, the houses, the palms and the rocks
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
 import { boxesNear, keepEyeClear, meshCamBoxes } from '../adventure/host/camBoxes';
@@ -62,6 +68,12 @@ import { COAST_OCEAN_SURFACE } from '@/lib/adventure/coast/shoreFoam';
 import { oceanLightFor } from '../visual/OceanSurface';
 import { MOODS } from '../scene/moods';
 import { mountZoneHaze } from '@/lib/adventure/zoneHaze';
+// open-world pass phase 1: whose teardown is it (Venice's fix for PR #635's race, which this file still had)
+import { SceneScoped } from '@/lib/adventure/venice/hubLifecycle';
+// open-world pass phase 2 (coast.rideRule): riding the partner, a ridden mount swims
+import { COAST_RIDE_RULE, ZoneRide } from '@/lib/adventure/coast/zoneRide';
+// open-world pass phase 3 (coast.wayfinding): where you are, for the page's mini-map
+import { COAST_WAYFINDING, zonePos } from '@/lib/adventure/coast/zoneWayfinding';
 
 export const COAST_MODE_ID = 'coast_zone';
 /** The stick's basis latches while held (AdventureMode's rule): below this it lets go. */
@@ -70,6 +82,13 @@ const STICK_LATCH = 0.15;
 const SPOT_EVERY = 0.1;
 
 interface St {
+  /** The scene this state was built on, and whether it has been closed (closeZone). */
+  scene: Scene;
+  disposed: boolean;
+  /** Phase 2: the zone's riding rules (off with coast.rideRule 0). */
+  ride: ZoneRide;
+  /** Phase 3: the page's mini-map is fed (coast.wayfinding). */
+  wayOn: boolean;
   host: AdventureHost;
   mapper: InputMapper;
   view: ZoneView;
@@ -90,6 +109,10 @@ interface St {
   keeper: PartnerKeeper;
   herd: CreatureHerd | null;
   creatures: CreatureBodies | null;
+  /** open-world pass, phase 6: the gulls overhead (coast.gulls; null at 0) */
+  gulls: GullFlock | null;
+  /** open-world pass, phase 7: the sea glass (coast.seaGlass; null at 0): the pieces, the found bits, their view */
+  finds: { all: readonly Find[]; mask: number; view: FindsView } | null;
   log: LogKeeper;
   creaturesShown: number;
   /** Phase D: the town, the spots this visit offers, the quests. */
@@ -100,6 +123,8 @@ interface St {
   cost: FrameCosts;
   /** improve pass phase 5 (coast.oceanBed): the waves, the gulls, the steps; null with the knob off. */
   sound: CoastSoundscape | null;
+  /** open-world pass, phase 9: was the player riding last frame (the mount and dismount cues) */
+  wasRiding: boolean;
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (refreshed as props stream in), those near the player; null = off. */
   cam: { all: CamBox[]; near: CamBox[]; sec: number; town: boolean; pulls: number } | null;
 }
@@ -131,8 +156,9 @@ class FrameCosts {
   }
 }
 
-const states = new WeakMap<object, St>();
-const live = new Set<St>();
+/** Each zone's state belongs to the scene that made it and closes with that scene; the page's globals (zoneUi, the probe seam,
+ *  the probe's driver) belong to the newest load (lib/adventure/venice/hubLifecycle). */
+const zones = new SceneScoped<St>();
 const TMP_FWD = new Vector3(), TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3();
 
 /** What the phone rig (scripts/probes/coast-islands) reads: where the player is and what the streamer is drawing. */
@@ -178,10 +204,28 @@ export function zoneMoveOnly(inp: MoveInput): MoveInput {
 let driveTo: { x: number; z: number } | null = null;
 export function coastProbeDrive(t: { x: number; z: number } | null): void { driveTo = t && devOrAgentHooks() ? { x: t.x, z: t.z } : null; }
 
+/**
+ * Close ONE scene's zone: its bodies, town and view. The page's card, log and quests, and the probe seam, are reset only when it
+ * was the current zone. (Before: dispose() closed every live zone and reset the page, so a slow first load torn down after a
+ * second had started — a quick back-and-forth, React's double mount — closed the newer scene's player, partner, creatures and
+ * town, blanked its log and quests, and dropped its "take the quest" handler.) The harness stops the ambient bed on every
+ * teardown, so an older zone closing under a newer one asks for the newer one's sea again.
+ */
+function closeZone(scene: object): void {
+  const { state: S, wasCurrent, current } = zones.close(scene);
+  if (S && !S.disposed) {
+    S.disposed = true;
+    S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.gulls?.dispose(); S.finds?.view.dispose(); S.town?.dispose();
+  }
+  closeCoastGate(scene, wasCurrent);   // lane/sanctuary-finish: this scene's gate sign goes with its zone
+  if (wasCurrent) { zoneUi.reset(); zonePos.reset(); probeState = null; driveTo = null; }
+  else if (current?.sound && !current.disposed) SoundKit.startAmbient('ocean');
+}
+
 /** The quests to the page, and the "!" over the townsfolk whose quest is on offer. */
 function publishQuests(S: St, note: { id: string; title: string; at: number } | null): void {
   const qs = S.questsOn ? readQuests(S.log.doc) : [];
-  zoneUi.setQuests(qs, note ?? zoneUi.getSnapshot().questNote);
+  if (zones.isCurrent(S.scene)) zoneUi.setQuests(qs, note ?? zoneUi.getSnapshot().questNote);
   const offers = new Set<string>();
   if (S.questsOn) for (const p of TOWNSFOLK) if (p.questId && qs.find((q) => q.id === p.questId)?.state === 0) offers.add(p.id);
   S.town?.setOffers(offers);
@@ -191,7 +235,7 @@ function publishQuests(S: St, note: { id: string; title: string; at: number } | 
 function checkQuests(S: St): void {
   let finished: string[] = [];
   S.log.update((sv) => { const r = withQuestsChecked(sv); if (!r) return null; finished = r.finished.map((q) => q.id); return r.save; });
-  if (finished.length) { const q = questById(finished[finished.length - 1])!; publishQuests(S, { id: q.id, title: q.title, at: Date.now() }); }
+  if (finished.length) { const q = questById(finished[finished.length - 1])!; publishQuests(S, { id: q.id, title: q.title, at: Date.now() }); S.sound?.event('quest'); }
 }
 
 function camYawOf(ctx: ModeContext, S: St): number {
@@ -212,7 +256,8 @@ export const CoastZoneMode: ModeDefinition = {
 
   async load(ctx: ModeContext) {
     const scene = ctx.scene;
-    zoneUi.reset();
+    zones.begin(scene);   // the current zone from now: an older one closing later must not reset the page
+    zoneUi.reset(); zonePos.reset();
     // phase D: the town and the sports spots; a game opened from a spot comes back to it (`?spot=`, spotReturn.ts)
     const townOn = feel('coast.townOn', COAST_TOWN_ON) >= 0.5;
     const sportsOn = feel('coast.sportsOn', COAST_SPORTS_ON) >= 0.5;
@@ -220,7 +265,8 @@ export const CoastZoneMode: ModeDefinition = {
     // phase F-lite: the four pieces past Reef Rock (open sea, the sandbank, Gull Key), before anything reads the layout
     setZoneGrow(feel('coast.zoneGrow', COAST_ZONE_GROW) >= 0.5);
     const back = sportsOn && typeof window !== 'undefined' ? spotFromSearch(window.location.search) : null;
-    const world = buildCoastWorld({ town: townOn, spawn: back ? returnSpawnFor(back) : null });
+    const ride = new ZoneRide(Math.round(feel('coast.rideRule', COAST_RIDE_RULE)));
+    const world = buildCoastWorld({ town: townOn, spawn: back ? returnSpawnFor(back) : null, swim: ride.on ? () => ride.swimming : undefined });
     // the Adventure save (the log lives in it; the party's partner comes from it), read once; a guest's stays on the device
     const log = new LogKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
     // one partner (owner 2026-11-17): the save's own, or the Adventure's default creature on loan (never written back)
@@ -228,7 +274,7 @@ export const CoastZoneMode: ModeDefinition = {
     const pick = partnerOn ? zonePartner(log.doc) : { partner: null, loaned: false };
     const party = { ...emptyAdventureSave(0), partner: pick.partner };
     const partnerSpawn = { pos: besidePlayer(world.spawn.pos, world.spawn.yaw, { x: 0, y: 0, z: 0 }), yaw: world.spawn.yaw };
-    const host = new AdventureHost({ world: world.source, save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null });
+    const host = new AdventureHost({ world: world.source, save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null, mountSpecOf: ride.specOf() });
 
     // the place first, around where you arrive (the plan's "you and your 3 × 3 first" loading rule)
     const streamOn = feel('coast.streamOn', COAST_STREAM_ON) >= 0.5;
@@ -241,7 +287,8 @@ export const CoastZoneMode: ModeDefinition = {
       const light = oceanLightFor(mood, M.sunDir, M.sun, (scene.metadata as { felTier?: string } | undefined)?.felTier ?? 'desktop');
       return light ? { light } : {};
     })() : null;
-    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean });
+    const assetDetail = feel('coast.assetDetail', COAST_ASSET_DETAIL) >= 0.5;
+    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail });
     mountZoneHaze(scene, 'coast');   // the depth pass, phase 8 (look.zoneHaze; 0 = the mood's haze, today)
     await breathe();
     const streamer = new ZoneStreamer({
@@ -269,40 +316,58 @@ export const CoastZoneMode: ModeDefinition = {
 
     await breathe();
     const partner = pick.partner ? await mountPartnerBody(scene, host, pick.partner, COAST_MODE_ID) : null;
-    const herd = feel('coast.creaturesOn', COAST_CREATURES_ON) >= 0.5 ? new CreatureHerd() : null;
+    // torn down while it loaded: stop here, and touch nothing of the page's (a newer zone may own it)
+    if (scene.isDisposed) { partner?.dispose(); move.dispose(); view.dispose(); return; }
+    /** Is this load still the page's zone? Only then does it write the page's globals (no await follows this line). */
+    const current = zones.isCurrent(scene);
+    const herd = feel('coast.creaturesOn', COAST_CREATURES_ON) >= 0.5 ? new CreatureHerd(undefined, feel('coast.creatureAware', COAST_CREATURE_AWARE) >= 0.5) : null;
     const creatures = herd ? new CreatureBodies(scene, herd) : null;
+    const gullCount = Math.round(feel('coast.gulls', COAST_GULLS));
+    const gulls = gullCount > 0 ? new GullFlock(scene, gullCount) : null;
+    const glassOn = feel('coast.seaGlass', COAST_SEA_GLASS) >= 0.5;
+    const glassMask = readFound(log.doc);
+    const finds = glassOn ? { all: zoneFinds(), mask: glassMask, view: new FindsView(scene, zoneFinds(), glassMask) } : null;
 
     const mapper = createInputMapper({ bindings: loadBindings() });
     const S: St = {
+      scene, disposed: false, ride, wayOn: feel('coast.wayfinding', COAST_WAYFINDING) >= 0.5,
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null,
+      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false,
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update
     if (feel('coast.oceanBed', COAST_OCEAN_BED) >= 0.5) {
-      SoundKit.startAmbient('ocean');
-      S.sound = new CoastSoundscape((name, o) => { if (name === 'wave' || name === 'gull') playNature(name, o); else SoundKit.play(name, o); });
+      if (current) SoundKit.startAmbient('ocean');
+      S.sound = new CoastSoundscape((name, o) => { if (name === 'wave' || name === 'gull' || name === 'chirp') playNature(name, o); else SoundKit.play(name, o); }, Math.random, feel('coast.richSound', COAST_RICH_SOUND) >= 0.5);
     }
-    zoneUi.setLog(log.entries(), null);
+    if (current) zoneUi.setLog(log.entries(), null);
+    if (current && finds) zoneUi.setFinds({ found: foundCount(finds.mask, finds.all), total: finds.all.length, last: null });
     // back from a spot's game: it counts as played there (the beach net's quest)
-    if (back) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
-    S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm }) : null;
+    // (open-world pass, phase 8: only with the end screen's ticket — a typed `?spot=` address is an arrival, not a match)
+    if (back && (feel('coast.playedProof', COAST_PLAYED_PROOF) < 0.5 || arrivalPlayed(back, Date.now()))) log.update((sv) => withPlayed(sv, back, (id) => !!sportSpotById(id)));
+    if (current && sportsOn) zoneUi.setPlayed(readPlayed(log.doc, SPORT_SPOTS.map((x) => x.id)));
+    S.town = townOn ? mountZoneTownView(scene, { townsfolk: Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)), sports: sportsOn, heavyAfterSec: feel('coast.townLoadAfterSec', COAST_TOWN_LOAD_AFTER_SEC), prewarm, detail: assetDetail }) : null;
+    mountCoastGate(scene);   // lane/sanctuary-finish (sanctuary.coastDoorOn): the Sanctuary's gate sign by the Landing (nothing with it off)
     S.spots = ALL_SPOTS.filter((x) => (x.kind === 'sport' ? sportsOn : x.kind === 'person' ? townOn && TOWNSFOLK.indexOf(x as (typeof TOWNSFOLK)[number]) < Math.round(feel('coast.townsfolk', COAST_TOWNSFOLK)) : true));
     S.questsOn = questsOn;
     if (questsOn) {
-      zoneUi.onTakeQuest((id) => { if (S.log.update((sv) => withQuestTaken(sv, id))) publishQuests(S, null); });
+      if (current) zoneUi.onTakeQuest((id) => { if (S.log.update((sv) => withQuestTaken(sv, id))) publishQuests(S, null); });
       checkQuests(S);
     }
     publishQuests(S, null);
     host.setInputSource(host.playerId, (out) => {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state });
       if (driveTo) { const p = host.player.pos; out.camYaw = Math.atan2(driveTo.x - p.x, driveTo.z - p.z); out.move.x = 0; out.move.y = 1; }
+      const raw = { fuse: out.fuse, ascendHeld: out.ascendHeld, descendHeld: out.descendHeld };
       zoneMoveOnly(out);
+      ride.input(out, raw, host.player);   // the mount / dismount press, and up / down on a flying mount (nothing with the knob off)
     });
     ctx.heroRef.current = body;   // the harness frames and checks the player by it (FrameGuard assertSpawned)
-    states.set(scene, S); live.add(S); probeState = S;
+    zones.open(scene, S);
+    scene.onDisposeObservable.addOnce(() => closeZone(scene));
+    if (current) probeState = S;
     placeBody(body, host.player);
     // the camera starts behind the player: on the dock looking out at Palm Key and the bridge, or, back from a game, at its spot
     const isl = ISLANDS[0], came = back ? sportSpotById(back) : undefined;
@@ -312,28 +377,31 @@ export const CoastZoneMode: ModeDefinition = {
   },
 
   onInput(ctx: ModeContext, e: FelInput) {
-    const S = states.get(ctx.scene);
+    const S = zones.get(ctx.scene);
     if (!S) return;
     if (e.t === 'stick') { const s = e.side === 'L' ? S.stickL : S.stickR; s.x = e.x; s.y = e.y; }
     S.mapper.onInput(e);
   },
 
   update(ctx: ModeContext, dt: number) {
-    const S = states.get(ctx.scene);
+    const S = zones.get(ctx.scene);
     if (!S) return;
     const h = S.host;
     const t0 = performance.now();
     h.frame(dt);
     const me = h.player;
     const edgeOn = feel('coast.deepWaterTurnBack', COAST_DEEP_WATER_TURN_BACK) >= 0.5;
-    const turnedBack = S.edge.hold(me, edgeOn);
+    // a ridden mount swims (zoneRide): the water's edge is not run on the pair while you ride
+    const riding = S.ride.after(me);
+    if (riding !== S.wasRiding) { S.sound?.event(riding ? 'mount' : 'dismount'); S.wasRiding = riding; }
+    const turnedBack = S.edge.hold(me, edgeOn && !riding);
     placeBody(S.body, me);
     S.move.sync(dt);
 
     // the partner: its own water's edge, then the catch-up (left behind, in deep water, or after your turn-back)
     const q = h.partnerActor;
     if (q && S.partner) {
-      S.partnerEdge?.hold(q, edgeOn);
+      S.partnerEdge?.hold(q, edgeOn && !riding);
       S.keeper.step(me, q, dt, {
         catchupM: feel('coast.partnerCatchupM', COAST_PARTNER_CATCHUP_M), stuckSec: feel('coast.partnerStuckSec', COAST_PARTNER_STUCK_SEC),
         playerTurnedBack: turnedBack, reset: (id) => h.movement.reset(id),
@@ -342,7 +410,20 @@ export const CoastZoneMode: ModeDefinition = {
       S.partner.view.sync(dt);
     }
     const t1 = performance.now();
-    if (S.herd && S.creatures) { S.herd.step(dt); S.creaturesShown = S.creatures.frame(dt, S.streamer.tiers); }
+    if (S.herd && S.creatures) { S.herd.step(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z) }); S.creaturesShown = S.creatures.frame(dt, S.streamer.tiers); }
+    S.gulls?.frame(dt);
+    if (S.finds) {
+      // sea glass: walk over a piece and it is yours (saved with the log and the quests, in the Adventure save)
+      const f = findAt(me.pos.x, me.pos.z, S.finds.mask, S.finds.all);
+      if (f && S.log.update((sv) => withFound(sv, f.bit))) {
+        S.finds.mask = readFound(S.log.doc);
+        S.finds.view.setFound(S.finds.mask);
+        const n = foundCount(S.finds.mask, S.finds.all);
+        if (zones.isCurrent(S.scene)) zoneUi.setFinds({ found: n, total: S.finds.all.length, last: { n, at: Date.now() } });
+        S.sound?.event(n >= S.finds.all.length ? 'glassAll' : 'glass');
+      }
+      S.finds.view.frame(dt);
+    }
     const t2 = performance.now();
     S.town?.update(dt);
     const t3 = performance.now();
@@ -375,14 +456,19 @@ export const CoastZoneMode: ModeDefinition = {
     S.spotSec += dt;
     if (S.spotSec >= SPOT_EVERY) {
       S.spotSec = 0;
-      zoneUi.setSpot(spotAtAll(me.pos.x, me.pos.z, S.spots));
+      const spotNow = spotAtAll(me.pos.x, me.pos.z, S.spots);
+      if (spotNow && spotNow.id !== zoneUi.getSnapshot().spot?.id) S.sound?.event('spot');
+      zoneUi.setSpot(spotNow);
+      if (S.wayOn) zonePos.set(me.pos.x, me.pos.z, me.facingYaw);
+      if (S.ride.on) zoneUi.setRide(S.ride.ui(me, h.partnerActor, h.partnerDefNow()));
+      coastGateFrame(ctx.scene, me.pos.x, me.pos.z);   // lane/sanctuary-finish: at the Sanctuary's gate sign?
       // the creature log: seen within coast.logSeenM, met within coast.logMeetM (a log only moves up)
       if (S.herd) {
         const seenM = feel('coast.logSeenM', COAST_LOG_SEEN_M), meetM = feel('coast.logMeetM', COAST_LOG_MEET_M);
         for (const c of S.herd.near(me.pos.x, me.pos.z, seenM)) {
           const met = Math.hypot(c.x - me.pos.x, c.z - me.pos.z) <= meetM;
           const note = S.log.note(c.id, met ? 2 : 1);
-          if (note) zoneUi.setLog(S.log.entries(), note);
+          if (note) { zoneUi.setLog(S.log.entries(), note); S.sound?.event(note.level === 2 ? 'met' : 'seen'); }
         }
       }
       if (S.questsOn) checkQuests(S);
@@ -390,11 +476,8 @@ export const CoastZoneMode: ModeDefinition = {
   },
 
   dispose() {
-    // the harness disposes the scene; the per-scene state goes with its WeakMap entry. Live states are closed here.
-    zoneUi.reset();
-    for (const S of live) { S.move.dispose(); S.view.dispose(); S.partner?.dispose(); S.creatures?.dispose(); S.town?.dispose(); }
-    live.clear();
-    probeState = null;
-    driveTo = null;
+    // No arguments, and the harness disposes the run's scene right after: each zone closes with ITS scene (load:
+    // onDisposeObservable → closeZone). Here only a zone whose scene is already gone is closed.
+    for (const scene of zones.scenes()) if ((scene as { isDisposed?: boolean }).isDisposed) closeZone(scene);
   },
 };

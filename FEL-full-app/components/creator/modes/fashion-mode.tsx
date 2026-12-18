@@ -13,7 +13,7 @@ export default function FashionMode({ onPublish, submitLabel = 'Publish look' }:
   return (
     <div className="min-h-screen bg-neutral-950 p-6 pt-16 text-neutral-100">
       <h2 className="text-2xl font-black">Look</h2>
-      <p className="mt-1 text-sm text-neutral-400">Pick up to 12 pieces you own, name the look, choose its colours.</p>
+      <p className="mt-1 text-sm text-neutral-400">Pick up to 12 pieces you own, name the look, choose its colors.</p>
       <input value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="Look name" className="mt-4 w-full rounded-lg bg-neutral-900 px-3 py-2 text-sm" />
       <div className="mt-3 text-xs uppercase tracking-wider text-neutral-400">Your closet</div>
       {owned === null ? <p className="text-sm text-neutral-400">Loading…</p> : owned.length === 0 ? <p className="text-sm text-neutral-400">Nothing owned yet — earn or buy wearables in the Closet first.</p> : (

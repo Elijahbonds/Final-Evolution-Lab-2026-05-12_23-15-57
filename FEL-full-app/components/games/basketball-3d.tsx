@@ -280,7 +280,7 @@ function BasketballScene({
       defActionEvt.current = 'shoot'; // M8.6 AI attacker finishes the drive on blown coverage // TUNE(elijah)
       s.momentum = Math.max(-5, Math.min(5, s.momentum - 1)); // M8.4
       if (s.myScore >= TARGET || s.aiScore >= TARGET) { finish(); return; }
-      say('AI SCORES', '#FF3366');
+      say('RIVAL SCORES', '#FF3366');
       s.phase = 'msg'; s.nextPhase = 'dribble';
       s.msgT = 1.2;
     }
@@ -463,7 +463,7 @@ function BasketballScene({
         s.aiScore++;
         s.momentum = Math.max(-5, Math.min(5, s.momentum - 1)); // M8.4
         if (s.myScore >= TARGET || s.aiScore >= TARGET) { finish(); return; }
-        say('TOO SLOW — AI SCORES', '#FF3366');
+        say('TOO SLOW — RIVAL SCORES', '#FF3366');
         s.phase = 'msg'; s.nextPhase = 'dribble'; s.msgT = 1.2;
       }
     }

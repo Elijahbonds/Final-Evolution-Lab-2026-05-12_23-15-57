@@ -95,17 +95,28 @@ function boardAtlas(scene: Scene, names: string[]): DynamicTexture {
   return t;
 }
 
-export function mountCourtsDressing(scene: Scene, parent: TransformNode): CourtsDressing {
+/** lane/story-ch2: the same furniture round other courts (Chapter 2's childhood and event courts). Absent = Venice's, exactly as before. */
+export interface CourtsDressingOptions {
+  /** The courts to dress (default: Venice's courts, hubWorld.v1Spots). */
+  spots?: readonly Spot[];
+  /** The name boards and their posts (default true). */
+  boards?: boolean;
+  /** A court's fence runs (default fenceRuns: west, north and south, east open). */
+  runs?: (cx: number, cz: number) => Array<[number, number, number, number]>;
+}
+
+export function mountCourtsDressing(scene: Scene, parent: TransformNode, o: CourtsDressingOptions = {}): CourtsDressing {
   const root = new TransformNode('venice_furniture', scene);
   root.parent = parent;
-  const spots = v1Spots();
+  const spots = o.spots ?? v1Spots();
+  const withBoards = o.boards !== false, runsOf = o.runs ?? fenceRuns;
   const owned: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T): T => { owned.push(x); return x; };
 
   // ── fences: one panel mesh, one post mesh (with the board posts) ──
   const panels: Mesh[] = [], posts: Mesh[] = [];
   for (const s of spots) {
-    for (const run of fenceRuns(s.at[0], s.at[1])) {
+    for (const run of runsOf(s.at[0], s.at[1])) {
       const [x0, z0, x1, z1] = run, len = Math.hypot(x1 - x0, z1 - z0);
       const p = MeshBuilder.CreatePlane('venice_fence_panel', { width: len, height: FENCE.h, sideOrientation: Mesh.DOUBLESIDE }, scene);
       p.position.set((x0 + x1) / 2, FENCE.h / 2, (z0 + z1) / 2);
@@ -119,7 +130,7 @@ export function mountCourtsDressing(scene: Scene, parent: TransformNode): Courts
       }
     }
     // the name board's two posts, behind the far baseline fence
-    for (const dx of [-2.4, 2.4]) {
+    if (withBoards) for (const dx of [-2.4, 2.4]) {
       const c = MeshBuilder.CreateCylinder('venice_board_post', { diameter: 0.16, height: 5.2, tessellation: 8 }, scene);
       c.position.set(s.at[0] + dx, 2.6, s.at[1] - FENCE.halfL - BOARD_POST_BACK); posts.push(c);   // behind the board (it faces +z), not through its words
     }
@@ -136,10 +147,10 @@ export function mountCourtsDressing(scene: Scene, parent: TransformNode): Courts
   postMesh.material = pm; postMesh.freezeWorldMatrix();
 
   // ── name boards: one atlas, one merged mesh ──
-  const names = spots.map((s) => s.label.replace('[PLACEHOLDER] ', '').replace(/\s+—\s+/, ' · '));
-  const atlas = keep(boardAtlas(scene, names));
+  const names = withBoards ? spots.map((s) => s.label.replace('[PLACEHOLDER] ', '').replace(/\s+—\s+/, ' · ')) : [];
+  const atlas = withBoards ? keep(boardAtlas(scene, names)) : null;
   const boards: Mesh[] = [];
-  spots.forEach((s, i) => {
+  if (withBoards) spots.forEach((s, i) => {
     const b = MeshBuilder.CreatePlane('venice_board', { width: 6, height: 1.5, sideOrientation: Mesh.DOUBLESIDE }, scene);
     // the board's row in the atlas: v from (n-1-i)/n to (n-i)/n (canvas rows run top-down, v bottom-up)
     const n = spots.length, v0 = (n - 1 - i) / n, v1 = (n - i) / n;
@@ -150,10 +161,12 @@ export function mountCourtsDressing(scene: Scene, parent: TransformNode): Courts
     b.rotation.y = Math.PI;   // the face toward +z: the way a player walks in from the gate
     boards.push(b);
   });
-  const board = Mesh.MergeMeshes(boards, true, true)!;
-  board.name = 'venice_boards'; board.parent = root; board.isPickable = false;
-  const bm = keep(new StandardMaterial('venice_board_mat', scene)); bm.diffuseTexture = atlas; bm.emissiveTexture = atlas; bm.emissiveColor = new Color3(0.55, 0.55, 0.55); bm.specularColor = Color3.Black(); bm.backFaceCulling = false;
-  board.material = bm; board.freezeWorldMatrix();
+  if (withBoards && atlas) {
+    const board = Mesh.MergeMeshes(boards, true, true)!;
+    board.name = 'venice_boards'; board.parent = root; board.isPickable = false;
+    const bm = keep(new StandardMaterial('venice_board_mat', scene)); bm.diffuseTexture = atlas; bm.emissiveTexture = atlas; bm.emissiveColor = new Color3(0.55, 0.55, 0.55); bm.specularColor = Color3.Black(); bm.backFaceCulling = false;
+    board.material = bm; board.freezeWorldMatrix();
+  }
 
   // ── benches: one bench, thin instances along each court's open (east) sideline ──
   const seat = MeshBuilder.CreateBox('b_seat', { width: BENCH.w, height: 0.07, depth: BENCH.d }, scene); seat.position.y = BENCH.h;
@@ -192,7 +205,7 @@ export function mountCourtsDressing(scene: Scene, parent: TransformNode): Courts
   for (const m of [bench, lpm, head]) m.freezeWorldMatrix();
   return {
     root,
-    draws: 6,
+    draws: withBoards ? 6 : 5,
     dispose() { for (const o of owned) o.dispose(); root.dispose(false, true); },
   };
 }

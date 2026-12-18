@@ -15,8 +15,8 @@ import { useEffect, useState } from 'react';
 import { QrCode, Link2, Check } from 'lucide-react';
 import { cardSharePath, cardShareUrl } from '@/lib/creator/share-link';
 
-export function CardShare({ slug, accent, refCode = null, refShards = 0 }: {
-  slug: string; accent: string; refCode?: string | null; refShards?: number;
+export function CardShare({ slug, accent, refCode = null, refShards = 0, refLc = 0 }: {
+  slug: string; accent: string; refCode?: string | null; refShards?: number; refLc?: number;
 }) {
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -62,7 +62,23 @@ export function CardShare({ slug, accent, refCode = null, refShards = 0 }: {
       <p className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-white/50">
         <QrCode className="h-3 w-3" /> Bio link · sticker · flyer — one scan is the card
       </p>
-      {refCode && refShards > 0 && (
+      {/* LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17): sharing the game pays Lab Credits plus a cosmetic, adults only */}
+      {refCode && refLc > 0 && (
+        <div
+          className="mt-1 flex max-w-[22rem] flex-col items-center gap-1 rounded-xl border px-4 py-3 text-center"
+          style={{ borderColor: `${accent}33`, background: `${accent}0d` }}
+        >
+          <span className="font-mono text-[12px] font-bold uppercase tracking-wider" style={{ color: accent }}>
+            Share the game: {refLc} Lab Credits a signup
+          </span>
+          <span className="text-[12px] leading-snug text-white/55">
+            Someone scans this card and makes an account: you earn {refLc} Lab Credits, plus a cosmetic the first time. Adult
+            accounts only. Your code is{' '}
+            <span className="font-mono font-bold text-white/80">{refCode}</span> — it travels in the link.
+          </span>
+        </div>
+      )}
+      {refCode && refLc <= 0 && refShards > 0 && (
         <div
           className="mt-1 flex max-w-[22rem] flex-col items-center gap-1 rounded-xl border px-4 py-3 text-center"
           style={{ borderColor: `${accent}33`, background: `${accent}0d` }}

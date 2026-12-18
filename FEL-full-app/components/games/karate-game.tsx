@@ -339,8 +339,11 @@ export default function KarateGame({ grade, prq, onEnd, gamepad }: GameProps) {
       ctx.textAlign = 'right'; ctx.font = '12px "JetBrains Mono", monospace';
       ctx.fillStyle = gradeRef.current?.color ?? '#00FF9D';
       ctx.fillText(`PRQ ${Math.round(prq)} · ${gradeRef.current?.label ?? ''}`, W - 14, 24);
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.fillText(`AGGR ${a.toFixed(2)} · SPD ×${sm.toFixed(2)}`, W - 14, 42);
+      // LANG-PASS L11: the rival's tuning readout is a developer's, so it draws in development builds only
+      if (process.env.NODE_ENV !== 'production') {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillText(`AGGR ${a.toFixed(2)} · SPD ×${sm.toFixed(2)}`, W - 14, 42);
+      }
       // combo center-right
       if (st.combo > 1) {
         const pulse = 1 + Math.min(st.comboT, 0.2);

@@ -49,6 +49,7 @@ export function takeOff(a: AdventureActor, b: BodyState, env: StepEnv): void {
 /** Touch down from flight onto the ground under the flyer. */
 export function landFromFlight(a: AdventureActor, b: BodyState, gy: number, env: StepEnv): void {
   a.wantsFlight = false;
+  b.landedMps = Math.max(0, -a.vel.y);
   a.pos.y = gy; a.vel.y = 0;
   a.grounded = true;
   b.fl.mode = 'free'; b.fl.dashT = 0; b.fl.bank = 0; b.fl.pitch = 0; b.fl.glide = false;

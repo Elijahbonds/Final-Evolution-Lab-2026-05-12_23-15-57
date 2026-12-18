@@ -18,6 +18,7 @@
 import type { AdventureActor, AdventureSave, PartnerDef, Vec3 } from '@/lib/babylon/adventure/contracts';
 import { createCreaturePartner } from '@/lib/babylon/adventure/partner/defs';
 import { surfaceY, walkable } from './zoneLayout';
+import { buildingTopAt } from './zoneTown';
 
 /** coast.partnerOn: 1 = one partner walks with you (new); 0 = you walk alone, as in phase A. */
 export const COAST_PARTNER_ON = 1;
@@ -40,7 +41,8 @@ export function zonePartner(save: AdventureSave): { partner: PartnerDef | null; 
 export function besidePlayer(p: Vec3, yaw: number, out: Vec3): Vec3 {
   for (const [side, back] of [[1.6, 1.2], [-1.6, 1.2], [0, 2], [1.6, -1.2]] as const) {
     const x = p.x + Math.cos(yaw) * side - Math.sin(yaw) * back, z = p.z - Math.sin(yaw) * side - Math.cos(yaw) * back;
-    if (walkable(x, z)) { out.x = x; out.z = z; out.y = surfaceY(x, z); return out; }
+    // not inside a house or the market wall: the sim's ground there is the roof (zoneWorld), so a partner put there stood in a wall
+    if (walkable(x, z) && buildingTopAt(x, z) === null) { out.x = x; out.z = z; out.y = surfaceY(x, z); return out; }
   }
   out.x = p.x; out.y = p.y; out.z = p.z;
   return out;

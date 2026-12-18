@@ -47,20 +47,20 @@ export const STATIC_CONTROLS: readonly StaticControlsLine[] = [
   { mode: 'dunk', file: 'DunkMode.ts', text: 'HOLD to run · tap JUMP at the line · press to flush' },   // DUNK-NO-PRESS-MISS (c)
   { mode: 'dunkduel', file: 'DunkDuelMode.ts', text: 'STYLE to cycle · X / D-PAD down picks the CAR, BARRIER or CRATE · LOOK stick orbits the camera · HOLD to run — then tap jump' },
   // ── combat ──
-  { mode: 'karate', file: 'KarateEndlessMode.ts', text: 'Strings: A A A · A A B WHIRLWIND · A B Y HAMMER · B B Y TYPHOON · stick AT a body + Y = RUSH · pull back + B = SPIN BACK KICK · L1 on a staggered body = GRAB (A swing · Y throw) · tap BLOCK late on a wind-up = COUNTER · land 8 = TAKEDOWN (L1) · a miss or a hit taken breaks the flow · R1 = CHI BURST' },
-  { mode: 'karate_vs', file: 'KarateVSMode.ts', text: 'A jab · B kick · Y heavy · hold X guard, press it at the last instant to parry · tap X dash, double-tap chakra dash · L1 roll · R1 jump · hold R2 Focus (L1 into a wall: wall run) · full chi + an ELITE body: HEAVY becomes the DRAGON' },
-  { mode: 'showdown', file: 'ShowdownMode.ts', text: 'X tap dash · hold X guard · hold L1 charge chakra · R1 substitute their strike · SELECT assist · R2 focus · full chakra + Y = ULTIMATE' },
-  { mode: 'mixedcombat', file: 'MixedCombatMode.ts', text: 'Knock them past the glowing edge for a RING OUT · side-step verticals (A/Y), punish steppers with the sweep (B) · tap GUARD at the last instant to parry · full CHI + Y = the DRAGON' },
+  { mode: 'karate', file: 'KarateEndlessMode.ts', text: 'Strings: A A A · A A B WHIRLWIND · A B Y HAMMER · B B Y TYPHOON · stick AT a body + Y = RUSH · pull back + B = SPIN BACK KICK · L1 on a staggered body = GRAB (A swing · Y throw) · tap BLOCK late on a wind-up = COUNTER · land 8 = TAKEDOWN (L1) · a miss or a hit taken breaks the flow · R1 = POWER BURST' },
+  { mode: 'karate_vs', file: 'KarateVSMode.ts', text: 'A jab · B kick · Y heavy · hold X guard, press it at the last instant to parry · tap X dash, double-tap power dash · L1 roll · R1 jump · hold R2 Focus (L1 into a wall: wall run) · full power + an ELITE body: HEAVY becomes the DRAGON' },
+  { mode: 'showdown', file: 'ShowdownMode.ts', text: 'X tap dash · hold X guard · hold L1 charge power · R1 substitute their strike · SELECT assist · R2 focus · full power + Y = ULTIMATE' },
+  { mode: 'mixedcombat', file: 'MixedCombatMode.ts', text: 'Knock them past the glowing edge for a RING OUT · side-step verticals (A/Y), punish steppers with the sweep (B) · tap GUARD at the last instant to parry · full POWER + Y = the DRAGON' },
   { mode: 'duel', file: 'duelRules.ts', text: 'Stick orbits your foe · A / B / Y strike · tap X step, double-tap X close in · hold X block — flick TOWARD them at impact for GUARD IMPACT · hold R2 focus · knock them OFF the edge' },
   // ── race / ride ──
-  { mode: 'freerun', file: 'FreeRunMode.ts', text: 'stick RUNS · RT SPRINT · A JUMP / VAULT / REBOUND / WALL RUN · LT or B SLIDE · X FLIP / KICK · Y OVERDRIVE · LB GRAPPLE · R-stick TRICKS' },
+  { mode: 'freerun', file: 'FreeRunMode.ts', text: 'stick RUNS · RT SPRINT · A JUMP / VAULT / REBOUND / WALL RUN · LT or B SLIDE · X TRICK / KICK · Y OVERDRIVE · LB GRAPPLE · R-stick TRICKS' },
   { mode: 'football', file: 'FootballRushMode.ts', text: 'Juke, spin, hurdle — or HOLD TRUCK and run THROUGH them' },
   // the sprint's line follows the race (SprintMode hintFor): the run's map is static; before GO ("Do NOT tap before GO …")
   // and the last 20 m's dip call are live prompts, and stay.
   { mode: 'sprint', file: 'SprintMode.ts', text: 'Alternate D-PAD ←/→ — tap as the ring closes.' },
   { mode: 'bigair', file: 'bigAirPlay.ts', text: '◀ ▶ STRIDE · HOLD RB BOOST · AIR: ◀ ▶ SIDE · A SPIN, A PLANT · X GRAB · Y BIG SPIN (stick picks) · B STOMP' },
-  { mode: 'surf', file: 'SurfBreakMode.ts', text: 'Ride the pocket under the lip · pull BACK to climb, push to drop in · R2 drives · hold RB / Shift to BOOST · miss the buoys' },
-  { mode: 'snowboard_slalom', file: 'SnowboardSlalomMode.ts', text: 'Between the poles for 100 · JUMP rocks · grind the rails · hold RB / Shift to BOOST' },
+  { mode: 'surf', file: 'SurfBreakMode.ts', text: 'Ride the pocket under the lip · pull BACK to climb, push to drop in · R2 drives · B / X + a direction: wave moves · hold RB / Shift to BOOST · miss the buoys' },
+  { mode: 'snowboard_slalom', file: 'SnowboardSlalomMode.ts', text: 'Between the poles for 100 · JUMP rocks · SAME TRICK AGAIN in the air goes bigger · grind the rails · hold RB / Shift to BOOST' },
   { mode: 'snowboard_slalom', file: 'SnowboardSlalomMode.ts', body: true, text: 'Lean to carve between the poles · crouch to tuck · hop to jump · a hand to the board grabs · turn your shoulders to spin' },
   { mode: 'skateboard', file: 'rideHud.ts', text: SKATE_PAD_HINT },
   { mode: 'skateboard', file: 'rideHud.ts', body: true, text: SKATE_BODY_HINT },

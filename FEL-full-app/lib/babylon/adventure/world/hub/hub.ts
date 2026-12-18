@@ -25,7 +25,8 @@ import { STORY_NAMES } from '../../story/names';
 export const HUB_ID = 'hub';
 export const HUB_UPPER_Y = 8;
 
-export function buildHub(): StoryWorldSpec {
+/** lane/story-ch2 (story.ch2): `{ ch2: true }` = the upper gate leads to World 2's arrival once Chapter 2 is reached; absent = as before. */
+export function buildHub(o: { ch2?: boolean } = {}): StoryWorldSpec {
   return {
     id: HUB_ID,
     title: STORY_NAMES.hub,
@@ -52,7 +53,8 @@ export function buildHub(): StoryWorldSpec {
     encounters: [],
     gates: [
       { id: 'gate.w1', label: STORY_NAMES.world1, pos: v3(-22, 0, 4), radius: 2.6, to: { worldId: 'w1', spawnId: 'w1.start' } },
-      { id: 'gate.w2', label: STORY_NAMES.world2, pos: v3(0, HUB_UPPER_Y, 30), radius: 2.6, to: null, requires: 'flight' },
+      { id: 'gate.w2', label: STORY_NAMES.world2, pos: v3(0, HUB_UPPER_Y, 30), radius: 2.6, requires: 'flight',
+        ...(o.ch2 ? { to: { worldId: 'w2', spawnId: 'w2.start' }, opensWith: 'ch02' } : { to: null }) },
       { id: 'gate.w3', label: STORY_NAMES.world3, pos: v3(22, 0, 4), radius: 2.6, to: null },
     ],
     decor: [

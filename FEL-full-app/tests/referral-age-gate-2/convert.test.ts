@@ -10,6 +10,9 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/wallet/wallet-service', () => ({
   grantServerReward: async (_db: unknown, a: Record<string, unknown>) => { h.grants.push(a); return { granted: { shards: 25 } }; },
+  // LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17): the sign-up referral pays Lab Credits (applyLc) plus a cosmetic now
+  applyLc: async (_db: unknown, a: Record<string, unknown>) => { h.grants.push(a); return { entryId: 'e1', delta: a.delta, balanceAfter: a.delta, replayed: false }; },
+  resolveRule: async () => null,
 }));
 vi.mock('@/lib/marketing/email', () => ({ sendReferralRewardEmail: (...a: unknown[]) => { h.emails.push(a); } }));
 
@@ -22,6 +25,7 @@ type Dob = number | null | 'THROW';
 function makeDb(o: { dob: Record<string, Dob>; lead?: { stage: string; referredByCode: string | null } | null; existing?: boolean }) {
   const log: string[] = [];
   const conversions: unknown[] = [];
+  const cosmetics: unknown[] = [];
   const codeUpdates: unknown[] = [];
   const leadUpdates: unknown[] = [];
   const db = {
@@ -47,13 +51,16 @@ function makeDb(o: { dob: Record<string, Dob>; lead?: { stage: string; referredB
       findUnique: async () => (o.existing ? { shardsAwarded: 25 } : null),
       create: async (a: unknown) => { conversions.push(a); return {}; },
     },
+    walletLedgerEntry: { count: async () => 0 },
+    cardOwnership: { create: async (a: unknown) => { cosmetics.push(a); return {}; } },
   };
-  return { db: db as never, log, conversions, codeUpdates, leadUpdates };
+  return { db: db as never, log, conversions, codeUpdates, leadUpdates, cosmetics };
 }
 const call = (db: never, over: Partial<{ referredUserId: string; refCode: string | null }> = {}) =>
   convertReferralOnSignup(db, { referredUserId: 'new', email: 'New@FEL.test', refCode: CODE, ...over });
-const nothingPaid = (r: { conversions: unknown[]; codeUpdates: unknown[] }) => {
+const nothingPaid = (r: { conversions: unknown[]; codeUpdates: unknown[]; cosmetics?: unknown[] }) => {
   expect(h.grants).toEqual([]);
+  expect(r.cosmetics ?? []).toEqual([]);
   expect(h.emails).toEqual([]);
   expect(r.conversions).toEqual([]);
   expect(r.codeUpdates).toEqual([]);
@@ -66,11 +73,13 @@ beforeEach(() => {
 });
 
 describe('convertReferralOnSignup: adult referrer + adult new user (unchanged behaviour)', () => {
-  it('attributes, pays the referrer shards once, counts the signup and emails', async () => {
+  // LANG-PASS B14: the reward is Lab Credits plus a cosmetic (was 25 shards from the mocked grant); everything else is as before
+  it('attributes, pays the referrer Lab Credits and a cosmetic once, counts the signup and emails', async () => {
     const r = makeDb({ dob: { ref: Y - 30, new: Y - 25 } });
-    expect(await call(r.db)).toEqual({ converted: true, shards: 25 });
+    expect(await call(r.db)).toEqual({ converted: true, shards: 0, lc: 50, cosmetic: 'card_avatar_neon_visor' });
     expect(h.grants).toHaveLength(1);
-    expect(h.grants[0]).toMatchObject({ playerId: 'ref', idempotencyKey: 'referral:new' });
+    expect(h.grants[0]).toMatchObject({ playerId: 'ref', idempotencyKey: 'referral:new', reasonCode: 'REFERRAL_SIGNUP_LC', delta: 50 });
+    expect(r.cosmetics).toEqual([{ data: { userId: 'ref', cardKey: 'card_avatar_neon_visor' } }]);
     expect(r.conversions).toHaveLength(1);
     expect(r.codeUpdates).toHaveLength(1);
     expect(h.emails).toHaveLength(1);

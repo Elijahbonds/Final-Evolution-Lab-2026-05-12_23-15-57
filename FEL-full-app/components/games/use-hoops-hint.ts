@@ -25,7 +25,7 @@ export function useHintDevice(): { device: HintDevice; family: PadFamily | null 
 
 /** The hint to draw ('' = none): the mode's `hint` (`line`), through the play budget and the device's words. Counts plays from `hud`
  *  while `playing`. */
-export function useHoopsHint(mode: string, line: unknown, hud: Readonly<Record<string, unknown>>, playing: boolean, device: HintDevice): string {
+export function useHoopsHint(mode: string, line: unknown, hud: Readonly<Record<string, unknown>>, playing: boolean, device: HintDevice, family: PadFamily | null = null): string {
   const budget = useRef<HintBudget | null>(null);
   budget.current ??= new HintBudget(mode);
   const [, bump] = useState(0);
@@ -35,5 +35,5 @@ export function useHoopsHint(mode: string, line: unknown, hud: Readonly<Record<s
     budget.current!.observe(hud);
     if (budget.current!.gate('x') !== before) bump((n) => n + 1);   // the budget just ran out: draw once more without the hint
   }, [hud, playing]);
-  return playing && typeof line === 'string' ? budget.current.gate(hintForDevice(line, mode, device)) : '';
+  return playing && typeof line === 'string' ? budget.current.gate(hintForDevice(line, mode, device, family)) : '';   // LANG-PASS B5: the pad's family
 }

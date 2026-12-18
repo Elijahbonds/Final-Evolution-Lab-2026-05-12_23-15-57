@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { signIn, signOut } from 'next-auth/react';
 import { AgeStep, AgeTurnAway, ageBlockPresent } from '@/components/age-step';
+import { signupErrorMessage } from '@/lib/ui/friendlyErrors';
 import { ModeCarousel } from '@/components/onboarding/mode-carousel';
 import { PathPicker } from '@/components/onboarding/path-picker';
 import { MODE_INFO, canonicalModeKey } from '@/lib/game-data';
@@ -132,7 +133,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) {
-          toast.error(j?.error ?? 'Signup failed');
+          toast.error(signupErrorMessage(j?.error));   // LANG-PASS L2: a code or a database line becomes words
           setLoading(false);
           return;
         }
@@ -153,7 +154,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         // RATE-LIMIT-WIRE: too many tries for this email (or address) is its own answer, not a wrong password.
         toast.error(
           result.error.includes(AUTH_SERVICE_UNAVAILABLE)
-            ? "Sign-in is temporarily unavailable — the server can't reach its database. This is on our end, not your password."
+            ? 'Sign-in is down for a moment on our side. Your password is fine. Try again in a minute.'
             : result.error.includes(AUTH_RATE_LIMITED)
               ? 'Too many sign-in attempts. Please wait a few minutes, then try again.'
               : 'Invalid email or password'

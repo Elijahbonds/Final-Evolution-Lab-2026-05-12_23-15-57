@@ -22,11 +22,13 @@ export interface ShardPack {
 }
 
 // Base rate ~100 shards/$1; bonuses reward bigger packs.  // TUNE(elijah)
+// LANG-PASS B11 (owner 2026-12-17, "take every recommendation"): neutral sizes, no urgency badges ("POPULAR", "BEST VALUE"),
+// especially for teens. Names were Starter / Grinder / Baller / Legend. Ids, prices, shard amounts and bonuses are unchanged.
 export const SHARD_PACKS: ShardPack[] = [
-  { id: 'pack_starter', name: 'Starter Pack', shards: 500,  bonus: 0,    usdCents: 499 },
-  { id: 'pack_grinder', name: 'Grinder Pack', shards: 1200, bonus: 100,  usdCents: 999,  badge: 'POPULAR' },
-  { id: 'pack_baller',  name: 'Baller Pack',  shards: 2600, bonus: 400,  usdCents: 1999, badge: 'BEST VALUE' },
-  { id: 'pack_legend',  name: 'Legend Pack',  shards: 7000, bonus: 1500, usdCents: 4999 },
+  { id: 'pack_starter', name: 'Small Pack',  shards: 500,  bonus: 0,    usdCents: 499 },
+  { id: 'pack_grinder', name: 'Medium Pack', shards: 1200, bonus: 100,  usdCents: 999 },
+  { id: 'pack_baller',  name: 'Large Pack',  shards: 2600, bonus: 400,  usdCents: 1999 },
+  { id: 'pack_legend',  name: 'Team Pack',   shards: 7000, bonus: 1500, usdCents: 4999 },
 ];
 
 export function getShardPack(id: string | null | undefined): ShardPack | null {

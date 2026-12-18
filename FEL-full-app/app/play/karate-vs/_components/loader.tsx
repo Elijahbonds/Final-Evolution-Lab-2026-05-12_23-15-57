@@ -18,5 +18,5 @@ export function KarateVsLoader({ dobYear, dob = null }: { dobYear: number | null
   useHeldDob(dob);
   const babylon = isBabylon('karateVersus');
   const Game = babylon ? KarateVsBabylon : KarateVs2D;
-  return <GameShell mode="karateVersus" title="STORM DUEL" venue="Shimogamo Dojo" Game={Game} ownControls={babylon} />;
+  return <GameShell mode="karateVersus" title="RIVAL ROUNDS" venue="Cedar Dojo" Game={Game} ownControls={babylon} />;
 }

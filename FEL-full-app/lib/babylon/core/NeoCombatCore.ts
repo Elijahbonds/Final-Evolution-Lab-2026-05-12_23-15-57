@@ -219,7 +219,7 @@ export interface NeoPerk { id: string; label: string; blurb: string; cost: numbe
 export const NEO_PERKS: NeoPerk[] = [
   { id: 'iron',  label: 'IRON BODY',   blurb: '+40 MAX HP · FULL HEAL',       cost: 6 },
   { id: 'hands', label: 'HEAVY HANDS', blurb: '+25% REACH · WIDER ARCS',      cost: 8 },
-  { id: 'flow',  label: 'CHI FLOW',    blurb: 'CHI ×1.5 · BURST +1.5 M',      cost: 8 },
+  { id: 'flow',  label: 'POWER FLOW',    blurb: 'POWER ×1.5 · BURST +1.5 M',      cost: 8 },
   { id: 'quick', label: 'QUICKSILVER', blurb: '+15% SPEED · LONGER DODGE',    cost: 6 },
 ];
 /**
@@ -231,7 +231,7 @@ export const NEO_PERKS: NeoPerk[] = [
 export const NEO_PERKS_TIER2: NeoPerk[] = [
   { id: 'iron2',  label: 'IRON BODY II',   blurb: '+30 MAX HP · FULL HEAL',     cost: 10, requires: 'iron' },
   { id: 'hands2', label: 'HEAVY HANDS II', blurb: '+15% REACH · WIDER ARCS',    cost: 12, requires: 'hands' },
-  { id: 'flow2',  label: 'CHI FLOW II',    blurb: 'CHI ×1.25 · BURST +1 M',     cost: 12, requires: 'flow' },
+  { id: 'flow2',  label: 'POWER FLOW II',    blurb: 'POWER ×1.25 · BURST +1 M',     cost: 12, requires: 'flow' },
   { id: 'quick2', label: 'QUICKSILVER II', blurb: '+8% SPEED · LONGER DODGE',   cost: 10, requires: 'quick' },
 ];
 

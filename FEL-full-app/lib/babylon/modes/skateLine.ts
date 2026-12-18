@@ -30,6 +30,34 @@ export function grindTrickFor(dir: BoardTrick['dir']): GrindTrick {
     default: return { id: '5050', label: '50-50', bodyYaw: 0, boardPitch: 0 };
   }
 }
+/**
+ * 2026-12-16 (owner: "way more and way better tricks"): CHANGE THE GRIND ON THE RAIL. B or Y with a held direction moves the board
+ * into another grind: a new link of the line, worth its own points, decaying by its own name when it is repeated. `bodyYaw` is how
+ * far across the bar the rider stands, `boardPitch` which end carries him (negative is nose up).
+ */
+export interface GrindSwitch { id: string; label: string; btn: 'B' | 'Y'; dir: BoardTrick['dir']; bodyYaw: number; boardPitch: number; pts: number }
+export const GRIND_SWITCHES: readonly GrindSwitch[] = [
+  { id: 'fiveo', label: '5-0', btn: 'B', dir: null, bodyYaw: 0, boardPitch: -0.3, pts: 60 },
+  { id: 'nosegrind', label: 'NOSEGRIND', btn: 'B', dir: 'up', bodyYaw: 0, boardPitch: 0.28, pts: 75 },
+  { id: 'crooked', label: 'CROOKED GRIND', btn: 'B', dir: 'left', bodyYaw: -0.5, boardPitch: 0.24, pts: 90 },
+  { id: 'smith', label: 'SMITH GRIND', btn: 'B', dir: 'right', bodyYaw: 0.42, boardPitch: 0.16, pts: 90 },
+  { id: 'feeble', label: 'FEEBLE GRIND', btn: 'B', dir: 'down', bodyYaw: -0.42, boardPitch: -0.16, pts: 85 },
+  { id: 'lipslide', label: 'LIPSLIDE', btn: 'Y', dir: null, bodyYaw: -QUARTER, boardPitch: 0, pts: 80 },
+  { id: 'noseblunt', label: 'NOSEBLUNT SLIDE', btn: 'Y', dir: 'up', bodyYaw: QUARTER, boardPitch: 0.42, pts: 130 },
+  { id: 'bluntslide', label: 'BLUNTSLIDE', btn: 'Y', dir: 'down', bodyYaw: QUARTER, boardPitch: -0.42, pts: 120 },
+  { id: 'overcrook', label: 'OVERCROOK', btn: 'Y', dir: 'left', bodyYaw: -0.85, boardPitch: 0.26, pts: 110 },
+  { id: 'salad', label: 'SALAD GRIND', btn: 'Y', dir: 'right', bodyYaw: 0.5, boardPitch: -0.3, pts: 95 },
+];
+/** The grind a press on the rail moves into, or null when the board is already in it. */
+export function grindSwitchFor(dir: BoardTrick['dir'], btn: string, now: string): GrindSwitch | null {
+  const g = GRIND_SWITCHES.find((x) => x.btn === btn && x.dir === dir);
+  return g && g.id !== now ? g : null;
+}
+/** A grind has to be held this long before the next change (s). [TUNE] */
+export const GRIND_SWITCH_SEC = 0.3;
+/** How hard each change tips the balance needle, the way it is already leaning (needle units, 1 = off). [TUNE] */
+export const GRIND_SWITCH_TIP = 0.12;
+
 /** A rail at or above this bonus is a transfer (the kinked and the high rails); the lock says so. */
 export const TRANSFER_BONUS = 260;
 export function grindLabel(trick: GrindTrick, bonus: number): string {

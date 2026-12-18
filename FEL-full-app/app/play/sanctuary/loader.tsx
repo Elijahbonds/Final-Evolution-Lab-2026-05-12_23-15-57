@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { GameLoading } from '@/components/games/game-loading';
 import { cityBackFor } from '@/lib/adventure/city/cityLinks';   // lane/city-c2: opened from the city's Garden Gate, the way out is the city
+import { sanctuaryBackFor } from '@/lib/sanctuary/door';   // lane/sanctuary-finish: opened from the Coast's gate sign or the story's end card
 
 // The Babylon stage is client-only (WebGL); the page stays a server component (its metadata and the session read).
 const Stage = dynamicImport(() => import('./stage').then((m) => ({ default: m.SanctuaryStage })), { ssr: false, loading: () => <GameLoading className="min-h-[60vh]" /> });
@@ -14,13 +15,14 @@ const Stage = dynamicImport(() => import('./stage').then((m) => ({ default: m.Sa
 export function SanctuaryLoader({ signedIn }: { signedIn: boolean }) {
   // lane/city-c2 (city.returnExits): opened from the city's Garden Gate (?from=city&spot=), the way out is the city, beside the gate
   const [city, setCity] = useState<{ href: string; label: string } | null>(null);
-  useEffect(() => { try { setCity(cityBackFor(window.location.search)); } catch { /* Play */ } }, []);
+  // lane/sanctuary-finish: from the Coast's gate sign or the story's end card (?from=coast | story), the way out goes back there
+  useEffect(() => { try { setCity(cityBackFor(window.location.search) ?? sanctuaryBackFor(window.location.search)); } catch { /* Play */ } }, []);
   const cls = 'fixed left-3 top-3 z-30 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold text-white';
   return (
     <>
       <Stage signedIn={signedIn} />
       {city ? (
-        <Link href={city.href} data-testid="sanctuary-back-city" aria-label="Back to the city" className={cls}>
+        <Link href={city.href} data-testid={city.label === 'City' ? 'sanctuary-back-city' : 'sanctuary-back-door'} aria-label={city.label === 'City' ? 'Back to the city' : `Back to the ${city.label === 'Coast' ? 'Coast' : 'story'}`} className={cls}>
           <ChevronLeft aria-hidden className="h-5 w-5" /> {city.label}
         </Link>
       ) : (

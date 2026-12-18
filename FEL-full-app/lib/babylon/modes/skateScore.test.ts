@@ -205,9 +205,10 @@ describe('SK-2: a spin or flip that finishes lands clean; an unfinished one stil
     expect(b?.id).toBe('indy');
     throwTrick(f.air, f.book, b!); fly(f);
     expect(touchdown(f, landed, combo).grade).toBe('clean');
-    // Y needs the air a charged pop buys: uncharged it has nothing to throw (answered NOT ENOUGH AIR), half charged the JAPAN
+    // Y needs the air a charged pop buys: half charged the JAPAN; uncharged it steps down to the VARIAL KICKFLIP (2026-12-16: the
+    // bare Y — it had nothing to throw and answered NOT ENOUGH AIR)
     const flat = popFlat(popVy(ROLLING, 0)); fly(flat, 0.06);
-    expect(pressFor(flat, 'up', 'Y')).toBeNull();
+    expect(pressFor(flat, 'up', 'Y')?.id).toBe('varial');
     const charged = popFlat(popVy(ROLLING, 0.5)); fly(charged, 0.06);
     const y = pressFor(charged, 'up', 'Y');
     expect(y?.id).toBe('japan');

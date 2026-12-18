@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,7 +39,7 @@ export function ProgramEditor() {
       setPrograms((data.programs ?? []).filter((p: ProgramSummary & { role?: string }) => p.role === 'coach'));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load programs');
+      setError(logged(actionErrorMessage('load your programs'), 'programs', err));   // LANG-PASS L2: was the raw code or status
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ export function ProgramEditor() {
       setShowForm(false);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create program');
+      setError(logged(actionErrorMessage('create the program'), 'programs', err));   // LANG-PASS L2
     } finally {
       setSaving(false);
     }

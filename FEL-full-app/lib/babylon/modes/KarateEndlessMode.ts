@@ -54,6 +54,7 @@
 // original-content-only rule (already enforced for NeuroArena/Who Scene It).
 
 import { cloneForTint, SLOT_KEYS } from '../core/playerIdentity';   // EYE SORES: the agents wear a kit, their skin stays skin (IMPROVE 2026-10-06: from a cache, dressAgent)
+import { stepFeet } from '../core/fightFootwork';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (owner): who you are, and the gauge at your feet
 import { readPlayerIcon } from '../visual/playerIcon';
 import { prqMaxHp, prqSpeedMult } from '../core/PrqVitals';
@@ -199,6 +200,7 @@ const LAUNCH_FLOOR_SEC = 1.6;
 const DODGE_TAP_MS = 220;          // hold longer than this = block, not dodge
 const DODGE_IFRAME_SEC = 0.38;
 const DODGE_DISTANCE = 3.2;
+const WALL_JUMP_SEC = 0.72;        // the jump back off the wall: the flip's own length, so its safe frames are unchanged
 const DODGE_SLIDE_SEC = 0.36;      // the slide, on the GAME clock — a perfect read stretches it with the slow-mo
 // The perfect-read window now lives in core/DodgeRead alongside the duel's, so the two cannot drift apart
 // unnoticed — they are deliberately different sizes (a horde is not one telegraph) and that difference is
@@ -317,6 +319,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   let finDone = false, finT = 0, finFallen = { x: 0, z: 0 }, finBearing = 0;
   let hazardTickAt = -1e9;
   const heroVel = new Vector3();
+  const heroFeetS = new Vector3();   // GAMEPLAY PASS: the ramped run (fightFootwork); `vel` stays the stick's wish
   const matrixStats = { wallRuns: 0, wallKicks: 0, kickHits: 0, focusStrikes: 0 };
   const enemyLastPos = new Map<Enemy, Vector3>(); let roomMps = 0, heroMps = 0; const heroLastPos = new Vector3();   // MATRIX telemetry: who is moving at what speed
   const FOCUS_TINT = 'rgba(16, 70, 34, 0.75)';
@@ -693,7 +696,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // hasFightMove('dragon') (FORCE 78; the baseline is 50) while chiBurst() itself has no such gate — the player's
     // special (see the header: "always fires"), so a normal player had a working burst that was never announced.
     if (CHI_BURST_ENABLED && !bursting && before < 100 && chi >= 100) {
-      ctx.setHud({ banner: 'CHI READY · R1' });
+      ctx.setHud({ banner: 'POWER READY · R1' });
       setTimeout(() => ctx.setHud({ banner: '' }), 900);
     }
   }
@@ -791,7 +794,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       SoundKit.play('crowdCheer', { volume: 0.9 });
     }
     bursting = true; chi = 0;
-    ctx.setHud({ chi, banner: isCrowdClear ? 'CROWD CLEAR!' : 'CHI BURST' });
+    ctx.setHud({ chi, banner: isCrowdClear ? 'CROWD CLEAR!' : 'POWER BURST' });
     setTimeout(() => { ctx.setHud({ banner: '' }); }, 900);
     matrix(ctx, 'chiBurst');                                    // the special is a Matrix beat: the uppercut at full length, the ring slowed
     vitals.iframeSec = Math.max(vitals.iframeSec, SLOWMO.chiBurst);   // untouchable through the burst
@@ -1728,8 +1731,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     let to = from.add(dir.scale(dashM)); clampDisc(to);
     let slideSec = kind === 'homing' ? Math.max(0.22, Math.min(0.5, dashM / 13)) : DODGE_SLIDE_SEC;
     // PARKOUR IN THE HUNDRED (2026-09-15, owner decision): the dodge reads the ring. Steered OUT at the edge it is a WALL
-    // FLIP back into the fight; steered AT a staggered or downed body close in front it is a VAULT over it. Both are the
-    // captured moves (pk_*), with the dodge's i-frames held for the whole move.
+    // JUMP back into the fight (it was the captured backflip until 2026-12-17: no flips, owner); steered AT a staggered or downed body close in front it is a VAULT over it
+    // (the captured pk_vault). Both keep the dodge's i-frames held for the whole move.
     const owned = player.animator.clipNames;
     if (steered) {
       const pos = player.root.position, r = Math.hypot(pos.x, pos.z);
@@ -1738,11 +1741,11 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         const p = e.mob.char.root.position, dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz);
         return d > 0.4 && d < 2.4 && (e.stunUntil > gameSec || e.airUntil > gameSec) && (dx * dir.x + dz * dir.z) / d > 0.8;
       });
-      if (insideBy(pos, arena.shape) < 1.3 && outward > 0.6 && owned.has('pk_backflip')) {
-        dodgeClip = 'pk_backflip';
+      if (insideBy(pos, arena.shape) < 1.3 && outward > 0.6) {
+        dodgeClip = 'karate_jump';
         to = from.subtract(dir.scale(2.2)); clampDisc(to);
-        slideSec = Math.max(DODGE_SLIDE_SEC, (player.animator.durationOf('pk_backflip') ?? 0.85) * 0.85);
-        ctx.setHud({ banner: 'WALL FLIP' }); setTimeout(() => ctx.setHud({ banner: '' }), 600);
+        slideSec = Math.max(DODGE_SLIDE_SEC, WALL_JUMP_SEC);
+        ctx.setHud({ banner: 'WALL JUMP' }); setTimeout(() => ctx.setHud({ banner: '' }), 600);
       } else if (over && owned.has('pk_vault')) {
         dodgeClip = 'pk_vault';
         const p = over.mob.char.root.position;
@@ -2030,7 +2033,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       publishFight(ctx);
       await spawnWave(ctx);
       publishHp(ctx, true); publishPartnerHp(ctx, true);
-      ctx.setHud({ chi, coins: shards, hint: 'Strings: A A A · A A B WHIRLWIND · A B Y HAMMER · B B Y TYPHOON · stick AT a body + Y = RUSH · pull back + B = SPIN BACK KICK · L1 on a staggered body = GRAB (A swing · Y throw) · tap BLOCK late on a wind-up = COUNTER · land 8 = TAKEDOWN (L1) · a miss or a hit taken breaks the flow · R1 = CHI BURST' });
+      ctx.setHud({ chi, coins: shards, hint: 'Strings: A A A · A A B WHIRLWIND · A B Y HAMMER · B B Y TYPHOON · stick AT a body + Y = RUSH · pull back + B = SPIN BACK KICK · L1 on a staggered body = GRAB (A swing · Y throw) · tap BLOCK late on a wind-up = COUNTER · land 8 = TAKEDOWN (L1) · a miss or a hit taken breaks the flow · R1 = POWER BURST' });
     },
 
     onInput(ctx, e: FelInput) {
@@ -2208,17 +2211,18 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       heroVel.copyFrom(vel);
       let mySpeed01 = Math.min(1, vel.length() / (MOVE_SPEED * perks.speedMult * prqSpeed));
       if (wallRun) mySpeed01 = 1;   // MATRIX: three strides on the wall   // the INTENT, striking or not: a strike that runs out under a held stick settles straight into the guard step
-      if (!striking && !blocking && !dodging && !myDown.downed && vel.lengthSquared() > 0.05) {   // the shop never freezes the feet: the ring is empty, the drops are yours to walk over
+      if (striking || blocking || dodging || myDown.downed || wallRun) heroFeetS.setAll(0); else stepFeet(heroFeetS, vel, dtHero);
+      if (!striking && !blocking && !dodging && !myDown.downed && (vel.lengthSquared() > 0.05 || heroFeetS.lengthSquared() > 0.05)) {   // the shop never freezes the feet: the ring is empty, the drops are yours to walk over
         const before = player.root.position.clone();
-        player.root.position.addInPlace(vel.scale(dtHero));
+        player.root.position.addInPlaceFromFloats(heroFeetS.x * dtHero, 0, heroFeetS.z * dtHero);
         // Inset from the mat so the camera always has somewhere to stand behind
         // the player — see THE PLAY AREA note at the top.
         clampDisc(player.root.position);
         // G1/G3: the body TURNS onto its travel. This was `rotation.y = atan2(vel)` — a stick reversal moved the whole
         // body (and the over-shoulder camera behind it) in ONE frame; measured 172° between two rendered frames.
-        player.root.rotation.y = slewYaw(player.root.rotation.y, Math.atan2(vel.x, vel.z), TRAVEL_TURN_RATE, dt);
-        faceTarget = null;                       // the stick owns the facing again the moment the feet are free
-        if (dt > 0 && Vector3.Distance(before, player.root.position) / dt < 0.3) mySpeed01 = 0;   // pinned on the ring's edge: no stepping on the spot
+        if (vel.lengthSquared() > 0.05) player.root.rotation.y = slewYaw(player.root.rotation.y, Math.atan2(vel.x, vel.z), TRAVEL_TURN_RATE, dt);
+        if (vel.lengthSquared() > 0.05) faceTarget = null;                       // the stick owns the facing again the moment the feet are free
+        if (dt > 0 && heroFeetS.lengthSquared() > 0.09 && Vector3.Distance(before, player.root.position) / dt < 0.3) mySpeed01 = 0;   // pinned on the ring's edge: no stepping on the spot
       }
       // G1: a committed strike TURNS onto its target across the startup (it used to arrive in one frame)
       if (faceTarget !== null) {

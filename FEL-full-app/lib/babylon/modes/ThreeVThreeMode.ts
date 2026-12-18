@@ -2256,7 +2256,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
               nf.stunSec = Math.max(nf.stunSec, 0.3);
               if (rr) defReactOn(nf, rr); else nf.tree.beat('bball_contact_react', { fadeSec: 0.07 });
               ctx.feel?.impact?.(0.2);
-              putHud(ctx, { banner: 'HE BIT THE JAB — GO!' });
+              putHud(ctx, { banner: 'BIT THE JAB — GO!' });
               mic?.say({ moment: 'game.bite', crowd: { moment: 'crowd.ooh', n: 1 } });   // THE MIC
               bannerClearLater(ctx, 600);
             }
@@ -2558,14 +2558,14 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             nf.char.root.position.copyFrom(passFakeShiftTo(nf.char.root.position, bite));
             nf.stunSec = Math.max(nf.stunSec, PASS_FAKE_STUN);
             ctx.feel?.impact?.(0.2);
-            putHud(ctx, { banner: 'HE BIT IT!' });
+            putHud(ctx, { banner: 'BIT IT!' });
             mic?.say({ moment: 'game.bite', crowd: { moment: 'crowd.ooh', n: 1 } });   // THE MIC
             bannerClearLater(ctx, 700);
             console.info(`[3V3-FAKE] pass fake bit — lane opens ${bite.lane.x.toFixed(2)},${bite.lane.z.toFixed(2)}`);
           } else {
             // SCORECARD CONTROLS (2026-09-15): a fake nobody buys was a console line and nothing else. It is still a
             // fake — the body sells it — so it reads as one, and the defender's answer is the news.
-            ctx.juice.callout("HE DIDN'T BUY IT", '#94a3b8', 420);
+            ctx.juice.callout("DIDN'T BUY IT", '#94a3b8', 420);
             console.info('[3V3-FAKE] pass fake — he did not buy it');
           }
         }
@@ -2666,7 +2666,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             SoundKit.play('impact', { pitch: 1.3, volume: 0.4 });
             SoundKit.play('crowdGroan', { volume: 0.35 });
             putHud(ctx, { banner: 'PICKED OFF! — you threw into coverage' }); evoStole(evoId(picker), String(carrierId));   // lane/hoops-powers
-            if (variantNow === 'lobPass') ctx.juice.callout('HE READ THE LOB', '#f87171', 600);   // hoops-calls: a lob is lost at the catch
+            if (variantNow === 'lobPass') ctx.juice.callout('THEY READ THE LOB', '#f87171', 600);   // hoops-calls: a lob is lost at the catch
             mic?.say({ moment: 'game.stolen', crowd: { moment: 'crowd.groan', n: 1 } }); micTalk(picker, 'player.trash.stop'); micSlump();   // THE MIC
             swing(heroSwing({ play: 'steal', by: 'foe', on: 'me' })); putHud(ctx, { momentum });   // my pass taken: a turnover (it reported nothing)
             bannerClearLater(ctx, 1100);
@@ -2710,7 +2710,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // test): a trigger still held past the meter's end restarted a shot with the ball in the air (a second gather on top of
       // the arc, measured)
       if (stickShot && !stickShot.started) {   // POST HOOK: the shimmy beat before the hook; a tap let go before the shot is nothing
-          if (stickShot.shimmy && !stickShot.shimmied) { stickShot.shimmied = true; me.tree.beat('bball_shimmy_quick', { fadeSec: 0.05, speedRatio: 1 }); SoundKit.play('whoosh', { pitch: 1.1, volume: 0.3 });   /* H2b (plan §4.23) */ { const nfB = nearestLiveFoe(); if (nfB && distXZ(me.char.root.position, nfB.char.root.position) < 2.0 && roll() < 0.45) { nfB.stunSec = 0.4; nfB.tree.beat('bball_contact_react', { fadeSec: 0.06 }); bannerFlash(ctx, 'SHIMMY — HE BIT!', 600); mic?.say({ moment: 'game.bite', crowd: { moment: 'crowd.ooh', n: 1 } }); } } }   // THE MIC: the bite
+          if (stickShot.shimmy && !stickShot.shimmied) { stickShot.shimmied = true; me.tree.beat('bball_shimmy_quick', { fadeSec: 0.05, speedRatio: 1 }); SoundKit.play('whoosh', { pitch: 1.1, volume: 0.3 });   /* H2b (plan §4.23) */ { const nfB = nearestLiveFoe(); if (nfB && distXZ(me.char.root.position, nfB.char.root.position) < 2.0 && roll() < 0.45) { nfB.stunSec = 0.4; nfB.tree.beat('bball_contact_react', { fadeSec: 0.06 }); bannerFlash(ctx, 'SHIMMY — BIT!', 600); mic?.say({ moment: 'game.bite', crowd: { moment: 'crowd.ooh', n: 1 } }); } } }   // THE MIC: the bite
           shimmyLeft = Math.max(0, shimmyLeft - dt);
           if (Math.hypot(postStick.x, postStick.y) < 0.35 && shimmyLeft <= 0) stickShot = null;
         }
@@ -3150,7 +3150,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       const right = new Vector3(dir.z, 0, -dir.x);
       ctx.camDirector.setFixed(RIM_FLOOR.add(right.scale(3.6)).add(dir.scale(-1.4)).add(new Vector3(0, 1.5, 0)), 1.7, true);
       showtimeCam = true;
-      bannerFlash(ctx, kind === 'poster' ? 'SHOWTIME — OVER HIM · SQUARE AT THE RIM' : 'SHOWTIME — SQUARE AT THE RIM', 900);
+      bannerFlash(ctx, kind === 'poster' ? 'SHOWTIME — OVER THE TOP · SQUARE AT THE RIM' : 'SHOWTIME — SQUARE AT THE RIM', 900);
       console.info(`[3V3-SHOWTIME] ${picked3.label} (${picked3.clip}) ${kind === 'poster' ? 'over a body' : 'open'} — time the flush`);
     }
     if (picked3.flashy) ctx.camDirector.pulse(0.35, 0.4);
@@ -3204,7 +3204,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             mic?.crowd('crowd.ooh', 1);   // THE MIC: the stands gasp at the trick
             ctx.camDirector.pulse(0.4, 0.45);
             SoundKit.play('whoosh', { pitch: 1.3, volume: 0.45 });
-            bannerFlash(ctx, onTheBump ? `${spec.label} ON HIM!` : spec.label, 900);
+            bannerFlash(ctx, onTheBump ? `${spec.label} ON 'EM!` : spec.label, 900);
           } else {
             made = roll() < pressFloored(trickPctFor(c.pct, spec, judge), c.pct);   // hoops-p09: a mistimed trick never pays less than the plain dunk (hoops.pressFloorOn)   // a trick you could not land is a decision with a price
             bannerFlash(ctx, judge === 'early' ? 'TOO EARLY!' : 'TOO LATE!', 700);
@@ -3553,7 +3553,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       && (pumpRead ? pumpRead.why === 'committed' || pumpRead.why === 'offBalance'
         : roll() < PUMP_BITE_CHANCE);   // dice-off: hoops.moveReadOn 0
     if (bit && near) { near.stunSec = PUMP_BITE_STUN; near.tree.beat('bball_block_reach'); SoundKit.play('whoosh', { pitch: 0.9, volume: 0.4 }); }
-    putHud(ctx, { shotType: '', shotMeterT: 0, banner: bit ? 'HE BIT THE PUMP!' : 'PUMP FAKE' });
+    putHud(ctx, { shotType: '', shotMeterT: 0, banner: bit ? 'BIT THE PUMP!' : 'PUMP FAKE' });
     if (bit) mic?.say({ moment: 'game.bite', crowd: { moment: 'crowd.ooh', n: 1 } });   // THE MIC
     bannerClearLater(ctx, 500);   // IMPROVE (2026-10-06) #10: on the mode's clock, on the banner channel
     console.info(`[3V3-MOVE] pump fake bit ${bit}`);
@@ -3651,7 +3651,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       const near = nearestLiveFoe();
       const beaten = !!near && distXZ(near.char.root.position, me.char.root.position) <= SPIN_TRIGGER_RANGE + 0.5;
       if (beaten && near) { near.stunSec = SPIN_STUN_SEC; near.tree.beat('bball_contact_react', { fadeSec: 0.06 }); }
-      putHud(ctx, { banner: beaten ? 'SPIN — BEAT HIM!' : 'SPIN!' });
+      putHud(ctx, { banner: beaten ? 'SPIN — BLOW BY!' : 'SPIN!' });
       if (beaten) mic?.crowd('crowd.ooh', 1);   // THE MIC: the stands (no booth moment for a spin)
       bannerClearLater(ctx, 500);   // IMPROVE (2026-10-06) #10
       console.info(`[3V3-MOVE] spin shoulder clear beaten ${beaten}`);
@@ -4024,7 +4024,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       SoundKit.play('thud', { volume: 0.8 });   // a body hits the floor; a floor does not ring
       ctx.feel?.impact?.(0.55);
       ctx.juice.shake(0.09, 140);
-      putHud(ctx, { banner: 'ANKLES — HE IS DOWN!' });
+      putHud(ctx, { banner: 'ANKLES!' });
       mic?.say({ moment: 'game.ankles', priority: 3, side: 0.6, crowd: { moment: 'crowd.erupt', n: 3 } }); micTalk(foe, 'player.beaten');   // THE MIC: he is on the floor
       bannerClearLater(ctx, 1100);
     } else {
@@ -4034,7 +4034,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (foe) { const f = me.drib.facing; const right = new Vector3(Math.cos(f), 0, -Math.sin(f)); const bite = right.scale(moveDir === 'right' ? -1 : 1);
         victimSlide = { body: foe, dir: bite, left: ANKLE_BITE.dist, mps: ANKLE_BITE.mps }; console.info(`[3V3-HANDLE] bite ${moveDir === 'right' ? 'left' : 'right'} ${ANKLE_BITE.dist} m`); }
       ctx.feel?.impact?.(0.35);
-      putHud(ctx, { banner: outcome.tier === 'highlight' ? 'ANKLES!' : 'SHOOK HIM!' });
+      putHud(ctx, { banner: outcome.tier === 'highlight' ? 'ANKLES!' : "SHOOK 'EM!" });
       // THE MIC: a highlight break is the ankles call; a plain shake only moves the stands
       if (outcome.tier === 'highlight') { mic?.say({ moment: 'game.ankles', priority: 2, side: 0.3, crowd: { moment: 'crowd.erupt', n: 2 } }); micTalk(foe, 'player.beaten'); }
       else mic?.crowd('crowd.ooh', 1);
@@ -4726,7 +4726,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     const humanDrive = humanOffence(shooter);
     // IMPROVE (2026-10-06) #6: THE MAN WITH THE BALL IS NAMED AT THE CHECK — the pink ring under him (tickCues) and the call; he was a
     // random one of three and the hint said only "stay tight"
-    if (!cont) ctx.juice.callout('HE HAS IT — STAY IN FRONT', MARK_COLOR.driver, 650);
+    if (!cont) ctx.juice.callout('THEY HAVE IT — STAY IN FRONT', MARK_COLOR.driver, 650);
     // #1: the swing's receiver, OPEN out there, lets it go off the catch (threevthreeRules.catchAndShoot) — a pull-up where he stands
     const pullUp = !!cont && !humanDrive && catchAndShoot(openness(shooter.char.root.position, allyPositions()), distXZ(shooter.char.root.position, RIM_FLOOR), knobs, Math.random());
     // hoops-p03: their possession is a team's OFFENCE on bodies (hoops/teamOffense3v3; null = the release's one drive). A catch-and-shoot

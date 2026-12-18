@@ -113,7 +113,7 @@ export const SCENE_MANIFESTS: Record<string, SceneManifest> = {
   },
   karate_versus: {
     modeId: 'karate_versus',
-    sceneLabel: 'Storm Duel',
+    sceneLabel: 'Rival Rounds',
     requiredNodes: dojoNodes,
     venue: VENUE_DOJO,
   },

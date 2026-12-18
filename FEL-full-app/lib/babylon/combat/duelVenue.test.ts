@@ -17,7 +17,7 @@ describe('the Duel names its arena', () => {
   it('no Duel arena is a dojo, and the loader no longer says one', () => {
     for (const a of arenasFor('duel')) expect(a.name).not.toMatch(/Shimogamo|Dojo/);
     const loader = readFileSync(path.resolve(__dirname, '../../../app/play/duel/_components/loader.tsx'), 'utf8');
-    expect(loader).not.toContain('venue="Shimogamo Dojo"');
+    expect(loader).not.toContain('venue="Cedar Dojo"');
     expect(loader).toContain('venue={venue}');
   });
 });

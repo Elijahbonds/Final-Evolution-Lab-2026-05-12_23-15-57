@@ -226,7 +226,8 @@ function runSquat(audit: SquatAudit, fault: SquatPose, t0 = 700): SquatFault[] {
   // and "not saved" otherwise — and either way the answers card is told there is no saved screen to answer onto
   ok(/if \(!res\.ok\) \{[\s\S]{0,400}?setScreenMessage\([^)]*SCREEN_NOT_SAVED\);[\s\S]{0,80}?setSavedScreenId\('unsaved'\);[\s\S]{0,20}?return;/.test(h),
     'a refused screen post says it was not saved');
-  ok(!/Weight stays centered|Heels lifting \(dorsiflexion limit\)/.test(code), 'one spelling (centred), and no cause the camera cannot see');
+  // LANG-PASS L8 (owner 2026-12-17, US English in player text): the one spelling is now "centered"; the check still forbids the other
+  ok(!/Weight stays centred|Heels lifting \(dorsiflexion limit\)/.test(code) && /Weight stays centered/.test(code), 'one spelling (centered), and no cause the camera cannot see');
   ok(h.includes('label="Movement flags"') && !h.includes('label="Red flags"'), 'movement faults are "Movement flags", not "Red flags"');
   ok(/>Review\.?</i.test(h) || /squatStage === 'review'/.test(h), 'the session ends in a review, not a stopwatch');
   const comp = readFileSync(new URL('../lib/babylon/nexus/neuro-mirror/render/overlay-compositor.ts', import.meta.url), 'utf8');

@@ -209,7 +209,9 @@ export const ZONES: readonly Zone[] = [
     firstPieces: [6, 6], fullPieces: [12, 12], door: 'pier', phase: 'V5', color: '#2f8fa8' },
   { id: 'wilds', name: '[PLACEHOLDER] The Temple Wilds', theme: 'Forest, a shrine on a cliff, a sunken temple and a dam: the story\'s first chapter.',
     from: ['dojo (karate)', 'karate_endless: Shadow Gauntlet', 'combat: cliff, dojo', 'freerun: sunken-temple, hydro-dam', 'courts: canopy, blossom', 'adventure w1'],
-    homes: ['karateEndless', 'storyMode'], extraSpots: ['freerun', 'karateVersus', 'hoops1v1'],
+    // LANG-PASS L3/B21 (owner 2026-12-17): 'storyMode' (the archived Nexus Initiative) left the shelf (lib/nav/families.ts OFF_SHELF),
+    // so it needs no home here; the wilds keep the dojo
+    homes: ['karateEndless'], extraSpots: ['freerun', 'karateVersus', 'hoops1v1'],
     firstPieces: [6, 6], fullPieces: [10, 12], door: 'artwalls', phase: 'V6', color: '#4f8a3f' },
   { id: 'city', name: '[PLACEHOLDER] The Neon City', theme: 'Rooftops, a stadium district, a freight yard and a race circuit at night.',
     from: ['kart: rooftop-circuit, stadium-oval', 'freerun: neon-rooftop, freight-terminal', 'stadiums: gridiron, soccer-stadium, baseball-park', 'combat: cage, rooftop, foundry', 'courts: rooftop', 'aero: neon-skyline', 'dance: neon-club'],
