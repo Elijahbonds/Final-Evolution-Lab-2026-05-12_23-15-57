@@ -90,7 +90,7 @@ async function load(subject: string): Promise<Record<string, unknown>> {
     b.root.parent = root;
     const head = () => b.meshes.filter((m) => /head|eye|face|hair|brow/i.test(m.name));
     const sk = b.skeleton;
-    live = { kind: 'body', root, bodies: [b], head, dispose() { b.dispose(); for (const m of b.meshes) m.dispose(); disposeRoot(); },
+    live = { kind: 'body', root, bodies: [b], head, dispose() { b.root.parent = null; b.dispose(); disposeRoot(); },   // the modes' own way: SpawnedCharacter.dispose() alone
       info: { url, joints: sk?.bones.length ?? 0, clips: b.animator.clipNames.size, meshes: b.meshes.length,
         verts: b.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0), morphMeshes: b.meshes.filter((m) => !!(m as { morphTargetManager?: unknown }).morphTargetManager).length } };
   } else if (kind === 'dragon') {
