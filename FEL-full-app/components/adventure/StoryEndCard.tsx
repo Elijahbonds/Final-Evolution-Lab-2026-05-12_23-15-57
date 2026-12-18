@@ -7,6 +7,7 @@
 // them (the dialogue box's PLACEHOLDER rule).
 
 import type { ChapterEnding } from '@/lib/babylon/adventure/story/progress';
+import { SANCTUARY_DOOR_WORDS, sanctuaryHrefFrom, sanctuaryStoryDoorOn } from '@/lib/sanctuary/door';   // lane/sanctuary-finish: the Sanctuary's door
 
 const UNLOCK_WORDS: Record<string, string> = { fusion: 'Fusion with your partner', flight: 'Flight while fused' };
 const spellWord = (id: string) => (id.startsWith('bolt.') ? `Your partner's ${id.slice(5)} bolt` : id);
@@ -45,6 +46,11 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
           <a href={exit.href} data-testid="story-end-exit"
             className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-white/25 px-4 font-bold text-white/90">{exit.label}</a>
         </div>
+        {/* lane/sanctuary-finish (docs/SANCTUARY-PLAN.md §3.7, sanctuary.storyDoorOn): the Sanctuary's door from the end card; its corner link comes back here */}
+        {sanctuaryStoryDoorOn() && (
+          <a href={sanctuaryHrefFrom('story')} data-testid="story-end-sanctuary"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#a3e635]/50 px-4 font-bold text-[#d9f99d]">{SANCTUARY_DOOR_WORDS}</a>
+        )}
       </div>
     </div>
   );
