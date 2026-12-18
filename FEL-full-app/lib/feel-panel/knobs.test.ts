@@ -972,7 +972,7 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((k) => k.id.startsWith('city.edges')).length).toBe(3);   // unique ids
   });
 
-  it('lane/city-c7: drained to restored and Stormside are two switches in their own group, constants in cityRestoreLinks; restore 1 (measured), stormside 0', () => {
+  it('lane/city-c7: drained to restored and Stormside are two switches in their own group, constants in cityRestoreLinks; restore 1 (measured), stormside 1 (the owner, card c-storm)', () => {
     const src = readFileSync('lib/adventure/city/cityRestoreLinks.ts', 'utf8');
     for (const [id, name] of [['city.restore', 'CITY_RESTORE'], ['city.stormside', 'CITY_STORMSIDE']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -980,7 +980,8 @@ describe('the feel knob catalogue', () => {
       expect(k.label, id).not.toMatch(/'/);
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
-    expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
+    // lane/city-finish: stormside 1, the owner's card c-storm (2026-12-17)
+    expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 1]);
   });
   it('lane/city-finish: the far mesh trim is one switch in the shell group, its constant in cityFarTrim, ON (the same picture, pixel for pixel)', () => {
     const k = FEEL_KNOB_BY_ID.get('city.farTrim')!;

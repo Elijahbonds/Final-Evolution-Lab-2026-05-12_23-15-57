@@ -5723,7 +5723,7 @@ from the places on the near pieces only. Your Place and the Bus Stop keep their 
 | Knob | Ships | 0 = |
 |---|---|---|
 | `city.restore` | **1** (measured inside the row; with `world.lifeOn` 0, shipped, nothing is drawn differently) | C2's and C4a's rule only: no relit marks, the fountain as C1 drew it |
-| `city.stormside` | **0** (measured inside the row, but it changes today's city with `world.lifeOn` 0: the owner's call) | their dark arches (tested) |
+| `city.stormside` | ~~0~~ **1** since lane/city-finish, 2026-12-17: the owner's call on card c-storm ("Stormside on"), re-measured on the phone row there ("city-finish" below). Was 0: measured inside the row, but it changes today's city with `world.lifeOn` 0 | their dark arches (tested) |
 
 `?city.life=0` (or `1`) previews every story place drained (or restored) for one load, whatever the switches and the save.
 
@@ -5747,7 +5747,7 @@ Every frame is far inside the row. The places add +1 draw and +1–2 active mesh
 fountain +1 active mesh near the square; the grey adds nothing measurable. Other over-row frames in today's city (Soundcheck Row,
 the seam street's east end: Venice is drawn from there) are pre-existing and are lane/city-cull's.
 
-**What is left.** `city.stormside` at 1 (the owner's call); an in-world "relit in Chapter N" sign (the card says it instead: a
+**What is left.** ~~`city.stormside` at 1 (the owner's call)~~ done: on since card c-storm, 2026-12-17 (lane/city-finish); an in-world "relit in Chapter N" sign (the card says it instead: a
 sign is an addition on a phone for the grey state, and the sign atlas is nearly full); the drained places' people and music
 (phase 8's); Block Court rain; Chapter 2's beats setting `ch02.bNN`; moving the relit marks into the Adventure save if the owner
 wants them synced (a server write, not done).

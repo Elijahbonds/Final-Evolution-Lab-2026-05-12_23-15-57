@@ -26,6 +26,8 @@ import { CITY_ARTS, CITY_CARDS, CITY_DARK_ARCHES, CITY_DOORS_HOOPS, CITY_DOORS_S
 import { DOORS_OFF, type DoorsOn } from '../lib/adventure/city/cityDoors';
 import { farGeometry } from '../lib/adventure/city/cityView';
 import { CITY_FAR_TRIM } from '../lib/adventure/city/cityFarTrim';   // lane/city-finish
+import { CITY_HOUSE_ROOMS, houseRoomDoors } from '../lib/adventure/city/cityHouseRooms';   // lane/city-finish
+import { CITY_STORMSIDE } from '../lib/adventure/city/cityRestoreLinks';   // lane/city-finish
 import { citySportsDoors } from '../lib/adventure/city/citySports';   // lane/city-c5
 import { sportsNearAt, sportsNearGeometry } from '../lib/adventure/city/citySportsView';   // lane/city-c5
 import { cityStormDoors } from '../lib/adventure/city/cityStormside';   // lane/city-c7
@@ -174,9 +176,13 @@ export function flipRecordPlaces(): string[] {
   const rooms = [
     ...(on('city.arts') && on('city.artsRooms') ? artsRoomDoors(all) : []), ...(on('city.sports') && on('city.sportsRooms') ? sportsRoomDoors(all) : []),
     ...(on('city.edges') && on('city.edgesHighpine') && CITY_EDGES_ROOMS === 1 ? edgesRoomDoors(all).filter((d) => !hpIds.has(d.id)) : []),
+    // lane/city-finish: Evolution Hall's wings and the Nexus Classroom and Help Desk, when their rooms ship (the Nexus's two with it)
+    ...((CITY_HOUSE_ROOMS as number) === 1 ? houseRoomDoors({ ...all, nexus: on('city.nexus') }) : []),
   ];
   const nearestStop = (x: number, z: number) => CITY_STOPS.reduce((b, s) => (Math.hypot(s.at[0] - x, s.at[1] - z) < Math.hypot(b.at[0] - x, b.at[1] - z) ? s : b));
-  return [...new Set([...doors.map((d) => `spot=${d.id}`), ...rooms.map((d) => `spot=${d.id}&room=${d.id}`), ...doors.map((d) => `at=${nearestStop(d.back[0], d.back[1]).id}`)])];
+  // lane/city-finish: Stormside ships 1 (the owner, card c-storm): its stop and the Laundromat that follows it, measured with it on
+  const storm = (CITY_STORMSIDE as number) === 1 ? ['at=stormside', 'spot=sts.laundromat'] : [];
+  return [...new Set([...doors.map((d) => `spot=${d.id}`), ...rooms.map((d) => `spot=${d.id}&room=${d.id}`), ...doors.map((d) => `at=${nearestStop(d.back[0], d.back[1]).id}`), ...storm])];
 }
 /** lane/city-finish: a record row's place without what the rig adds to the frame (friends round you, a ride, the hour, the weather):
  *  those rows draw more than the place alone, so they hold it too (a superset, as every-switch-on rows are). */

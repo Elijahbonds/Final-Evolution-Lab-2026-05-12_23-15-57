@@ -4078,7 +4078,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'With the life switch on, a story place whose chapter is not done is drawn drained: a grey grade round that place only (core places such as the square, home and every real-service door lift it), its lamps dimmed, its sound quieter. Its door still opens its game, and finishing a game entered from that door relights the place on this device. The square fountain is dry until Chapter 1 is done, then runs as light (one small glowing mesh near the square). ?city.life=0 previews every story place drained for one load. 0 = the C2 and C4a rule only.',
   },
   {
-    id: 'city.stormside', label: 'Lanternside: Stormside six places - the First Court, the School Yard, the Corner Store and its room, the Stoop, the Block Court, the Fence', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
+    id: 'city.stormside', label: 'Lanternside: Stormside six places - the First Court, the School Yard, the Corner Store and its room, the Stoop, the Block Court, the Fence', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
     source: 'lib/adventure/city/cityRestoreLinks.ts CITY_STORMSIDE',
     hint: 'Round the Stormside stop: two courts and a school yard on cleared lots, a corner store and a stoop on the street faces, and the gap in the Block Court fence, each with a gold ring and a card that opens its game or page directly (the Corner Store also has Go inside). Drawn near only, one small mesh, never in the far city mesh. Drained until Chapter 2 under the life switch with city.restore; a drained place draws fewer pieces than a restored one. 0 = their dark arches.',
   },
