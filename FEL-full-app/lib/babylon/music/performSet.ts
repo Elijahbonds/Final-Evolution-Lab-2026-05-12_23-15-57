@@ -372,7 +372,7 @@ export const PERFORM_CENTRE_MS = 10;
 export function performTimingLine(meanErrorMs: number | null): string {
   if (meanErrorMs === null || !Number.isFinite(meanErrorMs)) return 'no hits to read your timing from';
   const m = Math.round(meanErrorMs);
-  if (Math.abs(m) <= PERFORM_CENTRE_MS) return `dead centre (${m >= 0 ? '+' : ''}${m} ms)`;
+  if (Math.abs(m) <= PERFORM_CENTRE_MS) return `dead center (${m >= 0 ? '+' : ''}${m} ms)`;
   return m < 0 ? `you rush — ${-m} ms early on average` : `you drag — ${m} ms late on average`;
 }
 

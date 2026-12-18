@@ -52,6 +52,7 @@ import { HOUSE_SET_MAX, HOUSE_SET_BARS, HOUSE_SET_NOTES } from '@/lib/babylon/mu
 import { EVENTS_PER_NIGHT } from '@/lib/babylon/core/CarnivalNight';
 import { REPEAT_NO_MULT } from '@/lib/babylon/core/ComboChain';
 import { SKATE_TRICKS, SNOW_TRICKS, SURF_TRICKS, basePts } from '@/lib/babylon/core/BoardTricks';
+import { topRung, upgradesOf } from '@/lib/babylon/core/boardTrickUps';
 import { WALL_RIDE, LIP, LIP_TRICKS } from '@/lib/babylon/core/WallRide';
 import { FREEFLOW } from '@/lib/babylon/core/Freeflow';
 import { GUNSLING, SLINGSHOT, STIFF, BLOCK, LANES } from '@/lib/babylon/core/KickoffReturn';
@@ -125,12 +126,13 @@ export const MIRRORED = {
   /** IMPROVE (2026-10-06, surf items 14 / 18 / 20) — modes/surfBreak: the named X grabs' points (SURF_GRABS, basePts), the near
    *  miss (NEAR_MISS_PTS, one per NEAR_MISS_COOLDOWN_SEC at most), and the biggest swell's worth (SWELL_WORTH_MAX), which a wave
    *  move is multiplied by. */
+  surfFaceMovePts: [88, 136, 96, 140, 64] as readonly number[],   // surfBreak.SURF_FACE_MOVES (2026-12-16)
   surfGrabPts: [104, 120] as readonly number[], surfNearMissPts: 50, surfNearMissCooldownSec: 2, surfWorthMax: 1.8,
   /** SnowboardSlalomMode — rideWorlds SLALOM_GATES at 100 a gate, YETI_CLEAR_PTS once a run, the time bonus (60 − t) × 10. */
   slalomGates: 30, slalomGatePts: 100, yetiClearPts: 150, snowTimeBonusMax: 600,
   /** IMPROVE (2026-10-06, snow item 5): gateCrasher GATE_STREAK_MAX — the most a gate's streak bonus pays on top of its 100. */
   slalomStreakMax: 50,
-  /** FreeRunMode RUN_CAP_PAR × FreeRunCore's longest par (ROOKIE 55 s); FREERUN_TRICKS' best (SIDE FLIP 200) × the best
+  /** FreeRunMode RUN_CAP_PAR × FreeRunCore's longest par (ROOKIE 55 s); FREERUN_TRICKS' best (STAR 360 200) × the best
    *  LAUNCH_MULT (1.5); the biggest verb link (PARRY-VAULT 110); the move keys a combo can hold (17 verbs + 5 tricks);
    *  timeBonus 25 a second under par; the biggest routeBonus (TRACEUR 650). */
   freerunParSecMax: 55, freerunRunCapPar: 3, freerunTrickPtsMax: 200, freerunLaunchMultMax: 1.5, freerunVerbPtsMax: 110,
@@ -218,7 +220,7 @@ export const BIG_AIR_MAX_TURNS = 5;
  *  scoreTrick(t, landed01) — basePts × landed01², so a stuck/clean landing pays every named trick's basePts in full. The
  *  largest line is every snow air trick named in one air. */
 export function bigAirLineMax(): number {
-  return airPts(SNOW_TRICKS).reduce((a, b) => a + b, 0);
+  return airPts(SNOW_TRICKS).reduce((a, b) => a + b, 0);   // 2026-12-16 (owner-approved): each trick at the top of its ladder; a ladder is named once an air
 }
 /** The whole banked line bonus a session can post. AirSessionMode runs ONE ComboChain (scope 'air') for the session and
  *  banks it only when the session ends; the Nth link pays N× (ComboChain's multiplier is its link count), a landing is at
@@ -345,7 +347,7 @@ export function chainRunBound(o: { sec: number; eventSec: number; perEvent: numb
 export const frameRoundedRate = (rate: number): number => 2 * rate;
 
 const maxOf = (xs: readonly number[]): number => Math.max(...xs);
-const airPts = (tricks: typeof SKATE_TRICKS): number[] => tricks.filter((t) => t.kind === 'air').map(basePts);
+const airPts = (tricks: typeof SKATE_TRICKS): number[] => tricks.filter((t) => t.kind === 'air').map((t) => basePts(topRung(t)));   // 2026-12-16: the rung a second press reaches
 
 /** Skate: the largest single award a link can pay in the plaza — a trick, a lip stall held to its longest, the wall, the
  *  plant, a rail's bonus, a grab held for the longest hang. */
@@ -379,14 +381,14 @@ const trickMachineMultCap = (moves: number): number => REPEAT_NO_MULT * moves;
  *  (a wave move's own points at once, the chain's share on top). */
 export function surfBound(): number {
   const m = MIRRORED;
-  const multCap = trickMachineMultCap(SURF_TRICKS.length + m.boardCoreTrickPts.length + m.surfGrabPts.length + 1);   // + NEAR MISS
+  const multCap = trickMachineMultCap(SURF_TRICKS.length + m.boardCoreTrickPts.length + m.surfGrabPts.length + m.surfFaceMovePts.length + upgradesOf('surf').length + 1);   // + NEAR MISS
   const airs = chainRunBound({
     sec: m.surfRunSec, eventSec: BOARD_EVENT_SEC,
     perEvent: Math.max(maxOf(airPts(SURF_TRICKS)), maxOf(m.boardCoreTrickPts), maxOf(m.surfGrabPts)),
     multCap,
   });
   const waveMoves = (Math.floor(m.surfRunSec / m.surfWaveMoveLockSec) + 1)
-    * Math.ceil((maxOf(SURF_TRICKS.filter((t) => t.kind !== 'air').map(basePts)) + Math.round(m.surfFlowMax / 4)) * m.surfWorthMax) * multCap;
+    * Math.ceil((Math.max(maxOf(SURF_TRICKS.filter((t) => t.kind !== 'air').map(basePts)), maxOf(m.surfFaceMovePts)) + Math.round(m.surfFlowMax / 4)) * m.surfWorthMax) * multCap;
   const nearMisses = (Math.floor(m.surfRunSec / m.surfNearMissCooldownSec) + 1) * m.surfNearMissPts * multCap;
   const barrels = Math.floor(m.surfRunSec / m.surfBarrelHoldSec) * m.surfBarrelBonus;
   return airs + waveMoves + nearMisses + barrels;
@@ -399,7 +401,7 @@ export function snowBound(): number {
   return chainRunBound({
     sec: UNTIMED_RUN_SEC, eventSec: BOARD_EVENT_SEC,
     perEvent: Math.max(maxOf(airPts(SNOW_TRICKS)), maxOf(m.boardCoreTrickPts), m.boardRailMax),
-    multCap: trickMachineMultCap(SNOW_TRICKS.length + m.boardCoreTrickPts.length + 1),   // + the GRIND link
+    multCap: trickMachineMultCap(SNOW_TRICKS.length + upgradesOf('snow').length + m.boardCoreTrickPts.length + 1),   // + the GRIND link
     flat: m.slalomGates * (m.slalomGatePts + m.slalomStreakMax) + m.yetiClearPts + m.snowTimeBonusMax,
   });
 }
@@ -613,7 +615,7 @@ export const SCORE_CEILINGS: Readonly<Record<string, ScoreCeiling>> = {
   freerun: {
     max: bound(freerunBound()), kind: 'bound', swapsUnderKillSwitch: false,
     why: `${BOUND_MARGIN}× a flawless run to the time cap: a new link every ${FREERUN_LINK_SEC} s at the biggest award`,
-    basis: 'chainRunBound(ROOKIE par 55 × RUN_CAP_PAR, FREERUN_LINK_SEC, SIDE FLIP 200 × LAUNCH_MULT 1.5, REPEAT_NO_MULT × 22 move keys) + the time and route bonuses, × BOUND_MARGIN',
+    basis: 'chainRunBound(ROOKIE par 55 × RUN_CAP_PAR, FREERUN_LINK_SEC, STAR 360 200 × LAUNCH_MULT 1.5, REPEAT_NO_MULT × 22 move keys) + the time and route bonuses, × BOUND_MARGIN',
   },
   karateEndless: {
     max: bound(karateEndlessBound()), kind: 'bound', swapsUnderKillSwitch: true,

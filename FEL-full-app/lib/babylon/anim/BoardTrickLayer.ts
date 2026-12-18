@@ -42,12 +42,18 @@ export interface WallHands { nx: number; nz: number; tx: number; tz: number }
 /** Where the hands go, metres: the lead palm ahead along the travel and off the face, the rear hand trailing behind. */
 export const WALL_HANDS = { leadAhead: 0.5, leadOff: 0.3, rearBehind: 0.65, rearOff: 0.25, reach: 0.58, leadW: 0.8, rearW: 0.7 } as const;
 
+/** An upgrade's leftover shape fades over this long (s). [TUNE] */
+export const UPGRADE_FADE_SEC = 0.14;
+const CARRY_KEYS = ['bodyYaw', 'bodyTilt', 'boardRoll', 'boardYaw', 'boardPitch', 'boardLift'] as const;
+
 export class BoardTrickLayer {
   private trick: BoardTrick | null = null;
   private elapsed = 0;
   private held = true;
   private releasedFor = 0;
   private pose: TrickPoseOut = NO_TRICK_POSE;
+  private carry = { bodyYaw: 0, bodyTilt: 0, boardRoll: 0, boardYaw: 0, boardPitch: 0, boardLift: 0 };
+  private carryT = 0;
   private applied = { yaw: 0, tilt: 0, bx: 0, by: 0, bz: 0, lift: 0 };
   /** WALL RIDES + LIP TRICKS (2026-09-18): a pose the MODE holds while the rider is on a wall or a lip — no BoardTrick behind
    *  it, applied whether or not the rider is airborne, cleared by the mode when the moment ends. */
@@ -83,10 +89,23 @@ export class BoardTrickLayer {
 
   start(t: BoardTrick): void {
     if (t.kind !== 'air') return;
-    this.trick = t; this.elapsed = 0; this.held = true; this.releasedFor = 0;
+    this.trick = t; this.elapsed = 0; this.held = true; this.releasedFor = 0; this.carryT = 0;
+  }
+  /** How far into the trick the body is (s) — the upgrade rule reads it (core/boardTrickUps). */
+  get trickElapsed(): number { return this.elapsed; }
+  /**
+   * 2026-12-16: THE SAME TRICK, ONE MORE. The rung takes over from where the deck and the rider already are; whatever the two
+   * shapes still disagree on (a tweak, a deck turn the trick under it did not have) is carried and faded, never snapped.
+   */
+  upgrade(t: BoardTrick, elapsed: number): void {
+    const was = this.pose;
+    this.trick = t; this.elapsed = elapsed; this.held = true; this.releasedFor = 0;
+    const now = trickPose(t, elapsed, true, 0);
+    for (const k of CARRY_KEYS) this.carry[k] = was[k] - now[k];
+    this.carryT = UPGRADE_FADE_SEC;
   }
   release(): void { this.held = false; }
-  clear(): void { this.trick = null; this.pose = NO_TRICK_POSE; }
+  clear(): void { this.carryT = 0; this.trick = null; this.pose = NO_TRICK_POSE; }
 
   /** Top of the mode's update: take back last frame's offsets. */
   begin(): void {
@@ -110,6 +129,11 @@ export class BoardTrickLayer {
     this.elapsed += dt;
     if (!this.held) this.releasedFor += dt;
     const p = this.pose = trickPose(this.trick, this.elapsed, this.held, this.releasedFor);
+    if (this.carryT > 0) {
+      this.carryT = Math.max(0, this.carryT - dt);
+      const u = this.carryT / UPGRADE_FADE_SEC, k = u * u * (3 - 2 * u);
+      for (const key of CARRY_KEYS) p[key] += this.carry[key] * k;
+    }
     const a = this.applied;
     a.yaw = this.bodySpin ? p.bodyYaw : 0;
     a.tilt = p.bodyTilt;

@@ -14,7 +14,7 @@ export const TOPICS: Topic[] = [
   { id: 'philosophy', label: 'Philosophy', blurb: 'Big questions and how to think them through', accent: '#B8C0FF', motif: 'scale' },
   { id: 'language', label: 'Language & words', blurb: 'Where words come from and how language works', accent: '#F4A3C0', motif: 'quote' },
   { id: 'tech', label: 'Tech & AI', blurb: 'Bits, algorithms and how machines learn', accent: '#00E5FF', motif: 'chip' },
-  { id: 'art', label: 'Art & music', blurb: 'Colour, perspective, rhythm and harmony', accent: '#FF9F43', motif: 'note' },
+  { id: 'art', label: 'Art & music', blurb: 'Color, perspective, rhythm and harmony', accent: '#FF9F43', motif: 'note' },
   { id: 'nature', label: 'Nature', blurb: 'Ecosystems, animals and the living planet', accent: '#3DDC97', motif: 'leaf' },
   { id: 'space', label: 'Space', blurb: 'Planets, stars and the scale of it all', accent: '#8EA8FF', motif: 'planet' },
   // IMPROVE (2026-10-06), owner decision 5: guests see the first PLAYBOOK_GUEST_CARDS Playbook cards, sign in for all

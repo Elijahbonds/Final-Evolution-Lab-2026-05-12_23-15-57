@@ -54,6 +54,10 @@ export const REASON = {
   // friend, once, when the friend finishes their first week (lib/social/challenge-referral.ts). Server-granted only,
   // never an event a client can name; keyed per referred account, so it pays once per friend, ever.
   REFERRAL_WEEK_ONE: 'REFERRAL_WEEK_ONE', // lc
+  // LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17 "take every recommendation"): the ?ref= sign-up referral pays the
+  // referrer Lab Credits plus a cosmetic, not shards (lib/marketing/referral.ts REFERRAL_SIGNUP_PAYS_LC). Server-granted only:
+  // NOT in EVENT_REASON, so no client can name it. REFERRAL_BONUS (shards) stays for the switch back and for old ledger rows.
+  REFERRAL_SIGNUP_LC: 'REFERRAL_SIGNUP_LC', // lc
   // The movement course (lib/education/course.ts). Finishing a chapter of the Playbook is a milestone, which is
   // what shards are for -- earned, never purchasable.
   EDU_CHAPTER_COMPLETE: 'EDU_CHAPTER_COMPLETE', // shards
@@ -194,6 +198,15 @@ export const DEFAULT_REWARD_RULES: Record<string, RewardRuleConfig> = {
   [REASON.REFERRAL_WEEK_ONE]: {
     reasonCode: REASON.REFERRAL_WEEK_ONE, currency: 'lc', formula: 'flat',
     baseAmount: 100, scaleNum: 0, minGrant: 100, maxGrant: 100, // TUNE(elijah) (new)
+    perMinuteCap: 0, perDayCurrencyCap: 0, active: true,
+  },
+  // LANG-PASS B14: the sign-up referral's Lab Credits, referrer only (the friend's are the week-one rule's). (new) 50 LC:
+  // assumption, the owner's number to set — half the week-one reward, five times a hero-mode win. Editable live in the
+  // RewardRule table like every rule here; the daily limit (REFERRAL_SIGNUP_DAILY_MAX paid sign-ups a rolling day) is
+  // lib/marketing/referral.ts's, because perDayCurrencyCap counts every LC earn of the day, not this reason's.
+  [REASON.REFERRAL_SIGNUP_LC]: {
+    reasonCode: REASON.REFERRAL_SIGNUP_LC, currency: 'lc', formula: 'flat',
+    baseAmount: 50, scaleNum: 0, minGrant: 50, maxGrant: 50, // TUNE(elijah) (new)
     perMinuteCap: 0, perDayCurrencyCap: 0, active: true,
   },
   [REASON.EDU_CHAPTER_COMPLETE]: {

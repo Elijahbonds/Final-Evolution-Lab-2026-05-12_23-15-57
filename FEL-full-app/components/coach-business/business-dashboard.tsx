@@ -317,7 +317,7 @@ function SalesCard({ d, api, onSaved, onNote }: CardProps) {
     setBusy(id);
     const r = await call(`${api}/sales/${id}/refund`, 'POST', {});
     setBusy(null);
-    onNote(r.ok ? (r.json.status === 'CANCELED' ? 'Cancelled. No further months bill.' : 'Refunded.') : said(r.json, 'Refund did not go through.'));
+    onNote(r.ok ? (r.json.status === 'CANCELED' ? 'Canceled. No further months bill.' : 'Refunded.') : said(r.json, 'Refund did not go through.'));
     await onSaved?.();
   };
   return (

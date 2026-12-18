@@ -119,7 +119,7 @@ const T: Record<string, Template> = {
   },
   lateralShift: {
     f: RATIO, said: (m) => `Weight moved ${RATIO.v(m.value!)} hip widths to one side`,
-    meaning: 'More of the load went through one leg than the other.', clean: 'The weight stayed centred.', fix: DRILLS.shift,
+    meaning: 'More of the load went through one leg than the other.', clean: 'The weight stayed centered.', fix: DRILLS.shift,
   },
   depthKneeFlex: {
     f: DEG, said: (m) => `Knee bend at the bottom reached ${DEG.v(m.value!)}`,

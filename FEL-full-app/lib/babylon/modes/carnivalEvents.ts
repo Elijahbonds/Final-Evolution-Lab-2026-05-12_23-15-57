@@ -1,6 +1,6 @@
 // carnivalEvents v2 — REPLACES the M49 file. Adds two events to the pool
 // (now six): COIN STORM (a pickup frenzy on the street court — CoinField
-// respawns fresh patterns as you clear them) and COUNTER STRIKE (a pure
+// respawns fresh patterns as you clear them) and REVERSAL (a pure
 // parry-timing duel — read the rival's wind-up, tap GUARD in the window).
 // The four M49 events are byte-identical. Same design rule throughout: each
 // event is 15-20 seconds of ONE clear verb, built entirely from systems
@@ -103,7 +103,7 @@ function dropStage(meshes: readonly AbstractMesh[]): void {
 }
 
 /**
- * Counter Strike's dojo floor is smaller than its walls, so the clear colour shows as a saw-tooth along the edge,
+ * Reversal's dojo floor is smaller than its walls, so the clear colour shows as a saw-tooth along the edge,
  * and the pale shoji reads as a blank board. A dark apron fills the gap; a painted banner stands in front of the
  * far wall. Any backboard still enabled from a previous stop gets its own material — the shared one is left alone.
  */
@@ -657,7 +657,7 @@ export function coinStorm(): CarnivalEvent {
   };
 }
 
-// ── COUNTER STRIKE — pure parry timing: read the wind-up, GUARD the window ─
+// ── REVERSAL (id counter_strike) — pure parry timing: read the wind-up, GUARD the window ─
 export function counterStrike(): CarnivalEvent {
   let player: SpawnedCharacter, rival: SpawnedCharacter, body: BeatOwner, rivalBody: BeatOwner;
   let stage: AbstractMesh[] = [];
@@ -679,7 +679,8 @@ export function counterStrike(): CarnivalEvent {
   }
 
   return {
-    id: 'counter_strike', title: 'COUNTER STRIKE', durationSec: 15, pointsPerUnit: 14, rivalRange: [4, 8],
+    id: 'counter_strike', title: 'REVERSAL',   // LANG-PASS B1 (owner 2026-12-17): was 'COUNTER STRIKE', a commercial game's title; the id stays
+    durationSec: 15, pointsPerUnit: 14, rivalRange: [4, 8],
     verbs: { buttons: ['A'], says: 'GO — ON THE WIND-UP' },
     async build(ctx) {
       const before = meshIds(ctx.scene);

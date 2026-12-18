@@ -140,7 +140,7 @@ export default function DuelBabylon({ onEnd }: GameProps) {
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />
             {/* IMPROVE (2026-10-06): the rival's chi fills now — a dash, a substitution, at 100 its CRITICAL EDGE */}
-            <CombatStat label="FOE CHI" value={hnum(hud.foeChi, 0)} tone="power" />
+            <CombatStat label="FOE POWER" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
         </div>
       )}

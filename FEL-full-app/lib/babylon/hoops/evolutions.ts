@@ -100,13 +100,13 @@ export const ARCHETYPES: Readonly<Record<Archetype, ArchetypeDef>> = {
   marksman: {
     id: 'marksman', name: 'MARKSMAN', tagline: 'Lives behind the arc.', power: 'apexSight',
     lean: { speed: 0, handle: 4, shooting: 16, finishing: -10, defense: -10 },
-    strengths: ['Widest jump-shot green', 'Deep range'], weaknesses: ['Soft at the rim', 'Slow feet on defence'],
+    strengths: ['Widest jump-shot green', 'Deep range'], weaknesses: ['Soft at the rim', 'Slow feet on defense'],
     ai: { jumperMistake: 0.85, finishContestK: 1.12, guardContestAdd: -0.04, speedK: 1 },
   },
   slasher: {
     id: 'slasher', name: 'SLASHER', tagline: 'Gets to the rim. Every time.', power: 'fastTwitch',
     lean: { speed: 8, handle: 0, shooting: -12, finishing: 14, defense: -10 },
-    strengths: ['Fastest first step', 'Finishes through contact'], weaknesses: ['Streaky jumper', 'Gambles on defence'],
+    strengths: ['Fastest first step', 'Finishes through contact'], weaknesses: ['Streaky jumper', 'Gambles on defense'],
     ai: { jumperMistake: 1.1, finishContestK: 0.88, guardContestAdd: -0.03, speedK: 1.03 },
   },
   anchor: {
@@ -124,7 +124,7 @@ export const ARCHETYPES: Readonly<Record<Archetype, ArchetypeDef>> = {
   conductor: {
     id: 'conductor', name: 'CONDUCTOR', tagline: 'Makes everyone better.', power: 'hiveLink',
     lean: { speed: 4, handle: 16, shooting: 0, finishing: -8, defense: -12 },
-    strengths: ['Tightest handle', 'Best reads'], weaknesses: ['Weak finisher', 'Gets beaten on defence'],
+    strengths: ['Tightest handle', 'Best reads'], weaknesses: ['Weak finisher', 'Gets beaten on defense'],
     ai: { jumperMistake: 0.95, finishContestK: 1.06, guardContestAdd: -0.05, speedK: 1.01 },
   },
 };

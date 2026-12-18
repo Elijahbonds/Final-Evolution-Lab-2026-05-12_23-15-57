@@ -176,7 +176,7 @@ describe('honest states', () => {
     expect(h).toContain('+75 LC');
     expect(h).toContain('Green Keeper');
     expect(h).toContain('data-next-kind="story-node"');
-    expect(h).toContain('Story map');
+    expect(h).toContain('Archive map');   // LANG-PASS L3: the /story button names the archive it opens (was "Story map")
   });
 });
 

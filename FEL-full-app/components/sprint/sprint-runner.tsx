@@ -236,7 +236,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
         <div className="flex gap-2">
           {base.test === 'gate' && (
             <button type="button" onClick={() => { setTaps([]); setUseCentre(true); }} data-sprint-centre
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold text-white"><Crosshair className="h-4 w-4" /> Use the centre line</button>
+              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold text-white"><Crosshair className="h-4 w-4" /> Use the center line</button>
           )}
           <button type="button" onClick={() => { setTaps([]); setUseCentre(false); }} data-sprint-retap
             className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold text-white"><RotateCcw className="h-4 w-4" /> Tap again</button>

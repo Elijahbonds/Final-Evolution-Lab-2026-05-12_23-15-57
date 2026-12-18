@@ -30,7 +30,7 @@ export interface Milestone {
 
 /** (new) The ladder. Labels and rungs are draft product copy for the owner's eye. */
 export const MILESTONES: readonly Milestone[] = [
-  { id: 'first_set', label: 'First tracked set', family: 'any', measure: 'mcv', atLeast: 0, challenge: 'Five reps, all in one colour zone', adultOnly: false },
+  { id: 'first_set', label: 'First tracked set', family: 'any', measure: 'mcv', atLeast: 0, challenge: 'Five reps, all in one color zone', adultOnly: false },
   { id: 'body_1ms', label: 'Body-only 1.0 m/s', family: 'body', measure: 'mcv', atLeast: 1.0, challenge: 'Ten push-ups, none under 0.6 m/s', adultOnly: false },
   { id: 'bar_speed_strength', label: 'Bar in the speed-strength zone', family: 'barbell', measure: 'mcv', atLeast: 1.0, challenge: 'Three sets of three, all over 1.0 m/s', adultOnly: false },
   { id: 'bar_power_2ms', label: 'Peak bar speed 2.0 m/s', family: 'barbell', measure: 'pv', atLeast: 2.0, challenge: 'Beat your best clean peak by 0.1 m/s', adultOnly: true },

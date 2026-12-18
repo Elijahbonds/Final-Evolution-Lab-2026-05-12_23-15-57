@@ -99,6 +99,8 @@ export interface BodyState {
   /** Sim times of the last take-off and touchdown, for the view's one-beat clips. */
   jumpedAt: number;
   landedAt: number;
+  /** How hard the last touchdown was (m/s downward). */
+  landedMps: number;
 }
 
 export function newBody(id: ActorId, seed: number): BodyState {
@@ -119,7 +121,7 @@ export function newBody(id: ActorId, seed: number): BodyState {
       boomAtSec: null, boomed: false,
     },
     mountStamina: 0, mountStaminaMax: 0,
-    jumpedAt: -Infinity, landedAt: -Infinity,
+    jumpedAt: -Infinity, landedAt: -Infinity, landedMps: 0,
   };
 }
 

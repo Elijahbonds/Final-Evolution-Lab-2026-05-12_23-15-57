@@ -88,7 +88,7 @@ function GroupPanel({ g, gyms, owner, act }: { g: GroupRow; gyms: Board['gyms'];
         <div className="mt-3 rounded-xl bg-amber-200/10 p-3" data-cutoff-notice>
           <p className="text-sm text-amber-100">{g.notice.line}</p>
           <div className="mt-2 flex gap-2">
-            {(['run', 'merge', 'cancel'] as const).map((d) => <button key={d} type="button" className={small} data-decide={d} onClick={() => { void act({ action: 'decide', groupId: g.id, decision: d }, d === 'run' ? 'It runs.' : d === 'merge' ? 'Marked to merge. Move people with a message.' : 'Group cancelled.'); }}>{d === 'run' ? 'Run it' : d === 'merge' ? 'Merge' : 'Cancel group'}</button>)}
+            {(['run', 'merge', 'cancel'] as const).map((d) => <button key={d} type="button" className={small} data-decide={d} onClick={() => { void act({ action: 'decide', groupId: g.id, decision: d }, d === 'run' ? 'It runs.' : d === 'merge' ? 'Marked to merge. Move people with a message.' : 'Group canceled.'); }}>{d === 'run' ? 'Run it' : d === 'merge' ? 'Merge' : 'Cancel group'}</button>)}
           </div>
         </div>
       ) : null}

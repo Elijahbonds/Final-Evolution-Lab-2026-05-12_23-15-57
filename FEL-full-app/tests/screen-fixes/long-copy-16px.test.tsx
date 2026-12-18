@@ -61,7 +61,7 @@ describe('long copy on /account and /profile/edit is 16 px', () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const root = join(__dirname, '..', '..');
-    expect(readFileSync(join(root, 'app/profile/edit/page.tsx'), 'utf8')).toMatch(/<p className=\{`mt-1 \$\{TYPE\.body\} text-white\/50`\}>Scanned by somebody new/);
+    expect(readFileSync(join(root, 'app/profile/edit/page.tsx'), 'utf8')).toMatch(/<p className=\{`mt-1 \$\{TYPE\.body\} text-white\/50`\}>Share it: when somebody new/); // LANG-PASS B14: the line now says Lab Credits and a cosmetic
     const editor = readFileSync(join(root, 'components/creator/card-editor.tsx'), 'utf8');
     expect(editor).toMatch(/\$\{TYPE\.body\} text-white\/50`\}>Customize the look/);
     expect(editor).toMatch(/\$\{TYPE\.body\} text-white\/50`\}>Play a mode/);

@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { ArrowDown, ArrowUp, Check, CopyPlus, Minus } from 'lucide-react';
 import type { Rollup } from '@/lib/groups/activity';
 
@@ -38,7 +39,7 @@ export function TeamRollup({ groupId, rollup, onChanged }: { groupId: string; ro
     try {
       const r = await fetch('/api/coach/programs/duplicate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ programId: pick, clientIds: ids, startDate: new Date().toISOString() }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { toast.error(r.status === 403 ? 'Assigning is for certified coaches.' : `Could not assign (${j.error ?? r.status}).`); return; }
+      if (!r.ok) { toast.error(r.status === 403 ? 'Assigning is for certified coaches.' : logged(actionErrorMessage('assign the program'), 'assign', j.error ?? r.status)); return; }   // LANG-PASS L2
       const made = (j.created ?? []).length, skipped = (j.skipped ?? []).length;
       toast.success(`${made} cop${made === 1 ? 'y' : 'ies'} made${skipped ? ` · ${skipped} skipped (already have it)` : ''}.`);
       setPrograms(null);

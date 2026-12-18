@@ -88,9 +88,9 @@ export function recommendNext(i: RecommendInput): NextPick | null {
           detail: nxt.description,
         };
       }
-      return { kind: 'story-map', modeKey: null, title: 'The Nexus map', href: '/story', reason: `${zone.title} cleared` };
+      return { kind: 'story-map', modeKey: null, title: 'The archive map', href: '/story', reason: `${zone.title} cleared` };   // LANG-PASS L3 + B21
     }
-    return { kind: 'story-map', modeKey: null, title: 'The Nexus map', href: '/story', reason: 'Back to the campaign' };
+    return { kind: 'story-map', modeKey: null, title: 'The archive map', href: '/story', reason: 'Back to the archive' };
   }
 
   // 3. the daily Signature attempt

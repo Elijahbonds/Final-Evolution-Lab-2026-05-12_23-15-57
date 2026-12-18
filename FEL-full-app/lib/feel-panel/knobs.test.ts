@@ -1,4 +1,8 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
+import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
+import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
+import { ARENA_MOVE_WEIGHT_V1 } from '@/lib/babylon/arena/arenaMove';
+import { FIGHT_WEIGHT_V1 } from '@/lib/babylon/core/fightFootwork';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -544,6 +548,8 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.horizonV1')).toBe(ARENA.ARENA_HORIZON_V1); expect(ARENA.ARENA_HORIZON_V1).toBe(3);   // owner 2026-12-01, round 2: "Links (cliffs and palms)" (was 0)
     expect(def('arena.materialsV1')).toBe(ARENA.ARENA_MATERIALS_V1); expect(ARENA.ARENA_MATERIALS_V1).toBe(1);   // owner 2026-12-01, round 2: "Turn it on" (was 0)
     expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(1);   // owner 2026-12-02, round 3: hub planters "Turn it on" (was 0: round 2 not answered)
+    expect(def('venue.kitSurfaceV1')).toBe(KIT_SURFACE_V1); expect(def('venue.structuresV1')).toBe(VENUE_STRUCTURES_V1);   // venue pass, 2026-12-17
+    expect(def('arena.moveWeightV1')).toBe(ARENA_MOVE_WEIGHT_V1); expect(def('combat.fightWeightV1')).toBe(FIGHT_WEIGHT_V1);   // gameplay pass, 2026-12-17
     expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
@@ -640,6 +646,22 @@ describe('the feel knob catalogue', () => {
     for (const k of FEEL_KNOBS.filter((x) => /^hoops\.(shotSelect|shotOdds|shotEntry|contestBehindK|contestBiteJump|runnerMaxM)/.test(x.id))) expect(k.group).toBe('Hoops · shots');
   });
 
+  it('lane/lang-pass: hud.actionWords is one switch in Hoops · screen, the constant in hudHints, shipped 1 (words only)', () => {
+    const k = FEEL_KNOB_BY_ID.get('hud.actionWords')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.def, k.group]).toEqual([0, 1, 1, 1, 'Hoops · screen']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/babylon/ui/hudHints.ts', 'utf8')).toMatch(new RegExp(`export const ACTION_WORDS = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'hud.actionWords').length).toBe(1);
+  });
+  it('lane/lang-pass: hoops.heightMinIn is the builder floor, shipped 70 (5ft 10), 72 = the old 6ft 0; the server floor matches', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.heightMinIn')!;
+    expect([k.min, k.max, k.step, k.def, k.group]).toEqual([70, 72, 1, 70, 'Hoops · ratings']);
+    expect(k.label).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/hoops/ratings.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const HEIGHT_MIN_BUILDER_IN = ${k.def};`));
+    expect(src).toMatch(new RegExp(`export const HEIGHT_MIN_IN = ${k.min};`));
+  });
   it('lane/flick-slices: touch flicks read equal 45° slices, shipped ON (owner card 2026-12-05 21:00 UTC, "Accept ~94%"), 0 = the old slices', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('touch.flickEqualSlices')).toBe(TOUCH_FLICK_EQUAL_SLICES); expect(TOUCH_FLICK_EQUAL_SLICES).toBe(1);

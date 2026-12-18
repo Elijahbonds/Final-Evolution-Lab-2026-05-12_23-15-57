@@ -105,7 +105,7 @@ export default async function ReceiptPage({ searchParams }: { searchParams: { se
           <p className="mt-3 text-sm text-white/60">
             {entitled
               ? 'The audiobook is on this email. Log in with it and listen in My Library. Audiobooks are stream only, with no download.'
-              : 'Stripe has the payment. The library updates when the webhook lands — refresh in a moment.'}
+              : 'Payment received. Your library updates in a few seconds. Refresh if you don\'t see it.'}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link href={signedIn ? '/press/library' : '/login'} className="rounded-md bg-[#F5C518] px-4 py-2 text-sm font-semibold text-black">

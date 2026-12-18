@@ -60,7 +60,8 @@ ok('down > landing > wall run > air > slide > loco; the air pose follows the tri
   assert.equal(chooseFreeRunClip({ ...BASE, speed01: 0.9 }).state, 'run');
   assert.equal(chooseFreeRunClip({ ...BASE, speed01: 0.2 }).state, 'walk');
   assert.equal(chooseFreeRunClip({ ...BASE, sliding: true }).clip, 'freerun_slide');
-  assert.equal(chooseFreeRunClip({ ...BASE, airborne: true, tricking: true }).clip, 'freerun_tuck');
+  assert.equal(chooseFreeRunClip({ ...BASE, airborne: true, tricking: true }).clip, 'freerun_twist');   // 2026-12-17 (owner: no curled flips)
+  assert.equal(chooseFreeRunClip({ ...BASE, airborne: true, tricking: true, trickClip: 'freerun_star' }).clip, 'freerun_star');
 });
 
 console.log('\nC. one owner (FreeRun)');

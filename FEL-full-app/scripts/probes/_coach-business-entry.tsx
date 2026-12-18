@@ -91,5 +91,5 @@ if (view === 'profile') root.render(shell(createElement(CoachProfileView, PROFIL
 else if (view === 'profile-live') root.render(shell(createElement(CoachProfileView, LIVE)));
 else if (view === 'market') root.render(shell(createElement(MarketplaceView, { q: { sport: 'basketball', goal: null }, cards: CARDS, ready: true })));
 // PAYMENTS-READY: the FEL Pro buy page (/pro), on sale, at the products' prices
-else if (view === 'pro') root.render(shell(createElement(ProBuy, { open: true, plan: 'monthly', prices: { weekly: 600, monthly: 999 }, terms: { version: 'store-terms-2026-10-12', href: '/store-terms' }, description: 'Keep the attribute upgrades you earn, billed monthly. Playing and PRQ scanning stay free.' })));
+else if (view === 'pro') root.render(shell(createElement(ProBuy, { open: true, plan: 'monthly', prices: { weekly: 600, monthly: 999 }, terms: { version: 'store-terms-2026-10-12', href: '/store-terms' }, description: 'Turns on the attribute upgrades your training adds, billed monthly. Without Pro they stay saved, never lost. Playing and PRQ scanning stay free.' })));
 else root.render(shell(createElement(BusinessDashboard)));

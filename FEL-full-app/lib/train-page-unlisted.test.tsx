@@ -27,6 +27,7 @@ describe('/train with Iron Paradise parked', () => {
     expect(html).toContain('The Mirror');
     expect(html).toContain('Your programming');
     expect(html).not.toContain('Iron Paradise');
+    expect(html).not.toContain('Sand Pit Circuit');   // LANG-PASS B3: the parked card's new title
     expect(html).not.toContain('/play/training');
   });
 });

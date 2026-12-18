@@ -13,8 +13,13 @@ describe('the shoe\'s display label', () => {
     expect(wearableLabel(evo)).toBe('Evolution Low-Tops');
     expect(wearableIdFor('Evolution Hi-Tops')).toBe('shoes_evo');
     expect(optionsForSlot('shoes')).toContain('Evolution Hi-Tops');
+    // LANG-PASS B20 (owner 2026-12-17): the visor's screens say Lab Visor ("Nexus" is the engine's and the Studio's name only); its
+    // stored name stays, the same display-label-only rule as the shoe
+    const visor = getWearable('cap_nexus')!;
+    expect(visor.name).toBe('Nexus Visor');
+    expect(wearableLabel(visor)).toBe('Lab Visor');
     // every other wearable shows its stored name
-    for (const w of WEARABLES) if (w.itemId !== 'shoes_evo') expect(wearableLabel(w), w.itemId).toBe(w.name);
+    for (const w of WEARABLES) if (w.itemId !== 'shoes_evo' && w.itemId !== 'cap_nexus') expect(wearableLabel(w), w.itemId).toBe(w.name);
   });
   it('the Creator\'s shoe row stores the name and shows the label', () => {
     const row = GEAR.rows.find((r) => r.id === 'shoes') as SlotRow;

@@ -18,7 +18,7 @@ export interface RideHudWords { hint: string; boostHint: string }
 export const PAD_BOOST_HINT = 'HOLD RB · SHIFT';
 
 /** Venice Lines: the pad's words exactly as SkateRunMode had them. */
-export const SKATE_PAD_HINT = 'HOLD FORWARD to push · POP to ollie · B to MANUAL · GRIND the rails · hold RB / Shift to BOOST';
+export const SKATE_PAD_HINT = 'HOLD FORWARD to push · POP to ollie · SAME TRICK AGAIN in the air goes bigger · B to MANUAL · GRIND the rails, B / Y change the grind · hold RB / Shift to BOOST';
 export const SKATE_BODY_HINT = 'Carve to STEER · crouch to PUMP · hop to POP · a hand to the board edge GRABS · a shoulder quarter-turn SPINS · kick-push to PUSH · BOOST on pad / touch (RB)';
 export const SKATE_BODY_BOOST_HINT = 'LANDINGS FILL IT · RB ON PAD / TOUCH';
 

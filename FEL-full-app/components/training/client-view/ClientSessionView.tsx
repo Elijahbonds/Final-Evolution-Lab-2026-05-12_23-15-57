@@ -23,6 +23,7 @@
 // card (<GateHeldList>, the Today tab's), and a held-only session shows them with a Done that makes the same complete
 // call the Today tab makes (logs: [], complete: true). `initialData` lets a static render test both states.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { actionErrorMessage, logged } from '@/lib/ui/friendlyErrors';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, KeyRound, Loader2 } from 'lucide-react';
@@ -89,7 +90,7 @@ export function ClientSessionView({ api = SESSION_API, initialData = null }: { a
       if (next.today) setDrafts(draftsOf(next, unitRef.current));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load workout');
+      setError(logged(actionErrorMessage('load your workout'), 'workout', err));   // LANG-PASS L2: was the raw code or status
     }
   }, [api]);
 
@@ -163,7 +164,7 @@ export function ClientSessionView({ api = SESSION_API, initialData = null }: { a
       setCurrentExerciseIndex(0);
       await loadToday();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not complete session');
+      setError(logged(actionErrorMessage('finish the session'), 'workout', err));   // LANG-PASS L2
     } finally {
       setSaving(false);
     }

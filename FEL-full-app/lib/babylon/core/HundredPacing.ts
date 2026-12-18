@@ -58,7 +58,7 @@ export const WAVE_LESSONS: Readonly<Record<number, string>> = {
   2: 'STRINGS · A A A UPPERCUT · A A B WHIRLWIND · A B Y HAMMER',
   3: 'L1 ON A STAGGERED BODY = GRAB · A SWING · Y THROW',
   4: 'TAP X LATE ON A WIND-UP = COUNTER · LAND 8 = TAKEDOWN (L1)',
-  5: 'FULL CHI · R1 = CHI BURST · HOLD R2 = FOCUS',
+  5: 'FULL POWER · R1 = POWER BURST · HOLD R2 = FOCUS',
 };
 export function waveLesson(wave: number): string | null {
   return WAVE_LESSONS[wave] ?? null;

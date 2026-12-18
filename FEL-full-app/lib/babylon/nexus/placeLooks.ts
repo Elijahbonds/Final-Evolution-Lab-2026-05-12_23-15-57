@@ -52,7 +52,7 @@ const BEACH = { top: '#ffc48a', bottom: '#12406b', fog: '#1e5c8c', sun: '#fff0cc
 export const PLACE_LOOKS: Record<string, PlaceLook[]> = {
   football: [
     home('Gridiron Sovereign', 'THE STADIUM AT DUSK', '#9fb7ff'),
-    { id: 'beach-bowl', name: 'Beach Bowl', sub: 'A GRIDIRON ON THE SAND · PALMS ON THE SIDELINE', tint: '#ffd166', sky: BEACH, backdrop: 'beach', propSet: 'beach-court', props: [palm(-26, -30), palm(26, -30), palm(-28, 30), palm(28, 30)] },
+    { id: 'beach-bowl', name: 'Beach Bowl', sub: 'A GRIDIRON ON THE SAND · PALMS ON THE SIDELINE', tint: '#ffd166', sky: BEACH, backdrop: 'beach', propSet: 'beach-bowl', props: [palm(-26, -30), palm(26, -30), palm(-28, 30), palm(28, 30)] },
     { id: 'dome-night', name: 'The Dome', sub: 'UNDER THE LIGHTS · NEON RAFTERS', tint: '#7dd3fc', sky: NEON, backdrop: 'neon', paintedSky: true, ground: { color: '#1f5a30', line: '#bfe9ff' }, propSet: null, props: [lamp(-24, -28, '#7dd3fc'), lamp(24, -28, '#f472b6'), lamp(-24, 28, '#f472b6'), lamp(24, 28, '#7dd3fc')] },
   ],
   carnival: [
@@ -100,10 +100,11 @@ export const PLACE_LOOKS: Record<string, PlaceLook[]> = {
     // copy says what renders ([DECISION-EJ] default: the copy moves, not the lighting)
     { ...home('Global Pitch', 'THE STADIUM AT DUSK · GLASS DOWN THE SIDES', '#2E7D46'), backdrop: 'stadium', propSet: null },
     { id: 'street-cage', name: 'Street Cage', sub: 'A CAGED PITCH UNDER THE STREETLIGHTS', tint: '#22d3ee', sky: NEON, backdrop: 'city', ground: { color: '#2f6a3a', line: '#bfe9ff' }, propSet: null, props: [lamp(-14, -24, '#22d3ee'), lamp(14, -24, '#22d3ee'), lamp(-14, 24, '#f472b6'), lamp(14, 24, '#f472b6')] },
-    { id: 'beach-pitch', name: 'Beach Pitch', sub: 'GRASS BY THE WATER · A DAWN SHOOTOUT', tint: '#ffd166', sky: DAWN, backdrop: 'beach', propSet: 'beach-court', props: [palm(-30, -36), palm(30, -36)] },
+    { id: 'beach-pitch', name: 'Beach Pitch', sub: 'GRASS BY THE WATER · A DAWN SHOOTOUT', tint: '#ffd166', sky: DAWN, backdrop: 'beach', propSet: 'beach-pitch', props: [palm(-30, -36), palm(30, -36)] },
   ],
   dance: [
-    home('The Studio', 'MIRRORS AND A WOODEN FLOOR', '#ff9d5c'),
+    // 2026-12-17: the studio wore the shrine's set (pines, statue, pavilion); it has a rig, speakers and neon of its own now
+    { ...home('The Studio', 'MIRRORS AND A WOODEN FLOOR', '#ff9d5c'), propSet: null },
     { id: 'neon-club', name: 'Neon Club', sub: 'THE FLOOR AT MIDNIGHT', tint: '#f472b6', sky: NEON, backdrop: 'neon', paintedSky: true, ground: { color: '#1a0a2a', line: '#22d3ee' }, propSet: null, props: [lamp(-7, -7, '#22d3ee'), lamp(7, -7, '#f472b6'), lamp(-7, 7, '#f472b6'), lamp(7, 7, '#22d3ee')] },
     { id: 'rooftop-dusk', name: 'Rooftop Dusk', sub: 'THE CITY BEHIND YOU · THE SUN GOING DOWN', tint: '#ffb36b', sky: EMBER, backdrop: 'city', ground: { color: '#3a3541', line: '#ffb36b' }, propSet: 'night-rooftop' },
   ],

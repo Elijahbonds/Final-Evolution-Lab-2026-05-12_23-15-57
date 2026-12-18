@@ -13,6 +13,9 @@ import type { AbstractMesh, ISceneLoaderAsyncResult, Mesh, Scene } from '@babylo
 import '@babylonjs/loaders/glTF';
 import { VENUE_PROP_SETS, type PropPlacement } from './venuePropSets';
 import { MESHY_DIR } from './meshyProps';
+import { isPlant, kitSurfaceOn, shareSurface, surfaceKitMesh, varyPlant } from './kitSurfaces';
+import { mountStructures } from './venueStructureBuild';
+import { structureKeys } from './venueStructures';
 
 export interface VenuePropsHandle { root: TransformNode; count: number; dispose(): void }
 
@@ -121,6 +124,7 @@ async function loadModel(scene: Scene, kit: string, model: string): Promise<Mesh
         // Kenney's nature/racing kits export KHR_materials_unlit; lit PBR keeps them in the IBL like everything else.
         const mat = m.material; if (mat instanceof PBRMaterial) normaliseKitMaterial(mat);
       }
+      for (const m of meshes) surfaceKitMesh(scene, m, kit, model);   // 2026-12-17: the flat kit colours carry a grain
       return meshes;
     });
     cache.set(key, p);
@@ -160,10 +164,11 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
   if (!set || !set.length) return null;
   const root = new TransformNode(`venue_props_${venueKey}`, scene);
   if (parent) root.parent = parent;
+  const built = mountStructures(scene, structureKeys({ propSet: venueKey }), { ...opts, parent: root });   // 2026-12-17: what is built round this venue
   let count = 0;
   const instances: AbstractMesh[] = [];
   /** Collected per master, then uploaded once as a thin-instance matrix buffer. */
-  const thin: Array<{ master: Mesh; matrix: Matrix; local: Matrix; world: Matrix; model: string }> = [];
+  const thin: Array<{ master: Mesh; matrix: Matrix; local: Matrix; world: Matrix; model: string; light: number }> = [];
   const down = new Vector3(0, -1, 0);
   let snapped = 0, missed = 0;
   // the ground was built THIS frame and has not rendered yet: its world matrix is still identity, so a ray would hit a
@@ -185,8 +190,10 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
     const pz = p.at[2] * k;
     holder.position.set(px, p.at[1], pz);
     if (opts.snapToGround) { const gy = groundYAt(px, pz); if (gy !== null) { holder.position.y = gy + p.at[1]; snapped++; } else missed++; }
-    holder.rotation.y = p.yaw ?? 0;
-    const s = p.scale ?? 1, [sx, sy, sz] = p.stretch ?? [1, 1, 1]; holder.scaling.set(s * sx, s * sy, s * sz);
+    // 2026-12-17: a row of one model was one stamp; a plant's copies differ in size, turn and light
+    const vary = kitSurfaceOn() && isPlant(p.kit, p.model) ? varyPlant(p.at[0], p.at[2], i) : null;
+    holder.rotation.y = (p.yaw ?? 0) + (vary?.yaw ?? 0);
+    const s = (p.scale ?? 1) * (vary?.scale ?? 1), [sx, sy, sz] = p.stretch ?? [1, 1, 1]; holder.scaling.set(s * sx, s * sy, s * sz);
     for (const src of meshes) {
       // a tinted placement instances a TINTED MASTER (one hidden clone per source × tint, shared by every placement with that
       // tint — the slope's 60 green pines were 60 clones = 60 draws, measured 2026-09-06); untinted ones instance the source.
@@ -211,7 +218,7 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
         src.rotationQuaternion?.clone() ?? Quaternion.FromEulerVector(src.rotation),
         src.position.clone(),
       );
-      thin.push({ master, matrix: local.multiply(holder.getWorldMatrix()), local, world: holder.getWorldMatrix().clone(), model: `${p.kit}/${p.model}` });
+      thin.push({ master, matrix: local.multiply(holder.getWorldMatrix()), local, world: holder.getWorldMatrix().clone(), model: `${p.kit}/${p.model}`, light: vary?.light ?? 1 });
     }
     count++;
   }));
@@ -243,13 +250,14 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
       plan.worlds.forEach((w, k) => w.copyToArray(buf, k * 16));
       one.setEnabled(true);
       one.thinInstanceSetBuffer('matrix', buf, 16, true);
+      lightCopies(one, [...g.values()][0].map((t) => t.light));
       merged.push(one);
       for (const m of g.keys()) for (let i = thin.length - 1; i >= 0; i--) if (thin[i].master === m) thin.splice(i, 1);   // drawn by the merge now
     }
   }
   // upload one matrix buffer per master: N copies collapse to a single draw each
-  const byMaster = new Map<Mesh, Matrix[]>();
-  for (const t of thin) { const list = byMaster.get(t.master) ?? []; list.push(t.matrix); byMaster.set(t.master, list); }
+  const byMaster = new Map<Mesh, Matrix[]>(), lights = new Map<Mesh, number[]>();
+  for (const t of thin) { const list = byMaster.get(t.master) ?? []; list.push(t.matrix); byMaster.set(t.master, list); const l = lights.get(t.master) ?? []; l.push(t.light); lights.set(t.master, l); }
   const touched: Mesh[] = [];
   for (const [master, mats] of byMaster) {
     const buf = new Float32Array(mats.length * 16);
@@ -260,6 +268,7 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
     master.isPickable = false;
     master.setEnabled(true);
     master.thinInstanceSetBuffer('matrix', buf, 16, true);
+    lightCopies(master, lights.get(master) ?? []);
     touched.push(master);
   }
   console.info(`[FEL-PROPS] ${venueKey}: ${thin.length} placements across ${byMaster.size} thin-instanced masters${merged.length ? ` + ${merged.length} merged by material` : ''}`);
@@ -269,9 +278,18 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
       for (const m of touched) { try { m.thinInstanceCount = 0; m.setEnabled(false); } catch { /* disposed */ } }
       for (const m of merged) m.dispose();
       for (const m of instances) m.dispose();
+      built?.dispose();
       root.dispose();
     },
   };
+}
+
+/** Each copy's light, multiplied into its colour. Nothing is uploaded when every copy is the same. */
+function lightCopies(mesh: Mesh, lights: readonly number[]): void {
+  if (!lights.some((l) => l !== 1)) return;
+  const c = new Float32Array(lights.length * 4);
+  lights.forEach((l, i) => { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = l; c[i * 4 + 3] = 1; });
+  mesh.thinInstanceSetBuffer('color', c, 4, true);
 }
 
 /** perf.propMergeOn: 1 = a model's parts that share a material are drawn as one mesh (new); 0 = one draw per part, as before. */
@@ -333,7 +351,7 @@ function tintedClone(scene: Scene, src: Mesh, name: string, hex: string): Mesh {
     const key = `${base.uniqueId}|${hex}`;
     let mats = tintCache.get(scene); if (!mats) { mats = new Map(); tintCache.set(scene, mats); }
     let m = mats.get(key);
-    if (!m) { m = base.clone(`${base.name}_tint_${hex}`); m.albedoColor = Color3.FromHexString(hex); mats.set(key, m); }
+    if (!m) { m = base.clone(`${base.name}_tint_${hex}`); m.albedoColor = Color3.FromHexString(hex); shareSurface(scene, base, m); mats.set(key, m); }
     c.material = m;
   }
   return c;
