@@ -102,7 +102,7 @@ export class Onlookers {
     this.unperf = registerPerfTarget(scene, this);
     let landed: () => void = () => {};
     const clipFilter = onlookerClipFilter(scopeForScene(scene));   // perf.onlookerClipsOnly (off: every clip in scope, as before)
-    const spawnOne = (p: Vector3, i: number): Promise<TransformNode | null> => {
+    const spawnBody = (p: Vector3, i: number): Promise<TransformNode | null> => {
       const seed = SEEDS[(i + tint.length) % SEEDS.length];
       const yaw = Math.atan2(lookAt.x - p.x, lookAt.z - p.z);   // face the action
       return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}) })
@@ -134,6 +134,8 @@ export class Onlookers {
       };
       poll();
     });
+    // one body: it lands (and counts as landed), then, queued one per frame with nextAfterMergeSec, the queue holds until it is merged
+    const spawnOne = (p: Vector3, i: number): Promise<void> => spawnBody(p, i).then(opts.oneBodyPerFrame ? afterMerge : () => undefined);
     if (opts.oneBodyPerFrame) {   // RUNUP-STALL-2: Onlookers.settled resolves when the last of these lands (or the crowd is disposed)
       let left = chosen.length;
       const queue = new Promise<void>((r) => { this.settle = r; });
@@ -141,7 +143,7 @@ export class Onlookers {
       let set = Onlookers.queues.get(scene); if (!set) Onlookers.queues.set(scene, (set = new Set()));
       set.add(queue); void queue.then(() => set!.delete(queue));
     }
-    if (opts.oneBodyPerFrame) void onePerFrame(chosen.map((p, i) => () => spawnOne(p, i).then(afterMerge)), (cb) => { scene.onBeforeRenderObservable.addOnce(cb); }, () => this.disposed);
+    if (opts.oneBodyPerFrame) void onePerFrame(chosen.map((p, i) => () => spawnOne(p, i)), (cb) => { scene.onBeforeRenderObservable.addOnce(cb); }, () => this.disposed);
     else chosen.forEach((p, i) => { void spawnOne(p, i); });
   }
 
