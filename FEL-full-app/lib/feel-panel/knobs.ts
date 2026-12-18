@@ -4245,6 +4245,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
     hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
   },
+  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
+  // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
+  {
+    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2',
+    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines stay placeholders for the owner. 0 = the story index, the hub and the worlds are as before.',
+  },
+  {
+    id: 'story.ch2Grey', label: 'Story: Chapter 2 creeping grey drains the court colour where the storm reaches (1) / colours stay (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2_GREY',
+    hint: 'World 2 surfaces lose their colour as the court light falls and get it back as you play. A colour shift on the story own materials, no extra pass. Measured inside the phone row with it on, so it ships 1; it does nothing while story.ch2 is 0.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

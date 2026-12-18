@@ -6470,3 +6470,61 @@ Flags:
 - `assumption:` the made game's page is `/play/shared/<token>`'s approved-game branch; the board is a flat 2D view until a 3D
   made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
   told when watching is full).
+
+## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
+
+Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The
+chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REAL-LIFE SLOT: …]` lines, and pays no XP and no Lab Credits.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
+
+**Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
+raster ×4; the adv-phone sweep's method, plus a skinned-mesh count):
+
+- `JOB=play` (390×844 touch, `?demo=1`, both knobs at 1) plays the whole chapter: 17 beats in order, the end card, no page error,
+  XP 0, `boss.shadow` cleared, `ch02.answer` set.
+- The same run with the knobs at 0 plays Chapter 1 to its end card, unchanged.
+
+**The `adventure-story` row** (86 draws / 52 active meshes / 8 skinned / 48 MB texture / 80 particles). Each cell is the worst
+frame of the sweep as draws / meshes / skinned / texture MB / particles. Portrait and landscape were each measured.
+
+| Where | Knobs | Portrait | Landscape |
+|---|---|---|---|
+| World 1 sweep (causeway → edge) + the hub facing north | off (before) | 79 / 39 / 6 / 30 / 48 | 79 / 39 / 6 / 30 / 48 |
+| World 1 sweep + the hub facing north | on (after) | 78 / 39 / 6 / 30 / 48 | 79 / 39 / 6 / 30 / 48 |
+| The hub facing World 2 (`hub.n`) | on | 72 / 33 | 72 / 33 |
+| World 2 sweep, beat 4 (the courts) | on | 67 / 37 / 6 / 30 / 0 | 68 / 38 / 6 / 30 / 0 |
+| World 2 sweep, beat 14 (the shadow) | on | 82 / 31 / 8 / 39 / 0 | 82 / 34 / 8 / 39 / 0 |
+
+Every cell is inside the row; no limit was raised. Getting there took four cuts, each measured:
+
+1. **World 2 hides past 200 m.** First, with the knob on, World 1 measured 115 / 60 at the arena, because World 2 drew from 330 m away. World 2 now switches off past `FAR_WORLD_M` 200 m. A layer mask was tried first; it left World 2 in the shadow map.
+2. **World 1 hides from World 2.** World 1 switches off from World 2 by the same rule.
+3. **The hub hides from deep in World 2.** The hub switches off only from deep inside World 2, more than 200 m from it. From World 1 it always draws.
+4. **The courts' furniture is one mount.** One Venice dressing mount serves both courts, which saves 5 draws. The furniture and World 2's gates cast no shadow.
+
+The shadow rival's body casts no shadow. Its colours are drained in place: a swapped material undid its body merge, and 8 skinned meshes became 15.
+
+**Why `story.ch2` stays 0 although both of the brief's conditions held.** At 1, ten of the shipped story's own tests go red:
+
+- `data.test.ts`: 2
+- `progress.test.ts`: 4
+- `shown.test.ts`: 1
+- `storyMap.test.ts`: 2
+- `gates.test.ts`: 1
+
+They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
+means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+
+Flags:
+- No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
+  clock, 55% and 4.5 m ceiling, `FAR_WORLD_M` 200 m) is new and [TUNE].
+- `assumption:` the storm does no damage; it greys the court and raises the wall.
+- `assumption:` Timeout is the existing slow-time (`mind.slowTime`, held focus on the L trigger).
+- `assumption:` the shadow wears the default hero frame in the roster's clothes, drained to grey. Spawning a second copy of the player's own identity look was not attempted.
+- `assumption:` a real-life slot shows as "…" to players and in full in review.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/story-ch2/evidence/` (one JPG per beat, `ch2off-*` for Chapter 1 with the knobs at 0, the perf JSONs).

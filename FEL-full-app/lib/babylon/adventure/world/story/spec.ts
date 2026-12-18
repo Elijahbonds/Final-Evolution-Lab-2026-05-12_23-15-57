@@ -59,8 +59,13 @@ export interface StoryWorldSpec {
   area: { minX: number; maxX: number; minZ: number; maxZ: number };
   /** A fall below this y is a fall out of the world (the respawn at the checkpoint). */
   killY: number;
+  /** lane/story-ch2: the callers (Chapter 2's spirits of responsibilities, never enemies): world/ch2/director runs them. */
+  callers?: StoryCallerSpec[];
   /** View-only dressing (no collision): decor boxes [x, z, w, d, h, color]. */
   decor?: { x: number; z: number; w: number; d: number; h: number; y?: number; color: string }[];
 }
+
+/** lane/story-ch2: a caller — where it calls from, its short task's drop, the court it pulls you off, and its words (a real-life slot). */
+export interface StoryCallerSpec { id: string; court: string; label: string; pos: Vec3; drop: Vec3 }
 
 export const v3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
