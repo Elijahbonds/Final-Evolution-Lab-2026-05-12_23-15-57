@@ -9,6 +9,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # Every Node step gets a 6 GB heap. tsc reached ~4.1 GB and OOMed at Node's default limit on PR #835 (the build step
+    # had already been raised in #837). Owner, 2026-12-17: raise the memory limit.
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     # The headless suites include ten that talk to Postgres through lib/db. They have no
     # internal env gate — without DATABASE_URL they throw on client construction — so CI
     # gives them a real database rather than letting ci-suite skip them.
