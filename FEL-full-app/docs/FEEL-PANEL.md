@@ -6490,3 +6490,16 @@ Bodies are 5 in every run (the player and 4 townsfolk, as before); particles not
 (a JPG and the full inventory JSON per run).
 
 Not seen: a close look at a LOD2 townsperson. The probe's shots show them only at street distance, where they read the same.
+
+Re-measured after merging finish-release 5af1aa59 (with lane/sanctuary-finish's gate sign by the Landing), the same rig, as shipped
+(no feel override) against everything new off (`coast.townsfolkLod` 0, `coast.townsfolkWaitMerge` 0, `crowd.shareVat` 0):
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 142 / 69 / 84.0 | **175 / 103 / 84.0** |
+| gate ring | as shipped | 125 / 54 / 50.1 | 149 / 72 / 50.1 |
+| the street | before | 149 / 81 / **84.0** | **174 / 104 / 84.0** |
+| the street | as shipped | 130 / 59 / 50.1 | 138 / 75 / 50.1 |
+
+(`evidence/coast/coast-inv6/`.)
+
