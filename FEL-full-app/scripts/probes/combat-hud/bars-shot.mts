@@ -1,5 +1,5 @@
 // lane/combat-hud (owner 2026-12-17, "health bars/energy bars"): the shared fight bars as a phone sees them — the duel row (you, the
-// round, the rival mirrored), the horde's chi-only stack, the story's HP / EN / SP column and a boss bar with its phase ticks — rendered
+// round, the rival mirrored), the horde's chi-only stack, the story's HEART / STAMINA / SPELL column and a boss bar with its phase ticks — rendered
 // from components/games/combat-bars.tsx itself (renderToStaticMarkup) over a dark frame, shot at 390×844 and 844×390, DPR 3.
 // A browser job: run it inside a gate-run.sh hold.   OUT=<dir> npx tsx scripts/probes/combat-hud/bars-shot.mts
 import fs from 'node:fs';
@@ -34,9 +34,9 @@ const duel = renderToStaticMarkup(h(DuelBarsRow, { hud: { hp: 72, chi: 100, guar
   h('div', { className: 'round' }, 'ROUND 2 · 1–0')));
 const horde = renderToStaticMarkup(h(FighterBars, { side: 'you', hp: null, energy: 64, energyLabel: 'CHI', width: '100%' }));
 const story = renderToStaticMarkup(h('div', null,
-  h(FightBar, { value: 142, max: 220, tone: 'you', px: FIGHT_BAR_PX.health, label: 'HP', figure: '142/220', title: 'Health' }),
-  h(FightBar, { value: 60, max: 100, tone: 'info', px: FIGHT_BAR_PX.energy, label: 'EN', figure: 60, title: 'Energy' }),
-  h(FightBar, { value: 100, max: 100, tone: 'power', px: FIGHT_BAR_PX.energy, label: 'SP', figure: '100%', glow: true, title: 'SP full: a super is ready' })));
+  h(FightBar, { value: 142, max: 220, tone: 'you', px: FIGHT_BAR_PX.health, label: 'HEART', figure: '142/220', title: 'Heart' }),
+  h(FightBar, { value: 60, max: 100, tone: 'info', px: FIGHT_BAR_PX.energy, label: 'STAMINA', figure: 60, title: 'Stamina' }),
+  h(FightBar, { value: 100, max: 100, tone: 'power', px: FIGHT_BAR_PX.energy, label: 'SPELL', figure: '100%', glow: true, title: 'Spell full: a super is ready' })));
 const boss = renderToStaticMarkup(h(BossBar, { name: '[PLACEHOLDER] Stone Warden', hp: 410, hpMax: 900, phases: '0.66,0.33', phase: 2 }));
 
 const pages: Record<string, string> = {
