@@ -28,6 +28,8 @@ export function ProgressHeader({ data, viewer = false, poster = null }: { data: 
           <StatRing value={prq.score} label="PRQ grade" sub={prq.status} color={prq.color} size={112} />
           <div className="flex flex-col gap-1">
             <p className={`${TYPE.label} hidden text-fel-dim lg:block`}>PRQ grade</p>
+            {/* LANG-PASS L4 (A4): the term, explained where it first shows */}
+            <p className={`${TYPE.small} text-fel-dim`}>PRQ: your readiness score</p>
             <p className={`${TYPE.small} text-fel-dim`}>{prq.measured === 0 ? 'Nothing measured yet' : `${prq.measured} of ${prq.total} skills measured`}</p>
             {/* EVERY-SCREEN P8: the empty state leads on, to the place that fills it (the label is the app's own, JUMP_CHECK) */}
             {prq.measured === 0 && !viewer && <Link href={JUMP_CHECK_HREF} className={`inline-flex min-h-11 items-center ${TYPE.small} font-bold text-fel-cyan`}>{JUMP_CHECK} →</Link>}

@@ -178,9 +178,9 @@ export interface HintState {
 export function hintFor(s: HintState): string {
   if (s.defence) {
     if (s.board) return 'LOOSE BALL — GO GET IT · L1 (Q) BOXES OUT';
-    if (s.shotUp) return 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MAN';
+    if (s.shotUp) return 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MARK';
     if (s.theirPass) return 'THEY SWUNG IT — CLOSE OUT ON THE CATCH';
-    if (s.gathering) return 'HE IS GATHERING — TRIANGLE (I) TO BLOCK';
+    if (s.gathering) return 'RIVAL IS GATHERING — TRIANGLE (I) TO BLOCK';
     return 'STAY IN FRONT OF THE RING · SQUARE (L) POKE · HOLD CIRCLE (K) TAKE THE CHARGE';
   }
   if (s.paintWarn) return HINT_PAINT;

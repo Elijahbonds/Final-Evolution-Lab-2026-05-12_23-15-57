@@ -1,7 +1,7 @@
 // hoops-p08 (2026-11-12): clear the screen — the MC's subtitle while his voice plays, the hint for the first plays, and no pad or key
 // words on a touch screen. Each rule's off value restores the old behaviour exactly.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { HINT_PLAYS, HintBudget, MC_SUBS_WITH_VOICE, hintForDevice, passKey, resetHintPlays, showMicCaption, touchHint } from './hudHints';
+import { ACTION_WORDS, HINT_PLAYS, HintBudget, MC_SUBS_WITH_VOICE, hintForDevice, passKey, resetHintPlays, showMicCaption, touchHint } from './hudHints';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { hintFor as hint1, type HintState as H1 } from '../modes/onevoneRules';
 import { RUNWAY_TIPS } from '../core/DunkAssist';
@@ -60,7 +60,7 @@ describe('no pad or keyboard words on a touch screen', () => {
     hint1({ ...base, carrying: false }), hint1({ ...base, possession: 'defense', defPhase: 'drive' }), hint1({ ...base, possession: 'defense', defPhase: 'shot' }),
     hint1({ ...base, possession: 'defense', defPhase: 'drive', gathering: true }), hint1({ ...base, possession: 'defense', loose: true }),
   ];
-  const threes = ['LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'TAP THE STICK TO JAB · BOTTOM BUTTON (J) PASS · CIRCLE (K) SCREEN', 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MAN'];
+  const threes = ['LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'TAP THE STICK TO JAB · BOTTOM BUTTON (J) PASS · CIRCLE (K) SCREEN', 'SHOT UP — HOLD L1 (Q) TO BOX OUT YOUR MARK'];
   it('every 1v1, 3v3 and dunk line, on touch, has no pad or key word left', () => {
     for (const l of ones) expect(touchHint(l, 'onevone'), l).not.toMatch(PAD_OR_KEY);
     for (const l of threes) expect(touchHint(l, 'threevthree'), l).not.toMatch(PAD_OR_KEY);
@@ -73,7 +73,7 @@ describe('no pad or keyboard words on a touch screen', () => {
     expect(touchHint('TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP', 'onevone')).toBe('TAP THE STICK TO JAB · SHOOT · POST UP');
     expect(touchHint('R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN', 'onevone')).toBe('SPRINT + SHOOT = DUNK · SHOOT ALONE = LAY IT IN');
     expect(touchHint('RIGHT STICK = DRIBBLE MOVES · R2 (SHIFT) SPRINT · SQUARE (L) SHOOT', 'onevone')).toBe('RIGHT STICK = DRIBBLE MOVES · PUSH THE STICK FAR = SPRINT · SHOOT');
-    expect(touchHint('HE IS GATHERING — TRIANGLE (I) TO BLOCK', 'onevone')).toBe('HE IS GATHERING — TAP BLOCK');
+    expect(touchHint('RIVAL IS GATHERING — TRIANGLE (I) TO BLOCK', 'onevone')).toBe('RIVAL IS GATHERING — TAP BLOCK');
     expect(touchHint('LEAN THE STICK AT A MATE + J TO PASS · CIRCLE (K) SCREEN · SQUARE (L) SHOOT', 'threevthree')).toBe('LEAN THE STICK AT A MATE + TAP PASS · SCREEN · SHOOT');
     expect(touchHint('X — NEXT PROP FAMILY · D-PAD picks inside: RIGHT oops, LEFT lobs, DOWN the rest, UP none', 'dunk')).toBe('');
     // the dunk's Y is RUN (a held trigger) on the deck, not the Y button: it is never renamed, so the line goes
@@ -92,10 +92,36 @@ describe('no pad or keyboard words on a touch screen', () => {
     expect(touchHint('GO GET THE BOARD · L1 BOXES OUT', 'onevone')).toBe('GO GET THE BOARD');
     setFeelOverride('touch.sprintRing', 1); setFeelOverride('touch.deckContext', 1);
   });
-  it('a pad and the keys read the line as the mode wrote it', () => {
+  it('hud.actionWords 0: a pad and the keys read the line as the mode wrote it (the old behaviour, exactly)', () => {
+    knob('hud.actionWords', 0);   // LANG-PASS B5: this assertion moved behind the knob's off value; it held at 0 before the lane
     const l = 'TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP';
     expect(hintForDevice(l, 'onevone', 'pad')).toBe(l);
     expect(hintForDevice(l, 'onevone', 'keys')).toBe(l);
+  });
+  it('LANG-PASS B5, hud.actionWords 1 (shipped): the keys read the keys, a pad its own family, and no other console names', () => {
+    expect(ACTION_WORDS).toBe(1);
+    const l = 'TAP THE STICK TO JAB · SQUARE (L) SHOOT · L2 (F) POST UP';
+    expect(hintForDevice(l, 'onevone', 'keys')).toBe('TAP THE STICK TO JAB · L SHOOT · F POST UP');
+    expect(hintForDevice(l, 'onevone', 'pad', 'xbox')).toBe('TAP THE STICK TO JAB · X SHOOT · LT POST UP');
+    expect(hintForDevice(l, 'onevone', 'pad', 'playstation')).toBe('TAP THE STICK TO JAB · SQUARE SHOOT · L2 POST UP');
+    expect(hintForDevice('R2 + SQUARE (SHIFT + L) = DUNK · SQUARE (L) ALONE = LAY IT IN', 'onevone', 'keys')).toBe('SHIFT + L = DUNK · L ALONE = LAY IT IN');
+    expect(hintForDevice('OFF THE GLASS — HOLD RT TO RUN', 'dunk', 'keys')).toBe('OFF THE GLASS — HOLD SPACE TO RUN');
+    expect(hintForDevice('PRACTICE · R1 TO LEAVE', 'dunk', 'pad', 'xbox')).toBe('PRACTICE · RB TO LEAVE');
+    expect(hintForDevice('HIGHLIGHTS — A / B GOES TO THE CUT', 'dunk', 'keys')).toBe('HIGHLIGHTS — J / K GOES TO THE CUT');
+    expect(hintForDevice('HIGHLIGHTS — A / B GOES TO THE CUT', 'dunk', 'pad', 'playstation')).toBe('HIGHLIGHTS — CROSS / CIRCLE GOES TO THE CUT');
+    // every 1v1 line, on the keys: no PlayStation or Xbox name left
+    const CONSOLE = /\b(SQUARE|TRIANGLE|CIRCLE|CROSS|BOTTOM BUTTON|L1|L2|R1|R2|LB|RB|LT|RT)\b/;
+    const states: H1[] = [
+      { possession: 'defense', loose: true }, { possession: 'defense', defPhase: 'shot' }, { possession: 'defense', gathering: true }, { possession: 'defense' },
+      { possession: 'mine', carrying: true, dunking: true, showtime: true }, { possession: 'mine', carrying: true, shooting: true },
+      { possession: 'mine', carrying: false }, { possession: 'mine', carrying: true, posting: true }, { possession: 'mine', carrying: true, nearRim: true },
+      { possession: 'mine', carrying: true, set: true }, { possession: 'mine', carrying: true },
+    ] as H1[];
+    for (const s of states) {
+      const line = hint1(s);
+      expect(hintForDevice(line, 'onevone', 'keys'), line).not.toMatch(CONSOLE);
+      expect(hintForDevice(line, 'onevone', 'pad', 'xbox'), line).not.toMatch(/\b(SQUARE|TRIANGLE|CIRCLE|CROSS|L1|L2|R1|R2)\b|\([A-Z]\)/);
+    }
   });
   it('the 3v3 pass chip: J on the keys (as before), the pad\'s own word, nothing on the touch deck', () => {
     expect(passKey('keys', null)).toBe('J');

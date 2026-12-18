@@ -114,7 +114,7 @@ const EXPIRED_META: Record<'refunded' | 'won_by_forfeit' | 'lost_by_forfeit' | '
 /** MUSIC-SUITE P6 FIX PASS: a music duel whose one attempt is used but not posted — PLAY posts it (the room submits it). */
 const ATTEMPT_USED_META = { label: 'Attempt used — PLAY posts it', color: '#FFD700' };
 /** IRON-PARADISE-OUT: an old duel can outlive the mode's shelf listing; don't send PLAY to a redirect. */
-const UNLISTED_META = { label: 'Mode parked', color: '#FFD700' };
+const UNLISTED_META = { label: 'Coming back soon', color: '#FFD700' };   // LANG-PASS L11: was "Mode parked"
 
 /** "2d 4h left" / "5h left" / "40m left" for an open duel's deadline; null once it has passed (or on an older row). */
 export function timeLeft(expiresAt: string | null | undefined, now = Date.now()): string | null {
@@ -231,7 +231,7 @@ export function ArenaView() {
   async function createDuel() {
     if (!pickMode || pickFee <= 0) return;
     if (!canAfford) {
-      flash('err', 'Not enough Lab Credits for that stake.');
+      flash('err', 'Not enough Lab Credits for that entry yet.');
       return;
     }
     setCreating(true);
@@ -245,7 +245,7 @@ export function ArenaView() {
       if (!r.ok) {
         flash('err', j?.detail || j?.error || 'Could not open the duel.');
       } else {
-        flash('ok', `Duel posted — ${pickFee} LC staked. Waiting for a challenger.`);
+        flash('ok', `Duel posted — ${pickFee} LC entered. Waiting for a challenger.`);
         window.dispatchEvent(new Event(WALLET_REFRESH_EVENT));
         await refreshAll();
       }
@@ -263,7 +263,7 @@ export function ArenaView() {
   async function quickMatch() {
     if (!pickMode || pickFee <= 0) return;
     if (!canAfford) {
-      flash('err', 'Not enough Lab Credits for that stake.');
+      flash('err', 'Not enough Lab Credits for that entry yet.');
       return;
     }
     setQuickMatching(true);
@@ -278,7 +278,7 @@ export function ArenaView() {
         flash('err', j?.detail || j?.error || 'Could not start a quick match.');
         setQuickMatching(false);
       } else {
-        flash('ok', `${j.rival?.name ?? 'A House Rival'} accepts — ${pickFee} LC on the line.`);
+        flash('ok', `${j.rival?.name ?? 'A House Rival'} accepts — ${pickFee} LC entered.`);
         window.dispatchEvent(new Event(WALLET_REFRESH_EVENT));
         // Straight into the venue — the duel is already live.
         window.location.href = `${j.href}?arena=${j.matchId}`;
@@ -328,7 +328,7 @@ export function ArenaView() {
       if (!r.ok) {
         flash('err', j?.detail || j?.error || 'Could not cancel the duel.');
       } else {
-        flash('ok', 'Duel cancelled — your stake was refunded.');
+        flash('ok', 'Duel canceled — your entry was refunded.');
         window.dispatchEvent(new Event(WALLET_REFRESH_EVENT));
         await refreshAll();
       }
@@ -355,7 +355,8 @@ export function ArenaView() {
         <div className="flex items-center gap-3">
           <Swords className="h-6 w-6 text-[#FF3366]" />
           <div>
-            <div className="fel-heading text-base font-bold text-white">Your War Chest</div>
+            {/* LANG-PASS B12 (owner 2026-12-17): stake words softened: "Your War Chest", "LC staked", "on the line", "INSUFFICIENT LC" */}
+            <div className="fel-heading text-base font-bold text-white">Your Lab Credits</div>
             <div className="font-mono text-[12px] text-white/50">
               House rake {rakePercent}% per settled pot &middot; ties fully refunded
             </div>
@@ -422,7 +423,7 @@ export function ArenaView() {
         </div>
 
         <div className="mt-5">
-          <div className="font-mono text-[12px] uppercase tracking-wider text-white/50">Stake (Lab Credits)</div>
+          <div className="font-mono text-[12px] uppercase tracking-wider text-white/50">Entry (Lab Credits)</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {config?.feeTiers.map((fee) => {
               const affordable = balance >= fee;
@@ -467,7 +468,7 @@ export function ArenaView() {
             className="inline-flex items-center gap-2 rounded-lg bg-[#00FF9D] px-5 py-2.5 font-mono text-sm font-bold text-black transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {quickMatching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-            {canAfford || pickFee <= 0 ? 'QUICK MATCH — PLAY NOW' : 'INSUFFICIENT LC'}
+            {canAfford || pickFee <= 0 ? 'QUICK MATCH — PLAY NOW' : 'NOT ENOUGH LC YET'}
           </button>
           <button
             onClick={createDuel}
@@ -475,13 +476,13 @@ export function ArenaView() {
             className="inline-flex items-center gap-2 rounded-lg bg-[#FF3366] px-5 py-2.5 font-mono text-sm font-bold text-white transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
-            {canAfford || pickFee <= 0 ? 'STAKE & POST DUEL' : 'INSUFFICIENT LC'}
+            {canAfford || pickFee <= 0 ? 'ENTER & POST DUEL' : 'NOT ENOUGH LC YET'}
           </button>
         </div>
         <p className="mt-2 max-w-xl font-mono text-[12px] leading-relaxed text-white/50">
           QUICK MATCH seats a House Rival instantly — a simulated athlete whose
           score is drawn from the match seed, banded to your own recent form in
-          the mode. STAKE &amp; POST waits for a human challenger.
+          the mode. ENTER &amp; POST waits for a human challenger.
         </p>
       </section>
 

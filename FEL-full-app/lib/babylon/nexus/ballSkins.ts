@@ -60,7 +60,7 @@ export const BALL_SKINS: Record<BallSkinId, BallSkin> = {
   },
   hoopbus: {
     id: 'hoopbus', label: 'HOOPBUS', tint: '#ffd75e', tint2: '#ff6b3d', glow: 0.45, ready: true,
-    sub: 'The bus colours. Earned on the boardwalk.',
+    sub: 'The bus colors. Earned on the boardwalk.',
   },
 };
 

@@ -19,7 +19,7 @@ function Phone({ x, y, rot = 0 }: { x: number; y: number; rot?: number }) {
 export const SETUP_STEPS: Record<SprintTest, string[]> = {
   gate: [
     'Stand the phone on the finish line, 3 to 5 m to the side of the lane, aimed across it, about hip high.',
-    'Tap the two ends of the finish line on the picture, or keep the centre line.',
+    'Tap the two ends of the finish line on the picture, or keep the center line.',
     'Pick the distance and the start: the phone says Go, or you start from still in view.',
     'Sprint through the line. The time stops when your body crosses it, as a race is judged.',
   ],
@@ -66,7 +66,7 @@ export function SetupDiagram({ test }: { test: SprintTest }) {
           <text x={104} y={30} fill={LINE} fontSize={12}>line 1</text><text x={204} y={30} fill={LINE} fontSize={12}>line 2</text>
           <path d="M20 57 H300" stroke={RUN} strokeWidth={2} markerEnd="url(#arr)" />
           <Phone x={170} y={130} />
-          <text x={316} y={140} textAnchor="end" fill={TXT} fontSize={12}>≥ 12 m back, centred</text>
+          <text x={316} y={140} textAnchor="end" fill={TXT} fontSize={12}>≥ 12 m back, centered</text>
         </g>
       )}
       {test === 'trace' && (

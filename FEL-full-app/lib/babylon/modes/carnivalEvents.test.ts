@@ -262,7 +262,7 @@ describe('every carnival event reports its successes to the momentum bus (3)', (
     f.dispose();
   });
 
-  it('COUNTER STRIKE: a counter in the window', async () => {
+  it('REVERSAL: a counter in the window', async () => {
     const f = fakeCtx(); const ev = counterStrike(); await ev.build(f.ctx);
     vi.spyOn(Math, 'random').mockReturnValue(0);                    // the wind-up comes at 0.4 s
     f.run(ev, 0.45);                                                // the wind-up starts
@@ -453,7 +453,7 @@ describe('STRIKE STORM: the mix pays (#11)', () => {
   });
 });
 
-describe('COUNTER STRIKE: one press per wind-up (#2)', () => {
+describe('REVERSAL: one press per wind-up (#2)', () => {
   async function windUp() {
     const f = fakeCtx(); const ev = counterStrike(); await ev.build(f.ctx);
     vi.spyOn(Math, 'random').mockReturnValue(0);                    // every wind-up comes 0.4 s into the idle
@@ -501,9 +501,9 @@ describe('one banner channel per event (#7)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     f.run(ev, 0.45); f.run(ev, 0.45); ev.onInput(f.ctx, press('A'));   // COUNTER 1!, its clear armed
     ev.tick(f.ctx, 0); ev.teardown();                               // the whistle
-    f.ctx.setHud({ banner: 'COUNTER STRIKE: YOU 14 · RIVAL 70' });
+    f.ctx.setHud({ banner: 'REVERSAL: YOU 14 · RIVAL 70' });
     vi.runAllTimers();
-    expect(f.banners().at(-1)).toBe('COUNTER STRIKE: YOU 14 · RIVAL 70');
+    expect(f.banners().at(-1)).toBe('REVERSAL: YOU 14 · RIVAL 70');
     f.dispose();
   });
 });

@@ -8,6 +8,7 @@
  */
 
 import { allowlistPermits } from '@/lib/payments/allowlist';
+import { CURRENCY_LINE } from './currencyCopy';
 
 /**
  * Real-money checkout exists only when Stripe is configured AND the B10 live-key fence
@@ -50,15 +51,17 @@ export interface ShardSaleCopy {
 // was still promising them above a Buy button, the same promise the wallet's Get Shards widget made. Scans and seminars
 // left it too: the movement scan is free, and Sessions books group workouts and 1-on-1s, not seminar seats.
 // MIRROR-COACH P1 (2026-09-25): and "plans" left it when /workout's plans went NOT_ON_SALE (owner decision #3).
-const SHARD_ROLE = 'Shards are the premium currency for group workouts & 1-on-1s.';
+// LANG-PASS B10 (2026-12-17): the one shard sentence (lib/wallet/currencyCopy.ts). Was "Shards are the premium currency for group
+// workouts & 1-on-1s."
+const SHARD_ROLE = CURRENCY_LINE.shards;
 
 export function shardSaleCopy(enabled: PurchasesState): ShardSaleCopy {
   if (enabled === true) {
     return {
       coinStoreShards: 'Top up coins, spend on unlocks. Shard packs are sold in the Shard Store.',
-      shardStoreIntro: `${SHARD_ROLE} Buy a pack below, or earn shards in play.`,
+      shardStoreIntro: `${SHARD_ROLE} You can also buy a pack below.`,
       walletShardButton: 'Get Shards',
-      chipShardsTitle: 'Shards — premium currency, earned in play or bought as packs in the Shard Store',
+      chipShardsTitle: `${SHARD_ROLE} Packs are also sold in the Shard Store.`,
       badge: '',
       shardBuyLabel: 'Buy',
     };
@@ -67,9 +70,9 @@ export function shardSaleCopy(enabled: PurchasesState): ShardSaleCopy {
     return {
       // NP-1: while real-money packs are off they are hidden, never given a placeholder label.
       coinStoreShards: 'Top up coins, spend on unlocks. Shards are earned in play (see the Shard Store).',
-      shardStoreIntro: `${SHARD_ROLE} Shards are earned in play and by converting coins in your wallet.`,
+      shardStoreIntro: `${SHARD_ROLE} You can also convert coins in your wallet.`,
       walletShardButton: 'Shard Store',
-      chipShardsTitle: 'Shards — premium currency, earned in play',
+      chipShardsTitle: SHARD_ROLE,
       badge: '',
       shardBuyLabel: '', // never shown: the packs are hidden while purchases are off
     };
@@ -78,7 +81,7 @@ export function shardSaleCopy(enabled: PurchasesState): ShardSaleCopy {
     coinStoreShards: 'Top up coins, spend on unlocks. Shards live in the Shard Store.',
     shardStoreIntro: SHARD_ROLE,
     walletShardButton: 'Shard Store',
-    chipShardsTitle: 'Shards — premium currency, earned in play',
+    chipShardsTitle: SHARD_ROLE,
     badge: '',
     shardBuyLabel: 'Buy',
   };

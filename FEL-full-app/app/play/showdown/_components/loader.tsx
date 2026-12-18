@@ -17,5 +17,5 @@ const ShowdownBabylon = dynamicImport(() => import('@/components/games/showdown-
 export function ShowdownLoader({ dobYear, dob = null }: { dobYear: number | null; dob?: string | null }) {
   useHeldDobYear(dobYear);
   useHeldDob(dob);
-  return <GameShell mode="showdown" title="SHOWDOWN" venue="Shimogamo Dojo" Game={ShowdownBabylon} ownControls />;
+  return <GameShell mode="showdown" title="SHOWDOWN" venue="Cedar Dojo" Game={ShowdownBabylon} ownControls />;
 }

@@ -49,7 +49,7 @@ export const PANEL_LINES: Readonly<Record<string, PanelLines>> = {
     lines: [
       'STRINGS: A A A · A A B WHIRLWIND · A B Y HAMMER',
       'B B Y TYPHOON · stick AT a body + Y = RUSH',
-      'pull back + B = SPIN BACK KICK · R1 = CHI BURST',
+      'pull back + B = SPIN BACK KICK · R1 = POWER BURST',
       'tap BLOCK late on a wind-up = COUNTER',
       'land 8 = TAKEDOWN (L1) · L1 on a stagger = GRAB',
     ],
@@ -60,7 +60,7 @@ export const PANEL_LINES: Readonly<Record<string, PanelLines>> = {
       'Knock them past the glowing edge for a RING OUT',
       'side-step verticals (A/Y) · sweep (B) a stepper',
       'tap GUARD at the last instant to parry',
-      'full CHI + Y = the DRAGON',
+      'full POWER + Y = the DRAGON',
     ],
   },
   // INTEGRATION (2026-10-06, integration-2): the combat lane gave Karate VS every control in one line (9 lines split, three of
@@ -70,15 +70,15 @@ export const PANEL_LINES: Readonly<Record<string, PanelLines>> = {
   karate_vs: {
     lines: [
       'hold X guard, press it at the last instant to parry',
-      'tap X dash, double-tap chakra dash',
+      'tap X dash, double-tap power dash',
       'L1 roll · R1 jump',
       'hold R2 Focus (L1 into a wall: wall run)',
-      'full chi + an ELITE body: HEAVY becomes the DRAGON',
+      'full power + an ELITE body: HEAVY becomes the DRAGON',
     ],
   },
   // rows: ORBIT (the stick) · FISTS · BLADE · BLOCK · STAFF
   duel: { lines: ['tap X step, double-tap X close in', 'hold X block — flick TOWARD them at impact', 'for GUARD IMPACT · hold R2 focus', 'knock them OFF the edge'] },
-  showdown: { lines: ['X tap dash · hold X guard · hold L1 charge chakra', 'R1 substitute their strike · SELECT assist', 'R2 focus · full chakra + Y = ULTIMATE'] },
+  showdown: { lines: ['X tap dash · hold X guard · hold L1 charge power', 'R1 substitute their strike · SELECT assist', 'R2 focus · full power + Y = ULTIMATE'] },
   // rows: MOVE · SLAM · STYLE · PROP · RUN · LOOK (its "LOOK stick orbits the camera" was the LOOK row again)
   dunkduel: { lines: ['STYLE to cycle · HOLD to run — then tap jump', 'X / D-PAD down picks the CAR, BARRIER or CRATE'] },
   // rows: MOVE · JUMP · SLIDE · FLIP / KICK · OVERDRIVE: 8 lines → 3

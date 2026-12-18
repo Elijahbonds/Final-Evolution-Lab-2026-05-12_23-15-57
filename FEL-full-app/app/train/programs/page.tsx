@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * /train/programs — SIGNATURE-PROGRAMS (2026-10-25): FEL's four signature programs (vertical jump, basketball skills,
- * athletic foundation, pain-free prehab). Approved programs only; the admin also sees the drafts, labelled.
+ * athletic foundation, prehab foundations). Approved programs only; the admin also sees the drafts, labelled.
  */
 export default async function ProgramsPage() {
   const session = await getServerSession(authOptions);

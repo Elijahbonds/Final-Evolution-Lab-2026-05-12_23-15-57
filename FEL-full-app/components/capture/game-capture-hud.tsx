@@ -116,7 +116,7 @@ export function GameCaptureHud(props: {
       });
       const framedNote = framed ? '' : ' The reframed file could not be built, so this keeps the original recording pieces.';
       setNote(plan.kind === 'cancelled'
-        ? 'Share cancelled. Nothing was saved — try again when ready.'
+        ? 'Share canceled. Nothing was saved — try again when ready.'
         : plan.kind === 'sheet'
           ? `Share sheet opened. Nothing is posted until you send it.${framedNote}`
           : `Downloaded ${name}. This browser could not open a share sheet for a video file.${framedNote}`);

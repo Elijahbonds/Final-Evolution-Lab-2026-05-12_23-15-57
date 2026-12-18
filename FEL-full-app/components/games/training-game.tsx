@@ -100,11 +100,11 @@ export default function TrainingGame({ grade, prq, onEnd, gamepad }: GameProps) 
         }
       } else if (power > zoneHi) {
         streak = 0; rec.recordMiss();
-        msg = 'OVEREXTENDED! FORM BREAK';
+        msg = 'EASE IT BACK — KEEP YOUR FORM';   // LANG-PASS L5 (A5): a cue, not a verdict
         msgColor = '#FF3366';
       } else {
         streak = 0; rec.recordMiss();
-        msg = 'TOO WEAK — DIG DEEPER';
+        msg = 'NOT YET — RESET AND DRIVE';   // LANG-PASS L5 (A5): CUE-STYLE bans "weak" and shaming
         msgColor = '#FF3366';
       }
       msgTimer = 1.0;
@@ -120,7 +120,7 @@ export default function TrainingGame({ grade, prq, onEnd, gamepad }: GameProps) 
         score,
         won,
         duration: Math.round((Date.now() - startTime) / 1000),
-        headline: won ? `${reps} REPS — IRON PARADISE CONQUERED` : `${reps} REPS — THE IRON ALWAYS WINS`,
+        headline: won ? `${reps} REPS — CIRCUIT CLEARED` : `${reps} REPS — GOOD SET, REST AND GO AGAIN`,   // LANG-PASS B3 + L5
         tallies: rec.tallies(), maxCombo: bestStreak,
       });
     }
@@ -286,9 +286,9 @@ export default function TrainingGame({ grade, prq, onEnd, gamepad }: GameProps) 
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
           <div onPointerDown={wake.onPointerDown} className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
-            <h2 className="fel-heading text-4xl text-white">IRON PARADISE</h2>
+            <h2 className="fel-heading text-4xl text-white">SAND PIT CIRCUIT</h2>
             <p className="max-w-md text-sm text-gray-300">
-              60 seconds at Muscle Beach. <span className="text-[#FFD700]">HOLD SPACE</span> to build lift power, release inside the green zone for a clean rep. Center of the zone = PERFECT. Exercises get harder as you go. Score {WIN_SCORE}+ to win.
+              60 seconds at the Sand Pit. <span className="text-[#FFD700]">HOLD SPACE</span> to build lift power, release inside the green zone for a clean rep. Center of the zone = PERFECT. Exercises get harder as you go. Score {WIN_SCORE}+ to win.
             </p>
             <button
               onClick={() => setStarted(true)}

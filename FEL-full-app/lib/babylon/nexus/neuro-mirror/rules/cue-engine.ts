@@ -95,7 +95,7 @@ const CUES: Record<FaultId, CueCard> = {
     cue: 'Stay in the middle',
     escalate: 'Slower. Stay in the middle.',
     regress: 'Stop. Reset your feet. Squat only as low as you stay in the middle.',
-    reply: 'Stay centred',
+    reply: 'Stay centered',
   },
   lateralShift: {
     cue: 'Weight even on both feet',

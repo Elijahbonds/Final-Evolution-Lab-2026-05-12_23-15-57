@@ -80,7 +80,7 @@ function CarnivalHubInner() {
           >
             <ArrowRight className="h-4 w-4" /> START THE NIGHT
           </button>
-          <p className="mt-3 text-[12px] text-white/50">Every stop still earns its own XP, shards, and credits.</p>
+          <p className="mt-3 text-[12px] text-white/50">Every stop still earns its own rewards.</p>
         </div>
       </main>
     </div>

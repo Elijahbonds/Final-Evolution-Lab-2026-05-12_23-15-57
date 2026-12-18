@@ -11,6 +11,7 @@ import { ExchangeWidget } from './exchange-widget';
 import { ShardStore } from './shard-store';
 import { CATALOG, COIN_STORE_PACKS } from '@/lib/wallet/catalog';
 import { shardSaleCopy } from '@/lib/wallet/purchases';
+import { CURRENCY_LINE } from '@/lib/wallet/currencyCopy';
 
 // /store's "Spend Your Balance" listed every SKU on sale with a Buy button on the generic spend, and 24 of the 30 took
 // the balance and delivered nothing (a wearable nobody could wear, a plan or a kit paid for twice, a session never
@@ -44,7 +45,8 @@ describe('the copy that tells people what Shards buy', () => {
   it('the wallet Get Shards widget promises neither class passes nor scans', () => {
     const html = renderToStaticMarkup(createElement(ExchangeWidget));
     expect(html).toContain('Get Shards');
-    expect(html).toContain('Shards unlock group workouts and 1-on-1 sessions.');
+    expect(html).toContain(CURRENCY_LINE.shards); // LANG-PASS B10: the one shard sentence (was "Shards unlock group workouts and 1-on-1 sessions.")
+    expect(CURRENCY_LINE.shards).toMatch(/group and 1-on-1 sessions/);
     expect(html).not.toMatch(/class pass|scans/i);
   });
 

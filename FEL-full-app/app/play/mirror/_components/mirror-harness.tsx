@@ -1614,8 +1614,8 @@ export function MirrorHarness({
                 {([
                   ['kneeValgus', 'Knees track over toes'],
                   ['heelRise', 'Heels stay down'],
-                  ['armFall', 'Shoulders stay centred'],
-                  ['lateralShift', 'Weight stays centred'],
+                  ['armFall', 'Shoulders stay centered'],
+                  ['lateralShift', 'Weight stays centered'],
                 ] as [SquatFault, string][]).map(([id, label]) => {
                   const judged = cueableFaults([id]).length > 0;
                   const seen = live && squatSeen;

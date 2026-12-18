@@ -44,7 +44,7 @@ const GUIDE: Record<Discipline, Omit<DisciplineGuide, 'id' | 'label' | 'blurb' |
       // PIPELINES (2026-10-06): apply-art-card.ts now paints the real deck (deck_grip + deck_slab) and lays a court card
       // as a centre-court decal on the hoops courts. Kits wait on lane/creator's paint system (routed).
       { where: 'Board decks in board runs (Apply from My Creations)', live: true },
-      { where: 'Centre court on the hoops courts', live: true },
+      { where: 'Center court on the hoops courts', live: true },
       { where: 'Kits', live: false },
     ],
   },

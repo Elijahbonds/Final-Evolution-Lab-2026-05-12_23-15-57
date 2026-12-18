@@ -59,6 +59,6 @@ export interface Branding { name: string | null; accent: string | null; logoUrl:
 export const brandSignOff = (b: Pick<Branding, 'name'> | null, coachName: string): string | null => (b?.name && b.name !== coachName ? `${coachName} · ${b.name}` : null);
 
 export const BRANDING_ERROR_COPY: Record<string, string> = {
-  accent_format: 'Use a colour like #00E5FF.', accent_too_dark: 'That colour is too dark to read on FEL. Pick a brighter one.',
+  accent_format: 'Use a color like #00E5FF.', accent_too_dark: 'That color is too dark to read on FEL. Pick a brighter one.',
   logo_type: 'A PNG, JPEG or WebP, please.', logo_size: 'Logos can be up to 512 KB.', uploads_off: 'Logo uploads are not on yet.', bad_logo: 'That upload did not finish. Try again.',
 };

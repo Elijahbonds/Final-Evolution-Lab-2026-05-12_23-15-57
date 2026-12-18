@@ -529,7 +529,7 @@ export default function ProveIt({
     const plan = await saveClipOnDevice(blob, { share, canShare, download: downloadBlob });
     if (!clipWasSaved(plan)) {
       // Cancelled sheet: not a save. Keep the clip pending so the button stays available.
-      setClipNote('Save cancelled. Tap Save clip to try again.');
+      setClipNote('Save canceled. Tap Save clip to try again.');
       return;
     }
     setClipNote('Stays on this phone.');

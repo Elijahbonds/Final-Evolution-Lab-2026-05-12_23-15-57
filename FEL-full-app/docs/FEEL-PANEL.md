@@ -6200,6 +6200,174 @@ Flags:
 - `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
   the app's call (only city-c8's approved portals are shown).
 
+## lang-pass, 2026-12-17 (the language and brand review, table B as the owner approved it: "take every recommendation")
+
+Two knobs, both at the end of `FEEL_KNOBS`. Both ship ON because the owner chose these changes on 2026-12-17 (B5, B18);
+0 / 72 puts back what was there before.
+
+| Knob | Group | Ships | 0 / old value | What it does |
+|---|---|---|---|---|
+| `hud.actionWords` | Hoops · screen | 1 | 0 = every hint as written (one pad family's button names with a letter key) | The hoops control hints name the device in hand: keys on a keyboard (L SHOOT), the pad's own buttons with a pad (X on one family, SQUARE on the other). Touch is unchanged. Words only; nothing drawn moves. |
+| `hoops.heightMinIn` | Hoops · ratings | 70 | 72 = the old 6 ft 0 floor | How far the hoops builder's Shorter button goes (5 ft 10). Every height from 6 ft 0 up plays exactly as before; 5 ft 10 and 5 ft 11 trade height for speed on the same per-inch line, and no rating drops under the 40 floor. |
+
+Flag (tuned number): `HEIGHT_MIN_IN` in `lib/babylon/hoops/ratings.ts` moved 72 → 70 (the server's accepted range). Why 70 and
+not lower: below 70 a guard's weakest rating would sit on the 40 floor, so a shorter build would gain speed for free. The
+drawn size stays inside the 96–104 percent cosmetic clamp. No phone budget row is touched (words and a builder range only).
+## sanctuary-finish, 2026-12-17 (docs/SANCTUARY-PLAN.md slice 5, the Garden run on screen, and slice 7's last two doors; group "Sanctuary")
+
+Three NEW knobs, placed after `sanctuary.trainOn` in `lib/feel-panel/knobs.ts`. Setting any of them to 0 gives back the garden and
+the Coast as they were. No shipped feel number changed: the walk, the camera, the care rules and the race's arithmetic are the same.
+
+**The knobs:**
+- `sanctuary.exhibitionsOn` **1** (`lib/sanctuary/exhibition.ts`). Your own partner's card offers "Start a garden run"
+  (`[PLACEHOLDER]` name).
+  - Every creature in the garden runs to its mark on the start line, and a banner counts 3, 2, 1.
+  - They run the course in lanes, and the banner shows who leads.
+  - Then comes the finish order with times. A win adds one `sanctuary.ribbons` flag, the save's only change.
+  - It shipped 0 until it was measured (below). It ships 1 because the race is inside the `sanctuary` row upright and sideways.
+- `sanctuary.storyDoorOn` **1** (`lib/sanctuary/door.ts`). The Adventure's chapter end card has "Visit the Sanctuary"
+  (`/play/sanctuary?from=story`). The garden's corner link reads "Back to the story".
+- `sanctuary.coastDoorOn` **1** (`door.ts`, `coastGate.ts`, `coastGateView.ts`, `CoastGateCard.tsx`).
+  - A gate sign by the Coast's Landing at (85, 19). Walk into its 3 m ring and a card opens `/play/sanctuary?from=coast`.
+  - The garden's corner link goes back to the Coast.
+  - The sign is a label over the page, pinned to the spot by projecting it through the Coast's camera each frame. It draws
+    nothing on the canvas.
+
+**New numbers** (all `[TUNE]`; none replaces a tuned one):
+- Lane spacing 0.6 m. Runners in the outer lanes squeeze in by at most 0.6 m per metre of course near trunks and rocks.
+- Gather cap 8 s; count 3 s; finish hold 1.5 s; the result stays up for 20 s.
+- A runner turns at twice the walk's turn rate.
+
+**COURSE changed** (flag). Two bends were added, (13.5, 2) and (2.6, 0), because two legs crossed a tree trunk and the plaza
+basket.
+- Before: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[10,9],[2,8],[0,-9]]`.
+- Now: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[13.5,2],[10,9],[2,8],[2.6,0],[0,-9]]`, about 104.4 m.
+- `race` and `runTime` are unchanged. `raceMarks` repeats their steps, so the screen shows exactly the model's result.
+
+**Measured (lane/sanctuary-finish, 2026-12-17).** These are the rows' own method: `scripts/probes/_perf-sweep.mts` through this
+lane's esbuild static pages (`scripts/probes/sanctuary-finish/run.sh`, port 3927). The phone is 390 × 844 and 844 × 390, DPR 3,
+SwiftShader, CPU ×4, RASTER 4, SEED 7, `?perf=off`, with `CHECK=1` against `mobileBudget.json`. Each figure is the worst frame;
+`p95` is the work p95.
+
+The garden, the fullest garden (`seed=1&met=all`, 24 game s). The race ran from the first second: gather, count and the run.
+
+| | draws | meshes | bodies | GPU tex MB | p95 ms |
+|---|---|---|---|---|---|
+| upright, race off (control) | 176 | 98 | 1 | 50 | 26.9 |
+| upright, race on | 180 | 101 | 1 | 50 | 30.5 |
+| upright, race on (repeat) | 180 | 101 | 1 | 50 | 31.1 |
+| sideways, race off (control) | 231 | 153 | 1 | 50 | 30.1 |
+| sideways, race on | 237 | 158 | 1 | 50 | 32.3 |
+| sideways, race on (repeat) | 237 | 158 | 1 | 50 | 33.2 |
+| **`sanctuary` row budget** | **279** | **185** | **2** | **60** | |
+
+Every run is inside the row, both ways. The race's cost is the start line (one box, a shadow mover) plus creatures bunched on
+the course in view.
+
+**Flag, the plan's p95 bar.** The plan's bar for slice 5 also asks for "phone p95 during a race within the control's noise". The
+race adds about 3 to 4 ms of work p95:
+- Upright: 26.9 → 30.5 / 31.1 ms.
+- Sideways: 30.1 → 32.3 / 33.2 ms.
+- Two race runs agree within 1 ms. There was one control run.
+- On the Coast, two runs whose content differed only by a label that draws nothing were 7 to 9 ms apart.
+
+So "within the noise" is not proven either way. The knob ships 1 on the coordinator brief's rule (inside the row both ways). If the
+owner's eye disagrees, `sanctuary.exhibitionsOn` 0 takes it away.
+
+The Coast at the gate (`drive=85,19`: the player runs from the Landing's arrival into the gate's ring; 12 game s).
+
+| | draws | meshes | bodies | GPU tex MB | p95 ms |
+|---|---|---|---|---|---|
+| upright, gate on | 136 | 66 | 5 | 84 | 49.0 |
+| upright, gate off (control, `coastDoorOn` 0) | 124 | 66 | 5 | 84 | 41.7 |
+| sideways, gate on | 185 | 103 | 5 | 84 | 55.4 |
+| sideways, gate off (control) | 185 | 103 | 5 | 84 | 46.8 |
+| **`coast_zone` row budget** | **164** | **81** | **6** | **76** | |
+
+The gate adds nothing: no mesh, no texture.
+- The same walk with the gate off is the same 185 / 103 / 84 MB.
+- The 12-draw gap upright is noise: the gate has no mesh to draw.
+- **Finding, pre-existing, not this lane's:** walking to the Landing's beach end, the Coast is over its own row sideways, with or
+  without the gate: draws 185 > 164, meshes 103 > 81, texture 84 > 76 MB. The row (136 / 67 / 5 / 63, from the 2026-12-08
+  measurement) was taken on an earlier Coast or at another spot. No limit was raised, and nothing of the Coast's was changed to
+  hide it.
+
+The Coast's static guard (`scripts/coast-zone-budget-tests.ts`) is unchanged and green (19 / 19). A drawn ring and sign
+(2 draws) made its worst place 89 > `PLACE_DRAWS` 87, because the Landing's pieces 6,2 and 6,3 already compute 87. That is why the
+sign is a label.
+
+**The race on the real page** (`race-rig.mts`, the real `/play/sanctuary` stage, 390 × 844 touch):
+- The partner's card offers the run, and the banner counts "Garden run: 3".
+- Mid-run (6.3 s) all three runners are in the `race` act, and the banner reads "ZEPHYR leads".
+- Finish order: ZEPHYR 22.3 s, Pup 28.8 s, Sprout 43.5 s. This is the model's own `race()` result.
+- The save's only changed flag is `sanctuary.ribbons` (0 → 1), and the card reads "1 ribbon". No page error.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/sanctuary-finish/evidence/`.
+## made-mp, 2026-12-17 (WORLD-LOCATIONS-SPEC §4e: made games multiplayer, built dark; group "Nexus · made games")
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `made.testPad` | **0** | The Studio mode card gains **Players** (1 to 6), **Bot match, every seat** (the publish check) and **Play on the test pad** (bots in the empty seats, a local player 2 on I J K L and Enter or a second pad). `/studio` stays held either way. |
+| `made.partyRow` | **0** | The party room's shelf gains a row per approved made game (the list is empty today): the TV runs the game, each phone or pad is a seat (up to 4 in one room). |
+
+`MADE_NET_SEAT` (`lib/adventure/city/cityPresence.ts`, a constant, not a knob) is now **true**: the approved made game's page
+(`/play/shared/<token>`) reads the netd seat a portal's Join or Watch carries. Those buttons still show only with `city.presence`
+(0) on and an approved portal (none), so nothing a player can reach changed.
+
+**What a made game now says** (all optional; every saved game loads unchanged and a one-seat game plays digest-for-digest as
+the solo game did, checked on every fixture): how many play (1 to 6; 4 in one room), teams (2 or 3, colours cyan, orange, lime),
+where each seat starts, what the host sends (`sync`: players, objects, score, timer), late join, how many may watch (what the
+room of 6 leaves). Rules keep their meaning per seat: a seat's hit adds to that seat; a round start or the clock adds to everyone.
+
+**The publish check for a multiplayer game** (`publishGate.ts multiplayerGate`): a seeded bot match (seed 7) with every seat
+filled must finish, and every seat must get a shot. Bot matches at 2, 4 and 6 seats pass on the fixtures; a game with nothing to
+shoot, an empty `sync`, or rules that end the round before anyone shoots is refused with a plain line.
+
+**Online** (host-authoritative, `lib/net/madeGame.ts`): the host's page runs the rules and sends frames of the `sync` list only
+(15 a second, 1 a second after the end) plus the game itself to each seat that arrives (checked by the text screen before use);
+everyone else sends only their aim and shot (30 a second while moving). Invites and codes only (the party's made room, city-c10's
+`p_made`); no chat; nothing ranked, saved, posted or paid; never recorded.
+
+**The loopback** (`scripts/probes/made-mp/loopback.mts` in one `gate-run.sh` hold: this worktree's netd on :3940, the rig page on
+:3939; JSON and JPGs in `/tmp/claude-0/s/588657014458/scratchpad/made-mp/evidence/`):
+- Party: A creates, B joins by code, both ask for the made room: one room, A `h…`, B `net1`. A teen knocking asks too: refused
+  (`waiting`) until the host lets them in, then `net2`.
+- Tabs A (host) and B (`net1`): B gets the game from the host (ready), the host starts at 2 of 3 seats, both shoot their 6 shots;
+  A 10, B 25; the end and every score read the same on A, B and the watcher.
+- Watch: C (`w…`, the portal's watcher seat) draws the game and sends only hello and keep-alive; D, a second watcher, reads
+  "Watching is full for this game." (the fixture allows 1); E (the teen's `net2`, arriving after the start, no late join in this
+  game) does not play.
+- The wire: the host sent only `made`, `mdef` and keep-alive; the others only `hello`, `input` and keep-alive. With `sync`
+  ['score'] the frames carry `s` and the envelope, no `c`, `p` or `o`.
+- The host closing its tab mid-round: the other reads "the host left" inside 5 s. After the end, nothing changes (the result stays).
+- No page error (one 404: the rig has no favicon).
+
+**Phone rows** (re-measured with the knobs at 1):
+- The made game's page draws one 2D canvas: **0 WebGL contexts** (so 0 draws, 0 active meshes, 0 texture MB against any row),
+  backing 780×1336 portrait / 1688×560 landscape, a frame every 16.7 ms (p95 16.8) at 4× CPU throttle, 390×844 DPR 3, both ways.
+- The `city` row (76 draws / 56 active meshes), city-c10's exact sweep (Commons, evening, storm, the board, three friends, its
+  switches on) with `city.presence`, `made.partyRow` and `made.testPad` at 1: portrait 75 / 54 → 76 / 55 (city-c10's after) →
+  **76 / 55**; landscape 75 / 55 → 76 / 56 → **76 / 56**. Unchanged by this lane, on the row, no limit raised.
+
+**The owner's two-phone test** (after the netd redeploy city-c10 lists and a first approved made game):
+1. Phone A starts a party; phone B joins by code. Both open the made game from its portal (`city.presence` 1): A's Join makes the
+   room, B's Join takes `net1`. A sees "2 of N seats taken" and **Start**.
+2. Both aim and shoot: the reticles and scores move together on both; the end banner reads the same.
+3. A third account taps **Watch**: it sees the game and cannot move anyone.
+4. A closes the page mid-round: B reads that the host left.
+
+Flags:
+- No tuned number changed; no budget row or cap moved. New numbers: frames 15 / s, end frames 1 / s, hello 1 s, host gone 5 s,
+  input 30 / s (rest 0.5 s), the game resent every 3 s until received; aim speed 3.6 m/s on the test pad; gate seed 7;
+  players 1 to 6, 4 in one room, 2 to 3 teams, start spots within ±3 m.
+- Tests whose expected behaviour changed (not relaxed): `tests/city-presence/together-client.test.ts` (Join null, Watch a link,
+  now that `MADE_NET_SEAT` is true; the explicit false case is still null); `modeInterpreter.wiring.test.ts` (the bot's import
+  graph now includes `modeMatch.ts`, fenced the same); `touch-table.test.ts` (knows `made-game-play.tsx`, with play rows for its
+  keys and a new test that each has one).
+- `assumption:` the made game's page is `/play/shared/<token>`'s approved-game branch; the board is a flat 2D view until a 3D
+  made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
+  told when watching is full).
+
 ## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
 
 Three new knobs, appended at the end of `lib/feel-panel/knobs.ts`:
@@ -6322,4 +6490,3 @@ Bodies are 5 in every run (the player and 4 townsfolk, as before); particles not
 (a JPG and the full inventory JSON per run).
 
 Not seen: a close look at a LOD2 townsperson. The probe's shots show them only at street distance, where they read the same.
-

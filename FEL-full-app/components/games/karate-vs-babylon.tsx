@@ -123,7 +123,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-start gap-1">
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />
             <CombatStat label="GUARD" value={hnum(hud.guard, 100)} tone="them" />
-            <CombatStat label="CHI" value={hnum(hud.chi, 0)} tone="power" />
+            <CombatStat label="POWER" value={hnum(hud.chi, 0)} tone="power" />
             {hud.focus != null && <CombatStat label="FOCUS" value={hnum(hud.focus, 0)} tone="good" glow={Boolean(hud.focusOn)} title="FOCUS — hold R2" />}
           </div>
           <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
@@ -133,7 +133,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />
-            <CombatStat label="FOE CHI" value={hnum(hud.foeChi, 0)} tone="power" />
+            <CombatStat label="FOE POWER" value={hnum(hud.foeChi, 0)} tone="power" />
           </div>
         </div>
         </CombatHudBand>
@@ -146,7 +146,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
 
       <BootSplash
         modeId="karate_vs"
-        title="STORM DUEL"
+        title="RIVAL ROUNDS"
         phase={phase}
         detail={phase === 'error' ? (loadError ?? undefined) : (countdown ?? undefined)}
         onStart={tapStart}

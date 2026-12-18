@@ -104,7 +104,7 @@ function OneVOneScene({
           if (s.myScore >= TARGET || s.aiScore >= TARGET) { finish(); return; }
           showMsg(deep ? 'DEEP BUCKET +2' : 'BUCKET +1', deep ? '#FFD700' : '#00FF9D', 'defense');
         } else {
-          showMsg('BRICK! AI BALL', '#FF3366', 'defense');
+          showMsg('BRICK! RIVAL BALL', '#FF3366', 'defense');
         }
       }
     };
@@ -119,7 +119,7 @@ function OneVOneScene({
       } else {
         s.aiScore += 1;
         if (s.myScore >= TARGET || s.aiScore >= TARGET) { finish(); return; }
-        showMsg('AI SCORES', '#FF3366', 'offense-aim');
+        showMsg('RIVAL SCORES', '#FF3366', 'offense-aim');
       }
     };
     const onKey = (e: KeyboardEvent) => {
@@ -165,7 +165,7 @@ function OneVOneScene({
       if (s.defenseTimer <= 0 && !s.defenseChoice) {
         s.aiScore += 1;
         if (s.myScore >= TARGET || s.aiScore >= TARGET) { finish(); return; }
-        showMsg('TOO SLOW — AI SCORES', '#FF3366', 'offense-aim');
+        showMsg('TOO SLOW — RIVAL SCORES', '#FF3366', 'offense-aim');
       }
     }
     if (s.phase === 'msg') {
@@ -349,7 +349,7 @@ export default function OneVOne3D(props: GameProps) {
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-4 px-5 py-2 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(0,229,255,0.2)' }}>
             <span className="text-xl font-bold text-white">YOU {hud.myScore}</span>
             <span className="text-xs text-white/50">FIRST TO {TARGET}</span>
-            <span className="text-xl font-bold text-white">AI {hud.aiScore}</span>
+            <span className="text-xl font-bold text-white">RIVAL {hud.aiScore}</span>
           </div>
 
           {/* Phase indicators */}

@@ -4039,6 +4039,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/knobs.ts SANCTUARY_TRAIN_ON',
     hint: 'OFF until the owner says: a drill trains the partner like the other care (the climb wall training of the plan, agility), inside the same 7 training XP a day. It answers and sounds like every care press. Applies on the next visit.',
   },
+  // ── lane/sanctuary-finish (2026-12-17; owner: "Let's finish everything that's specced"): docs/SANCTUARY-PLAN.md slice 5 (the Garden
+  // run on screen) and slice 7's last two doors (the Coast's gate sign, the story's end card). Group "Sanctuary". 0 = as before. ──
+  {
+    id: 'sanctuary.exhibitionsOn', label: 'Sanctuary: the Garden run, a race on screen from your partner card (1) / no race (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/exhibition.ts SANCTUARY_EXHIBITIONS_ON',
+    hint: 'Your own partner card offers a Garden run (a placeholder name): every creature in the garden runs a fixed course round the sand pit, the climb wall and the pond, and stats and the course alone decide it, never luck. A banner shows the count and who leads, then the finish order. A win adds a ribbon to the partner card and nothing else: no XP, no currency, no item. ON since 2026-12-17, measured inside the garden phone row upright and sideways. 0 = no race and nothing of it built. Applies on the next visit.',
+  },
+  {
+    id: 'sanctuary.coastDoorOn', label: 'Sanctuary: a gate sign by the Coast Landing opens it (1) / no sign (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_COAST_DOOR_ON',
+    hint: 'Needs sanctuary.doorsOn. On the sand beside the Landing a ring and a sign say The Sanctuary; standing in the ring shows a card with Visit the Sanctuary, and the garden corner link then goes back to the Coast. Two draws on the Coast. 0 = no sign and no card, as before.',
+  },
+  {
+    id: 'sanctuary.storyDoorOn', label: 'Sanctuary: Visit the Sanctuary on the chapter end card (1) / not there (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Sanctuary',
+    source: 'lib/sanctuary/door.ts SANCTUARY_STORY_DOOR_ON',
+    hint: 'Needs sanctuary.doorsOn. The card a finished chapter brings up gets a Visit the Sanctuary button under Keep exploring and the way out; the garden corner link then goes back to the story. 0 = no button, as before.',
+  },
   // ── lane/finish-p9 (finish pass phase 9, docs/NEXUS-STUDIO.md §16): the Studio plays a mode in place, and thumb-sized handles.
   // The feel panel is mounted under /play only, so on /studio these read their shipped value; `/studio?live=1` turns both on
   // for one page (the owner's phone check). Flipping a constant to 1 ships it. ──
@@ -4121,6 +4138,30 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'city.presence', label: 'Lanternside: your party in the city (see each other, run the bench together, watch a friend, made-game rooms)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · together',
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
+  },
+  // ── lane/lang-pass (owner 2026-12-17, the language pass, B5). Group "Hoops · screen". Ships 1: words only, nothing drawn changes. ──
+  {
+    id: 'hud.actionWords', label: 'Control hint: the keys and the pad in hand named (1) / one console family for all (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/ui/hudHints.ts ACTION_WORDS',
+    hint: 'On: on the keyboard the hoops hints name the keys (L SHOOT, Q BOXES OUT, HOLD SPACE TO RUN); with a pad they name that pad (X on one pad family, SQUARE on the other). Touch is unchanged. 0 = every line in one console family with the key in brackets, as before.',
+  },
+  // ── lane/lang-pass B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story) ──
+  {
+    id: 'hoops.heightMinIn', label: 'Hoops builder: shortest playing height (inches)', def: 70, min: 70, max: 72, step: 1, unit: 'in', group: 'Hoops · ratings',
+    source: 'lib/babylon/hoops/ratings.ts HEIGHT_MIN_BUILDER_IN',
+    hint: 'How far the builder Shorter button goes. 70 = 5ft 10, the widened range (every inch from 6ft 0 up plays exactly as before). 72 = the old 6ft 0 floor. The server accepts 5ft 10 and up either way.',
+  },
+  // ── lane/made-mp (WORLD-LOCATIONS-SPEC §4e: multiplayer for player-made games, built dark). Group "Nexus · made games". Both ship 0:
+  // /studio is held and nothing is approved; 0 = the Studio and the party room exactly as before. ─────────────────────────────────────
+  {
+    id: 'made.testPad', label: 'Nexus Studio: the test pad for multiplayer made games (players, seat bots, a local player 2, the bot match check)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/nexus-studio/madeKnobs.ts MADE_TEST_PAD',
+    hint: 'On the Studio mode card: how many play (1 to 6), a bot match with every seat filled (the publish check: it must finish and every seat must shoot), and play the draft on this screen with bots and a second player (I J K L and Enter, or a second gamepad). Practice only, nothing posted. The Studio stays held.',
+  },
+  {
+    id: 'made.partyRow', label: 'Party room: approved player-made games on the shelf (phones and pads are seats)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Nexus · made games',
+    source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
+    hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
   },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {

@@ -226,7 +226,7 @@ export function DunkFilm(props: { onClose: () => void }) {
         download: downloadBlob,
       });
       setNote(plan.kind === 'cancelled'
-        ? 'Share cancelled. Nothing was saved — try again when ready.'
+        ? 'Share canceled. Nothing was saved — try again when ready.'
         : plan.kind === 'sheet'
           ? 'Share sheet opened. Nothing is posted until you send it.'
           : `Downloaded ${name}. This browser could not open a share sheet for a video file.`);

@@ -37,14 +37,33 @@ const CODE_RUNNERS = /\beval\s*\(|new\s+Function\b|\bFunction\s*\(|\bimport\s*\(
 /** the code without its comments (the headers name what the code must never touch, by name) */
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
 
-const MODE_FILES = ['lib/nexus-studio/modeRules.ts', 'lib/nexus-studio/modeDef.ts', 'lib/nexus-studio/modeInterpreter.ts', 'lib/nexus-studio/modeBot.ts'];
+// lane/made-mp: + the multi-seat match (modeMatch.ts), the wire's packer (madeSync.ts) and the test pad (testPad.ts), fenced the same
+const MODE_FILES = ['lib/nexus-studio/modeRules.ts', 'lib/nexus-studio/modeDef.ts', 'lib/nexus-studio/modeInterpreter.ts', 'lib/nexus-studio/modeBot.ts', 'lib/nexus-studio/modeMatch.ts', 'lib/nexus-studio/madeSync.ts', 'lib/nexus-studio/testPad.ts'];
 
 describe('the rules interpreter: the format and nothing else', () => {
   it('modeInterpreter.ts reaches only the mode format and the rules vocabulary (no Babylon, no package at all)', () => {
     expect([...valueGraph('lib/nexus-studio/modeInterpreter.ts')].sort()).toEqual(['lib/nexus-studio/modeDef.ts', 'lib/nexus-studio/modeInterpreter.ts', 'lib/nexus-studio/modeRules.ts']);
   });
-  it('the bot reaches the interpreter and the format, nothing more', () => {
-    expect([...valueGraph('lib/nexus-studio/modeBot.ts')].sort()).toEqual(['lib/nexus-studio/modeBot.ts', 'lib/nexus-studio/modeDef.ts', 'lib/nexus-studio/modeInterpreter.ts', 'lib/nexus-studio/modeRules.ts']);
+  it('the bot reaches the interpreter, the multi-seat match (lane/made-mp) and the format, nothing more', () => {
+    expect([...valueGraph('lib/nexus-studio/modeBot.ts')].sort()).toEqual(['lib/nexus-studio/modeBot.ts', 'lib/nexus-studio/modeDef.ts', 'lib/nexus-studio/modeInterpreter.ts', 'lib/nexus-studio/modeMatch.ts', 'lib/nexus-studio/modeRules.ts']);
+  });
+  it('lane/made-mp: the match, the wire and the test pad reach the same files and nothing more', () => {
+    const MODE = ['lib/nexus-studio/modeDef.ts', 'lib/nexus-studio/modeInterpreter.ts', 'lib/nexus-studio/modeRules.ts'];
+    expect([...valueGraph('lib/nexus-studio/modeMatch.ts')].sort()).toEqual([...MODE, 'lib/nexus-studio/modeMatch.ts'].sort());
+    expect([...valueGraph('lib/nexus-studio/madeSync.ts')].sort()).toEqual([...MODE, 'lib/nexus-studio/madeSync.ts'].sort());
+    expect([...valueGraph('lib/nexus-studio/testPad.ts')].sort()).toEqual([...MODE, 'lib/nexus-studio/modeBot.ts', 'lib/nexus-studio/modeMatch.ts', 'lib/nexus-studio/testPad.ts'].sort());
+  });
+  it('lane/made-mp: the match result has no field that could carry a payout either', () => {
+    const src = code(read('lib/nexus-studio/modeMatch.ts'));
+    const result = /export interface MatchResult \{([\s\S]*?)\n\}/.exec(src)![1];
+    expect(result).toMatch(/practice: true;/);
+    expect(result).toMatch(/rewards: 'none';/);
+    expect(result).not.toMatch(/\b(?:xp|coins?|credits?|shards?|currency|payout|wallet|stake|rank|ladder|session)\w*\s*:/i);
+  });
+  it('lane/made-mp: the online made game (lib/net/madeGame.ts) reaches nothing fenced: no session route, no score route, no wallet', () => {
+    const g = [...valueGraph('lib/net/madeGame.ts')];
+    for (const f of g) expect(fenced(f), f).toBe(false);
+    expect(code(read('lib/net/madeGame.ts'))).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage/);
   });
   it('none of them touches the network, the page or storage, and none runs code', () => {
     for (const f of MODE_FILES) {

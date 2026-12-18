@@ -27,7 +27,7 @@ export function AvatarFigure({
   const cosmetic = getCosmetic(cosmeticAssetId);
   const cx = 50;
   const top = 130 - b.height;
-  const headR = avatar.sex === 'female' ? 8.5 : 9.5;
+  const headR = avatar.sex === 'female' ? 8.5 : avatar.sex === 'nonbinary' ? 9 : 9.5;   // LANG-PASS B17: the non-binary row sits between
   const headY = top + headR;
   const neckY = headY + headR + 2;
   const chestY = neckY + b.height * 0.16;

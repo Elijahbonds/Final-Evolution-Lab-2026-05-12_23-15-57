@@ -3,6 +3,8 @@
 // same store the page reads (lib/adventure/coast/zoneUi).
 // Phase D: the sports spots' and the townsfolk's cards too.
 //   ?mode=venice_hub (the same rig on the Venice hub: the same-session control)   ?feel=<json> (feel-panel values, e.g. {"coast.streamOn":0})
+//   &drive=<x>,<z>     (lane/sanctuary-finish) once playing, the player runs to that point (the probe's walk seam), e.g. the Sanctuary's
+//                      gate sign by the Landing (lib/sanctuary/coastGate.ts COAST_GATE_AT), so a phone sweep has it in view
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 import { EngineInstrumentation, SceneInstrumentation, type Scene } from '@babylonjs/core';
 import { runMode, InputBus } from '@/lib/babylon';
@@ -45,6 +47,8 @@ void runMode(MODES[q.get('mode') ?? 'coast_zone'], {
     if (p === 'error') W.__err = String(d);
     if (p === 'ready') { W.__readyAt = performance.now(); setTimeout(() => bus.emit({ t: 'button', btn: 'START', pressed: true }), 50); }
     if (p === 'playing' && !W.__ttfp) requestAnimationFrame(() => { W.__ttfp = performance.now(); watchFrames(); });
+    const drive = (q.get('drive') ?? '').split(',').map(Number);   // lane/sanctuary-finish
+    if (p === 'playing' && drive.length === 2 && drive.every(Number.isFinite)) coastProbeDrive({ x: drive[0], z: drive[1] });
   },
   onHud: () => {},
   resultSink: async () => {},

@@ -130,7 +130,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
   // hoops-p08: the control hint for the first plays only, never in pad or key words on a touch screen; the pass chip names the
   // device's own button ('J' on the keys, the pad's word for A, none on the touch deck, whose button already says PASS)
   const { device, family } = useHintDevice();
-  const hint = useHoopsHint('threevthree', typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? hud.hint : '', hud, phase === 'playing', device);
+  const hint = useHoopsHint('threevthree', typeof hud.hint === 'string' && hud.hint && phase === 'playing' ? hud.hint : '', hud, phase === 'playing', device, family);   // LANG-PASS B5: + family
   const passBtn = passKey(device, family);
   const pass = typeof hud.passPreview === 'string' && hud.passPreview ? hud.passPreview : '';
 

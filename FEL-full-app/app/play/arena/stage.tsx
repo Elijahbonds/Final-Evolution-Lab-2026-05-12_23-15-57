@@ -6,6 +6,7 @@
 // With arena.physicsHoops 0 the arena's basketball is the shipped 1v1, so this page sends you there.
 
 import { useEffect, useRef, useState } from 'react';
+import { friendlyLoadError, logLoadError } from '@/lib/ui/friendlyErrors';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
@@ -29,6 +30,7 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { logLoadError('The arena', err); }, [err]);
   const [touch, setTouch] = useState(false);
   const [hud, setHud] = useState<Record<string, HudValue>>({});
   const [pov, setPov] = useState(false);
@@ -105,7 +107,8 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Physics Arena: basketball one on one on real physics" tabIndex={0} />
-      {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-base">The arena did not load. {err}</p>}
+      {/* LANG-PASS L1: a friendly line and a tap to try again; the raw error goes to the console only */}
+      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-left text-base">{friendlyLoadError('The arena')}</button>}
       {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Building the arena…</p>}
       {phase === 'playing' && (
         <>

@@ -39,7 +39,7 @@ export function quickScreenSure(): HowSure {
   const q = TRUST.quickScreen;
   return {
     method: q.method,
-    sure: `The same clean mover got the same colour ${q.sameColourPct}% of the time (angles ± ${num(q.angleSpreadDeg ?? 0, 1)}°) across ${q.runs} computer-made screens; no recorded screen yet.`,
+    sure: `The same clean mover got the same color ${q.sameColourPct}% of the time (angles ± ${num(q.angleSpreadDeg ?? 0, 1)}°) across ${q.runs} computer-made screens; no recorded screen yet.`,
   };
 }
 

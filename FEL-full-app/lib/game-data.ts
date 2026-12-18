@@ -11,7 +11,7 @@ export interface Venue {
 }
 
 export const VENUES: Venue[] = [
-  { key: 'dojo', name: 'Shimogamo Dojo', image: '/venues/dojo-card.jpg', modes: ['The Hundred', 'Storm Duel'], playable: true, href: '/play/karate' },
+  { key: 'dojo', name: 'Cedar Dojo', image: '/venues/dojo-card.jpg', modes: ['The Hundred', 'Rival Rounds'], playable: true, href: '/play/karate' },
   { key: 'venicebeach', name: 'Venice Beach Court', image: '/venues/venicebeach.jpg', modes: ['Flight Night', 'Ones', 'Threes'], playable: true, href: '/play/dunk' },
   { key: 'tenniscourt', name: 'Venice Tennis Court', image: '/venues/tenniscourt.jpg', modes: ['Match Point'], playable: true, href: '/play/tennis' },
   { key: 'skatepark', name: 'Venice Skatepark', image: '/venues/skatepark.jpg', modes: ['Venice Lines'], playable: true, href: '/play/skateboard' },
@@ -22,8 +22,8 @@ export const VENUES: Venue[] = [
   { key: 'baseballpark', name: 'Catalina Ballpark', image: '/venues/baseballpark.jpg', modes: ['Baseball', 'Moonshot Derby'], playable: true, href: '/play/baseball' },
   { key: 'gridiron', name: 'The Gridiron', image: '', modes: ['Breakaway'], playable: true, href: '/play/football' },
   { key: 'lumaveniceshop', name: 'Luma Venice Shop', image: '/venues/lumaveniceshop.jpg', modes: ['Market Browse'], playable: false },
-  { key: 'courtcarnival', name: 'Court Carnival', image: '/venues/courtcarnival.jpg', modes: ['Slam Rush', 'Strike Storm', 'Trick Gauntlet', 'Hot Shot', 'Coin Storm', 'Counter Strike', '+ mini-game night'], playable: true, href: '/play/carnival' },
-  { key: 'octagon', name: 'The Octagon', image: '', modes: ["Ring's Edge"], playable: true, href: '/play/mixedcombat' },
+  { key: 'courtcarnival', name: 'Court Carnival', image: '/venues/courtcarnival.jpg', modes: ['Slam Rush', 'Strike Storm', 'Trick Gauntlet', 'Hot Shot', 'Coin Storm', 'Reversal', '+ mini-game night'], playable: true, href: '/play/carnival' },
+  { key: 'octagon', name: 'The Ring Hall', image: '', modes: ["Ring's Edge"], playable: true, href: '/play/mixedcombat' },
   // 'duelarena' (Weapon Duel) RETIRED from the v1 roster (owner, 2026-09-01:
   // the combat family is Karate VS / Karate Endless / Mixed Combat only).
   { key: 'dunkduel', name: 'Dunk Duel Arena', image: '', modes: ['Prove It'], playable: true, href: '/play/dunkduel' },   // QA P1-28: the mode's name
@@ -33,23 +33,33 @@ export interface RosterAvatar {
   key: string;
   name: string;
   build: 'skinny' | 'athletic' | 'strong' | 'tall' | 'obese';
-  sex: 'male' | 'female';
+  /** 'nonbinary' added by LANG-PASS B17 (2026-12-17). */
+  sex: 'male' | 'female' | 'nonbinary';
   accent: string;
   tagline: string;
   bias: string[];
 }
 
+// LANG-PASS B17 + L5 (owner 2026-12-17, "take every recommendation"): archetype names and lines describe PLAY STYLE, never body
+// size; the profile card prints the name and the bias only (never the internal `build` key). A non-binary row of five is added
+// (the roster is a plain list and `avatarKey` is a free string checked against it, so no schema change). Keys are stored on
+// profiles and stay as they were.
 export const ROSTER: RosterAvatar[] = [
-  { key: 'male-skinny', name: 'Wiry Prospect', build: 'skinny', sex: 'male', accent: '#00E5FF', tagline: 'Light frame, endless motor. Built for speed lines and quick tempo.', bias: ['Speed', 'Agility'] },
-  { key: 'male-athletic', name: 'Court General', build: 'athletic', sex: 'male', accent: '#00FF9D', tagline: 'Balanced all-court athlete. No weak links in the chain.', bias: ['Balanced'] },
-  { key: 'male-strong', name: 'Power Forward', build: 'strong', sex: 'male', accent: '#FF3366', tagline: 'Dense muscle, explosive first step. Lives above the rim.', bias: ['Strength', 'Power'] },
-  { key: 'male-tall', name: 'Skyline', build: 'tall', sex: 'male', accent: '#A855F7', tagline: 'Length for days. Reach advantage in every contest.', bias: ['Power', 'Reach'] },
-  { key: 'male-obese', name: 'Big Engine', build: 'obese', sex: 'male', accent: '#FFD700', tagline: 'Mass moves mass. Immovable in the paint, surprising burst.', bias: ['Strength', 'Endurance'] },
+  { key: 'male-skinny', name: 'Tempo Setter', build: 'skinny', sex: 'male', accent: '#00E5FF', tagline: 'Endless motor. Pushes the pace and lives in the open floor.', bias: ['Speed', 'Agility'] },
+  { key: 'male-athletic', name: 'Court General', build: 'athletic', sex: 'male', accent: '#00FF9D', tagline: 'Balanced all-court player. Does a bit of everything.', bias: ['Balanced'] },
+  { key: 'male-strong', name: 'Power Forward', build: 'strong', sex: 'male', accent: '#FF3366', tagline: 'Explosive first step. Lives above the rim.', bias: ['Strength', 'Power'] },
+  { key: 'male-tall', name: 'Skyline', build: 'tall', sex: 'male', accent: '#A855F7', tagline: 'Long reach. An edge in every contest at the rim.', bias: ['Power', 'Reach'] },
+  { key: 'male-obese', name: 'Paint Boss', build: 'obese', sex: 'male', accent: '#FFD700', tagline: 'Owns the paint. Wins the box-out, then surprises with a burst.', bias: ['Strength', 'Endurance'] },
   { key: 'female-skinny', name: 'Blur', build: 'skinny', sex: 'female', accent: '#00E5FF', tagline: 'First to every loose ball. Change-of-direction specialist.', bias: ['Speed', 'Flexibility'] },
   { key: 'female-athletic', name: 'Prime Mover', build: 'athletic', sex: 'female', accent: '#00FF9D', tagline: 'Two-way engine with elite conditioning and court IQ.', bias: ['Balanced'] },
-  { key: 'female-strong', name: 'Anchor', build: 'strong', sex: 'female', accent: '#FF3366', tagline: 'Sets the tone physically. Wins the contact battles.', bias: ['Strength', 'Power'] },
-  { key: 'female-tall', name: 'High Point', build: 'tall', sex: 'female', accent: '#A855F7', tagline: 'Towers over the play. Untouchable release point.', bias: ['Power', 'Reach'] },
-  { key: 'female-obese', name: 'Wrecking Crew', build: 'obese', sex: 'female', accent: '#FFD700', tagline: 'Heavy hitter with a soft touch. Deceptively agile.', bias: ['Strength', 'Mental'] },
+  { key: 'female-strong', name: 'Anchor', build: 'strong', sex: 'female', accent: '#FF3366', tagline: 'Sets the tone. Wins the contact battles.', bias: ['Strength', 'Power'] },
+  { key: 'female-tall', name: 'High Point', build: 'tall', sex: 'female', accent: '#A855F7', tagline: 'High release point. Hard to contest.', bias: ['Power', 'Reach'] },
+  { key: 'female-obese', name: 'Glass Cleaner', build: 'obese', sex: 'female', accent: '#FFD700', tagline: 'Owns the boards, with a soft touch around the rim.', bias: ['Strength', 'Mental'] },
+  { key: 'nb-skinny', name: 'Quick Step', build: 'skinny', sex: 'nonbinary', accent: '#00E5FF', tagline: 'Gets downhill fast. Changes direction on a dime.', bias: ['Speed', 'Agility'] },
+  { key: 'nb-athletic', name: 'Two-Way', build: 'athletic', sex: 'nonbinary', accent: '#00FF9D', tagline: 'Guards anyone, scores from anywhere.', bias: ['Balanced'] },
+  { key: 'nb-strong', name: 'Rim Runner', build: 'strong', sex: 'nonbinary', accent: '#FF3366', tagline: 'Beats everyone down the floor and finishes strong.', bias: ['Strength', 'Power'] },
+  { key: 'nb-tall', name: 'Lob Threat', build: 'tall', sex: 'nonbinary', accent: '#A855F7', tagline: 'Catches anything near the rim.', bias: ['Power', 'Reach'] },
+  { key: 'nb-heavy', name: 'Post Hub', build: 'obese', sex: 'nonbinary', accent: '#FFD700', tagline: 'Plays through the post and finds the open shooter.', bias: ['Strength', 'Mental'] },
 ];
 
 export interface ShopCard {
@@ -122,7 +132,7 @@ export const TRACKS: Track[] = [
         title: 'Module 1 — The Vertical',
         lessons: [
           { key: 'l1', title: 'Charge Mechanics', concept: 'Jump power scales with charge time. A full charge bar maximizes launch velocity — but overcharging past the sweet spot costs control. Watch the bar: release inside the highlighted band.', drill: 'Play Flight Night and land 3 jumps with 80%+ charge.' },
-          { key: 'l2', title: 'Hang Time Physics', concept: 'During hang time, gravity scales to 0.65 — the slow-mo window. Your PRQ grade adds hang bonus: ELITE +0.30s, PRIMED +0.15s. More hang = more time to execute tricks.', drill: 'Score at least 2 hang-time points in one dunk.' },
+          { key: 'l2', title: 'Hang Time Physics', concept: 'In the air, the game slows down a little, so jumps feel floaty. A higher PRQ grade (your readiness score) gives you a bit more hang time. More hang means more time to finish your trick.', drill: 'Score at least 2 hang-time points in one dunk.' },
           { key: 'l3', title: 'The Gather Step', concept: 'Elite dunkers convert horizontal speed into vertical lift through the gather. In-game, your approach speed multiplies with your Speed attribute.', drill: 'Win a dunk round with a PERFECT timing bonus.' },
         ],
       },
@@ -130,9 +140,9 @@ export const TRACKS: Track[] = [
         key: 'm2',
         title: 'Module 2 — Style Systems',
         lessons: [
-          { key: 'l1', title: 'Trick Complexity', concept: 'POWER (\u2191) dunks are safe: moderate complexity, high consistency. FLASHY (\u2190\u2192) raises complexity but tightens the QTE window. SIGNATURE (\u2193) is max complexity — reserve it for full-charge jumps.', drill: 'Execute one of each style in a single contest.' },
-          { key: 'l2', title: 'Timing Windows', concept: 'The apex QTE grades your tap: PERFECT +1.0, GREAT +0.5, GOOD +0. A MISS costs a full point. The window shrinks as trick complexity rises.', drill: 'Chain two consecutive PERFECT dunks.' },
-          { key: 'l3', title: 'Reading the Scoreboard', concept: 'First to 21 style points wins. Score = hang time (0-2) + complexity (0-2) + timing bonus. Bank safe POWER dunks when leading; go SIGNATURE when trailing.', drill: 'Beat the AI opponent in a full contest.' },
+          { key: 'l1', title: 'Trick Complexity', concept: 'POWER (\u2191) dunks are safe: moderate complexity, high consistency. FLASHY (\u2190\u2192) raises complexity but makes the timing tap harder. SIGNATURE (\u2193) is max complexity — reserve it for full-charge jumps.', drill: 'Execute one of each style in a single contest.' },
+          { key: 'l2', title: 'Timing Windows', concept: 'Tap at the top of your jump. The tap is graded: PERFECT +1.0, GREAT +0.5, GOOD +0. A MISS costs a full point. The harder the trick, the smaller the window.', drill: 'Chain two consecutive PERFECT dunks.' },
+          { key: 'l3', title: 'Reading the Scoreboard', concept: 'First to 21 style points wins. Score = hang time (0-2) + complexity (0-2) + timing bonus. Bank safe POWER dunks when leading; go SIGNATURE when trailing.', drill: 'Beat your rival in a full contest.' },
         ],
       },
     ],
@@ -149,18 +159,18 @@ export const TRACKS: Track[] = [
         key: 'm1',
         title: 'Module 1 — Strike Vocabulary',
         lessons: [
-          { key: 'l1', title: 'The Jab (\u25A1)', concept: 'Fastest strike, 1 point. The jab starts every chain — its short recovery keeps the 0.5s combo window alive. Speed beats power early in a chain.', drill: 'Land a 5-hit chain in The Hundred.' },
-          { key: 'l2', title: 'The Kick (\u25B3)', concept: 'Slower, 2 points, longer reach. Kicks are chain finishers — cash in the multiplier before the window closes.', drill: 'Finish a 3+ chain with a kick.' },
-          { key: 'l3', title: 'The Special (\u25CB)', concept: '3 points, big commitment. Whiffing a special drops your chain and leaves you open. Land it only on staggered opponents.', drill: 'Land 3 specials in one session.' },
+          { key: 'l1', title: 'The Jab', concept: 'Fastest strike, 1 point. The jab starts every chain, and its quick recovery keeps your combo going. Speed beats power early in a chain.', drill: 'Land a 5-hit chain in The Hundred.' },
+          { key: 'l2', title: 'The Kick', concept: 'Slower, 2 points, longer reach. Kicks are chain finishers — cash in the multiplier before the window closes.', drill: 'Finish a 3+ chain with a kick.' },
+          { key: 'l3', title: 'The Special', concept: '3 points, big commitment. Whiffing a special drops your chain and leaves you open. Land it only on staggered opponents.', drill: 'Land 3 specials in one session.' },
         ],
       },
       {
         key: 'm2',
         title: 'Module 2 — Defense & Waves',
         lessons: [
-          { key: 'l1', title: 'Block Cone (\u2715)', concept: 'Holding block covers a 90\u00B0 frontal cone. Blocked hits deal zero damage and open a 0.15s counter window — strike inside it for bonus damage.', drill: 'Execute 3 counter-hits after blocks.' },
-          { key: 'l2', title: 'Neural Burst', concept: 'NeuralDrive builds as you land clean hits. At 80+, burst activates: 1.5\u00D7 multiplier with purple aura. Spend it on dense waves.', drill: 'Trigger Neural Burst in a session.' },
-          { key: 'l3', title: 'Wave Scaling', concept: 'Waves 1-3: single opponents, aggression 0.6-0.8. By wave 13+: 3 opponents, aggression 1.4, speed \u00D71.15. Survive by rotating — never let them flank.', drill: 'Reach wave 5 in The Hundred.' },
+          { key: 'l1', title: 'The Block', concept: 'Holding block covers what is in front of you. Blocked hits do no damage and open a short counter window: strike inside it for bonus damage.', drill: 'Execute 3 counter-hits after blocks.' },
+          { key: 'l2', title: 'Neural Burst', concept: 'NeuralDrive builds as you land clean hits. When it is nearly full, your burst kicks in: your boost makes your hits count for more, and you glow purple. Spend it on crowded waves.', drill: 'Trigger Neural Burst in a session.' },
+          { key: 'l3', title: 'Wave Scaling', concept: 'Early waves send one opponent at a time. Later waves send three at once, and the rivals get more aggressive and faster. Keep moving, and never let them get behind you.', drill: 'Reach wave 5 in The Hundred.' },
         ],
       },
     ],
@@ -168,7 +178,7 @@ export const TRACKS: Track[] = [
 ];
 
 export const MODE_INFO: Record<string, { name: string; venue: string; href: string }> = {
-  karateEndless: { name: 'The Hundred', venue: 'Shimogamo Dojo', href: '/play/karate' },
+  karateEndless: { name: 'The Hundred', venue: 'Cedar Dojo', href: '/play/karate' },
   // BOTH OF THESE SHIPPED UNREACHABLE (owner, 2026-09-19: "its also missing from the registry on the link"). They are
   // in ENABLED_BABYLON_MODES and they have routes, but with no MODE_INFO row nothing on /modes ever linked to them —
   // the only way in was to type the URL.
@@ -191,23 +201,23 @@ export const MODE_INFO: Record<string, { name: string; venue: string; href: stri
   surfing: { name: 'The Break', venue: 'Surf Break', href: '/play/surf' },
   golf: { name: 'The Loop', venue: 'Coastal Links', href: '/play/golf' },
   freerun: { name: 'Free Run', venue: 'The Yard', href: '/play/freerun' },
-  training: { name: 'Iron Paradise', venue: 'Muscle Beach Gym', href: '/play/training' },
+  training: { name: 'Sand Pit Circuit', venue: 'The Sand Pit Gym', href: '/play/training' },
   hoops1v1: { name: 'Ones', venue: 'Venice Beach Court', href: '/play/onevone' },
   hoops3v3: { name: 'Threes', venue: 'Venice Beach Court', href: '/play/threevthree' },
   carnival: { name: 'Game Night', venue: 'Venice Beach Court', href: '/play/carnival' },
   threePoint: { name: 'Downtown', venue: 'Venice Beach Court', href: '/play/threepoint' },
-  karateVersus: { name: 'Storm Duel', venue: 'Shimogamo Dojo', href: '/play/karate-vs' },
+  karateVersus: { name: 'Rival Rounds', venue: 'Cedar Dojo', href: '/play/karate-vs' },
   whoSceneIt: { name: 'Spot the Scene', venue: 'Scene Vault', href: '/play/who-scene-it' },
   bigAir: { name: 'Stomp', venue: 'Mountain Slope', href: '/play/big-air' },
   tiebreak: { name: 'Tiebreak Blitz', venue: 'Venice Tennis Court', href: '/play/tiebreak' },
   // sprint / duel / showdown were retired from the v1 roster on 2026-09-01, then revived when the owner asked
   // to include and improve them. They are enabled Babylon routes now; keep the catalogue rows live.
-  storyMode: { name: 'The Nexus Initiative', venue: 'The Nexus', href: '/story' },
+  storyMode: { name: 'Archive: The Nexus Initiative', venue: 'The Nexus', href: '/story' },   // LANG-PASS B21: relabelled as an archive, never deleted
   football: { name: 'Breakaway', venue: 'The Gridiron', href: '/play/football' },
-  mixedcombat: { name: "Ring's Edge", venue: 'The Octagon', href: '/play/mixedcombat' },
+  mixedcombat: { name: "Ring's Edge", venue: 'The Ring Hall', href: '/play/mixedcombat' },
   dunkduel: { name: 'Prove It', venue: 'Venice Beach Court', href: '/play/dunkduel' },
-  volleyball: { name: 'Beach Rally', venue: 'Nexus Volleyball Court', href: '/play/volleyball' },
-  showdown: { name: 'Showdown', venue: 'Shimogamo Dojo', href: '/play/showdown' },
+  volleyball: { name: 'Beach Rally', venue: 'Venice Volleyball Court', href: '/play/volleyball' }, // LANG-PASS B20: was Nexus Volleyball Court
+  showdown: { name: 'Showdown', venue: 'Cedar Dojo', href: '/play/showdown' },
   duel: { name: 'Duel', venue: 'Neon Cage', href: '/play/duel' },   // QA P1-16/P1-28: the Duel never fights in the dojo; its default arena
   sprint: { name: 'Beach Sprint', venue: 'Stadium Straight', href: '/play/sprint' },   // QA P1-19: its home place, not the gym
   // HOTFIX (2026-09-24): keyed 'music', the mode the Academy's GameShell saves the session under. The Arena and the
