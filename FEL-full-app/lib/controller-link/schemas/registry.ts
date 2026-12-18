@@ -11,6 +11,20 @@
 import type { ModeControllerConfig } from '../types';
 
 export const MODE_CONTROLLERS: Record<string, ModeControllerConfig> = {
+  // ── A player-made game (lane/made-mp, WORLD-LOCATIONS-SPEC §4e Stage A) ─────────────────────────────────────────────────
+  // Every made game uses this one layout in the party room: the d-pad moves your reticle on the board, SHOOT starts the power
+  // meter and SHOOT again lets the shot go. Read by lib/controller-link/modeBridge.ts toMadeSeat (one seat per phone).
+  made_game: {
+    modeId: 'made_game',
+    title: 'Made game',
+    maxPlayers: 4,
+    askName: true,
+    schemas: [
+      { kind: 'dpad', dpad: { action: 'move' } },
+      { kind: 'button', buttons: [{ action: 'shoot', label: 'SHOOT', color: '#34d399' }] },
+    ],
+  },
+
   // ── The Flip (Music Academy, lane 2 M1b) ─────────────────────────────────
   // The phone IS the pad controller: sixteen pads in a 4×4 grid, actions pad_0…pad_15 (row-major, same order as the
   // keyboard map 1234 / qwer / asdf / zxcv). Colours rotate per row so a bank reads at a glance.

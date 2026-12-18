@@ -6200,6 +6200,71 @@ Flags:
 - `assumption:` a made game's party room is named by its `StudioModeDef` id and version only; whether a game is approved stays
   the app's call (only city-c8's approved portals are shown).
 
+## made-mp, 2026-12-17 (WORLD-LOCATIONS-SPEC §4e: made games multiplayer, built dark; group "Nexus · made games")
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `made.testPad` | **0** | The Studio mode card gains **Players** (1 to 6), **Bot match, every seat** (the publish check) and **Play on the test pad** (bots in the empty seats, a local player 2 on I J K L and Enter or a second pad). `/studio` stays held either way. |
+| `made.partyRow` | **0** | The party room's shelf gains a row per approved made game (the list is empty today): the TV runs the game, each phone or pad is a seat (up to 4 in one room). |
+
+`MADE_NET_SEAT` (`lib/adventure/city/cityPresence.ts`, a constant, not a knob) is now **true**: the approved made game's page
+(`/play/shared/<token>`) reads the netd seat a portal's Join or Watch carries. Those buttons still show only with `city.presence`
+(0) on and an approved portal (none), so nothing a player can reach changed.
+
+**What a made game now says** (all optional; every saved game loads unchanged and a one-seat game plays digest-for-digest as
+the solo game did, checked on every fixture): how many play (1 to 6; 4 in one room), teams (2 or 3, colours cyan, orange, lime),
+where each seat starts, what the host sends (`sync`: players, objects, score, timer), late join, how many may watch (what the
+room of 6 leaves). Rules keep their meaning per seat: a seat's hit adds to that seat; a round start or the clock adds to everyone.
+
+**The publish check for a multiplayer game** (`publishGate.ts multiplayerGate`): a seeded bot match (seed 7) with every seat
+filled must finish, and every seat must get a shot. Bot matches at 2, 4 and 6 seats pass on the fixtures; a game with nothing to
+shoot, an empty `sync`, or rules that end the round before anyone shoots is refused with a plain line.
+
+**Online** (host-authoritative, `lib/net/madeGame.ts`): the host's page runs the rules and sends frames of the `sync` list only
+(15 a second, 1 a second after the end) plus the game itself to each seat that arrives (checked by the text screen before use);
+everyone else sends only their aim and shot (30 a second while moving). Invites and codes only (the party's made room, city-c10's
+`p_made`); no chat; nothing ranked, saved, posted or paid; never recorded.
+
+**The loopback** (`scripts/probes/made-mp/loopback.mts` in one `gate-run.sh` hold: this worktree's netd on :3940, the rig page on
+:3939; JSON and JPGs in `/tmp/claude-0/s/588657014458/scratchpad/made-mp/evidence/`):
+- Party: A creates, B joins by code, both ask for the made room: one room, A `h…`, B `net1`. A teen knocking asks too: refused
+  (`waiting`) until the host lets them in, then `net2`.
+- Tabs A (host) and B (`net1`): B gets the game from the host (ready), the host starts at 2 of 3 seats, both shoot their 6 shots;
+  A 10, B 25; the end and every score read the same on A, B and the watcher.
+- Watch: C (`w…`, the portal's watcher seat) draws the game and sends only hello and keep-alive; D, a second watcher, reads
+  "Watching is full for this game." (the fixture allows 1); E (the teen's `net2`, arriving after the start, no late join in this
+  game) does not play.
+- The wire: the host sent only `made`, `mdef` and keep-alive; the others only `hello`, `input` and keep-alive. With `sync`
+  ['score'] the frames carry `s` and the envelope, no `c`, `p` or `o`.
+- The host closing its tab mid-round: the other reads "the host left" inside 5 s. After the end, nothing changes (the result stays).
+- No page error (one 404: the rig has no favicon).
+
+**Phone rows** (re-measured with the knobs at 1):
+- The made game's page draws one 2D canvas: **0 WebGL contexts** (so 0 draws, 0 active meshes, 0 texture MB against any row),
+  backing 780×1336 portrait / 1688×560 landscape, a frame every 16.7 ms (p95 16.8) at 4× CPU throttle, 390×844 DPR 3, both ways.
+- The `city` row (76 draws / 56 active meshes), city-c10's exact sweep (Commons, evening, storm, the board, three friends, its
+  switches on) with `city.presence`, `made.partyRow` and `made.testPad` at 1: portrait 75 / 54 → 76 / 55 (city-c10's after) →
+  **76 / 55**; landscape 75 / 55 → 76 / 56 → **76 / 56**. Unchanged by this lane, on the row, no limit raised.
+
+**The owner's two-phone test** (after the netd redeploy city-c10 lists and a first approved made game):
+1. Phone A starts a party; phone B joins by code. Both open the made game from its portal (`city.presence` 1): A's Join makes the
+   room, B's Join takes `net1`. A sees "2 of N seats taken" and **Start**.
+2. Both aim and shoot: the reticles and scores move together on both; the end banner reads the same.
+3. A third account taps **Watch**: it sees the game and cannot move anyone.
+4. A closes the page mid-round: B reads that the host left.
+
+Flags:
+- No tuned number changed; no budget row or cap moved. New numbers: frames 15 / s, end frames 1 / s, hello 1 s, host gone 5 s,
+  input 30 / s (rest 0.5 s), the game resent every 3 s until received; aim speed 3.6 m/s on the test pad; gate seed 7;
+  players 1 to 6, 4 in one room, 2 to 3 teams, start spots within ±3 m.
+- Tests whose expected behaviour changed (not relaxed): `tests/city-presence/together-client.test.ts` (Join null, Watch a link,
+  now that `MADE_NET_SEAT` is true; the explicit false case is still null); `modeInterpreter.wiring.test.ts` (the bot's import
+  graph now includes `modeMatch.ts`, fenced the same); `touch-table.test.ts` (knows `made-game-play.tsx`, with play rows for its
+  keys and a new test that each has one).
+- `assumption:` the made game's page is `/play/shared/<token>`'s approved-game branch; the board is a flat 2D view until a 3D
+  made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
+  told when watching is full).
+
 ## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
 
 Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The

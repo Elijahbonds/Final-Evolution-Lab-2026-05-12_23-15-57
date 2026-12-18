@@ -808,6 +808,14 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     expect(src).toMatch(new RegExp(`export const CITY_PRESENCE = ${k.def};`));
   });
+  it('lane/made-mp: multiplayer made games (§4e) are two switches in their own group, constants beside their reads, both shipped 0 (built dark)', () => {
+    for (const [id, file, name] of [['made.testPad', 'lib/nexus-studio/madeKnobs.ts', 'MADE_TEST_PAD'], ['made.partyRow', 'lib/party/madeRoom.ts', 'MADE_PARTY_ROW']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group, k.def], id).toEqual([0, 1, 1, 'Nexus · made games', 0]);
+      expect(k.label).not.toMatch(/'/);
+      expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
   it('lane/hoops-sound: the court music and the booth are registered with their constants, both switches ON, each 0 = today', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.courtMusicOn')).toBe(MOOD.COURT_MUSIC_ON); expect(MOOD.COURT_MUSIC_ON).toBe(1);
@@ -983,7 +991,7 @@ describe('the feel knob catalogue', () => {
     expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
   });
 
-  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; both ship 0 until measured', () => {
+  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 0, the grey 1 (measured)', () => {
     const src = readFileSync('lib/babylon/adventure/story/ch2.ts', 'utf8');
     for (const [id, name] of [['story.ch2', 'STORY_CH2'], ['story.ch2Grey', 'STORY_CH2_GREY']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -993,5 +1001,6 @@ describe('the feel knob catalogue', () => {
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
+    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
   });
 });
