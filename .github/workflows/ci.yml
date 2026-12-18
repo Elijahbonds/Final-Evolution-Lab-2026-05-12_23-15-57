@@ -100,6 +100,8 @@ jobs:
           npx tsx scripts/ci-suite.ts --require-db
       - name: production build
         env:
+          # The build's JS heap reached ~3.75 GB at Node's default ~4 GB limit and OOMed (owner, 2026-12-17: raise it).
+          NODE_OPTIONS: --max-old-space-size=6144
           NEXT_DIST_DIR: .next-verify
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
           NEXTAUTH_SECRET: ci-only-not-a-secret
