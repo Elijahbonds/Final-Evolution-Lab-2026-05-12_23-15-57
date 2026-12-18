@@ -181,9 +181,9 @@ route stays unlisted (noindex, in no mode list or picker) until the owner OKs th
 | 2 | Care | `sanctuary.careOn` 1, `sanctuary.fruitRegrowSec` 45, `sanctuary.basketMax` 6 | **ON** (no rewards: mood, fullness and affinity live only in the garden) | Headless care sim: a scripted visit (pick, feed, pet, play) moves mood, fullness and affinity the expected way; the save round-trips through the real sanitiser; 1,000 pets in a minute stay under the cap; 3 hours away empties fullness and leaves affinity alone; no key outside `sanctuary.*` changes. Rig: p95 with care running within the slice-1 noise. Picture: hearts over a petted partner. |
 | 3 | Growth that shows | `sanctuary.careTrainOn` **1** since 2026-12-01 (care trains the partner's stats and stage), `sanctuary.careTrainScale` 1, `sanctuary.careBondOn` **1** since 2026-12-01 (0.5 a care, 2 a day), `sanctuary.growthLookOn` 1 (the line's marks on the body) | Body **ON**; training and bond **OFF**: they are progression (XP-like), the owner's call | Headless 30-day sim per species × three care diets: stages arrive on the Garden's thresholds, the diet picks the branch, the same inputs replay the same partner, one day can never move more than one stage. Contact sheet: 3 species × 3 stages × 3 branches. |
 | 4 | Make it yours | `sanctuary.renameOn` 1, `sanctuary.tintOn` **0**, `sanctuary.accessoriesOn` **0** | Rename and card **ON**; tint and accessories **OFF** (palette and art direction are the owner's) | Save round trip; the sanitiser rejects junk; nothing paid or random (a test walks every unlock and finds only affinity gates). Picture: the card. |
-| 5 | Exhibitions | `sanctuary.exhibitionsOn` **0** until measured | ON only when the bar holds | Deterministic race sim (same stats, same result); the save's only change is a `sanctuary.*` ribbon flag; phone p95 during a race within the control's noise. |
+| 5 | Exhibitions | `sanctuary.exhibitionsOn` **1** since 2026-12-17 (measured inside the `sanctuary` row; lane/sanctuary-finish) | **ON**: the Garden run on screen from your partner's card | Deterministic race sim (same stats, same result); the save's only change is a `sanctuary.*` ribbon flag; phone p95 during a race within the control's noise. |
 | 6 | Persistence | — | with each slice | Save stays under its 48 KB cap with every flag set; corrupt flags read as defaults. |
-| 7 | Doors | `sanctuary.doorsOn` **1** since 2026-12-01 (owner: "Add a door now") | **ON**: Play's chip and the picker's door | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
+| 7 | Doors | `sanctuary.doorsOn` **1** since 2026-12-01 (owner: "Add a door now") | **ON**: Play's chip and the picker's door; since 2026-12-17 also the story's end card (`sanctuary.storyDoorOn` 1) and the Coast's gate sign by the Landing (`sanctuary.coastDoorOn` 1) | Every door lands on the garden and back; the every-screen score of `/play/sanctuary` is not below `/play/coast`'s. |
 | 8 | The alignment axis | `sanctuary.alignOn` **0** (the axis moves and is shown on the card), `sanctuary.alignLookOn` **0** (halo / crest, tint, motes, idle) | **OFF**: names, palette and a new player-visible system are the owner's | Headless: the care → alignment paths above (each pole reachable by its care, at most 6 a day, deterministic, no drift from neglect). Pictures: each species at Neutral, Pole A and Pole B. Phone p95 with motes on within the control's noise. |
 | 9 | Two themed gardens | `sanctuary.poleGardensOn` **0** | **OFF** until the owner names and colours them | Unlock only past ±80 (headless); each garden's phone p95 and load within the tennis control's noise; pictures of both. |
 | 10 | Rebirth and the apex form | `sanctuary.rebirthOn` **1** since 2026-12-01 (owner: "Yes, build it"), `sanctuary.apexOn` **0** (not built) | Rebirth **ON**; the apex form and the axis **OFF** and unnamed | The sim's table: dedicated 28–42 days to the apex form (was 50–110 before the owner's "Make it faster", 2026-12-01), casual more than twice that, neglected never; rebirth refused to a neglected partner; the kept share exact; nothing random (the same care replays the same partner). |
@@ -268,3 +268,25 @@ accessory meshes. Until then everything is code on primitives and the Kenney nat
   creature trim (`bodyTrimOn`: still parts merged by material, the eyes batched) and the signs, hearts and ball as shadow movers
   took the fullest garden's worst phone frame from 354 to 232 draws sideways; its row is `sanctuary` in `mobileBudget.json`. The
   climb-wall verb is built as a Train button behind `sanctuary.trainOn` 0 (the owner's call). Numbers: `docs/FEEL-PANEL.md` "finish-p6".
+- 2026-12-17 (lane/sanctuary-finish; owner 2026-12-17 "let's finish everything that's specced"): **slice 5 on screen and
+  slice 7's last two doors.**
+  - **The Garden run** (`[PLACEHOLDER]` name) runs on screen behind `sanctuary.exhibitionsOn`, which ships **1**. It was
+    measured inside the garden's phone row, upright and sideways.
+    - Your partner's care card offers "Start a garden run". Every creature in the garden runs to its mark on a start line,
+      a banner counts 3, 2, 1, and they run the course in lanes.
+    - The finish order is the pure model's own result (`exhibition.ts` `race` / `raceMarks`; first over the line wins).
+    - A win by your partner adds one `sanctuary.ribbons` flag, the save's only change. No currency, XP or item.
+    - Only your own partner can start a run. A loaned partner gets no ribbon.
+    - Code: `exhibition.ts` (`GardenRun`, the lanes), `life.ts` (the `toStart` / `race` acts), `raceView.ts` (the line, one
+      shadow-mover box), `SanctuaryMode.ts`, `app/play/sanctuary/stage.tsx` (the banner, the finish order, the ribbons).
+  - **COURSE changed:** two bends added, (13.5, 2) and (2.6, 0), so that no leg crosses a tree trunk or the plaza basket.
+    - Before: `[[0,-9],[-11,-8],[-18,-11],[-12,5],[6,4],[14,-4],[10,9],[2,8],[0,-9]]`.
+    - Now: 11 points, about 104.4 m. The run's arithmetic is unchanged.
+  - **Doors** (each behind its own switch, plus `sanctuary.doorsOn`):
+    - The Adventure's chapter end card has "Visit the Sanctuary" (`sanctuary.storyDoorOn` 1).
+    - The Coast has a gate sign by the Landing at (85, 19) (`sanctuary.coastDoorOn` 1). Walk into it and a card opens
+      `/play/sanctuary?from=coast`.
+    - The garden's corner link goes back to the Coast or the Story.
+    - The Coast's sign is a label over the page, pinned to the spot, and draws nothing on the canvas. The reason: the
+      Landing's pieces sit at the Coast guard's `PLACE_DRAWS` 87 already, and a drawn ring and sign made 89.
+  - Numbers: `docs/FEEL-PANEL.md` "sanctuary-finish".
