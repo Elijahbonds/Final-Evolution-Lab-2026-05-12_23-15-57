@@ -111,13 +111,14 @@ function bakeWhy(body: Mesh, meshes: AbstractMesh[]): string {
 }
 /** Pause every clip at a fixed frame (the same moment for a before and an after), draw, and keep the frame's bytes. */
 async function shot(name: string): Promise<{ jpg: string; px: number }> {
-  for (const g of scene.animationGroups) if (g.isPlaying) { g.goToFrame(g.from + (g.to - g.from) * 0.37); g.pause(); }
+  const held = scene.animationGroups.filter((g) => g.isPlaying);
+  for (const g of held) { g.goToFrame(g.from + (g.to - g.from) * 0.37); g.pause(); }
   for (let i = 0; i < 3; i++) scene.render();
   const w = engine.getRenderWidth(), h = engine.getRenderHeight();
   const px = await engine.readPixels(0, 0, w, h, true, true) as Uint8Array;
   const bytes = new Uint8Array(px.buffer.slice(px.byteOffset, px.byteOffset + w * h * 4));
   shots.set(name, bytes);
-  for (const g of scene.animationGroups) if (g.isPaused) g.play(true);
+  for (const g of held) g.play(true);
   return { jpg: (engine.getRenderingCanvas() as HTMLCanvasElement).toDataURL('image/jpeg', 0.9), px: bytes.length / 4 };
 }
 /** Pixels that differ between two kept shots, and the largest step (0 px = the same frame). */
