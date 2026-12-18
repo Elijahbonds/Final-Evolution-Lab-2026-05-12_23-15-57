@@ -5,7 +5,7 @@ import { PartyClient, type PartyIo } from '@/lib/party/social/client';
 import { Together, REMOTE_STALE_MS, SEND_LOOK_MS, readWatch, readMade } from '@/lib/party/social/together';
 import {
   BENCH_R, CITY_PRESENCE, PHONE_FRIENDS_MAX, actOf, benchFriends, benchStart, crowdCapWith, doorPlaying, friendsDrawn, lookToSend,
-  madeHrefs, madeOnPortal, playingNow, watchHref,
+  madeHrefs, madeOnPortal, playingNow, watchHref, MADE_NET_SEAT,
 } from '@/lib/adventure/city/cityPresence';
 import { cityTogether } from '@/lib/adventure/city/cityTogether';
 import { PHONE_MAX_PEOPLE, PHONE_PER_STAND } from '@/lib/adventure/city/cityLifePeople';
@@ -193,7 +193,10 @@ describe('the city\'s rules', () => {
     const members = [{ peer: 'm2', name: 'BO', connected: true, activity: null }];
     expect(madeOnPortal({ def: 'mode_x' }, made, members)).toEqual(['BO']);
     expect(madeOnPortal({}, made, members)).toEqual([]);   // a portal without its def shows no room
-    expect(madeHrefs('tok12345', made, 'm1', 'w1')).toBeNull();   // MADE_NET_SEAT false today
+    // lane/made-mp: MADE_NET_SEAT is on (the approved made game's page reads its seat), so the default answers; off, it is still null
+    expect(MADE_NET_SEAT).toBe(true);
+    expect(madeHrefs('tok12345', made, 'm1', 'w1')).toEqual({ join: null, watch: '/play/shared/tok12345?net=mg-A-1&peer=w1&party=1&from=city&spot=com.portals' });
+    expect(madeHrefs('tok12345', made, 'm1', 'w1', false)).toBeNull();
     expect(madeHrefs('tok12345', made, 'm2', 'w1', true)).toEqual({ join: '/play/shared/tok12345?net=mg-A-1&peer=h1&party=1&from=city&spot=com.portals', watch: '/play/shared/tok12345?net=mg-A-1&peer=w1&party=1&from=city&spot=com.portals' });
   });
 });

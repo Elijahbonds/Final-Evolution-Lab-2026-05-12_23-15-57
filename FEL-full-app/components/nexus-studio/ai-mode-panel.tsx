@@ -21,6 +21,7 @@ import { playWithBot } from '@/lib/nexus-studio/modeBot';
 import type { RunResult } from '@/lib/nexus-studio/modeInterpreter';
 import type { StudioApi } from './use-studio';
 import { C, PanelTitle } from './ui';
+import { MadeTestPad } from './made-test-pad';
 
 export const AI_MODE_PATH = '/api/cell/mode';
 export const AI_MODE_EXAMPLES = [
@@ -141,6 +142,8 @@ export function AiModePanel({ studio, onApplied }: { studio: StudioApi; onApplie
               {resultLine(test)}. <span style={{ color: C.dim }}>{PRACTICE_LINE}</span>
             </p>
           )}
+          {/* lane/made-mp (§4e): the player fields and the test pad, behind made.testPad (0: nothing) */}
+          <MadeTestPad mode={mode} patch={(p) => studio.run({ label: 'Players', ops: [{ op: 'patchMode', id: mode.id, patch: p }] })} />
         </div>
       )}
     </section>

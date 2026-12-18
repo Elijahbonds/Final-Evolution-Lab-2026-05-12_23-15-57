@@ -18,11 +18,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HostSession } from '@/lib/controller-link/host';
-import { toInputBus } from '@/lib/controller-link/modeBridge';
+import { felToMadeSeat, toInputBus, toMadeSeat } from '@/lib/controller-link/modeBridge';
 import { linkErrorText } from '@/lib/controller-link/transport/signaling';
 import type { ControlEvent, LinkState, LobbyPeer } from '@/lib/controller-link/types';
 import { InputBus, liveInputBuses, type FelInput, type PadInfo } from '@/lib/babylon/core/InputBus';
-import { PARTY_MODES, partyModeFor, type PartyMode } from '@/lib/party/catalog';
+import { partyModeFor, type PartyMode } from '@/lib/party/catalog';
+import { madeRoom, roomShelf } from '@/lib/party/madeRoom';
+import { AIM_SPEED } from '@/lib/nexus-studio/testPad';
 import { partyControllerConfig } from '@/lib/party/controls';
 import { parsePartyCmd, partyCmdAllowed, samePartyView, type PartyPhase, type PartyView } from '@/lib/party/protocol';
 import { routeSeatInput } from '@/lib/party/route';
@@ -38,6 +40,8 @@ const RESULTS_ARM_MS = 1200;
 const TOAST_MS = 3200;
 
 export interface PartyRoom {
+  /** lane/made-mp: the games on the shelf (PARTY_MODES, plus approved made games with `made.partyRow` on) */
+  shelf: readonly PartyMode[];
   mode: PartyMode;
   modeIndex: number;
   pickMode: (index: number) => void;
@@ -89,6 +93,8 @@ function setModeParam(id: string): void {
 }
 
 export function usePartyRoom(initialModeId: string | null): PartyRoom {
+  // lane/made-mp (§4e Stage A): the shelf, read once when the room opens (made.partyRow 0: PARTY_MODES itself)
+  const [PARTY_MODES] = useState(() => roomShelf());
   const initialMode = partyModeFor(initialModeId);
   const [initialModeRejected] = useState(() => Boolean(initialModeId && !initialMode));
   const initialIndex = initialMode ? PARTY_MODES.findIndex((m) => m.id === initialMode.id) : 0;
@@ -138,10 +144,20 @@ export function usePartyRoom(initialModeId: string | null): PartyRoom {
     return n;
   }, []);
 
+  /** lane/made-mp: a made game's per-seat adapters for physical pads (a phone's live in sinksRef) */
+  const madePadSinksRef = useRef(new Map<string, (e: FelInput) => void>());
   const routeFromPhone = useCallback((peerId: string, e: FelInput) => {
     if (phaseRef.current !== 'playing' || betweenRef.current) return;
     const m = modeRef.current;
     const seat = gameSeatsRef.current.get(`phone:${peerId}`) ?? null;
+    if (m.made) {
+      // a made game: each pad drives its own seat on the board (lib/party/madeRoom.ts), not the game's one bus
+      if (seat === null || seat < 0) return;
+      let sink = madePadSinksRef.current.get(peerId);
+      if (!sink) { sink = felToMadeSeat(madeRoom.pad(seat), AIM_SPEED); madePadSinksRef.current.set(peerId, sink); }
+      sink(e);
+      return;
+    }
     const turnSeat = turnsRef.current ? currentTurn(turnsRef.current)?.seat ?? null : null;
     for (const out of routeSeatInput(e, { style: m.style, seat, seatsInGame: gameSeatsRef.current.size, turnSeat })) {
       const buses = toGame(out);
@@ -153,6 +169,13 @@ export function usePartyRoom(initialModeId: string | null): PartyRoom {
 
   const onPhoneInput = useCallback((ev: ControlEvent, peerId: string) => {
     let sink = sinksRef.current.get(peerId);
+    if (!sink && modeRef.current.made) {
+      // lane/made-mp: a made game's phone drives its own seat (toMadeSeat), only while it is playing and seated
+      const seat = gameSeatsRef.current.get(`phone:${peerId}`) ?? null;
+      if (phaseRef.current !== 'playing' || seat === null || seat < 0) return;
+      sink = toMadeSeat(madeRoom.pad(seat), AIM_SPEED);
+      sinksRef.current.set(peerId, sink);
+    }
     if (!sink) {
       // one adapter PER PHONE: toInputBus holds a held charge's ramp and the d-pad's held directions between events
       const shim = { emit: (e: FelInput) => routeFromPhone(peerId, e) } as unknown as InputBus;
@@ -175,6 +198,9 @@ export function usePartyRoom(initialModeId: string | null): PartyRoom {
     if (seats.length < m.minPlayers) return;
     gameSeatsRef.current = new Map(seats.map((s) => [s.key, s.index ?? 0]));
     sinksRef.current.clear();
+    madePadSinksRef.current.clear();
+    // lane/made-mp: a made row's game, its seats and their names (the board labels them)
+    if (m.made) madeRoom.begin(m, seats.length, seats.map((s) => s.name || s.label)); else madeRoom.end();
     const players = seats.map(toTurnPlayer);
     setInGame(players);
     setResult(null);
@@ -367,7 +393,7 @@ export function usePartyRoom(initialModeId: string | null): PartyRoom {
   }, [phase, mode, table, turns, between, banner, phones, upTick]);
 
   return {
-    mode, modeIndex, pickMode, stepMode, phase, code, linkState, error, retry, table, pads, canStart, start, rematch: start,
+    shelf: PARTY_MODES, mode, modeIndex, pickMode, stepMode, phase, code, linkState, error, retry, table, pads, canStart, start, rematch: start,
     backToLobby, removeSeat, turns, inGame, between, gameKey, result, onGameEnd, toast, banner,
   };
 }
