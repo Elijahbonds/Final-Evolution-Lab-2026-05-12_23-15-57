@@ -2383,3 +2383,5 @@ Defaults taken by lane/sanctuary-finish (reversible, flagged):
   guard's `PLACE_DRAWS` 87, and a drawn sign and ring made 89. The limit was not raised.
 - `assumption:` visitors run on the baseline stats (30 each), and residents on their species' base stats.
 - The course got two extra bends so no leg crosses a trunk or the basket (FEEL-PANEL lists the points).
+- Flag: during a run the work p95 rises by about 3 to 4 ms on the phone rig (FEEL-PANEL, "sanctuary-finish"). The plan's
+  "within the control's noise" is not proven either way. `sanctuary.exhibitionsOn` 0 takes the race away if that feels off.

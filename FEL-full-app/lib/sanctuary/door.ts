@@ -8,6 +8,8 @@
 import { feel } from '@/lib/feel-panel/feel';
 // the Coast's own address from its own door module (the Coast is unlisted: every link to it goes through lib/adventure/coast/door.ts, the city's way)
 import { COAST_ROUTE } from '@/lib/adventure/coast/door';
+// the story's address from the Play tab's own Story door (the story is linked only from its doors: hiddenRoute.test)
+import { STORY_DOOR_ADVENTURE } from '@/lib/nav/doors';
 
 /** sanctuary.doorsOn: 1 = the doors to the Sanctuary show; 0 = none (the page stays reachable by its URL). ON since 2026-12-01. */
 export const SANCTUARY_DOORS_ON = 1;
@@ -29,7 +31,7 @@ export const SANCTUARY_DOOR_WORDS = 'Visit the Sanctuary';
 export type SanctuaryDoorFrom = 'coast' | 'story';
 const BACK: Readonly<Record<SanctuaryDoorFrom, { href: string; label: string }>> = {
   coast: { href: COAST_ROUTE, label: 'Coast' },
-  story: { href: '/play/adventure', label: 'Story' },
+  story: { href: STORY_DOOR_ADVENTURE, label: 'Story' },
 };
 
 export function sanctuaryCoastDoorOn(): boolean { return sanctuaryDoorOn() && feel('sanctuary.coastDoorOn', SANCTUARY_COAST_DOOR_ON) >= 0.5; }

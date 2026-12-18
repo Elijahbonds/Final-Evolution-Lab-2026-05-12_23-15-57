@@ -6242,14 +6242,24 @@ The garden, the fullest garden (`seed=1&met=all`, 24 game s). The race ran from 
 |---|---|---|---|---|---|
 | upright, race off (control) | 176 | 98 | 1 | 50 | 26.9 |
 | upright, race on | 180 | 101 | 1 | 50 | 30.5 |
-| upright, race on (repeat) | @@R2P@@ |
+| upright, race on (repeat) | 180 | 101 | 1 | 50 | 31.1 |
 | sideways, race off (control) | 231 | 153 | 1 | 50 | 30.1 |
 | sideways, race on | 237 | 158 | 1 | 50 | 32.3 |
-| sideways, race on (repeat) | @@R2L@@ |
+| sideways, race on (repeat) | 237 | 158 | 1 | 50 | 33.2 |
 | **`sanctuary` row budget** | **279** | **185** | **2** | **60** | |
 
 Every run is inside the row, both ways. The race's cost is the start line (one box, a shadow mover) plus creatures bunched on
 the course in view.
+
+**Flag, the plan's p95 bar.** The plan's bar for slice 5 also asks for "phone p95 during a race within the control's noise". The
+race adds about 3 to 4 ms of work p95:
+- Upright: 26.9 → 30.5 / 31.1 ms.
+- Sideways: 30.1 → 32.3 / 33.2 ms.
+- Two race runs agree within 1 ms. There was one control run.
+- On the Coast, two runs whose content differed only by a label that draws nothing were 7 to 9 ms apart.
+
+So "within the noise" is not proven either way. The knob ships 1 on the coordinator brief's rule (inside the row both ways). If the
+owner's eye disagrees, `sanctuary.exhibitionsOn` 0 takes it away.
 
 The Coast at the gate (`drive=85,19`: the player runs from the Landing's arrival into the gate's ring; 12 game s).
 
