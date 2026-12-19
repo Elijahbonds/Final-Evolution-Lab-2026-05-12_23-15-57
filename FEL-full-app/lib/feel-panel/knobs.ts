@@ -4162,6 +4162,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felBloom.ts FEL_BLOOM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour, night and dojo moods. 1 = the existing bloom takes a higher threshold and a tuned weight (golden 0.82 / 0.24, night 0.68 / 0.40, dojo 0.80 / 0.20) so only the brightest lights and sky bloom. Same bloom pass: no new pass, no GlowLayer on phones, no extra draws; phones keep their bloom scale and kernel. 0 = the bloom exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felHeroCam', label: 'FEL Look: hero camera feel & juice (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
