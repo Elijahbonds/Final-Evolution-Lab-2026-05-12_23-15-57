@@ -78,7 +78,7 @@ describe('story.showDraftTags 0 (the default): no bracket tag and no tag chip on
     const html = renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(e), exit: EXIT, onExplore: () => {} }));
     expect(html).not.toMatch(TAGS);
     expect(html).not.toMatch(/story-end-draft/);
-    expect(html).toContain('To be continued');
+    expect(html).toContain('Chapter 2');
     expect(html).toContain('You crossed the first world');
   });
 

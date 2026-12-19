@@ -4248,7 +4248,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
   // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
   {
-    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2',
     hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines stay placeholders for the owner. 0 = the story index, the hub and the worlds are as before.',
   },

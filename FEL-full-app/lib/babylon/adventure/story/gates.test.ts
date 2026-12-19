@@ -15,9 +15,9 @@ describe('HubGates (StoryHub GateSystem)', () => {
     expect(gates.at({ x: 0, y: 0, z: -8 }, { flight: false, reached: all })).toBeNull();
   });
 
-  it('World 2 (the upper level) is sealed by the flight rule before flight, and leads nowhere after it', () => {
+  it('World 2 (the upper level) is sealed by the flight rule before flight, and opens to World 2 after it', () => {
     expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: false, reached: all })).toMatchObject({ open: false, shut: 'flight' });
-    expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: true, reached: all })).toMatchObject({ open: false, shut: 'nowhere' });
+    expect(gates.at({ x: 0, y: 8, z: 30 }, { flight: true, reached: all })).toMatchObject({ gate: { id: 'gate.w2', to: { worldId: 'w2', spawnId: 'w2.start' } }, open: true, shut: null });
   });
 
   it('World 3 is sealed (no chapter yet); a gate whose chapter is not reached stays shut', () => {

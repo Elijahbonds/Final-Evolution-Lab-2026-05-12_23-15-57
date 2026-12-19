@@ -16,7 +16,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** story.ch2 (see the header). */
-export const STORY_CH2 = 0;
+export const STORY_CH2 = 1;
 /** story.ch2Grey (see the header). */
 export const STORY_CH2_GREY = 1;
 

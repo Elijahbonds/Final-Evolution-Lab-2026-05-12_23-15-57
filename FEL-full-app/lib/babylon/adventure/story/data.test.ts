@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER_SPELLS } from '../magic/spells';
 import { buildStoryMap } from '../world/story/storyMap';
-import { CHAPTER_FILES, MANUSCRIPTS, STORY_INDEX, chapterById, nextChapterId, storyChapters } from './data';
+import { ALL_CHAPTER_FILES, CHAPTER_FILES, MANUSCRIPTS, STORY_INDEX, activeStoryIndex, chapterById, nextChapterId, storyChapters } from './data';
 import {
   PLACEHOLDER_PREFIX, chapterLines, placeholderMarks, validateChapter, validateStoryIndex, type ChapterContext, type StoryChapter,
 } from './format';
@@ -24,10 +24,10 @@ const asPlaceholder = (c: StoryChapter): StoryChapter => {
 
 const map = buildStoryMap();
 const worlds = new Map([...map.worlds.values()].map((w) => [w.id, {
-  spawns: new Set(Object.keys(w.spawns)), encounters: new Set(w.encounters.map((e) => e.id)), gates: new Set(w.gates.map((g) => g.id)),
+  spawns: new Set(Object.keys(w.spawns)), encounters: new Set(w.encounters.map((e) => e.id)), gates: new Set(w.gates.map((g) => g.id)), callers: new Set((w.callers ?? []).map((c) => c.id)),
 }]));
 const ctxFor = (c: StoryChapter): ChapterContext => ({
-  cast: new Set(Object.keys(STORY_INDEX.cast)),
+  cast: new Set(Object.keys(activeStoryIndex().cast)),
   worlds,
   manuscript: c.manuscript ? MANUSCRIPTS[c.manuscript] ?? null : null,
   spells: new Set([...STARTER_SPELLS.map((s) => s.id), PARTNER_BOLT]),
@@ -38,11 +38,14 @@ describe('the shipped story data', () => {
   const chapters = storyChapters();
 
   it('the index lists every chapter file, in order, each mapped to a real world, and validates', () => {
-    expect(chapters.map((c) => c.id)).toEqual(STORY_INDEX.chapters.map((e) => e.id));
+    const ix = activeStoryIndex();
+    expect(chapters.map((c) => c.id)).toEqual(ix.chapters.map((e) => e.id));
+    expect(Object.keys(ALL_CHAPTER_FILES).sort()).toEqual(ix.chapters.map((e) => e.file).sort());
     expect(Object.keys(CHAPTER_FILES).sort()).toEqual(STORY_INDEX.chapters.map((e) => e.file).sort());
-    expect(validateStoryIndex(STORY_INDEX, new Map(chapters.map((c) => [c.id, c])), new Set(map.worlds.keys()))).toEqual([]);
+    expect(validateStoryIndex(ix, new Map(chapters.map((c) => [c.id, c])), new Set(map.worlds.keys()))).toEqual([]);
     expect(nextChapterId(null)).toBe('ch01');
     expect(chapterById('ch01')?.worldId).toBe('w1');
+    expect(chapterById('ch02')?.worldId).toBe('w2');
   });
 
   it('every chapter validates against the worlds, the cast and the spell table', () => {

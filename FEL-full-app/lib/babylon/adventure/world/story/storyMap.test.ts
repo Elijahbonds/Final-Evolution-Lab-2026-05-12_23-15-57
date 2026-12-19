@@ -15,7 +15,7 @@ const g = (x: number, z: number) => groundYOf(map.pieces, x, z);
 describe('the story map', () => {
   it('validates: rails, spawns on the ground, encounters from the bestiary, gates to real spawns, unique ids, no overlap', () => {
     expect(validateStoryMap(map)).toEqual([]);
-    expect([...map.worlds.keys()]).toEqual(['hub', 'w1']);
+    expect([...map.worlds.keys()]).toEqual(['hub', 'w1', 'w2']);
   });
 
   it('the bestiary\'s additions keep A2\'s rules (readable tells, [PLACEHOLDER] names)', () => {
@@ -59,8 +59,8 @@ describe('the story map', () => {
   it('the hub\'s upper level is eight metres up (flight only) and holds the flight-sealed gate', () => {
     expect(g(0, 30)).toBe(8);
     const w2 = map.worlds.get('hub')!.gates.find((x) => x.id === 'gate.w2')!;
-    expect(w2).toMatchObject({ requires: 'flight', to: null });
-    // only World 1 opens: every other gate leads nowhere yet
-    expect(map.worlds.get('hub')!.gates.filter((x) => x.to).map((x) => x.id)).toEqual(['gate.w1']);
+    expect(w2).toMatchObject({ requires: 'flight', to: { worldId: 'w2', spawnId: 'w2.start' } });
+    // World 1 and World 2 open; World 3 still leads nowhere
+    expect(map.worlds.get('hub')!.gates.filter((x) => x.to).map((x) => x.id)).toEqual(['gate.w1', 'gate.w2']);
   });
 });

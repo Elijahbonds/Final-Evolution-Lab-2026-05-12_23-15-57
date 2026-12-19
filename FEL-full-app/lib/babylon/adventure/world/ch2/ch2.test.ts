@@ -37,14 +37,14 @@ const ctxOf = (): ChapterContext => {
 };
 
 describe('Chapter 2: the data', () => {
-  it('ships off: story.ch2 is 0 (the grey ships 1, measured, and draws nothing without it), so the story is Chapter 1 only, as before', () => {
-    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([0, 1]);
-    expect([ch2On(), ch2GreyOn()]).toEqual([false, true]);
-    expect(activeStoryIndex()).toBe(STORY_INDEX);
-    expect(storyChapters().map((c) => c.id)).toEqual(['ch01']);
-    expect(nextChapterId('ch01')).toBeNull();
-    expect(storyWorlds().map((w) => w.id)).toEqual(['hub', 'w1']);
-    expect(buildHub().gates.find((g) => g.id === 'gate.w2')?.to).toBeNull();
+  it('ships on: story.ch2 and story.ch2Grey are both 1 (owner flipped on 2026-12-18), so Chapter 2 and World 2 are live in the story', () => {
+    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([1, 1]);
+    expect([ch2On(), ch2GreyOn()]).toEqual([true, true]);
+    expect(activeStoryIndex()).toBe(STORY_INDEX_CH2);
+    expect(storyChapters().map((c) => c.id)).toEqual(['ch01', 'ch02']);
+    expect(nextChapterId('ch01')).toBe('ch02');
+    expect(storyWorlds().map((w) => w.id)).toEqual(['hub', 'w1', 'w2']);
+    expect(buildStoryMap().worlds.get('hub')!.gates.find((g) => g.id === 'gate.w2')?.to).toEqual({ worldId: 'w2', spawnId: 'w2.start' });
   });
 
   it('with it on: the index lists Chapter 2 after Chapter 1 on World 2, the upper gate leads there, and both validate', () => {
