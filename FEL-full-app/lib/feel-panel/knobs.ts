@@ -4157,6 +4157,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felGrade.ts FEL_GRADE',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour and night moods. 1 = the mood colour curves lean gold in the highlights and cool teal in the shadows at golden hour, and cool cyan highlights over deep blue shadows at night, with a modest saturation lift. ACES and exposure are untouched; no LUT, no extra pass or draws. No purple. 0 = the grade exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felBloom', label: 'FEL Look: selective bloom per preset (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felBloom.ts FEL_BLOOM',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour, night and dojo moods. 1 = the existing bloom takes a higher threshold and a tuned weight (golden 0.82 / 0.24, night 0.68 / 0.40, dojo 0.80 / 0.20) so only the brightest lights and sky bloom. Same bloom pass: no new pass, no GlowLayer on phones, no extra draws; phones keep their bloom scale and kernel. 0 = the bloom exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

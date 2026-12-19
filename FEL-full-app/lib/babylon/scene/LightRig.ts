@@ -30,6 +30,7 @@ import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lan
 import { sceneModeId } from './lookPolicy';
 import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
 import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
+import { felBloomForMood, felBloomOn } from './felBloom';   // FEL Look slice 8 (look.felBloom, 0 = today)
 import { felGradeForMood, felGradeOn } from './felGrade';   // FEL Look slice 7 (look.felGrade, 0 = today)
 import { felNightRigOn, nightMood, NIGHT_RIG } from './felNightRig';   // FEL Look slice 5 (look.felNightRig, 0 = today)
 import { felCyanRimOn, mountFelCyanRim, type FelCyanRimHandle } from './felCyanRim';   // FEL Look slice 4 (look.felCyanRim, 0 = today)
@@ -291,8 +292,9 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   pipeline.imageProcessing.contrast = M.contrast;                 // M44 grade
   // M44: bloom on bright surfaces (backboard/floodlights/lanterns)
   pipeline.bloomEnabled = true;
-  pipeline.bloomThreshold = M.bloomThreshold;
-  pipeline.bloomWeight = M.bloomWeight;
+  const felBloom = felBloomOn(sceneModeId(scene)) ? felBloomForMood(mood) : null;
+  pipeline.bloomThreshold = felBloom?.threshold ?? M.bloomThreshold;
+  pipeline.bloomWeight = felBloom?.weight ?? M.bloomWeight;
   pipeline.bloomScale = M.bloomScale * T.bloomScaleMul;
   pipeline.bloomKernel = T.bloomKernel;
   // A9.2 (2026-10-06): real anti-aliasing. MSAA on the pipeline's first target where the tier can pay for it; FXAA stays
