@@ -81,8 +81,8 @@ export interface KickerHandle {
 
 /** Mount the kicker. Players are found the way AnimeInk finds them: a mesh with a skeleton (checked a frame after it is
  *  added, because an instantiated character's skeleton attaches just after the mesh). */
-export function mountKickerLight(scene: Scene, mood: VenueMood, opts: { followBacks?: boolean } = {}): KickerHandle {
-  const K = KICKER[mood] ?? KICKER.goldenHour;
+export function mountKickerLight(scene: Scene, mood: VenueMood, opts: { followBacks?: boolean; override?: KickerDef } = {}): KickerHandle {
+  const K = opts.override ?? KICKER[mood] ?? KICKER.goldenHour;
   const light = new DirectionalLight('fel_kicker', new Vector3(0, -KICKER_LIFT, -1), scene);
   light.diffuse = Color3.FromHexString(K.color);
   light.specular = Color3.FromHexString(K.color);

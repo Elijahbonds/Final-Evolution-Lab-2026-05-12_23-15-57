@@ -4122,6 +4122,51 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  {
+    id: 'look.felGoldenRig', label: 'FEL Look: golden rig (warm low-sun key, cool fill; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felGoldenRig.ts FEL_GOLDEN_RIG',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a warm gold low-sun key with a cool pale-blue hemisphere fill, a warm clear colour and a warm rim light; tone mapping and shadow bias are unchanged. 0 = every mode lit exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felSkyGolden', label: 'FEL Look: Venice Golden sky (procedural gradient, low sun, ocean band; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felSkyGolden.ts FEL_SKY_GOLDEN',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = the sky dome becomes a pale teal-grey to warm cream to pale gold gradient with a low sun and a thin ocean band under the horizon (phones: gradient and band only, no clouds or sun glow). 0 = every sky exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felCharRamp', label: 'FEL Look: character ramp (soft 3-step diffuse + subtle rim; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felCharRamp.ts FEL_CHAR_RAMP',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = characters get a soft three-step diffuse ramp (wide smooth transitions, specular untouched) and a subtle key-tinted rim on the side facing away from the key light, fading with camera distance so far characters and the crowd do not glow. Skin tints and masks are untouched; no extra draws. 0 = every character shaded exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felCyanRim', label: 'FEL Look: cyan shadow-side rim (#00E5FF accent; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felCyanRim.ts FEL_CYAN_RIM',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = characters get a thin cyan (#00E5FF) fresnel rim on the side facing away from the key light: low in golden and day moods, moderate at night, fading with camera distance so the crowd does not glow. Works with or without the character ramp. Skin tints and masks are untouched; no extra lights or draws. 0 = every character shaded exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felNightRig', label: 'FEL Look: Venice Night rig + sky (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felNightRig.ts FEL_NIGHT_RIG',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the night mood. 1 = a cool-white floodlight key over a deep blue fill with a dark surround, exposure held at 1.0, a stronger shadow, and a procedural night sky on the existing dome (indigo-navy zenith, blue-grey horizon haze, moon with halo, glitter path on the sea; phones get the gradient and horizon band only). No purple. 0 = nightGame exactly as before. Other moods are never touched. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felHaze', label: 'FEL Look: distance haze per preset (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felHaze.ts FEL_HAZE',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour and night moods. 1 = the scene gets a thin EXP2 distance haze (warm gold at golden hour, ~4% at 50 m; deeper blue at night, ~8% at 50 m) so far palms, fence and horizon lose contrast while the play area is untouched; the sky dome horizon band takes the same colour. No purple; no extra draws. 0 = the atmosphere exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felGrade', label: 'FEL Look: cyan/gold colour grade (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felGrade.ts FEL_GRADE',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour and night moods. 1 = the mood colour curves lean gold in the highlights and cool teal in the shadows at golden hour, and cool cyan highlights over deep blue shadows at night, with a modest saturation lift. ACES and exposure are untouched; no LUT, no extra pass or draws. No purple. 0 = the grade exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felBloom', label: 'FEL Look: selective bloom per preset (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felBloom.ts FEL_BLOOM',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour, night and dojo moods. 1 = the existing bloom takes a higher threshold and a tuned weight (golden 0.82 / 0.24, night 0.68 / 0.40, dojo 0.80 / 0.20) so only the brightest lights and sky bloom. Same bloom pass: no new pass, no GlowLayer on phones, no extra draws; phones keep their bloom scale and kernel. 0 = the bloom exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  {
+    id: 'look.felHeroCam', label: 'FEL Look: hero camera feel & juice (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
