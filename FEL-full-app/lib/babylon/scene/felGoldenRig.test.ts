@@ -32,7 +32,7 @@ describe('look.felGoldenRig knob', () => {
     expect(k).toBeTruthy();
     expect(k!.def).toBe(0);
     expect(FEL_GOLDEN_RIG).toBe(0);
-    expect(FEEL_KNOBS[FEEL_KNOBS.length - 1].id).toBe('look.felGoldenRig');
+    expect(FEEL_KNOBS.findIndex((x) => x.id === 'look.felGoldenRig')).toBeGreaterThan(FEEL_KNOBS.findIndex((x) => x.id === 'city.presence'));
   });
 });
 

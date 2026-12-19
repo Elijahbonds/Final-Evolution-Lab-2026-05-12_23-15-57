@@ -4127,6 +4127,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felGoldenRig.ts FEL_GOLDEN_RIG',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a warm gold low-sun key with a cool pale-blue hemisphere fill, a warm clear colour and a warm rim light; tone mapping and shadow bias are unchanged. 0 = every mode lit exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felSkyGolden', label: 'FEL Look: Venice Golden sky (procedural gradient, low sun, ocean band; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felSkyGolden.ts FEL_SKY_GOLDEN',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = the sky dome becomes a pale teal-grey to warm cream to pale gold gradient with a low sun and a thin ocean band under the horizon (phones: gradient and band only, no clouds or sun glow). 0 = every sky exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
