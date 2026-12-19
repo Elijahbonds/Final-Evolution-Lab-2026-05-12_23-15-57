@@ -29,6 +29,7 @@ import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the 
 import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
 import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
+import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { FLASH_GAIN, stepFlashLevel } from '../core/ImpactFrame';
 import { phoneSkipsCaster, phoneSkipsCasterMaterial, PHONE_SOCK_CAST, phoneFitDrops, PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from './phoneCasters';   // phone-perf (2026-10-14); depth pass phase 1
@@ -321,6 +322,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   const bodyForm = legacy ? 0 : urlLook('look.bodyFormLight') ?? feel('look.bodyFormLight', BODY_FORM_LIGHT);
   const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0, ...(golden ? { override: GOLDEN_RIG.kicker } : {}) });
   const bodyFill = legacy ? null : mountBodyFill(scene, hemi, bodyForm);
+  const charRamp: FelCharRampHandle | null = !legacy && felCharRampOn(sceneModeId(scene)) ? mountFelCharRamp(scene, sun) : null;
   // A9.5: lamp heads, floods, LED strips and neon glow on the tiers that can pay for it; mounted now, before load()
   // builds the venue, so every fixture's glow shader compiles during the load and never mid-play
   const glow = T.glow ? mountEmissiveGlow(scene, tier, mood) : null;
@@ -432,6 +434,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       shadowCache?.dispose();
       kicker?.dispose();
       bodyFill?.dispose();
+      charRamp?.dispose();
       glow?.dispose();
       venueProbe?.dispose();
       artCourts?.dispose();
