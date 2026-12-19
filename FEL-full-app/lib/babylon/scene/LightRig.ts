@@ -30,6 +30,7 @@ import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lan
 import { sceneModeId } from './lookPolicy';
 import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
 import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
+import { felGradeForMood, felGradeOn } from './felGrade';   // FEL Look slice 7 (look.felGrade, 0 = today)
 import { felNightRigOn, nightMood, NIGHT_RIG } from './felNightRig';   // FEL Look slice 5 (look.felNightRig, 0 = today)
 import { felCyanRimOn, mountFelCyanRim, type FelCyanRimHandle } from './felCyanRim';   // FEL Look slice 4 (look.felCyanRim, 0 = today)
 import { motionPolicy } from '../../a11y/reducedMotion';
@@ -317,7 +318,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // A9.3: the mood's colour grade, mounted with the pipeline (one define on a pass that already runs; never toggled).
   if (!legacy) {
     pipeline.imageProcessing.colorCurvesEnabled = true;
-    pipeline.imageProcessing.colorCurves = moodColorCurves(M.curves);
+    pipeline.imageProcessing.colorCurves = moodColorCurves((felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood) : null) ?? M.curves);
   }
   const rest = { exposure: M.exposure, vignette: M.vignetteWeight };
   // A9.6: a rim light on the players only — every tier (one shadowless light on a handful of bodies costs no draws)

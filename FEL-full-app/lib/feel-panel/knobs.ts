@@ -4152,6 +4152,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felHaze.ts FEL_HAZE',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour and night moods. 1 = the scene gets a thin EXP2 distance haze (warm gold at golden hour, ~4% at 50 m; deeper blue at night, ~8% at 50 m) so far palms, fence and horizon lose contrast while the play area is untouched; the sky dome horizon band takes the same colour. No purple; no extra draws. 0 = the atmosphere exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felGrade', label: 'FEL Look: cyan/gold colour grade (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felGrade.ts FEL_GRADE',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour and night moods. 1 = the mood colour curves lean gold in the highlights and cool teal in the shadows at golden hour, and cool cyan highlights over deep blue shadows at night, with a modest saturation lift. ACES and exposure are untouched; no LUT, no extra pass or draws. No purple. 0 = the grade exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
