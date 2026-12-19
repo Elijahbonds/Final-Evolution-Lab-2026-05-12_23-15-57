@@ -28,6 +28,7 @@ import { hazeColor } from './Atmosphere';
 import { sceneModeId, wave2Look } from './lookPolicy';
 import { feel } from '@/lib/feel-panel/feel';
 import { SKY_NIGHT, SKY_NIGHT_PARAMS, felNightRigOn, felNightSkyClouds } from './felNightRig';
+import { felHazeForMood, felHazeOn } from './felHaze';
 import { SKY_GOLDEN, SKY_GOLDEN_PARAMS, felSkyGoldenClouds, felSkyGoldenOn } from './felSkyGolden';
 
 /** How each bake is treated. `softenFrom` / `cloudFrom`: the direction's y (sin of the elevation) where it starts. */
@@ -283,6 +284,8 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
       p.haze.copyFrom(p.goldHorizon); p.hazeAmt = 0.12;
       mesh.applyFog = false;
     }
+    const felHaze = !off && felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood) : null;   // FEL Look slice 6: the horizon band is the scene's haze colour
+    if (felHaze) { p.haze.copyFrom(Color3.FromHexString(felHaze.color)); mesh.applyFog = false; }
     const e = { mesh, p, key: 'painted' };
     configure(e);
     p.isEnabled = true;

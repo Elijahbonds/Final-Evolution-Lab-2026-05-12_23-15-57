@@ -4147,6 +4147,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felNightRig.ts FEL_NIGHT_RIG',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the night mood. 1 = a cool-white floodlight key over a deep blue fill with a dark surround, exposure held at 1.0, a stronger shadow, and a procedural night sky on the existing dome (indigo-navy zenith, blue-grey horizon haze, moon with halo, glitter path on the sea; phones get the gradient and horizon band only). No purple. 0 = nightGame exactly as before. Other moods are never touched. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felHaze', label: 'FEL Look: distance haze per preset (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felHaze.ts FEL_HAZE',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the golden-hour and night moods. 1 = the scene gets a thin EXP2 distance haze (warm gold at golden hour, ~4% at 50 m; deeper blue at night, ~8% at 50 m) so far palms, fence and horizon lose contrast while the play area is untouched; the sky dome horizon band takes the same colour. No purple; no extra draws. 0 = the atmosphere exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
