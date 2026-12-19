@@ -28,6 +28,7 @@ import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle
 import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the worlds' baked light and area reflections (art.bake*; 0 = nothing)
 import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
+import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { FLASH_GAIN, stepFlashLevel } from '../core/ImpactFrame';
 import { phoneSkipsCaster, phoneSkipsCasterMaterial, PHONE_SOCK_CAST, phoneFitDrops, PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from './phoneCasters';   // phone-perf (2026-10-14); depth pass phase 1
@@ -132,7 +133,8 @@ function gpuMsaa(scene: Scene): number {
 }
 
 export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier = 'desktop'): LightRigHandle {
-  const M = MOODS[mood];
+  const golden = felGoldenRigOn(sceneModeId(scene));   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
+  const M = golden ? goldenMood(MOODS[mood]) : MOODS[mood];
   // Ship pass (2026-09-02): desktop 60 fps / mobile 30 fps. The tier decides
   // shadow map size, cascades on outdoor moods, sharpen and bloom weight.
   const legacy = isLegacyLook();   // ?look=legacy: the shared look as it shipped before 2026-10-06 (before/after shots)
@@ -317,7 +319,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // A9.6: a rim light on the players only — every tier (one shadowless light on a handful of bodies costs no draws)
   // depth pass phase 2 (look.bodyFormLight, 0 = today): the bodies take `share` of the hemisphere's fill, and the kicker follows their backs
   const bodyForm = legacy ? 0 : urlLook('look.bodyFormLight') ?? feel('look.bodyFormLight', BODY_FORM_LIGHT);
-  const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0 });
+  const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0, ...(golden ? { override: GOLDEN_RIG.kicker } : {}) });
   const bodyFill = legacy ? null : mountBodyFill(scene, hemi, bodyForm);
   // A9.5: lamp heads, floods, LED strips and neon glow on the tiers that can pay for it; mounted now, before load()
   // builds the venue, so every fixture's glow shader compiles during the load and never mid-play

@@ -4122,6 +4122,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  {
+    id: 'look.felGoldenRig', label: 'FEL Look: golden rig (warm low-sun key, cool fill; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felGoldenRig.ts FEL_GOLDEN_RIG',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a warm gold low-sun key with a cool pale-blue hemisphere fill, a warm clear colour and a warm rim light; tone mapping and shadow bias are unchanged. 0 = every mode lit exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
