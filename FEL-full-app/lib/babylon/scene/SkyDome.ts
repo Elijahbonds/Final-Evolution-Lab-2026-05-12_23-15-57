@@ -27,6 +27,7 @@ import { urlLook, type QualityTier } from './QualityTier';
 import { hazeColor } from './Atmosphere';
 import { sceneModeId, wave2Look } from './lookPolicy';
 import { feel } from '@/lib/feel-panel/feel';
+import { SKY_NIGHT, SKY_NIGHT_PARAMS, felNightRigOn, felNightSkyClouds } from './felNightRig';
 import { SKY_GOLDEN, SKY_GOLDEN_PARAMS, felSkyGoldenClouds, felSkyGoldenOn } from './felSkyGolden';
 
 /** How each bake is treated. `softenFrom` / `cloudFrom`: the direction's y (sin of the elevation) where it starts. */
@@ -79,6 +80,9 @@ class SkyPlugin extends MaterialPluginBase {
   goldOcean = Color3.FromHexString(SKY_GOLDEN.ocean); goldOceanDeep = Color3.FromHexString(SKY_GOLDEN.oceanDeep); goldGlitter = Color3.FromHexString(SKY_GOLDEN.glitter);
   /** Depth pass phase 4: the cloud layer compiled in (desktop/high); the phones' path leaves the noise out of the shader. */
   clouds = true;
+  /** FEL LOOK slice 5 (look.felNightRig): the moon's glitter path on the sea (0 = none). */
+  glitterPath = 0;
+  oceanDepth = SKY_GOLDEN_PARAMS.oceanDepth; glitterAmt = SKY_GOLDEN_PARAMS.glitter;
   /** Depth pass phase 4: the soften's blur radius (× the 8 taps' reach): 1 on desktop/high, PHONE_SKY_BLUR on phones. */
   blur = 1;
   constructor(material: Material, clouds = true, golden = false) { super(material, PLUGIN, 300, { FEL_SKY: false, FEL_SKY_CLOUDS: false, FEL_SKY_GOLDEN: false }); this.clouds = clouds; this.golden = golden; }
@@ -132,7 +136,7 @@ class SkyPlugin extends MaterialPluginBase {
     if (this.golden) {
       ubo.updateColor3('felGoldTop', this.goldTop); ubo.updateColor3('felGoldMid', this.goldMid); ubo.updateColor3('felGoldHorizon', this.goldHorizon);
       ubo.updateColor3('felGoldOcean', this.goldOcean); ubo.updateColor3('felGoldOceanDeep', this.goldOceanDeep); ubo.updateColor3('felGoldGlitter', this.goldGlitter);
-      ubo.updateFloat4('felGoldParams', SKY_GOLDEN_PARAMS.oceanDepth, SKY_GOLDEN_PARAMS.glitter, 0, 0);
+      ubo.updateFloat4('felGoldParams', this.oceanDepth, this.glitterAmt, this.glitterPath, 0);
     }
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
@@ -161,6 +165,11 @@ class SkyPlugin extends MaterialPluginBase {
             vec3 oc = mix(felGoldOcean, felGoldOceanDeep, sea);
             float line = exp(-abs(gy + felGoldParams.x * 0.35) * 160.0) * felGoldParams.y * (0.6 + 0.4 * sin(felD.x * 90.0 + felD.z * 40.0));   // a faint glitter line
             oc += felGoldGlitter * line;
+            if (felGoldParams.z > 0.0) {   // the moon's glitter path: a column of sparkle under the moon, narrowing toward the horizon
+              float az = dot(normalize(felD.xz + vec2(0.0001)), normalize(felSkySun.xz + vec2(0.0001)));
+              float path = smoothstep(0.994 - 0.01 * sea, 1.0, az) * (1.0 - 0.6 * sea) * step(0.0, -gy);
+              oc += felGoldGlitter * path * felGoldParams.z * (0.5 + 0.5 * sin(felD.x * 260.0 + felD.z * 330.0 + gy * 700.0));
+            }
             color.rgb = mix(g, oc, smoothstep(0.004, -0.004, gy));
             #ifdef EMISSIVE
               color.rgb *= vEmissiveInfos.y;   // a weather's night still dims the sky
@@ -225,7 +234,8 @@ export function skyDomeWanted(tier: QualityTier, modeId: string | null, off = fa
 /** Give the scene's sky domes (bk_dome, nexus_sky) the live sky. Call after load(); the rig's captureVenue does. */
 export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false): SkyDomeHandle | null {
   const phone = tier === 'mobile';
-  const golden = !off && felSkyGoldenOn(sceneModeId(scene));   // phones take the golden sky's gradient and band without look.phoneSkySoft
+  const night = !off && mood === 'nightGame' && felNightRigOn(sceneModeId(scene));   // FEL Look slice 5: the Venice Night sky rides the golden gradient path with its own palette
+  const golden = night || (!off && felSkyGoldenOn(sceneModeId(scene)));   // phones take the golden sky's gradient and band without look.phoneSkySoft
   if (!golden && !skyDomeWanted(tier, sceneModeId(scene), off, phone ? (urlLook('look.phoneSkySoft') ?? feel('look.phoneSkySoft', PHONE_SKY_SOFT)) : 0)) return null;
   const domes = ['nexus_sky', 'bk_dome'].map((n) => scene.getMeshByName(n)).filter((m): m is AbstractMesh => !!m && !!m.material && m.material.getClassName() === 'StandardMaterial');
   if (!domes.length) return null;
@@ -240,7 +250,8 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
     const L = SKY_LOOKS[key];
     e.p.soften = L.soften; e.p.softenFrom = L.softenFrom; e.p.cover = phone ? 0 : L.clouds; e.p.cloudFrom = L.cloudFrom;
     e.p.disc = !phone && L.disc && sun.y > 0.05 ? 1 : 0;
-    if (golden) { e.p.soften = 0; e.p.cover = felSkyGoldenClouds(tier) ? SKY_GOLDEN_PARAMS.cloudCover : 0; e.p.cloudFrom = 0.2; e.p.disc = phone ? 0 : 1; }
+    if (night) { e.p.soften = 0; e.p.cover = felNightSkyClouds(tier) ? SKY_NIGHT_PARAMS.cloudCover : 0; e.p.cloudFrom = 0.2; e.p.disc = phone ? 0 : 1; }
+    else if (golden) { e.p.soften = 0; e.p.cover = felSkyGoldenClouds(tier) ? SKY_GOLDEN_PARAMS.cloudCover : 0; e.p.cloudFrom = 0.2; e.p.disc = phone ? 0 : 1; }
   };
   for (const mesh of domes) {
     const p = new SkyPlugin(mesh.material!, !phone, golden);
@@ -252,7 +263,18 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
     p.cloudShade.copyFrom(Color3.Lerp(skyC, grd, 0.45).scale(0.85));
     p.haze.copyFrom(Color3.FromHexString(hazeColor(mood)));
     p.hazeAmt = mood === 'indoorArena' ? 0 : 0.32;
-    if (golden) {
+    if (night) {
+      const [sx, sy, sz] = SKY_NIGHT_PARAMS.moonToward, sl = Math.hypot(sx, sy, sz);
+      p.sun.set(sx / sl, sy / sl, sz / sl);
+      p.sunColor.copyFrom(Color3.FromHexString(SKY_NIGHT.moon));
+      p.glow = phone ? 0 : SKY_NIGHT_PARAMS.moonGlow;
+      p.goldTop = Color3.FromHexString(SKY_NIGHT.top); p.goldMid = Color3.FromHexString(SKY_NIGHT.mid); p.goldHorizon = Color3.FromHexString(SKY_NIGHT.horizon);
+      p.goldOcean = Color3.FromHexString(SKY_NIGHT.ocean); p.goldOceanDeep = Color3.FromHexString(SKY_NIGHT.oceanDeep); p.goldGlitter = Color3.FromHexString(SKY_NIGHT.glitter);
+      p.oceanDepth = SKY_NIGHT_PARAMS.oceanDepth; p.glitterAmt = SKY_NIGHT_PARAMS.glitter; p.glitterPath = phone ? 0 : SKY_NIGHT_PARAMS.glitterPath;
+      p.cloudLit.copyFrom(Color3.FromHexString(SKY_NIGHT.cloudLit)); p.cloudShade.copyFrom(Color3.FromHexString(SKY_NIGHT.cloudShade));
+      p.haze.copyFrom(p.goldHorizon); p.hazeAmt = 0.12;
+      mesh.applyFog = false;
+    } else if (golden) {
       const [sx, sy, sz] = SKY_GOLDEN_PARAMS.sunToward, sl = Math.hypot(sx, sy, sz);
       p.sun.set(sx / sl, sy / sl, sz / sl);
       p.sunColor.copyFrom(Color3.FromHexString(SKY_GOLDEN.sun));

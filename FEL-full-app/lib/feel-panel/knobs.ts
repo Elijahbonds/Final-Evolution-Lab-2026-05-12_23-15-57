@@ -4142,6 +4142,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felCyanRim.ts FEL_CYAN_RIM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = characters get a thin cyan (#00E5FF) fresnel rim on the side facing away from the key light: low in golden and day moods, moderate at night, fading with camera distance so the crowd does not glow. Works with or without the character ramp. Skin tints and masks are untouched; no extra lights or draws. 0 = every character shaded exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felNightRig', label: 'FEL Look: Venice Night rig + sky (0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felNightRig.ts FEL_NIGHT_RIG',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk), and only the night mood. 1 = a cool-white floodlight key over a deep blue fill with a dark surround, exposure held at 1.0, a stronger shadow, and a procedural night sky on the existing dome (indigo-navy zenith, blue-grey horizon haze, moon with halo, glitter path on the sea; phones get the gradient and horizon band only). No purple. 0 = nightGame exactly as before. Other moods are never touched. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
