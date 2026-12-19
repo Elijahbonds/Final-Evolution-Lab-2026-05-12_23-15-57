@@ -4137,6 +4137,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felCharRamp.ts FEL_CHAR_RAMP',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = characters get a soft three-step diffuse ramp (wide smooth transitions, specular untouched) and a subtle key-tinted rim on the side facing away from the key light, fading with camera distance so far characters and the crowd do not glow. Skin tints and masks are untouched; no extra draws. 0 = every character shaded exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  {
+    id: 'look.felCyanRim', label: 'FEL Look: cyan shadow-side rim (#00E5FF accent; 0 = as before)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/felCyanRim.ts FEL_CYAN_RIM',
+    hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = characters get a thin cyan (#00E5FF) fresnel rim on the side facing away from the key light: low in golden and day moods, moderate at night, fading with camera distance so the crowd does not glow. Works with or without the character ramp. Skin tints and masks are untouched; no extra lights or draws. 0 = every character shaded exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
