@@ -10,7 +10,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felGoldenRig default: 0 = off. */
-export const FEL_GOLDEN_RIG = 0;
+export const FEL_GOLDEN_RIG = 1;
 
 /** Is the golden rig on for this mode? Knob (or ?look.felGoldenRig=) on, not ?look=legacy, first-wave mode. */
 export function felGoldenRigOn(modeId?: string | null): boolean {

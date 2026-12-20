@@ -10,7 +10,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felGrade default: 0 = off. */
-export const FEL_GRADE = 0;
+export const FEL_GRADE = 1;
 
 /** Is the FEL grade on for this mode? Knob (or ?look.felGrade=) on, not ?look=legacy, first-wave mode. */
 export function felGradeOn(modeId?: string | null): boolean {

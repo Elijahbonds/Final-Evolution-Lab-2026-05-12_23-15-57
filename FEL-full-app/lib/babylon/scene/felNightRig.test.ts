@@ -46,14 +46,16 @@ const sky = (modeId: string | null, tier: 'desktop' | 'mobile' | 'high', mood: '
 const FIRST_WAVE = ['skateboard', 'karate-vs', 'dunk', 'dunkduel'];
 
 describe('look.felNightRig knob and gating', () => {
-  it('exists with default 0 matching the constant, appended after look.felCyanRim', () => {
+  it('exists with default 1 matching the constant, appended after look.felCyanRim', () => {
     const k = FEEL_KNOBS.find((x) => x.id === 'look.felNightRig');
     expect(k).toBeTruthy();
-    expect(k!.def).toBe(0);
-    expect(FEL_NIGHT_RIG).toBe(0);
+    expect(k!.def).toBe(1);
+    expect(FEL_NIGHT_RIG).toBe(1);
     expect(FEEL_KNOBS.findIndex((x) => x.id === 'look.felNightRig')).toBeGreaterThan(FEEL_KNOBS.findIndex((x) => x.id === 'look.felCyanRim'));
   });
-  it('first wave only; off by default; null/undefined off', () => {
+  it('first wave only; on by default; off with knob 0; null/undefined off', () => {
+    expect(felNightRigOn('dunk')).toBe(true);
+    knobs(0);
     expect(felNightRigOn('dunk')).toBe(false);
     knobs(1);
     for (const id of FIRST_WAVE) { expect(felLookFirstWave(id)).toBe(true); expect(felNightRigOn(id), id).toBe(true); }
@@ -108,7 +110,8 @@ describe('the night palette', () => {
 // mobile tier throughout: the desktop path builds a CascadedShadowGenerator, which NullEngine cannot construct
 describe('on the rig (nightGame)', () => {
   const M = MOODS.nightGame;
-  it('default 0 leaves nightGame as it was', () => {
+  it('knob 0 leaves nightGame as it was', () => {
+    knobs(0, { 'look.felGoldenRig': 0 });
     const rig = mountLightRig(sceneFor('dunk'), 'nightGame', 'mobile');
     expect(hex(rig.sun.diffuse)).toBe(hex(Color3.FromHexString(M.sun)));
     expect(rig.sun.intensity).toBe(M.sunIntensity);
@@ -117,7 +120,7 @@ describe('on the rig (nightGame)', () => {
     expect(hex(rig.hemi.diffuse)).toBe(hex(Color3.FromHexString(M.sky)));
   });
   it('?look=legacy, a non-first-wave mode, and other moods stay untouched with the knob at 1', () => {
-    knobs(1);
+    knobs(1, { 'look.felGoldenRig': 0 });
     const nonWave = mountLightRig(sceneFor('tennis'), 'nightGame', 'mobile');
     expect(nonWave.sun.intensity).toBe(M.sunIntensity);
     const noMode = mountLightRig(sceneFor(null), 'nightGame', 'mobile');
@@ -157,14 +160,15 @@ describe('on the rig (nightGame)', () => {
 
 describe('SkyDome with the night sky', () => {
   const defs = (p: P) => { const d: Record<string, unknown> = {}; (p as unknown as { isEnabled: boolean; prepareDefines(x: unknown): void }).prepareDefines(d); return d; };
-  it('default 0: today\'s sky (no gradient path), fog untouched', () => {
+  it('knob 0: today\'s sky (no gradient path), fog untouched', () => {
+    knobs(0, { 'look.felSkyGolden': 0, 'look.felHaze': 0 });
     const { p, d } = sky('dunk', 'desktop');
     expect(p!.golden).toBe(false);
     expect(p!.getUniforms().ubo.some((u) => u.name.startsWith('felGold'))).toBe(false);
     expect(d.applyFog).toBe(true);
   });
   it('?look=legacy, a non-first-wave mode and other moods are untouched with the knob at 1', () => {
-    knobs(1);
+    knobs(1, { 'look.felSkyGolden': 0 });
     expect(sky('tennis', 'desktop').p!.golden).toBe(false);
     expect(sky(null, 'desktop').p!.golden).toBe(false);
     expect(sky('dunk', 'desktop', 'goldenHour').p!.golden).toBe(false);

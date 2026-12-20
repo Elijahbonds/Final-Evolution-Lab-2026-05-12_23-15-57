@@ -27,11 +27,11 @@ const hue = (c: Color3): number => {
 };
 
 describe('look.felGoldenRig knob', () => {
-  it('exists with default 0 matching the exported constant', () => {
+  it('exists with default 1 matching the exported constant', () => {
     const k = FEEL_KNOBS.find((x) => x.id === 'look.felGoldenRig');
     expect(k).toBeTruthy();
-    expect(k!.def).toBe(0);
-    expect(FEL_GOLDEN_RIG).toBe(0);
+    expect(k!.def).toBe(1);
+    expect(FEL_GOLDEN_RIG).toBe(1);
     expect(FEEL_KNOBS.findIndex((x) => x.id === 'look.felGoldenRig')).toBeGreaterThan(FEEL_KNOBS.findIndex((x) => x.id === 'city.presence'));
   });
 });
@@ -41,7 +41,9 @@ describe('FEL Look gating', () => {
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) expect(felLookFirstWave(id), id).toBe(true);
     for (const id of ['tennis', 'karate', 'surf', 'onevone', '', null, undefined]) expect(felLookFirstWave(id), String(id)).toBe(false);
   });
-  it('is off by default, on with the knob in the first wave, off elsewhere, off under ?look=legacy', () => {
+  it('is on by default in the first wave, off with knob 0, off elsewhere, off under ?look=legacy', () => {
+    expect(felGoldenRigOn('dunk')).toBe(true);
+    knob(0);
     expect(felGoldenRigOn('dunk')).toBe(false);
     knob(1);
     expect(felGoldenRigOn('dunk')).toBe(true);
@@ -53,7 +55,8 @@ describe('FEL Look gating', () => {
 });
 
 describe('golden rig on the rig', () => {
-  it('default 0 leaves the mood values as they are', () => {
+  it('knob 0 leaves the mood values as they are', () => {
+    knob(0);
     const M = MOODS.indoorArena;
     const rig = mountLightRig(sceneFor('dunk'), 'indoorArena', 'desktop');
     expect(hex(rig.sun.diffuse)).toBe(hex(Color3.FromHexString(M.sun)));

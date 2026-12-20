@@ -32,15 +32,17 @@ const hue = (hex: string): number => {
 };
 
 describe('look.felSkyGolden knob and gating', () => {
-  it('exists with default 0 matching the constant, appended after look.felGoldenRig', () => {
+  it('exists with default 1 matching the constant, appended after look.felGoldenRig', () => {
     const k = FEEL_KNOBS.find((x) => x.id === 'look.felSkyGolden');
     expect(k).toBeTruthy();
-    expect(k!.def).toBe(0);
-    expect(FEL_SKY_GOLDEN).toBe(0);
+    expect(k!.def).toBe(1);
+    expect(FEL_SKY_GOLDEN).toBe(1);
     expect(FEEL_KNOBS.findIndex((x) => x.id === 'look.felSkyGolden')).toBeGreaterThan(FEEL_KNOBS.findIndex((x) => x.id === 'look.felGoldenRig'));
   });
-  it('first wave only; off by default, on with the knob, off under ?look=legacy', () => {
+  it('first wave only; on by default, off with knob 0, off under ?look=legacy', () => {
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) expect(felLookFirstWave(id), id).toBe(true);
+    expect(felSkyGoldenOn('dunk')).toBe(true);
+    knob(0);
     expect(felSkyGoldenOn('dunk')).toBe(false);
     knob(1);
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) expect(felSkyGoldenOn(id), id).toBe(true);
@@ -57,7 +59,8 @@ describe('look.felSkyGolden knob and gating', () => {
 });
 
 describe('SkyDome with the golden sky', () => {
-  it('default 0 leaves today\'s sky unchanged (no golden uniforms or defines)', () => {
+  it('knob 0 leaves today\'s sky unchanged (no golden uniforms or defines)', () => {
+    knob(0);
     const { p, h } = mount('dunk', 'desktop');
     expect(h).toBeTruthy();
     expect(p!.golden).toBe(false);

@@ -33,11 +33,11 @@ function stage(modeId: string | null, webgpu = false) {
 }
 
 describe('look.felCharRamp knob', () => {
-  it('exists with default 0 matching the constant, appended after look.felSkyGolden', () => {
+  it('exists with default 1 matching the constant, appended after look.felSkyGolden', () => {
     const k = FEEL_KNOBS.find((x) => x.id === 'look.felCharRamp');
     expect(k).toBeTruthy();
-    expect(k!.def).toBe(0);
-    expect(FEL_CHAR_RAMP).toBe(0);
+    expect(k!.def).toBe(1);
+    expect(FEL_CHAR_RAMP).toBe(1);
     expect(FEEL_KNOBS.findIndex((x) => x.id === 'look.felCharRamp')).toBeGreaterThan(FEEL_KNOBS.findIndex((x) => x.id === 'look.felSkyGolden'));
   });
 });
@@ -48,7 +48,9 @@ describe('gating', () => {
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) { expect(felLookFirstWave(id)).toBe(true); expect(felCharRampOn(id), id).toBe(true); }
     for (const id of ['tennis', 'onevone', '', null, undefined]) expect(felCharRampOn(id), String(id)).toBe(false);
   });
-  it('off by default; ?look=legacy wins over the knob', () => {
+  it('on by default; knob 0 turns off; ?look=legacy wins over the knob', () => {
+    expect(felCharRampOn('dunk')).toBe(true);
+    knob(0);
     expect(felCharRampOn('dunk')).toBe(false);
     knob(1);
     vi.stubGlobal('window', { location: { search: '?look=legacy' } });
@@ -57,7 +59,8 @@ describe('gating', () => {
 });
 
 describe('on the rig', () => {
-  it('default 0 attaches no plugin', () => {
+  it('knob 0 attaches no plugin', () => {
+    knob(0);
     const { scene, body, prop } = stage('dunk');
     mountLightRig(scene, 'indoorArena', 'desktop');
     expect(pluginOn(body.material)).toBeNull();

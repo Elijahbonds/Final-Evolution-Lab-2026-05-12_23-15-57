@@ -9,7 +9,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felBloom default: 0 = off. */
-export const FEL_BLOOM = 0;
+export const FEL_BLOOM = 1;
 
 /** Is the FEL bloom on for this mode? Knob (or ?look.felBloom=) on, not ?look=legacy, first-wave mode. */
 export function felBloomOn(modeId?: string | null): boolean {

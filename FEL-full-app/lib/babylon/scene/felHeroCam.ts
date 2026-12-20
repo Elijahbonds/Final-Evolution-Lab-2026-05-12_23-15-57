@@ -8,7 +8,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felHeroCam default: 0 = off. */
-export const FEL_HERO_CAM = 0;
+export const FEL_HERO_CAM = 1;
 
 /** A hit-stop never freezes the bodies longer than this (JuiceKit's own cap). */
 export const HITSTOP_MAX_MS = 90;

@@ -12,11 +12,11 @@ const WAVE = ['skateboard', 'karate-vs', 'dunk', 'dunkduel'];
 const within = (v: number, lo: number, hi: number) => { expect(v).toBeGreaterThanOrEqual(lo); expect(v).toBeLessThanOrEqual(hi); };
 
 describe('look.felHeroCam knob', () => {
-  it('is appended after look.felBloom with default 0', () => {
+  it('is appended after look.felBloom with default 1', () => {
     const ids = FEEL_KNOBS.map((k) => k.id);
     expect(ids.indexOf('look.felHeroCam')).toBeGreaterThan(ids.indexOf('look.felBloom'));
     expect(FEEL_KNOBS.find((k) => k.id === 'look.felHeroCam')?.def).toBe(FEL_HERO_CAM);
-    expect(FEL_HERO_CAM).toBe(0);
+    expect(FEL_HERO_CAM).toBe(1);
   });
 });
 

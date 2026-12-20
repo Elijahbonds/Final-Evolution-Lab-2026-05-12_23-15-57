@@ -11,7 +11,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felHaze default: 0 = off. */
-export const FEL_HAZE = 0;
+export const FEL_HAZE = 1;
 
 /** Is the preset haze on for this mode? Knob (or ?look.felHaze=) on, not ?look=legacy, first-wave mode. */
 export function felHazeOn(modeId?: string | null): boolean {

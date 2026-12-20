@@ -9,7 +9,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felSkyGolden default: 0 = off. */
-export const FEL_SKY_GOLDEN = 0;
+export const FEL_SKY_GOLDEN = 1;
 
 /** Is the golden sky on for this mode? Knob (or ?look.felSkyGolden=) on, not ?look=legacy, first-wave mode. */
 export function felSkyGoldenOn(modeId?: string | null): boolean {

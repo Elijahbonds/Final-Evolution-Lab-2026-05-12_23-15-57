@@ -13,7 +13,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felNightRig default: 0 = off. */
-export const FEL_NIGHT_RIG = 0;
+export const FEL_NIGHT_RIG = 1;
 
 /** Is the night rig on for this mode? Knob (or ?look.felNightRig=) on, not ?look=legacy, first-wave mode. */
 export function felNightRigOn(modeId?: string | null): boolean {

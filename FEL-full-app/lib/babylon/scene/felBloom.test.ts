@@ -22,11 +22,11 @@ const snap = (mood: 'goldenHour' | 'nightGame' | 'dojoWarm', mode: string | null
 const within = (v: number, lo: number, hi: number) => { expect(v).toBeGreaterThanOrEqual(lo); expect(v).toBeLessThanOrEqual(hi); };
 
 describe('look.felBloom knob', () => {
-  it('is appended after look.felGrade with default 0', () => {
+  it('is appended after look.felGrade with default 1', () => {
     const ids = FEEL_KNOBS.map((k) => k.id);
     expect(ids.indexOf('look.felBloom')).toBeGreaterThan(ids.indexOf('look.felGrade'));
     expect(FEEL_KNOBS.find((k) => k.id === 'look.felBloom')?.def).toBe(FEL_BLOOM);
-    expect(FEL_BLOOM).toBe(0);
+    expect(FEL_BLOOM).toBe(1);
   });
 });
 

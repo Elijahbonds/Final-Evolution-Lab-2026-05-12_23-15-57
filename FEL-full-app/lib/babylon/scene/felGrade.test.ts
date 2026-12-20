@@ -26,11 +26,11 @@ const snap = (mood: 'goldenHour' | 'nightGame', mode: string | null) => {
 };
 
 describe('look.felGrade knob', () => {
-  it('is appended after look.felHaze with default 0', () => {
+  it('is appended after look.felHaze with default 1', () => {
     const ids = FEEL_KNOBS.map((k) => k.id);
     expect(ids.indexOf('look.felGrade')).toBeGreaterThan(ids.indexOf('look.felHaze'));
     expect(FEEL_KNOBS.find((k) => k.id === 'look.felGrade')?.def).toBe(FEL_GRADE);
-    expect(FEL_GRADE).toBe(0);
+    expect(FEL_GRADE).toBe(1);
   });
 });
 

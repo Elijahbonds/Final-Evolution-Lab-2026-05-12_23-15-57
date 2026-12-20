@@ -15,7 +15,7 @@ import { felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felCharRamp default: 0 = off. */
-export const FEL_CHAR_RAMP = 0;
+export const FEL_CHAR_RAMP = 1;
 
 /** Is the character ramp on for this mode? Knob (or ?look.felCharRamp=) on, not ?look=legacy, first-wave mode. */
 export function felCharRampOn(modeId?: string | null): boolean {

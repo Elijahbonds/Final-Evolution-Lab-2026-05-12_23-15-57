@@ -29,11 +29,11 @@ const dome = (s: Scene) => {
 };
 
 describe('look.felHaze knob', () => {
-  it('is appended after look.felNightRig with default 0', () => {
+  it('is appended after look.felNightRig with default 1', () => {
     const ids = FEEL_KNOBS.map((k) => k.id);
     expect(ids.indexOf('look.felHaze')).toBeGreaterThan(ids.indexOf('look.felNightRig'));
     expect(FEEL_KNOBS.find((k) => k.id === 'look.felHaze')?.def).toBe(FEL_HAZE);
-    expect(FEL_HAZE).toBe(0);
+    expect(FEL_HAZE).toBe(1);
   });
 });
 
@@ -67,8 +67,8 @@ describe('presets', () => {
 });
 
 describe('Atmosphere and SkyDome wiring', () => {
-  it('default 0 leaves the atmosphere and dome as today', () => {
-    knob(0);
+  it('knob 0 leaves the atmosphere and dome as today', () => {
+    vi.spyOn(feelMod, 'feel').mockImplementation((id, def) => (id === 'look.felHaze' || id === 'look.felSkyGolden' ? 0 : def));
     const s = sceneFor('skateboard');
     mountAtmosphere(s, 'goldenHour');
     expect(s.fogDensity).toBe(HAZE_DENSITY.goldenHour);

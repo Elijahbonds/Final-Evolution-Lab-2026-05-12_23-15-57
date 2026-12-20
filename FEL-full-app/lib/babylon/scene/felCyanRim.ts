@@ -14,7 +14,7 @@ import { urlLook } from './QualityTier';
 import type { VenueMood } from './moods';
 
 /** look.felCyanRim default: 0 = off. */
-export const FEL_CYAN_RIM = 0;
+export const FEL_CYAN_RIM = 1;
 export const FEL_CYAN_RIM_HEX = '#00E5FF';
 
 /** Is the cyan rim on for this mode? Knob (or ?look.felCyanRim=) on, not ?look=legacy, first-wave mode. */
