@@ -59,6 +59,7 @@ import { INTRO, introLetterbox, introPose, orbitBlend, smoothstep, type IntroKin
 import { introCloseUp } from '../scene/presentationCams';   // lane/variety-presentation: the intro's close-up (knob pres.introCloseUp)
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { feel } from '../../feel-panel/feel';
+import { felHeroCamDecay, felHeroCamOn, felHeroCamProfile } from '../scene/felHeroCam';   // FEL Look slice 9 (look.felHeroCam, 0 = today)
 import { highCamParams, highFits, highPose, highSideSpan, HIGH_CAM_EDGE, HIGH_CAM_PUSH_MPS, highStep, highWant, HIGH_CAM_CATCHUP, highPunchShare, KICKOFF_CAM_CLEAN, HIGH_CAM_PULL_MIN, HIGH_CAM_CLEAR_M, THREEVTHREE_CAM, HIGH_CAM_ROOM_ON, HIGH_CAM_LEAD_SEC, highEyeBox, leadPoints, teamCourt, teamFrame, type CourtFrame, type HighState, type P2, type P3 } from './HighSidelineCam';   // lane/hoops-cam: the 1v1 high sideline view
 
 export type CamMode = 'follow' | 'fixed';
@@ -370,6 +371,33 @@ export class CameraDirector {
     this.beatT = durationSec;
     this.beatDur = durationSec;
     this.beatStrength = Math.max(0, Math.min(1, strength));
+    this.heroContact();
+  }
+
+  // ── FEL Look slice 9 (look.felHeroCam): presentation-only takeoff FOV punch and contact micro shake. Inert while the knob is 0. ──
+  private heroPunchAt = -1; private heroShakeAt = -1; private heroFovApplied = 0; private heroShakeOff = new Vector3(0, 0, 0);
+  private heroOn(): boolean { return felHeroCamOn((this.scene.metadata as { felModeId?: string } | null)?.felModeId); }
+  private heroNow(): number { return typeof performance !== 'undefined' ? performance.now() : Date.now(); }
+  private heroContact(): void {
+    if (!this.heroOn() || felHeroCamProfile(!motionPolicy().shake).shakeMs <= 0) return;
+    this.heroShakeAt = this.heroNow();
+  }
+  private heroTakeoff(): void {
+    if (!this.heroOn() || felHeroCamProfile(!motionPolicy().shake).fovPunchMs <= 0) return;
+    this.heroPunchAt = this.heroNow();
+  }
+  /** Adds the damped punch and shake on top of the frame's finished pose; both undo themselves (FOV by delta, shake at the next frame's start). */
+  private applyHeroCam(): void {
+    const reduced = !motionPolicy().shake, prof = felHeroCamProfile(reduced), now = this.heroNow();
+    const punch = this.heroPunchAt >= 0 ? prof.fovPunchDeg * (Math.PI / 180) * felHeroCamDecay(now - this.heroPunchAt, prof.fovPunchMs) : 0;
+    this.camera.fov += punch - this.heroFovApplied;
+    this.heroFovApplied = punch;
+    const k = this.heroShakeAt >= 0 ? felHeroCamDecay(now - this.heroShakeAt, prof.shakeMs) : 0;
+    if (k > 0) {
+      const a = prof.shakeAmplitude * k, t = now * 0.09;
+      this.heroShakeOff.set(Math.sin(t * 7.1) * a, Math.cos(t * 5.3) * a, Math.sin(t * 3.7) * a);
+      this.camera.position.addInPlace(this.heroShakeOff);
+    }
   }
 
   // ── AIR CAM (TRICK POSE, 2026-09-15: "the animations need to be recognizable on sight") ──
@@ -382,7 +410,7 @@ export class CameraDirector {
    *  before this), −1 its left. Skate's wall ride asks for the wall's OPEN side: on the street wall the right-hand swing
    *  could put the camera on the wall side, looking through it. Eased, so a change of side swings round, never cuts. */
   private airSideWant = 1; private airSide = 1;
-  setAir(k01: number, side = 1): void { this.airWant = Math.max(0, Math.min(1, k01)); this.airSideWant = side < 0 ? -1 : 1; }
+  setAir(k01: number, side = 1): void { if (k01 > 0 && this.airWant <= 0) this.heroTakeoff(); this.airWant = Math.max(0, Math.min(1, k01)); this.airSideWant = side < 0 ? -1 : 1; }
   get air01(): number { return this.airK; }
 
   /** Current beat scale on the follow distance (1 = no beat). */
@@ -945,6 +973,7 @@ export class CameraDirector {
   }
 
   update(subject: Vector3, velocity: Vector3, objective: Vector3 | null): void {
+    if (this.heroShakeOff.x || this.heroShakeOff.y || this.heroShakeOff.z) { this.camera.position.subtractInPlace(this.heroShakeOff); this.heroShakeOff.set(0, 0, 0); }
     const it = this.intro;
     if (!it || this.suspended) { this.updatePlay(subject, velocity, objective); return; }
     // the play camera runs underneath, on its own state
@@ -1327,6 +1356,7 @@ export class CameraDirector {
     if (pitch < floor || pitch > cap) this.camera.setTarget(target);
 
     this.applyDynamicFov(velocity);
+    if (this.heroPunchAt >= 0 || this.heroShakeAt >= 0 || this.heroFovApplied) this.applyHeroCam();
   }
 
   /**
