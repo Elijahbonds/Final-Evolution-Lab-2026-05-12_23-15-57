@@ -15,7 +15,7 @@
  * The database calls are handed in (`LifeCardsDeps`) so the rule is tested without one (cityLife-server.test.ts).
  */
 
-import { FAME_PLATES, LEGEND_MODES, NO_LIFE_CARDS, namedSlugs, type CityLifeCards, type PublicCityCard } from './cityLifeLinks';
+import { FAME_PLATES, LEGEND_MODES, NO_LIFE_CARDS, namedSlugs, type CityLifeCards, type DailyCityCard, type PublicCityCard } from './cityLifeLinks';
 
 /** The card row's display fields, as the walls read them. */
 export interface LifeCardRow { ownerId: string; slug: string; displayName: string; accent: string; mode: string; topScore: number; prq: number; published: boolean }
@@ -64,5 +64,59 @@ export async function readCityLifeCards(deps: LifeCardsDeps, slugs: readonly str
     return { legends, fame, named };
   } catch {
     return NO_LIFE_CARDS;
+  }
+}
+
+// ── lane/city-finish (§4c item 7): the daily card challenge on the Callboard ──────────────────────────────────────────────────────
+// One featured card a day to beat, through its maker's own "Beat my card" link (a ChallengeLink they minted: guest-playable at
+// /c/<code>, its 48 hours and receipts its own). READ-ONLY, like the walls: no table, no write, no count. The pool is the cards
+// CARD-SAFE-1 clears (published, a verified adult by the database) whose maker has a live challenge link; the pick is seeded by the
+// UTC date (the same card all day for everyone while the pool holds), so nothing is random and nothing is personal. No pool: nothing.
+
+/** A challenge link's fields the pick reads (never its score, tag or counts: the challenge page shows its own). */
+export interface DailyChallengeRow { code: string; ownerUserId: string | null; modeKey: string; payload: unknown }
+export interface DailyCardDeps {
+  /** The most recent challenge links minted by an account (bounded by `take`; the 48-hour window, newest first). */
+  recentChallenges(take: number): Promise<DailyChallengeRow[]>;
+  /** The published cards of these owners. */
+  cardsOf(ownerIds: readonly string[]): Promise<LifeCardRow[]>;
+  /** CARD-SAFE-1: may this owner have a public card (card-service canPublishCard)? */
+  mayShow(ownerId: string): Promise<boolean>;
+  /** Is this link still playable (challenge-sign challengeVersionLive and challenge-terms not isChallengeExpired)? */
+  live(payload: unknown): boolean;
+}
+/** How many recent challenge links the pick reads (a bounded read). [TUNE] */
+export const DAILY_CANDIDATES = 60;
+/** A challenge code as the pages route it (base64url). */
+export const isChallengeCode = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(s);
+/** The day the pick is seeded by: the UTC date, YYYY-MM-DD. */
+export const dailyKey = (now: Date): string => now.toISOString().slice(0, 10);
+/** Pure: the seed of a day key (FNV-1a, 32 bits). */
+export function dailySeed(key: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+
+/** The day's featured card and its maker's challenge, or null (no cleared card with a live link; a failed read is null too). */
+export async function readDailyCard(deps: DailyCardDeps, now: Date): Promise<DailyCityCard | null> {
+  try {
+    const links = (await deps.recentChallenges(DAILY_CANDIDATES)).filter((r) => !!r.ownerUserId && isChallengeCode(r.code) && deps.live(r.payload));
+    const byOwner = new Map<string, DailyChallengeRow[]>();
+    for (const r of links) { const l = byOwner.get(r.ownerUserId!); if (l) l.push(r); else byOwner.set(r.ownerUserId!, [r]); }
+    if (!byOwner.size) return null;
+    const cards = (await deps.cardsOf([...byOwner.keys()])).filter((c) => c.published === true && byOwner.has(c.ownerId));
+    const pool: LifeCardRow[] = [];
+    for (const c of [...cards].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))) {
+      if (pool.some((p) => p.ownerId === c.ownerId)) continue;
+      if (await deps.mayShow(c.ownerId).catch(() => false)) pool.push(c);
+    }
+    if (!pool.length) return null;
+    const card = pool[dailySeed(dailyKey(now)) % pool.length];
+    const theirs = byOwner.get(card.ownerId)!;
+    const link = theirs.find((r) => r.modeKey === card.mode) ?? theirs[0];   // its own mode first, else the maker's newest
+    return { ...toCard(card), code: link.code, day: dailyKey(now) };
+  } catch {
+    return null;
   }
 }

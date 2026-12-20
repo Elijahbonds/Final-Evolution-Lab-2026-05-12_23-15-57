@@ -4,7 +4,7 @@
  *
  *   the Laundromat  Stormside (NEW): "wash your kit while a TV shows highlights". On the street face across from the Corner Store.
  *                   It opens the Closet (its kit: the Clothing and Wear tabs). Its TV stays DARK: the channel is left out (owner
- *                   2026-12-16). It follows `city.stormside` (shipped 0), so it is built and hidden with Stormside.
+ *                   2026-12-16). It follows `city.stormside` (shipped 1 since card c-storm, 2026-12-17), so it is built and shown with Stormside.
  *   the Photo Booth Crossroads, beside Evolution Hall: your card (the card editor) and your week's share card (`/profile/week`, its
  *                   own share sheet). It NEVER posts for you: every share is the page's own, on your tap.
  *   the Mailbox     at Your Place (Stormside, beside its arch): your squads (`GET /api/groups`, read-only) and your party's notice

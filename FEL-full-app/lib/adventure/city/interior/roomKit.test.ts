@@ -11,6 +11,7 @@ import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { ROOM_BAY, ROOM_BAY_R, mountRooms, roomUi, withRoomWorld } from './cityRooms';
 import { roomGeometry } from './roomView';
 import { ARTS_ROOMS } from '../cityArts';
+import { HOUSE_ROOMS } from '../cityHouseRooms';   // lane/city-finish: Evolution Hall's wings, the Nexus Classroom and Help Desk
 
 const PAL = { floor: '#808080', wall: '#A0A0A0', trim: '#404040', accent: '#C04040', lit: '#FFFFE0' };
 const EVERY: RoomSpec = {
@@ -104,8 +105,8 @@ describe('the kit', () => {
   });
 });
 
-describe('every arts room, walked', () => {
-  for (const [id, spec] of Object.entries(ARTS_ROOMS)) {
+describe('every arts room (lane/city-finish: and every house room), walked', () => {
+  for (const [id, spec] of Object.entries({ ...ARTS_ROOMS, ...HOUSE_ROOMS })) {
     it(`${id}: in at the door, the desk and the way out reached on foot; the entry is in neither ring; small enough for a phone`, () => {
       expect(spec.id).toBe(id);
       const entry = entryAt(spec), reached = walk(spec, entry), g = groundIn(roomSolids(spec, [0, 0]));
@@ -153,7 +154,7 @@ describe('the world a room takes over', () => {
   });
 
   it('every room fits inside the bay\'s radius (a player still in the room never reads as gone)', () => {
-    for (const spec of Object.values(ARTS_ROOMS)) expect(Math.hypot(spec.w / 2, spec.d / 2)).toBeLessThan(ROOM_BAY_R);
+    for (const spec of Object.values({ ...ARTS_ROOMS, ...HOUSE_ROOMS })) expect(Math.hypot(spec.w / 2, spec.d / 2)).toBeLessThan(ROOM_BAY_R);
   });
 
   it('the page\'s asks are taken once', () => {
