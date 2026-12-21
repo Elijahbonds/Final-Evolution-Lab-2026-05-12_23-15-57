@@ -138,8 +138,8 @@ export function foeShape(kind: FoeKind, r: number, h: number, o: { light?: boole
   } else if (kind === 'swarm') {
     palette.blob = { hex: accent }; palette.white = { hex: '#f8fafc' }; palette.pupil = { hex: '#111827' };
     nodes[0].at = [0, 0.15 * h, 0];
-    add('sphere', 'body', [0, 0.25 * h, 0], [1.7 * r, 0.5 * h, 1.6 * r], 'blob');
-    node('head', 'body', 0, 0.32 * h, 0.55 * r);
+    add('sphere', 'body', [0, 0.2 * h, 0], [1.7 * r, 0.5 * h, 1.6 * r], 'blob');
+    node('head', 'body', 0, 0.27 * h, 0.55 * r);
     for (const sx of [-1, 1]) {
       add('sphere', 'head', [sx * 0.28 * r, 0, 0.1 * r], [0.42 * r, 0.42 * r, 0.24 * r], 'white');
       add('sphere', 'head', [sx * 0.28 * r, 0, 0.21 * r], [0.2 * r, 0.2 * r, 0.08 * r], 'pupil');

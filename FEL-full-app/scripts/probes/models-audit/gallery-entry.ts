@@ -74,7 +74,13 @@ scene.onBeforeRenderObservable.add(() => {
 });
 
 function boundsOf(root: TransformNode): { min: Vector3; max: Vector3 } {
-  const b = root.getHierarchyBoundingVectors(true, (m) => m.isEnabled() && m.isVisible && (m.getTotalVertices?.() ?? 0) > 0);
+  const b = root.getHierarchyBoundingVectors(true, (m) => m.isEnabled() && m.isVisible && (m.getTotalVertices?.() ?? 0) > 0 && !m.doNotSyncBoundingInfo);
+  // lane/models-c: a baked body (bodyBake.ts) keeps a fixed, padded box; frame it by its vertices as drawn, as every other subject is
+  for (const m of root.getChildMeshes(false)) {
+    if (!m.doNotSyncBoundingInfo || !m.isEnabled() || !m.isVisible) continue;
+    const p = m.getVerticesData('position') ?? [], w = m.computeWorldMatrix(true);
+    for (let i = 0; i < p.length; i += 3) { const v = Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), w); b.min.minimizeInPlace(v); b.max.maximizeInPlace(v); }
+  }
   return { min: b.min, max: b.max };
 }
 
@@ -235,6 +241,11 @@ function screenPx(meshes: AbstractMesh[]): number {
   const tm = scene.getTransformMatrix();
   for (const m of meshes) {
     if (!m.isEnabled() || (m.getTotalVertices?.() ?? 0) === 0) continue;
+    if (m.doNotSyncBoundingInfo) {   // lane/models-c: a baked body's box is padded; measure its vertices as drawn
+      const pv = m.getVerticesData('position') ?? [], w = m.getWorldMatrix();
+      for (let i = 0; i < pv.length; i += 3) { const p = Vector3.Project(new Vector3(pv[i], pv[i + 1], pv[i + 2]), w, tm, vp); mn = Math.min(mn, p.y); mx = Math.max(mx, p.y); }
+      continue;
+    }
     const bb = m.getBoundingInfo().boundingBox;
     for (const c of bb.vectorsWorld) { const p = Vector3.Project(c, Matrix.Identity(), tm, vp); mn = Math.min(mn, p.y); mx = Math.max(mx, p.y); }
   }

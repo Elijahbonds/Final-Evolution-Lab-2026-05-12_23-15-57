@@ -26,6 +26,15 @@ import type { GardenBody } from './body';
 
 /** How much of an emissive part's glow its vertex colour carries (the shared material has the body's own 0.08 glow). [new, this lane] */
 const GLOW_IN_COLOUR = 0.7;
+/**
+ * The vertex colours carry the part colour times this, and the shared material's diffuse and glow are divided by it. Why: Babylon's
+ * StandardMaterial clamps (light x diffuse + glow) to 1 BEFORE it multiplies by the vertex colour, so with a white diffuse a lit side
+ * under a bright key (the golden rig's sun, about 2.6) saturates at the plain part colour, where the part's own material (diffuse = its
+ * colour) let the light carry it past, warmer and brighter (measured on the first before/after sheet: the baked pup read darker and
+ * redder). With the light divided by 4 the clamp is never reached under any rig in the game, and colour x light is the part's own.
+ * [new, this lane]
+ */
+export const BAKE_GAIN = 4;
 /** The body's room to move: its rest box grown by this (a hop, a stretch, a lean). The bounds are fixed, not re-read each frame. */
 const BOUNDS_PAD = 0.35;
 
@@ -48,9 +57,9 @@ const shared = new WeakMap<Scene, StandardMaterial>();
 function bakedMaterial(scene: Scene, own: string | null): StandardMaterial {
   if (!own) { const have = shared.get(scene); if (have && have.getScene() === scene) return have; }
   const m = new StandardMaterial(own ? `sanct_baked_${own}` : 'sanct_baked', scene);
-  m.diffuseColor = Color3.White();
+  m.diffuseColor = new Color3(1 / BAKE_GAIN, 1 / BAKE_GAIN, 1 / BAKE_GAIN);   // times the vertex colour (BAKE_GAIN x the part's): the part's own
   m.specularColor = new Color3(0.12, 0.12, 0.12);
-  m.emissiveColor = new Color3(0.08, 0.08, 0.08);   // the body's own glow (body.ts: emissive 0.08), multiplied by each vertex's colour
+  m.emissiveColor = new Color3(0.08 / BAKE_GAIN, 0.08 / BAKE_GAIN, 0.08 / BAKE_GAIN);   // the body's own glow (body.ts: emissive 0.08), times each vertex's colour
   if (!own) shared.set(scene, m);
   return m;
 }
@@ -131,7 +140,7 @@ export function bakeParts(scene: Scene, root: TransformNode, parts: Mesh[], o: B
       let ox = nx * a[0] + ny * a[4] + nz * a[8], oy = nx * a[1] + ny * a[5] + nz * a[9], oz = nx * a[2] + ny * a[6] + nz * a[10];
       const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l;
       bindNrm[o3] = ox; bindNrm[o3 + 1] = oy; bindNrm[o3 + 2] = oz;
-      colours[(v0 + i) * 4] = r; colours[(v0 + i) * 4 + 1] = gg; colours[(v0 + i) * 4 + 2] = b; colours[(v0 + i) * 4 + 3] = 1;
+      colours[(v0 + i) * 4] = r * BAKE_GAIN; colours[(v0 + i) * 4 + 1] = gg * BAKE_GAIN; colours[(v0 + i) * 4 + 2] = b * BAKE_GAIN; colours[(v0 + i) * 4 + 3] = 1;
       vertNode[v0 + i] = ni;
     }
     for (let k = 0; k < idx.length; k++) indices[i0 + k] = idx[k] + v0;

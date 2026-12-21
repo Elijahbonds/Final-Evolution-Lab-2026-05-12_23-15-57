@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { Color3, NullEngine, Scene, Vector3, VertexBuffer, type AbstractMesh } from '@babylonjs/core';
 import { animateBody, buildGardenBody, type BodySpec, type GardenBody } from './body';
-import { bakeGardenBody, partColour } from './bodyBake';
+import { BAKE_GAIN, bakeGardenBody, partColour } from './bodyBake';
 import { NEUTRAL_LOOK } from './growthLook';
 
 const scene = (): Scene => new Scene(new NullEngine());
@@ -83,7 +83,9 @@ describe('bodyBake: the garden body as one mesh', () => {
     const col = b.meshes[0].getVerticesData(VertexBuffer.ColorKind)!;
     const seen = new Set<string>();
     for (let i = 0; i < col.length; i += 4) seen.add(Array.from(col.slice(i, i + 3)).map((x) => x.toFixed(3)).join(','));
-    expect(seen.has(want.map((x) => x.toFixed(3)).join(','))).toBe(true);
+    expect(seen.has(want.map((x) => (x * BAKE_GAIN).toFixed(3)).join(','))).toBe(true);   // the part colour times the gain the material divides out
+    const mat = b.meshes[0].material as unknown as { diffuseColor: Color3 };
+    expect(mat.diffuseColor.r * BAKE_GAIN).toBeCloseTo(1, 6);
     expect(seen.size).toBeGreaterThanOrEqual(5);   // body, belly, eye, shine, horn, the Sage crest's glow
     const other = buildGardenBody(sc, { id: 'd', shape: 'round', element: 'earth', stage: 0 });
     bakeGardenBody(sc, other);
@@ -102,7 +104,7 @@ describe('bodyBake: the garden body as one mesh', () => {
     expect(sc.materials.includes(old)).toBe(false);
     expect(b.meshes[0].material).toBe(b.bodyMat);
     animateBody(b, 'idle', 1, 0, 0, 0, { look: { ...NEUTRAL_LOOK, warmth: 0.3 } });
-    expect(b.bodyMat.emissiveColor.r).toBeCloseTo(0.3, 5);
+    expect(b.bodyMat.emissiveColor.r * BAKE_GAIN).toBeCloseTo(0.3, 5);   // the warmth, times the vertex colour's gain: the part colour x 0.3
     b.dispose();
     expect(sc.materials.includes(b.bodyMat)).toBe(false);
   });
