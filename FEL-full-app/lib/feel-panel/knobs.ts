@@ -4328,6 +4328,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/world/foeBodies.ts ART_FOE_BODIES_V1',
     hint: 'Models pass phase 4. 1 = the story foes, the Glints, Stonebanner and the Stillwarden are built stand-ins (stone with a banner, a bramble critter, a robed caster, a wind sprite, a glowing orb with ribbons, a stone gatekeeper with its weak points set in its surface), each one mesh, moving from their attack timings: a wind-up lean on the tell, a lunge on the strike, a flinch when hit. Hitboxes and timings unchanged. 0 = the boxes and capsules as before. Applies to bodies built after the change.',
   },
+  {
+    id: 'art.growthReads', label: 'Creatures: a face, membrane wings, paws, the evolution eased in, one mesh in the garden (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
+    hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

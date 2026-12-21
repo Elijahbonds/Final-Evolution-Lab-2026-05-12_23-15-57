@@ -273,8 +273,9 @@ function redrawPartner(S: St, def: PartnerDef): void {
   const b = S.bodies[i];
   if (!b?.creature || def.kind !== 'creature' || !def.creature) return;
   b.creature.dispose();
+  const from = b.d.stage;   // lane/models-c (art.growthReads): an evolution eases in from the last stage (body.ts growFrom; ignored when off)
   b.d = { ...b.d, stage: def.creature.stage };
-  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null, ...partnerLook(S.keeper.doc), trim: S.trim, ownMaterial: S.growthShow });
+  b.creature = buildGardenBody(S.scene, { id: `${b.d.id}_${def.creature.stage}_${S.evolutions}`, shape: b.d.shape as 'quad', element: b.d.element, stage: def.creature.stage, branch: S.growthLook ? branchOf(def) : null, ...partnerLook(S.keeper.doc), trim: S.trim, ownMaterial: S.growthShow, growFrom: from });
   b.look = S.growthShow ? { ...NEUTRAL_LOOK } : null;   // eased in again from neutral: the new body grows into its look
   wantLook(S);
   b.top = (b.d.shape === 'strider' ? 1.45 : b.d.shape === 'round' ? 0.95 : 1.0) * b.creature.k + 0.35;

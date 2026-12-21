@@ -111,7 +111,7 @@ export function buildRoadCreatureBody(scene: Scene, a: Pick<AdventureActor, 'id'
   pose.parent = root;
   let g: GardenBody | null = null;
   try {
-    g = buildGardenBody(scene, { id: `road_${String(a.id).replace(/\W/g, '_')}`, ...spec, stage: Math.max(0, Math.round(stage)), trim: false });
+    g = buildGardenBody(scene, { id: `road_${String(a.id).replace(/\W/g, '_')}`, ...spec, stage: Math.max(0, Math.round(stage)), trim: false, bake: false });   // lane/models-c: the road bakes its own (below)
     g.root.parent = pose;
     bakeGardenBody(scene, g);
   } catch (e) {

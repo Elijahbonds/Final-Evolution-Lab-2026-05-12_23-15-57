@@ -1064,6 +1064,7 @@ describe('the feel knob catalogue', () => {
       ['art.creatureBodyV1', 'lib/babylon/adventure/world/creatureBody.ts', 'ART_CREATURE_BODY_V1'],
       ['art.creatureGait', 'lib/sanctuary/gait.ts', 'ART_CREATURE_GAIT'],
       ['art.foeBodiesV1', 'lib/babylon/adventure/world/foeBodies.ts', 'ART_FOE_BODIES_V1'],
+      ['art.growthReads', 'lib/sanctuary/face.ts', 'ART_GROWTH_READS'],
     ];
     for (const [id, file, name] of MODELS_C) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

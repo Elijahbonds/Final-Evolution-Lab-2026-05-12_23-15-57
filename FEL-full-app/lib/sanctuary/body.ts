@@ -20,6 +20,10 @@ import type { GrowthLook } from './growthLook';
 import { eyeBatch, type EyeSlot } from './bodyBatch';   // lane/finish-p6: the garden's eyes in two draws (sanctuary.bodyTrimOn)
 import { feel } from '@/lib/feel-panel/feel';
 import { ART_CREATURE_GAIT, gaitOut, gaitStep, newGait, type GaitOut, type GaitState } from './gait';   // lane/models-c: feet that plant (art.creatureGait)
+// lane/models-c (models pass phase 5, art.growthReads): a face, membrane wings, paws, the evolution eased in, the body baked to one mesh
+import { ART_GROWTH_READS, faceFor, facePose, newFace, newFacePose, type Face, type FacePose } from './face';
+import { face as buildFace, membraneWing, paw, poseFace, type FaceParts } from './reads';
+import { bakeGardenBody } from './bodyBake';
 
 /** The shipped placeholder's element colours (adventure/world/view.ts ELEMENT_BODY), so a partner is the same colour everywhere. */
 export const ELEMENT_BODY: Readonly<Record<Element, string>> = {
@@ -42,7 +46,20 @@ export interface BodySpec {
   ownMaterial?: boolean;
   /** lane/models-c (models pass phase 3): the planted gait (gait.ts) in place of the sine; absent = the knob art.creatureGait. */
   gait?: boolean;
+  /** lane/models-c (models pass phase 5): the body that reads (face, membrane wings, paws); absent = the knob art.growthReads. */
+  reads?: boolean;
+  /** lane/models-c (phase 5): bake the body to one mesh (bodyBake.ts); absent = as `reads`. The road bakes its own (false). Overrides trim. */
+  bake?: boolean;
+  /** lane/models-c (phase 5, with reads): the stage this body evolved from — its size eases from that stage's over GROW_SEC, the parts
+   *  it did not have grow in from nothing, and a burst of the element's light rises and fades. Absent/null or not lower = no easing. */
+  growFrom?: number | null;
 }
+
+/** lane/models-c (phase 5): how long an evolution's growth takes, s (audit: ~1 s). [new, this lane] */
+export const GROW_SEC = 1.1;
+
+/** lane/models-c (phase 5): an evolution under way (animateBody eases it, then clears it). */
+export interface GrowState { fromScale: number; t0: number; parts: TransformNode[]; burst: Mesh | null; burstMat: StandardMaterial | null }
 
 export interface GardenBody {
   root: TransformNode;
@@ -65,6 +82,12 @@ export interface GardenBody {
   eyeSlots: EyeSlot[];
   /** lane/models-c (art.creatureGait): the planted gait's state and its frame's output; null = today's walk cycle. */
   gait?: { st: GaitState; out: GaitOut } | null;
+  /** lane/models-c (art.growthReads): the face's parts, its mix and its pose this frame; null = eyes only, as before. */
+  face?: { parts: FaceParts; f: Face; p: FacePose; browY: number } | null;
+  /** lane/models-c (art.growthReads): an evolution easing in; null when done. */
+  grow?: GrowState | null;
+  /** lane/models-c: true once the body is one baked mesh (bodyBake.ts). */
+  baked?: boolean;
   dispose(): void;
 }
 
@@ -94,6 +117,9 @@ export function stageScale(stage: number): number { return STAGE_SCALE[Math.max(
 export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   const k = stageScale(spec.stage);
   const br = spec.branch ?? null;
+  const reads = spec.reads ?? feel('art.growthReads', ART_GROWTH_READS) >= 0.5;   // lane/models-c (phase 5)
+  const bake = spec.bake ?? reads;
+  const trim = !!spec.trim && !bake;   // lane/models-c: the bake is the trim's successor (one draw a body, its eyes in it)
   const hex = spec.tint ?? ELEMENT_BODY[spec.element] ?? '#a3a3a3';
   const key = spec.tint ? `t${spec.tint.slice(1)}` : spec.element;
   // lane/finish-p6: a body whose warmth moves (the partner, sanctuary.growthShowOn) gets its own copy, so no other creature changes with it
@@ -103,6 +129,7 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   const shine = mat(scene, 'shine', '#ffffff', { emissive: 1 });
   const horn = mat(scene, 'horn', '#efe6d2');
   const glow = mat(scene, `glow_${spec.element}`, lighter(hex, 0.25), { emissive: 0.9 });
+  const mouthIn = reads ? mat(scene, 'mouth_in', '#5b1a24', { spec: 0.3 }) : null;   // lane/models-c (phase 5)
 
   const id = spec.id;
   const root = new TransformNode(`sanct_${id}`, scene);
@@ -139,6 +166,7 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const) {
       const leg = node(`leg${sx}${sz}`, pose, sx * 0.15 * k * mass, hipY, sz * 0.24 * k);
       add(MeshBuilder.CreateCylinder(`${id}_leg${sx}${sz}`, { diameter: 0.13 * k, height: hipY, tessellation: 6 }, scene), leg, body, 0, -hipY / 2, 0);
+      if (reads) paw(scene, id, leg, hipY, k, add, belly, `${sx}${sz}`);   // lane/models-c (phase 5): legs end in feet
       legs.push(leg);
     }
     tail = node('tail', pose, 0, hipY + 0.22 * k, -0.38 * k);
@@ -171,7 +199,8 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     for (const sx of [-1, 1]) {
       const w = node(`wing${sx}`, pose, sx * 0.2 * k * mass, hipY + 0.28 * k, 0);
       const size = spec.stage >= 2 ? (br === 'swift' ? 1.9 : 1.5) : 0.8;
-      add(MeshBuilder.CreateSphere(`${id}_wing${sx}`, { diameterX: 0.5 * k * size, diameterY: 0.05 * k, diameterZ: 0.3 * k, segments: 6 }, scene), w, body, sx * 0.22 * k * size, 0, -0.04 * k);
+      if (reads) membraneWing(scene, id, sx, w, 0.47 * k * size, k, add, node, horn, body);   // lane/models-c (phase 5): three bones and a skin
+      else add(MeshBuilder.CreateSphere(`${id}_wing${sx}`, { diameterX: 0.5 * k * size, diameterY: 0.05 * k, diameterZ: 0.3 * k, segments: 6 }, scene), w, body, sx * 0.22 * k * size, 0, -0.04 * k);
       wings.push(w);
     }
   } else {
@@ -196,7 +225,7 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   const eyeR = spec.shape === 'round' ? 0.07 : 0.055;
   const eyeAt = spec.shape === 'quad' ? { x: 0.09, y: 0.05, z: 0.17 } : spec.shape === 'strider' ? { x: 0.09, y: 0.04, z: 0.13 } : { x: 0.12, y: -0.04, z: 0.18 };
   const eyeSlots: EyeSlot[] = [];
-  const batch = spec.trim ? eyeBatch(scene, eye, shine) : null;
+  const batch = trim ? eyeBatch(scene, eye, shine) : null;
   for (const sx of [-1, 1]) {
     if (batch) {
       // lane/finish-p6 (trim): the same two spheres, drawn by the garden's batch at this node's place and size (a unit sphere scaled)
@@ -208,25 +237,30 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     add(MeshBuilder.CreateSphere(`${id}_shine${sx}`, { diameter: eyeR * 0.7 * k, segments: 4 }, scene), eyes, shine, sx * eyeAt.x * k + 0.015 * k, eyeAt.y * k + 0.02 * k, eyeAt.z * k + eyeR * 0.8 * k);
   }
 
+  // lane/models-c (phase 5): a mouth and brows, so eat, happy, refuse, sad and notice each read from the front (face.ts)
+  const faceParts = reads ? buildFace(scene, id, spec.shape, head, k, eyeAt, eyeR, add, node, eye, mouthIn!, body) : null;
+
   // wings from stage 2 on the four-legged and the round bodies (the strider has its own)
   if (spec.stage >= 2 && spec.shape !== 'strider') {
     const size = br === 'swift' ? 1.4 : 1;
     const wy = spec.shape === 'quad' ? 0.32 * k * legLen + 0.32 * k : 0.5 * k;
     for (const sx of [-1, 1]) {
       const w = node(`wing${sx}`, pose, sx * 0.18 * k, wy, -0.02 * k);
-      add(MeshBuilder.CreateSphere(`${id}_wing${sx}`, { diameterX: 0.6 * k * size, diameterY: 0.04 * k, diameterZ: 0.3 * k, segments: 6 }, scene), w, belly, sx * 0.28 * k * size, 0.04 * k, 0);
+      if (reads) membraneWing(scene, id, sx, w, 0.58 * k * size, k, add, node, body, belly);   // lane/models-c (phase 5)
+      else add(MeshBuilder.CreateSphere(`${id}_wing${sx}`, { diameterX: 0.6 * k * size, diameterY: 0.04 * k, diameterZ: 0.3 * k, segments: 6 }, scene), w, belly, sx * 0.28 * k * size, 0.04 * k, 0);
       wings.push(w);
     }
   }
 
-  // the branch's mark (slice 3)
+  // the branch's mark (slice 3). lane/models-c (phase 5): on its own node when the body reads, so a new mark can grow in
+  const markAt = reads ? node('mark', head, 0, 0, 0) : head;
   if (br === 'war') {
     for (const sx of [-1, 1]) {
-      const h = add(MeshBuilder.CreateCylinder(`${id}_horn${sx}`, { diameterTop: 0, diameterBottom: 0.1 * k, height: (0.2 + 0.08 * spec.stage) * k, tessellation: 6 }, scene), head, horn, sx * 0.07 * k, 0.17 * k, 0.04 * k);
+      const h = add(MeshBuilder.CreateCylinder(`${id}_horn${sx}`, { diameterTop: 0, diameterBottom: 0.1 * k, height: (0.2 + 0.08 * spec.stage) * k, tessellation: 6 }, scene), markAt, horn, sx * 0.07 * k, 0.17 * k, 0.04 * k);
       h.rotation.z = -sx * 0.3; h.rotation.x = -0.25;
     }
   } else if (br === 'sage') {
-    add(MeshBuilder.CreateSphere(`${id}_crest`, { diameter: (0.08 + 0.03 * spec.stage) * k, segments: 6 }, scene), head, glow, 0, (spec.shape === 'round' ? 0.44 : 0.24) * k, 0);
+    add(MeshBuilder.CreateSphere(`${id}_crest`, { diameter: (0.08 + 0.03 * spec.stage) * k, segments: 6 }, scene), markAt, glow, 0, (spec.shape === 'round' ? 0.44 : 0.24) * k, 0);
   }
 
   // slice 4's accessories (OFF until the owner picks them): a few primitives on the head or the neck
@@ -247,10 +281,12 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   }
 
   const bellyMesh = meshes.find((m) => m.name === `${id}_belly`) ?? null;
-  const drawn = spec.trim ? mergeStill(meshes as Mesh[], id, bellyMesh) : meshes;
-  return {
+  const drawn = trim ? mergeStill(meshes as Mesh[], id, bellyMesh) : meshes;
+  const g: GardenBody = {
     root, pose, head, eyes, tail, legs, wings, k, shape: spec.shape, meshes: drawn, hipY: hipAt, belly: bellyMesh, bodyMat: body, eyeSlots,
     gait: (spec.gait ?? feel('art.creatureGait', ART_CREATURE_GAIT) >= 0.5) ? { st: newGait(), out: gaitOut(legs.length) } : null,
+    face: faceParts ? { parts: faceParts, f: newFace(), p: newFacePose(), browY: faceParts.brows[0].position.y } : null,
+    grow: null,
     dispose() {
       for (const sl of eyeSlots) sl.remove();
       for (const m of drawn) m.dispose();
@@ -258,6 +294,56 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
       if (spec.ownMaterial) body.dispose();
     },
   };
+  // lane/models-c (phase 5): one mesh a body (bodyBake.ts: the same parts, posed from the same nodes)
+  if (bake) { bakeGardenBody(scene, g, { ownMaterial: spec.ownMaterial }); g.baked = true; }
+  if (reads && spec.growFrom != null && spec.growFrom < spec.stage) g.grow = startGrow(scene, g, spec, markAt === head ? null : markAt, glow);
+  return g;
+}
+
+/** lane/models-c (phase 5): the evolution's easing — the body from the last stage's size, the parts it lacked from nothing, and a burst of
+ *  the element's light (one sphere of its own, gone with the easing). */
+function startGrow(scene: Scene, g: GardenBody, spec: BodySpec, mark: TransformNode | null, glow: StandardMaterial): GrowState {
+  const from = Math.max(0, Math.round(spec.growFrom ?? 0));
+  const parts: TransformNode[] = [];
+  if (from < 2 && spec.stage >= 2 && (spec.shape !== 'strider')) parts.push(...g.wings);
+  if (from < 1 && mark) parts.push(mark);
+  for (const n of parts) n.scaling.setAll(0.001);
+  const burstMat = new StandardMaterial(`sanct_${spec.id}_burst`, scene);
+  burstMat.diffuseColor = Color3.Black(); burstMat.specularColor = Color3.Black();
+  burstMat.emissiveColor = glow.emissiveColor.clone().scaleInPlace(1 / Math.max(0.01, Math.max(glow.emissiveColor.r, glow.emissiveColor.g, glow.emissiveColor.b)));
+  burstMat.alpha = 0; burstMat.disableLighting = true; burstMat.backFaceCulling = false;
+  const burst = MeshBuilder.CreateSphere(`sanct_${spec.id}_burst`, { diameter: 1, segments: 8 }, scene);
+  burst.material = burstMat; burst.isPickable = false; burst.parent = g.root; burst.position.y = (g.hipY + 0.2 * g.k); burst.scaling.setAll(0.001);
+  const base = g.dispose;
+  g.dispose = () => { if (g.grow) endGrow(g); base(); };
+  return { fromScale: stageScale(from) / g.k, t0: -1, parts, burst, burstMat };
+}
+
+function endGrow(g: GardenBody): void {
+  const gr = g.grow;
+  if (!gr) return;
+  for (const n of gr.parts) n.scaling.setAll(1);
+  gr.burst?.dispose(); gr.burstMat?.dispose();
+  g.grow = null;
+}
+
+const smooth = (u: number): number => u * u * (3 - 2 * u);
+
+/** lane/models-c (phase 5): this frame of an evolution (`t` the garden clock, `size` the root's scale without it). Allocation-free. */
+function growStep(g: GardenBody, gr: GrowState, t: number, size: number): void {
+  if (gr.t0 < 0) gr.t0 = t;
+  const u = Math.min(1, Math.max(0, (t - gr.t0) / GROW_SEC));
+  if (u >= 1) { g.root.scaling.setAll(size); endGrow(g); return; }
+  const e = smooth(u);
+  // a little past 1 at the end of the ease (a settle), then exactly 1
+  const over = Math.sin(Math.PI * u) * 0.06 * u;
+  g.root.scaling.setAll(size * (gr.fromScale + (1 - gr.fromScale) * e + over));
+  const pe = smooth(Math.min(1, Math.max(0, (u - 0.25) / 0.6)));
+  for (const n of gr.parts) n.scaling.setAll(Math.max(0.001, pe));
+  if (gr.burst && gr.burstMat) {
+    gr.burst.scaling.setAll(Math.max(0.001, (0.4 + 1.6 * u) * g.k * 1.4));
+    gr.burstMat.alpha = 0.55 * Math.sin(Math.PI * Math.min(1, u * 1.25));
+  }
 }
 
 /**
@@ -376,6 +462,8 @@ export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, 
     b.root.scaling.setAll(look.size);
     b.bodyMat.emissiveColor.copyFrom(b.bodyMat.diffuseColor).scaleInPlace(look.warmth);
   }
+  if (b.face) poseFace(b.face.parts, b.eyes, facePose(faceFor(act, actSec, tt, b.face.f), b.face.p), k, b.face.browY);   // lane/models-c (phase 5)
+  if (b.grow) growStep(b, b.grow, t, look ? look.size : 1);   // lane/models-c (phase 5): the evolution eased in
   if (x?.headYaw) h.rotation.y += x.headYaw;   // lane/finish-p6: the care answer's look toward you
   if (x?.pop !== undefined && x.pop !== 1) { p.scaling.y *= x.pop; const w = 1 / Math.sqrt(x.pop); p.scaling.x *= w; p.scaling.z *= w; }
   if (b.tail) b.tail.rotation.y = wag;

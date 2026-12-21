@@ -13,7 +13,7 @@
 //   dragon:<0|1|2>              the ride dragon's LOD file, its own clips (DragonRig's files; no mode mounts the rig today)
 //   garden:<shape>:<stage>[:<branch>[:<accessory>[:<tint>]]]   the Sanctuary's body (lib/sanctuary/body.ts) and its walk cycle
 //   ph:<element>:<stage>        the story / Coast / Battle Royale creature placeholder (adventure/world/view.ts buildCreatureBody)
-//   mon:<archetype>:<r>:<h>     a story foe or boss placeholder (buildMonsterBody: brute, skitter, caster, flyer, swarm, boss)
+//   mon:<archetype>:<r>:<h>[:<element>]   a story foe or boss placeholder (buildMonsterBody: brute, skitter, caster, flyer, swarm, boss)
 //   line:<name>                 a row of many: rivals, meshy22, crowd, gardenstages, phstages, foes
 import {
   ArcRotateCamera, Color4, Engine, MeshBuilder, Scene, SceneInstrumentation, SceneLoader, TransformNode, Vector3, Matrix, Viewport,
@@ -125,7 +125,9 @@ async function load(subject: string): Promise<Record<string, unknown>> {
     p.root.parent = root;
     live = { kind: 'ph', root, dispose() { p.dispose(); disposeRoot(); }, info: { meshes: p.meshes.length, verts: p.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0) } };
   } else if (kind === 'mon') {
-    const p = buildMonsterBody(scene, actor(`mon_${Date.now()}`, Number(a[1] ?? 0.5), Number(a[2] ?? 1.6)), a[0] as never);
+    const who = actor(`mon_${Date.now()}`, Number(a[1] ?? 0.5), Number(a[2] ?? 1.6));
+    if (a[3]) (who as unknown as { stats: { element: string } }).stats = { element: a[3] };   // lane/models-c: mon:<archetype>:<r>:<h>:<element> (a Glint is a light flyer)
+    const p = buildMonsterBody(scene, who, a[0] as never);
     p.root.parent = root;
     live = { kind: 'mon', root, dispose() { p.dispose(); disposeRoot(); }, info: { meshes: p.meshes.length, verts: p.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0), animated: false } };
   } else if (kind === 'line') {
