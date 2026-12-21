@@ -41,6 +41,9 @@ export interface ServiceCard {
   colors: { frame: string; awning: string; lit: string };
   /** lane/city-c4b: other pages this door may open (a promo surface's promos), so the chip knows them too. */
   paths?: readonly string[];
+  /** lane/city-finish: the door's game pages (an arts, sports or edges card's games): no chip there (the game's end screen brings
+   *  you back), and the mark is kept there (it is the end screen's way back). */
+  keep?: readonly string[];
 }
 
 /** The phase-3 places of the city's districts (docs/world-locations.json `phase: 3`; Venice's Juice Shack is Venice's own). */
@@ -54,6 +57,7 @@ export const SERVICE_CARDS: readonly ServiceCard[] = [
       { label: 'Duels', href: '/multiplayer' }, { label: 'Today\'s drill', href: '/train/today-drill' },
     ],
     colors: { frame: '#5A4632', awning: '#3A3D44', lit: '#C9A46A' },
+    paths: ['/c', '/card'],   // lane/city-finish: the daily card's page and its challenge (§4c item 7), so the chip knows them
   },
   {
     id: 'xr.inkstand', name: 'The Inkstand', district: 'crossroads', look: 'stand',
@@ -217,11 +221,18 @@ const RETURN_KEY = 'fel.city.return';
 const TTL_MS = 3 * 60 * 60 * 1000;
 
 const clean = (p: string): string => (p.toLowerCase().replace(/\/+$/, '') || '/');
+/** A route without its query (lane/city-finish: an arts or racing button's route carries the query its mode reads). */
+const route = (h: string): string => h.split('?')[0];
 /** Is `pathname` one of the door's pages (the route itself, or a page under it: a book under /press, a drill under /play/drills)? */
 export function onServicePage(c: Pick<ServiceCard, 'opens' | 'paths'>, pathname: string): boolean {
   const p = clean(pathname);
-  return [...c.opens.map((o) => o.href), ...(c.paths ?? [])].some((h) => { const r = clean(h); return p === r || p.startsWith(`${r}/`); });
+  return [...c.opens.map((o) => o.href), ...(c.paths ?? [])].some((h) => { const r = clean(route(h)); return p === r || p.startsWith(`${r}/`); });
 }
+/** lane/city-finish: is `pathname` one of the door's game pages (`keep`: no chip, the mark kept for the end screen)? */
+const onKeptPage = (c: Pick<ServiceCard, 'keep'>, pathname: string): boolean => onServicePage({ opens: [], paths: c.keep ?? [] }, pathname);
+/** lane/city-finish: how the chip finds a door's card by its id. serviceCardById (the services and the house) by default;
+ *  cityBackCards.backCardById adds the arts', sports' and edges' cards (loaded by the chip only where a mark or `?from=city` is). */
+export type BackCardFind = (id: string | null | undefined) => ServiceCard | undefined;
 
 /** The sign-in pages a page's gate sends you through: the chip is not shown there and the mark is kept (it shows again after). */
 const SIGN_IN = ['/login', '/signup'];
@@ -236,19 +247,19 @@ export interface MarkLike { getItem(k: string): string | null; removeItem(k: str
  * return mark naming a service door while this page is one of that door's pages. Opened any other way (a menu, a link), null:
  * the city is never a step in front of a page, and nothing is added there.
  */
-export function serviceBackFor(pathname: string, search: string, now: number, mark: MarkLike | null): { href: string; spot: string; name: string } | null {
+export function serviceBackFor(pathname: string, search: string, now: number, mark: MarkLike | null, find: BackCardFind = serviceCardById): { href: string; spot: string; name: string } | null {
   const p = clean(pathname);
   if (never(p)) return null;
   let q: URLSearchParams;
   try { q = new URLSearchParams(search); } catch { q = new URLSearchParams(); }
   const back = (c: ServiceCard) => ({ href: `${ROUTE}?${new URLSearchParams({ spot: c.id }).toString()}`, spot: c.id, name: c.name });
-  const fromQuery = q.get('from') === FROM ? serviceCardById(q.get('spot')) : undefined;
+  const fromQuery = q.get('from') === FROM ? find(q.get('spot')) : undefined;
   if (fromQuery && onServicePage(fromQuery, p)) return back(fromQuery);
   try {
     const raw = mark?.getItem(RETURN_KEY);
     if (!raw) return null;
     const m = JSON.parse(raw) as { spot?: unknown; at?: unknown };
-    const c = typeof m.spot === 'string' ? serviceCardById(m.spot) : undefined;
+    const c = typeof m.spot === 'string' ? find(m.spot) : undefined;
     if (!c || typeof m.at !== 'number' || now - m.at > TTL_MS || now < m.at) return null;
     return onServicePage(c, p) ? back(c) : null;
   } catch { return null; }
@@ -256,26 +267,26 @@ export function serviceBackFor(pathname: string, search: string, now: number, ma
 
 /** The chip was used, or the player left the door's pages for another page: the mark is spent (only a service door's mark, so a
  *  game's end screen still finds its own). */
-export function spendServiceMark(mark: MarkLike | null): void {
+export function spendServiceMark(mark: MarkLike | null, find: BackCardFind = serviceCardById): void {
   try {
     const raw = mark?.getItem(RETURN_KEY);
     if (!raw) return;
     const m = JSON.parse(raw) as { spot?: unknown };
-    if (typeof m.spot === 'string' && serviceCardById(m.spot)) mark?.removeItem(RETURN_KEY);
+    if (typeof m.spot === 'string' && find(m.spot)) mark?.removeItem(RETURN_KEY);
   } catch { /* convenience only */ }
 }
 
 /** Should the chip spend the mark on this page (a page that is not one of the marked door's, and not a sign-in page; the city
  *  itself counts as leaving: you are back)? */
-export function leavesServicePages(pathname: string, mark: MarkLike | null): boolean {
+export function leavesServicePages(pathname: string, mark: MarkLike | null, find: BackCardFind = serviceCardById): boolean {
   const p = clean(pathname);
   if (under(p, SIGN_IN)) return false;
   try {
     const raw = mark?.getItem(RETURN_KEY);
     if (!raw) return false;
     const m = JSON.parse(raw) as { spot?: unknown };
-    const c = typeof m.spot === 'string' ? serviceCardById(m.spot) : undefined;
-    return !!c && !onServicePage(c, p);
+    const c = typeof m.spot === 'string' ? find(m.spot) : undefined;
+    return !!c && !onServicePage(c, p) && !onKeptPage(c, p);   // lane/city-finish: a door's game page keeps the mark (its end screen's)
   } catch { return false; }
 }
 
