@@ -166,7 +166,8 @@ export async function recordTrainingDay(db: Db, userId: string, source: Training
         data: {
           walletId: wallet.id, currency: 'lc', delta: BigInt(0), balanceAfter: BigInt(Number(wallet.lc ?? 0)),
           reasonCode: TRAINING_DAY_REASON, source: 'gameplay', idempotencyKey: key,
-          metadata: { day, source, xp, ...(programToday ? { programDay: true } : {}) },
+          // no `source`: which kind of training (a Mirror set, a coach session) stays in its own rows, never copied to the ledger
+          metadata: { day, xp, ...(programToday ? { programDay: true } : {}) },
         },
       });
       if (xp > 0) await tx.playerProfile.update({ where: { userId }, data: { xp: { increment: xp } } });

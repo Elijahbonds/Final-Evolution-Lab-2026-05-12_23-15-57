@@ -139,10 +139,10 @@ import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-fi
 import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
 // lane/rewards-a: the rewards switches as shipped (lib/rewards/switches.ts)
 const REWARDS_SHIPPED: Record<string, number> = {
-  'rewards.trainStreak': 0, 'rewards.trainDayXp': 0, 'rewards.trainLine': 0,
-  'rewards.streakUncapped': 0, 'rewards.streakPtDay': 0, 'rewards.prqSplit': 0, 'rewards.endCardProfileShards': 1, 'rewards.winLcCap': 0,
-  'rewards.chapterPay': 0,
-  'rewards.shareRef': 0, 'rewards.shareButton': 0, 'rewards.friendsLadder': 0,
+  'rewards.trainStreak': 1, 'rewards.trainDayXp': 1, 'rewards.trainLine': 1,
+  'rewards.streakUncapped': 1, 'rewards.streakPtDay': 0, 'rewards.prqSplit': 0, 'rewards.endCardProfileShards': 0, 'rewards.winLcCap': 1,
+  'rewards.chapterPay': 1,
+  'rewards.shareRef': 1, 'rewards.shareButton': 1, 'rewards.friendsLadder': 1,
 };
 
 function tsFiles(dir: string): string[] {

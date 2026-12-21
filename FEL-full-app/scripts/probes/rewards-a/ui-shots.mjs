@@ -41,6 +41,9 @@ for (const s of SHOTS) {
     fetches: window.__fetches ?? [],
   }));
   const file = path.join(out, `${s.name}.png`);
+  // the side cards sit in the card's own scroll area: bring Share FEL into view so the picture shows it
+  const card = s.q.includes('side=1') ? await page.$('[data-testid="share-fel-end"]') : null;
+  if (card) { await card.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); }
   await page.screenshot({ path: file, fullPage: true });
   rows.push({ shot: s.name, query: s.q, file, ...seen, errors });
   console.log(s.name, JSON.stringify(seen), errors.length ? errors : '');

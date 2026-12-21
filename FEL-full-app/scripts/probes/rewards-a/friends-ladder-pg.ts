@@ -85,8 +85,13 @@ async function main() {
   // 4. no new table
   const tables = new Set<string>();
   for (const q of queries) for (const m of q.matchAll(/"public"\."(\w+)"/g)) tables.add(m[1]);
-  const schemaTables = new Set((await db.$queryRawUnsafe<Array<{ tablename: string }>>(`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`)).map((r) => r.tablename));
-  check('every table queried is a schema table (no new table)', [], [...tables].filter((t) => !schemaTables.has(t)));
+  // a query names tables and, in casts, the schema's enum types (::"public"."WalletCurrency"): both come from prisma/schema.prisma
+  const schemaNames = new Set((await db.$queryRawUnsafe<Array<{ name: string }>>(
+    `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' UNION SELECT t.typname FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'public' AND t.typtype = 'e'`,
+  )).map((r) => r.name));
+  check('every table or type queried is the schema\'s own (no new table)', [], [...tables].filter((t) => !schemaNames.has(t)));
+  check('the ladder settle itself queried only existing tables: ReferralConversion, WalletLedgerEntry, OwnedWearable, User',
+    true, ['ReferralConversion', 'WalletLedgerEntry', 'OwnedWearable', 'User'].every((t) => schemaNames.has(t)));
 
   await db.$disconnect();
   process.exit(done(process.argv[2]) ? 1 : 0);

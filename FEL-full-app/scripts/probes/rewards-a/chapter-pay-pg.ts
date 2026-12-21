@@ -100,7 +100,7 @@ async function main() {
   check('switch at 0: no row, no XP, no LC, no look, no season XP', { xp: 0, lc: 500, pay: 0, start: 0, looks: [], seasonXp: 0 }, await state('ra-off'));
 
   // 4. the daily cap
-  await db.gameSession.create({ data: { userId: 'ra-cap', mode: 'probe', score: 0, xp: DAILY_XP_CAP - 500, durationS: 60 } as any }).catch(async (e: unknown) => { console.error('gameSession fixture', e); throw e; });
+  await db.gameSession.create({ data: { userId: 'ra-cap', mode: 'probe', score: 0, xp: DAILY_XP_CAP - 500, duration: 60 } });
   const cap = await claimChapterPay(db, 'ra-cap', 'ch01', NOW, deps());
   check('500 XP under the day cap: pays 500 XP, the rest of the bundle in full', { paid: true, xp: 500, lc: 100 }, { paid: cap.paid, xp: (cap as { xp?: number }).xp, lc: (cap as { lc?: number }).lc });
 
