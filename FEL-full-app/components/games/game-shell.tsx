@@ -37,6 +37,7 @@ import type { EndGoals } from './end-screen/types';
 import { unpaidReason } from '@/lib/sessions/unpaidCopy';
 import { sendFinish, flushFinishes, settled, type FinishDeps } from '@/lib/sessions/finishOutbox';   // QA-H2: a finish survives a reload
 import { feelOverridesUsed } from '@/lib/feel-panel/feel';   // feel-panel lane (owner 10-20)
+import { endCardShards } from '@/lib/rewards/switches';   // lane/rewards-a (L4, R15)
 import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dance-extras-2
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the results card's door to the party room
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
@@ -396,7 +397,8 @@ function GameShellInner({
               noPlay: Boolean(j?.noPlay),
               ...(j?.paid === false && !j?.noPlay ? { unpaid: String(j?.reason ?? 'UNPAID') } : {}),
               xp: j?.xp ?? 0,
-              shards: j?.shards ?? 0,
+              // lane/rewards-a (L4, R15 / rw4 "stop showing the profile +N shards"): rewards.endCardProfileShards 0 = no shards tile
+              shards: endCardShards(j?.shards ?? 0),
               credits: j?.credits ?? 0,
               prqDelta: j?.prqDelta ?? 0,
               prqAfter: j?.prqAfter ?? 0,
