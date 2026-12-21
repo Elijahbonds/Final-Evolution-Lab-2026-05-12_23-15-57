@@ -221,10 +221,11 @@ export interface SuperBeat {
   swing: boolean;
 }
 /** NEW [TUNE]: the three tiers' beats, sized against the shipped DRAGON (grade 0.55 s, lines 560 ms, one negative frame). */
+// The hit-stops stay inside the repo's cap (lib/a11y/reducedMotion.ts HITSTOP_MAX_MS 90; the FEL hero cam holds the same line).
 export const SUPER_BEAT: Readonly<Record<SuperTier, SuperBeat>> = {
   special: { gradeSec: 0.3, linesMs: 380, hitStopMs: 70, shake: 0.08, shakeMs: 120, impactFrame: false, swing: false },
-  finisher: { gradeSec: 0.5, linesMs: 520, hitStopMs: 120, shake: 0.12, shakeMs: 180, impactFrame: true, swing: true },
-  ultimate: { gradeSec: 0.7, linesMs: 640, hitStopMs: 140, shake: 0.14, shakeMs: 220, impactFrame: true, swing: true },
+  finisher: { gradeSec: 0.5, linesMs: 520, hitStopMs: 85, shake: 0.12, shakeMs: 180, impactFrame: true, swing: true },
+  ultimate: { gradeSec: 0.7, linesMs: 640, hitStopMs: 90, shake: 0.14, shakeMs: 220, impactFrame: true, swing: true },
 };
 
 // ── the lint ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

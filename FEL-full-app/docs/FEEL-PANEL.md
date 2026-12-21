@@ -6494,8 +6494,9 @@ open an ultimate and shows no person (`docs/CLIPS.md`). The Physics Arena is fro
 - Reach: specials / finishers 2.2–2.6 m, ultimates 2.2–4.6 m (the shipped ones keep theirs).
 - The duels' super swings: the special 260 ms startup, 0.7 s stun, 1.8 m knockback, 40 guard chip; the finisher 300 ms, 1.2 s, 3.4 m,
   a guard break (100).
-- The beat: special grade 0.3 s, lines 380 ms, hit-stop 70 ms, shake 0.08 / 120 ms; finisher 0.5 s, 520 ms, 120 ms, 0.12 / 180 ms, an
-  impact frame, a camera swing; ultimate 0.7 s, 640 ms, 140 ms, 0.14 / 220 ms, an impact frame, a camera swing.
+- The beat: special grade 0.3 s, lines 380 ms, hit-stop 70 ms, shake 0.08 / 120 ms; finisher 0.5 s, 520 ms, 85 ms, 0.12 / 180 ms, an
+  impact frame, a camera swing; ultimate 0.7 s, 640 ms, 90 ms, 0.14 / 220 ms, an impact frame, a camera swing (the hit-stops sit inside
+  the repo's 90 ms cap, `HITSTOP_MAX_MS`, which the FEL hero cam keeps too).
 
 **Flagged — behaviour the switch changes** (at 1 only): the shipped ultimates become once a round (the DRAGON in Karate VS and Mixed
 Combat — the rival's too; Showdown's — the rival's too; the horde's CHI BURST once a wave, R1 says "CHI BURST SPENT — NEXT WAVE"). In

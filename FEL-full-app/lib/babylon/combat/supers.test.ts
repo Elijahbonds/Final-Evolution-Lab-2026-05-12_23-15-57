@@ -6,6 +6,7 @@ import {
   meterAfter, pickSuper, superCall, superDamageFor, supersOf, validateSupers, type SuperAsk, type SuperDef,
 } from './supers';
 import { SPECIAL_ATTACK } from '../core/FightCore';
+import { HITSTOP_MAX_MS } from '@/lib/a11y/reducedMotion';
 import { SHOWDOWN } from '../modes/showdownRules';
 
 const ask = (o: Partial<SuperAsk> = {}): SuperAsk => ({ stickAway: false, meter01: 0, foeHp01: 1, foeStaggered: false, inReach: true, ultimateUsed: false, ...o });
@@ -95,6 +96,7 @@ describe('supers: the beat and the switches', () => {
   it('a bigger tier is a bigger beat; only the finisher and the ultimate swing the camera and flash', () => {
     expect(SUPER_BEAT.special.hitStopMs).toBeLessThan(SUPER_BEAT.finisher.hitStopMs);
     expect(SUPER_BEAT.finisher.hitStopMs).toBeLessThanOrEqual(SUPER_BEAT.ultimate.hitStopMs);
+    for (const t of SUPER_TIERS) expect(SUPER_BEAT[t].hitStopMs, t).toBeLessThanOrEqual(HITSTOP_MAX_MS);   // the repo cap (JuiceKit clamps to it anyway)
     expect(SUPER_BEAT.special.swing || SUPER_BEAT.special.impactFrame).toBe(false);
     expect(SUPER_BEAT.ultimate.swing && SUPER_BEAT.ultimate.impactFrame).toBe(true);
     for (const t of SUPER_TIERS) expect(SUPER_BEAT[t].hitStopMs).toBeLessThanOrEqual(150);   // a hit-stop, never a pause
