@@ -8,7 +8,8 @@ import { getOrCreateWallet } from '@/lib/wallet/wallet-service';
 import { lockPlayerForDailyCap, sumEarnedToday } from '@/lib/economy-caps-db';
 import { utcDayStart } from '@/lib/economy-caps';
 import { readEnrollments, type RawDb } from '@/lib/signature/store';
-import { trainingXpSince, type RecordDeps } from './server';
+import { TRAINING_DAY_REASON, type RecordDeps } from './server';
+import { CHAPTER_PAY_REASON, ledgerXpSince } from '@/lib/rewards/chapterPay';
 
 /** A FEL program's done stamps since `since` (an adult's enrollment rows; null when the pending table is not there). */
 export function programDoneFrom(db: unknown) {
@@ -30,7 +31,8 @@ export function recordDeps(db: unknown): RecordDeps {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     wallet: (tx: any, userId: string) => getOrCreateWallet(tx, userId),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    earnedXpToday: async (tx: any, userId: string, now: Date) => (await sumEarnedToday(tx, userId, now)).xp + (await trainingXpSince(tx, userId, utcDayStart(now))),
+    // the day's XP the cap counts: the games', plus what training days and story chapters paid today (lib/rewards/chapterPay.ts)
+    earnedXpToday: async (tx: any, userId: string, now: Date) => (await sumEarnedToday(tx, userId, now)).xp + (await ledgerXpSince(tx, userId, utcDayStart(now), [TRAINING_DAY_REASON, CHAPTER_PAY_REASON])),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     lock: (tx: any, userId: string) => lockPlayerForDailyCap(tx, userId),
     programDone: programDoneFrom(db),
