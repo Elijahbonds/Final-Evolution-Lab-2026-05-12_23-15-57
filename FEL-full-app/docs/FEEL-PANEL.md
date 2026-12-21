@@ -6479,8 +6479,8 @@ open an ultimate and shows no person (`docs/CLIPS.md`). The Physics Arena is fro
 
 | Knob | Ships | What 1 does |
 |---|---|---|
-| `combat.bars2` | see "Shipped values" below | One look for every fight's numbers (`components/games/combat-bars.tsx`): health, energy and guard as bars with the figure beside each and a trailing chunk on a hit; the rival's side mirrored and scaled to its powered body (`foeHpMax`); the story's HEART / STAMINA / SPELL column; a boss bar with a tick at each phase threshold (`fromHp01`); small bars over enemies only while hurt (4 s after a hit) or locked, as DOM overlays (0 draw calls; the horde's mesh bars stand down). Each mode's numbers are untouched. |
-| `combat.ultimates` | see below | Three tiers on the HEAVY button in every fighting mode: a **special** (stick pulled back on a string opener; 40% of the meter), a **finisher** (the foe at or under its threshold and reeling, in reach; free), the **ultimate** (a full meter; once a round, once a wave in the horde, once on each foe in the story and the BR). The beat (`superDirector.ts`): a camera swing on the cinema rig, a hit-stop, a shake, a colour grade, speed lines, an impact frame; no new particles. |
+| `combat.bars2` | **0** (see "Shipped values" below) | One look for every fight's numbers (`components/games/combat-bars.tsx`): health, energy and guard as bars with the figure beside each and a trailing chunk on a hit; the rival's side mirrored and scaled to its powered body (`foeHpMax`); the story's HEART / STAMINA / SPELL column; a boss bar with a tick at each phase threshold (`fromHp01`); small bars over enemies only while hurt (4 s after a hit) or locked, as DOM overlays (0 draw calls; the horde's mesh bars stand down). Each mode's numbers are untouched. |
+| `combat.ultimates` | **0** (see below) | Three tiers on the HEAVY button in every fighting mode: a **special** (stick pulled back on a string opener; 40% of the meter), a **finisher** (the foe at or under its threshold and reeling, in reach; free), the **ultimate** (a full meter; once a round, once a wave in the horde, once on each foe in the story and the BR). The beat (`superDirector.ts`): a camera swing on the cinema rig, a hit-stop, a shake, a colour grade, speed lines, an impact frame; no new particles. |
 | `combat.clipStingers` | **0** | Before an ultimate, a muted, skippable stinger of at most 2 s from `public/clips/ultimates/<id>.mp4` when the file exists. No clip ships. The story and the BR never play one (their sims do not hold). |
 
 **Flagged — new tuned numbers** (all in `lib/babylon/combat/supers.ts`; each from nothing to the value; the owner's eye is the judge):
@@ -6509,6 +6509,40 @@ that the owner has not used, each `[PLACEHOLDER]` until named; the three shipped
 
 Hooks: `StringBook.opensAt(now)` (HordeDynamics, additive), `CombatSystem.bossDefOf` / `drainSupers` and the `supers` option (A2),
 A3 spends the meter on a super's blow (`via: 'super:<id>'`, once per swing), `foeHpMax` / Duel's `chi` HUD keys.
+
+### Shipped values (combat-hud, measured 2026-12-21)
+
+**Both switches ship 0.** The rule was 1 only where measured inside each mode's phone row; on today's rig five of the seven fighting
+modes are over their rows **with both switches at 0**, so neither switch can be shown inside them, and both are one global knob.
+The switches themselves add nothing measurable: knobs at 1 against knobs at 0 on the same page and pad, the counts match within the
+run-to-run spread (the bars are DOM, the beat is a uniform grade, a DOM speed-line overlay and the camera; no mesh, no particle).
+
+The rig: the esbuild page (`scripts/probes/depth-world/hold.sh` with `ENTRY=../physics-arena/entry.mjs`), `_perf-sweep.mts` 390 × 844
+upright and 844 × 390 sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7, RASTER 4, the sweep's default pad,
+12 s of game, `IDLE_REAL_MS=1000` (finish-p7's fix: without it the phone shader pre-warm waits forever on the sweep's frozen clock and
+no fighting mode ever reaches READY). Worst frame; draws / active meshes / skinned bodies / particles / texture MB.
+
+| Mode | Row (budget) | Knobs 0, upright · sideways | Knobs 1, upright · sideways | Inside at 1? |
+|---|---|---|---|---|
+| karate_vs | 162 / 63 / 8 / 5 / 256 | 103/54/6/5/104 · 117/57/6/5/104 | 103/54/6/5/104 · 118/**66**/6/5/104 | no, one sideways run (another run at 1: 55) |
+| mixedcombat | 160 / 62 / 8 / 0 / 232 | 120/51/6/**7**/102 · 128/**68**/6/**11**/102 | 125/55/6/**14**/102 · 139/**66**/6/**11**/102 | no; over at 0 |
+| duel | 213 / 92 / 3 / 35 / 60 | 179/66/2/**51**/54 · 204/**95**/2/**52**/54 | 179/66/2/**52**/54 · 204/**95**/2/**52**/54 | no; over at 0 |
+| showdown | 99 / 51 / 3 / 23 / 86 | **134**/51/2/**51**/74 · **121**/**54**/2/**59**/74 | **118**/51/2/**90**/74 · **132**/**55**/2/**110**/74 | no; over at 0 |
+| karate (horde) | 185 / 72 / 16 / 24 / 98 | **281**/**87**/14/15/**115** · **318**/**99**/14/12/**115** | **277**/**85**/14/9/**115** · **314**/**96**/14/9/**115** | no; over at 0 |
+| adventure | 83 / 34 / 2 / 24 / 122 | 46/19/1/0/23 · 46/19/1/0/23 | 46/19/1/0/23 · 48/19/1/**64**/23 | no, one sideways particle burst |
+| adventure_br | 104 / 41 / 4 / 591 / 203 | 74/35/3/149/127 · 96/40/3/147/127 | 74/35/3/129/127 · 96/40/3/146/127 | yes |
+
+Bold = over the row. **Finding (not this lane's to fix):** Mixed Combat, Duel, Showdown and the Karate horde are over their phone rows
+at 0 on this rig (the rows were measured 2026-10-14); the particle max moves a lot between runs of the same fight (Showdown at 1 read
+81–110 across three runs, at 0 51–103), so a particle row of 0 or 5 cannot hold any fight that sparks on a hit. The adventure-story row
+(`adventure-story`) is measured by the whole-world sweep, not this page, and was not run.
+
+The bot fight (`lib/babylon/combat/supers.botfight.test.ts`, knobs at 1): the story and BR arenas with two bot teams for 60 s and the
+meter topped up, no fighter goes from full to KO on one ultimate, one ultimate per attacker and foe, finishers only under the threshold;
+the duels' ultimate never exceeds the rival's health at any tier. It passes; it is the proof behind a later flip.
+
+To ship: flip `COMBAT_BARS2` / `COMBAT_ULTIMATES` in `lib/babylon/combat/supers.ts` and the two rows' `def` once the rows are re-measured
+(or re-baselined by their owners). Evidence (JPGs and the JSONL of every run): the lane's scratch `combat-hud/evidence/`.
 
 ## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
 
