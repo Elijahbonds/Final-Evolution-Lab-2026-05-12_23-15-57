@@ -6818,3 +6818,15 @@ same rig and settings:
 | the street | as shipped | 130 / 59 / 50.1 | 140 / 75 / 50.1 |
 
 (`evidence/coast/coast-inv7/`.)
+
+And after merging finish-release f06df132 (the owner's FEL Look switches, look.fel*, all on; models-audit), the same rig and settings:
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 137 / 69 / 84.0 | **173 / 104 / 84.0** |
+| gate ring | as shipped | 112 / 60 / 50.1 | 155 / 81 / 50.1 |
+| the street | before | 149 / 80 / **84.0** | **173 / 105 / 84.0** |
+| the street | as shipped | 128 / 59 / 50.1 | 139 / 78 / 50.1 |
+
+Inside, but sideways at the gate ring the active meshes reach the row's 81 exactly (one frame in the first 14 s, while the townsfolk
+were still landing; 73 once they had): no headroom left there. A finding for the owner, not changed here. (`evidence/coast/coast-inv8/`.)
