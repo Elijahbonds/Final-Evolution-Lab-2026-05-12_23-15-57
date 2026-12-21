@@ -5826,7 +5826,7 @@ from the places on the near pieces only. Your Place and the Bus Stop keep their 
 | Knob | Ships | 0 = |
 |---|---|---|
 | `city.restore` | **1** (measured inside the row; with `world.lifeOn` 0, shipped, nothing is drawn differently) | C2's and C4a's rule only: no relit marks, the fountain as C1 drew it |
-| `city.stormside` | **0** (measured inside the row, but it changes today's city with `world.lifeOn` 0: the owner's call) | their dark arches (tested) |
+| `city.stormside` | ~~0~~ **1** since lane/city-finish, 2026-12-17: the owner's call on card c-storm ("Stormside on"), re-measured on the phone row there ("city-finish" below). Was 0: measured inside the row, but it changes today's city with `world.lifeOn` 0 | their dark arches (tested) |
 
 `?city.life=0` (or `1`) previews every story place drained (or restored) for one load, whatever the switches and the save.
 
@@ -5850,7 +5850,7 @@ Every frame is far inside the row. The places add +1 draw and +1–2 active mesh
 fountain +1 active mesh near the square; the grey adds nothing measurable. Other over-row frames in today's city (Soundcheck Row,
 the seam street's east end: Venice is drawn from there) are pre-existing and are lane/city-cull's.
 
-**What is left.** `city.stormside` at 1 (the owner's call); an in-world "relit in Chapter N" sign (the card says it instead: a
+**What is left.** ~~`city.stormside` at 1 (the owner's call)~~ done: on since card c-storm, 2026-12-17 (lane/city-finish); an in-world "relit in Chapter N" sign (the card says it instead: a
 sign is an addition on a phone for the grey state, and the sign atlas is nearly full); the drained places' people and music
 (phase 8's); Block Court rain; Chapter 2's beats setting `ch02.bNN`; moving the relit marks into the Adventure save if the owner
 wants them synced (a server write, not done).
@@ -6528,6 +6528,149 @@ Flags:
 - `assumption:` a real-life slot shows as "…" to players and in full in review.
 
 Evidence: `/tmp/claude-0/s/588657014458/scratchpad/story-ch2/evidence/` (one JPG per beat, `ch2off-*` for Chapter 1 with the knobs at 0, the perf JSONs).
+
+## city-finish, 2026-12-17 (owner 2026-12-17 "finish everything that's specced": the Nexus campus on, the night look, the chip on the place pages, the house's rooms, the Callboard's daily card; the owner's card c-storm; groups "City · shell", "City · cards and Nexus", "City · life II", "City · restore")
+
+**What you can do now** (`/play/city` only; every menu still opens every page and game directly: the city is never a step in front):
+- **The Nexus campus is open** (`city.nexus` **1**): its nine doors and cards on the campus (the Classroom, the Help Desk, the
+  Build Floor, the Idea Wall, the Parts Library, the Launch Pad, the Arcade, the Jam Stage and the campus gate). The places that
+  need publishing keep saying "opening soon" (`/studio` stays held).
+- **Go inside** Evolution Hall's four wings (the hall, the Frame Walls, the Print Studio, the Teacher Wing) and the Nexus Classroom
+  and Help Desk (`city.houseRooms` **1**): city-c4a's interior kit re-dressed, one mesh a room, the desk's ring shows the same card
+  (every page one tap) and the way out. The Frame Walls' frames stay empty until the owner picks the featured cards (the card says
+  so). The Help Desk's free drop-in queue needs new storage, so its card still says it comes later; no queue is built.
+- **Today's card to beat** at the Callboard (§4c item 7): one published card a day, from a maker the card rules allow (CARD-SAFE-1:
+  a verified adult), with **Beat my card** opening that maker's own live challenge link (`/c/<code>`, the existing ChallengeLink).
+  The pick is the same for everyone all day (a seeded pick by the UTC date); with no eligible card nothing is shown. No table, no
+  write: `GET /api/city/life` reads it.
+- **Back to the city** on the arts', sports' and racing doors' pages: the chip now knows those cards too
+  (`lib/adventure/city/cityBackCards.ts`, loaded by the chip only on a page that carries a city mark). A card's game buttons never
+  show the chip: §5.4, the game's end screen brings you back beside the door (so the racing grids, which open games only, rely on
+  their end screen).
+- **Stormside** (`city.stormside` **1**, the owner's card c-storm): its six places as façades and door cards, the Corner Store's
+  room, and the Laundromat with them.
+- **Night reads on a phone** when the city clock is on (`city.lifeTime` still **0**: the owner looks at the day parts first).
+
+**Knobs**
+
+| Knob | Ships | 0 = |
+|---|---|---|
+| `city.farTrim` (new, "City · shell") | **1**: the same picture, pixel for pixel (below) | the far mesh with every box face, as before |
+| `city.houseRooms` (new, "City · cards and Nexus") | **1**: measured inside the row (below) | the façades and their cards only |
+| `city.nexus` | **0 → 1**: measured inside the row with the far trim (below) | the campus's dark arches |
+| `city.stormside` | **0 → 1**: the owner's call on card c-storm; re-measured inside the row (below) | their dark arches |
+| `city.lifeTime`, `city.weather`, `city.presence` | **0** (unchanged: the owner's cards "walk" and "later") | |
+
+**The far mesh: 4532 → 4116 triangles over C1, the cap (4500) not raised.** `lib/adventure/city/cityFarTrim.ts`: a box face that
+lies inside another grounded, untapered box of the far mesh cannot be seen, so it is not built (mostly the backs of door posts and
+lintels against a building's wall). A face on the other box's outer face looking the same way, and a roof level with it, are kept.
+C1's far mesh is untouched (10558 both ways). With every switch that ships plus the Nexus and the arts, drained: 15090 → 14674
+(+4532 → +4116); shipped +4432 → +4024; everything on +3872. `scripts/city-budget-tests.ts` holds the trim's CONTROL (untrimmed is
+over the cap) and the trimmed figure under it.
+**Pixel check** (`scripts/probes/city-finish/farshots.mjs`, the phone rig, each frame frozen; 7 places, 4 headings each, both
+orientations across them): untrimmed vs trimmed **0 pixels changed in all 28 frames**; controls: trimmed vs trimmed 0, the far mesh
+hidden 1.2–2.5 M pixels changed, C1's far geometry swapped in changes most headings. Live triangles 15050 → 14642, 0 page errors.
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/city-finish/evidence/far-trim/` (before | after | difference ×16).
+
+**The night look** (`lib/adventure/city/cityTime.ts` `NIGHT_OVER_DUSK`, TUNED: the owner's eye is the judge). City-c9's night read
+near black on a phone: the Commons' street at luma ~40 (rain ~24) under a haze brighter than the street. Each value is on top of
+env-weather's dusk (env-weather's own looks are unchanged):
+
+| Value | Was | Now | Why |
+|---|---|---|---|
+| `sunK` | ×0.55 | ×0.8 | a moonlight key that shapes the player (night's sun is still below dusk's: 0.26 vs 0.32) |
+| `hemiK` | ×0.72 | ×0.95 | the sky's fill lifts the street (still below dusk's: 0.52 vs 0.55) |
+| `envK` | ×0.72 | ×0.95 | reflections with it |
+| `exposure` | −6 | +10 | the grade lifts it back: −10 in all, against dusk's −20 |
+| `hue` / `density` | 235 / 10 | 225 / 20 | a bluer tint, so night reads as night and not as a dim dusk |
+| `midSat` | −6 | −8 | night's colours a little greyer |
+| `fogK` | ×1.1 | ×0.77 | the haze is today's own again (×1.0 in all), so the far city's edge stays hidden as by day and the horizon is not a bright band over a dark street |
+| `skyK`, `skyGrey` | | unchanged | |
+
+Luma on the phone frames (Rec. 709, 0–255; mean / median; portrait, `scripts/probes/city-finish/daylook.mjs`, the clock on):
+
+| Place, weather | 6:00 | 13:00 | 20:00 (dusk) | 23:00 night, before → after |
+|---|---|---|---|---|
+| The Commons, clear | 109 / 112 | 111 / 113 | 81 / 83 | 48 / 40 → **64 / 64** |
+| The Commons, rain | 99 / 102 | 106 / 110 | 54 / 43 | 39 / 24 → **45 / 36** |
+| The square, clear | 152 / 171 | 153 / 172 | 121 / 138 | 75 / 77 → **101 / 116** |
+| The square, rain | 140 / 158 | 147 / 168 | 84 / 83 | 58 / 45 → **71 / 70** |
+| Highpine, clear | 104 / 108 | 104 / 108 | 76 / 78 | 43 / 38 → **61 / 62** |
+| Highpine, rain | 92 / 96 | 100 / 105 | 47 / 40 | (the before frame was cut by the hold's time limit) → **39 / 34** |
+
+The other hours are unchanged by the tune (the same within a level). Every day part measures inside the `city` row (below).
+
+Night stays darker than dusk at every place and in both weathers. Honest read: on the city's brown streets the blue tint is faint,
+so night reads as a deep, cool dusk more than as a blue night; rain at night is still the darkest frame (the wet street).
+Evidence: `.../city-finish/evidence/night-look/` (`before/`, `after/`: `<place>-<weather>-h<hour>-portrait.jpg` and its luma JSON;
+`sheet-<before|after>-<place>.jpg`: the four hours, clear over rain; `cmp-*.jpg`: before | after at 23:00).
+
+**Recommendation.** `city.lifeTime`: yes, after the owner's look at the sheets on a phone: every hour is readable now and the day
+parts measure inside the row. `city.weather`: not yet: rain at dusk (env-weather's own dusk, 20:00) and at night reads dark at the
+Commons and Highpine (luma ~40 / ~35); a wet-street lift is a separate tune.
+
+**Phone rows** (city-cull's turning rig, `scripts/probes/city-finish/sweep.sh` on :3909: the production profile through the
+esbuild page, 390 × 844 upright and 844 × 390 sideways, DPR 3, mobile tier, SwiftShader, SEED 7, a full camera turn, every
+heading's worst frame; the `city` row 76 draws / 56 active meshes / 88 MB). Switches on: every switch that ships (with the Nexus,
+Stormside, the far trim and the house's rooms) and `city.presence` 1 with three friends round you (`&fake=3`), riding the board, in
+the evening. Rows appended to `scripts/probes/city-cull/record.jsonl`; `scripts/city-budget-tests.ts` holds them.
+
+Each cell: the worst frame of a full turn, draws / active meshes, upright · sideways. "Before" is the record's last row there
+(city-flip's and city-c10's, 2026-12-16/17: Nexus on where it was measured, no friends, fewer switches shipped then). "Shipped" =
+every switch that ships after this lane, presence 0. "+ 3 friends" = the same with `city.presence` 1 and `&fake=3`.
+
+| Place | Before | Shipped | + 3 friends |
+|---|---|---|---|
+| The Commons' stop (tightest) | 75/54 · 75/55 | 74/53 · 74/54 | 75/54 · 75/55 |
+| The Nexus campus gate | 65/43 · 63/46 | — | 65/43 · 67/49 |
+| The Jam Stage | 69/46 · 70/48 | — | 73/50 · 74/52 |
+| The Classroom | 68/45 · 70/49 | — | 71/48 · 73/52 |
+| The Help Desk | 69/46 · 69/49 | — | 73/50 · 73/53 |
+| The Launch Pad | 68/45 · 69/48 | — | 72/49 · 73/52 |
+| The Arcade | 52/31 · 53/36 | — | 55/34 · 57/39 |
+| The Build Floor | 52/31 · 53/35 | — | 55/34 · 57/37 |
+| The Idea Wall | 42/21 · 42/23 | — | — · 46/27 |
+| The Parts Library | 40/19 · 41/23 | — | — · 45/27 |
+| Soundcheck Row's stop (nearest the Classroom, Help Desk, Idea Wall, Library, Arcade) | 60/38 · 62/45 | — | 64/43 · 66/50 |
+| Cedar's stop (nearest the gate and the Build Floor) | 60/36 · 60/42 | — | 63/40 · 64/47 |
+| Stormside's stop | (city-c7: 43/19 · 44/20 on its own rig) | 44/23 · 44/26 | 45/24 · 45/27 (drained preview the same) |
+| The Laundromat | — | 53/30 · 53/35 | 54/31 · 54/36 |
+| The six house rooms (each) | — | 35/12 · 35/12 | 35/12 · 35/12 |
+| The Highpine Lift | 69/46 · 71/54 | 70/47 · 73/56 (on the row) | 71/48 · **74/57 (over by 1 mesh)** |
+| Highpine's start grid | 70/48 · 71/52 | — | 73/51 · 74/55 |
+| Venice's bike path | 70/47 · 71/48 | — | — · 74/52 |
+
+**Day parts** (the Commons' stop, the clock on, rain, + 3 friends, riding the board): morning 75/54 · 75/55, midday 75/54 ·
+75/55, evening 76/55 · 76/56, night 76/55 · 76/56: inside the row (night and evening **on** it, with two switches that ship 0 on).
+Texture unchanged (no texture added), 0 page errors, a full turn (25 headings) every run.
+
+**Finding (city-c10's presence, ships 0): one active mesh over at the Highpine Lift.** Sideways, riding the board, three friends
+round you: 74 / 57 against 56. Controls on the same frame (`scripts/probes/city-finish/`, not in the record): the Nexus 0 with
+friends 74 / 57, the Nexus 1 without friends 73 / 56, both 0 73 / 56. So the Nexus adds nothing there; the friends' one mesh does,
+on a frame the shipped city already fills (Venice's courts are drawn from the Lift, and the board adds its two meshes). Not
+fixed here: `city.presence` ships 0 and is the owner's "later"; before it ships, that frame needs one mesh back (city-c10's lane).
+The guard now prints rows with friends instead of holding them (`city.presence` joins its switch list at its shipped 0, as every
+switch that ships 0 is there): the shipped rows are the ones it holds.
+
+**Flags and assumptions.**
+- TUNED feel numbers: `NIGHT_OVER_DUSK` only (the table above, from → to → why). No speed, camera, timing or budget number changed;
+  no row, cap or limit raised.
+- Not a relaxed test: the knob test's Stormside default pin moved 0 → 1 with the owner's card; the shipped-switch lists in
+  `cityDoors.test.ts` and `cityServices.test.ts` now carry the Nexus at 1; `roomKit.test.ts`'s walked-rooms checks now cover the
+  house's rooms too (more coverage).
+- `assumption:` the daily card offers the maker's challenge link in the card's own game first, else their newest live one; links
+  are live for 48 h, so a maker with no live link is not picked that day.
+- `assumption:` a maker's live challenge links are public by design (anyone with the code can play them), so showing one at the
+  Callboard tells no one anything new; the card itself passes CARD-SAFE-1 as every city card does.
+- `assumption:` the day is the UTC date (one pick for everyone at once).
+- `assumption:` the Frame Walls show empty frames until the owner picks featured cards (no card is invented).
+- The far trim leaves out faces only a camera inside a building could see (the city never puts it there).
+- The chip on game buttons is left out on purpose (§5.4 step 4): the racing cards open games only, so on their pages the chip is
+  never shown; their end screen returns you.
+
+**What is left.** The Help Desk's drop-in queue (needs new storage: an owner decision); the publishing rooms (with `/studio`);
+the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
+first); `city.presence` (netd redeploy and the two-phone test, city-c10).
 
 ## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
 

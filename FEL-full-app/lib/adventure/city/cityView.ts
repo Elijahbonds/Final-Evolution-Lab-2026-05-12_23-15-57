@@ -37,11 +37,15 @@ import { artsDoorBoxes, cityArtsDoors } from './cityArts';   // lane/city-c4a: t
 import { citySportsDoors, sportsDoorBoxes } from './citySports';   // lane/city-c5: the sports doors, on their arches' boxes
 import { cityEdgesDoors, edgesDoorBoxes } from './cityEdges';   // lane/city-c6: the edges' doors, on their arches' own boxes (the rest is near-only: cityEdgesView)
 import { cityLifeDoors, lifeDoorBoxes } from './cityLifePlaces';   // lane/city-c8: phase 8's doors, on their arches' boxes
+import { cityFarTrimOn, hiddenBoxFaces, type FarBox } from './cityFarTrim';   // lane/city-finish: the far mesh's hidden faces left out
 
 // ── geometry ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export class Geo {   // lane/city-c5: exported, the sports' near mesh (citySportsView) draws with it
   pos: number[] = []; nrm: number[] = []; col: number[] = []; uv: number[] = []; idx: number[] = [];
+  /** lane/city-finish: with a log, box() only records its box (farGeometry's first pass); with masks, the n-th box() call leaves out
+   *  the faces its mask names (cityFarTrim.FACE bits). Neither set = every face, as before. */
+  boxLog?: FarBox[]; boxMasks?: readonly number[]; private nBox = 0;
   get empty(): boolean { return this.idx.length === 0; }
   private c4(hex: string, tint: [Color3, number] | null): [number, number, number] {
     const c = Color3.FromHexString(hex);
@@ -63,15 +67,17 @@ export class Geo {   // lane/city-c5: exported, the sports' near mesh (citySport
   }
   /** An axis-aligned box: four walls and a roof (the bottom is never seen). `taper` 0..1 draws in the roof (a crown, a hill). */
   box(b: Pick<Building, 'minX' | 'maxX' | 'minZ' | 'maxZ' | 'h' | 'y0' | 'wall' | 'roof'>, taper = 0, tint: [Color3, number] | null = null): void {
+    if (this.boxLog) { this.boxLog.push({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, h: b.h, y0: b.y0, taper }); return; }   // lane/city-finish
+    const skip = this.boxMasks?.[this.nBox++] ?? 0;   // lane/city-finish: 1 roof, 2 north, 4 east, 8 south, 16 west
     const y0 = b.y0 ?? 0, y1 = b.h;
     const ix = ((b.maxX - b.minX) / 2) * taper, iz = ((b.maxZ - b.minZ) / 2) * taper;
     const t = [[b.minX + ix, y1, b.minZ + iz], [b.maxX - ix, y1, b.minZ + iz], [b.maxX - ix, y1, b.maxZ - iz], [b.minX + ix, y1, b.maxZ - iz]];
     const lo = [[b.minX, y0, b.minZ], [b.maxX, y0, b.minZ], [b.maxX, y0, b.maxZ], [b.minX, y0, b.maxZ]];
-    this.quad(t, [0, 1, 0], b.roof, null, tint);
-    this.quad([lo[0], lo[1], t[1], t[0]], [0, 0, -1], b.wall, null, tint);   // north
-    this.quad([lo[1], lo[2], t[2], t[1]], [1, 0, 0], b.wall, null, tint);    // east
-    this.quad([lo[2], lo[3], t[3], t[2]], [0, 0, 1], b.wall, null, tint);    // south
-    this.quad([lo[3], lo[0], t[0], t[3]], [-1, 0, 0], b.wall, null, tint);   // west
+    if (!(skip & 1)) this.quad(t, [0, 1, 0], b.roof, null, tint);
+    if (!(skip & 2)) this.quad([lo[0], lo[1], t[1], t[0]], [0, 0, -1], b.wall, null, tint);   // north
+    if (!(skip & 4)) this.quad([lo[1], lo[2], t[2], t[1]], [1, 0, 0], b.wall, null, tint);    // east
+    if (!(skip & 8)) this.quad([lo[2], lo[3], t[3], t[2]], [0, 0, 1], b.wall, null, tint);    // south
+    if (!(skip & 16)) this.quad([lo[3], lo[0], t[0], t[3]], [-1, 0, 0], b.wall, null, tint);   // west
   }
   /** A box turned by `yaw` round its centre (the gate arches). */
   turned(cx: number, cz: number, yaw: number, w: number, d: number, y0: number, y1: number, hex: string): void {
@@ -106,8 +112,14 @@ function taperOf(b: Building): number {
 
 /** The far mesh's geometry: the whole city round Venice (pure apart from Babylon's colour maths; the test counts it).
  *  lane/city-c2: with C2's switches, the doors' lots and the dark arches join it (one mesh still; DOORS_OFF = C1's). */
-export function farGeometry(doors: DoorsOn = DOORS_OFF): Geo {
-  const g = new Geo();
+export function farGeometry(doors: DoorsOn = DOORS_OFF, trim: boolean = cityFarTrimOn()): Geo {
+  // lane/city-finish (city.farTrim): the boxes first, then the far mesh without the faces that lie inside another box (cityFarTrim)
+  if (!trim) return fillFar(new Geo(), doors);
+  const log = new Geo(); log.boxLog = []; fillFar(log, doors);
+  const g = new Geo(); g.boxMasks = hiddenBoxFaces(log.boxLog);
+  return fillFar(g, doors);
+}
+function fillFar(g: Geo, doors: DoorsOn): Geo {
   // past the grid: the sea west and south, land north and east (under everything, so the world does not end at the grid)
   const R = CITY_RECT, F = 2600;
   g.ground({ minX: R.minX - F, maxX: VENICE_RECT.minX + 20, minZ: R.minZ - F, maxZ: R.maxZ + F, color: '#1E5A86', y: -0.5 });

@@ -122,7 +122,7 @@ export const cityDoorsOn = (): DoorsOn => ({
 export const CITY_CARDS = 1;
 /** city.nexus: 1 = the Nexus [PLACEHOLDER] campus shell: the campus, the classroom and the help desk open to all; the benches and
  *  rooms behind the Studio's own gates say "open soon" to anyone outside its audience. */
-export const CITY_NEXUS = 0;   // lane/city-flip: still 0 — its frames fit the city row, but with the arts on the far mesh drawn drained is 32 triangles over its 4500 cap (FEEL-PANEL.md "city-flip")
+export const CITY_NEXUS = 1;   // lane/city-finish: 1 — the far mesh's hidden faces left out (city.farTrim) make room under its 4500 cap (city-flip: 4532 drained with the arts), and its frames measured inside the city row (FEEL-PANEL.md "city-finish")
 /** city.promos: 1 = the Broadcast House [PLACEHOLDER], the Show Board, billboards, stop panels and the Tall Screen, showing FEL's own
  *  house promos (program-guide pickCityPromo; no ads, no tracking). */
 export const CITY_PROMOS = 1;
