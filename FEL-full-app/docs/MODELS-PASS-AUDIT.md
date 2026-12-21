@@ -61,6 +61,14 @@ cannot be undone in production (taking 63 MB of retired bodies off the deploy).
 - `glb-stats.mts`: every shipped body file read directly (triangles, primitives, joints, clips, morphs, materials, maps and their GPU size).
 - `gait-slide.mts`: how far the Sanctuary bodies' feet slide, from the walk cycle's own numbers (control: a leg built to plant reads 0 %).
 
+**The FEL Look.** These sheets were shot under the shipped `goldenHour` rig, before the owner's FEL Look switches (`look.fel*`: the
+golden rig, the Venice Golden and Night skies, the character ramp, the cyan rim, haze, grade, bloom and the hero camera, all default
+on) reached `lane/finish-release`; they were on `main` and on their way here when this was written. The owner judges models under
+that look, so **the sheets are re-shot under it as soon as it lands** (the rig needs no change: it builds through the same light rig
+and spawn the look hooks, `assumption:`) and every phase's before / after pictures are taken under it. The faults in §3 are shape,
+motion and cost, which a look does not change; the one finding a look can move is F2's "flat plastic" material, which the character
+ramp and the rim may soften on the people and, if they reach it, on the garden bodies.
+
 **What it cannot say.** SwiftShader is a CPU rasteriser: a frame time here is the rig's, compared only with the control; a phone's
 frame rate is the owner's phone. The isolated cost of a body is not a mode's row: each mode's row (`lib/babylon/config/mobileBudget.json`,
 last re-measured by the lanes named there) is quoted beside it, and **every phase below re-measures the rows it touches**. Not
@@ -253,7 +261,7 @@ The same bar the depth pass and the art pass used, applied to bodies:
 **Three build lanes, never more** (LANES §5, PLAN-FINISH "Capacity"): **C, the creatures** (phases 2–5 and the sweep), **P, the people**
 (phases 6–7), **K, Kaelor and the art landing** (phases 8–9). C and K share `lib/sanctuary/body.ts`, so K starts its body work after C's
 phase 5 lands; P touches no creature file. **The Physics Arena is frozen: no phase touches `PhysicsArena*`, `lib/babylon/arena/**` or
-its rows.** Every phase ships behind a new knob appended to `lib/feel-panel/knobs.ts` (0 = today exactly), with a same-frame A/B, the
+its rows.** Every phase ships behind a new knob appended to `lib/feel-panel/knobs.ts` (0 = today exactly), with a same-frame A/B under the FEL Look (`look.fel*` on, the owner's look), the
 full gate, its rows re-measured upright and sideways on the rows' own method, and this lane's sheets re-shot tile for tile.
 `lib/sanctuary/**` is free now that `lane/sanctuary-finish` (#838) has landed; `lane/story-ch2` has landed too (`e0240487`), so `AdventureMode.ts` / `world/view.ts` are free;
 their hooks into those files stay small and commented.
@@ -540,6 +548,8 @@ terms for its outputs (ART-BRIEF §0).
   control (a leg built to plant) reads 0 %, and the move frames on the sheets agree by eye.
 - `assumption:` Ember and Court open from the start, Sand at Chapter 6, Tide at Chapter 7 (the card ties Sand and Tide to those
   chapters and says nothing on the other two).
+- `assumption:` the FEL Look (`look.fel*`, on `main`, not yet in `lane/finish-release` at the audit's base) changes how the bodies
+  are lit and graded, not their shape, rig, motion or draw count; the sheets are re-shot under it when it lands (§1).
 - SwiftShader: frame times are relative to the control only; GPU memory is the textures' count, not the driver's.
 - Not measured: a real phone; production; the replay and intro close-ups; Chapter 2's bodies (merged at `e0240487` behind `story.ch2` 0: read, not run, and not on the sheets); the
   ride dragon inside a mode (none mounts it); the people's saved looks; the Sanctuary with seven creatures at once (the row's own sweep
