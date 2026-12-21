@@ -2486,6 +2486,7 @@ Waiting on the owner (the audit's §8, each with its recommendation):
 - **The retired athletes off the deploy** (cannot be undone in production): `public/models/athletes/`, 63 MB no mode loads.
   Recommended yes, the files kept in git history.
 - **The ride dragon** stays unmounted in this pass (recommended); phase 9 uses it to prove the creature loader.
+
 ## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1, rw2, rw3's cap, rw4 and sharing (carried out on `lane/rewards-a`, 2026-12-21)
 
 Bundles L1, L4, L7 and L8 of the rewards plan; switches and proofs in docs/FEEL-PANEL.md, "rewards-a".
