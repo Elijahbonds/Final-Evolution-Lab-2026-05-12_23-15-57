@@ -4257,6 +4257,68 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2_GREY',
     hint: 'World 2 surfaces lose their colour as the court light falls and get it back as you play. A colour shift on the story own materials, no extra pass. Measured inside the phone row with it on, so it ships 1; it does nothing while story.ch2 is 0.',
   },
+  // ── lane/rewards-a (owner 2026-12-17: "Rewards, upgrades, fitness tie in" and yes to the 8 rewards calls). The rewards plan's bundles L1, L4,
+  // L7 and L8. Constants in lib/rewards/switches.ts, read through feel() there; the server reads the constants, so a device override never pays. ──
+  {
+    id: 'rewards.trainStreak', label: 'Rewards: a coach session or a Mirror set counts the streak day, no Lab Credits (1) / only games, the drill and programs (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_STREAK',
+    hint: 'A finished coach session or a saved Mirror set keeps the play streak the way a FEL program session does. Server switch: the panel shows it, only the shipped value pays.',
+  },
+  {
+    id: 'rewards.trainDayXp', label: 'Rewards: a training day pays 20 XP once a day, inside the daily XP cap (1) / no training XP (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_XP',
+    hint: 'The drill, a coach session or a Mirror set pays 20 account XP once a Pacific day. A day with a FEL program session pays its own 20 instead. Server switch.',
+  },
+  {
+    id: 'rewards.trainLine', label: 'Rewards: Train shows Trained today and training weeks (1) / hidden (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_LINE',
+    hint: 'One line under the daily drill: trained today or not, and the run of weeks with 3 training days. Also needs the server flag TRAINING_DAYS_ENABLED.',
+  },
+  {
+    id: 'rewards.streakUncapped', label: 'Rewards: the streak counter counts past 7, Lab Credits still stop at day 7 (1) / the counter stops at 7 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_STREAK_UNCAPPED',
+    hint: 'The profile streak tells the truth past a week. The streak still pays 5 Lab Credits a day up to day 7, as before. Server switch.',
+  },
+  {
+    id: 'rewards.streakPtDay', label: 'Rewards: the streak day is the Pacific calendar day (1) / a rolling 24 hours (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_STREAK_PT_DAY',
+    hint: 'Built off: on, it moves when the streak Lab Credits are paid, which is the owner money call. Server switch.',
+  },
+  {
+    id: 'rewards.prqSplit', label: 'Rewards: the profile shows PRQ as measured and from play (1) / one PRQ (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_PRQ_SPLIT',
+    hint: 'Display only: which body numbers were measured and which came from playing games. The PRQ maths is unchanged.',
+  },
+  {
+    id: 'rewards.endCardProfileShards', label: 'Rewards: the end card shows the profile shards tile (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_END_CARD_PROFILE_SHARDS',
+    hint: 'The profile shards nothing spends. The owner said stop showing them (rw4). The wallet shards and every other tile are unchanged.',
+  },
+  {
+    id: 'rewards.winLcCap', label: 'Rewards: Lab Credits from wins stop at 150 a day (1) / no daily limit (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_WIN_LC_CAP',
+    hint: 'At most 150 Lab Credits a Pacific day from won games (10 wins). The streak Lab Credits are never capped. Server switch.',
+  },
+  {
+    id: 'rewards.chapterPay', label: 'Rewards: a finished story chapter pays once, 2000 XP, 300 season XP, 100 Lab Credits and a cosmetic (1) / nothing (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · story',
+    source: 'lib/rewards/switches.ts REWARDS_CHAPTER_PAY',
+    hint: 'Once per chapter per account. Also needs the server flag ADVENTURE_CHAPTER_PAY_ENABLED. Server switch.',
+  },
+  {
+    id: 'rewards.shareRef', label: 'Rewards: every share carries your invite link, verified adults only (1) / no link (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_SHARE_REF',
+    hint: 'Clips, the first win, the end card and the week card add the sharer invite link. Teens and an unknown age never get a code. Sharing itself pays nothing.',
+  },
+  {
+    id: 'rewards.shareButton', label: 'Rewards: Share FEL on the end card and the profile, with Friends you brought (1) / hidden (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_SHARE_BUTTON',
+    hint: 'A button that shares the game with your invite link, and a line counting the friends who joined. Verified adults only.',
+  },
+  {
+    id: 'rewards.friendsLadder', label: 'Rewards: earned-only cosmetics at 1, 3, 5 and 10 friends who finish week one (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_FRIENDS_LADDER',
+    hint: 'After the Neon Visor. Paid when a friend finishes their first week, never for a share. Never sold. Server switch.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

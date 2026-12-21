@@ -137,6 +137,13 @@ import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
 import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
 import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
+// lane/rewards-a: the rewards switches as shipped (lib/rewards/switches.ts)
+const REWARDS_SHIPPED: Record<string, number> = {
+  'rewards.trainStreak': 0, 'rewards.trainDayXp': 0, 'rewards.trainLine': 0,
+  'rewards.streakUncapped': 0, 'rewards.streakPtDay': 0, 'rewards.prqSplit': 0, 'rewards.endCardProfileShards': 1, 'rewards.winLcCap': 0,
+  'rewards.chapterPay': 0,
+  'rewards.shareRef': 0, 'rewards.shareButton': 0, 'rewards.friendsLadder': 0,
+};
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -1041,5 +1048,21 @@ describe('the feel knob catalogue', () => {
     }
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
+  });
+  it('lane/rewards-a: the rewards switches are rows in four Rewards groups, constants in lib/rewards/switches.ts, each 0 or 1 as proven', () => {
+    const src = readFileSync('lib/rewards/switches.ts', 'utf8');
+    const ids = FEEL_KNOBS.filter((k) => k.id.startsWith('rewards.')).map((k) => k.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      const name = k.source.split(' ')[1];
+      expect(k.source, id).toMatch(/^lib\/rewards\/switches\.ts REWARDS_[A-Z_]+$/);
+      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect(k.group, id).toMatch(/^Rewards · (training|counters|story|sharing)$/);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    // the shipped values (lane/rewards-a report: each 1 only with its proof passed)
+    expect(Object.fromEntries(ids.map((id) => [id, FEEL_KNOB_BY_ID.get(id)!.def]))).toEqual(REWARDS_SHIPPED);
   });
 });
