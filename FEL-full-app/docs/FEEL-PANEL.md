@@ -6671,3 +6671,29 @@ switch that ships 0 is there): the shipped rows are the ones it holds.
 **What is left.** The Help Desk's drop-in queue (needs new storage: an owner decision); the publishing rooms (with `/studio`);
 the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
 first); `city.presence` (netd redeploy and the two-phone test, city-c10).
+
+## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `boards.styleV1` | 1 | Skate, snow and surf: the trick book, the SPECIAL meter and the mixed line (`core/boardStyle.ts`). 0 = the scoring before, and no SPECIAL trick |
+
+The numbers beside the code (`STYLE` in `core/boardStyle.ts`). All are new and unfelt.
+
+| Number | Value | What it does |
+|---|---|---|
+| `firstBonus` | 0.5 | A trick's first landing in a run pays 50 % more and reads NEW |
+| `fillBase`, `fillPerDifficulty` | 0.08, 0.02 | What a clean landing adds to the SPECIAL meter: a varied run lights it in 6 to 10 tricks |
+| `fillRepeat`, `fillSketchy` | 0.4, 0.5 | A trick already landed, and a sketchy landing, fill that share |
+| `idleSec`, `fadePerSec` | 5 s, 0.06 | The meter fades after 5 s with no trick. A bail empties it |
+| `specialSec`, `specialMult`, `specialExtendSec` | 12 s, 1.5, 1.5 s | Lit: how long, what every trick pays, and the time a clean landing gives back |
+| `familyStep`, `familyMax` | 0.1, 0.3 | Spins, flips, grabs, rails and ground moves: each new family in one chain pays the next landings 10 % more, up to 30 % |
+
+New tricks, all reached by pressing the same trick again in the air (`core/boardTrickUps.ts`): 20 in all. Eleven are plain
+upgrades (a 720 shuv-it, Japan 180 and 360, a power method, a backside 1080, a 1080 melon, Japan 360 and 720 on snow, a rodeo 900,
+a stalefish 180). Nine are SPECIAL: offered only while the meter is lit (quad kickflip and heelflip, backside and frontside 720, a
+900 indy, a frontside 1260, a 1260 indy, a cork 1260, an alley-oop 540, a 720 air). No rider goes head over heels in any of them.
+
+Scores go up: one landing can pay up to 2.93 times what it did (`STYLE_MAX_MULT`). The server's ceilings for skate, snow and surf
+are raised by the same factor (`lib/arena-score-integrity.ts`). The win targets of the three modes are NOT changed, so a win is
+easier to reach than before: the owner's call.

@@ -58,7 +58,7 @@ import type { GrindLine } from './babylon/core/GroundRide';
 import { SNOW_SLOPE } from './babylon/modes/snowSlope';
 import { timeBonus, TIME_BONUS_MAX, gateStreakBonus, GATE_STREAK_MAX, GRAB_HOLD_MAX } from './babylon/modes/gateCrasher';
 import { SURF_GRABS, SURF_FACE_MOVES, NEAR_MISS_PTS, NEAR_MISS_COOLDOWN_SEC, SWELL_WORTH_MAX } from './babylon/modes/surfBreak';
-import { topRung, upgradesOf } from './babylon/core/boardTrickUps';   // 2026-12-16 (owner-approved: the limits count the new tricks)
+import { topPlainRung, topRung, upgradesOf } from './babylon/core/boardTrickUps';   // 2026-12-16 (owner-approved: the limits count the new tricks)
 import { GRIND_SWITCHES, GRIND_SWITCH_SEC } from './babylon/modes/skateLine';   // IMPROVE (2026-10-06, surf)
 import { WAVE_PROFILES } from './babylon/modes/surfLineup';   // GATE-CRASHER-POLISH-2 (GC-9): the time curve
 
@@ -287,7 +287,7 @@ function bigAirRun(plantAt: number | null): { score: number; maxTurns: number } 
 /** IMPROVE (2026-10-06): Big Air's banked line, scored as AirSessionMode scores it — one ComboChain (scope 'air') for the
  *  session, every landing a stuck one naming `named(i)` (a line is each trick once, scoreTrick at landed01 1), banked at the
  *  end. The default names every snow air trick in a fresh order each air, so no line repeats. */
-function bigAirLineRun(named: (i: number) => typeof SNOW_TRICKS = (i) => { const a = SNOW_TRICKS.filter((t) => t.kind === 'air').map(topRung); return [...a.slice(i), ...a.slice(0, i)]; }): number {
+function bigAirLineRun(named: (i: number) => typeof SNOW_TRICKS = (i) => { const a = SNOW_TRICKS.filter((t) => t.kind === 'air').map(topPlainRung); return [...a.slice(i), ...a.slice(0, i)]; }): number {
   const chain = new ComboChain(undefined, 'air');
   for (let i = 0; i < BIG_AIR_TUNING.attemptsPerRound; i++) {
     const line = named(i);
@@ -454,7 +454,7 @@ describe('the ceiling table', () => {
 
   it('sets the rules ceilings at what the rules can award', () => {
     const want: Record<string, number> = {
-      dunkContest: 240, hoops1v1: 13, hoops3v3: 23, threePoint: 30, bigAir: 53_495, golf: 2250, derby: 6432, baseball: 27,   // DERBY-KEY
+      dunkContest: 240, hoops1v1: 13, hoops3v3: 23, threePoint: 30, bigAir: 61_085 /* boards-fun 2026-12-21: was 53,495 before the new plain rungs (Big Air has no SPECIAL rung) */, golf: 2250, derby: 6432, baseball: 27,   // DERBY-KEY
       soccer: 6660, tennis: 6, tiebreak: 1350, brainBrawl: 4500, whoSceneIt: 3540, karateVersus: 300, mixedcombat: 250,
       dance: 79680, training: 9400, music: 378_300,
     };
@@ -656,7 +656,7 @@ describe('a perfect run of maximum length stays under its ceiling — every stak
   // IMPROVE (2026-10-06, owner-approved "Big Air ceiling counts the line bonus"): the card posts rotation + the banked line,
   // and the ceiling counted rotation only (8,000) — a top session (~14,000 measured) was refused as a stake.
   it('Big Air: the ceiling counts the banked line bonus, exactly what the real ComboChain banks for the biggest fresh lines', () => {
-    const airs = SNOW_TRICKS.filter((t) => t.kind === 'air').map(topRung);   // each taken to the top of its ladder
+    const airs = SNOW_TRICKS.filter((t) => t.kind === 'air').map(topPlainRung);   // each taken to the top of its ladder
     expect(bigAirLineMax()).toBe(airs.reduce((s, t) => s + scoreTrick(t, 1), 0));   // every snow air named once, stuck
     expect(bigAirLineRun()).toBe(bigAirLineBonusMax());                              // the chain's N× links, five fresh lines
     // the same line every air (the repeat decay) or a fresh but shorter line banks less

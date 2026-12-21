@@ -3,6 +3,7 @@ import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
 import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
 import { ARENA_MOVE_WEIGHT_V1 } from '@/lib/babylon/arena/arenaMove';
 import { FIGHT_WEIGHT_V1 } from '@/lib/babylon/core/fightFootwork';
+import { BOARD_STYLE_V1 } from '@/lib/babylon/core/boardStyle';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -549,6 +550,7 @@ describe('the feel knob catalogue', () => {
     expect(def('venue.hubMidgroundV1')).toBe(HUB_MIDGROUND_V1); expect(HUB_MIDGROUND_V1).toBe(1);   // owner 2026-12-02, round 3: hub planters "Turn it on" (was 0: round 2 not answered)
     expect(def('venue.kitSurfaceV1')).toBe(KIT_SURFACE_V1); expect(def('venue.structuresV1')).toBe(VENUE_STRUCTURES_V1);   // venue pass, 2026-12-17
     expect(def('arena.moveWeightV1')).toBe(ARENA_MOVE_WEIGHT_V1); expect(def('combat.fightWeightV1')).toBe(FIGHT_WEIGHT_V1);   // gameplay pass, 2026-12-17
+    expect(def('boards.styleV1')).toBe(BOARD_STYLE_V1);   // boards-fun, 2026-12-21
     expect(def('look.zoneHaze')).toBe(ZONE_HAZE); expect(ZONE_HAZE).toBe(0.5);   // owner 2026-12-01, round 2: "Half strength (0.5)" (was 0)
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
