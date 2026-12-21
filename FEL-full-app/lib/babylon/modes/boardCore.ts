@@ -5,6 +5,7 @@
 // with no world — buildRig demands ground meshes up front.
 
 import { MomentumBus } from '../core/MomentumBus';
+import type { BoardStyle } from '../core/boardStyle';
 import { REPEAT_DECAY, REPEAT_NO_MULT, moveKey } from '../core/ComboChain';   // boards pass phase 4: skate's anti-mash decay on the family's other boards
 import { Color3, MeshBuilder, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { dressBoard, type BoardKind } from '../visual/meshyProps';
@@ -104,6 +105,9 @@ export interface TrickMachineOpts {
    *  (MIN_TAP_GRAB_SEC, which a frame's quantisation overshoots), so a tap is never "held". Omitted (surf, the gauntlet): a grab
    *  pays the same however long it is held, as before. */
   grabHold?: GrabHoldRule;
+  /** boards-fun (2026-12-21): the run's style (core/boardStyle) — the trick book, the SPECIAL meter, the mixed line. The machine
+   *  ticks it, multiplies each landing by it and names it on the banner. Omitted (the carnival gauntlet): as before. */
+  style?: BoardStyle;
 }
 export interface GrabHoldRule { fromSec: number; perSec: number; max: number }
 
@@ -205,6 +209,7 @@ export class TrickMachine {
   /** call every frame; returns banner text when something lands/bails */
   update(dt: number): string | null {
     const r = this.rig.rider;
+    this.opts.style?.tick(dt);
     if (this.active && !r.grounded) {
       const t = this.active;
       const turnsPerSec = t.sec ? Math.abs(t.turns) / t.sec : 2.2;
@@ -243,7 +248,10 @@ export class TrickMachine {
         const rep = this.links.filter((l) => l.key === moveKey(t.name)).length;
         // IMPROVE (2026-10-06, snow item 13): a clean grab held longer pays more (opt-in `grabHold`; 0 for everything else)
         const hold = !sketchy && t.turns === 0 && t.clip === 'board_grab' ? grabHoldBonus(this.grabT, this.opts.grabHold) : 0;
-        const paid = Math.round(t.pts * (1 + hold) * REPEAT_DECAY[Math.min(rep, REPEAT_DECAY.length - 1)] * (sketchy ? 0.5 : 1));
+        const base = Math.round(t.pts * (1 + hold) * REPEAT_DECAY[Math.min(rep, REPEAT_DECAY.length - 1)] * (sketchy ? 0.5 : 1));
+        // boards-fun (2026-12-21): the style on top — a first landing, a lit SPECIAL, a mixed line (a repeat that pays nothing stays nothing)
+        const st = base > 0 ? this.opts.style?.land(t.name, sketchy ? 'sketchy' : 'clean', { families: t.turns === 0 ? (t.clip ? ['grab'] : []) : [t.spinAxis === 'z' ? 'flip' : 'spin'], difficulty: t.pts / 50 }) : undefined;
+        const paid = st ? Math.round(base * st.mult) : base;
         this.graceT = TrickMachine.LINK_GRACE_SEC;
         if (paid <= 0) { this.playClip('jump_land'); this.opts.onBeat?.('land'); return `${t.name} · REPEAT — NOTHING`; }
         this.links.push({ key: moveKey(t.name), rep });
@@ -256,7 +264,7 @@ export class TrickMachine {
         this.opts.onBeat?.(sketchy ? 'land_sketchy' : 'land');
         this.onHud({ combo: `${this.combo}x` });
         this.publishPot();
-        return `${sketchy ? 'SKETCHY ' : ''}${t.name}${hold > 0 ? ` · HELD ${this.grabT.toFixed(1)}s` : ''}${rep > 0 ? ` · REPEAT ×${rep + 1}` : ''} +${paid * this.combo}${this.combo > 1 ? ` (${this.combo}×)` : ''}`;
+        return `${sketchy ? 'SKETCHY ' : ''}${t.name}${hold > 0 ? ` · HELD ${this.grabT.toFixed(1)}s` : ''}${rep > 0 ? ` · REPEAT ×${rep + 1}` : ''}${st?.tags.length ? ` · ${st.tags.join(' · ')}` : ''} +${paid * this.combo}${this.combo > 1 ? ` (${this.combo}×)` : ''}`;
       }
       this.bail();
       return 'BAILED';
@@ -268,11 +276,12 @@ export class TrickMachine {
       if (this.graceT > 0) return null;
       // IMPROVE (2026-10-06, surf item 15): a chain of links that put nothing in the pot (a lone wave move paid outside it)
       // closes quietly — it must not stay open to multiply a landing a minute later
-      if (this.comboPts <= 0) { this.comboPts = 0; this.combo = 0; this.links = []; this.onHud({ combo: '' }); this.publishPot(); return null; }
+      if (this.comboPts <= 0) { this.comboPts = 0; this.combo = 0; this.links = []; this.opts.style?.chainEnd(); this.onHud({ combo: '' }); this.publishPot(); return null; }
       const banked = this.comboPts, line = this.links.map((l) => l.key).join(' → ');
       this.score += banked;
       this.onHud({ score: this.score, combo: '' });
       this.comboPts = 0; this.combo = 0; this.links = [];
+      this.opts.style?.chainEnd();
       this.publishPot();
       return `BANKED +${banked}${line ? ` · ${line}` : ''}`;
     }
@@ -283,6 +292,7 @@ export class TrickMachine {
     this.active = null; this.grabbing = false; this.grabReleaseAsked = false;
     this.comboPts = 0; this.combo = 0; this.links = []; this.graceT = 0;
     this.rig.rider.vel.scaleInPlace(0.25);
+    this.opts.style?.bail();
     this.playClip('skate_bail');   // SHARED-ANIM-BUS: the board's own bail (this borrowed the football tackle fall)
     this.opts.onBeat?.('bail');
     this.onHud({ combo: '' });
@@ -290,6 +300,7 @@ export class TrickMachine {
   }
 
   bankGrind(line: GrindLine): void {
+    this.opts.style?.touch('rail');
     this.links.push({ key: 'GRIND', rep: this.links.filter((l) => l.key === 'GRIND').length }); this.graceT = TrickMachine.LINK_GRACE_SEC;
     this.combo = this.multiplier;
     this.comboPts += line.bonus * this.combo;
@@ -307,6 +318,7 @@ export class TrickMachine {
    */
   link(name: string, pts: number, paidOutside = false): number {
     const key = moveKey(name);
+    this.opts.style?.touch('ground');
     this.links.push({ key, rep: this.links.filter((l) => l.key === key).length });
     this.graceT = TrickMachine.LINK_GRACE_SEC;
     this.combo = this.multiplier; this.bestCombo = Math.max(this.bestCombo, this.combo);

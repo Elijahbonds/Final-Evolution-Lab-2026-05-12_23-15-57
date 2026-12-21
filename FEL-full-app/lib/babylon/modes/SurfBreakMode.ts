@@ -26,6 +26,7 @@ import { BoardAnimTree } from '../anim/boardTree';
 import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { BoardTrickLayer } from '../anim/BoardTrickLayer';   // TRICK POSE (2026-09-15): tricks recognisable on sight
 import { boardPose, boardBank, lookAhead, BOARD_INPUT_IDLE, type BoardPostureInput } from '../core/BoardPosture';
+import { BoardStyle } from '../core/boardStyle';   // boards-fun (2026-12-21): the trick book, the SPECIAL meter, the mixed line
 import { upgradeFor } from '../core/boardTrickUps';   // 2026-12-16: the same press again takes the trick up a rung
 import { trickFor, airTrickFor, asTrickDef, heldTrickDir, basePts as trickPts, SURF_TRICKS, type BoardTrick } from '../core/BoardTricks';   // the named vocabulary
 import { angulate } from '../core/DynamicPosture';   // a rider ANGULATES: the board banks, the spine comes back out of it
@@ -205,6 +206,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
   //          (BoardPosture.boardBank).
   let posture: { layer: PostureLayer; dispose(): void } | null = null;
   let trickLayer: BoardTrickLayer | null = null;
+  let style = new BoardStyle('surf'), styleHud = '';
   const bio: BoardPostureInput = { ...BOARD_INPUT_IDLE };
   /** The lean the tree and the body BOTH ride (the stick, or the cutback coming around). */
   let rideLean = 0;
@@ -498,7 +500,8 @@ export const SurfBreakMode: ModeDefinition = (() => {
       // the board for the first 6 s), and glue the rider to the face on the way down it (the wave face falls away faster
       // than one frame of gravity, exactly like the pitched piste — see RiderCfgOverrides.stickDown).
       rig = await buildRig(ctx, CFG.heroUrl, new Vector3(0, 0, -50 + POCKET.min + 3), 0, world.ground, '#ffd75e', 'surfboard', { stickDown: 0.9, rayLength: 8, carveAccel: 9 * BOARD_PACE, maxSpeed: 16 * BOARD_PACE });   // WALLS + SPEED: +35% across the face
-      tricks = new TrickMachine(rig, (h) => ctx.setHud(h), { momentum: trickMomentum, anim: 'external', onBeat: (b) => { if (b === 'land' || b === 'land_sketchy') { landBeatT = LAND_BEAT_SEC; lastLanding = b === 'land_sketchy' ? 'sketchy' : 'clean'; spray?.splash(rig.char.root.position, b === 'land' ? 0.5 : 0.8); } else { bailBeatT = BAIL_BEAT_SEC; spray?.splash(rig.char.root.position, 1); } } });
+      style = new BoardStyle('surf'); styleHud = '';
+      tricks = new TrickMachine(rig, (h) => ctx.setHud(h), { momentum: trickMomentum, anim: 'external', style, onBeat: (b) => { if (b === 'land' || b === 'land_sketchy') { landBeatT = LAND_BEAT_SEC; lastLanding = b === 'land_sketchy' ? 'sketchy' : 'clean'; spray?.splash(rig.char.root.position, b === 'land' ? 0.5 : 0.8); } else { bailBeatT = BAIL_BEAT_SEC; spray?.splash(rig.char.root.position, 1); } } });
       animTree = new BoardAnimTree(rig.char.animator);
       applyInertialBlend(rig.char.animator, 'surf');   // GAMEPLAY-CLEAN-7: on by default on the surfer (anim.inertialSurfOn; 0 = linear, as before)
       posture?.dispose();
@@ -612,7 +615,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
         // 2026-12-16 (owner: "way better tricks"): the same press again goes bigger — alley-oop → 360, air reverse → full rotation
         if ((e.btn === 'Y' || e.btn === 'X') && !rig.rider.grounded && trickLayer?.current.trick) {
           const left = airLeftNow(), layer = trickLayer;
-          const up = upgradeFor(layer.current.trick, layer.trickElapsed, heldTrickDir(stickX, stickY), e.btn, left, skateAirBudget(airT, left));
+          const up = upgradeFor(layer.current.trick, layer.trickElapsed, heldTrickDir(stickX, stickY), e.btn, left, skateAirBudget(airT, left), style.lit);
           if (up && tricks.upgrade(asTrickDef(up.trick), up.elapsed)) {
             layer.upgrade(up.trick, up.elapsed);
             bannerFlash(ctx, `${up.trick.label}!`, 620);
@@ -686,7 +689,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
         const won = barrels >= 1 || tricks.score >= SURF_WIN_SCORE;
         console.info(`[SURF-END] ${won ? 'win' : 'complete'} barrels ${barrels} score ${tricks.score} heat ${heat.total}`);
         // IMPROVE (2026-10-06, item 9): the heat on the end card — its total (best three waves), how many were judged, the best
-        return ctx.end(won ? 'win' : 'complete', tricks.score, { bestFlow: Math.round(flow), barrels, tricksLanded: tricks.landed, bestCombo: tricks.bestCombo, pumps, heat: heat.total, waves: heat.waveCount, bestWave: heat.waves[0] ?? 0 });
+        return ctx.end(won ? 'win' : 'complete', tricks.score, { bestFlow: Math.round(flow), barrels, tricksLanded: tricks.landed, bestCombo: tricks.bestCombo, tricksFound: style.found, trickBook: style.total, specials: style.specials, pumps, heat: heat.total, waves: heat.waveCount, bestWave: heat.waves[0] ?? 0 });
       }
 
       if (!wipedOut) {
@@ -823,6 +826,7 @@ export const SurfBreakMode: ModeDefinition = (() => {
         const scoreBefore = tricks.score;
         const banner = tricks.update(dt);
         if (banner) bannerFlash(ctx, banner, 900);
+        { const sh = style.hud, k = `${sh.special}${sh.specialLit}`; if (k !== styleHud) { if (sh.specialLit && !styleHud.endsWith('true')) SoundKit.play('powerUp', { volume: 0.5, pitch: 1.4 }); styleHud = k; ctx.setHud(sh); } }   // boards-fun: the SPECIAL meter
         // vis-board (wave 2): a banked line is a moment — the best of the session is replayed from the water's level
         if (tricks.score > scoreBefore) replayMoment(ctx, 'line', tricks.score - scoreBefore, 3.2);
         // Clamp AT the water's edge, not 5m inside it. The rider used to stop
