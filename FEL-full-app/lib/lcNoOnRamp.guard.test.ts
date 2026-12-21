@@ -33,6 +33,10 @@ const LC_MOVERS = new Set([
   // Lab Credits (REASON.REFERRAL_SIGNUP_LC, at most 5 a day, both accounts verified adults) instead of shards. Earned in play
   // by sharing, never bought; the file talks to no payment provider (checked above).
   'lib/marketing/referral.ts',
+  // lane/rewards-a (owner 2026-12-17 rw2, docs/OWNER-DECISIONS.md: "a story chapter pays once per account ... 100 Lab Credits"):
+  // the chapter pay pipe's 100 LC, once per account per chapter (unique ledger key), earned in play, never bought; the file talks
+  // to no payment provider (checked above).
+  'lib/rewards/chapterPay.ts', 'lib/rewards/chapterPayDeps.ts',
 ]);
 
 describe('no LC on-ramp, no LC transfer', () => {
