@@ -4312,6 +4312,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'look.felHeroCam', label: 'FEL Look: hero camera feel and juice (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },  // lane/models-c (docs/MODELS-PASS-AUDIT.md §5 phases 2–5): the creatures. Each 0 = today exactly.
+  {
+    id: 'art.creatureBodyV1', label: 'Creatures: the garden body on the road, one mesh (1) / the capsule stand-in (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/adventure/world/creatureBody.ts ART_CREATURE_BODY_V1',
+    hint: 'Models pass phase 2. 1 = the creature partner in the story, the yard, the Coast and the Battle Royale, and the Coast creatures, wear the Sanctuary body (species, stage, line, tint, accessory) baked into one mesh, moving by its speed, a tucked pose in the air and a squash on landing. A body that will not build falls back to the capsule. 0 = the capsule stand-in exactly as before. Applies to bodies built after the change.',
   },
 ];
 

@@ -1058,4 +1058,20 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
   });
+
+  it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
+    const MODELS_C: ReadonlyArray<readonly [string, string, string]> = [
+      ['art.creatureBodyV1', 'lib/babylon/adventure/world/creatureBody.ts', 'ART_CREATURE_BODY_V1'],
+    ];
+    for (const [id, file, name] of MODELS_C) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Art · models']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(k.hint, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
 });

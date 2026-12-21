@@ -35,7 +35,8 @@ import type { CharacterAnimator } from '../anim/CharacterAnimator';
 import { SoundKit } from '../audio/SoundKit';
 import type { ActorId, AdventureActor, AdventureSave } from '../adventure/contracts';
 import { createSandbox, type Sandbox } from '../adventure/world/sandboxSetup';
-import { archetypeOf, buildCreatureBody, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
+import { archetypeOf, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
+import { partnerCreatureBody } from '../adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
 import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { BodyBudget } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -258,7 +259,7 @@ export const AdventureMode: ModeDefinition = {
     const q = host.partnerActor, qDef = host.partnerDefNow();
     if (q && qDef) {
       if (qDef.kind === 'character') bodies.set(q.id, await skinned(q, '#fde68a'));
-      else bodies.set(q.id, placeholder(q, buildCreatureBody(scene, q, qDef.element, qDef.creature?.stage ?? 0)));
+      else bodies.set(q.id, placeholder(q, partnerCreatureBody(scene, q, qDef, qDef.creature?.stage ?? 0, host.save)));   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
     }
     if (scene.isDisposed) return;
 
@@ -631,7 +632,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   if (q && qDef) {
     if (qDef.kind === 'character') bodies.set(q.id, await skinned(q, '#fde68a'));
     else {
-      const ph = buildCreatureBody(scene, q, qDef.element, qDef.creature?.stage ?? 0);
+      const ph = partnerCreatureBody(scene, q, qDef, qDef.creature?.stage ?? 0, session.save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
       spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
       bodies.set(q.id, { kind: 'placeholder', root: ph.root, pose: ph.pose, ph, view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => host.world.actors.get(q.id), telemetry: () => host.movement.inspect(q.id), clock: () => host.tSec }) });
     }

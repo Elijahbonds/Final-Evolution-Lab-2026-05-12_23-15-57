@@ -54,7 +54,8 @@ export interface GardenBody {
   meshes: AbstractMesh[];
   /** lane/finish-p6: the hip height as built (the legs' length), the belly part, and this body's own colour material (ownMaterial). */
   hipY: number;
-  belly: AbstractMesh | null;
+  /** The belly part (its scale is the growth look's fullness): its mesh, or (lane/models-c, baked) the node its vertices follow. */
+  belly: TransformNode | null;
   bodyMat: StandardMaterial;
   /** lane/finish-p6: the eyes and shines drawn by the garden's batch (trim), else empty. */
   eyeSlots: EyeSlot[];
