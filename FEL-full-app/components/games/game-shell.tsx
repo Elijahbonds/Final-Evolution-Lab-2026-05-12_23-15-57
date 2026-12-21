@@ -51,6 +51,8 @@ import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
 } from '@/lib/carnival-run';
+import { withRef } from '@/lib/rewards/shareRef';   // lane/rewards-a (L8): the sharer's ?ref= on the challenge link
+import { ShareFelCard } from '@/components/rewards/share-fel-card';   // lane/rewards-a (L8): Share FEL + Friends you brought
 /** lane/hoops-online: the page's query (the results card's actions read it); '' on the server. */
 const pageSearch = (): string => (typeof window !== 'undefined' ? window.location.search : '');
 
@@ -618,7 +620,7 @@ function GameShellInner({
         }),
       }).then((r) => (r.ok ? r.json() : null));
       if (j?.path) {
-        const url = `${window.location.origin}${j.path}`;
+        const url = withRef(`${window.location.origin}${j.path}`);   // lane/rewards-a (L8, rewards.shareRef): a verified adult's ?ref= code, else as before
         setShareUrl(url);
         try {
           if (navigator.share) await navigator.share({ title: 'Beat my FEL run', url });
@@ -895,7 +897,7 @@ function GameShellInner({
               onReplay={replay}
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
-              sideCards={<>{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}
+              sideCards={<>{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
               extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />
