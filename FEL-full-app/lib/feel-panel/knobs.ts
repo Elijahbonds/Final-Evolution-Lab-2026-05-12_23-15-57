@@ -3584,7 +3584,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Six dark arches on Crossroads Court become the hall of Creator Cards and its wings, each card opening the real card pages directly (your card in the editor, your challenges, the ladder, teaching and courses). No card of anyone is framed yet, so no under-18 card can be. Made by Players opens soon. Drawn into the far city mesh: no draw added. 0 = their dark arches.',
   },
   {
-    id: 'city.nexus', label: 'Lanternside: the Nexus campus shell - the classroom, the help desk, and the Studio benches (open soon)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    id: 'city.nexus', label: 'Lanternside: the Nexus campus shell - the classroom, the help desk, and the Studio benches (open soon)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
     source: 'lib/adventure/city/cityUi.ts CITY_NEXUS',
     hint: 'Nine dark arches in Soundcheck Row become the game-maker campus. The campus, the classroom and the help desk open their real pages to everyone; the Build Floor, the Idea Wall, the Parts Library and the Launch Pad say open soon to everyone (Nexus Studio is on hold and linked from nowhere). The arcade and the jam stage open soon. 0 = their dark arches.',
   },
@@ -4177,7 +4177,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'With the life switch on, a story place whose chapter is not done is drawn drained: a grey grade round that place only (core places such as the square, home and every real-service door lift it), its lamps dimmed, its sound quieter. Its door still opens its game, and finishing a game entered from that door relights the place on this device. The square fountain is dry until Chapter 1 is done, then runs as light (one small glowing mesh near the square). ?city.life=0 previews every story place drained for one load. 0 = the C2 and C4a rule only.',
   },
   {
-    id: 'city.stormside', label: 'Lanternside: Stormside six places - the First Court, the School Yard, the Corner Store and its room, the Stoop, the Block Court, the Fence', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
+    id: 'city.stormside', label: 'Lanternside: Stormside six places - the First Court, the School Yard, the Corner Store and its room, the Stoop, the Block Court, the Fence', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · restore',
     source: 'lib/adventure/city/cityRestoreLinks.ts CITY_STORMSIDE',
     hint: 'Round the Stormside stop: two courts and a school yard on cleared lots, a corner store and a stoop on the street faces, and the gap in the Block Court fence, each with a gold ring and a card that opens its game or page directly (the Corner Store also has Go inside). Drawn near only, one small mesh, never in the far city mesh. Drained until Chapter 2 under the life switch with city.restore; a drained place draws fewer pieces than a restored one. 0 = their dark arches.',
   },
@@ -4383,6 +4383,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_MUSIC',
     hint: 'Shows the grade card at the end of Music (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  // ── lane/city-finish (2026-12-17; FEEL-PANEL.md "city-finish"). Group "City · shell". Measured: the same picture, pixel for pixel. ──
+  {
+    id: 'city.farTrim', label: 'Lanternside: the far city leaves out the box faces hidden inside another box (1) / draws every face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityFarTrim.ts CITY_FAR_TRIM',
+    hint: 'The far city is one mesh of boxes. Where a door frame, an arch or a hoop arm is set against a wall, some of its faces lie inside the wall: no camera sees them, but each costs two triangles. With 1 they are left out (about 400 triangles with every switch on, no pixel changes), which made room under the far mesh cap for the Nexus with the arts on. 0 = every box draws all five faces.',
+  },
+  {
+    id: 'city.houseRooms', label: 'Lanternside: rooms behind Evolution Hall and its wings and the Nexus Classroom and Help Desk', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · cards and Nexus',
+    source: 'lib/adventure/city/cityHouseRooms.ts CITY_HOUSE_ROOMS',
+    hint: 'Go inside the hall, the Frame Walls, the Print Studio, the Teacher Wing, the Classroom and the Help Desk: a room from the shared interior kit, the same card at its desk, every page one tap. The Help Desk drop-in queue and the rooms that need publishing stay opening soon. 0 = the door and its card only.',
   },
   // ── lane/lang-pass (owner 2026-12-17, the language pass, B5). Group "Hoops · screen". Ships 1: words only, nothing drawn changes. ──
   {

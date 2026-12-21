@@ -1019,7 +1019,7 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((k) => k.id.startsWith('city.edges')).length).toBe(3);   // unique ids
   });
 
-  it('lane/city-c7: drained to restored and Stormside are two switches in their own group, constants in cityRestoreLinks; restore 1 (measured), stormside 0', () => {
+  it('lane/city-c7: drained to restored and Stormside are two switches in their own group, constants in cityRestoreLinks; restore 1 (measured), stormside 1 (the owner, card c-storm)', () => {
     const src = readFileSync('lib/adventure/city/cityRestoreLinks.ts', 'utf8');
     for (const [id, name] of [['city.restore', 'CITY_RESTORE'], ['city.stormside', 'CITY_STORMSIDE']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -1027,7 +1027,23 @@ describe('the feel knob catalogue', () => {
       expect(k.label, id).not.toMatch(/'/);
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
-    expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 0]);
+    // lane/city-finish: stormside 1, the owner's card c-storm (2026-12-17)
+    expect([FEEL_KNOB_BY_ID.get('city.restore')!.def, FEEL_KNOB_BY_ID.get('city.stormside')!.def]).toEqual([1, 1]);
+  });
+  it('lane/city-finish: the far mesh trim is one switch in the shell group, its constant in cityFarTrim, ON (the same picture, pixel for pixel)', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.farTrim')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'City · shell']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityFarTrim.ts', 'utf8')).toMatch(new RegExp(`export const CITY_FAR_TRIM = ${k.def};`));
+  });
+  it('lane/city-finish: the house rooms are one switch in the cards and Nexus group, its constant in cityHouseRooms', () => {
+    const k = FEEL_KNOB_BY_ID.get('city.houseRooms')!;
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'City · cards and Nexus']);
+    expect([0, 1]).toContain(k.def);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/city/cityHouseRooms.ts', 'utf8')).toMatch(new RegExp(`export const CITY_HOUSE_ROOMS = ${k.def};`));
   });
 
   it('lane/perf-grade: the Performance Grade is one switch plus one per graded mode, group Performance grade, constants in switches.ts', async () => {

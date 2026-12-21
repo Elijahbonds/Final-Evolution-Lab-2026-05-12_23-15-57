@@ -40,6 +40,7 @@ import { cityServiceDoors, serviceDoorById, type ServiceDoor } from '@/lib/adven
 // lane/city-c4a (phase 4 part A, the arts and the party): their doors (city.arts) and their rooms from the shared interior kit (city.artsRooms)
 import { ARTS_RING_SHOW_M, artsDoorById, artsRoomDoors, cityArtsDoors, type ArtsDoor } from '@/lib/adventure/city/cityArts';
 import { mountRooms, withRoomWorld, type RoomWorldHook, type RoomsMount } from '@/lib/adventure/city/interior/cityRooms';
+import { cityHouseRoomsOn, houseRoomDoors } from '@/lib/adventure/city/cityHouseRooms';   // lane/city-finish: Evolution Hall's wings, the Nexus Classroom and Help Desk
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-cull (city.veniceCull): from the city, Venice's pieces the haze has taken are drawn by no camera
 import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adventure/city/cityVeniceCull';
@@ -256,7 +257,7 @@ export const CITY_EXTENSION: HubExtension = {
     const M: CityMount = { view, walkups: new CityWalkups([...citySpots(doors), ...two0.spots]), saveSec: 0, lastSaved: null, districtSec: 1 };   // lane/city-c9: and life II's walk-ups
     // lane/city-c4a (city.artsRooms): the rooms behind the arts doors, built at the bay when you go in (the city and Venice not drawn)
     const roomHook = (hub.world as HubWorld & { rooms?: RoomWorldHook }).rooms;
-    const roomDoors = [...(cityArtsRoomsOn() ? artsRoomDoors(doors) : []), ...(citySportsRoomsOn() ? sportsRoomDoors(doors) : []), ...(cityEdgesRoomsOn() ? edgesRoomDoors(doors) : []), ...stormRoomDoors(doors)];   // lane/city-c5: and the sports rooms (lane/city-c6: and the edges')   // lane/city-c7: the Corner Store's
+    const roomDoors = [...(cityArtsRoomsOn() ? artsRoomDoors(doors) : []), ...(citySportsRoomsOn() ? sportsRoomDoors(doors) : []), ...(cityEdgesRoomsOn() ? edgesRoomDoors(doors) : []), ...stormRoomDoors(doors), ...(cityHouseRoomsOn() ? houseRoomDoors(doors) : [])];   // lane/city-finish: the house rooms   // lane/city-c5: and the sports rooms (lane/city-c6: and the edges')   // lane/city-c7: the Corner Store's
     const rooms: RoomsMount | null = roomHook && roomDoors.length ? mountRooms({
       scene: ctx.scene, doors: roomDoors, hook: roomHook, player: host.player, roots: [view.root, hub.root],
       snap: (at, look) => ctx.camDirector.snapTo(new Vector3(at[0], 0, at[1]), new Vector3(look[0], 0, look[1])),

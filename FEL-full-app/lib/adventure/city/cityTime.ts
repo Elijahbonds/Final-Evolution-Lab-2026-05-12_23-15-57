@@ -74,8 +74,13 @@ export function clockLabel(hour: number): string {
 export const PART_NAME: Readonly<Record<DayPart, string>> = { morning: 'Morning', midday: 'Midday', evening: 'Evening', night: 'Night' };
 
 // ── the light by the hour ─────────────────────────────────────────────────────────────────────────────────────────────────────
-/** [look] `assumption:` night is env-weather's dusk with a darker, cooler sky on top (the lamps' and windows' own glow carries it). */
-export const NIGHT_OVER_DUSK: Look = Object.freeze({ sunK: 0.55, hemiK: 0.72, envK: 0.72, hue: 235, density: 10, exposure: -6, midSat: -6, fogK: 1.1, skyK: 0.6, skyGrey: 0.1 });
+/** [look] `assumption:` night is env-weather's dusk with a darker, cooler sky on top (the lamps' and windows' own glow carries it).
+ *  lane/city-finish (2026-12-17, TUNED for a phone: city-c9's cut read near black there, the Commons' ground at luma ~40 clear and
+ *  ~24 in rain, under a haze brighter than the ground). The lights stay below dusk's (sun, sky), so night is still the darker hour;
+ *  the moonlight is a little stronger (sun ×0.55 → ×0.8, sky and reflections ×0.72 → ×0.95), the grade lifts it back (exposure
+ *  −6 → +10: −10 in all, dusk's −20 plus this) under a bluer tint (hue 235 → 225, density 10 → 20), and the haze is today's own again
+ *  (fog ×1.1 → ×0.77: ×1.0 in all, so the far city's edge stays hidden as by day) instead of a bright band over a dark street. */
+export const NIGHT_OVER_DUSK: Look = Object.freeze({ sunK: 0.8, hemiK: 0.95, envK: 0.95, hue: 225, density: 20, exposure: 10, midSat: -8, fogK: 0.77, skyK: 0.6, skyGrey: 0.1 });
 export const NIGHT_LOOK: Look = Object.freeze(composeLook(TIME_LOOK.dusk, NIGHT_OVER_DUSK));
 
 /** [look] The day's keys (hour → look), eased between: dawn, morning, today's light from late morning to late afternoon (IDENTITY:
