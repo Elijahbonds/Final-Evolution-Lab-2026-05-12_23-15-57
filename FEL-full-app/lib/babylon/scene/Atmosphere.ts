@@ -14,6 +14,7 @@
 import { Color3, Scene } from '@babylonjs/core';
 import type { VenueMood } from './moods';
 import { sceneModeId, wave2Look } from './lookPolicy';
+import { felHazeForMood, felHazeOn } from './felHaze';
 
 /** The colour of the air at the horizon, per mood. */
 export const HAZE: Record<VenueMood, string> = {
@@ -43,11 +44,13 @@ export interface AtmosphereHandle { dispose(): void }
 export function mountAtmosphere(scene: Scene, mood: VenueMood, off = false): AtmosphereHandle | null {
   if (!atmosphereWanted({ fogMode: scene.fogMode, hasVenueSky: !!scene.getMeshByName('nexus_sky'), modeId: sceneModeId(scene), mood, off })) return null;
   const prev = { mode: scene.fogMode, density: scene.fogDensity, color: scene.fogColor.clone() };
+  const felHaze = felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood) : null;   // FEL Look slice 6: the preset haze (look.felHaze)
+  const density = felHaze?.density ?? HAZE_DENSITY[mood];
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogDensity = HAZE_DENSITY[mood];
-  scene.fogColor = Color3.FromHexString(hazeColor(mood));
+  scene.fogDensity = density;
+  scene.fogColor = Color3.FromHexString(felHaze?.color ?? hazeColor(mood));
   // the backdrop's painted horizon ring is far scenery too — it takes the haze (the dome itself never does)
-  console.info(`[FEL-AIR] ${mood} haze, EXP2 ${HAZE_DENSITY[mood]} (half at ${Math.round(0.83 / HAZE_DENSITY[mood])} m)`);
+  console.info(`[FEL-AIR] ${mood} haze, EXP2 ${density} (half at ${Math.round(0.83 / density)} m)`);
   return {
     dispose() {
       if (scene.isDisposed) return;
