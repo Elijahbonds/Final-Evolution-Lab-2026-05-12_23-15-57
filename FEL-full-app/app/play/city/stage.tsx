@@ -76,6 +76,8 @@ import { lifeDoorById, withLifeDrained } from '@/lib/adventure/city/cityLifePlac
 import { ClockChip, ErrandCardBody, RackCardBody, RideChip, useLifeTwoOn } from './lifeTwo';
 import { errandById } from '@/lib/adventure/city/cityErrands';
 import { CourtLifeLines, LifeCardBody, useCityLife } from './lifeCard';
+import { DailyCardLines, EnterRoomButton } from './houseCard';   // lane/city-finish (§4c item 7; the house rooms)
+import { cityHouseRoomsOn, houseRoomOf } from '@/lib/adventure/city/cityHouseRooms';   // lane/city-finish
 // lane/city-c10 (phase 10, Together; city.presence ships 0 = none of it): friends' chips, the bench, Watch, the portals' rooms
 import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchStart, useTogetherOn } from './together';
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
@@ -98,6 +100,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   useEffect(() => { setC2({ doors: withLifeDrained(cityDoorsLive(cityDoorsOn())), exits: cityReturnExitsOn(), seat: cityPartySeatOn(), arena: arenaOn() }); }, []);
   const [roomsOn, setRoomsOn] = useState(false);   // lane/city-c4a: city.artsRooms, read on the client
   useEffect(() => { setRoomsOn(cityArtsRoomsOn()); }, []);
+  const [houseRoomsOn, setHouseRoomsOn] = useState(false);   // lane/city-finish: city.houseRooms, read on the client
+  useEffect(() => { setHouseRoomsOn(cityHouseRoomsOn()); }, []);
   const [sportsRoomsOn, setSportsRoomsOn] = useState(false);   // lane/city-c5: city.sportsRooms, read on the client
   useEffect(() => { setSportsRoomsOn(citySportsRoomsOn()); }, []);
   const [edgesRoomsOn, setEdgesRoomsOn] = useState(false);   // lane/city-c6: city.edgesRooms, read on the client
@@ -165,7 +169,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const stonerise = spot?.id === STONERISE_SPOT_ID;
   const stone = spot?.id === MAP_STONE.id;
   const door: CityDoor | undefined = cityDoorById(spot?.id);   // lane/city-c2
-  const svc = door ? undefined : serviceDoorById(spot?.id, c2.doors);   // lane/city-c3
+  const svc = door ? undefined : serviceDoorById(spot?.id, c2.doors) ?? (roomSpotOf(spot?.id) ? serviceDoorById(roomSpotOf(spot?.id)!.place, c2.doors) : undefined);   // lane/city-c3   // lane/city-finish: inside a house room, its card
   // lane/city-c4a: an arts door, or a room's ring (the desk: its place's card; the way out)
   const inRoom = roomSpotOf(spot?.id);
   const art = door || svc ? undefined : artsDoorById(inRoom ? inRoom.place : spot?.id, { ...c2.doors, arts: true })
@@ -232,6 +236,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
     router.push(o.game ? cityNavigationHref(href, signedIn) : href);
   };
   const canEnterSport = !!sport && !inRoom && sportsRoomsOn && !!sportsRoomOf(sport.id);
+  const canEnterHouse = !!svc && !inRoom && houseRoomsOn && !!houseRoomOf(svc.id);   // lane/city-finish
   // lane/city-c6: an edges button, as an arts button (a mode: sign-in for a guest, its end screen comes back to the place or grid)
   const openEdges = (o: { href: string; game: boolean } | undefined = edge ? artsButtons(edge, flags)[0] : undefined) => {
     if (!edge || !o) return;
@@ -317,11 +322,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
               </button>
             )}
             {together && spot && cityPartyMode(spot.id) && <TogetherDoorLines on spotId={spot.id} at={spot.at} party={party} />}{/* lane/city-c10 */}
-            {svc && (
+            {svc && inRoom?.kind === 'exit' && <RoomExitBody name={svc.name} onExit={fade.exit} />}{/* lane/city-finish */}
+            {svc && inRoom?.kind !== 'exit' && (
               <>
                 <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
                 {svc.note && <p data-testid="city-service-note" className="text-sm text-white/70">{svc.note}</p>}
                 {promo && <p data-testid="city-promo" className="text-base font-bold text-[#facc15]">{promo.headline}</p>}
+                {canEnterHouse && <EnterRoomButton onEnter={() => fade.enter(svc.id)} />}{/* lane/city-finish: the house rooms */}
+                {svc.id === 'xr.board' && <DailyCardLines daily={lifeData.cards.daily} onOpen={(h) => openService(h)} />}{/* lane/city-finish: the daily card challenge */}
                 {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-white/70">{house.soon}</p>}
                 <div className={`grid gap-2 ${svcOpens.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {svcOpens.map((o, i) => (
