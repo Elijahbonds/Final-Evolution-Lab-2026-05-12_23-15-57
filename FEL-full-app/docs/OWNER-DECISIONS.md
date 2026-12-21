@@ -2466,6 +2466,27 @@ made-game mode exists; frames 15 a second; player 2 on one screen uses I J K L a
 Waiting on the owner: the Help Desk's drop-in queue (new storage); the Frame Walls' featured cards (the owner's picks); the
 look at the day parts before `city.lifeTime`; a wet-street lift before `city.weather`.
 
+## owner 2026-12-17: a 10-phase pass on all the models (phase 1 carried out on `lane/models-audit`, 2026-12-18)
+
+Owner, verbatim: "There needs to be a 10 phase pass on all the models- The sanctuary creatures, the actual models etc, kaelor, all the
+partners."
+
+`assumption:` "models" means how every body and creature **looks and moves** (mesh, rig, materials, faces, animation and what it costs a
+phone), not gameplay: no rule, score, timer, hitbox, camera or tuned feel number is part of the pass.
+
+Phase 1 is the baseline audit and the plan: **`docs/MODELS-PASS-AUDIT.md`** (the inventory of every person and creature, the pictures
+and measurements, the findings, the 10 phases with their lanes and phone bars, the art list with its paste blocks, and the owner's
+calls). Nothing in the app changed: the lane added only that file and read-only probes (`scripts/probes/models-audit/`). No knob, no
+tuned number, no asset.
+
+Waiting on the owner (the audit's §8, each with its recommendation):
+- **Which Kaelor** (taste): recommended **A**, Kaelor's frame as every species' last, flying stage, its four looks as finishes chosen by
+  the care line (Ember = War, Sand = Swift, Tide = Sage, Court = no line ahead), Sand from Chapter 6 and Tide from Chapter 7. Phase 8
+  builds it at `art.kaelorLine` 0 and leaves it off until this is answered.
+- **The retired athletes off the deploy** (cannot be undone in production): `public/models/athletes/`, 63 MB no mode loads.
+  Recommended yes, the files kept in git history.
+- **The ride dragon** stays unmounted in this pass (recommended); phase 9 uses it to prove the creature loader.
+
 ### perf-carry (lane/perf-carry, 2026-12-17)
 
 Two carried perf items (docs/FEEL-PANEL.md, "perf-carry"):

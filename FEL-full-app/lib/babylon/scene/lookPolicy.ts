@@ -29,3 +29,18 @@ export function sceneModeId(scene: { metadata?: unknown }): string | null {
   const m = scene.metadata as { felModeId?: unknown } | null | undefined;
   return typeof m?.felModeId === 'string' ? m.felModeId : null;
 }
+
+// FEL LOOK first wave (P0 rollout): the FEL Look slices reach only these modes' frames, by their runtime `felModeId`s
+// (ModeDefinition.modeId): Venice Lines, Storm Duel and Dunk. Dunk is not held. A preview or test scene (no id) is outside it,
+// so nothing changes for an unmounted-mode rig. Each slice is also off under ?look=legacy and behind its own knob (default 0).
+export const FEL_LOOK_FIRST_WAVE: ReadonlySet<string> = new Set<string>(['skateboard', 'karate-vs', 'dunk', 'dunkduel']);
+
+/** Pure: is this mode in the FEL Look first wave? No id (a preview, a test scene) is not. */
+export function felLookFirstWave(modeId: string | null | undefined): boolean {
+  return !!modeId && FEL_LOOK_FIRST_WAVE.has(modeId);
+}
+
+/** Pure: does a FEL Look slice apply? Its knob is on, the page is not ?look=legacy, and the mode is in the first wave. */
+export function felLookSliceOn(knobValue: number, legacy: boolean, modeId: string | null | undefined): boolean {
+  return knobValue >= 0.5 && !legacy && felLookFirstWave(modeId);
+}
