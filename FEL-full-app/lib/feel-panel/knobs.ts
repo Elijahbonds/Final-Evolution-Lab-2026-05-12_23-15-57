@@ -4323,6 +4323,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/gait.ts ART_CREATURE_GAIT',
     hint: 'Models pass phase 3. 1 = every garden body (the Sanctuary, and the road with art.creatureBodyV1) places its feet: a foot on the ground moves back at the ground speed so it does not slide, the stride lengthens with speed, the sprout hops and holds still between hops, the body leans into a turn and the head leads it. 0 = the swing as before. Applies to bodies built after the change.',
   },
+  {
+    id: 'art.foeBodiesV1', label: 'Story foes and bosses: stand-ins that move, one mesh each (1) / the boxes and capsules (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/adventure/world/foeBodies.ts ART_FOE_BODIES_V1',
+    hint: 'Models pass phase 4. 1 = the story foes, the Glints, Stonebanner and the Stillwarden are built stand-ins (stone with a banner, a bramble critter, a robed caster, a wind sprite, a glowing orb with ribbons, a stone gatekeeper with its weak points set in its surface), each one mesh, moving from their attack timings: a wind-up lean on the tell, a lunge on the strike, a flinch when hit. Hitboxes and timings unchanged. 0 = the boxes and capsules as before. Applies to bodies built after the change.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

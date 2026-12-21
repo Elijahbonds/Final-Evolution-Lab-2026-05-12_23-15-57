@@ -404,7 +404,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (S.bodies.has(a.id)) continue;
     const kind = archetypeOf(a.id, S.sb.spec);
     if (!kind) continue;
-    const ph = buildMonsterBody(scene, a, kind);
+    const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
     S.bodies.set(a.id, {
       kind: 'placeholder', root: ph.root, pose: ph.pose, ph,
       view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => h.world.actors.get(a.id), telemetry: () => h.movement.inspect(a.id), clock: () => h.tSec }),
@@ -784,7 +784,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       else if (!c2.loading) { c2.loading = true; void c2.spawnShadow().then((b) => { if (scene.isDisposed) { b.char?.dispose(); b.root.dispose(); } else c2.shadow = b; }).catch((e) => console.warn('[FEL-CH2] shadow body', e)); }
       continue;
     }
-    const ph = buildMonsterBody(scene, a, kind);
+    const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
     c2?.view.tint(a.id, ph);
     T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
     T.bodies.set(a.id, {
