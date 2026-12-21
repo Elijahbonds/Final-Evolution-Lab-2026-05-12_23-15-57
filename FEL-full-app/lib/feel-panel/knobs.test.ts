@@ -1062,6 +1062,7 @@ describe('the feel knob catalogue', () => {
   it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
     const MODELS_C: ReadonlyArray<readonly [string, string, string]> = [
       ['art.creatureBodyV1', 'lib/babylon/adventure/world/creatureBody.ts', 'ART_CREATURE_BODY_V1'],
+      ['art.creatureGait', 'lib/sanctuary/gait.ts', 'ART_CREATURE_GAIT'],
     ];
     for (const [id, file, name] of MODELS_C) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

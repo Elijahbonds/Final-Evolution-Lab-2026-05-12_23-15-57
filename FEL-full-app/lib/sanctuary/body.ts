@@ -18,6 +18,8 @@ import type { Act } from './life';
 import type { Shape } from './roster';
 import type { GrowthLook } from './growthLook';
 import { eyeBatch, type EyeSlot } from './bodyBatch';   // lane/finish-p6: the garden's eyes in two draws (sanctuary.bodyTrimOn)
+import { feel } from '@/lib/feel-panel/feel';
+import { ART_CREATURE_GAIT, gaitOut, gaitStep, newGait, type GaitOut, type GaitState } from './gait';   // lane/models-c: feet that plant (art.creatureGait)
 
 /** The shipped placeholder's element colours (adventure/world/view.ts ELEMENT_BODY), so a partner is the same colour everywhere. */
 export const ELEMENT_BODY: Readonly<Record<Element, string>> = {
@@ -38,6 +40,8 @@ export interface BodySpec {
   trim?: boolean;
   /** lane/finish-p6 (sanctuary.growthShowOn): this body's colour gets its own material (the partner's warmth moves it). */
   ownMaterial?: boolean;
+  /** lane/models-c (models pass phase 3): the planted gait (gait.ts) in place of the sine; absent = the knob art.creatureGait. */
+  gait?: boolean;
 }
 
 export interface GardenBody {
@@ -59,6 +63,8 @@ export interface GardenBody {
   bodyMat: StandardMaterial;
   /** lane/finish-p6: the eyes and shines drawn by the garden's batch (trim), else empty. */
   eyeSlots: EyeSlot[];
+  /** lane/models-c (art.creatureGait): the planted gait's state and its frame's output; null = today's walk cycle. */
+  gait?: { st: GaitState; out: GaitOut } | null;
   dispose(): void;
 }
 
@@ -244,6 +250,7 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
   const drawn = spec.trim ? mergeStill(meshes as Mesh[], id, bellyMesh) : meshes;
   return {
     root, pose, head, eyes, tail, legs, wings, k, shape: spec.shape, meshes: drawn, hipY: hipAt, belly: bellyMesh, bodyMat: body, eyeSlots,
+    gait: (spec.gait ?? feel('art.creatureGait', ART_CREATURE_GAIT) >= 0.5) ? { st: newGait(), out: gaitOut(legs.length) } : null,
     dispose() {
       for (const sl of eyeSlots) sl.remove();
       for (const m of drawn) m.dispose();
@@ -302,13 +309,17 @@ export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, 
   const spring = look ? look.spring : 1;
   const tt = t + phase;
   // the walk cycle
-  const moving = Math.min(1, speed / 2);
-  const freq = 4 + speed * 2.2;
-  const swing = Math.sin(tt * freq) * 0.7 * moving;
-  for (let i = 0; i < b.legs.length; i++) b.legs[i].rotation.x = (i % 2 === 0 ? swing : -swing) * (b.shape === 'quad' && i >= 2 ? -1 : 1);
-  if (moving > 0.05) p.position.y = Math.abs(Math.sin(tt * freq)) * 0.05 * k * moving * (b.shape === 'round' ? 3 : 1) * spring;
+  if (b.gait) gaitPose(b, b.gait, tt, speed, look);   // lane/models-c (art.creatureGait): feet that plant, gait.ts
+  else {
+    const moving = Math.min(1, speed / 2);
+    const freq = 4 + speed * 2.2;
+    const swing = Math.sin(tt * freq) * 0.7 * moving;
+    for (let i = 0; i < b.legs.length; i++) b.legs[i].rotation.x = (i % 2 === 0 ? swing : -swing) * (b.shape === 'quad' && i >= 2 ? -1 : 1);
+    if (moving > 0.05) p.position.y = Math.abs(Math.sin(tt * freq)) * 0.05 * k * moving * (b.shape === 'round' ? 3 : 1) * spring;
+  }
   // breathing
   p.scaling.y = 1 + Math.sin(tt * 2.1) * 0.025;
+  if (b.gait) p.scaling.y *= b.gait.out.squash;   // lane/models-c: the hop's landing squash
   let wag = Math.sin(tt * 3) * 0.25, flap = Math.sin(tt * 1.5) * 0.08;
   // a blink every few seconds
   if ((tt % 4.3) < 0.12) b.eyes.scaling.y = 0.15;
@@ -358,7 +369,7 @@ export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, 
     p.scaling.x *= 1 + 0.12 * look.mass; p.scaling.z *= 1 + 0.06 * look.mass;
     if (b.shape !== 'round') {
       const ls = 1 + 0.18 * look.legs;
-      for (let i = 0; i < b.legs.length; i++) b.legs[i].scaling.y = ls;
+      for (let i = 0; i < b.legs.length; i++) b.legs[i].scaling.y = b.gait ? b.legs[i].scaling.y * ls : ls;   // lane/models-c: the gait's lift kept
       p.position.y += b.hipY * (ls - 1);
     }
     b.belly?.scaling.set(look.belly, look.belly, 1 + (look.belly - 1) * 0.5);
@@ -370,3 +381,22 @@ export function animateBody(b: GardenBody, act: Act, t: number, actSec: number, 
   if (b.tail) b.tail.rotation.y = wag;
   for (let i = 0; i < b.wings.length; i++) b.wings[i].rotation.z = (i === 0 ? -1 : 1) * flap;
 }
+
+/**
+ * lane/models-c (art.creatureGait, models pass phase 3): the planted gait's frame (gait.ts) on the body's nodes. The heading and the
+ * world scale are read from the root's world matrix (last frame's: a turn's rate, not its angle, is what is used), so the garden and the
+ * road need no new argument. Allocation-free.
+ */
+function gaitPose(b: GardenBody, g: { st: GaitState; out: GaitOut }, t: number, speed: number, look: GrowthLook | null): void {
+  const w = b.root.getWorldMatrix().m;
+  const size = Math.hypot(w[8], w[9], w[10]) || 1;
+  const ls = look && b.shape !== 'round' ? 1 + 0.18 * look.legs : 1;
+  const L = b.shape === 'round' ? 0.1 * b.k : b.hipY * ls;
+  gaitStep(g.st, g.out, b.shape, t, speed, Math.atan2(w[8], w[10]), L, size);
+  const o = g.out, p = b.pose;
+  for (let i = 0; i < b.legs.length; i++) { b.legs[i].rotation.x = o.angle[i]; b.legs[i].scaling.y = o.lift[i]; }
+  p.position.y = o.y; p.position.z = o.z;
+  p.rotation.z = o.lean;
+  b.head.rotation.y = o.headYaw;
+}
+
