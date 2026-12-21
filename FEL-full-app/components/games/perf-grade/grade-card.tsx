@@ -48,7 +48,7 @@ export function PerfGradeCard({ mode, run, live, store, now = Date.now }: PerfGr
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-[0.5em]">
             <span className="truncate text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/60">{PERF_COPY.title}</span>
-            {before && <span data-perf-last={before.letter} className="ml-auto shrink-0 text-[0.72em] text-white/45">{PERF_COPY.lastTime(before.letter)}</span>}
+            {before && <span data-perf-last={before.letter} className="ml-auto shrink-0 text-[0.72em] text-white/55">{PERF_COPY.lastTime(before.letter)}</span>}
           </div>
           <p data-perf-tip className="mt-[0.15em] text-[0.88em] leading-snug text-white/85">{grade.tips[0]}</p>
         </div>
