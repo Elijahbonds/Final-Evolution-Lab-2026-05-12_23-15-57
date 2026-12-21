@@ -28,6 +28,12 @@ import { mountArtCourts, artCourtProbeSize, readCourtLight, type ArtCourtsHandle
 import { mountArtBake, type ArtBake } from './artBake';   // lane/env-bake: the worlds' baked light and area reflections (art.bake*; 0 = nothing)
 import { mountEnvScaleLazy, type EnvScaleSlot } from './envScaleMount';   // lane/env-scale: horizon, grass, decals, LOD, occlusion (art.env*; 0 = nothing)
 import { sceneModeId } from './lookPolicy';
+import { felGoldenRigOn, goldenMood, GOLDEN_RIG } from './felGoldenRig';
+import { felCharRampOn, mountFelCharRamp, type FelCharRampHandle } from './felCharRamp';   // FEL Look slice 3 (look.felCharRamp, 0 = today)
+import { felBloomForMood, felBloomOn } from './felBloom';   // FEL Look slice 8 (look.felBloom, 0 = today)
+import { felGradeForMood, felGradeOn } from './felGrade';   // FEL Look slice 7 (look.felGrade, 0 = today)
+import { felNightRigOn, nightMood, NIGHT_RIG } from './felNightRig';   // FEL Look slice 5 (look.felNightRig, 0 = today)
+import { felCyanRimOn, mountFelCyanRim, type FelCyanRimHandle } from './felCyanRim';   // FEL Look slice 4 (look.felCyanRim, 0 = today)
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { FLASH_GAIN, stepFlashLevel } from '../core/ImpactFrame';
 import { phoneSkipsCaster, phoneSkipsCasterMaterial, PHONE_SOCK_CAST, phoneFitDrops, PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from './phoneCasters';   // phone-perf (2026-10-14); depth pass phase 1
@@ -132,7 +138,9 @@ function gpuMsaa(scene: Scene): number {
 }
 
 export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier = 'desktop'): LightRigHandle {
-  const M = MOODS[mood];
+  const golden = felGoldenRigOn(sceneModeId(scene));   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
+  const night = mood === 'nightGame' && !isLegacyLook() && felNightRigOn(sceneModeId(scene));
+  const M = night ? nightMood(MOODS[mood]) : golden ? goldenMood(MOODS[mood]) : MOODS[mood];
   // Ship pass (2026-09-02): desktop 60 fps / mobile 30 fps. The tier decides
   // shadow map size, cascades on outdoor moods, sharpen and bloom weight.
   const legacy = isLegacyLook();   // ?look=legacy: the shared look as it shipped before 2026-10-06 (before/after shots)
@@ -207,7 +215,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
     shadows = new ShadowGenerator(T.shadowMapSize, sun);
     shadows.useBlurExponentialShadowMap = true;   // M44: soft, cheap shadows
     shadows.blurKernel = tier === 'mobile' ? 12 : 24;   //TUNE(elijah)
-    shadows.darkness = 0.35;                        //TUNE(elijah) shadows read, never pitch black
+    shadows.darkness = night ? NIGHT_RIG.shadowDarkness : 0.35;                        //TUNE(elijah) shadows read, never pitch black
     // depth pass phase 1 (look.phoneShadowDepth, 0 = today): the phone map's depth range from its casters, not the camera's 10 km
     if (phoneDepth) sun.autoCalcShadowZBounds = true;
   }
@@ -284,8 +292,9 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   pipeline.imageProcessing.contrast = M.contrast;                 // M44 grade
   // M44: bloom on bright surfaces (backboard/floodlights/lanterns)
   pipeline.bloomEnabled = true;
-  pipeline.bloomThreshold = M.bloomThreshold;
-  pipeline.bloomWeight = M.bloomWeight;
+  const felBloom = felBloomOn(sceneModeId(scene)) ? felBloomForMood(mood) : null;
+  pipeline.bloomThreshold = felBloom?.threshold ?? M.bloomThreshold;
+  pipeline.bloomWeight = felBloom?.weight ?? M.bloomWeight;
   pipeline.bloomScale = M.bloomScale * T.bloomScaleMul;
   pipeline.bloomKernel = T.bloomKernel;
   // A9.2 (2026-10-06): real anti-aliasing. MSAA on the pipeline's first target where the tier can pay for it; FXAA stays
@@ -311,14 +320,16 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // A9.3: the mood's colour grade, mounted with the pipeline (one define on a pass that already runs; never toggled).
   if (!legacy) {
     pipeline.imageProcessing.colorCurvesEnabled = true;
-    pipeline.imageProcessing.colorCurves = moodColorCurves(M.curves);
+    pipeline.imageProcessing.colorCurves = moodColorCurves((felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood) : null) ?? M.curves);
   }
   const rest = { exposure: M.exposure, vignette: M.vignetteWeight };
   // A9.6: a rim light on the players only — every tier (one shadowless light on a handful of bodies costs no draws)
   // depth pass phase 2 (look.bodyFormLight, 0 = today): the bodies take `share` of the hemisphere's fill, and the kicker follows their backs
   const bodyForm = legacy ? 0 : urlLook('look.bodyFormLight') ?? feel('look.bodyFormLight', BODY_FORM_LIGHT);
-  const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0 });
+  const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0, ...(night ? { override: NIGHT_RIG.kicker } : golden ? { override: GOLDEN_RIG.kicker } : {}) });
   const bodyFill = legacy ? null : mountBodyFill(scene, hemi, bodyForm);
+  const charRamp: FelCharRampHandle | null = !legacy && felCharRampOn(sceneModeId(scene)) ? mountFelCharRamp(scene, sun) : null;
+  const cyanRim: FelCyanRimHandle | null = !legacy && felCyanRimOn(sceneModeId(scene)) ? mountFelCyanRim(scene, sun, mood) : null;
   // A9.5: lamp heads, floods, LED strips and neon glow on the tiers that can pay for it; mounted now, before load()
   // builds the venue, so every fixture's glow shader compiles during the load and never mid-play
   const glow = T.glow ? mountEmissiveGlow(scene, tier, mood) : null;
@@ -430,6 +441,8 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       shadowCache?.dispose();
       kicker?.dispose();
       bodyFill?.dispose();
+      charRamp?.dispose();
+      cyanRim?.dispose();
       glow?.dispose();
       venueProbe?.dispose();
       artCourts?.dispose();
