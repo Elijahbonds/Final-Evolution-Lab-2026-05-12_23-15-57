@@ -10,7 +10,12 @@
 import { utcDayStart } from '@/lib/economy-caps';
 import { canonicalModeKey } from '@/lib/game-data';
 import { MODE_SCORE_RULES } from '@/lib/sessions/modeScoreRules';
-import { completedBy, goalStates, utcDayKey, type GoalRun, type GoalState } from './daily-goals';
+import { GOAL_POOL, completedBy, goalStates, goalsFor, utcDayKey, type GoalRun, type GoalState } from './daily-goals';
+import { goalTrainOn } from '@/lib/rewards/switches';   // lane/rewards-b (R7)
+
+/** lane/rewards-b (R7): the "Train today" goal's record — a zero-delta ledger row, one a UTC day (lib/rewards/trainGoal.ts writes
+ *  it). Here so the reader and the writer share one key. */
+export const trainGoalKey = (userId: string, day: string): string => `goal_train:${day}:${userId}`;
 
 /** Structural, so the app's client and a session run's transaction both fit (and a test's fake). */
 export interface GoalsDb {
@@ -21,6 +26,10 @@ export interface GoalsDb {
       orderBy: { createdAt: 'asc' };
       take: number;
     }): Promise<Array<{ id: string; mode: string; won: boolean }>>;
+  };
+  /** lane/rewards-b (R7): read only on a "Train today" day with rewards.goalTrain on. Optional: without it the goal reads not done. */
+  walletLedgerEntry?: {
+    findUnique(args: { where: { idempotencyKey: string }; select: { id: true } }): Promise<{ id: string } | null>;
   };
 }
 
@@ -56,10 +65,15 @@ export async function dailyGoals(db: GoalsDb, userId: string, now: Date = new Da
   });
   const runs: GoalRun[] = rows.filter((r) => !floorOnlyMode(r.mode)).map((r) => ({ id: r.id, mode: canonicalModeKey(r.mode), won: Boolean(r.won) }));
   const day = utcDayKey(now.getTime());
+  // lane/rewards-b (R7): on a train day, whether today's "Train today" goal is done (its ledger row). One read, only that day.
+  const train = goalTrainOn();
+  const trainedToday = train && goalsFor(day, GOAL_POOL, true).some((g) => g.kind === 'train') && db.walletLedgerEntry
+    ? !!(await db.walletLedgerEntry.findUnique({ where: { idempotencyKey: trainGoalKey(userId, day) }, select: { id: true } }))
+    : false;
   return {
     day,
     resetsAt: new Date(start.getTime() + 86_400_000).toISOString(),
-    goals: goalStates(day, runs),
-    completedNow: completedBy(day, runs, thisRunSessionId ?? null),
+    goals: goalStates(day, runs, train, trainedToday),
+    completedNow: completedBy(day, runs, thisRunSessionId ?? null, train, trainedToday),
   };
 }

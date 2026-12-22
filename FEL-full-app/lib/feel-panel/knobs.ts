@@ -4582,6 +4582,26 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'look.felHeroCam', label: 'FEL Look: hero camera feel and juice (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },  // lane/models-c (docs/MODELS-PASS-AUDIT.md §5 phases 2–5): the creatures. Each 0 = today exactly.
+  {
+    id: 'art.creatureBodyV1', label: 'Creatures: the garden body on the road, one mesh (1) / the capsule stand-in (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/adventure/world/creatureBody.ts ART_CREATURE_BODY_V1',
+    hint: 'Models pass phase 2. 1 = the creature partner in the story, the yard, the Coast and the Battle Royale, and the Coast creatures, wear the Sanctuary body (species, stage, line, tint, accessory) baked into one mesh, moving by its speed, a tucked pose in the air and a squash on landing. A body that will not build falls back to the capsule. 0 = the capsule stand-in exactly as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.creatureGait', label: 'Creatures: feet that plant, a hop for the sprout, a lean into turns (1) / the old swing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/gait.ts ART_CREATURE_GAIT',
+    hint: 'Models pass phase 3. 1 = every garden body (the Sanctuary, and the road with art.creatureBodyV1) places its feet: a foot on the ground moves back at the ground speed so it does not slide, the stride lengthens with speed, the sprout hops and holds still between hops, the body leans into a turn and the head leads it. 0 = the swing as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.foeBodiesV1', label: 'Story foes and bosses: stand-ins that move, one mesh each (1) / the boxes and capsules (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/adventure/world/foeBodies.ts ART_FOE_BODIES_V1',
+    hint: 'Models pass phase 4. 1 = the story foes, the Glints, Stonebanner and the Stillwarden are built stand-ins (stone with a banner, a bramble critter, a robed caster, a wind sprite, a glowing orb with ribbons, a stone gatekeeper with its weak points set in its surface), each one mesh, moving from their attack timings: a wind-up lean on the tell, a lunge on the strike, a flinch when hit. Hitboxes and timings unchanged. 0 = the boxes and capsules as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.growthReads', label: 'Creatures: a face, membrane wings, paws, the evolution eased in, one mesh in the garden (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
+    hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
   },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
@@ -4665,6 +4685,58 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'rewards.friendsLadder', label: 'Rewards: earned-only cosmetics at 1, 3, 5 and 10 friends who finish week one (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
     source: 'lib/rewards/switches.ts REWARDS_FRIENDS_LADDER',
     hint: 'After the Neon Visor. Paid when a friend finishes their first week, never for a share. Never sold. Server switch.',
+  },
+  // ── lane/rewards-b (owner 2026-12-17, the same calls): bundles L3, L5 and L6. Constants in lib/rewards/switches.ts; the server reads
+  // the constants, so a device override never pays. ──
+  {
+    id: 'rewards.hoopsTrainDay', label: 'Rewards: a training day pays 3 hoops upgrade points inside the 10 a day (1) / only games pay points (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_HOOPS_TRAIN_DAY',
+    hint: 'The day of the Trained today tick pays 3 points in the hoops builder, under the same 10 a day as games: training never adds a new allowance. Server switch.',
+  },
+  {
+    id: 'rewards.goalTrain', label: 'Rewards: on 2 or 3 days a week one daily goal is Train today (1) / play goals only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_GOAL_TRAIN',
+    hint: 'It takes the place of the third goal, so a play goal and a win goal stay. Any training clears it: the drill, a program, a coach session or a Mirror set. 100 season XP like any goal. Server switch.',
+  },
+  {
+    id: 'rewards.scanOnlyRaises', label: 'Rewards: a body scan can only raise a Creator ceiling (1) / a low scan lowers it, as set on 2026-09-14 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_SCAN_ONLY_RAISES',
+    hint: 'rw5. The cap becomes the larger of the no-scan cap and the measured axis plus 22, so scanning never makes a build worse. Another lane turns it on.',
+  },
+  {
+    id: 'rewards.trainingKit', label: 'Rewards: earned-only Training Kit looks at 1, 2, 4 and 8 training weeks (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_TRAINING_KIT',
+    hint: 'Wristband, headband, shorts, jersey, names are placeholders. A training week is 3 training days in a Monday to Sunday week. Never priced, never sold. Server switch.',
+  },
+  {
+    id: 'rewards.masteryBadges', label: 'Rewards: a badge per mode for each mastery tier on the profile (1) / tiers as text only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_MASTERY_BADGES',
+    hint: 'Display only, no currency. Built at 0: the badge names are placeholders the owner has not seen.',
+  },
+  {
+    id: 'rewards.cardFrame', label: 'Rewards: the Creator Card frame steps up with real progress (1) / one frame (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_CARD_FRAME',
+    hint: 'Training weeks, measured gains and mastery move the frame, never anything bought. Waits on the owner answer to world spec 12.',
+  },
+  {
+    id: 'rewards.lcCloset', label: 'Rewards: a closet shelf of looks bought with Lab Credits (1) / no shelf (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_LC_CLOSET',
+    hint: 'rw3. Four placeholder looks priced 150 to 500 Lab Credits. Never sold for coins or money. One charge per look per account. Server switch.',
+  },
+  {
+    id: 'rewards.lift', label: 'Rewards: the Lifted board, your own counts of friends, squad days and client weeks (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_LIFT',
+    hint: 'Counts only, never paid. Friends count for verified adults only. Nothing of a teen is ever in a public read.',
+  },
+  {
+    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_LIFT_PUBLIC_COACH',
+    hint: 'rw6. Waits on the owner privacy sentence. Verified adult clients only, a count only.',
+  },
+  {
+    id: 'rewards.shipSlot', label: 'Rewards: the story save keeps the ship hull, engine and wings tiers (1) / not written (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
+    hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
   },
   // ── lane/models-p (owner 2026-12-17, the models pass: docs/MODELS-PASS-AUDIT.md phase 6, the people on phones) ──
   {

@@ -73,3 +73,55 @@ export const friendsLadderOn = (): boolean => on(feel('rewards.friendsLadder', R
 
 /** R15 / rw4: the profile shards the end card shows for a run (`n` = the session's answer). The one rule the shell and the rig use. */
 export const endCardShards = (n: number): number => (endCardProfileShardsOn() ? n : 0);
+
+// ── lane/rewards-b (owner 2026-12-17, the same calls): bundles L3, L5 and L6 of the rewards plan ────────────────────────────────
+// ── L3 Player upgrades and goals (R6, R7, R17) ──
+/** R6: a training day pays HOOPS_TRAIN_DAY_POINTS hoops upgrade points INSIDE the 10 a UTC day (lib/creator/hoops/hoopsBuild.ts
+ *  accrue). Proof: lib/creator/hoops/hoopsTrainDay.test.ts (games + training never pass 10 a day; 0 = the old fold, bit for bit)
+ *  and scripts/probes/rewards-b/rewards-b-pg.ts (real Postgres). */
+export const REWARDS_HOOPS_TRAIN_DAY = 1;
+/** R7: on 2 or 3 seeded UTC days a week one of the three daily goals is "Train today" (in place of the third goal, so a play goal
+ *  and a win goal stay). Paid once a UTC day, 100 season XP like any goal (lib/rewards/trainGoal.ts). Proof:
+ *  lib/goals/daily-goals-train.test.ts (rotation) and the Postgres probe (paid once under 8 concurrent calls). */
+export const REWARDS_GOAL_TRAIN = 1;
+/** R17 / rw5: a body scan can only raise a Creator ceiling, never put it under the no-scan line (lib/creator/schema/ceilings.ts).
+ *  Built at 0 as the brief says (rw5 is another lane's to turn on). Proof at 0: lib/creator/schema/ceilings-scan.test.ts (bit for
+ *  bit the old caps). */
+export const REWARDS_SCAN_ONLY_RAISES = 0;
+
+// ── L5 Training Kit, badges, the card frame (R12, R13, R28) and rw3's Lab Credits closet ──
+/** R12: earned-only looks at 1, 2, 4 and 8 training weeks (lib/rewards/trainingKit.ts). Never priced, never listed. Proof:
+ *  lib/rewards/trainingKit.test.ts (idempotent per week key) and the Postgres probe (8 concurrent settles, one grant each). */
+export const REWARDS_TRAINING_KIT = 1;
+/** R13: a badge per mode for each mastery tier reached, on the profile (display only, no currency). Built at 0: a new profile
+ *  line with [PLACEHOLDER] badge names that the owner has not seen on a screen. */
+export const REWARDS_MASTERY_BADGES = 0;
+/** R28: the Creator Card frame steps up with real progress (training weeks, measured gains, mastery). Built at 0: the plan holds
+ *  it for the owner's answer on world spec #12 ("cards that evolve"). */
+export const REWARDS_CARD_FRAME = 0;
+/** rw3: a small closet of earned-only looks priced in Lab Credits (lib/rewards/lcCloset.ts, POST /api/v1/closet/lc). Never sold for
+ *  coins or money. Proof: lib/rewards/lcCloset.test.ts (never listed for coins or money) and the Postgres probe (8 concurrent
+ *  buys charge once; too few Lab Credits charges nothing). */
+export const REWARDS_LC_CLOSET = 1;
+
+// ── L6 Lift (R18, R25, rw6) ──
+/** R18: the Lifted board, the player's OWN counts (friends who finished week one: verified adults only; squad days; clients'
+ *  training weeks). Counts only. Proof: lib/lift/lift.test.ts and the Postgres probe (teen rows never queried). */
+export const REWARDS_LIFT = 1;
+/** rw6 / R19: a coach's Lifted count on their public card, opt-in. Built at 0: it needs the owner's privacy sentence ([OWNER COPY]
+ *  slot in components/lift/coach-lifted-optin.tsx). */
+export const REWARDS_LIFT_PUBLIC_COACH = 0;
+/** R25: the ship's hull, engine and wings tiers written into the story save (flags ship.hull / ship.engine / ship.wings). Built at
+ *  0: nothing reads them until the ship is built (R26, after Chapter 2), so on it would cost a request per story load for nothing seen. */
+export const REWARDS_SHIP_SLOT = 0;
+
+export const hoopsTrainDayOn = (): boolean => on(feel('rewards.hoopsTrainDay', REWARDS_HOOPS_TRAIN_DAY));
+export const goalTrainOn = (): boolean => on(feel('rewards.goalTrain', REWARDS_GOAL_TRAIN));
+export const scanOnlyRaisesOn = (): boolean => on(feel('rewards.scanOnlyRaises', REWARDS_SCAN_ONLY_RAISES));
+export const trainingKitOn = (): boolean => on(feel('rewards.trainingKit', REWARDS_TRAINING_KIT));
+export const masteryBadgesOn = (): boolean => on(feel('rewards.masteryBadges', REWARDS_MASTERY_BADGES));
+export const cardFrameOn = (): boolean => on(feel('rewards.cardFrame', REWARDS_CARD_FRAME));
+export const lcClosetOn = (): boolean => on(feel('rewards.lcCloset', REWARDS_LC_CLOSET));
+export const liftOn = (): boolean => on(feel('rewards.lift', REWARDS_LIFT));
+export const liftPublicCoachOn = (): boolean => on(feel('rewards.liftPublicCoach', REWARDS_LIFT_PUBLIC_COACH));
+export const shipSlotOn = (): boolean => on(feel('rewards.shipSlot', REWARDS_SHIP_SLOT));

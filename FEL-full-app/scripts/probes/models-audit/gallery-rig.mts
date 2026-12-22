@@ -34,7 +34,11 @@ const SHOTS = path.join(OUT, 'shots');
 fs.mkdirSync(SITE, { recursive: true }); fs.mkdirSync(SHOTS, { recursive: true });
 
 // id -> subject. The ids name the pictures (`<id>-<shot>.jpg`) and the findings cite them.
-const SINGLES: [string, string][] = [
+// lane/models-c (2026-12-21): SET="id=subject;id=subject" replaces the singles (JOB=sheet) and the phone set (JOB=phone, after the
+// control); FEEL=<json> opens the page with those feel-panel values (?feel=), so one set shoots knob off and knob on.
+const SET: [string, string][] = (process.env.SET ?? '').split(';').filter(Boolean).map((x) => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)] as [string, string]; });
+const FEEL = process.env.FEEL ?? '';
+const SINGLES_AUDIT: [string, string][] = [
   ['scan', 'body:/models/elijah-meshy.glb:player'],
   ['kit-male', 'body:/models/candidates/fel-kit-male.glb:player'],
   ['kit-female', 'body:/models/candidates/fel-kit-female.glb:player'],
@@ -57,17 +61,20 @@ const SINGLES: [string, string][] = [
   ['foe-stonebanner', 'mon:brute:1.1:3.1'],
   ['foe-stillwarden', 'mon:boss:1.6:4.2'],
 ];
-const LINES: [string, string][] = [
+const SINGLES: [string, string][] = SET.length ? SET : SINGLES_AUDIT;   // lane/models-c
+const LINES_AUDIT: [string, string][] = [
   ['line-rivals', 'line:rivals'], ['line-meshy22', 'line:meshy22'], ['line-crowd', 'line:crowd'],
   ['line-garden', 'line:gardenstages'], ['line-placeholder', 'line:phstages'], ['line-foes', 'line:foes'],
 ];
+const LINES: [string, string][] = SET.length ? [] : LINES_AUDIT;   // lane/models-c
 // the phone set: one of each kind of body (a fresh page each)
-const PHONE: [string, string][] = [
-  ['control', ''], ['scan', SINGLES[0][1]], ['kit-male', SINGLES[1][1]], ['kit-female', SINGLES[2][1]], ['coach', SINGLES[3][1]],
-  ['rival-ace', SINGLES[4][1]], ['crowd-bramble', SINGLES[7][1]], ['dragon-lod0', 'dragon:0'], ['dragon-lod2', 'dragon:2'],
+const PHONE_AUDIT: [string, string][] = [
+  ['control', ''], ['scan', SINGLES_AUDIT[0][1]], ['kit-male', SINGLES_AUDIT[1][1]], ['kit-female', SINGLES_AUDIT[2][1]], ['coach', SINGLES_AUDIT[3][1]],
+  ['rival-ace', SINGLES_AUDIT[4][1]], ['crowd-bramble', SINGLES_AUDIT[7][1]], ['dragon-lod0', 'dragon:0'], ['dragon-lod2', 'dragon:2'],
   ['garden-quad-s2-war', 'garden:quad:2:war'], ['garden-strider-s2-swift', 'garden:strider:2:swift'], ['garden-round-s0', 'garden:round:0'],
   ['ph-fire-s2', 'ph:fire:2'], ['foe-stillwarden', 'mon:boss:1.6:4.2'], ['control2', ''],
 ];
+const PHONE: [string, string][] = SET.length ? [['control', ''], ...SET] : PHONE_AUDIT;   // lane/models-c
 
 const esbuild = createRequire(path.join(APP, 'package.json'))('esbuild');
 await esbuild.build({
@@ -103,7 +110,7 @@ async function open(phone: boolean, scan = process.env.SCANBODY === '1'): Promis
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
   if (phone) { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
-  await page.goto(`${base}?tier=${phone ? 'mobile' : 'desktop'}`);
+  await page.goto(`${base}?tier=${phone ? 'mobile' : 'desktop'}${FEEL ? `&feel=${encodeURIComponent(FEEL)}` : ''}`);
   await page.waitForFunction(() => !!(window as unknown as { __MA?: unknown }).__MA, null, { timeout: 120000 });
   return { page, errors, close: () => ctx.close() };
 }

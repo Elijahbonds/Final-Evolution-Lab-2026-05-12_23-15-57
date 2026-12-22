@@ -18,6 +18,8 @@ import { brandingFor } from '@/lib/coach/brandingServer';
 import { BrandMark } from '@/components/coach/brand-bar';
 import { publicReviews } from '@/lib/coach-business/reviews';
 import { ReviewForm, Stars } from '@/components/coach/reviews';
+// lane/rewards-b (rw6, rewards plan R19): the coach's opt-in Lifted count, behind rewards.liftPublicCoach (shipped 0: null, nothing drawn)
+import { publicCoachLifts } from '@/lib/lift/lift';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,6 +104,7 @@ export default async function CoachStorePage({ params }: { params: { slug: strin
     const business = await loadBusinessSection(rawDb(), instructor.userId);
     const brand = (await brandingFor(rawDb(), [instructor.userId]).catch(() => new Map())).get(instructor.userId) ?? null;
     const reviews = await publicReviews(rawDb(), instructor.userId).catch(() => ({ summary: null, items: [] }));
+    const lifted = await publicCoachLifts(prisma, instructor.userId, new Date()).catch(() => null);
     const profile = toProfile(instructor);
     const jsonLd = profileJsonLd(profile, (business?.packages ?? []).filter((k) => k.action !== null), `${SITE_ORIGIN}/coach/${instructor.slug}`);
     return (
@@ -127,6 +130,9 @@ export default async function CoachStorePage({ params }: { params: { slug: strin
             <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold">Client reviews <Stars n={reviews.summary.avg} /> <span className="font-normal text-white/60">{reviews.summary.avg} · {reviews.summary.count} review{reviews.summary.count === 1 ? '' : 's'}</span></h2>
             <ul className="mt-2 space-y-1 text-sm">{reviews.items.map((r, k) => <li key={k} className="text-white/70"><Stars n={r.stars} size={12} /> <span className="text-white/50">{r.at}</span>{r.text ? ` · ${r.text}` : ''}</li>)}</ul>
           </section>
+        )}
+        {lifted != null && lifted > 0 && (
+          <p className="mx-auto mt-4 max-w-3xl px-4 text-sm text-white/70" data-coach-lifted>Clients lifted: {lifted} training week{lifted === 1 ? "" : "s"} in the last year</p>
         )}
         <ReviewForm slug={instructor.slug} />
       </>

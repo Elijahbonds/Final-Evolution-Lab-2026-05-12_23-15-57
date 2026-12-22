@@ -13,7 +13,7 @@
 //   dragon:<0|1|2>              the ride dragon's LOD file, its own clips (DragonRig's files; no mode mounts the rig today)
 //   garden:<shape>:<stage>[:<branch>[:<accessory>[:<tint>]]]   the Sanctuary's body (lib/sanctuary/body.ts) and its walk cycle
 //   ph:<element>:<stage>        the story / Coast / Battle Royale creature placeholder (adventure/world/view.ts buildCreatureBody)
-//   mon:<archetype>:<r>:<h>     a story foe or boss placeholder (buildMonsterBody: brute, skitter, caster, flyer, swarm, boss)
+//   mon:<archetype>:<r>:<h>[:<element>]   a story foe or boss placeholder (buildMonsterBody: brute, skitter, caster, flyer, swarm, boss)
 //   line:<name>                 a row of many: rivals, meshy22, crowd, gardenstages, phstages, foes
 import {
   ArcRotateCamera, Color4, Engine, MeshBuilder, Scene, SceneInstrumentation, SceneLoader, TransformNode, Vector3, Matrix, Viewport,
@@ -30,9 +30,14 @@ import { buildGardenBody, animateBody, type Branch, type GardenBody } from '@/li
 import { buildCreatureBody, buildMonsterBody, type PlaceholderBody } from '@/lib/babylon/adventure/world/view';
 import type { AdventureActor, Element } from '@/lib/babylon/adventure/contracts';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
+// lane/models-c (2026-12-21): ?feel=<json> sets feel-panel values (the creature knobs on or off for a before/after), and
+//   road:<species>:<stage>[:<accessory>[:<tint id>]]   the partner as the road draws it (creatureBody.ts partnerCreatureBody)
+import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { partnerCreatureBody } from '@/lib/babylon/adventure/world/creatureBody';
 
 setAgentRunHooksAllowed(true);
 const q = new URLSearchParams(window.location.search);
+if (q.get('feel')) { setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(q.get('feel')!))) setFeelOverride(k, Number(v)); }   // lane/models-c
 const tier = (q.get('tier') === 'mobile' ? 'mobile' : 'desktop') as 'mobile' | 'desktop';
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
@@ -69,7 +74,13 @@ scene.onBeforeRenderObservable.add(() => {
 });
 
 function boundsOf(root: TransformNode): { min: Vector3; max: Vector3 } {
-  const b = root.getHierarchyBoundingVectors(true, (m) => m.isEnabled() && m.isVisible && (m.getTotalVertices?.() ?? 0) > 0);
+  const b = root.getHierarchyBoundingVectors(true, (m) => m.isEnabled() && m.isVisible && (m.getTotalVertices?.() ?? 0) > 0 && !m.doNotSyncBoundingInfo);
+  // lane/models-c: a baked body (bodyBake.ts) keeps a fixed, padded box; frame it by its vertices as drawn, as every other subject is
+  for (const m of root.getChildMeshes(false)) {
+    if (!m.doNotSyncBoundingInfo || !m.isEnabled() || !m.isVisible) continue;
+    const p = m.getVerticesData('position') ?? [], w = m.computeWorldMatrix(true);
+    for (let i = 0; i < p.length; i += 3) { const v = Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), w); b.min.minimizeInPlace(v); b.max.maximizeInPlace(v); }
+  }
   return { min: b.min, max: b.max };
 }
 
@@ -112,8 +123,17 @@ async function load(subject: string): Promise<Record<string, unknown>> {
     const p = buildCreatureBody(scene, actor(`ph_${Date.now()}`), a[0] as Element, Number(a[1]));
     p.root.parent = root;
     live = { kind: 'ph', root, dispose() { p.dispose(); disposeRoot(); }, info: { meshes: p.meshes.length, verts: p.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0), animated: false } };
+  } else if (kind === 'road') {   // lane/models-c
+    const [species, stage, acc, tint] = a;
+    const look = acc || tint ? { story: { flags: { 'sanctuary.look': `${tint ?? ''}|${acc && acc !== 'none' ? acc : ''}` } } } : null;
+    const def = { id: species, kind: 'creature', element: species === 'strideraptor' ? 'wind' : species === 'gardenite' ? 'earth' : 'fire', creature: { speciesId: species, stage: Number(stage) } } as never;
+    const p = partnerCreatureBody(scene, actor(`road_${Date.now()}`, 0.45, 1.8), def, Number(stage), look as never);
+    p.root.parent = root;
+    live = { kind: 'ph', root, dispose() { p.dispose(); disposeRoot(); }, info: { meshes: p.meshes.length, verts: p.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0) } };
   } else if (kind === 'mon') {
-    const p = buildMonsterBody(scene, actor(`mon_${Date.now()}`, Number(a[1] ?? 0.5), Number(a[2] ?? 1.6)), a[0] as never);
+    const who = actor(`mon_${Date.now()}`, Number(a[1] ?? 0.5), Number(a[2] ?? 1.6));
+    if (a[3]) (who as unknown as { stats: { element: string } }).stats = { element: a[3] };   // lane/models-c: mon:<archetype>:<r>:<h>:<element> (a Glint is a light flyer)
+    const p = buildMonsterBody(scene, who, a[0] as never);
     p.root.parent = root;
     live = { kind: 'mon', root, dispose() { p.dispose(); disposeRoot(); }, info: { meshes: p.meshes.length, verts: p.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0), animated: false } };
   } else if (kind === 'line') {
@@ -221,6 +241,11 @@ function screenPx(meshes: AbstractMesh[]): number {
   const tm = scene.getTransformMatrix();
   for (const m of meshes) {
     if (!m.isEnabled() || (m.getTotalVertices?.() ?? 0) === 0) continue;
+    if (m.doNotSyncBoundingInfo) {   // lane/models-c: a baked body's box is padded; measure its vertices as drawn
+      const pv = m.getVerticesData('position') ?? [], w = m.getWorldMatrix();
+      for (let i = 0; i < pv.length; i += 3) { const p = Vector3.Project(new Vector3(pv[i], pv[i + 1], pv[i + 2]), w, tm, vp); mn = Math.min(mn, p.y); mx = Math.max(mx, p.y); }
+      continue;
+    }
     const bb = m.getBoundingInfo().boundingBox;
     for (const c of bb.vectorsWorld) { const p = Vector3.Project(c, Matrix.Identity(), tm, vp); mn = Math.min(mn, p.y); mx = Math.max(mx, p.y); }
   }
