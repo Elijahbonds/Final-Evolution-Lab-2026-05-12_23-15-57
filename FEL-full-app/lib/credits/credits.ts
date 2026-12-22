@@ -180,7 +180,7 @@ export const CREDITS: Credit[] = [
     link: 'https://www.meshy.ai/',
     recordedIn: [
       'scripts/map/pipeline.mts', 'scripts/backdrop/pipeline.mts', 'docs/history/MESHY-ASSETS-2026-09-05.md',
-      'docs/CAST-MESHY-2026-09-22.md', 'public/models/athletes/*.json', 'public/models/crowd/*.json', 'scripts/mocap/sources.mts',
+      'docs/CAST-MESHY-2026-09-22.md', 'public/models/crowd/*.json', 'scripts/mocap/sources.mts',
       'docs/SPEC-COURT-LOCATIONS.md',
     ],
     evidence: [
