@@ -38,6 +38,7 @@
 import { BoundingInfo, Matrix, Mesh, MorphTarget, MorphTargetManager, MultiMaterial, SubMesh, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, Material, Node, Nullable, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { bodyFitPending } from './bodyMask';   // lane/perf-carry: perf.mergeAfterFit
 
 /** perf.bodyMergeOn: 1 = on the PHONE tier a body's parts are drawn by as few meshes as the renderer allows (new); 2 = on every tier;
  *  0 = one mesh per part, as before. Phone only by default: measured on the rig, the phone's frame is identical merged (0 px on every
@@ -79,6 +80,10 @@ export const SHADOW_SUFFIX = '_shadow';
 /** perf.bodyIndexJoin: 1 = parts that differ only by their index buffer's width share one merged mesh (the sock joins the eyes and
  *  the sole: one active mesh a body fewer); 0 = the width splits them, as before. */
 export const BODY_INDEX_JOIN = 1;
+/** perf.mergeAfterFit (lane/perf-carry, KIT-FIT-PLAN 9.5 step 3): 1 = a body is not merged while its fitting (bodyMask: the skin's
+ *  mask, the waistband fit, the edge flare) is still to come, so it merges once, after it; 0 = it settles on its own clock and a fitting
+ *  that lands after the merge takes it apart and it merges again, as before. */
+export const MERGE_AFTER_FIT = 0;
 /** The define a part's index width adds to its material's defines (Babylon's PrepareDefinesForMisc). */
 export const INDEX_WIDTH_DEFINE = 'VERTEX_PULLING_INDEX_BUFFER_32BITS';
 /** What sameProgramButIndexWidth reads of a compiled effect. */
@@ -242,6 +247,8 @@ interface SceneReg {
   /** phase1-finish: perf.bodyIndexJoin, read once a frame (or the probes' forced value). */
   indexJoin: boolean;
   indexForced: boolean | null;
+  /** lane/perf-carry: perf.mergeAfterFit, read once a frame. */
+  afterFit: boolean;
 }
 const regs = new WeakMap<Scene, SceneReg>();
 const hidden = new WeakSet<AbstractMesh>();
@@ -961,6 +968,9 @@ function tickBody(scene: Scene, reg: SceneReg, b: Body, gens: readonly ShadowGen
   }
   // settling: every candidate's signature must hold for BODY_MERGE_SETTLE_FRAMES
   const c = candidatesOf(b);
+  // lane/perf-carry (perf.mergeAfterFit, KIT-FIT-PLAN 9.5 step 3): not while the body's fitting (bodyMask) is still to come — it rewrites
+  // the skin's indices and the garments' vertices, and a body merged before it would come apart again the frame it lands
+  if (reg.afterFit && c.some((m) => bodyFitPending(m))) { b.stable = 0; return; }
   if (b.lastSig.length !== c.length * SIG) { b.lastSig = new Float64Array(c.length * SIG); b.stable = 0; b.built = false; }
   const prev = b.lastSig;
   let same = true;
@@ -989,7 +999,7 @@ function dropBody(scene: Scene, b: Body): void {
 function regFor(scene: Scene): SceneReg {
   let reg = regs.get(scene);
   if (reg) return reg;
-  const r: SceneReg = { bodies: [], obs: null, meshCount: -1, added: null, sortInstalled: false, forced: 'auto', builds: 0, reused: 0, dissolves: 0, gaveUp: 0, lastDissolve: '', joinLevel: 0, joinForced: null, indexJoin: false, indexForced: null };
+  const r: SceneReg = { bodies: [], obs: null, meshCount: -1, added: null, sortInstalled: false, forced: 'auto', builds: 0, reused: 0, dissolves: 0, gaveUp: 0, lastDissolve: '', joinLevel: 0, joinForced: null, indexJoin: false, indexForced: null, afterFit: false };
   regs.set(scene, r);
   r.obs = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
     // meshes added since the last frame (Babylon 9 announces a new mesh only on the next macrotask, so the list is read, not the
@@ -1008,6 +1018,7 @@ function regFor(scene: Scene): SceneReg {
     if (!r.bodies.length) return;
     r.joinLevel = Math.round(r.joinForced ?? feel('perf.bodyShadowJoin', BODY_SHADOW_JOIN));
     r.indexJoin = r.indexForced ?? feel('perf.bodyIndexJoin', BODY_INDEX_JOIN) >= 0.5;
+    r.afterFit = feel('perf.mergeAfterFit', MERGE_AFTER_FIT) >= 0.5;   // lane/perf-carry
     const gens = shadowGensOf(scene);
     for (let i = r.bodies.length - 1; i >= 0; i--) tickBody(scene, r, r.bodies[i], gens);
   });
@@ -1105,6 +1116,16 @@ function debugHandle(scene: Scene, r: SceneReg): BodyMergeDebug {
       return n;
     },
   };
+}
+
+/** lane/perf-carry (coast.townsfolkWaitMerge): where one body's merge stands, for a caller that spaces its bodies out — 'off' (no merge
+ *  mounted for this root: the knob is off, not the phone tier, or the body is gone), 'pending' (settling, or built and not all swapped in
+ *  yet), 'done' (built and every group swapped in, or nothing to build, or it gave up). Read only; changes nothing. */
+export function bodyMergeState(scene: Scene, root: TransformNode): 'off' | 'pending' | 'done' {
+  const b = regs.get(scene)?.bodies.find((x) => x.root === root && !x.disposed);
+  if (!b) return 'off';
+  if (!b.built) return 'pending';
+  return b.groups.every((g) => g.swapped) ? 'done' : 'pending';
 }
 
 export interface BodyMergeHandle { dispose(): void }

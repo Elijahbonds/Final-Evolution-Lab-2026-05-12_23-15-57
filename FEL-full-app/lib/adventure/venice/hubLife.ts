@@ -12,7 +12,7 @@
  */
 
 import { Color3, DynamicTexture, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, type Scene, type TransformNode } from '@babylonjs/core';
-import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
+import { crowdShareVatOn, mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
 import type { CrowdVenue } from '@/lib/babylon/visual/crowd/crowdLayout';
 import { v1Area, v1Spots } from './hubWorld';
 import { FENCE } from './courtsDressing';
@@ -88,8 +88,8 @@ export function mountHubLife(scene: Scene, parent: TransformNode, tier: string):
   // the watchers: desktop and up, the full set; a phone (V2, venue.venicePhoneWatchers) a few, as real baked bodies — asked of
   // the crowd at its desktop tier so every seat is a fan (its phone tier is cards only), and the seats are so few that is all
   let crowd: CrowdHandle | null = null;
-  if (!phone) crowd = mountCrowd(scene, watchersVenue(), { tier, seed: 23 });
-  else if (feel('venue.venicePhoneWatchers', VENICE_PHONE_WATCHERS) >= 0.5) crowd = mountCrowd(scene, phoneWatchersVenue(), { tier: 'desktop', seed: 23 });
+  if (!phone) crowd = mountCrowd(scene, watchersVenue(), { tier, seed: 23, shareVat: crowdShareVatOn() });   // lane/perf-carry: crowd.shareVat
+  else if (feel('venue.venicePhoneWatchers', VENICE_PHONE_WATCHERS) >= 0.5) crowd = mountCrowd(scene, phoneWatchersVenue(), { tier: 'desktop', seed: 23, shareVat: crowdShareVatOn() });
   return {
     gulls: n,
     watchers: crowd ? crowd.ready.then((ok) => (ok ? crowd!.fans : 0)) : Promise.resolve(0),
