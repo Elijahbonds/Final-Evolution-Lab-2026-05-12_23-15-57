@@ -45,7 +45,7 @@ beforeAll(async () => {
 
 describe('GATE 0 — the rigs the layer drives', () => {
   it('the hero and a roster athlete pass the import gate and carry every contact bone, unprefixed', async () => {
-    for (const rel of ['fel-hero.glb', 'athletes/amir.glb']) {
+    for (const rel of ['fel-hero.glb', 'rivals/ace.glb']) {   // owner 2026-12-22: the retired athletes/ are off the deploy; the roster is models/rivals/
       const s = new Scene(new NullEngine());
       const c = await load(s, rel);
       expect(gateContainerRig(c, rel)).toBe(true);

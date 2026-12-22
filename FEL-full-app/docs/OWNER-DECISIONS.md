@@ -2486,3 +2486,14 @@ Waiting on the owner (the audit's §8, each with its recommendation):
 - **The retired athletes off the deploy** (cannot be undone in production): `public/models/athletes/`, 63 MB no mode loads.
   Recommended yes, the files kept in git history.
 - **The ride dragon** stays unmounted in this pass (recommended); phase 9 uses it to prove the creature loader.
+
+## 2026-12-22 — the models pass: Kaelor and the retired athletes (owner, in chat: "Yes to both")
+
+- **Which Kaelor (MODELS-PASS-AUDIT §8, call 1): A, as recommended.** Kaelor's frame is every species' last, flying stage, with four
+  finishes chosen by the care line (Ember = War, Sand = Swift, Tide = Sage, Court = no line); Sand opens in Chapter 6, Tide in Chapter 7.
+  Call 2 follows: the care picks the finish, not the player. Built by lane K (phases 8–9) after lane C's phase 5.
+- **The retired athletes off the deploy (call 3): yes.** `public/models/athletes/` (41 Meshy bodies and their sidecars, 64 MB, loaded by
+  nothing) is removed from the tree; the files stay in git history. The Meshy credit keeps `docs/CAST-MESHY-2026-09-22.md` as its record.
+- **Story Chapter 2 stays off** (`story.ch2` 0) until the owner writes its names, real-life moments and title (assumption: "both" meant
+  the two yes/no calls; the Chapter 2 question had the recommended default "off").
+- Call 4 (mount the ride dragon): not asked again; not in this pass, as recommended.
