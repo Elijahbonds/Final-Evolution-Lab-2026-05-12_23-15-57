@@ -7107,3 +7107,8 @@ Flags:
 - `assumption:` closet prices 150, 200, 300 and 500 Lab Credits.
 - `assumption:` 2 or 3 train days a week; squad days over 35 days; client weeks over 52 weeks; the card frame's steps.
 - `[PLACEHOLDER]` names on the eight new looks; `[OWNER COPY]` in `components/lift/coach-lifted-optin.tsx`.
+
+### models-k → coordinator change (2026-12-22)
+- `art.kaelorLine` **1 → 0** (coordinator). The `sanctuary` row holds in every finish (above), but on the evidence sheets
+  (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
+  reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
