@@ -4329,17 +4329,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Hoops 3v3 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeThreePoint', label: 'Performance grade in Three-point contest', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeThreePoint', label: 'Performance grade in Three-point contest', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_THREE_POINT',
     hint: 'Shows the grade card at the end of Three-point contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeDunkContest', label: 'Performance grade in Dunk contest', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeDunkContest', label: 'Performance grade in Dunk contest', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNK_CONTEST',
     hint: 'Shows the grade card at the end of Dunk contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeDunkduel', label: 'Performance grade in Dunk duel', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeDunkduel', label: 'Performance grade in Dunk duel', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNKDUEL',
     hint: 'Shows the grade card at the end of Dunk duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },

@@ -180,7 +180,7 @@ const threePoint: ModeGradeSpec = {
     return [
       part('rack', 'Shooting', 45, ramp(pts / 30, 0.25, 0.6), `${pts} points from 5 racks`, TIPS.rack),
       part('streak', 'Consistency', 25, ramp(best, 2, 7), `best run of ${best}`, TIPS.streak),
-      part('versus', 'Against the field', 30, rival > 0 ? ramp(pts - rival, -8, 3) : null, `${pts} to the top rival's ${rival}`, TIPS.versus),
+      part('versus', 'Head to head', 30, rival > 0 ? ramp(pts - rival, -8, 3) : null, `${pts} to the top rival's ${rival}`, TIPS.versus),
     ];
   },
 };
@@ -193,7 +193,7 @@ const dunkContest: ModeGradeSpec = {
     return [
       part('dunkMake', 'Finishing', 40, tot > 0 ? ramp(m / tot, 0.35, 0.85) : 0, `${m} of ${plural(tot, 'dunk')} landed`, TIPS.dunkMake),
       part('dunkChain', 'Consistency', 25, ramp(n0(s, 'bestChain'), 1, 4), `best chain of ${n0(s, 'bestChain')}`, TIPS.dunkChain),
-      part('versus', 'Against the rival', 35, rival !== null && rival > 0 ? ramp(run.score / rival, 0.6, 1.15) : null, `${run.score} to ${rival ?? 0}`, TIPS.versus),
+      part('versus', 'Head to head', 35, rival !== null && rival > 0 ? ramp(run.score / rival, 0.6, 1.15) : null, `${run.score} to ${rival ?? 0}`, TIPS.versus),
     ];
   },
 };
@@ -204,7 +204,7 @@ const dunkduel: ModeGradeSpec = {
   components(s) {
     const p1 = n0(s, 'p1'), p2 = n0(s, 'p2'), each = Math.max(1, n0(s, 'dunksEach'));
     return [
-      part('versus', 'Against the rival', 60, ramp(share(p1, p2), 0.35, 0.58), `${p1} to ${p2}`, TIPS.versus),
+      part('versus', 'Head to head', 60, ramp(share(p1, p2), 0.35, 0.58), `${p1} to ${p2}`, TIPS.versus),
       part('dunkMake', 'Average dunk', 40, ramp(p1 / each, 3, 8), `${(p1 / each).toFixed(1)} a dunk`, TIPS.dunkMake),
     ];
   },

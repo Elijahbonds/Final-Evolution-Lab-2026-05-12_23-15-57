@@ -6966,3 +6966,74 @@ Flags:
 - `assumption:` the training kinds: the drill by its focus, Mirror form, coach and program strength, the movement screen mobility.
 - `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
 - `[PLACEHOLDER]` names on the six earned-only looks.
+
+## grade-rig — the Performance Grade proved mode by mode on played rig runs (group "Performance grade", lane/grade-rig, 2026-12-22)
+
+Owner 2026-12-17: the grade covers every mode. perf-grade proved the 1v1 and the 3v3; this lane plays each other mode through a rig,
+reads the grade the real game's end stats give, and turns a mode's switch on only where it holds: a good player B or better, a
+passive one D or worse, the card inside the screen in both orientations, and the phone row unmoved. A mode that cannot be proven
+ships 0 with the reason. The fights stay with lane/combat-hud.
+
+**The rig** (`scripts/probes/grade-rig/`): the real route loader in `PlayLayout` (so the real `GameShell`, its end screen and the grade
+card in its side-card slot, fed the way GameShell feeds it), built as a static site (`build.mjs`, esbuild, the game-hud rig's stubs).
+`drive.mjs` plays one seeded game in Chromium at 390×844 (the phone, isMobile, touch) on a virtual clock (1/60 s a frame, seeded
+`Math.random`, virtual timers and `Date`; draws are no-ops, so the canvas in the pictures is black), with a page bot
+(`bots.page.js`) that reads only what the mode already shows a probe (`scene.metadata`'s read-only seams, the harness's
+`__FEL_QA__.rawHud()`, the meshes) and plays through the mode's own input bus. At the end it records what GameShell posted, the grade,
+and the card's rectangle in portrait and in landscape 844×390 (and after scrolling it into view), with pictures. `run.sh` runs a hold;
+every run went through `gate-run.sh`.
+
+**Phone rows.** The per-mode switch is read in one place in play (GameShell's end-screen side cards; the hoops chips read their own),
+so the scene cannot see it. Measured anyway: the same seeded game with `perf.grade` 0 and the mode's switch 1, `?perf=off`, at frame 900
+and the worst frame of frames 1-905 (draws, active meshes, skinned bodies, particles; texture MB as PerfMonitor counts it). Where a
+number differs between the two it is the asset loader's real-time arrival landing on a different virtual frame (the threePoint pair:
+meshes 459 / 470 at the same frame), not the switch.
+
+### Group 1, hoops and courts: `perf.gradeThreePoint`, `perf.gradeDunkContest`, `perf.gradeDunkduel` 0 → **1** (rig-proved)
+
+| Run | Posted | Grade |
+|---|---|---|
+| threePoint, page bot good, seed 7 | 30-17 win, 1st | A+ (100): rack 1.00, streak 1.00 (best 25), head to head 1.00 |
+| threePoint, poor, seed 11 | 14-22, 5th | F (37.9) |
+| threePoint, nobody playing | 0-22, 6th | F (0) |
+| dunkContest, good (a trick in the rise, the slam on the beat), seed 7 | 167-129 win, 4 of 4 made, best chain 2 | B+ (83.3) |
+| dunkContest, good without tricks, seed 7 | 75-76 loss, 2 of 2 made, chain 0 | C (64.6) |
+| dunkContest, poor (slam 0.1-0.3 s late), seed 11 | 42-71, 0 of 2 | F (0) |
+| dunkContest, runs only (no trick, no slam) | 42-61, 0 of 2 | F (5.6) |
+| dunkContest, nobody playing | the night waits at the line for the run: no end, no card | none |
+| dunkduel, P1 good / P2 poor, seed 7 | 83-0 | A+ (100) |
+| dunkduel, P1 poor / P2 good, seed 11 | 0-79 | F (0) |
+| dunkduel, both only run | 0-0 (three dunk-off rounds) | F (39.1) |
+
+The card sits inside the screen on every run: portrait 390×844 at x 36, 319 wide (y 320-419 at open, partly under the sticky Play
+again bar until scrolled; y 200-212 scrolled), landscape 844×390 at x 404-406, 351-378 wide (the end screen keeps its scroll on the
+turn; scrolled into view y 31-73), no sideways overflow; the grade card is the first side card.
+
+Phone rows, grade off → on (frame 900 | worst of frames 1-905), budget row in brackets:
+
+| Mode, view | draws | active meshes | skinned bodies (worst) | particles | texture MB |
+|---|---|---|---|---|---|
+| threepoint portrait [264 / 103 / 10 / 18 / 173] | 96 → 87 \| 188 → 179 | 48 → 48 \| 90 → 82 | 9 → 9 | 0 → 0 \| 21 → 21 | 162 → 162 |
+| threepoint landscape | 186 → 177 \| 247 → 248 | 80 → 92 \| 106 → 113 | 12 → 12 | 0 → 0 \| 21 → 21 | 162 → 162 |
+| dunk portrait [155 / 81 / 9 / 12 / 220] | 91 → 92 \| 127 → 128 | 55 → 55 \| 61 → 62 | 10 → 10 | 4 → 4 \| 12 → 12 | 203 → 203 |
+| dunk landscape | 123 → 123 \| 174 → 174 | 74 → 74 \| 79 → 79 | 11 → 11 | 4 → 4 \| 12 → 12 | 203 → 203 |
+| dunkduel portrait [172 / 100 / 9 / 10 / 219] | 103 → 103 \| 131 → 131 | 63 → 62 \| 64 → 64 | 10 → 10 | 7 → 7 \| 78 → 78 | 183 → 183 |
+| dunkduel landscape | 144 → 144 \| 186 → 189 | 83 → 83 \| 84 → 84 | 11 → 11 | 7 → 7 \| 78 → 78 | 183 → 183 |
+
+No row moved with the switch and no limit changed. **Finding (not this lane's, not changed):** on this rig's profile (1× pixels, no
+CPU throttle, the page bot's play, not the sweep's fake pad) some worst frames sit over their row with the grade off as much as on:
+threePoint particles 21 (row 18) and, in landscape, 106-113 active meshes (103) and 12 skinned bodies (10); the dunk contest's skinned
+bodies 10-11 (9); the dunk duel's particles 78 (10, the landing bursts). The rows were measured portrait-only by
+`scripts/probes/_perf-sweep.mts`; a re-sweep there is the place to judge them.
+
+Flags:
+- Labels: "Against the field" and "Against the rival" → **"Head to head"** in threePoint, dunkContest and dunkduel: the card's label
+  column (7.5em) cut them to "Against the ri…" on the phone in both orientations (seen in the rig's pictures).
+- `assumption:` the dunk duel's card grades P1 (the device's first player), as the stats the duel posts are P1's; P2's night is the
+  rival's column.
+- `assumption:` a passive dunker is one who holds the run each turn and does nothing in the air: with no run at all the contest never
+  ends, so there is no card to read.
+- No recipe number changed for this group: every reading above held as calibrated.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-rig/evidence/` (`<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`; the
+run records beside them as `<mode>-<run>.json`).

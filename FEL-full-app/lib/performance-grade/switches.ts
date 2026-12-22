@@ -2,7 +2,8 @@
  * lib/performance-grade/switches.ts — THE PERFORMANCE GRADE'S SWITCHES (lane/perf-grade). Feel-panel knobs (lib/feel-panel/knobs.ts,
  * group "Performance grade"): `perf.grade` turns the whole grade on or off, and one switch per mode says whether that mode shows it.
  *
- * A mode ships at 1 only where the grade was proved on a played rig run (scripts/probes/perf-grade/, docs/FEEL-PANEL.md "perf-grade");
+ * A mode ships at 1 only where the grade was proved on a played rig run (scripts/probes/perf-grade/ and scripts/probes/grade-rig/,
+ * docs/FEEL-PANEL.md "perf-grade" and "grade-rig");
  * every other mode ships at 0 and is on the lane report's list. 0 = the end card and the HUD exactly as before (no card, no chip,
  * nothing stored). The grade pays nothing either way.
  */
@@ -13,9 +14,9 @@ export const PERF_GRADE = 1;
 
 export const PERF_GRADE_HOOPS1V1 = 1;
 export const PERF_GRADE_HOOPS3V3 = 1;
-export const PERF_GRADE_THREE_POINT = 0;
-export const PERF_GRADE_DUNK_CONTEST = 0;
-export const PERF_GRADE_DUNKDUEL = 0;
+export const PERF_GRADE_THREE_POINT = 1;
+export const PERF_GRADE_DUNK_CONTEST = 1;
+export const PERF_GRADE_DUNKDUEL = 1;
 export const PERF_GRADE_TENNIS = 0;
 export const PERF_GRADE_VOLLEYBALL = 0;
 export const PERF_GRADE_TIEBREAK = 0;
