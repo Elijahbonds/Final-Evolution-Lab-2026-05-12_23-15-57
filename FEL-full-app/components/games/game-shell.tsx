@@ -17,6 +17,7 @@ import { canFullscreen, isFullscreen, toggleFullscreen } from '@/lib/ui/fullscre
 import { consoleLayout, consoleStageVars, type ConsoleLayout } from '@/lib/ui/consoleView';
 import { VirtualController } from './virtual-controller';
 import { ReplayInPlaceContext } from './replay-in-place';
+import { PauseActionsContext, type PauseActions } from './pause-sheet';
 import { BodyControl } from './body-control';
 import { GraphicsToggle } from './graphics-toggle';
 import { StageFitStyle, useStageFit } from './stage-fit';
@@ -598,6 +599,12 @@ function GameShellInner({
     if (inPlace.current?.()) { inputCount.current = 0; serverRun.current = startServerRun(); return; }
     setGameKey((k) => k + 1);
   };
+  // quality plan #6 (ui.pauseSheet): what the shared pause sheet's Restart and Quit do. Read only by the sheet, which only exists with
+  // the switch on. Restart is the same replay PLAY AGAIN runs; a pause has no result to re-arm the double-tap latch, so it is re-armed here.
+  const pauseActions: PauseActions = {
+    restart: () => { replaying.current = false; replay(); replaying.current = false; },
+    quit: () => router.push(leaveHref),
+  };
 
   // Mint a shareable challenge link from this finished run (M13.4 K-factor loop).
   // PACK THE FIVE #3: `display` may be overridden — the dunk proof card mints the same link with the make/miss line.
@@ -850,11 +857,13 @@ function GameShellInner({
         {profile && liveFeedReady ? (
           <>
             <PageDiagnostics mode={mode} active={!isBabylon(mode) && !result} />
+            <PauseActionsContext.Provider value={pauseActions}>
             <ReplayInPlaceContext.Provider value={registerReplay}>
               <ThreeDErrorBoundary key={gameKey}>
                 <Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
               </ThreeDErrorBoundary>
             </ReplayInPlaceContext.Provider>
+            </PauseActionsContext.Provider>
           </>
         ) : !unreachable ? (
           <div role="status" className="flex h-[60vh] flex-col items-center justify-center gap-3">

@@ -20,6 +20,7 @@
  * perf: `city.streamOn` 1 streams; 0 draws every piece near (the measuring control).
  */
 
+import { sweepPlaceholder } from '@/lib/ui/placeholderTags';   // lane/fel-quality-phase1 #4 (ui.placeholderSweep, ships 0)
 import {
   Color3, DynamicTexture, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Texture, TransformNode, Vector3, VertexData,
   type InstancedMesh, type Scene,
@@ -213,7 +214,7 @@ function signAtlas(scene: Scene, texts: string[]): { tex: DynamicTexture; slot: 
     g.fillStyle = '#20232A'; g.fillRect(cx + 2, cy + 2, cw - 4, ch - 4);
     g.strokeStyle = '#F2C14E'; g.lineWidth = 3; g.strokeRect(cx + 5, cy + 5, cw - 10, ch - 10);
     g.fillStyle = '#FFFFFF'; g.font = `bold ${Math.round(ch * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(t.replace('[PLACEHOLDER] ', ''), cx + cw / 2, cy + ch / 2 + 1, cw - 24);
+    g.fillText(sweepPlaceholder(t.replace('[PLACEHOLDER] ', '')), cx + cw / 2, cy + ch / 2 + 1, cw - 24);
     // uv rect (v up from the bottom of the texture)
     slot.set(t, [cx / SIGN.texW, 1 - (cy + ch) / SIGN.texH, (cx + cw) / SIGN.texW, 1 - cy / SIGN.texH]);
   });

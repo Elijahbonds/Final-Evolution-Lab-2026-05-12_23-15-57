@@ -143,6 +143,20 @@ export const HIGH_CAM_UPRIGHT_SIDE_DEG = 12;
  *  a body (`ui.deckFadeOverBody` 0.5). */
 export const HIGH_CAM_UPRIGHT_LIFT = 0.28;
 
+/** `hoops.cam2kHigh` (lane/fel-quality-phase1, quality plan #2: "lock the 2K High hoops camera"): 1 = the high view stands BEHIND the
+ *  play on the court's long axis, looking down it at the rim (the elevated behind-the-play view), not off the sideline: the swing
+ *  toward the sideline is HIGH_2K_SIDE_DEG (0) in 1v1 and 3v3, whatever `hoops.highCamSideDeg` and the upright preset say. Height,
+ *  distance, the fit (truck, back-away, lens) and the punch are the high view's own, unchanged; this view has no speed-based field of
+ *  view at all (CameraDirector widens the lens only to fit), so nothing there needed softening. 0 (ships OFF) = the view as before.
+ *  assumption: "2K High" = swing 0 at today's height and distance; the owner's eye is the judge of the framing. */
+export const HOOPS_CAM_2K_HIGH = 0;
+/** The 2K High view's swing toward the sideline (degrees): 0 = straight behind the play. */
+export const HIGH_2K_SIDE_DEG = 0;
+const cam2kHigh = (p: HighCamParams): HighCamParams => {
+  if (feel('hoops.cam2kHigh', HOOPS_CAM_2K_HIGH) >= 0.5) p.sideDeg = HIGH_2K_SIDE_DEG;
+  return p;
+};
+
 /** How upright the screen is: 0 at square and wider, 1 at a 390 × 844 phone held upright (and narrower). */
 export function uprightShare(aspect: number): number {
   return Math.max(0, Math.min(1, (1 - aspect) / (1 - 390 / 844)));
@@ -153,15 +167,15 @@ export function uprightShare(aspect: number): number {
  *  the switch off, the parameters are exactly as before. */
 export function highCamParams(aspect?: number): HighCamParams {
   const p = highCamBase();
-  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return p;
+  if (aspect === undefined || !(feel('hoops.highCamUprightPreset', HIGH_CAM_UPRIGHT_PRESET) >= 0.5)) return cam2kHigh(p);
   const u = uprightShare(aspect);
-  if (u <= 0) return p;
+  if (u <= 0) return cam2kHigh(p);
   const mix = (a: number, b: number): number => a + (b - a) * u;
   p.dist = mix(p.dist, feel('hoops.highCamUprightDistM', HIGH_CAM_UPRIGHT_DIST_M));
   p.height = mix(p.height, feel('hoops.highCamUprightHeightM', HIGH_CAM_UPRIGHT_HEIGHT_M));
   p.sideDeg = mix(p.sideDeg, feel('hoops.highCamUprightSideDeg', HIGH_CAM_UPRIGHT_SIDE_DEG));
   p.portraitLift = mix(p.portraitLift, feel('hoops.highCamUprightLift', HIGH_CAM_UPRIGHT_LIFT));
-  return p;
+  return cam2kHigh(p);
 }
 function highCamBase(): HighCamParams {
   return {
