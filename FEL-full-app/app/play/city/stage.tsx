@@ -22,6 +22,7 @@
 //     cards, each opening /card/<slug>; the portals' approved games), and on a court door's card who is here, the poster, the trophies.
 // Venice's own page (/play/venice) is untouched: this page reuses its stores and helpers, never its component.
 
+import { sweepPlaceholder } from '@/lib/ui/placeholderTags';   // lane/fel-quality-phase1 #4 (ui.placeholderSweep, ships 0)
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, DoorClosed, Map as MapIcon, Play, Sailboat, Users } from 'lucide-react';
@@ -322,7 +323,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
               </button>
             )}
             {together && spot && cityPartyMode(spot.id) && <TogetherDoorLines on spotId={spot.id} at={spot.at} party={party} />}{/* lane/city-c10 */}
-            {svc && inRoom?.kind === 'exit' && <RoomExitBody name={svc.name} onExit={fade.exit} />}{/* lane/city-finish */}
+            {svc && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(svc.name)} onExit={fade.exit} />}{/* lane/city-finish */}
             {svc && inRoom?.kind !== 'exit' && (
               <>
                 <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
@@ -341,11 +342,11 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                 </div>
               </>
             )}
-            {art && inRoom?.kind === 'exit' && <RoomExitBody name={art.name} onExit={fade.exit} />}
+            {art && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(art.name)} onExit={fade.exit} />}
             {art && inRoom?.kind !== 'exit' && <ArtsCardBody door={art} flags={flags} signedIn={signedIn} canEnter={canEnter} onOpen={(o) => openArts(o)} onEnter={() => fade.enter(art.id)} />}
-            {sport && inRoom?.kind === 'exit' && <RoomExitBody name={sport.name} onExit={fade.exit} />}{/* lane/city-c5 */}
+            {sport && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(sport.name)} onExit={fade.exit} />}{/* lane/city-c5 */}
             {sport && inRoom?.kind !== 'exit' && <ArtsCardBody door={sport} flags={flags} signedIn={signedIn} canEnter={canEnterSport} onOpen={(o) => openSports(o)} onEnter={() => fade.enter(sport.id)} />}
-            {edge && inRoom?.kind === 'exit' && <RoomExitBody name={edge.name} onExit={fade.exit} />}{/* lane/city-c6 */}
+            {edge && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(edge.name)} onExit={fade.exit} />}{/* lane/city-c6 */}
             {edge && inRoom?.kind !== 'exit' && <ArtsCardBody door={edge} flags={flags} signedIn={signedIn} canEnter={canEnterEdge} onOpen={(o) => openEdges(o)} onEnter={() => fade.enter(edge.id)} />}
             {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}

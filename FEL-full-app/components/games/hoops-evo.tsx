@@ -11,6 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { ARCHETYPES, ARCHETYPE_IDS, POWERS, evoRun, scoreSettledRun, type Archetype } from '@/lib/babylon/hoops/evolutions';
 import { RULE_CARDS, readRuleCardsPick, ruleCardsOn, writeRuleCardsPick, type RuleCardId } from '@/lib/babylon/hoops/ruleCards';
 import { FORM_KEY, readFormPick, writeFormPick } from '@/lib/babylon/hoops/evoCourt';
+import { evoChipCompactOn, evoPillText, evoTraitShown } from '@/lib/babylon/hoops/evoChip';   // lane/fel-quality-phase1 T1.9a (hud.evoChipCompact, ships 0 = the card as before)
 
 const chipOn = (hex: string): React.CSSProperties => ({ borderColor: hex, background: hex, color: '#000' });
 
@@ -113,6 +114,9 @@ export function HoopsEvoHud({ hud, phase, onEvolve }: { hud: Hud; phase: string;
   const k = Math.max(0, Math.min(100, Number(hud.evoMeK ?? 0)));
   const on = hud.evoMeOn === true, readyNow = hud.evoMeReady === true;
   const color = typeof hud.evoMeColor === 'string' ? hud.evoMeColor : '#ffffff';
+  // T1.9a (hud.evoChipCompact): the chip as one pill; its trait line opens on a tap (the tap still evolves)
+  const compact = evoChipCompactOn();
+  const [traitOpen, setTraitOpen] = useState(false);
   const others = [...team(hud.evoUs).map((m) => ({ ...m, us: true })), ...team(hud.evoThem).map((m) => ({ ...m, us: false }))].filter((m) => m.left > 0);
   return (
     <>
@@ -132,6 +136,17 @@ export function HoopsEvoHud({ hud, phase, onEvolve }: { hud: Hud; phase: string;
       )}
       {phase === 'playing' && me && (
         <div className="absolute left-3 top-[4.5rem] flex flex-col items-start gap-1" data-evo-hud>
+          {compact ? (
+            <button type="button" onPointerDown={(e) => { e.preventDefault(); setTraitOpen((o) => !o); onEvolve(); }} aria-label={`Evolve — ${me}`}
+              data-evo-chip={on ? 'on' : readyNow ? 'ready' : 'charging'} data-evo-compact
+              className="pointer-events-auto relative flex min-h-11 min-w-11 items-center bg-transparent text-left">
+              <span className={`relative overflow-hidden rounded-full border bg-black/70 px-2 py-0.5 text-[12px] font-black tracking-wider text-white ${readyNow ? 'animate-pulse' : ''}`}
+                style={{ borderColor: on || readyNow ? color : `${color}66`, boxShadow: on ? `0 0 14px ${color}` : undefined }}>
+                {evoPillText(typeof hud.evoMeForm === 'string' ? hud.evoMeForm : 'EVO', me)}
+                <span aria-hidden="true" data-evo-meter className="absolute bottom-0 left-0 h-[2px]" style={{ width: `${k}%`, background: color }} />
+              </span>
+            </button>
+          ) : (
           <button type="button" onPointerDown={(e) => { e.preventDefault(); onEvolve(); }} aria-label={`Evolve — ${me}`}
             data-evo-chip={on ? 'on' : readyNow ? 'ready' : 'charging'}
             className={`pointer-events-auto relative min-h-11 overflow-hidden rounded-xl border-2 bg-black/70 px-3 py-1 text-left ${readyNow ? 'animate-pulse' : ''}`}
@@ -140,7 +155,8 @@ export function HoopsEvoHud({ hud, phase, onEvolve }: { hud: Hud; phase: string;
             <span className="relative block text-[12px] font-black tracking-[0.25em] text-white/60">{typeof hud.evoMeForm === 'string' ? hud.evoMeForm : 'EVO'}{readyNow ? ' · TAP / L3' : hud.evoMeRally === true && !on ? ' · RALLY' : ''}</span>
             <span className="relative block text-[13px] font-black tracking-wider text-white">{me}</span>
           </button>
-          {typeof hud.evoMeTrait === 'string' && hud.evoMeTrait && <span className="rounded bg-black/50 px-1.5 text-[12px] font-bold text-white/60">{hud.evoMeTrait}</span>}
+          )}
+          {typeof hud.evoMeTrait === 'string' && hud.evoMeTrait && evoTraitShown(compact, traitOpen, readyNow) && <span className="rounded bg-black/50 px-1.5 text-[12px] font-bold text-white/60">{hud.evoMeTrait}</span>}
           {others.map((m, i) => (
             <span key={`${m.form}${i}`} className="rounded-full border bg-black/60 px-2 text-[12px] font-black tracking-wider"
               style={{ borderColor: powerColorByName(m.power), color: powerColorByName(m.power) }}>

@@ -17,6 +17,8 @@ import { CardSlot } from './card-slot';
 import { chipInk, pickedChip } from './chip-ink';   // SCREEN-FIXES-2: a picked chip's letters at AA on its own colour
 import { MotionSetting } from '@/components/settings/motion-setting';
 import { PausedLayer } from './paused-layer';
+import { PauseSheet } from './pause-sheet';
+import { pauseSheetFor } from '@/lib/ui/pauseSheet';
 import { LearnWhileYouWait } from '@/components/learn/learn-while-you-wait';   // KNOWLEDGE-FEED v1: one card while the arena loads
 import { HoopsMatchupCard, isHoopsMatchupMode } from './hoops-matchup-card';
 import { HoopsPlayerLink } from './hoops-player-link';   // hoops-builder phase B: the way to /creator/hoops (1v1 / 3v3)   // hoops-p08: the hoops courts load behind the matchup
@@ -370,6 +372,8 @@ export function SplashCard(props: BootSplashProps) {
   // copy straight after this splash (BACKLOG B16). PausedLayer keeps that copy's classes, so it stacks where they did.
   // Step 5 (2026-09-26): Brain Brawl's own copy is gone, and with it the check that drew nothing here for it (the two
   // stacked were 84% black with the headline doubled — the step-4a review); pausedLayer.scan.test holds the two together.
+  // quality plan #6 (ui.pauseSheet, 0 = the layer for every mode, as before): the shared Resume / Restart / Quit sheet for the listed modes
+  if (props.phase === 'paused' && pauseSheetFor(props.modeId)) return <PauseSheet onResume={props.onStart} />;
   if (props.phase === 'paused') return <PausedLayer onResume={props.onStart} modeId={props.modeId} hint={props.controls} />;
   if (props.phase === 'playing' || props.phase === 'ended') return null;
 

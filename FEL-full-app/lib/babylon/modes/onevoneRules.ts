@@ -156,12 +156,19 @@ export const HINT_BRACED: Readonly<Record<HintDevice, string>> = {
   keys: 'Q / F HELD: U 8 O H ; M , . ARE STILL THE PRO STICK — THE SAME DRIBBLE MOVES',
   touch: 'BRACED: THE DRIBBLE STICK IS STILL THE PRO STICK — THE SAME DRIBBLE MOVES',
 };
+/** hud.shortDefenceHint (lane/fel-quality-phase1, Track 1 quick win T1.9c): the on-ball defence line was cut short on an upright phone
+ *  (the deck's hint slot is 150 px, three lines). 1 = the short line, with no button names (the deck labels its own buttons);
+ *  0 = the long line, as before. CONTROLS_DEFENCE (the pause's full list) is not changed. This file stays import-free (its lists
+ *  reach the controls panel without Babylon: panelLines.test.ts), so the switch is READ where the mode publishes the line
+ *  (lib/ui/defenceHint.ts defenceHintShown, called by OneVOneMode.tickHint); hintFor itself is unchanged. */
+export const SHORT_DEFENCE_HINT = 0;
+export const HINT_DEFENCE = 'STAY IN FRONT · SQUARE (L) STEAL ON THE CROSSOVER · HOLD CIRCLE (K) TAKE THE CHARGE';
 export function hintFor(s: HintState): string {
   if (s.possession === 'defense') {
     if (s.loose) return 'LOOSE BALL — GO GET IT · L1 BOXES OUT';
     if (s.defPhase === 'shot') return 'SHOT UP — L1 BOX OUT · TRIANGLE (I) TO CONTEST';
     if (s.gathering) return 'RIVAL IS GATHERING — TRIANGLE (I) TO BLOCK';
-    return 'STAY IN FRONT · SQUARE (L) STEAL ON THE CROSSOVER · HOLD CIRCLE (K) TAKE THE CHARGE';
+    return HINT_DEFENCE;
   }
   if (s.paintWarn) return HINT_PAINT;
   if (s.dunking) return s.showtime ? 'SQUARE AT THE RIM — TIME THE FLUSH' : 'FLICK THE RIGHT STICK FOR A TRICK';
