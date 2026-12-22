@@ -4526,6 +4526,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
     hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
   },
+  // ── lane/combat-hud (owner 2026-12-17: "health bars/energy bars … special moves and special finishers, ultimate attacks"). Group "Combat ·
+  // bars and supers". 0 = every fighting mode exactly as before. Shipped values are in lib/babylon/combat/supers.ts (measured per mode,
+  // docs/FEEL-PANEL.md "combat-hud"). The Physics Arena is frozen and reads none of them. ───────────────────────────────────────────────
+  {
+    id: 'combat.bars2', label: 'Fights: the shared health, energy and guard bars, the boss bar and the bars over hurt or locked enemies', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_BARS2',
+    hint: 'Story, Karate, Karate VS, Showdown, Duel, Mixed Combat and the Battle Royale draw their numbers as bars in one look (the figure stays beside each). Enemies show a small bar while hurt or locked; a boss gets a big bar with a tick at each phase. 0 = the HUDs as before.',
+  },
+  {
+    id: 'combat.ultimates', label: 'Fights: special (heavy with the stick pulled back), finisher (heavy on a low staggered foe) and ultimate (heavy at a full meter, once a round)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_ULTIMATES',
+    hint: 'Each fighting mode gets all three, in engine on your own fighter: a camera swing, a hit-stop, a colour grade and speed lines. Every damage and cost is new (supers.ts); no ultimate takes more than 40 of 100 health. 0 = each mode keeps only its own super as before.',
+  },
+  {
+    id: 'combat.clipStingers', label: 'Fights: a short video stinger (2 s at most, muted, skippable) before an ultimate when its clip file exists', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_CLIP_STINGERS',
+    hint: 'Looks for public/clips/ultimates/<id>.mp4 on this site (docs/CLIPS.md is the brief). None ship yet, so 1 changes nothing until the clips are added. A press skips it; reduced motion never plays it.',
+  },
   // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
   // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
   {

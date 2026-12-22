@@ -47,6 +47,8 @@ import { buildBRMapView, buildLootView, buildZoneView, type BRMapView, type Loot
 import { stepZone } from '../adventure/br/zone';
 import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
+import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
+import { combatUltimatesOn } from '../combat/supers';   // lane/combat-hud
 
 /** The HUD refreshes at this rate. [TUNE] */
 const HUD_HZ = 10;
@@ -423,10 +425,13 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
       zx: Math.round(z.cur.x), zz: Math.round(z.cur.z), zr: Math.round(z.cur.r),
       nx: Math.round(n.x), nz: Math.round(n.z), nr: Math.round(n.r),
       px: me ? Math.round(me.pos.x) : 0, pz: me ? Math.round(me.pos.z) : 0, pyaw: me ? +me.facingYaw.toFixed(2) : 0,
+      ...(me && combatUltimatesOn() ? { special: Math.round(me.stats.special * 100) } : {}),   // lane/combat-hud: the supers' meter (SP), only with them on
     };
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
+  fightHudTick(ctx.scene, m, m.tSec);   // lane/combat-hud: the small bars over hurt or locked rivals (no-op at combat.bars2 0)
+  fightSupersTick(ctx, m, 'adventure_br', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
 
   S.budget.update(m.world.actors.values(), dt, S.budgetIn);
 

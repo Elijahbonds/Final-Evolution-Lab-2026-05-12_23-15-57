@@ -137,6 +137,7 @@ import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
 import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
 import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
+import * as COMBAT_HUD from '@/lib/babylon/combat/supers';   // lane/combat-hud
 // lane/rewards-a: the rewards switches as shipped (lib/rewards/switches.ts)
 const REWARDS_SHIPPED: Record<string, number> = {
   'rewards.trainStreak': 1, 'rewards.trainDayXp': 1, 'rewards.trainLine': 1,
@@ -1055,6 +1056,19 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     expect(k.hint).not.toMatch(/'/);
     expect(readFileSync('lib/adventure/city/cityHouseRooms.ts', 'utf8')).toMatch(new RegExp(`export const CITY_HOUSE_ROOMS = ${k.def};`));
+  });
+
+  it('lane/combat-hud: the bars, the supers and the clip stingers are three switches in their own group, constants in supers.ts; the stingers ship 0', () => {
+    for (const [id, v] of [['combat.bars2', COMBAT_HUD.COMBAT_BARS2], ['combat.ultimates', COMBAT_HUD.COMBAT_ULTIMATES], ['combat.clipStingers', COMBAT_HUD.COMBAT_CLIP_STINGERS]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Combat · bars and supers']);
+      expect(k.def, id).toBe(v);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+    expect(COMBAT_HUD.COMBAT_CLIP_STINGERS).toBe(0);   // no clips ship: the owner adds them (docs/CLIPS.md)
   });
 
   it('lane/perf-grade: the Performance Grade is one switch plus one per graded mode, group Performance grade, constants in switches.ts', async () => {

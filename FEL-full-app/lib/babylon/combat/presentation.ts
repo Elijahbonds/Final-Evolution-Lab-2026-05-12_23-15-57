@@ -80,8 +80,11 @@ export const IMPACT_FRAME_MS = 70;
 
 export function mountPresentation(scene: Scene, pipeline: DefaultRenderingPipeline | null | undefined): Presentation {
   const canvas = scene.getEngine().getRenderingCanvas();
-  const curves: ColorCurves | null = pipeline && pipeline.imageProcessing.colorCurvesEnabled ? pipeline.imageProcessing.colorCurves : null;
-  const rest: Grade | null = curves ? readGrade(curves) : null;
+  // lane/combat-hud: the curves and their rest are read again when a grade starts from rest (not only at mount), so a mood the light rig
+  // set after this mounted (a new curves object, the FEL Look grade) is the one a super swings from and hands back
+  const liveCurves = (): ColorCurves | null => pipeline && pipeline.imageProcessing.colorCurvesEnabled ? pipeline.imageProcessing.colorCurves : null;
+  let curves: ColorCurves | null = liveCurves();
+  let rest: Grade | null = curves ? readGrade(curves) : null;
   let env: { kind: GradeKind; t: number; hold: number } | null = null;
   let obs: Observer<Scene> | null = null;
   let overlay: HTMLCanvasElement | null = null, overlayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -97,6 +100,7 @@ export function mountPresentation(scene: Scene, pipeline: DefaultRenderingPipeli
 
   const handle: Presentation = {
     grade(kind, holdSec = 0.7) {
+      if (!env) { curves = liveCurves(); rest = curves ? readGrade(curves) : null; }   // lane/combat-hud: from the grade as it is now
       if (!curves || !rest || !motionPolicy().flash) return;
       env = { kind, t: 0, hold: holdSec };
       if (!obs) obs = scene.onBeforeRenderObservable.add(step);
