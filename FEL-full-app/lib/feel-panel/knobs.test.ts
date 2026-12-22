@@ -1077,4 +1077,20 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
   });
+
+  it('lane/models-k: the Kaelor line and the creature loader are switches in the Art · models group, constants in their files', () => {
+    const MODELS_K: ReadonlyArray<readonly [string, string, string]> = [
+      ['art.kaelorLine', 'lib/sanctuary/kaelorLine.ts', 'ART_KAELOR_LINE'],
+    ];
+    for (const [id, file, name] of MODELS_K) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Art · models']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(k.hint, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
 });
