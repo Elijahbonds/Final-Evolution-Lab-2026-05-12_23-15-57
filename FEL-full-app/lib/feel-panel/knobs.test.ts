@@ -1081,6 +1081,7 @@ describe('the feel knob catalogue', () => {
   it('lane/models-k: the Kaelor line and the creature loader are switches in the Art · models group, constants in their files', () => {
     const MODELS_K: ReadonlyArray<readonly [string, string, string]> = [
       ['art.kaelorLine', 'lib/sanctuary/kaelorLine.ts', 'ART_KAELOR_LINE'],
+      ['art.partnersV2', 'lib/babylon/creatures/creatureLoader.ts', 'ART_PARTNERS_V2'],
     ];
     for (const [id, file, name] of MODELS_K) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

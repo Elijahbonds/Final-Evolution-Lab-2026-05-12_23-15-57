@@ -34,6 +34,27 @@ import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 //   road:<species>:<stage>[:<accessory>[:<tint id>]]   the partner as the road draws it (creatureBody.ts partnerCreatureBody)
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { partnerCreatureBody } from '@/lib/babylon/adventure/world/creatureBody';
+// lane/models-k (2026-12-22, models pass phase 8): the Kaelor line, shot with the knob off (before) and on (after) on the same subject
+//   kgarden:<shape>:<finish>    the garden body at stage 2, the care line that picks <finish> (ember war, sand swift, tide sage, court none),
+//                               every finish open (a story at Chapter 7); `kaelorFor` is null at art.kaelorLine 0, so 0 is today's body
+//   kroad:<species>:<finish>    the same on the road (creatureBody.ts buildRoadCreatureBody, baked; set art.creatureBodyV1 1)
+//   line:kaelor                 3 species x 4 finishes, one row a species
+import { kaelorFor } from '@/lib/sanctuary/kaelorLine';
+import { buildRoadCreatureBody, partnerRoadSpec } from '@/lib/babylon/adventure/world/creatureBody';
+// lane/models-k (models pass phase 9): the creature loader (art files through the creature Gate 0)
+//   loader:<dragon|fixture>:<lod>          one creature through creatures/creatureLoader.ts (the dragon with its own rules)
+//   line:loader7:<dragon|fixture>:<lod>    seven of them in a row (the fullest garden's count), against
+//   line:garden7                           the fullest garden's seven procedural bodies (a stage-2 pup, two residents, four visitors)
+import { DRAGON_FILES, DRAGON_RULES, loadCreature, type LoadedCreature } from '@/lib/babylon/creatures/creatureLoader';
+import { partnerRules, PARTNER_CLIPS, PARTNER_MORPHS } from '@/lib/babylon/creatures/creatureGate';
+import { fixtureDataUrl } from '@/lib/babylon/creatures/fixtures/creatureFixture';
+const loaderOf = async (which: string, lod: number, n: number): Promise<LoadedCreature> => (which === 'dragon'
+  ? loadCreature(scene, { ...DRAGON_FILES, id: `dragon${n}` }, { lod, rules: DRAGON_RULES })
+  : loadCreature(scene, { id: `fx${n}`, lods: [fixtureDataUrl({ prefix: 'fx', bones: 24, height: 0.9, clips: PARTNER_CLIPS.map((c) => `fx_${c}`), morphs: [...PARTNER_MORPHS] })] }, { rules: partnerRules('fx') }));
+const K_LINE: Record<string, Branch | null> = { ember: 'war', sand: 'swift', tide: 'sage', court: null };
+const K_STORY = { chapterId: 'ch07', flags: {} };
+const K_EL: Record<string, Element> = { quad: 'fire', strider: 'wind', round: 'earth' };
+const K_SPECIES: Record<string, string> = { quad: 'cinderpup', strider: 'strideraptor', round: 'gardenite' };
 
 setAgentRunHooksAllowed(true);
 const q = new URLSearchParams(window.location.search);
@@ -119,6 +140,25 @@ async function load(subject: string): Promise<Record<string, unknown>> {
     const g = buildGardenBody(scene, { id: `ma_${Date.now()}`, shape: shape as 'quad', element: shape === 'quad' ? 'fire' : shape === 'strider' ? 'wind' : 'earth', stage: Number(stage), branch: branch && branch !== 'none' ? branch as Branch : null, accessory: acc && acc !== 'none' ? acc : null, tint: tint && tint !== 'none' ? `#${tint}` : null, trim: tier === 'mobile' });
     g.root.parent = root;
     live = { kind: 'garden', root, garden: [g], dispose() { g.dispose(); disposeRoot(); }, info: { meshes: g.meshes.length, verts: g.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0) } };
+  } else if (kind === 'loader') {   // lane/models-k (phase 9)
+    const c = await loaderOf(a[0], Number(a[1] ?? 0), 0);
+    c.root.parent = root;
+    c.play(a[0] === 'dragon' ? 'idle_coil' : 'idle');
+    live = { kind: 'dragon', root, groups: [...c.clips.values()], dispose() { c.dispose(); disposeRoot(); },
+      info: { lod: c.lod, gate: c.gate, clips: [...c.clips.keys()], joints: c.skeleton?.bones.length ?? 0, meshes: c.meshes.length, verts: c.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0) } };
+  } else if (kind === 'kgarden') {   // lane/models-k
+    const [shape, fin] = a;
+    const g = buildGardenBody(scene, { id: `mk_${Date.now()}`, shape: shape as 'quad', element: K_EL[shape], stage: 2, branch: K_LINE[fin] ?? null, trim: tier === 'mobile', kaelor: kaelorFor(K_STORY) });
+    g.root.parent = root;
+    live = { kind: 'garden', root, garden: [g], dispose() { g.dispose(); disposeRoot(); }, info: { meshes: g.meshes.length, verts: g.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0) } };
+  } else if (kind === 'kroad') {   // lane/models-k
+    const [shape, fin] = a;
+    const def = { id: K_SPECIES[shape], kind: 'creature', element: K_EL[shape], creature: { speciesId: K_SPECIES[shape], stage: 2 } } as never;
+    const spec = { ...partnerRoadSpec(def, null), branch: K_LINE[fin] ?? null };
+    const k = kaelorFor(K_STORY);
+    const p = buildRoadCreatureBody(scene, actor(`kr_${Date.now()}`, 0.45, 1.8), k ? { ...spec, kaelor: k } : { ...spec, kaelor: undefined }, 2);
+    p.root.parent = root;
+    live = { kind: 'ph', root, dispose() { p.dispose(); disposeRoot(); }, info: { meshes: p.meshes.length, verts: p.meshes.reduce((s, m) => s + (m.getTotalVertices?.() ?? 0), 0) } };
   } else if (kind === 'ph') {
     const p = buildCreatureBody(scene, actor(`ph_${Date.now()}`), a[0] as Element, Number(a[1]));
     p.root.parent = root;
@@ -159,6 +199,17 @@ async function load(subject: string): Promise<Record<string, unknown>> {
       for (const s of shapes) for (const st of [0, 1, 2]) { const g = buildGardenBody(scene, { id: `gs${i}`, shape: s, element: s === 'quad' ? 'fire' : s === 'strider' ? 'wind' : 'earth', stage: st }); place(g.root, (i - 4) * 1.25, 0); garden.push(g); parts.push(g); i++; }
       i = 0;
       for (const s of shapes) for (const br of ['war', 'swift', 'sage'] as const) { const g = buildGardenBody(scene, { id: `gb${i}`, shape: s, element: s === 'quad' ? 'fire' : s === 'strider' ? 'wind' : 'earth', stage: 2, branch: br }); place(g.root, (i - 4) * 1.25, -2.2); garden.push(g); parts.push(g); i++; }
+    } else if (name === 'loader7') {   // lane/models-k (phase 9)
+      for (let i = 0; i < 7; i++) { const c = await loaderOf(a[1], Number(a[2] ?? 2), i); c.play(a[1] === 'dragon' ? 'idle_coil' : 'idle'); place(c.root, (i - 3) * 2.4, 0); parts.push(c); }
+    } else if (name === 'garden7') {   // lane/models-k (phase 9): the fullest garden's seven, procedural
+      const seven: [string, number, Element, Branch | null][] = [['quad', 2, 'fire', 'war'], ['strider', 0, 'wind', null], ['round', 0, 'earth', null], ['round', 0, 'water', null], ['strider', 2, 'fire', null], ['strider', 2, 'wind', null], ['quad', 1, 'earth', null]];
+      seven.forEach(([sh, st, el, br], i) => { const g = buildGardenBody(scene, { id: `g7_${i}`, shape: sh as 'quad', element: el, stage: st, branch: br, trim: tier === 'mobile' }); place(g.root, (i - 3) * 1.6, 0); garden.push(g); parts.push(g); });
+    } else if (name === 'kaelor') {   // lane/models-k: 3 species x 4 finishes (rows: pup, strider, sprout; columns: Ember, Sand, Tide, Court)
+      let i = 0;
+      (['quad', 'strider', 'round'] as const).forEach((sh, row) => ['ember', 'sand', 'tide', 'court'].forEach((fin, col) => {
+        const g = buildGardenBody(scene, { id: `kl${i++}`, shape: sh, element: K_EL[sh], stage: 2, branch: K_LINE[fin] ?? null, trim: tier === 'mobile', kaelor: kaelorFor(K_STORY) });
+        place(g.root, (col - 1.5) * 2.1, -row * 2.2); garden.push(g); parts.push(g);
+      }));
     } else if (name === 'phstages') {
       const els: Element[] = ['fire', 'wind', 'earth', 'water'];
       let i = 0;

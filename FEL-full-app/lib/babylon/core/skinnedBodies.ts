@@ -15,6 +15,9 @@
 // (the hub's "8" was the player's 5 skeletons + 3 watcher figures); here a mesh drawn through a baked texture does not make its
 // skeleton a body. The crowd's cost is in the draws, the meshes and the texture MB (and crowds have their own levers).
 //
+// A CREATURE IS NOT A PERSON (lane/models-k, models pass phase 9): a creature file loaded by creatures/creatureLoader.ts tags its
+// skeleton `metadata.felCreature`, and a tagged skeleton is never a body here.
+//
 // So one dressed player = 1, two players = 2, an outfit on cloned skeletons = still 1, an empty scene = 0. A skeleton that drives
 // no transform node (bones moved by matrix only) stays one body by itself, as before. "Visible" is the old rigs' rule unchanged:
 // a skeleton counts when an enabled, visible mesh is skinned by it (and that mesh is not a baked crowd, above).
@@ -29,7 +32,7 @@
 
 /** The few members the count reads (Babylon's Scene / Skeleton / Bone / AbstractMesh fit them). */
 export interface BodyBone { getTransformNode(): object | null }
-export interface BodySkeleton { bones: ArrayLike<BodyBone> }
+export interface BodySkeleton { bones: ArrayLike<BodyBone>; metadata?: { felCreature?: unknown } | null }
 export interface BodyMesh { skeleton: BodySkeleton | null | undefined; isVisible: boolean; isEnabled(): boolean; bakedVertexAnimationManager?: unknown }
 export interface BodyScene { skeletons: ArrayLike<BodySkeleton>; meshes: ArrayLike<BodyMesh> }
 
@@ -42,7 +45,8 @@ export function skinnedBodyGroups<S extends BodySkeleton>(scene: { skeletons: Ar
   const drawn = new Set<BodySkeleton>();
   for (let i = 0; i < scene.meshes.length; i++) {
     const m = scene.meshes[i];
-    if (m && m.skeleton && m.isVisible && m.isEnabled() && !m.bakedVertexAnimationManager) drawn.add(m.skeleton);
+    // lane/models-k (models pass phase 9): a creature's skeleton (creatures/creatureLoader.ts tags it) is not a person
+    if (m && m.skeleton && m.isVisible && m.isEnabled() && !m.bakedVertexAnimationManager && !(m.skeleton.metadata && m.skeleton.metadata.felCreature)) drawn.add(m.skeleton);
   }
   const live: S[] = [];
   for (let i = 0; i < scene.skeletons.length; i++) { const sk = scene.skeletons[i]; if (drawn.has(sk) && live.indexOf(sk) < 0) live.push(sk); }
