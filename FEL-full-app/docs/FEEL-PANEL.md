@@ -7140,3 +7140,31 @@ Flags:
 - **Surfing.** The generic rider never pumped or found a barrel (C 60 good, F poor and nobody).
 - **Velocity Kart.** The rig's driver finished last (3 gates in 151 s, F 42.9). Finding: a parked kart reads full marks on "Racing line"
   (0 s off the track).
+
+### Group 4, party and rhythm: `perf.gradeWhoSceneIt` 0 → **1**; carnival, Brain Brawl, dance and music stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| Who Scene It, good (the right card 90 % of the time, in 0.8-1.4 s), seed 7 | 6 of 8 right, best streak 5, 4 categories | A (90) |
+| Who Scene It, poor (40 % right, 2.5-4.5 s), seed 11 | 4 of 8 right, best streak 3 | D (52.5) |
+| Who Scene It, nobody answering | the question waits (550 s, nothing posted): no card | none |
+| Brain Brawl, good, seed 7 | 5 categories to the CPU's 0, 847 to 289, 2 strikes | C+ (69.4) |
+| Brain Brawl, poor, seed 11 | 4 to 1, 720 to 460, 3 strikes | C (60.8) |
+| Brain Brawl, nobody answering | 0 | F (0) |
+
+Who Scene It's cards sat inside the screen both ways, first side card, no page errors. Phone rows, grade off → on, worst of frames
+1-905: portrait 112 → 99 draws / 56 → 57 active meshes / 8 → 8 skinned / 66 → 66 particles, landscape 121 → 162 / 75 → 70 / 8 → 6 / 66 → 66;
+texture 220-293 MB on every run, off and on. This page streams its scene pictures in real time, so the frame-900 picture differs run to
+run (320-560 meshes loaded at frame 900 across the four runs); the switch is read only by the end screen. **Findings (off as much as on):**
+draws 99-162 (row 80), active meshes 56-75 (33), skinned 6-8 (3), particles 66 (0), texture 220-293 MB (183). Brain Brawl's runs: draws
+up to 306 (370), skinned 17 (16) in landscape, particles 60 (34).
+
+`assumption:` Who Scene It's passive line is the poor bot (D 52.5): with nobody answering the question waits and no card is shown.
+
+**Ships 0:**
+- **Brain Brawl.** The recipe does not separate a 90 %-right player from a 40 % one on the real game (C+ 69.4 vs C 60.8): a game against
+  the CPU posts `players: 1`, so it reads as solo (claims full at 4, the score against a fixed 2000, strikes), and both bots claimed 4-5.
+  Not tuned on two runs; a recalibration wants more played games. Its "Categories claimed" label is also cut on the phone.
+- **Carnival.** Six timed mini-events, each with its own controls: no rig bot was written, so it was not played.
+- **Dance.** The song runs on the audio clock (`SongClock`, the AudioContext), which the rig's virtual clock does not drive; not played.
+- **Music.** The Studio's PERFORM screen; no rig bot, not played.
