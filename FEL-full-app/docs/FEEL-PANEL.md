@@ -7077,6 +7077,71 @@ Flags:
 - `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
 - `[PLACEHOLDER]` names on the six earned-only looks.
 
+## models-k, 2026-12-22 (docs/MODELS-PASS-AUDIT.md §5 phases 8 and 9: the Kaelor line and the creature loader; group "Art · models")
+
+The owner picked Kaelor version A on 2026-12-22 (OWNER-DECISIONS, "the models pass: Kaelor"). Two switches, each judged on the audit's
+§4 bar.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** | A grown partner (stage 2) grows Kaelor's frame: two swept membrane wings raised in a V, a long tail with a fin, a brow horn, a chest plate, in its own colours and with its own head. The finish follows the care line: Ember (War: glowing veins on the wings, back and tail, a horn 1.5x), Sand (Swift: wings 1.15x and pale, sand-gold bands on the wings, back and tail), Tide (Sage: fins at the elbows and on the tail, a water-blue membrane and a sheen down the back), Court (no line: three claws a foot, court lines and an arc on each wing). A finish shows once its chapter opened it (Ember, Court: from the start; Sand: ch06; Tide: ch07); before that, the bare frame. | The `sanctuary` row holds in every finish (below); the road rows cannot be reached by it alone (below); 0 builds today's body (tested); the sheet of 3 species x 4 finishes. |
+| `art.partnersV2` | **0** | A creature with art files loads them through `lib/babylon/creatures/creatureLoader.ts` and its Gate 0; the procedural body otherwise. | No creature art has arrived and no mode calls the loader yet (PLAN-ART's name; it turns on with the first file). |
+
+**The `sanctuary` row** (`scripts/probes/models-k/rows.sh`: `_perf-sweep.mts`, the fullest garden, `seed=1&met=all`, 7 creatures, SEED
+7, RASTER 4, THROTTLE 4, the page built from this lane; the worst frame, draws / active meshes; budget 279 / 185 for both). The
+partner is a stage-2 cinderpup (the quad, the heaviest frame: 27-28 meshes trimmed) with care toward each line, chapter 7 open:
+
+| Finish (care) | Upright, knob 0 → 1 | Sideways, knob 0 → 1 |
+|---|---|---|
+| Ember (power) | 182 / 101 → 206 / 113 | 238 / 157 → 263 / 170 |
+| Sand (speed) | 180 / 100 → 204 / 112 | 236 / 156 → 261 / 169 |
+| Tide (focus) | 182 / 101 → 205 / 112 | 238 / 157 → 263 / 170 |
+| Court (none) | 180 / 100 → 207 / 113 | 236 / 156 → **265 / 171** (the worst; 14 / 14 left) |
+
+The other two species, knob 1: a stage-2 strideraptor in Sand 200 / 110 upright, 257 / 167 sideways; a stage-2 gardenite in Tide
+203 / 109, 256 / 162. Every run inside (the sweep's own CHECK).
+Texture 49.6 MB GPU in every run (budget 60); no errors. With lane C's `art.growthReads` 1 (the garden bodies baked to one mesh each),
+the frame costs nothing: Court 161 / 131 sideways with or without it (106 / 76 upright).
+
+**The road rows (`adventure-story`, `coast_zone`, `adventure_br`).** The frame reaches the road only through lane C's
+`art.creatureBodyV1` (`partnerRoadSpec`), which ships 0: at 0 the road draws the capsule and `art.kaelorLine` changes nothing there.
+With `art.creatureBodyV1` 1 the grown partner is still one baked mesh (12 draws, 1 mesh on the gallery, before and after, every finish
+shot), inside the capsule's height (1.8 m) and reach (1.05 m) in every species x finish (`kaelorLine.test.ts`). Not re-swept: the zone
+page's partner is a guest's (not grown), so a sweep would not show the frame.
+
+**Numbers.** No tuned feel number, no gameplay number, no budget. New constants of this lane (`kaelorLine.ts`, marked `[new, this
+lane]`): the frame per shape (span, tail, tail radius, horn), SWEEP 0.32, LIFT 0.5 (from 0.16 after the first sheet: the membrane read
+as a stick), SAND_SPAN 1.15, EMBER_HORN 1.5, the finish colours; `creatureLoader.ts` RUN_MPS 2.5 and ACT_CLIP.
+
+**Phase 9, the loader.** `creatureGate.ts` (one prefix, at most 70 bones, the eight clips, the five faces; materials and triangles are
+notes, never failures), `creatureLoader.ts` (one LOD per load: LOD0 desktop and TV, the last on a phone; clips in the file or as
+separate files retargeted by node name; the gate before anything is added; any failure falls back to the procedural body),
+`scripts/creature-gate-tests.ts`. The shipped ride dragon passes its own rules (65 `DR_` bones, its eight clips and five morphs; 6
+materials is a note) and loads, plays and disposes through it at each LOD; as a partner it fails, naming the missing clips and faces.
+The ride dragon stays unmounted (call 4). The people counter (`skinnedBodies.ts`) skips a skeleton the loader tagged, so creatures never
+count as people. The people's look passes pick bodies by `m.skeleton` (lane C's note); a loaded creature is handled there on
+purpose: its meshes carry AnimeInk's own `felNoInk` skip (no outline draws, as the procedural bodies have none), and it takes the rim,
+ramp and kicker material plugins as a person does (no draw of their own). Phase 9's bar, the garden with 7 creatures at LOD2, measured on the gallery's phone profile (the subject alone, the
+control's 8 / 1 taken off, play camera): today's seven procedural bodies 81 draws / 60 meshes; seven ride dragons at LOD2 (the heaviest
+file we have, 6 materials, twice the brief's 3) 63 / 49; seven fixture creatures 10 / 14. `assumption:` a creature file inside the
+brief costs no more than the dragon, so the `sanctuary` row with 7 at LOD2 is at most today's (an estimate from the gallery, not the
+row's own sweep: that waits for the first file).
+
+**Flags and assumptions.**
+- The finishes' colours go through lane C's bake path (`partColour`, `BakeColourPlugin`): each part is a `StandardMaterial` with its
+  diffuse and emissive, as the garden's parts; the baked sheet (lane C's knobs on) keeps the colours.
+- `assumption:` Ember and Court open from the start (the card ties only Sand and Tide to chapters). Chapters 6 and 7 do not exist yet,
+  so today Swift and Sage partners show the bare frame.
+- `assumption:` the strider keeps its two legs; the tail, horn and plate arrive with the evolution's size ease (only the wings grow in
+  from nothing: easing the rest would be a second hook in `body.ts`).
+- With the Sanctuary's growth look off (`sanctuary.growthLookOn` 0) no line is read, so a grown partner shows Court.
+- Not a relaxed test: `kaelorLine.test.ts` pins the shipped default at 1 with this measurement (it pinned 0 while unmeasured).
+- Pictures: `scripts/probes/models-k/gallery.sh` (sheets) and `grid.sh` (the 3 x 4 grids), before / after / with lane C's knobs.
+
+**What is left.** The creature art (the loader waits for it; `art.partnersV2` turns on with the first file that passes the gate, after
+the `sanctuary` row's own sweep); the loader wired into the Sanctuary, the road and the Coast (one call each); the look passes that pick bodies by
+their skeleton were not measured on a real creature file (the ink is skipped by tag; the rim and ramp apply); Chapters 6 and 7 for Sand and Tide; the names stay [PLACEHOLDER].
+
 ## rewards-b — player upgrades and goals, the Training Kit and the Lab Credits closet, lifts (lane/rewards-b, 2026-12-22)
 
 Owner 2026-12-17 "Rewards, upgrades, fitness tie in": rewards plan bundles L3 (R6, R7, R17), L5 (R12, R13, R28, rw3) and L6 (R18,
@@ -7117,3 +7182,8 @@ Flags:
 - `assumption:` closet prices 150, 200, 300 and 500 Lab Credits.
 - `assumption:` 2 or 3 train days a week; squad days over 35 days; client weeks over 52 weeks; the card frame's steps.
 - `[PLACEHOLDER]` names on the eight new looks; `[OWNER COPY]` in `components/lift/coach-lifted-optin.tsx`.
+
+### models-k → coordinator change (2026-12-22)
+- `art.kaelorLine` **1 → 0** (coordinator). The `sanctuary` row holds in every finish (above), but on the evidence sheets
+  (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
+  reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
