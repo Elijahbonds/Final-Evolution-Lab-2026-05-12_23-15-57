@@ -13,7 +13,7 @@ import { VenueKit } from '@/lib/babylon/visual/VenueKit';
 
 export function ModelViewer() {
   const params = useSearchParams();
-  const url = params?.get('url') ?? '/models/athletes/flint.glb';
+  const url = params?.get('url') ?? '/models/fel-hero.glb'   // owner 2026-12-22: the retired athletes/ folder is off the deploy;
   const clip = params?.get('clip') ?? 'idle_stand';
   const yaw = Number(params?.get('yaw') ?? 0);
   const isStatic = params?.get('static') === '1';   // a prop / vehicle body: no rig, no Gate 0 — loaded as meshes, measured and framed
