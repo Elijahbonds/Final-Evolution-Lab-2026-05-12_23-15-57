@@ -6,7 +6,8 @@
 HERE=$(cd "$(dirname "$0")" && pwd); APP=$(cd "$HERE/../../.." && pwd)
 SITE=$1; OUT=$2; shift 2
 mkdir -p "$OUT"
-node "$APP/scripts/probes/gameplay-clean/serve.mjs" 3939 localhost="$SITE" > "$OUT/serve.log" 2>&1 &
+export PORT=${PORT:-3939}   # grade-b: a lane serves on its own port (PORT=3991); drive.mjs reads the same PORT
+node "$APP/scripts/probes/gameplay-clean/serve.mjs" "$PORT" localhost="$SITE" > "$OUT/serve.log" 2>&1 &
 SP=$!
 trap 'kill $SP 2>/dev/null' EXIT
 sleep 1

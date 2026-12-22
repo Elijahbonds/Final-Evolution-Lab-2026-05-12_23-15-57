@@ -29,8 +29,8 @@ export const PERF_GRADE_SPRINT = 1;
 export const PERF_GRADE_FREERUN = 0;
 export const PERF_GRADE_BIG_AIR = 1;
 export const PERF_GRADE_SKATEBOARDING = 0;
-export const PERF_GRADE_SNOWBOARDING = 0;
-export const PERF_GRADE_SURFING = 0;
+export const PERF_GRADE_SNOWBOARDING = 1;
+export const PERF_GRADE_SURFING = 1;
 export const PERF_GRADE_VELOCITY_KART = 0;
 export const PERF_GRADE_AERO_ACES = 1;
 export const PERF_GRADE_KARATE_VERSUS = 0;
@@ -40,8 +40,8 @@ export const PERF_GRADE_DUEL = 0;
 export const PERF_GRADE_KARATE_ENDLESS = 0;
 export const PERF_GRADE_CARNIVAL = 0;
 export const PERF_GRADE_WHO_SCENE_IT = 1;
-export const PERF_GRADE_BRAIN_BRAWL = 0;
-export const PERF_GRADE_DANCE = 0;
+export const PERF_GRADE_BRAIN_BRAWL = 1;
+export const PERF_GRADE_DANCE = 1;
 export const PERF_GRADE_MUSIC = 0;
 
 /** Each mode's switch, read through the feel panel (a literal read per knob: the catalogue test finds every one). */
