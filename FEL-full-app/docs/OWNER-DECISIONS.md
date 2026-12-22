@@ -2592,3 +2592,16 @@ For the owner (taste, reversible; recommendations, nothing waits on them):
   the Stillwarden's weak points (now visible on its surface); if the read at play distance matters more, a brighter palette is a
   colour change, not a size change.
 - **Growth that reads.** Recommended: on once the 27-tile sheet (shape × stage × line) is shot; the five tiles shot all read better.
+
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1's partner and story pieces (carried out on `lane/rewards-c`, 2026-12-22)
+
+Bundle L2 of the rewards plan (R4, R5, R30); switches and proofs in docs/FEEL-PANEL.md, "rewards-c".
+
+- **Your partner trains with you:** each training day gives the partner 4 training XP and 1 bond on your next Sanctuary visit (today
+  and the 2 days before), leaning the way you trained, inside the same 7 XP and 2 bond a day as care (care tops up the rest). A
+  "trained with you" heart plays. A teen's phone-only FEL program counts on the phone, never sent.
+- **A training day charges the story:** the day's first Open Run session starts with a special charged and 60 training XP, inside
+  the Mirror's session caps. Story only.
+
+Defaults taken by lane/rewards-c (reversible, flagged): 3 days back means today and the 2 before, sharing the visit day's cap;
+strength leans to power. Nothing waits on the owner here except `TRAINING_DAYS_ENABLED`, which turns the whole training loop on.

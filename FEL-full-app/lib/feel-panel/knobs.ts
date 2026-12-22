@@ -4738,6 +4738,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
     hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
   },
+  // ── lane/rewards-c (owner 2026-12-17, the same calls): bundle L2 (R4, R5, R30). Constants in lib/rewards/switches.ts. Both also need the
+  // server env TRAINING_DAYS_ENABLED: without it the route answers 404 and nothing happens. ──
+  {
+    id: 'rewards.trainDayPartner', label: 'Rewards: a training day gives your partner 4 training XP and 1 bond inside the 7 and 2 a day (1) / care only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_PARTNER',
+    hint: 'Plan R4 and R30 (sanctuary.trainDayOn). On a Sanctuary visit, today and the 2 days before. Leans by the kind trained. A trained with you heart plays. A teen phone-only FEL program counts on the phone, never sent. Read once per visit.',
+  },
+  {
+    id: 'rewards.trainDayCharge', label: 'Rewards: the first Open Run session on a training day starts with a special charged and 60 training XP (1) / no charge (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · story',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_CHARGE',
+    hint: 'Plan R5 (story.trainDayCharge). Once a Pacific day, inside the Mirror session caps of 3 specials and 300 XP. Story only, never competitive. Read on the story load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

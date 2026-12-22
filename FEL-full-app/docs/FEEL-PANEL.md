@@ -7042,3 +7042,28 @@ Flags:
 - `assumption:` closet prices 150, 200, 300 and 500 Lab Credits.
 - `assumption:` 2 or 3 train days a week; squad days over 35 days; client weeks over 52 weeks; the card frame's steps.
 - `[PLACEHOLDER]` names on the eight new looks; `[OWNER COPY]` in `components/lift/coach-lifted-optin.tsx`.
+
+## rewards-c — your partner trains with you, a training day charges the story (lane/rewards-c, 2026-12-22)
+
+Owner 2026-12-17 "Rewards, upgrades, fitness tie in", yes to rw1 (the training loop): rewards plan bundle L2 (R4, R5, R30), the last
+rewards bundle. Two switches in `lib/rewards/switches.ts` (the plan's names `sanctuary.trainDayOn` and `story.trainDayCharge` became
+`rewards.*` rows, as every rewards switch is). Both also need the server env `TRAINING_DAYS_ENABLED` (the owner's): without it
+`GET /api/training-days` answers 404 and nothing happens, the phone's days included.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.trainDayPartner` | **1** | R4 + R30. On a Sanctuary visit every training day not yet credited (today and the 2 days before) gives your partner 4 training XP and 1 bond, leaning by the kind trained (jump and strength → power, form and mobility → agility, conditioning → speed; a species without that family grows through its own first one), INSIDE care's 7 XP and 2 bond a UTC day (the same counters, through growth.ts's own careTrain / careBond). Hearts burst over the partner and a "{name} trained with you" line shows for 4 s. R30: a teen's phone-only FEL program sessions (`fel.signature.v1`) count, read on the phone and never sent. | `lib/sanctuary/trainDay.test.ts`, the headless sim: 3 species × 120 random days of visits, missed days, up to 3 visits a day and any care: never more than 7 XP or 2 bond a day; train only reaches stage 1 on day 7, care + train on day 4, the same day as care alone; a visit writes only the partner and `sanctuary.*` flags. `lib/rewards/trainDayClient.test.ts`: phone days one a day, a GET with no body, the phone store never written, nothing when the route does not answer. |
+| `rewards.trainDayCharge` | **1** | R5. The first Open Run session on a training day starts with 1 special charged and 60 Adventure training XP (the kind's attributes, the Mirror's rows), once a Pacific day (`train.charge` in the save's flags). Booked on the Mirror's own session ledger, so the Mirror and the charge together stay inside 3 specials and 300 XP. Story only: `grantTraining` is called from the story's load and nowhere else. | `lib/babylon/adventure/stats/trainDay.test.ts`: special full and 60 XP on the first step, Mirror setting off; nothing on a day without training or twice a day; Mirror first then charge, and charge first then Mirror, both end at 300 XP and ≤ 3 specials. |
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/rewards-c/evidence/` (the sim's day-by-day table and the test logs).
+
+New numbers (no tuned number changed): 4 XP and 1 bond a training day, 3 days looked back, 1 special and 60 XP a training day's first
+story session, the line's 4 s. `growth.ts` and `body.ts` are untouched (models-k's area).
+
+Flags:
+- `assumption:` "up to 3 days back" = today and the 2 days before; days credited on one visit share that visit's 7 / 2 (what does not
+  fit is not carried over), so a missed visit is caught up only as far as one day's cap. The caps are the owner's (2026-12-01).
+- `assumption:` strength (a coach's or a FEL program session) leans to power; the training kinds are rewards-a's.
+- `assumption:` the phone's FEL program days count only where the route answers (the loop is on only where the owner turned it on).
+- The story's charge goes through the `xp` event as source `mirror` (the Mirror's path), so the Mirror's session readout includes it.
+- The "trained with you" heart is a hearts burst and a line; it does not add a care heart (affinity), which would be a new allowance.
