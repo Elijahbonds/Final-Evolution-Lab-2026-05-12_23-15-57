@@ -180,7 +180,7 @@ const threePoint: ModeGradeSpec = {
     return [
       part('rack', 'Shooting', 45, ramp(pts / 30, 0.25, 0.6), `${pts} points from 5 racks`, TIPS.rack),
       part('streak', 'Consistency', 25, ramp(best, 2, 7), `best run of ${best}`, TIPS.streak),
-      part('versus', 'Against the field', 30, rival > 0 ? ramp(pts - rival, -8, 3) : null, `${pts} to the top rival's ${rival}`, TIPS.versus),
+      part('versus', 'Head to head', 30, rival > 0 ? ramp(pts - rival, -8, 3) : null, `${pts} to the top rival's ${rival}`, TIPS.versus),
     ];
   },
 };
@@ -193,7 +193,7 @@ const dunkContest: ModeGradeSpec = {
     return [
       part('dunkMake', 'Finishing', 40, tot > 0 ? ramp(m / tot, 0.35, 0.85) : 0, `${m} of ${plural(tot, 'dunk')} landed`, TIPS.dunkMake),
       part('dunkChain', 'Consistency', 25, ramp(n0(s, 'bestChain'), 1, 4), `best chain of ${n0(s, 'bestChain')}`, TIPS.dunkChain),
-      part('versus', 'Against the rival', 35, rival !== null && rival > 0 ? ramp(run.score / rival, 0.6, 1.15) : null, `${run.score} to ${rival ?? 0}`, TIPS.versus),
+      part('versus', 'Head to head', 35, rival !== null && rival > 0 ? ramp(run.score / rival, 0.6, 1.15) : null, `${run.score} to ${rival ?? 0}`, TIPS.versus),
     ];
   },
 };
@@ -204,35 +204,59 @@ const dunkduel: ModeGradeSpec = {
   components(s) {
     const p1 = n0(s, 'p1'), p2 = n0(s, 'p2'), each = Math.max(1, n0(s, 'dunksEach'));
     return [
-      part('versus', 'Against the rival', 60, ramp(share(p1, p2), 0.35, 0.58), `${p1} to ${p2}`, TIPS.versus),
+      part('versus', 'Head to head', 60, ramp(share(p1, p2), 0.35, 0.58), `${p1} to ${p2}`, TIPS.versus),
       part('dunkMake', 'Average dunk', 40, ramp(p1 / each, 3, 8), `${(p1 / each).toFixed(1)} a dunk`, TIPS.dunkMake),
     ];
   },
 };
 
 // ── net and court sports ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// grade-rig (2026-12-22): the net sports post `streak` as the run of points standing at the END (NetSportMode's heroStreak, 0 after a
+// lost last point), not the best one; the mode now hands the grade its best run as the live tally's perfBestStreak. Without it (an
+// older build, a test) the part reads the end streak and says so.
+const netStreak = (s: StatBag, weight = 20): ComponentScore => {
+  const best = num(s, 'perfBestStreak');
+  const v = best ?? n0(s, 'streak');
+  return part('streak', 'Consistency', weight, ramp(v, 1, 3), best !== null ? `best streak of ${v}` : `${plural(v, 'point')} in a row at the end`, TIPS.rally);
+};
 const netSport = (withCage: boolean): ModeGradeSpec => ({
   family: 'duel',
   enough: (s, run) => (has(s, 'theirs') || run.opponentScore !== undefined) && played(run),
   components(s, run) {
-    const mine = run.score, theirs = num(s, 'theirs') ?? run.opponentScore ?? 0, streak = n0(s, 'streak');
+    const mine = run.score, theirs = num(s, 'theirs') ?? run.opponentScore ?? 0;
     const cage = withCage && has(s, 'wallRuns') ? n0(s, 'wallRuns') + n0(s, 'smashes') + n0(s, 'liveSaves') + n0(s, 'meteors') : null;
+    // grade-rig (2026-12-22): tennis can also end on the rackets (the third broken racket ends the match on the spot) and that end
+    // posts `rackets`, not `theirs`: the score is then only the player's games, so the part reads the result itself
+    const racketEnd = !has(s, 'theirs') && has(s, 'rackets');
     return [
-      part('points', 'Points won', 55, ramp(share(mine, theirs), 0.3, 0.6), `${mine} to ${theirs}`, TIPS.points),
-      part('streak', 'Consistency', 20, ramp(streak, 1, 3), `best streak of ${streak}`, TIPS.rally),
+      racketEnd
+        ? part('points', 'Points won', 55, run.won ? 1 : 0, run.won ? 'broke their last racket' : 'your last racket broke', TIPS.points)
+        : part('points', 'Points won', 55, ramp(share(mine, theirs), 0.3, 0.6), `${mine} to ${theirs}`, TIPS.points),
+      netStreak(s),
       part('courtSkills', 'Court skills', 25, cage === null ? null : ramp(cage, 0, 4), cage === null ? '' : plural(cage, 'skill shot'), TIPS.courtSkills),
     ];
   },
 });
 
+// grade-rig (2026-12-22): /play/tiebreak is the tennis court's tiebreak variant (NetSportMode, TennisTiebreakMode) and posts what the
+// net sports post (the points as the score, `theirs`, `streak`), never myPts / aiPts / bestRally, so the played game had no grade at
+// all. It reads that shape now: points 60 as before, the best run of points 40 in place of the rally length the mode does not keep.
+// The old shape (the unrouted TiebreakMode) still reads as it did.
 const tiebreak: ModeGradeSpec = {
   family: 'duel',
-  enough: (s, run) => has(s, 'myPts', 'aiPts') && played(run),
-  components(s) {
-    const me = n0(s, 'myPts'), ai = n0(s, 'aiPts'), rally = n0(s, 'bestRally');
+  enough: (s, run) => (has(s, 'myPts', 'aiPts') || has(s, 'theirs') || run.opponentScore !== undefined) && played(run),
+  components(s, run) {
+    if (has(s, 'myPts', 'aiPts')) {
+      const me = n0(s, 'myPts'), ai = n0(s, 'aiPts'), rally = n0(s, 'bestRally');
+      return [
+        part('points', 'Points won', 60, ramp(share(me, ai), 0.3, 0.55), `${me} to ${ai}`, TIPS.points),
+        part('rally', 'Rally length', 40, ramp(rally, 2, 8), `longest rally ${rally}`, TIPS.rally),
+      ];
+    }
+    const me = run.score, ai = num(s, 'theirs') ?? run.opponentScore ?? 0;
     return [
       part('points', 'Points won', 60, ramp(share(me, ai), 0.3, 0.55), `${me} to ${ai}`, TIPS.points),
-      part('rally', 'Rally length', 40, ramp(rally, 2, 8), `longest rally ${rally}`, TIPS.rally),
+      netStreak(s, 40),
     ];
   },
 };
@@ -243,9 +267,13 @@ const golf: ModeGradeSpec = {
   enough: (s, run) => has(s, 'holes', 'overPar') && played(run),
   components(s) {
     const holes = Math.max(1, n0(s, 'holes')), over = n0(s, 'overPar'), ups = n0(s, 'pickUps');
+    // grade-rig (2026-12-22), TUNED ramp(over a hole, 2 -> 0) to (1.5 -> -0.4): on the rig a poor round (power off by 0.15-0.35,
+    // accuracy off 0.12-0.25) still holed out 3 over on 5 holes and read B+ (82), one step under a 5-under round. Now a bogey every
+    // other hole reads about B- and a birdie every other hole is full marks.
     return [
-      part('golfScore', 'Scoring', 60, ramp(over / holes, 2, 0), `${over > 0 ? '+' : ''}${over} over ${plural(holes, 'hole')}`, TIPS.golfScore),
-      part('golfClean', 'Course management', 40, ramp(ups / holes, 0.5, 0), plural(ups, 'pick-up'), TIPS.golfClean),
+      part('golfScore', 'Scoring', 60, ramp(over / holes, 1.5, -0.4), `${over > 0 ? `${over} over` : over < 0 ? `${-over} under` : 'level'} par, ${plural(holes, 'hole')}`, TIPS.golfScore),   // grade-rig: read "-5 over 5 holes"
+      part('golfClean', 'Clean holes', 40,   // grade-rig: was 'Course management', cut to "Course mana…" on the card
+        ramp(ups / holes, 0.5, 0), plural(ups, 'pick-up'), TIPS.golfClean),
     ];
   },
 };
@@ -258,7 +286,7 @@ const derby: ModeGradeSpec = {
     return [
       part('power', 'Power', 45, hr + outs > 0 ? ramp(hr / (hr + outs), 0.12, 0.45) : 0, `${plural(hr, 'home run')} before ${plural(outs, 'out')}`, TIPS.power),
       part('longest', 'Longest hit', 20, ramp(longest, 300, 430), `${longest} ft`, TIPS.contact),
-      part('versus', 'Against the rival', 35, rival === null ? null : ramp(hr - rival, -4, 1), `${hr} to ${rival ?? 0}`, TIPS.versus),
+      part('versus', 'Head to head', 35, rival === null ? null : ramp(hr - rival, -4, 1), `${hr} to ${rival ?? 0}`, TIPS.versus),
     ];
   },
 };
