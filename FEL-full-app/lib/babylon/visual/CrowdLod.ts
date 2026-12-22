@@ -80,10 +80,16 @@ export function registerCrowdBody(scene: Scene, root: TransformNode): void {
   // lane/models-p (perf.crowdPhoneCastNow): on the phone the crowd never casts (above), but that was applied at the first distance
   // check, up to CROWD_CHECK_EVERY frames after the body lands. The body merge (core/bodyMerge.ts) takes a part's shadow lists from
   // the moment it merges the body, so a body merged before that check kept casting for good (measured on the Dunk's phone row: an
-  // onlooker's merged body drawing 2 shadow draws a frame, depending on which of the two ran first). 1 = out of the map now.
+  // onlooker's merged body drawing 2 shadow draws a frame, depending on which of the two ran first). 1 = out of the map now, and
+  // again on each of the next two frames: the light rig judges a mesh that arrives after the venue on the frame after it is added
+  // (LightRig's classify) and would put it back in between.
   if (crowdPhoneCastNow() && (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile') {
-    const gen = sunShadows(scene);
-    if (gen) for (const m of meshes) if (m.skeleton && !m.isDisposed()) gen.removeShadowCaster(m, false);
+    const out = (): void => {
+      const gen = sunShadows(scene);
+      if (gen) for (const m of meshes) if (m.skeleton && !m.isDisposed()) gen.removeShadowCaster(m, false);
+    };
+    out();
+    scene.onBeforeRenderObservable.addOnce(() => { out(); scene.onBeforeRenderObservable.addOnce(out); });
   }
 }
 

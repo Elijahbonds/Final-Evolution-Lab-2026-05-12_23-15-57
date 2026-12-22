@@ -93,7 +93,13 @@ describe('perf.crowdPhoneCastNow', () => {
     withKnob(1, () => {
       const w = world('mobile');
       w.root.position.set(0, 0, 4);
+      // the light rig judges a mesh that arrives after the venue on the frame after it was added (before the body lands) and puts it
+      // back in the map: the body is taken out again on the next two frames
+      const gen = (w.scene.getLightByName('fel_sun') as unknown as { getShadowGenerator(): ShadowGenerator }).getShadowGenerator();
+      w.scene.onBeforeRenderObservable.addOnce(() => gen.addShadowCaster(w.body, false));
       registerCrowdBody(w.scene, w.root);
+      expect(w.casts()).toBe(false);
+      w.frames(1);
       expect(w.casts()).toBe(false);
     });
     withKnob(0, () => {
