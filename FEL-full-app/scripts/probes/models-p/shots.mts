@@ -122,7 +122,7 @@ for (const mode of MODES) for (const profile of PROFILES) {
   await ctx.addInitScript({ content: INIT });
   const p = await ctx.newPage(); const errs: string[] = [];
   p.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
-  p.on('console', (m) => { if (/FEL-LOD|KTX|ktx2|basis/i.test(m.text())) errs.push(m.text().slice(0, 200)); });
+  p.on('console', (m) => { if (/FEL-LOD|KTX|ktx2|basis|FEL-CROWD|compile|shader/i.test(m.text())) errs.push(m.text().slice(0, 200)); });
   try {
     await p.goto(`${PAGE}?mode=${mode}${QUERY ? '&' + QUERY : ''}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
     let state = '';
@@ -151,6 +151,30 @@ for (const mode of MODES) for (const profile of PROFILES) {
       const dx = info.cam.x - h0.x, dz = info.cam.z - h0.z, L = Math.hypot(dx, dz) || 1;
       await p.evaluate((pose) => { (window as any).__SHOT.pose = pose; }, [h0.x + (dx / L) * 1.6, h0.y - 0.05, h0.z + (dz / L) * 1.6, h0.x, h0.y - 0.3, h0.z]);
       await jpg(await grab(p, 6), `${base}-close.jpg`);
+    }
+    // crowd.forgeFront (phase 7): the stands' fan blocks (crowdStands `__crowd_<stand>_<body>`, a forge front-row body is `_f<n>`), and
+    // JOB=stands: the fan nearest the game camera framed from the court's side, 4 m, chest high (the front row is nearest the court)
+    const fans = await p.evaluate((cam) => {
+      const sc = (window as any).__FEL_DEV__.scene;   // cam: the game camera as it was before the close-up moved it
+      const blocks = sc.meshes.filter((m: any) => /^__crowd_.+_f?\d+(_\d+)?$/.test(m.name) && m.thinInstanceCount > 0);
+      let best: number[] | null = null, bd = Infinity;
+      for (const m of blocks) for (const w of m.thinInstanceGetWorldMatrices()) { const t = w.getTranslation(); const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d < bd) { bd = d; best = [t.x, t.y, t.z]; } }
+      return { blocks: blocks.length, front: blocks.filter((m: any) => /_f\d+(_\d+)?$/.test(m.name)).map((m: any) => `${m.name}x${m.thinInstanceCount}`), nearest: best, cam: [cam.x, cam.y, cam.z] };
+    }, info.cam) as { blocks: number; front: string[]; nearest: number[] | null; cam: number[] };
+    row.crowd = { blocks: fans.blocks, front: fans.front };
+    // the kit garments' materials (art.clothSway's plugin rides them): each one's plugins, enabled or not, and whether it is ready
+    row.garments = await p.evaluate(() => {
+      const sc = (window as any).__FEL_DEV__.scene; const out: string[] = []; const seen = new Set();
+      for (const m of sc.meshes) { const mats = m.material?.subMaterials ?? (m.material ? [m.material] : []);
+        for (const mat of mats) { if (!mat || seen.has(mat) || !/^(jersey|shorts)\./i.test(mat.name)) continue; seen.add(mat);
+          const pl = (mat.pluginManager?._plugins ?? []).map((x: any) => `${x.name}:${x.isEnabled ? 1 : 0}`).join(',');
+          out.push(`${m.name}|${mat.name}|${pl}|ready ${m.subMeshes?.[0] ? mat.isReadyForSubMesh?.(m, m.subMeshes[0]) : '?'}`); } }
+      return out.slice(0, 12);
+    });
+    if (JOB === 'stands' && fans.nearest) {
+      const [x, y, z] = fans.nearest; const dx = fans.cam[0] - x, dz = fans.cam[2] - z, L = Math.hypot(dx, dz) || 1;
+      await p.evaluate((pose) => { (window as any).__SHOT.pose = pose; }, [x + (dx / L) * 4, y + 1.3, z + (dz / L) * 4, x, y + 1.0, z]);
+      await jpg(await grab(p, 6), `${base}-stands.jpg`);
     }
     if (JOB === 'cloth') {
       const C = await p.evaluate(() => (window as any).__CLOTH) as { max: number; samples: number; bodies: number; series: number[] };
