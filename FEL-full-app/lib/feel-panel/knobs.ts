@@ -4789,11 +4789,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FAR',
     hint: 'Phone only, and a look cut: a scenery piece whose every copy stands past 25 m of the mat is not drawn. The dojo pavilion, the pines, the columns and the banners stay. 0 = as before.',
   },
-  {
-    id: 'perf.hordePhoneInkNear', label: 'Karate horde on a phone: the ink contour only on agents within 5 m of you', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
-    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_INK_NEAR',
-    hint: 'Phone only, and a look cut: an agent that has stood past 5 m for a second draws no contour line (on a phone a far line is about a pixel, and it costs two draws per body part). A hit still flashes its rim. You and your partner keep yours. 0 = as before.',
-  },
+
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

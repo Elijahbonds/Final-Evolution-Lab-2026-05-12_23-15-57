@@ -90,8 +90,8 @@ import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
 import { fightTally, resetFightTally, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
-import { mountFightSetBatcher, setBodyInk } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
-import { HORDE_INK_NEAR_M, hordePhoneBodies, hordePhoneCrowd, hordePhoneInkNear, fightPhonePlain, inkNearWanted } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
+import { mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
+import { hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
 import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { CombatAnimTree, type CombatAnimInput, type StrikeWeight } from '../anim/combatTree';
 import { BeatOwner } from '../anim/beatOwner';
@@ -301,8 +301,6 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   // clean hits taken are the mode's own `stats`) and the live tally's drop; the fight reads none of it
   const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
   let setBatchDrop: (() => void) | null = null;   // lane/fight-perf: the set's twin pieces batched on a phone (perf.fightPhoneSet)
-  // lane/fight-perf (perf.hordePhoneInkNear): how long each live agent has stood past HORDE_INK_NEAR_M (s), read every 15 frames
-  const inkFar = new WeakMap<Enemy, number>(); let inkNearPhone = false;
   /** The mode's own counts (`stats`, kept for the whole session) as they stood when this run began: the grade reads this run's share. */
   const perfBase = { taken: 0, blocked: 0, reads: 0 };
   // KARATE-NEO-COOP: the core's objects (NeoCombatCore) — the mode renders them
@@ -2010,7 +2008,6 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       if (!karateVenue) VenueKit.buildDojo(ctx.scene);
       EffectsKit.ambient(ctx.scene, 'dojo');
       setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
-      inkNearPhone = hordePhoneInkNear(ctx.scene);
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, { position: new Vector3(0, 0, 1.5), startClip: IDLE_CLIP });
       neverBindPose(player.animator, IDLE_CLIP);
       installSafePlay(player.animator, 'agent-player');
@@ -2165,14 +2162,6 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       sups?.step(dtReal);
       if (spinApplied) { player.root.rotation.y -= spinApplied; spinApplied = 0; }   // the spin layer: back to the real facing first
       clockSec += dtReal; frameNo++;
-      if (inkNearPhone && frameNo % 15 === 0 && player) {   // lane/fight-perf (perf.hordePhoneInkNear): the far agents draw no contour
-        const at = player.root.position, step = 15 * dtReal;
-        for (const e of enemies) {
-          const p = e.mob.char.root.position, far = Math.hypot(p.x - at.x, p.z - at.z) > HORDE_INK_NEAR_M;
-          const t = far ? (inkFar.get(e) ?? 0) + step : 0; inkFar.set(e, t);
-          setBodyInk(e.mob.char.root, inkNearWanted(t));
-        }
-      }
       // IMPROVE (2026-10-06, #17): the time left is published (the bezel's clock) and called at 30 s and 10 s — the run used
       // to cut to TIME! unannounced
       {

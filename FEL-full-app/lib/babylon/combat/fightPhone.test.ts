@@ -8,7 +8,7 @@ const knobs = new Map<string, number>();
 vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => knobs.get(id) ?? def }));
 
 import { FIGHT_PHONE_CEILING, FIGHT_PHONE_STEADY_CAP, PARTICLE_BUDGET, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, phoneModeCeiling, phoneSteadyCap } from '../visual/ParticleBudget';
-import { fightPhoneSet, hordePhoneBodies, fightPhonePlain } from './fightPhone';
+import { FIGHT_FAR_M, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from './fightPhone';
 
 const md = (felTier: string, felModeId: string) => ({ metadata: { felTier, felModeId } });
 const FIGHTS = ['showdown', 'duel', 'mixedcombat'] as const;
@@ -67,14 +67,14 @@ describe('the fights particle ceilings (perf.fightPhoneFx)', () => {
 
 describe('the set and the horde switches', () => {
   it('read the phone tier only', () => {
-    knobs.set('perf.fightPhoneSet', 1); knobs.set('perf.hordePhoneBodies', 1); knobs.set('perf.fightPhonePlain', 1);
-    for (const f of [fightPhoneSet, hordePhoneBodies, fightPhonePlain]) {
+    knobs.set('perf.fightPhoneSet', 1); knobs.set('perf.hordePhoneBodies', 1); knobs.set('perf.fightPhonePlain', 1); knobs.set('perf.hordePhoneCrowd', 1); knobs.set('perf.fightPhoneFar', 1);
+    for (const f of [fightPhoneSet, hordePhoneBodies, fightPhonePlain, hordePhoneCrowd, fightPhoneFar]) {
       expect(f(md('mobile', 'karate')), f.name).toBe(true);
       expect(f(md('desktop', 'karate')), f.name).toBe(false);
       expect(f(md('high', 'karate')), f.name).toBe(false);
     }
-    knobs.clear(); knobs.set('perf.fightPhoneSet', 0); knobs.set('perf.hordePhoneBodies', 0); knobs.set('perf.fightPhonePlain', 0);
-    for (const f of [fightPhoneSet, hordePhoneBodies, fightPhonePlain]) expect(f(md('mobile', 'karate')), f.name).toBe(false);
+    knobs.clear(); for (const k of ['perf.fightPhoneSet', 'perf.hordePhoneBodies', 'perf.fightPhonePlain', 'perf.hordePhoneCrowd', 'perf.fightPhoneFar']) knobs.set(k, 0);
+    for (const f of [fightPhoneSet, hordePhoneBodies, fightPhonePlain, hordePhoneCrowd, fightPhoneFar]) expect(f(md('mobile', 'karate')), f.name).toBe(false);
   });
 
   it('are wired where they act (source checks: the cage merge, the twin batcher and the fighters as shadow movers, the horde spawn)', () => {
@@ -92,4 +92,18 @@ describe('the set and the horde switches', () => {
     // no feel number moved: the horde's phone live cap is still the shipped 10
     expect(src('core/HundredPacing.ts')).toMatch(/HORDE_LIVE_CAP_MOBILE = 10\b/);
   });
+
+  it('the far cut keeps the dojo pavilion, the pines and the banners (all inside FIGHT_FAR_M) and the Duel opts out', () => {
+    const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+    const props = src('visual/venuePropSets.ts');
+    expect(props).toContain("model: 'dojo', at: [0, 0, -18]");   // 18 m: drawn
+    expect(FIGHT_FAR_M).toBeGreaterThan(Math.hypot(0, 18));
+    expect(FIGHT_FAR_M).toBeGreaterThan(16);   // the pine ring
+    expect(FIGHT_FAR_M).toBeLessThan(30);      // the back tree line (30 m) and wall line (34 m) go
+    expect(src('modes/DuelMode.ts')).toContain('mountFightSetBatcher(ctx.scene, { far: false })');
+    const batch = src('combat/fightSetBatch.ts');
+    expect(batch).toContain('mesh.layerMask = 0');            // hidden from the camera, never disabled (a disabled static re-bakes the shadow map)
+    expect(batch).not.toMatch(/mesh\.setEnabled\(false\)/);
+  });
 });
+

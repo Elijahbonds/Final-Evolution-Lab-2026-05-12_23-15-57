@@ -1,6 +1,6 @@
 // lane/fight-perf (perf.fightPhoneSet, fightPhone.ts): the fight set's twin pieces batched on a phone. Kept apart from fightPhone.ts so the
 // particle budget (which reads the knobs there) does not pull in the scene code.
-import type { AbstractMesh, Mesh, Scene, TransformNode } from '@babylonjs/core';
+import type { Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { mountThinGroup } from '../scene/thinLodBatch';
 import { markShadowMover } from '../scene/ShadowCache';
 import { FIGHT_FAR_M, fightPhoneFar, fightPhoneSet } from './fightPhone';
@@ -75,18 +75,4 @@ export function farScenery(scene: Scene, farM: number): number {
     mesh.layerMask = 0; n++;
   }
   return n;
-}
-
-/**
- * lane/fight-perf (perf.hordePhoneInkNear): a body's ink contour on or off, every part back to what the ink mount gave it when on (its
- * own value, read the first time this sees the part: the eyes and soles the phone never inks stay off). Merged bodies follow: bodyMerge
- * reads each part's contour per draw. ChiRim's flash turns a part's contour on for the flash and restores what it found.
- */
-const inkOwn = new WeakMap<AbstractMesh, boolean>();
-export function setBodyInk(root: TransformNode, on: boolean): void {
-  for (const m of root.getChildMeshes(false)) {
-    if (!inkOwn.has(m)) inkOwn.set(m, m.renderOutline);
-    const want = on && inkOwn.get(m)!;
-    if (m.renderOutline !== want) m.renderOutline = want;
-  }
 }
