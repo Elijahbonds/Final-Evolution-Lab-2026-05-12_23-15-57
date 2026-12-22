@@ -66,7 +66,12 @@ describe('1b POST /api/mirror/sessions', () => {
     const r = await post(SUMMARY);
     expect(r.status).toBe(200);
     expect(r.json).toEqual({ id: expect.any(String), saved: true });
-    expect(writesOf(db)).toEqual(['mirrorSession.create']);
+    // lane/rewards-a (rewards.trainStreak, rewards.trainDayXp at 1): a saved set is a training day, so the player's OWN profile
+    // and wallet are written after it (lib/training-day/server.ts; its ledger row names no source, so no Mirror data leaves the
+    // Mirror table). The set is the first write; nothing of the set is copied anywhere else.
+    expect(writesOf(db)[0]).toBe('mirrorSession.create');
+    expect(writesOf(db).filter((w) => !/^(playerProfile|wallet|walletLedgerEntry)\./.test(w))).toEqual(['mirrorSession.create']);
+    for (const w of argsOf(db, 'walletLedgerEntry.create')) expect(JSON.stringify(w)).not.toMatch(/mirror|splitStancePress|reps/i);
     expect(argsOf(db, 'mirrorSession.create')[0].data).toMatchObject({ userId: UID, patternId: 'splitStancePress', reps: 12 });
   });
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { partyInviteUrl } from '@/lib/party/social/config';
+import { withRef } from '@/lib/rewards/shareRef';
 
 const COLORS = ['#22d3ee', '#f43f5e', '#facc15', '#4ade80', '#a855f7', '#fb923c'];
 
@@ -57,7 +58,7 @@ export function InviteBlock({ code }: { code: string }) {
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied' : 'Copy link'}
           </button>
           {canShare ? (
-            <button type="button" onClick={() => { void navigator.share({ title: 'Join my party', url: link }).catch(() => {}); }} className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2 py-1 text-xs text-white/80 hover:border-white/50">
+            <button type="button" onClick={() => { void navigator.share({ title: 'Join my party', url: withRef(link) }).catch(() => {}); /* lane/rewards-a (L8) */ }} className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2 py-1 text-xs text-white/80 hover:border-white/50">
               <Share2 className="h-3.5 w-3.5" /> Share
             </button>
           ) : null}

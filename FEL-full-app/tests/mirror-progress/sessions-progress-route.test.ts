@@ -22,6 +22,8 @@ import { squatReading } from '@/lib/mirror/progressReading';
 import { OPTED_IN_ADULT, REFUSED_SCAN_CASES, argsOf, callsOn, newSpyDb, refusedGateReads, spyPrisma, writesOf, type AgeCase, type SpyDb } from '@/tests/helpers/writeSpyDb';
 
 const UID = 'athlete-progress-1';
+/** lane/rewards-a: the training day's writes after a saved set, the player's own rows only. */
+const TRAINING_DAY_WRITE = /^(playerProfile|wallet|walletLedgerEntry)\./;
 const optIn = vi.mocked(scanSaveOptIn);
 const realOptIn = optIn.getMockImplementation()!;
 const REFUSED = { status: 403, json: { error: 'scan_save_adults_only', saved: false } };
@@ -72,7 +74,11 @@ describe('18+ opted in', () => {
     as(OPTED_IN_ADULT, true);
     const r = await post(SQUAT);
     expect(r.status).toBe(200);
-    expect(writesOf(db)).toEqual(['mirrorSession.create']);
+    // lane/rewards-a (rewards.trainStreak, rewards.trainDayXp at 1): a saved Mirror set is a training day, so the player's OWN
+    // profile and wallet are written after the session (the streak day and the day's tick, lib/training-day/server.ts). The
+    // session is still the first write and nothing else of anyone's is touched.
+    expect(writesOf(db)[0]).toBe('mirrorSession.create');
+    expect(writesOf(db).filter((w) => !TRAINING_DAY_WRITE.test(w))).toEqual(['mirrorSession.create']);
     const data = argsOf(db, 'mirrorSession.create')[0].data;
     expect(data).toMatchObject({ userId: UID, patternId: 'squat', reps: 8 });
     expect(data.faultCounts.lat_rhomboid).toBe(1);
@@ -117,7 +123,11 @@ describe('18+ opted in', () => {
       : real[p as string]) });
     const r = await post(SQUAT);
     expect(r.json).toEqual({ id: expect.any(String), saved: true, recent: null });
-    expect(writesOf(db)).toEqual(['mirrorSession.create']);
+    // lane/rewards-a (rewards.trainStreak, rewards.trainDayXp at 1): a saved Mirror set is a training day, so the player's OWN
+    // profile and wallet are written after the session (the streak day and the day's tick, lib/training-day/server.ts). The
+    // session is still the first write and nothing else of anyone's is touched.
+    expect(writesOf(db)[0]).toBe('mirrorSession.create');
+    expect(writesOf(db).filter((w) => !TRAINING_DAY_WRITE.test(w))).toEqual(['mirrorSession.create']);
   });
 
   it('checkValues that are not a pattern\'s readings (too many keys, a long key, a non-number) are not stored; the session is', async () => {

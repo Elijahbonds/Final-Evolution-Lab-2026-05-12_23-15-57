@@ -68,6 +68,16 @@ const discOverCourt = (): boolean => (urlLook('look.discOverCourt') ?? feel('loo
 export const PHONE_FEET_POOL = 0.6;
 /** The pool's alpha profile across its radius r (0 centre .. 1 rim): (1 - r^2)^POOL_PROFILE — a flat core, a soft rim. */
 export const POOL_PROFILE = 1.6;
+/** look.phoneFeetPoolStrong (lane/fel-quality-phase1, Track 1 quick win T1.6): 1 = on the phone tier the pool under the feet is at least
+ *  POOL_STRONG_FEET dark with a slightly wider flat core (POOL_STRONG_PROFILE); 0 = look.phoneFeetPool alone, as before. No added draw (the
+ *  same pooled disc); desktop and high never make the pool. look.phoneFeetPool's own shipped value is not changed. */
+export const PHONE_FEET_POOL_STRONG = 0;
+export const POOL_STRONG_FEET = 0.8, POOL_STRONG_PROFILE = 1.3;
+const feetPoolStrong = (): boolean => (urlLook('look.phoneFeetPoolStrong') ?? feel('look.phoneFeetPoolStrong', PHONE_FEET_POOL_STRONG)) >= 0.5;
+/** Pure: the pool's darkness and alpha profile for a look.phoneFeetPool value, with the strong switch off or on. */
+export function feetPoolLook(feet: number, strong: boolean): { feet: number; profile: number } {
+  return strong ? { feet: Math.max(feet, POOL_STRONG_FEET), profile: POOL_STRONG_PROFILE } : { feet, profile: POOL_PROFILE };
+}
 /** The most the pool stretches along the sun (a grazing sun), and how far its centre leans away from the sun (× the stretch). */
 export const POOL_MAX_STRETCH = 1.8, POOL_LEAN = 0.18;
 
@@ -86,13 +96,13 @@ const pools = new WeakMap<Scene, Pool>();
 const isMobile = (scene: Scene): boolean => (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
 
 /** The disc: unit diameter, lying flat (the rotation rides each instance), soft edge as vertex alpha. */
-function discMesh(scene: Scene, name: string, r: number, pool = false): Mesh {
+function discMesh(scene: Scene, name: string, r: number, pool = false, profile = POOL_PROFILE): Mesh {
   const disc = MeshBuilder.CreateDisc(name, { radius: r, tessellation: 24, sideOrientation: Mesh.DOUBLESIDE }, scene);
   const pos = disc.getVerticesData(VertexBuffer.PositionKind)!;
   const colors = new Float32Array((pos.length / 3) * 4);
   for (let i = 0; i < pos.length / 3; i++) {
     const dist = Math.hypot(pos[i * 3], pos[i * 3 + 1]) / r;          // the disc lies in XY before the tilt
-    const a = pool ? Math.max(0, 1 - dist * dist) ** POOL_PROFILE      // the feet pool: a flat core, a soft rim
+    const a = pool ? Math.max(0, 1 - dist * dist) ** profile      // the feet pool: a flat core, a soft rim
       : Math.max(0, 1 - dist) ** 1.5;                                   // 1 at the centre, 0 at the rim, most of the disc already faint
     colors[i * 4] = 0; colors[i * 4 + 1] = 0; colors[i * 4 + 2] = 0; colors[i * 4 + 3] = a;
   }
@@ -109,8 +119,8 @@ function poolFor(scene: Scene): Pool {
   let pool = pools.get(scene);
   if (pool) return pool;
   // (the name ends `_contact`: LightRig, GlossyFloor and VenueReflection keep a contact disc out of their lists by that suffix)
-  const feet = Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL)));
-  const base = discMesh(scene, 'fel_discs_contact', 0.5, feet > 0);
+  const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong());
+  const base = discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
   const mat = new StandardMaterial('fel_discs_contact_m', scene);
   mat.disableLighting = true; mat.emissiveColor = Color3.Black(); mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black();
   mat.backFaceCulling = false; mat.alpha = 1;      // the alpha is each instance's colour; the vertex alpha turns blending on

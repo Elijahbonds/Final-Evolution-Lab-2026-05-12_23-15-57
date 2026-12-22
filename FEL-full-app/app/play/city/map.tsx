@@ -22,6 +22,7 @@ import { cityArtsDoors } from '@/lib/adventure/city/cityArts';   // lane/city-c4
 import { citySportsDoors } from '@/lib/adventure/city/citySports';   // lane/city-c5: and the sports places'
 import { cityEdgesDoors } from '@/lib/adventure/city/cityEdges';   // lane/city-c6: and the edges' places and start grids
 import { cityStormDoors } from '@/lib/adventure/city/cityStormside';   // lane/city-c7: and Stormside's six (city.stormside)
+import { sweepPlaceholder } from '@/lib/ui/placeholderTags';   // lane/fel-quality-phase1 #4 (ui.placeholderSweep, ships 0 = each name as before)
 
 const W = CITY_RECT.maxX - CITY_RECT.minX, H = CITY_RECT.maxZ - CITY_RECT.minZ;
 
@@ -65,12 +66,12 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
             {CITY_DISTRICTS.map((d) => d.cells.map(([k, r]) => { const q = pieceRect(k, r); return <rect key={`${d.id}${k},${r}`} x={q.minX} y={q.minZ} width={64.5} height={64.5} fill={d.color} opacity={d.edge && !d.walkable ? 0.45 : d.id === district ? 1 : 0.8} />; }))}
             {v1Spots().map((s) => <rect key={s.id} x={s.at[0] - 9} y={s.at[1] - 15} width={18} height={30} fill="#3B6E8F" />)}
             {GATE_ARCHES.map((a) => <circle key={a.id} cx={a.x} cy={a.z} r={7} fill={a.lit ? '#FFC65A' : '#4A4F5C'} stroke="#000" strokeWidth={2} />)}
-            {cityServiceDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-service-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name}</title></circle>)}
-            {cityArtsDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-arts-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name}</title></circle>)}{/* lane/city-c4a */}
-            {citySportsDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-sports-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name}</title></circle>)}{/* lane/city-c5 */}
-            {cityEdgesDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-edges-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name.replace('[PLACEHOLDER] ', '')}</title></circle>)}{/* lane/city-c6 */}
-            {cityStormDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-storm-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.isDrained ? '#6E7278' : d.colors.awning} stroke="#000" strokeWidth={2}><title>{d.name}</title></circle>)}{/* lane/city-c7: grey while drained */}
-            {doorsOnList(doors).map((d) => <rect key={d.id} data-testid={`city-map-door-${d.id}`} x={d.ring[0] - 9} y={d.ring[1] - 9} width={18} height={18} fill="#FFC65A" stroke="#000" strokeWidth={3}><title>{d.name}</title></rect>)}
+            {cityServiceDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-service-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{sweepPlaceholder(d.name)}</title></circle>)}
+            {cityArtsDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-arts-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{sweepPlaceholder(d.name)}</title></circle>)}{/* lane/city-c4a */}
+            {citySportsDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-sports-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{sweepPlaceholder(d.name)}</title></circle>)}{/* lane/city-c5 */}
+            {cityEdgesDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-edges-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.colors.awning} stroke="#000" strokeWidth={2}><title>{sweepPlaceholder(d.name.replace('[PLACEHOLDER] ', ''))}</title></circle>)}{/* lane/city-c6 */}
+            {cityStormDoors(doors).map((d) => <circle key={d.id} data-testid={`city-map-storm-${d.id}`} cx={d.ring[0]} cy={d.ring[1]} r={7} fill={d.isDrained ? '#6E7278' : d.colors.awning} stroke="#000" strokeWidth={2}><title>{sweepPlaceholder(d.name)}</title></circle>)}{/* lane/city-c7: grey while drained */}
+            {doorsOnList(doors).map((d) => <rect key={d.id} data-testid={`city-map-door-${d.id}`} x={d.ring[0] - 9} y={d.ring[1] - 9} width={18} height={18} fill="#FFC65A" stroke="#000" strokeWidth={3}><title>{sweepPlaceholder(d.name)}</title></rect>)}
             {CITY_DISTRICTS.filter((d) => d.walkable).map((d) => { const [x, z] = labelAt(d); return <text key={d.id} x={x} y={z} textAnchor="middle" fontSize={28} fontWeight={800} fill="#fff" stroke="#000" strokeWidth={5} paintOrder="stroke">{d.name}</text>; })}
             {CITY_STOPS.map((s) => (
               <g key={s.id} role="button" aria-label={`Go to ${s.name}`} onClick={() => go(s.id)} style={{ cursor: 'pointer' }}>

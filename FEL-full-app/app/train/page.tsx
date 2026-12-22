@@ -11,6 +11,12 @@ import { TabPage } from '@/components/shell/tab-page';
 import { DailyDrillCard } from '@/components/daily-drill/daily-drill-card';
 import { loadDailyDrill } from '@/lib/daily-drill/load';
 import { loadWarmupContext } from '@/lib/coach/warmupServer';
+// lane/rewards-a (L1): the "Trained today" line and training weeks, behind TRAINING_DAYS_ENABLED and rewards.trainLine
+import { TrainedTodayLine } from '@/components/training-day/trained-today-line';
+import { loadTrainingView } from '@/lib/training-day/server';
+import { programDoneFrom } from '@/lib/training-day/deps';
+import { isTrainingDaysEnabled } from '@/lib/flags';
+import { trainLineOn } from '@/lib/rewards/switches';
 import { DoorsRow } from '@/components/shell/doors-row';
 // MIRROR-PROGRESS (2026-10-07): a coached athlete's door to today's session, first on the page (nothing for anyone else)
 import { TodayCard } from '@/components/coach/today-card';
@@ -63,6 +69,8 @@ export default async function TrainPage() {
   const me = (session?.user as { id?: string } | undefined)?.id;
   if (!me) redirect(loginPath('/train'));
 
+  // lane/rewards-a (L1): started beside the batch below; null (nothing drawn) unless the flag and the switch are on
+  const trainingLine = isTrainingDaysEnabled() && trainLineOn() ? loadTrainingView(prisma, me, new Date(), { programDone: programDoneFrom(prisma) }).catch(() => null) : Promise.resolve(null);
   const [coachLink, coachesAnyone, programCount, todayCard, dailyDrill, groupsOpen, squadsOpen, signatureProgramsOpen, combineResultsOpen] = await Promise.all([
     prisma.coachClient.findFirst({ where: { clientId: me, endedAt: null }, select: { coach: { select: { name: true } } } }).catch(() => null),
     prisma.coachClient.findFirst({ where: { coachId: me, endedAt: null }, select: { id: true } }).catch(() => null),
@@ -228,6 +236,7 @@ export default async function TrainPage() {
       {groupsOpen ? <MyGroupSessions compact /> : null}
       <ResumeProgramCard />
       <DailyDrillCard view={dailyDrill} />
+      <TrainedTodayLine view={await trainingLine} />
       <WeekCardEntry />
       {GROUPS.map((g) => (
         <section key={g} aria-labelledby={`train-${g}`} className="mt-8 first:mt-0">

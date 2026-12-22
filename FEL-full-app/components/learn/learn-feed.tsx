@@ -35,6 +35,7 @@ import { FeedCard, TestYourself, type FeedSlide } from './feed-card';
 import { TopicPicker } from './topic-picker';
 import { GoalRing, ProgressView } from './progress-view';
 import type { TopicId } from '@/lib/knowledge/types';
+import { refHomeLink } from '@/lib/rewards/shareRef';
 
 type View = 'feed' | 'picker' | 'topics' | 'progress';
 const FIRST_BATCH = 10;
@@ -227,7 +228,9 @@ export function LearnFeed() {
   }, [picks, update, afterEvent]);
 
   const share = useCallback(async (slide: FeedSlide) => {
-    const text = shareText(slide.card);
+    // lane/rewards-a (L8, rewards.shareRef): a verified adult's card share carries their ?ref= home link; anyone else's is as before
+    const ref = refHomeLink(window.location.origin);
+    const text = ref ? `${shareText(slide.card)} ${ref}` : shareText(slide.card);
     try {
       if (typeof navigator.share === 'function') { await navigator.share({ text }); return; }
       await navigator.clipboard.writeText(text);
