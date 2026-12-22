@@ -12,7 +12,7 @@
 // with the guard off (art.sharedSkinGuard 0) and must show the float, so this test is known to see the bug it guards.
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { NullEngine, Scene, ArcRotateCamera, Vector3, SceneLoader, type AbstractMesh, type Mesh, type Skeleton } from '@babylonjs/core';
+import { NullEngine, Scene, ArcRotateCamera, Vector3, SceneLoader, Logger, type AbstractMesh, type Mesh, type Skeleton } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 
 const ROOT = resolve(__dirname, '..');
@@ -42,7 +42,8 @@ function measure(scene: Scene, b: Body): { headY: number; minY: number; maxY: nu
   const headY = head?.getTransformNode()?.getAbsolutePosition().y ?? NaN;
   let minY = Infinity, maxY = -Infinity, localMaxAbs = 0;
   for (const m of hairOf(scene)) {
-    m.refreshBoundingInfo({ applySkeleton: true, applyMorph: true });
+    // a part on CPU skinning already holds its skinned positions in its own buffer: skinning them again would double the pose
+    m.refreshBoundingInfo({ applySkeleton: m.computeBonesUsingShaders, applyMorph: true });
     const bb = m.getBoundingInfo().boundingBox;
     minY = Math.min(minY, bb.minimumWorld.y); maxY = Math.max(maxY, bb.maximumWorld.y);
     for (const v of m.getVerticesData('position') ?? []) localMaxAbs = Math.max(localMaxAbs, Math.abs(v));
@@ -76,6 +77,7 @@ const sitsOnHead = (r: ReturnType<typeof measure>): boolean => r.minY > r.headY 
 const fmt = (r: ReturnType<typeof measure>): string => `head ${r.headY.toFixed(3)}, hair ${r.minY.toFixed(3)}-${r.maxY.toFixed(3)}`;
 
 async function main(): Promise<void> {
+  Logger.LogLevels = Logger.ErrorLogLevel;
   const quiet = console.log; console.warn = () => undefined; console.info = () => undefined;
   console.log = (...a: unknown[]) => { if (!/^(BJS|\[FEL-)/.test(String(a[0]))) quiet(...a); };
   console.log('kit respawn (F11): the hair of a second spawn sits on the head');
