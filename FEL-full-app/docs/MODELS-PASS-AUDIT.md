@@ -595,7 +595,7 @@ terms for its outputs (ART-BRIEF §0).
   sweep: an estimate until the first file).
 - Rows, numbers, flags and what is left: `docs/FEEL-PANEL.md`, "models-k".
 
-## 10. Phases 6 and 7: results (lane/models-p, 2026-12-22)
+## 11. Phases 6 and 7: results (lane/models-p, 2026-12-22)
 
 The rows, the method and the pictures are in docs/FEEL-PANEL.md, "lane/models-p". The decisions and the findings for the owner are in
 docs/OWNER-DECISIONS.md, "The models pass, phases 6 and 7". The evidence (sheets and raw rows) was left in the lane's scratch folder
