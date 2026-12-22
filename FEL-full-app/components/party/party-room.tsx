@@ -28,6 +28,7 @@ import { turnStandings } from '@/lib/party/turns';
 import { prqGrade } from '@/lib/prq';
 import { usePartyRoom } from './use-party-room';
 import { badgeBackgrounds, quietInk, readableInk } from './ink';
+import { withRef } from '@/lib/rewards/shareRef';
 
 // SCREEN-FIXES (2026-11-10): the small coloured text at AA (components/party/ink.ts). Worked out once: the colours are fixed.
 const SEAT_INK = SEAT_COLORS.map((c) => quietInk(c));
@@ -74,7 +75,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
   const share = async () => {
     if (!invite) return;
     try {
-      if (navigator.share) { await navigator.share({ title: `Play ${mode.title} with me`, text: `Join my game — code ${code}`, url: invite }); return; }
+      if (navigator.share) { await navigator.share({ title: `Play ${mode.title} with me`, text: `Join my game — code ${code}`, url: withRef(invite) }); return; }   // lane/rewards-a (L8)
     } catch { /* cancelled: fall through to copy */ }
     try { await navigator.clipboard.writeText(invite); setShared('copied'); setTimeout(() => setShared('idle'), 2500); } catch { /* no clipboard: the code is on screen */ }
   };
