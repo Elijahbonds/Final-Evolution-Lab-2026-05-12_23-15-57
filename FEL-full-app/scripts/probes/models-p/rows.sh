@@ -3,7 +3,7 @@
 # port :3963): _perf-sweep.mts on the static zone page (scripts/probes/coast-islands/zone-entry.ts), SEED 7, RASTER 4, 6 game s, ?perf=off,
 # upright and sideways. One gate hold; the page is built inside it (the hold owns both cpu slots), the server stopped by its own PID.
 #   /home/user/wt/gate-run.sh 890 bash scripts/probes/models-p/rows.sh <outDir> <TAG>[:<feel json>] [...]
-# env MODES (default onevone), PROFILES (default portrait,landscape), HOLD_SEC (default 840: start no new sweep past it).
+# env PAR (sweeps at once, default 1), MODES (default onevone), PROFILES (default portrait,landscape), HOLD_SEC (default 840: start no new sweep past it).
 set -u
 cd "$(dirname "$0")/../../.."
 OUT=$1; shift; mkdir -p "$OUT"
@@ -15,12 +15,13 @@ SITE=${SITE:-$OUT/site}
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 &
 SRV=$!
 JOBPID=
-trap 'kill $SRV 2>/dev/null; [ -n "$JOBPID" ] && kill $JOBPID 2>/dev/null' EXIT
+trap 'kill $SRV 2>/dev/null; [ -n "$JOBPID" ] && kill $JOBPID 2>/dev/null; for p in ${PIDS[@]:-}; do kill $p 2>/dev/null; done' EXIT
 trap 'exit 143' TERM INT
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/zone.html" && break; sleep 1; done
 enc() { node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$1"; }
 export CHROMIUM_EXE=${CHROMIUM_EXE:-$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome 2>/dev/null | head -1)}
 export PAGE="http://127.0.0.1:$PORT/zone.html" SEED=7 RASTER=4 SECONDS=6 THROTTLE=4
+ITEMS=()
 for job in "$@"; do
   tag=${job%%:*}; feel=; [ "$tag" != "$job" ] && feel=${job#*:}
   q="?perf=off"; [ -n "$feel" ] && q="?perf=off&feel=$(enc "$feel")"
@@ -31,12 +32,19 @@ for job in "$@"; do
     JOBPID=$!; wait $JOBPID; JOBPID=
     tail -3 "$OUT/log-$tag.txt"; continue
   fi
-  for mode in ${MODES:-onevone}; do for prof in ${PROFILES:-portrait landscape}; do
-    left=$(( END - $(date +%s) )); [ $left -lt 60 ] && { echo "SKIPPED (hold ending): $tag $mode $prof"; continue; }
-    echo "== $tag $mode $prof $(date +%T) (${left}s left)"
-    OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=$mode PROFILES=$prof timeout $left npx tsx ${SWEEP:-scripts/probes/_perf-sweep.mts} > "$OUT/log-$tag-$mode-$prof.txt" 2>&1 &
-    JOBPID=$!; wait $JOBPID; JOBPID=
-    grep -E "draws|ERR|error" "$OUT/log-$tag-$mode-$prof.txt" | head -3
-  done; done
+  for mode in ${MODES:-onevone}; do for prof in ${PROFILES:-portrait landscape}; do ITEMS+=("$tag|$q|$mode|$prof"); done; done
 done
+# the sweeps, PAR at a time (default 1). Draw, mesh and texture counts do not depend on frame time (?perf=off, the virtual clock,
+# SEED 7), so two at once inside the hold measure the same rows; frame times from a PAR 2 hold are not comparable and not reported.
+PIDS=()
+for it in "${ITEMS[@]}"; do
+  IFS='|' read -r tag q mode prof <<< "$it"
+  while [ "$(jobs -rp | grep -vx "$SRV" | wc -l)" -ge "${PAR:-1}" ]; do sleep 2; done
+  left=$(( END - $(date +%s) )); [ $left -lt 60 ] && { echo "SKIPPED (hold ending): $tag $mode $prof"; continue; }
+  echo "== $tag $mode $prof $(date +%T) (${left}s left)"
+  ( OUT="$OUT/sweep" TAG=$tag QUERY="$q" MODES=$mode PROFILES=$prof timeout $left npx tsx ${SWEEP:-scripts/probes/_perf-sweep.mts} > "$OUT/log-$tag-$mode-$prof.txt" 2>&1
+    echo "-- $tag $mode $prof: $(grep -E "draws" "$OUT/log-$tag-$mode-$prof.txt" | head -1)" ) &
+  PIDS+=($!)
+done
+for p in "${PIDS[@]}"; do wait $p; done
 echo "end $(date +%T)"

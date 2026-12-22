@@ -2,10 +2,12 @@
 // docs/MODELS-PASS-AUDIT.md finding F11: the kit's hair floating ~7 cm above the head on a later spawn of the body in one scene).
 //
 // WHAT WENT WRONG (measured on the gallery rig, scripts/probes/models-p/rig.mts JOB=f11). CharacterLibrary.spawn clones the body from
-// the scene's cached container; a clone SHARES the container's geometry (Babylon's Mesh clone). When a part's shader fails to compile,
-// Babylon's fallback (EffectFallbacks.reduce) switches that part to CPU skinning (computeBonesUsingShaders = false), and
-// Mesh.applySkeleton then writes the skinned, POSED positions into the geometry's position buffer, every frame. That buffer is the
-// container's: every later spawn of the body read those posed world positions as its bind pose. The kit's parts are quantized
+// the scene's cached container; a clone SHARES the container's geometry (Babylon's Mesh clone). Two things switch a body's parts to
+// CPU skinning (computeBonesUsingShaders = false): our own SkinningGuard (lib/babylon/anim/SkinningGuard.ts, "Forcing CPU skinning
+// for this character", the trigger on the rig: it fired 45 drawn frames after the spawn, after the spawn was measured) and Babylon's
+// shader-compile fallback (EffectFallbacks.reduce). Either way Mesh.applySkeleton then writes the skinned, POSED positions into the
+// geometry's position buffer, every frame. That buffer is the container's: every later spawn of the body read those posed positions
+// as its bind pose. The kit's parts are quantized
 // (their inverse bind matrices carry the dequantization), so the posed positions came out squashed and high: the buzz cut's box went
 // from 1.53-1.75 m to 1.81-1.83 m, a dark dot above a bald head, following the body.
 //

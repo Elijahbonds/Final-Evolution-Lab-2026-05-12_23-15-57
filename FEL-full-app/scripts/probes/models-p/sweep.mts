@@ -136,10 +136,10 @@ const INSTRUMENT = `(() => {
     let parts = 0;
     for (const ps of scene.particleSystems) parts += ps.getActiveCount ? ps.getActiveCount() : 0;
     const act = scene.getActiveMeshes();
-    let verts = 0; for (let i = 0; i < act.length; i++) verts += act.data[i].getTotalVertices();
+    let verts = 0, skinned = 0; for (let i = 0; i < act.length; i++) { verts += act.data[i].getTotalVertices(); if (act.data[i].skeleton) skinned++; }
     const fr0 = {
       work: te - tb, update: ta - tb, anim: taa - ta, render: te - taa,
-      draws: si.drawCallsCounter.current, shadowDraws: sd, rtDraws: od, meshes: act.length, verts, parts, psys: scene.particleSystems.length,
+      draws: si.drawCallsCounter.current, shadowDraws: sd, rtDraws: od, meshes: act.length, skinned, verts, parts, psys: scene.particleSystems.length,
     };
     // hoops-items (TRACE_WORST=1): the shadow cache's bakes so far and why the last one ran, and the body merge's counters, per frame
     if (${process.env.TRACE_WORST === '1'}) {
@@ -300,6 +300,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       updP50: pct(col('update'), 0.5), animP50: pct(col('anim'), 0.5), renP50: pct(col('render'), 0.5),
       draws: pct(col('draws'), 0.5), drawsMax: Math.max(...col('draws')),
       meshes: pct(col('meshes'), 0.5), meshesMax: Math.max(...col('meshes')),
+      skinned: pct(col('skinned'), 0.5), skinnedMax: Math.max(...col('skinned')), skinnedMin: Math.min(...col('skinned')),   // models-p: active body (skinned) meshes
       vertsK: pct(col('verts'), 0.5) / 1000, vertsMaxK: Math.max(...col('verts')) / 1000,
       parts: pct(col('parts'), 0.5), partsMax: Math.max(...col('parts')), psysMax: Math.max(...col('psys')),
       shadowDraws: pct(col('shadowDraws'), 0.5), shadowDrawsMax: Math.max(...col('shadowDraws')), rtDraws: pct(col('rtDraws'), 0.5),

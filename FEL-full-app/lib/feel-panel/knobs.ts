@@ -4485,7 +4485,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'art.sharedSkinGuard', label: 'Bodies: a part moved to CPU skinning keeps its own copy of the shape (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/sharedSkinGuard.ts SHARED_SKIN_GUARD',
-    hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a part shader fails to compile, the engine skins that part on the CPU and writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
+    hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
   },
 ];
 

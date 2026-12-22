@@ -6770,8 +6770,9 @@ first); `city.presence` (netd redeploy and the two-phone test, city-c10).
 
 **F11, the kit hair floating above the head on a later spawn (fixed, `art.sharedSkinGuard` 1).** Measured on the gallery rig
 (`scripts/probes/models-p/rig.mts JOB=f11`, `diag.ts`): a spawned body shares its geometry with the scene's cached container. When a
-part's shader fails to compile, the engine's fallback skins that part on the CPU, and the CPU skinning writes the posed positions into
-the geometry, which is the container's. The next spawn of the file read them as its rest shape; the kit's parts are quantized (the
+body is switched to CPU skinning (on the rig by our own `SkinningGuard`, which logged "SKINNING STALL ... Forcing CPU skinning for
+this character" 45 drawn frames after the spawn; the engine's shader-compile fallback does the same), the CPU skinning writes the
+posed positions into the geometry, which is the container's. The next spawn of the file read them as its rest shape; the kit's parts are quantized (the
 dequantization sits in the inverse bind matrices), so the buzz cut came out as a 2 cm sliver at 1.81-1.83 m over a head at 1.54 m.
 On the rig it struck whichever spawn followed the fallback (the third of three, or the second), and only with `art.faceRig` on
 (with the face rig off, three spawns were clean). The guard copies the geometry before the first CPU skinning; a part on GPU skinning
