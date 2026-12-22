@@ -6760,3 +6760,20 @@ switch that ships 0 is there): the shipped rows are the ones it holds.
 **What is left.** The Help Desk's drop-in queue (needs new storage: an owner decision); the publishing rooms (with `/studio`);
 the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
 first); `city.presence` (netd redeploy and the two-phone test, city-c10).
+
+## lane/models-p (2026-12-22): the people (docs/MODELS-PASS-AUDIT.md phases 6 and 7)
+
+| Knob | Ships | What 1 does | What 0 does |
+|---|---|---|---|
+| `art.sharedSkinGuard` | **1** | a body part the engine moves to CPU skinning takes its own copy of its geometry first | as before: the posed shape leaks into the next spawn of that body file |
+| `perf.autoLodRows` | 0 | the LOD rule of `perf.autoLod` runs on the phone in the modes listed in `AUTO_LOD_ROWS` (`lib/babylon/core/autoLod.ts`) | only `perf.autoLod` decides, as before |
+
+**F11, the kit hair floating above the head on a later spawn (fixed, `art.sharedSkinGuard` 1).** Measured on the gallery rig
+(`scripts/probes/models-p/rig.mts JOB=f11`, `diag.ts`): a spawned body shares its geometry with the scene's cached container. When a
+part's shader fails to compile, the engine's fallback skins that part on the CPU, and the CPU skinning writes the posed positions into
+the geometry, which is the container's. The next spawn of the file read them as its rest shape; the kit's parts are quantized (the
+dequantization sits in the inverse bind matrices), so the buzz cut came out as a 2 cm sliver at 1.81-1.83 m over a head at 1.54 m.
+On the rig it struck whichever spawn followed the fallback (the third of three, or the second), and only with `art.faceRig` on
+(with the face rig off, three spawns were clean). The guard copies the geometry before the first CPU skinning; a part on GPU skinning
+is never touched. Pinned by `scripts/kit-respawn-tests.ts` (NullEngine: spawn, force the fallback on the hair, dispose, spawn: the
+hair sits on the head; a control with the guard at 0 must reproduce the float, and does: 1.814-1.838 m over 1.540 m).
