@@ -1096,6 +1096,26 @@ describe('the feel knob catalogue', () => {
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
   });
 
+  it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
+    const MODELS_C: ReadonlyArray<readonly [string, string, string]> = [
+      ['art.creatureBodyV1', 'lib/babylon/adventure/world/creatureBody.ts', 'ART_CREATURE_BODY_V1'],
+      ['art.creatureGait', 'lib/sanctuary/gait.ts', 'ART_CREATURE_GAIT'],
+      ['art.foeBodiesV1', 'lib/babylon/adventure/world/foeBodies.ts', 'ART_FOE_BODIES_V1'],
+      ['art.growthReads', 'lib/sanctuary/face.ts', 'ART_GROWTH_READS'],
+    ];
+    for (const [id, file, name] of MODELS_C) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Art · models']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(k.hint, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
+
+
   it('lane/perf-carry: crowd.shareVat is one switch in the Crowd group, its constant in crowdStands; ships 1 (measured)', () => {
     const src = readFileSync('lib/babylon/visual/crowd/crowdStands.ts', 'utf8');
     const k = FEEL_KNOB_BY_ID.get('crowd.shareVat')!;

@@ -555,3 +555,28 @@ terms for its outputs (ART-BRIEF §0).
   ride dragon inside a mode (none mounts it); the people's saved looks; the Sanctuary with seven creatures at once (the row's own sweep
   owns that).
 - Nothing in the app changed. No knob was added, so no knob ships; no tuned number moved; no test was relaxed.
+
+---
+
+## 10. Phases 2, 3, 4, 5 and 10 carried out (lane/models-c, 2026-12-22)
+
+- **Phase 2** (`art.creatureBodyV1`, ships 0): `lib/sanctuary/bodyBake.ts` bakes a built garden body into one vertex-coloured mesh whose
+  vertices follow the body's own nodes on the CPU (no skeleton: a skinned mesh counts as a person in `skinnedBodies` and takes the
+  people's AnimeInk, kicker, ramp and rim passes; phase 9 should know). `lib/babylon/adventure/world/creatureBody.ts` wears it on the
+  road through one hook each in `AdventureMode.ts`, `AdventureBRMode.ts` and `zoneLife.ts`; a failing build falls back to the capsule.
+  Phone cost +3 draws / +1 mesh a creature (the bar: +7 / +3). Not shot: the modes at play distance.
+- **Phase 3** (`art.creatureGait`, **ships 1**): `lib/sanctuary/gait.ts`. Slide (`scripts/probes/models-c/gait-measure.ts`, both feet
+  of a pair counted, which is why today's cycle reads about 100 % where §3 F3 counted the stance half): pup 100 % → 0–0.2 %, strider
+  100–170 % → 0 %, sprout 99–100 % → 0.8–3.9 % (a hop with a Hermite flight curve).
+- **Phase 4** (`art.foeBodiesV1`, ships 0): `lib/babylon/adventure/world/foeBodies.ts`, one hook in `world/view.ts buildMonsterBody`.
+  Tests pin each body inside its capsule and each weak point's centre on or outside the surface, facing out. The Stillwarden's
+  weak points are on its surface now (F4). Left: the read at play distance (§8 note in OWNER-DECISIONS).
+- **Phase 5** (`art.growthReads`, ships 0): `lib/sanctuary/{face,reads}.ts` and `body.ts`: a mouth and brows (the five faces by
+  ART-BRIEF §4's names), membrane wings over three bones, paws, the evolution eased over 1.1 s with a burst, the body baked to one mesh
+  in the garden (a failing bake keeps the parts). Left: the 27-tile sheet.
+- **Phase 10**: the rows re-measured upright and sideways (FEEL-PANEL, "models-c"); none rose, so `mobileBudget.json` is unchanged
+  (as shipped every row is its value with the knobs at 0, which matches the file's `sanctuary` 232 / 154 / 50). Finding:
+  `coast_zone` reads 84 MB of texture with every knob at 0, over its 76; not this lane's. The sheets were re-shot under the FEL Look,
+  before beside after, desktop and phone.
+- `assumption:` the road partner wears no growth-look size; `assumption:` the strider's wings are membranes as the pup's; the growth
+  look's warmth now glows every baked part (it lit only the body's own material before).

@@ -39,7 +39,8 @@ import { GrindSparksView } from '../adventure/rails/view';
 import { SpeedFlightView } from '../adventure/flight/view';
 import { bindCombatView, type CombatView } from '../adventure/combat/view';
 import { bindMagicView, type MagicView } from '../adventure/magic/view';
-import { buildCreatureBody, placeBody, type PlaceholderBody } from '../adventure/world/view';
+import { placeBody, type PlaceholderBody } from '../adventure/world/view';
+import { partnerCreatureBody } from '../adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
 import { loadAdventureSave } from '../adventure/save';
 import { BRMatch, BR_PLAYER_ID, type BRFighter, type BRResult } from '../adventure/br/match';
 import { buildBRMapView, buildLootView, buildZoneView, type BRMapView, type LootView, type ZoneView } from '../adventure/br/view';
@@ -148,7 +149,7 @@ export const AdventureBRMode: ModeDefinition = {
     const spawnFighter = async (f: BRFighter): Promise<void> => {
       const a = match.world.actors.get(f.id)!;
       if (f.partnerSeat && f.partner.kind === 'creature') {
-        const ph = buildCreatureBody(scene, a, f.partner.element, f.partner.creature?.stage ?? 1);
+        const ph = partnerCreatureBody(scene, a, f.partner, f.partner.creature?.stage ?? 1, save);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody); the seat is the human's own partner
         bodies.set(f.id, makeBody(S0, match, a, ph.root, ph.pose, undefined, ph, f.team));
         return;
       }
@@ -329,7 +330,8 @@ async function spawnSummonBody(ctx: ModeContext, S: St, a: AdventureActor): Prom
   S.spawning.add(a.id);
   try {
     if (owner.partner.kind === 'creature') {
-      const ph = buildCreatureBody(ctx.scene, a, owner.partner.element, owner.partner.creature?.stage ?? 1);
+      const look = owner.human ? (() => { try { return loadAdventureSave({ now: Date.now() }).save; } catch { return null; } })() : null;   // read for the tint and accessory
+      const ph = partnerCreatureBody(ctx.scene, a, owner.partner, owner.partner.creature?.stage ?? 1, look);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
       S.bodies.set(a.id, makeBody({ impMats: S.impMats, scene: ctx.scene }, S.match, a, ph.root, ph.pose, undefined, ph, owner.team));
       return;
     }
