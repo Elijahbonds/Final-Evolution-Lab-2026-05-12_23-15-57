@@ -4487,6 +4487,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/sharedSkinGuard.ts SHARED_SKIN_GUARD',
     hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
   },
+  {
+    id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: out of the shadow map the moment they land (1) / at the first distance check (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
+    hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran at the first distance check, a few frames after a body landed. A body the body merge joined before that check kept casting for good, two extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body leaves the shadow map the moment it lands. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

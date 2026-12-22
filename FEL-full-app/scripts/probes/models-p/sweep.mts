@@ -136,7 +136,7 @@ const INSTRUMENT = `(() => {
     let parts = 0;
     for (const ps of scene.particleSystems) parts += ps.getActiveCount ? ps.getActiveCount() : 0;
     const act = scene.getActiveMeshes();
-    let verts = 0, skinned = 0; for (let i = 0; i < act.length; i++) { verts += act.data[i].getTotalVertices(); if (act.data[i].skeleton) skinned++; }
+    let verts = 0, skinned = 0; const ns = R.ns || (R.ns = {}); for (let i = 0; i < act.length; i++) { const m = act.data[i]; verts += m.getTotalVertices(); if (m.skeleton) skinned++; ns[m.name + '|' + (m.skeleton ? 'sk' : '')] = (ns[m.name + '|' + (m.skeleton ? 'sk' : '')] || 0) + 1; }
     const fr0 = {
       work: te - tb, update: ta - tb, anim: taa - ta, render: te - taa,
       draws: si.drawCallsCounter.current, shadowDraws: sd, rtDraws: od, meshes: act.length, skinned, verts, parts, psys: scene.particleSystems.length,
@@ -203,8 +203,11 @@ const SNAPSHOT = `(() => {
     animGroups: scene.animationGroups.filter((g) => g.isPlaying).length,
     beforeRenderObs: scene.onBeforeRenderObservable.observers.length, afterAnimObs: scene.onAfterAnimationsObservable.observers.length,
     gov: window.__FEL_PERF__ ? window.__FEL_PERF__.state() : null,
+    // models-p: what each shadow map draws (caster name, sub-meshes, visible) and the body merge's per-group verdict (the shadow-draws diagnosis)
+    casterList: (() => { const o = []; for (const l of scene.lights) { const g = l.getShadowGenerator && l.getShadowGenerator(); const sm = g && g.getShadowMap && g.getShadowMap(); if (!sm || !sm.renderList) continue; for (const m of sm.renderList) if (m.isEnabled() && m.isVisible !== false) o.push(m.name + '|' + (m.subMeshes ? m.subMeshes.length : 0) + '|' + (m.skeleton ? 'sk' : '') + '|' + (m.layerMask >>> 0)); } return o; })(),
+    merge: (() => { const bm = scene.__felBodyMerge; if (!bm) return null; try { return { stats: bm.stats(), groups: bm.detail().map((d) => d.root + ': ' + d.groups.join(' ; ')) }; } catch (e) { return String(e); } })(),
     // models-p: every active mesh by name and material, and every skinned mesh's file root (the LOD diagnosis)
-    active: (() => { const a = scene.getActiveMeshes(); const o = []; for (let i = 0; i < a.length; i++) { const m = a.data[i]; o.push(m.name + '|' + (m.material ? m.material.name : '') + '|' + (m.skeleton ? 'sk' : '') + '|' + (m.isVisible ? 'v' : 'h')); } return o; })(),
+    active: (() => { const a = scene.getActiveMeshes(); const o = []; for (let i = 0; i < a.length; i++) { const m = a.data[i]; o.push(m.name + '|' + (m.material ? m.material.name : '') + '|' + (m.skeleton ? 'sk' : '') + '|' + (m.isVisible ? 'v' : 'h') + '|' + (m.subMeshes ? m.subMeshes.length : 0) + '|' + (m.material && m.material.subMaterials ? m.material.subMaterials.map((x) => x ? x.name : '-').join(',') : '')); } return o; })(),
   };
 })()`;
 
@@ -285,6 +288,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     await send(1);
     const fr = (await ev(() => (window as any).__REC.frames)) as Array<Record<string, number>>;
     const govLog = (await ev(() => (window as any).__REC.gov)) as unknown[];
+    const meshFrames = (await ev(() => (window as any).__REC.ns || {})) as Record<string, number>;   // models-p: frames each active mesh was drawn in
     const heapRec = (await ev(() => { const R = (window as any).__REC; return { churn: R.churn, peak: R.peak, calib: R.calib, t0: R.t0, now: performance.now() }; })) as { churn: number; peak: number; calib: number[]; t0: number; now: number };
     await cdp.send('HeapProfiler.collectGarbage');
     const heapUse = await cdp.send('Runtime.getHeapUsage') as { usedSize: number };
@@ -300,7 +304,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       updP50: pct(col('update'), 0.5), animP50: pct(col('anim'), 0.5), renP50: pct(col('render'), 0.5),
       draws: pct(col('draws'), 0.5), drawsMax: Math.max(...col('draws')),
       meshes: pct(col('meshes'), 0.5), meshesMax: Math.max(...col('meshes')),
-      skinned: pct(col('skinned'), 0.5), skinnedMax: Math.max(...col('skinned')), skinnedMin: Math.min(...col('skinned')),   // models-p: active body (skinned) meshes
+      meshFrames, skinned: pct(col('skinned'), 0.5), skinnedMax: Math.max(...col('skinned')), skinnedMin: Math.min(...col('skinned')),   // models-p: active body (skinned) meshes
       vertsK: pct(col('verts'), 0.5) / 1000, vertsMaxK: Math.max(...col('verts')) / 1000,
       parts: pct(col('parts'), 0.5), partsMax: Math.max(...col('parts')), psysMax: Math.max(...col('psys')),
       shadowDraws: pct(col('shadowDraws'), 0.5), shadowDrawsMax: Math.max(...col('shadowDraws')), rtDraws: pct(col('rtDraws'), 0.5),

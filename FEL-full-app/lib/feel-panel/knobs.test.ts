@@ -1096,4 +1096,15 @@ describe('the feel knob catalogue', () => {
     expect(src).toMatch(new RegExp(`export const SHARED_SKIN_GUARD = ${k.def};`));
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.sharedSkinGuard').length).toBe(1);
   });
+
+  it('lane/models-p: perf.crowdPhoneCastNow is one switch, its constant in CrowdLod.ts', () => {
+    const k = FEEL_KNOB_BY_ID.get('perf.crowdPhoneCastNow')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Hoops · phone budget']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/visual/CrowdLod.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const CROWD_PHONE_CAST_NOW = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'perf.crowdPhoneCastNow').length).toBe(1);
+  });
 });

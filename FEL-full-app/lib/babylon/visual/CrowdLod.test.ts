@@ -1,7 +1,8 @@
 // A9.9 (visual-foundation, 2026-10-06): a crowd body far from the camera drops its ink hull and its cast shadow.
 import { describe, expect, it } from 'vitest';
 import { DirectionalLight, FreeCamera, MeshBuilder, NullEngine, Scene, ShadowGenerator, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
-import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, crowdIsFar, registerCrowdBody } from './CrowdLod';
+import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, crowdIsFar, registerCrowdBody } from './CrowdLod';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 describe('crowdIsFar', () => {
   it('goes far past CROWD_FAR_M and comes back only inside CROWD_NEAR_M (no flicker on the line)', () => {
@@ -77,5 +78,41 @@ describe('the crowd rule on a scene', () => {
     w.root.dispose();
     expect(() => w.frames(CROWD_CHECK_EVERY * 2)).not.toThrow();
     expect((w.scene.metadata as { felCrowdLod: { bodies: unknown[] } }).felCrowdLod.bodies.length).toBe(0);
+  });
+});
+
+// lane/models-p: a phone crowd body leaves the shadow map the moment it lands (perf.crowdPhoneCastNow), not at the first distance check —
+// the body merge takes a body's shadow lists when it merges it, so a body merged before that check kept casting.
+describe('perf.crowdPhoneCastNow', () => {
+  const withKnob = <T>(v: number, f: () => T): T => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('perf.crowdPhoneCastNow', v);
+    try { return f(); } finally { resetFeelOverride('perf.crowdPhoneCastNow'); setFeelUser(false); }
+  };
+  it('1: a phone body is out of the map at once, before any frame; 0: only after the first check (as before)', () => {
+    expect(CROWD_PHONE_CAST_NOW === 0 || CROWD_PHONE_CAST_NOW === 1).toBe(true);
+    withKnob(1, () => {
+      const w = world('mobile');
+      w.root.position.set(0, 0, 4);
+      registerCrowdBody(w.scene, w.root);
+      expect(w.casts()).toBe(false);
+    });
+    withKnob(0, () => {
+      const w = world('mobile');
+      w.root.position.set(0, 0, 4);
+      registerCrowdBody(w.scene, w.root);
+      expect(w.casts()).toBe(true);
+      w.frames(CROWD_CHECK_EVERY + 1);
+      expect(w.casts()).toBe(false);
+    });
+  });
+  it('1 leaves a desktop body alone: the distance rule still decides there', () => {
+    withKnob(1, () => {
+      const w = world('desktop');
+      w.root.position.set(0, 0, 4);
+      registerCrowdBody(w.scene, w.root);
+      expect(w.casts()).toBe(true);
+      w.frames(CROWD_CHECK_EVERY + 1);
+      expect(w.casts()).toBe(true);
+    });
   });
 });

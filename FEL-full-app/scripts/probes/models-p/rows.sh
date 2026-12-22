@@ -21,7 +21,7 @@ for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/zone.html"
 enc() { node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$1"; }
 export CHROMIUM_EXE=${CHROMIUM_EXE:-$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome 2>/dev/null | head -1)}
 export PAGE="http://127.0.0.1:$PORT/zone.html" SEED=7 RASTER=4 SECONDS=6 THROTTLE=4
-ITEMS=()
+ITEMS=(); TAGS=()
 for job in "$@"; do
   tag=${job%%:*}; feel=; [ "$tag" != "$job" ] && feel=${job#*:}
   q="?perf=off"; [ -n "$feel" ] && q="?perf=off&feel=$(enc "$feel")"
@@ -32,8 +32,10 @@ for job in "$@"; do
     JOBPID=$!; wait $JOBPID; JOBPID=
     tail -3 "$OUT/log-$tag.txt"; continue
   fi
-  for mode in ${MODES:-onevone}; do for prof in ${PROFILES:-portrait landscape}; do ITEMS+=("$tag|$q|$mode|$prof"); done; done
+  TAGS+=("$tag|$q")
 done
+# mode by mode, every tag of a mode and orientation next to each other (a hold that runs out leaves whole pairs, not half of every pair)
+for mode in ${MODES:-onevone}; do for prof in ${PROFILES:-portrait landscape}; do for tq in "${TAGS[@]}"; do ITEMS+=("$tq|$mode|$prof"); done; done; done
 # the sweeps, PAR at a time (default 1). Draw, mesh and texture counts do not depend on frame time (?perf=off, the virtual clock,
 # SEED 7), so two at once inside the hold measure the same rows; frame times from a PAR 2 hold are not comparable and not reported.
 PIDS=()

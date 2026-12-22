@@ -16,6 +16,7 @@
 // already built for these meshes), so the switch is free at the frame it happens.
 
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
+import { feel } from '../../feel-panel/feel';
 
 /** Past this a crowd body drops its ink and its cast shadow… */
 export const CROWD_FAR_M = 14;
@@ -76,4 +77,16 @@ const lodOf = (scene: Scene): Lod => {
 export function registerCrowdBody(scene: Scene, root: TransformNode): void {
   const meshes = root.getChildMeshes(false);
   lodOf(scene).bodies.push({ root, meshes, far: null, ink: new Map() });
+  // lane/models-p (perf.crowdPhoneCastNow): on the phone the crowd never casts (above), but that was applied at the first distance
+  // check, up to CROWD_CHECK_EVERY frames after the body lands. The body merge (core/bodyMerge.ts) takes a part's shadow lists from
+  // the moment it merges the body, so a body merged before that check kept casting for good (measured on the Dunk's phone row: an
+  // onlooker's merged body drawing 2 shadow draws a frame, depending on which of the two ran first). 1 = out of the map now.
+  if (crowdPhoneCastNow() && (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile') {
+    const gen = sunShadows(scene);
+    if (gen) for (const m of meshes) if (m.skeleton && !m.isDisposed()) gen.removeShadowCaster(m, false);
+  }
 }
+
+/** lane/models-p: take a phone crowd body out of the shadow map the moment it lands (1), or at the first distance check (0, as before). */
+export const CROWD_PHONE_CAST_NOW = 0;
+export function crowdPhoneCastNow(): boolean { return feel('perf.crowdPhoneCastNow', CROWD_PHONE_CAST_NOW) >= 0.5; }
