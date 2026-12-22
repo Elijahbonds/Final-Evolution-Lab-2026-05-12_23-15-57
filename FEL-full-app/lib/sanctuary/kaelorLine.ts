@@ -34,10 +34,12 @@ import type { Branch, BodySpec } from './body';
 import type { AddNode, AddPart } from './reads';
 import { kaelorWingParts, wingMesh } from './kaelorWing';   // lane/kaelor-wings: the wings rebuilt as wing shapes
 
-/** art.kaelorLine: 1 = a partner at stage 2 grows Kaelor's frame and its line's finish; 0 = as before. Ships 0 (coordinator, 2026-12-22): the
- *  `sanctuary` phone row holds in every finish (docs/FEEL-PANEL.md "models-k"), but on the evidence sheets the wings read as
- *  thin sticks, not wings. Off until the frame reads as Kaelor and the owner has seen it. */
-export const ART_KAELOR_LINE = 0;
+/** art.kaelorLine: 1 = a partner at stage 2 grows Kaelor's frame and its line's finish; 0 = as before. The coordinator switched it 1 -> 0
+ *  (2026-12-22) because the first frame's wings read as thin sticks on the sheets. lane/kaelor-wings rebuilt them as wing shapes
+ *  (kaelorWing.ts) and ships it 1 again: they read as wings on every sheet (3 species x 4 finishes; front, three-quarter, side, back,
+ *  close-up, play distance) and the `sanctuary` row holds, lighter than the first frame (docs/FEEL-PANEL.md "kaelor-wings"). The owner
+ *  sees the sheets before it reaches main. */
+export const ART_KAELOR_LINE = 1;
 export function kaelorLineOn(): boolean { return feel('art.kaelorLine', ART_KAELOR_LINE) >= 0.5; }
 
 export type KaelorFinish = 'ember' | 'sand' | 'tide' | 'court';

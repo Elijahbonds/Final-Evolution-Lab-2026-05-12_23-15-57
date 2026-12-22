@@ -26,9 +26,9 @@ const SHAPES = ['quad', 'strider', 'round'] as const;
 const story = (chapterId: string | null, flags: Record<string, boolean> = {}) => ({ chapterId, flags });
 
 describe('the Kaelor line (art.kaelorLine)', () => {
-  it('ships 0 (row measured, but the wings read as sticks: off until the owner sees a better frame); at 0 no caller gets a frame, and a body without one is built exactly as before', () => {
-    expect(ART_KAELOR_LINE).toBe(0);
-    expect(kaelorFor(story('ch07'))).toBeNull();
+  it('ships 1 (lane/kaelor-wings: the wings rebuilt read as wings on every sheet and the row holds); at 0 no caller gets a frame, and a body without one is built exactly as before', () => {
+    expect(ART_KAELOR_LINE).toBe(1);
+    expect(kaelorFor(story('ch07'))).not.toBeNull();
     expect(withKnobs({ 'art.kaelorLine': 1 }, () => kaelorFor(story('ch07')))).not.toBeNull();
     expect(withKnobs({ 'art.kaelorLine': 0 }, () => kaelorFor(story('ch07')))).toBeNull();
     const sc = scene();

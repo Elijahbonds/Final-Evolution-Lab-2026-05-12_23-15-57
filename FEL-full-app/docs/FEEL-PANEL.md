@@ -7187,3 +7187,60 @@ Flags:
 - `art.kaelorLine` **1 → 0** (coordinator). The `sanctuary` row holds in every finish (above), but on the evidence sheets
   (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
   reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
+
+## kaelor-wings, 2026-12-22 (the owner's card on the Kaelor line: "Rebuild the wings as real wing shapes, then show me"; group "Art · models")
+
+The coordinator switched `art.kaelorLine` 1 → 0 because on the sheets the first frame's wings read as thin yellow sticks. They were a
+fan of three thin finger cylinders with a skin laid flat between them, lifted 0.5 rad: from the side, the front and the play camera the
+skin was nearly edge-on. This lane rebuilt the wings (`lib/sanctuary/kaelorWing.ts`, procedural vertex data) and ships the knob 1 again.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** (was 0) | As in "models-k" above, with the wings rebuilt: each wing is one plane through the shoulder, raised and swept back and turned so its face shows to the side, the front, the back and the camera above. It has a leading-edge bone (thick at the root, from inside the shoulder through the elbow and wrist to the outer tip), three finger spars fanned back from the wrist, a broad membrane between them (about 0.36 m² a wing on the grown pup) with a scalloped trailing edge and a root on the flank, two layers so it never vanishes edge-on, and a thumb claw. Colours: the partner's own, the spars a shade darker, the membrane a shade lighter; Ember's spars and veins glow, Sand's wings are pale and banded in gold and longer in span, Tide's membrane is water-blue, Court has crisp light lines. | The wings read as wings on every sheet (3 species × 4 finishes; front, three-quarter, side, back, move, close-up, play distance). The `sanctuary` row holds in every finish, and is lighter than the first frame's (below). The road body is still one mesh inside the capsule. 0 builds today's body (tested). The owner sees the sheets before it reaches main. |
+
+**The `sanctuary` row** (the same probe as "models-k": `scripts/probes/models-k/rows.sh` on this lane's port 3985, the fullest garden
+`seed=1&met=all`, 7 creatures, SEED 7, RASTER 4, THROTTLE 4, CHECK; the worst frame's draws / active meshes; budget 279 / 185 for both).
+Knob 0 measured again as the control: Court 180 / 100 upright and 236 / 156 sideways, the same as models-k's, so the columns compare.
+
+| Partner (care) | Upright: first frame → rebuilt | Sideways: first frame → rebuilt |
+|---|---|---|
+| Pup, Ember (power) | 206 / 113 → 195 / 108 | 263 / 170 → 251 / 164 |
+| Pup, Sand (speed) | 204 / 112 → SANDP | 261 / 169 → SANDL |
+| Pup, Tide (focus) | 205 / 112 → TIDEP | 263 / 170 → TIDEL |
+| Pup, Court (none) | 207 / 113 → 198 / 108 | **265 / 171** → 257 / 167 |
+| Strider, Sand | 200 / 110 → STRP | 257 / 167 → STRL |
+| Sprout, Tide | 203 / 109 → RNDP | 256 / 162 → RNDL |
+
+The worst is now WORST (budget 279 / 185). Every run is inside (the sweep's own CHECK); texture 49.6 MB GPU in every run; no errors.
+Why it is lighter: a wing is at most three meshes hanging straight from the stage's wing node (the spars with Ember's veins and Sand's
+bands in their colour, the membrane, Court's lines), where the first frame had a node and a mesh per bone. Trimmed, a grown partner is 4
+to 6 meshes lighter in every species and finish (`kaelorLine.test.ts` pins it); baked (`art.growthReads` 1) it is one mesh either way.
+
+**The road.** With `art.creatureBodyV1` 1 the grown partner is still ONE baked mesh: on the gallery's phone profile 11 draws with 2
+active meshes (the subject and the floor; the empty control 8 / 1) for the pup in Court and Sand, the strider in Sand and the sprout in
+Ember (models-k's 12 draws was the desktop sheet's). Inside the capsule in every species × finish (`kaelorLine.test.ts`): the widest
+reach is the pup in Sand, 0.999 m (limit 1.05 m; the first frame's widest was 0.993 m, the pup's tail), the tallest the strider in Sand,
+1.54 m (limit 1.8 m).
+
+**Numbers.** No tuned feel number, no gameplay, growth, stage or care number, no budget. Changed or new constants (all lane-new, never
+signed off by the owner, flagged):
+- `FRAME.span` (k) pup 0.68 → 0.78, strider 0.66 → 0.76, sprout 0.62 → 0.72: the wings are bigger so they read on a phone at play
+  distance; held by the road capsule's reach. New `FRAME.root` (the membrane's root on the flank) per shape.
+- `SWEEP` 0.32 and `LIFT` 0.5 are gone: the wing's directions are `WING_SPAN_DIR` (0.66, 0.66, −0.2) and `WING_CHORD_DIR` (0.3, −0.3,
+  −0.9); the outline (`WING_ELBOW`, `WING_WRIST`, four `WING_TIPS`), `SCALLOP_DEPTH` 0.3 / `SCALLOP_LAST` 0.18, `BILLOW` 0.035,
+  `BONE_R`, `SKIN_UP` 0.7 (the membrane's normals lean up so its underside is lit, not black, from the front).
+- `SAND_SPAN` stays 1.15, now on the span only (the chord is unchanged): a longer, glider's wing that stays inside the reach.
+- The palette (`finishPalette`): the bare frame's spars body → a shade darker (mix with #2b1d14, 0.35), its membrane 0.35 → 0.22 toward
+  white (#fff7ed); Tide's spars a shade toward deep blue; Sand's membrane keeps the partner's hue (mix with #f3e3b5, 0.65; was #f3e3b5).
+
+**Tail, horn and plate.** Checked on the sheets and left as they are: the tail and its fin read from the side and the back (Sand's
+rings, Ember's vein, Tide's fins show), the brow horn reads beside the ears, the plate reads as a pale shell on the chest from the
+front and the three-quarter. No idle fold: the stage's own flap still moves the wings.
+
+**Pictures** (`scripts/probes/models-k/gallery.sh`, `SIDE_SHOT=1` for the side view; `scripts/probes/kaelor-wings/sheets.sh`): in
+`/tmp/claude-0/s/588657014458/scratchpad/kaelor-wings/evidence/`. The "stick" side is the first frame (`587bba50`, knob 1), the
+"after2" side this lane's. `grid-kgarden-{close,tq,play}.jpg` (before above after) and `-stick` / `-after2` alone;
+`finish-{ember,sand,tide,court}-after2.jpg` (one a finish: the three species across every view) and their `-stick` twins.
+
+**What is left.** The owner's look at the sheets before main. The names stay [PLACEHOLDER]; Chapters 6 and 7 (Sand, Tide) still do not
+exist, so today a Swift or Sage partner shows the bare frame.
