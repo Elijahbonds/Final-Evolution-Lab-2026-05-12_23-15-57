@@ -52,6 +52,10 @@ export const WING_TIPS: readonly (readonly [number, number])[] = [[1.0, 0.2], [0
 export const SCALLOP_DEPTH = 0.3, SCALLOP_LAST = 0.18;
 /** How far the membrane sags between two spars (share of the span), on the face's back side. [new, this lane] */
 export const BILLOW = 0.035;
+/** How far the membrane's normals lean up (added to each, then made unit): the face under the wing (out, down, forward) would
+ *  otherwise turn from the sun and read near black from the front and the three-quarter view; a thin skin lit from above reads
+ *  as one. [new, this lane] */
+export const SKIN_UP = 0.7;
 /** Bone radii in body scale k: the leading edge at the shoulder, at the wrist, a finger at the wrist; tips taper to a point. */
 export const BONE_R = { root: 0.04, wrist: 0.03, finger: 0.022, tip: 0.005 } as const;
 
@@ -196,9 +200,13 @@ export function kaelorWingParts(sx: 1 | -1, span: number, chord: number, root: V
     for (let j = 0; j < ix.length; j += 3) { const t = ix[j + 1]; ix[j + 1] = ix[j + 2]; ix[j + 2] = t; }
     return { positions: p, normals: nn, indices: ix };
   };
-  // the membrane's normals from its winding (smooth across the sag); the bones keep their own (round)
+  // the membrane's normals from its winding (smooth across the sag), leaned up (SKIN_UP); the bones keep their own (round)
   const sk = out(skin);
   VertexData.ComputeNormals(sk.positions, sk.indices, sk.normals);
+  for (let j = 0; j < sk.normals.length; j += 3) {
+    const v = norm3([sk.normals[j], sk.normals[j + 1] + SKIN_UP, sk.normals[j + 2]]);
+    sk.normals[j] = v[0]; sk.normals[j + 1] = v[1]; sk.normals[j + 2] = v[2];
+  }
   return { bone: out(bone), skin: sk, lines: lines ? out(lines) : null, area };
 }
 

@@ -4,7 +4,7 @@
 // mirror for the left wing, and bones whose faces look out (Babylon's winding, the rule its culling follows).
 import { describe, expect, it } from 'vitest';
 import { VertexData } from '@babylonjs/core';
-import { BONE_R, WING_TIPS, kaelorWingParts, wingAxes, type V3, type WingGeo } from './kaelorWing';
+import { BONE_R, SKIN_UP, WING_TIPS, kaelorWingParts, wingAxes, type V3, type WingGeo } from './kaelorWing';
 
 const k = 1.02, span = 0.78 * k;
 const root: V3 = [-0.03 * k, -0.07 * k, -0.34 * k];
@@ -30,9 +30,15 @@ describe('Kaelor s wings (kaelorWing.ts)', () => {
     let out = 0, back = 0;
     for (let j = 0; j < R.skin.indices.length; j += 3) { const f = face(R.skin, j); if (dot(f, n) > 0) out++; else back++; }
     expect(out).toBe(back);
+    // its normals are Babylon's for its winding (so each layer is lit from its own side), leaned up by SKIN_UP and still unit
     const nn: number[] = [];
     VertexData.ComputeNormals(R.skin.positions, R.skin.indices, nn);
-    expect(nn).toEqual(R.skin.normals);
+    for (let j = 0; j < nn.length; j += 3) {
+      const a: V3 = [nn[j], nn[j + 1], nn[j + 2]], b: V3 = [R.skin.normals[j], R.skin.normals[j + 1], R.skin.normals[j + 2]];
+      expect(Math.hypot(...b)).toBeCloseTo(1, 6);
+      expect(b[1]).toBeGreaterThan(a[1]);
+      expect(dot(unit([a[0], a[1] + SKIN_UP, a[2]]), b)).toBeCloseTo(1, 6);
+    }
   });
 
   it('shows its face to every view the game uses (never edge-on): front, back, side, three-quarter and the play camera above', () => {
