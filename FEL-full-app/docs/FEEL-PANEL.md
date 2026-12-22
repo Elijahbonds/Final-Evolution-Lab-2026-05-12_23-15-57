@@ -6544,6 +6544,95 @@ the duels' ultimate never exceeds the rival's health at any tier. It passes; it 
 To ship: flip `COMBAT_BARS2` / `COMBAT_ULTIMATES` in `lib/babylon/combat/supers.ts` and the two rows' `def` once the rows are re-measured
 (or re-baselined by their owners). Evidence (JPGs and the JSONL of every run): the lane's scratch `combat-hud/evidence/`.
 
+## perf-grade, 2026-12-18 (owner 2026-12-17: the Performance Grade, every mode, 1v1 included; group "Performance grade")
+
+One grade for every mode on one scale, **A+ A A- B+ B B- C+ C C- D F**, with the two or three parts that counted most and one or
+two "Next time" tips. Shown on the end card (GameShell's side-card slot, the first side card) and, where the mode has a HUD, as a small
+live **GRADE** chip. Kept on this device only (`fel.perfGrade.last.v1`: the last grade per mode, read back as "Last time: B"); no table,
+no server write, never sent. It pays nothing: no XP, no credits, no shards. The same grade and the same words for every age: the copy is
+coach lines only ("Next time, …"), no shame words, no names, and passes `scripts/lang-guard-tests.ts` (lane/lang-pass, checked against
+this tree before it landed).
+
+**Code.** `lib/performance-grade/`: `scale.ts` (the letters and cut lines), `grade.ts` (pure: weighted parts 0..1 → score 0..100 →
+letter; the top parts; the tips that cost most), `specs.ts` (one recipe per mode; `NOT_GRADED` lists the rest with a reason),
+`bots.ts` (seeded bot matches per mode: the calibration), `live.ts` (the tally a mode registers: counts the grade needs that the
+server-bound stats do not carry), `store.ts`, `switches.ts`. UI: `components/games/perf-grade/{grade-card,grade-chip}.tsx`.
+
+**Switches.** `perf.grade` (1) turns the whole grade on or off; `perf.grade<Mode>` per mode. 0 = the end card and the HUD exactly as
+before (no card, no chip, nothing stored).
+
+| Mode | Parts (weight) | Shipped |
+|---|---|---|
+| hoops1v1 | Shooting 30, Shot choice 20, Defence 25, Release timing 15, Moves 10, Scoreboard 25 | **1** (rig-proved) |
+| hoops3v3 | Teammate 30 (assists, passes, an unselfish share of the shots), Shooting 25, Help defence 20, Shot choice 15, Overdrive 10, Scoreboard 20 | **1** (rig-proved) |
+| threePoint | Shooting 45, Consistency 25, Against the field 30 | 0 |
+| dunkContest | Finishing 40, Consistency 25, Against the rival 35 | 0 |
+| dunkduel | Against the rival 60, Average dunk 40 | 0 |
+| tennis, volleyball | Points won 55, Consistency 20, Court skills 25 (the cage's wall runs, smashes, saves) | 0 |
+| tiebreak | Points won 60, Rally length 40 | 0 |
+| golf | Scoring 60, Course management 40 | 0 |
+| derby | Power 45, Longest hit 20, Against the rival 35 | 0 |
+| baseball | Contact 45, Power 10, Plate discipline 20, Runs 25 | 0 |
+| soccer | Finishing 40, Keeping 30, Style 30 | 0 |
+| football | Yards 40, Evasion 30, Power runs 15, Medal 15 | 0 |
+| sprint | Time 45, Rhythm 30, Start 25 | 0 |
+| freerun | Lines 30, Clean run 30, Tricks 40 | 0 |
+| bigAir | Landing 50, Tricks 50 | 0 |
+| skateboarding | Lines and goals 30, Tricks 40, Combos 20, Coins 10 | 0 |
+| snowboarding | Lines 40, Clean run 20, Tricks 25, Pace 15 | 0 |
+| surfing | Tricks 40, Barrels 25, Combos 20, Speed 15 | 0 |
+| velocityKart | Racing line 35, Finish 35, Drifting 15, Medal 15 | 0 |
+| aeroAces | Finish 35, Clean flying 25, Stunts 20, Medal 20 | 0 |
+| karateVersus, mixedcombat, duel | Rounds 35, Hits landed 30, Guard and parries 20, Specials or Ring control 15 | 0 |
+| showdown | Rounds 45, Hits landed 35, Guard and parries 20 | 0 |
+| karateEndless | Survival 40, Knockouts 30, Flow 30 | 0 |
+| carnival | Events won 50, Points 50 | 0 |
+| whoSceneIt | Right answers 55, Streak 25, Categories 20 | 0 |
+| brainBrawl | Categories claimed 50, Score 30, Steady answers 20 | 0 |
+| dance, music | Timing 40, Consistency 30, Clean run 30 | 0 |
+
+Not graded (`NOT_GRADED`): storyMode (its own chapter results), training (parked), mirror (a coached movement screen, not a game),
+irl and acting (no event counts), marketplace and kitchens (pages), the Physics Arena's four games (their own per-game card), made games
+(authored rules; a later call). The fights read hits landed and taken only when the fight modes register a tally (`perfLanded`,
+`perfTaken`, `perfBlocked`, `perfParried`, `perfSpecials`); none does yet, so their hits part is left out and they ship 0.
+
+**Calibration (TUNED, all new).** Every recipe is checked on 24 seeded bot matches a mode (`bots.ts`, the test file): a good bot B or
+better and a passive one D or worse on every seed. The rig then played the real 1v1 and 3v3 (below) and moved three hoops numbers:
+the shooting ramp 0.30–0.58 → 0.25–0.55 and shot choice 0.70–1.25 → 0.60–1.15 points a shot (the real release meter is harder than the
+model: the rig's scripted player shot 0 of 2 to 3 of 8), and the scoreboard's weight 15 → 25 (1v1) and 10 → 20 (3v3) (a 5-0 win read D).
+The other new numbers: the cut lines (A+ 95, A 90, A- 85, B+ 80, B 75, B- 70, C+ 65, C 60, C- 55, D 45), a tip only for a part
+under 0.8, few tries count toward the middle of a ramp (`STEADY_TRIES` 4), shooting counts in full from 5 shots (1v1) and 3 (3v3),
+the chip reads once a second and shows no letter before 45 s of play and half way to the target.
+
+**The rig** (`scripts/probes/perf-grade/`: the real mode through runMode, hoops-gap's deterministic clock and page bot, the real
+`EndScreen` with the grade card in its side-card slot fed the way GameShell feeds it, the chip in a copy of the hosts' top bar; the
+dev-only `playTo` seam ends the game at 5 / 7 through the game's own ending). Phone portrait 390×844 and landscape 844×390:
+
+| Run | Score | Card |
+|---|---|---|
+| 1v1, page bot, seed 7 | 7-2 win | C (63.5): shooting 3 of 8, 4 of 8 releases on time, 3 stops |
+| 1v1, page bot, seed 23 | 5-0 win | C- (59.1) |
+| 1v1, page bot, seed 11 | 0-6 loss | F (5.7) |
+| 1v1, nobody playing | 0-6 loss | F (0) |
+| 3v3, page bot + a pass habit, seed 7 | 8-2 win | C (63.3): 3 assists, 6 passes, 7 stops, 1 of 5 shots |
+| 3v3, same, seed 11 | 7-4 win | D (52.5) |
+| 3v3, nobody playing | 0-8 loss | F (0) |
+
+The chip and the card sit inside the screen in both orientations on every run (the card at y 306, 143 px tall, in portrait, above
+Play again; at y 116 in landscape). **Phone rows, before → after:** the chip and the card are DOM; they add no draw, mesh, material or
+texture. Measured at the same frame (1808 / 1812) of the same seeded game with `perf.grade` 0 and 1: 1v1 84 → 84 draw calls, 43 → 43
+active meshes, 302 → 302 meshes, 182 → 182 materials, 136 → 136 textures; 3v3 170 → 170 draws, 66 → 66 active meshes, 396 → 396,
+286 → 286, 169 → 169. No `mobileBudget.json` row or limit changed. Evidence: `/tmp/claude-0/s/588657014458/scratchpad/perf-grade/evidence/`
+(`<mode>-<run>-chip<n>-<orientation>.jpg`, `<mode>-<run>-end-<orientation>-<top|card>.jpg`; the canvas is black: the rig runs with
+draws off).
+
+Flags:
+- `assumption:` spacing (a 3v3 teammate part the brief names) has no event to read, so it is left out; help defence is read from steals,
+  blocks and points allowed.
+- `assumption:` a release the meter calls "good" counts as on time, with "perfect".
+- `assumption:` the party games (carnival, whoSceneIt, brainBrawl) are graded head to head, with no teammate part.
+- hoops-gap's page bot throws no pass the 3v3 takes; the rig's good 3v3 run adds a pass press on about half its checks with the ball.
+
 ## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
 
 Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The

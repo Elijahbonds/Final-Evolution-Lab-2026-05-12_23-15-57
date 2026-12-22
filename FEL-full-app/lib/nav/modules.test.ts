@@ -26,6 +26,8 @@ const NOT_IMPORTED: Record<string, string> = {
   'lib/coach-store/clipDeleteDryRun.ts': 'STAGED, not wired to prod — read-only dry run of the 30-day clip delete (one booking.findMany, no delete or storage call), off unless CLIP_DELETE_DRY_RUN is 1/true; wiring it needs Elijah\'s yes and a Cyber review, then delete this line',
   'lib/babylon/modes/registry.ts': 'the mode registry — loaded by key at runtime, not by a static import',
   // CUE-REWRITE (2026-10-27): the style screen's corpus — every line in scope, gathered for corpus.test.ts and the audit.
+  // lane/perf-grade (2026-12-18): the Performance Grade's calibration matches
+  'lib/performance-grade/bots.ts': 'test support — the seeded bot matches that calibrate every grade recipe (lib/performance-grade/performance-grade.test.ts: a good bot B or better, a passive one D or worse); tests are not counted as consumers',
   'lib/cue-style/corpus.ts': 'test support — gathers every cue, result and library line for lib/cue-style/corpus.test.ts (the style screen) and the CUE-AUDIT counts; tests are not counted as consumers',
   // COACH-AI-DRAFT (2026-10-24): the brief says behind a flag, off, until an AI-coach surface makes it natural; none does yet
   'lib/coach/weeklyDraft/solo.ts': 'solo drafts (the weekly draft with safe limits, no human coach): an owner call, flagged off (COACH_SOLO_DRAFTS_ENABLED) and wired to no surface yet; tested in solo.test.ts',
