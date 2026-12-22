@@ -27,6 +27,7 @@ import { HoopsEvoHud, HoopsEvoReady } from './hoops-evo';   // lane/hoops-powers
 import { recordCupResult } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game reports to its bracket
 import { SideBySideEnd, SideBySideJoin, SideBySideSeats, sbsHeadToHead, type SbsResult } from './side-by-side';   // lane/hoops-online: two players, one screen
 import { useHintDevice, useHoopsHint } from './use-hoops-hint';   // hoops-p08: the hint for the first plays, in the device's words
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/perf-grade: the live Performance Grade (perf.grade, perf.gradeHoops1v1)
 
 /** IMPROVE (2026-10-06) #10: a release pip's colour — the world meter's verdicts (ShotMeter3D) on the HUD palette: perfect and good
  *  green (perfect solid, good a step softer), early and late amber, way late red. */
@@ -147,6 +148,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
         </Scorebug>
         <span className="flex flex-col items-end gap-1">
           <HudChip tone="score" size="body">{hud.winBy2 === true ? `TO ${toN} · WIN BY 2` : `TO ${toN}`}</HudChip>
+          {phase === 'playing' && <PerfGradeChip mode="hoops1v1" />}{/* lane/perf-grade: under the target, over the pips */}
           {/* IMPROVE (2026-10-06) #10: the last five releases, oldest first — green in the window, amber early / late, red way late —
               and the lean once there are three to read, so a player can see their timing bias */}
           {phase === 'playing' && typeof hud.shotPips === 'string' && hud.shotPips && (
