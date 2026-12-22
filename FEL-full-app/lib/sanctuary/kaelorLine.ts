@@ -90,12 +90,13 @@ type Shape = BodySpec['shape'];
 /** Per shape, in body scale k: a wing's span from its shoulder, the tail's length, the brow horn's place on the head. [new, this lane]
  *  The spans and tails are held so the grown body stays inside the road capsule's reach (1.05 m, creatureBody.test.ts) in every finish. */
 export const FRAME: Readonly<Record<Shape, { span: number; tail: number; tailR: number; horn: readonly [number, number, number] }>> = {
-  quad: { span: 0.68, tail: 0.48, tailR: 0.05, horn: [0, 0.15, 0.1] },
-  strider: { span: 0.66, tail: 0.55, tailR: 0.04, horn: [0, 0.13, 0.07] },
-  round: { span: 0.62, tail: 0.5, tailR: 0.05, horn: [0, 0.17, 0.12] },
+  quad: { span: 0.68, tail: 0.48, tailR: 0.065, horn: [0, 0.15, 0.1] },
+  strider: { span: 0.66, tail: 0.55, tailR: 0.05, horn: [0, 0.13, 0.07] },
+  round: { span: 0.62, tail: 0.5, tailR: 0.065, horn: [0, 0.17, 0.12] },
 };
-/** The wings' sweep back and lift (rad). [new, this lane] */
-export const SWEEP = 0.32, LIFT = 0.16;
+/** The wings' sweep back and lift (rad): raised in a V so the membrane shows its face to the side and to the play camera above.
+ *  [new, this lane] */
+export const SWEEP = 0.32, LIFT = 0.5;
 /** Sand's longer wings; Ember's bigger horn. [new, this lane] */
 export const SAND_SPAN = 1.15, EMBER_HORN = 1.5;
 
@@ -141,7 +142,7 @@ const mix = (a: string, b: string, t: number): string => Color3.Lerp(Color3.From
 export function finishPalette(bodyHex: string, finish: KaelorFinish | null): { bone: string; boneGlow: number; skin: string; plate: string; horn: string; mark: string; markGlow: number } {
   const base = { bone: bodyHex, boneGlow: 0, skin: mix(bodyHex, '#ffffff', 0.35), plate: mix(bodyHex, '#ffffff', 0.7), horn: '#e8c766', mark: '#ffffff', markGlow: 0 };
   switch (finish) {
-    case 'ember': return { ...base, bone: '#ff7a1a', boneGlow: 0.9, skin: mix(bodyHex, '#3b1408', 0.35), plate: mix(bodyHex, '#fde2c4', 0.65), mark: '#ff9a3c', markGlow: 0.9 };
+    case 'ember': return { ...base, bone: '#ff7a1a', boneGlow: 0.9, skin: mix(bodyHex, '#2a0a04', 0.6), plate: mix(bodyHex, '#fde2c4', 0.65), mark: '#ff9a3c', markGlow: 0.9 };
     case 'sand': return { ...base, bone: '#d4a017', skin: '#f3e3b5', plate: '#f8efd8', mark: '#d4a017', markGlow: 0.1 };
     case 'tide': return { ...base, skin: mix(bodyHex, '#0ea5e9', 0.55), plate: mix(bodyHex, '#cffafe', 0.7), mark: '#22d3ee', markGlow: 0.2 };
     case 'court': return { ...base, bone: mix(bodyHex, '#1f2937', 0.5), plate: '#e2e8f0', mark: '#f8fafc', markGlow: 0.25 };
@@ -213,10 +214,10 @@ export function growKaelorFrame(c: FrameCtx): FrameOut {
   if (tail) clearUnder(tail, meshes);
   else tail = node('ktail', c.pose, 0, t0.cy - 0.1 * k, -t0.hz + 0.03 * k);
   const L = F.tail * k, r0 = F.tailR * k;
-  const path = [new Vector3(0, 0, 0), new Vector3(0, -0.06 * L, -0.35 * L), new Vector3(0, -0.04 * L, -0.7 * L), new Vector3(0, 0.05 * L, -L)];
+  const path = [new Vector3(0, 0, 0), new Vector3(0, 0.04 * L, -0.35 * L), new Vector3(0, 0.04 * L, -0.7 * L), new Vector3(0, 0.14 * L, -L)];
   const rAt = (u: number): number => r0 * (1 - 0.75 * u);
   add(MeshBuilder.CreateTube(`${id}_tail`, { path, radiusFunction: (j: number) => rAt(j / (path.length - 1)), tessellation: 8, cap: Mesh.CAP_ALL }, scene), tail, c.body, 0, 0, 0);
-  const fin = add(MeshBuilder.CreateSphere(`${id}_fin`, { diameterX: 0.2 * k, diameterY: 0.025 * k, diameterZ: 0.17 * k, segments: 6 }, scene), tail, skin, 0, 0.05 * L, -L - 0.03 * k);
+  const fin = add(MeshBuilder.CreateSphere(`${id}_fin`, { diameterX: 0.2 * k, diameterY: 0.025 * k, diameterZ: 0.17 * k, segments: 6 }, scene), tail, skin, 0, 0.14 * L, -L - 0.03 * k);
   fin.rotation.x = -0.15;
   if (finish === 'ember') tube('tailvein', tail, path.map((p, j) => p.add(new Vector3(0, rAt(j / (path.length - 1)) * 0.95, 0))), 0.008 * k, mark);
   else if (finish === 'sand') {
