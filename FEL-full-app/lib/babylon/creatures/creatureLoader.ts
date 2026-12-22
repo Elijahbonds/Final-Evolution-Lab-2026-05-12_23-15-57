@@ -14,7 +14,10 @@
  *   fallback  `creatureOrProcedural`: with the knob off, no file, a load that throws or a gate that fails, the caller's procedural body
  *             (lib/sanctuary/body.ts) is built instead. A creature can never brick a mode (audit §4 item 5).
  *   tag       its skeleton and meshes carry `metadata.felCreature` (its id), so the people counter (core/skinnedBodies.ts) does not count
- *             a creature as a person.
+ *             a creature as a person. The people's look passes pick bodies by `m.skeleton`, so a creature is handled on purpose there:
+ *             its meshes carry `felNoInk` (AnimeInk's own skip, as the brows and lashes use: no outline draws, as the garden's
+ *             procedural bodies have none); the rim, ramp and kicker are material plugins with no draw of their own, and a creature
+ *             takes them as a person does (it is a character in the same light).
  *
  * Knob art.partnersV2 (PLAN-ART's name): 0 = the procedural body always (today exactly; nothing is fetched). No mode calls the loader
  * yet: the files have not arrived (ART-BRIEF §4.1, audit §6.1). The ride dragon stays unmounted (the owner's call 4).
@@ -126,7 +129,7 @@ export async function loadCreature(scene: Scene, files: CreatureFiles, o: LoadOp
   const skeleton = c.skeletons[0] ?? null;
   const tag = { felCreature: files.id };
   for (const s of c.skeletons) s.metadata = { ...(s.metadata ?? {}), ...tag };
-  for (const m of c.meshes) m.metadata = { ...(m.metadata ?? {}), ...tag };
+  for (const m of c.meshes) m.metadata = { ...(m.metadata ?? {}), ...tag, felNoInk: true };
 
   const clips = new Map<string, AnimationGroup>();
   for (const g of c.animationGroups) { g.stop(); clips.set(Object.entries(gate.clipKeys).find(([, v]) => v === g.name)?.[0] ?? g.name.toLowerCase(), g); }

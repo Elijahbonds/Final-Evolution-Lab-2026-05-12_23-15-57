@@ -32,8 +32,9 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { Branch, BodySpec } from './body';
 import { membraneWing, type AddNode, type AddPart } from './reads';
 
-/** art.kaelorLine: 1 = a partner at stage 2 grows Kaelor's frame and its line's finish; 0 = as before. Ships 0 (see FEEL-PANEL). */
-export const ART_KAELOR_LINE = 0;
+/** art.kaelorLine: 1 = a partner at stage 2 grows Kaelor's frame and its line's finish; 0 = as before. Ships 1: the `sanctuary`
+ *  phone row holds in every finish (docs/FEEL-PANEL.md "models-k"). */
+export const ART_KAELOR_LINE = 1;
 export function kaelorLineOn(): boolean { return feel('art.kaelorLine', ART_KAELOR_LINE) >= 0.5; }
 
 export type KaelorFinish = 'ember' | 'sand' | 'tide' | 'court';

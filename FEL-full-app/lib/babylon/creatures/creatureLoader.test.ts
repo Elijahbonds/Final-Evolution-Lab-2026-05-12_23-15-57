@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { countSkinnedBodies } from '@/lib/babylon/core/skinnedBodies';
+import { boneNode } from '@/lib/babylon/anim/boneLookup';
 import { CLIP_FRAMES, DRAGON_GLB_FILES, MORPH_NAMES } from '@/lib/babylon/dragon/dragonRideConsts';
 import {
   ACT_CLIP, ART_PARTNERS_V2, CreatureGateError, DRAGON_FILES, DRAGON_RULES, clipForAct, creatureOrProcedural, loadCreature, type CreatureFiles,
@@ -68,6 +69,8 @@ describe('the creature loader (art.partnersV2)', () => {
         expect(d.playing).toBe('glide_loop');
         expect(d.clips.get('glide_loop')!.isPlaying).toBe(true);
         expect(countSkinnedBodies(scene)).toBe(0);   // a creature is not a person
+        // the people's ink outline skips it (AnimeInk's felNoInk); every mesh carries the creature tag
+        for (const m of d.meshes) expect(m.metadata, m.name).toMatchObject({ felCreature: d.id, felNoInk: true });
         d.dispose();
       }
       expect(scene.meshes.length).toBe(0);
@@ -90,7 +93,8 @@ describe('the creature loader (art.partnersV2)', () => {
       const split = await loadCreature(scene, { id: 'pup2', lods: [fixtureDataUrl({ ...GOOD, clips: [] })], clips: clipFiles }, { rules: partnerRules('pup') });
       expect([...split.clips.keys()].sort()).toEqual([...PARTNER_CLIPS].sort());
       const g = split.clips.get('happy')!;
-      const bone1 = split.skeleton!.bones.find((b) => b.name === 'pup_Bone1')!.getTransformNode();
+      const bone1 = boneNode(split.skeleton!, 'pup_Bone1');   // the repo's bone lookup (scripts/gate0-rig-tests.ts E1)
+      expect(bone1).toBeTruthy();
       expect(g.targetedAnimations.every((ta) => ta.target === bone1)).toBe(true);   // retargeted onto this skeleton
       split.playAct('happy'); expect(split.playing).toBe('happy');
       split.dispose();
