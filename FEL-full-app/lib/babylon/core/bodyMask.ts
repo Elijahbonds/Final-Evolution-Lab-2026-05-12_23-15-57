@@ -29,6 +29,7 @@ import type { AbstractMesh, IndicesArray, Mesh, Scene, TransformNode } from '@ba
 import { boneNode } from '../anim/boneLookup';
 import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
+import { bakedHideStill } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { feel } from '../../feel-panel/feel';
 import { FIT_EDGE_BAND, FIT_WELD, SkinSurface, fitTightness, fitsTight, layerGap, layerUnderTop, liftScaleOf, openEdgeWeights, tightenGarment } from './fitTight';
 
@@ -729,6 +730,20 @@ function queueMask(scene: Scene, job: () => void): void {
   drain();   // the first is due now (this callback); the rest one per rendered frame
 }
 
+// lane/perf-carry (perf.mergeAfterFit, KIT-FIT-PLAN 9.5 step 3): which bodies have a fitting scheduled and not yet done, and the
+// frame it was scheduled on. bodyMerge reads it so a body is merged once, after its fitting (whose index and garment rewrites would
+// take a merged body apart again). A fitting that never runs (a scene that stopped drawing) stops counting after FIT_PENDING_MAX_FRAMES.
+const fitting = new WeakMap<AbstractMesh, number>();
+export const FIT_PENDING_MAX_FRAMES = 240;
+const frameOf = (scene: Scene | null | undefined): number => (typeof (scene as { getFrameId?: () => number } | null)?.getFrameId === 'function' ? (scene as unknown as { getFrameId(): number }).getFrameId() : 0);
+/** Is a fitting scheduled for this body (or the body under this mesh's parent) and not done yet? */
+export function bodyFitPending(body: AbstractMesh): boolean {
+  const at = fitting.get(body);
+  if (at === undefined) return false;
+  if (frameOf(body.getScene?.()) - at > FIT_PENDING_MAX_FRAMES) { fitting.delete(body); return false; }
+  return true;
+}
+
 /** Mask `meshes`' body under its shown garments after the next rendered frame (coalesced: the last call's mesh list wins). */
 export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   const body = meshes.find((m) => isBodyMesh(m.name) && (m as Mesh).skeleton);
@@ -737,11 +752,12 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   if (!scene || !scene.onAfterRenderObservable) return;
   const first = !pending.has(body);
   pending.set(body, meshes);
+  if (!fitting.has(body)) fitting.set(body, frameOf(scene));   // lane/perf-carry: until the fitting below has run
   if (!first) return;
   let waited = 0, gapWaits = 0;   // RUNUP-STALL-6: gapWaits caps the paced first-draw wait
   const schedFrame = typeof (scene as { getFrameId?: () => number }).getFrameId === 'function' ? (scene as unknown as { getFrameId(): number }).getFrameId() : 0;   // RUNUP-STALL-5
   const run = () => {
-    if (body.isDisposed()) { pending.delete(body); return; }
+    if (body.isDisposed()) { pending.delete(body); fitting.delete(body); return; }
     if (isShrunk(body) && waited++ < SHRUNK_WAIT_FRAMES) { scene.onAfterRenderObservable.addOnce(run); return; }   // mid spawn-in: wait for its real size
     // RUNUP-STALL-5: opted in, the fitting waits out the frame the body first drew on (its world-matrix walk is that frame's
     // task), then runs one step a frame. (A scene without a frame counter, e.g. a test's, has no such frame to wait out.)
@@ -754,18 +770,21 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   const steppedFit = (): MaskJob => {
     const b = body as AbstractMesh;   // (narrowed above; a generator's closure does not keep it)
     function* steps(): Generator<void, void> {
-      if (b.isDisposed()) { pending.delete(b); return; }
-      const list = pending.get(b); pending.delete(b);
-      if (!list) return;
-      yield* maskBodySteps(b as Mesh, list);
+      try {
+        if (b.isDisposed()) { pending.delete(b); return; }
+        const list = pending.get(b); pending.delete(b);
+        if (!list) return;
+        yield* maskBodySteps(b as Mesh, list);
+      } finally { if (!pending.has(b)) fitting.delete(b); }   // lane/perf-carry: done (unless a newer fitting was asked for meanwhile)
     }
     return steppedJob(scene, steps(), warnSkip);
   };
   const fit = () => {
-    if (body.isDisposed()) { pending.delete(body); return; }
+    if (body.isDisposed()) { pending.delete(body); fitting.delete(body); return; }
     const list = pending.get(body); pending.delete(body);
-    if (!list) return;
+    if (!list) { fitting.delete(body); return; }
     try { maskBodyNow(body as Mesh, list); } catch (e) { console.warn(`[FEL-KIT] body mask skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
+    if (!pending.has(body)) fitting.delete(body);   // lane/perf-carry: done
   };
   scene.onAfterRenderObservable.addOnce(run);
 }
@@ -810,7 +829,12 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   const mi = body.getVerticesData('matricesIndices'), mw = body.getVerticesData('matricesWeights');
   const bones = body.skeleton!.bones;
   const bodyBoneWeight = (v: number, re: RegExp) => { if (!mi || !mw) return 0; let w = 0; for (let k = 0; k < 4; k++) if (mw[v * 4 + k] > 0 && re.test(bones[mi[v * 4 + k]]?.name ?? '')) w += mw[v * 4 + k]; return w; };
-  const res = computeBodyMask({ bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd: meta.felBodyIndices0!, bodyBoneWeight, slots: [...bySlot].map(([slot, surfaces]) => ({ slot, surfaces })), why, ...(kitSeamFixOn() ? { seamFix: true } : null) });
+  // lane/perf-carry (kit.bakedHide): applyKit already put the baked hide for exactly these garments on the body before its first
+  // frame (bodyHideBake.ts): no computeBodyMask (~97 % of this fitting's CPU) and no index rewrite. Anything else computes as before.
+  const baked = why ? null : bakedHideStill(body, meshes);
+  const res: MaskResult = baked
+    ? { indices: [], hidden: baked.hidden, hiddenBySlot: { ...baked.hiddenBySlot }, trisBefore: Math.floor(meta.felBodyIndices0!.length / 3), trisAfter: body.getIndices()?.length ? body.getIndices()!.length / 3 : 0 }
+    : computeBodyMask({ bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd: meta.felBodyIndices0!, bodyBoneWeight, slots: [...bySlot].map(([slot, surfaces]) => ({ slot, surfaces })), why, ...(kitSeamFixOn() ? { seamFix: true } : null) });   // + finish-release (FEL Quality Phase 1): kit.seamFix
   // CREATOR-PLAN phase 4e: the skin under the player's code-built clothes too (lib/babylon/creator/clothes: the body
   // vertices deep inside a built piece, which is made of these very triangles); a triangle goes when all three corners do
   const clothHide = (meta as { felClothHide?: Uint8Array }).felClothHide;
@@ -842,10 +866,12 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
     } catch (e) { console.warn(`[FEL-KIT] layer gap skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
   }
   shareBodyBounds(body, meshes);   // after the shoe's late fold, which refreshed its own box
-  if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin
-  body.setIndices(res.indices, null, false);
+  if (!baked) {   // (baked: the body already wears these indices, set by applyKit before the first frame)
+    if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin
+    body.setIndices(res.indices, null, false);
+  }
   const yRange = (P: ArrayLike<number>) => { let lo = Infinity, hi = -Infinity; for (let i = 1; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return [+lo.toFixed(3), +hi.toFixed(3)]; };
-  body.metadata = { ...meta, felBodyMask: { hidden: res.hidden, hiddenBySlot: res.hiddenBySlot, trisBefore: res.trisBefore, trisAfter: res.trisAfter,
+  body.metadata = { ...meta, felBodyMask: { hidden: res.hidden, hiddenBySlot: res.hiddenBySlot, trisBefore: res.trisBefore, trisAfter: res.trisAfter, ...(baked ? { baked: true } : {}),
     // what the mask measured (probe diagnostics): the skinned height range of the body and of each slot's surfaces
     measured: { body: yRange(bodySkin.P), ...Object.fromEntries([...bySlot].map(([slot, ss]) => [slot, ss.map((x) => yRange(x.P))])) } } };
   return res;

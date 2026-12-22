@@ -49,7 +49,7 @@
   ],
   "bodies": {
     "/models/candidates/fel-kit-male.glb": {
-      "sha256": "d2aa002f378cd73b1f560b288b3c7e701a0a04a171f042b219451cf4fab1016e",
+      "sha256": "e68e3a1614ac5681cc52d23dc68af2b44a296c691c0ad3fb3d7c8aaffbaf1c54",
       "triangles": 42299,
       "textureMbRaw": 61.51,
       "kb": 2960,
@@ -81,7 +81,7 @@
       }
     },
     "/models/candidates/fel-kit-female.glb": {
-      "sha256": "a6ebff85bb0c855d5be852eeec29e3a8454787132b301ae2095cfef44a49efc9",
+      "sha256": "83063da3277be8ea04faf45aaf03acfe27f51360d7e7a44733240ae57d48db77",
       "triangles": 42298,
       "textureMbRaw": 61.51,
       "kb": 3115,
@@ -113,7 +113,7 @@
       }
     },
     "/models/rivals/ace.glb": {
-      "sha256": "22aaef5df32faa89e83ba627193dd64fb3affa2ec998d92969e450e36fe01017",
+      "sha256": "049319418dc48e33f61c303f6d5c7e3e52e09994707b3cc3db3e6a6a6ce6582c",
       "triangles": 31897,
       "textureMbRaw": 9.64,
       "kb": 678,
@@ -145,7 +145,7 @@
       }
     },
     "/models/rivals/blaze.glb": {
-      "sha256": "55ec5ae61817c1a45cf156924aea1257033fd1ab1e8fd2d2bc0cf1afc24625ea",
+      "sha256": "9c738117ce67645c4eaae5460f18bd0aecc6c6512dc4fbd010061178ab182295",
       "triangles": 30751,
       "textureMbRaw": 9.64,
       "kb": 745,
@@ -177,7 +177,7 @@
       }
     },
     "/models/rivals/bolt.glb": {
-      "sha256": "3432258521d55f2dc78fbeb520ee78e99e411948176319720a232b294897d16c",
+      "sha256": "5fa2c990b4763ae60a824e4b963acfa8c9e75571f3805769a1af7169d68c67e9",
       "triangles": 30751,
       "textureMbRaw": 9.64,
       "kb": 694,
@@ -209,7 +209,7 @@
       }
     },
     "/models/rivals/colt.glb": {
-      "sha256": "2c0b8162e3908b8e3b516bdf36c35fbd2efa255e06b851d5734f3813a16022f5",
+      "sha256": "90211078846926ff0725dc2679f2297da30e62441f18e60cbfb433b79a96eb28",
       "triangles": 30771,
       "textureMbRaw": 9.64,
       "kb": 736,
@@ -241,7 +241,7 @@
       }
     },
     "/models/rivals/dash.glb": {
-      "sha256": "43bbe740e2ee2466a7f7587b9f73a841c97956d012debe33b24134e80319e1ab",
+      "sha256": "e0182703bc1b685b6699fbc8ab2419c85fdc332e1e6d82f0af36ddfaac5f7c4a",
       "triangles": 31187,
       "textureMbRaw": 9.64,
       "kb": 664,
@@ -273,7 +273,7 @@
       }
     },
     "/models/rivals/echo.glb": {
-      "sha256": "9587aa8bb52b73f0c69b83b85cfbc56b3204a97b6568b170314781ebec0dc702",
+      "sha256": "32cc9a7e5eacbdd0239a096abe637d677ab87604240c267266a82cb0c381a2da",
       "triangles": 32985,
       "textureMbRaw": 9.64,
       "kb": 710,
@@ -305,7 +305,7 @@
       }
     },
     "/models/rivals/fable.glb": {
-      "sha256": "8a65f81cb80581bfb69c9f38da090a7478e0b7f377611451fbaf3f58baf75fdd",
+      "sha256": "e9da46f68354bd5af39613d52d89945b6c1292544b91126d84acea2831aa4d01",
       "triangles": 30226,
       "textureMbRaw": 8.31,
       "kb": 618,
@@ -337,7 +337,7 @@
       }
     },
     "/models/rivals/grit.glb": {
-      "sha256": "9994aac1fc675b8686d9d03d3e27e674562ac819b1caf359f08cbf933c6af9a3",
+      "sha256": "5fabf72df38cbb5cc4161040e8b02dc486c6a7b2e0774de95d8e464776e035b2",
       "triangles": 30226,
       "textureMbRaw": 8.31,
       "kb": 656,
@@ -369,7 +369,7 @@
       }
     },
     "/models/rivals/halo.glb": {
-      "sha256": "97fc6b28bce1da8a4f2caccde264269417f5dbcb876c2e68c0d60ccdfedf4097",
+      "sha256": "13d264053491c456ba49d1258c7d00cb668a74d478e51845e266af9fca640283",
       "triangles": 32902,
       "textureMbRaw": 9.64,
       "kb": 768,
@@ -401,7 +401,7 @@
       }
     },
     "/models/rivals/jinx.glb": {
-      "sha256": "5e383014b818f914a47c1bb699f8963754df9a9240e92ea143dfc6582f7f3cb1",
+      "sha256": "85c6d81f3d2053942c9332aa7fcee23802829cee9c46f4da8f24803aefe8bc36",
       "triangles": 31956,
       "textureMbRaw": 9.64,
       "kb": 778,
@@ -433,7 +433,7 @@
       }
     },
     "/models/rivals/kite.glb": {
-      "sha256": "91c2d7d2db8b3e323e0db19b1a36c7399b00ec319828e5e6dfd9b341f24d9833",
+      "sha256": "6a493cb9fa09e6c81e4e0742d0b3b842469805b805a43c625727a291c804e628",
       "triangles": 32441,
       "textureMbRaw": 9.64,
       "kb": 728,
@@ -465,7 +465,7 @@
       }
     },
     "/models/rivals/lux.glb": {
-      "sha256": "c3943c1823afd0da8741ecbcfc7309786625574e763e352dd5e13f3c68d3fdfc",
+      "sha256": "068f0508dde2cfd9cbc621642e2b7c26d5adf84c5e16f889cd846d7ab10cd605",
       "triangles": 31321,
       "textureMbRaw": 9.64,
       "kb": 788,
@@ -497,7 +497,7 @@
       }
     },
     "/models/rivals/mako.glb": {
-      "sha256": "d3c3ffe9c5628beb699f4a06e3e1048988aac975325ccddba920a6a03cfd27b1",
+      "sha256": "ffd0285d466ba911d89bef468bad22718423727d415b292436fa0a90c26b2a46",
       "triangles": 32065,
       "textureMbRaw": 9.64,
       "kb": 788,
@@ -529,7 +529,7 @@
       }
     },
     "/models/rivals/nyx.glb": {
-      "sha256": "8a8249dda999db235f63361d9f83e9709d2d67a450e2af39b7230b4a36eae27a",
+      "sha256": "f4b7677e5d2518276d7875aabf1fde2c1633a0211c1cfb684bf28da5225ceb71",
       "triangles": 35158,
       "textureMbRaw": 9.64,
       "kb": 758,
@@ -561,7 +561,7 @@
       }
     },
     "/models/rivals/orbit.glb": {
-      "sha256": "4266ab1b46119c531256534bae325c30ccb0741494b8d21f2c397fe63d677a78",
+      "sha256": "7251f76b8f8e3a6368f97ec323813f7aa71aee88970207c6b2d4edc495446e0a",
       "triangles": 31187,
       "textureMbRaw": 9.64,
       "kb": 663,
@@ -593,7 +593,7 @@
       }
     },
     "/models/rivals/quill.glb": {
-      "sha256": "698eca41921ed7fab96617391c7e4ef4f799ad468ae732078d13b3c0470e23fc",
+      "sha256": "bfe9ce8f559437504cd672dd38a2c55e3bfc3b7e51d636a7ac6161bde8be4463",
       "triangles": 31350,
       "textureMbRaw": 9.64,
       "kb": 706,
@@ -625,7 +625,7 @@
       }
     },
     "/models/rivals/rook.glb": {
-      "sha256": "6dff5dd3732f1b9b9015b495b157deefbf33fcdf1fa86fed30fdf380dfd62003",
+      "sha256": "0807f6354faea70beee77abc6634392da64446affd5ea462a7b6888ab76cde1a",
       "triangles": 32065,
       "textureMbRaw": 9.64,
       "kb": 787,
@@ -657,7 +657,7 @@
       }
     },
     "/models/rivals/sol.glb": {
-      "sha256": "7878deff86e1d3156554e41ec1adc054534fc4eb7a98c913737c47c9dfd6eb6f",
+      "sha256": "21d18ef087bc81f5ae876487de81ca8af8866eae408431f4193fb881f66fbdfa",
       "triangles": 32699,
       "textureMbRaw": 8.31,
       "kb": 679,
@@ -689,7 +689,7 @@
       }
     },
     "/models/rivals/tusk.glb": {
-      "sha256": "15c7318c64ad6a5d5971b6d2e02c1fe51987c96ef7c5afe38e6927603c8e1496",
+      "sha256": "ed037bb45b14dba8f44400fee00e82a1399835282e76ed208c0f98a960a0bbab",
       "triangles": 30226,
       "textureMbRaw": 8.31,
       "kb": 608,
@@ -721,7 +721,7 @@
       }
     },
     "/models/rivals/umber.glb": {
-      "sha256": "b99d0e10fd4bda65043d9ea62e02e43528293be90a3a1390df0512f4bc5f3088",
+      "sha256": "0fd61b0409940057723589b174ba1eddcf05cdc22362d7c66e3b3bc2c8bf39b7",
       "triangles": 31321,
       "textureMbRaw": 9.64,
       "kb": 792,
@@ -753,7 +753,7 @@
       }
     },
     "/models/rivals/volt.glb": {
-      "sha256": "42dfd96a8df29e730c84d8c1bfcd7d36b8e20e18bae0bc5507d5f3e5efeb3507",
+      "sha256": "eb98af1d6d7b8990c47698f5e38b1430ec98b69fe162ed45c5cd58caa4883907",
       "triangles": 31898,
       "textureMbRaw": 9.64,
       "kb": 683,
@@ -785,7 +785,7 @@
       }
     },
     "/models/rivals/wisp.glb": {
-      "sha256": "b0385018e571e3ff8649ae7fb9a3f2401fcb1837c5c9ff861747a98df1a394e1",
+      "sha256": "31a47483204976151783253e06c74b761490b95151b987f8ad537171f6a89ea5",
       "triangles": 32280,
       "textureMbRaw": 9.64,
       "kb": 712,
@@ -817,7 +817,7 @@
       }
     },
     "/models/rivals/yara.glb": {
-      "sha256": "104b6f944766c29fe3eac63e824b7d9dd8774e4c2a8171c4c26bae021f438892",
+      "sha256": "fa412a1643b821a2ab5e0cd0b3c24aab7f0384c022f57f822a3bf49e0ff6f356",
       "triangles": 34301,
       "textureMbRaw": 9.64,
       "kb": 779,
@@ -849,7 +849,7 @@
       }
     },
     "/models/rivals/zeal.glb": {
-      "sha256": "d0dbb3ac834d85fe6b8f6aa664c33ac29de807c404b9c296c3c271cccfeacde9",
+      "sha256": "b64fc855f45febc5bfccf39871188e82c29c2d676bcf90f7f118e5c833fdf7a6",
       "triangles": 37570,
       "textureMbRaw": 9.64,
       "kb": 792,

@@ -23,8 +23,8 @@ import { snapToGround } from './groundSnap';                // M69: feet-on-cour
 import { PROCEDURAL_CHARACTERS } from '../characters/CharacterProvider';
 import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
-import { KIT_BODY_URL } from './heroBody';
-import { bodyFileForTier } from './autoLod';
+import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
+import { bodyFileForTier, lodFileFor } from './autoLod';
 import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
 import { useSelfHostedKtx2 } from './ktx2Decoder';
@@ -109,6 +109,10 @@ export interface SpawnOpts {
   /** lane/improve-hoops phase 3: build only the clips this filter passes (the authored clips and the captures). For a body that only
    *  ever plays a few (an onlooker: visual/onlookerClips.ts). Omitted: every clip in the scene's scope, as before. */
   clipFilter?: (name: string) => boolean;
+  /** lane/perf-carry (coast_zone phone row): on the phone tier this body loads its LOD set by autoLod's rule (a roster body: LOD2,
+   *  its KTX2 maps) whatever `perf.autoLod` says. For a background body only (the Coast's townsfolk, `coast.townsfolkLod`); a body
+   *  with no set, or any other tier, loads as before. Omitted: as before. */
+  phoneLod?: boolean;
 }
 
 /** DEMO-MODELS-1 v2: the spawn's body context (demoModels.PlayerBodyContext), said by the scene, never by the URL. Only a scene the
@@ -233,11 +237,16 @@ async function loadContainer(scene: Scene, url: string): Promise<AssetContainer>
 function tierOf(scene: Scene): QualityTier { return (scene.metadata?.felTier as QualityTier | undefined) ?? 'desktop'; }
 // lane/art-pipeline (art plan phase 2, `perf.autoLod`): on the phone tier a body with a built LOD set loads its LOD1 (the player) or
 // LOD2 (everyone else) instead (autoLod.ts bodyFileForTier); every other body, tier and the knob off: bodyUrlForTier as before.
-function heroUrlForTier(url: string, scene: Scene, role: 'player' | 'opponent' = 'player'): string { return bodyFileForTier(url, tierOf(scene), role); }
+function heroUrlForTier(url: string, scene: Scene, role: 'player' | 'opponent' = 'player', phoneLod = false): string {
+  // lane/perf-carry (coast_zone phone row): a background body that asks for it (SpawnOpts.phoneLod) takes autoLod's phone rule
+  // whatever perf.autoLod says; every other body: bodyFileForTier exactly as before
+  if (phoneLod) return lodFileFor(url, bodyUrlForTier(url, tierOf(scene)), role, tierOf(scene), 1);
+  return bodyFileForTier(url, tierOf(scene), role);
+}
 /** The hero for this scene's tier, falling back to the requested file if the tier's variant will not load — a
  *  texture variant can never brick a spawn (the roster's rule). */
-async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' = 'player'): Promise<{ container: AssetContainer; url: string }> {
-  const tiered = heroUrlForTier(url, scene, role);
+async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' = 'player', phoneLod = false): Promise<{ container: AssetContainer; url: string }> {
+  const tiered = heroUrlForTier(url, scene, role, phoneLod);
   if (tiered !== url) {
     try { return { container: await loadContainer(scene, tiered), url: tiered }; }
     catch (e) { console.warn(`[FEL-CHAR] tier hero "${tiered}" unavailable, using "${url}": ${(e as Error)?.message ?? e}`); }
@@ -321,7 +330,7 @@ export const CharacterLibrary = {
     if (rosterUrl) {
       try {
         // art-pipeline: the rival's LOD2 on the phone tier (loadHero's fallback: the rival's own file if the LOD will not load)
-        ({ container } = await loadHero(scene, rosterUrl, 'opponent'));
+        ({ container } = await loadHero(scene, rosterUrl, 'opponent', !!opts.phoneLod));
         effectiveUrl = rosterUrl;
         rosterPicked = true;
       } catch {
