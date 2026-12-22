@@ -833,7 +833,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         const c = foeStrike.current;
         if (!c || c.phase !== 'startup') return -1;
         return threatLandsIn(Vector3.Distance(rival.root.position, player.root.position), c.move.atk.range, c.secToActive);
-      } };
+      }, foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       meMove = new CombatMovement(); foeMove = new CombatMovement();
       meDef = new DefenseController(); foeDef = new DefenseController();
       meAnim = new CombatAnimTree(player.animator); foeAnim = new CombatAnimTree(rival.animator);

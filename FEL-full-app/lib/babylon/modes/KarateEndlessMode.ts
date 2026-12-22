@@ -2083,6 +2083,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       perfDrop?.(); perfDrop = perfLiveSource('karateEndless', () => ({ wave, kos: totalKos, bestFlow: flow.best, ...fightTallyStats(perfT, now()),
         perfTaken: stats.hitsTaken - perfBase.taken, perfBlocked: stats.blocked - perfBase.blocked, perfReads: stats.perfect - perfBase.reads, perfScore: totalKos * 100 + wave * 50, perfOpp: 0 }));
       (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('karateEndless');   // lane/fight-perf: the phone rig reads the played run's tally
+      // lane/fight-perf: the duels' read-only fight seam, for the grade rig's fight bot (the dev-only karateNeo carries the same reads)
+      (ctx.scene.metadata ??= {}).fight = { landsIn: () => nextLandIn(), foe: () => { const n = nearestTo('me'); return n ? { dx: n.mob.char.root.position.x - player.root.position.x, dz: n.mob.char.root.position.z - player.root.position.z } : null; }, shop: () => shopOpen };
       finDone = false; finT = 0; cin?.cancel();   // WAVE 3
       landed = []; lastLandAt = -Infinity;
       // `?fight=` sets the ratings so the earned routes and the chi burst can be driven and measured; without a

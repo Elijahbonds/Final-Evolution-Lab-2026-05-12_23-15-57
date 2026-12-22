@@ -49,6 +49,12 @@ export const ROUTES: Record<string, [string, Loader, string]> = {
   brainbrawl: ['brain-brawl', () => import('@/app/play/brain-brawl/_components/loader').then((m) => m.BrainBrawlLoader), 'brainBrawl'],
   dance: ['dance', () => import('@/app/play/dance/_components/loader').then((m) => m.DanceLoader), 'dance'],
   music: ['music', () => import('@/app/play/music/_components/loader').then((m) => m.MusicLoader), 'music'],
+  // lane/fight-perf (2026-12-22): the five fights, played by bots.page.js's fighter
+  showdown: ['showdown', () => import('@/app/play/showdown/_components/loader').then((m) => m.ShowdownLoader), 'showdown'],
+  duel: ['duel', () => import('@/app/play/duel/_components/loader').then((m) => m.DuelLoader), 'duel'],
+  mixedcombat: ['mixedcombat', () => import('@/app/play/mixedcombat/_components/loader').then((m) => m.MixedCombatLoader), 'mixedcombat'],
+  karatevs: ['karate-vs', () => import('@/app/play/karate-vs/_components/loader').then((m) => m.KarateVsLoader), 'karateVersus'],
+  karate: ['karate', () => import('@/app/play/karate/_components/loader').then((m) => m.KarateLoader), 'karateEndless'],
 };
 
 const W = window as unknown as Record<string, unknown>;
