@@ -1089,7 +1089,8 @@ export const ShowdownMode: ModeDefinition = (() => {
         // IMPROVE (2026-10-06): the rival's ULTIMATE is real. Its full bar rides the heavy the brain throws for it, and the
         // cut plays if that opener lands clean (resolveActiveStrike); blocked, parried, dodged or substituted, the bar is
         // gone for nothing. It used to drain the bar and throw a plain heavy — no attack of its own, no cinematic.
-        if (decision.spend === 'ultimate' && thrown && foeStrike.current && !sups?.ledger.spent('foe') && foeChakra.spendUltimate()) {
+        if (decision.spend === 'ultimate' && sups?.ledger.spent('foe')) decision.spend = null;   // lane/combat-hud: once a round, the rival too (its bar waits)
+        if (decision.spend === 'ultimate' && thrown && foeStrike.current && foeChakra.spendUltimate()) {
           sups?.ledger.spend('foe');   // lane/combat-hud: the rival's ultimate, once a round too
           foeUlt.arm(foeStrike.current);
           ctx.juice.flash('#ff3344', 90); ctx.juice.callout('RIVAL ULTIMATE!', '#ff4d5e', 500);

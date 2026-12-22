@@ -572,7 +572,12 @@ export const MixedCombatMode: ModeDefinition = (() => {
       ? sups.pick({ stickAway: book.opensAt(now() / 1000) && stickDirToFoe() === 'b', meter01: atkState.chi / CHI_MAX, foeHp01: defState.hp / Math.max(1, defState.maxHp),
           foeStaggered: defState.stunSec > 0 || defState.staggerSec > 0, inReach: Vector3.Distance(player.root.position, rival.root.position) <= supersOf('mixedcombat').finisher.reachM, ultimateLicensed: licensed })
       : atkState.chi >= CHI_MAX && licensed && !sups.ledger.spent('foe') ? supersOf('mixedcombat').ultimate : null;
-    const special = sups ? sup?.tier === 'ultimate' : !body && key === 'heavy' && atkState.chi >= CHI_MAX && licensed;
+    // the shipped DRAGON rule, verbatim; with the supers on (lane/combat-hud) the tier pick above decides instead
+    const dragonRule = (): boolean => {
+      const special = !body && key === 'heavy' && atkState.chi >= CHI_MAX && dragonLicensed(mine ? myRatings : foeRatings);
+      return special;
+    };
+    const special = sups ? sup?.tier === 'ultimate' : dragonRule();
     const lesser = sup && sup.tier !== 'ultimate' ? sup : null;
     const baseAtk = set[key];
     // STORM COMBOS: MY presses read the book — the sequence, the stick and the situation (a launched body: air links; a dash just thrown: the rush) pick the link
