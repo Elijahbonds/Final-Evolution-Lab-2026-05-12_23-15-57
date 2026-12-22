@@ -44,6 +44,7 @@ import { BASKET_MAX, GardenKeeper, basketTotal, readBasket, readCare, withBasket
 import { sanctuaryUi, type NearCard } from '@/lib/sanctuary/ui';
 import { mountGardenView, FRUIT_PER_TREE, type GardenView } from '@/lib/sanctuary/view';
 import { ELEMENT_BODY, animateBody, buildGardenBody, type GardenBody, type PoseExtra } from '@/lib/sanctuary/body';
+import { kaelorFor, type KaelorSpec } from '@/lib/sanctuary/kaelorLine';   // lane/models-k (models pass phase 8)
 import { EmoteKit } from '@/lib/sanctuary/emotes';
 import { SANCTUARY_REBIRTH_ON, rebirth, rebirthView, syncLastSince, withCareDay } from '@/lib/sanctuary/rebirth';
 import { SANCTUARY_ACCESSORIES_ON, SANCTUARY_RENAME_ON, SANCTUARY_TINT_ON, TINTS, partnerCard, readLook, withLook, withPartnerName, withSince } from '@/lib/sanctuary/custom';
@@ -300,9 +301,10 @@ function redrawPartner(S: St, def: PartnerDef): void {
 }
 
 /** Slice 4: the partner's chosen tint and accessory, each only with its switch on (both ON since the owner's pick of 2026-12-01). */
-function partnerLook(save: AdventureSave): { tint: string | null; accessory: string | null } {
+function partnerLook(save: AdventureSave): { tint: string | null; accessory: string | null; kaelor: KaelorSpec | null } {
   const l = readLook(save);
   return {
+    kaelor: kaelorFor(save.story),   // lane/models-k (models pass phase 8, art.kaelorLine): the partner's stage 2 grows Kaelor's frame; null at 0
     tint: feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5 ? TINTS.find((t) => t.id === l.tint)?.hex ?? null : null,
     accessory: feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5 && l.accessory !== 'none' ? l.accessory : null,
   };

@@ -137,6 +137,7 @@ import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
 import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
 import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
+import * as COMBAT_HUD from '@/lib/babylon/combat/supers';   // lane/combat-hud
 // lane/rewards-a: the rewards switches as shipped (lib/rewards/switches.ts)
 const REWARDS_SHIPPED: Record<string, number> = {
   'rewards.trainStreak': 1, 'rewards.trainDayXp': 1, 'rewards.trainLine': 1,
@@ -1059,6 +1060,19 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/adventure/city/cityHouseRooms.ts', 'utf8')).toMatch(new RegExp(`export const CITY_HOUSE_ROOMS = ${k.def};`));
   });
 
+  it('lane/combat-hud: the bars, the supers and the clip stingers are three switches in their own group, constants in supers.ts; the stingers ship 0', () => {
+    for (const [id, v] of [['combat.bars2', COMBAT_HUD.COMBAT_BARS2], ['combat.ultimates', COMBAT_HUD.COMBAT_ULTIMATES], ['combat.clipStingers', COMBAT_HUD.COMBAT_CLIP_STINGERS]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Combat · bars and supers']);
+      expect(k.def, id).toBe(v);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+    expect(COMBAT_HUD.COMBAT_CLIP_STINGERS).toBe(0);   // no clips ship: the owner adds them (docs/CLIPS.md)
+  });
+
   it('lane/perf-grade: the Performance Grade is one switch plus one per graded mode, group Performance grade, constants in switches.ts', async () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const { PERF_GRADE_MODE_KNOBS } = await import('@/lib/performance-grade/switches');
@@ -1107,6 +1121,22 @@ describe('the feel knob catalogue', () => {
     }
   });
 
+  it('lane/models-k: the Kaelor line and the creature loader are switches in the Art · models group, constants in their files', () => {
+    const MODELS_K: ReadonlyArray<readonly [string, string, string]> = [
+      ['art.kaelorLine', 'lib/sanctuary/kaelorLine.ts', 'ART_KAELOR_LINE'],
+      ['art.partnersV2', 'lib/babylon/creatures/creatureLoader.ts', 'ART_PARTNERS_V2'],
+    ];
+    for (const [id, file, name] of MODELS_K) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Art · models']);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(k.hint, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+  });
 
   it('lane/perf-carry: crowd.shareVat is one switch in the Crowd group, its constant in crowdStands; ships 1 (measured)', () => {
     const src = readFileSync('lib/babylon/visual/crowd/crowdStands.ts', 'utf8');
@@ -1139,6 +1169,7 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync('lib/adventure/coast/zoneTownView.ts', 'utf8')).toMatch(new RegExp(`export const COAST_TOWNSFOLK_WAIT_MERGE = ${k.def};`));
     expect(FEEL_KNOBS.filter((x) => x.id === 'coast.townsfolkWaitMerge').length).toBe(1);
   });
+
   it('lane/rewards-a: the rewards switches are rows in four Rewards groups, constants in lib/rewards/switches.ts, each 0 or 1 as proven', () => {
     const src = readFileSync('lib/rewards/switches.ts', 'utf8');
     const ids = FEEL_KNOBS.filter((k) => k.id.startsWith('rewards.')).map((k) => k.id);
