@@ -31,7 +31,15 @@ export function crowdIsFar(distance: number, wasFar: boolean): boolean {
   return wasFar ? distance > CROWD_NEAR_M : distance > CROWD_FAR_M;
 }
 
-interface ShadowGen { addShadowCaster(m: AbstractMesh, includeDescendants?: boolean): unknown; removeShadowCaster(m: AbstractMesh, includeDescendants?: boolean): unknown }
+interface ShadowGen { addShadowCaster(m: AbstractMesh, includeDescendants?: boolean): unknown; removeShadowCaster(m: AbstractMesh, includeDescendants?: boolean): unknown;
+  getShadowMap?(): { renderList: AbstractMesh[] | null } | null }
+
+/** lane/models-p: take every skinned mesh under this body that is in the map out of it (the phone crowd never casts). */
+function keepOutOfMap(gen: ShadowGen, root: TransformNode): void {
+  const list = gen.getShadowMap?.()?.renderList;
+  if (!list || !list.length) return;
+  for (const m of root.getChildMeshes(false)) if (m.skeleton && !m.isDisposed() && list.indexOf(m) >= 0) gen.removeShadowCaster(m, false);
+}
 interface Body { root: TransformNode; meshes: AbstractMesh[]; far: boolean | null; ink: Map<AbstractMesh, boolean> }
 interface Lod { bodies: Body[]; obs: unknown; frame: number }
 
@@ -52,11 +60,16 @@ const lodOf = (scene: Scene): Lod => {
     const eye = cam.globalPosition;
     const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
     const gen = sunShadows(scene);
+    const castNow = phone && crowdPhoneCastNow();
     for (let i = lod.bodies.length - 1; i >= 0; i--) {
       const b = lod.bodies[i];
       if (b.root.isDisposed()) { lod.bodies.splice(i, 1); continue; }
       const p = b.root.getAbsolutePosition();
       const far = crowdIsFar(Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), b.far ?? false);
+      // lane/models-p (perf.crowdPhoneCastNow): on the phone the rule holds at every check, for every skinned mesh the body has NOW,
+      // whoever put it in the map (a garment re-fitted after the body landed, the light rig's late judgement, or the body merge's
+      // merged mesh and its shadow stand-in when it merged the body while its parts were still in the map)
+      if (phone && castNow && gen) keepOutOfMap(gen, b.root);
       if (far === b.far) continue;
       b.far = far;
       for (const m of b.meshes) {
@@ -82,12 +95,9 @@ export function registerCrowdBody(scene: Scene, root: TransformNode): void {
   // the moment it merges the body, so a body merged before that check kept casting for good (measured on the Dunk's phone row: an
   // onlooker's merged body drawing 2 shadow draws a frame, depending on which of the two ran first). 1 = out of the map now, and
   // again on each of the next two frames: the light rig judges a mesh that arrives after the venue on the frame after it is added
-  // (LightRig's classify) and would put it back in between.
+  // (LightRig's classify) and would put it back in between. After that, every distance check holds it (above).
   if (crowdPhoneCastNow() && (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile') {
-    const out = (): void => {
-      const gen = sunShadows(scene);
-      if (gen) for (const m of meshes) if (m.skeleton && !m.isDisposed()) gen.removeShadowCaster(m, false);
-    };
+    const out = (): void => { const gen = sunShadows(scene); if (gen) keepOutOfMap(gen, root); };
     out();
     scene.onBeforeRenderObservable.addOnce(() => { out(); scene.onBeforeRenderObservable.addOnce(out); });
   }

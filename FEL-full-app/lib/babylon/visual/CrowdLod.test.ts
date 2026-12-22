@@ -111,6 +111,22 @@ describe('perf.crowdPhoneCastNow', () => {
       expect(w.casts()).toBe(false);
     });
   });
+  it('1: whatever puts a phone body back in the map later (a re-fitted garment, a merged body), the next check takes it out', () => {
+    withKnob(1, () => {
+      const w = world('mobile');
+      w.root.position.set(0, 0, 4);
+      registerCrowdBody(w.scene, w.root);
+      w.frames(3);
+      const gen = (w.scene.getLightByName('fel_sun') as unknown as { getShadowGenerator(): ShadowGenerator }).getShadowGenerator();
+      const merged = MeshBuilder.CreateBox('__felBody_1_Body_c', {}, w.scene);
+      merged.parent = w.root; merged.skeleton = w.body.skeleton;
+      gen.addShadowCaster(merged, false); gen.addShadowCaster(w.body, false);
+      w.frames(CROWD_CHECK_EVERY + 1);
+      const list = gen.getShadowMap()?.renderList ?? [];
+      expect(list.includes(merged)).toBe(false);
+      expect(list.includes(w.body)).toBe(false);
+    });
+  });
   it('1 leaves a desktop body alone: the distance rule still decides there', () => {
     withKnob(1, () => {
       const w = world('desktop');
