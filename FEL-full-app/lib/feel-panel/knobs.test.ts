@@ -1188,7 +1188,7 @@ describe('the feel knob catalogue', () => {
   it('lane/models-p: perf.autoLodRows is one switch beside perf.autoLod, its constant and its mode list in autoLod.ts', () => {
     const k = FEEL_KNOB_BY_ID.get('perf.autoLodRows')!;
     expect(k).toBeDefined();
-    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Hoops · phone budget']);
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · models']);
     expect(k.label).not.toMatch(/'/);
     expect(k.hint).not.toMatch(/'/);
     const src = readFileSync('lib/babylon/core/autoLod.ts', 'utf8');
@@ -1199,7 +1199,7 @@ describe('the feel knob catalogue', () => {
   it('lane/models-p: art.sharedSkinGuard (F11) is one switch, its constant in sharedSkinGuard.ts', () => {
     const k = FEEL_KNOB_BY_ID.get('art.sharedSkinGuard')!;
     expect(k).toBeDefined();
-    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · players']);
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · models']);
     expect(k.label).not.toMatch(/'/);
     expect(k.hint).not.toMatch(/'/);
     const src = readFileSync('lib/babylon/core/sharedSkinGuard.ts', 'utf8');
@@ -1210,7 +1210,7 @@ describe('the feel knob catalogue', () => {
   it('lane/models-p: perf.crowdPhoneCastNow is one switch, its constant in CrowdLod.ts', () => {
     const k = FEEL_KNOB_BY_ID.get('perf.crowdPhoneCastNow')!;
     expect(k).toBeDefined();
-    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Hoops · phone budget']);
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · models']);
     expect(k.label).not.toMatch(/'/);
     expect(k.hint).not.toMatch(/'/);
     const src = readFileSync('lib/babylon/visual/CrowdLod.ts', 'utf8');
