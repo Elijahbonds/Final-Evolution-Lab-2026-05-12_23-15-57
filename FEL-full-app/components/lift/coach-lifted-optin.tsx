@@ -1,11 +1,12 @@
 'use client';
 // lane/rewards-b (rw6, rewards plan R19): a coach's opt-in to show their Lifted count (verified-adult clients' training weeks, a count
-// only) on their public card. Drawn only while rewards.liftPublicCoach is on — it ships 0, because this is a new use of client data
-// and the sentence that explains it is the owner's: the [OWNER COPY] slot below stays until the owner writes it.
+// only) on their public card. Drawn only while rewards.liftPublicCoach is on (ships 1 since the owner approved the sentence below,
+// 2026-12-22). Off for every coach until they turn it on themselves.
 import { useState } from 'react';
 
-/** [OWNER COPY] The privacy sentence for the coach's public Lifted count. Left empty for the owner: the switch stays 0 until it is set. */
-export const COACH_LIFTED_PRIVACY_COPY = '[OWNER COPY]';
+/** The privacy sentence for the coach's public Lifted count, approved word for word by the owner (2026-12-22). Change it only with the
+ *  owner; lib/lift/lift.test.ts pins it. What it promises is what lib/lift/lift.ts publicCoachLifts does. */
+export const COACH_LIFTED_PRIVACY_COPY = 'Your public card will show one number: the training weeks your adult clients have finished. It never shows names or who they are, clients under 18 are never counted, and you can turn it off any time.';
 
 export function CoachLiftedOptIn({ initial }: { initial: boolean }) {
   const [on, setOn] = useState(initial);

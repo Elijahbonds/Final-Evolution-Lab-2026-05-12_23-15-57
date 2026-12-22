@@ -4758,7 +4758,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Counts only, never paid. Friends count for verified adults only. Nothing of a teen is ever in a public read.',
   },
   {
-    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
     source: 'lib/rewards/switches.ts REWARDS_LIFT_PUBLIC_COACH',
     hint: 'rw6. Waits on the owner privacy sentence. Verified adult clients only, a count only.',
   },

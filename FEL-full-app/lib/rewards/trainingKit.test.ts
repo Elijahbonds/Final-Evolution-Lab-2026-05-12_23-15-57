@@ -16,7 +16,8 @@ describe('the kit', () => {
   it('ships 1; rungs at 1, 2, 4 and 8 training weeks; placeholder names', () => {
     expect(REWARDS_TRAINING_KIT).toBe(1);
     expect(TRAINING_KIT.map((r) => r.weeks)).toEqual([1, 2, 4, 8]);
-    for (const r of TRAINING_KIT) { expect(r.look.from).toBe('training'); expect(r.look.name).toMatch(/^\[PLACEHOLDER\] /); }
+    for (const r of TRAINING_KIT) expect(r.look.from).toBe('training');
+    expect(TRAINING_KIT.map((r) => r.look.name)).toEqual(['First Step Wristband', 'Lift Off Headband', 'Hang Time Shorts', 'Above the Rim Jersey']);   // the owner's, 2026-12-22
     expect(kitLooks(0)).toEqual([]);
     expect(kitLooks(3)).toEqual(TRAINING_KIT.slice(0, 2).map((r) => r.look.itemId));
     expect(kitLooks(99)).toEqual(TRAINING_KIT.map((r) => r.look.itemId));
