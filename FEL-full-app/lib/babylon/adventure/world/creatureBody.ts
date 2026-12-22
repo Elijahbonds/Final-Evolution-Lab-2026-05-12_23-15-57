@@ -25,6 +25,7 @@ import { SPECIES_SHAPE, VISITOR_LOOK } from '@/lib/sanctuary/roster';
 import { SANCTUARY_GROWTH_LOOK_ON, branchOf } from '@/lib/sanctuary/growth';
 import { ACCESSORIES, SANCTUARY_ACCESSORIES_ON, SANCTUARY_TINT_ON, TINTS, readLook } from '@/lib/sanctuary/custom';
 import { buildCreatureBody, type PlaceholderBody } from './view';
+import { kaelorFor } from '@/lib/sanctuary/kaelorLine';   // lane/models-k (models pass phase 8)
 
 /** art.creatureBodyV1: 1 = the garden's body, baked, on the road; 0 = the A2 capsule exactly as before. */
 export const ART_CREATURE_BODY_V1 = 0;
@@ -45,7 +46,10 @@ export function partnerRoadSpec(def: Pick<PartnerDef, 'element' | 'creature'>, s
     if (feel('sanctuary.tintOn', SANCTUARY_TINT_ON) >= 0.5) tint = TINTS.find((t) => t.id === l.tint)?.hex ?? null;
     if (feel('sanctuary.accessoriesOn', SANCTUARY_ACCESSORIES_ON) >= 0.5 && l.accessory !== 'none' && ACCESSORIES.some((a) => a.id === l.accessory)) accessory = l.accessory;
   }
-  return { shape: shape === 'person' ? 'quad' : shape, element: def.element, branch: line, tint, accessory };
+  // lane/models-k (models pass phase 8, art.kaelorLine): the grown partner wears Kaelor's frame on the road too (null at 0; a bot's
+  // partner, with no save, shows the finishes open from the start)
+  const kaelor = def.creature ? kaelorFor(save?.story ?? null) : null;
+  return { shape: shape === 'person' ? 'quad' : shape, element: def.element, branch: line, tint, accessory, ...(kaelor ? { kaelor } : {}) };
 }
 
 /** A Coast creature's garden visitor body (roster.ts VISITOR_LOOK). Pure. */

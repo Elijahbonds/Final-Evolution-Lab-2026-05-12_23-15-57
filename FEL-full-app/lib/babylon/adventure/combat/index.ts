@@ -43,6 +43,7 @@ import { AttackTokens, MonsterBrain } from './monsters/brain';
 import type { MonsterAttack, MonsterDef } from './monsters/defs';
 import { BossRuntime } from './bosses/boss';
 import type { BossDef } from './bosses/defs';
+import { combatUltimatesOn, pickSuper, superDamageFor, supersOf, UltimateLedger, type SuperDef, type SuperMode } from '@/lib/babylon/combat/supers';   // lane/combat-hud
 
 export interface CombatSystemOptions {
   /** The local player, for camera hints. Default: the first actor of kind 'player'. */
@@ -51,7 +52,12 @@ export interface CombatSystemOptions {
   seed?: number;
   /** Projectile pool size (the budget). Default 48. */
   projectiles?: number;
+  /** lane/combat-hud: whose super table a HEAVY reads (combat.ultimates). Default the story's ('adventure'); the BR passes its own. */
+  supers?: Extract<SuperMode, 'adventure' | 'adventure_br'>;
 }
+
+/** lane/combat-hud: a super a fighter threw this step, for the view's beat (drainSupers). */
+export interface SuperEvent { id: string; actorId: ActorId; targetId: ActorId | null; phase: 'start' | 'land' | 'miss' }
 
 /** A monster's or boss's tell, for the view (the wind-up the player reads) and for tests. */
 export interface Telegraph {
@@ -79,6 +85,10 @@ export interface CombatSystem extends AdventureSystem {
   telegraphOf(id: ActorId): Telegraph | null;
   /** 1-based phase of a registered boss, 0 for anything else. */
   bossPhaseOf(id: ActorId): number;
+  /** lane/combat-hud: a registered boss's def (its name and phase thresholds, for the big HUD bar), null for anything else. */
+  bossDefOf(id: ActorId): BossDef | null;
+  /** lane/combat-hud: the supers thrown since the last drain (start / land / miss), appended to `out`; the queue empties. */
+  drainSupers(out: SuperEvent[]): SuperEvent[];
   /**
    * A substitution's landing spot, taken once (A1 owns `pos`, so the host applies it). Contract request: an actor
    * field for a warp A1 applies, so this side channel can go.
@@ -121,6 +131,16 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   const aiInputs = new Map<ActorId, MoveInput>();
   const tokens = new AttackTokens();
   const projectiles = new ProjectilePool(opts.projectiles ?? 48);
+  // lane/combat-hud (combat.ultimates): a HEAVY may be a SPECIAL (stick back on an opener, 40% of the special meter), a FINISHER (the
+  // foe low and staggered) or the ULTIMATE (a full meter, once on each foe: the ledger's key is attacker>foe). The meter is A3's to
+  // write: A3 spends it when the super's damage event (via 'super:<id>') arrives. Off: a heavy is a heavy, as before.
+  const superMode = opts.supers ?? 'adventure';
+  const superLedger = new UltimateLedger();
+  const armedSuper = new Map<ActorId, SuperDef>();
+  const superEvents: SuperEvent[] = [];
+  const pushSuper = (id: string, actorId: ActorId, targetId: ActorId | null, phase: SuperEvent['phase']): void => {
+    if (superEvents.length < 32) superEvents.push({ id, actorId, targetId, phase });
+  };
   const spec: HitSpec = makeHitSpec();
   const scratchPoint: Vec3 = { x: 0, y: 0, z: 0 };
   const bodies: Body2[] = [];
@@ -296,6 +316,20 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     });
     fs.afterDashSec = 0;
     fs.move = move; fs.moveT = 0; fs.moveHitDone = false; fs.moveTarget = t ? t.id : null;
+    armedSuper.delete(a.id);
+    if (kind === 'heavy' && combatUltimatesOn()) {   // lane/combat-hud: the heavy reads the super table
+      const sup = pickSuper(superMode, {
+        stickAway: dir === 'b' && fs.book.history.length === 1, meter01: a.stats.special,
+        foeHp01: t ? t.stats.hp.cur / Math.max(1, t.stats.hp.max) : 1, foeStaggered: !!t && t.stunSec > 0,
+        inReach: !!t && dist - t.radius <= supersOf(superMode).finisher.reachM,
+        ultimateUsed: superLedger.spent(`${a.id}>${t ? t.id : '-'}`), ultimateLicensed: !!t,
+      });
+      if (sup) {
+        armedSuper.set(a.id, sup);
+        if (sup.tier === 'ultimate') superLedger.spend(`${a.id}>${t!.id}`);
+        pushSuper(sup.id, a.id, t ? t.id : null, 'start');
+      }
+    }
     if (t && !(a.lock && a.lock.hard)) a.lock = { actorId: t.id, sinceSec: ctx.tSec, hard: false };
     // The lunge: close on a far target during the startup (HordeDynamics.lungeFor).
     if (t) {
@@ -312,23 +346,27 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   function resolveSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, move: AdventureMove): void {
     const target = fs.moveTarget ? ctx.world.actors.get(fs.moveTarget) : undefined;
     const aimYaw = target ? yawTo(a.pos.x, a.pos.z, target.pos.x, target.pos.z) : a.facingYaw;
-    const half = (move.arcDeg * Math.PI) / 360;
+    // lane/combat-hud: an armed super reaches its own distance; the ULTIMATE is a nova (every side, up to six bodies)
+    const sup = armedSuper.get(a.id) ?? null;
+    if (sup) armedSuper.delete(a.id);
+    const range = sup ? Math.max(move.range, sup.reachM) : move.range;
+    const half = sup?.tier === 'ultimate' ? Math.PI : (move.arcDeg * Math.PI) / 360;
     const vReach = move.air ? AIR.verticalReachM : 1.6;
     hits.length = 0;
     let primary: AdventureActor | null = null, primaryD = Infinity;
-    for (const o of ctx.world.near(a.pos, move.range + 3)) {
+    for (const o of ctx.world.near(a.pos, range + 3)) {
       if (!isHostile(a, o)) continue;
       const d = Math.hypot(o.pos.x - a.pos.x, o.pos.z - a.pos.z);
-      if (d - o.radius > move.range) continue;
+      if (d - o.radius > range) continue;
       if (Math.abs(o.pos.y - a.pos.y) > vReach + o.height * 0.5) continue;
       if (d > 0.3 && Math.abs(wrap(yawTo(a.pos.x, a.pos.z, o.pos.x, o.pos.z) - aimYaw)) > half) continue;
       hits.push(o);
       const score = o === target ? -1 : d;
       if (score < primaryD) { primaryD = score; primary = o; }
     }
-    if (!primary) return;
+    if (!primary) { if (sup) pushSuper(sup.id, a.id, target ? target.id : null, 'miss'); return; }
     // A narrow strike hits one body; a wide one (a sweep, a spin) everything in its arc, at most six.
-    const wide = move.arcDeg >= 150;
+    const wide = move.arcDeg >= 150 || sup?.tier === 'ultimate';
     const ratings = ratingsFrom(a.stats.attrs ?? {});
     if (!wide) { hits.length = 0; hits.push(primary); }
     let n = 0;
@@ -339,6 +377,10 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       spec.knockbackM = move.knockbackM; spec.launch = move.launch; spec.slam = move.slam; spec.air = move.air;
       spec.finisher = move.ender; spec.fromX = a.pos.x; spec.fromZ = a.pos.z;
       spec.element = a.fusion.active ? (a.fusion.element ?? a.stats.element) : null;
+      if (sup) {   // lane/combat-hud: the super's own share of the foe's health (supers.ts, flagged); A3 spends the meter on this event
+        spec.base = superDamageFor(sup, o.stats.hp.max); spec.via = `super:${sup.id}`;
+        if (sup.tier !== 'special') { spec.finisher = true; spec.launch = true; spec.staggerSec = Math.max(spec.staggerSec, 1.2); }
+      }
       if (o === primary) {
         if (fs.counterSec > 0) { spec.mult *= GUARD.riposteMult; fs.counterSec = 0; }
         fs.landed.push(move.route);
@@ -356,6 +398,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
           if (wp) { spec.part = lk.part; spec.partMult = wp.damageMult; spec.poiseMult *= wp.poiseMult; }
         }
         const ev = applyHit(ctx.bus, ctx.tSec, a, o, spec);
+        if (sup) pushSuper(sup.id, a.id, o.id, ev && ev.outcome === 'hit' ? 'land' : 'miss');   // lane/combat-hud
         if (!ev || ev.outcome !== 'hit') fs.landed.pop();
         else if (route) fs.landed.length = 0;
       } else {
@@ -507,6 +550,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     },
 
     bossPhaseOf(id) { const b = bosses.get(id); return b ? b.phase + 1 : 0; },
+    bossDefOf(id) { return bosses.get(id)?.def ?? null; },
+
+    drainSupers(out) { for (const e of superEvents) out.push(e); superEvents.length = 0; return out; },
 
     takeWarp(id) {
       // Look the actor up through any state we hold; a warp is only ever pending on an actor we have touched.

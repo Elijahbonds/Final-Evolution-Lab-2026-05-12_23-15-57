@@ -6471,6 +6471,81 @@ Flags:
   made-game mode exists; nobody takes over when the host leaves; a late arrival in a game without late join watches (and is
   told when watching is full).
 
+## combat-hud, 2026-12-18 (owner 2026-12-17: health and energy bars; specials, finishers and ultimates; the Higgsfield stinger slot; group "Combat · bars and supers")
+
+The owner, 2026-12-17: *"For the combat we should have health bars/energy bars. There should also be clips from higgsfield to create
+special moves and special finishers, ultimate attacks."* Built behind three switches; the moves run in the engine, a clip may only
+open an ultimate and shows no person (`docs/CLIPS.md`). The Physics Arena is frozen and untouched.
+
+| Knob | Ships | What 1 does |
+|---|---|---|
+| `combat.bars2` | **0** (see "Shipped values" below) | One look for every fight's numbers (`components/games/combat-bars.tsx`): health, energy and guard as bars with the figure beside each and a trailing chunk on a hit; the rival's side mirrored and scaled to its powered body (`foeHpMax`); the story's HEART / STAMINA / SPELL column; a boss bar with a tick at each phase threshold (`fromHp01`); small bars over enemies only while hurt (4 s after a hit) or locked, as DOM overlays (0 draw calls; the horde's mesh bars stand down). Each mode's numbers are untouched. |
+| `combat.ultimates` | **0** (see below) | Three tiers on the HEAVY button in every fighting mode: a **special** (stick pulled back on a string opener; 40% of the meter), a **finisher** (the foe at or under its threshold and reeling, in reach; free), the **ultimate** (a full meter; once a round, once a wave in the horde, once on each foe in the story and the BR). The beat (`superDirector.ts`): a camera swing on the cinema rig, a hit-stop, a shake, a colour grade, speed lines, an impact frame; no new particles. |
+| `combat.clipStingers` | **0** | Before an ultimate, a muted, skippable stinger of at most 2 s from `public/clips/ultimates/<id>.mp4` when the file exists. No clip ships. The story and the BR never play one (their sims do not hold). |
+
+**Flagged — new tuned numbers** (all in `lib/babylon/combat/supers.ts`; each from nothing to the value; the owner's eye is the judge):
+- Costs: every special 40% of its mode's meter (chi, chakra, the story's special); a finisher 0; an ultimate the whole meter.
+- Damage on a 100-health fighter: specials 16 (the BR's 14); finishers 25 (the BR's 22); ultimates: Karate VS / Mixed Combat keep the
+  DRAGON's 26, Showdown keeps the RISING DRAGON FLASH's 38, Duel's new `[PLACEHOLDER] Full-Court Press` 30, the story's
+  `[PLACEHOLDER] Downtown` 35, the BR's `[PLACEHOLDER] Lights Out` 30. The story and the BR apply the share to the foe's own pool
+  (`superDamageFor`), capped at 20% / 30% / 40% for special / finisher / ultimate. The horde lands its special and finisher through its
+  own `HIT_DAMAGE` weights (heavy and a launched finisher); the CHI BURST is unchanged.
+- Finisher thresholds: 25% of health in the duels and the horde, 20% in the story and the BR.
+- Reach: specials / finishers 2.2–2.6 m, ultimates 2.2–4.6 m (the shipped ones keep theirs).
+- The duels' super swings: the special 260 ms startup, 0.7 s stun, 1.8 m knockback, 40 guard chip; the finisher 300 ms, 1.2 s, 3.4 m,
+  a guard break (100).
+- The beat: special grade 0.3 s, lines 380 ms, hit-stop 70 ms, shake 0.08 / 120 ms; finisher 0.5 s, 520 ms, 85 ms, 0.12 / 180 ms, an
+  impact frame, a camera swing; ultimate 0.7 s, 640 ms, 90 ms, 0.14 / 220 ms, an impact frame, a camera swing (the hit-stops sit inside
+  the repo's 90 ms cap, `HITSTOP_MAX_MS`, which the FEL hero cam keeps too).
+
+**Flagged — behaviour the switch changes** (at 1 only): the shipped ultimates become once a round (the DRAGON in Karate VS and Mixed
+Combat — the rival's too; Showdown's — the rival's too; the horde's CHI BURST once a wave, R1 says "CHI BURST SPENT — NEXT WAVE"). In
+Mixed Combat the DRAGON gets the camera swing it never had. Duel's player gets an ultimate (the rival keeps its CRITICAL EDGE).
+
+`assumption:` "staggered" for a finisher = the foe is stunned or staggered at the press (`stunSec > 0 || staggerSec > 0`; the story:
+`stunSec > 0`; the horde: `stunUntil` ahead). `assumption:` the bots throw no special or finisher (their brains are unchanged); in the
+BR every seat, bots included, reads the same super table off its heavy. `assumption:` names are court words from STORY-PROPOSALS §1.12
+that the owner has not used, each `[PLACEHOLDER]` until named; the three shipped names stay.
+
+Hooks: `StringBook.opensAt(now)` (HordeDynamics, additive), `CombatSystem.bossDefOf` / `drainSupers` and the `supers` option (A2),
+A3 spends the meter on a super's blow (`via: 'super:<id>'`, once per swing), `foeHpMax` / Duel's `chi` HUD keys.
+
+### Shipped values (combat-hud, measured 2026-12-21)
+
+**Both switches ship 0.** The rule was 1 only where measured inside each mode's phone row. On today's rig four of the seven fighting
+modes (Mixed Combat, Duel, Showdown, the Karate horde) are over their rows **with both switches at 0**, so neither switch can be shown
+inside them, and both are one global knob; Karate VS and the story sandbox were inside at 0 but each went over in one sideways run at 1
+(Karate VS active meshes 66 > 63, another run at 1 read 55; the sandbox one particle burst, 64 > 24). Only the BR is inside at 1 in both
+orientations. Otherwise at 1 and at 0 the counts match within the run-to-run spread (the bars are DOM, the beat is a uniform grade,
+a DOM speed-line overlay and the camera; no mesh, no particle).
+
+The rig: the esbuild page (`scripts/probes/depth-world/hold.sh` with `ENTRY=../physics-arena/entry.mjs`), `_perf-sweep.mts` 390 × 844
+upright and 844 × 390 sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7, RASTER 4, the sweep's default pad,
+12 s of game, `IDLE_REAL_MS=1000` (finish-p7's fix: without it the phone shader pre-warm waits forever on the sweep's frozen clock and
+no fighting mode ever reaches READY). Worst frame; draws / active meshes / skinned bodies / particles / texture MB.
+
+| Mode | Row (budget) | Knobs 0, upright · sideways | Knobs 1, upright · sideways | Inside at 1? |
+|---|---|---|---|---|
+| karate_vs | 162 / 63 / 8 / 5 / 256 | 103/54/6/5/104 · 117/57/6/5/104 | 103/54/6/5/104 · 118/**66**/6/5/104 | no, one sideways run (another run at 1: 55) |
+| mixedcombat | 160 / 62 / 8 / 0 / 232 | 120/51/6/**7**/102 · 128/**68**/6/**11**/102 | 125/55/6/**14**/102 · 139/**66**/6/**11**/102 | no; over at 0 |
+| duel | 213 / 92 / 3 / 35 / 60 | 179/66/2/**51**/54 · 204/**95**/2/**52**/54 | 179/66/2/**52**/54 · 204/**95**/2/**52**/54 | no; over at 0 |
+| showdown | 99 / 51 / 3 / 23 / 86 | **134**/51/2/**51**/74 · **121**/**54**/2/**59**/74 | **118**/51/2/**90**/74 · **132**/**55**/2/**110**/74 | no; over at 0 |
+| karate (horde) | 185 / 72 / 16 / 24 / 98 | **281**/**87**/14/15/**115** · **318**/**99**/14/12/**115** | **277**/**85**/14/9/**115** · **314**/**96**/14/9/**115** | no; over at 0 |
+| adventure | 83 / 34 / 2 / 24 / 122 | 46/19/1/0/23 · 46/19/1/0/23 | 46/19/1/0/23 · 48/19/1/**64**/23 | no, one sideways particle burst |
+| adventure_br | 104 / 41 / 4 / 591 / 203 | 74/35/3/149/127 · 96/40/3/147/127 | 74/35/3/129/127 · 96/40/3/146/127 | yes |
+
+Bold = over the row. **Finding (not this lane's to fix):** Mixed Combat, Duel, Showdown and the Karate horde are over their phone rows
+at 0 on this rig (the rows were measured 2026-10-14); the particle max moves a lot between runs of the same fight (Showdown at 1 read
+81–110 across three runs, at 0 51–103), so a particle row of 0 or 5 cannot hold any fight that sparks on a hit. The adventure-story row
+(`adventure-story`) is measured by the whole-world sweep, not this page, and was not run.
+
+The bot fight (`lib/babylon/combat/supers.botfight.test.ts`, knobs at 1): the story and BR arenas with two bot teams for 60 s and the
+meter topped up, no fighter goes from full to KO on one ultimate, one ultimate per attacker and foe, finishers only under the threshold;
+the duels' ultimate never exceeds the rival's health at any tier. It passes; it is the proof behind a later flip.
+
+To ship: flip `COMBAT_BARS2` / `COMBAT_ULTIMATES` in `lib/babylon/combat/supers.ts` and the two rows' `def` once the rows are re-measured
+(or re-baselined by their owners). Evidence (JPGs and the JSONL of every run): the lane's scratch `combat-hud/evidence/`.
+
 ## perf-grade, 2026-12-18 (owner 2026-12-17: the Performance Grade, every mode, 1v1 included; group "Performance grade")
 
 One grade for every mode on one scale, **A+ A A- B+ B B- C+ C C- D F**, with the two or three parts that counted most and one or
@@ -7002,6 +7077,71 @@ Flags:
 - `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
 - `[PLACEHOLDER]` names on the six earned-only looks.
 
+## models-k, 2026-12-22 (docs/MODELS-PASS-AUDIT.md §5 phases 8 and 9: the Kaelor line and the creature loader; group "Art · models")
+
+The owner picked Kaelor version A on 2026-12-22 (OWNER-DECISIONS, "the models pass: Kaelor"). Two switches, each judged on the audit's
+§4 bar.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** | A grown partner (stage 2) grows Kaelor's frame: two swept membrane wings raised in a V, a long tail with a fin, a brow horn, a chest plate, in its own colours and with its own head. The finish follows the care line: Ember (War: glowing veins on the wings, back and tail, a horn 1.5x), Sand (Swift: wings 1.15x and pale, sand-gold bands on the wings, back and tail), Tide (Sage: fins at the elbows and on the tail, a water-blue membrane and a sheen down the back), Court (no line: three claws a foot, court lines and an arc on each wing). A finish shows once its chapter opened it (Ember, Court: from the start; Sand: ch06; Tide: ch07); before that, the bare frame. | The `sanctuary` row holds in every finish (below); the road rows cannot be reached by it alone (below); 0 builds today's body (tested); the sheet of 3 species x 4 finishes. |
+| `art.partnersV2` | **0** | A creature with art files loads them through `lib/babylon/creatures/creatureLoader.ts` and its Gate 0; the procedural body otherwise. | No creature art has arrived and no mode calls the loader yet (PLAN-ART's name; it turns on with the first file). |
+
+**The `sanctuary` row** (`scripts/probes/models-k/rows.sh`: `_perf-sweep.mts`, the fullest garden, `seed=1&met=all`, 7 creatures, SEED
+7, RASTER 4, THROTTLE 4, the page built from this lane; the worst frame, draws / active meshes; budget 279 / 185 for both). The
+partner is a stage-2 cinderpup (the quad, the heaviest frame: 27-28 meshes trimmed) with care toward each line, chapter 7 open:
+
+| Finish (care) | Upright, knob 0 → 1 | Sideways, knob 0 → 1 |
+|---|---|---|
+| Ember (power) | 182 / 101 → 206 / 113 | 238 / 157 → 263 / 170 |
+| Sand (speed) | 180 / 100 → 204 / 112 | 236 / 156 → 261 / 169 |
+| Tide (focus) | 182 / 101 → 205 / 112 | 238 / 157 → 263 / 170 |
+| Court (none) | 180 / 100 → 207 / 113 | 236 / 156 → **265 / 171** (the worst; 14 / 14 left) |
+
+The other two species, knob 1: a stage-2 strideraptor in Sand 200 / 110 upright, 257 / 167 sideways; a stage-2 gardenite in Tide
+203 / 109, 256 / 162. Every run inside (the sweep's own CHECK).
+Texture 49.6 MB GPU in every run (budget 60); no errors. With lane C's `art.growthReads` 1 (the garden bodies baked to one mesh each),
+the frame costs nothing: Court 161 / 131 sideways with or without it (106 / 76 upright).
+
+**The road rows (`adventure-story`, `coast_zone`, `adventure_br`).** The frame reaches the road only through lane C's
+`art.creatureBodyV1` (`partnerRoadSpec`), which ships 0: at 0 the road draws the capsule and `art.kaelorLine` changes nothing there.
+With `art.creatureBodyV1` 1 the grown partner is still one baked mesh (12 draws, 1 mesh on the gallery, before and after, every finish
+shot), inside the capsule's height (1.8 m) and reach (1.05 m) in every species x finish (`kaelorLine.test.ts`). Not re-swept: the zone
+page's partner is a guest's (not grown), so a sweep would not show the frame.
+
+**Numbers.** No tuned feel number, no gameplay number, no budget. New constants of this lane (`kaelorLine.ts`, marked `[new, this
+lane]`): the frame per shape (span, tail, tail radius, horn), SWEEP 0.32, LIFT 0.5 (from 0.16 after the first sheet: the membrane read
+as a stick), SAND_SPAN 1.15, EMBER_HORN 1.5, the finish colours; `creatureLoader.ts` RUN_MPS 2.5 and ACT_CLIP.
+
+**Phase 9, the loader.** `creatureGate.ts` (one prefix, at most 70 bones, the eight clips, the five faces; materials and triangles are
+notes, never failures), `creatureLoader.ts` (one LOD per load: LOD0 desktop and TV, the last on a phone; clips in the file or as
+separate files retargeted by node name; the gate before anything is added; any failure falls back to the procedural body),
+`scripts/creature-gate-tests.ts`. The shipped ride dragon passes its own rules (65 `DR_` bones, its eight clips and five morphs; 6
+materials is a note) and loads, plays and disposes through it at each LOD; as a partner it fails, naming the missing clips and faces.
+The ride dragon stays unmounted (call 4). The people counter (`skinnedBodies.ts`) skips a skeleton the loader tagged, so creatures never
+count as people. The people's look passes pick bodies by `m.skeleton` (lane C's note); a loaded creature is handled there on
+purpose: its meshes carry AnimeInk's own `felNoInk` skip (no outline draws, as the procedural bodies have none), and it takes the rim,
+ramp and kicker material plugins as a person does (no draw of their own). Phase 9's bar, the garden with 7 creatures at LOD2, measured on the gallery's phone profile (the subject alone, the
+control's 8 / 1 taken off, play camera): today's seven procedural bodies 81 draws / 60 meshes; seven ride dragons at LOD2 (the heaviest
+file we have, 6 materials, twice the brief's 3) 63 / 49; seven fixture creatures 10 / 14. `assumption:` a creature file inside the
+brief costs no more than the dragon, so the `sanctuary` row with 7 at LOD2 is at most today's (an estimate from the gallery, not the
+row's own sweep: that waits for the first file).
+
+**Flags and assumptions.**
+- The finishes' colours go through lane C's bake path (`partColour`, `BakeColourPlugin`): each part is a `StandardMaterial` with its
+  diffuse and emissive, as the garden's parts; the baked sheet (lane C's knobs on) keeps the colours.
+- `assumption:` Ember and Court open from the start (the card ties only Sand and Tide to chapters). Chapters 6 and 7 do not exist yet,
+  so today Swift and Sage partners show the bare frame.
+- `assumption:` the strider keeps its two legs; the tail, horn and plate arrive with the evolution's size ease (only the wings grow in
+  from nothing: easing the rest would be a second hook in `body.ts`).
+- With the Sanctuary's growth look off (`sanctuary.growthLookOn` 0) no line is read, so a grown partner shows Court.
+- Not a relaxed test: `kaelorLine.test.ts` pins the shipped default at 1 with this measurement (it pinned 0 while unmeasured).
+- Pictures: `scripts/probes/models-k/gallery.sh` (sheets) and `grid.sh` (the 3 x 4 grids), before / after / with lane C's knobs.
+
+**What is left.** The creature art (the loader waits for it; `art.partnersV2` turns on with the first file that passes the gate, after
+the `sanctuary` row's own sweep); the loader wired into the Sanctuary, the road and the Coast (one call each); the look passes that pick bodies by
+their skeleton were not measured on a real creature file (the ink is skipped by tag; the rim and ramp apply); Chapters 6 and 7 for Sand and Tide; the names stay [PLACEHOLDER].
+
 ## rewards-b — player upgrades and goals, the Training Kit and the Lab Credits closet, lifts (lane/rewards-b, 2026-12-22)
 
 Owner 2026-12-17 "Rewards, upgrades, fitness tie in": rewards plan bundles L3 (R6, R7, R17), L5 (R12, R13, R28, rw3) and L6 (R18,
@@ -7244,3 +7384,8 @@ up to 306 (370), skinned 17 (16) in landscape, particles 60 (34).
 - **Carnival.** Six timed mini-events, each with its own controls: no rig bot was written, so it was not played.
 - **Dance.** The song runs on the audio clock (`SongClock`, the AudioContext), which the rig's virtual clock does not drive; not played.
 - **Music.** The Studio's PERFORM screen; no rig bot, not played.
+
+### models-k → coordinator change (2026-12-22)
+- `art.kaelorLine` **1 → 0** (coordinator). The `sanctuary` row holds in every finish (above), but on the evidence sheets
+  (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
+  reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
