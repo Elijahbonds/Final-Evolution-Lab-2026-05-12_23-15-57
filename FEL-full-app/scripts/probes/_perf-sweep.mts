@@ -435,3 +435,6 @@ if (process.env.WRITE_TABLE || process.env.CHECK) {
     console.log(`wrote ${TABLE} (${Object.keys(worst).length} modes this run)`);
   }
 }
+// lane/fight-perf (2026-12-22, the coordinator's finding): the Promise.race timeouts above (newPage / evaluate 120 s, cdp 60 s) are never
+// cleared, so node idled up to 2 min after the results were written, holding the gate. Exit here, keeping CHECK's code.
+process.exit(process.exitCode ?? 0);
