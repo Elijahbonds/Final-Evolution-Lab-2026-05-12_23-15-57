@@ -4329,47 +4329,47 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Hoops 3v3 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeThreePoint', label: 'Performance grade in Three-point contest', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeThreePoint', label: 'Performance grade in Three-point contest', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_THREE_POINT',
     hint: 'Shows the grade card at the end of Three-point contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeDunkContest', label: 'Performance grade in Dunk contest', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeDunkContest', label: 'Performance grade in Dunk contest', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNK_CONTEST',
     hint: 'Shows the grade card at the end of Dunk contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeDunkduel', label: 'Performance grade in Dunk duel', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeDunkduel', label: 'Performance grade in Dunk duel', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNKDUEL',
     hint: 'Shows the grade card at the end of Dunk duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeTennis', label: 'Performance grade in Tennis', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeTennis', label: 'Performance grade in Tennis', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_TENNIS',
     hint: 'Shows the grade card at the end of Tennis (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeVolleyball', label: 'Performance grade in Volleyball', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeVolleyball', label: 'Performance grade in Volleyball', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_VOLLEYBALL',
     hint: 'Shows the grade card at the end of Volleyball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeTiebreak', label: 'Performance grade in Tiebreak', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeTiebreak', label: 'Performance grade in Tiebreak', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_TIEBREAK',
     hint: 'Shows the grade card at the end of Tiebreak (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeGolf', label: 'Performance grade in Golf', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeGolf', label: 'Performance grade in Golf', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_GOLF',
     hint: 'Shows the grade card at the end of Golf (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeDerby', label: 'Performance grade in Home run derby', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeDerby', label: 'Performance grade in Home run derby', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_DERBY',
     hint: 'Shows the grade card at the end of Home run derby (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeBaseball', label: 'Performance grade in Baseball', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeBaseball', label: 'Performance grade in Baseball', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_BASEBALL',
     hint: 'Shows the grade card at the end of Baseball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4384,7 +4384,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Football (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeSprint', label: 'Performance grade in Sprint', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeSprint', label: 'Performance grade in Sprint', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_SPRINT',
     hint: 'Shows the grade card at the end of Sprint (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4394,7 +4394,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Free run (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeBigAir', label: 'Performance grade in Big air', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeBigAir', label: 'Performance grade in Big air', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_BIG_AIR',
     hint: 'Shows the grade card at the end of Big air (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4419,7 +4419,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Velocity Kart (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeAeroAces', label: 'Performance grade in Aero Aces', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeAeroAces', label: 'Performance grade in Aero Aces', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_AERO_ACES',
     hint: 'Shows the grade card at the end of Aero Aces (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4454,7 +4454,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Carnival (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeWhoSceneIt', label: 'Performance grade in Who Scene It', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeWhoSceneIt', label: 'Performance grade in Who Scene It', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_WHO_SCENE_IT',
     hint: 'Shows the grade card at the end of Who Scene It (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4621,6 +4621,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
     hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
   },
+  // lane/models-k (docs/MODELS-PASS-AUDIT.md §5 phases 8-9): the Kaelor line and the creature loader. Each 0 = today exactly.
+  {
+    id: 'art.kaelorLine', label: 'Creatures: a grown partner (stage 2) grows the Kaelor frame and its line finish (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/kaelorLine.ts ART_KAELOR_LINE',
+    hint: 'Models pass phase 8, the owner call of 2026-12-22 (version A). 1 = the partner at its last stage grows the Kaelor frame in its own colours with its own head: swept membrane wings, a long tail with a fin, a brow horn and a chest plate, and a finish the care picks: the War line Ember (glowing veins, a bigger horn), the Swift line Sand (longer pale wings, gold bands; opens with Chapter 6), the Sage line Tide (fins on the tail and elbows, a water-blue sheen; opens with Chapter 7), no line Court (claws, court lines). A finish not open yet shows the bare frame. In the Sanctuary, and on the road with art.creatureBodyV1. Residents and Coast visitors never grow it. 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.partnersV2', label: 'Creatures: a creature with art files loads them through the creature loader and its gate (1) / the procedural body always (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creatures/creatureLoader.ts ART_PARTNERS_V2',
+    hint: 'Models pass phase 9. 1 = a creature whose art files are given loads one LOD (LOD0 on desktop and TV, the last on a phone) and its clips through the creature Gate 0 (one bone prefix, at most 70 bones, the eight clips idle walk run eat sleep happy pet notice, the five faces blink happy eat sad surprised), and its acts play its clips; a file that is missing or fails the gate builds the procedural body instead. No mode passes files yet (the art has not arrived), so 1 changes nothing on screen today. 0 = the procedural body always, nothing fetched.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
@@ -4747,7 +4758,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Counts only, never paid. Friends count for verified adults only. Nothing of a teen is ever in a public read.',
   },
   {
-    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
     source: 'lib/rewards/switches.ts REWARDS_LIFT_PUBLIC_COACH',
     hint: 'rw6. Waits on the owner privacy sentence. Verified adult clients only, a count only.',
   },

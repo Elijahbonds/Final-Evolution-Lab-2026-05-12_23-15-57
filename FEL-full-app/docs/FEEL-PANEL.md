@@ -7077,6 +7077,71 @@ Flags:
 - `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
 - `[PLACEHOLDER]` names on the six earned-only looks.
 
+## models-k, 2026-12-22 (docs/MODELS-PASS-AUDIT.md §5 phases 8 and 9: the Kaelor line and the creature loader; group "Art · models")
+
+The owner picked Kaelor version A on 2026-12-22 (OWNER-DECISIONS, "the models pass: Kaelor"). Two switches, each judged on the audit's
+§4 bar.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** | A grown partner (stage 2) grows Kaelor's frame: two swept membrane wings raised in a V, a long tail with a fin, a brow horn, a chest plate, in its own colours and with its own head. The finish follows the care line: Ember (War: glowing veins on the wings, back and tail, a horn 1.5x), Sand (Swift: wings 1.15x and pale, sand-gold bands on the wings, back and tail), Tide (Sage: fins at the elbows and on the tail, a water-blue membrane and a sheen down the back), Court (no line: three claws a foot, court lines and an arc on each wing). A finish shows once its chapter opened it (Ember, Court: from the start; Sand: ch06; Tide: ch07); before that, the bare frame. | The `sanctuary` row holds in every finish (below); the road rows cannot be reached by it alone (below); 0 builds today's body (tested); the sheet of 3 species x 4 finishes. |
+| `art.partnersV2` | **0** | A creature with art files loads them through `lib/babylon/creatures/creatureLoader.ts` and its Gate 0; the procedural body otherwise. | No creature art has arrived and no mode calls the loader yet (PLAN-ART's name; it turns on with the first file). |
+
+**The `sanctuary` row** (`scripts/probes/models-k/rows.sh`: `_perf-sweep.mts`, the fullest garden, `seed=1&met=all`, 7 creatures, SEED
+7, RASTER 4, THROTTLE 4, the page built from this lane; the worst frame, draws / active meshes; budget 279 / 185 for both). The
+partner is a stage-2 cinderpup (the quad, the heaviest frame: 27-28 meshes trimmed) with care toward each line, chapter 7 open:
+
+| Finish (care) | Upright, knob 0 → 1 | Sideways, knob 0 → 1 |
+|---|---|---|
+| Ember (power) | 182 / 101 → 206 / 113 | 238 / 157 → 263 / 170 |
+| Sand (speed) | 180 / 100 → 204 / 112 | 236 / 156 → 261 / 169 |
+| Tide (focus) | 182 / 101 → 205 / 112 | 238 / 157 → 263 / 170 |
+| Court (none) | 180 / 100 → 207 / 113 | 236 / 156 → **265 / 171** (the worst; 14 / 14 left) |
+
+The other two species, knob 1: a stage-2 strideraptor in Sand 200 / 110 upright, 257 / 167 sideways; a stage-2 gardenite in Tide
+203 / 109, 256 / 162. Every run inside (the sweep's own CHECK).
+Texture 49.6 MB GPU in every run (budget 60); no errors. With lane C's `art.growthReads` 1 (the garden bodies baked to one mesh each),
+the frame costs nothing: Court 161 / 131 sideways with or without it (106 / 76 upright).
+
+**The road rows (`adventure-story`, `coast_zone`, `adventure_br`).** The frame reaches the road only through lane C's
+`art.creatureBodyV1` (`partnerRoadSpec`), which ships 0: at 0 the road draws the capsule and `art.kaelorLine` changes nothing there.
+With `art.creatureBodyV1` 1 the grown partner is still one baked mesh (12 draws, 1 mesh on the gallery, before and after, every finish
+shot), inside the capsule's height (1.8 m) and reach (1.05 m) in every species x finish (`kaelorLine.test.ts`). Not re-swept: the zone
+page's partner is a guest's (not grown), so a sweep would not show the frame.
+
+**Numbers.** No tuned feel number, no gameplay number, no budget. New constants of this lane (`kaelorLine.ts`, marked `[new, this
+lane]`): the frame per shape (span, tail, tail radius, horn), SWEEP 0.32, LIFT 0.5 (from 0.16 after the first sheet: the membrane read
+as a stick), SAND_SPAN 1.15, EMBER_HORN 1.5, the finish colours; `creatureLoader.ts` RUN_MPS 2.5 and ACT_CLIP.
+
+**Phase 9, the loader.** `creatureGate.ts` (one prefix, at most 70 bones, the eight clips, the five faces; materials and triangles are
+notes, never failures), `creatureLoader.ts` (one LOD per load: LOD0 desktop and TV, the last on a phone; clips in the file or as
+separate files retargeted by node name; the gate before anything is added; any failure falls back to the procedural body),
+`scripts/creature-gate-tests.ts`. The shipped ride dragon passes its own rules (65 `DR_` bones, its eight clips and five morphs; 6
+materials is a note) and loads, plays and disposes through it at each LOD; as a partner it fails, naming the missing clips and faces.
+The ride dragon stays unmounted (call 4). The people counter (`skinnedBodies.ts`) skips a skeleton the loader tagged, so creatures never
+count as people. The people's look passes pick bodies by `m.skeleton` (lane C's note); a loaded creature is handled there on
+purpose: its meshes carry AnimeInk's own `felNoInk` skip (no outline draws, as the procedural bodies have none), and it takes the rim,
+ramp and kicker material plugins as a person does (no draw of their own). Phase 9's bar, the garden with 7 creatures at LOD2, measured on the gallery's phone profile (the subject alone, the
+control's 8 / 1 taken off, play camera): today's seven procedural bodies 81 draws / 60 meshes; seven ride dragons at LOD2 (the heaviest
+file we have, 6 materials, twice the brief's 3) 63 / 49; seven fixture creatures 10 / 14. `assumption:` a creature file inside the
+brief costs no more than the dragon, so the `sanctuary` row with 7 at LOD2 is at most today's (an estimate from the gallery, not the
+row's own sweep: that waits for the first file).
+
+**Flags and assumptions.**
+- The finishes' colours go through lane C's bake path (`partColour`, `BakeColourPlugin`): each part is a `StandardMaterial` with its
+  diffuse and emissive, as the garden's parts; the baked sheet (lane C's knobs on) keeps the colours.
+- `assumption:` Ember and Court open from the start (the card ties only Sand and Tide to chapters). Chapters 6 and 7 do not exist yet,
+  so today Swift and Sage partners show the bare frame.
+- `assumption:` the strider keeps its two legs; the tail, horn and plate arrive with the evolution's size ease (only the wings grow in
+  from nothing: easing the rest would be a second hook in `body.ts`).
+- With the Sanctuary's growth look off (`sanctuary.growthLookOn` 0) no line is read, so a grown partner shows Court.
+- Not a relaxed test: `kaelorLine.test.ts` pins the shipped default at 1 with this measurement (it pinned 0 while unmeasured).
+- Pictures: `scripts/probes/models-k/gallery.sh` (sheets) and `grid.sh` (the 3 x 4 grids), before / after / with lane C's knobs.
+
+**What is left.** The creature art (the loader waits for it; `art.partnersV2` turns on with the first file that passes the gate, after
+the `sanctuary` row's own sweep); the loader wired into the Sanctuary, the road and the Coast (one call each); the look passes that pick bodies by
+their skeleton were not measured on a real creature file (the ink is skipped by tag; the rim and ramp apply); Chapters 6 and 7 for Sand and Tide; the names stay [PLACEHOLDER].
+
 ## rewards-b — player upgrades and goals, the Training Kit and the Lab Credits closet, lifts (lane/rewards-b, 2026-12-22)
 
 Owner 2026-12-17 "Rewards, upgrades, fitness tie in": rewards plan bundles L3 (R6, R7, R17), L5 (R12, R13, R28, rw3) and L6 (R18,
@@ -7093,7 +7158,7 @@ override never pays). A switch ships 1 only where its proof passed.
 | `rewards.cardFrame` | **0** | R28: the card frame steps with training weeks, a measured gain and the mastery tier. Pure, not wired: waits on world spec #12. | `badges.test.ts` |
 | `rewards.lcCloset` | **1** | rw3: a closet shelf of four looks bought with Lab Credits only, one charge per look per account. | `lcCloset.test.ts` (no earned-only or shelf look in the coin list, a coin SKU, a coin pack, a shard pack or a shop card); `rewards-b-pg.ts`: 8 concurrent buys charge once, too few Lab Credits charges nothing, a kit look is not for sale |
 | `rewards.lift` | **1** | The profile's Lifted board: friends who finished week one (verified adults only), squad training days, client training weeks. Counts only; nothing pays. | `lift.test.ts`; `rewards-b-pg.ts`: a teen's referral rows are never queried (an adult read does query them, the control) |
-| `rewards.liftPublicCoach` | **0** | rw6: a coach's opt-in "Clients lifted" line on the public coach page, verified-adult clients only. Waits on the owner's privacy sentence (`[OWNER COPY]`). | `lift.test.ts`: null at 0, without the opt-in and for a teen coach; youth clients never counted |
+| `rewards.liftPublicCoach` | **1** (was 0) | rw6: a coach's opt-in "Clients lifted" line on the public coach page, verified-adult clients only. On since the owner approved the privacy sentence (2026-12-22); each coach is off until they turn it on. | `lift.test.ts`: null at 0, without the opt-in and for a teen coach; youth clients never counted |
 | `rewards.shipSlot` | **0** | R25: the ship's hull, engine and wings tiers written to the story save flags (data only; R26 flight is not built). | `lift.test.ts`: tiers never go down |
 
 Evidence: `/tmp/claude-0/s/588657014458/scratchpad/rewards-b/evidence/rewards-b-pg.{json,log}` (28/28, on a throwaway Postgres 16
@@ -7117,3 +7182,210 @@ Flags:
 - `assumption:` closet prices 150, 200, 300 and 500 Lab Credits.
 - `assumption:` 2 or 3 train days a week; squad days over 35 days; client weeks over 52 weeks; the card frame's steps.
 - `[PLACEHOLDER]` names on the eight new looks; `[OWNER COPY]` in `components/lift/coach-lifted-optin.tsx`.
+
+## grade-rig — the Performance Grade proved mode by mode on played rig runs (group "Performance grade", lane/grade-rig, 2026-12-22)
+
+Owner 2026-12-17: the grade covers every mode. perf-grade proved the 1v1 and the 3v3; this lane plays each other mode through a rig,
+reads the grade the real game's end stats give, and turns a mode's switch on only where it holds: a good player B or better, a
+passive one D or worse, the card inside the screen in both orientations, and the phone row unmoved. A mode that cannot be proven
+ships 0 with the reason. The fights stay with lane/combat-hud.
+
+**The rig** (`scripts/probes/grade-rig/`): the real route loader in `PlayLayout` (so the real `GameShell`, its end screen and the grade
+card in its side-card slot, fed the way GameShell feeds it), built as a static site (`build.mjs`, esbuild, the game-hud rig's stubs).
+`drive.mjs` plays one seeded game in Chromium at 390×844 (the phone, isMobile, touch) on a virtual clock (1/60 s a frame, seeded
+`Math.random`, virtual timers and `Date`; draws are no-ops, so the canvas in the pictures is black), with a page bot
+(`bots.page.js`) that reads only what the mode already shows a probe (`scene.metadata`'s read-only seams, the harness's
+`__FEL_QA__.rawHud()`, the meshes) and plays through the mode's own input bus. At the end it records what GameShell posted, the grade,
+and the card's rectangle in portrait and in landscape 844×390 (and after scrolling it into view), with pictures. `run.sh` runs a hold;
+every run went through `gate-run.sh`.
+
+**Phone rows.** The per-mode switch is read in one place in play (GameShell's end-screen side cards; the hoops chips read their own),
+so the scene cannot see it. Measured anyway: the same seeded game with `perf.grade` 0 and the mode's switch 1, `?perf=off`, at frame 900
+and the worst frame of frames 1-905 (draws, active meshes, skinned bodies, particles; texture MB as PerfMonitor counts it). Where a
+number differs between the two it is the asset loader's real-time arrival landing on a different virtual frame (the threePoint pair:
+meshes 459 / 470 at the same frame), not the switch.
+
+### Group 1, hoops and courts: `perf.gradeThreePoint`, `perf.gradeDunkContest`, `perf.gradeDunkduel` 0 → **1** (rig-proved)
+
+| Run | Posted | Grade |
+|---|---|---|
+| threePoint, page bot good, seed 7 | 30-17 win, 1st | A+ (100): rack 1.00, streak 1.00 (best 25), head to head 1.00 |
+| threePoint, poor, seed 11 | 14-22, 5th | F (37.9) |
+| threePoint, nobody playing | 0-22, 6th | F (0) |
+| dunkContest, good (a trick in the rise, the slam on the beat), seed 7 | 167-129 win, 4 of 4 made, best chain 2 | B+ (83.3) |
+| dunkContest, good without tricks, seed 7 | 75-76 loss, 2 of 2 made, chain 0 | C (64.6) |
+| dunkContest, poor (slam 0.1-0.3 s late), seed 11 | 42-71, 0 of 2 | F (0) |
+| dunkContest, runs only (no trick, no slam) | 42-61, 0 of 2 | F (5.6) |
+| dunkContest, nobody playing | the night waits at the line for the run: no end, no card | none |
+| dunkduel, P1 good / P2 poor, seed 7 | 83-0 | A+ (100) |
+| dunkduel, P1 poor / P2 good, seed 11 | 0-79 | F (0) |
+| dunkduel, both only run | 0-0 (three dunk-off rounds) | F (39.1) |
+
+The card sits inside the screen on every run: portrait 390×844 at x 36, 319 wide (y 320-419 at open, partly under the sticky Play
+again bar until scrolled; y 200-212 scrolled), landscape 844×390 at x 404-406, 351-378 wide (the end screen keeps its scroll on the
+turn; scrolled into view y 31-73), no sideways overflow; the grade card is the first side card.
+
+Phone rows, grade off → on (frame 900 | worst of frames 1-905), budget row in brackets:
+
+| Mode, view | draws | active meshes | skinned bodies (worst) | particles | texture MB |
+|---|---|---|---|---|---|
+| threepoint portrait [264 / 103 / 10 / 18 / 173] | 96 → 87 \| 188 → 179 | 48 → 48 \| 90 → 82 | 9 → 9 | 0 → 0 \| 21 → 21 | 162 → 162 |
+| threepoint landscape | 186 → 177 \| 247 → 248 | 80 → 92 \| 106 → 113 | 12 → 12 | 0 → 0 \| 21 → 21 | 162 → 162 |
+| dunk portrait [155 / 81 / 9 / 12 / 220] | 91 → 92 \| 127 → 128 | 55 → 55 \| 61 → 62 | 10 → 10 | 4 → 4 \| 12 → 12 | 203 → 203 |
+| dunk landscape | 123 → 123 \| 174 → 174 | 74 → 74 \| 79 → 79 | 11 → 11 | 4 → 4 \| 12 → 12 | 203 → 203 |
+| dunkduel portrait [172 / 100 / 9 / 10 / 219] | 103 → 103 \| 131 → 131 | 63 → 62 \| 64 → 64 | 10 → 10 | 7 → 7 \| 78 → 78 | 183 → 183 |
+| dunkduel landscape | 144 → 144 \| 186 → 189 | 83 → 83 \| 84 → 84 | 11 → 11 | 7 → 7 \| 78 → 78 | 183 → 183 |
+
+No row moved with the switch and no limit changed. **Finding (not this lane's, not changed):** on this rig's profile (1× pixels, no
+CPU throttle, the page bot's play, not the sweep's fake pad) some worst frames sit over their row with the grade off as much as on:
+threePoint particles 21 (row 18) and, in landscape, 106-113 active meshes (103) and 12 skinned bodies (10); the dunk contest's skinned
+bodies 10-11 (9); the dunk duel's particles 78 (10, the landing bursts). The rows were measured portrait-only by
+`scripts/probes/_perf-sweep.mts`; a re-sweep there is the place to judge them.
+
+Flags:
+- Labels: "Against the field" and "Against the rival" → **"Head to head"** in threePoint, dunkContest and dunkduel: the card's label
+  column (7.5em) cut them to "Against the ri…" on the phone in both orientations (seen in the rig's pictures).
+- `assumption:` the dunk duel's card grades P1 (the device's first player), as the stats the duel posts are P1's; P2's night is the
+  rival's column.
+- `assumption:` a passive dunker is one who holds the run each turn and does nothing in the air: with no run at all the contest never
+  ends, so there is no card to read.
+- No recipe number changed for this group: every reading above held as calibrated.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-rig/evidence/` (`<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`; the
+run records beside them as `<mode>-<run>.json`).
+
+### Group 2, racquet and field: `perf.gradeTennis`, `perf.gradeVolleyball`, `perf.gradeTiebreak`, `perf.gradeGolf`, `perf.gradeDerby`, `perf.gradeBaseball` 0 → **1**; `perf.gradeSoccer`, `perf.gradeFootball` stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| tennis, good (a swing 10-50 ms early, feet to the ball), seed 7 | won on the rackets (their third racket broke), 1 game to 0 | A+ (100): points 1, best streak 1, court skills 1 |
+| tennis, poor (0.2-0.55 s early), seed 11 | 0-6 | F (25) |
+| tennis, nobody playing | 1-6 | F (12.5) |
+| volleyball, good, seed 7 | 25-0 | A+ (100) |
+| volleyball, poor, seed 11 | 2-25 | F (0) |
+| volleyball, nobody playing | 0-25 | F (0) |
+| tiebreak (/play/tiebreak, the tennis court's tiebreak), good, seed 7 | 7-2, best streak 5 | A+ (100) |
+| tiebreak, poor, seed 11 | 0-7 | F (0) |
+| tiebreak, nobody playing | 0-7 | F (0) |
+| golf, good (power and accuracy within 0.02), seed 7, twice | 5 under par, 5 holes | A+ (100) |
+| golf, poor (power off 0.15-0.35, accuracy off 0.12-0.25), seed 11 | 3 over par, no pick-ups | B+ (82) on the old ramp; C+ (68) on the new one (below) |
+| golf, nobody aiming (A pressed every 0.7 s) | 28 over, 4 pick-ups | F (0) |
+| home run derby, good (contact within ±20 ms, reticle on the pitch), seed 7 | 1226 | A+ (100) |
+| derby, poor (±80-200 ms), seed 11 | 100 | F (7) |
+| derby, nobody swinging | 0 | F (7) |
+| baseball, good, seed 7 | 26-0 | A+ (100) |
+| baseball, poor, seed 11 | 0-0 | F (10.2) |
+| baseball, nobody swinging | 0-0 | F (0) |
+
+Every card sat inside the screen in both orientations (scrolled into view; no sideways overflow), first among the side cards, no page
+errors.
+
+Phone rows, grade off → on, worst frame of frames 1-905 (draws / active meshes / skinned / particles; texture MB the same on and off):
+tennis portrait 124 → 124 / 58 → 58 / 6 → 6 / 30 → 30 (58 MB), landscape 132 → 132 / 64 → 64 / 6 / 30; volleyball portrait 204 → 204 /
+73 → 73 / 8 / 64 → 64 (125 MB), landscape 220 → 220 / 89 → 89 / 8 / 64; tiebreak portrait 206 → 194 / 57 → 57 / 6 / 30 (58 MB),
+landscape 131 → 131 / 63 → 63 / 6 / 30; golf portrait 151 → 151 / 96 → 89 / 9 / 41 → 41 (103 MB), landscape 173 → 173 / 109 → 109 / 9 /
+47 → 42; derby portrait 223 → 224 / 115 → 108 / 10 / 130 → 10 (151 MB), landscape 338 → 338 / 129 → 129 / 14 / 10 → 10; baseball
+portrait 186 → 186 / 68 → 68 / 6 / 0 (101 MB), landscape 276 → 211 / 93 → 93 / 6 / 0. Where off and on differ it is the run, not the
+switch (a second off run of the same game differs as much: golf portrait 93 / 96 active meshes; derby's 130 particles were a homer's
+burst landing inside the window on one run). No limit changed.
+
+**Findings (not this lane's; grade off as much as on, not changed):** on the rig's profile golf's worst particles 41-47 (row 0) and
+landscape active meshes 109 (93); derby particles 10-130 (0) and landscape skinned 14 (12); volleyball particles 64 (46); landscape
+baseball draws 211-276 (214). The `tiebreak` row (88 / 38 / 3 / 63 / 12) is under what the routed /play/tiebreak draws (131-206 / 57-63 /
+6 / 58 MB / 30 particles): that row reads like the old unrouted TiebreakMode, and the page has been the tennis court since the
+TENNIS-TIEBREAK-FOLD. A re-sweep in `scripts/probes/_perf-sweep.mts` is the place to judge these.
+
+Recipe fixes (flagged):
+- **Tiebreak read nothing.** The page posts the net sports' shape (`theirs`, `streak`), never the `myPts` / `aiPts` / `bestRally` the
+  recipe asked for, so a played tiebreak had no grade at all. It now reads points 60 (the same ramp) and the best run of points 40 in place
+  of the rally length the mode does not keep; the old shape still reads as before.
+- **Best streak.** NetSportMode posts `streak` as the run standing at the END (0 after a lost last point), and the recipe called it the
+  best. The mode now hands the grade its best run through the live tally (`perfBestStreak`, `lib/performance-grade/live.ts`, the 1v1's
+  pattern; a five-line commented hook in `NetSportMode.ts`, never posted); without it the part says "N points in a row at the end".
+- **The racket end.** Tennis also ends when a third racket breaks, and that end posts `rackets` and the player's games only, so a racket
+  loss with 2 games read "2 to 0" and full points. The points part reads the result on that end (won 1, lost 0).
+- **Golf, TUNED** the scoring ramp per hole from (+2 → 0) to (+1.5 → −0.4): a poor round 3 over on 5 holes read B+ (82), one step
+  under a 5-under round. Now 3 over reads C+ (68), level par A- (87), 5 under A+. The calibration bot's good round moved with the evidence
+  (5 holes, a birdie on half of them; it was 9 holes around par), and still grades B or better on all 24 seeds (lowest 81).
+- Wording: golf "-5 over 5 holes" → "5 under par, 5 holes"; "Course management" → "Clean holes" and derby's "Against the rival" →
+  "Head to head" (the card cut both).
+
+**Ships 0:**
+- **Soccer (penalties).** The page waits for a kick with nobody playing (no end, no card), and the rig's keeper cannot read the
+  kicker's run-up tell without a probe seam, so a good run keeps at coin-flip odds: the good kicker scored 1 of 4 into a keeper who read
+  three (F 21.8 at 1-3). Not proved. Seen on the way: a kick left in the middle is never read (the keeper's read takes a side), so the poor
+  bot, which never aimed, scored 6 and won 6-5 (F 40 on its keeping).
+- **Football.** The prod page has no read of the defence for a bot (the `football` seam is dev-only), and the blind runner landed no
+  evades (two touchdowns, F 5). The recipe also reads `yards` as the run's total, but the mode posts the last play's yards (reset each
+  drive; 9 on a run whose best drive was 43): a finding for whoever proves football, not changed here.
+
+### Group 3, movement: `perf.gradeSprint`, `perf.gradeBigAir`, `perf.gradeAeroAces` 0 → **1**; freerun, skateboarding, snowboarding, surfing and Velocity Kart stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| sprint, good (off the gun in 0.19-0.23 s, strides 200 ± 12 ms, the dip), seed 7 | won | A (94.2): time 1, rhythm 1, start 0.77 |
+| sprint, poor (late start, 260 ± 70 ms strides, same-foot slips), seed 11 | did not finish | F (0) |
+| sprint, nobody running | did not finish | F (40) |
+| big air, good (the run to launch speed, the spin planted at its size, the stick before touchdown), seed 7 | 2400, a stuck landing, best jump 8.5 | A+ (100) |
+| big air, poor (a slow run, a random plant, no stick), seed 11 | 1193, a clean landing, best jump 7 | B (75) |
+| big air, nobody playing | 0 | F (16.7) |
+| Aero Aces, good (the line, a roll on the straights), seed 7 | 1st of 8, 44 stunts, 2 hits | A- (87.5) |
+| Aero Aces, good without stunts, seed 7 | 1st of 8, 1 hit | B- (73.8) |
+| Aero Aces, poor (half gas, a weave), seed 11 | 3rd | C (63.8) |
+| Aero Aces, nobody flying | last | F (25) |
+
+Cards inside the screen both ways, first side card, no page errors. Phone rows, grade off → on, worst of frames 1-905: sprint portrait
+85 → 102 draws (frame 900: 51 → 51) / 33 → 33 / 6 → 6 / 99 → 99 particles, landscape 89 → 89 / 37 → 37 / 6 / 99 → 106; big air portrait
+213 → 213 / 94 → 94 / 11 → 11 / 434 → 434 (106 MB), landscape 258 → 258 / 97 → 97 / 11 / 429 → 429; Aero Aces portrait 110 → 110 / 64 → 64 /
+3 / 136 → 136 (64 MB), landscape 118 → 118 / 87 → 87 / 3 / 136. No limit changed. **Findings (grade off as much as on):** sprint
+particles 99-106 (row 39); big air particles 429-434 (374) and skinned 11 (2) and landscape draws 258 (214); Aero Aces particles 136 (0)
+and landscape active meshes 87 (69).
+
+Flags:
+- assumption: big air reads the best jump of five (as its recipe always did), so a poor run with one lucky clean landing reads B (75);
+  the good line and the passive line both hold, so it is not changed here. Worth a look if the owner wants a poor run lower.
+- assumption: a "nobody playing" sprint reads F (40) - Rhythm is full marks for no stumbles. Still under the passive line.
+
+**Ships 0** (the rig's bots could not prove a B; nothing loosened to make them pass):
+- **Snowboarding.** The bot that hits every gate lands one trick at most (B- 72.9 on seeds 7 and 9; a first cut with a full tuck missed
+  14 of 30 gates, D 48.9). The weaving poor bot hit all 30 gates with no tricks (C+ 68.8), so the line is not the issue; a good bot needs
+  to fit tricks between gates.
+- **Freerun.** The generic rider bailed 11 times (C- 55). Finding: the recipe reads `tricks` as a count (full marks at 8) but the mode
+  posts its banked trick POINTS there (`S.combo.banked`, 9218 on that run), so the tricks part is full on any run that banks anything.
+- **Skateboarding.** The generic rider hit 3 of 9 goals (C+ 69.2).
+- **Surfing.** The generic rider never pumped or found a barrel (C 60 good, F poor and nobody).
+- **Velocity Kart.** The rig's driver finished last (3 gates in 151 s, F 42.9). Finding: a parked kart reads full marks on "Racing line"
+  (0 s off the track).
+
+### Group 4, party and rhythm: `perf.gradeWhoSceneIt` 0 → **1**; carnival, Brain Brawl, dance and music stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| Who Scene It, good (the right card 90 % of the time, in 0.8-1.4 s), seed 7 | 6 of 8 right, best streak 5, 4 categories | A (90) |
+| Who Scene It, poor (40 % right, 2.5-4.5 s), seed 11 | 4 of 8 right, best streak 3 | D (52.5) |
+| Who Scene It, nobody answering | the question waits (550 s, nothing posted): no card | none |
+| Brain Brawl, good, seed 7 | 5 categories to the CPU's 0, 847 to 289, 2 strikes | C+ (69.4) |
+| Brain Brawl, poor, seed 11 | 4 to 1, 720 to 460, 3 strikes | C (60.8) |
+| Brain Brawl, nobody answering | 0 | F (0) |
+
+Who Scene It's cards sat inside the screen both ways, first side card, no page errors. Phone rows, grade off → on, worst of frames
+1-905: portrait 112 → 99 draws / 56 → 57 active meshes / 8 → 8 skinned / 66 → 66 particles, landscape 121 → 162 / 75 → 70 / 8 → 6 / 66 → 66;
+texture 220-293 MB on every run, off and on. This page streams its scene pictures in real time, so the frame-900 picture differs run to
+run (320-560 meshes loaded at frame 900 across the four runs); the switch is read only by the end screen. **Findings (off as much as on):**
+draws 99-162 (row 80), active meshes 56-75 (33), skinned 6-8 (3), particles 66 (0), texture 220-293 MB (183). Brain Brawl's runs: draws
+up to 306 (370), skinned 17 (16) in landscape, particles 60 (34).
+
+`assumption:` Who Scene It's passive line is the poor bot (D 52.5): with nobody answering the question waits and no card is shown.
+
+**Ships 0:**
+- **Brain Brawl.** The recipe does not separate a 90 %-right player from a 40 % one on the real game (C+ 69.4 vs C 60.8): a game against
+  the CPU posts `players: 1`, so it reads as solo (claims full at 4, the score against a fixed 2000, strikes), and both bots claimed 4-5.
+  Not tuned on two runs; a recalibration wants more played games. Its "Categories claimed" label is also cut on the phone.
+- **Carnival.** Six timed mini-events, each with its own controls: no rig bot was written, so it was not played.
+- **Dance.** The song runs on the audio clock (`SongClock`, the AudioContext), which the rig's virtual clock does not drive; not played.
+- **Music.** The Studio's PERFORM screen; no rig bot, not played.
+
+### models-k → coordinator change (2026-12-22)
+- `art.kaelorLine` **1 → 0** (coordinator). The `sanctuary` row holds in every finish (above), but on the evidence sheets
+  (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
+  reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.

@@ -91,16 +91,14 @@ const SIMS: Record<string, Sim> = {
     return { stats: { p1, p2, p1Total: p1, p2Total: p2, dunksEach: each, dunkOffRounds: 0 }, run: { score: Math.max(p1, p2), opponentScore: p2, won: p1 > p2, duration: 150 } };
   },
   tennis: (r, g) => net(r, g, true),
-  volleyball: (r, g) => net(r, g, false),
-  tiebreak(r, g) {
-    let me = 0, ai = 0, best = 0;
-    while (me < 7 && ai < 7) { const len = g ? int(r, 3, 10) : int(r, 1, 2); best = Math.max(best, len); if (bern(r, g ? 0.75 : 0.12)) me++; else ai++; }
-    return { stats: { myPts: me, aiPts: ai, bestRally: best }, run: { score: me * 100, opponentScore: ai, won: me > ai, duration: 120 } };
-  },
+  volleyball: (r, g) => net(r, g, false, 25),
+  tiebreak: (r, g) => net(r, g, false, 7, 2),
+  // grade-rig (2026-12-22): the round the mode plays is 5 holes, and the rig's good round (power and accuracy within 0.02) was 5 under:
+  // a good model round is a birdie on about half the holes and the odd bogey (it was a bogey on a quarter and a birdie on 0.15)
   golf(r, g) {
     let over = 0, ups = 0;
-    for (let h = 0; h < 9; h++) { if (g) over += bern(r, 0.25) ? 1 : bern(r, 0.15) ? -1 : 0; else { over += int(r, 2, 4); if (bern(r, 0.6)) ups++; } }
-    return { stats: { holes: 9, overPar: over, pickUps: ups }, run: { score: Math.max(0, 900 - over * 60), won: over <= 0, duration: 400 } };
+    for (let h = 0; h < 5; h++) { if (g) over += bern(r, 0.5) ? -1 : bern(r, 0.15) ? 1 : 0; else { over += int(r, 2, 4); if (bern(r, 0.6)) ups++; } }
+    return { stats: { holes: 5, overPar: over, pickUps: ups }, run: { score: Math.max(0, 900 - over * 60), won: over <= 0, duration: 400 } };
   },
   derby(r, g) {
     let pitches = 0, hr = 0, outs = 0, longest = 0;
@@ -173,11 +171,13 @@ const SIMS: Record<string, Sim> = {
   music: (r, g) => rhythm(r, g, { perfect: 'perfects', good: ['goods'], miss: 'misses' }),
 };
 
-function net(r: Rng, good: boolean, cage: boolean): BotMatch {
+// grade-rig (2026-12-22): the shape NetSportMode really posts — `streak` is the run standing at the end, the best run comes from the
+// live tally (perfBestStreak) — first to `to` (tennis: 6 games; volleyball: 25 points; the tiebreak: 7 points, win by 2).
+function net(r: Rng, good: boolean, cage: boolean, to = 6, by = 1): BotMatch {
   let mine = 0, theirs = 0, streak = 0, best = 0;
-  while (mine < 6 && theirs < 6) { if (good ? quota(r, mine, mine + theirs + 1, 0.62, 0.9) : bern(r, 0.1)) { mine++; streak++; best = Math.max(best, streak); } else { theirs++; streak = 0; } }
+  while (!((mine >= to || theirs >= to) && Math.abs(mine - theirs) >= by)) { if (good ? quota(r, mine, mine + theirs + 1, 0.62, 0.9) : bern(r, 0.1)) { mine++; streak++; best = Math.max(best, streak); } else { theirs++; streak = 0; } }
   const skills = good ? int(r, 3, 6) : 0;
-  return { stats: { streak: best, style: 0, theirs, ...(cage ? { wallRuns: Math.floor(skills / 2), smashes: Math.ceil(skills / 2), meteors: 0, liveSaves: 0, glassBounces: 0 } : {}) }, run: { score: mine, opponentScore: theirs, won: mine > theirs, duration: 240 } };
+  return { stats: { streak, perfBestStreak: best, style: 0, theirs, ...(cage ? { wallRuns: Math.floor(skills / 2), smashes: Math.ceil(skills / 2), meteors: 0, liveSaves: 0, glassBounces: 0 } : {}) }, run: { score: mine, opponentScore: theirs, won: mine > theirs, duration: 240 } };
 }
 
 function fight(r: Rng, good: boolean, mode: string): BotMatch {
