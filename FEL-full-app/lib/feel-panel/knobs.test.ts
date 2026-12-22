@@ -137,6 +137,13 @@ import * as SANCT_SOUND from '@/lib/sanctuary/careSound';   // lane/finish-p6
 import * as SANCT_SHOW from '@/lib/sanctuary/growthLook';   // lane/finish-p6
 import * as SANCT_RACE from '@/lib/sanctuary/exhibition';   // lane/sanctuary-finish
 import * as SANCT_DOOR from '@/lib/sanctuary/door';   // lane/sanctuary-finish
+// lane/rewards-a: the rewards switches as shipped (lib/rewards/switches.ts)
+const REWARDS_SHIPPED: Record<string, number> = {
+  'rewards.trainStreak': 1, 'rewards.trainDayXp': 1, 'rewards.trainLine': 1,
+  'rewards.streakUncapped': 1, 'rewards.streakPtDay': 0, 'rewards.prqSplit': 0, 'rewards.endCardProfileShards': 0, 'rewards.winLcCap': 1,
+  'rewards.chapterPay': 1,
+  'rewards.shareRef': 1, 'rewards.shareButton': 1, 'rewards.friendsLadder': 1,
+};
 
 function tsFiles(dir: string): string[] {
   const out: string[] = [];
@@ -1073,6 +1080,54 @@ describe('the feel knob catalogue', () => {
     }
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
+  });
+
+  it('lane/perf-carry: crowd.shareVat is one switch in the Crowd group, its constant in crowdStands; ships 1 (measured)', () => {
+    const src = readFileSync('lib/babylon/visual/crowd/crowdStands.ts', 'utf8');
+    const k = FEEL_KNOB_BY_ID.get('crowd.shareVat')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Crowd']);
+    expect(k.label).not.toMatch(/'/);
+    expect(src).toMatch(new RegExp(`export const CROWD_SHARE_VAT = ${k.def};`));
+    expect(k.def).toBe(1);
+    expect(FEEL_KNOBS.filter((x) => x.id === 'crowd.shareVat').length).toBe(1);
+  });
+
+
+  it('lane/perf-carry: kit.bakedHide, perf.mergeAfterFit and coast.townsfolkLod are 0 / 1 switches whose defaults are their constants', () => {
+    for (const [id, file, name, group] of [['kit.bakedHide', 'lib/babylon/core/bodyHideBake.ts', 'KIT_BAKED_HIDE', 'Kit · fit'], ['perf.mergeAfterFit', 'lib/babylon/core/bodyMerge.ts', 'MERGE_AFTER_FIT', 'Hoops · phone budget'], ['coast.townsfolkLod', 'lib/adventure/coast/zoneTownView.ts', 'COAST_TOWNSFOLK_LOD', 'Coast · zone']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, group]);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+  });
+
+  it('lane/perf-carry: coast.townsfolkWaitMerge is a 0 to 6 s cap (0 off) whose default is its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('coast.townsfolkWaitMerge')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.unit, k.group]).toEqual([0, 6, 0.5, 's', 'Coast · zone']);
+    expect(k.label).not.toMatch(/'/);
+    expect(readFileSync('lib/adventure/coast/zoneTownView.ts', 'utf8')).toMatch(new RegExp(`export const COAST_TOWNSFOLK_WAIT_MERGE = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'coast.townsfolkWaitMerge').length).toBe(1);
+  });
+  it('lane/rewards-a: the rewards switches are rows in four Rewards groups, constants in lib/rewards/switches.ts, each 0 or 1 as proven', () => {
+    const src = readFileSync('lib/rewards/switches.ts', 'utf8');
+    const ids = FEEL_KNOBS.filter((k) => k.id.startsWith('rewards.')).map((k) => k.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      const name = k.source.split(' ')[1];
+      expect(k.source, id).toMatch(/^lib\/rewards\/switches\.ts REWARDS_[A-Z_]+$/);
+      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect(k.group, id).toMatch(/^Rewards · (training|counters|story|sharing)$/);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
+    }
+    // the shipped values (lane/rewards-a report: each 1 only with its proof passed)
+    expect(Object.fromEntries(ids.map((id) => [id, FEEL_KNOB_BY_ID.get(id)!.def]))).toEqual(REWARDS_SHIPPED);
   });
 
   it('lane/models-p: perf.autoLodRows is one switch beside perf.autoLod, its constant and its mode list in autoLod.ts', () => {

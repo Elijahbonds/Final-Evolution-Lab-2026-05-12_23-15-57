@@ -2,6 +2,7 @@
 //
 // The app never posts. planShare only chooses. deliverClip is called from a tap and either calls
 // navigator.share or saves a file. There is no third path.
+import { refHomeLink } from '@/lib/rewards/shareRef';
 
 export type SharePlan =
   | { kind: 'sheet'; fileName: string }
@@ -70,7 +71,9 @@ export async function deliverClip(
   );
   if (plan.kind === 'sheet' && env.share) {
     try {
-      await env.share({ files: [file], title, text: `${title} — ${fileName}` });
+      // lane/rewards-a (L8, rewards.shareRef): a verified adult's clip carries their ?ref= home link; anyone else's is as before
+      const ref = typeof window !== 'undefined' ? refHomeLink(window.location.origin) : null;
+      await env.share({ files: [file], title, text: ref ? `${title} — ${fileName} ${ref}` : `${title} — ${fileName}` });
       return plan;
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {

@@ -17,6 +17,7 @@ import { canFullscreen, isFullscreen, toggleFullscreen } from '@/lib/ui/fullscre
 import { consoleLayout, consoleStageVars, type ConsoleLayout } from '@/lib/ui/consoleView';
 import { VirtualController } from './virtual-controller';
 import { ReplayInPlaceContext } from './replay-in-place';
+import { PauseActionsContext, type PauseActions } from './pause-sheet';
 import { BodyControl } from './body-control';
 import { GraphicsToggle } from './graphics-toggle';
 import { StageFitStyle, useStageFit } from './stage-fit';
@@ -37,6 +38,7 @@ import type { EndGoals } from './end-screen/types';
 import { unpaidReason } from '@/lib/sessions/unpaidCopy';
 import { sendFinish, flushFinishes, settled, type FinishDeps } from '@/lib/sessions/finishOutbox';   // QA-H2: a finish survives a reload
 import { feelOverridesUsed } from '@/lib/feel-panel/feel';   // feel-panel lane (owner 10-20)
+import { endCardShards } from '@/lib/rewards/switches';   // lane/rewards-a (L4, R15)
 import { isFreeDanceResult } from '@/lib/babylon/dance/freeDance';   // lane/dance-extras-2
 import { PartyInvite } from '@/components/party/party-invite';   // MULTIPLAYER: the results card's door to the party room
 import { formReadStore, formForPost } from '@/lib/move/formRead';   // HOOPS BODY (P10): the run's FORM read, adults only
@@ -53,6 +55,8 @@ import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
 } from '@/lib/carnival-run';
+import { withRef } from '@/lib/rewards/shareRef';   // lane/rewards-a (L8): the sharer's ?ref= on the challenge link
+import { ShareFelCard } from '@/components/rewards/share-fel-card';   // lane/rewards-a (L8): Share FEL + Friends you brought
 /** lane/hoops-online: the page's query (the results card's actions read it); '' on the server. */
 const pageSearch = (): string => (typeof window !== 'undefined' ? window.location.search : '');
 
@@ -401,7 +405,8 @@ function GameShellInner({
               noPlay: Boolean(j?.noPlay),
               ...(j?.paid === false && !j?.noPlay ? { unpaid: String(j?.reason ?? 'UNPAID') } : {}),
               xp: j?.xp ?? 0,
-              shards: j?.shards ?? 0,
+              // lane/rewards-a (L4, R15 / rw4 "stop showing the profile +N shards"): rewards.endCardProfileShards 0 = no shards tile
+              shards: endCardShards(j?.shards ?? 0),
               credits: j?.credits ?? 0,
               prqDelta: j?.prqDelta ?? 0,
               prqAfter: j?.prqAfter ?? 0,
@@ -603,6 +608,12 @@ function GameShellInner({
     if (inPlace.current?.()) { inputCount.current = 0; serverRun.current = startServerRun(); return; }
     setGameKey((k) => k + 1);
   };
+  // quality plan #6 (ui.pauseSheet): what the shared pause sheet's Restart and Quit do. Read only by the sheet, which only exists with
+  // the switch on. Restart is the same replay PLAY AGAIN runs; a pause has no result to re-arm the double-tap latch, so it is re-armed here.
+  const pauseActions: PauseActions = {
+    restart: () => { replaying.current = false; replay(); replaying.current = false; },
+    quit: () => router.push(leaveHref),
+  };
 
   // Mint a shareable challenge link from this finished run (M13.4 K-factor loop).
   // PACK THE FIVE #3: `display` may be overridden — the dunk proof card mints the same link with the make/miss line.
@@ -621,7 +632,7 @@ function GameShellInner({
         }),
       }).then((r) => (r.ok ? r.json() : null));
       if (j?.path) {
-        const url = `${window.location.origin}${j.path}`;
+        const url = withRef(`${window.location.origin}${j.path}`);   // lane/rewards-a (L8, rewards.shareRef): a verified adult's ?ref= code, else as before
         setShareUrl(url);
         try {
           if (navigator.share) await navigator.share({ title: 'Beat my FEL run', url });
@@ -855,11 +866,13 @@ function GameShellInner({
         {profile && liveFeedReady ? (
           <>
             <PageDiagnostics mode={mode} active={!isBabylon(mode) && !result} />
+            <PauseActionsContext.Provider value={pauseActions}>
             <ReplayInPlaceContext.Provider value={registerReplay}>
               <ThreeDErrorBoundary key={gameKey}>
                 <Game grade={profile.grade} prq={profile.prq} prqDisplay={profile.display} onEnd={handleEnd} {...(gameProps ?? {})} />
               </ThreeDErrorBoundary>
             </ReplayInPlaceContext.Provider>
+            </PauseActionsContext.Provider>
           </>
         ) : !unreachable ? (
           <div role="status" className="flex h-[60vh] flex-col items-center justify-center gap-3">
@@ -898,7 +911,7 @@ function GameShellInner({
               onReplay={replay}
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
-              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */
+              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<ShareFelCard where="end" /><LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */   /* ShareFelCard: lane/rewards-a L8, rewards.shareButton */
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
               extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />

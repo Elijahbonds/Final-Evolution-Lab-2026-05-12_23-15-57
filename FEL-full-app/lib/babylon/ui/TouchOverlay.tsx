@@ -37,6 +37,9 @@ import {
   subscribeTouchLayout, touchLayoutFor, TOUCH_LAYOUT_DEFAULT, type TouchLayout,
 } from './touch2k';
 import { TURBO_DOWN, TURBO_UP } from './TurboPad';   // lane/move-feel-2: the floating MOVE stick   // hoops round 2 (owner 2026-10-23): R2 on the touch deck, for the modes whose R2 is the turbo
+// lane/fel-quality-phase1 (Track 1 quick wins T1.1, T1.2, T1.9b; each switch ships 0 = the deck as before): touchQuickWins.ts
+import { hudSafeZonesOn, hudSafeMode, hudSafeShift, HUD_SAFE_ATTR, HUD_SAFE_VAR, HUD_SAFE_CSS } from '@/lib/ui/hudSafeZones';   // quality plan #3 (ui.hudSafeZones, ships 0)
+import { hideHollowSlotsOn, hideWalkHubDpad, verbTagPlace, HOLLOW_SLOT_CLASS, HOLLOW_SLOT_HIDDEN_CLASS, HOLLOW_STICK_CLASS, HOLLOW_STICK_HIDDEN_CLASS, TAG_INSIDE_CLASS } from './touchQuickWins';
 
 // setPointerCapture throws NotFoundError if the browser has already dropped
 // the pointer session by the time the handler runs (seen on some mobile
@@ -113,6 +116,23 @@ export function TouchOverlay(props: { bus: InputBus; modeId: string; visible: bo
   // lane/touch-2k: the player's stick size and left-handed mirror (this device; the hoops decks only, touch.layoutSettingsOn)
   const layout: TouchLayout = useSyncExternalStore(subscribeTouchLayout, () => touchLayoutFor(props.modeId), () => TOUCH_LAYOUT_DEFAULT);
 
+  // quality plan #3 (ui.hudSafeZones, 0 = nothing published, as before): the upright deck tells the page how tall it stands, so the
+  // mode's bottom HUD lines and gauges are drawn above it (lib/ui/hudSafeZones.ts). Never for the dunk.
+  const safeOn = hudSafeZonesOn() && hudSafeMode(props.modeId) && props.visible && !props.bus.gamepadActive && deck === 'portrait';
+  useEffect(() => {
+    if (!safeOn) return;
+    const html = document.documentElement;
+    const stage = root.current?.parentElement?.getBoundingClientRect();
+    if (!stage) return;
+    const foot = Math.min(stage.bottom, window.innerHeight), stageH = foot - Math.max(stage.top, 0);
+    let top = foot;
+    for (const c of [colL.current, colR.current]) { const r = c?.getBoundingClientRect(); if (r && r.height > 0) top = Math.min(top, r.top); }
+    const shift = hudSafeShift(foot - top, stageH);
+    if (shift <= 0) return;
+    html.setAttribute(HUD_SAFE_ATTR, ''); html.style.setProperty(HUD_SAFE_VAR, `${shift}px`);
+    return () => { html.removeAttribute(HUD_SAFE_ATTR); html.style.removeProperty(HUD_SAFE_VAR); };
+  }, [safeOn, fit, layout, props.modeId]);
+
   if (!props.visible || props.bus.gamepadActive || deck === 'none') return null;
   const lifted = (side: React.CSSProperties, k: number, origin: string): React.CSSProperties =>
     ({ ...side, bottom: `calc(max(0.75rem, env(safe-area-inset-bottom)) + ${fit.lift}px)`, transform: `scale(${k})`, transformOrigin: origin });
@@ -148,9 +168,12 @@ export function TouchOverlay(props: { bus: InputBus; modeId: string; visible: bo
     <div ref={root} data-touch-deck className={landscape
       ? 'pointer-events-none absolute inset-0 z-30'
       : 'pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[44vh] bg-gradient-to-t from-black/85 to-transparent'}>
+      {safeOn && <style data-hud-safe-css>{HUD_SAFE_CSS}</style>}
       {/* compact: the stick in the corner and the d-pad inboard of it (row-reverse keeps the DOM order) */}
       <div ref={colL} className={`pointer-events-auto absolute bottom-3 left-3 flex gap-2 ${compact ? (mir ? 'flex-row items-end' : 'flex-row-reverse items-end') : 'flex-col items-center'}`} style={lifted(compact ? CMP_L : SIDE_L, cs * fit.l, ORG_L)} data-deck-col="move">
-        {DEAD_DPAD.has(props.modeId) && feel('touch.dpadTapOn', TOUCH_DPAD_TAP_ON) >= 0.5
+        {hideWalkHubDpad(props.modeId)
+          ? <div aria-hidden="true" data-dpad-hidden className="pointer-events-none h-[72px] w-[72px]" />
+          : DEAD_DPAD.has(props.modeId) && feel('touch.dpadTapOn', TOUCH_DPAD_TAP_ON) >= 0.5
           ? (zones && !landscape
             ? (DECK_HINT_MODES.has(props.modeId)
               ? <div ref={deckSlot.ref} {...deckSlot.attr} className="pointer-events-none relative h-[72px] w-[172px]" />
@@ -368,7 +391,9 @@ function HollowDPad() {
 }
 
 function HollowStick() {
-  return <div aria-hidden="true" className="pointer-events-none h-24 w-24 rounded-full border border-dashed border-white opacity-30" />;
+  // T1.1 (touch.hideHollowSlots): the socket keeps its 96 px and draws nothing
+  if (hideHollowSlotsOn()) return <div aria-hidden="true" data-hollow-hidden className={HOLLOW_STICK_HIDDEN_CLASS} />;
+  return <div aria-hidden="true" className={HOLLOW_STICK_CLASS} />;
 }
 
 function DPad({ bus, layout }: { bus: InputBus; layout: TouchDeckLayout }) {
@@ -496,10 +521,12 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
   // 30% keeps the diamond's shape so the bound slots stay where the thumb
   // expects them. Same 64 px footprint as a live verb.
   if (inert) {
+    // T1.1 (touch.hideHollowSlots, the owner's 2026-12-20 override of the dashed ring): the same 64 px box, nothing drawn
+    if (hideHollowSlotsOn()) return <div aria-hidden="true" data-hollow-hidden className={HOLLOW_SLOT_HIDDEN_CLASS} />;
     return (
       <div className="relative">
         <div aria-hidden="true"
-          className="pointer-events-none h-[64px] w-[64px] rounded-full border border-dashed border-white opacity-30" />
+          className={HOLLOW_SLOT_CLASS} />
       </div>
     );
   }
@@ -584,9 +611,10 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
   const color = def.color;
   const lit = def.latch && latched;
   const tag = def.latch ? (lit ? 'TAP OFF' : 'TAP ON') : def.tag ?? (def.hold ? 'HOLD' : '');
+  const place = verbTagPlace(tag);   // T1.9b (touch.tagsInside): the tag above the button (as before) or inside it, under the label
   return (
     <div className="relative">
-      {tag && (
+      {place.above && (
         <span className={`pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap text-[12px] font-black text-white/60 ${tag === 'HOLD' ? 'tracking-[0.2em]' : 'tracking-wide'}`}>{tag}</span>
       )}
       {swipeOn && (
@@ -597,9 +625,10 @@ function Verb({ bus, def, slot }: { bus: InputBus; def: VerbButton; slot: 'A' | 
       )}
     <button data-verb={slot} data-latched={def.latch ? (lit ? '1' : '0') : undefined} aria-pressed={def.latch ? lit : undefined}
       onPointerDown={press} onPointerMove={swipeOn ? move : undefined} onPointerUp={release} onPointerCancel={release}
-      className="h-[64px] w-[64px] touch-none select-none rounded-full border-2 text-[12px] font-black tracking-wide text-white transition-transform duration-75 active:scale-90 active:brightness-150"
+      className={place.buttonClass}
       style={{ borderColor: color, background: lit ? `${color}cc` : def.hold && holdV > 0 ? `conic-gradient(${color}cc ${Math.round(holdV * 360)}deg, ${color}22 0)` : `${color}22`, boxShadow: lit ? `0 0 24px ${color}` : `0 0 18px ${color}44` }}>
       {def.label || slot}
+      {place.inside && <span data-tag-inside className={TAG_INSIDE_CLASS}>{tag}</span>}
     </button>
     </div>
   );

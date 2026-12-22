@@ -6761,6 +6761,212 @@ switch that ships 0 is there): the shipped rows are the ones it holds.
 the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
 first); `city.presence` (netd redeploy and the two-phone test, city-c10).
 
+## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
+
+Three new knobs, appended at the end of `lib/feel-panel/knobs.ts`:
+
+| Knob | Group | Ships | What it does |
+|---|---|---|---|
+| `crowd.shareVat` | Crowd | **1** | Every crowd (the Venice watchers, the court watchers, the arena crowds) shares its body's vertex-animation manager, as the city's crowd already did. 0 = each fan block copies the animation texture, as before. |
+| `kit.bakedHide` | Kit · fit | **0** | A kit body or forge rival hides the skin under its clothes from bits stored in its file, before the first frame. 0 = the skin is measured and hidden after the first frame, as before. |
+| `perf.mergeAfterFit` | Hoops · phone budget | **0** | The body merge waits until the body's fitting has finished, so a body merges once. 0 = the merge settles on its own 12-frame clock, as before. |
+
+**crowd.shareVat (ships 1).** A cloned crowd block deep-copied its animation manager, and that copy cloned the animation texture
+(a stray texture of about 0.17 MB per block). Sharing cannot make fans move in step, because each fan's place in its loop lives in
+its own per-instance setting, not in the manager. Measured on the probe (`scripts/probes/perf-carry/spawn.mts JOB=crowd`, Venice's
+phone watchers): every fan's loop offset is the same with the knob at 0 and at 1, and all six offsets are different. With the knob
+at 1 a re-mount adds 0 textures; at 0 it adds 4. The figures still animate between frames.
+
+Phone rows, measured on the same profile as `mobileBudget.json` (esbuild static page, 390×844 and 844×390, DPR 3, mobile tier,
+4× CPU throttle, SwiftShader, SEED 7, RASTER 4, `?perf=off`). Texture memory is on the GPU, and the same in both orientations:
+
+| Row | Texture MB, shareVat 0 → 1 | Budget | Draws (worst) | Active meshes (worst) |
+|---|---|---|---|---|
+| venice_hub | 85.75 → 85.07 | 88 | 58 / 62 (unchanged) | 35 / 42 (unchanged) |
+| city (standing in Venice) | 85.16 → 84.48 | 88 | 58 / 62 (unchanged) | 35 / 42 (unchanged) |
+| onevone | 133.16 → 132.82 | 156 | 86 / 98 (unchanged) | 45 / 53 (unchanged) |
+| threevthree | 169.36 → 169.03 | 174 | 186 / 187 (unchanged) | 72 / 73 (unchanged) |
+| dunk | 202.27 → 202.27 | 220 | 83 / 130 vs 81 / 130 | 57 / 76 (unchanged) |
+
+No budget was raised or lowered, and every row is inside its limits. threepoint was not re-measured: the change only removes a
+texture copy, so it cannot add a draw, a mesh or a megabyte. threevthree reads 169.4 MB with the knob at 0 on today's release,
+above the 166 MB its row records, but still under its 174 MB budget. That is a finding, not something this lane changed.
+
+**kit.bakedHide and perf.mergeAfterFit (both ship 0, measured not safe to turn on).**
+- *The bake:* `scripts/avatar/kit-fit/hide-bake.ts` runs the real fitting headless on every kit body file (male and female, desktop,
+  phone and phone KTX2) and on the 24 forge rivals, in the idle pose one frame in. It measures each garment alone on the exact
+  surfaces the fitting measures. For every top × short pair it checks that the union of those masks equals the fitting's own mask,
+  vertex for vertex, and it stops if they differ. It then writes the bits to the Body node's `extras.felHide`.
+- *What changed in the files:* only the JSON chunk. Every BIN byte is the same. The kit files grew by about 35 KB and each rival by
+  about 10 KB. `scripts/kit-hide-tests.ts` holds that.
+- *Headless:* with the knob at 1, the body wears exactly the runtime mask's indices when applyKit returns, before any frame
+  (`bodyHideBake.test.ts`, ace).
+- *In the browser,* through the real spawn (`spawn.mts JOB=shots` and `JOB=time`, the phone profile), it is not equivalent:
+  - *A later re-mask takes over.* A body's late accessory fit re-runs the mask through `withSiblings`, which reads only the
+    body's direct siblings. That leaves out the shoes, which are multi-primitive meshes one level down, so the mask the player
+    finally wears hides no foot skin. The bits do hide it: 2,532 to 2,563 foot vertices more than that final mask on every body
+    measured.
+  - *The settled frame differs a little.* After that re-mask, the settled frame with the knob at 1 still differs from the frame
+    at 0 on every rival by 94 to 151 pixels (largest step 66 to 72 of 255), where two spawns at 0 differ by 0 pixels. The tight
+    fit tightens the clothes once, over the skin that the first mask hides, so a different first mask leaves slightly different
+    clothes.
+  - *No measured spawn-time gain.* The first 30 frames take 544 to 665 ms at 1 and 567 to 682 ms at 0 (male, ace, grit; 4×
+    throttle; warm), which is within run-to-run noise. Every spawn merged once (12 frames after the mask) with 0 dissolves at both
+    settings, so the merge, unmerge and merge again that §9.5 described does not happen on this rig.
+- *What turning it on would need:* the re-mask's mesh list fixed to include nested garment meshes, and the tight fit made
+  independent of which mask came first. Both change today's look, so that is the owner's call.
+
+Evidence (JPGs and JSON): `/tmp/claude-0/s/588657014458/scratchpad/perf-carry/evidence/` (`crowd/`, `spawn-shots/` with the
+before-bake / baked-knob-off / baked-knob-on set for the kits on phone, desktop and phone KTX2 and for 4 rivals, `spawn-time/`,
+`phone-rows/`).
+
+- *Re-baked file, knob 0, against the file before the bake:* 0 px on the male kit and on every rival.
+- *The female kit:* differs by about 2,300 to 2,650 px, but two spawns of the same file differ by 5,000 to 5,700 px (that shot
+  is not deterministic), so the difference is inside its noise.
+
+Flags:
+- `crowd.shareVat` ships 1. This is a behaviour change, not a relaxed test: `cityLifeCrowd.test.ts` pinned that only the city
+  opts in, and it now pins that every other crowd opts in through the knob.
+- Re-pinned: in `meshyProps.draco.test.ts`, `fel-kit-male.glb`'s whole-file sha moved from `d2aa002f…` to `e68e3a16…` and its
+  JSON-rest sha from `bf2a2e43…` to `045e030b…`. Its 54-view geometry hash did not change. The bake also updated the source
+  `sha256` values in `bodyLods.json` (the geometry is the same, so the LOD sets are current).
+- `scripts/avatar/kit-fit/glb.ts` `rigPrint` ignores `extras.felHide`, so the kit-fit rig pins stand as they were.
+- Finding, not changed: any re-mask that goes through `bodyMask.withSiblings` (the accessories' late fit, `kit.ts`'s sibling
+  re-fit) drops multi-primitive garments such as the evo shoe, so the shoe stops hiding the foot after that re-mask.
+- `assumption:` the bake pose is `idle_stand` one frame in (CharacterLibrary's base loop), mode onevone. In the browser the bits
+  and the runtime mask disagree on up to 60 non-foot vertices per rival.
+
+### perf-carry, coast add-on (2026-12-18): the coast_zone phone row back inside its limits
+
+The coordinator's add-on: lane/sanctuary-finish found the coast_zone phone row over its limits on lane/finish-release as shipped
+(walking from the Landing into its gate ring, with no sanctuary change: sideways 185 draws / 103 active meshes / 84 MB textures, upright
+124-136 / 66 / 84 MB, against the row's 164 / 81 / 76). The row's budget is not raised.
+
+*What pushed it over:* the four townsfolk. Each is a forge rival standing on the street (visual/Onlookers), and on the phone each
+loaded its full body file. They come one a frame, and on the phone each is joined into one mesh (perf.bodyMergeOn) a few frames after
+it lands, but the four land close together, so for a moment all four are drawn in pieces at once. Measured at the gate ring on
+finish-release's code (`crowd.shareVat` 0, every other knob as shipped):
+- the 4 townsfolk hold 37.3 MB of the 84.02 MB of textures (110 textures), and about 60 draws and 46 meshes of the worst frames;
+- with `coast.townsfolk` 0 the same walk reads 46.5 MB, 113 draws, 58 meshes sideways;
+- once every body is joined the frame is inside (sideways 151 draws / 69 meshes): the worst frame is the spawn window.
+
+`assumption:` the row (136 / 67 / 63 MB) was measured in a 6 s window that ended before the townsfolk landed (they land 9 to 16 s in on
+this rig), so it never saw them.
+
+*Two new knobs (group "Coast · zone"), both shipped on:*
+- `coast.townsfolkLod` 0 -> 1: on the phone tier each townsperson loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps), the
+  autoLod rule for a body that is not you, whatever `perf.autoLod` says. Desktop and TV are not touched.
+  (`lib/babylon/core/CharacterLibrary.ts` SpawnOpts.phoneLod, `lib/babylon/visual/Onlookers.ts` opts.phoneLod.)
+- `coast.townsfolkWaitMerge` 0 -> 3 s: the next townsperson is asked for only once the last one is joined into one mesh, or after
+  3 s. A body with no join (desktop, TV) does not wait. (`Onlookers` opts.nextAfterMergeSec, read through a new read-only
+  `bodyMergeState(scene, root)` in `lib/babylon/core/bodyMerge.ts`.) `assumption:` 3 s as the cap; every body joined well inside it.
+
+Measured on the phone profile (390x844 / 844x390, DPR 3, mobile, SwiftShader, RASTER 4, SEED 7, ?perf=off), the esbuild coast page
+(`scripts/probes/perf-carry/coast-{entry,build,inv}`), 22 s from playable, the worst frame of the run, one run per setting
+(draws / active meshes / texture MB on the GPU):
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring (drive 85,19) | finish-release (both 0, shareVat 0) | 137 / 69 / 84.0 | **171 / 105 / 84.0** |
+| gate ring | townsfolkLod 1 only | 142 / 70 / 50.1 | **168 / 103** / 50.1 |
+| gate ring | townsfolkWaitMerge 3 only | 123 / 58 / **84.0** | 160 / 73 / **84.0** |
+| gate ring | both | 111 / 55 / 50.1 | 154 / 73 / 50.1 |
+| gate ring | both, shareVat 1 (as shipped) | 124 / 54 / 50.1 | 146 / 73 / 50.1 |
+| the zone spawn | finish-release | 102 / 46 / 84.0 | 124 / 58 / 84.0 |
+| the zone spawn | both | 102 / 46 / 50.1 | 114 / 58 / 50.1 |
+| the street (drive 104,22) | finish-release | 149 / 80 / 84.0 | **171 / 104 / 84.0** |
+| the street | both | 130 / 59 / 50.1 | 139 / 75 / 50.1 |
+
+Row: 164 / 81 / 76 MB. Bold = over. Both knobs together are inside it everywhere measured, in both orientations; neither alone is.
+Bodies are 5 in every run (the player and 4 townsfolk, as before); particles not changed by this work. The row's numbers in
+`mobileBudget.json` are not re-written (that file is not this lane's). Evidence: `/tmp/claude-0/s/588657014458/scratchpad/perf-carry/evidence/coast/`
+(a JPG and the full inventory JSON per run).
+
+Not seen: a close look at a LOD2 townsperson. The probe's shots show them only at street distance, where they read the same.
+
+Re-measured after merging finish-release 5af1aa59 (with lane/sanctuary-finish's gate sign by the Landing), the same rig, as shipped
+(no feel override) against everything new off (`coast.townsfolkLod` 0, `coast.townsfolkWaitMerge` 0, `crowd.shareVat` 0):
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 142 / 69 / 84.0 | **175 / 103 / 84.0** |
+| gate ring | as shipped | 125 / 54 / 50.1 | 149 / 72 / 50.1 |
+| the street | before | 149 / 81 / **84.0** | **174 / 104 / 84.0** |
+| the street | as shipped | 130 / 59 / 50.1 | 138 / 75 / 50.1 |
+
+(`evidence/coast/coast-inv6/`.)
+
+Re-measured again after merging finish-release e0240487 (movement-depth's Coast changes, coast.assetDetail among them; story-ch2), the
+same rig and settings:
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 137 / 69 / 84.0 | **170 / 104 / 84.0** |
+| gate ring | as shipped | 113 / 53 / 50.1 | 155 / 74 / 50.1 |
+| the street | before | 149 / 81 / **84.0** | **173 / 104 / 84.0** |
+| the street | as shipped | 130 / 59 / 50.1 | 140 / 75 / 50.1 |
+
+(`evidence/coast/coast-inv7/`.)
+
+And after merging finish-release f06df132 (the owner's FEL Look switches, look.fel*, all on; models-audit), the same rig and settings:
+
+| at | setting | upright | sideways |
+|---|---|---|---|
+| gate ring | before | 137 / 69 / 84.0 | **173 / 104 / 84.0** |
+| gate ring | as shipped | 112 / 60 / 50.1 | 155 / 81 / 50.1 |
+| the street | before | 149 / 80 / **84.0** | **173 / 105 / 84.0** |
+| the street | as shipped | 128 / 59 / 50.1 | 139 / 78 / 50.1 |
+
+Inside, but sideways at the gate ring the active meshes reach the row's 81 exactly (one frame in the first 14 s, while the townsfolk
+were still landing; 73 once they had): no headroom left there. A finding for the owner, not changed here. (`evidence/coast/coast-inv8/`.)
+
+## rewards-a — training day, honest counters, chapter pay, share to earn (groups "Rewards · training", "Rewards · counters", "Rewards · story", "Rewards · sharing", lane/rewards-a, 2026-12-21)
+
+Owner 2026-12-17: "Rewards, upgrades, fitness tie in", yes to the rewards calls as recommended, and "include sharing the game as a
+way to earn rewards". Every piece is its own switch (`lib/rewards/switches.ts`); a switch ships 1 only with its proof. The server
+reads them as constants (`feel()` returns the default there), so a device override never moves a payout.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.trainStreak` | **1** | A finished coach session or a saved Mirror set counts the play streak day, as a FEL program day does. No Lab Credits. | `training-day-pg.ts`: 8 concurrent calls, one streak day |
+| `rewards.trainDayXp` | **1** | A training day (drill, program, coach session or Mirror set) pays 20 XP once a Pacific day, inside the day's 50,000 XP cap. | same probe: one tick, 20 XP once; 3 sources, 1 tick |
+| `rewards.trainLine` | **1** | Train shows "Trained today" and the training weeks. Also needs the server env `TRAINING_DAYS_ENABLED`, which is off. | the probe's view check; nothing shows until the env is set |
+| `rewards.streakUncapped` | **1** | The streak counter counts past 7. Streak Lab Credits still stop at day 7 (5 × min(day, 7)). | `streakSim.test.ts`: 30-day sim, Lab Credits identical |
+| `rewards.streakPtDay` | **0** | The streak day by the Pacific calendar, not a rolling 24 h. It moves when streak Lab Credits are paid: the owner's call. | — |
+| `rewards.prqSplit` | **0** | The profile's PRQ as "N measured · M from play". Not shown to the owner on a screen yet. | — |
+| `rewards.endCardProfileShards` | **0** (was 1) | The end card's profile "+N shards" tile. rw4: stop showing it. | end-card before/after pictures |
+| `rewards.winLcCap` | **1** | Lab Credits from wins stop at 150 a Pacific day (10 wins at 15). The streak's Lab Credits are not capped. | `winLcCap.test.ts` |
+| `rewards.chapterPay` | **1** | A finished story chapter pays once per account: 2,000 XP (inside the day cap), 300 season XP, 100 Lab Credits and its earned-only look. Also needs the server env `ADVENTURE_CHAPTER_PAY_ENABLED`, which is off. | `chapter-pay-pg.ts`: once per account, refusals, 0 pays nothing |
+| `rewards.shareRef` | **1** | Every share sheet carries the sharer's `?ref=` link, verified adults only. | `shareRef.test.ts`: teen and unknown-age links carry no code |
+| `rewards.shareButton` | **1** | "Share FEL" on the end card and the profile, and "Friends you brought: N" under it (adults). The tap pays nothing. | `shareRef.test.ts`: the tap makes no request |
+| `rewards.friendsLadder` | **1** | Earned-only looks at 1, 3, 5 and 10 friends who finish week one. Looks only. | `friendsLadder.test.ts`, `friends-ladder-pg.ts` |
+
+The probes run on a throwaway Postgres 16 cluster (`scripts/probes/rewards-a/pg.sh`: initdb in the scratchpad, the schema from
+`prisma/schema.prisma` as SQL, never `db push` or `migrate`), port 3951 inside a gate hold. The end-card pictures come from the real
+`EndScreen` on the esbuild rig (`scripts/probes/rewards-a/ui-{entry,build,shots}`). Evidence:
+`/tmp/claude-0/s/588657014458/scratchpad/rewards-a/evidence/`.
+
+Results: `training-day-pg.ts` 19/19, `chapter-pay-pg.ts` 22/22, `friends-ladder-pg.ts` 16/16 (each with a mutation control that
+shows the race or the read it says is closed); the end card before shows "+2 Shards", after shows none (the same run).
+
+Tests changed for intended behaviour (named here so nobody has to find them in the diff):
+- `lib/session-payout.test.ts`: the 8346808f reference streak now lets the counter pass 7 when `rewards.streakUncapped` is on;
+  its Lab Credits stay 5 × min(day, 7), so the money assertions are unchanged.
+- `lib/privacy/scan-save-mirror-sessions.test.ts` and `tests/mirror-progress/sessions-progress-route.test.ts`: a saved Mirror set
+  now also writes the player's own profile and wallet (the training day). The set is still the first write, nothing else of
+  anyone's is written, and a new assertion checks the ledger row carries nothing of the set.
+
+No new table: the training day's tick and a chapter's start are zero-delta ledger rows, a chapter's pay is its 100 Lab Credits
+row (unique key `adventure:<chapterId>:<userId>`), looks are `OwnedWearable` rows, the ladder reads `ReferralConversion` and the
+week-one ledger rows.
+
+Flags:
+- `assumption:` `WIN_LC_DAILY_CAP` 150 (the plan's example).
+- `assumption:` 90 seconds a checkpoint is the floor for a chapter claim (15 minutes for Chapter 1's 10 checkpoints).
+- `assumption:` the training kinds: the drill by its focus, Mirror form, coach and program strength, the movement screen mobility.
+- `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
+- `[PLACEHOLDER]` names on the six earned-only looks.
+
 ## lane/models-p (2026-12-22): the people (docs/MODELS-PASS-AUDIT.md phases 6 and 7)
 
 | Knob | Ships | What 1 does | What 0 does |

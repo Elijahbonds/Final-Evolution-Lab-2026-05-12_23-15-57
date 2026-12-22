@@ -23,6 +23,7 @@ import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { loadStorySave, savePartnerPick, type PartnerPick, type Who } from '@/lib/babylon/adventure/story/party';
 import { partnerSlotChoices } from '@/lib/babylon/adventure/partner/identity';
 import { readLocalLook } from '@/lib/creator/localLook';
+import { sanctuaryHintBottom } from '@/lib/ui/sanctuaryHint';   // lane/fel-quality-phase1 T1.3 (ui.sanctuaryHintLift, ships 0 = as before)
 
 const MODE_KEY = 'sanctuary';
 const NOTE_MS = 2200;
@@ -197,7 +198,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
         </p>
       )}
       {playing && !near && !picked && !picking && (
-        <p className="pointer-events-none absolute inset-x-4 bottom-[11rem] mx-auto max-w-sm rounded-2xl bg-black/50 p-2 text-center text-base text-white/90 md:bottom-6">
+        <p className={`pointer-events-none absolute inset-x-4 ${sanctuaryHintBottom(touch)} mx-auto max-w-sm rounded-2xl bg-black/50 p-2 text-center text-base text-white/90 md:bottom-6`}>
           Walk up to a creature to say hello. Stand under a fruit tree to pick fruit.
         </p>
       )}

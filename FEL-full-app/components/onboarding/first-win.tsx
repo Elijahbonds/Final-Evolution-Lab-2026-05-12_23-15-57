@@ -23,6 +23,7 @@ import { pathFor, type OnboardingPath } from '@/lib/onboarding/firstRun';
 import { CARD_COUNT_SEC, FIRST_WINS, breathAt, breathPhase, breathSeconds, BREATH_LEAD_SEC } from '@/lib/onboarding/firstWin';
 import { PathPicker } from './path-picker';
 import { CoachFirstRun } from './coach-first-run';
+import { withRef } from '@/lib/rewards/shareRef';
 
 type LessonCard = Extract<Card, { type: 'lesson' }>;
 
@@ -243,7 +244,7 @@ export function Invite({ onDone, accent }: { onDone: () => void; accent: string 
   };
   const share = async () => {
     if (!url) return;
-    try { await navigator.share({ title: 'Train with me on FEL', url }); onDone(); }
+    try { await navigator.share({ title: 'Train with me on FEL', url: withRef(url) }); onDone(); }   // lane/rewards-a (L8): ?ref= for a verified adult
     catch { /* closed the sheet: not sent */ }
   };
 

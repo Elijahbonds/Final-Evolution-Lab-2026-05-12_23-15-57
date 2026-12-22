@@ -630,3 +630,20 @@ least the gap under it; the rest of the short keeps its lift.
 - **Medians** are within noise.
 - **Flicker** is equal or better everywhere (game male desktop 57–74 → 52–55).
 - **So it ships OFF (0)** for the owner to judge by eye: `docs` before/after and the rig pictures.
+
+## 15. §9.5 built (lane/perf-carry, 2026-12-17): the skin-hiding baked into the body files, behind `kit.bakedHide` (ships 0)
+
+§9.5 is built as additive code, with the old path as the fallback.
+1. `scripts/avatar/kit-fit/hide-bake.ts` measures every garment alone through the real fitting, on the very surfaces it measures.
+   For every top × short pair it proves the union equals the fitting's own mask. It stores the bits per item in the Body node's
+   `extras.felHide` of the 6 kit body files and the 24 forge rivals. The waistband fit is not stored; a short's bits are keyed by
+   the top it was fitted under.
+2. `applyKit` puts them on the body's indices before the first frame (`lib/babylon/core/bodyHideBake.ts`). The fitting then skips
+   `computeBodyMask` while the same garments are shown. A Creator or NPC shape, code-built clothes, another garment or a scaled
+   bone falls back.
+3. `perf.mergeAfterFit` holds the merge until the fitting is done.
+
+It ships OFF. Through the real browser spawn the settled frame differs by 94 to 151 px per rival, there is no measurable
+spawn-time gain, and a body's late accessory re-mask, which goes through `withSiblings` and therefore leaves out the
+multi-primitive shoes, recomputes the mask anyway. All the numbers and evidence are in docs/FEEL-PANEL.md, "perf-carry".
+

@@ -14,6 +14,7 @@ import { COURT_HALF } from '@/lib/adventure/venice/courtsView';
 import type { InputBus } from '@/lib/babylon';
 import { BOAT_STOP, PIER_SPOT_ID } from '@/lib/adventure/venice/coastDoor';
 import { STORY_GATE, STORY_GATE_NAME, STORY_SPOT_ID } from '@/lib/adventure/venice/storyDoor';
+import { minimapPathsOn, minimapPaths, MINIMAP_PATH_STYLE, type WorldRect } from '@/lib/adventure/venice/minimapPaths';   // lane/fel-quality-phase1 T1.4 (venue.veniceMinimapPaths, ships 0)
 import { veniceHintPlace } from '@/lib/ui/touchTargets';   // improve-screens phase 6 (ui.touchTargets44)
 
 export { VENICE_WAYFINDING } from '@/lib/adventure/venice/hubUi';
@@ -60,6 +61,22 @@ export function miniMapStatus(active: string | null): string {
   return 'Venice mini-map: four courts are ahead; step into a gold play ring to choose one.';
 }
 
+/** T1.4 (venue.veniceMinimapPaths): the bike path, the boardwalk row and the walking routes, drawn under the courts. SVG only. */
+export function MiniMapPaths() {
+  const p = minimapPaths(), st = MINIMAP_PATH_STYLE;
+  const box = (r: WorldRect) => { const [x, y] = toMap(r.minX, r.minZ), [x2, y2] = toMap(r.maxX, r.maxZ); return { x, y, width: x2 - x, height: y2 - y }; };
+  return (
+    <g data-minimap-paths>
+      <rect data-minimap-bikepath {...box(p.bike)} fill={st.bike.fill} opacity={st.bike.opacity} />
+      {p.routes.map((l, i) => {
+        const [x1, y1] = toMap(l.x1, l.z1), [x2, y2] = toMap(l.x2, l.z2);
+        return <line key={i} data-minimap-route x1={x1} y1={y1} x2={x2} y2={y2} stroke={st.route.stroke} strokeWidth={1} strokeDasharray={st.route.dash} opacity={st.route.opacity} />;
+      })}
+      <rect data-minimap-boardwalk {...box(p.boardwalk)} fill={st.boardwalk.fill} stroke={st.boardwalk.stroke} strokeWidth={1} />
+    </g>
+  );
+}
+
 export function MiniMap({ active, boat = false, story = false }: { active: string | null; boat?: boolean; story?: boolean }) {
   const me = useSyncExternalStore(hubPos.subscribe, hubPos.getSnapshot, () => null);
   const spots = v1Spots();
@@ -69,6 +86,7 @@ export function MiniMap({ active, boat = false, story = false }: { active: strin
       <p data-testid="venice-minimap-status" className="sr-only" aria-live="polite">{miniMapStatus(active)}</p>
       <svg aria-hidden="true" width={MAP_PX} height={MAP_PX} viewBox={`0 0 ${MAP_PX} ${MAP_PX}`}>
         <rect x={0} y={0} width={MAP_PX} height={MAP_PX} rx={6} fill="#E8D3A8" opacity={0.18} />
+        {minimapPathsOn() && <MiniMapPaths />}
         {spots.map((sp, i) => {
           const [x, y] = toMap(sp.at[0] - FENCE.halfW, sp.at[1] - FENCE.halfL);
           const [rx, ry] = toMap(sp.at[0] + COURT_HALF.w + RING.out, sp.at[1]);

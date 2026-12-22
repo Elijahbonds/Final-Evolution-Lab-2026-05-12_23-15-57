@@ -2487,6 +2487,62 @@ Waiting on the owner (the audit's §8, each with its recommendation):
   Recommended yes, the files kept in git history.
 - **The ride dragon** stays unmounted in this pass (recommended); phase 9 uses it to prove the creature loader.
 
+### perf-carry (lane/perf-carry, 2026-12-17)
+
+Two carried perf items (docs/FEEL-PANEL.md, "perf-carry"):
+
+- **`crowd.shareVat` ships 1.** Every crowd shares its body's animation texture, as the city already did. That saves about
+  0.68 MB of GPU texture memory on venice_hub and the city, and 0.34 MB on onevone and threevthree. Draws and meshes are
+  unchanged, and the fans still move out of step (each fan keeps its own loop offset). No budget row was moved.
+- **`kit.bakedHide` and `perf.mergeAfterFit` ship 0.** The skin-hiding is baked into the 6 kit body files and the 24 forge rivals.
+  Only new extra data was added to each file's JSON; the geometry, textures and look are byte for byte the same. With the knob on,
+  a spawn wears that mask before its first frame. In the real spawn it did not measure safe:
+  - the settled frame differs by about 100 to 150 pixels per rival;
+  - there is no measurable spawn-time gain on the phone profile;
+  - a body's late accessory fit re-runs the mask anyway, and that re-run leaves out the shoes.
+
+Waiting on the owner (a look change, so not taken by the lane):
+- Whether a re-mask should keep hiding the foot under multi-primitive shoes, such as the evo shoe. Today it stops after a body's
+  accessories fit. Fixing that, and making the tight fit independent of which mask came first, is what `kit.bakedHide` needs
+  before it can be turned on.
+
+Defaults taken by lane/perf-carry (reversible, flagged):
+- `crowd.shareVat` is on.
+- The bake pose is `idle_stand` one frame in, mode onevone.
+- LOD files are not baked (they load only with `perf.autoLod` on).
+
+### perf-carry coast add-on (lane/perf-carry, 2026-12-18)
+
+The coast_zone phone row was over its limits on finish-release (sideways about 171-185 draws / 103-105 meshes / 84 MB against
+164 / 81 / 76) because of the four townsfolk: full body files, and all four drawn in pieces in the window before each is joined into
+one mesh. Both fixes ship on, reversible, flagged (docs/FEEL-PANEL.md, "perf-carry, coast add-on"):
+- `coast.townsfolkLod` 1: phone townsfolk use their LOD2 bodies (textures 84 -> 50 MB).
+- `coast.townsfolkWaitMerge` 3: the next townsperson comes only once the last is joined, or after 3 s (sideways worst 171 / 105 ->
+  146-154 / 73 at the gate ring).
+
+The row's budget is not raised and its measured numbers are not re-written. For the owner's eye: the LOD2 townsfolk close up.
+
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1, rw2, rw3's cap, rw4 and sharing (carried out on `lane/rewards-a`, 2026-12-21)
+
+Bundles L1, L4, L7 and L8 of the rewards plan; switches and proofs in docs/FEEL-PANEL.md, "rewards-a".
+
+- **rw1, the training loop:** one "Trained today" tick a day from the daily drill, a FEL program day, a coach session or a Mirror
+  set. It pays 20 XP once a day inside the daily XP cap, and a coach session or Mirror set counts the streak day (no Lab Credits).
+  A youth's Mirror and program rows are never read. The Train line and its route wait on `TRAINING_DAYS_ENABLED` (env, off).
+- **rw2, chapter pay:** once per chapter per account, 2,000 XP + 300 season XP + 100 Lab Credits + one earned-only look, with
+  server-time plausibility. The route waits on `ADVENTURE_CHAPTER_PAY_ENABLED` (env, off).
+- **rw3, the cap only:** Lab Credits from wins stop at 150 a day. The closet of earned-only looks priced in Lab Credits is another
+  lane's.
+- **rw4:** the end card no longer shows the profile shards.
+- **Sharing:** every share link carries a verified adult's code; "Share FEL" on the end card and the profile; the friends ladder.
+  A tap pays nothing; teens and under-13s earn nothing from sharing and their links carry no code. The referral pay is unchanged.
+
+Waiting on the owner: the two env flags; the look names; whether a Pacific-day streak (`rewards.streakPtDay`) and the PRQ split
+(`rewards.prqSplit`) ship.
+
+Defaults taken by lane/rewards-a (reversible, flagged): the win cap 150; 90 seconds a checkpoint; the training kinds;
+"Friends you brought" counts sign-ups.
+
 ## 2026-12-22 — the models pass: Kaelor and the retired athletes (owner, in chat: "Yes to both")
 
 - **Which Kaelor (MODELS-PASS-AUDIT §8, call 1): A, as recommended.** Kaelor's frame is every species' last, flying stage, with four

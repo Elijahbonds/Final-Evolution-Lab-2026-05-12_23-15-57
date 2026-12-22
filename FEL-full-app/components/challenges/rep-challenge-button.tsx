@@ -7,6 +7,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Ruler, Check } from 'lucide-react';
 import type { RepMetric } from '@/lib/social/challenge-terms';
+import { withRef } from '@/lib/rewards/shareRef';
 
 type State = { s: 'idle' | 'busy' } | { s: 'sent'; url: string } | { s: 'line'; line: string; href?: string };
 
@@ -23,7 +24,7 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
       });
       const j = await r.json().catch(() => null);
       if (r.ok && typeof j?.path === 'string') {
-        const url = `${window.location.origin}${j.path}`;
+        const url = withRef(`${window.location.origin}${j.path}`);   // lane/rewards-a (L8): ?ref= for a verified adult
         try { if (navigator.share) await navigator.share({ title: 'Beat my jump on FEL', url }); else await navigator.clipboard.writeText(url); } catch { /* shown below */ }
         setState({ s: 'sent', url });
         return;
