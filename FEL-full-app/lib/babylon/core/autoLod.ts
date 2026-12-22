@@ -38,10 +38,13 @@ export function lodSets(): Readonly<Record<string, BodyLodRecord>> { return SETS
 /** perf.autoLodRows (lane/models-p, docs/MODELS-PASS-AUDIT.md phase 6): 1 = the rule above runs on the phone in the modes AUTO_LOD_ROWS
  *  lists, with perf.autoLod itself at 0 (mode by mode, each one turned on only where its own phone row was measured to hold or drop
  *  on draws and active meshes, upright and sideways, and drop on texture memory); 0 = perf.autoLod alone decides, as before.
- *  SHIPS 0 until measured (lane rule: a new knob is 0 until its rows say otherwise). */
+ *  Ships 0 (lane/models-p): the five modes below held on draws and active meshes upright and sideways and dropped 41 to 73 MB of
+ *  texture memory, and the LOD1 file's maps are no further from desktop at the court camera; what the bar still wants is a same-frame
+ *  picture A/B of the LOD geometry at play distance and close up (docs/FEEL-PANEL.md "models-p, phase 6"). */
 export const AUTO_LOD_ROWS_ON = 0;
-/** The modes (scene.metadata.felModeId) whose phone rows held with the LOD files on. Measured, never guessed: see FEEL-PANEL "models-p". */
-export const AUTO_LOD_ROWS: readonly string[] = [];
+/** The modes (scene.metadata.felModeId) whose phone rows held with the LOD files on. Measured, never guessed: see FEEL-PANEL "models-p".
+ *  Not listed: `dunk` (holds only with perf.crowdPhoneCastNow 1, which ships 0) and `football` (+3 active meshes upright in one run). */
+export const AUTO_LOD_ROWS: readonly string[] = ['onevone', 'threevthree', 'dunkduel', 'threepoint', 'volleyball'];
 /** Pure: the LOD rule's value for a mode: perf.autoLod's, or 1 where perf.autoLodRows is on and lists the mode. */
 export function autoLodValueOf(modeId: string | null | undefined, on: number, rowsOn: number, rows: readonly string[] = AUTO_LOD_ROWS): number {
   return on >= 0.5 || (rowsOn >= 0.5 && !!modeId && rows.includes(modeId)) ? 1 : 0;
