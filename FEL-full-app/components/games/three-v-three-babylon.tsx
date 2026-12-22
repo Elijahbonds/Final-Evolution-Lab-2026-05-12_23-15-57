@@ -17,6 +17,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
 import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, Scorebug } from './tv-hud';
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/perf-grade: the live Performance Grade (perf.grade, perf.gradeHoops3v3)
 import { HoopsShotMeter } from './hoops-shot-meter';
 import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: ELITE's shot clock on the scorebug
 import { overtimeHeadline, gameClockText } from '@/lib/babylon/modes/threevthreeOvertime';   // lane/hoops-overtime (NB-3): a tie at the horn is sudden death
@@ -149,6 +150,7 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
           {phase === 'playing' && <HoopsShotClock value={hud.shotClock} />}
         </Scorebug>
         <HudChip tone="you" size="body">AST {hnode(hud.ast, 0)}</HudChip>
+        {phase === 'playing' && <PerfGradeChip mode="hoops3v3" />}{/* lane/perf-grade: beside the assists */}
         {/* CHOKEPOINT COURT (?choke=1): the rails are on */}
         {typeof hud.court === 'string' && hud.court && <HudChip tone="score" size="caption">{hud.court}</HudChip>}
         {/* SYNERGY (owner brief 2026-09-18): the team's shared gauge — assists, steals, drifts, blocks, dunks and the slipstream fill it; full, it OVERDRIVES for 15 s */}
