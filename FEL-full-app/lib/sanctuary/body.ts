@@ -24,6 +24,7 @@ import { ART_CREATURE_GAIT, gaitOut, gaitStep, newGait, type GaitOut, type GaitS
 import { ART_GROWTH_READS, faceFor, facePose, newFace, newFacePose, type Face, type FacePose } from './face';
 import { face as buildFace, membraneWing, paw, poseFace, type FaceParts } from './reads';
 import { bakeGardenBody } from './bodyBake';
+import { growKaelorFrame, type KaelorSpec } from './kaelorLine';   // lane/models-k (models pass phase 8, art.kaelorLine): Kaelor's frame
 
 /** The shipped placeholder's element colours (adventure/world/view.ts ELEMENT_BODY), so a partner is the same colour everywhere. */
 export const ELEMENT_BODY: Readonly<Record<Element, string>> = {
@@ -53,6 +54,9 @@ export interface BodySpec {
   /** lane/models-c (phase 5, with reads): the stage this body evolved from — its size eases from that stage's over GROW_SEC, the parts
    *  it did not have grow in from nothing, and a burst of the element's light rises and fades. Absent/null or not lower = no easing. */
   growFrom?: number | null;
+  /** lane/models-k (models pass phase 8): a PARTNER grows Kaelor's frame at stage 2, with its line's finish once its chapter opened it
+   *  (kaelorLine.ts kaelorFor). Absent/null = no frame (residents, visitors, the knob art.kaelorLine at 0). */
+  kaelor?: KaelorSpec | null;
 }
 
 /** lane/models-c (phase 5): how long an evolution's growth takes, s (audit: ~1 s). [new, this lane] */
@@ -280,6 +284,9 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     }
   }
 
+  // lane/models-k (models pass phase 8, art.kaelorLine): the partner's last stage grows Kaelor's frame and its finish (kaelorLine.ts), before
+  // the trim and the bake so both carry it; the sprout gains a tail node
+  if (spec.kaelor && spec.stage >= 2) tail = growKaelorFrame({ scene, spec, k, hipY: hipAt, mass, meshes, add, node, pose, head, tail, wings, legs, body }).tail;
   const bellyMesh = meshes.find((m) => m.name === `${id}_belly`) ?? null;
   const drawn = trim ? mergeStill(meshes as Mesh[], id, bellyMesh) : meshes;
   const g: GardenBody = {

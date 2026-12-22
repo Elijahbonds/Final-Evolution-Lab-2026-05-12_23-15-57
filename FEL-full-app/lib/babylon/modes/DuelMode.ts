@@ -86,6 +86,8 @@ import { bodyFightOn } from '../combat/bodyFightFlags';
 import { readBodyKicks } from '@/lib/move/bodyPlayChoice';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import type { BodyView } from '../core/ModeHarness';
+import { combatUltimatesOn, supersOf, meterAfter, type SuperDef } from '../combat/supers';   // lane/combat-hud: the three-tier supers (combat.ultimates)
+import { mountSuperDirector, type SuperDirector } from '../combat/superDirector';
 
 export type { DuelWeapon } from './duelRules';
 const WEAPON_MOVESET: Record<DuelWeapon, () => Record<string, CombatMove>> = {
@@ -229,6 +231,9 @@ export const DuelMode: ModeDefinition = (() => {
   const bannerSlot = new BannerSlot();
   let arena: CombatArena = arenasFor('duel')[0];
   let arenaHandle: ArenaHandle | null = null;
+  // lane/combat-hud (combat.ultimates): the player's supers ride the Y swing they are armed on (the rival's CRITICAL EDGE's way,
+  // UltimateArm) and resolve in resolveActive. null at 0: Y is the plain heavy, as before.
+  let sups: SuperDirector | null = null, meSup: { def: SuperDef; strike: unknown } | null = null;
   let fx: CombatFx | null = null, pres: Presentation | null = null;   // VISUAL PASS: pooled hit sparks / rings / auras; the whole-screen beats
   const koCue = new KoReplayCue();   // WAVE 3: a round's KO or ring-out plays back once, a beat after the fall
   let myTrail: WeaponTrail | null = null, foeTrail: WeaponTrail | null = null;
@@ -425,8 +430,11 @@ export const DuelMode: ModeDefinition = (() => {
     // IMPROVE (2026-10-06): does this swing carry the rival's CRITICAL EDGE? Taken once, as the swing resolves; a dodge, a
     // whiff or any defence below spends it for nothing
     let ult = !!body?.ult;
+    // lane/combat-hud: MY armed super, taken as its swing resolves (a dodge or a guard below spends it for nothing, as the edge's)
+    const mySup = mine && !body && meSup && meSup.strike === sc.current ? meSup.def : null;
     if (!body) {
       if (!sc.current!.hitLive) return;
+      if (mySup) meSup = null;
       if (!mine) ult = foeUlt.take(sc.current);
       sc.current!.consumeHit();
       // P7: the rival's blow on a BODY player waits for the body's frames to cover the impact (DefenseLedger)
@@ -440,6 +448,7 @@ export const DuelMode: ModeDefinition = (() => {
     const action = bodyAct ?? defCtrl.resolve(move.atk, dist, defState.blockHeld, now());
     if (body) console.info(`[DL-DEF] body ${action} (${Math.round(now() - body.impactAt)} ms late)`);
     const outcome = applyDefenseOutcome(action, atkState, defState, move.atk);
+    if (mySup && outcome !== 'hit') sups?.abort();   // lane/combat-hud: no blow, the cut eases out
     // IMPROVE (2026-10-06), TUNED: the ATTACKER's chi fills by the move's own chiGain when the blow lands (a hit, a guard it
     // breaks). Duel never paid chi, so the rival could never afford a dash, a substitution or its CRITICAL EDGE.
     const gain = chiForOutcome(outcome, move.atk.chiGain);
@@ -490,7 +499,7 @@ export const DuelMode: ModeDefinition = (() => {
         const scale = Math.max(0.4, 1 - 0.12 * atkState.combo);
         // IMPROVE (2026-10-06), TUNED: the rival's CRITICAL EDGE lands DUEL.critMult harder and carries the body that much further
         const crit = ult ? DUEL.critMult : 1;
-        const dealt = Math.round(move.atk.dmg * scale * crit * (mine ? 1 : foePower.dmg) * (mine && focus.active ? FOCUS.damageMult : 1) * defCtrl.counterMult(now()));   // COMBAT DIFFICULTY (2026-10-06): the rival's power   // phase 8: a Focus strike lands harder; IMPROVE (2026-10-06): a read substitution eats COUNTER damage
+        const dealt = mySup ? mySup.damage : Math.round(move.atk.dmg * scale * crit * (mine ? 1 : foePower.dmg) * (mine && focus.active ? FOCUS.damageMult : 1) * defCtrl.counterMult(now()));   // lane/combat-hud: a super deals its own number (supers.ts, flagged)   // COMBAT DIFFICULTY (2026-10-06): the rival's power   // phase 8: a Focus strike lands harder; IMPROVE (2026-10-06): a read substitution eats COUNTER damage
         if (mine) focus.gain(FOCUS.hitGain);
         defState.hp = Math.max(0, defState.hp - dealt);
         defState.stunSec = Math.max(defState.stunSec, move.atk.stunSec);
@@ -503,6 +512,7 @@ export const DuelMode: ModeDefinition = (() => {
         if (fx) fx.hit(defChar.root.position.add(new Vector3(0, 1.2, 0)), atkChar.root.position, hitKindOf(w, ult), ult ? '#ff4d5e' : undefined);
         if (fx && w === 'finisher' && move.slam) fx.slam(defChar.root.position, 1, '#ffb070');
         if (ult) { pres?.grade('crimson', 0.55); pres?.speedLines('255,110,120', 560); pres?.impactFrame(); }
+        if (mySup) { sups?.land(mySup, true); defState.stunSec = Math.max(defState.stunSec, mySup.tier === 'special' ? 0.7 : 1.2); banner(ctx, `${sups?.call(mySup) ?? ''}!`, 900); }   // lane/combat-hud: the tier's beat
         if (ult) { ctx.juice.flash('#ff3344', 120); ctx.camDirector.pulse(0.5, 0.45); banner(ctx, 'CRITICAL EDGE!', 900); console.info('[DL-STORM] rival critical edge landed'); }
         // phase 5: the knock slide drives the ring-out game — a drop edge lets the slide run past the rim (knockTo only clamps
         // to walls / pillars there), and checkRingOut reads the position every frame
@@ -647,6 +657,7 @@ export const DuelMode: ModeDefinition = (() => {
     meState.resetRound(); foeState.resetRound(); xBtn.reset(); padGuard.reset(); guardUp = false; book.reset(); stringLabels = []; deferred.clear(); ledger.reset(); bodyShift = null; focus.stop(); focusHeld = false; rival.animator.setTimeScale(1); player.animator.setTimeScale(1); ctx.juice.tint(null);
     // IMPROVE (2026-10-06): nothing of the last round carries in — the beats, the verdict, the rival's armed edge, its guard
     meDef.releaseBlock(); foeDef.releaseBlock(); foeLaunchedSec = 0; foeUlt.clear(); foeSubstituted = 0; foeFullCalled = false;
+    sups?.newRound(); meSup = null;   // lane/combat-hud: one ultimate a round
     meHitT = 0; foeHitT = 0; meHitBy = null; foeHitBy = null; parryFlash = 0; giFlash = 0; foeParryFlash = 0; foeGiFlash = 0;
     meOut = false; foeOut = false; meAnim.reset(); foeAnim.reset();
     // SHARED-PLACE-FLOOR (feet on floor): the round reset put both fighters at y 0 — 12 cm INSIDE the raised disc they spawn on
@@ -734,6 +745,7 @@ export const DuelMode: ModeDefinition = (() => {
     hudPut('hp', Math.ceil(meState.hp)); hudPut('foeHp', Math.ceil(foeState.hp));
     hudPut('guard', Math.round(meState.guard)); hudPut('foeGuard', Math.round(foeState.guard));
     hudPut('foeChi', Math.round(foeState.chi));
+    hudPut('chi', Math.round(meState.chi)); hudPut('foeHpMax', foeState.maxHp);   // lane/combat-hud: your own meter and the rival's powered body, for the shared fight bars
     hudPut('wins', myWins); hudPut('foeWins', foeWins); hudPut('round', `${round}`);
     const live = phase === 'fighting';
     hudPut('timeLeft', live ? Math.max(0, Math.ceil(DUEL.roundSec - phaseSec)) : phase === 'ready' ? DUEL.roundSec : (hudSent.timeLeft ?? DUEL.roundSec));
@@ -841,6 +853,7 @@ export const DuelMode: ModeDefinition = (() => {
       // read it, it was never shown, and its material was never disposed.
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena, { lift: DISC_LIFT });
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
+      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'duel', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
 
       // 'karate_idle_stance' is a deliberate CLIP_ALIASES entry (guard @ 0.8x
       // — a slower, more grounded ready-stance pace than plain SPORT_CLIP.
@@ -899,6 +912,7 @@ export const DuelMode: ModeDefinition = (() => {
 
     onInput(ctx: ModeContext, e: FelInput) {
       SoundKit.unlock();
+      if (e.t === 'button' && sups?.swallow(e.pressed)) return;   // lane/combat-hud: a press skips a playing stinger
       if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
       if (e.t === 'stick' && e.side === 'R') { lookX = e.x; lookY = e.y; }
       if (e.t === 'trigger' && e.side === 'R') focusHeld = e.value > 0.35;   // phase 8: MATRIX FOCUS   // MODE-STICK-FACE: R stick → the director's look orbit
@@ -942,17 +956,29 @@ export const DuelMode: ModeDefinition = (() => {
         if (meStrike.request(id, now())) SoundKit.play('whoosh', { pitch: whooshPitch, volume: 0.4 });
         else refuse(ctx, 'RECOVERING');   // MECHANICS PASS: a swing refused mid-recovery is said, not swallowed
       };
+      // lane/combat-hud (combat.ultimates): a Y press may carry a SPECIAL (stick back, 40% chi), a FINISHER (the rival at 25% or under
+      // and reeling) or the ULTIMATE (full chi, once a round) — armed on the swing Y throws
+      const supPick = sups && e.btn === 'Y' ? sups.pick({ stickAway: stickDirToFoe(ctx) === 'b' && book.opensAt(now() / 1000), meter01: meState.chi / CHI_MAX,
+        foeHp01: foeState.hp / Math.max(1, foeState.maxHp), foeStaggered: foeState.stunSec > 0 || foeState.staggerSec > 0,
+        inReach: Vector3.Distance(player.root.position, rival.root.position) <= supersOf('duel').finisher.reachM }) : null;
+      const strikeBefore = meStrike.current;
+      const armSuper = (): void => {
+        if (!supPick || !sups || !meStrike.current || meStrike.current === strikeBefore) return;
+        meSup = { def: supPick, strike: meStrike.current };
+        meState.chi = meterAfter(supPick, meState.chi, CHI_MAX);
+        sups.start(supPick, { mine: true, atk: () => ({ x: player.root.position.x, z: player.root.position.z }), def: () => ({ x: rival.root.position.x, z: rival.root.position.z }), windupSec: 0.28 });
+      };
       if (myWeapon === 'fists') {
         // phase 4: empty hands read the Storm book — the string picks the link (jab → cross → rising dragon…)
         const key = e.btn === 'A' ? 'jab' : e.btn === 'B' ? 'kick' : e.btn === 'Y' ? 'heavy' : null;
         if (key) {
-          const mv = book.press(BTN_OF[key], stickDirToFoe(ctx), now() / 1000, { afterDash: meMove.dashing, air: foeLaunchedSec > 0 }); const ok = meStrike.request(mv.id, now()); if (ok) { SoundKit.play('whoosh', { pitch: whooshPitch, volume: 0.4 }); console.info(`[DL-STORM] link ${mv.id} string ${book.history.length}`); stringLabels.push(mv.label); if (mv.ender || book.history.length === 0) { const call = stringLabels.join(' → '); stringLabels = []; if (call.includes('→')) banner(ctx, `COMBO: ${call}`, 900); } } else refuse(ctx, 'RECOVERING'); return;   // phase 9: the string is named
+          const mv = book.press(BTN_OF[key], stickDirToFoe(ctx), now() / 1000, { afterDash: meMove.dashing, air: foeLaunchedSec > 0 }); const ok = meStrike.request(mv.id, now()); if (ok) { if (key === 'heavy') armSuper(); SoundKit.play('whoosh', { pitch: whooshPitch, volume: 0.4 }); console.info(`[DL-STORM] link ${mv.id} string ${book.history.length}`); stringLabels.push(mv.label); if (mv.ender || book.history.length === 0) { const call = stringLabels.join(' → '); stringLabels = []; if (call.includes('→')) banner(ctx, `COMBO: ${call}`, 900); } } else refuse(ctx, 'RECOVERING'); return;   // phase 9: the string is named
         }
       }
       const moveIds = myWeapon === 'fists' ? FIST_IDS : myMoveIds;
       if (e.btn === 'A') trySwing(moveIds[0]);
       if (e.btn === 'B') trySwing(moveIds[1]);
-      if (e.btn === 'Y') trySwing(moveIds[2]);
+      if (e.btn === 'Y') { trySwing(moveIds[2]); armSuper(); }
       if (e.btn === 'X' && e.pressed) {
         // STORM X (phase 3): a flick TOWARD the rival on the press is the guard impact (the read lives on the press); else the
         // block waits for the HOLD and a release inside DASH.tapSec is the step — doubled, the closing step at the rival
@@ -964,6 +990,8 @@ export const DuelMode: ModeDefinition = (() => {
     },
 
     update(ctx: ModeContext, dt: number) {
+      if (sups?.hold(dt)) return;   // lane/combat-hud: an ultimate's clip stinger holds the fight (combat.clipStingers; never at 0)
+      sups?.step(dt);
       phaseSec += dt;
       clock += dt;   // IMPROVE (2026-10-06): the mode's game clock (banners)
       ctxRef = ctx;
@@ -1054,6 +1082,7 @@ export const DuelMode: ModeDefinition = (() => {
       knock.clear(); bannerSlot.clear(); foeUlt.clear();
       modeVenue?.dispose?.(); modeVenue = null;
       arenaHandle?.dispose(); arenaHandle = null;
+      sups?.dispose(); sups = null; meSup = null;   // lane/combat-hud
       fx?.dispose(); fx = null; pres?.dispose(); pres = null; koCue.reset(); myTrail?.dispose(); myTrail = null; foeTrail?.dispose(); foeTrail = null;
       // the props are parented to a hand bone, so disposing the character takes them — but they are also
       // rebuilt on every weapon change, and a stale one left behind would ride the next round's rig

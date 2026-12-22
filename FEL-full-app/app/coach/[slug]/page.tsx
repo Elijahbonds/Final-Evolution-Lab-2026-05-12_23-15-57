@@ -18,7 +18,7 @@ import { brandingFor } from '@/lib/coach/brandingServer';
 import { BrandMark } from '@/components/coach/brand-bar';
 import { publicReviews } from '@/lib/coach-business/reviews';
 import { ReviewForm, Stars } from '@/components/coach/reviews';
-// lane/rewards-b (rw6, rewards plan R19): the coach's opt-in Lifted count, behind rewards.liftPublicCoach (shipped 0: null, nothing drawn)
+// lane/rewards-b (rw6, rewards plan R19): the coach's opt-in Lifted count, behind rewards.liftPublicCoach (null until the coach opts in: nothing drawn)
 import { publicCoachLifts } from '@/lib/lift/lift';
 
 export const dynamic = 'force-dynamic';

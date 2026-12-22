@@ -91,6 +91,8 @@ import { boneNode } from '../anim/boneLookup';
 import { rampFighterVel } from '../core/fighterRamp';
 import { stepFeet, weighStep } from '../core/fightFootwork';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { combatUltimatesOn, supersOf, superAttack, meterAfter, type SuperDef } from '../combat/supers';   // lane/combat-hud: the three-tier supers (combat.ultimates)
+import { mountSuperDirector, type SuperDirector } from '../combat/superDirector';
 
 type Phase = 'loadout' | 'fighting' | 'roundOver' | 'matchOver';
 type Loadout = 'fists' | 'staff';
@@ -183,6 +185,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
   let arena: CombatArena = arenasFor('mixedcombat')[0];
   let arenaHandle: ArenaHandle | null = null;
   let myTrail: WeaponTrail | null = null, foeTrail: WeaponTrail | null = null;
+  let sups: SuperDirector | null = null;   // lane/combat-hud: null with combat.ultimates at 0 (the DRAGON is the only super, as before)
   let fx: CombatFx | null = null, pres: Presentation | null = null;   // VISUAL PASS: pooled hit sparks / rings / auras; the whole-screen beats
   const koCue = new KoReplayCue();   // WAVE 3: a round's KO or ring-out plays back once, a beat after the fall
   let burnedKo = false;   // WAVE 3: the round ended in a fire pit, not a blow (no replay)
@@ -298,6 +301,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
   /** VISUAL PASS: the DRAGON's super beat — the grade swings gold (crimson when the rival lands it), anime speed lines fan out and one
    *  negative frame cuts in. Gated by reduced motion; changes no number and not the camera. */
   function dragonBeat(mine: boolean): void {
+    if (sups) return;   // lane/combat-hud: with the supers on, the super director plays this beat (sups.land) — not twice
     pres?.grade(mine ? 'gold' : 'crimson', 0.55);
     pres?.speedLines(mine ? '255,214,120' : '255,120,130', 560);
     pres?.impactFrame();
@@ -561,12 +565,25 @@ export const MixedCombatMode: ModeDefinition = (() => {
     const set = mine ? myAttacks() : foeAttacks();
     // the finisher is EARNED as well as charged — full chi is the cost, force is the licence
     // IMPROVE (2026-10-06): in the pit, full chi IS the licence (mixedRules.dragonLicensed) — force 78 kept it from nearly everyone
-    const special = !body && key === 'heavy' && atkState.chi >= CHI_MAX && dragonLicensed(mine ? myRatings : foeRatings);
+    const licensed = dragonLicensed(mine ? myRatings : foeRatings);
+    // lane/combat-hud (combat.ultimates): MY heavy may be a SPECIAL (stick back on a string opener, 40% chi), a FINISHER (the rival
+    // at 25% or under and reeling) or the ULTIMATE (the DRAGON, now once a round each). Off: the DRAGON on any full-chi heavy.
+    const sup: SuperDef | null = !sups || body || key !== 'heavy' ? null : mine
+      ? sups.pick({ stickAway: book.opensAt(now() / 1000) && stickDirToFoe() === 'b', meter01: atkState.chi / CHI_MAX, foeHp01: defState.hp / Math.max(1, defState.maxHp),
+          foeStaggered: defState.stunSec > 0 || defState.staggerSec > 0, inReach: Vector3.Distance(player.root.position, rival.root.position) <= supersOf('mixedcombat').finisher.reachM, ultimateLicensed: licensed })
+      : atkState.chi >= CHI_MAX && licensed && !sups.ledger.spent('foe') ? supersOf('mixedcombat').ultimate : null;
+    // the shipped DRAGON rule, verbatim; with the supers on (lane/combat-hud) the tier pick above decides instead
+    const dragonRule = (): boolean => {
+      const special = !body && key === 'heavy' && atkState.chi >= CHI_MAX && dragonLicensed(mine ? myRatings : foeRatings);
+      return special;
+    };
+    const special = sups ? sup?.tier === 'ultimate' : dragonRule();
+    const lesser = sup && sup.tier !== 'ultimate' ? sup : null;
     const baseAtk = set[key];
     // STORM COMBOS: MY presses read the book — the sequence, the stick and the situation (a launched body: air links; a dash just thrown: the rush) pick the link
     const move = mine && body ? book.pressMove(body.move, BTN_OF[key], body.onsetPage / 1000)   // P7: the body's own move, timed onset to onset
-      : mine && !special ? book.press(BTN_OF[key], stickDirToFoe(), now() / 1000, { air: foeLaunchedSec > 0, afterDash: now() / 1000 - lastDashSec < DASH_ATTACK_SEC, airborne: meEvade.airborne, close: Vector3.Distance(player.root.position, rival.root.position) < 1.35 }) : null;
-    const atk0: AttackDef = special ? SPECIAL_ATTACK : move ? attackFromMove(move, baseAtk) : baseAtk;
+      : mine && !special && !lesser ? book.press(BTN_OF[key], stickDirToFoe(), now() / 1000, { air: foeLaunchedSec > 0, afterDash: now() / 1000 - lastDashSec < DASH_ATTACK_SEC, airborne: meEvade.airborne, close: Vector3.Distance(player.root.position, rival.root.position) < 1.35 }) : null;
+    const atk0: AttackDef = special ? SPECIAL_ATTACK : lesser ? superAttack(lesser, SPECIAL_ATTACK) : move ? attackFromMove(move, baseAtk) : baseAtk;
     const atk = mine ? atk0 : poweredAttack(atk0, foePower);   // COMBAT DIFFICULTY (2026-10-06): the rival's blow carries its power
     if (mine) striking = true; else foeStriking = true;
     // Commit to the line at swing start — the impact check measures the
@@ -578,6 +595,10 @@ export const MixedCombatMode: ModeDefinition = (() => {
       ctx.setHud(mine ? { chi: 0 } : { foeChi: 0 });
       banner(ctx, mine ? 'DRAGON!' : 'RIVAL DRAGON!', 0.7);
       SoundKit.play('powerUp', { pitch: 0.7 });
+    }
+    if (sup && sups) {   // lane/combat-hud: the call, the ledger, the stinger slot, the camera swing (this mode had no DRAGON cut)
+      if (lesser) { atkState.chi = meterAfter(lesser, atkState.chi, CHI_MAX); ctx.setHud({ chi: Math.round(atkState.chi) }); banner(ctx, `${sups.call(lesser)}!`, 0.7); }
+      sups.start(sup, { mine, atk: () => ({ x: atkChar.root.position.x, z: atkChar.root.position.z }), def: () => ({ x: defChar.root.position.x, z: defChar.root.position.z }), windupSec: atk0.startupMs / 1000 }, undefined, mine ? 'me' : 'foe');
     }
     SoundKit.play('whoosh', { pitch: special ? 0.8 : 1.05 });
     if (move) console.info(`[MC-STORM] link ${move.id} (${move.clip}) weight ${move.weight}${move.air ? ' AIR' : ''}${move.launch ? ' LAUNCH' : ''}${move.slam ? ' SLAM' : ''} string ${book.history.length}${body ? ` body ${body.body} age ${Math.round(now() - body.onsetPage)}` : ''}`);
@@ -595,7 +616,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
     // dodge read is told so); mine stays on the wall clock
     if (!mine) { lastFoeRange = atk.range; foeImpactAt = now() + atk.startupMs / focus.worldScale; }
     const onHitBeat = (impactAt?: number) => {
-      if (phase !== 'fighting' || falling) { endStrike(mine); return; }
+      if (phase !== 'fighting' || falling) { if (sup) sups?.abort(); endStrike(mine); return; }
       // P7: the rival's fist on a BODY player waits for the body's frames to cover the impact (DefenseLedger)
       if (!mine && impactAt === undefined && bodyDriven()) { const imp = now(); deferred.push(imp, (at) => onHitBeat(at)); return; }
       const dist = Vector3.Distance(atkChar.root.position, defChar.root.position);
@@ -675,6 +696,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
           if (special || key === 'heavy') { heavyPunch(ctx, special ? 'special' : 'heavy'); console.info(mine ? '[MC-JUICE] heavy landed' : '[MC-JUICE] heavy taken'); } else { ctx.juice.hitStop(key === 'kick' ? 45 : 28); console.info(mine ? '[MC-JUICE] hit' : '[MC-JUICE] taken'); }   // phase 5: every connect holds for its weight (the horde's rule)
           if (fx) fx.hit(defChar.root.position.add(new Vector3(0, 1.2, 0)), atkChar.root.position, hitKindOf(key, special), special ? (mine ? '#ffd36b' : '#ff4d5e') : (mine ? myLoadout : foeLoadout()) === 'staff' ? '#e8c07a' : undefined);   // a staff's blow cracks pale wood-gold, a fist's is the plain spark else EffectsKit.burst(ctx.scene, defChar.root.position.add(new Vector3(0, 1.2, 0)), special ? 'glitch' : 'sparks');
           if (special) dragonBeat(mine);   // the DRAGON lands: a grade swing, speed lines, one negative frame
+          if (sup) sups?.land(sup, mine);   // lane/combat-hud: the tier's beat (the DRAGON's included: grade, lines, impact frame, the cut's blow)
           beatHit(!mine, mine && move?.slam ? 'finisher' : mine && move?.launch ? 'heavy' : special ? 'finisher' : WEIGHT_OF[key]);
           if (mine && move?.launch) { foeLaunchedSec = LAUNCH_AIR_SEC; console.info('[MC-STORM] LAUNCHED — air string open'); } else if (mine && move?.air && !move.slam) foeLaunchedSec = Math.max(foeLaunchedSec, 0.5); else if (mine && move?.slam) foeLaunchedSec = 0;   // STORM   // the DRAGON launches (knockdown → floor → get up)
           // THE SAME ROUTES AS KARATE VS. A combo was a counter here too, so jab-jab-jab and jab-kick-heavy
@@ -860,6 +882,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
   }
 
   function startRound(ctx: ModeContext): void {
+    sups?.newRound();   // lane/combat-hud: one ultimate each, per round
     // COMBAT DIFFICULTY (2026-10-06): the rival's POWER for the pick (hp, damage, guard — FightCore.rivalPower), on before
     // resetRound fills the HP. Mixed keeps the brain's sidestep: this is the one mode whose line grammar it answers.
     foePower = rivalPower(RIVAL_POWER_BASE.mixedcombat * RIVAL_POWER_BY_LOADOUT[myLoadout], runTier());   // the pick's matchup (mixedRules)
@@ -874,7 +897,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
     setPhase('fighting');
     guardHud = 100; foeGuardHud = 100; edgeHud = null; dragonHud = meState.chi >= CHI_MAX;   // IMPROVE (2026-10-06): the trickle's memos
     ctx.setHud({
-      hp: meState.hp, foeHp: foeState.hp, guard: 100, foeGuard: 100,
+      hp: meState.hp, foeHp: foeState.hp, foeHpMax: foeState.maxHp, guard: 100, foeGuard: 100,   // lane/combat-hud: foeHpMax, the rival's powered body (the shared bars scale to it)
       chi: Math.round(meState.chi), foeChi: Math.round(foeState.chi),
       round: `${round}`, wins: myWins, foeWins, loadout: LOADOUT_LABEL[myLoadout], edge: null, dragonReady: dragonHud,
       hint: MIXED_HINT,
@@ -894,6 +917,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
       modeVenue?.dispose(); modeVenue = mountVenue(ctx, 'karate_h2h', { keepGameplayCamera: true, arena });
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
+      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'mixedcombat', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null;   // lane/combat-hud
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, 2.2), yawRad: Math.PI, startClip: IDLE_CLIP,   // BIOMECH-WAVE2 G1/G3: spawned facing each other (the round start used to snap both bodies 180°)
       });
@@ -967,6 +991,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
     onInput(ctx: ModeContext, e: FelInput) {
       ctx0 = ctx;   // bug sweep 2026-10-14: stickDirToFoe reads ctx0.camDirector, and update() is what used to set it — a stick push and an attack in the first playing frame, before any update(), threw
       SoundKit.unlock();
+      if (e.t === 'button' && sups?.swallow(e.pressed)) return;   // lane/combat-hud: a press skips a playing stinger
       if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
       // P7: who is driving — a real press or push is the pad's
       if (e.src !== 'body' && ((e.t === 'button' && e.pressed) || (e.t === 'stick' && Math.hypot(e.x, e.y) > 0.35))) drive.pad(now());
@@ -1053,6 +1078,8 @@ export const MixedCombatMode: ModeDefinition = (() => {
 
     update(ctx: ModeContext, dt: number) {
       ctx0 = ctx;
+      if (sups?.hold(dt)) return;   // lane/combat-hud: an ultimate's clip stinger holds the fight (combat.clipStingers; never at 0)
+      sups?.step(dt);
       clock += dt;   // IMPROVE (2026-10-06): the mode's clock (banners, the round-over beat)
       { const b = bannerSlot.tick(clock); if (b !== null) ctx.setHud({ banner: b }); }
       { const bv = ctx.body?.(); if (bv) bodyLedgerFrame(bv, now()); deferred.flush(ledger, now()); }   // P7: the body's deferred hits
@@ -1218,6 +1245,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
       mePosture?.dispose(); mePosture = null; foePosture?.dispose(); foePosture = null;
       myStaff?.dispose(); foeStaff?.dispose(); myStaff = null; foeStaff = null; staffMat?.dispose(); staffMat = null;
       gallery?.dispose(); gallery = null; arenaHandle?.dispose(); arenaHandle = null; wallRun = null; wallKick = null;
+      sups?.dispose(); sups = null;   // lane/combat-hud
       fx?.dispose(); fx = null; pres?.dispose(); pres = null; koCue.reset(); myTrail?.dispose(); myTrail = null; foeTrail?.dispose(); foeTrail = null;
       modeVenue?.dispose(); modeVenue = null;
       ring?.dispose(); ring = null;

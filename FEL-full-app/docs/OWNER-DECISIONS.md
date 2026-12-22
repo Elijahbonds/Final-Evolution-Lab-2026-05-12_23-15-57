@@ -2592,3 +2592,33 @@ For the owner (taste, reversible; recommendations, nothing waits on them):
   the Stillwarden's weak points (now visible on its surface); if the read at play distance matters more, a brighter palette is a
   colour change, not a size change.
 - **Growth that reads.** Recommended: on once the 27-tile sheet (shape × stage × line) is shot; the five tiles shot all read better.
+
+## 2026-12-22 — creatures' size, streak days, the coach's Lifted count and eight look names (owner, answered in chat)
+
+- **Creature bodies: scale up, then on.** The road partner, the brute and Stonebanner are made to read as big at play distance as the
+  capsule and boxes they replace, the phone rows are re-measured, then `art.creatureBodyV1` and `art.foeBodiesV1` go to 1.
+- **A streak day stays a rolling 24 hours** (`rewards.streakPtDay` stays 0). No payout timing changes.
+- **rw6, the coach's public Lifted count: approved,** with this sentence word for word: "Your public card will show one number: the
+  training weeks your adult clients have finished. It never shows names or who they are, clients under 18 are never counted, and you
+  can turn it off any time." `rewards.liftPublicCoach` 0 → 1. Each coach is off until they turn it on.
+- **Look names ("Dunker's climb").** Training Kit at 1, 2, 4 and 8 weeks: First Step Wristband, Lift Off Headband, Hang Time Shorts,
+  Above the Rim Jersey. Lab Credits closet: Sidewalk Headband, Chain Net Sleeve, Blacktop Shorts, Corner Court Tee. The chapter and
+  friends looks stay [PLACEHOLDER].
+
+## The models pass, phases 8 and 9: the Kaelor line and the creature loader (carried out on `lane/models-k`, 2026-12-22)
+
+The owner's call 1 (A, 2026-12-22, above) built as `docs/MODELS-PASS-AUDIT.md` §5 phases 8 and 9 describe; the rows, the pictures and
+the reasons are in `docs/FEEL-PANEL.md`, "models-k":
+
+- `art.kaelorLine` **1**: a grown partner (stage 2) grows Kaelor's frame in its own colours and with its own head; the care line picks
+  the finish (call 2). The `sanctuary` phone row stays inside 279 / 185 in every finish (worst: Court, 265 / 171 sideways). On the road
+  it shows only with lane C's `art.creatureBodyV1` (0), as one mesh inside the capsule.
+- `art.partnersV2` **0**: the creature loader and its Gate 0, proven on the ride dragon's files and a fixture; it turns on with the
+  first creature file that passes. The ride dragon stays unmounted (call 4).
+
+For the owner (taste, reversible; recommendations, nothing waits on them):
+- **The finishes at play distance.** The frame (wings, tail, horn) reads; the finishes are small at the story camera (Tide's fins and
+  Court's claws read only close up). Recommended: keep as is until the art; if they should read from the play camera, a stronger
+  colour per finish is a colour change, not a size change (the road capsule bounds the size).
+- `assumption:` Ember and Court open from the start (the card named only Sand's and Tide's chapters). Chapters 6 and 7 are not written,
+  so a Swift or Sage partner shows the bare frame for now.

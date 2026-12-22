@@ -28,6 +28,7 @@ import {
   type GearBonus,
 } from './derive';
 import { addAdventureXp, adventureLevelFor, clampAdventureXp } from './level';
+import { superById } from '@/lib/babylon/combat/supers';   // lane/combat-hud
 import { EnergyRegen, addSpecial, specialForDealer, specialForTarget } from './regen';
 import { MirrorLedger } from './mirror';
 
@@ -195,11 +196,20 @@ export function createStatsSystem(opts: StatsSystemOptions = {}): StatsSystem {
     }
   }
 
+  const superPaid = new Set<string>();   // lane/combat-hud: a nova's six hits pay once (tSec + via)
   function onDamage(e: AdventureEvents['damage']): void {
     const dealer = e.sourceId ? tracked.get(e.sourceId) : undefined;
     if (dealer && e.sourceId !== e.targetId) {
       const a = actors?.get(dealer.setup.id);
       if (a) addSpecial(a.stats, specialForDealer(e) * (dealer.derived?.specialGainMult ?? 1));
+      // lane/combat-hud (combat.ultimates): a super's blow spends the dealer's meter here — `special` is A3's field (A2 only arms
+      // the swing). A special spends its share, an ultimate the lot; a finisher is free. Once per swing: the first body it lands on.
+      const sup = a && e.via?.startsWith('super:') ? superById(e.via.slice(6)) : undefined;
+      if (a && sup && e.outcome === 'hit' && !superPaid.has(`${e.sourceId}|${e.tSec}|${e.via}`)) {
+        superPaid.add(`${e.sourceId}|${e.tSec}|${e.via}`);
+        if (superPaid.size > 64) superPaid.clear();
+        a.stats.special = sup.tier === 'ultimate' ? 0 : Math.max(0, a.stats.special - sup.cost01);
+      }
     }
     const target = tracked.get(e.targetId);
     if (target) {
