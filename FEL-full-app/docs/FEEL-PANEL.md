@@ -6761,6 +6761,41 @@ switch that ships 0 is there): the shipped rows are the ones it holds.
 the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
 first); `city.presence` (netd redeploy and the two-phone test, city-c10).
 
+## models-c, 2026-12-22 (docs/MODELS-PASS-AUDIT.md §5 phases 2, 3, 4, 5 and 10: the creatures; group "Art · models", lane/models-c)
+
+Four switches, each judged on the audit's §4 bar (0 restores today; every reachable phone row re-measured upright and sideways and
+inside; the pictures before beside after at play distance and close up; no gameplay number moved; a failing build falls back; the
+full gate). A switch ships 1 only when the whole bar is met.
+
+| Knob | Ships | What 1 does | Why it ships what it ships |
+|---|---|---|---|
+| `art.creatureBodyV1` | **0** | The partner on the road (the story, the Coast, the Battle Royale) and the Coast's four creatures wear the garden's body, its parts baked into one vertex-coloured mesh (`lib/sanctuary/bodyBake.ts`, `lib/babylon/adventure/world/creatureBody.ts`), moved by the garden's own `animateBody` from the road's speed and air | Phone cost met (a road creature +3 draws / +1 mesh against the capsule's +7 / +3) and every row held, but two parts of the bar are not: the mode pictures (the story, the Coast and the BR at play distance, in the modes) were not shot, and on the sheets the body reads about a fifth smaller at play distance than the capsule it replaces (the pup at stage 2: 161 → 129 px tall on the phone; the garden's own size, which the road does not wear: an owner's call). The close-ups are far better (a face, legs, paws, wings). |
+| `art.creatureGait` | **1** | Every garden body plants its feet: a stance foot moves back at exactly the ground speed, the stride lengthens with speed, the sprout hops, a lean into turns, the head leads (`lib/sanctuary/gait.ts`) | Bar met: foot slide 100 % → 0–0.2 % (pup), 0 % (strider), 0.8–3.9 % (sprout hop), walk and run, every stage (`scripts/probes/models-c/gait-measure.ts`); no mesh added, so the `sanctuary` row is today's; the move frames on the sheets plant. Visual only: no speed, path or timing changed. |
+| `art.foeBodiesV1` | **0** | The story's foes and bosses as stand-ins that move, built in code from ART-PROMPTS §3b (the Glint an orb with ribbons, the Skitter a bramble critter, the Flyer a wind sprite, the Brute and Stonebanner stacked stone, the Caster, the Swarmling, the Stillwarden a stone gatekeeper with its two weak points set in its surface); one mesh each; the tell leans, the strike, a flinch, a collapse, all from the defs' own timings (`lib/babylon/adventure/world/foeBodies.ts`) | Rows held (story worst frame 79 → 80 draws of 86, meshes 39 → 38 of 52; the boss on the phone 15 → 11 draws), capsules and weak points pinned by tests, a failing build falls back to the primitives. Not met: the play distance. Drawn inside their capsules, the brute and Stonebanner read smaller and quieter than the boxes they replace (phone play distance 395 → 318 and 477 → 389 px; Stonebanner was a loud red box, it is now brown stone with a red banner). The Stillwarden is better at both distances. An owner's eye call. |
+| `art.growthReads` | **0** | The garden body at console intent: a mouth and brows the five faces move, membrane wings over three bones, paws, marks that read at play distance, the evolution eased in over 1.1 s with a burst of the element's light, and the body baked to one mesh in the garden | The `sanctuary` row falls (sideways 183 → 115 draws, worst 232 → 161; meshes worst 154 → 131) and the sheets read better at both distances, but the phase's own bar is the full 3 × 3 × 3 sheet (shape × stage × line, 27 tiles), and five garden subjects were shot. |
+
+Phone rows (this lane's sweeps, `_perf-sweep.mts` SEED 7, RASTER 4, THROTTLE 4; story: `phone-rig.mts JOB=perf`), the four knobs at 0
+→ all four at 1, typical frame (worst frame), as draws / active meshes / texture MB (GPU):
+
+| Row (budget) | Upright | Sideways |
+|---|---|---|
+| `sanctuary` (279 / 185 / 60) | 136 (176) / 58 (98) / 50 → 86 (106) / 56 (76) / 50 | 183 (232) / 105 (154) / 50 → 115 (161) / 85 (131) / 50 |
+| `coast_zone` (164 / 81 / 76) | 80 (111) / 36 (49) / **84** → 71 (100) / 34 (47) / **84** | 89 (126) / 45 (63) / **84** → 82 (117) / 43 (61) / **84** |
+| `adventure_br` (104 / 41 / 203) | 65 (90) / 31 (35) / 147 → the same | 67 (91) / 31 (37) / 147 → the same |
+| `adventure-story` (86 / 52 / 48) | worst 79 / 39 / 30 → 80 / 38 / 30 | worst 79 / 39 / 30 → 80 / 38 / 30 |
+
+As shipped (only `art.creatureGait` 1, which adds no mesh) every row is its knobs-at-0 value. Finding, not this lane's: `coast_zone`
+reads **84 MB** of texture on both sides, with every knob at 0, against its 76 (the file records 63 measured); nothing
+here touches a texture. The BR sweep shows no change at all: its page's partner did not draw differently (`assumption:` the BR bots
+wear the default look and the sweep's camera frames the player's body, not the partner's).
+
+**Flags.** No tuned feel number, speed, camera, timing, hitbox or budget moved. Tests moved with the design, none relaxed:
+`bodyBake.test.ts` checks the vertex colour is the material's diffuse (the baked material's colour step moved before the lights, see
+below), `gait.test.ts` pins the shipped 1 and that 0 keeps the sine. The baked material: Babylon's standard material clamps
+(light × diffuse + glow) before it multiplies by the vertex colour, so a white-diffuse bake under the golden rig's bright sun read
+darker and redder than the parts; a small material plugin (`BakeColourPlugin`) makes the vertex colour the diffuse, so the lit colour
+is the part's own (the sheets: before and after now match in colour).
+
 ## perf-carry (lane/perf-carry, 2026-12-17): crowds share their animation texture; the skin-hiding baked into the body files
 
 Three new knobs, appended at the end of `lib/feel-panel/knobs.ts`:

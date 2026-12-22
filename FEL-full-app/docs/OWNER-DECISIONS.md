@@ -2553,3 +2553,21 @@ Defaults taken by lane/rewards-a (reversible, flagged): the win cap 150; 90 seco
 - **Story Chapter 2 stays off** (`story.ch2` 0) until the owner writes its names, real-life moments and title (assumption: "both" meant
   the two yes/no calls; the Chapter 2 question had the recommended default "off").
 - Call 4 (mount the ride dragon): not asked again; not in this pass, as recommended.
+## The models pass, phases 2, 3, 4, 5 and 10: the creatures (carried out on `lane/models-c`, 2026-12-22)
+
+The plan is `docs/MODELS-PASS-AUDIT.md` (owner 2026-12-17, above). This lane built the creature phases behind four switches and shipped
+only the one that met the audit's §4 bar in full (the table, the rows and the reasons are in `docs/FEEL-PANEL.md`, "models-c"):
+
+- `art.creatureGait` **1**: every garden body's feet plant (slide 100 % → under 4 %), the sprout hops. No mesh, no gameplay number.
+- `art.creatureBodyV1` **0**, `art.foeBodiesV1` **0**, `art.growthReads` **0**: built, tested, measured inside every phone row, and
+  waiting on the owner's eye (each is one switch in the feel panel). The pictures are the lane's before / after sheets.
+
+For the owner (taste, reversible; recommendations, nothing waits on them):
+- **The road partner's size.** The garden's body on the road is about a fifth smaller at play distance than the capsule it replaces,
+  because the road wears the garden's stage scale (0.62 / 0.82 / 1.02). Recommended: keep the garden's size (one creature, one size)
+  and turn `art.creatureBodyV1` on after a look at the story, the Coast and the BR at play distance, which this lane did not shoot.
+- **The foes at play distance.** The stand-ins are drawn inside the capsules the game hits, so the brute and Stonebanner read smaller
+  and quieter than the boxes (Stonebanner was a loud red box; it is brown stone with a red banner). Recommended: on, for the motion and
+  the Stillwarden's weak points (now visible on its surface); if the read at play distance matters more, a brighter palette is a
+  colour change, not a size change.
+- **Growth that reads.** Recommended: on once the 27-tile sheet (shape × stage × line) is shot; the five tiles shot all read better.
