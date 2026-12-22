@@ -4621,6 +4621,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
     hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
   },
+  // lane/models-k (docs/MODELS-PASS-AUDIT.md §5 phases 8-9): the Kaelor line and the creature loader. Each 0 = today exactly.
+  {
+    id: 'art.kaelorLine', label: 'Creatures: a grown partner (stage 2) grows the Kaelor frame and its line finish (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/kaelorLine.ts ART_KAELOR_LINE',
+    hint: 'Models pass phase 8, the owner call of 2026-12-22 (version A). 1 = the partner at its last stage grows the Kaelor frame in its own colours with its own head: swept membrane wings, a long tail with a fin, a brow horn and a chest plate, and a finish the care picks: the War line Ember (glowing veins, a bigger horn), the Swift line Sand (longer pale wings, gold bands; opens with Chapter 6), the Sage line Tide (fins on the tail and elbows, a water-blue sheen; opens with Chapter 7), no line Court (claws, court lines). A finish not open yet shows the bare frame. In the Sanctuary, and on the road with art.creatureBodyV1. Residents and Coast visitors never grow it. 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.partnersV2', label: 'Creatures: a creature with art files loads them through the creature loader and its gate (1) / the procedural body always (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creatures/creatureLoader.ts ART_PARTNERS_V2',
+    hint: 'Models pass phase 9. 1 = a creature whose art files are given loads one LOD (LOD0 on desktop and TV, the last on a phone) and its clips through the creature Gate 0 (one bone prefix, at most 70 bones, the eight clips idle walk run eat sleep happy pet notice, the five faces blink happy eat sad surprised), and its acts play its clips; a file that is missing or fails the gate builds the procedural body instead. No mode passes files yet (the art has not arrived), so 1 changes nothing on screen today. 0 = the procedural body always, nothing fetched.',
+  },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {
     id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
