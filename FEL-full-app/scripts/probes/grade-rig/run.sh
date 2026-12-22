@@ -24,5 +24,5 @@ for spec in "$@"; do
   env SEED=$seed FEEL="$feel" WALL_S=$((left - 40)) "$@" node "$HERE/drive.mjs" "$key" "$bot" "$OUT" 2>&1 &
   kids+=($!)
 done
-wait
+for k in "${kids[@]}"; do wait $k 2>/dev/null; done   # the runs only: a bare `wait` also waited on the server and held the gate to its timeout
 echo HOLD-DONE

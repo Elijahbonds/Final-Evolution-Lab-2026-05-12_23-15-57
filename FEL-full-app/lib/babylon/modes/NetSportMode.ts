@@ -83,6 +83,7 @@ import { assertSpawned } from '../core/FrameGuard';
 import { holdHeroInPortrait } from './netPortraitCam';   // lane/tiebreak-cam (2026-10-23): Tennis's upright frame keeps the player
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
+import { perfLiveSource } from '@/lib/performance-grade/live';   // lane/grade-rig: the Performance Grade's best streak (the end stats carry the streak at the end)
 import {
   gradeSwing, planShot, shotAt, judgeShot, TennisScore, TiebreakScore, VolleyScore, RallyState,
   volleyTouchFor, volleyCrosses, BLOCK_STUFF_WINDOW,
@@ -326,6 +327,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
   let ended = false;
   let restSec = 0;                 // pause between points
   let heroStreak = 0;              // M107: consecutive points won → tension/hype
+  let heroBest = 0, perfDrop: (() => void) | null = null;   // lane/grade-rig: the longest run of points this match, for the grade only (never posted)
   // A+ P0 juice (PM brief NET-PRECISION-A-PLUS-P0, 2026-09-06): the GAME win is a latched hit-stop + shake + gold flash +
   // score pop — NO slowMo (juice.impact({ slow: true }) is forbidden here, same rule as the dunk). One thud per beat.
   let gameLatch = false;
@@ -501,7 +503,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
     // shake and the loss flash stay. The streak still builds tension across a game.
     const netPop = new Vector3(0, o.cfg.netHeight + 0.5, 0);
     if (side === 0) {
-      heroStreak++;
+      heroStreak++; heroBest = Math.max(heroBest, heroStreak);   // lane/grade-rig
       // A RALLY WON IS THIS MODE'S HIGHLIGHT. Net sports reported nothing into the Game-Breaker layer, so a
       // player taking six straight points sounded exactly like a player losing six. The streak is reported
       // SEPARATELY from the point because a run is worth more than the sum of its rallies.
@@ -1294,6 +1296,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
       tiebreakScore = o.scoring === 'tiebreak' ? new TiebreakScore() : null;
       if (tiebreakScore) volleyScore = tiebreakScore;
       ended = false; restSec = 0.8; shot = null; aimX = 0; heroStreak = 0; gameLatch = false;
+      heroBest = 0; perfDrop?.(); perfDrop = perfLiveSource(o.modeId, () => ({ perfBestStreak: heroBest }));   // lane/grade-rig: read once at the end
 
       ctx.heroRef.current = me.root;
       // WEATHER (the start screen's chip; tennis only — the beach court has no chip yet) and the landing ring
@@ -1598,6 +1601,7 @@ export function createNetSportMode(o: NetSportOptions): ModeDefinition {
       recoverMark?.dispose(); recoverMark = null;
       landing?.dispose(); landing = null; weatherFx?.dispose(); weatherFx = null;
       me?.dispose(); foe?.dispose(); setter?.dispose(); setter = null; foeSetter?.dispose(); foeSetter = null; netAlive = false;
+      perfDrop?.(); perfDrop = null;   // lane/grade-rig
       SoundKit.stopAmbient();
       shot = null; ended = true;
     },

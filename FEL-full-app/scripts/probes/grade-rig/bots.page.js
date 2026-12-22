@@ -110,7 +110,7 @@
             idle++;
             if (st === 'wait') {
               // a shot is ready when the meter's lines and the pin distance are both new since the last swing (the ball has stopped)
-              if (h.swingPhase || idle < 60 || upAt > 0 || h.meterTicks === lastTicks || String(h.pin) === lastPin) return;
+              if (h.swingPhase || idle < 60 || upAt > 0 || ((h.meterTicks === lastTicks || String(h.pin) === lastPin) && idle < 600)) return;   // 10 s on the same lie: a replay from the same spot (out of bounds) is a new shot too
               const ticks = typeof h.meterTicks === 'string' ? h.meterTicks.split(',').map(Number) : [];
               const pin = parseFloat(String(h.pin || '0'));
               if (ticks.length < 2 || !(pin > 0)) return;

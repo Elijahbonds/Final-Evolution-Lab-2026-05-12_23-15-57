@@ -104,6 +104,21 @@ describe('every mode recipe', () => {
     expect(gradeRun('dance', { accuracy: 0, freeDance: 1 }, { score: 0, won: false, duration: 60 })).toBeNull();
     expect(gradeRun('carnival', { events: 4, eventsWon: 2, practice: 1 }, { score: 10, won: false, duration: 60 })).toBeNull();
   });
+  it('grade-rig: the net sports read what NetSportMode posts (the tiebreak variant, the best streak, the racket end)', () => {
+    // /play/tiebreak is NetSportMode's tiebreak: the points as the score and `theirs`, no myPts / aiPts (it had no grade at all)
+    const won = gradeRun('tiebreak', { streak: 1, style: 10, theirs: 2, perfBestStreak: 4 }, { score: 7, opponentScore: 2, won: true, duration: 70 })!;
+    expect(won.score).toBeGreaterThanOrEqual(GOOD_LINE);
+    const lost = gradeRun('tiebreak', { streak: 0, style: 0, theirs: 7, perfBestStreak: 0 }, { score: 0, opponentScore: 7, won: false, duration: 60 })!;
+    expect(lost.score).toBeLessThan(PASSIVE_LINE);
+    // `streak` is the run standing at the end; the best run comes from the live tally and wins when both are there
+    const best = gradeRun('tennis', { streak: 0, theirs: 3, perfBestStreak: 3 }, { score: 6, opponentScore: 3, won: true, duration: 200 })!;
+    expect(best.components.find((p) => p.id === 'streak')!.value).toBe(1);
+    expect(gradeRun('tennis', { streak: 0, theirs: 3 }, { score: 6, opponentScore: 3, won: true, duration: 200 })!.components.find((p) => p.id === 'streak')!.saw).toBe('0 points in a row at the end');
+    // the racket end posts `rackets` and the player's games only: the part reads the result, not "2 to 0"
+    const racketLoss = gradeRun('tennis', { rackets: 0, wallRuns: 0, smashes: 0, meteors: 0, liveSaves: 0, glassBounces: 0 }, { score: 2, opponentScore: 0, won: false, duration: 120 })!;
+    expect(racketLoss.components.find((p) => p.id === 'points')!.value).toBe(0);
+    expect(racketLoss.score).toBeLessThan(PASSIVE_LINE);
+  });
   it('mutation check: more makes on the same shots is a better 1v1 grade; more assists is a better 3v3 teammate part', () => {
     const run = { score: 11, opponentScore: 6, won: true, duration: 200 };
     const lo = gradeRun('hoops1v1', { foeScore: 6, fgm: 4, fga: 12, threes: 0, steals: 1, blocks: 0, ankles: 0, perfTimed: 12, perfGreens: 4 }, run)!;
@@ -238,7 +253,7 @@ describe('the switches', () => {
   it('ships on only where a played rig run proved it (perf-grade: the 1v1 and the 3v3; grade-rig: the groups it played); every other mode ships off', () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel']);
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
     expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(false);
   });

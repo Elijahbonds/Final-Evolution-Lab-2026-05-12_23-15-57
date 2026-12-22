@@ -7037,3 +7037,68 @@ Flags:
 
 Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-rig/evidence/` (`<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`; the
 run records beside them as `<mode>-<run>.json`).
+
+### Group 2, racquet and field: `perf.gradeTennis`, `perf.gradeVolleyball`, `perf.gradeTiebreak`, `perf.gradeGolf`, `perf.gradeDerby`, `perf.gradeBaseball` 0 → **1**; `perf.gradeSoccer`, `perf.gradeFootball` stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| tennis, good (a swing 10-50 ms early, feet to the ball), seed 7 | won on the rackets (their third racket broke), 1 game to 0 | A+ (100): points 1, best streak 1, court skills 1 |
+| tennis, poor (0.2-0.55 s early), seed 11 | 0-6 | F (25) |
+| tennis, nobody playing | 1-6 | F (12.5) |
+| volleyball, good, seed 7 | 25-0 | A+ (100) |
+| volleyball, poor, seed 11 | 2-25 | F (0) |
+| volleyball, nobody playing | 0-25 | F (0) |
+| tiebreak (/play/tiebreak, the tennis court's tiebreak), good, seed 7 | 7-2, best streak 5 | A+ (100) |
+| tiebreak, poor, seed 11 | 0-7 | F (0) |
+| tiebreak, nobody playing | 0-7 | F (0) |
+| golf, good (power and accuracy within 0.02), seed 7, twice | 5 under par, 5 holes | A+ (100) |
+| golf, poor (power off 0.15-0.35, accuracy off 0.12-0.25), seed 11 | 3 over par, no pick-ups | B+ (82) on the old ramp; C+ (68) on the new one (below) |
+| golf, nobody aiming (A pressed every 0.7 s) | 28 over, 4 pick-ups | F (0) |
+| home run derby, good (contact within ±20 ms, reticle on the pitch), seed 7 | 1226 | A+ (100) |
+| derby, poor (±80-200 ms), seed 11 | 100 | F (7) |
+| derby, nobody swinging | 0 | F (7) |
+| baseball, good, seed 7 | 26-0 | A+ (100) |
+| baseball, poor, seed 11 | 0-0 | F (10.2) |
+| baseball, nobody swinging | 0-0 | F (0) |
+
+Every card sat inside the screen in both orientations (scrolled into view; no sideways overflow), first among the side cards, no page
+errors.
+
+Phone rows, grade off → on, worst frame of frames 1-905 (draws / active meshes / skinned / particles; texture MB the same on and off):
+tennis portrait 124 → 124 / 58 → 58 / 6 → 6 / 30 → 30 (58 MB), landscape 132 → 132 / 64 → 64 / 6 / 30; volleyball portrait 204 → 204 /
+73 → 73 / 8 / 64 → 64 (125 MB), landscape 220 → 220 / 89 → 89 / 8 / 64; tiebreak portrait 206 → 194 / 57 → 57 / 6 / 30 (58 MB),
+landscape 131 → 131 / 63 → 63 / 6 / 30; golf portrait 151 → 151 / 96 → 89 / 9 / 41 → 41 (103 MB), landscape 173 → 173 / 109 → 109 / 9 /
+47 → 42; derby portrait 223 → 224 / 115 → 108 / 10 / 130 → 10 (151 MB), landscape 338 → 338 / 129 → 129 / 14 / 10 → 10; baseball
+portrait 186 → 186 / 68 → 68 / 6 / 0 (101 MB), landscape 276 → 211 / 93 → 93 / 6 / 0. Where off and on differ it is the run, not the
+switch (a second off run of the same game differs as much: golf portrait 93 / 96 active meshes; derby's 130 particles were a homer's
+burst landing inside the window on one run). No limit changed.
+
+**Findings (not this lane's; grade off as much as on, not changed):** on the rig's profile golf's worst particles 41-47 (row 0) and
+landscape active meshes 109 (93); derby particles 10-130 (0) and landscape skinned 14 (12); volleyball particles 64 (46); landscape
+baseball draws 211-276 (214). The `tiebreak` row (88 / 38 / 3 / 63 / 12) is under what the routed /play/tiebreak draws (131-206 / 57-63 /
+6 / 58 MB / 30 particles): that row reads like the old unrouted TiebreakMode, and the page has been the tennis court since the
+TENNIS-TIEBREAK-FOLD. A re-sweep in `scripts/probes/_perf-sweep.mts` is the place to judge these.
+
+Recipe fixes (flagged):
+- **Tiebreak read nothing.** The page posts the net sports' shape (`theirs`, `streak`), never the `myPts` / `aiPts` / `bestRally` the
+  recipe asked for, so a played tiebreak had no grade at all. It now reads points 60 (the same ramp) and the best run of points 40 in place
+  of the rally length the mode does not keep; the old shape still reads as before.
+- **Best streak.** NetSportMode posts `streak` as the run standing at the END (0 after a lost last point), and the recipe called it the
+  best. The mode now hands the grade its best run through the live tally (`perfBestStreak`, `lib/performance-grade/live.ts`, the 1v1's
+  pattern; a five-line commented hook in `NetSportMode.ts`, never posted); without it the part says "N points in a row at the end".
+- **The racket end.** Tennis also ends when a third racket breaks, and that end posts `rackets` and the player's games only, so a racket
+  loss with 2 games read "2 to 0" and full points. The points part reads the result on that end (won 1, lost 0).
+- **Golf, TUNED** the scoring ramp per hole from (+2 → 0) to (+1.5 → −0.4): a poor round 3 over on 5 holes read B+ (82), one step
+  under a 5-under round. Now 3 over reads C+ (68), level par A- (87), 5 under A+. The calibration bot's good round moved with the evidence
+  (5 holes, a birdie on half of them; it was 9 holes around par), and still grades B or better on all 24 seeds (lowest 81).
+- Wording: golf "-5 over 5 holes" → "5 under par, 5 holes"; "Course management" → "Clean holes" and derby's "Against the rival" →
+  "Head to head" (the card cut both).
+
+**Ships 0:**
+- **Soccer (penalties).** The page waits for a kick with nobody playing (no end, no card), and the rig's keeper cannot read the
+  kicker's run-up tell without a probe seam, so a good run keeps at coin-flip odds: the good kicker scored 1 of 4 into a keeper who read
+  three (F 21.8 at 1-3). Not proved. Seen on the way: a kick left in the middle is never read (the keeper's read takes a side), so the poor
+  bot, which never aimed, scored 6 and won 6-5 (F 40 on its keeping).
+- **Football.** The prod page has no read of the defence for a bot (the `football` seam is dev-only), and the blind runner landed no
+  evades (two touchdowns, F 5). The recipe also reads `yards` as the run's total, but the mode posts the last play's yards (reset each
+  drive; 9 on a run whose best drive was 43): a finding for whoever proves football, not changed here.
