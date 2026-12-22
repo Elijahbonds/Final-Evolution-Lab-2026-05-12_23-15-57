@@ -159,7 +159,7 @@
       snowboard_slalom() {
         const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
         const cl = (v) => Math.max(-1, Math.min(1, v));
-        let prev = null, yawM = null, cal = 0, calYaw = null, sense = 1, airF = -1, lastJump = 0, trickDone = false, tuckOn = false;
+        let prev = null, yawM = null, cal = 0, calYaw = null, sense = 1, airF = -1, lastJump = 0, trickDone = false;
         return {
           tick(f) {
             const d = dev(); const h = d && d.hero ? d.hero() : null; const m = meta();
@@ -170,12 +170,14 @@
             if (yawM === null) return;
             if (cal < 30) { if (cal === 0) calYaw = yawM; stick(0.6, 0); cal++; if (cal === 30) sense = wrap(yawM - calYaw) >= 0 ? 1 : -1; return; }
             const st = m.snow.state();
-            if (good && !tuckOn) { emit({ t: 'trigger', side: 'R', value: 1 }); tuckOn = true; }
             const g = m.qaNextGate;
-            let sx = 0;
-            if (g) { const want = Math.atan2(g.x - p.x, g.z - p.z); const err = wrap(want - yawM); sx = good ? cl(2.5 * err * sense) : cl(1.2 * err * sense + 0.4 * Math.sin(f / 35)); }
+            // good (second cut, 2026-12-22): the first good line (gain 2.5, a full tuck, a jump every 3.3 s) hit 16 of 30 gates while the
+            // weaving poor line hit 30 - it overshot. Now the poor line's gain without the weave, no tuck, and a jump only on a long
+            // straight (the gate 16 m off and the board within 0.2 rad of it) with one trick in the air.
+            let sx = 0, err = 9;
+            if (g) { const want = Math.atan2(g.x - p.x, g.z - p.z); err = wrap(want - yawM); sx = good ? cl(1.3 * err * sense) : cl(1.2 * err * sense + 0.4 * Math.sin(f / 35)); }
             const gd = g ? Math.hypot(g.x - p.x, g.z - p.z) : 99;
-            if (good && st.grounded && f - lastJump > 200 && gd > 14) { press('A'); release('A'); lastJump = f; airF = f; trickDone = false; counts.presses++; }
+            if (good && st.grounded && f - lastJump > 200 && gd > 16 && Math.abs(err) < 0.2) { press('A'); release('A'); lastJump = f; airF = f; trickDone = false; counts.presses++; }
             if (good && airF > 0 && !st.grounded && !trickDone && f - airF >= 6) { stick(0, 0); press('Y'); release('Y'); trickDone = true; counts.tricks = (counts.tricks || 0) + 1; return; }
             stick(sx, 0);
           },
@@ -337,6 +339,8 @@
             let sy = 0;
             if (seam === 'aero' && st.pos) sy = cl(0.25 * ((st.lineY || 0) - st.pos.y));
             stick(sx, sy);
+            // aero, good: a stunt (B, the roll) on a straight every 3.3 s - the recipe's stunts part, and the pilots who fly them
+            if (seam === 'aero' && good && f % 200 === 0 && Math.abs(err) < 0.15) { press('B'); release('B'); counts.stunts = (counts.stunts || 0) + 1; }
             if (seam === 'kart') { const b = good && typeof st.holdV === 'number' && st.speed > st.holdV + 1.5 ? 1 : 0; if (b !== brake) { emit({ t: 'trigger', side: 'L', value: b }); brake = b; } }
           },
           status: () => ({ kind, ...counts }),

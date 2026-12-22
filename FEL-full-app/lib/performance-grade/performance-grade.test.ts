@@ -253,7 +253,7 @@ describe('the switches', () => {
   it('ships on only where a played rig run proved it (perf-grade: the 1v1 and the 3v3; grade-rig: the groups it played); every other mode ships off', () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball']);
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'sprint', 'bigAir', 'aeroAces']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
     expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(false);
   });

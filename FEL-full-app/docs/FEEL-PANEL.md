@@ -7102,3 +7102,41 @@ Recipe fixes (flagged):
 - **Football.** The prod page has no read of the defence for a bot (the `football` seam is dev-only), and the blind runner landed no
   evades (two touchdowns, F 5). The recipe also reads `yards` as the run's total, but the mode posts the last play's yards (reset each
   drive; 9 on a run whose best drive was 43): a finding for whoever proves football, not changed here.
+
+### Group 3, movement: `perf.gradeSprint`, `perf.gradeBigAir`, `perf.gradeAeroAces` 0 → **1**; freerun, skateboarding, snowboarding, surfing and Velocity Kart stay **0** (grade-rig, 2026-12-22)
+
+| Run | Posted | Grade |
+|---|---|---|
+| sprint, good (off the gun in 0.19-0.23 s, strides 200 ± 12 ms, the dip), seed 7 | won | A (94.2): time 1, rhythm 1, start 0.77 |
+| sprint, poor (late start, 260 ± 70 ms strides, same-foot slips), seed 11 | did not finish | F (0) |
+| sprint, nobody running | did not finish | F (40) |
+| big air, good (the run to launch speed, the spin planted at its size, the stick before touchdown), seed 7 | 2400, a stuck landing, best jump 8.5 | A+ (100) |
+| big air, poor (a slow run, a random plant, no stick), seed 11 | 1193, a clean landing, best jump 7 | B (75) |
+| big air, nobody playing | 0 | F (16.7) |
+| Aero Aces, good (the line, a roll on the straights), seed 7 | 1st of 8, 44 stunts, 2 hits | A- (87.5) |
+| Aero Aces, good without stunts, seed 7 | 1st of 8, 1 hit | B- (73.8) |
+| Aero Aces, poor (half gas, a weave), seed 11 | 3rd | C (63.8) |
+| Aero Aces, nobody flying | last | F (25) |
+
+Cards inside the screen both ways, first side card, no page errors. Phone rows, grade off → on, worst of frames 1-905: sprint portrait
+85 → 102 draws (frame 900: 51 → 51) / 33 → 33 / 6 → 6 / 99 → 99 particles, landscape 89 → 89 / 37 → 37 / 6 / 99 → 106; big air portrait
+213 → 213 / 94 → 94 / 11 → 11 / 434 → 434 (106 MB), landscape 258 → 258 / 97 → 97 / 11 / 429 → 429; Aero Aces portrait 110 → 110 / 64 → 64 /
+3 / 136 → 136 (64 MB), landscape 118 → 118 / 87 → 87 / 3 / 136. No limit changed. **Findings (grade off as much as on):** sprint
+particles 99-106 (row 39); big air particles 429-434 (374) and skinned 11 (2) and landscape draws 258 (214); Aero Aces particles 136 (0)
+and landscape active meshes 87 (69).
+
+Flags:
+- assumption: big air reads the best jump of five (as its recipe always did), so a poor run with one lucky clean landing reads B (75);
+  the good line and the passive line both hold, so it is not changed here. Worth a look if the owner wants a poor run lower.
+- assumption: a "nobody playing" sprint reads F (40) - Rhythm is full marks for no stumbles. Still under the passive line.
+
+**Ships 0** (the rig's bots could not prove a B; nothing loosened to make them pass):
+- **Snowboarding.** The bot that hits every gate lands one trick at most (B- 72.9 on seeds 7 and 9; a first cut with a full tuck missed
+  14 of 30 gates, D 48.9). The weaving poor bot hit all 30 gates with no tricks (C+ 68.8), so the line is not the issue; a good bot needs
+  to fit tricks between gates.
+- **Freerun.** The generic rider bailed 11 times (C- 55). Finding: the recipe reads `tricks` as a count (full marks at 8) but the mode
+  posts its banked trick POINTS there (`S.combo.banked`, 9218 on that run), so the tricks part is full on any run that banks anything.
+- **Skateboarding.** The generic rider hit 3 of 9 goals (C+ 69.2).
+- **Surfing.** The generic rider never pumped or found a barrel (C 60 good, F poor and nobody).
+- **Velocity Kart.** The rig's driver finished last (3 gates in 151 s, F 42.9). Finding: a parked kart reads full marks on "Racing line"
+  (0 s off the track).
