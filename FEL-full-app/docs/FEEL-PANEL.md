@@ -6760,3 +6760,50 @@ switch that ships 0 is there): the shipped rows are the ones it holds.
 **What is left.** The Help Desk's drop-in queue (needs new storage: an owner decision); the publishing rooms (with `/studio`);
 the Frame Walls' cards (the owner's picks); turning on `city.lifeTime` (the owner's look) and `city.weather` (a wet-street tune
 first); `city.presence` (netd redeploy and the two-phone test, city-c10).
+
+## rewards-a — training day, honest counters, chapter pay, share to earn (groups "Rewards · training", "Rewards · counters", "Rewards · story", "Rewards · sharing", lane/rewards-a, 2026-12-21)
+
+Owner 2026-12-17: "Rewards, upgrades, fitness tie in", yes to the rewards calls as recommended, and "include sharing the game as a
+way to earn rewards". Every piece is its own switch (`lib/rewards/switches.ts`); a switch ships 1 only with its proof. The server
+reads them as constants (`feel()` returns the default there), so a device override never moves a payout.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.trainStreak` | **1** | A finished coach session or a saved Mirror set counts the play streak day, as a FEL program day does. No Lab Credits. | `training-day-pg.ts`: 8 concurrent calls, one streak day |
+| `rewards.trainDayXp` | **1** | A training day (drill, program, coach session or Mirror set) pays 20 XP once a Pacific day, inside the day's 50,000 XP cap. | same probe: one tick, 20 XP once; 3 sources, 1 tick |
+| `rewards.trainLine` | **1** | Train shows "Trained today" and the training weeks. Also needs the server env `TRAINING_DAYS_ENABLED`, which is off. | the probe's view check; nothing shows until the env is set |
+| `rewards.streakUncapped` | **1** | The streak counter counts past 7. Streak Lab Credits still stop at day 7 (5 × min(day, 7)). | `streakSim.test.ts`: 30-day sim, Lab Credits identical |
+| `rewards.streakPtDay` | **0** | The streak day by the Pacific calendar, not a rolling 24 h. It moves when streak Lab Credits are paid: the owner's call. | — |
+| `rewards.prqSplit` | **0** | The profile's PRQ as "N measured · M from play". Not shown to the owner on a screen yet. | — |
+| `rewards.endCardProfileShards` | **0** (was 1) | The end card's profile "+N shards" tile. rw4: stop showing it. | end-card before/after pictures |
+| `rewards.winLcCap` | **1** | Lab Credits from wins stop at 150 a Pacific day (10 wins at 15). The streak's Lab Credits are not capped. | `winLcCap.test.ts` |
+| `rewards.chapterPay` | **1** | A finished story chapter pays once per account: 2,000 XP (inside the day cap), 300 season XP, 100 Lab Credits and its earned-only look. Also needs the server env `ADVENTURE_CHAPTER_PAY_ENABLED`, which is off. | `chapter-pay-pg.ts`: once per account, refusals, 0 pays nothing |
+| `rewards.shareRef` | **1** | Every share sheet carries the sharer's `?ref=` link, verified adults only. | `shareRef.test.ts`: teen and unknown-age links carry no code |
+| `rewards.shareButton` | **1** | "Share FEL" on the end card and the profile, and "Friends you brought: N" under it (adults). The tap pays nothing. | `shareRef.test.ts`: the tap makes no request |
+| `rewards.friendsLadder` | **1** | Earned-only looks at 1, 3, 5 and 10 friends who finish week one. Looks only. | `friendsLadder.test.ts`, `friends-ladder-pg.ts` |
+
+The probes run on a throwaway Postgres 16 cluster (`scripts/probes/rewards-a/pg.sh`: initdb in the scratchpad, the schema from
+`prisma/schema.prisma` as SQL, never `db push` or `migrate`), port 3951 inside a gate hold. The end-card pictures come from the real
+`EndScreen` on the esbuild rig (`scripts/probes/rewards-a/ui-{entry,build,shots}`). Evidence:
+`/tmp/claude-0/s/588657014458/scratchpad/rewards-a/evidence/`.
+
+Results: `training-day-pg.ts` 19/19, `chapter-pay-pg.ts` 22/22, `friends-ladder-pg.ts` 16/16 (each with a mutation control that
+shows the race or the read it says is closed); the end card before shows "+2 Shards", after shows none (the same run).
+
+Tests changed for intended behaviour (named here so nobody has to find them in the diff):
+- `lib/session-payout.test.ts`: the 8346808f reference streak now lets the counter pass 7 when `rewards.streakUncapped` is on;
+  its Lab Credits stay 5 × min(day, 7), so the money assertions are unchanged.
+- `lib/privacy/scan-save-mirror-sessions.test.ts` and `tests/mirror-progress/sessions-progress-route.test.ts`: a saved Mirror set
+  now also writes the player's own profile and wallet (the training day). The set is still the first write, nothing else of
+  anyone's is written, and a new assertion checks the ledger row carries nothing of the set.
+
+No new table: the training day's tick and a chapter's start are zero-delta ledger rows, a chapter's pay is its 100 Lab Credits
+row (unique key `adventure:<chapterId>:<userId>`), looks are `OwnedWearable` rows, the ladder reads `ReferralConversion` and the
+week-one ledger rows.
+
+Flags:
+- `assumption:` `WIN_LC_DAILY_CAP` 150 (the plan's example).
+- `assumption:` 90 seconds a checkpoint is the floor for a chapter claim (15 minutes for Chapter 1's 10 checkpoints).
+- `assumption:` the training kinds: the drill by its focus, Mirror form, coach and program strength, the movement screen mobility.
+- `assumption:` "Friends you brought" counts friends who joined through the link; the ladder counts those who finished week one.
+- `[PLACEHOLDER]` names on the six earned-only looks.

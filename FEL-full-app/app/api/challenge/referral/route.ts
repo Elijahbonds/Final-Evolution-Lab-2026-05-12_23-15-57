@@ -10,6 +10,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { rateLimit } from '@/lib/rate-limit';
 import { checkReferrals, type ReferralDb, type WeekOneResult } from '@/lib/social/challenge-referral';
+import { settleFriendsLadder } from '@/lib/rewards/friendsLadder';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,5 +30,8 @@ export async function POST() {
   const rl = rateLimit(`challenge-referral:${userId}`, 10, 60_000);
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } });
   const out = await checkReferrals(prisma as unknown as ReferralDb, userId);
+  // lane/rewards-a (L8, rewards.friendsLadder, off at 0): the friends ladder's earned-only looks, read from the same week-one rows
+  // just settled. Looks only, no Lab Credits; adults only; best-effort, so the referral answer never waits on it failing.
+  await settleFriendsLadder(prisma, userId).catch((e) => console.warn('[challenge-referral] FRIENDS_LADDER_FAILED', e instanceof Error ? e.message : e));
   return NextResponse.json({ asFriend: view(out.asFriend), asReferrer: out.asReferrer.map(view) });
 }

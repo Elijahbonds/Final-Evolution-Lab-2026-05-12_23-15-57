@@ -13,6 +13,7 @@ import { AthleteStatusSection } from '@/components/profile/athlete-status-card';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import { CalendarDays } from 'lucide-react';
 import { t } from '@/lib/i18n';
+import { ShareFelCard } from '@/components/rewards/share-fel-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,6 +66,8 @@ export default async function ProfilePage() {
 
       {/* #337: the athlete status card (components/profile/athlete-status-card.tsx), placed under the profile body */}
       <AthleteStatusSection userId={me} />
+      {/* lane/rewards-a (L8, rewards.shareButton): Share FEL, the sharer's ?ref= link for a verified adult; the tap pays nothing */}
+      <ShareFelCard where="profile" />
       <DoorsRow tab="profile" hide={isCoachStoreEnabled() ? [] : ['/account/bookings']} />
     </TabPage>
   );

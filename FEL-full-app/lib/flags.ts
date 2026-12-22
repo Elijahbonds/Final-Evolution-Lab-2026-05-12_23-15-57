@@ -355,3 +355,21 @@ export function isCoachFeeCardEnabled(): boolean {
 export function isScreenOfferEnabled(): boolean {
   return envOn('SCREEN_OFFER_ENABLED');
 }
+
+/**
+ * lane/rewards-a (owner 2026-12-17, rw1 "approve the training loop"; rewards plan R1): GET /api/training-days and the Train tab's
+ * "Trained today" line. Default OFF: while TRAINING_DAYS_ENABLED is unset the route is a 404 and the Train tab is exactly as
+ * before. Server only. What a training day pays is behind its own switches (lib/rewards/switches.ts), not this flag.
+ */
+export function isTrainingDaysEnabled(): boolean {
+  return envOn('TRAINING_DAYS_ENABLED');
+}
+
+/**
+ * lane/rewards-a (owner 2026-12-17, rw2 "a story chapter pays"; rewards plan R21): POST /api/adventure/chapter-claim. Default OFF:
+ * while ADVENTURE_CHAPTER_PAY_ENABLED is unset the route is a 404 and a finished chapter pays exactly what it paid before (the
+ * save's story XP only). Server only. The amounts are lib/adventure/chapterPay.ts; the switch rewards.chapterPay holds them at 0.
+ */
+export function isAdventureChapterPayEnabled(): boolean {
+  return envOn('ADVENTURE_CHAPTER_PAY_ENABLED');
+}
