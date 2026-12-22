@@ -3,7 +3,7 @@
  * group "Performance grade"): `perf.grade` turns the whole grade on or off, and one switch per mode says whether that mode shows it.
  *
  * A mode ships at 1 only where the grade was proved on a played rig run (scripts/probes/perf-grade/ and scripts/probes/grade-rig/,
- * docs/FEEL-PANEL.md "perf-grade" and "grade-rig");
+ * docs/FEEL-PANEL.md "perf-grade", "grade-rig" and "grade-b");
  * every other mode ships at 0 and is on the lane report's list. 0 = the end card and the HUD exactly as before (no card, no chip,
  * nothing stored). The grade pays nothing either way.
  */
@@ -26,11 +26,11 @@ export const PERF_GRADE_BASEBALL = 1;
 export const PERF_GRADE_SOCCER = 0;
 export const PERF_GRADE_FOOTBALL = 0;
 export const PERF_GRADE_SPRINT = 1;
-export const PERF_GRADE_FREERUN = 0;
+export const PERF_GRADE_FREERUN = 1;   // grade-b (2026-12-22): rig-proved, docs/FEEL-PANEL.md "grade-b"
 export const PERF_GRADE_BIG_AIR = 1;
 export const PERF_GRADE_SKATEBOARDING = 0;
-export const PERF_GRADE_SNOWBOARDING = 1;
-export const PERF_GRADE_SURFING = 1;
+export const PERF_GRADE_SNOWBOARDING = 1;   // grade-b (2026-12-22): rig-proved, docs/FEEL-PANEL.md "grade-b"
+export const PERF_GRADE_SURFING = 1;   // grade-b (2026-12-22): rig-proved, docs/FEEL-PANEL.md "grade-b"
 export const PERF_GRADE_VELOCITY_KART = 0;
 export const PERF_GRADE_AERO_ACES = 1;
 export const PERF_GRADE_KARATE_VERSUS = 0;
@@ -40,8 +40,8 @@ export const PERF_GRADE_DUEL = 0;
 export const PERF_GRADE_KARATE_ENDLESS = 0;
 export const PERF_GRADE_CARNIVAL = 0;
 export const PERF_GRADE_WHO_SCENE_IT = 1;
-export const PERF_GRADE_BRAIN_BRAWL = 1;
-export const PERF_GRADE_DANCE = 1;
+export const PERF_GRADE_BRAIN_BRAWL = 1;   // grade-b (2026-12-22): rig-proved, docs/FEEL-PANEL.md "grade-b"
+export const PERF_GRADE_DANCE = 1;   // grade-b (2026-12-22): rig-proved, docs/FEEL-PANEL.md "grade-b"
 export const PERF_GRADE_MUSIC = 0;
 
 /** Each mode's switch, read through the feel panel (a literal read per knob: the catalogue test finds every one). */

@@ -17,14 +17,24 @@ mkdir -p "$OUT"
 t0=$(date +%s)
 # PAR=<n> sweeps at once (each its own browser; default 3, as the grade rig's PAR), every mode RUNS times (seeds 7, 8, 9 …)
 PIDS=(); JOBS=(); for r in $(seq 1 "${RUNS:-3}"); do for m in ${MODES_LIST//,/ }; do JOBS+=("$m $r"); done; done
+# golf and derby wait on the shader pre-warm's 8 s cap, which reads performance.now(): the probe's virtual clock freezes it while
+# nothing renders, so they catch the clock up with the real one after 3 s idle (finish-p7's IDLE_REAL_MS; a rig artifact, not a phone hang)
+idle_for() { case "$1" in golf|derby) echo 3000 ;; *) echo "${IDLE_REAL_MS:-0}" ;; esac; }
 one() {
   local m=$1 r=$2
   echo "== $m run $r $(date +%T)"
   local left=$(( ${BUDGET_S:-720} + 120 - ($(date +%s) - t0) ))   # a job never outlives the hold
-  SEED=$((6 + r)) TAG=r$r-$m QUERY="?perf=off" MODES=$m timeout $(( left < 600 ? left : 600 )) npx tsx scripts/probes/_perf-sweep.mts > "$OUT/$m-r$r.log" 2>&1
+  # its own process group, ended once the record is written: the probe's browser can outlive the record (measured: 5 min idle)
+  SEED=$((6 + r)) TAG=r$r-$m QUERY="?perf=off" MODES=$m IDLE_REAL_MS=$(idle_for "$m") LOAD_TRIES=${LOAD_TRIES:-240} \
+    setsid timeout $(( left < 600 ? left : 600 )) npx tsx scripts/probes/_perf-sweep.mts > "$OUT/$m-r$r.log" 2>&1 & local P=$!
+  while kill -0 $P 2>/dev/null; do grep -q '^wrote ' "$OUT/$m-r$r.log" 2>/dev/null && { sleep 2; kill -- -$P 2>/dev/null; break; }; sleep 2; done
+  wait $P 2>/dev/null
   echo "   $m run $r: $(grep -E 'work p50|FAILED' "$OUT/$m-r$r.log" | tr '\n' ' ' | cut -c1-300)"
 }
+# a run already recorded with every profile played is kept (so a sweep spans several holds: run it again with the same outDir)
+done_run() { local f="$OUT/sweep-r$2-$1.jsonl"; [ -f "$f" ] && [ "$(grep -c '"ok":true' "$f")" -ge "$(echo "$PROFILES" | tr ',' '\n' | wc -l)" ]; }
 for j in "${JOBS[@]}"; do
+  done_run $j && continue
   [ $(( $(date +%s) - t0 )) -gt "${BUDGET_S:-720}" ] && { echo "budget: stop before $j"; break; }
   while [ "$(jobs -rp | wc -l)" -gt "${PAR:-3}" ]; do sleep 2; done   # the server is one of the jobs
   one $j & PIDS+=($!)
