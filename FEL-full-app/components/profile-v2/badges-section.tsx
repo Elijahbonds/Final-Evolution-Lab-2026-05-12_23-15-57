@@ -6,6 +6,9 @@ import { Flame, Ghost, GraduationCap, Sparkles } from 'lucide-react';
 import { MasteryBadge } from '@/components/mastery-badge';
 import type { ProfileV2Data } from '@/lib/profile-v2/assemble';
 import { Section, Card, Coming } from './section';
+// lane/rewards-b (rewards plan R13, rewards.masteryBadges, shipped 0): every tier reached shows as its own badge
+import { masteryBadgesOn } from '@/lib/rewards/switches';
+import { masteryBadgeTiers } from '@/lib/rewards/badges';
 
 export function BadgesSection({ data, viewer = false }: { data: ProfileV2Data; viewer?: boolean }) {
   const b = data.badges;
@@ -49,7 +52,9 @@ export function BadgesSection({ data, viewer = false }: { data: ProfileV2Data; v
               {b.mastery.map((m) => (
                 <li key={m.mode} className="inline-flex items-center gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5">
                   <span className="text-[12px] font-semibold text-white/80">{m.name}</span>
-                  <MasteryBadge tierIndex={m.tier} />
+                  {masteryBadgesOn()
+                    ? masteryBadgeTiers(m.tier).map((t) => <MasteryBadge key={t} tierIndex={t} />)
+                    : <MasteryBadge tierIndex={m.tier} />}
                 </li>
               ))}
             </ul>

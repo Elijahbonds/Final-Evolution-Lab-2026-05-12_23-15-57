@@ -4697,6 +4697,58 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/rewards/switches.ts REWARDS_FRIENDS_LADDER',
     hint: 'After the Neon Visor. Paid when a friend finishes their first week, never for a share. Never sold. Server switch.',
   },
+  // ── lane/rewards-b (owner 2026-12-17, the same calls): bundles L3, L5 and L6. Constants in lib/rewards/switches.ts; the server reads
+  // the constants, so a device override never pays. ──
+  {
+    id: 'rewards.hoopsTrainDay', label: 'Rewards: a training day pays 3 hoops upgrade points inside the 10 a day (1) / only games pay points (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_HOOPS_TRAIN_DAY',
+    hint: 'The day of the Trained today tick pays 3 points in the hoops builder, under the same 10 a day as games: training never adds a new allowance. Server switch.',
+  },
+  {
+    id: 'rewards.goalTrain', label: 'Rewards: on 2 or 3 days a week one daily goal is Train today (1) / play goals only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_GOAL_TRAIN',
+    hint: 'It takes the place of the third goal, so a play goal and a win goal stay. Any training clears it: the drill, a program, a coach session or a Mirror set. 100 season XP like any goal. Server switch.',
+  },
+  {
+    id: 'rewards.scanOnlyRaises', label: 'Rewards: a body scan can only raise a Creator ceiling (1) / a low scan lowers it, as set on 2026-09-14 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · upgrades',
+    source: 'lib/rewards/switches.ts REWARDS_SCAN_ONLY_RAISES',
+    hint: 'rw5. The cap becomes the larger of the no-scan cap and the measured axis plus 22, so scanning never makes a build worse. Another lane turns it on.',
+  },
+  {
+    id: 'rewards.trainingKit', label: 'Rewards: earned-only Training Kit looks at 1, 2, 4 and 8 training weeks (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_TRAINING_KIT',
+    hint: 'Wristband, headband, shorts, jersey, names are placeholders. A training week is 3 training days in a Monday to Sunday week. Never priced, never sold. Server switch.',
+  },
+  {
+    id: 'rewards.masteryBadges', label: 'Rewards: a badge per mode for each mastery tier on the profile (1) / tiers as text only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_MASTERY_BADGES',
+    hint: 'Display only, no currency. Built at 0: the badge names are placeholders the owner has not seen.',
+  },
+  {
+    id: 'rewards.cardFrame', label: 'Rewards: the Creator Card frame steps up with real progress (1) / one frame (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_CARD_FRAME',
+    hint: 'Training weeks, measured gains and mastery move the frame, never anything bought. Waits on the owner answer to world spec 12.',
+  },
+  {
+    id: 'rewards.lcCloset', label: 'Rewards: a closet shelf of looks bought with Lab Credits (1) / no shelf (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · closet',
+    source: 'lib/rewards/switches.ts REWARDS_LC_CLOSET',
+    hint: 'rw3. Four placeholder looks priced 150 to 500 Lab Credits. Never sold for coins or money. One charge per look per account. Server switch.',
+  },
+  {
+    id: 'rewards.lift', label: 'Rewards: the Lifted board, your own counts of friends, squad days and client weeks (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_LIFT',
+    hint: 'Counts only, never paid. Friends count for verified adults only. Nothing of a teen is ever in a public read.',
+  },
+  {
+    id: 'rewards.liftPublicCoach', label: 'Rewards: a coach can show their Lifted count on their public card, opt-in (1) / never shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_LIFT_PUBLIC_COACH',
+    hint: 'rw6. Waits on the owner privacy sentence. Verified adult clients only, a count only.',
+  },
+  {
+    id: 'rewards.shipSlot', label: 'Rewards: the story save keeps the ship hull, engine and wings tiers (1) / not written (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · lift',
+    source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
+    hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

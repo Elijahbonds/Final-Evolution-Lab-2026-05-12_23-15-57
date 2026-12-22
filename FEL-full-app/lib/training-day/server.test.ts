@@ -3,8 +3,8 @@
 // claims is scripts/probes/rewards-a/training-day-pg.ts.)
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const sw = vi.hoisted(() => ({ streak: true, xp: true }));
-vi.mock('@/lib/rewards/switches', async (orig) => ({ ...(await orig<typeof import('@/lib/rewards/switches')>()), trainStreakOn: () => sw.streak, trainDayXpOn: () => sw.xp }));
+const sw = vi.hoisted(() => ({ streak: true, xp: true, hoops: true }));
+vi.mock('@/lib/rewards/switches', async (orig) => ({ ...(await orig<typeof import('@/lib/rewards/switches')>()), trainStreakOn: () => sw.streak, trainDayXpOn: () => sw.xp, hoopsTrainDayOn: () => sw.hoops }));   // lane/rewards-b: the hoops switch also files the tick
 
 import { readTrainingStamps, recordTrainingDay, claimTrainingStreak, TRAINING_DAY_REASON, type RecordDeps } from './server';
 import { TRAINING_DAY_XP, trainingDayKey } from './core';
@@ -53,7 +53,7 @@ const deps = (db: ReturnType<typeof fakeDb>, extra: Partial<RecordDeps> = {}): R
   ...extra,
 });
 
-beforeEach(() => { sw.streak = true; sw.xp = true; });
+beforeEach(() => { sw.streak = true; sw.xp = true; sw.hoops = true; });
 
 describe('the reader (R1): teen rows are never read', () => {
   it('a teen: no Mirror query and no program read; the drill and coach sessions count', async () => {
@@ -106,7 +106,7 @@ describe('the day\'s call (R2, R3)', () => {
     expect((await recordTrainingDay(db, 'u', 'mirror', NOW, deps(db, { earnedXpToday: async () => 49_990 }))).xp).toBe(10);
   });
   it('both switches off: nothing read, nothing written', async () => {
-    sw.streak = false; sw.xp = false;
+    sw.streak = false; sw.xp = false; sw.hoops = false;   // lane/rewards-b: and the hoops switch, the third that files the tick
     const db = fakeDb({ dobYear: 1990 });
     const readProfile = vi.fn();
     const r = await recordTrainingDay(db, 'u', 'coach', NOW, { ...deps(db), readProfile });
@@ -114,6 +114,23 @@ describe('the day\'s call (R2, R3)', () => {
     expect(readProfile).not.toHaveBeenCalled();
     expect(db.ledger.size).toBe(0);
     expect(db.profile.streakDays).toBe(2);
+  });
+  it('lane/rewards-b: with rewards.trainDayXp off and rewards.hoopsTrainDay on, the tick is filed (the hoops builder reads it) and pays no XP', async () => {
+    sw.streak = false; sw.xp = false; sw.hoops = true;
+    const db = fakeDb({ dobYear: 1990 });
+    const r = await recordTrainingDay(db, 'u', 'coach', NOW, deps(db));
+    expect(r).toEqual({ streakCounted: false, xp: 0, ticked: true });
+    expect(db.profile.xp).toBe(0);
+    expect(db.ledger.size).toBe(1);
+  });
+  it('lane/rewards-b: afterTraining runs once after the call, and its failure never fails the training write', async () => {
+    const db = fakeDb({ dobYear: 1990 });
+    const after = vi.fn(async () => { throw new Error('boom'); });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await recordTrainingDay(db, 'u', 'coach', NOW, deps(db, { afterTraining: after }));
+    expect(r.ticked).toBe(true);
+    expect(after).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
   it('a streak day not yet due (inside 24 h) counts nothing', async () => {
     const db = fakeDb({ dobYear: 1990 });

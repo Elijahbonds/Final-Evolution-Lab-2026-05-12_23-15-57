@@ -7,6 +7,8 @@ import { prisma } from '@/lib/db';
 import { isFaceScanEnabled } from '@/lib/flags';
 import { readDobYear } from '@/lib/privacy/scanSaveGate';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
+// lane/rewards-b (rw3, rewards.lcCloset): the Lab Credits shelf under the closet (nothing drawn at 0)
+import { LcClosetShelf } from '@/components/rewards/lc-closet-shelf';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +22,7 @@ export default async function ClosetPage() {
   return (
     <div className="bg-[#050505]">
       <ClosetView adult={adult} faceScan={isFaceScanEnabled()} />
+      <LcClosetShelf />
     </div>
   );
 }

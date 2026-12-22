@@ -2553,6 +2553,27 @@ Defaults taken by lane/rewards-a (reversible, flagged): the win cap 150; 90 seco
 - **Story Chapter 2 stays off** (`story.ch2` 0) until the owner writes its names, real-life moments and title (assumption: "both" meant
   the two yes/no calls; the Chapter 2 question had the recommended default "off").
 - Call 4 (mount the ride dragon): not asked again; not in this pass, as recommended.
+
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1's player and goal pieces, rw3's closet, the kit, lifts (carried out on `lane/rewards-b`, 2026-12-22)
+
+Bundles L3, L5 and L6 of the rewards plan; switches and proofs in docs/FEEL-PANEL.md, "rewards-b".
+
+- **rw1, player upgrades:** a training day pays 3 hoops upgrade points inside the 10 a day (never on top). On 2 or 3 seeded days a
+  week the third daily goal is "Train today" (a play goal and a win goal stay); it pays 100 season XP once, like any goal.
+- **rw3, the closet:** a Lab Credits shelf of four `[PLACEHOLDER]` looks. Never sold for coins or money; the earned-only looks
+  (chapter, friends, Training Kit, season) are never priced anywhere.
+- **The Training Kit:** earned-only looks at 1, 2, 4 and 8 training weeks.
+- **Lifts:** your own Lifted board (friends who finished week one, verified adults only; squad days; client training weeks).
+  Counts only, never paid.
+- **rw5** (a scan only raises a ceiling) is built behind `rewards.scanOnlyRaises` at 0, as the brief says, for the lane that
+  turns it on. **rw6** (a coach's public Lifted count, opt-in) is built at 0 with an `[OWNER COPY]` slot for the privacy sentence.
+
+Waiting on the owner: the privacy sentence for rw6 (`components/lift/coach-lifted-optin.tsx` COACH_LIFTED_PRIVACY_COPY); the Lab
+Credits prices (150, 200, 300, 500); the look names; world spec #12 before the card frame (`rewards.cardFrame`) ships; whether the
+mastery badges (`rewards.masteryBadges`) ship once seen.
+
+Defaults taken by lane/rewards-b (reversible, flagged): the shelf prices; 2 or 3 train days a week by a weekly seed; squad days
+counted over the squad streak's 35-day window and client weeks over 52 weeks; the card frame's steps.
 ## The models pass, phases 2, 3, 4, 5 and 10: the creatures (carried out on `lane/models-c`, 2026-12-22)
 
 The plan is `docs/MODELS-PASS-AUDIT.md` (owner 2026-12-17, above). This lane built the creature phases behind four switches and shipped

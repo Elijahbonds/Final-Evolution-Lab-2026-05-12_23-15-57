@@ -143,6 +143,10 @@ const REWARDS_SHIPPED: Record<string, number> = {
   'rewards.streakUncapped': 1, 'rewards.streakPtDay': 0, 'rewards.prqSplit': 0, 'rewards.endCardProfileShards': 0, 'rewards.winLcCap': 1,
   'rewards.chapterPay': 1,
   'rewards.shareRef': 1, 'rewards.shareButton': 1, 'rewards.friendsLadder': 1,
+  // lane/rewards-b (L3, L5, L6)
+  'rewards.hoopsTrainDay': 1, 'rewards.goalTrain': 1, 'rewards.scanOnlyRaises': 0,
+  'rewards.trainingKit': 1, 'rewards.masteryBadges': 0, 'rewards.cardFrame': 0, 'rewards.lcCloset': 1,
+  'rewards.lift': 1, 'rewards.liftPublicCoach': 0, 'rewards.shipSlot': 0,
 };
 
 function tsFiles(dir: string): string[] {
@@ -1159,7 +1163,7 @@ describe('the feel knob catalogue', () => {
       const name = k.source.split(' ')[1];
       expect(k.source, id).toMatch(/^lib\/rewards\/switches\.ts REWARDS_[A-Z_]+$/);
       expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
-      expect(k.group, id).toMatch(/^Rewards · (training|counters|story|sharing)$/);
+      expect(k.group, id).toMatch(/^Rewards · (training|counters|story|sharing|upgrades|closet|lift)$/);   // lane/rewards-b: upgrades, closet, lift
       expect(k.label, id).not.toMatch(/'/);
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }

@@ -14,6 +14,7 @@ import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import { CalendarDays } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { ShareFelCard } from '@/components/rewards/share-fel-card';
+import { LiftedBoard } from '@/components/lift/lifted-board';   // lane/rewards-b (L6)
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +69,8 @@ export default async function ProfilePage() {
       <AthleteStatusSection userId={me} />
       {/* lane/rewards-a (L8, rewards.shareButton): Share FEL, the sharer's ?ref= link for a verified adult; the tap pays nothing */}
       <ShareFelCard where="profile" />
+      {/* lane/rewards-b (L6, rewards.lift): the Lifted board and the Training Kit's next piece, the player's own counts */}
+      <LiftedBoard />
       <DoorsRow tab="profile" hide={isCoachStoreEnabled() ? [] : ['/account/bookings']} />
     </TabPage>
   );

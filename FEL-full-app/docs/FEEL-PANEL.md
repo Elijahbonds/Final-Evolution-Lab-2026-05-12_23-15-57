@@ -7066,3 +7066,44 @@ row's own sweep: that waits for the first file).
 **What is left.** The creature art (the loader waits for it; `art.partnersV2` turns on with the first file that passes the gate, after
 the `sanctuary` row's own sweep); the loader wired into the Sanctuary, the road and the Coast (one call each); the look passes that pick bodies by
 their skeleton were not measured on a real creature file (the ink is skipped by tag; the rim and ramp apply); Chapters 6 and 7 for Sand and Tide; the names stay [PLACEHOLDER].
+
+## rewards-b — player upgrades and goals, the Training Kit and the Lab Credits closet, lifts (lane/rewards-b, 2026-12-22)
+
+Owner 2026-12-17 "Rewards, upgrades, fitness tie in": rewards plan bundles L3 (R6, R7, R17), L5 (R12, R13, R28, rw3) and L6 (R18,
+R25, rw6). Every piece has its own switch in `lib/rewards/switches.ts` (`feel()` on the server returns the default, so a device
+override never pays). A switch ships 1 only where its proof passed.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.hoopsTrainDay` | **1** | A training day pays 3 hoops upgrade points, folded with the games on the same cursor and INSIDE the 10 a UTC day. It also files the day's tick when `rewards.trainDayXp` is off (no XP then). | `hoopsTrainDay.test.ts` (the old fold bit for bit with no ticks, over 200 random histories; 10/day with games + training); `rewards-b-pg.ts`: 4 wins + a training day = 10 (never 13), 8 concurrent training writes file one tick, 8 concurrent visits pay it once |
+| `rewards.goalTrain` | **1** | On 2 or 3 days a week (seeded by the UTC week) the third daily goal is "Train today"; a play goal and a win goal always stay. It pays 100 season XP once, like any goal. | `daily-goals-train.test.ts` (60 weeks of rotation; identical draw on other days and when off); `rewards-b-pg.ts`: 8 concurrent claims pay once, the day reads it done |
+| `rewards.scanOnlyRaises` | **0** | rw5: a scan can only raise a creator ceiling, never put it under the no-scan cap. Built for the lane that turns it on. | `ceilings-scan.test.ts`: at 0 every rated row × 19 axis values is bit for bit the old formula, and the hoops ceilings too |
+| `rewards.trainingKit` | **1** | Earned-only looks at 1, 2, 4 and 8 training weeks (3 Pacific training days in a Monday week). Granted on a training write and on the Lifted board's read. | `trainingKit.test.ts` (one grant per week key); `rewards-b-pg.ts`: 8 concurrent settles grant each rung once; a teen's Mirror rows never count, an opted-in adult's do (control) |
+| `rewards.masteryBadges` | **0** | One profile badge per mastery tier reached, per mode (display only). Waits for the owner to see it. | `badges.test.ts` |
+| `rewards.cardFrame` | **0** | R28: the card frame steps with training weeks, a measured gain and the mastery tier. Pure, not wired: waits on world spec #12. | `badges.test.ts` |
+| `rewards.lcCloset` | **1** | rw3: a closet shelf of four looks bought with Lab Credits only, one charge per look per account. | `lcCloset.test.ts` (no earned-only or shelf look in the coin list, a coin SKU, a coin pack, a shard pack or a shop card); `rewards-b-pg.ts`: 8 concurrent buys charge once, too few Lab Credits charges nothing, a kit look is not for sale |
+| `rewards.lift` | **1** | The profile's Lifted board: friends who finished week one (verified adults only), squad training days, client training weeks. Counts only; nothing pays. | `lift.test.ts`; `rewards-b-pg.ts`: a teen's referral rows are never queried (an adult read does query them, the control) |
+| `rewards.liftPublicCoach` | **0** | rw6: a coach's opt-in "Clients lifted" line on the public coach page, verified-adult clients only. Waits on the owner's privacy sentence (`[OWNER COPY]`). | `lift.test.ts`: null at 0, without the opt-in and for a teen coach; youth clients never counted |
+| `rewards.shipSlot` | **0** | R25: the ship's hull, engine and wings tiers written to the story save flags (data only; R26 flight is not built). | `lift.test.ts`: tiers never go down |
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/rewards-b/evidence/rewards-b-pg.{json,log}` (28/28, on a throwaway Postgres 16
+cluster: `scripts/probes/rewards-a/pg.sh`, port 3951 inside a gate hold).
+
+No new table: the train goal and the coach opt-in are zero-delta ledger rows under unique keys; the closet's charge is an `applyLc`
+spend under `lc-closet:<itemId>:<userId>`; looks are `OwnedWearable` rows; ticks are rewards-a's `TRAINING_DAY` rows.
+
+Tests changed (named here so nobody has to find them in the diff):
+- `lib/goals/daily-goals-db.test.ts`: it pins 2026-10-06, which the rotation makes a train day; it now runs with
+  `rewards.goalTrain` at 0, its assertions unchanged (the switch-on reader has its own tests).
+- `lib/training-day/server.test.ts`: "both switches off" also turns off `rewards.hoopsTrainDay`, the third switch that files the
+  tick; two tests added (the tick without XP, and afterTraining never failing the write).
+- `lib/lcNoOnRamp.guard.test.ts`: `lib/rewards/rewardsBDeps.ts` added to the reviewed applyLc callers (a Lab Credits spend only).
+- `lib/feel-panel/knobs.test.ts`: the rewards group pattern gains `upgrades`, `closet` and `lift`.
+
+Flags:
+- A FEL program session now records the training day (in `app/api/signature-programs/[id]/route.ts`, around the session's own
+  reward): a tick with 0 XP (the program pays its own 20), so the hoops points, the train goal and the kit see program days.
+- The movement screen does not call the training-day write, so it moves the kit only on the next read of the Lifted board.
+- `assumption:` closet prices 150, 200, 300 and 500 Lab Credits.
+- `assumption:` 2 or 3 train days a week; squad days over 35 days; client weeks over 52 weeks; the card frame's steps.
+- `[PLACEHOLDER]` names on the eight new looks; `[OWNER COPY]` in `components/lift/coach-lifted-optin.tsx`.
