@@ -6512,10 +6512,12 @@ A3 spends the meter on a super's blow (`via: 'super:<id>'`, once per swing), `fo
 
 ### Shipped values (combat-hud, measured 2026-12-21)
 
-**Both switches ship 0.** The rule was 1 only where measured inside each mode's phone row; on today's rig five of the seven fighting
-modes are over their rows **with both switches at 0**, so neither switch can be shown inside them, and both are one global knob.
-The switches themselves add nothing measurable: knobs at 1 against knobs at 0 on the same page and pad, the counts match within the
-run-to-run spread (the bars are DOM, the beat is a uniform grade, a DOM speed-line overlay and the camera; no mesh, no particle).
+**Both switches ship 0.** The rule was 1 only where measured inside each mode's phone row. On today's rig four of the seven fighting
+modes (Mixed Combat, Duel, Showdown, the Karate horde) are over their rows **with both switches at 0**, so neither switch can be shown
+inside them, and both are one global knob; Karate VS and the story sandbox were inside at 0 but each went over in one sideways run at 1
+(Karate VS active meshes 66 > 63, another run at 1 read 55; the sandbox one particle burst, 64 > 24). Only the BR is inside at 1 in both
+orientations. Otherwise at 1 and at 0 the counts match within the run-to-run spread (the bars are DOM, the beat is a uniform grade,
+a DOM speed-line overlay and the camera; no mesh, no particle).
 
 The rig: the esbuild page (`scripts/probes/depth-world/hold.sh` with `ENTRY=../physics-arena/entry.mjs`), `_perf-sweep.mts` 390 × 844
 upright and 844 × 390 sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7, RASTER 4, the sweep's default pad,
