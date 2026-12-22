@@ -21,6 +21,8 @@ import type { CharacterAnimator, PlayOpts } from './CharacterAnimator';
 import { CLIP_ALIASES } from './clipAliases';
 import { scopeAllows, scopeForScene, type ClipScope } from './clipScope';
 import { MOCAP_OPPONENT_CLIPS, buildMocapOpponentClip } from './authored/mocapOpponents';
+import { OWNER_CLIPS, buildOwnerClip } from './authored/mocapOwner';
+import { feel } from '../../feel-panel/feel';
 
 /** authored clip name → the captured clips that stand in for it, one per sport (a hoops rig builds `bball_mc_run`, a
  *  football rig `football_mc_run`; each plays whichever its scope built). */
@@ -30,13 +32,23 @@ export const OPPONENT_VARIANTS: ReadonlyMap<string, readonly string[]> = (() => 
   return m;
 })();
 
+/** THE OWNER'S OWN MOVES (2026-12-22, owner: "identify and appropriately place the dunks, dribbling etc."): authored clip name → the
+ *  owner's capture that stands in for it, ahead of every other capture. Each keeps its slot's length and beats (authored/mocapOwner.ts).
+ *  1 = on, 0 = every slot as it was. Knob `anim.ownerMoves`, read when a body spawns. */
+export const OWNER_MOVES = 1;
+export const OWNER_VARIANTS: ReadonlyMap<string, string> = new Map(OWNER_CLIPS.map((c) => [c.replaces, c.name]));
+
 /** The name an opponent should really play for a request, given what its rig owns. Pure. */
 export function variantFor(requested: string, owned: Set<string>): string {
   // the request itself, or the clip its ALIAS names — never the resolver's fuzzy fallback, which hands an unknown
   // name whatever the rig owns (measured: `idle_stand` on a rig without it swapped to a captured crossover)
   // — and an alias only when the rig does NOT own the requested clip itself: idle_stand, jump_land and fall_loop all alias to
   // `guard`, and a captured guard must not replace an idle the rig really has
-  const pick = (name: string | undefined) => (name ? OPPONENT_VARIANTS.get(name)?.find((v) => owned.has(v)) : undefined);
+  const pick = (name: string | undefined) => {
+    if (!name) return undefined;
+    const own = OWNER_VARIANTS.get(name);
+    return own && owned.has(own) ? own : OPPONENT_VARIANTS.get(name)?.find((v) => owned.has(v));
+  };
   return pick(requested) ?? (owned.has(requested) ? undefined : pick(CLIP_ALIASES[requested]?.[0])) ?? requested;
 }
 
@@ -48,7 +60,7 @@ type Tagged = CharacterAnimator & { __opponentMotion?: string[] };
 // Owner decisions: one shared hoops motion set, you and the AI, every body, every hoops mode. So the hero installs the
 // same captures, limited to the hoops set (the fight, football and board captures stay the opponents' until their own
 // passes), and every timing the modes read off a clip — its duration, its release frame — follows the clip that PLAYS.
-export const HERO_CAPTURE = (name: string): boolean => name.startsWith('bball_mc_') || name.startsWith('karate_mc_') || name.startsWith('dunk_mc_');   // MOCAP DUNKS (2026-09-18, owner: "use those dunks for all the dunk and 1v1 and 3v3 modes"): the captured dunks play on the hero too
+export const HERO_CAPTURE = (name: string): boolean => name.includes('_own_') || name.startsWith('bball_mc_') || name.startsWith('karate_mc_') || name.startsWith('dunk_mc_');   // MOCAP DUNKS (2026-09-18, owner: "use those dunks for all the dunk and 1v1 and 3v3 modes"): the captured dunks play on the hero too
 // THE HUNDRED (owner 2026-09-15, "mocap on disk… onto the HERO too"): the fighter's strikes, reactions and get-up are the
 // captures as well, so a string you throw looks like a person throwing it — and like the partner and the horde beside you.
 
@@ -58,14 +70,14 @@ export const HERO_CAPTURE = (name: string): boolean => name.startsWith('bball_mc
  *  dropping at 3.35 s (scripts/mocap/opponent-clips.json) — 0.77 of the window; the release key sits just ahead of
  *  that, at 0.75 of the clip. Subject 124 is a true 120-fps capture (scripts/mocap/fps-check.mts: its jumps fit 9.4 m/s²
  *  at 120), so the window is in real seconds; the clip plays it in 0.9 s, 1.31× real, until phase 7 re-cuts the jumper. */
-export const CAPTURE_RELEASE_01: Readonly<Record<string, number>> = { bball_mc_jumpshot: 0.75 };
+export const CAPTURE_RELEASE_01: Readonly<Record<string, number>> = { bball_mc_jumpshot: 0.75, bball_own_jumpshot: 0.73 };
 
 /** Where a shot clip's own LOAD ends and the RISE begins, as a fraction of the clip (HOOPS-10PHASE-2 phase 1, 2026-10-03).
  *  The 3PT shooter is already HELD in the pull-up gather's loaded pose when the press lands (the set IS the load), so a
  *  jumper played from frame 0 replays the dip under it — the second arm-raise that read as two shots from one press.
  *  bball_mc_jumpshot's window dips 2.45–2.6 of 2.45–3.62 s (scripts/mocap/opponent-clips.json): the rise starts
  *  0.15 / 1.17 ≈ 0.13 in. Clips not listed start at 0 (their load is their own). */
-export const CAPTURE_RISE_START_01: Readonly<Record<string, number>> = { bball_mc_jumpshot: 0.13 };
+export const CAPTURE_RISE_START_01: Readonly<Record<string, number>> = { bball_mc_jumpshot: 0.13, bball_own_jumpshot: 0.1 };
 
 /** The rise-start fraction of whatever clip a request for `name` really plays on this animator (0 = the first frame). */
 export function riseStartOf(animator: CharacterAnimator, name: string, fallback = 0): number {
@@ -96,6 +108,16 @@ export function installOpponentMotion(animator: CharacterAnimator, scene: Scene,
     } catch (e) {
       // a capture that cannot fit this rig must never cost the spawn its authored clip
       console.warn(`[FEL-ANIM] opponent capture "${clip.name}" failed to build: ${(e as Error)?.message ?? e}`);
+    }
+  }
+  if (feel('anim.ownerMoves', OWNER_MOVES) >= 0.5) for (const clip of OWNER_CLIPS) {
+    // without a scope (a lab, a portrait) a mode-only clip stays out: its slot plays what it played
+    if ((clip.modes && !(scope && clip.modes.includes(scope.modeId))) || !only(clip.name) || !scopeAllows(scope, clip.name)) continue;
+    try {
+      const g = buildOwnerClip(scene, skeleton, clip);
+      if (g) { animator.register(g); installed.push(clip.name); }
+    } catch (e) {
+      console.warn(`[FEL-ANIM] owner capture "${clip.name}" failed to build: ${(e as Error)?.message ?? e}`);
     }
   }
   a.__opponentMotion = installed;

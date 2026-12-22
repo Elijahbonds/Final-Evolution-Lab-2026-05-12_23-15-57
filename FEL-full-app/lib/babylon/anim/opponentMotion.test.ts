@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { OPPONENT_VARIANTS, variantFor, HERO_CAPTURE, CAPTURE_RELEASE_01, releaseFrameOf } from './opponentMotion';
 import { MOCAP_OPPONENT_CLIPS } from './authored/mocapOpponents';
+import { OWNER_CLIPS } from './authored/mocapOwner';
 import { scopeAllows, scopeForMode } from './clipScope';
 
 describe('opponentMotion — an opponent plays the capture that replaces the authored clip it asked for', () => {
@@ -43,7 +44,7 @@ describe('opponentMotion — an opponent plays the capture that replaces the aut
     for (const n of ['dunk_mc_tomahawk', 'dunk_mc_windmill', 'dunk_mc_power', 'dunk_mc_reverse', 'dunk_mc_two_hand']) expect(MOCAP_OPPONENT_CLIPS.some((c) => c.name === n), n).toBe(true);
     expect(HERO_CAPTURE('karate_mc_jab')).toBe(true);                    // THE HUNDRED: the fighter's strikes are captures too
     expect(HERO_CAPTURE('football_mc_run')).toBe(false);                 // football and boards stay the opponents' for now
-    for (const n of Object.keys(CAPTURE_RELEASE_01)) expect(MOCAP_OPPONENT_CLIPS.some((c) => c.name === n), n).toBe(true);
+    for (const n of Object.keys(CAPTURE_RELEASE_01)) expect([...MOCAP_OPPONENT_CLIPS, ...OWNER_CLIPS].some((c) => c.name === n), n).toBe(true);
     const withCapture = { clipNames: new Set(['jumpshot', 'bball_mc_jumpshot']) } as never;
     const authoredOnly = { clipNames: new Set(['jumpshot']) } as never;
     expect(releaseFrameOf(withCapture, 'jumpshot', 0.45)).toBe(CAPTURE_RELEASE_01.bball_mc_jumpshot);

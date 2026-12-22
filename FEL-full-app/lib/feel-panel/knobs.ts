@@ -1549,6 +1549,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the arm without the ball swings like a runner\'s, elbow near a right angle. 0 = the hand held beside the hip, which folded the arm up at speed.',
   },
   {
+    id: 'anim.ownerMoves', label: 'Your own captured moves on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/opponentMotion.ts OWNER_MOVES',
+    hint: 'Your captures play the 360, 360 windmill, between the legs, double eastbay and double clutch, the tennis, volleyball, golf and baseball swings, and the street-court shooter. Takes effect the next time the game loads. 0 = the moves as before.',
+  },
+  {
     id: 'anim.captureElbowOpen', label: 'Running captures: no elbow shuts past (0 = as recorded)', def: 78, min: 0, max: 110, step: 1, unit: '°', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/runArm.ts CAPTURE_ELBOW_MIN_DEG',
     hint: 'How open the elbows stay in the recorded runs and the backpedal (180 is a straight arm). Takes effect the next time the game loads. 0 = the recording\'s own arms.',

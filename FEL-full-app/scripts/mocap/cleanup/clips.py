@@ -36,7 +36,9 @@ LOOP=[('IMG_0938',0,.4,1.,'Pogo hop loop'),('IMG_0938',1,.4,1.1,'Staggered pogo 
 GRP={'Dunks':'dunks','Jump shots and handles':'basketball','Sports moves':'sports','Training':'training','Unclear':'other'}
 def slug(s):return re.sub(r'[^a-z0-9]+','_',s.lower()).strip('_')
 shutil.rmtree(OUT,ignore_errors=True);cl=[];used={}
+from names import NAMES
 def add(key,q,r,name,conf,g,info,loop=False,seam=None):
+    name,conf=NAMES.get((key[0],key[1],loop),(name,conf))
     s=slug(name);used[s]=used.get(s,0)+1;s=s if used[s]==1 else f'{s}_{used[s]}'
     if any(c['slug']==s for c in cl):s+='_b'
     d=f'{OUT}/bvh/{GRP[g]}';os.makedirs(d,exist_ok=True);write(f'{d}/{s}.bvh',T,q,r)

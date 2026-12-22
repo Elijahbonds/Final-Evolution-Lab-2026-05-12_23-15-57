@@ -131,8 +131,8 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: [] },
   coast_zone: { suites: ['freerun', 'board', 'combat'], borrow: [] },
   sanctuary: { suites: ['freerun', 'board', 'combat'], borrow: [] },   // sanctuary (2026-11-25): the garden walks on the Adventure's movement view, as the Coast does   // coast-islands (2026-11-18): the zone walks on the Adventure's movement view, as the hub does
-  venice_hub: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand'] },
-  city: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand'] },   // city-shell (2026-12-08): the city is the Venice hub grown round (its court life's four borrowed clips with it)   // venice-v2 (2026-11-18): the court life's shootaround borrows four hoops clips by name   // venice-v1 (2026-11-17): the hub walks on the Adventure's movement view, as the Adventure does   // ADVENTURE C: the BR's fighters are the Adventure's bodies
+  venice_hub: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand', 'bball_own_jumpshot'] },
+  city: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand', 'bball_own_jumpshot'] },   // city-shell (2026-12-08): the city is the Venice hub grown round (its court life's four borrowed clips with it)   // venice-v2 (2026-11-18): the court life's shootaround borrows four hoops clips by name   // venice-v1 (2026-11-17): the hub walks on the Adventure's movement view, as the Adventure does   // ADVENTURE C: the BR's fighters are the Adventure's bodies
   // LIBRARY-ANATOMY (2026-10-25): not a game mode — the exercise library's demo stage (components/library/exercise-stage.tsx
   // stamps felModeId 'library'). It owns the exercise loops, and borrows the hoops clips a basketball library entry plays
   // (LIBRARY_HOOPS_BORROW, lib/library/demo.ts DEMO_RULES): the drill's own movement, from the suite the court plays it with.
@@ -158,7 +158,9 @@ export function scopeAllows(scope: ClipScope | null, name: string): boolean {
   if (suite === 'core' || scope.suites.includes(suite) || scope.borrow.includes(name.replace(/\.M$/, ''))) return true;
   // EVERYONE-BODY-MOCAP-OPPONENTS (2026-09-14): a captured opponent clip (`karate_mc_hit_react`) is in scope wherever the
   // clip it stands in for (`karate_hit_react`) is — a hoops foe who borrows the fighter's flinch gets the captured one.
-  return name.includes('_mc_') && scopeAllows(scope, name.replace('_mc_', '_'));
+  // …and so is the owner's own capture of a slot (`dunk_own_360_spin`, authored/mocapOwner.ts)
+  const stand = name.replace(/_(mc|own)_/, '_');
+  return stand !== name && scopeAllows(scope, stand);
 }
 
 /** A request is in scope when its NAME is, and — for an alias the rig does not own under its own name — the clip the
