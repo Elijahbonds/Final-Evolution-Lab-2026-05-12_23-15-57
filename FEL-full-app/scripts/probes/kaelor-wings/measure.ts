@@ -1,4 +1,5 @@
-// kaelor-wings: quick NullEngine numbers (trimmed meshes per partner, road reach/top, membrane projected share per view).
+// KAELOR-WINGS (lane/kaelor-wings): quick NullEngine numbers, no browser: the trimmed garden partner's meshes per species and finish, and
+// the road body's reach and top (the capsule: 1.05 m, 1.8 m). Run: npx tsx scripts/probes/kaelor-wings/measure.ts
 import { FreeCamera, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { AdventureActor } from '@/lib/babylon/adventure/contracts';
 import { setFeelOverride, setFeelUser, setFeelSession } from '@/lib/feel-panel/feel';
