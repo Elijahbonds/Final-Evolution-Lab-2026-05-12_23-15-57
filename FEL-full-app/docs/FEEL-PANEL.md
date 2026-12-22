@@ -7205,13 +7205,13 @@ Knob 0 measured again as the control: Court 180 / 100 upright and 236 / 156 side
 | Partner (care) | Upright: first frame → rebuilt | Sideways: first frame → rebuilt |
 |---|---|---|
 | Pup, Ember (power) | 206 / 113 → 195 / 108 | 263 / 170 → 251 / 164 |
-| Pup, Sand (speed) | 204 / 112 → SANDP | 261 / 169 → SANDL |
-| Pup, Tide (focus) | 205 / 112 → TIDEP | 263 / 170 → TIDEL |
+| Pup, Sand (speed) | 204 / 112 → 192 / 106 | 261 / 169 → 249 / 163 |
+| Pup, Tide (focus) | 205 / 112 → 197 / 108 | 263 / 170 → 255 / 166 |
 | Pup, Court (none) | 207 / 113 → 198 / 108 | **265 / 171** → 257 / 167 |
-| Strider, Sand | 200 / 110 → STRP | 257 / 167 → STRL |
-| Sprout, Tide | 203 / 109 → RNDP | 256 / 162 → RNDL |
+| Strider, Sand | 200 / 110 → 189 / 105 | 257 / 167 → 245 / 161 |
+| Sprout, Tide | 203 / 109 → 195 / 105 | 256 / 162 → 247 / 157 |
 
-The worst is now WORST (budget 279 / 185). Every run is inside (the sweep's own CHECK); texture 49.6 MB GPU in every run; no errors.
+The worst is now the pup in Court sideways, 257 / 167 (22 / 18 left; budget 279 / 185). Every run is inside (the sweep's own CHECK); texture 49.6 MB GPU in every run; no errors.
 Why it is lighter: a wing is at most three meshes hanging straight from the stage's wing node (the spars with Ember's veins and Sand's
 bands in their colour, the membrane, Court's lines), where the first frame had a node and a mesh per bone. Trimmed, a grown partner is 4
 to 6 meshes lighter in every species and finish (`kaelorLine.test.ts` pins it); baked (`art.growthReads` 1) it is one mesh either way.
