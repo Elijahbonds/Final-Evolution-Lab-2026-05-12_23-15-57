@@ -37,6 +37,10 @@ const LC_MOVERS = new Set([
   // the chapter pay pipe's 100 LC, once per account per chapter (unique ledger key), earned in play, never bought; the file talks
   // to no payment provider (checked above).
   'lib/rewards/chapterPay.ts', 'lib/rewards/chapterPayDeps.ts',
+  // lane/rewards-b (owner 2026-12-17 rw3, docs/OWNER-DECISIONS.md: "a small closet of earned-only looks priced in Lab Credits, never
+  // sold for money"): a SPEND only — the Lab Credits shelf's buy (lib/rewards/lcCloset.ts), a negative delta with funds required,
+  // once per look per account. It credits nothing and talks to no payment provider (checked above).
+  'lib/rewards/rewardsBDeps.ts',
 ]);
 
 describe('no LC on-ramp, no LC transfer', () => {

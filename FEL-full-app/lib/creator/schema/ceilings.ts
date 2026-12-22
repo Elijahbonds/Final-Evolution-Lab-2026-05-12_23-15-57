@@ -21,6 +21,7 @@
 // Pure: no Babylon, no fetch, no storage.
 
 import type { RatedRow, PrqAxisId } from './types';
+import { scanOnlyRaisesOn } from '@/lib/rewards/switches';   // lane/rewards-b (rw5, R17)
 
 /** Attribute cap when the athlete has no PRQ. The whole range: absence is never a penalty. */
 export const NO_PRQ_CAP = 99;
@@ -43,11 +44,21 @@ export const MIN_CEILING = 55;
  * `axes` is the measured profile (0–100 per axis) or null/empty when there is none.
  */
 export function ceilingFor(row: Pick<RatedRow, 'prqAxis' | 'max'>, axes?: Partial<Record<PrqAxisId, number>> | null): number {
+  return ceilingForRule(row, axes, scanOnlyRaisesOn());
+}
+
+/**
+ * The cap under either rule. lane/rewards-b (owner 2026-12-17 rw5, rewards plan R17/G5, behind rewards.scanOnlyRaises, shipped 0):
+ * with `scanOnlyRaises` a scan can only RAISE a ceiling — the cap is max(the no-scan cap, measured + headroom) — so scanning can
+ * never make an athlete worse than not scanning. Off (false): exactly the 2026-09-14 rule, bit for bit.
+ */
+export function ceilingForRule(row: Pick<RatedRow, 'prqAxis' | 'max'>, axes: Partial<Record<PrqAxisId, number>> | null | undefined, scanOnlyRaises: boolean): number {
   if (!row.prqAxis) return row.max;                       // skill is free — see the header
   const measured = axes?.[row.prqAxis];
   if (!Number.isFinite(measured as number)) return NO_PRQ_CAP;   // no scan, no ceiling
   const v = Math.max(0, Math.min(100, measured as number));
-  return Math.max(MIN_CEILING, Math.min(row.max, Math.round(v + PRQ_HEADROOM)));
+  const cap = Math.max(MIN_CEILING, Math.min(row.max, Math.round(v + PRQ_HEADROOM)));
+  return scanOnlyRaises ? Math.max(cap, NO_PRQ_CAP) : cap;
 }
 
 /** Is this value legal for this row? */
@@ -67,5 +78,8 @@ export function ceilingNote(row: Pick<RatedRow, 'prqAxis' | 'max'>, axes?: Parti
   if (!row.prqAxis) return '';
   const measured = axes?.[row.prqAxis];
   if (!Number.isFinite(measured as number)) return '';
-  return `CEILING ${ceilingFor(row, axes)} · train to raise ${row.prqAxis}`;
+  const cap = ceilingFor(row, axes);
+  // lane/rewards-b (R17): under the scan-only-raises rule nothing caps below the no-scan line, so there is no ceiling to name
+  if (scanOnlyRaisesOn() && cap >= NO_PRQ_CAP) return '';
+  return `CEILING ${cap} · train to raise ${row.prqAxis}`;
 }

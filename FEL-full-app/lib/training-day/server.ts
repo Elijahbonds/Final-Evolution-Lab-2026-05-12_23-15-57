@@ -29,7 +29,7 @@ import { youthRules } from '@/lib/coach/taxonomy';
 import { scanSaveUserWhere } from '@/lib/profile-v2/gate';
 import { streakStep, type StreakProfile } from '@/lib/session-payout';
 import { DAILY_XP_CAP } from '@/lib/economy-caps';
-import { trainDayXpOn, trainStreakOn } from '@/lib/rewards/switches';
+import { trainDayXpOn, trainStreakOn, hoopsTrainDayOn } from '@/lib/rewards/switches';
 import {
   TRAINING_DAY_XP, TRAINING_LOOKBACK_WEEKS, trainingDayKey, trainingView, weekStartOf, shiftWeek,
   type TrainingSource, type TrainingStamp, type TrainingView,
@@ -119,6 +119,9 @@ export interface RecordDeps extends ReadDeps {
   /** Today's earned XP for the daily cap (lib/economy-caps-db sumEarnedToday), plus the training ticks already paid today. */
   earnedXpToday: (tx: Db, userId: string, now: Date) => Promise<number>;
   lock: (tx: Db, userId: string) => Promise<void>;
+  /** lane/rewards-b: what else a training write settles, after the tick (the "Train today" goal, the Training Kit). Best-effort:
+   *  a failure here never changes the tick's answer. lib/training-day/deps.ts wires the real ones. */
+  afterTraining?: (db: Db, userId: string, now: Date) => Promise<void>;
 }
 
 const NOTHING: RecordResult = { streakCounted: false, xp: 0, ticked: false };
@@ -140,11 +143,20 @@ export async function claimTrainingStreak(db: Db, userId: string, seen: StreakPr
  * did). Both halves are switches; with both off this reads nothing and writes nothing.
  */
 export async function recordTrainingDay(db: Db, userId: string, source: TrainingSource, now: Date, deps: RecordDeps): Promise<RecordResult> {
+  const out = await recordTick(db, userId, source, now, deps);
+  // lane/rewards-b: the day's goal and the kit, on every training write (the goal's day is the UTC day, the tick's the Pacific day)
+  if (deps.afterTraining) await deps.afterTraining(db, userId, now).catch((e) => console.warn('[training-day] after-training step failed', e));
+  return out;
+}
+
+async function recordTick(db: Db, userId: string, source: TrainingSource, now: Date, deps: RecordDeps): Promise<RecordResult> {
   const out: RecordResult = { ...NOTHING };
   if (trainStreakOn() && (source === 'coach' || source === 'mirror')) {
     out.streakCounted = await claimTrainingStreak(db, userId, await deps.readProfile(userId), now);
   }
-  if (!trainDayXpOn()) return out;
+  // lane/rewards-b (R6): the tick is also what the hoops points read, so it is filed while either switch is on; XP only with its own
+  const payXp = trainDayXpOn();
+  if (!payXp && !hoopsTrainDayOn()) return out;
   const day = ptDay(now);
   const key = trainingDayKey(userId, day);
   if (await db.walletLedgerEntry.findUnique({ where: { idempotencyKey: key }, select: { id: true } }).catch(() => null)) return out;
@@ -159,7 +171,7 @@ export async function recordTrainingDay(db: Db, userId: string, source: Training
       await deps.lock(tx, userId);
       if (await tx.walletLedgerEntry.findUnique({ where: { idempotencyKey: key }, select: { id: true } })) return out;
       const headroom = Math.max(0, DAILY_XP_CAP - (await deps.earnedXpToday(tx, userId, now)));
-      const xp = programToday ? 0 : Math.min(TRAINING_DAY_XP, headroom);
+      const xp = programToday || !payXp ? 0 : Math.min(TRAINING_DAY_XP, headroom);
       const wallet = await deps.wallet(tx, userId);
       if (!wallet) return out;
       await tx.walletLedgerEntry.create({
