@@ -5,7 +5,8 @@
  * Kaelor is not a creature of its own: it is the last, flying stage every partner grows into. At stage 2 a PARTNER (the creature the
  * player raises; never a resident or a Coast visitor) grows Kaelor's frame in its own colours and with its own head:
  *
- *   wings     two broad wings swept back, a membrane over three finger bones (reads.ts membraneWing), in place of the stage's own
+ *   wings     two broad wings raised and swept back: a membrane on a leading-edge bone and three finger spars, a scalloped trailing
+ *             edge, a root on the flank (kaelorWing.ts; lane/kaelor-wings rebuilt them from reads.ts's thin fan), in place of the stage's own
  *   tail      a long tapering tail ending in a fin (the sprout, which had none, grows one)
  *   horn      one swept horn on the brow (the War line's twin horns stay beside it)
  *   plate     a light chest plate
@@ -30,7 +31,8 @@ import { Color3, Mesh, MeshBuilder, StandardMaterial, Vector3, type AbstractMesh
 import type { AdventureSave } from '@/lib/babylon/adventure/contracts';
 import { feel } from '@/lib/feel-panel/feel';
 import type { Branch, BodySpec } from './body';
-import { membraneWing, type AddNode, type AddPart } from './reads';
+import type { AddNode, AddPart } from './reads';
+import { kaelorWingParts, wingMesh } from './kaelorWing';   // lane/kaelor-wings: the wings rebuilt as wing shapes
 
 /** art.kaelorLine: 1 = a partner at stage 2 grows Kaelor's frame and its line's finish; 0 = as before. Ships 0 (coordinator, 2026-12-22): the
  *  `sanctuary` phone row holds in every finish (docs/FEEL-PANEL.md "models-k"), but on the evidence sheets the wings read as
@@ -89,16 +91,15 @@ export function kaelorFor(story: Story | null | undefined): KaelorSpec | null {
 
 type Shape = BodySpec['shape'];
 
-/** Per shape, in body scale k: a wing's span from its shoulder, the tail's length, the brow horn's place on the head. [new, this lane]
- *  The spans and tails are held so the grown body stays inside the road capsule's reach (1.05 m, creatureBody.test.ts) in every finish. */
-export const FRAME: Readonly<Record<Shape, { span: number; tail: number; tailR: number; horn: readonly [number, number, number] }>> = {
-  quad: { span: 0.68, tail: 0.48, tailR: 0.065, horn: [0, 0.15, 0.1] },
-  strider: { span: 0.66, tail: 0.55, tailR: 0.05, horn: [0, 0.13, 0.07] },
-  round: { span: 0.62, tail: 0.5, tailR: 0.065, horn: [0, 0.17, 0.12] },
+/** Per shape, in body scale k: a wing's span from its shoulder, the membrane's root on the flank (the right wing's, from the shoulder),
+ *  the tail's length, the brow horn's place on the head. [new, lane/models-k; span and root lane/kaelor-wings, span from 0.68 / 0.66 /
+ *  0.62 when the wing was a thin fan] The spans and tails are held so the grown body stays inside the road capsule's reach (1.05 m,
+ *  kaelorLine.test.ts) in every finish. */
+export const FRAME: Readonly<Record<Shape, { span: number; root: readonly [number, number, number]; tail: number; tailR: number; horn: readonly [number, number, number] }>> = {
+  quad: { span: 0.78, root: [-0.03, -0.07, -0.34], tail: 0.48, tailR: 0.065, horn: [0, 0.15, 0.1] },
+  strider: { span: 0.76, root: [-0.03, -0.1, -0.2], tail: 0.55, tailR: 0.05, horn: [0, 0.13, 0.07] },
+  round: { span: 0.72, root: [-0.03, -0.08, -0.26], tail: 0.5, tailR: 0.065, horn: [0, 0.17, 0.12] },
 };
-/** The wings' sweep back and lift (rad): raised in a V so the membrane shows its face to the side and to the play camera above.
- *  [new, this lane] */
-export const SWEEP = 0.32, LIFT = 0.5;
 /** Sand's longer wings; Ember's bigger horn. [new, this lane] */
 export const SAND_SPAN = 1.15, EMBER_HORN = 1.5;
 
@@ -142,11 +143,13 @@ const mix = (a: string, b: string, t: number): string => Color3.Lerp(Color3.From
 
 /** The finish's colours on the frame (each a hex; `glow` the emissive share). Pure. */
 export function finishPalette(bodyHex: string, finish: KaelorFinish | null): { bone: string; boneGlow: number; skin: string; plate: string; horn: string; mark: string; markGlow: number } {
-  const base = { bone: bodyHex, boneGlow: 0, skin: mix(bodyHex, '#ffffff', 0.35), plate: mix(bodyHex, '#ffffff', 0.7), horn: '#e8c766', mark: '#ffffff', markGlow: 0 };
+  // lane/kaelor-wings: the wing's spars a shade darker than the partner and its membrane a shade lighter, so the structure reads on the
+  // broad skin (bone from the body's own colour, skin from 0.35 white; Tide's bone and Sand's skin keep the partner's hue)
+  const base = { bone: mix(bodyHex, '#2b1d14', 0.35), boneGlow: 0, skin: mix(bodyHex, '#fff7ed', 0.22), plate: mix(bodyHex, '#ffffff', 0.7), horn: '#e8c766', mark: '#ffffff', markGlow: 0 };
   switch (finish) {
     case 'ember': return { ...base, bone: '#ff7a1a', boneGlow: 0.9, skin: mix(bodyHex, '#2a0a04', 0.6), plate: mix(bodyHex, '#fde2c4', 0.65), mark: '#ff9a3c', markGlow: 0.9 };
-    case 'sand': return { ...base, bone: '#d4a017', skin: '#f3e3b5', plate: '#f8efd8', mark: '#d4a017', markGlow: 0.1 };
-    case 'tide': return { ...base, skin: mix(bodyHex, '#0ea5e9', 0.55), plate: mix(bodyHex, '#cffafe', 0.7), mark: '#22d3ee', markGlow: 0.2 };
+    case 'sand': return { ...base, bone: '#d4a017', skin: mix(bodyHex, '#f3e3b5', 0.65), plate: '#f8efd8', mark: '#d4a017', markGlow: 0.1 };
+    case 'tide': return { ...base, bone: mix(bodyHex, '#0c4a6e', 0.45), skin: mix(bodyHex, '#0ea5e9', 0.55), plate: mix(bodyHex, '#cffafe', 0.7), mark: '#22d3ee', markGlow: 0.2 };
     case 'court': return { ...base, bone: mix(bodyHex, '#1f2937', 0.5), plate: '#e2e8f0', mark: '#f8fafc', markGlow: 0.25 };
     default: return base;
   }
@@ -159,8 +162,6 @@ function torso(shape: Shape, hipY: number, k: number, mass: number): { cy: numbe
   return { cy: 0.33 * k, hx: 0.33 * k * mass, hy: 0.29 * k * mass, hz: 0.31 * k, cz: 0 };
 }
 
-/** A point at angle `a` (rad back from straight out) and radius `r` in a wing's space (sx = -1 left, 1 right). */
-const wingPt = (sx: number, a: number, r: number, y: number): Vector3 => new Vector3(sx * Math.cos(a) * r, y, -Math.sin(a) * r);
 
 /** Dispose every part under a node (not the node: the body keeps posing it) and drop them from `meshes`. */
 function clearUnder(n: TransformNode, meshes: AbstractMesh[]): void {
@@ -188,27 +189,19 @@ export function growKaelorFrame(c: FrameCtx): FrameOut {
   };
   const t0 = torso(shape, c.hipY, k, c.mass);
 
-  // the wings: swept back and lifted, a membrane over three finger bones, on the stage's own wing nodes (the flap and the ease keep them)
-  const span = F.span * k * (finish === 'sand' ? SAND_SPAN : 1);
+  // the wings (lane/kaelor-wings): a broad membrane on a leading-edge bone and three finger spars, a scalloped trailing edge, a root on
+  // the flank, both faces drawn (kaelorWing.ts). Straight on the stage's own wing nodes (the flap and the ease keep them), at most three
+  // meshes a wing: the spars (Ember's veins and Sand's bands in their colour), the membrane, Court's lines.
+  const chord = F.span * k, span = chord * (finish === 'sand' ? SAND_SPAN : 1);
+  const marks = finish === 'ember' ? 'veins' : finish === 'sand' ? 'bands' : finish === 'court' ? 'lines' : null;
+  const root: [number, number, number] = [F.root[0] * k, F.root[1] * k, F.root[2] * k];
   for (let i = 0; i < c.wings.length; i++) {
     const sx = i === 0 ? -1 : 1, w = c.wings[i];
     clearUnder(w, meshes);
-    const s = node(`kwing${sx}`, w, 0, 0.02 * k, 0);
-    s.rotation.y = sx * SWEEP; s.rotation.z = sx * LIFT;
-    membraneWing(scene, id, sx, s, span, k, add, node, bone, skin);
-    const y = 0.018 * k;   // just above the skin (reads.ts lays it at 0.01 k)
-    if (finish === 'ember') {
-      // ember veins: two glowing lines through the membrane between the bones
-      for (const [a, r] of [[0.37, 0.58], [0.87, 0.46]] as const) tube(`vein${sx}${a}`, s, [wingPt(sx, a, 0.08 * span, y), wingPt(sx, a + 0.05, 0.3 * span, y), wingPt(sx, a, r * span, y)], 0.007 * k, mark);
-    } else if (finish === 'sand') {
-      // sand-gold banding: two bands across the membrane
-      for (const r of [0.3, 0.48]) { const pts: Vector3[] = []; for (let j = 0; j <= 6; j++) pts.push(wingPt(sx, 0.12 + j / 6, r * span, y)); tube(`band${sx}${r}`, s, pts, 0.012 * k, mark); }
-    } else if (finish === 'court') {
-      // court lines: two straight lines and a three-point arc, crisp and white
-      for (const [a, r] of [[0.37, 0.6], [0.87, 0.48]] as const) tube(`line${sx}${a}`, s, [wingPt(sx, a, 0.1 * span, y), wingPt(sx, a, r * span, y)], 0.006 * k, mark);
-      const arc: Vector3[] = []; for (let j = 0; j <= 8; j++) arc.push(wingPt(sx, 0.12 + j / 8, 0.4 * span, y));
-      tube(`arc${sx}`, s, arc, 0.006 * k, mark);
-    }
+    const parts = kaelorWingParts(sx, span, chord, root, k, marks);
+    add(wingMesh(scene, `${id}_wbone${sx}`, parts.bone), w, bone, 0, 0, 0);
+    add(wingMesh(scene, `${id}_wskin${sx}`, parts.skin), w, skin, 0, 0, 0);
+    if (parts.lines) add(wingMesh(scene, `${id}_wline${sx}`, parts.lines), w, mark, 0, 0, 0);
   }
 
   // the tail: long, tapering, ending in a fin; the sprout grows a tail node of its own

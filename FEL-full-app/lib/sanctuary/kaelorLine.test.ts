@@ -127,6 +127,22 @@ describe('the Kaelor line (art.kaelorLine)', () => {
     expect(sc.transformNodes.length).toBe(0);
   });
 
+  it('lane/kaelor-wings: each wing is at most three meshes straight on its wing node (spars, membrane, Court s lines), so the trimmed partner is lighter than the first frame s', () => {
+    const sc = scene();
+    // the first frame (lane/models-k), trimmed: quad 25 / 24 / 25 / 26, strider 22 / 22 / 23 / 22, round 22 / 21 / 22 / 21 (ember, sand, tide, court)
+    const FIRST: Record<string, readonly number[]> = { quad: [25, 24, 25, 26], strider: [22, 22, 23, 22], round: [22, 21, 22, 21] };
+    for (const shape of SHAPES) KAELOR_FINISHES.forEach((f, i) => {
+      const g = build(sc, { shape, element: 'fire', stage: 2, branch: LINE_OF[f], kaelor: ALL, trim: true, reads: false });
+      for (const w of g.wings) {
+        expect(w.getChildren((x) => !(x as { getTotalVertices?: unknown }).getTotalVertices).length, `${shape} ${f}: no node under the wing`).toBe(0);
+        const parts = g.meshes.filter((m) => m.parent === w);
+        expect(parts.length, `${shape} ${f}`).toBeLessThanOrEqual(f === 'court' ? 3 : 2);
+      }
+      expect(g.meshes.length, `${shape} ${f}`).toBeLessThanOrEqual(FIRST[shape][i] - 4);
+      g.dispose();
+    });
+  });
+
   it('the evolution to stage 2 grows the frame s wings in with the ease', () => {
     const sc = scene();
     const g = build(sc, { shape: 'quad', element: 'fire', stage: 2, branch: 'war', kaelor: ALL, reads: true, growFrom: 1 });
