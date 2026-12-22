@@ -10,6 +10,7 @@ import { utcDayStart } from '@/lib/economy-caps';
 import { readEnrollments, type RawDb } from '@/lib/signature/store';
 import { TRAINING_DAY_REASON, type RecordDeps } from './server';
 import { CHAPTER_PAY_REASON, ledgerXpSince } from '@/lib/rewards/chapterPay';
+import { afterTraining } from '@/lib/rewards/rewardsBDeps';   // lane/rewards-b: the "Train today" goal and the Training Kit
 
 /** A FEL program's done stamps since `since` (an adult's enrollment rows; null when the pending table is not there). */
 export function programDoneFrom(db: unknown) {
@@ -36,5 +37,6 @@ export function recordDeps(db: unknown): RecordDeps {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     lock: (tx: any, userId: string) => lockPlayerForDailyCap(tx, userId),
     programDone: programDoneFrom(db),
+    afterTraining: afterTraining({ programDone: programDoneFrom(db) }),
   };
 }

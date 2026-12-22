@@ -63,6 +63,7 @@ import { flightUnlockedIn } from '../adventure/story/flags';
 import { chapterEnding, SHUT_GATE_LINE, STORY_END_CARD, STORY_SHUT_GATE_LINE, type ChapterEnding } from '../adventure/story/progress';
 import { feel } from '@/lib/feel-panel/feel';
 import { chapterFinished, chapterSeen, claimFinished } from '@/lib/rewards/chapterPayClient';
+import { syncShipSlot } from '@/lib/lift/shipClient';   // lane/rewards-b (R25, rewards.shipSlot: shipped 0, nothing sent)
 import { shown, shownDialogue, shownEnding, shownOrNull } from '../adventure/story/shown';
 import { buildStoryView, type StoryView } from '../adventure/world/story/view';
 import { cancelNatural, speakNatural } from '../audio/voice/speakNatural';
@@ -654,6 +655,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const mapper = createInputMapper({ bindings: loadBindings() });
   const chapter = session.save.story.chapterId ? chapterById(session.save.story.chapterId) : null;
   if (at < 0) claimFinished(session.save.story.flags);   // lane/rewards-a (L7): a finished chapter not yet paid is claimed again (once per account, the server's rule)
+  if (at < 0) syncShipSlot(session.save.story.flags);   // lane/rewards-b (R25): the ship's tiers into the save's flags, saved at the next checkpoint
   const caps = readStoryStreakCaps(scene);   // lane/adv-phone (perf.storyPhoneStreaks): null on a desktop or with the knob at 0
   T = {
     session, mapper, inputSt: storyInputState(), view, bodies, budget: new BodyBudget(), combatView, magicView,

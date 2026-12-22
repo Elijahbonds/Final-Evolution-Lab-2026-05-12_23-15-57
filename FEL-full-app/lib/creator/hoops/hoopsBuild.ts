@@ -101,22 +101,37 @@ export function countFrom(points: HoopsPoints, now: Date): Date {
   return t && Number.isFinite(t.getTime()) ? t : utcMidnight(now);
 }
 
+/** lane/rewards-b (rewards plan R6, owner 2026-12-17 rw1): what a training day pays, INSIDE POINTS_DAY_CAP (never on top). A
+ *  training day is the day's "Trained today" tick (lib/training-day/server.ts, one ledger row a Pacific day); it counts in the UTC
+ *  day its moment falls in, like a run. Behind rewards.hoopsTrainDay (lib/rewards/switches.ts): at 0 the server hands no ticks in. */
+export const HOOPS_TRAIN_DAY_POINTS = 3;
+
 /**
  * Fold finished runs into the points, oldest first. Each run after `through` is counted once, a game pays POINTS_PER_GAME (+ the win
  * bonus), and no UTC day pays past POINTS_DAY_CAP. A run too short to be a game moves `through` past it and pays nothing.
+ *
+ * lane/rewards-b (R6): `trainTicks` are the moments of the player's training-day ticks. They fold in the SAME time order and under
+ * the SAME cursor (`through`) and day cap as the runs, so a tick is counted once and games plus training never pass POINTS_DAY_CAP.
+ * With no ticks (the default, and the switch at 0) this is the old fold, step for step.
  */
-export function accrue(points: HoopsPoints, runs: readonly HoopsRun[], now: Date): { points: HoopsPoints; gained: number } {
+export function accrue(points: HoopsPoints, runs: readonly HoopsRun[], now: Date, trainTicks: readonly Date[] = []): { points: HoopsPoints; gained: number } {
   const from = countFrom(points, now).getTime();
   const next: HoopsPoints = { ...points, through: points.through ?? utcMidnight(now).toISOString() };
   let gained = 0;
-  for (const run of [...runs].sort((a, b) => a.finishedAt.getTime() - b.finishedAt.getTime())) {
-    const at = run.finishedAt.getTime();
+  // a tick is an event with no duration and its own pay; at the same moment a run folds first (a stable sort keeps runs ahead)
+  const events: Array<{ at: Date; run: HoopsRun | null }> = [
+    ...runs.map((run) => ({ at: run.finishedAt, run })),
+    ...trainTicks.map((at) => ({ at, run: null })),
+  ];
+  for (const { at: when, run } of events.sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const at = when.getTime();
     if (!Number.isFinite(at) || at <= from || at > now.getTime()) continue;
-    next.through = run.finishedAt.toISOString();
-    if ((run.durationMs ?? 0) < MIN_GAME_MS) continue;
-    const day = utcDay(run.finishedAt);
+    next.through = when.toISOString();
+    if (run && (run.durationMs ?? 0) < MIN_GAME_MS) continue;
+    const day = utcDay(when);
     if (next.day !== day) { next.day = day; next.dayEarned = 0; }
-    const pay = Math.max(0, Math.min(POINTS_PER_GAME + (run.won ? POINTS_PER_WIN : 0), POINTS_DAY_CAP - next.dayEarned));
+    const owed = run ? POINTS_PER_GAME + (run.won ? POINTS_PER_WIN : 0) : HOOPS_TRAIN_DAY_POINTS;
+    const pay = Math.max(0, Math.min(owed, POINTS_DAY_CAP - next.dayEarned));
     next.dayEarned += pay;
     next.earned += pay;
     gained += pay;
