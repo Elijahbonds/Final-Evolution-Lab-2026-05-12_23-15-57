@@ -1785,7 +1785,7 @@ night).
 | **Bike** | Racks at every stop. Rides the streets and the bike path at about 2× run speed | **NEW**, cosmetic physics only, recommended first |
 | **Board** | Ride from your inventory anywhere flat; tricks off kerbs use the board modes' trick input | reuses `lib/board`'s ride feel at a city scale; **NEW** wiring |
 | **Kart** | Only on the circuits and in the garage | no free driving in the city (§6 decision 9) |
-| **Car** | A taxi cutaway, the same as fast travel | no driving |
+| **Car** | A taxi cutaway, the same as fast travel | driving approved by the owner 2026-12-21; built in `docs/PLAN-CONSOLE-10PHASE.md` phases 6-9. Until then, no driving |
 | **Partner ride and fused flight** | Riding the partner from Chapter 2; flight over Hearthland from Chapter 3 | exist: `movement/riding.ts`, `flight/` |
 | **Ship** | The Rebound, from the Hangar | **NEW**, after the story gives it |
 | **Cable car, boat** | Highpine and the pier | the boat is built; the cable car is a cutaway door |
@@ -2392,7 +2392,7 @@ Each has a recommendation. All are reversible except where marked.
 8. **Food and buffs.** Recommended: **no stat buffs from restaurants.** Kitchens is real nutrition with an under-18 rule; buffs
    would touch progression.
 9. **Vehicles.** Recommended: **bike and board in the city; the kart only on circuits; the car as a taxi cutaway.** No free
-   driving among pedestrians.
+   driving among pedestrians. *Changed by the owner 2026-12-21: cars can be driven (`docs/PLAN-CONSOLE-10PHASE.md` phase 9).*
 10. **Evolution Hall's name.** **Evolution Hall** (recommended), The Card House, or The Hall of Faces.
 11. **Card trading.** Recommended: **no trades.** If ever: cosmetic, earned-only, never for money, never for minors.
 12. **Cards that evolve.** Recommended: **yes**, frame, finish and rarity step up with real progress (PRQ, mastery, records);

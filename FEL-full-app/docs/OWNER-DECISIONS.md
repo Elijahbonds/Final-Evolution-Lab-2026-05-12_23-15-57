@@ -2486,3 +2486,20 @@ Waiting on the owner (the audit's §8, each with its recommendation):
 - **The retired athletes off the deploy** (cannot be undone in production): `public/models/athletes/`, 63 MB no mode loads.
   Recommended yes, the files kept in git history.
 - **The ride dragon** stays unmounted in this pass (recommended); phase 9 uses it to prove the creature loader.
+
+## owner 2026-12-21 (chat): the console pass, queued into the next passes (planned on `lane/console-plan`)
+
+Owner, verbatim: "Plan out a 10 phase pass to upgrade my models and gameplay to be console grade. My character models need to beat 2k and
+jump force. Animations and gameplay need huge upgrades, should feel real open world ish. Also there needs to be a cars pass,
+interior/exterior, movement, ownership, upgrades, etc." Then, on the plan's first three calls: **"Add this into the next passes, yes they
+can drive, yes to the 3rd"**.
+
+The plan is **`docs/PLAN-CONSOLE-10PHASE.md`**. What was decided:
+- **It is in the next passes.** `assumption:` it takes the next free lanes after the work in flight and never holds the launch.
+- **Cars can be driven in the city.** This replaces the car half of card 2026-12-08 pick 8 ("the car as a taxi cutaway"). The question he
+  answered carried slow streets and automatic braking near people. Karts stay on the circuits. Built in the plan's phases 6 to 9; until
+  phase 9 lands, the shipped rule stands.
+- **Finger and twist bones may be added to the 22-bone rig** as optional joints. The 22 names, hierarchy and bind do not change.
+
+Waiting on the owner (none blocks phases 1, 2 or 6): the motion-capture days, the realistic / stylised split, cars earned and never sold
+for speed, the owned-cars table, and Forza Horizon as the car benchmark. Recommendations are in the plan's last section.
