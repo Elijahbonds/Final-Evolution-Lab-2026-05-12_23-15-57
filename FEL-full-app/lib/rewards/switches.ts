@@ -108,9 +108,9 @@ export const REWARDS_LC_CLOSET = 1;
 /** R18: the Lifted board, the player's OWN counts (friends who finished week one: verified adults only; squad days; clients'
  *  training weeks). Counts only. Proof: lib/lift/lift.test.ts and the Postgres probe (teen rows never queried). */
 export const REWARDS_LIFT = 1;
-/** rw6 / R19: a coach's Lifted count on their public card, opt-in. Built at 0: it needs the owner's privacy sentence ([OWNER COPY]
- *  slot in components/lift/coach-lifted-optin.tsx). */
-export const REWARDS_LIFT_PUBLIC_COACH = 0;
+/** rw6 / R19: a coach's Lifted count on their public card, opt-in per coach. 1 since the owner approved the privacy sentence
+ *  (2026-12-22, components/lift/coach-lifted-optin.tsx). */
+export const REWARDS_LIFT_PUBLIC_COACH = 1;
 /** R25: the ship's hull, engine and wings tiers written into the story save (flags ship.hull / ship.engine / ship.wings). Built at
  *  0: nothing reads them until the ship is built (R26, after Chapter 2), so on it would cost a request per story load for nothing seen. */
 export const REWARDS_SHIP_SLOT = 0;
