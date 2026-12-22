@@ -61,7 +61,7 @@ export const PHONE_STEADY_CAP: Readonly<Record<string, Readonly<Record<string, n
  */
 export const FIGHT_PHONE_CEILING: Readonly<Record<string, number>> = { showdown: 20, duel: 30, mixedcombat: 0 };
 export const FIGHT_PHONE_STEADY_CAP: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  showdown: { petals: 4, motes: 2 }, duel: { petals: 8, motes: 3 }, mixedcombat: { motes: 0 },
+  showdown: { petals: 4, motes: 0 }, duel: { petals: 8, motes: 3 }, mixedcombat: { motes: 0 },   // Showdown: no motes (the Karate VS rule: the column, the pool and the lit edge carry the aura; measured: two systems, two draws over its row)
 };
 /** The ceiling table on this load: the shipped one, plus the fights' when `perf.fightPhoneFx` is on. */
 function ceilingFor(id: string): number | undefined {

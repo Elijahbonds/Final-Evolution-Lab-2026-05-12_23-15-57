@@ -914,7 +914,7 @@ export const DuelMode: ModeDefinition = (() => {
 
       SoundKit.startAmbient('dojo');
       EffectsKit.ambient(ctx.scene, 'dojo');
-      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene, { far: false });   // lane/fight-perf (perf.fightPhoneSet)
       markFightersMovers(ctx.scene, [player?.root, rival?.root]);   // lane/fight-perf (perf.fightPhoneSet): their bits never re-bake the phone shadow map
       ctx.heroRef.current = player.root;
       ctx.objectiveRef.current = rival.root.position;

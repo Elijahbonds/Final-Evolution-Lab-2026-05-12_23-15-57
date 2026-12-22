@@ -48,6 +48,7 @@ describe('the fights particle ceilings (perf.fightPhoneFx)', () => {
       }
     }
     expect(phoneSteadyCap(md('mobile', 'showdown') as never, 'petals', 24)).toBe(4);
+    expect(phoneSteadyCap(md('mobile', 'showdown') as never, 'motes', 40)).toBe(0);
     expect(phoneSteadyCap(md('mobile', 'duel') as never, 'motes', 40)).toBe(3);
     expect(phoneSteadyCap(md('mobile', 'mixedcombat') as never, 'motes', 40)).toBe(0);
     // CONTROL: the shipped ceilings (karate, Karate VS) are what they were
@@ -81,7 +82,7 @@ describe('the set and the horde switches', () => {
     expect(src('combat/arenaBuild.ts')).toMatch(/if \(fightPhoneSet\(scene\)\) \{\s*mergeWallSet\(wallPanels/);
     for (const m of ['ShowdownMode', 'DuelMode', 'MixedCombatMode']) {
       const s = src(`modes/${m}.ts`);
-      expect(s, m).toContain('setBatchDrop = mountFightSetBatcher(ctx.scene);');
+      expect(s, m).toMatch(/setBatchDrop = mountFightSetBatcher\(ctx\.scene(, \{ far: false \})?\);/);
       expect(s, m).toContain('setBatchDrop?.(); setBatchDrop = null;');
       expect(s, m).toMatch(/markFightersMovers\(ctx\.scene, \[player\?\.root, rival\?\.root/);
     }
