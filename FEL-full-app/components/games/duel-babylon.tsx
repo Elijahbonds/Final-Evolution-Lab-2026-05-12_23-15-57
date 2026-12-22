@@ -18,6 +18,8 @@ import { hnode, hnum } from './hud-format';
 import { HudBanner, HudFrame, HudText } from './tv-hud';
 import { CombatClock, CombatEdgeCall, CombatRound, CombatStat } from './combat-hud-band';
 import { ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present)
+import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
+import { combatBars2On } from '@/lib/babylon/combat/supers';
 
 type Hud = Record<string, HudValue>;
 
@@ -104,6 +106,7 @@ export default function DuelBabylon({ onEnd }: GameProps) {
   // WAVE 3: a KO replay (hud.replay) is the shot — the stat band steps aside and the REPLAY tag says how to skip it
   const replaying = Number(hud.replay) === 1;
   const showHud = phase === 'playing' && !replaying;
+  const bars2 = combatBars2On();   // lane/combat-hud
 
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
@@ -111,7 +114,18 @@ export default function DuelBabylon({ onEnd }: GameProps) {
 
       {/* TV HUD (A9.13, lane/tv-hud): the fight readouts on the shared system — same keys, same corners and slots. */}
       <HudFrame>
-      {showHud && (
+      {/* lane/combat-hud (combat.bars2): the same numbers drawn as the shared fight bars; 0 = the chips below, as before */}
+      {showHud && bars2 && (
+        <div className="absolute inset-x-0 top-0">
+          <DuelBarsRow hud={hud}>
+            <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
+              {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
+              {typeof hud.hint === 'string' && hud.hint && <HudText size="label" alpha={0.75} className="mt-1">{hud.hint}</HudText>}
+            </CombatRound>
+          </DuelBarsRow>
+        </div>
+      )}
+      {showHud && !bars2 && (
         <div className="absolute inset-x-0 top-0 flex justify-between px-4 py-3">
           <div className="flex flex-col items-start gap-1">
             <CombatStat label="HP" value={hnum(hud.hp, 100)} tone="you" />

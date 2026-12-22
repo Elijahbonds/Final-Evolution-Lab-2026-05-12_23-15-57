@@ -223,7 +223,7 @@ export class BRMatch {
       flight: { ceilingY: ZONE_START.ceilingY },
       bounds: this.map.bounds,
     });
-    this.combat = createCombatSystem({ localPlayerId: this.playerId ?? undefined, seed: forkSeed(this.seed, 'combat') });
+    this.combat = createCombatSystem({ localPlayerId: this.playerId ?? undefined, seed: forkSeed(this.seed, 'combat'), supers: 'adventure_br' });   // lane/combat-hud: the BR's super table
     this.magic = createMagicSystem({ loadoutOf: (a) => this.byId.get(a.id)?.kit.spells ?? null });
     const zone = createZone(this.seed, this.map.bounds);
     this.zoneSystem = createZoneSystem({

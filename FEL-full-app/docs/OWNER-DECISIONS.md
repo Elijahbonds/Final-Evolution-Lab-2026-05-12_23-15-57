@@ -2593,6 +2593,24 @@ For the owner (taste, reversible; recommendations, nothing waits on them):
   colour change, not a size change.
 - **Growth that reads.** Recommended: on once the 27-tile sheet (shape × stage × line) is shot; the five tiles shot all read better.
 
+## The models pass, phases 8 and 9: the Kaelor line and the creature loader (carried out on `lane/models-k`, 2026-12-22)
+
+The owner's call 1 (A, 2026-12-22, above) built as `docs/MODELS-PASS-AUDIT.md` §5 phases 8 and 9 describe; the rows, the pictures and
+the reasons are in `docs/FEEL-PANEL.md`, "models-k":
+
+- `art.kaelorLine` **1**: a grown partner (stage 2) grows Kaelor's frame in its own colours and with its own head; the care line picks
+  the finish (call 2). The `sanctuary` phone row stays inside 279 / 185 in every finish (worst: Court, 265 / 171 sideways). On the road
+  it shows only with lane C's `art.creatureBodyV1` (0), as one mesh inside the capsule.
+- `art.partnersV2` **0**: the creature loader and its Gate 0, proven on the ride dragon's files and a fixture; it turns on with the
+  first creature file that passes. The ride dragon stays unmounted (call 4).
+
+For the owner (taste, reversible; recommendations, nothing waits on them):
+- **The finishes at play distance.** The frame (wings, tail, horn) reads; the finishes are small at the story camera (Tide's fins and
+  Court's claws read only close up). Recommended: keep as is until the art; if they should read from the play camera, a stronger
+  colour per finish is a colour change, not a size change (the road capsule bounds the size).
+- `assumption:` Ember and Court open from the start (the card named only Sand's and Tide's chapters). Chapters 6 and 7 are not written,
+  so a Swift or Sage partner shows the bare frame for now.
+
 ## The models pass, phases 6 and 7: the people (carried out on `lane/models-p`, 2026-12-22)
 
 Owner, 2026-12-17: "There needs to be a 10 phase pass on all the models". The plan is docs/MODELS-PASS-AUDIT.md, §5 phases 6 and 7.

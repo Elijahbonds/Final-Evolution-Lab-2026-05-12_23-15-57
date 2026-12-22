@@ -71,6 +71,20 @@ describe('the presentation mount', () => {
     pres.dispose();
     expect(curves).toEqual(rest);
   });
+  it('lane/combat-hud: a grade swings from the curves as they are when it starts (a mood or the FEL grade set after mount) and hands those back', () => {
+    const scene = new Scene(new NullEngine()); new FreeCamera('c', Vector3.Zero(), scene);
+    scene.getEngine().getDeltaTime = () => 1000 / 60;
+    const { p } = fakePipeline();
+    const pres = mountPresentation(scene, p);
+    const later = { ...rest, highlightsHue: 43, highlightsDensity: 26, shadowsHue: 198 };   // the light rig's new curves object after mount
+    (p as unknown as { imageProcessing: { colorCurves: unknown } }).imageProcessing.colorCurves = later;
+    pres.grade('gold', 0.2);
+    for (let i = 0; i < 20; i++) scene.onBeforeRenderObservable.notifyObservers(scene);
+    expect(later.highlightsDensity).not.toBe(26);
+    for (let i = 0; i < 90; i++) scene.onBeforeRenderObservable.notifyObservers(scene);
+    expect(later).toEqual({ ...rest, highlightsHue: 43, highlightsDensity: 26, shadowsHue: 198 });
+    pres.dispose();
+  });
   it('a pipeline without curves (the legacy look) is left alone', () => {
     const scene = new Scene(new NullEngine()); new FreeCamera('c', Vector3.Zero(), scene);
     const pres = mountPresentation(scene, { imageProcessing: { colorCurvesEnabled: false, colorCurves: { ...rest } } } as never);

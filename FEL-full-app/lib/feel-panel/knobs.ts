@@ -4526,6 +4526,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/party/madeRoom.ts MADE_PARTY_ROW',
     hint: 'Adds a row per approved made game (none yet) to the party room. The TV runs the game; each phone or pad aims its own reticle and shoots. Same room, up to four. Only approved games are ever listed. Practice only.',
   },
+  // ── lane/combat-hud (owner 2026-12-17: "health bars/energy bars … special moves and special finishers, ultimate attacks"). Group "Combat ·
+  // bars and supers". 0 = every fighting mode exactly as before. Shipped values are in lib/babylon/combat/supers.ts (measured per mode,
+  // docs/FEEL-PANEL.md "combat-hud"). The Physics Arena is frozen and reads none of them. ───────────────────────────────────────────────
+  {
+    id: 'combat.bars2', label: 'Fights: the shared health, energy and guard bars, the boss bar and the bars over hurt or locked enemies', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_BARS2',
+    hint: 'Story, Karate, Karate VS, Showdown, Duel, Mixed Combat and the Battle Royale draw their numbers as bars in one look (the figure stays beside each). Enemies show a small bar while hurt or locked; a boss gets a big bar with a tick at each phase. 0 = the HUDs as before.',
+  },
+  {
+    id: 'combat.ultimates', label: 'Fights: special (heavy with the stick pulled back), finisher (heavy on a low staggered foe) and ultimate (heavy at a full meter, once a round)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_ULTIMATES',
+    hint: 'Each fighting mode gets all three, in engine on your own fighter: a camera swing, a hit-stop, a colour grade and speed lines. Every damage and cost is new (supers.ts); no ultimate takes more than 40 of 100 health. 0 = each mode keeps only its own super as before.',
+  },
+  {
+    id: 'combat.clipStingers', label: 'Fights: a short video stinger (2 s at most, muted, skippable) before an ultimate when its clip file exists', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_CLIP_STINGERS',
+    hint: 'Looks for public/clips/ultimates/<id>.mp4 on this site (docs/CLIPS.md is the brief). None ship yet, so 1 changes nothing until the clips are added. A press skips it; reduced motion never plays it.',
+  },
   // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
   // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
   {
@@ -4602,6 +4620,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.growthReads', label: 'Creatures: a face, membrane wings, paws, the evolution eased in, one mesh in the garden (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
     hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  // lane/models-k (docs/MODELS-PASS-AUDIT.md §5 phases 8-9): the Kaelor line and the creature loader. Each 0 = today exactly.
+  {
+    id: 'art.kaelorLine', label: 'Creatures: a grown partner (stage 2) grows the Kaelor frame and its line finish (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/sanctuary/kaelorLine.ts ART_KAELOR_LINE',
+    hint: 'Models pass phase 8, the owner call of 2026-12-22 (version A). 1 = the partner at its last stage grows the Kaelor frame in its own colours with its own head: swept membrane wings, a long tail with a fin, a brow horn and a chest plate, and a finish the care picks: the War line Ember (glowing veins, a bigger horn), the Swift line Sand (longer pale wings, gold bands; opens with Chapter 6), the Sage line Tide (fins on the tail and elbows, a water-blue sheen; opens with Chapter 7), no line Court (claws, court lines). A finish not open yet shows the bare frame. In the Sanctuary, and on the road with art.creatureBodyV1. Residents and Coast visitors never grow it. 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  {
+    id: 'art.partnersV2', label: 'Creatures: a creature with art files loads them through the creature loader and its gate (1) / the procedural body always (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creatures/creatureLoader.ts ART_PARTNERS_V2',
+    hint: 'Models pass phase 9. 1 = a creature whose art files are given loads one LOD (LOD0 on desktop and TV, the last on a phone) and its clips through the creature Gate 0 (one bone prefix, at most 70 bones, the eight clips idle walk run eat sleep happy pet notice, the five faces blink happy eat sad surprised), and its acts play its clips; a file that is missing or fails the gate builds the procedural body instead. No mode passes files yet (the art has not arrived), so 1 changes nothing on screen today. 0 = the procedural body always, nothing fetched.',
   },
   // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
   {

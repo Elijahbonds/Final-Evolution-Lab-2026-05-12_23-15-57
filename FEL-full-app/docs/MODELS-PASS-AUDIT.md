@@ -581,6 +581,20 @@ terms for its outputs (ART-BRIEF §0).
 - `assumption:` the road partner wears no growth-look size; `assumption:` the strider's wings are membranes as the pup's; the growth
   look's warmth now glows every baked part (it lit only the body's own material before).
 
+---
+
+## Phases 8 and 9, as built (lane/models-k, 2026-12-22)
+
+- **Phase 8**, `lib/sanctuary/kaelorLine.ts`, one hook in `body.ts` (the frame before the trim and the bake), the partner's spec in
+  `SanctuaryMode.ts` and `creatureBody.ts` (`partnerRoadSpec`). `art.kaelorLine` ships **1**: the bar held (the `sanctuary` row in
+  every finish, worst 265 / 171 sideways of 279 / 185; the road rows reachable only with `art.creatureBodyV1`, where the partner stays one
+  mesh inside the capsule; the 3 species x 4 finishes sheet). With `art.growthReads` 1 the frame costs nothing (baked into the one mesh).
+- **Phase 9**, `lib/babylon/creatures/{creatureGate,creatureLoader}.ts`, a fixture made in code, `scripts/creature-gate-tests.ts`.
+  `art.partnersV2` ships **0** (no art yet; no mode calls it). The dragon passes its own rules and loads at each LOD; seven ride dragons
+  at LOD2 cost 63 draws / 49 meshes on the phone profile against today's seven procedural bodies' 81 / 60 (the gallery, not the row's
+  sweep: an estimate until the first file).
+- Rows, numbers, flags and what is left: `docs/FEEL-PANEL.md`, "models-k".
+
 ## 10. Phases 6 and 7: results (lane/models-p, 2026-12-22)
 
 The rows, the method and the pictures are in docs/FEEL-PANEL.md, "lane/models-p". The decisions and the findings for the owner are in
