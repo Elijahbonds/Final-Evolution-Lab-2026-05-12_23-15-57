@@ -3452,6 +3452,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
   },
   {
+    id: 'perf.mergeAfterFit', label: 'Body merge waits for the body fitting, so a body merges once (1) / settles on its own clock as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts MERGE_AFTER_FIT',
+    hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/minimapPaths.ts VENICE_MINIMAP_PATHS',
@@ -4597,6 +4602,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.growthReads', label: 'Creatures: a face, membrane wings, paws, the evolution eased in, one mesh in the garden (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/sanctuary/face.ts ART_GROWTH_READS',
     hint: 'Models pass phase 5. 1 = every garden body has a mouth and brows that show its mood (blink, happy, eat, sad, surprised), wings as a skin over three bones, paws at the end of the legs, and an evolution that grows in over about a second with a burst of its element light instead of a pop; the body is drawn as one mesh (its eyes in it). 0 = the body exactly as before. Applies to bodies built after the change.',
+  },
+  // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
+  {
+    id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
+    source: 'lib/babylon/visual/crowd/crowdStands.ts CROWD_SHARE_VAT',
+    hint: 'Venice watchers, the court watchers and every mode stands clone their fan blocks with the body animation manager detached, as the city life crowds already do: about 0.17 MB of GPU memory saved per block. Each fan keeps its own step (its phase is in its own instance numbers). Read when a crowd mounts.',
+  },
+  {
+    id: 'kit.bakedHide', label: 'Kit bodies and rivals: skin under the clothes hidden from the file, before the first frame (1) / measured after it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/bodyHideBake.ts KIT_BAKED_HIDE',
+    hint: 'The body files carry the hidden skin of each garment, baked by the real fitting (scripts/avatar/kit-fit/hide-bake.ts). On: a spawn wearing baked garments gets its mask at once and skips the CPU mask after its first frame (about 97 percent of that fitting). A Creator or NPC build, code-built clothes, a kit pack or any garment not the baked one measure as before.',
+  },
+  {
+    id: 'coast.townsfolkLod', label: 'Coast townsfolk on a phone: their lighter LOD2 bodies (1) / their full bodies, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_LOD',
+    hint: 'The phone tier only. The four townsfolk are forge rivals standing on the street; on 1 each loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps; perf.autoLod rule for a body that is not you) whatever perf.autoLod says. Desktop and TV always load the full bodies. Read when the town loads. Ships 1 (lane/perf-carry, measured at the gate ring on the phone profile: textures 84 MB to 50 MB against the row of 76).',
+  },
+  {
+    id: 'coast.townsfolkWaitMerge', label: 'Coast townsfolk: wait this long at most for each body to join into one mesh before the next one comes (s, 0 off)', def: 3, min: 0, max: 6, step: 0.5, unit: 's', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_WAIT_MERGE',
+    hint: 'The townsfolk come one at a time already; on a phone each body is then joined into one mesh (perf.bodyMergeOn) a few frames after it lands. Above 0 the next body is asked for only once the last one is joined, or after this many seconds, so the street never draws every body in pieces in the same frame (the coast_zone row went over its draw and mesh limits in that window). Where nothing joins (desktop, TV) nobody waits. Read when the town loads. Ships 3 (lane/perf-carry, measured with coast.townsfolkLod 1 at the gate ring: worst sideways frame 168 draws and 103 meshes to 154 and 73 against the row of 164 and 81).',
   },
   // ── lane/rewards-a (owner 2026-12-17: "Rewards, upgrades, fitness tie in" and yes to the 8 rewards calls). The rewards plan's bundles L1, L4,
   // L7 and L8. Constants in lib/rewards/switches.ts, read through feel() there; the server reads the constants, so a device override never pays. ──

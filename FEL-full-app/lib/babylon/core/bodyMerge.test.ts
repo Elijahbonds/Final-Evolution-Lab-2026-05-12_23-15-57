@@ -5,7 +5,7 @@ import {
   Skeleton, StandardMaterial, SubMesh, TransformNode, Vector3, VertexBuffer,
 } from '@babylonjs/core';
 import type { Mesh } from '@babylonjs/core';
-import { BODY_INDEX_JOIN, INDEX_WIDTH_DEFINE, indexJoinPlan, sameProgramButIndexWidth, type ProgramFacts, BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
+import { BODY_INDEX_JOIN, INDEX_WIDTH_DEFINE, indexJoinPlan, sameProgramButIndexWidth, type ProgramFacts, BODY_SHADOW_JOIN, BODY_MERGE_ON, BODY_MERGE_SETTLE_FRAMES, MERGED_PREFIX, SHADOW_SUFFIX, bodyAwarePainterCompare, bodyMergeOnFor, groupKeyOf, meshesAfterMerge, mountBodyMerge, bodyMergeState, shadowClassKey, shadowOrder, shadowRuns, type PartFacts, type ShadowMatFacts } from './bodyMerge';
 import { DirectionalLight, ShadowGenerator } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
@@ -402,4 +402,27 @@ describe('bodyMerge: parts that draw alike in the shadow map share a draw (perf.
     scene.dispose();
   });
 
+});
+
+// lane/perf-carry (coast.townsfolkWaitMerge): a caller spacing its bodies out reads where each body's merge stands
+describe('bodyMerge: bodyMergeState', () => {
+  it('off for a root with no merge (or a tier without one, or once disposed); pending while settling; done once swapped in', async () => {
+    const { scene, root, skeleton, frames } = rig();
+    expect(bodyMergeState(scene, root)).toBe('off');
+    const h = mountBodyMerge(scene, root, skeleton, 1);
+    expect(bodyMergeState(scene, root)).toBe('pending');
+    await frames(3);
+    expect(bodyMergeState(scene, root)).toBe('pending');
+    await frames(BODY_MERGE_SETTLE_FRAMES + 12);
+    expect(merged(scene)).toHaveLength(1);
+    expect(bodyMergeState(scene, root)).toBe('done');
+    h.dispose();
+    expect(bodyMergeState(scene, root)).toBe('off');
+    scene.dispose();
+    const d = rig();
+    d.scene.metadata = { felTier: 'desktop' };
+    mountBodyMerge(d.scene, d.root, d.skeleton, 1);
+    expect(bodyMergeState(d.scene, d.root)).toBe('off');
+    d.scene.dispose();
+  });
 });
