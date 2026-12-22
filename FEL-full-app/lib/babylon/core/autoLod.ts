@@ -35,9 +35,25 @@ const SETS = (bodyLods as { bodies: Record<string, BodyLodRecord> }).bodies;
 export function hasLodSet(url: string): boolean { return Object.prototype.hasOwnProperty.call(SETS, url); }
 export function lodSets(): Readonly<Record<string, BodyLodRecord>> { return SETS; }
 
+/** perf.autoLodRows (lane/models-p, docs/MODELS-PASS-AUDIT.md phase 6): 1 = the rule above runs on the phone in the modes AUTO_LOD_ROWS
+ *  lists, with perf.autoLod itself at 0 (mode by mode, each one turned on only where its own phone row was measured to hold or drop
+ *  on draws and active meshes, upright and sideways, and drop on texture memory); 0 = perf.autoLod alone decides, as before.
+ *  SHIPS 0 until measured (lane rule: a new knob is 0 until its rows say otherwise). */
+export const AUTO_LOD_ROWS_ON = 0;
+/** The modes (scene.metadata.felModeId) whose phone rows held with the LOD files on. Measured, never guessed: see FEEL-PANEL "models-p". */
+export const AUTO_LOD_ROWS: readonly string[] = [];
+/** Pure: the LOD rule's value for a mode: perf.autoLod's, or 1 where perf.autoLodRows is on and lists the mode. */
+export function autoLodValueOf(modeId: string | null | undefined, on: number, rowsOn: number, rows: readonly string[] = AUTO_LOD_ROWS): number {
+  return on >= 0.5 || (rowsOn >= 0.5 && !!modeId && rows.includes(modeId)) ? 1 : 0;
+}
+/** The LOD rule's value in this mode, from the two knobs. */
+export function autoLodValue(modeId?: string | null): number {
+  return autoLodValueOf(modeId, feel('perf.autoLod', AUTO_LOD_ON), feel('perf.autoLodRows', AUTO_LOD_ROWS_ON));
+}
+
 /** Pure: the knob value → on. */
 export function autoLodOnFor(tier: string | null | undefined, on: number): boolean { return on >= 0.5 && tier === 'mobile'; }
-export function autoLodOn(tier: string | null | undefined): boolean { return autoLodOnFor(tier, feel('perf.autoLod', AUTO_LOD_ON)); }
+export function autoLodOn(tier: string | null | undefined, modeId?: string | null): boolean { return autoLodOnFor(tier, autoLodValue(modeId)); }
 
 /** Pure: the level a body LOADS. The player's body LOD1, everyone else LOD2; LOD0 off the phone or with the knob off. */
 export function loadLevelFor(role: 'player' | 'opponent', tier: string | null | undefined, on: number): LodLevel {
@@ -56,8 +72,8 @@ export function lodFileFor(url: string, fallback: string, role: 'player' | 'oppo
 /** The file a body loads on this tier: its LOD (this module's rule) when it has a set and the knob is on, else heroBody's
  *  bodyUrlForTier exactly as before (the `.mobile.glb` of the scan, the coach and the kit bodies on the phone; the file itself
  *  otherwise). */
-export function bodyFileForTier(url: string, tier: string | null | undefined, role: 'player' | 'opponent'): string {
-  return lodFileFor(url, bodyUrlForTier(url, tier), role, tier, feel('perf.autoLod', AUTO_LOD_ON));
+export function bodyFileForTier(url: string, tier: string | null | undefined, role: 'player' | 'opponent', modeId?: string | null): string {
+  return lodFileFor(url, bodyUrlForTier(url, tier), role, tier, autoLodValue(modeId));   // models-p: + the mode, for perf.autoLodRows
 }
 
 /** Size on screen, PLAN-ART-10PHASE "The design" 3 (`assumption:` the plan's numbers): LOD3 under 4 % of the screen's height,

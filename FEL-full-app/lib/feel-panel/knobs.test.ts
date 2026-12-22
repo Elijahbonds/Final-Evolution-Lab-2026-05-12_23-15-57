@@ -1058,4 +1058,26 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
     expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
   });
+
+  it('lane/models-p: perf.autoLodRows is one switch beside perf.autoLod, its constant and its mode list in autoLod.ts', () => {
+    const k = FEEL_KNOB_BY_ID.get('perf.autoLodRows')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Hoops · phone budget']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/core/autoLod.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const AUTO_LOD_ROWS_ON = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'perf.autoLodRows').length).toBe(1);
+  });
+
+  it('lane/models-p: art.sharedSkinGuard (F11) is one switch, its constant in sharedSkinGuard.ts', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.sharedSkinGuard')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · players']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/core/sharedSkinGuard.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const SHARED_SKIN_GUARD = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'art.sharedSkinGuard').length).toBe(1);
+  });
 });

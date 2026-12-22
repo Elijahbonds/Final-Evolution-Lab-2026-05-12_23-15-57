@@ -4313,6 +4313,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },
+  // ── lane/models-p (owner 2026-12-17, the models pass: docs/MODELS-PASS-AUDIT.md phase 6, the people on phones) ──
+  {
+    id: 'perf.autoLodRows', label: 'Bodies on a phone: the lighter LOD files in the modes measured to hold (1) / only where perf.autoLod says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/autoLod.ts AUTO_LOD_ROWS_ON',
+    hint: 'The phone tier only. 1 = the LOD rule of perf.autoLod (you wear LOD1, every other body LOD2, a far body LOD3) runs in the modes listed in AUTO_LOD_ROWS, each one added only after its own phone row was measured upright and sideways with the LOD files on: draws and active meshes held or dropped, texture memory dropped. Every other mode loads as before. perf.autoLod at 1 still turns it on everywhere. 0 = only perf.autoLod decides, as before.',
+  },
+  {
+    id: 'art.sharedSkinGuard', label: 'Bodies: a part moved to CPU skinning keeps its own copy of the shape (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/sharedSkinGuard.ts SHARED_SKIN_GUARD',
+    hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a part shader fails to compile, the engine skins that part on the CPU and writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

@@ -50,6 +50,7 @@ import { defaultFace } from '../../closet/wearable-catalog';
 import { mountSecondaryMotion, type SecondaryMotionHandle } from '../anim/SecondaryMotion';
 import { mountFootPlanting } from '../anim/FootPlanting';
 import { mountBodyMerge, type BodyMergeHandle } from './bodyMerge';
+import { guardSharedSkinning } from './sharedSkinGuard';   // lane/models-p (F11)
 import { mountArtPlayers, type ArtPlayersHandle } from './artPlayersMount';
 import { isOn, readFaceRig } from './artPlayers';   // players-cc0
 import { prefetchFaceRig } from './faceRig';   // art-p1 (2026-12-04): eyes, hair flow, brows
@@ -233,7 +234,8 @@ async function loadContainer(scene: Scene, url: string): Promise<AssetContainer>
 function tierOf(scene: Scene): QualityTier { return (scene.metadata?.felTier as QualityTier | undefined) ?? 'desktop'; }
 // lane/art-pipeline (art plan phase 2, `perf.autoLod`): on the phone tier a body with a built LOD set loads its LOD1 (the player) or
 // LOD2 (everyone else) instead (autoLod.ts bodyFileForTier); every other body, tier and the knob off: bodyUrlForTier as before.
-function heroUrlForTier(url: string, scene: Scene, role: 'player' | 'opponent' = 'player'): string { return bodyFileForTier(url, tierOf(scene), role); }
+// models-p (perf.autoLodRows): the scene's mode rides along, so the rule can be on in the modes whose phone rows were measured to hold.
+function heroUrlForTier(url: string, scene: Scene, role: 'player' | 'opponent' = 'player'): string { return bodyFileForTier(url, tierOf(scene), role, (scene.metadata?.felModeId as string | undefined) ?? null); }
 /** The hero for this scene's tier, falling back to the requested file if the tier's variant will not load — a
  *  texture variant can never brick a spawn (the roster's rule). */
 async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' = 'player'): Promise<{ container: AssetContainer; url: string }> {
@@ -351,6 +353,9 @@ export const CharacterLibrary = {
     // athlete needs. Store bone matrices in a texture so characters do not
     // silently disappear on those devices.
     skeleton.useTextureToStoreBoneMatrices = true;
+    // lane/models-p (F11): a part Babylon moves to CPU skinning takes its own geometry first, so its posed positions never leak into the
+    // container this clone shares geometry with (the kit's hair floated above the head on a later spawn). art.sharedSkinGuard; 0 = as before.
+    guardSharedSkinning(meshes);
 
     // ── THE M30 FIX: restore original clip names on this spawn's animation
     // groups. 'guard_c58' -> 'guard' so aliases (run_forward->run, jab, hook…)
@@ -547,6 +552,7 @@ export const CharacterLibrary = {
     // stood 0.69 m inside the podium (the PLACE eye measured it), the derby pitcher sank into his mound (0.35), and both
     // duelists stood in their 0.12 m disc. A court spawn passes y 0 and snaps exactly as before.
     snapToGround(root, meshes, opts.position?.y ?? 0);
+    guardSharedSkinning(root.getChildMeshes(false));   // lane/models-p (F11): and the parts hung since (accessories, kit packs, variety)
 
     // art phase 1 (lane/art-p1, owner 2026-12-04 "console grade"): after the identity pipe (its hair and eye clone exist), before the merge
     art = mountArtPlayers(scene, { root, meshes, skeleton }, { tier, look: () => secondary.lookAt(), animator });   // players-cc0: + the animator (the face's effort and shout cue)
