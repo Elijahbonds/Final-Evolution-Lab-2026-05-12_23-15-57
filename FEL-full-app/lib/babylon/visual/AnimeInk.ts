@@ -18,6 +18,7 @@ import { phoneSkipsInk, PHONE_INK_TRIM } from '../scene/phoneCasters';
 import { urlLook } from '../scene/QualityTier';
 import { feel } from '@/lib/feel-panel/feel';
 import { findBone } from '../anim/boneLookup';
+import { duelThinInk } from './duelRivalClean';
 
 const INK_COLOR = Color3.FromHexString('#1a1230');      // deep indigo, softer than pure black
 export const INK_WIDTH = 0.015;
@@ -56,7 +57,7 @@ function parseInkStyle(v: unknown): InkStyle | null {
 export function inkStyleFor(modeId: string, search: string | null = typeof window !== 'undefined' ? window.location.search : null): InkStyle {
   const q = search ? new URLSearchParams(search) : null;
   if (q?.get('look') === 'legacy') return 'anime';
-  return parseInkStyle(q?.get('ink')) ?? INK_STYLE_BY_MODE[modeId] ?? 'anime';
+  return parseInkStyle(q?.get('ink')) ?? (duelThinInk(modeId) ? 'distance' : null) ?? INK_STYLE_BY_MODE[modeId] ?? 'anime';   // art.duelRivalClean (0 = the table alone)
 }
 
 /** The hull width for a body `distance` metres from the camera. Pure. */
@@ -81,6 +82,34 @@ export function inkWidthAt(style: InkStyle, distance: number): number {
 // the head-only parts drop their line.
 export const INK_HEAD_OFF = 1;
 export const readInkHeadOff = (): number => urlLook('art.inkHeadOff') ?? feel('art.inkHeadOff', INK_HEAD_OFF);
+
+// ── THE SOFTER LINE IN DAYLIGHT (lane/fel-quality-phase1, Track 1 quick win T1.7) ────────────────────────────────────────────────────
+//
+// The deep indigo line (#1a1230) reads as a harsh purple halo round a body standing in full daylight. With `art.inkDaylightSoft` on, a
+// scene mounted in a DAYLIGHT mood (daylight, alpine, overcast) draws a neutral dark slate line (#2b2f3a), and the fixed anime line is
+// 0.012 m instead of 0.015 m. The distance style keeps its width (it is already about a pixel). Golden hour, dusk, the night game, the
+// indoor arena and the dojo keep the indigo line at full width: the silhouette there must stay crisp. `?look=legacy` keeps today's line.
+// The line is opaque either way (the outline renderer draws no alpha). Picked once, when autoInk mounts. 0 = today everywhere.
+export const INK_DAYLIGHT_SOFT = 0;
+export const readInkDaylightSoft = (): number => urlLook('art.inkDaylightSoft') ?? feel('art.inkDaylightSoft', INK_DAYLIGHT_SOFT);
+export const INK_DAYLIGHT_MOODS: ReadonlySet<string> = new Set(['daylight', 'alpine', 'overcast']);
+export const INK_HEX = '#1a1230', INK_DAYLIGHT_HEX = '#2b2f3a';
+export const INK_DAYLIGHT_WIDTH = 0.012;
+const INK_DAYLIGHT_COLOR = Color3.FromHexString(INK_DAYLIGHT_HEX);
+export interface InkLook { color: Color3; hex: string; width: number }
+const INK_LOOK: InkLook = { color: INK_COLOR, hex: INK_HEX, width: INK_WIDTH };
+const INK_LOOK_DAYLIGHT: InkLook = { color: INK_DAYLIGHT_COLOR, hex: INK_DAYLIGHT_HEX, width: INK_DAYLIGHT_WIDTH };
+/** The mood a scene was lit in, noted by the look stack before it inks (a note beside the scene, not on it: nothing else can see it). */
+const inkMoods = new WeakMap<object, string>();
+export function noteInkMood(scene: object, mood: string): void { inkMoods.set(scene, mood); }
+export const inkMoodOf = (scene: object): string | null => inkMoods.get(scene) ?? null;
+/** The line's colour and anime width for a scene's mood. Pure but for the default reads (the switch, the URL). */
+export function inkLookFor(mood: string | null | undefined, on: boolean = readInkDaylightSoft() >= 0.5,
+  search: string | null = typeof window !== 'undefined' ? window.location.search : null): InkLook {
+  if (!on || !mood || !INK_DAYLIGHT_MOODS.has(mood)) return INK_LOOK;
+  if (search && new URLSearchParams(search).get('look') === 'legacy') return INK_LOOK;
+  return INK_LOOK_DAYLIGHT;
+}
 
 const OUTLINE_VS = 'outlineVertexShader';
 const OUTLINE_LINE = 'vec3 offsetPosition=positionUpdated+(normalUpdated*offset);';
@@ -150,11 +179,11 @@ export function headShare(m: AbstractMesh): { share: 'all' | 'some' | 'none'; in
 }
 
 /** Ink one character's meshes + flatten their materials to cel. */
-export function inkCharacter(meshes: AbstractMesh[], style: InkStyle = 'anime'): void {
+export function inkCharacter(meshes: AbstractMesh[], style: InkStyle = 'anime', look: InkLook = INK_LOOK): void {
   for (const m of meshes) {
     m.renderOutline = style !== 'off';
-    m.outlineColor = INK_COLOR;
-    m.outlineWidth = style === 'off' ? 0 : INK_WIDTH;
+    m.outlineColor = look.color;
+    m.outlineWidth = style === 'off' ? 0 : look.width;
     const mat = m.material as (StandardMaterial & PBRMaterial) | null;
     if (!mat) continue;
     // cel flattening — no glossy hotspots; the rim light supplies the glint
@@ -175,7 +204,8 @@ export function inkCharacter(meshes: AbstractMesh[], style: InkStyle = 'anime'):
  *  skinned mesh that ever spawns — hero, rivals, mobs, the Yeti — gets
  *  inked automatically, existing and future. Returns a disposer.
  *  `style` (A9.6): the mode's ink — see INK_STYLE_BY_MODE; the default is the anime line every caller had. */
-export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = (scene.metadata as { felTier?: string } | null)?.felTier ?? 'desktop'): () => void {
+export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = (scene.metadata as { felTier?: string } | null)?.felTier ?? 'desktop', mood: string | null = inkMoodOf(scene)): () => void {
+  const look = inkLookFor(mood);   // T1.7 (art.inkDaylightSoft, 0 = the indigo line everywhere): read once, at mount
   // art-p1: the sports' contour leaves the head (INK_HEAD_OFF above); the anime line is untouched. Read once, at mount.
   const headOff = style === 'distance' && readInkHeadOff() >= 0.5;
   const webgpu = !!(scene.getEngine() as { isWebGPU?: boolean }).isWebGPU;
@@ -203,7 +233,7 @@ export function autoInk(scene: Scene, style: InkStyle = 'anime', tier: string = 
       if (h.share === 'all') st = 'off';
       else if (h.share === 'some' && !webgpu) headIndex.set(m, h.index);
     }
-    inkCharacter([m], st);
+    inkCharacter([m], st, look);
     if (!m.renderOutline) return;
     if (style === 'distance') inked.push(m);
   };
