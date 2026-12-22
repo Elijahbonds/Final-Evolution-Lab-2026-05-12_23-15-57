@@ -2522,6 +2522,27 @@ one mesh. Both fixes ship on, reversible, flagged (docs/FEEL-PANEL.md, "perf-car
 
 The row's budget is not raised and its measured numbers are not re-written. For the owner's eye: the LOD2 townsfolk close up.
 
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1, rw2, rw3's cap, rw4 and sharing (carried out on `lane/rewards-a`, 2026-12-21)
+
+Bundles L1, L4, L7 and L8 of the rewards plan; switches and proofs in docs/FEEL-PANEL.md, "rewards-a".
+
+- **rw1, the training loop:** one "Trained today" tick a day from the daily drill, a FEL program day, a coach session or a Mirror
+  set. It pays 20 XP once a day inside the daily XP cap, and a coach session or Mirror set counts the streak day (no Lab Credits).
+  A youth's Mirror and program rows are never read. The Train line and its route wait on `TRAINING_DAYS_ENABLED` (env, off).
+- **rw2, chapter pay:** once per chapter per account, 2,000 XP + 300 season XP + 100 Lab Credits + one earned-only look, with
+  server-time plausibility. The route waits on `ADVENTURE_CHAPTER_PAY_ENABLED` (env, off).
+- **rw3, the cap only:** Lab Credits from wins stop at 150 a day. The closet of earned-only looks priced in Lab Credits is another
+  lane's.
+- **rw4:** the end card no longer shows the profile shards.
+- **Sharing:** every share link carries a verified adult's code; "Share FEL" on the end card and the profile; the friends ladder.
+  A tap pays nothing; teens and under-13s earn nothing from sharing and their links carry no code. The referral pay is unchanged.
+
+Waiting on the owner: the two env flags; the look names; whether a Pacific-day streak (`rewards.streakPtDay`) and the PRQ split
+(`rewards.prqSplit`) ship.
+
+Defaults taken by lane/rewards-a (reversible, flagged): the win cap 150; 90 seconds a checkpoint; the training kinds;
+"Friends you brought" counts sign-ups.
+
 ## 2026-12-22 — the models pass: Kaelor and the retired athletes (owner, in chat: "Yes to both")
 
 - **Which Kaelor (MODELS-PASS-AUDIT §8, call 1): A, as recommended.** Kaelor's frame is every species' last, flying stage, with four

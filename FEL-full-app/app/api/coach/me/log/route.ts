@@ -5,6 +5,8 @@ import { currentUserId, bad } from '@/lib/camp/server';
 import { saveClientLog } from '@/lib/coach/todayServer';
 import { settleRecoveryFor } from '@/lib/prq-recovery';
 import { teenGateRefusal } from '@/lib/coach/teenGateServer';
+import { recordTrainingDay } from '@/lib/training-day/server';   // lane/rewards-a (L1)
+import { recordDeps } from '@/lib/training-day/deps';
 
 /**
  * POST /api/coach/me/log — the client logs a session (lane 1 C2).
@@ -37,5 +39,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(err, { status });
   }
   if ((body as Record<string, unknown>).complete) await settleRecoveryFor(prisma, userId);
+  // lane/rewards-a (L1, rewards plan R2/R3): a finished coach session is a training day — the play streak day (no Lab Credits)
+  // and the day's training XP, each behind its rewards.* switch. Best-effort and after the save: it never changes this answer.
+  if ((body as Record<string, unknown>).complete) {
+    await recordTrainingDay(prisma, userId, 'coach', new Date(), recordDeps(prisma)).catch((e) => console.warn('[coach/me/log] training day not recorded', e));
+  }
   return NextResponse.json({ clientSession: r.clientSession });
 }

@@ -7,6 +7,7 @@ import { readRecord } from '../../creator/CreatorRecord';
 import { cachedIdentity, type EquippedCard } from '../core/playerIdentity';
 import { sessionStore } from '../core/sessionStore';
 import type { RingIcon } from './PlayerRing';
+import { strayIconFixOn } from './strayIcon';
 
 export const PLAYER_ICON_KEY = 'fel-player-icon';
 const ICONS: RingIcon[] = ['basketball', 'music', 'camera', 'controller', 'dance', 'art', 'pen', 'chef', 'fashion'];
@@ -56,12 +57,13 @@ export function readPlayerIcon(
   card: EquippedCard | null | undefined = cachedIdentity()?.card,
   modeId: string | null = sessionStore.view().modeId,
 ): RingIcon {
-  const chosen = readPlayerIconChoice(); if (chosen) return chosen;
+  const chosen = readPlayerIconChoice(); if (chosen && !strayIconFixOn()) return chosen;
   const inMode = (icon: RingIcon): RingIcon => {
     if (icon !== 'basketball' || !modeId || iconForDiscipline(modeId) === 'basketball') return icon;
     const own = iconForDiscipline(modeId);
     return SPORT_ICONS.includes(own) ? own : 'controller';
   };
+  if (chosen) return inMode(chosen);   // quality plan #4 (hud.strayIconFix): a chosen basketball stays out of the other sports too
   if (card?.mode) return inMode(iconForDiscipline(card.mode));
   const rec = readRecord();
   if (rec) {
