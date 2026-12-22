@@ -4221,6 +4221,169 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/perf-grade (owner 2026-12-17: the Performance Grade, every mode, 1v1 included). Group "Performance grade". perf.grade is the
+  // whole grade; each mode has its own switch, 1 only where a played rig run proved it (docs/FEEL-PANEL.md "perf-grade"). 0 = no card,
+  // no chip, nothing stored. The grade pays nothing either way. ─────────────────────────────────────────────────────────────────────
+  {
+    id: 'perf.grade', label: 'Performance grade: on (each mode also needs its own switch)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE',
+    hint: 'One A+ to F grade at the end of a match with the two or three parts that counted and one next time tip, plus a small live GRADE chip where the mode has a HUD. Kept on this device only; pays nothing. 0 = off in every mode.',
+  },
+  {
+    id: 'perf.gradeHoops1v1', label: 'Performance grade in Hoops 1v1', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_HOOPS1V1',
+    hint: 'Shows the grade card at the end of Hoops 1v1 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeHoops3v3', label: 'Performance grade in Hoops 3v3', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_HOOPS3V3',
+    hint: 'Shows the grade card at the end of Hoops 3v3 (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeThreePoint', label: 'Performance grade in Three-point contest', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_THREE_POINT',
+    hint: 'Shows the grade card at the end of Three-point contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDunkContest', label: 'Performance grade in Dunk contest', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNK_CONTEST',
+    hint: 'Shows the grade card at the end of Dunk contest (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDunkduel', label: 'Performance grade in Dunk duel', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DUNKDUEL',
+    hint: 'Shows the grade card at the end of Dunk duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeTennis', label: 'Performance grade in Tennis', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_TENNIS',
+    hint: 'Shows the grade card at the end of Tennis (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeVolleyball', label: 'Performance grade in Volleyball', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_VOLLEYBALL',
+    hint: 'Shows the grade card at the end of Volleyball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeTiebreak', label: 'Performance grade in Tiebreak', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_TIEBREAK',
+    hint: 'Shows the grade card at the end of Tiebreak (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeGolf', label: 'Performance grade in Golf', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_GOLF',
+    hint: 'Shows the grade card at the end of Golf (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDerby', label: 'Performance grade in Home run derby', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DERBY',
+    hint: 'Shows the grade card at the end of Home run derby (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeBaseball', label: 'Performance grade in Baseball', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_BASEBALL',
+    hint: 'Shows the grade card at the end of Baseball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSoccer', label: 'Performance grade in Soccer', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SOCCER',
+    hint: 'Shows the grade card at the end of Soccer (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeFootball', label: 'Performance grade in Football', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_FOOTBALL',
+    hint: 'Shows the grade card at the end of Football (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSprint', label: 'Performance grade in Sprint', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SPRINT',
+    hint: 'Shows the grade card at the end of Sprint (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeFreerun', label: 'Performance grade in Free run', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_FREERUN',
+    hint: 'Shows the grade card at the end of Free run (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeBigAir', label: 'Performance grade in Big air', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_BIG_AIR',
+    hint: 'Shows the grade card at the end of Big air (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSkateboarding', label: 'Performance grade in Skateboarding', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SKATEBOARDING',
+    hint: 'Shows the grade card at the end of Skateboarding (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSnowboarding', label: 'Performance grade in Snowboarding', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SNOWBOARDING',
+    hint: 'Shows the grade card at the end of Snowboarding (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeSurfing', label: 'Performance grade in Surfing', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SURFING',
+    hint: 'Shows the grade card at the end of Surfing (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeVelocityKart', label: 'Performance grade in Velocity Kart', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_VELOCITY_KART',
+    hint: 'Shows the grade card at the end of Velocity Kart (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeAeroAces', label: 'Performance grade in Aero Aces', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_AERO_ACES',
+    hint: 'Shows the grade card at the end of Aero Aces (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeKarateVersus', label: 'Performance grade in Karate versus', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_VERSUS',
+    hint: 'Shows the grade card at the end of Karate versus (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeMixedcombat', label: 'Performance grade in Mixed combat', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_MIXEDCOMBAT',
+    hint: 'Shows the grade card at the end of Mixed combat (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeShowdown', label: 'Performance grade in Showdown', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_SHOWDOWN',
+    hint: 'Shows the grade card at the end of Showdown (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDuel', label: 'Performance grade in Duel', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DUEL',
+    hint: 'Shows the grade card at the end of Duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeKarateEndless', label: 'Performance grade in Karate endless', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_ENDLESS',
+    hint: 'Shows the grade card at the end of Karate endless (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeCarnival', label: 'Performance grade in Carnival', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_CARNIVAL',
+    hint: 'Shows the grade card at the end of Carnival (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeWhoSceneIt', label: 'Performance grade in Who Scene It', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_WHO_SCENE_IT',
+    hint: 'Shows the grade card at the end of Who Scene It (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeBrainBrawl', label: 'Performance grade in Brain Brawl', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_BRAIN_BRAWL',
+    hint: 'Shows the grade card at the end of Brain Brawl (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeDance', label: 'Performance grade in Dance', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_DANCE',
+    hint: 'Shows the grade card at the end of Dance (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
+  {
+    id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    source: 'lib/performance-grade/switches.ts PERF_GRADE_MUSIC',
+    hint: 'Shows the grade card at the end of Music (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
+  },
   // ── lane/city-finish (2026-12-17; FEEL-PANEL.md "city-finish"). Group "City · shell". Measured: the same picture, pixel for pixel. ──
   {
     id: 'city.farTrim', label: 'Lanternside: the far city leaves out the box faces hidden inside another box (1) / draws every face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
@@ -4319,7 +4482,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Models pass phase 2. 1 = the creature partner in the story, the yard, the Coast and the Battle Royale, and the Coast creatures, wear the Sanctuary body (species, stage, line, tint, accessory) baked into one mesh, moving by its speed, a tucked pose in the air and a squash on landing. A body that will not build falls back to the capsule. 0 = the capsule stand-in exactly as before. Applies to bodies built after the change.',
   },
   {
-    id: 'art.creatureGait', label: 'Creatures: feet that plant, a hop for the sprout, a lean into turns (1) / the old swing (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    id: 'art.creatureGait', label: 'Creatures: feet that plant, a hop for the sprout, a lean into turns (1) / the old swing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/sanctuary/gait.ts ART_CREATURE_GAIT',
     hint: 'Models pass phase 3. 1 = every garden body (the Sanctuary, and the road with art.creatureBodyV1) places its feet: a foot on the ground moves back at the ground speed so it does not slide, the stride lengthens with speed, the sprout hops and holds still between hops, the body leans into a turn and the head leads it. 0 = the swing as before. Applies to bodies built after the change.',
   },

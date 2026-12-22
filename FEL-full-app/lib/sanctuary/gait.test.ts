@@ -11,11 +11,12 @@ const scene = (): Scene => new Scene(new NullEngine());
 const SPEED = { quad: { walk: 1.3, run: 4.2 }, strider: { walk: 1.5, run: 4.8 }, round: { walk: 0.9, run: 3.0 } } as const;   // roster.ts SHAPE_SPEED
 
 describe('gait.ts: the planted gait', () => {
-  it('ships 0 (today exactly) and a body built without it keeps the sine', () => {
-    expect(ART_CREATURE_GAIT).toBe(0);
+  it('ships 1 (phase 10, measured): a body built by default plants its feet, and 0 (gait false) keeps the sine exactly', () => {
+    expect(ART_CREATURE_GAIT).toBe(1);
     const sc = scene();
-    expect(buildGardenBody(sc, { id: 'a', shape: 'quad', element: 'fire', stage: 1 }).gait).toBeNull();
-    expect(buildGardenBody(sc, { id: 'b', shape: 'quad', element: 'fire', stage: 1, gait: true }).gait).not.toBeNull();
+    expect(buildGardenBody(sc, { id: 'a', shape: 'quad', element: 'fire', stage: 1 }).gait).not.toBeNull();
+    expect(buildGardenBody(sc, { id: 'b', shape: 'quad', element: 'fire', stage: 1, gait: false }).gait).toBeNull();
+    expect(buildGardenBody(sc, { id: 'c', shape: 'quad', element: 'fire', stage: 1, gait: true }).gait).not.toBeNull();
   });
 
   it('a stance foot moves back at exactly the ground speed; a swing foot lifts and comes forward', () => {

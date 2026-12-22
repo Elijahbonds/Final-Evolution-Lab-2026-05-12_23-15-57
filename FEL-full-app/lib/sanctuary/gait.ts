@@ -19,8 +19,11 @@
  * commented hook, only when the body was built with `art.creatureGait` on (0 = today's sine, exactly).
  */
 
-/** art.creatureGait: 1 = the planted gait (this file); 0 = today's walk cycle exactly. */
-export const ART_CREATURE_GAIT = 0;
+/**
+ * art.creatureGait: 1 = the planted gait (this file); 0 = today's walk cycle exactly. Ships 1 (models pass phase 10, the bar met: slide
+ * 100 % -> 0-4 % on every shape and stage, no mesh added so the sanctuary row is unchanged, the move frames on the sheet).
+ */
+export const ART_CREATURE_GAIT = 1;
 
 const G = 9.8;
 /** [new, this lane] The stride against the leg's length: at rest 0.7 L, longer with a Froude-like speed (v / √(gL)), at most 1.5 L. */

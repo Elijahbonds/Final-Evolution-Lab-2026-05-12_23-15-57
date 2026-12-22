@@ -46,6 +46,9 @@ import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: 
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
 import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
 import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
+import { PerfGradeCard } from './perf-grade/grade-card';   // lane/perf-grade: the Performance Grade on the end card (perf.grade)
+import { perfLiveSnapshot } from '@/lib/performance-grade/live';   // lane/perf-grade
+import { perfGradeOn } from '@/lib/performance-grade/switches';   // lane/perf-grade
 import {
   type CarnivalStop, type CarnivalRunState,
   recordCarnivalResult, clearCarnivalRun,
@@ -206,6 +209,7 @@ function GameShellInner({
   const [recapCoins, setRecapCoins] = useState<{ coins: number; capped: boolean } | null>(null);
   const finishUser = useRef<string | null>(null);   // QA-H2: the signed-in user a finish is saved under (/api/profile)
   const runSeq = useRef(0);   // a grant that lands after REPLAY belongs to the run before it
+  const perfLiveAtEnd = useRef<Record<string, number | string | boolean | undefined> | null>(null);   // lane/perf-grade: the mode's live tally as the run ended
   const [carnivalRun, setCarnivalRun] = useState<CarnivalRunState | null>(null);
   const [storyReward, setStoryReward] = useState<{ rewardLC: number; badge?: { name: string } | null } | null>(null);
   /** The Story route refused this run (end-card-refusal): the card says why instead of saying nothing. */
@@ -345,6 +349,7 @@ function GameShellInner({
 
   const handleEnd = useCallback(
     (res: GameResult) => {
+      perfLiveAtEnd.current = perfLiveSnapshot(mode);   // lane/perf-grade: read before the mode is disposed (the grade only; never posted)
       setResult(res);
       // Which run this is, read NOW: the card and its REPLAY show before /api/sessions answers, and Brain Brawl's REPLAY in
       // place is instant — a read taken after the round-trip saw the rematch's number and passed run 1's coins off as run
@@ -893,7 +898,7 @@ function GameShellInner({
               onReplay={replay}
               onNavigate={(href) => router.push(href)}
               /* MULTIPLAYER: a game friends can play together offers the couch (not on a staked run); KNOWLEDGE-FEED v1: one card for the idle moment */
-              sideCards={<>{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}
+              sideCards={<>{perfGradeOn(mode) && !arenaRefused && <PerfGradeCard mode={mode} run={result} live={perfLiveAtEnd.current} />}{!arenaMatchId && <PartyInvite modeId={mode} variant="card" />}<LearnWhileYouWait compact /></>}   /* lane/perf-grade: the Performance Grade first (perf.grade) */
               /* hoops-builder phase B (owner 2026-11-12): a casual 1v1 / 3v3 result offers the hoops builder (lib/creator/hoops/links.ts) */
               extraActions={resultsAction(mode, pageSearch())?.concat(cupActions(pageSearch()) ?? []) ?? cupActions(pageSearch())}   /* lane/hoops-online: + Back to the bracket on a Last Form Standing game */
             />
