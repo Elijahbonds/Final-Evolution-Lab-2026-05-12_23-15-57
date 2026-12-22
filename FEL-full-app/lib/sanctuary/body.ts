@@ -295,7 +295,10 @@ export function buildGardenBody(scene: Scene, spec: BodySpec): GardenBody {
     },
   };
   // lane/models-c (phase 5): one mesh a body (bodyBake.ts: the same parts, posed from the same nodes)
-  if (bake) { bakeGardenBody(scene, g, { ownMaterial: spec.ownMaterial }); g.baked = true; }
+  if (bake) {
+    // a bake that fails leaves the body as its parts (built untrimmed: one mesh a part, as the road and the tests build it)
+    try { bakeGardenBody(scene, g, { ownMaterial: spec.ownMaterial }); g.baked = true; } catch (e) { console.warn('[FEL-MODELS] garden bake: the parts instead', e); }
+  }
   if (reads && spec.growFrom != null && spec.growFrom < spec.stage) g.grow = startGrow(scene, g, spec, markAt === head ? null : markAt, glow);
   return g;
 }
