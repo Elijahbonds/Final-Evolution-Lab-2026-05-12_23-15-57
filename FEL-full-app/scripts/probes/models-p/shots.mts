@@ -34,6 +34,8 @@ const SHOT_SCALE = Number(process.env.SHOT_SCALE ?? 2);
 const SHARES = (process.env.SHARES ?? '0.08,0.06,0.045,0.04,0.035,0.025').split(',').map(Number);
 fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number }> = { portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 }, desktop: { width: 960, height: 600 } };
+// DESKTOP_W/H: a smaller desktop window (the desktop tier forced with ?tier=desktop is slow on a software-GL box)
+if (process.env.DESKTOP_W) VIEW.desktop = { width: Number(process.env.DESKTOP_W), height: Number(process.env.DESKTOP_H ?? 400) };
 
 const INIT = `(() => {
   const realNow = performance.now.bind(performance);
