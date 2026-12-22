@@ -7240,7 +7240,8 @@ front and the three-quarter. No idle fold: the stage's own flap still moves the 
 **Pictures** (`scripts/probes/models-k/gallery.sh`, `SIDE_SHOT=1` for the side view; `scripts/probes/kaelor-wings/sheets.sh`): in
 `/tmp/claude-0/s/588657014458/scratchpad/kaelor-wings/evidence/`. The "stick" side is the first frame (`587bba50`, knob 1), the
 "after2" side this lane's. `grid-kgarden-{close,tq,play}.jpg` (before above after) and `-stick` / `-after2` alone;
-`finish-{ember,sand,tide,court}-after2.jpg` (one a finish: the three species across every view) and their `-stick` twins.
+`finish-{ember,sand,tide,court}-after2.jpg` (one a finish: the three species across every view) and their `-stick` twins. `grid-kgarden-play-crop.jpg`: the play-distance
+shots cropped 4x around the creature (before above after), to judge the phone read.
 
 **What is left.** The owner's look at the sheets before main. The names stay [PLACEHOLDER]; Chapters 6 and 7 (Sand, Tide) still do not
 exist, so today a Swift or Sage partner shows the bare frame.
