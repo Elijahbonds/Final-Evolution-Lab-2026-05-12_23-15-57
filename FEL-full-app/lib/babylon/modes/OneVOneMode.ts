@@ -292,6 +292,7 @@ import {   // IMPROVE (2026-10-06) #1 #2 #3 #4 #10: the pure rules (onevoneRules
   hintFor, hintSwap, pushPip, emptyBox, hintDeviceFor, type HintDevice,
 } from './onevoneRules';
 import { camFlipOn, camDunkHoldOn } from '../core/CameraDirector';   // CAM-2 / CAM-4 switches, off by default
+import { perfLiveSource } from '@/lib/performance-grade/live';   // lane/perf-grade: the Performance Grade's live tally (read by the HUD chip and the end card)
 
 /** Exported so hoop-alignment-tests can check it against the venue's hoop. */
 export const RIM = new Vector3(0, RIM_HEIGHT_M, -0.6);
@@ -596,6 +597,9 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** #10: the last five graded releases (onevoneRules.pushPip), and #4: my box score for the end card. */
   let pips = '';
   let box = emptyBox();
+  /** lane/perf-grade: the grade's own tally (release timing; the run's clock), never in the posted stats. */
+  const perfT = { timed: 0, greens: 0, t0: 0 };
+  let perfDrop: (() => void) | null = null;
   /** #7 #12 #20: the venue's ambient (the gulls), disposed with the mode. */
   let ambient: AmbientHandle | null = null;
   let foeStunSec = 0;
@@ -1234,6 +1238,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // NB-1 (HONEST-START): load() ran at page load, before the start screen's OPPONENT / WIN BY 2 picks — this run plays the pick
     onPlay(ctx: ModeContext) {
       if (myScore !== 0 || foeScore !== 0) return;   // only before the first bucket
+      perfT.t0 = performance.now();   // lane/perf-grade: the grade's clock starts with play
       foeLens?.setTier(runTier());   // lane/hoops-round2 HOP-02: the pick's reaction delay
       evoStart(); putHud(ctx, { winBy2: winCond.winBy2 });   // lane/hoops-powers: the READY screen's form, card switch and tier (the load's seed)
       const r = readRules();
@@ -1307,6 +1312,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       modeClock = 0; bannerUntil = 0; timers.length = 0; lastUpdateMs = -1; meFlightTick = null; foeFlightTick = null;
       ctx.camDirector.holdAir(false);   // CAM-4: no flight, so no dunk framing held over from the last run
       hudMemo.clear(); hintShown = ''; hintAt = 0; hintPossession = null; pips = ''; box = emptyBox();
+      perfT.timed = 0; perfT.greens = 0; perfT.t0 = performance.now();   // lane/perf-grade
       knobs = ONEVONE_TIER[runTier()] ?? ONEVONE_TIER.pro;
       bumpStripChance = aiBumpStripChance(runTier()); bumpStripCooldown = bumpStripCooldownMs(runTier());   // OV75-1
       winCond = winRule(TARGET_SCORE, typeof window !== 'undefined' && winBy2Requested(window.location.search, { picked: readWinBy2Pick(), dev: process.env.NODE_ENV === 'development' }));
@@ -1458,6 +1464,11 @@ export const OneVOneMode: ModeDefinition = (() => {
       resetPositions();
       { const w = await warmCourtShaders(ctx.scene); if (w) { lm.mark('warm'); console.info(`[1V1-LOAD] shader warm: ${w.meshes} meshes, ${w.ready ? 'all ready' : 'capped'}`); } }   // lane/cam-impact
       putHud(ctx, { score: myScore, foeScore, target: TARGET_SCORE, momentum: 0, turbo: 100, winBy2: winCond.winBy2, shotPips: '' });   // IMPROVE (2026-10-06) #3 #10 #11
+      // lane/perf-grade: the live tally — the box, the release timing and the run's score and clock, read about once a second by the HUD chip
+      perfDrop?.(); perfDrop = perfLiveSource('hoops1v1', () => ({ foeScore, ...box, perfTimed: perfT.timed, perfGreens: perfT.greens, perfScore: myScore, perfOpp: foeScore, perfTarget: TARGET_SCORE, perfSec: (performance.now() - perfT.t0) / 1000 }));
+      // lane/perf-grade: the grade rig's seam (dev only) — play to n instead of the run's target, so a played rig run reaches the real
+      // ending (checkGameOver, ctx.end) inside one hold of the shared lock
+      if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).perfGrade = { playTo: (n: number) => { TARGET_SCORE = n; winCond = winRule(n, false); putHud(ctx, { target: n }); } };
       // dev probes (ONEVONE-DEFENSE-LOGIC): the possession machine, readable without the HUD
       if (process.env.NODE_ENV === 'development') {
         (ctx.scene.metadata ??= {}).onevone = { possession: () => possession, defPhase: () => defPhase, attackPhase: () => attacker.phase, foeRoot: foe.root, myJumpAge: () => myJumpAge, block: () => contestJump(ctx), driveSpeed: () => foeVelLast.length(), takingCharge: () => takingCharge, flightK: () => dunkFlight?.k ?? -1, contacts: () => devContacts.slice(), luck: (v: number | null) => { defenseLuck = v; }, bumpAge: () => bumpAge, handUp: () => ({ me: meHandUp, foe: foeHandUp }), animState: () => ({ me: meAnimTree.state, meHeld: meAnimTree.held ?? '' }), carry: () => ({ mine: possession === 'mine' && carrying, active: !!meCarry?.active, side: meCarry?.side ?? '', hand: meCarry?.hand ?? '' }), /* HOOPS MOTION phase 3: the hand each live dribble is on (the athlete's, as drawn) — the probe's deliberate off-hand frames */ carryHands: () => { const o: Record<string, string> = {}; if (meCarry?.active) o.me = meCarry.hand[0]; if (foeCarry?.active) o.foe = foeCarry.hand[0]; return o; }, ended: () => ended, kinetic: () => ({ ...kin, ltHeld, cuts: meDribble.cuts, vault: !!vault, dist: distXZ(me.root.position, foe.root.position), closing: (() => { const d = foe.root.position.subtract(me.root.position); d.y = 0; const l = d.length(); return l > 1e-3 ? -(foeVelLast.x * d.x + foeVelLast.z * d.z) / l : 0; })(), loose, meSpeed: meVelEst.length() }), post: () => ({ posting, spinning: !!spin, brace: !!meSlot.intent.brace, can: canPostUp(me.root.position, RIM_FLOOR, foeStunSec > 0 || foeFloored ? null : foe.root.position), carrying, shooting, finish: !!finish, gather: !!gather, foeStun: foeStunSec, armed: spinArmed, pump: pumpWindow, glass: !!banked, held: meAnimTree.held ?? '' }), foeJob: () => (foeBrain?.boxing ? 'boxout' : foeBrain?.job ?? ''), foeBoxing: () => !!foeBrain?.boxing, defend: () => { if (!ended && possession === 'mine') startDefense(ctx, 'PROBE — DEFEND!'); }, offense: () => { if (!ended) resetPositions(); }, standing: () => { /* DEFENSE-LOOK probe geometry: me a stride in front of the rim with the ball, the rival stunned, the tank full — the standing dunk's set-up */ if (ended) return false; if (possession !== 'mine') resetPositions(); foeStunSec = 1.6; me.root.position.set(RIM_FLOOR.x + 0.35, 0, RIM_FLOOR.z + 1.15); meDribble.vel.set(0, 0, 0); meDribble.setFacing(yawTo(me.root.position, RIM_FLOOR)); turbo.t01 = 1; console.info('[1V1-CONTACT] probe standing geometry set'); return true; }, poster: () => { if (ended) return false; /* A poster needs three things at once: my possession, a run-up, and a defender ON HIS FEET inside 1.5 m    between me and the ring. A driver cannot arrange that — bumping him on the way in keeps him STUNNED,    and 1v1 passes a null defender while he is stunned, so contestDrive returns its no-defender sentinel    (t NaN lateral NaN) and the contact dunk can never be read. This seam sets the geometry up exactly    once, the same way defend()/offense() exist so a probe can reach either possession deterministically. */ if (possession !== 'mine') resetPositions(); foeStunSec = 0; foeFloored = false; posterVictim = null; victimSlide = null; const toRim = RIM_FLOOR.subtract(me.root.position); toRim.y = 0; if (toRim.lengthSquared() < 1e-4) return false; toRim.normalize(); /* far enough out for a real run-up: the dribble controller integrates its own velocity from the stick    and discards a direct write, so the drive-dunk speed minimum is only met by actually accelerating. */ me.root.position.set(RIM_FLOOR.x - toRim.x * 5.2, 0, RIM_FLOOR.z - toRim.z * 5.2); foe.root.position.set(RIM_FLOOR.x - toRim.x * 1.3, 0, RIM_FLOOR.z - toRim.z * 1.3); face(foe.root, yawTo(foe.root.position, me.root.position)); meDribble.setFacing(yawTo(me.root.position, RIM_FLOOR)); meDribble.vel.copyFrom(toRim.scale(6.2)); turbo.t01 = 1; console.info('[1V1-CONTACT] probe poster geometry set'); return true; } };   // BIOMECH-HOOPS-WAVE1: `defend()` / `offense()` let a probe reach either possession deterministically
@@ -2826,6 +2837,7 @@ export const OneVOneMode: ModeDefinition = (() => {
 
     dispose() {
       if (keyBus) keyBus.keyRStick = false;
+      perfDrop?.(); perfDrop = null;   // lane/perf-grade
       highDir?.setHighView(null); highDir = null;   // lane/hoops-cam
       // IMPROVE (2026-10-06) #13: the mode is over for everything it deferred — no queued beat, no flight, no banner clear runs into
       // the bodies disposed below (later() checks `ended` and the token; the queue is emptied besides)
@@ -3848,6 +3860,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     shooting = false;
     myJumperQuality = quality;   // HOOPS-10PHASE-2 phase 9: kept past the release for the make's own camera pulse
     box.fga++;   // IMPROVE (2026-10-06) #4: every release is an attempt (a blocked one too)
+    perfT.timed++; if (quality === 'perfect' || quality === 'good') perfT.greens++;   // lane/perf-grade: a release inside the window is on time
     pips = pushPip(pips, quality); putHud(ctx, { shotPips: pips });   // IMPROVE (2026-10-06) #10: the timing bias, on the HUD
     const pctMod = currentShot?.pctMod ?? 1;
     // D3: the contest at the RELEASE (a hand up, a contest jump, the body) bites the make chance itself
