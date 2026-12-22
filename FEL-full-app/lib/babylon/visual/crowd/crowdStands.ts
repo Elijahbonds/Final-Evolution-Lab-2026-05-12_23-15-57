@@ -52,7 +52,7 @@ export interface CrowdOptions {
   /** lane/city-c8 (city.lifeNpcs): clone each block's body with its VAT manager detached. Mesh.clone deep-copies the manager, and
    *  the copy's RawTexture.clone allocates a fresh float texture it then drops for the shared one: ~0.17 MB of GPU memory per block
    *  that nothing frees (measured on the phone rig: +0.34 MB at the courts). The block wears the body's own manager either way.
-   *  Absent: as before (every other crowd is unchanged). */
+   *  Absent: as before. lane/perf-carry: every other caller now passes `crowdShareVatOn()` (knob crowd.shareVat, below). */
   shareVat?: boolean;
 }
 
@@ -127,6 +127,16 @@ export function crowdShade(s: Pick<Seat, 'pos'>, on: boolean): [number, number, 
 }
 /** `?lookon=crowdvariety` turns it on for one load (the A/B). */
 export const crowdVarietyOn = (): boolean => feel('crowd.varietyV2', CROWD_VARIETY_V2) >= 0.5 || lookFeatureOn('crowdvariety');
+
+// ── lane/perf-carry (2026-12-17; FEEL-PANEL "city-c8" carry-over): crowd.shareVat ──────────────────────────────────────────────
+// city-c8 found that each fan block's Mesh.clone deep-copies its body's baked-animation manager, whose RawTexture.clone allocates a
+// fresh float texture (~0.17 MB on the GPU) that nothing frees; it opted the city's life crowds out of the copy (`shareVat`). Every
+// other caller (Venice's watchers, the court watchers, every mode's stands) asks through this switch. Each fan's own phase lives in
+// its block's per-instance VAT numbers (loopOffset of Seat.phase), not in the manager, so sharing the manager keeps every fan out of
+// step. 0 = those crowds clone as before (the city's life crowds always share).
+export const CROWD_SHARE_VAT = 1;
+/** Should a crowd's blocks share their body's VAT manager (no stray copy)? Read at mount. */
+export const crowdShareVatOn = (): boolean => feel('crowd.shareVat', CROWD_SHARE_VAT) >= 0.5;
 
 export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions = {}): CrowdHandle {
   const tier = crowdTierOf(opts.tier ?? (scene.metadata as { felTier?: string } | null)?.felTier);

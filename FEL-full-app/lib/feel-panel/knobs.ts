@@ -3045,6 +3045,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and high only, phones never. Contact-hardening shadows: a shadow is crisp where it touches what casts it (a shoe on the court) and softens with distance, so a landing player shadow tightens under them. The value is how quickly it softens. 0 = evenly soft, as before. Applies on the next game load.',
   },
   {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'look.ringChevronFit', label: 'Player badge: the pointer under it drawn whole (1) / cut off into a dash, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    source: 'lib/babylon/visual/PlayerRing.ts RING_CHEVRON_FIT',
+    hint: 'The small triangle under the badge ran off its picture, leaving a flat dash. 1 draws the whole triangle inside it. Same size badge.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'look.phoneFeetPoolStrong', label: 'Phone: a darker, slightly wider shadow pool under each player (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    source: 'lib/babylon/visual/contactShadow.ts PHONE_FEET_POOL_STRONG',
+    hint: 'The pool is at least 0.8 dark with a wider soft core. No extra drawing work. Desktop is unchanged, and so is look.phoneFeetPool.',
+  },
+  {
     id: 'hoops.passVariantsOn', label: 'Pass button: hold = lob, double tap = bounce (1) / every press is the pass as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · passing',
     source: 'lib/babylon/hoops/passVariants.ts PASS_VARIANTS_ON',
     hint: '3v3. On: a plain tap is the pass as today, a hold throws a lob, a second press inside the double-tap window throws a bounce pass. A plain tap then waits for the window to close before it is thrown. A hold no longer sells the pass fake. Off: every press throws on its own frame, as before.',
@@ -3104,6 +3116,30 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.hudSafeZones', label: 'Phone upright: hint lines and the boost gauge drawn above the touch controls (1) / under them, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/hudSafeZones.ts HUD_SAFE_ZONES',
+    hint: 'Every mode but the dunk. The lines move up by the height of the controls. A screen with no room above them is left as it was.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hud.strayIconFix', label: 'Player badge: no basketball outside the hoops games, no badge without its ring (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/babylon/visual/strayIcon.ts HUD_STRAY_ICON_FIX',
+    hint: 'A skater or fighter shows that sport\'s own badge, and the ride modes no longer leave a badge floating beside the rider in play.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.placeholderSweep', label: 'City names drawn with no working-note tag at either end (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/placeholderTags.ts PLACEHOLDER_SWEEP',
+    hint: 'The city map, the street signs and the "leave this room" card drop a tag at the end of a name too, not only at the start.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.pauseSheet', label: 'Pause shows one menu, Resume / Restart / Quit to games (1) / tap to resume, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/pauseSheet.ts PAUSE_SHEET',
+    hint: 'In 1v1, the karate duels, the kart and the three board games. Other games keep tap to resume.',
   },  // ── lane/trim-threepoint (owner 2026-12-03: "3-Point is well over its phone limits when sideways" -> "Trim it back under the limits") ──
   {
     id: 'perf.threePointTrim', label: '3-Point on a phone: the balls drawn into the shadow map as movers and the racks batched (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
@@ -3263,6 +3299,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The first press used to ease the intro toward a stale look: you were off the right edge for a third of a second, then the view snapped 36 degrees in one frame. 1: the ease goes to where the high camera really looks, so there is no snap at its end. 2: the press cuts straight to the high camera (the letterbox still opens). 0 = as before.',
   },
   {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hoops.cam2kHigh', label: 'Hoops high camera: behind the play, looking down the court at the rim (1) / swung to the sideline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · camera',
+    source: 'lib/babylon/core/HighSidelineCam.ts HOOPS_CAM_2K_HIGH',
+    hint: '1v1 and 3v3. The camera keeps its height, distance and fit; only its swing toward the sideline becomes 0.',
+  },
+  {
     id: 'hoops.bigPlaySlowMo', label: '1v1 big plays: slow motion (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/core/bigPlay.ts BIG_PLAY_SLOW_MO',
     hint: 'Owner: "Yes." A poster (yours or his), a dunk blocked at the rim and an ankle-breaker that drops him play a beat of slow motion: the whole game, bodies and ball together. Your next press ends it at once, so it never costs you a shot. Off under reduced motion. 0 = none, as before.',
@@ -3385,11 +3427,40 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'touch.flickEqualSlices', label: 'Phone dribble flicks: eight equal 45° slices (1) / the old slices, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
     source: 'lib/babylon/core/StickHandle.ts TOUCH_FLICK_EQUAL_SLICES',
     hint: 'Which of the eight dribble moves a TOUCH flick throws (1v1 and 3v3). 1 = the nearest of the eight ways: every way gets 45°. 0 = the stick\'s old cut, 49.7° for left / right / up / down and 40.3° for the diagonals. Under the audit\'s thumb (±12° aim) 1 reads 93.9 % of flicks as meant, 0 reads 93.5 %; the diagonals (crossover, behind the back, size-up, the step-back toward) gain about 3 points each and the straight ways lose about 2. A controller and the keyboard keep the old cut whatever this says.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'touch.hideHollowSlots', label: 'Phone: an unused button or stick socket drawn as nothing (1) / a dashed ring, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_HIDE_HOLLOW_SLOTS',
+    hint: 'The empty dashed circles go; every live button stays exactly where it is (the empty slot keeps its space). 0 = the dashed rings.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'touch.hideWalkHubDpad', label: 'Phone, walk-only places (Venice, the Coast, the city, the Sanctuary): no d-pad (1) / the d-pad, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_HIDE_WALK_HUB_DPAD',
+    hint: 'These places read nothing from the d-pad. Its space is kept, so the move stick does not shift. Adventure keeps its d-pad.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'touch.tagsInside', label: 'Phone: HOLD / HOLD UP / TAP ON written inside the button (1) / above it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · touch',
+    source: 'lib/babylon/ui/touchQuickWins.ts TOUCH_TAGS_INSIDE',
+    hint: 'The small tag moves under the button\'s label, inside the circle. The pass button\'s LOB / BOUNCE arrows stay where they are.',
   },  // lane/fx-phone (owner card 2026-12-05 21:00 UTC: "3-Point: the limit had to be 118, not 18" → "Hold 18: trim hot-hand and money-ball effects on phones")
   {
     id: 'perf.threePointPhoneFxCap', label: '3-Point on a phone: the net splash is the only particle effect, the rest said with light (1) / the hot-hand trail, money sparks and rim flame as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/modes/ThreePointMode.ts THREE_POINT_PHONE_FX_CAP',
     hint: 'Phones only (desktop and TV unchanged). A make\'s net splash (18 particles) stays. The hot hand\'s ball trail (23), the money ball\'s sparks (20 + 32) and the rim\'s flame on fire (up to 25) are not fired; instead the hot hand\'s ball flies glowing inside a wide flame-orange halo, the money ball keeps its gold, its gold glow, its gold flash and its ring of light, and a rim on fire wears a crown of flame (one see-through mesh on the iron, not particles). Holds 3-Point at 18 live particles on a phone (was up to 118). 0 = today\'s phone look.',
+  },
+  {
+    id: 'perf.mergeAfterFit', label: 'Body merge waits for the body fitting, so a body merges once (1) / settles on its own clock as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/core/bodyMerge.ts MERGE_AFTER_FIT',
+    hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/adventure/venice/minimapPaths.ts VENICE_MINIMAP_PATHS',
+    hint: 'Drawn under the courts on the small map, from the world\'s own measurements. Nothing is added to the 3D scene.',
   },
   // ── lane/env-sanctuary (owner 2026-12-05: "The models and the environments still need big updates … the sanctuary" → "Worlds first",
   //    "Build now + owner's art agent"; docs/PLAN-ART-10PHASE.md "The Sanctuary"). Look and sound only; 0 on each = the garden before ──
@@ -3691,6 +3762,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
+    hint: 'Only in daylight, alpine and overcast light. Golden hour, dusk, night, the arena and the dojo keep the crisp indigo line.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'art.kitSeamFix', label: 'Clothes: one more ring of hidden skin under close cloth, at the shoulder and hip seams (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/bodyMask.ts KIT_SEAM_FIX',
+    hint: 'Stops skin and its outline showing through at the shirt shoulder and shorts hip. The band kept at hems, cuffs and armholes is untouched.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'art.duelRivalClean', label: 'Storm Duel rival: no bands hung on the body, a thin outline (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/visual/duelRivalClean.ts DUEL_RIVAL_CLEAN',
+    hint: 'The rival spawns without the cyan headband, wristbands and sleeves, and the mode\'s outline is about a pixel wide instead of 1.5 cm.',
   },  // ── lane/game-ai-teams (owner pick 2026-12-07 "smarter teams"): the rival reads how you defend across possessions (hoops/defenseHabit), and
   // 3v3 men off the ball keep spacing and cut (hoops/offballTeamwork). Every switch 0 = the game before exactly; all three SHIPPED ON, measured
   // and flagged (docs/FEEL-PANEL.md "Hoops · smarter teams"); every number is new (felt by nobody). ──
@@ -4401,6 +4490,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/ui/hudHints.ts ACTION_WORDS',
     hint: 'On: on the keyboard the hoops hints name the keys (L SHOOT, Q BOXES OUT, HOLD SPACE TO RUN); with a pad they name that pad (X on one pad family, SQUARE on the other). Touch is unchanged. 0 = every line in one console family with the key in brackets, as before.',
   },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'ui.sanctuaryHintLift', label: 'Sanctuary on a phone: the walk-up hint line above the buttons (1) / where it was (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/ui/sanctuaryHint.ts SANCTUARY_HINT_LIFT',
+    hint: 'The line sat across the DASH button. 1 puts it 16 px above the top of the button diamond on every phone. Wide screens unchanged.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hud.evoChipCompact', label: 'Hoops: your form chip as one small pill in play (1) / the two-line card, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/hoops/evoChip.ts EVO_CHIP_COMPACT',
+    hint: 'One line, form and power, with the meter as a thin line under it. Tap it to evolve as before; the tap also shows the trait line.',
+  },
+  {
+    // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
+    id: 'hud.shortDefenceHint', label: '1v1 defence hint: the short line with no button names (1) / the long line, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · screen',
+    source: 'lib/babylon/modes/onevoneRules.ts SHORT_DEFENCE_HINT',
+    hint: 'The long line was cut off on an upright phone. The buttons already carry their own labels. The pause screen\'s full list is unchanged.',
+  },
   // ── lane/lang-pass B18 (owner 2026-12-17, "take every recommendation": shorter hoopers are the brand's story) ──
   {
     id: 'hoops.heightMinIn', label: 'Hoops builder: shortest playing height (inches)', def: 70, min: 70, max: 72, step: 1, unit: 'in', group: 'Hoops · ratings',
@@ -4493,6 +4600,89 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'look.felHeroCam', label: 'FEL Look: hero camera feel and juice (0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/felHeroCam.ts FEL_HERO_CAM',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
+  },
+  // ── lane/perf-carry (2026-12-17; the owner: "finish everything that's specced"). FEEL-PANEL city-c8's carry-over and KIT-FIT-PLAN 9.5. ──
+  {
+    id: 'crowd.shareVat', label: 'Crowds: every fan block shares its body animation texture, no stray copy (1) / each block copies it as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Crowd',
+    source: 'lib/babylon/visual/crowd/crowdStands.ts CROWD_SHARE_VAT',
+    hint: 'Venice watchers, the court watchers and every mode stands clone their fan blocks with the body animation manager detached, as the city life crowds already do: about 0.17 MB of GPU memory saved per block. Each fan keeps its own step (its phase is in its own instance numbers). Read when a crowd mounts.',
+  },
+  {
+    id: 'kit.bakedHide', label: 'Kit bodies and rivals: skin under the clothes hidden from the file, before the first frame (1) / measured after it, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Kit · fit',
+    source: 'lib/babylon/core/bodyHideBake.ts KIT_BAKED_HIDE',
+    hint: 'The body files carry the hidden skin of each garment, baked by the real fitting (scripts/avatar/kit-fit/hide-bake.ts). On: a spawn wearing baked garments gets its mask at once and skips the CPU mask after its first frame (about 97 percent of that fitting). A Creator or NPC build, code-built clothes, a kit pack or any garment not the baked one measure as before.',
+  },
+  {
+    id: 'coast.townsfolkLod', label: 'Coast townsfolk on a phone: their lighter LOD2 bodies (1) / their full bodies, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_LOD',
+    hint: 'The phone tier only. The four townsfolk are forge rivals standing on the street; on 1 each loads its LOD2 file (a quarter of the triangles, 512 KTX2 maps; perf.autoLod rule for a body that is not you) whatever perf.autoLod says. Desktop and TV always load the full bodies. Read when the town loads. Ships 1 (lane/perf-carry, measured at the gate ring on the phone profile: textures 84 MB to 50 MB against the row of 76).',
+  },
+  {
+    id: 'coast.townsfolkWaitMerge', label: 'Coast townsfolk: wait this long at most for each body to join into one mesh before the next one comes (s, 0 off)', def: 3, min: 0, max: 6, step: 0.5, unit: 's', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneTownView.ts COAST_TOWNSFOLK_WAIT_MERGE',
+    hint: 'The townsfolk come one at a time already; on a phone each body is then joined into one mesh (perf.bodyMergeOn) a few frames after it lands. Above 0 the next body is asked for only once the last one is joined, or after this many seconds, so the street never draws every body in pieces in the same frame (the coast_zone row went over its draw and mesh limits in that window). Where nothing joins (desktop, TV) nobody waits. Read when the town loads. Ships 3 (lane/perf-carry, measured with coast.townsfolkLod 1 at the gate ring: worst sideways frame 168 draws and 103 meshes to 154 and 73 against the row of 164 and 81).',
+  },
+  // ── lane/rewards-a (owner 2026-12-17: "Rewards, upgrades, fitness tie in" and yes to the 8 rewards calls). The rewards plan's bundles L1, L4,
+  // L7 and L8. Constants in lib/rewards/switches.ts, read through feel() there; the server reads the constants, so a device override never pays. ──
+  {
+    id: 'rewards.trainStreak', label: 'Rewards: a coach session or a Mirror set counts the streak day, no Lab Credits (1) / only games, the drill and programs (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_STREAK',
+    hint: 'A finished coach session or a saved Mirror set keeps the play streak the way a FEL program session does. Server switch: the panel shows it, only the shipped value pays.',
+  },
+  {
+    id: 'rewards.trainDayXp', label: 'Rewards: a training day pays 20 XP once a day, inside the daily XP cap (1) / no training XP (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_XP',
+    hint: 'The drill, a coach session or a Mirror set pays 20 account XP once a Pacific day. A day with a FEL program session pays its own 20 instead. Server switch.',
+  },
+  {
+    id: 'rewards.trainLine', label: 'Rewards: Train shows Trained today and training weeks (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_LINE',
+    hint: 'One line under the daily drill: trained today or not, and the run of weeks with 3 training days. Also needs the server flag TRAINING_DAYS_ENABLED.',
+  },
+  {
+    id: 'rewards.streakUncapped', label: 'Rewards: the streak counter counts past 7, Lab Credits still stop at day 7 (1) / the counter stops at 7 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_STREAK_UNCAPPED',
+    hint: 'The profile streak tells the truth past a week. The streak still pays 5 Lab Credits a day up to day 7, as before. Server switch.',
+  },
+  {
+    id: 'rewards.streakPtDay', label: 'Rewards: the streak day is the Pacific calendar day (1) / a rolling 24 hours (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_STREAK_PT_DAY',
+    hint: 'Built off: on, it moves when the streak Lab Credits are paid, which is the owner money call. Server switch.',
+  },
+  {
+    id: 'rewards.prqSplit', label: 'Rewards: the profile shows PRQ as measured and from play (1) / one PRQ (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_PRQ_SPLIT',
+    hint: 'Display only: which body numbers were measured and which came from playing games. The PRQ maths is unchanged.',
+  },
+  {
+    id: 'rewards.endCardProfileShards', label: 'Rewards: the end card shows the profile shards tile (1) / hidden (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_END_CARD_PROFILE_SHARDS',
+    hint: 'The profile shards nothing spends. The owner said stop showing them (rw4). The wallet shards and every other tile are unchanged.',
+  },
+  {
+    id: 'rewards.winLcCap', label: 'Rewards: Lab Credits from wins stop at 150 a day (1) / no daily limit (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · counters',
+    source: 'lib/rewards/switches.ts REWARDS_WIN_LC_CAP',
+    hint: 'At most 150 Lab Credits a Pacific day from won games (10 wins). The streak Lab Credits are never capped. Server switch.',
+  },
+  {
+    id: 'rewards.chapterPay', label: 'Rewards: a finished story chapter pays once, 2000 XP, 300 season XP, 100 Lab Credits and a cosmetic (1) / nothing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · story',
+    source: 'lib/rewards/switches.ts REWARDS_CHAPTER_PAY',
+    hint: 'Once per chapter per account. Also needs the server flag ADVENTURE_CHAPTER_PAY_ENABLED. Server switch.',
+  },
+  {
+    id: 'rewards.shareRef', label: 'Rewards: every share carries your invite link, verified adults only (1) / no link (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_SHARE_REF',
+    hint: 'Clips, the first win, the end card and the week card add the sharer invite link. Teens and an unknown age never get a code. Sharing itself pays nothing.',
+  },
+  {
+    id: 'rewards.shareButton', label: 'Rewards: Share FEL on the end card and the profile, with Friends you brought (1) / hidden (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_SHARE_BUTTON',
+    hint: 'A button that shares the game with your invite link, and a line counting the friends who joined. Verified adults only.',
+  },
+  {
+    id: 'rewards.friendsLadder', label: 'Rewards: earned-only cosmetics at 1, 3, 5 and 10 friends who finish week one (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · sharing',
+    source: 'lib/rewards/switches.ts REWARDS_FRIENDS_LADDER',
+    hint: 'After the Neon Visor. Paid when a friend finishes their first week, never for a share. Never sold. Server switch.',
   },
 ];
 

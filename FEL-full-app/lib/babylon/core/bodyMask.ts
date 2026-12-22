@@ -29,6 +29,8 @@ import type { AbstractMesh, IndicesArray, Mesh, Scene, TransformNode } from '@ba
 import { boneNode } from '../anim/boneLookup';
 import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
+import { bakedHideStill } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
+import { feel } from '../../feel-panel/feel';
 import { FIT_EDGE_BAND, FIT_WELD, SkinSurface, fitTightness, fitsTight, layerGap, layerUnderTop, liftScaleOf, openEdgeWeights, tightenGarment } from './fitTight';
 
 /** How far under a garment (from its open edge, metres) the skin must be before it is hidden. Tops and shorts leave a
@@ -48,6 +50,20 @@ export const TOP_EDGE_MARGIN = 0.05;
 const NECK_RADIUS = 0.13;
 /** A body vertex further than this from a garment surface is not under it. */
 export const MASK_REACH = 0.045;
+/**
+ * THE SEAM RING (lane/fel-quality-phase1, Track 1 quick win T1.8; `art.kitSeamFix`, 0 = the mask exactly as before). The mask drops a
+ * body triangle only when all three corners are hidden, so along the edge of the hidden skin a rim of triangles stays drawn — and at
+ * the shoulder seam and the shorts' hip, where the cloth stands closer to the skin than the ink line is wide, that rim's skin and its
+ * ink hull come through the cloth as a sliver. With the switch on, ONE more ring of triangles goes: a triangle with at least one hidden
+ * corner whose other corners all lie within SEAM_NEAR_M of a top or a short AND outside that garment's open-edge band (so the hem,
+ * cuff and armhole band TOP_EDGE_MARGIN keeps, and the holes it closed, are untouched). The hidden set itself (`hidden`,
+ * `hiddenBySlot`) is not changed by it; `seamRing` counts the triangles it dropped. Shoes are left alone.
+ * assumption: causes (a)/(b) of the spec (a kept rim triangle's skin or hull through close cloth); to be confirmed on rendered close-ups.
+ */
+export const KIT_SEAM_FIX = 0;
+export const kitSeamFixOn = (): boolean => feel('art.kitSeamFix', KIT_SEAM_FIX) >= 0.5;
+/** The cloth is "on the skin" within this (the anime ink width, 1.5 cm). */
+export const SEAM_NEAR_M = 0.015;
 /** Shoes hide only skin that rides the foot: at least this much of its weight on Foot / ToeBase (the ankle inside the
  *  collar blends into the foot; the shin above the collar carries none, so it stays whole). */
 const SLOT_BONES: Record<string, { re: RegExp; min: number }> = { shoes: { re: /(Foot|ToeBase)$/, min: 0.05 } };
@@ -84,8 +100,10 @@ export interface MaskInput {
   slots: MaskSlot[];
   /** optional reason counters (probe diagnostics) */
   why?: Record<string, number>;
+  /** art.kitSeamFix: also drop the one ring of rim triangles under close cloth (see KIT_SEAM_FIX). Off when absent. */
+  seamFix?: boolean;
 }
-export interface MaskResult { indices: number[]; hidden: Uint8Array; hiddenBySlot: Record<string, number>; trisBefore: number; trisAfter: number }
+export interface MaskResult { indices: number[]; hidden: Uint8Array; hiddenBySlot: Record<string, number>; trisBefore: number; trisAfter: number; /** art.kitSeamFix: rim triangles dropped (absent with the switch off) */ seamRing?: number }
 
 const TC = 0.04;
 const key = (i: number, j: number, k: number) => `${i},${j},${k}`;
@@ -156,6 +174,7 @@ export function computeBodyMask(input: MaskInput): MaskResult {
   const nb = bodyP.length / 3;
   const hidden = new Uint8Array(nb);
   const hiddenBySlot: Record<string, number> = {};
+  const ring = input.seamFix ? new Uint8Array(nb) : null;   // art.kitSeamFix: kept skin lying under close cloth, clear of its open edges
   for (const sl of input.slots) {
     const margin = sl.margin ?? MASK_MARGIN[sl.slot] ?? 0.03;
     const boneRe = SLOT_BONES[sl.slot];
@@ -179,6 +198,11 @@ export function computeBodyMask(input: MaskInput): MaskResult {
     const EC = Math.max(margin, em.max, 0.01);
     const edgeGrid = new Map<string, number[]>();
     for (let e = 0; e < edges.length / 3; e++) { const kk = key(Math.floor(edges[e * 3] / EC), Math.floor(edges[e * 3 + 1] / EC), Math.floor(edges[e * 3 + 2] / EC)); let a = edgeGrid.get(kk); if (!a) edgeGrid.set(kk, a = []); a.push(e); }
+    const inEdgeMargin = (x: number, y: number, z: number): boolean => {
+      const ci = Math.floor(x / EC), cj = Math.floor(y / EC), ck = Math.floor(z / EC);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const a = edgeGrid.get(key(ci + i, cj + j, ck + k)); if (a) for (const e of a) if (Math.hypot(edges[e * 3] - x, edges[e * 3 + 1] - y, edges[e * 3 + 2] - z) < em.of[e]) return true; }
+      return false;
+    };
     let n = 0;
     for (let v = 0; v < nb; v++) {
       if (hidden[v]) continue;
@@ -211,6 +235,9 @@ export function computeBodyMask(input: MaskInput): MaskResult {
         if (fx * vx + fy * vy + fz * vz < 0) { fx = -fx; fy = -fy; fz = -fz; }   // outward = the garment's own vertex normals
         best = { d, s: dx * fx + dy * fy + dz * fz, facing: bodyN[v * 3] * fx + bodyN[v * 3 + 1] * fy + bodyN[v * 3 + 2] * fz, inside: true };
       }
+      // art.kitSeamFix: skin this close under a top or a short and clear of its open edges is ring skin, whatever the tests below decide
+      // — but never a limb BESIDE the cloth (in front of it and facing away: the same reading that keeps it out of the mask)
+      if (ring && !boneRe && !ring[v] && nearAny <= SEAM_NEAR_M && !(best && !(best.s <= 0.002 || best.facing > 0.3)) && !(margin > 0 && inEdgeMargin(x, y, z))) ring[v] = 1;
       const toeOut = !!boneRe && !shin && nearAny <= TOE_RULE.reach && !!input.bodyBoneWeight && input.bodyBoneWeight(v, TOE_RULE.re) >= TOE_RULE.min;
       if (!toeOut) {
         if (!best) { no('noTriangleProjects'); continue; }
@@ -230,8 +257,19 @@ export function computeBodyMask(input: MaskInput): MaskResult {
     hiddenBySlot[sl.slot] = n;
   }
   const indices: number[] = [];
-  for (let t = 0; t + 2 < bodyInd.length; t += 3) { const a = bodyInd[t], b = bodyInd[t + 1], c = bodyInd[t + 2]; if (!(hidden[a] && hidden[b] && hidden[c])) indices.push(a, b, c); }
-  return { indices, hidden, hiddenBySlot, trisBefore: Math.floor(bodyInd.length / 3), trisAfter: indices.length / 3 };
+  if (!ring) {
+    for (let t = 0; t + 2 < bodyInd.length; t += 3) { const a = bodyInd[t], b = bodyInd[t + 1], c = bodyInd[t + 2]; if (!(hidden[a] && hidden[b] && hidden[c])) indices.push(a, b, c); }
+    return { indices, hidden, hiddenBySlot, trisBefore: Math.floor(bodyInd.length / 3), trisAfter: indices.length / 3 };
+  }
+  // art.kitSeamFix: the hidden triangles as before, and the one ring next to them whose kept corners are all ring skin
+  let seamRing = 0;
+  for (let t = 0; t + 2 < bodyInd.length; t += 3) {
+    const a = bodyInd[t], b = bodyInd[t + 1], c = bodyInd[t + 2];
+    if (hidden[a] && hidden[b] && hidden[c]) continue;
+    if ((hidden[a] || hidden[b] || hidden[c]) && (hidden[a] || ring[a]) && (hidden[b] || ring[b]) && (hidden[c] || ring[c])) { seamRing++; continue; }
+    indices.push(a, b, c);
+  }
+  return { indices, hidden, hiddenBySlot, trisBefore: Math.floor(bodyInd.length / 3), trisAfter: indices.length / 3, seamRing };
 }
 
 /**
@@ -692,6 +730,20 @@ function queueMask(scene: Scene, job: () => void): void {
   drain();   // the first is due now (this callback); the rest one per rendered frame
 }
 
+// lane/perf-carry (perf.mergeAfterFit, KIT-FIT-PLAN 9.5 step 3): which bodies have a fitting scheduled and not yet done, and the
+// frame it was scheduled on. bodyMerge reads it so a body is merged once, after its fitting (whose index and garment rewrites would
+// take a merged body apart again). A fitting that never runs (a scene that stopped drawing) stops counting after FIT_PENDING_MAX_FRAMES.
+const fitting = new WeakMap<AbstractMesh, number>();
+export const FIT_PENDING_MAX_FRAMES = 240;
+const frameOf = (scene: Scene | null | undefined): number => (typeof (scene as { getFrameId?: () => number } | null)?.getFrameId === 'function' ? (scene as unknown as { getFrameId(): number }).getFrameId() : 0);
+/** Is a fitting scheduled for this body (or the body under this mesh's parent) and not done yet? */
+export function bodyFitPending(body: AbstractMesh): boolean {
+  const at = fitting.get(body);
+  if (at === undefined) return false;
+  if (frameOf(body.getScene?.()) - at > FIT_PENDING_MAX_FRAMES) { fitting.delete(body); return false; }
+  return true;
+}
+
 /** Mask `meshes`' body under its shown garments after the next rendered frame (coalesced: the last call's mesh list wins). */
 export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   const body = meshes.find((m) => isBodyMesh(m.name) && (m as Mesh).skeleton);
@@ -700,11 +752,12 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   if (!scene || !scene.onAfterRenderObservable) return;
   const first = !pending.has(body);
   pending.set(body, meshes);
+  if (!fitting.has(body)) fitting.set(body, frameOf(scene));   // lane/perf-carry: until the fitting below has run
   if (!first) return;
   let waited = 0, gapWaits = 0;   // RUNUP-STALL-6: gapWaits caps the paced first-draw wait
   const schedFrame = typeof (scene as { getFrameId?: () => number }).getFrameId === 'function' ? (scene as unknown as { getFrameId(): number }).getFrameId() : 0;   // RUNUP-STALL-5
   const run = () => {
-    if (body.isDisposed()) { pending.delete(body); return; }
+    if (body.isDisposed()) { pending.delete(body); fitting.delete(body); return; }
     if (isShrunk(body) && waited++ < SHRUNK_WAIT_FRAMES) { scene.onAfterRenderObservable.addOnce(run); return; }   // mid spawn-in: wait for its real size
     // RUNUP-STALL-5: opted in, the fitting waits out the frame the body first drew on (its world-matrix walk is that frame's
     // task), then runs one step a frame. (A scene without a frame counter, e.g. a test's, has no such frame to wait out.)
@@ -717,18 +770,21 @@ export function scheduleBodyMask(meshes: AbstractMesh[]): void {
   const steppedFit = (): MaskJob => {
     const b = body as AbstractMesh;   // (narrowed above; a generator's closure does not keep it)
     function* steps(): Generator<void, void> {
-      if (b.isDisposed()) { pending.delete(b); return; }
-      const list = pending.get(b); pending.delete(b);
-      if (!list) return;
-      yield* maskBodySteps(b as Mesh, list);
+      try {
+        if (b.isDisposed()) { pending.delete(b); return; }
+        const list = pending.get(b); pending.delete(b);
+        if (!list) return;
+        yield* maskBodySteps(b as Mesh, list);
+      } finally { if (!pending.has(b)) fitting.delete(b); }   // lane/perf-carry: done (unless a newer fitting was asked for meanwhile)
     }
     return steppedJob(scene, steps(), warnSkip);
   };
   const fit = () => {
-    if (body.isDisposed()) { pending.delete(body); return; }
+    if (body.isDisposed()) { pending.delete(body); fitting.delete(body); return; }
     const list = pending.get(body); pending.delete(body);
-    if (!list) return;
+    if (!list) { fitting.delete(body); return; }
     try { maskBodyNow(body as Mesh, list); } catch (e) { console.warn(`[FEL-KIT] body mask skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
+    if (!pending.has(body)) fitting.delete(body);   // lane/perf-carry: done
   };
   scene.onAfterRenderObservable.addOnce(run);
 }
@@ -773,7 +829,12 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
   const mi = body.getVerticesData('matricesIndices'), mw = body.getVerticesData('matricesWeights');
   const bones = body.skeleton!.bones;
   const bodyBoneWeight = (v: number, re: RegExp) => { if (!mi || !mw) return 0; let w = 0; for (let k = 0; k < 4; k++) if (mw[v * 4 + k] > 0 && re.test(bones[mi[v * 4 + k]]?.name ?? '')) w += mw[v * 4 + k]; return w; };
-  const res = computeBodyMask({ bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd: meta.felBodyIndices0!, bodyBoneWeight, slots: [...bySlot].map(([slot, surfaces]) => ({ slot, surfaces })), why });
+  // lane/perf-carry (kit.bakedHide): applyKit already put the baked hide for exactly these garments on the body before its first
+  // frame (bodyHideBake.ts): no computeBodyMask (~97 % of this fitting's CPU) and no index rewrite. Anything else computes as before.
+  const baked = why ? null : bakedHideStill(body, meshes);
+  const res: MaskResult = baked
+    ? { indices: [], hidden: baked.hidden, hiddenBySlot: { ...baked.hiddenBySlot }, trisBefore: Math.floor(meta.felBodyIndices0!.length / 3), trisAfter: body.getIndices()?.length ? body.getIndices()!.length / 3 : 0 }
+    : computeBodyMask({ bodyP: bodySkin.P, bodyN: bodySkin.N, bodyInd: meta.felBodyIndices0!, bodyBoneWeight, slots: [...bySlot].map(([slot, surfaces]) => ({ slot, surfaces })), why, ...(kitSeamFixOn() ? { seamFix: true } : null) });   // + finish-release (FEL Quality Phase 1): kit.seamFix
   // CREATOR-PLAN phase 4e: the skin under the player's code-built clothes too (lib/babylon/creator/clothes: the body
   // vertices deep inside a built piece, which is made of these very triangles); a triangle goes when all three corners do
   const clothHide = (meta as { felClothHide?: Uint8Array }).felClothHide;
@@ -805,10 +866,12 @@ export function* maskBodySteps(body: Mesh, meshes: AbstractMesh[], why?: Record<
     } catch (e) { console.warn(`[FEL-KIT] layer gap skipped: ${String((e as Error)?.message ?? e).slice(0, 140)}`); }
   }
   shareBodyBounds(body, meshes);   // after the shoe's late fold, which refreshed its own box
-  if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin
-  body.setIndices(res.indices, null, false);
+  if (!baked) {   // (baked: the body already wears these indices, set by applyKit before the first frame)
+    if (!meta.felBodyMask) body.makeGeometryUnique();   // this body only — the container's geometry keeps the whole skin
+    body.setIndices(res.indices, null, false);
+  }
   const yRange = (P: ArrayLike<number>) => { let lo = Infinity, hi = -Infinity; for (let i = 1; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } return [+lo.toFixed(3), +hi.toFixed(3)]; };
-  body.metadata = { ...meta, felBodyMask: { hidden: res.hidden, hiddenBySlot: res.hiddenBySlot, trisBefore: res.trisBefore, trisAfter: res.trisAfter,
+  body.metadata = { ...meta, felBodyMask: { hidden: res.hidden, hiddenBySlot: res.hiddenBySlot, trisBefore: res.trisBefore, trisAfter: res.trisAfter, ...(baked ? { baked: true } : {}),
     // what the mask measured (probe diagnostics): the skinned height range of the body and of each slot's surfaces
     measured: { body: yRange(bodySkin.P), ...Object.fromEntries([...bySlot].map(([slot, ss]) => [slot, ss.map((x) => yRange(x.P))])) } } };
   return res;

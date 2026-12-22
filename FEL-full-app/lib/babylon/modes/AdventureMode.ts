@@ -61,6 +61,7 @@ import { chapterById } from '../adventure/story/data';
 import { flightUnlockedIn } from '../adventure/story/flags';
 import { chapterEnding, SHUT_GATE_LINE, STORY_END_CARD, STORY_SHUT_GATE_LINE, type ChapterEnding } from '../adventure/story/progress';
 import { feel } from '@/lib/feel-panel/feel';
+import { chapterFinished, chapterSeen, claimFinished } from '@/lib/rewards/chapterPayClient';
 import { shown, shownDialogue, shownEnding, shownOrNull } from '../adventure/story/shown';
 import { fightHudKeys, fightHudTick, fightSupersTick } from '../combat/adventureFightHud';   // lane/combat-hud
 import { buildStoryView, type StoryView } from '../adventure/world/story/view';
@@ -578,6 +579,9 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     // lane/story (story.endCard): a chapter's end brings up its end card (what it paid, and what comes next)
     onEvent: (e) => {
       T?.sfx?.runner(e);
+      // lane/rewards-a (L7, rewards.chapterPay): stamp a chapter's start on its first beat this visit, claim its pay at its end
+      if (T && !T.probe && e.kind === 'beat') chapterSeen(T.session.progressSave().story.chapterId);
+      if (T && !T.probe && e.kind === 'chapter') chapterFinished(e.chapterId);
       if (!T || e.kind !== 'chapter' || feel('story.endCard', STORY_END_CARD) < 0.5) return;
       T.ending = chapterEnding(e.chapterId, T.session.progressSave());
     },
@@ -651,6 +655,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
   const mapper = createInputMapper({ bindings: loadBindings() });
   const chapter = session.save.story.chapterId ? chapterById(session.save.story.chapterId) : null;
+  if (at < 0) claimFinished(session.save.story.flags);   // lane/rewards-a (L7): a finished chapter not yet paid is claimed again (once per account, the server's rule)
   const caps = readStoryStreakCaps(scene);   // lane/adv-phone (perf.storyPhoneStreaks): null on a desktop or with the knob at 0
   T = {
     session, mapper, inputSt: storyInputState(), view, bodies, budget: new BodyBudget(), combatView, magicView,

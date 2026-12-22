@@ -84,6 +84,7 @@
 // holds, cut callbacks ignored); giveBall() hands the ball over with both carries off; possessionToken guards every
 // timer; make-it-take-it both ways; the board is a race on both ends; the loose ball always steps.
 
+import { defenceHintShown } from '@/lib/ui/defenceHint';   // lane/fel-quality-phase1 T1.9c (hud.shortDefenceHint, ships 0)
 import { nerve, standingOf } from '../core/Nerve';
 import { PressBuffer } from '../hoops/response/pressBuffer';
 import { dunkGatherOn, dunkGatherDone } from '../hoops/response/dunkGather';   // hoops-gather: the drive dunk gathers, then goes up
@@ -1101,7 +1102,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     const turned = hintPossession !== possession;
     if (!hintSwap(hintShown, want, modeClock - hintAt, turned)) return;
     hintShown = want; hintAt = modeClock; hintPossession = possession;
-    putHud(ctx, { hint: want });
+    putHud(ctx, { hint: defenceHintShown(want) });   // T1.9c (hud.shortDefenceHint, 0 = the line untouched)
   }
 
   function checkGameOver(ctx: ModeContext): boolean {

@@ -13,6 +13,7 @@ import { sportKitDefault } from './sportKitDefaults';
 import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from './garmentFixes';
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
+import { applyBakedHide } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 
 export type KitSlot = 'tops' | 'shorts' | 'shoes';
 export const KIT_SLOTS: readonly KitSlot[] = ['tops', 'shorts', 'shoes'];
@@ -83,7 +84,9 @@ export function applyKit(meshes: AbstractMesh[], wardrobe: Wardrobe | null | und
   }
   // CLOTHING-ALONE (2026-09-14): garments cull with the body, and the skin under a shown garment is not drawn (bodyMask.ts)
   const body = meshes.find((m) => isBodyMesh(m.name));
-  if (body) { shareBodyBounds(body, meshes); scheduleBodyMask(meshes); }
+  // lane/perf-carry (kit.bakedHide, KIT-FIT-PLAN 9.5): a body file that carries baked hide bits for every shown garment hides its skin
+  // here, before the first frame (bodyHideBake.ts); the fitting below then skips the mask for it. Off or not baked: nothing here.
+  if (body) { shareBodyBounds(body, meshes); applyBakedHide(meshes); scheduleBodyMask(meshes); }
   return found;
 }
 

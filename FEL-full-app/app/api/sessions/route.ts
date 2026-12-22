@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { finishCountGate } from '@/lib/sessions/finishRateLimit';
 import { finishTierRefusal, runTierOf } from '@/lib/sessions/runTier';
 import { applyLc, sessionWalletGrant } from '@/lib/wallet/wallet-service';
+import { winLcCapOn } from '@/lib/rewards/switches';   // lane/rewards-a (L4, rw3): the daily cap on win Lab Credits
+import { capWinLc, winLcPaidToday, WIN_LC_CAP_NOTE } from '@/lib/rewards/winLcCap';
 import { REASON } from '@/lib/wallet/reward-rules';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -461,6 +463,17 @@ export async function POST(req: Request) {
           xp = 0;
           shards = 0;
         }
+        // lane/rewards-a (L4, rw3; rewards.winLcCap): the win's Lab Credits stop at WIN_LC_DAILY_CAP a Pacific day, read under the
+        // profile lock above. The streak's share below is never capped. A failed read pays as before (no cap), and says so.
+        const winLc = credits;
+        if (winLcCapOn() && credits > 0) {
+          try {
+            credits = capWinLc(credits, await winLcPaidToday(tx, userId, now));
+            if (credits < winLc && !economyCapNote) economyCapNote = WIN_LC_CAP_NOTE;
+          } catch (capErr) {
+            console.warn('[sessions] WIN_LC_CAP_READ_FAILED', 'user', userId, 'run', run.id, (capErr as Error)?.message ?? capErr);
+          }
+        }
         // 1c. STREAK-CLAIM-RACE: the day's streak, claimed against the row this request read (claimPlayStreak). Before the
         //    ledger, so wallet_lc files only what this run is paid; inside the run's transaction, so a run that rolls back
         //    releases the claim with it. A run that loses pays the win's credits alone.
@@ -519,7 +532,7 @@ export async function POST(req: Request) {
         // LC lives in the wallet (2026-09-04): the session's credits move through the one mover, keyed by the RUN.
         let newBalance = Number(updated.labCredits ?? 0);
         if (credits > 0) {
-          const r = await applyLc(tx, { playerId: userId, delta: credits, reasonCode: 'SESSION_CREDITS', source: 'gameplay', idempotencyKey: sessionLcKey(run.id), metadata: { mode, won, runId: run.id, streakDays, streakBonus: !!streakBonus, ...(streakOwed ? { streakOwed: true } : {}) } });
+          const r = await applyLc(tx, { playerId: userId, delta: credits, reasonCode: 'SESSION_CREDITS', source: 'gameplay', idempotencyKey: sessionLcKey(run.id), metadata: { mode, won, runId: run.id, streakDays, streakBonus: !!streakBonus, ...(streakOwed ? { streakOwed: true } : {}), ...(winLcCapOn() ? { winLc: credits - streakBonus } : {}) } });
           newBalance = r.balanceAfter;
         }
         // the wallet's session earns, keyed by the run (see walletCoins above)

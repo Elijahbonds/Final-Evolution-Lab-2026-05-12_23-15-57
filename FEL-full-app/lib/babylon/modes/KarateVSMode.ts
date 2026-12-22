@@ -24,6 +24,7 @@
 // Reliability: clipRegistry/installSafePlay, per-phase watchdogs, groundLock,
 // fight-preset framing, SoundKit/EffectsKit — all standard since M42.
 
+import { duelRivalSpawn } from '../visual/duelRivalClean';   // lane/fel-quality-phase1 #5 (art.duelRivalClean, ships 0)
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
 import { EvadeMoves } from '../core/EvadeMoves';
 import { stepFeet, weighStep } from '../core/fightFootwork';
@@ -1023,6 +1024,7 @@ export const KarateVSMode: ModeDefinition = (() => {
 
       rival = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, -2.2), yawRad: 0, tint: '#8b1e2d', startClip: IDLE_CLIP,
+        ...duelRivalSpawn(),   // quality plan #5 (art.duelRivalClean, 0 = nothing added): no cyan bands hung on the rival's bones
       });
       neverBindPose(rival.animator, IDLE_CLIP);
       installSafePlay(rival.animator, 'karate-vs-rival');
