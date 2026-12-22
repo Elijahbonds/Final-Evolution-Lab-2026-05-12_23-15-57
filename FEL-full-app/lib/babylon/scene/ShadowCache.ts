@@ -192,6 +192,8 @@ export class CasterLedger {
   version = 0;
   /** The clock of the last frame() (ms). */
   private now = 0;
+  /** lane/fight-perf: the name of the caster behind the last reason frame() gave (a probe's read: which static blinked or moved). */
+  lastWho = '';
 
   /** Take the caster set as it is at arm time. `movers` were seen moving during the warm-up. */
   arm(all: readonly CasterLike[], movers: ReadonlySet<CasterLike> = new Set()): void {
@@ -235,7 +237,7 @@ export class CasterLedger {
     for (let i = this.statics.length - 1; i >= 0; i--) {
       const m = this.statics[i];
       const e = this.st.get(m)!;
-      if (m.isDisposed()) { this.st.delete(m); this.statics.splice(i, 1); this.version++; why ||= 'removed'; continue; }
+      if (m.isDisposed()) { this.st.delete(m); this.statics.splice(i, 1); this.version++; why ||= 'removed'; this.lastWho = m.name; continue; }
       const on = shown(m);
       if (!on || !e.on) {
         // hidden at one of the two looks: follow the pose, do not judge it (PLACED WHILE HIDDEN); both records update
@@ -245,15 +247,16 @@ export class CasterLedger {
         e.on = on;
         if (on && e.shifted) {
           e.shifted = false;
-          if (++e.placed > MAX_PLACEMENTS) { this.demote(i, e, now); why = 'moved'; continue; }
+          if (++e.placed > MAX_PLACEMENTS) { this.demote(i, e, now); why = 'moved'; this.lastWho = m.name; continue; }
         }
-        if (++e.toggles > MAX_TOGGLES) { this.demote(i, e, now); why = 'moved'; continue; }   // a blinker: drawn when shown, from now on
+        if (++e.toggles > MAX_TOGGLES) { this.demote(i, e, now); why = 'moved'; this.lastWho = m.name; continue; }   // a blinker: drawn when shown, from now on
+        if (!why) this.lastWho = m.name;
         why ||= 'toggled';
         continue;
       }
       if (e.pose.moved(m.getWorldMatrix()) || e.pose.thinMoved(m)) {
         this.demote(i, e, now);
-        why = 'moved';
+        why = 'moved'; this.lastWho = m.name;
         continue;
       }
     }
@@ -359,6 +362,8 @@ export interface ShadowCacheStats {
   bakes: number;
   lastReason: string;
   offReason: string;
+  /** lane/fight-perf: the caster behind the last re-bake the ledger asked for (its name; '' when none) — a probe's read. */
+  lastWho?: string;
 }
 
 export interface ShadowCacheHandle {
@@ -650,7 +655,7 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
       return true;
     },
     setRefreshEvery(n: number) { map.refreshRate = Math.max(1, Math.round(n)); },
-    stats: () => ({ state, statics: statics.length, moving: moving.length, bakes, lastReason, offReason }),
+    stats: () => ({ state, statics: statics.length, moving: moving.length, bakes, lastReason, offReason, lastWho: ledger.lastWho }),
     movingByName() {
       const out: Record<string, number> = {};
       for (const m of moving) {

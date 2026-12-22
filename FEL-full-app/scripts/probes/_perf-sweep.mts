@@ -151,6 +151,19 @@ const INSTRUMENT = `(() => {
         swapped: ms ? ms.swapped : -1, dissolves: ms ? ms.dissolves : -1, builds: ms ? ms.builds : -1, lastDissolve: ms ? String(ms.lastDissolve).slice(0, 80) : '', g: Math.round((performance.now() - R.t0) / 16.667) });
     }
     R.frames.push(fr0);
+    // lane/fight-perf (WHY=1): what the worst frames hold. On each new maximum (after the first 30 frames, the ones the rows skip) of
+    // active meshes, live particles or draws, the active meshes grouped by name (trailing numbers dropped), each live system by name,
+    // and the shadow cache's last bake reason. Off by default: nothing changes for the rows' runs.
+    if (${process.env.WHY === '1'} && R.frames.length > 30) {
+      const W = R.why || (R.why = { m: -1, p: -1, d: -1, meshes: null, parts: null, draws: null });
+      const gNow = Math.round((performance.now() - R.t0) / 100) / 10;
+      const grp = () => { const c = {}; for (let i = 0; i < act.length; i++) { const k = String(act.data[i].name).replace(/[ _.#-]*\\d+$/, ''); c[k] = (c[k] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 90); };
+      const sysl = () => scene.particleSystems.filter((ps) => ps.getActiveCount && ps.getActiveCount() > 0).map((ps) => ps.name + ':' + ps.getActiveCount());
+      if (fr0.meshes > W.m) { W.m = fr0.meshes; W.meshes = { g: gNow, n: fr0.meshes, draws: fr0.draws, groups: grp() }; }
+      if (fr0.parts > W.p) { W.p = fr0.parts; W.parts = { g: gNow, n: fr0.parts, sys: sysl() }; }
+      if (fr0.draws > W.d) { const sc = scene.metadata && scene.metadata.felShadowCache; const st = sc ? sc.stats() : null;
+        W.d = fr0.draws; W.draws = { g: gNow, n: fr0.draws, shadow: sd, rt: od, meshes: fr0.meshes, bake: st ? String(st.lastReason) + ':' + st.bakes + ':' + st.state + ':' + (st.lastWho || '') : 'none', groups: grp() }; }
+    }
     ta = 0;
   });
   return 'ok';
@@ -290,6 +303,10 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     await send(1);
     const fr = (await ev(() => (window as any).__REC.frames)) as Array<Record<string, number>>;
     const govLog = (await ev(() => (window as any).__REC.gov)) as unknown[];
+    const why = process.env.WHY === '1' ? await ev(() => (window as any).__REC.why ?? null) : undefined;   // lane/fight-perf (WHY=1)
+    // lane/fight-perf (WHY=1): a fighting mode's Performance Grade tally after the played run (scene.metadata.perfTally, the mode's own
+    // live source), graded below with the app's own gradeRun on the chip's run facts (perfScore, perfOpp, perfSec)
+    const tally = process.env.WHY === '1' ? await ev(() => { try { return (window as any).__FEL_DEV__.scene.metadata.perfTally?.() ?? null; } catch { return null; } }).catch(() => null) as Record<string, number> | null : undefined;
     const heapRec = (await ev(() => { const R = (window as any).__REC; return { churn: R.churn, peak: R.peak, calib: R.calib, t0: R.t0, now: performance.now() }; })) as { churn: number; peak: number; calib: number[]; t0: number; now: number };
     await cdp.send('HeapProfiler.collectGarbage');
     const heapUse = await cdp.send('Runtime.getHeapUsage') as { usedSize: number };
@@ -299,6 +316,17 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     const shadowPx = shadows.reduce((s, x) => s + x.size * x.size * x.cascades * (x.blur ? 3 : 1), 0);
     const postPasses = Number(snap.postPasses ?? 0);
     const finalPhase = await ev(() => (/DEV · \S+ · (\w+)/.exec(document.body.innerText) ?? [])[1] ?? '');
+    let grade: unknown;
+    if (tally) {
+      try {
+        const pg = await import('../../lib/performance-grade/index.ts');
+        const key = ({ karate_vs: 'karateVersus', mixedcombat: 'mixedcombat', duel: 'duel', showdown: 'showdown', karate: 'karateEndless' } as Record<string, string>)[mode];
+        const n = (k: string) => Number(tally[k] ?? 0);
+        const run = { score: n('perfScore'), opponentScore: n('perfOpp'), won: n('perfScore') > n('perfOpp'), duration: n('perfSec') };
+        const g = key ? pg.gradeRun(key, tally, run) : null;
+        grade = { key, letter: g?.letter ?? null, score: g?.score ?? null, parts: g?.components.map((c) => [c.id, c.value === null ? null : Math.round(c.value * 100)]) ?? null, tally };
+      } catch (e) { grade = { tally, err: String(e) }; }
+    }
     return {
       mode, profile, ok: true, loadS, frames: f.length, realS: (Date.now() - tPlay) / 1000, finalPhase,
       workP50: pct(col('work'), 0.5), workP95: pct(col('work'), 0.95),
@@ -311,7 +339,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
       heapPeakMb: heapRec.peak / 1048576, heapAfterGcMb: heapUse.usedSize / 1048576,
       churnMbPerS: heapRec.churn / 1048576 / Math.max(0.1, (heapRec.now - heapRec.t0) / 1000), calibMs: pct(heapRec.calib, 0.5),
       fillMpx: (Number(snap.backingPx) * (1 + postPasses) + shadowPx) / 1e6,
-      ...snap, govLog, errors: errs.length, err0: errs[0], ...(supers.length ? { supers } : {}),
+      ...snap, govLog, ...(why !== undefined ? { why } : {}), ...(grade !== undefined ? { grade } : {}),   /* lane/fight-perf */ errors: errs.length, err0: errs[0], ...(supers.length ? { supers } : {}),
       // hoops-items (TRACE_WORST=1): the 6 frames with the most draws, each with what the shadow cache and the body merge did on it
       ...(process.env.TRACE_WORST === '1' ? { worstFrames: f.map((x, i) => ({ i, ...x, bakedHere: i > 0 && x.bakes > f[i - 1].bakes })).sort((a, b) => b.draws - a.draws).slice(0, 6),
         // hoops-followups: the cache when START was pressed, and the whole run INCLUDING the first 30 frames (draw counts do not

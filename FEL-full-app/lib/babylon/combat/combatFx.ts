@@ -19,6 +19,7 @@
 
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
+import { fightPhoneSet } from './fightPhone';   // lane/fight-perf
 import { burstFloor, fitBurst, oneHitCeiling, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, roomUsed } from '../visual/ParticleBudget';
 import { mountChiRim } from '../visual/ChiRim';   // w3-atmos: the glow edge on the fighter's own contour
 import { paintAuraColumn, paintCrack, paintDot, paintLightPool, paintRing, paintSmoke, paintStar, type Ctx } from './fxPaint';
@@ -160,7 +161,13 @@ function glowMat(scene: Scene, name: string, tex: Texture, hex: string, additive
 export function uncastShadow(scene: Scene, mesh: AbstractMesh): void { uncast(scene, mesh); }
 function uncast(scene: Scene, mesh: AbstractMesh): void {
   mesh.receiveShadows = false; mesh.isPickable = false;
-  for (const l of scene.lights) { try { (l.getShadowGenerator() as ShadowGenerator | null)?.removeShadowCaster(mesh, true); } catch { /* no generator */ } }
+  const out = (): void => { for (const l of scene.lights) { try { (l.getShadowGenerator() as ShadowGenerator | null)?.removeShadowCaster(mesh, true); } catch { /* no generator */ } } };
+  out();
+  // lane/fight-perf (perf.fightPhoneSet, phone only): the light rig judges a mesh made after the play area is known ON THE NEXT FRAME (its
+  // phone shadow fit, LightRig classify), so it put these back in the map after this took them out. Measured on Showdown's phone: the
+  // aura's light pool was a static caster, and its first showing re-baked every static caster in one frame (37 shadow draws, the worst
+  // frame). Out again on the frame after, behind the rig's own check.
+  if (fightPhoneSet(scene)) scene.onBeforeRenderObservable.addOnce(() => { if (!mesh.isDisposed()) out(); });
 }
 
 // BABYLON'S SIZE GRADIENT IS ABSOLUTE: with `addSizeGradient` the particle's size is the gradient's factor (minSize / maxSize are ignored),
@@ -271,7 +278,9 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
   // its queued count is dropped and its live particles go back to the system's stock (no allocation; the system keeps running).
   const held = (p: ParticleSystem): number => p.getActiveCount() + Math.max(0, p.manualEmitCount);
   const firedAt = new Map<ParticleSystem, number>(); let hitSeq = 0;
-  const fire = (p: ParticleSystem, n: number): void => { p.manualEmitCount = n; firedAt.set(p, hitSeq); };
+  // lane/fight-perf: under a phone row of 0 particles (Mixed Combat, perf.fightPhoneFx) a fire emits none; the hit keeps its meshes
+  // (the ground ring, the crack, the rim flash), the hit-stop, the shake and the sound
+  const fire = (p: ParticleSystem, n: number): void => { p.manualEmitCount = phoneModeCeiling(scene) === 0 ? 0 : n; firedAt.set(p, hitSeq); };
   const room = (): number => particleBudget(scene) - roomUsed(scene);
   const byAge = (a: ParticleSystem, b: ParticleSystem): number => (firedAt.get(a) ?? 0) - (firedAt.get(b) ?? 0);
   const giveWay = (oldestFirst: ParticleSystem[], need: number): void => {
@@ -451,7 +460,8 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     blink(from, to, tint) {
       const hex = tint ?? '#cfe8ff';
       const tight = phoneModeCeiling(scene) !== null;   // lane/kvs-skin: a phone under a mode ceiling draws what fits (below)
-      const n = tight ? 2 : tier === 'mobile' ? 4 : 7;   // phone-only, ceiling modes: two afterimages (both ends of the flicker), not four
+      // phone-only, ceiling modes: two afterimages (both ends of the flicker), not four; lane/fight-perf: a row of 0 (Mixed Combat): none
+      const n = phoneModeCeiling(scene) === 0 ? 0 : tight ? 2 : tier === 'mobile' ? 4 : 7;
       ghost.pts.length = 0;
       for (let i = 0; i < n; i++) { const t = i / (n - 1); ghost.pts.push(new Vector3(from.x + (to.x - from.x) * t, from.y + 0.95, from.z + (to.z - from.z) * t)); }
       ghost.at = 0;

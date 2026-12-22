@@ -1,0 +1,94 @@
+// lane/fight-perf (owner 2026-12-17): the fights' phone switches. Off = exactly as before; on = each fight held to its mobileBudget.json
+// row on the phone tier only. The rows themselves are never raised.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const knobs = new Map<string, number>();
+vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => knobs.get(id) ?? def }));
+
+import { FIGHT_PHONE_CEILING, FIGHT_PHONE_STEADY_CAP, PARTICLE_BUDGET, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, phoneModeCeiling, phoneSteadyCap } from '../visual/ParticleBudget';
+import { fightPhoneSet, hordePhoneBodies, fightPhonePlain } from './fightPhone';
+
+const md = (felTier: string, felModeId: string) => ({ metadata: { felTier, felModeId } });
+const FIGHTS = ['showdown', 'duel', 'mixedcombat'] as const;
+afterEach(() => knobs.clear());
+
+describe('the fights particle ceilings (perf.fightPhoneFx)', () => {
+  it('each ceiling is at or under its row, and the rows are the ones the owner set (not raised)', () => {
+    const t = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'mobileBudget.json'), 'utf8')) as { modes: Record<string, { budget: { particles: number } }> };
+    expect([t.modes.showdown.budget.particles, t.modes.duel.budget.particles, t.modes.mixedcombat.budget.particles]).toEqual([23, 35, 0]);
+    for (const m of FIGHTS) expect(FIGHT_PHONE_CEILING[m], m).toBeLessThanOrEqual(t.modes[m].budget.particles);
+    // the steady streams' pins fit under each ceiling with room for a hit (the one-hit rule reserves them at capacity)
+    for (const m of FIGHTS) {
+      const pins = FIGHT_PHONE_STEADY_CAP[m];
+      const reserved = (pins.petals ?? 0) + 2 * (pins.motes ?? 0);   // the dojo's petals, both fighters' auras
+      expect(reserved, m).toBeLessThanOrEqual(FIGHT_PHONE_CEILING[m]);
+    }
+  });
+
+  it('off (the default until measured): every fight keeps the tier budget, as before', () => {
+    knobs.set('perf.fightPhoneFx', 0);
+    for (const m of FIGHTS) {
+      expect(phoneModeCeiling(md('mobile', m)), m).toBeNull();
+      expect(particleBudget(md('mobile', m) as never), m).toBe(PARTICLE_BUDGET.mobile);
+      expect(oneHitCeiling(md('mobile', m) as never), m).toBe(false);
+      expect(phoneSteadyCap(md('mobile', m) as never, 'petals', 24), m).toBe(24);
+    }
+  });
+
+  it('on: the ceilings, the pins and the one-hit rule on a phone; desktop and high untouched', () => {
+    knobs.set('perf.fightPhoneFx', 1);
+    for (const m of FIGHTS) {
+      expect(particleBudget(md('mobile', m) as never), m).toBe(FIGHT_PHONE_CEILING[m]);
+      expect(oneHitCeiling(md('mobile', m) as never), m).toBe(true);
+      for (const t of ['desktop', 'high']) {
+        expect(phoneModeCeiling(md(t, m)), `${m} ${t}`).toBeNull();
+        expect(particleBudget(md(t, m) as never), `${m} ${t}`).toBe(PARTICLE_BUDGET[t as 'desktop' | 'high']);
+      }
+    }
+    expect(phoneSteadyCap(md('mobile', 'showdown') as never, 'petals', 24)).toBe(4);
+    expect(phoneSteadyCap(md('mobile', 'duel') as never, 'motes', 40)).toBe(3);
+    expect(phoneSteadyCap(md('mobile', 'mixedcombat') as never, 'motes', 40)).toBe(0);
+    // CONTROL: the shipped ceilings (karate, Karate VS) are what they were
+    expect(particleBudget(md('mobile', 'karate-vs') as never)).toBe(5);
+    expect(oneHitCeiling(md('mobile', 'karate') as never)).toBe(false);
+  });
+
+  it('a row of 0 (Mixed Combat on a phone) has no burst floor: every burst fits to 0', () => {
+    knobs.set('perf.fightPhoneFx', 1);
+    const mc = md('mobile', 'mixedcombat');
+    expect(burstFloor(mc as never)).toBe(0);
+    expect(fitBurst(24, 0, particleBudget(mc as never), 1, burstFloor(mc as never))).toBe(0);
+    expect(burstFloor(md('mobile', 'duel') as never)).toBe(PHONE_BURST_FLOOR);   // CONTROL: a ceiling above 0 keeps its floor of two
+  });
+});
+
+describe('the set and the horde switches', () => {
+  it('read the phone tier only', () => {
+    knobs.set('perf.fightPhoneSet', 1); knobs.set('perf.hordePhoneBodies', 1); knobs.set('perf.fightPhonePlain', 1);
+    for (const f of [fightPhoneSet, hordePhoneBodies, fightPhonePlain]) {
+      expect(f(md('mobile', 'karate')), f.name).toBe(true);
+      expect(f(md('desktop', 'karate')), f.name).toBe(false);
+      expect(f(md('high', 'karate')), f.name).toBe(false);
+    }
+    knobs.clear(); knobs.set('perf.fightPhoneSet', 0); knobs.set('perf.hordePhoneBodies', 0); knobs.set('perf.fightPhonePlain', 0);
+    for (const f of [fightPhoneSet, hordePhoneBodies, fightPhonePlain]) expect(f(md('mobile', 'karate')), f.name).toBe(false);
+  });
+
+  it('are wired where they act (source checks: the cage merge, the twin batcher and the fighters as shadow movers, the horde spawn)', () => {
+    const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+    expect(src('combat/arenaBuild.ts')).toMatch(/if \(fightPhoneSet\(scene\)\) \{\s*mergeWallSet\(wallPanels/);
+    for (const m of ['ShowdownMode', 'DuelMode', 'MixedCombatMode']) {
+      const s = src(`modes/${m}.ts`);
+      expect(s, m).toContain('setBatchDrop = mountFightSetBatcher(ctx.scene);');
+      expect(s, m).toContain('setBatchDrop?.(); setBatchDrop = null;');
+      expect(s, m).toMatch(/markFightersMovers\(ctx\.scene, \[player\?\.root, rival\?\.root/);
+    }
+    const horde = src('modes/KarateEndlessMode.ts');
+    expect(horde).toContain("...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}),");
+    expect(horde).toContain('accessories: !fightPhonePlain(ctx.scene),');
+    // no feel number moved: the horde's phone live cap is still the shipped 10
+    expect(src('core/HundredPacing.ts')).toMatch(/HORDE_LIVE_CAP_MOBILE = 10\b/);
+  });
+});

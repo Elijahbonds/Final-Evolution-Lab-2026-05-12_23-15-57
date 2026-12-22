@@ -89,6 +89,10 @@ import { slewYaw, wrapYaw } from '../core/Biomech';
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { fightTally, resetFightTally, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
+import { hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { CombatAnimTree, type CombatAnimInput, type StrikeWeight } from '../anim/combatTree';
 import { BeatOwner } from '../anim/beatOwner';
 import type { ControlSource, Intent } from '../core/PlayerSlot';
@@ -293,6 +297,12 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   let pool: MobPool;
   let enemies: Enemy[] = [];
   let wave = 0, kos = 0, totalKos = 0, chi = 0;
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts: my blows landed, the CHI BURST and the supers that connected; blocks and
+  // clean hits taken are the mode's own `stats`) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
+  let setBatchDrop: (() => void) | null = null;   // lane/fight-perf: the set's twin pieces batched on a phone (perf.fightPhoneSet)
+  /** The mode's own counts (`stats`, kept for the whole session) as they stood when this run began: the grade reads this run's share. */
+  const perfBase = { taken: 0, blocked: 0, reads: 0 };
   // KARATE-NEO-COOP: the core's objects (NeoCombatCore) — the mode renders them
   // THE POOL IS THE ATHLETE'S NOW (2026-09-14). VITALS.maxHp was a flat 100 for everyone, and prqGrade has
   // published a speedMult per band this whole time that nothing read. Rebuilt at load once the band is
@@ -590,11 +600,14 @@ export const KarateEndlessMode: ModeDefinition = (() => {
           position: pos, yawRad: Math.atan2(-pos.x, -pos.z),
           tint: skinTints[(wave + i) % skinTints.length],
           name: spawnName,
-          accessories: true,
+          accessories: !fightPhonePlain(ctx.scene),   // lane/fight-perf (perf.fightPhonePlain): a phone's agents plain, a look cut
           scale,
           startClip: STANCE,
           modeId: 'karate',
           role: 'opponent',
+          // lane/fight-perf (perf.hordePhoneBodies, phone only): an agent loads its LOD set's lighter body (LOD2, its KTX2 maps), the
+          // way the Coast's townsfolk do; a body with no set loads as before. Its size, speed, health and moves are the same.
+          ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}),
         });
       } finally { if (epoch === runEpoch) spawning--; }
       if (epoch !== runEpoch) { char.dispose(); return true; }   // the run ended (or restarted) while it loaded
@@ -821,6 +834,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     fx?.slam(origin, 1.5, '#ffd36b'); pres?.grade('gold', 0.45); pres?.speedLines('255,214,120', 480); pres?.impactFrame();
     striking = true; strikeSeq++; strikeMove = MOVES.typhoon; strikeStartedAt = gameSec; strikeHitDone = true;
     myStrike = { weight: 'finisher', clip: STRIKES.Y.clip, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
+    let burstCaught = false;   // lane/fight-perf: for the grade's specials count
     for (const e of liveBodies()) {
       const to = e.mob.char.root.position.subtract(origin); to.y = 0;
       const d = to.length();
@@ -832,7 +846,9 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       tween(0.26, (k) => { root.position = Vector3.Lerp(from, target, k); });
       EffectsKit.burst(ctx.scene, from.add(new Vector3(0, 1, 0)), 'sparks');
       landHit(ctx, e, true, 'finisher');                        // the burst clears outright — that is what full chi buys
+      burstCaught = true;   // lane/fight-perf
     }
+    if (burstCaught) perfT.specials++;   // lane/fight-perf: the CHI BURST caught at least one body
     chi = 0; ctx.setHud({ chi });
     bursting = false;
   }
@@ -864,7 +880,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
           landHit(ctx, e, false, 'heavy'); landed++;
         }
       }
-      if (landed) sups?.land(sup, true); else sups?.abort();
+      if (landed) { sups?.land(sup, true); perfT.specials++; } else sups?.abort();   // lane/fight-perf: a super that connected
     });
   }
 
@@ -1373,7 +1389,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     const hpBefore = t.hp;
     t.hp = damageMook(t.hp, weight, launch || now() < t.airUntil);
     if (focus.active && !ally) { t.hp = Math.max(0, hpBefore - Math.round((hpBefore - t.hp) * FOCUS.damageMult)); matrixStats.focusStrikes++; }   // MATRIX: a Focus strike hits harder
-    if (!ally) { focus.gain(FOCUS.hitGain); gainChi(ctx, 8); }
+    if (!ally) { focus.gain(FOCUS.hitGain); gainChi(ctx, 8); perfT.landed++; }   // lane/fight-perf: a blow of mine landed
     ctx.feel?.impact?.(launch ? 0.55 : 0.35);
     if (fx) fx.hit(t.mob.char.root.position.add(new Vector3(0, 1.1, 0)), src, hitKindOf(weight)); else EffectsKit.burst(ctx.scene, t.mob.char.root.position.add(new Vector3(0, 1.1, 0)), 'sparks');
     if (launch) EffectsKit.burst(ctx.scene, t.mob.char.root.position.add(new Vector3(0, 0.2, 0)), 'dust');
@@ -1986,9 +2002,12 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       // IMPROVE (2026-10-06): a phone gets HUNDRED_PHONE_ONLOOKERS of them (every fourth spot of the same ring, so it still
       // reads as a ring) — 7 roster bodies were a third of the 22 skinned bodies perf-guard measured against a 16 ceiling.
       const spots = crowdRing(arena, CROWD_GAP.karate, 14, CROWD_PHASE.karate).map((p) => new Vector3(p.x, 0, p.z));
-      crowd = new Onlookers(ctx.scene, ctx.scene.metadata?.felTier === 'mobile' ? spots.filter((_, i) => i % 4 === 0).slice(0, HUNDRED_PHONE_ONLOOKERS) : spots, '#3B2A52');
+      crowd = new Onlookers(ctx.scene, ctx.scene.metadata?.felTier === 'mobile' ? spots.filter((_, i) => i % 4 === 0).slice(0, hordePhoneCrowd(ctx.scene) ? 0 : HUNDRED_PHONE_ONLOOKERS) : spots, '#3B2A52',   // lane/fight-perf: none on a phone with perf.hordePhoneCrowd (a look cut)
+       
+        undefined, { ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}), ...(fightPhonePlain(ctx.scene) ? { plain: true } : {}) });   // lane/fight-perf: the onlookers' lighter bodies (perf.hordePhoneBodies), plain (perf.fightPhonePlain)
       if (!karateVenue) VenueKit.buildDojo(ctx.scene);
       EffectsKit.ambient(ctx.scene, 'dojo');
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, { position: new Vector3(0, 0, 1.5), startClip: IDLE_CLIP });
       neverBindPose(player.animator, IDLE_CLIP);
       installSafePlay(player.animator, 'agent-player');
@@ -2059,6 +2078,11 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       };
       pool = new MobPool({ everyFrame: true, targetOf: huntTarget });
       wave = 0; totalKos = 0; chi = 0; enemies = []; pickups = []; tweens = []; shards = 0; shop.owned.clear(); shop.sel = 0;
+      // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+      resetFightTally(perfT, now()); perfBase.taken = stats.hitsTaken; perfBase.blocked = stats.blocked; perfBase.reads = stats.perfect;
+      perfDrop?.(); perfDrop = perfLiveSource('karateEndless', () => ({ wave, kos: totalKos, bestFlow: flow.best, ...fightTallyStats(perfT, now()),
+        perfTaken: stats.hitsTaken - perfBase.taken, perfBlocked: stats.blocked - perfBase.blocked, perfReads: stats.perfect - perfBase.reads, perfScore: totalKos * 100 + wave * 50, perfOpp: 0 }));
+      (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('karateEndless');   // lane/fight-perf: the phone rig reads the played run's tally
       finDone = false; finT = 0; cin?.cancel();   // WAVE 3
       landed = []; lastLandAt = -Infinity;
       // `?fight=` sets the ratings so the earned routes and the chi burst can be driven and measured; without a
@@ -2385,6 +2409,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       for (const m of sharedMats.values()) m.dispose(); sharedMats.clear();
       for (const m of kitMats.values()) m.dispose(); kitMats.clear();
       sups?.dispose(); sups = null; domBars?.dispose(); domBars = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
+      setBatchDrop?.(); setBatchDrop = null;   // lane/fight-perf: the set batcher
       cin?.dispose(); cin = null;   // WAVE 3
       crowd?.dispose(); crowd = null; arenaHandle?.dispose(); arenaHandle = null; fx?.dispose(); fx = null; pres?.dispose(); pres = null; karateVenue?.dispose(); karateVenue = null; player?.dispose(); partner?.dispose(); pool?.dispose(); playerSlot?.dispose(); partnerSlot?.dispose(); SoundKit.stopAmbient();
     },

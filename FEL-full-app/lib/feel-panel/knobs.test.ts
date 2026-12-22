@@ -29,6 +29,7 @@ import { RIVAL_CHASE_AROUND_BODY } from '@/lib/babylon/hoops/boardChase';
 import { DRIVE_BY_HAND_ON } from '@/lib/babylon/hoops/steals';
 import { NET_REMOTE_OFFENCE } from '@/lib/net/knobs';
 import { SIDE_BY_SIDE_ON } from '@/lib/hoops/sideBySide';   // lane/hoops-online
+import * as FIGHT_PHONE from '@/lib/babylon/combat/fightPhone';   // lane/fight-perf
 import { HUMAN_SHOT_CLOCK_SEC } from '@/lib/hoops/humanAttacker';   // lane/hoops-online
 import { LAST_FORM_ON } from '@/lib/hoops/lastForm';   // lane/hoops-online
 import { NET_QUICK_MATCH } from '@/lib/net/quickMatch';   // lane/hoops-online
@@ -1166,5 +1167,19 @@ describe('the feel knob catalogue', () => {
     }
     // the shipped values (lane/rewards-a report: each 1 only with its proof passed)
     expect(Object.fromEntries(ids.map((id) => [id, FEEL_KNOB_BY_ID.get(id)!.def]))).toEqual(REWARDS_SHIPPED);
+  });
+
+  it('lane/fight-perf: the fights phone switches are knobs in their own group, constants in fightPhone.ts', () => {
+    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD]] as const;
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Combat · phone').map((k) => k.id)).toEqual(ids.map(([id]) => id));
+    for (const [id, v] of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect(k.def, id).toBe(v);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(k.hint, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
   });
 });

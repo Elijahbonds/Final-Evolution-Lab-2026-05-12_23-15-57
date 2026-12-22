@@ -4756,6 +4756,34 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
     hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
   },
+  // ── lane/fight-perf (owner 2026-12-17: the bars and the supers in every fight, and every fight inside its phone row). Group "Combat ·
+  // phone". Phone tier only; 0 = exactly as before. Constants in lib/babylon/combat/fightPhone.ts; measured per mode in docs/FEEL-PANEL.md
+  // "fight-perf". No feel number (damage, timing, speed, hit-stop, camera distance) moves with any of them. ───────────────────────────────
+  {
+    id: 'perf.fightPhoneFx', label: 'Fights on a phone: particles held to each fight row (Showdown 20, Duel 30, Mixed Combat none)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FX',
+    hint: 'Phone only. The petals and the chi aura motes are pinned to a few and a later hit trims the one before (the Karate VS rule). Mixed Combat on a phone draws no particle at all: its hits keep the hit-stop, the shake, the ground ring, the sound and the HUD. 0 = as before.',
+  },
+  {
+    id: 'perf.fightPhoneSet', label: 'Fights on a phone: the cage drawn as three merged meshes, and blinking fighter bits kept out of the cached shadow bake', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_SET',
+    hint: 'Phone only. Same geometry, maps and colours; the cage panels, its rails, posts and bands, and its pads each become one mesh. 0 = as before.',
+  },
+  {
+    id: 'perf.hordePhoneBodies', label: 'Karate horde on a phone: each agent loads its lighter body (LOD2 with compressed maps)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_BODIES',
+    hint: 'Phone only. The agents keep their size, speed, health, moves and count; only the file each one loads changes (the LOD set every rival already has). 0 = as before.',
+  },
+  {
+    id: 'perf.fightPhonePlain', label: 'Fights on a phone: the horde agents and the onlookers wear no dealt accessories (sleeves, chains, bands)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_PLAIN',
+    hint: 'Phone only, and a look cut: the Karate horde agents and the onlookers round Mixed Combat and the horde keep their bodies, kit colours and fits but not the extra sleeves, chains and bands, each its own mesh and draw. The two fighters keep theirs. 0 = as before.',
+  },
+  {
+    id: 'perf.hordePhoneCrowd', label: 'Karate horde on a phone: no onlookers round the ring (a phone stood 4)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_CROWD',
+    hint: 'Phone only, and a look cut: the four watching bodies at the ring edge are not built, each a full animated body. The fight itself is the same. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

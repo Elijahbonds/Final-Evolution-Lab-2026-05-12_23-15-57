@@ -20,6 +20,7 @@ import { CombatClock, CombatEdgeCall, CombatRound, CombatStat } from './combat-h
 import { ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present)
 import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
 
 type Hud = Record<string, HudValue>;
 
@@ -121,6 +122,7 @@ export default function DuelBabylon({ onEnd }: GameProps) {
             <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
               {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
               {typeof hud.hint === 'string' && hud.hint && <HudText size="label" alpha={0.75} className="mt-1">{hud.hint}</HudText>}
+            <PerfGradeChip mode="duel" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeDuel) */}
             </CombatRound>
           </DuelBarsRow>
         </div>
@@ -135,7 +137,8 @@ export default function DuelBabylon({ onEnd }: GameProps) {
             {/* IMPROVE (2026-10-06): the round clock — a round that runs out is decided on HP at the bell (TIME); it was invisible */}
             {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
             {typeof hud.hint === 'string' && hud.hint && <HudText size="label" alpha={0.75} className="mt-1">{hud.hint}</HudText>}
-          </CombatRound>
+          <PerfGradeChip mode="duel" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeDuel) */}
+            </CombatRound>
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />
