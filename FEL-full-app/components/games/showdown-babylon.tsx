@@ -21,6 +21,7 @@ import { CombatHudBand, CombatRound, CombatStat } from './combat-hud-band';   //
 import { ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present)
 import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
 
 type Hud = Record<string, HudValue>;
 
@@ -120,6 +121,7 @@ export default function ShowdownBabylon({ onEnd }: GameProps) {
             <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
               {typeof hud.loadout === 'string' && hud.loadout && <HudText size="label" tone="you">{hud.loadout}</HudText>}
               <CombatStat label="ASSIST" value={hnode(hud.assist, 'READY')} tone="info" />
+            <PerfGradeChip mode="showdown" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeShowdown) */}
             </CombatRound>
           </DuelBarsRow>
         ) : (
@@ -133,7 +135,8 @@ export default function ShowdownBabylon({ onEnd }: GameProps) {
           </div>
           <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
             {typeof hud.loadout === 'string' && hud.loadout && <HudText size="label" tone="you">{hud.loadout}</HudText>}
-          </CombatRound>
+          <PerfGradeChip mode="showdown" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeShowdown) */}
+            </CombatRound>
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />

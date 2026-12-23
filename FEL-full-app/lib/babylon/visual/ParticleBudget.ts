@@ -16,6 +16,7 @@
 
 import type { Scene } from '@babylonjs/core';
 import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
+import { fightPhoneFxOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
  *  room for the ambient systems (snow 400 + the ball trail 120) that are not bursts. */
@@ -48,11 +49,38 @@ export const PHONE_MODE_CEILING: Readonly<Record<string, number>> = {
  */
 export const PHONE_STEADY_CAP: Readonly<Record<string, Readonly<Record<string, number>>>> = { 'karate-vs': { petals: 1, motes: 0 } };
 
+/**
+ * THE FIGHTS' PHONE CEILINGS (lane/fight-perf, 2026-12-22; owner 2026-12-17: the bars and the supers turned on in every fight, which
+ * waited on the fights fitting their phone rows). Measured on the combat-hud rig at seed 7: Showdown 51-110 live against a row of 23,
+ * Duel 51-52 against 35, Mixed Combat 7-14 against 0. What filled them: the dojo's drifting petals (38-40 in the air), the two chi
+ * auras' motes (9 each) and the hit sparks. With `perf.fightPhoneFx` on, these modes join the table above on a phone only, each at
+ * its row's budget or under it, and join the one-hit rule below (a later hit flashes its core and gives up its streaks; the steady
+ * streams are reserved at their capacity), the rule that holds Karate VS at its 5. The petals and motes are pinned to a few.
+ * MIXED COMBAT'S ROW IS 0: a phone there draws NO particle at all (a ceiling of 0 has no burst floor, see `burstFloor`); its hits
+ * answer with the hit-stop, the shake, the impact frame, the sound and the HUD, and the ring-out plume's ground ring (a mesh).
+ * Keyed by the harness's modeId, as above. Off: exactly as before.
+ */
+export const FIGHT_PHONE_CEILING: Readonly<Record<string, number>> = { showdown: 20, duel: 30, mixedcombat: 0 };
+export const FIGHT_PHONE_STEADY_CAP: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  showdown: { petals: 0, motes: 0 }, duel: { petals: 8, motes: 3 }, mixedcombat: { motes: 0 },   // Showdown: no motes, no petals (the Karate VS rule: the column, the pool and the lit edge carry the aura; measured: each system is a draw, and sideways it stood 1-3 over its row)
+};
+/** The ceiling table on this load: the shipped one, plus the fights' when `perf.fightPhoneFx` is on. */
+function ceilingFor(id: string): number | undefined {
+  const own = PHONE_MODE_CEILING[id];
+  if (own !== undefined) return own;
+  return fightPhoneFxOn() ? FIGHT_PHONE_CEILING[id] : undefined;
+}
+function steadyPinFor(id: string, kind: string): number | undefined {
+  const own = PHONE_STEADY_CAP[id]?.[kind];
+  if (own !== undefined) return own;
+  return fightPhoneFxOn() ? FIGHT_PHONE_STEADY_CAP[id]?.[kind] : undefined;
+}
+
 /** The capacity of the steady system `kind` on this scene: the mode's pinned cap on a phone, `otherwise` everywhere else. */
 export function phoneSteadyCap(scene: { metadata?: unknown }, kind: string, otherwise: number): number {
   const md = (scene.metadata as Md);
   if (md?.felTier !== 'mobile' || !md.felModeId) return otherwise;
-  const pinned = PHONE_STEADY_CAP[md.felModeId]?.[kind];
+  const pinned = steadyPinFor(md.felModeId, kind);   // lane/fight-perf: + the fights' pins (perf.fightPhoneFx)
   return pinned === undefined ? otherwise : Math.min(otherwise, pinned);
 }
 /**
@@ -74,7 +102,7 @@ export const PHONE_ONE_HIT_MODES: ReadonlySet<string> = new Set(['karate-vs']);
 /** True on a phone in a mode whose ceiling holds one hit (PHONE_ONE_HIT_MODES). */
 export function oneHitCeiling(scene: { metadata?: unknown }): boolean {
   const id = (scene.metadata as Md)?.felModeId;
-  return !!id && phoneModeCeiling(scene) !== null && PHONE_ONE_HIT_MODES.has(id);
+  return !!id && phoneModeCeiling(scene) !== null && (PHONE_ONE_HIT_MODES.has(id) || (fightPhoneFxOn() && FIGHT_PHONE_CEILING[id] !== undefined));   // lane/fight-perf: + the fights
 }
 
 /** The fewest particles a burst is trimmed to under a phone mode ceiling (the tier's MIN_BURST is 4): four hits landing at once must not each keep four. */
@@ -87,7 +115,7 @@ export function phoneModeCeiling(scene: { metadata?: unknown }): number | null {
   const md = scene.metadata as Md;
   if (md?.felTier !== 'mobile' || !md.felModeId) return null;
   if (md.felModeId === 'football') return footballPhoneFxOn() ? FOOTBALL_PHONE_PARTICLES : null;   // lane/football-perf: only with its knob on
-  return PHONE_MODE_CEILING[md.felModeId] ?? null;
+  return ceilingFor(md.felModeId) ?? null;   // lane/fight-perf: + the fights' ceilings (perf.fightPhoneFx)
 }
 
 /**
@@ -118,7 +146,9 @@ export function particleBudget(scene: { metadata?: unknown }): number {
 
 /** The fewest a burst keeps in this scene: MIN_BURST, or PHONE_BURST_FLOOR on a phone in a mode with its own ceiling. */
 export function burstFloor(scene: { metadata?: unknown }): number {
-  return phoneModeCeiling(scene) === null ? MIN_BURST : PHONE_BURST_FLOOR;
+  const c = phoneModeCeiling(scene);
+  if (c === 0) return 0;   // lane/fight-perf: a row of 0 (Mixed Combat on a phone) holds no particle: no floor, so every burst is 0
+  return c === null ? MIN_BURST : PHONE_BURST_FLOOR;
 }
 
 /** Particles in the air right now, over every system in the scene. */

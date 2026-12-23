@@ -21,6 +21,7 @@ import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, h
 import { CombatEdgeCall } from './combat-hud-band';
 import { FighterBars } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 type Hud = Record<string, HudValue>;
@@ -146,6 +147,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
           {/* IMPROVE (2026-10-06, #17): the time left on the run's 180 s cap — red in the last 30 s, which the mode also calls */}
           {hud.timeLeft != null && <> · <span style={{ color: hudColor(Number(hud.timeLeft) <= 30 ? 'danger' : 'text'), fontVariantNumeric: 'tabular-nums' }} data-testid="hundred-clock">{clockText(Number(hud.timeLeft))}</span></>}
         </HudChip>
+        {phase === 'playing' && <PerfGradeChip mode="karateEndless" />}{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeKarateEndless), under the wave line */}
       </div>
 
       {/* FREEFLOW (THE HUNDRED, 2026-09-15): the flow count, its multiplier, the drop clock draining under it, the meter a
