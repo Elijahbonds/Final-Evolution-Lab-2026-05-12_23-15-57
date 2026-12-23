@@ -115,6 +115,7 @@ import {
   hordeLiveCap, canTopUp, waveDone, HUNDRED_PHONE_ONLOOKERS, hordeSpeedMult, capWarning, waveLesson,
   PARTNER_STRIKE, partnerTarget, PARTNER_MAX_HP, chasesPartner, partnerHitDamage,
 } from '../core/HundredPacing';   // IMPROVE (2026-10-06)
+import { markShadowMover } from '../scene/ShadowCache';   // lane/fight-b
 import { mountHordeBodies, type HordeBodies } from '../combat/hordeBody';   // lane/fight-b: the horde's one-mesh bodies on a phone (perf.hordeBakedBody)
 import { waveSpec, spawnRing, DownRevive, REVIVE_RANGE, inArc, CROWDCLEAR_RADIUS, CROWDCLEAR_MIN_SURROUNDED } from '../core/OnslaughtCore';
 import {
@@ -773,6 +774,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         ? MeshBuilder.CreateCylinder(`ke_pick_${kind}`, { diameter: 0.34, height: 0.06, tessellation: 24 }, ctx.scene)
         : kind === 'chi' ? MeshBuilder.CreateSphere(`ke_pick_${kind}`, { diameter: 0.32, segments: 12 }, ctx.scene)
         : MeshBuilder.CreateBox(`ke_pick_${kind}`, { size: 0.28 }, ctx.scene);
+      if (bodies) markShadowMover(mesh);   // lane/fight-b (phone): a drop bobs and blinks, the same
       mesh.material = sharedMat(ctx, PICKUP_STYLE[kind].hex);
       if (kind === 'shard') mesh.rotation.x = Math.PI / 2;   // a standing disc
       mesh.isPickable = false; uncastShadow(ctx.scene, mesh);   // VISUAL PASS: a pickup throws no shadow (it was drawn into the shadow map every frame)
@@ -1233,6 +1235,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     if (mesh && mesh.getScene() !== ctx.scene) { mesh.dispose(); mesh = null; }
     if (!mesh) {
       mesh = MeshBuilder.CreateTorus(`ke_shock_${shockRings.length}`, { diameter: 1, thickness: 0.06, tessellation: 40 }, ctx.scene);
+      if (bodies) markShadowMover(mesh);   // lane/fight-b (phone): it moves; taken for scenery, its first ring re-baked every still caster in one frame (35 draws)
       mesh.material = sharedMat(ctx, '#9FF6FF'); mesh.isPickable = false; uncastShadow(ctx.scene, mesh);
     }
     mesh.setEnabled(true); mesh.visibility = 1; mesh.scaling.setAll(0.001);

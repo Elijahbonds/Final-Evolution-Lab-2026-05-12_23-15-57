@@ -41,6 +41,8 @@ describe('the set fold', () => {
     expect([wood, plank, steel, other].map((m) => m.layerMask === 0)).toEqual([true, true, false, false]);
     expect(wood.isEnabled()).toBe(true);
     const c = f.joins[0].getVerticesData(VertexBuffer.ColorKind)!; expect([c[0], c[2], c[24 * 4], c[24 * 4 + 2]]).toEqual([1, 0, 0, 1]);
+    const lift = (m: Mesh): void => { const t = m.material as PBRMaterial; t.emissiveColor = t.albedoColor.scale(0.06); }, lamp = piece('vs_lit', '#ffd79a', 0); (lamp.material as PBRMaterial).emissiveColor = new Color3(1, 0.8, 0.5);
+    lift(wood); lift(plank); expect(recipeOf(wood)).toBe(recipeOf(plank)); expect(recipeOf(wood)).not.toBe(null); expect(recipeOf(lamp)).toBe(null);   // the light rig's floor is no lamp
     f.drop(); expect([wood.layerMask === 0, plank.layerMask === 0]).toEqual([false, false]);
   });
 });
@@ -54,6 +56,7 @@ describe('the extras give way, and the yard streaks', () => {
     knobs.set('perf.fightPhoneTight', 0); expect(burstFloor(sc('mobile', 'karate-vs'))).toBe(2);
   });
   it('the horde motes are few on a phone only with the knob on; the other modes keep theirs', () => {
+    knobs.set('perf.fightPhoneTight', 0);
     expect([phoneSteadyCap(sc('mobile', 'karate'), 'motes', 40), phoneSteadyCap(sc('desktop', 'karate'), 'motes', 40)]).toEqual([40, 40]);
     knobs.set('perf.fightPhoneTight', 1);
     expect([phoneSteadyCap(sc('mobile', 'karate'), 'motes', 40), phoneSteadyCap(sc('desktop', 'karate'), 'motes', 40), phoneSteadyCap(sc('mobile', 'karate-vs'), 'motes', 40)]).toEqual([HORDE_TIGHT_MOTES, 40, 0]);
