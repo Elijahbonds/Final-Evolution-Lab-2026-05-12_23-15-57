@@ -1,5 +1,5 @@
 // FootballRushMode v5 — REPLACES the M45 file. The street-football feel
-// pass (mechanics reference: NFL Street's truck/juke-string game — original
+// pass (mechanics reference: the street game's truck and juke strings — original
 // implementation). Two additions on top of everything M45 shipped
 // (breakaway, coins, flanker AI, map-size fixes — all kept):
 //   TRUCK — hold the trigger to lower the shoulder (0.5s window, 2.5s
@@ -135,7 +135,7 @@ export const FootballRushMode: ModeDefinition = (() => {
   // session ends after the third. Before this, a runner who kept gaining reset to first down forever and never posted.
   const DRIVES = 5; let drive = 1;   // FIELD-DEPTH W4: three drives ended in ~23 s — five keeps a full session
   let driveEvades = 0, breakawaySec = 0;
-  /** A+ mission #9 (Madden readability): the drive card between drives — yards, evades, how it ended. */
+  /** A+ mission #9 (readability): the drive card between drives — yards, evades, how it ended. */
   let driveLog: { name: string; score: number | string; line: string }[] = [];
   let driveYards = 0;
   const YARD = 0.9144;
@@ -418,7 +418,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     showBlitzComes = Math.random() < SHOW_BLITZ_CHANCE;
   }
 
-  // ── A+ P0 juice — NFL Street weight, three beats only. No hang slowMo, no juice.impact({slow}), no HoopJuice. ────────
+  // ── A+ P0 juice — street-ball weight, three beats only. No hang slowMo, no juice.impact({slow}), no HoopJuice. ────────
   /** The truck BREAK: the contact that downs the defender. Hit-stop + shake + one low thud, once per truck window. */
   function truckPunch(ctx: ModeContext): void {
     if (truckLatch) return;
@@ -1095,7 +1095,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       const boost = (breakawaySec > 0 ? BREAKAWAY_SPEED_MULT : 1) * launchMult * (lane === 'rail' ? LANES.railMult : lane === 'tunnel' ? LANES.tunnelMult : 1) * (slideHeld && lane === 'turf' ? LANES.slideMult : 1);   // KICKOFF RETURN: the bursts and the lanes stack on the breakaway
       const trucking = truckSec > 0;
       const held = downed || tdPending;   // a scored runner HOLDS the spike; he does not keep running out of the end zone
-      // MOMENTUM: the stick is an intent the body chases — a heavy body under a light stick (NFL Street). The weather
+      // MOMENTUM: the stick is an intent the body chases — a heavy body under a light stick. The weather
       // takes hold here: wet turf answers a cut slower, snow underfoot slows the run.
       weather.update(dt); weatherFx?.update(dt);
       run = stepRun(run, { x: stickX, y: stickY }, dt, { boost, trucking, held, grip: weather.gripMult(), drag: weather.boardDragMult() });
