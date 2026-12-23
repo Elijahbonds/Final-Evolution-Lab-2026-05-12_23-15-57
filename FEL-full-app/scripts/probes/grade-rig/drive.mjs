@@ -180,12 +180,14 @@ try {
   result.botErr = await ev(() => window.__botErr);
   result.botStatus = await ev(() => (window.__bot && window.__bot.status ? window.__bot.status() : null));
   await ev(() => { window.__botTick = null; });
-  if (STOP_AT === null && !KEEP) {
+  if (STOP_AT === null) {
     result.posted = await ev(() => window.__posted[0] ?? null);
     result.live = await ev(() => window.__grade.live());
     result.grade = result.posted ? await ev((a) => window.__grade.of(a[0], a[1]), [result.posted, result.live]) : null;
     if (result.grade) say(`end ${result.posted.score}-${result.posted.opponentScore} ${result.posted.won ? 'WIN' : 'LOSS'}: grade ${result.grade.letter} ${result.grade.score}; ${result.grade.components.map((p) => `${p.id}=${p.value === null ? '-' : p.value.toFixed(2)}`).join(' ')}; tip: ${result.grade.tips[0]}`);
     else say(`end: ${result.posted ? 'posted, no grade' : 'nothing posted'} ${JSON.stringify(result.posted?.stats ?? null).slice(0, 300)}`);
+  }
+  if (STOP_AT === null && !KEEP) {
     // the end card, as GameShell shows it: upright and sideways, where the end screen opens and scrolled to the card
     await sleep(2500);
     const inside = (sel) => ev((s) => { const el = document.querySelector(s); if (!el) return null; const r = el.getBoundingClientRect(); const W = window.innerWidth, H = window.innerHeight; let seen = 0, n = 0; for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) { const x = r.left + (r.width * i) / 6, y = r.top + (r.height * j) / 6; n++; if (x < 0 || y < 0 || x > W || y > H) continue; const hit = document.elementFromPoint(x, y); if (hit && el.contains(hit)) seen++; } return { visible: seen / n, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), vw: W, vh: H, inX: r.left >= -0.5 && r.right <= W + 0.5, inY: r.top >= -0.5 && r.bottom <= H + 0.5, docOverflowX: document.documentElement.scrollWidth > W + 1 }; }, sel);
