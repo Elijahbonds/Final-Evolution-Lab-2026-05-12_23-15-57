@@ -19,6 +19,7 @@ import { CombatEdgeCall, CombatHudBand, CombatRound, CombatStat } from './combat
 import { ReplayBug } from './fight-presentation';   // WAVE 3 (lane/w3-present)
 import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
 
 type Hud = Record<string, HudValue>;
 
@@ -116,7 +117,7 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
   // WAVE 3: a KO replay (hud.replay) is the shot — the stat band steps aside and the REPLAY tag says how to skip it
   const replaying = Number(hud.replay) === 1;
   const showHud = phase === 'playing' && !replaying;
-  const bars2 = combatBars2On();   // lane/combat-hud
+  const bars2 = combatBars2On('mixedcombat');   // lane/combat-hud; lane/fight-perf: Mixed Combat's own gate
   // Edge danger — the ring-out is the signature, so the warning must be on the bezel, pulsing, the moment a back nears
   // the rim. In the HUD band's banner line (QA P1-09): at top-22% it sat on the stacked HP / GUARD chips of a short stage.
   const edgeAlert = typeof hud.edge === 'string' && hud.edge ? (
@@ -139,6 +140,7 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
             <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
               {typeof hud.loadout === 'string' && hud.loadout && <HudText size="label" tone="you">{hud.loadout}</HudText>}
               {hud.focus != null && <CombatStat label="FOCUS" value={hnum(hud.focus, 0)} tone="good" glow={Boolean(hud.focusOn)} title="FOCUS — hold R2" />}
+            <PerfGradeChip mode="mixedcombat" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeMixedcombat) */}
             </CombatRound>
           </DuelBarsRow>
         ) : (
@@ -152,7 +154,8 @@ export default function MixedCombatBabylon({ onEnd }: GameProps) {
           </div>
           <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
             {typeof hud.loadout === 'string' && hud.loadout && <HudText size="label" tone="you">{hud.loadout}</HudText>}
-          </CombatRound>
+          <PerfGradeChip mode="mixedcombat" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeMixedcombat) */}
+            </CombatRound>
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />

@@ -105,6 +105,8 @@ import { readBodyKicks } from '@/lib/move/bodyPlayChoice';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import type { BodyView } from '../core/ModeHarness';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 let crowd: Onlookers | null = null;         // Pass 7 phase 6: a ring of onlookers on the gravel, as the endless gauntlet has
@@ -185,6 +187,8 @@ export const KarateVSMode: ModeDefinition = (() => {
   const meTimers = new GameTimers();
   const bannerSlot = new BannerSlot();
   const tally: { hpLeftOnWins: number[]; perfectDodges: number; routes: number } = { hpLeftOnWins: [], perfectDodges: 0, routes: 0 };
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
   let timeHud = -1, guardHud = -1, foeGuardHud = -1;
   /** Show a banner for `sec` (Infinity: until the next one). The one place a banner is set or cleared. */
   function banner(ctx: ModeContext, text: string, sec: number): void { ctx.setHud({ banner: bannerSlot.show(text, sec, clock) }); }
@@ -623,6 +627,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       }   // STORM: the dash's / the roll's i-frames — he swings through where I was
 
       if (lesser && outcome !== 'hit') sups?.abort();   // lane/combat-hud: no blow, the cut eases out
+      countBlow(perfT, mine, outcome, special || !!lesser);   // lane/fight-perf: the grade's counts
       switch (outcome) {
         case 'whiff': break;
         case 'parried': {
@@ -1034,7 +1039,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       foeAnim = newFighterAnim(new CombatAnimTree(rival.animator));
       meAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(true); };
       // phase 6 seam: when does the rival's swing land? (−1 = nothing in flight) — the probe's perfect-dodge / parry driver reads it
-      (ctx.scene.metadata ??= {}).fight = { landsIn: () => threatLandsIn(Vector3.Distance(player.root.position, rival.root.position), lastFoeRange, foeImpactAt === null ? null : (foeImpactAt - now()) / 1000) };
+      (ctx.scene.metadata ??= {}).fight = { landsIn: () => threatLandsIn(Vector3.Distance(player.root.position, rival.root.position), lastFoeRange, foeImpactAt === null ? null : (foeImpactAt - now()) / 1000), foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       foeAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(false); };
       mePosture?.dispose(); foePosture?.dispose();
       mePosture = mountPostureLayer(ctx.scene, player.skeleton, player.root, () => feedFor(meBio, () => rival, meMotion, 1 - meState.guard / GUARD_MAX), 'KVS-PP');
@@ -1058,6 +1063,10 @@ export const KarateVSMode: ModeDefinition = (() => {
       clock = 0; meTimers.clear(); foeTimers.clear(); bannerSlot.clear(); foeDash = null;
       tally.hpLeftOnWins = []; tally.perfectDodges = 0; tally.routes = 0; timeHud = -1; guardHud = -1; foeGuardHud = -1;
       myLanded = []; foeLanded = [];
+      // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+      resetFightTally(perfT, now());
+      perfDrop?.(); perfDrop = perfLiveSource('karateVersus', () => ({ rounds: round, foeWins, perfectDodges: tally.perfectDodges, routes: tally.routes, ...fightTallyStats(perfT, now()), perfScore: myWins, perfOpp: foeWins }));
+      (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('karateVersus');   // lane/fight-perf: the phone rig reads the played run's tally
       // IMPROVE (2026-10-06): MY ratings come off the PRQ band the harness carries (a guest / RECOVERING = the baseline);
       // `?fight=` still overrides them so the earned routes and the DRAGON can be driven and measured.
       myRatings = ratingsForBand(ctx.prqBand);
@@ -1300,6 +1309,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       modeVenue?.dispose?.(); modeVenue = null; arenaHandle?.dispose(); arenaHandle = null; wallRun = null; wallKick = null;
       fx?.dispose(); fx = null; pres?.dispose(); pres = null;
       sups?.dispose(); sups = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
       cin?.dispose(); cin = null; dragon.cancel(); koCue.reset();   // WAVE 3
       ring?.dispose(); ring = null;
       // IMPROVE (2026-10-06): nothing outlives the mode — the hit beats waiting on either clock, the slides, the banner

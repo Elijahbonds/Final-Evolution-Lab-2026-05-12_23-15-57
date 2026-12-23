@@ -34,8 +34,24 @@ export const COMBAT_ULTIMATES = 0;
 /** combat.clipStingers: 1 = an ultimate opens with its video stinger when `public/clips/ultimates/<id>.mp4` exists; 0 = never looked for. */
 export const COMBAT_CLIP_STINGERS = 0;
 
-export const combatBars2On = (): boolean => feel('combat.bars2', COMBAT_BARS2) >= 0.5;
-export const combatUltimatesOn = (): boolean => feel('combat.ultimates', COMBAT_ULTIMATES) >= 0.5;
+// lane/fight-perf (additive): a PER-MODE gate. The two switches above stay 0 because not every fight holds its phone row with the bars and
+// the supers on (docs/FEEL-PANEL.md "fight-perf": Showdown's draws, Karate VS's particles, the horde over at 0 already). A mode whose
+// every row held with both on, supers fired (worst frame, both orientations, seed 7), ships them on through its own knob; the others
+// read the global switches exactly as before. A reader that names no mode (or a mode with no entry) gets the global switch alone.
+/** combat.supersDuel: 1 = the shared bars AND the three tiers in the Duel, whatever the global switches say. */
+export const COMBAT_SUPERS_DUEL = 1;
+/** combat.supersMixedcombat: 1 = the shared bars AND the three tiers in Mixed Combat, whatever the global switches say. */
+export const COMBAT_SUPERS_MIXEDCOMBAT = 1;
+export const COMBAT_SUPERS_BY_MODE: Readonly<Partial<Record<SuperMode, number>>> = { duel: COMBAT_SUPERS_DUEL, mixedcombat: COMBAT_SUPERS_MIXEDCOMBAT };
+export const COMBAT_SUPERS_KNOB: Readonly<Partial<Record<SuperMode, string>>> = { duel: 'combat.supersDuel', mixedcombat: 'combat.supersMixedcombat' };
+export const combatSupersModeOn = (mode?: SuperMode): boolean => {
+  if (mode === 'duel') return feel('combat.supersDuel', COMBAT_SUPERS_DUEL) >= 0.5;
+  if (mode === 'mixedcombat') return feel('combat.supersMixedcombat', COMBAT_SUPERS_MIXEDCOMBAT) >= 0.5;
+  return false;
+};
+
+export const combatBars2On = (mode?: SuperMode): boolean => feel('combat.bars2', COMBAT_BARS2) >= 0.5 || combatSupersModeOn(mode);
+export const combatUltimatesOn = (mode?: SuperMode): boolean => feel('combat.ultimates', COMBAT_ULTIMATES) >= 0.5 || combatSupersModeOn(mode);
 export const combatClipStingersOn = (): boolean => feel('combat.clipStingers', COMBAT_CLIP_STINGERS) >= 0.5;
 
 // ── the tiers ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────

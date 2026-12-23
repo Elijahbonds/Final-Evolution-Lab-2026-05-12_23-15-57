@@ -334,13 +334,16 @@ describe('the switches', () => {
     for (const k of PERF_GRADE_MODE_KNOBS) { expect(src).toMatch(new RegExp(`export const ${k.constant} = [01];`)); expect(src).toContain(`feel('${k.id}', ${k.constant})`); }
   });
   // The proven list: the 1v1 and the 3v3 (scripts/probes/perf-grade); lane/grade-rig's played runs (scripts/probes/grade-rig,
-  // docs/FEEL-PANEL.md "grade-rig") add each group it proved. A mode joins this list only with its rig evidence.
-  it('ships on only where a played rig run proved it (perf-grade: the 1v1 and the 3v3; grade-rig: the groups it played); every other mode ships off', () => {
+  // docs/FEEL-PANEL.md "grade-rig") add each group it proved; lane/fight-perf's fighter bot on the same rig (docs/FEEL-PANEL.md
+  // "fight-perf") adds the four duels it proved (good B or better, passive F, the card inside both orientations). The Hundred is not proven.
+  // A mode joins this list only with its rig evidence.
+  it('ships on only where a played rig run proved it (perf-grade: the 1v1 and the 3v3; grade-rig: the groups it played; fight-perf: the four duels); every other mode ships off', () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
-    // grade-b (2026-12-22) adds free run, snowboarding, surfing, Brain Brawl and dance (docs/FEEL-PANEL.md "grade-b")
+    // grade-b (2026-12-22) adds free run, snowboarding, surfing, Brain Brawl and dance (docs/FEEL-PANEL.md "grade-b"); fight-perf
+    // (2026-12-23) adds Karate VS, Mixed Combat, Showdown and the Duel (docs/FEEL-PANEL.md "fight-perf")
     // grade-c (2026-12-23) adds soccer, skateboarding, Velocity Kart, the carnival and music (docs/FEEL-PANEL.md "grade-c")
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'soccer', 'sprint', 'freerun', 'bigAir', 'skateboarding', 'snowboarding', 'surfing', 'velocityKart', 'aeroAces', 'carnival', 'whoSceneIt', 'brainBrawl', 'dance', 'music']);
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'soccer', 'sprint', 'freerun', 'bigAir', 'skateboarding', 'snowboarding', 'surfing', 'velocityKart', 'aeroAces', 'karateVersus', 'mixedcombat', 'showdown', 'duel', 'carnival', 'whoSceneIt', 'brainBrawl', 'dance', 'music']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
     expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(true); expect(perfGradeOn('football')).toBe(false);
   });
