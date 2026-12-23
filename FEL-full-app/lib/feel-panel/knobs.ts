@@ -4858,6 +4858,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
   },
+  // ── field-perf (lane/field-perf, 2026-12-23): the other field and court modes back inside their phone rows ──
+  {
+    id: 'perf.fieldPhoneSet', label: 'Field modes on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts FIELD_PHONE_SET',
+    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look; and in those and golf, derby and volleyball the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

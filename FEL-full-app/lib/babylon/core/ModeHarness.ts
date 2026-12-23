@@ -16,6 +16,7 @@ import { resolveModeMood } from '../scene/moodResolver';   // A9.4: mood follows
 import { InputBus, type FelInput, type BodyPacket } from './InputBus';
 import { CameraDirector, type FOLLOW_PRESETS } from './CameraDirector';
 import { mountSweat } from './skinShading';   // vis-foundation-2 A9.14: the hero's skin shines as they work
+import { mountFieldPhoneSet } from '../modes/fieldPhoneSet';   // lane/field-perf: the field modes' still set and shadow movers on a phone
 import { mountGameSweat, type GameSweatHandle } from '../visual/gameSweat';   // lane/variety-presentation: everyone sweats as the game goes on
 import { mountPresentation, applyBroadcastTonemap, wantsCelebration, readCelebrateCam, frontOf, type PresentationHandle } from '../scene/presentationCams';   // lane/variety-presentation
 import { wave2Look } from '../scene/lookPolicy';
@@ -718,6 +719,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
   // FIRST-DUNK-BUDGET (2026-10-17): the watchdog fires after 20 s with NOTHING arriving — no bytes, no finished file, no
   // loader step (loadProgress.ts) — not 20 s after load() began, so a slow download that is still moving is never failed.
   let renderWatchdog: RenderWatchdog | null = null;
+  let fieldSet: ReturnType<typeof mountFieldPhoneSet> = null;
   const attemptLoad = async (): Promise<boolean> => {
     setPhase('loading');
     renderWatchdog?.disarm();
@@ -735,7 +737,10 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     const lm = beginLoadMarks(def.modeId); lm.mark('load.begin');   // lane/improve-hoops phase 3: the marks only
     try {
       replayTrack.length = 0;
+      fieldSet?.dispose(); fieldSet = null;
       await def.load(ctx);
+      fieldSet = mountFieldPhoneSet(scene, def.modeId);   // lane/field-perf: phone tier, the modes of FIELD_SETS only (null elsewhere)
+      if (fieldSet) (scene as unknown as { __felFieldSet?: unknown }).__felFieldSet = fieldSet;   // the A/B probe's seam (scripts/probes/field-perf)
       lm.mark('load.end');
       clearTimeout(watchdog);
       if (timedOut) return false;                  // late resolve after watchdog: stay on error
@@ -1130,6 +1135,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
     shaker.dispose();
     groundLock.dispose();
     ring?.dispose(); ring = null; ringRoot = null;   // PLAYER RING
+    fieldSet?.dispose(); fieldSet = null;   // lane/field-perf: before the pieces it holds go
     def.dispose?.();
     perf.dispose();       // M67
     guard.dispose();      // PERF-GUARD
