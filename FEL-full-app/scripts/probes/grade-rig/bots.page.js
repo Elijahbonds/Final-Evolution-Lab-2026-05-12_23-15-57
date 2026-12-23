@@ -564,14 +564,19 @@
               let room = 99; for (const d of ahead) room = Math.min(room, Math.abs(d.x - x) * (1 + Math.max(0, d.z - s.z) * 0.12));
               const v = room - 0.15 * Math.abs(x - s.x); if (v > best) { best = v; bestX = x; }
             }
+            // grade-c (2026-12-23): the open lane scores by itself (a light lean on the stick scores on every drive), so a good player takes the
+            // men ON: he runs at the nearest man ahead while a move is ready, and only takes the open lane between moves. The hit comes when
+            // the man's LEAD on him (Mob.update: where the runner will be in the time the man needs to get there, 0.6 s at most) is inside
+            // 0.9 m, so head on it comes from 2-3 m away: grade-b's read of the bare gap pressed late, and half the moves met nobody.
+            const SP = 5.2, hit = (d) => { const dist = Math.hypot(d.x - s.x, d.z - s.z), a = Math.min(dist / SP, 0.6); return Math.hypot((s.x - d.x) * 1.45 + s.vx * a, s.z + s.vz * a - d.z); };
+            const men = s.defenders.map((d, i) => ({ d, i, h: hit(d) })).filter((o) => o.d.state !== 'downed');
+            const live = men.filter((o) => o.d.state === 'pursuing');
+            const t = ahead.filter((d) => d.z - s.z > 0.5).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+            if (t && !s.dodging && f - lastEv > 30) bestX = t.x;
             stick(cl((bestX - s.x) * 0.35) * sense, -1);
-            // grade-b h2: an evade counts only when the tackle lands INSIDE the move (its i-frames: spin 0.6 s, hurdle 0.5 s, the truck's
-            // window 0.5 s; the contact radius is 0.9 m, MobPool.update). h1's bot moved at 1.8 m and slipped past: 12 moves, 1 evade.
-            // Now the move goes when the closing man is under 0.2 s from contact, on his closing speed, and no juke (it steps away from
-            // the contact the move is for).
-            let near = null, nd = 1e9, ni = -1; s.defenders.forEach((d, i) => { if (d.state === 'downed') return; const dd = Math.hypot(d.x - s.x, d.z - s.z); if (dd < nd) { nd = dd; near = d; ni = i; } });
-            const closing = ni === prevNi && prevNd < 1e8 ? (prevNd - nd) * 60 : 0; prevNi = ni; prevNd = nd;
-            if (near && !s.dodging && f - lastEv > 12 && nd < 2.4 && closing > 1 && (nd - 0.9) / closing < 0.12) {   // h3: 0.2 s out → 0.12 s (h2: 16 moves, 5 evades)
+            const n = live.sort((a, b) => a.h - b.h)[0];
+            const rate = n && n.i === prevNi ? (prevNd - n.h) * 60 : 0; prevNi = n ? n.i : -1; prevNd = n ? n.h : 1e9;
+            if (n && !s.dodging && f - lastEv > 12 && rate > 0.5 && (n.h - 0.9) / rate < 0.1 + rnd() * 0.06) {
               if (s.truckReady && evN % 2 === 1) { emit({ t: 'trigger', side: 'R', value: 1 }); truckOff = f + 20; counts.trucks = (counts.trucks || 0) + 1; }
               else { tap(evN % 3 === 2 ? 'A' : 'B'); counts.evades = (counts.evades || 0) + 1; }
               evN++; lastEv = f;

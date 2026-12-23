@@ -339,9 +339,12 @@ const football: ModeGradeSpec = {
     // is FIELD_LENGTH 40 m = 43 yards, so a touchdown every drive is 43 a drive: the ramp was (10 → 60) a drive, which a perfect run
     // could never fill (0.66); it is (5 → 40) now.
     const drives = Math.max(1, num(s, 'drives') ?? 1), yards = num(s, 'yardsTotal') ?? n0(s, 'yards'), ev = num(s, 'evades') ?? n0(s, 'evaded'), tr = n0(s, 'trucks');
+    // grade-c (2026-12-23, a mis-read fixed): Evasion was full at 3 men beaten a drive, but a drive that scores on its first run meets ONE:
+    // the front is three men and the two blockers see to the rest (20 clean drives on the rig: 20 touchdowns, 20 men beaten, no tackle,
+    // and it read 0.33). Only being tackled over and over puts three in front of you. Full at 1 a drive now.
     return [
       part('yards', 'Yards', 40, ramp(yards / drives, 5, 40), `${yards} yards`, TIPS.yards),
-      part('evasion', 'Evasion', 30, ramp(ev / drives, 0, 3), plural(ev, 'evade'), TIPS.evasion),
+      part('evasion', 'Evasion', 30, ramp(ev / drives, 0, 1), plural(ev, 'evade'), TIPS.evasion),
       part('trucks', 'Power runs', 15, ramp(tr, 0, 3), plural(tr, 'truck'), TIPS.trucks),
       part('medal', 'Medal', 15, has(s, 'medal') ? ramp(n0(s, 'medal'), 0, 3) : null, '', TIPS.yards),
     ];

@@ -26,6 +26,7 @@ if (!KEY || !BOT || !OUT) { console.error('usage: node drive.mjs <registry key> 
 const PORT = process.env.PORT ?? '3939', HOST = process.env.HOST ?? 'localhost';
 const SEED = Number(process.env.SEED ?? 7);
 const MAX_FR = Number(process.env.MAX_FR ?? 30000), WALL_S = Number(process.env.WALL_S ?? 600), SCENE_AT = Number(process.env.SCENE_AT ?? 1800);
+const SHOT_AT = (process.env.SHOT_AT ?? '').split(',').map(Number).filter((n) => n > 0);
 const STOP_AT = process.env.STOP_AT ? Number(process.env.STOP_AT) : null;
 const NODRAW = (process.env.NODRAW ?? '1') === '1';
 const TAG = process.env.TAG ?? `${BOT}-s${SEED}`;
@@ -154,6 +155,7 @@ try {
     await sleep(1000);
     const s = await ev(() => ({ f: window.__frameNo, posted: window.__posted.length, end: !!document.querySelector('[data-perf-grade]'), bot: window.__bot && window.__bot.status ? window.__bot.status() : null, err: window.__botErr }));
     if (Date.now() - lastSay > 15000) { lastSay = Date.now(); say(`frame ${s.f} ${JSON.stringify(s.bot)}${s.err ? ' BOT ERR ' + s.err : ''}`); }
+    if (SHOT_AT.length && s.f >= SHOT_AT[0]) { SHOT_AT.shift(); await shot(`play-${s.f}`); }   // grade-c: pictures of the play itself (SHOT_AT=600,900,…: the first poll past each frame)
     if (STOP_AT !== null && s.f > STOP_AT) { result.endedBy = `stop at ${STOP_AT}`; break; }
     if (s.posted > 0) { result.endedBy = 'the game ended'; break; }
     if (s.f >= MAX_FR) { result.endedBy = `frame cap ${MAX_FR}`; break; }

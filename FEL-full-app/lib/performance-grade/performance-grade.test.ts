@@ -176,6 +176,13 @@ describe('every mode recipe', () => {
     // a kick simply missed still counts as a kick
     expect(run({ shots: 9, overdrives: 0 }).value).toBeLessThan(1);
   });
+  it('grade-c: football beats one man a drive when every drive scores, and that is full Evasion; none beaten is none', () => {
+    const run = { score: 780, won: true, duration: 60 };
+    const ev = (evades: number) => gradeRun('football', { yards: 43, yardsTotal: 215, evades, trucks: 1, coinsCollected: 0, drives: 5, medal: 2 }, run)!.components.find((c) => c.id === 'evasion')!;
+    expect(ev(5).value).toBe(1);   // was 0.33
+    expect(ev(2).value).toBeCloseTo(0.4, 5);
+    expect(ev(0).value).toBe(0);
+  });
   it('grade-c: a longer music set does not read the same playing lower', () => {
     const run = { score: 100000, won: true, duration: 60 };
     const steady = (notes: number, maxCombo: number) => gradeRun('music', { bars: notes / 14, notes, hits: Math.round(notes * 0.94), perfects: Math.round(notes * 0.94), goods: 0, misses: Math.round(notes * 0.06), accuracy: 0.94, maxCombo }, run)!;
@@ -342,10 +349,10 @@ describe('the switches', () => {
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
     // grade-b (2026-12-22) adds free run, snowboarding, surfing, Brain Brawl and dance (docs/FEEL-PANEL.md "grade-b"); fight-perf
     // (2026-12-23) adds Karate VS, Mixed Combat, Showdown and the Duel (docs/FEEL-PANEL.md "fight-perf")
-    // grade-c (2026-12-23) adds soccer, skateboarding, Velocity Kart, the carnival and music (docs/FEEL-PANEL.md "grade-c")
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'soccer', 'sprint', 'freerun', 'bigAir', 'skateboarding', 'snowboarding', 'surfing', 'velocityKart', 'aeroAces', 'karateVersus', 'mixedcombat', 'showdown', 'duel', 'carnival', 'whoSceneIt', 'brainBrawl', 'dance', 'music']);
+    // grade-c (2026-12-23) adds soccer, football, skateboarding, Velocity Kart, the carnival and music (docs/FEEL-PANEL.md "grade-c")
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'soccer', 'football', 'sprint', 'freerun', 'bigAir', 'skateboarding', 'snowboarding', 'surfing', 'velocityKart', 'aeroAces', 'karateVersus', 'mixedcombat', 'showdown', 'duel', 'carnival', 'whoSceneIt', 'brainBrawl', 'dance', 'music']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
-    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(true); expect(perfGradeOn('football')).toBe(false);
+    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(true); expect(perfGradeOn('football')).toBe(true); expect(perfGradeOn('karateEndless')).toBe(false);
   });
   it('a mode with no recipe is never on', () => {
     expect(perfGradeOn('mirror')).toBe(false);
