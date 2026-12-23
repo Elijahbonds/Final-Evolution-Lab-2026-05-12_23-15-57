@@ -4847,6 +4847,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
     hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then. 0 = as before.',
   },
+  // ── football-perf (lane/football-perf, 2026-12-23): football back inside its phone row ──
+  {
+    id: 'perf.footballPhoneSet', label: 'Football on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    source: 'lib/babylon/modes/footballPhoneSet.ts FOOTBALL_PHONE_SET',
+    hint: 'Football only, the phone tier. The stadium, the kit models, the walls, ramps and benches are baked into a few meshes with one draw a look, and the read marks no longer re-bake the shadow map. The same pieces and the same picture; desktop is untouched. 0 = as before.',
+  },
+  {
+    id: 'perf.footballPhoneFx', label: 'Football on a phone: moths, tackle dust and turf held to the 12 live of its row (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
+    hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
