@@ -67,6 +67,9 @@ import { SANCTUARY_GROWTH_SHOW_ON, easeLook, growthLook, NEUTRAL_LOOK, type Grow
 import { GardenRun, SANCTUARY_EXHIBITIONS_ON, readRibbons, runnerOf, startLine, withRibbon } from '@/lib/sanctuary/exhibition';
 import { mountRaceLine, type RaceLine } from '@/lib/sanctuary/raceView';
 import type { RaceView } from '@/lib/sanctuary/ui';
+import { growFromTraining, trainedWithUi, type TrainDayInput, type TrainDayResult } from '@/lib/sanctuary/trainDay';   // lane/rewards-c (R4, R30)
+import { trainingInput } from '@/lib/rewards/trainDayClient';
+import { trainDayPartnerOn } from '@/lib/rewards/switches';
 
 export const SANCTUARY_MODE_ID = 'sanctuary';
 const STICK_LATCH = 0.15;
@@ -266,6 +269,21 @@ function growPartner(S: St, action: CareAction, fruit: FruitKind | undefined, no
       if (s) S.emotes.burst(s.x, s.y + 1, s.z, 12);
     }
   }
+}
+
+/** lane/rewards-c (R4 + R30, rewards.trainDayPartner): the training days due on this visit train the partner inside care's own day caps
+ *  (lib/sanctuary/trainDay.ts); an evolution redraws it as care's does, and a "trained with you" heart plays. */
+function trainedWith(S: St, inp: TrainDayInput): void {
+  const now = Date.now();
+  let g: TrainDayResult | null = null;
+  S.keeper.update((sv) => { g = growFromTraining(sv, inp, now, { train: S.careTrain, bond: S.careBond }); return g ? g.save : null; });
+  const r = g as TrainDayResult | null;
+  if (!r) return;
+  if (r.evolved) { S.keeper.update((sv) => syncLastSince(sv, dayOf(now))); S.evolutions++; }
+  if (r.evolved || (S.growthLook && branchOf(r.after) !== branchOf(r.before))) redrawPartner(S, r.after);
+  const s = S.life.state(PARTNER_DWELLER_ID);
+  if (s) S.emotes.burst(s.x, s.y + 1, s.z, 10);
+  trainedWithUi.set({ name: r.after.name, days: r.days, at: now });
 }
 
 /** Rebuild the partner's body at its stage and line (an evolution, or a new line). */
@@ -548,6 +566,8 @@ export const SanctuaryMode: ModeDefinition = {
     });
     // the day you first came (the card's "days together"); a loaned partner's visit does not count
     if (!loaned) keeper.update((sv) => withSince(sv, now));
+    // lane/rewards-c (R4 + R30, rewards.trainDayPartner): your training days reach your partner on arrival (nothing without the route)
+    if (!loaned && careOn && trainDayPartnerOn()) void trainingInput().then((inp) => { if (inp && live.has(S)) trainedWith(S, inp); });
     sanctuaryUi.onRenamePartner((name) => {
       if (S.loaned || !renameOn) return;
       if (!S.keeper.update((sv) => withPartnerName(sv, name))) return;
@@ -684,6 +704,7 @@ export const SanctuaryMode: ModeDefinition = {
 
   dispose() {
     sanctuaryUi.reset();
+    trainedWithUi.set(null);   // lane/rewards-c
     for (const S of live) {
       unmountLife(S.scene, S.worldLife); S.worldLife = null;   // lane/env-restore: before the art lets go of the light
       S.move.dispose(); S.view.dispose(); S.emotes.dispose(); S.art?.dispose(); S.raceLine?.dispose();
