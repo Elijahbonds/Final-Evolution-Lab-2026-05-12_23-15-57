@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Color3, FreeCamera, HemisphericLight, Mesh, MeshBuilder, NullEngine, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
+import { Color3, FreeCamera, HemisphericLight, Mesh, MeshBuilder, NullEngine, ParticleSystem, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
+import { FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
+import { FIELD_PHONE_CEILING, FIELD_PHONE_FX } from './fieldPhoneFx';
+import { particleBudget, phoneModeCeiling } from '../visual/ParticleBudget';
 import { movesByConstruction } from '../scene/ShadowCache';
 import { mountStructures } from '../visual/venueStructureBuild';
 import budget from '../config/mobileBudget.json';
@@ -32,7 +34,7 @@ const CASES: Record<string, Case> = {
   aeroaces: { venue: 'aeroaces', built: [], still: Array.from({ length: 14 }, (_, i) => `aero_${i % 2 ? 'cap' : 'mesa'}_${i}`), moving: ['toy_player_body_Mesh_0', 'balloon_red', 'banana', '__banana', 'missile_body', 'mine_core', 'shield_you'], saves: 12 },
   who_scene_it: { venue: 'tennis', built: ['venice-court'], still: ['wsi_podium_base_0', 'wsi_podium_base_1'], moving: ['ring_#22d3ee'], saves: 8 },
   golf: { venue: 'golf_loop', built: [], still: [], moving: ['gball', 'aim_shaft', 'aim_dot', 'aim_landing', 'pinFlag', 'gp_fan_blades'], saves: 0 },
-  derby: { venue: 'derby', built: [], still: [], moving: ['bball', 'derby_cue'], saves: 0 },
+  derby: { venue: 'derby', built: ['ballpark'], still: ['plate', 'mound', 'stand_0_44_front', 'stand_0_44_back'], moving: ['bball', 'derby_cue'], saves: 8 },
   volleyball: { venue: 'volleyball', built: [], still: [], moving: ['ball', 'meshy_ball-volley_Mesh_0', 'ring_#22d3ee'], saves: 0 },
 };
 function stage(s: Scene, id: string): TransformNode {
@@ -51,7 +53,7 @@ describe('the field modes on a phone: the still set merged, the marks counted as
   it('ships on, for these modes, and each has a phone row it is held to', () => {
     expect(FIELD_PHONE_SET).toBe(1);
     expect(Object.keys(FIELD_SETS).sort()).toEqual(Object.keys(CASES).sort());
-    expect(Object.entries(FIELD_SETS).filter(([, f]) => f.merge).map(([k]) => k).sort()).toEqual(['aeroaces', 'baseball', 'soccer', 'tennis', 'tiebreak', 'who_scene_it']);
+    expect(Object.entries(FIELD_SETS).filter(([, f]) => f.merge).map(([k]) => k).sort()).toEqual(['aeroaces', 'baseball', 'derby', 'soccer', 'tennis', 'tiebreak', 'who_scene_it']);
     for (const k of Object.keys(FIELD_SETS)) expect(Object.keys(budget.modes)).toContain(k === 'soccer' ? 'penalty' : k);
   });
 
@@ -74,17 +76,18 @@ describe('the field modes on a phone: the still set merged, the marks counted as
     h.dispose(); s.render(); expect(shown(s).length).toBe(before);
   }, 30_000);
 
-  it('the quiz: a venue shown for the first time merges then, and one hidden again draws nothing', async () => {
+  it('the quiz: a hidden venue is merged ahead and swaps in with its first frame, apart from the one it replaces', async () => {
     const s = world(); knob(1); const a = stage(s, 'who_scene_it');
     const b = new TransformNode('nexus_b', s); noteFieldVenue(s, 'b', b, () => null);
     for (let i = 0; i < 6; i++) box(s, `piece_${i}`, '#336699', b).alwaysSelectAsActiveMesh = true;
     b.setEnabled(false);
     const h = mountFieldPhoneSet(s, 'who_scene_it')!;
-    const settle = async (): Promise<void> => { for (let i = 0; i < 60; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); } };
-    await settle();
-    const one = h.stats(); expect(one.batches).toBeGreaterThan(0); expect(one.on).toBe(one.batches);
-    a.setEnabled(false); b.setEnabled(true); await settle();
-    expect(h.stats().batches).toBeGreaterThan(one.batches);
+    for (let i = 0; i < 60; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); }
+    expect(shown(s).filter((n) => /^(piece_|vs_)/.test(n))).toEqual([]);
+    expect(h.stats().why.some((w) => /not shown \(piece_/.test(w))).toBe(true);
+    a.setEnabled(false); b.setEnabled(true); s.render();   // the very next frame
+    expect(shown(s).filter((n) => /^(piece_|vs_)/.test(n))).toEqual([]);
+    a.setEnabled(true); b.setEnabled(false); s.render();
     expect(shown(s).filter((n) => /^(piece_|vs_)/.test(n))).toEqual([]);
     h.dispose();
   }, 30_000);
@@ -114,5 +117,28 @@ describe('the field modes on a phone: the still set merged, the marks counted as
     expect(read('../racing/aeroWorlds.ts')).toContain("noteFieldVenue(scene, 'aeroaces', root, () => dressed)");
     for (const [f, names] of [['precisionModes.ts', ["'gball'", "'bball'", "'sball'", "'derby_cue'", "'gp_fan_blades'"]], ['NetSportMode.ts', ["'ball'", "'recover_mark'"]], ['BaseballInningsMode.ts', ["'baseball_ball'"]],
       ['../racing/aeroPickups.ts', ["'banana'", "'missile_body'", "'mine_core'", '`balloon_${kind}`']]] as const) for (const n of names) expect(read(f), f).toContain(n);
+  });
+});
+
+describe('the particle cut the owner chooses (perf.fieldPhoneFx)', () => {
+  const fx = (v: number): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('perf.fieldPhoneFx', v); };
+  afterEach(() => { setFeelOverride('perf.fieldPhoneFx', FIELD_PHONE_FX); });
+  it('ships off, and off it changes no ceiling and mutes nothing', () => {
+    expect(FIELD_PHONE_FX).toBe(0); fx(0);
+    const s = world();
+    for (const id of Object.keys(FIELD_PHONE_CEILING)) { s.metadata = { felTier: 'mobile', felModeId: id }; expect(phoneModeCeiling(s)).toBeNull(); expect(mountFieldPhoneFx(s, id)).toBeNull(); }
+  });
+  it('on, each ceiling is at or under its phone row, on the phone only; a row of 0 holds no steady stream', () => {
+    fx(1); const s = world();
+    for (const [id, c] of Object.entries(FIELD_PHONE_CEILING)) {
+      expect(c).toBeLessThanOrEqual((budget.modes as Record<string, { budget: { particles: number } }>)[id].budget.particles);
+      s.metadata = { felTier: 'mobile', felModeId: id }; expect(particleBudget(s)).toBe(c);
+      s.metadata = { felTier: 'desktop', felModeId: id }; expect(phoneModeCeiling(s)).toBeNull(); expect(mountFieldPhoneFx(s, id)).toBeNull();
+    }
+    s.metadata = { felTier: 'mobile', felModeId: 'golf' };
+    const trail = new ParticleSystem('fx_ball_trail', 10, s); trail.emitRate = 55;
+    const h = mountFieldPhoneFx(s, 'golf')!; s.render(); expect(trail.emitRate).toBe(0);
+    trail.emitRate = 55; h.dispose(); s.render(); expect(trail.emitRate).toBe(55);
+    expect(mountFieldPhoneFx(s, 'tiebreak')).toBeNull();   // its row holds some: trimmed, not muted
   });
 });

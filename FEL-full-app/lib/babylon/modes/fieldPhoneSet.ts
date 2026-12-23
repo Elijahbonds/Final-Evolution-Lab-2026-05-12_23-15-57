@@ -11,6 +11,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { mountStaticSet, type StaticSetHandle } from '../scene/staticSetMerge';
 import { GLOW_MATERIAL, GLOW_MESH } from '../scene/EmissiveGlow';
 import { markShadowMover } from '../scene/ShadowCache';
+import { FIELD_PHONE_CEILING, fieldPhoneFxOn, muteSteadyStreams } from './fieldPhoneFx';
 
 /** perf.fieldPhoneSet: 1 = on the PHONE tier the modes of FIELD_SETS merge their still set and count their marks and balls as shadow movers; 0 = as before. */
 export const FIELD_PHONE_SET = 0;
@@ -22,6 +23,8 @@ export interface FieldSet {
   venue?: string;
   /** Merge the still set (else only the movers: the mode is inside its row and a merge would buy nothing). */
   merge: boolean;
+  /** It keeps several venues and shows one: each venue merges by itself, ahead of its first showing. */
+  zones?: boolean;
   /** The mode's own still pieces that hang from no venue root. */
   own?: RegExp;
   /** Pieces shown, hidden or moved in play, beside MARKS. */
@@ -34,9 +37,9 @@ export const FIELD_SETS: Readonly<Record<string, FieldSet>> = {
   tiebreak: { merge: true, own: /^(court_|cage_)/ },
   baseball: { merge: true, own: /^(plate|mound|ofwall|foulpole|stand_)/ },
   aeroaces: { merge: true, movers: /^(instance of )?(toy_|balloon_|(__)?banana|missile_|mine_|shield_)/ },
-  who_scene_it: { merge: true, own: /^wsi_podium_base/ },
+  who_scene_it: { merge: true, zones: true, own: /^wsi_podium_base/ },
   golf: { merge: false, movers: /^(pinFlag|gp_fan_blades)$/ },
-  derby: { merge: false, movers: /^derby_cue$/ },
+  derby: { merge: true, own: /^(plate|mound|stand_)/, movers: /^derby_cue$/ },   // inside its row by 5 meshes, and one batter whose body lands unmerged is 8
   volleyball: { merge: false },
 };
 /** Every field mode's marks and balls: the aim and landing marks, and whatever the ball is called. */
@@ -72,6 +75,12 @@ export function fieldSetPieces(scene: Scene, f: FieldSet): AbstractMesh[] {
     && (!!f.own?.test(m.name) || (!m.parent && (m as Mesh).hasThinInstances) || roots.some((r) => m.isDescendantOf(r))));
 }
 
+/** perf.fieldPhoneFx (0): in a mode whose phone row holds no particle at all, the steady streams give way too. Null otherwise. */
+export function mountFieldPhoneFx(scene: Scene, modeId: string): { dispose(): void } | null {
+  const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
+  return phone && FIELD_PHONE_CEILING[modeId] === 0 && fieldPhoneFxOn() ? muteSteadyStreams(scene) : null;
+}
+
 /** Mount both for a mode of the table, after its load(). Null off the phone, with the knob at 0, or for any other mode. */
 export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandle | null {
   if (!fieldPhoneSetOn(scene)) return null;
@@ -79,19 +88,13 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
   if (!f) return null;
   for (const m of scene.meshes) if (isMover(m.name, f)) markShadowMover(m);
   const born = scene.onNewMeshAddedObservable.add((m) => { if (isMover(m.name, f)) markShadowMover(m); });   // a pickup or a trail built in play
-  const set = f.merge ? mountStaticSet(scene, modeId, () => fieldSetPieces(scene, f)) : null;
+  const set = f.merge ? mountStaticSet(scene, modeId, () => fieldSetPieces(scene, f), f.zones ? { zone: (m) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) : null;
   let gone = false;
   const go = (): void => { if (!gone && !scene.isDisposed) set?.add(); };
   // a task later, as football's: LightRig gives the last-built pieces their shadow receiving in a task of its own
   const later = (): void => TimingTools.SetImmediate(go);
   const landed = (v: FieldVenue): void => { void (v.dressing() ?? Promise.resolve()).then(later, later); };
   if (set) { venuesOf(scene).forEach(landed); heard.set(scene, landed); }
-  // the quiz keeps several venues and shows one: a venue shown for the first time merges then (a hidden piece is no candidate)
-  let shown = '';
-  const swap = set ? scene.onBeforeRenderObservable.add(() => {
-    const now = venuesOf(scene).filter((v) => v.root.isEnabled()).map((v) => v.root.uniqueId).join();
-    if (now !== shown) { if (shown) later(); shown = now; }
-  }) : null;
   return {
     add: () => set?.add() ?? 0,
     hold: (off) => set?.hold(off),
@@ -99,7 +102,6 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
     dispose() {
       gone = true; heard.delete(scene);
       scene.onNewMeshAddedObservable.remove(born);
-      if (swap) scene.onBeforeRenderObservable.remove(swap);
       set?.dispose();
     },
   };

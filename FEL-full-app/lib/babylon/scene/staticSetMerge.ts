@@ -40,13 +40,13 @@ const shapeKind = (k: string): boolean => !/^(world\d|previousWorld\d|instanceCo
 const LIGHT_KIND = 'instanceColor';
 
 /** Why this mesh cannot be part of a merged set ('' = it can). */
-export function whyNotStill(m: AbstractMesh): string {
+export function whyNotStill(m: AbstractMesh, underHidden = false): string {
   if (!(m instanceof Mesh) || m.getClassName() !== 'Mesh') return 'not a plain mesh';
   if (m.isDisposed() || !m.geometry || !m.subMeshes || m.subMeshes.length !== 1 || !m.getIndices()?.length) return 'no geometry';
   if (m.name.startsWith('__')) return 'a batch already';
   if (m.skeleton || m.morphTargetManager || m.bakedVertexAnimationManager || m.getLODLevels().length || m.instances.length) return 'not modelled';
   if (m.billboardMode !== 0 || m.infiniteDistance) return 'follows the camera';
-  if (!m.isEnabled() || !m.isVisible || m.visibility !== 1) return 'not shown';
+  if (!m.isEnabled(!underHidden) || !m.isVisible || m.visibility !== 1) return 'not shown';   // underHidden (field-perf): a hidden PARENT is no reason, its zone waits with it
   if (m.layerMask !== DEFAULT_LAYER || m.renderingGroupId !== 0 || m.renderOutline || m.renderOverlay) return 'its own pass';
   if (m.onBeforeRenderObservable.hasObservers() || m.onBeforeDrawObservable.hasObservers()) return 'a draw hook';
   const mat = m.material;
@@ -172,8 +172,12 @@ function pieceChanged(p: Piece): string {
   return '';
 }
 
+/** field-perf: `zone` names the part of the set a piece is shown and hidden with (the quiz keeps several venues and shows one). Pieces of
+ *  different zones never share a merged mesh, and a zone whose parent is hidden is merged ahead of its first showing. */
+export interface StaticSetOpts { zone?: (m: AbstractMesh) => string }
+
 /** Mount the merge for a mode's still set. `collect` lists the candidates (asked again on every add(): the kit lands late). */
-export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>): StaticSetHandle {
+export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>, opts: StaticSetOpts = {}): StaticSetHandle {
   const batches: Batch[] = [], taken = new Set<AbstractMesh>(), refused = new Set<AbstractMesh>(), left = new Map<string, string>();
   let held = false, serial = 0;
 
@@ -241,8 +245,12 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
       if (b.gone) continue;
       let why = held ? 'held' : '';
       if (!why) for (const p of b.pieces) if ((why = pieceChanged(p))) break;
-      if (why === 'disposed') { drop(b, why); continue; }
-      if (why) { if (b.on || b.why !== why) back(b, why); continue; }
+      if (why === 'disposed') { drop(b, why); for (const p of b.pieces) taken.delete(p.mesh); continue; }   // (field-perf: the pieces left may merge again on the next add)
+      if (why) {
+        if (b.on || b.why !== why) back(b, why);
+        if (opts.zone && !b.ready && why.startsWith('not shown') && notReady(b, new Set()) === '') b.ready = true;   // field-perf: a hidden zone is checked ahead, so it swaps in with its first frame
+        continue;
+      }
       if (!b.ready) {
         const odd = new Set<Mesh>(), nr = notReady(b, odd);
         if (nr) {
@@ -267,9 +275,9 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
       const groups = new Map<string, Mesh[]>();
       for (const m of new Set(collect())) {
         if (taken.has(m) || refused.has(m)) continue;
-        const why = whyNotStill(m);
+        const why = whyNotStill(m, !!opts.zone);
         if (why) { left.set(m.name, why); continue; }
-        const k = groupKey(m as Mesh); (groups.get(k) ?? groups.set(k, []).get(k)!).push(m as Mesh);
+        const k = groupKey(m as Mesh) + (opts.zone ? `|${opts.zone(m)}` : ''); (groups.get(k) ?? groups.set(k, []).get(k)!).push(m as Mesh);
       }
       let n = 0;
       for (const list of groups.values()) {
