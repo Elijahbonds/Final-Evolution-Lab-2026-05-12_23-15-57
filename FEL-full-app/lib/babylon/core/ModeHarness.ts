@@ -741,7 +741,7 @@ async function mountMode(def: ModeDefinition, opts: HarnessOpts, seam: BodySeam,
       await def.load(ctx);
       fieldFx = mountFieldPhoneFx(scene, def.modeId);
       fieldSet = mountFieldPhoneSet(scene, def.modeId);   // lane/field-perf: phone tier, the modes of FIELD_SETS only (null elsewhere)
-      if (fieldSet) (scene as unknown as { __felFieldSet?: unknown }).__felFieldSet = fieldSet;   // the A/B probe's seam (scripts/probes/field-perf)
+      if (fieldSet) (scene.metadata ??= {}).felFieldSet = fieldSet;   // the A/B probe's seam (scripts/probes/field-perf); on metadata, never a new property of the Scene itself
       lm.mark('load.end');
       clearTimeout(watchdog);
       if (timedOut) return false;                  // late resolve after watchdog: stay on error

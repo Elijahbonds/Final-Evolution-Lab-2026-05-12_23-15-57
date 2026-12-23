@@ -41,7 +41,7 @@ for (const mode of (process.env.MODES ?? 'penalty').split(',')) for (const prof 
     await p.evaluate(`window.__at = ${at}; window.__freeze = false`);
     await p.waitForFunction(() => (window as any).__freeze === true, null, { timeout: 300000, polling: 300 });
     const r = await p.evaluate(`(() => {
-      const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), set = scene.__felFieldSet, c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel();
+      const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), set = scene.metadata.felFieldSet, c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel();
       const obs = scene.onBeforeRenderObservable, kept = obs._observers, parts = scene.particlesEnabled, anim = scene.animationsEnabled;   // the picture held still: no particle, no animation, no per-frame hook
       obs._observers = []; scene.particlesEnabled = false; scene.animationsEnabled = false;
       e.setHardwareScalingLevel(window.__hw);

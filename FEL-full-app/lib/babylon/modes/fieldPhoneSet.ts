@@ -16,7 +16,7 @@ import { markShadowMover } from '../scene/ShadowCache';
 import { FIELD_PHONE_CEILING, fieldPhoneFxOn, muteSteadyStreams } from './fieldPhoneFx';
 
 /** perf.fieldPhoneSet: 1 = on the PHONE tier the modes of FIELD_SETS merge their still set and count their marks and balls as shadow movers; 0 = as before. */
-export const FIELD_PHONE_SET = 0;
+export const FIELD_PHONE_SET = 1;
 export const fieldPhoneSetOn = (scene: Scene): boolean =>
   (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && feel('perf.fieldPhoneSet', FIELD_PHONE_SET) >= 0.5;
 
