@@ -4923,6 +4923,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
   },
+  // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
+  {
+    id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
+    hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',
+  },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',

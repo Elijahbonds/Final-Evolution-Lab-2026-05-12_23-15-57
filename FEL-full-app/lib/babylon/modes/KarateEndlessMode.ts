@@ -92,6 +92,7 @@ import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2
 import { fightTally, resetFightTally, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
 import { mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
 import { hordeBakedBody, hordeFullNear, hordePhoneBodies, hordePhoneCrowd, hordePhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
+import { rememberHips, standUp } from '../combat/hordeReuse';   // lane/fight-b (combat.hordeStandUp)
 import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { CombatAnimTree, type CombatAnimInput, type StrikeWeight } from '../anim/combatTree';
 import { BeatOwner } from '../anim/beatOwner';
@@ -619,6 +620,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       neverBindPose(char.animator, STANCE);
       installSafePlay(char.animator, 'agent');
     }
+    if (loaded) rememberHips(char.skeleton); else standUp(char.skeleton);   // lane/fight-b (combat.hordeStandUp): the knockdown left a reused rig waist-deep in the floor
     dressAgent(char, kitTint);
     if (bodies) { bodies.add(char); if (!loaded) bodies.dress(char); }   // lane/fight-b (perf.hordeBakedBody): one mesh, in this agent's colours
     ctx.groundLock?.track(char.root, char.skeleton);
