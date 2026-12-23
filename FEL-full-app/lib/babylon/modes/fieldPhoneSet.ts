@@ -91,7 +91,7 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
   for (const m of scene.meshes) if (isMover(m.name, f)) markShadowMover(m);
   const born = scene.onNewMeshAddedObservable.add((m) => { if (isMover(m.name, f)) markShadowMover(m); });   // a pickup or a trail built in play
   const set = f.merge ? mountStaticSet(scene, modeId, () => fieldSetPieces(scene, f), {
-    painterOrder: true, ...(f.zones ? { zone: (m: AbstractMesh) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) }) : null;
+    painterOrder: true, tint: (m) => m.name.startsWith('vs_'), ...(f.zones ? { zone: (m: AbstractMesh) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) }) : null;
   let gone = false;
   const go = (): void => { if (!gone && !scene.isDisposed) set?.add(); };
   // a task later, as football's: LightRig gives the last-built pieces their shadow receiving in a task of its own

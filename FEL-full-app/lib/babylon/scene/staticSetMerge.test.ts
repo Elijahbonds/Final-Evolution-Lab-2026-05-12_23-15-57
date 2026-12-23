@@ -132,3 +132,28 @@ describe('field-perf: two masters on one geometry (a kit model placed plain and 
     h.dispose(); eng.dispose();
   });
 });
+
+describe('field-perf: flat paints that differ only in colour are one draw (opts.tint)', () => {
+  it('keeps the first paint, holds the others as a ratio in the vertices, and lets go when a paint changes', async () => {
+    const s = world(), a = box(s, 'vs_red', paint(s, 'r', '#b3382c'), -2), b = box(s, 'vs_blue', paint(s, 'b', '#2f6db3'), 0), c = box(s, 'vs_rough', paint(s, 'c', '#d9a21f'), 2), d = box(s, 'other', paint(s, 'd', '#3f8a5a'), 4);
+    (c.material as PBRMaterial).roughness = 0.3;
+    for (const m of s.meshes) m.alwaysSelectAsActiveMesh = true;
+    const h = mountStaticSet(s, 't', () => [a, b, c, d], { painterOrder: true, tint: (m) => m.name.startsWith('vs_') }); expect(h.add()).toBe(4);
+    expect(h.stats().looks).toBe(3);   // red and blue are one; the rougher one and the one not asked for are their own
+    for (let i = 0; i < 60 && !h.stats().on; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); }
+    expect(h.stats().on).toBe(1);
+    const one = s.meshes.find((m) => m.name.startsWith(SET_PREFIX)) as Mesh, col = one.getVerticesData('color')!, lead = (one.material as MultiMaterial).subMaterials[0] as PBRMaterial;
+    expect(lead).toBe(a.material);
+    const want = (b.material as PBRMaterial).albedoColor, at = 24 * 4;
+    expect([0, 1, 2].map((i) => col[i])).toEqual([1, 1, 1]);
+    expect(col[at] * lead.albedoColor.r).toBeCloseTo(want.r, 6); expect(col[at + 1] * lead.albedoColor.g).toBeCloseTo(want.g, 6); expect(col[at + 2] * lead.albedoColor.b).toBeCloseTo(want.b, 6);
+    expect(col[at + 4 * 24]).toBe(1); expect(col[at + 3]).toBe(1);
+    want.r = 0.9; s.render();
+    expect(h.stats().on).toBe(0); expect(h.stats().why.join()).toContain('repainted'); expect(b.layerMask).not.toBe(THIN_HIDE_MASK);
+    h.dispose();
+  });
+  it('a paint with a channel at zero is no ratio: it stays its own draw', () => {
+    const s = world(), a = box(s, 'vs_a', paint(s, 'a', '#ff0000')), b = box(s, 'vs_b', paint(s, 'b', '#00ff00'), 2);
+    const h = mountStaticSet(s, 't', () => [a, b], { tint: () => true }); h.add(); expect(h.stats().looks).toBe(2); h.dispose();
+  });
+});
