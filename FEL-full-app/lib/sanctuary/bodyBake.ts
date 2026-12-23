@@ -220,7 +220,11 @@ export function bakeParts(scene: Scene, root: TransformNode, parts: Mesh[], o: B
   }
   const pad = Math.max(mx.x - mn.x, mx.y - mn.y, mx.z - mn.z) * BOUNDS_PAD;
   mesh.setBoundingInfo(new BoundingInfo(mn.subtractFromFloats(pad, pad, pad), mx.addInPlaceFromFloats(pad, pad, pad)));
-  mesh.doNotSyncBoundingInfo = true;
+  // lane/creature-size: the box is fixed in the body's own space but must travel with it. This line was `doNotSyncBoundingInfo = true`, which
+  // freezes the WORLD box where the body was built (the origin): a baked partner or foe anywhere else was culled the moment the origin left
+  // the view (bodyBake.test.ts "travels"). `felBaked` tells a ruler to read the vertices as drawn, not this padded box.
+  mesh.doNotSyncBoundingInfo = false;
+  (mesh.metadata ??= {}).felBaked = true;
 
   const cull = o.cullOffscreen !== false;
   const obs: Observer<Scene> | null = scene.onBeforeRenderObservable.add(() => {
