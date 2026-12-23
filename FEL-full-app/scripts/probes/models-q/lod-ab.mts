@@ -1,10 +1,13 @@
-// models-q (perf.autoLodRows' picture proof, docs/FEEL-PANEL.md "models-p, phase 6"): the LOD files' GEOMETRY AND MAPS on the same frozen
-// frame as today's. One load of the real mode as a phone, knob at 0; at game second SHOT_AT the clock stops; every body on screen is
-// spawned AGAIN by the app's own path (CharacterLibrary.spawn with the call's own options: ./entry.ts), once from today's file and
-// once from the LOD file (you LOD1, everyone else LOD2; the player a third time from the desktop file), put on the frozen body's pose bone
-// by bone, and one set is drawn at a time. So the fits, the masks, the skin shading, the merge and the shadows are the app's own on each.
+// models-q (perf.autoLodRows' picture proof, docs/FEEL-PANEL.md "models-p, phase 6"): the LOD files' GEOMETRY AND MAPS on the same frame
+// as today's. The real mode is loaded as a phone once per side, the same seed and virtual clock:
+//   today   the knobs as they ship          lod      perf.autoLodRows 1 (perf.autoLod 1 in a mode AUTO_LOD_ROWS does not list)
+//   again   today, loaded a second time     desktop  today with the player's body from the desktop file
+// At game second SHOT_AT the clock stops. The FIRST load's bones (every body's skeleton, its root and the morphs), ball and camera are put
+// on each later load, so every side draws the same pose from the same camera, and every body is the one the mode itself built: its fits,
+// masks, hair, jersey stamp, merge and shadows are its own file's (only bones are copied, never a fitted part's transform). `again` is
+// the CONTROL: what a second load alone changes. (A first version spawned twins beside the bodies; its own control showed the twins were not
+// the mode's bodies, up to 4,349 triangles short, so it was dropped.)
 //   mid    the mode's own camera, as played        face   0.9 m from the player's face        rival  1.6 m from the nearest other body
-// today2 (today's set drawn again) and orig (the bodies the mode itself drew) are the CONTROLS: what a redraw and what a second spawn change.
 //   PAGE=http://127.0.0.1:3985/zone.html MODES=onevone PROFILES=portrait,landscape OUT=<dir> npx tsx scripts/probes/models-q/lod-ab.mts
 import { chromium, type Page } from 'playwright-core';
 import fs from 'node:fs';
@@ -32,53 +35,46 @@ const PLAY = `(() => {
   window.__t0 = performance.now();
   e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (g >= ${SHOT_AT}) window.__freeze = true; });
 })()`;
-/** On the frozen frame: the bodies, their pose held, and the twins' sets. */
-const RIG = `(async () => {
-  const A = window.__LODAB, scene = window.__FEL_DEV__.scene, e = scene.getEngine(), cam = scene.activeCamera;
-  const key = (n) => n.name.replace(/_c\\d+$/, '');
-  const bodies = A.recs.filter((r) => !r.body.root.isDisposed() && r.body.root.isEnabled());
-  const nodesOf = (root) => [root, ...root.getDescendants(false)].filter((n) => n.position && n.scaling && !n.name.startsWith('__felBody'));
-  const local = (n) => ({ p: n.position.clone(), q: n.rotationQuaternion ? n.rotationQuaternion.clone() : null, r: n.rotation.clone(), s: n.scaling.clone() });
-  const put = (n, l) => { n.position.copyFrom(l.p); if (l.q) { if (n.rotationQuaternion) n.rotationQuaternion.copyFrom(l.q); else n.rotationQuaternion = l.q.clone(); } else { n.rotationQuaternion = null; n.rotation.copyFrom(l.r); } n.scaling.copyFrom(l.s); };
-  const R = window.__RIG = { sets: { orig: bodies.map((r) => r.body) }, show: 'orig', pose: null, holds: [], cam: { p: cam.position.clone(), t: cam.getTarget().clone(), up: cam.upVector.clone(), fov: cam.fov, minZ: cam.minZ }, errs: [] };
-  const snaps = bodies.map((r) => { const m = new Map(), seen = new Map();
-    for (const n of nodesOf(r.body.root)) { const k = n === r.body.root ? '#root' : key(n), i = seen.get(k) || 0; seen.set(k, i + 1); m.set(k + '#' + i, local(n)); }
-    const w = new Map(); for (const mesh of r.body.root.getChildMeshes(false)) { const t = mesh.morphTargetManager; if (t && !mesh.name.startsWith('__felBody')) w.set(key(mesh), Array.from({ length: t.numTargets }, (_, i) => t.getTarget(i).influence)); }
-    const vis = new Map(r.body.root.getChildMeshes(false).filter((x) => !x.name.startsWith('__felBody')).map((x) => [key(x), x]));
-    return { m, w, vis }; });
-  const bind = (body, k) => { const s = snaps[k], seen = new Map(), list = [];
-    for (const n of nodesOf(body.root)) { const kk = n === body.root ? '#root' : key(n), i = seen.get(kk) || 0; seen.set(kk, i + 1); const l = s.m.get(kk + '#' + i); if (l) list.push([n, l]); }
-    const morph = body.root.getChildMeshes(false).filter((x) => x.morphTargetManager && s.w.has(key(x)) && s.w.get(key(x)).length === x.morphTargetManager.numTargets).map((x) => [x.morphTargetManager, s.w.get(key(x))]);
-    return { body, list, morph }; };
-  R.holds = R.sets.orig.map((b, k) => ({ set: 'orig', ...bind(b, k) }));
+/** On the frozen frame: this load's bodies; POSE = null: read their pose (the first load), else hold that pose. */
+const RIG = (pose: string | null): string => `(() => {
+  const A = window.__LODAB, scene = window.__FEL_DEV__.scene, cam = scene.activeCamera, V = cam.position.constructor;
+  const bodies = A.recs.filter((r) => !r.body.root.isDisposed());
+  const arr = (n) => { const q = n.rotationQuaternion; return [n.position.asArray(), q ? [q.x, q.y, q.z, q.w] : null, n.rotation.asArray(), n.scaling.asArray()]; };
+  const put = (n, l) => { n.position.fromArray(l[0]); if (l[1]) { if (!n.rotationQuaternion) n.rotationQuaternion = window.__quat.clone(); n.rotationQuaternion.set(l[1][0], l[1][1], l[1][2], l[1][3]); } else { n.rotationQuaternion = null; n.rotation.fromArray(l[2]); } n.scaling.fromArray(l[3]); };
+  const chain = (r) => { const o = []; for (let n = r; n; n = n.parent) o.push(n); return o; };
+  const bones = (r) => { const m = new Map(); for (const x of r.body.skeleton.bones) { const t = x.getTransformNode(); if (t) m.set(x.name, t); } return m; };
+  for (const r of bodies) for (const n of bones(r).values()) if (n.rotationQuaternion && !window.__quat) window.__quat = n.rotationQuaternion;
+  const morphs = (r) => r.body.root.getChildMeshes(false).filter((m) => m.morphTargetManager && !m.name.startsWith('__felBody')).map((m) => [m.name.replace(/_c\\d+$/, ''), m.morphTargetManager]);
+  const balls = () => scene.meshes.filter((m) => /ball/i.test(m.name) && !m.skeleton && !m.isDisposed());
+  const who = (r) => r.body.__fel.role + '|' + (r.body.__fel.roster || r.url);
+  let P = ${pose ?? 'null'};
+  if (!P) P = { bodies: bodies.map((r) => ({ who: who(r), on: r.body.root.isEnabled(), chain: chain(r.body.root).map(arr), bones: [...bones(r)].map(([k, n]) => [k, arr(n)]), morphs: morphs(r).map(([k, t]) => [k, Array.from({ length: t.numTargets }, (_, i) => t.getTarget(i).influence)]) })),
+    balls: balls().map((m) => [m.name, arr(m)]), cam: { p: cam.position.asArray(), t: cam.getTarget().asArray(), up: cam.upVector.asArray(), fov: cam.fov, minZ: cam.minZ } };
+  // the same person on both loads: by roster file and role, in spawn order (a load that seated someone else is reported, not hidden)
+  const left = bodies.slice(), holds = [], missing = []; const match = P.bodies.map((q) => { const i = left.findIndex((r) => who(r) === q.who); if (i < 0) { missing.push(q.who); return null; } return left.splice(i, 1)[0]; });
+  P.bodies.forEach((q, k) => { const r = match[k]; if (!r) return; const c = chain(r.body.root), bs = bones(r), ms = morphs(r), list = [];
+    q.chain.forEach((l, i) => { if (c[i]) list.push([c[i], l]); }); for (const [n, l] of q.bones) { if (bs.has(n)) list.push([bs.get(n), l]); else missing.push(q.who + ' bone ' + n); }
+    const mo = []; for (const [n, w] of q.morphs) { const t = ms.find((x) => x[0] === n && x[1].numTargets === w.length); if (t) mo.push([t[1], w]); }
+    holds.push({ root: r.body.root, on: q.on, list, mo }); });
+  const bl = balls().map((m) => { const l = P.balls.find((x) => x[0] === m.name); return l ? [m, l[1]] : null; }).filter(Boolean);
+  const R = window.__RIG = { P, scene, V, bodies: match, extra: left.map(who), pose: null };
   const apply = () => {
-    for (const h of R.holds) { const on = h.set === R.show; if (h.body.root.isEnabled(false) !== on) h.body.root.setEnabled(on);
-      for (const [n, l] of h.list) put(n, l); for (const [m, w] of h.morph) for (let i = 0; i < w.length; i++) m.getTarget(i).influence = w[i]; }
-    const c = scene.activeCamera, P = R.pose; c.position.copyFrom(P ? P.p : R.cam.p); c.upVector.copyFrom(R.cam.up); c.setTarget(P ? P.t : R.cam.t); c.fov = R.cam.fov; c.minZ = P ? Math.min(R.cam.minZ, 0.05) : R.cam.minZ;
+    for (const h of holds) { if (h.root.isEnabled(false) !== h.on) h.root.setEnabled(h.on); for (const [n, l] of h.list) put(n, l); for (const [m, w] of h.mo) for (let i = 0; i < w.length; i++) m.getTarget(i).influence = w[i]; }
+    for (const [m, l] of bl) put(m, l);
+    const c = scene.activeCamera, q = R.pose, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = C.fov; c.minZ = q ? Math.min(C.minZ, 0.05) : C.minZ;
   };
   scene.onBeforeRenderObservable.add(apply);
-  // after the bone snapshot, the body's own layers may still write in an observer that runs later: hold again just before the meshes are read
+  // the body's own layers may still write in an observer that runs later: hold again just before the meshes are read
   scene.onBeforeActiveMeshesEvaluationObservable.add(apply, undefined, true);
-  const addSet = async (name, file, which) => { const out = [];
-    for (let k = 0; k < bodies.length; k++) { if (which && !which(bodies[k])) continue;
-      const t = await A.twin(scene, bodies[k], file); const o = bodies[k].body.root; t.root.parent = o.parent;
-      R.holds.push({ set: name, k, ...bind(t, k) });
-      out.push(t); }
-    R.sets[name] = out; return out.map((t) => t.__fel.url); };
-  R.addSet = addSet; R.bodies = bodies; R.scene = scene; R.V = cam.position.constructor;
-  const isPlayer = (r) => r.body.__fel.role === 'player'; R.isPlayer = isPlayer;
-  R.desk = (url) => url;
-  R.lod = (url, role) => A.hasLodSet(url) ? A.lodUrl(url, role === 'player' ? 1 : 2) : null;
-  return { bodies: bodies.map((r) => r.body.__fel), cam: cam.getClassName() };
+  return { pose: ${pose ? 'null' : 'JSON.stringify(P)'}, bodies: match.map((r, k) => r ? r.body.__fel : null), missing, extra: R.extra, cam: cam.getClassName(),
+    tris: match.map((r) => r ? r.body.root.getChildMeshes(false).filter((m) => m.isVisible && m.isEnabled(false) && !m.name.startsWith('__')).reduce((a, m) => a + (m.getTotalIndices() / 3 | 0), 0) : 0) };
 })()`;
-const T = (s: string): string => `${s}`;
 async function settle(p: Page, frames: number): Promise<void> {
   const f0 = await p.evaluate(() => (window as any).__RIG.scene.getFrameId()) as number;
   while ((await p.evaluate(() => (window as any).__RIG.scene.getFrameId()) as number) < f0 + frames) await p.waitForTimeout(150);
 }
 interface Pic { w: number; h: number; px: Buffer }
-async function grab(p: Page, set: string): Promise<Pic> {
-  await p.evaluate((s) => { (window as any).__RIG.show = s; }, set);
+async function grab(p: Page): Promise<Pic> {
   await settle(p, 8);
   const url = await p.evaluate(`(() => { const R = window.__RIG, e = R.scene.getEngine(), c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw);
     for (let i = 0; i < 3; i++) { e.beginFrame(); R.scene.render(); e.endFrame(); }
@@ -102,60 +98,67 @@ async function sheet(file: string, pics: [string, Pic][], box: Box, tileH: numbe
   await sharp({ create: { width: (tw + 6) * tiles.length, height: tileH, channels: 3, background: '#fff' } }).composite(tiles.map((t, i) => ({ input: t, left: i * (tw + 6), top: 0 }))).jpeg({ quality: 92 }).toFile(file);
 }
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const SIDES = (process.env.SIDES ?? 'today,lod,again,desktop').split(',');
+const LISTED = ['onevone', 'threevthree', 'dunkduel', 'threepoint', 'volleyball'];
+interface Side { pics: Record<string, Pic>; boxes: Record<string, (null | [number, number, number, number])[]>; files: string[]; tris: number[]; missing: string[]; extra: string[]; merge: unknown }
 for (const mode of MODES) for (const prof of PROFILES) {
   const t0 = Date.now(); const say = (m: string) => console.log(`[${mode} ${prof} ${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
-  const ctx = await b.newContext({ viewport: VIEW[prof], deviceScaleFactor: 3, isMobile: true, hasTouch: true }); await ctx.addInitScript({ content: INIT });
-  const p = await ctx.newPage(); p.setDefaultTimeout(400000);
-  p.on('pageerror', (e) => say(`pageerror ${e.message.slice(0, 200)}`));
-  p.on('console', (m) => { if (/FEL-CHAR|FEL-LOD|load failed|compile/i.test(m.text())) say(m.text().slice(0, 220)); });
-  try {
-    await p.goto(`${PAGE}?mode=${mode}&perf=off`, { waitUntil: 'domcontentloaded' });
-    await p.waitForFunction(() => { const W = window as any; if (W.__phase === 'ready') W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }), W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); return W.__phase === 'playing' || W.__phase === 'error'; }, null, { polling: 1500 });
-    const phase = await p.evaluate(() => (window as any).__phase); if (phase !== 'playing') { say(`phase ${phase} ${await p.evaluate(() => (window as any).__err)}`); continue; }
-    await p.evaluate(PLAY); say('playing');
-    await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
-    const info = await p.evaluate(RIG) as { bodies: Array<{ role: string; url: string }>; cam: string }; say(`frozen: ${info.bodies.length} bodies, ${info.cam}`);
-    const files: Record<string, string[]> = { orig: info.bodies.map((x) => `${x.role} ${x.url}`) };
-    files.today = await p.evaluate(T('window.__RIG.addSet("today", null)')) as string[];
-    files.lod = await p.evaluate(T('window.__RIG.addSet("lod", window.__RIG.lod)')) as string[];
-    files.desktop = await p.evaluate(T('window.__RIG.addSet("desktop", window.__RIG.desk, window.__RIG.isPlayer)')) as string[];
-    say(`files ${JSON.stringify(files)}`);
-    // each set stands long enough for its fit, its maps and its merge
-    for (const s of ['today', 'lod', 'desktop']) { await p.evaluate((x) => { (window as any).__RIG.show = x; }, s);
-      for (let i = 0; i < 40; i++) { await settle(p, 12); const wait = await p.evaluate((x) => { const R = (window as any).__RIG; let w = 0;
-        for (const t of R.sets[x]) for (const m of t.root.getChildMeshes(false)) { if ((window as any).__LODAB.bodyFitPending(m)) w++; for (const q of m.material?.getActiveTextures?.() ?? []) if (!q.isReady()) w++; } return w; }, s); if (!wait && i >= 3) break; if (i === 39) say(`${s} still waiting on ${wait}`); } }
-    const mg = await p.evaluate(() => { const m = (window as any).__RIG.scene.__felBodyMerge; return m ? m.stats() : null; }); say(`merge ${JSON.stringify(mg)}`);
-    const tris = await p.evaluate(() => { const R = (window as any).__RIG; const o: any = {}; for (const [k, l] of Object.entries(R.sets) as any) o[k] = l.map((t: any) => t.root.getChildMeshes(false).filter((m: any) => m.isVisible && m.isEnabled(false) && !m.name.startsWith('__')).reduce((a: number, m: any) => a + (m.getTotalIndices?.() ?? 0) / 3, 0)); return o; });
-    const row: Record<string, unknown> = { mode, prof, files, tris };
-    for (const view of VIEWS) {
-      // the camera: the mode's own; 0.9 m from the player's face, 34 degrees round from where the chest points; 1.6 m from the nearest other body
-      const boxes = await p.evaluate(`(() => { const R = window.__RIG, V = R.V, s = R.scene, view = ${JSON.stringify(view)}; const e = s.getEngine();
+  let pose: string | null = null; const got: Record<string, Side> = {};
+  for (const side of SIDES) {
+    const ctx = await b.newContext({ viewport: VIEW[prof], deviceScaleFactor: 3, isMobile: true, hasTouch: true }); await ctx.addInitScript({ content: INIT });
+    // the desktop file for the player's body only (the bundle's own hook: ./build-site.mjs)
+    if (side === 'desktop') await ctx.addInitScript({ content: `window.__FEL_FILE = (url, role) => role === 'player' ? url : null;` });
+    const p = await ctx.newPage(); p.setDefaultTimeout(400000);
+    p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 200)}`));
+    p.on('console', (m) => { if (/FEL-CHAR\]|FEL-LOD|load failed|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 220)}`); });
+    try {
+      const feel = side === 'lod' ? { [LISTED.includes(mode) ? 'perf.autoLodRows' : 'perf.autoLod']: 1 } : null;
+      await p.goto(`${PAGE}?mode=${mode}&perf=off${feel ? `&feel=${encodeURIComponent(JSON.stringify(feel))}` : ''}`, { waitUntil: 'domcontentloaded' });
+      await p.waitForFunction(() => { const W = window as any; if (W.__phase === 'ready') W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }), W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); return W.__phase === 'playing' || W.__phase === 'error'; }, null, { polling: 1500 });
+      const phase = await p.evaluate(() => (window as any).__phase); if (phase !== 'playing') { say(`${side} phase ${phase} ${await p.evaluate(() => (window as any).__err)}`); continue; }
+      await p.evaluate(PLAY);
+      await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
+      const info = await p.evaluate(RIG(pose)) as { pose: string | null; bodies: ({ role: string; url: string } | null)[]; missing: string[]; extra: string[]; tris: number[] };
+      if (!pose) { if (side !== 'today') { say('no pose from today: stop'); break; } pose = info.pose; }
+      // its fits, its maps and its merge
+      for (let i = 0; i < 40; i++) { await settle(p, 12); const wait = await p.evaluate(() => { const R = (window as any).__RIG; let w = 0;
+        for (const t of R.bodies) if (t) for (const m of t.body.root.getChildMeshes(false)) { if ((window as any).__LODAB.bodyFitPending(m)) w++; for (const q of m.material?.getActiveTextures?.() ?? []) if (!q.isReady()) w++; } return w; }); if (!wait && i >= 3) break; if (i === 39) say(`${side} still waiting on ${wait}`); }
+      const S: Side = got[side] = { pics: {}, boxes: {}, files: info.bodies.map((x) => x ? `${x.role} ${x.url}` : 'MISSING'), tris: info.tris, missing: info.missing, extra: info.extra,
+        merge: await p.evaluate(() => { const m = (window as any).__RIG.scene.__felBodyMerge; return m ? m.stats() : null; }) };
+      for (const view of VIEWS) {
+        // the camera: the mode's own; 0.9 m from the player's face, 34 degrees round from where the chest points; 1.6 m from the nearest other body
+        const boxes: (null | [number, number, number, number])[] | null = await p.evaluate(`(() => { const R = window.__RIG, V = R.V, s = R.scene, view = ${JSON.stringify(view)}; const e = s.getEngine();
         const bone = (b, n) => { const x = b.skeleton.bones.find((q) => q.name === n); const t = x && x.getTransformNode(); if (!t) return null; t.computeWorldMatrix(true); return t.getAbsolutePosition().clone(); };
-        const O = R.bodies.map((r) => r.body), P = O[R.bodies.findIndex(R.isPlayer)], cp = R.cam.p;
-        if (view === 'mid') R.pose = null; else { const rest = O.filter((x) => x !== P).map((x) => ({ x, h: bone(x, 'Head') })).filter((x) => x.h).sort((a, b) => V.Distance(a.h, cp) - V.Distance(b.h, cp));
+        const O = R.bodies.map((r) => r && r.body), P = O.find((x) => x && x.__fel.role === 'player'), cp = V.FromArray(R.P.cam.p);
+        if (view === 'mid') R.pose = null; else { const rest = O.filter((x, k) => x && x !== P && R.P.bodies[k].on).map((x) => ({ x, h: bone(x, 'Head') })).filter((x) => x.h).sort((a, b) => V.Distance(a.h, cp) - V.Distance(b.h, cp));
           const who = view === 'face' ? P : rest.length ? rest[0].x : null; if (!who) return null; const h = bone(who, 'Head'), L = bone(who, 'LeftArm') , Q = bone(who, 'RightArm'); if (!h || !L || !Q) return null;
           let fx = Q.z - L.z, fz = L.x - Q.x; const toe = bone(who, 'LeftToeBase'), ank = bone(who, 'LeftFoot'); if (toe && ank && fx * (toe.x - ank.x) + fz * (toe.z - ank.z) < 0) { fx = -fx; fz = -fz; } const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
           const a = 0.6, rx = fx * Math.cos(a) - fz * Math.sin(a), rz = fx * Math.sin(a) + fz * Math.cos(a), dist = view === 'face' ? 0.9 : 1.6; const t = new V(h.x, h.y + (view === 'face' ? 0.06 : -0.15), h.z);
           R.pose = { p: new V(t.x + rx * dist, t.y + 0.05, t.z + rz * dist), t }; }
         s.render(); const w = e.getRenderWidth(), hh = e.getRenderHeight(), vp = s.activeCamera.viewport.toGlobal(w, hh), I = s.getTransformMatrix().constructor.Identity();
-        return O.map((x) => { let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const n of ['Head', 'LeftHand', 'RightHand', 'LeftToeBase', 'RightToeBase', 'Hips']) { const q = bone(x, n); if (!q) continue; for (const dy of n === 'Head' ? [0, 0.24] : [0]) { const v = V.Project(new V(q.x, q.y + dy, q.z), I, s.getTransformMatrix(), vp); if (v.z < 0 || v.z > 1) return null; x0 = Math.min(x0, v.x / w); x1 = Math.max(x1, v.x / w); y0 = Math.min(y0, v.y / hh); y1 = Math.max(y1, v.y / hh); } } const m = 0.03; return [x0 - m, y0 - m, x1 + m, y1 + m]; }); })()`) as Array<[number, number, number, number] | null> | null;
-      if (!boxes) { say(`${view}: no body to frame`); continue; }
-      const sets = view === 'face' ? ['orig', 'today', 'lod', 'desktop', 'today'] : ['orig', 'today', 'lod', 'today'];
-      const pic: Record<string, Pic> = {}; for (let i = 0; i < sets.length; i++) { const n = i === sets.length - 1 ? 'today2' : sets[i]; pic[n] = await grab(p, sets[i]); }
-      const W = pic.today.w, H = pic.today.h; const base = `${OUT}/${mode}-${prof}-${view}`;
-      const px = (q: [number, number, number, number]): Box | null => { const x0 = Math.max(0, Math.round(q[0] * W)), y0 = Math.max(0, Math.round(q[1] * H)), x1 = Math.min(W, Math.round(q[2] * W)), y1 = Math.min(H, Math.round(q[3] * H)); return x1 - x0 > 8 && y1 - y0 > 8 ? [x0, y0, x1 - x0, y1 - y0] : null; };
-      const r: Record<string, unknown> = { size: `${W}x${H}`, frame: { todayAgain: cmp(pic.today, pic.today2), origVsToday: cmp(pic.orig, pic.today), todayVsLod: cmp(pic.today, pic.lod) } };
-      if (view === 'mid') { const list: unknown[] = []; for (let k = 0; k < boxes.length; k++) { const bx = boxes[k] && px(boxes[k]!); if (!bx) continue;
-          list.push({ k, role: info.bodies[k].role, file: info.bodies[k].url.split('/').pop(), box: bx.join(','), todayAgain: cmp(pic.today, pic.today2, bx).psnr, origVsToday: cmp(pic.orig, pic.today, bx).psnr, todayVsLod: cmp(pic.today, pic.lod, bx) });
-          await sheet(`${base}-body${k}.jpg`, [['today', pic.today], ['LOD', pic.lod]], bx, 700, [pic.today, pic.lod]); }
-        r.bodies = list; }
-      if (view === 'face') { const c = Math.min(W, H), box: Box = [Math.round(W / 2 - c * 0.36), Math.round(H / 2 - c * 0.42), Math.round(c * 0.72), Math.round(c * 0.84)];
-        r.face = { todayVsDesktop: cmp(pic.today, pic.desktop, box), lodVsDesktop: cmp(pic.lod, pic.desktop, box), todayVsLod: cmp(pic.today, pic.lod, box), todayAgain: cmp(pic.today, pic.today2, box) };
-        await sheet(`${base}-crop.jpg`, [['today', pic.today], ['LOD1', pic.lod], ['desktop file', pic.desktop]], box, 900); }
-      await sheet(`${base}.jpg`, [['today', pic.today], ['LOD', pic.lod]], [0, 0, W, H], prof === 'portrait' ? 1500 : 760, undefined);
-      row[view] = r; say(`${view} ${JSON.stringify(r)}`);
-    }
-    fs.writeFileSync(`${OUT}/${mode}-${prof}.json`, JSON.stringify(row, null, 1));
-  } catch (e) { say(`FAILED ${(e as Error).message.slice(0, 400)}`); } finally { await ctx.close().catch(() => undefined); }
+        return O.map((x, k) => { if (!x || !R.P.bodies[k].on) return null; let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const n of ['Head', 'LeftHand', 'RightHand', 'LeftToeBase', 'RightToeBase', 'Hips']) { const q = bone(x, n); if (!q) continue; for (const dy of n === 'Head' ? [0, 0.24] : [0]) { const v = V.Project(new V(q.x, q.y + dy, q.z), I, s.getTransformMatrix(), vp); if (v.z < 0 || v.z > 1) return null; x0 = Math.min(x0, v.x / w); x1 = Math.max(x1, v.x / w); y0 = Math.min(y0, v.y / hh); y1 = Math.max(y1, v.y / hh); } } const m = 0.03; return [x0 - m, y0 - m, x1 + m, y1 + m]; }); })()`) as Array<[number, number, number, number] | null> | null;
+        if (!boxes) { say(`${side} ${view}: no body to frame`); continue; }
+        S.boxes[view] = boxes; S.pics[view] = await grab(p);
+      }
+      say(`${side} files ${JSON.stringify(S.files)} tris ${S.tris} missing ${JSON.stringify(S.missing)} extra ${JSON.stringify(S.extra)} merge ${JSON.stringify(S.merge)}`);
+    } catch (e) { say(`${side} FAILED ${(e as Error).message.slice(0, 400)}`); } finally { await ctx.close().catch(() => undefined); }
+  }
+  const { today, lod, again, desktop } = got; if (!today || !lod) { say('no pair'); continue; }
+  const row: Record<string, unknown> = { mode, prof, sides: Object.fromEntries(Object.entries(got).map(([k, v]) => [k, { files: v.files, tris: v.tris, missing: v.missing, extra: v.extra, merge: v.merge }])) };
+  for (const view of VIEWS) {
+    const A = today.pics[view], L = lod.pics[view], C = again?.pics[view], D = desktop?.pics[view]; if (!A || !L) continue;
+    const W = A.w, H = A.h, base = `${OUT}/${mode}-${prof}-${view}`;
+    const px = (q: [number, number, number, number]): Box | null => { const x0 = Math.max(0, Math.round(q[0] * W)), y0 = Math.max(0, Math.round(q[1] * H)), x1 = Math.min(W, Math.round(q[2] * W)), y1 = Math.min(H, Math.round(q[3] * H)); return x1 - x0 > 8 && y1 - y0 > 8 ? [x0, y0, x1 - x0, y1 - y0] : null; };
+    const r: Record<string, unknown> = { size: `${W}x${H}`, todayVsLod: cmp(A, L), control: C && cmp(A, C) };
+    if (view === 'mid') { const list: unknown[] = []; today.boxes[view].forEach((q, k) => { const bx = q && px(q); if (!bx) return; list.push({ k, file: today.files[k], box: bx.join(','), todayVsLod: cmp(A, L, bx), control: C && cmp(A, C, bx) }); });
+      for (const q of list as { k: number; box: string }[]) await sheet(`${base}-body${q.k}.jpg`, [['today', A], ['LOD', L], ...(C ? [['today, loaded again', C] as [string, Pic]] : [])], q.box.split(',').map(Number) as Box, 700, [A, L]);
+      r.bodies = list; }
+    if (view === 'face') { const c = Math.min(W, H), box: Box = [Math.round(W / 2 - c * 0.36), Math.round(H / 2 - c * 0.42), Math.round(c * 0.72), Math.round(c * 0.84)];
+      r.face = { todayVsLod: cmp(A, L, box), control: C && cmp(A, C, box), todayVsDesktop: D && cmp(A, D, box), lodVsDesktop: D && cmp(L, D, box) };
+      await sheet(`${base}-crop.jpg`, [['today', A], ['LOD1', L], ...(C ? [['today, loaded again', C] as [string, Pic]] : []), ...(D ? [['desktop file', D] as [string, Pic]] : [])], box, 900); }
+    await sheet(`${base}.jpg`, [['today', A], ['LOD', L], ...(C ? [['today, loaded again', C] as [string, Pic]] : [])], [0, 0, W, H], prof === 'portrait' ? 1400 : 700);
+    row[view] = r; say(`${view} ${JSON.stringify(r)}`);
+  }
+  fs.writeFileSync(`${OUT}/${mode}-${prof}.json`, JSON.stringify(row, null, 1));
 }
 await b.close(); process.exit(0);

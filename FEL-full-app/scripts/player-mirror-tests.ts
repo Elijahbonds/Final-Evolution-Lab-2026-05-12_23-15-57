@@ -6,11 +6,12 @@
 // weights, what it shows, where its hair sits, its merge groups), then spawn the mirror beside it, drain it to grey, run frames, and read
 // the player again: nothing moved. The mirror wears the same parts and the same colours on materials of its own, every one of them
 // drained, and none of the player's is. Then the mirror goes and the player is read a third time.
-// THE CONTROL: the same second spawn WITHOUT its own materials (what instantiateModelsToScene gives) must be seen to change the player.
+// THE CONTROL: a plain second spawn (the player's materials SHARED, what instantiateModelsToScene gives) with those shared materials drained
+// must be seen to change the player. (The plain spawn alone no longer does: art.sharedSkinGuard keeps the skin shading from landing twice.)
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { NullEngine, Scene, ArcRotateCamera, Vector3, SceneLoader, Logger, MultiMaterial, DirectionalLight, ShadowGenerator, type AbstractMesh, type BaseTexture, type Color3, type Material, type Mesh } from '@babylonjs/core';
+import { GetClass, NullEngine, Scene, ArcRotateCamera, Vector3, SceneLoader, Logger, MultiMaterial, DirectionalLight, ShadowGenerator, type AbstractMesh, type BaseTexture, type Color3, type Material, type Mesh } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 
 const ROOT = resolve(__dirname, '..');
@@ -55,7 +56,7 @@ async function run(tier: 'mobile' | 'desktop', custom: boolean, control: boolean
   const { CharacterLibrary } = await import('../lib/babylon/core/CharacterLibrary');
   const identity = await import('../lib/babylon/core/playerIdentity');
   const catalog = await import('../lib/closet/wearable-catalog');
-  const { drainLook, isDrained } = await import('../lib/babylon/core/mirrorLook');
+  const { drainLook, isDrained, DrainedLookPlugin } = await import('../lib/babylon/core/mirrorLook');
   const face = { ...catalog.defaultFace(), skinTone: '#8d5a3b', hairColor: '#7a1f1f' };
   identity.primeIdentity({ proportions: null, face, palette: { jersey: '#1db954', shorts: '#203a8f', shoes: '#e0a020', accent: '#ff2d78' }, jersey: null,
     wardrobe: { tops: null, shorts: null, shoes: null }, custom, body: 'kit-male', accessories: custom ? ['headband'] : [] } as never);
@@ -68,6 +69,12 @@ async function run(tier: 'mobile' | 'desktop', custom: boolean, control: boolean
   // carry them, which threw while they were not registered with Babylon, and the second body lost its look
   const { mountFelCharRamp } = await import('../lib/babylon/scene/felCharRamp'); const { mountFelCyanRim } = await import('../lib/babylon/scene/felCyanRim');
   const { mountRenderEdges } = await import('../lib/babylon/scene/renderEdges');
+  // A harness matter only: under tsx there are TWO copies of Babylon (require's and import()'s; the glTF loader's materials come from the
+  // second), and a class registered with one is unknown to the other. The app's bundle has one copy (proved in the browser by
+  // scripts/probes/models-q/shadow.mts). What the app registered is registered with the other copy too; a class it forgot still throws.
+  const other = await import('@babylonjs/core');
+  if (other.GetClass !== GetClass) for (const n of ['EdgeCoveragePlugin', 'FelCharRampPlugin', 'FelCyanRimPlugin', 'DrainedLookPlugin', 'EyeLifePlugin', 'ClothSwayPlugin', 'FaceRigPlugin']) {
+    const c = GetClass(`BABYLON.${n}`) as Parameters<typeof other.RegisterClass>[1] | null; if (c && !other.GetClass(`BABYLON.${n}`)) other.RegisterClass(`BABYLON.${n}`, c); }
   mountFelCharRamp(scene, sun); mountFelCyanRim(scene, sun, 'golden');
   const obs = { add: () => null, remove: () => true };
   mountRenderEdges(scene, { samples: 1, fxaaEnabled: false, sharpenEnabled: false, onBuildObservable: obs } as never, tier, { aa: 0, phoneSharpen: 0, hairCoverage: 1, groundAniso: 0, highBackingMpx: 0 } as never);
@@ -81,8 +88,8 @@ async function run(tier: 'mobile' | 'desktop', custom: boolean, control: boolean
     // the same file again the plain way: shared materials (what a spawn without its own copies does)
     const plain = await CharacterLibrary.spawn(scene, '/models/candidates/fel-kit-male.glb', { role: 'opponent', position: new Vector3(1.5, 0, 0) } as never);
     await frames(20);
-    if (process.env.MIRROR_DEBUG) { const a = read(me.root); for (const [k, v] of before) if (/hoe|air|kin/.test(k)) console.log(k, '\n  ', v, '\n  ', a.get(k)); for (const m of plain.meshes) console.log('  plain', m.name, m.material?.name, m.material?.uniqueId); }
-    ok(diff(before, read(me.root)).length > 0, `CONTROL (${label}): a second spawn on SHARED materials does change the player (${diff(before, read(me.root)).length} parts), so this test sees it`);
+    for (const m of plain.root.getChildMeshes(false)) if (m.material && !(m.material instanceof MultiMaterial)) new DrainedLookPlugin(m.material).isEnabled = true;
+    ok(diff(before, read(me.root)).length > 0, `CONTROL (${label}): draining a second body's SHARED materials does change the player (${diff(before, read(me.root)).length} parts), so this test sees it`);
     plain.dispose(); scene.dispose(); engine.dispose(); console.error = err; return;
   }
   const shadow = await CharacterLibrary.spawn(scene, '/models/elijah-meshy.glb', { startClip: 'idle_stand', playerLook: true, position: new Vector3(1.5, 0, 0) } as never);
@@ -125,4 +132,4 @@ async function main(): Promise<void> {
   console.log(`\n${pass} passed, ${fail.length} failed`);
   process.exit(fail.length ? 1 : 0);
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => { process.stderr.write(`THREW: ${(e as Error)?.stack ?? String(e)}\n`); process.exit(1); });   // console.error is being counted: write past it

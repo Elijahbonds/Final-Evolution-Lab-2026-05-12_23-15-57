@@ -11,7 +11,7 @@ import { DrainedLookPlugin, isDrained } from '../core/mirrorLook';
 let engine: NullEngine | null = null;
 const stage = (): Scene => { engine = new NullEngine(); return new Scene(engine); };
 afterEach(() => { engine?.dispose(); engine = null; });
-const names = (m: PBRMaterial): string[] => ((m.pluginManager as unknown as { _plugins: { name: string }[] } | null)?._plugins ?? []).map((p) => p.name).sort();
+const names = (m: PBRMaterial): string[] => ((m.pluginManager as unknown as { _plugins: { name: string }[] } | null)?._plugins ?? []).map((p) => p.name).filter((n) => n.startsWith('FEL')).sort();   // ours, not Babylon's own (DetailMap …)
 
 describe('a body material with its plugins, cloned', () => {
   it('the hair coverage: the clone carries it once, and its unbind (the coverage must go off after the draw)', () => {
