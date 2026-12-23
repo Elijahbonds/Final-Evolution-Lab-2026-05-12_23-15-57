@@ -7497,3 +7497,50 @@ on) and evened dance (226 / 228). Frame 900 matches in every pair. **Findings (o
 skinned 11 (9), active meshes 124-129 (92) in landscape; Brain Brawl's particles 60 (34), skinned 17 (16) in landscape; free run's skinned
 8 (5), particles 113 (72). These are the rig's profile (1× pixels, no throttle, the page bot's play), not `_perf-sweep.mts`'s, where the rows
 were measured; a sweep of these modes there is the place to judge them.
+
+### The phone re-sweep (`scripts/probes/_perf-sweep.mts`, as the rows were measured), worst of 3 runs, both orientations
+
+`scripts/probes/grade-rig/sweep.sh` runs the unchanged probe on a static page (`sweep-entry.mjs`: the registry's mode, and
+`?mode=tiebreak_v` for `TennisTiebreakMode`, the tiebreak /play/tiebreak routes to today): 390×844 and 844×390, DPR 3, the mobile tier,
+4× CPU, SwiftShader, `?perf=off`, RASTER 4, 6 game seconds, seeds 7, 8, 9; three probes at a time inside each gate hold, a hold resuming
+the last. golf, derby and volleyball never reached READY on it: they wait on the shader pre-warm's 8 s cap, which reads
+`performance.now()` and the probe's virtual clock freezes while nothing renders (finish-p7's finding), so those three run with
+finish-p7's `IDLE_REAL_MS=3000` (`assumption:` volleyball's stall is the same pre-warm wait; it played once given the real clock).
+
+| Mode, view | draws | active meshes | skinned bodies | texture MB | particles | page errors |
+|---|---|---|---|---|---|---|
+| threepoint portrait | 149 / 264 | 69 / 103 | 8 / 10 | 162 / 173 | 18 / 18 | 0 |
+| threepoint landscape | 239 / 264 | 99 / 103 | 8 / 10 | 162 / 173 | 18 / 18 | 0 |
+| golf portrait | 118 / 192 | 67 / 93 | 5 / 14 | 103 / 183 | **10** / 0 | 0 |
+| golf landscape | 138 / 192 | 75 / 93 | 5 / 14 | 103 / 183 | **10** / 0 | 0 |
+| derby portrait | 191 / 344 | 77 / 123 | 10 / 12 | 151 / 177 | 0 / 0 | 0 |
+| derby landscape | 319 / 344 | 118 / 123 | 10 / 12 | 151 / 177 | 0 / 0 | 0 |
+| sprint portrait | 84 / 107 | 33 / 45 | 2 / 3 | 53 / 64 | 39 / 39 | 0 |
+| sprint landscape | 91 / 107 | 37 / 45 | 2 / 3 | 53 / 64 | 39 / 39 | 0 |
+| volleyball portrait | 175 / 242 | 68 / 92 | 4 / 5 | 125 / 147 | 39 / 46 | 0 |
+| volleyball landscape | 217 / 242 | 86 / 92 | 4 / 5 | 125 / 147 | 39 / 46 | 0 |
+| aeroaces portrait | 110 / 161 | 66 / 69 | 1 / 2 | 64 / 256 | **60** / 0 | 0 |
+| aeroaces landscape | 118 / 161 | **93** / 69 | 1 / 2 | 64 / 256 | **71** / 0 | 0 |
+| who_scene_it portrait | 65 / 80 | 25 / 33 | 2 / 3 | 163 / 183 | 0 / 0 | 0 |
+| who_scene_it landscape | **103** / 80 | **38** / 33 | 2 / 3 | 163 / 183 | 0 / 0 | 0 |
+| tiebreak (the registry's `TiebreakMode`) portrait | 79 / 88 | 37 / 38 | 2 / 3 | 57 / 63 | 10 / 12 | 0 |
+| tiebreak (the registry's) landscape | 84 / 88 | **42** / 38 | 2 / 3 | 57 / 63 | 10 / 12 | 0 |
+| tiebreak as routed (`TennisTiebreakMode`) portrait | **124** / 88 | **56** / 38 | 2 / 3 | 58 / 63 | **30** / 12 | 0 |
+| tiebreak as routed, landscape | **130** / 88 | **63** / 38 | 2 / 3 | 58 / 63 | **30** / 12 | 0 |
+
+Measured / the `mobileBudget.json` row (portrait rows, read against both views); **bold** is over. No limit changed, and none of this is
+the grade's: the sweep plays the scene only, and the grade lives in the end screen, which it never reaches. **Findings for the rows'
+owners:** golf and Aero Aces draw particles their rows hold at 0 (10; 60-71); the tiebreak row was measured on `TiebreakMode`, but
+/play/tiebreak plays `TennisTiebreakMode`, which is over it on draws, active meshes and particles in both views; in landscape (where no
+row was measured) Who Scene It, Aero Aces and the registry tiebreak go over on active meshes, and Who Scene It on draws. threePoint,
+derby, sprint and volleyball sit inside their rows, and threePoint's particles are at its 18.
+
+**Flags:** football's per-drive yards ramp (10 → 60) → (5 → 40); Brain Brawl's solo score ramp 2000 → 900, its label, and a duel's
+Steady answers left out; classic pens' Style reads feints (new tip). All are mis-read fixes, each with a test; no weight changed and
+no bot was tuned toward a grade. No feel or gameplay number changed.
+
+**Knobs:** no new knob. The switches flipped follow grade-rig's precedent (the knob's def and the switches.ts constant):
+`perf.gradeFreerun`, `perf.gradeSnowboarding`, `perf.gradeSurfing`, `perf.gradeBrainBrawl`, `perf.gradeDance` 0 → 1.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-b/evidence/` (each run's JSON as `<mode>-<run>.<hold>.json`, and the end-card
+pictures `<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`); the sweep records in `/tmp/claude-0/s/588657014458/scratchpad/grade-b/sweep/`.

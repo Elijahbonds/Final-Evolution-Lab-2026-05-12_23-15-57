@@ -17,9 +17,9 @@ mkdir -p "$OUT"
 t0=$(date +%s)
 # PAR=<n> sweeps at once (each its own browser; default 3, as the grade rig's PAR), every mode RUNS times (seeds 7, 8, 9 …)
 PIDS=(); JOBS=(); for r in $(seq 1 "${RUNS:-3}"); do for m in ${MODES_LIST//,/ }; do JOBS+=("$m $r"); done; done
-# golf and derby wait on the shader pre-warm's 8 s cap, which reads performance.now(): the probe's virtual clock freezes it while
+# golf, derby and volleyball (measured: never READY without it) wait on the shader pre-warm's 8 s cap, which reads performance.now(): the probe's virtual clock freezes it while
 # nothing renders, so they catch the clock up with the real one after 3 s idle (finish-p7's IDLE_REAL_MS; a rig artifact, not a phone hang)
-idle_for() { case "$1" in golf|derby) echo 3000 ;; *) echo "${IDLE_REAL_MS:-0}" ;; esac; }
+idle_for() { case "$1" in golf|derby|volleyball) echo 3000 ;; *) echo "${IDLE_REAL_MS:-0}" ;; esac; }
 one() {
   local m=$1 r=$2
   echo "== $m run $r $(date +%T)"
