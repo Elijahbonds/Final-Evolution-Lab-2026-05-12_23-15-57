@@ -431,6 +431,7 @@
               // frame) is hit again while it is in reach.
               if (s.phase === 'break') {
                 if (brkNew) { brkNew = false; side = rnd() < 0.5 ? -1 : 1; flickAt = 2.35 - rnd() * 0.4; }
+                if (s.loose && (counts.loose = counts.loose || []).length < 90) counts.loose.push([f, s.vaulting ? 1 : 0, +s.x.toFixed(1), +s.z.toFixed(1), +s.ballX.toFixed(1), +s.ballZ.toFixed(1), +s.keeperX.toFixed(1), +s.keeperZ.toFixed(1)].join(' '));
                 if (s.shot || s.vaulting) return;
                 const toX = cl1((s.keeperX - s.x) * 0.5) * (senseX || 1);
                 if (s.loose) { const dx = s.ballX - s.x, dz = s.ballZ - s.z; stick(cl1(dx), cl1(-dz)); if (Math.hypot(dx, dz) < 1.5 && f - lastA > 12) { stick(side * 0.6, 0); tapA(f); } return; }

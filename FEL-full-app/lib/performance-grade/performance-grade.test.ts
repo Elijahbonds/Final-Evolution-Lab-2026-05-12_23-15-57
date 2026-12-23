@@ -176,11 +176,21 @@ describe('every mode recipe', () => {
     // a kick simply missed still counts as a kick
     expect(run({ shots: 9, overdrives: 0 }).value).toBeLessThan(1);
   });
+  it('grade-c: a longer music set does not read the same playing lower', () => {
+    const run = { score: 100000, won: true, duration: 60 };
+    const steady = (notes: number, maxCombo: number) => gradeRun('music', { bars: notes / 14, notes, hits: Math.round(notes * 0.94), perfects: Math.round(notes * 0.94), goods: 0, misses: Math.round(notes * 0.06), accuracy: 0.94, maxCombo }, run)!;
+    const part = (g: ReturnType<typeof steady>) => g.components.find((c) => c.id === 'danceCombo')!.value!;
+    expect(part(steady(338, 46))).toBeCloseTo(part(steady(100, 46)), 5);   // was 0.07 against 0.72
+    expect(part(steady(338, 60))).toBe(1);
+    expect(part(steady(40, 12))).toBeCloseTo((12 / 40 - 0.1) / 0.5, 5);   // a short set reads as it did
+    expect(part(steady(338, 8))).toBe(0);                                 // a player who never strings notes together still reads 0
+  });
   it('grade-c: the music room and the plaza give their own tips', () => {
     const music = gradeRun('music', { accuracy: 0.4, perfects: 20, goods: 20, misses: 40, maxCombo: 5, notes: 80, bars: 12 }, { score: 900, won: false, duration: 40 })!;
     expect([TIPS.setBeat, TIPS.setCombo, TIPS.setClean]).toEqual(expect.arrayContaining(music.components.map((c) => c.tip)));
     const skate = gradeRun('skateboarding', { goalsHit: 1, goals: 9, tricksLanded: 20, bestCombo: 8, coinsCollected: 12 }, { score: 4000, won: true, duration: 90 })!;
-    expect(skate.tip).toBe(TIPS.plazaGoals);
+    expect(skate.components.find((c) => c.id === 'lines')!.tip).toBe(TIPS.plazaGoals);
+    expect(skate.components.find((c) => c.id === 'coins')!.tip).toBe(TIPS.plazaCoins);
   });
   it('grade-b: a classic shootout reads its feints for Style, never the breakaway counters it cannot earn', () => {
     const run = { score: 120, opponentScore: 20, won: true, duration: 90 };

@@ -596,7 +596,11 @@ const brainBrawl: ModeGradeSpec = {
     ];
   },
 };
-function rhythm(accKey: string, perfectKey: string, goodKeys: string[], missKey: string, tips: { beat: string; combo: string; clean: string } = { beat: TIPS.beat, combo: TIPS.danceCombo, clean: TIPS.danceClean }): ModeGradeSpec {
+/** grade-c (2026-12-23, a mis-read fixed): a set in the music room runs as long as the player likes, so a streak read as a share of ALL
+ *  its notes marked the same player down for playing longer (three sets at 94-96 % read A 92, B 78 and B- 72 by where the misses fell).
+ *  The streak is read against this many notes at most (TUNED, new: 60 in a row is full); a shorter set reads as it did. */
+export const MUSIC_STREAK_NOTES = 100;
+function rhythm(accKey: string, perfectKey: string, goodKeys: string[], missKey: string, tips: { beat: string; combo: string; clean: string } = { beat: TIPS.beat, combo: TIPS.danceCombo, clean: TIPS.danceClean }, streakNotes = Infinity): ModeGradeSpec {
   return {
     family: 'creative',
     enough: (s, run) => has(s, accKey) && !n0(s, 'freeDance') && played(run),
@@ -606,7 +610,7 @@ function rhythm(accKey: string, perfectKey: string, goodKeys: string[], missKey:
       const miss = n0(s, missKey), combo = n0(s, 'maxCombo');
       return [
         part('beat', 'Timing', 40, ramp(acc, 50, 92), `${Math.round(acc)}% accuracy`, tips.beat),
-        part('danceCombo', 'Consistency', 30, notes > 0 ? ramp(combo / notes, 0.1, 0.6) : 0, `best combo ${combo}`, tips.combo),
+        part('danceCombo', 'Consistency', 30, notes > 0 ? ramp(combo / Math.min(notes, streakNotes), 0.1, 0.6) : 0, `best combo ${combo}`, tips.combo),
         part('danceClean', 'Clean run', 30, notes > 0 ? ramp(miss / notes, 0.4, 0.05) : 0, plural(miss, 'miss', 'misses'), tips.clean),
       ];
     },
@@ -628,7 +632,7 @@ export const MODE_SPECS: Readonly<Record<string, ModeGradeSpec>> = {
   karateVersus, mixedcombat, showdown, duel, karateEndless,
   carnival, whoSceneIt, brainBrawl,
   dance: rhythm('accuracy', 'perfect', ['great', 'good'], 'miss'),
-  music: rhythm('accuracy', 'perfects', ['goods'], 'misses', { beat: TIPS.setBeat, combo: TIPS.setCombo, clean: TIPS.setClean }),
+  music: rhythm('accuracy', 'perfects', ['goods'], 'misses', { beat: TIPS.setBeat, combo: TIPS.setCombo, clean: TIPS.setClean }, MUSIC_STREAK_NOTES),
 };
 
 /** The rows with no grade, and why (the lane report's list). */
