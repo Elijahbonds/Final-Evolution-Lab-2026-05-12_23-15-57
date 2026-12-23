@@ -147,7 +147,7 @@ const REWARDS_SHIPPED: Record<string, number> = {
   // lane/rewards-b (L3, L5, L6)
   'rewards.hoopsTrainDay': 1, 'rewards.goalTrain': 1, 'rewards.scanOnlyRaises': 0,
   'rewards.trainingKit': 1, 'rewards.masteryBadges': 0, 'rewards.cardFrame': 0, 'rewards.lcCloset': 1,
-  'rewards.lift': 1, 'rewards.liftPublicCoach': 0, 'rewards.shipSlot': 0,
+  'rewards.lift': 1, 'rewards.liftPublicCoach': 1, 'rewards.shipSlot': 0,
 };
 
 function tsFiles(dir: string): string[] {
