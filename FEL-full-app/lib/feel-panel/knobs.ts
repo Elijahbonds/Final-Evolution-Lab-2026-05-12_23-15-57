@@ -4866,14 +4866,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── play-fixes (lane/play-fixes, 2026-12-23): skateboarding, Velocity Kart and the carnival over a whole game on a phone ──
   {
-    id: 'perf.playPhoneSet', label: 'Skate, kart and carnival on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    id: 'perf.playPhoneSet', label: 'Skate, kart and carnival on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
     source: 'lib/babylon/modes/playPhoneSet.ts PLAY_PHONE_SET',
-    hint: 'The phone tier only. The skatepark, the kart course and the trick gauntlet are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
+    hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
   },
   {
     id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
-    hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 193 live in skate, 330 in the kart, 1483 at the carnival trophy today). 0 = as before.',
+    hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
   },
 ];
 

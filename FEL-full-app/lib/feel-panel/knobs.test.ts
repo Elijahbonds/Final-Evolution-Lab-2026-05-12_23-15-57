@@ -1258,9 +1258,9 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
-  it('lane/play-fixes: the merged set and the particle cut sit beside their constants, the cut at 0 for the owner', () => {
+  it('lane/play-fixes: the merged set ships on and the particle cut waits at 0 for the owner, each beside its constant', () => {
     const set = FEEL_KNOB_BY_ID.get('perf.playPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.playPhoneFx')!;
-    expect(fx.def).toBe(0);
+    expect([set.def, fx.def]).toEqual([1, 0]);
     for (const k of [set, fx]) {
       expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
       const [file, name] = k.source.split(' ');

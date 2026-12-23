@@ -1,6 +1,6 @@
 // playPhoneFx (lane/play-fixes, 2026-12-23): skateboarding, Velocity Kart and the carnival hold no live particle on a phone, as their rows say
 // (0 each), a LOOK CUT the owner chooses: no grind sparks, no speed or boost streaks, no exhaust, no confetti. Measured without it over a whole
-// game: 193, 330 and 1483 live. Kept apart from the modes so ParticleBudget can read it.
+// game: up to 429, 330 and 1524 live. Kept apart from the modes so ParticleBudget can read it.
 import type { Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 /** perf.playPhoneFx: 1 = these three modes draw no particle on a phone; 0 = as before (the owner chooses). */

@@ -13,8 +13,8 @@ import { OCCLUDER_MAX_RADIUS_M, OCCLUDER_MIN_RADIUS_M } from '../core/OccluderFa
 import { GLOW_MATERIAL, GLOW_MESH } from '../scene/EmissiveGlow';
 import { markShadowMover } from '../scene/ShadowCache';
 
-/** perf.playPhoneSet: 1 = on the PHONE tier the park's, the course's and the gauntlet's still set is merged and their boards, karts and balls are shadow movers; 0 = as before. */
-export const PLAY_PHONE_SET = 0;
+/** perf.playPhoneSet: 1 = on the PHONE tier the park's, the course's, the gauntlet's and the fair's still set is merged and their boards, karts and balls are shadow movers; 0 = as before. */
+export const PLAY_PHONE_SET = 1;
 export const playPhoneSetOn = (scene: Scene): boolean =>
   (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && feel('perf.playPhoneSet', PLAY_PHONE_SET) >= 0.5;
 
