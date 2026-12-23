@@ -114,7 +114,7 @@ for (const mode of MODES) for (const prof of PROFILES) {
     try {
       const feel = side === 'lod' ? { [LISTED.includes(mode) ? 'perf.autoLodRows' : 'perf.autoLod']: 1 } : null;
       await p.goto(`${PAGE}?mode=${mode}&perf=off${feel ? `&feel=${encodeURIComponent(JSON.stringify(feel))}` : ''}`, { waitUntil: 'domcontentloaded' });
-      await p.waitForFunction(() => { const W = window as any; if (W.__phase === 'ready') W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }), W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); return W.__phase === 'playing' || W.__phase === 'error'; }, null, { polling: 1500 });
+      await p.waitForFunction(() => { const W = window as any; if (W.__phase === 'ready' || W.__phase === 'paused') W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }), W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); return W.__phase === 'playing' || W.__phase === 'error'; }, null, { polling: 1500 });
       const phase = await p.evaluate(() => (window as any).__phase); if (phase !== 'playing') { say(`${side} phase ${phase} ${await p.evaluate(() => (window as any).__err)}`); continue; }
       await p.evaluate(PLAY);
       await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });

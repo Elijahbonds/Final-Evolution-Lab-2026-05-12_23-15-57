@@ -60,7 +60,7 @@ const lodOf = (scene: Scene): Lod => {
     const eye = cam.globalPosition;
     const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
     const gen = sunShadows(scene);
-    const castNow = phone && crowdPhoneCastNow();
+    const castNow = phone && crowdPhoneCastNow(scene);
     for (let i = lod.bodies.length - 1; i >= 0; i--) {
       const b = lod.bodies[i];
       if (b.root.isDisposed()) { lod.bodies.splice(i, 1); continue; }
@@ -96,7 +96,7 @@ export function registerCrowdBody(scene: Scene, root: TransformNode): void {
   // onlooker's merged body drawing 2 shadow draws a frame, depending on which of the two ran first). 1 = out of the map now, and
   // again on each of the next two frames: the light rig judges a mesh that arrives after the venue on the frame after it is added
   // (LightRig's classify) and would put it back in between. After that, every distance check holds it (above).
-  if (crowdPhoneCastNow() && (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile') {
+  if (crowdPhoneCastNow(scene) && (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile') {
     const out = (): void => { const gen = sunShadows(scene); if (gen) keepOutOfMap(gen, root); };
     out();
     scene.onBeforeRenderObservable.addOnce(() => { out(); scene.onBeforeRenderObservable.addOnce(out); });
@@ -105,4 +105,14 @@ export function registerCrowdBody(scene: Scene, root: TransformNode): void {
 
 /** lane/models-p: take a phone crowd body out of the shadow map the moment it lands (1), or at the first distance check (0, as before). */
 export const CROWD_PHONE_CAST_NOW = 0;
-export function crowdPhoneCastNow(): boolean { return feel('perf.crowdPhoneCastNow', CROWD_PHONE_CAST_NOW) >= 0.5; }
+/** The modes (scene.metadata.felModeId) whose phone rows were measured with it at 1, upright and sideways, and held. Measured, never
+ *  guessed (docs/FEEL-PANEL.md "models-q"), as core/autoLod.ts's AUTO_LOD_ROWS. Not listed, so as before there: the fight modes (karate,
+ *  karate_vs, mixedcombat: lane/fight-b was changing them) and the Coast's zone towns. */
+export const CROWD_PHONE_CAST_ROWS: readonly string[] = ['skateboard', 'dance'];
+/** Pure: does the rule run in this mode? A scene that names no mode (a tool, a test) follows the knob. */
+export function crowdPhoneCastFor(modeId: string | null | undefined, on: number, rows: readonly string[] = CROWD_PHONE_CAST_ROWS): boolean {
+  return on >= 0.5 && (!modeId || rows.includes(modeId));
+}
+export function crowdPhoneCastNow(scene?: Scene): boolean {
+  return crowdPhoneCastFor((scene?.metadata as { felModeId?: string } | null | undefined)?.felModeId, feel('perf.crowdPhoneCastNow', CROWD_PHONE_CAST_NOW));
+}

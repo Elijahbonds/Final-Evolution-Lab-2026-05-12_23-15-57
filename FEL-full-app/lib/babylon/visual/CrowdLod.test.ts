@@ -1,7 +1,7 @@
 // A9.9 (visual-foundation, 2026-10-06): a crowd body far from the camera drops its ink hull and its cast shadow.
 import { describe, expect, it } from 'vitest';
 import { DirectionalLight, FreeCamera, MeshBuilder, NullEngine, Scene, ShadowGenerator, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
-import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, crowdIsFar, registerCrowdBody } from './CrowdLod';
+import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 describe('crowdIsFar', () => {
@@ -126,6 +126,11 @@ describe('perf.crowdPhoneCastNow', () => {
       expect(list.includes(merged)).toBe(false);
       expect(list.includes(w.body)).toBe(false);
     });
+  });
+  it('models-q: 1 runs only in the modes whose phone rows were measured; the fights wait for theirs; a scene with no mode follows the knob', () => {
+    for (const id of CROWD_PHONE_CAST_ROWS) { expect(crowdPhoneCastFor(id, 1)).toBe(true); expect(crowdPhoneCastFor(id, 0)).toBe(false); }
+    for (const id of ['karate', 'karate_vs', 'mixedcombat', 'coast_zone', 'football']) expect(crowdPhoneCastFor(id, 1)).toBe(false);
+    expect(crowdPhoneCastFor(undefined, 1)).toBe(true); expect(crowdPhoneCastFor(undefined, 0)).toBe(false);
   });
   it('1 leaves a desktop body alone: the distance rule still decides there', () => {
     withKnob(1, () => {
