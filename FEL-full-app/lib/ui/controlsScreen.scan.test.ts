@@ -56,6 +56,7 @@ const LIVE: readonly string[] = [
   'D-PAD or STICK up/down — pick FISTS or STAFF (rival takes the other) · any attack button to lock in',
   // football — the snap, the kick, the blitz
   'THE KICK IS UP — get under the ring, press A as it LANDS', 'READ THE FRONT — push ▲/W to SNAP', 'SHOWING BLITZ — snap into it, or wait him out',
+  'THEY ARE CROWDING THE LINE — steer, or make a move',   // football's front on a runner nobody steers (grade-c, idleDefence)
   // the lobbies: a picker that says what pressing does to it right now
   '${} gaps · par ${}s · high line +${}${}  ·  ◀ ▶ tier · ▲ ▼ track · any face button starts',
   'one event, solo vs the rival · ▲ ▼ picks the event · ◀ back · any face button starts',

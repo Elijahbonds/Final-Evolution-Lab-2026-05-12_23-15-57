@@ -1,5 +1,5 @@
 // FootballRushMode v5 — REPLACES the M45 file. The street-football feel
-// pass (mechanics reference: NFL Street's truck/juke-string game — original
+// pass (mechanics reference: the street game's truck and juke strings — original
 // implementation). Two additions on top of everything M45 shipped
 // (breakaway, coins, flanker AI, map-size fixes — all kept):
 //   TRUCK — hold the trigger to lower the shoulder (0.5s window, 2.5s
@@ -78,6 +78,8 @@ import {
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
 import { mountFootballPhoneSet } from './footballPhoneSet';   // football-perf: the still set merged on a phone (perf.footballPhoneSet)
 import type { StaticSetHandle } from '../scene/staticSetMerge';
+import { FOOTBALL_IDLE_DEFENCE, boxSpot, isPlayingInput, runsInto, walkUp01, IDLE_BOX } from '../core/idleDefence';   // grade-c: the defence stops a runner who does nothing (football.idleDefence)
+import { feel } from '@/lib/feel-panel/feel';
 
 let rushVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 let studio: StudioExtras | null = null;   // NEXUS STUDIO: a dev-only ?venue='s extras (null without one)
@@ -133,7 +135,7 @@ export const FootballRushMode: ModeDefinition = (() => {
   // session ends after the third. Before this, a runner who kept gaining reset to first down forever and never posted.
   const DRIVES = 5; let drive = 1;   // FIELD-DEPTH W4: three drives ended in ~23 s — five keeps a full session
   let driveEvades = 0, breakawaySec = 0;
-  /** A+ mission #9 (Madden readability): the drive card between drives — yards, evades, how it ended. */
+  /** A+ mission #9 (readability): the drive card between drives — yards, evades, how it ended. */
   let driveLog: { name: string; score: number | string; line: string }[] = [];
   let driveYards = 0;
   const YARD = 0.9144;
@@ -260,6 +262,37 @@ export const FootballRushMode: ModeDefinition = (() => {
   let showBlitz: Mob | null = null, showBlitzComes = false;
   const SHOW_BLITZ_CHANCE = 0.55, SHOW_BLITZ_CREEP = 0.9, SHOW_BLITZ_DROP_SEC = 0.8;
 
+  // THE IDLE RUNNER (grade-c, 2026-12-23; core/idleDefence, `football.idleDefence`): a play nobody touched is read, and on the next one the
+  // front walks up into the box unless somebody plays. `touched` is this play's; `lastTouched` the one before.
+  let touched = false, lastTouched = true, boxed = false, boxStill = false;
+  const boxHome: { x: number; z: number }[] = [];
+  const idleOn = (): boolean => feel('football.idleDefence', FOOTBALL_IDLE_DEFENCE) >= 0.5;
+  /** The whistle: this play is the last one now. */
+  function playOver(): void { lastTouched = touched; touched = false; boxed = false; }
+  /** Somebody is playing: a front that had walked up goes back to its own alignment, before anything reads it. */
+  function somebodyPlays(): void {
+    touched = true; if (!boxed) return;
+    if (preSnap) { unbox(); return; }
+    boxed = false; for (const m of defenders) if (m.state === 'idle') m.startPursuit();   // woken up after the snap: the play is live again
+  }
+  function unbox(): void {
+    boxed = false;
+    for (const [i, m] of defenders.entries()) { const h = boxHome[i]; if (!h) continue; const r = m.char.root; r.position.x = h.x; r.position.z = h.z; r.rotation.y = Math.PI; m.char.animator.play(SPORT_CLIP.idle, { loop: true, fadeSec: 0.15 }); }
+  }
+  /** The pre-snap, once a frame: the walk up, `wait01` of the way through the wait for the ball. */
+  function tickBox(ctx: ModeContext, wait01: number): void {
+    if (Math.hypot(stickX, stickY) > IDLE_BOX.stick) somebodyPlays();   // a stick still held from the last play sends no new input
+    if (touched || lastTouched || !defenders.length || !idleOn() || wait01 < IDLE_BOX.walkFrom) return;
+    if (!boxed) {
+      boxed = true; boxStill = false; boxHome.length = 0;
+      for (const m of defenders) { boxHome.push({ x: m.char.root.position.x, z: m.char.root.position.z }); m.char.animator.play(SPORT_CLIP.moveLoop, { loop: true, fadeSec: 0.15 }); }
+      ctx.setHud({ hint: 'THEY ARE CROWDING THE LINE — steer, or make a move' }); console.info('[FB-IDLE] the box');
+    }
+    const u = walkUp01(wait01), me = runner.root.position;
+    for (const [i, m] of defenders.entries()) { const h = boxHome[i]; if (!h) continue; const b = boxSpot(i, me); m.char.root.position.x = h.x + (b.x - h.x) * u; m.char.root.position.z = h.z + (b.z - h.z) * u; }
+    if (u >= 1 && !boxStill) { boxStill = true; for (const m of defenders) m.char.animator.play(SPORT_CLIP.idle, { loop: true, fadeSec: 0.15 }); }
+  }
+
   /** The picked opponent. Read at load, never at module scope — see modes/shipStatus and the SSR trap. */
   let tier = profileFor(DEFAULT_TIER);
 
@@ -278,7 +311,9 @@ export const FootballRushMode: ModeDefinition = (() => {
     // IMPROVE (2026-10-06) #5: the releases run on the MODE clock (they wait out a pause and a hit-stop), tagged so a
     // tackle or a new defense drops any still pending — real-time setTimeouts used to fire into the next down.
     timers.clear('pursuit');
+    // grade-c: men in the box HOLD (the two blockers only take a man who is coming, so a released box was cleared out of his way)
     for (const [i, m] of defenders.entries()) {
+      if (boxed) break;
       if (m === showBlitz && !showBlitzComes) {
         // the show was a bluff: he drops, and starts late
         m.char.root.position.z += 3.5;
@@ -294,7 +329,8 @@ export const FootballRushMode: ModeDefinition = (() => {
     SoundKit.play('uiTick', { pitch: 1.3, volume: 0.4 });
     ctx.setHud({ hint: 'Juke, spin, hurdle — or HOLD TRUCK and run THROUGH them' });
     // one banner: the show's verdict when there was a show (the BALL! sent straight after it used to bury it), else BALL!
-    if (showBlitz) flash(ctx, showBlitzComes ? 'BLITZ!' : 'HE DROPPED — coverage', 700);
+    if (boxed) flash(ctx, 'THEY READ IT — THE BOX IS FULL', 700);
+    else if (showBlitz) flash(ctx, showBlitzComes ? 'BLITZ!' : 'HE DROPPED — coverage', 700);
     else flash(ctx, 'BALL!', 500);
   }
 
@@ -344,7 +380,7 @@ export const FootballRushMode: ModeDefinition = (() => {
   }
 
   async function spawnDefense(ctx: ModeContext): Promise<void> {
-    defenders = [];
+    defenders = []; boxed = false;
     pool = new MobPool();
     // IMPROVE (2026-10-06) #5 #13: a new front drops everything keyed to the old one — its velocity slots, its pounces (a
     // pounce still flying would carry the SAME pooled body into the new alignment) and any release still pending.
@@ -382,7 +418,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     showBlitzComes = Math.random() < SHOW_BLITZ_CHANCE;
   }
 
-  // ── A+ P0 juice — NFL Street weight, three beats only. No hang slowMo, no juice.impact({slow}), no HoopJuice. ────────
+  // ── A+ P0 juice — street-ball weight, three beats only. No hang slowMo, no juice.impact({slow}), no HoopJuice. ────────
   /** The truck BREAK: the contact that downs the defender. Hit-stop + shake + one low thud, once per truck window. */
   function truckPunch(ctx: ModeContext): void {
     if (truckLatch) return;
@@ -596,6 +632,7 @@ export const FootballRushMode: ModeDefinition = (() => {
   }
   /** The tackle: the down, the distance, the reset (was inline in the contact loop). True when update must return. */
   function tackledBy(ctx: ModeContext, mob: Mob, how: string): boolean {
+    playOver();   // grade-c
     tackleWeight(ctx);
     crowd?.react('groan', 0.6);   // w3-crowds
     EffectsKit.burst(ctx.scene, runner.root.position.add(new Vector3(0, TURF_Y, 0)), 'dust');
@@ -644,6 +681,7 @@ export const FootballRushMode: ModeDefinition = (() => {
     return false;
   }
   function loseDrive(ctx: ModeContext, why: string): boolean {
+    playOver();   // grade-c
     logDrive(why);
     if (drive >= DRIVES) { ended = true; SoundKit.play('whistle'); ctx.end('TURNOVER_ON_DOWNS', score, endStats()); return true; }
     drive++; SoundKit.play('whistle'); newDrive(ctx, `${why} · DRIVE ${drive}/${DRIVES}`); return true;
@@ -850,7 +888,7 @@ export const FootballRushMode: ModeDefinition = (() => {
           }),
         };
       }
-      score = 0; evades = 0; trucks = 0; ended = false; iframeSec = 0; dodging = false; downed = false; drive = 1;
+      touched = false; lastTouched = true; boxed = false; score = 0; evades = 0; trucks = 0; ended = false; iframeSec = 0; dodging = false; downed = false; drive = 1;
       driveEvades = 0; breakawaySec = 0; truckSec = 0; truckCooldown = 0;
       truckLatch = false; tackleLatch = false; tdLatch = false;
       ctx.camDirector.snapTo(runner.root.position, runner.root.position.add(new Vector3(0, 0, 12)));
@@ -870,6 +908,7 @@ export const FootballRushMode: ModeDefinition = (() => {
 
     onInput(ctx: ModeContext, e: FelInput) {
       SoundKit.unlock();
+      if (isPlayingInput(e)) somebodyPlays();   // grade-c: before the snap reads the front
       if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
       if (e.t === 'stick' && e.side === 'R') { lookX = e.x; lookY = e.y; }   // MODE-STICK-FACE: R stick → the director's look orbit
       if (e.t === 'trigger' && e.side === 'L') slideHeld = e.value > 0.5;   // KICKOFF RETURN: LT is the slide (the tunnel's key)
@@ -1015,6 +1054,7 @@ export const FootballRushMode: ModeDefinition = (() => {
           const sp = Math.hypot(run.vx, run.vz); speed01 = Math.min(1, sp / 8); speedMps = sp;
           if (sp > 0.5) runner.root.rotation.y = stepYaw(runner.root.rotation.y, Math.atan2(run.vx, run.vz), dt, TURN_RATE);
         }
+        tickBox(ctx, kickUp && kick ? kick.k / CATCH.lateK : preSnapT / PRESNAP_AUTOSNAP_SEC);   // grade-c: before the ball comes out
         if (kickUp) tickKick(ctx, dt);
         else if (preSnapT >= PRESNAP_AUTOSNAP_SEC) snap(ctx);
         refreshReads();
@@ -1055,7 +1095,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       const boost = (breakawaySec > 0 ? BREAKAWAY_SPEED_MULT : 1) * launchMult * (lane === 'rail' ? LANES.railMult : lane === 'tunnel' ? LANES.tunnelMult : 1) * (slideHeld && lane === 'turf' ? LANES.slideMult : 1);   // KICKOFF RETURN: the bursts and the lanes stack on the breakaway
       const trucking = truckSec > 0;
       const held = downed || tdPending;   // a scored runner HOLDS the spike; he does not keep running out of the end zone
-      // MOMENTUM: the stick is an intent the body chases — a heavy body under a light stick (NFL Street). The weather
+      // MOMENTUM: the stick is an intent the body chases — a heavy body under a light stick. The weather
       // takes hold here: wet turf answers a cut slower, snow underfoot slows the run.
       weather.update(dt); weatherFx?.update(dt);
       run = stepRun(run, { x: stickX, y: stickY }, dt, { boost, trucking, held, grip: weather.gripMult(), drag: weather.boardDragMult() });
@@ -1137,6 +1177,9 @@ export const FootballRushMode: ModeDefinition = (() => {
       }
 
       const contacts = pool.update(dt, runner.root.position, vel);
+      // grade-c: an untouched runner who runs into a man standing in the box is tackled by him (a standing man was run through)
+      if (Math.hypot(stickX, stickY) > IDLE_BOX.stick) somebodyPlays();
+      if (boxed && !touched) for (const m of defenders) if (m.state === 'idle' && !contacts.includes(m) && runsInto(runner.root.position, m.char.root.position)) contacts.push(m);
       for (const mob of contacts) {
         if (downed) break;
         if (fumble || vault || lane === 'air' || lane === 'tunnel') { continue; }   // KICKOFF RETURN: up in the air / under the bench / a live ball — the gunner's wrap finds nothing
@@ -1187,6 +1230,7 @@ export const FootballRushMode: ModeDefinition = (() => {
         score += Math.round((100 + tdEvades * 10) * mult);
         // G5: the SPIKE is this mode's biggest end pose and it had never been seen — the per-frame carry run cut it on
         // the next frame and `newDrive` reset the body on this one. It holds for TD_HOLD_SEC now, feet planted.
+        playOver();   // grade-c
         tdPending = true; celebrateUntil = performance.now() + TD_HOLD_SEC * 1000; move = null; cutSec = 0; vault = null; lane = 'turf'; runner.root.position.y = 0; launchSec = 0; hopSec = 0;
         animTree?.clearBeat('celebrate');
         tdPunch(ctx);   // A+ P0: hit-stop + shake + gold flash + ONE slam, once per drive (replaces the bare feel.impact)
