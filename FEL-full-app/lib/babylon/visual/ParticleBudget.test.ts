@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { MIN_BURST, PARTICLE_BUDGET, PHONE_BURST_FLOOR, PHONE_MODE_CEILING, PHONE_ONE_HIT_MODES, PHONE_STEADY_CAP, burstFloor, committedParticles, oneHitCeiling, reservedParticles, fitBurst, liveParticles, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, phoneSystemCap, roomUsed, setParticleBudgetScale } from './ParticleBudget';
 
 const sceneLike = (md: Record<string, unknown> | null, counts: number[] = []) =>
@@ -167,5 +168,24 @@ describe('a ceiling that holds one hit', () => {
     expect(roomUsed({ ...md('mobile', 'karate'), particleSystems: systems })).toBe(4);     // CONTROL: unchanged from kvs-skin
     expect(roomUsed({ ...md('mobile', 'dunk'), particleSystems: systems })).toBe(4);
     expect(roomUsed({ ...md('desktop', 'karate-vs'), particleSystems: systems })).toBe(1);
+  });
+});
+
+// lane/football-perf (2026-12-23): football reads 90 live against a row of 12; its ceiling waits for the owner behind perf.footballPhoneFx.
+describe('football on a phone (perf.footballPhoneFx)', () => {
+  const md = (felTier: string) => ({ metadata: { felTier, felModeId: 'football' } }) as never;
+  it('ships off: the tier budget, as before', () => {
+    expect(phoneModeCeiling(md('mobile'))).toBeNull();
+    expect(particleBudget(md('mobile'))).toBe(PARTICLE_BUDGET.mobile);
+    expect(phoneSystemCap(md('mobile'), 40, 0.34)).toBe(40);
+  });
+  it('on: a ceiling under the row, on a phone only', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('perf.footballPhoneFx', 1);
+    try {
+      const row = (JSON.parse(readFileSync('lib/babylon/config/mobileBudget.json', 'utf8')) as { modes: Record<string, { budget: { particles: number } }> }).modes.football;
+      expect(particleBudget(md('mobile'))).toBeLessThan(row.budget.particles);
+      expect(phoneSystemCap(md('mobile'), 40, 0.34)).toBeLessThanOrEqual(3);
+      expect(particleBudget(md('desktop'))).toBe(PARTICLE_BUDGET.desktop);
+    } finally { resetFeelOverride('perf.footballPhoneFx'); setFeelUser(false); }
   });
 });
