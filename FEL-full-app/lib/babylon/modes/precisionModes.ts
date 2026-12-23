@@ -55,6 +55,7 @@ import { BAT_SWING_SEC, BAT_RECOVER_SEC } from '../anim/authored/baseball';
 import { dressBatGlb, placeTwoHandBat, BAT_LEN, BAT_DIAM, type BatLookHandle } from './baseballBat';   // BASEBALL-FEEL: the shared two-hand bat (spec §4) and its look
 import { SoundKit } from '../audio/SoundKit';
 import { refuse } from '../core/Refusal';   // MECHANICS PASS: a press that cannot act is answered
+import { devOrAgentHooks } from '@/lib/agentRunHooks';   // grade-b: the penalty's read-only probe seam's gate
 import { VenueKit } from '../visual/VenueKit';
 import { mountVenue, type VenueHandle } from '../core/NexusVenue';
 import { readPlaceLook } from '../nexus/placeLooks';
@@ -2068,7 +2069,11 @@ export const PenaltyMode: ModeDefinition = (() => {
     ctx.setHud({ hint: `THEIR KICK — read the run-up · dive ◀ / ▶ as he strikes · a straight run-up goes down the middle: ▼ stay big, ▲ spring for the chip${sd ? ' · sudden death: he lies more' : ''}`, banner: '' });
   }
   /** IMPROVE (2026-10-06, Penalty #12): the breakaway's tricks go to the results card (they were tracked, then dropped). */
-  const endStats = () => ({ shots: brkStats.shots, wallRuns: brkStats.wallRuns, banks: brkStats.banks, rainbows: brkStats.rainbows, curlers: brkStats.curlers, overdrives: brkStats.overdrives, parries: brkStats.parries });
+  // grade-b (2026-12-22, additive): which pens were played, and the classic pen's own style — its feints, paid on a goal (stylePts there is
+  // feints × FEINT_STYLE_PTS and nothing else). The grade read the breakaway's counters (banks, rainbows, curlers, wall runs) on every
+  // shootout, and a classic shootout can never earn one of them (lib/performance-grade/specs.ts soccer).
+  const endStats = () => ({ shots: brkStats.shots, wallRuns: brkStats.wallRuns, banks: brkStats.banks, rainbows: brkStats.rainbows, curlers: brkStats.curlers, overdrives: brkStats.overdrives, parries: brkStats.parries,
+    breakaway: pensStyle === 'breakaway' ? 1 : 0, feints: pensStyle === 'breakaway' ? 0 : Math.round(stylePts / FEINT_STYLE_PTS) });
   function afterTheirKick(ctx: ModeContext): void {
     if (ended) return;
     bannerCh?.cancel(); ctx.setHud({ banner: '' });
@@ -2205,6 +2210,15 @@ export const PenaltyMode: ModeDefinition = (() => {
       pensStyle = readPensStyle();
       SoundKit.startAmbient('stadium');
       ctx.setHud({ score: 0 });   // net/precision phase 3: the score is the NUMBER the result reports; the kicks panel draws the board
+      // grade-b (2026-12-22): a READ-ONLY probe seam for the grade rig (scripts/probes/grade-rig): what the keeper sees of their kick
+      // — the kicker's body across the spot (the run-up's lean is the tell), the boot swinging, the ball away — and where your
+      // reticle sits. Never the kick's plan. Reads, never writes; published only where the agent-run hooks are (devOrAgentHooks:
+      // next dev, or a loopback agent run; never on the deployed site).
+      if (devOrAgentHooks()) {
+        (ctx.scene.metadata ??= {}).penaltyRead = {
+          state: () => ({ phase, style: pensStyle, round, keeping: phase === 'keep' && !!keepPlan, kickerX: keeper.root.position.x - SPOT.x, struck: keepStruck, ballLive: pball.active, reticleX: reticle.pos.x, reticleY: reticle.pos.y }),
+        };
+      }
       if (process.env.NODE_ENV === 'development') {
         (ctx.scene.metadata ??= {}).soccer = {   // BREAKAWAY probes
           state: () => ({ phase, clock: brk.clock, flow: brk.flow, wall: brk.wall, counterLive: brk.counterLive, struck: brk.struck, x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, vx: brk.run.vx, vz: brk.run.vz, keeperX: keeper.root.position.x, keeperZ: keeper.root.position.z, keeperSliding: !!brk.keeperSlide, rainbowReady: phase === 'break' && brk.vaultT < 0 && rainbowRead(me2(), vel2(), { x: keeper.root.position.x, z: keeper.root.position.z }), slideSec: brk.slideSec, ...brkStats, goals, themGoals, round, ended, ballActive: pball.active, ballZ: ball.position.z }),

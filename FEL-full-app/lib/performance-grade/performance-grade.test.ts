@@ -119,6 +119,67 @@ describe('every mode recipe', () => {
     expect(racketLoss.components.find((p) => p.id === 'points')!.value).toBe(0);
     expect(racketLoss.score).toBeLessThan(PASSIVE_LINE);
   });
+  // grade-b (2026-12-22): the recipe mis-reads grade-rig's played runs found, each read as the mode really posts it
+  it('grade-b: football reads the session yards (`yardsTotal`), not the last play, on a 43-yard field', () => {
+    const run = { score: 1500, won: true, duration: 200 };
+    const yardsOf = (s: Record<string, number>) => gradeRun('football', s, run)!.components.find((p) => p.id === 'yards')!;
+    // the rig's good run: the last play 9 yards, 150 over five drives (a touchdown is 43)
+    expect(yardsOf({ yards: 9, yardsTotal: 150, drives: 5, evades: 4, trucks: 1, medal: 2 }).value).toBeCloseTo(25 / 35, 5);   // 30 a drive on the 5 → 40 ramp (it read 0 on `yards`)
+    expect(yardsOf({ yards: 9, yardsTotal: 150, drives: 5, evades: 4, trucks: 1, medal: 2 }).saw).toBe('150 yards');
+    // a touchdown on every drive fills the part (the old 10 → 60 ramp topped out at 0.66 there)
+    expect(yardsOf({ yards: 43, yardsTotal: 215, drives: 5, evades: 0, trucks: 0 }).value).toBe(1);
+    // a run from before the stat still grades on `yards`
+    expect(yardsOf({ yards: 9, drives: 5, evades: 0, trucks: 0 }).saw).toBe('9 yards');
+    expect(gradeRun('football', { yards: 2, yardsTotal: 6, drives: 5, evades: 0, trucks: 0, medal: 0 }, { score: 60, won: false, duration: 200 })!.score).toBeLessThan(PASSIVE_LINE);
+  });
+  it('grade-b: free run reads the tricks LANDED (`tricksLanded`), never the banked points in `tricks`', () => {
+    const run = { score: 5000, won: true, duration: 80 };
+    const base = { timeSec: 60, bestCombo: 2, bails: 0, highLine: 0, place: 2, field: 4 };
+    const tricksOf = (s: Record<string, number>) => gradeRun('freerun', { ...base, ...s }, run)!.components.find((p) => p.id === 'tricks')!;
+    // 9218 points from one trick is one trick, not a full part
+    expect(tricksOf({ tricks: 9218, tricksLanded: 1 }).value).toBeLessThan(0.3);
+    expect(tricksOf({ tricks: 9218, tricksLanded: 1 }).saw).toBe('1 trick, best chain 2');
+    expect(tricksOf({ tricks: 3000, tricksLanded: 8 }).value).toBeGreaterThan(tricksOf({ tricks: 3000, tricksLanded: 2 }).value!);
+    // without the count, the points are not read as one: the best chain alone
+    expect(tricksOf({ tricks: 9218 }).value).toBeCloseTo(0.25, 5);
+  });
+  it('grade-b: a kart that never left the grid has no racing line', () => {
+    const run = { score: 0, won: false, duration: 150 };
+    const lineOf = (s: Record<string, number>) => gradeRun('velocityKart', { place: 4, field: 4, seconds: 150, bestDrift: 0, medal: 0, ...s }, run)!.components.find((p) => p.id === 'offRoad')!;
+    expect(lineOf({ gates: 0, offRoad: 0 }).value).toBe(0);
+    expect(lineOf({ gates: 0, offRoad: 0 }).saw).toBe('never left the grid');
+    expect(lineOf({ gates: 20, offRoad: 0 }).value).toBe(1);
+    expect(lineOf({ offRoad: 0 }).value).toBe(1);   // a run from before `gates` was posted reads as it did
+    expect(gradeRun('velocityKart', { place: 4, field: 4, seconds: 150, gates: 0, offRoad: 0, bestDrift: 0, medal: 0 }, run)!.score).toBeLessThan(PASSIVE_LINE);
+  });
+  it('grade-b: Brain Brawl reads a night against the CPU on the solo rules, a score a night can reach, and no streak from `best`', () => {
+    // the rig's two CPU nights (players 1, cpu 1): 5 claims to 0 with 847 points, and a struck-out night of 1 claim
+    const good = gradeRun('brainBrawl', { players: 1, p2score: 289, claims: 5, p2claims: 0, rounds: 7, best: 847, cpu: 1, strikes: 2 }, { score: 847, won: true, duration: 210 })!;
+    expect(good.score).toBeGreaterThanOrEqual(GOOD_LINE);
+    expect(good.components.find((p) => p.id === 'claims')!.saw).toBe('5 to 0');
+    expect(good.components.find((p) => p.id === 'quiz')!.value).toBeCloseTo(847 / 900, 5);   // read against 2000 it was 0.42
+    const poor = gradeRun('brainBrawl', { players: 1, p2score: 300, claims: 1, p2claims: 1, rounds: 4, best: 847, cpu: 1, strikes: 3 }, { score: 120, won: false, duration: 120 })!;
+    expect(poor.score).toBeLessThan(PASSIVE_LINE);
+    // a night with nobody else on stage says "claims"
+    expect(gradeRun('brainBrawl', { players: 1, p2score: 0, claims: 2, p2claims: 0, rounds: 5, best: 0, cpu: 0, strikes: 3 }, { score: 300, won: false, duration: 150 })!.components.find((p) => p.id === 'claims')!.saw).toBe('2 claims');
+    // a duel: `best` is the device's best solo score, never a streak, so the duel leaves Steady answers out
+    const duel = gradeRun('brainBrawl', { players: 2, p2score: 400, claims: 3, p2claims: 2, rounds: 6, best: 900, cpu: 0, strikes: 0 }, { score: 600, opponentScore: 400, won: true, duration: 200 })!;
+    expect(duel.components.map((p) => p.id)).not.toContain('quizStreak');
+    // the card's label fits the phone
+    expect(good.components.find((p) => p.id === 'claims')!.label).toBe('Categories');
+  });
+  it('grade-b: a classic shootout reads its feints for Style, never the breakaway counters it cannot earn', () => {
+    const run = { score: 120, opponentScore: 20, won: true, duration: 90 };
+    const zero = { shots: 0, wallRuns: 0, banks: 0, rainbows: 0, curlers: 0, overdrives: 0, parries: 0 };
+    const styleOf = (s: Record<string, number>) => gradeRun('soccer', { goals: 4, themGoals: 1, sdRounds: 0, stylePts: 32, ...zero, ...s }, run)!.components.find((p) => p.id === 'style')!;
+    expect(styleOf({ breakaway: 0, feints: 4 }).value).toBe(1);
+    expect(styleOf({ breakaway: 0, feints: 4 }).saw).toBe('4 feints');
+    expect(styleOf({ breakaway: 0, feints: 4 }).tip).toBe(TIPS.feint);
+    expect(styleOf({ breakaway: 0, feints: 0 }).value).toBe(0);
+    expect(styleOf({ breakaway: 1, feints: 0, banks: 2, curlers: 1 }).value).toBe(1);   // the breakaway reads its own counters
+    expect(styleOf({ breakaway: 1, feints: 0 }).saw).toBe('0 style shots');
+    expect(styleOf({}).value).toBe(0);   // a run from before `breakaway` was posted reads as it did
+  });
   it('mutation check: more makes on the same shots is a better 1v1 grade; more assists is a better 3v3 teammate part', () => {
     const run = { score: 11, opponentScore: 6, won: true, duration: 200 };
     const lo = gradeRun('hoops1v1', { foeScore: 6, fgm: 4, fga: 12, threes: 0, steals: 1, blocks: 0, ankles: 0, perfTimed: 12, perfGreens: 4 }, run)!;
@@ -253,7 +314,8 @@ describe('the switches', () => {
   it('ships on only where a played rig run proved it (perf-grade: the 1v1 and the 3v3; grade-rig: the groups it played); every other mode ships off', () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'sprint', 'bigAir', 'aeroAces', 'whoSceneIt']);
+    // grade-b (2026-12-22) adds free run, snowboarding, surfing, Brain Brawl and dance (docs/FEEL-PANEL.md "grade-b")
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'sprint', 'freerun', 'bigAir', 'snowboarding', 'surfing', 'aeroAces', 'whoSceneIt', 'brainBrawl', 'dance']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
     expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(false);
   });

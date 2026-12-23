@@ -117,16 +117,20 @@ const SIMS: Record<string, Sim> = {
     return { stats: { goals, stylePts: style * 10, themGoals: them, sdRounds: 0, decidedBy: 3, shots: kicks, wallRuns: 0, banks: style, rainbows: 0, curlers: 0, overdrives: 0, parries: 0 }, run: { score: goals * 20, opponentScore: them, won: goals > them, duration: 150 } };
   },
   football(r, g) {
-    let yards = 0, evades = 0, trucks = 0; const drives = 3;
-    for (let d = 0; d < drives; d++) { yards += g ? int(r, 45, 80) : int(r, 0, 8); evades += g ? int(r, 2, 4) : 0; trucks += g && bern(r, 0.5) ? 1 : 0; }
-    return { stats: { yards, evades, trucks, coinsCollected: 0, drives, medal: g ? 3 : 0, bestDriveYd: 0, newBest: 0, prevBest: 0 }, run: { score: yards * 10, won: g, duration: 200 } };
+    // grade-b (2026-12-22): the shape FootballRushMode really posts — five drives on a 43-yard field, `yards` the last play's gain,
+    // `yardsTotal` the session's
+    let total = 0, evades = 0, trucks = 0, best = 0; const drives = 5;
+    for (let d = 0; d < drives; d++) { const y = g ? int(r, 28, 43) : int(r, 0, 6); total += y; best = Math.max(best, y); evades += g ? int(r, 2, 4) : 0; trucks += g && bern(r, 0.5) ? 1 : 0; }
+    return { stats: { yards: int(r, 0, 9), yardsTotal: total, evades, trucks, coinsCollected: 0, drives, medal: g ? 3 : 0, bestDriveYd: best, newBest: 0, prevBest: 0 }, run: { score: total * 10, won: g, duration: 200 } };
   },
   sprint(r, g) {
     const t = g ? between(r, 11.2, 12.2) : between(r, 16.5, 19); const st = g ? int(r, 0, 1) : int(r, 3, 6);
     return { stats: { timeS: Number(t.toFixed(2)), stumbles: st, topSpeed: g ? 10 : 6, reactionS: g ? between(r, 0.14, 0.2) : between(r, 0.5, 0.8), beatPacer: g ? 1 : 0 }, run: { score: Math.max(0, Math.round((20 - t) * 120) - st * 40), won: g, duration: 30 } };
   },
   freerun(r, g) {
-    return { stats: { timeSec: 60, tricks: g ? int(r, 7, 12) : int(r, 0, 1), timeBonus: 0, routeBonus: 0, bestCombo: g ? int(r, 4, 7) : 1, tier: 'pro', bails: g ? int(r, 0, 1) : int(r, 4, 6), highLine: g ? 1 : 0, place: g ? 1 : 4, field: 4, driveBys: 0, parries: 0, grade: g ? 4 : 1 }, run: { score: g ? 3000 : 200, won: g, duration: 80 } };
+    // grade-b: `tricks` is the banked POINTS, `tricksLanded` the count (FreeRunMode's real shape)
+    const landed = g ? int(r, 7, 12) : int(r, 0, 1);
+    return { stats: { timeSec: 60, tricks: landed * (g ? int(r, 300, 600) : 60), tricksLanded: landed, timeBonus: 0, routeBonus: 0, bestCombo: g ? int(r, 4, 7) : 1, tier: 'pro', bails: g ? int(r, 0, 1) : int(r, 4, 6), highLine: g ? 1 : 0, place: g ? 1 : 4, field: 4, driveBys: 0, parries: 0, grade: g ? 4 : 1 }, run: { score: g ? 3000 : 200, won: g, duration: 80 } };
   },
   bigAir(r, g) {
     return { stats: { points: g ? 80 : 5, bestGrade: g ? int(r, 2, 3) : 0, attempts: 3, judgeBest: g ? Number(between(r, 7, 9.5).toFixed(1)) : Number(between(r, 0.5, 2).toFixed(1)) }, run: { score: g ? 80 : 5, won: g, duration: 90 } };
@@ -165,7 +169,21 @@ const SIMS: Record<string, Sim> = {
     return { stats: { correct, total, bestStreak: g ? Math.max(5, correct - 3) : Math.min(1, correct), players: 1, p2score: 0, p2correct: 0, winner: -1, categories: g ? int(r, 3, 4) : 0, p2categories: 0, cpu: 0 }, run: { score: correct * 100, won: correct >= 6, duration: 200 } };
   },
   brainBrawl(r, g) {
-    return { stats: { players: 2, p2score: int(r, 900, 1200), claims: g ? int(r, 4, 5) : int(r, 0, 1), p2claims: g ? int(r, 1, 2) : int(r, 4, 5), rounds: 6, best: g ? int(r, 5, 7) : 1, cpu: 1, strikes: 0 }, run: { score: g ? int(r, 1600, 2000) : int(r, 100, 300), won: g, duration: 300 } };
+    // grade-b (2026-12-22): the shape BrainBrawlMode really posts for a night against the CPU (`players: 1, cpu: 1`), played on the
+    // solo rules: the tier climbs with the claims (soloTier), a right answer pays 100 × tier × (0.5 + 0.5 × the time left), a miss is a
+    // strike, and the night ends at five claims or three strikes. The CPU (right half the time) takes a category it out-scores you on.
+    let claims = 0, theirs = 0, strikes = 0, rounds = 0, score = 0, cpuScore = 0;
+    while (claims < 5 && strikes < 3 && rounds < 15) {
+      rounds++;
+      const tier = claims <= 1 ? 1 : claims <= 3 ? 2 : 3;
+      const cpuHeld = theirs > 0 && bern(r, theirs / (5 - claims));
+      const pts = (g ? quota(r, rounds - 1 - strikes, rounds, 0.85, 0.95) : quota(r, rounds - 1 - strikes, rounds, 0.25, 0.45)) ? Math.round(100 * tier * (0.5 + 0.5 * (g ? between(r, 0.8, 0.92) : between(r, 0.45, 0.7)))) : 0;
+      const cpuPts = bern(r, 0.5) ? Math.round(100 * tier * (0.5 + 0.5 * between(r, 0.3, 0.85))) : 0;
+      score += pts; cpuScore += cpuPts;
+      if (pts === 0) strikes++;
+      if (pts > cpuPts) { claims++; if (cpuHeld) theirs--; } else if (cpuPts > pts && !cpuHeld) theirs++;
+    }
+    return { stats: { players: 1, p2score: cpuScore, claims, p2claims: theirs, rounds, best: Math.max(score, 400), cpu: 1, strikes }, run: { score, won: claims >= 4, duration: 30 * rounds } };
   },
   dance: (r, g) => rhythm(r, g, { perfect: 'perfect', good: ['great', 'good'], miss: 'miss' }),
   music: (r, g) => rhythm(r, g, { perfect: 'perfects', good: ['goods'], miss: 'misses' }),

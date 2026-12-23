@@ -108,6 +108,8 @@ interface St {
   rollAt: number | null; clock: number;
   combo: ComboChain; started: boolean; runSec: number; finished: boolean; /** seconds stood at the start before moving */ waitSec: number;
   checkpoint: number; highTouched: boolean; bails: number; barsCleared: Set<number>;
+  /** grade-b (2026-12-22): the tricks the banked chains landed (bankCounted): the end stats' trick count. */
+  tricksLanded: number;
   env: Env;
   /** ANIM-READABILITY (creative, 2026-09-07): the ONE OWNER of the runner's clips. The mode never calls animator.play;
    *  it latches wall-clock beats (take-off, landing) and feeds the tree once per frame. */
@@ -637,24 +639,28 @@ export const FreeRunMode: ModeDefinition = (() => {
     flash(ctx, lost > 0 ? `FELL — ${lost} lost · back to the checkpoint` : 'FELL — back to the checkpoint', 1000);
   }
 
+  /** grade-b (2026-12-22): bank the pot and count its links (the tricks that chain landed) into `tricksLanded`, the end stats'
+   *  trick COUNT — `tricks` there has always been the banked POINTS. Additive: the bank itself is the ComboChain's, unchanged. */
+  function bankCounted(S: St): number { const n = S.combo.active ? S.combo.links.length : 0; const b = S.combo.bank(); if (b > 0) S.tricksLanded += n; return b; }
+
   /** The run was called: what is banked stands (the pot in hand banks too — you did not bail), no time or route bonus. */
   function outOfTime(ctx: ModeContext, S: St): void {
     if (S.finished) return;
     S.finished = true; S.phase = 'done'; ctx.camDirector.rearView = false; S.lockOn = null;
-    S.combo.bank();
+    bankCounted(S);
     const total = S.combo.banked;
     SoundKit.play('whistle'); SoundKit.play('miss');
     holdBanner(S); hud(ctx, S, { banner: `OUT OF TIME · ${total}` });   // an unfinished run is never a PB
     setTimeout(() => ctx.end('timeout', total, {
       timeSec: Math.round(S.runSec * 10) / 10, tricks: S.combo.banked, timeBonus: 0, routeBonus: 0, bestCombo: S.combo.bestCombo,
-      tier: S.tier.id, bails: S.bails, highLine: S.highTouched ? 1 : 0,
+      tier: S.tier.id, bails: S.bails, highLine: S.highTouched ? 1 : 0, tricksLanded: S.tricksLanded,
     }), 1400);
   }
 
   function finish(ctx: ModeContext, S: St): void {
     if (S.finished) return;
     S.finished = true; S.phase = 'done'; ctx.camDirector.rearView = false; S.lockOn = null;
-    S.combo.bank();
+    bankCounted(S);
     const tb = timeBonus(S.runSec, S.tier);
     const rb = S.highTouched ? S.tier.routeBonus : 0;
     const total = S.combo.banked + tb + rb;
@@ -672,7 +678,7 @@ export const FreeRunMode: ModeDefinition = (() => {
     holdBanner(S); hud(ctx, S, { banner: `FINISH · P${S.race.place} · ${S.runSec.toFixed(1)}s · GRADE ${grade} · ${pbWords}`, pbSplit: pbWords });
     setTimeout(() => ctx.end(first ? 'win' : 'complete', total, {
       timeSec: Math.round(S.runSec * 10) / 10, tricks: S.combo.banked, timeBonus: tb, routeBonus: rb, bestCombo: S.combo.bestCombo,
-      tier: S.tier.id, bails: S.bails, highLine: S.highTouched ? 1 : 0, place: S.race.place, field: S.rivals.length + 1, driveBys: S.race.driveBys, parries: S.race.parries,
+      tier: S.tier.id, bails: S.bails, highLine: S.highTouched ? 1 : 0, tricksLanded: S.tricksLanded, place: S.race.place, field: S.rivals.length + 1, driveBys: S.race.driveBys, parries: S.race.parries,
       grade: 'DCBAS'.indexOf(grade) + 1,   // details are numbers: 1 D … 5 S (the host spells it)
     }), 1400);
   }
@@ -732,7 +738,7 @@ export const FreeRunMode: ModeDefinition = (() => {
         airStartY: 0, airSec: 0, launch: 'ground', trick: null, trickSpun: 0,
         wallSec: 0, wallNormal: new Vector3(1, 0, 0), slideSec: 0, downSec: 0, groundSec: 0, rollAt: null, clock: 0,
         combo: new ComboChain(undefined, 'all'), started: false, runSec: 0, finished: false, waitSec: 0,
-        checkpoint: 0, highTouched: false, bails: 0, barsCleared: new Set(),
+        checkpoint: 0, highTouched: false, bails: 0, barsCleared: new Set(), tricksLanded: 0,
         env: { vaultAhead: false, wallAhead: false, ledgeAhead: false, barAhead: false }, vy: 0,
         tree: null, jumpAt: -9, landAt: -9, landing: 'none', landDropM: 0, takeoffClip: null, landClip: null, slideClip: null, landBeatSec: LAND_BEAT_SEC,
         posture: null, bio: { ...FREERUN_INPUT_IDLE },
@@ -1074,7 +1080,7 @@ export const FreeRunMode: ModeDefinition = (() => {
           if (!supported && S.vy < -1.2) { S.state = 'air'; S.airStartY = root.position.y; S.airSec = 0; S.launch = 'drop'; S.trick = null; S.rollAt = null; }   // a drop off an edge: no take-off, the air hold
           else { S.groundSec += dt; }
           // touching down without a linked move banks the line
-          if (S.groundSec >= BANK_AFTER_SEC && S.combo.pot > 0) { const b = S.combo.bank(); flash(ctx, `BANKED +${b}`, 800); SoundKit.play('score', { volume: 0.5 }); softBeat(ctx, 'bank'); hud(ctx, S); replayBest(ctx, S, b); }
+          if (S.groundSec >= BANK_AFTER_SEC && S.combo.pot > 0) { const b = bankCounted(S); flash(ctx, `BANKED +${b}`, 800); SoundKit.play('score', { volume: 0.5 }); softBeat(ctx, 'bank'); hud(ctx, S); replayBest(ctx, S, b); }
         }
       }
       cc.integrate(dt, support, V_ZERO);
