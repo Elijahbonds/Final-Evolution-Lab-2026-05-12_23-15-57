@@ -15,7 +15,7 @@
 // stays at 1 unless a caller sets it — use one or the other, not both, or a burst is trimmed twice.
 
 import type { Scene } from '@babylonjs/core';
-import { fightPhoneFxOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
+import { fightPhoneFxOn, fightPhoneTightOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
  *  room for the ambient systems (snow 400 + the ball trail 120) that are not bursts. */
@@ -142,10 +142,23 @@ export function particleBudget(scene: { metadata?: unknown }): number {
   return Math.round(base * particleBudgetScale(scene));
 }
 
+/**
+ * THE EXTRAS GIVE WAY (lane/fight-b, 2026-12-23; perf.fightPhoneTight). The one-hit rule above counts a hit's star, ring and streaks; a super's
+ * other bursts (the slam's smoke and chunks, the flicker's afterimages, the glitch) each kept the floor of 2 whatever was in the air, and
+ * Karate VS read 11 against its 5 with a super fired. In a mode listed here a phone gives those bursts only the room that is LEFT (none, when
+ * none is), and a blow clears them first. The hit keeps its star, ring and two streaks. Off, or any other mode: as before.
+ */
+export const PHONE_TIGHT_MODES: ReadonlySet<string> = new Set(['karate-vs', 'karate']);
+export function extrasGiveWay(scene: { metadata?: unknown }): boolean {
+  const id = (scene.metadata as Md)?.felModeId;
+  return !!id && PHONE_TIGHT_MODES.has(id) && phoneModeCeiling(scene) !== null && fightPhoneTightOn();
+}
+
 /** The fewest a burst keeps in this scene: MIN_BURST, or PHONE_BURST_FLOOR on a phone in a mode with its own ceiling. */
 export function burstFloor(scene: { metadata?: unknown }): number {
   const c = phoneModeCeiling(scene);
   if (c === 0) return 0;   // lane/fight-perf: a row of 0 (Mixed Combat on a phone) holds no particle: no floor, so every burst is 0
+  if (extrasGiveWay(scene)) return 0;   // lane/fight-b
   return c === null ? MIN_BURST : PHONE_BURST_FLOOR;
 }
 

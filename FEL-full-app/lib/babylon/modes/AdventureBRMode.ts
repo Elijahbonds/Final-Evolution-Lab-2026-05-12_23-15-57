@@ -425,12 +425,12 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
       zx: Math.round(z.cur.x), zz: Math.round(z.cur.z), zr: Math.round(z.cur.r),
       nx: Math.round(n.x), nz: Math.round(n.z), nr: Math.round(n.r),
       px: me ? Math.round(me.pos.x) : 0, pz: me ? Math.round(me.pos.z) : 0, pyaw: me ? +me.facingYaw.toFixed(2) : 0,
-      ...(me && combatUltimatesOn() ? { special: Math.round(me.stats.special * 100) } : {}),   // lane/combat-hud: the supers' meter (SP), only with them on
+      ...(me && combatUltimatesOn('adventure_br') ? { special: Math.round(me.stats.special * 100) } : {}),   // lane/combat-hud: the supers' meter (SP), only with them on
     };
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
-  fightHudTick(ctx.scene, m, m.tSec);   // lane/combat-hud: the small bars over hurt or locked rivals (no-op at combat.bars2 0)
+  fightHudTick(ctx.scene, m, m.tSec, 'adventure_br');   // lane/combat-hud: the small bars over hurt or locked rivals (no-op at combat.bars2 0)
   fightSupersTick(ctx, m, 'adventure_br', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
 
   S.budget.update(m.world.actors.values(), dt, S.budgetIn);

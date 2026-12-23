@@ -101,10 +101,11 @@ export class OverheadFeed {
 
 // ── the mode hooks: one line each in a mode, nothing at all with combat.bars2 at 0 ─────────────────────────────────
 interface Mounted { bars: OverheadBars; feed: OverheadFeed }
+type AdvMode = Extract<SuperMode, 'adventure' | 'adventure_br'>;   // lane/fight-b: whose per-mode gate is read (supers.ts)
 const MOUNTED = new WeakMap<Scene, Mounted>();
 
-function mountedFor(scene: Scene): Mounted | null {
-  if (!combatBars2On()) return null;
+function mountedFor(scene: Scene, mode: AdvMode): Mounted | null {
+  if (!combatBars2On(mode)) return null;
   let m = MOUNTED.get(scene);
   if (!m) {
     const made: Mounted = { bars: mountOverheadBars(scene), feed: new OverheadFeed() };
@@ -116,14 +117,14 @@ function mountedFor(scene: Scene): Mounted | null {
 }
 
 /** Per frame: the small bars over the foes' heads (DOM, 0 draw calls). No-op with the switch at 0. */
-export function fightHudTick(scene: Scene, h: FightHudHost, tSec: number): void {
-  const m = mountedFor(scene);
+export function fightHudTick(scene: Scene, h: FightHudHost, tSec: number, mode: AdvMode = 'adventure'): void {
+  const m = mountedFor(scene, mode);
   if (m) m.bars.sync(m.feed.list(h, tSec));
 }
 
 /** The HUD keys to merge in (the boss bar's; nulls when there is no boss), or an empty record with the switch at 0. */
-export function fightHudKeys(h: FightHudHost, name?: (s: string) => string): Partial<BossHud> | typeof NO_BOSS {
-  if (!combatBars2On()) return {};
+export function fightHudKeys(h: FightHudHost, name?: (s: string) => string, mode: AdvMode = 'adventure'): Partial<BossHud> | typeof NO_BOSS {
+  if (!combatBars2On(mode)) return {};
   return bossHudOf(h, name) ?? NO_BOSS;   // explicit nulls: a HUD that merges patches must drop the bar when the boss falls
 }
 const NO_BOSS = { bossName: null, bossHp: null, bossHpMax: null, bossPhases: null, bossPhase: null } as const;
@@ -146,7 +147,7 @@ const SUPERS = new WeakMap<Scene, MountedSupers>();
  * super that lands ON the local player (crimson). No-op with combat.ultimates at 0. `mode` picks the table the calls read.
  */
 export function fightSupersTick(ctx: SupersCtx, h: SupersHost, mode: Extract<SuperMode, 'adventure' | 'adventure_br'>, dt: number): void {
-  if (!combatUltimatesOn() || !h.combat.drainSupers) return;
+  if (!combatUltimatesOn(mode) || !h.combat.drainSupers) return;
   let m = SUPERS.get(ctx.scene);
   if (!m) {
     const pres = mountPresentation(ctx.scene, ctx.lights?.pipeline ?? null);

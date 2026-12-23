@@ -104,7 +104,7 @@ export default function ShowdownBabylon({ onEnd }: GameProps) {
   // WAVE 3: a KO replay (hud.replay) is the shot — the stat band steps aside and the REPLAY tag says how to skip it
   const replaying = Number(hud.replay) === 1;
   const showHud = phase === 'playing';
-  const bars2 = combatBars2On();   // lane/combat-hud
+  const bars2 = combatBars2On('showdown');   // lane/combat-hud
 
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">

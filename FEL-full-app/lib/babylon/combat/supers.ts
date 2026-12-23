@@ -42,11 +42,22 @@ export const COMBAT_CLIP_STINGERS = 0;
 export const COMBAT_SUPERS_DUEL = 1;
 /** combat.supersMixedcombat: 1 = the shared bars AND the three tiers in Mixed Combat, whatever the global switches say. */
 export const COMBAT_SUPERS_MIXEDCOMBAT = 1;
-export const COMBAT_SUPERS_BY_MODE: Readonly<Partial<Record<SuperMode, number>>> = { duel: COMBAT_SUPERS_DUEL, mixedcombat: COMBAT_SUPERS_MIXEDCOMBAT };
-export const COMBAT_SUPERS_KNOB: Readonly<Partial<Record<SuperMode, string>>> = { duel: 'combat.supersDuel', mixedcombat: 'combat.supersMixedcombat' };
+// lane/fight-b: the other five, each its own knob, shipped 1 only where its phone row held with a super fired (worst of 3, both ways up)
+export const COMBAT_SUPERS_SHOWDOWN = 0;
+export const COMBAT_SUPERS_KARATE_VS = 0;
+export const COMBAT_SUPERS_KARATE = 0;
+export const COMBAT_SUPERS_ADVENTURE = 0;
+export const COMBAT_SUPERS_ADVENTURE_BR = 0;
+export const COMBAT_SUPERS_BY_MODE: Readonly<Partial<Record<SuperMode, number>>> = { duel: COMBAT_SUPERS_DUEL, mixedcombat: COMBAT_SUPERS_MIXEDCOMBAT, showdown: COMBAT_SUPERS_SHOWDOWN, karate_vs: COMBAT_SUPERS_KARATE_VS, karate: COMBAT_SUPERS_KARATE, adventure: COMBAT_SUPERS_ADVENTURE, adventure_br: COMBAT_SUPERS_ADVENTURE_BR };
+export const COMBAT_SUPERS_KNOB: Readonly<Partial<Record<SuperMode, string>>> = { duel: 'combat.supersDuel', mixedcombat: 'combat.supersMixedcombat', showdown: 'combat.supersShowdown', karate_vs: 'combat.supersKarateVs', karate: 'combat.supersKarate', adventure: 'combat.supersAdventure', adventure_br: 'combat.supersAdventureBr' };
 export const combatSupersModeOn = (mode?: SuperMode): boolean => {
   if (mode === 'duel') return feel('combat.supersDuel', COMBAT_SUPERS_DUEL) >= 0.5;
   if (mode === 'mixedcombat') return feel('combat.supersMixedcombat', COMBAT_SUPERS_MIXEDCOMBAT) >= 0.5;
+  if (mode === 'showdown') return feel('combat.supersShowdown', COMBAT_SUPERS_SHOWDOWN) >= 0.5;   // lane/fight-b, to the end
+  if (mode === 'karate_vs') return feel('combat.supersKarateVs', COMBAT_SUPERS_KARATE_VS) >= 0.5;
+  if (mode === 'karate') return feel('combat.supersKarate', COMBAT_SUPERS_KARATE) >= 0.5;
+  if (mode === 'adventure') return feel('combat.supersAdventure', COMBAT_SUPERS_ADVENTURE) >= 0.5;
+  if (mode === 'adventure_br') return feel('combat.supersAdventureBr', COMBAT_SUPERS_ADVENTURE_BR) >= 0.5;
   return false;
 };
 

@@ -87,6 +87,7 @@ import { chapterDoneFlag } from '../adventure/story/flags';
 import { kitBed, lifeWanted, mountLife, STONERISE_GLOWS, STONERISE_GROUPS, STONERISE_PARTICLES, targetLife, unmountLife } from '@/lib/worldLife/worlds';
 import type { WorldLife } from '@/lib/worldLife/mount';
 // lane/adv-phone (group "Perf · story phone"): the story inside its phone row (world/storyPhonePerf.ts; phone tier only, 0 = today)
+import { adventurePhoneCaps } from '../combat/fightPhone';   // lane/fight-b: the yard's streaks on a phone
 import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PHONE_SCENE, type StoryPhonePerf } from '../adventure/world/storyPhonePerf';
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
@@ -278,8 +279,9 @@ export const AdventureMode: ModeDefinition = {
       },
     });
     const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
-    const sparks = new GrindSparksView(scene, me.root, 'player');
-    const speed = new SpeedFlightView(scene, ctx.camera, 'player');
+    const yardCaps = adventurePhoneCaps(scene);   // lane/fight-b (perf.adventurePhoneStreaks): null on a desktop or with the knob at 0
+    const sparks = new GrindSparksView(scene, me.root, 'player', { sparkCap: yardCaps?.sparkCap });
+    const speed = new SpeedFlightView(scene, ctx.camera, 'player', { streakCap: yardCaps?.streakCap });
 
     // ── input: the mapper fills the player's MoveInput at each step's input stage ──
     const mapper = createInputMapper({ bindings: loadBindings() });

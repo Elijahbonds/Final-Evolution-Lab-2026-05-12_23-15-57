@@ -783,7 +783,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       modeVenue = mountVenue(ctx, 'karate_h2h', { keepGameplayCamera: true, arena, look: readPlaceLook('showdown') });   // PLACE: the splash's pick
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'showdown', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
+      sups?.dispose(); sups = combatUltimatesOn('showdown') ? mountSuperDirector({ mode: 'showdown', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
       if (!modeVenue) VenueKit.buildDojo(ctx.scene);
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, 4), startClip: 'karate_idle_stance', modeId: 'showdown-me',

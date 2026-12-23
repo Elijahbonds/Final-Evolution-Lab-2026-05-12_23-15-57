@@ -91,7 +91,7 @@ import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
 import { fightTally, resetFightTally, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
 import { mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
-import { hordePhoneBodies, hordePhoneCrowd, hordePhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
+import { hordeBakedBody, hordeFullNear, hordePhoneBodies, hordePhoneCrowd, hordePhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
 import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { CombatAnimTree, type CombatAnimInput, type StrikeWeight } from '../anim/combatTree';
 import { BeatOwner } from '../anim/beatOwner';
@@ -115,6 +115,7 @@ import {
   hordeLiveCap, canTopUp, waveDone, HUNDRED_PHONE_ONLOOKERS, hordeSpeedMult, capWarning, waveLesson,
   PARTNER_STRIKE, partnerTarget, PARTNER_MAX_HP, chasesPartner, partnerHitDamage,
 } from '../core/HundredPacing';   // IMPROVE (2026-10-06)
+import { mountHordeBodies, type HordeBodies } from '../combat/hordeBody';   // lane/fight-b: the horde's one-mesh bodies on a phone (perf.hordeBakedBody)
 import { waveSpec, spawnRing, DownRevive, REVIVE_RANGE, inArc, CROWDCLEAR_RADIUS, CROWDCLEAR_MIN_SURROUNDED } from '../core/OnslaughtCore';
 import {
   PlayerVitals, VITALS, enemyHitDamage, SlowMoLatch, SLOWMO, type SlowMoKind,
@@ -550,6 +551,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
    * A fuller version would also drop the parked rigs' secondary-motion / foot-planting observers while they wait (they are
    * CharacterLibrary's) and pre-warm the rigs for the largest wave behind the first wave's spawn-in.
    */
+  /** lane/fight-b (perf.hordeBakedBody, phone only): the agents' and the ring's one-mesh bodies; null = drawn as before. */
+  let bodies: HordeBodies | null = null;
   const parkedRigs: SpawnedCharacter[] = [];
   /** Spawns in flight (a GLB still loading), bodies waiting for a rig under the phone cap, and that cap. */
   let spawning = 0, queuedSpawns = 0, liveCap = Infinity, waveCount = 0, runEpoch = 0, hordeSpeed = 1;
@@ -608,6 +611,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
           // lane/fight-perf (perf.hordePhoneBodies, phone only): an agent loads its LOD set's lighter body (LOD2, its KTX2 maps), the
           // way the Coast's townsfolk do; a body with no set loads as before. Its size, speed, health and moves are the same.
           ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}),
+          ...(bodies ? { noMerge: true } : {}),   // lane/fight-b: drawn by combat/hordeBody
         });
       } finally { if (epoch === runEpoch) spawning--; }
       if (epoch !== runEpoch) { char.dispose(); return true; }   // the run ended (or restarted) while it loaded
@@ -615,6 +619,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       installSafePlay(char.animator, 'agent');
     }
     dressAgent(char, kitTint);
+    if (bodies) { bodies.add(char); if (!loaded) bodies.dress(char); }   // lane/fight-b (perf.hordeBakedBody): one mesh, in this agent's colours
     ctx.groundLock?.track(char.root, char.skeleton);
     // materialize, don't just appear — skip heavy VFX on batched spawns (WA-11: the 2 s freeze was N concurrent GLB loads + bursts)
     const targetScale = char.root.scaling.clone();
@@ -1988,8 +1993,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
       cin?.dispose(); cin = mountCinemaRig(ctx.scene, ctx.camera);   // WAVE 3: the finisher's camera layer
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'karate', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, cin }) : null;   // lane/combat-hud
-      domBars?.dispose(); domBars = combatBars2On() ? mountOverheadBars(ctx.scene) : null;
+      sups?.dispose(); sups = combatUltimatesOn('karate') ? mountSuperDirector({ mode: 'karate', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, cin }) : null;   // lane/combat-hud
+      domBars?.dispose(); domBars = combatBars2On('karate') ? mountOverheadBars(ctx.scene) : null;
       // L4 — the Shadow Gauntlet is a gauntlet, and a gauntlet has an audience.
       // Ringed OUTSIDE the fighting area and inside the mat, so nobody stands
       // anywhere the fight can reach. Instanced silhouettes, never rigs: this
@@ -2001,10 +2006,11 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       // gauntlet's stone wall. arenas.test holds it outside the edge, on the mat.
       // IMPROVE (2026-10-06): a phone gets HUNDRED_PHONE_ONLOOKERS of them (every fourth spot of the same ring, so it still
       // reads as a ring) — 7 roster bodies were a third of the 22 skinned bodies perf-guard measured against a 16 ceiling.
+      bodies?.dispose(); bodies = hordeBakedBody(ctx.scene) ? mountHordeBodies(ctx.scene, { focus: () => player?.root.position ?? null, fullNear: hordeFullNear }) : null;   // lane/fight-b
       const spots = crowdRing(arena, CROWD_GAP.karate, 14, CROWD_PHASE.karate).map((p) => new Vector3(p.x, 0, p.z));
       crowd = new Onlookers(ctx.scene, ctx.scene.metadata?.felTier === 'mobile' ? spots.filter((_, i) => i % 4 === 0).slice(0, hordePhoneCrowd(ctx.scene) ? 0 : HUNDRED_PHONE_ONLOOKERS) : spots, '#3B2A52',   // lane/fight-perf: none on a phone with perf.hordePhoneCrowd (a look cut)
        
-        undefined, { ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}), ...(hordePhonePlain(ctx.scene) ? { plain: true } : {}) });   // lane/fight-perf: the onlookers' lighter bodies (perf.hordePhoneBodies), plain (perf.fightPhonePlain)
+        undefined, { ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}), ...(hordePhonePlain(ctx.scene) ? { plain: true } : {}), ...(bodies ? { noMerge: true, onBody: (c: SpawnedCharacter) => bodies?.add(c, { cast: false }) } : {}) });   // lane/fight-perf: the onlookers' lighter bodies (perf.hordePhoneBodies), plain (perf.fightPhonePlain)
       if (!karateVenue) VenueKit.buildDojo(ctx.scene);
       EffectsKit.ambient(ctx.scene, 'dojo');
       setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene, { horde: true });   // lane/fight-perf (perf.fightPhoneSet + perf.hordePhoneSet)
@@ -2405,6 +2411,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       for (const e of enemies) { e.cue?.dispose(); e.arrow?.dispose(); e.bar?.dispose(); e.cue = e.arrow = e.bar = null; }
       for (const c of sinking) c.dispose(); sinking.clear();
       for (const c of parkedRigs) c.dispose(); parkedRigs.length = 0;
+      bodies?.dispose(); bodies = null;   // lane/fight-b
       runEpoch++; spawning = 0; queuedSpawns = 0; unlaunched = 0;   // a GLB still loading for this run disposes itself when it lands
       for (const m of [...pickupShelf.shard, ...pickupShelf.chi, ...pickupShelf.health, ...shockShelf]) m.dispose();
       pickupShelf.shard = []; pickupShelf.chi = []; pickupShelf.health = []; shockShelf.length = 0;

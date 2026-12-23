@@ -19,8 +19,9 @@
 
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
-import { fightPhoneSet } from './fightPhone';   // lane/fight-perf
-import { burstFloor, fitBurst, oneHitCeiling, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, roomUsed } from '../visual/ParticleBudget';
+import { fightPhoneOneFx, fightPhoneSet } from './fightPhone';   // lane/fight-perf; lane/fight-b: + the one-draw auras and marks
+import { AURA_TURN, mountFxSheet, SHEET, sheetGlow, type FxSheet } from './fightFxOne';   // lane/fight-b
+import { extrasGiveWay, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, roomUsed } from '../visual/ParticleBudget';
 import { mountChiRim } from '../visual/ChiRim';   // w3-atmos: the glow edge on the fighter's own contour
 import { paintAuraColumn, paintCrack, paintDot, paintLightPool, paintRing, paintSmoke, paintStar, type Ctx } from './fxPaint';
 
@@ -142,6 +143,13 @@ const dotTex = (s: Scene): DynamicTexture => canvasTex(s, 'cfx_dot', 32, 32, (c)
 const smokeTex = (s: Scene): DynamicTexture => canvasTex(s, 'cfx_smoke', 128, 128, (c) => paintSmoke(c, 128));
 const crackTex = (s: Scene): DynamicTexture => canvasTex(s, 'cfx_crack', 256, 256, (c) => paintCrack(c, 256));
 const poolTex = (s: Scene): DynamicTexture => canvasTex(s, 'cfx_pool', 128, 128, (c) => paintLightPool(c, 128));
+/** lane/fight-b: the column, the light pool and the ring on one sheet (fightFxOne.SHEET), each painted by its own painter in its own corner. */
+const sheetTex = (s: Scene): DynamicTexture => canvasTex(s, 'cfx_sheet', SHEET.w, SHEET.h, (c) => {
+  const g = c as unknown as { save(): void; restore(): void; translate(x: number, y: number): void };
+  paintAuraColumn(c, 256, 256);
+  g.save(); g.translate(0, 256); paintLightPool(c, 128); g.restore();
+  g.save(); g.translate(128, 256); paintRing(c, 128); g.restore();
+});
 const auraTex = (s: Scene): DynamicTexture => canvasTex(s, 'cfx_aura', 256, 256, (c) => paintAuraColumn(c, 256, 256), true);
 
 /** An unlit, tinted, alpha-shaped material: colour from emissive, shape from the texture's alpha. No lighting, ever. */
@@ -354,6 +362,19 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
   warm(groundRings[0].mat, groundRings[0].mesh); warm(cracks[0].mat, cracks[0].mesh);
   for (const a of auras.values()) { warm(a.colMat, a.col); warm(a.poolMat, a.pool); try { if (a.motesOn) a.motes.isReady(); } catch { /* headless */ } }
 
+  // lane/fight-b (perf.fightPhoneOneFx, phone only): the two auras and the rings drawn as one mesh, the cracks as one (fightFxOne.ts); null = each its own
+  const sheets: FxSheet[] = [];
+  if (fightPhoneOneFx(scene)) {
+    const glow = sheetGlow(scene, 'cfx_sheet_m', sheetTex(scene)), crackM = cracks[0].mat.clone('cfx_cracks_m');
+    crackM.alpha = 1;
+    sheets.push(own(mountFxSheet(scene, 'cfx_sheet', [
+      ...[...auras.values()].flatMap((a) => [{ mesh: a.col, mat: a.colMat, rect: SHEET.column }, { mesh: a.pool, mat: a.poolMat, rect: SHEET.pool }]),
+      ...groundRings.map((g) => ({ mesh: g.mesh, mat: g.mat, rect: SHEET.ring })),
+    ], glow, (m) => uncast(scene, m))));
+    sheets.push(own(mountFxSheet(scene, 'cfx_cracks', cracks.map((c) => ({ mesh: c.mesh, mat: c.mat, rect: null })), crackM, (m) => uncast(scene, m))));
+    for (const s of sheets) warm(s.meshes[0].material as StandardMaterial, s.meshes[0]);
+  }
+
   const ringAt = (at: Vector3, L: HitLook, hot: Color4, body: Color4): void => {
     const r = nextOf(rings, cur.ring);
     (r.emitter as Vector3).copyFrom(at);
@@ -371,6 +392,9 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       // hit's burst is still live (in the air or queued) shows its core flash only, its star and its kind's ring, and gives up its streaks.
       // Room for that core is made by the earlier hits' STREAKS first (oldest first); only if the star alone still finds none (a fourth
       // blow inside ~0.3 s) does the oldest earlier hit's ring, then its star, give way, so the newest blow always flashes. Its ring needs room left over.
+      // lane/fight-b (perf.fightPhoneTight): the extras (smoke, chunks, afterimages, a glitch) clear out for the blow, so its star, ring and two streaks fit
+      const tight = extrasGiveWay(scene);
+      if (tight) giveWay((scene.particleSystems as ParticleSystem[]).filter((p) => p.emitRate <= 0 && ![stars, streaks, rings].some((pool) => pool.includes(p)) && held(p) > 0), 1 + (plan.ring ? 1 : 0) + PHONE_BURST_FLOOR);
       const later = oneHitCeiling(scene) && [stars, streaks, rings].some((pool) => pool.some((p) => held(p) > 0));
       if (later) {
         giveWay(streaks.filter((p) => held(p) > 0).sort(byAge), plan.ring ? 2 : 1);
@@ -401,7 +425,7 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       k.minScaleY = 0.2 + 0.17 * L.star; k.maxScaleY = 0.3 + 0.25 * L.star;      // length along the flight, metres
       if (plan.ring) ringAt(at, L, hot, body);
       // (after the star and the ring are queued, so that on a phone under a mode ceiling the streaks are trimmed to the room THEY leave: ParticleBudget.roomUsed)
-      fire(k, budgeted(plan.streaks));
+      fire(k, tight ? Math.min(plan.streaks, Math.max(0, room())) : budgeted(plan.streaks));
       if (plan.dust > 0.2 && tier !== 'mobile') {
         const d = nextOf(smokes, cur.smoke);
         tmpA.copyFrom(at); tmpA.y = Math.max(0.1, at.y - 0.9);   // dust lifts off the floor under the blow, not off the body
@@ -467,7 +491,7 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       ghost.at = 0;
       ghost.ps.color1 = c4(hex, 0.55); ghost.ps.color2 = c4(hex, 0.4); ghost.ps.colorDead = c4(hex, 0);
       (ghost.ps.emitter as Vector3).set(0, 0, 0);
-      ghost.ps.manualEmitCount = n;
+      ghost.ps.manualEmitCount = extrasGiveWay(scene) ? Math.min(n, Math.max(0, room())) : n;   // lane/fight-b: only into room left
       if (!tight) fx.puff(tmpB.set(from.x, from.y + 0.2, from.z), 1);   // (phone under a ceiling: the puff where it lands only; the afterimages mark where it left)
       fx.puff(tmpB.set(to.x, to.y + 0.2, to.z), 1.25);
     },
@@ -510,13 +534,14 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
         if (!a.col.isEnabled()) { a.col.setEnabled(true); a.pool.setEnabled(true); if (a.motesOn) a.motes.start(); }
         const pulse = 1 + Math.sin(a.t * 9) * 0.05;
         a.col.scaling.set(L.radius * 2 * pulse, L.height, L.radius * 2 * pulse); a.col.position.y = L.height / 2;
-        a.col.rotation.y = a.t * 1.1;
+        a.col.rotation.y = a.t * (sheets.length ? AURA_TURN : 1.1);   // lane/fight-b: on the sheet the turn carries the slide too
         (a.colMat.opacityTexture as Texture).uOffset = a.t * 0.35;   // the ribbons drift sideways through the column as it turns: it flows, it is not a tube
         a.colMat.alpha = L.alpha * (0.85 + Math.sin(a.t * 13) * 0.15);
         a.pool.scaling.set(2.6 + a.level * 0.8, 1, 2.6 + a.level * 0.8); a.poolMat.alpha = L.pool * (0.85 + Math.sin(a.t * 7) * 0.15);
         a.root.computeWorldMatrix(false); a.moteAt.copyFrom(a.root.getAbsolutePosition());
         if (a.motesOn) a.motes.emitRate = L.motes * 3;
       }
+      for (const s of sheets) s.tick();   // lane/fight-b
     },
 
     dispose() {

@@ -120,7 +120,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
   const chi = Number(hud.chi ?? 0);
   const focus = hud.focus == null ? null : Number(hud.focus);   // MATRIX FOCUS: the bullet-time meter (the horde publishes it)
   const focusOn = !!hud.focusOn;
-  const bars2 = combatBars2On();   // lane/combat-hud
+  const bars2 = combatBars2On('karate');   // lane/combat-hud
 
   return (
     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
