@@ -305,7 +305,7 @@ describe('penalty: the stick held at the strike aims the breakaway shot', () => 
 // ── play-fixes (2026-12-23): THE PARRIED FLICK CAN BE HIT AGAIN ──────────────────────────────────────────────────────
 describe('penalty: a parried rainbow flick can be hit again', () => {
   for (const wait of [12, 18, 24]) it(`A ${wait} frames after the parry is the OVERDRIVE the prompt asks for`, async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);        // the keeper reads the middle shot: a parry
+    vi.spyOn(Math, 'random').mockReturnValue(0);        // the keeper reads it: a parry (the corner flick, as the rig plays it)
     const log: string[] = [];
     vi.spyOn(console, 'info').mockImplementation((m) => { log.push(String(m)); });
     const ctx = fakeCtx();
@@ -315,14 +315,14 @@ describe('penalty: a parried rainbow flick can be hit again', () => {
     let parry = -1; const seen: string[] = [];
     for (let f = 0; f < 700; f++) {
       const d = keeper.position.z - me.position.z;
-      if (parry < 0 && d <= 2.3 && d >= 0.8 && !log.some((l) => l.includes('] rainbow'))) PenaltyMode.onInput!(ctx, press('A'));
+      if (parry < 0 && d <= 2.3 && d >= 0.8 && !log.some((l) => l.includes('] rainbow'))) { PenaltyMode.onInput!(ctx, { t: 'stick', side: 'L', x: 0.6, y: -1 }); PenaltyMode.onInput!(ctx, press('A')); }
       if (parry >= 0 && f - parry === wait) { PenaltyMode.onInput!(ctx, press('A')); break; }
       frames(ctx, 1 / 60);
       if (parry < 0 && log.some((l) => l.includes('parry-kick'))) parry = f;
       if (parry >= 0) { const b = scene.meshes.find((m) => /ball/i.test(m.name)); if (b) seen.push(Vector3.Distance(b.position, me.position).toFixed(2)); }
     }
     expect(log.some((l) => l.includes('] rainbow'))).toBe(true);
-    expect(parry).toBeGreaterThan(0);
+    expect(parry, log.filter((l) => l.startsWith('[BREAK]')).join(' | ')).toBeGreaterThan(0);
     expect(log.some((l) => l.includes('] overdrive')), `ball to striker after the parry: ${seen.join(' ')}; ${log.slice(-4).join(' | ')}`).toBe(true);
   });
 });

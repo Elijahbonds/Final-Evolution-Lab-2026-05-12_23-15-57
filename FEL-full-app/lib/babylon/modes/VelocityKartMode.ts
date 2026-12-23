@@ -60,6 +60,8 @@ import {
   type PlacedObstacle, buildChevrons, buildGantry, kartSceneryFor, kartSettingFor, buildForest, buildEdgeLights, edgeLightsFor, buildShortcuts, SHORTCUT_CLEAR } from '../racing/kartDressing';
 import { buildCloudDeck, type CloudDeckHandle } from '../visual/CloudDeck';
 import { mountVenueProps, type VenuePropsHandle } from '../visual/VenueProps';
+import { mountPlayPhoneSet } from './playPhoneSet';   // play-fixes: the still course merged on a phone (perf.playPhoneSet)
+import { mountPlayPhoneFx } from './playPhoneFx';
 import { VENUE_PROP_SETS } from '../visual/venuePropSets';
 import { refuse } from '../core/Refusal';
 import { stepDraft, noDraft, DRAFT, type DraftState } from '../racing/Slipstream';   // racing pass phase 7
@@ -127,6 +129,7 @@ let steerWheel: Mesh | null = null;
 let steerGrip: SteerGripHandle | null = null;
 let bodyCockpit: KartCockpit | null = null;
 let venueRoot: TransformNode | null = null;
+let phoneSet: ReturnType<typeof mountPlayPhoneSet> = null, phoneFx: ReturnType<typeof mountPlayPhoneFx> = null;
 let worldGround: Mesh | null = null;
 let trackside: TracksideHandle | null = null;
 let crowd: Onlookers | null = null;
@@ -1206,6 +1209,8 @@ return {
     kartId = chosenKart.id;
     race = startRace();
 
+    let dressed: Promise<unknown> | null = null;
+    phoneSet?.dispose(); phoneSet = null;   // before the pieces it holds go
     venueRoot = buildCourseVenue(ctx.scene, course);
     worldGround?.dispose(); worldGround = buildWorldGround(ctx.scene, course, WORLD_WALL + 2);   // no void past the road (see buildWorldGround)
     // THE VENUE IS COURT-SIZED AND THE COURSE IS HUNDREDS OF METRES, so the world was a small island near
@@ -1243,7 +1248,7 @@ return {
       shortcutRoot?.dispose(); shortcutRoot = buildShortcuts(ctx.scene, circuit);   // IMPROVE #8: the sand path(s)
       const key = `kart-${circuit.course.id}${vKey ? `-${vKey}` : ''}`; VENUE_PROP_SETS[key] = [...kartSceneryFor(circuit), ...kartSettingFor(circuit)];
       sceneryGone = false; scenery?.dispose(); scenery = null;
-      void mountVenueProps(ctx.scene, key, detailRoot, { snapToGround: true }).then((h) => { if (sceneryGone) h?.dispose(); else scenery = h; });
+      dressed = mountVenueProps(ctx.scene, key, detailRoot, { snapToGround: true }).then((h) => { if (sceneryGone) h?.dispose(); else scenery = h; });
       // w3-crowds (A9.9): people in the circuit's own grandstands; they hear the overtakes (ctx.momentum) and the finish
       stands?.dispose(); stands = mountModeCrowd(ctx, 'velocitykart', { venue: kartCrowdVenue(kartSceneryFor(circuit), worldHeightFn(course), [course.start.at.x, 3, course.start.at.z]) });
     }
@@ -1426,6 +1431,7 @@ return {
       boostPads = new BoostPads(ctx.scene, spots);   // SHARD-PICKUP: one colour for the mechanic
     }
 
+    phoneSet?.dispose(); phoneSet = mountPlayPhoneSet(ctx.scene, 'velocitykart', dressed); phoneFx?.dispose(); phoneFx = mountPlayPhoneFx(ctx.scene, 'velocitykart');
     ctx.heroRef.current = kart;
     ctx.objectiveRef.current = null;
     // THE CAMERA'S BOX IS THE PLAY BOX (SCORECARD VISUALS, 2026-09-15). With no explicit bounds the director derived them
@@ -1905,6 +1911,7 @@ return {
   },
 
   dispose(): void {
+    phoneSet?.dispose(); phoneSet = null; phoneFx?.dispose(); phoneFx = null;
     boostFx?.dispose(); boostFx = null; boostPads?.dispose(); boostPads = null;
     weatherFx?.dispose(); weatherFx = null; weather = null; stripOff?.(); stripOff = null;   // w3-atmos
     startLights?.dispose(); startLights = null; replayDue = false; goAge = null;   // VIS-RACE

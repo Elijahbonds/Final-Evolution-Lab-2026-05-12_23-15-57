@@ -144,12 +144,6 @@ try {
   // the load settles (no new mesh for 3 s) before the clock starts
   { let last = -1, stable = 0; for (let i = 0; i < 60 && stable < 6; i++) { const n = await ev(() => window.__FEL_DEV__?.scene?.meshes?.length ?? -1); if (n === last && n >= 0) stable++; else { stable = 0; last = n; } await sleep(500); } }
   result.gradeOn = await ev(() => window.__grade.on());
-  await ev((s) => window.__go(s), SEED);
-  // grade-c (2026-12-23): the music room is a page, not a scene: nothing on it asks for a frame until it plays, so the virtual clock never
-  // moved. There the rig asks for its own frames (every other mode's scene already does; one tick a frame either way).
-  if (KEY === 'music') await ev(() => { const pump = () => window.requestAnimationFrame(pump); pump(); });
-  await ev(fs.readFileSync(path.join(HERE, 'bots.page.js'), 'utf8'));
-  await ev((a) => { window.__bot = window.__mkBot(a[0], a[1], a[2]); window.__botTick = (f) => window.__bot.tick(f); }, [KEY, BOT, SEED]);
   if (WATCH) {
     const src = require('esbuild').transformSync(fs.readFileSync(path.join(APP, 'lib/babylon/core/skinnedBodies.ts'), 'utf8'), { loader: 'ts', format: 'cjs', target: 'es2020' }).code;
     const row = JSON.parse(fs.readFileSync(path.join(APP, 'lib/babylon/config/mobileBudget.json'), 'utf8')).modes[KEY]?.budget ?? null;
@@ -157,6 +151,12 @@ try {
     result.tier = await ev(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(); return { tier: s.metadata?.felTier, backing: `${e.getRenderWidth()}x${e.getRenderHeight()}`, hw: e.getHardwareScalingLevel(), dpr: devicePixelRatio, view: `${innerWidth}x${innerHeight}` }; });
     await ev(() => { window.__watch.on = true; });
   }
+  await ev((s) => window.__go(s), SEED);
+  // grade-c (2026-12-23): the music room is a page, not a scene: nothing on it asks for a frame until it plays, so the virtual clock never
+  // moved. There the rig asks for its own frames (every other mode's scene already does; one tick a frame either way).
+  if (KEY === 'music') await ev(() => { const pump = () => window.requestAnimationFrame(pump); pump(); });
+  await ev(fs.readFileSync(path.join(HERE, 'bots.page.js'), 'utf8'));
+  await ev((a) => { window.__bot = window.__mkBot(a[0], a[1], a[2]); window.__botTick = (f) => window.__bot.tick(f); }, [KEY, BOT, SEED]);
   say(`ready ("${label}") after ${result.loadWallS.toFixed(0)} s; grade on: ${result.gradeOn}`);
   await tapStart(label);
   // play until GameShell posts the run (the end screen), the frame cap or the wall cap

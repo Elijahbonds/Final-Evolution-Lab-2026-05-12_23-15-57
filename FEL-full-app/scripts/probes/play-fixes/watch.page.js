@@ -7,7 +7,7 @@
 // Kept: the worst of each, how many frames were over the row, the spans they came in, and for the worst frames what was in them.
 (row, bodyGroups) => {
   const dev = window.__FEL_DEV__, scene = dev.scene, engine = scene.getEngine();
-  const W = window.__watch = { row, on: false, from: 0, frames: 0, worst: {}, over: {}, spans: [], tops: {}, bakes: [], multi: 0, renders: 0 };
+  const W = window.__watch = { row, on: false, from: 0, frames: 0, worst: {}, over: {}, spans: [], tops: {}, bakes: [], multi: 0, renders: 0, head: [] };
   const hooked = new WeakSet(); let d0 = 0, sd = 0, od = 0, n = 0, bakes = -1, began = false;
   const hook = (rt, sh) => { if (!rt || hooked.has(rt)) return; hooked.add(rt); let a = 0;
     rt.onBeforeRenderObservable.add(() => { a = engine._drawCalls.current; }); rt.onAfterRenderObservable.add(() => { const d = engine._drawCalls.current - a; if (sh) sd += d; else od += d; }); };
@@ -29,6 +29,8 @@
     const now = { drawCalls: engine._drawCalls.current - d0, activeMeshes: act.length, skinnedBodies: people, particles: parts };
     const st = cache(); let baked = '';
     if (st) { if (bakes >= 0 && st.bakes > bakes) { baked = `${st.lastReason}:${st.lastWho || ''}`; if (W.bakes.length < 60) W.bakes.push({ f, why: baked, draws: now.drawCalls, shadow: sd }); } bakes = st.bakes; }
+    // the first frames one by one: the READY card, the START press and the first shadow bake
+    if (n <= 60) W.head.push([f, now.drawCalls, sd, renders, act.length, window.__phase || '', baked]);
     const over = Object.keys(now).filter((k) => row && now[k] > row[k]);
     for (const k of over) W.over[k] = (W.over[k] || 0) + 1;
     // a span: one unbroken stretch over the row on draws or meshes

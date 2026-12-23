@@ -36,6 +36,7 @@ import { attachBallToHand } from '../anim/ballRig';
 import { rightHandDunks } from '../anim/dunkHand';                           // HOOPS MOTION phase 3: right-handed on screen (Slam Rush)
 import { rightHandHoops, rightHandBall, hoopsHand } from '../anim/hoopsHand';
 import { RIM_HEIGHT_M } from '../core/courtDims';
+import { mountPlayPhoneSet } from './playPhoneSet';   // play-fixes: the gauntlet's still park merged on a phone (perf.playPhoneSet)
 
 export interface CarnivalEvent {
   id: string;
@@ -335,6 +336,7 @@ export function strikeStorm(): CarnivalEvent {
 // ── TRICK GAUNTLET — chain skate tricks for score, reusing boardCore as-is ─
 export function trickGauntlet(): CarnivalEvent {
   let world: ReturnType<typeof buildSkatepark>, rig: BoardRig, tricks: TrickMachine, animTree: BoardAnimTree;
+  let phoneSet: ReturnType<typeof mountPlayPhoneSet> = null;
   let stickX = 0, pump = 0, airT = 0, landBeatT = 0, bailBeatT = 0;
   let lastLanding: 'clean' | 'sketchy' = 'clean';   // phase 6: which landing beat the tree plays
   const LAND_BEAT_SEC = 0.4, BAIL_BEAT_SEC = 0.8;   // board_land 0.42 s, skate_bail 0.75 s — the tree settles them when the window closes
@@ -359,6 +361,9 @@ export function trickGauntlet(): CarnivalEvent {
       });
       stickX = 0; pump = 0; airT = 0; landBeatT = 0; bailBeatT = 0; callT = 0;
       ctx.setHud({ hint: HINT });
+      // play-fixes: on a phone the still park is merged here, while it is the stage that is up, so it is parked and woken with the rest
+      phoneSet?.dispose(); phoneSet = mountPlayPhoneSet(ctx.scene, 'gauntlet');
+      if (phoneSet) { await new Promise<void>((r) => { setTimeout(r, 0); }); phoneSet.add(); }
     },
     /** S1 HITCH: built behind the board, on at its card — the rig has not moved, so this is buildRig's camera and the hint again
      *  (the rider's physics has no reset, so a played gauntlet is still built again for P2). */
@@ -416,7 +421,7 @@ export function trickGauntlet(): CarnivalEvent {
       // (Only the whistle reads this value: the live loop ignores it.)
       return tricks.score + (rig.rider.grounded ? tricks.comboPts : 0);
     },
-    teardown() { rig?.dispose(); world?.dispose(); },
+    teardown() { phoneSet?.dispose(); phoneSet = null; rig?.dispose(); world?.dispose(); },
   };
 }
 
