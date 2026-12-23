@@ -125,3 +125,18 @@ export const lcClosetOn = (): boolean => on(feel('rewards.lcCloset', REWARDS_LC_
 export const liftOn = (): boolean => on(feel('rewards.lift', REWARDS_LIFT));
 export const liftPublicCoachOn = (): boolean => on(feel('rewards.liftPublicCoach', REWARDS_LIFT_PUBLIC_COACH));
 export const shipSlotOn = (): boolean => on(feel('rewards.shipSlot', REWARDS_SHIP_SLOT));
+
+// ── lane/rewards-c (owner 2026-12-17, the same calls): bundle L2 of the rewards plan (R4, R5, R30) ──────────────────────────────
+// Both need the server env TRAINING_DAYS_ENABLED too (GET /api/training-days answers 404 without it, and then nothing happens).
+/** R4 + R30 (plan name sanctuary.trainDayOn): on a Sanctuary visit each training day not yet credited (today and the 2 days before)
+ *  gives the partner 4 training XP and 1 bond INSIDE care's 7 XP and 2 bond a day, leaning by the kind trained, and a "trained with
+ *  you" heart plays (lib/sanctuary/trainDay.ts). R30: a teen's phone-only FEL program sessions count on the phone (never sent).
+ *  Proof: lib/sanctuary/trainDay.test.ts (the headless sim) and lib/rewards/trainDayClient.test.ts. */
+export const REWARDS_TRAIN_DAY_PARTNER = 1;
+/** R5 (plan name story.trainDayCharge): the first Open Run session on a training day starts with 1 special charged and 60 Adventure
+ *  training XP, inside the Mirror's session caps (3 specials, 300 XP), once a Pacific day, story only
+ *  (lib/babylon/adventure/stats/trainDay.ts). Proof: lib/babylon/adventure/stats/trainDay.test.ts. */
+export const REWARDS_TRAIN_DAY_CHARGE = 1;
+
+export const trainDayPartnerOn = (): boolean => on(feel('rewards.trainDayPartner', REWARDS_TRAIN_DAY_PARTNER));
+export const trainDayChargeOn = (): boolean => on(feel('rewards.trainDayCharge', REWARDS_TRAIN_DAY_CHARGE));

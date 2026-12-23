@@ -4635,9 +4635,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // lane/models-k (docs/MODELS-PASS-AUDIT.md §5 phases 8-9): the Kaelor line and the creature loader. Each 0 = today exactly.
   {
-    id: 'art.kaelorLine', label: 'Creatures: a grown partner (stage 2) grows the Kaelor frame and its line finish (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    id: 'art.kaelorLine', label: 'Creatures: a grown partner (stage 2) grows the Kaelor frame and its line finish (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/sanctuary/kaelorLine.ts ART_KAELOR_LINE',
-    hint: 'Models pass phase 8, the owner call of 2026-12-22 (version A). 1 = the partner at its last stage grows the Kaelor frame in its own colours with its own head: swept membrane wings, a long tail with a fin, a brow horn and a chest plate, and a finish the care picks: the War line Ember (glowing veins, a bigger horn), the Swift line Sand (longer pale wings, gold bands; opens with Chapter 6), the Sage line Tide (fins on the tail and elbows, a water-blue sheen; opens with Chapter 7), no line Court (claws, court lines). A finish not open yet shows the bare frame. In the Sanctuary, and on the road with art.creatureBodyV1. Residents and Coast visitors never grow it. 0 = the body exactly as before. Applies to bodies built after the change.',
+    hint: 'Models pass phase 8, the owner call of 2026-12-22 (version A). 1 = the partner at its last stage grows the Kaelor frame in its own colours with its own head: broad membrane wings on a leading-edge bone and three finger spars with a scalloped edge (rebuilt by lane kaelor-wings), a long tail with a fin, a brow horn and a chest plate, and a finish the care picks: the War line Ember (glowing veins, a bigger horn), the Swift line Sand (longer pale wings, gold bands; opens with Chapter 6), the Sage line Tide (fins on the tail and elbows, a water-blue sheen; opens with Chapter 7), no line Court (claws, court lines). A finish not open yet shows the bare frame. In the Sanctuary, and on the road with art.creatureBodyV1. Residents and Coast visitors never grow it. 0 = the body exactly as before. Applies to bodies built after the change.',
   },
   {
     id: 'art.partnersV2', label: 'Creatures: a creature with art files loads them through the creature loader and its gate (1) / the procedural body always (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
@@ -4818,6 +4818,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
 
 
+  // ── lane/rewards-c (owner 2026-12-17, the same calls): bundle L2 (R4, R5, R30). Constants in lib/rewards/switches.ts. Both also need the
+  // server env TRAINING_DAYS_ENABLED: without it the route answers 404 and nothing happens. ──
+  {
+    id: 'rewards.trainDayPartner', label: 'Rewards: a training day gives your partner 4 training XP and 1 bond inside the 7 and 2 a day (1) / care only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · training',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_PARTNER',
+    hint: 'Plan R4 and R30 (sanctuary.trainDayOn). On a Sanctuary visit, today and the 2 days before. Leans by the kind trained. A trained with you heart plays. A teen phone-only FEL program counts on the phone, never sent. Read once per visit.',
+  },
+  {
+    id: 'rewards.trainDayCharge', label: 'Rewards: the first Open Run session on a training day starts with a special charged and 60 training XP (1) / no charge (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Rewards · story',
+    source: 'lib/rewards/switches.ts REWARDS_TRAIN_DAY_CHARGE',
+    hint: 'Plan R5 (story.trainDayCharge). Once a Pacific day, inside the Mirror session caps of 3 specials and 300 XP. Story only, never competitive. Read on the story load.',
+  },
   // ── lane/models-p (owner 2026-12-17, the models pass: docs/MODELS-PASS-AUDIT.md phase 6, the people on phones). In the Art · models
   // group with the pass's other lanes: fel-quality-phase1.test pins its own rows last in Hoops · phone budget and Art · players. ──
   {
