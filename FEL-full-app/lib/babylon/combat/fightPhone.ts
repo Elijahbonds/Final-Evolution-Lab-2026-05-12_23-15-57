@@ -37,6 +37,7 @@ export const HORDE_FULL_NEAR = 0;    // with it on: how many of the nearest agen
 export const FIGHT_PHONE_ONE_FX = 0;   // 1 = the auras and rings in one draw, the cracks in one (combat/fightFxOne.ts); 0 = each its own
 export const FIGHT_PHONE_FOLD = 0;     // 1 = the venue structures of one surface joined (combat/fightSetFold.ts); 0 = one mesh a colour
 export const FIGHT_PHONE_TIGHT = 0;    // 1 = Karate VS and the horde: smoke, chunks, afterimages and glitches only into room left (ParticleBudget)
+export const BR_BAKED_BODY = 0;        // 1 = the battle royale's rivals drawn as one baked mesh each (combat/hordeBody.ts); 0 = as before
 export const ADVENTURE_PHONE_STREAKS = 0;   // 1 = the adventure yard's speed streaks and grind sparks held to its phone row; 0 = 300 and 140
 /** The yard's caps on a phone (its row is 24 live particles; the story's own row is 80 and keeps its 48 and 24). [new numbers] */
 export const ADVENTURE_PHONE_CAPS = { streaks: 14, sparks: 8 } as const;
@@ -86,3 +87,5 @@ export function fightPhoneFold(scene: { metadata?: unknown }): boolean { return 
 export function adventurePhoneCaps(scene: { metadata?: unknown }): { streakCap: number; sparkCap: number } | null {
   return onPhone(scene) && feel('perf.adventurePhoneStreaks', ADVENTURE_PHONE_STREAKS) >= 0.5 ? { streakCap: ADVENTURE_PHONE_CAPS.streaks, sparkCap: ADVENTURE_PHONE_CAPS.sparks } : null;
 }
+/** The phone tier with `perf.brBakedBody` on. */
+export function brBakedBody(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.brBakedBody', BR_BAKED_BODY) >= 0.5; }

@@ -4871,6 +4871,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/combat/fightPhone.ts ADVENTURE_PHONE_STREAKS',
     hint: 'Phone only. The story keeps its own caps (perf.storyPhoneStreaks). 0 = as before.',
   },
+  {
+    id: 'perf.brBakedBody', label: 'Adventure battle royale on a phone: each rival drawn as one mesh, its colours baked in', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, moves and numbers; you keep your full body. 0 = the parts as before.',
+  },
 
 
   // ── lane/rewards-c (owner 2026-12-17, the same calls): bundle L2 (R4, R5, R30). Constants in lib/rewards/switches.ts. Both also need the

@@ -48,6 +48,8 @@ import { stepZone } from '../adventure/br/zone';
 import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
 import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
+import { brBakedBody } from '../combat/fightPhone';   // lane/fight-b
+import { mountHordeBodies } from '../combat/hordeBody';   // lane/fight-b
 import { combatUltimatesOn } from '../combat/supers';   // lane/combat-hud
 
 /** The HUD refreshes at this rate. [TUNE] */
@@ -146,6 +148,8 @@ export const AdventureBRMode: ModeDefinition = {
     const bodies = new Map<ActorId, Body>();
     const impMats = new Map<number, Material>();
     const S0 = { impMats, scene };
+    const rivals = brBakedBody(scene) ? mountHordeBodies(scene) : null;   // lane/fight-b; it goes with the scene
+    if (rivals) scene.onDisposeObservable.addOnce(() => rivals.dispose());
     const spawnFighter = async (f: BRFighter): Promise<void> => {
       const a = match.world.actors.get(f.id)!;
       if (f.partnerSeat && f.partner.kind === 'creature') {
@@ -160,7 +164,9 @@ export const AdventureBRMode: ModeDefinition = {
       const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, {
         position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure_br',
         ...(tint ? { tint } : {}), role: f.human ? 'player' : 'opponent',
+        ...(rivals && !f.human ? { noMerge: true } : {}),
       });
+      if (!f.human) rivals?.add(char);   // lane/fight-b (perf.brBakedBody, phone only): a rival or partner drawn as one mesh (combat/hordeBody)
       installSafePlay(char.animator, 'adventure_br');
       char.root.parent = pose;
       char.root.position.set(0, 0, 0);

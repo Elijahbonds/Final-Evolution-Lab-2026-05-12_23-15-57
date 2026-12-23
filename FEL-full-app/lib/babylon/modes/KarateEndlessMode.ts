@@ -1895,7 +1895,10 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   /** IMPROVE (2026-10-06): set ONCE at load — the closure reads the live horde, so a new object every frame bought nothing. */
   function publishFight(ctx: ModeContext): void {
     const md = (ctx.scene.metadata ??= {}) as Record<string, unknown>;
-    md.fight = { landsIn: () => nextLandIn() };
+    // lane/fight-b: MERGED, not replaced. The restart above has just put the grade rig's reads (foe, shop) on this seam, and replacing it here
+    // dropped them: the rig's bot saw no foe, never walked in and never struck (0 strikes, F 23 against F 14 for nobody playing). Reads only.
+    md.fight = { ...(md.fight as object | undefined), landsIn: () => nextLandIn(), chi: () => chi, ready: () => flow.takedownReady, down: () => myDown.downed,
+      near: (m: number) => { const p = player.root.position; let n = 0; for (const e of enemies) if (Math.hypot(e.mob.char.root.position.x - p.x, e.mob.char.root.position.z - p.z) <= m) n++; return n; } };
   }
   const cueAt = new Vector3(), cueScreen = new Vector3();
   function tickThreatCues(ctx: ModeContext): void {

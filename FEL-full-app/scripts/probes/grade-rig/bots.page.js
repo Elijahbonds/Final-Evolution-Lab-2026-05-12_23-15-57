@@ -794,6 +794,43 @@
         status: () => ({ kind, ...counts }),
       };
     }
+    // lane/fight-b (2026-12-23): THE HUNDRED. The duels' bot holds its guard at every swing, and with four agents swinging in turn it
+    // never let go. The good player plays the mode's own verbs: strikes in reach, TAPS X as a swing is about to land (the dodge; a late
+    // one is the perfect read), R1 at a full chi (the burst), L1 when the takedown is ready, Y now and then, and spends its shards in the
+    // shop. The poor player is the duels' poor one: far, slow, a guard at random. It reads only the fight seam a player could see.
+    function horde() {
+      if (!good) return fighter();
+      let upAt = -1, upBtn = '', nextHit = 0, nextY = 240, nextDodge = 0, sx = 9, sy = 9, alt = 0, buys = 0;
+      Object.assign(counts, { strikes: 0, dodges: 0, bursts: 0, takedowns: 0, buys: 0 });
+      const tap = (b, f, hold) => { press(b); upBtn = b; upAt = f + (hold || 4); counts.presses++; };
+      return {
+        tick(f) {
+          const fi = meta().fight;
+          if (!fi || typeof fi.landsIn !== 'function') return;
+          if (upAt >= 0) { if (f >= upAt) { release(upBtn); upAt = -1; } return; }
+          if (fi.shop && fi.shop()) { if (f % 40 === 0) { if (buys < 2) { tap('A', f); buys++; counts.buys++; } else tap('B', f); } return; }
+          buys = 0;
+          if (fi.down && fi.down()) return;
+          const foe = fi.foe ? fi.foe() : null, cam = dev() && dev().scene && dev().scene.activeCamera;
+          let x = 0, y = 0, d = 99;
+          if (foe && cam) {
+            d = Math.hypot(foe.dx, foe.dz);
+            const t = cam.getTarget ? cam.getTarget() : null, p = cam.globalPosition || cam.position;
+            let fx = t ? t.x - p.x : 0, fz = t ? t.z - p.z : 1; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+            if (d > 1.4) { const ux = foe.dx / d, uz = foe.dz / d; x = ux * fz - uz * fx; y = -(ux * fx + uz * fz); }
+          }
+          x = Math.round(x * 10) / 10; y = Math.round(y * 10) / 10;
+          if (x !== sx || y !== sy) { sx = x; sy = y; stick(x, y); }
+          const lands = fi.landsIn(), reads = nextDodge <= f && lands >= 0 && lands <= 0.14;
+          if (reads) { nextDodge = f + 30; if (rnd() < 0.8) { tap('X', f, 3); counts.dodges++; return; } }   // one swing in five is missed
+          if (fi.chi && fi.chi() >= 100 && fi.near && fi.near(4) >= 2) { tap('R1', f); counts.bursts++; return; }
+          if (fi.ready && fi.ready() && d < 2.6) { tap('L1', f); counts.takedowns++; return; }
+          if (f >= nextY && d < 2.4) { tap('Y', f); nextY = f + 180; counts.strikes++; return; }
+          if (f >= nextHit && d < 2.2) { tap(alt++ % 3 === 2 ? 'B' : 'A', f); nextHit = f + 15 + Math.floor(rnd() * 6); counts.strikes++; }
+        },
+        status: () => ({ kind, ...counts }),
+      };
+    }
     function dunker(duel) {
       const EXTEND = 1.25;
       let runOn = false, released = false, slammed = false, slamAt = 0, upAt = -1, lastPhase = '', cardPress = 0;
@@ -827,6 +864,7 @@
       };
     }
     for (const k of ['showdown', 'duel', 'mixedcombat', 'karatevs', 'karate']) bots[k] = fighter;   // lane/fight-perf
+    bots.karate = horde;   // lane/fight-b
     const make = bots[key];
     if (!make) return { tick() {}, status: () => ({ kind, noBot: key }) };
     return make();
