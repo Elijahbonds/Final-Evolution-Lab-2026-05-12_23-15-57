@@ -94,4 +94,17 @@ describe('staticSetMerge (football-perf)', () => {
     h.dispose(); expect(s.meshes.some((m) => m.name.startsWith(SET_PREFIX))).toBe(false);
     expect(ms[2].layerMask).toBe(0x0fffffff);
   });
+
+  it('a piece that turns out to draw differently is left out, and the rest still merge', async () => {
+    const s = world(), grey = paint(s, 'g', '#777777'), red = paint(s, 'r', '#ff0000');
+    const ms = [box(s, 'a', grey, -2), box(s, 'b', grey), box(s, 'c', red, 2)];
+    const h = mountStaticSet(s, 'test', () => ms);
+    h.add(); ms[2].applyFog = false; s.fogMode = Scene.FOGMODE_LINEAR;   // fog reaches the merged mesh, not this piece
+    for (let i = 0; i < 100 && !h.stats().on; i++) { s.render(); await new Promise((r) => setTimeout(r, 20)); }
+    s.render();
+    const st = h.stats(); expect([st.batches, st.on, st.pieces]).toEqual([1, 1, 2]);
+    expect(st.left.join()).toContain('c: defines differ');
+    const a = s.getActiveMeshes(); expect(a.data.slice(0, a.length).map((m) => m.name).sort()).toEqual([`${SET_PREFIX}test_1`, 'c']);
+    h.dispose();
+  });
 });

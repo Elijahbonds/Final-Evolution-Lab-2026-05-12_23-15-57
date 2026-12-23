@@ -4786,7 +4786,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── football-perf (lane/football-perf, 2026-12-23): football back inside its phone row ──
   {
-    id: 'perf.footballPhoneSet', label: 'Football on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    id: 'perf.footballPhoneSet', label: 'Football on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
     source: 'lib/babylon/modes/footballPhoneSet.ts FOOTBALL_PHONE_SET',
     hint: 'Football only, the phone tier. The stadium, the kit models, the walls, ramps and benches are baked into a few meshes with one draw a look, and the read marks no longer re-bake the shadow map. The same pieces and the same picture; desktop is untouched. 0 = as before.',
   },

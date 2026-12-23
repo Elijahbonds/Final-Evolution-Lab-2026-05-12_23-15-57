@@ -41,15 +41,17 @@ for (const prof of (process.env.PROFILES ?? 'portrait,landscape').split(',')) {
     await p.waitForFunction(() => (window as any).__freeze === true, null, { timeout: 300000, polling: 300 });
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), set = scene.__felFootballSet, c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel();
+      const obs = scene.onBeforeRenderObservable, kept = obs._observers, parts = scene.particlesEnabled, anim = scene.animationsEnabled;   // the picture held still: no particle, no animation, no per-frame hook
+      obs._observers = []; scene.particlesEnabled = false; scene.animationsEnabled = false;
       e.setHardwareScalingLevel(window.__hw);
       const grab = (off) => { set && set.hold(off); for (let i = 0; i < 2; i++) { e.beginFrame(); scene.render(); e.endFrame(); }
         const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.drawImage(c, 0, 0);
         return { px: g.getImageData(0, 0, k.width, k.height).data, url: k.toDataURL('image/jpeg', 0.9), meshes: scene.getActiveMeshes().length, w: k.width, h: k.height }; };
       const diff = (a, b) => { let n = 0, max = 0; for (let i = 0; i < a.px.length; i += 4) { const d = Math.max(Math.abs(a.px[i] - b.px[i]), Math.abs(a.px[i + 1] - b.px[i + 1]), Math.abs(a.px[i + 2] - b.px[i + 2])); if (d) n++; if (d > max) max = d; } return { n, max }; };
-      const m1 = grab(false), m2 = grab(false), p1 = grab(true), m3 = grab(false);
+      grab(false); const m1 = grab(false), m2 = grab(false), p1 = grab(true), m3 = grab(false);
       const over = document.createElement('canvas'); over.width = m1.w; over.height = m1.h; const og = over.getContext('2d'), im = og.createImageData(m1.w, m1.h);
       for (let i = 0; i < im.data.length; i += 4) { const d = Math.max(Math.abs(m2.px[i] - p1.px[i]), Math.abs(m2.px[i + 1] - p1.px[i + 1]), Math.abs(m2.px[i + 2] - p1.px[i + 2])); im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.min(255, d * 20); im.data[i + 3] = 255; } og.putImageData(im, 0, 0);
-      e.setHardwareScalingLevel(hw);
+      e.setHardwareScalingLevel(hw); obs._observers = kept; scene.particlesEnabled = parts; scene.animationsEnabled = anim;
       return { size: m1.w + 'x' + m1.h, control: diff(m1, m2), ab: diff(m2, p1), ba: diff(p1, m3), meshes: [p1.meshes, m2.meshes], stats: set && set.stats(), merged: m2.url, pieces: p1.url, map: over.toDataURL('image/jpeg', 0.9) };
     })()`) as any;
     for (const k of ['merged', 'pieces', 'map']) fs.writeFileSync(`${OUT}/ab-${prof}-${at}s-${k}.jpg`, Buffer.from(r[k].split(',')[1], 'base64'));

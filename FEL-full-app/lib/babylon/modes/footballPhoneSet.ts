@@ -3,13 +3,14 @@
 // The phone row is 221 draws and 62 active meshes; the mode had grown over it upright and sideways (docs/FEEL-PANEL.md, "football-perf").
 // Nothing here is a feel number and nothing is left out of the picture: the same pieces, the same shadows, the same pixels
 // (scene/staticSetMerge says how that is held), and the read marks drawn into the phone's shadow map as movers so none re-bakes the stadium.
+import { TimingTools } from '@babylonjs/core/Misc/timingTools';
 import type { AbstractMesh, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { mountStaticSet, type StaticSetHandle } from '../scene/staticSetMerge';
 import { markShadowMover } from '../scene/ShadowCache';
 
 /** perf.footballPhoneSet: 1 = on the PHONE tier football's still set is merged and its marks are shadow movers; 0 = as before. */
-export const FOOTBALL_PHONE_SET = 0;
+export const FOOTBALL_PHONE_SET = 1;
 export const footballPhoneSetOn = (scene: Scene): boolean =>
   (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && feel('perf.footballPhoneSet', FOOTBALL_PHONE_SET) >= 0.5;
 
@@ -43,6 +44,9 @@ export function mountFootballPhoneSet(scene: Scene, venueRoot: TransformNode | n
   const obs = scene.onNewMeshAddedObservable.add((m) => { if (MARKS.test(m.name)) markShadowMover(m); });   // the loose ball is built at the first strip
   let gone = false;
   const go = (): void => { if (!gone && !scene.isDisposed) set.add(); };
-  void (dressing ?? Promise.resolve()).then(go, go);
+  // a task later: Babylon tells its observers of a new mesh in a task of its own, and LightRig gives the last-built pieces (the pylons) their
+  // shadow receiving there. Grouped before it they matched the walls and then did not, and the whole group stood down (measured)
+  const later = (): void => TimingTools.SetImmediate(go);
+  void (dressing ?? Promise.resolve()).then(later, later);
   return { ...set, dispose() { gone = true; scene.onNewMeshAddedObservable.remove(obs); set.dispose(); } };
 }

@@ -174,7 +174,7 @@ function pieceChanged(p: Piece): string {
 
 /** Mount the merge for a mode's still set. `collect` lists the candidates (asked again on every add(): the kit lands late). */
 export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>): StaticSetHandle {
-  const batches: Batch[] = [], taken = new Set<AbstractMesh>(), left = new Map<string, string>();
+  const batches: Batch[] = [], taken = new Set<AbstractMesh>(), refused = new Set<AbstractMesh>(), left = new Map<string, string>();
   let held = false, serial = 0;
 
   const back = (b: Batch, why: string): void => {
@@ -188,18 +188,19 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
     if (!b.merged.isDisposed()) b.merged.dispose(false, false);
     b.multi.dispose(false, false, false);
   };
-  /** '' when every sub-mesh draws its pieces' look: shaders in, the same lights, the same defines. */
-  const notReady = (b: Batch): string => {
+  /** '' when every sub-mesh draws its pieces' look: shaders in, the same lights, the same defines. A piece that does not match goes to `odd`. */
+  const notReady = (b: Batch, odd: Set<Mesh>): string => {
     if (!b.merged.isReady(true)) return 'shaders';
+    let why = '';
     for (const p of b.pieces) {
       if (!p.mesh.isReady(true)) return 'shaders';
-      if (!sameLights(p.mesh.lightSources, b.merged.lightSources)) return `lights differ (${p.mesh.name})`;
+      if (!sameLights(p.mesh.lightSources, b.merged.lightSources)) { odd.add(p.mesh); why ||= `lights differ (${p.mesh.name})`; continue; }
       const a = definesOf(p.mesh.subMeshes[0]), d = definesOf(b.merged.subMeshes[p.sub]);
       if (!a || !d) return 'shaders';
       const diff = definesDiffer(a, d);
-      if (diff) return `defines differ (${p.mesh.name}): ${diff}`;
+      if (diff) { odd.add(p.mesh); why ||= `defines differ (${p.mesh.name}): ${diff}`; }
     }
-    return '';
+    return why;
   };
 
   const build = (list: Mesh[]): void => {
@@ -236,17 +237,22 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
   };
 
   const tick = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
-    for (const b of batches) {
+    for (const b of [...batches]) {
       if (b.gone) continue;
       let why = held ? 'held' : '';
       if (!why) for (const p of b.pieces) if ((why = pieceChanged(p))) break;
       if (why === 'disposed') { drop(b, why); continue; }
       if (why) { if (b.on || b.why !== why) back(b, why); continue; }
       if (!b.ready) {
-        const nr = notReady(b);
+        const odd = new Set<Mesh>(), nr = notReady(b, odd);
         if (nr) {
           b.why = nr;
-          if (nr !== 'shaders' || ++b.waited > SET_READY_FRAMES) { console.info(`[FEL-SET] ${b.merged.name}: the pieces keep drawing (${nr})`); drop(b, nr); }
+          if (nr !== 'shaders' || ++b.waited > SET_READY_FRAMES) {
+            console.info(`[FEL-SET] ${b.merged.name}: ${odd.size || 'all'} pieces keep drawing (${nr})`); drop(b, nr);
+            const rest = b.pieces.map((p) => p.mesh).filter((m) => !odd.has(m));   // the others merge without the odd ones
+            for (const m of odd) { taken.delete(m); left.set(m.name, nr); refused.add(m); }
+            if (nr !== 'shaders' && rest.length > 1) build(rest);
+          }
           continue;
         }
         b.ready = true;
@@ -260,7 +266,7 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
     add() {
       const groups = new Map<string, Mesh[]>();
       for (const m of new Set(collect())) {
-        if (taken.has(m)) continue;
+        if (taken.has(m) || refused.has(m)) continue;
         const why = whyNotStill(m);
         if (why) { left.set(m.name, why); continue; }
         const k = groupKey(m as Mesh); (groups.get(k) ?? groups.set(k, []).get(k)!).push(m as Mesh);

@@ -38,8 +38,7 @@ describe('football on a phone: the still set merged (perf.footballPhoneSet)', ()
     for (const m of s.meshes) m.alwaysSelectAsActiveMesh = true;
     s.render(); const before = shownMeshes(s).length;
     const h = mountFootballPhoneSet(s, root, () => lanes, Promise.resolve())!;
-    await Promise.resolve(); await Promise.resolve();
-    for (let i = 0; i < 200 && h.stats().on < h.stats().batches; i++) { s.render(); await new Promise((r) => setTimeout(r, 20)); }
+    for (let i = 0; i < 200 && (!h.stats().batches || h.stats().on < h.stats().batches); i++) { s.render(); await new Promise((r) => setTimeout(r, 20)); }
     s.render();
     const st = h.stats(), after = shownMeshes(s);
     expect(st.batches).toBeGreaterThan(0);
@@ -53,13 +52,14 @@ describe('football on a phone: the still set merged (perf.footballPhoneSet)', ()
     h.dispose(); s.render(); expect(shownMeshes(s).length).toBe(before);
   }, 30_000);
 
-  it('the marks and balls are shadow movers from the start (else a catch re-bakes the stadium: 120 shadow draws in a frame)', () => {
+  it('the marks and balls are shadow movers from the start (else a catch re-bakes the stadium: 120 shadow draws in a frame)', async () => {
     const s = world('mobile'), { root, lanes } = gridiron(s);
     const marks = ['coin', 'aim_shaft', 'aim_head', 'ring_#ff2d78', 'kick_ball'].map((n) => s.getMeshByName(n)!);
     expect(marks.some((m) => movesByConstruction(m as never))).toBe(false);
     mountFootballPhoneSet(s, root, () => lanes, null);
     expect(marks.every((m) => movesByConstruction(m as never))).toBe(true);
     const late = MeshBuilder.CreateSphere('fumble_ball', {}, s);
+    await new Promise((r) => setTimeout(r, 30));   // Babylon tells its observers a task later
     expect(movesByConstruction(late as never)).toBe(true);
     expect(markFootballMovers(s)).toBe(6);
   });
