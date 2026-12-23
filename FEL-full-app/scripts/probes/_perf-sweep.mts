@@ -161,6 +161,8 @@ const INSTRUMENT = `(() => {
         if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true);
           const at = new (me.constructor)(foe.x, 1.2, foe.z); F.hit(at, { x: me.x, z: me.z }, 'heavy'); if (d.tier !== 'special') F.slam(new (me.constructor)(foe.x, 0, foe.z), 1.2, '#ffb070'); }
       }
+      // FREEZE_SUPER=1: near the end the loop stops inside a staged super's beat, so SHOT=1 photographs it (a picture run, not a measured one)
+      if (${process.env.FREEZE_SUPER === '1'} && !window.__stFroze && g > ${Number(process.env.SECONDS ?? 12)} - 4 && ph > 0.18 && ph < 0.9) { window.__stFroze = 1; scene.getEngine().stopRenderLoop(); }
     } catch (e) { window.__stErr = String(e).slice(0, 200); } }
     const h = heap(); if (h > h0) R.churn += h - h0; h0 = h; if (h > R.peak) R.peak = h;
     if (R.frames.length % 10 === 5) { const c0 = now(); let x = 0; for (let i = 0; i < 200000; i++) x += Math.sqrt(i) * 1.0001; R.calib.push(now() - c0 + (x < 0 ? 1 : 0)); }

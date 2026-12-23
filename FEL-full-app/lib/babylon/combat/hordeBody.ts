@@ -33,7 +33,7 @@ export const WATCH_EVERY = 12;
 
 export interface BakedChar { root: TransformNode; skeleton: Skeleton; meshes: AbstractMesh[] }
 type ShadowGen = { addShadowCaster(m: AbstractMesh, kids?: boolean): unknown; removeShadowCaster(m: AbstractMesh, kids?: boolean): unknown; getShadowMap?(): { renderList: AbstractMesh[] | null } | null };
-type AnyMat = { uniqueId: number; name: string; alpha: number; albedoColor?: Color3; diffuseColor?: Color3; albedoTexture?: BaseTexture | null; diffuseTexture?: BaseTexture | null; metadata?: unknown };
+type AnyMat = { uniqueId: number; name: string; alpha: number; albedoColor?: Color3; diffuseColor?: Color3; emissiveColor?: Color3; albedoTexture?: BaseTexture | null; diffuseTexture?: BaseTexture | null; metadata?: unknown };
 
 /** Pure: sRGB 0..1 → linear, as the shader's toLinearSpace. */
 export const toLinear = (c: number): number => Math.pow(Math.max(0, c), 2.2);
@@ -152,13 +152,16 @@ class MapReader {
 
 /** While its map is on its way (a few frames, the body still materialising) a part wears this in its map's place: mid, not white. */
 const WAIT_TINT = 0.35;
+/** The light rig gives every material a glow of 6% of its own colour. One material cannot carry each part's, and white's 6% greyed the dark kits
+ *  (measured: a brown shirt's blue 6 read 38), so the bake glows not at all and each part's own glow goes into its colour, at this share [new number]. */
+const FLOOR_SHARE = 0.5;
 /** Paint each part's colour into the baked colours. Returns true when every map it needs has been read. */
 export function paint(geo: BakedGeometry, colors: Float32Array, maps: { get(t: BaseTexture | null | undefined): MapPixels | null | undefined }): boolean {
   let whole = true; const c: [number, number, number] = [1, 1, 1];
   for (const r of geo.ranges) {
     const mat = r.part.material as unknown as AnyMat | null; const base = mat?.albedoColor ?? mat?.diffuseColor ?? null;
     const br = base ? base.r : 0.5, bg = base ? base.g : 0.5, bb = base ? base.b : 0.5;
-    const tex = mat?.albedoTexture ?? mat?.diffuseTexture ?? null;
+    const tex = mat?.albedoTexture ?? mat?.diffuseTexture ?? null; const e = mat?.emissiveColor, er = e ? e.r * FLOOR_SHARE : 0, eg = e ? e.g * FLOOR_SHARE : 0, eb = e ? e.b * FLOOR_SHARE : 0;
     const map = maps.get(tex); if (map === undefined) whole = false;
     const uv = map && tex ? r.part.getVerticesData(tex.coordinatesIndex === 1 ? VertexBuffer.UV2Kind : VertexBuffer.UVKind) : null;
     const tm = map && tex && uv ? tex.getTextureMatrix()?.m ?? null : null;
@@ -170,7 +173,7 @@ export function paint(geo: BakedGeometry, colors: Float32Array, maps: { get(t: B
         const u0 = uv[v * 2], v0 = uv[v * 2 + 1];
         sampleMap(map.px, BAKE_MAP_PX, BAKE_MAP_PX, tm ? u0 * tm[0] + v0 * tm[4] + tm[8] : u0, tm ? u0 * tm[1] + v0 * tm[5] + tm[9] : v0, map.srgb, c);
       }
-      colors[o] = c[0] * br * (own ? own[v * os] : 1); colors[o + 1] = c[1] * bg * (own ? own[v * os + 1] : 1); colors[o + 2] = c[2] * bb * (own ? own[v * os + 2] : 1); colors[o + 3] = 1;
+      colors[o] = er + c[0] * br * (own ? own[v * os] : 1); colors[o + 1] = eg + c[1] * bg * (own ? own[v * os + 1] : 1); colors[o + 2] = eb + c[2] * bb * (own ? own[v * os + 2] : 1); colors[o + 3] = 1;
     }
   }
   return whole;
@@ -208,6 +211,7 @@ export function mountHordeBodies(scene: Scene, o: { focus?: () => { x: number; z
     if (mat) return mat;
     const m = new PBRMaterial('horde_baked', scene), src = like.material as PBRMaterial | null;
     m.albedoColor = Color3.White(); m.metallic = 0; m.roughness = 0.8; m.specularIntensity = 0.7;   // [new] between the skin's 0.58 and the cloth's 0.9
+    m.emissiveColor = new Color3(1e-4, 1e-4, 1e-4);   // not 0: the light rig lifts a black glow to 6% of white (paint, FLOOR_SHARE)
     m.backFaceCulling = false; m.twoSidedLighting = true;   // the garments are open shells
     if (src instanceof PBRMaterial) { m.maxSimultaneousLights = src.maxSimultaneousLights; m.environmentIntensity = src.environmentIntensity; m.directIntensity = src.directIntensity; m.usePhysicalLightFalloff = src.usePhysicalLightFalloff; }
     m.metadata = { felShaded: true };   // the ink pass leaves its roughness alone (AnimeInk.inkCharacter)

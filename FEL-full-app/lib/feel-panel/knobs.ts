@@ -4872,14 +4872,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. The story keeps its own caps (perf.storyPhoneStreaks). 0 = as before.',
   },
   {
-    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island drawn as one mesh a surface, at most 480 particles alive', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
-    source: 'lib/babylon/combat/fightPhone.ts BR_PHONE_SET',
-    hint: 'Phone only. The island looks the same; a crowded fight throws fewer sparks. 0 = as before. Read when a match starts.',
-  },
-  {
     id: 'perf.brBakedBody', label: 'Adventure battle royale on a phone: each rival drawn as one mesh, its colours baked in', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts BR_BAKED_BODY',
     hint: 'Phone only. Same skeleton, moves and numbers; you keep your full body. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island as one mesh a surface, the nearest rivals as bodies, 480 particles at most', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_PHONE_SET',
+    hint: 'Phone only. The island looks the same. Your partner, the rival you lock on, the nearest three in view and any within 15 m keep their bodies; the rest wear the plain stand-in the far ones wear. Fewer sparks in a crowded fight. 0 = as before. Read when a match starts.',
   },
 
 

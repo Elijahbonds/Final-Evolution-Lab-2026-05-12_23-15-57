@@ -94,5 +94,19 @@ export const BR_PHONE_SET = 0;
 export const BR_PHONE_PARTICLES = 480;
 export const brPhoneSetOn = (): boolean => feel('perf.brPhoneSet', BR_PHONE_SET) >= 0.5;
 export function brPhoneSet(scene: { metadata?: unknown }): boolean { return onPhone(scene) && brPhoneSetOn(); }
+/** [new numbers] With perf.brPhoneSet: the rivals in view that keep their bodies, the distance inside which one always does, and the hold (m) that
+ *  stops two at like distances trading every frame. The row counts four people: you and three. */
+export const BR_BODIES_MAX = 3;
+export const BR_BODY_NEAR_M = 15;
+export const BR_BODY_HOLD_M = 3;
+/** Pure: how each rival inside the skinned range is drawn. Out of view: nothing. In view: the nearest BR_BODIES_MAX and any inside
+ *  BR_BODY_NEAR_M as a body; the rest wear the stand-in a rival past 55 m already wears. `was`: drawn as a body last frame. */
+export function brBodyLooks<T extends { d: number; inView: boolean; was: boolean; look: 'body' | 'stand-in' | 'none' }>(rivals: T[]): T[] {
+  const key = (r: T): number => r.d - (r.was ? BR_BODY_HOLD_M : 0);
+  const seen = rivals.filter((r) => r.inView).sort((a, b) => key(a) - key(b));
+  for (const r of rivals) r.look = 'none';
+  seen.forEach((r, i) => { r.look = i < BR_BODIES_MAX || r.d <= BR_BODY_NEAR_M ? 'body' : 'stand-in'; });
+  return rivals;
+}
 /** The phone tier with `perf.brBakedBody` on. */
 export function brBakedBody(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.brBakedBody', BR_BAKED_BODY) >= 0.5; }

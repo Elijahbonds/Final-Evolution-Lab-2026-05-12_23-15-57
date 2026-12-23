@@ -48,7 +48,7 @@ import { stepZone } from '../adventure/br/zone';
 import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
 import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
-import { brBakedBody, brPhoneSet } from '../combat/fightPhone';   // lane/fight-b
+import { brBakedBody, brBodyLooks, brPhoneSet } from '../combat/fightPhone';   // lane/fight-b
 import { mountStillFold } from '../combat/fightSetFold';   // lane/fight-b
 import { markShadowMover } from '../scene/ShadowCache';   // lane/fight-b
 import { mountHordeBodies } from '../combat/hordeBody';   // lane/fight-b
@@ -301,6 +301,28 @@ function makeBody(S: { impMats: Map<number, Material>; scene: Scene }, match: BR
   return { id: a.id, root, pose, char, ph, imp, view, weapon: 'weapon.fists', prop: null, fid: 'full' };
 }
 
+type RivalLook = { d: number; inView: boolean; was: boolean; look: 'body' | 'stand-in' | 'none' };
+const LOOKS = new WeakMap<St, Map<ActorId, RivalLook>>();
+/** lane/fight-b (perf.brPhoneSet, phone): the rivals inside the skinned range, and how each is drawn (combat/fightPhone.brBodyLooks). The view is
+ *  last frame's, with a margin for the camera's turn. */
+function rivalLooks(scene: Scene, S: St): Map<ActorId, RivalLook> {
+  let kept = LOOKS.get(S); if (!kept) LOOKS.set(S, kept = new Map());
+  for (const id of kept.keys()) if (!S.bodies.has(id)) kept.delete(id);
+  const eye = S.budgetIn.eye, planes = scene.frustumPlanes, now: RivalLook[] = [], lock = S.match.player?.lock?.actorId;
+  for (const [id, b] of S.bodies) {
+    const fid = S.budget.of(id);
+    if (id === BR_PLAYER_ID || !b.char || !b.imp || (fid !== 'full' && fid !== 'reduced')) { kept.delete(id); continue; }
+    const p = b.root.position, far = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), room = 4 + far * 0.15;
+    const d = id === `${BR_PLAYER_ID}:summon` || id === lock ? 0 : far;   // your partner and the one you locked on always keep a body
+    const r = kept.get(id) ?? { d, inView: true, was: false, look: 'body' as const }; kept.set(id, r);
+    r.was = r.look === 'body'; r.d = d;
+    r.inView = !planes?.length || planes.every((q) => q.normal.x * p.x + q.normal.y * (p.y + 1) + q.normal.z * p.z + q.d > -room);
+    now.push(r);
+  }
+  brBodyLooks(now);
+  return kept;
+}
+
 function skinnedVisible(S: St): number {
   let n = 0;
   for (const b of S.bodies.values()) if (b.char && b.root.isEnabled() && (b.fid === 'full' || b.fid === 'reduced')) n++;
@@ -368,6 +390,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (a.kind !== 'partner' || S.bodies.has(a.id) || S.spawning.has(a.id)) continue;
     void spawnSummonBody(ctx, S, a);
   }
+  const looks = brPhoneSet(ctx.scene) ? rivalLooks(ctx.scene, S) : null;   // lane/fight-b (phone)
   for (const [id, b] of S.bodies) {
     const a = m.world.actors.get(id);
     if (!a) { disposeBody(b); S.bodies.delete(id); S.budget.forget(id); continue; }
@@ -379,9 +402,10 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (!visible) continue;
     // the impostor past the reduced radius: the skinned body off, the team's capsule on
     if (b.char && b.imp) {
-      const imp = fid === 'impostor';
+      const look = looks?.get(id)?.look ?? 'body';
+      const imp = fid === 'impostor' || look === 'stand-in', body = !imp && look === 'body';
       if (b.imp.isEnabled() !== imp) b.imp.setEnabled(imp);
-      for (const mesh of b.char.meshes as AbstractMesh[]) if (mesh.isEnabled() === imp) mesh.setEnabled(!imp);
+      for (const mesh of b.char.meshes as AbstractMesh[]) if (mesh.isEnabled() !== body) mesh.setEnabled(body);
     }
     if (BodyBudget.animates(fid, S.frame)) b.view.sync(dt);
     // a downed body lies down

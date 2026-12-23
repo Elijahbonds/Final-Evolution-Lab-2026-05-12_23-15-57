@@ -71,6 +71,8 @@ describe('the colours', () => {
     const at = geo.ranges[1].at * 4;
     expect([c[at], c[at + 1], c[at + 2]]).toEqual([1, 0, 0]);
     expect(c[0]).toBeCloseTo(0x80 / 255, 5);
+    (r.top.material as PBRMaterial).emissiveColor = new Color3(0.06, 0.02, 0);   // the light rig's 6% glow goes into the part's own colour, at half
+    paint(geo, c, { get: () => null }); expect([c[at], c[at + 1], c[at + 2]].map((v) => +v.toFixed(3))).toEqual([1.03, 0.01, 0]);
     expect(paint(geo, c, { get: () => undefined })).toBe(false);   // a map still on its way: painted again when it lands
   });
   it('sampleMap reads linear colour, repeats, and is exact at a texel centre', () => {
