@@ -2670,6 +2670,20 @@ The rows and the pictures are in docs/FEEL-PANEL.md, "lane/models-p".
 - No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed. Nothing under
   `public/models/` was removed.
 
+## Creatures' size on the road (carried out on `lane/creature-size`, 2026-12-23)
+
+The owner's "Scale up, then on" (2026-12-22, above). `art.creatureBodyV1` and `art.foeBodiesV1` go 0 → 1. The numbers and the phone rows
+are in FEEL-PANEL "creature-size".
+
+- **Size met.** At play distance the partner (every species and stage) and the Coast's creatures stand 98 to 108 % of the capsule's
+  height, the brute 96 % and Stonebanner 97 % of their boxes. The other foes and the Stillwarden also grew.
+- **A bug fixed first.** With the switches on, a creature vanished once the spot it was built at left the view (the story's partner, the
+  Battle Royale's summon, the Coast's creatures). They shipped 0, so no player saw it.
+- **Stopped short on width, on purpose.** The old boxes' corners stood 25 to 31 cm outside the circle the game hits. The brute and
+  Stonebanner fill that circle and no more: about three quarters of the boxes' width.
+- **For the owner's eye:** Stonebanner's brighter stone and red, and the heavies' slower, flatter stride.
+- Looks only: no hitbox, reach, speed, health, damage, timing or camera moved. `art.growthReads` stays 0.
+
 ## 2026-12-23: Kaelor's look (the coordinator's note, written by lane/models-q)
 
 - Kaelor's look (`art.kaelorLine` 1): PR #862 was merged at 04:17 UTC from the owner's GitHub account while it was on hold for the
