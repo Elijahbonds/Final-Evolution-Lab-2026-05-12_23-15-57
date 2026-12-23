@@ -539,6 +539,8 @@
           tick(f) {
             const m = meta().footballRead; if (!m || !m.state) return;
             const s = m.state(); if (s.ended) return;
+            // grade-c: 'light' only leans the stick from side to side while he runs: no forward push, no button
+            if (kind === 'light') { stick(s.preSnap || s.downed || s.kickUp ? 0 : 0.5 * Math.sin(f / 40), 0); return; }
             if (truckOff > 0 && f >= truckOff) { emit({ t: 'trigger', side: 'R', value: 0 }); truckOff = -1; }
             if (s.kickUp) {
               if (good && sense === 0) { calibrate(s); return; }
