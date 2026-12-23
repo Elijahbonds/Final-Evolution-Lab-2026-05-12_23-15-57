@@ -7893,7 +7893,10 @@ music room and the carnival board wait for that press, so without it nothing is 
   60 in a row, was 60 % of the whole set (203 in a row here). A set under 100 notes reads as it did, and dance is untouched.
 - **Football.** Evasion was full at 3 men beaten a drive. The front is three men and the two blockers see to most of them, so a drive that
   scores on its first run meets one: 20 clean drives on the rig were 20 touchdowns, no tackle and 20 men beaten, and read 0.33. Only a
-  player tackled over and over met three. **Flag:** full at **3 → 1** a drive.
+  player tackled over and over met three. **Flag:** full at **3 → 1** a drive. **Football's pass rests on this change:** on the old
+  mark the same good runner read C 60 to C+ 65 (four runs), and grade-b's runner C- 56 to B 75. On the new one grade-b's runner reads
+  C+ 68 to A+ 95, five of six at B or better (the C+ is seed 3 with the idle defence on: one truck, bronze). If the owner wants three
+  men a drive kept, football's switch goes back to 0.
 - **Tips.** Music gave the dance's tips ("keep the moves small") and the skate plaza the slope's ("look ahead to the next gate"). Both
   have their own words now: `setBeat`, `setCombo`, `setClean`, `plazaGoals`, `plazaCoins`.
 
