@@ -26,9 +26,9 @@ const SHAPES = ['quad', 'strider', 'round'] as const;
 const story = (chapterId: string | null, flags: Record<string, boolean> = {}) => ({ chapterId, flags });
 
 describe('the Kaelor line (art.kaelorLine)', () => {
-  it('ships 0 (row measured, but the wings read as sticks: off until the owner sees a better frame); at 0 no caller gets a frame, and a body without one is built exactly as before', () => {
-    expect(ART_KAELOR_LINE).toBe(0);
-    expect(kaelorFor(story('ch07'))).toBeNull();
+  it('ships 1 (lane/kaelor-wings: the wings rebuilt read as wings on every sheet and the row holds); at 0 no caller gets a frame, and a body without one is built exactly as before', () => {
+    expect(ART_KAELOR_LINE).toBe(1);
+    expect(kaelorFor(story('ch07'))).not.toBeNull();
     expect(withKnobs({ 'art.kaelorLine': 1 }, () => kaelorFor(story('ch07')))).not.toBeNull();
     expect(withKnobs({ 'art.kaelorLine': 0 }, () => kaelorFor(story('ch07')))).toBeNull();
     const sc = scene();
@@ -125,6 +125,22 @@ describe('the Kaelor line (art.kaelorLine)', () => {
     }
     expect(sc.meshes.map((m) => m.name).sort()).toEqual(['sanct_eyes_batch', 'sanct_shines_batch']);   // the garden's eye batch (trim) outlives a body
     expect(sc.transformNodes.length).toBe(0);
+  });
+
+  it('lane/kaelor-wings: each wing is at most three meshes straight on its wing node (spars, membrane, Court s lines), so the trimmed partner is lighter than the first frame s', () => {
+    const sc = scene();
+    // the first frame (lane/models-k), trimmed: quad 25 / 24 / 25 / 26, strider 22 / 22 / 23 / 22, round 22 / 21 / 22 / 21 (ember, sand, tide, court)
+    const FIRST: Record<string, readonly number[]> = { quad: [25, 24, 25, 26], strider: [22, 22, 23, 22], round: [22, 21, 22, 21] };
+    for (const shape of SHAPES) KAELOR_FINISHES.forEach((f, i) => {
+      const g = build(sc, { shape, element: 'fire', stage: 2, branch: LINE_OF[f], kaelor: ALL, trim: true, reads: false });
+      for (const w of g.wings) {
+        expect(w.getChildren((x) => !(x as { getTotalVertices?: unknown }).getTotalVertices).length, `${shape} ${f}: no node under the wing`).toBe(0);
+        const parts = g.meshes.filter((m) => m.parent === w);
+        expect(parts.length, `${shape} ${f}`).toBeLessThanOrEqual(f === 'court' ? 3 : 2);
+      }
+      expect(g.meshes.length, `${shape} ${f}`).toBeLessThanOrEqual(FIRST[shape][i] - 4);
+      g.dispose();
+    });
   });
 
   it('the evolution to stage 2 grows the frame s wings in with the ease', () => {
