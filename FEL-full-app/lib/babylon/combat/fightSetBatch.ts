@@ -4,7 +4,7 @@ import type { Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { mountThinGroup } from '../scene/thinLodBatch';
 import { markShadowMover } from '../scene/ShadowCache';
 import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneFold, fightPhoneSet, hordePhoneSetOn } from './fightPhone';
-import { foldVenueSet } from './fightSetFold';   // lane/fight-b
+import { flatScenery, foldVenueSet } from './fightSetFold';   // lane/fight-b
 // ── the set's twin pieces (perf.fightPhoneSet). The fight venues stand the Nexus venue's lamps (`lpost`, `lhead`: plain meshes, each lamp
 // its own material of the same values) and its banners more than once in a sideways view; 3-Point batches the same lamps the same way
 // (ThreePointMode trySetBatch, thinLodBatch.mountThinGroup: the same matrices, shader and pixels, one active mesh; a copy that is not
@@ -15,11 +15,13 @@ export const FIGHT_SET_TWINS = ['lpost', 'lhead', 'banner'] as const;
 /** On a phone with `perf.fightPhoneSet` on, batches the set's twin pieces once each, looking every 60 frames; with `perf.fightPhoneFar` on,
  *  stands down the far scenery (farScenery below) on the same looks. Returns its drop. Both off: nothing. */
 export function mountFightSetBatcher(scene: Scene, opts: { far?: boolean; horde?: boolean } = {}): () => void {
-  // the Hundred takes the look cuts only with perf.hordePhoneSet as well; lane/fight-b: the fold (perf.fightPhoneFold) is no look cut and is its own
+  // the Hundred takes the look cuts only with perf.hordePhoneSet as well; lane/fight-b: the fold (perf.fightPhoneFold) is no look cut and is its own, and it
+  // joins the lamps too: their batch swaps the casters after the horde's first bake, which re-bakes them all (47 draws in one frame)
   const cuts = !opts.horde || hordePhoneSetOn(), fold = fightPhoneFold(scene);
   const batch = cuts && fightPhoneSet(scene), far = cuts && opts.far !== false && fightPhoneFar(scene);   // the Duel (inside, needs it not) passes far: false
   if (!batch && !far && !fold) return () => {};
-  let folded: ReturnType<typeof foldVenueSet> | null = null;
+  let folded: ReturnType<typeof foldVenueSet> | null = null, props: ReturnType<typeof foldVenueSet> | null = null, propsSeen = 0;
+  const scenery = (): Mesh[] => [...flatScenery(scene), ...(batch ? [] : scene.meshes.filter((m): m is Mesh => /^(lpost|lhead)$/.test(m.name) && m.getClassName() === 'Mesh' && m.isEnabled() && m.layerMask !== 0))];
   const done = new Set<string>();
   let frame = 0, tries = 0;
   const obs = scene.onBeforeRenderObservable.add(() => {
@@ -27,6 +29,9 @@ export function mountFightSetBatcher(scene: Scene, opts: { far?: boolean; horde?
     tries++;
     if (fold && !folded) { const f = foldVenueSet(scene); if (f.joins.length) folded = f; }   // (the structures are built with the venue; looked for until they stand)
     if (far) farScenery(scene, FIGHT_FAR_M, FIGHT_PHONE_TRIM);
+    // the scenery lands after the venue, all at once, and is given its light a task later: joined once two looks in a row find the same pieces
+    if (fold && !props) { const ms = scenery(); if (ms.length && ms.length === propsSeen) { const f = foldVenueSet(scene, ms); if (f.joins.length) props = f; } propsSeen = ms.length; }
+    if (fold) ((scene.metadata ??= {}) as { felFightFold?: unknown }).felFightFold = { joins: () => [folded, props].map((f) => [f?.joins.length ?? 0, f?.hidden ?? 0]), show: (on: boolean) => { for (const f of [folded, props]) f?.show(on); } };   // the probes' seam
     if (!batch || done.size >= FIGHT_SET_TWINS.length) return;
     const order = new Map(scene.meshes.map((m, i) => [m, i] as const));
     for (const name of FIGHT_SET_TWINS) {
@@ -37,7 +42,7 @@ export function mountFightSetBatcher(scene: Scene, opts: { far?: boolean; horde?
       done.add(name);   // batched, or found unlike (the copies keep drawing): either way, once
     }
   });
-  return () => { scene.onBeforeRenderObservable.remove(obs); folded?.drop(); folded = null; };
+  return () => { scene.onBeforeRenderObservable.remove(obs); folded?.drop(); folded = null; props?.drop(); props = null; };
 }
 
 /**

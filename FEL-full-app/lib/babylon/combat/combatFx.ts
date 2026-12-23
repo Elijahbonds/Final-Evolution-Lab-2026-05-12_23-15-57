@@ -395,6 +395,8 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
       // lane/fight-b (perf.fightPhoneTight): the extras (smoke, chunks, afterimages, a glitch) clear out for the blow, so its star, ring and two streaks fit
       const tight = extrasGiveWay(scene);
       if (tight) giveWay((scene.particleSystems as ParticleSystem[]).filter((p) => p.emitRate <= 0 && ![stars, streaks, rings].some((pool) => pool.includes(p)) && held(p) > 0), 1 + (plan.ring ? 1 : 0) + PHONE_BURST_FLOOR);
+      // lane/fight-b: Showdown's phone row has no draw to spare and every live system is one: a new blow puts out what is left of the last one's star and ring
+      if (tight && (scene.metadata as { felModeId?: string } | null)?.felModeId === 'showdown') giveWay([...rings, ...stars].filter((p) => held(p) > 0), Infinity);
       const later = oneHitCeiling(scene) && [stars, streaks, rings].some((pool) => pool.some((p) => held(p) > 0));
       if (later) {
         giveWay(streaks.filter((p) => held(p) > 0).sort(byAge), plan.ring ? 2 : 1);

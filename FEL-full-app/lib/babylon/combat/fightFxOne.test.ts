@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const knobs = new Map<string, number>();
 vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => knobs.get(id) ?? def }));
 
-import { Color3, FreeCamera, Mesh, MeshBuilder, NullEngine, PBRMaterial, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
+import { Color3, FreeCamera, Matrix, Mesh, MeshBuilder, NullEngine, PBRMaterial, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
 import { mountFxSheet, SHEET } from './fightFxOne';
-import { foldVenueSet, recipeOf } from './fightSetFold';
+import { flatScenery, foldVenueSet, recipeOf } from './fightSetFold';
 import { adventurePhoneCaps } from './fightPhone';
 import { burstFloor, extrasGiveWay, HORDE_TIGHT_MOTES, phoneSteadyCap } from '../visual/ParticleBudget';
 
@@ -42,8 +42,23 @@ describe('the set fold', () => {
     expect(wood.isEnabled()).toBe(true);
     const c = f.joins[0].getVerticesData(VertexBuffer.ColorKind)!; expect([c[0], c[2], c[24 * 4], c[24 * 4 + 2]]).toEqual([1, 0, 0, 1]);
     const lift = (m: Mesh): void => { const t = m.material as PBRMaterial; t.emissiveColor = t.albedoColor.scale(0.06); }, lamp = piece('vs_lit', '#ffd79a', 0); (lamp.material as PBRMaterial).emissiveColor = new Color3(1, 0.8, 0.5);
-    lift(wood); lift(plank); expect(recipeOf(wood)).toBe(recipeOf(plank)); expect(recipeOf(wood)).not.toBe(null); expect(recipeOf(lamp)).toBe(null);   // the light rig's floor is no lamp
+    lift(wood); lift(plank); expect(recipeOf(wood)).toBe(recipeOf(plank)); expect(recipeOf(wood)).not.toBe(null); expect(recipeOf(lamp)).not.toBe(recipeOf(wood));   // the light rig's floor is no lamp
+    const twin = piece('vs_lit2', '#ffd79a', 0), dim = piece('vs_lit3', '#ffd79a', 0); (twin.material as PBRMaterial).emissiveColor = new Color3(1, 0.8, 0.5); (dim.material as PBRMaterial).emissiveColor = new Color3(0.5, 0.4, 0.2);
+    expect([recipeOf(twin) === recipeOf(lamp), recipeOf(dim) === recipeOf(lamp)]).toEqual([true, false]);
     f.drop(); expect([wood.layerMask === 0, plank.layerMask === 0]).toEqual([false, false]);
+  });
+  it('joins flat thin-instanced scenery, every copy at its place and in its light; a textured or batched (__) one is not asked', () => {
+    const s = mk();
+    const prop = (name: string, hex: string, xs: number[]): Mesh => { const m = MeshBuilder.CreateBox(name, { size: 1 }, s), t = new PBRMaterial(`${name}_m`, s); t.albedoColor = Color3.FromHexString(hex); t.metallic = 0; t.roughness = 0.9; m.material = t;
+      const b = new Float32Array(xs.length * 16); xs.forEach((x, i) => Matrix.Translation(x, 0, 0).copyToArray(b, i * 16)); m.thinInstanceSetBuffer('matrix', b, 16, true); return m; };
+    const bark = prop('tree_primitive0', '#ff0000', [0, 10]), leaf = prop('tree_primitive1', '#00ff00', [0, 10, 20]); prop('__felThin_x', '#0000ff', [5]);
+    leaf.thinInstanceSetBuffer('color', new Float32Array([1, 1, 1, 1, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1]), 4, true);
+    const flat = flatScenery(s); expect(flat).toEqual([bark, leaf]);
+    const f = foldVenueSet(s, flat), one = f.joins[0]; expect([f.joins.length, f.hidden, one.getTotalVertices()]).toEqual([1, 2, 5 * 24]);
+    const P = one.getVerticesData(VertexBuffer.PositionKind)!, C = one.getVerticesData(VertexBuffer.ColorKind)!, mid = (k: number) => Array.from({ length: 24 }, (_, v) => P[(k * 24 + v) * 3]).reduce((a, b) => a + b, 0) / 24;
+    expect([0, 1, 2, 3, 4].map((k) => Math.round(mid(k)))).toEqual([0, 10, 0, 10, 20]);
+    expect([C[0], C[2 * 96 + 1], C[3 * 96 + 1], C[4 * 96 + 1]]).toEqual([1, 1, 0.5, 1]);
+    f.show(false); expect([one.layerMask, bark.layerMask === 0]).toEqual([0, false]); f.show(true); expect([one.layerMask === 0, bark.layerMask]).toEqual([false, 0]);
   });
 });
 
