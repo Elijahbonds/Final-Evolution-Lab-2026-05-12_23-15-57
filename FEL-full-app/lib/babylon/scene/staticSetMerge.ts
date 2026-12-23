@@ -22,7 +22,7 @@
 //   * ANY CHANGE PUTS THE PIECES BACK that frame (a fade, a hide, a material, a move, a disposal), and they merge again if it is undone.
 //   * NOTHING ELSE SEES THE MERGED MESH: its name starts `__`, it casts nothing, answers no ray, and opts out of the occluder fade.
 import { Matrix, Mesh, MultiMaterial, PickingInfo, SubMesh, VertexBuffer, VertexData } from '@babylonjs/core';
-import type { AbstractMesh, Light, Material, Observer, PBRMaterial, Scene } from '@babylonjs/core';
+import type { AbstractMesh, Light, Material, Observer, Scene } from '@babylonjs/core';
 import { THIN_HIDE_MASK, plainLookOf } from './thinLodBatch';
 
 export const SET_PREFIX = '__felSet_';
@@ -76,10 +76,9 @@ export function copiesOwner(m: Mesh): Mesh | null | 'unknown' {
 const MAT_NAMES = new Set(['name', 'id', 'uniqueId', 'metadata', 'reservedDataStore', 'customType', 'tags']);
 /** What a material draws, as a string: equal strings draw the same. Its class, its serialized values but its names, its textures by the
  *  GPU texture itself (a painted texture has no file to compare), and its plugins. A material that cannot be read is its own look. */
-export function lookKey(m: Material, butColour = false): string {
+export function lookKey(m: Material): string {
   try {
     const o = (m as unknown as { serialize(): Record<string, unknown> }).serialize();
-    if (butColour) delete o.albedo;
     const strip = (v: unknown): unknown => {
       if (Array.isArray(v)) return v.map(strip);
       if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([k]) => !MAT_NAMES.has(k) && k !== 'url' && k !== 'base64String').sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, strip(x)]));
@@ -160,7 +159,7 @@ const definesOf = (s: SubMesh | undefined): string | null => (s?.materialDefines
 const sameLights = (a: readonly Light[], b: readonly Light[]): boolean => a.length === b.length && a.every((l, i) => l === b[i]);
 
 interface Piece { mesh: Mesh; sub: number; material: Material | null; thin: Float32Array | null; count: number; flag: number; world: Float32Array; layerMask: number; }
-interface Batch { merged: Mesh; multi: MultiMaterial; pieces: Piece[]; tints: Tint[]; ready: boolean; on: boolean; gone: boolean; waited: number; why: string }
+interface Batch { merged: Mesh; multi: MultiMaterial; pieces: Piece[]; ready: boolean; on: boolean; gone: boolean; waited: number; why: string }
 
 export interface StaticSetHandle {
   /** Bake what `collect` returns now that is not merged yet. Returns the pieces taken. */
@@ -192,21 +191,7 @@ export interface StaticSetOpts {
   zone?: (m: AbstractMesh) => string;
   /** Draw the looks in the order the pieces were drawn (by material, Babylon's painter order): it decides where two pieces lie at one depth. */
   painterOrder?: boolean;
-  /** Pieces whose paint may ride in the vertices: looks alike in all but a flat albedo are one draw. The first paint stays the material and the
-   *  others are a ratio to it (the shader multiplies the two before anything else reads them). */
-  tint?: (m: Mesh) => boolean;
 }
-/** A flat paint that can be a ratio, or be the one the ratios are to: PBR, no albedo map, no channel at (or near) zero. */
-function flatPaint(m: Mesh): PBRMaterial | null {
-  const p = m.material as PBRMaterial, c = p?.albedoColor;
-  return p?.getClassName() === 'PBRMaterial' && !p.albedoTexture && m.useVertexColors && !m.hasVertexAlpha && Math.min(c.r, c.g, c.b) > 1e-3 ? p : null;
-}
-interface Tint { m: PBRMaterial; lead: PBRMaterial; at: number[]; leadAt: number[] }
-const rgb = (p: PBRMaterial): number[] => [p.albedoColor.r, p.albedoColor.g, p.albedoColor.b];
-const same3 = (a: number[], b: number[]): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-/** A paint changed in place since the bake: the vertices hold the old one. */
-const repainted = (t: Tint): boolean => !same3(rgb(t.m), t.at) || !same3(rgb(t.lead), t.leadAt) || !t.m.emissiveColor.equals(t.lead.emissiveColor)
-  || t.m.roughness !== t.lead.roughness || t.m.metallic !== t.lead.metallic || t.m.environmentIntensity !== t.lead.environmentIntensity || t.m.directIntensity !== t.lead.directIntensity;
 
 /** Mount the merge for a mode's still set. `collect` lists the candidates (asked again on every add(): the kit lands late). */
 export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>, opts: StaticSetOpts = {}): StaticSetHandle {
@@ -243,25 +228,17 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
   const build = (list: Mesh[]): void => {
     const looks = new Map<string, Mesh[]>();
     if (opts.painterOrder) list = [...list].sort((a, b) => a.material!.uniqueId - b.material!.uniqueId);
-    for (const m of list) { const k = opts.tint?.(m) && flatPaint(m) ? `tint:${lookKey(m.material!, true)}` : lookKey(m.material!); (looks.get(k) ?? looks.set(k, []).get(k)!).push(m); }
-    const out: Baked = { data: {}, indices: [], vertices: 0 }, pieces: Piece[] = [], cuts: Array<[number, number, number, number]> = [], mats: Material[] = [], tints: Tint[] = [], paint: Array<[number, number, number[]]> = [];
+    for (const m of list) { const k = lookKey(m.material!); (looks.get(k) ?? looks.set(k, []).get(k)!).push(m); }
+    const out: Baked = { data: {}, indices: [], vertices: 0 }, pieces: Piece[] = [], cuts: Array<[number, number, number, number]> = [], mats: Material[] = [];
     for (const ms of looks.values()) {
       const v0 = out.vertices, i0 = out.indices.length;
       for (const m of ms) {
-        const o = places.get(m), from = out.vertices;
+        const o = places.get(m);
         bakeInto(m, out, o ? thinOf(o)!.matrixData! : null);
-        if (m.material !== ms[0].material && opts.tint?.(m) && flatPaint(m)) {
-          const t: Tint = { m: m.material as PBRMaterial, lead: ms[0].material as PBRMaterial, at: rgb(m.material as PBRMaterial), leadAt: rgb(ms[0].material as PBRMaterial) };
-          if (!same3(t.at, t.leadAt)) { tints.push(t); paint.push([from, out.vertices, t.at.map((c, i) => c / t.leadAt[i])]); }
-        }
         const w = m.getWorldMatrix();
         pieces.push({ mesh: m, sub: mats.length, material: m.material, thin: m.hasThinInstances ? thinOf(m)!.matrixData! : null, count: m.thinInstanceCount, flag: w.updateFlag, world: Float32Array.from(w.m), layerMask: m.layerMask });
       }
       cuts.push([v0, out.vertices - v0, i0, out.indices.length - i0]); mats.push(ms[0].material!);
-    }
-    if (paint.length) {
-      const col = (out.data[VertexBuffer.ColorKind] ??= new Array<number>(out.vertices * 4).fill(1));
-      for (const [a, z, k] of paint) for (let v = a; v < z; v++) for (let c = 0; c < 3; c++) col[v * 4 + c] *= k[c];
     }
     const first = list[0], merged = new Mesh(`${SET_PREFIX}${tag}_${serial++}`, scene);
     const vd = new VertexData(); for (const [k, v] of Object.entries(out.data)) vd.set(new Float32Array(v), k);
@@ -280,7 +257,7 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
     merged.freezeWorldMatrix();
     // a light that names its meshes reaches the merged mesh as it reaches its pieces (the group shares its lights: groupKey)
     for (const l of scene.lights) for (const lst of [l.includedOnlyMeshes, l.excludedMeshes]) if (lst?.includes(first) && !lst.includes(merged)) lst.push(merged);
-    batches.push({ merged, multi, pieces, tints, ready: false, on: false, gone: false, waited: 0, why: 'warming' });
+    batches.push({ merged, multi, pieces, ready: false, on: false, gone: false, waited: 0, why: 'warming' });
   };
 
   const tick = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
@@ -288,7 +265,6 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
       if (b.gone) continue;
       let why = held ? 'held' : '';
       if (!why) for (const p of b.pieces) if ((why = pieceChanged(p))) break;
-      if (!why && b.tints.some(repainted)) why = 'repainted';
       if (why === 'disposed') { drop(b, why); for (const p of b.pieces) taken.delete(p.mesh); continue; }   // (field-perf: the pieces left may merge again on the next add)
       if (why) {
         if (b.on || b.why !== why) back(b, why);

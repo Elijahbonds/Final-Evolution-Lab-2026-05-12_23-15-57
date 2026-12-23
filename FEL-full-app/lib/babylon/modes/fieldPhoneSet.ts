@@ -5,6 +5,8 @@
 //   * THE MARKS AND BALLS ARE SHADOW MOVERS from the start. Counted as scenery, the first showing or move of a landing ring, a pitch or a
 //     plane re-drew every still caster into the phone's shadow map in one frame (30 extra draws in tennis, 80 in baseball).
 //   * THE STILL SET IS MERGED by material (scene/staticSetMerge: the same pixels, or the pieces draw themselves).
+//   * THE SKY BEHIND THE SKY is not drawn: the harness's backdrop dome is mounted before the venue builds its own, smaller and opaque one
+//     round it (basketball's perf.coveredSkyOff, found by hoops-p08; here it is hidden, not freed, so a moment with no venue sky has it).
 import { TimingTools } from '@babylonjs/core/Misc/timingTools';
 import type { AbstractMesh, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
@@ -83,6 +85,29 @@ export function mountFieldPhoneFx(scene: Scene, modeId: string): { dispose(): vo
   return phone && FIELD_PHONE_CEILING[modeId] === 0 && fieldPhoneFxOn(modeId) ? muteSteadyStreams(scene) : null;
 }
 
+/** Hides the backdrop dome and ring while the camera stands inside a shown, opaque venue sky. `hold(true)` shows them again (the picture check). */
+export function mountCoveredSky(scene: Scene): { hold(off: boolean): void; dispose(): void } {
+  const named = (re: RegExp): AbstractMesh[] => scene.meshes.filter((m) => re.test(m.name));
+  let skies = named(/^nexus_sky$/), behind = named(/^bk_(dome|ring)$/), held = false;
+  const hidden = new Set<AbstractMesh>();
+  const born = scene.onNewMeshAddedObservable.add(() => { skies = []; });   // read again next frame: a mesh is added before it is named
+  const covers = (m: AbstractMesh): boolean => {
+    if (m.isDisposed() || !m.isEnabled() || !m.isVisible || m.visibility !== 1 || !m.material || m.material.needAlphaBlendingForMesh(m) || !m.isReady(true)) return false;
+    const b = m.getBoundingInfo().boundingSphere, c = scene.activeCamera;
+    return !!c && c.globalPosition.subtract(b.centerWorld).length() < m.getBoundingInfo().boundingBox.extendSizeWorld.x * 0.9;
+  };
+  const show = (): void => { for (const m of hidden) if (!m.isDisposed()) m.isVisible = true; hidden.clear(); };
+  const tick = scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
+    if (!skies.length) { skies = named(/^nexus_sky$/); behind = named(/^bk_(dome|ring)$/); }
+    if (held || !skies.some(covers)) { show(); return; }
+    for (const m of behind) if (m.isVisible && !m.isDisposed()) { m.isVisible = false; hidden.add(m); }
+  });
+  return {
+    hold(off) { held = off; },
+    dispose() { scene.onNewMeshAddedObservable.remove(born); scene.onBeforeActiveMeshesEvaluationObservable.remove(tick); show(); },
+  };
+}
+
 /** Mount both for a mode of the table, after its load(). Null off the phone, with the knob at 0, or for any other mode. */
 export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandle | null {
   if (!fieldPhoneSetOn(scene)) return null;
@@ -91,7 +116,8 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
   for (const m of scene.meshes) if (isMover(m.name, f)) markShadowMover(m);
   const born = scene.onNewMeshAddedObservable.add((m) => { if (isMover(m.name, f)) markShadowMover(m); });   // a pickup or a trail built in play
   const set = f.merge ? mountStaticSet(scene, modeId, () => fieldSetPieces(scene, f), {
-    painterOrder: true, tint: (m) => m.name.startsWith('vs_'), ...(f.zones ? { zone: (m: AbstractMesh) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) }) : null;
+    painterOrder: true, ...(f.zones ? { zone: (m: AbstractMesh) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) }) : null;
+  const sky = mountCoveredSky(scene);
   let gone = false;
   const go = (): void => { if (!gone && !scene.isDisposed) set?.add(); };
   // a task later, as football's: LightRig gives the last-built pieces their shadow receiving in a task of its own
@@ -100,12 +126,12 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
   if (set) { venuesOf(scene).forEach(landed); heard.set(scene, landed); }
   return {
     add: () => set?.add() ?? 0,
-    hold: (off) => set?.hold(off),
+    hold(off) { set?.hold(off); sky.hold(off); },
     stats: () => set?.stats() ?? { batches: 0, on: 0, pieces: 0, looks: 0, why: [], left: [] },
     dispose() {
       gone = true; heard.delete(scene);
       scene.onNewMeshAddedObservable.remove(born);
-      set?.dispose();
+      set?.dispose(); sky.dispose();
     },
   };
 }

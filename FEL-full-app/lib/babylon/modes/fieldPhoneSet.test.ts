@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Color3, FreeCamera, HemisphericLight, Mesh, MeshBuilder, NullEngine, ParticleSystem, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
+import { FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountCoveredSky, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
 import { FIELD_PHONE_CEILING, FIELD_PHONE_FX, GOLF_PHONE_FX } from './fieldPhoneFx';
 import { particleBudget, phoneModeCeiling } from '../visual/ParticleBudget';
 import { movesByConstruction } from '../scene/ShadowCache';
@@ -140,5 +140,28 @@ describe('the particle cut the owner chooses (perf.golfPhoneFx, perf.fieldPhoneF
     const h = mountFieldPhoneFx(s, 'golf')!; s.render(); expect(trail.emitRate).toBe(0);
     trail.emitRate = 55; h.dispose(); s.render(); expect(trail.emitRate).toBe(55);
     expect(mountFieldPhoneFx(s, 'tiebreak')).toBeNull();   // its row holds some: trimmed, not muted
+  });
+});
+
+describe('the sky behind the sky (mountCoveredSky)', () => {
+  it('hides the backdrop dome only while the camera stands inside a shown, opaque venue sky', async () => {
+    const eng = new NullEngine(), s = new Scene(eng), cam = new FreeCamera('c', new Vector3(0, 2, 0), s);
+    const paint = (n: string): PBRMaterial => new PBRMaterial(n, s);
+    const dome = MeshBuilder.CreateSphere('bk_dome', { diameter: 560, sideOrientation: Mesh.BACKSIDE }, s); dome.material = paint('d');
+    const h = mountCoveredSky(s);
+    s.render(); expect(dome.isVisible).toBe(true);   // no venue sky yet
+    const sky = MeshBuilder.CreateSphere('nexus_sky', { diameter: 400, sideOrientation: Mesh.BACKSIDE }, s); sky.material = paint('k');
+    for (let i = 0; i < 40 && dome.isVisible; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); }
+    expect(dome.isVisible).toBe(false);
+    for (const [name, off, on] of [
+      ['held for the picture check', () => h.hold(true), () => h.hold(false)],
+      ['the venue put away', () => sky.setEnabled(false), () => sky.setEnabled(true)],
+      ['a fading sky', () => { sky.visibility = 0.5; }, () => { sky.visibility = 1; }],
+      ['the camera outside it', () => { cam.position.x = 260; }, () => { cam.position.x = 0; }],
+    ] as Array<[string, () => void, () => void]>) {
+      off(); s.render(); s.render(); expect(dome.isVisible, name).toBe(true);
+      on(); s.render(); s.render(); expect(dome.isVisible, name).toBe(false);
+    }
+    h.dispose(); expect(dome.isVisible).toBe(true); eng.dispose();
   });
 });
