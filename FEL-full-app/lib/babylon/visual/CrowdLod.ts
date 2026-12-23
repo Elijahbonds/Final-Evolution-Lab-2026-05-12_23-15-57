@@ -103,12 +103,14 @@ export function registerCrowdBody(scene: Scene, root: TransformNode): void {
   }
 }
 
-/** lane/models-p: take a phone crowd body out of the shadow map the moment it lands (1), or at the first distance check (0, as before). */
+/** lane/models-p: take a phone crowd body out of the shadow map the moment it lands (1), or at the first distance check (0, as before).
+ *  0 until the shipped build and the tests are run at 1 (lane/models-q): in the modes below no phone row moved up on shadow draws, upright or sideways (docs/FEEL-PANEL.md "models-q"). */
 export const CROWD_PHONE_CAST_NOW = 0;
 /** The modes (scene.metadata.felModeId) whose phone rows were measured with it at 1, upright and sideways, and held. Measured, never
- *  guessed (docs/FEEL-PANEL.md "models-q"), as core/autoLod.ts's AUTO_LOD_ROWS. Not listed, so as before there: the fight modes (karate,
- *  karate_vs, mixedcombat: lane/fight-b was changing them) and the Coast's zone towns. */
-export const CROWD_PHONE_CAST_ROWS: readonly string[] = ['skateboard', 'dance'];
+ *  guessed, as core/autoLod.ts's AUTO_LOD_ROWS. Not listed, so as before there: the fight modes (karate, karate_vs, mixedcombat:
+ *  lane/fight-b was changing them) and the Coast's zone towns. */
+export const CROWD_PHONE_CAST_ROWS: readonly string[] = ['skateboard', 'dance', 'snowboard' /* Snowboard Slalom's scene name */, 'bigair', 'surf', 'golf', 'derby', 'velocitykart',
+  'brainbrawl', 'dunk', 'onevone', 'threevthree', 'dunkduel', 'threepoint'];
 /** Pure: does the rule run in this mode? A scene that names no mode (a tool, a test) follows the knob. */
 export function crowdPhoneCastFor(modeId: string | null | undefined, on: number, rows: readonly string[] = CROWD_PHONE_CAST_ROWS): boolean {
   return on >= 0.5 && (!modeId || rows.includes(modeId));

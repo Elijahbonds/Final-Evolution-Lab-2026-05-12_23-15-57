@@ -1,4 +1,5 @@
 // A9.9 (visual-foundation, 2026-10-06): a crowd body far from the camera drops its ink hull and its cast shadow.
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DirectionalLight, FreeCamera, MeshBuilder, NullEngine, Scene, ShadowGenerator, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
 import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
@@ -131,6 +132,13 @@ describe('perf.crowdPhoneCastNow', () => {
     for (const id of CROWD_PHONE_CAST_ROWS) { expect(crowdPhoneCastFor(id, 1)).toBe(true); expect(crowdPhoneCastFor(id, 0)).toBe(false); }
     for (const id of ['karate', 'karate_vs', 'mixedcombat', 'coast_zone', 'football']) expect(crowdPhoneCastFor(id, 1)).toBe(false);
     expect(crowdPhoneCastFor(undefined, 1)).toBe(true); expect(crowdPhoneCastFor(undefined, 0)).toBe(false);
+  });
+  it('models-q: every listed name is one a mode gives its own scene (the slalom is registered snowboard_slalom but its scene is snowboard)', () => {
+    const dir = 'lib/babylon/modes';
+    const src = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'modeConfigs.ts').map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
+    const named = (id: string) => new RegExp(`modeId: '${id}'`).test(src);
+    expect(named('snowboard_slalom')).toBe(false);   // the control: a registry name alone does not count
+    for (const id of CROWD_PHONE_CAST_ROWS) expect(named(id), id).toBe(true);
   });
   it('1 leaves a desktop body alone: the distance rule still decides there', () => {
     withKnob(1, () => {

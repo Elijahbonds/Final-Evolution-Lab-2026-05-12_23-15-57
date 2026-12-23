@@ -114,7 +114,12 @@ for (const mode of MODES) for (const prof of PROFILES) {
     try {
       const feel = side === 'lod' ? { [LISTED.includes(mode) ? 'perf.autoLodRows' : 'perf.autoLod']: 1 } : null;
       await p.goto(`${PAGE}?mode=${mode}&perf=off${feel ? `&feel=${encodeURIComponent(JSON.stringify(feel))}` : ''}`, { waitUntil: 'domcontentloaded' });
-      await p.waitForFunction(() => { const W = window as any; if (W.__phase === 'ready' || W.__phase === 'paused') W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }), W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); return W.__phase === 'playing' || W.__phase === 'error'; }, null, { polling: 1500 });
+      // START once, then wait: a second press in the queue pauses the mode the moment it is playing. Playing must hold for 1.5 s.
+      for (let n = 0, held = 0; n < 400 && held < 3; n++) {
+        const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break;
+        if (ph === 'playing') { held++; await p.waitForTimeout(500); continue; } held = 0;
+        if (ph === 'ready' || ph === 'paused') { await p.evaluate(() => { const W = window as any; W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }); W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); }); await p.waitForTimeout(4000); } else await p.waitForTimeout(1000);
+      }
       const phase = await p.evaluate(() => (window as any).__phase); if (phase !== 'playing') { say(`${side} phase ${phase} ${await p.evaluate(() => (window as any).__err)}`); continue; }
       await p.evaluate(PLAY);
       await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });

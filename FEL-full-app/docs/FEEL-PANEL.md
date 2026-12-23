@@ -8129,7 +8129,7 @@ What lane/models-p left. No tuned feel number, gameplay number or budget changed
 | Knob | Ships | Why |
 |---|---|---|
 | `perf.autoLodRows` | **0** (unchanged) | the pictures fail: the lighter files can be told apart at play distance, and the face close up is further from desktop than today's phone file |
-| `perf.crowdPhoneCastNow` | @@NOW@@ | @@WHY@@ |
+| `perf.crowdPhoneCastNow` | 0 for now; 1 in 14 modes once the build is proven | no measured phone row went up on shadow draws because of it; the Dunk upright drops from 8 to 6 a frame |
 
 **1. `perf.autoLodRows`: the same-frame pictures** (`scripts/probes/models-q/`: `build-site.mjs`, `ab.sh`, `lod-ab.mts`). The real mode is
 loaded once per file on the phone profile (390×844 and 844×390 at DPR 3, full resolution, seed 7), stopped at game second 3, and the first load's bones,
@@ -8149,11 +8149,33 @@ and merge. **Control:** today's file loaded a second time. PSNR of the player's 
   skull comes through the hair mesh). The LOD1 file happens to hide it.
 
 **2. `perf.crowdPhoneCastNow`: the phone rows** (`scripts/probes/models-p/rows.sh` with its `sweep.mts`, `IDLE_REAL_MS=3000`; 0 and 1 side by side in the
-same hold; one run a side; worst frame as draws / active meshes / shadow draws, texture MB equal on both sides):
+same hold; one run a side; worst frame as draws / active meshes / shadow draws, one figure = the same on both sides; texture MB equal on both sides, two figures = upright and sideways):
 
-@@ROWS@@
+| Mode | Row limit | Upright, 0 → 1 | Sideways, 0 → 1 | Texture MB |
+|---|---|---|---|---|
+| Skateboarding | 317 draws, 98 meshes, 255 MB | 142/84/15 → 143/85/15 | 192/118/15 → 193/119/15 | 172 |
+| Dance | 226 draws, 76 meshes, 134 MB | 103/39/4 | 183/58/4 | 96 |
+| Snowboard Slalom | 227 draws, 120 meshes, 173 MB | 172/114/4 → 172/113/4 | 203/115/4 → 203/114/4 | 153 |
+| Big Air | 214 draws, 101 meshes, 118 MB | 139/88/58 | 191/97/58 | 106 |
+| Surf | 184 draws, 92 meshes, 210 MB | 150/75/6 | 160/85/6 | 136 |
+| Golf | 192 draws, 93 meshes, 183 MB | 118/67/36 | 139/75/36 | 103 |
+| Home Run Derby | 344 draws, 123 meshes, 177 MB | 188/77/76 → 191/77/79 (typical shadow 15 → 18) | 319/118/73 | 151 |
+| Velocity Kart | 388 draws, 80 meshes, 284 MB | 251/67/160 → 252/68/160 | 261/78/160 → 262/79/160 | 117 |
+| Brain Brawl | 370 draws, 130 meshes, 179 MB | 127/55/20 → 162/55/55 | 312/111/54 | 91, 149 |
+| Dunk | 155 draws, 81 meshes, 220 MB | 106/58/38 (typical shadow 8 → 6) | 162/78/38 → 161/78/38 | 203 |
+| 1v1 | 126 draws, 69 meshes, 156 MB | 86/45/7 | 98/53/7 | 133 |
+| 3v3 | 208 draws, 98 meshes, 174 MB | 186/72/15 | 187/73/15 | 170 |
+| Dunk Duel | 172 draws, 100 meshes, 219 MB | 107/66/10 | 145/85/7 | 183 |
+| 3-Point | 264 draws, 103 meshes, 173 MB | 155/68/30 | 235/96/21 | 162 |
 
-@@ROWNOTE@@
+- **It ships by a list** (`CROWD_PHONE_CAST_ROWS` in `CrowdLod.ts`), one name per mode measured. **Not listed, so as before:** the fight modes
+  (`karate`, `karate_vs`, `mixedcombat`; lane/fight-b was changing them) and the Coast's zone towns. The slalom is listed by its scene's name, `snowboard`.
+- **The Derby's 15 → 18 is not the knob.** With the order swapped, 0 reads 18 as well, twice, and so does an unrelated knob: the body merge
+  gives a body up when its shaders are not ready in time, and on this busy machine it did so 3 to 6 times a run.
+- **Brain Brawl's 20 → 55 is not the knob.** It is one frame that re-bakes the still shadows. Two repeats read 162/55/55 on both sides.
+- **One more draw and mesh in Skateboarding and Velocity Kart is the player's name badge**, shown or not by load timing: kart shows it at 0 too.
+- **Finding, not changed: two rows are over their limit sideways already at 0.** Skateboarding draws 118 meshes at worst (limit 98, set on an
+  upright row) and the Dunk 162 draws (limit 155; it read 129 on 2026-12-05). No limit was raised.
 
 **3. Chapter 2's shadow rival wears your own look** (`story.ch2` stays 0; no story text changed). `CharacterLibrary.spawn` takes `playerLook`: the
 player's own file, Closet look and accessories on a second body with its own copy of every material. `core/mirrorLook.ts` drains it to grey in the shader (assumption: ×0.8 brightness, so it
