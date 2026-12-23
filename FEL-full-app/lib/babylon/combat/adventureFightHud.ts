@@ -12,6 +12,7 @@
 import type { DefaultRenderingPipeline, Scene, TargetCamera } from '@babylonjs/core';
 import type { SuperEvent } from '../adventure/combat';
 import { mountPresentation, type Presentation } from './presentation';
+import { worldSees } from './superCut';
 import { mountSuperDirector, type SuperDirector, type SuperJuice } from './superDirector';
 import { mountOverheadBars, type OverheadBars, type OverheadIn } from './overheadBars';
 import { combatBars2On, combatUltimatesOn, superById, type SuperMode } from './supers';
@@ -151,7 +152,8 @@ export function fightSupersTick(ctx: SupersCtx, h: SupersHost, mode: Extract<Sup
   let m = SUPERS.get(ctx.scene);
   if (!m) {
     const pres = mountPresentation(ctx.scene, ctx.lights?.pipeline ?? null);
-    const made: MountedSupers = { pres, dir: mountSuperDirector({ mode, scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, stingers: false }), ev: [] };   // (no stinger: the sim does not hold for one)
+    const made: MountedSupers = { pres, dir: mountSuperDirector({ mode, scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, stingers: false,
+      floor: () => (h.playerId ? h.world.actors.get(h.playerId)?.pos.y : undefined) ?? 0, sees: worldSees(ctx.scene) }), ev: [] };   // lane/fight-b: the fight stands on ramps and roofs, between walls   // (no stinger: the sim does not hold for one)
     m = made;
     SUPERS.set(ctx.scene, made);
     ctx.scene.onDisposeObservable.addOnce(() => { made.dir.dispose(); made.pres.dispose(); SUPERS.delete(ctx.scene); });

@@ -312,7 +312,7 @@ function rivalLooks(scene: Scene, S: St): Map<ActorId, RivalLook> {
   for (const [id, b] of S.bodies) {
     const fid = S.budget.of(id);
     if (id === BR_PLAYER_ID || !b.char || !b.imp || (fid !== 'full' && fid !== 'reduced')) { kept.delete(id); continue; }
-    const p = b.root.position, far = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), room = 4 + far * 0.15;
+    const p = b.root.position, far = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), room = 1.3 + far * 0.1;
     const d = id === `${BR_PLAYER_ID}:summon` || id === lock ? 0 : far;   // your partner and the one you locked on always keep a body
     const r = kept.get(id) ?? { d, inView: true, was: false, look: 'body' as const }; kept.set(id, r);
     r.was = r.look === 'body'; r.d = d;
