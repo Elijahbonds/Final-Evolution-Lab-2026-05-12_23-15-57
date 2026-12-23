@@ -1187,7 +1187,7 @@ describe('the feel knob catalogue', () => {
   });
 
   it('lane/fight-perf: the fights phone switches are knobs in their own group, constants in fightPhone.ts', () => {
-    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR]] as const;
+    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR], ['perf.hordePhoneSet', FIGHT_PHONE.HORDE_PHONE_SET]] as const;
     expect(FEEL_KNOBS.filter((k) => k.group === 'Combat · phone').map((k) => k.id)).toEqual(ids.map(([id]) => id));
     for (const [id, v] of ids) {
       const k = FEEL_KNOB_BY_ID.get(id)!;

@@ -91,7 +91,7 @@ import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
 import { fightTally, resetFightTally, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
 import { mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
-import { hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
+import { hordePhoneBodies, hordePhoneCrowd, hordePhonePlain } from '../combat/fightPhone';   // lane/fight-perf: the horde's lighter, plain bodies on a phone
 import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { CombatAnimTree, type CombatAnimInput, type StrikeWeight } from '../anim/combatTree';
 import { BeatOwner } from '../anim/beatOwner';
@@ -600,7 +600,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
           position: pos, yawRad: Math.atan2(-pos.x, -pos.z),
           tint: skinTints[(wave + i) % skinTints.length],
           name: spawnName,
-          accessories: !fightPhonePlain(ctx.scene),   // lane/fight-perf (perf.fightPhonePlain): a phone's agents plain, a look cut
+          accessories: !hordePhonePlain(ctx.scene),   // lane/fight-perf (perf.fightPhonePlain with perf.hordePhoneSet): a phone agents plain, a look cut
           scale,
           startClip: STANCE,
           modeId: 'karate',
@@ -2004,10 +2004,10 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       const spots = crowdRing(arena, CROWD_GAP.karate, 14, CROWD_PHASE.karate).map((p) => new Vector3(p.x, 0, p.z));
       crowd = new Onlookers(ctx.scene, ctx.scene.metadata?.felTier === 'mobile' ? spots.filter((_, i) => i % 4 === 0).slice(0, hordePhoneCrowd(ctx.scene) ? 0 : HUNDRED_PHONE_ONLOOKERS) : spots, '#3B2A52',   // lane/fight-perf: none on a phone with perf.hordePhoneCrowd (a look cut)
        
-        undefined, { ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}), ...(fightPhonePlain(ctx.scene) ? { plain: true } : {}) });   // lane/fight-perf: the onlookers' lighter bodies (perf.hordePhoneBodies), plain (perf.fightPhonePlain)
+        undefined, { ...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}), ...(hordePhonePlain(ctx.scene) ? { plain: true } : {}) });   // lane/fight-perf: the onlookers' lighter bodies (perf.hordePhoneBodies), plain (perf.fightPhonePlain)
       if (!karateVenue) VenueKit.buildDojo(ctx.scene);
       EffectsKit.ambient(ctx.scene, 'dojo');
-      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene, { horde: true });   // lane/fight-perf (perf.fightPhoneSet + perf.hordePhoneSet)
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, { position: new Vector3(0, 0, 1.5), startClip: IDLE_CLIP });
       neverBindPose(player.animator, IDLE_CLIP);
       installSafePlay(player.animator, 'agent-player');

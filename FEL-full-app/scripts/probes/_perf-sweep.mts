@@ -162,7 +162,8 @@ const INSTRUMENT = `(() => {
       if (fr0.meshes > W.m) { W.m = fr0.meshes; W.meshes = { g: gNow, n: fr0.meshes, draws: fr0.draws, groups: grp() }; }
       if (fr0.parts > W.p) { W.p = fr0.parts; W.parts = { g: gNow, n: fr0.parts, sys: sysl() }; }
       if (fr0.draws > W.d) { const sc = scene.metadata && scene.metadata.felShadowCache; const st = sc ? sc.stats() : null;
-        W.d = fr0.draws; W.draws = { g: gNow, n: fr0.draws, shadow: sd, rt: od, meshes: fr0.meshes, bake: st ? String(st.lastReason) + ':' + st.bakes + ':' + st.state + ':' + (st.lastWho || '') : 'none', groups: grp() }; }
+        W.d = fr0.draws; W.draws = { g: gNow, n: fr0.draws, shadow: sd, rt: od, meshes: fr0.meshes, bake: st ? String(st.lastReason) + ':' + st.bakes + ':' + st.state + ':' + (st.lastWho || '') : 'none', groups: grp(),
+          bm: scene.__felBodyMerge ? scene.__felBodyMerge.detail().map((b) => b.root + ' | ' + b.lastChange + ' | ' + String(b.lastBuild).slice(0, 160) + ' | stable ' + b.stable + ' built ' + b.built + ' | inel ' + b.ineligible.join(',') + ' | ' + b.groups.map((x) => x.slice(-60)).join(' ; ')) : null }; }   // + the body merge's bodies at that frame (what last unmerged each)
     }
     ta = 0;
   });

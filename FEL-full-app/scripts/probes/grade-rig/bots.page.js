@@ -416,7 +416,8 @@
     // agent's) offset from you; the Hundred adds shop()). The stick walks you in along the camera's ground axes; in reach A and B in
     // turn; Y (the heavy, a special or a super where the meter buys one) every 3 s; X held for 0.4 s is the guard. Good: the guard goes
     // up when a swing lands inside 0.15 s and strikes come every 0.25 s; poor: the guard goes up at random (about one swing in eight
-    // read) and strikes come every 0.9 s from farther out (mostly whiffs). The shop between the Hundred's waves is closed with B.
+    // read) and strikes come every 0.9 s from farther out (mostly whiffs). The shop between the Hundred's waves is closed with B. In the
+    // Duel the good player picks the blade on the weapon card.
     function fighter() {
       let xUntil = -1, upAt = -1, upBtn = '', nextHit = 0, nextY = 180, sx = 9, sy = 9, alt = 0;
       counts.guards = 0; counts.strikes = 0;
@@ -425,6 +426,8 @@
           const fi = meta().fight;
           if (!fi || typeof fi.landsIn !== 'function') return;
           if (upAt >= 0 && f >= upAt) { release(upBtn); upAt = -1; }
+          // the Duel's weapon card (A fists, B blade, Y staff; 20 s, then the fists): the good player takes the blade
+          if (key === 'duel' && f === 240 && good) { press('B'); upBtn = 'B'; upAt = f + 4; return; }
           if (fi.shop && fi.shop()) { if (upAt < 0 && f % 60 === 0) { press('B'); upBtn = 'B'; upAt = f + 4; } return; }
           const foe = fi.foe ? fi.foe() : null;
           let x = 0, y = 0, d = 99;

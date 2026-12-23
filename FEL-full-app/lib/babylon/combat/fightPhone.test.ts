@@ -8,7 +8,7 @@ const knobs = new Map<string, number>();
 vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => knobs.get(id) ?? def }));
 
 import { FIGHT_PHONE_CEILING, FIGHT_PHONE_STEADY_CAP, PARTICLE_BUDGET, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, phoneModeCeiling, phoneSteadyCap } from '../visual/ParticleBudget';
-import { FIGHT_FAR_M, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from './fightPhone';
+import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from './fightPhone';
 
 const md = (felTier: string, felModeId: string) => ({ metadata: { felTier, felModeId } });
 const FIGHTS = ['showdown', 'duel', 'mixedcombat'] as const;
@@ -47,7 +47,7 @@ describe('the fights particle ceilings (perf.fightPhoneFx)', () => {
         expect(particleBudget(md(t, m) as never), `${m} ${t}`).toBe(PARTICLE_BUDGET[t as 'desktop' | 'high']);
       }
     }
-    expect(phoneSteadyCap(md('mobile', 'showdown') as never, 'petals', 24)).toBe(4);
+    expect(phoneSteadyCap(md('mobile', 'showdown') as never, 'petals', 24)).toBe(0);
     expect(phoneSteadyCap(md('mobile', 'showdown') as never, 'motes', 40)).toBe(0);
     expect(phoneSteadyCap(md('mobile', 'duel') as never, 'motes', 40)).toBe(3);
     expect(phoneSteadyCap(md('mobile', 'mixedcombat') as never, 'motes', 40)).toBe(0);
@@ -88,7 +88,8 @@ describe('the set and the horde switches', () => {
     }
     const horde = src('modes/KarateEndlessMode.ts');
     expect(horde).toContain("...(hordePhoneBodies(ctx.scene) ? { phoneLod: true } : {}),");
-    expect(horde).toContain('accessories: !fightPhonePlain(ctx.scene),');
+    expect(horde).toContain('accessories: !hordePhonePlain(ctx.scene),');
+    expect(horde).toContain('mountFightSetBatcher(ctx.scene, { horde: true })');
     // no feel number moved: the horde's phone live cap is still the shipped 10
     expect(src('core/HundredPacing.ts')).toMatch(/HORDE_LIVE_CAP_MOBILE = 10\b/);
   });
@@ -104,6 +105,20 @@ describe('the set and the horde switches', () => {
     const batch = src('combat/fightSetBatch.ts');
     expect(batch).toContain('mesh.layerMask = 0');            // hidden from the camera, never disabled (a disabled static re-bakes the shadow map)
     expect(batch).not.toMatch(/mesh\.setEnabled\(false\)/);
+    expect(FIGHT_PHONE_TRIM).toEqual(['rock_smallFlatA', 'rock_smallG', 'tree', 'tree_pineRoundA']);   // the apron stones, the two lone side trees
+    for (const t of FIGHT_PHONE_TRIM) expect(props).toContain(`model: '${t}'`);
+    expect(props).toContain("...ring('nature', 'tree_pineRoundB', 16");   // the pine ring is another model: it stays
+  });
+
+  it('the trim names a model exactly: tree does not take the pines', async () => {
+    const { farScenery } = await import('./fightSetBatch');
+    const mk = (name: string, x: number, z: number) => {
+      const m = { name, layerMask: 0x0fffffff, hasThinInstances: true, thinInstanceCount: 1, isEnabled: () => true, _thinInstanceDataStorage: { matrixData: new Float32Array(16) } };
+      m._thinInstanceDataStorage.matrixData[12] = x; m._thinInstanceDataStorage.matrixData[14] = z; return m;
+    };
+    const meshes = [mk('tree', -11, -8), mk('tree_pineRoundB_primitive0', 16, 0), mk('tree_pineRoundA_primitive1', 11, -9), mk('tree_default_primitive0', 0, -30), mk('dojo_primitive0', 0, -18), mk('__felThin_x', 0, -40)];
+    expect(farScenery({ meshes } as never, FIGHT_FAR_M, FIGHT_PHONE_TRIM)).toBe(3);
+    expect(meshes.map((m) => m.layerMask === 0)).toEqual([true, false, true, true, false, false]);
+    expect(farScenery({ meshes } as never, FIGHT_FAR_M, FIGHT_PHONE_TRIM)).toBe(0);   // idempotent
   });
 });
-

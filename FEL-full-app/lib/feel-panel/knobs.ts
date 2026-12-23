@@ -4796,10 +4796,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only, and a look cut: the four watching bodies at the ring edge are not built, each a full animated body. The fight itself is the same. 0 = as before.',
   },
   {
-    id: 'perf.fightPhoneFar', label: 'Fights on a phone: no far scenery past 25 m of the mat (the dojo back wall line and its trees)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.fightPhoneFar', label: 'Fights on a phone: no far scenery past 25 m of the mat (the dojo back wall line and its trees) and no apron stones', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FAR',
-    hint: 'Phone only, and a look cut: a scenery piece whose every copy stands past 25 m of the mat is not drawn. The dojo pavilion, the pines, the columns and the banners stay. 0 = as before.',
+    hint: 'Phone only, and a look cut: a scenery piece whose every copy stands past 25 m of the mat is not drawn, nor the two stones at the mat corners. The dojo pavilion, the pines, the columns and the banners stay. Not in the Duel. 0 = as before.',
+  },  {
+    id: 'perf.hordePhoneSet', label: 'Karate horde on a phone: take the fights set cuts too (batched lamps, plain accessories, no far scenery)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_SET',
+    hint: 'Phone only. The duels ship the set cuts; the horde stays as it was until the owner picks, since even with every looks-only cut it stands over its draw limit. 0 = the horde as before.',
   },
+
 
 ];
 

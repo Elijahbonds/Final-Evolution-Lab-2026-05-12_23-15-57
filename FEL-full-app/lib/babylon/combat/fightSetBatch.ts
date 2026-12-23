@@ -3,7 +3,7 @@
 import type { Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { mountThinGroup } from '../scene/thinLodBatch';
 import { markShadowMover } from '../scene/ShadowCache';
-import { FIGHT_FAR_M, fightPhoneFar, fightPhoneSet } from './fightPhone';
+import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneSetOn } from './fightPhone';
 // ── the set's twin pieces (perf.fightPhoneSet). The fight venues stand the Nexus venue's lamps (`lpost`, `lhead`: plain meshes, each lamp
 // its own material of the same values) and its banners more than once in a sideways view; 3-Point batches the same lamps the same way
 // (ThreePointMode trySetBatch, thinLodBatch.mountThinGroup: the same matrices, shader and pixels, one active mesh; a copy that is not
@@ -13,7 +13,8 @@ export const FIGHT_SET_TWINS = ['lpost', 'lhead', 'banner'] as const;
 
 /** On a phone with `perf.fightPhoneSet` on, batches the set's twin pieces once each, looking every 60 frames; with `perf.fightPhoneFar` on,
  *  stands down the far scenery (farScenery below) on the same looks. Returns its drop. Both off: nothing. */
-export function mountFightSetBatcher(scene: Scene, opts: { far?: boolean } = {}): () => void {
+export function mountFightSetBatcher(scene: Scene, opts: { far?: boolean; horde?: boolean } = {}): () => void {
+  if (opts.horde && !hordePhoneSetOn()) return () => {};   // the Hundred: only with perf.hordePhoneSet as well
   const batch = fightPhoneSet(scene), far = opts.far !== false && fightPhoneFar(scene);   // the Duel (inside, needs it not) passes far: false
   if (!batch && !far) return () => {};
   const done = new Set<string>();
@@ -21,7 +22,7 @@ export function mountFightSetBatcher(scene: Scene, opts: { far?: boolean } = {})
   const obs = scene.onBeforeRenderObservable.add(() => {
     if (tries > 40 || ++frame % 60 !== 0) return;
     tries++;
-    if (far) farScenery(scene, FIGHT_FAR_M);
+    if (far) farScenery(scene, FIGHT_FAR_M, FIGHT_PHONE_TRIM);
     if (!batch || done.size >= FIGHT_SET_TWINS.length) return;
     const order = new Map(scene.meshes.map((m, i) => [m, i] as const));
     for (const name of FIGHT_SET_TWINS) {
@@ -57,9 +58,10 @@ export function markFightersMovers(scene: Scene, roots: ReadonlyArray<TransformN
  * lane/fight-perf (perf.fightPhoneFar): the venue's thin-instanced scenery (VenueProps: one master per model part, every copy a matrix in
  * its buffer) whose EVERY copy stands farther than `farM` from the mat's centre is not drawn by the camera (never disposed: the venue's
  * own dispose still owns it). A master with one copy nearer stays whole. Names starting `__` (the app's own batches and merges) are left
- * alone. Returns how many it stood down. Idempotent.
+ * alone. A master named one of `trim` (a model's name, or one of its parts `<model>_primitive<n>`) goes wherever it stands.
+ * Returns how many it stood down. Idempotent.
  */
-export function farScenery(scene: Scene, farM: number): number {
+export function farScenery(scene: Scene, farM: number, trim: readonly string[] = []): number {
   let n = 0;
   for (const m of scene.meshes) {
     if (m.name.startsWith('__') || !m.isEnabled() || m.layerMask === 0) continue;
@@ -67,8 +69,9 @@ export function farScenery(scene: Scene, farM: number): number {
     if (!mesh.hasThinInstances || !mesh.thinInstanceCount) continue;
     const buf = (mesh as unknown as { _thinInstanceDataStorage?: { matrixData?: Float32Array | null } })._thinInstanceDataStorage?.matrixData;
     if (!buf) continue;
+    const trimmed = trim.some((t) => mesh.name === t || (mesh.name.startsWith(`${t}_primitive`) && /^\d+$/.test(mesh.name.slice(t.length + 10))));
     let near = false;
-    for (let i = 0; i < mesh.thinInstanceCount && !near; i++) { const x = buf[i * 16 + 12], z = buf[i * 16 + 14]; if (Math.hypot(x, z) <= farM) near = true; }
+    for (let i = 0; i < mesh.thinInstanceCount && !near && !trimmed; i++) { const x = buf[i * 16 + 12], z = buf[i * 16 + 14]; if (Math.hypot(x, z) <= farM) near = true; }
     if (near) continue;
     // out of the camera's pass (layerMask 0, bodyMerge's way), NOT disabled: the phone's cached shadow map reads a disabled static as a
     // blink and re-bakes every static caster in one frame (measured: Showdown 101-108 draws, 34 of them that bake)

@@ -13,8 +13,12 @@
 //   perf.fightPhonePlain the horde's agents and the fights' onlookers on a phone wear no dealt accessories (sleeves, chains, bands): a
 //                        LOOK CUT, said in the report; the two fighters keep theirs
 //   perf.hordePhoneCrowd the horde on a phone stands no onlookers round the ring (it stood 4): a LOOK CUT, said in the report
+//   perf.hordePhoneSet   the horde (the Hundred) takes the three set cuts above (fightPhoneSet, fightPhonePlain, fightPhoneFar) only
+//                        with this on too: the duels ship them, the horde, still over its draws row with every looks-only cut, stays
+//                        as it was until the owner picks (docs/FEEL-PANEL.md "fight-perf")
 //   perf.fightPhoneFar   the dojo fights on a phone draw no scenery whose every copy stands beyond FIGHT_FAR_M of the mat (the back
-//                        wall line and its trees): a LOOK CUT, said in the report; the owner's dojo pavilion (18 m) stays
+//                        wall line and its trees) nor the two apron stones and two lone side trees (FIGHT_PHONE_TRIM): a LOOK CUT; the
+//                        owner's dojo pavilion (18 m) stays
 //
 // Each is 0 = exactly as before. Each ships 1 only where it was measured inside every fight row it touches (docs/FEEL-PANEL.md,
 // "fight-perf").
@@ -26,6 +30,7 @@ export const HORDE_PHONE_BODIES = 0;
 export const FIGHT_PHONE_PLAIN = 0;
 export const HORDE_PHONE_CROWD = 0;
 export const FIGHT_PHONE_FAR = 0;
+export const HORDE_PHONE_SET = 0;
 
 type Md = { felTier?: string; felModeId?: string } | null | undefined;
 const onPhone = (scene: { metadata?: unknown }): boolean => (scene.metadata as Md)?.felTier === 'mobile';
@@ -50,3 +55,11 @@ export function fightPhoneFar(scene: { metadata?: unknown }): boolean { return o
 /** Scenery past this distance from the mat's centre (m, every copy of it) is not drawn on a phone with `perf.fightPhoneFar` (TUNED, new):
  *  the dojo set's back wall line (34 m) and its tree line (30 m) go; its pavilion (18 m), pines (16 m) and banners (13 m) stay. */
 export const FIGHT_FAR_M = 25;
+/** …and, with the same knob, the dojo set's two apron stones (venuePropSets 'dojo' NEAR: rock_smallFlatA, rock_smallG at the mat's corners)
+ *  and its two lone flanking trees (the mini-arena 'tree' at (-11, -8) and the 'tree_pineRoundA' at (11, -9)); a model of two parts is two
+ *  draws. Measured: Showdown stood 100-102 draws on its row of 99 with the stones alone. A LOOK CUT, said in the report. The pine ring,
+ *  the columns, the statue, the banners and the pavilion stay. */
+export const FIGHT_PHONE_TRIM: readonly string[] = ['rock_smallFlatA', 'rock_smallG', 'tree', 'tree_pineRoundA'];
+export const hordePhoneSetOn = (): boolean => feel('perf.hordePhoneSet', HORDE_PHONE_SET) >= 0.5;
+/** The horde's gate on the set cuts: fightPhonePlain for the horde's agents and onlookers. */
+export function hordePhonePlain(scene: { metadata?: unknown }): boolean { return fightPhonePlain(scene) && hordePhoneSetOn(); }
