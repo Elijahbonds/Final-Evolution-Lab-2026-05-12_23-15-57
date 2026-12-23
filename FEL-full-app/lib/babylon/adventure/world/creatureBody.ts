@@ -16,11 +16,11 @@
  * creature never bricks a mode (§4 item 5).
  */
 
-import { TransformNode, type AbstractMesh, type Observer, type Scene } from '@babylonjs/core';
+import { TransformNode, VertexBuffer, type AbstractMesh, type Observer, type Scene } from '@babylonjs/core';
 import type { AdventureActor, AdventureSave, Element, PartnerDef } from '../contracts';
 import { feel } from '@/lib/feel-panel/feel';
 import { animateBody, buildGardenBody, type Branch, type BodySpec, type GardenBody } from '@/lib/sanctuary/body';
-import { bakeGardenBody } from '@/lib/sanctuary/bodyBake';
+import { bakeGardenBody, type BakedBody } from '@/lib/sanctuary/bodyBake';
 import { SPECIES_SHAPE, VISITOR_LOOK } from '@/lib/sanctuary/roster';
 import { SANCTUARY_GROWTH_LOOK_ON, branchOf } from '@/lib/sanctuary/growth';
 import { ACCESSORIES, SANCTUARY_ACCESSORIES_ON, SANCTUARY_TINT_ON, TINTS, readLook } from '@/lib/sanctuary/custom';
@@ -100,6 +100,54 @@ export function landingPop(landSec: number): number {
   return 1 - LAND_SQUASH * Math.sin((landSec / LAND_SEC) * Math.PI);
 }
 
+// ── the size on the road (lane/creature-size; owner 2026-12-22, "Scale up, then on") ─────────────────────────────────────
+
+/**
+ * How much bigger than in the garden each shape is drawn on the road, so it reads as big at play distance as the capsule it replaces
+ * (scripts/probes/creature-size/measure.ts, the phone's story camera; stage 2 heights: the capsule 162 px; the pup 131 -> 161, the
+ * sprout 107 -> 161). `y` its height, `xz` its girth and length. The strider was already as tall (170 px) and only read thin, so it
+ * gains girth alone. The garden keeps its own size (body.ts STAGE_SCALE). [new, this lane; the garden's size was 1]
+ */
+export const ROAD_SIZE: Readonly<Record<GardenBody['shape'], { y: number; xz: number }>> = {
+  quad: { y: 1.23, xz: 1.23 }, strider: { y: 1, xz: 1.15 }, round: { y: 1.5, xz: 1.5 },
+};
+/** How far the capsule stand-in reached from its own axis at a stage (m; view.ts buildCreatureBody: k = 0.6 + 0.2 x stage, the head's
+ *  front at 1.0 k, the wings' corners at 1.03 k from stage 2). The road body never reaches past it. Pure. */
+export function standInReach(stage: number): number { const st = Math.max(0, stage), k = 0.6 + 0.2 * st; return k * (st >= 2 ? Math.hypot(1, 0.25) : 1); }
+/** The wings and the tail are drawn in to no less than this share of their size to keep that reach; past it the whole body gives. */
+const DRAW_IN_MIN = 0.6;
+/** The room above a body with no actor (a Coast creature): the partner's own solid (AdventureHost: 1.8 m). */
+const ROAD_HEIGHT = 1.8;
+
+/**
+ * Size a baked road body: ROAD_SIZE, then its wings and tail drawn in (never the body) until it stands inside `reach` and `height`,
+ * then, if that is not enough, the whole body. Measured on its own vertices at rest, so any species, line, accessory or Kaelor frame
+ * fits. Returns the wings' and tail's share. Build time only.
+ */
+export function fitRoadBody(g: GardenBody, baked: Pick<BakedBody, 'mesh' | 'update'>, reach: number, height: number): number {
+  const size = ROAD_SIZE[g.shape];
+  const drawn = [...g.wings, ...(g.tail ? [g.tail] : [])];
+  /** The body's worst share of the room it has (1 = at the limit) with the wings and tail at `c`. */
+  const over = (c: number): number => {
+    for (const n of drawn) n.scaling.setAll(c);
+    baked.update();
+    const p = baked.mesh.getVerticesData(VertexBuffer.PositionKind)!;
+    let r = 0, top = 0;
+    for (let i = 0; i < p.length; i += 3) { r = Math.max(r, Math.hypot(p[i], p[i + 2])); top = Math.max(top, p[i + 1]); }
+    return Math.max((r * size.xz) / reach, (top * size.y) / height);
+  };
+  // the whole body gives only what drawing the wings and tail right in cannot; then they are let out again as far as that leaves room
+  const whole = Math.min(1, 1 / over(drawn.length ? DRAW_IN_MIN : 1));
+  let c = 1;
+  if (over(1) * whole > 1 + 1e-6) {
+    let lo = DRAW_IN_MIN, hi = 1;
+    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (over(mid) * whole <= 1 + 1e-6) lo = mid; else hi = mid; }
+    over(c = lo);
+  }
+  g.root.scaling.set(size.xz * whole, size.y * whole, size.xz * whole);
+  return c;
+}
+
 // ── the body ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A road creature: the PlaceholderBody every caller takes, with the garden body inside it (for the probes and tests). */
@@ -114,10 +162,11 @@ export function buildRoadCreatureBody(scene: Scene, a: Pick<AdventureActor, 'id'
   const pose = new TransformNode(`adv_${a.id}_pose`, scene);
   pose.parent = root;
   let g: GardenBody | null = null;
+  let drawIn = 1;
   try {
     g = buildGardenBody(scene, { id: `road_${String(a.id).replace(/\W/g, '_')}`, ...spec, stage: Math.max(0, Math.round(stage)), trim: false, bake: false });   // lane/models-c: the road bakes its own (below)
     g.root.parent = pose;
-    bakeGardenBody(scene, g);
+    drawIn = fitRoadBody(g, bakeGardenBody(scene, g), standInReach(stage), a.height ?? ROAD_HEIGHT);   // lane/creature-size
   } catch (e) {
     g?.dispose(); pose.dispose(); root.dispose();
     throw e;
@@ -134,6 +183,10 @@ export function buildRoadCreatureBody(scene: Scene, a: Pick<AdventureActor, 'id'
     if (!root.isEnabled()) return;
     const pop = motion.air ? 1.06 : landingPop(motion.landSec);
     animateBody(body, motion.air ? 'idle' : motion.speed > 0.15 ? 'wander' : 'idle', motion.t, motion.t, motion.air ? 0 : motion.speed, phase, { pop });
+    // lane/creature-size: a squash widens the body by 1 / sqrt(pop); its wings and tail give that back, so it lands inside the same reach
+    const span = drawIn * (pop < 1 ? Math.sqrt(pop) : 1);
+    for (let i = 0; i < body.wings.length; i++) body.wings[i].scaling.setAll(span);
+    if (body.tail) body.tail.scaling.setAll(span);
     if (motion.air) {
       // a tucked pose in the air: the legs folded under, the wings out
       for (let i = 0; i < body.legs.length; i++) body.legs[i].rotation.x = body.shape === 'quad' ? (i < 2 ? -0.7 : 0.7) : 0.5;
