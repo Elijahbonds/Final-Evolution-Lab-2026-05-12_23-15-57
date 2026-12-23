@@ -103,7 +103,7 @@ const LISTED = ['onevone', 'threevthree', 'dunkduel', 'threepoint', 'volleyball'
 interface Side { pics: Record<string, Pic>; boxes: Record<string, (null | [number, number, number, number])[]>; files: string[]; tris: number[]; missing: string[]; extra: string[]; merge: unknown }
 for (const mode of MODES) for (const prof of PROFILES) {
   const t0 = Date.now(); const say = (m: string) => console.log(`[${mode} ${prof} ${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
-  let pose: string | null = null; const got: Record<string, Side> = {};
+  let pose: string | null = null; const cams: Record<string, string> = {}; const got: Record<string, Side> = {};
   for (const side of SIDES) {
     const ctx = await b.newContext({ viewport: VIEW[prof], deviceScaleFactor: 3, isMobile: true, hasTouch: true }); await ctx.addInitScript({ content: INIT });
     // the desktop file for the player's body only (the bundle's own hook: ./build-site.mjs)
@@ -138,6 +138,9 @@ for (const mode of MODES) for (const prof of PROFILES) {
         s.render(); const w = e.getRenderWidth(), hh = e.getRenderHeight(), vp = s.activeCamera.viewport.toGlobal(w, hh), I = s.getTransformMatrix().constructor.Identity();
         return O.map((x, k) => { if (!x || !R.P.bodies[k].on) return null; let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const n of ['Head', 'LeftHand', 'RightHand', 'LeftToeBase', 'RightToeBase', 'Hips']) { const q = bone(x, n); if (!q) continue; for (const dy of n === 'Head' ? [0, 0.24] : [0]) { const v = V.Project(new V(q.x, q.y + dy, q.z), I, s.getTransformMatrix(), vp); if (v.z < 0 || v.z > 1) return null; x0 = Math.min(x0, v.x / w); x1 = Math.max(x1, v.x / w); y0 = Math.min(y0, v.y / hh); y1 = Math.max(y1, v.y / hh); } } const m = 0.03; return [x0 - m, y0 - m, x1 + m, y1 + m]; }); })()`) as Array<[number, number, number, number] | null> | null;
         if (!boxes) { say(`${side} ${view}: no body to frame`); continue; }
+        // the first load's camera for this view, to the last digit (worked out again it moved a little: a rival control of 16.5 dB)
+        if (cams[view]) await p.evaluate(`(() => { const R = window.__RIG, c = ${cams[view]}; R.pose = c ? { p: R.V.FromArray(c.p), t: R.V.FromArray(c.t) } : null; })()`);
+        else cams[view] = await p.evaluate(`(() => { const q = window.__RIG.pose; return JSON.stringify(q ? { p: q.p.asArray(), t: q.t.asArray() } : null); })()`) as string;
         S.boxes[view] = boxes; S.pics[view] = await grab(p);
       }
       say(`${side} files ${JSON.stringify(S.files)} tris ${S.tris} missing ${JSON.stringify(S.missing)} extra ${JSON.stringify(S.extra)} merge ${JSON.stringify(S.merge)}`);
