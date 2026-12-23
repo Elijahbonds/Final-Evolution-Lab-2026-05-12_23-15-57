@@ -408,7 +408,7 @@
         // of 0.35 m or more is a corner, dived that way the frame the ball is struck (KeeperCore gradeDive: perfect inside
         // 0.09 s); a straight run-up stays big in the middle (▼). The poor player is grade-rig's.
         if (good) {
-          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0, brkNew = true, flickAt = 2.2;
+          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0, brkNew = true, flickAt = 2.2, round = false, cutAt = 4.5, wide = 3, went = 0, slideF = -1, curler = false;
           const senseX = 1, cl1 = (v) => Math.max(-1, Math.min(1, v));
           const tapA = (f) => { press('A'); upAt = f + 3; lastA = f; counts.presses++; };
           const dp = (d) => { emit({ t: 'dpad', dir: d, pressed: true }); emit({ t: 'dpad', dir: d, pressed: false }); };
@@ -430,9 +430,24 @@
               // flick is asked for somewhere between 2.35 and 1.95 m, so now and then he gets there first. A loose ball (a parry, the
               // frame) is hit again while it is in reach.
               if (s.phase === 'break') {
-                if (brkNew) { brkNew = false; side = rnd() < 0.5 ? -1 : 1; flickAt = 2.35 - rnd() * 0.4; }
-                if (s.loose && (counts.loose = counts.loose || []).length < 90) counts.loose.push([f, s.vaulting ? 1 : 0, +s.x.toFixed(1), +s.z.toFixed(1), +s.ballX.toFixed(1), +s.ballZ.toFixed(1), +s.keeperX.toFixed(1), +s.keeperZ.toFixed(1)].join(' '));
+                if (brkNew) { brkNew = false; side = rnd() < 0.5 ? -1 : 1; flickAt = 2.35 - rnd() * 0.4; round = rnd() < 0.6; cutAt = 4.5 + (rnd() - 0.5) * 0.8; wide = 3 + rnd(); went = 0; slideF = -1; curler = rnd() < 0.5; }
                 if (s.shot || s.vaulting) return;
+                // h5: a flick is saved better than half the time (his read, 0.62 and up) and its parry comes back while the striker is
+                // still in the air ("IN THE AIR"), so flicks alone lost shootouts (h3, h4: 60-68 on three seeds of six). A good striker
+                // also BEATS him ("…or beat him"): start 3-4 m wide, cut across as he comes, and finish into the corner he has left,
+                // half the time off the slide (LT, then A: the slide-cancel curler). Three runs in five; the rest are the flick.
+                if (round && !s.loose) {
+                  const near = Math.hypot(s.ballX - s.keeperX, s.ballZ - s.keeperZ);
+                  if (s.keeperSliding) went = 1; else if (went === 1) went = 2;
+                  if (went === 0 && near > cutAt) { stick(cl1((-side * wide - s.x) * 1.2), -1); return; }
+                  if (went < 2) { stick(side, 0); return; }
+                  const c = s.keeperX > 0 ? -1 : 1;
+                  if (slideF >= 0) { stick(c, 0); if (f - slideF === 6) emit({ t: 'trigger', side: 'L', value: 0 }); if (f - slideF >= 9 && f - lastA > 12) { tapA(f); (counts.kicks = counts.kicks || []).push('curler'); } return; }
+                  if (s.z < 6.8) { stick(cl1(side - s.x), -1); return; }
+                  if (curler) { slideF = f; stick(c, 0); emit({ t: 'trigger', side: 'L', value: 1 }); return; }
+                  if (f - lastA > 12) { stick(c, 0); tapA(f); (counts.kicks = counts.kicks || []).push('round him'); }
+                  return;
+                }
                 const toX = cl1((s.keeperX - s.x) * 0.5) * (senseX || 1);
                 if (s.loose) { const dx = s.ballX - s.x, dz = s.ballZ - s.z; stick(cl1(dx), cl1(-dz)); if (Math.hypot(dx, dz) < 1.5 && f - lastA > 12) { stick(side * 0.6, 0); tapA(f); } return; }
                 stick(Math.abs(s.keeperX - s.x) > 0.3 ? toX : 0, -1);
