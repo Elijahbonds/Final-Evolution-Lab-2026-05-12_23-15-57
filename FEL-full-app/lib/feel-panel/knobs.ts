@@ -4374,7 +4374,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Baseball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeSoccer', label: 'Performance grade in Soccer', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeSoccer', label: 'Performance grade in Soccer', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_SOCCER',
     hint: 'Shows the grade card at the end of Soccer (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4399,7 +4399,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Big air (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeSkateboarding', label: 'Performance grade in Skateboarding', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeSkateboarding', label: 'Performance grade in Skateboarding', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_SKATEBOARDING',
     hint: 'Shows the grade card at the end of Skateboarding (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4414,7 +4414,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Surfing (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeVelocityKart', label: 'Performance grade in Velocity Kart', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeVelocityKart', label: 'Performance grade in Velocity Kart', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_VELOCITY_KART',
     hint: 'Shows the grade card at the end of Velocity Kart (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4449,7 +4449,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Karate endless (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeCarnival', label: 'Performance grade in Carnival', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeCarnival', label: 'Performance grade in Carnival', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_CARNIVAL',
     hint: 'Shows the grade card at the end of Carnival (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4469,7 +4469,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Dance (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_MUSIC',
     hint: 'Shows the grade card at the end of Music (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },

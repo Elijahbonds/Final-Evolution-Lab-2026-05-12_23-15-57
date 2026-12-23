@@ -168,6 +168,20 @@ describe('every mode recipe', () => {
     // the card's label fits the phone
     expect(good.components.find((p) => p.id === 'claims')!.label).toBe('Categories');
   });
+  it('grade-c: a loose ball hit again is the same kick, not another miss', () => {
+    // five kicks, five goals: three of them parried first and put in on the second hit (8 strikes)
+    const run = (stats: Record<string, number>) => gradeRun('soccer', { goals: 5, themGoals: 2, breakaway: 1, rainbows: 3, ...stats }, { score: 150, opponentScore: 2, won: true, duration: 60 })!.components.find((c) => c.id === 'finishing')!;
+    expect(run({ shots: 8, overdrives: 3 }).value).toBe(1);
+    expect(run({ shots: 8, overdrives: 3 }).value).toBe(run({ shots: 5, overdrives: 0 }).value);
+    // a kick simply missed still counts as a kick
+    expect(run({ shots: 9, overdrives: 0 }).value).toBeLessThan(1);
+  });
+  it('grade-c: the music room and the plaza give their own tips', () => {
+    const music = gradeRun('music', { accuracy: 0.4, perfects: 20, goods: 20, misses: 40, maxCombo: 5, notes: 80, bars: 12 }, { score: 900, won: false, duration: 40 })!;
+    expect([TIPS.setBeat, TIPS.setCombo, TIPS.setClean]).toEqual(expect.arrayContaining(music.components.map((c) => c.tip)));
+    const skate = gradeRun('skateboarding', { goalsHit: 1, goals: 9, tricksLanded: 20, bestCombo: 8, coinsCollected: 12 }, { score: 4000, won: true, duration: 90 })!;
+    expect(skate.tip).toBe(TIPS.plazaGoals);
+  });
   it('grade-b: a classic shootout reads its feints for Style, never the breakaway counters it cannot earn', () => {
     const run = { score: 120, opponentScore: 20, won: true, duration: 90 };
     const zero = { shots: 0, wallRuns: 0, banks: 0, rainbows: 0, curlers: 0, overdrives: 0, parries: 0 };
@@ -315,9 +329,10 @@ describe('the switches', () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
     // grade-b (2026-12-22) adds free run, snowboarding, surfing, Brain Brawl and dance (docs/FEEL-PANEL.md "grade-b")
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'sprint', 'freerun', 'bigAir', 'snowboarding', 'surfing', 'aeroAces', 'whoSceneIt', 'brainBrawl', 'dance']);
+    // grade-c (2026-12-23) adds soccer, skateboarding, Velocity Kart, the carnival and music (docs/FEEL-PANEL.md "grade-c")
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'soccer', 'sprint', 'freerun', 'bigAir', 'skateboarding', 'snowboarding', 'surfing', 'velocityKart', 'aeroAces', 'carnival', 'whoSceneIt', 'brainBrawl', 'dance', 'music']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
-    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(false);
+    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(true); expect(perfGradeOn('football')).toBe(false);
   });
   it('a mode with no recipe is never on', () => {
     expect(perfGradeOn('mirror')).toBe(false);

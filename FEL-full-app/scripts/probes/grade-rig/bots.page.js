@@ -23,7 +23,9 @@
     // The dunk contest and the dunk duel never end without a run (the line waits for the dunker): the passive player there holds the
     // run when it is their turn and does nothing in the air (no trick, no slam) — the least a night can be played with.
     const START_ONLY = { brainbrawl: 'A' };
-    const RUN_ONLY = { dunk: true, dunkduel: true };
+    // grade-c: music and the carnival wait on the player before anything is scored: the passive player there starts the set (music()) or
+    // opens the night (A on its cards, nothing on any event) and plays nothing
+    const RUN_ONLY = { dunk: true, dunkduel: true, music: true, carnival: true };
     // …and where a mode waits on the player's press for every shot (golf's swing), the passive player is a masher: A every 0.7 s, never
     // reading anything — the least that moves the game to its end card
     const MASH = { golf: 'A' };
@@ -235,40 +237,72 @@
       // x4). Through the mode's own read-only probe (__FEL_DEV__.skate: grounded, the manual and its needle): an ollie, two air tricks
       // (B, Y), and on the landing B for a manual held on the needle (the stick follows the needle's sign: BalanceChannel counters a
       // stick that MATCHES it) for 0.4 s, then the ollie out of it — the chain carries on. The poor skater is grade-rig's rider.
+      // grade-c (2026-12-23): THE LINE THROUGH THE PLAZA. grade-b's skater tricked in place and met 2 of the 9 goals. This one rides the
+      // plaza as a player who knows it: the golden patrol rail first (the pop just before it, onto the bar), then the coins (liveCoins),
+      // then the flat bar over the gap and the hubba, with an ollie, two flips and a manual out of the landing wherever there is room before the next
+      // mark. The heading is read off the board's own travel (rot.y carries the air spin and the switch half turn).
       skateboard() {
         if (!good) return rider(true);
-        let wasGround = true, airAt = -1, landAt = -1, manualAt = -1, lastA = -99, steerX = 0, prevYaw = null, senseAcc = 0, senseN = 0, sense = 1, coinT = null;
+        const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+        const cl = (v) => Math.max(-1, Math.min(1, v));
+        let px = null, pz = 0, head = 0, prevHead = 0, steerX = 0, senseAcc = 0, sense = 1, coins = [], coin = null, coinAt = 0, wasGround = true, airAt = -1, landAt = -1, manualAt = -1, lastA = -99, lineAir = false, railTry = 0, railN = 0, railAt = -1;
         const tap = (b) => { press(b); release(b); counts.presses++; };
         return {
           tick(f) {
             const sk = dev() && typeof dev().skate === 'function' ? dev().skate() : null;
-            if (!sk) { stick(Math.sin(f / 45) * 0.7, -0.6); if (f % 120 === 30) tap('A'); return; }
-            // h3: the line goes through the coins (the recipe's Coins and the plaza's goal lines): the nearest coin within 25 m ahead of
-            // the board, steered to on the board's yaw (the stick's sense learnt from the first turns); none near, the weave
-            const yaw = (sk.rot && sk.rot.y) || 0; const scn = dev() && dev().scene;
-            if (prevYaw !== null && Math.abs(steerX) > 0.3 && sk.grounded && !sk.manual) { const dy = ((yaw - prevYaw + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; senseAcc += dy * steerX; senseN++; if (senseN === 90) sense = senseAcc >= 0 ? 1 : -1; }
-            prevYaw = yaw;
-            let target = null, td = 25;
-            if (scn && f % 6 === 0) { for (const m of scn.meshes) { if (m.name !== 'coin' || !m.isEnabled() || !m.isVisible) continue; const p = m.getAbsolutePosition(); const d = Math.hypot(p.x - sk.pos.x, p.z - sk.pos.z); const fwd = Math.sin(yaw) * (p.x - sk.pos.x) + Math.cos(yaw) * (p.z - sk.pos.z); if (d < td && fwd > -2) { td = d; target = p; } } coinT = target; }
-            target = coinT;
-            if (target && senseN >= 90) { const want = Math.atan2(target.x - sk.pos.x, target.z - sk.pos.z); let e = want - yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; steerX = Math.max(-1, Math.min(1, 1.6 * e * sense)); }
-            else steerX = Math.sin(f / 45) * 0.6;
-            if (sk.manual) { const n = sk.manualNeedle || 0; stick(Math.max(-1, Math.min(1, n * 2.2)), -0.2); } else stick(steerX, -0.6);
-            if (f % 40 === 20 && sk.grounded && !sk.manual) { press('X'); release('X'); }   // a push
+            if (!sk) { stick(0, -0.8); return; }
+            const p = sk.pos;
+            if (px !== null) { const dx = p.x - px, dz = p.z - pz; if (Math.hypot(dx, dz) > 0.02) { head = Math.atan2(dx, dz); const dy = wrap(head - prevHead); if (sk.grounded && Math.abs(steerX) > 0.3 && Math.abs(dy) < 0.2) { senseAcc = 0.95 * senseAcc + dy * steerX; if (Math.abs(senseAcc) > 0.02) sense = senseAcc > 0 ? 1 : -1; } prevHead = head; } }
+            px = p.x; pz = p.z;
+            if (f % 10 === 0) coins = liveCoins(dev().scene);
+            if (sk.grindName && !/patrol/i.test(sk.grindName)) { counts.grinds = counts.grinds || {}; counts.grinds[sk.grindName] = (counts.grinds[sk.grindName] || 0) + 1; }
+            // where to: a rail of the plaza's goals (skatePlaza at 56 m: the golden patrol rail as it stands now, the flat bar over the gap,
+            // the pyramid's hubba), ridden up its own line with the pop just before it; between them the coins
+            const steerTo = (x, z) => { const e = wrap(Math.atan2(x - p.x, z - p.z) - head); steerX = cl(1.8 * e * sense); return Math.abs(e); };
+            let room = 99, line = false;
+            const ax = sk.patrol.a._x ?? sk.patrol.a.x, az = Math.min(sk.patrol.a._z ?? sk.patrol.a.z, sk.patrol.b._z ?? sk.patrol.b.z);
+            const RAILS = [{ x: ax, z: az, hx: 0, hz: 1, to: 1500 }, { x: -31.4, z: -11.2, hx: 0, hz: 1, to: 1100 }, { x: 24.1, z: 19.6, hx: 1, hz: 0, to: 1100 }];
+            if (railAt < 0 && railN < RAILS.length && (railN === 0 || (counts.coins || 0) >= 11 || f > (railN === 1 ? 2300 : 3300))) { railAt = f; railTry = 0; }
+            if (railAt >= 0) {
+              const R = RAILS[railN], along = (p.x - R.x) * R.hx + (p.z - R.z) * R.hz, lat = (p.x - R.x) * R.hz - (p.z - R.z) * R.hx;
+              const e0 = Math.abs(wrap(Math.atan2(R.hx, R.hz) - head));
+              if (along < 2.5 && Math.abs(lat) < 2 + Math.max(0, -along) * 0.45 && e0 < 0.9) {
+                line = true;
+                const la = along + 4, e = steerTo(R.x + R.hx * la, R.z + R.hz * la);
+                if (sk.grounded && -along < Math.max(1.2, sk.speed * 0.32) && Math.abs(lat) < 1.7 && e < 0.7 && sk.speed > 1.5 && f - lastA > 40) { tap('A'); lastA = f; lineAir = true; railTry++; }
+              } else { const qx = R.x - R.hx * 16, qz = R.z - R.hz * 16; steerTo(qx, qz); room = Math.hypot(qx - p.x, qz - p.z); if (room < 7) steerTo(R.x, R.z); }
+              const got = railN === 0 ? sk.onPatrol : sk.grinding && Math.abs(along) < 12 && Math.abs(lat) < 1.5;
+              if (got || railTry >= 3 || f - railAt > R.to) { (counts.rails = counts.rails || []).push(`${railN}:${got ? 'on' : 'no'}@${f}/${railTry}`); railN++; railAt = -1; coin = null; }
+            } else {
+              if (coin && !coins.some((c) => Math.abs(c.x - coin.x) + Math.abs(c.z - coin.z) < 0.3)) { coin = null; counts.coins = (counts.coins || 0) + 1; }
+              if (coin && f - coinAt > 420) coin = null;
+              if (!coin || f % 30 === 0) {
+                let best = null, bc = 1e9;
+                for (const c of coins) { if (c.y > p.y + 1.2) continue; const d = Math.hypot(c.x - p.x, c.z - p.z), e = Math.abs(wrap(Math.atan2(c.x - p.x, c.z - p.z) - head)); const tight = e > 0.4 && d < 14 * Math.sin(Math.min(e, Math.PI / 2)); const cost = d + 6 * e + (tight ? 30 : 0) - (coin && Math.abs(c.x - coin.x) + Math.abs(c.z - coin.z) < 0.3 ? 4 : 0); if (cost < bc) { bc = cost; best = c; } }
+                if (best && (!coin || best.x !== coin.x || best.z !== coin.z)) { coin = best; coinAt = f; }
+              }
+              if (coin && (counts.coins || 0) < 16) { steerTo(coin.x, coin.z); room = Math.hypot(coin.x - p.x, coin.z - p.z); }
+              else { if (Math.hypot(p.x, p.z) > 34) steerTo(0, 0); else steerX = 0.35 * Math.sin(f / 60); room = 99; }
+            }
+            if (f % 60 === 0 && (counts.trace = counts.trace || []).length < 90) counts.trace.push(`${f}:${p.x.toFixed(0)},${p.z.toFixed(0)} v${sk.speed.toFixed(1)} h${head.toFixed(1)}${line ? ' L' : ''}${coin ? ` c${coin.x.toFixed(0)},${coin.z.toFixed(0)}` : ''}${sk.grinding ? ' G' : ''}${sk.bailing ? ' BAIL' : ''} s${sense}`);
+            if (sk.manual) { const n = sk.manualNeedle || 0; stick(cl(n * 2.2), -0.2); } else if (sk.grinding) stick(cl((sk.grindNeedle || 0) * 2.2), -0.3); else stick(steerX, -0.8);
             if (!sk.grounded && wasGround) airAt = f;
             if (sk.grounded && !wasGround) { landAt = f; manualAt = -1; }
             wasGround = sk.grounded;
-            if (!sk.grounded && airAt > 0) {
+            if (sk.grounded && f - lastA > 20) lineAir = false;
+            if (sk.grinding) { return; }
+            if (!sk.grounded && airAt > 0) {   // the flips, never on the pop that is going for a rail
+              if (lineAir) return;
               if (f === airAt + 10) tap('B');
               if (f === airAt + 22) tap('Y');
               return;
             }
             if (sk.bailing) return;
-            if (landAt > 0 && f === landAt + 2 && !sk.manual) { tap('B'); manualAt = f; counts.manuals = (counts.manuals || 0) + 1; return; }
-            if (sk.manual && manualAt > 0 && f - manualAt >= 24 && f - lastA > 30) { tap('A'); lastA = f; return; }
-            if (!sk.manual && f - lastA > 90) { tap('A'); lastA = f; }
+            if (landAt > 0 && f === landAt + 2 && !sk.manual && room > 9 && !line) { tap('B'); manualAt = f; counts.manuals = (counts.manuals || 0) + 1; return; }
+            if (sk.manual && manualAt > 0 && f - manualAt >= 24 && f - lastA > 30) { tap('A'); lastA = f; lineAir = false; return; }
+            if (!sk.manual && f - lastA > 90 && room > (coin && !line ? 9 : 14)) { tap('A'); lastA = f; lineAir = false; }
           },
-          status: () => ({ kind, ...counts }),
+          status: () => ({ kind, ...counts, railN }),
         };
       },
       // SURF (grade-b, 2026-12-22): grade-rig's generic rider held the trim forward (no pump ever: SurfBreakMode counts a pump when
@@ -374,7 +408,8 @@
         // of 0.35 m or more is a corner, dived that way the frame the ball is struck (KeeperCore gradeDive: perfect inside
         // 0.09 s); a straight run-up stays big in the middle (▼). The poor player is grade-rig's.
         if (good) {
-          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0;
+          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0, brkNew = true, flickAt = 2.2;
+          const senseX = 1, cl1 = (v) => Math.max(-1, Math.min(1, v));
           const tapA = (f) => { press('A'); upAt = f + 3; lastA = f; counts.presses++; };
           const dp = (d) => { emit({ t: 'dpad', dir: d, pressed: true }); emit({ t: 'dpad', dir: d, pressed: false }); };
           return {
@@ -389,6 +424,24 @@
                 stick(0, 0); return;
               }
               wasKeeping = false;
+              // grade-c (2026-12-23): THE BREAKAWAY (the pens a player gets by default). Run at him, straight at the goal; he comes off his
+              // line and goes to ground when the ball is 2.8 m off ("HE'S COMING OUT — flick it over him (A)"): A flicks it over him
+              // (Breakaway.rainbowRead: 0.8-2.4 m ahead, within 1 m of the line), the stick leaning to a corner. Good is not perfect: the
+              // flick is asked for somewhere between 2.35 and 1.95 m, so now and then he gets there first. A loose ball (a parry, the
+              // frame) is hit again while it is in reach.
+              if (s.phase === 'break') {
+                if (brkNew) { brkNew = false; side = rnd() < 0.5 ? -1 : 1; flickAt = 2.35 - rnd() * 0.4; }
+                if (s.shot || s.vaulting) return;
+                const toX = cl1((s.keeperX - s.x) * 0.5) * (senseX || 1);
+                if (s.loose) { const dx = s.ballX - s.x, dz = s.ballZ - s.z; stick(cl1(dx), cl1(-dz)); if (Math.hypot(dx, dz) < 1.5 && f - lastA > 12) { stick(side * 0.6, 0); tapA(f); } return; }
+                stick(Math.abs(s.keeperX - s.x) > 0.3 ? toX : 0, -1);
+                const ahead = s.keeperZ - s.z, off = Math.abs(s.keeperX - s.x);
+                if (ahead <= flickAt && ahead >= 0.8 && off <= 0.95 && f - lastA > 12) { stick(side * 0.5, -0.86); tapA(f); (counts.kicks = counts.kicks || []).push(`flick ${ahead.toFixed(2)}/${off.toFixed(2)}`); }
+                else if (ahead < 0.8 && f - lastA > 12) { stick(side * 0.7, 0); tapA(f); (counts.kicks = counts.kicks || []).push('past him'); }
+                return;
+              }
+              brkNew = true;
+              if (s.style === 'breakaway') { stick(0, 0); if ((s.phase === 'aim' || s.phase === 'keep') && f - lastA > 60 && upAt < 0) tapA(f); return; }   // a result beat: A skips it
               if (s.phase === 'power' || typeof h.kickPower === 'number') {
                 stick(0, 0);
                 if (!fired && typeof h.kickPower === 'number' && h.kickPower >= want) { fired = true; tapA(f); stick(0, 0); (counts.kicks = counts.kicks || []).push(`${s.reticleX.toFixed(2)},${s.reticleY.toFixed(2)}@${h.kickPower}`); }
@@ -418,12 +471,16 @@
             status: () => ({ kind, ...counts }),
           };
         }
-        let side = 1, aimF = -1, want = 60, fired = false, dived = false, lastDive = '', upAt = -1, lastA = 0, lastSide = 0;
+        let side = 1, aimF = -1, want = 60, fired = false, dived = false, lastDive = '', upAt = -1, lastA = 0, lastSide = 0, running = false, shootZ = 0;
         const tapA = (f) => { press('A'); upAt = f + 3; lastA = f; counts.presses++; };
         return {
           tick(f) {
             if (upAt > 0 && f >= upAt) { upAt = -1; release('A'); }
             const h = hud(); const sc = dev() && dev().scene;
+            // grade-c: the poor striker on a breakaway runs straight up the middle and hits it early, from wherever, at the middle
+            const pr = meta().penaltyRead; const ps = pr && pr.state ? pr.state() : null;
+            if (ps && ps.phase === 'break') { if (!running) { running = true; shootZ = -5 + rnd() * 9; } stick(0, -1); if (!ps.shot && ps.z >= shootZ && f - lastA > 40) { stick(0, 0); tapA(f); } return; }
+            running = false;
             const diveLine = typeof h.dive === 'string' ? h.dive : '';
             if (diveLine.startsWith('THEIR KICK')) {
               if (diveLine !== lastDive) { lastDive = diveLine; dived = false; }
@@ -525,6 +582,48 @@
           status: () => ({ kind, ...counts }),
         };
       },
+      // MUSIC (grade-c, 2026-12-23): PERFORM, the scored half of the room, played as a person plays it: a beat put in the grid first (kick on
+      // the four beats, snare on 2 and 4, hats on the eighths: taps on the step grid), the PERFORM tab, PLAY, the lanes' keys (H J K L)
+      // on the notes, END SET after 24 bars. The notes on their way and the heard clock come from the room's read-only seam
+      // (window.__FEL_PERFORM__.read, an agent run only). Good: ±20 ms, one note in 30 missed; poor: 80-200 ms off and one in three left
+      // alone; none: the set is started and nothing is played (a room nobody starts posts nothing at all).
+      music() {
+        const KEYS = ['h', 'j', 'k', 'l'];
+        const q = (sel) => [...document.querySelectorAll(sel)];
+        const click = (el) => { if (el) { el.click(); counts.presses++; } return !!el; };
+        const btn = (re) => q('button').find((b) => re.test((b.innerText || '').trim()) && b.getBoundingClientRect().width > 0);
+        const key = (k) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); };
+        const want = [[/kick/i, [0, 4, 8, 12]], [/snare/i, [4, 12]], [/hat/i, [0, 2, 4, 6, 8, 10, 12, 14]]];
+        let step = 'build', at = 0, todo = null, seen = new Map();
+        return {
+          tick(f) {
+            if (step === 'build') {
+              if (f - at < 12) return; at = f;
+              const rows = q('[data-qa="grid-row"]').map((e) => e.getAttribute('data-row')); if (!rows.length) return;
+              if (!todo) { todo = []; for (const [re, steps] of want) { const row = rows.find((r) => re.test(r)); if (row) for (const st of steps) todo.push([row, st]); } counts.rows = rows.join(','); }
+              const next = todo.find(([r, st]) => { const c = q(`[data-qa="cell"][data-row="${r}"][data-step="${st}"]`)[0]; return c && c.getAttribute('data-on') === '0'; });
+              if (next) { click(q(`[data-qa="cell"][data-row="${next[0]}"][data-step="${next[1]}"]`)[0]); counts.hits = (counts.hits || 0) + 1; return; }
+              const pages = q('[data-qa="grid-page"]'), cur = pages.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+              if (pages.length && cur < pages.length - 1) { click(pages[cur + 1]); return; }
+              if (click(btn(/^PERFORM$/))) step = 'play';
+              return;
+            }
+            const fp = window.__FEL_PERFORM__; const rd = fp && fp.read ? fp.read() : null;
+            if (step === 'play') { if (f - at < 60) return; at = f; if (rd && rd.running) step = 'set'; else click(q('[data-qa="perform-play"]')[0]); return; }
+            if (step !== 'set' || !rd) return;
+            if (rd.steps >= 16 * 24) { step = 'done'; counts.bars = rd.steps / 16; click(btn(/^END SET$/)); return; }
+            if (kind === 'none') return;
+            for (const n of rd.open) {
+              if (n.lane === null) continue;
+              const id = n.lane + ':' + n.time.toFixed(3);
+              let e = seen.get(id);
+              if (!e) { e = { err: good ? gauss() * 0.02 : (rnd() < 0.5 ? -1 : 1) * (0.08 + rnd() * 0.12), skip: rnd() < (good ? 1 / 30 : 1 / 3), done: false }; seen.set(id, e); }
+              if (!e.done && !e.skip && rd.heard >= n.time + e.err) { e.done = true; key(KEYS[n.lane]); counts.taps = (counts.taps || 0) + 1; }
+            }
+          },
+          status: () => ({ kind, step, ...counts }),
+        };
+      },
       // CARNIVAL (grade-b, 2026-12-22): the night's six events, each its own verb, read only from what the mode shows: the event on
       // stage (scene.metadata.felCarnivalEvent), the HUD's clock, the rival's wind-up clip, the coins' meshes and the hero
       // (__FEL_QA__.hero). Good / poor per event:
@@ -535,17 +634,19 @@
       //   COIN STORM      the stick to the nearest coin, on the camera's latched basis (re-latched every 40 frames) / poor: a slow circle
       //   REVERSAL        GO 0.5 s into the wind-up (the window 0.35-0.65 s) / poor: 0.1-0.3 s in (too early)
       carnival() {
-        let ev = null, evAt = 0, slamAt = -1, hotPhase = 0, hotAt = 0, side = 1, windAt = -1, answered = false, latchAt = -99, basis = null, trio = 0;
+        let ev = null, evAt = 0, slamAt = -1, hotPhase = 0, hotAt = 0, side = 1, windAt = -1, answered = false, latchAt = -99, basis = null, trio = 0, trick = 0, lastBoard = '';
         const tap = (b) => { press(b); release(b); counts.presses++; };
         const sc = () => (dev() && dev().scene) || (window.__FEL_QA__ && window.__FEL_QA__.scene && window.__FEL_QA__.scene());
         return {
           tick(f) {
             const id = meta().felCarnivalEvent || null;
             const h = hud();
+            if (typeof h.banner === 'string' && / · /.test(h.banner) && h.banner !== lastBoard) { lastBoard = h.banner; (counts.boards = counts.boards || []).push(h.banner.slice(0, 60)); }
             if (id !== ev) { ev = id; evAt = f; slamAt = -1; hotPhase = 0; windAt = -1; answered = false; basis = null; counts.events = (counts.events || 0) + (id ? 1 : 0); if (id) (counts.evs = counts.evs || []).push(id); }
             if (!id) { if (f % 90 === 45) tap('A'); return; }
             if (f - evAt > 26 * 60 && f % 90 === 45) { tap('A'); return; }   // the board after an event: GO for the next
             const t = (f - evAt);
+            if (kind === 'none') return;
             switch (id) {
               case 'slam_rush': {
                 if (slamAt < 0 || t - slamAt > 45) { slamAt = t; emit({ t: 'trigger', side: 'R', value: good ? 0.85 : 0.4 + rnd() * 0.6 }); }
@@ -558,12 +659,16 @@
               }
               case 'trick_gauntlet': {
                 const cyc = good ? 64 : 120, k = t % cyc;
+                // grade-c: the same flip every pop pays less each time (the machine's repeat): B, Y, then the spin (B with the stick over)
                 if (k === 0) tap('A');
-                if (k === 10) tap(good ? 'B' : 'Y');
+                if (good && k === 9) stick(trick % 3 === 2 ? 0.8 : 0, 0);
+                if (k === 10) tap(good ? (trick % 3 === 1 ? 'Y' : 'B') : 'Y');
+                if (good && k === 12) { stick(0, 0); trick++; }
                 break;
               }
               case 'hot_shot': {
-                if (hotPhase === 0) { side = good ? -side || 1 : rnd() < 0.5 ? -1 : 1; hotPhase = 1; hotAt = t; }
+                if (hotPhase === 0) { side = good ? 1 : rnd() < 0.5 ? -1 : 1;   // grade-c (good): one corner, so the ring is already there for the next shot (15 s, the rival makes 3-7)
+                  hotPhase = 1; hotAt = t; }
                 // h4 (good): the reticle is NOT re-centred between shots, so h3's fixed 50-frame push from wherever it was left the
                 // second shot near the middle (inside 0.9 m the keeper always saves). Now it steers the 'reticle' mesh to the corner
                 // past 2.4 m (never saved; on target inside 3.6) at the goal's middle height, then shoots
@@ -573,8 +678,8 @@
                   stick(Math.max(-1, Math.min(1, ex / 0.3)), Math.max(-1, Math.min(1, -ey / 0.3)));
                   if ((r && Math.abs(ex) < 0.1 && Math.abs(ey) < 0.1) || t - hotAt > 150) { stick(0, 0); tap('A'); hotPhase = 2; hotAt = t; }
                 } else if (hotPhase === 1) { stick(0, 0); if (t - hotAt >= 10) { tap('A'); hotPhase = 2; hotAt = t; } }
-                else if (hotPhase === 2 && t - hotAt >= (good ? 48 : 10 + Math.floor(rnd() * 60))) { tap('A'); hotPhase = 3; hotAt = t; }
-                else if (hotPhase === 3 && t - hotAt >= (good ? 45 : 120)) hotPhase = 0;
+                else if (hotPhase === 2 && t - hotAt >= (good ? 30 : 10 + Math.floor(rnd() * 60))) { tap('A'); hotPhase = 3; hotAt = t; }
+                else if (hotPhase === 3 && t - hotAt >= (good ? 28 : 120)) hotPhase = 0;
                 break;
               }
               case 'coin_storm': {
@@ -589,7 +694,7 @@
                 }
                 const hp = hero.getAbsolutePosition ? hero.getAbsolutePosition() : hero.position;
                 let best = null, bd = 1e9;
-                for (const m of s.meshes) { if (m.name !== 'coin' || !m.isEnabled() || !m.isVisible) continue; const p = m.getAbsolutePosition(); const d = Math.hypot(p.x - hp.x, p.z - hp.z); if (d < bd) { bd = d; best = p; } }
+                for (const p of liveCoins(s)) { const d = Math.hypot(p.x - hp.x, p.z - hp.z); if (d < bd) { bd = d; best = p; } }
                 if (!best) { stick(0, 0); break; }
                 const wx = (best.x - hp.x) / bd, wz = (best.z - hp.z) / bd;
                 let sx = wx * basis.rx + wz * basis.rz, sy = -(wx * basis.fx + wz * basis.fz); const n = Math.hypot(sx, sy) || 1; stick(sx / n, sy / n);
@@ -615,6 +720,18 @@
       // entry keeps the mode's BuzzMatch on window.__wsMatch). The pick screen starts itself with no pad seated.
       who_scene_it() { return quizzer(() => { const mt = window.__wsMatch; const q = mt && mt.question; return q ? { key: `${mt.questionNumber}|${q.id}`, right: Math.max(0, q.options.findIndex((o) => o.id === q.answer)), n: q.options.length } : null; }); },
     };
+    // grade-c (2026-12-23): THE COINS. Every coin of a field is one thin instance of ONE mesh named 'coin' (core/Pickups CoinField), so
+    // the earlier bots, which read the mesh's own position, chased the middle of the world. The live ones: the instances' matrices,
+    // a taken coin's scaled to nothing.
+    function liveCoins(sc) {
+      const out = [];
+      for (const m of (sc && sc.meshes) || []) {
+        if (m.name !== 'coin' || !m.isEnabled() || !m.thinInstanceCount) continue;
+        const a = m._thinInstanceDataStorage && m._thinInstanceDataStorage.matrixData; if (!a) continue;   // the live buffer: thinInstanceGetWorldMatrices() keeps its first copy, so a taken coin never left it
+        for (let i = 0; i + 15 < a.length; i += 16) if (Math.hypot(a[i], a[i + 1], a[i + 2]) > 0.5) out.push({ x: a[i + 12], y: a[i + 13], z: a[i + 14] });
+      }
+      return out;
+    }
     // what the mode put on its HUD (every key's latest value): the harness's own read for an intent driver (__FEL_QA__.rawHud, published
     // when the agent hooks are allowed, as the rig's entry allows them)
     function hud() { const q = window.__FEL_QA__; return q && q.rawHud ? q.rawHud() : {}; }
@@ -648,7 +765,7 @@
     function racer(seam) {
         const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
         const cl = (v) => Math.max(-1, Math.min(1, v));
-        let gas = -1, brake = false, skipped = false, brakeOn = false;
+        let gas = -1, brake = false, skipped = false, brakeOn = false, startAt = -1, slow = 0, top = 22, regas = -99, drift = false, driftAt = 0, itemAt = -99, wasOn = true;
         return {
           tick(f) {
             const m = meta()[seam]; if (!m || !m.state) return;
@@ -661,7 +778,15 @@
             // 0.6) carried 26 m/s into a 23 m/s corner and the kart left the track at frame 2100 (lateral 15 m) and never found gate 6 again
             const lift = seam === 'kart' && good && typeof st.holdV === 'number' && st.speed > st.holdV + 2;
             if (seam === 'kart' && good && lift !== brakeOn) { emit({ t: 'trigger', side: 'L', value: lift ? 0.5 : 0 }); brakeOn = lift; }
-            const g = go ? (good ? (lift ? 0 : 1) : 0.7) : 0;
+            // grade-c (2026-12-23), kart, good: the start's throttle goes down as "2" lands and stays (RaceStart: the rocket window, the
+            // first 0.8 s of the beat), and a squeezed trigger is squeezed AGAIN when the kart has died under it. A hit (a shell, a mine)
+            // scales the held throttle away for the spin and nothing gives it back until the trigger moves (a finding, in FEEL-PANEL):
+            // grade-b's driver held full gas and crawled at 0.6 m/s from lap 2 on. A person lets go and squeezes again; so does this.
+            const kg = seam === 'kart' && good;
+            if (kg && st.start === 'count 2' && startAt < 0) startAt = f + 8 + Math.floor(rnd() * 20);
+            const revs = kg && startAt > 0 && f >= startAt && !go;
+            if (kg && go) { slow = st.speed < 0.6 * top && !lift ? slow + 1 : 0; top = Math.max(12, Math.min(26, top * 0.999 + 0.001 * st.speed, Math.max(top, st.speed))); if (slow > 25 && f - regas > 40) { regas = f; emit({ t: 'trigger', side: 'R', value: 0 }); gas = 0; counts.regas = (counts.regas || 0) + 1; return; } }
+            const g = go ? (good ? (lift ? 0 : 1) : 0.7) : revs ? 1 : 0;
             if (g !== gas) { emit({ t: 'trigger', side: 'R', value: g }); gas = g; }
             if (!go) return;
             let want;
@@ -680,11 +805,16 @@
             // holdable speed, and the line ahead almost always reads a tighter corner than the kart is in: it crawled 3 gates in
             // 151 s. Now it lifts (gas 0.45) only well over the holdable speed, burns the boost (R1) on a straight and fires
             // whatever item a balloon gave it (A) every 4 s.
-            if (seam === 'kart' && f % 300 === 0 && (counts.trace = counts.trace || []).length < 32) counts.trace.push(`${f}:v${st.speed} d${st.along} L${st.lap}/${st.next} lat${st.lateral} hv${st.holdV} cr${st.cornerR} e${err.toFixed(2)} ${st.onRoad ? '' : 'OFF'}`);
+            if (seam === 'kart' && f % 300 === 0 && (counts.trace = counts.trace || []).length < 32) counts.trace.push(`${f}:P${st.place} v${st.speed} d${st.along} L${st.lap}/${st.next} lat${st.lateral} hv${st.holdV} cr${st.cornerR} e${err.toFixed(2)} ${st.onRoad ? '' : 'OFF'}`);
+            // the rig's read of where the kart leaves the road (the first 14 times)
+            if (seam === 'kart' && good) { if (!st.onRoad && wasOn && (counts.off = counts.off || []).length < 14) counts.off.push(`${f}:v${st.speed} lat${st.lateral} hv${st.holdV} cr${st.cornerR} e${err.toFixed(2)}${drift ? ' DRIFT' : ''}${brake ? ' BOOST' : ''}${lift ? ' BRAKE' : ''} hits${Object.entries(st.events || {}).map(([k, v]) => k + v).join(',')}`); if (st.onRoad && !wasOn && counts.off) counts.off[counts.off.length - 1] += ` back${f}`; wasOn = !!st.onRoad; }
             if (seam === 'kart' && good) {
               const straight = Math.abs(err) < 0.08 && (st.cornerR || 0) > 60;
               if (straight !== brake) { if (straight) { press('R1'); counts.boosts = (counts.boosts || 0) + 1; } else release('R1'); brake = straight; }
-              if (f % 240 === 120 && st.item) { press('A'); release('A'); counts.items = (counts.items || 0) + 1; }
+              if (st.item && f - itemAt > 60) { itemAt = f; press('A'); release('A'); counts.items = (counts.items || 0) + 1; }
+              // the drift (X, held with the stick over) through a real corner: it charges the boost and carries the speed
+              const wantDrift = !drift ? (st.cornerR || 999) < 45 && Math.abs(err) > 0.22 && st.speed > 14 && st.onRoad : Math.abs(err) > 0.06 && f - driftAt < 90 && st.speed > 9 && Math.abs(st.lateral) < (st.halfWidth || 9) - 2;
+              if (wantDrift !== drift) { drift = wantDrift; driftAt = f; if (drift) { press('X'); counts.drifts = (counts.drifts || 0) + 1; } else release('X'); }
             }
           },
           status: () => ({ kind, ...counts }),
