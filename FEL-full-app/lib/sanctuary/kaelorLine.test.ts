@@ -168,9 +168,9 @@ describe('the Kaelor line (art.kaelorLine)', () => {
           const p = body.meshes[0].getVerticesData(VertexBuffer.PositionKind)!;
           let r = 0, top = 0;
           for (let i = 0; i < p.length; i += 3) { r = Math.max(r, Math.hypot(p[i], p[i + 2])); top = Math.max(top, p[i + 1]); }
-          const scale = body.garden.root.scaling.y;
-          expect(top * scale, `${sp} ${f} top`).toBeLessThanOrEqual(a.height);
-          expect(r * scale, `${sp} ${f} reach`).toBeLessThanOrEqual(1.05);
+          const { x, y } = body.garden.root.scaling;   // lane/creature-size: girth and height may differ on the road (the strider)
+          expect(top * y, `${sp} ${f} top`).toBeLessThanOrEqual(a.height);
+          expect(r * x, `${sp} ${f} reach`).toBeLessThanOrEqual(1.05);
           body.dispose();
         }
       }
