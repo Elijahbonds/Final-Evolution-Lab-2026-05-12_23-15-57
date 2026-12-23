@@ -39,6 +39,9 @@ export interface OnlookersOpts {
   oneBodyPerFrame?: boolean;
   /** lane/perf-carry: each body loads its phone LOD set on the phone tier (CharacterLibrary SpawnOpts.phoneLod). Off by default. */
   phoneLod?: boolean;
+  /** lane/fight-perf (perf.fightPhonePlain): the bodies wear no dealt accessories (CharacterLibrary SpawnOpts.accessories false), each of
+   *  which is its own mesh. Off by default: every crowd as before. */
+  plain?: boolean;
   /** lane/perf-carry (coast.townsfolkWaitMerge), with oneBodyPerFrame: the next body is requested only once the last one is merged into
    *  its one mesh (bodyMerge), or after this many seconds, whichever comes first — so the crowd never draws every body's parts unmerged
    *  in the same frame. A body with no merge (the knob off, not the phone tier) does not wait. 0 / unset: off, as before. */
@@ -105,7 +108,7 @@ export class Onlookers {
     const spawnBody = (p: Vector3, i: number): Promise<TransformNode | null> => {
       const seed = SEEDS[(i + tint.length) % SEEDS.length];
       const yaw = Math.atan2(lookAt.x - p.x, lookAt.z - p.z);   // face the action
-      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}) })
+      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}), ...(opts.plain ? { accessories: false } : {}) })
         .then((char) => {
           if (this.disposed) { char.dispose(); return null; }
           // A9.9: past ~14 m from the camera, no ink hull and no cast shadow. Best-effort: a scene the LOD cannot watch must not

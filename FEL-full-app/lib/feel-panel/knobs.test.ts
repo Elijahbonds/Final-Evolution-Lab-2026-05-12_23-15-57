@@ -29,6 +29,7 @@ import { RIVAL_CHASE_AROUND_BODY } from '@/lib/babylon/hoops/boardChase';
 import { DRIVE_BY_HAND_ON } from '@/lib/babylon/hoops/steals';
 import { NET_REMOTE_OFFENCE } from '@/lib/net/knobs';
 import { SIDE_BY_SIDE_ON } from '@/lib/hoops/sideBySide';   // lane/hoops-online
+import * as FIGHT_PHONE from '@/lib/babylon/combat/fightPhone';   // lane/fight-perf
 import { HUMAN_SHOT_CLOCK_SEC } from '@/lib/hoops/humanAttacker';   // lane/hoops-online
 import { LAST_FORM_ON } from '@/lib/hoops/lastForm';   // lane/hoops-online
 import { NET_QUICK_MATCH } from '@/lib/net/quickMatch';   // lane/hoops-online
@@ -1073,6 +1074,20 @@ describe('the feel knob catalogue', () => {
     expect(COMBAT_HUD.COMBAT_CLIP_STINGERS).toBe(0);   // no clips ship: the owner adds them (docs/CLIPS.md)
   });
 
+  it('lane/fight-perf: the per-mode supers gate is one knob per gated mode in the same group, defs equal to supers.ts COMBAT_SUPERS_BY_MODE', () => {
+    const modes = Object.keys(COMBAT_HUD.COMBAT_SUPERS_KNOB) as (keyof typeof COMBAT_HUD.COMBAT_SUPERS_KNOB)[];
+    expect(modes.sort()).toEqual(['duel', 'mixedcombat']);
+    for (const m of modes) {
+      const id = COMBAT_HUD.COMBAT_SUPERS_KNOB[m]!;
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Combat · bars and supers']);
+      expect(k.def, id).toBe(COMBAT_HUD.COMBAT_SUPERS_BY_MODE[m]);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+  });
+
   it('lane/perf-grade: the Performance Grade is one switch plus one per graded mode, group Performance grade, constants in switches.ts', async () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const { PERF_GRADE_MODE_KNOBS } = await import('@/lib/performance-grade/switches');
@@ -1185,6 +1200,20 @@ describe('the feel knob catalogue', () => {
     }
     // the shipped values (lane/rewards-a report: each 1 only with its proof passed)
     expect(Object.fromEntries(ids.map((id) => [id, FEEL_KNOB_BY_ID.get(id)!.def]))).toEqual(REWARDS_SHIPPED);
+  });
+
+  it('lane/fight-perf: the fights phone switches are knobs in their own group, constants in fightPhone.ts', () => {
+    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR], ['perf.hordePhoneSet', FIGHT_PHONE.HORDE_PHONE_SET]] as const;
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Combat · phone').map((k) => k.id)).toEqual(ids.map(([id]) => id));
+    for (const [id, v] of ids) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect(k.def, id).toBe(v);
+      expect([0, 1], id).toContain(k.def);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(k.hint, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
   });
 
   it('lane/models-p: perf.autoLodRows is one switch beside perf.autoLod, its constant and its mode list in autoLod.ts', () => {

@@ -20,6 +20,7 @@ import { CombatClock, CombatHudBand, CombatRound, CombatStat } from './combat-hu
 import { FightIntroPlates, FightSlam, ReplayBug } from './fight-presentation';
 import { DuelBarsRow } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';   // WAVE 3 (lane/w3-present): the intro's name plates, ROUND / FIGHT / K.O. slam text, the replay tag
+import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
 
 type Hud = Record<string, HudValue>;
 
@@ -128,6 +129,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
             <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
               {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
               {hud.focus != null && <CombatStat label="FOCUS" value={hnum(hud.focus, 0)} tone="good" glow={Boolean(hud.focusOn)} title="FOCUS — hold R2" />}
+            <PerfGradeChip mode="karateVersus" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeKarateVersus) */}
             </CombatRound>
           </DuelBarsRow>
         ) : (
@@ -141,7 +143,8 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
           <CombatRound round={hnode(hud.round, 1)} wins={hnode(hud.wins, 0)} foeWins={hnode(hud.foeWins, 0)}>
             {/* IMPROVE (2026-10-06): the round clock — a round that runs out is decided on HP at the bell (TIME) */}
             {typeof hud.timeLeft === 'number' && <CombatClock seconds={hud.timeLeft} redAt={10} />}
-          </CombatRound>
+          <PerfGradeChip mode="karateVersus" />{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeKarateVersus) */}
+            </CombatRound>
           <div className="flex flex-col items-end gap-1">
             <CombatStat label="FOE HP" value={hnum(hud.foeHp, 100)} tone="danger" />
             <CombatStat label="FOE GUARD" value={hnum(hud.foeGuard, 100)} tone="them" />

@@ -115,7 +115,7 @@ describe('Karate VS on a phone', () => {
     expect(particleBudget({ metadata: { felTier: 'desktop', felModeId: 'karate-vs' } } as never)).toBe(PARTICLE_BUDGET.desktop);   // CONTROL: desktop unchanged
     expect(particleBudget({ metadata: { felTier: 'high', felModeId: 'karate-vs' } } as never)).toBe(PARTICLE_BUDGET.high);
     expect(burstFloor({ metadata: { felTier: 'desktop', felModeId: 'karate-vs' } } as never)).toBe(MIN_BURST);
-    expect(particleBudget(phone('showdown') as never)).toBe(PARTICLE_BUDGET.mobile);       // CONTROL: its peers keep the tier's
+    expect(particleBudget(phone('tennis') as never)).toBe(PARTICLE_BUDGET.mobile);         // CONTROL: its peers keep the tier's (lane/fight-perf: was showdown, which ships its own phone ceiling now, perf.fightPhoneFx: fightPhone.test)
   });
 
   it('pins its steady systems: one petal, no aura motes, and only on that phone', () => {
@@ -149,7 +149,7 @@ describe('a ceiling that holds one hit', () => {
   it('is Karate VS on a phone, and nothing else', () => {
     expect([...PHONE_ONE_HIT_MODES]).toEqual(['karate-vs']);
     expect(oneHitCeiling(md('mobile', 'karate-vs') as never)).toBe(true);
-    for (const id of ['karate', 'dunk', 'onevone', 'showdown']) expect(oneHitCeiling(md('mobile', id) as never), id).toBe(false);   // CONTROL: their ceilings hold more
+    for (const id of ['karate', 'dunk', 'onevone', 'tennis']) expect(oneHitCeiling(md('mobile', id) as never), id).toBe(false);   // CONTROL: their ceilings hold more (lane/fight-perf: showdown -> tennis; the duels' own one-hit rule ships with perf.fightPhoneFx and is held in combat/fightPhone.test)
     for (const t of ['desktop', 'high']) expect(oneHitCeiling(md(t, 'karate-vs') as never), t).toBe(false);                           // CONTROL: phone only
     expect(oneHitCeiling({ metadata: {} } as never)).toBe(false);
   });

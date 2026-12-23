@@ -481,6 +481,10 @@ function guardPart(s: StatBag, w: number, extra: number): ComponentScore {
   const v = blocked === null && parried === null ? (extra > 0 ? ramp(extra, 0, 4) : null) : ramp((blocked ?? 0) + 2 * (parried ?? 0) + extra, 0, 8);
   return part('guard', 'Guard and parries', w, v, blocked === null && parried === null ? plural(extra, 'dodge') : `${blocked ?? 0} blocked, ${parried ?? 0} parried`, TIPS.guard);
 }
+/** lane/fight-perf (TUNED, new, flagged): the specials, finishers and ultimates that CONNECTED (perfSpecials, combat/fightTally.ts), ramped
+ *  0 → 3; null when the mode reported none (an older build, a bot without the key), so the other parts carry the grade as before. */
+const supersPart = (s: StatBag, w: number): ComponentScore =>
+  part('specials', 'Specials', w, has(s, 'perfSpecials') ? ramp(n0(s, 'perfSpecials'), 0, 3) : null, plural(n0(s, 'perfSpecials'), 'special'), TIPS.specials);
 const roundsPart = (myWins: number, foeWins: number, w: number): ComponentScore =>
   part('rounds', 'Rounds', w, myWins + foeWins > 0 ? ramp(myWins / (myWins + foeWins), 0.2, 0.67) : 0, `${myWins} to ${foeWins} in rounds`, TIPS.rounds);
 
@@ -507,6 +511,7 @@ const mixedcombat: ModeGradeSpec = {
       hitsPart(s, 30),
       guardPart(s, 20, 0),
       part('ringOut', 'Ring control', 15, ramp(n0(s, 'ringOutWins'), 0, 2), plural(n0(s, 'ringOutWins'), 'ring-out'), TIPS.ringOut),
+      supersPart(s, 10),   // lane/fight-perf
     ];
   },
 };
@@ -515,7 +520,7 @@ const showdown: ModeGradeSpec = {
   enough: (s, run) => has(s, 'foeRounds') && played(run),
   components(s, run) {
     const foe = n0(s, 'foeRounds'), mine = Math.max(0, Math.round((run.score + 40 * foe) / 100));
-    return [roundsPart(mine, foe, 45), hitsPart(s, 35), guardPart(s, 20, 0)];
+    return [roundsPart(mine, foe, 45), hitsPart(s, 35), guardPart(s, 20, 0), supersPart(s, 15)];   // lane/fight-perf: + the specials
   },
 };
 const duel: ModeGradeSpec = {
@@ -527,6 +532,7 @@ const duel: ModeGradeSpec = {
       hitsPart(s, 30),
       guardPart(s, 20, n0(s, 'guardImpacts')),
       part('ringOut', 'Ring control', 15, ramp(n0(s, 'ringOuts'), 0, 2), plural(n0(s, 'ringOuts'), 'ring-out'), TIPS.ringOut),
+      supersPart(s, 10),   // lane/fight-perf
     ];
   },
 };
@@ -539,6 +545,10 @@ const karateEndless: ModeGradeSpec = {
       part('survival', 'Survival', 40, ramp(wave, 1, 8), `wave ${wave}`, TIPS.survival),
       part('kos', 'Knockouts', 30, ramp(kos / wave, 0.5, 3), plural(kos, 'knockout'), TIPS.kos),
       part('flow', 'Flow', 30, has(s, 'perfLanded', 'perfTaken') ? hitsPart(s, 1).value : ramp(n0(s, 'bestFlow'), 0, 20), `best flow ${n0(s, 'bestFlow')}`, TIPS.flow),
+      // lane/fight-perf (TUNED, new, flagged): the guard (blocks, and the perfect reads as the extra) and the specials; each null when
+      // the run reported none, so a run without the live tally grades exactly as before
+      has(s, 'perfBlocked') ? guardPart(s, 15, n0(s, 'perfReads')) : part('guard', 'Guard and parries', 15, null, '', TIPS.guard),
+      supersPart(s, 15),
     ];
   },
 };
