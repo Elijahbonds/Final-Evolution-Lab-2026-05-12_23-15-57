@@ -7808,9 +7808,9 @@ At 1 each is the worst of 3 runs (`scripts/probes/creature-size/rows.sh`, seeds 
 
 | Row (budget) | Upright | Sideways |
 |---|---|---|
-| `adventure`, the yard (83 / 34 / 122) | 45 (46) / 18 (19) / 23 → 41 (42) / 16 (17) / 23 | YARD_L → 42 (42) / 17 (17) / 23 |
-| `coast_zone` (164 / 81 / 76) | ZONE_P → 75 (99) / 35 (48) / 50 | ZONE_L → 83 (110) / 44 (59) / 50 |
-| `adventure_br` (104 / 41 / 203) | BR_P → 65 (90) / 31 (35) / 147 | BR_L → 67 (91) / 31 (37) / 147 |
+| `adventure`, the yard (83 / 34 / 122) | 45 (46) / 18 (19) / 23 → 41 (42) / 16 (17) / 23 | 45 (46) / 19 (19) / 23 → 42 (42) / 17 (17) / 23 |
+| `coast_zone` (164 / 81 / 76) | 82 (106) / 36 (49) / 50 → 75 (99) / 35 (48) / 50 | 92 (121) / 45 (63) / 50 → 83 (110) / 44 (59) / 50 |
+| `adventure_br` (104 / 41 / 203) | 65 (90) / 31 (35) / 147 → 65 (90) / 31 (35) / 147 | 67 (91) / 31 (37) / 147 → 67 (91) / 31 (37) / 147 |
 | `adventure-story`, worst frame (86 / 52 / 48) | 78 / 39 / 30 → 78 / 39 / 30 | 79 / 39 / 30 → 79 / 39 / 30 |
 
 Two sweeps do not exercise these bodies: the Battle Royale's never calls the partner out and the story's never starts a fight. So
