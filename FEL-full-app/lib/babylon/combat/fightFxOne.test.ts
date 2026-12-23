@@ -8,7 +8,7 @@ import { Color3, FreeCamera, Mesh, MeshBuilder, NullEngine, PBRMaterial, Scene, 
 import { mountFxSheet, SHEET } from './fightFxOne';
 import { foldVenueSet, recipeOf } from './fightSetFold';
 import { adventurePhoneCaps } from './fightPhone';
-import { burstFloor, extrasGiveWay } from '../visual/ParticleBudget';
+import { burstFloor, extrasGiveWay, HORDE_TIGHT_MOTES, phoneSteadyCap } from '../visual/ParticleBudget';
 
 let scene: Scene | null = null;
 afterEach(() => { scene?.dispose(); scene = null; knobs.clear(); });
@@ -52,6 +52,11 @@ describe('the extras give way, and the yard streaks', () => {
     expect([extrasGiveWay(sc('mobile', 'karate-vs')), extrasGiveWay(sc('desktop', 'karate-vs')), extrasGiveWay(sc('mobile', 'duel'))]).toEqual([true, false, false]);
     expect([burstFloor(sc('mobile', 'karate-vs')), burstFloor(sc('desktop', 'karate-vs'))]).toEqual([0, 4]);
     knobs.set('perf.fightPhoneTight', 0); expect(burstFloor(sc('mobile', 'karate-vs'))).toBe(2);
+  });
+  it('the horde motes are few on a phone only with the knob on; the other modes keep theirs', () => {
+    expect([phoneSteadyCap(sc('mobile', 'karate'), 'motes', 40), phoneSteadyCap(sc('desktop', 'karate'), 'motes', 40)]).toEqual([40, 40]);
+    knobs.set('perf.fightPhoneTight', 1);
+    expect([phoneSteadyCap(sc('mobile', 'karate'), 'motes', 40), phoneSteadyCap(sc('desktop', 'karate'), 'motes', 40), phoneSteadyCap(sc('mobile', 'karate-vs'), 'motes', 40)]).toEqual([HORDE_TIGHT_MOTES, 40, 0]);
   });
   it('the yard caps: null on a desktop or at 0', () => {
     knobs.set('perf.adventurePhoneStreaks', 1);

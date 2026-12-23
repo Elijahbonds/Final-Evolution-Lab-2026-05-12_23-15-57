@@ -79,7 +79,7 @@ function steadyPinFor(id: string, kind: string): number | undefined {
 export function phoneSteadyCap(scene: { metadata?: unknown }, kind: string, otherwise: number): number {
   const md = (scene.metadata as Md);
   if (md?.felTier !== 'mobile' || !md.felModeId) return otherwise;
-  const pinned = steadyPinFor(md.felModeId, kind);   // lane/fight-perf: + the fights' pins (perf.fightPhoneFx)
+  const pinned = md.felModeId === 'karate' && kind === 'motes' && fightPhoneTightOn() ? HORDE_TIGHT_MOTES : steadyPinFor(md.felModeId, kind);   // lane/fight-b: + the horde's motes;   // lane/fight-perf: + the fights' pins (perf.fightPhoneFx)
   return pinned === undefined ? otherwise : Math.min(otherwise, pinned);
 }
 /**
@@ -148,7 +148,10 @@ export function particleBudget(scene: { metadata?: unknown }): number {
  * Karate VS read 11 against its 5 with a super fired. In a mode listed here a phone gives those bursts only the room that is LEFT (none, when
  * none is), and a blow clears them first. The hit keeps its star, ring and two streaks. Off, or any other mode: as before.
  */
-export const PHONE_TIGHT_MODES: ReadonlySet<string> = new Set(['karate-vs', 'karate']);
+export const PHONE_TIGHT_MODES: ReadonlySet<string> = new Set(['karate-vs', 'karate', 'showdown']);
+/** With that knob on: the horde's chi motes on a phone (40 at a full meter: measured 37 of them against the row's 24). The column, the pool and
+ *  the lit edge carry the aura. [new number] */
+export const HORDE_TIGHT_MOTES = 5;
 export function extrasGiveWay(scene: { metadata?: unknown }): boolean {
   const id = (scene.metadata as Md)?.felModeId;
   return !!id && PHONE_TIGHT_MODES.has(id) && phoneModeCeiling(scene) !== null && fightPhoneTightOn();

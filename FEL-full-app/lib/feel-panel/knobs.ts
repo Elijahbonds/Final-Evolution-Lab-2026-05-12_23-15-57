@@ -4862,9 +4862,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. The same look in fewer draws. 0 = one mesh a colour. Read when a match starts.',
   },
   {
-    id: 'perf.fightPhoneTight', label: 'Karate VS and the horde on a phone: smoke, chunks, afterimages and glitches only take particle room that a blow leaves', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.fightPhoneTight', label: 'Karate VS, Showdown and the horde on a phone: smoke, chunks, afterimages and glitches only take particle room that a blow leaves', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_TIGHT',
-    hint: 'Phone only. The blow keeps its star, ring and two streaks. 0 = each extra keeps two particles whatever is in the air.',
+    hint: 'Phone only. The blow keeps its star, ring and two streaks; the horde chi aura carries 5 motes, not 40. 0 = each extra keeps two particles whatever is in the air.',
   },
   {
     id: 'perf.adventurePhoneStreaks', label: 'Adventure yard on a phone: speed streaks at most 14 alive and grind sparks 8 (1) / 300 and 140 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
