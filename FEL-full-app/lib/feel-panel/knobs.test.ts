@@ -1217,4 +1217,12 @@ describe('the feel knob catalogue', () => {
     expect(src).toMatch(new RegExp(`export const CROWD_PHONE_CAST_NOW = ${k.def};`));
     expect(FEEL_KNOBS.filter((x) => x.id === 'perf.crowdPhoneCastNow').length).toBe(1);
   });
+  it('lane/football-perf: the still set merged ships on, the particle cut waits for the owner, each beside its constant', () => {
+    const set = FEEL_KNOB_BY_ID.get('perf.footballPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.footballPhoneFx')!;
+    expect([set.def, set.min, set.max, set.step]).toEqual([1, 0, 1, 1]); expect([fx.def, fx.min, fx.max, fx.step]).toEqual([0, 0, 1, 1]);
+    for (const k of [set, fx]) {
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
 });

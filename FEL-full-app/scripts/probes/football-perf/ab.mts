@@ -47,16 +47,23 @@ for (const prof of (process.env.PROFILES ?? 'portrait,landscape').split(',')) {
       const grab = (off) => { set && set.hold(off); for (let i = 0; i < 2; i++) { e.beginFrame(); scene.render(); e.endFrame(); }
         const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.drawImage(c, 0, 0);
         return { px: g.getImageData(0, 0, k.width, k.height).data, url: k.toDataURL('image/jpeg', 0.9), meshes: scene.getActiveMeshes().length, w: k.width, h: k.height }; };
-      const diff = (a, b) => { let n = 0, max = 0; for (let i = 0; i < a.px.length; i += 4) { const d = Math.max(Math.abs(a.px[i] - b.px[i]), Math.abs(a.px[i + 1] - b.px[i + 1]), Math.abs(a.px[i + 2] - b.px[i + 2])); if (d) n++; if (d > max) max = d; } return { n, max }; };
+      const diff = (a, b) => { let n = 0, max = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 0; i < a.px.length; i += 4) { const d = Math.max(Math.abs(a.px[i] - b.px[i]), Math.abs(a.px[i + 1] - b.px[i + 1]), Math.abs(a.px[i + 2] - b.px[i + 2])); if (d) { n++; const q = i / 4, x = q % a.w, y = (q / a.w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (d > max) max = d; } return { n, max, box: n ? [x0, y0, x1, y1].join() : '' }; };
+      grab(false);
+      // the set alone: the bodies out of the camera's pass (a body's cloth and hair still move between two renders of one frame)
+      const bodies = scene.meshes.filter((m) => (m.skeleton || m.name.startsWith('__felBody')) && m.layerMask === 0x0fffffff);
+      for (const m of bodies) m.layerMask = 0x20000000;
+      const s1 = grab(false), s2 = grab(false), s3 = grab(true); const setOnly = { control: diff(s1, s2), ab: diff(s2, s3), bodies: bodies.length };
+      for (const m of bodies) if (!m.isDisposed()) m.layerMask = 0x0fffffff;
       grab(false); const m1 = grab(false), m2 = grab(false), p1 = grab(true), m3 = grab(false);
       const over = document.createElement('canvas'); over.width = m1.w; over.height = m1.h; const og = over.getContext('2d'), im = og.createImageData(m1.w, m1.h);
       for (let i = 0; i < im.data.length; i += 4) { const d = Math.max(Math.abs(m2.px[i] - p1.px[i]), Math.abs(m2.px[i + 1] - p1.px[i + 1]), Math.abs(m2.px[i + 2] - p1.px[i + 2])); im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.min(255, d * 20); im.data[i + 3] = 255; } og.putImageData(im, 0, 0);
       e.setHardwareScalingLevel(hw); obs._observers = kept; scene.particlesEnabled = parts; scene.animationsEnabled = anim;
-      return { size: m1.w + 'x' + m1.h, control: diff(m1, m2), ab: diff(m2, p1), ba: diff(p1, m3), meshes: [p1.meshes, m2.meshes], stats: set && set.stats(), merged: m2.url, pieces: p1.url, map: over.toDataURL('image/jpeg', 0.9) };
+      return { size: m1.w + 'x' + m1.h, setOnly, control: diff(m1, m2), ab: diff(m2, p1), ba: diff(p1, m3), meshes: [p1.meshes, m2.meshes], stats: set && set.stats(), merged: m2.url, pieces: p1.url, map: over.toDataURL('image/jpeg', 0.9) };
     })()`) as any;
     for (const k of ['merged', 'pieces', 'map']) fs.writeFileSync(`${OUT}/ab-${prof}-${at}s-${k}.jpg`, Buffer.from(r[k].split(',')[1], 'base64'));
-    if (r.ab.n > r.control.n) bad++;
-    console.log(`${prof} ${at}s ${r.size}: control ${r.control.n} px (max ${r.control.max}) · merged vs pieces ${r.ab.n} px (max ${r.ab.max}) / back ${r.ba.n} (max ${r.ba.max}) · meshes ${r.meshes[0]} -> ${r.meshes[1]}`);
+    if (r.setOnly.ab.n > r.setOnly.control.n) bad++;
+    console.log(`${prof} ${at}s THE SET (${r.setOnly.bodies} body meshes out): control ${r.setOnly.control.n} px · merged vs pieces ${r.setOnly.ab.n} px (max ${r.setOnly.ab.max}, box ${r.setOnly.ab.box})`);
+    console.log(`${prof} ${at}s ${r.size}: control ${r.control.n} px (max ${r.control.max}, box ${r.control.box}) · merged vs pieces ${r.ab.n} px (max ${r.ab.max}, box ${r.ab.box}) / back ${r.ba.n} (max ${r.ba.max}) · meshes ${r.meshes[0]} -> ${r.meshes[1]}`);
     if (at === AT[0]) console.log(JSON.stringify(r.stats));
   }
   await ctx.close();
