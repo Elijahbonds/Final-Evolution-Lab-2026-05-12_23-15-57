@@ -97,7 +97,7 @@ import { WeatherKit } from '../core/WeatherKit';
 import { readWeather } from '../nexus/weather';
 import { mountWeatherFx, type WeatherFxHandle } from '../premium/WeatherFx';
 // SOCCER UPGRADE (owner, 2026-09-18: "football, tennis and soccer upgrades next"): the penalty flies the real ball
-// (SoccerBall: drag, Magnus, bounce) from a PES read — aim on the goal mouth, a power bar with ZONES (over the last one
+// (SoccerBall: drag, Magnus, bounce) from a football-game read — aim on the goal mouth, a power bar with ZONES (over the last one
 // the ball clears the bar), a curled finesse shot and the chip on the stick, the frame as a thing the ball can hit.
 import { SoccerBall, GRASS } from '../core/SoccerBall';
 import { launchKick, frameHit, judgeKick, kickZone, METER_ZONES, GOAL as PEN_GOAL } from '../core/PenaltyKick';
@@ -1773,7 +1773,7 @@ export const PenaltyMode: ModeDefinition = (() => {
   let betweenKicks = false;
   const SPOT = new Vector3(0, 0, 0), GOAL_LINE = new Vector3(0, 0, 10.4);
   let feints = 0, lastFlickSign = 0, lastFlickMs = 0;
-  /** A+ mission #8 (FIFA read): every kick as a pip, both sides. */
+  /** A+ mission #8 (the broadcast read): every kick as a pip, both sides. */
   let myKicks: KickResult[] = [], theirKicks: KickResult[] = [];
   const kicksHud = () => ({ kicksYou: kickPips(myKicks, REGULATION_KICKS), kicksThem: kickPips(theirKicks, REGULATION_KICKS), goals, themGoals });
   /** L4 — the crowd behind the goal (w3-crowds, A9.9: two stands flanking it, in place of the four Onlookers). */
@@ -2216,7 +2216,11 @@ export const PenaltyMode: ModeDefinition = (() => {
       // next dev, or a loopback agent run; never on the deployed site).
       if (devOrAgentHooks()) {
         (ctx.scene.metadata ??= {}).penaltyRead = {
-          state: () => ({ phase, style: pensStyle, round, keeping: phase === 'keep' && !!keepPlan, kickerX: keeper.root.position.x - SPOT.x, struck: keepStruck, ballLive: pball.active, reticleX: reticle.pos.x, reticleY: reticle.pos.y }),
+          state: () => ({ phase, style: pensStyle, round, keeping: phase === 'keep' && !!keepPlan, kickerX: keeper.root.position.x - SPOT.x, struck: keepStruck, ballLive: pball.active, reticleX: reticle.pos.x, reticleY: reticle.pos.y,
+            // grade-c (2026-12-23): the BREAKAWAY as the player sees it (read-only): the clock, the two bodies, the ball at the feet,
+            // a keeper on his way down, a loose ball to hit again. Never his read or his dive's side.
+            clock: brk.clock, x: me.root.position.x, z: me.root.position.z, vx: brk.run.vx, vz: brk.run.vz, keeperX: keeper.root.position.x, keeperZ: keeper.root.position.z,
+            keeperSliding: !!brk.keeperSlide, wall: brk.wall, vaulting: brk.vaultT >= 0, shot: brk.struck, loose: brk.counterLive, ballX: ball.position.x, ballZ: ball.position.z }),
         };
       }
       if (process.env.NODE_ENV === 'development') {
@@ -2304,7 +2308,7 @@ export const PenaltyMode: ModeDefinition = (() => {
           // possible, in every game this mode has ever played; the keeper
           // danced over kicks that never arrived. The +1.2 aim lift puts a
           // top-corner aim on the bar and a centre aim chest-high.
-          // THE PES READ: the aim on the goal mouth, the power bar's zone (over the top one the ball clears the bar),
+          // THE FOOTBALL-GAME READ: the aim on the goal mouth, the power bar's zone (over the top one the ball clears the bar),
           // and the SHAPE off the stick at the strike — held across = a curled finesse shot, pushed up = the chip
           const wobble = (1 - p) * 0.5 + feints * FEINT_WOBBLE;
           // FLAG: the meter is the swing. Early curls one way, late the other, a late top chips. The stick still runs and aims the reticle.

@@ -26,6 +26,7 @@ if (!KEY || !BOT || !OUT) { console.error('usage: node drive.mjs <registry key> 
 const PORT = process.env.PORT ?? '3939', HOST = process.env.HOST ?? 'localhost';
 const SEED = Number(process.env.SEED ?? 7);
 const MAX_FR = Number(process.env.MAX_FR ?? 30000), WALL_S = Number(process.env.WALL_S ?? 600), SCENE_AT = Number(process.env.SCENE_AT ?? 1800);
+const SHOT_AT = (process.env.SHOT_AT ?? '').split(',').map(Number).filter((n) => n > 0);
 const STOP_AT = process.env.STOP_AT ? Number(process.env.STOP_AT) : null;
 const NODRAW = (process.env.NODRAW ?? '1') === '1';
 const TAG = process.env.TAG ?? `${BOT}-s${SEED}`;
@@ -141,6 +142,9 @@ try {
   { let last = -1, stable = 0; for (let i = 0; i < 60 && stable < 6; i++) { const n = await ev(() => window.__FEL_DEV__?.scene?.meshes?.length ?? -1); if (n === last && n >= 0) stable++; else { stable = 0; last = n; } await sleep(500); } }
   result.gradeOn = await ev(() => window.__grade.on());
   await ev((s) => window.__go(s), SEED);
+  // grade-c (2026-12-23): the music room is a page, not a scene: nothing on it asks for a frame until it plays, so the virtual clock never
+  // moved. There the rig asks for its own frames (every other mode's scene already does; one tick a frame either way).
+  if (KEY === 'music') await ev(() => { const pump = () => window.requestAnimationFrame(pump); pump(); });
   await ev(fs.readFileSync(path.join(HERE, 'bots.page.js'), 'utf8'));
   await ev((a) => { window.__bot = window.__mkBot(a[0], a[1], a[2]); window.__botTick = (f) => window.__bot.tick(f); }, [KEY, BOT, SEED]);
   say(`ready ("${label}") after ${result.loadWallS.toFixed(0)} s; grade on: ${result.gradeOn}`);
@@ -151,6 +155,7 @@ try {
     await sleep(1000);
     const s = await ev(() => ({ f: window.__frameNo, posted: window.__posted.length, end: !!document.querySelector('[data-perf-grade]'), bot: window.__bot && window.__bot.status ? window.__bot.status() : null, err: window.__botErr }));
     if (Date.now() - lastSay > 15000) { lastSay = Date.now(); say(`frame ${s.f} ${JSON.stringify(s.bot)}${s.err ? ' BOT ERR ' + s.err : ''}`); }
+    if (SHOT_AT.length && s.f >= SHOT_AT[0]) { SHOT_AT.shift(); await shot(`play-${s.f}`); }   // grade-c: pictures of the play itself (SHOT_AT=600,900,…: the first poll past each frame)
     if (STOP_AT !== null && s.f > STOP_AT) { result.endedBy = `stop at ${STOP_AT}`; break; }
     if (s.posted > 0) { result.endedBy = 'the game ended'; break; }
     if (s.f >= MAX_FR) { result.endedBy = `frame cap ${MAX_FR}`; break; }

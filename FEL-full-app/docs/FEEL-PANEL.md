@@ -7859,6 +7859,149 @@ no bot was tuned toward a grade. No feel or gameplay number changed.
 Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-b/evidence/` (each run's JSON as `<mode>-<run>.<hold>.json`, and the end-card
 pictures `<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`); the sweep records in `/tmp/claude-0/s/588657014458/scratchpad/grade-b/sweep/`.
 
+---
+
+## grade-c — the Performance Grade in the last six modes, and football's defence reads an idle runner (groups "Performance grade" and "Football", lane/grade-c, 2026-12-23)
+
+Owner 2026-12-17: the grade covers every mode. grade-b (above) left six at 0. Same rig (`scripts/probes/grade-rig`), same bar: a good
+player B or better, a player who plays nothing D or worse, the card the first side card and inside the screen in portrait 390×844 and
+landscape 844×390, no page errors. All six are on now.
+
+### Every mode, played on the final bots (0 page errors; the card is the first side card and fits in both views in every run that
+showed it: the seed 7, 3 and 11 skateboarding runs of the second hold were played with the switch still off)
+
+| Mode | Good | Poor | Nobody playing | Switch |
+|---|---|---|---|---|
+| Soccer (penalties) | the breakaway: A+ (100) seeds 5, 9, 11; A- (86.7) seed 7, (86.2) seed 3; B (76.7) seed 13. Classic pens: A (90) seed 9 | breakaway F (20.9) seed 7; classic F (40) seed 7 | F (21.8) seed 7 | 0 → **1** |
+| Skateboarding | A (91.7) and B (78.7) seed 7; B+ (82.7) and B (79.2) seed 3; B (78.5, 76.5) seed 11: 3-6 of 9 goals, 46-58 tricks | F (40.7) seed 7 | F (0) seed 7 | 0 → **1** |
+| Velocity Kart | B (79) seed 7; B+ (80.9) seeds 3, 11: 1st of 4, gold | D (46) seed 7 | F (0) seed 7 | 0 → **1** |
+| Carnival | A+ (100) seeds 7, 9, 11, 3 | F (28.2) seed 7 | F (30) seed 7 | 0 → **1** |
+| Music | A+ (100) seed 7, A+ (99.5) seed 3, A (91.1) seed 11 (regraded on the recipe below; the cards read A 92, B 78, B- 72) | F (2.4) seed 7 | F (0) seed 7 | 0 → **1** |
+| Football | A- (85) seed 7, A (90) seeds 3, 11 | D (45) seeds 7, 3, 11 (also a player who only leans the stick) | F (11) seeds 7, 3, 11 | 0 → **1** |
+
+`assumption:` "nobody playing" is a player who only does what starts the mode: music's PLAY and END SET, the carnival's night card. The
+music room and the carnival board wait for that press, so without it nothing is ever posted.
+
+### Recipe mis-reads, fixed (`lib/performance-grade/specs.ts`; each with a test; no weight changed)
+
+- **Soccer.** A loose ball hit again (an overdrive) counted as another kick, so a parry you put in read as one goal from two kicks.
+  Kicks are now strikes − overdrives, never under 5. It is rare: only the poor bot hit one
+  (one strike of five), and its grade did not move.
+- **Music.** The streak was read as a share of every note in the set, and a set runs as long as the player likes, so the same playing
+  read lower the longer it went on: three sets of 338 notes at 94-96 % accuracy (the room's own grades A, A, S) read B- 72, B 78, A 92 by
+  where the few misses fell. **Flag:** the streak is read against at most **`MUSIC_STREAK_NOTES` 100** notes (new), so full marks come at
+  60 in a row, was 60 % of the whole set (203 in a row here). A set under 100 notes reads as it did, and dance is untouched.
+- **Football.** Evasion was full at 3 men beaten a drive. The front is three men and the two blockers see to most of them, so a drive that
+  scores on its first run meets one: 20 clean drives on the rig were 20 touchdowns, no tackle and 20 men beaten, and read 0.33. Only a
+  player tackled over and over met three. **Flag:** full at **3 → 1** a drive. **Football's pass rests on this change:** on the old
+  mark the same good runner read C 60 to C+ 65 (four runs), and grade-b's runner C- 56 to B 75. On the new one grade-b's runner reads
+  C+ 68 to A+ 95, five of six at B or better (the C+ is seed 3 with the idle defence on: one truck, bronze). If the owner wants three
+  men a drive kept, football's switch goes back to 0.
+- **Tips.** Music gave the dance's tips ("keep the moves small") and the skate plaza the slope's ("look ahead to the next gate"). Both
+  have their own words now: `setBeat`, `setCombo`, `setClean`, `plazaGoals`, `plazaCoins`.
+
+### The bots (`scripts/probes/grade-rig/bots.page.js`)
+
+- **Soccer, the breakaway.** Good: three runs in five go round the keeper (3-4 m wide, cut across him as he comes, finish into the corner
+  he left, half of them off the slide), the rest are the rainbow flick. The first version only flicked and read C 60, C 64, C+ 68, B+ 84,
+  A- 87, A+ 100 on the same six seeds: see finding 1.
+  Poor: straight up the middle, an early shot.
+- **Skateboarding.** The golden patrol rail as it moves, the flat bar over the gap, the pyramid's hubba, and coins between them; the tricks
+  as in grade-b.
+- **Velocity Kart.** The rocket start on "2", the gas squeezed again when the speed sags (finding 2), the drift held through the bend.
+- **Carnival.** Varied flips, one Hot Shot corner, and Coin Storm's live coins (the bot read a stale list before).
+- **Music.** New: builds a kick, snare and hats beat with the page's own buttons, opens PERFORM, plays H J K L on the notes, ends the set
+  after 24 bars. The virtual clock now runs in the room (it has no 3D scene, so nothing asked for frames).
+
+Read-only probe seams, dev and agent runs only (`devOrAgentHooks()`): `penaltyRead.state()` carries the breakaway (never the keeper's read),
+`__FEL_PERFORM__.read` the open notes.
+
+- **Football.** Good: takes the nearest man on while a move is ready and times it on the tackler's own lead on him (head on, the hit comes
+  from 2-3 m away: grade-b's runner pressed late, and half its moves met nobody). New, `light`: leans the stick from side to side and
+  presses nothing.
+
+### Football: the defence stops a runner who does nothing (knob `football.idleDefence`, 0 or 1, ships **1**; the owner can turn it back)
+
+The ball snaps by itself after 3 s and the carrier jogs upfield with no stick, both on purpose. So a player who touched nothing scored on
+all 5 drives, on seeds 3, 7 and 11. The coordinator chose to keep both and have the defence read him (reversible).
+
+*What it does* (`lib/babylon/core/idleDefence.ts`, pure, with a test; the wiring is in `FootballRushMode.ts`): after a play nobody touched,
+if still nobody touches anything, the front walks up into the box in front of him before the ball comes out and holds there, and a man he
+runs into tackles him. The hint says "THEY ARE CROWDING THE LINE — steer, or make a move". One steer, push, button or trigger before the
+snap puts the front back in its own places before the snap reads it; one after the snap sets the men running as usual. Somebody playing
+never meets it: a play with one input in it makes the next front the usual one.
+
+| Player | Seeds | Touchdowns of 5, before → after | Points, before → after |
+|---|---|---|---|
+| touches nothing | 7, 3, 11 | 5, 5, 5 → **1, 1, 1** | 650, 650, 650 → 130, 130, 130 |
+| only leans the stick | 7, 3, 11 | 5, 5, 5 → 5, 5, 5 | 595, 605, 565 → 595, 600, 605 |
+| poor | 7, 3, 11 | 5, 5, 5 → 5, 5, 5 | 560, 560, 560 → 560, 560, 560 |
+| good | 7, 3, 11 | 5, 5, 5 → 5, 5, 5 | 780, 770, 760 → 850, 685, 800 (grade-b's runs before it: 690-815) |
+
+The one touchdown left is the first drive: nobody has read him yet. `assumption:` holding the stick straight up counts as playing (it is
+more than nothing, and a small child does it), so a player who only pushes up still scores; so does one who only leans.
+
+**Flag, new numbers (`IDLE_BOX`; none existed before):** the box 2.2 m in front of him, men 1.3 m apart, rows of three 1.6 m apart; the walk
+up runs from 25 % to 92 % of the wait for the ball; a stick or trigger past 0.2 is somebody playing; the tackle at 0.9 m, the running man's
+own contact radius. No running speed, no auto-snap time and no other football number changed.
+
+**Phone row** (221 draws / 62 active meshes), the idle runner's second drive, frame 1100, 0 → 1: sideways 210 → 210 draws, 56 → 56 meshes;
+upright 144 → 204 draws, 42 → 54 meshes (the two games are at different moments there: a runner loose upfield against one stopped at the
+line). Both inside the row at that frame. The worst
+single frame in the first 1500: sideways 286 → 286 draws, 56 → 57 meshes; upright 304 → 324 draws, 49 → 55 meshes, so one frame is over 221
+with the knob off as well. The men are the pooled front, so no body, mesh or texture is added. A play somebody touches is the same as
+before.
+
+### Phone rows, grade off → on, the same seeded game, frame 900 | worst of frames 1-905
+
+| Mode, view | draws | active meshes | skinned (worst) | particles | texture MB |
+|---|---|---|---|---|---|
+| soccer portrait | 79 → 79 \| 115 → 115 | 34 → 34 \| 38 → 38 | 6 → 6 | 34 → 34 \| 40 → 40 | 72 → 72 |
+| soccer landscape | 84 → 84 \| 121 → 121 | 39 → 39 \| 44 → 44 | 6 → 6 | 34 → 34 \| 40 → 40 | 72 → 72 |
+| skateboarding portrait | 120 → 121 \| 323 → 323 | 70 → 79 \| 94 → 83 | 8 → 7 | 48 → 20 \| 65 → 62 | 172 → 172 |
+| skateboarding landscape | 161 → 161 \| 374 → 374 | 103 → 103 \| 136 → 136 | 12 → 12 | 47 → 47 \| 64 → 64 | 172 → 172 |
+| Velocity Kart portrait | 88 → 88 \| 253 → 253 | 50 → 50 \| 88 → 88 | 6 → 6 | 118 → 115 \| 290 → 290 | 117 → 117 |
+| Velocity Kart landscape | 93 → 93 \| 263 → 263 | 56 → 56 \| 115 → 115 | 6 → 6 | 118 → 115 \| 290 → 290 | 117 → 117 |
+| carnival portrait | 51 → 45 \| 100 → 100 | 22 → 17 \| 53 → 53 | 6 → 6 | 18 → 0 \| 240 → 240 | 181 → 189 |
+| carnival landscape | 73 → 85 \| 117 → 313; repeat 313 → 117 | 23 → 48 \| 70 → 82; repeat 82 → 70 | 6 → 6 | 130 → 0 \| 240 → 240 | 195 → 195 |
+| football portrait (frame 900) | 126 → 133 \| 187 → 187 | 37 → 37 \| 45 → 45 | 8 → 8 | 31 → 30 \| 198 → 197 | 137 → 137 |
+| football landscape (frame 900) | 208 → 208 \| 286 → 286 | 54 → 54 \| 56 → 56 | 10 → 10 | 30 → 30 \| 195 → 196 | 137 → 137 |
+
+The switch is read only by the end screen, which these runs never reach, so off and on should match. Where they do not (the carnival,
+skateboarding in portrait) the two runs parted by a few frames; the carnival's repeat pair came out the other way round. Music has no 3D
+scene and no row. No limit was changed. **Findings, off as much as on, for the rows' owners** (this rig: 1× pixels, no throttle, a page bot):
+over their `mobileBudget.json` rows here are soccer's draws (row 98), skinned bodies (3) in both views; skateboarding's draws (317),
+active meshes in landscape (98), skinned in landscape (11), particles (0); Velocity Kart's active meshes (80), particles (0); the carnival's
+skinned (3), particles (0), and its worst frame's draws (255) and meshes (71) in landscape.
+
+### Findings (gameplay; not changed, the owner's call)
+
+1. **Soccer: the parry off a rainbow flick cannot be hit again.** The banner says "PARRIED — BACK AT YOU! hit it again", but the ball
+   passes the striker while the flick still has him in the air (A answers "IN THE AIR"), and by the time he lands it is 5 m behind a
+   runner who only jogs forward. None of the 25 such parries in the flick-only runs was hit again. The keeper reads a corner 62 % of the time, so flicks alone lose.
+2. **Velocity Kart: a hit sticks to a held gas.** While the kart spins, `S.input.throttle *= 0.3` (`VelocityKartMode.ts`) rewrites the held
+   value every frame, and nothing puts it back until the trigger moves. A player who holds the gas through a hit crawls until they let
+   go and squeeze again.
+3. **Carnival: SLAM RUSH never counts.** Its one verb, CHARGE, is the right trigger, and the empty-round check
+   (`carnivalEmptyRound.ts` `isPlayInput`) does not count triggers, so a player who only charges is told "NO PLAY, NOTHING SAVED", 0-0.
+   On a night with it the best is 3 events of 4 (still full marks on the card).
+4. **Carnival: nobody playing reads 0.60 on Points.** 0-0 is a level score, so the passive night is F 30, not 0. Under the bar, not changed.
+5. **Football: leaning the stick scores every drive.** The light runner and the poor one score 5 of 5 as well, so touchdowns alone do not
+   tell a good player from a poor one: the grade does it on men beaten, power runs and the medal (D 45 against B and up).
+
+### Small leftovers, done
+
+`lib/proofLine.ts` read free run's `tricks` (points) as a count; it reads `tricksLanded` now and says no count on an older result, with a
+test. Comments naming other companies' games were reworded in the files this lane touched (`kartRules.ts`,
+`precisionModes.ts`, `FootballRushMode.ts`).
+
+**Knobs:** new, `football.idleDefence` (ships 1). `perf.gradeSoccer`, `perf.gradeFootball`, `perf.gradeSkateboarding`, `perf.gradeVelocityKart`, `perf.gradeCarnival`, `perf.gradeMusic` 0 → 1.
+No feel or gameplay number changed but football's idle defence, above.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-c/evidence/` (each run's JSON, and the end-card pictures).
+
+---
+
 ## football-perf (2026-12-23): football back inside its phone row
 
 Football's row in `mobileBudget.json` is 221 draws, 62 active meshes, 8 bodies, 232 MB of textures and 12 live particles. The row was measured
@@ -7912,6 +8055,8 @@ assumption: that is cheaper on a phone than the draws it saves; it was measured 
 
 Derby, golf, tennis and volleyball need `IDLE_REAL_MS=3000` on the static page, or they never leave loading (the models-p finding). In all of
 them but penalty the worst frame carries far more shadow draws than an ordinary one (30 to 80 against 5 to 18), as football's did.
+
+---
 
 ## creature-size, 2026-12-23 (owner 2026-12-22: "Scale up, then on"; group "Art · models", lane/creature-size)
 

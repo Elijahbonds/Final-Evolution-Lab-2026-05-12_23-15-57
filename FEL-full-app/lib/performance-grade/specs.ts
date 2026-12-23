@@ -94,6 +94,12 @@ export const TIPS = {
   beat: 'Next time, listen for the beat before the first move.',
   danceCombo: 'Next time, keep the moves small so you never lose the beat.',
   danceClean: 'Next time, watch the next move coming and get ready early.',
+  // grade-c (2026-12-23): the music room and the plaza read their own words (they said the dance's "moves" and the slope's "gate")
+  setBeat: 'Next time, listen to the kick drum before you tap the first lane.',
+  setCombo: 'Next time, play one lane until it feels easy, then add another.',
+  setClean: 'Next time, watch the lanes ahead and tap only on the notes.',
+  plazaCoins: 'Next time, roll through the coins on your way to the next trick.',
+  plazaGoals: 'Next time, pick one goal from the list and ride straight to it.',
 } as const;
 
 // ── the hoops parts (1v1 and 3v3 read the same box score) ──────────────────────────────────────────────────────────────────────
@@ -310,7 +316,7 @@ const soccer: ModeGradeSpec = {
   family: 'duel',
   enough: (s, run) => has(s, 'goals', 'themGoals') && played(run),
   components(s) {
-    const goals = n0(s, 'goals'), them = n0(s, 'themGoals'), kicks = Math.max(5, num(s, 'shots') ?? 5);
+    const goals = n0(s, 'goals'), them = n0(s, 'themGoals'), kicks = Math.max(5, (num(s, 'shots') ?? 5) - n0(s, 'overdrives'));   // grade-c (2026-12-23, a mis-read fixed): a loose ball hit again (an overdrive) is the SAME kick; counted as another, a parry you put in read as a miss
     // grade-b (2026-12-22, a mis-read fixed): a CLASSIC shootout (breakaway 0) can never earn a bank, rainbow, curler or wall run —
     // those are the breakaway's — so its style is its own: the feints that went in (precisionModes endStats `feints`, additive).
     const classic = has(s, 'breakaway') && n0(s, 'breakaway') === 0;
@@ -333,9 +339,12 @@ const football: ModeGradeSpec = {
     // is FIELD_LENGTH 40 m = 43 yards, so a touchdown every drive is 43 a drive: the ramp was (10 → 60) a drive, which a perfect run
     // could never fill (0.66); it is (5 → 40) now.
     const drives = Math.max(1, num(s, 'drives') ?? 1), yards = num(s, 'yardsTotal') ?? n0(s, 'yards'), ev = num(s, 'evades') ?? n0(s, 'evaded'), tr = n0(s, 'trucks');
+    // grade-c (2026-12-23, a mis-read fixed): Evasion was full at 3 men beaten a drive, but a drive that scores on its first run meets ONE:
+    // the front is three men and the two blockers see to the rest (20 clean drives on the rig: 20 touchdowns, 20 men beaten, no tackle,
+    // and it read 0.33). Only being tackled over and over puts three in front of you. Full at 1 a drive now.
     return [
       part('yards', 'Yards', 40, ramp(yards / drives, 5, 40), `${yards} yards`, TIPS.yards),
-      part('evasion', 'Evasion', 30, ramp(ev / drives, 0, 3), plural(ev, 'evade'), TIPS.evasion),
+      part('evasion', 'Evasion', 30, ramp(ev / drives, 0, 1), plural(ev, 'evade'), TIPS.evasion),
       part('trucks', 'Power runs', 15, ramp(tr, 0, 3), plural(tr, 'truck'), TIPS.trucks),
       part('medal', 'Medal', 15, has(s, 'medal') ? ramp(n0(s, 'medal'), 0, 3) : null, '', TIPS.yards),
     ];
@@ -399,10 +408,10 @@ const skateboarding: ModeGradeSpec = {
   components(s) {
     const goals = Math.max(1, n0(s, 'goals')), hit = n0(s, 'goalsHit');
     return [
-      part('lines', 'Lines and goals', 30, has(s, 'goals') ? ramp(hit / goals, 0, 0.8) : null, `${hit} of ${plural(goals, 'goal')}`, TIPS.lines),
+      part('lines', 'Lines and goals', 30, has(s, 'goals') ? ramp(hit / goals, 0, 0.8) : null, `${hit} of ${plural(goals, 'goal')}`, TIPS.plazaGoals),
       part('tricks', 'Tricks', 40, ramp(n0(s, 'tricksLanded'), 2, 14), plural(n0(s, 'tricksLanded'), 'trick') + ' landed', TIPS.tricks),
       part('combo', 'Combos', 20, ramp(n0(s, 'bestCombo'), 1, 6), `best chain x${n0(s, 'bestCombo')}`, TIPS.combo),
-      part('coins', 'Coins', 10, ramp(n0(s, 'coinsCollected'), 0, 15), plural(n0(s, 'coinsCollected'), 'coin'), TIPS.lines),
+      part('coins', 'Coins', 10, ramp(n0(s, 'coinsCollected'), 0, 15), plural(n0(s, 'coinsCollected'), 'coin'), TIPS.plazaCoins),
     ];
   },
 };
@@ -600,7 +609,11 @@ const brainBrawl: ModeGradeSpec = {
     ];
   },
 };
-function rhythm(accKey: string, perfectKey: string, goodKeys: string[], missKey: string): ModeGradeSpec {
+/** grade-c (2026-12-23, a mis-read fixed): a set in the music room runs as long as the player likes, so a streak read as a share of ALL
+ *  its notes marked the same player down for playing longer (three sets at 94-96 % read A 92, B 78 and B- 72 by where the misses fell).
+ *  The streak is read against this many notes at most (TUNED, new: 60 in a row is full); a shorter set reads as it did. */
+export const MUSIC_STREAK_NOTES = 100;
+function rhythm(accKey: string, perfectKey: string, goodKeys: string[], missKey: string, tips: { beat: string; combo: string; clean: string } = { beat: TIPS.beat, combo: TIPS.danceCombo, clean: TIPS.danceClean }, streakNotes = Infinity): ModeGradeSpec {
   return {
     family: 'creative',
     enough: (s, run) => has(s, accKey) && !n0(s, 'freeDance') && played(run),
@@ -609,9 +622,9 @@ function rhythm(accKey: string, perfectKey: string, goodKeys: string[], missKey:
       const notes = n0(s, perfectKey) + goodKeys.reduce((a, k) => a + n0(s, k), 0) + n0(s, missKey);
       const miss = n0(s, missKey), combo = n0(s, 'maxCombo');
       return [
-        part('beat', 'Timing', 40, ramp(acc, 50, 92), `${Math.round(acc)}% accuracy`, TIPS.beat),
-        part('danceCombo', 'Consistency', 30, notes > 0 ? ramp(combo / notes, 0.1, 0.6) : 0, `best combo ${combo}`, TIPS.danceCombo),
-        part('danceClean', 'Clean run', 30, notes > 0 ? ramp(miss / notes, 0.4, 0.05) : 0, plural(miss, 'miss', 'misses'), TIPS.danceClean),
+        part('beat', 'Timing', 40, ramp(acc, 50, 92), `${Math.round(acc)}% accuracy`, tips.beat),
+        part('danceCombo', 'Consistency', 30, notes > 0 ? ramp(combo / Math.min(notes, streakNotes), 0.1, 0.6) : 0, `best combo ${combo}`, tips.combo),
+        part('danceClean', 'Clean run', 30, notes > 0 ? ramp(miss / notes, 0.4, 0.05) : 0, plural(miss, 'miss', 'misses'), tips.clean),
       ];
     },
   };
@@ -632,7 +645,7 @@ export const MODE_SPECS: Readonly<Record<string, ModeGradeSpec>> = {
   karateVersus, mixedcombat, showdown, duel, karateEndless,
   carnival, whoSceneIt, brainBrawl,
   dance: rhythm('accuracy', 'perfect', ['great', 'good'], 'miss'),
-  music: rhythm('accuracy', 'perfects', ['goods'], 'misses'),
+  music: rhythm('accuracy', 'perfects', ['goods'], 'misses', { beat: TIPS.setBeat, combo: TIPS.setCombo, clean: TIPS.setClean }, MUSIC_STREAK_NOTES),
 };
 
 /** The rows with no grade, and why (the lane report's list). */
