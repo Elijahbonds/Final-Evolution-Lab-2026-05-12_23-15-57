@@ -4424,22 +4424,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Aero Aces (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeKarateVersus', label: 'Performance grade in Karate versus', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeKarateVersus', label: 'Performance grade in Karate versus', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_VERSUS',
     hint: 'Shows the grade card at the end of Karate versus (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeMixedcombat', label: 'Performance grade in Mixed combat', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeMixedcombat', label: 'Performance grade in Mixed combat', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_MIXEDCOMBAT',
     hint: 'Shows the grade card at the end of Mixed combat (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeShowdown', label: 'Performance grade in Showdown', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeShowdown', label: 'Performance grade in Showdown', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_SHOWDOWN',
     hint: 'Shows the grade card at the end of Showdown (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeDuel', label: 'Performance grade in Duel', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeDuel', label: 'Performance grade in Duel', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_DUEL',
     hint: 'Shows the grade card at the end of Duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4771,12 +4771,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // phone". Phone tier only; 0 = exactly as before. Constants in lib/babylon/combat/fightPhone.ts; measured per mode in docs/FEEL-PANEL.md
   // "fight-perf". No feel number (damage, timing, speed, hit-stop, camera distance) moves with any of them. ───────────────────────────────
   {
-    id: 'perf.fightPhoneFx', label: 'Fights on a phone: particles held to each fight row (Showdown 20, Duel 30, Mixed Combat none)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.fightPhoneFx', label: 'Fights on a phone: particles held to each fight row (Showdown 20, Duel 30, Mixed Combat none)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FX',
     hint: 'Phone only. The petals and the chi aura motes are pinned to a few and a later hit trims the one before (the Karate VS rule). Mixed Combat on a phone draws no particle at all: its hits keep the hit-stop, the shake, the ground ring, the sound and the HUD. 0 = as before.',
   },
   {
-    id: 'perf.fightPhoneSet', label: 'Fights on a phone: the cage drawn as three merged meshes, and blinking fighter bits kept out of the cached shadow bake', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.fightPhoneSet', label: 'Fights on a phone: the cage drawn as three merged meshes, and blinking fighter bits kept out of the cached shadow bake', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_SET',
     hint: 'Phone only. Same geometry, maps and colours; the cage panels, its rails, posts and bands, and its pads each become one mesh. 0 = as before.',
   },
@@ -4786,7 +4786,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. The agents keep their size, speed, health, moves and count; only the file each one loads changes (the LOD set every rival already has). 0 = as before.',
   },
   {
-    id: 'perf.fightPhonePlain', label: 'Fights on a phone: the horde agents and the onlookers wear no dealt accessories (sleeves, chains, bands)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.fightPhonePlain', label: 'Fights on a phone: the horde agents and the onlookers wear no dealt accessories (sleeves, chains, bands)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_PLAIN',
     hint: 'Phone only, and a look cut: the Karate horde agents and the onlookers round Mixed Combat and the horde keep their bodies, kit colours and fits but not the extra sleeves, chains and bands, each its own mesh and draw. The two fighters keep theirs. 0 = as before.',
   },
@@ -4796,7 +4796,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only, and a look cut: the four watching bodies at the ring edge are not built, each a full animated body. The fight itself is the same. 0 = as before.',
   },
   {
-    id: 'perf.fightPhoneFar', label: 'Fights on a phone: no far scenery past 25 m of the mat (the dojo back wall line and its trees) and no apron stones', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.fightPhoneFar', label: 'Fights on a phone: no far scenery past 25 m of the mat (the dojo back wall line and its trees) and no apron stones', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FAR',
     hint: 'Phone only, and a look cut: a scenery piece whose every copy stands past 25 m of the mat is not drawn, nor the two stones at the mat corners. The dojo pavilion, the pines, the columns and the banners stay. Not in the Duel. 0 = as before.',
   },  {

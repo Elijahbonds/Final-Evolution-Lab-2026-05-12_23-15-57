@@ -24,13 +24,13 @@
 // "fight-perf").
 import { feel } from '@/lib/feel-panel/feel';
 
-export const FIGHT_PHONE_FX = 0;
-export const FIGHT_PHONE_SET = 0;
-export const HORDE_PHONE_BODIES = 0;
-export const FIGHT_PHONE_PLAIN = 0;
-export const HORDE_PHONE_CROWD = 0;
-export const FIGHT_PHONE_FAR = 0;
-export const HORDE_PHONE_SET = 0;
+export const FIGHT_PHONE_FX = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
+export const FIGHT_PHONE_SET = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
+export const HORDE_PHONE_BODIES = 0;   // ships off: the horde waits on the owner (docs/FEEL-PANEL.md "fight-perf")
+export const FIGHT_PHONE_PLAIN = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
+export const HORDE_PHONE_CROWD = 0;   // ships off: the horde waits on the owner (docs/FEEL-PANEL.md "fight-perf")
+export const FIGHT_PHONE_FAR = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
+export const HORDE_PHONE_SET = 0;   // ships off: the horde waits on the owner (docs/FEEL-PANEL.md "fight-perf")
 
 type Md = { felTier?: string; felModeId?: string } | null | undefined;
 const onPhone = (scene: { metadata?: unknown }): boolean => (scene.metadata as Md)?.felTier === 'mobile';

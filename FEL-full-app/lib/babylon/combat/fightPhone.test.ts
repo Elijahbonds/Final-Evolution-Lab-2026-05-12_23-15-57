@@ -27,7 +27,7 @@ describe('the fights particle ceilings (perf.fightPhoneFx)', () => {
     }
   });
 
-  it('off (the default until measured): every fight keeps the tier budget, as before', () => {
+  it('off (0, shipped on since measured): every fight keeps the tier budget, as before', () => {
     knobs.set('perf.fightPhoneFx', 0);
     for (const m of FIGHTS) {
       expect(phoneModeCeiling(md('mobile', m)), m).toBeNull();

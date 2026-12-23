@@ -132,6 +132,26 @@ const INSTRUMENT = `(() => {
     // lane/combat-hud (PAD=supers): A every 0.45 s fills the meter, Y every 1.6 s throws whatever super it buys (the stick's circle
     // pulls it back from the foe part of the time: the special), so the rows are measured with the supers' beats in them
     if (${process.env.PAD === 'supers'}) { const y = (g % 1.6) > 1.48; pad.buttons[3].pressed = y; pad.buttons[3].value = y ? 1 : 0; }
+    // lane/fight-perf (STAGE_SUPERS=1): the rig's pad rarely fills a meter, so a super's beat is staged through the probes' seams every
+    // 2.4 s from 3 s on, the three tiers in turn: the director's start (scene.metadata.felSupers: its pick with a full meter and the
+    // stick back / a full meter / a reeling foe at 10%), and 0.3 s later its land with the heavy impact the mode draws for it (felCombatFx:
+    // the hit, and the slam a finisher adds). The look of a super on the scene's counters; no damage, no meter, no round changes.
+    if (${process.env.STAGE_SUPERS === '1'} && g > 3) { try {
+      const md = scene.metadata || {}; const S = md.felSupers, F = md.felCombatFx, fi = md.fight;
+      const k = Math.floor((g - 3) / 2.4), ph = (g - 3) - k * 2.4;
+      const h = window.__FEL_DEV__.hero ? window.__FEL_DEV__.hero() : null; let root = h; while (root && root.parent) root = root.parent;
+      if (S && F && fi && fi.foe && root && root.getAbsolutePosition) {
+        const me = root.getAbsolutePosition(); const o = fi.foe() || { dx: 0, dz: 1.5 };
+        const foe = { x: me.x + o.dx, z: me.z + o.dz };
+        if (window.__stK !== k) { window.__stK = k; window.__stDef = null;
+          const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
+          const d = S.pick(asks[k % 3], 'stage' + k);
+          if (d) { window.__stDef = d; S.start(d, { mine: true, atk: () => ({ x: me.x, z: me.z }), def: () => foe, windupSec: 0.28 }, undefined, 'stage' + k); }
+        }
+        if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true);
+          const at = new (me.constructor)(foe.x, 1.2, foe.z); F.hit(at, { x: me.x, z: me.z }, 'heavy'); if (d.tier !== 'special') F.slam(new (me.constructor)(foe.x, 0, foe.z), 1.2, '#ffb070'); }
+      }
+    } catch (e) { window.__stErr = String(e).slice(0, 200); } }
     const h = heap(); if (h > h0) R.churn += h - h0; h0 = h; if (h > R.peak) R.peak = h;
     if (R.frames.length % 10 === 5) { const c0 = now(); let x = 0; for (let i = 0; i < 200000; i++) x += Math.sqrt(i) * 1.0001; R.calib.push(now() - c0 + (x < 0 ? 1 : 0)); }
     if (!ta) return;
