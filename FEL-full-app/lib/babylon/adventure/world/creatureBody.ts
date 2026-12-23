@@ -114,38 +114,46 @@ export const ROAD_SIZE: Readonly<Record<GardenBody['shape'], { y: number; xz: nu
 /** How far the capsule stand-in reached from its own axis at a stage (m; view.ts buildCreatureBody: k = 0.6 + 0.2 x stage, the head's
  *  front at 1.0 k, the wings' corners at 1.03 k from stage 2). The road body never reaches past it. Pure. */
 export function standInReach(stage: number): number { const st = Math.max(0, stage), k = 0.6 + 0.2 * st; return k * (st >= 2 ? Math.hypot(1, 0.25) : 1); }
-/** The wings and the tail are drawn in to no less than this share of their size to keep that reach; past it the whole body gives. */
-const DRAW_IN_MIN = 0.6;
+/** Kaelor's frame keeps the reach it was built to (1.05 m, sanctuary/kaelorLine.ts and its test; 2 cm past the capsule, wing tips only),
+ *  less 5 mm for its breath and wing beat. */
+const KAELOR_REACH = 1.045;
+/** The tail is drawn in to no less than this share of its size to keep that reach; past it the whole body gives. */
+const TAIL_MIN = 0.6;
 /** The room above a body with no actor (a Coast creature): the partner's own solid (AdventureHost: 1.8 m). */
 const ROAD_HEIGHT = 1.8;
 
 /**
- * Size a baked road body: ROAD_SIZE, then its wings and tail drawn in (never the body) until it stands inside `reach` and `height`,
- * then, if that is not enough, the whole body. Measured on its own vertices at rest, so any species, line, accessory or Kaelor frame
- * fits. Returns the wings' and tail's share. Build time only.
+ * Size a baked road body: ROAD_SIZE, held inside `reach` and `height`. The wings are never drawn smaller than in the garden (the owner's
+ * wings, lane/kaelor-wings) unless the height forces the whole body under its garden size; the tail is drawn in first, then the body.
+ * Measured on its own vertices at rest, so any species, line, accessory or Kaelor frame fits. Returns the wings' and the tail's share
+ * of the body's size. Build time only.
  */
-export function fitRoadBody(g: GardenBody, baked: Pick<BakedBody, 'mesh' | 'update'>, reach: number, height: number): number {
+export function fitRoadBody(g: GardenBody, baked: Pick<BakedBody, 'mesh' | 'update'>, reach: number, height: number): { wings: number; tail: number } {
   const size = ROAD_SIZE[g.shape];
-  const drawn = [...g.wings, ...(g.tail ? [g.tail] : [])];
-  /** The body's worst share of the room it has (1 = at the limit) with the wings and tail at `c`. */
-  const over = (c: number): number => {
-    for (const n of drawn) n.scaling.setAll(c);
+  /** Inside the room with the body at `s` of its road size, the wings at `w` and the tail at `t` of the body's? */
+  const fits = (s: number, w: number, t: number): boolean => {
+    for (const n of g.wings) n.scaling.setAll(w);
+    g.tail?.scaling.setAll(t);
     baked.update();
     const p = baked.mesh.getVerticesData(VertexBuffer.PositionKind)!;
     let r = 0, top = 0;
     for (let i = 0; i < p.length; i += 3) { r = Math.max(r, Math.hypot(p[i], p[i + 2])); top = Math.max(top, p[i + 1]); }
-    return Math.max((r * size.xz) / reach, (top * size.y) / height);
+    return r * size.xz * s <= reach + 1e-6 && top * size.y * s <= height + 1e-6;
   };
-  // the whole body gives only what drawing the wings and tail right in cannot; then they are let out again as far as that leaves room
-  const whole = Math.min(1, 1 / over(drawn.length ? DRAW_IN_MIN : 1));
-  let c = 1;
-  if (over(1) * whole > 1 + 1e-6) {
-    let lo = DRAW_IN_MIN, hi = 1;
-    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (over(mid) * whole <= 1 + 1e-6) lo = mid; else hi = mid; }
-    over(c = lo);
-  }
-  g.root.scaling.set(size.xz * whole, size.y * whole, size.xz * whole);
-  return c;
+  /** The largest share in lo..1 that fits (lo when none does). */
+  const largest = (lo: number, ok: (c: number) => boolean): number => {
+    if (ok(1)) return 1;
+    let hi = 1;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+    return lo;
+  };
+  const wingFloor = (s: number): number => Math.min(1, 1 / (size.xz * s));   // the garden's own wing, in the scaled body's units
+  const body = largest(0.3, (s) => fits(s, wingFloor(s), TAIL_MIN));
+  const tail = largest(TAIL_MIN, (t) => fits(body, wingFloor(body), t));
+  const wings = largest(wingFloor(body), (w) => fits(body, w, tail));
+  fits(body, wings, tail);   // leave the nodes at the answer
+  g.root.scaling.set(size.xz * body, size.y * body, size.xz * body);
+  return { wings, tail };
 }
 
 // ── the body ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -162,11 +170,11 @@ export function buildRoadCreatureBody(scene: Scene, a: Pick<AdventureActor, 'id'
   const pose = new TransformNode(`adv_${a.id}_pose`, scene);
   pose.parent = root;
   let g: GardenBody | null = null;
-  let drawIn = 1;
+  let drawIn = { wings: 1, tail: 1 };
   try {
     g = buildGardenBody(scene, { id: `road_${String(a.id).replace(/\W/g, '_')}`, ...spec, stage: Math.max(0, Math.round(stage)), trim: false, bake: false });   // lane/models-c: the road bakes its own (below)
     g.root.parent = pose;
-    drawIn = fitRoadBody(g, bakeGardenBody(scene, g), standInReach(stage), a.height ?? ROAD_HEIGHT);   // lane/creature-size
+    drawIn = fitRoadBody(g, bakeGardenBody(scene, g), spec.kaelor && stage >= 2 ? KAELOR_REACH : standInReach(stage), a.height ?? ROAD_HEIGHT);   // lane/creature-size
   } catch (e) {
     g?.dispose(); pose.dispose(); root.dispose();
     throw e;
@@ -184,9 +192,9 @@ export function buildRoadCreatureBody(scene: Scene, a: Pick<AdventureActor, 'id'
     const pop = motion.air ? 1.06 : landingPop(motion.landSec);
     animateBody(body, motion.air ? 'idle' : motion.speed > 0.15 ? 'wander' : 'idle', motion.t, motion.t, motion.air ? 0 : motion.speed, phase, { pop });
     // lane/creature-size: a squash widens the body by 1 / sqrt(pop); its wings and tail give that back, so it lands inside the same reach
-    const span = drawIn * (pop < 1 ? Math.sqrt(pop) : 1);
-    for (let i = 0; i < body.wings.length; i++) body.wings[i].scaling.setAll(span);
-    if (body.tail) body.tail.scaling.setAll(span);
+    const give = pop < 1 ? Math.sqrt(pop) : 1;
+    for (let i = 0; i < body.wings.length; i++) body.wings[i].scaling.setAll(drawIn.wings * give);
+    if (body.tail) body.tail.scaling.setAll(drawIn.tail * give);
     if (motion.air) {
       // a tucked pose in the air: the legs folded under, the wings out
       for (let i = 0; i < body.legs.length; i++) body.legs[i].rotation.x = body.shape === 'quad' ? (i < 2 ? -0.7 : 0.7) : 0.5;

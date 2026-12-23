@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { FreeCamera, NullEngine, Scene, Vector3, VertexBuffer, type AbstractMesh } from '@babylonjs/core';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { KAELOR_FINISHES } from '@/lib/sanctuary/kaelorLine';
 import type { AdventureActor, AdventureSave, PartnerDef } from '../contracts';
 import { buildCreatureBody } from './view';
 import {
@@ -49,12 +50,27 @@ describe('art.creatureBodyV1: the garden body on the road', () => {
         const now = extent(b), id = `${sp} ${stage} ${kaelor} ${solid}`;
         expect(now.top, `${id} as tall`).toBeGreaterThanOrEqual(was.top);
         expect(now.top, `${id} inside its actor`).toBeLessThanOrEqual(solid * 1.03);   // its breath
-        expect(now.reach, `${id} reach`).toBeLessThanOrEqual(standInReach(stage) * 1.01);
+        expect(now.reach, `${id} reach`).toBeLessThanOrEqual(kaelor && stage === 2 ? 1.05 : standInReach(stage) * 1.01);   // Kaelor's frame: the road limit it was built to
         expect(now.bottom, `${id} feet`).toBeGreaterThanOrEqual(-0.02);
         b.dispose();
       });
     }
     expect(sc.meshes.length).toBe(0);
+  });
+
+  it('lane/creature-size: Kaelor wings are never drawn smaller than the garden draws them, in every finish, and stay inside 1.05 m', () => {
+    withKnobs({ 'art.creatureBodyV1': 1, 'art.kaelorLine': 1 }, () => {
+      const sc = scene();
+      for (const sp of ['cinderpup', 'strideraptor', 'gardenite']) for (const branch of ['war', 'swift', 'sage', null] as const) {
+        const b = buildRoadCreatureBody(sc, actor(`w_${sp}_${branch}`), { ...partnerRoadSpec(pup(2, sp), null), branch, kaelor: { opened: [...KAELOR_FINISHES] } }, 2);
+        sc.render();
+        const { x, y } = b.garden.root.scaling, id = `${sp} ${branch}`;
+        expect(b.garden.wings[0].scaling.x * x, `${id} wing`).toBeGreaterThanOrEqual(0.999);
+        expect(extent(b).reach, `${id} reach`).toBeLessThanOrEqual(1.05);
+        expect(y, `${id} body`).toBeGreaterThan(ROAD_SIZE[b.garden.shape].y * 0.95);
+        b.dispose();
+      }
+    });
   });
 
   it('lane/creature-size: the bigger body still plants its feet (the gait reads the road size) and lands inside its reach', () => {
