@@ -115,8 +115,8 @@ export const ROAD_SIZE: Readonly<Record<GardenBody['shape'], { y: number; xz: nu
  *  front at 1.0 k, the wings' corners at 1.03 k from stage 2). The road body never reaches past it. Pure. */
 export function standInReach(stage: number): number { const st = Math.max(0, stage), k = 0.6 + 0.2 * st; return k * (st >= 2 ? Math.hypot(1, 0.25) : 1); }
 /** Kaelor's frame keeps the reach it was built to (1.05 m, sanctuary/kaelorLine.ts and its test; 2 cm past the capsule, wing tips only),
- *  less 5 mm for its breath and wing beat. */
-const KAELOR_REACH = 1.045;
+ *  less 1 cm for its breath and wing beat. */
+const KAELOR_REACH = 1.04;
 /** The tail is drawn in to no less than this share of its size to keep that reach; past it the whole body gives. */
 const TAIL_MIN = 0.6;
 /** The room above a body with no actor (a Coast creature): the partner's own solid (AdventureHost: 1.8 m). */
@@ -192,7 +192,7 @@ export function buildRoadCreatureBody(scene: Scene, a: Pick<AdventureActor, 'id'
     const pop = motion.air ? 1.06 : landingPop(motion.landSec);
     animateBody(body, motion.air ? 'idle' : motion.speed > 0.15 ? 'wander' : 'idle', motion.t, motion.t, motion.air ? 0 : motion.speed, phase, { pop });
     // lane/creature-size: a squash widens the body by 1 / sqrt(pop); its wings and tail give that back, so it lands inside the same reach
-    const give = pop < 1 ? Math.sqrt(pop) : 1;
+    const give = pop < 1 ? 1.5 * Math.sqrt(pop) - 0.5 : 1;   // their roots move out with the body, so they give a little more than it widens
     for (let i = 0; i < body.wings.length; i++) body.wings[i].scaling.setAll(drawIn.wings * give);
     if (body.tail) body.tail.scaling.setAll(drawIn.tail * give);
     if (motion.air) {

@@ -64,17 +64,17 @@ describe('art.creatureBodyV1: the garden body on the road', () => {
       for (const sp of ['cinderpup', 'strideraptor', 'gardenite']) for (const branch of ['war', 'swift', 'sage', null] as const) {
         const b = buildRoadCreatureBody(sc, actor(`w_${sp}_${branch}`), { ...partnerRoadSpec(pup(2, sp), null), branch, kaelor: { opened: [...KAELOR_FINISHES] } }, 2);
         sc.render();
-        const { x, y } = b.garden.root.scaling, id = `${sp} ${branch}`;
+        const { x } = b.garden.root.scaling, id = `${sp} ${branch}`;
         expect(b.garden.wings[0].scaling.x * x, `${id} wing`).toBeGreaterThanOrEqual(0.999);
         expect(extent(b).reach, `${id} reach`).toBeLessThanOrEqual(1.05);
-        expect(y, `${id} body`).toBeGreaterThan(ROAD_SIZE[b.garden.shape].y * 0.95);
+        expect(extent(b).top, `${id} as tall as the capsule`).toBeGreaterThanOrEqual(1.2);   // the capsule stand-in's top at stage 2
         b.dispose();
       }
     });
   });
 
   it('lane/creature-size: the bigger body still plants its feet (the gait reads the road size) and lands inside its reach', () => {
-    withKnobs({ 'art.creatureBodyV1': 1 }, () => {
+    for (const [kaelor, limit] of [[0, standInReach(2)], [1, 1.05]] as const) withKnobs({ 'art.creatureBodyV1': 1, 'art.kaelorLine': kaelor }, () => {
       const sc = scene();
       const a = actor('land');
       const b = partnerCreatureBody(sc, a, pup(2), 2, null) as RoadCreatureBody;
@@ -82,7 +82,7 @@ describe('art.creatureBodyV1: the garden body on the road', () => {
       expect(Math.hypot(b.garden.root.getWorldMatrix().m[8], b.garden.root.getWorldMatrix().m[10])).toBeCloseTo(ROAD_SIZE.quad.xz, 5);   // what gaitPose divides the stride by
       a.grounded = false; for (let i = 0; i < 12; i++) sc.render();
       a.grounded = true;
-      for (let i = 0; i < 15; i++) { sc.render(); expect(extent(b).reach).toBeLessThanOrEqual(standInReach(2) * 1.05); }
+      for (let i = 0; i < 15; i++) { sc.render(); expect(extent(b).reach).toBeLessThanOrEqual(limit * 1.02); }
       b.dispose();
     });
   });
