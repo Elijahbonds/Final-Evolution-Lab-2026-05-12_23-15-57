@@ -47,6 +47,7 @@ import { mountPostureLayer, type PostureLayer } from '../anim/PostureLayer';
 import { footballWindow, runPose, FOOTBALL_INPUT_IDLE, type FootballPostureInput } from '../core/RunPosture';
 import { assertSpawned } from '../core/FrameGuard';
 import { refuse } from '../core/Refusal';
+import { devOrAgentHooks } from '@/lib/agentRunHooks';   // grade-b: the read-only probe seam's gate
 import { SoundKit } from '../audio/SoundKit';
 import { EffectsKit } from '../visual/EffectsKit';
 import { VenueKit } from '../visual/VenueKit';
@@ -651,7 +652,9 @@ export const FootballRushMode: ModeDefinition = (() => {
     const { improved, previous } = saveFootballBestIfHigher(score);
     const bi = bestDriveIndex(driveLog);
     return {
-      yards, evades, trucks, coinsCollected: coins?.collected ?? 0, drives: DRIVES,
+      // grade-b (2026-12-22): `yards` is the LAST play's gain (it resets on every tackle and every drive); `yardsTotal` is the
+      // session's, every drive's yards added up (the drive card's rows) — additive, for the Performance Grade's Yards part
+      yards, yardsTotal: driveLog.reduce((a, r) => a + (Number(r.score) || 0), 0), evades, trucks, coinsCollected: coins?.collected ?? 0, drives: DRIVES,
       medal, bestDriveYd: bi >= 0 ? Number(driveLog[bi].score) : 0, newBest: improved ? 1 : 0, prevBest: previous ?? 0,
     };
   }
@@ -828,6 +831,20 @@ export const FootballRushMode: ModeDefinition = (() => {
           snapNow: () => snap(ctx),
           slideHeld: () => slideHeld,
           place: (x: number, z: number) => { runner.root.position.set(x, 0, z); run = { vx: 0, vz: RUN.base }; },   // the probe's instrument: start a run beside the wall / the bench
+        };
+      }
+      // grade-b (2026-12-22): a READ-ONLY probe seam for the grade rig (scripts/probes/grade-rig): what a player sees on the field —
+      // the runner, the kick in the air and where it comes down, the defenders. The `football` seam above is dev-only and carries
+      // instruments that move the runner; this one reads and never writes, and publishes only where the agent-run hooks do
+      // (devOrAgentHooks: next dev, or a loopback agent run; never on the deployed site).
+      if (devOrAgentHooks()) {
+        (ctx.scene.metadata ??= {}).footballRead = {
+          state: () => ({
+            x: runner.root.position.x, z: runner.root.position.z, vx: run.vx, vz: run.vz, preSnap, downed, dodging, ended, drive, down, toGo,
+            kickUp: !!kick && !kick.caught, kickK: kick ? kick.k : -1, kickLand: { x: kickLand.x, z: kickLand.z },
+            truckReady: truckCooldown === 0 && truckSec === 0, fieldLength: FIELD_LENGTH, halfX: FIELD_HALF_X,
+            defenders: defenders.map((m) => ({ x: m.char.root.position.x, z: m.char.root.position.z, state: m.state })),
+          }),
         };
       }
       score = 0; evades = 0; trucks = 0; ended = false; iframeSec = 0; dodging = false; downed = false; drive = 1;
