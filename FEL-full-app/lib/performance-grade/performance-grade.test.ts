@@ -168,6 +168,37 @@ describe('every mode recipe', () => {
     // the card's label fits the phone
     expect(good.components.find((p) => p.id === 'claims')!.label).toBe('Categories');
   });
+  it('grade-c: a loose ball hit again is the same kick, not another miss', () => {
+    // five kicks, five goals: three of them parried first and put in on the second hit (8 strikes)
+    const run = (stats: Record<string, number>) => gradeRun('soccer', { goals: 5, themGoals: 2, breakaway: 1, rainbows: 3, ...stats }, { score: 150, opponentScore: 2, won: true, duration: 60 })!.components.find((c) => c.id === 'finishing')!;
+    expect(run({ shots: 8, overdrives: 3 }).value).toBe(1);
+    expect(run({ shots: 8, overdrives: 3 }).value).toBe(run({ shots: 5, overdrives: 0 }).value);
+    // a kick simply missed still counts as a kick
+    expect(run({ shots: 9, overdrives: 0 }).value).toBeLessThan(1);
+  });
+  it('grade-c: football beats one man a drive when every drive scores, and that is full Evasion; none beaten is none', () => {
+    const run = { score: 780, won: true, duration: 60 };
+    const ev = (evades: number) => gradeRun('football', { yards: 43, yardsTotal: 215, evades, trucks: 1, coinsCollected: 0, drives: 5, medal: 2 }, run)!.components.find((c) => c.id === 'evasion')!;
+    expect(ev(5).value).toBe(1);   // was 0.33
+    expect(ev(2).value).toBeCloseTo(0.4, 5);
+    expect(ev(0).value).toBe(0);
+  });
+  it('grade-c: a longer music set does not read the same playing lower', () => {
+    const run = { score: 100000, won: true, duration: 60 };
+    const steady = (notes: number, maxCombo: number) => gradeRun('music', { bars: notes / 14, notes, hits: Math.round(notes * 0.94), perfects: Math.round(notes * 0.94), goods: 0, misses: Math.round(notes * 0.06), accuracy: 0.94, maxCombo }, run)!;
+    const part = (g: ReturnType<typeof steady>) => g.components.find((c) => c.id === 'danceCombo')!.value!;
+    expect(part(steady(338, 46))).toBeCloseTo(part(steady(100, 46)), 5);   // was 0.07 against 0.72
+    expect(part(steady(338, 60))).toBe(1);
+    expect(part(steady(40, 12))).toBeCloseTo((12 / 40 - 0.1) / 0.5, 5);   // a short set reads as it did
+    expect(part(steady(338, 8))).toBe(0);                                 // a player who never strings notes together still reads 0
+  });
+  it('grade-c: the music room and the plaza give their own tips', () => {
+    const music = gradeRun('music', { accuracy: 0.4, perfects: 20, goods: 20, misses: 40, maxCombo: 5, notes: 80, bars: 12 }, { score: 900, won: false, duration: 40 })!;
+    expect([TIPS.setBeat, TIPS.setCombo, TIPS.setClean]).toEqual(expect.arrayContaining(music.components.map((c) => c.tip)));
+    const skate = gradeRun('skateboarding', { goalsHit: 1, goals: 9, tricksLanded: 20, bestCombo: 8, coinsCollected: 12 }, { score: 4000, won: true, duration: 90 })!;
+    expect(skate.components.find((c) => c.id === 'lines')!.tip).toBe(TIPS.plazaGoals);
+    expect(skate.components.find((c) => c.id === 'coins')!.tip).toBe(TIPS.plazaCoins);
+  });
   it('grade-b: a classic shootout reads its feints for Style, never the breakaway counters it cannot earn', () => {
     const run = { score: 120, opponentScore: 20, won: true, duration: 90 };
     const zero = { shots: 0, wallRuns: 0, banks: 0, rainbows: 0, curlers: 0, overdrives: 0, parries: 0 };
@@ -318,9 +349,10 @@ describe('the switches', () => {
     const on = PERF_GRADE_MODE_KNOBS.filter((k) => new RegExp(`export const ${k.constant} = 1;`).test(src)).map((k) => k.mode);
     // grade-b (2026-12-22) adds free run, snowboarding, surfing, Brain Brawl and dance (docs/FEEL-PANEL.md "grade-b"); fight-perf
     // (2026-12-23) adds Karate VS, Mixed Combat, Showdown and the Duel (docs/FEEL-PANEL.md "fight-perf")
-    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'sprint', 'freerun', 'bigAir', 'snowboarding', 'surfing', 'aeroAces', 'karateVersus', 'mixedcombat', 'showdown', 'duel', 'whoSceneIt', 'brainBrawl', 'dance']);
+    // grade-c (2026-12-23) adds soccer, football, skateboarding, Velocity Kart, the carnival and music (docs/FEEL-PANEL.md "grade-c")
+    expect(on).toEqual(['hoops1v1', 'hoops3v3', 'threePoint', 'dunkContest', 'dunkduel', 'tennis', 'volleyball', 'tiebreak', 'golf', 'derby', 'baseball', 'soccer', 'football', 'sprint', 'freerun', 'bigAir', 'skateboarding', 'snowboarding', 'surfing', 'velocityKart', 'aeroAces', 'karateVersus', 'mixedcombat', 'showdown', 'duel', 'carnival', 'whoSceneIt', 'brainBrawl', 'dance', 'music']);
     expect(src).toMatch(/export const PERF_GRADE = 1;/);
-    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(false);
+    expect(perfGradeOn('hoops1v1')).toBe(true); expect(perfGradeOn('hoops3v3')).toBe(true); expect(perfGradeOn('soccer')).toBe(true); expect(perfGradeOn('football')).toBe(true); expect(perfGradeOn('karateEndless')).toBe(false);
   });
   it('a mode with no recipe is never on', () => {
     expect(perfGradeOn('mirror')).toBe(false);

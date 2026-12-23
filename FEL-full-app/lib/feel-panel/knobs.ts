@@ -4374,12 +4374,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Baseball (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeSoccer', label: 'Performance grade in Soccer', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeSoccer', label: 'Performance grade in Soccer', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_SOCCER',
     hint: 'Shows the grade card at the end of Soccer (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeFootball', label: 'Performance grade in Football', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeFootball', label: 'Performance grade in Football', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_FOOTBALL',
     hint: 'Shows the grade card at the end of Football (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4399,7 +4399,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Big air (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeSkateboarding', label: 'Performance grade in Skateboarding', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeSkateboarding', label: 'Performance grade in Skateboarding', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_SKATEBOARDING',
     hint: 'Shows the grade card at the end of Skateboarding (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4414,7 +4414,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Surfing (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeVelocityKart', label: 'Performance grade in Velocity Kart', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeVelocityKart', label: 'Performance grade in Velocity Kart', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_VELOCITY_KART',
     hint: 'Shows the grade card at the end of Velocity Kart (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4449,7 +4449,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Karate endless (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeCarnival', label: 'Performance grade in Carnival', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeCarnival', label: 'Performance grade in Carnival', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_CARNIVAL',
     hint: 'Shows the grade card at the end of Carnival (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4469,7 +4469,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Dance (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeMusic', label: 'Performance grade in Music', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_MUSIC',
     hint: 'Shows the grade card at the end of Music (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4857,6 +4857,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.footballPhoneFx', label: 'Football on a phone: moths, tackle dust and turf held to the 12 live of its row (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
     source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
+  },
+  // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
+  {
+    id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
+    source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',
+    hint: 'After a play nobody touched, if still nobody touches anything, the front walks up in front of the runner before the ball comes out and stops him at the line. He still jogs by himself, and one steer, push or button sends the front back to its usual places, so nothing changes for somebody playing. 0 = a player who touches nothing scores on every drive.',
   },
 ];
 

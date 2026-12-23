@@ -41,7 +41,7 @@ export function kartScore(r: KartScoreIn): KartScoreOut {
 // ── #7 THE HOP ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * A press of drift (X) on the ground starts with a hop, as a kart's drift does in Mario Kart. While the wheels are up
+ * A press of drift (X) on the ground starts with a hop, as a kart racer's drift does. While the wheels are up
  * a shell or a mine passes UNDER the kart instead of spinning it — a skill answer to an item, where the only one was
  * holding a shield. One hop per press, and a cooldown after it, so the button cannot be held as an immunity.
  */
