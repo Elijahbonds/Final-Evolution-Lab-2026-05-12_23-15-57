@@ -77,10 +77,10 @@ export function fieldSetPieces(scene: Scene, f: FieldSet): AbstractMesh[] {
     && (!!f.own?.test(m.name) || (!m.parent && (m as Mesh).hasThinInstances) || roots.some((r) => m.isDescendantOf(r))));
 }
 
-/** perf.fieldPhoneFx (0): in a mode whose phone row holds no particle at all, the steady streams give way too. Null otherwise. */
+/** perf.golfPhoneFx and perf.fieldPhoneFx (both 0): in a mode whose phone row holds no particle at all, the steady streams give way too. Null otherwise. */
 export function mountFieldPhoneFx(scene: Scene, modeId: string): { dispose(): void } | null {
   const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
-  return phone && FIELD_PHONE_CEILING[modeId] === 0 && fieldPhoneFxOn() ? muteSteadyStreams(scene) : null;
+  return phone && FIELD_PHONE_CEILING[modeId] === 0 && fieldPhoneFxOn(modeId) ? muteSteadyStreams(scene) : null;
 }
 
 /** Mount both for a mode of the table, after its load(). Null off the phone, with the knob at 0, or for any other mode. */
@@ -90,7 +90,8 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
   if (!f) return null;
   for (const m of scene.meshes) if (isMover(m.name, f)) markShadowMover(m);
   const born = scene.onNewMeshAddedObservable.add((m) => { if (isMover(m.name, f)) markShadowMover(m); });   // a pickup or a trail built in play
-  const set = f.merge ? mountStaticSet(scene, modeId, () => fieldSetPieces(scene, f), f.zones ? { zone: (m) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) : null;
+  const set = f.merge ? mountStaticSet(scene, modeId, () => fieldSetPieces(scene, f), {
+    painterOrder: true, ...(f.zones ? { zone: (m: AbstractMesh) => String(venuesOf(scene).find((v) => m.isDescendantOf(v.root))?.root.uniqueId ?? '') } : {}) }) : null;
   let gone = false;
   const go = (): void => { if (!gone && !scene.isDisposed) set?.add(); };
   // a task later, as football's: LightRig gives the last-built pieces their shadow receiving in a task of its own

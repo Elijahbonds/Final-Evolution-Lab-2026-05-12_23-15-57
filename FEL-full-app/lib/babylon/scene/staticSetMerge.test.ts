@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { Color3, FreeCamera, HemisphericLight, Matrix, Mesh, MeshBuilder, NullEngine, PBRMaterial, Quaternion, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
+import { Color3, FreeCamera, HemisphericLight, Matrix, Mesh, MeshBuilder, MultiMaterial, NullEngine, PBRMaterial, Quaternion, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { bakeInto, copiesOwner, definesDiffer, groupKey, lookKey, mountStaticSet, whyNotStill, SET_PREFIX, type Baked } from './staticSetMerge';
 import { THIN_HIDE_MASK } from './thinLodBatch';
 
@@ -110,22 +110,25 @@ describe('staticSetMerge (football-perf)', () => {
 });
 
 describe('field-perf: two masters on one geometry (a kit model placed plain and tinted)', () => {
-  it('draws what the pieces draw: the last upload\'s places, once, and the other is hidden with it', async () => {
+  it('each is baked at the places it really draws at (the last upload\'s), and one with more copies than those keeps drawing, with its owner', async () => {
     const eng = new NullEngine(), s = new Scene(eng); new FreeCamera('c', new Vector3(0, 0, -5), s);
-    const at = (x: number): Float32Array => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]);
-    const mat = (): PBRMaterial => new PBRMaterial('m', s);
-    const plain = MeshBuilder.CreateBox('plain', {}, s), tinted = plain.clone('tinted'), third = MeshBuilder.CreateBox('third', {}, s);
-    plain.material = mat(); tinted.material = mat(); (tinted.material as PBRMaterial).metallic = 0.5; third.material = plain.material;
-    tinted.thinInstanceSetBuffer('matrix', at(9), 16, true); plain.thinInstanceSetBuffer('matrix', at(3), 16, true); third.thinInstanceSetBuffer('matrix', at(5), 16, true);
-    expect(copiesOwner(tinted)).toBe(plain); expect(copiesOwner(plain)).toBeNull(); expect(copiesOwner(third)).toBeNull();
+    const at = (...xs: number[]): Float32Array => new Float32Array(xs.flatMap((x) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]));
+    const pair = (n: string, tintedAt: number[], plainAt: number[]): Mesh[] => {
+      const plain = MeshBuilder.CreateBox(`plain${n}`, {}, s), tinted = plain.clone(`tinted${n}`);
+      plain.material = new PBRMaterial('m', s); tinted.material = new PBRMaterial('t', s); (tinted.material as PBRMaterial).metallic = 0.5;
+      tinted.thinInstanceSetBuffer('matrix', at(...tintedAt), 16, true); plain.thinInstanceSetBuffer('matrix', at(...plainAt), 16, true);
+      return [plain, tinted];
+    };
+    const [plain, tinted] = pair('A', [90], [3, 5]), more = pair('B', [90, 91], [7]);
+    expect(copiesOwner(tinted)).toBe(plain); expect(copiesOwner(plain)).toBeNull();
     for (const m of s.meshes) m.alwaysSelectAsActiveMesh = true;
-    const h = mountStaticSet(s, 't', () => [plain, tinted, third]); expect(h.add()).toBe(2);
+    const h = mountStaticSet(s, 't', () => [tinted, plain, ...more], { painterOrder: true }); expect(h.add()).toBe(2);
     for (let i = 0; i < 60 && !h.stats().on; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); }
-    s.render(); const a = s.getActiveMeshes(), one = a.data[0] as Mesh;
-    expect(a.length).toBe(1);
-    const x = one.getVerticesData('position')!.filter((_, i) => i % 3 === 0);
-    expect(x.some((v) => v > 8)).toBe(false);
-    // its owner not taken: both keep drawing
-    h.dispose(); const g = mountStaticSet(s, 'u', () => [tinted, third]); expect(g.add()).toBe(0); expect(g.stats().left.join()).toContain('at the places of plain'); g.dispose(); eng.dispose();
+    s.render(); const a = s.getActiveMeshes(), names = a.data.slice(0, a.length).map((m) => m.name);
+    expect(names.filter((n) => n.startsWith(SET_PREFIX)).length).toBe(1); expect(names).toEqual(expect.arrayContaining(['plainB', 'tintedB'])); expect(names.length).toBe(3);
+    const one = a.data.find((m) => m.name.startsWith(SET_PREFIX)) as Mesh, xs = one.getVerticesData('position')!.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs)).toBeCloseTo(5.5); expect(xs.length).toBe(24 * 3);   // two plain copies, and the tinted one where the first plain one stands
+    expect((one.material as MultiMaterial).subMaterials.map((m) => m!.name)).toEqual(['m', 't']);   // the tinted copy lies over the plain one, as it was
+    h.dispose(); eng.dispose();
   });
 });

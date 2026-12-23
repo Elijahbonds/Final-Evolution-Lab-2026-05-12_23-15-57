@@ -4865,9 +4865,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look; and in those and golf, derby and volleyball the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
   },
   {
-    id: 'perf.fieldPhoneFx', label: 'Golf, tiebreak and Aero Aces on a phone: particles held to their rows (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    id: 'perf.golfPhoneFx', label: 'Golf on a phone: no particles, the drawn shot line alone (1) / dots behind the ball too (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts GOLF_PHONE_FX',
+    hint: 'A small look cut, phones only: about 8 faint dots round the ball in flight and the sparks through a ring go. The drawn shot line stays. 0 = as before.',
+  },
+  {
+    id: 'perf.fieldPhoneFx', label: 'Tiebreak and Aero Aces on a phone: particles held to their rows (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
     source: 'lib/babylon/modes/fieldPhoneFx.ts FIELD_PHONE_FX',
-    hint: 'A look cut, phones only. Golf: no dots behind the ball (the drawn shot line stays) and no sparks through a ring. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
+    hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
   },
 ];
 

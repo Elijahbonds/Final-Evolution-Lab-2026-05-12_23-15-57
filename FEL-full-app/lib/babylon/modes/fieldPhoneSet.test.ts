@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Color3, FreeCamera, HemisphericLight, Mesh, MeshBuilder, NullEngine, ParticleSystem, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
-import { FIELD_PHONE_CEILING, FIELD_PHONE_FX } from './fieldPhoneFx';
+import { FIELD_PHONE_CEILING, FIELD_PHONE_FX, GOLF_PHONE_FX } from './fieldPhoneFx';
 import { particleBudget, phoneModeCeiling } from '../visual/ParticleBudget';
 import { movesByConstruction } from '../scene/ShadowCache';
 import { mountStructures } from '../visual/venueStructureBuild';
@@ -120,11 +120,11 @@ describe('the field modes on a phone: the still set merged, the marks counted as
   });
 });
 
-describe('the particle cut the owner chooses (perf.fieldPhoneFx)', () => {
-  const fx = (v: number): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('perf.fieldPhoneFx', v); };
-  afterEach(() => { setFeelOverride('perf.fieldPhoneFx', FIELD_PHONE_FX); });
+describe('the particle cut the owner chooses (perf.golfPhoneFx, perf.fieldPhoneFx)', () => {
+  const fx = (v: number): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('perf.fieldPhoneFx', v); setFeelOverride('perf.golfPhoneFx', v); };
+  afterEach(() => { setFeelOverride('perf.fieldPhoneFx', FIELD_PHONE_FX); setFeelOverride('perf.golfPhoneFx', GOLF_PHONE_FX); });
   it('ships off, and off it changes no ceiling and mutes nothing', () => {
-    expect(FIELD_PHONE_FX).toBe(0); fx(0);
+    expect([FIELD_PHONE_FX, GOLF_PHONE_FX]).toEqual([0, 0]); fx(0);
     const s = world();
     for (const id of Object.keys(FIELD_PHONE_CEILING)) { s.metadata = { felTier: 'mobile', felModeId: id }; expect(phoneModeCeiling(s)).toBeNull(); expect(mountFieldPhoneFx(s, id)).toBeNull(); }
   });

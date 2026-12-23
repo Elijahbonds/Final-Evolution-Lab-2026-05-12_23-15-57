@@ -62,7 +62,7 @@ for (const mode of (process.env.MODES ?? 'penalty').split(',')) for (const prof 
       e.setHardwareScalingLevel(hw); obs._observers = kept; scene.particlesEnabled = parts; scene.animationsEnabled = anim;
       return { size: m1.w + 'x' + m1.h, setOnly, control: diff(m1, m2), ab: diff(m2, p1), ba: diff(p1, m3), meshes: [p1.meshes, m2.meshes], stats: set && set.stats(), live: scene.particleSystems.filter((q) => q.getActiveCount()).map((q) => q.name + ':' + q.getActiveCount()), merged: m2.url, pieces: p1.url, map: over.toDataURL('image/jpeg', 0.9) };
     })()`) as any;
-    for (const k of ['merged', 'pieces', 'map']) fs.writeFileSync(`${OUT}/ab-${mode}-${prof}-${at}s-${k}.jpg`, Buffer.from(r[k].split(',')[1], 'base64'));
+    for (const k of ['merged', 'pieces', 'map']) fs.writeFileSync(`${OUT}/${process.env.TAG ?? 'ab'}-${mode}-${prof}-${at}s-${k}.jpg`, Buffer.from(r[k].split(',')[1], 'base64'));
     if (r.setOnly.ab.n > r.setOnly.control.n) bad++;
     console.log(`${mode} ${prof} ${at}s THE SET (${r.setOnly.bodies} body meshes out): control ${r.setOnly.control.n} px · merged vs pieces ${r.setOnly.ab.n} px (max ${r.setOnly.ab.max}, box ${r.setOnly.ab.box})`);
     console.log(`${mode} ${prof} ${at}s ${r.size}: control ${r.control.n} px (max ${r.control.max}, box ${r.control.box}) · merged vs pieces ${r.ab.n} px (max ${r.ab.max}, box ${r.ab.box}) / back ${r.ba.n} (max ${r.ba.max}) · meshes ${r.meshes[0]} -> ${r.meshes[1]} · particles ${r.live}`);

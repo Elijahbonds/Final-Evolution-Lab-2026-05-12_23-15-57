@@ -1258,9 +1258,9 @@ describe('the feel knob catalogue', () => {
   });
 
   it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {
-    const set = FEEL_KNOB_BY_ID.get('perf.fieldPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.fieldPhoneFx')!;
-    expect(fx.def).toBe(0);   // the cut waits for the owner
-    for (const k of [set, fx]) {
+    const set = FEEL_KNOB_BY_ID.get('perf.fieldPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.fieldPhoneFx')!, golf = FEEL_KNOB_BY_ID.get('perf.golfPhoneFx')!;
+    expect([fx.def, golf.def]).toEqual([0, 0]);   // the cuts wait for the owner
+    for (const k of [set, fx, golf]) {
       expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
       expect(k.label + k.hint).not.toMatch(/'/);
       expect(FEEL_KNOBS.filter((x) => x.id === k.id).length).toBe(1);
