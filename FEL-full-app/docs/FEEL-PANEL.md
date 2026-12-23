@@ -7611,3 +7611,158 @@ shots cropped 4x around the creature (before above after), to judge the phone re
 
 **What is left.** The owner's look at the sheets before main. The names stay [PLACEHOLDER]; Chapters 6 and 7 (Sand, Tide) still do not
 exist, so today a Swift or Sage partner shows the bare frame.
+
+## grade-b — the Performance Grade's remaining modes, the recipe mis-reads fixed, the phone re-sweep (group "Performance grade", lane/grade-b, 2026-12-22)
+
+Owner 2026-12-17: the grade covers every mode. grade-rig (above) proved three groups and listed what it found wrong in the recipes; this
+lane fixes those mis-reads (each with a test in `lib/performance-grade/performance-grade.test.ts`), plays the remaining modes on the same
+rig with better bots, and turns a switch on only on grade-rig's bar: a good player B or better, a passive one D or worse, the card the first
+side card and inside the screen in portrait 390×844 and landscape 844×390, no page errors. The fights stay with lane/fight-perf.
+
+### The recipe mis-reads, fixed (`lib/performance-grade/specs.ts`; each a stat the mode really posts)
+
+- **Football.** The mode posts `yards` as the LAST play's gain (reset on every tackle and drive: 9 on a run whose best drive was 43).
+  FootballRushMode now also posts `yardsTotal` (the session's yards, additive; `yards` is unchanged), and the recipe reads it, falling
+  back to `yards` on an older run. **Flag:** the per-drive ramp **(10 → 60) → (5 → 40) yards a drive**, because the field is
+  FIELD_LENGTH 40 m = 43 yards: a touchdown on every drive is 43 a drive, and the old ramp could not be filled (0.66 on a perfect run).
+  A mis-read fix, not tuned to a bot.
+- **Free run.** The mode posts its banked trick POINTS in `tricks` (9218 on one run), which the recipe read as a count (full at 8).
+  FreeRunMode now also posts `tricksLanded` (a count, kept beside `combo.bank()` in one helper, additive), and the recipe reads it; with no
+  count posted it falls back to the best chain alone. **Finding (not changed, not mine):** `lib/proofLine.ts` also reads freerun `tricks`
+  as a count.
+- **Velocity Kart.** A kart that never leaves the grid had full marks on Racing line (0 s off the track). Now `gates` 0 gives 0 ("never
+  left the grid"); a run from before `gates` was posted reads as it did. The parked kart: F 35 → F 0.
+- **Brain Brawl.** A night against the CPU posts `players: 1, cpu: 1`, and the recipe read it as a pure solo run. Now a CPU night reads
+  the claims as "N to M" against the CPU; **flag:** the score is ramped to **900** (`BB_SOLO_PERFECT`, a night of right fast answers:
+  847-866 on the rig's good nights), **was 2000** (0.42 on a 5-0 night); the label **"Categories claimed" → "Categories"** (the phone
+  card cut the long one); a duel's "Steady answers" is **left out** (`best` there is the device's best score, not a streak). Weights
+  unchanged (50 / 30 / 20).
+- **Soccer, classic pens.** A classic shootout can never earn a bank, rainbow, curler or wall run (those are the breakaway's), so its
+  Style read 0 on every classic run. PenaltyMode's end stats now also post `breakaway` (1 / 0) and `feints` (the feints that went in:
+  `stylePts / FEINT_STYLE_PTS`, the only style a classic pen pays), additive; a classic run's Style reads its feints (full at 3) with
+  a new tip, "Next time, flick the stick one way then the other before you kick." The breakaway reads as before.
+
+No weight changed. No gameplay or feel number changed.
+
+### Read-only probe seams (dev / agent only, behind `devOrAgentHooks()`)
+
+`scene.metadata.footballRead.state()` (FootballRushMode: the carrier, the snap, the kick-return, the down, the defenders),
+`scene.metadata.penaltyRead.state()` (precisionModes PenaltyMode: phase, style, round, keeping, the kicker's lean, the reticle),
+`scene.metadata.danceRead.state()` (DanceMode: the phase, the heard song time and the next step). The rig's `drive.mjs` now also puts
+`AudioContext.currentTime` on its virtual clock (a rig-only instrument), so the dance's `SongClock` runs on the rig.
+
+### The bots (`scripts/probes/grade-rig/bots.page.js`)
+
+Football (catches the kick, picks the open lane, dodges on the closing speed, trucks when ready); free run (re-latches the camera-relative
+stick and steers in the camera's basis; the low lane; under a gap's anchor it grapples, else jumps at the lip; vaults, slides, overdrive);
+penalty (classic: one feint, a driven kick 0.5 m off centre at knee height where the keeper's dive to a post leaves room, power 0.48-0.53
+before the curl; in goal it reads the kicker's lean at the strike); dance (taps on the next step, good ± 15 ms, poor 80-200 ms off and a
+step in three skipped); skateboarding (ollie, grabs, manuals balanced on the needle, the line toward coins); surfing (pumps, wave moves,
+pop and air); snowboarding (hops and a grab); carnival (one strategy per event); Velocity Kart (the racing line ahead, braking over the
+hold speed, boost on straights, items); Brain Brawl (the quiz bot: good 90 % right in 0.8-1.4 s, poor 40 % in 2.5-4.5 s).
+
+### Every remaining mode, played (posted stats regraded on the recipes above; every card the first side card, inside the screen in both views, 0 page errors)
+
+| Mode | Good | Poor | Nobody playing | Switch |
+|---|---|---|---|---|
+| Snowboarding | A (93.8) seeds 7, 9: 30 of 30 gates, 17 tricks | C+ (68.8) (grade-rig's poor rider) | F (0) | 0 → **1** |
+| Surfing | A+ (100) seed 7: 191 pumps, 4 barrels | F (5) seed 11 | F (0) | 0 → **1** |
+| Free run | B (77) seeds 7, 9, 3: the course in 35 s, 0 bails, 11 tricks landed | F (31.5) seed 11, F (42) seed 7 | F (30) | 0 → **1** |
+| Brain Brawl (a CPU night) | A- (85.5) seed 7, A+ (98.7) seed 11 | F (0) seed 3, F (15.8) seed 5; B+ (83.8) seed 11 (5 of 7 right by the dice) | F (0) | 0 → **1** |
+| Dance | A+ (100) seeds 7, 9: 29 of 29 perfect | F (8.2) seed 11 | F (0) | 0 → **1** |
+| Soccer (penalties) | classic pens A (90) seeds 7, 9, 3: 4 goals, 2 feints, they scored 1-2 | classic F (40) seeds 11, 7 | breakaway F (21.8); classic: the aim waits, nothing posted | **0** |
+| Football | B (75) seed 7, C+ (66) seed 3, D (52) seed 11 | D (45): 5 touchdowns, 215 yards | D (45): 5 touchdowns | **0** |
+| Skateboarding | C+ (69.7) seed 7, C+ (69) seed 9: 2 of 9 goals, 2 coins | D (46.7) (grade-rig) | F (0) | **0** |
+| Velocity Kart | F (30.4) seed 7: 17 gates, 4th of 4 | F (25) (grade-rig) | F (0) (was F 35) | **0** |
+| Carnival | B+ (84.7) seed 7; F (27.3 / 26.8 / 8.9) seeds 9, 3, 11 | F (9.2) seed 11 | the board waits for GO, nothing posted | **0** |
+| Music | not played | | | **0** |
+
+**Why each 0:**
+- **Soccer.** The bar holds on classic pens (A 90 three times, poor F 40). But the pens a player gets by default are the BREAKAWAY
+  (Y switches), and no rig bot plays the breakaway well yet: the switch covers both, so it waits for a good breakaway run.
+- **Football. Finding (gameplay, not changed):** a player who touches nothing scores a touchdown on every drive. The snap goes by itself
+  after PRESNAP_AUTOSNAP_SEC (3 s) and the kick return runs the ramp lane, so the passive run posts 5 of 5 drives, 215 yards, D 45, and a
+  good run reads B 75 at best. A grade cannot separate players the game itself does not separate; the owner's call on the auto-snap.
+- **Skateboarding.** The good bot lands 55-63 tricks and 14-22 chains but reaches 2 of 9 goal lines and 2 coins (C+ 69-70); the line
+  through the plaza needs a better bot. Not tuned toward it.
+- **Velocity Kart.** The bot holds the track now (11 s off it, was 28-63) but finishes last of 4; not yet a good driver.
+- **Carnival.** Six events with six control sets; the bot wins some (B+ on one night) and loses Hot Shot and Coin Storm on the others.
+- **Music.** The Studio's PERFORM set has no probe seam and no bot.
+
+`assumption:` "passive" is the nobody-playing run and a do-the-minimum run, as grade-rig read it; a poor bot is a separate, weaker player
+and its grade is reported, not held to D. Two poor runs grade above D: snowboarding's C+ 68.8 (grade-rig's poor rider clears gates) and
+Brain Brawl's seed 11 (the 40 % bot answered 5 of 7 right, a ~10 % chance; that night was a good night and the grade says so).
+
+`assumption:` Brain Brawl was played as one player against the CPU (what a player alone gets); a two-player duel was not played on the
+rig (one pad). Its recipe is the duel family's (claims against the other player, the score), covered by the unit test; flagged here in
+case the owner wants a played duel before it counts.
+
+**Phone rows**, grade off → on (the mode's switch; `?perf=off`), the same seeded game, frame 900 | worst of frames 1-905:
+
+| Mode, view | draws | active meshes | skinned (worst) | particles (worst) | texture MB |
+|---|---|---|---|---|---|
+| dance portrait [226 / 76 / 10 / 120 / 134] | 112 → 112 \| 116 → 222; repeat 226 → 228 | 42 → 42 | 10 → 10 | 174 → 174 | 96 → 96 |
+| dance landscape | 189 → 189 \| 372 → 380 | 59 → 59 | 12 → 12 | 174 → 174 | 96 → 96 |
+| snowboard portrait [227 / 120 / 11 / 275 / 173] | 107 → 113 \| 187 → 187 | 75 → 75 \| 109 → 109 | 8 → 8 | 913 → 911 | 153 → 153 |
+| snowboard landscape | 180 → 180 \| 218 → 218 | 101 → 101 \| 117 → 117 | 11 → 11 | 911 → 910 | 153 → 153 |
+| surf portrait [184 / 92 / 9 / 53 / 210] | 70 → 70 \| 151 → 151 | 41 → 41 \| 76 → 76 | 11 → 11 | 670 → 670 | 136 → 136 |
+| surf landscape | 153 → 152 \| 159 → 159 | 76 → 75 \| 124 → 129 | 11 → 11 | 674 → 673 | 136 → 136 |
+| Brain Brawl portrait [370 / 130 / 16 / 34 / 179] | 132 → 132 \| 166 → 260; repeat 260 → 166 | 59 → 59 | 7 → 7 | 60 → 60 | 91 → 91 |
+| Brain Brawl landscape | 272 → 272 \| 306 → 306 | 108 → 108 | 17 → 17 | 60 → 60 | 149 → 149 |
+| free run portrait [166 / 66 / 5 / 72 / 65] | 64 → 64 \| 121 → 126 | 34 → 34 \| 47 → 47 | 8 → 8 | 113 → 113 | 54 → 54 |
+| free run landscape | 66 → 66 \| 147 → 147 | 36 → 36 \| 54 → 54 | 8 → 8 | 113 → 113 | 54 → 54 |
+
+The switch is read only by the end screen, which these runs never reach. The portrait worst-draw jumps (dance 116 → 222, Brain Brawl
+166 → 260) are the rig's draw-counter step catching two renders in one sampled frame: the repeat pair reversed Brain Brawl (260 off, 166
+on) and evened dance (226 / 228). Frame 900 matches in every pair. **Findings (off as much as on; no limit changed):** dance's worst draws
+226-380 (row 226), particles 174 (120), skinned 12 (10) in landscape; snowboarding's particles 910 (275); surfing's particles 670 (53),
+skinned 11 (9), active meshes 124-129 (92) in landscape; Brain Brawl's particles 60 (34), skinned 17 (16) in landscape; free run's skinned
+8 (5), particles 113 (72). These are the rig's profile (1× pixels, no throttle, the page bot's play), not `_perf-sweep.mts`'s, where the rows
+were measured; a sweep of these modes there is the place to judge them.
+
+### The phone re-sweep (`scripts/probes/_perf-sweep.mts`, as the rows were measured), worst of 3 runs, both orientations
+
+`scripts/probes/grade-rig/sweep.sh` runs the unchanged probe on a static page (`sweep-entry.mjs`: the registry's mode, and
+`?mode=tiebreak_v` for `TennisTiebreakMode`, the tiebreak /play/tiebreak routes to today): 390×844 and 844×390, DPR 3, the mobile tier,
+4× CPU, SwiftShader, `?perf=off`, RASTER 4, 6 game seconds, seeds 7, 8, 9; three probes at a time inside each gate hold, a hold resuming
+the last. golf, derby and volleyball never reached READY on it: they wait on the shader pre-warm's 8 s cap, which reads
+`performance.now()` and the probe's virtual clock freezes while nothing renders (finish-p7's finding), so those three run with
+finish-p7's `IDLE_REAL_MS=3000` (`assumption:` volleyball's stall is the same pre-warm wait; it played once given the real clock).
+
+| Mode, view | draws | active meshes | skinned bodies | texture MB | particles | page errors |
+|---|---|---|---|---|---|---|
+| threepoint portrait | 149 / 264 | 69 / 103 | 8 / 10 | 162 / 173 | 18 / 18 | 0 |
+| threepoint landscape | 239 / 264 | 99 / 103 | 8 / 10 | 162 / 173 | 18 / 18 | 0 |
+| golf portrait | 118 / 192 | 67 / 93 | 5 / 14 | 103 / 183 | **10** / 0 | 0 |
+| golf landscape | 138 / 192 | 75 / 93 | 5 / 14 | 103 / 183 | **10** / 0 | 0 |
+| derby portrait | 191 / 344 | 77 / 123 | 10 / 12 | 151 / 177 | 0 / 0 | 0 |
+| derby landscape | 319 / 344 | 118 / 123 | 10 / 12 | 151 / 177 | 0 / 0 | 0 |
+| sprint portrait | 84 / 107 | 33 / 45 | 2 / 3 | 53 / 64 | 39 / 39 | 0 |
+| sprint landscape | 91 / 107 | 37 / 45 | 2 / 3 | 53 / 64 | 39 / 39 | 0 |
+| volleyball portrait | 175 / 242 | 68 / 92 | 4 / 5 | 125 / 147 | 39 / 46 | 0 |
+| volleyball landscape | 217 / 242 | 86 / 92 | 4 / 5 | 125 / 147 | 39 / 46 | 0 |
+| aeroaces portrait | 110 / 161 | 66 / 69 | 1 / 2 | 64 / 256 | **60** / 0 | 0 |
+| aeroaces landscape | 118 / 161 | **93** / 69 | 1 / 2 | 64 / 256 | **71** / 0 | 0 |
+| who_scene_it portrait | 65 / 80 | 25 / 33 | 2 / 3 | 163 / 183 | 0 / 0 | 0 |
+| who_scene_it landscape | **103** / 80 | **38** / 33 | 2 / 3 | 163 / 183 | 0 / 0 | 0 |
+| tiebreak (the registry's `TiebreakMode`) portrait | 79 / 88 | 37 / 38 | 2 / 3 | 57 / 63 | 10 / 12 | 0 |
+| tiebreak (the registry's) landscape | 84 / 88 | **42** / 38 | 2 / 3 | 57 / 63 | 10 / 12 | 0 |
+| tiebreak as routed (`TennisTiebreakMode`) portrait | **124** / 88 | **56** / 38 | 2 / 3 | 58 / 63 | **30** / 12 | 0 |
+| tiebreak as routed, landscape | **130** / 88 | **63** / 38 | 2 / 3 | 58 / 63 | **30** / 12 | 0 |
+
+Measured / the `mobileBudget.json` row (portrait rows, read against both views); **bold** is over. No limit changed, and none of this is
+the grade's: the sweep plays the scene only, and the grade lives in the end screen, which it never reaches. **Findings for the rows'
+owners:** golf and Aero Aces draw particles their rows hold at 0 (10; 60-71); the tiebreak row was measured on `TiebreakMode`, but
+/play/tiebreak plays `TennisTiebreakMode`, which is over it on draws, active meshes and particles in both views; in landscape (where no
+row was measured) Who Scene It, Aero Aces and the registry tiebreak go over on active meshes, and Who Scene It on draws. threePoint,
+derby, sprint and volleyball sit inside their rows, and threePoint's particles are at its 18.
+
+**Flags:** football's per-drive yards ramp (10 → 60) → (5 → 40); Brain Brawl's solo score ramp 2000 → 900, its label, and a duel's
+Steady answers left out; classic pens' Style reads feints (new tip). All are mis-read fixes, each with a test; no weight changed and
+no bot was tuned toward a grade. No feel or gameplay number changed.
+
+**Knobs:** no new knob. The switches flipped follow grade-rig's precedent (the knob's def and the switches.ts constant):
+`perf.gradeFreerun`, `perf.gradeSnowboarding`, `perf.gradeSurfing`, `perf.gradeBrainBrawl`, `perf.gradeDance` 0 → 1.
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-b/evidence/` (each run's JSON as `<mode>-<run>.<hold>.json`, and the end-card
+pictures `<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`); the sweep records in `/tmp/claude-0/s/588657014458/scratchpad/grade-b/sweep/`.
