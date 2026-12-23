@@ -55,13 +55,14 @@ describe('football on a phone: the still set merged (perf.footballPhoneSet)', ()
   it('the marks and balls are shadow movers from the start (else a catch re-bakes the stadium: 120 shadow draws in a frame)', async () => {
     const s = world('mobile'), { root, lanes } = gridiron(s);
     const marks = ['coin', 'aim_shaft', 'aim_head', 'ring_#ff2d78', 'kick_ball'].map((n) => s.getMeshByName(n)!);
-    expect(marks.some((m) => movesByConstruction(m as never))).toBe(false);
+    const lamp = MeshBuilder.CreatePlane('flood_19_30', {}, s); lamp.billboardMode = Mesh.BILLBOARDMODE_ALL;   // play-fixes: a lamp face turns with the camera (its first turn re-baked the stadium)
+    expect(marks.some((m) => movesByConstruction(m as never))).toBe(false); expect(movesByConstruction(lamp as never)).toBe(false);
     mountFootballPhoneSet(s, root, () => lanes, null);
-    expect(marks.every((m) => movesByConstruction(m as never))).toBe(true);
+    expect(marks.every((m) => movesByConstruction(m as never))).toBe(true); expect(movesByConstruction(lamp as never)).toBe(true);
     const late = MeshBuilder.CreateSphere('fumble_ball', {}, s);
     await new Promise((r) => setTimeout(r, 30));   // Babylon tells its observers a task later
     expect(movesByConstruction(late as never)).toBe(true);
-    expect(markFootballMovers(s)).toBe(6);
+    expect(markFootballMovers(s)).toBe(7);   // five marks, the late ball and the lamp face
   });
 
   it('desktop and the knob at 0 mount nothing', () => {

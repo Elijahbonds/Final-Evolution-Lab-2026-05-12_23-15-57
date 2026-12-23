@@ -4,7 +4,7 @@ import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/f
 import budget from '../config/mobileBudget.json';
 import { movesByConstruction } from '../scene/ShadowCache';
 import { phoneModeCeiling } from '../visual/ParticleBudget';
-import { mountPlayPhoneSet, playSetPieces } from './playPhoneSet';
+import { mountPlayPhoneSet, playSetCell, playSetPieces } from './playPhoneSet';
 import { PLAY_PHONE_CEILING, mountPlayPhoneFx } from './playPhoneFx';
 
 // play-fixes: the park, the course and the gauntlet stood over their phone rows on active meshes; the still set is a few meshes now.
@@ -40,6 +40,18 @@ describe('the play modes on a phone: the still set merged (perf.playPhoneSet)', 
     expect(after.length).toBe(before - st.pieces + st.batches);
     for (const n of LIVE) expect(after).toContain(n);
     h.dispose(); s.render(); expect(shown(s).length).toBe(before);
+  }, 30_000);
+  it('what the camera can fade is merged by quarters: a rail fading puts back its own quarter and no other', async () => {
+    knob('perf.playPhoneSet', 1);
+    const s = world('mobile'); park(s);
+    const at = (n: string, x: number, z: number): void => { const m = s.getMeshByName(n)!; m.position.set(x, 0, z); m.computeWorldMatrix(true); };
+    STILL.forEach((n, i) => at(n, i % 2 ? 10 : -10, i % 4 < 2 ? 10 : -10));
+    expect(new Set(STILL.map((n) => playSetCell(s.getMeshByName(n)!))).size).toBe(4);
+    const h = mountPlayPhoneSet(s, 'skateboard')!;
+    for (let i = 0; i < 200 && (!h.stats().batches || h.stats().on < h.stats().batches); i++) { s.render(); await new Promise((r) => setTimeout(r, 20)); }
+    expect(h.stats().on, h.stats().why.join(' ; ')).toBe(4); expect(h.stats().batches).toBe(4);
+    s.getMeshByName('rail_0')!.visibility = 0.5; s.render(); expect(h.stats().on).toBe(3);
+    s.getMeshByName('rail_0')!.visibility = 1; s.render(); expect(h.stats().on).toBe(4);
   }, 30_000);
   it("the board and the events' balls are shadow movers from the start, later ones too (baked as scenery, the first move re-drew the stage's shadows)", async () => {
     knob('perf.playPhoneSet', 1);

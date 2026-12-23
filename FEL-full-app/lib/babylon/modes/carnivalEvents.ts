@@ -363,7 +363,7 @@ export function trickGauntlet(): CarnivalEvent {
       ctx.setHud({ hint: HINT });
       // play-fixes: on a phone the still park is merged here, while it is the stage that is up, so it is parked and woken with the rest
       phoneSet?.dispose(); phoneSet = mountPlayPhoneSet(ctx.scene, 'gauntlet');
-      if (phoneSet) { await new Promise<void>((r) => { setTimeout(r, 0); }); phoneSet.add(); }
+      await phoneSet?.ready();
     },
     /** S1 HITCH: built behind the board, on at its card — the rig has not moved, so this is buildRig's camera and the hint again
      *  (the rider's physics has no reset, so a played gauntlet is still built again for P2). */

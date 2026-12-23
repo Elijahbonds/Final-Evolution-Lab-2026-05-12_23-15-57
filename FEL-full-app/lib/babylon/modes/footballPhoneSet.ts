@@ -30,9 +30,12 @@ export function footballSetPieces(scene: Scene, venueRoot: TransformNode | null,
 /** The marks and balls football shows, hides and moves in play. As baked scenery each one's showing or move re-baked every still caster
  *  in one frame; as movers they are drawn into the map when shown, which is where the first move put them anyway: the same map. */
 const MARKS = /^(aim_|ring_|coin$|kick_ball$|fumble_ball$)/;
+/** play-fixes: and what turns to face the camera (the floodlights' lamp faces): baked, the first camera move after START re-drew every still
+ *  caster in one frame (286 draws sideways against a row of 221). Movers after that move anyway, so the map is the same. */
+const isMover = (m: AbstractMesh): boolean => MARKS.test(m.name) || m.billboardMode !== 0;
 export function markFootballMovers(scene: Scene): number {
   let n = 0;
-  for (const m of scene.meshes) if (MARKS.test(m.name)) { markShadowMover(m); n++; }
+  for (const m of scene.meshes) if (isMover(m)) { markShadowMover(m); n++; }
   return n;
 }
 
@@ -41,7 +44,7 @@ export function mountFootballPhoneSet(scene: Scene, venueRoot: TransformNode | n
   if (!footballPhoneSetOn(scene)) return null;
   const set = mountStaticSet(scene, 'football', () => footballSetPieces(scene, venueRoot, lanes()));
   markFootballMovers(scene);
-  const obs = scene.onNewMeshAddedObservable.add((m) => { if (MARKS.test(m.name)) markShadowMover(m); });   // the loose ball is built at the first strip
+  const obs = scene.onNewMeshAddedObservable.add((m) => { if (isMover(m)) markShadowMover(m); });   // the loose ball is built at the first strip
   let gone = false;
   const go = (): void => { if (!gone && !scene.isDisposed) set.add(); };
   // a task later: Babylon tells its observers of a new mesh in a task of its own, and LightRig gives the last-built pieces (the pylons) their

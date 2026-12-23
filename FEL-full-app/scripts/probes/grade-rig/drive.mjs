@@ -120,6 +120,8 @@ const logs = []; page.on('console', (m) => { const t = m.text(); if (logs.length
 await page.addInitScript(INIT);
 const ev = (fn, arg) => page.evaluate(fn, arg);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// play-fixes: FEEL is id:value[,id:value] (entry.tsx); anything else was dropped without a word and the run read the defaults
+if (process.env.FEEL && !process.env.FEEL.split(',').every((kv) => /^[\w.]+:-?[\d.]+$/.test(kv))) { console.error(`FEEL not read: ${process.env.FEEL} (want id:value,id:value)`); process.exit(2); }
 const feelQ = process.env.FEEL ? `&feel=${encodeURIComponent(process.env.FEEL)}` : '';
 const result = { key: KEY, bot: BOT, seed: SEED, feel: process.env.FEEL ?? null, nodraw: NODRAW, tag: TAG };
 const outFile = path.join(OUT, `${KEY}-${TAG}.json`);
@@ -201,7 +203,8 @@ try {
     }
   }
 } catch (e) { result.error = String(e && e.stack || e).slice(0, 600); say('ERROR ' + result.error); }
-result.logTail = logs.slice(-60);
+result.logTail = logs.slice(-60); result.setLog = logs.filter((l) => /FEL-(SET|SHADOW)/.test(l));
+  result.setStats = await ev(() => { const s = window.__FEL_DEV__.scene, h = s.__felPlaySet || s.__felFieldSet || s.__felFootballSet; return h && h.stats ? h.stats() : null; }).catch(() => null);
 write();
 say(`wrote ${outFile}`);
 await browser.close();

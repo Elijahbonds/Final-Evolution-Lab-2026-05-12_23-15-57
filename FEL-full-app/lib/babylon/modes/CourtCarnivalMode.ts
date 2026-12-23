@@ -32,7 +32,7 @@ import { refuse } from '../core/Refusal';
 import { SoundKit } from '../audio/SoundKit';
 import { EffectsKit } from '../visual/EffectsKit';
 import { mountVenue, type VenueHandle } from '../core/NexusVenue';
-import { mountPlayShadowMovers } from './playPhoneSet';
+import { mountPlayPhoneSet, mountPlayShadowMovers } from './playPhoneSet';
 import { mountPlayPhoneFx } from './playPhoneFx';
 import { readPlaceLook } from '../nexus/placeLooks';
 import { allCarnivalEvents, type CarnivalEvent } from './carnivalEvents';
@@ -661,6 +661,7 @@ export const CourtCarnivalMode: ModeDefinition = (() => {
       S.fx = mountCarnivalFx(ctx);   // vis-hoops-court: before the first showHub, which raises the fair with the hub
       S.fx.board({ title: 'GAME NIGHT', rows: [], footer: `${S.events.length} EVENTS` });
       showHub(ctx, S, true);
+      mountPlayPhoneSet(ctx.scene, 'fair');   // play-fixes (phones, by knob): the fair's booths and tents merged; it is off with the hub and goes with the scene
       if (!S.autoBegin) showPick(ctx, S);
     },
 
