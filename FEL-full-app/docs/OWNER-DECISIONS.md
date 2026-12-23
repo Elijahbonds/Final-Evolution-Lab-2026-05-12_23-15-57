@@ -2669,3 +2669,8 @@ The rows and the pictures are in docs/FEEL-PANEL.md, "lane/models-p".
   84 / 117 active meshes against a 221 / 62 budget). Not changed here.
 - No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed. Nothing under
   `public/models/` was removed.
+
+## 2026-12-23: Kaelor's look (the coordinator's note, written by lane/models-q)
+
+- Kaelor's look (`art.kaelorLine` 1): PR #862 was merged at 04:17 UTC from the owner's GitHub account while it was on hold for the
+  owner's look. No lane and no coordinator call did it, so it is taken as the owner's yes; the owner was told, and can switch it back off.

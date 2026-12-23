@@ -39,6 +39,7 @@ import { pickedVocab } from '../combat/styleVocab';
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
+import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
 import { fitForName, wearFit } from './fits';
 import { applyNpcVariety } from './npcVariety';   // lane/variety-presentation: builds, shoes and one more piece for the court's NPCs
@@ -114,6 +115,11 @@ export interface SpawnOpts {
    *  its KTX2 maps) whatever `perf.autoLod` says. For a background body only (the Coast's townsfolk, `coast.townsfolkLod`); a body
    *  with no set, or any other tier, loads as before. Omitted: as before. */
   phoneLod?: boolean;
+  /** lane/models-q (Chapter 2's shadow rival, a mirror of you): this body wears THE PLAYER'S OWN LOOK, a second time: their file (the
+   *  one resolveIdentity names), their Closet identity, their accessories, on its own copy of every material (mirrorLook.ts), so nothing
+   *  done to it reaches the player's. It is still an opponent (its motion; never counted as the player), and never a roster body. Only
+   *  a hero spawn; do not pass a tint with it. Omitted: as before. */
+  playerLook?: boolean;
 }
 
 /** DEMO-MODELS-1 v2: the spawn's body context (demoModels.PlayerBodyContext), said by the scene, never by the URL. Only a scene the
@@ -269,13 +275,14 @@ export const CharacterLibrary = {
     url = normalizeHeroUrl(url);
     if (isOn(readFaceRig())) void prefetchFaceRig();   // players-cc0: the face rig's pack travels with the body (art.faceRig; off: nothing)
     const heroRequest = url === DEFAULT_HERO_URL;
-    const role = decideRole(scene, heroRequest, opts);
+    const mirror = opts.playerLook === true && heroRequest;   // models-q: the player's look on a second body
+    const role = mirror ? opts.role ?? 'opponent' : decideRole(scene, heroRequest, opts);
     // Ship pass 3 rollout flag: the dev harness and the Closet can point the DEFAULT hero at a candidate body.
     const override = (scene.metadata as { felHeroOverride?: string } | undefined)?.felHeroOverride;
     // DEMO-MODELS-1: the file to fall back to if the player's file will not load (null: none, as before)
     let playerFallback: string | null = null;
-    if (override && heroRequest && role === 'player') url = override;
-    else if (heroRequest && role === 'player') {
+    if (override && heroRequest && (role === 'player' || mirror)) url = override;
+    else if (heroRequest && (role === 'player' || mirror)) {
       // THE PLAYER'S BODY: the scan for the owner's account, otherwise the kit body their creator chose (heroBody.ts).
       // The server decides; a guest or a failed request plays the male kit body — never the owner's scan.
       // DEMO-MODELS-1: the demo-model server settings (demoModels.ts) may put the coach body here instead; with every one off
@@ -314,12 +321,12 @@ export const CharacterLibrary = {
     // An untinted OPPONENT on the hero URL seeds the roster pick by its order in the scene, so a dunk duel's P2 and a
     // three-point field of rivals are distinct bodies — and none of them is the player's.
     let rosterSeed = opts.rosterSeed ?? opts.tint;
-    if (!rosterSeed && role === 'opponent' && heroRequest) {
+    if (!rosterSeed && role === 'opponent' && heroRequest && !mirror) {
       const n = opponentSeq.get(scene) ?? 0; opponentSeq.set(scene, n + 1);
       rosterSeed = `opponent-${n}`;
     }
     const pickRoster = (step: number) => rosterUrlFor(heroRequest ? DEFAULT_HERO_URL : url, rosterSeed, (scene.metadata?.felModeId as string | undefined) ?? null, rotationFor(scene) + step);   // phase 7: the mode's cast
-    let rosterUrl = role === 'opponent' ? pickRoster(0) : null;
+    let rosterUrl = role === 'opponent' && !mirror ? pickRoster(0) : null;
     // ONE PERSON PER BODY IN A SCENE (2026-10-16, the forge rivals): seeds hash over a cast, and five 3v3 seeds collided on every
     // rotation (measured: 40 of 40 had a repeat among the five AI bodies) — a body already standing in this scene steps the pick
     // along the cast to the next person, until the cast runs out (then a repeat is the only answer).
@@ -384,8 +391,9 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
+    if (mirror) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
-    else if (!rosterPicked && role === 'opponent' && heroRequest) applyTint(meshes, '#8b1e2d');
+    else if (!rosterPicked && role === 'opponent' && heroRequest && !mirror) applyTint(meshes, '#8b1e2d');
 
     const animator = new CharacterAnimator(scene, inst.animationGroups);
     // GAMEPLAY-CLEAN P6: EVERY spawned body follows the inertial-blend knob (`anim.inertial`), not only the modes that opted their
@@ -435,7 +443,8 @@ export const CharacterLibrary = {
     // on the LOCKED bone/material names; all three are no-ops on a rig that
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
-    applySkinShading(meshes, scene, tier);
+    // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
+    applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same
@@ -459,7 +468,7 @@ export const CharacterLibrary = {
     // name or tint wears what they EQUIPPED, hung by the identity pipe (applyIdentity → playerAccessories) — here, in
     // CharacterPipeline.spawnPlayer, and in both editor previews alike. NPCs, rivals and named spawns keep the deal, and
     // so does a spawn with its own skin tone (it never takes the identity below, so it would otherwise stand bare).
-    const playerDressesSelf = playerWearsOwnAccessories(role, rosterPicked, opts);
+    const playerDressesSelf = mirror || playerWearsOwnAccessories(role, rosterPicked, opts);
     // STYLE PASS (owner 2026-10-16): a forge rival carries its own signature (rivalWear.ts → the armature's `look` extra) and wears
     // it in every mode; the seeded deal is for bodies that carry none
     const baked = bakedLook([root, ...root.getChildTransformNodes(false)].map((n) => n.metadata?.gltf?.extras?.look).find((v) => v != null),
@@ -533,7 +542,7 @@ export const CharacterLibrary = {
     // materials skin/jersey/shorts/shoes/hair precisely so applyIdentity's
     // name-matched slots find them. Roster athletes carry their own baked
     // colorway and are never over-painted.
-    if (!rosterPicked && role === 'player' && opts.tint == null && opts.skinTone == null && opts.identity !== false) {
+    if (!rosterPicked && (role === 'player' || mirror) && opts.tint == null && opts.skinTone == null && opts.identity !== false) {
       try {
         const id = await resolveIdentity();
         if (id.custom) applyIdentity(spawned, id);
