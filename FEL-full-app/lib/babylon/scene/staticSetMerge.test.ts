@@ -1,0 +1,97 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { Color3, FreeCamera, HemisphericLight, Matrix, Mesh, MeshBuilder, NullEngine, PBRMaterial, Quaternion, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
+import { bakeInto, definesDiffer, groupKey, lookKey, mountStaticSet, whyNotStill, SET_PREFIX, type Baked } from './staticSetMerge';
+import { THIN_HIDE_MASK } from './thinLodBatch';
+
+let engine: NullEngine | null = null;
+function world(): Scene { engine = new NullEngine(); const s = new Scene(engine); new FreeCamera('c', new Vector3(0, 2, -20), s); new HemisphericLight('l', Vector3.Up(), s); return s; }
+afterEach(() => { engine?.dispose(); engine = null; });
+const paint = (s: Scene, name: string, hex: string): PBRMaterial => { const m = new PBRMaterial(name, s); m.albedoColor = Color3.FromHexString(hex); m.metallic = 0; m.roughness = 0.8; return m; };
+const box = (s: Scene, name: string, m: PBRMaterial, x = 0): Mesh => { const b = MeshBuilder.CreateBox(name, { size: 1 }, s); b.position.x = x; b.material = m; b.isPickable = false; b.computeWorldMatrix(true); return b; };
+const baked = (m: Mesh): Baked => { const o: Baked = { data: {}, indices: [], vertices: 0 }; bakeInto(m, o); return o; };
+
+describe('staticSetMerge (football-perf)', () => {
+  it('bakes a plain mesh where it stands, its normals turned with it', () => {
+    const s = world(), m = box(s, 'b', paint(s, 'm', '#ff0000'), 5);
+    m.scaling.set(2, 1, 1); m.rotation.y = 0.7; m.computeWorldMatrix(true);
+    const o = baked(m), src = m.getVerticesData(VertexBuffer.PositionKind)!, w = m.getWorldMatrix();
+    for (let i = 0; i < m.getTotalVertices(); i++) {
+      const want = Vector3.TransformCoordinates(Vector3.FromArray(src, i * 3), w);
+      expect(Vector3.Distance(want, Vector3.FromArray(o.data.position, i * 3))).toBeLessThan(1e-5);
+    }
+    const n = m.getVerticesData(VertexBuffer.NormalKind)!, it = Matrix.Transpose(Matrix.Invert(w));
+    for (let i = 0; i < m.getTotalVertices(); i++) {
+      const want = Vector3.TransformNormal(Vector3.FromArray(n, i * 3), it).normalize();
+      expect(Vector3.Distance(want, Vector3.FromArray(o.data.normal, i * 3))).toBeLessThan(1e-5);
+    }
+  });
+
+  it('bakes every thin copy, its own light as the vertex colour, and turns the faces only where the mesh itself is mirrored', () => {
+    const s = world(), m = box(s, 'kit', paint(s, 'm', '#00ff00'));
+    const buf = new Float32Array(32);
+    Matrix.Translation(3, 0, 0).copyToArray(buf, 0);
+    Matrix.Compose(new Vector3(-1, 1, 1), Quaternion.Identity(), new Vector3(-3, 0, 0)).copyToArray(buf, 16);   // a mirrored COPY: Babylon does not turn its faces
+    m.thinInstanceSetBuffer('matrix', buf, 16, true);
+    m.thinInstanceSetBuffer('color', new Float32Array([0.5, 0.5, 0.5, 1, 1, 1, 1, 1]), 4, true);
+    const o = baked(m), n = m.getTotalVertices(), idx = Array.from(m.getIndices()!);
+    expect(o.vertices).toBe(n * 2);
+    expect(o.data.color.slice(0, 4)).toEqual([0.5, 0.5, 0.5, 1]);
+    expect(o.data.color.slice(n * 4, n * 4 + 4)).toEqual([1, 1, 1, 1]);
+    expect(o.indices.slice(0, idx.length)).toEqual(idx);
+    expect(o.indices.slice(idx.length)).toEqual(idx.map((i) => i + n));
+    const p = box(s, 'mirror', m.material as PBRMaterial); p.scaling.x = -1; p.computeWorldMatrix(true);
+    expect(baked(p).indices.slice(0, 3)).toEqual([idx[0], idx[2], idx[1]]);
+  });
+
+  it('two materials of one look share a draw, two looks do not', () => {
+    const s = world();
+    expect(lookKey(paint(s, 'grey', '#777777'))).toBe(lookKey(paint(s, 'grey 2', '#777777')));
+    expect(lookKey(paint(s, 'a', '#777777'))).not.toBe(lookKey(paint(s, 'b', '#787878')));
+    const unlit = paint(s, 'c', '#777777'); unlit.unlit = true;
+    expect(lookKey(unlit)).not.toBe(lookKey(paint(s, 'd', '#777777')));
+  });
+
+  it('leaves alone what it does not model', () => {
+    const s = world(), m = paint(s, 'm', '#777777');
+    expect(whyNotStill(box(s, 'ok', m))).toBe('');
+    const glass = paint(s, 'g', '#777777'); glass.alpha = 0.4;
+    expect(whyNotStill(box(s, 'glass', glass))).toBe('see-through');
+    const flood = box(s, 'f', m); flood.billboardMode = Mesh.BILLBOARDMODE_ALL; expect(whyNotStill(flood)).toBe('follows the camera');
+    const off = box(s, 'o', m); off.setEnabled(false); expect(whyNotStill(off)).toBe('not shown');
+    const ink = box(s, 'i', m); ink.renderOutline = true; expect(whyNotStill(ink)).toBe('its own pass');
+    const hook = box(s, 'h', m); hook.onBeforeRenderObservable.add(() => {}); expect(whyNotStill(hook)).toBe('a draw hook');
+    const live = box(s, 't', m); live.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false); expect(whyNotStill(live)).toBe('moving copies');
+    expect(whyNotStill(box(s, '__batch', m))).toBe('a batch already');
+  });
+
+  it('what the renderer decides per mesh keeps pieces apart', () => {
+    const s = world(), m = paint(s, 'm', '#777777'), a = box(s, 'a', m), b = box(s, 'b', m);
+    expect(groupKey(a)).toBe(groupKey(b));
+    b.receiveShadows = true; expect(groupKey(a)).not.toBe(groupKey(b));
+  });
+
+  it('only how a copy reaches the shader may differ', () => {
+    expect(definesDiffer('#define PBR true\n#define INSTANCES\n#define THIN_INSTANCES\n#define INSTANCESCOLOR', '#define PBR true\n#define VERTEXCOLOR')).toBe('');
+    expect(definesDiffer('#define PBR true\n#define SHADOW0 true', '#define PBR true')).toBe('-#define SHADOW0 true');
+  });
+
+  it('draws the pieces in one mesh, and puts them back the frame one changes', async () => {
+    const s = world(), grey = paint(s, 'g', '#777777'), grey2 = paint(s, 'g2', '#777777'), red = paint(s, 'r', '#ff0000');
+    const ms = [box(s, 'a', grey, -2), box(s, 'b', grey2), box(s, 'c', red, 2)];
+    const h = mountStaticSet(s, 'test', () => ms);
+    expect(h.add()).toBe(3); expect(h.add()).toBe(0);
+    for (let i = 0; i < 100 && !h.stats().on; i++) { s.render(); await new Promise((r) => setTimeout(r, 20)); }   // the shader sources load lazily
+    s.render();
+    const st = h.stats(); expect([st.batches, st.on, st.pieces, st.looks]).toEqual([1, 1, 3, 2]);
+    expect(ms.every((m) => m.layerMask === THIN_HIDE_MASK)).toBe(true);
+    const active = () => { const a = s.getActiveMeshes(); return a.data.slice(0, a.length).map((m) => m.name); };
+    expect(active()).toEqual([`${SET_PREFIX}test_0`]);
+    ms[1].visibility = 0.25; s.render();   // the occluder fade's reach
+    expect(active().sort()).toEqual(['a', 'b', 'c']);
+    ms[1].visibility = 1; s.render(); expect(active()).toEqual([`${SET_PREFIX}test_0`]);
+    h.hold(true); s.render(); expect(active().length).toBe(3); h.hold(false); s.render();
+    ms[0].dispose(); s.render(); expect(active().sort()).toEqual(['b', 'c']);
+    h.dispose(); expect(s.meshes.some((m) => m.name.startsWith(SET_PREFIX))).toBe(false);
+    expect(ms[2].layerMask).toBe(0x0fffffff);
+  });
+});

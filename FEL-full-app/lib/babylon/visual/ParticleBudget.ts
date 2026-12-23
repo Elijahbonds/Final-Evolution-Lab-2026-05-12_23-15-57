@@ -15,6 +15,7 @@
 // stays at 1 unless a caller sets it — use one or the other, not both, or a burst is trimmed twice.
 
 import type { Scene } from '@babylonjs/core';
+import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
  *  room for the ambient systems (snow 400 + the ball trail 120) that are not bursts. */
@@ -85,6 +86,7 @@ type Md = { felTier?: string; felModeId?: string; felParticleScale?: number } | 
 export function phoneModeCeiling(scene: { metadata?: unknown }): number | null {
   const md = scene.metadata as Md;
   if (md?.felTier !== 'mobile' || !md.felModeId) return null;
+  if (md.felModeId === 'football') return footballPhoneFxOn() ? FOOTBALL_PHONE_PARTICLES : null;   // lane/football-perf: only with its knob on
   return PHONE_MODE_CEILING[md.felModeId] ?? null;
 }
 

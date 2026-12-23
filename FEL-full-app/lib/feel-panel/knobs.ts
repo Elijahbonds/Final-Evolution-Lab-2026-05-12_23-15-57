@@ -4767,6 +4767,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
     hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
   },
+  // ── football-perf (lane/football-perf, 2026-12-23): football back inside its phone row ──
+  {
+    id: 'perf.footballPhoneSet', label: 'Football on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    source: 'lib/babylon/modes/footballPhoneSet.ts FOOTBALL_PHONE_SET',
+    hint: 'Football only, the phone tier. The stadium, the kit models, the walls, ramps and benches are baked into a few meshes with one draw a look, and the read marks no longer re-bake the shadow map. The same pieces and the same picture; desktop is untouched. 0 = as before.',
+  },
+  {
+    id: 'perf.footballPhoneFx', label: 'Football on a phone: moths, tackle dust and turf held to the 12 live of its row (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
+    source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
+    hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

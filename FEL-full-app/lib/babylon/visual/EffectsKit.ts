@@ -269,7 +269,7 @@ export const EffectsKit = {
       }
     }
     if (family === 'gridiron') {                           // floodlight moths
-      const ps = baseSystem(scene, 'amb_moths', 40);
+      const ps = baseSystem(scene, 'amb_moths', phoneSystemCap(scene, 40, 0.34));   // football-perf: a phone's share only under perf.footballPhoneFx
       ps.emitter = new Vector3(0, 7, 0);
       ps.minEmitBox = new Vector3(-12, -0.5, -30); ps.maxEmitBox = new Vector3(12, 0.5, 30);
       ps.color1 = new Color4(1, 1, 0.8, 0.35);
