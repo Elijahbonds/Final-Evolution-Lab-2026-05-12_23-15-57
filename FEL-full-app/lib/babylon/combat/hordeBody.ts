@@ -297,6 +297,8 @@ export function mountHordeBodies(scene: Scene, o: { focus?: () => { x: number; z
       const a = agents[i];
       if (a.char.root.isDisposed() || a.body.isDisposed()) { a.mesh?.dispose(); agents.splice(i, 1); continue; }
       if (!a.char.root.isEnabled()) continue;   // parked
+      // every part switched off by its owner (the battle royale's far stand-in): the bake goes with them, kept for their return
+      if (!a.parts.some((p) => !p.isDisposed() && shown(p))) { if (a.mesh) { a.mesh.layerMask = 0; if (gen) gen.removeShadowCaster(a.mesh, false); } continue; }
       a.age++;
       if (a.age < WATCH_FRAMES || (frame + i) % WATCH_EVERY === 0) {
         // the shoe's late fold waits for its own first draw (garmentFixes), which a hidden part never has: it is told once a frame

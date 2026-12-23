@@ -39,6 +39,16 @@ function copiesOf(m: Mesh): { at: Matrix; light: number }[] | null {
 export const flatScenery = (scene: Scene): Mesh[] => scene.meshes.filter((m): m is Mesh => m instanceof Mesh && m.hasThinInstances && m.thinInstanceCount > 0 && !m.name.startsWith('__') && m.layerMask !== 0
   && m.isEnabled() && m.isVisible && !m.skeleton && !m.isVerticesDataPresent(VertexBuffer.ColorKind) && recipeOf(m) !== null);
 
+/** The light rig puts a new mesh into the shadow map a task after it is made, behind uncastShadow's own look: once there it settles, and the
+ *  settling re-bakes every still caster (50 draws in one frame of the horde). Taken out again on each of the next frames, before it settles. */
+function keepOut(scene: Scene, one: Mesh): void {
+  let left = 12;
+  const obs = scene.onBeforeRenderObservable.add(() => {
+    if (one.isDisposed() || --left < 0) { scene.onBeforeRenderObservable.remove(obs); return; }
+    for (const l of scene.lights) { const g = l.getShadowGenerator() as { removeShadowCaster?(m: Mesh, all?: boolean): void } | null; g?.removeShadowCaster?.(one, false); }
+  });
+}
+
 /** Join the scene's `vs_*` pieces (or `from`: flatScenery) by recipe. Returns the joins (empty when nothing pairs); `drop` gives the pieces back. */
 export function foldVenueSet(scene: Scene, from?: readonly Mesh[]): { joins: Mesh[]; hidden: number; show(on: boolean): void; drop(): void } {
   const by = new Map<string, Mesh[]>();
@@ -71,7 +81,7 @@ export function foldVenueSet(scene: Scene, from?: readonly Mesh[]): { joins: Mes
     if (!lamps && mat.emissiveColor.r + mat.emissiveColor.g + mat.emissiveColor.b > 0) { let r = 0, g = 0, b = 0; for (let i = 0; i < C.length; i += 4) { r += C[i]; g += C[i + 1]; b += C[i + 2]; } const k = FLOOR / (C.length / 4); mat.emissiveColor = new Color3(r * k, g * k, b * k); }
     one.material = mat; one.useVertexColors = !lamps; one.hasVertexAlpha = false; one.sideOrientation = src.sideOrientation;
     one.isPickable = false; one.renderOutline = src.renderOutline; one.outlineWidth = src.outlineWidth; one.outlineColor = src.outlineColor.clone();
-    uncastShadow(scene, one); one.receiveShadows = src.receiveShadows; one.freezeWorldMatrix();
+    uncastShadow(scene, one); keepOut(scene, one); one.receiveShadows = src.receiveShadows; one.freezeWorldMatrix();
     for (const m of ms) { masks.push([m, m.layerMask]); m.layerMask = 0; }
     joins.push(one);
   }

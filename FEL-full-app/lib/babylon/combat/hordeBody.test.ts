@@ -108,6 +108,13 @@ describe('the mount', () => {
     r.body.renderOutline = true; r.body.outlineWidth = 0.029; step();
     expect([mesh.renderOutline, mesh.outlineWidth]).toEqual([true, 0.029]);
   });
+  it('every part switched off by its owner takes the bake with it; switched on again, the bake is back without a new join', () => {
+    const r = rig(); const h = mountHordeBodies(r.s); h.add(r.char); const mesh = r.s.meshes.find((m) => m.name.startsWith('horde_body_')) as Mesh;
+    const step = (): void => { r.s.onBeforeActiveMeshesEvaluationObservable.notifyObservers(r.s); };
+    step(); const builds = h.stats().builds, all = [r.body, r.top, r.band];
+    for (const p of all) p.setEnabled(false); step(); expect(mesh.layerMask).toBe(0);
+    for (const p of all) p.setEnabled(true); step(); expect([mesh.layerMask === 0, h.stats().builds]).toEqual([false, builds]);
+  });
   it('is wired phone-only, and no fight number moved', () => {
     const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8'); const mode = src('modes/KarateEndlessMode.ts');
     expect(mode).toContain('bodies = hordeBakedBody(ctx.scene) ? mountHordeBodies(ctx.scene');

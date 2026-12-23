@@ -49,6 +49,7 @@ import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
 import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
 import { brBakedBody } from '../combat/fightPhone';   // lane/fight-b
+import { markShadowMover } from '../scene/ShadowCache';   // lane/fight-b
 import { mountHordeBodies } from '../combat/hordeBody';   // lane/fight-b
 import { combatUltimatesOn } from '../combat/supers';   // lane/combat-hud
 
@@ -290,6 +291,7 @@ function makeBody(S: { impMats: Map<number, Material>; scene: Scene }, match: BR
     imp = MeshBuilder.CreateCapsule(`br_imp_${a.id}`, { radius: 0.35, height: 1.8, tessellation: 6, subdivisions: 1 }, S.scene);
     imp.parent = pose; imp.position.y = 0.9; imp.material = m; imp.isPickable = false;
     imp.setEnabled(false);
+    if (brBakedBody(S.scene)) markShadowMover(imp);   // lane/fight-b (phone): it walks; taken for scenery, each far rival's step re-baked the still casters (24 draws in one frame)
   }
   return { id: a.id, root, pose, char, ph, imp, view, weapon: 'weapon.fists', prop: null, fid: 'full' };
 }
