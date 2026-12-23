@@ -95,7 +95,7 @@ export function foeShape(kind: FoeKind, r: number, h: number, o: { light?: boole
   } else if (kind === 'skitter') {
     palette.bramble = { hex: '#3f6212' }; palette.thorn = { hex: accent };
     // lane/creature-size: a taller, rounder critter, thorns to the capsule's top
-    nodes[0].at = [0, 0.5 * h, 0];
+    nodes[0].at = [0, 0.507 * h, 0];   // its breath stays off the ground
     add('sphere', 'body', [0, 0, 0], [1.7 * r, 0.62 * h, 1.76 * r], 'bramble');
     const thorns: Array<[number, number, number]> = [[0, 1, 0], [0.7, 0.6, 0], [-0.7, 0.6, 0], [0, 0.6, -0.7], [0.5, 0.3, -0.6], [-0.5, 0.3, -0.6]];
     for (const [x, y, z] of thorns) {
@@ -366,7 +366,7 @@ export function buildFoeBody(scene: Scene, a: AdventureActor, kind: FoeKind, tel
     if (trails.length) trails.forEach((tr, i) => { tr.rotation.y = Math.sin(tt * 3 + i * 1.3) * 0.35; tr.rotation.x = Math.sin(tt * 2.2 + i) * 0.2; });
     if (kind === 'flyer') { body.position.y = rb.y + Math.sin(tt * 2.4) * 0.06 * a.height; body.rotation.x = lean + (t?.phase === 'windup' ? 0.4 * wind : 0); if (light) body.scaling.setAll(1 + Math.sin(tt * 3.1) * 0.06); }
     if (kind === 'swarm') { const j = Math.abs(Math.sin(tt * (6 + 6 * move))); body.scaling.set(1 + 0.06 * j, 1 - 0.1 * j, 1 + 0.06 * j); body.position.y = rb.y + 0.12 * a.height * j * move; }
-    if (kind === 'skitter') body.position.y = rb.y + Math.abs(Math.sin(tt * 9)) * 0.1 * a.height * move;
+    if (kind === 'skitter') body.position.y = rb.y + Math.abs(Math.sin(tt * 9)) * 0.1 * a.height * move + 0.5 * a.radius * Math.abs(Math.sin(lean));
     if (dead) { body.position.y = rb.y * 0.7; body.rotation.x = 0; }
   }, undefined, true);   // first: the bake places the vertices from these nodes later in the same frame
   return {

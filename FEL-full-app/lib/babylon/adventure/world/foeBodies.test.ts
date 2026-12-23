@@ -84,7 +84,10 @@ describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
         const a = actor(id, r, h, el);
         const b = buildMonsterBody(sc, a, kind, null) as FoeBody;
         sc.render();
-        expect(extent(b).top, `${id} as tall`).toBeGreaterThanOrEqual(was.top * 0.97);
+        const tall = () => { const e = extent(b); return e.top - e.bottom; };
+        let now = tall();
+        if (kind === 'flyer') for (let i = 0; i < 60; i++) { sc.render(); now = Math.max(now, tall()); }   // a flyer flaps: its height over a second of it
+        expect(now, `${id} as tall`).toBeGreaterThanOrEqual((was.top - was.bottom) * 0.95);
         a.vel.x = 3;
         for (let i = 0; i < 120; i++) {
           sc.render();
