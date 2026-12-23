@@ -7871,6 +7871,8 @@ so with either switch at 1 a partner or foe vanished once that spot left the vie
 the Battle Royale's summon and the Coast's creatures were not drawn at all. Both switches shipped 0, so no player saw it. It is also why
 the models-c Battle Royale row "showed no change": the body was not being drawn. The box now travels with the body
 (`bodyBake.test.ts` "its box travels with it").
+Checked over live frames (`WATCH=1` in `scripts/probes/creature-size/shots.mts`; Battle Royale upright, the story's camp and Stillwarden
+sideways): bodies on the screen that the engine did not draw were 84 of 302 before the fix and 0 of 301 after it.
 
 **Size on the phone's story camera** (`scripts/probes/creature-size/measure.ts`, CSS px of height at play distance; the old stand-in by its
 box, as models-c measured it, and by what it really shows, since a capsule does not fill its box):
