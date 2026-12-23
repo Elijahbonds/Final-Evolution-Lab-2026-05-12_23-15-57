@@ -1134,6 +1134,8 @@ describe('the feel knob catalogue', () => {
       expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
       expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
+    // lane/creature-size: the owner's "Scale up, then on" (2026-12-22); the garden's own look (growthReads) stays off
+    expect(MODELS_C.map(([id]) => FEEL_KNOB_BY_ID.get(id)!.def)).toEqual([1, 1, 1, 0]);
   });
 
   it('lane/models-k: the Kaelor line and the creature loader are switches in the Art · models group, constants in their files', () => {
