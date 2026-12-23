@@ -2622,3 +2622,37 @@ For the owner (taste, reversible; recommendations, nothing waits on them):
   colour per finish is a colour change, not a size change (the road capsule bounds the size).
 - `assumption:` Ember and Court open from the start (the card named only Sand's and Tide's chapters). Chapters 6 and 7 are not written,
   so a Swift or Sage partner shows the bare frame for now.
+
+## The models pass, phases 6 and 7: the people (carried out on `lane/models-p`, 2026-12-22)
+
+Owner, 2026-12-17: "There needs to be a 10 phase pass on all the models". The plan is docs/MODELS-PASS-AUDIT.md, §5 phases 6 and 7.
+The rows and the pictures are in docs/FEEL-PANEL.md, "lane/models-p".
+
+- **F11, the kit hair floating above the head on a later spawn: fixed, `art.sharedSkinGuard` 1.** A body switched to CPU skinning
+  wrote its posed shape into the geometry it shares with the loaded file. Our own SkinningGuard stall check does that, and so does the
+  engine's shader fallback. The next spawn of that file took the posed shape as its rest shape. Pinned by `scripts/kit-respawn-tests.ts`.
+- **Chapter 2's shadow rival (finding, not changed).** The audit listed it as "the player's own look, spawned a second time". As
+  built it is not: `spawnShadow` asks for `boss.shadow` with a grey tint, and a tinted request always gets a forge roster rival
+  (`rosterUrlFor`), not the player's kit. So it never hit F11, and it does not "wear your look" as the story outline says.
+  Recommendation: give the spawn an option that keeps the player's body for that call. With the F11 guard on, a second spawn of the
+  kit is now safe. The chapter is off (`story.ch2` 0), so nothing ships either way.
+- **`perf.autoLodRows` 0 (measured, recommended to turn on once the pictures are complete).** With it on, phones would load the lighter LOD files (you LOD1, every other body LOD2) in 1v1, 3v3, Dunk Duel,
+  3-Point and Volleyball. Each row held on draws and active meshes, upright and sideways, and dropped 41 to 73 MB of texture memory.
+  `perf.autoLod` (every mode) stays 0.
+- **The Dunk is not on the list yet.** Its onlookers sometimes cast into the phone shadow map (a load-timing race that exists today,
+  seen in a run with every knob at 0). `perf.crowdPhoneCastNow` fixes it, measured on the Dunk. It ships 0 because it reaches every
+  phone mode with onlookers, and those rows were not re-measured. Once they are, it can ship 1 and the Dunk can join the list
+  (measured with it: 81 / 57 and 131 / 76, both holding).
+- **`crowd.forgeFront` stays 0.** The phone rows hold in both modes and both orientations, with the same numbers on and off: a phone never bakes the stands' fans,
+  so the forge row cannot reach it. The desktop picture, the only place it changes anything, could not be taken on this box (the desktop
+  tier on software GL does not reach a frame inside a hold). It waits for that picture and your look.
+- **`art.clothSway` stays 0** (owner, earlier: how much the cloth moves is the owner's call). **Bug found and fixed on the way.** With
+  the knob at 1, 1v1 did not load on phones and the Dunk's kit drew white: a cloned garment material could not rebuild the cloth plugin.
+  The fix is one registration line, pinned by a test. At 0 nothing changed. With the fix, the 1v1 and Dunk phone rows hold upright and sideways.
+  The sway adds no draw. It waits for your look; 3v3, Dunk Duel and 3-Point are not re-measured.
+- `assumption:` the F11 pictures were shot on the models-audit gallery rig, which has its own lighting, not inside a mode under the
+  FEL Look. The rows and the mode pictures were taken with the FEL Look at its defaults (all on).
+- **Finding:** on this lane's sweep the football phone frame is over its row with every knob at 0 (worst 240 / 283 draws and
+  84 / 117 active meshes against a 221 / 62 budget). Not changed here.
+- No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed. Nothing under
+  `public/models/` was removed.

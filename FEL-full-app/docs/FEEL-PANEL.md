@@ -7390,6 +7390,146 @@ up to 306 (370), skinned 17 (16) in landscape, particles 60 (34).
   (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
   reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
 
+## lane/models-p (2026-12-22): the people (docs/MODELS-PASS-AUDIT.md phases 6 and 7)
+
+| Knob | Ships | What 1 does | What 0 does |
+|---|---|---|---|
+| `art.sharedSkinGuard` | **1** | a body part the engine moves to CPU skinning takes its own copy of its geometry first | as before: the posed shape leaks into the next spawn of that body file |
+| `perf.autoLodRows` | 0 | the LOD rule of `perf.autoLod` runs on the phone in the modes listed in `AUTO_LOD_ROWS` (`lib/babylon/core/autoLod.ts`) | only `perf.autoLod` decides, as before |
+
+**F11, the kit hair floating above the head on a later spawn (fixed, `art.sharedSkinGuard` 1).** Measured on the gallery rig
+(`scripts/probes/models-p/rig.mts JOB=f11`, `diag.ts`): a spawned body shares its geometry with the scene's cached container. When a
+body is switched to CPU skinning (on the rig by our own `SkinningGuard`, which logged "SKINNING STALL ... Forcing CPU skinning for
+this character" 45 drawn frames after the spawn; the engine's shader-compile fallback does the same), the CPU skinning writes the
+posed positions into the geometry, which is the container's. The next spawn of the file read them as its rest shape; the kit's parts are quantized (the
+dequantization sits in the inverse bind matrices), so the buzz cut came out as a 2 cm sliver at 1.81-1.83 m over a head at 1.54 m.
+On the rig it struck whichever spawn followed the fallback (the third of three, or the second), and only with `art.faceRig` on
+(with the face rig off, three spawns were clean). The guard copies the geometry before the first CPU skinning; a part on GPU skinning
+is never touched. Pinned by `scripts/kit-respawn-tests.ts` (NullEngine: spawn, force the fallback on the hair, dispose, spawn: the
+hair sits on the head; a control with the guard at 0 must reproduce the float, and does: 1.814-1.838 m over 1.540 m).
+
+### models-p, phase 6: `perf.autoLod` row by row (`perf.autoLodRows`), and the Dunk's onlookers (`perf.crowdPhoneCastNow`)
+
+| Knob | Ships | What 1 does | What 0 does |
+|---|---|---|---|
+| `perf.autoLodRows` | **0** | the LOD rule of `perf.autoLod` (you wear LOD1, every other body LOD2) runs on the phone in `onevone`, `threevthree`, `dunkduel`, `threepoint` and `volleyball` (`AUTO_LOD_ROWS`) | only `perf.autoLod` (0) decides: every phone body loads as before |
+| `perf.crowdPhoneCastNow` | 0 | a phone onlooker is taken out of the sun's shadow map when it lands and held out at every distance check, whatever it is made of by then | as before: out at the first check only |
+
+**Why the 1v1 row's draws rose 101 → 110 (art pass, `perf.autoLod` 1).** Not reproduced on today's tree: the 1v1 row reads the same
+with the LOD files on and off (below). The skinned meshes drawn per frame are the same with the knob off and on (10 upright, 12 sideways on
+1v1), and the LOD files carry the same parts and materials as the files they replace, so the body merge joins them the same way. The bodies'
+own draws did not rise. The rise the art pass saw came before the body-merge and shadow-join fixes that have landed since (assumption:
+it was not re-run on the old tree). What still rose was on the Dunk: **+2 to +5 shadow draws** with the LOD files on. The probe's caster
+list, the body merge's per-group verdicts and the shadow cache's moving casters (`scripts/probes/models-p/sweep.mts`) name it: an
+**onlooker's merged body casting into the phone shadow map**, two draws each. On the phone the crowd never casts (`CrowdLod.ts`), but
+that rule ran once, at the first distance check, on the parts the body had when it landed. A body the body merge joined while its parts
+were in the map (put there by the light rig's late judgement, or a re-fitted garment) cast for good. It is a load-timing race and
+it happens **without the LOD files too**: one of the three Dunk landscape runs at knob 0 read 7 shadow draws, an onlooker
+casting. `perf.crowdPhoneCastNow` holds the rule at every check, on every skinned mesh the body has by then (its parts, the merged mesh,
+the merged mesh's shadow stand-in). With it on, the Dunk reads 6 shadow draws every time, LOD files on or off.
+
+**The rows** (worst frame of the run, draws / active meshes / texture MB on the GPU; `scripts/probes/models-p/rows.sh` with
+`SWEEP=scripts/probes/models-p/sweep.mts`: the static zone page, 390×844 and 844×390 at DPR 3, mobile tier, SwiftShader, 4× CPU throttle,
+RASTER 4, SEED 7, 6 game s, `?perf=off`; one run a side unless noted; FEL Look at its defaults, all on):
+
+| Row (budget draws / meshes / MB) | Orientation | Knob 0 | LOD files on | Verdict |
+|---|---|---|---|---|
+| `onevone` (126 / 69 / 156) | upright | 86 / 45 / 134 | 86 / 45 / 93 | holds; −41 MB |
+| | sideways (2 runs) | 97 / 52 / 134 · 98 / 53 / 134 | 97 / 53 / 93 · 97 / 53 / 93 | holds (the 52/53 is a court scuff decal stamped or not by the play, in both states); −41 MB |
+| `threevthree` (208 / 98 / 174) | upright | 186 / 72 / 170 | 186 / 72 / 97 | holds; −73 MB |
+| | sideways | 187 / 73 / 170 | 187 / 73 / 97 | holds; −73 MB |
+| `dunkduel` (172 / 100 / 219) | upright | 103 / 61 / 183 | 103 / 61 / 117 | holds; −66 MB |
+| | sideways | 143 / 83 / 183 | 143 / 83 / 117 | holds; −66 MB |
+| `threepoint` (264 / 103 / 173) | upright | 146 / 67 / 162 | 146 / 67 / 96 | holds; −66 MB |
+| | sideways | 236 / 97 / 162 | 236 / 97 / 96 | holds; −66 MB |
+| `volleyball` (242 / 92 / 147) | upright | 175 / 68 / 125 | 175 / 68 / 84 | holds; −41 MB (`IDLE_REAL_MS=3000`: without it the static page never left loading, both states) |
+| | sideways | 217 / 86 / 125 | 217 / 86 / 84 | holds; −41 MB |
+| `dunk` (155 / 81 / 220) | upright (4 runs) | 81 / 57 / 203 | 83, 83, 83, 86 / 57 / 131 | **rises** (+2 to +5 shadow draws: the onlookers above) |
+| | sideways (2 runs) | 131, 130 / 76 / 203 | 141, 133 / 76 / 131 | **rises** |
+| `dunk`, `perf.crowdPhoneCastNow` 1 | upright | 81 / 57 / 203 | 81 / 57 / 131 | holds; −72 MB |
+| | sideways | 130 / 76 / 203 | 131 / 76 / 131 (knob 0 in the same hold: 131) | holds; −72 MB |
+| `football` (221 / 62 / 232) | upright | 240 / 84 / 137 | 196 / 87 / 73 | meshes +3 in one run (the play differs with the load); not listed |
+| | sideways | 283 / 117 / 137 | 283 / 117 / 73 | holds |
+
+So `AUTO_LOD_ROWS` lists the five modes that hold in both orientations. **`dunk` is not listed:** it holds only with
+`perf.crowdPhoneCastNow` at 1, and that knob reaches every phone mode with onlookers (the karate dojos, dance, the skate, surf and
+snow worlds, the kart track, the arenas). Those rows were not re-measured here. It can only take a crowd body's shadow draws away, but
+the bar wants them measured. **`football` is not listed** (one run, +3 meshes upright). **Finding, not changed:** on this sweep the
+football frame is over its row with the knob at 0 (worst 240 / 283 draws and 84 / 117 active meshes against a 221 / 62 budget; the row's
+measured numbers are 184 / 51).
+
+**The face at the court camera** (the bar's PSNR to desktop, lane/phone-ktx2's method: `scripts/probes/phone-ktx2/closeup.mjs`, the
+real 1v1 on the phone profile, the game camera parked in front of the player's head, each file's maps put on the same frozen frame):
+PSNR against the desktop file's maps, face / head-and-shoulders. At 0.9 m: today's phone file 52.57 / 53.75 dB, the LOD1 file
+**56.10 / 57.97 dB**. At 3.5 m: 47.44 / 49.39 against **51.59 / 53.66**. Detail energy is the same for all three. The LOD1 file's maps are closer
+to desktop than today's. The probe's own control (today's file swapped back in against the frame as loaded) is not identical (55.9 / 57.8 dB at 0.9 m,
+51.3 / 53.3 at 3.5 m). The swap itself moves some pixels, so these numbers are a comparison between files, not proof. The skin
+map is the skin library's in all three (`light-male-2048.ktx2`): the files differ in the eyes and the hair. Sheet:
+`autolod-face-today-lod1-ref.jpg` in this lane's evidence. `assumption:` the LOD1 file's geometry (fewer triangles) is not in this
+comparison: the probe swaps maps, not meshes. The play-distance pictures are `autolod-<mode>-<profile>-lod0-lod1.jpg`.
+
+**Why `perf.autoLodRows` ships 0 although its rows hold.** The bar also wants the pictures tile for tile, before beside after, at
+play distance and close up, on both profiles. The frozen-frame shots (`scripts/probes/models-p/shots.mts`, SHOT_AT 3, the phone
+profile at full resolution) take about 5 minutes per mode and side on this box. One hold shot 3v3 and 1v1 upright, off and on:
+- **3v3** (`autolod-threevthree-portrait-lod0-lod1.jpg`): the same play in both, and the bodies match at play distance and close up.
+  The LOD2 rivals and your LOD1 body cannot be told from today's.
+- **1v1** (`autolod-onevone-portrait-lod0-lod1.jpg`): the LOD files load faster, so the play at the frozen second is a different moment.
+  The pictures are not a tile-for-tile comparison.
+
+What is left before it can ship 1:
+- the sideways shots;
+- the other three modes;
+- a same-frame A/B of the LOD geometry. The face close-up above swaps maps, not meshes; a probe that puts the LOD file's geometry on the
+  frozen frame, the way `autoLodDistance.ts` puts LOD3's on a far body, would give this for every mode at once.
+
+The list path itself was checked on its own (`perf.autoLodRows` 1 with `perf.autoLod` 0, same build, same hold): `onevone` upright
+85 / 44 / 133 → 86 / 45 / 93 (the +1 is the court scuff decal, stamped in this run with the knob on only) and `threepoint` upright 146 / 67 / 162
+→ 146 / 67 / 96. A repeat of the 1v1 sideways row at knob 0 in a later hold read 108 / 59 / 133 (p50 96 / 52): the worst frame of
+one run moves by about 10 draws between runs, still inside 126 / 69.
+
+### models-p, `art.clothSway` on the hoops rows (stays 0)
+
+**Found and fixed: with the knob at 1, 1v1 did not load** on the phone rig (upright and sideways: `[FEL-MODE] onevone load failed:
+Cannot read properties of undefined (reading 'ClothSwayPlugin')`), and the Dunk's kit drew white (`clothsway-dunk-mobile-bug.jpg`). The identity pass clones
+the garment materials, and Babylon rebuilds a clone's plugins by their registered class name. The cloth plugin was not registered, so
+the clone threw, the identity was not applied, and on 1v1 the mode load failed. The fix is one line, `RegisterClass` (as `faceRig.ts`
+and `eyeLife.ts` do), pinned in `clothSway.test.ts`. Knob 0 never makes the plugin, so nothing at 0 changes.
+**The rows with the fix** (`art.clothSway` 1, phone rig, worst frame, draws / active meshes / texture MB; 0 is the same build's
+rows from the holds before):
+
+| Row (budget) | Orientation | 0 | 1 |
+|---|---|---|---|
+| `onevone` (126 / 69 / 156) | upright | 86 / 45 / 133 | 86 / 45 / 133 |
+| | sideways | 97 / 52 · 98 / 53 · 108 / 59, all / 133 or 134 | 98 / 53 / 133 |
+| `dunk` (155 / 81 / 220) | upright | 81 / 57 / 203 | 81 / 57 / 203 |
+| | sideways | 131 · 130 / 76 / 203 | 130 / 76 / 203 |
+
+It holds. The sway is a vertex-shader term on the garments' own draws: no draw, mesh or map is added. The picture with the fix
+(`clothsway-dunk-portrait-off-on-fixed.jpg`, the Dunk upright, off beside on in the same frame) has the kit in its colours again; the hem's
+movement at a frozen frame is a few pixels. The knob stays 0 because how much the cloth moves is the owner's call
+(PLAN-ART-10PHASE phase 2) and because 3v3, Dunk Duel and 3-Point were not re-measured with it.
+
+### models-p, phase 7: `crowd.forgeFront` (stays 0)
+
+The phone rows (same build; 3-Point's 0 and 1 in one hold, the Dunk's 0 from the two holds before it), worst frame, draws / active meshes / texture MB:
+
+| Row (budget) | Orientation | 0 | 1 |
+|---|---|---|---|
+| `dunk` (155 / 81 / 220) | upright | 81 / 57 / 203 | 81 / 57 / 203 |
+| | sideways | 131 / 76 / 203 | 130 / 76 / 203 |
+| `threepoint` (264 / 103 / 173) | upright | 146 / 67 / 162 | 146 / 67 / 162 |
+| | sideways | 236 / 97 / 162 | 236 / 97 / 162 |
+
+The rows are the same because a phone never bakes the stands' fans (`crowdStands.ts`: the mobile tier draws cards). The forge front row
+can change only the desktop and TV picture, so the phone part of the bar is met by construction, and measured.
+**Why it stays 0.** The desktop picture never came. With the tier forced to desktop (`?tier=desktop`), the Dunk did not reach a
+frozen frame inside a hold on this box's software GL, at 960×600 or at 640×400 (both runs, off and on, were stopped at their time
+limit). Without `?tier=`, a 960×600 window is read as a phone (`[FEL-TIER] mobile (auto: phone-sized viewport ...)`), so the
+earlier "desktop" pictures were phone pictures. Their fans are the same off and on, which is what the rows say (no forge body loads
+on a phone). Also not measured: the desktop frame's cost of four forge bodies of about 31k triangles each (desktop has no
+`mobileBudget.json` row). What is left: the off/on desktop picture of the Dunk and 3-Point stands (`shots.mts JOB=stands` frames the
+fan nearest the camera; `TIER=desktop` in the lane's runner) on a machine with a GPU, then the owner's look.
+
 ## grade-b — the Performance Grade's remaining modes, the recipe mis-reads fixed, the phone re-sweep (group "Performance grade", lane/grade-b, 2026-12-22)
 
 Owner 2026-12-17: the grade covers every mode. grade-rig (above) proved three groups and listed what it found wrong in the recipes; this

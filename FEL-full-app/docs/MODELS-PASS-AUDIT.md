@@ -594,3 +594,22 @@ terms for its outputs (ART-BRIEF §0).
   at LOD2 cost 63 draws / 49 meshes on the phone profile against today's seven procedural bodies' 81 / 60 (the gallery, not the row's
   sweep: an estimate until the first file).
 - Rows, numbers, flags and what is left: `docs/FEEL-PANEL.md`, "models-k".
+
+## 11. Phases 6 and 7: results (lane/models-p, 2026-12-22)
+
+The rows, the method and the pictures are in docs/FEEL-PANEL.md, "lane/models-p". The decisions and the findings for the owner are in
+docs/OWNER-DECISIONS.md, "The models pass, phases 6 and 7". The evidence (sheets and raw rows) was left in the lane's scratch folder
+and named in its report. The evidence is not in the repository.
+
+| Item | Result | Knob, ships |
+|---|---|---|
+| F11 (the hair on a second spawn) | **fixed**: CPU skinning wrote the posed shape into geometry shared with the loaded file; the part now copies it first. Pinned by `scripts/kit-respawn-tests.ts` | `art.sharedSkinGuard` **1** |
+| Chapter 2's shadow rival | not a second kit spawn as built: a tinted request gets a forge roster rival (`rosterUrlFor`), so it never hit F11 and does not wear the player's look (§2c's row is what the outline wants, not what is built) | none; recommendation in OWNER-DECISIONS |
+| `perf.autoLod`'s 1v1 rise (101 → 110) | not reproduced on today's tree; the rise left is the Dunk's onlookers casting into the phone shadow map, a load-timing race that also happens with every knob at 0 | `perf.crowdPhoneCastNow` 0 (it reaches every phone mode with onlookers; those rows were not re-measured) |
+| `perf.autoLod` row by row | `onevone`, `threevthree`, `dunkduel`, `threepoint`, `volleyball` hold on draws and meshes upright and sideways and drop 41 to 73 MB of texture memory. The LOD1 file's maps are closer to desktop at the court camera. `dunk` holds only with the crowd fix. `football` is not listed | `perf.autoLodRows` 0, `AUTO_LOD_ROWS` measured; the pictures are not complete |
+| `art.clothSway` on the hoops rows | **bug fixed**: with the knob at 1, 1v1 failed to load on phones and the Dunk's kit drew white (the cloth plugin was not registered, so a cloned garment material threw). With the fix, the 1v1 and Dunk rows hold upright and sideways (no draw added); 3v3, Dunk Duel and 3-Point not re-measured | 0 (the owner's eye) |
+| `crowd.forgeFront` (phase 7) | phone rows identical on and off in both modes and orientations (a phone never bakes the fans); the desktop picture could not be shot on software GL | `crowd.forgeFront` 0 |
+
+What is left: the desktop pictures of `crowd.forgeFront`; the sideways and three remaining modes' pictures and a same-frame LOD-geometry A/B for
+`perf.autoLodRows`; the other phone onlooker rows for `perf.crowdPhoneCastNow` (then the Dunk joins `AUTO_LOD_ROWS`); a football repeat;
+the owner's look at `art.clothSway`.
