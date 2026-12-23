@@ -2,7 +2,7 @@
  * FOES AND BOSSES THAT MOVE (lane/models-c, models pass phase 4; docs/MODELS-PASS-AUDIT.md §5 phase 4, F4). In-engine stand-ins, built in
  * code from ART-PROMPTS §3b's own words, for the story's boxes and capsules until the art agent's files arrive:
  *
- *   brute        stacked stone with a banner on its back (Stonebanner, the mid-boss, the same body bigger, with a heavy shield arm)
+ *   brute        stacked stone with a banner on its back (Stonebanner, the mid-boss, the same body bigger, with a red mantle and a shield across its chest)
  *   skitter      a small hopping critter of brambles
  *   caster       a robed figure with a floating orb it charges
  *   flyer        a darting wind sprite with two fins; a Glint (a light flyer) is a soft glowing orb with two ribbon trails
@@ -31,7 +31,7 @@ import { bakeParts } from '@/lib/sanctuary/bodyBake';
 import type { PlaceholderBody } from './view';
 
 /** art.foeBodiesV1: 1 = the stand-ins that move; 0 = the primitives exactly as before. */
-export const ART_FOE_BODIES_V1 = 0;
+export const ART_FOE_BODIES_V1 = 1;   // lane/creature-size: 0 -> 1 (owner 2026-12-22, "Scale up, then on")
 export function foeBodiesV1On(): boolean { return feel('art.foeBodiesV1', ART_FOE_BODIES_V1) >= 0.5; }
 
 export type FoeKind = MonsterArchetype | 'boss';
@@ -91,7 +91,7 @@ export function foeShape(kind: FoeKind, r: number, h: number, o: { light?: boole
     node('banner', 'body', 0, 0.3 * h, -0.72 * r);
     add('cyl', 'banner', [0, 0.16 * h, 0], [0.08 * r, 0.4 * h, 0.08 * r], 'dark');
     add('box', 'banner', [0, 0.207 * h, -0.08 * r], [0.94 * r, 0.33 * h, 0.04 * r], 'accent');
-    if (big) add('box', 'arm-1', [0.39 * r, -0.17 * h, 0.6 * r], [0.5 * r, 0.42 * h, 0.08 * r], 'accent');   // the mid-boss's shield, held across its chest
+    if (big) add('box', 'body', [-0.4 * r, 0.235 * h, 0.62 * r], [0.5 * r, 0.37 * h, 0.08 * r], 'accent');   // the mid-boss's shield, strapped across its chest (on the arm it swung into the torso)
   } else if (kind === 'skitter') {
     palette.bramble = { hex: '#3f6212' }; palette.thorn = { hex: accent };
     // lane/creature-size: a taller, rounder critter, thorns to the capsule's top

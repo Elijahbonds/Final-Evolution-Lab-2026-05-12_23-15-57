@@ -71,8 +71,9 @@ describe('art.creatureBodyV1: the garden body on the road', () => {
     });
   });
 
-  it('ships 0, and at 0 the hook builds the A2 capsule exactly (the same parts, sizes and places)', () => {
-    expect(ART_CREATURE_BODY_V1).toBe(0);
+  // lane/creature-size: the owner turned it on (2026-12-22, "Scale up, then on"); 0 is still today's capsule, so the test sets it
+  it('ships 1, and at 0 the hook builds the A2 capsule exactly (the same parts, sizes and places)', () => withKnobs({ 'art.creatureBodyV1': 0 }, () => {
+    expect(ART_CREATURE_BODY_V1).toBe(1);
     const sc = scene();
     for (const stage of [0, 1, 2]) {
       const a = buildCreatureBody(sc, actor(`a${stage}`), 'fire', stage);
@@ -84,7 +85,7 @@ describe('art.creatureBodyV1: the garden body on the road', () => {
     }
     const z0 = buildCreatureBody(sc, actor('z'), 'water', 1), z1 = zoneCreatureBody(sc, actor('z'), 'shellhopper', 'water', 1);
     expect(z1.meshes.map((m) => m.getTotalVertices())).toEqual(z0.meshes.map((m) => m.getTotalVertices()));
-  });
+  }));
 
   it('on: the partner is ONE mesh, inside its capsule, under the pose the movement view tilts', () => {
     withKnobs({ 'art.creatureBodyV1': 1 }, () => {

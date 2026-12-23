@@ -31,8 +31,9 @@ const FOES: Array<[string, FoeKind, number, number, string | null]> = [
 ];
 
 describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
-  it('ships 0, and at 0 the hook builds the primitives exactly', () => {
-    expect(ART_FOE_BODIES_V1).toBe(0);
+  // lane/creature-size: the owner turned it on (2026-12-22, "Scale up, then on"); 0 is still the primitives, so the test sets it
+  it('ships 1, and at 0 the hook builds the primitives exactly', () => withKnobs({ 'art.foeBodiesV1': 0 }, () => {
+    expect(ART_FOE_BODIES_V1).toBe(1);
     const sc = scene();
     for (const [id, kind, r, h] of FOES) {
       const b = buildMonsterBody(sc, actor(id, r, h), kind);
@@ -40,7 +41,7 @@ describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
       expect(b.meshes.length, id).toBe(want);
       b.dispose();
     }
-  });
+  }));
 
   it('on: each is ONE mesh, inside its capsule (a flyer no wider than its placeholder wing), and disposes clean', () => {
     withKnobs({ 'art.foeBodiesV1': 1 }, () => {
@@ -76,7 +77,7 @@ describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
   it('lane/creature-size: on, each stands as tall as the primitives it replaces, and walks without its feet in the ground or past the old reach', () => {
     const sc = scene();
     for (const [id, kind, r, h, el] of FOES) {
-      const old = buildMonsterBody(sc, actor(id, r, h, el), kind, null);
+      const old = withKnobs({ 'art.foeBodiesV1': 0 }, () => buildMonsterBody(sc, actor(id, r, h, el), kind, null));
       sc.render();
       const was = extent(old);
       old.dispose();

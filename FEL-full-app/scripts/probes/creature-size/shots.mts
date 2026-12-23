@@ -130,7 +130,7 @@ async function story(): Promise<void> {
         ${s.spawn ? `if (!h.world.actors.get('probe.brute')) { rt.live.set('probe', rt.spawnEncounter({ id: 'probe', monsters: [{ id: 'probe.brute', def: 'brute', pos: { x: 0, y: 0, z: ${z} } }] })); }` : ''}
         const p = h.player, r = h.partnerActor, f = ${s.foe ? `h.world.actors.get(${JSON.stringify(s.foe)})` : 'null'};
         const hold = (q, x, z, yaw) => { if (!q) return; q.pos.x = x; q.pos.z = z; q.pos.y = 0; q.vel.x = q.vel.y = q.vel.z = 0; q.facingYaw = yaw; if (q.kind === 'player' || q.kind === 'partner') q.stats.hp.cur = q.stats.hp.max; };
-        const pin = () => { hold(p, ${x}, ${pz}, 0); hold(r, ${x} + 1.7, ${pz} + 0.9, ${s.foe ? 0 : 2.4}); if (f) hold(f, ${x}, ${z}, Math.PI); };
+        const pin = () => { hold(p, ${x}, ${pz}, 0); hold(r, ${x} - 1.35, ${pz} + (${s.foe ? 0.6 : 1.4}), ${s.foe ? 0 : 2.4}); if (f) hold(f, ${x}, ${z}, Math.PI); };
         pin(); window.__pin = setInterval(pin, 8); return f ? f.id : (r ? r.id : null); })()`);
       await sleep(4500);
       await o.page.evaluate(FREEZE);

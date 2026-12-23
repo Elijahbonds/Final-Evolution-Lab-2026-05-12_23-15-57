@@ -12,7 +12,7 @@
  * a Coast wanderer, which has no actor, by its root's own motion) and poses the garden body with animateBody: idle, walk and run by the
  * ground speed, a tucked pose in the air, a squash on landing. No clip, no animator: the movement view still plays nothing on it.
  *
- * 0 (the default) = buildCreatureBody exactly, the A2 capsule as before. A body that fails to build falls back to the capsule: a
+ * 0 (the default until lane/creature-size, 2026-12-23) = buildCreatureBody exactly, the A2 capsule as before. A body that fails to build falls back to the capsule: a
  * creature never bricks a mode (§4 item 5).
  */
 
@@ -28,7 +28,7 @@ import { buildCreatureBody, type PlaceholderBody } from './view';
 import { kaelorFor } from '@/lib/sanctuary/kaelorLine';   // lane/models-k (models pass phase 8)
 
 /** art.creatureBodyV1: 1 = the garden's body, baked, on the road; 0 = the A2 capsule exactly as before. */
-export const ART_CREATURE_BODY_V1 = 0;
+export const ART_CREATURE_BODY_V1 = 1;   // lane/creature-size: 0 -> 1 (owner 2026-12-22, "Scale up, then on")
 
 export function creatureBodyV1On(): boolean { return feel('art.creatureBodyV1', ART_CREATURE_BODY_V1) >= 0.5; }
 
