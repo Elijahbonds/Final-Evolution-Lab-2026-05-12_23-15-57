@@ -4862,7 +4862,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'perf.fieldPhoneSet', label: 'Field modes on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
     source: 'lib/babylon/modes/fieldPhoneSet.ts FIELD_PHONE_SET',
-    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look; and in those and golf, derby and volleyball the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
+    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, derby, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look. In those and golf and volleyball the sky dome hidden behind the venue sky is not drawn, and the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
   },
   {
     id: 'perf.golfPhoneFx', label: 'Golf on a phone: no particles, the drawn shot line alone (1) / dots behind the ball too (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
