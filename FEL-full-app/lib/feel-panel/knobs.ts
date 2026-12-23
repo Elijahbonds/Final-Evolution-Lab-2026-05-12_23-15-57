@@ -4767,6 +4767,23 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/rewards/switches.ts REWARDS_SHIP_SLOT',
     hint: 'Data only until the ship is built after Chapter 2. Hull from chapters, engine from training weeks, wings from lifts.',
   },
+  // ── lane/models-p (owner 2026-12-17, the models pass: docs/MODELS-PASS-AUDIT.md phase 6, the people on phones). In the Art · models
+  // group with the pass's other lanes: fel-quality-phase1.test pins its own rows last in Hoops · phone budget and Art · players. ──
+  {
+    id: 'perf.autoLodRows', label: 'Bodies on a phone: the lighter LOD files in the modes measured to hold (1) / only where perf.autoLod says (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/core/autoLod.ts AUTO_LOD_ROWS_ON',
+    hint: 'The phone tier only. 1 = the LOD rule of perf.autoLod (you wear LOD1, every other body LOD2, a far body LOD3) runs in the modes listed in AUTO_LOD_ROWS, each one added only after its own phone row was measured upright and sideways with the LOD files on: draws and active meshes held or dropped, texture memory dropped. Every other mode loads as before. perf.autoLod at 1 still turns it on everywhere. 0 = only perf.autoLod decides, as before.',
+  },
+  {
+    id: 'art.sharedSkinGuard', label: 'Bodies: a part moved to CPU skinning keeps its own copy of the shape (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/core/sharedSkinGuard.ts SHARED_SKIN_GUARD',
+    hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
+  },
+  {
+    id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: kept out of the shadow map from the moment they land (1) / from the first distance check (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
+    hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

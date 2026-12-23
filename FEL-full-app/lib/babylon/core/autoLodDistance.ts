@@ -101,7 +101,7 @@ function rigList(scene: Scene): AutoLodFarHandle[] {
 }
 
 export function mountAutoLodDistance(scene: Scene, root: TransformNode, meshes: AbstractMesh[], sourceUrl: string, tier: string): AutoLodFarHandle | null {
-  if (!autoLodOn(tier) || !hasLodSet(sourceUrl)) return null;
+  if (!autoLodOn(tier, (scene.metadata as { felModeId?: string } | null)?.felModeId ?? null) || !hasLodSet(sourceUrl)) return null;   // models-p: + the mode (perf.autoLodRows)
   const url = lodUrl(sourceUrl, 3);
   let far = false, switches = 0, acc = 0, disposed = false;
   let swaps: PartSwap[] | null = null; let loading: Promise<void> | null = null;
