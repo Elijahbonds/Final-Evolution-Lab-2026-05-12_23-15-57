@@ -7803,9 +7803,21 @@ inside the 1.05 m limit. On the pup and the sprout the tail is drawn in 1 to 7 %
 wing at full size on the full body reached 1.056 m, so that body is 1.13 of the garden's instead of 1.23 (still taller than the
 capsule: 1.46 m to 1.20 m).
 
-**Phone rows**, both switches 0 → 1, the worst of the runs named, as draws / active meshes / texture MB (budget in brackets):
+**Phone rows**, both switches 0 → 1 with `art.kaelorLine` 1: typical frame (worst frame) as draws / active meshes / texture MB on the GPU.
+At 1 each is the worst of 3 runs (`scripts/probes/creature-size/rows.sh`, seeds 7, 8, 9); at 0 one run. Every row holds; no budget moved.
 
-ROWS_TABLE
+| Row (budget) | Upright | Sideways |
+|---|---|---|
+| `adventure`, the yard (83 / 34 / 122) | 45 (46) / 18 (19) / 23 → 41 (42) / 16 (17) / 23 | YARD_L → 42 (42) / 17 (17) / 23 |
+| `coast_zone` (164 / 81 / 76) | ZONE_P → 75 (99) / 35 (48) / 50 | ZONE_L → 83 (110) / 44 (59) / 50 |
+| `adventure_br` (104 / 41 / 203) | BR_P → 65 (90) / 31 (35) / 147 | BR_L → 67 (91) / 31 (37) / 147 |
+| `adventure-story`, worst frame (86 / 52 / 48) | 78 / 39 / 30 → 78 / 39 / 30 | 79 / 39 / 30 → 79 / 39 / 30 |
+
+Two sweeps do not exercise these bodies: the Battle Royale's never calls the partner out and the story's never starts a fight. So
+`shots.mts` counts one frozen frame with them on the screen (old stand-in → new, draws / active meshes): the Battle Royale's summon
+66 / 31 → 65 / 32 upright, 67 / 33 → 63 / 31 sideways; the story's camp 72 / 28 → 72 / 28 and 73 / 29 → 62 / 29, Stonebanner 66 / 33 →
+66 / 33 and 67 / 33 → 67 / 33, the Stillwarden 62 / 34 → 61 / 33 and 62 / 34 → 77 / 45 (the hub's trees were in that second frame, not in
+the first). All inside their rows.
 
 **Flags** (looks only: no hitbox, reach, speed, health, damage, timing or camera moved)
 - New: `ROAD_SIZE` pup 1.23, sprout 1.5, strider 1 tall and 1.15 wide (each was 1). The garden keeps its size.

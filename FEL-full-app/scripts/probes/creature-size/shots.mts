@@ -73,6 +73,12 @@ const RULER = (root: string) => `(() => { const s = window.__FEL_DEV__.scene, r 
       const cy = x * t[1] + y * t[5] + z * t[9] + t[13], cw = x * t[3] + y * t[7] + z * t[11] + t[15]; if (cw <= 0) continue; const sy = (0.5 - (cy / cw) * 0.5) * H; mn = Math.min(mn, sy); mx = Math.max(mx, sy); } }
   const c = cam.globalPosition, o = r.getAbsolutePosition(); return { meshes: n, drawn: active, px: +((mx - mn) * e.getHardwareScalingLevel()).toFixed(1), camM: +Math.hypot(c.x - o.x, c.y - o.y, c.z - o.z).toFixed(1) }; })()`;
 const FREEZE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(); window.__loops = e._activeRenderLoops.slice(); e.stopRenderLoop(); s.render(); s.render(); })()`;
+/** One frozen frame's cost: every WebGL draw (shadow map and post passes too) and the active meshes. The rows' sweeps never call a Battle
+ *  Royale partner out and never start a story fight, so this is where those bodies' own cost is read. */
+const COST = `(() => { const s = window.__FEL_DEV__.scene, gl = s.getEngine()._gl, F = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], o = {}; let n = 0;
+  for (const f of F) { o[f] = gl[f]; gl[f] = function () { n++; return o[f].apply(gl, arguments); }; }
+  let worst = 0; for (let i = 0; i < 3; i++) { n = 0; s.render(); worst = Math.max(worst, n); } for (const f of F) gl[f] = o[f];
+  return { draws: worst, active: s.getActiveMeshes().length }; })()`;
 const THAW = `(() => { const e = window.__FEL_DEV__.scene.getEngine(); for (const f of window.__loops || []) e.runRenderLoop(f); })()`;
 
 const GALLERY: [string, string, object?][] = [
@@ -135,7 +141,7 @@ async function story(): Promise<void> {
       await sleep(4500);
       await o.page.evaluate(FREEZE);
       const partner = await o.page.evaluate(`${SEAM}.host.partnerActor.id`);
-      put({ id, side: side.name, shot: 'mode', body: foe, ...(await o.page.evaluate(RULER(`adv_${foe}`)) as object), partner: await o.page.evaluate(RULER(`adv_${partner}`)) });
+      put({ id, side: side.name, shot: 'mode', body: foe, ...(await o.page.evaluate(RULER(`adv_${foe}`)) as object), partner: await o.page.evaluate(RULER(`adv_${partner}`)), cost: await o.page.evaluate(COST) });
       await snap(o.page, raw(id, side.name, 'mode'));
       await o.page.evaluate(THAW);
     }
@@ -189,7 +195,7 @@ async function br(): Promise<void> {
       window.__pin = setInterval(() => { hold(p, 30, 30, 0); hold(s, 31.7, 30.9, 2.4); }, 8); return { id: s && s.id, partner: f.partner }; })()`) as { id: string | null; partner: unknown };
     await sleep(6000);
     await o.page.evaluate(FREEZE);
-    put({ id: `partner${w}`, side: side.name, shot: 'mode', body: who.id, ...(who.id ? await o.page.evaluate(RULER(`adv_${who.id}`)) as object : {}), creature: (who.partner as { creature?: unknown })?.creature });
+    put({ id: `partner${w}`, side: side.name, shot: 'mode', body: who.id, ...(who.id ? await o.page.evaluate(RULER(`adv_${who.id}`)) as object : {}), creature: (who.partner as { creature?: unknown })?.creature, cost: await o.page.evaluate(COST) });
     await snap(o.page, raw(`partner${w}`, side.name, 'mode'));
     if (o.errors.length) console.log('errors', side.name, o.errors);
     await o.close();
