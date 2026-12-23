@@ -755,6 +755,45 @@
         status: () => ({ kind, ...counts }),
       };
     }
+    // lane/fight-perf (2026-12-22): THE FIGHTS (Showdown, Duel, Mixed Combat, Karate VS, the Hundred). The fight seam every fight
+    // publishes (scene.metadata.fight: landsIn() = seconds until the rival's swing lands, -1 none; foe() = the rival's (the nearest
+    // agent's) offset from you; the Hundred adds shop()). The stick walks you in along the camera's ground axes; in reach A and B in
+    // turn; Y (the heavy, a special or a super where the meter buys one) every 3 s; X held for 0.4 s is the guard. Good: the guard goes
+    // up when a swing lands inside 0.15 s and strikes come every 0.25 s; poor: the guard goes up at random (about one swing in eight
+    // read) and strikes come every 0.9 s from farther out (mostly whiffs). The shop between the Hundred's waves is closed with B. In the
+    // Duel the good player picks the blade on the weapon card.
+    function fighter() {
+      let xUntil = -1, upAt = -1, upBtn = '', nextHit = 0, nextY = 180, sx = 9, sy = 9, alt = 0;
+      counts.guards = 0; counts.strikes = 0;
+      return {
+        tick(f) {
+          const fi = meta().fight;
+          if (!fi || typeof fi.landsIn !== 'function') return;
+          if (upAt >= 0 && f >= upAt) { release(upBtn); upAt = -1; }
+          // the Duel's weapon card (A fists, B blade, Y staff; 20 s, then the fists): the good player takes the blade
+          if (key === 'duel' && f === 240 && good) { press('B'); upBtn = 'B'; upAt = f + 4; return; }
+          if (fi.shop && fi.shop()) { if (upAt < 0 && f % 60 === 0) { press('B'); upBtn = 'B'; upAt = f + 4; } return; }
+          const foe = fi.foe ? fi.foe() : null;
+          let x = 0, y = 0, d = 99;
+          const cam = dev() && dev().scene && dev().scene.activeCamera;
+          if (foe && cam) {
+            d = Math.hypot(foe.dx, foe.dz);
+            const t = cam.getTarget ? cam.getTarget() : null, p = cam.globalPosition || cam.position;
+            let fx = t ? t.x - p.x : 0, fz = t ? t.z - p.z : 1; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+            if (d > (good ? 1.4 : 2.6)) { const ux = foe.dx / d, uz = foe.dz / d; x = ux * fz - uz * fx; y = -(ux * fx + uz * fz); }
+          }
+          x = Math.round(x * 10) / 10; y = Math.round(y * 10) / 10;
+          if (x !== sx || y !== sy) { sx = x; sy = y; stick(x, y); }
+          const lands = fi.landsIn();
+          if (xUntil < 0 && lands >= 0 && (good ? lands <= 0.15 : rnd() < 0.02)) { press('X'); xUntil = f + 24; counts.guards++; }
+          if (xUntil >= 0) { if (f >= xUntil) { release('X'); xUntil = -1; } return; }
+          if (upAt >= 0) return;
+          if (f >= nextY && d < 2.4) { press('Y'); upBtn = 'Y'; upAt = f + 4; nextY = f + 180; counts.strikes++; return; }
+          if (f >= nextHit && d < (good ? 2.2 : 3.2)) { upBtn = alt++ % 3 === 2 ? 'B' : 'A'; press(upBtn); upAt = f + 4; nextHit = f + (good ? 15 : 54) + Math.floor(rnd() * 6); counts.strikes++; }
+        },
+        status: () => ({ kind, ...counts }),
+      };
+    }
     function dunker(duel) {
       const EXTEND = 1.25;
       let runOn = false, released = false, slammed = false, slamAt = 0, upAt = -1, lastPhase = '', cardPress = 0;
@@ -787,6 +826,7 @@
         status: () => ({ kind, duel, ...counts }),
       };
     }
+    for (const k of ['showdown', 'duel', 'mixedcombat', 'karatevs', 'karate']) bots[k] = fighter;   // lane/fight-perf
     const make = bots[key];
     if (!make) return { tick() {}, status: () => ({ kind, noBot: key }) };
     return make();

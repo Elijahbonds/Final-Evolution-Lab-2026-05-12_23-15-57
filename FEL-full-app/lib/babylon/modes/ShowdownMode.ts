@@ -81,6 +81,9 @@ import { readBodyKicks } from '@/lib/move/bodyPlayChoice';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
 import type { BodyView } from '../core/ModeHarness';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { markFightersMovers, mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { combatUltimatesOn, supersOf, type SuperDef } from '../combat/supers';   // lane/combat-hud: the three-tier supers (combat.ultimates)
 import { mountSuperDirector, type SuperDirector } from '../combat/superDirector';
 
@@ -139,6 +142,9 @@ export const ShowdownMode: ModeDefinition = (() => {
   };
   let ultTimer = 0, assistTimer = 0, assistActive = 0;
   let myRounds = 0, foeRounds = 0, drawnRounds = 0;   // DUEL-IDLE-FIX: a level round on the clock is nobody's
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
+  let setBatchDrop: (() => void) | null = null;   // lane/fight-perf: the set's twin pieces batched on a phone (perf.fightPhoneSet)
   // IMPROVE (2026-10-06): the one-beat guard flashes, per fighter, SET when the defence lands (they were only ever counted
   // down, so the tree never played the parry or the guard impact)
   let parryFlash = 0, giFlash = 0, foeParryFlash = 0, foeGiFlash = 0;
@@ -303,6 +309,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     if (outcome === 'hit') (mine ? foeChakra : chakra).gain('hitTaken');
     if (mySup && outcome !== 'hit') sups?.abort();   // lane/combat-hud: no blow, the cut eases out
     if (ult && outcome !== 'hit') { banner(ctx, outcome === 'whiff' ? 'RIVAL ULTIMATE MISSED!' : 'RIVAL ULTIMATE STOPPED!', 800); console.info(`[SD-STORM] rival ultimate answered (${outcome})`); }
+    countBlow(perfT, mine, outcome, !!mySup);   // lane/fight-perf: the grade's counts
 
     switch (outcome) {
       case 'whiff': break;
@@ -558,6 +565,7 @@ export const ShowdownMode: ModeDefinition = (() => {
     ctx.camDirector.setPreset('fight');
     setPhase('fighting');   // (before endRound, which may close the round or the match — it used to be set after, over matchOver)
     if (ultimateReaches(dist)) {
+      countBlow(perfT, mine, 'hit', true);   // lane/fight-perf: the RISING DRAGON FLASH connected
       defState.hp = Math.max(0, defState.hp - Math.round(ULT_DMG * (mine ? 1 : foePower.dmg)));   // COMBAT DIFFICULTY (2026-10-06): the rival's ultimate carries its power
       defState.staggerSec = 1.6;
       hitReact(!mine, 'finisher', SHOWDOWN.ultReactSec);
@@ -825,7 +833,7 @@ export const ShowdownMode: ModeDefinition = (() => {
         const c = foeStrike.current;
         if (!c || c.phase !== 'startup') return -1;
         return threatLandsIn(Vector3.Distance(rival.root.position, player.root.position), c.move.atk.range, c.secToActive);
-      } };
+      }, foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       meMove = new CombatMovement(); foeMove = new CombatMovement();
       meDef = new DefenseController(); foeDef = new DefenseController();
       meAnim = new CombatAnimTree(player.animator); foeAnim = new CombatAnimTree(rival.animator);
@@ -842,11 +850,17 @@ export const ShowdownMode: ModeDefinition = (() => {
       }
       chakra = new ResourceMeter(CHAKRA); foeChakra = new ResourceMeter(CHAKRA);
       koCue.reset(); myRounds = 0; foeRounds = 0; drawnRounds = 0; assistTimer = 0; mbus.reset(); matchLatch = false; heavyAt = 0;
+      // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+      resetFightTally(perfT, now());
+      perfDrop?.(); perfDrop = perfLiveSource('showdown', () => ({ foeRounds, drawnRounds, ...fightTallyStats(perfT, now()), perfScore: Math.max(0, myRounds * 100 - foeRounds * 40), perfOpp: foeRounds * 100 }));
+      (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('showdown');   // lane/fight-perf: the phone rig reads the played run's tally
       clock = 0; timers.clear(); bannerSlot.clear(); foeUlt.clear(); foeFullCalled = false; charging = false; knock.clear();
       for (const k of Object.keys(hudSent)) delete hudSent[k];
 
       SoundKit.startAmbient('dojo');
       EffectsKit.ambient(ctx.scene, 'dojo');
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
+      markFightersMovers(ctx.scene, [player?.root, rival?.root, support?.root]);   // lane/fight-perf (perf.fightPhoneSet): their bits never re-bake the phone shadow map
       ctx.heroRef.current = player.root;
       ctx.objectiveRef.current = rival.root.position;
       ctx.camDirector.snapTo(player.root.position, rival.root.position);
@@ -1143,6 +1157,8 @@ export const ShowdownMode: ModeDefinition = (() => {
       timers.clear(); knock.clear(); bannerSlot.clear(); foeUlt.clear(); charging = false;
       modeVenue?.dispose?.(); modeVenue = null; arenaHandle?.dispose(); arenaHandle = null;
       sups?.dispose(); sups = null; meSup = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
+      setBatchDrop?.(); setBatchDrop = null;   // lane/fight-perf: the set batcher
       fx?.dispose(); fx = null; pres?.dispose(); pres = null; koCue.reset();
       support?.dispose(); support = null;
       wallMesh?.dispose(false, true); wallMesh = null;   // IMPROVE (2026-10-06): the gate's material with it

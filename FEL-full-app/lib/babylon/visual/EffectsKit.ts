@@ -316,7 +316,7 @@ export const EffectsKit = {
     const count = fitBurst(Math.max(4, Math.round(cfg.count * k)), roomUsed(scene), particleBudget(scene), particleBudgetScale(scene), burstFloor(scene));
     // IMPROVE (2026-10-06): a pooled system when one is idle; the old one-off (self-disposing) only when all are busy
     const pooled = pooledBurst(scene, kind);
-    const ps = pooled ?? baseSystem(scene, `fx_${kind}_${Date.now()}`, count);
+    const ps = pooled ?? baseSystem(scene, `fx_${kind}_${Date.now()}`, Math.max(1, count));   // lane/fight-perf: a burst fitted to 0 (a phone row of 0) still builds a valid system; it emits 0
     if (pooled) (ps.emitter as Vector3).copyFrom(at); else ps.emitter = at.clone();
     // `tint` (racing pass phase 8): one colour for the whole burst — the kart's mini-turbo tiers are the SAME sparks in
     // blue, orange and purple, and the colour is the read

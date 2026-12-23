@@ -48,6 +48,9 @@ import { FOCUS, FocusMeter } from '../core/MatrixFocus';   // phase 8: bullet ti
 import { StringBook, type StickDir, type StrikeBtn } from '../core/HordeDynamics';   // phase 4   // combat pass phase 3: X = tap dash / double = chakra dash / hold = guard, the same reader the Storm modes use
 import { CombatAnimTree } from '../anim/combatTree';
 import { applyInertialBlend } from '../anim/inertialize';   // SWITCH-ON
+import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { markFightersMovers, mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { SoundKit } from '../audio/SoundKit';
 import { refuse } from '../core/Refusal';   // MECHANICS PASS: a press that cannot act is answered
 import { EffectsKit } from '../visual/EffectsKit';
@@ -193,6 +196,9 @@ export const DuelMode: ModeDefinition = (() => {
   let round = 1, myWins = 0, foeWins = 0, drawnRounds = 0;   // DUEL-IDLE-FIX: level rounds on the clock
   // IMPROVE (2026-10-06): what the result pays beyond the rounds (duelRules.duelScore), and what the rival's weapon pick reads
   let ringOutWins = 0, guardImpacts = 0;
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
+  let setBatchDrop: (() => void) | null = null;   // lane/fight-perf: the set's twin pieces batched on a phone (perf.fightPhoneSet)
   let lastFoeWeapon: DuelWeapon | null = null, rivalWonLast = false;
   // ── A+ P0 juice (PM brief COMBAT-A-PLUS-P0, 2026-09-06): ONE thud per connect (feel.impact plays its own — the SoundKit
   // impact that stacked on it is gone), a latched hit-stop + shake on heavy / special, a soft round-win beat and a latched
@@ -457,6 +463,7 @@ export const DuelMode: ModeDefinition = (() => {
     // which nothing paid) — the stun-locked rival's way to afford the substitution out of a mashed string (ComboBreaker)
     if (outcome === 'hit') defState.chi = Math.min(CHI_MAX, defState.chi + (CHI.gains.hitTaken ?? 0));
     if (ult && outcome !== 'hit') { banner(ctx, outcome === 'whiff' ? 'CRITICAL EDGE MISSED!' : 'CRITICAL EDGE STOPPED!', 800); console.info(`[DL-STORM] rival critical edge answered (${outcome})`); }
+    countBlow(perfT, mine, outcome, !!mySup);   // lane/fight-perf: the grade's counts
 
     switch (outcome) {
       case 'whiff': break;
@@ -647,6 +654,10 @@ export const DuelMode: ModeDefinition = (() => {
   function startMatch(ctx: ModeContext): void {
     koCue.reset(); round = 1; myWins = 0; foeWins = 0; drawnRounds = 0; matchLatch = false; heavyAt = 0;
     ringOutWins = 0; guardImpacts = 0; lastFoeWeapon = null; rivalWonLast = false;
+    // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+    resetFightTally(perfT, now());
+    perfDrop?.(); perfDrop = perfLiveSource('duel', () => ({ foeWins, wins: myWins, drawnRounds, ringOuts: ringOutWins, guardImpacts, ...fightTallyStats(perfT, now()), perfScore: myWins, perfOpp: foeWins }));
+    (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('duel');   // lane/fight-perf: the phone rig reads the played run's tally
     startRound(ctx);
   }
 
@@ -696,6 +707,9 @@ export const DuelMode: ModeDefinition = (() => {
     // VISUAL PASS: each weapon streaks in its fighter's colour (the player's blue, the rival's red); a fist leaves none
     myTrail?.dispose(); myTrail = myProp ? mountWeaponTrail(ctx.scene, myProp, myWeapon, '#5ad1ff') : null;
     foeTrail?.dispose(); foeTrail = foeProp ? mountWeaponTrail(ctx.scene, foeProp, foeWeapon, '#ff6b7a') : null;
+    // lane/fight-perf (perf.fightPhoneSet): the weapons and their trails, made per round after the bake, are shadow movers from the start
+    // (measured on the phone: the rival's trail was a static caster, and its first showing re-baked the map in one frame)
+    markFightersMovers(ctx.scene, [myProp, foeProp, myProp && ctx.scene.getMeshByName(`${myProp.name}_trail`), foeProp && ctx.scene.getMeshByName(`${foeProp.name}_trail`)]);
   }
 
   // ── IMPROVE (2026-10-06): the posture feed, built once (it was a closure recreated every frame), on plain numbers ──
@@ -853,7 +867,7 @@ export const DuelMode: ModeDefinition = (() => {
       // read it, it was never shown, and its material was never disposed.
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena, { lift: DISC_LIFT });
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'duel', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
+      sups?.dispose(); sups = combatUltimatesOn('duel') ? mountSuperDirector({ mode: 'duel', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
 
       // 'karate_idle_stance' is a deliberate CLIP_ALIASES entry (guard @ 0.8x
       // — a slower, more grounded ready-stance pace than plain SPORT_CLIP.
@@ -880,7 +894,7 @@ export const DuelMode: ModeDefinition = (() => {
       rivalBrain = brainFor(foeWeapon);
       showWeapons(ctx);
       // phase 6 seam: seconds until the rival's swing lands (−1 = nothing in flight) — the probe's perfect driver reads it
-      (ctx.scene.metadata ??= {}).fight = { landsIn: () => { const c = foeStrike.current; return c && c.phase === 'startup' ? c.secToActive : -1; } };
+      (ctx.scene.metadata ??= {}).fight = { landsIn: () => { const c = foeStrike.current; return c && c.phase === 'startup' ? c.secToActive : -1; }, foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       meMove = new CombatMovement(); foeMove = new CombatMovement();
       meMove.moveMode = 'eightWay'; foeMove.moveMode = 'eightWay';
       meMove.lockTarget = rival.root.position; foeMove.lockTarget = player.root.position;
@@ -900,6 +914,8 @@ export const DuelMode: ModeDefinition = (() => {
 
       SoundKit.startAmbient('dojo');
       EffectsKit.ambient(ctx.scene, 'dojo');
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene, { far: false });   // lane/fight-perf (perf.fightPhoneSet)
+      markFightersMovers(ctx.scene, [player?.root, rival?.root]);   // lane/fight-perf (perf.fightPhoneSet): their bits never re-bake the phone shadow map
       ctx.heroRef.current = player.root;
       ctx.objectiveRef.current = rival.root.position;
       ctx.camDirector.snapTo(player.root.position, rival.root.position);
@@ -1083,6 +1099,8 @@ export const DuelMode: ModeDefinition = (() => {
       modeVenue?.dispose?.(); modeVenue = null;
       arenaHandle?.dispose(); arenaHandle = null;
       sups?.dispose(); sups = null; meSup = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
+      setBatchDrop?.(); setBatchDrop = null;   // lane/fight-perf: the set batcher
       fx?.dispose(); fx = null; pres?.dispose(); pres = null; koCue.reset(); myTrail?.dispose(); myTrail = null; foeTrail?.dispose(); foeTrail = null;
       // the props are parented to a hand bone, so disposing the character takes them — but they are also
       // rebuilt on every weapon change, and a stale one left behind would ride the next round's rig

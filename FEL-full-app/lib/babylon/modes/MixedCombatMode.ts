@@ -91,6 +91,10 @@ import { boneNode } from '../anim/boneLookup';
 import { rampFighterVel } from '../core/fighterRamp';
 import { stepFeet, weighStep } from '../core/fightFootwork';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
+import { markFightersMovers, mountFightSetBatcher } from '../combat/fightSetBatch';
+import { fightPhonePlain } from '../combat/fightPhone';   // lane/fight-perf   // lane/fight-perf: the set's twin pieces on a phone
+import { perfLiveSnapshot, perfLiveSource } from '@/lib/performance-grade/live';   // lane/fight-perf: the Performance Grade's live tally (the HUD chip, the end card)
 import { combatUltimatesOn, supersOf, superAttack, meterAfter, type SuperDef } from '../combat/supers';   // lane/combat-hud: the three-tier supers (combat.ultimates)
 import { mountSuperDirector, type SuperDirector } from '../combat/superDirector';
 
@@ -142,6 +146,9 @@ export const MixedCombatMode: ModeDefinition = (() => {
   let phaseSec = 0;
   let round = 1, myWins = 0, foeWins = 0;
   let ringOutWins = 0;   // IMPROVE (2026-10-06): rounds I won by a ring-out (the result pays them, core/MixedScore)
+  // lane/fight-perf: the grade's counts (combat/fightTally.ts) and the live tally's drop; the fight reads none of it
+  const perfT = fightTally(0); let perfDrop: (() => void) | null = null;
+  let setBatchDrop: (() => void) | null = null;   // lane/fight-perf: the set's twin pieces batched on a phone (perf.fightPhoneSet)
   /** PRQ gates the vocabulary (FighterStyle), shared with Karate VS so a route means the same thing in both. */
   let myRatings: FightRatings = { ...BASELINE_RATINGS };
   const foeRatings: FightRatings = { ...BASELINE_RATINGS };
@@ -635,6 +642,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
         const r = dodgeReward(dashSecToImpact(lastDashSec * 1000, swungAt, impactAt ?? now()));
         if (r.perfect) { meCounter = r.counterSec; focus.gain(FOCUS.dodgeGain); ctx.juice.slowMo(0.45, Math.round(r.slowMoSec * 1000)); ctx.feel?.impact?.(0.3); banner(ctx, 'PERFECT DODGE', 0.6); console.info('[MC-DEF] perfect dodge (dash)'); }
       }   // STORM: the dash's / the roll's i-frames
+      countBlow(perfT, mine, outcome, special || !!lesser);   // lane/fight-perf: the grade's counts
       switch (outcome) {
         case 'whiff': break;
         case 'stepped': {
@@ -917,7 +925,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
       modeVenue?.dispose(); modeVenue = mountVenue(ctx, 'karate_h2h', { keepGameplayCamera: true, arena });
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'mixedcombat', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null;   // lane/combat-hud
+      sups?.dispose(); sups = combatUltimatesOn('mixedcombat') ? mountSuperDirector({ mode: 'mixedcombat', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null;   // lane/combat-hud
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, 2.2), yawRad: Math.PI, startClip: IDLE_CLIP,   // BIOMECH-WAVE2 G1/G3: spawned facing each other (the round start used to snap both bodies 180°)
       });
@@ -937,7 +945,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
       foeAnim = newFighterAnim(new CombatAnimTree(rival.animator));
       meAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(true); };
       // phase 6 seam: when does the rival's swing land? (−1 = nothing in flight) — the probe's perfect-dodge / parry driver reads it
-      (ctx.scene.metadata ??= {}).fight = { landsIn: () => threatLandsIn(Vector3.Distance(player.root.position, rival.root.position), lastFoeRange, foeImpactAt === null ? null : (foeImpactAt - now()) / 1000) };
+      (ctx.scene.metadata ??= {}).fight = { landsIn: () => threatLandsIn(Vector3.Distance(player.root.position, rival.root.position), lastFoeRange, foeImpactAt === null ? null : (foeImpactAt - now()) / 1000), foe: () => ({ dx: rival.root.position.x - player.root.position.x, dz: rival.root.position.z - player.root.position.z }) };   // lane/fight-perf: + foe (read-only, the grade rig's fight bot steers by it)
       foeAnim.tree.onSettle = (st) => { if (st.startsWith('strike_')) endStrike(false); };
       mePosture?.dispose(); foePosture?.dispose();
       mePosture = mountPostureLayer(ctx.scene, player.skeleton, player.root, () => feedFor(meBio, () => rival, meMotion, 1 - meState.guard / GUARD_MAX), 'MC-PP');
@@ -960,7 +968,14 @@ export const MixedCombatMode: ModeDefinition = (() => {
       myTrail?.dispose(); foeTrail?.dispose();
       myTrail = myStaff ? mountWeaponTrail(ctx.scene, myStaff as never, 'staff', '#5ad1ff', 0.95) : null;
       foeTrail = foeStaff ? mountWeaponTrail(ctx.scene, foeStaff as never, 'staff', '#ff6b7a', 0.95) : null;
+      // lane/fight-perf (perf.fightPhoneSet): the staffs and their trails are shadow movers from the start (hidden at the bake, their first
+      // showing re-baked the phone map in one frame)
+      markFightersMovers(ctx.scene, [myStaff, foeStaff, ctx.scene.getMeshByName('mc_staff_me_trail'), ctx.scene.getMeshByName('mc_staff_foe_trail')]);
       myLanded = []; foeLanded = [];
+      // lane/fight-perf: the Performance Grade's live tally (the end stats' shape plus the perf… counts); dropped in dispose
+      resetFightTally(perfT, now());
+      perfDrop?.(); perfDrop = perfLiveSource('mixedcombat', () => ({ rounds: round, foeWins, ringOutWins, ...fightTallyStats(perfT, now()), perfScore: myWins, perfOpp: foeWins }));
+      (ctx.scene.metadata ??= {}).perfTally = () => perfLiveSnapshot('mixedcombat');   // lane/fight-perf: the phone rig reads the played run's tally
       myRatings = ratingsForBand(ctx.prqBand);   // IMPROVE (2026-10-06): the PRQ band earns the vocabulary (a guest = the baseline); `?fight=` overrides
       if (typeof window !== 'undefined') {
         const v = Number(new URLSearchParams(window.location.search).get('fight'));
@@ -973,13 +988,16 @@ export const MixedCombatMode: ModeDefinition = (() => {
 
       SoundKit.startAmbient('dojo');
       EffectsKit.ambient(ctx.scene, 'park');
+      setBatchDrop?.(); setBatchDrop = mountFightSetBatcher(ctx.scene);   // lane/fight-perf (perf.fightPhoneSet)
+      markFightersMovers(ctx.scene, [player?.root, rival?.root]);   // lane/fight-perf (perf.fightPhoneSet): their bits never re-bake the phone shadow map
       // L4 — a pit fight is WATCHED. A ring of onlookers on the apron,
       // outside the braziers, answering the big moments.
       // IMPROVE (2026-10-06): the ring is combat/arenas crowdRing — the same radius + 4.2 (max half-extent on a box), never
       // nearer a box's corner than CROWD_CORNER_CLEAR, and the same fourteen spots (phase π/2 is the old cos/sin ring)
       // IMPROVE (2026-10-06): a phone gets PHONE_ONLOOKERS of them (every fourth spot) — each is a full animated rig (~6 draws
       // and a skeleton); a desktop keeps the seven Onlookers spreads over the fourteen spots
-      gallery = new Onlookers(ctx.scene, onlookerSpots(crowdRing(arena, CROWD_GAP.mixedcombat, 14, CROWD_PHASE.mixedcombat), ctx.scene.metadata?.felTier === 'mobile').map((p) => new Vector3(p.x, 0, p.z)));
+      gallery = new Onlookers(ctx.scene, onlookerSpots(crowdRing(arena, CROWD_GAP.mixedcombat, 14, CROWD_PHASE.mixedcombat), ctx.scene.metadata?.felTier === 'mobile').map((p) => new Vector3(p.x, 0, p.z)),
+        undefined, undefined, fightPhonePlain(ctx.scene) ? { plain: true } : {});   // lane/fight-perf (perf.fightPhonePlain): the phone's onlookers plain, a look cut
       ctx.heroRef.current = player.root;
       ctx.objectiveRef.current = rival.root.position;
       ctx.camDirector.snapTo(player.root.position, rival.root.position);
@@ -1246,6 +1264,8 @@ export const MixedCombatMode: ModeDefinition = (() => {
       myStaff?.dispose(); foeStaff?.dispose(); myStaff = null; foeStaff = null; staffMat?.dispose(); staffMat = null;
       gallery?.dispose(); gallery = null; arenaHandle?.dispose(); arenaHandle = null; wallRun = null; wallKick = null;
       sups?.dispose(); sups = null;   // lane/combat-hud
+      perfDrop?.(); perfDrop = null;   // lane/fight-perf
+      setBatchDrop?.(); setBatchDrop = null;   // lane/fight-perf: the set batcher
       fx?.dispose(); fx = null; pres?.dispose(); pres = null; koCue.reset(); myTrail?.dispose(); myTrail = null; foeTrail?.dispose(); foeTrail = null;
       modeVenue?.dispose(); modeVenue = null;
       ring?.dispose(); ring = null;

@@ -7554,6 +7554,98 @@ earlier "desktop" pictures were phone pictures. Their fans are the same off and 
 on a phone). Also not measured: the desktop frame's cost of four forge bodies of about 31k triangles each (desktop has no
 `mobileBudget.json` row). What is left: the off/on desktop picture of the Dunk and 3-Point stands (`shots.mts JOB=stands` frames the
 fan nearest the camera; `TIER=desktop` in the lane's runner) on a machine with a GPU, then the owner's look.
+
+## fight-perf — every fight inside its phone row, the Performance Grade in four fights (group "Combat · phone", lane/fight-perf, 2026-12-23)
+
+Owner 2026-12-17: "Let's finish everything that's specced." Every fighting mode inside its `mobileBudget.json` phone row with the bars
+and supers off, then measured with them on, and the Performance Grade in the fights. **No row was raised. No feel number moved**
+(damage, timing, speeds, hit-stop, camera distances, the horde's live cap `HORDE_LIVE_CAP_MOBILE` 10: `combat/fightPhone.test` holds it).
+Every switch is the phone tier only; 0 = exactly as before. Constants in `lib/babylon/combat/fightPhone.ts`.
+
+| Knob | Shipped | What it does on a phone |
+|---|---|---|
+| `perf.fightPhoneFx` | **1** | Showdown, Duel and Mixed Combat take a particle ceiling under their rows (20 / 30 / 0, `ParticleBudget.FIGHT_PHONE_CEILING`) with Karate VS's one-hit rule, and pinned steady streams (Showdown no petals and no aura motes, Duel petals 8 and motes 3, Mixed motes 0). A row of 0 (Mixed Combat) fires no burst at all: its hits read by the flash, the edge and the shake. **Look cut.** |
+| `perf.fightPhoneSet` | **1** | The set's twin lamps and banners batched (3-Point's way), the cage ropes, rails and pads merged, the fighters, weapons and trails drawn into the cached shadow map as movers, and combatFx's aura pool kept out of it (it was re-baking every static caster). Same pixels. |
+| `perf.fightPhonePlain` | **1** | Mixed Combat's onlookers wear no dealt accessories (sleeves, chains, bands). **Look cut.** |
+| `perf.fightPhoneFar` | **1** | The dojo fights draw no scenery whose every copy stands past 25 m (`FIGHT_FAR_M`: the back wall line and its trees), nor the two apron stones and the two lone side trees (`FIGHT_PHONE_TRIM`). Hidden from the camera (layerMask 0), never disabled: a disabled static re-bakes the phone's shadow map. The pavilion, the pine ring, the columns, the statue and the banners stay. Not in the Duel. **Look cut.** |
+| `perf.hordePhoneBodies` | 0 | The Hundred's agents and onlookers load their LOD2 body (its KTX2 maps). **Look cut.** |
+| `perf.hordePhoneCrowd` | 0 | The Hundred stands no onlookers round the ring (4 bodies). **Look cut.** |
+| `perf.hordePhoneSet` | 0 | The Hundred takes the three set cuts above too (batch, plain, far). |
+| `combat.supersDuel` | **1** | The Duel's own gate for the shared bars and the three supers (step 2 below); 0 = the global switches. |
+| `combat.supersMixedcombat` | **1** | Mixed Combat's own gate, the same. |
+
+**The rig.** The esbuild page (`scripts/probes/depth-world/hold.sh`), `scripts/probes/_perf-sweep.mts`, 390 × 844 upright and 844 × 390
+sideways, DPR 3, the mobile tier, 4× CPU, SwiftShader, `?perf=off`, seed 7, RASTER 4, 12 s, `IDLE_REAL_MS=1000`; worst frame per metric
+after the first 30 frames. Two sweeps ran side by side inside one gate hold (the counts are content, not pace). Draws / active meshes /
+skinned bodies / texture MB / particles; bold = over the row.
+
+| Mode | Row | Before (all 0), upright · sideways | Shipped, worst of 3, upright · sideways |
+|---|---|---|---|
+| showdown | 99 / 51 / 3 / 86 / 23 | **121**/49/2/74/**52** · **127**/**53**/2/74/**61** | 96/43/2/74/20 · 99/47/2/74/20 |
+| duel | 213 / 92 / 3 / 60 / 35 | 179/66/2/54/**51** · 203/**95**/2/54/**51** | 89/39/2/54/15 · 92/42/2/54/15 |
+| mixedcombat | 160 / 62 / 8 / 232 / 0 | 116/57/6/102/**7** · 139/**65**/6/102/**7** | 103/51/6/102/0 · 120/56/6/102/0 |
+| karate_vs | 162 / 63 / 8 / 256 / 5 | (not changed by these knobs) | 104/46/6/104/5 · 119/62/6/104/5 (one run) |
+| adventure | 83 / 34 / 2 / 122 / 24 | (not changed) | 46/19/1/23/0 · 46/19/1/23/0 (one run) |
+| adventure_br | 104 / 41 / 4 / 203 / 591 | (not changed) | 74/35/3/127/149 · 96/40/3/127/150 (one run) |
+| karate (horde) | 185 / 72 / 16 / 98 / 24 | **294**/**92**/13/**115**/14 · **344**/**99**/13/**115**/14 | shipped as before; with every horde cut on: **260**/62/9/72/12 · **256**/69/9/72/15 |
+
+Showdown's three shipped runs: 95 / 96 / 90 draws upright, 99 / 98 / 97 sideways. It holds, at its row with no headroom sideways.
+
+**Step 2: the bars and the supers on** (`combat.bars2` 1, `combat.ultimates` 1, the shipped phone switches on, `PAD=supers` and
+`STAGE_SUPERS=1`: the rig's pad rarely fills a meter, so the sweep stages a special, an ultimate and a finisher in turn every 2.4 s
+through the super director's own seam, each landing with a heavy hit and, past a special, the slam; 5-7 supers a run). One run each:
+
+| Mode | Row | Bars and supers on, upright · sideways | Holds? |
+|---|---|---|---|
+| showdown | 99 / 51 / 3 / 86 / 23 | **103**/47/2/74/22 · **106**/49/2/74/22 | no: the supers' auras, their floor pools, the slam's cracks and ring add 7-10 draws on a row met with no headroom |
+| duel | 213 / 92 / 3 / 60 / 35 | 94/42/2/54/32 · 99/44/2/54/32 | yes |
+| mixedcombat | 160 / 62 / 8 / 232 / 0 | 97/54/6/102/0 · 122/53/6/102/0 | yes |
+| karate_vs | 162 / 63 / 8 / 256 / 5 | 110/49/6/104/**11** · 133/60/6/104/**9** | no: the super's afterimage (`cfx_ghost`) and the glitch pool are not under the one-hit rule |
+| karate (horde) | 185 / 72 / 16 / 98 / 24 | **292**/**74**/12/72/**37** · **253**/68/2/72/**39** (every horde cut on too) | no; over at 0 already |
+| adventure | 83 / 34 / 2 / 122 / 24 | 62/28/1/23/**65** · 70/28/1/23/**65** | no: the supers' speed lines (`speedLines`, 65 live) on a row of 24 (`PAD=supers`, not staged) |
+| adventure_br | 104 / 41 / 4 / 203 / 591 | 87/39/4/127/168 · **124**/**52**/4/127/174 | no, one sideways run: a shadow re-bake (30 shadow draws) on a bot's move; one run, not proven either way |
+**So the two global switches stay 0**, and a per-mode gate ships the bars and the supers where every row held: `combat.supersDuel` **1** and
+`combat.supersMixedcombat` **1** (`supers.ts COMBAT_SUPERS_BY_MODE`; a reader passes its mode, `combatBars2On('duel')`; a mode with no
+entry reads the global switch exactly as before). What it would take for the others: Showdown, the supers' auras and pools on a phone
+drawn as one mesh or dropped (a look cut on the supers, about 4 draws) and the slam's crack capped at one; Karate VS, the afterimage and
+the glitch pool counted under its one-hit ceiling; the horde, its row at 0 first. `assumption:` the staged beat (director start, its
+land, a heavy hit and a slam) is what a real super draws; the slam is called by the stage, so a mode whose own land draws no slam reads
+one crack more here than in play.
+
+**The horde does not hold, and the choice is the owner's.** Measured draws on its row of 185 (worst frame): as shipped 294 / 344;
+LOD2 agents and plain accessories 268 / 296; and no ring onlookers 234 upright; and the set cuts 260 / 256; a near-only ink contour on
+far agents 259 (no gain: the engaged agents stand inside 5 m; the knob was dropped); every ink contour off, a probe only (it also
+loses the hit edge's look) 192 sideways. A merged body still draws once per part (each part keeps its own material), so the draws per
+agent are the cost. Options: (a) fewer live agents on a phone (a difficulty number: not changed here); (b) one baked body per agent
+(one mesh, one material, one draw plus one ink draw), not built: the kit bodies are textured (KTX2 maps a CPU cannot read back), so the
+colour needs either flat per-part colours (the prints and faces go) or an atlas baked offline per kit in the asset pipeline; plus the
+face morphs baked in, the shadow casters swapped, a pooled agent re-baked on each spawn, and the swap kept pop-free. Estimate: one day
+for a flat-colour version and one more for the rig and the look; two to three days and a pipeline step for the atlas version. Expected,
+from the parts count: about 13 draws fewer per agent, about 170-180 draws, inside but near the row.
+
+**Performance Grade** (owner 2026-12-17, in all modes). The fights' live tally (`combat/fightTally.ts`: hits landed and taken, blocks,
+parries, the specials, finishers and ultimates that connected) feeds the existing recipes (`lib/performance-grade/specs.ts`; the
+Specials part ramps 0 -> 3, TUNED new). Proved on lane grade-rig's rig (`scripts/probes/grade-rig/`, this lane's additions: the five
+fight routes and a `fighter` page bot that reads the fights' read-only seam `scene.metadata.fight`), on this lane's port 3981, seed 7:
+
+| Mode | Good bot | Passive | Card inside both orientations | Shipped |
+|---|---|---|---|---|
+| showdown | A+ 100 (won 2-0; 24 landed, 7 taken, 5 specials) | F 11 | yes (once scrolled to) | `perf.gradeShowdown` **1** |
+| mixedcombat | A- 86 (won 2-0) | F 0 | yes | `perf.gradeMixedcombat` **1** |
+| karateVersus | A- 85 (won) | F 0 | yes | `perf.gradeKarateVersus` **1** |
+| duel | B 77 (won 2-0 with the blade; with the fists the bot lost 0-2 by KO at 19 landed, 6 taken: D 45) | F 0 | yes | `perf.gradeDuel` **1** |
+| karateEndless | F 23 | F 14 | yes | 0: not proven (the bot does not survive a wave, so good and passive do not separate) |
+
+The grade's switch is read only in GameShell's end-screen side card, so the phone rows above are unmoved by it.
+
+**Flags.** Look cuts: the four shipped knobs above. Tests changed: `performance-grade.test`'s proven list gains the four fights;
+`ParticleBudget.test`'s two CONTROL lines and `combatFx.test`'s blink CONTROL used Showdown as "a mode with no phone ceiling" and now use
+Tennis (Showdown has one); `arenaBuild.dressing.test`'s cage test keeps its assertion as the control at `perf.fightPhoneSet` 0 and checks
+the merged rope mesh (same material, every vertex) at the shipped 1. New
+TUNED numbers: `FIGHT_FAR_M` 25, the ceilings 20 / 30 / 0, the pins, the Specials ramp. `assumption:` one run is enough for karate_vs,
+adventure and adventure_br, whose numbers these knobs do not change (the aura pool fix aside); the evidence JPGs show the canvas only
+(the bars are DOM and the esbuild page draws no HUD).
+
 ## kaelor-wings, 2026-12-22 (the owner's card on the Kaelor line: "Rebuild the wings as real wing shapes, then show me"; group "Art · models")
 
 The coordinator switched `art.kaelorLine` 1 → 0 because on the sheets the first frame's wings read as thin yellow sticks. They were a

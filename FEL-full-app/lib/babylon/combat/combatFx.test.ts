@@ -264,7 +264,9 @@ describe('a hit under Karate VS\'s phone ceiling', () => {
     expect(sc.particleSystems.find((p) => p.name === 'cfx_ghost')!.manualEmitCount).toBe(2);
     expect(sc.particleSystems.filter((p) => p.name.startsWith('cfx_smoke_')).filter((p) => p.manualEmitCount > 0).length).toBe(1);
     fx.dispose(); sc.dispose();
-    const sd = mk({ felTier: 'mobile', felModeId: 'showdown' }), fd = mountCombatFx(sd);   // CONTROL: another phone mode keeps four afterimages and both puffs
+    // CONTROL: a phone mode with no fight ceiling keeps four afterimages and both puffs. lane/fight-perf: was 'showdown', which has its
+    // own phone ceiling now (perf.fightPhoneFx, ships 1, ParticleBudget.FIGHT_PHONE_CEILING), so the control is a mode with none
+    const sd = mk({ felTier: 'mobile', felModeId: 'tennis' }), fd = mountCombatFx(sd);
     fd.blink(new Vector3(0, 0, 0), new Vector3(4, 0, 0));
     expect(sd.particleSystems.find((p) => p.name === 'cfx_ghost')!.manualEmitCount).toBe(4);
     expect(sd.particleSystems.filter((p) => p.name.startsWith('cfx_smoke_')).filter((p) => p.manualEmitCount > 0).length).toBe(2);
