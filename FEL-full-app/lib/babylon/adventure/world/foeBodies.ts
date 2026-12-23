@@ -88,9 +88,9 @@ export function foeShape(kind: FoeKind, r: number, h: number, o: { light?: boole
       add('box', `arm${sx}`, [0, -0.15 * h, 0], [0.3 * r, 0.3 * h, 0.42 * r], 'stone');
       add('sphere', `arm${sx}`, [-sx * 0.05 * r, -0.34 * h, 0.04 * r], [0.46 * r, 0.44 * r, 0.52 * r], 'dark');
     }
-    node('banner', 'body', 0, 0.3 * h, -0.68 * r);
+    node('banner', 'body', 0, 0.3 * h, -0.72 * r);
     add('cyl', 'banner', [0, 0.16 * h, 0], [0.08 * r, 0.4 * h, 0.08 * r], 'dark');
-    add('box', 'banner', [0, 0.195 * h, -0.08 * r], [1.0 * r, 0.33 * h, 0.04 * r], 'accent');
+    add('box', 'banner', [0, 0.207 * h, -0.08 * r], [0.94 * r, 0.33 * h, 0.04 * r], 'accent');
     if (big) add('box', 'arm-1', [0.39 * r, -0.17 * h, 0.6 * r], [0.5 * r, 0.42 * h, 0.08 * r], 'accent');   // the mid-boss's shield, held across its chest
   } else if (kind === 'skitter') {
     palette.bramble = { hex: '#3f6212' }; palette.thorn = { hex: accent };
@@ -343,7 +343,7 @@ export function buildFoeBody(scene: Scene, a: AdventureActor, kind: FoeKind, tel
     const rb = rest.get(body)!;
     body.position.copyFrom(rb);
     body.rotation.set(lean, 0, 0);
-    body.scaling.set(1, 1 + Math.sin(tt * 2.2) * 0.02, 1);
+    body.scaling.set(1, 1 + Math.sin(tt * 2.2) * (kind === 'brute' ? 0.008 : 0.02), 1);   // lane/creature-size: stone breathes less (was 0.02)
     const swing = Math.sin(tt * (5 + 2 * m.speed)) * (feet.length ? HEAVY_SWING : 0.5) * move;
     legs.forEach((l, i) => { l.rotation.x = dead ? (i % 2 ? 0.9 : -0.9) : (i % 2 ? swing : -swing); });
     for (let i = 0; i < feet.length; i++) feet[i].rotation.x = dead ? 0 : -legs[i].rotation.x;
@@ -359,7 +359,7 @@ export function buildFoeBody(scene: Scene, a: AdventureActor, kind: FoeKind, tel
     });
     if (head) { head.rotation.x = 0.25 * wind - 0.15 * strike; head.rotation.y = Math.sin(tt * 0.6) * 0.12 * (1 - wind); }
     if (banner) banner.rotation.x = -lean;   // lane/creature-size: the banner hangs upright while the body leans
-    if (banner) banner.rotation.z = Math.sin(tt * 2.6) * 0.12 + move * 0.15;
+    if (banner) banner.rotation.z = Math.sin(tt * 2.6) * 0.07 + move * 0.15;   // lane/creature-size: a big banner sways less (was 0.12)
     if (orb) { const ro = rest.get(orb)!; orb.position.set(ro.x, ro.y + 0.25 * a.height * wind + Math.sin(tt * 3) * 0.03, ro.z); orb.scaling.setAll(1 + 0.6 * wind - 0.4 * strike); }
     if (wings.length) wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * Math.sin(tt * (14 + 10 * wind)) * 0.55; });
     if (tail) tail.rotation.y = Math.sin(tt * 4) * 0.4;
