@@ -7858,3 +7858,58 @@ no bot was tuned toward a grade. No feel or gameplay number changed.
 
 Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-b/evidence/` (each run's JSON as `<mode>-<run>.<hold>.json`, and the end-card
 pictures `<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`); the sweep records in `/tmp/claude-0/s/588657014458/scratchpad/grade-b/sweep/`.
+
+
+## football-perf (2026-12-23): football back inside its phone row
+
+Football's row in `mobileBudget.json` is 221 draws, 62 active meshes, 8 bodies, 232 MB of textures and 12 live particles. The row was measured
+**upright only** (2026-10-06); sideways had never been held against it. Method: `_perf-sweep.mts`, the phone tier, seed 7, the worst frame of
+3 runs an orientation, on the esbuild static page.
+
+| Orientation | `perf.footballPhoneSet` | draws (221) | shadow draws in that frame | active meshes (62) | bodies (8) | texture MB (232) | particles (12) |
+|---|---|---|---|---|---|---|---|
+| upright | 0 | **241** | 120 | **84** | 6 | 137 | **90** |
+| upright | **1 (ships)** | 173 | 18 | 48 | 6 | 137 | **90** |
+| upright | 1, `perf.footballPhoneFx` 1 (one run) | 173 | 18 | 49 | 6 | 137 | 8 |
+| sideways | 0 | **336** | 120 | **117** | 6 | 137 | **90** |
+| sideways | **1 (ships)** | 212 | 18 | 56 | 6 | 137 | **90** |
+| sideways | 1, `perf.footballPhoneFx` 1 (one run) | 210 | 18 | 56 | 6 | 137 | 8 |
+
+**What the worst frame was.** Two things on top of each other.
+1. *The shadow map redrawn whole.* A phone bakes the still casters into its shadow map once. Football's aim arrow, catch ring, coin and balls
+   counted as still, so the first time one was shown or moved (about 1.7 s in) the whole stadium was baked again: 119 or 120 shadow draws in
+   that frame against 18 in an ordinary one.
+2. *The set, a mesh a piece.* Sideways about 67 of the 117 active meshes were still scenery. The built scenery of 2026-12-17
+   (`venue.structuresV1`, commit d3ec9b961) is 19 of them (98 with it off; 13 upright, 71 with it off), so it is the largest dated addition
+   since the row, and not the whole of it: without it football was still over. The rest cannot be dated: the history before 2026-11-24 is one
+   squashed merge. The 14 to 16 "skeletons" are skinned meshes; the people are 6, as when the row was measured.
+
+**`perf.footballPhoneSet` (0 to 1, ships 1).** The phone tier only. The 74 still pieces are baked into 6 meshes with 47 looks
+(`scene/staticSetMerge.ts`), and the marks and balls are shadow movers from the start (`modes/footballPhoneSet.ts`). The pieces keep casting
+their own shadows; any piece that is hidden, faded, moved or repainted puts its group back in the same frame. No re-bake is left in play.
+*The same picture, proved in one frame* (`scripts/probes/football-perf/ab.mts`: the clock stopped, merged against pieces at 1, 3 and 6 s,
+upright and sideways, at the phone's own backing): with the bodies out of the picture 0 pixels differ in four of the six, and one pixel by
+1/255 in the other two. With the bodies in, a body's own cloth and hair move between two renders of the same frame, with or without the merge.
+At 1 s up to 28 pixels on one far defender differ (at most 33/255); why was not established.
+
+**`perf.footballPhoneFx` (0 to 1, ships 0: the owner's call).** The particle row was 12 and 90 are live: 22 to 29 moths under the floodlights, and a
+tackle's 26 dust and 42 turf pieces. This knob holds them to 8 (about 3 moths, about 7 pieces off a tackle). It is a visible cut, so it waits.
+The touchdown's pyro jets are not held by it, and no run here scored.
+
+**Cost.** The baked copies are 51k more vertices sent a frame upright and 48k sideways (a merged look is drawn whole when any of it is in view), and
+about 5 MB of heap.
+assumption: that is cheaper on a phone than the draws it saves; it was measured on a software renderer, not on a phone.
+
+**The same drift elsewhere** (one run an orientation, seed 7, worst frame, measured budgets in brackets as draws / meshes / particles; nothing changed there):
+
+| Mode | upright | sideways | over |
+|---|---|---|---|
+| `penalty` (98 / 44 / 47) | 85 / 40 / 40 | 93 / **48** / 40 | meshes, sideways |
+| `tennis` (138 / 59 / 36) | 120 / 54 / 30 | 131 / **62** / 30 | meshes, sideways |
+| `golf` (192 / 93 / 0) | 118 / 67 / **10** | 138 / 75 / **10** | particles, both |
+| `baseball` (214 / 93 / 0) | 182 / 65 / 0 | 211 / 93 / 0 | nothing; sideways it is on the mesh limit |
+| `derby` (344 / 123 / 0) | 191 / 77 / 0 | 319 / 118 / 0 | nothing |
+| `volleyball` (242 / 92 / 46) | 174 / 68 / 19 | 217 / 86 / 38 | nothing |
+
+Derby, golf, tennis and volleyball need `IDLE_REAL_MS=3000` on the static page, or they never leave loading (the models-p finding). In all of
+them but penalty the worst frame carries far more shadow draws than an ordinary one (30 to 80 against 5 to 18), as football's did.

@@ -76,10 +76,13 @@ import {
   medalFor, parLine, bestDriveIndex, loadFootballBest, saveFootballBestIfHigher, hudChanges, FB_HUD_HZ,
 } from './footballRushRules';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P2 #2
+import { mountFootballPhoneSet } from './footballPhoneSet';   // football-perf: the still set merged on a phone (perf.footballPhoneSet)
+import type { StaticSetHandle } from '../scene/staticSetMerge';
 
 let rushVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
 let studio: StudioExtras | null = null;   // NEXUS STUDIO: a dev-only ?venue='s extras (null without one)
 let courtFx: FootballFxHandle | null = null;   // VIS-COURT: the gridiron's broadcast dressing
+let phoneSet: StaticSetHandle | null = null;   // football-perf: the phone's merged set (null off the phone)
 
 // MAP-SIZE FIX: VenueKit.buildGridiron widened from 22m to 44m to match a
 // real field's sideline-to-sideline width — this clamp has to widen with it
@@ -859,6 +862,9 @@ export const FootballRushMode: ModeDefinition = (() => {
       courtFx?.dispose(); courtFx = mountFootballFx(ctx.scene, { phone: ctx.lights.tier === 'mobile', fieldHalfW: 21, goalZ: FIELD_LENGTH, endZ: FIELD_LENGTH + 5 });   // VIS-COURT
       if (process.env.NODE_ENV === 'development') (ctx.scene.metadata ??= {}).felCourt = courtFx;   // the capture driver stages a cut, a tackle, a truck and a touchdown through it
       newDrive(ctx, 'TAKE THE FIELD');
+      // football-perf: after the first drive's marks, coins and kick ball exist; the kit models join once they have landed
+      phoneSet?.dispose(); phoneSet = mountFootballPhoneSet(ctx.scene, rushVenue?.built.root ?? null, () => laneMeshes, rushVenue?.mountDressing() ?? null);
+      (ctx.scene as unknown as { __felFootballSet?: StaticSetHandle | null }).__felFootballSet = phoneSet;   // the probes' same-frame A/B
       ctx.setHud({ score: 0, yards: 0, evades: 0, hint: 'Juke, spin, hurdle — or HOLD TRUCK and run THROUGH them', weather: weather.describe() });
     },
 
@@ -1209,6 +1215,7 @@ export const FootballRushMode: ModeDefinition = (() => {
 
     dispose() {
       posture?.dispose(); posture = null; animTree = null;
+      phoneSet?.dispose(); phoneSet = null;   // football-perf: before the pieces it stands in for
       courtFx?.dispose(); courtFx = null;   // VIS-COURT
       rushVenue?.dispose?.(); rushVenue = null;
       studio?.dispose(); studio = null;   // NEXUS STUDIO
