@@ -63,6 +63,7 @@ export const TIPS = {
   finishing: 'Next time, pick your corner before the run-up and commit.',
   keeping: 'Next time, read the hips of the kicker before you dive.',
   style: 'Next time, try a curler or a bank shot once you lead.',
+  feint: 'Next time, flick the stick one way then the other before you kick.',   // grade-b: the classic shootout's own style
   yards: 'Next time, find the open lane before you hit top speed.',
   evasion: 'Next time, cut away from the closest tackler a step earlier.',
   trucks: 'Next time, lower your shoulder only when the lane is closed.',
@@ -310,11 +311,14 @@ const soccer: ModeGradeSpec = {
   enough: (s, run) => has(s, 'goals', 'themGoals') && played(run),
   components(s) {
     const goals = n0(s, 'goals'), them = n0(s, 'themGoals'), kicks = Math.max(5, num(s, 'shots') ?? 5);
-    const style = has(s, 'banks') ? n0(s, 'banks') + n0(s, 'rainbows') + n0(s, 'curlers') + n0(s, 'wallRuns') : null;
+    // grade-b (2026-12-22, a mis-read fixed): a CLASSIC shootout (breakaway 0) can never earn a bank, rainbow, curler or wall run —
+    // those are the breakaway's — so its style is its own: the feints that went in (precisionModes endStats `feints`, additive).
+    const classic = has(s, 'breakaway') && n0(s, 'breakaway') === 0;
+    const style = classic ? n0(s, 'feints') : has(s, 'banks') ? n0(s, 'banks') + n0(s, 'rainbows') + n0(s, 'curlers') + n0(s, 'wallRuns') : null;
     return [
       part('finishing', 'Finishing', 40, ramp(goals / kicks, 0.3, 0.75), `${goals} goals from ${plural(kicks, 'kick')}`, TIPS.finishing),
       part('keeping', 'Keeping', 30, ramp(1 - them / kicks, 0, 0.55), `they scored ${them}`, TIPS.keeping),
-      part('style', 'Style', 30, style === null ? null : ramp(style, 0, 3), style === null ? '' : plural(style, 'style shot'), TIPS.style),
+      part('style', 'Style', 30, style === null ? null : ramp(style, 0, 3), style === null ? '' : classic ? plural(style, 'feint') : plural(style, 'style shot'), classic ? TIPS.feint : TIPS.style),
     ];
   },
 };
@@ -324,9 +328,13 @@ const football: ModeGradeSpec = {
   family: 'solo',
   enough: (s, run) => has(s, 'yards') && played(run),
   components(s) {
-    const drives = Math.max(1, num(s, 'drives') ?? 1), yards = n0(s, 'yards'), ev = num(s, 'evades') ?? n0(s, 'evaded'), tr = n0(s, 'trucks');
+    // grade-b (2026-12-22, a mis-read fixed): the mode posts `yards` as the LAST play's gain (reset on every tackle and drive: 9 on a
+    // run whose best drive was 43), so the part reads the session's `yardsTotal` (FootballRushMode endStats, additive). And the field
+    // is FIELD_LENGTH 40 m = 43 yards, so a touchdown every drive is 43 a drive: the ramp was (10 → 60) a drive, which a perfect run
+    // could never fill (0.66); it is (5 → 40) now.
+    const drives = Math.max(1, num(s, 'drives') ?? 1), yards = num(s, 'yardsTotal') ?? n0(s, 'yards'), ev = num(s, 'evades') ?? n0(s, 'evaded'), tr = n0(s, 'trucks');
     return [
-      part('yards', 'Yards', 40, ramp(yards / drives, 10, 60), `${yards} yards`, TIPS.yards),
+      part('yards', 'Yards', 40, ramp(yards / drives, 5, 40), `${yards} yards`, TIPS.yards),
       part('evasion', 'Evasion', 30, ramp(ev / drives, 0, 3), plural(ev, 'evade'), TIPS.evasion),
       part('trucks', 'Power runs', 15, ramp(tr, 0, 3), plural(tr, 'truck'), TIPS.trucks),
       part('medal', 'Medal', 15, has(s, 'medal') ? ramp(n0(s, 'medal'), 0, 3) : null, '', TIPS.yards),
@@ -358,10 +366,20 @@ const freerun: ModeGradeSpec = {
     return [
       part('lines', 'Lines', 30, lines, `${high ? 'high line' : 'low line'}${place !== null ? `, place ${place} of ${field}` : ''}`, TIPS.lines),
       part('clean', 'Clean run', 30, ramp(bails, 4, 0), plural(bails, 'bail'), TIPS.clean),
-      part('tricks', 'Tricks', 40, 0.6 * ramp(n0(s, 'tricks'), 0, 8) + 0.4 * ramp(n0(s, 'bestCombo'), 1, 5), `${plural(n0(s, 'tricks'), 'trick')}, best chain ${n0(s, 'bestCombo')}`, TIPS.tricks),
+      // grade-b (2026-12-22, a mis-read fixed): `tricks` is the banked trick POINTS (S.combo.banked: 9218 on one run), never a count,
+      // so any run that banked anything read full. The count is `tricksLanded` (FreeRunMode bankCounted, additive); without it the
+      // part reads the best chain alone.
+      tricksPart(num(s, 'tricksLanded'), n0(s, 'bestCombo')),
     ];
   },
 };
+
+/** Free run's Tricks part: 60 % the tricks its banked chains landed (full at 8), 40 % the best chain (x1 → x5). */
+function tricksPart(landed: number | null, best: number): ComponentScore {
+  const chain = ramp(best, 1, 5);
+  return part('tricks', 'Tricks', 40, landed === null ? chain : 0.6 * ramp(landed, 0, 8) + 0.4 * chain,
+    `${landed === null ? '' : `${plural(landed, 'trick')}, `}best chain ${best}`, TIPS.tricks);
+}
 
 const bigAir: ModeGradeSpec = {
   family: 'board',
@@ -425,9 +443,11 @@ const velocityKart: ModeGradeSpec = {
   family: 'race',
   enough: (s, run) => has(s, 'place', 'seconds') && played(run),
   components(s) {
-    const off = n0(s, 'offRoad');
+    // grade-b (2026-12-22, a mis-read fixed): a kart that never left the grid was 0 s off the track, so it read full marks on the line.
+    // A race that passed no gate drove no line: 0.
+    const off = n0(s, 'offRoad'), parked = has(s, 'gates') && n0(s, 'gates') === 0;
     return [
-      part('offRoad', 'Racing line', 35, ramp(off, 20, 0), `${off} s off the track`, TIPS.offRoad),
+      part('offRoad', 'Racing line', 35, parked ? 0 : ramp(off, 20, 0), parked ? 'never left the grid' : `${off} s off the track`, TIPS.offRoad),
       part('place', 'Finish', 35, placeValue(s), `place ${n0(s, 'place')} of ${Math.max(1, n0(s, 'field'))}`, TIPS.place),
       part('drift', 'Drifting', 15, ramp(n0(s, 'bestDrift'), 0, 80), `best drift ${n0(s, 'bestDrift')}`, TIPS.drift),
       part('medal', 'Medal', 15, has(s, 'medal') ? ramp(n0(s, 'medal'), 0, 3) : null, '', TIPS.place),
@@ -547,15 +567,26 @@ const whoSceneIt: ModeGradeSpec = {
     ];
   },
 };
+/** grade-b: a perfect solo Brain Brawl night's points — five claims answered at once, at tiers 1, 1, 2, 2, 3 (100 × tier each). */
+export const BB_SOLO_PERFECT = 900;
 const brainBrawl: ModeGradeSpec = {
   family: 'party',
   enough: (s, run) => has(s, 'rounds') && !n0(s, 'review') && played(run),
+  // grade-b (2026-12-22, mis-reads fixed; weights unchanged):
+  //  * the solo score was read against 2000, a night no one can reach: a solo (or CPU) night is at most five claims, and the questions
+  //    pay 100 × the tier at most (BrainBrawlCore challengeScore), the tier climbing with the claims (soloTier 1, 1, 2, 2, 3), so a
+  //    perfect night is 900 (BB_SOLO_PERFECT) — the rig's 90 %-right night, 847, read 0.42;
+  //  * a night against the CPU posts `players: 1, cpu: 1`: it is played on the solo rules (five claims, three strikes), and the CPU
+  //    can take a category from the player. It reads as solo, and the claims say whose they are ("5 to 0");
+  //  * `best` is the device's best solo SCORE (S.best), never a run of right answers: a duel read it as a streak (any best of 5 points or
+  //    more was full). A duel posts no answer tally, so its Steady answers part is left out (null: the grade weighs the other two).
+  //  * the label "Categories claimed" was cut on the phone's card (grade-rig): "Categories".
   components(s, run) {
-    const claims = n0(s, 'claims'), theirs = n0(s, 'p2claims'), strikes = n0(s, 'strikes'), solo = n0(s, 'players') <= 1;
+    const claims = n0(s, 'claims'), theirs = n0(s, 'p2claims'), strikes = n0(s, 'strikes'), solo = n0(s, 'players') <= 1, cpu = solo && n0(s, 'cpu') > 0;
     return [
-      part('claims', 'Categories claimed', 50, solo ? ramp(claims, 0, 4) : ramp(share(claims, theirs), 0.3, 0.6), solo ? plural(claims, 'claim') : `${claims} to ${theirs}`, TIPS.claims),
-      part('quiz', 'Score', 30, solo ? ramp(run.score, 0, 2000) : ramp(share(run.score, n0(s, 'p2score')), 0.35, 0.6), `${run.score} points`, TIPS.quiz),
-      part('quizStreak', 'Steady answers', 20, solo ? ramp(strikes, 3, 0) : ramp(n0(s, 'best'), 1, 5), solo ? plural(strikes, 'strike') : `best run ${n0(s, 'best')}`, TIPS.quizStreak),
+      part('claims', 'Categories', 50, solo ? ramp(claims, 0, 4) : ramp(share(claims, theirs), 0.3, 0.6), solo && !cpu ? plural(claims, 'claim') : `${claims} to ${theirs}`, TIPS.claims),
+      part('quiz', 'Score', 30, solo ? ramp(run.score, 0, BB_SOLO_PERFECT) : ramp(share(run.score, n0(s, 'p2score')), 0.35, 0.6), `${run.score} points`, TIPS.quiz),
+      part('quizStreak', 'Steady answers', 20, solo ? ramp(strikes, 3, 0) : null, solo ? plural(strikes, 'strike') : '', TIPS.quizStreak),
     ];
   },
 };

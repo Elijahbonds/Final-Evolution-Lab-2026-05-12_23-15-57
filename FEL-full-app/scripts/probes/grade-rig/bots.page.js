@@ -177,8 +177,11 @@
             let sx = 0, err = 9;
             if (g) { const want = Math.atan2(g.x - p.x, g.z - p.z); err = wrap(want - yawM); sx = good ? cl(1.3 * err * sense) : cl(1.2 * err * sense + 0.4 * Math.sin(f / 35)); }
             const gd = g ? Math.hypot(g.x - p.x, g.z - p.z) : 99;
-            if (good && st.grounded && f - lastJump > 200 && gd > 16 && Math.abs(err) < 0.2) { press('A'); release('A'); lastJump = f; airF = f; trickDone = false; counts.presses++; }
-            if (good && airF > 0 && !st.grounded && !trickDone && f - airF >= 6) { stick(0, 0); press('Y'); release('Y'); trickDone = true; counts.tricks = (counts.tricks || 0) + 1; return; }
+            // good, third cut (grade-b, 2026-12-22): the second cut's straight-only jump (16 m clear, within 0.2 rad) found one in
+            // the run. Now a hop whenever the next gate is 11 m off and the board within 0.3 rad of it (2.5 s apart), and a GRAB in
+            // the air (X tapped: a clean minimum grab, TrickMachine.MIN_TAP_GRAB_SEC) in place of the Y spin that needs a big air.
+            if (good && st.grounded && f - lastJump > 150 && gd > 11 && Math.abs(err) < 0.3) { press('A'); release('A'); lastJump = f; airF = f; trickDone = false; counts.presses++; }
+            if (good && airF > 0 && !st.grounded && !trickDone && f - airF >= 4) { press('X'); release('X'); trickDone = true; counts.tricks = (counts.tricks || 0) + 1; }
             stick(sx, 0);
           },
           status: () => ({ kind, sense, ...counts }),
@@ -228,14 +231,193 @@
       // SKATE, SURF and FREE RUN: a first, generic rider (no seam read): the stick forward with a slow carve side to side, the pop
       // (A) on a beat and a trick (B, then Y) in the air it makes; skate pushes (X) between pops. Good: every 2 s; poor: every 5 s,
       // no second trick, no push. If a mode needs more reading than this to be played well, its run says so and it ships 0.
-      skateboard() { return rider(true); },
-      surf() { return rider(false); },
-      freerun() { return rider(false); },
+      // SKATE (grade-b, 2026-12-22): the good skater LINKS — grade-rig's rider landed 56 tricks but every landing ended the chain (best
+      // x4). Through the mode's own read-only probe (__FEL_DEV__.skate: grounded, the manual and its needle): an ollie, two air tricks
+      // (B, Y), and on the landing B for a manual held on the needle (the stick follows the needle's sign: BalanceChannel counters a
+      // stick that MATCHES it) for 0.4 s, then the ollie out of it — the chain carries on. The poor skater is grade-rig's rider.
+      skateboard() {
+        if (!good) return rider(true);
+        let wasGround = true, airAt = -1, landAt = -1, manualAt = -1, lastA = -99, steerX = 0, prevYaw = null, senseAcc = 0, senseN = 0, sense = 1, coinT = null;
+        const tap = (b) => { press(b); release(b); counts.presses++; };
+        return {
+          tick(f) {
+            const sk = dev() && typeof dev().skate === 'function' ? dev().skate() : null;
+            if (!sk) { stick(Math.sin(f / 45) * 0.7, -0.6); if (f % 120 === 30) tap('A'); return; }
+            // h3: the line goes through the coins (the recipe's Coins and the plaza's goal lines): the nearest coin within 25 m ahead of
+            // the board, steered to on the board's yaw (the stick's sense learnt from the first turns); none near, the weave
+            const yaw = (sk.rot && sk.rot.y) || 0; const scn = dev() && dev().scene;
+            if (prevYaw !== null && Math.abs(steerX) > 0.3 && sk.grounded && !sk.manual) { const dy = ((yaw - prevYaw + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; senseAcc += dy * steerX; senseN++; if (senseN === 90) sense = senseAcc >= 0 ? 1 : -1; }
+            prevYaw = yaw;
+            let target = null, td = 25;
+            if (scn && f % 6 === 0) { for (const m of scn.meshes) { if (m.name !== 'coin' || !m.isEnabled() || !m.isVisible) continue; const p = m.getAbsolutePosition(); const d = Math.hypot(p.x - sk.pos.x, p.z - sk.pos.z); const fwd = Math.sin(yaw) * (p.x - sk.pos.x) + Math.cos(yaw) * (p.z - sk.pos.z); if (d < td && fwd > -2) { td = d; target = p; } } coinT = target; }
+            target = coinT;
+            if (target && senseN >= 90) { const want = Math.atan2(target.x - sk.pos.x, target.z - sk.pos.z); let e = want - yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; steerX = Math.max(-1, Math.min(1, 1.6 * e * sense)); }
+            else steerX = Math.sin(f / 45) * 0.6;
+            if (sk.manual) { const n = sk.manualNeedle || 0; stick(Math.max(-1, Math.min(1, n * 2.2)), -0.2); } else stick(steerX, -0.6);
+            if (f % 40 === 20 && sk.grounded && !sk.manual) { press('X'); release('X'); }   // a push
+            if (!sk.grounded && wasGround) airAt = f;
+            if (sk.grounded && !wasGround) { landAt = f; manualAt = -1; }
+            wasGround = sk.grounded;
+            if (!sk.grounded && airAt > 0) {
+              if (f === airAt + 10) tap('B');
+              if (f === airAt + 22) tap('Y');
+              return;
+            }
+            if (sk.bailing) return;
+            if (landAt > 0 && f === landAt + 2 && !sk.manual) { tap('B'); manualAt = f; counts.manuals = (counts.manuals || 0) + 1; return; }
+            if (sk.manual && manualAt > 0 && f - manualAt >= 24 && f - lastA > 30) { tap('A'); lastA = f; return; }
+            if (!sk.manual && f - lastA > 90) { tap('A'); lastA = f; }
+          },
+          status: () => ({ kind, ...counts }),
+        };
+      },
+      // SURF (grade-b, 2026-12-22): grade-rig's generic rider held the trim forward (no pump ever: SurfBreakMode counts a pump when
+      // the stick's y crosses from one committed side to the other inside PUMP_WINDOW_SEC 1.15 s) and threw B in the air (refused:
+      // B is a wave move ON THE FACE). Good: the trim rocked back and forth every 0.45 s (the pump, and a worked tube: a stick off
+      // centre is what makes a barrel pay), a wave move on the face (B, then X, a different held direction each time), a pop (A)
+      // and an air (Y) off the lip. Poor: the trim held forward, a wave move every 5 s, no air. Reads scene.metadata.surf.state.
+      surf() {
+        let lastMove = -99, popF = -99, aired = true, n = 0;
+        const tap = (b) => { press(b); release(b); counts.presses++; };
+        return {
+          tick(f) {
+            const m = meta().surf; const st = m && m.state ? m.state() : null;
+            if (f === 30) tap('A');
+            if (!st) return;
+            const y = good ? (Math.floor(f / 27) % 2 ? 0.85 : -0.85) : -0.6;
+            const x = good ? 0.35 * Math.sin(f / 50) : 0.3 * Math.sin(f / 45);
+            stick(x, y);
+            if (st.wipedOut) return;
+            if (st.grounded && f - lastMove > (good ? 80 : 300)) { const b = good && n % 2 ? 'X' : 'B'; n++; tap(b); lastMove = f; counts.moves = (counts.moves || 0) + 1; return; }
+            if (good && st.grounded && f - popF > 170 && f - lastMove > 30) { tap('A'); popF = f; aired = false; return; }
+            if (good && !aired && !st.grounded && f - popF >= 5) { tap('Y'); aired = true; counts.airs = (counts.airs || 0) + 1; }
+          },
+          status: () => ({ kind, ...counts }),
+        };
+      },
+      // FREE RUN (grade-b, 2026-12-22): grade-rig's generic rider (a weave, A then B then a Y twist every 2 s) bailed 11 times: the
+      // twist rarely came round, and the slab's GAPS (freeRunCourse gap(): the whole width, 2.7-3.7 m) dropped it to the checkpoint.
+      // This runner reads the mode's own seam (scene.metadata.freerun.state: x/z, speed, state, the verbs the speed allows, the
+      // vault's distance, the course pieces) and runs the LOW lane (x -6: vaults, bars, loose hazards): A to clear each gap,
+      // A on the vault at its lead (FreeRunFlow VAULT.leadSec 0.16 s; good ±0.03 s, poor 0.1-0.25 s off), B under a bar, X
+      // at a hazard, Y (the overdrive) on a full kinetic meter. The stick is camera-relative: its sense is measured (the
+      // first 0.4 s of running). Poor: late on everything, no hazard kicks, no overdrive, half the gaps jumped late.
+      freerun() {
+        const LOW = -6;
+        let lastBails = 0, prevState = '', latchAt = -99, basis = null, lastL = -99;
+        let started = false, prevZ = null, prevX = 0, sense = 0, cal = 0, calX = 0, lastA = -99, lastB = -99, lastX = -99, lastY = -99, vErr = 0, vFor = null;
+        const tap = (b) => { press(b); release(b); counts.presses++; };
+        return {
+          tick(f) {
+            const m = meta().freerun; if (!m || !m.state) { if (f === 30) tap('A'); return; }
+            const s = m.state();
+            if (s.phase !== 'run') { if (!started && f % 60 === 30) tap('A'); return; }
+            started = true;
+            // the rig's read of where the run goes wrong: where each bail happened (the first 8), and what was ahead then
+            if (s.bails > lastBails) { lastBails = s.bails; if ((counts.bailAt = counts.bailAt || []).length < 8) { const nx = s.pieces.filter((q) => q.z + q.d / 2 > s.z - 4 && q.z - q.d / 2 < s.z + 2).map((q) => `${q.kind}@${q.x},${q.z}/${q.w}x${q.d}`).join(' '); counts.bailAt.push(`${prevX.toFixed(1)},${(prevZ ?? 0).toFixed(1)} ${prevState} | ${nx}`); } }
+            prevState = s.state;
+            const dz = prevZ === null ? 0 : s.z - prevZ, dx = s.x - prevX; prevZ = s.z; prevX = s.x;
+            // grade-b h2: the stick is CAMERA-relative on a basis LATCHED the frame it leaves the deadzone (CameraDirector
+            // stickWorldLatched), and h1's bot never let go: the basis was the start shot's, and the runner went off the side of the
+            // slab 53 times. Now the stick comes back to centre for one frame every 40 (a fresh latch), and the push is solved on the
+            // camera's flat basis of that moment: world heading d = F·(−y) + R·x, so x = d·R, y = −d·F.
+            void dz; void dx; void sense; void cal; void calX;
+            const cam = dev() && dev().scene && dev().scene.activeCamera;
+            if (!cam) return;
+            if (f - latchAt >= 40 || !basis) {
+              stick(0, 0); latchAt = f;
+              const ax = cam.position.clone(); ax.set(0, 0, 1); const F = cam.getDirection(ax); ax.set(1, 0, 0); const R = cam.getDirection(ax);
+              const nf = Math.hypot(F.x, F.z) || 1, nr = Math.hypot(R.x, R.z) || 1;
+              basis = { fx: F.x / nf, fz: F.z / nf, rx: R.x / nr, rz: R.z / nr };
+              return;
+            }
+            // h3: a gap with an anchor over it (the grapple's, GRAPPLE.reachM 9, 7.5 m up) is crossed under the anchor: the line is the
+            // anchor's x from 14 m out; otherwise the low lane. h2's runner reached z 84 and fell into that gap 26 times from x −6,
+            // out of the anchor's reach and short of the 2.7 m on a checkpoint's run-up.
+            const anc = s.pieces.find((q) => q.kind === 'anchor' && q.z - s.z > 1 && q.z - s.z < 14);
+            const lineX = anc ? anc.x : LOW;
+            const a = Math.max(-0.35, Math.min(0.35, (lineX - s.x) * 0.12)), wx = Math.sin(a), wz = Math.cos(a);
+            let sx = wx * basis.rx + wz * basis.rz, sy = -(wx * basis.fx + wz * basis.fz); const n = Math.hypot(sx, sy) || 1; sx /= n; sy /= n;
+            stick(sx, sy);
+            const ahead = (kind, lo, hi) => s.pieces.find((q) => q.kind === kind && (kind === 'gap' || Math.abs(q.x - s.x) < q.w / 2 + 0.6) && q.z - q.d / 2 - s.z >= lo && q.z - q.d / 2 - s.z <= hi);
+            // h3: the grapple, on the ground or in the air (grapple() asks only for an anchor in reach): a gap ahead or under the runner
+            // with the anchor in reach is swung across (h2's s9 grappled once and fell short of the same 2.7 m gap 23 times)
+            if (good && s.anchor && f - lastL > 30 && (s.state === 'ground' || s.state === 'air') && s.pieces.some((q) => q.kind === 'gap' && q.d > 0 && q.z + q.d / 2 > s.z && q.z - q.d / 2 - s.z < 6)) { press('L1'); release('L1'); lastL = f; counts.grapples = (counts.grapples || 0) + 1; return; }
+            if (s.state === 'ground') {
+              const v = Math.max(1, s.speed);
+              // a gap: jump so the take-off is 0.15 s (good) before its edge; poor: late, sometimes past it
+              const g = ahead('gap', -0.2, 6);
+              // h3: the take-off AT the lip (0.04 s, good): h2's 0.15 s gave away 0.15 × v of the jump on a gap a checkpoint's run-up barely clears
+              if (g && f - lastA > 20) { const lead = (g.z - g.d / 2 - s.z) / v; if (lead <= (good ? 0.04 : 0.02 + rnd() * 0.08)) { tap('A'); lastA = f; return; } }
+              if (s.verbs.includes('VAULT')) {
+                if (vFor === null) { vFor = f; vErr = good ? gauss() * 0.03 : (rnd() < 0.5 ? -1 : 1) * (0.1 + rnd() * 0.15); }
+                if (s.vaultDist / v - 0.16 <= vErr && f - lastA > 20) { tap('A'); lastA = f; vFor = null; return; }
+              } else vFor = null;
+              if (s.verbs.includes('SLIDE') && f - lastB > 30) { tap('B'); lastB = f; return; }
+              if (good && ahead('hazard', 0.3, 2.2) && f - lastX > 30) { tap('X'); lastX = f; return; }
+              if (good && s.kinetic >= 100 && f - lastY > 120) { tap('Y'); lastY = f; }
+            }
+          },
+          status: () => ({ kind, sense, ...counts }),
+        };
+      },
       // PENALTIES (PenaltyMode, classic pens: the run asks for them with ?pens=classic, the choice the mode saves for a player): from
       // the HUD (__FEL_QA__.rawHud) — on our kick the stick puts the reticle (the 'reticle' mesh) on a corner, A starts the wave, A
       // again when kickPower reaches the bot's power (good: 55-62, driven and straight; poor: anywhere 15-98); on theirs (the dive
       // line up) one dive, left or right; A skips a result beat. Good and poor guess the dive the same way (a coin).
       penalty() {
+        // grade-b (2026-12-22), the GOOD player rewritten on the mode's read-only probe seam (scene.metadata.penaltyRead): grade-rig's
+        // good kicker aimed 2.1 m off centre at chest height (inside the keeper's reach, KEEPER_REACH 0.9 round his 2.2 m dive) and
+        // kept with a coin. Now the kick goes where the keeper's dive (always to a post) leaves room — 0.5 m off centre, 1 m up (h3; see
+        // below) — a fresh coin for the side each kick, power 0.48-0.53 (a driven kick: no curl, little wobble), no feints (each one adds
+        // wobble). In goal it reads the kicker's run-up across the spot (the tell, honest 70 % of the time in regulation): a lean
+        // of 0.35 m or more is a corner, dived that way the frame the ball is struck (KeeperCore gradeDive: perfect inside
+        // 0.09 s); a straight run-up stays big in the middle (▼). The poor player is grade-rig's.
+        if (good) {
+          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0;
+          const tapA = (f) => { press('A'); upAt = f + 3; lastA = f; counts.presses++; };
+          const dp = (d) => { emit({ t: 'dpad', dir: d, pressed: true }); emit({ t: 'dpad', dir: d, pressed: false }); };
+          return {
+            tick(f) {
+              if (upAt > 0 && f >= upAt) { upAt = -1; release('A'); }
+              const m = meta().penaltyRead; const s = m && m.state ? m.state() : null; if (!s) return;
+              const h = hud();
+              if (s.keeping) {
+                if (!wasKeeping) { wasKeeping = true; dived = false; lean = 0; }
+                if (s.struck && lean === 0) lean = s.kickerX || 1e-3;
+                if (!dived && s.ballLive && lean !== 0) { dived = true; if (Math.abs(lean) >= 0.35) dp(lean > 0 ? 'right' : 'left'); else dp('down'); counts.dives = (counts.dives || 0) + 1; }
+                stick(0, 0); return;
+              }
+              wasKeeping = false;
+              if (s.phase === 'power' || typeof h.kickPower === 'number') {
+                stick(0, 0);
+                if (!fired && typeof h.kickPower === 'number' && h.kickPower >= want) { fired = true; tapA(f); stick(0, 0); (counts.kicks = counts.kicks || []).push(`${s.reticleX.toFixed(2)},${s.reticleY.toFixed(2)}@${h.kickPower}`); }
+                return;
+              }
+              if (s.phase !== 'aim') { if (s.phase === 'keep' && f - lastA > 60 && upAt < 0) tapA(f); return; }   // a result beat: A skips it
+              if (fired) { fired = false; aimF = -1; }
+              if (aimF < 0) { aimF = f; side = rnd() < 0.5 ? -1 : 1; want = 48 + rnd() * 5; }   // h2: the press lands a frame or two after the read, and past 0.6 the meter curls the kick in (signed > 0.2): 48-53
+              // h3: in the classic pen the keeper ALWAYS goes to a post (keeperTargetX = ±2.2, the side his read picks), so the netting at
+              // 3.2 is inside his reach whenever he reads it (h2: 0 of 5) and the poor kicker's middles went in (10). The good kicker
+              // goes where he has left: 0.5 m off centre, knee high, on the side of a fresh coin
+              // h4: ONE feint first (a snap across and back inside 450 ms: the classic pen's style, paid on a goal; each adds
+              // FEINT_WOBBLE, so one, not the two MAX_FEINTS allows), then the aim
+              const fa = f - aimF;
+              if (fa >= 4 && fa < 16) { stick(fa < 10 ? 1 : -1, 0); return; }
+              const tx = side * 0.5, ty = 1.0;
+              const ex = tx - s.reticleX, ey = ty - s.reticleY;
+              stick(Math.max(-1, Math.min(1, ex / 0.4)), Math.max(-1, Math.min(1, -ey / 0.3)));
+              // h3: the seam reads 'aim' through the result beat too (the reticle is frozen there): h2's 240-frame fallback A skipped the
+              // beat and a second one 40 frames later kicked from wherever the reticle had got to (x 2.13 = 40 frames at 3.2 m/s, inside
+              // the keeper's reach). Now a frozen reticle under a pushed stick is the beat: A skips it, and the aim starts again.
+              const movedR = Math.abs(s.reticleX - prevRX) + Math.abs(s.reticleY - prevRY) > 1e-4; prevRX = s.reticleX; prevRY = s.reticleY;
+              frozen = (Math.abs(ex) > 0.1 || Math.abs(ey) > 0.1) && !movedR ? frozen + 1 : 0;
+              if (frozen > 20 && f - lastA > 30 && upAt < 0) { tapA(f); frozen = 0; aimF = f - 16; }
+              else if (f - aimF > 40 && Math.abs(ex) < 0.08 && Math.abs(ey) < 0.08 && f - lastA > 30 && upAt < 0) tapA(f);
+            },
+            status: () => ({ kind, ...counts }),
+          };
+        }
         let side = 1, aimF = -1, want = 60, fired = false, dived = false, lastDive = '', upAt = -1, lastA = 0, lastSide = 0;
         const tapA = (f) => { press('A'); upAt = f + 3; lastA = f; counts.presses++; };
         return {
@@ -268,18 +450,164 @@
       // FOOTBALL (FootballRushMode; no probe seam outside a dev build, so no read of the defense): straight downfield with a weave,
       // the evades on a cycle (juke X, spin B, hurdle A) and the truck (RT) every 2.5 s. Good: an evade every 0.75 s; poor: one every
       // 3 s, no truck. If running blind does not play it well, it ships 0 until a bot can read the defense.
+      // FOOTBALL (grade-b, 2026-12-22): grade-rig's blind runner (no read of the defence) landed no evades. This one reads the field
+      // through the mode's read-only probe seam (scene.metadata.footballRead, published only on an agent run): the kick in the air
+      // (move under where it comes down, A at the landing: KickoffReturn CATCH perfect within k 0.07), the snap (the stick
+      // forward), then on the run the open lane (the x that keeps the most room from the defenders ahead), an evade when a man
+      // is 1.8 m off (the juke AWAY from him, then a spin, then a hurdle: a style chain), and the truck (RT) through a man dead
+      // ahead when it is ready. The stick is camera-relative: its sense is measured on the first 0.25 s it moves the runner.
+      // Poor: no catch press, straight down the middle, an evade every 3 s whoever is near, no truck.
       football() {
-        const DODGES = ['X', 'B', 'A'];
-        let n = 0;
+        let sense = 0, cal = 0, calX = 0, lastEv = -99, evN = 0, truckOff = -1, caught = false, prevNi = -1, prevNd = 1e9;
+        const cl = (v) => Math.max(-1, Math.min(1, v));
+        const tap = (b) => { press(b); release(b); counts.presses++; };
+        const calibrate = (s) => { if (cal === 0) calX = s.x; stick(0.7, s.kickUp ? 0 : -1); if (++cal >= 15) { if (Math.abs(s.x - calX) > 0.05) sense = s.x - calX > 0 ? 1 : -1; else cal = 0; } };
         return {
           tick(f) {
-            stick(Math.sin(f / 50) * 0.5, -1);
-            const every = good ? 45 : 180;
-            if (f % every === 0) { const b = DODGES[n++ % 3]; press(b); release(b); counts.presses++; }
-            if (good && f % 150 === 75) emit({ t: 'trigger', side: 'R', value: 1 });
-            if (good && f % 150 === 100) emit({ t: 'trigger', side: 'R', value: 0 });
+            const m = meta().footballRead; if (!m || !m.state) return;
+            const s = m.state(); if (s.ended) return;
+            if (truckOff > 0 && f >= truckOff) { emit({ t: 'trigger', side: 'R', value: 0 }); truckOff = -1; }
+            if (s.kickUp) {
+              if (good && sense === 0) { calibrate(s); return; }
+              if (good) stick(cl((s.kickLand.x - s.x) * 0.6) * sense, cl(-(s.kickLand.z - s.z) * 0.6));
+              if (good && !caught && s.kickK >= 0.985) { tap('A'); caught = true; counts.catches = (counts.catches || 0) + 1; }
+              return;
+            }
+            caught = false;
+            if (s.preSnap) { stick(0, -1); return; }
+            if (s.downed) { stick(0, 0); return; }
+            if (good && sense === 0) { calibrate(s); return; }
+            const ahead = s.defenders.filter((d) => d.state !== 'downed' && d.z - s.z > -1 && d.z - s.z < 14);
+            if (!good) {
+              stick(0, -1);
+              if (f % 180 === 0) { tap(['X', 'B', 'A'][evN++ % 3]); counts.evades = (counts.evades || 0) + 1; }
+              return;
+            }
+            // the open lane: the x (every 2 m across the field) with the most room from the men ahead, nearer men counting more
+            let bestX = s.x, best = -1e9;
+            for (let x = -s.halfX + 2; x <= s.halfX - 2; x += 2) {
+              let room = 99; for (const d of ahead) room = Math.min(room, Math.abs(d.x - x) * (1 + Math.max(0, d.z - s.z) * 0.12));
+              const v = room - 0.15 * Math.abs(x - s.x); if (v > best) { best = v; bestX = x; }
+            }
+            stick(cl((bestX - s.x) * 0.35) * sense, -1);
+            // grade-b h2: an evade counts only when the tackle lands INSIDE the move (its i-frames: spin 0.6 s, hurdle 0.5 s, the truck's
+            // window 0.5 s; the contact radius is 0.9 m, MobPool.update). h1's bot moved at 1.8 m and slipped past: 12 moves, 1 evade.
+            // Now the move goes when the closing man is under 0.2 s from contact, on his closing speed, and no juke (it steps away from
+            // the contact the move is for).
+            let near = null, nd = 1e9, ni = -1; s.defenders.forEach((d, i) => { if (d.state === 'downed') return; const dd = Math.hypot(d.x - s.x, d.z - s.z); if (dd < nd) { nd = dd; near = d; ni = i; } });
+            const closing = ni === prevNi && prevNd < 1e8 ? (prevNd - nd) * 60 : 0; prevNi = ni; prevNd = nd;
+            if (near && !s.dodging && f - lastEv > 12 && nd < 2.4 && closing > 1 && (nd - 0.9) / closing < 0.12) {   // h3: 0.2 s out → 0.12 s (h2: 16 moves, 5 evades)
+              if (s.truckReady && evN % 2 === 1) { emit({ t: 'trigger', side: 'R', value: 1 }); truckOff = f + 20; counts.trucks = (counts.trucks || 0) + 1; }
+              else { tap(evN % 3 === 2 ? 'A' : 'B'); counts.evades = (counts.evades || 0) + 1; }
+              evN++; lastEv = f;
+            }
+          },
+          status: () => ({ kind, sense, ...counts }),
+        };
+      },
+      // DANCE (grade-b, 2026-12-22): the cue lane's own read through the mode's read-only probe seam (scene.metadata.danceRead: the
+      // heard song clock and the next step to be judged, with when it lands), on the audio clock the rig now drives off its
+      // virtual clock (drive.mjs). A to start the count-in, then one tap per step: good within ±15 ms of the step, poor 80-200 ms
+      // off and one step in three left alone.
+      dance() {
+        let done = -1, err = 0, armedFor = -1, upAt = -1, skip = false;
+        return {
+          tick(f) {
+            if (upAt > 0 && f >= upAt) { upAt = -1; release('A'); }
+            const m = meta().danceRead; const s = m && m.state ? m.state() : null;
+            if (!s) return;
+            if (s.phase === 'pick') { if (f % 90 === 45) { press('A'); upAt = f + 4; } return; }
+            if (!s.next) return;
+            const t = s.next.time;
+            if (armedFor !== t) { armedFor = t; err = good ? gauss() * 0.015 : (rnd() < 0.5 ? -1 : 1) * (0.08 + rnd() * 0.12); skip = !good && rnd() < 0.33; }
+            if (done !== t && !skip && upAt < 0 && s.heard >= t + err) { done = t; press('A'); upAt = f + 3; counts.presses++; }
           },
           status: () => ({ kind, ...counts }),
+        };
+      },
+      // CARNIVAL (grade-b, 2026-12-22): the night's six events, each its own verb, read only from what the mode shows: the event on
+      // stage (scene.metadata.felCarnivalEvent), the HUD's clock, the rival's wind-up clip, the coins' meshes and the hero
+      // (__FEL_QA__.hero). Good / poor per event:
+      //   SLAM RUSH       RT squeezed to the gold band (0.85, SLAM_TOL 0.12) and let go / poor: anywhere 0.4-1
+      //   STRIKE STORM    GO, TRICK, POWER in turn (the trio bonus) as fast as the strikes settle / poor: GO every half second
+      //   TRICK GAUNTLET  pop, a flip at +10 frames, landed before the deck comes down / poor: a pop every 2 s
+      //   HOT SHOT        the stick to a top corner, GO, GO again near the top of the meter / poor: dead centre, any power
+      //   COIN STORM      the stick to the nearest coin, on the camera's latched basis (re-latched every 40 frames) / poor: a slow circle
+      //   REVERSAL        GO 0.5 s into the wind-up (the window 0.35-0.65 s) / poor: 0.1-0.3 s in (too early)
+      carnival() {
+        let ev = null, evAt = 0, slamAt = -1, hotPhase = 0, hotAt = 0, side = 1, windAt = -1, answered = false, latchAt = -99, basis = null, trio = 0;
+        const tap = (b) => { press(b); release(b); counts.presses++; };
+        const sc = () => (dev() && dev().scene) || (window.__FEL_QA__ && window.__FEL_QA__.scene && window.__FEL_QA__.scene());
+        return {
+          tick(f) {
+            const id = meta().felCarnivalEvent || null;
+            const h = hud();
+            if (id !== ev) { ev = id; evAt = f; slamAt = -1; hotPhase = 0; windAt = -1; answered = false; basis = null; counts.events = (counts.events || 0) + (id ? 1 : 0); if (id) (counts.evs = counts.evs || []).push(id); }
+            if (!id) { if (f % 90 === 45) tap('A'); return; }
+            if (f - evAt > 26 * 60 && f % 90 === 45) { tap('A'); return; }   // the board after an event: GO for the next
+            const t = (f - evAt);
+            switch (id) {
+              case 'slam_rush': {
+                if (slamAt < 0 || t - slamAt > 45) { slamAt = t; emit({ t: 'trigger', side: 'R', value: good ? 0.85 : 0.4 + rnd() * 0.6 }); }
+                else if (t - slamAt === 12) emit({ t: 'trigger', side: 'R', value: 0 });
+                break;
+              }
+              case 'strike_storm': {
+                if (good ? t % 9 === 0 : t % 30 === 0) { tap(good ? ['A', 'B', 'Y'][trio++ % 3] : 'A'); }
+                break;
+              }
+              case 'trick_gauntlet': {
+                const cyc = good ? 64 : 120, k = t % cyc;
+                if (k === 0) tap('A');
+                if (k === 10) tap(good ? 'B' : 'Y');
+                break;
+              }
+              case 'hot_shot': {
+                if (hotPhase === 0) { side = good ? -side || 1 : rnd() < 0.5 ? -1 : 1; hotPhase = 1; hotAt = t; }
+                // h4 (good): the reticle is NOT re-centred between shots, so h3's fixed 50-frame push from wherever it was left the
+                // second shot near the middle (inside 0.9 m the keeper always saves). Now it steers the 'reticle' mesh to the corner
+                // past 2.4 m (never saved; on target inside 3.6) at the goal's middle height, then shoots
+                if (hotPhase === 1 && good) {
+                  const r = sc() && sc().getMeshByName('reticle');
+                  const ex = r ? side * 2.9 - r.position.x : 0, ey = r ? 1.3 - r.position.y : 0;
+                  stick(Math.max(-1, Math.min(1, ex / 0.3)), Math.max(-1, Math.min(1, -ey / 0.3)));
+                  if ((r && Math.abs(ex) < 0.1 && Math.abs(ey) < 0.1) || t - hotAt > 150) { stick(0, 0); tap('A'); hotPhase = 2; hotAt = t; }
+                } else if (hotPhase === 1) { stick(0, 0); if (t - hotAt >= 10) { tap('A'); hotPhase = 2; hotAt = t; } }
+                else if (hotPhase === 2 && t - hotAt >= (good ? 48 : 10 + Math.floor(rnd() * 60))) { tap('A'); hotPhase = 3; hotAt = t; }
+                else if (hotPhase === 3 && t - hotAt >= (good ? 45 : 120)) hotPhase = 0;
+                break;
+              }
+              case 'coin_storm': {
+                const s = sc(); const q = window.__FEL_QA__; const hero = q && q.hero ? q.hero() : null; const cam = s && s.activeCamera;
+                if (!s || !hero || !cam) break;
+                if (!good) { stick(Math.cos(t / 60) * 0.5, Math.sin(t / 60) * 0.5); break; }
+                if (t - latchAt >= 40 || !basis) {
+                  stick(0, 0); latchAt = t;
+                  const ax = cam.position.clone(); ax.set(0, 0, 1); const F = cam.getDirection(ax); ax.set(1, 0, 0); const R = cam.getDirection(ax);
+                  const nf = Math.hypot(F.x, F.z) || 1, nr = Math.hypot(R.x, R.z) || 1; basis = { fx: F.x / nf, fz: F.z / nf, rx: R.x / nr, rz: R.z / nr };
+                  break;
+                }
+                const hp = hero.getAbsolutePosition ? hero.getAbsolutePosition() : hero.position;
+                let best = null, bd = 1e9;
+                for (const m of s.meshes) { if (m.name !== 'coin' || !m.isEnabled() || !m.isVisible) continue; const p = m.getAbsolutePosition(); const d = Math.hypot(p.x - hp.x, p.z - hp.z); if (d < bd) { bd = d; best = p; } }
+                if (!best) { stick(0, 0); break; }
+                const wx = (best.x - hp.x) / bd, wz = (best.z - hp.z) / bd;
+                let sx = wx * basis.rx + wz * basis.rz, sy = -(wx * basis.fx + wz * basis.fz); const n = Math.hypot(sx, sy) || 1; stick(sx / n, sy / n);
+                break;
+              }
+              case 'counter_strike': {
+                const s = sc();
+                const winding = !!(s && s.animationGroups.some((g) => g.isPlaying && /windup/i.test(g.name)));
+                if (winding && windAt < 0) { windAt = t; answered = false; }
+                if (!winding && windAt >= 0 && t - windAt > 50) windAt = -1;
+                if (windAt >= 0 && !answered && t - windAt >= (good ? 30 : 6 + Math.floor(rnd() * 12))) { answered = true; tap('A'); }
+                break;
+              }
+              default: if (t % 20 === 0) tap('A');
+            }
+            void h;
+          },
+          status: () => ({ kind, ev, ...counts }),
         };
       },
       brainbrawl() { return quizzer(() => { const m = meta(); return m.qaCard ? { key: m.qaCard.prompt + '|' + m.qaCard.options.join('|'), right: typeof m.qaAnswer === 'number' ? m.qaAnswer : 0, n: m.qaCard.options.length } : null; }); },
@@ -320,7 +648,7 @@
     function racer(seam) {
         const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
         const cl = (v) => Math.max(-1, Math.min(1, v));
-        let gas = -1, brake = -1, skipped = false;
+        let gas = -1, brake = false, skipped = false, brakeOn = false;
         return {
           tick(f) {
             const m = meta()[seam]; if (!m || !m.state) return;
@@ -328,20 +656,36 @@
             if (seam === 'aero' && st.flyover && !skipped && f % 30 === 0) { press('A'); release('A'); skipped = true; }
             if (st.done || st.finished) { if (gas !== 0) { emit({ t: 'trigger', side: 'R', value: 0 }); gas = 0; } stick(0, 0); return; }
             const go = typeof st.start === 'string' && !st.start.startsWith('count');
-            const g = go ? (good ? 1 : 0.7) : 0;
+            // kart, good (grade-b): lift to 0.45 only when well over the corner's holdable speed (below)
+            // h3: the kart's good driver BRAKES (LT 0.5, off the gas) when it is 2 m/s over the corner ahead's holdable speed: h2's lift (gas
+            // 0.6) carried 26 m/s into a 23 m/s corner and the kart left the track at frame 2100 (lateral 15 m) and never found gate 6 again
+            const lift = seam === 'kart' && good && typeof st.holdV === 'number' && st.speed > st.holdV + 2;
+            if (seam === 'kart' && good && lift !== brakeOn) { emit({ t: 'trigger', side: 'L', value: lift ? 0.5 : 0 }); brakeOn = lift; }
+            const g = go ? (good ? (lift ? 0 : 1) : 0.7) : 0;
             if (g !== gas) { emit({ t: 'trigger', side: 'R', value: g }); gas = g; }
             if (!go) return;
             let want;
-            if (seam === 'kart') want = typeof st.aheadYaw === 'number' ? st.aheadYaw : st.tangentYaw;
+            if (seam === 'kart') want = typeof st.aheadYaw === 'number' ? st.aheadYaw : st.tangentYaw;   // (h3 tried a lateral term on top: it swung the kart ±11 m)
             else { const t = st.tangent; if (!t) return; want = Math.atan2(t.x, t.z) - Math.max(-0.6, Math.min(0.6, 0.06 * (st.lateral || 0))); }
             const err = wrap(want - (st.heading || 0));
-            let sx = good ? cl(2.2 * err) : cl(1.1 * err + 0.35 * Math.sin(f / 40));
+            // h2: the kart's good driver steers at 1.4 x the error (grade-rig's 2.2 overshot into the wall at speed: h1 stalled after 6 gates
+            // while the poor driver's 1.1 lapped three times); the plane keeps 2.2
+            let sx = good ? cl((seam === 'kart' ? 1.4 : 2.2) * err) : cl(1.1 * err + 0.35 * Math.sin(f / 40));
             let sy = 0;
             if (seam === 'aero' && st.pos) sy = cl(0.25 * ((st.lineY || 0) - st.pos.y));
             stick(sx, sy);
             // aero, good: a stunt (B, the roll) on a straight every 3.3 s - the recipe's stunts part, and the pilots who fly them
             if (seam === 'aero' && good && f % 200 === 0 && Math.abs(err) < 0.15) { press('B'); release('B'); counts.stunts = (counts.stunts || 0) + 1; }
-            if (seam === 'kart') { const b = good && typeof st.holdV === 'number' && st.speed > st.holdV + 1.5 ? 1 : 0; if (b !== brake) { emit({ t: 'trigger', side: 'L', value: b }); brake = b; } }
+            // kart, good (grade-b, 2026-12-22): grade-rig's good driver held the BRAKE whenever the speed was 1.5 over the corner's
+            // holdable speed, and the line ahead almost always reads a tighter corner than the kart is in: it crawled 3 gates in
+            // 151 s. Now it lifts (gas 0.45) only well over the holdable speed, burns the boost (R1) on a straight and fires
+            // whatever item a balloon gave it (A) every 4 s.
+            if (seam === 'kart' && f % 300 === 0 && (counts.trace = counts.trace || []).length < 32) counts.trace.push(`${f}:v${st.speed} d${st.along} L${st.lap}/${st.next} lat${st.lateral} hv${st.holdV} cr${st.cornerR} e${err.toFixed(2)} ${st.onRoad ? '' : 'OFF'}`);
+            if (seam === 'kart' && good) {
+              const straight = Math.abs(err) < 0.08 && (st.cornerR || 0) > 60;
+              if (straight !== brake) { if (straight) { press('R1'); counts.boosts = (counts.boosts || 0) + 1; } else release('R1'); brake = straight; }
+              if (f % 240 === 120 && st.item) { press('A'); release('A'); counts.items = (counts.items || 0) + 1; }
+            }
           },
           status: () => ({ kind, ...counts }),
         };
