@@ -4639,9 +4639,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a +3° FOV punch eased back over 240 ms at takeoff and a damped 0.07 m / 110 ms micro shake on contact (hit-stop 48 ms light, 80 ms heavy, never over 90 ms; flash gold #FFD700 / cyan #00E5FF). Reduced motion: no shake, no flash, no FOV punch, 30 ms hit-stop, half the particles. Presentation only: gameplay timing is unchanged. 0 = the camera exactly as before. ?look=legacy always wins. Applies on the next game load.',
   },  // lane/models-c (docs/MODELS-PASS-AUDIT.md §5 phases 2–5): the creatures. Each 0 = today exactly.
   {
-    id: 'art.creatureBodyV1', label: 'Creatures: the garden body on the road, one mesh (1) / the capsule stand-in (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    id: 'art.creatureBodyV1', label: 'Creatures: the garden body on the road, one mesh (1) / the capsule stand-in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/adventure/world/creatureBody.ts ART_CREATURE_BODY_V1',
-    hint: 'Models pass phase 2. 1 = the creature partner in the story, the yard, the Coast and the Battle Royale, and the Coast creatures, wear the Sanctuary body (species, stage, line, tint, accessory) baked into one mesh, moving by its speed, a tucked pose in the air and a squash on landing. A body that will not build falls back to the capsule. 0 = the capsule stand-in exactly as before. Applies to bodies built after the change.',
+    hint: 'Models pass phase 2. 1 = the creature partner in the story, the yard, the Coast and the Battle Royale, and the Coast creatures, wear the Sanctuary body (species, stage, line, tint, accessory) baked into one mesh, moving by its speed, a tucked pose in the air and a squash on landing, sized to read as big as the capsule and never past its reach (lane/creature-size). A body that will not build falls back to the capsule. 0 = the capsule stand-in exactly as before. Applies to bodies built after the change.',
   },
   {
     id: 'art.creatureGait', label: 'Creatures: feet that plant, a hop for the sprout, a lean into turns (1) / the old swing (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
@@ -4649,9 +4649,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Models pass phase 3. 1 = every garden body (the Sanctuary, and the road with art.creatureBodyV1) places its feet: a foot on the ground moves back at the ground speed so it does not slide, the stride lengthens with speed, the sprout hops and holds still between hops, the body leans into a turn and the head leads it. 0 = the swing as before. Applies to bodies built after the change.',
   },
   {
-    id: 'art.foeBodiesV1', label: 'Story foes and bosses: stand-ins that move, one mesh each (1) / the boxes and capsules (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    id: 'art.foeBodiesV1', label: 'Story foes and bosses: stand-ins that move, one mesh each (1) / the boxes and capsules (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/adventure/world/foeBodies.ts ART_FOE_BODIES_V1',
-    hint: 'Models pass phase 4. 1 = the story foes, the Glints, Stonebanner and the Stillwarden are built stand-ins (stone with a banner, a bramble critter, a robed caster, a wind sprite, a glowing orb with ribbons, a stone gatekeeper with its weak points set in its surface), each one mesh, moving from their attack timings: a wind-up lean on the tell, a lunge on the strike, a flinch when hit. Hitboxes and timings unchanged. 0 = the boxes and capsules as before. Applies to bodies built after the change.',
+    hint: 'Models pass phase 4. 1 = the story foes, the Glints, Stonebanner and the Stillwarden are built stand-ins (stone with a banner, a bramble critter, a robed caster, a wind sprite, a glowing orb with ribbons, a stone gatekeeper with its weak points set in its surface), each one mesh, moving from their attack timings: a wind-up lean on the tell, a lunge on the strike, a flinch when hit; each as tall on the screen as the shape it replaces, inside its hit circle (lane/creature-size). Hitboxes and timings unchanged. 0 = the boxes and capsules as before. Applies to bodies built after the change.',
   },
   {
     id: 'art.growthReads', label: 'Creatures: a face, membrane wings, paws, the evolution eased in, one mesh in the garden (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',

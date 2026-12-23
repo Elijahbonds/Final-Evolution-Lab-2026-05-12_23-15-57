@@ -7859,7 +7859,6 @@ no bot was tuned toward a grade. No feel or gameplay number changed.
 Evidence: `/tmp/claude-0/s/588657014458/scratchpad/grade-b/evidence/` (each run's JSON as `<mode>-<run>.<hold>.json`, and the end-card
 pictures `<mode>-<run>-end-<portrait|landscape>-<top|card>.jpg`); the sweep records in `/tmp/claude-0/s/588657014458/scratchpad/grade-b/sweep/`.
 
-
 ## football-perf (2026-12-23): football back inside its phone row
 
 Football's row in `mobileBudget.json` is 221 draws, 62 active meshes, 8 bodies, 232 MB of textures and 12 live particles. The row was measured
@@ -7913,3 +7912,67 @@ assumption: that is cheaper on a phone than the draws it saves; it was measured 
 
 Derby, golf, tennis and volleyball need `IDLE_REAL_MS=3000` on the static page, or they never leave loading (the models-p finding). In all of
 them but penalty the worst frame carries far more shadow draws than an ordinary one (30 to 80 against 5 to 18), as football's did.
+
+## creature-size, 2026-12-23 (owner 2026-12-22: "Scale up, then on"; group "Art · models", lane/creature-size)
+
+| Knob | Ships | What changed |
+|---|---|---|
+| `art.creatureBodyV1` | **0 → 1** | The road partner (story, yard, Coast, Battle Royale) and the Coast's creatures wear the garden body, drawn bigger on the road (`ROAD_SIZE` in `creatureBody.ts`) |
+| `art.foeBodiesV1` | **0 → 1** | The story's foes and bosses are the built stand-ins, rebuilt broader and taller inside the same solids (`foeBodies.ts`) |
+
+**A bug found on the way, fixed first.** A baked body's bounding box stayed where the body was built (`bodyBake.ts`, `doNotSyncBoundingInfo`),
+so with either switch at 1 a partner or foe vanished once that spot left the view. In the real game before the fix the story's partner,
+the Battle Royale's summon and the Coast's creatures were not drawn at all. Both switches shipped 0, so no player saw it. It is also why
+the models-c Battle Royale row "showed no change": the body was not being drawn. The box now travels with the body
+(`bodyBake.test.ts` "its box travels with it").
+Checked over live frames (`WATCH=1` in `scripts/probes/creature-size/shots.mts`; Battle Royale upright, the story's camp and Stillwarden
+sideways): bodies on the screen that the engine did not draw were 84 of 302 before the fix and 0 of 301 after it.
+
+**Size on the phone's story camera** (`scripts/probes/creature-size/measure.ts`, CSS px of height at play distance; the old stand-in by its
+box, as models-c measured it, and by what it really shows, since a capsule does not fill its box):
+
+| Body | Old, box (visible) | New, before | New, now |
+|---|---|---|---|
+| Pup, stage 0 / 1 / 2 | 96 / 129 / 162 (72 / 96 / 124) | 80 / 105 / 131; 181 with Kaelor's wings | 98 / 129 / 161; 209 with Kaelor's wings |
+| Strider, stage 0 / 1 / 2 | the same | 103 / 137 / 170; 188 | 104 / 138 / 172 (15 % wider); 190 |
+| Sprout, stage 0 / 1 / 2 | the same | 65 / 86 / 107; 150 | 98 / 130 / 161; 195 |
+| Brute | 395 | 325 | 380 |
+| Stonebanner | 477 | 400 | 463 |
+| Stillwarden | 693 (547) | 510 | 613 |
+| Skitter / caster / flyer / swarm / Glint | 193 / 267 / 170 / 124 / 142 (143 / 211 / 116 / 85 / 97) | 94 / 215 / 93 / 70 / 65 | 153 / 234 / 116 / 87 / 94 |
+
+**The gap, on purpose.** The brute and Stonebanner stand 220 and 274 px wide against the boxes' 297 and 373. The boxes' corners stood
+0.25 to 0.31 m outside the circle the game hits; a player's hit passed through them. The new bodies stay inside that circle at rest, about
+as wide as it allows. In a swing they go no farther than the old boxes did (1.15 m and 1.39 m; the boxes 1.15 and 1.41); the Stillwarden's
+wind-up reaches 2.10 m (1.99 before this lane).
+
+**Kaelor's wings.** Never drawn smaller than lane/kaelor-wings shipped them (1.00 to 1.10 of that size, every species and finish) and
+inside the 1.05 m limit. On the pup and the sprout the tail is drawn in 1 to 7 % to make room. One finish needed more: the pup's Sand
+wing at full size on the full body reached 1.056 m, so that body is 1.13 of the garden's instead of 1.23 (still taller than the
+capsule: 1.46 m to 1.20 m).
+
+**Phone rows**, both switches 0 → 1 with `art.kaelorLine` 1: typical frame (worst frame) as draws / active meshes / texture MB on the GPU.
+At 1 each is the worst of 3 runs (`scripts/probes/creature-size/rows.sh`, seeds 7, 8, 9); at 0 one run. Every row holds; no budget moved.
+
+| Row (budget) | Upright | Sideways |
+|---|---|---|
+| `adventure`, the yard (83 / 34 / 122) | 45 (46) / 18 (19) / 23 → 41 (42) / 16 (17) / 23 | 45 (46) / 19 (19) / 23 → 42 (42) / 17 (17) / 23 |
+| `coast_zone` (164 / 81 / 76) | 82 (106) / 36 (49) / 50 → 75 (99) / 35 (48) / 50 | 92 (121) / 45 (63) / 50 → 83 (110) / 44 (59) / 50 |
+| `adventure_br` (104 / 41 / 203) | 65 (90) / 31 (35) / 147 → 65 (90) / 31 (35) / 147 | 67 (91) / 31 (37) / 147 → 67 (91) / 31 (37) / 147 |
+| `adventure-story`, worst frame (86 / 52 / 48) | 78 / 39 / 30 → 78 / 39 / 30 | 79 / 39 / 30 → 79 / 39 / 30 |
+
+Two sweeps do not exercise these bodies: the Battle Royale's never calls the partner out and the story's never starts a fight. So
+`shots.mts` counts one frozen frame with them on the screen (old stand-in → new, draws / active meshes): the Battle Royale's summon
+66 / 31 → 65 / 32 upright, 67 / 33 → 63 / 31 sideways; the story's camp 72 / 28 → 72 / 28 and 73 / 29 → 62 / 29, Stonebanner 66 / 33 →
+66 / 33 and 67 / 33 → 67 / 33, the Stillwarden 62 / 34 → 61 / 33 and 62 / 34 → 77 / 45 (the hub's trees were in that second frame, not in
+the first). All inside their rows.
+
+**Flags** (looks only: no hitbox, reach, speed, health, damage, timing or camera moved)
+- New: `ROAD_SIZE` pup 1.23, sprout 1.5, strider 1 tall and 1.15 wide (each was 1). The garden keeps its size.
+- Stonebanner's stone `#78716c` → `#8f867d` and red `#7f1d1d` → `#b91c1c`, so it reads against dark stone; its shield is strapped to its
+  chest (on the arm it swung into the torso).
+- Motion, so the bigger bodies stay in their solids and off the ground: a heavy's stride 0.5 → 0.3 rad with flat feet, its breath 2 % →
+  0.8 %, its banner's sway 0.12 → 0.07 rad; the skitter's hop 0.18 → 0.10 of its height.
+- The sprout's body trails its actor by up to 0.46 m in mid-hop (0.38 before): its feet plant, and a bigger body takes a longer hop.
+- Tests: the two that pinned the switches at 0 now pin 1 and set 0 themselves to check the old stand-ins;
+  `storyPhonePerf.test.ts`'s join test asks for the primitives it is about. None loosened.

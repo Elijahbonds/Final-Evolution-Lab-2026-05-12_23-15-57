@@ -2,7 +2,7 @@
 // built twice in a NullEngine scene, one baked; both posed the same way by animateBody; every vertex of the baked mesh must land where a
 // vertex of the unbaked parts is (2e-5 m), its colour must be its part's, and the baked body must be ONE mesh that disposes clean.
 import { describe, expect, it } from 'vitest';
-import { Color3, NullEngine, Scene, Vector3, VertexBuffer, type AbstractMesh } from '@babylonjs/core';
+import { Color3, FreeCamera, NullEngine, Scene, Vector3, VertexBuffer, type AbstractMesh } from '@babylonjs/core';
 import { animateBody, buildGardenBody, type BodySpec, type GardenBody } from './body';
 import { BakeColourPlugin, bakeGardenBody, partColour } from './bodyBake';
 import { NEUTRAL_LOOK } from './growthLook';
@@ -72,6 +72,21 @@ describe('bodyBake: the garden body as one mesh', () => {
     // nothing left behind: no mesh, no node of either body
     expect(sc.meshes.length).toBe(0);
     expect(sc.transformNodes.length).toBe(0);
+  });
+
+  it('lane/creature-size: its box travels with it: a baked body away from where it was built is drawn, and is culled where it is not', () => {
+    const sc = scene();
+    const cam = new FreeCamera('cam', new Vector3(0, 1, 90), sc);
+    cam.setTarget(new Vector3(0, 0.5, 100));
+    const b = buildGardenBody(sc, { id: 'far', shape: 'quad', element: 'fire', stage: 1 });
+    bakeGardenBody(sc, b);
+    b.root.position.set(0, 0, 100);
+    sc.render(); sc.render();
+    expect(sc.getActiveMeshes().length).toBe(1);   // was 0: the world box stayed at the origin, so a road body vanished
+    b.root.position.set(0, 0, 0);
+    sc.render(); sc.render();
+    expect(sc.getActiveMeshes().length).toBe(0);
+    b.dispose();
   });
 
   it('each vertex carries its part colour (an emissive part brighter), drawn by one shared material', () => {

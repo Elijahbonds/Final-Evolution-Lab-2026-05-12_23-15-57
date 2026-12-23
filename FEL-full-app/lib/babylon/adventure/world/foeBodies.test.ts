@@ -3,7 +3,7 @@
 // tests against (a flyer no wider than its placeholder's wing), the Stillwarden's weak points sit where the def puts them with their
 // centres outside the body's solids and nothing of the body in front of them, and it moves from the combat system's tell.
 import { describe, expect, it } from 'vitest';
-import { FreeCamera, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
+import { FreeCamera, NullEngine, Scene, Vector3, VertexBuffer, type AbstractMesh } from '@babylonjs/core';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import type { AdventureActor } from '../contracts';
 import { MONSTERS } from '../combat/monsters/defs';
@@ -31,8 +31,9 @@ const FOES: Array<[string, FoeKind, number, number, string | null]> = [
 ];
 
 describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
-  it('ships 0, and at 0 the hook builds the primitives exactly', () => {
-    expect(ART_FOE_BODIES_V1).toBe(0);
+  // lane/creature-size: the owner turned it on (2026-12-22, "Scale up, then on"); 0 is still the primitives, so the test sets it
+  it('ships 1, and at 0 the hook builds the primitives exactly', () => withKnobs({ 'art.foeBodiesV1': 0 }, () => {
+    expect(ART_FOE_BODIES_V1).toBe(1);
     const sc = scene();
     for (const [id, kind, r, h] of FOES) {
       const b = buildMonsterBody(sc, actor(id, r, h), kind);
@@ -40,7 +41,7 @@ describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
       expect(b.meshes.length, id).toBe(want);
       b.dispose();
     }
-  });
+  }));
 
   it('on: each is ONE mesh, inside its capsule (a flyer no wider than its placeholder wing), and disposes clean', () => {
     withKnobs({ 'art.foeBodiesV1': 1 }, () => {
@@ -61,6 +62,44 @@ describe('art.foeBodiesV1: the story foes as stand-ins that move', () => {
       expect(sc.meshes.length).toBe(0);
       expect(sc.transformNodes.length).toBe(0);
     });
+  });
+
+  /** Vertices in the world, from the body's axis. */
+  const extent = (b: { meshes: AbstractMesh[] }): { reach: number; top: number; bottom: number } => {
+    let reach = 0, top = -Infinity, bottom = Infinity;
+    for (const m of b.meshes) {
+      const p = m.getVerticesData(VertexBuffer.PositionKind)!, w = m.computeWorldMatrix(true);
+      for (let i = 0; i < p.length; i += 3) { const v = Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), w); reach = Math.max(reach, Math.hypot(v.x, v.z)); top = Math.max(top, v.y); bottom = Math.min(bottom, v.y); }
+    }
+    return { reach, top, bottom };
+  };
+
+  it('lane/creature-size: on, each stands as tall as the primitives it replaces, and walks without its feet in the ground or past the old reach', () => {
+    const sc = scene();
+    for (const [id, kind, r, h, el] of FOES) {
+      const old = withKnobs({ 'art.foeBodiesV1': 0 }, () => buildMonsterBody(sc, actor(id, r, h, el), kind, null));
+      sc.render();
+      const was = extent(old);
+      old.dispose();
+      withKnobs({ 'art.foeBodiesV1': 1 }, () => {
+        const a = actor(id, r, h, el);
+        const b = buildMonsterBody(sc, a, kind, null) as FoeBody;
+        sc.render();
+        const tall = () => { const e = extent(b); return e.top - e.bottom; };
+        let now = tall();
+        if (kind === 'flyer') for (let i = 0; i < 60; i++) { sc.render(); now = Math.max(now, tall()); }   // a flyer flaps: its height over a second of it
+        expect(now, `${id} as tall`).toBeGreaterThanOrEqual((was.top - was.bottom) * 0.95);
+        a.vel.x = 3;
+        for (let i = 0; i < 120; i++) {
+          sc.render();
+          const e = extent(b);
+          if (kind !== 'flyer') expect(e.bottom, `${id} feet`).toBeGreaterThanOrEqual(-0.02);
+          expect(e.reach, `${id} walking`).toBeLessThanOrEqual(Math.max(was.reach, r) * 1.06);   // the box's own corners stood 0.28 r past the solid
+        }
+        b.dispose();
+      });
+    }
+    expect(sc.meshes.length).toBe(0);
   });
 
   it('the Stillwarden: each weak point where its def puts it, its centre outside the body, nothing of the body in front of it', () => {
