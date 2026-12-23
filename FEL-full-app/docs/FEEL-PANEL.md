@@ -7976,3 +7976,45 @@ the first). All inside their rows.
 - The sprout's body trails its actor by up to 0.46 m in mid-hop (0.38 before): its feet plant, and a bigger body takes a longer hop.
 - Tests: the two that pinned the switches at 0 now pin 1 and set 0 themselves to check the old stand-ins;
   `storyPhonePerf.test.ts`'s join test asks for the primitives it is about. None loosened.
+
+### models-q: the LOD pictures, the onlookers' phone rows, and the shadow rival in your own look (lane/models-q, 2026-12-23)
+
+What lane/models-p left. No tuned feel number, gameplay number or budget changed; desktop is unchanged.
+
+| Knob | Ships | Why |
+|---|---|---|
+| `perf.autoLodRows` | **0** (unchanged) | the pictures fail: the lighter files can be told apart at play distance, and the face close up is further from desktop than today's phone file |
+| `perf.crowdPhoneCastNow` | @@NOW@@ | @@WHY@@ |
+
+**1. `perf.autoLodRows`: the same-frame pictures** (`scripts/probes/models-q/`: `build-site.mjs`, `ab.sh`, `lod-ab.mts`). The real mode is
+loaded once per file on the phone profile (390×844 and 844×390 at DPR 3, full resolution, seed 7), stopped at game second 3, and the first load's bones,
+ball and camera are put on every other load. Every body is the one the mode built, with its file's own geometry, maps, hair fit, masks
+and merge. **Control:** today's file loaded a second time. PSNR of the player's face at 0.9 m (higher is closer):
+
+@@FACE@@
+
+- **Close up it is worse, not no worse.** Today's phone file is all but the desktop file; the LOD1 file moves the hair on the head
+  (the hairline sits higher and the back of the head is covered).
+- **At play distance the bodies can be told apart.** The player's hair differs from behind, a rival's collar and sleeves fold differently
+  and tear, and shoes and headwear break up. A 3v3 rival close up on LOD2 loses most of his hair: the scalp comes through it.
+- This corrects models-p's note above that the 3v3 bodies match: its two shots were not the same frame.
+- The rows still hold (above) and the memory saving is real (41 to 73 MB). What would make it shippable is a new LOD build that keeps the
+  scalp under the hair and the garment edges closed. Not done here: it rewrites files under `public/models/`.
+- **Finding, not changed:** today, on the phone and on desktop, the guest player's hair leaves a bald patch at the back of the head (the
+  skull comes through the hair mesh). The LOD1 file happens to hide it.
+
+**2. `perf.crowdPhoneCastNow`: the phone rows** (`scripts/probes/models-p/rows.sh` with its `sweep.mts`, `IDLE_REAL_MS=3000`; 0 and 1 side by side in the
+same hold; one run a side; worst frame as draws / active meshes / shadow draws, texture MB equal on both sides):
+
+@@ROWS@@
+
+@@ROWNOTE@@
+
+**3. Chapter 2's shadow rival wears your own look** (`story.ch2` stays 0; no story text changed). `CharacterLibrary.spawn` takes `playerLook`: the
+player's own file, Closet look and accessories on a second body with its own copy of every material. `core/mirrorLook.ts` drains it to grey in the shader (assumption: ×0.8 brightness, so it
+reads as a shadow of you) and keeps it out of the shadow map. Proof: `scripts/player-mirror-tests.ts` (a Closet look on both tiers, a guest, and a
+control that must fail), and `scripts/probes/models-q/shadow.mts` in the real story page, upright and sideways: with both on screen all 19 of the
+player's parts keep their material, colour and maps, the body merge keeps the same groups, and no material is worn by both.
+- **A bug fixed on the way:** a material carrying the hair coverage, the character ramp or the cyan rim could not be copied (the three
+  plugins were not registered with Babylon), so a second body that needed a copy failed to spawn. Registered.
+
