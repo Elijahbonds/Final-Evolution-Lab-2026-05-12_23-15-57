@@ -925,7 +925,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
       modeVenue?.dispose(); modeVenue = mountVenue(ctx, 'karate_h2h', { keepGameplayCamera: true, arena });
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'mixedcombat', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null;   // lane/combat-hud
+      sups?.dispose(); sups = combatUltimatesOn('mixedcombat') ? mountSuperDirector({ mode: 'mixedcombat', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null;   // lane/combat-hud
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, 2.2), yawRad: Math.PI, startClip: IDLE_CLIP,   // BIOMECH-WAVE2 G1/G3: spawned facing each other (the round start used to snap both bodies 180°)
       });

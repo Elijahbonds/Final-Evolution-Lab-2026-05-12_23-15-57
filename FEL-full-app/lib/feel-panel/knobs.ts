@@ -4544,6 +4544,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/combat/supers.ts COMBAT_CLIP_STINGERS',
     hint: 'Looks for public/clips/ultimates/<id>.mp4 on this site (docs/CLIPS.md is the brief). None ship yet, so 1 changes nothing until the clips are added. A press skips it; reduced motion never plays it.',
   },
+  // lane/fight-perf (additive): the per-mode gate (supers.ts COMBAT_SUPERS_BY_MODE). The Duel and Mixed Combat held every phone row with the
+  // bars and the supers on (supers fired, worst frame, both orientations, docs/FEEL-PANEL.md "fight-perf"), so they ship them on alone.
+  {
+    id: 'combat.supersDuel', label: 'Duel: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_DUEL',
+    hint: 'The Duel held its phone row with both on (worst frame about 99 draws on 213). 0 = the Duel follows the two switches above, which ship 0.',
+  },
+  {
+    id: 'combat.supersMixedcombat', label: 'Mixed Combat: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_MIXEDCOMBAT',
+    hint: 'Mixed Combat held its phone row with both on (worst frame about 122 draws on 160, no particles). 0 = Mixed Combat follows the two switches above, which ship 0.',
+  },
   // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
   // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
   {

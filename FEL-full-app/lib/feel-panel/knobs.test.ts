@@ -1072,6 +1072,20 @@ describe('the feel knob catalogue', () => {
     expect(COMBAT_HUD.COMBAT_CLIP_STINGERS).toBe(0);   // no clips ship: the owner adds them (docs/CLIPS.md)
   });
 
+  it('lane/fight-perf: the per-mode supers gate is one knob per gated mode in the same group, defs equal to supers.ts COMBAT_SUPERS_BY_MODE', () => {
+    const modes = Object.keys(COMBAT_HUD.COMBAT_SUPERS_KNOB) as (keyof typeof COMBAT_HUD.COMBAT_SUPERS_KNOB)[];
+    expect(modes.sort()).toEqual(['duel', 'mixedcombat']);
+    for (const m of modes) {
+      const id = COMBAT_HUD.COMBAT_SUPERS_KNOB[m]!;
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect(k, id).toBeDefined();
+      expect([k.min, k.max, k.step, k.group], id).toEqual([0, 1, 1, 'Combat · bars and supers']);
+      expect(k.def, id).toBe(COMBAT_HUD.COMBAT_SUPERS_BY_MODE[m]);
+      expect(k.label, id).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+  });
+
   it('lane/perf-grade: the Performance Grade is one switch plus one per graded mode, group Performance grade, constants in switches.ts', async () => {
     const src = readFileSync('lib/performance-grade/switches.ts', 'utf8');
     const { PERF_GRADE_MODE_KNOBS } = await import('@/lib/performance-grade/switches');

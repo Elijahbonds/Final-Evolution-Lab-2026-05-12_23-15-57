@@ -8,6 +8,7 @@ const knobs = new Map<string, number>();
 vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => knobs.get(id) ?? def }));
 
 import { FIGHT_PHONE_CEILING, FIGHT_PHONE_STEADY_CAP, PARTICLE_BUDGET, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, phoneModeCeiling, phoneSteadyCap } from '../visual/ParticleBudget';
+import { COMBAT_BARS2, COMBAT_ULTIMATES, combatBars2On, combatUltimatesOn } from './supers';
 import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from './fightPhone';
 
 const md = (felTier: string, felModeId: string) => ({ metadata: { felTier, felModeId } });
@@ -120,5 +121,27 @@ describe('the set and the horde switches', () => {
     expect(farScenery({ meshes } as never, FIGHT_FAR_M, FIGHT_PHONE_TRIM)).toBe(3);
     expect(meshes.map((m) => m.layerMask === 0)).toEqual([true, false, true, true, false, false]);
     expect(farScenery({ meshes } as never, FIGHT_FAR_M, FIGHT_PHONE_TRIM)).toBe(0);   // idempotent
+  });
+});
+
+describe('the per-mode supers gate (supers.ts COMBAT_SUPERS_BY_MODE)', () => {
+  it('ships the bars and the supers in the Duel and Mixed Combat only; the global switches stay 0 for the rest', () => {
+    expect([COMBAT_BARS2, COMBAT_ULTIMATES]).toEqual([0, 0]);
+    for (const m of ['duel', 'mixedcombat'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([true, true]);
+    for (const m of ['showdown', 'karate_vs', 'karate', 'adventure', 'adventure_br'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([false, false]);
+    expect([combatBars2On(), combatUltimatesOn()]).toEqual([false, false]);   // a reader that names no mode: the global switch alone
+  });
+  it('a mode knob at 0 hands the mode back to the global switches; the global switches at 1 still turn every mode on', () => {
+    knobs.set('combat.supersDuel', 0);
+    expect([combatBars2On('duel'), combatUltimatesOn('duel'), combatBars2On('mixedcombat')]).toEqual([false, false, true]);
+    knobs.set('combat.bars2', 1); knobs.set('combat.ultimates', 1);
+    expect([combatBars2On('duel'), combatUltimatesOn('showdown'), combatBars2On()]).toEqual([true, true, true]);
+  });
+  it('the Duel and Mixed Combat pass their mode to every reader (the mode file and its page)', () => {
+    const src = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+    expect(src('lib/babylon/modes/DuelMode.ts')).toMatch(/combatUltimatesOn\('duel'\)/);
+    expect(src('lib/babylon/modes/MixedCombatMode.ts')).toMatch(/combatUltimatesOn\('mixedcombat'\)/);
+    expect(src('components/games/duel-babylon.tsx')).toMatch(/combatBars2On\('duel'\)/);
+    expect(src('components/games/mixedcombat-babylon.tsx')).toMatch(/combatBars2On\('mixedcombat'\)/);
   });
 });
