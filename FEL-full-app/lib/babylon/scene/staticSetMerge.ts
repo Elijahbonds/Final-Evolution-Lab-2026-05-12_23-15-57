@@ -60,6 +60,19 @@ export function whyNotStill(m: AbstractMesh, underHidden = false): string {
   return '';
 }
 
+/**
+ * field-perf: WHOSE COPIES A THIN-INSTANCED PIECE REALLY DRAWS. A kit model's tinted master is a clone of the plain one and shares its
+ * geometry, and Babylon keeps the copies' matrices ON the geometry: of two masters on one geometry the last to upload wins, and the other
+ * draws at ITS places (VenueProps' tinted and plain rocks, on desktop as on a phone). Baking such a piece from its own list would show
+ * copies the player has never seen. Returns the mesh whose list is on the geometry, or null when it is this piece's own.
+ */
+export function copiesOwner(m: Mesh): Mesh | null | 'unknown' {
+  const on = (m.geometry?.getVertexBuffer('world0') as unknown as { _buffer?: unknown } | null | undefined)?._buffer;
+  if (!m.hasThinInstances || !on || thinOf(m)?.matrixBuffer === on) return null;
+  const all = (m.geometry as unknown as { _meshes?: Mesh[] })._meshes ?? [];
+  return all.find((x) => x !== m && x.hasThinInstances && thinOf(x)?.matrixBuffer === on) ?? 'unknown';
+}
+
 const MAT_NAMES = new Set(['name', 'id', 'uniqueId', 'metadata', 'reservedDataStore', 'customType', 'tags']);
 /** What a material draws, as a string: equal strings draw the same. Its class, its serialized values but its names, its textures by the
  *  GPU texture itself (a painted texture has no file to compare), and its plugins. A material that cannot be read is its own look. */
@@ -145,7 +158,7 @@ export function definesDiffer(a: string, b: string): string {
 const definesOf = (s: SubMesh | undefined): string | null => (s?.materialDefines as { toString(): string } | null | undefined)?.toString() ?? null;
 const sameLights = (a: readonly Light[], b: readonly Light[]): boolean => a.length === b.length && a.every((l, i) => l === b[i]);
 
-interface Piece { mesh: Mesh; sub: number; material: Material | null; thin: Float32Array | null; count: number; flag: number; world: Float32Array; layerMask: number }
+interface Piece { mesh: Mesh; sub: number; material: Material | null; thin: Float32Array | null; count: number; flag: number; world: Float32Array; layerMask: number; /** field-perf: hidden with its owner, never baked (copiesOwner). */ covered?: boolean }
 interface Batch { merged: Mesh; multi: MultiMaterial; pieces: Piece[]; ready: boolean; on: boolean; gone: boolean; waited: number; why: string }
 
 export interface StaticSetHandle {
@@ -178,6 +191,7 @@ export interface StaticSetOpts { zone?: (m: AbstractMesh) => string }
 
 /** Mount the merge for a mode's still set. `collect` lists the candidates (asked again on every add(): the kit lands late). */
 export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>, opts: StaticSetOpts = {}): StaticSetHandle {
+  const covers = new Map<AbstractMesh, Mesh[]>();   // an owner → the pieces that draw at its places (copiesOwner)
   const batches: Batch[] = [], taken = new Set<AbstractMesh>(), refused = new Set<AbstractMesh>(), left = new Map<string, string>();
   let held = false, serial = 0;
 
@@ -197,6 +211,7 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
     if (!b.merged.isReady(true)) return 'shaders';
     let why = '';
     for (const p of b.pieces) {
+      if (p.covered) continue;
       if (!p.mesh.isReady(true)) return 'shaders';
       if (!sameLights(p.mesh.lightSources, b.merged.lightSources)) { odd.add(p.mesh); why ||= `lights differ (${p.mesh.name})`; continue; }
       const a = definesOf(p.mesh.subMeshes[0]), d = definesOf(b.merged.subMeshes[p.sub]);
@@ -215,8 +230,7 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
       const v0 = out.vertices, i0 = out.indices.length;
       for (const m of ms) {
         bakeInto(m, out);
-        const w = m.getWorldMatrix();
-        pieces.push({ mesh: m, sub: mats.length, material: m.material, thin: m.hasThinInstances ? thinOf(m)!.matrixData! : null, count: m.thinInstanceCount, flag: w.updateFlag, world: Float32Array.from(w.m), layerMask: m.layerMask });
+        for (const x of [m, ...(covers.get(m) ?? [])]) { const w = x.getWorldMatrix(); pieces.push({ mesh: x, sub: mats.length, material: x.material, thin: x.hasThinInstances ? thinOf(x)!.matrixData! : null, count: x.thinInstanceCount, flag: w.updateFlag, world: Float32Array.from(w.m), layerMask: x.layerMask, covered: x !== m }); }
       }
       cuts.push([v0, out.vertices - v0, i0, out.indices.length - i0]); mats.push(ms[0].material!);
     }
@@ -257,7 +271,7 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
           b.why = nr;
           if (nr !== 'shaders' || ++b.waited > SET_READY_FRAMES) {
             console.info(`[FEL-SET] ${b.merged.name}: ${odd.size || 'all'} pieces keep drawing (${nr})`); drop(b, nr);
-            const rest = b.pieces.map((p) => p.mesh).filter((m) => !odd.has(m));   // the others merge without the odd ones
+            const rest = b.pieces.filter((p) => !p.covered).map((p) => p.mesh).filter((m) => !odd.has(m));   // the others merge without the odd ones
             for (const m of odd) { taken.delete(m); left.set(m.name, nr); refused.add(m); }
             if (nr !== 'shaders' && rest.length > 1) build(rest);
           }
@@ -272,17 +286,24 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
 
   return {
     add() {
-      const groups = new Map<string, Mesh[]>();
-      for (const m of new Set(collect())) {
-        if (taken.has(m) || refused.has(m)) continue;
-        const why = whyNotStill(m, !!opts.zone);
+      const groups = new Map<string, Mesh[]>(), list0 = [...new Set(collect())].filter((m) => !taken.has(m) && !refused.has(m)), foreign = new Set<AbstractMesh>();
+      const fit = new Map(list0.map((m) => [m, whyNotStill(m, !!opts.zone)]));
+      for (const m of list0) {   // a piece drawn at another's places goes with that one, or both keep drawing
+        const o = fit.get(m) ? null : copiesOwner(m as Mesh);
+        if (!o) continue;
+        if (o !== 'unknown' && fit.get(o) === '') { foreign.add(m); const c = covers.get(o) ?? covers.set(o, []).get(o)!; if (!c.includes(m as Mesh)) c.push(m as Mesh); }
+        else fit.set(m, `at the places of ${o === 'unknown' ? 'another piece' : o.name}`);
+      }
+      for (const m of list0) {
+        const why = fit.get(m);
         if (why) { left.set(m.name, why); continue; }
+        if (foreign.has(m)) continue;
         const k = groupKey(m as Mesh) + (opts.zone ? `|${opts.zone(m)}` : ''); (groups.get(k) ?? groups.set(k, []).get(k)!).push(m as Mesh);
       }
       let n = 0;
       for (const list of groups.values()) {
         if (list.length < 2) { left.set(list[0].name, 'alone'); continue; }
-        build(list); n += list.length; for (const m of list) { taken.add(m); left.delete(m.name); }
+        build(list); n += list.length; for (const m of list) for (const x of [m, ...(covers.get(m) ?? [])]) { taken.add(x); left.delete(x.name); }
       }
       if (n) console.info(`[FEL-SET] ${tag}: ${n} still pieces merged into ${batches.filter((b) => !b.gone).length} meshes, ${batches.reduce((s, b) => s + (b.gone ? 0 : b.multi.subMaterials.length), 0)} looks`);
       return n;

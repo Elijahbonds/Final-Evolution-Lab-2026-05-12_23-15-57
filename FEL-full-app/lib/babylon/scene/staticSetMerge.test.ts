@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Color3, FreeCamera, HemisphericLight, Matrix, Mesh, MeshBuilder, NullEngine, PBRMaterial, Quaternion, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
-import { bakeInto, definesDiffer, groupKey, lookKey, mountStaticSet, whyNotStill, SET_PREFIX, type Baked } from './staticSetMerge';
+import { bakeInto, copiesOwner, definesDiffer, groupKey, lookKey, mountStaticSet, whyNotStill, SET_PREFIX, type Baked } from './staticSetMerge';
 import { THIN_HIDE_MASK } from './thinLodBatch';
 
 let engine: NullEngine | null = null;
@@ -106,5 +106,26 @@ describe('staticSetMerge (football-perf)', () => {
     expect(st.left.join()).toContain('c: defines differ');
     const a = s.getActiveMeshes(); expect(a.data.slice(0, a.length).map((m) => m.name).sort()).toEqual([`${SET_PREFIX}test_1`, 'c']);
     h.dispose();
+  });
+});
+
+describe('field-perf: two masters on one geometry (a kit model placed plain and tinted)', () => {
+  it('draws what the pieces draw: the last upload\'s places, once, and the other is hidden with it', async () => {
+    const eng = new NullEngine(), s = new Scene(eng); new FreeCamera('c', new Vector3(0, 0, -5), s);
+    const at = (x: number): Float32Array => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]);
+    const mat = (): PBRMaterial => new PBRMaterial('m', s);
+    const plain = MeshBuilder.CreateBox('plain', {}, s), tinted = plain.clone('tinted'), third = MeshBuilder.CreateBox('third', {}, s);
+    plain.material = mat(); tinted.material = mat(); (tinted.material as PBRMaterial).metallic = 0.5; third.material = plain.material;
+    tinted.thinInstanceSetBuffer('matrix', at(9), 16, true); plain.thinInstanceSetBuffer('matrix', at(3), 16, true); third.thinInstanceSetBuffer('matrix', at(5), 16, true);
+    expect(copiesOwner(tinted)).toBe(plain); expect(copiesOwner(plain)).toBeNull(); expect(copiesOwner(third)).toBeNull();
+    for (const m of s.meshes) m.alwaysSelectAsActiveMesh = true;
+    const h = mountStaticSet(s, 't', () => [plain, tinted, third]); expect(h.add()).toBe(2);
+    for (let i = 0; i < 60 && !h.stats().on; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); }
+    s.render(); const a = s.getActiveMeshes(), one = a.data[0] as Mesh;
+    expect(a.length).toBe(1);
+    const x = one.getVerticesData('position')!.filter((_, i) => i % 3 === 0);
+    expect(x.some((v) => v > 8)).toBe(false);
+    // its owner not taken: both keep drawing
+    h.dispose(); const g = mountStaticSet(s, 'u', () => [tinted, third]); expect(g.add()).toBe(0); expect(g.stats().left.join()).toContain('at the places of plain'); g.dispose(); eng.dispose();
   });
 });

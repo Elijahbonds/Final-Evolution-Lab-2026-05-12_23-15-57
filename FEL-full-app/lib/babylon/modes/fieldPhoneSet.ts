@@ -44,8 +44,10 @@ export const FIELD_SETS: Readonly<Record<string, FieldSet>> = {
 };
 /** Every field mode's marks and balls: the aim and landing marks, and whatever the ball is called. */
 const MARKS = /^(aim_|ring_|recover_mark$|[a-z]*_?ball$|meshy_ball)/;
-/** Never merged: decals, the marks, and what the glow and FixtureLights find by name (one mesh a lamp). */
-const LEFT_ALONE = /^(fel_decal|fel_discs|player_|acc_|lhead|flood_)/;
+/** Never merged: decals, the marks, what the glow and FixtureLights find by name (one mesh a lamp), the scanned shells (`Mesh_0`: their
+ *  overlapping triangles round differently once baked, a few hundred specks), and the pieces across the racing line, which fade as the camera
+ *  goes through them (one fading piece stands its whole group down). */
+const LEFT_ALONE = /^(fel_decal|fel_discs|player_|acc_|lhead|flood_|aero_(check|start|arch))|(^|_)Mesh_\d+$/;
 
 /** A venue a mode has mounted (NexusVenue.mountVenue, racing/aeroWorlds): its root and when its late dressing is in. */
 interface FieldVenue { id: string; root: TransformNode; dressing: () => Promise<unknown> | null }
