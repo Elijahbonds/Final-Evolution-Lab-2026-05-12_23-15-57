@@ -79,6 +79,16 @@ const COST = `(() => { const s = window.__FEL_DEV__.scene, gl = s.getEngine()._g
   for (const f of F) { o[f] = gl[f]; gl[f] = function () { n++; return o[f].apply(gl, arguments); }; }
   let worst = 0; for (let i = 0; i < 3; i++) { n = 0; s.render(); worst = Math.max(worst, n); } for (const f of F) gl[f] = o[f];
   return { draws: worst, active: s.getActiveMeshes().length }; })()`;
+/** WATCH=1: over every live frame, is a baked body whose drawn middle is on the screen also an active mesh? Reads cached matrices only: RULER
+ *  recomputes them, which would heal a stale box just before the picture. (`doNotSyncBoundingInfo` finds the bodies of the build before the
+ *  fix, the control. A RULER `drawn: 0` alone can be the engine's list emptied between frames: any mesh's dispose empties it.) */
+const WATCH = `(() => { if (window.__watch) return; const s = window.__FEL_DEV__.scene, w = window.__watch = { frames: 0, seen: 0, missed: 0, first: [] };
+  s.onAfterRenderObservable.add(() => { w.frames++; const am = s.getActiveMeshes(), set = new Set(); for (let i = 0; i < am.length; i++) set.add(am.data[i]); const t = s.getTransformMatrix().m;
+    for (const m of s.meshes) { if (!(m.doNotSyncBoundingInfo || (m.metadata && m.metadata.felBaked)) || !m.isEnabled() || !m.isVisible) continue; const p = m.getVerticesData('position'); if (!p) continue; const k = m.getWorldMatrix().m; let on = 0, q = 0;
+      for (let i = 0; i < p.length; i += 48) { q++; const x = p[i] * k[0] + p[i + 1] * k[4] + p[i + 2] * k[8] + k[12], y = p[i] * k[1] + p[i + 1] * k[5] + p[i + 2] * k[9] + k[13], z = p[i] * k[2] + p[i + 1] * k[6] + p[i + 2] * k[10] + k[14];
+        const cw = x * t[3] + y * t[7] + z * t[11] + t[15]; if (cw > 0.1 && Math.abs(x * t[0] + y * t[4] + z * t[8] + t[12]) < cw && Math.abs(x * t[1] + y * t[5] + z * t[9] + t[13]) < cw) on++; }
+      if (on < q / 2) continue; w.seen++; if (set.has(m)) continue; w.missed++;
+      if (w.first.length < 6) { const c = m.getBoundingInfo().boundingBox.centerWorld; w.first.push({ f: w.frames, m: m.name, parent: m.parent && m.parent.name, active: am.length, world: [k[12], k[13], k[14]].map((v) => +v.toFixed(2)), box: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), far: s.activeCamera.maxZ, cam: s.activeCamera.name, cams: (s.activeCameras || []).length }); } } }); })()`;
 const THAW = `(() => { const e = window.__FEL_DEV__.scene.getEngine(); for (const f of window.__loops || []) e.runRenderLoop(f); })()`;
 
 const GALLERY: [string, string, object?][] = [
@@ -138,12 +148,14 @@ async function story(): Promise<void> {
         const hold = (q, x, z, yaw) => { if (!q) return; q.pos.x = x; q.pos.z = z; q.pos.y = 0; q.vel.x = q.vel.y = q.vel.z = 0; q.facingYaw = yaw; if (q.kind === 'player' || q.kind === 'partner') q.stats.hp.cur = q.stats.hp.max; };
         const pin = () => { hold(p, ${x}, ${pz}, 0); hold(r, ${x} - 1.35, ${pz} + (${s.foe ? 0.6 : 1.4}), ${s.foe ? 0 : 2.4}); if (f) hold(f, ${x}, ${z}, Math.PI); };
         pin(); window.__pin = setInterval(pin, 8); return f ? f.id : (r ? r.id : null); })()`);
+      if (process.env.WATCH) await o.page.evaluate(WATCH);
       await sleep(4500);
       await o.page.evaluate(FREEZE);
       const partner = await o.page.evaluate(`${SEAM}.host.partnerActor.id`);
       put({ id, side: side.name, shot: 'mode', body: foe, ...(await o.page.evaluate(RULER(`adv_${foe}`)) as object), partner: await o.page.evaluate(RULER(`adv_${partner}`)), cost: await o.page.evaluate(COST) });
       await snap(o.page, raw(id, side.name, 'mode'));
       await o.page.evaluate(THAW);
+      if (process.env.WATCH) console.log('watch', side.name, id, JSON.stringify(await o.page.evaluate('window.__watch')));
     }
     if (o.errors.length) console.log('errors', side.name, o.errors);
     await o.close();
@@ -188,6 +200,7 @@ async function br(): Promise<void> {
     const o = await open(`/perf.html?mode=adventure_br&perf=off&raster=1&feel=${q(side.feel)}`, orient);
     await o.page.waitForFunction('window.__phase === "playing" || window.__err', null, { timeout: 300000 });
     await sleep(3000);
+    if (process.env.WATCH) await o.page.evaluate(WATCH);
     // on the ground at a quiet spot, the partner called the way the bond calls it, both held still
     const who = await o.page.evaluate(`(() => { const m = ${M}, p = m.player, f = m.fighterOf(p.id); const g = m.world.groundY(30, 30) ?? 0; p.pos.x = 30; p.pos.z = 30; p.pos.y = g; m.movement.reset(p.id); p.facingYaw = 0; p.grounded = true;
       let s = m.world.actors.get(p.id + ':summon'); if (!s) { s = m.spawnSummon(f); if (s) f.summonId = s.id; f.summonLeftSec = 600; }
@@ -196,6 +209,7 @@ async function br(): Promise<void> {
     await sleep(6000);
     await o.page.evaluate(FREEZE);
     put({ id: `partner${w}`, side: side.name, shot: 'mode', body: who.id, ...(who.id ? await o.page.evaluate(RULER(`adv_${who.id}`)) as object : {}), creature: (who.partner as { creature?: unknown })?.creature, cost: await o.page.evaluate(COST) });
+    if (process.env.WATCH) console.log('watch', side.name, `partner${w}`, JSON.stringify(await o.page.evaluate('window.__watch')));
     await snap(o.page, raw(`partner${w}`, side.name, 'mode'));
     if (o.errors.length) console.log('errors', side.name, o.errors);
     await o.close();
