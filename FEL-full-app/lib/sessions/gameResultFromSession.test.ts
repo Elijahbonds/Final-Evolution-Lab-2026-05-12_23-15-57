@@ -24,6 +24,9 @@ describe('gameResultFromSession', () => {
     expect(footballSessionWon('DRIVES_DONE')).toBe(true);
     expect(footballSessionWon('TOUCHDOWN')).toBe(false);
     expect(footballHeadline(r, true)).toBe('TOUCHDOWN! · 43 YD');
+    // play-fixes: the headline says the session's yards when the mode kept them (the last play's was a second, smaller number)
+    expect(footballHeadline(sess({ outcome: 'DRIVES_DONE', stats: { yards: 43, yardsTotal: 215 } }), true)).toBe('TOUCHDOWN! · 215 YD');
+    expect(footballHeadline(sess({ outcome: 'TURNOVER_ON_DOWNS', stats: { yards: 2, yardsTotal: 73 } }), false)).toBe('TACKLED · 73 YD');
     const g = gameResultFromSession(r, { headline: footballHeadline(r, true), won: footballSessionWon(r.outcome) });
     expect(g.won).toBe(true);
     expect(g.headline).toContain('TOUCHDOWN');

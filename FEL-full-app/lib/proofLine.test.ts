@@ -12,6 +12,10 @@ describe('proofLineFor', () => {
   });
   it('field and board modes read their own counters', () => {
     expect(proofLineFor('football', { score: 110, won: true, stats: { yards: 24, evades: 0, trucks: 1 } })).toBe('24 YDS · 0 EVADES · 1 TRUCKS');
+    // play-fixes: the session's yards, the grade's own number — `yards` is only the last play's gain
+    expect(proofLineFor('football', { score: 850, won: true, stats: { yards: 43, yardsTotal: 215, evades: 20, trucks: 5 } })).toBe('215 YDS · 20 EVADES · 5 TRUCKS');
+    expect(proofLineFor('football', { score: 130, won: false, stats: { yards: 2, yardsTotal: 73, evades: 0, trucks: 0 } })).toBe('73 YDS · 0 EVADES · 0 TRUCKS');
+    expect(proofLineFor('football', { score: 0, won: false, stats: { yards: 4, yardsTotal: 0, evades: 0, trucks: 0 } })).toBe('0 YDS · 0 EVADES · 0 TRUCKS');
     expect(proofLineFor('snowboarding', { score: 340, won: false, stats: { gatesHit: 9, elapsed: 61 } })).toBe('9 GATES · 61s · 340 PTS');
     // GATE-CRASHER-POLISH-2 (GC-11): the time bonus left the card's title for this line
     expect(proofLineFor('snowboarding', { score: 3226, won: true, stats: { gatesHit: 27, elapsed: 64, timeBonus: 260 } })).toBe('27 GATES · 64s · +260 TIME · 3226 PTS');

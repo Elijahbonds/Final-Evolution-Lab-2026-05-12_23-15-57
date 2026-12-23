@@ -29,6 +29,9 @@ const MAX_FR = Number(process.env.MAX_FR ?? 30000), WALL_S = Number(process.env.
 const SHOT_AT = (process.env.SHOT_AT ?? '').split(',').map(Number).filter((n) => n > 0);
 const STOP_AT = process.env.STOP_AT ? Number(process.env.STOP_AT) : null;
 const NODRAW = (process.env.NODRAW ?? '1') === '1';
+// play-fixes (2026-12-23): WATCH=1 reads the phone row on every rendered frame of the whole game (../play-fixes/watch.page.js); DPR=3 is the
+// phone's own pixel ratio, as _perf-sweep.mts has it (this rig ran at 1); KEEP=1 leaves the end card's pictures out (a row run needs none)
+const WATCH = process.env.WATCH === '1', DPR = Number(process.env.DPR ?? 1), KEEP = process.env.KEEP === '1';
 const TAG = process.env.TAG ?? `${BOT}-s${SEED}`;
 const SHOTS = path.join(OUT, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -110,7 +113,7 @@ const INIT = `(() => {
 
 const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--autoplay-policy=no-user-gesture-required', '--no-sandbox'] });
 const [VW, VH] = (process.env.VIEW ?? '390x844').split('x').map(Number);   // the phone-row compare runs sideways from the load too
-const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 GradeRig' });
+const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 GradeRig' });
 const page = await ctx.newPage();
 const pageErrs = []; page.on('pageerror', (e) => pageErrs.push(String(e).slice(0, 300)));
 const logs = []; page.on('console', (m) => { const t = m.text(); if (logs.length < 4000 && /^\[[0-9A-Z][0-9A-Z-]*\]/.test(t)) logs.push(t.slice(0, 240)); });
@@ -147,6 +150,13 @@ try {
   if (KEY === 'music') await ev(() => { const pump = () => window.requestAnimationFrame(pump); pump(); });
   await ev(fs.readFileSync(path.join(HERE, 'bots.page.js'), 'utf8'));
   await ev((a) => { window.__bot = window.__mkBot(a[0], a[1], a[2]); window.__botTick = (f) => window.__bot.tick(f); }, [KEY, BOT, SEED]);
+  if (WATCH) {
+    const src = require('esbuild').transformSync(fs.readFileSync(path.join(APP, 'lib/babylon/core/skinnedBodies.ts'), 'utf8'), { loader: 'ts', format: 'cjs', target: 'es2020' }).code;
+    const row = JSON.parse(fs.readFileSync(path.join(APP, 'lib/babylon/config/mobileBudget.json'), 'utf8')).modes[KEY]?.budget ?? null;
+    await ev(`(${fs.readFileSync(path.join(HERE, '../play-fixes/watch.page.js'), 'utf8').replace(/^(\/\/.*\n)+/, '').trim().replace(/;$/, '')})(${JSON.stringify(row)}, (() => { const module = { exports: {} }, exports = module.exports; ${src}; return module.exports.skinnedBodyGroups; })())`);
+    result.tier = await ev(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(); return { tier: s.metadata?.felTier, backing: `${e.getRenderWidth()}x${e.getRenderHeight()}`, hw: e.getHardwareScalingLevel(), dpr: devicePixelRatio, view: `${innerWidth}x${innerHeight}` }; });
+    await ev(() => { window.__watch.on = true; });
+  }
   say(`ready ("${label}") after ${result.loadWallS.toFixed(0)} s; grade on: ${result.gradeOn}`);
   await tapStart(label);
   // play until GameShell posts the run (the end screen), the frame cap or the wall cap
@@ -164,10 +174,11 @@ try {
   result.frames = await ev(() => window.__frameNo);
   result.sceneAt = await ev(() => window.__sceneAt);
   result.worst = await ev(() => window.__worst);
+  if (WATCH) { result.watch = await ev(() => { window.__watch.on = false; return window.__watch; }); result.texGpuMb = await ev(() => window.__texGpuMb(window.__FEL_DEV__.scene.getEngine())).catch(() => null); say(`WATCH ${result.tier?.tier} ${result.tier?.backing} worst ${JSON.stringify(result.watch.worst)} over ${JSON.stringify(result.watch.over)} of ${result.watch.frames} frames, tex ${result.texGpuMb}`); }
   result.botErr = await ev(() => window.__botErr);
   result.botStatus = await ev(() => (window.__bot && window.__bot.status ? window.__bot.status() : null));
   await ev(() => { window.__botTick = null; });
-  if (STOP_AT === null) {
+  if (STOP_AT === null && !KEEP) {
     result.posted = await ev(() => window.__posted[0] ?? null);
     result.live = await ev(() => window.__grade.live());
     result.grade = result.posted ? await ev((a) => window.__grade.of(a[0], a[1]), [result.posted, result.live]) : null;

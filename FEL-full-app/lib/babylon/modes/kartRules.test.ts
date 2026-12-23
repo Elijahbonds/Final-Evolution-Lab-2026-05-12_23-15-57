@@ -2,12 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   kartScore, KART_SCORE_MAX, KART_CLOCK_CAP, HOP, newHop, tryHop, stepHop, hopClear, kartThreatWords, hopNow, HOP_CUE_SEC,
-  looseSlip, kartGhostKey, ghostYaw,
+  looseSlip, kartGhostKey, ghostYaw, spinDrive, SPIN_DRIVE_KEEP,
 } from './kartRules';
 import { MODE_SCORE_RULES } from '@/lib/sessions/modeScoreRules';
 import { kartCircuits, kartCircuitVariant } from '../racing/kartCircuits';
 import { MISSILE_HIT_RADIUS, MINE_HIT_RADIUS } from '../racing/AeroItems';
 import type { Threat } from './aeroAcesRules';
+import { Vector3 } from '@babylonjs/core';
+import { KART_STARTER, spawnKart, stepKart } from '../core/KartModel';
 
 describe('#4 the score pays the place', () => {
   it('1st and 8th on the same clock no longer score the same; the clock part is the old formula', () => {
@@ -97,5 +99,23 @@ describe('#3 #12 the ghost', () => {
     expect(ghostYaw({ x: 0, z: 0 }, { x: 0, z: 0 }, 0.5)).toBe(0.5);
     expect(ghostYaw({ x: 0, z: 0 }, { x: 1, z: 0 }, 0)).toBeCloseTo(Math.PI / 2);
     expect(ghostYaw({ x: 0, z: 0 }, { x: 0, z: 1 }, 1)).toBeCloseTo(0);
+  });
+});
+
+describe('play-fixes: a hit takes the drive, not the held gas', () => {
+  it('nothing reaches the wheels while the hit spins the kart, and all of it does the frame the spin ends', () => {
+    let kept = 1; const seen: number[] = [];
+    for (let i = 0; i < 6; i++) { kept = spinDrive(kept, true); seen.push(kept); }
+    expect(seen[0]).toBeCloseTo(SPIN_DRIVE_KEEP); expect(seen[1]).toBeCloseTo(SPIN_DRIVE_KEEP ** 2); expect(seen[5]).toBeLessThan(0.001);   // the slow-down it always had
+    expect(spinDrive(kept, false)).toBe(1);
+  });
+  it('a gas held through a hit and never let go drives the kart back up to speed', () => {
+    const s = spawnKart(new Vector3(0, 0, 0)); const held = 1; const dt = 1 / 60; let kept = 1, spinT = 0;
+    const run = (sec: number) => { for (let i = 0; i < sec * 60; i++) { spinT = Math.max(0, spinT - dt); kept = spinDrive(kept, spinT > 0); stepKart(s, { steer: 0, throttle: held * kept, brake: 0 }, dt, true, KART_STARTER); } };
+    run(4); const before = s.speed;
+    spinT = 1; s.speed *= 0.4; run(1); const hit = s.speed;
+    expect(hit).toBeLessThan(before * 0.45);
+    run(4);
+    expect(s.speed).toBeGreaterThan(before * 0.95);
   });
 });

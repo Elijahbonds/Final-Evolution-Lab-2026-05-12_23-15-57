@@ -108,13 +108,14 @@ async function night(events: Fake[]) {
   const press = (btn: string) => input({ t: 'button', btn, pressed: true } as unknown as FelInput);
   const dpad = (dir: string) => input({ t: 'dpad', dir, pressed: true } as unknown as FelInput);
   const banners = (): unknown[] => hud.filter((h) => 'banner' in h).map((h) => h.banner);
-  return { ctx, hud, end, run, press, dpad, banners };
+  const trigger = (value: number, side: 'L' | 'R' = 'R') => input({ t: 'trigger', side, value });
+  return { ctx, hud, end, run, press, dpad, trigger, banners };
 }
 
 beforeEach(() => { anim.parks = anim.loops = anim.resets = 0; posture.live = 0; refusals.length = 0; fxCalls.length = 0; fxStepIntro = () => undefined; vi.spyOn(console, 'info').mockImplementation(() => undefined); vi.spyOn(console, 'warn').mockImplementation(() => undefined); });
 afterEach(() => { CourtCarnivalMode.dispose?.(); engine?.dispose(); vi.restoreAllMocks(); });
 
-import { isPlayInput, roundIsEmpty, PLAY_STICK_MIN, NO_PLAY_OUTCOME } from './carnivalEmptyRound';
+import { isPlayInput, roundIsEmpty, PLAY_STICK_MIN, PLAY_TRIGGER_MIN, NO_PLAY_OUTCOME } from './carnivalEmptyRound';
 
 
 const stick = (x: number, y: number) => ({ t: 'stick', side: 'L', x, y } as unknown as FelInput);
@@ -170,5 +171,23 @@ describe('CC75-3: a round with nothing in it saves nothing', () => {
     expect(n.end.mock.calls[0][0]).toBe('CHAMPION');
     expect(n.end.mock.calls[0][1]).toBe(50);
     expect(n.end.mock.calls[0][2]).toMatchObject({ rivalPoints: 10, eventsWon: 1, rivalEventsWon: 0 });   // the rival is banked only on the played round;
+  });
+
+  it("play-fixes: SLAM RUSH's trigger is play — a round played only on CHARGE is banked, and a resting finger is not a player", async () => {
+    const squeeze = (value: number): FelInput => ({ t: 'trigger', side: 'R', value });
+    expect(isPlayInput(squeeze(1))).toBe(true);
+    expect(isPlayInput(squeeze(PLAY_TRIGGER_MIN))).toBe(true);
+    expect(isPlayInput(squeeze(0))).toBe(false);                       // a release
+    expect(isPlayInput(squeeze(PLAY_TRIGGER_MIN * 0.5))).toBe(false);  // a finger resting on it
+    const evs = [fake(), fake(), fake(), fake()]; evs.forEach((e) => { e.score = 5; });
+    const n = await night(evs);
+    await n.press('A');
+    await n.run(0.7); await n.press('A'); await n.run(0.1);
+    await n.trigger(0.4); await n.trigger(0.8); await n.trigger(0);    // one charged slam, and nothing else
+    await n.run(2.1); await n.run(0.7); await n.press('A');
+    expect(fxCalls.filter((c) => c.startsWith('result:'))).toEqual(['result:0']);
+    expect(fxCalls).not.toContain('board:STANDINGS|NO PLAY');
+    for (let i = 0; i < 3; i++) await round(n, false);
+    expect(n.end.mock.calls[0][0]).toBe('CHAMPION');                   // the night counts it too
   });
 });
