@@ -1259,4 +1259,10 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
+  it('lane/grade-c: the football defence that reads an idle runner is registered beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('football.idleDefence')!;
+    expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
 });

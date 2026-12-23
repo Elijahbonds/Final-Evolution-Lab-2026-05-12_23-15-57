@@ -18,6 +18,13 @@ describe('proofLineFor', () => {
     expect(proofLineFor('snowboarding', { score: 900, won: false, stats: { gatesHit: 9, elapsed: 95, timeBonus: 0 } })).toBe('9 GATES · 95s · 900 PTS');
     expect(proofLineFor('karateEndless', { score: 850, won: false, stats: { wave: 6, kos: 31 } })).toBe('WAVE 6 · 31 KOS');
   });
+  it('free run counts the tricks it landed, not their points (grade-c)', () => {
+    // `tricks` is the POINTS of the tricks: the line read '850 TRICK'
+    expect(proofLineFor('freerun', { score: 2100, won: true, stats: { timeSec: 48.2, tricks: 850, tricksLanded: 7, bestCombo: 3 } })).toBe('2100 PTS · 48.2s · 7 TRICKS · ×3');
+    expect(proofLineFor('freerun', { score: 900, won: true, stats: { timeSec: 60, tricks: 120, tricksLanded: 1, bestCombo: 0 } })).toBe('900 PTS · 60s · 1 TRICK');
+    // a result from before the count was kept shows no count (never the points)
+    expect(proofLineFor('freerun', { score: 900, won: true, stats: { timeSec: 60, tricks: 850 } })).toBe('900 PTS · 60s');
+  });
   it('ball games fall back to the score pair', () => {
     expect(proofLineFor('hoops1v1', { score: 12, won: true, stats: { foeScore: 9 } })).toBe('12–9 · WON');
     // IMPROVE (2026-10-06, 1v1 #4): the box score rides the line when the run sent one
