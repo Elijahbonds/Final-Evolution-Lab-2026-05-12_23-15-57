@@ -64,6 +64,7 @@ import { chapterEnding, SHUT_GATE_LINE, STORY_END_CARD, STORY_SHUT_GATE_LINE, ty
 import { feel } from '@/lib/feel-panel/feel';
 import { chapterFinished, chapterSeen, claimFinished } from '@/lib/rewards/chapterPayClient';
 import { syncShipSlot } from '@/lib/lift/shipClient';   // lane/rewards-b (R25, rewards.shipSlot: shipped 0, nothing sent)
+import { chargeStoryTrainDay } from '@/lib/rewards/trainDayClient';   // lane/rewards-c (R5, rewards.trainDayCharge)
 import { shown, shownDialogue, shownEnding, shownOrNull } from '../adventure/story/shown';
 import { fightHudKeys, fightHudTick, fightSupersTick } from '../combat/adventureFightHud';   // lane/combat-hud
 import { buildStoryView, type StoryView } from '../adventure/world/story/view';
@@ -659,6 +660,8 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   const chapter = session.save.story.chapterId ? chapterById(session.save.story.chapterId) : null;
   if (at < 0) claimFinished(session.save.story.flags);   // lane/rewards-a (L7): a finished chapter not yet paid is claimed again (once per account, the server's rule)
   if (at < 0) syncShipSlot(session.save.story.flags);   // lane/rewards-b (R25): the ship's tiers into the save's flags, saved at the next checkpoint
+  // lane/rewards-c (R5): a training day's first session starts with a special charged and training XP, inside the Mirror's session caps
+  if (at < 0) void chargeStoryTrainDay(session.save.story.flags, (g) => host.stats.grantTraining(host.playerId, g));
   const caps = readStoryStreakCaps(scene);   // lane/adv-phone (perf.storyPhoneStreaks): null on a desktop or with the knob at 0
   T = {
     session, mapper, inputSt: storyInputState(), view, bodies, budget: new BodyBudget(), combatView, magicView,

@@ -2623,6 +2623,19 @@ For the owner (taste, reversible; recommendations, nothing waits on them):
 - `assumption:` Ember and Court open from the start (the card named only Sand's and Tide's chapters). Chapters 6 and 7 are not written,
   so a Swift or Sage partner shows the bare frame for now.
 
+## owner 2026-12-17: "Rewards, upgrades, fitness tie in" — rw1's partner and story pieces (carried out on `lane/rewards-c`, 2026-12-22)
+
+Bundle L2 of the rewards plan (R4, R5, R30); switches and proofs in docs/FEEL-PANEL.md, "rewards-c".
+
+- **Your partner trains with you:** each training day gives the partner 4 training XP and 1 bond on your next Sanctuary visit (today
+  and the 2 days before), leaning the way you trained, inside the same 7 XP and 2 bond a day as care (care tops up the rest). A
+  "trained with you" heart plays. A teen's phone-only FEL program counts on the phone, never sent.
+- **A training day charges the story:** the day's first Open Run session starts with a special charged and 60 training XP, inside
+  the Mirror's session caps. Story only.
+
+Defaults taken by lane/rewards-c (reversible, flagged): 3 days back means today and the 2 before, sharing the visit day's cap;
+strength leans to power. Nothing waits on the owner here except `TRAINING_DAYS_ENABLED`, which turns the whole training loop on.
+
 ## The models pass, phases 6 and 7: the people (carried out on `lane/models-p`, 2026-12-22)
 
 Owner, 2026-12-17: "There needs to be a 10 phase pass on all the models". The plan is docs/MODELS-PASS-AUDIT.md, §5 phases 6 and 7.

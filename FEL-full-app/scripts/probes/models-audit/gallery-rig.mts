@@ -142,6 +142,7 @@ if (JOB === 'sheet') {
         sheet(id, [`${id}-front.jpg`, `${id}-move.jpg`], ['front, rest', 'three-quarter, move']);
       } else {
         const shots: [string, string, number, string][] = [['front', 'idle', 0, 'fit'], ['tq', 'idle', 45, 'fit'], ['back', 'idle', 180, 'fit'], ['move', 'move', 45, 'fit'], ['close', 'idle', 30, 'close'], ['play', 'idle', 30, 'play']];
+        if (process.env.SIDE_SHOT === '1') shots.push(['side', 'idle', 90, 'fit']);   // lane/kaelor-wings: SIDE_SHOT=1 adds a side view (absent = as before)
         row.clip = { idle: await ma(o.page, `M.pose('idle', 0.37)`) };
         for (const [s, pose, yaw, dist] of shots) {
           const clip = await ma(o.page, `M.pose('${pose}', ${pose === 'move' ? 0.29 : 0.37})`);
@@ -151,7 +152,7 @@ if (JOB === 'sheet') {
           await shot(o.page, `${id}-${s}.jpg`);
           if (s === 'move' || s === 'front') row[`stats_${s}`] = await ma(o.page, 'M.stats()');
         }
-        sheet(id, shots.map(([s]) => `${id}-${s}.jpg`), ['front', 'three-quarter', 'back', 'move', 'close-up', 'play distance (story camera)']);
+        sheet(id, shots.map(([s]) => `${id}-${s}.jpg`), ['front', 'three-quarter', 'back', 'move', 'close-up', 'play distance (story camera)', 'side'].slice(0, shots.length));
       }
       row.sec = Math.round((Date.now() - t0) / 1000);
       results.push(row); save();

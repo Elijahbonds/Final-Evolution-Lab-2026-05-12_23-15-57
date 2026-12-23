@@ -7390,6 +7390,31 @@ up to 306 (370), skinned 17 (16) in landscape, particles 60 (34).
   (`grid-kgarden-*`, `sheet-kgarden-*`) the wings read as thin yellow sticks rather than membrane wings. Off until the frame
   reads as Kaelor and the owner has seen it; the measurement above stands for when it turns on.
 
+## rewards-c — your partner trains with you, a training day charges the story (lane/rewards-c, 2026-12-22)
+
+Owner 2026-12-17 "Rewards, upgrades, fitness tie in", yes to rw1 (the training loop): rewards plan bundle L2 (R4, R5, R30), the last
+rewards bundle. Two switches in `lib/rewards/switches.ts` (the plan's names `sanctuary.trainDayOn` and `story.trainDayCharge` became
+`rewards.*` rows, as every rewards switch is). Both also need the server env `TRAINING_DAYS_ENABLED` (the owner's): without it
+`GET /api/training-days` answers 404 and nothing happens, the phone's days included.
+
+| Knob | Ships | What it does | Proof |
+|---|---|---|---|
+| `rewards.trainDayPartner` | **1** | R4 + R30. On a Sanctuary visit every training day not yet credited (today and the 2 days before) gives your partner 4 training XP and 1 bond, leaning by the kind trained (jump and strength → power, form and mobility → agility, conditioning → speed; a species without that family grows through its own first one), INSIDE care's 7 XP and 2 bond a UTC day (the same counters, through growth.ts's own careTrain / careBond). Hearts burst over the partner and a "{name} trained with you" line shows for 4 s. R30: a teen's phone-only FEL program sessions (`fel.signature.v1`) count, read on the phone and never sent. | `lib/sanctuary/trainDay.test.ts`, the headless sim: 3 species × 120 random days of visits, missed days, up to 3 visits a day and any care: never more than 7 XP or 2 bond a day; train only reaches stage 1 on day 7, care + train on day 4, the same day as care alone; a visit writes only the partner and `sanctuary.*` flags. `lib/rewards/trainDayClient.test.ts`: phone days one a day, a GET with no body, the phone store never written, nothing when the route does not answer. |
+| `rewards.trainDayCharge` | **1** | R5. The first Open Run session on a training day starts with 1 special charged and 60 Adventure training XP (the kind's attributes, the Mirror's rows), once a Pacific day (`train.charge` in the save's flags). Booked on the Mirror's own session ledger, so the Mirror and the charge together stay inside 3 specials and 300 XP. Story only: `grantTraining` is called from the story's load and nowhere else. | `lib/babylon/adventure/stats/trainDay.test.ts`: special full and 60 XP on the first step, Mirror setting off; nothing on a day without training or twice a day; Mirror first then charge, and charge first then Mirror, both end at 300 XP and ≤ 3 specials. |
+
+Evidence: `/tmp/claude-0/s/588657014458/scratchpad/rewards-c/evidence/` (the sim's day-by-day table and the test logs).
+
+New numbers (no tuned number changed): 4 XP and 1 bond a training day, 3 days looked back, 1 special and 60 XP a training day's first
+story session, the line's 4 s. `growth.ts` and `body.ts` are untouched (models-k's area).
+
+Flags:
+- `assumption:` "up to 3 days back" = today and the 2 days before; days credited on one visit share that visit's 7 / 2 (what does not
+  fit is not carried over), so a missed visit is caught up only as far as one day's cap. The caps are the owner's (2026-12-01).
+- `assumption:` strength (a coach's or a FEL program session) leans to power; the training kinds are rewards-a's.
+- `assumption:` the phone's FEL program days count only where the route answers (the loop is on only where the owner turned it on).
+- The story's charge goes through the `xp` event as source `mirror` (the Mirror's path), so the Mirror's session readout includes it.
+- The "trained with you" heart is a hearts burst and a line; it does not add a care heart (affinity), which would be a new allowance.
+
 ## lane/models-p (2026-12-22): the people (docs/MODELS-PASS-AUDIT.md phases 6 and 7)
 
 | Knob | Ships | What 1 does | What 0 does |
@@ -7529,6 +7554,63 @@ earlier "desktop" pictures were phone pictures. Their fans are the same off and 
 on a phone). Also not measured: the desktop frame's cost of four forge bodies of about 31k triangles each (desktop has no
 `mobileBudget.json` row). What is left: the off/on desktop picture of the Dunk and 3-Point stands (`shots.mts JOB=stands` frames the
 fan nearest the camera; `TIER=desktop` in the lane's runner) on a machine with a GPU, then the owner's look.
+## kaelor-wings, 2026-12-22 (the owner's card on the Kaelor line: "Rebuild the wings as real wing shapes, then show me"; group "Art · models")
+
+The coordinator switched `art.kaelorLine` 1 → 0 because on the sheets the first frame's wings read as thin yellow sticks. They were a
+fan of three thin finger cylinders with a skin laid flat between them, lifted 0.5 rad: from the side, the front and the play camera the
+skin was nearly edge-on. This lane rebuilt the wings (`lib/sanctuary/kaelorWing.ts`, procedural vertex data) and ships the knob 1 again.
+
+| Knob | Ships | What 1 does | Why it ships so |
+|---|---|---|---|
+| `art.kaelorLine` | **1** (was 0) | As in "models-k" above, with the wings rebuilt: each wing is one plane through the shoulder, raised and swept back and turned so its face shows to the side, the front, the back and the camera above. It has a leading-edge bone (thick at the root, from inside the shoulder through the elbow and wrist to the outer tip), three finger spars fanned back from the wrist, a broad membrane between them (about 0.36 m² a wing on the grown pup) with a scalloped trailing edge and a root on the flank, two layers so it never vanishes edge-on, and a thumb claw. Colours: the partner's own, the spars a shade darker, the membrane a shade lighter; Ember's spars and veins glow, Sand's wings are pale and banded in gold and longer in span, Tide's membrane is water-blue, Court has crisp light lines. | The wings read as wings on every sheet (3 species × 4 finishes; front, three-quarter, side, back, move, close-up, play distance). The `sanctuary` row holds in every finish, and is lighter than the first frame's (below). The road body is still one mesh inside the capsule. 0 builds today's body (tested). The owner sees the sheets before it reaches main. |
+
+**The `sanctuary` row** (the same probe as "models-k": `scripts/probes/models-k/rows.sh` on this lane's port 3985, the fullest garden
+`seed=1&met=all`, 7 creatures, SEED 7, RASTER 4, THROTTLE 4, CHECK; the worst frame's draws / active meshes; budget 279 / 185 for both).
+Knob 0 measured again as the control: Court 180 / 100 upright and 236 / 156 sideways, the same as models-k's, so the columns compare.
+
+| Partner (care) | Upright: first frame → rebuilt | Sideways: first frame → rebuilt |
+|---|---|---|
+| Pup, Ember (power) | 206 / 113 → 195 / 108 | 263 / 170 → 251 / 164 |
+| Pup, Sand (speed) | 204 / 112 → 192 / 106 | 261 / 169 → 249 / 163 |
+| Pup, Tide (focus) | 205 / 112 → 197 / 108 | 263 / 170 → 255 / 166 |
+| Pup, Court (none) | 207 / 113 → 198 / 108 | **265 / 171** → 257 / 167 |
+| Strider, Sand | 200 / 110 → 189 / 105 | 257 / 167 → 245 / 161 |
+| Sprout, Tide | 203 / 109 → 195 / 105 | 256 / 162 → 247 / 157 |
+
+The worst is now the pup in Court sideways, 257 / 167 (22 / 18 left; budget 279 / 185). Every run is inside (the sweep's own CHECK); texture 49.6 MB GPU in every run; no errors.
+Why it is lighter: a wing is at most three meshes hanging straight from the stage's wing node (the spars with Ember's veins and Sand's
+bands in their colour, the membrane, Court's lines), where the first frame had a node and a mesh per bone. Trimmed, a grown partner is 4
+to 6 meshes lighter in every species and finish (`kaelorLine.test.ts` pins it); baked (`art.growthReads` 1) it is one mesh either way.
+
+**The road.** With `art.creatureBodyV1` 1 the grown partner is still ONE baked mesh: on the gallery's phone profile 11 draws with 2
+active meshes (the subject and the floor; the empty control 8 / 1) for the pup in Court and Sand, the strider in Sand and the sprout in
+Ember (models-k's 12 draws was the desktop sheet's). Inside the capsule in every species × finish (`kaelorLine.test.ts`): the widest
+reach is the pup in Sand, 0.999 m (limit 1.05 m; the first frame's widest was 0.993 m, the pup's tail), the tallest the strider in Sand,
+1.54 m (limit 1.8 m).
+
+**Numbers.** No tuned feel number, no gameplay, growth, stage or care number, no budget. Changed or new constants (all lane-new, never
+signed off by the owner, flagged):
+- `FRAME.span` (k) pup 0.68 → 0.78, strider 0.66 → 0.76, sprout 0.62 → 0.72: the wings are bigger so they read on a phone at play
+  distance; held by the road capsule's reach. New `FRAME.root` (the membrane's root on the flank) per shape.
+- `SWEEP` 0.32 and `LIFT` 0.5 are gone: the wing's directions are `WING_SPAN_DIR` (0.66, 0.66, −0.2) and `WING_CHORD_DIR` (0.3, −0.3,
+  −0.9); the outline (`WING_ELBOW`, `WING_WRIST`, four `WING_TIPS`), `SCALLOP_DEPTH` 0.3 / `SCALLOP_LAST` 0.18, `BILLOW` 0.035,
+  `BONE_R`, `SKIN_UP` 0.7 (the membrane's normals lean up so its underside is lit, not black, from the front).
+- `SAND_SPAN` stays 1.15, now on the span only (the chord is unchanged): a longer, glider's wing that stays inside the reach.
+- The palette (`finishPalette`): the bare frame's spars body → a shade darker (mix with #2b1d14, 0.35), its membrane 0.35 → 0.22 toward
+  white (#fff7ed); Tide's spars a shade toward deep blue; Sand's membrane keeps the partner's hue (mix with #f3e3b5, 0.65; was #f3e3b5).
+
+**Tail, horn and plate.** Checked on the sheets and left as they are: the tail and its fin read from the side and the back (Sand's
+rings, Ember's vein, Tide's fins show), the brow horn reads beside the ears, the plate reads as a pale shell on the chest from the
+front and the three-quarter. No idle fold: the stage's own flap still moves the wings.
+
+**Pictures** (`scripts/probes/models-k/gallery.sh`, `SIDE_SHOT=1` for the side view; `scripts/probes/kaelor-wings/sheets.sh`): in
+`/tmp/claude-0/s/588657014458/scratchpad/kaelor-wings/evidence/`. The "stick" side is the first frame (`587bba50`, knob 1), the
+"after2" side this lane's. `grid-kgarden-{close,tq,play}.jpg` (before above after) and `-stick` / `-after2` alone;
+`finish-{ember,sand,tide,court}-after2.jpg` (one a finish: the three species across every view) and their `-stick` twins. `grid-kgarden-play-crop.jpg`: the play-distance
+shots cropped 4x around the creature (before above after), to judge the phone read.
+
+**What is left.** The owner's look at the sheets before main. The names stay [PLACEHOLDER]; Chapters 6 and 7 (Sand, Tide) still do not
+exist, so today a Swift or Sage partner shows the bare frame.
 
 ## grade-b — the Performance Grade's remaining modes, the recipe mis-reads fixed, the phone re-sweep (group "Performance grade", lane/grade-b, 2026-12-22)
 

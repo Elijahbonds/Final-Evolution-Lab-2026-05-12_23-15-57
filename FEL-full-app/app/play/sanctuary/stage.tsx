@@ -23,10 +23,13 @@ import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { loadStorySave, savePartnerPick, type PartnerPick, type Who } from '@/lib/babylon/adventure/story/party';
 import { partnerSlotChoices } from '@/lib/babylon/adventure/partner/identity';
 import { readLocalLook } from '@/lib/creator/localLook';
+import { trainedWithText, trainedWithUi, type TrainedWith } from '@/lib/sanctuary/trainDay';   // lane/rewards-c (R4)
 import { sanctuaryHintBottom } from '@/lib/ui/sanctuaryHint';   // lane/fel-quality-phase1 T1.3 (ui.sanctuaryHintLift, ships 0 = as before)
 
 const MODE_KEY = 'sanctuary';
 const NOTE_MS = 2200;
+/** lane/rewards-c (R4): how long the "trained with you" line shows after the partner's training day lands. (new) */
+const TRAINED_MS = 4000;
 const bare = (t: string) => t.replace(/\[PLACEHOLDER\] /g, ''); // LANG-PASS B23: every marker, not only the first (a name and its line both carry one)
 
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
@@ -72,6 +75,15 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
     const t = setTimeout(() => setNote(null), NOTE_MS);
     return () => clearTimeout(t);
   }, [ui.note]);
+  // lane/rewards-c (R4, rewards.trainDayPartner): the "trained with you" line, once a visit, for a few seconds
+  const trainedNow = useSyncExternalStore(trainedWithUi.subscribe, trainedWithUi.getSnapshot, () => null);
+  const [trained, setTrained] = useState<TrainedWith | null>(null);
+  useEffect(() => {
+    if (!trainedNow) return;
+    setTrained(trainedNow);
+    const t = setTimeout(() => setTrained(null), TRAINED_MS);
+    return () => clearTimeout(t);
+  }, [trainedNow]);
   useEffect(() => {
     if (!ui.picked) return;
     setPicked(ui.picked.kind);
@@ -206,6 +218,12 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
         <p role="status" aria-live="polite" data-testid="sanctuary-race-banner"
           className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-2xl bg-black/75 px-3 text-center text-base font-bold">
           <Flag aria-hidden className="h-4 w-4 shrink-0 text-[#facc15]" /> {raceLine(race)}
+        </p>
+      )}
+      {playing && trained && !near && !race && !picking && (
+        <p role="status" aria-live="polite" data-testid="sanctuary-trained-with"
+          className="pointer-events-none absolute inset-x-4 top-[4.25rem] z-10 mx-auto flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-2xl bg-black/75 px-3 text-center text-base font-bold">
+          <Heart aria-hidden className="h-4 w-4 shrink-0 fill-[#ff4d6d] text-[#ff4d6d]" /> {trainedWithText(trained)}
         </p>
       )}
       {playing && raceDone && race && !picking && (
