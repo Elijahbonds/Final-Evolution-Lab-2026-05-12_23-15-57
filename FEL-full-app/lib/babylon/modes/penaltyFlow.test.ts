@@ -304,25 +304,37 @@ describe('penalty: the stick held at the strike aims the breakaway shot', () => 
 
 // ── play-fixes (2026-12-23): THE PARRIED FLICK CAN BE HIT AGAIN ──────────────────────────────────────────────────────
 describe('penalty: a parried rainbow flick can be hit again', () => {
-  for (const wait of [12, 18, 24]) it(`A ${wait} frames after the parry is the OVERDRIVE the prompt asks for`, async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);        // the keeper reads it: a parry (the corner flick, as the rig plays it)
-    const log: string[] = [];
-    vi.spyOn(console, 'info').mockImplementation((m) => { log.push(String(m)); });
+  /** Run at him, flick with him `at` metres ahead, press A `wait` frames after a parry. The mode's own log, and how far the ball was from the striker. */
+  async function flick(at: number, wait: number): Promise<{ parried: boolean; again: boolean; dist: string[]; log: string[] }> {
+    const log: string[] = [], dist: string[] = [];
+    const info = vi.spyOn(console, 'info').mockImplementation((m) => { log.push(String(m)); });
+    const has = (t: string): boolean => log.some((l) => l.startsWith(`[BREAK] ${t}`));
     const ctx = fakeCtx();
     await PenaltyMode.load(ctx);
-    const keeper = scene.getTransformNodeByName('body_10.4')!; const me = scene.transformNodes.find((t) => t.name.startsWith('body_') && t !== keeper)!;
+    const bodies = scene.transformNodes.filter((t) => t.name.startsWith('body_') && !t.isDisposed()), keeper = bodies.find((t) => t.name === 'body_10.4')!, me = bodies.find((t) => t !== keeper)!;
     PenaltyMode.onInput!(ctx, { t: 'stick', side: 'L', x: 0, y: -0.9 });
-    let parry = -1; const seen: string[] = [];
-    for (let f = 0; f < 700; f++) {
+    let parry = -1;
+    for (let f = 0; f < 240 && !(parry >= 0 && f - parry > wait); f++) {
       const d = keeper.position.z - me.position.z;
-      if (parry < 0 && d <= 2.3 && d >= 0.8 && !log.some((l) => l.includes('] rainbow'))) { PenaltyMode.onInput!(ctx, { t: 'stick', side: 'L', x: 0.6, y: -1 }); PenaltyMode.onInput!(ctx, press('A')); }
-      if (parry >= 0 && f - parry === wait) { PenaltyMode.onInput!(ctx, press('A')); break; }
+      if (!has('rainbow') && d <= at && d >= 0.8) { PenaltyMode.onInput!(ctx, { t: 'stick', side: 'L', x: 0.6, y: -1 }); PenaltyMode.onInput!(ctx, press('A')); }
+      if (parry >= 0 && f - parry === wait) PenaltyMode.onInput!(ctx, press('A'));
       frames(ctx, 1 / 60);
-      if (parry < 0 && log.some((l) => l.includes('parry-kick'))) parry = f;
-      if (parry >= 0) { const b = scene.meshes.find((m) => /ball/i.test(m.name)); if (b) seen.push(Vector3.Distance(b.position, me.position).toFixed(2)); }
+      if (parry < 0 && has('parry-kick')) parry = f;
+      const ball = scene.meshes.find((m) => /ball/i.test(m.name) && !m.isDisposed());
+      if (parry >= 0 && ball) dist.push(Vector3.Distance(ball.position, me.position).toFixed(2));
     }
-    expect(log.some((l) => l.includes('] rainbow'))).toBe(true);
-    expect(parry, log.filter((l) => l.startsWith('[BREAK]')).join(' | ')).toBeGreaterThan(0);
-    expect(log.some((l) => l.includes('] overdrive')), `ball to striker after the parry: ${seen.join(' ')}; ${log.slice(-4).join(' | ')}`).toBe(true);
+    PenaltyMode.dispose?.(); info.mockRestore();
+    for (const b of bodies) b.dispose();
+    return { parried: parry >= 0, again: has('overdrive'), dist, log: log.filter((l) => l.startsWith('[BREAK]')) };
+  }
+  // the keeper is asked once a frame whether the ball crossed him, on its last quarter step, so only some flicks meet him: try a spread of them
+  const AT = Array.from({ length: 13 }, (_, i) => 2.35 - i * 0.05);
+  for (const wait of [12, 18, 24]) it(`A ${wait} frames after the parry is the OVERDRIVE the prompt asks for, from every distance he parries at`, async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);        // he reads it
+    const runs = [];
+    for (const at of AT) runs.push({ at, ...(await flick(at, wait)) });
+    const parried = runs.filter((r) => r.parried);
+    expect(parried.length, runs[0].log.join(' | ')).toBeGreaterThan(0);
+    expect(parried.filter((r) => !r.again).map((r) => `${r.at.toFixed(2)} m: ball ${r.dist.join(' ')}`)).toEqual([]);
   });
 });

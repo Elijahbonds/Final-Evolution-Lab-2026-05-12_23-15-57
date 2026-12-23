@@ -1431,7 +1431,7 @@ return {
       boostPads = new BoostPads(ctx.scene, spots);   // SHARD-PICKUP: one colour for the mechanic
     }
 
-    phoneSet?.dispose(); phoneSet = mountPlayPhoneSet(ctx.scene, 'velocitykart', dressed); phoneFx?.dispose(); phoneFx = mountPlayPhoneFx(ctx.scene, 'velocitykart');
+    phoneSet = mountPlayPhoneSet(ctx.scene, 'velocitykart', dressed); phoneFx?.dispose(); phoneFx = mountPlayPhoneFx(ctx.scene, 'velocitykart');
     ctx.heroRef.current = kart;
     ctx.objectiveRef.current = null;
     // THE CAMERA'S BOX IS THE PLAY BOX (SCORECARD VISUALS, 2026-09-15). With no explicit bounds the director derived them
