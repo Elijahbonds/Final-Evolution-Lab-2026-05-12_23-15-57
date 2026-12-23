@@ -25,6 +25,6 @@ case $KIND in
   zone) P=zone.html M=coast_zone Q="?perf=off&feel=$F" ;;
   *) echo "unknown row $KIND"; exit 2 ;;
 esac
-PAGE="http://127.0.0.1:$PORT/$P" OUT="$OUT" TAG=$TAG SEED=${SEED:-7} RASTER=4 SECONDS=${GAME_S:-12} THROTTLE=4 PROFILES=$PROFILES QUERY="$Q" MODES=$M CHECK=1 \
+PAGE="http://127.0.0.1:$PORT/$P" OUT="$OUT" TAG=$KIND-$TAG SEED=${SEED:-7} RASTER=4 SECONDS=${GAME_S:-12} THROTTLE=4 PROFILES=$PROFILES QUERY="$Q" MODES=$M CHECK=1 \
   timeout ${JOB_TIMEOUT:-860} npx tsx scripts/probes/_perf-sweep.mts
 echo "end $KIND $TAG $(date +%T)"
