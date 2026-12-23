@@ -6,7 +6,7 @@ vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => kno
 
 import { Color3, FreeCamera, Matrix, Mesh, MeshBuilder, NullEngine, PBRMaterial, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
 import { mountFxSheet, SHEET } from './fightFxOne';
-import { flatScenery, foldVenueSet, recipeOf } from './fightSetFold';
+import { flatScenery, foldVenueSet, mountStillFold, recipeOf } from './fightSetFold';
 import { adventurePhoneCaps } from './fightPhone';
 import { burstFloor, extrasGiveWay, HORDE_TIGHT_MOTES, phoneSteadyCap } from '../visual/ParticleBudget';
 
@@ -46,6 +46,15 @@ describe('the set fold', () => {
     const twin = piece('vs_lit2', '#ffd79a', 0), dim = piece('vs_lit3', '#ffd79a', 0); (twin.material as PBRMaterial).emissiveColor = new Color3(1, 0.8, 0.5); (dim.material as PBRMaterial).emissiveColor = new Color3(0.5, 0.4, 0.2);
     expect([recipeOf(twin) === recipeOf(lamp), recipeOf(dim) === recipeOf(lamp)]).toEqual([true, false]);
     f.drop(); expect([wood.layerMask === 0, plank.layerMask === 0]).toEqual([false, false]);
+  });
+  it('joins the island\'s plain pieces after two like looks, colour in the vertices; an unlit or see-through one stays', () => {
+    const s = mk(), flat = (name: string, hex: string, alpha = 1): Mesh => { const m = MeshBuilder.CreateBox(name, { size: 1 }, s), t = new StandardMaterial(`${name}_m`, s); t.diffuseColor = Color3.FromHexString(hex); t.emissiveColor = t.diffuseColor.scale(0.06); t.alpha = alpha; m.material = t; return m; };
+    const a = flat('br_mesa', '#ff0000'), b = flat('br_ruins', '#0000ff'), c = flat('br_field', '#00ff00', 0.5), h = mountStillFold(s, /^br_/);
+    const look = (n: number): void => { for (let i = 0; i < n; i++) s.onBeforeRenderObservable.notifyObservers(s); };
+    look(60); expect(h.done()).toBe(0); look(60); expect(h.done()).toBe(1);
+    expect([a, b, c].map((m) => m.layerMask === 0)).toEqual([true, true, false]);
+    const one = s.meshes.find((m) => m.name === 'propjoin_0') as Mesh, C = one.getVerticesData(VertexBuffer.ColorKind)!;
+    expect([C[0], C[2], C[96], C[98]]).toEqual([1, 0, 0, 1]); expect((one.material as StandardMaterial).diffuseColor.toHexString()).toBe('#FFFFFF');
   });
   it('joins flat thin-instanced scenery, every copy at its place and in its light; a textured or batched (__) one is not asked', () => {
     const s = mk();

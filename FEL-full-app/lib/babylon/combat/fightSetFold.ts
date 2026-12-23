@@ -8,14 +8,24 @@
 //
 // The pieces stay enabled and in the shadow map (a static caster that vanishes re-bakes every other, ShadowCache): only the camera stops
 // drawing them (layerMask 0, bodyMerge's way), and the join never casts.
-import { Color3, Matrix, Mesh, PBRMaterial, VertexBuffer, VertexData, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { Color3, Matrix, Mesh, PBRMaterial, StandardMaterial, VertexBuffer, VertexData, type AbstractMesh, type Scene } from '@babylonjs/core';
 import { uncastShadow } from './combatFx';
 
 /** LightRig's ambient floor. */
 const FLOOR = 0.06;
+/** A flat material's own colour: what the vertices carry in a join. */
+const colourOf = (t: PBRMaterial | StandardMaterial): Color3 => (t instanceof PBRMaterial ? t.albedoColor : t.diffuseColor);
+/** The plain StandardMaterial's recipe (the battle royale island): lit, matt, no texture. Null: not one this can join. */
+function plainRecipe(m: AbstractMesh, t: StandardMaterial): string | null {
+  if (t.diffuseTexture || t.bumpTexture || t.emissiveTexture || t.specularTexture || t.ambientTexture || t.opacityTexture || t.alpha < 1 || t.disableLighting) return null;
+  const e = t.emissiveColor, a = t.diffuseColor, floor = e.r + e.g + e.b > 0;
+  if (floor && [e.r - a.r * FLOOR, e.g - a.g * FLOOR, e.b - a.b * FLOOR].some((d) => Math.abs(d) > 1e-3)) return null;
+  return ['plain', floor, t.specularColor.toHexString(), t.specularPower, t.ambientColor.toHexString(), t.backFaceCulling, t.twoSidedLighting, m.receiveShadows, (m as Mesh).sideOrientation, m.renderOutline ? `${m.outlineWidth}:${m.outlineColor.toHexString()}` : 0].join('|');
+}
 /** Pure: what makes two pieces draw the same but for their colour. Null: not a piece this can join. */
 export function recipeOf(m: AbstractMesh): string | null {
-  const t = m.material; if (!(t instanceof PBRMaterial) || t.albedoTexture || t.bumpTexture || t.emissiveTexture || t.metallicTexture || t.ambientTexture || t.alpha < 1 || t.needAlphaBlending() || t.needAlphaTesting()) return null;
+  const t = m.material; if (t instanceof StandardMaterial) return plainRecipe(m, t);
+  if (!(t instanceof PBRMaterial) || t.albedoTexture || t.bumpTexture || t.emissiveTexture || t.metallicTexture || t.ambientTexture || t.alpha < 1 || t.needAlphaBlending() || t.needAlphaTesting()) return null;
   // the light rig lifts every material by a floor of its own colour (LightRig.liftBlackMaterials: emissive = FLOOR x albedo); a lamp glows past it
   const e = t.emissiveColor, a = t.albedoColor, floor = e.r + e.g + e.b > 0;
   // a lamp joins only its twins (the same glow, the same colour)
@@ -64,7 +74,7 @@ export function foldVenueSet(scene: Scene, from?: readonly Mesh[]): { joins: Mes
     const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [];
     for (const m of ms) {
       const at0 = copiesOf(m), p = m.getVerticesData(VertexBuffer.PositionKind)!, n = m.getVerticesData(VertexBuffer.NormalKind)!, u = uv2 ? m.getVerticesData(VertexBuffer.UV2Kind)! : null;
-      const a = (m.material as PBRMaterial).albedoColor;
+      const a = colourOf(m.material as PBRMaterial);
       for (const { at: W, light } of at0 ?? []) {
         const vd = new VertexData(); vd.positions = Array.from(p); vd.normals = Array.from(n); vd.indices = Array.from(m.getIndices()!); vd.transform(W);
         const at = P.length / 3;
@@ -76,7 +86,7 @@ export function foldVenueSet(scene: Scene, from?: readonly Mesh[]): { joins: Mes
     const src = ms[0], one = new Mesh(`${from ? 'propjoin' : 'vsjoin'}_${joins.length}`, scene), data = new VertexData();
     data.positions = P; data.normals = N; data.colors = C; data.indices = I; if (uv2) data.uvs2 = U; data.applyToMesh(one);
     const lamps = /^#/.test(recipeOf(src) ?? '');   // twins of one lamp: its own material, so a light that dims takes the join with it
-    const mat = lamps ? src.material as PBRMaterial : (src.material as PBRMaterial).clone(`vsjoin_${joins.length}_m`); if (!lamps) mat.albedoColor = Color3.White();
+    const mat = lamps ? src.material as PBRMaterial : (src.material as PBRMaterial).clone(`vsjoin_${joins.length}_m`); if (!lamps) { if (mat instanceof PBRMaterial) mat.albedoColor = Color3.White(); else (mat as StandardMaterial).diffuseColor = Color3.White(); }
     // the floor cannot be per vertex: the join glows with its pieces' mean one
     if (!lamps && mat.emissiveColor.r + mat.emissiveColor.g + mat.emissiveColor.b > 0) { let r = 0, g = 0, b = 0; for (let i = 0; i < C.length; i += 4) { r += C[i]; g += C[i + 1]; b += C[i + 2]; } const k = FLOOR / (C.length / 4); mat.emissiveColor = new Color3(r * k, g * k, b * k); }
     one.material = mat; one.useVertexColors = !lamps; one.hasVertexAlpha = false; one.sideOrientation = src.sideOrientation;
@@ -86,4 +96,17 @@ export function foldVenueSet(scene: Scene, from?: readonly Mesh[]): { joins: Mes
     joins.push(one);
   }
   return { joins, hidden: masks.length, show(on) { for (const j of joins) j.layerMask = on ? 0x0FFFFFFF : 0; for (const [m, k] of masks) if (!m.isDisposed()) m.layerMask = on ? 0 : k; }, drop() { for (const [m, k] of masks) if (!m.isDisposed()) m.layerMask = k; for (const j of joins) { const m = j.material; j.dispose(false, false); if (m && /^(vs|prop)join_/.test(m.name)) m.dispose(false, false); } } };
+}
+
+/** The still pieces named `pick`, joined once two looks in a row (60 frames apart) find the same ones; given up after ~40 s. It goes with the scene. */
+export function mountStillFold(scene: Scene, pick: RegExp): { done(): number } {
+  let frame = 0, seen = 0, joins = 0;
+  const obs = scene.onBeforeRenderObservable.add(() => {
+    if (++frame % 60 !== 0) return;
+    const ms = scene.meshes.filter((m): m is Mesh => m instanceof Mesh && pick.test(m.name) && m.isEnabled() && m.layerMask !== 0 && !m.hasThinInstances && recipeOf(m) !== null);
+    if (ms.length > 1 && ms.length === seen) joins = foldVenueSet(scene, ms).joins.length;
+    seen = ms.length;
+    if (joins || frame > 2400) scene.onBeforeRenderObservable.remove(obs);
+  });
+  return { done: () => joins };
 }

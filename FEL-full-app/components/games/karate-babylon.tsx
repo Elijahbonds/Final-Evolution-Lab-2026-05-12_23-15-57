@@ -18,7 +18,7 @@ import { clockText } from '@/lib/babylon/core/HundredPacing';   // IMPROVE (2026
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
 import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, HUD_LINE_TRIM_PAD } from './tv-hud';
-import { CombatEdgeCall } from './combat-hud-band';
+import { COMBAT_HUD_Z, CombatEdgeCall } from './combat-hud-band';
 import { FighterBars } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';
 import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/fight-perf: the live Performance Grade (a DOM chip: no draw, mesh or texture)
@@ -129,7 +129,8 @@ export default function KarateBabylon({ onEnd }: GameProps) {
       {/* TV HUD (A9.13, lane/tv-hud): every readout on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* HUD bezel */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 py-3">
+      {/* lane/fight-b: above a super's black bands (visual/Letterbox, z 1), as the other fights' bars are; upright they covered the health bar */}
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 py-3" style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>
         <div className="min-w-[7rem] space-y-1">
           {/* lane/combat-hud (combat.bars2): the same hp/chi on the shared fight bars; 0 = the two meters, as before */}
           {bars2 ? <FighterBars side="you" hp={hp} energy={chi} energyLabel="CHI" width="min(34vw, 11rem)" /> : <>

@@ -48,7 +48,8 @@ import { stepZone } from '../adventure/br/zone';
 import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
 import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
-import { brBakedBody } from '../combat/fightPhone';   // lane/fight-b
+import { brBakedBody, brPhoneSet } from '../combat/fightPhone';   // lane/fight-b
+import { mountStillFold } from '../combat/fightSetFold';   // lane/fight-b
 import { markShadowMover } from '../scene/ShadowCache';   // lane/fight-b
 import { mountHordeBodies } from '../combat/hordeBody';   // lane/fight-b
 import { combatUltimatesOn } from '../combat/supers';   // lane/combat-hud
@@ -144,6 +145,10 @@ export const AdventureBRMode: ModeDefinition = {
     const mapView = buildBRMapView(scene, match.map);
     const zoneView = buildZoneView(scene);
     const lootView = buildLootView(scene);
+    if (brPhoneSet(scene)) {   // lane/fight-b (perf.brPhoneSet): the island's still pieces drawn as one; a chest opened is no scenery (its first showing re-baked every caster)
+      mountStillFold(scene, /^br_(ground|street|rim|mesa|grove|ruins|tower|field|plaza)$/);
+      for (const m of scene.meshes) if (/^br_chest(_open)?$/.test(m.name)) markShadowMover(m);
+    }
 
     // ── the fighters' bodies (all at once: the drop needs everyone in the sky) ──
     const bodies = new Map<ActorId, Body>();

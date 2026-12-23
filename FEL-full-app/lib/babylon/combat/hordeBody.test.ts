@@ -112,8 +112,8 @@ describe('the mount', () => {
     const r = rig(); const h = mountHordeBodies(r.s); h.add(r.char); const mesh = r.s.meshes.find((m) => m.name.startsWith('horde_body_')) as Mesh;
     const step = (): void => { r.s.onBeforeActiveMeshesEvaluationObservable.notifyObservers(r.s); };
     step(); const builds = h.stats().builds, all = [r.body, r.top, r.band];
-    for (const p of all) p.setEnabled(false); step(); expect(mesh.layerMask).toBe(0);
-    for (const p of all) p.setEnabled(true); step(); expect([mesh.layerMask === 0, h.stats().builds]).toEqual([false, builds]);
+    for (const p of all) p.setEnabled(false); step(); expect(mesh.isVisible).toBe(false);   // not drawn, and no body to the counter (core/skinnedBodies)
+    for (const p of all) p.setEnabled(true); step(); expect([mesh.isVisible, mesh.layerMask === 0, h.stats().builds]).toEqual([true, false, builds]);
   });
   it('is wired phone-only, and no fight number moved', () => {
     const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8'); const mode = src('modes/KarateEndlessMode.ts');
