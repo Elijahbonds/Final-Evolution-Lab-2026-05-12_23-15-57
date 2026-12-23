@@ -5,7 +5,8 @@
  * not in WEARABLES, so isPurchasableWearable says no, the coin store never shows them, and nothing sells them for money.
  * The grant is an OwnedWearable row (userId + itemId unique), so a second grant of the same look is a no-op.
  *
- * Every name is a [PLACEHOLDER] until the owner names it. A name with "wristband", "headband" or "sleeve" in it renders as
+ * The training and closet looks carry the owner's names (2026-12-22); the chapter and friends looks are [PLACEHOLDER] until the owner
+ * names them. A name with "wristband", "headband" or "sleeve" in it renders as
  * that accessory (lib/closet/wearableAccessories.ts reads the name); the others show in the closet by their accent.
  */
 
@@ -39,20 +40,20 @@ export const FRIENDS_LADDER: readonly { friends: number; look: EarnedLook }[] = 
 /** lane/rewards-b (rewards plan R12, owner 2026-12-17 rw1): the Training Kit, a look at 1, 2, 4 and 8 training weeks (3 training days
  *  in a Monday-to-Sunday week; 8 is Camp's 8-week cycle). Earned only by training: never priced, never listed, never sold. */
 export const TRAINING_KIT: readonly { weeks: number; look: EarnedLook }[] = [
-  { weeks: 1, look: { itemId: 'earned_kit_1_wristband', slot: 'accessory', name: '[PLACEHOLDER] Training Wristband', accent: '#00FF9D', from: 'training' } },
-  { weeks: 2, look: { itemId: 'earned_kit_2_headband', slot: 'headwear', name: '[PLACEHOLDER] Training Headband', accent: '#00E5FF', from: 'training' } },
-  { weeks: 4, look: { itemId: 'earned_kit_4_shorts', slot: 'shorts', name: '[PLACEHOLDER] Training Shorts', accent: '#A855F7', from: 'training' } },
-  { weeks: 8, look: { itemId: 'earned_kit_8_jersey', slot: 'tops', name: '[PLACEHOLDER] Training Jersey', accent: '#FFD700', from: 'training' } },
+  { weeks: 1, look: { itemId: 'earned_kit_1_wristband', slot: 'accessory', name: 'First Step Wristband', accent: '#00FF9D', from: 'training' } },
+  { weeks: 2, look: { itemId: 'earned_kit_2_headband', slot: 'headwear', name: 'Lift Off Headband', accent: '#00E5FF', from: 'training' } },
+  { weeks: 4, look: { itemId: 'earned_kit_4_shorts', slot: 'shorts', name: 'Hang Time Shorts', accent: '#A855F7', from: 'training' } },
+  { weeks: 8, look: { itemId: 'earned_kit_8_jersey', slot: 'tops', name: 'Above the Rim Jersey', accent: '#FFD700', from: 'training' } },
 ];
 
 /** lane/rewards-b (owner 2026-12-17 rw3: "a small closet of earned-only looks priced in Lab Credits, never sold for money"): the
  *  shelf. Lab Credits are earned only (lib/lcNoOnRamp.guard.test.ts), so these are bought with play, never with money, and never
  *  with coins: they are not in the coin list (WEARABLES). The prices are lib/rewards/lcCloset.ts LC_CLOSET_PRICES. */
 export const LC_CLOSET_LOOKS: readonly EarnedLook[] = [
-  { itemId: 'lc_band_lab', slot: 'headwear', name: '[PLACEHOLDER] Lab Credit Headband', accent: '#5AC8FA', from: 'closet' },
-  { itemId: 'lc_sleeve_lab', slot: 'accessory', name: '[PLACEHOLDER] Lab Credit Sleeve', accent: '#FFB347', from: 'closet' },
-  { itemId: 'lc_shorts_lab', slot: 'shorts', name: '[PLACEHOLDER] Lab Credit Shorts', accent: '#00FF9D', from: 'closet' },
-  { itemId: 'lc_top_lab', slot: 'tops', name: '[PLACEHOLDER] Lab Credit Tee', accent: '#C79BFF', from: 'closet' },
+  { itemId: 'lc_band_lab', slot: 'headwear', name: 'Sidewalk Headband', accent: '#5AC8FA', from: 'closet' },
+  { itemId: 'lc_sleeve_lab', slot: 'accessory', name: 'Chain Net Sleeve', accent: '#FFB347', from: 'closet' },
+  { itemId: 'lc_shorts_lab', slot: 'shorts', name: 'Blacktop Shorts', accent: '#00FF9D', from: 'closet' },
+  { itemId: 'lc_top_lab', slot: 'tops', name: 'Corner Court Tee', accent: '#C79BFF', from: 'closet' },
 ];
 
 export const ALL_EARNED_LOOKS: readonly EarnedLook[] = [

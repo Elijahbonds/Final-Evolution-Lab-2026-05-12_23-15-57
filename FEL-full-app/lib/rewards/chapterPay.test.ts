@@ -60,10 +60,13 @@ describe('earned-only looks: worn, never sold', () => {
       expect(all).toContain(l.itemId);
     }
   });
-  it('ids are unique and names stay placeholders until the owner names them', () => {
+  it('ids are unique; the chapter and friends looks stay placeholders until the owner names them', () => {
     const ids = ALL_EARNED_LOOKS.map((l) => l.itemId);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const l of ALL_EARNED_LOOKS) expect(l.name).toMatch(/^\[PLACEHOLDER\] /);
+    for (const l of ALL_EARNED_LOOKS) {   // the training and closet looks were named by the owner 2026-12-22
+      if (l.from === 'training' || l.from === 'closet') expect(l.name).not.toMatch(/\[/);
+      else expect(l.name).toMatch(/^\[PLACEHOLDER\] /);
+    }
     expect(FRIENDS_LADDER.map((r) => r.friends)).toEqual([1, 3, 5, 10]);
   });
 });

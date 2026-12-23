@@ -14,8 +14,8 @@
  *
  * TWO AUDIENCES.
  *   'self'    the player's own board (GET /api/lift, the profile, the ship's wings).
- *   'public'  rw6: a coach's count on their public card, opt-in, behind rewards.liftPublicCoach (0: it waits on the owner's privacy
- *             sentence). A public read is clientWeeks only, NEVER a youth's: a lifter who is not a verified adult answers null, and a
+ *   'public'  rw6: a coach's count on their public card, opt-in, behind rewards.liftPublicCoach (1: the owner approved the privacy
+ *             sentence, 2026-12-22). A public read is clientWeeks only, NEVER a youth's: a lifter who is not a verified adult answers null, and a
  *             client who is not a verified adult (unknown age = youth) is left out of the count.
  * Counts only: no names, no days, no numbers from a row leave this file.
  */

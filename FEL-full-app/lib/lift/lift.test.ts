@@ -35,9 +35,9 @@ function fakeDb(o: { users: Record<string, number | null>; sessions?: { clientId
 const week = (clientId: string, coachId = 'coach') => [15, 16, 17].map((d) => ({ clientId, coachId, completedAt: new Date(`2026-12-${d}T18:00:00Z`) }));
 
 describe('the switches', () => {
-  it('the board ships 1; the public coach count (rw6) and the ship slot ship 0; the privacy sentence is the owner\'s', () => {
-    expect([REWARDS_LIFT, REWARDS_LIFT_PUBLIC_COACH, REWARDS_SHIP_SLOT]).toEqual([1, 0, 0]);
-    expect(COACH_LIFTED_PRIVACY_COPY).toBe('[OWNER COPY]');
+  it('the board and the coach opt-in (rw6) ship 1, the ship slot 0; the privacy sentence is the owner\'s, word for word', () => {
+    expect([REWARDS_LIFT, REWARDS_LIFT_PUBLIC_COACH, REWARDS_SHIP_SLOT]).toEqual([1, 1, 0]);
+    expect(COACH_LIFTED_PRIVACY_COPY).toBe('Your public card will show one number: the training weeks your adult clients have finished. It never shows names or who they are, clients under 18 are never counted, and you can turn it off any time.');
   });
   it('off: nothing read', async () => {
     const f = fakeDb({ users: { a: ADULT } });
@@ -72,7 +72,8 @@ describe('teens\' lifts never in a public read', () => {
   it('public: verified-adult clients only; nothing at all without the opt-in, for a teen coach, or with the switch at 0', async () => {
     const f = fakeDb({ users, sessions, optIn: { coach: true } });
     expect(await publicCoachLifts(f.db, 'coach', NOW, { on: () => true })).toBe(1);
-    expect(await publicCoachLifts(f.db, 'coach', NOW)).toBeNull();   // shipped 0
+    expect(await publicCoachLifts(f.db, 'coach', NOW, { on: () => false })).toBeNull();   // the switch at 0
+    expect(await publicCoachLifts(f.db, 'coach', NOW)).toBe(1);   // as shipped, opted in
     expect(await publicCoachLifts(fakeDb({ users, sessions }).db, 'coach', NOW, { on: () => true })).toBeNull();   // not opted in
     const t = fakeDb({ users, sessions: week('adultClient', 'teenCoach'), optIn: { teenCoach: true } });
     expect(await publicCoachLifts(t.db, 'teenCoach', NOW, { on: () => true })).toBeNull();
@@ -81,7 +82,7 @@ describe('teens\' lifts never in a public read', () => {
   it('the opt-in: refused at 0 and for a teen; an adult can turn it on and off', async () => {
     const f = fakeDb({ users });
     const wallet = async () => ({ id: 'w', lc: 0 });
-    expect(await setCoachOptIn(f.db, 'coach', true, NOW, { wallet })).toMatchObject({ ok: false, reason: 'off' });
+    expect(await setCoachOptIn(f.db, 'coach', true, NOW, { wallet, on: () => false })).toMatchObject({ ok: false, reason: 'off' });
     expect(await setCoachOptIn(f.db, 'teenCoach', true, NOW, { wallet, on: () => true })).toMatchObject({ ok: false, reason: 'not_adult' });
     expect(await setCoachOptIn(f.db, 'coach', true, NOW, { wallet, on: () => true })).toEqual({ ok: true, on: true });
     expect(await setCoachOptIn(f.db, 'coach', false, NOW, { wallet, on: () => true })).toEqual({ ok: true, on: false });
