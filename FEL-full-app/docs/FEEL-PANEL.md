@@ -8443,8 +8443,8 @@ plainer shirt. In the story: no cut, only the new bars.
 |---|---|---|
 | `art.scenerySeat` | 1 | Aero Aces: every rock, tree, lamp and flag tower stands on ground it could stand on. Read when the course loads. 0 = as before |
 | `art.dressPlacesOwn` | 1 | The Adventure: each world draws its own grass, rocks and trees. Read when the props load. 0 = as before |
-| `perf.dunkPhoneSet` | 1 | Phones, the Dunk: the still set is drawn by a few meshes; the take-off mark and the corner bus and tent never re-draw the still shadows. Read when the mode loads. 0 = as before |
-| `perf.crowdInkHold` | 1 | Phones, the Dunk: an onlooker past 14 m never keeps an ink line put on late. 0 = as before |
+| `perf.dunkPhoneSet` | 1 | Phones, the Dunk: the still set is drawn by a few meshes; the take-off mark never re-draws the still shadows. Read when the mode loads. 0 = as before |
+| `perf.crowdInkHold` | 1, then 2 (`lane/dunk-row`, below) | Phones, the Dunk: 1 = an onlooker past 14 m never keeps an ink line put on late. 0 = as before |
 | `perf.crowdPhoneCastNow` | 1 (unchanged) | Now also in `karate`, `karate-vs`, `mixedcombat` and `coast_zone` |
 
 **Aero Aces scenery** (`racing/aeroScenery.ts`). Half the canyon's and the glacier's pieces were put on walls up to 77 degrees steep: whole trunks
