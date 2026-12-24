@@ -3457,6 +3457,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
   },
   {
+    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: a far onlooker never keeps an ink line put on late (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
+    hint: 'Phones only, looks only. An onlooker past 14 m is meant to be drawn without the line. One or two of the five got it back a frame later and kept it, at 10 to 22 draws in the slam frame.',
+  },
+  {
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the mark and corner props kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
+    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, and so were the bus and the tent on the corners, so each re-drew every still shadow when it came to rest. Read when the mode loads. 0 = as before.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/minimapPaths.ts VENICE_MINIMAP_PATHS',
@@ -4987,16 +4997,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.dressPlacesOwn', label: 'The Adventure: each world draws its own grass, rocks and trees (1) / a model two worlds use is drawn at one of them only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/adventure/world/dress.ts DRESS_PLACES_OWN',
     hint: 'The worlds shared one shape a model, and the engine keeps the places on the shape. At 1 each world has its own. Read when the props load, a second into play. 0 = as before.',
-  },
-  {
-    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: a far onlooker never keeps an ink line put on late (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
-    source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
-    hint: 'Phones only, looks only. An onlooker past 14 m is meant to be drawn without the line. One or two of the five got it back a frame later and kept it, at 10 to 22 draws in the slam frame.',
-  },
-  {
-    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the mark and corner props kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
-    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
-    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, and so were the bus and the tent on the corners, so each re-drew every still shadow when it came to rest. Read when the mode loads. 0 = as before.',
   },
   // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
   {
