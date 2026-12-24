@@ -4902,6 +4902,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/visual/VenueProps.ts TINTED_PLACES_OWN',
     hint: 'Aero Aces canyon, glacier and volcano: 390 rocks and pines along the edges of the course that were never drawn, let into the slopes they stand on. Also a Nexus Studio place that tints a kit model its venue already has. Read when the mode loads. 0 = as before.',
   },
+  {
+    id: 'art.scenerySeat', label: 'Aero Aces scenery stands on ground it could stand on (1) / wherever it was put, walls too (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/racing/aeroScenery.ts SCENERY_SEAT',
+    hint: 'Every rock, tree, lamp and gate pylon on the five courses. A piece on ground too steep for it slides to the nearest gentle ground (the foot of the wall, a ledge, the rim), rocks lie to their slope, trees stand upright, and all are let in to their base. The same for every player. Read when the course loads. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

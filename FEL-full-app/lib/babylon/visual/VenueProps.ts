@@ -13,6 +13,7 @@ import type { AbstractMesh, ISceneLoaderAsyncResult, Mesh, Scene } from '@babylo
 import '@babylonjs/loaders/glTF';
 import { VENUE_PROP_SETS, type PropPlacement } from './venuePropSets';
 import { MESHY_DIR } from './meshyProps';
+import { ownPlaces } from './ownPlaces';   // play-fixes-b's; its own file since lane/scenery-seat
 import { isPlant, kitSurfaceOn, shareSurface, surfaceKitMesh, varyPlant } from './kitSurfaces';
 import { mountStructures } from './venueStructureBuild';
 import { structureKeys } from './venueStructures';
@@ -189,10 +190,14 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
     const px = (p.at[0] === 0 ? 0 : p.at[0] + Math.sign(p.at[0]) * shift) * k;
     const pz = p.at[2] * k;
     holder.position.set(px, p.at[1], pz);
-    if (opts.snapToGround) { const gy = groundYAt(px, pz); if (gy !== null) { holder.position.y = gy + p.at[1]; snapped++; } else missed++; }
+    if (opts.snapToGround && !p.up) { const gy = groundYAt(px, pz); if (gy !== null) { holder.position.y = gy + p.at[1]; snapped++; } else missed++; }
     // 2026-12-17: a row of one model was one stamp; a plant's copies differ in size, turn and light
     const vary = kitSurfaceOn() && isPlant(p.kit, p.model) ? varyPlant(p.at[0], p.at[2], i) : null;
     holder.rotation.y = (p.yaw ?? 0) + (vary?.yaw ?? 0);
+    if (p.up && p.up[1] < 1) {   // scenery-seat: turned first, then laid to its slope
+      const lean = new Quaternion(); Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, Vector3.FromArray(p.up as unknown as number[]), lean);
+      holder.rotationQuaternion = lean.multiply(Quaternion.RotationYawPitchRoll(holder.rotation.y, 0, 0));
+    }
     const s = (p.scale ?? 1) * (vary?.scale ?? 1), [sx, sy, sz] = p.stretch ?? [1, 1, 1]; holder.scaling.set(s * sx, s * sy, s * sz);
     for (const src of meshes) {
       // a tinted placement instances a TINTED MASTER (one hidden clone per source × tint, shared by every placement with that
@@ -287,25 +292,6 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
 
 /** art.tintedPlacesOwn (play-fixes-b, 2026-12-24): 1 = a model placed plain AND tinted stands where each copy was put; 0 = as before. */
 export const TINTED_PLACES_OWN = 1;
-
-const PLACE_KINDS = /^(world\d|previousWorld\d|instanceColor)$/;
-const hasPlaces = (m: AbstractMesh): boolean => (m as Mesh).hasThinInstances === true;
-/**
- * play-fixes-b: ONE GEOMETRY A MASTER. A tinted master is a clone of the plain one and shares its geometry, and Babylon keeps the copies'
- * places (world0..3, their light) ON the geometry: of two masters on one geometry the last to upload won, and the other was drawn at ITS
- * places, so the rocks and pines along both edges of Aero Aces' canyon, glacier and volcano never stood where they were put. Every master
- * past the first on a geometry gets its own copy of it, before anything is uploaded; a model placed one way only still shares.
- */
-function ownPlaces(masters: readonly Mesh[]): void {
-  const taken = new Set<unknown>();
-  for (const m of masters) {
-    const g = m.geometry;
-    if (!g) continue;
-    if (!taken.has(g) && !g.meshes.some((o) => o !== m && hasPlaces(o))) { taken.add(g); continue; }
-    m.makeGeometryUnique();
-    for (const k of m.getVerticesDataKinds()) if (PLACE_KINDS.test(k)) m.removeVerticesData(k);   // another master's places, copied with the shape
-  }
-}
 
 /** Each copy's light, multiplied into its colour. Nothing is uploaded when every copy is the same. */
 function lightCopies(mesh: Mesh, lights: readonly number[]): void {

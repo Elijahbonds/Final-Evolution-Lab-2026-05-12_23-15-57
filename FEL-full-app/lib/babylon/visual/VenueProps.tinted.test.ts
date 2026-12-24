@@ -84,7 +84,7 @@ describe('every venue', () => {
     expect(bad).toEqual([]);
   }, 120000);
   it('Aero Aces: the near rocks and pines are let into the slope; everything already on screen keeps its place and colour', () => {
-    setFeelUser(true); setFeelSession(null);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('art.scenerySeat', 0);   // scenery-seat stands every piece since; this is the older way, still at 0
     const out: Record<string, number[]> = {};
     for (const c of aeroCircuits()) {
       setFeelOverride('art.tintedPlacesOwn', 0); const was = sceneryFor(c);
