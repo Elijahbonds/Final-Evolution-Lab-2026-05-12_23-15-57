@@ -17,6 +17,7 @@
 import type { Scene } from '@babylonjs/core';
 import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
 import { FIELD_PHONE_CEILING, fieldPhoneFxOn } from '../modes/fieldPhoneFx';   // lane/field-perf: golf's, the tiebreak's and Aero Aces' phone ceilings (perf.golfPhoneFx, perf.fieldPhoneFx)
+import { playPhoneCeiling } from '../modes/playPhoneFx';   // lane/play-fixes: skate, kart and carnival (perf.playPhoneFx, ships 0)
 import { fightPhoneFxOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
@@ -117,7 +118,7 @@ export function phoneModeCeiling(scene: { metadata?: unknown }): number | null {
   const md = scene.metadata as Md;
   if (md?.felTier !== 'mobile' || !md.felModeId) return null;
   if (md.felModeId === 'football') return footballPhoneFxOn() ? FOOTBALL_PHONE_PARTICLES : null;   // lane/football-perf: only with its knob on
-  return ceilingFor(md.felModeId) ?? null;   // lane/fight-perf: + the fights' ceilings (perf.fightPhoneFx)
+  return ceilingFor(md.felModeId) ?? playPhoneCeiling(md.felModeId) ?? null;   // lane/fight-perf: + the fights' ceilings (perf.fightPhoneFx)
 }
 
 /**

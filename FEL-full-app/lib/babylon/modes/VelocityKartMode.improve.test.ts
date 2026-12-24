@@ -118,4 +118,12 @@ describe('VelocityKartMode wiring (IMPROVE 2026-10-06)', () => {
     expect(SRC).toMatch(/VenueKit\.paint\(ctx\.scene, 'rival_tyre'/);
     expect(FIELD).toMatch(/if \(ws && ws\.length\)/);
   });
+
+  it('play-fixes: the held gas is only ever written by the trigger, so a hit cannot take it for good', () => {
+    expect(SRC).not.toMatch(/S\.input\.throttle\s*[*+\/-]=/);
+    expect(SRC.match(/S\.input\.throttle = /g)).toHaveLength(1);   // onInput's
+    expect(SRC).toMatch(/S\.input\.throttle = e\.value; S\.spinKept = 1;/);
+    expect(UPDATE).toMatch(/S\.spinKept = spinDrive\(S\.spinKept, S\.spinT > 0\);\s*const gas = S\.input\.throttle \* S\.spinKept;/);
+    expect(UPDATE).toMatch(/stepKart\(state, S\.burnT > 0 \|\| S\.spinT > 0 \? \{ \.\.\.S\.input, throttle: S\.burnT > 0 \? Math\.min\(gas, BURNOUT_THROTTLE\) : gas \} : S\.input,/);
+  });
 });

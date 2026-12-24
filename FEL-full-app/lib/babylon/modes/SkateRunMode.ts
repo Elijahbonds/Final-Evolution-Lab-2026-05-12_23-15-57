@@ -73,6 +73,8 @@ import { mountWarehouseDressing, type DressingHandle } from '../visual/warehouse
 import { CoinField } from '../core/Pickups';
 import { RIDE_CONFIG as CFG } from './modeConfigs';
 import { mountVenueProps, type VenuePropsHandle } from '../visual/VenueProps';
+import { mountPlayPhoneSet } from './playPhoneSet';   // play-fixes: the still park merged on a phone (perf.playPhoneSet)
+import { mountPlayPhoneFx } from './playPhoneFx';
 // MOVEMENT PLAY P8 (2026-09-26): the body's own verbs on the board — a hand at the edge in the air (GRAB), a real quarter-turn
 // in the air (the game throws and finishes the spin), a kick-push with the back foot (PUSH, off the claimed step)
 import { RideIntents, KickPush, rideLines, stickXFromBody, BODY_COYOTE_MS, type RideIntent } from '../core/rideBody';
@@ -127,6 +129,7 @@ export const SkateRunMode: ModeDefinition = (() => {
    *  ground); the plant lands the frame the face comes into reach, inside KICK_PLANT.askMs. */
   let plantAskedAt = -1;
   let wallCue = '';
+  let phoneSet: ReturnType<typeof mountPlayPhoneSet> = null, phoneFx: ReturnType<typeof mountPlayPhoneFx> = null;
   let props: VenuePropsHandle | null = null, propsGone = false;   // ship pass 4: CC0 prop dressing (visual/venuePropSets.ts)
   /** Seconds rolling clean on the ground before the pot banks (revert window). */
   let settleT = 0;
@@ -711,7 +714,8 @@ export const SkateRunMode: ModeDefinition = (() => {
       console.info(`[SKATE-VENUE] ${venue.name} · bound ${venue.bound} · ${venue.mood}`);
       plazaCity?.dispose(); plazaCity = venue.id === 'city-plaza' ? mountPlazaCity(ctx.scene, world.bound, (ctx.scene.metadata as { felTier?: string } | null)?.felTier) : null;   // vis-board: a city behind the fence, traffic on the road
       venueDressing?.dispose(); venueDressing = venue.id === 'warehouse' ? mountWarehouseDressing(ctx.scene, world.bound, (ctx.scene.metadata as { felTier?: string } | null)?.felTier) : null;   // vis-board: the room's own light
-      propsGone = false; void mountVenueProps(ctx.scene, 'skatepark', undefined, { spread: world.bound / 36 }).then((h) => { if (propsGone) h?.dispose(); else props = h; });
+      propsGone = false; const dressed = mountVenueProps(ctx.scene, 'skatepark', undefined, { spread: world.bound / 36 }).then((h) => { if (propsGone) h?.dispose(); else props = h; });
+      phoneSet?.dispose(); phoneSet = mountPlayPhoneSet(ctx.scene, 'skateboard', dressed); phoneFx?.dispose(); phoneFx = mountPlayPhoneFx(ctx.scene, 'skateboard');
       // GATE 0 is the rider's own spawn: buildRig loads the hero through CharacterLibrary.spawn, whose load gates the rig
       // (gateContainerRig: the 22-bone FEL spec, AGENT-OPERATING-RULES). IMPROVE (2026-10-06, item 1): the throwaway
       // "validation" hero this load spawned at y −1000 and disposed again is gone — a full character load and skeleton
@@ -1592,6 +1596,6 @@ export const SkateRunMode: ModeDefinition = (() => {
       ctx.camera.fov = stepSpeedFov(ctx.camera.fov, baseFov * (boostFx?.fovMult(boost) ?? 1), Math.hypot(rig.rider.vel.x, rig.rider.vel.z), SKATE_TUNING.maxSpeed, dt);   // the momentum ceiling, not the Rider's clearance cap (BOARD-SPEED)
     },
 
-    dispose() { venueDressing?.dispose(); venueDressing = null; plazaCity?.dispose(); plazaCity = null; banners.clear(); trickLayer?.dispose(); trickLayer = null; boostFx?.dispose(); boostFx = null; boostPads?.dispose(); boostPads = null; posture?.dispose(); posture = null; propsGone = true; props?.dispose(); props = null; rig?.dispose(); world?.dispose(); coins?.dispose(); patrolRail?.dispose(); crowd?.dispose(); SoundKit.stopAmbient(); },
+    dispose() { phoneSet?.dispose(); phoneSet = null; phoneFx?.dispose(); phoneFx = null; venueDressing?.dispose(); venueDressing = null; plazaCity?.dispose(); plazaCity = null; banners.clear(); trickLayer?.dispose(); trickLayer = null; boostFx?.dispose(); boostFx = null; boostPads?.dispose(); boostPads = null; posture?.dispose(); posture = null; propsGone = true; props?.dispose(); props = null; rig?.dispose(); world?.dispose(); coins?.dispose(); patrolRail?.dispose(); crowd?.dispose(); SoundKit.stopAmbient(); },
   };
 })();

@@ -104,6 +104,15 @@ export function looseSlip(steerAt: number, dt: number, grip = SHORTCUT_GRIP): nu
   return (1 - grip) * dt * 2.2 * Math.min(1, Math.abs(steerAt) * 1.5);
 }
 
+// ── A HIT'S LOST DRIVE (play-fixes, 2026-12-23) ─────────────────────────────────────────────────────────────
+
+/** What a frame of spinning keeps of the drive that was left (the 0.3 the mode always used: nothing by the third frame). */
+export const SPIN_DRIVE_KEEP = 0.3;
+/** The share of the held throttle that reaches the wheels: dying away while a hit spins the kart, whole the frame it ends.
+ *  The mode used to multiply the HELD VALUE itself, and a trigger only speaks when it moves, so a player who kept the gas
+ *  down through a hit had no gas until they let go and squeezed again. */
+export function spinDrive(kept: number, spinning: boolean): number { return spinning ? kept * SPIN_DRIVE_KEEP : 1; }
+
 // ── #3 THE GHOST ────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The standard race keeps the key it always had (the course id), so a PB set before this pass still counts. A GP or a

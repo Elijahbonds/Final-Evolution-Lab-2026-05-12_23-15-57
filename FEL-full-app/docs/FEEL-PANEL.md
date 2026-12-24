@@ -8183,3 +8183,57 @@ streaks, sparks, dust and confetti. The tiebreak keeps a shorter ball trail and 
 and 1: Aero Aces reads 0, 26 or 69 by run. Nothing about the play changed.
 No CPU gain is claimed. Frame times drifted by a third with how busy the machine was; back-to-back in one build, volleyball
 and golf read the same with the switch on and off (two pairs each). assumption: fewer draws is cheaper on a phone; it was measured on a software renderer.
+
+## play-fixes, 2026-12-23: four play bugs, and four modes inside their phone rows over a whole game (group "Perf · play phone", lane/play-fixes)
+
+**Four bugs lane grade-c found.** Each was seen happening first, and each has a test that fails on the old code.
+
+| Mode | What was wrong | Why | Now |
+|---|---|---|---|
+| Soccer | A parried rainbow flick said to hit the ball again, and A did nothing | The ball was past the striker in under 0.3 s, and he was still in the air | It takes 0.5 s to reach him and he is on his feet: 6 of 6 hit again on the page, 0 before |
+| Velocity Kart | After a hit, a held throttle crept at 1 to 3 m/s until let go | The hit's slow-down was written into the held input itself, every frame | The slow-down is its own number and ends with the spin: back to 26 m/s |
+| Carnival | SLAM RUSH always said NO PLAY | The trigger, its only control, was not counted as playing | A trigger pulled past 0.15 counts |
+| Football | The end card gave two yard counts | One line read the last play's gain, the others the drive's | The drive's yards everywhere. Nothing scored, saved or targeted reads the other |
+
+**Flags.** A parried flick's return: 9 m/s → its distance over 0.5 s, at most 9 (`Breakaway.counterSpeedFor`); every other parry keeps 9.
+The striker stops on that parry. A on a loose ball after a parry is always the OVERDRIVE (a flick or a curler could take it before).
+`PLAY_TRIGGER_MIN` 0.15 is new (assumption: past a trigger's resting noise). The Kart's 30 % drive while spinning is the old number, named.
+
+**Grades** on the real page. Good play: penalty 91.8 A, 76.7 B, 76.7 B; carnival A+ three times; nobody playing: 21.8, 0 and 30, all F.
+Kart, six seeds, old code → new: 80.9 B+ on 3, 7, 11, 13 for both; seed 5 65.0 C+ → 80.9 B+; seed 9 69.4 C+ on both. A good kart run that goes
+wide still misses B, as before; its off-road share does it, not the throttle.
+
+**Which phone rig is right.** Both are. They agree on tier, knobs, picture size and orientation. `_perf-sweep.mts` starts reading a
+second after START and leaves out its first 30 frames; the grade rig counts from the press. Football's 286 was ONE frame, the third after
+START: the floodlight's lamp faces turn to the camera, the shadow cache read that as scenery moving, and re-drew every still caster (122
+draws). The rule used from here: count from the press, since the phone draws that frame too. Upright read 187, not grade-c's 304.
+
+**The fix, one for all four modes.** Football's own two tools (`staticSetMerge`, shadow movers), pointed at the skatepark, the kart course,
+the trick gauntlet and the fair by `lib/babylon/modes/playPhoneSet.ts`. Football only needed its lamps named as movers.
+
+Worst single frame of a whole game, draws / active meshes. Before is one run; after is the worst of 3 (seeds 7, 3, 11), counted from START.
+
+| Mode (row) | Upright | Sideways |
+|---|---|---|
+| Football (221 / 62) | 187 / 48 → 164 / 48 | **286** / 56 → 210 / 56 |
+| Skateboarding (317 / 98) | **324 / 119** → 178 / 64 | **374 / 181** → 225 / 89 |
+| Velocity Kart (388 / 80) | 253 / **116** → 152 / 60 | 263 / **146** → 169 / 78 |
+| Carnival (255 / 71) | **278** / 63 → 176 / 41 | **313 / 82** → 201 / 55 |
+
+People and texture memory were inside every row and did not change. The Kart's 78 of 80 is the thin one: 18 balloons, 7 gates and 5 riders'
+gear are most of it, all of them things that move or change colour.
+
+**Pictures.** One frozen frame drawn both ways, the phone's own pixels, 17 moments: the set differs in 0 to 121 of 1.3 million pixels, single
+dots on far edges (`scripts/probes/football-perf/ab.mts`, now with `MODE` and `FEEL`). Desktop never mounts it.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `perf.playPhoneSet` | **1** | Phones: the still set of these three modes merged, their boards, karts and balls shadow movers |
+| `perf.playPhoneFx` | 0 | Phones: no live particle in these three modes. A visible cut, so the owner's |
+
+**Still over: particles.** The three rows allow 0 and football's 12. Live at once: football 199, skateboarding 429, Kart 330, carnival 1524
+(the trophy's confetti). Only a cut the owner would see brings that inside: `perf.playPhoneFx` 1 and `perf.footballPhoneFx` 1. With the first
+at 1, one run each way read no live particle in all three modes.
+
+**Soccer (98 / 44)** went over on this lane's own branch, 115 / 40 upright and 121 / 46 sideways, on one frame just after START. Lane field-perf's
+`perf.fieldPhoneSet` covers it: 85 / 37 and 86 / 37 over a whole game (measured on that lane's branch, not on the merged tree).
