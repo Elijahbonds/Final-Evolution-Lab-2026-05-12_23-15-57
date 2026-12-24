@@ -14,7 +14,7 @@ import {
 } from './ShadowCache';
 import { legacyRig, tierRigSettings } from './QualityTier';
 import { mountLightRig } from './LightRig';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { resetFeelForTests, resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 /** A caster whose world matrix, visibility and life the test drives. */
 function caster(name: string, extra: Partial<CasterLike> = {}) {
@@ -435,6 +435,43 @@ describe('the cache on a scene', () => {
     expect(sun.autoUpdateExtends).toBe(true);
     expect(calls.dispose).toBe(1);
     expect(scene.getMeshByName('__fel_shadow_keep')).toBeNull();
+  });
+
+  it('dunk-row: in the Dunk a late caster that comes to rest joins the bake alone: over the kept cache, with no other static drawn; 0, or another mode, re-bakes in full', () => {
+    for (const [mode, knob, alone] of [['dunk', 1, true], ['dunk', 0, false], ['onevone', 1, false]] as const) {
+      setFeelUser(true); setFeelSession(null); setFeelOverride('perf.shadowAddBake', knob);
+      try {
+        const { scene, sun, gen, map } = rigScene(); (scene.metadata ??= {}).felModeId = mode;
+        const log: string[] = [], { c } = fakeCopier({ restore: () => { log.push('restore'); return true; }, save: () => { log.push(`save ${names(map.renderList).slice(1).join()}`); return true; } });
+        const sc = mountShadowCache(scene, gen, sun, { copier: c, now: clock });
+        sc.arm(); frames(scene, WARM);
+        expect(sc.stats().bakes).toBe(1); log.length = 0;
+        const bus = MeshBuilder.CreateBox('bus', { size: 1 }, scene); bus.position.set(2, 0, 2); gen.addShadowCaster(bus);
+        frames(scene, Math.ceil(SETTLE_MS / 16.7) + SETTLE_FRAMES + 4);
+        const st = sc.stats();
+        expect([st.statics, st.moving], `${mode} ${knob}`).toEqual([3, 1]);
+        expect(names(map.renderList)).toEqual(['__fel_shadow_keep', 'hero']);
+        expect([st.bakes, st.adds], `${mode} ${knob}`).toEqual(alone ? [1, 1] : [2, 0]);
+        const at = log.findIndex((l) => l.startsWith('save'));
+        expect(log[at]).toBe(alone ? 'save bus' : 'save lamp_post,fence,bus');
+        if (alone) expect(log.slice(at - 1, at + 2)).toEqual(['restore', 'save bus', 'restore']);   // the kept map, the bus over it, then this frame's movers
+        // and what was joined is a static like any other: moved, it re-bakes in full and is a mover
+        bus.position.x += 1; frames(scene, 2);
+        expect(sc.stats().bakes).toBe(alone ? 2 : 3); expect(names(map.renderList)).toContain('bus');
+        sc.dispose();
+      } finally { resetFeelOverride('perf.shadowAddBake'); setFeelUser(false); }
+    }
+  });
+
+  it('dunk-row: a cache that cannot be put back is never kept with the newcomer alone: the bake runs in full', () => {
+    const { scene, sun, gen } = rigScene(); (scene.metadata ??= {}).felModeId = 'dunk';
+    const { c } = fakeCopier({ restore: () => false });
+    const sc = mountShadowCache(scene, gen, sun, { copier: c, now: clock });
+    sc.arm(); frames(scene, WARM);
+    const bus = MeshBuilder.CreateBox('bus', { size: 1 }, scene); gen.addShadowCaster(bus);
+    frames(scene, Math.ceil(SETTLE_MS / 16.7) + SETTLE_FRAMES + 4);
+    expect([sc.stats().bakes, sc.stats().adds]).toEqual([2, 0]);
+    sc.dispose();
   });
 
   it('the START press ends a warm-up still running: the first bake runs on the next frame (perf.shadowBakeAtStart, hoops-followups)', () => {

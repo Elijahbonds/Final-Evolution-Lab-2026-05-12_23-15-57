@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Color3, FreeCamera, HemisphericLight, Mesh, MeshBuilder, NullEngine, ParticleSystem, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { DUNK_PHONE_SET, markDunkCornerProp, FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountCoveredSky, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
+import { DUNK_PHONE_SET, FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountCoveredSky, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
 import { FIELD_PHONE_CEILING, FIELD_PHONE_FX, GOLF_PHONE_FX } from './fieldPhoneFx';
 import { particleBudget, phoneModeCeiling } from '../visual/ParticleBudget';
 import { movesByConstruction } from '../scene/ShadowCache';
@@ -105,10 +105,6 @@ describe('the field modes on a phone: the still set merged, the marks counted as
     expect(h.stats().pieces).toBe(0);
     box(s, 'late_piece', '#c8c8c8', root); box(s, 'vb_palm_0', '#c8c8c8', root); dressed();   // (a palm keeps drawing itself: its merged copy did not match, 27,000 px of a phone frame)
     for (let i = 0; i < 100 && !h.stats().pieces; i++) await new Promise((r) => setTimeout(r, 5));
-    const corner = new TransformNode('dunk_tent', s), part = box(s, 'tent(Clone)_primitive1', '#c8c8c8', corner);
-    markDunkCornerProp(s, corner); expect(moves(part)).toBe(true);
-    const bus = new TransformNode('dunk_hoopbus', s), off = box(s, 'Mesh_0', '#c8c8c8', bus);
-    setFeelOverride('perf.dunkPhoneSet', 0); markDunkCornerProp(s, bus); expect(moves(off)).toBe(false); setFeelOverride('perf.dunkPhoneSet', DUNK_PHONE_SET);
     expect(h.stats().pieces).toBe(4);   // one merge, with what the dressing brought
     h.dispose();
   }, 30_000);
@@ -136,7 +132,7 @@ describe('the field modes on a phone: the still set merged, the marks counted as
     expect(h.lastIndexOf('fieldSet?.dispose()')).toBeLessThan(h.lastIndexOf('def.dispose?.()')); expect(h.lastIndexOf('fieldSet?.dispose()')).toBeGreaterThan(mount);
     expect(read('../core/NexusVenue.ts')).toContain('noteFieldVenue(ctx.scene, modeId, built.root, () => dressing, late)');
     expect(read('../racing/aeroWorlds.ts')).toContain("noteFieldVenue(scene, 'aeroaces', root, () => dressed)");
-    for (const [f, names] of [['precisionModes.ts', ["'gball'", "'bball'", "'sball'", "'derby_cue'", "'gp_fan_blades'"]], ['DunkMode.ts', ["'dunk_takeoff_mark'", 'markDunkCornerProp(scene, r)', 'markDunkCornerProp(scene, root)']], ['../hoops/JudgesTable.ts', ["'jt_top'", "'jt_front'", "'jt_steel'"]], ['NetSportMode.ts', ["'ball'", "'recover_mark'"]], ['BaseballInningsMode.ts', ["'baseball_ball'"]],
+    for (const [f, names] of [['precisionModes.ts', ["'gball'", "'bball'", "'sball'", "'derby_cue'", "'gp_fan_blades'"]], ['DunkMode.ts', ["'dunk_takeoff_mark'"]], ['../hoops/JudgesTable.ts', ["'jt_top'", "'jt_front'", "'jt_steel'"]], ['NetSportMode.ts', ["'ball'", "'recover_mark'"]], ['BaseballInningsMode.ts', ["'baseball_ball'"]],
       ['../racing/aeroPickups.ts', ["'banana'", "'missile_body'", "'mine_core'", '`balloon_${kind}`']]] as const) for (const n of names) expect(read(f), f).toContain(n);
   });
 });

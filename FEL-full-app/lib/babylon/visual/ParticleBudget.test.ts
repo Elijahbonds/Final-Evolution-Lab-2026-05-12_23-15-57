@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import budget from '../config/mobileBudget.json';
 import { ADVENTURE_PHONE_CAPS } from '../combat/fightPhone';
-import { MIN_BURST, PARTICLE_BUDGET, PHONE_BURST_FLOOR, PHONE_MODE_CEILING, PHONE_ONE_HIT_MODES, PHONE_STEADY_CAP, burstFloor, committedParticles, oneHitCeiling, reservedParticles, fitBurst, liveParticles, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, phoneSystemCap, roomUsed, setParticleBudgetScale } from './ParticleBudget';
+import { MIN_BURST, PARTICLE_BUDGET, PHONE_BURST_FLOOR, PHONE_MODE_CEILING, PHONE_ONE_HIT_MODES, PHONE_ROW_CAP, PHONE_STEADY_CAP, burstFloor, committedParticles, oneHitCeiling, reservedParticles, fitBurst, liveParticles, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, phoneSystemCap, roomUsed, setParticleBudgetScale } from './ParticleBudget';
 
 const sceneLike = (md: Record<string, unknown> | null, counts: number[] = []) =>
   ({ metadata: md, particleSystems: counts.map((n) => ({ getActiveCount: () => n })) }) as never;
@@ -62,6 +63,18 @@ describe('a phone mode ceiling', () => {
     expect(particleBudget({ metadata: { felTier: 'desktop', felModeId: 'dunk' } } as never)).toBe(PARTICLE_BUDGET.desktop);
     expect(particleBudget({ metadata: { felTier: 'high', felModeId: 'dunk' } } as never)).toBe(PARTICLE_BUDGET.high);
     expect(phoneModeCeiling({ metadata: { felTier: 'mobile' } })).toBeNull();                       // no mode recorded
+  });
+
+  it('dunk-row: in the Dunk on a phone the late small bursts stop at the row (12), and the first ones are as they were', () => {
+    const up = (n: number, mode = 'dunk', tier = 'mobile') => ({ metadata: { felTier: tier, felModeId: mode }, particleSystems: [{ getActiveCount: () => n, manualEmitCount: -1 }] }) as never;
+    expect([0, 4, 8, 10].map((n) => burstFloor(up(n)))).toEqual([2, 2, 2, 2]);
+    expect([11, 12, 14].map((n) => burstFloor(up(n)))).toEqual([1, 0, 0]);
+    // the run that read 14: sparks, confetti, sparks, confetti
+    let n = 0; const got = [2, 60, 20, 60].map((want) => { const k = fitBurst(want, n, particleBudget(up(n)), 1, burstFloor(up(n))); n += k; return k; });
+    expect(got).toEqual([2, 6, 2, 2]);
+    n = 12; expect(fitBurst(60, n, particleBudget(up(n)), 1, burstFloor(up(n)))).toBe(0);
+    expect(PHONE_ROW_CAP.dunk).toBeLessThanOrEqual((budget.modes as Record<string, { budget: { particles: number } }>).dunk.budget.particles);
+    expect(loose(() => burstFloor(up(14, 'karate')))).toBe(PHONE_BURST_FLOOR); expect(burstFloor(up(14, 'dunk', 'desktop'))).toBe(MIN_BURST);   // CONTROLS
   });
 
   it('trims a burst to the room under it: a dunk spark burst beside a full trail', () => {

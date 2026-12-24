@@ -8443,8 +8443,8 @@ plainer shirt. In the story: no cut, only the new bars.
 |---|---|---|
 | `art.scenerySeat` | 1 | Aero Aces: every rock, tree, lamp and flag tower stands on ground it could stand on. Read when the course loads. 0 = as before |
 | `art.dressPlacesOwn` | 1 | The Adventure: each world draws its own grass, rocks and trees. Read when the props load. 0 = as before |
-| `perf.dunkPhoneSet` | 1 | Phones, the Dunk: the still set is drawn by a few meshes; the take-off mark and the corner bus and tent never re-draw the still shadows. Read when the mode loads. 0 = as before |
-| `perf.crowdInkHold` | 1 | Phones, the Dunk: an onlooker past 14 m never keeps an ink line put on late. 0 = as before |
+| `perf.dunkPhoneSet` | 1 | Phones, the Dunk: the still set is drawn by a few meshes; the take-off mark never re-draws the still shadows. Read when the mode loads. 0 = as before |
+| `perf.crowdInkHold` | 1, then 2 (`lane/dunk-row`, below) | Phones, the Dunk: 1 = an onlooker past 14 m never keeps an ink line put on late. 0 = as before |
 | `perf.crowdPhoneCastNow` | 1 (unchanged) | Now also in `karate`, `karate-vs`, `mixedcombat` and `coast_zone` |
 
 **Aero Aces scenery** (`racing/aeroScenery.ts`). Half the canyon's and the glacier's pieces were put on walls up to 77 degrees steep: whole trunks
@@ -8479,23 +8479,46 @@ the hub's three sides added to the sweep: 66 / 39 / 48 / 30 before and after, up
 
 **The Dunk's phone row, sideways** (155 draws / 81 meshes / 220 MB), whole attempts, seeds 7, 3 and 11, worst frame of each:
 
-| | Draws | Worst with no shadow re-draw | Meshes | MB |
+| Seed 7, 3, 11 | Draws | Meshes | MB | Particles (row 12) |
 |---|---|---|---|---|
-| Before | 174, 164, 174 | 160, 160, 160 | 83, 84, 83 | 203 |
-| Measured with the mark and the merged set | 170, 160, 170 | 170, 160, 162 | 76, 76, 76 | 203 |
-| The same frames less the two causes below | not measured; counted: 150 to 152 | 148, 150, 150 | | |
+| Before | 174, 164, 174 | 83, 84, 83 | 203 | 12, 14, 12 |
+| Measured on `8052d67f` | **161, 161, 165 (over by 6 to 10)** | 76, 76, 76 | 203 | 14, 10, 12 |
 
 Three causes. (1) The take-off mark was taken for scenery: its first showings re-drew every still shadow, 31 draws a frame, three frames running
-(now gone). (2) One or two of the five onlookers in every run stood 16 to 30 m away with an ink line the 14 m rule had already taken off: the
-ink pass put it back a frame later, and nobody looked again. 10 to 22 draws in the slam's frame, a different body each run. (3) The corner bus and
-tent land after the shadow bake and joined it later, two more full re-draws. The fixes for (2) and (3) were found in the last measured run and are
-held by tests only: **the row has not been read with them.** The counts above are that run's own per-mesh draws. Upright the row holds: 125 draws, 59
-meshes. The merged set against its pieces in one frozen frame: at most 2 pixels by 1/255, six moments. Particles read 14 on one of three runs before
-(row 12), 12 at most since: the burst varies by run.
+(gone). (2) One or two of the five onlookers in every run stood 16 to 30 m away with an ink line the 14 m rule had already taken off: the ink pass put
+it back a frame later (gone). (3) The corner bus and tent land after the shadow bake and joined it later, two more full re-draws (gone, at 2 to 3
+shadow draws a frame while they were movers). What was left over the row: the nearest onlooker, 13.3 m away in the slam's close shot, still inked by the rule. `lane/dunk-row`
+below takes the rest. The merged set against its pieces in one frozen frame: at most 2 pixels by 1/255, nine moments.
 
 **Onlookers' shadows** (`perf.crowdPhoneCastNow` 0 -> 1), shadow draws in the worst frame, upright / sideways: `karate` 14 -> 14 / 14 -> 14, `karate_vs` 6 -> 6 /
 6 -> 6, `mixedcombat` 7 -> 7 / 7 -> 7, the Coast's harbour town 22 -> 18 / 18 -> 18. None rises, so all four are on the list. One run each.
 
+## dunk-row, 2026-12-24: the Dunk's phone row sideways, the last ten draws (lane/dunk-row)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `perf.crowdInkHold` | 1 -> **2** | Phones, the Dunk: no ink line on an onlooker at any distance. 1 = none past 14 m, 0 = as before. The player, the opponent and the ball keep theirs. |
+| `perf.shadowAddBake` | **1** (new) | Phones, the Dunk: a prop that lands after the still shadows were drawn (the corner bus and tent) is drawn over the kept map on its own. 0 = every still shadow is re-drawn for it, 31 more draws on that frame. |
+| `perf.dunkPhoneFxCap` | **1** (new) | Phones, the Dunk: a burst that finds 11 or 12 particles up fires only what the row (12) has room for. 0 = it always keeps 2. |
+
+Also: the take-off mark, a flat see-through strip on the court, casts no shadow on a phone (`scene/phoneCasters.ts`).
+
+Whole attempts, worst frame, phone row 155 draws / 81 meshes / 220 MB / 12 particles. No limit was raised.
+
+| Run | `8052d67f` | Now, round 1 | Now, round 2 (`4b142efd`) |
+|---|---|---|---|
+| Sideways, seed 7 | 161 draws, 14 particles | 152, 12 | **152**, 78 meshes, 12 |
+| Sideways, seed 3 | 161, 10 | 148, 10 | **148**, 76 meshes, 12 |
+| Sideways, seed 11 | 165, 12 | 148, 12 | **148**, 76 meshes, 12 |
+| Upright, seed 7 | not run | 122, 12 | **122**, 60 meshes, 12 |
+
+No frame of any run is over the row; textures 203 MB. Seed 7 is 2 over the 150 this aimed at: the opponent waiting beside the court there has a
+haircut with its own ink line and shadow (4 draws), and the opponent keeps its line. The next draws that could go without touching a
+player are the onlookers' eyes (2 each, 10 in all) and their headbands and sleeves (9 in all); neither is changed.
+
+The same frozen frame, drawn both ways (`SLAM=1` in `scripts/probes/grade-rig/drive.mjs`): the ink line changes a one-pixel edge round the one
+near onlooker (1,562 of 1.3 million pixels, 10 draws); the joined shadows against a full re-draw: 0 pixels in six close shots (three with the bus and tent joined;
+the ground under the bus is mostly out of those shots); the particle cap removes 2 of 10 confetti pieces.
 
 ## hair-fit, 2026-12-24: the hair moves with the head (group "Art · models", lane/hair-fit)
 

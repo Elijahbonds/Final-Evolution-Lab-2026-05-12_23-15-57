@@ -65,7 +65,7 @@ describe('the crowd rule on a scene', () => {
     expect(w.body.renderOutline).toBe(true);
   });
   it('scenery-seat: in the Dunk on a phone a line inked after the far check comes off at the next one, and is back when the body is near (perf.crowdInkHold)', () => {
-    expect(CROWD_INK_HOLD).toBe(1);
+    expect(CROWD_INK_HOLD).toBe(2);
     // [tier, mode, knob, is the late line still drawn far away]: 0, a desktop and any other mode are as before
     for (const [tier, mode, v, kept] of [['mobile', 'dunk', 1, false], ['mobile', 'dunk', 0, true], ['desktop', 'dunk', 1, true], ['mobile', 'onevone', 1, true]] as const) {
       setFeelUser(true); setFeelSession(null); setFeelOverride('perf.crowdInkHold', v);
@@ -83,6 +83,20 @@ describe('the crowd rule on a scene', () => {
         w.frames(CROWD_CHECK_EVERY + 1);
         expect(w.body.renderOutline).toBe(true);
       } finally { resetFeelOverride('perf.crowdInkHold'); setFeelUser(false); }
+    }
+  });
+  it('dunk-row: at 2 (shipped) an onlooker in the Dunk on a phone has no line at any distance; a body of the game, a desktop and other modes keep theirs', () => {
+    for (const [tier, mode, line] of [['mobile', 'dunk', false], ['desktop', 'dunk', true], ['mobile', 'onevone', true]] as const) {
+      const w = world(tier); (w.scene.metadata as { felModeId?: string }).felModeId = mode;
+      const rival = MeshBuilder.CreateBox('Body_rival', {}, w.scene); rival.skeleton = new Skeleton('r', 'r', w.scene); rival.renderOutline = true;   // never registered: not a crowd body
+      w.root.position.set(0, 0, 4);
+      registerCrowdBody(w.scene, w.root);
+      w.frames(CROWD_CHECK_EVERY + 1);
+      expect(w.body.renderOutline, `${tier} ${mode}`).toBe(line);
+      w.root.position.set(0, 0, CROWD_FAR_M + 5); w.frames(CROWD_CHECK_EVERY + 1);
+      w.root.position.set(0, 0, 4); w.frames(CROWD_CHECK_EVERY + 1);   // away and back
+      expect(w.body.renderOutline, `${tier} ${mode} back`).toBe(line);
+      expect(rival.renderOutline).toBe(true);
     }
   });
   it('one watcher per scene, however many bodies join', () => {
