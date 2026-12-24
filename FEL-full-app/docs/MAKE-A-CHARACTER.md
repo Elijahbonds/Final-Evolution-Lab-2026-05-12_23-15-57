@@ -14,7 +14,7 @@ A Mac with an Apple chip (M1 or newer, 16 GB of memory) or a Linux computer, wit
 | --- | --- |
 | This project, with its packages installed | as for any work on the app (`FEL-full-app`, Node 20 or newer) |
 | Python 3.13, exactly | Mac: `brew install python@3.13` |
-| About 4 GB of free disk | |
+| About 3 GB of free disk (the set-up is 1.4 GB) | |
 
 Then once, from `FEL-full-app`:
 
