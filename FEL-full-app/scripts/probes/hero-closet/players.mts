@@ -1,0 +1,22 @@
+// The players ./shots.mts plays as: what GET /api/v1/closet?for=spawn and /api/v1/hero-body would answer for each. Nothing here is a real account.
+const FACE = { skinTone: '#C68642', faceShape: 'Oval', hairStyle: 'Fade', hairColor: '#0B0B0B', eyeShape: 'Almond', eyeColor: '#3B2A1A', brows: 'Natural', mouth: 'Neutral', nose: 'Straight' };
+const WEAR = { headwear: null, tops: 'top_lab', shorts: 'shorts_court', shoes: 'shoes_flight', accessory: null };
+export interface Who { face?: Partial<typeof FACE>; equipped?: Partial<Record<keyof typeof WEAR, string | null>>; jersey?: { number: number; name: string }; palette?: Record<string, string>; body?: string; frame?: Record<string, number>; hair?: Record<string, unknown>; guest?: boolean }
+export const PLAYERS: Record<string, Who> = {
+  guest: { guest: true },
+  fresh: {},
+  // three kits and skin tones
+  red: { face: { skinTone: '#4A2C17' }, palette: { jersey: '#B0202A', shorts: '#B0202A', shoes: '#F2F2F2', accent: '#FFD700' }, jersey: { number: 23, name: 'ACE' } },
+  navy: { face: { skinTone: '#FBE7D3', hairColor: '#8D5524', eyeColor: '#3A5A7A', hairStyle: 'Swept' }, palette: { jersey: '#14284B', shorts: '#14284B', shoes: '#14284B', accent: '#E4E8EE' }, jersey: { number: 7, name: 'NORTH' } },
+  green: { face: { skinTone: '#E0AC69', hairStyle: 'Curly', hairColor: '#2B1B0E' }, palette: { jersey: '#F4F4F0', shorts: '#0E6B3C', shoes: '#0E6B3C', accent: '#0E6B3C' }, jersey: { number: 10, name: '' } },
+  // stays on today's body: a bought pair of shoes
+  bought: { face: { skinTone: '#8D5524' }, equipped: { shoes: 'shoes_evo' }, jersey: { number: 11, name: 'JAY' } },
+  woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
+};
+export function answers(w: Who): { closet: unknown; body: unknown } {
+  const doc = w.hair ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: w.hair } : undefined;
+  return {
+    closet: w.guest ? null : { skins: [], look: { face: { ...FACE, ...w.face, ...(doc ? { creator: doc } : {}) }, equipped: { ...WEAR, ...w.equipped }, jersey: w.jersey ?? { number: 0, name: '' }, skinCardId: null } },
+    body: { body: w.body ?? 'kit-male', guest: !!w.guest, frame: w.frame ?? null, palette: w.palette ?? null, scanOwned: false },
+  };
+}

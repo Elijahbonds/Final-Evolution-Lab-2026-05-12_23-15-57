@@ -14,7 +14,7 @@ import { registerAuthoredClips } from '../anim/authored';
 import { CLIP_ALIASES } from '../anim/clipAliases';
 import { registerMirroredClips, DANCE_ALIASES, SPAWN_MIRROR_BASES } from '../anim/mirrored-clips';
 import { installSafePlay } from '../anim/clipRegistry';
-import { resolveIdentity, applyIdentity } from './playerIdentity';
+import { resolveIdentity, applyIdentity, type PlayerIdentity } from './playerIdentity';
 import { SkinningGuard } from '../anim/SkinningGuard';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { solveArmsDown } from '../anim/restPose';           // M69: E25 finish
@@ -38,6 +38,9 @@ import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
+import { heroOneFor, type HeroVerdict } from './heroOneWho';   // lane/hero-closet (art.heroOne 2): who wears it
+import { dressHeroOne } from './heroOneDress';
+import { canPaint } from './heroOnePaint';
 import { finishHeroOne, heroOneUrl, isHeroOneUrl, markFinished, readHeroOne } from './heroOne';   // lane/hero-one (art.heroOne)
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
@@ -266,6 +269,9 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   return { container: await loadContainer(scene, url), url };
 }
 
+/** lane/hero-closet: scenes where the finished body could not take the player's look (never asked twice in one match). */
+const heroRefused = new WeakSet<Scene>();
+
 export const CharacterLibrary = {
   /** Preload an asset (hero, enemy, defender…) into the cache. */
   async load(scene: Scene, url: string): Promise<void> {
@@ -277,6 +283,7 @@ export const CharacterLibrary = {
   /** Instantiate a character with its own animator + authored clips. */
   async spawn(scene: Scene, url: string, opts: SpawnOpts = {}): Promise<SpawnedCharacter> {
     url = normalizeHeroUrl(url);
+    const asked = url;
     if (isOn(readFaceRig())) void prefetchFaceRig();   // players-cc0: the face rig's pack travels with the body (art.faceRig; off: nothing)
     const heroRequest = url === DEFAULT_HERO_URL;
     const mirror = opts.playerLook === true && heroRequest;   // models-q: the player's look on a second body
@@ -285,6 +292,7 @@ export const CharacterLibrary = {
     const override = (scene.metadata as { felHeroOverride?: string } | undefined)?.felHeroOverride;
     // DEMO-MODELS-1: the file to fall back to if the player's file will not load (null: none, as before)
     let playerFallback: string | null = null;
+    let heroLook: { id: PlayerIdentity; wear: HeroVerdict['wear'] } | null = null;   // lane/hero-closet: the look the finished body is to wear
     if (override && heroRequest && (role === 'player' || mirror)) url = override;
     else if (heroRequest && (role === 'player' || mirror)) {
       // THE PLAYER'S BODY: the scan for the owner's account, otherwise the kit body their creator chose (heroBody.ts).
@@ -295,7 +303,13 @@ export const CharacterLibrary = {
       const plan = planPlayerBody({ kind: id?.body ?? 'kit-male', context: playerBodyContextOf(scene), flags: demoModelFlags() });
       url = plan.url; playerFallback = plan.fallback;
       // lane/hero-one (art.heroOne, 0 = never): the finished character on the 1v1 player; today's body if its file will not load
-      const one = role === 'player' && !mirror ? heroOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, tierOf(scene), readHeroOne()) : null;
+      const heroOn = readHeroOne();
+      // lane/hero-closet (2): only on a player whose whole look shows on it; asked once, here, before the file is fetched
+      const who = heroOn >= 1.5 && role === 'player' && !mirror ? heroOneFor(id, undefined, { paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }) }) : null;
+      const allowed = heroRefused.has(scene) || (who && !who.wear) ? 0 : heroOn;
+      const one = role === 'player' && !mirror ? heroOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, tierOf(scene), allowed) : null;
+      if (one && who && id) heroLook = { id, wear: who.wear };
+      if (who) console.info(`[FEL-HERO] ${one ? who.wear : `today's body${who.why.length ? `: ${who.why.join('; ')}` : ''}`}`);
       if (one) { playerFallback = plan.url; url = one; }
     }
     // M105 (Path A): the Meshy hero GLB is visually broken. When
@@ -400,7 +414,8 @@ export const CharacterLibrary = {
 
     const finished = isHeroOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
-    if (mirror) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
+    const dressed = finished && heroLook?.wear === 'dress' ? heroLook.id : null;
+    if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
     else if (!rosterPicked && role === 'opponent' && heroRequest && !mirror) applyTint(meshes, '#8b1e2d');
 
@@ -453,8 +468,14 @@ export const CharacterLibrary = {
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
-    if (finished) finishHeroOne(meshes, scene, tier);
-    else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
+    if (finished) {
+      finishHeroOne(meshes, scene, tier);
+      // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
+      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, tier); } catch (e) {
+        console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
+        heroRefused.add(scene); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
+      }
+    } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same

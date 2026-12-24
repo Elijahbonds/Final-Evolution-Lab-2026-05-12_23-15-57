@@ -3785,9 +3785,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
   {
-    id: 'art.heroOne', label: 'The 1v1 player: one finished character, clothes modelled in (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    id: 'art.heroOne', label: 'The 1v1 player: a finished character where your whole look shows on it (2) / on everyone, as made (1) / as before (0)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/heroOne.ts HERO_ONE',
-    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the Closet does not dress it. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=1 for one load.',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, and anyone whose look it cannot show in full (a bought or earned garment, Creator work, a woman\'s body, another height or build) keeps the body of today. 1 = a preview: everyone gets it, undressed. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call

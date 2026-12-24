@@ -12,7 +12,8 @@ import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
 
-/** art.heroOne: 1 = the player in 1v1 is the finished character; 0 = today's player. Waits for the owner's look. */
+/** art.heroOne: 1 = the player in 1v1 is the finished character as made, whoever plays; 2 (lane/hero-closet) = the finished character where every
+ *  part of the player's own look shows on it (heroOneWho.ts), today's player otherwise; 0 = today's player. Waits for the owner's look. */
 export const HERO_ONE = 0;
 export const HERO_ONE_URL = '/models/players/hero-one/hero-one.glb';
 export const HERO_ONE_MOBILE_URL = '/models/players/hero-one/hero-one.mobile.glb';
