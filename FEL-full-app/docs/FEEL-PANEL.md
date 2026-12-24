@@ -8493,6 +8493,32 @@ below takes the rest. The merged set against its pieces in one frozen frame: at 
 **Onlookers' shadows** (`perf.crowdPhoneCastNow` 0 -> 1), shadow draws in the worst frame, upright / sideways: `karate` 14 -> 14 / 14 -> 14, `karate_vs` 6 -> 6 /
 6 -> 6, `mixedcombat` 7 -> 7 / 7 -> 7, the Coast's harbour town 22 -> 18 / 18 -> 18. None rises, so all four are on the list. One run each.
 
+## dunk-row, 2026-12-24: the Dunk's phone row sideways, the last ten draws (lane/dunk-row)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `perf.crowdInkHold` | 1 -> **2** | Phones, the Dunk: no ink line on an onlooker at any distance. 1 = none past 14 m, 0 = as before. The player, the opponent and the ball keep theirs. |
+| `perf.shadowAddBake` | **1** (new) | Phones, the Dunk: a prop that lands after the still shadows were drawn (the corner bus and tent) is drawn over the kept map on its own. 0 = every still shadow is re-drawn for it, 31 more draws on that frame. |
+| `perf.dunkPhoneFxCap` | **1** (new) | Phones, the Dunk: a burst that finds 11 or 12 particles up fires only what the row (12) has room for. 0 = it always keeps 2. |
+
+Also: the take-off mark, a flat see-through strip on the court, casts no shadow on a phone (`scene/phoneCasters.ts`).
+
+Whole attempts, worst frame, phone row 155 draws / 81 meshes / 220 MB / 12 particles. No limit was raised.
+
+| Run | `8052d67f` | Now, round 1 | Now, round 2 (`4b142efd`) |
+|---|---|---|---|
+| Sideways, seed 7 | 161 draws, 14 particles | 152, 12 | **152**, 78 meshes, 12 |
+| Sideways, seed 3 | 161, 10 | 148, 10 | **148**, 76 meshes, 12 |
+| Sideways, seed 11 | 165, 12 | 148, 12 | **148**, 76 meshes, 12 |
+| Upright, seed 7 | not run | 122, 12 | **122**, 60 meshes, 12 |
+
+No frame of any run is over the row; textures 203 MB. Seed 7 is 2 over the 150 this aimed at: the opponent waiting beside the court there has a
+haircut with its own ink line and shadow (4 draws), and the opponent keeps its line. The next draws that could go without touching a
+player are the onlookers' eyes (2 each, 10 in all) and their headbands and sleeves (9 in all); neither is changed.
+
+The same frozen frame, drawn both ways (`SLAM=1` in `scripts/probes/grade-rig/drive.mjs`): the ink line changes a one-pixel edge round the one
+near onlooker (1,562 of 1.3 million pixels, 10 draws); the joined shadows against a full re-draw: 0 pixels in six close shots (three with the bus and tent joined;
+the ground under the bus is mostly out of those shots); the particle cap removes 2 of 10 confetti pieces.
 
 ## hair-fit, 2026-12-24: the hair moves with the head (group "Art · models", lane/hair-fit)
 
