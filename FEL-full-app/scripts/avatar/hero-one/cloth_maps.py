@@ -8,13 +8,18 @@ GLYPH = {   # strokes of a chamfered block letter on a 6 × 10 grid (x right, y 
     'E': [[(0, 0), (0, 10), (6, 10), (6, 8), (2, 8), (2, 6), (5.2, 6), (5.2, 4), (2, 4), (2, 2), (6, 2), (6, 0)]],
     'L': [[(0, 0), (0, 10), (2, 10), (2, 2), (6, 2), (6, 0)]],
     '5': [[(0, 10), (6, 10), (6, 8), (2, 8), (2, 6.2), (5, 6.2), (6, 5.2), (6, 1), (5, 0), (1, 0), (0, 1), (0, 3), (2, 3), (2, 2), (4, 2), (4, 4.2), (0, 4.2)]],
+    '0': [[(0, 1), (0, 9), (1, 10), (5, 10), (6, 9), (6, 1), (5, 0), (1, 0)], [(2, 2), (4, 2), (4, 8), (2, 8)]],
+    '2': [[(0, 0), (0, 4.6), (1, 5.6), (4, 5.6), (4, 8), (2, 8), (2, 7), (0, 7), (0, 9), (1, 10), (5, 10), (6, 9), (6, 4.6), (5, 3.8), (2, 3.8), (2, 2), (6, 2), (6, 0)]],
+    '3': [[(0, 1), (0, 3), (2, 3), (2, 2), (4, 2), (4, 4.1), (1.6, 4.1), (1.6, 6), (4, 6), (4, 8), (2, 8), (2, 7), (0, 7), (0, 9), (1, 10), (5, 10), (6, 9), (6, 5.8), (5.3, 5.05), (6, 4.3), (6, 1), (5, 0), (1, 0)]],
+    '7': [[(0, 10), (6, 10), (6, 7.6), (3.4, 0), (1.2, 0), (3.7, 8), (0, 8)]],
+    '8': [[(0, 1), (0, 4.3), (.7, 5.05), (0, 5.8), (0, 9), (1, 10), (5, 10), (6, 9), (6, 5.8), (5.3, 5.05), (6, 4.3), (6, 1), (5, 0), (1, 0)], [(2, 2), (4, 2), (4, 4.1), (2, 4.1)], [(2, 6), (4, 6), (4, 8), (2, 8)]],
     '1': [[(1.6, 0), (1.6, 7.2), (.2, 6.4), (.2, 8.4), (2.4, 10), (3.8, 10), (3.8, 0)]],
 }
 def text_mask(txt, height, px, gap=1.3):
     """A crisp mask of txt at `height` metres, px pixels a metre, 4× supersampled: (mask, width m)."""
     adv = [(4.2 if c == '1' else 6) for c in txt]; w = sum(adv) + gap * (len(txt) - 1); u = height / 10; S = px * 4; m = 2.0; im = Image.new('L', (int((w + 2 * m) * u * S), int((10 + 2 * m) * u * S))); d = ImageDraw.Draw(im); x = m
     for c, a in zip(txt, adv):
-        for pl in GLYPH[c]: d.polygon([((x + q[0]) * u * S, (10 + m - q[1]) * u * S) for q in pl], fill=255)
+        for i_, pl in enumerate(GLYPH[c]): d.polygon([((x + q[0]) * u * S, (10 + m - q[1]) * u * S) for q in pl], fill=0 if i_ else 255)      # the first outline is the letter, any other a hole in it
         x += a + gap
     return np.asarray(im, float) / 255, (w + 2 * m) * u, (10 + 2 * m) * u
 def stamp(x, y, txt, cx, cy, height, px, mirror, grow=0.0):
@@ -54,9 +59,11 @@ def ray_ao(P, N, tris, rays=64, far=.35, eps=.0015):
         out[k] = h / rays
     return out
 
-def bake(garments, lows, size, mirror, ao):
+def kit_keys(who): k = who['kit']; return {a: [round(float(x), 4) for x in k[a]] for a in ('main', 'panel', 'trim')}
+def bake(garments, lows, size, mirror, ao, who):
     """→ the atlas, and {base, normal, orm} as uint8 arrays. garments: the draped cloth; lows: their game meshes; ao: per draped vertex."""
-    at = Atlas(garments, size); px = at.ppm; base = np.zeros((size, size, 3)); nrm = np.zeros((size, size, 3)); nrm[..., 2] = 1; orm = np.zeros((size, size, 3)); orm[..., 0] = 1; orm[..., 1] = .8; hit = np.zeros((size, size), bool)
+    K = who['kit']; WHITE, INK, TEAL, num = np.array(K['main']), np.array(K['panel']), np.array(K['trim']), str(K['number'])      # the kit's three colours: body, side panels, trim and letters
+    at = Atlas(garments, size); at.print = {}; px = at.ppm; base = np.zeros((size, size, 3)); nrm = np.zeros((size, size, 3)); nrm[..., 2] = 1; orm = np.zeros((size, size, 3)); orm[..., 0] = 1; orm[..., 1] = .8; hit = np.zeros((size, size), bool)
     for g, lo in zip(garments, lows):
         uh = mesh_uv(at, g, g); ul = mesh_uv(at, g, lo); lo['uv'] = ul; NH = vnormals(g['Pb'], g['Fw']); A = adjacency(g['Fw'], len(NH)); Nl = vnormals(lo['P'], lo['F'], lo['w']); nf = lo['nf']      # nf: faces before the edges were turned in
         for i, p in enumerate(g['panels']):
@@ -87,10 +94,14 @@ def bake(garments, lows, size, mirror, ao):
             if g['name'] == 'jersey':
                 yb = b[:, 1]; wpan = .034 + .016 * smoothstep(1.08, 1.24, yb) + .010 * smoothstep(1.10, 1.02, yb); k = aa(wpan - D['line']); col = mix(INK, k); pipe = aa(.0028 - np.abs(D['line'] - wpan - .0028)); col = mix(TEAL, pipe); h += pipe * .0004
                 fr = p.name.endswith('front'); Y = lambda t: np.interp(t, *_height(p, cx))
-                if fr: marks = [('FEL', Y(1.292), .056), ('5', Y(1.182), .110)]
-                else: marks = [('FEL', Y(1.345), .040), ('5', Y(1.205), .175)]
+                if fr: marks = [('FEL', Y(1.296), .052), (num, Y(1.190), .112)]
+                else: marks = [('FEL', Y(1.350), .040), (num, Y(1.210), .180)]
+                # the design: chevrons rising from the hem in the kit's own colour, a shade up and a shade down, fading out under the number
+                chev = (y - np.abs(x - cx) * .62) / .034; kv = smoothstep(.55, .45, np.abs(np.mod(chev, 1) - .5) * 2) ; kv = aa((.25 - np.abs(np.mod(chev, 1) - .5)) * .034); rise = smoothstep(1.19, .95, yb); col = col * (1 + (.34 * kv - .17) * rise)[:, None]; sl_ = np.exp(-((np.mod(chev, 1) - .25) * .034 / .0010) ** 2) * rise; col = mix(TEAL, .55 * sl_ * (1 - k))
+                k = aa(wpan - D['line']); col = mix(INK, k); col = mix(TEAL, pipe)
                 for tx, cy, H in marks:
-                    o_ = stamp(x, y, tx, cx, cy, H, px, mirror, grow=.0042); q = stamp(x, y, tx, cx, cy, H, px, mirror); col = mix(TEAL, o_ * (1 - k)); col = mix(INK, q * (1 - k)); ro = ro * (1 - o_) + .50 * o_; h += .00022 * o_; knit *= 1 - .8 * o_
+                    w_ = (len(tx) * 6 + 1.3 * (len(tx) - 1)) * H / 10 / 2 + .0042; pr = at.uv(p.name, np.array([[cx - w_, cy + H / 2 + .0042], [cx + w_, cy - H / 2 - .0042]])).ravel(); at.print.update({('front' if fr else 'back'): pr} if tx == num else {} if fr else {'name': pr})
+                    o_ = stamp(x, y, tx, cx, cy, H, px, mirror, grow=.0042); q = stamp(x, y, tx, cx, cy, H, px, mirror); col = mix(INK, o_ * (1 - k)); col = mix(TEAL, q * (1 - k)); ro = ro * (1 - o_) + .50 * o_; h += .00022 * o_; knit *= 1 - .8 * o_
                 ed = np.minimum(D['neck'], D['arm']); tw = .0115; k = aa(tw - ed); col = mix(INK, k); col = mix(TEAL, aa(.0013 - np.abs(ed - .0082))); h += .0005 * aa(.018 - D['hem']) - .0007 * np.exp(-((D['hem'] - .0185) / .0009) ** 2); h += k * .0011 * np.sqrt(np.clip(1 - ((ed - tw / 2) / (tw / 2)) ** 2, 0, 1)); h -= .0006 * np.exp(-((ed - tw - .0006) / .0007) ** 2); rib = k
                 for dn in ('seam', 'shoulder'): h -= .0007 * np.exp(-(D[dn] / .0009) ** 2)
                 st = [('seam', .0042), ('shoulder', .0042)]; stitch_on = [(ed - tw, .0026), (D['hem'] - .0185, .0030), (D['hem'] - .0185, .0055)]
@@ -99,7 +110,7 @@ def bake(garments, lows, size, mirror, ao):
                 k = aa(.020 - D['hem']); h += .0005 * k; h -= .0006 * np.exp(-((D['hem'] - .0205) / .0008) ** 2); band = aa(D['waist'] * -1 + (BELT_TOP - BELT_LOW)); col = mix(INK, band); h -= .0012 * np.exp(-((D['waist'] - (BELT_TOP - BELT_LOW)) / .0011) ** 2)
                 h += band * .0008 * np.sin(x * 2 * math.pi / .0062 + 1.2 * np.sin(y * 260)) * (np.minimum(1, D['waist'] / .006)); h += band * .0009 * smoothstep(0, .004, D['waist']); col = mix(TEAL, aa(.0016 - np.abs(D['waist'] - .019)) * band); rib = band * .5
                 h -= .0007 * np.exp(-(np.minimum(D['seam'], D['centre']) / .0009) ** 2); st = [('seam', .0042), ('centre', .0042)]; stitch_on = [(D['hem'] - .0205, .0030), (D['hem'] - .0205, .0055)]; knit *= 1 - band
-                if p.name == 'shorts_front_L': q = stamp(x, y, 'FEL', *_leg_mark(p), .030, px, mirror); col = mix(INK, q); ro = ro * (1 - q) + .5 * q; h += q * .0002; knit *= 1 - q
+                if p.name == 'shorts_front_L': q = stamp(x, y, 'FEL', *_leg_mark(p), .030, px, mirror); col = mix(TEAL, q); ro = ro * (1 - q) + .5 * q; h += q * .0002; knit *= 1 - q
             # stitches: little raised threads beside each seam
             for dn, off in st:
                 r = S.get(dn + 'run'); 

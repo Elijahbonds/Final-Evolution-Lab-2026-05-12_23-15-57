@@ -113,6 +113,8 @@ def subdivide(P, F, *attrs, mask=None):
     e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); ue, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); n = len(F)
     cut = np.zeros(len(ue), bool); 
     for k in range(3): cut[inv[k * n:(k + 1) * n][mask]] = True
+    if not mask.all():      # the two sides of a texture seam split together, or a crack opens along it
+        w = weld_ids(P); wk = np.sort(w[ue], 1); _, g = np.unique(wk, axis=0, return_inverse=True); g = g.ravel(); hit = np.zeros(g.max() + 1, bool); hit[g[cut]] = True; cut = hit[g]
     ids = np.full(len(ue), -1); ids[cut] = len(P) + np.arange(cut.sum()); mid = lambda X: np.concatenate([X, (X[ue[cut, 0]] + X[ue[cut, 1]]) / 2])
     out = []
     m = np.stack([ids[inv[:n]], ids[inv[n:2 * n]], ids[inv[2 * n:]]], 1); c = (m >= 0).sum(1)

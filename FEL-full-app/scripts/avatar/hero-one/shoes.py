@@ -90,6 +90,12 @@ def uv_of(name, U):
     if name == 'laces': u, v = v / .115, u
     if name in ('upper', 'rim', 'sole', 'sock'): u = u / 1.0
     return np.stack([x + np.clip(u, 0, 1.0) * w, y + (1 - np.clip(v, 0, 1)) * h], 1)
+SWAP = [B[x.replace('Left', 'Right') if x.startswith('Left') else x.replace('Right', 'Left')] for x in BONES]
+class Mirrored:
+    """The skin seen in a mirror, so the right leg can be measured as a left one (the two legs differ by a few millimetres)."""
+    def __init__(s, k): s.P = k.P * [-1, 1, 1]; s.N = k.N * [-1, 1, 1]; s.W = k.W[:, SWAP]; s.t = cKDTree(s.P); s.on = lambda Q, depth, side=None: Skin_on(s, Q, depth)
+def Skin_on(s, Q, depth):
+    d, i = s.t.query(Q, k=6); k = 1 / (d + 1e-4) ** 2; k /= k.sum(1, keepdims=True); p = np.einsum('nk,nkd->nd', k, s.P[i]); n = np.einsum('nk,nkd->nd', k, s.N[i]); n /= np.linalg.norm(n, axis=1, keepdims=True); return p - n * depth, np.einsum('nk,nkd->nd', k, s.W[i])
 def footwear(b, sk, lod=1.0):
     """Both shoes and socks as one mesh → dict(p, n, uv, idx, W, part)."""
     M = shoe(lod); M['sock'] = sock(sk, b['rig'], lod); out = []
@@ -99,10 +105,12 @@ def footwear(b, sk, lod=1.0):
             P = g['P']; W = np.zeros((len(P), 22)); f = smoothstep(.095, .140, P[:, 2]) * smoothstep(.075, .045, P[:, 1]); s = .55 * smoothstep(.085, .125, P[:, 1]) * smoothstep(.075, .045, P[:, 2]); W[:, B['LeftToeBase']] = f; W[:, B['LeftLeg']] = s * (1 - f); W[:, B['LeftFoot']] = 1 - W.sum(1)
         out.append(dict(p=g['P'], n=g['N'], uv=uv_of(name, g['U']), idx=g['F'], W=W))
     from head import join
-    R_ = [{**m, 'uv': m['uv'] * (1, 1)} for m in out]; q = R_[list(M).index('tongue')]['uv']; q[:, 0] = 2 * SLOT['tongue'][0] + SLOT['tongue'][2] - q[:, 0]      # the label reads the right way on both feet
-    L = join(out); R = {k: v.copy() for k, v in join(R_).items()}; R['p'][:, 0] *= -1; R['n'][:, 0] *= -1; R['idx'] = R['idx'][:, ::-1]; sw = [B[x.replace('Left', 'Right') if x.startswith('Left') else x.replace('Right', 'Left')] for x in BONES]; R['W'] = R['W'][:, sw]; return join([L, R])
-def shoe_maps(size, sk, b, mirror=False):
+    s2 = sock(Mirrored(sk), b['rig'], lod); k = list(M).index('sock'); f_ = smoothstep(.125, .165, out[k]['p'][:, 1])[:, None]; s2['P'] = out[k]['p'] * (1 - f_) + s2['P'] * f_; right = list(out); right[k] = dict(p=s2['P'], n=s2['N'], uv=uv_of('sock', s2['U']), idx=s2['F'], W=s2['W'])
+    R_ = [{**m, 'uv': m['uv'] * (1, 1)} for m in right]; q = R_[list(M).index('tongue')]['uv']; q[:, 0] = 2 * SLOT['tongue'][0] + SLOT['tongue'][2] - q[:, 0]      # the label reads the right way on both feet
+    L = join(out); R = {k: v.copy() for k, v in join(R_).items()}; R['p'][:, 0] *= -1; R['n'][:, 0] *= -1; R['idx'] = R['idx'][:, ::-1]; R['W'] = R['W'][:, SWAP]; return join([L, R])
+def shoe_maps(size, sk, b, mirror=False, who=None):
     """Leather, knit, stitching, moulded sole, rib: painted on the parts' own coordinates of a fine shoe."""
+    INK, TEAL = np.array(who['kit']['panel']), np.array(who['kit']['main'])      # the shoe is white with the kit's dark and the kit's colour
     M = shoe(2.0); M['sock'] = sock(sk, b['rig'], 2.0); base = np.full((size, size, 3), .5); nrm = np.zeros((size, size, 3)); nrm[..., 2] = 1; orm = np.ones((size, size, 3)); orm[..., 1] = .7; orm[..., 2] = 0; hit = np.zeros((size, size), bool); W_ = np.array([.76, .765, .77]); INK2 = INK * 1.1
     for name, g in M.items():
         if name == 'laces': 

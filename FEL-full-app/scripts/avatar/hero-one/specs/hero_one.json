@@ -1,0 +1,257 @@
+{
+ "id": "hero_one",
+ "note": "The man. An invented person, nobody's likeness. Weights are of MakeHuman's CC0 targets; '*' is both sides.",
+ "sex": "male",
+ "race": {
+  "african": 0.8,
+  "caucasian": 0.14,
+  "asian": 0.06
+ },
+ "body": {
+  "size": 1.0,
+  "head": 0.955,
+  "macro": {
+   "macrodetails/universal-male-young-maxmuscle-averageweight": 0.55
+  },
+  "shape": {
+   "arms/*-upperarm-shoulder-muscle-incr": 0.55,
+   "arms/*-upperarm-muscle-incr": 0.35,
+   "arms/*-lowerarm-muscle-incr": 0.35,
+   "torso/torso-muscle-dorsi-incr": 0.35,
+   "torso/torso-muscle-pectoral-incr": 0.25,
+   "torso/torso-vshape-incr": 0.35,
+   "legs/*-lowerleg-muscle-incr": 0.45,
+   "legs/*-upperleg-muscle-incr": 0.2,
+   "neck/neck-scale-horiz-incr": 0.45,
+   "neck/neck-scale-depth-incr": 0.35,
+   "stomach/stomach-tone-incr": 0.4
+  }
+ },
+ "face": {
+  "head/head-oval": 0.3,
+  "head/head-square": 0.25,
+  "head/head-fat-decr": 0.45,
+  "head/head-scale-depth-incr": 0.15,
+  "cheek/*-cheek-bones-incr": 0.6,
+  "cheek/*-cheek-inner-decr": 0.45,
+  "cheek/*-cheek-volume-decr": 0.4,
+  "chin/chin-prominent-incr": 0.3,
+  "chin/chin-width-incr": 0.35,
+  "chin/chin-bones-incr": 0.6,
+  "chin/chin-height-incr": 0.15,
+  "nose/nose-width1-decr": 0.15,
+  "nose/nose-width3-incr": 0.18,
+  "nose/nose-scale-depth-incr": 0.15,
+  "nose/nose-hump-incr": 0.18,
+  "nose/nose-point-width-incr": 0.2,
+  "mouth/mouth-scale-horiz-incr": 0.18,
+  "mouth/mouth-lowerlip-volume-incr": 0.25,
+  "mouth/mouth-upperlip-volume-incr": 0.15,
+  "mouth/mouth-cupidsbow-incr": 0.4,
+  "mouth/mouth-angles-up": 0.1,
+  "eyes/*-eye-height2-decr": 0.22,
+  "eyes/*-eye-height1-decr": 0.12,
+  "eyes/*-eye-scale-incr": 0.12,
+  "eyes/*-eye-corner2-up": 0.25,
+  "forehead/forehead-nubian-decr": 0.1,
+  "neck/neck-scale-horiz-incr": 0.35,
+  "neck/neck-scale-depth-incr": 0.25
+ },
+ "skin": {
+  "photo": "skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png",
+  "tone": [
+   0.235,
+   0.112,
+   0.062
+  ],
+  "lips": [
+   0.215,
+   0.082,
+   0.06
+  ],
+  "palm": [
+   0.42,
+   0.235,
+   0.155
+  ],
+  "nail": [
+   0.4,
+   0.24,
+   0.18
+  ],
+  "melanin": 1.0,
+  "blood": 1.0,
+  "detail": 0.85,
+  "lines": 0.6,
+  "veins": 0.7,
+  "relief": 1.0
+ },
+ "hair": {
+  "style": "coils",
+  "ink": [
+   0.013,
+   0.0098,
+   0.0082
+  ],
+  "line": [
+   [
+    0,
+    1.667
+   ],
+   [
+    20,
+    1.669
+   ],
+   [
+    30,
+    1.667
+   ],
+   [
+    37,
+    1.655
+   ],
+   [
+    45,
+    1.64
+   ],
+   [
+    57,
+    1.63
+   ],
+   [
+    61,
+    1.6
+   ],
+   [
+    62,
+    1.563
+   ],
+   [
+    70,
+    1.56
+   ],
+   [
+    75,
+    1.59
+   ],
+   [
+    80,
+    1.614
+   ],
+   [
+    86,
+    1.62
+   ],
+   [
+    104,
+    1.618
+   ],
+   [
+    112,
+    1.592
+   ],
+   [
+    124,
+    1.556
+   ],
+   [
+    150,
+    1.54
+   ],
+   [
+    180,
+    1.536
+   ]
+  ],
+  "fade": 0.016,
+  "fade_from": 1.6,
+  "fade_to": 1.69,
+  "short": 0.0012,
+  "long": 0.0175
+ },
+ "beard": {
+  "line": [
+   [
+    62,
+    1.58
+   ],
+   [
+    56,
+    1.556
+   ],
+   [
+    46,
+    1.541
+   ],
+   [
+    34,
+    1.531
+   ],
+   [
+    23,
+    1.528
+   ],
+   [
+    17,
+    1.545
+   ],
+   [
+    13,
+    1.555
+   ],
+   [
+    -90,
+    1.557
+   ],
+   [
+    -90,
+    1.47
+   ],
+   [
+    20,
+    1.47
+   ],
+   [
+    45,
+    1.484
+   ],
+   [
+    60,
+    1.507
+   ],
+   [
+    71,
+    1.545
+   ],
+   [
+    70,
+    1.58
+   ]
+  ],
+  "density": 0.8,
+  "length": 0.0024
+ },
+ "brow": 1.9,
+ "kit": {
+  "number": 5,
+  "main": [
+   0.01,
+   0.215,
+   0.25
+  ],
+  "panel": [
+   0.012,
+   0.016,
+   0.03
+  ],
+  "trim": [
+   0.74,
+   0.72,
+   0.66
+  ],
+  "loose": {
+   "jersey": 1.25
+  }
+ },
+ "open_eyes": 0.25
+}
