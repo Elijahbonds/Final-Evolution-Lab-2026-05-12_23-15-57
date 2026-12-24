@@ -11,10 +11,10 @@
   "size": 1.0,
   "head": 0.955,
   "macro": {
-   "macrodetails/universal-male-young-maxmuscle-averageweight": 0.55
+   "macrodetails/universal-male-young-maxmuscle-averageweight": 0.68
   },
   "shape": {
-   "arms/*-upperarm-shoulder-muscle-incr": 0.55,
+   "arms/*-upperarm-shoulder-muscle-incr": 0.85,
    "arms/*-upperarm-muscle-incr": 0.35,
    "arms/*-lowerarm-muscle-incr": 0.35,
    "torso/torso-muscle-dorsi-incr": 0.35,
@@ -60,9 +60,9 @@
  "skin": {
   "photo": "skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png",
   "tone": [
-   0.235,
-   0.112,
-   0.062
+   0.24,
+   0.106,
+   0.0615
   ],
   "lips": [
    0.215,
@@ -80,7 +80,7 @@
    0.18
   ],
   "melanin": 1.0,
-  "blood": 1.0,
+  "blood": 1.15,
   "detail": 0.85,
   "lines": 0.6,
   "veins": 0.7,
@@ -159,7 +159,7 @@
     1.536
    ]
   ],
-  "fade": 0.007,
+  "fade": 0.02,
   "fade_from": 1.622,
   "fade_to": 1.7,
   "short": 0.0012,
@@ -250,5 +250,12 @@
    "jersey": 1.25
   }
  },
- "open_eyes": 0.25
+ "open_eyes": 0.25,
+ "rest": {
+  "mouthSmileLeft": 0.24,
+  "mouthSmileRight": 0.16,
+  "browInnerUp": 0.14,
+  "browOuterUpLeft": 0.1,
+  "cheekSquintLeft": 0.1
+ }
 }

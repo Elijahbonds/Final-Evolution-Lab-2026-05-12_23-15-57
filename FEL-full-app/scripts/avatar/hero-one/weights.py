@@ -19,6 +19,18 @@ def fit(P, F, W0, M, mask, pre=40, it=50, keep=2e-3, sweeps=300):
     e0 = np.sqrt(np.einsum('nb,nbc,nc->n', a, G, a)).mean(); e1 = np.sqrt(np.maximum(np.einsum('nb,nbc,nc->n', w, G, w), 0)).mean(); W = W0.copy(); W[v] = W0[v] * (1 - mask[v, None]) + w * mask[v, None]; W = np.maximum(W, 0); W = W * (1 - .7 * k) + smooth(W, A, 3, .5) * .7 * k; W /= W.sum(1, keepdims=True); print('weights fitted', len(v), 'vertices; off the soft shape', round(e0 * 1000, 2), '->', round(e1 * 1000, 2), 'mm'); return W
 def soft_shoulders(b, f):
     """The kit's body weights with the shoulders fitted (poses.json: 48 frames of the clips 1v1 plays, from scripts/probes/hero-one/poses.ts)."""
-    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = fit(P, F2, W2, poses(f), shoulders(P)); return W[w]
+    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = fit(P, F2, W2, poses(f), shoulders(P)); Q = np.zeros((n, 3)); Q[used] = round_shoulders(P, F2, W[used], f); keep = np.setdiff1d(np.arange(n), used); Q[keep] = Q[keep] * 0; m = np.isin(w, used); b['p'] = np.where(m[:, None], Q[w], b['p']); return W[w]
+DOWN = ('bball_idle_stand@0.2', 'run@0.3', 'idle_stand@0.2')      # arms hanging: how a player stands for most of a match
+def even(X, A, it, lam=.5, mu=-.527):
+    """Lumps out, volume kept: a smoothing step and a smaller one back (Taubin)."""
+    for _ in range(it): X = smooth(X, A, 1, lam); X = X + (X - smooth(X, A, 1, 1.0)) * -mu
+    return X
+def round_shoulders(P, F, W, f):
+    """The deltoid is sculpted with the arm held out; when the arm hangs it left a lump on top and a dip beside the strap. It is rounded where it
+    is seen, arms down, and carried back into the pose the file is stored in."""
+    q = json.load(open(f)); A = adjacency(F, len(P)); x = np.abs(P[:, 0]); k = smoothstep(.095, .135, x) * smoothstep(.30, .22, x) * smoothstep(1.30, 1.35, P[:, 1]); k = k[:, None]; use = [n for n in DOWN if n in q]; Q = P.copy()
+    for n in use:
+        M = np.stack([np.array(q[n][b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES]); X = skin(Q, W, M); Y = X + (even(X, A, 45) - X) * k; T = np.einsum('nb,bij->nij', W, M); d = np.linalg.solve(T[:, :3, :3], (Y - X)[..., None])[..., 0]; Q = Q + d
+    print('shoulders rounded: most', round(float(np.linalg.norm(Q - P, axis=1).max() * 1000), 1), 'mm'); return Q
 def shoulders(P, a=.08, c=.16):      # nearer the neck than this, a hanging arm crumples the skin (and the strap on it)
     x = np.abs(P[:, 0]); return smoothstep(a, c, x) * smoothstep(.42, .33, x) * smoothstep(1.14, 1.22, P[:, 1])

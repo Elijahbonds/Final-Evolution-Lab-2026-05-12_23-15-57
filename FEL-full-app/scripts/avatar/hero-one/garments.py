@@ -126,6 +126,14 @@ def fair_edges(g, A, it=170):
     D = np.where(on[:, None], Q - P, 0); w = on.astype(float); M = D.copy(); f = w.copy()
     for _ in range(4): f = np.maximum(f, .7 * np.asarray(A.multiply(f[None, :]).max(1).todense()).ravel()); M = np.where(on[:, None], D, smooth(M, A, 1, 1.0))
     return P + M * np.where(on, 1, f)[:, None]
+def hang_hem(g, reach=.085, low=.060):
+    """The jersey's tail hangs: its lower edge is one level sweep and falls straight from the cloth above. The drape let the last few
+    centimetres ride up and roll in where they lay on the shorts, which read as a balloon."""
+    P = g['P'].copy(); hem = np.unique([g['w'][i] for i, o in enumerate(g['on']) if 'hem' in o]); c = P[hem][:, [0, 2]].mean(0); q = P[:, [0, 2]] - c; ang = np.arctan2(q[:, 1], q[:, 0]); r = np.linalg.norm(q, axis=1); n = 96; at = (np.arange(n) + .5) / n * 2 * math.pi - math.pi
+    def ring(v, m):      # a value round the body, by angle, evened over a few centimetres
+        x = np.array([np.average(v[m], weights=np.exp(-((np.angle(np.exp(1j * (ang[m] - t)))) / .10) ** 2) + 1e-9) for t in at]); return lambda a: np.interp(a, np.r_[at - 2 * math.pi, at, at + 2 * math.pi], np.tile(x, 3))
+    m = np.zeros(len(P), bool); m[hem] = True; now = ring(P[:, 1], m); basis = lambda a: np.stack([np.ones_like(a), np.cos(a), np.sin(a), np.cos(2 * a), np.sin(2 * a)], 1); k = np.linalg.lstsq(basis(at), now(at), rcond=None)[0]; want = lambda a: basis(a) @ k
+    h = P[:, 1] - now(ang); P[:, 1] += (want(ang) - now(ang)) * smoothstep(reach, 0, h); h = P[:, 1] - want(ang); band = (h > low - .012) & (h < low + .012); out = ring(r, band)(ang) + .004; grow = np.maximum(0, out - r) * smoothstep(low, .022, h); P[:, [0, 2]] += q / np.maximum(r, 1e-6)[:, None] * grow[:, None]; return P
 class Hi:
     """The draped cloth, read at any pattern point."""
     def __init__(s, d, g, relax):
@@ -139,6 +147,7 @@ class Hi:
             g['P'] = g['P'] - nn * np.maximum(off - .0065, 0) * k; g['Ws'] = g['Ws'] * (1 - k) + np.einsum('nk,nkb->nb', q, d.W[i]) * k; g['Ws'] = smooth(g['Ws'], A, 6)
         if g['name'] == 'jersey':      # the tail hangs across the seat: no sharp fold drawn into the crease (sideways and depth only, its height kept)
             P = g['P']; k = (np.exp(-(P[:, 0] / .050) ** 2) * smoothstep(1.10, 1.02, P[:, 1]) * (P[:, 2] < 0))[:, None]; Q = smooth(P, A, 220); Q[:, 1] = P[:, 1]; g['P'] = P * (1 - k) + Q * k
+        if g['name'] == 'jersey': g['P'] = hang_hem(g)
         g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pb'] = fair_edges({**g, 'P': g['Pb']}, A, 60); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
         for pi in range(len(g['panels'])): f = g['F'][(g['Id'][g['F'][:, 0]] == pi)]; s.t[pi] = (f, cKDTree(g['U'][f].mean(1)))
     def at(s, pi, u, *X):

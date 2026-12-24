@@ -53,6 +53,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     lum = lambda im: linear(sample(im, uo)) @ L_
     fine = lum(src['base']) / np.maximum(lum(src['blur']), 1e-3); fine = np.clip(fine, .72, 1.28); broad = lum(src['blur']) / src['mid']; palm = smoothstep(1.55, 2.6, broad) if not face else z
     if not face: fine = np.maximum(fine, .97)      # no body hair
+    else: under_ = smoothstep(-.012, .004, hair_edge(c, who)); fine = fine * (1 - under_) + under_      # the photo's own scalp is blotched
     # ── melanin and blood, place by place ──
     mel = .10 * f1 + .13 * f2 + .10 * f3; blood = .22 * (fbm(q + 11, 30, 13, 3) - .5) + .28 * (fbm(q + 5, 110, 17, 3) - .5)
     near = lambda p, r0, r1: smoothstep(r1, r0, np.linalg.norm(q - np.asarray(p), axis=1))
@@ -106,7 +107,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
         he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); crop = np.clip((he + .0015) / (fade + .0015), 0, 1) ** .85 * ear_free(c); 
-        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.60 + .38 * smoothstep(.0064, .0050, d + .0008 * f3))      # between cornrows the scalp shows
+        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.80 + .16 * smoothstep(.0066, .0050, d + .0008 * f3))      # between cornrows the scalp shows
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop), 0, .96); col = col * (1 - cv[:, None]) + ink * (.8 + .5 * strand[:, None]) * cv[:, None]
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
         if who.get('beard'):
