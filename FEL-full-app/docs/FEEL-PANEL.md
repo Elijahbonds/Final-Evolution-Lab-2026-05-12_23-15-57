@@ -8237,3 +8237,23 @@ at 1, one run each way read no live particle in all three modes.
 
 **Soccer (98 / 44)** went over on this lane's own branch, 115 / 40 upright and 121 / 46 sideways, on one frame just after START. Lane field-perf's
 `perf.fieldPhoneSet` covers it: 85 / 37 and 86 / 37 over a whole game (measured on that lane's branch, not on the merged tree).
+
+## play-fixes-b, 2026-12-24: the keeper's save, scenery drawn where it was put, the tiebreak's phone row (lane/play-fixes-b)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `soccer.keeperFullPath` | 1 | The breakaway: the keeper off his line saves whatever crosses his hands at any step of the ball's flight. 0 = asked once a frame, as before |
+
+**The save.** The ball flies in 240ths of a second, 4 steps to a frame at 60 a second and 8 at 30. The save was asked once a frame, about the
+last step only, so a ball that crossed him in an earlier step went through him. Counted on the real mode over 1200 seeded breakaways each way
+(`penaltySavePath.test.ts`, `KEEPER_SEEDS=1200`):
+
+| | shots | crossed him inside his reach | stopped before → after | went through before → after | goals before → after |
+|---|---|---|---|---|---|
+| 60 a second | 818 | 475 | 109 → 475 | 366 (77 %) → 0 | 383 → 317 |
+| 30 a second | 821 | 471 | 53 → 471 | 418 (89 %) → 0 | 387 → 317 |
+
+Most of the ones that went through were still called saved at the goal line; 66 and 70 of them went in. None is saved outside his reach. His
+reach, dive, reads and timing are the same numbers. **Performance Grade** on the real page (grade rig, seeds 7, 3, 11, and 5, 9, 13 for good
+play): the same letter, score and goals at 0 and at 1 in every run. Good play B+ A- A- B A+ B (22 goals from 31 shots over six games), leaning
+on the stick F, nobody playing F. A player who puts the ball where he is not scores as before; one who hits him no longer does.

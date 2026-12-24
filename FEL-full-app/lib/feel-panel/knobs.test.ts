@@ -1287,4 +1287,12 @@ describe('the feel knob catalogue', () => {
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
+
+  it('lane/play-fixes-b: the keeper saves along the whole path, on, beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('soccer.keeperFullPath')!;
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
 });

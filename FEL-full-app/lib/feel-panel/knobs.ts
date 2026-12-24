@@ -4891,6 +4891,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
     hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
   },
+  // ── play-fixes-b (lane/play-fixes-b, 2026-12-24): the soccer keeper saves what crosses his hands ──
+  {
+    id: 'soccer.keeperFullPath', label: 'Soccer: the keeper off his line saves along the whole path of the ball (1) / only where it ends each frame (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Soccer',
+    source: 'lib/babylon/modes/precisionModes.ts KEEPER_FULL_PATH',
+    hint: 'The breakaway. At 0 most shots he reads and gets to go through him, because the save is asked once a frame. At 1 it is asked at every step of the flight. His reach, speed, reads and timing are the same, so scoring is harder. Goals off random seeded shots 47 to 39 in 100; a player who puts it where he is not scores as before. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
