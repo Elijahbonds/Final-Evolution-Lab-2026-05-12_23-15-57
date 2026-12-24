@@ -65,7 +65,7 @@ Measured over whole matches (JSON text, without the socket's own few bytes a fra
 | | Down | Up |
 |---|---|---|
 | A page that plays | 11 to 14 KB a second | 0.4 to 3.4 KB a second (less when nothing is pressed) |
-| The page that runs the match, 5 others in it | 10 to 18 KB a second | 9.5 to 12.4 KB a second |
+| The page that runs the match, 5 others in it | 10 to 18.5 KB a second | 9 to 12.4 KB a second |
 
 A three minute match is about 2.5 MB on a phone. The game server sends the running page's frames to each other page, so
 a full room costs it about 80 KB a second out.
