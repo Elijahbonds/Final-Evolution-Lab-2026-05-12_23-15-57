@@ -3,8 +3,8 @@
 The owner: "The game doesn't look high quality, mainly the models", then "What about a bigger uniform fix that'll raise the overall
 quality", then "I say yes" to taking it to the other modes. This is the audit, the standard, the proof on three modes and the rollout list.
 
-**Where it stands.** `look.oneLook` ships at **1** and reaches **tennis, football and golf**. No other mode changes. At 0 every mode is as it
-was. Before and after, same frozen moment: `docs/one-look/first-three.jpg`.
+**Where it stands.** `look.oneLook` ships at **1** and reaches **tennis, football, golf, 1v1, 3v3 and 3-Point**. At 0 those six are as they
+were. Before and after, same frozen moment: `docs/one-look/first-three.jpg` and `docs/one-look/batch-1.jpg`.
 
 ## The standard
 
@@ -101,6 +101,55 @@ Skateboarding, Karate Versus, 3-Point, the Derby and Surf. Draws, meshes, textur
 moving bodies, drifting cloud and one late-lit hoop, and two runs of one and the same build differ there too. The four first-wave modes are
 also shut out in code, with a test: no value of the knob reaches them.
 
+## Batch 1: the sunset courts (1v1, 3v3, 3-Point)
+
+They already have real scenery and a pink sky the owner likes, so nothing from the first three's skies is used here.
+
+- **Kept:** the sunset, its grade and its glow. The other court places (rooftop, garden, canopy, orbit) keep their own light, air and ground, and
+  only gain grain and contact shadows.
+- **Changed on the Venice court:** a lower, warmer sun with longer shadows; a fill in the sky's own rose; grain on court, walks and sand; a contact
+  shadow under everything that stands on the ground; the night-blue air that turned far sand and palms purple is now the colour of the horizon; the sea
+  is teal where it was a near-black band; the seated crowd wears more than three shirts.
+- **Still not right:** dark specks and a small tear at the jersey's hem, and simple eyes at a distance. Those are the player's model.
+
+### Two changes that reach further than these modes
+
+- **The jerseys were lit inside out.** The basketball and football jerseys that are added at load (since 2026-11-18) missed the setting that says which side of
+  the cloth is outside. They were dark in the sun and burnt to white with the sun behind, with no folds and a halo at the hem. Fixed in
+  `core/kitGarmentSet.ts`, with a test. It shows in every mode that wears them: the hoops modes, the Dunk, the Dunk Duel, football and the Carnival's
+  host. The Physics Arena keeps its old picture.
+- **A guest's default colours.** In football, the Dunk Duel and the Carnival a guest wore the cloth's own charcoal, on the shorts too. Lit wrong it
+  looked silver; lit rightly it was grey on grey. A guest now wears the player's own default pair, cyan over navy, in the Dunk Duel and the Carnival,
+  and pale ice over navy in football, against the red rivals and the green field (`sportKitDefaults.GUEST_COLOURS`). A colour a player chose is never
+  changed, with a test.
+
+### The players' light
+
+`look.bodyFormLight` goes 0.3 → **0.6** in every mode (the owner, 2026-12-24); the Physics Arena keeps 0.3. The two were compared at one frozen moment, phone
+upright, in 1v1, 3v3, 3-Point, the Dunk, the Dunk Duel, Skateboarding, Karate Versus, football, the Slalom, Showdown, Karate (horde) and Volleyball: clearer
+faces, cloth keeps its folds, colours stay as far apart, and no mode looks worse. Pictures: `docs/one-look/body-light.jpg`.
+
+A separate light from the camera's side was built and measured first. Folded into the body fill it cost nothing, but 0.6 gives nearly the same picture, so it
+was taken out again.
+
+**The phone rows hold, none was raised.** The busiest frame of a run on the merged tree, seed 7, against its row (draws / meshes / bodies / texture MB):
+
+| | Upright | Sideways | Row |
+|---|---|---|---|
+| 1v1 | 86 / 50 / 4 / 136 | 98 / 53 / 4 / 136 | 126 / 69 / 5 / 156 |
+| 3v3 | 189 / 75 / 8 / 172 | 201 / 79 / 8 / 172 | 208 / 98 / 10 / 174 |
+| 3-Point | 151 / 65 / 8 / 164 | 232 / 94 / 8 / 164 | 264 / 103 / 10 / 173 |
+| Football | 156 / 43 / 6 / 139 | 215 / 56 / 6 / 139 | 221 / 62 / 8 / 232 |
+| Dunk | 81 / 50 / 7 / 203 | 131 / 63 / 7 / 203 | 155 / 81 / 9 / 220 |
+
+3v3 has little room left: 2 MB and 7 draws. The look costs it about 2 MB and no draws. No particles in the three courts; football's stay over their row, as before.
+
+0.6 costs no more than 0.3: the same light and the same image light, both stronger. Time to draw one frozen frame, 0.3 then 0.6, on the test machine's software renderer:
+1v1 1054 and 1053 ms, the Dunk 919 and 978 ms@@FB@@; the difference is that machine's own noise.
+
+**A fault in the frozen pictures, fixed.** The first close-ups showed players sunk into the floor. The game never does that: the lowest foot in 5 seconds of play was
+8 cm under the floor, for one frame. Every extra picture bent the joints again on top of the last pose. The probe now holds the played pose.
+
 ## Boards: our own names only
 
 The owner's rule is no ads inside the app. The boards round the tennis and Tie Break court and the banners in the volleyball gym named made-up
@@ -117,17 +166,7 @@ DOGTOWN, an old name for that part of Venice, was not asked about and stays.
 
 Each batch: photograph on phone and desktop, fix what its row above says, same bar as the first three, then join the list.
 
-1. **1v1, 3v3, 3-Point.** Most played, and players come out dark at sunset. 1v1 goes first. The bar here: faces show shape and clear eyes, and
-   white cloth reads white to warm. A light test by the lane that builds the new player found that the venue's light makes the kit grey and
-   most of the face dark, and that the Dunk's light rig does not cure it.
-   The same lane then measured one factor at a time. What works is **one more directional light on the bodies only, from the camera's side and
-   slightly down**. At 1.2 (the sun is 2.4) a white jersey goes from 150/130/102 to 191/174/152 and the new player's forehead is about 2.1
-   times brighter; today's player gains 1.6 to 2.0 times. Colour grade and corner shading make no difference and stay as they are.
-   Not built yet. To do: its own knob, starting near 1.2; #FFD9B8 against a more neutral colour (white light gave the most natural skin); a
-   player facing the sun must not blow out; team colours stay easy to tell apart; and the phone cost, which nobody has measured. An extra
-   light can make every body dearer to draw; if it does, fold it into the body fill in `scene/bodyFill.ts`.
-   Two limits: the pink sunset stays (the Dunk's rig swapped it for a flat beige sky, which is worse), and `look.bodyFormLight` stays at 0.3,
-   the owner's own choice. Court and beach are already good.
+1. ~~**1v1, 3v3, 3-Point.**~~ On since 2026-12-24: see "Batch 1" above.
 2. **Tie Break, Home Run Derby, Baseball, Penalty, Sprint.** The same faults as the first three, so the shared code does most of it. Beyond it:
    the ballpark's muddy field colour and flat wall, Penalty's and Sprint's stands.
 3. **Free Run, Surf, Big Air.** The worst frames and the largest gain, but the shared code alone is not enough: Free Run's boxes need to become

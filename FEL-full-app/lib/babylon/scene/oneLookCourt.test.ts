@@ -1,12 +1,12 @@
 // lane/one-look-b (docs/ONE-LOOK.md, batch 1): the sunset courts in the one look.
 import { afterEach, describe, expect, it } from 'vitest';
-import { Color3, MeshBuilder, NullEngine, PBRMaterial, Scene, StandardMaterial } from '@babylonjs/core';
-import { COURT_AIR, COURT_SUNSET, courtLand, courtMood, mountOneCourt, oneLookCourt } from './oneLookCourt';
+import { Color3, MeshBuilder, NullEngine, PBRMaterial, RawTexture, Scene, StandardMaterial } from '@babylonjs/core';
+import { COURT_AIR, COURT_MURAL, COURT_SUNSET, courtLand, courtMood, mountOneCourt, oneLookCourt } from './oneLookCourt';
 import { FEL_LOOK_FIRST_WAVE, ONE_COURTS, felLookSliceOn } from './lookPolicy';
 import { mountSkyDome } from './SkyDome';
 import { mountAtmosphere } from './Atmosphere';
 import { MOODS } from './moods';
-import { ONE_GROUNDS } from './oneLookSurfaces';
+import { ONE_GROUNDS, mountOneSurfaces } from './oneLookSurfaces';
 
 const g = globalThis as { window?: unknown };
 const withKnob = (v: number | null, extra = ''): void => { if (v === null) delete g.window; else g.window = { location: { search: `?look.oneLook=${v}${extra}` }, localStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }, addEventListener: () => undefined, removeEventListener: () => undefined }; };
@@ -47,6 +47,13 @@ describe('the sunset courts in the one look', () => {
     expect(s.fogColor.toHexString().toLowerCase()).toBe(COURT_AIR.color); expect(s.fogColor.r).toBeGreaterThan(s.fogColor.b); expect(sea.albedoColor).not.toBe(was);
     h.dispose();
     expect(s.fogDensity).toBe(0.008); expect(s.fogColor.toHexString()).toBe('#2A3C7A'); expect(sea.albedoColor).toBe(was);
+  });
+  it('a mural keeps its glow at sunset, where a noon board is turned down', () => {
+    const s = newScene(), wall = MeshBuilder.CreateBox('court_graffiti_7', { width: 12, height: 3, depth: 0.2 }, s), mat = new PBRMaterial('court_graffiti_7_art1', s); wall.position.y = 1.5; wall.computeWorldMatrix(true);
+    mat.emissiveTexture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, s); mat.emissiveColor = Color3.White(); wall.material = mat;
+    mountOneSurfaces(s, 0, true, undefined, false).dispose(); const h = mountOneSurfaces(s, 0, true, undefined, false); expect(mat.emissiveColor.r).toBe(1); h.dispose();
+    const noon = mountOneSurfaces(s, 0, true); expect(mat.emissiveColor.r).toBeLessThan(1); noon.dispose(); expect(mat.emissiveColor.r).toBe(1);
+    mat.emissiveColor = Color3.White().scale(0.08); const eve = mountOneCourt(s, true)!; expect(mat.emissiveColor.r).toBe(COURT_MURAL.glow); eve.dispose(); expect(mat.emissiveColor.r).toBe(0.08);   // in the fence's shade
   });
   it('the sand, the walks and the painted court take the grain by name', () => {
     expect(Object.keys(ONE_GROUNDS).sort()).toEqual(['court_street_mat', 'vb_ground_concrete_mat', 'vb_sand_mat']);

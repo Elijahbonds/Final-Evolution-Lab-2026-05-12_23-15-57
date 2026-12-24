@@ -348,7 +348,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   let sky: SkyDomeHandle | null = null;
   let atmosphere: AtmosphereHandle | null = null;
   let oneSurfaces: OneSurfacesHandle | null = null;
-  let oneCourt: OneCourtHandle | null = null;
+  let oneCourt: OneCourtHandle | null = null;   // at sunset the court's murals and shop signs keep their own glow (dimBoards)
   const land = () => onePlace(sceneModeId(scene), pickedPlace(sceneModeId(scene))).horizon;
   let glossyFloor: GlossyFloorHandle | null = null;
   let heat: HeatHazeHandle | null = null;
@@ -385,7 +385,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       // A9.11: the sky on the domes the venue left (desktop/high), and air over a world nobody else fogs (every tier)
       if (!legacy) {
         sky?.dispose(); sky = mountSkyDome(scene, mood, tier, lookFeatureOff('sky'));
-        oneSurfaces?.dispose(); oneSurfaces = one ? mountOneSurfaces(scene, 0, !/night|dusk|indoor/i.test(mood), court ? courtLand(land()) : land()) : null; if (one) (scene.metadata ??= {}).felOneLook = { surfaces: oneSurfaces, sky: sky?.keys ?? [] };   // lane/one-look: before the phone's still set merges (a task later)
+        oneSurfaces?.dispose(); oneSurfaces = one ? mountOneSurfaces(scene, 0, !/night|dusk|indoor/i.test(mood), court ? courtLand(land()) : land(), !court && !/night|dusk|indoor/i.test(mood)) : null; if (one) (scene.metadata ??= {}).felOneLook = { surfaces: oneSurfaces, sky: sky?.keys ?? [] };   // lane/one-look: before the phone's still set merges (a task later)
         oneCourt?.dispose(); atmosphere?.dispose(); atmosphere = mountAtmosphere(scene, mood, lookFeatureOff('air'));
         oneCourt = court ? mountOneCourt(scene) : null;
         // A9.7 second half: the gym's / the stage's floor reflects the players (before the probe: a mirrored floor keeps it)

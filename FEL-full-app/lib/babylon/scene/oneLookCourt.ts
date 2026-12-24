@@ -25,6 +25,9 @@ export function courtMood(M: MoodDef, venice = onVenice()): MoodDef { return ven
 export const COURT_AIR = { color: '#e3a08d', density: 0.0023 };
 export const COURT_SEA = { albedo: '#1d6f8c', reflect: [1.05, 0.72, 0.6] as const, env: 0.9 };
 
+/** The painted walls round the court's fence: the lower sun puts them in the fence's shade, so they carry more of their own paint. */
+export const COURT_MURAL = { name: /_graffiti_\d+_art\d$/, glow: 0.4 };
+
 export interface OneCourtHandle { dispose(): void }
 /** The land past the venue's floor: a court on a rooftop, in a garden or in orbit is not on a beach, so its own ground colour stays. */
 export function courtLand<H>(horizon: H, venice = onVenice()): H | undefined { return venice ? horizon : undefined; }
@@ -39,6 +42,9 @@ export function mountOneCourt(scene: Scene, venice = onVenice()): OneCourtHandle
     const was = { a: sea.albedoColor, r: sea.reflectionColor, e: sea.environmentIntensity };
     sea.albedoColor = Color3.FromHexString(COURT_SEA.albedo).toLinearSpace(); sea.reflectionColor = new Color3(...COURT_SEA.reflect); sea.environmentIntensity = COURT_SEA.env;
     undo.push(() => { sea.albedoColor = was.a; sea.reflectionColor = was.r; sea.environmentIntensity = was.e; });
+  }
+  for (const m of scene.materials) if (m instanceof PBRMaterial && COURT_MURAL.name.test(m.name) && m.emissiveTexture) {
+    const was = m.emissiveColor; m.emissiveColor = Color3.White().scale(COURT_MURAL.glow); undo.push(() => { m.emissiveColor = was; });
   }
   return { dispose() { if (scene.isDisposed) return; for (const u of undo.splice(0)) u(); } };
 }

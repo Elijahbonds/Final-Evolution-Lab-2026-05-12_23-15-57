@@ -2734,3 +2734,8 @@ three and told the owner so.
    of a separate light from the camera's side, which was built, measured and taken out again.
 2. **The graffiti tag Z-BOYS reads FEL CREW** (`visual/PlacePack.ts`). This is the one approved change to Skateboarding's walls.
 3. **HOOPBUS stays.** The owner says they have permission to use the name.
+
+What was built: 0.6 passed in all twelve modes compared, so none needed a value of its own but the Arena. The shared look is on in **1v1, 3v3 and 3-Point**
+(batch 1 of the owner's "I say yes"), with the pink sunset kept. Two things found on the way reach further and wait for the owner's eye: the added
+jerseys had been lit inside out since 2026-11-18 (fixed), and a guest's default jersey in football, the Dunk Duel and the Carnival was grey on grey once
+lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:` the coordinator asked for those colours; the owner has not seen them.
