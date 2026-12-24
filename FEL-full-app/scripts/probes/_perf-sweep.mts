@@ -435,7 +435,7 @@ if (process.env.WRITE_TABLE || process.env.CHECK) {
   if (process.env.CHECK) {
     const over: string[] = [];
     for (const [mode, m] of Object.entries(worst)) {
-      const row = t.modes[mode];
+      const row = t.modes[mode === 'tiebreak_v' ? 'tiebreak' : mode];   // play-fixes-b: the static page's name for the tiebreak /play/tiebreak really mounts
       if (!row) { console.log(`CHECK ${mode}: no budget row`); continue; }
       for (const k of METRICS) if (m[k] > row.budget[k]) over.push(`${mode}.${k} ${m[k]} > budget ${row.budget[k]}`);
     }

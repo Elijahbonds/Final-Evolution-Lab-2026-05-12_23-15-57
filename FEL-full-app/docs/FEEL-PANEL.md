@@ -8257,3 +8257,9 @@ Most of the ones that went through were still called saved at the goal line; 66 
 reach, dive, reads and timing are the same numbers. **Performance Grade** on the real page (grade rig, seeds 7, 3, 11, and 5, 9, 13 for good
 play): the same letter, score and goals at 0 and at 1 in every run. Good play B+ A- A- B A+ B (22 goals from 31 shots over six games), leaning
 on the stick F, nobody playing F. A player who puts the ball where he is not scores as before; one who hits him no longer does.
+
+**The tiebreak's phone row** (no knob). `mobileBudget.json` `tiebreak` is now `tennis`'s own row: draws 88 → 138, meshes 38 → 59, texture 63 → 170 MB,
+particles 12 → 36, bodies 3 → 3. The old one was measured on `TiebreakMode`, which no page mounts; `/play/tiebreak` redirects to the tennis page
+and plays `TennisTiebreakMode` on tennis's court. Measured there: 92 draws / 30 meshes upright, 102 / 34 sideways, 29 particles, 58 MB: inside.
+`mobileBudget.test.ts` holds the two rows equal and the page to that mode. `perf.fieldPhoneFx`'s cut for the tiebreak (10 particles) was made for the
+old 12 and is no longer needed there; it still waits at 0.
