@@ -1,11 +1,10 @@
 // STADIUM DRESSING (vis-court, wave 2, 2026-10-13) — the boards, the chair and the posts that make a court a stadium court.
 //
-// The audit (tennis): "Stadium dressing: umpire chair, net posts, ball-kid figures (reuse roster bodies), sponsor boards
-// (signTexture)". The court was blue paint in front of a painted crowd. This adds the court furniture a broadcast always shows:
-// a ring of low sponsor boards just outside the playing area (each one a lit panel, court_ad_panel_<n> — deliberately NOT named like
-// an LED wall: the foundation's glow haloes those, and a halo over a board this wide whited the sponsors out on the first capture),
-// and the umpire's high chair beside the net. The sponsors are the game's own invented names;
-// no real brand is painted. Ball kids are a body each, and a roster body is a full skinned character — they are left for wave 3
+// The audit (tennis): "Stadium dressing: umpire chair, net posts, ball-kid figures (reuse roster bodies), boards (signTexture)". The court was blue paint in front of a painted crowd. This adds the court furniture a broadcast always shows:
+// a ring of low house boards just outside the playing area (each one a lit panel, court_ad_panel_<n> — deliberately NOT named like
+// an LED wall: the foundation's glow haloes those, and a halo over a board this wide whited them out on the first capture),
+// and the umpire's high chair beside the net. They carry the game's own name and its
+// modes' names only (no ads inside the app). Ball kids are a body each, and a roster body is a full skinned character — they are left for wave 3
 // (the phone budget has no room for two more).
 //
 // Everything stands OUTSIDE the cage (when there is one) and outside the crowd's bank. Visual only.
@@ -15,10 +14,12 @@ import type { DynamicTexture, Scene } from '@babylonjs/core';
 import { makeTexture } from './texture';
 import { placeRng } from '../visual/PlacePack';
 
-export const SPONSORS: readonly { text: string; bg: string; fg: string }[] = [
-  { text: 'NEXUS ENERGY', bg: '#0b3d91', fg: '#ffffff' }, { text: 'FEL SPORTS', bg: '#d90429', fg: '#ffffff' },
-  { text: 'AEROLITE', bg: '#ff9f1c', fg: '#101010' }, { text: 'ORBIT TV', bg: '#6a1b9a', fg: '#ffffff' },
-  { text: 'KINETIC', bg: '#0a8f4f', fg: '#ffffff' }, { text: 'VOLT', bg: '#111111', fg: '#ffe600' },
+/** HOUSE BOARDS (lane/one-look, 2026-12-24): the owner's standing rule is no ads inside the app, in-house names only. These boards named
+ *  made-up sponsors, two or three of which may be real companies; they say our own name and our own modes now. */
+export const HOUSE_BOARDS: readonly { text: string; bg: string; fg: string }[] = [
+  { text: 'NEXUS', bg: '#0b3d91', fg: '#ffffff' }, { text: 'FEL SPORTS', bg: '#d90429', fg: '#ffffff' },
+  { text: 'VELOCITY KART', bg: '#ff9f1c', fg: '#101010' }, { text: 'FINAL EVOLUTION LAB', bg: '#6a1b9a', fg: '#ffffff' },
+  { text: 'FEL', bg: '#0a8f4f', fg: '#ffffff' }, { text: 'FREE RUN', bg: '#111111', fg: '#ffe600' },
 ];
 
 export interface BoardSpec { name: string; x: number; z: number; yaw: number; length: number }
@@ -38,7 +39,7 @@ export function boardLayout(rx: number, rz: number, gap = 1.0): BoardSpec[] {
   ];
 }
 
-/** Pure: how many sponsor panels run along a board of this length (a panel is ~3.2 m). */
+/** Pure: how many panels run along a board of this length (a panel is ~3.2 m). */
 export const panelsFor = (length: number): number => Math.max(2, Math.round(length / 3.2));
 
 function paintBoard(g: CanvasRenderingContext2D, W: number, H: number, n: number, seed: number): void {
@@ -46,7 +47,7 @@ function paintBoard(g: CanvasRenderingContext2D, W: number, H: number, n: number
   g.fillStyle = '#0c0f16'; g.fillRect(0, 0, W, H);
   const pw = W / n;
   for (let i = 0; i < n; i++) {
-    const s = SPONSORS[(i + Math.floor(r() * 3)) % SPONSORS.length];
+    const s = HOUSE_BOARDS[(i + Math.floor(r() * 3)) % HOUSE_BOARDS.length];
     g.fillStyle = s.bg; g.fillRect(i * pw + 4, 4, pw - 8, H - 8);
     g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(i * pw + 4, 4, pw - 8, (H - 8) * 0.3);
     g.fillStyle = s.fg; g.font = `900 ${Math.round(H * 0.5)}px system-ui, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -56,7 +57,7 @@ function paintBoard(g: CanvasRenderingContext2D, W: number, H: number, n: number
 
 export interface StadiumHandle { readonly meshes: readonly Mesh[]; dispose(): void }
 
-/** Sponsor boards round a court whose outer edge is (rx, rz), and the umpire's chair at (cx, cz). */
+/** House boards round a court whose outer edge is (rx, rz), and the umpire's chair at (cx, cz). */
 export function buildStadiumDressing(scene: Scene, rx: number, rz: number, chair: { x: number; z: number }, opts: { phone?: boolean; gap?: number } = {}): StadiumHandle {
   const made: Mesh[] = [];
   const texes: DynamicTexture[] = [];

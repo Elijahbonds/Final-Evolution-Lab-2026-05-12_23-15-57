@@ -9,6 +9,8 @@ import type { Scene } from '@babylonjs/core';
 import type { GrindLine } from '../core/GroundRide';
 import { applyFloorDetailToMesh, floorDetailFor } from './groundTextures';
 import { paintCrowdStand, paintTurf, paintTrack, paintTrackTile } from './PlacePack';
+import { paintCrowdOne } from './oneLookCrowd';
+import { sceneOneLook } from '../scene/oneLook';
 import { RIM_HEIGHT_M, VENUE_HOOP } from '../core/courtDims';
 
 /** Venue props are PBR now (Phase 1, 2026-09-03): they take the procedural IBL
@@ -146,8 +148,8 @@ type WallPainter = ((ctx: CanvasRenderingContext2D, W: number, H: number) => voi
  * (the eye's "dot-crowd"). It is the shared PlacePack crowd now — seated silhouettes in stepped rows, a 14 m tile
  * repeated, so a person is ~0.6 m wide wherever the wall is.
  */
-const paintBleachers = (crowd: string[]): WallPainter => Object.assign(
-  (ctx: CanvasRenderingContext2D, W: number, H: number) => paintCrowdStand(ctx, W, H, {
+const paintBleachers = (crowd: string[], one = false): WallPainter => Object.assign(
+  (ctx: CanvasRenderingContext2D, W: number, H: number) => (one ? paintCrowdOne : paintCrowdStand)(ctx, W, H, {
     rows: 6, perRow: 24, accent: crowd[crowd.length - 1] ?? '#ffd60a', bg: '#232733', seed: crowd.length * 97,
   }),
   { tileM: 14 },
@@ -359,7 +361,7 @@ export const VenueKit = {
       ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let i = 0; i < 1400; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
     });
     apron.name = 'venue_apron'; apron.position.y = -0.02; apron.isPickable = false;
-    venueBox(scene, 48, 94, 8, [paintBleachers(CROWD)]);
+    venueBox(scene, 48, 94, 8, [paintBleachers(CROWD, sceneOneLook(scene))]);
     for (const z of [-30, 0, 30]) for (const x of [-19, 19]) {          // floodlights
       const glow = MeshBuilder.CreatePlane(`flood_${x}_${z}`, { width: 2.4, height: 1.2 }, scene);
       glow.position.set(x, 7, z); glow.billboardMode = Mesh.BILLBOARDMODE_ALL;
@@ -413,7 +415,7 @@ export const VenueKit = {
     };
     patch(2.4, -0.6, 'venue_track_start');
     patch(-raceDist + 0.6, -raceDist - 2.4, 'venue_track_finish');
-    const box = venueBox(scene, 44, len + 30, 7, [paintBleachers(CROWD)]);
+    const box = venueBox(scene, 44, len + 30, 7, [paintBleachers(CROWD, sceneOneLook(scene))]);
     box.position.z = cz;
   },
 
