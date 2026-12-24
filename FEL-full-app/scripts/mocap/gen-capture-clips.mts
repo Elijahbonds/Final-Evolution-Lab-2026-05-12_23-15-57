@@ -17,7 +17,10 @@ const LIMB: Record<string, string> = { LeftArm: 'LeftForeArm', LeftForeArm: 'Lef
  *  moving = the game moves the body under this clip (a run, a slide): feet keep their height only. loop = the end is eased into the start. */
 interface Cut { take: string; knots: [number, number][]; yaw: 'follow' | 'hold'; followSec?: number; offsetDeg?: number; floor?: [number, number, string][]; set?: number; moving?: boolean; loop?: boolean; fps?: number }
 const cfg = JSON.parse(readFileSync(path.join(HERE, 'capture-clips.json'), 'utf8')) as { clips: Record<string, Cut> };
-const cache = new Map<string, { fps: number; rot: Q[][]; pos: V[][]; rest: Record<string, V>; scale: number; floorY: number }>();
+/** FINGERS. The 22 bones have none; the captures do, all 30 joints. They are kept beside the clips for the bodies that get finger joints:
+ *  each joint's own turn against its parent (its rest pose is a flat, open hand in the capture's axes), FINGER_FPS a second. */
+const FINGERS = ['Left', 'Right'].flatMap((s) => ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].flatMap((f) => [1, 2, 3].map((k) => `${s}Hand${f}${k}`))), FINGER_FPS = 20, FINGER_SMOOTH_SEC = 0.04;
+const cache = new Map<string, { fingers: Q[][] | null; fps: number; rot: Q[][]; pos: V[][]; rest: Record<string, V>; scale: number; floorY: number }>();
 function take(name: string) {
   const hit = cache.get(name); if (hit) return hit;
   const bvh = B.parseBvh(readFileSync(path.join(TAKES, name + '.bvh'), 'utf8')); const ix = BONES.map((b) => B.jointIndex(bvh, b));
@@ -28,7 +31,8 @@ function take(name: string) {
   for (const [b, e] of Object.entries(LIMB)) { const a = restPos[B.jointIndex(bvh, b)], c = restPos[B.jointIndex(bvh, e)], d: V = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d); rest[b] = d.map((x) => +(x / l).toFixed(4)) as V; }
   const leg = Math.hypot(...[0, 1, 2].map((i) => restPos[ix[15]][i] - restPos[ix[14]][i])) + Math.hypot(...[0, 1, 2].map((i) => restPos[ix[16]][i] - restPos[ix[15]][i])), scale = 0.844 / leg;
   const pos = fk.map((k) => ix.map((i) => k.pos[i].map((x) => x * scale) as V)), low = pos.map((p) => Math.min(p[17][1], p[21][1])).sort((a, b) => a - b);
-  const r = { fps: 1 / bvh.frameTime, rot: fk.map((k) => ix.map((i) => k.rot[i] as Q)), pos, rest, scale, floorY: low[Math.floor(low.length * 0.1)] }; cleanArms(r.rot, pos, r.fps, name); cache.set(name, r); return r;
+  const fi = FINGERS.map((b) => B.jointIndex(bvh, b)), fingers = fi.some((i) => i < 0) ? null : fk.map((k) => fi.map((i) => B.qMul(inv(k.rot[bvh.joints[i].parent] as Q), k.rot[i] as Q) as Q));
+  const r = { fingers, fps: 1 / bvh.frameTime, rot: fk.map((k) => ix.map((i) => k.rot[i] as Q)), pos, rest, scale, floorY: low[Math.floor(low.length * 0.1)] }; cleanArms(r.rot, pos, r.fps, name); cache.set(name, r); return r;
 }
 const inv = (q: Q): Q => [-q[0], -q[1], -q[2], q[3]];
 const mixQ = (a: Q, b: Q, u: number): Q => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1, m = a.map((x, i) => x * (1 - u) + b[i] * s * u), l = Math.hypot(...m); return m.map((x) => x / l) as Q; };
@@ -65,15 +69,15 @@ function cleanArms(rot: Q[][], pos: V[][], fps: number, name: string): void {
   }
 }
 /** The rotation at second t: a Gaussian over the frames round it (SMOOTH_SEC), signs aligned. */
-function sampleQ(T: ReturnType<typeof take>, bone: number, t: number, sigma: number): Q {
+function sampleQ(T: ReturnType<typeof take>, bone: number, t: number, sigma: number, rot: Q[][] = T.rot): Q {
   const c = t * T.fps, w = Math.max(1, Math.ceil(sigma * 3 * T.fps)), out: Q = [0, 0, 0, 0]; let ref: Q | null = null;
   for (let f = Math.floor(c) - w; f <= Math.ceil(c) + w; f++) {
-    const q = T.rot[Math.max(0, Math.min(T.rot.length - 1, f))][bone]; ref ??= q; const s = q[0] * ref[0] + q[1] * ref[1] + q[2] * ref[2] + q[3] * ref[3] < 0 ? -1 : 1;
+    const q = rot[Math.max(0, Math.min(rot.length - 1, f))][bone]; ref ??= q; const s = q[0] * ref[0] + q[1] * ref[1] + q[2] * ref[2] + q[3] * ref[3] < 0 ? -1 : 1;
     const k = Math.exp(-0.5 * ((f - c) / T.fps / sigma) ** 2) * s; for (let i = 0; i < 4; i++) out[i] += q[i] * k;
   }
   const l = Math.hypot(...out); return out.map((x) => x / l) as Q;
 }
-const lines: string[] = [];
+const lines: string[] = [], fingerClips: string[] = [];
 for (const [name, c] of Object.entries(cfg.clips)) {
   const FPS = c.fps ?? FPS_DEFAULT, T = take(c.take), at = (sec: number) => Math.max(0, Math.min(T.pos.length - 1, Math.round(sec * T.fps)));
   // which way the hips face, second by second, without a wrap
@@ -98,7 +102,13 @@ for (const [name, c] of Object.entries(cfg.clips)) {
     const down = (toe: number) => p[toe][1] - T.floorY < 0.07 && Math.abs(nx[toe][1] - pv[toe][1]) < 0.08, L = down(17), R = down(21);
     const over = c.floor?.find(([a, b]) => u >= a - 1e-6 && u <= b + 1e-6); const fl = over ? over[2] : L && R ? 'B' : L ? 'L' : R ? 'R' : '-'; floor += c.moving ? fl.toLowerCase() : fl;
   }
+  if (T.fingers) {
+    const m = Math.max(2, Math.round(dur * FINGER_FPS) + 1), out: string[] = [];
+    for (let f = 0; f < m; f++) { const u = (f / (m - 1)) * dur; let i = 0; while (i < c.knots.length - 2 && c.knots[i + 1][1] < u) i++; const [ca, pa] = c.knots[i], [cb, pb] = c.knots[i + 1], t = ca + (cb - ca) * (u - pa) / (pb - pa); out.push('[' + FINGERS.map((_, b) => { const q = sampleQ(T, b, t, FINGER_SMOOTH_SEC, T.fingers!), g = q[3] < 0 ? -1 : 1; return q.slice(0, 3).map((x) => Math.round(x * g * 1000)).join(','); }).join(',') + ']'); }
+    fingerClips.push(`"${name}":{"sec":${dur},"q":[${out.join(',')}]}`);
+  }
   console.log(name, c.take, `${t0}-${t1}s ->`, dur, 'frames', n, 'hips face at start/mid/end', deg(facing[at(t0)]), deg(facing[at((t0 + t1) / 2)]), deg(facing[at(t1)]), 'floor', floor);
   lines.push(`  // ${c.take}, ${t0} to ${t1} s, ${dur} s in the game`, `  ${name.includes('~') ? `'${name}'` : name}: { set: ${c.set ?? 2}, fps: ${FPS}, bones: BONES, floor: '${floor}', rest: ${JSON.stringify(T.rest)}, q: [`, ...rows.map((r) => r + ','), '] },');
 }
+writeFileSync(path.join(HERE, 'capture-fingers.json'), `{"note":"GENERATED by gen-capture-clips.mts: the fingers of the owner's captured moves. Per frame, per joint: x, y, z of its turn against its parent times 1000 (w is what is left, never negative). Nothing in the game reads this yet.","joints":${JSON.stringify(FINGERS)},"clips":{\n${fingerClips.join(',\n')}\n}}\n`);
 writeFileSync(path.join(APP, 'lib/babylon/anim/authored/capturedMoves.ts'), `// GENERATED by scripts/mocap/gen-capture-clips.mts from capture-clips.json — do not edit. The owner's own captured movement (lane/motion-bar).\n/* eslint-disable */\nimport type { CaptureClipData } from '../captureClip';\nconst BONES = ${JSON.stringify(BONES)};\nexport const CAPTURED_MOVES: Readonly<Record<string, CaptureClipData>> = {\n${lines.join('\n')}\n};\n`);
