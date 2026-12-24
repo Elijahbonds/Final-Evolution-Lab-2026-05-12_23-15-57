@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Color3, FreeCamera, HemisphericLight, Mesh, MeshBuilder, NullEngine, ParticleSystem, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountCoveredSky, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
+import { DUNK_PHONE_SET, markDunkCornerProp, FIELD_PHONE_SET, FIELD_SETS, fieldSetFor, fieldSetPieces, mountCoveredSky, mountFieldPhoneFx, mountFieldPhoneSet, noteFieldVenue } from './fieldPhoneSet';
 import { FIELD_PHONE_CEILING, FIELD_PHONE_FX, GOLF_PHONE_FX } from './fieldPhoneFx';
 import { particleBudget, phoneModeCeiling } from '../visual/ParticleBudget';
 import { movesByConstruction } from '../scene/ShadowCache';
@@ -35,6 +35,7 @@ const CASES: Record<string, Case> = {
   who_scene_it: { venue: 'tennis', built: ['venice-court'], still: ['wsi_podium_base_0', 'wsi_podium_base_1'], moving: ['ring_#22d3ee'], saves: 8 },
   golf: { venue: 'golf_loop', built: [], still: [], moving: ['gball', 'aim_shaft', 'aim_dot', 'aim_landing', 'pinFlag', 'gp_fan_blades'], saves: 0 },
   derby: { venue: 'derby', built: ['ballpark'], still: ['plate', 'mound', 'stand_0_44_front', 'stand_0_44_back'], moving: ['bball', 'derby_cue'], saves: 8 },
+  dunk: { venue: 'basketball_dunk', built: [], still: ['jt_top', 'jt_front', 'jt_steel'], moving: ['dunk_takeoff_mark'], saves: 2 },
   volleyball: { venue: 'volleyball', built: [], still: [], moving: ['ball', 'meshy_ball-volley_Mesh_0', 'ring_#22d3ee'], saves: 0 },
 };
 function stage(s: Scene, id: string): TransformNode {
@@ -53,7 +54,7 @@ describe('the field modes on a phone: the still set merged, the marks counted as
   it('ships on, for these modes, and each has a phone row it is held to', () => {
     expect(FIELD_PHONE_SET).toBe(1);
     expect(Object.keys(FIELD_SETS).sort()).toEqual(Object.keys(CASES).sort());
-    expect(Object.entries(FIELD_SETS).filter(([, f]) => f.merge).map(([k]) => k).sort()).toEqual(['aeroaces', 'baseball', 'derby', 'soccer', 'tennis', 'tiebreak', 'who_scene_it']);
+    expect(Object.entries(FIELD_SETS).filter(([, f]) => f.merge).map(([k]) => k).sort()).toEqual(['aeroaces', 'baseball', 'derby', 'dunk', 'soccer', 'tennis', 'tiebreak', 'who_scene_it']);
     for (const k of Object.keys(FIELD_SETS)) expect(Object.keys(budget.modes)).toContain(k === 'soccer' ? 'penalty' : k);
   });
 
@@ -92,6 +93,26 @@ describe('the field modes on a phone: the still set merged, the marks counted as
     h.dispose();
   }, 30_000);
 
+  it('the Dunk has a knob of its own and waits for the dressing its READY card asks for later', async () => {
+    const s = world(); knob(1); setFeelOverride('perf.dunkPhoneSet', 0);
+    const root = new TransformNode('nexus_basketball_dunk', s); let dressed!: () => void;
+    noteFieldVenue(s, 'basketball_dunk', root, () => null, new Promise<void>((r) => { dressed = r; }));
+    for (const n of ['jt_top', 'jt_front', 'jt_steel']) box(s, n, '#c8c8c8', root);
+    expect(mountFieldPhoneSet(s, 'dunk')).toBeNull();
+    setFeelOverride('perf.dunkPhoneSet', DUNK_PHONE_SET);
+    const h = mountFieldPhoneSet(s, 'dunk')!;
+    for (let i = 0; i < 5; i++) { s.render(); await new Promise((r) => setTimeout(r, 5)); }
+    expect(h.stats().pieces).toBe(0);
+    box(s, 'late_piece', '#c8c8c8', root); box(s, 'vb_palm_0', '#c8c8c8', root); dressed();   // (a palm keeps drawing itself: its merged copy did not match, 27,000 px of a phone frame)
+    for (let i = 0; i < 100 && !h.stats().pieces; i++) await new Promise((r) => setTimeout(r, 5));
+    const corner = new TransformNode('dunk_tent', s), part = box(s, 'tent(Clone)_primitive1', '#c8c8c8', corner);
+    markDunkCornerProp(s, corner); expect(moves(part)).toBe(true);
+    const bus = new TransformNode('dunk_hoopbus', s), off = box(s, 'Mesh_0', '#c8c8c8', bus);
+    setFeelOverride('perf.dunkPhoneSet', 0); markDunkCornerProp(s, bus); expect(moves(off)).toBe(false); setFeelOverride('perf.dunkPhoneSet', DUNK_PHONE_SET);
+    expect(h.stats().pieces).toBe(4);   // one merge, with what the dressing brought
+    h.dispose();
+  }, 30_000);
+
   it('desktop, the knob at 0, another mode and the real soccer mount nothing', () => {
     const d = world('desktop'); knob(1); stage(d, 'tennis');
     expect(mountFieldPhoneSet(d, 'tennis')).toBeNull();
@@ -113,9 +134,9 @@ describe('the field modes on a phone: the still set merged, the marks counted as
     const h = read('../core/ModeHarness.ts'), load = h.indexOf('await def.load(ctx);'), mount = h.indexOf('fieldSet = mountFieldPhoneSet(scene, def.modeId)');
     expect(load).toBeGreaterThan(0); expect(mount).toBeGreaterThan(load); expect(h.slice(load, mount)).not.toContain('await prewarmScene');
     expect(h.lastIndexOf('fieldSet?.dispose()')).toBeLessThan(h.lastIndexOf('def.dispose?.()')); expect(h.lastIndexOf('fieldSet?.dispose()')).toBeGreaterThan(mount);
-    expect(read('../core/NexusVenue.ts')).toContain('noteFieldVenue(ctx.scene, modeId, built.root, () => dressing)');
+    expect(read('../core/NexusVenue.ts')).toContain('noteFieldVenue(ctx.scene, modeId, built.root, () => dressing, late)');
     expect(read('../racing/aeroWorlds.ts')).toContain("noteFieldVenue(scene, 'aeroaces', root, () => dressed)");
-    for (const [f, names] of [['precisionModes.ts', ["'gball'", "'bball'", "'sball'", "'derby_cue'", "'gp_fan_blades'"]], ['NetSportMode.ts', ["'ball'", "'recover_mark'"]], ['BaseballInningsMode.ts', ["'baseball_ball'"]],
+    for (const [f, names] of [['precisionModes.ts', ["'gball'", "'bball'", "'sball'", "'derby_cue'", "'gp_fan_blades'"]], ['DunkMode.ts', ["'dunk_takeoff_mark'", 'markDunkCornerProp(scene, r)', 'markDunkCornerProp(scene, root)']], ['../hoops/JudgesTable.ts', ["'jt_top'", "'jt_front'", "'jt_steel'"]], ['NetSportMode.ts', ["'ball'", "'recover_mark'"]], ['BaseballInningsMode.ts', ["'baseball_ball'"]],
       ['../racing/aeroPickups.ts', ["'banana'", "'missile_body'", "'mine_core'", '`balloon_${kind}`']]] as const) for (const n of names) expect(read(f), f).toContain(n);
   });
 });

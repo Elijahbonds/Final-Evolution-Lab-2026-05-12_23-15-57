@@ -22,6 +22,13 @@ import { feel } from '../../feel-panel/feel';
 export const CROWD_FAR_M = 14;
 /** …and inside this it gets them back. */
 export const CROWD_NEAR_M = 11;
+/** perf.crowdInkHold (lane/scenery-seat, 2026-12-24): 1 = on a phone, in the modes below, the rule holds the line OFF a far body at every check;
+ *  0 = only at the check that finds it far, as before. The ink pass (AnimeInk) inks a mesh a frame after it is added, so a body whose far check
+ *  ran first got its line back and kept it: measured on the Dunk sideways, one or two of the five onlookers in every run stood 16-30 m away with
+ *  all 5-6 parts inked, 10-22 draws in the slam's frame. Which body it is changes from run to run. */
+export const CROWD_INK_HOLD = 1;
+/** Measured in the Dunk only. */
+export const CROWD_INK_HOLD_ROWS: readonly string[] = ['dunk'];
 /** Frames between distance checks. */
 export const CROWD_CHECK_EVERY = 6;
 
@@ -59,6 +66,7 @@ const lodOf = (scene: Scene): Lod => {
     if (!cam) return;
     const eye = cam.globalPosition;
     const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
+    const holdInk = phone && CROWD_INK_HOLD_ROWS.includes((scene.metadata as { felModeId?: string } | null)?.felModeId ?? '') && feel('perf.crowdInkHold', CROWD_INK_HOLD) >= 0.5;
     const gen = sunShadows(scene);
     const castNow = phone && crowdPhoneCastNow(scene);
     for (let i = lod.bodies.length - 1; i >= 0; i--) {
@@ -70,6 +78,7 @@ const lodOf = (scene: Scene): Lod => {
       // whoever put it in the map (a garment re-fitted after the body landed, the light rig's late judgement, or the body merge's
       // merged mesh and its shadow stand-in when it merged the body while its parts were still in the map)
       if (phone && castNow && gen) keepOutOfMap(gen, b.root);
+      if (holdInk && far && b.far) for (const m of b.meshes) if (m.renderOutline && !m.isDisposed()) { b.ink.set(m, true); m.renderOutline = false; }   // inked after the check that found it far
       if (far === b.far) continue;
       b.far = far;
       for (const m of b.meshes) {
@@ -110,7 +119,8 @@ export const CROWD_PHONE_CAST_NOW = 1;
  *  guessed, as core/autoLod.ts's AUTO_LOD_ROWS. Not listed, so as before there: the fight modes (karate, karate_vs, mixedcombat:
  *  lane/fight-b was changing them) and the Coast's zone towns. */
 export const CROWD_PHONE_CAST_ROWS: readonly string[] = ['skateboard', 'dance', 'snowboard' /* Snowboard Slalom's scene name */, 'bigair', 'surf', 'golf', 'derby', 'velocitykart',
-  'brainbrawl', 'dunk', 'onevone', 'threevthree', 'dunkduel', 'threepoint'];
+  'brainbrawl', 'dunk', 'onevone', 'threevthree', 'dunkduel', 'threepoint',
+  'karate', 'karate-vs' /* the duel's scene name */, 'mixedcombat', 'coast_zone' /* the Coast's harbour town */];
 /** Pure: does the rule run in this mode? A scene that names no mode (a tool, a test) follows the knob. */
 export function crowdPhoneCastFor(modeId: string | null | undefined, on: number, rows: readonly string[] = CROWD_PHONE_CAST_ROWS): boolean {
   return on >= 0.5 && (!modeId || rows.includes(modeId));
