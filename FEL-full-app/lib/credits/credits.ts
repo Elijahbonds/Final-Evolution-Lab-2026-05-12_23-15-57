@@ -266,7 +266,7 @@ export const CREDITS: Credit[] = [
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',
     by: 'MakeHuman Community',
-    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short.',
+    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short; the finished 1v1 player\u2019s body, face shape and skin (skin by Mindfront).',
     licence: 'CC0',
     licenceUrl: OPEN_LICENCES.CC0,
     status: 'open',
@@ -276,9 +276,11 @@ export const CREDITS: Credit[] = [
       // lane/kit-mac-jobs (2026-11-18): the garment sets, built from the CC0 asset packs shirts01 / pants01 (static.makehumancommunity.org)
       'scripts/avatar/mpfb/jersey.py', 'scripts/avatar/mpfb/onepiece-shorts.py', 'scripts/avatar/kit-fit/build-sets.sh',
       // lane/players-cc0 (2026-12-07): the CC0 face rig (faceunits01 by Mika Suominen, the high-poly eyes, teeth_base, tongue01, eyelashes01)
-      'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md'],
+      'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md',
+      // lane/hero-one (2026-12-24): the finished 1v1 player (skins02's male skin by Mindfront; the system pack's brow; MakeHuman's face targets)
+      'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/'],
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   // DEMO-MODELS-1 (2026-11-09; owner "Yes full swap"): the coach body that replaces the Meshy scan behind DEMO_COACH_BODY_ENABLED

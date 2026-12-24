@@ -1,0 +1,89 @@
+# check.py: does a character hold up when it moves? Reads what the running game DREW (scripts/probes/hero-one/shots.mts, DUMP=1: hidden skin
+# already left out, every part posed in world space) and looks at it from eight sides, the way a camera would.
+#   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails, 2 when the dump cannot be judged
+# Fails on: open cloth or skin (the inside of a shell in view), skin through cloth, torn edges, a part without a normal map, eyes without white.
+import sys, os, json, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from numba import njit
+MM = 2.0                                             # one pixel, in millimetres
+# assumption: the bars. Set between a known-good and a known-bad character; the tear bar is RETIRED_ATHLETES' (20 cm, no edge past it).
+BARS = dict(open_cm2=6.0, through_cm2=4.0, torn=0, no_normal=0, eye_white=.20)
+FLAT = ('eyes', 'teeth', 'hair.brows', 'lashes')     # the parts that need no normal map
+
+NOT_HIM = ('meshy_ball', 'player_ring')              # hung under him in the game: the ball (parked 100 m down) and the ring on the floor
+
+@njit(cache=True)
+def draw(P, F, tid, w, h, zb, ib, fb):
+    for t in range(len(F)):
+        a, b, c = P[F[t, 0]], P[F[t, 1]], P[F[t, 2]]; d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-9: continue
+        for y in range(max(0, int(np.ceil(min(a[1], b[1], c[1])))), min(h - 1, int(np.floor(max(a[1], b[1], c[1])))) + 1):
+            for x in range(max(0, int(np.ceil(min(a[0], b[0], c[0])))), min(w - 1, int(np.floor(max(a[0], b[0], c[0])))) + 1):
+                u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / d; v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / d
+                if u < 0 or v < 0 or u + v > 1: continue
+                z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+                if z < zb[y, x]: zb[y, x] = z; ib[y, x] = tid[t]; fb[y, x] = 1 if d > 0 else -1
+
+def arr(s, t): return np.frombuffer(base64.b64decode(s), t)
+class Dump:
+    def __init__(s, path):
+        q = json.load(open(path)); mine = [i for i, p in enumerate(q['parts']) if not p['name'].startswith(NOT_HIM)]; s.parts = [q['parts'][i] for i in mine]; q['poses'] = {k: [v[i] for i in mine] for k, v in q['poses'].items()}; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
+        for i, p in enumerate(s.parts): f = arr(p['idx'], np.uint32).reshape(-1, 3).astype(np.int64); s.F.append(f + o); s.part.append(np.full(len(f), i)); s.off.append(o); o += len(arr(first[i], np.float32)) // 3
+        s.F = np.concatenate(s.F); s.part = np.concatenate(s.part); s.poses = {k: np.concatenate([arr(x, np.float32).reshape(-1, 3) for x in v]).astype(float) for k, v in q['poses'].items()}
+        kind = lambda m: 'skin' if m.startswith('skin') else 'cloth' if m.split('.')[0] in ('jersey', 'shorts', 'shoes', 'sock', 'kitsole') else 'eyes' if m.startswith('eyes') else 'other'
+        s.kind = np.array([kind((p['mat'] or '').lower()) for p in s.parts])
+def views(P, F, n=8):
+    """Each side: per pixel the nearest triangle (-1 = none) and which way it faces."""
+    c = (P[F].reshape(-1, 3).min(0) + P[F].reshape(-1, 3).max(0)) / 2; tid = np.arange(len(F))
+    for k in range(n):
+        a = 2 * np.pi * k / n; r, f = np.array([np.cos(a), 0, -np.sin(a)]), np.array([np.sin(a), 0, np.cos(a)]); Q = P - c; q = np.stack([Q @ r, -Q[:, 1], Q @ f], 1) * 1000 / MM; lo = q[F].reshape(-1, 3).min(0) - 2; q[:, :2] -= lo[:2]; w, h = (q[F].reshape(-1, 3).max(0)[:2] + 3).astype(int)
+        zb, ib, fb = np.full((h, w), 1e18), np.full((h, w), -1), np.zeros((h, w)); draw(q, F, tid, w, h, zb, ib, fb); yield ib, fb
+def whole(d):
+    """Is this a person, or a read-out that went wrong? Standing still the eyes sit 5 to 25 cm under the top of him, and in every pose he fits
+    in 3 m. Today's player on the desktop does not come through the page's CPU skinning (his body lands half a metre over his eyes, though the
+    game draws him right): a verdict on that would be about the read-out, not about him."""
+    P = d.poses[next((k for k in d.poses if 'idle' in k), next(iter(d.poses)))]; e = d.kind[d.part] == 'eyes'
+    if e.any() and not .05 < P[d.F].reshape(-1, 3)[:, 1].max() - P[d.F[e]].reshape(-1, 3)[:, 1].mean() < .25: return 'the eyes are not in the head'
+    big = max(np.ptp(Q[d.F].reshape(-1, 3), 0).max() for Q in d.poses.values()); return f'{big:.1f} m across' if big > 3 else None
+def under_cloth(P, F, skin, cloth):
+    """Skin faces with cloth just outside them all round (standing still): they should never come into view."""
+    from scipy.spatial import cKDTree
+    mid = P[F].mean(1); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    if not skin.any() or not cloth.any(): return np.zeros(len(F), bool)
+    d, i = cKDTree(mid[cloth]).query(mid[skin]); v = mid[cloth][i] - mid[skin]; al = np.abs((v * n[skin]).sum(1)) / (d + 1e-9); near = (d < .035) & (al > .75); seen = np.zeros(len(F), bool)
+    for ib, _ in views(P, F, 16): seen[np.unique(ib[ib >= 0])] = True
+    s = np.flatnonzero(skin); k = near & ~seen[s]; j = cKDTree(mid[s]).query(mid[s], k=9)[1]; out = np.zeros(len(F), bool); out[s[k & (k[j].mean(1) > .95)]] = True; return out
+def check(d):
+    still = next((k for k in d.poses if 'idle' in k), next(iter(d.poses))); P0, F = d.poses[still], d.F; k = d.kind[d.part]; skin, cloth = k == 'skin', k == 'cloth'; cm2 = (MM / 10) ** 2; hid = under_cloth(P0, F, skin, cloth)
+    sign = np.zeros(len(d.parts))                    # the game mirrors bodies: which way is 'out' is read off each part, standing still
+    for ib, fb in views(P0, F): m = ib >= 0; np.add.at(sign, d.part[ib[m]], fb[m])
+    sign = np.where(sign >= 0, 1, -1); out = dict(open_cm2=0., through_cm2=0., torn=0, worst_cm=0., where={})
+    e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); L0 = np.linalg.norm(P0[e[:, 0]] - P0[e[:, 1]], axis=1)
+    for name, P in d.poses.items():
+        L = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) - L0; out['torn'] = max(out['torn'], int((L > .20).sum())); out['worst_cm'] = max(out['worst_cm'], round(float(L.max() * 100), 1))
+        for v, (ib, fb) in enumerate(views(P, F)):
+            m = ib >= 0; t = ib[m]; inside = (fb[m] * sign[d.part[t]] < 0) & (skin[t] | cloth[t]); a = float(inside.sum() * cm2); b = float(hid[t].sum() * cm2)
+            for key, x in (('open_cm2', a), ('through_cm2', b)):
+                if x > out[key]: out[key] = round(x, 1); part = np.bincount(d.part[t[inside if key[0] == 'o' else hid[t]]]).argmax(); out['where'][key] = f'{name}, {v * 45} deg round, {d.parts[part]["name"]}'
+    bad = [p['name'] for p in d.parts if not p['normalMap'] and not (p['mat'] or '').lower().startswith(FLAT)]; out['no_normal'] = len(bad); out['where']['no_normal'] = bad; out['eye_white'] = white(d, P0)
+    out['fails'] = [k for k in ('open_cm2', 'through_cm2', 'torn', 'no_normal') if out[k] > BARS[k]] + ([] if out['eye_white'] is None or out['eye_white'] >= BARS['eye_white'] else ['eye_white']); return out
+def white(d, P):
+    """Of the eyes that show between the lids: how much is white. None: the pictures of this side could not be read (say so, do not pass it)."""
+    i = next((i for i, p in enumerate(d.parts) if d.kind[i] == 'eyes'), None)
+    if i is None: return 0.0
+    p = d.parts[i]
+    if not p.get('px') or not p.get('uv'): return None
+    if not arr(p['px'], np.uint8).any(): return None      # a compressed picture reads back all black (the phone file)
+    w, h = p['size']; T = arr(p['px'], np.uint8).reshape(h, w, 4)[..., :3] / 255.; U = arr(p['uv'], np.float32).reshape(-1, 2); best = None
+    for ib, _ in views(P, d.F, 16):
+        t = ib[(ib >= 0)]; t = t[d.part[t] == i]
+        if best is None or len(t) > len(best): best = t
+    if not len(best): return 0.0
+    u = U[d.F[best] - d.off[i]].mean(1); c = T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]; return round(float(((c.max(1) > .55) & (c.max(1) - c.min(1) < .25)).mean()), 2)
+if __name__ == '__main__':
+    d = Dump(sys.argv[1]); w = whole(d)
+    if w: print(f'NOT CHECKED: this dump is not a whole person ({w})'); sys.exit(2)
+    r = check(d); print(json.dumps(r, indent=1))
+    if '--json' in sys.argv: json.dump(r, open(sys.argv[sys.argv.index('--json') + 1], 'w'))
+    if r['eye_white'] is None: print('NOT CHECKED: the eyes (their picture could not be read off the graphics card)')
+    print('FAIL ' + ', '.join(r['fails']) if r['fails'] else 'PASS'); sys.exit(1 if r['fails'] else 0)

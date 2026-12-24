@@ -8638,3 +8638,16 @@ place). No ball, body, camera, clock or hitbox number is read by it or changed.
 **Numbers set by eye** (`scene/oneLook.ts`): on the night field, fill 0.45 → 0.68, key 2.25 → 2.7, exposure 1.0 → 1.14 and edge light 1.6 → 2.2
 against the first wave's night rig, because players on a dark pitch stood out less than before without it. Tennis glass keeps 14 % of its milk.
 The audit, the pictures and the rollout list: `docs/ONE-LOOK.md`.
+
+## hero-one: one finished player for 1v1 (group "Art · players", lane/hero-one, 2026-12-24)
+
+| knob | ships | what it does |
+|---|---|---|
+| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads |
+
+Owner, 2026-12-24: "Yes" to building ONE player first, with nothing live changed until he approves it. It reaches the player's own body in
+1v1 only: not the rival, not the rewind copy, no other mode. It is read when the body spawns, so it needs a new match, or `?art.heroOne=1`
+on a page load. While it is on the Closet does not dress the player; what the player owns is untouched and is back at 0.
+If the file cannot be loaded, the player gets today's body.
+
+Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
