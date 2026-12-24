@@ -1,0 +1,102 @@
+// hair-fit: before and after ON THE SAME FROZEN FRAME of the real game. The mode is loaded once and played; at game second SHOT_AT the
+// clock stops and the player's bones, root and the camera are held. Then, on that body, the hair is put on again with art.hairFollow 0 and
+// with 1 (the game's own syncHair), for each style in HAIRS, and each is drawn from behind, from the side and at play distance.
+// `spawned` is the frame before anything is touched: it must match the knob's shipped value (the control).
+//   PAGE=http://127.0.0.1:3985/zone.html MODE=threevthree PROFILE=phone|wide|desktop BODY=kit-female HAIRS='Fade,Buzz' OUT=<dir> npx tsx scripts/probes/hair-fit/shots.mts
+import { chromium, type Page } from 'playwright-core';
+import fs from 'node:fs';
+import sharp from 'sharp';
+import { chromiumExe } from '../_chromium.mts';
+const E = process.env, PAGE = E.PAGE ?? 'http://127.0.0.1:3985/zone.html', OUT = E.OUT!, MODE = E.MODE ?? 'threevthree', PROFILE = E.PROFILE ?? 'phone', BODY = E.BODY ?? '';
+const HAIRS = (E.HAIRS ?? 'Fade').split(','), SHOT_AT = Number(E.SHOT_AT ?? 3), LOAD_ONLY = E.FEEL ?? '';
+fs.mkdirSync(OUT, { recursive: true });
+const P = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, wide: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 } }[PROFILE]!;
+const INIT = `(() => {
+  const rn = performance.now.bind(performance); let vt = rn(), lastTs = -1, lr = rn(); const raf = window.requestAnimationFrame.bind(window);
+  window.__freeze = false; window.__name = (f) => f;
+  performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 3000) { vt += r - lr; lr = r; } return vt; };
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; if (!window.__freeze) vt += 1000 / 60; lr = rn(); } cb(vt); });
+  let t = 7 >>> 0; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  const D = 1.7e12; Date.now = () => D;
+  const st = window.setTimeout.bind(window); window.setTimeout = (fn, ms, ...a) => st(fn, ms === 20000 ? 300000 : ms, ...a);
+})()`;
+const PLAY = `(() => {
+  const e = window.__FEL_DEV__.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * 4);
+  const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+  navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
+  window.__t0 = performance.now();
+  e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; pad.timestamp++; if (g >= ${SHOT_AT}) window.__freeze = true; });
+})()`;
+/** Hold the frozen player and camera; report how the head sits against the neck. */
+const HOLD = `(() => {
+  const scene = window.__FEL_DEV__.scene, me = window.__me, cam = scene.activeCamera, V = cam.position.constructor;
+  const nodes = me.skeleton.bones.map((b) => b.getTransformNode()).filter(Boolean); for (let n = me.root; n; n = n.parent) nodes.push(n);
+  const held = nodes.map((n) => [n, n.position.clone(), n.rotationQuaternion && n.rotationQuaternion.clone(), n.rotation.clone(), n.scaling.clone()]);
+  const C = { p: cam.position.clone(), t: cam.getTarget().clone(), up: cam.upVector.clone(), fov: cam.fov, minZ: cam.minZ };
+  const R = window.__R = { scene, V, view: null, C };
+  const put = () => { for (const [n, p, q, r, s] of held) { n.position.copyFrom(p); if (q) n.rotationQuaternion.copyFrom(q); else n.rotation.copyFrom(r); n.scaling.copyFrom(s); }
+    const c = scene.activeCamera, w = R.view; c.position.copyFrom(w ? w.p : C.p); c.upVector.copyFrom(C.up); c.setTarget(w ? w.t : C.t); c.fov = w ? 0.5 : C.fov; c.minZ = w ? 0.05 : C.minZ; };
+  scene.onBeforeRenderObservable.add(put); scene.onBeforeActiveMeshesEvaluationObservable.add(put, undefined, true);
+  const bone = (n) => { const t = me.skeleton.bones.find((b) => b.name === n).getTransformNode(); t.computeWorldMatrix(true); return t; };
+  const e = me.root.getChildMeshes(false).find((m) => /^eyes/i.test(m.name) && m.getTotalVertices() > 0);
+  const h = bone('Head'), H = h.getAbsolutePosition().clone(), up = V.TransformNormal(V.Up(), h.getWorldMatrix()).normalize();
+  // forward: across the shoulders and up the head, the sign from the toes
+  const l = bone('LeftArm').getAbsolutePosition(), r = bone('RightArm').getAbsolutePosition(), toe = bone('LeftToeBase').getAbsolutePosition().subtract(bone('LeftFoot').getAbsolutePosition());
+  let side = V.TransformNormal(V.Right(), h.getWorldMatrix()).normalize(); let f = V.Cross(side, up).normalize(); if (V.Dot(f, toe) < 0) f = f.scale(-1); side = V.Cross(up, f).normalize();
+  R.set = (v) => { if (v === 'play') { R.view = null; return; } const t = H.add(up.scale(0.07)); const d = v === 'back' ? f.scale(-1) : v === 'side' ? side.scale(0.97).add(f.scale(-0.24)) : f; R.view = { t, p: t.add(d.normalize().scale(0.95)) }; };
+  const q = bone('Head').rotationQuaternion.toEulerAngles(); void e; void l; void r;
+  return { headAgainstNeckDeg: [q.x, q.y, q.z].map((x) => +(x * 57.3).toFixed(1)), tier: scene.metadata.felTier, cam: cam.getClassName() };
+})()`;
+const t0 = Date.now(), tag = `${MODE}-${PROFILE}${BODY ? '-' + BODY : ''}`, say = (m: string) => console.log(`[${tag} ${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
+async function settle(p: Page, frames: number): Promise<void> { const f0 = await p.evaluate(() => (window as any).__R.scene.getFrameId()) as number; while ((await p.evaluate(() => (window as any).__R.scene.getFrameId()) as number) < f0 + frames) await p.waitForTimeout(120); }
+interface Pic { w: number; h: number; px: Buffer }
+async function grab(p: Page): Promise<Pic & { draws: number; active: number }> {
+  const r = await p.evaluate(`(() => { const R = window.__R, s = R.scene, e = s.getEngine(), c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw);
+    let d = 0; for (let i = 0; i < 3; i++) { e.beginFrame(); const a = e._drawCalls ? e._drawCalls.current : 0; s.render(); d = (e._drawCalls ? e._drawCalls.current : 0) - a; e.endFrame(); }
+    const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/png'); const n = s.getActiveMeshes().length; e.setHardwareScalingLevel(hw); return { u, d, n }; })()`) as { u: string; d: number; n: number };
+  const x = await sharp(Buffer.from(r.u.split(',')[1], 'base64')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { w: x.info.width, h: x.info.height, px: x.data, draws: r.d, active: r.n };
+}
+const psnr = (a: Pic, b: Pic): number | 'same' => { let se = 0; for (let i = 0; i < a.px.length; i++) se += (a.px[i] - b.px[i]) ** 2; return se ? +(10 * Math.log10(65025 / (se / a.px.length))).toFixed(1) : 'same'; };
+async function sheet(file: string, rows: [string, Pic][][], tile: number, crop: boolean): Promise<void> {
+  const tiles: { input: Buffer; left: number; top: number }[] = []; let W = 0, y = 0;
+  for (const row of rows) { let x = 0, hh = 0; for (const [label, q] of row) {
+    const c = Math.min(q.w, q.h), box = crop ? { left: Math.round((q.w - c * 0.8) / 2), top: Math.round((q.h - c * 0.8) / 2), width: Math.round(c * 0.8), height: Math.round(c * 0.8) } : { left: 0, top: 0, width: q.w, height: q.h };
+    const h = tile, w = Math.round(box.width * tile / box.height);
+    const svg = Buffer.from(`<svg width="${w}" height="26"><rect width="${w}" height="26" fill="black" fill-opacity=".6"/><text x="6" y="18" font-family="sans-serif" font-size="15" fill="white">${label}</text></svg>`);
+    tiles.push({ input: await sharp(q.px, { raw: { width: q.w, height: q.h, channels: 3 } }).extract(box).resize(w, h).composite([{ input: svg, left: 0, top: 0 }]).png().toBuffer(), left: x, top: y }); x += w + 6; hh = h; } W = Math.max(W, x); y += hh + 6; }
+  await sharp({ create: { width: W, height: y, channels: 3, background: '#fff' } }).composite(tiles).jpeg({ quality: 90 }).toFile(file);
+}
+const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let rc = 0;
+try {
+  const ctx = await b.newContext(P); await ctx.addInitScript({ content: INIT }); const p = await ctx.newPage(); p.setDefaultTimeout(500000);
+  p.on('pageerror', (e) => say(`pageerror ${e.message.slice(0, 200)}`)); p.on('console', (m) => { if (/FEL-CHAR\]|load failed|SkinningGuard|FEL-IDENTITY/i.test(m.text())) say(m.text().slice(0, 200)); });
+  await p.goto(`${PAGE}?mode=${MODE}&perf=off${BODY ? `&body=${BODY}` : ''}${LOAD_ONLY ? `&feel=${encodeURIComponent(LOAD_ONLY)}` : ''}`, { waitUntil: 'domcontentloaded' });
+  for (let n = 0, held = 0; n < 500 && held < 3; n++) {
+    const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') throw new Error(String(await p.evaluate(() => (window as any).__err)));
+    if (ph === 'playing') { held++; await p.waitForTimeout(500); continue; } held = 0;
+    if (ph === 'ready' || ph === 'paused') { await p.evaluate(() => { const W = window as any; W.__bus?.emit({ t: 'button', btn: 'START', pressed: true }); W.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); }); await p.waitForTimeout(4000); } else await p.waitForTimeout(700);
+  }
+  say('playing'); await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
+  say(`frozen ${JSON.stringify(await p.evaluate(HOLD))}`); await settle(p, 40);
+  const shots: Record<string, Pic & { draws: number; active: number }> = {}, VIEWS = ['back', 'side', 'play'];
+  for (const v of VIEWS) { await p.evaluate(`window.__R.set('${v}')`); await settle(p, 6); shots[`spawned|${v}`] = await grab(p); }
+  const rows: unknown[] = [];
+  for (const hair of HAIRS) {
+    const pics: [string, Pic][][] = [[], []];
+    for (const k of [0, 1]) {
+      const info = await p.evaluate(`window.__hair(${JSON.stringify(hair)}, ${k})`); await settle(p, 60);   // the phone's body merge settles again
+      for (const v of VIEWS) { await p.evaluate(`window.__R.set('${v}')`); await settle(p, 6); const g = shots[`${hair}|${k}|${v}`] = await grab(p); if (v !== 'play') pics[k].push([`${hair} ${k ? 'after' : 'before'}, ${v === 'back' ? 'from behind' : 'from the side'}`, g]); }
+      rows.push({ hair, k, info, draws: VIEWS.map((v) => shots[`${hair}|${k}|${v}`].draws), active: VIEWS.map((v) => shots[`${hair}|${k}|${v}`].active) }); say(JSON.stringify(rows[rows.length - 1]));
+    }
+    const name = `${tag}-${hair.replace(/ /g, '')}`; await sheet(`${OUT}/${name}-close.jpg`, pics, 620, true);
+    await sheet(`${OUT}/${name}-play.jpg`, [[['before, as played', shots[`${hair}|0|play`]], ['after, as played', shots[`${hair}|1|play`]]]], PROFILE === 'phone' ? 1200 : 620, false);
+  }
+  const ctl = Object.fromEntries(['back', 'side', 'play'].map((v) => [v, [psnr(shots[`spawned|${v}`], shots[`${HAIRS[0]}|0|${v}`]), psnr(shots[`spawned|${v}`], shots[`${HAIRS[0]}|1|${v}`])]]));
+  say(`control: the frame as spawned against ${HAIRS[0]} at 0 and at 1 (dB): ${JSON.stringify(ctl)}; draws as spawned ${VIEWS.map((v) => shots[`spawned|${v}`].draws)}, active ${VIEWS.map((v) => shots[`spawned|${v}`].active)}`);
+  await sheet(`${OUT}/${tag}-spawned.jpg`, [[['as spawned, from behind', shots['spawned|back']], ['as spawned, from the side', shots['spawned|side']]]], 620, true);
+  fs.writeFileSync(`${OUT}/${tag}.json`, JSON.stringify({ rows, ctl }, null, 1));
+} catch (e) { say(`FAILED ${(e as Error).message.slice(0, 500)}`); rc = 1; }
+await b.close(); process.exit(rc);
