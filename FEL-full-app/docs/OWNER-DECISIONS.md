@@ -2733,3 +2733,15 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
 - **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
+
+## The finished player and the Closet (carried out on `lane/hero-closet`, 2026-12-24)
+
+- **2026-12-24, owner**, after seeing the finished 1v1 player beside today's: **"Use the new models"**, then that the ones to use are those that
+  clear a higher bar than the first one does. Those bodies are being built on `lane/cast-one`.
+- He had been told the finished player could not wear Closet items yet, so the order is opponents first, then "make this work with the Closet and
+  switch players over". This lane is that second half: `art.heroOne` takes a value 2, which still ships at 0.
+- **The rule:** the finished body only where every part of the player's look shows on it. Nothing a player made, bought or earned goes missing;
+  anyone it cannot show in full keeps today's body. The list is `docs/HERO-CLOSET.md`.
+- **Not switched on.** It waits for the better bodies and the owner's look at them.
+- `assumption:` the three free starter items are what an account is born in, so the modelled kit may stand for them, in the player's colours.
+- `assumption:` long and tied hair, buns, puffs and wraps keep today's body until there is a finished woman.
