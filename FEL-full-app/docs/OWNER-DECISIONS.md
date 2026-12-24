@@ -2724,6 +2724,22 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
   Nexus and our own modes now, with the look on or off.
 - `assumption:` starting the proof before the owner answered was the coordinator's call (reversible, and off).
 
+### The players' light, one wall tag and the HOOPBUS name (owner, 2026-12-24, built on `lane/one-look-b`)
+
+The coordinator asked these three together in one message. The owner replied: "Yes I have permission". The coordinator read that as yes to all
+three and told the owner so.
+
+1. **More soft light on the players.** `look.bodyFormLight` **0.3 → 0.6**, in every mode that passes a same-moment check of the two. The owner was
+   told that it softens the dark side, and that the other modes are checked first. The **Physics Arena keeps 0.3**: it is frozen. This is instead
+   of a separate light from the camera's side, which was built, measured and taken out again.
+2. **The graffiti tag Z-BOYS reads FEL CREW** (`visual/PlacePack.ts`). This is the one approved change to Skateboarding's walls.
+3. **HOOPBUS stays.** The owner says they have permission to use the name.
+
+What was built: 0.6 passed in all twelve modes compared, so none needed a value of its own but the Arena. The shared look is on in **1v1, 3v3 and 3-Point**
+(batch 1 of the owner's "I say yes"), with the pink sunset kept. Two things found on the way reach further and wait for the owner's eye: the added
+jerseys had been lit inside out since 2026-11-18 (fixed), and a guest's default jersey in football, the Dunk Duel and the Carnival was grey on grey once
+lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:` the coordinator asked for those colours; the owner has not seen them.
+
 ## One finished player for 1v1 (carried out on `lane/hero-one`, 2026-12-24)
 
 - **2026-12-24, owner:** "The game doesn't look high quality, mainly the models. What's the best systematic change." The coordinator

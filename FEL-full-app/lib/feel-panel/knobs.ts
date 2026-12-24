@@ -3020,9 +3020,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only. The phone shadow map measures depth over the casters own range instead of the camera 10 km range, so its depth test can tell a shoe from the court under it. 0 = as before. Applies on the next game load.',
   },
   {
-    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/bodyFill.ts BODY_FORM_LIGHT',
-    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. 0 = as before. Applies on the next game load.',
+    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. Lower = a darker shaded side. The Physics Arena keeps 0.3 until this is moved. 0 = as before. Applies on the next game load.',
   },
   {
     id: 'look.venueProbeTiers', label: 'Shiny surfaces reflect the real place: high tier only as before (0) / and desktop (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look · light and shadow',
@@ -5022,7 +5022,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
   {
-    id: 'look.oneLook', label: 'One look: off (0) / tennis, football and golf (1) / every mode, to preview it (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    id: 'look.oneLook', label: 'One look: off (0) / tennis, football, golf, 1v1, 3v3 and 3-Point (1) / every mode, to preview it (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
     hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
   },
