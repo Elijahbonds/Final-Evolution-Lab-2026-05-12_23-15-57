@@ -174,7 +174,7 @@ async function layerJob(): Promise<void> {
   const browser = await chromium.launch({ executablePath: chromiumExe(), headless: true, args: GL_ARGS });
   const ids = args.length ? args : ['bodyweight-squat', 'romanian-deadlift', 'pushups']; const FRACS = (process.env.FRACS ?? '0,0.2,0.45,0.62,0.72').split(',').map(Number); const tag = process.env.TAG ?? 'layer';
   const page = await browser.newPage({ viewport: { width: Number(process.env.W ?? 390), height: Number(process.env.H ?? 520) }, deviceScaleFactor: Number(process.env.DPR ?? 1.5) }); await page.addInitScript(NAME_SHIM);
-  const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 400))); page.on('console', (m) => { if (m.type() === 'error' || /muscle|shader|FEL-LIBRARY/i.test(m.text())) errors.push(m.text().slice(0, 900)); });
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 400))); page.on('console', (m) => { if (m.type() === 'error' || /muscle|shader|FEL-LIBRARY|FEL-CHAR/i.test(m.text())) errors.push(m.text().slice(0, 900)); });
   type St = { muscles(): { who: string; fade(to: number, now?: boolean): void } | null; loop(): { name: string; from: number; to: number; goToFrame(f: number): void; pause(): void } | null; cam: { alpha: number; beta: number }; scene: { render(): void } };
   const qs = ['layer=1', process.env.BODY ? `body=${process.env.BODY}` : '', process.env.WEAR ? `wear=${process.env.WEAR}` : '', process.env.QS ?? ''].filter(Boolean).join('&'), out: Record<string, unknown> = {};
   for (const id of ids) {
@@ -245,9 +245,11 @@ async function perfJob(): Promise<void> {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await cdp.send('Performance.enable');
     const t0 = Date.now();
-    await page.goto(`${url}/?w=358&h=268#${hash}`);
+    served = {};   // lane/muscle-view: QS=layer=1 measures the muscle layer the same way, once it is on and the skin has faded
+    await page.goto(`${url}/?w=358&h=268${process.env.QS ? `&${process.env.QS}` : ''}#${hash}`);
     await stageReady(page, 600_000);
-    const loadMs = Date.now() - t0;
+    const loadMs = Date.now() - t0; let layerMs: number | null = null;
+    if (/layer=1/.test(process.env.QS ?? '')) { await page.waitForFunction(() => !!(window as unknown as { __FEL_LIBRARY_STAGE__: { muscles(): unknown } }).__FEL_LIBRARY_STAGE__.muscles(), undefined, { timeout: 120_000 }); layerMs = Date.now() - t0; await page.waitForTimeout(6000); }
     // RASTER: SwiftShader rasterises on this box's CPU (a phone's GPU does not): draw a 390×292 stage at DPR 1.5, the
     // stage's own cap, so the frame time is the JS + submission a phone pays, not this box's software fill
     const sample = await page.evaluate(async () => {
@@ -272,7 +274,7 @@ async function perfJob(): Promise<void> {
     });
     const m = await cdp.send('Performance.getMetrics') as { metrics: { name: string; value: number }[] };
     const metric = (n: string) => m.metrics.find((x) => x.name === n)?.value ?? null;
-    out[name] = { loadMs, ...sample, jsHeapUsedMB: (metric('JSHeapUsedSize') ?? 0) / 1048576, nodes: metric('Nodes') };
+    out[name] = { loadMs, layerMs, servedKB: Object.fromEntries(Object.entries(served).map(([k, v]) => [k, Math.round(v / 1024)])), ...sample, jsHeapUsedMB: (metric('JSHeapUsedSize') ?? 0) / 1048576, nodes: metric('Nodes') };
     await page.screenshot({ path: join(OUT, `perf-${name}.png`) });
     await ctx.close();
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { readLayer, whoseFace } from './muscleLayer';
 import { MUSCLES } from '@/lib/library/vocab';
+import { NOT_DRAWN, layerShows } from '@/lib/library/muscleLayerKnob';
 
 const DIR = 'public/models/muscle/', idx = JSON.parse(readFileSync(`${DIR}muscles.json`, 'utf8')) as { muscles: { id: string; keys: string[] }[]; bones: string[]; bodies: Record<string, { face: number[] }> };
 const open = (f: string) => { const b = readFileSync(DIR + f); return readLayer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
@@ -22,8 +23,9 @@ describe('muscleLayer files (lane/muscle-view)', () => {
     for (const [id, b] of Object.entries(idx.bodies)) expect(whoseFace(b.face.map((x) => x + 0.0005), idx.bodies)).toBe(id);
     expect(whoseFace(idx.bodies['kit-male'].face.map((x) => x * 1.05), idx.bodies)).toBeNull();
   });
-  it('every muscle the library can name is on the body (the two that lie under others light the sheet over them)', () => {
-    const drawn = new Set(idx.muscles.flatMap((m) => m.keys)); const missing = [...new Set(Object.values(MUSCLES).map((m) => (m as { anatomyKey: string }).anatomyKey))].filter((k) => !drawn.has(k)); expect(missing).toEqual([]);
+  it('every muscle the library can name is on the body, but for the two it says it does not draw', () => {
+    const drawn = new Set(idx.muscles.flatMap((m) => m.keys)); const missing = [...new Set(Object.values(MUSCLES).map((m) => (m as { anatomyKey: string }).anatomyKey))].filter((k) => !drawn.has(k)); expect(missing.sort()).toEqual([...NOT_DRAWN].sort());
+    expect(layerShows(['foot'])).toBe(false); expect(layerShows(['foot', 'calves'])).toBe(true);
   });
   it("a phone's share stays small: its pictures and one body together", () => {
     const kb = (f: string) => statSync(DIR + f).size / 1024; expect(['muscle.color.mobile.webp', 'muscle.relief.mobile.webp', 'muscle.which.mobile.webp', 'muscles.json', 'hero-one.mobile.felm'].reduce((a, f) => a + kb(f), 0)).toBeLessThan(900);

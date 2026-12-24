@@ -17,7 +17,7 @@ import { Dumbbell, Eye, MessageSquareText, Pause, Play, RotateCcw, User } from '
 import type { LibraryCard } from '@/lib/library/server';
 import { ANATOMY_PALETTE, anatomyLegend, initialSide, rgbHex, secondaryShown } from '@/lib/library/anatomy';
 import { isBallClip } from '@/lib/library/demo';
-import { readMuscleLayer } from '@/lib/library/muscleLayerKnob';
+import { layerShows, readMuscleLayer } from '@/lib/library/muscleLayerKnob';
 import type { Phase } from '@/lib/library/muscleTiming';
 import type { StageSide } from './exercise-stage';
 
@@ -82,11 +82,11 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const [stageState, setStageState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const secondary = rgbHex(secondaryShown());
   // lane/muscle-view: the Muscles tab that plays the exercise (read after mount: the server draws the page as it is without it)
-  const [layer, setLayer] = useState(false);
+  const [layerOn, setLayerOn] = useState(false), layer = layerOn && layerShows(entry.muscleMap.primary);
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
   const [phase, setPhase] = useState<Phase | null>(null);
-  useEffect(() => { setLayer(readMuscleLayer()); }, []);
+  useEffect(() => { setLayerOn(readMuscleLayer()); }, []);
   // the sheet's "Easier / Harder version" swaps the entry under the same switcher: the stage stays loaded and plays the new
   // one; the side, the video and a tab the new entry does not have start over
   const lastId = useRef(entry.id);

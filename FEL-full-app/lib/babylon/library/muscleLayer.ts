@@ -13,6 +13,7 @@ import '@babylonjs/core/Shaders/ShadersInclude/bonesDeclaration';
 import '@babylonjs/core/Shaders/ShadersInclude/bonesVertex';
 import { bareBoneName, findBone } from '../anim/boneLookup';
 import { absRest } from '../creator/paint/surfaceMap';
+import { MERGED_PREFIX } from '../core/bodyMerge';
 import { DRIVERS, DRIVER_JOINTS, HELPER, LEVEL, levelAt, musclePlan, type Driver, type MusclePlan, type Phase } from '@/lib/library/muscleTiming';
 
 const DIR = '/models/muscle/';
@@ -67,10 +68,10 @@ void main() {
   float g = dot(c, vec3(.35, .5, .15)); c = mix(c, vec3(g) * vec3(1.10, .96, .92), .38) * .74;      // what is not working steps back
   float grain = clamp(g * 3.4, .0, 1.25);
   // a muscle that is hardly on is a dark gold (or blue), never a washed-out red: the hue comes on first, the light after it
-  c = mix(c, GOLD * (.30 + .72 * grain) * (.34 + .66 * main_), smoothstep(.02, .30, main_) * .92); c = mix(c, CYAN * (.30 + .70 * grain) * (.42 + .95 * help), smoothstep(.02, .22, help) * .88);
+  c = mix(c, GOLD * (.30 + .72 * grain) * (.36 + .84 * main_), smoothstep(.02, .30, main_) * .92); c = mix(c, CYAN * (.30 + .70 * grain) * (.26 + .72 * help), smoothstep(.02, .22, help) * .88);
   vec3 L1 = normalize(vec3(.35, .75, .0) + V * .55), L2 = normalize(vec3(-.8, .15, .0) + V * .2);
   float k = max(dot(N, L1), 0.), k2 = max(dot(N, L2), 0.); vec3 H = normalize(L1 + V);
-  vec3 lightC = vec3(1.45, 1.38, 1.30) * k + vec3(.30, .36, .46) * k2 + mix(vec3(.12, .11, .13), vec3(.36, .38, .42), N.y * .5 + .5);
+  vec3 lightC = vec3(1.22, 1.16, 1.10) * k + vec3(.30, .36, .46) * k2 + mix(vec3(.14, .13, .15), vec3(.36, .38, .42), N.y * .5 + .5) + vec3(.46, .44, .43) * max(dot(N, V), 0.);      // (a little light from the eye: the underside of a push-up is the picture)
   float fr = pow(1. - max(dot(N, V), 0.), 3.); vec3 o = c * lightC * ao + (pow(max(dot(N, H), 0.), 34.) * .20 + fr * .10) * ao;
   o += (GOLD * main_ * .34 + CYAN * help * .16) * (.35 + .65 * grain) * ao + GOLD * main_ * fr * .35;
   o = o / (1. + max(max(o.r, max(o.g, o.b)) - .82, 0.) * .75);
@@ -169,13 +170,12 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
   const take = () => {
     if (split) return; split = true;
     for (const m of everyMesh()) {
-      if (m === mesh || !m.isEnabled() || !m.isVisible) continue;
+      if (m === mesh || !m.isEnabled() || !m.isVisible || m.name.startsWith(MERGED_PREFIX)) continue;      // (the one-mesh body is only a stand-in for these parts: a part that changes brings the parts back)
       if (isBody(m) && m.skeleton) { const R = rests.get(m) ?? restOf(m)?.P; if (R) cutMesh(m, (a, b, c) => !covered(R, a, b, c)); continue; }
       if (KEEP.test(m.name)) continue;
       if (m.skeleton && /^Kit_(?!tops|shorts|bottoms|socks)/i.test(m.name)) { const foot = shareOf(m, /Foot$|ToeBase$/); cutMesh(m, (a, b, c) => foot[a] + foot[b] + foot[c] > 1.5); continue; }      // a phone file that keeps the clothes and the shoes in one piece
-      let up: { parent: unknown; name?: string } | null = m; let head = false; while (up) { if (/Head/.test(up.name ?? '')) { head = true; break; } up = up.parent as typeof up; } if (!head) fading.add(m);
+      let up: { parent: unknown; name?: string } | null = m; let head = false; while (up) { if (/Head|Kit_shoes/.test(up.name ?? '')) { head = true; break; } up = up.parent as typeof up; } if (!head) fading.add(m);
     }
-    if (process.env.NODE_ENV === 'development') console.info('[FEL-LIBRARY] muscle layer: fades', [...fading].map((m) => `${m.name}<${m.parent?.name}|${(m.material as { transparencyMode?: number } | null)?.transparencyMode}`).join(' '), 'keeps', everyMesh().filter((m) => !fading.has(m) && m.isEnabled()).map((m) => m.name).join(' '));
   };
   const giveBack = () => {
     if (!split) return; split = false; for (const m of fading) if (!m.isDisposed()) { m.visibility = 1; if (!hiddenBy.has(m)) m.setEnabled(true); }

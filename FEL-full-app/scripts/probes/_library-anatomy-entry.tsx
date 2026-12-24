@@ -44,7 +44,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
 // ?wear=<url>: the stage's player wears this body file (the finished 1v1 player: /models/players/hero-one/hero-one.glb)
 const wear = new URLSearchParams(location.search).get('wear');
-if (wear) void import('@/lib/babylon/core/CharacterLibrary').then(({ CharacterLibrary }) => { const spawn = CharacterLibrary.spawn.bind(CharacterLibrary); CharacterLibrary.spawn = (scene, url, o) => { (scene.metadata ??= {}).felHeroOverride = wear; return spawn(scene, url, o); }; });
+if (wear) void import('@/lib/babylon/core/CharacterLibrary').then(({ CharacterLibrary }) => { const spawn = CharacterLibrary.spawn.bind(CharacterLibrary); CharacterLibrary.spawn = (scene, url, o) => { (scene.metadata ??= {}).felHeroOverride = wear; console.info('[FEL-LIBRARY] wears', wear); return spawn(scene, url, o); }; });
 
 (window as unknown as { __rig: unknown }).__rig = { mode, a, b, entries: entries.length };
 
