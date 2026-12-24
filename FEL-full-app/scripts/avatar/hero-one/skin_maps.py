@@ -62,7 +62,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         for (e, r) in b['eyes']: v = q - e; eye = np.maximum(eye, np.exp(-((v[:, 0] / .021) ** 2 + ((v[:, 1] - .002) / .0135) ** 2))); bag = np.maximum(bag, np.exp(-((v[:, 0] / .016) ** 2 + ((v[:, 1] + .0145) / .0060) ** 2)))
         fore = smoothstep(1.632, 1.655, c[:, 1]) * (c[:, 2] > .06); temple = smoothstep(.045, .062, np.abs(c[:, 0])) * smoothstep(1.60, 1.63, c[:, 1]) * (c[:, 2] > .03); jaw = smoothstep(1.535, 1.505, c[:, 1]); chinf = near([0, 0, 0], 0, 1) * 0
         cheek = cheek * smoothstep(1.540, 1.566, c[:, 1]); mel += .34 * eye + .16 * bag + .10 * fore + .16 * temple + .14 * jaw - .13 * cheek * smoothstep(1.545, 1.575, c[:, 1]) - .10 * np.exp(-((c[:, 0] / .006) ** 2)) * (c[:, 1] > 1.575) * (c[:, 1] < 1.625); mel += .16 * np.exp(-(((np.abs(c[:, 0]) - .017) / .006) ** 2 + ((c[:, 1] - 1.560) / .008) ** 2))      # the sockets, the folds beside the nose
-        blood += .34 * nose + .24 * cheek + .30 * g('ears') + .18 * eye + .10 * np.exp(-((c[:, 1] - 1.505) / .012) ** 2) * (np.abs(c[:, 0]) < .02)
+        blood += .20 * nose + .24 * cheek + .22 * g('ears') + .18 * eye + .10 * np.exp(-((c[:, 1] - 1.505) / .012) ** 2) * (np.abs(c[:, 0]) < .02)
     else:
         J = b['rig'].at; Wf = {}
         for s_ in ('Left', 'Right'):

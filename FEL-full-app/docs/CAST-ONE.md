@@ -56,6 +56,7 @@ expects in `public/models/players/<file name>/`: the desktop file, the phone fil
 | `skin` | `tone` (linear colour), `lips`, `palm`, `nail`; `melanin` and `blood`: how much these vary from place to place; `lines`, `veins`, `relief`, `freckles`; `photo`: the CC0 skin its fine detail comes from |
 | `hair` | `style` (`coils` or `braids`), `ink` (colour), `line` (the hairline: degrees round from the nose, height), `fade`, `fade_side`, `fade_from`, `fade_to`, `short`, `long`; for braids where rows start and how long they hang |
 | `beard`, `brow`, `open_eyes`, `iris` | optional |
+| `rest` | the face at rest: named face shapes and how much of each (a hint of a smile, a brow), pressed into the file, so nobody stares blankly |
 | `kit` | `number`, `main`, `panel`, `trim`, `loose` (how wide the jersey is cut) |
 
 **Every body stands on the kit's 22 joints, not moved.** That is why every clip, the foot planting and the tear test hold for a new person

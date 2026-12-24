@@ -74,9 +74,9 @@
  "hair": {
   "style": "braids",
   "ink": [
-   0.022,
-   0.0145,
-   0.0105
+   0.03,
+   0.019,
+   0.0135
   ],
   "line": [
    [
@@ -224,6 +224,8 @@
   "mouthSmileLeft": 0.18,
   "mouthSmileRight": 0.26,
   "browOuterUpRight": 0.1,
-  "cheekSquintRight": 0.1
+  "cheekSquintRight": 0.1,
+  "mouthPressLeft": 0.3,
+  "mouthPressRight": 0.3
  }
 }

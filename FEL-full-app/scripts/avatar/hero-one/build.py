@@ -34,13 +34,14 @@ def tailor(S, hj, hs, lift_, ij=4, is_=5, like=None):
     """Both garments as game meshes: (spacing, edge spacing), their edges bound to the skin S and turned in."""
     ms = game_mesh(d, H, *hs, is_); mj = game_mesh(d, J, *hj, ij); mj['nf'] = len(mj['F']); ms['nf'] = len(ms['F'])
     if like: mj = follow(mj, like)
-    for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S, lift_), t, [lambda P, N, W: (P - N * .0013, W), down(S, .009)], (.0015, .006))
+    for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S, lift_), t, [lambda P, N, W: (P - N * .0013, W), down(S, .009)], (.0012, .0042))
     mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,)); return mj, ms
 mj, ms = tailor(BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist()), (.0127, .0095), (.0152, .0125), .0030)
 
 # ── the skin that is left ──
 cov = covered(d, [J, H], b); bare = ~(cov[b['idx']] > .034).all(1); feet = C[:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
-N0 = vnormals(b['p'], b['idx'], weld); P = b['p'] - N0 * (.008 * smoothstep(0, .010, cov) * (C[:, 1] > 1.0))[:, None]; tm = lambda n, lo, hi: target_mask(b, n, lo, hi)
+N0 = vnormals(b['p'], b['idx'], weld); cw = np.zeros(weld.max() + 1); cw[weld] = cov; cw = np.minimum(cw, smooth(cw, adjacency(weld[b['idx']], len(cw)), 3, .6))[weld]; P = b['p'] - N0 * (.008 * smoothstep(.001, .018, cw) * (C[:, 1] > 1.0))[:, None];      # under the cloth it slopes down, never a ledge beside the collar
+tm = lambda n, lo, hi: target_mask(b, n, lo, hi)
 masks = {'lips': tm(['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'], .22, .55), 'nose': tm(['nose/nose-volume-incr', 'nose/nose-point-width-incr'], .2, .8), 'eyes': tm(['eyes/l-eye-height2-incr', 'eyes/r-eye-height2-incr'], .1, .6), 'cheek': tm(['cheek/l-cheek-volume-incr', 'cheek/r-cheek-volume-incr'], .2, .9), 'ears': tm(['ears/l-ear-scale-incr', 'ears/r-ear-scale-incr'], .42, .72)}
 S0 = skin(b['p'], b['W'], d.M); Ns = vnormals(S0, b['idx'], weld); V = np.r_[d.S, J['P'], H['P']]; FF = np.r_[d.F, J['Fw'] + len(d.S), H['Fw'] + len(d.S) + len(J['P'])]
 def all_ao():
@@ -50,7 +51,7 @@ ao = cached('ao', all_ao, *CLOTH, 'cloth_maps.py', on=SHAPE); say('ao')
 # ── hair, shoes, cloth maps ──
 braided = who['hair']['style'] == 'braids'; SKN = ('skin_maps.py', 'body.py'); HON = (*SHAPE, 'hair', 'beard')
 def hair_of(desk):
-    if not braided: return coils(b, who) if desk else coils(b, who, layers=4, split=0, strips=0, tile=288, size=.0054, high=.78)
+    if not braided: return coils(b, who) if desk else coils(b, who, layers=4, split=0, strips=0, tile=288, size=.0050, low=.36, high=.80)
     return braids(b, who) if desk else braids(b, who, sides=4, step=.0125, hang=14, fuzz=False, tex=576)
 hr, hair_im, hair_n = cached('hair', lambda: hair_of(True), *SKN, 'locks.py', on=HON); rows = cKDTree(np.concatenate([resample(r[:, :3], 90, r[:, :3])[0] for r in rows_of(b, who)[0]])) if braided else None; say('hair', len(hr['idx']))
 fw = footwear(b, sk, .82)
@@ -99,7 +100,7 @@ def dress_note(what, scale=None):      # what lane hero-closet needs to colour a
     return {'extras': {'felDress': what}}
 prn = lambda f=lambda r: r: {k: rnd(f(v)) for k, v in at.print.items()}
 flat = lambda n, t, r, **k: {'name': n, 'pbrMetallicRoughness': {'baseColorTexture': f'@{t}', 'roughnessFactor': r, 'metallicFactor': 0}, **k}
-hair_mat = {**flat(HAIR, 'hair', .72 if not braided else .50, alphaMode='MASK', alphaCutoff=.42, doubleSided=True), 'extensions': {'KHR_materials_specular': {'specularFactor': .45}}, 'normalTexture': '@hair_n', **dress_note({'hair': rnd(who['hair']['ink'])})}
+hair_mat = {**flat(HAIR, 'hair', .72 if not braided else .50, alphaMode='MASK', alphaCutoff=.42, doubleSided=True), 'extensions': {'KHR_materials_specular': {'specularFactor': .75 if braided else .45}}, 'normalTexture': '@hair_n', **dress_note({'hair': rnd(who['hair']['ink'])})}
 skin_note = dress_note({'skin': rnd(who['skin']['tone'])}); eye_mat = flat('eyes', 'eye', .10, **dress_note({'iris': rnd(IRIS_MEAN(who.get('iris')))})); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht),
          dict(name=f'Kit_tops_{ID}', **worn_part(mj, False), mat=f'jersey.{ID}'), dict(name=f'Kit_shorts_{ID}', **worn_part(ms, True), mat=f'shorts.{ID}'), dict(name=f'Kit_shoes_{ID}', **fw, mat=f'shoes.{ID}'), dict(name='Hair_' + who['hair']['style'], **hr, mat=HAIR)]
@@ -116,9 +117,9 @@ if '--phone' in A:
     sk2, st = ph.decimate(full, who.get('phone', {}).get('skin', .54), keep, {**{k: b['targets'][k] for k in pn}, '_lips': masks['lips'][:, None] * 1., '_pocket': pocket[:, None]}); sk2['n'] = quiet(sk2['n'], np.clip(st.pop('_lips')[:, 0], 0, 1), np.clip(st.pop('_pocket')[:, 0], 0, 1)); say('phone skin', len(sk2['idx']))
     gj, gs = tailor(BVHTree.FromPolygons(sk2['p'].tolist(), sk2['idx'].tolist()), (.0185, .0100), (.0225, .0180), .0040, like=mj)
     at2, cloth2 = cached('clothphone', lambda: bake((J, H), (gj, gs), SZ, MIRROR, ao, who), *CLOTH, 'skinfit.py', 'cloth_maps.py', on=SHAPE, by=(gj['P'], gs['P'])); cl = [worn_part(m, g is H, ph.place(mesh_uv(at2, g, m), S, *CP)) for g, m in zip((J, H), (gj, gs))]; say('phone cloth')      # its own map: folds and stripes painted for its own, coarser cloth
-    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hi2, hn2 = cached('hairphone', lambda: hair_of(False), *SKN, 'locks.py', on=HON); hi2 = hi2.copy(); hi2[..., :3] = hi2[..., :3] * .80; hp['uv'] = np.c_[hp['uv'][:, 0], hp['uv'][:, 1] % 1.0 if braided else hp['uv'][:, 1]]; hp = {**hp, 'uv': ph.place(hp['uv'], S, *HP)}; worn = join([*cl, fp, hp]); ey = eyeballs(b, 16, 7)
-    # the hair shares the clothes' material on a phone, which shines more than hair does: its sheet is darker, rougher and half shaded to make up for it. assumption: by eye against the desktop's
-    A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth2, *CP), (sm, *SP), ({'base': hi2, 'orm': np.full((8, 8, 3), [150, 250, 0], np.uint8), **({'normal': hn2} if hn2 is not None else {})}, *HP)]); al = np.full((S, S), 255, np.uint8); al[HP[1]:HP[1] + HP[3], HP[0]:HP[0] + HP[2]] = np.asarray(Image.fromarray(hi2[..., 3]).resize(HP[2:], Image.LANCZOS)); A2['base'] = np.dstack([A2['base'], al])
+    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hi2, hn2 = cached('hairphone', lambda: hair_of(False), *SKN, 'locks.py', on=HON); hp['uv'] = np.c_[hp['uv'][:, 0], hp['uv'][:, 1] % 1.0 if braided else hp['uv'][:, 1]]; hp = {**hp, 'uv': ph.place(hp['uv'], S, *HP)}; worn = join([*cl, fp, hp]); ey = eyeballs(b, 16, 7)
+    # the hair shares the clothes' material on a phone, which shines more than hair does: its sheet is rough and a little shaded to make up for it. assumption: by eye against the desktop's
+    A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth2, *CP), (sm, *SP), ({'base': hi2, 'orm': np.full((8, 8, 3), [215, 215, 0], np.uint8), **({'normal': hn2} if hn2 is not None else {})}, *HP)]); al = np.full((S, S), 255, np.uint8); al[HP[1]:HP[1] + HP[3], HP[0]:HP[0] + HP[2]] = np.asarray(Image.fromarray(hi2[..., 3]).resize(HP[2:], Image.LANCZOS)); A2['base'] = np.dstack([A2['base'], al])
     im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}
     for t, m in (('skin', A1), ('worn', A2)): im2[t] = m['base']; im2[t + '_n'] = m['normal']; im2[t + '_orm'] = m['orm']
     at.print = at2.print; box = lambda r, z: [(z[0] + r[0] * z[2]) / S, (z[1] + r[1] * z[3]) / S, (z[0] + r[2] * z[2]) / S, (z[1] + r[3] * z[3]) / S]; whole = [0, 0, 1, 1]; jr = cl[0]['uv']; worn_note = dress_note({'keys': keys, 'hair': rnd(who['hair']['ink']), 'zones': [{'part': 'hair', 'rect': rnd(box(whole, HP))}, {'part': 'shoes', 'rect': rnd(box([0, 0, 1, .335], SP))}, {'part': 'soles', 'rect': rnd(box([0, .335, 1, 1], SP))}, {'part': 'tops', 'rect': rnd([*jr.min(0), *jr.max(0)])}, {'part': 'shorts', 'rect': None}], 'print': prn(lambda r: box(r, CP))})

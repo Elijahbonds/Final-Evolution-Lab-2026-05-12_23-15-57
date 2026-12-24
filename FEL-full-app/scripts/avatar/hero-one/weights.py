@@ -19,7 +19,11 @@ def fit(P, F, W0, M, mask, pre=40, it=50, keep=2e-3, sweeps=300):
     e0 = np.sqrt(np.einsum('nb,nbc,nc->n', a, G, a)).mean(); e1 = np.sqrt(np.maximum(np.einsum('nb,nbc,nc->n', w, G, w), 0)).mean(); W = W0.copy(); W[v] = W0[v] * (1 - mask[v, None]) + w * mask[v, None]; W = np.maximum(W, 0); W = W * (1 - .7 * k) + smooth(W, A, 3, .5) * .7 * k; W /= W.sum(1, keepdims=True); print('weights fitted', len(v), 'vertices; off the soft shape', round(e0 * 1000, 2), '->', round(e1 * 1000, 2), 'mm'); return W
 def soft_shoulders(b, f):
     """The kit's body weights with the shoulders fitted (poses.json: 48 frames of the clips 1v1 plays, from scripts/probes/hero-one/poses.ts)."""
-    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = fit(P, F2, W2, poses(f), shoulders(P)); Q = np.zeros((n, 3)); Q[used] = round_shoulders(P, F2, W[used], f); keep = np.setdiff1d(np.arange(n), used); Q[keep] = Q[keep] * 0; m = np.isin(w, used); b['p'] = np.where(m[:, None], Q[w], b['p']); return W[w]
+    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = even_neck(P, F2, fit(P, F2, W2, poses(f), shoulders(P))); Q = np.zeros((n, 3)); Q[used] = round_shoulders(P, F2, W[used], f); keep = np.setdiff1d(np.arange(n), used); Q[keep] = Q[keep] * 0; m = np.isin(w, used); b['p'] = np.where(m[:, None], Q[w], b['p']); return W[w]
+def even_neck(P, F, W, it=4):
+    """The kit's shoulder weight jumps from nothing to a third between neighbours at the side of the neck; evened out a little. (The dark cracks
+    above the collar were these many-jointed points cut hard to four in the file: 399 folds over the 48 poses on her. See hlib.top4: now 1.)"""
+    k = (smoothstep(.115, .085, np.abs(P[:, 0])) * smoothstep(1.40, 1.43, P[:, 1]) * smoothstep(1.545, 1.515, P[:, 1]))[:, None]; return W * (1 - k) + smooth(W, adjacency(F, len(P)), it, .5) * k
 DOWN = ('bball_idle_stand@0.2', 'run@0.3', 'idle_stand@0.2')      # arms hanging: how a player stands for most of a match
 def even(X, A, it, lam=.5, mu=-.527):
     """Lumps out, volume kept: a smoothing step and a smaller one back (Taubin)."""

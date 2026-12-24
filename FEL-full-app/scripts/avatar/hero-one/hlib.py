@@ -61,7 +61,8 @@ class Glb:
 def dense_w(j, w):
     W = np.zeros((len(j), 22)); np.add.at(W, (np.arange(len(j))[:, None], j), w); return W / W.sum(1, keepdims=True)
 def top4(W):
-    j = np.argsort(-W, axis=1, kind='stable')[:, :4]; w = np.take_along_axis(W, j, 1); w[w < 1e-3] = 0; w /= w.sum(1, keepdims=True); j = np.where(w > 0, j, 0); return j, w
+    """Four joints a point. What the fifth would have had is taken off all of them, so a joint fades out between two points and never drops out."""
+    j = np.argsort(-W, axis=1, kind='stable')[:, :5]; w = np.take_along_axis(W, j, 1); w = np.maximum(w[:, :4] - w[:, 4:5], 0); j = j[:, :4]; w[w < 1e-3] = 0; w /= w.sum(1, keepdims=True); j = np.where(w > 0, j, 0); return j, w
 
 # ── the skeleton: local transforms from the kit file, posed by per-bone rotations ─────────────────────────────────────────────
 PARENT = {'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}

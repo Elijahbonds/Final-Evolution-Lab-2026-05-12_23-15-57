@@ -89,9 +89,9 @@
  "hair": {
   "style": "coils",
   "ink": [
-   0.013,
-   0.0098,
-   0.0082
+   0.026,
+   0.0195,
+   0.016
   ],
   "line": [
    [
@@ -120,19 +120,19 @@
    ],
    [
     61,
-    1.6
+    1.612
    ],
    [
-    62,
-    1.563
+    63,
+    1.592
    ],
    [
-    70,
-    1.56
+    72,
+    1.59
    ],
    [
-    76,
-    1.584
+    78,
+    1.592
    ],
    [
     82,
@@ -228,7 +228,7 @@
   "density": 0.8,
   "length": 0.0024
  },
- "brow": 1.9,
+ "brow": 2.565,
  "kit": {
   "number": 5,
   "main": [
@@ -256,6 +256,8 @@
   "mouthSmileRight": 0.16,
   "browInnerUp": 0.14,
   "browOuterUpLeft": 0.1,
-  "cheekSquintLeft": 0.1
+  "cheekSquintLeft": 0.1,
+  "mouthPressLeft": 0.3,
+  "mouthPressRight": 0.3
  }
 }

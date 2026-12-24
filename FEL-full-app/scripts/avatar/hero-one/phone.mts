@@ -21,7 +21,7 @@ const io = new NodeIO().registerExtensions([EXTTextureWebP, KHRMaterialsSpecular
 const doc = await io.read(src); let gpu = 0;
 for (const t of doc.getRoot().listTextures()) {
   const name = t.getName(), role = /_(n|orm)$/.test(name) ? 'linear' as const : 'color' as const;
-  const b = role === 'linear' ? await linear(t.getImage()!, CAP[name] ?? 1024, name === 'worn_n') : await encodeMapKtx2(t.getImage()!, CAP[name] ?? 1024, role, { quality: 150, level: 2 }); const s = ktx2Size(b)!; gpu += s.w * s.h * 4 / 3;
+  const b = role === 'linear' ? await linear(t.getImage()!, CAP[name] ?? 1024, name === 'worn_n') : await encodeMapKtx2(t.getImage()!, CAP[name] ?? 1024, role, name === 'worn' ? { quality: 255, level: 4 } : { quality: 150, level: 2 }); const s = ktx2Size(b)!; gpu += s.w * s.h * 4 / 3;
   t.setImage(b).setMimeType('image/ktx2'); console.log(name, `${s.w}x${s.h}`, Math.round(b.length / 1024), 'KB');
 }
 for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_texture_webp') e.dispose();
