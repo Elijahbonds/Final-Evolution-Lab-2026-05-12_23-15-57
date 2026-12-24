@@ -14,7 +14,7 @@ import { effectivePalette } from '../../creator/look/palette';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
 import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
-import { linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinContrast, widen, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
+import { linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinAlbedo, skinContrast, widen, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
 import { wearPlayerAccessories } from './playerAccessories';
 import type { PlayerIdentity } from './playerIdentity';
 
@@ -100,12 +100,13 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
   const tone = linearOf(HEX(f.skinTone, defaultFace().skinTone)), colours = effectivePalette(id.palette, id.creator?.colours);
   const part = { tops: linearOf(colours.jersey), shorts: linearOf(colours.shorts), shoes: linearOf(colours.shoes), hair: linearOf(HEX(f.hairColor, defaultFace().hairColor)) };
   prints.get(body.root)?.dispose(); prints.delete(body.root);
-  const seen = new Set<PBRMaterial>();
+  // the hair every account starts with is the made one: its own black stays, not a flatter copy
+  const madeHair = HEX(f.hairColor, defaultFace().hairColor).toUpperCase() === defaultFace().hairColor, seen = new Set<PBRMaterial>();
   for (const m of body.meshes) {
     const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue; seen.add(mat);
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
-      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = tone; p.contrast = skinContrast(tone); p.kind = 'skin'; out.skin++;
+      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); p.kind = 'skin'; out.skin++;
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat); if (!p || f.eyeColor.toUpperCase() === defaultFace().eyeColor) { if (p) p.kind = 'off'; continue; }
       p.keyTrim = sheet.iris; p.trim = linearOf(f.eyeColor); p.kind = 'eyes';
@@ -120,7 +121,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
         const r = z.rect ?? FULL, c = z.part === 'soles' ? (sheet.keys?.main ?? [0.76, 0.77, 0.78]) : part[z.part], b = panelOn(z.part === 'soles' ? part.shoes : c);
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
         const pn = z.part === 'soles' ? part.shoes : b;
-        p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? 1 : 0); p.panels[i].set(pn[0], pn[1], pn[2], 0);
+        p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : 0); p.panels[i].set(pn[0], pn[1], pn[2], 0);
       }
       if (sheet.print) {
         const j = id.jersey ?? { number: 0, name: '' }, t = printTexture(scene, j); p.print = t;

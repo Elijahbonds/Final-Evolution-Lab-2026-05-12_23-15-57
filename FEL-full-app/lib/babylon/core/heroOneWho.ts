@@ -34,10 +34,13 @@ export interface HeroCan {
 export const HERO_ONE_CAN: HeroCan = {
   sex: 'kit-male',
   ownHair: 'Fade',
-  builtHair: new Set(),
+  // looked at one by one on this head, front and back. Left out on purpose: 'Bald' (his shaved stubble is painted into the scalp), and the
+  // long and tied styles and the wraps (assumption: they are more often a woman's look, and an account that never picked a body reads as a man)
+  builtHair: new Set(['Fade', 'Afro', 'Cornrows', 'Durag', 'Buzz', 'Cropped', 'Waves', 'High-Top Fade', 'Taper', 'Drop Fade', 'Mohawk', 'Frohawk', 'Spiky', 'Swept', 'Mullet', 'Box Braids', 'Locs', 'Twists']),
   // assumption: the three free starters every account is dressed in count as "the outfit", so the modelled one may stand for them in their
   // own colours. A bought or earned garment is a thing a player owns: it keeps today's body.
   outfit: { tops: new Set(['top_lab']), shorts: new Set(['shorts_court']), shoes: new Set(['shoes_flight']) },
+  // none yet: the headband stands off this brow, the sleeve cuts into this arm, the chain goes under this collar (pictures, 2026-12-24)
   accessories: new Set(),
 };
 
@@ -49,6 +52,9 @@ const COLOUR_OF = { tops: 'jersey', shorts: 'shorts', shoes: 'shoes' } as const;
 const GUEST = { jersey: '#00E5FF', shorts: '#0B1220', shoes: '#A855F7', accent: '#FFD700' } as const;
 const same = (a: unknown, b: unknown): boolean => String(a ?? '').toUpperCase() === String(b ?? '').toUpperCase();
 const HEX = /^#[0-9A-F]{6}$/i;
+
+/** A person's skin colour, as opposed to a blue, a green or a white one: red leads, blue trails. */
+export function isSkinHue(hex: string): boolean { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r > g * 1.02 && g > b * 1.02; }
 
 /** The face's options no finished body carries a shape for: the kit body's morph presets and sliders. */
 const FACE_SHAPED = ['faceShape', 'eyeShape', 'brows', 'mouth', 'nose'] as const;
@@ -100,9 +106,11 @@ export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = HERO_ONE_CA
   for (const k of FACE_SHAPED) if (!same(f[k], d[k])) why.push(`${k}: ${f[k]}`);
   if (slid(f).length) why.push('face sliders');
   if (!HEX.test(f.skinTone) || !HEX.test(f.hairColor) || !HEX.test(f.eyeColor)) why.push('a colour that is not a hex');
+  else if (!isSkinHue(f.skinTone)) why.push('a skin colour no person has');
   why.push(...docExtras(id));
   const x = id.creator?.hair, built = !same(f.hairStyle, can.ownHair) || !!(x?.colour2 || x?.acc?.length || x?.beard);
-  if (built && !can.builtHair.has(f.hairStyle)) why.push(`hair: ${f.hairStyle}${x && Object.keys(x).length ? ' with extras' : ''}`);
+  if (built && !can.builtHair.has(f.hairStyle)) why.push(`hair: ${f.hairStyle}`);
+  if (x?.acc?.length) why.push('hair accessories');
   if (x?.beard) why.push(`beard: ${x.beard}`);
   for (const s of SLOTS) { const item = id.wardrobe[s]; if (item && !can.outfit[s].has(item)) why.push(`${s}: ${item}`); }
   for (const a of id.accessories ?? []) if (!can.accessories.has(a)) why.push(`accessory: ${a}`);

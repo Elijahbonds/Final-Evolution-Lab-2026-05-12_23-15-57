@@ -7,8 +7,8 @@
 // their place, shade kept: the folds, the knit and the crisp edges stay the ones that were baked. `HeroZone`s say which part of the sheet
 // is which garment: a phone wears one mesh and one sheet.
 // SKIN. A texel is the body's mean skin times its detail (pores, palms, lips, knuckles). The player's tone replaces the mean and the
-// detail is kept as a RATIO, raised to `skinContrast`: the painted man is dark-skinned, and his full light-to-dark range on a pale tone
-// would read as dirt, where a real pale skin's is narrow.
+// detail's light and dark is kept as a RATIO, raised to `skinContrast`: the painted man is dark-skinned, and his full range on a pale tone
+// would read as dirt, where a real pale skin's is narrow. Its hue is kept, so lips and cheeks stay redder than the skin round them.
 // EYES. The iris takes the player's colour, its streaks kept; the white and the pupil stay.
 // PRINT. The painted number (and the small word over the back's) gives way to the player's own, drawn once into one small mask.
 //
@@ -50,12 +50,22 @@ export const lum = (c: RGB): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * 
 export const INK: RGB = [0.030, 0.036, 0.050], CHALK: RGB = [0.72, 0.73, 0.74], INK_OVER = 0.16;
 export const panelOn = (main: RGB): RGB => (lum(main) > INK_OVER ? INK : CHALK);
 
-/** How much of the painted skin's light-to-dark range a tone keeps: all of it at the painted man's own depth and below, under half on the
- *  palest. assumption: the curve, by eye (docs/HERO-CLOSET.md has the strip). */
-export const SKIN_CONTRAST: readonly [number, number] = [1.05, 0.42];
+/** How much of the painted skin's light-to-dark range a tone keeps: more than all of it on the deepest, where cheek, brow and lip would
+ *  otherwise sink into one dark shape, down to a third on the palest. assumption: the two ends, by eye (docs/HERO-CLOSET.md has the strip). */
+export const SKIN_CONTRAST: readonly [number, number] = [1.35, 0.32];
 export function skinContrast(tone: RGB): number {
-  const l = Math.max(0.004, lum(tone)), t = Math.min(1, Math.max(0, (Math.log(l) - Math.log(0.05)) / (Math.log(0.75) - Math.log(0.05))));
+  const l = Math.max(0.004, lum(tone)), t = Math.min(1, Math.max(0, (Math.log(l) - Math.log(0.02)) / (Math.log(0.75) - Math.log(0.02))));
   return SKIN_CONTRAST[0] + (SKIN_CONTRAST[1] - SKIN_CONTRAST[0]) * t;
+}
+
+/** The swatch is a flat picture of a tone; a face is lit. The palest swatches are near white and read as chalk, so they keep a pale skin's
+ *  warmth under the light; the deepest are near black and take the face's shape with them, so they stop at a real deep skin's depth (half way,
+ *  so two deep tones stay two). The body of today bends both ends too (playerIdentity: a tone is 0.35 to 1.25 of the photographed skin).
+ *  assumption: the four numbers, by eye. */
+export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.90, 0.76, 0.68], DEEP_FROM = 0.06, DEEP_KEEP = 0.45;
+export function skinAlbedo(tone: RGB): [number, number, number] {
+  const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), t = x * x * (3 - 2 * x), k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
+  return [0, 1, 2].map((i) => tone[i] * (1 + (PALE_WARM[i] - 1) * t) * k) as [number, number, number];
 }
 
 /** Can this device recolour a finished body? (GLSL only) */
@@ -67,7 +77,7 @@ const V0 = (): Vector4 => new Vector4(0, 0, 0, 0);
 export class HeroPaintPlugin extends MaterialPluginBase {
   private mode: Mode = 'off';
   keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
-  /** per zone: its rect, the cloth colour (w: 1 = one colour only, the hair), the panel colour */
+  /** per zone: its rect, the cloth colour (w: 1 = one colour only, the hair; 2: left as it was made), the panel colour */
   rects = Array.from({ length: MAX_ZONES }, V0); mains = Array.from({ length: MAX_ZONES }, V0); panels = Array.from({ length: MAX_ZONES }, V0);
   trim: RGB = [0, 1, 1];
   tone: RGB = [1, 1, 1]; mean: RGB = [1, 1, 1]; contrast = 1;
@@ -113,7 +123,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         float felHpLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
         float felHpIn(vec4 r, vec2 q) { return step(r.x, q.x) * step(q.x, r.z) * step(r.y, q.y) * step(q.y, r.w); }
         // the share of the painted trim: its hue is the only saturated one, so the part of a texel's colour that leans its way measures it
-        float felHpTrim(vec3 a) { vec3 u = felHpKT.rgb - vec3(dot(felHpKT.rgb, vec3(1.0 / 3.0))), c = a - vec3(dot(a, vec3(1.0 / 3.0))); return clamp(dot(c, u) / max(dot(u, u), 1e-5) * 1.06 - 0.04, 0.0, 1.0); }
+        float felHpTrim(vec3 a) { vec3 u = felHpKT.rgb - vec3(dot(felHpKT.rgb, vec3(1.0 / 3.0))), c = a - vec3(dot(a, vec3(1.0 / 3.0))); return clamp(dot(c, u) / max(dot(u, u), 1e-5) * 1.15 - 0.12, 0.0, 1.0); }
         #endif
         #ifdef FEL_HP_PRINT
         uniform sampler2D felHpPrint;
@@ -126,7 +136,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           ${pick}
           if (got) {
             vec3 a = surfaceAlbedo;
-            if (M.w > 0.5) surfaceAlbedo = M.rgb * clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.0, 2.5);
+            // the hair: one colour, its strands kept (a little closer together on a light one, or its tips burn); 2 = as it was made
+            if (M.w > 0.5) { if (M.w < 1.5) surfaceAlbedo = M.rgb * 0.75 * pow(clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.02, 2.5), 0.7); }
             else {
               float t = felHpTrim(a), l = felHpLum(max(a - t * felHpKT.rgb, vec3(0.0))) / max(1.0 - t, 0.08), lp = felHpLum(felHpKP.rgb), lm = felHpLum(felHpKM.rgb);
               float m = clamp((l - lp * 1.35) / (lm * 0.68 - lp * 1.35), 0.0, 1.0);
@@ -137,10 +148,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
               #ifdef FEL_HP_PRINT
               for (int i = 0; i < 3; i++) {
                 vec4 q = i == 0 ? felHpQ0 : (i == 1 ? felHpQ1 : felHpQ2);
-                if (q.z <= q.x || felHpIn(q, uv) < 0.5) continue;
-                vec2 s = (uv - q.xy) / (q.zw - q.xy); s.x = 1.0 - s.x;
+                // (4 px more than the painted figure is cleared: its outline's soft edge is in the maps too)
+                if (q.z <= q.x || felHpIn(q + vec4(-0.002, -0.002, 0.002, 0.002), uv) < 0.5) continue;
+                vec2 s = clamp((uv - q.xy) / (q.zw - q.xy), 0.0, 1.0); s.x = 1.0 - s.x;
                 vec4 k = texture2D(felHpPrint, i == 2 ? vec2(s.x, 0.6875 + s.y * 0.3125) : vec2(s.x * 0.65625, s.y * 0.6640625));
-                m = mix(1.0, 0.0, k.g); t = clamp(k.r - k.g, 0.0, 1.0);
+                m = mix(1.0, 0.0, k.g); t = clamp(k.r - k.g, 0.0, 1.0); shade = clamp(shade, 0.85, 1.05);
               }
               #endif
               surfaceAlbedo = mix(mix(p, M.rgb, m), w, t) * shade;
@@ -150,13 +162,17 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #endif
         #ifdef FEL_HP_SKIN
         {
-          vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02));
-          surfaceAlbedo = min(felHpTone.rgb * pow(d, vec3(felHpTone.w)), vec3(0.95));
+          // light and dark keep felHpTone.w of their range; the hue (lips, cheeks) keeps its own, all of it on a deep skin and over half on a pale one, never cooler than the skin:
+          // a beard's grey shadow is neutral on a brown skin and would read green on a pale one
+          vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02)); float dl = felHpLum(d); vec3 h = d / dl;
+          h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
+          surfaceAlbedo = min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95));
         }
         #endif
         #ifdef FEL_HP_EYES
         {
-          float t = felHpTrim(surfaceAlbedo);
+          // the iris is the one saturated thing in the eye: the white, its veins and the pupil are all near grey
+          float hi = max(surfaceAlbedo.r, max(surfaceAlbedo.g, surfaceAlbedo.b)), t = smoothstep(0.42, 0.66, (hi - min(surfaceAlbedo.r, min(surfaceAlbedo.g, surfaceAlbedo.b))) / max(hi, 1e-4));
           surfaceAlbedo = mix(surfaceAlbedo, felHpT.rgb * clamp(felHpLum(surfaceAlbedo) / max(felHpLum(felHpKT.rgb), 1e-4), 0.0, 2.2), t);
         }
         #endif
@@ -165,6 +181,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #ifdef FEL_HP_CLOTH
         finalEmissive = surfaceAlbedo * finalEmissive;
+        #endif
+        // and the skin its share of it: a flat 6 % of white is more than a deep skin's own colour, and greyed it
+        #ifdef FEL_HP_SKIN
+        finalEmissive *= min(vec3(1.0), pow(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.75)));
         #endif
       `,
     };

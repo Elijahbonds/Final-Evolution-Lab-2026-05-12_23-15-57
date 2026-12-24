@@ -2,6 +2,7 @@
 // first load's bones, ball and camera are put on every later one, so all draw the same moment), for players with looks of their own: the two
 // answers the spawn reads (the closet, the body) are served from ./players.mts, and everything after them is the game's own code.
 //   SIDES=red:0,red:2       a side is <player>:<art.heroOne>
+//   FORM=0.6                the bodies' form light (look.bodyFormLight: the owner approved 0.6; the branch's own default is 0.3)
 //   STRIP=<file.json>       after the last side, on its frozen body: {"shot":"face","looks":[<Who>,...]} dressed one after another
 //   PAGE=http://127.0.0.1:3985/zone.html PROFILE=desktop|portrait OUT=<dir> npx tsx scripts/probes/hero-closet/shots.mts
 import { chromium, type Page } from 'playwright-core';
@@ -18,6 +19,9 @@ type Shot = [string, string, string, number, number, number, number];
 const SHOTS: Shot[] = [
   ['play', 'live', '', 0, 0, 0, 0],
   ['face', 'bball_idle_stand@0.2', 'Head', 0.085, 0.62, 28, 0.0],
+  ['head', 'bball_idle_stand@0.2', 'Head', 0.1, 0.95, 38, 0.02],
+  ['headback', 'bball_idle_stand@0.2', 'Head', 0.08, 0.95, 205, 0.1],
+  ['arm', 'bball_idle_stand@0.2', 'Spine1', 0.05, 1.9, -35, 0.05],
   ['waist', 'bball_idle_stand@0.2', 'Spine2', 0.04, 1.75, 25, 0.05],
   ['full', 'bball_idle_stand@0.2', 'Hips', -0.02, 3.3, 25, 0.1],
   ['behind', 'bball_idle_stand@0.2', 'Spine1', 0.0, 2.6, 200, 0.15],
@@ -104,7 +108,7 @@ for (const side of SIDES) {
   const p = await ctx.newPage(); p.setDefaultTimeout(400000);
   p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (/FEL-CHAR\]|FEL-HERO|FEL-ART|GATE|failed|Unable|shader|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 700)}`); });
   try {
-    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob) }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6) }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });

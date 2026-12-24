@@ -35,6 +35,8 @@ describe('what the body can wear', () => {
     for (const skinTone of SKIN_TONES) expect(wear(player({ face: { skinTone } })), skinTone).toBe(skinTone === defaultFace().skinTone ? 'own' : 'dress');
     expect([wear(player({ face: { hairColor: '#B0B0B0' } })), wear(player({ face: { eyeColor: '#3A5A7A' } })), wear(player({ jersey: { number: 23, name: 'ACE' } }))]).toEqual(['dress', 'dress', 'dress']);
   });
+  it('the hair styles looked at on this head, and a second colour in them', () => { for (const hairStyle of HERO_ONE_CAN.builtHair) if (hairStyle !== 'Fade') expect(wear(player({ face: { hairStyle } })), hairStyle).toBe('dress');
+    const id = player({ face: { hairStyle: 'Locs' } }); expect([wear({ ...id, creator: { ...emptyCreatorDoc(), hair: { colour2: '#FF3366' } } }), wear({ ...id, creator: { ...emptyCreatorDoc(), hair: { acc: ['beads'] } } })]).toEqual(['dress', null]); });
   it('their own colours from the Athlete Creator', () => { expect(wear(player({}, { ...IN, palette: { jersey: '#B0202A' } }))).toBe('dress'); });
 });
 
@@ -58,7 +60,7 @@ describe('what keeps today’s body', () => {
     expect([wear(player({}, { ...IN, body: 'kit-female' })), wear(player({}, { ...IN, body: 'scan' })), wear(player({}, { ...IN, frame: { heightScale: 94 } })), wear(player({}, { ...IN, frame: { buildScale: 110 } }))]).toEqual([null, null, null, null]);
   });
   it('a face shape, a slider, and a hair style that is not on the list', () => {
-    for (const face of [{ faceShape: 'Round' }, { eyeShape: 'Monolid' }, { brows: 'Thick' }, { mouth: 'Full' }, { nose: 'Wide' }, { sliders: { jawOpen: 0.4 } }, { hairStyle: 'Hijab' }, { hairStyle: 'Ponytail' }]) expect(wear(player({ face })), JSON.stringify(face)).toBeNull();
+    for (const face of [{ faceShape: 'Round' }, { eyeShape: 'Monolid' }, { brows: 'Thick' }, { mouth: 'Full' }, { nose: 'Wide' }, { sliders: { jawOpen: 0.4 } }, { hairStyle: 'Hijab' }, { hairStyle: 'Ponytail' }, { hairStyle: 'Bald' }]) expect(wear(player({ face })), JSON.stringify(face)).toBeNull();
   });
   it('Creator work: parts, paint, clothes, a sculpted face or body, a suit, special eyes, a beard', () => {
     const base = player();
@@ -70,6 +72,7 @@ describe('what keeps today’s body', () => {
   it('a device that cannot recolour it keeps today’s body for a dressed look, and the made one for a guest', () => {
     expect([heroOneFor(player({ face: { skinTone: '#FBE7D3' } }), undefined, { paint: false }).wear, heroOneFor(identityFrom(null, GUEST, null), undefined, { paint: false }).wear]).toEqual([null, 'own']);
   });
+  it('a skin colour no person has', () => { for (const skinTone of ['#3A7BD5', '#3FA34D', '#FFFFFF', '#808080']) expect(wear(player({ face: { skinTone } })), skinTone).toBeNull(); });
   it('says why', () => { expect(heroOneFor(player({ equipped: { shoes: 'shoes_evo' }, face: { brows: 'Thick' } })).why).toEqual(['brows: Thick', 'shoes: shoes_evo']); });
 });
 
