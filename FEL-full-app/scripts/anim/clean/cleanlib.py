@@ -231,6 +231,19 @@ def body(W, rig, keys, t):
     for b, q in legs.items(): W[:, I[b]] = q                                               # (the legs stay where they were: only the pelvis turned over them)
     return W
 
+def footwork(W, P, rig, H, keys, t):
+    """The weight and the feet in a move on the ground: keys = [seconds, hips to its left, hips down, hips forward, left foot to the left, left foot forward, right foot to the left, right foot forward] in
+    metres, on top of what the clip has. A foot that changes place is lifted there, never slid."""
+    I = rig.i; N = len(W); K = np.array(keys, float); T = K[:, 0]; j = np.clip(np.searchsorted(T, t, side='right') - 1, 0, len(T) - 1); nx = np.minimum(j + 1, len(T) - 1); r = (t - T[j])/np.maximum(T[nx] - T[j], 1e-6); u = smooth01(r)[:, None]; v = K[j, 1:] + (K[nx, 1:] - K[j, 1:])*u
+    goal = {}; foot = {k: (W[:, I[k + 'Foot']].copy(), W[:, I[k + 'ToeBase']].copy()) for k in ('Left', 'Right')}
+    for i, k in enumerate(('Left', 'Right')):
+        go = K[nx, 4 + 2*i:6 + 2*i] - K[j, 4 + 2*i:6 + 2*i]; far = np.linalg.norm(go, axis=1); w = smooth01(np.clip((r - .12)/.76, 0, 1))[:, None]; at = K[j, 4 + 2*i:6 + 2*i] + go*w     # (a foot waits, goes, and is down before the next key)
+        up = np.where(far > .02, np.clip(.02 + far*.22, 0, .06)*np.sin(np.pi*np.clip((r - .06)/.88, 0, 1)), 0); goal[k] = P[:, I[k + 'Foot']] + np.stack([at[:, 0], up, at[:, 1]], 1)
+    H = H + np.stack([v[:, 0], -v[:, 1], v[:, 2]], 1); W = W.copy()
+    for k in ('Left', 'Right'):
+        _, P2 = rig.fk(rig.local(W), H); W = close_chain(W, P2, rig, k + 'UpLeg', k + 'Leg', k + 'Foot', goal[k]); W[:, I[k + 'Foot']], W[:, I[k + 'ToeBase']] = foot[k]
+    return W, H
+
 # where an arm goes, against the chest: the upper arm out from the side and forward, the elbow's bend, the forearm turned in (degrees)
 ARMS = dict(low=(20, 4, 42, 8), guard=(26, 30, 98, 26), balance=(56, -12, 52, -8), thrown=(40, 34, 62, 14), shield=(46, 52, 84, 40), ready=(28, 14, 72, 14), poke=(10, 48, 14, 10),
             up=(24, 158, 18, 0), wide=(88, 6, 16, 0), hips_=(44, -22, 96, 58), fist=(16, 62, 112, 14), pound=(18, 40, 128, 62), across=(8, 62, 96, 62), high=(14, 140, 40, 10))
@@ -355,12 +368,14 @@ def clean(c, rig, air, feet=True, elbows=True, spec=None):
     down = lying(L0, H0, rig); feet = feet and not down
     if loop: L, H = np.concatenate([L[:-1], L[:-1], L]), np.concatenate([H[:-1], H[:-1], H])              # three rounds, the middle one kept: a loop has no ends
     W, P = rig.fk(L, H)
+    when = (np.arange(len(W)) % n if loop else np.arange(len(W)))/n*c['dur']                              # each frame's second in the clip (a clip that ends as it starts is worked on as three rounds)
     if spec: W, H = shape(W, P, rig, H, spec, n if loop else n*spec.get('rounds', 1)); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine1', 'Spine2'} if spec.get('breath') or spec.get('lean') else set()
-    if spec and 'body' in spec: W = body(W, rig, spec['body'], np.arange(len(W))/n*c['dur']); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'}
+    if spec and 'feet' in spec: W, H = footwork(W, P, rig, H, spec['feet'], when); L = rig.local(W); W, P = rig.fk(L, H)
+    if spec and 'body' in spec: W = body(W, rig, spec['body'], when); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'}
     if spec and 'swing' in spec: W = swing(W, P, rig, H, spec['swing']); L = rig.local(W); W, P = rig.fk(L, H)
-    if spec and 'arms' in spec: W = carry_arms(W, P, rig, spec['arms'], np.arange(len(W))/n*c['dur']); L = rig.local(W); W, P = rig.fk(L, H)
+    if spec and 'arms' in spec: W = carry_arms(W, P, rig, spec['arms'], when); L = rig.local(W); W, P = rig.fk(L, H)
     free = None
-    if spec and 'legs' in spec: W, free = fly(W, P, rig, H, spec['legs'], np.arange(len(W))/n*c['dur'])
+    if spec and 'legs' in spec: W, free = fly(W, P, rig, H, spec['legs'], when)
     W, did = share_spine(W, P, rig, keyed, H); W = open_elbows(W, rig, H, keyed) if elbows else W; W, arms = clear_arms(W, rig, H, keyed, loop) if elbows else (W, {}); W, H, note = plant(W, rig, H, air or not feet, loop, free, feet != 'flat', bool(spec and spec.get('step'))); note['lying'] = down; note.update({'elbow_out_' + s: v for s, v in arms.items()}); L = rig.local(W)
     if loop: L, H = L[n:2*n + 1], H[n:2*n + 1].copy(); L[-1], H[-1] = L[0], H[0]
     own = deg(L0[1:], L0[:-1]).max(0)*FPS; L = ease_pops(steady(L), loop, np.maximum(1300, 1.5*own + 300)); bones = [b for b in rig.names if b in keyed or deg(L[:, rig.i[b]], rig.q0[rig.i[b]]).max() > .3]

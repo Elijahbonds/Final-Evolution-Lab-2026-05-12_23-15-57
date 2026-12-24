@@ -72,6 +72,8 @@ if '--read' in A:
 out, report, left = {}, {}, {}
 def todo():
     """Every clip, then its further versions ("<clip>~2"): the same clip with other words from packs.json."""
+    for name, was in pk.get('from', {}).items():                                           # this clip is made again out of another one (the reason is in packs.json): its own length and place, the other's movement
+        if name in d['clips'] and was in d['clips'] and abs(d['clips'][name]['dur'] - d['clips'][was]['dur']) < .01: d['clips'][name] = {**d['clips'][was], 'suite': d['clips'][name]['suite']}
     for name, c in list(d['clips'].items()):
         base = pk.get('shape', {}).get(name.split('@')[0]); yield name, c, base
         if '~' in name or '@' in name: continue
@@ -81,7 +83,7 @@ for name, c, spec in todo():
     air, ex = bool(re.search(pk['air'], name)), c['suite'] == 'exercise'                 # an exercise keeps its arms as they are: how far they fold is the exercise
     r = clean(c, rig, air, elbows=not ex, spec=spec); b, a = r['before'], r['after']; why = [w for w in worse(b, a, not air) if not (spec and w == 'snap')]
     for feet, say in (('flat', 'feet flat, not held'), (False, 'feet as they were')) if why else ():
-        r = clean(c, rig, air, feet=feet, elbows=not ex, spec=spec); no = [w for w in worse(b, r['after'], not air) if not (w == 'slide' and feet == 'flat' and r['after']['slide'] < b['slide'] + 2.5)]    # the game carries the body through these: the clip alone cannot say how far a foot slides
+        r = clean(c, rig, air, feet=feet, elbows=not ex, spec=spec); no = [w for w in worse(b, r['after'], not air) if not (w == 'slide' and feet == 'flat' and r['after']['slide'] < b['slide'] + 2.5) and not (spec and w == 'snap')]    # the game carries the body through these: the clip alone cannot say how far a foot slides
         left[name] = (say if not no else 'left as it is') + ': ' + ', '.join(why if not no else no)
         if not no: break
     if why and no: continue
