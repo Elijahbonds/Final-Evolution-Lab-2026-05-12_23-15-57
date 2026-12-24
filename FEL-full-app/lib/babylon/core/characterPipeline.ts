@@ -35,6 +35,7 @@ export {
   resolveIdentity, invalidateIdentity, applyIdentity, type PlayerIdentity,
 } from './playerIdentity';
 import { resolveIdentity, applyIdentity } from './playerIdentity';
+import { isFinishedBody } from './heroOne';
 
 // ── The only sanctioned spawn paths ──────────────────────────────────────
 
@@ -47,6 +48,7 @@ export const CharacterPipeline = {
       CharacterLibrary.spawn(scene, url, { ...opts, identity: false, role: 'player' }),
       resolveIdentity(),
     ]);
+    if (isFinishedBody(spawn.root)) return spawn;   // lane/hero-one (art.heroOne): one finished character; the Closet's pieces do not go on it
     try { applyIdentity(spawn, id); } catch (e) { console.error('[FEL-IDENTITY] applyIdentity failed', e); }
     return spawn;
   },

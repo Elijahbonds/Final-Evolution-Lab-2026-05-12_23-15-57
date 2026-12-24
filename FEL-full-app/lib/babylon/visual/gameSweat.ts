@@ -15,6 +15,7 @@
 // Knobs (0 = no game sweat, as before): `look.gameSweat` 0 / 1 desktop and TV / 2 and phones; `look.gameSweatFullMin`.
 // Modes: the 1v1 and the 3v3 (SWEAT_GAME_MODES) — the games that run for minutes. assumption: the others are too short to show it.
 
+import { roughOver } from '../core/heroOne';
 import { Color3, PBRMaterial } from '@babylonjs/core';
 import type { Material, Observer, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
@@ -104,7 +105,7 @@ export function writeBodySweat(root: TransformNode, skin01: number | null, game0
     if (kind === 'skin') {
       if (skin01 !== null) {   // (the hero's sheen is A9.14's to write, with this level as its floor; the darkening is still ours)
         const k = Math.max(0, Math.min(1, skin01));
-        mat.roughness = SKIN_DRY.roughness + (SKIN_SWEAT.roughness - SKIN_DRY.roughness) * k;
+        mat.roughness = roughOver(mat, SKIN_DRY.roughness + (SKIN_SWEAT.roughness - SKIN_DRY.roughness) * k, SKIN_DRY.roughness);   // (hero-one: a body with a roughness map)
         mat.specularIntensity = SKIN_DRY.specular + (SKIN_SWEAT.specular - SKIN_DRY.specular) * k;
       }
       darken(mat, 1 - SKIN_DARKEN * game01);

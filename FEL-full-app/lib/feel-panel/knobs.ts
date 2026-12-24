@@ -4962,6 +4962,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
     hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
   },
+  // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
+  {
+    id: 'art.heroOne', label: 'The 1v1 player: one finished character, clothes modelled in (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOne.ts HERO_ONE',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the Closet does not dress it. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=1 for one load.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

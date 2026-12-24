@@ -2702,3 +2702,13 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
   which works on Skateboarding's row, was merged in); and the guest player's hair
   leaves a bald patch at the back of the head today, on phones and desktop.
 - No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed.
+
+## One finished player for 1v1 (carried out on `lane/hero-one`, 2026-12-24)
+
+- **2026-12-24, owner:** "The game doesn't look high quality, mainly the models. What's the best systematic change." The coordinator
+  recommended replacing players built from loose parts with single finished characters: the clothes modelled in, on the same skeleton
+  and moves. Whole outfits swap, instead of mixing any shirt with any shorts.
+- **Owner: "Yes"** to building ONE player for 1v1 first, with nothing in the live game changing until the owner approves it.
+- **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
+- `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
+- The switch is `art.heroOne`, and it ships 0.

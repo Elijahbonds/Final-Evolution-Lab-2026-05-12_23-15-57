@@ -1,0 +1,68 @@
+# build.py: hero-one, start to finish, no hand steps.
+#   <blender python> -P build.py --data <folder with the unpacked CC0 packs: mpfb/ skins02/ system/> --work <scratch> --out <file.glb> [--quick] [--mirror]
+import sys, os, time, pickle; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from body import *; from skinfit import *; from skin_maps import *; from head import *; from shoes import *; from hair import *; from faces import *; import phone as ph
+A = sys.argv[1:]; opt = lambda k, d=None: A[A.index(k) + 1] if k in A else d
+APP = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); DATA, WORK, OUT = opt('--data'), opt('--work'), opt('--out'); os.makedirs(WORK, exist_ok=True); MIRROR = '--mirror' in A; t0 = time.time()
+def say(*a): print(f'[{time.time() - t0:5.0f}s]', *a, flush=True)
+def cached(name, fn):
+    """Kept between runs of the same inputs (delete the work folder for a clean build)."""
+    f = f'{WORK}/{name}.pkl'
+    if f'--re-{name}' not in A and os.path.exists(f): return pickle.load(open(f, 'rb'))
+    v = fn(); pickle.dump(v, open(f, 'wb')); return v
+b = build_body(APP, DATA + '/mpfb/data'); d = Dress(b, WORK + '/field.npz'); say('body')
+J, H = cached('drape', lambda: (jersey(d), shorts(d))); sk = Skin(b); say('drape')
+mj = game_mesh(d, J, .0120, .009, 4); ms = game_mesh(d, H, .0145, .012, 5); mj['nf'] = len(mj['F']); ms['nf'] = len(ms['F']); UP = np.array([0, 1., 0])
+legs = lambda W: W[:, B['LeftUpLeg']] + W[:, B['LeftLeg']] - W[:, B['RightUpLeg']] - W[:, B['RightLeg']]
+for t in ('neck', 'arm'): mj = turn_in(mj, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (lambda r: (r[0], W * .65 + r[1] * .35))(sk.on(P, .002))], (.002, .006))
+def cap(P, N, W): p, w = sk.on(P + UP * .034, .002, legs(W)); return p, W * .5 + w * .5
+ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
+# ── the skin that is left ──
+cov = covered(d, [J, H], b); bare = ~(cov[b['idx']] > .045).all(1); feet = b['p'][:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
+N0 = vnormals(b['p'], b['idx'], b['weld']); P = b['p'] - N0 * (.005 * smoothstep(.004, .022, cov) * (b['p'][:, 1] > 1.0))[:, None]
+masks = {'lips': target_mask(b, ['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'], .22, .55), 'nose': target_mask(b, ['nose/nose-volume-incr', 'nose/nose-point-width-incr'], .2, .8), 'eyes': target_mask(b, ['eyes/l-eye-height2-incr', 'eyes/r-eye-height2-incr'], .1, .6), 'cheek': target_mask(b, ['cheek/l-cheek-volume-incr', 'cheek/r-cheek-volume-incr'], .2, .9)}
+S0 = skin(b['p'], b['W'], d.M); Ns = vnormals(S0, b['idx'], b['weld']); V = np.r_[d.S, J['P'], H['P']]; FF = np.r_[d.F, J['Fw'] + len(d.S), H['Fw'] + len(d.S) + len(J['P'])]
+def all_ao():
+    ao = {g['name']: smooth(ray_ao(g['P'], vnormals(g['P'], g['Fw']), (V, FF), 40), adjacency(g['Fw'], len(g['P'])), 2) for g in (J, H)}; w = b['weld']; u, i = np.unique(w, return_index=True); a = np.zeros(w.max() + 1); a[u] = ray_ao(S0[i], Ns[i], (np.r_[S0, J['P'], H['P']], np.r_[b['idx'], J['Fw'] + len(S0), H['Fw'] + len(S0) + len(J['P'])]), 64); ao['skin'] = a[w]; return ao
+ao = cached('ao', all_ao); say('ao')
+lum = linear(sample(np.asarray(Image.open(DATA + '/skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png').convert('RGB'), float) / 255, b['uv'])).mean(1); masks['hair'] = smoothstep(.034, .014, lum) * (b['p'][:, 1] > 1.56) * (1 - masks['eyes']) * (1 - masks['lips'])
+hr = twists(b, smoothstep(.030, .012, lum) * (b['p'][:, 1] > 1.60)); fw = footwear(b, sk, .82)
+SZ = 1024 if '--quick' in A else 2048
+at, cloth = cached(f'clothmap{SZ}{int(MIRROR)}', lambda: bake((J, H), (mj, ms), SZ, MIRROR, ao)); mj['uv'], ms['uv'] = mesh_uv(at, J, mj), mesh_uv(at, H, ms); say('cloth maps')
+sd = DATA + '/skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage'; src = {k: np.asarray(Image.open(sd + s + '.png').convert('RGB'), float) / 255 for k, s in (('base', ''), ('normal', '_NRM'), ('spec', '_SPEC'))}
+from scipy.ndimage import grey_closing, gaussian_filter
+src['smooth'] = np.stack([gaussian_filter(grey_closing(linear(src['base'][..., k]), 9), 6) for k in range(3)], -1); comp = components(b['idx'], len(b['uv'])); headc = comp[np.argmax(np.where(b['W'][:, B['Head']] > .9, b['p'][:, 1], 0))]; isf = comp[b['idx'][:, 0]] == headc; bh = base_places(b)
+brow = mhclo(DATA + '/system/eyebrows/eyebrow012/eyebrow012.mhclo', bh); bimg = np.asarray(Image.open(DATA + '/system/eyebrows/eyebrow012/eyebrow012.png').convert('RGBA'), float) / 255
+# the head: finer round the eyes, nose, mouth and ears
+Ff = b['idx'][bare & isf]; ears = target_mask(b, ['ears/l-ear-scale-incr', 'ears/r-ear-scale-incr'], .2, .5); fine = np.maximum.reduce([masks['lips'], masks['nose'], masks['eyes']]); mk = (fine[Ff] > .25).all(1)
+pk = Pack(APP, b); say('face pack fits to', pk.fit); b['targets'] = {**{k: v for k, v in b['targets'].items() if k == 'jawOpen'}, **{k: pk.body(k) for k in DESK}}; tn = list(b['targets']); at_ = [N0, b['uv'], b['W'], ao['skin'][:, None], *[masks[k][:, None] for k in masks], *[b['targets'][k] for k in tn]]; Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_); Nf, uf, Wf, aof = at_[:4]; mf = dict(zip(masks, at_[4:4 + len(masks)])); tf = dict(zip(tn, at_[4 + len(masks):])); Nf /= np.linalg.norm(Nf, axis=1, keepdims=True)
+Nf2 = vnormals(Pf, Ff, weld_ids(Pf)); edge = np.unique(np.concatenate(boundary_loop(Ff))); keepn = np.zeros(len(Pf), bool); keepn[edge] = True; Nf = np.where(keepn[:, None], Nf, Nf2); lo, hi = uf.min(0), uf.max(0); uvf = (uf - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048
+Fb = b['idx'][bare & ~isf]; uvb, sc = pack(b['uv'], Fb, 2048); say('faces: head', len(Ff), 'body', len(Fb), 'body uv scale', round(sc, 2))
+fm = cached(f'facemap{SZ}', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, (*brow[:3], bimg), face=True)); say('face maps')
+bm = cached(f'bodymap{SZ}', lambda: bake_skin(SZ, P, N0, Fb, uvb, b['uv'], src, {}, ao['skin'][:, None])); say('body maps')
+eyes = eyeballs(b); em = eye_map(1024 if SZ > 1024 else 512); (lash, lasht), (mouth, moutht) = pk.part('lashes', DESK), pk.part('mouth', DESK); pub = APP + '/public/models/players/face-cc0/'; lim, tim = open(pub + 'lashes.webp', 'rb').read(), open(pub + 'teeth.webp', 'rb').read()
+Fb2, _, Pb, Nb, ub, Wb = compact(Fb, P, N0, uvb, b['W'])
+prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht)]
+for n, m in (('Kit_tops_hero_one', mj), ('Kit_shorts_hero_one', ms)): prims.append(dict(name=n, p=m['P'], n=vnormals(m['P'], m['F'], m['w']), uv=m['uv'], idx=m['F'], W=m['W'], mat='jersey.hero_one' if 'tops' in n else 'shorts.hero_one'))
+mat = lambda n, t, **k: {'name': n, 'pbrMetallicRoughness': {'baseColorTexture': f'@{t}', 'metallicRoughnessTexture': f'@{t}_orm', 'roughnessFactor': 1, 'metallicFactor': 0}, 'normalTexture': f'@{t}_n', 'occlusionTexture': f'@{t}_orm', **k}
+mats = [{'name': 'teeth', 'pbrMetallicRoughness': {'baseColorTexture': '@teeth', 'roughnessFactor': .35, 'metallicFactor': 0}}, mat('skin.face', 'face'), mat('skin', 'body'), {'name': 'eyes', 'pbrMetallicRoughness': {'baseColorTexture': '@eye', 'roughnessFactor': .3, 'metallicFactor': 0}}, {'name': 'hair.brows', 'alphaMode': 'BLEND', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': '@lash', 'roughnessFactor': .7, 'metallicFactor': 0}}, mat('jersey.hero_one', 'cloth', doubleSided=True), mat('shorts.hero_one', 'cloth', doubleSided=True)]
+images = {'eye': em, 'lash': lim, 'teeth': tim}
+for t, s in (('face', fm), ('body', bm), ('cloth', cloth)): images[t] = s['base']; images[t + '_n'] = s['normal']; images[t + '_orm'] = s['orm']
+prims += [dict(name='Kit_shoes_hero_one', **fw, mat='shoes.hero_one'), dict(name='Hair_twists', **hr, mat='hair.twists')]; mats += [mat('shoes.hero_one', 'shoe'), mat('hair.twists', 'hair')]; sm, hm = cached(f'shoemap{SZ}', lambda: shoe_maps(SZ // 2, sk, b)), hair_maps()
+for t, s in (('shoe', sm), ('hair', hm)): images[t] = s['base']; images[t + '_n'] = s['normal']; images[t + '_orm'] = s['orm']
+n = write_glb(OUT, prims, mats, images, b['rig'], extras={'athlete': 'hero_one'}); say('wrote', OUT, 'tris', n, {p['name']: len(p['idx']) for p in prims}, os.path.getsize(OUT) // 1024, 'KB')
+if '--phone' in A:
+    # ── the phone's file ──
+    S = 2048; FP, BP, CP, SP, HP = (0, 0, 1120, 1648), (1120, 0, 928, 928), (0, 0, 1472, 1472), (1472, 0, 576, 576), (1472, 576, 512, 256); uvp = np.where((comp == headc)[:, None], ph.place((b['uv'] - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048, S, *FP), ph.place(uvb, S, *BP)); hand = np.minimum(1, sum(b['W'][:, B[x]] for x in ('LeftHand', 'RightHand')))
+    pn = [k for k in PHONE]; full = dict(p=P, uv=uvp, idx=b['idx'][bare], W=b['W']); keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .25 * (comp == headc); keep = np.clip(keep - .6 * (hand > .5), 0, 1); sk2, st = ph.decimate(full, .56, keep, {k: b['targets'][k] for k in pn}); say('phone skin', len(sk2['idx']))
+    cl = []
+    for g, h_, hb_, it in ((J, .0185, .0135, 4), (H, .0215, .0175, 5)):
+        m = game_mesh(d, g, h_, hb_, it)
+        if g is J:
+            for t in ('neck', 'arm'): m = turn_in(m, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (lambda r: (r[0], W * .65 + r[1] * .35))(sk.on(P, .002))], (.002, .006))
+        else: m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); m = turn_in(m, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
+        cl.append(dict(p=m['P'], n=vnormals(m['P'], m['F'], m['w']), uv=ph.place(mesh_uv(at, g, m), S, *CP), idx=m['F'], W=m['W']))
+    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp = twists(b, smoothstep(.030, .012, lum) * (b['p'][:, 1] > 1.60), .5); hp['uv'] = ph.place(np.clip(hp['uv'], 0, 1), S, *HP); worn = join([*cl, fp, hp]); ey = eyeballs(b, 16, 7)
+    A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth, *CP), (sm, *SP), (hm, *HP)]); im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}
+    for t, m in (('skin', A1), ('worn', A2)): im2[t] = m['base']; im2[t + '_n'] = m['normal']; im2[t + '_orm'] = m['orm']
+    out2 = opt('--phone'); n = write_glb(out2, [dict(name='Body', **sk2, mat='skin', targets=st), dict(name='eyes', **ey, mat='eyes'), dict(name='Kit_hero_one', **worn, mat='jersey.hero_one')], [mat('skin', 'skin'), {'name': 'eyes', 'pbrMetallicRoughness': {'baseColorTexture': '@eye', 'roughnessFactor': .3, 'metallicFactor': 0}}, mat('jersey.hero_one', 'worn', doubleSided=True)], im2, b['rig'], extras={'athlete': 'hero_one'}, quality={k: 100 for k in im2}); say('wrote', out2, 'tris', n, len(sk2['idx']), [len(c['idx']) for c in cl], len(fp['idx']), len(hp['idx']), len(ey['idx']))

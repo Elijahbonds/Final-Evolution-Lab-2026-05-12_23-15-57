@@ -1,0 +1,150 @@
+# garments.py: the jersey (tucked) and the shorts, draped on this body. All heights are the kit male's metres (bind pose).
+from cloth import *
+import math
+deg = math.radians
+SIM = {'LeftArm': axis_angle((0, 0, 1), deg(-52)), 'RightArm': axis_angle((0, 0, 1), deg(52)), 'LeftUpLeg': axis_angle((0, 0, 1), deg(9)), 'RightUpLeg': axis_angle((0, 0, 1), deg(-9))}
+BELT_TOP, BELT_LOW, HEM = 1.036, 0.998, 0.572         # the waistband's edges, the shorts' hem (the knee joint is at 0.488)
+curve = lambda x, xs, ys: np.interp(x, xs, ys)
+from scipy.interpolate import PchipInterpolator
+def pch(xs, ys): f = PchipInterpolator(xs, ys); return lambda x: f(np.clip(x, xs[0], xs[-1]))
+ARMHOLE = pch([1.23, 1.268, 1.282, 1.302, 1.335, 1.37, 1.41, 1.45, 1.50], [.34, .30, .182, .163, .150, .1425, .1395, .141, .146])      # |x| of the armhole's edge by height
+SEAM_Z = pch([.40, .60, .90, 1.0, 1.2, 1.32, 1.42, 1.47], [.035, .035, .030, .035, .034, .012, -.004, -.010])                      # where front meets back
+def neck_field(p):
+    """0 on the collar: a round scoop, deeper in front."""
+    c = np.array([0, 1.468, .004]); v = p - c; a = np.arctan2(np.abs(v[:, 0]), v[:, 2]) / math.pi                                    # 0 = front, 1 = back
+    r = pch([0, .18, .34, .5, .7, 1.0], [.113, .104, .085, .0745, .069, .064])(a); return np.linalg.norm(v * [1, 1, .95], axis=1) - r
+
+class Dress:
+    def __init__(s, body, cache=None):
+        s.b = body; w = body['weld']; F, u, P, W = compact(w[body['idx']], *s._welded(w)); s.F, s.P, s.W = F, P, W; s.M = body['rig'].pose(SIM)
+        # the body the cloth lies on: its small bumps evened out (cloth bridges them)
+        A = adjacency(F, len(P)); y, ax = P[:, 1], np.abs(P[:, 0]); N = vnormals(P, F); Q = taubin(P, A, 14)
+        k = smoothstep(1.17, 1.22, y) * smoothstep(1.34, 1.29, y) * smoothstep(.13, .11, ax); s.Ps = P + (Q - P) * k[:, None]                                     # the chest
+        c = smoothstep(.74, .80, y) * smoothstep(1.0, .93, y) * smoothstep(.13, .06, ax); fr = smoothstep(.02, .06, P[:, 2]); s.Ps = s.Ps + (smooth(s.Ps, A, 30) - s.Ps) * (c * fr)[:, None]
+        for _ in range(40): s.Ps = s.Ps + N * (np.maximum(((smooth(s.Ps, A, 1, 1.0) - s.Ps) * N).sum(1), 0) * c * (1 - fr))[:, None]                   # behind: only filled, never flattened
+        s.S = skin(s.Ps, W, s.M)
+        import os
+        if cache and os.path.exists(cache): z = np.load(cache); f = Field.__new__(Field); f.d, f.lo, f.h, f.n = z['d'], z['lo'], float(z['h']), z['n']; s.field = f
+        else:
+            s.field = Field(s.S, F, (-.50, .36, -.30), (.50, 1.56, .32))
+            if cache: np.savez(cache, d=s.field.d, lo=s.field.lo, h=s.field.h, n=s.field.n)
+    def _welded(s, w):
+        n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = s.b['p']; W[w] = s.b['W']; return P, W
+    def surface(s, keep, offset, it=60):
+        """A taut cloth surface over the kept faces: (sim place 3, bind place 3, weights 22) per vertex."""
+        m = keep(s.P)[s.F].all(1); F, u, X, p, W = compact(s.F[m], s.S, s.P, s.W); 
+        for _ in range(2): X, F, p, W = subdivide(X, F, p, W)
+        A = adjacency(F, len(X)); L = [i for l in boundary_loop(F) for i in l]; fix = np.zeros(len(X), bool); fix[L] = True; off = offset(p)
+        for _ in range(it): X = smooth(X, A, 2, .5, fix); X = push_out(s.field, X, off, 1)
+        return F, np.c_[X, p, W]
+
+def taubin(X, A, n):
+    for _ in range(n): X = smooth(smooth(X, A, 1, .5), A, 1, -.53)
+    return X
+def rest_from(D, fx, fy):
+    """Rest lengths from the taut surface D, eased by fx round the body and fy along it (functions of height)."""
+    def r(e):
+        a, b = D[e[:, 0]], D[e[:, 1]]; v = b - a; y = (a[:, 1] + b[:, 1]) / 2; return np.sqrt((fx(y) ** 2) * (v[:, 0] ** 2 + v[:, 2] ** 2) + (fy(y) * v[:, 1]) ** 2)
+    return r
+
+def jersey(d, h=0.0055, log='jersey'):
+    b = d.b; off = lambda p: .0055 + .016 * smoothstep(1.24, 1.08, p[:, 1])
+    keep = lambda P: (P[:, 1] > .93) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < .27)
+    F, X = d.surface(keep, off); p = X[:, 3:6]
+    F, X, _ = clip(F, X, p[:, 1] - 1.004); F, X, _ = clip(F, X, neck_field(X[:, 3:6]))
+    F, X, _ = clip(F, X, ARMHOLE(X[:, 4]) - np.abs(X[:, 3]))
+    c = components(F, len(X)); k = np.bincount(c).argmax(); F, u, X = compact(F[c[F[:, 0]] == k], X)
+    panels = []
+    for sgn, nm in ((1, 'front'), (-1, 'back')):
+        f, x, _ = clip(F, X, sgn * (X[:, 5] - SEAM_Z(X[:, 4]))); c = components(f, len(x)); k = np.bincount(c).argmax(); f, u, x = compact(f[c[f[:, 0]] == k], x); q = x[:, 3:6]
+        panels.append(Panel('jersey_' + nm, f, x, {'waist': q[:, 1] - 1.004, 'neck': neck_field(q), 'arm': ARMHOLE(q[:, 1]) - np.abs(q[:, 0]), 'seam': (q[:, 2] - SEAM_Z(q[:, 1]))}, ('waist', 'neck', 'arm', 'seam')))
+        print('panel', panels[-1].name, 'tris', len(f), 'curves', [(a, len(i)) for a, i in panels[-1].curves], 'size', np.ptp(panels[-1].U, axis=0).round(3))
+    X, U, Id, F, w, on = triangulate(panels, h)
+    Fw, _, Xw = compact(w[F], first_of(w, X)); D = Xw[:, :3]; bind = Xw[:, 3:6]
+    edge = np.zeros(w.max() + 1); 
+    for i, o in enumerate(on):
+        if 'neck' in o or 'arm' in o: edge[w[i]] = 1
+    A = adjacency(Fw, len(D)); near = np.zeros(len(D)); near[edge > 0] = 1
+    for _ in range(3): near = np.maximum(near, 0.8 * (np.asarray((A > 0) @ (near > 0)).ravel() > 0))
+    base = rest_from(D, pch([1.0, 1.10, 1.22, 1.32, 1.42], [1.045, 1.045, 1.03, 1.015, 1.0]), pch([1.0, 1.10, 1.25, 1.35, 1.45], [1.06, 1.045, 1.025, 1.012, 1.0]))
+    rest = lambda e: base(e) * np.where((near[e[:, 0]] > .7) & (near[e[:, 1]] > .7), .93, 1.0)      # the binding draws the neck and armholes in
+    pin = bind[:, 1] < 1.028; t = D[pin].copy(); t = tight(d.field, t, .0035)
+    gap = lambda P: np.where(P[:, 1] < BELT_TOP + .004, .0135, .0040)
+    P = drape(D, Fw, rest, d.field, gap=gap, pin=(pin, t), steps=300, bend=4e-3, log=log)
+    return dict(panels=panels, U=U, Id=Id, F=F, w=w, on=on, P=P, Fw=Fw, bind=bind, W=Xw[:, 6:28], name='jersey', D=D)
+
+def first_of(w, X): o = np.empty((w.max() + 1, X.shape[1])); o[w[::-1]] = X[::-1]; return o
+def tight(f, P, m):
+    """Onto the surface m off the body, sideways only (a belt does not lift the cloth)."""
+    for _ in range(12):
+        sd, g = query(f, P); g = g * [1, 0, 1]; g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9); P = P + g * (m - sd)[:, None] * .7
+    return P
+
+def shorts(d, h=0.0055, log='shorts'):
+    off = lambda p: curve(p[:, 1], [.50, .57, .70, .84, .93, 1.04], [.024, .023, .018, .012, .009, .008])
+    keep = lambda P: (P[:, 1] > .47) & (P[:, 1] < 1.09) & (np.abs(P[:, 0]) < .27)
+    F, X = d.surface(keep, off, it=50); F, X, _ = clip(F, X, BELT_TOP - X[:, 4]); F, X, _ = clip(F, X, X[:, 4] - HEM)
+    X = np.c_[X, smooth(X[:, :1], adjacency(F, len(X)), 12)]; panels = []
+    for sx, sn in ((1, 'L'), (-1, 'R')):
+        f0, x0, _ = clip(F, X, sx * X[:, -1])
+        for sgn, nm in ((1, 'front'), (-1, 'back')):
+            q = x0[:, 3:6]; f, x, _ = clip(f0, x0, sgn * (q[:, 2] - SEAM_Z(q[:, 1]))); c = components(f, len(x)); k = np.bincount(c).argmax(); f, u, x = compact(f[c[f[:, 0]] == k], x); q = x[:, 3:6]
+            panels.append(Panel(f'shorts_{nm}_{sn}', f, x, {'waist': q[:, 1] - BELT_TOP, 'hem': q[:, 1] - HEM, 'centre': x[:, -1], 'seam': q[:, 2] - SEAM_Z(q[:, 1])}, ('waist', 'hem', 'centre', 'seam')))
+            print('panel', panels[-1].name, 'tris', len(f), 'curves', [(a, len(i)) for a, i in panels[-1].curves], 'size', np.ptp(panels[-1].U, axis=0).round(3))
+    X, U, Id, F, w, on = triangulate(panels, h); Fw, _, Xw = compact(w[F], first_of(w, X)); D = Xw[:, :3]; bind = Xw[:, 3:6]
+    base = rest_from(D, pch([.5, .7, .9, 1.0, 1.05], [1.02, 1.03, 1.035, 1.05, 1.0]), pch([.5, .7, .9, .98, 1.05], [1.02, 1.03, 1.03, 1.03, 1.0]))
+    pin = bind[:, 1] > BELT_LOW; t = tight(d.field, D[pin].copy(), .0095)
+    P = drape(D, Fw, base, d.field, gap=lambda P: np.full(len(P), .0045), pin=(pin, t), steps=300, bend=4e-3, log=log)
+    return dict(panels=panels, U=U, Id=Id, F=F, w=w, on=on, P=P, Fw=Fw, bind=bind, W=Xw[:, 6:28], name='shorts', D=D)
+
+# ── the game mesh: the same pattern at a wider spacing, laid on the draped cloth, its edges turned in to the skin ─────────────────
+def calm(W, bind):
+    """Below the strap a tank hangs from the chest, not from the arm: the arm's pull is handed to the spine there."""
+    W = W.copy(); k = smoothstep(1.35, 1.44, bind[:, 1])
+    for S_ in ('Left', 'Right'):
+        for bn, lo in (('Arm', .10), ('Shoulder', .55)): q = W[:, B[S_ + bn]]; f = lo + (1 - lo) * k; W[:, B['Spine2']] += q * (1 - f); W[:, B[S_ + bn]] = q * f
+    return W
+def fair_edges(g, A, it=170):
+    """A bound edge runs in one clean line: the open edges (and the cloth just inside them) are evened out along themselves."""
+    F = g['Fw']; e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); E = u[c == 1]; n = len(g['P']); L = coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (n, n)).tocsr()
+    P = g['P'].copy(); on = np.zeros(n, bool); on[E] = True; Q = smooth(P, L, it, .5, ~on); D = np.where(on[:, None], Q - P, 0); w = on.astype(float); M = D.copy(); f = w.copy()
+    for _ in range(4): f = np.maximum(f, .7 * np.asarray(A.multiply(f[None, :]).max(1).todense()).ravel()); M = np.where(on[:, None], D, smooth(M, A, 1, 1.0))
+    return P + M * np.where(on, 1, f)[:, None]
+class Hi:
+    """The draped cloth, read at any pattern point."""
+    def __init__(s, d, g, relax):
+        A = adjacency(g['Fw'], len(g['P'])); s.g = g; W0 = calm(g['W'], g['bind']); g['Ws'] = smooth(W0, A, 25); k = smoothstep(.70, .80, g['bind'][:, 1])[:, None] * (g['name'] == 'shorts'); g['Ws'] = g['Ws'] * (1 - k) + smooth(W0, A, 110) * k; g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
+        for pi in range(len(g['panels'])): f = g['F'][(g['Id'][g['F'][:, 0]] == pi)]; s.t[pi] = (f, cKDTree(g['U'][f].mean(1)))
+    def at(s, pi, u, *X):
+        f, t = s.t[pi]; U = s.g['U']; _, c = t.query(u, k=16); q = u[:, None]; a, b, d = (U[f[c][..., i]] for i in range(3)); den = (b[..., 0] - a[..., 0]) * (d[..., 1] - a[..., 1]) - (d[..., 0] - a[..., 0]) * (b[..., 1] - a[..., 1])
+        w1 = ((q[..., 0] - a[..., 0]) * (d[..., 1] - a[..., 1]) - (d[..., 0] - a[..., 0]) * (q[..., 1] - a[..., 1])) / den; w2 = ((b[..., 0] - a[..., 0]) * (q[..., 1] - a[..., 1]) - (q[..., 0] - a[..., 0]) * (b[..., 1] - a[..., 1])) / den
+        W = np.stack([1 - w1 - w2, w1, w2], -1); i = W.min(-1).argmax(1); r = np.arange(len(u)); W = np.clip(W[r, i], 0, 1); W /= W.sum(1, keepdims=True); v = s.g['w'][f[c[r, i]]]
+        return [np.einsum('nk,nkd->nd', W, x[v]) for x in X]
+def game_mesh(d, g, h, hb, relax):
+    hi = Hi(d, g, relax); X, U, Id, F, w, on = triangulate(g['panels'], h, hb); P = np.zeros((len(U), 3)); W = np.zeros((len(U), 22))
+    for pi in range(len(g['panels'])): m = Id == pi; P[m], W[m] = hi.at(pi, U[m], g['Pr'], g['Ws'])
+    n = np.bincount(w); 
+    for a in (P, W): t = np.zeros((len(n), a.shape[1])); np.add.at(t, w, a); a[:] = (t / n[:, None])[w]
+    tags = [set() for _ in n]; 
+    for i, o in enumerate(on): tags[w[i]] |= o
+    return dict(P=P, W=W / W.sum(1, keepdims=True), U=U, Id=Id, F=F, w=w, on=on, tags=tags)
+def loops_of(m, tag):
+    """The open edges of the sewn mesh that run along a named curve, as ordered directed edges (a, b) of split vertices."""
+    F, w = m['F'], m['w']; e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); k = set(map(tuple, w[e])); E = [(a, b) for a, b in e if (w[b], w[a]) not in k and tag in m['tags'][w[a]] and tag in m['tags'][w[b]]]; return np.array(E)
+def turn_in(m, tag, rings, uvstep):
+    """Turn an edge in: rings = functions (P, N, W) → (P, W) of the next row; the pattern coordinates run back into the cloth."""
+    E = loops_of(m, tag); v = np.unique(E); Nw = vnormals(m['P'], m['F'], m['w']); prev = v; at = {a: i for i, a in enumerate(v)}; ids = v
+    # the way into the cloth, on the pattern: off the edge's own direction
+    dr = np.zeros((len(v), 2)); U = m['U']; third = {}
+    for f in m['F']:
+        for k in range(3): third[(f[k], f[(k + 1) % 3])] = f[(k + 2) % 3]
+    for a, b in E:
+        t = U[b] - U[a]; q = np.array([-t[1], t[0]]); q = q * np.sign(q @ (U[third[(a, b)]] - U[a])); q /= np.linalg.norm(q) + 1e-12; dr[at[a]] += q; dr[at[b]] += q
+    dr /= np.linalg.norm(dr, axis=1, keepdims=True); 
+    for r, st in zip(rings, uvstep):
+        P2, W2 = r(m['P'][v], Nw[v], m['W'][v]); new = len(m['P']) + np.arange(len(v)); m['P'] = np.r_[m['P'], P2]; m['W'] = np.r_[m['W'], W2]; m['U'] = np.r_[m['U'], U[v] + dr * st]; m['Id'] = np.r_[m['Id'], m['Id'][v]]
+        nw = m['w'].max() + 1; uq, inv = np.unique(m['w'][v], return_inverse=True); m['w'] = np.r_[m['w'], nw + inv]; m['on'] = m['on'] + [set() for _ in v]; m['tags'] = m['tags'] + [set() for _ in uq]
+        a, b = np.array([at[x] for x in E[:, 0]]), np.array([at[x] for x in E[:, 1]]); m['F'] = np.r_[m['F'], np.stack([ids[b], ids[a], new[a]], 1), np.stack([ids[b], new[a], new[b]], 1)]; ids = new
+        # both sides of a seam stay one place
+        for x in (m['P'], m['W']): t = np.zeros((len(uq), x.shape[1])); np.add.at(t, inv, x[new]); x[new] = (t / np.bincount(inv)[:, None])[inv]
+    return m

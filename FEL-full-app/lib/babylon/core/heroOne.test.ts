@@ -1,0 +1,126 @@
+// lane/hero-one: the finished 1v1 player (heroOne.ts) — the switch reaches one body only, and the two files are what the engine and the
+// budgets need: Gate 0's 22 joints exactly where the kit's are, at most four influences, no torn skin over the clips 1v1 plays.
+import { readFileSync, statSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { FreeCamera, NullEngine, PBRMaterial, Quaternion, Scene, SceneLoader, TransformNode, Vector3 } from '@babylonjs/core';
+import type { AbstractMesh, AssetContainer, Skeleton } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { CharacterAnimator } from '../anim/CharacterAnimator';
+import { buildAuthoredClip, registerAuthoredClips } from '../anim/authored';
+import { scopeForMode } from '../anim/clipScope';
+import { gateContainerRig } from '../anim/rigNormalize';
+import { KIT_BODY_MOBILE_URL, KIT_BODY_URL } from './heroBody';
+import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver } from './heroOne';
+import { SKIN_DRY } from './skinShading';
+
+const pub = (u: string): string => `public${u}`;
+interface Gltf { nodes: { name?: string; mesh?: number }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]; materials: { name: string; normalTexture?: unknown }[]; accessors: { count: number }[] }
+const gltfOf = (u: string): Gltf => { const b = readFileSync(pub(u)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as Gltf; };
+const tris = (g: Gltf): number => g.meshes.reduce((a, m) => a + m.primitives.reduce((s, p) => s + g.accessors[p.indices].count / 3, 0), 0);
+
+describe('the switch', () => {
+  it('ships 0, and at 0 names no file for any mode', () => {
+    expect(HERO_ONE).toBe(0);
+    for (const m of ['onevone', 'dunk', 'threevthree', null]) for (const t of ['mobile', 'desktop', 'high']) expect(heroOneUrl(m, t, HERO_ONE)).toBeNull();
+  });
+  it('on, it reaches 1v1 only, with the phone file on a phone', () => {
+    expect([heroOneUrl('onevone', 'desktop', 1), heroOneUrl('onevone', 'mobile', 1)]).toEqual([HERO_ONE_URL, HERO_ONE_MOBILE_URL]);
+    for (const m of ['dunk', 'dunkduel', 'threevthree', 'threepoint', 'library', '', undefined]) expect(heroOneUrl(m, 'desktop', 1), String(m)).toBeNull();
+    expect([isHeroOneUrl(HERO_ONE_URL), isHeroOneUrl(HERO_ONE_MOBILE_URL), isHeroOneUrl(KIT_BODY_URL.male), isHeroOneUrl(null)]).toEqual([true, true, false, false]);
+  });
+  it('the library asks for it only for the player and falls back to the body it replaced; the Closet leaves a finished body alone', () => {
+    const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
+    expect(lib).toContain("const one = role === 'player' && !mirror ? heroOneUrl(");
+    expect(lib).toContain('if (one) { playerFallback = plan.url; url = one; }');
+    expect(readFileSync('lib/babylon/core/characterPipeline.ts', 'utf8')).toMatch(/if \(isFinishedBody\(spawn\.root\)\) return spawn;[\s\S]*applyIdentity\(spawn, id\)/);
+    const sc = new Scene(new NullEngine()), n = new TransformNode('n', sc); expect(isFinishedBody(n)).toBe(false); markFinished(n); expect(isFinishedBody(n)).toBe(true); expect(isFinishedBody(null)).toBe(false);
+  });
+  it('sweat still reaches a skin whose roughness is a map: dry is the map as painted, wet is shinier; a flat material is written as before', () => {
+    expect(roughOver({ metadata: { felFinished: true } }, SKIN_DRY.roughness, SKIN_DRY.roughness)).toBe(1);
+    expect(roughOver({ metadata: { felFinished: true } }, 0.34, SKIN_DRY.roughness)).toBeCloseTo(0.586, 2);
+    expect([roughOver({ metadata: { felShaded: true } }, 0.34, 0.58), roughOver({}, 0.5, 0.58)]).toEqual([0.34, 0.5]);
+  });
+});
+
+/** The torn-skin read (app/dev/model's stretch(), RETIRED_ATHLETES' measure) of one mesh as it stands. */
+function torn(m: AbstractMesh): { cm: number; over20: number; nan: number } {
+  const rest = m.getVerticesData('position')!, posed = m.getPositionData(true, true)!, idx = m.getIndices()!;
+  const len = (a: ArrayLike<number>, i: number, j: number) => Math.hypot(a[i * 3] - a[j * 3], a[i * 3 + 1] - a[j * 3 + 1], a[i * 3 + 2] - a[j * 3 + 2]);
+  const rs: number[] = []; for (let t = 0; t < idx.length; t += 9) { const r0 = len(rest, idx[t], idx[t + 1]); if (r0 > 1e-3) rs.push(len(posed, idx[t], idx[t + 1]) / r0); }
+  rs.sort((x, y) => x - y); const k = rs[rs.length >> 1] || 1; let cm = 0, over20 = 0, nan = 0;
+  for (let v = 0; v < posed.length; v++) if (!Number.isFinite(posed[v])) nan++;
+  for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const g = len(posed, a, b) - k * len(rest, a, b); if (g > cm) cm = g; if (g > 0.2) over20++; }
+  return { cm: cm * 100, over20, nan };
+}
+const CLIPS = ['idle_stand', 'run', 'jumpshot', 'dunk_finish_tomahawk', 'dunk_flush_two', 'dunk_land_absorb_deep', 'bball_finger_roll', 'bball_layup_gather', 'bball_crossover_left', 'bball_defend_slide_left', 'bball_def_lunge_left', 'bball_ankle_slip'];
+interface RigUp { scene: Scene; c: AssetContainer; sk: Skeleton; meshes: AbstractMesh[]; animator: CharacterAnimator; bind: Map<TransformNode, { p: Vector3; q: Quaternion }> }
+async function up(file: string): Promise<RigUp> {
+  const scene = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 1, -3), scene); (scene.metadata ??= {}).felModeId = 'onevone';
+  const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(file).toString('base64'), scene, undefined, '.glb');
+  gateContainerRig(c, file); c.addAllToScene(); for (const g of c.animationGroups) g.stop();
+  const sk = c.skeletons[0], bind = new Map<TransformNode, { p: Vector3; q: Quaternion }>();
+  for (const b of sk.bones) { const n = b.getTransformNode(); if (n) bind.set(n, { p: n.position.clone(), q: (n.rotationQuaternion ?? Quaternion.Identity()).clone() }); }
+  const animator = new CharacterAnimator(scene, c.animationGroups); registerAuthoredClips(animator, scene, sk, scopeForMode('onevone'));
+  return { scene, c, sk, meshes: c.meshes.filter((m) => !!m.skeleton && m.getTotalVertices() > 0), animator, bind };
+}
+function worst(r: RigUp): { cm: number; over20: number; nan: number; clips: number; at: string } {
+  const out = { cm: 0, over20: 0, nan: 0, clips: 0, at: '' };
+  for (const clip of CLIPS) {
+    let g = r.scene.animationGroups.find((x) => x.name === clip);
+    if (!g) { buildAuthoredClip(r.animator, r.scene, r.sk, clip); g = r.scene.animationGroups.find((x) => x.name === clip); }
+    if (!g?.targetedAnimations.length) continue; out.clips++;
+    for (let i = 0; i < 6; i++) {
+      for (const [n, t] of r.bind) { n.position.copyFrom(t.p); n.rotationQuaternion = t.q.clone(); }
+      const at = g.from + ((g.to - g.from) * i) / 5;
+      for (const ta of g.targetedAnimations) if (ta.animation.targetProperty === 'rotationQuaternion') (ta.target as TransformNode).rotationQuaternion = (ta.animation.evaluate(at) as Quaternion).clone();
+      for (const n of r.bind.keys()) n.computeWorldMatrix(true); r.sk.prepare(true);
+      for (const m of r.meshes) { const s = torn(m); if (s.cm > out.cm) { out.cm = s.cm; out.at = `${m.name} in ${clip}`; } out.over20 = Math.max(out.over20, s.over20); out.nan += s.nan; }
+    }
+  }
+  return out;
+}
+
+// a retired body out of git history, to check the measure on a body the eye retired: TORN_GLB=<file> npx vitest run …/heroOne.test.ts
+it.runIf(!!process.env.TORN_GLB)('the measure retires a body the eye retired', async () => { const w = worst(await up(process.env.TORN_GLB!)); console.info('torn', JSON.stringify(w)); expect(w.over20).toBeGreaterThan(300); }, 240_000);
+
+describe('the files', () => {
+  const rigs: Record<string, RigUp> = {};
+  beforeAll(async () => { for (const u of [HERO_ONE_URL, HERO_ONE_MOBILE_URL, KIT_BODY_URL.male]) rigs[u] = await up(pub(u)); }, 240_000);
+  const both = [HERO_ONE_URL, HERO_ONE_MOBILE_URL];
+
+  it('stand on the kit male’s 22 joints, each within a tenth of a millimetre', () => {
+    const at = (r: RigUp) => new Map(r.sk.bones.map((b) => { const m = b.getAbsoluteInverseBindMatrix().clone().invert(); return [b.name, m.getTranslation()] as const; }));
+    const kit = at(rigs[KIT_BODY_URL.male]);
+    for (const u of both) { const mine = at(rigs[u]); expect([...mine.keys()].sort()).toEqual([...kit.keys()].sort()); expect(mine.size).toBe(22); for (const [n, p] of mine) expect(Vector3.Distance(p, kit.get(n)!), `${u} ${n}`).toBeLessThan(1e-4); }
+  });
+  it('carry at most four influences a vertex, and no bone’s name on a mesh', () => {
+    const bones = new Set(rigs[KIT_BODY_URL.male].sk.bones.map((b) => b.name));
+    for (const u of both) for (const m of gltfOf(u).meshes) { expect(bones.has(m.name), m.name).toBe(false); for (const p of m.primitives) expect(Object.keys(p.attributes).filter((k) => /JOINTS|WEIGHTS/.test(k)).sort()).toEqual(['JOINTS_0', 'WEIGHTS_0']); }
+  });
+  it('hold their budgets: 45,000 to 60,000 triangles on desktop; on a phone no more than today’s phone body, in its file size too', () => {
+    const d = tris(gltfOf(HERO_ONE_URL)); expect(d).toBeGreaterThanOrEqual(45_000); expect(d).toBeLessThanOrEqual(60_000);
+    // what today's phone body draws: its body, eyes, one shirt, one pair of shorts and one pair of shoes (the kit file holds them all)
+    const kit = gltfOf(KIT_BODY_MOBILE_URL.male), one = (re: RegExp) => { const m = kit.meshes.find((x) => re.test(x.name))!; return m.primitives.reduce((s, p) => s + kit.accessors[p.indices].count / 3, 0); };
+    const today = one(/^Body/) + one(/^eyes/i) + one(/tops/) + one(/shorts/) + one(/shoes/);
+    expect(tris(gltfOf(HERO_ONE_MOBILE_URL))).toBeLessThanOrEqual(today);
+    expect(statSync(pub(HERO_ONE_MOBILE_URL)).size).toBeLessThanOrEqual(statSync(pub(KIT_BODY_MOBILE_URL.male)).size);
+  });
+  it('every part but the eyes, teeth and lashes has a normal map; the names the engine tints by are there', () => {
+    for (const u of both) { const g = gltfOf(u); for (const m of g.materials) if (!/^(eyes|teeth|hair\.brows)$/.test(m.name)) expect(m.normalTexture, `${u} ${m.name}`).toBeTruthy(); const names = g.materials.map((m) => m.name); expect(names.some((n) => n.startsWith('skin'))).toBe(true); expect(names).toContain('eyes'); expect(names.some((n) => n.startsWith('jersey.'))).toBe(true); }
+  });
+  it('carry the face’s blink, brow and mouth shapes', () => {
+    for (const u of both) { const t = gltfOf(u).meshes.flatMap((m) => m.extras?.targetNames ?? []); for (const n of ['eyeBlinkLeft', 'eyeBlinkRight', 'browDownLeft', 'mouthSmileRight', 'mouthPressLeft']) expect(t, `${u} ${n}`).toContain(n); }
+  });
+  it('do not tear: no edge past 20 cm over the clips 1v1 plays (and the measure does find a torn body)', () => {
+    for (const u of both) { const w = worst(rigs[u]); expect(w.clips).toBeGreaterThanOrEqual(11); expect(w, `${u} ${JSON.stringify(w)}`).toMatchObject({ over20: 0, nan: 0 }); }
+    const kit = worst(rigs[KIT_BODY_URL.male]); expect(kit.over20, JSON.stringify(kit)).toBe(0);
+    // the known-bad: the same kit body with every fortieth vertex tied to the wrong hand
+    const bad = rigs[KIT_BODY_URL.male], body = bad.meshes.find((m) => m.name === 'Body') ?? bad.meshes[0], j = Float32Array.from(body.getVerticesData('matricesIndices')!), w = Float32Array.from(body.getVerticesData('matricesWeights')!), hand = bad.sk.bones.findIndex((b) => b.name === 'RightHand');
+    for (let v = 0; v < j.length / 4; v += 40) { j.set([hand, 0, 0, 0], v * 4); w.set([1, 0, 0, 0], v * 4); }
+    body.setVerticesData('matricesIndices', j); body.setVerticesData('matricesWeights', w); expect(worst(bad).over20).toBeGreaterThan(300);
+  }, 240_000);
+  it('the finishing pass keeps the file’s own maps', () => {
+    const r = rigs[HERO_ONE_URL]; const n = finishHeroOne(r.meshes, r.scene, 'desktop'); expect(n).toBe(gltfOf(HERO_ONE_URL).materials.length);
+    for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); } }
+  });
+});

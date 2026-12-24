@@ -1,0 +1,118 @@
+// hero-one's pictures: the REAL 1v1 (the static zone page of scripts/probes/models-q/build-site.mjs), loaded once with today's player and
+// once with the finished one (art.heroOne 1), the same seed and clock. At game second SHOT_AT the clock stops; the first load's bones,
+// ball and camera are put on the second, so both sides draw the same pose from the same camera. Then the same for a few clips, sampled
+// off the player's own animator. It also reads the torn-skin measure (app/dev/model's M.stretch, RETIRED_ATHLETES') over STRETCH_CLIPS.
+//   PAGE=http://127.0.0.1:3989/zone.html PROFILE=desktop|portrait SIDES=today,hero OUT=<dir> npx tsx scripts/probes/hero-one/shots.mts
+import { chromium, type Page } from 'playwright-core';
+import fs from 'node:fs';
+import sharp from 'sharp';
+import { chromiumExe } from '../_chromium.mts';
+const PAGE = process.env.PAGE ?? 'http://127.0.0.1:3989/zone.html', OUT = process.env.OUT ?? '/tmp/hero-one-shots', PROFILE = process.env.PROFILE ?? 'portrait';
+const SIDES = (process.env.SIDES ?? 'today,hero').split(','), SHOT_AT = Number(process.env.SHOT_AT ?? 3), ONLY = (process.env.ONLY ?? '').split(',').filter(Boolean), IDLE = 3000;
+const PLAY_RASTER = Number(process.env.PLAY_RASTER ?? (PROFILE === 'desktop' ? 3 : 4));
+const VIEW: Record<string, { width: number; height: number; dpr: number; mobile: boolean }> = { desktop: { width: 1280, height: 800, dpr: 1, mobile: false }, portrait: { width: 390, height: 844, dpr: 3, mobile: true }, landscape: { width: 844, height: 390, dpr: 3, mobile: true } };
+/** name, pose ('live' = as the game stood; else clip@share of its length), the bone looked at, its lift, distance, angle round the body (deg, 0 = from in front), camera lift */
+type Shot = [string, string, string, number, number, number, number];
+const SHOTS: Shot[] = [
+  ['play', 'live', '', 0, 0, 0, 0],
+  ['face', 'bball_idle_stand@0.2', 'Head', 0.085, 0.62, 28, 0.0],
+  ['waist', 'bball_idle_stand@0.2', 'Spine2', 0.04, 1.75, 25, 0.05],
+  ['full', 'bball_idle_stand@0.2', 'Hips', -0.02, 3.3, 25, 0.1],
+  ['behind', 'bball_idle_stand@0.2', 'Spine1', 0.0, 2.6, 200, 0.15],
+  ['shoes', 'bball_idle_stand@0.2', 'LeftFoot', 0.05, 1.1, 50, 0.3],
+  ['arms', 'jumpshot@0.45', 'Spine2', 0.12, 2.1, 30, 0.0],
+  ['dunk', 'dunk_finish_tomahawk@0.45', 'Hips', 0.15, 3.4, 40, -0.3],
+  ['layup', 'layup@0.5', 'Hips', 0.15, 3.2, -35, -0.1],
+  ['crouch', 'crossover@0.5', 'Hips', -0.1, 2.9, 30, 0.1],
+  ['stance', 'defense_stance@0.5', 'Hips', -0.1, 2.9, -30, 0.1],
+  ['run', 'run@0.3', 'Hips', 0.0, 3.2, 60, 0.05],
+];
+const STRETCH_CLIPS = (process.env.STRETCH_CLIPS ?? 'idle_stand,run,dunk_finish_tomahawk,jumpshot,layup,crossover,defense_stance,bball_idle_stand').split(',');
+fs.mkdirSync(OUT, { recursive: true });
+const INIT = `(() => {
+  const rn = performance.now.bind(performance); let vt = rn(), lastTs = -1, lr = rn(); const raf = window.requestAnimationFrame.bind(window);
+  window.__freeze = false; window.__name = (f) => f;
+  performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > ${IDLE}) { vt += r - lr; lr = r; } return vt; };
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== lastTs) { lastTs = ts; if (!window.__freeze) vt += 1000 / 60; lr = rn(); } cb(vt); });
+  let t = 7 >>> 0; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  const D = 1.7e12; Date.now = () => D; const st = window.setTimeout.bind(window); window.setTimeout = (fn, ms, ...a) => st(fn, ms === 20000 ? 300000 : ms, ...a);
+})()`;
+const PLAY = `(() => { const dev = window.__FEL_DEV__, e = dev.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * ${PLAY_RASTER}); window.__t0 = performance.now();
+  e.onEndFrameObservable.add(() => { if ((performance.now() - window.__t0) / 1000 >= ${SHOT_AT}) window.__freeze = true; }); })()`;
+const RIG = (P: string | null): string => `(() => {
+  const scene = window.__FEL_DEV__.scene, cam = scene.activeCamera, V = cam.position.constructor, bodies = window.__LODAB.recs.filter((r) => !r.body.root.isDisposed());
+  const role = (r) => r.body.__fel.role, me = bodies.find((r) => role(r) === 'player');
+  const arr = (n) => { const q = n.rotationQuaternion; return [n.position.asArray(), q ? [q.x, q.y, q.z, q.w] : null, n.rotation.asArray(), n.scaling.asArray()]; };
+  const bones = (r) => { const m = new Map(); for (const x of r.body.skeleton.bones) { const t = x.getTransformNode(); if (t) m.set(x.name, t); } return m; };
+  let Q = null; for (const r of bodies) for (const n of bones(r).values()) if (n.rotationQuaternion && !Q) Q = n.rotationQuaternion;
+  const put = (n, l) => { n.position.fromArray(l[0]); if (l[1]) { if (!n.rotationQuaternion) n.rotationQuaternion = Q.clone(); n.rotationQuaternion.set(l[1][0], l[1][1], l[1][2], l[1][3]); } else { n.rotationQuaternion = null; n.rotation.fromArray(l[2]); } n.scaling.fromArray(l[3]); };
+  const chain = (r) => { const o = []; for (let n = r; n; n = n.parent) o.push(n); return o; };
+  const balls = () => scene.meshes.filter((m) => /ball/i.test(m.name) && !m.skeleton && !m.isDisposed());
+  let P = ${P ?? 'null'};
+  if (!P) {
+    P = { bodies: bodies.map((r) => ({ role: role(r), on: r.body.root.isEnabled(), chain: chain(r.body.root).map(arr), bones: [...bones(r)].map(([k, n]) => [k, arr(n)]) })), balls: balls().map((m) => [m.name, arr(m)]), clips: {},
+      cam: { p: cam.position.asArray(), t: cam.getTarget().asArray(), up: cam.upVector.asArray(), fov: cam.fov, minZ: cam.minZ } };
+    // each clip's pose, read off the player's own groups (the animation's value at that frame, on top of the live pose)
+    const live = P.bodies.find((q) => q.role === 'player').bones, bm = bones(me);
+    for (const key of ${JSON.stringify([...new Set(SHOTS.map((s) => s[1]).filter((k) => k !== 'live'))])}) { const [clip, f] = key.split('@'); if (!me.body.animator.clipNames.has(clip)) { P.clips[key] = null; continue; }
+      me.body.animator.play(clip, { loop: true }); const g = me.body.animator.currentGroup; const at = g.from + (g.to - g.from) * Number(f); for (const [k, l] of live) put(bm.get(k), l);
+      for (const ta of g.targetedAnimations) { const v = ta.animation.evaluate(at), p = ta.animation.targetProperty, n = ta.target; if (p === 'rotationQuaternion' && n.rotationQuaternion) n.rotationQuaternion.copyFrom(v); else if ((p === 'position') && n.position && v.asArray) n.position.copyFrom(v); }
+      P.clips[key] = [...bm].map(([k, n]) => [k, arr(n)]); }
+  }
+  const left = bodies.slice(), match = P.bodies.map((q) => { const i = left.findIndex((r) => role(r) === q.role); return i < 0 ? null : left.splice(i, 1)[0]; });
+  const R = window.__RIG = { P, scene, V, me, bones, cam: null, clip: null };
+  const apply = () => {
+    P.bodies.forEach((q, k) => { const r = match[k]; if (!r) return; if (r.body.root.isEnabled(false) !== q.on) r.body.root.setEnabled(q.on); const c = chain(r.body.root), b = bones(r); q.chain.forEach((l, i) => { if (c[i]) put(c[i], l); });
+      for (const [n, l] of (q.role === 'player' && R.clip) || q.bones) { const t = b.get(n); if (t) put(t, l); } });
+    for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); if (R.clip) m.position.y = -50; }
+    const c = scene.activeCamera, q = R.cam, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = q ? 0.62 : C.fov; c.minZ = q ? 0.05 : C.minZ;
+  };
+  R.apply = apply; scene.onBeforeRenderObservable.add(apply); scene.onBeforeActiveMeshesEvaluationObservable.add(apply, undefined, true);
+  const st = (m) => m.isVisible && m.isEnabled(false) && !m.name.startsWith('__');
+  return { P: ${P ? 'null' : 'JSON.stringify(P)'}, bodies: match.map((r) => r && r.body.__fel), noClip: Object.keys(P.clips).filter((k) => !P.clips[k]), tris: match.map((r) => r ? r.body.root.getChildMeshes(false).filter(st).reduce((a, m) => a + m.getTotalIndices() / 3, 0) : 0),
+    parts: me.body.root.getChildMeshes(false).filter(st).map((m) => m.name + ':' + (m.material && m.material.name) + ':' + m.getTotalIndices() / 3) };
+})()`;
+const CAMERA = (s: Shot): string => `(() => { const R = window.__RIG, V = R.V; R.clip = ${JSON.stringify(s[1])} === 'live' ? null : R.P.clips[${JSON.stringify(s[1])}]; if (${JSON.stringify(s[1])} !== 'live' && !R.clip) return 'no clip';
+  if (!${JSON.stringify(s[2])}) { R.cam = null; return 'ok'; } R.apply(); const b = R.bones(R.me), at = (n) => { const t = b.get(n); t.computeWorldMatrix(true); return t.getAbsolutePosition().clone(); };
+  const L = at('LeftUpLeg'), Q = at('RightUpLeg'), h = at(${JSON.stringify(s[2])}); let fx = Q.z - L.z, fz = L.x - Q.x; const toe = at('LeftToeBase'), ank = at('LeftFoot'); if (fx * (toe.x - ank.x) + fz * (toe.z - ank.z) < 0) { fx = -fx; fz = -fz; } const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+  const a = ${s[5]} * Math.PI / 180, rx = fx * Math.cos(a) - fz * Math.sin(a), rz = fx * Math.sin(a) + fz * Math.cos(a), t = new V(h.x, h.y + ${s[3]}, h.z); R.cam = { t, p: new V(t.x + rx * ${s[4]}, Math.max(0.12, t.y + ${s[6]}), t.z + rz * ${s[4]}) }; return 'ok'; })()`;
+const settle = async (p: Page, n: number): Promise<void> => { const f0 = await p.evaluate(() => (window as any).__RIG.scene.getFrameId()) as number; while ((await p.evaluate(() => (window as any).__RIG.scene.getFrameId()) as number) < f0 + n) await p.waitForTimeout(100); };
+async function grab(p: Page): Promise<Buffer> {
+  await settle(p, 5);
+  const url = await p.evaluate(`(() => { const R = window.__RIG, e = R.scene.getEngine(), c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw);
+    for (let i = 0; i < 4; i++) { e.beginFrame(); R.scene.render(); e.endFrame(); } const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/png'); e.setHardwareScalingLevel(hw); return u; })()`) as string;
+  return Buffer.from(url.split(',')[1], 'base64');
+}
+// app/dev/model/loader.tsx's stretch(), on the player's own parts, over each clip at six moments
+const STRETCH = `(() => { const R = window.__RIG, me = R.me, bm = R.bones(me), live = R.P.bodies.find((q) => q.role === 'player').bones; const out = {}; const put = (n, l) => { n.position.fromArray(l[0]); if (l[1] && n.rotationQuaternion) n.rotationQuaternion.set(l[1][0], l[1][1], l[1][2], l[1][3]); };
+  const meshes = me.body.meshes.filter((m) => m.skeleton && m.getTotalVertices() > 0 && m.isVisible && m.isEnabled(false));
+  const meas = (m) => { const rest = m.getVerticesData('position'), posed = m.getPositionData(true, true), idx = m.getIndices(); if (!rest || !posed || !idx) return null; const len = (a, i, j) => Math.hypot(a[i * 3] - a[j * 3], a[i * 3 + 1] - a[j * 3 + 1], a[i * 3 + 2] - a[j * 3 + 2]);
+    const rs = []; for (let t = 0; t < idx.length; t += 9) { const r0 = len(rest, idx[t], idx[t + 1]); if (r0 > 1e-3) rs.push(len(posed, idx[t], idx[t + 1]) / r0); } rs.sort((x, y) => x - y); const k = rs[rs.length >> 1] || 1; let nan = 0, mg = 0, o8 = 0, o20 = 0; for (let v = 0; v < posed.length; v++) if (!Number.isFinite(posed[v])) nan++;
+    for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const g = len(posed, a, b) - k * len(rest, a, b); if (!Number.isFinite(g)) continue; if (g > mg) mg = g; if (g > .08) o8++; if (g > .2) o20++; } return { mg, o8, o20, nan }; };
+  for (const clip of ${JSON.stringify(STRETCH_CLIPS)}) { if (!me.body.animator.clipNames.has(clip)) { out[clip] = 'no clip'; continue; } me.body.animator.play(clip, { loop: true }); const g = me.body.animator.currentGroup; let w = { cm: 0, over8: 0, over20: 0, nan: 0, part: '' };
+    for (let i = 0; i < 6; i++) { const at = g.from + (g.to - g.from) * i / 5; for (const [k, l] of live) put(bm.get(k), l); for (const ta of g.targetedAnimations) { const v = ta.animation.evaluate(at); if (ta.animation.targetProperty === 'rotationQuaternion' && ta.target.rotationQuaternion) ta.target.rotationQuaternion.copyFrom(v); }
+      for (const n of bm.values()) n.computeWorldMatrix(true); me.body.skeleton.prepare(true); for (const m of meshes) { const s = meas(m); if (!s) continue; if (s.mg * 100 > w.cm) { w.cm = +(s.mg * 100).toFixed(1); w.part = m.name; } w.over8 = Math.max(w.over8, s.o8); w.over20 = Math.max(w.over20, s.o20); w.nan += s.nan; } }
+    out[clip] = w; } return out; })()`;
+const v = VIEW[PROFILE], t0 = Date.now(), say = (m: string): void => console.log(`[${PROFILE} ${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
+const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let P: string | null = process.env.POSE && fs.existsSync(process.env.POSE) ? fs.readFileSync(process.env.POSE, 'utf8') : null; const cams: Record<string, string> = {}, pics: Record<string, Record<string, Buffer>> = {}, info: Record<string, unknown> = {};
+for (const side of SIDES) {
+  const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.mobile, hasTouch: v.mobile }); await ctx.addInitScript({ content: INIT }); const p = await ctx.newPage(); p.setDefaultTimeout(400000);
+  p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (/FEL-CHAR\]|FEL-ART|GATE|failed|Unable/i.test(m.text())) say(`${side} ${m.text().slice(0, 260)}`); });
+  const got: string[] = []; p.on('request', (r) => { if (/hero-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
+  try {
+    await p.goto(`${PAGE}?mode=onevone&perf=off${side === 'hero' ? `&feel=${encodeURIComponent('{"art.heroOne":1}')}` : ''}`, { waitUntil: 'domcontentloaded' });
+    for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
+    const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
+    await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
+    const r = await p.evaluate(RIG(P)) as { P: string | null; bodies: unknown[]; tris: number[]; noClip: string[]; parts: string[] }; if (r.P) { P = r.P; fs.writeFileSync(`${OUT}/pose-${PROFILE}.json`, P); }
+    say(`${side} bodies ${JSON.stringify(r.bodies)} tris ${r.tris} noClip ${r.noClip} hero-one files ${got}`); info[side] = { ...r, P: undefined, files: got }; await settle(p, 14); pics[side] = {};
+    for (const s of SHOTS) { if (ONLY.length && !ONLY.includes(s[0])) continue; const ok = await p.evaluate(CAMERA(s)) as string; if (ok !== 'ok') { say(`${side} ${s[0]}: ${ok}`); continue; }
+      if (cams[s[0]]) await p.evaluate(`(() => { const R = window.__RIG, c = ${cams[s[0]]}; R.cam = c ? { p: R.V.FromArray(c.p), t: R.V.FromArray(c.t) } : null; })()`); else cams[s[0]] = await p.evaluate(`(() => { const q = window.__RIG.cam; return JSON.stringify(q ? { p: q.p.asArray(), t: q.t.asArray() } : null); })()`) as string;
+      pics[side][s[0]] = await grab(p); await sharp(pics[side][s[0]]).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${s[0]}-${side}.jpg`); say(`${side} ${s[0]}`); }
+    if (process.env.STRETCH === '1') { const st = await p.evaluate(STRETCH); (info[side] as Record<string, unknown>).stretch = st; say(`${side} stretch ${JSON.stringify(st)}`); }
+  } catch (e) { say(`${side} FAILED ${(e as Error).message.slice(0, 500)}`); } finally { await ctx.close().catch(() => undefined); }
+}
+for (const s of SHOTS) { const have = SIDES.filter((q) => pics[q]?.[s[0]]); if (have.length < 2) continue; const tiles = await Promise.all(have.map((q) => sharp(pics[q][s[0]]).resize({ height: 900 }).toBuffer())); const m = await Promise.all(tiles.map((t) => sharp(t).metadata())); let x = 0; const at = m.map((q) => { const o = x; x += q.width! + 6; return o; });
+  await sharp({ create: { width: x - 6, height: 900, channels: 3, background: '#fff' } }).composite(tiles.map((t, i) => ({ input: t, left: at[i], top: 0 }))).jpeg({ quality: 92 }).toFile(`${OUT}/${PROFILE}-${s[0]}-pair.jpg`); }
+fs.writeFileSync(`${OUT}/${PROFILE}.json`, JSON.stringify(info, null, 1)); await b.close(); process.exit(0);
