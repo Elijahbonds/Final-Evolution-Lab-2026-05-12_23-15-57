@@ -16,6 +16,7 @@
 
 import type { Scene } from '@babylonjs/core';
 import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
+import { FIELD_PHONE_CEILING, fieldPhoneFxOn } from '../modes/fieldPhoneFx';   // lane/field-perf: golf's, the tiebreak's and Aero Aces' phone ceilings (perf.golfPhoneFx, perf.fieldPhoneFx)
 import { playPhoneCeiling } from '../modes/playPhoneFx';   // lane/play-fixes: skate, kart and carnival (perf.playPhoneFx, ships 0)
 import { fightPhoneFxOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 
@@ -69,6 +70,7 @@ export const FIGHT_PHONE_STEADY_CAP: Readonly<Record<string, Readonly<Record<str
 function ceilingFor(id: string): number | undefined {
   const own = PHONE_MODE_CEILING[id];
   if (own !== undefined) return own;
+  if (FIELD_PHONE_CEILING[id] !== undefined) return fieldPhoneFxOn(id) ? FIELD_PHONE_CEILING[id] : undefined;   // lane/field-perf: only with its knob on
   return fightPhoneFxOn() ? FIGHT_PHONE_CEILING[id] : undefined;
 }
 function steadyPinFor(id: string, kind: string): number | undefined {

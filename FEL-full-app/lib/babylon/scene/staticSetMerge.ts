@@ -40,13 +40,13 @@ const shapeKind = (k: string): boolean => !/^(world\d|previousWorld\d|instanceCo
 const LIGHT_KIND = 'instanceColor';
 
 /** Why this mesh cannot be part of a merged set ('' = it can). */
-export function whyNotStill(m: AbstractMesh): string {
+export function whyNotStill(m: AbstractMesh, underHidden = false): string {
   if (!(m instanceof Mesh) || m.getClassName() !== 'Mesh') return 'not a plain mesh';
   if (m.isDisposed() || !m.geometry || !m.subMeshes || m.subMeshes.length !== 1 || !m.getIndices()?.length) return 'no geometry';
   if (m.name.startsWith('__')) return 'a batch already';
   if (m.skeleton || m.morphTargetManager || m.bakedVertexAnimationManager || m.getLODLevels().length || m.instances.length) return 'not modelled';
   if (m.billboardMode !== 0 || m.infiniteDistance) return 'follows the camera';
-  if (!m.isEnabled() || !m.isVisible || m.visibility !== 1) return 'not shown';
+  if (!m.isEnabled(!underHidden) || !m.isVisible || m.visibility !== 1) return 'not shown';   // underHidden (field-perf): a hidden PARENT is no reason, its zone waits with it
   if (m.layerMask !== DEFAULT_LAYER || m.renderingGroupId !== 0 || m.renderOutline || m.renderOverlay) return 'its own pass';
   if (m.onBeforeRenderObservable.hasObservers() || m.onBeforeDrawObservable.hasObservers()) return 'a draw hook';
   const mat = m.material;
@@ -58,6 +58,19 @@ export function whyNotStill(m: AbstractMesh): string {
     if (Object.keys(userOf(m)).some((k) => k !== LIGHT_KIND)) return 'copy data';
   }
   return '';
+}
+
+/**
+ * field-perf: WHOSE COPIES A THIN-INSTANCED PIECE REALLY DRAWS. A kit model's tinted master is a clone of the plain one and shares its
+ * geometry, and Babylon keeps the copies' matrices ON the geometry: of two masters on one geometry the last to upload wins, and the other
+ * draws at ITS places (VenueProps' tinted and plain rocks, on desktop as on a phone). Baking such a piece from its own list would show
+ * copies the player has never seen. Returns the mesh whose list is on the geometry, or null when it is this piece's own.
+ */
+export function copiesOwner(m: Mesh): Mesh | null | 'unknown' {
+  const on = (m.geometry?.getVertexBuffer('world0') as unknown as { _buffer?: unknown } | null | undefined)?._buffer;
+  if (!m.hasThinInstances || !on || thinOf(m)?.matrixBuffer === on) return null;
+  const all = (m.geometry as unknown as { _meshes?: Mesh[] })._meshes ?? [];
+  return all.find((x) => x !== m && x.hasThinInstances && thinOf(x)?.matrixBuffer === on) ?? 'unknown';
 }
 
 const MAT_NAMES = new Set(['name', 'id', 'uniqueId', 'metadata', 'reservedDataStore', 'customType', 'tags']);
@@ -91,10 +104,10 @@ export function groupKey(m: Mesh): string {
 }
 
 export interface Baked { data: Record<string, number[]>; indices: number[]; vertices: number }
-/** Bake every copy of `m` into `out`, in world space. */
-export function bakeInto(m: Mesh, out: Baked): void {
+/** Bake every copy of `m` into `out`, in world space. `at0` (field-perf): the copies' matrices it really draws with, when they are another's (copiesOwner). */
+export function bakeInto(m: Mesh, out: Baked, at0: Float32Array | null = null): void {
   const world = m.computeWorldMatrix(true), mirrored = world.determinant() < 0;
-  const thin = m.hasThinInstances ? thinOf(m)!.matrixData! : null, n = thin ? m.thinInstanceCount : 1;
+  const thin = m.hasThinInstances ? at0 ?? thinOf(m)!.matrixData! : null, n = thin ? m.thinInstanceCount : 1;
   const sub = m.subMeshes[0], idx = m.getIndices()!, total = m.getTotalVertices(), lights = userOf(m)[LIGHT_KIND];
   const at = Matrix.Identity();
   for (let c = 0; c < n; c++) {
@@ -145,7 +158,7 @@ export function definesDiffer(a: string, b: string): string {
 const definesOf = (s: SubMesh | undefined): string | null => (s?.materialDefines as { toString(): string } | null | undefined)?.toString() ?? null;
 const sameLights = (a: readonly Light[], b: readonly Light[]): boolean => a.length === b.length && a.every((l, i) => l === b[i]);
 
-interface Piece { mesh: Mesh; sub: number; material: Material | null; thin: Float32Array | null; count: number; flag: number; world: Float32Array; layerMask: number }
+interface Piece { mesh: Mesh; sub: number; material: Material | null; thin: Float32Array | null; count: number; flag: number; world: Float32Array; layerMask: number; }
 interface Batch { merged: Mesh; multi: MultiMaterial; pieces: Piece[]; ready: boolean; on: boolean; gone: boolean; waited: number; why: string }
 
 export interface StaticSetHandle {
@@ -172,8 +185,17 @@ function pieceChanged(p: Piece): string {
   return '';
 }
 
+/** field-perf: `zone` names the part of the set a piece is shown and hidden with (the quiz keeps several venues and shows one). Pieces of
+ *  different zones never share a merged mesh, and a zone whose parent is hidden is merged ahead of its first showing. */
+export interface StaticSetOpts {
+  zone?: (m: AbstractMesh) => string;
+  /** Draw the looks in the order the pieces were drawn (by material, Babylon's painter order): it decides where two pieces lie at one depth. */
+  painterOrder?: boolean;
+}
+
 /** Mount the merge for a mode's still set. `collect` lists the candidates (asked again on every add(): the kit lands late). */
-export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>): StaticSetHandle {
+export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterable<AbstractMesh>, opts: StaticSetOpts = {}): StaticSetHandle {
+  const places = new Map<AbstractMesh, Mesh>();   // a piece → the piece whose copies' places it draws at (copiesOwner)
   const batches: Batch[] = [], taken = new Set<AbstractMesh>(), refused = new Set<AbstractMesh>(), left = new Map<string, string>();
   let held = false, serial = 0;
 
@@ -205,12 +227,14 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
 
   const build = (list: Mesh[]): void => {
     const looks = new Map<string, Mesh[]>();
+    if (opts.painterOrder) list = [...list].sort((a, b) => a.material!.uniqueId - b.material!.uniqueId);
     for (const m of list) { const k = lookKey(m.material!); (looks.get(k) ?? looks.set(k, []).get(k)!).push(m); }
     const out: Baked = { data: {}, indices: [], vertices: 0 }, pieces: Piece[] = [], cuts: Array<[number, number, number, number]> = [], mats: Material[] = [];
     for (const ms of looks.values()) {
       const v0 = out.vertices, i0 = out.indices.length;
       for (const m of ms) {
-        bakeInto(m, out);
+        const o = places.get(m);
+        bakeInto(m, out, o ? thinOf(o)!.matrixData! : null);
         const w = m.getWorldMatrix();
         pieces.push({ mesh: m, sub: mats.length, material: m.material, thin: m.hasThinInstances ? thinOf(m)!.matrixData! : null, count: m.thinInstanceCount, flag: w.updateFlag, world: Float32Array.from(w.m), layerMask: m.layerMask });
       }
@@ -241,8 +265,12 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
       if (b.gone) continue;
       let why = held ? 'held' : '';
       if (!why) for (const p of b.pieces) if ((why = pieceChanged(p))) break;
-      if (why === 'disposed') { drop(b, why); continue; }
-      if (why) { if (b.on || b.why !== why) back(b, why); continue; }
+      if (why === 'disposed') { drop(b, why); for (const p of b.pieces) taken.delete(p.mesh); continue; }   // (field-perf: the pieces left may merge again on the next add)
+      if (why) {
+        if (b.on || b.why !== why) back(b, why);
+        if (opts.zone && !b.ready && why.startsWith('not shown') && notReady(b, new Set()) === '') b.ready = true;   // field-perf: a hidden zone is checked ahead, so it swaps in with its first frame
+        continue;
+      }
       if (!b.ready) {
         const odd = new Set<Mesh>(), nr = notReady(b, odd);
         if (nr) {
@@ -264,12 +292,19 @@ export function mountStaticSet(scene: Scene, tag: string, collect: () => Iterabl
 
   return {
     add() {
-      const groups = new Map<string, Mesh[]>();
-      for (const m of new Set(collect())) {
-        if (taken.has(m) || refused.has(m)) continue;
-        const why = whyNotStill(m);
+      const groups = new Map<string, Mesh[]>(), list0 = [...new Set(collect())].filter((m) => !taken.has(m) && !refused.has(m));
+      const fit = new Map(list0.map((m) => [m, whyNotStill(m, !!opts.zone)]));
+      for (const m of list0) {   // a piece drawn at another's places is baked there, with that one, or both keep drawing
+        const o = fit.get(m) ? null : copiesOwner(m as Mesh);
+        if (!o) continue;
+        const lit = (x: Mesh): boolean => !!userOf(x)[LIGHT_KIND];   // (a copy's own light sits on the geometry too: not followed)
+        if (o !== 'unknown' && fit.get(o) === '' && (m as Mesh).thinInstanceCount <= o.thinInstanceCount && !lit(m as Mesh) && !lit(o)) places.set(m, o);
+        else { fit.set(m, `at the places of ${o === 'unknown' ? 'another piece' : o.name}`); if (o !== 'unknown' && fit.get(o) === '') fit.set(o, `its places are ${m.name}'s too`); }
+      }
+      for (const m of list0) {
+        const why = fit.get(m);
         if (why) { left.set(m.name, why); continue; }
-        const k = groupKey(m as Mesh); (groups.get(k) ?? groups.set(k, []).get(k)!).push(m as Mesh);
+        const k = groupKey(m as Mesh) + (opts.zone ? `|${opts.zone(m)}` : ''); (groups.get(k) ?? groups.set(k, []).get(k)!).push(m as Mesh);
       }
       let n = 0;
       for (const list of groups.values()) {
