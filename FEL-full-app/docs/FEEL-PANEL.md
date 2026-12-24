@@ -8445,3 +8445,16 @@ plainer shirt. In the story: no cut, only the new bars.
 
 It ships off because it needs the owner's game server update and a test on real devices first (`docs/BR-ONLINE.md` §6). The panel's
 overrides are off in online games, so it is turned on in the code (`lib/net/br/knobs.ts`), not here.
+
+**The phone row, and the supers on.** The people number of the battle royale's row went from **4 to 6** (measured 3 to 6): a match can put six
+real people side by side, the mode already showed 6, and each rival is one mesh since "fight-b". No other number of the row moved. With
+that, `combat.supersAdventureBr` went from **0 to 1**: the shared bars, the specials, finishers and ultimates in the battle royale, offline too.
+Worst frame of 20 s, seeds 7, 8 and 9, a super fired every 2.4 s (`scripts/probes/br-online/rows.sh`), as draws / meshes / people / MB / particles:
+
+| | The row | Upright | Sideways |
+|---|---|---|---|
+| Offline | 104 / 41 / **6** / 203 / 591 | 94 / 36 / 5 / 147 / 505 | 92 / 37 / 5 / 147 / 500 |
+| Online, all six people within a few metres | the same | 81 / 32 / 6 / 145 / 503 | 89 / 35 / 6 / 136 / 560 |
+
+With bots alone (24 matches each) the supers land about 3 times a match and hardly change its length: the middle one is 86 s, from 89, and
+68 s from 69 in duos. The margin is thin on particles (31 left). Undo the supers alone: `combat.supersAdventureBr` 0.

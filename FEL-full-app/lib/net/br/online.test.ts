@@ -130,6 +130,39 @@ describe('six pages, one match', () => {
   });
 });
 
+describe('the supers', () => {
+  it('a super thrown by anybody is seen on every page, once, by the same fighter at the same fighter, and the meter is the same', () => {
+    const { net, pages } = room({ name: 'room-supers', net: { loss: 0 } });   // (nothing lost, so the lists can be compared one to one)
+    const seen = new Map(pages.map((p) => [p.id, [] as string[]]));
+    let t = 0;
+    play(net, pages, 45, () => {
+      const m = runner(pages)?.online.match;
+      if (m && m.tSec > 14) {
+        const hub = m.world.actors.get(personId(0))!;
+        for (const n of [0, 1, 2]) {   // three people face to face with full meters, and nobody goes out
+          const f = m.world.actors.get(personId(n))!;
+          f.stats.hp.cur = f.stats.hp.max;
+          if (t % 120 === 0) f.stats.special = 1;
+          if (n && Math.hypot(f.pos.x - hub.pos.x, f.pos.z - hub.pos.z) > 6) { f.pos.x = hub.pos.x + n; f.pos.z = hub.pos.z + 1.2; f.pos.y = hub.pos.y + 0.2; m.movement.reset(f.id); }
+        }
+      }
+      t++;
+      for (const p of pages) for (const e of p.online.drainSupers([])) seen.get(p.id)!.push(`${e.id} ${e.phase} ${e.actorId} ${e.targetId}`);
+      return false;
+    });
+    const mine = seen.get('habc')!;
+    expect(runner(pages)!.id).toBe('habc');
+    expect(mine.filter((e) => e.includes(' start ')).length).toBeGreaterThan(3);
+    expect(mine.some((e) => e.includes(' land '))).toBe(true);
+    for (const p of pages.slice(1)) {
+      const theirs = seen.get(p.id)!;
+      expect(theirs.length, p.id).toBeGreaterThan(mine.length - 8);   // (the last quarter second may still be on its way)
+      expect(theirs, p.id).toEqual(mine.slice(0, theirs.length));
+      for (const n of [3, 4]) expect(Math.abs(p.online.match.world.actors.get(personId(n))!.stats.special - pages[0].online.match.world.actors.get(personId(n))!.stats.special), `${p.id} ${n}`).toBeLessThan(0.2);
+    }
+  });
+});
+
 describe('your own fighter', () => {
   it('moves at once, stays where the match has it, and is drawn without a jump', () => {
     const { net, pages, by } = room({ ids: ['habc', 'net1'] });

@@ -13,7 +13,7 @@ describe('a match mirrored', () => {
     for (let i = 0; i < 6; i++) a.seatBot(`person.${i}`, true);
     b.drawOnly(new Set());
     let bytes = 0, frames = 0, far = 0;
-    for (let i = 0; i < 60 * 240 && a.phase !== 'over'; i++) {
+    for (let i = 0; i < 60 * 240 && b.phase !== 'over'; i++) {   // (30 frames a second: the step it ends on may be the one between two)
       a.step();
       if (i % 2) continue;
       const buf = writeFrame(a, mem, new Map()), p = diff.next(a);

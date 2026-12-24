@@ -88,8 +88,9 @@ step 1 must exist already (it does if parties work).
    curl -s "$(gcloud run services describe fel-netd --region us-central1 --project final-evolution-lab --format='value(status.url)')/healthz"
    ```
 4. Turn the battle royale on. In `lib/net/br/knobs.ts` change `NET_BR_ONLINE = 0` to `NET_BR_ONLINE = 1`; in
-   `lib/feel-panel/knobs.ts` change the `def: 0` of `net.brOnline` to `def: 1`. One test says "waits at 0" and changes with it
-   (`lib/feel-panel/knobs.test.ts`, "lane/br-online"). Or tell a session: "turn net.brOnline on". (The feel panel
+   `lib/feel-panel/knobs.ts` change the `def: 0` of `net.brOnline` to `def: 1`. Two tests pin it off and change with it
+   (`lib/feel-panel/knobs.test.ts` "lane/br-online", and the list of games a party can start in `lib/net/knobs.test.ts`);
+   nothing else does (tried with it on). Or tell a session: "turn net.brOnline on". (The feel panel
    cannot do this: its overrides are off in online games.)
 5. Deploy the app the usual way (`docs/OWNER-RUNBOOK.md` §11).
 6. Test on real devices: one computer and one phone, not on the same Wi-Fi. Start a party, join by code, Start together,
@@ -125,7 +126,9 @@ a correction past 4 m is a jump; names show within 40 m.
    one result; the same with the running page leaving after 30 s; and the oldest server that may still be deployed, against which every page
    says it needs a server update.
 3. **Real pages in real browsers** (`scripts/probes/br-online/browsers.mts`): four pages at once in one match, two of them
-   phone-sized: the page that ran it closed at 44.9 s, the other computer took it over, and the three left ended with the same
+   phone-sized: the page that ran it closed at 34 s, the other computer took it over, and the three left ended with the same
    result. Two pages, a computer and a phone: the same. Read off the page: names over heads, out and watching, the end screen, a seat
    already taken, an older server, no server. Four is what this machine carried (it draws in software, 2 to 5 frames a second); the
    frame rate and the feel on real devices were not measured.
+4. **The phone row**, supers on, all six people within a few metres of each other in an online match: 89 draws, 35 meshes, 6 people,
+   145 MB, 560 particles at worst (the row: 104 / 41 / 6 / 203 / 591). `docs/FEEL-PANEL.md` "br-online".
