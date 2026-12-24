@@ -14,7 +14,6 @@ import { FACE_LIFE } from '@/lib/babylon/core/faceLife';   // players-cc0 (2026-
 import { NPC_BODY_VARIETY, NPC_ACCESSORY_VARIETY, NPC_SHOE_VARIETY } from '@/lib/babylon/core/npcVariety';   // variety-presentation (2026-12-08)
 import { GAME_SWEAT, GAME_SWEAT_FULL_MIN } from '@/lib/babylon/visual/gameSweat';   // variety-presentation
 import { INTRO_CLOSE_UP, CELEBRATE_CAM, PRES_DOF, BROADCAST_GRADE, BROADCAST_TONEMAP } from '@/lib/babylon/scene/presentationCams';   // variety-presentation
-import { CROWD_FAR_M, DUNK_CROWD_INK_M } from '@/lib/babylon/visual/CrowdLod';   // scenery-seat
 import { INK_HEAD_OFF } from '@/lib/babylon/visual/AnimeInk';   // art-p1 (owner 2026-12-04: off on heads in the sports)
 import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
 import { BODY_FORM_LIGHT } from '@/lib/babylon/scene/bodyFill';   // depth-light (depth pass phase 2)
@@ -1305,14 +1304,12 @@ describe('the feel knob catalogue', () => {
   });
 
   it('lane/scenery-seat: every knob beside its constant', () => {
-    for (const [id, def] of [['art.scenerySeat', 1], ['art.dressPlacesOwn', 1], ['perf.dunkPhoneSet', 1]] as const) {
+    for (const [id, def] of [['art.scenerySeat', 1], ['art.dressPlacesOwn', 1], ['perf.dunkPhoneSet', 1], ['perf.crowdInkHold', 1]] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.def, k.min, k.max, k.step]).toEqual([def, 0, 1, 1]);
       expect(k.label + k.hint).not.toMatch(/'/);
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
-    const ink = FEEL_KNOB_BY_ID.get('perf.dunkCrowdInkM')!;   // metres: 14 is every other crowd's line
-    expect([ink.def, ink.min, ink.max]).toEqual([DUNK_CROWD_INK_M, 0, CROWD_FAR_M]);
   });
 });

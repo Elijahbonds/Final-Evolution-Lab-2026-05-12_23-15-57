@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DirectionalLight, FreeCamera, MeshBuilder, NullEngine, Scene, ShadowGenerator, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
-import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, DUNK_CROWD_INK_M, crowdFarLine, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
+import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, CROWD_INK_HOLD, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 describe('crowdIsFar', () => {
@@ -64,15 +64,25 @@ describe('the crowd rule on a scene', () => {
     expect(w.casts()).toBe(false);
     expect(w.body.renderOutline).toBe(true);
   });
-  it('scenery-seat: in the Dunk on a phone an onlooker drops its line sooner (perf.dunkCrowdInkM); every other mode and tier keeps the 14 m', () => {
-    expect(crowdFarLine('mobile', 'dunk', 14)).toEqual([CROWD_FAR_M, CROWD_NEAR_M]);   // 14 = as before
-    for (const [t, m] of [['desktop', 'dunk'], ['mobile', 'dunkduel'], ['mobile', undefined], [undefined, 'dunk']] as const) expect(crowdFarLine(t, m, 6)).toEqual([CROWD_FAR_M, CROWD_NEAR_M]);
-    for (const [tier, mode, d, line] of [['mobile', 'dunk', DUNK_CROWD_INK_M + 1, false], ['mobile', 'dunk', DUNK_CROWD_INK_M - 3, true], ['desktop', 'dunk', DUNK_CROWD_INK_M + 1, true], ['mobile', 'onevone', DUNK_CROWD_INK_M + 1, true]] as const) {
-      const w = world(tier); (w.scene.metadata as { felModeId?: string }).felModeId = mode;
-      w.root.position.set(0, 1.6, d);
-      registerCrowdBody(w.scene, w.root);
-      w.frames(CROWD_CHECK_EVERY + 1);
-      expect(w.body.renderOutline, `${tier} ${mode} ${d}`).toBe(line);
+  it('scenery-seat: in the Dunk on a phone a line inked after the far check comes off at the next one, and is back when the body is near (perf.crowdInkHold)', () => {
+    expect(CROWD_INK_HOLD).toBe(1);
+    // [tier, mode, knob, is the late line still drawn far away]: 0, a desktop and any other mode are as before
+    for (const [tier, mode, v, kept] of [['mobile', 'dunk', 1, false], ['mobile', 'dunk', 0, true], ['desktop', 'dunk', 1, true], ['mobile', 'onevone', 1, true]] as const) {
+      setFeelUser(true); setFeelSession(null); setFeelOverride('perf.crowdInkHold', v);
+      try {
+        const w = world(tier); (w.scene.metadata as { felModeId?: string }).felModeId = mode;
+        w.body.renderOutline = false;   // the body lands before the ink pass has seen it
+        w.root.position.set(0, 0, CROWD_FAR_M + 5);
+        registerCrowdBody(w.scene, w.root);
+        w.frames(CROWD_CHECK_EVERY + 1);
+        w.body.renderOutline = true;    // the ink pass, a frame after the far check
+        w.frames(CROWD_CHECK_EVERY + 1);
+        expect(w.body.renderOutline, `${tier} ${mode} ${v}`).toBe(kept);
+        if (kept) continue;
+        w.root.position.set(0, 0, CROWD_NEAR_M - 2);
+        w.frames(CROWD_CHECK_EVERY + 1);
+        expect(w.body.renderOutline).toBe(true);
+      } finally { resetFeelOverride('perf.crowdInkHold'); setFeelUser(false); }
     }
   });
   it('one watcher per scene, however many bodies join', () => {

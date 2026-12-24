@@ -23,6 +23,11 @@ export const fieldPhoneSetOn = (scene: Scene): boolean =>
 /** perf.dunkPhoneSet (lane/scenery-seat, 2026-12-24): 1 = the same for the Dunk on a phone: its still set merged once its dressing is in, its
  *  take-off mark a shadow mover (taken for scenery, its first showings re-drew every still caster, 31 extra draws a frame); 0 = as before. */
 export const DUNK_PHONE_SET = 1;
+/** The Dunk's corner props (the bus, the tent) land after the shadow bake and joined it once they had stood still: 32 extra draws in a frame,
+ *  twice. On a phone, with the set on, they are shadow movers: the same map, drawn with the moving casters. */
+export function markDunkCornerProp(scene: Scene, root: TransformNode): void {
+  if (fieldPhoneSetOn(scene) && feel('perf.dunkPhoneSet', DUNK_PHONE_SET) >= 0.5) for (const m of root.getChildMeshes(false)) markShadowMover(m);
+}
 
 export interface FieldSet {
   /** Its own knob, beside perf.fieldPhoneSet. */
