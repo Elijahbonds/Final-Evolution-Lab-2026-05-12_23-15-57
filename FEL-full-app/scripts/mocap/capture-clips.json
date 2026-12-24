@@ -1,0 +1,8 @@
+{
+  "note": "lane/motion-bar: the owner's own captures as whole-body clips. knots = [capture second, clip second]; between two knots time is even. yaw: follow = the body's slow turn is taken out, hold = one heading for the cut (feet on the floor). set = 1 passed by the owner, 2 on trial. floor = [clip from, clip to, L|R|B|-] where the reader by height is wrong. Hand edits belong here, never in the generated file.",
+  "clips": {
+    "dunk_charge_gather": { "take": "IMG_0185", "knots": [[0.05,0],[0.62,0.5]], "yaw": "hold" },
+    "dunk_finish_power": { "take": "IMG_0185", "knots": [[0.62,0],[1.31,0.33],[1.62,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_land_crouch": { "take": "IMG_0185", "knots": [[1.67,0],[1.9,0.14],[2.36,0.45]], "yaw": "hold", "floor": [[0,0.45, "B"]] }
+  }
+}

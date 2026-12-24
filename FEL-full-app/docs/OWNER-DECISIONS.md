@@ -2749,3 +2749,14 @@ lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:
 - **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
+
+## How well the players move (carried out on `lane/motion-bar`, 2026-12-24)
+
+- **2026-12-24, owner:** after asking for characters that beat the best on the market: "Make sure the quality of movement is good and
+  beats those standards as well." Other products are a quality bar only: never named in the app or the code, nothing of theirs copied.
+- The numbers of the bar are the owner's plan (`docs/PLAN-CONSOLE-10PHASE.md`, phase 4): 2 or fewer hard pops a minute in every court
+  mode, planted feet sliding 3 cm a frame or less at p90, a press showing motion within 100 ms on a phone.
+- **2026-12-24, owner:** the build must be able to go on through his own hub with small local models once the paid subscriptions run out.
+  So putting one of his captures in the game is one command with its own checks: `docs/CAPTURE-A-MOVE.md`.
+- The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
+- `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.

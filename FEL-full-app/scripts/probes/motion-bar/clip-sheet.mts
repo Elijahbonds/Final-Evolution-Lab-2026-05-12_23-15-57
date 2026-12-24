@@ -1,0 +1,76 @@
+// lane/motion-bar (2026-12-24): SEE A CLIP ON THE REAL BODY WITHOUT A BROWSER. Loads a player body in Babylon's NullEngine, builds the
+// authored clips a mode's body has, plays one at a time and writes the skinned vertices per sampled frame; raster.py draws them as a strip.
+// It is for iterating on a clip in seconds: the game's own layers (posture, foot planting, hand reach) are NOT applied, so a verdict on the
+// game is the 1v1 rig's (../hoops-gap/drive.mjs), never this.
+//   npx tsx scripts/probes/motion-bar/clip-sheet.mts <today|hero> <out.bin> "<clip>[@t0-t1][:n]" ...      (default: the whole clip, 12 frames)
+//   env COMPARE='{"knob":1}' (every clip twice: as FEEL has it, then with these knobs too, one row each)  MODE=onevone  FEEL='{"knob":1}'  JOINTS=1 (also write every joint's place and turn per frame at 60 fps, <out>.joints.json)
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as BABYLON from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { pathToFileURL } from 'node:url';
+const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const imp = async (rel: string) => { const m = await import(pathToFileURL(path.join(APP, rel)).href) as Record<string, unknown>; return (m.default && typeof m.default === 'object' ? { ...(m.default as object), ...m } : m) as Record<string, any>; };   // eslint-disable-line @typescript-eslint/no-explicit-any
+const { FreeCamera, NullEngine, Quaternion, Scene, Vector3, SceneLoader, VertexBuffer } = ((BABYLON as unknown as { default?: typeof BABYLON }).default ?? BABYLON) as typeof BABYLON;
+const [bodyArg, OUT, ...SPECS] = process.argv.slice(2);
+const BODY: Record<string, { file: string; show: RegExp }> = {
+  today: { file: 'public/models/fel-hero.glb', show: /^(Body|Hair_buzz|Kit_shoes_shoes_evo|Kit_shorts_shorts_court|Kit_tops_top_bonds|eyes)/ },
+  hero: { file: 'public/models/players/hero-one/hero-one.glb', show: /./ },
+};
+const feelMod = await imp('lib/feel-panel/feel.ts');
+if (process.env.FEEL) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.FEEL))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); }
+const { registerAuthoredClips } = await imp('lib/babylon/anim/authored/index.ts');
+const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
+const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
+const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
+const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene);
+scene.metadata = { felModeId: process.env.MODE ?? 'onevone' };
+const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(path.join(APP, b.file)).toString('base64'), scene, undefined, '.glb');
+gateContainerRig(c, b.file); c.addAllToScene(); for (const g of c.animationGroups) g.stop();
+const sk = c.skeletons[0];
+console.log('skeletons', c.skeletons.length);
+const nodes = sk.bones.map((x) => x.getTransformNode()!);
+const bindQ = nodes.map((n) => (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone()), bindP = nodes.map((n) => n.position.clone());
+const names = SPECS.map((s) => s.split(/[@:]/)[0]);
+const build = (): Map<string, BABYLON.AnimationGroup> => { const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n: string) => names.includes(n)); return (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups; };
+const sets: { tag: string; groups: Map<string, BABYLON.AnimationGroup> }[] = [{ tag: '', groups: build() }];
+if (process.env.COMPARE) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.COMPARE))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); sets[0].tag = 'now '; sets.push({ tag: 'new ', groups: build() }); }
+const meshes = c.meshes.filter((m) => m.getTotalVertices() > 0 && (b.show.test(m.name) || b.show.test(m.parent?.name ?? '')) && m.isEnabled());
+if (!meshes.length) { console.error('no meshes shown; the body has: ' + c.meshes.map((m) => m.name + ':' + m.getTotalVertices() + ':' + m.isEnabled()).join(' ')); process.exit(1); }
+const parts = meshes.map((m) => ({ m, idx: Uint32Array.from(m.getIndices()!), pos: Float32Array.from(m.getVerticesData(VertexBuffer.PositionKind)!), w: m.getVerticesData(VertexBuffer.MatricesWeightsKind), j: m.getVerticesData(VertexBuffer.MatricesIndicesKind) }));
+const chunks: Buffer[] = []; const meta: { mesh: { name: string; verts: number; tris: number }[]; frames: { clip: string; t: number }[] } = { mesh: parts.map((p) => ({ name: p.m.name, verts: p.pos.length / 3, tris: p.idx.length / 3 })), frames: [] };
+for (const p of parts) chunks.push(Buffer.from(p.idx.buffer));
+const joints: Record<string, { fps: number; names: string[]; p: number[][][]; q: number[][][] }> = {};
+const poseAt = (g: BABYLON.AnimationGroup, t: number) => {
+  nodes.forEach((n, i) => { n.rotationQuaternion = bindQ[i].clone(); n.position.copyFrom(bindP[i]); });
+  for (const ta of g.targetedAnimations) { const v = ta.animation.evaluate(t * ta.animation.framePerSecond); const k = ta.animation.targetProperty; (ta.target as unknown as Record<string, unknown>)[k] = (v as { clone(): unknown }).clone(); }
+  for (const r of c.rootNodes) { r.computeWorldMatrix(true); for (const d of r.getDescendants(false)) (d as BABYLON.TransformNode).computeWorldMatrix?.(true); }
+  for (const x of c.skeletons) x.prepare(true);
+};
+for (const { tag, groups } of sets) for (const s of SPECS) {
+  const m = /^([^@:]+)(?:@([\d.]+)-([\d.]+))?(?::(\d+))?$/.exec(s)!; const g = groups.get(m[1]);
+  if (!g) { console.error('no clip ' + m[1]); process.exitCode = 1; continue; }
+  const dur = (g.to - g.from) / g.targetedAnimations[0].animation.framePerSecond; const t0 = m[2] ? +m[2] : 0, t1 = m[3] ? +m[3] : dur, n = m[4] ? +m[4] : 12;
+  console.log(tag + m[1], 'dur', dur.toFixed(3), 'targets', g.targetedAnimations.length);
+  for (let k = 0; k < n; k++) {
+    const t = n < 2 ? t0 : t0 + (t1 - t0) * k / (n - 1); poseAt(g, t); meta.frames.push({ clip: tag + m[1], t });
+    for (const p of parts) {
+      const mats = p.m.skeleton!.getTransformMatrices(p.m); const out = new Float32Array(p.pos.length); const wm = p.m.getWorldMatrix().m;
+      for (let i = 0; i < p.pos.length / 3; i++) {
+        let x = 0, y = 0, z = 0; const a = p.pos[i * 3], bb = p.pos[i * 3 + 1], cc = p.pos[i * 3 + 2];
+        for (let e = 0; e < 4; e++) { const w = p.w![i * 4 + e]; if (!w) continue; const o = p.j![i * 4 + e] * 16; x += w * (a * mats[o] + bb * mats[o + 4] + cc * mats[o + 8] + mats[o + 12]); y += w * (a * mats[o + 1] + bb * mats[o + 5] + cc * mats[o + 9] + mats[o + 13]); z += w * (a * mats[o + 2] + bb * mats[o + 6] + cc * mats[o + 10] + mats[o + 14]); }
+        out[i * 3] = x * wm[0] + y * wm[4] + z * wm[8] + wm[12]; out[i * 3 + 1] = x * wm[1] + y * wm[5] + z * wm[9] + wm[13]; out[i * 3 + 2] = x * wm[2] + y * wm[6] + z * wm[10] + wm[14];
+      }
+      chunks.push(Buffer.from(out.buffer));
+    }
+  }
+  if (process.env.JOINTS) {
+    const N = Math.round(dur * 60) + 1; const P: number[][][] = [], Q: number[][][] = [];
+    for (let f = 0; f < N; f++) { poseAt(g, Math.min(dur, f / 60)); P.push(nodes.map((n2) => { const v = n2.getAbsolutePosition(); return [v.x, v.y, v.z]; })); Q.push(nodes.map((n2) => { const q = n2.rotationQuaternion!; return [q.x, q.y, q.z, q.w]; })); }
+    joints[tag + m[1]] = { fps: 60, names: nodes.map((n2) => n2.name), p: P, q: Q };
+  }
+}
+writeFileSync(OUT, Buffer.concat(chunks)); writeFileSync(OUT + '.json', JSON.stringify(meta));
+if (process.env.JOINTS) writeFileSync(OUT + '.joints.json', JSON.stringify(joints));
+process.exit(process.exitCode ?? 0);
