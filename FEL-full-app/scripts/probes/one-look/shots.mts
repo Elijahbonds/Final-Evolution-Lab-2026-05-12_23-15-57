@@ -12,6 +12,7 @@ import path from 'node:path';
 import { chromiumExe } from '../_chromium.mts';
 import * as tbNs from '../../../lib/babylon/core/textureBytes.ts';
 import { AUDIT_JS } from './auditPage.mts';
+import { CLOSE_JS } from './closePage.mts';
 const { TEXTURE_BYTES_JS } = ((tbNs as unknown as { default?: typeof tbNs }).default ?? tbNs);
 const OUT = process.env.OUT ?? '/tmp/one-look', TAG = process.env.TAG ?? 'now', CUT = Number(process.env.CUT ?? 6), Q = process.env.QUERY ?? '';
 const LIMIT = Date.now() + Number(process.env.BUDGET_S ?? 860) * 1000;
@@ -19,9 +20,10 @@ fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
   portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desktop: { width: 1280, height: 720, dpr: 1, phone: false },
 };
+const CLOSE = (process.env.CLOSE ?? '').split(',').filter(Boolean), SHARES = (process.env.SHARES ?? '0.3,0.6').split(','), COST = Number(process.env.COST ?? 0);   // closePage.mts
 const INIT = `(() => {
   let vt = 1000, lastTs = -1; const raf = window.requestAnimationFrame.bind(window), rn = performance.now.bind(performance); let lr = rn();
-  window.__freeze = false; window.__name = (f) => f;
+  window.__freeze = false; window.__name = (f) => f; window.__rn = rn; window.__st = window.setTimeout.bind(window);
   performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 1000) { vt += r - lr; lr = r; } return vt; };
   window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; if (window.__phase === 'playing') window.__go(); vt += 1000 / 60; lr = rn(); if (window.__t0 !== undefined) t = Math.imul(++pf, 2654435761) >>> 0; due(); } cb(vt); });
   let t = 7 >>> 0, pf = 0;   // each played frame starts its own random stream, so a thing that lands a frame late does not change the rest of the game
@@ -79,11 +81,17 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const audit = (${AUDIT_JS})(scene, ${prof === 'portrait' ? '[26, 52]' : '[52, 26]'});
       const RT = new Set([5, 6, 12, 14]); let tex = 0; for (const t of e._internalTexturesCache || []) if (!RT.has(t.source)) tex += (${TEXTURE_BYTES_JS})(t);
       const cam = scene.activeCamera, hero = window.__FEL_DEV__.hero && window.__FEL_DEV__.hero(), hp = hero && hero.getAbsolutePosition && hero.getAbsolutePosition();
+      window.__kept = kept;
       return { url, audit: { ...audit, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
     })()`) as { url: string; audit: Record<string, unknown> & { sky?: unknown; plainShare?: number; shadow?: unknown } };
     fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
     console.log(`${name} ${r.audit.size} at ${sec()}: draws ${r.audit.draws} meshes ${r.audit.meshes} tex ${r.audit.texMb} MB; plain ${r.audit.plainShare}; sky ${JSON.stringify(r.audit.sky)}; cam ${JSON.stringify(r.audit.camera)}`);
+    if (CLOSE.length || COST) {   // the frame's own observers back on (they aim the players' lights), its clock still stopped
+      const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
+      for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      console.log(`${name} close-ups at ${sec()}: ${Object.keys(q.pics).length} pictures ${JSON.stringify(q.info)}${q.cost ? ` COST ms ${JSON.stringify(q.cost)}` : ''}`);
+    }
   } catch (e) { console.log(`${name} FAILED at ${sec()}: ${String((e as Error).message).slice(0, 200)}`); } finally { await Promise.race([ctx.close(), new Promise((q) => setTimeout(q, 15000))]); }
 }
 await b.close();

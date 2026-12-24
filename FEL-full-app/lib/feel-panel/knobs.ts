@@ -3020,9 +3020,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only. The phone shadow map measures depth over the casters own range instead of the camera 10 km range, so its depth test can tell a shoe from the court under it. 0 = as before. Applies on the next game load.',
   },
   {
-    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/bodyFill.ts BODY_FORM_LIGHT',
-    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. 0 = as before. Applies on the next game load.',
+    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. Lower = a darker shaded side. The Physics Arena keeps 0.3 until this is moved. 0 = as before. Applies on the next game load.',
   },
   {
     id: 'look.venueProbeTiers', label: 'Shiny surfaces reflect the real place: high tier only as before (0) / and desktop (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look · light and shadow',

@@ -146,7 +146,7 @@ function mixToward(hex: string, toward: string, t: number): string {
 // ── graffiti ───────────────────────────────────────────────────────────────────────────────────────────
 
 const SPRAY = ['#ff4d6d', '#ffd60a', '#00e5ff', '#7cff6b', '#b15cff', '#ff8a3d', '#f7f3e3'];
-const TAGS = ['FEL', 'VENICE', 'DOGTOWN', 'SKATE', 'LOCALS', 'SEND IT', 'Z-BOYS', 'OG', '310', 'FLOW'];
+const TAGS = ['FEL', 'VENICE', 'DOGTOWN', 'SKATE', 'LOCALS', 'SEND IT', 'FEL CREW', 'OG', '310', 'FLOW'];
 
 /**
  * A painted wall: a primer base, big throw-up letters with an outline and a drop shadow, drips, and a couple of

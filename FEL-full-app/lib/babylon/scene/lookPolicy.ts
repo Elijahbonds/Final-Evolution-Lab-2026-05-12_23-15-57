@@ -42,8 +42,12 @@ export function felLookFirstWave(modeId: string | null | undefined): boolean {
   return !!modeId && FEL_LOOK_FIRST_WAVE.has(modeId);
 }
 
+/** lane/one-look-b: the hoops courts at sunset. The one look reaches them, the FEL Look slices do not: they keep their own sky, grade and bloom
+ *  (oneLookCourt.ts). */
+export const ONE_COURTS: ReadonlySet<string> = new Set<string>(['onevone', 'threevthree', 'threepoint']);
+
 /** Does a FEL Look slice apply? Its knob is on, the page is not ?look=legacy, and the mode is in the first wave, or (lane/one-look) one the
  *  one look reaches: look.oneLook, 0 = the first wave alone, as before. */
 export function felLookSliceOn(knobValue: number, legacy: boolean, modeId: string | null | undefined): boolean {
-  return knobValue >= 0.5 && !legacy && (felLookFirstWave(modeId) || oneLookOn(modeId));
+  return knobValue >= 0.5 && !legacy && (felLookFirstWave(modeId) || (oneLookOn(modeId) && !ONE_COURTS.has(modeId!)));
 }
