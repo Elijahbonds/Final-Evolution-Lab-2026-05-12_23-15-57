@@ -28,7 +28,7 @@ export function gymPlan(halfWidth: number, halfLength: number, phone = false): G
   const bars: { x: number; z: number }[] = [];
   const zs = phone ? [-halfLength * 0.9, halfLength * 0.1] : [-halfLength * 1.05, -halfLength * 0.05, halfLength * 0.9];
   for (const z of zs) for (const x of [-halfWidth * 0.9, halfWidth * 0.9]) bars.push({ x, z });
-  return { halfX, backZ, frontZ, height: 10, bars, banners: ['FEL VOLLEY', 'COURT SERIES', 'NEXUS ENERGY', 'ORBIT TV', 'KINETIC', 'AEROLITE'] };
+  return { halfX, backZ, frontZ, height: 10, bars, banners: ['FEL VOLLEY', 'COURT SERIES', 'NEXUS', 'FEL SPORTS', 'FEL', 'FINAL EVOLUTION LAB'] };
 }
 
 function paintWall(g: CanvasRenderingContext2D, W: number, H: number, banners: readonly string[], seed: number): void {

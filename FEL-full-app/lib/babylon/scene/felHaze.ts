@@ -8,6 +8,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { VenueMood } from './moods';
 import { isLegacyLook } from './graphicsSetting';
 import { felLookSliceOn } from './lookPolicy';
+import { ONE_MOODS } from './oneLook';
 import { urlLook } from './QualityTier';
 
 /** look.felHaze default: 0 = off. */
@@ -28,6 +29,6 @@ export const FEL_HAZE_PRESETS: Partial<Record<VenueMood, FelHaze>> = {
 };
 
 /** Pure: the preset haze for a mood, or null (every other mood keeps its own air). */
-export function felHazeForMood(mood: VenueMood): FelHaze | null {
-  return FEL_HAZE_PRESETS[mood] ?? null;
+export function felHazeForMood(mood: VenueMood, oneLook = false): FelHaze | null {
+  return FEL_HAZE_PRESETS[mood] ?? (oneLook ? ONE_MOODS[mood]?.haze ?? null : null);
 }

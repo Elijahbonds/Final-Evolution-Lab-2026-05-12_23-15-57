@@ -44,7 +44,7 @@ describe('gating', () => {
   it('first wave only; null/undefined off', () => {
     knobs(1);
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) { expect(felLookFirstWave(id)).toBe(true); expect(felCyanRimOn(id), id).toBe(true); }
-    for (const id of ['tennis', 'onevone', '', null, undefined]) expect(felCyanRimOn(id), String(id)).toBe(false);
+    for (const id of ['volleyball', 'onevone', '', null, undefined]) expect(felCyanRimOn(id), String(id)).toBe(false);
   });
   it('on by default; knob 0 turns off; ?look=legacy wins over the knob', () => {
     expect(felCyanRimOn('dunk')).toBe(true);
@@ -73,7 +73,7 @@ describe('on the rig', () => {
   });
   it('a non-first-wave mode attaches none with the knob at 1', () => {
     knobs(1);
-    const { scene, body } = stage('tennis');
+    const { scene, body } = stage('volleyball');
     mountLightRig(scene, 'indoorArena', 'desktop');
     expect(plugin(body.material)).toBeNull();
   });

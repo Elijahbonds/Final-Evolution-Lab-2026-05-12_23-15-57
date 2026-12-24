@@ -4,7 +4,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 import { CALM_HITSTOP_MS } from '@/lib/a11y/reducedMotion';
 import { isLegacyLook } from './graphicsSetting';
-import { felLookSliceOn } from './lookPolicy';
+import { felLookFirstWave, felLookSliceOn } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
 /** look.felHeroCam default: 0 = off. */
@@ -19,7 +19,7 @@ export const FEL_HERO_CAM_COLORS = { success: '#FFD700', perfect: '#00E5FF' } as
 /** Is the hero cam on for this mode? Knob (or ?look.felHeroCam=) on, not ?look=legacy, first-wave mode. */
 export function felHeroCamOn(modeId?: string | null): boolean {
   const v = urlLook('look.felHeroCam') ?? feel('look.felHeroCam', FEL_HERO_CAM);
-  return felLookSliceOn(v, isLegacyLook(), modeId);
+  return felLookFirstWave(modeId) && felLookSliceOn(v, isLegacyLook(), modeId);   // the one look (look.oneLook) never moves a camera
 }
 
 export interface FelHeroCamProfile {

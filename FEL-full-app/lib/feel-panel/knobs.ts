@@ -3457,6 +3457,26 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
   },
   {
+    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: no ink line on an onlooker (2) / none past 14 m (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
+    hint: 'Phones only, looks only. The line round an onlooker is about one pixel wide and cost 10 draws in the slam close shot. The player and the opponent keep theirs. At 0 one or two of the five kept a line they were meant to lose.',
+  },
+  {
+    id: 'perf.shadowAddBake', label: 'Phone, the Dunk: a prop that lands late joins the still shadows on its own (1) / every still shadow is re-drawn for it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/ShadowCache.ts SHADOW_ADD_BAKE',
+    hint: 'Phones only, the same shadows either way. The corner bus and tent land after the shadows are drawn. At 0 each made one frame draw 31 more.',
+  },
+  {
+    id: 'perf.dunkPhoneFxCap', label: 'Phone, the Dunk: a burst gives way when 12 particles are already up (1) / it always keeps 2 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/ParticleBudget.ts DUNK_PHONE_FX_CAP',
+    hint: 'Phones only, looks only. Only the last small burst of a busy slam is affected: 14 were up on one run in three, and the phone limit is 12.',
+  },
+  {
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
+    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, so its first showings re-drew every still shadow. Read when the mode loads. 0 = as before.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'venue.veniceMinimapPaths', label: 'Venice mini-map: the bike path, the boardwalk row and the walking routes drawn (1) / the courts only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/adventure/venice/minimapPaths.ts VENICE_MINIMAP_PATHS',
@@ -4988,31 +5008,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/world/dress.ts DRESS_PLACES_OWN',
     hint: 'The worlds shared one shape a model, and the engine keeps the places on the shape. At 1 each world has its own. Read when the props load, a second into play. 0 = as before.',
   },
-  {
-    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: no ink line on an onlooker (2) / none past 14 m (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
-    source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
-    hint: 'Phones only, looks only. The line round an onlooker is about one pixel wide and cost 10 draws in the slam close shot. The player and the opponent keep theirs. At 0 one or two of the five kept a line they were meant to lose.',
-  },
-  {
-    id: 'perf.shadowAddBake', label: 'Phone, the Dunk: a prop that lands late joins the still shadows on its own (1) / every still shadow is re-drawn for it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
-    source: 'lib/babylon/scene/ShadowCache.ts SHADOW_ADD_BAKE',
-    hint: 'Phones only, the same shadows either way. The corner bus and tent land after the shadows are drawn. At 0 each made one frame draw 31 more.',
-  },
-  {
-    id: 'perf.dunkPhoneFxCap', label: 'Phone, the Dunk: a burst gives way when 12 particles are already up (1) / it always keeps 2 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
-    source: 'lib/babylon/visual/ParticleBudget.ts DUNK_PHONE_FX_CAP',
-    hint: 'Phones only, looks only. Only the last small burst of a busy slam is affected: 14 were up on one run in three, and the phone limit is 12.',
-  },
-  {
-    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
-    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
-    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, so its first showings re-drew every still shadow. Read when the mode loads. 0 = as before.',
-  },
   // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
   {
     id: 'net.brOnline', label: 'Online: the battle royale with up to six people, bots for the rest (1) / offline only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
     source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
     hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
+  },
+  // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
+  {
+    id: 'look.oneLook', label: 'One look: off (0) / tennis, football and golf (1) / every mode, to preview it (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
+    hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
   },
 ];
 

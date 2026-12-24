@@ -6,6 +6,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { VenueMood } from './moods';
 import { isLegacyLook } from './graphicsSetting';
 import { felLookSliceOn } from './lookPolicy';
+import { ONE_MOODS } from './oneLook';
 import { urlLook } from './QualityTier';
 
 /** look.felBloom default: 0 = off. */
@@ -26,6 +27,6 @@ export const FEL_BLOOM_PRESETS: Partial<Record<VenueMood, FelBloomPreset>> = {
 };
 
 /** Pure: the bloom preset for a mood, or null (every other mood keeps its own bloom). */
-export function felBloomForMood(mood: VenueMood): FelBloomPreset | null {
-  return FEL_BLOOM_PRESETS[mood] ?? null;
+export function felBloomForMood(mood: VenueMood, oneLook = false): FelBloomPreset | null {
+  return (oneLook ? ONE_MOODS[mood]?.bloom : null) ?? FEL_BLOOM_PRESETS[mood] ?? null;
 }

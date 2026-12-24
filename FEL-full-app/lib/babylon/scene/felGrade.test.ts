@@ -95,7 +95,7 @@ describe('wired into the rig colour curves', () => {
   it('1 leaves non-first-wave and legacy untouched', () => {
     knob(1);
     const want = JSON.stringify(moodColorCurves(MOODS.goldenHour.curves).serialize());
-    expect(snap('goldenHour', 'tennis').json).toBe(want);
+    expect(snap('goldenHour', 'volleyball').json).toBe(want);
     expect(snap('goldenHour', null).json).toBe(want);
     legacy();
     expect(snap('goldenHour', 'dunk').ip.colorCurvesEnabled).toBe(false);

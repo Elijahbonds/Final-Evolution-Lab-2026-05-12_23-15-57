@@ -28,6 +28,9 @@ import { hazeColor } from './Atmosphere';
 import { sceneModeId, wave2Look } from './lookPolicy';
 import { feel } from '@/lib/feel-panel/feel';
 import { SKY_NIGHT, SKY_NIGHT_PARAMS, felNightRigOn, felNightSkyClouds } from './felNightRig';
+import { oneLookToSun, sceneOneLook } from './oneLook';
+import { mountOneSky, onePlace } from './oneLookSky';
+import { pickedPlace } from './moodResolver';
 import { felHazeForMood, felHazeOn } from './felHaze';
 import { SKY_GOLDEN, SKY_GOLDEN_PARAMS, felSkyGoldenClouds, felSkyGoldenOn } from './felSkyGolden';
 
@@ -235,8 +238,13 @@ export function skyDomeWanted(tier: QualityTier, modeId: string | null, off = fa
 /** Give the scene's sky domes (bk_dome, nexus_sky) the live sky. Call after load(); the rig's captureVenue does. */
 export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false): SkyDomeHandle | null {
   const phone = tier === 'mobile';
-  const night = !off && mood === 'nightGame' && felNightRigOn(sceneModeId(scene));   // FEL Look slice 5: the Venice Night sky rides the golden gradient path with its own palette
-  const golden = night || (!off && felSkyGoldenOn(sceneModeId(scene)));   // phones take the golden sky's gradient and band without look.phoneSkySoft
+  const one = sceneOneLook(scene);
+  if (!off && one) {   // lane/one-look: the place's own sky, where the photograph shows somewhere else
+    const drawn = mountOneSky(scene, mood, tier, onePlace(sceneModeId(scene), pickedPlace(sceneModeId(scene))), oneLookToSun(mood));
+    if (drawn) return drawn;
+  }
+  const night = !off && !one && mood === 'nightGame' && felNightRigOn(sceneModeId(scene));   // FEL Look slice 5: the Venice Night sky rides the golden gradient path with its own palette
+  const golden = night || (!off && !one && felSkyGoldenOn(sceneModeId(scene)));   // phones take the golden sky's gradient and band without look.phoneSkySoft
   if (!golden && !skyDomeWanted(tier, sceneModeId(scene), off, phone ? (urlLook('look.phoneSkySoft') ?? feel('look.phoneSkySoft', PHONE_SKY_SOFT)) : 0)) return null;
   const domes = ['nexus_sky', 'bk_dome'].map((n) => scene.getMeshByName(n)).filter((m): m is AbstractMesh => !!m && !!m.material && m.material.getClassName() === 'StandardMaterial');
   if (!domes.length) return null;
@@ -284,7 +292,7 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
       p.haze.copyFrom(p.goldHorizon); p.hazeAmt = 0.12;
       mesh.applyFog = false;
     }
-    const felHaze = !off && felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood) : null;   // FEL Look slice 6: the horizon band is the scene's haze colour
+    const felHaze = !off && felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood, one) : null;   // FEL Look slice 6: the horizon band is the scene's haze colour
     if (felHaze) { p.haze.copyFrom(Color3.FromHexString(felHaze.color)); mesh.applyFog = false; }
     const e = { mesh, p, key: 'painted' };
     configure(e);
