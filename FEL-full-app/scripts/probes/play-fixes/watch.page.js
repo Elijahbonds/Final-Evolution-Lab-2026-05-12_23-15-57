@@ -8,7 +8,7 @@
 (row, bodyGroups) => {
   const dev = window.__FEL_DEV__, scene = dev.scene, engine = scene.getEngine();
   const W = window.__watch = { row, on: false, from: 0, frames: 0, worst: {}, over: {}, spans: [], tops: {}, bakes: [], multi: 0, renders: 0, head: [], back: {} };
-  const hooked = new WeakSet(); let d0 = 0, sd = 0, od = 0, n = 0, bakes = -1, began = false;
+  const hooked = new WeakSet(); let d0 = 0, sd = 0, od = 0, n = 0, bakes = -1, adds = 0, began = false;
   const hook = (rt, sh) => { if (!rt || hooked.has(rt)) return; hooked.add(rt); let a = 0;
     rt.onBeforeRenderObservable.add(() => { a = engine._drawCalls.current; }); rt.onAfterRenderObservable.add(() => { const d = engine._drawCalls.current - a; if (sh) sd += d; else od += d; }); };
   const scan = () => { for (const l of scene.lights) { const g = l.getShadowGenerator && l.getShadowGenerator(); if (g && g.getShadowMap) hook(g.getShadowMap(), true); } for (const rt of scene.customRenderTargets) hook(rt, false); };
@@ -34,7 +34,7 @@
     if (n % 6 === 1) { const g = bodyGroups(scene); people = g.length; if (people > (W.worst.skinnedBodies || 0)) peopleNames = g.map((x) => x[0].name); }
     const now = { drawCalls: engine._drawCalls.current - d0, activeMeshes: act.length, skinnedBodies: people, particles: parts };
     const st = cache(); let baked = '';
-    if (st) { if (bakes >= 0 && st.bakes > bakes) { baked = `${st.lastReason}:${st.lastWho || ''}`; if (W.bakes.length < 60) W.bakes.push({ f, why: baked, draws: now.drawCalls, shadow: sd }); } bakes = st.bakes; }
+    if (st) { if (bakes >= 0 && st.bakes > bakes) { baked = `${st.lastReason}:${st.lastWho || ''}`; if (W.bakes.length < 60) W.bakes.push({ f, why: baked, draws: now.drawCalls, shadow: sd }); } bakes = st.bakes; if ((st.adds || 0) > adds) { adds = st.adds; W.bakes.push({ f, why: `joined:${st.lastWho || ''}`, draws: now.drawCalls, shadow: sd }); } }
     const set = scene.__felPlaySet || scene.__felFieldSet || scene.__felFootballSet || (scene.metadata && scene.metadata.felFieldSet);   // the merged set: how often a part of it stood down, and for what
     if (set && n % 5 === 0) for (const y of set.stats().why) if (!/:on$/.test(y)) { const k = y.replace(/_\d+:\d+:/, ' '); if (Object.keys(W.back).length < 40 || W.back[k]) W.back[k] = (W.back[k] || 0) + 1; }
     // the first frames one by one: the READY card, the START press and the first shadow bake
@@ -44,7 +44,7 @@
     // a span: one unbroken stretch over the row on draws or meshes
     if (over.includes('drawCalls') || over.includes('activeMeshes')) { if (!span) { span = { f, to: f, draws: 0, meshes: 0, shadow: 0 }; if (W.spans.length < 80) W.spans.push(span); } span.to = f; if (now.drawCalls > span.draws) { span.draws = now.drawCalls; span.shadow = sd; } span.meshes = Math.max(span.meshes, now.activeMeshes); } else span = null;
     for (const k of Object.keys(now)) if (now[k] > (W.worst[k] || 0)) { W.worst[k] = now[k];
-      W.tops[k] = { f, ...now, shadow: sd, rt: od, renders, baked, cache: st ? `${st.state} statics ${st.statics} moving ${st.moving}` : 'none', hud: hud(), groups: group(), systems: systems(), people: peopleNames.slice(), whose: k === 'drawCalls' ? whose() : undefined, crowd: k === 'drawCalls' ? crowd() : undefined, bm: k === 'drawCalls' && scene.__felBodyMerge && scene.__felBodyMerge.stats ? JSON.stringify(scene.__felBodyMerge.stats()).slice(0, 300) : undefined }; }
+      W.tops[k] = { f, ...now, shadow: sd, rt: od, renders, baked, cache: st ? `${st.state} statics ${st.statics} moving ${st.moving}` : 'none', hud: hud(), groups: group(), systems: systems(), people: peopleNames.slice(), whose: k === 'drawCalls' ? whose() : undefined, casts: k === 'drawCalls' && scene.metadata && scene.metadata.felShadowCache ? scene.metadata.felShadowCache.movingByName() : undefined, crowd: k === 'drawCalls' ? crowd() : undefined, bm: k === 'drawCalls' && scene.__felBodyMerge && scene.__felBodyMerge.stats ? JSON.stringify(scene.__felBodyMerge.stats()).slice(0, 300) : undefined }; }
     // the worst frame that baked nothing: what play itself costs
     if (!baked && now.drawCalls > (W.worst.noBake || 0)) { W.worst.noBake = now.drawCalls; W.tops.noBake = { f, ...now, shadow: sd, rt: od, renders, hud: hud(), groups: group(), whose: whose(), crowd: crowd() }; }
   });

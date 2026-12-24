@@ -145,7 +145,6 @@ import { mountLandingAbsorb, type LandingAbsorbHandle } from '../anim/LandingAbs
 import { PhoneFlashes } from '../visual/PhoneFlashes';
 import { mountRimFx, type RimFxHandle } from '../hoops/RimFx';   // vis-hoops-dunk: the rim's light on a make (visual only)
 import { tierFromAccuracy } from '../hoops/hoopsLook';
-import { markDunkCornerProp } from './fieldPhoneSet';
 import { mountJudgesTable, type JudgesTableHandle } from '../hoops/JudgesTable';   // vis-hoops-dunk: the five judges' cards, in the court
 import { setCinematic } from '../hoops/cinematic';
 import { DUNK_COURT } from '../hoops/courtLayout';
@@ -1471,14 +1470,12 @@ export const DunkMode: ModeDefinition = (() => {
     void copyKitModel(scene, 'meshy', rideKey, `dunk_${rideKey}`).then(async (r) => {
       await flightGate.clear();   // PERF-834-LCP (b): a prop that lands mid-flight parks after the slam
       if (scene.isDisposed) return;
-      markDunkCornerProp(scene, r);   // scenery-seat: phones only, the shadow map's bookkeeping
       parkOnPane(r, panes[0], 6.4); sideProps.push(r); parkedPanes.push(panes[0]);
       const { max } = r.getHierarchyBoundingVectors(true); console.info(`[DUNK-PARKOUR] ${rideKey} parked on the right corner (roof ${max.y.toFixed(2)} m)`);
     }).catch((e) => console.warn(`[DUNK-PARKOUR] ${rideKey} did not load`, e));
     if (ride.kind !== 'shuttle') void copyKitModel(scene, 'racing', 'tent', 'dunk_tent').then(async (root) => {
       await flightGate.clear();   // PERF-834-LCP (b)
       if (scene.isDisposed) return;
-      markDunkCornerProp(scene, root);
       parkOnPane(root, panes[1], 4.2); sideProps.push(root); parkedPanes.push(panes[1]);
       console.info('[DUNK-PARKOUR] tent on the left corner (no sign)');
     }).catch((e) => console.warn('[DUNK-PARKOUR] tent did not load', e));

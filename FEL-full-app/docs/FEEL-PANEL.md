@@ -8479,19 +8479,16 @@ the hub's three sides added to the sweep: 66 / 39 / 48 / 30 before and after, up
 
 **The Dunk's phone row, sideways** (155 draws / 81 meshes / 220 MB), whole attempts, seeds 7, 3 and 11, worst frame of each:
 
-| | Draws | Worst with no shadow re-draw | Meshes | MB |
+| Seed 7, 3, 11 | Draws | Meshes | MB | Particles (row 12) |
 |---|---|---|---|---|
-| Before | 174, 164, 174 | 160, 160, 160 | 83, 84, 83 | 203 |
-| Measured with the mark and the merged set | 170, 160, 170 | 170, 160, 162 | 76, 76, 76 | 203 |
-| The same frames less the two causes below | not measured; counted: 150 to 152 | 148, 150, 150 | | |
+| Before | 174, 164, 174 | 83, 84, 83 | 203 | 12, 14, 12 |
+| Measured on `8052d67f` | **161, 161, 165 (over by 6 to 10)** | 76, 76, 76 | 203 | 14, 10, 12 |
 
 Three causes. (1) The take-off mark was taken for scenery: its first showings re-drew every still shadow, 31 draws a frame, three frames running
-(now gone). (2) One or two of the five onlookers in every run stood 16 to 30 m away with an ink line the 14 m rule had already taken off: the
-ink pass put it back a frame later, and nobody looked again. 10 to 22 draws in the slam's frame, a different body each run. (3) The corner bus and
-tent land after the shadow bake and joined it later, two more full re-draws. The fixes for (2) and (3) were found in the last measured run and are
-held by tests only: **the row has not been read with them.** The counts above are that run's own per-mesh draws. Upright the row holds: 125 draws, 59
-meshes. The merged set against its pieces in one frozen frame: at most 2 pixels by 1/255, six moments. Particles read 14 on one of three runs before
-(row 12), 12 at most since: the burst varies by run.
+(gone). (2) One or two of the five onlookers in every run stood 16 to 30 m away with an ink line the 14 m rule had already taken off: the ink pass put
+it back a frame later (gone). (3) The corner bus and tent land after the shadow bake and joined it later, two more full re-draws (gone, at 2 to 3
+shadow draws a frame while they were movers). What was left over the row: the nearest onlooker, 13.3 m away in the slam's close shot, still inked by the rule. `lane/dunk-row`
+below takes the rest. The merged set against its pieces in one frozen frame: at most 2 pixels by 1/255, nine moments.
 
 **Onlookers' shadows** (`perf.crowdPhoneCastNow` 0 -> 1), shadow draws in the worst frame, upright / sideways: `karate` 14 -> 14 / 14 -> 14, `karate_vs` 6 -> 6 /
 6 -> 6, `mixedcombat` 7 -> 7 / 7 -> 7, the Coast's harbour town 22 -> 18 / 18 -> 18. None rises, so all four are on the list. One run each.
