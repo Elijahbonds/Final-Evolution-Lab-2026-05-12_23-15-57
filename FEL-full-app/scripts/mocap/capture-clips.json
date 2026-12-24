@@ -3,6 +3,7 @@
   "clips": {
     "dunk_charge_gather": { "take": "IMG_0185", "knots": [[0.05,0],[0.62,0.5]], "yaw": "hold" },
     "dunk_finish_power": { "take": "IMG_0185", "knots": [[0.62,0],[1.31,0.33],[1.62,0.6]], "yaw": "follow", "followSec": 0.2 },
-    "dunk_land_crouch": { "take": "IMG_0185", "knots": [[1.67,0],[1.9,0.14],[2.36,0.45]], "yaw": "hold", "floor": [[0,0.45, "B"]] }
+    "dunk_land_crouch": { "take": "IMG_0185", "knots": [[1.67,0],[1.9,0.14],[2.36,0.45]], "yaw": "hold", "floor": [[0,0.45, "B"]] },
+    "dunk_360_spin": { "take": "IMG_0178", "knots": [[2.4,0],[3.2,0.45],[3.5,0.8]], "yaw": "follow", "followSec": 0.2, "moving": true }
   }
 }
