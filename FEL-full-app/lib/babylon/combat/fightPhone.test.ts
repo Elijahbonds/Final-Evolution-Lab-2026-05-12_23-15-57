@@ -133,6 +133,14 @@ describe('the battle royale on a phone: a rival nobody can see is not drawn (out
   });
 });
 
+describe('a breakable is never scenery to the phone shadow map', () => {   // lane/fight-b: measured 121 draws on a row of 99 as Showdown's gate broke
+  it('Showdown marks its gate a mover as it is built', () => {
+    const src = readFileSync(join(process.cwd(), 'lib/babylon/modes/ShowdownMode.ts'), 'utf8');
+    const at = src.indexOf("CreateBox('shatter_gate'"); expect(at).toBeGreaterThan(0);
+    expect(src.slice(at, at + 1200)).toContain('markFightersMovers(ctx.scene, [wallMesh])');
+  });
+});
+
 describe('the per-mode supers gate (supers.ts COMBAT_SUPERS_BY_MODE)', () => {
   it('ships the bars and the supers in every fight whose phone row held with them; the battle royale waits; the global switches stay 0', () => {
     expect([COMBAT_BARS2, COMBAT_ULTIMATES]).toEqual([0, 0]);
