@@ -23,6 +23,7 @@ const feelMod = await imp('lib/feel-panel/feel.ts');
 if (process.env.FEEL) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.FEEL))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); }
 const { registerAuthoredClips, buildAuthoredClip } = await imp('lib/babylon/anim/authored/index.ts');
 const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
+const { installOpponentMotion, variantFor, HERO_CAPTURE } = await imp('lib/babylon/anim/opponentMotion.ts');
 const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
 const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
 const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene);
@@ -35,7 +36,11 @@ const nodes = sk.bones.map((x) => x.getTransformNode()!);
 const bindQ = nodes.map((n) => (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone()), bindP = nodes.map((n) => n.position.clone());
 const scan = SPECS[0]?.startsWith('scan:') ? SPECS[0].slice(5).split(',') : null;
 const names = scan ? (await import('node:fs')).readFileSync(path.join(APP, 'lib/babylon/anim/authored/index.ts'), 'utf8').match(/^ {4}\['([a-z0-9_]+)'|(?<=\], )\['([a-z0-9_]+)'/gm)!.map((x) => x.replace(/[^a-z0-9_]/g, '')).filter((n) => scan.some((p) => n.startsWith(p))) : SPECS.map((s) => s.split(/[@:]/)[0]);
-const build = (): Map<string, BABYLON.AnimationGroup> => { const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.includes(n))); for (const n of names) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ return (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups; };
+const build = (): Map<string, BABYLON.AnimationGroup> => { const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.includes(n))); for (const n of names) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ const got = (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups;
+  // THE CLIP THAT PLAYS: a body in a game mode carries the older captures too, and a request for a clip plays its capture (opponentMotion.ts)
+  installOpponentMotion(an, scene, sk, undefined, (n: string) => HERO_CAPTURE(n) && (!scan || scan.some((x) => n.startsWith(x))));
+  if (!scan) for (const n of names) { const v = variantFor(n, an.clipNames); if (v !== n) { console.log(`${n} plays ${v}`); got.set(n, got.get(v)!); } }
+  return got; };
 const sets: { tag: string; groups: Map<string, BABYLON.AnimationGroup> }[] = [{ tag: '', groups: build() }];
 if (process.env.COMPARE) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.COMPARE))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); sets[0].tag = 'now '; sets.push({ tag: 'new ', groups: build() }); }
 if (scan) {

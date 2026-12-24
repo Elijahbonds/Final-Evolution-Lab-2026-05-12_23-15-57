@@ -11,6 +11,7 @@ import { gateContainerRig } from './rigNormalize';
 import { CharacterAnimator } from './CharacterAnimator';
 import { registerAuthoredClips } from './authored';
 import { CAPTURED_MOVES } from './authored/capturedMoves';
+import { HERO_CAPTURE, installOpponentMotion, variantFor } from './opponentMotion';
 import { CAPTURE_PARENT } from './captureClip';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { clipChecks, LIMITS, popsIn, type JointTrack } from '../../../scripts/mocap/clip-checks.mts';
@@ -58,6 +59,14 @@ describe.each(BODIES)('captured moves on %s', (file) => {
       expect(trial.get(n)!.targetedAnimations.length, n).toBe(CAPTURED_MOVES[n].bones.length + 1);   // every bone, and the hips' place
       expect(secs(trial.get(n)!), n).toBeCloseTo(secs(off.get(n)!), 3);
     }
+  });
+
+  it('in a game the captured move is what plays: its older pose-key capture steps aside at level 2 and stands in below it', () => {
+    const plays = (level: number) => {
+      setFeelUser(true); setFeelSession(null); setFeelOverride('anim.captureMovesOn', level);
+      const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n) => NAMES.includes(n)); installOpponentMotion(an, scene, sk, undefined, HERO_CAPTURE); return variantFor('dunk_finish_power', an.clipNames);
+    };
+    expect(plays(0)).toBe('dunk_mc_power'); expect(plays(1)).toBe('dunk_mc_power'); expect(plays(2)).toBe('dunk_finish_power');
   });
 
   it('every captured move passes the clip checks', () => {

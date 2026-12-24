@@ -21,6 +21,8 @@ import type { CharacterAnimator, PlayOpts } from './CharacterAnimator';
 import { CLIP_ALIASES } from './clipAliases';
 import { scopeAllows, scopeForScene, type ClipScope } from './clipScope';
 import { MOCAP_OPPONENT_CLIPS, buildMocapOpponentClip } from './authored/mocapOpponents';
+import { capturedMovePlays } from './captureClip';
+import { CAPTURED_MOVES } from './authored/capturedMoves';
 
 /** authored clip name → the captured clips that stand in for it, one per sport (a hoops rig builds `bball_mc_run`, a
  *  football rig `football_mc_run`; each plays whichever its scope built). */
@@ -90,6 +92,7 @@ export function installOpponentMotion(animator: CharacterAnimator, scene: Scene,
   const installed: string[] = [];
   for (const clip of MOCAP_OPPONENT_CLIPS) {
     if (!only(clip.name) || !scopeAllows(scope, clip.name)) continue;
+    if (capturedMovePlays(CAPTURED_MOVES, clip.replaces)) continue;   // lane/motion-bar: the whole-body capture of this move plays under the move's own name (knob anim.captureMovesOn, 0 = never)
     try {
       const g = buildMocapOpponentClip(scene, skeleton, clip);
       if (g) { animator.register(g); installed.push(clip.name); }

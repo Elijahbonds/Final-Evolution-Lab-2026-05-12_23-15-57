@@ -26,11 +26,13 @@ import { feel } from '../../feel-panel/feel';
  *  Knob `anim.captureMovesOn`. */
 export const CAPTURE_MOVES_ON = 0;
 export const captureMovesLevel = (): number => feel('anim.captureMovesOn', CAPTURE_MOVES_ON);
+/** Is `name` played from its whole-body capture at the knob's level? (opponentMotion.ts then leaves its older pose-key capture out.) */
+export const capturedMovePlays = (moves: Readonly<Record<string, CaptureClipData>>, name: string): boolean => { const level = captureMovesLevel(); return level >= 1 && !!moves[name] && moves[name].set <= level; };
 type Builder = [string, () => AnimationGroup | null];
 /** The clip table with every captured move the knob lets through built from its capture instead, under the same name. */
 export function capturedBuilders(scene: Scene, sk: Skeleton, moves: Readonly<Record<string, CaptureClipData>>, table: Builder[]): Builder[] {
-  const level = captureMovesLevel(); if (level < 1) return table;
-  return table.map(([n, build]): Builder => { const m = moves[n]; return m && m.set <= level ? [n, () => buildCaptureClip(scene, sk, n, m) ?? build()] : [n, build]; });
+  if (captureMovesLevel() < 1) return table;
+  return table.map(([n, build]): Builder => (capturedMovePlays(moves, n) ? [n, () => buildCaptureClip(scene, sk, n, moves[n]) ?? build()] : [n, build]));
 }
 
 export type CaptureVec3 = readonly [number, number, number];
