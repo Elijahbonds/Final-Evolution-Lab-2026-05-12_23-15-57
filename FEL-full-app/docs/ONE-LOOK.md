@@ -136,16 +136,16 @@ was taken out again.
 
 | | Upright | Sideways | Row |
 |---|---|---|---|
-| 1v1 | 86 / 50 / 4 / 136 | 98 / 53 / 4 / 136 | 126 / 69 / 5 / 156 |
-| 3v3 | 189 / 75 / 8 / 172 | 201 / 79 / 8 / 172 | 208 / 98 / 10 / 174 |
-| 3-Point | 151 / 65 / 8 / 164 | 232 / 94 / 8 / 164 | 264 / 103 / 10 / 173 |
-| Football | 156 / 43 / 6 / 139 | 215 / 56 / 6 / 139 | 221 / 62 / 8 / 232 |
-| Dunk | 81 / 50 / 7 / 203 | 131 / 63 / 7 / 203 | 155 / 81 / 9 / 220 |
+| 1v1 | 86 / 45 / 4 / 136 | 98 / 53 / 4 / 136 | 126 / 69 / 5 / 156 |
+| 3v3 | 186 / 72 / 8 / 172 | 187 / 73 / 8 / 172 | 208 / 98 / 10 / 174 |
+| 3-Point | 155 / 68 / 8 / 164 | 235 / 96 / 8 / 164 | 264 / 103 / 10 / 173 |
+| Football | 177 / 51 / 6 / 139 | 219 / 56 / 6 / 139 | 221 / 62 / 8 / 232 |
+| Dunk | 97 / 51 / 7 / 203 | 151 / 65 / 7 / 203 | 155 / 81 / 9 / 220 |
 
-3v3 has little room left: 2 MB and 7 draws. The look costs it about 2 MB and no draws. No particles in the three courts; football's stay over their row, as before.
+3v3 has little room left: 2 MB, and 7 draws in its busiest run (201 sideways). The look costs it about 2 MB and no draws. No particles in the three courts; football's stay over their row, as before.
 
 0.6 costs no more than 0.3: the same light and the same image light, both stronger. Time to draw one frozen frame, 0.3 then 0.6, on the test machine's software renderer:
-1v1 1054 and 1053 ms, the Dunk 919 and 978 ms@@FB@@; the difference is that machine's own noise.
+1v1 1054 and 1053 ms, the Dunk 919 and 978, football 975 and 1002 (five draws each; its close-up 1141 and 1130). The differences are inside the noise.
 
 **A fault in the frozen pictures, fixed.** The first close-ups showed players sunk into the floor. The game never does that: the lowest foot in 5 seconds of play was
 8 cm under the floor, for one frame. Every extra picture bent the joints again on top of the last pose. The probe now holds the played pose.
