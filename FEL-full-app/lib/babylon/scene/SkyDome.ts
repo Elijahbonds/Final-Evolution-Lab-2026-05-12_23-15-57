@@ -29,6 +29,7 @@ import { sceneModeId, wave2Look } from './lookPolicy';
 import { feel } from '@/lib/feel-panel/feel';
 import { SKY_NIGHT, SKY_NIGHT_PARAMS, felNightRigOn, felNightSkyClouds } from './felNightRig';
 import { oneLookToSun, sceneOneLook } from './oneLook';
+import { oneLookCourt } from './oneLookCourt';
 import { mountOneSky, onePlace } from './oneLookSky';
 import { pickedPlace } from './moodResolver';
 import { felHazeForMood, felHazeOn } from './felHaze';
@@ -238,7 +239,7 @@ export function skyDomeWanted(tier: QualityTier, modeId: string | null, off = fa
 /** Give the scene's sky domes (bk_dome, nexus_sky) the live sky. Call after load(); the rig's captureVenue does. */
 export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false): SkyDomeHandle | null {
   const phone = tier === 'mobile';
-  const one = sceneOneLook(scene);
+  const one = sceneOneLook(scene) && !oneLookCourt(sceneModeId(scene));   // the sunset courts keep the sky they have
   if (!off && one) {   // lane/one-look: the place's own sky, where the photograph shows somewhere else
     const drawn = mountOneSky(scene, mood, tier, onePlace(sceneModeId(scene), pickedPlace(sceneModeId(scene))), oneLookToSun(mood));
     if (drawn) return drawn;

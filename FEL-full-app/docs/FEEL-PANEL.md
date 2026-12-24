@@ -8629,7 +8629,7 @@ With bots alone (24 matches each) the supers land about 3 times a match and hard
 
 | Knob | Default | What it does |
 |---|---|---|
-| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football and golf wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
+| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football, golf, 1v1, 3v3 and 3-Point wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
 
 The Dunk, the Dunk Duel, Skateboarding and Karate Versus never change with it. **Looks only:** light, sky, surfaces, contact shadows on phones,
 the crowd's clothes, readable boards, clearer glass on the tennis court, and a finished paint on golf's rings and springboard (same size, same
@@ -8638,6 +8638,12 @@ place). No ball, body, camera, clock or hitbox number is read by it or changed.
 **Numbers set by eye** (`scene/oneLook.ts`): on the night field, fill 0.45 → 0.68, key 2.25 → 2.7, exposure 1.0 → 1.14 and edge light 1.6 → 2.2
 against the first wave's night rig, because players on a dark pitch stood out less than before without it. Tennis glass keeps 14 % of its milk.
 The audit, the pictures and the rollout list: `docs/ONE-LOOK.md`.
+
+**On the sunset courts** (1v1, 3v3, 3-Point; `scene/oneLookCourt.ts`; the Venice court only) the sky, grade and bloom stay their own. By eye: sun 2.4 → 2.7
+and lower, colour `#ffb473`; fill 0.75 → 0.68 in the sky's rose; the air night blue → `#e3a08d`, 0.008 → 0.0023; the sea near black → teal.
+
+**The players' light** (owner, 2026-12-24): `look.bodyFormLight` **0.3 → 0.6** in every mode. The Physics Arena keeps 0.3 until the knob is moved. It costs
+nothing: the same light and the same image light, both at a higher strength.
 
 ## hero-one: one finished player for 1v1 (group "Art · players", lane/hero-one, 2026-12-24)
 

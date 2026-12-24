@@ -19,9 +19,16 @@
 
 import { HemisphericLight } from '@babylonjs/core';
 import type { AbstractMesh, Material, Observer, Scene } from '@babylonjs/core';
+import { isFrozenArena } from './lookPolicy';
 
 /** look.bodyFormLight's shipped value: 0 = today (the hemisphere lights the bodies at full strength). */
-export const BODY_FORM_LIGHT = 0.3;   // owner 2026-12-01: ON (was 0; docs/OWNER-DECISIONS.md 2026-12-01)
+export const BODY_FORM_LIGHT = 0.6;   // owner 2026-12-24: 0.3 -> 0.6 (0.3 since 2026-12-01, 0 before; docs/OWNER-DECISIONS.md 2026-12-24)
+/** What the knob was until 2026-12-24. */
+const BODY_FORM_BEFORE = 0.3;
+/** Pure: a mode's share when nobody has moved the knob. The Physics Arena is frozen, so it keeps 0.3. */
+export function bodyFormDefault(modeId: string | null | undefined): number {
+  return isFrozenArena(modeId) ? BODY_FORM_BEFORE : BODY_FORM_LIGHT;
+}
 
 /** Pure: the knob's value as the body copy's share of the hemisphere, or null for "off" (today). */
 export function bodyFillShare(v: number): number | null {

@@ -23,7 +23,7 @@ import { urlLook } from './QualityTier';
 export const ONE_LOOK = 1;
 
 /** The modes the look has been proven on, by runtime `felModeId`. A mode joins after its before/after pictures are judged. */
-export const ONE_LOOK_MODES: ReadonlySet<string> = new Set<string>(['tennis', 'football', 'golf']);
+export const ONE_LOOK_MODES: ReadonlySet<string> = new Set<string>(['tennis', 'football', 'golf', 'onevone', 'threevthree', 'threepoint']);
 
 /** Pure: does a knob value reach a mode? The first wave never, no id (a preview, a test scene) never. */
 export function oneLookReaches(value: number, legacy: boolean, modeId: string | null | undefined): boolean {
