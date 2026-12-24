@@ -102,7 +102,7 @@ function parkHost(host: StageHost): void {
 /** Build a stage from nothing: Babylon, the scene, the body (the slow path; a parked stage skips all of it). */
 async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promise<StageHost | null> {
   // the body's file starts downloading now, while Babylon's chunks do (demoWarm: the same file the spawn below asks for)
-  const body = warmDemoBody();
+  const body = warmDemoBody('workouts', () => import('@/lib/babylon/core/playerIdentity').then((m) => m.resolveIdentity()));
   let bodyIn = false;
   void body.then(() => { bodyIn = true; });
   const [
@@ -139,6 +139,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   quietCanvas(engine, canvas, 'Your athlete doing this exercise. Drag sideways to turn.');
   const scene = new Scene(engine);
   (scene.metadata ??= {}).felModeId = 'library';
+  scene.metadata.felPlace = 'workouts';   // lane/hero-closet: playerBody.ts answers which body, as everywhere
   // the tier a mode would get on this device (phone: the scan's phone file, the phone texture cap, the phone skin shading)
   const tier = deviceTierDecision().tier;
   scene.metadata.felTier = tier;

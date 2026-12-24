@@ -107,6 +107,9 @@ export interface PlayerIdentity {
   /** lane/hero-closet: true when a signed-in player's saved look could NOT be read (the closet or the body read failed), so what stands here
    *  is the default and not their choice. Nothing may be decided from it (heroOneWho.ts). Never set for a guest. */
   unread?: true;
+  /** lane/hero-closet: the height and build the account set in the Athlete Creator, whatever slot is active. A preview of another slot needs it to
+   *  give the answer the match will (a slot without a frame of its own plays this one). */
+  accountFrame?: { heightScale: number; buildScale: number } | null;
 }
 export interface EquippedCard { id: string; name: string; accent: string; mode: string }
 
@@ -217,6 +220,7 @@ export function identityFrom(closet: any, heroBody: HeroBodyAnswer | null, local
   const wornParts = wornPartsForEquipped(equipped);
   const id: PlayerIdentity = { proportions, face, palette, jersey, wardrobe, custom: Boolean(closet?.look) || Boolean(frame), body, card, lookLocal: closet?.lookLocal === true, creator, accessories, wornParts };
   if (device) id.lookFromDevice = true;
+  if (heroBody?.frame) id.accountFrame = proportionsFromFrame(heroBody.frame);
   if (!heroBody || (heroBody.guest === false && !closet?.look)) id.unread = true;
   return id;
 }

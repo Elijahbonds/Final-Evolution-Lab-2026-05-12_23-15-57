@@ -3785,9 +3785,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
   {
-    id: 'art.heroOne', label: 'The 1v1 player: a finished character where your whole look shows on it (2) / on everyone, as made (1) / as before (0)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Art · players',
-    source: 'lib/babylon/core/heroOne.ts HERO_ONE',
-    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, and anyone whose look it cannot show in full (a bought or earned garment, Creator work, a woman\'s body, another height or build) keeps the body of today. 1 = a preview: everyone gets it, undressed. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
+    id: 'art.heroOne', label: 'You, everywhere: the finished character where your whole look shows on it (2) / and in places still being checked (3) / 1v1 preview, as made (1) / as before (0)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOneSwitch.ts HERO_ONE',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1), and anyone whose look it cannot show in full (a bought or earned garment, Creator work, a woman\'s body, another height or build) keeps the body of today. 3 = the same, and also in the places still being checked (the profile, the Closet, the Creator, workouts, the other hoops modes): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call

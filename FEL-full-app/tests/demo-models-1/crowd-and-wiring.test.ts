@@ -69,7 +69,9 @@ describe('v2: the demo stage, the body context and setting 4', () => {
     expect(stage).not.toMatch(/demonstrator|felTryDunkGuest|DEMO-MODELS/);
   });
   it('the player branch plans with the scene\'s explicit context; nothing of setting 5 is left', () => {
-    expect(lib).toMatch(/const plan = planPlayerBody\(\{ kind: id\?\.body \?\? 'kit-male', context: playerBodyContextOf\(scene\), flags: demoModelFlags\(\) \}\);/);
+    // lane/hero-closet: the plan is asked for in playerBody.ts, the one answer every door reads; the spawn hands it the same context and settings
+    expect(lib).toMatch(/return bodyFor\(\{\s*id, place: placeOf\(scene\), tier: tierOf\(scene\), context: playerBodyContextOf\(scene\), flags: demoModelFlags\(\)/);
+    expect(readFileSync('lib/babylon/core/playerBody.ts', 'utf8')).toMatch(/const plan = planPlayerBody\(\{ kind: a\.id\?\.body \?\? a\.kind \?\? 'kit-male', context: a\.context \?\? 'other', flags: a\.flags \?\? NO_DEMO_MODEL_FLAGS \}\);/);
     expect(lib).toMatch(/return md\?\.felTryDunkGuest === true && md\.felModeId === 'dunk' && signedOutVisitor\(\) \? 'tryDunkGuest' : 'other';/);
     expect(lib).not.toMatch(/demonstrator|libraryCoach/);
     expect(lib).toMatch(/opts\.identity !== false\) \{/);

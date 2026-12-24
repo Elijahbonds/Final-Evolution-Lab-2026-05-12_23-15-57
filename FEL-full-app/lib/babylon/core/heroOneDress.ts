@@ -13,7 +13,7 @@ import { hairCover, resolveHair } from '../../creator/look/hair';
 import { effectivePalette } from '../../creator/look/palette';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
-import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
+import { accentChosen, colourChosen, HERO_ONE_CAN, type HeroCan } from './heroOneWho';
 import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinAlbedo, skinContrast, trimOn, widen, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
 import { wearPlayerAccessories } from './playerAccessories';
 import type { PlayerIdentity } from './playerIdentity';
@@ -91,22 +91,30 @@ export function fitMesh(body: Body, scene: Scene): Mesh | null {
   return mesh;
 }
 
+const same = (a: string, b: string): boolean => a.toUpperCase() === b.toUpperCase();
 const HEX = (v: string | undefined, d: string): string => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
-const prints = new WeakMap<TransformNode, { dispose(): void }>();
+/** What a dressed body wears that is dear to make again: a preview dresses it on every edit, and only what changed is rebuilt. */
+interface Worn { printKey: string; print: ReturnType<typeof printTexture>; hairKey: string; hair: string }
+const worn = new WeakMap<TransformNode, Worn>();
+/** Does this body stand in a player's look (as opposed to as made)? */
+export const isDressed = (root: TransformNode): boolean => worn.has(root);
 
 /** Dress it. The materials must be this body's own copies (mirrorLook.ownMaterials) and the finishing pass already run. */
 export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier: string, can: HeroCan = HERO_ONE_CAN): DressedHero {
   const phone = tier === 'mobile', out: DressedHero = { hair: 'own', skin: 0, cloth: 0 }, f = id.face;
   const tone = linearOf(HEX(f.skinTone, defaultFace().skinTone)), colours = effectivePalette(id.palette, id.creator?.colours);
   const cloth = (hex: string): [number, number, number] => clothAlbedo(linearOf(hex)), part = { tops: cloth(colours.jersey), shorts: cloth(colours.shorts), shoes: cloth(colours.shoes), hair: linearOf(HEX(f.hairColor, defaultFace().hairColor)) };
-  prints.get(body.root)?.dispose(); prints.delete(body.root);
+  let w = worn.get(body.root); if (!w) { w = { printKey: '', print: null, hairKey: '', hair: 'own' }; worn.set(body.root, w); body.root.onDisposeObservable.addOnce(() => { worn.get(body.root)?.print?.dispose(); worn.delete(body.root); }); }
+  // a colour nobody picked stays as the kit was made: whoever only changed his skin or his hair keeps the clothes he had
+  const pick = { tops: colourChosen(id, 'tops', colours), shorts: colourChosen(id, 'shorts', colours), shoes: colourChosen(id, 'shoes', colours) }, accent = accentChosen(id, colours), numbered = !!id.jersey && (id.jersey.number > 0 || !!id.jersey.name);
   // the hair every account starts with is the made one: its own black stays, not a flatter copy
   const madeHair = HEX(f.hairColor, defaultFace().hairColor).toUpperCase() === defaultFace().hairColor, seen = new Set<PBRMaterial>();
   for (const m of body.meshes) {
     const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue; seen.add(mat);
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
-      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); p.kind = 'skin'; out.skin++;
+      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone);
+      p.kind = same(f.skinTone, defaultFace().skinTone) ? 'off' : 'skin'; out.skin++;   // the tone every account starts with is his own as made
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat); if (!p || f.eyeColor.toUpperCase() === defaultFace().eyeColor) { if (p) p.kind = 'off'; continue; }
       p.keyTrim = sheet.iris; p.trim = linearOf(f.eyeColor); p.kind = 'eyes';
@@ -115,17 +123,20 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       const zones: readonly HeroZone[] = sheet.zones ?? [{ part: 'hair', rect: null }];
       if (sheet.keys) { p.keyMain = sheet.keys.main; p.keyPanel = sheet.keys.panel; p.keyTrim = sheet.keys.trim; }
       if (sheet.hair) p.mean = sheet.hair;
-      p.trim = trimOn(cloth(colours.accent), panelOn(part.tops), part.tops);
+      const any = pick.tops || pick.shorts || pick.shoes, made = sheet.keys?.main ?? KEYS.main;
+      p.trim = any || accent ? trimOn(cloth(colours.accent), panelOn(pick.tops ? part.tops : made), pick.tops ? part.tops : made) : sheet.keys?.trim ?? KEYS.trim;
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i]; if (!z) { p.rects[i].set(2, 2, 2, 2); continue; }
-        const r = z.rect ?? FULL, c = z.part === 'soles' ? (sheet.keys?.main ?? [0.76, 0.77, 0.78]) : part[z.part], b = panelOn(z.part === 'soles' ? part.shoes : c);
+        const r = z.rect ?? FULL, own = z.part === 'hair' ? false : !pick[z.part === 'soles' ? 'shoes' : z.part];
+        const c = z.part === 'soles' || own ? made : part[z.part], b = own ? (sheet.keys?.panel ?? KEYS.panel) : panelOn(z.part === 'soles' ? part.shoes : c);
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
-        const pn = z.part === 'soles' ? part.shoes : b;
-        p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : 0); p.panels[i].set(pn[0], pn[1], pn[2], 0);
+        const pn = z.part === 'soles' && !own ? part.shoes : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
+        p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : asMade ? 2 : 0); p.panels[i].set(pn[0], pn[1], pn[2], 0);
       }
       if (sheet.print) {
-        const j = id.jersey ?? { number: 0, name: '' }, t = printTexture(scene, j); p.print = t;
-        if (t) { prints.set(body.root, t); body.root.onDisposeObservable.addOnce(() => { prints.get(body.root)?.dispose(); prints.delete(body.root); }); }
+        const j = id.jersey ?? { number: 0, name: '' }, key = `${j.number}|${j.name}`;
+        if (key !== w.printKey) { w.print?.dispose(); w.print = printTexture(scene, j); w.printKey = key; }
+        const t = w.print; p.print = t;
         const rs = t ? [widen(sheet.print.front, NUM_WIDE), widen(sheet.print.back, NUM_WIDE), j.name ? widen(sheet.print.name, NAME_WIDE) : null] : [];
         p.printRects.forEach((q, i) => { const r = rs[i]; if (r) q.set(r[0], r[1], r[2], r[3]); else q.set(0, 0, 0, 0); });
       }
@@ -134,7 +145,8 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       p.kind = 'cloth'; out.cloth++;
     }
   }
-  dressHair(body, id, scene, phone, can, out);
+  const hairKey = JSON.stringify([f.hairStyle, f.hairColor, id.creator?.hair ?? null, id.creator?.flags.hide ?? null, id.accessories ?? [], (id.wornParts ?? []).length]);
+  if (hairKey !== w.hairKey) { w.hairKey = ''; dressHair(body, id, scene, phone, can, out); w.hairKey = hairKey; w.hair = out.hair; } else out.hair = w.hair;
   wearPlayerAccessories(body, id.accessories ?? [], colours.accent);
   return out;
 }

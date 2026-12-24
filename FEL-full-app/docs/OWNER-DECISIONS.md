@@ -2761,3 +2761,10 @@ lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:
 - **Not switched on.** It waits for the better bodies and the owner's look at them.
 - `assumption:` the three free starter items are what an account is born in, so the modelled kit may stand for them, in the player's colours.
 - `assumption:` long and tied hair, buns, puffs and wraps keep today's body until there is a finished woman.
+- **2026-12-24, owner:** "Are the new characters/models in all modes and the ones in the builder? Same model on your profile- PRQ page and the same
+  model demoing workouts?" and "Models that beat the competition". The coordinator reads it as the goal: **one character, the same one, everywhere a
+  player sees themself.** `art.heroOne` 2 now means every place that has been checked with the finished body (today: 1v1), 3 adds the places still being
+  checked; both ship off. Every door asks one rule (`lib/babylon/core/playerBody.ts`), and a test fails if one stops asking.
+- The order: the screens (the profile, the Closet, the Creator, the workouts), then the hoops modes, each inside today's phone rows. The owner's own
+  account keeps his scan body everywhere.
+- `assumption:` a colour nobody picked stays the one the kit was made in, so changing the skin or the hair never changes the clothes.

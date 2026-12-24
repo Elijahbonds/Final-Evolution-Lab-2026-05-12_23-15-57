@@ -29,7 +29,7 @@ import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
-import { demoModelFlags, planPlayerBody, type PlayerBodyContext } from './demoModels';
+import { demoModelFlags, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
 import { installOpponentMotion, HERO_CAPTURE } from '../anim/opponentMotion';
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P6
@@ -38,10 +38,10 @@ import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
-import { heroOneFor, type HeroVerdict } from './heroOneWho';   // lane/hero-closet (art.heroOne 2): who wears it
-import { dressHeroOne } from './heroOneDress';
+import { bodyFor, isHeroOneUrl, placeOf, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
+import { dressHeroOne, isDressed } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
-import { finishHeroOne, heroOneUrl, isHeroOneUrl, markFinished, readHeroOne } from './heroOne';   // lane/hero-one (art.heroOne)
+import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
@@ -127,6 +127,9 @@ export interface SpawnOpts {
    *  done to it reaches the player's. It is still an opponent (its motion; never counted as the player), and never a roster body. Only
    *  a hero spawn; do not pass a tint with it. Omitted: as before. */
   playerLook?: boolean;
+  /** lane/hero-closet (a preview: the Closet, the Creator, the venue Studio's cast): the player's look as it is being edited, not the saved one. It decides the body
+   *  (playerBody.ts) and a finished body is put on wearing it; on today's body the caller applies it, as before (`wear`). With DEFAULT_HERO_URL. */
+  wears?: PlayerIdentity;
 }
 
 /** DEMO-MODELS-1 v2: the spawn's body context (demoModels.PlayerBodyContext), said by the scene, never by the URL. Only a scene the
@@ -269,8 +272,16 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   return { container: await loadContainer(scene, url), url };
 }
 
-/** lane/hero-closet: scenes where the finished body could not take the player's look (never asked twice in one match). */
-const heroRefused = new WeakSet<Scene>();
+/** lane/hero-closet: the looks the finished body turned down in a scene (a hair style its head will not take): never asked twice. */
+const heroRefused = new WeakMap<Scene, Set<string>>();
+const refuse = (scene: Scene, id: PlayerIdentity): void => { const s = heroRefused.get(scene) ?? new Set<string>(); s.add(id.face.hairStyle); heroRefused.set(scene, s); };
+/** playerBody.bodyFor, with everything this scene and device add to the question. */
+function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean } = {}): BodyAnswer {
+  return bodyFor({
+    id, place: placeOf(scene), tier: tierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
+    paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
+  });
+}
 
 export const CharacterLibrary = {
   /** Preload an asset (hero, enemy, defender…) into the cache. */
@@ -278,6 +289,17 @@ export const CharacterLibrary = {
     // M105: procedural path needs no GLB fetch — preloading is a no-op.
     if (PROCEDURAL_CHARACTERS) return;
     await loadHero(scene, normalizeHeroUrl(url));
+  },
+
+  /** Which body this look would stand in, in this scene (a preview asks before it draws an edit: another file = another body). */
+  bodyFor(scene: Scene, id: PlayerIdentity): BodyAnswer { return answerFor(scene, id, { live: true }); },
+
+  /** Put a look on a body that already stands (a preview, on every edit). False: this body cannot show it, so ask `bodyFor` again and spawn. */
+  wear(scene: Scene, spawned: SpawnedCharacter, id: PlayerIdentity): boolean {
+    if (!isFinishedBody(spawned.root)) { applyIdentity(spawned, id); return true; }
+    if (!isDressed(spawned.root)) return true;   // as made: nothing was chosen
+    try { dressHeroOne(spawned, id, scene, tierOf(scene)); return true; }
+    catch (e) { console.warn(`[FEL-CHAR] the finished body cannot wear this look: ${(e as Error)?.message ?? e}`); refuse(scene, id); return false; }
   },
 
   /** Instantiate a character with its own animator + authored clips. */
@@ -292,25 +314,20 @@ export const CharacterLibrary = {
     const override = (scene.metadata as { felHeroOverride?: string } | undefined)?.felHeroOverride;
     // DEMO-MODELS-1: the file to fall back to if the player's file will not load (null: none, as before)
     let playerFallback: string | null = null;
-    let heroLook: { id: PlayerIdentity; wear: HeroVerdict['wear'] } | null = null;   // lane/hero-closet: the look the finished body is to wear
+    let heroLook: PlayerIdentity | null = null;   // lane/hero-closet: the look the finished body is to wear
     if (override && heroRequest && (role === 'player' || mirror)) url = override;
     else if (heroRequest && (role === 'player' || mirror)) {
       // THE PLAYER'S BODY: the scan for the owner's account, otherwise the kit body their creator chose (heroBody.ts).
       // The server decides; a guest or a failed request plays the male kit body — never the owner's scan.
       // DEMO-MODELS-1: the demo-model server settings (demoModels.ts) may put the coach body here instead; with every one off
       // the plan is urlForHeroBody(kind) with no fallback, exactly as before.
-      const id = await resolveIdentity().catch(() => null);
-      const plan = planPlayerBody({ kind: id?.body ?? 'kit-male', context: playerBodyContextOf(scene), flags: demoModelFlags() });
-      url = plan.url; playerFallback = plan.fallback;
-      // lane/hero-one (art.heroOne, 0 = never): the finished character on the 1v1 player; today's body if its file will not load
-      const heroOn = readHeroOne();
-      // lane/hero-closet (2): only on a player whose whole look shows on it; asked once, here, before the file is fetched
-      const who = heroOn >= 1.5 && role === 'player' && !mirror ? heroOneFor(id, undefined, { paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }) }) : null;
-      const allowed = heroRefused.has(scene) || (who && !who.wear) ? 0 : heroOn;
-      const one = role === 'player' && !mirror ? heroOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, tierOf(scene), allowed) : null;
-      if (one && who && id) heroLook = { id, wear: who.wear };
-      if (who) console.info(`[FEL-HERO] ${one ? who.wear : `today's body${who.why.length ? `: ${who.why.join('; ')}` : ''}`}`);
-      if (one) { playerFallback = plan.url; url = one; }
+      // THE ONE ANSWER (lane/hero-closet, playerBody.ts): the same question every door asks. A second body in the player's look (mirror) and an
+      // opponent wear today's. A preview hands in the look being edited (`wears`); a scan owner's still reads the account, for the demo settings.
+      const id = opts.wears && opts.wears.body !== 'scan' ? opts.wears : await resolveIdentity().catch(() => null).then((r) => opts.wears ?? r);
+      const body = answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror });
+      url = body.url; playerFallback = body.fallback;
+      if (body.finished && body.wear === 'dress') heroLook = id;
+      if (body.finished || body.why.length) console.info(`[FEL-HERO] ${body.finished ? body.wear : `today's body: ${body.why.join('; ')}`}`);
     }
     // M105 (Path A): the Meshy hero GLB is visually broken. When
     // PROCEDURAL_CHARACTERS is on, bypass the GLB entirely and spawn a clean,
@@ -414,7 +431,7 @@ export const CharacterLibrary = {
 
     const finished = isHeroOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
-    const dressed = finished && heroLook?.wear === 'dress' ? heroLook.id : null;
+    const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
     else if (!rosterPicked && role === 'opponent' && heroRequest && !mirror) applyTint(meshes, '#8b1e2d');
@@ -473,7 +490,7 @@ export const CharacterLibrary = {
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, tier); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
-        heroRefused.add(scene); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
+        refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
     } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.

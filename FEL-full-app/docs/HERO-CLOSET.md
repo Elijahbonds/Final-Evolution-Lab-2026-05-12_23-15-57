@@ -1,17 +1,21 @@
 # The finished player and the Closet (lane/hero-closet, 2026-12-24)
 
-Owner, 2026-12-24: the finished character is the body he wants on the player in 1v1. This page says what of a player's own look that body can
-show, who gets it, and what is still needed. The knob is **`art.heroOne`**, which ships **0** (today's player, nothing new loads):
+Owner, 2026-12-24: the finished character is the body he wants on the player, and the goal is **one character, the same one, everywhere a player sees
+themself**: the modes, the builder, the profile, the workouts. This page says what of a player's own look that body can show, who gets it, where, and
+what is still needed. The knob is **`art.heroOne`**, which ships **0** (today's player, nothing new loads):
 
-| value | what happens in 1v1 |
+| value | what happens |
 |---|---|
-| 0 | as before |
-| 1 | the preview hero-one shipped: every player gets the finished body as it was made, whatever they chose |
-| **2** | **the finished body where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
+| 0 | as before, everywhere |
+| 1 | the preview hero-one shipped: in 1v1 every player gets the finished body as it was made, whatever they chose |
+| **2** | **the finished body, in every place checked with it (section 6; today 1v1), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
+| 3 | the same, and also in the places still being checked: for judging, not for players |
 
-The rule is one pure function, `lib/babylon/core/heroOneWho.ts`. It is asked once, before the body's file is fetched, so nothing swaps while a
-match runs, and it writes its reason to the console (`[FEL-HERO] today's body: shoes: shoes_evo`). Nothing a player owns, saved or paid for is
-read differently, written or priced: only which body stands in the match.
+**One answer, asked by every door.** `lib/babylon/core/playerBody.ts` `bodyFor` takes the look and the place and says which body stands there. The modes,
+the profile, the Closet, the Creator, the workouts, the motion lessons, the venue Studio's cast and the early download all ask it, and
+`playerBody.test.ts` fails if one of them picks a body another way. Who can wear the finished body is one pure function under it, `heroOneWho.ts`. It is
+asked before the body's file is fetched, so nothing swaps while a match runs, and it writes its reason to the console (`[FEL-HERO] today's body: shoes:
+shoes_evo`). Nothing a player owns, saved or paid for is read differently, written or priced: only which body stands there.
 
 ## 1. Everything a player can set or own
 
@@ -30,9 +34,9 @@ read differently, written or priced: only which body stands in the match.
 | **Body: man / woman / the owner's scan** | Athlete Creator | 3 | Man only | a woman needs her own finished body (section 5) |
 | **Height and build** | Athlete Creator | 90 to 110 % | 100 % only | 1v1 draws everybody at one size on purpose, so this keeps today's body for a player who chose a frame, rather than guess |
 | **Sculpted body, girth** | Creator | | Today's body | needs the shape morphs the kit body has |
-| **Jersey, shorts, shoes: colours** | Athlete Creator, Creator, or the item's own | any hex | **Shown** | the three painted colours of the kit (cloth, panels and lettering, trim) are split in the shader and the player's go in: jersey, shorts and shoes each their own, the trim in the accent. Folds and stitching stay |
+| **Jersey, shorts, shoes: colours** | Athlete Creator, Creator, or the item's own | any hex | **Shown** | the three painted colours of the kit (cloth, panels and lettering, trim) are split in the shader and the player's go in: jersey, shorts and shoes each their own, the trim in the accent. Folds and stitching stay. A colour nobody picked stays as made, so a new skin tone or hair style leaves the clothes alone |
 | **Number and name** | Closet | 0 to 99, 12 letters | **Shown** | drawn once into one 512 x 384 mask where the painted number sits, front and back; the name goes over the back number. The chest keeps its lettering |
-| **Free starters**: Lab Compression Tee, Court Shorts, Flight Trainers | every account | | Stood for by the modelled kit, in the player's colours | `assumption:` they are what an account is born in, not something a player picked or paid for |
+| **Free starters**: Lab Compression Tee, Court Shorts, Flight Trainers | every account | | Stood for by the modelled kit, in any colour the player picked | `assumption:` they are what an account is born in, not something a player picked or paid for |
 | **Bought and earned garments** (Bonds, Diamond Club and Gridiron jerseys, Glitch Shorts, Evolution Low-Tops, everything from the season pass) | Closet | | **Today's body** | each is its own modelled garment. A finished version of an item can be added to the file one at a time (section 5) |
 | **Headband, chain, sleeve, wristbands** | Closet | | Today's body | tried on him and rejected: the headband stands off his brow, the sleeve cuts into his arm, the chain goes under his collar. Small: measure them on this body's own surface |
 | **Lab Visor** | Closet | | Today's body | a Creator part; it hangs on the same joint, but was not judged on this head |
@@ -43,7 +47,7 @@ read differently, written or priced: only which body stands in the match.
 account is given the default face (medium brown skin, "Fade", black hair, brown eyes) and the three free starters. Neither chose any of it, so
 both get the finished body **as made**.
 
-## 2. Who gets which body at 2
+## 2. Who gets which body at 2, in every place that shows it
 
 | player | body | why |
 |---|---|---|
@@ -74,7 +78,9 @@ stay on today's body until there is a finished woman. It can only be wrong in th
   code, and a file can carry its own (section 5). A body nobody dressed never gets the plugin.
 - Hair is the Closet's own (`lib/babylon/creator/hair`), fitted to a hidden rest copy of the body's parts that is thrown away at once.
 - **Numbers set by eye** (`heroOnePaint.ts`): `SKIN_CONTRAST` 1.35 deepest to 0.32 palest; `PALE_WARM` over the palest swatches; `DEEP_FROM` and
-  `DEEP_KEEP`, how dark a skin may get; `INK_OVER`, the cloth lightness where lettering turns from dark to light. All were judged with the bodies' form light
+  `DEEP_KEEP`, how dark a skin may get; `SKIN_HUE`, how much of a real skin's hue the orange-brown
+  swatches take (0.35); `INK_OVER`, the cloth lightness where lettering turns from dark to light; `DEEP_CLOTH`, below which a deep colour is lifted so navy stays
+  navy; `trimOn`, an accent the same as the lettering goes half way to the cloth. All were judged with the bodies' form light
   at the 0.6 the owner approved.
 
 ## 5. What a better body file must bring (for cast-one)
@@ -93,12 +99,43 @@ Same names and it drops in with no code change:
 8. **A finished woman**, under the same names, and then other builds. `HeroCan` in `heroOneWho.ts` says what one body can show; a woman is a second record.
 9. **Finished versions of the store's garments**, one outfit at a time. Each is one more id in `HeroCan.outfit`.
 
-## 6. Other modes
+## 6. Every place a player sees themself
 
-1v1 is the only mode in `HERO_ONE_MODES`. The rule and the dressing ask nothing about the mode. What each group would need first:
+"Checked" = value 2 shows the finished body there. "Being checked" = the door asks the rule and value 3 shows it, but it has not been judged and measured.
+"Today's body" = it does not fit yet, at any value. The table in code is `HERO_PLACES` in `playerBody.ts`; a mode missing from it fails the test.
 
-- **3v3, 3-Point, Dunk, Dunk Duel**: the same kit is right. The phone budget has to be measured in each with the body in it, and the Dunk's own
-  clips checked for tearing.
-- **Football, baseball, tennis, volleyball, golf, karate, boxing**: their own outfit on the same body. A basketball kit there would be wrong, so today's body stays.
-- **Skateboarding, racing, adventure**: they dress the player from the same identity, but have seats, boards and gear hung on the kit body's measurements.
-- **The Closet, the Studio and the Creator** still show today's body. When this is switched on, the preview there should show the body that will play.
+| place | today | what it needs |
+|---|---|---|
+| **1v1** | **checked** | |
+| **Profile (PRQ page)** | being checked | pictures and load time. The kept picture is taken again the day the body changes |
+| **Closet (the Studio)** | being checked | pictures. An edit the finished body cannot show (a bought item, a face shape, paint, a part) brings today's body in wearing everything as it was, and undoing it brings the finished one back; the body that stands stays until the next is ready. Still open: stickers, paint and taps are placed on today's skin chart, so those tools should stand on today's body from the moment they are opened |
+| **Creator** | being checked | pictures; the same swap |
+| **Workouts, the exercise library, drills** | being checked | hands and back checked on the floor, the bench and the bars. **The Muscles tab colours today's skin** and hides the clothes: the finished body has no skin under its clothes, so that tab has to keep today's body, or a bare finished one is made |
+| **Motion lessons** | being checked | hands and feet against the recording |
+| 3v3, 3-Point, Carnival | being checked | the phone rows with it in them |
+| Dunk, Dunk Duel | being checked | the phone rows; the dunks' own clips checked for tearing |
+| Venice hub, the Coast, the city, the Sanctuary | being checked | the phone rows |
+| Adventure, Adventure BR | being checked | the phone rows; what he carries sits on today's measurements |
+| Karate (both), Showdown, Duel, Mixed Combat | today's body | their own outfit on this body: a basketball kit is wrong there |
+| Football, soccer, baseball, derby, tennis, volleyball, golf, tiebreak, sprint | today's body | their own outfit |
+| Skateboarding, surfing, snowboarding, big air, free run, dance | today's body | their own outfit |
+| Aero Aces, Velocity Kart | today's body | a seat, a harness and a wheel fitted to this body |
+| Physics Arena (five) | today's body | nothing: it stays as it is |
+| Who Scene It, Brain Brawl | no player body in it | |
+
+The venue Studio's cast shows the body its mode would. `components/coach/exercise-avatar-canvas.tsx` (the old `elijah.glb`) is dead: only
+`exercise-demo.tsx` imports it, and nothing imports that but tests that forbid it. Both files are left where they are.
+
+## 7. Numbers in 1v1, today to new
+
+The same frozen moment, light 0.6. The probe's own page, not the phone rows' method.
+
+| | phone: draws in the frame | phone: the player's triangles | computer: draws | computer: the player's triangles |
+|---|---|---|---|---|
+| guest | 51 to 41 | 52,475 to 52,557 | 534 to 545 | 55,973 to 84,366 |
+| red kit, deep skin | 57 to 41 | 51,611 to 52,557 | 554 to (not run) | 55,109 to (not run) |
+| navy kit, pale skin, "Swept" | 57 to 43 | 51,875 to 49,757 | 596 to 536 | 55,493 to 77,678 |
+| white and green, cornrows | 59 to 45 | 51,703 to 49,583 | 562 to (not run) | 53,321 to (not run) |
+| bought shoes | 52 to 52 | 51,619 to 51,619 | | |
+
+The body's file: 2.24 MB to 2.17 MB on a phone, 3.07 MB to 5.72 MB on a computer.

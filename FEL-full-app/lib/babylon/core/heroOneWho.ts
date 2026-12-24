@@ -83,14 +83,16 @@ export function neverChanged(id: PlayerIdentity): boolean {
   if (id.body !== 'kit-male' || framed(id) || id.accessories?.length || id.wornParts?.length || docExtras(id).length) return false;
   if (id.creator && (Object.keys(id.creator.colours).length || Object.keys(id.creator.hair ?? {}).length)) return false;
   if (id.jersey && (id.jersey.number > 0 || id.jersey.name)) return false;
-  for (const s of SLOTS) {
-    const item = id.wardrobe[s];
-    if (item && !FREE_ITEMS.has(item)) return false;
-    const c = COLOUR_OF[s];
-    if (!same(id.palette[c], (item && getWearable(item)?.accent) || GUEST[c])) return false;
-  }
-  return same(id.palette.accent, id.card?.accent ?? GUEST.accent);
+  for (const s of SLOTS) { const item = id.wardrobe[s]; if ((item && !FREE_ITEMS.has(item)) || colourChosen(id, s)) return false; }
+  return !accentChosen(id);
 }
+/** Did the player pick this garment's colour? One nobody picked stays as the kit was made (heroOneDress), so changing the skin or the hair never
+ *  changes the clothes. `palette`: the colours in force, when a draft lays its own over the saved ones. */
+export function colourChosen(id: PlayerIdentity, slot: (typeof SLOTS)[number], palette: PlayerIdentity['palette'] = id.palette): boolean {
+  const item = id.wardrobe[slot], c = COLOUR_OF[slot];
+  return !same(palette[c], (item && getWearable(item)?.accent) || GUEST[c]);
+}
+export function accentChosen(id: PlayerIdentity, palette: PlayerIdentity['palette'] = id.palette): boolean { return !same(palette.accent, id.card?.accent ?? GUEST.accent); }
 
 /**
  * Does this player wear the finished body, and how? `paint` false: this device cannot recolour it (heroOnePaint.ts), so only a look
