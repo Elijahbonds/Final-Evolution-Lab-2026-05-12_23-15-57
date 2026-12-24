@@ -4,7 +4,7 @@
 // olive and orange, and it slopes (0.8 m under the plate's level behind the batter, 1 m over it at the wall), so it covered the mode's own
 // painted diamond and the pitcher and fielders stood in it to the shin. Under the look the scan's field goes under the floor and its stands
 // stay: the painted diamond the mode already builds (and already pays for) shows, level with the feet and the ball.
-import { Color3, PBRMaterial, RawTexture, Texture, VertexBuffer } from '@babylonjs/core';
+import { Color3, MeshBuilder, PBRMaterial, RawTexture, Texture, VertexBuffer } from '@babylonjs/core';
 import type { Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { flattenMapBoxes, type FlattenBox } from '../visual/mapSurgery';
 
@@ -28,18 +28,16 @@ export function hideMeltedScan(node: TransformNode, key: string): number {
   if (!MELTED_SCANS.has(key)) return 0;
   const list = node.getChildMeshes(false);
   for (const m of list) m.isVisible = false;
-  roughGrass(node.getScene());
+  roughGrass(node);
   return list.length;
 }
-/** Penalty's own ground (44 x 58 m, hidden since the scan came) comes back as the rough grass past the painted pitch: 5 cm under it, no marks, and
- *  wide enough to reach the bowl. The bowl's grass burned lime there under the lamps. */
-export const ROUGH_GRASS = { color: '#2f5f2c', y: -0.05, wide: 1.45 };
-function roughGrass(scene: Scene): void {
-  const g = scene.getMeshByName('venue_ground'); if (!g || g.isVisible) return;
-  const m = new PBRMaterial('one_rough_grass', scene);
+/** Rough grass past Penalty's painted pitch, 5 cm under it and wide enough to reach the bowl, whose own grass burned lime there under the lamps. */
+export const ROUGH_GRASS = { color: '#2f5f2c', y: -0.05, size: [64, 84] as const };
+function roughGrass(node: TransformNode): void {
+  const scene = node.getScene(), g = MeshBuilder.CreateGround('venue_rough_grass', { width: ROUGH_GRASS.size[0], height: ROUGH_GRASS.size[1] }, scene), m = new PBRMaterial('venue_rough_grass_mat', scene);
   m.albedoColor = Color3.FromHexString(ROUGH_GRASS.color).toLinearSpace(); m.metallic = 0; m.roughness = 1; m.environmentIntensity = 0.35;
-  g.material = m; g.position.y = ROUGH_GRASS.y; g.scaling.x *= ROUGH_GRASS.wide; g.scaling.z *= ROUGH_GRASS.wide; g.isVisible = true;
-  g.onDisposeObservable.addOnce(() => m.dispose());
+  g.material = m; g.position.y = ROUGH_GRASS.y; g.isPickable = false; g.receiveShadows = true;
+  node.onDisposeObservable.addOnce(() => { g.dispose(); m.dispose(); });
 }
 
 /** One stretch of a court's net, repeated along it: this many holes wide and high in the picture, how many times over a net's length. */

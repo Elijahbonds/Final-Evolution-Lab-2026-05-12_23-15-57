@@ -62,10 +62,10 @@ describe('in the scene', () => {
   });
   it('Penalty’s melted scan stops being drawn and stays in the scene; no other scan is touched', () => {
     const e = new NullEngine(), s = new Scene(e), root = new TransformNode('nexus_venue_map_soccer-stadium', s), m = MeshBuilder.CreateBox('Mesh', { size: 2 }, s); m.parent = root;
-    const g = MeshBuilder.CreateGround('venue_ground', { width: 44, height: 58 }, s); g.isVisible = false;
-    expect(hideMeltedScan(root, 'baseball-park')).toBe(0); expect([m.isVisible, g.isVisible]).toEqual([true, false]);
+    expect(hideMeltedScan(root, 'baseball-park')).toBe(0); expect([m.isVisible, s.getMeshByName('venue_rough_grass')]).toEqual([true, null]);
     expect(hideMeltedScan(root, 'soccer-stadium')).toBe(1); expect([m.isVisible, m.isEnabled(), m.isDisposed()]).toEqual([false, true, false]);
-    expect([g.isVisible, g.position.y, g.material?.name]).toEqual([true, ROUGH_GRASS.y, 'one_rough_grass']); expect(g.scaling.x).toBeCloseTo(ROUGH_GRASS.wide);   // the rough grass round the pitch, under its paint
+    const g = s.getMeshByName('venue_rough_grass')!; expect([g.isVisible, g.position.y, g.isPickable]).toEqual([true, ROUGH_GRASS.y, false]);   // the rough grass round the pitch, under its paint
+    root.dispose(); expect(s.getMeshByName('venue_rough_grass')).toBeNull();
     expect([...MELTED_SCANS]).toEqual(['soccer-stadium']);
     s.dispose(); e.dispose();
   });
