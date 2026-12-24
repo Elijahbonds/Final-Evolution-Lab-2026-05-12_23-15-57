@@ -21,6 +21,7 @@ import { buildNexusScene, type BuiltScene } from '../nexus/NexusWebScene';
 import { mountVenueProps, propSetFor, type VenuePropsHandle } from '../visual/VenueProps';
 import { VENUE_PROP_SETS, surroundSize, surroundColor, surroundDetail } from '../visual/venuePropSets';
 import { mountStructures, type StructuresHandle } from '../visual/venueStructureBuild';
+import { noteFieldVenue } from '../modes/fieldPhoneSet';
 import { VENUE_STRUCTURES, structureKeys, structuresOn } from '../visual/venueStructures';
 import { Color3, MeshBuilder, PBRMaterial } from '@babylonjs/core';
 import { dressHoop } from '../visual/meshyProps';
@@ -376,6 +377,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     if (!propsGone) for (const job of landedJobs) job();
   }));
   if (!options.deferDressing) void mountDressing();
+  noteFieldVenue(ctx.scene, modeId, built.root, () => dressing);   // lane/field-perf: read by the phone set of the field modes only
 
   // M104: hand the shot back to the mode's follow-cam. The venue's ArcRotate
   // camera stays in the scene (its scenery is unaffected by which camera

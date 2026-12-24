@@ -4858,11 +4858,38 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
   },
+  // ── field-perf (lane/field-perf, 2026-12-23): the other field and court modes back inside their phone rows ──
+  {
+    id: 'perf.fieldPhoneSet', label: 'Field modes on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts FIELD_PHONE_SET',
+    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, derby, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look. In those and golf and volleyball the sky dome hidden behind the venue sky is not drawn, and the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
+  },
+  {
+    id: 'perf.golfPhoneFx', label: 'Golf on a phone: no particles, the drawn shot line alone (1) / dots behind the ball too (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts GOLF_PHONE_FX',
+    hint: 'A small look cut, phones only: about 8 faint dots round the ball in flight and the sparks through a ring go. The drawn shot line stays. 0 = as before.',
+  },
+  {
+    id: 'perf.fieldPhoneFx', label: 'Tiebreak and Aero Aces on a phone: particles held to their rows (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts FIELD_PHONE_FX',
+    hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
+  },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
     source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',
     hint: 'After a play nobody touched, if still nobody touches anything, the front walks up in front of the runner before the ball comes out and stops him at the line. He still jogs by himself, and one steer, push or button sends the front back to its usual places, so nothing changes for somebody playing. 0 = a player who touches nothing scores on every drive.',
+  },
+  // ── play-fixes (lane/play-fixes, 2026-12-23): skateboarding, Velocity Kart and the carnival over a whole game on a phone ──
+  {
+    id: 'perf.playPhoneSet', label: 'Skate, kart and carnival on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/modes/playPhoneSet.ts PLAY_PHONE_SET',
+    hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
+  },
+  {
+    id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
+    hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
   },
 ];
 

@@ -8122,6 +8122,122 @@ the first). All inside their rows.
 - Tests: the two that pinned the switches at 0 now pin 1 and set 0 themselves to check the old stand-ins;
   `storyPhonePerf.test.ts`'s join test asks for the primitives it is about. None loosened.
 
+## field-perf (2026-12-23): the other field and court modes back inside their phone rows
+
+football-perf found the same drift in the other field modes. This lane measured it again (phone tier, both ways up, seed 7, the worst frame
+of 3 runs) and fixed it with football's two tools and one more, on the phone tier only. No budget row was raised, and no feel or gameplay
+number moved. Desktop is untouched: every switch asks for `felTier === 'mobile'` first.
+
+`perf.fieldPhoneSet` 0 -> **1 (ships)**, worst of 3 (derby and volleyball upright at 0: worst of 2). Budgets in brackets, bold = over its row.
+
+| Mode (draws / meshes / particles) | upright 0 -> 1 | sideways 0 -> 1 | worst shadow draws, sideways |
+|---|---|---|---|
+| `penalty` (98 / 44 / 47) | 85 / 40 / 40 -> 79 / 30 / 38 | 93 / **48** / 40 -> 83 / 34 / 40 | 7 -> 7 |
+| `tennis` (138 / 59 / 36) | 120 / 54 / 30 -> 96 / 32 / 30 | 132 / **63** / 30 -> 103 / 38 / 29 | 30 -> 7 |
+| `baseball` (214 / 93 / 0) | 182 / 65 / 0 -> 97 / 26 / 0 | 211 / 93 / 0 -> 105 / 28 / 0 | 80 -> 8 |
+| `who_scene_it` (80 / 33 / 0) | 45 / 24 / 0 -> 38 / 12 / 0 | **82** / **39** / 0 -> 80 / 27 / 0 | 6 -> 6 |
+| `derby` (344 / 123 / 0) | 191 / 77 / 0 -> 118 / 48 / 0 | 319 / **126** / 0 -> 232 / 64 / 0 | 73 -> 12 |
+| `volleyball` (242 / 92 / 46) | 174 / 68 / 38 -> 129 / 67 / 38 | 217 / 86 / 38 -> 166 / 85 / 38 | 60 -> 11 |
+| `aeroaces` (161 / 69 / 0) | 110 / 64 / **26** -> 70 / 28 / **69** | 118 / **95** / **26** -> 72 / 49 / **69** | 33 -> 15 |
+| `golf` (192 / 93 / 0) | 118 / 67 / **10** -> 117 / 66 / **10** | 138 / 75 / **10** -> 138 / 74 / **10** | 36 -> 36 |
+| the tiebreak the page plays (88 / 38 / 12) | **124** / **56** / **29** -> **92** / 30 / **29** | **130** / **63** / **29** -> **102** / 34 / **29** | 30 -> 7 |
+
+Who Scene It sideways is at its limit of 80 draws with nothing to spare.
+
+**Why they were over.**
+1. *The still set, a mesh a piece* (penalty, tennis, tiebreak, Aero Aces, Who Scene It, derby in one run of three, and baseball at its limit). Merged by material with
+   football-perf's `scene/staticSetMerge.ts`, one draw a look.
+2. *The shadow map redrawn whole.* The ball, landing rings and planes counted as scenery, so the first showing or move of one drew every still
+   caster again in that frame. They are shadow movers from the start now.
+3. *Two skies.* The harness hangs its backdrop dome before the venue builds its own, smaller and opaque one round the camera, so the dome was
+   drawn and never seen. It is hidden while the venue sky covers it (basketball's `perf.coveredSkyOff`, for these modes).
+
+**What does not hold.**
+- *Golf's shadow redraw stays* (36 in one frame): the aim line reaches past the shadow map's frozen edge, another cause than the one above. Its
+  draws are well inside the row.
+- *The tiebreak.* Its row was measured on `TiebreakMode`, which the page no longer plays; it plays `TennisTiebreakMode` on the tennis court. The
+  merge takes 28 to 32 draws off it without a change to the picture and it is still over. Tennis's own row (138 / 59 / 36) would cover it.
+- *Particles* in golf, the tiebreak and Aero Aces: only a visible cut brings them down, so it is built and off (below).
+
+**The same picture** (`scripts/probes/field-perf/ab.mts`: one stopped frame drawn merged and in pieces, bodies out, at the phone's own backing,
+9 modes, both ways up, 2 or 3 moments each). 0 pixels differ in most; the most is 37 in derby, 11 in baseball, 10 in tennis, 2 in Aero Aces, out
+of about 3 million, on far edges. What the check caught on the way: scanned shells round differently when baked and are left out; draw order decides
+between two pieces at one depth and is kept; and the next point.
+
+**Found, not fixed (desktop too).** A kit model placed both plain and tinted shares one geometry, and Babylon keeps the copies' places on the
+geometry, so the last upload wins and the other set is drawn at its places. In Aero Aces some authored rocks and pines are never seen where they
+were put. The merge keeps to what is really drawn, so nothing changed. Fixing it would show rocks the owner has not seen.
+
+**`perf.golfPhoneFx` and `perf.fieldPhoneFx` (0 to 1, both ship 0: the owner's call).** One run each at 1:
+
+| Mode (budget) | live particles, `fieldPhoneSet` 1 | with its cut at 1 |
+|---|---|---|
+| `golf` (0) | 10 / 10 | 0 / 0 |
+| `aeroaces` (0) | 69 / 69 | 0 / 0 |
+| the tiebreak (12) | 29 / 29 | 10 / 10 (its draws stay over: 92 / 102 of 88) |
+
+Golf loses about 8 faint dots round the ball in flight and the sparks through a ring; its drawn shot line stays. Aero Aces loses its speed and boost
+streaks, sparks, dust and confetti. The tiebreak keeps a shorter ball trail and about a third of the sparks off a strike.
+
+**Flags.** With the switch on a seeded run plays out differently (building a merged mesh draws from `Math.random`), so particle counts move between 0
+and 1: Aero Aces reads 0, 26 or 69 by run. Nothing about the play changed.
+No CPU gain is claimed. Frame times drifted by a third with how busy the machine was; back-to-back in one build, volleyball
+and golf read the same with the switch on and off (two pairs each). assumption: fewer draws is cheaper on a phone; it was measured on a software renderer.
+
+## play-fixes, 2026-12-23: four play bugs, and four modes inside their phone rows over a whole game (group "Perf · play phone", lane/play-fixes)
+
+**Four bugs lane grade-c found.** Each was seen happening first, and each has a test that fails on the old code.
+
+| Mode | What was wrong | Why | Now |
+|---|---|---|---|
+| Soccer | A parried rainbow flick said to hit the ball again, and A did nothing | The ball was past the striker in under 0.3 s, and he was still in the air | It takes 0.5 s to reach him and he is on his feet: 6 of 6 hit again on the page, 0 before |
+| Velocity Kart | After a hit, a held throttle crept at 1 to 3 m/s until let go | The hit's slow-down was written into the held input itself, every frame | The slow-down is its own number and ends with the spin: back to 26 m/s |
+| Carnival | SLAM RUSH always said NO PLAY | The trigger, its only control, was not counted as playing | A trigger pulled past 0.15 counts |
+| Football | The end card gave two yard counts | One line read the last play's gain, the others the drive's | The drive's yards everywhere. Nothing scored, saved or targeted reads the other |
+
+**Flags.** A parried flick's return: 9 m/s → its distance over 0.5 s, at most 9 (`Breakaway.counterSpeedFor`); every other parry keeps 9.
+The striker stops on that parry. A on a loose ball after a parry is always the OVERDRIVE (a flick or a curler could take it before).
+`PLAY_TRIGGER_MIN` 0.15 is new (assumption: past a trigger's resting noise). The Kart's 30 % drive while spinning is the old number, named.
+
+**Grades** on the real page. Good play: penalty 91.8 A, 76.7 B, 76.7 B; carnival A+ three times; nobody playing: 21.8, 0 and 30, all F.
+Kart, six seeds, old code → new: 80.9 B+ on 3, 7, 11, 13 for both; seed 5 65.0 C+ → 80.9 B+; seed 9 69.4 C+ on both. A good kart run that goes
+wide still misses B, as before; its off-road share does it, not the throttle.
+
+**Which phone rig is right.** Both are. They agree on tier, knobs, picture size and orientation. `_perf-sweep.mts` starts reading a
+second after START and leaves out its first 30 frames; the grade rig counts from the press. Football's 286 was ONE frame, the third after
+START: the floodlight's lamp faces turn to the camera, the shadow cache read that as scenery moving, and re-drew every still caster (122
+draws). The rule used from here: count from the press, since the phone draws that frame too. Upright read 187, not grade-c's 304.
+
+**The fix, one for all four modes.** Football's own two tools (`staticSetMerge`, shadow movers), pointed at the skatepark, the kart course,
+the trick gauntlet and the fair by `lib/babylon/modes/playPhoneSet.ts`. Football only needed its lamps named as movers.
+
+Worst single frame of a whole game, draws / active meshes. Before is one run; after is the worst of 3 (seeds 7, 3, 11), counted from START.
+
+| Mode (row) | Upright | Sideways |
+|---|---|---|
+| Football (221 / 62) | 187 / 48 → 164 / 48 | **286** / 56 → 210 / 56 |
+| Skateboarding (317 / 98) | **324 / 119** → 178 / 64 | **374 / 181** → 225 / 89 |
+| Velocity Kart (388 / 80) | 253 / **116** → 152 / 60 | 263 / **146** → 169 / 78 |
+| Carnival (255 / 71) | **278** / 63 → 176 / 41 | **313 / 82** → 201 / 55 |
+
+People and texture memory were inside every row and did not change. The Kart's 78 of 80 is the thin one: 18 balloons, 7 gates and 5 riders'
+gear are most of it, all of them things that move or change colour.
+
+**Pictures.** One frozen frame drawn both ways, the phone's own pixels, 17 moments: the set differs in 0 to 121 of 1.3 million pixels, single
+dots on far edges (`scripts/probes/football-perf/ab.mts`, now with `MODE` and `FEEL`). Desktop never mounts it.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `perf.playPhoneSet` | **1** | Phones: the still set of these three modes merged, their boards, karts and balls shadow movers |
+| `perf.playPhoneFx` | 0 | Phones: no live particle in these three modes. A visible cut, so the owner's |
+
+**Still over: particles.** The three rows allow 0 and football's 12. Live at once: football 199, skateboarding 429, Kart 330, carnival 1524
+(the trophy's confetti). Only a cut the owner would see brings that inside: `perf.playPhoneFx` 1 and `perf.footballPhoneFx` 1. With the first
+at 1, one run each way read no live particle in all three modes.
+
+**Soccer (98 / 44)** went over on this lane's own branch, 115 / 40 upright and 121 / 46 sideways, on one frame just after START. Lane field-perf's
+`perf.fieldPhoneSet` covers it: 85 / 37 and 86 / 37 over a whole game (measured on that lane's branch, not on the merged tree).
+
 ### models-q: the LOD pictures, the onlookers' phone rows, and the shadow rival in your own look (lane/models-q, 2026-12-23)
 
 What lane/models-p left. No tuned feel number, gameplay number or budget changed; desktop is unchanged.
@@ -8191,6 +8307,7 @@ same hold; one run a side; worst frame as draws / active meshes / shadow draws, 
 - **One more draw and mesh in Skateboarding and Velocity Kart is the player's name badge**, shown or not by load timing: kart shows it at 0 too.
 - **Finding, not changed: two rows are over their limit sideways already at 0.** Skateboarding draws 118 meshes at worst (limit 98, set on an
   upright row) and the Dunk 162 draws (limit 155; it read 129 on 2026-12-05). No limit was raised.
+  Every row here was read before lane/play-fixes (#869) and lane/field-perf were merged in; both change phone rows, Skateboarding's among them.
 
 **3. Chapter 2's shadow rival wears your own look** (`story.ch2` stays 0; no story text changed). `CharacterLibrary.spawn` takes `playerLook`: the
 player's own file, Closet look and accessories on a second body with its own copy of every material. `core/mirrorLook.ts` drains it to grey in the shader (assumption: ×0.8 brightness, so it

@@ -2698,6 +2698,7 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
 - `perf.crowdPhoneCastNow` **0 → 1** in the 14 modes measured, upright and sideways. The fight modes and the Coast's towns are not listed.
 - **Chapter 2's shadow rival wears the player's own look**, drained to grey. `story.ch2` stays 0 and no story text changed.
   `assumption:` the grey is drawn at 0.8 brightness.
-- **For the owner:** Skateboarding and the Dunk are over their phone limits sideways, before and after this lane; and the guest player's hair
+- **For the owner:** Skateboarding and the Dunk were over their phone limits sideways, with the knob off too (read before lane/play-fixes,
+  which works on Skateboarding's row, was merged in); and the guest player's hair
   leaves a bald patch at the back of the head today, on phones and desktop.
 - No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed.

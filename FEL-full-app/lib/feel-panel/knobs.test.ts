@@ -1258,6 +1258,29 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
+
+  it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {
+    const set = FEEL_KNOB_BY_ID.get('perf.fieldPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.fieldPhoneFx')!, golf = FEEL_KNOB_BY_ID.get('perf.golfPhoneFx')!;
+    expect([fx.def, golf.def]).toEqual([0, 0]);   // the cuts wait for the owner
+    for (const k of [set, fx, golf]) {
+      expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === k.id).length).toBe(1);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
+  it('lane/play-fixes: the merged set ships on and the particle cut waits at 0 for the owner, each beside its constant', () => {
+    const set = FEEL_KNOB_BY_ID.get('perf.playPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.playPhoneFx')!;
+    expect([set.def, fx.def]).toEqual([1, 0]);
+    for (const k of [set, fx]) {
+      expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
   it('lane/grade-c: the football defence that reads an idle runner is registered beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('football.idleDefence')!;
     expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);

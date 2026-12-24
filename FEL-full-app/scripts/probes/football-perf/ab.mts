@@ -3,6 +3,7 @@
 // to each moment of AT (game s), stops the clock, and renders one frame four times at the phone's own backing: merged, merged again (the
 // control: what changes by itself), pieces, merged. It counts the pixels that differ and writes both pictures.
 //   PAGE=http://127.0.0.1:3995/zone.html OUT=<dir> AT=1,3,6 PROFILES=portrait,landscape npx tsx scripts/probes/football-perf/ab.mts
+// play-fixes: MODE=skateboard|velocitykart|carnival with FEEL='{"perf.playPhoneSet":1}' reads playPhoneSet's set the same way.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { chromiumExe } from '../_chromium.mts';
@@ -26,7 +27,7 @@ for (const prof of (process.env.PROFILES ?? 'portrait,landscape').split(',')) {
   const p = await ctx.newPage(); p.setDefaultTimeout(300000);
   p.on('console', (m) => { if (/FEL-SET/.test(m.text())) console.log(`  [${prof}] ${m.text().slice(0, 300)}`); });
   p.on('pageerror', (e) => console.log(`  [${prof}] pageerror ${e.message.slice(0, 160)}`));
-  const feel = encodeURIComponent(JSON.stringify({ 'perf.footballPhoneSet': 1 }));
+  const feel = encodeURIComponent(process.env.FEEL ?? JSON.stringify({ 'perf.footballPhoneSet': 1 }));
   await p.goto(`${process.env.PAGE}?mode=${process.env.MODE ?? 'football'}&perf=off&seed=7&feel=${feel}${QUERY}`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => (window as any).__phase === 'playing', null, { timeout: 240000, polling: 500 });
   await p.evaluate(`(() => {
@@ -40,7 +41,7 @@ for (const prof of (process.env.PROFILES ?? 'portrait,landscape').split(',')) {
     await p.evaluate(`window.__at = ${at}; window.__freeze = false`);
     await p.waitForFunction(() => (window as any).__freeze === true, null, { timeout: 300000, polling: 300 });
     const r = await p.evaluate(`(() => {
-      const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), set = scene.__felFootballSet, c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel();
+      const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), set = scene.__felFootballSet ?? scene.__felPlaySet, c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel();
       const obs = scene.onBeforeRenderObservable, kept = obs._observers, parts = scene.particlesEnabled, anim = scene.animationsEnabled;   // the picture held still: no particle, no animation, no per-frame hook
       obs._observers = []; scene.particlesEnabled = false; scene.animationsEnabled = false;
       e.setHardwareScalingLevel(window.__hw);
