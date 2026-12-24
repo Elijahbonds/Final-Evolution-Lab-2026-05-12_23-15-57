@@ -125,3 +125,16 @@ The city's "Together" (WORLD-LOCATIONS-SPEC phase 10) rides the party socket: th
 
 Test: `test/together.socket.test.ts` (real server, real sockets; old-page and other-party isolation included).
 After the redeploy, step 3 above reads `"features":["party1","party2","bracket1","city1","made1"]`.
+
+### br1 (lane/br-online, 2026-12-24) — additive
+
+The battle royale with friends (`docs/BR-ONLINE.md`). Nothing an older page sends or reads changed.
+
+- `welcome` (the match room's first frame) and `p_welcome` / `/healthz` name `br1`. A page that does not see it says the battle
+  royale needs a server update and starts nothing.
+- `adventure_br` may be started from a party (six seats) and asked for on `/match` (6 people, 30 s fill).
+- **`{t: 'br', to?, …}`** in a match room: relayed as it is, stamped with the sender, to one member (`to`) or to all the others, with no
+  `ack` back. The server reads nothing else in it, and keeps nothing.
+
+Test: `test/br.socket.test.ts`. After the redeploy, step 3 above reads
+`"features":["party1","party2","bracket1","city1","made1","br1"]`.

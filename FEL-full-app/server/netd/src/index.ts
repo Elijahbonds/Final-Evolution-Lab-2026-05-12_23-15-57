@@ -11,6 +11,7 @@ import {
   createRoom, join, leave, touch, reap, isCollectable, tickAt, ackMap, type Room,
 } from './room.js';   // Node ESM resolves real paths: the extension is required at runtime
 import { acceptParty, partyHealth, sweepParties } from './partyServer.js';
+import { ROOM_FEATURES } from './partyRules.js';   // lane/br-online: what a match room speaks, additive
 import { acceptQuick, quickHealth, sweepQuick, type QuickSocket } from './quickServer.js';   // lane/hoops-online: pickup games (/match), additive
 
 const PORT = Number(process.env.PORT ?? 8080);
@@ -29,6 +30,12 @@ function broadcast(room: Room, msg: unknown, except?: WebSocket): void {
     if (who.roomId !== room.id || ws === except) continue;
     send(ws, msg);
   }
+}
+
+/** lane/br-online: a battle royale frame, to its addressee or to everyone else in the room. */
+function relayBr(room: Room, msg: Record<string, unknown>, except: WebSocket): void {
+  if (typeof msg.to !== 'string') { broadcast(room, msg, except); return; }
+  for (const [ws, who] of sockets) if (who.roomId === room.id && who.peerId === msg.to && ws !== except) send(ws, msg);
 }
 
 const http = createServer((req, res) => {
@@ -67,6 +74,7 @@ wss.on('connection', (ws, req) => {
     authority: room.authority, isAuthority: res.isAuthority,
     tick: tickAt(room, now, TICK_MS), serverTime: now,
     peers: [...room.peers.keys()],
+    features: [...ROOM_FEATURES],
   });
   broadcast(room, { t: 'peer_join', peer: peerId, authority: room.authority }, ws);
 
@@ -79,6 +87,9 @@ wss.on('connection', (ws, req) => {
     try { msg = JSON.parse(String(raw)); } catch { return; }   // a malformed frame is dropped, never fatal
     touch(r, who.peerId, Date.now(), typeof msg.tick === 'number' ? msg.tick : undefined);
     if (msg.t === 'ping') { send(ws, { t: 'pong', sent: msg.sent, serverTime: Date.now() }); return; }
+    // lane/br-online (br1): the battle royale's frames. One addressed to a peer goes to that peer alone (a page's buttons are for the page
+    // that runs the match, not for the other four), and none carries the ack map: at 30 frames a second it is a fifth of the bytes.
+    if (msg.t === 'br') { relayBr(r, { ...msg, from: who.peerId, serverTime: Date.now() }, ws); return; }
     // relay: stamp the sender server-side so a client cannot forge who it is
     broadcast(r, { ...msg, from: who.peerId, serverTime: Date.now(), ack: ackMap(r) }, ws);
   });

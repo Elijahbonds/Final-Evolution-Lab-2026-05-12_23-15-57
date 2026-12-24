@@ -154,7 +154,31 @@ export function isMadeMsg(x: unknown): x is MadeMsg {
   return t === 'made' || t === 'mdef';
 }
 
-export type NetMsg = HelloMsg | InputMsg | SnapshotMsg | ByeMsg | PlayMsg | MadeMsg;
+// ── THE BATTLE ROYALE (lane/br-online; docs/BR-ONLINE.md) ────────────────────────────────────────────────────────────────
+// One type, told apart by `k`. CLIENT-ONLY like the two above: every netd relays it. A netd that speaks `br1` also honours `to` (only
+// that page gets the frame) and leaves its `ack` map off, which is what keeps five pages from hearing each other's buttons.
+interface BrBase { t: 'br'; from: PeerId; sent: number; to?: PeerId }
+/** Every page, once a second and on a change: who I am and whether I can run or play. */
+export interface BrHi extends BrBase { k: 'hi'; v: string; ph: 0 | 1; rd: 0 | 1; hd: 0 | 1; ep: number; nm?: string; sc?: unknown; sp?: string }
+/** The room's maker: start now. */
+export interface BrBegin extends BrBase { k: 'b' }
+/** The running page, 30 a second: the packed frame, the newest patch number, a patch when something changed, and what was seen and heard. */
+export interface BrSnap extends BrBase { k: 's'; tick: number; ep: number; d: string; r: number; p?: unknown; e?: unknown[] }
+/** A playing page, 30 a second: its packed inputs. */
+export interface BrInput extends BrBase { k: 'i'; d: string }
+/** "Send me everything." */
+export interface BrNeed extends BrBase { k: 'n' }
+/** The running page: the whole slow state. */
+export interface BrFull extends BrBase { k: 'f'; ep: number; r: number; slow: unknown; cool?: unknown }
+/** The running page to one page: you take over. */
+export interface BrYield extends BrBase { k: 'y'; ep: number }
+export type BrMsg = BrHi | BrBegin | BrSnap | BrInput | BrNeed | BrFull | BrYield;
+
+export function isBrMsg(x: unknown): x is BrMsg {
+  return !!x && typeof x === 'object' && (x as { t?: unknown }).t === 'br' && typeof (x as { k?: unknown }).k === 'string';
+}
+
+export type NetMsg = HelloMsg | InputMsg | SnapshotMsg | ByeMsg | PlayMsg | MadeMsg | BrMsg;
 
 /** A transport is anything that can move a NetMsg between peers. Supabase Realtime, a WebSocket,
  *  a BroadcastChannel in a test — the netcode never knows which. */
@@ -174,7 +198,7 @@ export function packIntent(i: Intent): Intent {
 export function isNetMsg(x: unknown): x is NetMsg {
   if (!x || typeof x !== 'object') return false;
   const t = (x as { t?: unknown }).t;
-  return t === 'hello' || t === 'input' || t === 'snap' || t === 'bye' || isPlayMsg(x) || isMadeMsg(x);   // lane/made-mp: + made, mdef
+  return t === 'hello' || t === 'input' || t === 'snap' || t === 'bye' || isPlayMsg(x) || isMadeMsg(x) || isBrMsg(x);   // lane/made-mp: + made, mdef; lane/br-online: + br
 }
 
 export function isPlayMsg(x: unknown): x is PlayMsg {

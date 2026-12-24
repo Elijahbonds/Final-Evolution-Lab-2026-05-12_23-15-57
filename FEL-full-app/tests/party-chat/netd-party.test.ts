@@ -369,7 +369,7 @@ describe('Start together', () => {
     expect(p.start).toBeNull();
   });
   it('every online mode names the peer id its mode reads', () => {
-    expect(ONLINE_MODES.map((m) => [m.id, m.guestPeer])).toEqual([['onevone', 'foe'], ['threevthree', 'net1'], ['karate', 'partner']]);
+    expect(ONLINE_MODES.map((m) => [m.id, m.guestPeer])).toEqual([['onevone', 'foe'], ['threevthree', 'net1'], ['karate', 'partner'], ['adventure_br', 'net1']]);   // lane/br-online: + the battle royale
   });
 });
 

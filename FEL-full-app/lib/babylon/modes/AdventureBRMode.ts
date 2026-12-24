@@ -31,7 +31,7 @@ import { installSafePlay } from '../anim/clipRegistry';
 import type { CharacterAnimator } from '../anim/CharacterAnimator';
 import { SoundKit } from '../audio/SoundKit';
 import { equipWeapon, weaponById } from '../combat/arsenal';
-import type { ActorId, AdventureActor } from '../adventure/contracts';
+import type { ActorId, AdventureActor, MoveInput } from '../adventure/contracts';
 import { createInputMapper, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { BodyBudget, type Fidelity } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -53,6 +53,12 @@ import { mountStillFold } from '../combat/fightSetFold';   // lane/fight-b
 import { markShadowMover } from '../scene/ShadowCache';   // lane/fight-b
 import { mountHordeBodies } from '../combat/hordeBody';   // lane/fight-b
 import { combatUltimatesOn } from '../combat/supers';   // lane/combat-hud
+// lane/br-online (phase D): the same mode drawing an ONLINE match. The page opens the socket and hands it over (currentBrLink); null, which is
+// every offline page, runs the match right here exactly as before.
+import { currentBrLink } from '../../net/br/current';
+import type { BrOnline } from '../../net/br/online';
+import { nextWatched, watchable } from '../../net/br/spectate';
+import { mountNameTags, NAME_RANGE_M, type NameIn, type NameTags } from './brNameTags';
 
 /** The HUD refreshes at this rate. [TUNE] */
 const HUD_HZ = 10;
@@ -104,6 +110,14 @@ interface St {
   rigKey: string;
   endAt: number | null;
   ended: boolean;
+  /** lane/br-online: the shared match this page is in (null: offline), this page's fighter (null: it only watches), whom it watches once
+   *  out, the names over the others' heads, and the wall clock of the last frame (a hit-stop must not slow everybody's match). */
+  online: BrOnline | null;
+  me: ActorId | null;
+  watch: ActorId | null;
+  tags: NameTags | null;
+  names: NameIn[];
+  lastMs: number;
   tier: 'mobile' | 'desktop';
   impMats: Map<number, Material>;
   spawning: Set<ActorId>;
@@ -134,13 +148,16 @@ export const AdventureBRMode: ModeDefinition = {
     // the save is READ for your style and your partner (never written: nothing carries out of a match)
     const save = (() => { try { return loadAdventureSave({ now: Date.now() }).save; } catch { return null; } })();
     const seedQ = Number(param('seed'));
-    const match = new BRMatch({
+    const online = currentBrLink()?.online ?? null;   // lane/br-online
+    const match = online ? online.match : new BRMatch({
       seed: Number.isFinite(seedQ) && seedQ > 0 ? seedQ : (Date.now() & 0x7fffffff) || 1,
       mode: param('duo') === '1' ? 'duo' : 'solo',
       duoSeat: param('seat') === 'partner' ? 'partner' : 'bot',
       humans: 1,
       player: { school: save?.player.school ?? null, partner: save?.partner ?? null },
     });
+    const meId: ActorId | null = online ? online.me : BR_PLAYER_ID, bus = online ? online.bus : match.bus;
+    const mine = (f: BRFighter): boolean => f.id === meId;   // (offline: the one human seat)
     const tier = (scene.metadata as { felTier?: 'mobile' | 'desktop' } | undefined)?.felTier ?? 'desktop';
     const mapView = buildBRMapView(scene, match.map);
     const zoneView = buildZoneView(scene);
@@ -166,13 +183,13 @@ export const AdventureBRMode: ModeDefinition = {
       const root = new TransformNode(`br_${a.id}`, scene);
       const pose = new TransformNode(`br_${a.id}_pose`, scene);
       pose.parent = root;
-      const tint = f.human ? undefined : f.partnerSeat ? '#fde68a' : TEAM_TINT[(f.team - 1) % TEAM_TINT.length];
+      const tint = mine(f) ? undefined : f.partnerSeat ? '#fde68a' : TEAM_TINT[(f.team - 1) % TEAM_TINT.length];
       const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, {
         position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure_br',
-        ...(tint ? { tint } : {}), role: f.human ? 'player' : 'opponent',
-        ...(rivals && !f.human ? { noMerge: true } : {}),
+        ...(tint ? { tint } : {}), role: mine(f) ? 'player' : 'opponent',
+        ...(rivals && !mine(f) ? { noMerge: true } : {}),
       });
-      if (!f.human) rivals?.add(char);   // lane/fight-b (perf.brBakedBody, phone only): a rival or partner drawn as one mesh (combat/hordeBody)
+      if (!mine(f)) rivals?.add(char);   // lane/fight-b (perf.brBakedBody, phone only): a rival or partner drawn as one mesh (combat/hordeBody)
       installSafePlay(char.animator, 'adventure_br');
       char.root.parent = pose;
       char.root.position.set(0, 0, 0);
@@ -180,19 +197,20 @@ export const AdventureBRMode: ModeDefinition = {
       bodies.set(f.id, makeBody(S0, match, a, root, pose, char, undefined, f.team));
     };
     // you first (the identity layer decides your body before any rival takes the hero URL), then the field
-    await spawnFighter(match.fighters[0]);
-    await Promise.all(match.fighters.slice(1).map((f) => spawnFighter(f)));
+    const first = match.fighters.find(mine) ?? match.fighters[0];
+    await spawnFighter(first);
+    await Promise.all(match.fighters.filter((f) => f !== first).map((f) => spawnFighter(f)));
     if (scene.isDisposed) return;
 
-    const me = bodies.get(BR_PLAYER_ID)!;
+    const me = bodies.get(first.id)!;
     const combatView = bindCombatView({
-      scene, bus: match.bus, combat: match.combat, actors: match.world.actors, localPlayerId: BR_PLAYER_ID,
+      scene, bus, combat: match.combat, actors: match.world.actors, localPlayerId: meId ?? '',
       juice: {
-        hitStop: (ms = 70) => { match.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
+        hitStop: (ms = 70) => { if (!online) match.bus.emit('time:scale', { byId: 'hitstop', world: 0, self: 0, sec: ms / 1000 }); ctx.juice.hitStop(ms); },
         shake: (amp, ms) => ctx.juice.shake(amp, ms),
       },
     });
-    const magicView = bindMagicView({ scene, bus: match.bus, magic: match.magic, actors: match.world.actors, localPlayerId: BR_PLAYER_ID, juice: ctx.juice });
+    const magicView = bindMagicView({ scene, bus, magic: match.magic, actors: match.world.actors, localPlayerId: meId ?? '', juice: ctx.juice });
     const sparks = new GrindSparksView(scene, me.root, 'player');
     const speed = new SpeedFlightView(scene, ctx.camera, 'player');
 
@@ -201,17 +219,19 @@ export const AdventureBRMode: ModeDefinition = {
       match, mapper, mapView, zoneView, lootView, bodies, budget: new BodyBudget(), combatView, magicView, sparks, speed,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0, hudSec: 0,
       frame: 0, offKeys: null, lastHud: '', preset: 'runner', rigKey: '', endAt: null, ended: false, tier, impMats,
+      online, me: meId, watch: null, tags: online ? mountNameTags(scene) : null, names: [], lastMs: 0,
       spawning: new Set(),
       budgetIn: {
-        tier, eye: match.player!.pos, cap: BR_SKINNED_CAP[tier],
-        pinned: (a) => a.id === BR_PLAYER_ID || a.id === `${BR_PLAYER_ID}:summon` || a.id === match.player?.lock?.actorId,
+        tier, eye: (match.player ?? match.world.actors.get(first.id)!).pos, cap: BR_SKINNED_CAP[tier],
+        pinned: (a) => a.id === (S.watch ?? meId) || a.id === `${S.watch ?? meId}:summon` || a.id === match.player?.lock?.actorId,
       },
     };
     states.set(scene, S);
-    match.setInputSource(BR_PLAYER_ID, (out) => {
+    const fill = (out: MoveInput): void => {
       const p = match.player;
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: p?.state ?? 'ground', invertFlightY: save?.settings.invertFlightY });
-    });
+    };
+    if (online) online.setLocalInput(fill); else match.setInputSource(BR_PLAYER_ID, fill);
     if (typeof window !== 'undefined') {
       const onKey = (ev: KeyboardEvent) => {
         const dir = DIGIT_DPAD[ev.key];
@@ -225,7 +245,7 @@ export const AdventureBRMode: ModeDefinition = {
 
     ctx.heroRef.current = me.root;
     ctx.objectiveRef.current = null;
-    placeBody(me.root, match.player!);
+    placeBody(me.root, match.world.actors.get(first.id)!);
     ctx.camDirector.setPreset('runner');
     ctx.camDirector.snapTo(me.root.position, me.root.position.add(new Vector3(0, -6, 10)));
     SoundKit.startAmbient('wind');
@@ -265,12 +285,20 @@ export const AdventureBRMode: ModeDefinition = {
     if (!S) return;
     if (e.t === 'stick') { const s = e.side === 'L' ? S.stickL : S.stickR; s.x = e.x; s.y = e.y; }
     S.mapper.onInput(e);
+    // lane/br-online: out of an online match, A (or the d-pad) goes to the next fighter
+    if (S.watch && ((e.t === 'button' && e.btn === 'A') || e.t === 'dpad') && e.pressed) {
+      S.watch = nextWatched(watchable(S.match, S.me, (id) => !!S.online?.isHere(id)), S.watch, e.t === 'dpad' && (e.dir === 'left' || e.dir === 'up') ? -1 : 1);
+    }
   },
 
   update(ctx: ModeContext, dt: number) {
     const S = states.get(ctx.scene);
     if (!S) return;
-    if (!S.ended) S.match.frame(dt);
+    if (S.online) {
+      const now = performance.now();
+      S.online.frame((S.lastMs ? (now - S.lastMs) / 1000 : dt));   // the wall clock, not the harness's: a hit-stop here is not one for the other five
+      S.lastMs = now;
+    } else if (!S.ended) S.match.frame(dt);
     syncFrame(ctx, S, dt);
   },
 
@@ -315,7 +343,8 @@ function closeState(S: St): void {
   for (const b of S.bodies.values()) disposeBody(b);
   S.bodies.clear();
   for (const m of S.impMats.values()) m.dispose();
-  S.match.dispose();
+  S.tags?.dispose();
+  if (S.online) S.online.setLocalInput(null); else S.match.dispose();   // (an online match is the page's: it closes it with the socket)
 }
 
 function disposeBody(b: Body): void {
@@ -343,7 +372,7 @@ async function spawnSummonBody(ctx: ModeContext, S: St, a: AdventureActor): Prom
   S.spawning.add(a.id);
   try {
     if (owner.partner.kind === 'creature') {
-      const look = owner.human ? (() => { try { return loadAdventureSave({ now: Date.now() }).save; } catch { return null; } })() : null;   // read for the tint and accessory
+      const look = owner.id === (S.online ? S.me : BR_PLAYER_ID) ? (() => { try { return loadAdventureSave({ now: Date.now() }).save; } catch { return null; } })() : null;   // read for the tint and accessory
       const ph = partnerCreatureBody(ctx.scene, a, owner.partner, owner.partner.creature?.stage ?? 1, look);   // lane/models-c: art.creatureBodyV1 (0 = buildCreatureBody)
       S.bodies.set(a.id, makeBody({ impMats: S.impMats, scene: ctx.scene }, S.match, a, ph.root, ph.pose, undefined, ph, owner.team));
       return;
@@ -368,11 +397,13 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (a.kind !== 'partner' || S.bodies.has(a.id) || S.spawning.has(a.id)) continue;
     void spawnSummonBody(ctx, S, a);
   }
+  const mount = S.online && S.me ? m.world.actors.get(S.me)?.ridingId ?? null : null;   // lane/br-online: a correction is eased in on you and what you ride
   const view = brPhoneSet(ctx.scene) ? Frustum.GetPlanes(ctx.camera.getTransformationMatrix()) : null;   // lane/fight-b (perf.brPhoneSet, phone): last frame's view
   for (const [id, b] of S.bodies) {
     const a = m.world.actors.get(id);
     if (!a) { disposeBody(b); S.bodies.delete(id); S.budget.forget(id); continue; }
     placeBody(b.root, a);
+    if (S.online && (id === S.me || (mount && id === mount))) { const o = S.online.drawOffset; b.root.position.x += o.x; b.root.position.y += o.y; b.root.position.z += o.z; }
     const fid = S.budget.of(id);
     b.fid = fid;
     const visible = fid !== 'culled';
@@ -381,7 +412,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     // the impostor past the reduced radius: the skinned body off, the team's capsule on
     if (b.char && b.imp) {
       const imp = fid === 'impostor', p = b.root.position, eye = S.budgetIn.eye;
-      const body = !imp && (!view || id === BR_PLAYER_ID || !outOfView(view, p, Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z)));
+      const body = !imp && (!view || id === (S.watch ?? S.me) || !outOfView(view, p, Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z)));
       if (b.imp.isEnabled() !== imp) b.imp.setEnabled(imp);
       for (const mesh of b.char.meshes as AbstractMesh[]) if (mesh.isEnabled() !== body) mesh.setEnabled(body);
     }
@@ -398,10 +429,11 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
       if (w && w !== 'fists') b.prop = equipWeapon(ctx.scene, b.char.skeleton, weaponById(w), `br_${id}_weapon`);
     }
   }
-  const me = m.player;
+  if (S.online) followOnline(S);
+  const me = S.watch ? m.world.actors.get(S.watch) ?? null : m.player;   // (S.watch: only ever set in an online match)
   if (me) {
-    S.sparks.sync(me, m.movement.inspect(BR_PLAYER_ID));
-    S.speed.sync(me, m.movement.inspect(BR_PLAYER_ID), m.tSec);
+    S.sparks.sync(me, m.movement.inspect(me.id));
+    S.speed.sync(me, m.movement.inspect(me.id), m.tSec);
   }
   S.combatView.sync();
   S.magicView.sync();
@@ -416,6 +448,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     ctx.camDirector.look(S.stickR.x, S.stickR.y, dt);
     const target = rig.objectiveId ? m.world.actors.get(rig.objectiveId) : undefined;
     TMP_SUBJECT.set(me.pos.x, me.pos.y, me.pos.z);
+    if (S.online && me.id === S.me) { const o = S.online.drawOffset; TMP_SUBJECT.x += o.x; TMP_SUBJECT.y += o.y; TMP_SUBJECT.z += o.z; }
     // the follow reads its bearing off the velocity: a straight-down drop has no bearing (the director's back vector
     // would be zero and the camera would sit on the hero), so the vertical counts only when the body also moves across
     const across = Math.hypot(me.vel.x, me.vel.z);
@@ -433,9 +466,10 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     S.hudSec = 0;
     const z = m.zone, n = z.circles[Math.min(z.index + 1, z.circles.length - 1)];
     const hud = {
-      ...m.hud(),
+      ...m.hud(S.watch ?? m.playerId),
+      ...(S.online ? { watch: S.watch ? watchName(S, S.watch) : null, out: S.me ? m.fighter(S.me)?.place ?? null : null } : {}),
       slot: S.mapper.slot() + 1,
-      spell: spellName(m, S.mapper.slot()),
+      spell: spellName(m, S.mapper.slot(), S.watch ?? S.me),
       mapHalf: m.map.bounds.maxX + 2,
       zx: Math.round(z.cur.x), zz: Math.round(z.cur.z), zr: Math.round(z.cur.r),
       nx: Math.round(n.x), nz: Math.round(n.z), nr: Math.round(n.r),
@@ -446,10 +480,11 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
   fightHudTick(ctx.scene, m, m.tSec, 'adventure_br');   // lane/combat-hud: the small bars over hurt or locked rivals (no-op at combat.bars2 0)
-  fightSupersTick(ctx, m, 'adventure_br', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
+  fightSupersTick(ctx, S.online ? onlineFight(S) : m, 'adventure_br', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
 
   S.budget.update(m.world.actors.values(), dt, S.budgetIn);
 
+  if (S.online) { endOnline(ctx, S); return; }
   // your run is over: the end screen through the result sink after a beat
   const f = m.fighter(BR_PLAYER_ID);
   if (!S.ended && f && f.place !== null) {
@@ -464,7 +499,55 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   }
 }
 
-function spellName(m: BRMatch, slot: number): string | null {
-  const id = m.fighter(BR_PLAYER_ID)?.kit.spells.equipped[slot] ?? null;
+// ── lane/br-online: what only an online match has ──
+
+/** Whom this page follows (you until your body is cleared away, then somebody still in), and the names over the others. */
+function followOnline(S: St): void {
+  const m = S.match, on = S.online!;
+  const gone = !S.me || (m.fighter(S.me)?.status === 'out' && m.tSec - (m.fighter(S.me)?.outAtSec ?? m.tSec) > END_BEAT_SEC);
+  if (!gone) S.watch = null;
+  else if (!S.watch || m.fighter(S.watch)?.status === 'out') S.watch = nextWatched(watchable(m, S.me, (id) => on.isHere(id)), S.watch) ?? S.watch;
+  const eye = (S.watch ? m.world.actors.get(S.watch) : m.player)?.pos, team = S.me ? m.fighter(S.me)?.team : undefined;
+  S.names.length = 0;
+  for (const f of m.fighters) {
+    if (!eye || !f.human || f.id === S.me || f.status === 'out') continue;
+    const a = m.world.actors.get(f.id), name = on.isHere(f.id) ? on.nameOf(f.id) : null;
+    if (!a || !name || Math.hypot(a.pos.x - eye.x, a.pos.z - eye.z) > NAME_RANGE_M) continue;
+    S.names.push({ id: f.id, name, x: a.pos.x, y: a.pos.y + a.height + 0.25, z: a.pos.z, mate: f.team === team });
+  }
+  S.tags?.sync(S.names);
+}
+
+function watchName(S: St, id: ActorId): string {
+  return (S.online!.isHere(id) ? S.online!.nameOf(id) : null) ?? `BOT ${(S.match.fighter(id)?.seat ?? 0) + 1}`;
+}
+
+/** What the supers' view reads: this match, with the supers as they come over the wire (combat.drainSupers is the running page's own). */
+const FIGHTS = new WeakMap<St, Parameters<typeof fightSupersTick>[1]>();
+function onlineFight(S: St): Parameters<typeof fightSupersTick>[1] {
+  let h = FIGHTS.get(S);
+  if (!h) {
+    const m = S.match, on = S.online!;
+    h = { playerId: S.me, world: m.world, get player() { return m.player; }, combat: { bossPhaseOf: (id) => m.combat.bossPhaseOf(id), drainSupers: (out) => on.drainSupers(out) } };
+    FIGHTS.set(S, h);
+  }
+  return h;
+}
+
+/** Online the end screen waits for the whole match: whoever is out watches, and the page that runs it goes on running it. */
+function endOnline(ctx: ModeContext, S: St): void {
+  const m = S.match;
+  if (S.ended || S.online!.phase !== 'over') return;
+  if (S.endAt === null) { S.endAt = m.tSec + END_BEAT_SEC; return; }
+  if (m.tSec < S.endAt) return;
+  const r = m.result(S.me ?? m.fighters.find((f) => f.place === 1)?.id ?? null);
+  if (!r) return;
+  S.ended = true;
+  const mine: BRResult = S.me ? r : { ...r, won: false };
+  ctx.end(mine.won ? 'win' : 'eliminated', S.me ? brScore(mine) : 0, { place: mine.place, teams: mine.teams, kos: mine.kos, damage: mine.damage, survivedSec: mine.survivedSec }, mine);
+}
+
+function spellName(m: BRMatch, slot: number, who: ActorId | null): string | null {
+  const id = (who ? m.fighter(who) : null)?.kit.spells.equipped[slot] ?? null;
   return id ? m.magic.spells.get(id)?.name ?? null : null;
 }

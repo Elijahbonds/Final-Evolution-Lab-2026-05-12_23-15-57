@@ -8519,3 +8519,25 @@ A hairstyle swapped in while a mode is running is not drawn on the desktop, at 0
 **For the owner's eye, not changed.** The hair that is baked into the model files moves with the head already. Some of it shows a little skin at rest, a thin rim along the hairline
 and at the ears, which may be the style (cm²): colt 19, bolt 12, blaze 10, kite 8, sol 7, female bun 6, male bun 6, umber 5, wisp 5, male afro 4, female afro 3, lux 2, quill 2. Colt's is the largest: thin strands with slivers of skin between them at the back. Changing these means
 new model files. The owner's own scan was not measured: its hair is part of its one mesh.
+
+## br-online: the battle royale with friends (group "Online play", lane/br-online, 2026-12-24)
+
+| Knob | Ships | Other | What |
+|---|---|---|---|
+| `net.brOnline` | **0** | 1 | 0: the battle royale is offline only, as it was. 1: a party can start it together (up to 6 people, bots for the rest), and its page has a party button and, with `net.quickMatch` on too, a pickup game for verified adults. |
+
+It ships off because it needs the owner's game server update and a test on real devices first (`docs/BR-ONLINE.md` §6). The panel's
+overrides are off in online games, so it is turned on in the code (`lib/net/br/knobs.ts`), not here.
+
+**The phone row, and the supers on.** The people number of the battle royale's row went from **4 to 6** (measured 3 to 6): a match can put six
+real people side by side, the mode already showed 6, and each rival is one mesh since "fight-b". No other number of the row moved. With
+that, `combat.supersAdventureBr` went from **0 to 1**: the shared bars, the specials, finishers and ultimates in the battle royale, offline too.
+Worst frame of 20 s, seeds 7, 8 and 9, a super fired every 2.4 s (`scripts/probes/br-online/rows.sh`), as draws / meshes / people / MB / particles:
+
+| | The row | Upright | Sideways |
+|---|---|---|---|
+| Offline | 104 / 41 / **6** / 203 / 591 | 94 / 36 / 5 / 147 / 505 | 92 / 37 / 5 / 147 / 500 |
+| Online, all six people within a few metres | the same | 81 / 32 / 6 / 145 / 503 | 89 / 35 / 6 / 136 / 560 |
+
+With bots alone (24 matches each) the supers land about 3 times a match and hardly change its length: the middle one is 86 s, from 89, and
+68 s from 69 in duos. The margin is thin on particles (31 left). Undo the supers alone: `combat.supersAdventureBr` 0.
