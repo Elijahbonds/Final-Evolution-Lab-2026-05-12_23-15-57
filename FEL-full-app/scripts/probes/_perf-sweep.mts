@@ -136,6 +136,8 @@ const INSTRUMENT = `(() => {
     // 2.4 s from 3 s on, the three tiers in turn: the director's start (scene.metadata.felSupers: its pick with a full meter and the
     // stick back / a full meter / a reeling foe at 10%), and 0.3 s later its land with the heavy impact the mode draws for it (felCombatFx:
     // the hit, and the slam a finisher adds). The look of a super on the scene's counters; no damage, no meter, no round changes.
+    // FREEZE_AT=<game s>: the loop stops there, so two runs with different knobs photograph the same moment (with SECONDS the same; SHOT=1)
+    if (${Number(process.env.FREEZE_AT ?? 0)} > 0 && !window.__stFroze && g > ${Number(process.env.FREEZE_AT ?? 0)}) { window.__stFroze = 1; scene.getEngine().stopRenderLoop(); }
     if (${process.env.STAGE_SUPERS === '1'} && g > 3) { try {
       const md = scene.metadata || {}; const S = md.felSupers, F = md.felCombatFx, fi = md.fight;
       const k = Math.floor((g - 3) / 2.4), ph = (g - 3) - k * 2.4;
