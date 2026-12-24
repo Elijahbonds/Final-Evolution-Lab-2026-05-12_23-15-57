@@ -34,6 +34,12 @@ def edge_distance(c, line):
     for a, b in zip(p, np.roll(p, -1, 0)): t = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a) + 1e-12), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
     far = p.copy(); return np.where(points_in_poly(q, far), d, -d)
 def hair_edge(c, who): L = who['hair']['line']; return edge_distance(c, [[-90, L[0][1]]] + L + [[270, L[-1][1]], [270, 1.90], [-90, 1.90]])      # it runs on past the middle: the nose's line and the nape's are not edges
+def ear_free(c):
+    """0 on the ear and just round it, 1 where hair may grow: a tilted oval seen from the side, measured on the reference head."""
+    z, y = c[:, 2] - .037, c[:, 1] - 1.584; u, v = z * .97 + y * .24, y * .97 - z * .24; side = smoothstep(.045, .055, np.abs(c[:, 0])); return 1 - side * (1 - smoothstep(.98, 1.30, np.sqrt((u / .0225) ** 2 + (v / .0350) ** 2)))
+def fade_width(c, who):
+    """How far the painted crop takes to come in from the hairline: a soft edge over the face, a long barber's fade at the sides and the nape."""
+    h = who['hair']; a = np.abs(around(c)[:, 0]); return h.get('fade', .02) + (h.get('fade_side', h.get('fade', .02)) - h.get('fade', .02)) * smoothstep(48, 72, a)
 def beard_edge(c, who): return edge_distance(c, who['beard']['line']) if who.get('beard') else np.full(len(c), -9.)
 
 MELANIN, BLOOD = np.array([.62, 1.0, 1.42]), np.array([.10, 1.0, .72])      # how much each takes out of red, green and blue
@@ -99,12 +105,12 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     # ── hair: the crop on the scalp, the beard, the brows: painted as its own fibres over the skin's tone ──
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
-        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; ear = g('ears') * smoothstep(1.622, 1.612, c[:, 1]) * smoothstep(-.020, -.008, c[:, 2]); fade = who['hair'].get('fade', .02); crop = smoothstep(-.0015, fade, he) ** .6 * (1 - smoothstep(.35, .7, ear)); 
-        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.16 + .84 * smoothstep(.0072, .0046, d + .0010 * f3))      # between cornrows the scalp shows
+        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); crop = np.clip((he + .0015) / (fade + .0015), 0, 1) ** .85 * ear_free(c); 
+        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.60 + .38 * smoothstep(.0064, .0050, d + .0008 * f3))      # between cornrows the scalp shows
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop), 0, .96); col = col * (1 - cv[:, None]) + ink * (.8 + .5 * strand[:, None]) * cv[:, None]
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
         if who.get('beard'):
-            bd = who['beard']; k = smoothstep(-.001, .009, be) * (1 - smoothstep(.10, .35, lips)); heavy = np.maximum(np.exp(-(c[:, 0] / .030) ** 2), .62); gap = 1 - .75 * np.exp(-(((np.abs(c[:, 0]) - .016) / .007) ** 2 + ((c[:, 1] - 1.516) / .006) ** 2)); k = k * heavy * gap * bd.get('density', .8); stub = np.exp(-(cells3(q, 1 / .00062, 78)[:, 0] / .42) ** 2); cv = np.clip(k * (.58 + .45 * stub), 0, .92); col = col * (1 - cv[:, None]) + ink * cv[:, None]; hgt += stub * k * 6e-5; crop = np.maximum(crop, .6 * k)
+            bd = who['beard']; k = smoothstep(-.002, .017, be) * (1 - smoothstep(.10, .35, lips)); heavy = np.maximum(np.exp(-(c[:, 0] / .034) ** 2), .84); gap = 1 - .75 * np.exp(-(((np.abs(c[:, 0]) - .016) / .007) ** 2 + ((c[:, 1] - 1.516) / .006) ** 2)); k = k * heavy * gap * bd.get('density', .8); stub = np.exp(-(cells3(q, 1 / .00055, 78)[:, 0] / .45) ** 2); cv = np.clip(k * (.62 + .30 * stub), 0, .90); col = col * (1 - cv[:, None]) + ink * cv[:, None]; hgt += stub * k * 6e-5; crop = np.maximum(crop, .6 * k)
     if brows is not None:
         bp, bf, bu, bi = brows; V2, F2, U2 = bp, bf, bu
         for _ in range(4): V2, F2, U2 = subdivide(V2, F2, U2)

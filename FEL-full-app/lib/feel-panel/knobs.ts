@@ -3789,6 +3789,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroOne.ts HERO_ONE',
     hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the Closet does not dress it. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=1 for one load.',
   },
+  // ── cast-one (lane/cast-one, 2026-12-24): the second finished character, a woman, for the owner's look ──
+  {
+    id: 'art.castOne', label: 'The 1v1 player: the finished woman, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/castOne.ts CAST_ONE',
+    hint: 'The second finished character, made by the same command as the first: her own face, braids, body and kit in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the finished man goes first when both are on. 0 = nothing of it loads. Takes a new match, or ?art.castOne=1 for one load.',
+  },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',

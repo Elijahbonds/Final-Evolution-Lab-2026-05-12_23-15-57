@@ -39,3 +39,30 @@ of the running 1v1 in its own light.
 
 The coordinator's expected order had skin first and shoulders fifth. The pictures put the body first: hero-one kept the kit body below the neck
 exactly, and that body is slim.
+
+## The system: one spec, one command
+
+`scripts/avatar/hero-one/cast.sh <spec id> <file name> <CC0 packs folder> <work folder>` reads `specs/<id>.json` and writes everything the game
+expects in `public/models/players/<file name>/`: the desktop file, the phone file (from the same person, by the same run), the three far copies
+(`lodSpec.ts`) and their rows in `lib/babylon/config/bodyLods.json`. Given the dumps of a run in the game it ends with `check.py`.
+
+**What a spec says.** Weights are of MakeHuman's CC0 sculpting targets; `*` in a name is both sides.
+
+| field | what it sets |
+|---|---|
+| `sex`, `race` | the base body; `race` is a mix that adds up to 1 |
+| `body.size`, `body.head`, `body.macro`, `body.shape` | build and muscle below the neck, the head's size on it |
+| `face` | the face, by named sliders |
+| `skin` | `tone` (linear colour), `lips`, `palm`, `nail`; `melanin` and `blood`: how much these vary from place to place; `lines`, `veins`, `relief`, `freckles`; `photo`: the CC0 skin its fine detail comes from |
+| `hair` | `style` (`coils` or `braids`), `ink` (colour), `line` (the hairline: degrees round from the nose, height), `fade`, `fade_side`, `fade_from`, `fade_to`, `short`, `long`; for braids where rows start and how long they hang |
+| `beard`, `brow`, `open_eyes`, `iris` | optional |
+| `kit` | `number`, `main`, `panel`, `trim`, `loose` (how wide the jersey is cut) |
+
+**Every body stands on the kit's 22 joints, not moved.** That is why every clip, the foot planting and the tear test hold for a new person
+without new work, and it is the limit: a spec changes build, not height or limb length (the game scales a whole body for that).
+
+**Names are stable** (lane hero-closet dresses by them): materials `skin`, `skin.face`, `eyes`, `hair.<style>`, `hair.brows`, `teeth`,
+`jersey.<id>`, `shorts.<id>`, `shoes.<id>`; on a phone `skin`, `eyes` and one `jersey.<id>` sheet for all that is worn and the hair. Each carries
+`extras.felDress`: the painted colours, the iris, where each garment sits on a sheet, where the number and name are.
+
+**Seen in the game:** `?art.heroOne=1` for him, `?art.castOne=1` for her. Both ship 0, and at 0 neither is loaded.

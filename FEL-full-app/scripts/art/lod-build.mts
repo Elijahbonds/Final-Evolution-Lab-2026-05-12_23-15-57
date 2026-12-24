@@ -130,8 +130,10 @@ async function buildFile(inFile: string, outDir: string): Promise<{ ok: boolean;
  *  24 forge rivals (athleteRoster.ts). The scan and the coach body are the owner's own and are not touched here. */
 function shippedBodies(): string[] {
   const rivals = fs.readdirSync(path.join(PUBLIC, 'models/rivals')).filter((f) => /^[a-z]+\.glb$/.test(f)).sort().map((f) => `/models/rivals/${f}`);
-  return ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb', ...rivals];
+  return ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb', ...rivals, ...finishedBodies()];
 }
+/** lane/cast-one: the finished characters (scripts/avatar/hero-one), models/players/<name>/<name>.glb with a spec's name on them. `--finished` builds only theirs. */
+function finishedBodies(): string[] { return ['hero-one', 'cast-one'].map((n) => `/models/players/${n}/${n}.glb`).filter((u) => fs.existsSync(path.join(PUBLIC, u))); }
 
 async function selftest(): Promise<void> {
   let pass = 0, fail = 0;
@@ -257,11 +259,16 @@ else if (arg === '--shipped') {
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`${Object.keys(records).length} bodies, ${bad} failed; wrote ${path.relative(APP, MANIFEST)}`);
   process.exit(bad ? 1 : 0);
+} else if (arg === '--finished') {
+  // lane/cast-one: the finished characters' far copies; every other body's record is kept as it is
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) as { bodies: Record<string, unknown> }; let bad = 0;
+  for (const url of finishedBodies()) { const f = path.join(PUBLIC, url); const { ok, record } = await buildFile(f, path.dirname(f)); if (ok) manifest.bodies[url] = record; else bad++; }
+  fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n'); process.exit(bad ? 1 : 0);
 } else if (arg && !arg.startsWith('--')) {
   const outDir = process.argv[3] ? path.resolve(process.argv[3]) : path.dirname(path.resolve(arg));
   fs.mkdirSync(outDir, { recursive: true });
   const { ok } = await buildFile(path.resolve(arg), outDir);
   process.exit(ok ? 0 : 1);
 } else {
-  console.error('usage: lod-build.mts <in.glb> [<outDir>] | --shipped | --selftest'); process.exit(2);
+  console.error('usage: lod-build.mts <in.glb> [<outDir>] | --shipped | --finished | --selftest'); process.exit(2);
 }

@@ -15,7 +15,7 @@ POSES = {
     'layup': {'LeftArm': R(Z, -60), 'RightArm': R(Z, -75), 'RightShoulder': R(Z, -20), 'RightUpLeg': R(X, -95), 'RightLeg': R(X, 95), 'LeftUpLeg': R(X, 12), 'Spine1': R(Y, 12)},
 }
 def game_pose(s): f, k = s.split('#'); q = json.load(open(f))[k]; return np.stack([np.array(q[b], float).reshape(4, 4) for b in BONES])   # scripts/probes/hero-one/poses.ts
-g = Glb(SRC); bpy.ops.wm.read_factory_settings(use_empty=True); addon_utils.enable('cycles'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.cycles.seed = 1
+g = Glb(SRC); bpy.ops.wm.read_factory_settings(use_empty=True); addon_utils.enable('cycles'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.cycles.seed = 1; sc.cycles.transparent_max_bounces = 64      # hair is a stack of see-through layers
 try: sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
 sc.view_settings.view_transform = 'AgX' if '--agx' in A else 'Standard'
@@ -57,6 +57,7 @@ for n in g.j['nodes']:
 head = skin(rig.at[[B['Head']]], np.eye(22)[[B['Head']]], M)[0]; hips = skin(rig.at[[B['Hips']]], np.eye(22)[[B['Hips']]], M)[0]; chest = skin(rig.at[[B['Spine2']]], np.eye(22)[[B['Spine2']]], M)[0]
 def light(name, loc, e, size, col):
     l = bpy.data.lights.new(name, 'AREA'); l.energy = e; l.size = size; l.color = col; o = bpy.data.objects.new(name, l); o.location = loc; o.rotation_euler = (Vector((0, 0, 1.2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(o)
+dark = opt('--off', '').split(','); light_ = light; light = lambda n, *a: None if n in dark else light_(n, *a)
 light('key', (-1.8, -2.6, 3.0), 170, 1.0, (1, .95, .88)); light('rim', (2.2, 2.2, 2.6), 160, .8, (.85, .92, 1)); light('fill', (2.6, -2.2, 1.4), 35, 2.5, (.8, .88, 1))
 import warnings; warnings.filterwarnings("ignore"); w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.36, .40, .46, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
 bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, float(lo[1]))); fl = bpy.data.materials.new('f'); fl.use_nodes = True; fl.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.12, .2, .3, 1); bpy.context.object.data.materials.append(fl)

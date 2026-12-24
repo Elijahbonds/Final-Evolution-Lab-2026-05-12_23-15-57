@@ -39,6 +39,7 @@ import { pickedVocab } from '../combat/styleVocab';
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
 import { finishHeroOne, heroOneUrl, isHeroOneUrl, markFinished, readHeroOne } from './heroOne';   // lane/hero-one (art.heroOne)
+import { castOneUrl, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
@@ -297,6 +298,9 @@ export const CharacterLibrary = {
       // lane/hero-one (art.heroOne, 0 = never): the finished character on the 1v1 player; today's body if its file will not load
       const one = role === 'player' && !mirror ? heroOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, tierOf(scene), readHeroOne()) : null;
       if (one) { playerFallback = plan.url; url = one; }
+      // lane/cast-one (art.castOne, 0 = never): the finished woman on the 1v1 player, a preview on the same terms
+      const cast = !one && role === 'player' && !mirror ? castOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, tierOf(scene), readCastOne()) : null;
+      if (cast) { playerFallback = plan.url; url = cast; }
     }
     // M105 (Path A): the Meshy hero GLB is visually broken. When
     // PROCEDURAL_CHARACTERS is on, bypass the GLB entirely and spawn a clean,
@@ -398,7 +402,7 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
     if (mirror) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
