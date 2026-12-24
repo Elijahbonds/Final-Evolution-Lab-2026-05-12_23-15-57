@@ -29,7 +29,7 @@ def mhclo(path, P):
     VT = np.array(VT); key = np.array(F).ravel() * 100000 + np.array(FT).ravel(); u, inv = np.unique(key, return_inverse=True); v, vt = u // 100000, u % 100000
     return Q[v], inv.reshape(-1, 3), np.stack([VT[vt, 0], 1 - VT[vt, 1]], 1), I[v], W[v]
 
-def eyeballs(b, seg=28, rings=12):
+def eyeballs(b, seg=26, rings=10):
     out = []
     for (c, R), (cu, cv), s in zip(b['eyes'], EYE_UV, (-1, 1)):
         R = R * .985; th = np.r_[0, np.linspace(.12, 1, rings) ** .9 * math.radians(98)]; P = [[0, 0, 1.]]; 

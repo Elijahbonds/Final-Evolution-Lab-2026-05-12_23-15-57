@@ -12,6 +12,7 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL } from './heroBody';
 import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver } from './heroOne';
 import { SKIN_DRY } from './skinShading';
+import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 
 const pub = (u: string): string => `public${u}`;
 interface Gltf { nodes: { name?: string; mesh?: number }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]; materials: { name: string; normalTexture?: unknown }[]; accessors: { count: number }[] }
@@ -85,9 +86,9 @@ function worst(r: RigUp): { cm: number; over20: number; nan: number; clips: numb
 it.runIf(!!process.env.TORN_GLB)('the measure retires a body the eye retired', async () => { const w = worst(await up(process.env.TORN_GLB!)); console.info('torn', JSON.stringify(w)); expect(w.over20).toBeGreaterThan(300); }, 240_000);
 
 describe('the files', () => {
+  const both = [HERO_ONE_URL, HERO_ONE_MOBILE_URL, CAST_ONE_URL, CAST_ONE_MOBILE_URL];   // him and her: one builder, one set of rules
   const rigs: Record<string, RigUp> = {};
-  beforeAll(async () => { for (const u of [HERO_ONE_URL, HERO_ONE_MOBILE_URL, KIT_BODY_URL.male]) rigs[u] = await up(pub(u)); }, 240_000);
-  const both = [HERO_ONE_URL, HERO_ONE_MOBILE_URL];
+  beforeAll(async () => { for (const u of [...both, KIT_BODY_URL.male]) rigs[u] = await up(pub(u)); }, 240_000);
 
   it('stand on the kit male’s 22 joints, each within a tenth of a millimetre', () => {
     const at = (r: RigUp) => new Map(r.sk.bones.map((b) => { const n = b.getTransformNode()!; n.computeWorldMatrix(true); return [b.name, n.getAbsolutePosition().clone()] as const; }));   // where the file stands them (an inverse bind also carries the kit's packing)
@@ -99,13 +100,18 @@ describe('the files', () => {
     const bones = new Set(rigs[KIT_BODY_URL.male].sk.bones.map((b) => b.name));
     for (const u of both) for (const m of gltfOf(u).meshes) { expect(bones.has(m.name), m.name).toBe(false); for (const p of m.primitives) expect(Object.keys(p.attributes).filter((k) => /JOINTS|WEIGHTS/.test(k)).sort()).toEqual(['JOINTS_0', 'WEIGHTS_0']); }
   });
-  it('hold their budgets: 45,000 to 60,000 triangles on desktop; on a phone no more than today’s phone body, in its file size too', () => {
-    const d = tris(gltfOf(HERO_ONE_URL)); expect(d).toBeGreaterThanOrEqual(45_000); expect(d).toBeLessThanOrEqual(60_000);
+  it('hold their budgets: the console bar’s rows on desktop, part by part; on a phone no more than today’s phone body, in its file size too', () => {
+    // docs/ART-BRIEF-CONSOLE-GRADE.md section 1. This was 45,000 to 60,000 for the whole of him before the bar went up (lane/cast-one): the rows add up to more than that.
+    for (const u of [HERO_ONE_URL, CAST_ONE_URL]) {
+      const g = gltfOf(u), of = (re: RegExp): number => g.meshes.filter((m) => re.test(m.name)).reduce((a, m) => a + m.primitives.reduce((q, p) => q + g.accessors[p.indices].count / 3, 0), 0);
+      const rows: [string, RegExp, number, number][] = [['head', /^Body_face$/, 12_000, 20_000], ['head and body', /^Body(_face)?$/, 35_000, 45_000], ['hair', /^Hair_(?!lashes)/, 12_000, 20_000], ['jersey', /^Kit_tops/, 4_000, 8_000], ['shorts', /^Kit_shorts/, 3_000, 6_000], ['shoes', /^Kit_shoes/, 4_000, 8_000], ['eyes', /^eyes$/, 500, 1_000]];
+      for (const [n, re, lo, hi] of rows) { expect(of(re), `${u} ${n}`).toBeGreaterThanOrEqual(lo); expect(of(re), `${u} ${n}`).toBeLessThanOrEqual(hi); }
+      expect(tris(g), u).toBeLessThanOrEqual(80_000);
+    }
     // what today's phone body draws: its body, eyes, one shirt, one pair of shorts and one pair of shoes (the kit file holds them all)
     const kit = gltfOf(KIT_BODY_MOBILE_URL.male), part = (n: string) => { const m = kit.nodes.find((x) => x.name === n && x.mesh !== undefined)!; return kit.meshes[m.mesh!].primitives.reduce((a, p) => a + kit.accessors[p.indices].count / 3, 0); };
     const today = ['Body', 'eyes', 'Kit_tops_top_lab', 'Kit_shorts_shorts_court', 'Kit_shoes_shoes_evo'].reduce((a, n) => a + part(n), 0); expect(today).toBe(29_062);
-    expect(tris(gltfOf(HERO_ONE_MOBILE_URL))).toBeLessThanOrEqual(today);
-    expect(statSync(pub(HERO_ONE_MOBILE_URL)).size).toBeLessThanOrEqual(statSync(pub(KIT_BODY_MOBILE_URL.male)).size);
+    for (const u of [HERO_ONE_MOBILE_URL, CAST_ONE_MOBILE_URL]) { expect(tris(gltfOf(u)), u).toBeLessThanOrEqual(today); expect(statSync(pub(u)).size, u).toBeLessThanOrEqual(statSync(pub(KIT_BODY_MOBILE_URL.male)).size); }
   });
   it('every part but the eyes, teeth and lashes has a normal map; the names the engine tints by are there', () => {
     for (const u of both) { const g = gltfOf(u); for (const m of g.materials) if (!/^(eyes|teeth|hair\.brows)$/.test(m.name)) expect(m.normalTexture, `${u} ${m.name}`).toBeTruthy(); const names = g.materials.map((m) => m.name); expect(names.some((n) => n.startsWith('skin'))).toBe(true); expect(names).toContain('eyes'); expect(names.some((n) => n.startsWith('jersey.'))).toBe(true); }

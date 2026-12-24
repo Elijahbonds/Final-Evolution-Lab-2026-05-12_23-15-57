@@ -36,7 +36,7 @@ def tailor(S, hj, hs, lift_, ij=4, is_=5, like=None):
     if like: mj = follow(mj, like)
     for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S, lift_), t, [lambda P, N, W: (P - N * .0013, W), down(S, .009)], (.0015, .006))
     mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,)); return mj, ms
-mj, ms = tailor(BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist()), (.0122, .0092), (.0152, .0125), .0030)
+mj, ms = tailor(BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist()), (.0127, .0095), (.0152, .0125), .0030)
 
 # ── the skin that is left ──
 cov = covered(d, [J, H], b); bare = ~(cov[b['idx']] > .034).all(1); feet = C[:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
@@ -76,7 +76,7 @@ def quiet(N, lips, pocket):
     k = np.maximum(np.ravel(lips) * smoothstep(.10, .50, N[:, 1]), np.ravel(pocket))[:, None]; n = N * (1 - k) + np.array([0, -.35, .94]) * k; return n / np.linalg.norm(n, axis=1, keepdims=True)
 pocket = ((comp != headc) & (C[:, 1] > 1.49) & (b['W'][:, B['Head']] > .5)).astype(float); N0 = quiet(N0, 0 * pocket, pocket); pk = Pack(APP, b); b['targets'] = {**{k: v for k, v in b['targets'].items() if k == 'jawOpen'}, **{k: pk.body(k) for k in DESK}}; P = P + OPEN * (b['targets']['eyeWideLeft'] + b['targets']['eyeWideRight']); b['targets'] = rest_eyes(b['targets']); P = P + sum(w * b['targets'][k] for k, w in who.get('rest', {}).items()); tn = list(b['targets'])
 long_ = lambda F, P, m: np.max([np.linalg.norm(P[F[:, i]] - P[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 0) > m
-Ff = b['idx'][bare & isf]; fine = np.maximum.reduce([masks['lips'], masks['nose'], masks['eyes']]); under = hair_edge(C, who) > .012; mk = (fine[Ff] > .25).all(1) | (long_(Ff, P, .0092) & ~under[Ff].all(1)); at_ = [N0, b['uv'], b['W'], C, ao['skin'][:, None], *[masks[k][:, None] for k in masks], *[b['targets'][k] for k in tn]]
+Ff = b['idx'][bare & isf]; fine = np.maximum.reduce([masks['lips'], masks['nose'], masks['eyes']]); under = hair_edge(C, who) > .012; mk = (fine[Ff] > .25).all(1) | (long_(Ff, P, .0085) & ~under[Ff].all(1)); at_ = [N0, b['uv'], b['W'], C, ao['skin'][:, None], *[masks[k][:, None] for k in masks], *[b['targets'][k] for k in tn]]
 Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_); Nf, uf, Wf, Cf, aof = at_[:5]; mf = dict(zip(masks, at_[5:5 + len(masks)])); tf = dict(zip(tn, at_[5 + len(masks):])); Nf /= np.linalg.norm(Nf, axis=1, keepdims=True)
 def rim_kept(Pn, Fn, Nn): Nv = vnormals(Pn, Fn, weld_ids(Pn)); e = np.unique(np.concatenate(boundary_loop(Fn))); k = np.zeros(len(Pn), bool); k[e] = True; return np.where(k[:, None], Nn, Nv)
 Nf = quiet(rim_kept(Pf, Ff, Nf), mf['lips'], 0 * mf['lips']); lo, hi = uf.min(0), uf.max(0); uvf = (uf - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048

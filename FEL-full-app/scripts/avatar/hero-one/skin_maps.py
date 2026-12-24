@@ -106,8 +106,8 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     # ── hair: the crop on the scalp, the beard, the brows: painted as its own fibres over the skin's tone ──
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
-        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); crop = np.clip((he + .0015) / (fade + .0015), 0, 1) ** .85 * ear_free(c); 
-        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.80 + .16 * smoothstep(.0066, .0050, d + .0008 * f3))      # between cornrows the scalp shows
+        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0050 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c); 
+        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.88 + .10 * smoothstep(1.5, 1.1, (d + .0008 * f3) / who['hair']['braids']['radius']))      # between cornrows the scalp shows
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop), 0, .96); col = col * (1 - cv[:, None]) + ink * (.8 + .5 * strand[:, None]) * cv[:, None]
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
         if who.get('beard'):
