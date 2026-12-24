@@ -22,10 +22,18 @@ export const HEAD_BAND_MIN = 0.03;
 const CELL = 0.015;
 
 /** The head and neck's skin in the head frame: triangles, and per vertex its share on the Head, the Neck and everything below. */
-export interface HeadSkin { P: Float32Array; W: Float32Array; tri: Uint32Array; cells: Map<number, number[]> }
+export interface HeadSkin { P: Float32Array; W: Float32Array; tri: Uint32Array; cells: Map<number, number[]>;
+  /** blocks of FOLLOW_FAR m that have skin in them or beside them: a point in any other has none in reach */
+  reach: Set<number>;
+  /** above this height (m) every skin vertex is the Head's alone */
+  headOnly: number;
+  /** the last triangle found: strands run on, so the next vertex's is near it */
+  last: number }
 
 const cellKey = (i: number, j: number, k: number): number => (i + 64) * 16384 + (j + 64) * 128 + (k + 64);
 const cellOf = (v: number): number => clamp(Math.floor(v / CELL), -64, 63);
+
+const blockOf = (cell: number, B: number): number => Math.floor(cell / B);
 
 /** The skin a hair can follow. `Q` = every body vertex in the head frame; `J`/`W` its four joints and weights. */
 export function buildHeadSkin(Q: Float32Array, ind: ArrayLike<number>, J: ArrayLike<number>, W: ArrayLike<number>, head: number, neck: number): HeadSkin | null {
@@ -46,7 +54,13 @@ export function buildHeadSkin(Q: Float32Array, ind: ArrayLike<number>, J: ArrayL
       const key = cellKey(i, j, k); const list = cells.get(key); if (list) list.push(id); else cells.set(key, [id]);
     }
   }
-  return tri.length ? { P: Q, W: w, tri: Uint32Array.from(tri), cells } : null;
+  const reach = new Set<number>(), B = Math.round(FOLLOW_FAR / CELL);
+  for (const key of cells.keys()) {
+    const i = blockOf(Math.floor(key / 16384) - 64, B), j = blockOf(Math.floor((key % 16384) / 128) - 64, B), k = blockOf((key % 128) - 64, B);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) reach.add(cellKey(i + a, j + b, k + c));
+  }
+  let headOnly = -Infinity; for (const v of tri) if (w[v * 3] < 0.9999 && Q[v * 3 + 1] > headOnly) headOnly = Q[v * 3 + 1];
+  return tri.length ? { P: Q, W: w, tri: Uint32Array.from(tri), cells, reach, headOnly, last: -1 } : null;
 }
 
 /** The nearest point of triangle abc to p, as barycentric weights of b and c, and its squared distance (Ericson, Real-Time Collision Detection 5.1.5). */
@@ -72,10 +86,13 @@ function nearest(P: Float32Array, a: number, b: number, c: number, x: number, y:
 }
 
 const bary = new Float64Array(2);
-/** The skin's shares under a point (Head, Neck, below) and how far off it the point is; null with no skin within `reach` m. */
-export function skinUnder(S: HeadSkin, x: number, y: number, z: number, reach = FOLLOW_FAR): { w: V3; d: number } | null {
-  let best = reach * reach, bt = -1, bs = 0, bu = 0;
-  const ci = cellOf(x), cj = cellOf(y), ck = cellOf(z), R = Math.ceil(reach / CELL);
+/** The skin's shares under a point (Head, Neck, below) and how far off it the point is; null with no skin `within` m. */
+export function skinUnder(S: HeadSkin, x: number, y: number, z: number, within = FOLLOW_FAR): { w: V3; d: number } | null {
+  let best = within * within, bt = -1, bs = 0, bu = 0;
+  const ci = cellOf(x), cj = cellOf(y), ck = cellOf(z), R = Math.ceil(within / CELL), B = Math.round(FOLLOW_FAR / CELL);
+  if (within <= FOLLOW_FAR && !S.reach.has(cellKey(blockOf(ci, B), blockOf(cj, B), blockOf(ck, B)))) return null;
+  // start from the last answer: a tight first bound ends the walk after a shell or two
+  if (S.last >= 0) { const t = S.last, d = nearest(S.P, S.tri[t * 3] * 3, S.tri[t * 3 + 1] * 3, S.tri[t * 3 + 2] * 3, x, y, z, bary); if (d < best) { best = d; bt = t; bs = bary[0]; bu = bary[1]; } }
   for (let r = 0; r <= R; r++) {
     if (r > 0 && (r - 1) * CELL * ((r - 1) * CELL) > best) break;   // every cell of this shell is farther than the best so far
     for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) {
@@ -84,6 +101,7 @@ export function skinUnder(S: HeadSkin, x: number, y: number, z: number, reach = 
       for (const t of list) { const d = nearest(S.P, S.tri[t * 3] * 3, S.tri[t * 3 + 1] * 3, S.tri[t * 3 + 2] * 3, x, y, z, bary); if (d < best) { best = d; bt = t; bs = bary[0]; bu = bary[1]; } }
     }
   }
+  S.last = bt;
   if (bt < 0) return null;
   const a = S.tri[bt * 3] * 3, b = S.tri[bt * 3 + 1] * 3, c = S.tri[bt * 3 + 2] * 3, q = 1 - bs - bu, W = S.W;
   return { w: [W[a] * q + W[b] * bs + W[c] * bu, W[a + 1] * q + W[b + 1] * bs + W[c + 1] * bu, W[a + 2] * q + W[b + 2] * bs + W[c + 2] * bu], d: Math.sqrt(best) };
@@ -91,6 +109,8 @@ export function skinUnder(S: HeadSkin, x: number, y: number, z: number, reach = 
 
 /** The Head / Neck / Spine2 shares of a hair vertex: the skin under it near the head, by height (`far`) away from it. */
 export function followSkin(S: HeadSkin | null, x: number, y: number, z: number, far: V3): V3 {
+  // high on the head: every skin point in reach is the Head's, and so is the height share
+  if (S && far[0] === 1 && y - FOLLOW_FAR > S.headOnly) return far;
   const hit = S ? skinUnder(S, x, y, z) : null; if (!hit) return far;
   const t = smooth(FOLLOW_NEAR, FOLLOW_FAR, hit.d);
   return [hit.w[0] + (far[0] - hit.w[0]) * t, hit.w[1] + (far[1] - hit.w[1]) * t, hit.w[2] + (far[2] - hit.w[2]) * t];
