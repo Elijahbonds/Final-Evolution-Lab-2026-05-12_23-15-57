@@ -4929,6 +4929,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
     hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',
   },
+  // ── field-perf (lane/field-perf, 2026-12-23): the other field and court modes back inside their phone rows ──
+  {
+    id: 'perf.fieldPhoneSet', label: 'Field modes on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts FIELD_PHONE_SET',
+    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, derby, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look. In those and golf and volleyball the sky dome hidden behind the venue sky is not drawn, and the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
+  },
+  {
+    id: 'perf.golfPhoneFx', label: 'Golf on a phone: no particles, the drawn shot line alone (1) / dots behind the ball too (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts GOLF_PHONE_FX',
+    hint: 'A small look cut, phones only: about 8 faint dots round the ball in flight and the sparks through a ring go. The drawn shot line stays. 0 = as before.',
+  },
+  {
+    id: 'perf.fieldPhoneFx', label: 'Tiebreak and Aero Aces on a phone: particles held to their rows (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts FIELD_PHONE_FX',
+    hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
+  },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',

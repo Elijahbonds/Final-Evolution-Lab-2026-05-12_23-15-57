@@ -11,6 +11,7 @@
 //   · SCENERY along both edges of the corridor — Kenney rocks, palms and pines, thin-instanced (VenueProps).
 //   · a HORIZON ring of mesas / peaks so the world does not end at the terrain's edge.
 
+import { noteFieldVenue } from '../modes/fieldPhoneSet';
 import { Color3, Color4, DynamicTexture, HemisphericLight, Matrix, Mesh, MeshBuilder, ParticleSystem, Quaternion, TransformNode, Vector3, VertexData, type AbstractMesh } from '@babylonjs/core';
 import { PBRMaterial } from '@babylonjs/core';
 import type { Camera, Scene } from '@babylonjs/core';
@@ -442,7 +443,8 @@ export async function buildAeroWorld(scene: Scene, c: AeroCircuit): Promise<Aero
   VENUE_PROP_SETS[key] = sceneryFor(c);
   let props: VenuePropsHandle | null = null;
   let gone = false;
-  void mountVenueProps(scene, key, root, { snapToGround: true }).then((h) => { if (gone) h?.dispose(); else props = h; });
+  const dressed = mountVenueProps(scene, key, root, { snapToGround: true }).then((h) => { if (gone) h?.dispose(); else props = h; });
+  noteFieldVenue(scene, 'aeroaces', root, () => dressed);   // lane/field-perf: the phone set merges the still scenery once it is in
 
   // THE SKY HAS TO ENCLOSE THE COURSE. The harness's painted dome is 280 m across-radius and centred on the origin; a
   // circuit spans ~1.2 km, so most of the lap sat OUTSIDE the sky and the opaque dome hid the whole world behind a flat
