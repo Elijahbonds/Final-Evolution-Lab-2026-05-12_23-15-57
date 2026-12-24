@@ -8270,19 +8270,19 @@ Draws / meshes / bodies / texture MB / particles, upright · sideways; bold = ov
 |---|---|---|---|
 | Karate horde | 185 / 72 / 16 / 98 / 24 | **289 / 94** / 7 / **115** / **32** · **308 / 97** / 8 / **115** / **29** | 134 / 59 / 16 / 75 / 17 · 140 / 65 / 16 / 75 / 19 |
 | Showdown | 99 / 51 / 3 / 86 / 23 | **103** / 47 / 2 / 74 / 22 · **106** / 49 / 2 / 74 / 22 | 97 / 42 / 2 / 76 / 20 · 97 / 48 / 2 / 76 / 20 |
-| Karate VS | 162 / 63 / 8 / 256 / 5 | 110 / 49 / 6 / 104 / **11** · 133 / 60 / 6 / 104 / **9** | 111 / 51 / 6 / 105 / 5 · 137 / 59 / 6 / 105 / 5 |
+| Karate VS | 162 / 63 / 8 / 256 / 5 | 110 / 49 / 6 / 104 / **11** · 133 / 60 / 6 / 104 / **9** | 112 / 51 / 6 / 105 / 5 · 137 / 61 / 6 / 105 / 5 |
 | Adventure yard | 83 / 34 / 2 / 122 / 24 | 62 / 28 / 1 / 23 / **65** · 70 / 28 / 1 / 23 / **65** | 53 / 26 / 1 / 23 / 10 · 58 / 26 / 1 / 23 / 10 |
 | Adventure story | 86 / 52 / 8 / 48 / 80 | not measured with supers | 79 / 39 / 1 / 30 / 48 · 79 / 39 / 1 / 30 / 48 |
 | Battle royale (supers ship 0) | 104 / 41 / 4 / 203 / 591 | 92 / **44** / 4 / 127 / 174 · **109 / 49** / 4 / 127 / 273 | 90 / 36 / **6** / 147 / 504 · 88 / 35 / **6** / 147 / 501 |
 | Duel (its supers shipped before) | 213 / 92 / 3 / 60 / 35 | 94 / 42 / 2 / 54 / 32 · 99 / 44 / 2 / 54 / 32 | 109 / 38 / 2 / 56 / 32 · 113 / 41 / 2 / 56 / 32 |
-| Mixed Combat (the same) | 160 / 62 / 8 / 232 / 0 | 97 / 54 / 6 / 102 / 0 · 122 / 53 / 6 / 102 / 0 | 102 / 53 / 6 / 104 / 0 · 134 / 54 / 6 / 104 / 0 (seed 8 only) |
+| Mixed Combat (the same) | 160 / 62 / 8 / 232 / 0 | 97 / 54 / 6 / 102 / 0 · 122 / 53 / 6 / 102 / 0 | 109 / 53 / 6 / 104 / 0 · 134 / 54 / 6 / 104 / 0 |
 
 "Before": the horde with every phone knob here at 0 and the same supers staged, seed 7; the battle royale the same with no super, seed 7; the
 others fight-perf's run with supers on (its step 2, one run). Pictures: the lane report.
 
 **What made the difference, for the next lane.** (1) A full agent is about 14 draws; baked it is 4 with its shadow. (2) A pickup, a shock
 ring, a late join or a far stand-in that the shadow cache takes for scenery re-bakes every still caster in one frame, 24 to 50 draws: mark it
-a mover, or keep it out. (3) The light rig puts a new mesh into the shadow map a task after it is made. (4) The rig also lifts every material
+a mover, or keep it out. (3) The light rig puts a new mesh into the shadow map a task after it is made. A breakable that goes does the same: Showdown's gate (121 draws in one frame on a row of 99, now a mover). (4) The rig also lifts every material
 by 6 % of its own colour, so a test for "does it glow" must allow for that.
 
 **The battle royale: what overran, and what is left.** Sideways it read 109 draws and 49 meshes without a single super. Two causes: the far
