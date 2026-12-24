@@ -4,6 +4,7 @@
 // Chromium (SwiftShader GL). Jobs (argv[2]):
 //   clips [names…]  a contact sheet per clip: four phases of the loop, the stage as a phone shows it
 //   muscles [ids…]  the muscle view, front and back, for library entries
+//   layer [ids…]    lane/muscle-view: the moving muscle layer, the rep from both sides (layerJob's own notes)
 //   ui              the card quick links and the sheet's four tabs at 390 and 1280 px (no sideways scroll, no error)
 //   perf            the phone profile (390×844, DPR 3, 4× CPU throttle): frame time and FPS, JS heap, draw calls, with
 //                   the Muscles tab open and with the Demo tab playing, after the body has loaded
@@ -163,6 +164,34 @@ async function musclesJob(): Promise<void> {
   }
   await browser.close(); close();
   console.log(JSON.stringify(out, null, 1));
+}
+
+/** lane/muscle-view (2026-12-24): the muscle layer on the moving stage. Per entry: the rep at FRACS of its loop from the front and the back; with FADE=1
+ *  the person, the skin fading, and the muscles, at one moment. BODY (male | female), WEAR=<file> (the finished player), QS=tier=mobile for the phone's
+ *  files; W/H/DPR the stage's size. Prints who the layer was made for, and what the browser complained of. */
+async function layerJob(): Promise<void> {
+  const { url, close } = await serve();
+  const browser = await chromium.launch({ executablePath: chromiumExe(), headless: true, args: GL_ARGS });
+  const ids = args.length ? args : ['bodyweight-squat', 'romanian-deadlift', 'pushups']; const FRACS = (process.env.FRACS ?? '0,0.2,0.45,0.62,0.72').split(',').map(Number); const tag = process.env.TAG ?? 'layer';
+  const page = await browser.newPage({ viewport: { width: Number(process.env.W ?? 390), height: Number(process.env.H ?? 520) }, deviceScaleFactor: Number(process.env.DPR ?? 1.5) }); await page.addInitScript(NAME_SHIM);
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 400))); page.on('console', (m) => { if (m.type() === 'error' || /muscle|shader|FEL-LIBRARY/i.test(m.text())) errors.push(m.text().slice(0, 900)); });
+  type St = { muscles(): { who: string; fade(to: number, now?: boolean): void } | null; loop(): { name: string; from: number; to: number; goToFrame(f: number): void; pause(): void } | null; cam: { alpha: number; beta: number }; scene: { render(): void } };
+  const qs = ['layer=1', process.env.BODY ? `body=${process.env.BODY}` : '', process.env.WEAR ? `wear=${process.env.WEAR}` : '', process.env.QS ?? ''].filter(Boolean).join('&'), out: Record<string, unknown> = {};
+  for (const id of ids) {
+    const t0 = Date.now(); await page.goto('about:blank'); await page.goto(`${url}/?${qs}#muscles:${id}:front`);
+    try {
+      await stageReady(page); await page.waitForFunction(() => !!(window as unknown as { __FEL_LIBRARY_STAGE__: St }).__FEL_LIBRARY_STAGE__.muscles(), undefined, { timeout: 60_000 });
+      const who = await page.evaluate(() => (window as unknown as { __FEL_LIBRARY_STAGE__: St }).__FEL_LIBRARY_STAGE__.muscles()!.who); out[id] = { who, readyMs: Date.now() - t0 };
+      const hold = (f: number) => page.evaluate((x) => { const st = (window as unknown as { __FEL_LIBRARY_STAGE__: St }).__FEL_LIBRARY_STAGE__, g = st.loop(); if (g) { g.goToFrame(g.from + (g.to - g.from) * x); g.pause(); } }, f);
+      const fade = (x: number) => page.evaluate((v) => (window as unknown as { __FEL_LIBRARY_STAGE__: St }).__FEL_LIBRARY_STAGE__.muscles()!.fade(v, true), x);
+      for (const side of (process.env.SIDES ?? 'front,back').split(',')) {
+        await page.evaluate((s) => (window as unknown as { __rigTurn(t: unknown): void }).__rigTurn({ side: s }), side); await page.waitForTimeout(1600);
+        for (const f of FRACS) { await hold(f); await fade(1); await page.waitForTimeout(260); await page.screenshot({ path: join(OUT, `${tag}-${id}-${side}-${Math.round(f * 100)}.png`) }); }
+        if (process.env.FADE === '1') { await hold(FRACS[Math.min(3, FRACS.length - 1)]); for (const a of [0, 0.4, 0.62, 1]) { await fade(a); await page.waitForTimeout(500); await page.screenshot({ path: join(OUT, `${tag}-${id}-${side}-fade${Math.round(a * 100)}.png`) }); } }
+      }
+    } catch (e) { errors.push(String(e).slice(0, 400)); }
+  }
+  await browser.close(); close(); console.log(JSON.stringify({ out, errors: [...new Set(errors)].filter((e) => !/favicon|404/.test(e)).slice(0, 12) }, null, 1));
 }
 
 async function uiJob(): Promise<void> {
@@ -461,6 +490,7 @@ if (job === 'measure') await measureJob();
 if (job === 'clips') await clipsJob();
 else if (job === 'sheet') await sheetJob();
 else if (job === 'muscles') await musclesJob();
+else if (job === 'layer') await layerJob();
 else if (job === 'ui') await uiJob();
 else if (job === 'perf') await perfJob();
 else if (job === 'chunks') await chunksJob();
