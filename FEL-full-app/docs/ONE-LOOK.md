@@ -118,9 +118,15 @@ Each batch: photograph on phone and desktop, fix what its row above says, same b
 
 1. **1v1, 3v3, 3-Point.** Most played, and players come out dark at sunset. 1v1 goes first. The bar here: faces show shape and clear eyes, and
    white cloth reads white to warm. A light test by the lane that builds the new player found that the venue's light makes the kit grey and
-   most of the face dark, and that the Dunk's light rig does not cure it. No fix is chosen until that lane has measured one factor at a time.
-   Two limits: 1v1 keeps its pink sunset (the Dunk's rig swapped it for a flat beige sky, which is worse), and `look.bodyFormLight` stays at
-   0.3, the owner's own choice. Court and beach are already good.
+   most of the face dark, and that the Dunk's light rig does not cure it.
+   The same lane then measured one factor at a time. What works is **one more directional light on the bodies only, from the camera's side and
+   slightly down**. At 1.2 (the sun is 2.4) a white jersey goes from 150/130/102 to 191/174/152 and the new player's forehead is about 2.1
+   times brighter; today's player gains 1.6 to 2.0 times. Colour grade and corner shading make no difference and stay as they are.
+   Not built yet. To do: its own knob, starting near 1.2; #FFD9B8 against a more neutral colour (white light gave the most natural skin); a
+   player facing the sun must not blow out; team colours stay easy to tell apart; and the phone cost, which nobody has measured. An extra
+   light can make every body dearer to draw; if it does, fold it into the body fill in `scene/bodyFill.ts`.
+   Two limits: the pink sunset stays (the Dunk's rig swapped it for a flat beige sky, which is worse), and `look.bodyFormLight` stays at 0.3,
+   the owner's own choice. Court and beach are already good.
 2. **Tie Break, Home Run Derby, Baseball, Penalty, Sprint.** The same faults as the first three, so the shared code does most of it. Beyond it:
    the ballpark's muddy field colour and flat wall, Penalty's and Sprint's stands.
 3. **Free Run, Surf, Big Air.** The worst frames and the largest gain, but the shared code alone is not enough: Free Run's boxes need to become
