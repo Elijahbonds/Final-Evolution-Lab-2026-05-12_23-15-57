@@ -4577,7 +4577,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
   },
   {
-    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
     source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE_BR',
     hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
   },
@@ -4908,6 +4908,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
   },
   {
+    id: 'art.hairFollow', label: 'Hair: moves with the head and the skin under it (1) / rides the neck, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creator/hair/headSkin.ts HAIR_FOLLOW',
+    hint: 'The code-built hair and beards on both kit bodies, every tier. The hair was fixed to the neck and not to the head (its height band ran upside down), so when a player turned, nodded or looked up the hair stayed behind and the skull came out of it: the bald patch at the back of the head. 1 = each strand is bound the way the skin under it is, and by height away from the skin; a beard follows the jaw. Same style, colour and shape, no extra draw or mesh. 0 = as before. Applies to the next spawned body, or the next look change.',
+  },
+  {
     id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: kept out of the shadow map from the moment they land (1) / from the first distance check (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
     hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then, in the modes listed in CROWD_PHONE_CAST_ROWS, each one added only after its own phone row was measured upright and sideways. The fight modes and the Coast towns are not listed yet and stay as before. 0 = as before everywhere.',
@@ -4989,9 +4994,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only, looks only. An onlooker past 14 m is meant to be drawn without the line. One or two of the five got it back a frame later and kept it, at 10 to 22 draws in the slam frame.',
   },
   {
-    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the mark and corner props kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
     hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, and so were the bus and the tent on the corners, so each re-drew every still shadow when it came to rest. Read when the mode loads. 0 = as before.',
+  },
+  // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
+  {
+    id: 'net.brOnline', label: 'Online: the battle royale with up to six people, bots for the rest (1) / offline only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
+    hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
   },
 ];
 

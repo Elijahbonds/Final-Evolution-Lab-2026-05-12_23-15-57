@@ -39,7 +39,8 @@ export type QuickStatus =
 /** Where a found game is played. */
 export function quickHref(m: QuickFound): string {
   if (!m.room || !m.seat) return `${m.path}?qm=solo`;
-  return `${m.path}?${new URLSearchParams({ net: m.room, peer: m.seat, qm: '1' }).toString()}`;
+  // lane/br-online: the battle royale's page waits for everyone the queue seated (six seats, the bots' among them)
+  return `${m.path}?${new URLSearchParams({ net: m.room, peer: m.seat, qm: '1', ...(m.mode === 'adventure_br' ? { n: String(6 - m.bots) } : {}) }).toString()}`;
 }
 
 /** A refusal in the player's words. */
@@ -74,7 +75,7 @@ export class QuickMatchClient {
 
   private set(s: QuickStatus): void { this.status = s; this.onStatus(s); }
 
-  async find(mode: 'onevone' | 'threevthree'): Promise<void> {
+  async find(mode: 'onevone' | 'threevthree' | 'adventure_br'): Promise<void> {
     if (!this.url) { this.set({ kind: 'error' }); return; }
     this.cancel();
     this.set({ kind: 'connecting' });

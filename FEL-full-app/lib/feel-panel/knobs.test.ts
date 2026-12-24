@@ -1241,6 +1241,17 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.sharedSkinGuard').length).toBe(1);
   });
 
+  it('lane/hair-fit: art.hairFollow is one switch, its constant in headSkin.ts', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.hairFollow')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · models']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/creator/hair/headSkin.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const HAIR_FOLLOW = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'art.hairFollow').length).toBe(1);
+  });
+
   it('lane/models-p: perf.crowdPhoneCastNow is one switch, its constant in CrowdLod.ts', () => {
     const k = FEEL_KNOB_BY_ID.get('perf.crowdPhoneCastNow')!;
     expect(k).toBeDefined();
@@ -1311,5 +1322,12 @@ describe('the feel knob catalogue', () => {
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
+  });
+
+  it('lane/br-online: the online battle royale waits at 0 for the owner, beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('net.brOnline')!;
+    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 });

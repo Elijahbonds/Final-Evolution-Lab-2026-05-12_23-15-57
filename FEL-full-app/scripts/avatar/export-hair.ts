@@ -28,6 +28,7 @@ import { clothFieldOf } from '../../lib/babylon/creator/clothes/bodyField';
 import { headFieldOf } from '../../lib/babylon/creator/hair/headField';
 import { buildHair, type HairGeo } from '../../lib/babylon/creator/hair/build';
 import type { HairTier } from '../../lib/babylon/creator/hair/headKit';
+import { HAIR_FOLLOW } from '../../lib/babylon/creator/hair/headSkin';
 
 const argv = process.argv.slice(2);
 const flag = (n: string, d?: string) => { const i = argv.indexOf(n); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
@@ -72,7 +73,7 @@ async function main(): Promise<void> {
   if (!H || !F) throw new Error('FELHAIR the kit body has no head field');
   mkdirSync(OUT, { recursive: true });
   for (const style of styles) {
-    const g = buildHair(H, { style, beard: BEARD ?? null, acc: [] }, { tier: TIER, winding: F.winding });
+    const g = buildHair(H, { style, beard: BEARD ?? null, acc: [] }, { tier: TIER, winding: F.winding, follow: HAIR_FOLLOW >= 0.5 });
     const name = `${hairSlug(style)}-${SEX}`;
     writeFileSync(join(OUT, `${name}.obj`), obj(g, name));
     writeFileSync(join(OUT, `${name}.json`), JSON.stringify({

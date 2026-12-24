@@ -142,10 +142,9 @@ describe('a breakable is never scenery to the phone shadow map', () => {   // la
 });
 
 describe('the per-mode supers gate (supers.ts COMBAT_SUPERS_BY_MODE)', () => {
-  it('ships the bars and the supers in every fight whose phone row held with them; the battle royale waits; the global switches stay 0', () => {
+  it('ships the bars and the supers in every fight, each phone row held with them; the global switches stay 0', () => {
     expect([COMBAT_BARS2, COMBAT_ULTIMATES]).toEqual([0, 0]);
-    for (const m of ['duel', 'mixedcombat', 'showdown', 'karate_vs', 'karate', 'adventure'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([true, true]);   // lane/fight-b: + the last four
-    for (const m of ['adventure_br'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([false, false]);
+    for (const m of ['duel', 'mixedcombat', 'showdown', 'karate_vs', 'karate', 'adventure', 'adventure_br'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([true, true]);   // lane/fight-b: + the last four; lane/br-online: + the battle royale
     expect([combatBars2On(), combatUltimatesOn()]).toEqual([false, false]);   // a reader that names no mode: the global switch alone
   });
   it('a mode knob at 0 hands the mode back to the global switches; the global switches at 1 still turn every mode on', () => {

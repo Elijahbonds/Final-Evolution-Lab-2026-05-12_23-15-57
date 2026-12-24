@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QuickMatchClient, netQuickMatch, quickHref, quickRefusalLine, quickSocketUrl, type QuickStatus } from '@/lib/net/quickMatch';
 
-export function PickupGameOffer({ modeId }: { modeId: 'onevone' | 'threevthree' }) {
+export function PickupGameOffer({ modeId }: { modeId: 'onevone' | 'threevthree' | 'adventure_br' }) {
   const [shown, setShown] = useState(false);
   const [status, setStatus] = useState<QuickStatus>({ kind: 'idle' });
   const client = useRef<QuickMatchClient | null>(null);

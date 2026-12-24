@@ -19,6 +19,7 @@ export const QUICK_FEATURES: readonly string[] = ['quick1'];
 export const QUICK_MODES: Readonly<Record<string, { humans: number; fillMs: number }>> = {
   onevone: { humans: 2, fillMs: 20_000 },
   threevthree: { humans: 6, fillMs: 30_000 },
+  adventure_br: { humans: 6, fillMs: 30_000 },   // lane/br-online: 3v3's wait
 };
 /** A bound on memory: the queue never holds more than this many waiters in all. */
 export const QUICK_MAX_WAITING = 2_000;

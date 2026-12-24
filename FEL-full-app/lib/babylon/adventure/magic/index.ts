@@ -46,6 +46,10 @@ export interface MagicSystem extends AdventureSystem {
   /** The body this caster holds with telekinesis. */
   holdingOf(id: ActorId): ActorId | null;
   slowTimeActive(id: ActorId): boolean;
+  /** lane/br-online: what another page's match says of a caster (what it holds, slow-time on, spells still cooling), for a page that draws. */
+  adopt(id: ActorId, c: { holding: ActorId | null; slow: boolean; cooldowns?: readonly (readonly [string, number])[] }): void;
+  /** lane/br-online: the spells of a caster still cooling, seconds left. */
+  coolingOf(id: ActorId): [string, number][];
 }
 
 export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
@@ -227,6 +231,12 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
     lastRefusal(id) { return casters.get(id)?.lastRefusal ?? null; },
     holdingOf(id) { return casters.get(id)?.holding ?? null; },
     slowTimeActive(id) { return casters.get(id)?.slowActive ?? false; },
+    adopt(id, c) {
+      const cs = casterOf(id);
+      cs.holding = c.holding; cs.slowActive = c.slow;
+      if (c.cooldowns) { cs.cooldowns.clear(); for (const [k, v] of c.cooldowns) if (spells.has(k) && v > 0) cs.cooldowns.set(k, v); }
+    },
+    coolingOf(id) { const c = casters.get(id); return c ? [...c.cooldowns] : []; },
 
     step(ctx, dt) {
       // Timed effects on every body: barrier, foresight, and the flight of a thrown one.
