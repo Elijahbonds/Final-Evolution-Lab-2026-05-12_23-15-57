@@ -61,11 +61,26 @@ export function skinContrast(tone: RGB): number {
 /** The swatch is a flat picture of a tone; a face is lit. The palest swatches are near white and read as chalk, so they keep a pale skin's
  *  warmth under the light; the deepest are near black and take the face's shape with them, so they stop at a real deep skin's depth (half way,
  *  so two deep tones stay two). The body of today bends both ends too (playerIdentity: a tone is 0.35 to 1.25 of the photographed skin).
- *  assumption: the four numbers, by eye. */
-export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.90, 0.76, 0.68], DEEP_FROM = 0.06, DEEP_KEEP = 0.45;
+ *  In between, the brown swatches are more orange than any skin (their blue is a third of a real one's), so they take SKIN_HUE of a real one's.
+ *  assumption: the five numbers, by eye. */
+export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.92, 0.66, 0.56], DEEP_FROM = 0.06, DEEP_KEEP = 0.45, SKIN_HUE = 0.35;
 export function skinAlbedo(tone: RGB): [number, number, number] {
   const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), t = x * x * (3 - 2 * x), k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
-  return [0, 1, 2].map((i) => tone[i] * (1 + (PALE_WARM[i] - 1) * t) * k) as [number, number, number];
+  const real: RGB = [2.17, 1.0, 0.66], w = SKIN_HUE * (1 - t);   // a brown skin's own hue at brightness 1
+  return [0, 1, 2].map((i) => (tone[i] * (1 - w) + (real[i] * l * w) / lum(real)) * (1 + (PALE_WARM[i] - 1) * t) * k) as [number, number, number];
+}
+/** Cloth in a player's colour. A deep colour (navy, wine, forest) is nearly black as a flat swatch and turns black in a fold's shade: it is
+ *  lifted until its hue shows. Black, grey and everything lighter are left alone. assumption: the line and the strength, by eye. */
+export const DEEP_CLOTH = 0.07;
+export function clothAlbedo(c: RGB): [number, number, number] {
+  const l = Math.max(lum(c), 1e-3), hi = Math.max(...c), sat = hi > 0 ? (hi - Math.min(...c)) / hi : 0, k = l < DEEP_CLOTH && hi > 0.012 ? 1 + ((DEEP_CLOTH / l) ** 0.6 - 1) * Math.min(1, sat * 1.2) : 1;
+  return c.map((v) => Math.min(1, v * k)) as [number, number, number];
+}
+/** The lettering's edge: the player's accent, unless it is the lettering's own colour over again (white on white closes a letter up). Then it is
+ *  half way to the cloth, and the lettering carries the accent. */
+export function trimOn(accent: RGB, panel: RGB, main: RGB): RGB {
+  const a = lum(accent) + 0.05, b = lum(panel) + 0.05;
+  return Math.max(a, b) / Math.min(a, b) > 1.5 ? accent : [0, 1, 2].map((i) => main[i] * 0.6 + accent[i] * 0.4) as unknown as RGB;
 }
 
 /** Can this device recolour a finished body? (GLSL only) */

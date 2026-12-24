@@ -8,7 +8,7 @@ import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { dressHeroOne, fitMesh, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
-import { canPaint, CHALK, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, widen, type Rect } from './heroOnePaint';
+import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type Rect } from './heroOnePaint';
 import { HERO_ONE_CAN } from './heroOneWho';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
@@ -54,6 +54,11 @@ describe('the numbers it paints with', () => {
     for (const h of ['#B0202A', '#00E5FF', '#A855F7', '#808080', '#0E6B3C', '#FFD700']) { const c = linearOf(h), p = panelOn(c), hi = Math.max(lum(c), lum(p)), lo = Math.min(lum(c), lum(p)); expect((hi + 0.05) / (lo + 0.05), h).toBeGreaterThan(2.2); } });
   it('a paler skin keeps less of the painted man’s contrast, never none', () => { const k = SKIN_TONES.map((t) => skinContrast(linearOf(t))); for (let i = 1; i < k.length; i++) expect(k[i]).toBeGreaterThanOrEqual(k[i - 1]); expect(k[0]).toBeGreaterThan(0.3); expect(k[k.length - 1]).toBeLessThanOrEqual(1.35); });
   it('the twelve tones stay in order, lighter to darker, each warmer than grey', () => { const k = SKIN_TONES.map((t) => skinAlbedo(linearOf(t))); const o = SKIN_TONES.map((t, i) => [lum(linearOf(t)), lum(k[i])]).sort((a, b) => b[0] - a[0]); for (let i = 1; i < o.length; i++) expect(o[i][1]).toBeLessThan(o[i - 1][1]); for (const c of k) { expect(c[0]).toBeGreaterThan(c[1]); expect(c[1]).toBeGreaterThan(c[2]); } });
+  it('a navy shirt stays navy, a black one black, and white trim on white lettering is not lost', () => {
+    const navy = clothAlbedo(linearOf('#14284B')); expect(lum(navy)).toBeGreaterThan(lum(linearOf('#14284B')) * 1.5); expect(navy[2]).toBeGreaterThan(navy[0] * 4);
+    for (const h of ['#000000', '#B0202A', '#F4F4F0', '#00E5FF']) expect(lum(clothAlbedo(linearOf(h))), h).toBeCloseTo(lum(linearOf(h)), 3);
+    expect(trimOn(linearOf('#E4E8EE'), CHALK, navy)).not.toEqual(linearOf('#E4E8EE')); expect(trimOn(linearOf('#FFD700'), INK, linearOf('#F4F4F0'))).toEqual(linearOf('#FFD700'));
+  });
   it('all ten digits are drawn', () => { expect(Object.keys(DIGITS)).toHaveLength(10); for (const d of Object.values(DIGITS)) for (const r of [d.o, ...(d.h ?? [])]) for (const [x, y] of r) { expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(6); expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(10); } });
   it('the wide print stays inside the jersey’s place on both sheets', () => {
     for (const [s, x1] of [[HERO_ONE_SHEETS['jersey.hero_one'], 0.42], [HERO_ONE_PHONE_SHEET, 0.305]] as const) for (const r of [widen(s.print!.front, NUM_WIDE), widen(s.print!.back, NUM_WIDE), widen(s.print!.name, NAME_WIDE)] as Rect[]) { expect(r[0]).toBeGreaterThan(0); expect(r[2]).toBeLessThan(x1); }

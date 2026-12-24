@@ -14,7 +14,7 @@ import { effectivePalette } from '../../creator/look/palette';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
 import { HERO_ONE_CAN, type HeroCan } from './heroOneWho';
-import { linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinAlbedo, skinContrast, widen, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
+import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinAlbedo, skinContrast, trimOn, widen, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
 import { wearPlayerAccessories } from './playerAccessories';
 import type { PlayerIdentity } from './playerIdentity';
 
@@ -98,7 +98,7 @@ const prints = new WeakMap<TransformNode, { dispose(): void }>();
 export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier: string, can: HeroCan = HERO_ONE_CAN): DressedHero {
   const phone = tier === 'mobile', out: DressedHero = { hair: 'own', skin: 0, cloth: 0 }, f = id.face;
   const tone = linearOf(HEX(f.skinTone, defaultFace().skinTone)), colours = effectivePalette(id.palette, id.creator?.colours);
-  const part = { tops: linearOf(colours.jersey), shorts: linearOf(colours.shorts), shoes: linearOf(colours.shoes), hair: linearOf(HEX(f.hairColor, defaultFace().hairColor)) };
+  const cloth = (hex: string): [number, number, number] => clothAlbedo(linearOf(hex)), part = { tops: cloth(colours.jersey), shorts: cloth(colours.shorts), shoes: cloth(colours.shoes), hair: linearOf(HEX(f.hairColor, defaultFace().hairColor)) };
   prints.get(body.root)?.dispose(); prints.delete(body.root);
   // the hair every account starts with is the made one: its own black stays, not a flatter copy
   const madeHair = HEX(f.hairColor, defaultFace().hairColor).toUpperCase() === defaultFace().hairColor, seen = new Set<PBRMaterial>();
@@ -115,7 +115,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       const zones: readonly HeroZone[] = sheet.zones ?? [{ part: 'hair', rect: null }];
       if (sheet.keys) { p.keyMain = sheet.keys.main; p.keyPanel = sheet.keys.panel; p.keyTrim = sheet.keys.trim; }
       if (sheet.hair) p.mean = sheet.hair;
-      p.trim = linearOf(colours.accent);
+      p.trim = trimOn(cloth(colours.accent), panelOn(part.tops), part.tops);
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i]; if (!z) { p.rects[i].set(2, 2, 2, 2); continue; }
         const r = z.rect ?? FULL, c = z.part === 'soles' ? (sheet.keys?.main ?? [0.76, 0.77, 0.78]) : part[z.part], b = panelOn(z.part === 'soles' ? part.shoes : c);
