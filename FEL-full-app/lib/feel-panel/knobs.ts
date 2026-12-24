@@ -4962,6 +4962,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
     hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
   },
+  // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
+  {
+    id: 'net.brOnline', label: 'Online: the battle royale with up to six people, bots for the rest (1) / offline only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
+    hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

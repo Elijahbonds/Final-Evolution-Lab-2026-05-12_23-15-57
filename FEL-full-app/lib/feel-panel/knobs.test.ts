@@ -1292,4 +1292,11 @@ describe('the feel knob catalogue', () => {
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
+
+  it('lane/br-online: the online battle royale waits at 0 for the owner, beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('net.brOnline')!;
+    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
 });

@@ -19,9 +19,9 @@
  * BR_ATTR, BR_BOND), whatever the save holds; XP is not earned inside a match (the match's bus does not carry `xp`), so
  * nobody levels mid-match. Loot is the only power curve, and it ends with the match.
  *
- * PHASE D (designed for, not built): the state is plain data — `snapshot()` is JSON-safe and carries the clock, the
- * zone, the loot field and every fighter and body — and every seat's intent is a MoveInput, so a net peer is a seat
- * whose input comes off the wire and the host runs this class.
+ * PHASE D (lane/br-online: lib/net/br, docs/BR-ONLINE.md): every seat's intent is a MoveInput, so a net peer is a seat whose input
+ * comes off the wire. One page runs this class; the others hold the same match (same seed, same people), write the running page's
+ * world onto it (br/mirror.ts), step only their own fighter (predictStep) and can take the match over (takeOver).
  *
  * Pure: no Babylon, no DOM, no wall clock (frame() takes real seconds), no global random (the seed).
  */
@@ -45,7 +45,7 @@ import { HostWorld } from '../host/hostWorld';
 import { buildRailIndex, type RailIndex } from '../rails/railMath';
 import { buildBRMap, brWorldSource, type BRMap } from './map';
 import { createZone, createZoneSystem, inStorm, zoneSecondsLeft, type ZoneState, type ZoneSystem } from './zone';
-import { createBondSystem, type BondSystem } from './bond';
+import { createBondSystem, spendShard, type BondSystem } from './bond';
 import { createDownsSystem, type DownsSystem } from './downs';
 import { LootField, type LootFieldState } from './lootField';
 import { kitAttrs, kitGear, kitItems, newKit, type Kit } from './kit';
@@ -91,6 +91,9 @@ export interface BRFighter {
   damageDealt: number;
 }
 
+/** lane/br-online: one real person's seat in an online match (seats 0.. in this order; bots fill the rest). */
+export interface BRPerson { id: ActorId; name?: string; school?: StyleBlend | null; partner?: PartnerDef | null }
+
 export interface BRMatchOptions {
   seed?: number;
   mode?: BRMode;
@@ -102,6 +105,10 @@ export interface BRMatchOptions {
   duoSeat?: 'bot' | 'partner';
   /** The human's style and partner (from the save; the BR normalises everything else). */
   player?: { name?: string; school?: StyleBlend | null; partner?: PartnerDef | null };
+  /** lane/br-online: the people of an online match, in seat order (with it, `humans`, `duoSeat` and `player` are not read), and which of
+   *  them this page plays (null: it watches). */
+  people?: readonly BRPerson[];
+  me?: ActorId | null;
   /** The bots' tiers, seat by seat (default BOT_MIX). */
   tiers?: readonly BotTier[];
   /** Every body passes through this as it enters the world (the ownership test's write tracker). */
@@ -187,6 +194,15 @@ export class BRMatch {
   private readonly instrument: (a: AdventureActor) => AdventureActor;
   private readonly botView;
   private disposed = false;
+  /** lane/br-online: the bodies this page steps while another page runs the match (null: this page runs all of it). */
+  private only: ReadonlySet<ActorId> | null = null;
+  /** …and what the running page says this page's own clock scale is. */
+  private onlyScale = 1;
+  private readonly muted: AdventureStepContext;
+  /** A person's own input record, kept while a bot plays their fighter. */
+  private readonly personInput = new Map<ActorId, MoveInput>();
+  /** Fighters' bodies this page has cleared away, in case the running page still has them. */
+  private readonly cleared = new Map<ActorId, AdventureActor>();
 
   constructor(o: BRMatchOptions = {}) {
     this.seed = (o.seed ?? 0x5eed) >>> 0;
@@ -201,8 +217,9 @@ export class BRMatch {
     this.world = new HostWorld(src);
     this.rails = buildRailIndex(this.map.rails);
     const n = Math.max(2, Math.min(16, o.fighters ?? BR_FIGHTERS));
-    const humans = o.humans ?? 1;
-    this.playerId = humans ? BR_PLAYER_ID : null;
+    const people = o.people ?? null;
+    const humans = people ? Math.min(n, people.length) : o.humans ?? 1;
+    this.playerId = people ? (people.some((p) => p.id === o.me) ? o.me! : null) : humans ? BR_PLAYER_ID : null;
     const rng = seededRng(forkSeed(this.seed, 'fighters'));
 
     // ── the systems ──
@@ -219,6 +236,7 @@ export class BRMatch {
       mountCanFly: (id) => this.bond.mountCanFly(id),
       mountSpecOf: (id) => { const def = this.bond.summonDefOf(id); return def ? mountSpecFromPartner(def) : null; },
       localId: this.playerId,
+      skip: (a) => this.only !== null && !this.only.has(a.id),   // lane/br-online: null (every offline match) skips nobody
       seed: forkSeed(this.seed, 'movement'),
       flight: { ceilingY: ZONE_START.ceilingY },
       bounds: this.map.bounds,
@@ -241,16 +259,18 @@ export class BRMatch {
     const tiers = o.tiers ?? BOT_MIX;
     let botIx = 0;
     for (let seat = 0; seat < n; seat++) {
-      const human = seat === 0 && humans === 1;
+      const person = people?.[seat] ?? null;
+      const human = people ? person !== null : seat === 0 && humans === 1;
       const team = this.mode === 'duo' ? Math.floor(seat / 2) + 1 : seat + 1;
-      const partnerSeat = this.mode === 'duo' && seat === 1 && humans === 1 && o.duoSeat === 'partner';
+      const partnerSeat = !people && this.mode === 'duo' && seat === 1 && humans === 1 && o.duoSeat === 'partner';
       const tier: BotTier | null = human ? null : tiers[botIx++ % tiers.length] ?? 'normal';
-      const id = human ? BR_PLAYER_ID : partnerSeat ? 'partner.fighter' : `bot.${seat}`;
-      const partner = human || partnerSeat ? normalisedPartner(o.player?.partner ?? null, `${id}:partner`, rng) : randomPartner(`${id}:partner`, rng);
-      const school: StyleBlend = human && o.player?.school ? { ...o.player.school } : randomSchool(rng);
+      const id = person ? person.id : human ? BR_PLAYER_ID : partnerSeat ? 'partner.fighter' : `bot.${seat}`;
+      const partner = human || partnerSeat ? normalisedPartner((person ? person.partner : o.player?.partner) ?? null, `${id}:partner`, rng) : randomPartner(`${id}:partner`, rng);
+      const own = person ? person.school : human ? o.player?.school : null;
+      const school: StyleBlend = own ? { ...own } : randomSchool(rng);
       const f: BRFighter = {
         id, seat, team, human, tier, partnerSeat,
-        name: human ? (o.player?.name ?? 'YOU') : partnerSeat ? partner.name : `[PLACEHOLDER] Rival ${seat}`,
+        name: person ? (person.name ?? 'PLAYER') : human ? (o.player?.name ?? 'YOU') : partnerSeat ? partner.name : `[PLACEHOLDER] Rival ${seat}`,
         partner, school, kit: newKit(), shardsUsed: 0, summonId: null, summonLeftSec: 0, summonCooldownSec: 0,
         dropFused: false, status: 'dropping', zeroAt: null, dropTarget: null, landedAtSec: null, outAtSec: null, place: null,
         kos: 0, damageDealt: 0,
@@ -309,6 +329,7 @@ export class BRMatch {
       timeScaleOf: (id) => this.clock.scaleOf(id),
       hint: (h: CameraHint) => camera.offer(h),
     };
+    this.muted = { ...this.ctx, bus: { on: () => () => {}, emit: () => {} }, timeScaleOf: () => this.onlyScale };
   }
 
   // ── setup ──
@@ -332,15 +353,13 @@ export class BRMatch {
         wantsFlight: true, fusion: { ...NO_FUSION }, partnerId: null,
       };
       const added = this.world.add(this.instrument(a));
-      this.stats.register({
-        id: f.id, band: 'READY', attrs: kitAttrs(f.kit, BASE_ATTRS), school: f.school, gear: kitGear(f.kit),
-        element: f.partner.element, levelFrom: LEVEL_ANCHOR,
-      });
+      this.registerStats(f);
       this.bond.beginDrop(f, added);
       if (f.human) {
         const inp = neutralInput();
         this.inputs.set(f.id, inp);
         this.owned.push(inp);
+        this.personInput.set(f.id, inp);
       } else {
         const brain = new BotBrain(f.id, f.tier ?? 'normal', this.seed, f.seat);
         this.bots.set(f.id, brain);
@@ -348,6 +367,13 @@ export class BRMatch {
         f.dropTarget = this.pickDropTarget(rng, x, z, f.tier ?? 'normal');
       }
     }
+  }
+
+  private registerStats(f: BRFighter): void {
+    this.stats.register({
+      id: f.id, band: 'READY', attrs: kitAttrs(f.kit, BASE_ATTRS), school: f.school, gear: kitGear(f.kit),
+      element: f.partner.element, levelFrom: LEVEL_ANCHOR,
+    });
   }
 
   /** A bot's landing pick: loot-rich places within the glide's reach of where it starts (hard bots favour landmarks). */
@@ -461,7 +487,7 @@ export class BRMatch {
 
   // ── input ──
 
-  /** Who fills `id`'s MoveInput each step (a human seat's mapper; later, a net peer's wire). */
+  /** Who fills `id`'s MoveInput each step (a human seat's mapper, or a net peer's wire: lib/net/br). */
   setInputSource(id: ActorId, fill: ((out: MoveInput) => void) | null): void {
     const i = this.sources.findIndex((x) => x.id === id);
     if (i >= 0) this.sources.splice(i, 1);
@@ -470,6 +496,111 @@ export class BRMatch {
     if (!inp) { inp = neutralInput(); this.inputs.set(id, inp); }
     if (!this.owned.includes(inp)) this.owned.push(inp);
     this.sources.push({ id, fill, inp });
+  }
+
+  // ── lane/br-online: an online match's hooks (nothing here runs in an offline match) ──
+
+  /** A bot plays this person's fighter (their page left, or never loaded), or gives it back. Does nothing for a fighter who is out. */
+  seatBot(id: ActorId, on: boolean): void {
+    const f = this.byId.get(id), own = this.personInput.get(id);
+    if (!f || !own || !this.world.actors.has(id) || this.bots.has(id) === on) return;
+    if (on) {
+      const brain = new BotBrain(id, 'normal', this.seed, f.seat);
+      this.bots.set(id, brain);
+      this.inputs.set(id, brain.out);
+    } else {
+      this.bots.delete(id);
+      Object.assign(own, neutralInput());
+      this.inputs.set(id, own);
+    }
+  }
+
+  /** Fill every body's pools and maxima without a tick of anything (a new body, a changed kit). */
+  settleStats(): void { this.stats.step(this.ctx, 0); }
+
+  /** This page draws the match: it steps only `ids` (its own fighter and the partner it rides), with `scale` as their clock. Null: it runs it all. */
+  drawOnly(ids: ReadonlySet<ActorId> | null, scale = 1): void { this.only = ids; this.onlyScale = scale; }
+
+  /** One step of the bodies this page predicts: movement alone, no event heard. The caller has filled `inputs`. */
+  predictStep(): void {
+    if (this.disposed || !this.only) return;
+    const ctx = this.muted, me = this.playerId ? this.byId.get(this.playerId) : null;
+    const inp = me ? this.inputs.get(me.id) : undefined;
+    ctx.tSec = this.clock.tSec;
+    if (me && inp) {
+      if (me.status === 'dropping') dropInput(inp);
+      this.world.reindex();
+      this.movement.step(ctx, this.clock.stepSec);
+      const lock = this.world.actors.get(me.id)?.lock;
+      if (lock?.hard) this.camera.offer({ preset: 'lock', priority: 50, targetId: lock.actorId });   // (combat's own hint; combat does not run here)
+      clearEdges(inp);
+    }
+    this.camera.endStep(ctx.tSec);
+    this.clock.advance();
+  }
+
+  /** A summoned partner another page's match has (or has no longer): the body comes or goes. The caller sets the summon's clocks. */
+  mirrorSummon(f: BRFighter, on: boolean): void {
+    if (on && !f.summonId) {
+      const a = this.spawnSummon(f);
+      if (a) f.summonId = a.id;
+      this.settleStats();
+    } else if (!on && f.summonId) { this.despawnSummon(f); f.summonId = null; f.summonLeftSec = 0; }
+    const own = this.world.actors.get(f.id) ?? null;
+    if (own) own.partnerId = f.summonId;
+    this.bond.adopt(f, own);
+  }
+
+  /** A body the running page has cleared away, and a fighter it still has that this page had cleared (two pages ran for a moment). */
+  mirrorRemove(id: ActorId): void {
+    const a = this.world.actors.get(id);
+    if (!a) return;
+    if (this.byId.has(id)) this.cleared.set(id, a);
+    this.bots.delete(id);
+    this.removeBody(id);
+  }
+  mirrorReturn(id: ActorId): AdventureActor | null {
+    const f = this.byId.get(id), a = this.cleared.get(id);
+    if (!f || !a) return null;
+    this.cleared.delete(id);
+    this.world.add(a);
+    this.registerStats(f);
+    this.settleStats();
+    if (f.human) { let inp = this.personInput.get(id); if (!inp) { inp = neutralInput(); this.personInput.set(id, inp); this.owned.push(inp); } this.inputs.set(id, inp); }
+    else { const brain = new BotBrain(id, f.tier ?? 'normal', this.seed, f.seat); this.bots.set(id, brain); this.inputs.set(id, brain.out); }
+    return a;
+  }
+
+  /** A person's own style and partner species (they arrive with the person, after the match was made). */
+  setPerson(id: ActorId, o: { school?: StyleBlend | null; speciesId?: string | null }): void {
+    const f = this.byId.get(id), a = this.world.actors.get(id);
+    if (!f || !f.human) return;
+    if (o.school) { f.school = { ...o.school }; if (a) a.stats.school = { ...o.school }; }
+    const def = o.speciesId ? createCreaturePartner({ id: `${id}:partner`, speciesId: o.speciesId }) : null;
+    if (def) { const used = f.shardsUsed; f.partner = normalisedPartner(def, `${id}:partner`, () => 0); f.shardsUsed = 0; while (f.shardsUsed < used) spendShard(f); }
+    this.stats.refresh(id, { school: f.school, element: f.partner.element });
+    this.bond.adopt(f, a ?? null);
+    this.settleStats();
+  }
+
+  /** This page runs the match from here: bodies, fighters, zone and loot already stand as the last world said; the systems pick them up. */
+  takeOver(tSec: number, tick: number): void {
+    this.only = null;
+    this.clock.tSec = tSec; this.clock.steps = tick; this.tick = tick;
+    this.magic.bolts.clear();
+    this.world.reindex();
+    this.removeAt.clear();
+    for (const f of this.fighters) {
+      const a = this.world.actors.get(f.id) ?? null;
+      this.bond.adopt(f, a);
+      if (!a) continue;
+      if (f.status === 'out') this.removeAt.set(f.id, Math.max(tSec, (f.outAtSec ?? tSec) + DOWNS.corpseSec));
+      if (f.id !== this.playerId && a.state !== 'flight') this.movement.reset(f.id);   // (a flyer keeps its cruise)
+      if ((a.state === 'grind' && !a.rail) || (a.state === 'wallrun' && f.id !== this.playerId)) a.state = 'air';
+      this.magic.adopt(f.id, { holding: null, slow: false });
+    }
+    for (const a of this.world.actors.values()) if (a.state === 'wallrun' && !this.movement.bodyOf(a.id)?.wall) a.state = 'air';   // (which wall is not in a frame)
+    // the last fighter standing may already be the last: the next step's events stage ends the match
   }
 
   // ── stepping ──
@@ -502,9 +633,7 @@ export class BRMatch {
       if (f.status !== 'dropping') continue;
       const inp = this.inputs.get(f.id);
       if (!inp) continue;
-      inp.descendHeld = true; inp.ascendHeld = false; inp.jump = false; inp.jumpHeld = false; inp.dash = false; inp.dashHeld = false;
-      inp.attackLight = false; inp.attackHeavy = false; inp.lock = false; inp.magic = false; inp.magicSlot = null;
-      inp.partner = false; inp.fuse = false; inp.guardHeld = false; inp.focusHeld = false;
+      dropInput(inp);
     }
     const sys = this.systems;
     for (let i = 0; i < sys.length; i++) {
@@ -515,11 +644,7 @@ export class BRMatch {
     this.events(t, dt);
     this.camera.endStep(t);
     // a press lands on exactly one step
-    for (let i = 0; i < this.owned.length; i++) {
-      const inp = this.owned[i];
-      inp.jump = false; inp.dash = false; inp.attackLight = false; inp.attackHeavy = false; inp.lock = false;
-      inp.magic = false; inp.partner = false; inp.fuse = false; inp.magicSlot = null;
-    }
+    for (let i = 0; i < this.owned.length; i++) clearEdges(this.owned[i]);
     this.peakBodies = Math.max(this.peakBodies, this.world.actors.size);
     this.tick++;
     this.clock.advance();
@@ -545,8 +670,7 @@ export class BRMatch {
     for (const [id, at] of this.removeAt) {
       if (t < at) continue;
       this.removeAt.delete(id);
-      this.bots.delete(id);
-      this.removeBody(id);
+      this.mirrorRemove(id);
     }
     if (this.phase !== 'over' && this.teamsAlive() <= 1) {
       this.phase = 'over';
@@ -622,6 +746,19 @@ export class BRMatch {
     for (const s of this.systems) s.dispose?.();
     this.sources.length = 0;
   }
+}
+
+/** The drop's glide: down, steering, nothing else. */
+function dropInput(inp: MoveInput): void {
+  inp.descendHeld = true; inp.ascendHeld = false; inp.jump = false; inp.jumpHeld = false; inp.dash = false; inp.dashHeld = false;
+  inp.attackLight = false; inp.attackHeavy = false; inp.lock = false; inp.magic = false; inp.magicSlot = null;
+  inp.partner = false; inp.fuse = false; inp.guardHeld = false; inp.focusHeld = false;
+}
+
+/** A press lands on exactly one step. */
+function clearEdges(inp: MoveInput): void {
+  inp.jump = false; inp.dash = false; inp.attackLight = false; inp.attackHeavy = false; inp.lock = false;
+  inp.magic = false; inp.partner = false; inp.fuse = false; inp.magicSlot = null;
 }
 
 // ── the normalised fighter ────────────────────────────────────────────────────────────────────────────────────────

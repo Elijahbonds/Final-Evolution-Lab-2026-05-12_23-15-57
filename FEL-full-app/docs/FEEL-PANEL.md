@@ -8390,3 +8390,12 @@ On the island: next to nothing while running (the particles cut are mostly other
 plainer shirt. In the story: no cut, only the new bars.
 
 **Thin margins.** Showdown holds by 2 draws, on the first build of the day it read 100 sideways once. A new effect there needs room made first.
+
+## br-online: the battle royale with friends (group "Online play", lane/br-online, 2026-12-24)
+
+| Knob | Ships | Other | What |
+|---|---|---|---|
+| `net.brOnline` | **0** | 1 | 0: the battle royale is offline only, as it was. 1: a party can start it together (up to 6 people, bots for the rest), and its page has a party button and, with `net.quickMatch` on too, a pickup game for verified adults. |
+
+It ships off because it needs the owner's game server update and a test on real devices first (`docs/BR-ONLINE.md` §6). The panel's
+overrides are off in online games, so it is turned on in the code (`lib/net/br/knobs.ts`), not here.

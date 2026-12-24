@@ -145,12 +145,17 @@ export const ONLINE_MODES: readonly OnlineMode[] = [
   { id: 'onevone', title: '1v1 Streetball', path: '/play/onevone', humans: 2, guestPeer: 'foe', seatIds: ['foe'] },
   { id: 'threevthree', title: '3v3', path: '/play/threevthree', humans: 6, humansParty1: 2, guestPeer: 'net1', seatIds: ['net1', 'net2', 'net3', 'net4', 'net5'] },
   { id: 'karate', title: 'Karate Endless (co-op)', path: '/play/karate', humans: 2, guestPeer: 'partner' },
+  // lane/br-online (`br1`, ADDITIVE): six people, bots fill the other six fighters. An older netd answers `bad_mode`; the page asks for `br1` first.
+  { id: 'adventure_br', title: 'Adventure Battle Royale', path: '/play/adventure-br', humans: 6, guestPeer: 'net1', seatIds: ['net1', 'net2', 'net3', 'net4', 'net5'] },
 ];
 
 /** What this build of the party speaks (healthz and p_welcome). `party2`: six-seat 3v3, a seat order, match results.
  *  lane/hoops-online (2026-12-08, `bracket1`, ADDITIVE): `p_start` takes `humans` (seat only that many: a bracket game seats its two
  *  friends, or one friend against the AI), and the host's `p_cup` (the bracket, Last Form Standing) is relayed to the party. */
-export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1', 'city1', 'made1'];   // lane/city-c10: city1, made1 (togetherRules.ts TOGETHER_FEATURES, pinned equal by a test)
+export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1', 'city1', 'made1', 'br1'];   // lane/br-online: br1 (below) · lane/city-c10: city1, made1 (togetherRules.ts TOGETHER_FEATURES, pinned equal by a test)
+/** What a MATCH room of this build speaks, in its `welcome` (lane/br-online, ADDITIVE; an older page ignores it, an older netd sends none).
+ *  `br1`: `t: 'br'` frames with a `to` reach that peer only, and carry no ack map (the battle royale has its own, inside its frames). */
+export const ROOM_FEATURES: readonly string[] = ['br1'];
 /** The biggest bracket the host may send (`p_cup`, JSON characters): eight teams and seven games fit in well under 4 000. */
 export const CUP_MAX_CHARS = 6_000;
 

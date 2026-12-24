@@ -32,10 +32,11 @@ export function StartSection({ s }: { s: PartyState }) {
   const seats = humansFor(pick, s.features);
   // lane/online-play: on a party server without six-seat 3v3 (a party1 build), say why it seats two
   const capped = seats < pick.humans;
+  const brOld = pick.id === 'adventure_br' && !s.features.includes('br1');   // lane/br-online: an older party server does not know the mode
   const c = partyClient();
   const party2 = s.features.includes('party2');
   const line = sync(c.run, s.members.filter((m) => m.connected).map((m) => m.peer));
-  const run = runOn && party2 ? nextGame(line, seats) : null;
+  const run = runOn && party2 && pick.id !== 'adventure_br' ? nextGame(line, seats) : null;
   const nameOf = (peer: string) => s.members.find((m) => m.peer === peer)?.name ?? 'PLAYER';
   return (
     <section aria-label="Start together" className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
@@ -46,7 +47,7 @@ export function StartSection({ s }: { s: PartyState }) {
           className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-2 text-sm outline-none">
           {modes.map((m) => <option key={m.id} value={m.id} className="bg-[#0b0e13]">{m.title} · {humansFor(m, s.features)} players</option>)}
         </select>
-        <button type="button" data-testid="party-start-go" disabled={!!s.start && !s.start.declined && s.start.at > Date.now()}
+        <button type="button" data-testid="party-start-go" disabled={brOld || !!s.start && !s.start.declined && s.start.at > Date.now()}
           onClick={() => c.startTogether(pick.id)}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#facc15] px-3 text-sm font-bold text-black disabled:opacity-50">
           <Play className="h-4 w-4" /> Start
@@ -54,6 +55,7 @@ export function StartSection({ s }: { s: PartyState }) {
       </div>
       <p className="text-[12px] text-white/50">
         Everyone gets 5 seconds to cancel. {pick.title} seats {seats}{crowd > seats ? ` — the first ${seats} in the party play, everyone else stays in the party` : ''}.
+        {brOld ? <span data-testid="party-start-br-old"> The battle royale needs a party server update.</span> : null}
         {capped ? <span data-testid="party-start-capped"> Up to {pick.humans} need a party server update.</span> : null}
       </p>
       {party2 ? (
@@ -132,6 +134,8 @@ export function StartCountdown({ s }: { s: PartyState }) {
       c.patch({ start: null });
       if (!offer.seat) return;
       const q = new URLSearchParams({ net: offer.room, peer: offer.seat, party: '1' });
+      // lane/br-online: how many are on their way, so the match starts the moment the last one has loaded
+      if (offer.mode === 'adventure_br') q.set('n', String(Math.min(6, c.getState().members.filter((m) => m.connected).length)));
       // lane/hoops-online: a bracket game against a bot plays the bot's level (the host's bracket names the game in play)
       const cup = c.getState().cup;
       if (cup && typeof cup.playing === 'number') { const m = cup.matches[cup.playing]; const bot = [teamById(cup, m?.a ?? null), teamById(cup, m?.b ?? null)].find((t) => t && !t.human); if (bot) q.set('tier', bot.tier); }
