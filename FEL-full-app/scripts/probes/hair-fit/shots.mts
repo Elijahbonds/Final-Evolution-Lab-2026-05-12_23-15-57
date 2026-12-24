@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { chromiumExe } from '../_chromium.mts';
 const E = process.env, PAGE = E.PAGE ?? 'http://127.0.0.1:3985/zone.html', OUT = E.OUT!, MODE = E.MODE ?? 'threevthree', PROFILE = E.PROFILE ?? 'phone', BODY = E.BODY ?? '';
-const HAIRS = (E.HAIRS ?? 'Fade').split(','), SHOT_AT = Number(E.SHOT_AT ?? 3), LOAD_ONLY = E.FEEL ?? '', POSE = E.POSE ?? '', VIEWS = (E.VIEWS ?? (POSE ? 'front,side,play' : 'back,side,play')).split(',');
+const HAIRS = (E.HAIRS ?? 'Fade').split(','), SHOT_AT = Number(E.SHOT_AT ?? 3), LOAD_ONLY = E.FEEL ?? '', POSE = E.POSE ?? '', VIEWS = (E.VIEWS ?? (E.LOADS ? 'back,front,side,play' : POSE ? 'front,side,play' : 'back,side,play')).split(',');
 /** ./measure.ts's poses, added to the frozen frame's own (yaw, pitch, roll). */
 const POSES: Record<string, Record<string, number[]>> = { '': {}, turned: { Neck: [0.3, 0, 0], Head: [0.75, 0, 0] }, up: { Neck: [0, -0.2, 0], Head: [0, -0.45, 0] }, bent: { Spine1: [0, 0.35, 0], Spine2: [0, 0.3, 0], Neck: [0, 0.25, 0], Head: [0, 0.35, 0] } };
 if (!POSES[POSE]) throw new Error(`no pose ${POSE}`);
@@ -48,6 +48,9 @@ const HOLD = (from: string): string => `(() => {
     const c = scene.activeCamera, w = R.view; c.position.copyFrom(w ? w.p : C.p); c.upVector.copyFrom(C.up); c.setTarget(w ? w.t : C.t); c.fov = w ? 0.5 : C.fov; c.minZ = w ? 0.05 : C.minZ; };
   put();
   scene.onBeforeRenderObservable.add(put); scene.onBeforeActiveMeshesEvaluationObservable.add(put, undefined, true);
+  // every matrix from the top down: a bone read under a parent not yet recomputed gave the facing the wrong sign once
+  const up2 = []; for (let n = me.root; n; n = n.parent) up2.unshift(n); for (const n of up2) n.computeWorldMatrix(true);
+  const down = (n) => { for (const c of n.getChildren()) { if (c.computeWorldMatrix) c.computeWorldMatrix(true); down(c); } }; down(me.root);
   const bone = (n) => { const t = me.skeleton.bones.find((b) => b.name === n).getTransformNode(); t.computeWorldMatrix(true); return t; };
   const e = me.root.getChildMeshes(false).find((m) => /^eyes/i.test(m.name) && m.getTotalVertices() > 0);
   const h = bone('Head'), H = h.getAbsolutePosition().clone(), up = V.TransformNormal(V.Up(), h.getWorldMatrix()).normalize();
@@ -56,7 +59,7 @@ const HOLD = (from: string): string => `(() => {
   let side = V.TransformNormal(V.Right(), h.getWorldMatrix()).normalize(); let f = V.Cross(side, up).normalize(); if (V.Dot(f, toe) < 0) f = f.scale(-1); side = V.Cross(up, f).normalize();
   R.set = (v) => { if (v === 'play') { R.view = null; return; } const t = H.add(up.scale(0.07)); const d = v === 'back' ? f.scale(-1) : v === 'side' ? side.scale(0.97).add(f.scale(-0.24)) : f; R.view = { t, p: t.add(d.normalize().scale(0.95 * Math.max(1.15, 0.95 / scene.getEngine().getAspectRatio(cam)))) }; };
   const q = bone('Head').rotationQuaternion.toEulerAngles(); void e; void l; void r;
-  return { headAgainstNeckDeg: [q.x, q.y, q.z].map((x) => +(x * 57.3).toFixed(1)), tier: scene.metadata.felTier, cam: cam.getClassName() };
+  return { headAgainstNeckDeg: [q.x, q.y, q.z].map((x) => +(x * 57.3).toFixed(1)), facing: +V.Dot(f, toe).toFixed(3), tier: scene.metadata.felTier, cam: cam.getClassName() };
 })()`;
 /** What the player's hair really is on this frame: there, shown, and its shader built? */
 const STATE = `(() => { const me = window.__me, s = window.__R.scene, act = new Set(s.getActiveMeshes().data.slice(0, s.getActiveMeshes().length));
