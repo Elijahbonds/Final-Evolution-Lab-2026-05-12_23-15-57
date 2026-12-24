@@ -162,11 +162,26 @@ The hall roof, the blurred photo, the pegs for a crowd and the milky glass go th
   lines, batter's boxes, the mound. Picture only: the ball, the bases and the wall are where they were.
 - **The outfield wall** is padded, with a seam round each pad. The Derby's video board stands on two legs instead of floating in the sky.
 - **Penalty** drops the old small stadium scan (grey rubble behind the glass, draped sheets beside the goal), which was still drawn after the real
-  bowl came, and the bowl's own grass, which burned lime under the lamps. Nothing asks either of them for a height or a hit.
+  bowl came, and the bowl's own grass, which burned lime under the lamps. The ball, the keeper, the kicker and the camera
+  stand in the same spots in the before and after frames.
 - **The net** in Tie Break and tennis is cords under a white tape, not a sheet of milky glass.
 - **Signs by day** keep their words bright on a dark face, and a painted crowd in the sun is no longer greyed out. Both also reach the first six.
 
-PHONE-TABLE-2
+**The phone rows, none raised.** The busiest frame of a run, seed 7, against its row (draws / meshes / bodies / texture MB / particles):
+
+| | Upright | Sideways | Row |
+|---|---|---|---|
+| Tie Break | 77 / 23 / 2 / 59 / PT-UP | 83 / 24 / 2 / 59 / 33 | 138 / 59 / 3 / 170 / 36 |
+| Home Run Derby | 122 / 43 / 10 / 153 / 0 | 206 / 108 / 10 / 153 / 0 | 344 / 123 / 12 / 177 / 0 |
+| Baseball | 105 / 25 / 2 / 103 / 0 | 120 / 36 / 2 / 103 / 0 | 214 / 93 / 3 / 117 / 0 |
+| Penalty | 77 / 29 / 2 / 73 / 32 | 75 / 33 / 2 / 72 / 32 | 98 / 44 / 3 / 84 / 47 |
+| Sprint | 72 / 35 / 2 / 55 / 0 | 77 / 34 / 2 / 55 / 0 | 107 / 45 / 3 / 64 / 39 |
+| Tennis (its net changed) | 93 / 31 / 2 / 61 / 0 | 99 / 32 / 2 / 61 / 0 | 138 / 59 / 3 / 170 / 36 |
+
+PT-NOTE
+
+**Still not right:** the ballpark's stands and Penalty's right-hand stand are melted scans, the phone's crowd is flat cut-outs, Sprint's starter is a block
+figure, and the Derby's bat streak is a wide milky sheet at the start of a swing (as before, not the look's).
 
 ## Boards: our own names only
 
