@@ -39,7 +39,7 @@ the picture that is one flat colour. "–" means the frame has none of it.
 | Surf | part | **bad** | **bad** (62 to 72 %) | – | **bad** | Blurry yellow sky over flat cyan water | The surfer stands out |
 | Tennis | part | **bad** | **bad** (blank white boards) | **bad** | part | A hall's roof behind an outdoor court, milky glass over the play | Court lines |
 | Tie Break | part | **bad** | **bad** | **bad** | part | The same scene as tennis | Court lines |
-| Golf | part | **bad** | **bad** (up to 43 %) | – | **bad** | Autumn photo behind a midday course, mint trees, blank signs | Space, the lighthouse |
+| Golf | part | **bad** | **bad** (6 % upright, 31 % on desktop) | – | **bad** | Autumn photo behind a midday course, mint trees, blank signs | Space, the lighthouse |
 | Home Run Derby | part | **bad** | **bad** (16 to 18 %) | part | part | Hall roof over a park, muddy field, one flat green wall | Targets read well |
 | Baseball | part | **bad** | part | part | part | As the Derby | Mound and batter |
 | Big Air | **bad** | part | **bad** (54 %) | – | part | Snow burnt to blank white, mint cone trees | The mountain fits |
@@ -54,18 +54,18 @@ the picture that is one flat colour. "–" means the frame has none of it.
 | Volleyball | good | not in frame | part (11 %) | **bad** | good | Everyone in three shirts | Warm sand |
 | Velocity Kart | good | part | part | – | good | Plain dark wall and flat pink sky | Road, kart |
 | 3v3 | part | not in frame | good | – | good | At sunset, players come out flat, dark and brown | Court, beach |
-| 1v1 | part | not in frame | good | – | good | The same; seen close up in the replays | Court, beach |
+| 1v1 | part | not in frame | good | – | good | The same: close up, a white kit reads grey and most of a face is dark | Court, beach |
 | 3-Point | part | good | good | – | good | The same dark faces | Sunset, palms, court |
 | Duel | good | good | part | – | good | Large plain blue floor | Night light, sign |
 | Aero Aces | part | – | good | – | good | Little depth in the canyon wall | Planes |
 | Who Scene It | – | – | good | – | – | The scene is only the floor behind the quiz's cards | – |
-| Dunk, Dunk Duel, Skateboarding, Karate Versus | good | part (one flat beige) | good | part (Dunk: three shirts) | good | FEL Look, first wave: signed off, not touched here | Light, court, palms |
+| Dunk, Dunk Duel, Skateboarding, Karate Versus | good | part (one flat beige) | good (Karate Versus reads 26 %, partly pools of lamp light) | part (Dunk: three shirts) | good | FEL Look, first wave: signed off, not touched here | Light, court, palms |
 | Snowboard Slalom | good | good | good | – | good | – | Snow, trees and mountain belong together |
 | Brain Brawl | good | good | good | – | good | – | One clear stage |
 
 Not covered: Battle Royale and the Adventure yard are being built in other lanes, and the Physics Arena is out of bounds. On desktop only
-nine modes were photographed (tennis, Tie Break, golf, football, Sprint, Free Run, Skateboarding, Karate Versus, 1v1); their faults were the same
-as on the phone, only larger. The rest are photographed when their batch starts.
+nine modes were photographed: tennis, Tie Break, golf, football, Sprint, Free Run, Skateboarding, Karate Versus and 1v1. The other 21 (3v3's shot
+ran out of time) are photographed when their batch starts, so their rows are about the phone only.
 
 ## The first three
 
@@ -78,7 +78,8 @@ as on the phone, only larger. The rest are photographed when their batch starts.
 Each was looked at on a phone upright, a phone sideways and a desktop, and on tennis clay and The Lawn, golf Desert and Alpine Dawn (now under mountains), football
 Beach Bowl and Dome Night. The ball, lines, rings and players are at least as easy to see in every one.
 
-**The phone rows hold**, upright and sideways, measured as the rows were (seed 7), look off then on. No row was raised.
+**The phone rows for draws, meshes, bodies and texture hold**, upright and sideways, measured as the rows were (seed 7), look off then on. No
+row was raised. The particle row is over in football and golf with or without the look; see under the table.
 
 | | Draws | Meshes | Bodies | Texture MB | Row (draws / meshes / bodies / MB) |
 |---|---|---|---|---|---|
@@ -88,6 +89,9 @@ Beach Bowl and Dome Night. The ball, lines, rings and players are at least as ea
 | Football sideways | 207 → 190 | 53 → 50 | 6 → 6 | 137 → 139 | the same |
 | Golf upright | 93 → 92 | 66 → 65 | 5 → 5 | 103 → 105 | 192 / 93 / 14 / 183 |
 | Golf sideways | 107 → 107 | 71 → 71 | 5 → 5 | 103 → 105 | the same |
+
+The numbers above are the typical frame. The busiest frame is under its row too, but football sideways is close: 212 → 219 draws against 221.
+Golf upright comes from short runs (78 and 151 frames); a full run with the look on read 87 draws, 117 at its busiest.
 
 Football shows 97 to 136 live particles against a row of 12, and golf up to 10 against 0, with the look off as well as on: the known cuts that
 wait for the owner (`perf.footballPhoneFx`, `perf.golfPhoneFx` and their family). The look adds none.
