@@ -72,9 +72,11 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
             for f in range(5):
                 for k_ in range(3): v = near(hd['J'][f, k_], .003, .0105 if k_ else .0135) * smoothstep(-.1, .6, n[:, 1]); mel += .34 * v; blood += .30 * v
                 tip = near(hd['J'][f, 3], .004, .016); blood += .22 * tip
-        mel += -.30 * smoothstep(.35, .9, -n[:, 1]) * (np.abs(q[:, 0]) > .22) * (1 - palm)      # the inside of the arm is lighter
+        mel += -.20 * smoothstep(.35, .9, -n[:, 1]) * (np.abs(q[:, 0]) > .22) * (1 - palm)      # the inside of the arm is lighter
     depth = sk.get('melanin', 1.0); col = tone * np.exp(-(mel * depth)[:, None] * MELANIN - blood[:, None] * sk.get('blood', 1.0) * BLOOD * .55); col = col * np.exp(blood * .10)[:, None]
     col = col * (fine ** sk.get('detail', .8))[:, None] * (np.clip(broad, .7, 1.25) ** .25)[:, None]
+    # the face came out 38% darker than the arms (measured in the map, 2026-12-24) where a person's is a shade darker: both drawn toward the tone asked for. assumption: .18 and .13 by eye
+    col = col * (1 + .18 * smoothstep(1.50, 1.565, c[:, 1]) if face else 1 - .13 * smoothstep(.15, .25, np.abs(q[:, 0])))[:, None]
     if not face: pc = np.array(sk['palm']); col = col * (1 - palm[:, None]) + pc * (fine ** 1.0)[:, None] * np.exp(-.5 * blood[:, None] * BLOOD) * palm[:, None]
     # a few moles, and freckles where the spec asks
     sp_ = cells3(q, 1 / .034, 301); mole = np.exp(-(sp_[:, 0] * .034 / .0011) ** 4) * (noise3(np.floor(q * 29) / 29 + .01, 29., 5) > .72); col = col * (1 - .55 * mole[:, None])
@@ -107,7 +109,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
         he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0050 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c); 
-        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.88 + .10 * smoothstep(1.5, 1.1, (d + .0008 * f3) / who['hair']['braids']['radius']))      # between cornrows the scalp shows
+        if rows is not None: d = rows.query(q, workers=4)[0]; crop = crop * (.64 + .32 * smoothstep(1.5, 1.1, (d + .0008 * f3) / who['hair']['braids']['radius']))      # between cornrows the scalp shows
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop) + .16 * smoothstep(.75, 1, crop), 0, .985); col = col * (1 - cv[:, None]) + ink * ((.8 + .5 * strand) * (1 - .50 * smoothstep(.6, 1, crop)))[:, None] * cv[:, None]      # as dark as the hair above it, so a fade has no shelf
        
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
@@ -119,9 +121,10 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         d, i = cKDTree(V2).query(q, k=3, distance_upper_bound=.011, workers=4); ok = np.isfinite(d[:, 0]); k = np.zeros(len(q)); ww = 1 / (np.where(np.isfinite(d), d, 1) + 2e-4); ii = np.minimum(i, len(U2) - 1); u = np.einsum('nk,nkd->nd', ww / ww.sum(1, keepdims=True), U2[ii]); k[ok] = sample(bi, u[ok])[:, 3] * smoothstep(.0105, .006, d[ok, 0]) * smoothstep(.0075, .0115, np.abs(q[ok, 0])); k = np.clip(k * who.get('brow', 1.6), 0, 1); hair_ = np.exp(-(np.abs(noise3(np.stack([(q[:, 0] + .55 * np.sign(q[:, 0]) * q[:, 1]) * 1500, q[:, 1] * 260, q[:, 2] * 200], 1), 1.0, 191) - .5) / .20) ** 2); k = k * (.76 + .32 * hair_); k = np.clip(k, 0, .97); col = col * (1 - k[:, None]) + ink * .7 * k[:, None]; hgt += k * 1.3e-4; crop = np.maximum(crop, .5 * k)
     # the hollows, painted a little too: the sunset's light is even from all sides and hides them (assumption: .45 by eye)
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
+    if face: wet = lips * (1 - smoothstep(.12, .55, a)); col = col * (1 - .85 * wet)[:, None]      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth
     # ── shine: oily down the middle of the face, wet lips, glossy nails, dry elbows ──
     nr = sample(src['normal'], uo) * 2 - 1; sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
-    if face: tz = np.exp(-(c[:, 0] / .022) ** 2) * (c[:, 1] > 1.57) + smoothstep(1.632, 1.655, c[:, 1]) * np.exp(-(c[:, 0] / .035) ** 2); rough = rough - .08 * tz - .20 * lips
+    if face: tz = np.exp(-(c[:, 0] / .022) ** 2) * (c[:, 1] > 1.57) + smoothstep(1.632, 1.655, c[:, 1]) * np.exp(-(c[:, 0] / .035) ** 2); rough = rough - .08 * tz - .20 * lips + .45 * wet
     rough = rough * (1 - crop) + .92 * crop; rough = rough * (1 - nail) + .28 * nail + .12 * palm
     H = np.zeros((h, w)); H[m] = hgt; X = np.full((h, w, 3), np.nan); X[m] = q; tx = np.nanmedian(np.linalg.norm(np.diff(X, axis=1), axis=2)); ty = np.nanmedian(np.linalg.norm(np.diff(X, axis=0), axis=2)); gy, gx = np.gradient(H); det = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1)
     from scipy.ndimage import binary_erosion

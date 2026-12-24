@@ -87,7 +87,7 @@ Fb = b['idx'][bare & ~isf]; uvb, sc = pack(b['uv'], Fb, 2048); hand = np.minimum
 bm = cached('bodymap', lambda: bake_skin(SZ, Pb, Nb, Fb2, ub, ob, src, {}, aob, Cb, who, b), *SKN, on=(*HON, 'skin'), by=(Pb, ub)); say('body maps: body', len(Fb2), 'uv scale', round(sc, 2))
 
 # ── eyes, lashes, the mouth's inside ──
-eyes = eyeballs(b); em = eye_map(1024 if SZ > 1024 else 512, who.get('iris')); (lash, lasht), (mouth, moutht) = pk.part('lashes', DESK), pk.part('mouth', DESK); lash['p'] = lash['p'] + OPEN * sum(lasht[k] for k in ('eyeWideLeft', 'eyeWideRight') if k in lasht); lasht = rest_eyes(lasht); pub = APP + '/public/models/players/face-cc0/'; tim = open(pub + 'teeth.webp', 'rb').read(); (lash, lasht), lim = lid_shade(b, Pf, Ff, tf, lash, lasht, Image.open(pub + 'lashes.webp').convert('RGBA'), C, Cf)
+eyes = eyeballs(b); em = eye_map(1024 if SZ > 1024 else 512, who.get('iris')); (lash, lasht), (mouth, moutht) = pk.part('lashes', DESK), pk.part('mouth', DESK); lash['p'] = lash['p'] + OPEN * sum(lasht[k] for k in ('eyeWideLeft', 'eyeWideRight') if k in lasht); lasht = rest_eyes(lasht); mouth['p'] = mouth['p'] + np.array([0, 0, -.0035]); pub = APP + '/public/models/players/face-cc0/'; tim = open(pub + 'teeth.webp', 'rb').read(); (lash, lasht), lim = lid_shade(b, Pf, Ff, tf, lash, lasht, Image.open(pub + 'lashes.webp').convert('RGBA'), C, Cf)
 
 # ── written down ──
 def worn_part(m, shorts, uv=None):
