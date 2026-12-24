@@ -18,6 +18,8 @@
 
 import { Color3, DynamicTexture, Mesh, MeshBuilder, PBRMaterial, TransformNode } from '@babylonjs/core';
 import type { Scene } from '@babylonjs/core';
+import { sceneOneLook } from '../scene/oneLook';
+import { paintCrowdOne } from './oneLookCrowd';
 
 export { lumaHex, FLOOR_LUMA, readableFloorHex, separatedHex, PLACE_BAR, placeVerdict, type PlaceMeasure } from './placeRules';
 
@@ -236,7 +238,7 @@ export function buildCrowdStand(scene: Scene, parent: TransformNode | null, name
   face.position.set(0, 1.1 + rise / 2, -depth / 2);
   // a plane's front looks down −z: pitch its top back (+z), then yaw it round so the front looks down +z, top toward −z
   face.rotation.set(Math.atan2(depth, rise), Math.PI, 0);
-  face.material = paintedMat(scene, `${name}_crowdM`, 1024, 512, (ctx, W, H) => paintCrowdStand(ctx, W, H, {
+  face.material = paintedMat(scene, `${name}_crowdM`, 1024, 512, (ctx, W, H) => (sceneOneLook(scene) ? paintCrowdOne : paintCrowdStand)(ctx, W, H, {
     rows, accent: o.accent ?? '#ffd60a', seed: o.seed ?? 1, perRow: Math.round(o.width * 1.6),
   }), o.emissive ?? 0.18);
   face.isPickable = false;

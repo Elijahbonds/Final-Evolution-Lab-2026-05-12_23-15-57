@@ -4984,6 +4984,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
     hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
   },
+  // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
+  {
+    id: 'look.oneLook', label: 'One look: off (0) / tennis, football and golf (1) / every mode, to preview it (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
+    hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

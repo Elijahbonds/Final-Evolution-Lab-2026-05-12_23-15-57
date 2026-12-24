@@ -69,6 +69,12 @@ export const BROWSER_PICKS: MoodPicks = {
   place: (key) => { try { return readPlaceLook(key); } catch { return undefined; } },
 };
 
+/** lane/one-look: the place look picked for a mode ('home' and a mode with no places read null). */
+export function pickedPlace(modeId: string | null | undefined, picks: MoodPicks = BROWSER_PICKS): string | null {
+  const key = modeId ? PLACE_KEY_OF[modeId] : undefined, id = key ? picks.place(key)?.id : undefined;
+  return id && id !== 'home' ? id : null;
+}
+
 export interface MoodDecision { mood: VenueMood; why: string }
 
 export function resolveModeMood(modeId: string, declared: VenueMood, picks: MoodPicks = BROWSER_PICKS, legacy = isLegacyLook()): MoodDecision {

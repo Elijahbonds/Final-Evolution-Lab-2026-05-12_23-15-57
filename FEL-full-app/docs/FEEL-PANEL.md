@@ -8541,3 +8541,17 @@ Worst frame of 20 s, seeds 7, 8 and 9, a super fired every 2.4 s (`scripts/probe
 
 With bots alone (24 matches each) the supers land about 3 times a match and hardly change its length: the middle one is 86 s, from 89, and
 68 s from 69 in duos. The margin is thin on particles (31 left). Undo the supers alone: `combat.supersAdventureBr` 0.
+
+## one-look: one look standard for every mode (group "Look", lane/one-look, 2026-12-24)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football and golf wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
+
+The Dunk, the Dunk Duel, Skateboarding and Karate Versus never change with it. **Looks only:** light, sky, surfaces, contact shadows on phones,
+the crowd's clothes, readable boards, clearer glass on the tennis court, and a finished paint on golf's rings and springboard (same size, same
+place). No ball, body, camera, clock or hitbox number is read by it or changed.
+
+**Numbers set by eye** (`scene/oneLook.ts`): on the night field, fill 0.45 → 0.68, key 2.25 → 2.7, exposure 1.0 → 1.14 and edge light 1.6 → 2.2
+against the first wave's night rig, because players on a dark pitch stood out less than before without it. Tennis glass keeps 14 % of its milk.
+The audit, the pictures and the rollout list: `docs/ONE-LOOK.md`.

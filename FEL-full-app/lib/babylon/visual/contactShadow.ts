@@ -6,6 +6,7 @@
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { DirectionalLight, Observer, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { sceneOneLook } from '../scene/oneLook';
 import { urlLook } from '../scene/QualityTier';   // depth pass: ?look.<knob>= for one load
 
 export type ContactShadowOpts = { diameter?: number; strength?: number };
@@ -34,7 +35,7 @@ export function followFloor(st: FloorState, y: number, t: number): void {
 // rides each instance's colour (the instance colour multiplies the disc's vertex alpha, as the per-disc material alpha did).
 // Desktop and high keep a disc and a material per body.
 const POOL_START = 16;
-interface Slot { root: TransformNode; st: FloorState; d: number; strength: number }
+interface Slot { root: TransformNode; st: FloorState; d: number; strength: number; /** lane/one-look: a prop that stands still; written once. */ still?: boolean }
 interface Pool {
   base: Mesh; mat: StandardMaterial; slots: Array<Slot | null>; matrices: Float32Array; colors: Float32Array; obs: Observer<Scene> | null;
   /** look.phoneFeetPool, read once when the pool is made (the next game load takes a new value); 0 = today's disc. */
@@ -120,14 +121,15 @@ function poolFor(scene: Scene): Pool {
   if (pool) return pool;
   // (the name ends `_contact`: LightRig, GlossyFloor and VenueReflection keep a contact disc out of their lists by that suffix)
   const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong());
-  const base = discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
+  const one = sceneOneLook(scene) ? feetPoolLook(feet, true) : null;   // lane/one-look: its modes stand on the ground on a phone too
+  const base = one ? discMesh(scene, 'fel_discs_contact', 0.5, one.feet > 0, one.profile) : discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
   const mat = new StandardMaterial('fel_discs_contact_m', scene);
   mat.disableLighting = true; mat.emissiveColor = Color3.Black(); mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black();
   mat.backFaceCulling = false; mat.alpha = 1;      // the alpha is each instance's colour; the vertex alpha turns blending on
   if (discOverCourt()) mat.zOffset = DISC_Z_OFFSET;   // depth pass phase 1: over a court painted in its plane (no star)
   base.material = mat;
   base.alwaysSelectAsActiveMesh = true;            // its instances move every frame; its own bounds are the origin's
-  const made: Pool = { base, mat, slots: [], matrices: new Float32Array(0), colors: new Float32Array(0), obs: null, feet, sun: null };
+  const made: Pool = { base, mat, slots: [], matrices: new Float32Array(0), colors: new Float32Array(0), obs: null, feet: one?.feet ?? feet, sun: null };
   growPool(made, POOL_START);
   made.obs = scene.onBeforeRenderObservable.add(() => tickPool(made));
   base.onDisposeObservable.add(() => { if (made.obs) scene.onBeforeRenderObservable.remove(made.obs); made.obs = null; pools.delete(scene); mat.dispose(); });
@@ -157,7 +159,7 @@ function tickPool(pool: Pool): void {
   }
   for (let i = 0; i < slots.length; i++) {
     const s = slots[i];
-    if (!s) continue;
+    if (!s || s.still) continue;
     const p = s.root.position;
     followFloor(s.st, p.y, t);
     const floorY = s.st.floorY;
@@ -190,6 +192,27 @@ function attachPooled(scene: Scene, root: TransformNode, opts: ContactShadowOpts
     pool.matrices.fill(0, i * 16, i * 16 + 16); pool.colors[i * 4 + 3] = 0;   // a zero matrix draws nothing
   });
   return pool.base;
+}
+
+/** lane/one-look: a still thing's dark on the ground: where it stands and its footprint (m). */
+export interface StillContact { x: number; y: number; z: number; w: number; l: number; strength: number }
+/** Lay contact shadows under still props, as copies in the phone's one pool (no draw, no mesh, nothing per frame). Phones only: desktop's
+ *  cascades already hold a prop to the ground. Returns how many were laid. */
+export function addStillContacts(scene: Scene, root: TransformNode, list: readonly StillContact[]): number {
+  if (!isMobile(scene) || !list.length) return 0;
+  const pool = poolFor(scene);
+  for (const c of list) {
+    let i = pool.slots.indexOf(null);
+    if (i < 0) { i = pool.slots.length; growPool(pool, pool.slots.length * 2); }
+    pool.slots[i] = { root, st: { floorY: c.y, awaySince: -1 }, d: Math.max(c.w, c.l), strength: c.strength, still: true };
+    _scale.set(c.w, c.l, 1); _pos.set(c.x, c.y + 0.02, c.z);   // the disc lies in XY before _flat lays it down: x stays x, y becomes z
+    Matrix.ComposeToRef(_scale, _flat, _pos, _m);
+    _m.copyToArray(pool.matrices, i * 16);
+    pool.colors[i * 4 + 3] = c.strength;
+  }
+  pool.base.thinInstanceCount = pool.slots.length;
+  pool.base.thinInstanceBufferUpdated('matrix'); pool.base.thinInstanceBufferUpdated('color');
+  return list.length;
 }
 
 /** Test hook: each instance's alpha (the disc's strength × the fade with height squared; 0 for a hidden or free slot). */
