@@ -102,7 +102,7 @@ import { mountWeatherFx, type WeatherFxHandle } from '../premium/WeatherFx';
 import { SoccerBall, GRASS } from '../core/SoccerBall';
 import { launchKick, frameHit, judgeKick, kickZone, METER_ZONES, GOAL as PEN_GOAL } from '../core/PenaltyKick';
 import { WIND_GAIN } from '../core/GolfBall';
-import { BREAK, FLOW, flowAdd, shotProfile, glassRead, bankTarget, rainbowRead, slideCancelRead, rainbowArc, KEEPER, keeperTargetZ, keeperSlideRead, reachFor, crossesKeeper, parryRead, strikeAim, keeperDiveX, type ShotKind } from '../core/Breakaway';   // BREAKAWAY (owner brief, 2026-09-18: "Soccer Shootout")
+import { BREAK, FLOW, flowAdd, shotProfile, glassRead, bankTarget, rainbowRead, slideCancelRead, rainbowArc, KEEPER, keeperTargetZ, keeperSlideRead, reachFor, crossesKeeper, parryRead, counterSpeedFor, strikeAim, keeperDiveX, type ShotKind } from '../core/Breakaway';   // BREAKAWAY (owner brief, 2026-09-18: "Soccer Shootout")
 import { stepRun } from '../core/RushRun';
 import { PAD, padMult, type PadKind, FLICK, flickRead, flickVel, type Ring, RINGS, ringsFor, ringPass, turbineFor, gustAt, BANK, bankReflect } from '../core/ParkourGolf';   // PARKOUR GOLF (owner brief, 2026-09-18)
 import { PARK, TARGETS, predictWallCross, targetHit, robRead, verdictFor, flowTrick, kineticSwing, FLOW as PARK_FLOW, TOKEN, multiplierScramble, type Rob, type Verdict, type WallTarget, type WallCross } from '../core/ParkourDerby';   // PARKOUR DERBY (owner brief, 2026-09-18)
@@ -2271,9 +2271,9 @@ export const PenaltyMode: ModeDefinition = (() => {
           const near = Vector3.Distance(ball.position, me.root.position) <= BREAK.strikeReach;
           if (!near) refuse(ctx, 'GET TO THE BALL');
           else if (brk.vaultT >= 0) refuse(ctx, 'IN THE AIR');
+          else if (brk.counterLive) strikeNow(ctx, 'overdrive');   // play-fixes: first, as the prompt says (OVERDRIVE — A on the loose ball); a keeper close by made it another flick
           else if (rainbowRead(me2(), vel2(), { x: keeper.root.position.x, z: keeper.root.position.z })) strikeNow(ctx, 'rainbow');
           else if (slideCancelRead(brk.slideSec)) strikeNow(ctx, 'curler');
-          else if (brk.counterLive) strikeNow(ctx, 'overdrive');
           else strikeNow(ctx, 'strike');
         }
         return;
@@ -2377,8 +2377,11 @@ export const PenaltyMode: ModeDefinition = (() => {
               // IMPROVE (2026-10-06, Penalty #8): the parry is where you put it — at his body it comes back at you; at his
               // stretch he holds it (parryRead). It was a 45% roll on every save.
               if (parryRead(ball.position.x, keeper.root.position.x, brk.clock, brk.shotKind)) {
-                const to = me.root.position.subtract(ball.position); to.y = 0; to.normalize();
-                pball.launch(ball.position.clone(), to.scale(KEEPER.counterSpeed).add(new Vector3(0, 2.2, 0)));
+                const to = me.root.position.subtract(ball.position); to.y = 0; const back = to.length(); to.normalize();
+                pball.launch(ball.position.clone(), to.scale(counterSpeedFor(brk.shotKind, back)).add(new Vector3(0, 2.2, 0)));
+                // play-fixes: a flick he reads never clears him, so the vault over him is off (it held the striker 0.55 s, and A answered
+                // IN THE AIR while the ball went by) and the striker is on his feet, stopped, with the ball in front of him
+                if (brk.vaultT >= 0) { brk.vaultT = -1; brk.vault = null; me.root.position.y = 0; brk.run = { vx: 0, vz: 0 }; }
                 brkStats.parries++; brk.counterLive = true; brk.struck = false; phase = 'break';
                 keeperAnim.beat(SPORT_CLIP.penaltyStrike, { fadeSec: 0.08 }); if (keeperDove) { keeperDove = false; rise(keeperAnim, keeperDiveSign, SPORT_CLIP.keeperIdle); }
                 SoundKit.play('impact', { pitch: 1.2, volume: 0.5 }); bannerCh?.cancel(); ctx.setHud({ banner: 'PARRIED — BACK AT YOU! hit it again', hint: 'OVERDRIVE — A on the loose ball' });
