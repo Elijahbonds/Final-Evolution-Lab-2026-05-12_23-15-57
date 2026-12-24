@@ -2,7 +2,7 @@
 # seams and stitching, the binding, the knit), occlusion and roughness. The design is original: FEL's own letters and number.
 from garments import *
 from PIL import ImageDraw
-WHITE, INK, TEAL = np.array([.60, .61, .625]), np.array([.030, .036, .050]), np.array([.010, .40, .46])      # linear
+WHITE, INK, TEAL = np.array([.76, .77, .78]), np.array([.030, .036, .050]), np.array([.010, .40, .46])      # linear
 GLYPH = {   # strokes of a chamfered block letter on a 6 × 10 grid (x right, y up); the stroke is 2 wide
     'F': [[(0, 0), (0, 10), (6, 10), (6, 8), (2, 8), (2, 6.1), (5.2, 6.1), (5.2, 4.1), (2, 4.1), (2, 0)]],
     'E': [[(0, 0), (0, 10), (6, 10), (6, 8), (2, 8), (2, 6), (5.2, 6), (5.2, 4), (2, 4), (2, 2), (6, 2), (6, 0)]],

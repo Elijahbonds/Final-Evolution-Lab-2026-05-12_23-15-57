@@ -1,9 +1,11 @@
 # build.py: hero-one, start to finish, no hand steps.
-#   <blender python> -P build.py --data <folder with the unpacked CC0 packs: mpfb/ skins02/ system/> --work <scratch> --out <file.glb> [--quick] [--mirror]
+#   <blender python> -P build.py --data <folder with the unpacked CC0 packs: mpfb/ skins02/ system/> --work <scratch> --out <file.glb> [--quick] [--unmirrored]
+# The game draws every body mirrored left to right (glTF's hand against the engine's), so the lettering is painted reversed; --unmirrored
+# paints it to read right in the file itself.
 import sys, os, time, pickle; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from body import *; from skinfit import *; from skin_maps import *; from head import *; from shoes import *; from hair import *; from faces import *; from weights import soft_shoulders; import phone as ph
 A = sys.argv[1:]; opt = lambda k, d=None: A[A.index(k) + 1] if k in A else d
-APP = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); DATA, WORK, OUT = opt('--data'), opt('--work'), opt('--out'); os.makedirs(WORK, exist_ok=True); MIRROR = '--mirror' in A; t0 = time.time()
+APP = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); DATA, WORK, OUT = opt('--data'), opt('--work'), opt('--out'); os.makedirs(WORK, exist_ok=True); MIRROR = '--unmirrored' not in A; t0 = time.time()
 def say(*a): print(f'[{time.time() - t0:5.0f}s]', *a, flush=True)
 def cached(name, fn):
     """Kept between runs of the same inputs (delete the work folder for a clean build)."""
@@ -14,7 +16,7 @@ b = build_body(APP, DATA + '/mpfb/data'); b['W'] = soft_shoulders(b, os.path.joi
 J, H = cached('drape', lambda: (lambda h: (jersey(d, h), h))(shorts(d))); sk = Skin(b); say('drape')
 J['over'] = H; ms = game_mesh(d, H, .0145, .012, 5); mj = game_mesh(d, J, .0120, .009, 4); mj['nf'] = len(mj['F']); ms['nf'] = len(ms['F']); UP = np.array([0, 1., 0])
 legs = lambda W: W[:, B['LeftUpLeg']] + W[:, B['LeftLeg']] - W[:, B['RightUpLeg']] - W[:, B['RightLeg']]
-for t in ('neck', 'arm'): mj = turn_in(mj, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (lambda r: (r[0], W * .65 + r[1] * .35))(sk.on(P, .002))], (.002, .006))
+for t in ('neck', 'arm'): mj = turn_in(mj, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (sk.on(P, .011)[0], W)], (.002, .006))
 def cap(P, N, W): p, w = sk.on(P + UP * .034, .002, legs(W)); return p, W * .5 + w * .5
 mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
 # ── the skin that is left ──
@@ -43,27 +45,30 @@ bm = cached(f'bodymap{SZ}', lambda: bake_skin(SZ, P, N0, Fb, uvb, b['uv'], src, 
 eyes = eyeballs(b); em = eye_map(1024 if SZ > 1024 else 512); (lash, lasht), (mouth, moutht) = pk.part('lashes', DESK), pk.part('mouth', DESK); pub = APP + '/public/models/players/face-cc0/'; lim, tim = open(pub + 'lashes.webp', 'rb').read(), open(pub + 'teeth.webp', 'rb').read()
 Fb2, _, Pb, Nb, ub, Wb = compact(Fb, P, N0, uvb, b['W'])
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht)]
-for n, m in (('Kit_tops_hero_one', mj), ('Kit_shorts_hero_one', ms)): prims.append(dict(name=n, p=m['P'], n=vnormals(m['P'], m['F'], m['w']), uv=m['uv'], idx=m['F'], W=m['W'], mat='jersey.hero_one' if 'tops' in n else 'shorts.hero_one'))
+def worn_part(m, shorts, uv=None):
+    """One garment as it is written. The shorts' band is always under the jersey and came through it when he bent: it is left out."""
+    F = m['F']; n = vnormals(m['P'], F, m['w']); F = F[~(m['P'][F][..., 1] > TAIL + .045).all(1)] if shorts else F; F2, _, p, n, u, W = compact(F, m['P'], n, m['uv'] if uv is None else uv, m['W']); return dict(p=p, n=n, uv=u, idx=F2, W=W)
+for n, m in (('Kit_tops_hero_one', mj), ('Kit_shorts_hero_one', ms)): prims.append(dict(name=n, **worn_part(m, 'shorts' in n), mat='jersey.hero_one' if 'tops' in n else 'shorts.hero_one'))
 SKINF0 = {'extensions': {'KHR_materials_specular': {'specularFactor': .65}}}      # skin reflects less than plastic (F0 .026)
 mat = lambda n, t, **k: {'name': n, 'pbrMetallicRoughness': {'baseColorTexture': f'@{t}', 'metallicRoughnessTexture': f'@{t}_orm', 'roughnessFactor': 1, 'metallicFactor': 0}, 'normalTexture': f'@{t}_n', 'occlusionTexture': f'@{t}_orm', **k}
 mats = [{'name': 'teeth', 'pbrMetallicRoughness': {'baseColorTexture': '@teeth', 'roughnessFactor': .35, 'metallicFactor': 0}}, mat('skin.face', 'face', **SKINF0), mat('skin', 'body', **SKINF0), {'name': 'eyes', 'pbrMetallicRoughness': {'baseColorTexture': '@eye', 'roughnessFactor': .3, 'metallicFactor': 0}}, {'name': 'hair.brows', 'alphaMode': 'BLEND', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': '@lash', 'roughnessFactor': .7, 'metallicFactor': 0}}, mat('jersey.hero_one', 'cloth', doubleSided=True), mat('shorts.hero_one', 'cloth', doubleSided=True)]
 images = {'eye': em, 'lash': lim, 'teeth': tim}
 for t, s in (('face', fm), ('body', bm), ('cloth', cloth)): images[t] = s['base']; images[t + '_n'] = s['normal']; images[t + '_orm'] = s['orm']
-prims += [dict(name='Kit_shoes_hero_one', **fw, mat='shoes.hero_one'), dict(name='Hair_twists', **hr, mat='hair.twists')]; mats += [mat('shoes.hero_one', 'shoe'), mat('hair.twists', 'hair', **SKINF0)]; sm, hm = cached(f'shoemap{SZ}', lambda: shoe_maps(SZ // 2, sk, b)), hair_maps()
+prims += [dict(name='Kit_shoes_hero_one', **fw, mat='shoes.hero_one'), dict(name='Hair_twists', **hr, mat='hair.twists')]; mats += [mat('shoes.hero_one', 'shoe'), mat('hair.twists', 'hair', extensions={'KHR_materials_specular': {'specularFactor': .4}})]; sm, hm = cached(f'shoemap{SZ}{int(MIRROR)}', lambda: shoe_maps(SZ // 2, sk, b, MIRROR)), hair_maps()
 for t, s in (('shoe', sm), ('hair', hm)): images[t] = s['base']; images[t + '_n'] = s['normal']; images[t + '_orm'] = s['orm']
 n = write_glb(OUT, prims, mats, images, b['rig'], extras={'athlete': 'hero_one'}); say('wrote', OUT, 'tris', n, {p['name']: len(p['idx']) for p in prims}, os.path.getsize(OUT) // 1024, 'KB')
 if '--phone' in A:
     # ── the phone's file ──
     S = 2048; FP, BP, CP, SP, HP = (0, 0, 1120, 1648), (1120, 0, 928, 928), (0, 0, 1472, 1472), (1472, 0, 576, 576), (1472, 576, 512, 256); uvp = np.where((comp == headc)[:, None], ph.place((b['uv'] - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048, S, *FP), ph.place(uvb, S, *BP)); hand = np.minimum(1, sum(b['W'][:, B[x]] for x in ('LeftHand', 'RightHand')))
-    pn = [k for k in PHONE]; full = dict(p=P, uv=uvp, idx=b['idx'][bare], W=b['W']); keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .25 * (comp == headc); keep = np.clip(keep - .6 * (hand > .5), 0, 1); sk2, st = ph.decimate(full, .56, keep, {k: b['targets'][k] for k in pn}); say('phone skin', len(sk2['idx']))
+    pn = [k for k in PHONE]; full = dict(p=P, uv=uvp, idx=b['idx'][bare], W=b['W']); keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .25 * (comp == headc); keep = np.clip(keep - .6 * (hand > .5), 0, 1); sk2, st = ph.decimate(full, .49, keep, {k: b['targets'][k] for k in pn}); say('phone skin', len(sk2['idx']))
     cl = []
     for g, h_, hb_, it in ((J, .0185, .0135, 4), (H, .0215, .0175, 5)):
         m = game_mesh(d, g, h_, hb_, it)
         if g is J:
-            for t in ('neck', 'arm'): m = turn_in(m, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (lambda r: (r[0], W * .65 + r[1] * .35))(sk.on(P, .002))], (.002, .006))
+            for t in ('neck', 'arm'): m = turn_in(m, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (sk.on(P, .011)[0], W)], (.002, .006))
             m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010))
         else: m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); m = turn_in(m, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
-        cl.append(dict(p=m['P'], n=vnormals(m['P'], m['F'], m['w']), uv=ph.place(mesh_uv(at, g, m), S, *CP), idx=m['F'], W=m['W']))
+        cl.append(worn_part(m, g is H, ph.place(mesh_uv(at, g, m), S, *CP)))
     fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp = twists(b, smoothstep(.35, .60, hq[hw]) * (b['p'][:, 1] > 1.60), .5); hp['uv'] = ph.place(np.clip(hp['uv'], 0, 1), S, *HP); worn = join([*cl, fp, hp]); ey = eyeballs(b, 16, 7)
     A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth, *CP), (sm, *SP), (hm, *HP)]); im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}
     for t, m in (('skin', A1), ('worn', A2)): im2[t] = m['base']; im2[t + '_n'] = m['normal']; im2[t + '_orm'] = m['orm']

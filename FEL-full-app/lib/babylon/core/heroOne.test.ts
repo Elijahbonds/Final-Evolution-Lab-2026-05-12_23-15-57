@@ -123,6 +123,8 @@ describe('the files', () => {
   }, 240_000);
   it('the finishing pass keeps the file’s own maps', () => {
     const r = rigs[HERO_ONE_URL]; const n = finishHeroOne(r.meshes, r.scene, 'desktop'); expect(n).toBe(gltfOf(HERO_ONE_URL).materials.length);
-    for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); } }
+    const box = r.meshes.map((m) => m.getBoundingInfo().boundingBox); for (const b of box) { expect(b.minimum.equalsWithEpsilon(box[0].minimum, 1e-4)).toBe(true); expect(b.maximum.y - b.minimum.y).toBeGreaterThan(1.7); }   // no part is culled alone
+    for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); }
+      expect(mat.emissiveTexture, mat.name).toBe(mat.albedoTexture); expect(mat.emissiveColor.r, mat.name).toBeGreaterThan(0); }   // its own floor, so the light rig adds no white
   });
 });

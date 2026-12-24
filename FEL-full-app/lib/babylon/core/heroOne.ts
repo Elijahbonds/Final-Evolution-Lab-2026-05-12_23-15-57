@@ -7,7 +7,7 @@
 // garments, the hair styles, accessories, the Closet's identity) are skipped for it: they would paint over its own maps. Its skeleton,
 // clips, foot planting, grounding, eyes and face life are the same code every body uses. If the file will not load, today's body does.
 
-import { Color3, PBRMaterial, Texture } from '@babylonjs/core';
+import { BoundingInfo, Color3, PBRMaterial, Texture, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
@@ -38,8 +38,19 @@ export function roughOver(mat: { metadata?: unknown }, rough: number, dry: numbe
   return (mat.metadata as { felFinished?: boolean } | null | undefined)?.felFinished ? rough / dry : rough;
 }
 
+/** The light rig's floor (LightRig.liftBlackMaterials) adds a flat 6 % of WHITE to a painted material, which greys it. This body carries its
+ *  own floor instead: a little of its own colour, off its own map. `assumption:` the amounts, matched by eye in 1v1's evening light. */
+const LIFT: [RegExp, number][] = [[/^skin/, 0.16], [/^(jersey|shorts|shoes)/, 0.14], [/^eyes/, 0.12], [/./, 0.05]];
+/** Gives every part the whole body's rest box. UNPROVEN as the cure for the head lost in the defence stance (2026-12-24): being measured. */
+function oneBox(meshes: readonly AbstractMesh[]): void {
+  const parts = meshes.filter((m) => m.skeleton && m.getTotalVertices() > 0); if (parts.length < 2) return;
+  const lo = new Vector3(Infinity, Infinity, Infinity), hi = lo.scale(-1);
+  for (const m of parts) { const b = m.getBoundingInfo().boundingBox; lo.minimizeInPlace(b.minimum); hi.maximizeInPlace(b.maximum); }
+  for (const m of parts) m.setBoundingInfo(new BoundingInfo(lo.clone(), hi.clone(), m.getWorldMatrix()));
+}
 /** The few material settings a glTF file cannot carry. The maps stay the file's own. */
 export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tier: string): number {
+  oneBox(meshes);
   const seen = new Set<PBRMaterial>();
   const aniso = tier === 'mobile' ? 4 : 8;
   for (const m of meshes) {
@@ -49,7 +60,8 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
     (mat.metadata ??= {}).felShaded = true;    // the ink pass leaves a tuned material alone (AnimeInk)
     mat.metadata.felFinished = true;           // its roughness is a map: the sweat scales it instead of writing a flat value (roughOver)
     for (const t of [mat.albedoTexture, mat.bumpTexture, mat.metallicTexture]) if (t instanceof Texture) t.anisotropicFilteringLevel = aniso;
-    const name = mat.name.toLowerCase();
+    const name = mat.name.toLowerCase(), lift = LIFT.find(([re]) => re.test(name))![1];
+    if (mat.albedoTexture) { mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = new Color3(lift, lift, lift); }
     if (name.startsWith('skin')) {
       const ss = mat.subSurface;               // light through ears and fingers, as every other body has it
       ss.isTranslucencyEnabled = true; ss.translucencyIntensity = tier === 'mobile' ? 0.25 : 0.4;

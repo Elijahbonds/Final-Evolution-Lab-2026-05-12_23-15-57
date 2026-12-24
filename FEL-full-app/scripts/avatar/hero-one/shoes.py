@@ -101,7 +101,7 @@ def footwear(b, sk, lod=1.0):
     from head import join
     R_ = [{**m, 'uv': m['uv'] * (1, 1)} for m in out]; q = R_[list(M).index('tongue')]['uv']; q[:, 0] = 2 * SLOT['tongue'][0] + SLOT['tongue'][2] - q[:, 0]      # the label reads the right way on both feet
     L = join(out); R = {k: v.copy() for k, v in join(R_).items()}; R['p'][:, 0] *= -1; R['n'][:, 0] *= -1; R['idx'] = R['idx'][:, ::-1]; sw = [B[x.replace('Left', 'Right') if x.startswith('Left') else x.replace('Right', 'Left')] for x in BONES]; R['W'] = R['W'][:, sw]; return join([L, R])
-def shoe_maps(size, sk, b):
+def shoe_maps(size, sk, b, mirror=False):
     """Leather, knit, stitching, moulded sole, rib: painted on the parts' own coordinates of a fine shoe."""
     M = shoe(2.0); M['sock'] = sock(sk, b['rig'], 2.0); base = np.full((size, size, 3), .5); nrm = np.zeros((size, size, 3)); nrm[..., 2] = 1; orm = np.ones((size, size, 3)); orm[..., 1] = .7; orm[..., 2] = 0; hit = np.zeros((size, size), bool); W_ = np.array([.76, .765, .77]); INK2 = INK * 1.1
     for name, g in M.items():
@@ -138,7 +138,7 @@ def shoe_maps(size, sk, b):
             x, z = P[:, 0], P[:, 2]; w_ = np.abs(np.mod(z / .009 + np.abs(np.mod(x / .024, 1) - .5) * 1.4, 1) - .5); g_ = smoothstep(.12, .20, w_); col = np.tile(INK2 * 1.2, (n, 1)); h += g_ * .0018; ro[:] = .75; ao = .5 + .5 * g_
         elif name == 'rim': s = np.minimum(u, 1 - u) * 20; c_ = smoothstep(5.0, 4.4, s); col = mix(INK2, c_); ro = .8 * c_ + .5 * (1 - c_); q = .0022; h += c_ * 2e-4 * np.sin(2 * math.pi * P[:, 2] / q) * np.sin(2 * math.pi * P[:, 1] / q); ao = 1 - .65 * smoothstep(.35, 1, v)
         elif name == 'tongue':
-            col = np.tile(INK2, (n, 1)); ro[:] = .8; q = .0026; e = np.sin(2 * math.pi * P[:, 0] / q) * np.sin(2 * math.pi * v * .125 / q); h += e * 2.2e-4; e2 = np.minimum(np.minimum(u, 1 - u) * .045, 1) ; h -= .0008 * np.exp(-((e2 - .005) / .0008) ** 2); lab = np.minimum(.0125 - np.abs(u - .5) * .047, .0085 - np.abs(v - .915) * .125); panel(lab, W_, .5, .0008); q = stamp((u - .5) * .047, (v - .915) * .125, 'FEL', 0, 0, .0085, size * .16 / .047, False); col = mix(INK, q); ao = .45 + .55 * smoothstep(.55, .95, v)
+            col = np.tile(INK2, (n, 1)); ro[:] = .8; q = .0026; e = np.sin(2 * math.pi * P[:, 0] / q) * np.sin(2 * math.pi * v * .125 / q); h += e * 2.2e-4; e2 = np.minimum(np.minimum(u, 1 - u) * .045, 1) ; h -= .0008 * np.exp(-((e2 - .005) / .0008) ** 2); lab = np.minimum(.0125 - np.abs(u - .5) * .047, .0085 - np.abs(v - .915) * .125); panel(lab, W_, .5, .0008); q = stamp((u - .5) * .047, (v - .915) * .125, 'FEL', 0, 0, .0085, size * .16 / .047, mirror); col = mix(INK, q); ao = .45 + .55 * smoothstep(.55, .95, v)
         elif name == 'sock':
             y = v; ph = u * 60; rb = np.cos(2 * math.pi * ph); h += rb * .00045; col = np.tile(W_, (n, 1)) * (1 + .05 * rb)[:, None]; ro[:] = .92; q = .0016; h += 1.0e-4 * np.sin(2 * math.pi * y / q); b1 = aa(.0030 - np.abs(y - .186)); b2 = aa(.0030 - np.abs(y - .174)); col = mix(INK2, b1); col = mix(TEAL, b2); h += .0004 * fr; ao = (.55 + .45 * smoothstep(.105, .15, y)) * (.6 + .4 * smoothstep(SOCK_TOP + .003, SOCK_TOP + .0015, y))
         Hh = np.zeros((size, size)); Hh[m] = h; gy, gx = np.gradient(Hh); med = lambda d: np.where(np.isfinite(d) & (d > 0), d, np.nan); from scipy.ndimage import binary_erosion

@@ -10,7 +10,7 @@ def soften(P, F, W, M, it):
 def _frames(X, F):
     n = vnormals(X, F); t = np.zeros_like(X); np.add.at(t, F[:, 0], X[F[:, 1]] - X[F[:, 0]]); t -= n * (t * n).sum(1, keepdims=True); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9); return np.stack([t, np.cross(n, t), n], 2)
 def poses(f): q = json.load(open(f)); return np.stack([np.stack([np.array(v[b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES]) for v in q.values()])
-def fit(P, F, W0, M, mask, pre=90, it=80, keep=2e-3, sweeps=300):
+def fit(P, F, W0, M, mask, pre=40, it=50, keep=2e-3, sweeps=300):
     """P, F welded. mask: 0..1 per vertex. Projected gradient on the simplex, vertex by vertex, all at once."""
     A = adjacency(F, len(P)); k = mask[:, None]; W1 = W0 * (1 - k) + smooth(W0, A, pre, .5) * k; T = soften(P, F, W1, M, it); v = np.flatnonzero(mask > .01); H = np.c_[P[v], np.ones(len(v))]; Y = np.einsum('mbij,nj->nmbi', M[:, :, :3], H)       # n, pose, bone, 3
     t = T[:, v].transpose(1, 0, 2); G = np.einsum('nmbi,nmci->nbc', Y - t[:, :, None], Y - t[:, :, None]) / len(M); use = smooth(W0, A, 40, .5)[v] > .01; w = np.where(use, W1[v], 0); w /= w.sum(1, keepdims=True); a = w.copy(); L = np.einsum('nbb->n', G * use[:, :, None]) + keep
@@ -20,4 +20,5 @@ def fit(P, F, W0, M, mask, pre=90, it=80, keep=2e-3, sweeps=300):
 def soft_shoulders(b, f):
     """The kit's body weights with the shoulders fitted (poses.json: 48 frames of the clips 1v1 plays, from scripts/probes/hero-one/poses.ts)."""
     w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = fit(P, F2, W2, poses(f), shoulders(P)); return W[w]
-def shoulders(P): x = np.abs(P[:, 0]); return smoothstep(.05, .10, x) * smoothstep(.42, .33, x) * smoothstep(1.14, 1.22, P[:, 1])
+def shoulders(P, a=.08, c=.16):      # nearer the neck than this, a hanging arm crumples the skin (and the strap on it)
+    x = np.abs(P[:, 0]); return smoothstep(a, c, x) * smoothstep(.42, .33, x) * smoothstep(1.14, 1.22, P[:, 1])

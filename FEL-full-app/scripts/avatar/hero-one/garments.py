@@ -56,7 +56,8 @@ def over(d, H):
 def jersey(d, H, h=0.0055, log='jersey'):
     b = d.b; field = over(d, H); off = lambda p: .0055 + .010 * smoothstep(1.24, 1.08, p[:, 1])
     keep = lambda P: (P[:, 1] > .87) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < .27)
-    F, X = d.surface(keep, off, field=field); p = X[:, 3:6]
+    F, X = d.surface(keep, off, field=field); x_, y_, z_ = X[:, 0], X[:, 4], X[:, 2]; c_ = (np.abs(x_) < .062) & (z_ < 0) & (y_ < 1.04); s_ = (np.abs(np.abs(x_) - .068) < .012) & (z_ < 0) & (y_ < 1.06); k_ = smoothstep(1.04, 1.00, y_[c_])
+    i_ = cKDTree(y_[s_, None]).query(y_[c_, None], k=12)[1]; X[c_, 2] += (z_[s_][i_].mean(1) - z_[c_]) * k_; p = X[:, 3:6]                # straight across the seat, not into it
     F, X, _ = clip(F, X, p[:, 1] - TAIL); F, X, _ = clip(F, X, neck_field(X[:, 3:6]))
     F, X, _ = clip(F, X, ARMHOLE(X[:, 4]) - np.abs(X[:, 3]))
     c = components(F, len(X)); k = np.bincount(c).argmax(); F, u, X = compact(F[c[F[:, 0]] == k], X)
@@ -74,7 +75,8 @@ def jersey(d, H, h=0.0055, log='jersey'):
     for _ in range(3): near = np.maximum(near, 0.8 * (np.asarray((A > 0) @ (near > 0)).ravel() > 0))
     base = rest_from(D, pch([.92, 1.0, 1.10, 1.22, 1.32, 1.42], [1.075, 1.07, 1.06, 1.035, 1.015, 1.0]), pch([.92, 1.10, 1.25, 1.35, 1.45], [1.0, 1.015, 1.015, 1.010, 1.0]))
     rest = lambda e: base(e) * np.where((near[e[:, 0]] > .7) & (near[e[:, 1]] > .7), .93, 1.0)      # the binding draws the neck and armholes in
-    P = drape(D, Fw, rest, field, gap=lambda P: np.where(P[:, 1] < BELT_TOP + .02, .0060, .0040), steps=300, bend=4e-3, log=log)
+    pin = (bind[:, 1] > 1.440) & (np.abs(bind[:, 2] - SEAM_Z(bind[:, 1])) < .022)                                     # it hangs from the shoulder seams
+    P = drape(D, Fw, rest, field, gap=lambda P: np.where(P[:, 1] < BELT_TOP + .02, .0060, .0040), pin=(pin, push_out(field, D[pin].copy(), np.full(pin.sum(), .0045), 6)), g=-3.0, sub=20, steps=300, bend=4e-3, log=log)
     return dict(panels=panels, U=U, Id=Id, F=F, w=w, on=on, P=P, Fw=Fw, bind=bind, W=Xw[:, 6:28], name='jersey', D=D, over=H)
 
 def first_of(w, X): o = np.empty((w.max() + 1, X.shape[1])); o[w[::-1]] = X[::-1]; return o
@@ -119,8 +121,8 @@ class Hi:
     def __init__(s, d, g, relax):
         A = adjacency(g['Fw'], len(g['P'])); s.g = g; W0 = calm(g['W'], g['bind']); g['Ws'] = smooth(W0, A, 25); y_ = g['bind'][:, 1]; k = (smoothstep(.70, .80, y_) if g['name'] == 'shorts' else smoothstep(1.08, 1.0, y_))[:, None]; g['Ws'] = g['Ws'] * (1 - k) + smooth(W0, A, 110) * k; 
         if g['name'] == 'jersey':
-            y_ = g['bind'][:, 1]; k = smoothstep(1.30, 1.38, y_)[:, None]; g['Ws'] = g['Ws'] * (1 - k) + smooth(g['W'], A, 4) * k; q = g['over']; dd, i = cKDTree(q['bind']).query(g['bind'], k=4); r = 1 / (dd + 1e-3); r /= r.sum(1, keepdims=True); k = smoothstep(1.085, 1.02, y_)[:, None]; g['Ws'] = g['Ws'] * (1 - k) + np.einsum('nk,nkd->nd', r, q['Ws'][i]) * k
-        g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
+            y_ = g['bind'][:, 1]; k = smoothstep(1.30, 1.38, y_)[:, None]; near = lambda T, X, W: (lambda dd, i: np.einsum('nk,nkd->nd', (1 / (dd + 1e-3)) / (1 / (dd + 1e-3)).sum(1, keepdims=True), W[i]))(*cKDTree(X).query(T, k=4)); g['Ws'] = g['Ws'] * (1 - k) + smooth(near(g['P'], d.S, d.W), A, 14) * k; q = g['over']; k = smoothstep(1.085, 1.02, g['P'][:, 1])[:, None]; g['Ws'] = g['Ws'] * (1 - k) + near(g['P'], q['P'], q['Ws']) * k      # read where the cloth lies, not where it was cut
+        g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pb'] = fair_edges({**g, 'P': g['Pb']}, A, 60); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
         for pi in range(len(g['panels'])): f = g['F'][(g['Id'][g['F'][:, 0]] == pi)]; s.t[pi] = (f, cKDTree(g['U'][f].mean(1)))
     def at(s, pi, u, *X):
         f, t = s.t[pi]; U = s.g['U']; _, c = t.query(u, k=16); q = u[:, None]; a, b, d = (U[f[c][..., i]] for i in range(3)); den = (b[..., 0] - a[..., 0]) * (d[..., 1] - a[..., 1]) - (d[..., 0] - a[..., 0]) * (b[..., 1] - a[..., 1])
