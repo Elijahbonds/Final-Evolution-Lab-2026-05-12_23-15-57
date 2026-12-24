@@ -48,7 +48,7 @@ export interface SkyPalette {
 /** The hour's colours. Gamma-space, before the rig's tone mapping. */
 export const SKY_PALETTES: Record<VenueMood, SkyPalette> = {
   daylight: { top: '#2f7cc8', mid: '#76b4e4', horizon: '#dcebf0', ground: '#7f9a72', far: '#8fb0bd', near: '#4d7355', cloudLit: '#ffffff', cloudShade: '#a9bccb', sun: '#fff1cf', cover: 0.46, glow: 0.35, stars: 0, windows: 0 },
-  goldenHour: { top: '#5f93b4', mid: '#e6c79a', horizon: '#ffd58c', ground: '#827c4c', far: '#c39a78', near: '#575a38', cloudLit: '#fff0d0', cloudShade: '#c89a86', sun: '#ffcf86', cover: 0.44, glow: 0.7, stars: 0, windows: 0.2 },
+  goldenHour: { top: '#2f7dbd', mid: '#8fc0dc', horizon: '#ffe3b4', ground: '#7f9148', far: '#9aa8a8', near: '#4c6636', cloudLit: '#fff4dc', cloudShade: '#c7a89a', sun: '#ffcf86', cover: 0.4, glow: 0.6, stars: 0, windows: 0.2 },
   overcast: { top: '#93a6b6', mid: '#bccad4', horizon: '#dde3e4', ground: '#87937c', far: '#a4b3b8', near: '#667a68', cloudLit: '#f1f4f5', cloudShade: '#93a1ad', sun: '#ffffff', cover: 0.72, glow: 0.08, stars: 0, windows: 0 },
   alpine: { top: '#2f74bd', mid: '#83b7e4', horizon: '#e4eef6', ground: '#c9d6e4', far: '#a9c0d8', near: '#6f8ca6', cloudLit: '#ffffff', cloudShade: '#b4c6d8', sun: '#fff4dc', cover: 0.4, glow: 0.3, stars: 0, windows: 0 },
   dusk: { top: '#2c3f66', mid: '#86828f', horizon: '#ffb070', ground: '#5f5148', far: '#9c7a72', near: '#40404a', cloudLit: '#ffc795', cloudShade: '#6d6a80', sun: '#ffb066', cover: 0.5, glow: 0.8, stars: 0.15, windows: 0.7 },
@@ -57,9 +57,15 @@ export const SKY_PALETTES: Record<VenueMood, SkyPalette> = {
   indoorArena: { top: '#20262e', mid: '#2f3842', horizon: '#4a5560', ground: '#2a3038', far: '#3a444e', near: '#262e36', cloudLit: '#4a5560', cloudShade: '#2a323a', sun: '#ffffff', cover: 0, glow: 0, stars: 0, windows: 0 },
 };
 
+/** Pure: the hour's colours over this place's land: by day a desert is sand, scrub and red rock, not a green park. */
+export function placePalette(mood: VenueMood, horizon: Horizon): SkyPalette {
+  const p = SKY_PALETTES[mood];
+  return horizon === 'desert' && !/night|dusk|indoor/i.test(mood) ? { ...p, ground: '#b98f5e', near: '#8a744a', far: '#b58c74' } : p;
+}
+
 /** Per horizon: the far range's and the near line's base height and rise (sine of elevation), how jagged the near line is, how much is sea, blocks (a town). */
 export const HORIZONS: Record<Horizon, { far: [number, number]; near: [number, number]; rough: number; sea: number; blocks: number }> = {
-  park: { far: [0.02, 0.085], near: [0.012, 0.04], rough: 0.022, sea: 0, blocks: 0 },
+  park: { far: [0.02, 0.085], near: [0.006, 0.034], rough: 0.026, sea: 0, blocks: 0 },
   coast: { far: [-0.02, 0.075], near: [-0.012, 0.022], rough: 0.008, sea: 1, blocks: 0 },
   town: { far: [0.015, 0.06], near: [0.012, 0.075], rough: 0.004, sea: 0, blocks: 1 },
   desert: { far: [0.015, 0.11], near: [0.004, 0.022], rough: 0.01, sea: 0, blocks: 0 },
@@ -176,18 +182,22 @@ class OneSkyPlugin extends MaterialPluginBase {
             float on = step(0.62, felOsHash(wc + bi * 1.7)) * step(0.12, fract(fract(bw) * 5.0)) * step(0.3, fract(oY * 260.0));
             near = mix(near * (0.85 + 0.3 * felOsHash(vec2(bi, 9.0))), vec3(1.0, 0.82, 0.52), on * wl * 0.6);
           }
+          else if (sea < 0.5) {   // a row of trees, not a cut-out: clumps, lighter where the light falls on their tops
+            float lf = texture2DLodEXT(felOneCloud, vec2(oAz * 36.0, oY * 5.5), 1.0).a * 0.4 + texture2DLodEXT(felOneCloud, vec2(oAz * 14.0, oY * 2.2 + 0.3), 1.0).a * 0.6;
+            near *= 0.5 + 0.9 * lf + 0.35 * smoothstep(r2 - 0.035, r2, oY);
+          }
           float px = max(fwidth(oY), 0.0006) * 1.2;
           vec3 farC = mix(felOsFar, felOsHor, 0.45 + 0.35 * smoothstep(r1, 0.0, oY));
           c = mix(c, farC, smoothstep(r1 + px, r1 - px, oY));
           vec3 g = mix(felOsHor, felOsGnd, 0.3 + 0.7 * smoothstep(0.0, 0.1, -oY));
           if (sea < 0.5 && oY < 0.0) {   // the land past the venue's own edge: patches and scrub laid flat, not a band of one colour
             vec2 gp = oD.xz / max(-oY, 0.02); float gn = texture2D(felOneCloud, gp * 0.05).g * 0.55 + texture2D(felOneCloud, gp * 0.21).r * 0.45, gk = smoothstep(0.015, 0.07, -oY);
-            g *= 1.0 + (gn - 0.5) * 0.7 * gk;
-            g = mix(g, felOsNear, smoothstep(0.5, 0.66, texture2D(felOneCloud, gp * 0.033 + 0.4).g) * 0.6 * gk);
+            g *= 1.0 + (gn - 0.5) * 0.45 * gk;
+            g = mix(g, felOsNear, smoothstep(0.5, 0.66, texture2D(felOneCloud, gp * 0.033 + 0.4).g) * 0.3 * gk);
           }
           if (sea > 0.5) g = mix(mix(felOsHor, felOsTop, 0.45), felOsTop * 0.72, smoothstep(0.0, 0.2, -oY)) + felOsSunC.rgb * pow(max(dot(normalize(oD.xz), normalize(felOsSun.xz + 0.0001)), 0.0), 60.0) * 0.3;
           c = mix(c, g, smoothstep(px, -px, oY));
-          c = mix(c, mix(near, felOsHor, 0.22 + 0.2 * smoothstep(r2, 0.0, oY)), smoothstep(r2 + px, r2 - px, oY) * smoothstep(sea > 0.5 ? -0.03 : -0.07, sea > 0.5 ? -0.004 : -0.02, oY));   // on land the near line stands down to where the venue's own ground ends
+          c = mix(c, mix(near, felOsHor, 0.22 + 0.2 * smoothstep(r2, 0.0, oY)), smoothstep(r2 + px, r2 - px, oY) * smoothstep(sea > 0.5 ? -0.03 : -0.05, sea > 0.5 ? -0.004 : -0.036, oY));   // on land the near line stands down to where the venue's own ground ends
           float level = 1.0;
           #ifdef EMISSIVE
             level = vEmissiveInfos.y;   // a weather's night still dims the sky
@@ -208,7 +218,7 @@ export function mountOneSky(scene: Scene, mood: VenueMood, tier: QualityTier, pl
   if (!domes.length) return null;
   const tex = cloudTexture(scene);
   const plugins = domes.map((mesh) => {
-    const p = new OneSkyPlugin(mesh.material!, SKY_PALETTES[mood], place.horizon, tier === 'mobile');
+    const p = new OneSkyPlugin(mesh.material!, placePalette(mood, place.horizon), place.horizon, tier === 'mobile');
     p.sun.set(toSun.x, toSun.y, toSun.z); p.texture = tex; p.isEnabled = true;
     mesh.applyFog = false;
     return { mesh, p };

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Color3, MeshBuilder, NullEngine, PBRMaterial, Scene, StandardMaterial, Texture, TransformNode } from '@babylonjs/core';
 import { ONE_LOOK, ONE_LOOK_MODES, ONE_MOODS, oneLookMood, oneLookOn, oneLookReaches, oneLookToSun } from './oneLook';
-import { BAKE_SHOWS, HORIZONS, ONE_PLACES, SKY_PALETTES, cloudPixels, mountOneSky, onePlace, oneSkyDrawn } from './oneLookSky';
-import { ONE_LATE_S, ONE_SURFACE, ONE_SURFACE_PLUGIN, OneSurfacePlugin, mountOneSurfaces, oneSurfaceAt, oneSurfaceKind, oneSurfaceSkip, stillContactFor, stillContacts, washedBoard, type OneKind } from './oneLookSurfaces';
+import { BAKE_SHOWS, HORIZONS, ONE_PLACES, SKY_PALETTES, cloudPixels, mountOneSky, onePlace, oneSkyDrawn, placePalette } from './oneLookSky';
+import { ONE_LATE_S, ONE_SURFACE, ONE_SURFACE_PLUGIN, OneSurfacePlugin, mountOneSurfaces, oneSurfaceAt, oneSurfaceKind, oneSurfaceSkip, stillContactFor, stillContacts, washedBoard, faceIn, hidesSign, trimAt, ONE_TRIM, ONE_LAND, type OneKind } from './oneLookSurfaces';
 import { FEL_LOOK_FIRST_WAVE, felLookSliceOn } from './lookPolicy';
 import { felGradeForMood } from './felGrade';
 import { felBloomForMood } from './felBloom';
@@ -75,6 +75,7 @@ describe('the sky belongs to the place', () => {
     expect(Object.keys(SKY_PALETTES).sort()).toEqual(Object.keys(MOODS).sort());
     for (const p of Object.values(SKY_PALETTES)) for (const h of Object.values(p)) if (typeof h === 'string') expect(purple(h), h).toBe(false);
     for (const p of Object.values(ONE_PLACES)) expect(HORIZONS[p.horizon]).toBeTruthy();
+    expect([placePalette('daylight', 'desert').ground === SKY_PALETTES.daylight.ground, placePalette('daylight', 'park'), placePalette('nightGame', 'desert')]).toEqual([false, SKY_PALETTES.daylight, SKY_PALETTES.nightGame]);
   });
   it('the cloud tile wraps and is not flat', () => {
     const n = 64, d = cloudPixels(n), at = (x: number, y: number, c: number) => d[(y * n + x) * 4 + c];
@@ -155,6 +156,31 @@ describe('the surface rule', () => {
     const h = mountOneSurfaces(s);
     expect([board.emissiveColor.r, +board.emissiveTexture!.level.toFixed(2), tint.emissiveColor.r, mask.emissiveColor.r]).toEqual([0, 0.9, 1, 1]);
     h.dispose(); expect([board.emissiveColor.r, board.emissiveTexture!.level]).toEqual([0.9, 1]);
+  });
+  it('a venue wall that looks outward is turned to the field, once, and turned back', () => {
+    const s = newScene(), wall = MeshBuilder.CreatePlane('wall_south', { width: 20, height: 7 }, s); wall.position.set(0, 3.5, 20); wall.rotation.y = Math.PI;
+    const m = new PBRMaterial('wall_mat_south', s); wall.material = m; const nz = (): number => wall.getVerticesData('normal')![2], was = nz();
+    const h = mountOneSurfaces(s); expect(nz()).toBe(-was); expect(faceIn(wall)).toBe(false);
+    h.dispose(); expect(nz()).toBe(was);
+  });
+  it('a tree in front of a sign is in its way; one behind it, past its side or far down the field is not', () => {
+    const p = { x: 0, z: 50 }, at = (x: number, z: number) => hidesSign(p, 0, -1, 5, { x, z });
+    expect([at(1, 40), at(-7, 30), at(1, 55), at(12, 40), at(0, 10)]).toEqual([true, true, false, false, false]);
+  });
+  it("a mode's glowing plain parts get a finished paint, the same mesh, and give it back", () => {
+    const s = newScene(), mat = new PBRMaterial('gp_ring_mat', s); mat.albedoColor = new Color3(0.3, 0.6, 1); box(s, 'gp_ring_1', [3, 3, 0.2]).mesh.material = mat;
+    const n = s.meshes.length, h = mountOneSurfaces(s);
+    expect(mat.albedoTexture?.name).toBe('fel_one_trim_band'); expect(mat.emissiveTexture).toBe(mat.albedoTexture); expect(s.meshes.length).toBe(n);
+    h.dispose(); expect(mat.albedoTexture).toBeNull(); expect(mat.albedoColor.b).toBe(1);
+    for (const t of Object.values(ONE_TRIM)) expect(new Set(Array.from({ length: 200 }, (_, i) => trimAt(t.paint, (i % 20) / 20, Math.floor(i / 20) / 10).join())).size, t.paint).toBeGreaterThan(1);
+  });
+  it('the land round a park court is grass; what a round builds after the first look-over is dressed too', () => {
+    const s = newScene(), land = box(s, 'venue_surround', [80, 0.1, 80]).mat;
+    const was = land.albedoColor, h = mountOneSurfaces(s, 0, true, 'park');
+    expect(h.dressed.get('venue_surround_m')).toBe('turf'); expect(land.albedoColor).not.toBe(was);
+    const late = box(s, 'green_2', [8, 0.1, 8]).mesh;
+    expect(h.sweep([late])).toBe(1);
+    h.dispose(); expect(land.albedoColor).toBe(was); expect(ONE_LAND.town).toBeUndefined();
   });
   it('a dressed material can be cloned and the copy keeps its surface', () => {
     const s = newScene(), wall = box(s, 'wall_a', [10, 4, 0.2]); mountOneSurfaces(s);

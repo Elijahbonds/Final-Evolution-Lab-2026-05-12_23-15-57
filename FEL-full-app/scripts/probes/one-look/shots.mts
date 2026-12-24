@@ -8,6 +8,7 @@
 //   PAGE=http://127.0.0.1:3991/gb.html OUT=<dir> MODES=tennis,golf PROFILES=portrait,landscape,desktop AT=5 FEEL='{"look.oneLook":1}' TAG=after npx tsx scripts/probes/one-look/shots.mts
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+import path from 'node:path';
 import { chromiumExe } from '../_chromium.mts';
 import * as tbNs from '../../../lib/babylon/core/textureBytes.ts';
 import { AUDIT_JS } from './auditPage.mts';
@@ -22,7 +23,7 @@ const INIT = `(() => {
   let vt = 1000, lastTs = -1; const raf = window.requestAnimationFrame.bind(window), rn = performance.now.bind(performance); let lr = rn();
   window.__freeze = false; window.__name = (f) => f;
   performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 1000) { vt += r - lr; lr = r; } return vt; };
-  window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; lr = rn(); if (window.__t0 !== undefined) t = Math.imul(++pf, 2654435761) >>> 0; due(); } cb(vt); });
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; if (window.__phase === 'playing') window.__go(); vt += 1000 / 60; lr = rn(); if (window.__t0 !== undefined) t = Math.imul(++pf, 2654435761) >>> 0; due(); } cb(vt); });
   let t = 7 >>> 0, pf = 0;   // each played frame starts its own random stream, so a thing that lands a frame late does not change the rest of the game
   window.__reseed = () => { t = 7 >>> 0; };
   Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
@@ -34,8 +35,20 @@ const INIT = `(() => {
   window.setInterval = (fn, ms, ...a) => { if (late() && typeof fn === 'function') { q.set(++qi, { at: vt + ms, fn: () => fn(...a), ev: ms }); return qi; } return si(fn, ms, ...a); };
   window.clearTimeout = window.clearInterval = (i) => { if (q.delete(i)) return; ct(i); ci(i); };
   const due = () => { for (const [i, e] of [...q].sort((a, b) => a[1].at - b[1].at)) if (e.at <= vt && q.has(i)) { if (e.ev) e.at = vt + e.ev; else q.delete(i); e.fn(); } };
-  let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { if (v === 'playing' && ph !== 'playing') window.__reseed(); ph = v; } });
+  // the pad, the cut backing and the clock start on the very frame play starts, not when the probe hears of it
+  window.__go = () => { if (window.__t0 !== undefined || !window.__FEL_DEV__) return;
+      const dev = window.__FEL_DEV__, e = dev.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * ${CUT}); window.__si = dev.instrument();
+      const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
+      vt = Math.max(vt, 3e5);   // the same time of day in every run: a load takes a different while each time, and a sway reads the clock
+      window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (g >= window.__at) window.__freeze = true; });
+  };
+  let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
+// SITE=<dir> answers the page's requests from the disk (the built page, then public/), so one frame needs no server and no port
+const SITE = process.env.SITE, PUB = path.resolve('public'), TYPE: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
+const fileFor = (url: string): string | null => { const rel = path.normalize(decodeURIComponent(new URL(url).pathname)).replace(/^\/+/, ''); for (const root of [SITE!, PUB]) { const f = path.join(root, rel); if (f.startsWith(root + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile()) return f; } return null; };
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const T00 = performance.now(), sec = (): string => ((performance.now() - T00) / 1000).toFixed(0) + 's';
 for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof of (process.env.PROFILES ?? 'portrait,desktop').split(',')) {
@@ -46,23 +59,17 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
   const v = VIEW[prof];
   const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.phone, hasTouch: v.phone });
   try {
+    if (SITE) await ctx.route('**/*', async (r) => { if (!r.request().url().startsWith(new URL(process.env.PAGE!).origin)) return r.abort(); const f = fileFor(r.request().url()); return f ? r.fulfill({ path: f, contentType: TYPE[path.extname(f).toLowerCase()] ?? 'application/octet-stream' }) : r.fulfill({ status: 404, body: 'not found' }); });
     await ctx.addInitScript({ content: INIT });
     const p = await ctx.newPage(); p.setDefaultTimeout(Math.max(20000, Math.min(240000, LIMIT - Date.now())));
     p.on('console', (m) => { if (/FEL-ONE|FEL-SET|\[FEL-SKY\]/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 400)}`); });
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     const feel = encodeURIComponent(process.env.FEEL ?? '{}');
     await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
-    await p.waitForFunction(() => (window as any).__phase === 'playing' || (window as any).__err, null, { polling: 300 });
-    const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
-    await p.evaluate(`(() => {
-      const dev = window.__FEL_DEV__, e = dev.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * ${CUT}); window.__si = dev.instrument();
-      const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
-      navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
-      window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (g >= window.__at) window.__freeze = true; });
-    })()`);
+    const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what); await new Promise((q) => setTimeout(q, 300)); } };
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
-    for (const end = Date.now() + Math.max(20000, Math.min(400000, LIMIT - Date.now() - 5000)); !(await p.evaluate(() => (window as any).__freeze === true));) { if (Date.now() > end) throw new Error('never reached AT'); await new Promise((q) => setTimeout(q, 300)); }
+    await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(500000, LIMIT - Date.now() - 5000)), 'never reached AT');
+    const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
       obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);

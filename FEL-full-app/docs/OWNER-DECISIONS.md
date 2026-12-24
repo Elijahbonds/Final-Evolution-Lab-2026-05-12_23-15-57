@@ -2717,4 +2717,7 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
   the same frozen frame, with every phone budget row held and the ball and players at least as easy to see. A mode that misses any of these
   stays off the list, with the reason in docs/ONE-LOOK.md. The first four modes with the FEL Look (Dunk, Dunk Duel, Skateboarding, Karate Versus) do
   not change. The other modes follow in batches after the first three.
+- **Boards carry our own names only.** The rule "no ads inside the app, in-house promos only" also covers the boards round a court. Tennis,
+  Tie Break and the volleyball gym named made-up sponsors, and some may be real companies. They read FEL, FEL Sports, Final Evolution Lab,
+  Nexus and our own modes now, with the look on or off.
 - `assumption:` starting the proof before the owner answered was the coordinator's call (reversible, and off).

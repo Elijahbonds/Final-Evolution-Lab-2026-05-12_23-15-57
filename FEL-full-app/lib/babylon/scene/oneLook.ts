@@ -82,6 +82,14 @@ export function oneLookToSun(mood: VenueMood): { x: number; y: number; z: number
   return { x: -d[0] / l, y: -d[1] / l, z: -d[2] / l };
 }
 
+/** A floodlit field: the FEL Look's night rig was tuned for a court ten metres deep; over a pitch its players stood darker than before.
+ *  More fill, a stronger edge light and a little more exposure, laid over nightMood; the first wave keeps the rig as it is. */
+export const ONE_NIGHT = { hemiIntensity: 0.68, sunIntensity: 2.7, ground: '#26303c', exposure: 1.14, kicker: { color: '#bcd6ff', intensity: 2.2 } as KickerDef };
+export function oneNight(M: MoodDef): MoodDef {
+  const { kicker: _k, ...light } = ONE_NIGHT; void _k;
+  return { ...M, ...light };
+}
+
 /** Pure: a mood with the one look's light laid over it (a copy), or the mood itself where the FEL Look already has its numbers. */
 export function oneLookMood(mood: VenueMood, M: MoodDef): MoodDef {
   const o = ONE_MOODS[mood];

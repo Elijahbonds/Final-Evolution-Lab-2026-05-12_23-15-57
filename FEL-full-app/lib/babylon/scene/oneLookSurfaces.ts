@@ -11,10 +11,11 @@
 //
 // LEFT ALONE: bodies, balls and what they carry, the marks and the lines, anything see-through, lit from inside, painted with words, or
 // already carrying a normal or detail map.
-import { Color3, Material, MaterialPluginBase, PBRMaterial, RawTexture, RegisterClass, ShaderLanguage, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
+import { Color3, LoadAssetContainerAsync, Material, MaterialPluginBase, Matrix, PBRMaterial, Quaternion, RawTexture, RegisterClass, ShaderLanguage, StandardMaterial, Texture, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, BaseTexture, Mesh, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { addStillContacts, type StillContact } from '../visual/contactShadow';
 import { encodeDetail } from '../visual/groundTextures';
+import type { Horizon } from './oneLookSky';
 import { SURFACE_SIZE, cells, noise, surfaceTexture, type SurfaceKind } from '../visual/kitSurfaces';
 
 const OWN = ['turf', 'court', 'sand', 'snow', 'plaster', 'tartan'] as const;
@@ -309,8 +310,59 @@ export const STILL_MOST = 160;
 export const DAY_BOARD = 0.5;
 /** The painted walls of a crowd and the bodies in the seats, which at night stand outside every light the venue has. */
 const NIGHT_SEATS = /^(wall_mat_|crowd_body_mat|crowd_card_mat)/;
+const turnNormals = (m: Mesh): void => { const n = m.getVerticesData(VertexBuffer.NormalKind); if (n) m.setVerticesData(VertexBuffer.NormalKind, Array.from(n, (v) => -v)); };
+/** A venue box's four painted walls are planes seen from behind: their normals look outward, so the lamps never lit the crowd painted on them
+ *  and the desktop's ambient shade blacked it out. Turn the normals of one that looks away from the field; true when it did. */
+export function faceIn(m: Mesh): boolean {
+  const n = m.getVerticesData(VertexBuffer.NormalKind);
+  if (!n || m.getTotalVertices() !== 4) return false;
+  const w = Vector3.TransformNormal(new Vector3(n[0], n[1], n[2]), m.computeWorldMatrix(true)), p = m.getAbsolutePosition(), o = (m.parent as TransformNode | null)?.getAbsolutePosition?.() ?? Vector3.Zero();
+  if (w.x * (p.x - o.x) + w.z * (p.z - o.z) <= 0) return false;
+  turnNormals(m); return true;
+}
+/** THINGS A MODE LEFT AS ONE GLOWING COLOUR, by the material they wear: the same size, the same place, a finished surface. */
+export const ONE_TRIM: Readonly<Record<string, { paint: TrimKind; repeat: number; glow: number }>> = {
+  gp_ring_mat: { paint: 'band', repeat: 10, glow: 0.3 }, gp_pad_mat: { paint: 'springboard', repeat: 1, glow: 0.16 }, gp_fan_mat: { paint: 'turbine', repeat: 1, glow: 0.12 },
+};
+export type TrimKind = 'band' | 'springboard' | 'turbine';
+const TRIM_PX = 128, hexRgb = (h: string): readonly [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const TRIM = { white: hexRgb('#f6f4ec'), orange: hexRgb('#ff7a1c'), seam: hexRgb('#5a3a22'), cyan: hexRgb('#25c4dc'), rubber: hexRgb('#262d35'), tread: hexRgb('#39434d'), steel: hexRgb('#8d99a3'), dark: hexRgb('#1c242b'), red: hexRgb('#d8392c') };
+/** Pure: a trim's colour at (u, v), 0..1. */
+export function trimAt(kind: TrimKind, u: number, v: number): readonly [number, number, number] {
+  if (kind === 'band') return u < 0.02 || (u > 0.5 && u < 0.52) ? TRIM.seam : u < 0.5 ? TRIM.orange : TRIM.white;   // a hoop to fly through: orange and white bands
+  const x = u - 0.5, y = v - 0.5;
+  if (kind === 'springboard') {   // black rubber with a tread, a cyan edge, two arrows down the line
+    if (Math.max(Math.abs(x), Math.abs(y)) > 0.44) return TRIM.cyan;
+    for (const at of [-0.16, 0.12]) if (Math.abs(x) < 0.26 && Math.abs(y - at + Math.abs(x) * 0.8 - 0.08) < 0.045) return TRIM.white;
+    return Math.hypot(((u * 14) % 1) - 0.5, ((v * 14) % 1) - 0.5) < 0.24 ? TRIM.tread : TRIM.rubber;
+  }
+  const r = Math.hypot(x, y), a = Math.atan2(y, x);   // a turbine: a steel rim, five blades with red tips, a hub
+  if (r > 0.45) return r < 0.5 ? TRIM.steel : TRIM.rubber;
+  if (r < 0.08) return TRIM.steel;
+  const blade = (((a / (Math.PI * 2)) * 5 + r * 0.7 + 10) % 1);
+  return blade < 0.42 ? (r > 0.37 ? TRIM.red : TRIM.white) : TRIM.dark;
+}
+const trimTexture = (scene: Scene, kind: TrimKind): RawTexture => {
+  const n = TRIM_PX, d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d.set([...trimAt(kind, (x + 0.5) / n, (y + 0.5) / n), 255], (y * n + x) * 4);
+  const t = RawTexture.CreateRGBATexture(d, n, n, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  t.name = `fel_one_trim_${kind}`; t.wrapU = Texture.WRAP_ADDRESSMODE; t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 4;
+  return t;
+};
+
+/** What the land round a venue's own floor is, by what stands on its horizon: a court in a park has grass past its fence, not a bare lot. */
+export const ONE_LAND: Partial<Record<Horizon, { kind: OneKind; color: string }>> = { park: { kind: 'turf', color: '#5c7a38' }, desert: { kind: 'sand', color: '#b3875a' }, coast: { kind: 'sand', color: '#cdb58a' } };
+
+/** How far in front of a sign (m) a tree is in its way, and how far past its sides. */
+export const SIGN_CLEAR = 34, SIGN_SIDE = 3;
+/** Pure: does something standing at `t` hide a sign at `p` whose face looks along (nx, nz) and is `half` wide each side? */
+export function hidesSign(p: { x: number; z: number }, nx: number, nz: number, half: number, t: { x: number; z: number }): boolean {
+  const dx = t.x - p.x, dz = t.z - p.z, f = dx * nx + dz * nz;
+  return f > 0 && f < SIGN_CLEAR && Math.abs(dx * nz - dz * nx) < half + SIGN_SIDE;
+}
+
 /** A pane between the lens and the play keeps this much of its milk. */
-export const PANE_CLEAR = 0.22;
+export const PANE_CLEAR = 0.14;
 /** Pure: is this a pane the play is seen through? Plain, upright, large and faint. */
 export function isPane(o: { alpha: number; pic: boolean; name: string; half: { x: number; y: number; z: number } }): boolean {
   const { x, y, z } = o.half;
@@ -318,7 +370,7 @@ export function isPane(o: { alpha: number; pic: boolean; name: string; half: { x
 }
 
 /** Is this a sign whose own light is painted over it? A Standard material ADDS its emissive colour to its emissive picture, so the white the signs
- *  were given (meant as "show the picture as it is") turned every sponsor board, hole sign and shot card into a blank white panel. */
+ *  were given (meant as "show the picture as it is") turned every board, hole sign and shot card into a blank white panel. */
 export function washedBoard(m: StandardMaterial): boolean {
   const e = m.emissiveColor, hi = Math.max(e.r, e.g, e.b);
   return !!m.emissiveTexture && !m.diffuseTexture && m.disableLighting && hi > 0.3 && hi - Math.min(e.r, e.g, e.b) < 0.1 && (!m.opacityTexture || m.opacityTexture === m.emissiveTexture);
@@ -330,25 +382,28 @@ export interface OneSurfacesHandle {
   /** How many still props stand on a contact shadow (phones). */
   readonly contacts: number;
   /** Dress what has arrived since (a late prop set); called by itself for a while after the mount. */
-  sweep(): number;
+  sweep(list?: readonly AbstractMesh[]): number;
   dispose(): void;
 }
 
-/** Seconds after the mount that late scenery is still looked for (a kit's models land after load()). */
+/** Things a mode moves between rounds (golf's hole): a still blob would stay where the first one stood. */
+const PER_ROUND = /^(gp_|green|pole|pin|flag|hole|cup)/;
+
+/** Seconds after the mount that the whole scene is looked over again (a kit's models land after load()); after it, only what a round builds new. */
 export const ONE_LATE_S = 20;
 
 /** Dress the scene's large still surfaces. `groundY`: the height things stand at (a flat venue), or null where the ground rolls. */
-export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day = false): OneSurfacesHandle {
+export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day = false, land?: Horizon): OneSurfacesHandle {
   const dressed = new Map<string, OneKind>(), plugins: OneSurfacePlugin[] = [], done = new WeakSet<Material>();
   const stood = new WeakSet<AbstractMesh>(), at = new TransformNode('fel_one_contacts', scene);
   const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
-  let gone = false, contacts = 0;
+  let gone = false, contacts = 0, t = 0;
   /** Blobs under the props that stand on the ground: phones only (contactShadow's pool), each mesh asked once. */
   const stand = (): void => {
-    if (groundY === null) return;
+    if (groundY === null || t > ONE_LATE_S) return;
     const list: StillContact[] = [];
     for (const m of scene.meshes) {
-      if (stood.has(m) || !m.isEnabled() || !m.isVisible || oneSurfaceSkip(m, matsOf(m)[0])) continue;
+      if (stood.has(m) || !m.isEnabled() || !m.isVisible || PER_ROUND.test(m.name) || oneSurfaceSkip(m, matsOf(m)[0])) continue;
       stood.add(m);
       const c = stillContacts(m, groundY);
       if (c.length <= STILL_MOST - contacts - list.length) list.push(...c);
@@ -359,9 +414,60 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
   /** A frozen material takes a new number only once it is thawed. */
   const awake = (mat: Material): void => { if (mat.isFrozen) { mat.unfreeze(); scene.executeWhenReady(() => { if (!gone) mat.freeze(); }); } };
   /** Boards that burn white by day, and milk on the panes the play is seen through. */
-  const quiet = (): void => {
-    for (const m of scene.meshes) for (const mat of matsOf(m)) {
+  const trims = new Map<TrimKind, RawTexture>();
+  const trim = (mat: PBRMaterial, T: { paint: TrimKind; repeat: number; glow: number }): void => {
+    if (mat.albedoTexture) return;
+    let tex = trims.get(T.paint);
+    if (!tex) { tex = trimTexture(scene, T.paint); tex.uScale = T.repeat; trims.set(T.paint, tex); }
+    const c = mat.albedoColor, e = mat.emissiveColor; awake(mat);
+    mat.albedoTexture = tex; mat.emissiveTexture = tex; mat.albedoColor = Color3.White(); mat.emissiveColor = Color3.White().scale(T.glow);
+    undo.push(() => { mat.albedoTexture = null; mat.emissiveTexture = null; mat.albedoColor = c; mat.emissiveColor = e; });
+  };
+  /** The trees a prop set stood in front of its own sign: that copy is drawn at no size. */
+  const clearSigns = (list: readonly AbstractMesh[]): void => {
+    const signs = scene.meshes.filter((m) => /^vs_board_/.test(m.name));
+    if (!signs.length) return;
+    const spots = signs.map((m) => {
+      const w = m.computeWorldMatrix(true), n = Vector3.TransformNormal(new Vector3(0, 0, -1), w), l = Math.hypot(n.x, n.z) || 1, b = m.getBoundingInfo().boundingBox.extendSize;
+      return { p: m.getAbsolutePosition(), nx: n.x / l, nz: n.z / l, half: b.x * m.absoluteScaling.x };
+    });
+    for (const m of list) {
+      const mesh = m as Mesh;
+      if (cleared.has(m) || !/^tree_/.test(m.name) || !mesh.hasThinInstances) continue;
+      cleared.add(m);
+      const world = mesh.thinInstanceGetWorldMatrices(), was = new Float32Array(world.length * 16), now = new Float32Array(world.length * 16); let hid = 0;
+      world.forEach((w, i) => {
+        w.copyToArray(was, i * 16); const at = w.getTranslation(), hide = spots.some((s) => hidesSign(s.p, s.nx, s.nz, s.half, at));
+        if (hide) { Matrix.Compose(Vector3.Zero(), Quaternion.Identity(), at).copyToArray(now, i * 16); hid++; } else w.copyToArray(now, i * 16);
+      });
+      if (!hid) continue;
+      mesh.thinInstanceSetBuffer('matrix', now, 16, true); undo.push(() => { if (!mesh.isDisposed()) mesh.thinInstanceSetBuffer('matrix', was, 16, true); });
+    }
+  };
+  /** The baked palm's middle file ships without its leaf picture (veniceBoardwalk gives it the far file's): every other place that plants it
+   *  stood under blank white leaves. The same picture, read once from the same file. */
+  let leaves: Promise<BaseTexture | null> | null = null;
+  const greenPalm = (mat: PBRMaterial): void => {
+    leaves ??= LoadAssetContainerAsync('/models/props/venice/env2/palm_hero_lod2.glb', scene).then((c) => {
+      const from = c.materials.find((m) => m.name === 'palm_frond') as PBRMaterial | undefined, tex = from?.albedoTexture ?? null;
+      if (from) from.albedoTexture = null;
+      if (tex) { const i = c.textures.indexOf(tex); if (i >= 0) c.textures.splice(i, 1); scene.addTexture(tex); undo.push(() => tex.dispose()); }
+      c.dispose(); if (gone) { tex?.dispose(); return null; }
+      return tex;
+    }).catch(() => null);   // no file, no leaves: the palm stays as it was
+    void leaves.then((tex) => { if (!tex || gone) return; awake(mat); mat.albedoTexture = tex; undo.unshift(() => { mat.albedoTexture = null; }); });
+  };
+  const cleared = new WeakSet<AbstractMesh>();
+  const quiet = (list: readonly AbstractMesh[]): void => {
+    for (const m of list) for (const mat of matsOf(m)) {
+      if (mat instanceof PBRMaterial && mat.name === 'palm_frond' && !mat.albedoTexture && !asked.has(mat)) { asked.add(mat); greenPalm(mat); continue; }
+      if (mat instanceof PBRMaterial && mat.name in ONE_TRIM) {
+        if (/^gp_fan/.test(mat.name)) { if (m.name === 'gp_fan_blades') { const own = mat.clone('gp_fan_face_mat') as PBRMaterial; m.material = own; trim(own, ONE_TRIM[mat.name]); } continue; }   // the post keeps its plain paint
+        if (!asked.has(mat)) { asked.add(mat); trim(mat, ONE_TRIM[mat.name]); }
+        continue;
+      }
       if (asked.has(mat) || !isSurfaceMat(mat) || m.skeleton) continue;
+      if (/^wall_/.test(m.name) && faceIn(m as Mesh)) undo.push(() => { turnNormals(m as Mesh); });
       asked.add(mat);
       const e = m.getBoundingInfo().boundingBox.extendSizeWorld, pic = mat.emissiveTexture;
       if (mat.alpha < 1 && isPane({ alpha: mat.alpha, pic: !!(pic || (mat instanceof PBRMaterial ? mat.albedoTexture : mat.diffuseTexture)), name: `${m.name} ${mat.name}`, half: e })) {
@@ -372,19 +478,19 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
         awake(mat); mat.emissiveColor = Color3.Black(); undo.push(() => { mat.emissiveColor = e0; });
       } else if (!day && mat instanceof PBRMaterial && NIGHT_SEATS.test(mat.name) && mat.albedoTexture && (!pic || pic === mat.albedoTexture)) {
         const was = mat.emissiveColor; awake(mat);   // a floodlit stand: the light a venue's lamps throw on its crowd
-        mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = Color3.White().scale(/^wall/.test(mat.name) ? (phone ? 0.45 : 0.8) : 0.2);
+        mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = Color3.White().scale(/^wall/.test(mat.name) ? (phone ? 0.4 : 0.6) : phone ? 0.2 : 0.4);
         undo.push(() => { mat.emissiveTexture = pic; mat.emissiveColor = was; });
       } else if (day && pic && e.length() > ONE_LARGE_M && mat instanceof PBRMaterial && !mat.unlit && Math.max(mat.emissiveColor.r, mat.emissiveColor.g, mat.emissiveColor.b) > 0.5 && !/^(sky|nexus_sky|bk_)/.test(m.name)) {
         const was = mat.emissiveColor; awake(mat); mat.emissiveColor = was.scale(DAY_BOARD); undo.push(() => { mat.emissiveColor = was; });
       }
     }
   };
-  const sweep = (): number => {
+  const sweep = (list: readonly AbstractMesh[] = scene.meshes): number => {
     if (gone || scene.isDisposed) return 0;
-    stand(); quiet();
+    clearSigns(list); stand(); quiet(list);
     const by = new Map<AnyMat, AbstractMesh[]>();
-    for (const m of scene.meshes) for (const mat of matsOf(m)) {
-      if (done.has(mat) || oneSurfaceSkip(m, mat)) continue;
+    for (const m of list) for (const mat of matsOf(m)) {
+      if (done.has(mat) || mat.name in ONE_TRIM || oneSurfaceSkip(m, mat)) continue;
       (by.get(mat as AnyMat) ?? by.set(mat as AnyMat, []).get(mat as AnyMat)!).push(m);
     }
     let n = 0;
@@ -400,13 +506,15 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
       const e = big.getBoundingInfo().boundingBox.extendSizeWorld, flat = e.y < Math.min(e.x, e.z) * 0.35;
       const tex = mat instanceof PBRMaterial ? mat.albedoTexture : mat.diffuseTexture;
       const detail = mat.detailMap?.isEnabled && !!mat.detailMap.texture;
-      const kind = oneSurfaceKind({ mesh: big.name, material: mat.name, rgb: colourOf(mat), flat, detail: detail ? mat.detailMap.texture!.name : undefined });
+      const own = land && big.name === 'venue_surround' ? ONE_LAND[land] : undefined, was = mat instanceof PBRMaterial ? mat.albedoColor : null;
+      const kind = own?.kind ?? oneSurfaceKind({ mesh: big.name, material: mat.name, rgb: colourOf(mat), flat, detail: detail ? mat.detailMap.texture!.name : undefined });
       const p = (mat.pluginManager?.getPlugin(ONE_SURFACE_PLUGIN) as OneSurfacePlugin | null | undefined) ?? new OneSurfacePlugin(mat);
       p.kind = kind; p.texture = oneSurfaceTexture(scene, kind);
-      p.weight = (detail ? 0.5 : tex ? PAINTED_WEIGHT : 1) * (/^green(_|$)/.test(big.name) ? 0.6 : 1);   // a putting green is cut close
+      p.weight = (own ? 1 : detail ? 0.5 : tex ? PAINTED_WEIGHT : 1) * (/^green(_|$)/.test(big.name) ? 0.6 : 1);   // a putting green is cut close
       p.foot = [groundY ?? 0, 0.55, groundY !== null && !flat && Math.abs(low - groundY) < 0.4 ? 0.45 : 0];
       const frozen = mat.isFrozen;
       if (frozen) mat.unfreeze();
+      if (own && was && mat instanceof PBRMaterial) { mat.albedoColor = Color3.FromHexString(own.color).toLinearSpace(); undo.push(() => { mat.albedoColor = was; }); }
       p.isEnabled = true;
       if (frozen) scene.executeWhenReady(() => { if (!gone) mat.freeze(); });
       plugins.push(p); dressed.set(mat.name, kind); n++;
@@ -415,18 +523,19 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
   };
   const first = sweep();
   console.info(`[FEL-ONE] surfaces: ${first} materials dressed, ${contacts} props stood on the ground`);
-  let t = 0, next = 1, dirty = false;
-  const born = scene.onNewMeshAddedObservable.add(() => { dirty = true; });
+  let next = 1, fresh: AbstractMesh[] = [];
+  const born = scene.onNewMeshAddedObservable.add((m) => { fresh.push(m); });
   const late = scene.onBeforeRenderObservable.add(() => {
     t += Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
     if (t < next) return;
     next = t + 1;
-    if (dirty) { dirty = false; sweep(); }
-    if (t > ONE_LATE_S) stop();
+    if (!fresh.length) return;
+    const list = fresh.filter((m) => !m.isDisposed()); fresh = [];
+    if (t > ONE_LATE_S) sweep(list); else sweep();
   });
   const stop = (): void => { scene.onNewMeshAddedObservable.remove(born); scene.onBeforeRenderObservable.remove(late); };
   return {
     dressed, sweep, get contacts() { return contacts; },
-    dispose() { gone = true; stop(); for (const p of plugins) p.isEnabled = false; plugins.length = 0; for (const u of undo.splice(0)) u(); at.dispose(); },
+    dispose() { gone = true; stop(); for (const p of plugins) p.isEnabled = false; plugins.length = 0; for (const u of undo.splice(0)) u(); for (const x of trims.values()) x.dispose(); trims.clear(); at.dispose(); },
   };
 }
