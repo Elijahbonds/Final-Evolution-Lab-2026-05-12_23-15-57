@@ -112,9 +112,11 @@ so it was left. The ball skin called HOOPBUS and the bus in the basketball scene
 
 Each batch: photograph on phone and desktop, fix what its row above says, same bar as the first three, then join the list.
 
-1. **1v1, 3v3, 3-Point.** Most played, and players come out dark at sunset. The bar here: faces show shape and clear eyes, and white cloth
-   reads white to warm. Needs: the dusk light in the shared code, tuned on faces with the lane that builds the new player. Court and beach
-   are already good.
+1. **1v1, 3v3, 3-Point.** Most played, and players come out dark at sunset. 1v1 goes first. The bar here: faces show shape and clear eyes, and
+   white cloth reads white to warm. A light test by the lane that builds the new player found that the venue's light makes the kit grey and
+   most of the face dark, and that the Dunk's light rig does not cure it. No fix is chosen until that lane has measured one factor at a time.
+   Two limits: 1v1 keeps its pink sunset (the Dunk's rig swapped it for a flat beige sky, which is worse), and `look.bodyFormLight` stays at
+   0.3, the owner's own choice. Court and beach are already good.
 2. **Tie Break, Home Run Derby, Baseball, Penalty, Sprint.** The same faults as the first three, so the shared code does most of it. Beyond it:
    the ballpark's muddy field colour and flat wall, Penalty's and Sprint's stands.
 3. **Free Run, Surf, Big Air.** The worst frames and the largest gain, but the shared code alone is not enough: Free Run's boxes need to become
