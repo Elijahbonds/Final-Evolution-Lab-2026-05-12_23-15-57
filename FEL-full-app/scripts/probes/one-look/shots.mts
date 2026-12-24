@@ -22,8 +22,9 @@ const INIT = `(() => {
   let vt = 1000, lastTs = -1; const raf = window.requestAnimationFrame.bind(window), rn = performance.now.bind(performance); let lr = rn();
   window.__freeze = false; window.__name = (f) => f;
   performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 1000) { vt += r - lr; lr = r; } return vt; };
-  window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; lr = rn(); due(); } cb(vt); });
-  let t = 7 >>> 0; window.__reseed = () => { t = 7 >>> 0; };
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; vt += 1000 / 60; lr = rn(); if (window.__t0 !== undefined) t = Math.imul(++pf, 2654435761) >>> 0; due(); } cb(vt); });
+  let t = 7 >>> 0, pf = 0;   // each played frame starts its own random stream, so a thing that lands a frame late does not change the rest of the game
+  window.__reseed = () => { t = 7 >>> 0; };
   Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
   const D = 1.7e12; Date.now = () => D;
   // in play a timer waits on the virtual clock too, so a before and an after reach the same moment however long a frame took to draw
@@ -60,7 +61,8 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
       e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (g >= window.__at) window.__freeze = true; });
     })()`);
-    await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
+    // asked from here, not by a timer in the page: the page's own timers stand still with its clock
+    for (const end = Date.now() + Math.max(20000, Math.min(400000, LIMIT - Date.now() - 5000)); !(await p.evaluate(() => (window as any).__freeze === true));) { if (Date.now() > end) throw new Error('never reached AT'); await new Promise((q) => setTimeout(q, 300)); }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
       obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);

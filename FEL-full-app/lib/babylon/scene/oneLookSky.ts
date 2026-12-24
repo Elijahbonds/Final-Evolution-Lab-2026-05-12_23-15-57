@@ -48,7 +48,7 @@ export interface SkyPalette {
 /** The hour's colours. Gamma-space, before the rig's tone mapping. */
 export const SKY_PALETTES: Record<VenueMood, SkyPalette> = {
   daylight: { top: '#2f7cc8', mid: '#76b4e4', horizon: '#dcebf0', ground: '#7f9a72', far: '#8fb0bd', near: '#4d7355', cloudLit: '#ffffff', cloudShade: '#a9bccb', sun: '#fff1cf', cover: 0.46, glow: 0.35, stars: 0, windows: 0 },
-  goldenHour: { top: '#5f93b4', mid: '#e6c79a', horizon: '#ffd58c', ground: '#8a7f55', far: '#c39a78', near: '#5f5a3c', cloudLit: '#fff0d0', cloudShade: '#c89a86', sun: '#ffcf86', cover: 0.44, glow: 0.7, stars: 0, windows: 0.2 },
+  goldenHour: { top: '#5f93b4', mid: '#e6c79a', horizon: '#ffd58c', ground: '#827c4c', far: '#c39a78', near: '#575a38', cloudLit: '#fff0d0', cloudShade: '#c89a86', sun: '#ffcf86', cover: 0.44, glow: 0.7, stars: 0, windows: 0.2 },
   overcast: { top: '#93a6b6', mid: '#bccad4', horizon: '#dde3e4', ground: '#87937c', far: '#a4b3b8', near: '#667a68', cloudLit: '#f1f4f5', cloudShade: '#93a1ad', sun: '#ffffff', cover: 0.72, glow: 0.08, stars: 0, windows: 0 },
   alpine: { top: '#2f74bd', mid: '#83b7e4', horizon: '#e4eef6', ground: '#c9d6e4', far: '#a9c0d8', near: '#6f8ca6', cloudLit: '#ffffff', cloudShade: '#b4c6d8', sun: '#fff4dc', cover: 0.4, glow: 0.3, stars: 0, windows: 0 },
   dusk: { top: '#2c3f66', mid: '#86828f', horizon: '#ffb070', ground: '#5f5148', far: '#9c7a72', near: '#40404a', cloudLit: '#ffc795', cloudShade: '#6d6a80', sun: '#ffb066', cover: 0.5, glow: 0.8, stars: 0.15, windows: 0.7 },
@@ -179,10 +179,15 @@ class OneSkyPlugin extends MaterialPluginBase {
           float px = max(fwidth(oY), 0.0006) * 1.2;
           vec3 farC = mix(felOsFar, felOsHor, 0.45 + 0.35 * smoothstep(r1, 0.0, oY));
           c = mix(c, farC, smoothstep(r1 + px, r1 - px, oY));
-          vec3 g = mix(felOsHor, felOsGnd, 0.4 + 0.6 * smoothstep(0.0, 0.08, -oY));
+          vec3 g = mix(felOsHor, felOsGnd, 0.3 + 0.7 * smoothstep(0.0, 0.1, -oY));
+          if (sea < 0.5 && oY < 0.0) {   // the land past the venue's own edge: patches and scrub laid flat, not a band of one colour
+            vec2 gp = oD.xz / max(-oY, 0.02); float gn = texture2D(felOneCloud, gp * 0.05).g * 0.55 + texture2D(felOneCloud, gp * 0.21).r * 0.45, gk = smoothstep(0.015, 0.07, -oY);
+            g *= 1.0 + (gn - 0.5) * 0.7 * gk;
+            g = mix(g, felOsNear, smoothstep(0.5, 0.66, texture2D(felOneCloud, gp * 0.033 + 0.4).g) * 0.6 * gk);
+          }
           if (sea > 0.5) g = mix(mix(felOsHor, felOsTop, 0.45), felOsTop * 0.72, smoothstep(0.0, 0.2, -oY)) + felOsSunC.rgb * pow(max(dot(normalize(oD.xz), normalize(felOsSun.xz + 0.0001)), 0.0), 60.0) * 0.3;
           c = mix(c, g, smoothstep(px, -px, oY));
-          c = mix(c, mix(near, felOsHor, 0.22 + 0.2 * smoothstep(r2, 0.0, oY)), smoothstep(r2 + px, r2 - px, oY) * smoothstep(sea > 0.5 ? -0.03 : -0.14, sea > 0.5 ? -0.004 : -0.05, oY));   // on land the near line stands down to where the venue's own ground ends
+          c = mix(c, mix(near, felOsHor, 0.22 + 0.2 * smoothstep(r2, 0.0, oY)), smoothstep(r2 + px, r2 - px, oY) * smoothstep(sea > 0.5 ? -0.03 : -0.07, sea > 0.5 ? -0.004 : -0.02, oY));   // on land the near line stands down to where the venue's own ground ends
           float level = 1.0;
           #ifdef EMISSIVE
             level = vEmissiveInfos.y;   // a weather's night still dims the sky

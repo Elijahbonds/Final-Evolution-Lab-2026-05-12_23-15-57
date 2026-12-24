@@ -37,7 +37,7 @@ export function paintCrowdOne(ctx: Ctx, W: number, H: number, o: OneCrowdOpts): 
     const off = (row % 2) * 0.5;
     for (let i = 0; i < per; i++) {
       const gone = r() < 0.06, cx0 = (i + off + 0.5) * pitch + (r() - 0.5) * pitch * 0.34, stand = r() < 0.16, big = 0.86 + r() * 0.28;
-      const cloth = r() < 0.06 ? o.accent : r() < 0.22 ? pick(CROWD_BRIGHT) : pick(CROWD_CLOTHES), skin = pick(CROWD_SKIN), hair = pick(CROWD_HAIR), arms = r(), hat = r() < 0.14, lean = (r() - 0.5) * pitch * 0.14, band = r() < 0.22 ? pick(CROWD_CLOTHES) : null;
+      const cloth = r() < 0.04 ? o.accent : r() < 0.22 ? pick(CROWD_BRIGHT) : pick(CROWD_CLOTHES), skin = pick(CROWD_SKIN), hair = pick(CROWD_HAIR), arms = r(), hat = r() < 0.14, lean = (r() - 0.5) * pitch * 0.14, band = r() < 0.22 ? pick(CROWD_CLOTHES) : null;
       if (gone) continue;
       const bw = pitch * 0.86 * big, bh = pitch * (stand ? 1.42 : 0.98) * (0.92 + r() * 0.16), base = y0 + rowH * 0.94, top = base - bh, hr = pitch * 0.205 * (0.94 + r() * 0.12);
       for (const cx of cx0 + bw > W ? [cx0, cx0 - W] : [cx0]) {

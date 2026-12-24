@@ -1,8 +1,11 @@
 // lane/one-look: the automatic check of the one look (docs/ONE-LOOK.md). Takes what shots.mts wrote about a frozen frame and fails it.
 //   npx tsx scripts/probes/one-look/check.mts <file.json> ...   (exit 1 when a frame fails)
 import fs from 'node:fs';
-import { BAKE_SHOWS, onePlace, type PlaceKind } from '../../../lib/babylon/scene/oneLookSky';
-import { FEL_LOOK_FIRST_WAVE } from '../../../lib/babylon/scene/lookPolicy';
+import type { PlaceKind } from '../../../lib/babylon/scene/oneLookSky';
+import * as skyNs from '../../../lib/babylon/scene/oneLookSky';
+import * as polNs from '../../../lib/babylon/scene/lookPolicy';
+const { BAKE_SHOWS, onePlace } = (skyNs as unknown as { default?: typeof skyNs }).default ?? skyNs;   // a .ts module read from an .mts one lands on `default`
+const { FEL_LOOK_FIRST_WAVE } = (polNs as unknown as { default?: typeof polNs }).default ?? polNs;
 
 export interface FrameAudit {
   modeId: string | null; place?: string | null; tier: string | null; oneLook: unknown; body: number; discs: number;

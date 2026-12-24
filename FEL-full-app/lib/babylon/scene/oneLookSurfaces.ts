@@ -307,6 +307,8 @@ export const STILL_MOST = 160;
 
 /** A board painted with light (an ad, a scoreboard's frame) in daylight glows at this much of itself, or the sun burns it white. */
 export const DAY_BOARD = 0.5;
+/** The painted walls of a crowd and the bodies in the seats, which at night stand outside every light the venue has. */
+const NIGHT_SEATS = /^(wall_mat_|crowd_body_mat|crowd_card_mat)/;
 /** A pane between the lens and the play keeps this much of its milk. */
 export const PANE_CLEAR = 0.22;
 /** Pure: is this a pane the play is seen through? Plain, upright, large and faint. */
@@ -339,6 +341,7 @@ export const ONE_LATE_S = 20;
 export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day = false): OneSurfacesHandle {
   const dressed = new Map<string, OneKind>(), plugins: OneSurfacePlugin[] = [], done = new WeakSet<Material>();
   const stood = new WeakSet<AbstractMesh>(), at = new TransformNode('fel_one_contacts', scene);
+  const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
   let gone = false, contacts = 0;
   /** Blobs under the props that stand on the ground: phones only (contactShadow's pool), each mesh asked once. */
   const stand = (): void => {
@@ -367,6 +370,10 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
         const e0 = mat.emissiveColor, l0 = pic!.level;
         if (!lifted.has(pic!)) { lifted.add(pic!); pic!.level = l0 * Math.max(e0.r, e0.g, e0.b); undo.push(() => { pic!.level = l0; }); }
         awake(mat); mat.emissiveColor = Color3.Black(); undo.push(() => { mat.emissiveColor = e0; });
+      } else if (!day && mat instanceof PBRMaterial && NIGHT_SEATS.test(mat.name) && mat.albedoTexture && (!pic || pic === mat.albedoTexture)) {
+        const was = mat.emissiveColor; awake(mat);   // a floodlit stand: the light a venue's lamps throw on its crowd
+        mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = Color3.White().scale(/^wall/.test(mat.name) ? (phone ? 0.45 : 0.8) : 0.2);
+        undo.push(() => { mat.emissiveTexture = pic; mat.emissiveColor = was; });
       } else if (day && pic && e.length() > ONE_LARGE_M && mat instanceof PBRMaterial && !mat.unlit && Math.max(mat.emissiveColor.r, mat.emissiveColor.g, mat.emissiveColor.b) > 0.5 && !/^(sky|nexus_sky|bk_)/.test(m.name)) {
         const was = mat.emissiveColor; awake(mat); mat.emissiveColor = was.scale(DAY_BOARD); undo.push(() => { mat.emissiveColor = was; });
       }
