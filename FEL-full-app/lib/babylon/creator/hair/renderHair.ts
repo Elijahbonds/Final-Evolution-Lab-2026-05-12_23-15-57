@@ -29,6 +29,7 @@ import type { CreatorPart } from '../../../creator/look/doc';
 import type { ResolvedHair } from '../../../creator/look/hair';
 import { isCovering } from '../../../creator/look/hair';
 import { boneNode, findBone } from '../../anim/boneLookup';
+import { feel } from '@/lib/feel-panel/feel';
 import { absRest, isPaintBody } from '../paint/surfaceMap';
 import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf } from '../clothes/bodyField';
@@ -37,6 +38,7 @@ import { buildSwingRig, disposeSwingRig, type SwingRig } from '../parts/swing';
 import { headFieldOf, type HeadField } from './headField';
 import { buildHair, hairGeometryKey, type HairGeo } from './build';
 import { K } from './geo';
+import { HAIR_FOLLOW } from './headSkin';
 import type { HairTier } from './headKit';
 
 /** Built geometries kept (each ~0.1–1 MB). */
@@ -62,6 +64,9 @@ interface HairState {
 const states = new WeakMap<TransformNode, HairState>();
 const materials = new WeakMap<Scene, PBRMaterial>();
 
+/** Knob `art.hairFollow`: 1 = the hair is bound like the skin under it (headSkin.ts); 0 = by height alone, as before. */
+export const readHairFollow = (): boolean => feel('art.hairFollow', HAIR_FOLLOW) >= 0.5;
+
 export const isHairMesh = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felHair?: boolean } | null | undefined)?.felHair;
 
 /** The static hair mesh on a body (null when it wears none), for the shape morph and probes. */
@@ -83,11 +88,11 @@ export function hairTierOf(root: TransformNode): HairTier {
   return (root.getScene()?.metadata as { felTier?: string } | undefined)?.felTier === 'mobile' ? 'mobile' : 'desktop';
 }
 
-export function hairGeometry(H: HeadField, hair: ResolvedHair, o: { tier: HairTier; cover: 'none' | 'compress'; sway: boolean; winding: 1 | -1 }): { key: string; geo: HairGeo } {
+export function hairGeometry(H: HeadField, hair: ResolvedHair, o: { tier: HairTier; cover: 'none' | 'compress'; sway: boolean; winding: 1 | -1; follow?: boolean }): { key: string; geo: HairGeo } {
   const key = `${H.key}|${hairGeometryKey(hair, o)}|${o.winding}`;
   let geo = cache.get(key);
   if (geo) { cache.delete(key); cache.set(key, geo); return { key, geo }; }
-  geo = buildHair(H, hair, { tier: o.tier, cover: o.cover, sway: o.sway, winding: o.winding });
+  geo = buildHair(H, hair, { tier: o.tier, cover: o.cover, sway: o.sway, winding: o.winding, follow: o.follow });
   cache.set(key, geo);
   while (cache.size > HAIR_CACHE_MAX) cache.delete(cache.keys().next().value as string);
   return { key, geo };
@@ -398,7 +403,7 @@ export function syncHair(
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }
   const tier = hairTierOf(root);
-  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding });
+  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow() });
   const colourKey = hairColourKey(eff);
   const scene = root.getScene();
   const mat = hairMaterial(scene);

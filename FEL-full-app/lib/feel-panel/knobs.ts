@@ -4908,6 +4908,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
   },
   {
+    id: 'art.hairFollow', label: 'Hair: moves with the head and the skin under it (1) / rides the neck, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creator/hair/headSkin.ts HAIR_FOLLOW',
+    hint: 'The code-built hair and beards on both kit bodies, every tier. The hair was fixed to the neck and not to the head (its height band ran upside down), so when a player turned, nodded or looked up the hair stayed behind and the skull came out of it: the bald patch at the back of the head. 1 = each strand is bound the way the skin under it is, and by height away from the skin; a beard follows the jaw. Same style, colour and shape, no extra draw or mesh. 0 = as before. Applies to the next spawned body, or the next look change.',
+  },
+  {
     id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: kept out of the shadow map from the moment they land (1) / from the first distance check (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
     hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then, in the modes listed in CROWD_PHONE_CAST_ROWS, each one added only after its own phone row was measured upright and sideways. The fight modes and the Coast towns are not listed yet and stay as before. 0 = as before everywhere.',
@@ -4961,6 +4966,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
     hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
+  },
+  // ── play-fixes-b (lane/play-fixes-b, 2026-12-24): the soccer keeper saves what crosses his hands ──
+  {
+    id: 'soccer.keeperFullPath', label: 'Soccer: the keeper off his line saves along the whole path of the ball (1) / only where it ends each frame (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Soccer',
+    source: 'lib/babylon/modes/precisionModes.ts KEEPER_FULL_PATH',
+    hint: 'The breakaway. At 0 most shots he reads and gets to go through him, because the save is asked once a frame. At 1 it is asked at every step of the flight. His reach, speed, reads and timing are the same, so scoring is harder. Goals off random seeded shots 47 to 39 in 100; a player who puts it where he is not scores as before. 0 = as before.',
+  },
+  {
+    id: 'art.tintedPlacesOwn', label: 'Scenery placed both plain and tinted stands where it was put (1) / the tinted copies are drawn at the plain ones places (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/visual/VenueProps.ts TINTED_PLACES_OWN',
+    hint: 'Aero Aces canyon, glacier and volcano: 390 rocks and pines along the edges of the course that were never drawn, let into the slopes they stand on. Also a Nexus Studio place that tints a kit model its venue already has. Read when the mode loads. 0 = as before.',
   },
   // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
   {
