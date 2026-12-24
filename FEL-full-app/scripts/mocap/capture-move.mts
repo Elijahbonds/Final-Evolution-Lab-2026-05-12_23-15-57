@@ -20,7 +20,7 @@ if (!clip || clip.startsWith('--') || !(to > from)) die('usage: capture-move.mts
 const OUT = path.resolve(opt('out') ?? path.join(process.env.TMPDIR ?? '/tmp', 'capture-move')); mkdirSync(OUT, { recursive: true });
 const bodies = (opt('body') ?? 'both') === 'both' ? ['hero', 'today'] : [opt('body')!];
 const run = (cmd: string, args: string[], env: Record<string, string> = {}) => { const r = spawnSync(cmd, args, { cwd: APP, encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 1 << 28 }); if (r.status !== 0) die(`${cmd} ${args[1] ?? ''} failed:\n${(r.stdout + r.stderr).split('\n').slice(-12).join('\n')}`); return r.stdout; };
-const sheet = (body: string, bin: string, compare: boolean) => run('npx', ['tsx', 'scripts/probes/motion-bar/clip-sheet.mts', body, bin, `${clip}:${opt('frames') ?? 12}`], { JOINTS: '1', FEEL: '{"anim.captureMovesOn":0}', ...(compare ? { COMPARE: '{"anim.captureMovesOn":2}' } : {}) });
+const sheet = (body: string, bin: string, compare: boolean) => run('npx', ['tsx', 'scripts/probes/motion-bar/clip-sheet.mts', body, bin, `${clip}:${opt('frames') ?? 12}`], { JOINTS: '1', MODE: clip.startsWith('ex_') ? 'library' : process.env.MODE ?? 'onevone', FEEL: '{"anim.captureMovesOn":0}', ...(compare ? { COMPARE: '{"anim.captureMovesOn":2}' } : {}) });
 
 const cfg = JSON.parse(readFileSync(CFG, 'utf8')) as { note: string; clips: Record<string, Record<string, unknown>> };
 if (!flag('check')) {

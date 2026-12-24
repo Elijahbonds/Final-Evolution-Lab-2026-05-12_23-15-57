@@ -3,6 +3,7 @@
 // It is for iterating on a clip in seconds: the game's own layers (posture, foot planting, hand reach) are NOT applied, so a verdict on the
 // game is the 1v1 rig's (../hoops-gap/drive.mjs), never this.
 //   npx tsx scripts/probes/motion-bar/clip-sheet.mts <today|hero> <out.bin> "<clip>[@t0-t1][:n]" ...      (default: the whole clip, 12 frames)
+//   "scan:<prefix,prefix>" as the only clip: no picture; every clip of the mode with those prefixes put through scripts/mocap/clip-checks.mts, worst first
 //   env COMPARE='{"knob":1}' (every clip twice: as FEEL has it, then with these knobs too, one row each)  MODE=onevone  FEEL='{"knob":1}'  JOINTS=1 (also write every joint's place and turn per frame at 60 fps, <out>.joints.json)
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,7 @@ const BODY: Record<string, { file: string; show: RegExp }> = {
 };
 const feelMod = await imp('lib/feel-panel/feel.ts');
 if (process.env.FEEL) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.FEEL))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); }
-const { registerAuthoredClips } = await imp('lib/babylon/anim/authored/index.ts');
+const { registerAuthoredClips, buildAuthoredClip } = await imp('lib/babylon/anim/authored/index.ts');
 const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
 const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
 const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
@@ -32,10 +33,23 @@ const sk = c.skeletons[0];
 console.log('skeletons', c.skeletons.length);
 const nodes = sk.bones.map((x) => x.getTransformNode()!);
 const bindQ = nodes.map((n) => (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone()), bindP = nodes.map((n) => n.position.clone());
-const names = SPECS.map((s) => s.split(/[@:]/)[0]);
-const build = (): Map<string, BABYLON.AnimationGroup> => { const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n: string) => names.includes(n)); return (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups; };
+const scan = SPECS[0]?.startsWith('scan:') ? SPECS[0].slice(5).split(',') : null;
+const names = scan ? (await import('node:fs')).readFileSync(path.join(APP, 'lib/babylon/anim/authored/index.ts'), 'utf8').match(/^ {4}\['([a-z0-9_]+)'|(?<=\], )\['([a-z0-9_]+)'/gm)!.map((x) => x.replace(/[^a-z0-9_]/g, '')).filter((n) => scan.some((p) => n.startsWith(p))) : SPECS.map((s) => s.split(/[@:]/)[0]);
+const build = (): Map<string, BABYLON.AnimationGroup> => { const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.includes(n))); for (const n of names) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ return (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups; };
 const sets: { tag: string; groups: Map<string, BABYLON.AnimationGroup> }[] = [{ tag: '', groups: build() }];
 if (process.env.COMPARE) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.COMPARE))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); sets[0].tag = 'now '; sets.push({ tag: 'new ', groups: build() }); }
+if (scan) {
+  const { clipChecks } = await imp('scripts/mocap/clip-checks.mts'); const rows: [string, Record<string, number>, string][] = [];
+  const P0 = (g: BABYLON.AnimationGroup, t: number) => { nodes.forEach((n, i) => { n.rotationQuaternion = bindQ[i].clone(); n.position.copyFrom(bindP[i]); }); for (const ta of g.targetedAnimations) (ta.target as unknown as Record<string, unknown>)[ta.animation.targetProperty] = (ta.animation.evaluate(t * ta.animation.framePerSecond) as { clone(): unknown }).clone(); for (const r of c.rootNodes) { r.computeWorldMatrix(true); for (const d of r.getDescendants(false)) (d as BABYLON.TransformNode).computeWorldMatrix?.(true); } };
+  for (const [n, g] of sets[0].groups) {
+    if (!g.targetedAnimations.length) continue; const dur = (g.to - g.from) / g.targetedAnimations[0].animation.framePerSecond, p: number[][][] = [], q: number[][][] = [];
+    for (let f = 0; f <= Math.round(dur * 60); f++) { P0(g, Math.min(dur, f / 60)); p.push(nodes.map((x) => { const v = x.getAbsolutePosition(); return [v.x, v.y, v.z]; })); q.push(nodes.map((x) => { const r = x.rotationQuaternion!; return [r.x, r.y, r.z, r.w]; })); }
+    const notes = { pops: [] as string[], tightest: '', fastest: '' }; rows.push([`${n} (${dur.toFixed(2)} s)`, clipChecks({ fps: 60, names: nodes.map((x) => x.name), p, q }, false, '', notes), notes.pops.slice(0, 4).join(', ')]);
+  }
+  rows.sort((a, b) => b[1].pops - a[1].pops || b[1].underCm - a[1].underCm); console.log(`${rows.length} clips: with a hard pop ${rows.filter((r) => r[1].pops).length}, a foot over 2 cm under the floor ${rows.filter((r) => r[1].underCm > 2).length}, a knee the wrong way ${rows.filter((r) => r[1].backDeg > 5).length}`);
+  for (const [n, k, w] of rows) if (k.pops || k.underCm > 2 || k.backDeg > 5) console.log(`${n.padEnd(40)} pops ${k.pops} (severe ${k.severe})  under ${k.underCm} cm  slide ${k.slideCm}  knee ${k.backDeg}  top ${k.topDegS}/s  ${w}`);
+  writeFileSync(OUT, JSON.stringify(rows)); process.exit(0);
+}
 const meshes = c.meshes.filter((m) => m.getTotalVertices() > 0 && (b.show.test(m.name) || b.show.test(m.parent?.name ?? '')) && m.isEnabled());
 if (!meshes.length) { console.error('no meshes shown; the body has: ' + c.meshes.map((m) => m.name + ':' + m.getTotalVertices() + ':' + m.isEnabled()).join(' ')); process.exit(1); }
 const parts = meshes.map((m) => ({ m, idx: Uint32Array.from(m.getIndices()!), pos: Float32Array.from(m.getVerticesData(VertexBuffer.PositionKind)!), w: m.getVerticesData(VertexBuffer.MatricesWeightsKind), j: m.getVerticesData(VertexBuffer.MatricesIndicesKind) }));

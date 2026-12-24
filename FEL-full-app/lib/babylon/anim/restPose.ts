@@ -17,6 +17,7 @@
 //   keeps it out of the torso) wins. The original pose is always restored.
 // Deterministic, rig-agnostic, ~1ms once per character spawn.
 
+import { clipPopsOn, easeTrackPops } from './clipPops';
 import { Animation, AnimationGroup, Quaternion, Vector3 } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode, findBone } from './boneLookup';
@@ -155,7 +156,9 @@ export function buildQuatClip(
   const group = new AnimationGroup(name, scene);
   let added = 0;
 
-  for (const [boneName, keys] of Object.entries(bones)) {
+  const ease = clipPopsOn();   // lane/motion-bar: the pops in the clip's own keys (knob anim.clipPopsOn, 0 = the keys as they come)
+  for (const [boneName, given] of Object.entries(bones)) {
+    const keys = ease && given.length > 1 ? easeTrackPops(given, durationSec) : given;
     const node = nodeOf(skeleton, boneName);
     if (!node) {
       console.warn(`[FEL-ANIM] buildQuatClip(${name}): bone "${boneName}" not in skeleton`);

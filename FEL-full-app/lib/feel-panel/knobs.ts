@@ -4055,6 +4055,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/captureClip.ts CAPTURE_MOVES_ON',
     hint: 'Read when the clips are built (a new game). On trial now: the dunk gather, the power slam and the landing crouch, from one take with every bone kept (the hips tip, the ribs turn against them, the shoulders, head, wrists and feet move). Same names, same lengths, same contact moment, so no timing of the game changes. Every mode that plays those clips gets them.',
   },
+  {
+    id: 'anim.clipPopsOn', label: 'Pops inside the clips themselves: played as they are (0) / eased where they are (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/clipPops.ts CLIP_POPS_ON',
+    hint: 'Read when the clips are built (a new game). A bone that jumps in one frame inside a clip (37 of the 158 hoops clips have one; the stepping defensive slide has six in each step) is spread over the few frames either side. Nothing starts later, no clip gets longer, and a clip without a pop is not touched. Reaches every mode that builds these clips.',
+  },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
     id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',
