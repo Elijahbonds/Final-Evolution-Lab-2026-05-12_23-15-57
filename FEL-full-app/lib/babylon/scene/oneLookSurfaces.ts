@@ -15,7 +15,7 @@ import { Color3, LoadAssetContainerAsync, Material, MaterialPluginBase, Matrix, 
 import type { AbstractEngine, AbstractMesh, BaseTexture, Mesh, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { addStillContacts, type StillContact } from '../visual/contactShadow';
 import { encodeDetail } from '../visual/groundTextures';
-import { netTexture } from './oneLookField';
+import { netTexture, uprightNet } from './oneLookField';
 import type { Horizon } from './oneLookSky';
 import { SURFACE_SIZE, cells, noise, surfaceTexture, type SurfaceKind } from '../visual/kitSurfaces';
 
@@ -490,9 +490,9 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
       asked.add(mat);
       const e = m.getBoundingInfo().boundingBox.extendSizeWorld, pic = mat.emissiveTexture;
       if (mat instanceof PBRMaterial && m.name === 'net' && mat.alpha < 1 && !mat.albedoTexture) {   // a net, not a sheet of milky glass
-        const tex = netTexture(scene), a0 = mat.alpha, c0 = mat.albedoColor, l0 = mat.useAlphaFromAlbedoTexture; awake(mat);
+        const tex = netTexture(scene), uv0 = uprightNet(m as Mesh), a0 = mat.alpha, c0 = mat.albedoColor, l0 = mat.useAlphaFromAlbedoTexture; awake(mat);
         mat.albedoTexture = tex; mat.useAlphaFromAlbedoTexture = true; mat.albedoColor = Color3.White(); mat.alpha = 1;
-        undo.push(() => { mat.albedoTexture = null; mat.useAlphaFromAlbedoTexture = l0; mat.albedoColor = c0; mat.alpha = a0; tex.dispose(); });
+        undo.push(() => { mat.albedoTexture = null; mat.useAlphaFromAlbedoTexture = l0; mat.albedoColor = c0; mat.alpha = a0; tex.dispose(); if (uv0 && !m.isDisposed()) (m as Mesh).setVerticesData(VertexBuffer.UVKind, uv0); });
         continue;
       }
       if (day && mat instanceof PBRMaterial && pic && (/^fel_sign/.test(pic.name) || /^wall_mat_/.test(mat.name))) {

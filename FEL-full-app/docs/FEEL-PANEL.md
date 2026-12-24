@@ -8629,7 +8629,7 @@ With bots alone (24 matches each) the supers land about 3 times a match and hard
 
 | Knob | Default | What it does |
 |---|---|---|
-| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football, golf, 1v1, 3v3 and 3-Point wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
+| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football, golf, 1v1, 3v3, 3-Point, Tie Break, Home Run Derby, Baseball, Penalty and Sprint wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
 
 The Dunk, the Dunk Duel, Skateboarding and Karate Versus never change with it. **Looks only:** light, sky, surfaces, contact shadows on phones,
 the crowd's clothes, readable boards, clearer glass on the tennis court, and a finished paint on golf's rings and springboard (same size, same

@@ -3,8 +3,9 @@
 The owner: "The game doesn't look high quality, mainly the models", then "What about a bigger uniform fix that'll raise the overall
 quality", then "I say yes" to taking it to the other modes. This is the audit, the standard, the proof on three modes and the rollout list.
 
-**Where it stands.** `look.oneLook` ships at **1** and reaches **tennis, football, golf, 1v1, 3v3 and 3-Point**. At 0 those six are as they
-were. Before and after, same frozen moment: `docs/one-look/first-three.jpg` and `docs/one-look/batch-1.jpg`.
+**Where it stands.** `look.oneLook` ships at **1** and reaches **tennis, football, golf, 1v1, 3v3, 3-Point, Tie Break, Home Run Derby, Baseball,
+Penalty and Sprint**. At 0 they are all as they were. Before and after, same frozen moment: `docs/one-look/first-three.jpg`,
+`docs/one-look/batch-1.jpg` and `docs/one-look/batch-2.jpg`.
 
 ## The standard
 
@@ -150,6 +151,23 @@ was taken out again.
 **A fault in the frozen pictures, fixed.** The first close-ups showed players sunk into the floor. The game never does that: the lowest foot in 5 seconds of play was
 8 cm under the floor, for one frame. Every extra picture bent the joints again on top of the last pose. The probe now holds the played pose.
 
+## Batch 2: Tie Break, Home Run Derby, Baseball, Penalty, Sprint
+
+The hall roof, the blurred photo, the pegs for a crowd and the milky glass go the way they went in the first three. What these five needed besides
+(`scene/oneLookField.ts`, `scene/oneLookSurfaces.ts`):
+
+- **The ballpark's field.** The muddy field was not a colour. Both ballpark modes stand in one scanned park whose grass is a smear of olive and
+  orange, and it slopes: 0.8 m low behind the plate, 1 m high at the wall. It covered the diamond the mode already paints, and the pitcher and
+  fielders stood in it to the shin. The scan's field now goes under the floor and its stands stay, so the painted diamond shows: base paths, foul
+  lines, batter's boxes, the mound. Picture only: the ball, the bases and the wall are where they were.
+- **The outfield wall** is padded, with a seam round each pad. The Derby's video board stands on two legs instead of floating in the sky.
+- **Penalty** drops the old small stadium scan (grey rubble behind the glass, draped sheets beside the goal), which was still drawn after the real
+  bowl came, and the bowl's own grass, which burned lime under the lamps. Nothing asks either of them for a height or a hit.
+- **The net** in Tie Break and tennis is cords under a white tape, not a sheet of milky glass.
+- **Signs by day** keep their words bright on a dark face, and a painted crowd in the sun is no longer greyed out. Both also reach the first six.
+
+PHONE-TABLE-2
+
 ## Boards: our own names only
 
 The owner's rule is no ads inside the app. The boards round the tennis and Tie Break court and the banners in the volleyball gym named made-up
@@ -167,8 +185,7 @@ DOGTOWN, an old name for that part of Venice, was not asked about and stays.
 Each batch: photograph on phone and desktop, fix what its row above says, same bar as the first three, then join the list.
 
 1. ~~**1v1, 3v3, 3-Point.**~~ On since 2026-12-24: see "Batch 1" above.
-2. **Tie Break, Home Run Derby, Baseball, Penalty, Sprint.** The same faults as the first three, so the shared code does most of it. Beyond it:
-   the ballpark's muddy field colour and flat wall, Penalty's and Sprint's stands.
+2. ~~**Tie Break, Home Run Derby, Baseball, Penalty, Sprint.**~~ On since 2026-12-24: see "Batch 2" above.
 3. **Free Run, Surf, Big Air.** The worst frames and the largest gain, but the shared code alone is not enough: Free Run's boxes need to become
    buildings, Surf a real water surface, Big Air snow with shape and real trees.
 4. **Volleyball, Karate, Weapon Combat, Showdown, Duel.** A sky or backdrop that is not an enlarged photo; more shirts in Volleyball's crowd.
@@ -179,6 +196,13 @@ Each batch: photograph on phone and desktop, fix what its row above says, same b
 the camera. The players are the largest part of "mainly the models": they are the other lane's work, and the light here is made to suit them.
 
 ## Found on the way (not changed outside the look)
+
+- **Two marks in `body-light.jpg`, looked into (batch 2).** The green spikes behind Volleyball's player are a beach palm standing behind him. The ragged bites in the
+  Slalom player's hair were the picture tool's: it moved the clock on by 300 s in one step, the Slalom moved its rider by all of it, and 11 km from the
+  start positions are too coarse to keep hair in front of skin. At a normal spot the hair is whole. The tool no longer does that. His sweater's jagged
+  collar and hem are real: they are the garment's model.
+- **A long frame in the Slalom.** The same step shows that the mode has no limit on one frame's time. `assumption:` a player who comes back to a sleeping
+  tab in the middle of a run could be thrown far down the hill; not tried on a device, not changed here.
 
 - About twenty files draw a sign with a white glow added over its picture, so it shows as a blank white board. The look fixes it where it is on.
 - The painted walls of a stadium face outward, so the lamps never lit them. Fixed where the look is on.
