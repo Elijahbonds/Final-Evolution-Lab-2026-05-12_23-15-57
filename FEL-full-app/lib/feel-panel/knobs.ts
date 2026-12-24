@@ -4060,6 +4060,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/clipPops.ts CLIP_POPS_ON',
     hint: 'Read when the clips are built (a new game). A bone that jumps in one frame inside a clip (37 of the 158 hoops clips have one; the stepping defensive slide has six in each step) is spread over the few frames either side. Nothing starts later, no clip gets longer, and a clip without a pop is not touched. Reaches every mode that builds these clips.',
   },
+  {
+    id: 'anim.shoesOnFloorOn', label: 'Shoes through the floor: as before (0) / stopped at the floor, toes bend when the heel is up (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/footFlat.ts SHOES_ON_FLOOR_ON',
+    hint: 'Live. The hoops clips never turned the feet, so with the knees bent the toes point 4 to 11 cm into the floor, standing still included. 1 = the foot turns up at the ankle until the toe rests on the floor. The legs, the speed and the timing do not change. 1v1, 3v3, 3-Point and the Dunk.',
+  },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
     id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',

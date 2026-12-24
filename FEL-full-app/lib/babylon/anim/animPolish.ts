@@ -34,6 +34,7 @@ import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { shapeReach } from './HandIK';
 import { kneePoleToRef } from './legSink';
+import { footFlatTurns, shoesOnFloorOn } from './footFlat';   // lane/motion-bar
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
@@ -298,7 +299,8 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const frame: TransformNode | null = hips ? frameAbove(hips) : null;
   const bf: BindFrame | null = hips ? bindFrame(skeleton) : null;
   const bindInv = new Map<TransformNode, Quaternion>();
-  for (const n of [neck, head, chest]) {
+  const feet = (['Left', 'Right'] as const).map((sd) => ({ ankle: node(`${sd}Foot`), toe: node(`${sd}ToeBase`) }));   // lane/motion-bar: footFlat
+  for (const n of [neck, head, chest, ...feet.flatMap((f) => [f.ankle, f.toe])]) {
     if (!n || !bf) continue;
     const b = bf.bind.get(n), Rp = bf.parentRot.get(n) ?? Quaternion.Identity();
     bindInv.set(n, Quaternion.Inverse(b ? Rp.multiply(b.q) : Quaternion.Identity()));
@@ -390,6 +392,22 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       // the foot keeps its turn (as footGlide does): the ankle's chain product is what it was
       l.ankle.rotationQuaternion = Quaternion.InverseToRef(lq(l.hip).multiplyToRef(lq(l.knee), _b), _b).multiply(chain);
       l.ankle.computeWorldMatrix(true);
+    }
+  };
+
+  // lane/motion-bar: the shoes stop at the floor (footFlat.ts), after the feet's own layers have placed the ankles
+  const _qF = new Quaternion(), _qT = new Quaternion(), _up = new Vector3(), _tf = new Vector3(), _fl = new Vector3(), _an = new Vector3();
+  const applyFlat = (): void => {
+    if (!frame) return; const inv = frame.getWorldMatrix().invertToRef(_inv);
+    for (const f of feet) {
+      if (!f.ankle || !f.toe || !bindInv.has(f.ankle) || !bindInv.has(f.toe)) continue;
+      const aw = f.ankle.getAbsolutePosition(); if (aw.y > 0.4) continue;   // (well off the floor: the courts are at 0)
+      Vector3.TransformCoordinatesToRef(aw, inv, _an); Vector3.TransformCoordinatesToRef(_t.copyFrom(f.toe.getAbsolutePosition()), inv, _v).subtractInPlace(_an);
+      Vector3.TransformCoordinatesToRef(_t.set(aw.x, 0, aw.z), inv, _fl);
+      chainRotationToRef(f.ankle, frame, _ch).multiplyToRef(bindInv.get(f.ankle)!, _d); UP.rotateByQuaternionToRef(_d, _up);
+      frameFwd(f.toe, _tf);
+      if (!footFlatTurns(_an.y - _fl.y, _v, _up, _tf, _qF, _qT)) continue;
+      save(f.ankle); save(f.toe); rotateInFrame(f.ankle, _qF); rotateInFrame(f.toe, _qT); f.ankle.computeWorldMatrix(true); f.toe.computeWorldMatrix(true);
     }
   };
 
@@ -531,8 +549,9 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const fid = scene.getFrameId(); if (fid === lastFrame) return; lastFrame = fid;   // once a drawn frame (a second camera draws the same pose)
     if (root.isDisposed()) return;
     const sw = polishSwitches(phone());
+    const flat = shoesOnFloorOn();
     gazeOn = false;
-    if (!sw.foot && !sw.look && !sw.hand && !sw.blend) { lookYaw = lookPitch = lookYawV = lookPitchV = 0; rootSeen = rootSeen2 = false; for (const l of legs) { l.s = lockIdle(); l.seen = false; } for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); } resetBlend(); return; }
+    if (!flat && !sw.foot && !sw.look && !sw.hand && !sw.blend) { lookYaw = lookPitch = lookYawV = lookPitchV = 0; rootSeen = rootSeen2 = false; for (const l of legs) { l.s = lockIdle(); l.seen = false; } for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); } resetBlend(); return; }
     const dt = animDt(scene.getEngine().getDeltaTime() / 1000, scene.animationTimeScale);
     if (!(dt > 0)) return;   // a frame with no time in it (a hit-stop): the layers' pose stands
     const t0 = polishClock();
@@ -540,6 +559,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     ballAncestors.clear(); for (let p = o.ball?.parent as TransformNode | null, i = 0; p && i < 40; p = p.parent as TransformNode | null, i++) ballAncestors.add(p);
     if (sw.blend) applyBlend(dt); else resetBlend();
     if (sw.foot) applyFeet(dt); else { rootSeen = rootSeen2 = false; for (const l of legs) l.s = lockIdle(); }
+    if (flat) applyFlat();
     if (sw.hand) applyHands(dt); else for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); }
     if (sw.look) applyLook(dt, !phone()); else { lookYaw = lookPitch = lookYawV = lookPitchV = 0; }
     debug.ms += polishClock() - t0;
