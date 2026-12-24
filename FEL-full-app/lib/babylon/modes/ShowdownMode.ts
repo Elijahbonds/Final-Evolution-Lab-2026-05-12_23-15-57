@@ -783,7 +783,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       modeVenue = mountVenue(ctx, 'karate_h2h', { keepGameplayCamera: true, arena, look: readPlaceLook('showdown') });   // PLACE: the splash's pick
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'showdown', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
+      sups?.dispose(); sups = combatUltimatesOn('showdown') ? mountSuperDirector({ mode: 'showdown', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice }) : null; meSup = null;   // lane/combat-hud
       if (!modeVenue) VenueKit.buildDojo(ctx.scene);
       player = await CharacterLibrary.spawn(ctx.scene, CFG.heroUrl, {
         position: new Vector3(0, 0, 4), startClip: 'karate_idle_stance', modeId: 'showdown-me',
@@ -811,6 +811,7 @@ export const ShowdownMode: ModeDefinition = (() => {
       wallMesh = MeshBuilder.CreateBox('shatter_gate', { width: 3, height: 2.6, depth: 0.3 }, ctx.scene);
       wallMesh.position.set(0, 1.3, gateZ);
       wallMesh.material = gateMaterial(ctx.scene, arena);   // VISUAL PASS: a lit timber-and-iron door in the arena's accent (it was a flat brown box)   // IMPROVE (2026-10-06): disposed with the gate (shatter or dispose) — it leaked before
+      markFightersMovers(ctx.scene, [wallMesh]);   // lane/fight-b (perf.fightPhoneSet): it breaks. Taken for scenery, its going re-baked every still caster in one frame (36 shadow draws, 121 on a row of 99)
 
       meState = new FighterState(100); foeState = new FighterState(100);
       // ONE MOVESET OBJECT WAS HANDED TO BOTH FIGHTERS. StrikeController holds what it is given, so the two

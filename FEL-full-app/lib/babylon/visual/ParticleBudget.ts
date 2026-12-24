@@ -15,10 +15,10 @@
 // stays at 1 unless a caller sets it — use one or the other, not both, or a burst is trimmed twice.
 
 import type { Scene } from '@babylonjs/core';
+import { BR_PHONE_PARTICLES, brPhoneSetOn, fightPhoneFxOn, fightPhoneTightOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
 import { FIELD_PHONE_CEILING, fieldPhoneFxOn } from '../modes/fieldPhoneFx';   // lane/field-perf: golf's, the tiebreak's and Aero Aces' phone ceilings (perf.golfPhoneFx, perf.fieldPhoneFx)
 import { playPhoneCeiling } from '../modes/playPhoneFx';   // lane/play-fixes: skate, kart and carnival (perf.playPhoneFx, ships 0)
-import { fightPhoneFxOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
  *  room for the ambient systems (snow 400 + the ball trail 120) that are not bursts. */
@@ -83,7 +83,7 @@ function steadyPinFor(id: string, kind: string): number | undefined {
 export function phoneSteadyCap(scene: { metadata?: unknown }, kind: string, otherwise: number): number {
   const md = (scene.metadata as Md);
   if (md?.felTier !== 'mobile' || !md.felModeId) return otherwise;
-  const pinned = steadyPinFor(md.felModeId, kind);   // lane/fight-perf: + the fights' pins (perf.fightPhoneFx)
+  const pinned = md.felModeId === 'karate' && kind === 'motes' && fightPhoneTightOn() ? HORDE_TIGHT_MOTES : steadyPinFor(md.felModeId, kind);   // lane/fight-b: + the horde's motes;   // lane/fight-perf: + the fights' pins (perf.fightPhoneFx)
   return pinned === undefined ? otherwise : Math.min(otherwise, pinned);
 }
 /**
@@ -111,13 +111,14 @@ export function oneHitCeiling(scene: { metadata?: unknown }): boolean {
 /** The fewest particles a burst is trimmed to under a phone mode ceiling (the tier's MIN_BURST is 4): four hits landing at once must not each keep four. */
 export const PHONE_BURST_FLOOR = 2;
 
-type Md = { felTier?: string; felModeId?: string; felParticleScale?: number } | null | undefined;
+type Md = { felTier?: string; felModeId?: string; felParticleScale?: number; felPhoneBurstCap?: number } | null | undefined;
 
 /** The phone ceiling for the scene's mode, or null (another tier, or a mode without one). */
 export function phoneModeCeiling(scene: { metadata?: unknown }): number | null {
   const md = scene.metadata as Md;
   if (md?.felTier !== 'mobile' || !md.felModeId) return null;
   if (md.felModeId === 'football') return footballPhoneFxOn() ? FOOTBALL_PHONE_PARTICLES : null;   // lane/football-perf: only with its knob on
+  if (md.felModeId === 'adventure_br') return brPhoneSetOn() ? BR_PHONE_PARTICLES : null;   // lane/fight-b
   return ceilingFor(md.felModeId) ?? playPhoneCeiling(md.felModeId) ?? null;   // lane/fight-perf: + the fights' ceilings (perf.fightPhoneFx)
 }
 
@@ -141,16 +142,40 @@ export function particleBudgetScale(scene: { metadata?: unknown }): number {
 
 /** The scene's ceiling, from the tier the harness recorded (desktop when there is none: a test scene, the Closet). */
 export function particleBudget(scene: { metadata?: unknown }): number {
+  const bursts = burstShare(scene); if (bursts !== null) return Math.round(bursts * particleBudgetScale(scene));
   const t = (scene.metadata as Md)?.felTier;
   const tier = t === 'mobile' || t === 'high' ? PARTICLE_BUDGET[t] : PARTICLE_BUDGET.desktop;
   const base = Math.min(tier, phoneModeCeiling(scene) ?? Infinity);   // a phone's mode ceiling (above): only ever lowers the tier's
   return Math.round(base * particleBudgetScale(scene));
 }
 
+/**
+ * THE EXTRAS GIVE WAY (lane/fight-b, 2026-12-23; perf.fightPhoneTight). The one-hit rule above counts a hit's star, ring and streaks; a super's
+ * other bursts (the slam's smoke and chunks, the flicker's afterimages, the glitch) each kept the floor of 2 whatever was in the air, and
+ * Karate VS read 11 against its 5 with a super fired. In a mode listed here a phone gives those bursts only the room that is LEFT (none, when
+ * none is), and a blow clears them first. The hit keeps its star, ring and two streaks. Off, or any other mode: as before.
+ */
+export const PHONE_TIGHT_MODES: ReadonlySet<string> = new Set(['karate-vs', 'karate', 'showdown']);
+/** With that knob on: the horde's chi motes on a phone (40 at a full meter: measured 37 of them against the row's 24). The column, the pool and
+ *  the lit edge carry the aura. [new number] */
+export const HORDE_TIGHT_MOTES = 5;
+export function extrasGiveWay(scene: { metadata?: unknown }): boolean {
+  const id = (scene.metadata as Md)?.felModeId;
+  return !!id && PHONE_TIGHT_MODES.has(id) && phoneModeCeiling(scene) !== null && fightPhoneTightOn();
+}
+
+/** lane/fight-b (perf.adventurePhoneStreaks): the Adventure yard on a phone splits its row by hand: the steady streams hold their own caps, and every
+ *  one-shot burst together this many. Null anywhere else. */
+export function burstShare(scene: { metadata?: unknown }): number | null {
+  const md = scene.metadata as Md; return md?.felTier === 'mobile' && typeof md.felPhoneBurstCap === 'number' ? md.felPhoneBurstCap : null;
+}
+
 /** The fewest a burst keeps in this scene: MIN_BURST, or PHONE_BURST_FLOOR on a phone in a mode with its own ceiling. */
 export function burstFloor(scene: { metadata?: unknown }): number {
   const c = phoneModeCeiling(scene);
+  if (burstShare(scene) !== null) return 0;   // lane/fight-b
   if (c === 0) return 0;   // lane/fight-perf: a row of 0 (Mixed Combat on a phone) holds no particle: no floor, so every burst is 0
+  if (extrasGiveWay(scene)) return 0;   // lane/fight-b
   return c === null ? MIN_BURST : PHONE_BURST_FLOOR;
 }
 
@@ -191,6 +216,7 @@ export function reservedParticles(scene: { particleSystems: ReadonlyArray<Sys> }
 
 /** The count a burst measures its room against: reserved in a one-hit ceiling mode, committed in any other phone ceiling mode, live everywhere else. */
 export function roomUsed(scene: { metadata?: unknown; particleSystems: ReadonlyArray<Sys> }): number {
+  if (burstShare(scene) !== null) { let n = 0; for (const ps of scene.particleSystems) if ((ps.manualEmitCount ?? -1) >= 0) n += ps.getActiveCount() + ps.manualEmitCount!; return n; }   // lane/fight-b: the bursts alone
   if (phoneModeCeiling(scene) === null) return liveParticles(scene);
   return oneHitCeiling(scene) ? reservedParticles(scene) : committedParticles(scene);
 }

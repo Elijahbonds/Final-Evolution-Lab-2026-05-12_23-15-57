@@ -157,7 +157,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-48 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="br-hud">
         <MiniMap hud={hud} />
         {/* lane/combat-hud (combat.bars2): the same HEART / STAMINA drawn as the shared fight bars; 0 = the meters, as before */}
-        {combatBars2On() ? <>
+        {combatBars2On('adventure_br') ? <>
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('hp')} max={n('hpMax')} tone={hud.downed ? 'heat' : 'you'} px={FIGHT_BAR_PX.health} label="HEART" figure={hud.downed ? `DOWN ${n('bleed')}s` : n('hp')} title="Heart" />
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
         {typeof hud.special === 'number' && <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />}
