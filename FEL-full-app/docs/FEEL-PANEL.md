@@ -8466,7 +8466,8 @@ pictures that is the drape staying on the shoulders and the forehead; before, it
 **In the running game** (`scripts/probes/hair-fit/{build-site.mjs,hold.sh,shots.mts}`, 3v3, the same frozen frame at 0 and at 1): phone upright: the guest's Fade and the three worst
 pairs (Space Buns, Pigtails, Buzz on the male kit), and the female kit bent forward (Hijab, Fade); phone sideways: the Fade. Draws and active meshes are equal at 0 and
 1 in every view (guest, as played: 183 draws and 69 meshes upright, 186 and 73 sideways; these are the probe's own counts, not the budget's rows). Desktop: the same four pairs on the male kit, each loaded once at 0 and once at 1 with the game putting the hair on itself, the second load held on the first one's
-pose and camera: no more draws at 1 than at 0 (1103 to 1114 as played; the count moves by a few between loads). Every "after" is clean from behind, from the front and from the side.
+pose and camera: draws as played move by up to 6 between loads, in both directions (guest 1103 → 1109, Space Buns 1107 → 1103, Pigtails 1114 → 1110, Buzz 1103 → 1103).
+Every "after" covers the head from behind, from the front and from the side. Left: one speck of skin, a few millimetres, low on the nape of the guest's Fade on desktop, and one by the covered ear in Space Buns and Pigtails on a phone.
 A hairstyle swapped in while a mode is running is not drawn on the desktop, at 0 or at 1; no mode does that (hair goes on at spawn), so it only matters to a probe.
 
 **For the owner's eye, not changed.** The hair that is baked into the model files moves with the head already. Some of it shows a little skin at rest, a thin rim along the hairline
