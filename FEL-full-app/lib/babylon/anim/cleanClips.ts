@@ -16,6 +16,7 @@ import type { AnimationGroup, Scene, Skeleton, TransformNode } from '@babylonjs/
 import { bindFrame } from './bindFrame';
 import { buildQuatClip, type QuatKeys } from './restPose';
 import { turnBetween } from './captureClip';
+import { isVersion } from './moveVersions';
 import { scopeForScene, suiteOfClip } from './clipScope';
 import { feel } from '../../feel-panel/feel';
 
@@ -64,13 +65,18 @@ let demoList: Promise<Set<string>> | null = null;
 
 /** A clip's name in the files: the owner's own capture of a move is kept beside the clip it stands in for. */
 export const cleanKey = (g: AnimationGroup): string => ((g.metadata as { own?: boolean } | null)?.own ? `${g.name}@own` : g.name);
-/** Load what this scene's bodies need and return the swap for its clips, or null when there is nothing to swap. */
-export async function cleanerFor(scene: Scene, sk: Skeleton): Promise<((g: AnimationGroup) => AnimationGroup) | null> {
+/** Load what this scene's bodies need and return the swap for its clips, or null when there is nothing to swap. `more` is told of every
+ *  further version of a move the files hold ("<clip>~2", "<clip>~3": moveVersions.ts), each built only when it is asked for. */
+export async function cleanerFor(scene: Scene, sk: Skeleton, more?: (move: string, make: () => AnimationGroup | null) => void): Promise<((g: AnimationGroup) => AnimationGroup) | null> {
   const suites = cleanSuites(scene); if (!suites.length) return null;
   await Promise.all(suites.map(load));
   const have = suites.map((s) => packs.get(s)).filter((p): p is CleanPack => !!p);
+  const told = new Set<string>(), tellMore = (g: AnimationGroup, p: CleanPack, key: string): void => {
+    if (!more || told.has(key) || !p.clips[`${key}~2`]) return; told.add(key);
+    for (let i = 2; p.clips[`${key}~${i}`]; i++) { const fps = g.targetedAnimations[0]?.animation.framePerSecond, c = { ...p.clips[`${key}~${i}`], ...(fps ? { sec: (g.to - g.from) / fps } : {}) }, name = g.name; more(name, () => buildCleanClip(scene, sk, name, c, p.rest)); }
+  };
   return (g) => { if ((g.metadata as { felLeftTwinOf?: string } | null)?.felLeftTwinOf) return g;   // a left-handed twin is a mirror of a clip that was already swapped
-    const key = cleanKey(g), demo = packs.get(`exercise/${key}`); for (const p of demo ? [demo] : have) { const c = p.clips[key]; if (c) return swapClip(scene, sk, g, c, p.rest); } return g; };
+    const key = cleanKey(g), demo = packs.get(`exercise/${key}`); for (const p of demo ? [demo] : have) { const c = p.clips[key]; const next = c ? swapClip(scene, sk, g, c, p.rest) : g; if (!isVersion(key)) tellMore(next, p, key); if (c) return next; } return g; };
 }
 
 /** `g` replaced by its cleaned version on this body; `g` itself when the body cannot carry it. */

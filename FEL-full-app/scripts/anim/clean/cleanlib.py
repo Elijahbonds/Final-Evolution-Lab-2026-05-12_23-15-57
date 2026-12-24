@@ -220,8 +220,20 @@ def swing(W, P, rig, H, s):
         for b in ('ForeArm', 'Hand'): W[:, I[k + b]] = mul(q2, W[:, I[k + b]])
     return W
 
+def body(W, rig, keys, t):
+    """The body's own part in a move: keys = [seconds, forward, turn, side] in degrees, on top of what the clip has. The hips take a quarter of the turn and none of the bend, the spine the rest,
+    and the eyes stay on the play (the neck and the head give half of it back)."""
+    I = rig.i; N = len(W); W = W.copy(); K = np.array(keys, float); T = K[:, 0]; j = np.clip(np.searchsorted(T, t, side='right') - 1, 0, len(T) - 1); nx = np.minimum(j + 1, len(T) - 1); u = smooth01((t - T[j])/np.maximum(T[nx] - T[j], 1e-6))[:, None]; v = np.radians(K[j, 1:] + (K[nx, 1:] - K[j, 1:])*u)
+    X, Y, Z = (np.broadcast_to(a, (N, 3)) for a in ([1., 0, 0], [0., 1, 0], [0., 0, 1])); legs = {b: W[:, I[b]].copy() for s in ('Left', 'Right') for b in (s + 'UpLeg', s + 'Leg', s + 'Foot', s + 'ToeBase')}
+    for b, f, y, r in (('Hips', 0, .25, 0), ('Spine', .35, .2, .3), ('Spine1', .35, .25, .4), ('Spine2', .3, .3, .3), ('Neck', -.25, -.25, -.3), ('Head', -.25, -.25, -.3)):
+        q = mul(axis(Y, v[:, 1]*y), mul(axis(X, v[:, 0]*f), axis(Z, -v[:, 2]*r)))
+        for k in rig.under(I[b]): W[:, k] = mul(q, W[:, k])
+    for b, q in legs.items(): W[:, I[b]] = q                                               # (the legs stay where they were: only the pelvis turned over them)
+    return W
+
 # where an arm goes, against the chest: the upper arm out from the side and forward, the elbow's bend, the forearm turned in (degrees)
-ARMS = dict(low=(20, 4, 42, 8), guard=(26, 30, 98, 26), balance=(56, -12, 52, -8), thrown=(40, 34, 62, 14), shield=(46, 52, 84, 40), ready=(28, 14, 72, 14), poke=(10, 48, 14, 10))
+ARMS = dict(low=(20, 4, 42, 8), guard=(26, 30, 98, 26), balance=(56, -12, 52, -8), thrown=(40, 34, 62, 14), shield=(46, 52, 84, 40), ready=(28, 14, 72, 14), poke=(10, 48, 14, 10),
+            up=(24, 158, 18, 0), wide=(88, 6, 16, 0), hips_=(44, -22, 96, 58), fist=(16, 62, 112, 14), pound=(18, 40, 128, 62), across=(8, 62, 96, 62), high=(14, 140, 40, 10))
 def carry_arms(W, P, rig, keys, t):
     """Arms where the clip has none worth keeping: keys = [seconds, left, right], each a name of ARMS, or 'clip' for what the clip has."""
     I = rig.i; N = len(W); W = W.copy(); r = np.radians; chest = mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), (N, 4))); T = np.array([k[0] for k in keys]); j = np.clip(np.searchsorted(T, t, side='right') - 1, 0, len(T) - 1); nx = np.minimum(j + 1, len(T) - 1); u = smooth01((t - T[j])/np.maximum(T[nx] - T[j], 1e-6))
@@ -344,6 +356,7 @@ def clean(c, rig, air, feet=True, elbows=True, spec=None):
     if loop: L, H = np.concatenate([L[:-1], L[:-1], L]), np.concatenate([H[:-1], H[:-1], H])              # three rounds, the middle one kept: a loop has no ends
     W, P = rig.fk(L, H)
     if spec: W, H = shape(W, P, rig, H, spec, n if loop else n*spec.get('rounds', 1)); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine1', 'Spine2'} if spec.get('breath') or spec.get('lean') else set()
+    if spec and 'body' in spec: W = body(W, rig, spec['body'], np.arange(len(W))/n*c['dur']); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'}
     if spec and 'swing' in spec: W = swing(W, P, rig, H, spec['swing']); L = rig.local(W); W, P = rig.fk(L, H)
     if spec and 'arms' in spec: W = carry_arms(W, P, rig, spec['arms'], np.arange(len(W))/n*c['dur']); L = rig.local(W); W, P = rig.fk(L, H)
     free = None

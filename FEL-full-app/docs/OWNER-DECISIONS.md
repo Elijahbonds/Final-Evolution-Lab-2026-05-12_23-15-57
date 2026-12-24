@@ -2766,4 +2766,6 @@ lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:
   and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
   land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
   jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
+- **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
+  move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
 - `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.

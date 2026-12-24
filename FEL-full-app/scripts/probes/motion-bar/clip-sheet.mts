@@ -28,6 +28,8 @@ const clean = await imp('lib/babylon/anim/cleanClips.ts');
 for (const f of ['core', 'hoops', 'dunk', 'combat', 'freerun', 'board', 'football', 'tennis', 'volleyball', 'golf', 'baseball', 'soccer', 'party']) { const p = path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./${f}.json`); clean.setCleanPack(f, existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null); }
 for (const f of existsSync(path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./exercise`)) ? readdirSync(path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./exercise`)) : []) if (f !== 'index.json') clean.setCleanPack(`exercise/${f.slice(0, -5)}`, JSON.parse(readFileSync(path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./exercise/${f}`), 'utf8')));
 const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
+await (await imp('lib/babylon/anim/ownMoves.ts')).readyOwnMoves(true);
+const { MoveVersions } = await imp('lib/babylon/anim/moveVersions.ts');
 const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
 const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene);
 scene.metadata = { felModeId: process.env.MODE ?? 'onevone' };
@@ -39,10 +41,11 @@ const nodes = sk.bones.map((x) => x.getTransformNode()!);
 const bindQ = nodes.map((n) => (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone()), bindP = nodes.map((n) => n.position.clone());
 const scan = SPECS[0]?.startsWith('scan:') ? SPECS[0].slice(5).split(',') : null;
 const names = scan ? (await import('node:fs')).readFileSync(path.join(APP, 'lib/babylon/anim/authored/index.ts'), 'utf8').match(/^ {4}\['([a-z0-9_]+)'|(?<=\], )\['([a-z0-9_]+)'/gm)!.map((x) => x.replace(/[^a-z0-9_]/g, '')).filter((n) => scan.some((p) => n.startsWith(p))) : SPECS.map((s) => s.split(/[@:]/)[0]);
-const build = async (): Promise<Map<string, BABYLON.AnimationGroup>> => { const an = new CharacterAnimator(scene, []); an.refine = await clean.cleanerFor(scene, sk); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.includes(n))); for (const n of names) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ const got = (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups;
+const build = async (): Promise<Map<string, BABYLON.AnimationGroup>> => { const an = new CharacterAnimator(scene, []); an.refine = await clean.cleanerFor(scene, sk, (m, make) => { (an.versions ??= new MoveVersions()).add(m, make); }); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.some((x) => x === n || x.split('~')[0] === n))); for (const n of names) if (!n.includes('~')) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ const got = (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups;
   // THE CLIP THAT PLAYS: a body in a game mode carries the older captures too, and a request for a clip plays its capture (opponentMotion.ts)
   installOpponentMotion(an, scene, sk, undefined, (n: string) => HERO_CAPTURE(n) && (!scan || scan.some((x) => n.startsWith(x))));
   if (!scan) for (const n of names) { const v = variantFor(n, an.clipNames); if (v !== n) { console.log(`${n} plays ${v}`); got.set(n, got.get(v)!); } }
+  for (const n of names) if (n.includes('~')) { const v = [...(an.versions?.all() ?? [])].find(([k]) => k === n || k === `${variantFor(n.split('~')[0], an.clipNames)}~${n.split('~')[1]}`)?.[1] ?? got.get(variantFor(n.split('~')[0], an.clipNames)); if (v) got.set(n, v); }   // a second version of a move (moveVersions.ts), beside the move itself where a set has none
   return got; };
 const sets: { tag: string; groups: Map<string, BABYLON.AnimationGroup> }[] = [{ tag: '', groups: await build() }];
 if (process.env.COMPARE) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.COMPARE))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); sets[0].tag = 'now '; sets.push({ tag: 'new ', groups: await build() }); }

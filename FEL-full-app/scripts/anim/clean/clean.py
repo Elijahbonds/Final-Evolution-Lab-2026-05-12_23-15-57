@@ -70,15 +70,22 @@ if '--read' in A:
     with bpy.data.libraries.load(opt('--read')) as (src, dst): dst.actions = [a for a in src.actions if not a.endswith('.before')]
     old = {a.name: a for a in dst.actions}
 out, report, left = {}, {}, {}
-for name, c in d['clips'].items():
+def todo():
+    """Every clip, then its further versions ("<clip>~2"): the same clip with other words from packs.json."""
+    for name, c in list(d['clips'].items()):
+        base = pk.get('shape', {}).get(name.split('@')[0]); yield name, c, base
+        if '~' in name or '@' in name: continue
+        for i, v in enumerate(pk.get('versions', {}).get(name, [])): d['clips'][f'{name}~{i + 2}'] = c; yield f'{name}~{i + 2}', c, {**(base or {}), **v}
+for name, c, spec in todo():
     if not only.search(name) or name in pk['keep']: continue
     air, ex = bool(re.search(pk['air'], name)), c['suite'] == 'exercise'                 # an exercise keeps its arms as they are: how far they fold is the exercise
-    spec = pk.get('shape', {}).get(name.split('@')[0]); r = clean(c, rig, air, elbows=not ex, spec=spec); b, a = r['before'], r['after']; why = [w for w in worse(b, a, not air) if not (spec and w == 'snap')]
+    r = clean(c, rig, air, elbows=not ex, spec=spec); b, a = r['before'], r['after']; why = [w for w in worse(b, a, not air) if not (spec and w == 'snap')]
     for feet, say in (('flat', 'feet flat, not held'), (False, 'feet as they were')) if why else ():
         r = clean(c, rig, air, feet=feet, elbows=not ex, spec=spec); no = [w for w in worse(b, r['after'], not air) if not (w == 'slide' and feet == 'flat' and r['after']['slide'] < b['slide'] + 2.5)]    # the game carries the body through these: the clip alone cannot say how far a foot slides
         left[name] = (say if not no else 'left as it is') + ': ' + ', '.join(why if not no else no)
         if not no: break
     if why and no: continue
+    if '~' in name and '@' not in name and name[:-1] + str(int(name[-1]) - 1) not in out and name[-1] != '2': left[name] = 'left out: the version before it was left out'; continue
     better = b['pops'] > 0 or not r['note'].get('lying') and (b['under'] > 2 or b['slide'] > 3) or (b['elbow'] < 50 or b['chest'] > 1.5) and not ex
     if not better and not spec and '--all' not in A: continue
     act = old.get(name) or write_action(name, r['L'], r['H']); L, H = read_action(act, len(r['L']))

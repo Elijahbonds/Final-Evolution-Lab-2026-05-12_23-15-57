@@ -13,25 +13,31 @@ import { registerAuthoredClips } from './authored';
 import { CAPTURED_MOVES } from './authored/capturedMoves';
 import { HERO_CAPTURE, installOpponentMotion, variantFor } from './opponentMotion';
 import { CAPTURE_PARENT } from './captureClip';
+import { readyOwnMoves } from './ownMoves';
+import { isVersion, moveOf } from './moveVersions';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { clipChecks, LIMITS, popsIn, type JointTrack } from '../../../scripts/mocap/clip-checks.mts';
 
-const NAMES = Object.keys(CAPTURED_MOVES);
+const NAMES = Object.keys(CAPTURED_MOVES), MOVES = NAMES.filter((n) => !isVersion(n));   // a version ("<move>~2") is another take of a move
 const BODIES = ['fel-hero.glb', 'players/hero-one/hero-one.glb'];
 afterEach(() => resetFeelOverride('anim.captureMovesOn'));
 
 describe.each(BODIES)('captured moves on %s', (file) => {
   let scene: Scene, sk: Skeleton, roots: TransformNode[], gate = false; const bind: [TransformNode, Quaternion, Vector3][] = [];
   beforeAll(async () => {
+    await readyOwnMoves(true);
     scene = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 1.5, -4), scene); scene.metadata = { felModeId: 'onevone' };
     const c = await LoadAssetContainerAsync('data:model/gltf-binary;base64,' + readFileSync(join(process.cwd(), 'public', 'models', file)).toString('base64'), scene, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } });
     gate = gateContainerRig(c, file); c.addAllToScene(); for (const g of c.animationGroups) g.stop();
     sk = c.skeletons[0]; roots = c.rootNodes as TransformNode[];
     for (const b of sk.bones) { const n = b.getTransformNode()!; bind.push([n, (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone(), n.position.clone()]); }
   }, 120_000);
-  const clips = (level: number): Map<string, AnimationGroup> => {
+  /** What a body has at a knob level; `older`: with the clip that plays today for each move, its older capture included. */
+  const clips = (level: number, older = false): Map<string, AnimationGroup> => {
     setFeelUser(true); setFeelSession(null); setFeelOverride('anim.captureMovesOn', level);
-    const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n) => NAMES.includes(n)); return (an as unknown as { groups: Map<string, AnimationGroup> }).groups;
+    const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n) => NAMES.includes(n)); if (older) installOpponentMotion(an, scene, sk, undefined, HERO_CAPTURE);
+    const got = new Map((an as unknown as { groups: Map<string, AnimationGroup> }).groups); if (older) for (const n of MOVES) got.set(n, got.get(variantFor(n, an.clipNames))!);
+    for (const [n, g] of an.versions?.all() ?? []) got.set(n, g); return got;
   };
   const secs = (g: AnimationGroup) => (g.to - g.from) / g.targetedAnimations[0].animation.framePerSecond;
   const track = (g: AnimationGroup): JointTrack => {
@@ -51,14 +57,15 @@ describe.each(BODIES)('captured moves on %s', (file) => {
     for (const m of Object.values(CAPTURED_MOVES)) for (const b of m.bones) { expect(have).toContain(b); expect(CAPTURE_PARENT).toHaveProperty(b); }
   });
 
-  it('knob 0 and level 1 leave a move on trial out; level 2 plays it, at the same length', () => {
-    const off = clips(0), passed = clips(1), trial = clips(2);
-    for (const n of NAMES) {
+  it('knob 0 and level 1 leave a move on trial out; level 2 plays it, at the length of the clip that plays today', () => {
+    const off = clips(0), today = clips(0, true), passed = clips(1), trial = clips(2);
+    for (const n of MOVES) {
       const keys = (g: AnimationGroup) => g.targetedAnimations.map((t) => t.animation.getKeys().length).join();
       if (CAPTURED_MOVES[n].set === 2) expect(keys(passed.get(n)!), n).toBe(keys(off.get(n)!));
       expect(trial.get(n)!.targetedAnimations.length, n).toBe(CAPTURED_MOVES[n].bones.length + 1);   // every bone, and the hips' place
-      expect(secs(trial.get(n)!), n).toBeCloseTo(secs(off.get(n)!), 3);
+      expect(secs(trial.get(n)!), n).toBeCloseTo(secs(today.get(n)!), 3);
     }
+    for (const n of NAMES.filter(isVersion)) { expect(off.has(n), n).toBe(false); expect(secs(trial.get(n)!), n).toBeCloseTo(secs(trial.get(moveOf(n))!), 3); }
   });
 
   it('in a game the captured move is what plays: its older pose-key capture steps aside at level 2 and stands in below it', () => {
@@ -74,9 +81,12 @@ describe.each(BODIES)('captured moves on %s', (file) => {
     for (const n of NAMES) { const c = clipChecks(track(trial.get(n)!), /[lrb]/.test(CAPTURED_MOVES[n].floor), CAPTURED_MOVES[n].floor); for (const k of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) if (LIMITS[k].max !== null) expect(c[k], `${n}: ${LIMITS[k].what}`).toBeLessThanOrEqual(LIMITS[k].max!); }
   });
 
-  it('the slam: the dunking hand is well over the head when the ball leaves it (0.33 s)', () => {
-    const t = track(clips(2).get('dunk_finish_power')!), at = (n: string) => t.p[20][t.names.indexOf(n)][1];
-    expect(at('RightHand') - at('Head')).toBeGreaterThan(0.12);
+  it('every slam: the dunking hand is well over the head when the ball leaves it, 0.55 of the way through the clip', () => {
+    const trial = clips(2);
+    for (const n of NAMES.filter((x) => /^dunk_(finish|double_clutch)/.test(x))) {
+      const t = track(trial.get(n)!), f = Math.round((t.p.length - 1) * 0.55), at = (b: string) => t.p[f][t.names.indexOf(b)][1];
+      expect(Math.max(at('RightHand'), at('LeftHand')) - at('Head'), n).toBeGreaterThan(0.12);
+    }
   });
 });
 

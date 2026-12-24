@@ -11,7 +11,7 @@ import { OPT_IN_SUITES, ledgerFor, scopeAllows, scopeForScene, suiteOfClip, type
 import { buildEastbay } from './eastbay';
 import { buildChargeGather, buildLaunch, buildScoreHang, buildLandCrouch } from './dunkSuite';
 import { capturedBuilders } from '../captureClip';   // lane/motion-bar: the owner's captured moves, whole body, by clip name (knob anim.captureMovesOn)
-import { CAPTURED_MOVES } from './capturedMoves';
+import { OWN_MOVES } from '../ownMoves';
 import { buildDunkLandAbsorb, buildDunkLandAbsorbDeep } from './dunkLandAbsorb';
 import { buildMocapDunk } from './mocapDunk';
 import { buildCarryUpOne, buildCarryUpLeft, buildCarryUpTwo, buildFlushOne, buildFlushLeft, buildFlushTwo } from './dunkFlush';   // DUNK MOTION phase 4
@@ -61,7 +61,7 @@ import {
 
 /** Every authored clip as [name, builder] for this skeleton (the table registerAuthoredClips walks). */
 function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => AnimationGroup | null][] {
-  return capturedBuilders(scene, skeleton, CAPTURED_MOVES, [
+  return capturedBuilders(scene, skeleton, OWN_MOVES, [
     ['idle_stand', () => buildIdleStand(scene, skeleton)],
     ['strafe_left', () => buildStrafe(scene, skeleton, 'left')],
     ['strafe_right', () => buildStrafe(scene, skeleton, 'right')],

@@ -32,7 +32,11 @@ type Builder = [string, () => AnimationGroup | null];
 /** The clip table with every captured move the knob lets through built from its capture instead, under the same name. */
 export function capturedBuilders(scene: Scene, sk: Skeleton, moves: Readonly<Record<string, CaptureClipData>>, table: Builder[]): Builder[] {
   if (captureMovesLevel() < 1) return table;
-  return table.map(([n, build]): Builder => (capturedMovePlays(moves, n) ? [n, () => buildCaptureClip(scene, sk, n, moves[n]) ?? build()] : [n, build]));
+  return table.flatMap(([n, build]): Builder[] => {
+    if (!capturedMovePlays(moves, n)) return [[n, build]];
+    const more: Builder[] = []; for (let i = 2; moves[`${n}~${i}`]; i++) if (capturedMovePlays(moves, `${n}~${i}`)) more.push([`${n}~${i}`, () => buildCaptureClip(scene, sk, `${n}~${i}`, moves[`${n}~${i}`])]);   // another take of the same move (moveVersions.ts)
+    return [[n, () => buildCaptureClip(scene, sk, n, moves[n]) ?? build()], ...more];
+  });
 }
 
 export type CaptureVec3 = readonly [number, number, number];
@@ -116,6 +120,14 @@ export function buildCaptureClip(scene: Scene, sk: Skeleton, name: string, data:
     const chain: string[] = []; for (let b: string | null = bone; b && b !== 'Hips'; b = CAPTURE_PARENT[b]) chain.unshift(b);
     let p = h.clone(); for (const b of chain) p = p.add(rotate(turn[f].get(CAPTURE_PARENT[b]!)!, local(b).p)); return p;
   };
+  // A camera reads a straight leg a few degrees past straight now and then. A knee cannot go there: the shin is brought back to
+  // the thigh's line. Only near straight: a deeply folded leg may well point to the side.
+  for (let f = 0; f < N; f++) for (const s of ['Left', 'Right'] as const) {
+    const o = Vector3.Zero(), h = placeAt(f, o, `${s}UpLeg`), k = placeAt(f, o, `${s}Leg`), a = placeAt(f, o, `${s}Foot`), th = k.subtract(h).normalize(), sh = a.subtract(k).normalize();
+    const side = placeAt(f, o, 'RightUpLeg').subtract(placeAt(f, o, 'LeftUpLeg')).normalize(), ax = Vector3.Cross(th, sh), len = ax.length(); if (len < 1e-4) continue;
+    const past = Math.asin(Math.min(1, len)) * 180 / Math.PI, w = Math.min(1, Math.max(0, Vector3.Dot(ax, side) / len) / 0.3) * (Vector3.Dot(th, sh) > 0 ? Math.min(1, Math.max(0, (30 - past) / 15)) : 0); if (w <= 0) continue;   // (in the body's axes a shin that folds back turns about the left)
+    turn[f].set(`${s}Leg`, Quaternion.Slerp(Quaternion.Identity(), turnBetween(sh, th), w).multiply(turn[f].get(`${s}Leg`)!));
+  }
   const onFloor = (f: number): ('Left' | 'Right')[] => { const c = data.floor[f].toUpperCase(); return c === 'B' ? ['Left', 'Right'] : c === 'L' ? ['Left'] : c === 'R' ? ['Right'] : []; };
   /** How far a foot's lowest joint is over where it stands at bind. */
   const footOver = (ankle: Vector3, toe: Vector3, s: string): number => Math.min(ankle.y - pos0.get(`${s}Foot`)!.y, toe.y - pos0.get(`${s}ToeBase`)!.y);

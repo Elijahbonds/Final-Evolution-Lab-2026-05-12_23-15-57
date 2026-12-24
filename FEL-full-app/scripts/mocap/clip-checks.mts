@@ -40,8 +40,8 @@ export function clipChecks(t: JointTrack, moving = false, floor = '', notes: Cli
   for (let f = 0; f < N; f++) {
     const p = t.p[f];
     for (const toe of toes) {
-      if ((floor[Math.round((f / Math.max(1, N - 1)) * (floor.length - 1))] ?? 'B') !== '-') under = Math.max(under, TOE_BIND - p[toe][1]);   // (in the air the game lifts the body: the clip alone cannot say)
-      if (f && !moving && p[toe][1] < low + 0.03 && p[toe][1] < 0.08) { const o = t.p[f - 1][toe]; if (Math.abs(p[toe][1] - o[1]) < 0.005) slides.push(Math.hypot(p[toe][0] - o[0], p[toe][2] - o[2]) * 100); }
+      const inAir = (floor[Math.round((f / Math.max(1, N - 1)) * (floor.length - 1))] ?? 'B') === '-'; if (!inAir) under = Math.max(under, TOE_BIND - p[toe][1]);   // (in the air the game lifts the body: the clip alone cannot say, and a foot is not planted)
+      if (f && !moving && !inAir && p[toe][1] < low + 0.03 && p[toe][1] < 0.08) { const o = t.p[f - 1][toe]; if (Math.abs(p[toe][1] - o[1]) < 0.005) slides.push(Math.hypot(p[toe][0] - o[0], p[toe][2] - o[2]) * 100); }
     }
     for (const s of ['Left', 'Right']) {
       for (const [a, b, c] of [[`${s}Arm`, `${s}ForeArm`, `${s}Hand`], [`${s}UpLeg`, `${s}Leg`, `${s}Foot`]]) { const u = sub(p[ix[a]], p[ix[b]]), w = sub(p[ix[c]], p[ix[b]]); const g = Math.acos(Math.max(-1, Math.min(1, dot(u, w) / (len(u) * len(w))))) * 180 / Math.PI; if (g < fold) { fold = g; notes.tightest = `${b} at ${(f / t.fps).toFixed(2)} s`; } }

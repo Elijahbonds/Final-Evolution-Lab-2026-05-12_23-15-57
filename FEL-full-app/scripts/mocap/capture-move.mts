@@ -38,7 +38,7 @@ if (!flag('check')) {
   process.stdout.write(run('npx', ['tsx', 'scripts/mocap/gen-capture-clips.mts']).split('\n').filter((l) => l.startsWith(clip + ' ')).join('\n') + '\n');
 }
 if (!cfg.clips[clip]) die(`${clip} is not in capture-clips.json`);
-const floor = new RegExp(`  ${clip}: \\{[^\\n]*floor: '([^']*)'`).exec(readFileSync(path.join(APP, 'lib/babylon/anim/authored/capturedMoves.ts'), 'utf8'))?.[1] ?? '';
+const floor = new RegExp(`  .?${clip}.?: \\{[^\\n]*floor: '([^']*)'`).exec(readFileSync(path.join(APP, 'lib/babylon/anim/authored/capturedMoves.ts'), 'utf8'))?.[1] ?? '';
 let bad = 0;
 for (const body of bodies) {
   const bin = path.join(OUT, `${clip}.${body}.bin`), jpg = path.join(OUT, `${clip}.${body}.jpg`); sheet(body, bin, true);

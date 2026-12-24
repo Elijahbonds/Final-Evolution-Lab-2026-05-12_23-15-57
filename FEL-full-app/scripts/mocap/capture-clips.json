@@ -4,6 +4,14 @@
     "dunk_charge_gather": { "take": "IMG_0185", "knots": [[0.05,0],[0.62,0.5]], "yaw": "hold" },
     "dunk_finish_power": { "take": "IMG_0185", "knots": [[0.62,0],[1.31,0.33],[1.62,0.6]], "yaw": "follow", "followSec": 0.2 },
     "dunk_land_crouch": { "take": "IMG_0185", "knots": [[1.67,0],[1.9,0.14],[2.36,0.45]], "yaw": "hold", "floor": [[0,0.45, "B"]] },
-    "dunk_360_spin": { "take": "IMG_0178", "knots": [[2.4,0],[3.2,0.45],[3.5,0.8]], "yaw": "follow", "followSec": 0.2, "moving": true }
+    "dunk_finish_power~2": { "take": "My_Movie_91", "knots": [[1.12,0],[1.62,0.33],[1.9,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_360_spin": { "take": "IMG_0178", "knots": [[2.4,0],[3.2,0.45],[3.5,0.8]], "yaw": "follow", "followSec": 0.2, "moving": true },
+    "dunk_360_spin~2": { "take": "My_Movie_7", "knots": [[1.2,0],[2,0.45],[2.3,0.8]], "yaw": "follow", "followSec": 0.2, "moving": true },
+    "dunk_finish_tomahawk": { "take": "My_Movie_18", "knots": [[26.45,0],[27.05,0.275],[27.27,0.5]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_finish_windmill": { "take": "IMG_8593", "knots": [[3.05,0],[3.62,0.33],[3.8,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_finish_windmill~2": { "take": "IMG_8594", "knots": [[3.22,0],[3.9,0.33],[4.14,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_finish_reverse": { "take": "basketball_dunk__elijah", "knots": [[22.6,0],[23.2,0.385],[23.5,0.7]], "yaw": "follow", "followSec": 0.2, "moving": true },
+    "dunk_finish_two_hand": { "take": "My_Movie_18", "knots": [[33.5,0],[34.07,0.3025],[34.35,0.55]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_double_clutch": { "take": "My_Movie_18", "knots": [[48.35,0],[49.28,0.385],[49.55,0.7]], "yaw": "follow", "followSec": 0.2 }
   }
 }

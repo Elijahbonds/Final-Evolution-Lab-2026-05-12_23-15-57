@@ -13,7 +13,8 @@ const { FreeCamera, NullEngine, Quaternion, Scene, Vector3, SceneLoader } = ((BA
 const [packName, OUT] = process.argv.slice(2);
 const pack = JSON.parse(readFileSync(path.join(HERE, 'packs.json'), 'utf8')).packs[packName] as { modes: string[]; clips: string; onDemand?: string } | undefined;
 if (!pack || !OUT) { console.error('usage: bake-clips.mts <pack in packs.json> <out.json>'); process.exit(2); }
-const want = new RegExp(pack.clips), FPS = 60;
+const onlyAt = process.argv.indexOf('--only'), some = onlyAt > 0 ? new RegExp(process.argv[onlyAt + 1]) : null;   // --only <regex>: just these clips of the pack
+const want = { test: (n: string) => new RegExp(pack.clips).test(n) && (!some || some.test(n)) }, FPS = 60;
 const feel = await imp('lib/feel-panel/feel.ts'); feel.setFeelUser(true); feel.setFeelSession(null); feel.setFeelOverride('anim.cleanClipsOn', 0);
 const { registerAuthoredClips, buildAuthoredClip } = await imp('lib/babylon/anim/authored/index.ts');
 const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
@@ -39,10 +40,12 @@ const read = (base: string, g: BABYLON.AnimationGroup): void => {
   }
   clips[name] = { dur, suite: suiteOfClip(base), keyed, hips, q, h };
 };
+await (await imp('lib/babylon/anim/ownMoves.ts')).readyOwnMoves(true);
 for (const level of [0, 2]) for (const mode of pack.modes) {   // the clips of today, then the owner's own moves (named "<clip>@own")
   feel.setFeelOverride('anim.captureMovesOn', level);
   scene.metadata = { felModeId: mode }; const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk); installOpponentMotion(an, scene, sk);
   for (const [n, g] of (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups) read(n, g);
+  for (const [n, g] of an.versions?.all() ?? []) read(n, g);   // a second take of a move: "<clip>~2@own"
 }
 if (pack.onDemand) {
   scene.metadata = { felModeId: pack.modes[0] }; const src = readFileSync(path.join(APP, 'lib/babylon/anim/authored/index.ts'), 'utf8');
