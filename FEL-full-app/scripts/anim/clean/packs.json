@@ -1,0 +1,9 @@
+{
+  "note": "Which clips are cleaned together, and what kind each one is. air: the game lifts the body, so the floor is not enforced. keep: left as it is, with the reason. A clip in no list is on the floor.",
+  "packs": {
+    "hoops": { "modes": ["onevone", "threevthree", "threepoint", "dunk"], "clips": "^(bball_|dunk_|run$|walk$|jumpshot$|idle|strafe|jump|guard$)" },
+    "workout": { "modes": ["library"], "clips": "^ex_", "onDemand": "ex_" }
+  },
+  "air": "^dunk_(?!land|charge|celebrate|gather|mc_celebrate)|_air$|layup_hang|_hang$|jump_(rise|fall)",
+  "keep": {}
+}

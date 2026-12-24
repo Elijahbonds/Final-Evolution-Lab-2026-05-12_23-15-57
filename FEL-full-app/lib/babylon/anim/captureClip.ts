@@ -193,6 +193,7 @@ export function buildCaptureClip(scene: Scene, sk: Skeleton, name: string, data:
   // buildQuatClip keys the hips' height; a planted foot needs the hips' ground offset too, in the hips' parent's axes.
   const pos = g?.targetedAnimations.find((t) => t.animation.targetProperty === 'position')?.animation;
   const inv = hipsParent.clone().invert();
+  if (g) g.metadata = { own: true };   // the owner's own capture: cleanClips.ts looks for the cleaned version of this one, not of the clip it stands in for
   pos?.setKeys(shift.map((v, f) => ({ frame: at(f) * pos.framePerSecond, value: h0.add(rotate(inv, v!)) })));
   return g;
 }

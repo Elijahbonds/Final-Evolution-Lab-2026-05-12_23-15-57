@@ -5,7 +5,7 @@
 //   npx tsx scripts/probes/motion-bar/clip-sheet.mts <today|hero> <out.bin> "<clip>[@t0-t1][:n]" ...      (default: the whole clip, 12 frames)
 //   "scan:<prefix,prefix>" as the only clip: no picture; every clip of the mode with those prefixes put through scripts/mocap/clip-checks.mts, worst first
 //   env COMPARE='{"knob":1}' (every clip twice: as FEEL has it, then with these knobs too, one row each)  MODE=onevone  FEEL='{"knob":1}'  JOINTS=1 (also write every joint's place and turn per frame at 60 fps, <out>.joints.json)
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as BABYLON from '@babylonjs/core';
@@ -24,6 +24,8 @@ if (process.env.FEEL) { feelMod.setFeelUser(true); feelMod.setFeelSession(null);
 const { registerAuthoredClips, buildAuthoredClip } = await imp('lib/babylon/anim/authored/index.ts');
 const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
 const { installOpponentMotion, variantFor, HERO_CAPTURE } = await imp('lib/babylon/anim/opponentMotion.ts');
+const clean = await imp('lib/babylon/anim/cleanClips.ts');
+for (const f of ['core', 'hoops', 'dunk', 'exercise', 'combat', 'freerun', 'board', 'football', 'tennis', 'volleyball', 'golf', 'baseball', 'soccer', 'party']) { const p = path.join(APP, `public${clean.CLEAN_DIR}/${f}.json`); clean.setCleanPack(f, existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null); }
 const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
 const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
 const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene);
@@ -36,13 +38,13 @@ const nodes = sk.bones.map((x) => x.getTransformNode()!);
 const bindQ = nodes.map((n) => (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone()), bindP = nodes.map((n) => n.position.clone());
 const scan = SPECS[0]?.startsWith('scan:') ? SPECS[0].slice(5).split(',') : null;
 const names = scan ? (await import('node:fs')).readFileSync(path.join(APP, 'lib/babylon/anim/authored/index.ts'), 'utf8').match(/^ {4}\['([a-z0-9_]+)'|(?<=\], )\['([a-z0-9_]+)'/gm)!.map((x) => x.replace(/[^a-z0-9_]/g, '')).filter((n) => scan.some((p) => n.startsWith(p))) : SPECS.map((s) => s.split(/[@:]/)[0]);
-const build = (): Map<string, BABYLON.AnimationGroup> => { const an = new CharacterAnimator(scene, []); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.includes(n))); for (const n of names) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ const got = (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups;
+const build = async (): Promise<Map<string, BABYLON.AnimationGroup>> => { const an = new CharacterAnimator(scene, []); an.refine = await clean.cleanerFor(scene, sk); registerAuthoredClips(an, scene, sk, undefined, (n: string) => (scan ? scan.some((x) => n.startsWith(x)) : names.includes(n))); for (const n of names) buildAuthoredClip(an, scene, sk, n); /* (a stage that builds on demand: the exercise library) */ const got = (an as unknown as { groups: Map<string, BABYLON.AnimationGroup> }).groups;
   // THE CLIP THAT PLAYS: a body in a game mode carries the older captures too, and a request for a clip plays its capture (opponentMotion.ts)
   installOpponentMotion(an, scene, sk, undefined, (n: string) => HERO_CAPTURE(n) && (!scan || scan.some((x) => n.startsWith(x))));
   if (!scan) for (const n of names) { const v = variantFor(n, an.clipNames); if (v !== n) { console.log(`${n} plays ${v}`); got.set(n, got.get(v)!); } }
   return got; };
-const sets: { tag: string; groups: Map<string, BABYLON.AnimationGroup> }[] = [{ tag: '', groups: build() }];
-if (process.env.COMPARE) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.COMPARE))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); sets[0].tag = 'now '; sets.push({ tag: 'new ', groups: build() }); }
+const sets: { tag: string; groups: Map<string, BABYLON.AnimationGroup> }[] = [{ tag: '', groups: await build() }];
+if (process.env.COMPARE) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.COMPARE))) if (feelMod.setFeelOverride(k, Number(v)) === null) throw new Error('no such knob: ' + k); sets[0].tag = 'now '; sets.push({ tag: 'new ', groups: await build() }); }
 if (scan) {
   const { clipChecks } = await imp('scripts/mocap/clip-checks.mts'); const rows: [string, Record<string, number>, string][] = [];
   const P0 = (g: BABYLON.AnimationGroup, t: number) => { nodes.forEach((n, i) => { n.rotationQuaternion = bindQ[i].clone(); n.position.copyFrom(bindP[i]); }); for (const ta of g.targetedAnimations) (ta.target as unknown as Record<string, unknown>)[ta.animation.targetProperty] = (ta.animation.evaluate(t * ta.animation.framePerSecond) as { clone(): unknown }).clone(); for (const r of c.rootNodes) { r.computeWorldMatrix(true); for (const d of r.getDescendants(false)) (d as BABYLON.TransformNode).computeWorldMatrix?.(true); } };

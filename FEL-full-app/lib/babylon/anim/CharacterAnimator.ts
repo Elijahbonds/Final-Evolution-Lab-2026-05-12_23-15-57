@@ -132,7 +132,11 @@ export class CharacterAnimator {
     for (const g of groups) this.register(g);
   }
 
-  register(g: AnimationGroup): void {
+  /** lane/motion-bar: swaps a clip for its version cleaned in Blender as it comes in (cleanClips.ts, knob anim.cleanClipsOn); null = as it comes. */
+  refine: ((g: AnimationGroup) => AnimationGroup) | null = null;
+
+  register(given: AnimationGroup): void {
+    const g = this.refine ? this.refine(given) : given;
     g.stop();
     // SWITCH-ON (anim.inertialAllBones): each keyed node's pose before any clip of this body moves it — the rest a linear fade-out
     // settles a bone on when the clip after it does not key that bone (read only by the inertial blend)

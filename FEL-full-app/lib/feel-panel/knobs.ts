@@ -4056,14 +4056,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Read when the clips are built (a new game). On trial now: the dunk gather, the power slam and the landing crouch, from one take with every bone kept (the hips tip, the ribs turn against them, the shoulders, head, wrists and feet move). Same names, same lengths, same contact moment, so no timing of the game changes. Every mode that plays those clips gets them.',
   },
   {
-    id: 'anim.clipPopsOn', label: 'Pops inside the clips themselves: played as they are (0) / eased where they are (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
-    source: 'lib/babylon/anim/clipPops.ts CLIP_POPS_ON',
-    hint: 'Read when the clips are built (a new game). A bone that jumps in one frame inside a clip (37 of the 158 hoops clips have one; the stepping defensive slide has six in each step) is spread over the few frames either side. Nothing starts later, no clip gets longer, and a clip without a pop is not touched. Reaches every mode that builds these clips.',
-  },
-  {
-    id: 'anim.shoesOnFloorOn', label: 'Shoes through the floor: as before (0) / stopped at the floor, toes bend when the heel is up (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
-    source: 'lib/babylon/anim/footFlat.ts SHOES_ON_FLOOR_ON',
-    hint: 'Live. The hoops clips never turned the feet, so with the knees bent the toes point 4 to 11 cm into the floor, standing still included. 1 = the foot turns up at the ankle until the toe rests on the floor. The legs, the speed and the timing do not change. 1v1, 3v3, 3-Point and the Dunk.',
+    id: 'anim.cleanClipsOn', label: 'Clips cleaned in Blender: as before (0) / the cleaned ones (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/cleanClips.ts CLEAN_CLIPS_ON',
+    hint: 'Read when a body spawns (a new game). Every clip that has a cleaned version plays it: feet on the floor instead of through it, no one frame jumps, elbows that do not fold through the arm, the spine and the shoulder blades sharing a turn. Same names, same lengths, same timing. Every mode except the Physics Arena.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
