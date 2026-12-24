@@ -9,7 +9,7 @@ vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => kno
 
 import { FIGHT_PHONE_CEILING, FIGHT_PHONE_STEADY_CAP, PARTICLE_BUDGET, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, phoneModeCeiling, phoneSteadyCap } from '../visual/ParticleBudget';
 import { COMBAT_BARS2, COMBAT_ULTIMATES, combatBars2On, combatUltimatesOn } from './supers';
-import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain } from './fightPhone';
+import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain, outOfView } from './fightPhone';
 
 const md = (felTier: string, felModeId: string) => ({ metadata: { felTier, felModeId } });
 const FIGHTS = ['showdown', 'duel', 'mixedcombat'] as const;
@@ -124,11 +124,28 @@ describe('the set and the horde switches', () => {
   });
 });
 
+describe('the battle royale on a phone: a rival nobody can see is not drawn (outOfView)', () => {
+  const left = [{ normal: { x: 1, y: 0, z: 0 }, d: 0 }];   // sees x > 0
+  it('in view, or within the room the camera may turn into, is drawn; behind it is not', () => {
+    expect([3, -1, -4].map((x) => outOfView(left, { x, y: 0, z: 0 }, 10))).toEqual([false, false, true]);
+    expect(outOfView(left, { x: -4, y: 0, z: 0 }, 40)).toBe(false);   // far off, a small turn brings it in
+    expect(outOfView([], { x: -99, y: 0, z: 0 }, 1)).toBe(false);
+  });
+});
+
+describe('a breakable is never scenery to the phone shadow map', () => {   // lane/fight-b: measured 121 draws on a row of 99 as Showdown's gate broke
+  it('Showdown marks its gate a mover as it is built', () => {
+    const src = readFileSync(join(process.cwd(), 'lib/babylon/modes/ShowdownMode.ts'), 'utf8');
+    const at = src.indexOf("CreateBox('shatter_gate'"); expect(at).toBeGreaterThan(0);
+    expect(src.slice(at, at + 1200)).toContain('markFightersMovers(ctx.scene, [wallMesh])');
+  });
+});
+
 describe('the per-mode supers gate (supers.ts COMBAT_SUPERS_BY_MODE)', () => {
-  it('ships the bars and the supers in the Duel and Mixed Combat only; the global switches stay 0 for the rest', () => {
+  it('ships the bars and the supers in every fight whose phone row held with them; the battle royale waits; the global switches stay 0', () => {
     expect([COMBAT_BARS2, COMBAT_ULTIMATES]).toEqual([0, 0]);
-    for (const m of ['duel', 'mixedcombat'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([true, true]);
-    for (const m of ['showdown', 'karate_vs', 'karate', 'adventure', 'adventure_br'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([false, false]);
+    for (const m of ['duel', 'mixedcombat', 'showdown', 'karate_vs', 'karate', 'adventure'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([true, true]);   // lane/fight-b: + the last four
+    for (const m of ['adventure_br'] as const) expect([combatBars2On(m), combatUltimatesOn(m)], m).toEqual([false, false]);
     expect([combatBars2On(), combatUltimatesOn()]).toEqual([false, false]);   // a reader that names no mode: the global switch alone
   });
   it('a mode knob at 0 hands the mode back to the global switches; the global switches at 1 still turn every mode on', () => {

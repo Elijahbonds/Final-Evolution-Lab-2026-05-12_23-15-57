@@ -21,7 +21,7 @@
 // menu) and /dev/mode/adventure_br (dev, the perf probe) can mount it; NOT in ENABLED_BABYLON_MODES.
 // Nothing on screen during play but the HUD (owner rule): the zone and the map live in the HUD, nothing else is drawn.
 
-import { Mesh, MeshBuilder, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
+import { Frustum, Mesh, MeshBuilder, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
 import { VenueKit } from '../visual/VenueKit';
 import type { ModeContext, ModeDefinition } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
@@ -48,6 +48,10 @@ import { stepZone } from '../adventure/br/zone';
 import { BR_SKINNED_CAP } from '../adventure/br/tuning';
 import { lootById } from '../adventure/br/loot';
 import { fightHudTick, fightSupersTick } from '../combat/adventureFightHud';
+import { brBakedBody, brPhoneSet, outOfView } from '../combat/fightPhone';   // lane/fight-b
+import { mountStillFold } from '../combat/fightSetFold';   // lane/fight-b
+import { markShadowMover } from '../scene/ShadowCache';   // lane/fight-b
+import { mountHordeBodies } from '../combat/hordeBody';   // lane/fight-b
 import { combatUltimatesOn } from '../combat/supers';   // lane/combat-hud
 
 /** The HUD refreshes at this rate. [TUNE] */
@@ -141,11 +145,17 @@ export const AdventureBRMode: ModeDefinition = {
     const mapView = buildBRMapView(scene, match.map);
     const zoneView = buildZoneView(scene);
     const lootView = buildLootView(scene);
+    if (brPhoneSet(scene)) {   // lane/fight-b (perf.brPhoneSet): the island's still pieces drawn as one; a chest opened is no scenery (its first showing re-baked every caster)
+      mountStillFold(scene, /^br_(ground|street|rim|mesa|grove|ruins|tower|field|plaza)$/);
+      for (const m of scene.meshes) if (/^br_chest(_open)?$/.test(m.name)) markShadowMover(m);
+    }
 
     // ── the fighters' bodies (all at once: the drop needs everyone in the sky) ──
     const bodies = new Map<ActorId, Body>();
     const impMats = new Map<number, Material>();
     const S0 = { impMats, scene };
+    const rivals = brBakedBody(scene) ? mountHordeBodies(scene) : null;   // lane/fight-b; it goes with the scene
+    if (rivals) scene.onDisposeObservable.addOnce(() => rivals.dispose());
     const spawnFighter = async (f: BRFighter): Promise<void> => {
       const a = match.world.actors.get(f.id)!;
       if (f.partnerSeat && f.partner.kind === 'creature') {
@@ -160,7 +170,9 @@ export const AdventureBRMode: ModeDefinition = {
       const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, {
         position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure_br',
         ...(tint ? { tint } : {}), role: f.human ? 'player' : 'opponent',
+        ...(rivals && !f.human ? { noMerge: true } : {}),
       });
+      if (!f.human) rivals?.add(char);   // lane/fight-b (perf.brBakedBody, phone only): a rival or partner drawn as one mesh (combat/hordeBody)
       installSafePlay(char.animator, 'adventure_br');
       char.root.parent = pose;
       char.root.position.set(0, 0, 0);
@@ -284,6 +296,7 @@ function makeBody(S: { impMats: Map<number, Material>; scene: Scene }, match: BR
     imp = MeshBuilder.CreateCapsule(`br_imp_${a.id}`, { radius: 0.35, height: 1.8, tessellation: 6, subdivisions: 1 }, S.scene);
     imp.parent = pose; imp.position.y = 0.9; imp.material = m; imp.isPickable = false;
     imp.setEnabled(false);
+    if (brBakedBody(S.scene)) markShadowMover(imp);   // lane/fight-b (phone): it walks; taken for scenery, each far rival's step re-baked the still casters (24 draws in one frame)
   }
   return { id: a.id, root, pose, char, ph, imp, view, weapon: 'weapon.fists', prop: null, fid: 'full' };
 }
@@ -355,6 +368,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (a.kind !== 'partner' || S.bodies.has(a.id) || S.spawning.has(a.id)) continue;
     void spawnSummonBody(ctx, S, a);
   }
+  const view = brPhoneSet(ctx.scene) ? Frustum.GetPlanes(ctx.camera.getTransformationMatrix()) : null;   // lane/fight-b (perf.brPhoneSet, phone): last frame's view
   for (const [id, b] of S.bodies) {
     const a = m.world.actors.get(id);
     if (!a) { disposeBody(b); S.bodies.delete(id); S.budget.forget(id); continue; }
@@ -366,9 +380,10 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (!visible) continue;
     // the impostor past the reduced radius: the skinned body off, the team's capsule on
     if (b.char && b.imp) {
-      const imp = fid === 'impostor';
+      const imp = fid === 'impostor', p = b.root.position, eye = S.budgetIn.eye;
+      const body = !imp && (!view || id === BR_PLAYER_ID || !outOfView(view, p, Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z)));
       if (b.imp.isEnabled() !== imp) b.imp.setEnabled(imp);
-      for (const mesh of b.char.meshes as AbstractMesh[]) if (mesh.isEnabled() === imp) mesh.setEnabled(!imp);
+      for (const mesh of b.char.meshes as AbstractMesh[]) if (mesh.isEnabled() !== body) mesh.setEnabled(body);
     }
     if (BodyBudget.animates(fid, S.frame)) b.view.sync(dt);
     // a downed body lies down
@@ -425,12 +440,12 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
       zx: Math.round(z.cur.x), zz: Math.round(z.cur.z), zr: Math.round(z.cur.r),
       nx: Math.round(n.x), nz: Math.round(n.z), nr: Math.round(n.r),
       px: me ? Math.round(me.pos.x) : 0, pz: me ? Math.round(me.pos.z) : 0, pyaw: me ? +me.facingYaw.toFixed(2) : 0,
-      ...(me && combatUltimatesOn() ? { special: Math.round(me.stats.special * 100) } : {}),   // lane/combat-hud: the supers' meter (SP), only with them on
+      ...(me && combatUltimatesOn('adventure_br') ? { special: Math.round(me.stats.special * 100) } : {}),   // lane/combat-hud: the supers' meter (SP), only with them on
     };
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
-  fightHudTick(ctx.scene, m, m.tSec);   // lane/combat-hud: the small bars over hurt or locked rivals (no-op at combat.bars2 0)
+  fightHudTick(ctx.scene, m, m.tSec, 'adventure_br');   // lane/combat-hud: the small bars over hurt or locked rivals (no-op at combat.bars2 0)
   fightSupersTick(ctx, m, 'adventure_br', dt);   // lane/combat-hud: the supers' beat (no-op at combat.ultimates 0)
 
   S.budget.update(m.world.actors.values(), dt, S.budgetIn);

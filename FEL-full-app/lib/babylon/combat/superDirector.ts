@@ -19,6 +19,7 @@ import { mountCinemaRig, type CinemaRig } from './cinemaRig';
 import { DragonCutter } from './dragonCutter';
 import type { Ground } from './fightShots';
 import type { Presentation } from './presentation';
+import { clearSide, lift, type Sees } from './superCut';
 import { ClipStinger, stingerPlan } from './clipStinger';
 import {
   SUPER_BEAT, UltimateLedger, combatClipStingersOn, pickSuper, superCall, supersOf, type SuperAsk, type SuperDef, type SuperMode,
@@ -36,6 +37,9 @@ export interface SuperDirectorOptions {
   cin?: CinemaRig | null;
   /** false: never open with a clip stinger (a mode whose sim cannot hold for one: the story, the BR). Default true. */
   stingers?: boolean;
+  /** lane/fight-b: the height of the floor under the fight (default 0) and what the lens can see (default: everything). combat/superCut. */
+  floor?: () => number;
+  sees?: Sees;
 }
 
 export interface SuperWho {
@@ -88,12 +92,16 @@ export function mountSuperDirector(o: SuperDirectorOptions): SuperDirector {
 
   const swing = (w: SuperWho, windupSec: number): void => {
     if (!cin || !motionPolicy().travel) return;
-    who = w; side = -side;
+    side = -side;
+    const floor = (): number => o.floor?.() ?? 0;
+    if (o.sees) { const s = clearSide(side, windupSec, !w.mine, w.atk(), w.def(), floor(), o.sees); if (!s) return; side = s; }
+    who = w;
     cut.start(windupSec, side, !w.mine);
     cin.play((live) => {
       const a = who!.atk(), d = who!.def();
-      return cut.frame(a, d, live);
-    }, () => { const a = who!.atk(), d = who!.def(); return { x: (a.x + d.x) / 2, y: 0, z: (a.z + d.z) / 2 }; });
+      const y = floor(), f = cut.frame(a, d, lift(live, -y));
+      return f.shot === 'play' ? f : { ...f, shot: lift(f.shot, y) };
+    }, () => { const a = who!.atk(), d = who!.def(); return { x: (a.x + d.x) / 2, y: floor(), z: (a.z + d.z) / 2 }; });
   };
 
   const handle: SuperDirector = {

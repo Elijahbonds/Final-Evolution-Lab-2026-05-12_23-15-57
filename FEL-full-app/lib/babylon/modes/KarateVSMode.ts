@@ -1011,7 +1011,7 @@ export const KarateVSMode: ModeDefinition = (() => {
       arenaHandle?.dispose(); arenaHandle = buildArena(ctx.scene, arena);
       fx?.dispose(); fx = mountCombatFx(ctx.scene); pres?.dispose(); pres = mountPresentation(ctx.scene, ctx.lights?.pipeline);
       cin?.dispose(); cin = mountCinemaRig(ctx.scene, ctx.camera);   // WAVE 3: the cinematic camera layer
-      sups?.dispose(); sups = combatUltimatesOn() ? mountSuperDirector({ mode: 'karate_vs', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, cin }) : null;   // lane/combat-hud
+      sups?.dispose(); sups = combatUltimatesOn('karate_vs') ? mountSuperDirector({ mode: 'karate_vs', scene: ctx.scene, camera: ctx.camera, pres, juice: ctx.juice, cin }) : null;   // lane/combat-hud
       dragon.cancel(); koCue.reset(); introPlayed = false; introT = 0; introBeat = '';
       // outside the arena's walls. IMPROVE (2026-10-06): the ring was max(halfX, halfZ) + 2.6 — at ARENA_SCALE the Foundry's
       // corner reached past it; combat/arenas crowdRing keeps it clear of a box's corner too, and arenas.test holds it

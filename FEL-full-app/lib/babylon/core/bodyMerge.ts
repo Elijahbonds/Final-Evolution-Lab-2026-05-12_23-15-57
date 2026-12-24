@@ -312,7 +312,7 @@ function hasDrawHooks(m: AbstractMesh): boolean {
  */
 const twins = new WeakMap<Skeleton, WeakMap<Skeleton, Matrix | null>>();
 const IDENTITY = Matrix.Identity();
-function twinOffset(s: Skeleton, body: Skeleton): Matrix | null {
+export function twinOffset(s: Skeleton, body: Skeleton): Matrix | null {
   if (s === body) return IDENTITY;
   let m = twins.get(body); if (!m) { m = new WeakMap(); twins.set(body, m); }
   const hit = m.get(s); if (hit !== undefined) return hit;

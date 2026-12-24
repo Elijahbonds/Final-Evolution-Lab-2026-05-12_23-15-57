@@ -115,6 +115,9 @@ export interface SpawnOpts {
    *  its KTX2 maps) whatever `perf.autoLod` says. For a background body only (the Coast's townsfolk, `coast.townsfolkLod`); a body
    *  with no set, or any other tier, loads as before. Omitted: as before. */
   phoneLod?: boolean;
+  /** lane/fight-b (perf.hordeBakedBody): do not mount the body merge (bodyMerge.ts); the caller draws this body its own way (combat/hordeBody).
+   *  Omitted: as before. */
+  noMerge?: boolean;
   /** lane/models-q (Chapter 2's shadow rival, a mirror of you): this body wears THE PLAYER'S OWN LOOK, a second time: their file (the
    *  one resolveIdentity names), their Closet identity, their accessories, on its own copy of every material (mirrorLook.ts), so nothing
    *  done to it reaches the player's. It is still an opponent (its motion; never counted as the player), and never a roster body. Only
@@ -577,7 +580,7 @@ export const CharacterLibrary = {
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
     // lane/hoops-perf (owner 2026-11-12, "join each body into one mesh"): once the body holds still, the parts that can share a
     // mesh are drawn by one (same shaders, same order, same ink; any change puts the parts back). Off: nothing is installed.
-    merge = mountBodyMerge(scene, root, skeleton);
+    if (!opts.noMerge) merge = mountBodyMerge(scene, root, skeleton);   // (lane/fight-b: a baked horde body is drawn by combat/hordeBody instead)
     return spawned;
   },
 };

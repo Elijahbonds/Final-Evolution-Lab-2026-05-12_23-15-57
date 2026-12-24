@@ -4444,7 +4444,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeKarateEndless', label: 'Performance grade in Karate endless', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeKarateEndless', label: 'Performance grade in Karate endless', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_ENDLESS',
     hint: 'Shows the grade card at the end of Karate endless (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4555,6 +4555,31 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'combat.supersMixedcombat', label: 'Mixed Combat: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
     source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_MIXEDCOMBAT',
     hint: 'Mixed Combat held its phone row with both on (worst frame about 122 draws on 160, no particles). 0 = Mixed Combat follows the two switches above, which ship 0.',
+  },
+  {
+    id: 'combat.supersShowdown', label: 'Showdown: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_SHOWDOWN',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersKarateVs', label: 'Karate VS: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_KARATE_VS',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersKarate', label: 'Karate horde: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_KARATE',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersAdventure', label: 'Adventure (the yard and the story): the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE_BR',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
   },
   // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
   // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
@@ -4793,7 +4818,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. Same geometry, maps and colours; the cage panels, its rails, posts and bands, and its pads each become one mesh. 0 = as before.',
   },
   {
-    id: 'perf.hordePhoneBodies', label: 'Karate horde on a phone: each agent loads its lighter body (LOD2 with compressed maps)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.hordePhoneBodies', label: 'Karate horde on a phone: each agent loads its lighter body (LOD2 with compressed maps)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_BODIES',
     hint: 'Phone only. The agents keep their size, speed, health, moves and count; only the file each one loads changes (the LOD set every rival already has). 0 = as before.',
   },
@@ -4815,6 +4840,46 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.hordePhoneSet', label: 'Karate horde on a phone: take the fights set cuts too (batched lamps, plain accessories, no far scenery)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_SET',
     hint: 'Phone only. The duels ship the set cuts; the horde stays as it was until the owner picks, since even with every looks-only cut it stands over its draw limit. 0 = the horde as before.',
+  },
+  {
+    id: 'perf.hordeBakedBody', label: 'Karate horde on a phone: each agent and onlooker drawn as one mesh, its colours baked in', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, size, speed, health, moves and count; a part keeps its own colour, read from its map at each vertex, so a print or a face is softer close up. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.hordeFullNear', label: 'Karate horde on a phone: with the one-mesh bodies on, how many of the nearest agents keep their full body', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_FULL_NEAR',
+    hint: 'Phone only. Each full body costs about 14 more draws than a one-mesh body. 0 = none.',
+  },
+  {
+    id: 'perf.fightPhoneOneFx', label: 'Fights on a phone: the chi auras and shockwave rings drawn as one mesh, the floor cracks as one', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_ONE_FX',
+    hint: 'Phone only. The same look in fewer draws. 0 = each its own mesh. Read when a match starts.',
+  },
+  {
+    id: 'perf.fightPhoneFold', label: 'Fights on a phone: the venue structures that share one surface drawn as one mesh', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FOLD',
+    hint: 'Phone only. The flat scenery and the twin lamps too. The same look in fewer draws, but for the faint floor glow (6 percent of a colour), which a join averages. 0 = one mesh a colour. Read when a match starts.',
+  },
+  {
+    id: 'perf.fightPhoneTight', label: 'Karate VS, Showdown and the horde on a phone: smoke, chunks, afterimages and glitches only take particle room that a blow leaves', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_TIGHT',
+    hint: 'Phone only. The blow keeps its star, ring and two streaks; the horde chi aura carries 5 motes, not 40; in Showdown a new blow puts out the last star and ring. 0 = each extra keeps two particles whatever is in the air.',
+  },
+  {
+    id: 'perf.adventurePhoneStreaks', label: 'Adventure yard on a phone: at most 10 speed streaks, 5 grind sparks and 9 hit sparks alive (1) / 300, 140 and every spark (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts ADVENTURE_PHONE_STREAKS',
+    hint: 'Phone only. The story keeps its own caps (perf.storyPhoneStreaks). 0 = as before.',
+  },
+  {
+    id: 'perf.brBakedBody', label: 'Adventure battle royale on a phone: each rival drawn as one mesh, its colours baked in', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, moves and numbers; you keep your full body. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island as one mesh a surface, rivals out of view not drawn, 480 particles at most', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_PHONE_SET',
+    hint: 'Phone only. The island and everyone in view look the same. Fewer sparks in a crowded fight. 0 = as before. Read when a match starts.',
   },
 
 
@@ -4857,6 +4922,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.footballPhoneFx', label: 'Football on a phone: moths, tackle dust and turf held to the 12 live of its row (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · football phone',
     source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
+  },
+  // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
+  {
+    id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
+    hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',
   },
   // ── field-perf (lane/field-perf, 2026-12-23): the other field and court modes back inside their phone rows ──
   {
