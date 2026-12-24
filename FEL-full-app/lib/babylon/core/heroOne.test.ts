@@ -126,8 +126,10 @@ describe('the files', () => {
     { const { applyHairFlow } = await import('../creator/hair/hairFlow'); const hair = r.meshes.map((m) => m.material as PBRMaterial).filter((m) => m?.name.toLowerCase().startsWith('hair')); const was = hair.map((m) => m.roughness); expect(hair.length).toBeGreaterThan(0); applyHairFlow(r.meshes, r.scene, 'high'); expect(hair.map((m) => m.roughness)).toEqual(was); for (const m of hair) expect(m.anisotropy.isEnabled).toBe(false); }
     for (const m of new Set(r.meshes.map((q) => q.material as PBRMaterial).filter(Boolean))) { expect(m.environmentIntensity, m.name).toBe(1); expect(m.directIntensity, m.name).toBe(1); }   // the venue's light is taken as every body takes it
     for (const m of r.meshes) { expect(m.renderOutline).toBe(false); expect((m.metadata as { felNoInk?: boolean }).felNoInk).toBe(true); }
-    const box = r.meshes.map((m) => m.getBoundingInfo().boundingBox); for (const b of box) { expect(b.minimum.equalsWithEpsilon(box[0].minimum, 1e-4)).toBe(true); expect(b.maximum.y - b.minimum.y).toBeGreaterThan(1.7); }   // no part is culled alone
+    // no part is ever culled: groundSnap measures each part's own box after this, so a box put right here would not last (his head left the defence stance)
+    for (const m of r.meshes) { m.refreshBoundingInfo(true, true); expect(m.alwaysSelectAsActiveMesh, m.name).toBe(true); }
     for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); }
-      expect(mat.emissiveTexture, mat.name).toBe(mat.albedoTexture); expect(mat.emissiveColor.r, mat.name).toBeGreaterThan(0); }   // its own floor, so the light rig adds no white
+      if (/^(jersey|shorts|shoes)/.test(mat.name)) { expect(mat.emissiveTexture, mat.name).toBe(mat.albedoTexture); expect(mat.emissiveColor.r, mat.name).toBeGreaterThan(0); }   // its own floor, so the light rig adds no white to the lettering
+else if (/^skin/.test(mat.name)) { expect(mat.emissiveTexture, mat.name).toBeNull(); expect(mat.emissiveColor.r, mat.name).toBe(0); } }   // the rig's floor, as every body's
   });
 });

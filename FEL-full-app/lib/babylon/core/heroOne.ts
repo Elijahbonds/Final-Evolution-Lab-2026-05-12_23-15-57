@@ -7,7 +7,7 @@
 // garments, the hair styles, accessories, the Closet's identity) are skipped for it: they would paint over its own maps. Its skeleton,
 // clips, foot planting, grounding, eyes and face life are the same code every body uses. If the file will not load, today's body does.
 
-import { BoundingInfo, Color3, PBRMaterial, Texture, Vector3 } from '@babylonjs/core';
+import { Color3, PBRMaterial, Texture } from '@babylonjs/core';
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
@@ -38,29 +38,23 @@ export function roughOver(mat: { metadata?: unknown }, rough: number, dry: numbe
   return (mat.metadata as { felFinished?: boolean } | null | undefined)?.felFinished ? rough / dry : rough;
 }
 
-/** The light rig gives every material without a glow a flat 6 % of WHITE (LightRig.liftBlackMaterials), which greyed true skin and black
- *  lettering. This body carries the same floor in its own colours, off its own maps. That is all it does about the venue's light: bodies
- *  in 1v1 are lit from behind with 30 % of the sky's light, and the same maps are clean under a plain white light (measured in the running
- *  game, 2026-12-24), so the dark face and grey kit are the venue's to fix, not this material's (coordinator, 2026-12-24). */
+/** The light rig gives every material without a glow a flat 6 % of WHITE (LightRig.liftBlackMaterials), which greyed the black lettering:
+ *  his clothes carry the same floor in their own colours. His skin keeps the rig's, as every body's does: in his own
+ *  colour the sunset made him orange, and with the red held back his palms and forearms went chalk white (both tried in the game). That is all he
+ *  does about the venue's light: bodies in 1v1 are lit from behind with 30 % of the sky's light, and the same maps are clean under a plain white light (measured in the running game, 2026-12-24), so that is the venue's to fix (coordinator, same day). */
 export const HERO_ONE_OWN = 0.06;
 /** Light through the skin. 0.4 let the sun behind him out at the front and flattened the whole face: a trace is kept, for the ears.
  *  `assumption:` the amount, by eye. */
 export const HERO_ONE_THROUGH = 0.12;
-/** A skinned part is culled by its REST box, which does not follow the bones: leaning into the defence stance he stood lower than his head's
- *  rest boxes, and face, eyes, lashes, mouth and hair all left the picture. Every part gets the whole body's box (bodyMask.shareBodyBounds'
- *  cure for garments). Proven in the running 1v1, 2026-12-24: one box brought the head back, undoing it lost the head again. */
-function oneBox(meshes: readonly AbstractMesh[]): void {
-  const parts = meshes.filter((m) => m.skeleton && m.getTotalVertices() > 0); if (parts.length < 2) return;
-  const lo = new Vector3(Infinity, Infinity, Infinity), hi = lo.scale(-1);
-  for (const m of parts) { const b = m.getBoundingInfo().boundingBox; lo.minimizeInPlace(b.minimum); hi.maximizeInPlace(b.maximum); }
-  for (const m of parts) m.setBoundingInfo(new BoundingInfo(lo.clone(), hi.clone(), m.getWorldMatrix()));
-}
 /** The few material settings a glTF file cannot carry. The maps stay the file's own. */
 export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tier: string): number {
-  oneBox(meshes);
   const seen = new Set<PBRMaterial>();
   const aniso = tier === 'mobile' ? 4 : 8;
   for (const m of meshes) {
+    // A skinned part is culled by a box that does not follow the bones: leaning into the defence stance, his face, eyes, lashes, mouth and hair
+    // all left the picture (desktop, 2026-12-24). One box for the whole body cured it live but not as built: groundSnap measures every part's
+    // own box again after this. So his parts are never culled; the cost is their draws while he is off the screen.
+    m.alwaysSelectAsActiveMesh = true;
     m.metadata = { ...(m.metadata ?? {}), felNoInk: true }; m.renderOutline = false;   // the sports' purple line does not suit this body (coordinator, 2026-12-24)
     const mat = m.material;
     if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue;
@@ -69,7 +63,7 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
     mat.metadata.felFinished = true;           // its roughness is a map: the sweat scales it instead of writing a flat value (roughOver)
     for (const t of [mat.albedoTexture, mat.bumpTexture, mat.metallicTexture]) if (t instanceof Texture) t.anisotropicFilteringLevel = aniso;
     const name = mat.name.toLowerCase();
-    if (mat.albedoTexture) { mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = new Color3(HERO_ONE_OWN, HERO_ONE_OWN, HERO_ONE_OWN); }
+    if (mat.albedoTexture && /^(jersey|shorts|shoes)/.test(name)) { mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = new Color3(HERO_ONE_OWN, HERO_ONE_OWN, HERO_ONE_OWN); }
     if (name.startsWith('skin')) {
       const ss = mat.subSurface;               // light through ears and fingers, as every other body has it
       ss.isTranslucencyEnabled = true; ss.translucencyIntensity = HERO_ONE_THROUGH;

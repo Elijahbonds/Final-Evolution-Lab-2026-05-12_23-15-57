@@ -1,6 +1,6 @@
 # check.py: does a character hold up when it moves? Reads what the running game DREW (scripts/probes/hero-one/shots.mts, DUMP=1: hidden skin
 # already left out, every part posed in world space) and looks at it from eight sides, the way a camera would.
-#   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails
+#   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails, 2 when the dump cannot be judged
 # Fails on: open cloth or skin (the inside of a shell in view), skin through cloth, torn edges, a part without a normal map, eyes without white.
 import sys, os, json, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -9,6 +9,8 @@ MM = 2.0                                             # one pixel, in millimetres
 # assumption: the bars. Set between a known-good and a known-bad character; the tear bar is RETIRED_ATHLETES' (20 cm, no edge past it).
 BARS = dict(open_cm2=6.0, through_cm2=4.0, torn=0, no_normal=0, eye_white=.20)
 FLAT = ('eyes', 'teeth', 'hair.brows', 'lashes')     # the parts that need no normal map
+
+NOT_HIM = ('meshy_ball', 'player_ring')              # hung under him in the game: the ball (parked 100 m down) and the ring on the floor
 
 @njit(cache=True)
 def draw(P, F, tid, w, h, zb, ib, fb):
@@ -25,7 +27,7 @@ def draw(P, F, tid, w, h, zb, ib, fb):
 def arr(s, t): return np.frombuffer(base64.b64decode(s), t)
 class Dump:
     def __init__(s, path):
-        q = json.load(open(path)); s.parts = q['parts']; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
+        q = json.load(open(path)); mine = [i for i, p in enumerate(q['parts']) if not p['name'].startswith(NOT_HIM)]; s.parts = [q['parts'][i] for i in mine]; q['poses'] = {k: [v[i] for i in mine] for k, v in q['poses'].items()}; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
         for i, p in enumerate(s.parts): f = arr(p['idx'], np.uint32).reshape(-1, 3).astype(np.int64); s.F.append(f + o); s.part.append(np.full(len(f), i)); s.off.append(o); o += len(arr(first[i], np.float32)) // 3
         s.F = np.concatenate(s.F); s.part = np.concatenate(s.part); s.poses = {k: np.concatenate([arr(x, np.float32).reshape(-1, 3) for x in v]).astype(float) for k, v in q['poses'].items()}
         kind = lambda m: 'skin' if m.startswith('skin') else 'cloth' if m.split('.')[0] in ('jersey', 'shorts', 'shoes', 'sock', 'kitsole') else 'eyes' if m.startswith('eyes') else 'other'
@@ -36,6 +38,13 @@ def views(P, F, n=8):
     for k in range(n):
         a = 2 * np.pi * k / n; r, f = np.array([np.cos(a), 0, -np.sin(a)]), np.array([np.sin(a), 0, np.cos(a)]); Q = P - c; q = np.stack([Q @ r, -Q[:, 1], Q @ f], 1) * 1000 / MM; lo = q[F].reshape(-1, 3).min(0) - 2; q[:, :2] -= lo[:2]; w, h = (q[F].reshape(-1, 3).max(0)[:2] + 3).astype(int)
         zb, ib, fb = np.full((h, w), 1e18), np.full((h, w), -1), np.zeros((h, w)); draw(q, F, tid, w, h, zb, ib, fb); yield ib, fb
+def whole(d):
+    """Is this a person, or a read-out that went wrong? Standing still the eyes sit 5 to 25 cm under the top of him, and in every pose he fits
+    in 3 m. Today's player on the desktop does not come through the page's CPU skinning (his body lands half a metre over his eyes, though the
+    game draws him right): a verdict on that would be about the read-out, not about him."""
+    P = d.poses[next((k for k in d.poses if 'idle' in k), next(iter(d.poses)))]; e = d.kind[d.part] == 'eyes'
+    if e.any() and not .05 < P[d.F].reshape(-1, 3)[:, 1].max() - P[d.F[e]].reshape(-1, 3)[:, 1].mean() < .25: return 'the eyes are not in the head'
+    big = max(np.ptp(Q[d.F].reshape(-1, 3), 0).max() for Q in d.poses.values()); return f'{big:.1f} m across' if big > 3 else None
 def under_cloth(P, F, skin, cloth):
     """Skin faces with cloth just outside them all round (standing still): they should never come into view."""
     from scipy.spatial import cKDTree
@@ -64,6 +73,7 @@ def white(d, P):
     if i is None: return 0.0
     p = d.parts[i]
     if not p.get('px') or not p.get('uv'): return None
+    if not arr(p['px'], np.uint8).any(): return None      # a compressed picture reads back all black (the phone file)
     w, h = p['size']; T = arr(p['px'], np.uint8).reshape(h, w, 4)[..., :3] / 255.; U = arr(p['uv'], np.float32).reshape(-1, 2); best = None
     for ib, _ in views(P, d.F, 16):
         t = ib[(ib >= 0)]; t = t[d.part[t] == i]
@@ -71,7 +81,9 @@ def white(d, P):
     if not len(best): return 0.0
     u = U[d.F[best] - d.off[i]].mean(1); c = T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]; return round(float(((c.max(1) > .55) & (c.max(1) - c.min(1) < .25)).mean()), 2)
 if __name__ == '__main__':
-    r = check(Dump(sys.argv[1])); print(json.dumps(r, indent=1))
+    d = Dump(sys.argv[1]); w = whole(d)
+    if w: print(f'NOT CHECKED: this dump is not a whole person ({w})'); sys.exit(2)
+    r = check(d); print(json.dumps(r, indent=1))
     if '--json' in sys.argv: json.dump(r, open(sys.argv[sys.argv.index('--json') + 1], 'w'))
     if r['eye_white'] is None: print('NOT CHECKED: the eyes (their picture could not be read off the graphics card)')
     print('FAIL ' + ', '.join(r['fails']) if r['fails'] else 'PASS'); sys.exit(1 if r['fails'] else 0)

@@ -5,6 +5,11 @@ import math
 def scalp(b, dark):
     """Where the painted crop is dense (0..1 per vertex) and, of that, where the twists grow: the top, stopping above a taper."""
     p = b['p']; line = np.interp(p[:, 2], [-.09, -.05, 0, .05, .09, .13], [1.600, 1.604, 1.626, 1.650, 1.668, 1.668]); return dark * smoothstep(line - .004, line + .008, p[:, 1])
+def cap_points(b, dark):
+    """Where the hair stands on the scalp, as close-set points: the painted crop runs out from here."""
+    w0 = weld_ids(b['p']); n = w0.max() + 1; P = np.zeros((n, 3)); P[w0] = b['p']; w = np.zeros(n); w[w0] = scalp(b, dark); F = w0[b['idx']]; F = F[(w[F] > .02).any(1)]; F, _, P, w = compact(F, P, w[:, None])
+    for _ in range(3): P, F, w = subdivide(P, F, w)
+    return cKDTree(P[w[:, 0] > .25])      # the edge is a line across the faces, not a row of corners
 def scatter(P, F, w, r, seed):
     """Points on the marked surface no closer than r: (place, face, barycentric)."""
     rng = np.random.default_rng(seed); A = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2 * (w[F].min(1) > .5); n = 24000; f = rng.choice(len(F), n, p=A / A.sum()); a = np.sqrt(rng.random(n)); c = rng.random(n); bc = np.stack([1 - a, a * (1 - c), a * c], 1); q = np.einsum('nk,nkd->nd', bc, P[F[f]]); t = cKDTree(q); dead = np.zeros(n, bool); keep = []
@@ -46,5 +51,5 @@ def hair_cap(b, dark, tw, size=576, thick=.0075):
     fn[hit] = np.einsum('nk,nkd->nd', bb, tw['n'][G]); u[hit] = np.einsum('nk,nkd->nd', bb, tw['uv'][G]); fn[~hit] = ns[~hit]; fl = (fn * n).sum(1, keepdims=True); fn = fn + n * np.maximum(0, .30 - fl); fn /= np.linalg.norm(fn, axis=1, keepdims=True)
     hm = hair_maps(); sm = lambda im: sample(im.astype(float) / 255, np.stack([u[:, 0] % 1, np.clip(u[:, 1], 0, 1)], 1)); st = sm(hm['normal']) * 2 - 1; ts = np.stack([(fn * Tt).sum(1), (fn * Bi).sum(1), (fn * n).sum(1)], 1); st[~hit] = [0, 0, 1]; ts = blend_n(ts, st * [.6, .6, 1])
     img = lambda: np.zeros((size, size, 3)); base, nrm, orm = img(), img(), img(); nrm[..., 2] = 1; Hh = np.zeros((size, size)); Hh[m] = hh; low = gaussian_filter(Hh, 7) - Hh; ao = np.clip(1 - np.maximum(low, 0)[m] / .006, .35, 1)
-    col = linear(sm(hm['base'])); col[~hit] = [.007, .0055, .005]; fr = fbm(q, 700, 5, 2) - .5; sk_ = smoothstep(.009, .001, rim.query(q)[0] + .006 * (fbm(q, 420, 3, 6) - .5))[:, None] * .8; base[m] = col * (1 + .5 * fr[:, None]) * (1 - sk_) + np.array([.050, .027, .019]) * sk_; nrm[m] = ts; orm[m] = np.stack([ao * .6, np.full(len(ao), 1.), 0 * ao], 1); base, nrm, orm = (dilate(z, m) for z in (base, nrm, orm)); W = np.zeros((len(Q), 22)); W[:, B['Head']] = 1; print('cap', len(F), 'twist met on', round(float(hit.mean()), 2), 'of it')
+    col = linear(sm(hm['base'])); col[~hit] = [.007, .0055, .005]; fr = fbm(q, 700, 5, 2) - .5; base[m] = col * (1 + .5 * fr[:, None]); nrm[m] = ts; orm[m] = np.stack([ao * .6, np.full(len(ao), 1.), 0 * ao], 1); base, nrm, orm = (dilate(z, m) for z in (base, nrm, orm)); W = np.zeros((len(Q), 22)); W[:, B['Head']] = 1; print('cap', len(F), 'twist met on', round(float(hit.mean()), 2), 'of it')
     return dict(p=Q, n=NQ, uv=uv, idx=F, W=W), dict(base=(srgb(base) * 255 + .5).astype(np.uint8), normal=(encode_n(nrm) * 255 + .5).astype(np.uint8), orm=(np.clip(orm, 0, 1) * 255 + .5).astype(np.uint8))

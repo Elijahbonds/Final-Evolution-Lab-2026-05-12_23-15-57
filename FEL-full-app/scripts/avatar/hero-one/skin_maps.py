@@ -23,12 +23,18 @@ def pack(uv, F, size, pad=6, aspect=1.0):
 def sample(img, uv):
     H, W = img.shape[:2]; y, x = uv[:, 1] * H - .5, uv[:, 0] * W - .5; return np.stack([map_coordinates(img[..., k], [y, x], order=3, mode='nearest', prefilter=False) if False else map_coordinates(img[..., k], [y, x], order=1, mode='nearest') for k in range(img.shape[2])], 1)
 
-def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, brows=None, face=False, tone=1.5):
+def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, brows=None, face=False, tone=1.5, crop_at=None):
     """P in bind metres. masks: per-vertex weights {lips, nose, eyes…}."""
     h, w = size if isinstance(size, tuple) else (size, size); tri, bc = raster(uv_new, F, w, h); m = tri >= 0; f = tri[m]; q = lerp(P, F, tri, bc)[m]; uo = lerp(uv_old, F, tri, bc)[m]; M = {k: lerp(v, F, tri, bc)[m][:, 0] for k, v in masks.items()}; a = lerp(ao, F, tri, bc)[m][:, 0]
     col = linear(sample(src['base'], uo)); nr = sample(src['normal'], uo) * 2 - 1; sp = sample(src['spec'], uo)[:, 0]; fr = fbm(q, 45, 3, 3) - .5; fr2 = fbm(q, 260, 9, 3) - .5
     if not face: col = np.maximum(col, sample(src['smooth'], uo) * .93)      # no body hair
-    col = col * tone; lips = M.get('lips', np.zeros(len(q))); eyesm = M.get('eyes', np.zeros(len(q))); nose = M.get('nose', np.zeros(len(q))); hair = M.get('hair', np.zeros(len(q)))
+    # the photo is redder than skin of this depth is (red over blue 4.9; about 3.3 is usual), and the sunset doubled it. assumption: the amounts
+    col = col * tone; col = (col @ [.2126, .7152, .0722])[:, None] * .22 + col * .78; col *= 1.15; lips = M.get('lips', np.zeros(len(q))); eyesm = M.get('eyes', np.zeros(len(q))); nose = M.get('nose', np.zeros(len(q))); hair = M.get('hair', np.zeros(len(q)))
+    if crop_at is not None:
+        # the photo's own hair (grey, cut off in a line) comes off the temples and the nape; then the crop runs out from under the hair's edge, a texel at a time
+        L_ = np.array([.2126, .7152, .0722]); far = crop_at.query(q, workers=4)[0]; brow_ = (hair < .02) & (np.abs(q[:, 0]) < .045) & (q[:, 1] > 1.655) & (far > .02); t0 = np.median(col[brow_], 0); lo = col @ L_ / (t0 @ L_); temple = smoothstep(.008, .022, q[:, 2]) * smoothstep(1.585, 1.605, q[:, 1]) * smoothstep(.048, .058, np.abs(q[:, 0])) * smoothstep(.98, .80, lo); col = col * (1 - temple[:, None]) + t0 * (.94 + .06 * lo[:, None]) * temple[:, None]
+        nk = (q[:, 2] < -.02) & (q[:, 1] > 1.47) & (q[:, 1] < 1.51); t1 = np.median(col[nk], 0); lo = col @ L_ / (t1 @ L_); nape = smoothstep(.002, -.008, q[:, 2]) * smoothstep(1.505, 1.545, q[:, 1]) * smoothstep(1.0, .85, lo); print('texels to go by', int(brow_.sum()), int(nk.sum()), 'nape over forehead', round(float(t1 @ L_ / (t0 @ L_)), 2)); temple = np.maximum(temple, nape)
+        col = col * (1 - nape[:, None]) + t1 * (.94 + .06 * lo[:, None]) * nape[:, None]; nr[:, :2] *= (1 - .85 * temple)[:, None]; hair = hair * smoothstep(.030, .012, far); hair = np.maximum(hair, .97 * smoothstep(.0190, .0015, far + .007 * fr2 + .004 * fr) * (1 - eyesm))
     # living skin is not one hue: warmer on the cheeks and nose, cooler and darker round the eyes and jaw, fine mottling everywhere
     col = col * (1 + .16 * fr[:, None] + .10 * fr2[:, None]); warm = (.5 * nose + M.get('cheek', 0 * nose))[:, None]; col = col * (1 + warm * np.array([.16, -.02, -.05])); 
     pore = cells3(q, 1 / .00125, 41); pit = np.exp(-(pore[:, 0] / .26) ** 2); ln = cells3(q + .0004 * np.stack([fr2, fr, fr2], 1), 1 / .0021, 57); line = np.clip(1 - (ln[:, 1] - ln[:, 0]) / .16, 0, 1)
