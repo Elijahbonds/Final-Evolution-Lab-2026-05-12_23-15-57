@@ -160,8 +160,8 @@
    ]
   ],
   "fade": 0.013,
-  "fade_from": 1.622,
-  "fade_to": 1.7,
+  "fade_from": 1.612,
+  "fade_to": 1.705,
   "short": 0.0012,
   "long": 0.0175,
   "fade_side": 0.055
@@ -228,7 +228,7 @@
   "density": 0.8,
   "length": 0.0024
  },
- "brow": 2.565,
+ "brow": 2.9,
  "kit": {
   "number": 5,
   "main": [
@@ -247,7 +247,7 @@
    0.66
   ],
   "loose": {
-   "jersey": 1.25
+   "jersey": 1.1
   }
  },
  "open_eyes": 0.25,
