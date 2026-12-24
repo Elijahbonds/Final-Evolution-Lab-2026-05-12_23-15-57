@@ -8362,3 +8362,77 @@ particles 12 → 36, bodies 3 → 3. The old one was measured on `TiebreakMode`,
 and plays `TennisTiebreakMode` on tennis's court. Measured there: 92 draws / 30 meshes upright, 102 / 34 sideways, 29 particles, 58 MB: inside.
 `mobileBudget.test.ts` holds the two rows equal and the page to that mode. `perf.fieldPhoneFx`'s cut for the tiebreak (10 particles) was made for the
 old 12 and is no longer needed there; it still waits at 0.
+
+## fight-b: the horde inside its phone row, the bars and supers in four more fights, the horde's grade (group "Combat · phone", lane/fight-b, 2026-12-23)
+
+Owner 2026-12-17: combat gets health and energy bars plus specials, finishers and ultimates; the Performance Grade in all modes, fights
+included. **No row was raised. No feel number moved**: the horde's live cap on a phone is still 10, and the AI, hitboxes, timing and damage
+are untouched (`combat/hordeBody.test` and `combat/fightPhone.test` hold it). Every `perf.*` switch below is the phone tier only; a desktop
+draws exactly as before. Constants in `lib/babylon/combat/fightPhone.ts` and `supers.ts`.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `perf.hordeBakedBody` | **1** | Each horde agent and each onlooker at the ring is ONE mesh on its own skeleton: skin, kit, hair, eyes and accessories joined, their colours read out of their maps into the vertices, one shared material (`combat/hordeBody.ts`). One draw, one ink draw. The hit flash, stagger, KO, lit edge and shadow all work on it. **Look cut**: the shirts lose their prints and numbers, and skin is a little darker; a face is softer close up. A reused agent's shirt shows this wave's colour alone (built from parts it keeps the last wave's faint glow, so blue over green reads teal; left as it was on a desktop). |
+| `perf.hordeFullNear` | 0 | How many of the nearest agents keep the full body. 1 costs about 10 meshes and broke the row sideways (78 against 72). |
+| `perf.hordePhoneBodies` | **1** (was 0) | The agents load their lighter body file. Needed for the texture row: 115 MB without it, 98 allowed. **Look cut**, small once baked. |
+| `perf.fightPhoneOneFx` | **1** | The chi auras, floor pools and shock rings are one mesh, the slam's cracks another (`combat/fightFxOne.ts`). The same look. |
+| `perf.fightPhoneFold` | **1** | The venue's flat-coloured pieces that share a surface are one mesh: the wooden structures, the pines and rocks, the twin lamps (`combat/fightSetFold.ts`). The same look but for the light rig's floor glow (6 % of a colour), which a join averages. |
+| `perf.fightPhoneTight` | **1** | Karate VS, Showdown and the horde: smoke, chunks, afterimages and glitches take only the particle room a blow leaves. The horde's chi motes 40 → 5. In Showdown a new blow puts out what is left of the last one's star and ring. **Look cut.** |
+| `perf.adventurePhoneStreaks` | **1** | The Adventure yard: speed streaks at most 10 (were 300), grind sparks 5 (were 140), hit sparks 9 together (one hit threw 32). **Look cut.** The story keeps its own caps. |
+| `perf.brPhoneSet` | **1** | The battle royale: the island's still pieces are one mesh a surface, a rival out of view is not skinned or drawn, and at most 480 particles are alive (the row is 591, 942 were measured). **Look cut**: fewer sparks in a crowded fight. |
+| `perf.brBakedBody` | **1** | The battle royale's rivals are one mesh each, as the horde's agents. You keep your full body. **Look cut**, close up only. |
+| `combat.supersShowdown`, `.supersKarateVs`, `.supersKarate`, `.supersAdventure` | **1** | The bars and the three supers in that mode, desktop and phone. Adventure is the yard and the story. |
+| `combat.supersAdventureBr` | 0 | Its row counts four people, and a crowded fight shows more, with or without supers: see below. |
+| `perf.gradeKarateEndless` | **1** | The horde's end card and grade. |
+| `combat.hordeStandUp` | **1** | A horde agent whose body is used again in a later wave stands at full height. Before, on the shipped build too, it fought waist-deep in the floor (its knockdown had lowered its hips). Looks only (`combat/hordeReuse.ts`). |
+
+`perf.hordePhoneCrowd` and `perf.hordePhoneSet` (no onlookers; no scenery past 25 m) stay **0**: they were not needed.
+
+**The rows, worst of 3 seeds (7, 8, 9), a super fired every 2.4 s** (the rig of "fight-perf" above, `PAD=supers STAGE_SUPERS=1 SECS=20`).
+Draws / meshes / bodies / texture MB / particles, upright · sideways; bold = over.
+
+| Mode | Row | Before | Now, supers on |
+|---|---|---|---|
+| Karate horde | 185 / 72 / 16 / 98 / 24 | **289 / 94** / 7 / **115** / **32** · **308 / 97** / 8 / **115** / **29** | 134 / 59 / 16 / 75 / 17 · 140 / 65 / 16 / 75 / 19 |
+| Showdown | 99 / 51 / 3 / 86 / 23 | **103** / 47 / 2 / 74 / 22 · **106** / 49 / 2 / 74 / 22 | 97 / 42 / 2 / 76 / 20 · 97 / 48 / 2 / 76 / 20 |
+| Karate VS | 162 / 63 / 8 / 256 / 5 | 110 / 49 / 6 / 104 / **11** · 133 / 60 / 6 / 104 / **9** | 116 / 51 / 6 / 105 / 5 · 137 / 61 / 6 / 105 / 5 |
+| Adventure yard | 83 / 34 / 2 / 122 / 24 | 62 / 28 / 1 / 23 / **65** · 70 / 28 / 1 / 23 / **65** | 53 / 26 / 1 / 23 / 10 · 58 / 26 / 1 / 23 / 10 |
+| Adventure story | 86 / 52 / 8 / 48 / 80 | not measured with supers | 79 / 39 / 1 / 30 / 48 · 79 / 39 / 1 / 30 / 48 |
+| Battle royale (supers ship 0) | 104 / 41 / 4 / 203 / 591 | 92 / **44** / 4 / 127 / 174 · **109 / 49** / 4 / 127 / 273 | 90 / 36 / **6** / 147 / 504 · 88 / 35 / **6** / 147 / 501 |
+| Duel (its supers shipped before) | 213 / 92 / 3 / 60 / 35 | 94 / 42 / 2 / 54 / 32 · 99 / 44 / 2 / 54 / 32 | 109 / 38 / 2 / 56 / 32 · 113 / 41 / 2 / 56 / 32 |
+| Mixed Combat (the same) | 160 / 62 / 8 / 232 / 0 | 97 / 54 / 6 / 102 / 0 · 122 / 53 / 6 / 102 / 0 | 109 / 53 / 6 / 104 / 0 · 134 / 54 / 6 / 104 / 0 |
+
+"Before": the horde with every phone knob here at 0 and the same supers staged, seed 7; the battle royale the same with no super, seed 7; the
+others fight-perf's run with supers on (its step 2, one run). Pictures: the lane report.
+
+**What made the difference, for the next lane.** (1) A full agent is about 14 draws; baked it is 4 with its shadow. (2) A pickup, a shock
+ring, a late join or a far stand-in that the shadow cache takes for scenery re-bakes every still caster in one frame, 24 to 50 draws: mark it
+a mover, or keep it out. (3) The light rig puts a new mesh into the shadow map a task after it is made. A breakable that goes does the same: Showdown's gate (121 draws in one frame on a row of 99, now a mover). (4) The rig also lifts every material
+by 6 % of its own colour, so a test for "does it glow" must allow for that.
+
+**The battle royale: what overran, and what is left.** Sideways it read 109 draws and 49 meshes without a single super. Two causes: the far
+rivals' stand-in shapes were taken for scenery, so each of their steps re-baked every still shadow (22 to 26 draws in one frame), and each
+rival near the camera drew 5 to 9 meshes. Both are fixed, and draws, meshes, texture and particles now hold with a super fired on three
+seeds. The people count does not: the row allows 4, and seed 7 shows 6 (five rivals close by); seed 8 did too on a run without supers. A super adds none of them. So the supers
+stay 0. Two ways to turn them on, both the owner's call: let the fourth and later rival in view wear the plain stand-in at any distance (a
+visible cut), or let the row count 6 people now that each rival is one mesh instead of 5 to 9.
+
+**The horde's grade.** The rig's bot now plays it: it moves, dodges the read, chains blows, spends its meter and shops between waves
+(`scripts/probes/grade-rig/bots.page.js`). Good play on seeds 7 to 11: B 80, A- 88, B 75, A+ 97, A- 87. Nobody playing: F every time (23, 14, 14,
+23, 23). No weight and no gameplay number was touched. One oddity, left alone: the Knockouts part counts the ally's knockouts, so it can read
+full with nobody playing; the other parts hold that run at F.
+
+**A super's camera in the adventure family** (`combat/superCut.ts`). The cut was written for a flat ring at height 0; on a ramp or a roof it
+looked at empty ground, or out of a wall. It now stands at the fighters' height and shoots from the side it can see from; with neither side
+clear the play camera stays, and the grade, the lines and the hit-stop still play. The ring modes are exactly as before.
+
+**Numbers moved, all phone only, all looks** (from, to, why): the horde's chi motes 40 to 5 (24 particles allowed); the yard's speed streaks 300
+to 10, grind sparks 140 to 5 and hit sparks 32 to 9 (24 allowed in all); the battle royale's particles 900 to 480 (591 allowed); `perf.hordePhoneBodies` 0 to 1 (98 MB allowed, 115 measured); a new blow in Showdown puts out the
+last one's star and ring (Showdown read 101 to 103 draws against 99). `assumption:` 0.5 of a piece's 6 % glow goes into its baked colour; matched
+by eye on a stopped frame, and the baked skin is a touch less pink and an arm sleeve less bright than the full body's.
+
+**What a player sees on a phone.** In the yard: clearly fewer speed streaks while running, and a hit throws a few sparks in place of a spray.
+On the island: next to nothing while running (the particles cut are mostly other people's fights far off); a rival right beside you has a
+plainer shirt. In the story: no cut, only the new bars.
+
+**Thin margins.** Showdown holds by 2 draws, on the first build of the day it read 100 sideways once. A new effect there needs room made first.
