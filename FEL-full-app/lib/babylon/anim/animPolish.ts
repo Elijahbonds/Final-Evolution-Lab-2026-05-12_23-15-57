@@ -545,12 +545,14 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     easedNodes.length = 0;
     debug.eased = eased;
   };
-  const carried = snapBones.map(() => carryIdle());
+  // (the carry takes the legs too: it keeps a bone's own speed, so a step stays a step; the foot lock reads and holds the eased foot after it)
+  const carryBones = skeleton.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n && !/Toe/.test(n.name));
+  const carried = carryBones.map(() => carryIdle());
   /** The carry (knob `anim.polishCarryOn`), in place of the easing above. */
   const applyCarry = (dt: number): void => {
     let n0 = 0;
-    for (let k = 0; k < snapBones.length; k++) {
-      const n = snapBones[k], s = carried[k], held = ballAncestors.has(n), q = lq(n), d = stepCarry(s, q, dt, !held);
+    for (let k = 0; k < carryBones.length; k++) {
+      const n = carryBones[k], s = carried[k], held = ballAncestors.has(n), q = lq(n), d = stepCarry(s, q, dt, !held);
       if (d === q) continue;
       save(n, held); n.rotationQuaternion = d.clone(); easedNodes.push(n); n0++;
     }

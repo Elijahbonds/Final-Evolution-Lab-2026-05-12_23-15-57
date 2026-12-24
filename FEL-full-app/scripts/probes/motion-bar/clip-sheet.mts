@@ -25,8 +25,8 @@ const { registerAuthoredClips, buildAuthoredClip } = await imp('lib/babylon/anim
 const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
 const { installOpponentMotion, variantFor, HERO_CAPTURE } = await imp('lib/babylon/anim/opponentMotion.ts');
 const clean = await imp('lib/babylon/anim/cleanClips.ts');
-for (const f of ['core', 'hoops', 'dunk', 'combat', 'freerun', 'board', 'football', 'tennis', 'volleyball', 'golf', 'baseball', 'soccer', 'party']) { const p = path.join(APP, `public${clean.CLEAN_DIR}/${f}.json`); clean.setCleanPack(f, existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null); }
-for (const f of existsSync(path.join(APP, `public${clean.CLEAN_DIR}/exercise`)) ? readdirSync(path.join(APP, `public${clean.CLEAN_DIR}/exercise`)) : []) if (f !== 'index.json') clean.setCleanPack(`exercise/${f.slice(0, -5)}`, JSON.parse(readFileSync(path.join(APP, `public${clean.CLEAN_DIR}/exercise/${f}`), 'utf8')));
+for (const f of ['core', 'hoops', 'dunk', 'combat', 'freerun', 'board', 'football', 'tennis', 'volleyball', 'golf', 'baseball', 'soccer', 'party']) { const p = path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./${f}.json`); clean.setCleanPack(f, existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null); }
+for (const f of existsSync(path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./exercise`)) ? readdirSync(path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./exercise`)) : []) if (f !== 'index.json') clean.setCleanPack(`exercise/${f.slice(0, -5)}`, JSON.parse(readFileSync(path.join(process.env.CLEAN_FROM ?? path.join(APP, `public${clean.CLEAN_DIR}`), `./exercise/${f}`), 'utf8')));
 const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
 const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
 const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene);

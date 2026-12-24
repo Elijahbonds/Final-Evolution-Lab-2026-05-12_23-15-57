@@ -69,7 +69,8 @@ export async function cleanerFor(scene: Scene, sk: Skeleton): Promise<((g: Anima
   const suites = cleanSuites(scene); if (!suites.length) return null;
   await Promise.all(suites.map(load));
   const have = suites.map((s) => packs.get(s)).filter((p): p is CleanPack => !!p);
-  return (g) => { const key = cleanKey(g), demo = packs.get(`exercise/${key}`); for (const p of demo ? [demo] : have) { const c = p.clips[key]; if (c) return swapClip(scene, sk, g, c, p.rest); } return g; };
+  return (g) => { if ((g.metadata as { felLeftTwinOf?: string } | null)?.felLeftTwinOf) return g;   // a left-handed twin is a mirror of a clip that was already swapped
+    const key = cleanKey(g), demo = packs.get(`exercise/${key}`); for (const p of demo ? [demo] : have) { const c = p.clips[key]; if (c) return swapClip(scene, sk, g, c, p.rest); } return g; };
 }
 
 /** `g` replaced by its cleaned version on this body; `g` itself when the body cannot carry it. */

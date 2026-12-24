@@ -33,5 +33,306 @@
     }
   },
   "air": "^dunk_(?!land|charge|celebrate|gather|mc_celebrate)|_air$|layup_hang|_hang$|jump_(rise|fall)|^(skate|board|snow|surf|grind|ollie|kickflip)|freerun_(fall|flip|vault|wall|air)|_flip",
-  "keep": {}
+  "keep": {},
+  "shape_note": "New movement on top of a clip (cleanlib.py, shape): a stance with the feet apart, and life in a clip that stood still. Metres and degrees.",
+  "shape": {
+    "idle_stand": {
+      "side": 0.25,
+      "front": 0.05,
+      "toes": 13,
+      "down": 0.012,
+      "sway": 0.017,
+      "breath": 1.3,
+      "look": 3
+    },
+    "bball_idle_stand": {
+      "side": 0.32,
+      "front": 0.09,
+      "toes": 12,
+      "down": 0.03,
+      "lean": 4,
+      "sway": 0.022,
+      "breath": 1.4,
+      "look": 4
+    },
+    "bball_mc_dribble_idle": {
+      "side": 0.4,
+      "front": 0.16,
+      "toes": 12,
+      "down": 0.0,
+      "lean": 5,
+      "bounce": 0.016,
+      "under": 0.03
+    },
+    "bball_dribble_idle": {
+      "side": 0.42,
+      "front": 0.14,
+      "toes": 12,
+      "down": 0.04,
+      "lean": 6,
+      "bounce": 0.012
+    },
+    "guard": {
+      "side": 0.3,
+      "front": 0.24,
+      "toes": 12,
+      "down": 0.045,
+      "lean": 5,
+      "hands": "stay",
+      "bounce": 0.012,
+      "sway": 0.008,
+      "breath": 0.8
+    },
+    "jumpshot": {
+      "side": 0.3,
+      "front": -0.06,
+      "toes": 6
+    },
+    "jab": {
+      "side": 0.3,
+      "front": 0.24,
+      "toes": 12,
+      "down": 0.045,
+      "lean": 5,
+      "hands": "stay"
+    },
+    "hook": {
+      "side": 0.3,
+      "front": 0.24,
+      "toes": 12,
+      "down": 0.045,
+      "lean": 5,
+      "hands": "stay"
+    },
+    "uppercut": {
+      "side": 0.3,
+      "front": 0.24,
+      "toes": 12,
+      "down": 0.03,
+      "lean": 5
+    },
+    "karate_hit_react": {
+      "side": 0.3,
+      "front": 0.24,
+      "toes": 12,
+      "down": 0.045,
+      "lean": 5,
+      "hands": "stay"
+    },
+    "karate_block": {
+      "side": 0.3,
+      "front": 0.2,
+      "toes": 12,
+      "down": 0.045,
+      "lean": 5,
+      "hands": "stay"
+    },
+    "karate_guard_impact": {
+      "side": 0.3,
+      "front": 0.24,
+      "toes": 12,
+      "down": 0.045,
+      "lean": 5,
+      "hands": "stay"
+    },
+    "party_think": {
+      "sway": 0.014,
+      "breath": 1.2,
+      "toes": 10,
+      "look": 2
+    },
+    "party_locked": {
+      "sway": 0.012,
+      "breath": 1.3,
+      "toes": 10,
+      "look": 2
+    },
+    "party_lose": {
+      "sway": 0.012,
+      "breath": 1.0,
+      "toes": 8
+    },
+    "golf_address_idle": {
+      "sway": 0.008,
+      "breath": 0.6
+    },
+    "tennis_ready": {
+      "sway": 0.03,
+      "breath": 0.5,
+      "bounce": 0.01,
+      "toes": 10
+    },
+    "volleyball_ready": {
+      "sway": 0.03,
+      "breath": 0.5,
+      "bounce": 0.01,
+      "toes": 10
+    },
+    "keeper_set": {
+      "sway": 0.03,
+      "bounce": 0.012,
+      "toes": 10
+    },
+    "bball_mc_jumpshot": {
+      "legs": [
+        [
+          0.4,
+          "clip",
+          "clip"
+        ],
+        [
+          0.56,
+          "long",
+          "long"
+        ],
+        [
+          0.9,
+          "long",
+          "long"
+        ]
+      ]
+    },
+    "bball_mc_follow_through": {
+      "legs": [
+        [
+          0,
+          "long",
+          "long"
+        ],
+        [
+          0.1,
+          "long",
+          "long"
+        ],
+        [
+          0.2,
+          "reach",
+          "reach"
+        ],
+        [
+          0.27,
+          "clip",
+          "clip"
+        ]
+      ]
+    },
+    "bball_mc_layup_gather": {
+      "legs": [
+        [
+          0.15,
+          "clip",
+          "clip"
+        ],
+        [
+          0.31,
+          "long",
+          "knee"
+        ],
+        [
+          0.46,
+          "trail",
+          "knee"
+        ],
+        [
+          0.58,
+          "reach",
+          "reach"
+        ],
+        [
+          0.69,
+          "clip",
+          "clip"
+        ]
+      ]
+    },
+    "bball_mc_layup_gather_left": {
+      "legs": [
+        [
+          0.15,
+          "clip",
+          "clip"
+        ],
+        [
+          0.31,
+          "knee",
+          "long"
+        ],
+        [
+          0.46,
+          "knee",
+          "trail"
+        ],
+        [
+          0.58,
+          "reach",
+          "reach"
+        ],
+        [
+          0.69,
+          "clip",
+          "clip"
+        ]
+      ]
+    },
+    "bball_mc_run": {
+      "swing": {
+        "arms": [
+          "Left",
+          "Right"
+        ]
+      }
+    },
+    "bball_mc_dribble_run": {
+      "swing": {
+        "arms": [
+          "Left"
+        ],
+        "reach": 36
+      }
+    },
+    "bball_mc_drive": {
+      "swing": {
+        "arms": [
+          "Left"
+        ],
+        "reach": 36
+      }
+    },
+    "bball_mc_dribble_jog": {
+      "swing": {
+        "arms": [
+          "Left"
+        ],
+        "reach": 26,
+        "mid": -6
+      }
+    },
+    "bball_closeout_step": {
+      "step": true
+    },
+    "bball_mc_defend_slide_right": {
+      "step": true
+    },
+    "bball_mc_defend_backpedal": {
+      "step": true
+    },
+    "bball_mc_defend_slide_hard_right": {
+      "step": true
+    },
+    "bball_mc_defend_slide_hard_left": {
+      "step": true
+    },
+    "bball_mc_dribble_walk": {
+      "step": true
+    },
+    "bball_mc_dribble_side_left": {
+      "step": true
+    },
+    "bball_mc_dribble_side_right": {
+      "step": true
+    },
+    "bball_mc_dribble_back": {
+      "step": true
+    }
+  }
 }

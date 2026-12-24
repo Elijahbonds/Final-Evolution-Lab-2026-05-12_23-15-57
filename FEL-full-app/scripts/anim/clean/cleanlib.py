@@ -34,7 +34,7 @@ def smooth01(x): x = np.clip(x, 0, 1); return x*x*(3 - 2*x)
 
 class Rig:
     def __init__(s, d):
-        s.names, s.par = d['bones'], d['parent']; s.p0, s.q0 = np.array(d['bindP']), np.array(d['bindQ']); s.i = {n: k for k, n in enumerate(s.names)}
+        s.names, s.par = d['bones'], d['parent']; s.p0, s.q0 = np.array(d['bindP']), unit(np.array(d['bindQ'])); s.i = {n: k for k, n in enumerate(s.names)}
         s.W0, s.P0 = s.fk(s.q0[None], s.p0[None, 0]); s.W0, s.P0 = s.W0[0], s.P0[0]
     def fk(s, L, H):
         W, P = [], []
@@ -43,7 +43,7 @@ class Rig:
             if p < 0: W.append(L[:, k]); P.append(H)
             else: W.append(mul(W[p], L[:, k])); P.append(P[p] + rot(W[p], np.broadcast_to(s.p0[k], H.shape)))
         return np.stack(W, 1), np.stack(P, 1)
-    def local(s, W): return steady(np.stack([W[:, k] if s.par[k] < 0 else mul(inv(W[:, s.par[k]]), W[:, k]) for k in range(len(s.names))], 1))
+    def local(s, W): return steady(unit(np.stack([W[:, k] if s.par[k] < 0 else mul(inv(W[:, s.par[k]]), W[:, k]) for k in range(len(s.names))], 1)))
     def bend(s, P, a, b, c): u, v = P[:, s.i[a]] - P[:, s.i[b]], P[:, s.i[c]] - P[:, s.i[b]]; return np.degrees(np.arccos(np.clip((unit(u)*unit(v)).sum(-1), -1, 1)))
     def under(s, k):  # every bone below k, k included
         out = [k]
@@ -61,11 +61,12 @@ def pops(L, loop, k0=1.):
         near = [x for x in (at(i + d) for d in range(-6, 7) if d) if x is not None]; med = np.maximum(1, np.sort(near, 0)[len(near)//2])
         out[i] = hot & (v[i] >= POP_MED*k0*med) & (v[i] >= POP_NEAR*k0*np.maximum(1, np.maximum(at(i - 3), at(i + 3))))
     return out, v
-def ease_pops(L, loop):
-    """Only the frames round a pop move: the bone's path there is averaged with the frames either side, evenly, so nothing gets late."""
+def ease_pops(L, loop, cap=None):
+    """Only the frames round a pop move: the bone's path there is averaged with the frames either side, evenly, so nothing gets late. With `cap` (degrees a second,
+    a number a bone): also the frames where a bone turns faster than that, the ends of the clip included."""
     n = len(L) - 1; L = steady(L); R = 6
     for w in (1.2, 1.8, 2.5, 3.3, 3.3, 3.3):
-        hit, _ = pops(L, loop, .8)
+        hit, v = pops(L, loop, .8); hit = hit | (v > cap) if cap is not None else hit
         if not hit.any(): break
         src = L.copy()
         for b in np.where(hit.any(0))[0]:
@@ -87,7 +88,7 @@ def close_chain(W, P, rig, a, b, c, target, open_min=0., tail=()):
     to = target - A; D = np.linalg.norm(to, axis=-1); dr = unit(to); least = np.sqrt(l1**2 + l2**2 - 2*l1*l2*np.cos(np.radians(open_min))) if open_min else np.zeros_like(l1); D2 = np.clip(D, least, (l1 + l2)*.9990)
     side = (K - A) - dr*((K - A)*dr).sum(-1, keepdims=True); ln = np.linalg.norm(side, axis=-1)
     for f in range(1, len(side)):                       # a nearly straight limb has no side of its own: it keeps the last one
-        if ln[f] < .012: side[f] = side[f]*(ln[f]/.012) + unit(side[f - 1])*(.012 - ln[f])
+        if ln[f] < .03: side[f] = side[f]*(ln[f]/.03) + unit(side[f - 1])*(.03 - ln[f])
     side = unit(side - dr*(side*dr).sum(-1, keepdims=True)); al = (l1**2 + D2**2 - l2**2)/(2*D2); out = np.sqrt(np.maximum(0, l1**2 - al**2))
     K2 = A + dr*al[:, None] + side*out[:, None]; C2 = A + dr*D2[:, None]; W = W.copy(); W[:, ia] = mul(between(K - A, K2 - A), W[:, ia]); W[:, ib] = mul(between(C - K, C2 - K2), W[:, ib]); return W
 
@@ -95,7 +96,7 @@ def close_chain(W, P, rig, a, b, c, target, open_min=0., tail=()):
 def share_spine(W, P, rig, keyed, H):
     """One spine joint did all the bending in most clips. The chest keeps its turn; the three joints share the way there, and the shoulder blades
     rise with a raised arm. The hands stay where they were."""
-    I = rig.i; hands = {s: P[:, I[s + 'Hand']].copy() for s in ('Left', 'Right')}; D = lambda b: mul(W[:, I[b]], np.broadcast_to(inv(rig.W0[I[b]]), W[:, 0].shape)); W = W.copy(); did = []
+    I = rig.i; hands = {s: P[:, I[s + 'Hand']].copy() for s in ('Left', 'Right')}; stretch = {s: rig.bend(P, s + 'Arm', s + 'ForeArm', s + 'Hand') for s in ('Left', 'Right')}; D = lambda b: mul(W[:, I[b]], np.broadcast_to(inv(rig.W0[I[b]]), W[:, 0].shape)); W = W.copy(); did = []
     if 'Spine' in keyed and 'Spine1' not in keyed and 'Spine2' not in keyed:
         dh, ds = D('Hips'), D('Spine')
         for b, t in (('Spine', .38), ('Spine1', .72)): W[:, I[b]] = mul(slerp(dh, ds, t), np.broadcast_to(rig.W0[I[b]], W[:, 0].shape))
@@ -107,7 +108,9 @@ def share_spine(W, P, rig, keyed, H):
         q = mul(axis(np.cross(sd, up), lift), axis(np.cross(sd, fr), fwd)); W[:, I[s + 'Shoulder']] = mul(q, W[:, I[s + 'Shoulder']]); did.append(s + 'Shoulder')
     if did:
         for s in ('Left', 'Right'):
-            if s + 'Arm' in keyed: _, P = rig.fk(rig.local(W), H); W = close_chain(W, P, rig, s + 'Arm', s + 'ForeArm', s + 'Hand', hands[s])
+            if s + 'Arm' in keyed:
+                w = smooth01((stretch[s] - 145)/25)[:, None]; _, P = rig.fk(rig.local(W), H); hands[s] = hands[s]*(1 - w) + P[:, I[s + 'Hand']]*w        # an arm at full reach stays straight: the lifted shoulder takes the hand with it
+                W = close_chain(W, P, rig, s + 'Arm', s + 'ForeArm', s + 'Hand', hands[s])
     return W, did
 
 def open_elbows(W, rig, H, keyed):
@@ -119,6 +122,47 @@ def open_elbows(W, rig, H, keyed):
         soft = 25.; x = f; y = np.where(x < ELBOW_MIN + soft, ELBOW_MIN + soft*np.exp((x - ELBOW_MIN - soft)/soft), x); A, K, C = (P[:, rig.i[s + n]] for n in ('Arm', 'ForeArm', 'Hand')); l1, l2 = np.linalg.norm(K - A, axis=-1), np.linalg.norm(C - K, axis=-1)
         D = np.sqrt(l1**2 + l2**2 - 2*l1*l2*np.cos(np.radians(y))); W = close_chain(W, P, rig, s + 'Arm', s + 'ForeArm', s + 'Hand', A + unit(C - A)*D[:, None])
     return W
+
+# THE TORSO, measured on both bodies with the jersey on: an upright oval round the
+# chest, 15.5 cm to each side, 14.7 cm in front of the spine line and 8.7 behind. An arm bone's middle stays an arm's thickness outside it.
+CHEST_A, CHEST_B, CHEST_Z, ARM_R = .155, .117, .030, .030
+CHEST_Y = (.90, .96, 1.31, 1.40)                                                       # it fades in over the hips and out under the shoulder joint
+def in_chest(W, P, rig, s, A=None, K=None, C=None):
+    """How deep (metres) the arm's bones go into the torso, per frame: the lower half of the upper arm, the elbow, the forearm."""
+    I = rig.i; A, K, C = (P[:, I[s + n]] if v is None else v for n, v in (('Arm', A), ('ForeArm', K), ('Hand', C))); q = inv(mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), W[:, 0].shape))); out = np.zeros(A.shape[:-1]); o = P[:, I['Spine2']]
+    if A.ndim < K.ndim: A, q, o = A[None], q[None], o[None]
+    if C.ndim < K.ndim: C = C[None]
+    out = np.zeros(K.shape[:-1])
+    for a, b, t in ((A, K, .5), (A, K, .65), (A, K, .8), (A, K, 1.), (K, C, .15), (K, C, .35), (K, C, .6), (K, C, .85)):
+        p = rot(np.broadcast_to(q, K.shape[:-1] + (4,)), a + (b - a)*t - o) + rig.P0[I['Spine2']]; y0, y1, y2, y3 = CHEST_Y; w = np.clip((p[..., 1] - y0)/(y1 - y0), 0, 1)*np.clip((y3 - p[..., 1])/(y3 - y2), 0, 1)
+        r = np.hypot(p[..., 0]/(CHEST_A + ARM_R), (p[..., 2] - CHEST_Z)/(CHEST_B + ARM_R)); out = np.maximum(out, (1 - r)*(CHEST_B + ARM_R)*w)
+    return out
+def even(x, loop, r=5):
+    """Never less than asked, and no steps: the highest value near each frame, smoothed."""
+    md = 'wrap' if loop else 'edge'; X = np.pad(x[:-1] if loop else x, 2*r, mode=md); mx = np.array([X[i - r:i + r + 1].max() for i in range(r, len(X) - r)]); g = np.exp(-.5*(np.arange(-r, r + 1)/(r/2.2))**2); y = np.convolve(mx, g/g.sum(), 'valid'); return np.append(y, y[0]) if loop else y
+def clear_arms(W, rig, H, keyed, loop, room=.008):
+    """An arm that goes through the chest: the elbow swings out round the line from shoulder to hand, the hand where it was; what is left over opens the whole arm."""
+    did = {}; _, P = rig.fk(rig.local(W), H); both = np.mean(np.linalg.norm(P[:, rig.i['LeftHand']] - P[:, rig.i['RightHand']], axis=-1) < .30) > .3; most = 80. if both else 26.   # two hands on a ball stay on it: the elbows do it all
+    for s, m in (('Left', 1.), ('Right', -1.)):
+        if s + 'Arm' not in keyed: continue
+        I = rig.i; _, P = rig.fk(rig.local(W), H); deep = in_chest(W, P, rig, s)
+        if deep.max() <= room: continue
+        N = len(W); A, K, C = (P[:, I[s + n]] for n in ('Arm', 'ForeArm', 'Hand')); ax = unit(C - A); chest = mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), (N, 4))); outw = rot(chest, np.broadcast_to([m, .25, 0.], (N, 3)))
+        elbow = K - A - ax*((K - A)*ax).sum(-1, keepdims=True); sg = np.sign((np.cross(ax, elbow)*outw).sum(-1)); sg = np.where(sg == 0, 1, sg); G = np.radians(np.arange(0, most + 1, 2.))
+        lim = np.arccos(np.clip((unit(elbow)*unit(outw - ax*(outw*ax).sum(-1, keepdims=True))).sum(-1), -1, 1)); ang = np.minimum(G[:, None], lim)*sg                        # never past straight out
+        Q = axis(np.broadcast_to(ax, (len(G), N, 3)), ang); Ks = A + rot(Q, np.broadcast_to(K - A, (len(G), N, 3))); d = in_chest(W, P, rig, s, A, Ks, C); ok = d <= room; pick = np.where(ok.any(0), ok.argmax(0), d.argmin(0))
+        sw = even(np.abs(ang[pick, np.arange(N)]), loop); sgn = sg.copy(); q = axis(ax, np.minimum(sw, lim)*sgn); hand = W[:, I[s + 'Hand']].copy()
+        for b in ('Arm', 'ForeArm'): W[:, I[s + b]] = mul(q, W[:, I[s + b]])
+        _, P = rig.fk(rig.local(W), H); left = in_chest(W, P, rig, s)
+        if left.max() > room:                                                          # the hand itself is too close: open the arm from the shoulder, as little as it takes
+            fr = rot(chest, np.broadcast_to([0., 0, 1.], (N, 3))); G = np.radians(np.arange(0, 41, 2.)); A, K, C = (P[:, I[s + n]] for n in ('Arm', 'ForeArm', 'Hand')); best = None
+            for axs in (fr*m, rot(chest, np.broadcast_to([0., m, 0], (N, 3))), -rot(chest, np.broadcast_to([0., m, 0], (N, 3)))):
+                Q = axis(np.broadcast_to(axs, (len(G), N, 3)), np.broadcast_to(G[:, None], (len(G), N))); d = in_chest(W, P, rig, s, A, A + rot(Q, np.broadcast_to(K - A, Q.shape[:-1] + (3,))), A + rot(Q, np.broadcast_to(C - A, Q.shape[:-1] + (3,)))); ok = d <= room; g = G[np.where(ok.any(0), ok.argmax(0), d.argmin(0))]; cost = g.sum() + 40*np.maximum(0, d.min(0) - room).sum()
+                if best is None or cost < best[0]: best = (cost, axs, g)
+            q = axis(best[1], even(best[2], loop))
+            for b in ('Arm', 'ForeArm'): W[:, I[s + b]] = mul(q, W[:, I[s + b]])
+        W[:, I[s + 'Hand']] = hand; did[s] = round(float(np.degrees(sw.max())))
+    return W, did
 
 def flat_foot(ankle_y, foot, up, toe):
     """The turns that put a foot on the floor instead of through it: up at the ankle, level across, the toes bent when the heel is up."""
@@ -135,6 +179,61 @@ def runs(m, least=3, gap=2):
         if x: a = i if a is None else a; last = i
         elif a is not None and i - last > gap: out += [(a, last)] if last - a + 1 >= least else []; a = None
     return out
+
+def shape(W, P, rig, H, s, n):
+    """What a clip lacks and no filter can give it: an athlete's stance and a body that is alive in it. All from packs.json, in metres and degrees.
+    under: the feet's middle in front of the hips; side / front: how far apart the feet are, the left foot's lead; toes: turned out; down: hips lower; lean: chest forward from the hips;
+    sway: the weight going from foot to foot over one loop; breath: the chest's rise; hands: 'stay' keeps them where they were in the room."""
+    I = rig.i; N = len(W); H = H.copy(); W = W.copy(); t = np.arange(N)/n*2*np.pi*s.get('rounds', 1); keep = {k: P[:, I[k + 'Hand']].copy() for k in ('Left', 'Right')}; goal = {}
+    d = np.median(P[:, I['LeftFoot']] - P[:, I['RightFoot']], 0); want = np.array([s.get('side', d[0]), 0, s.get('front', d[2])]); add = (want - d)*[1, 0, 1]
+    for k, m in (('Left', .5), ('Right', -.5)): goal[k] = P[:, I[k + 'Foot']] + add*m
+    if 'under' in s:                                                                       # the feet's middle this far in front of the hips (a body leaning off its feet looks as if it falls)
+        z = s['under'] - np.median((goal['Left'] + goal['Right'])[:, 2]/2 - H[:, 2]); goal = {k: g + [0, 0, z] for k, g in goal.items()}
+    sw = s.get('sway', 0.); H[:, 0] += sw*np.sin(t); H[:, 1] += -s.get('down', 0.) - abs(sw)*.18*(1 - np.cos(2*t))/2 - s.get('bounce', 0.)*(1 - np.cos(t))/2
+    def turn(names, q):                                                                    # a turn of these joints and of everything they carry, in the room
+        for b in names:
+            for j in rig.under(I[b]): W[:, j] = mul(q, W[:, j])
+    X, Z = np.broadcast_to([1., 0, 0], (N, 3)), np.broadcast_to([0., 0, 1], (N, 3)); r = np.radians
+    roll = r(s.get('roll', 160*sw))*np.sin(t); W[:, I['Hips']] = mul(axis(Z, -roll), W[:, I['Hips']])                                              # the hip over the foot that carries is the high one; the chest stays level
+    turn(['Spine'], axis(X, np.full(N, r(s.get('lean', 0.)*.5)))); turn(['Spine1'], axis(X, np.full(N, r(s.get('lean', 0.)*.5)))); turn(['Neck'], axis(X, np.full(N, r(-s.get('lean', 0.)*.8))))
+    b = s.get('breath', 0.); turn(['Spine2'], axis(X, r(-b)*np.sin(t + 1.1))); turn(['Neck'], axis(X, r(b)*np.sin(t + 1.1))); hd = s.get('look', 0.)
+    turn(['Head'], mul(axis(np.broadcast_to(UP, (N, 3)), r(hd)*np.sin(t + .6)), axis(X, r(hd*.3)*np.sin(2*t)))); L = rig.local(W)
+    if s.get('hands') == 'stay':
+        for k in ('Left', 'Right'): _, P2 = rig.fk(rig.local(W), H); W = close_chain(W, P2, rig, k + 'Arm', k + 'ForeArm', k + 'Hand', keep[k])
+    for k, m in (('Left', 1), ('Right', -1)):
+        _, P2 = rig.fk(rig.local(W), H); F, T = W[:, I[k + 'Foot']].copy(), W[:, I[k + 'ToeBase']].copy(); y = axis(np.broadcast_to(UP, (N, 3)), np.full(N, r(s.get('toes', 0.))*m))
+        W = close_chain(W, P2, rig, k + 'UpLeg', k + 'Leg', k + 'Foot', goal[k]); hip = P2[:, I[k + 'UpLeg']]; knee = r(s.get('toes', 0.)*.8)*m; ax = unit(goal[k] - hip)    # the knee goes out over the toes
+        for j in ('UpLeg', 'Leg'): W[:, I[k + j]] = mul(axis(-ax, np.full(N, knee)), W[:, I[k + j]])
+        W[:, I[k + 'Foot']], W[:, I[k + 'ToeBase']] = mul(y, F), mul(y, T)
+    return W, H
+
+def swing(W, P, rig, H, s):
+    """A runner's arms: each one goes with the opposite leg, from the shoulder, elbow about square, hand from the hip to the chest, clear of the ribs.
+    arms: which; mid / reach: where the upper arm swings about and how far each way; elbow; out: how far off the ribs (degrees)."""
+    I = rig.i; W = W.copy(); N = len(W); r = np.radians; chest = mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), (N, 4)))
+    for k, o, m in (('Left', 'Right', 1.), ('Right', 'Left', -1.)):
+        if k not in s['arms']: continue
+        th = P[:, I[o + 'Leg']] - P[:, I[o + 'UpLeg']]; a = np.arctan2(th[:, 2], -th[:, 1]); u = (a - (a.max() + a.min())/2)/((a.max() - a.min())/2); u = np.sin(u*1.2)/np.sin(1.2); f = r(s.get('mid', -8.) + s.get('reach', 40.)*u); e = r(s.get('elbow', 92.) + 14*u); out = r(s.get('out', 17.)); inn = r(4 + 14*np.clip(u, 0, 1))
+        up = np.stack([m*np.sin(out)*np.ones(N), -np.cos(out)*np.cos(f), np.cos(out)*np.sin(f)], -1); fo = np.stack([m*(np.sin(out)*np.cos(e) - np.sin(inn)), -np.cos(f + e), np.sin(f + e)], -1); A, K, C = (P[:, I[k + n]] for n in ('Arm', 'ForeArm', 'Hand'))
+        q1 = between(K - A, rot(chest, unit(up))); q2 = between(rot(q1, C - K), rot(chest, unit(fo)))
+        for b in ('Arm', 'ForeArm', 'Hand'): W[:, I[k + b]] = mul(q1, W[:, I[k + b]])
+        for b in ('ForeArm', 'Hand'): W[:, I[k + b]] = mul(q2, W[:, I[k + b]])
+    return W
+
+# where a leg goes in the air, from its hip, in shares of the leg's length (down, forward), and how far the toes point down
+LEGS = dict(long=(.975, -.05, 48.), knee=(.52, .37, 30.), trail=(.86, -.26, 55.), reach=(.955, .04, 12.))
+def fly(W, P, rig, H, keys, t):
+    """Legs for the time the game has the body in the air: keys = [seconds, left, right], each a name of LEGS, or 'clip' for what the clip has."""
+    I = rig.i; N = len(W); W = W.copy(); free = {}; T = np.array([k[0] for k in keys]); j = np.clip(np.searchsorted(T, t, side='right') - 1, 0, len(T) - 1); nx = np.minimum(j + 1, len(T) - 1); u = smooth01((t - T[j])/np.maximum(T[nx] - T[j], 1e-6))
+    for si, s in enumerate(('Left', 'Right')):
+        hip, ank = P[:, I[s + 'UpLeg']], P[:, I[s + 'Foot']]; ln = np.linalg.norm(rig.p0[I[s + 'Leg']]) + np.linalg.norm(rig.p0[I[s + 'Foot']]); side = (ank - hip)[:, 0]*.5
+        def at(k):
+            nm = [keys[i][1 + si] for i in k]; w = np.array([0. if x == 'clip' else 1. for x in nm]); a = np.array([LEGS.get(x, LEGS['long']) for x in nm]); g = np.stack([side, -a[:, 0]*ln, a[:, 1]*ln], -1); return np.where(w[:, None] > 0, g, ank - hip), w, a[:, 2]
+        g0, w0, p0 = at(j); g1, w1, p1 = at(nx); g = g0 + (g1 - g0)*u[:, None]; w = w0 + (w1 - w0)*u; pt = np.where(w0 == 0, p1, np.where(w1 == 0, p0, p0 + (p1 - p0)*u)); free[s] = w; F, B = W[:, I[s + 'Foot']].copy(), W[:, I[s + 'ToeBase']].copy()
+        W = close_chain(W, P, rig, s + 'UpLeg', s + 'Leg', s + 'Foot', hip + g)
+        for b, was, extra in (('Foot', F, 0.), ('ToeBase', B, 14.)):
+            rest_ = mul(axis(np.broadcast_to([1., 0, 0], (N, 3)), np.radians(pt + extra)), np.broadcast_to(rig.W0[I[s + b]], (N, 4))); W[:, I[s + b]] = slerp(was, rest_, w)
+    return W, free
 
 def soft(q, w=1.2):
     """A foot's own turn, evened over a frame or two (solving it frame by frame leaves it a little rough)."""
@@ -165,7 +264,7 @@ def belt(P, rig):
         s = min(('Left', 'Right'), key=lambda s: P[f, rig.i[s + 'ToeBase'], 1] + P[f, rig.i[s + 'Foot'], 1]); b = P[f, rig.i[s + 'ToeBase']] - P[f - 1, rig.i[s + 'ToeBase']]; v.append(b[[0, 2]]*FPS)
     v = np.median(np.array(v), 0); return v if np.linalg.norm(v) > .3 else np.zeros(2)
 
-def plant(W, rig, H, air, loop):
+def plant(W, rig, H, air, loop, free=None, hold_=True, step=False):
     """Feet: never through the floor, flat when they are on it, and a foot that is down stays on its spot, or on one straight even line when the
     clip runs on the spot (the game carries the body, so the foot must travel back at one speed)."""
     I = rig.i; H = H.copy(); W = W.copy(); N = len(W); note = {}
@@ -173,10 +272,10 @@ def plant(W, rig, H, air, loop):
     _, P = rig.fk(rig.local(W), H); low = np.minimum(P[:, I['LeftFoot'], 1], P[:, I['RightFoot'], 1]); base = np.median(np.sort(low)[:max(3, len(low)*2//3)])
     raise_ = np.clip(ANKLE_REST - base, 0, .025); H[:, 1] += raise_; note['raised_cm'] = round(raise_*100, 1); _, P = rig.fk(rig.local(W), H); goal = {}; V = belt(P, rig) if loop else np.zeros(2); note['floor_speed'] = round(float(np.linalg.norm(V)), 2)
     for s in ('Left', 'Right'):
-        a, t = I[s + 'Foot'], I[s + 'ToeBase']; tgt = P[:, a].copy(); tgt[:, 1] = np.maximum(tgt[:, 1], ANKLE_REST - .004); D = lambda b: mul(W[:, b], np.broadcast_to(inv(rig.W0[b]), W[:, 0].shape))
-        foot = P[:, t] - P[:, a]; q, bend = flat_foot(tgt[:, 1], foot, rot(D(a), np.broadcast_to(UP, foot.shape)), rot(D(t), np.broadcast_to([0., 0, 1], foot.shape))); F, T = mul(q, W[:, a]), mul(bend, mul(q, W[:, t])); foot = rot(q, foot)
-        ball = tgt + foot; down = ball[:, 1] < TOE_REST + .015; sp = np.linalg.norm(np.gradient(ball[:, [0, 2]], axis=0), axis=-1)*FPS; line = ball.copy(); hold = np.zeros(N); turn = np.zeros(N)
-        parts = [(x, y, None) for x, y in runs(down)]
+        a, t = I[s + 'Foot'], I[s + 'ToeBase']; tgt = P[:, a].copy(); fr = free[s] if free else np.zeros(N); tgt[:, 1] += np.maximum(0, ANKLE_REST - .004 - tgt[:, 1])*(1 - fr); D = lambda b: mul(W[:, b], np.broadcast_to(inv(rig.W0[b]), W[:, 0].shape))
+        foot = P[:, t] - P[:, a]; q, bend = flat_foot(tgt[:, 1], foot, rot(D(a), np.broadcast_to(UP, foot.shape)), rot(D(t), np.broadcast_to([0., 0, 1], foot.shape))); none = np.broadcast_to([0., 0, 0, 1], q.shape); q, bend = slerp(q, none, fr), slerp(bend, none, fr); F, T = mul(q, W[:, a]), mul(bend, mul(q, W[:, t])); foot = rot(q, foot)
+        ball = tgt + foot; down = (ball[:, 1] < TOE_REST + .015) & (fr < .3); sp = np.linalg.norm(np.gradient(ball[:, [0, 2]], axis=0), axis=-1)*FPS; line = ball.copy(); hold = np.zeros(N); turn = np.zeros(N)
+        parts = [(x, y, None) for x, y in runs(down)] if hold_ else []
         if V.any():
             # a clip that runs on the spot: a foot carries weight while it goes back with the floor; the rest of the time it is on its way forward, off the floor
             vel = np.gradient(ball[:, [0, 2]], axis=0)*FPS; vel = np.stack([np.convolve(np.pad(vel[:, j], 1, mode='edge'), [.25, .5, .25], 'valid') for j in (0, 1)], 1); Vn = np.linalg.norm(V); al = vel @ (V/Vn)
@@ -190,6 +289,11 @@ def plant(W, rig, H, air, loop):
                 if not 0 <= j < N: continue
                 w = 1. if x <= j <= y else smooth01(1 - (x - j if j < x else j - y)/(E + 1)); e = 0 if j < x else -1 if j > y else j - x
                 if w > hold[j]: hold[j] = w; line[j, [0, 2]] = ball[j, [0, 2]] + off[e]*w; turn[j] = toff[e]*w
+        if step and V.any():
+            # a drawn step swings forward and stops dead before it lands; a real one is already coming back when it meets the floor, and leaves it at the floor's speed
+            for (_, x, _), (y, _, _) in zip(parts[:-1], parts[1:]):
+                g = y - x; u = np.arange(1, g)[:, None]/g; p0, p1 = line[x, [0, 2]], line[y, [0, 2]]; m = np.asarray(V)*g/FPS
+                if g > 2: line[x + 1:y, 0::2] = (2*u**3 - 3*u**2 + 1)*p0 + (u**3 - 2*u**2 + u)*m + (3*u**2 - 2*u**3)*p1 + (u**3 - u**2)*m
         F, T = soft(F), soft(T); foot = rot(mul(F, np.broadcast_to(inv(rig.W0[a]), F.shape)), np.broadcast_to(rig.P0[t] - rig.P0[a], foot.shape)); yq = axis(np.broadcast_to(UP, foot.shape), turn); F, T, foot2 = mul(yq, F), mul(yq, T), rot(yq, foot); goal[s] = (line - foot2, F, T)
     # legs that cannot reach: the hips come down just enough, and gently
     need = np.zeros(N)
@@ -201,13 +305,14 @@ def plant(W, rig, H, air, loop):
     return W, H, note
 
 # ── the numbers ──
-def check(L, H, rig, loop, air):
+def check(L, H, rig, loop, air, free=None):
     _, P = rig.fk(L, H); I = rig.i; hit, v = pops(L, loop); out = dict(pops=int(hit.sum()), severe=int((hit & (v >= 3000)).sum()), top=int(v.max()), elbow=int(min(rig.bend(P, s + 'Arm', s + 'ForeArm', s + 'Hand').min() for s in ('Left', 'Right'))), knee=int(min(rig.bend(P, s + 'UpLeg', s + 'Leg', s + 'Foot').min() for s in ('Left', 'Right'))))
-    toes = np.stack([P[:, I[s + 'ToeBase']] for s in ('Left', 'Right')], 1); out['under'] = 0. if air else round(max(0, TOE_REST - toes[..., 1].min())*100, 1)
+    toes = np.stack([P[:, I[s + 'ToeBase']] + (np.outer(free[s] > .05, [0, 9., 0]) if free else 0) for s in ('Left', 'Right')], 1); out['under'] = 0. if air else round(max(0, TOE_REST - toes[..., 1].min())*100, 1)
     V = belt(P, rig) if loop else np.zeros(2); sp = np.linalg.norm(np.diff(toes[..., [0, 2]], axis=0)*FPS - V, axis=-1); low = toes[1:, :, 1] < max(TOE_REST, toes[..., 1].min()) + .02
     best = np.where(low, sp, np.inf).min(1); best = best[np.isfinite(best)]/FPS*100
     out['slide'] = 0. if air or not len(best) else round(float(np.percentile(best, 90)), 1)       # the steadier foot that is down: cm a frame against the floor, 90th of 100
     hd = np.stack([P[:, I[s + 'Hand']] for s in ('Left', 'Right')], 1) - P[:, :1]; hv = np.linalg.norm(np.diff(hd, axis=0), axis=-1).max(1)*FPS; out['hand'] = round(float(np.sort(hv)[-3:].mean()), 1); out['rise'] = round(float(H[:, 1].max())*100, 1)       # the hands' top speed off the hips (m/s), the hips' highest place (cm)
+    out['chest'] = round(float(max(in_chest(rig.fk(L, H)[0], P, rig, s).max() for s in ('Left', 'Right')))*100, 1)       # the deepest an arm goes into the chest (cm)
     out['seam'] = int(deg(L[0], L[-1]).max()) if loop else 0; return out
 
 def lying(L, H, rig):
@@ -216,16 +321,21 @@ def lying(L, H, rig):
     return bool(np.mean((up < .3) & (H[:, 1] < .6)) > .15 or np.mean(H[:, 1] < .32) > .15)
 def worse(b, a, feet):
     """Why a cleaned clip may not replace the one it came from: worse on any count, or its snap gone."""
-    w = [k for k, room in (('pops', 0), ('severe', 0), ('seam', 2)) + ((('under', .3), ('slide', .4)) if feet else ()) if a[k] > max(b[k] + room, 3 if k == 'slide' else 0)]
+    w = [k for k, room in (('pops', 0), ('severe', 0), ('seam', 2), ('chest', .3)) + ((('under', .3), ('slide', .4)) if feet else ()) if a[k] > max(b[k] + room, 3 if k == 'slide' else 0)]
     return w + (['snap'] if a['hand'] < (.8 if b['elbow'] < 50 else .88)*b['hand'] and b['pops'] == 0 or a['rise'] < b['rise'] - 4 else [])
-def clean(c, rig, air, feet=True, elbows=True):
-    L0 = steady(np.array(c['q']).reshape(len(c['q']), -1, 4)); H0 = np.array(c['h']); keyed = set(c['keyed']); loop = bool(deg(L0[0], L0[-1]).max() < 1.5 and np.linalg.norm(H0[0] - H0[-1]) < .005); before = check(L0, H0, rig, loop, air); n = len(L0) - 1
+def clean(c, rig, air, feet=True, elbows=True, spec=None):
+    L0 = steady(unit(np.array(c['q']).reshape(len(c['q']), -1, 4))); H0 = np.array(c['h']); keyed = set(c['keyed']); loop = bool(deg(L0[0], L0[-1]).max() < 1.5 and np.linalg.norm(H0[0] - H0[-1]) < .005); before = check(L0, H0, rig, loop, air); n = len(L0) - 1
     L, H = ease_pops(L0, loop), H0
     down = lying(L0, H0, rig); feet = feet and not down
     if loop: L, H = np.concatenate([L[:-1], L[:-1], L]), np.concatenate([H[:-1], H[:-1], H])              # three rounds, the middle one kept: a loop has no ends
-    W, P = rig.fk(L, H); W, did = share_spine(W, P, rig, keyed, H); W = open_elbows(W, rig, H, keyed) if elbows else W; W, H, note = plant(W, rig, H, air or not feet, loop); note['lying'] = down; L = rig.local(W)
+    W, P = rig.fk(L, H)
+    if spec: W, H = shape(W, P, rig, H, spec, n if loop else n*spec.get('rounds', 1)); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine1', 'Spine2'} if spec.get('breath') or spec.get('lean') else set()
+    if spec and 'swing' in spec: W = swing(W, P, rig, H, spec['swing']); L = rig.local(W); W, P = rig.fk(L, H)
+    free = None
+    if spec and 'legs' in spec: W, free = fly(W, P, rig, H, spec['legs'], np.arange(len(W))/n*c['dur'])
+    W, did = share_spine(W, P, rig, keyed, H); W = open_elbows(W, rig, H, keyed) if elbows else W; W, arms = clear_arms(W, rig, H, keyed, loop) if elbows else (W, {}); W, H, note = plant(W, rig, H, air or not feet, loop, free, feet != 'flat', bool(spec and spec.get('step'))); note['lying'] = down; note.update({'elbow_out_' + s: v for s, v in arms.items()}); L = rig.local(W)
     if loop: L, H = L[n:2*n + 1], H[n:2*n + 1].copy(); L[-1], H[-1] = L[0], H[0]
-    L = ease_pops(steady(L), loop); bones = [b for b in rig.names if b in keyed or deg(L[:, rig.i[b]], rig.q0[rig.i[b]]).max() > .3]
-    return dict(L=L, H=H, bones=bones, loop=loop, air=air, before=before, after=check(L, H, rig, loop, air), note=note, dur=c['dur'])
+    own = deg(L0[1:], L0[:-1]).max(0)*FPS; L = ease_pops(steady(L), loop, np.maximum(1300, 1.5*own + 300)); bones = [b for b in rig.names if b in keyed or deg(L[:, rig.i[b]], rig.q0[rig.i[b]]).max() > .3]
+    return dict(L=L, H=H, bones=bones, loop=loop, air=air, before=before, after=check(L, H, rig, loop, air, free), free=free, note=note, dur=c['dur'])
 def load(p): d = json.load(open(p)); return d, Rig(d)
 def packs(): return json.load(open(os.path.join(HERE, 'packs.json')))

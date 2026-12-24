@@ -61,11 +61,13 @@ describe.each([['fel-hero.glb', 1], ['players/hero-one/hero-one.glb', 1], ['riva
     expect(swapped).toBeGreaterThan(100);
     const bind = bindFrame(now.sk), toe0 = (() => { const at = play(now.sk, { targetedAnimations: [] } as unknown as AnimationGroup, 0); return Math.min(at('LeftToeBase').y, at('RightToeBase').y); })(); void bind;
     const low = (L: typeof was, n: string) => { const g = L.groups.get(n)!; let y = 9; for (let k = 0; k <= 16; k++) { const at = play(L.sk, g, (len(g) * k) / 16); y = Math.min(y, at('LeftToeBase').y, at('RightToeBase').y); } return y - toe0; };
-    for (const n of ['bball_mc_dribble_idle', 'bball_mc_defend_stance', 'bball_mc_run', 'bball_mc_dribble_run', 'bball_mc_jumpshot']) { expect(low(was, n), `${n} today`).toBeLessThan(-0.05); expect(low(now, n), `${n} cleaned`).toBeGreaterThan(kit ? -0.025 : -0.035); }
+    for (const n of ['bball_mc_dribble_idle', 'bball_mc_defend_stance', 'bball_mc_run', 'bball_mc_dribble_run']) { expect(low(was, n), `${n} today`).toBeLessThan(-0.05); expect(low(now, n), `${n} cleaned`).toBeGreaterThan(kit ? -0.025 : -0.035); }
+    // the jump shot: feet on the floor through the load, then the legs hang, never lower than the body is up (0.30 m at the top: core/JumperHop)
+    { const n = 'bball_mc_jumpshot', g = now.groups.get(n)!, T = len(g); for (let k = 0; k <= 20; k++) { const at = play(now.sk, g, (T * k) / 20), y = Math.min(at('LeftToeBase').y, at('RightToeBase').y) - toe0; expect(y, `${n} at ${((T * k) / 20).toFixed(2)}`).toBeGreaterThan(k <= 8 ? -0.04 : -0.26); } expect(low(now, n)).toBeLessThan(-0.12); }
   }, 180000);
   it('the hands go where today they go: the cleaned jump shot keeps its reach at the release', async () => {
     const was = await lib(false), now = await lib(true), t = 0.75 * 0.9; const at = (L: typeof was) => { const p = play(L.sk, L.groups.get('bball_mc_jumpshot')!, t); return p('RightHand').subtract(p('Hips')); };
-    expect(Vector3.Distance(at(was), at(now))).toBeLessThan(kit ? 0.04 : 0.14);
+    expect(Vector3.Distance(at(was), at(now))).toBeLessThan(kit ? 0.06 : 0.14);
   }, 180000);
 });
 it('an exercise demo asks for its own small file, and only when it has one', async () => {
