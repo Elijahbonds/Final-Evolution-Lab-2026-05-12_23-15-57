@@ -18,6 +18,7 @@ type Shot = [string, string, string, number, number, number, number];
 const SHOTS: Shot[] = [
   ['play', 'live', '', 0, 0, 0, 0],
   ['face', 'bball_idle_stand@0.2', 'Head', 0.085, 0.62, 28, 0.0],
+  ['front', 'bball_idle_stand@0.2', 'Head', 0.085, 0.66, 0, 0.0],
   ['waist', 'bball_idle_stand@0.2', 'Spine2', 0.04, 1.75, 25, 0.05],
   ['full', 'bball_idle_stand@0.2', 'Hips', -0.02, 3.3, 25, 0.1],
   ['behind', 'bball_idle_stand@0.2', 'Spine1', 0.0, 2.6, 200, 0.15],
@@ -172,7 +173,7 @@ for (const side of SIDES) {
     if (process.env.STRETCH === '1') { const st = await p.evaluate(STRETCH); (info[side] as Record<string, unknown>).stretch = st; say(`${side} stretch ${JSON.stringify(st)}`); }
   } catch (e) { say(`${side} FAILED ${(e as Error).message.slice(0, 500)}`); } finally { await ctx.close().catch(() => undefined); }
 }
-if (process.env.TODAY) { pics.today = {}; for (const s of SHOTS) { const f = `${process.env.TODAY}/${PROFILE}-${s[0]}-today.jpg`; if (fs.existsSync(f)) pics.today[s[0]] = fs.readFileSync(f); } }
+if (process.env.TODAY && !SIDES.includes('today')) { pics.today = {}; for (const s of SHOTS) { const f = `${process.env.TODAY}/${PROFILE}-${s[0]}-today.jpg`; if (fs.existsSync(f)) pics.today[s[0]] = fs.readFileSync(f); } }
 const PAIR = (process.env.TODAY ? [...new Set(['today', ...SIDES])] : SIDES).filter((q) => !q.includes('~'));
 for (const s of SHOTS) { const have = PAIR.filter((q) => pics[q]?.[s[0]]); if (have.length < 2) continue; const tiles = await Promise.all(have.map((q) => sharp(pics[q][s[0]]).resize({ height: 900 }).toBuffer())); const m = await Promise.all(tiles.map((t) => sharp(t).metadata())); let x = 0; const at = m.map((q) => { const o = x; x += q.width! + 6; return o; });
   await sharp({ create: { width: x - 6, height: 900, channels: 3, background: '#fff' } }).composite(tiles.map((t, i) => ({ input: t, left: at[i], top: 0 }))).jpeg({ quality: 92 }).toFile(`${OUT}/${PROFILE}-${s[0]}-pair.jpg`); }

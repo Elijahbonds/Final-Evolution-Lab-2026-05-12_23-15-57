@@ -54,6 +54,7 @@ If a step stops, the message says whether to change the file or whether it is th
 | `beard` (men) | `none`, `light stubble`, `stubble` |
 | `face.shape` | `oval`, `square`, `round`, `long`, `heart`, `diamond` |
 | `face.brows` | `thin`, `natural`, `thick` |
+| `face.brow_shape` | `straight`, `arched`, `soft`, `full` |
 | other `face` lines | a number from -3 to 3, 0 is average: `jaw_width`, `chin`, `cheekbones`, `cheeks`, `nose_width`, `nose_length`, `nose_bridge`, `lips`, `mouth_width`, `eye_size`, `eye_tilt` |
 | `hair.style` | `curls`, `short curls`, `buzz`, `cornrows` |
 | `hair.colour` | `black`, `dark brown`, `brown`, `auburn`, `blonde`, `grey` |

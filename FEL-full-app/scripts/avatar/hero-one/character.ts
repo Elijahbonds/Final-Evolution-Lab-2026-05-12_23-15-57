@@ -10,8 +10,8 @@ type Rgb = [number, number, number];
 type Bag = Record<string, unknown>;
 export interface Checked { errors: string[]; warnings: string[]; full: Bag | null }
 
-/** Tone, linear light. The two finished characters are `dark` and `brown`; the rest are set between and beyond them. assumption: by eye */
-export const SKINS: Record<string, Rgb> = { deep: [0.125, 0.056, 0.034], dark: [0.24, 0.106, 0.0615], brown: [0.335, 0.172, 0.103], tan: [0.44, 0.262, 0.165], olive: [0.5, 0.33, 0.215], light: [0.6, 0.405, 0.295], fair: [0.68, 0.49, 0.385] };
+/** Tone, linear light. `dark` is the finished man's, the finished woman's lies between `brown` and `tan`; the rest are set beyond them. assumption: by eye */
+export const SKINS: Record<string, Rgb> = { deep: [0.125, 0.056, 0.034], dark: [0.24, 0.106, 0.0615], brown: [0.33, 0.172, 0.103], tan: [0.44, 0.262, 0.165], olive: [0.5, 0.33, 0.215], light: [0.6, 0.405, 0.295], fair: [0.68, 0.49, 0.385] };
 export const HAIR_COLOURS: Record<string, Rgb> = { black: [0.026, 0.0195, 0.016], 'dark brown': [0.045, 0.026, 0.0165], brown: [0.085, 0.045, 0.025], auburn: [0.13, 0.042, 0.02], blonde: [0.36, 0.23, 0.115], grey: [0.25, 0.245, 0.24] };
 export const EYES: Record<string, Rgb | null> = { brown: null, 'dark brown': [0.034, 0.015, 0.007], hazel: [0.085, 0.052, 0.016], green: [0.05, 0.075, 0.032], blue: [0.045, 0.085, 0.14], grey: [0.09, 0.1, 0.11] };
 export const COLOURS: Record<string, string> = { black: '#14161d', white: '#e6e3da', grey: '#8b9099', navy: '#152449', blue: '#1f56b5', sky: '#5fa8dc', teal: '#0f8089', green: '#1d7a43', lime: '#9cc832', yellow: '#edc32a', gold: '#c39436', orange: '#dd6a1f', red: '#b2332d', maroon: '#5c1a26', pink: '#dd6b98', purple: '#5a3592', cream: '#e5dcc6' };
@@ -26,7 +26,9 @@ const SLIDERS: Record<string, [string, string, number]> = {
   cheeks: ['cheek/*-cheek-volume-decr', 'cheek/*-cheek-volume-incr', 0.45], nose_width: ['nose/nose-width3-decr', 'nose/nose-width3-incr', 0.35], nose_length: ['nose/nose-scale-vert-decr', 'nose/nose-scale-vert-incr', 0.3], nose_bridge: ['nose/nose-hump-decr', 'nose/nose-hump-incr', 0.3],
   lips: ['mouth/mouth-lowerlip-volume-decr', 'mouth/mouth-lowerlip-volume-incr', 0.45], mouth_width: ['mouth/mouth-scale-horiz-decr', 'mouth/mouth-scale-horiz-incr', 0.3], eye_size: ['eyes/*-eye-scale-decr', 'eyes/*-eye-scale-incr', 0.25], eye_tilt: ['eyes/*-eye-corner2-down', 'eyes/*-eye-corner2-up', 0.5],
 };
-const BROWS: Record<string, number> = { thin: 1.2, natural: 1.9, thick: 2.9 };
+/** How strong the brow is drawn, and which of the free brow sets it comes from (named from the sets' own pictures; `arched` and `full` are worn by the two finished characters). */
+const BROWS: Record<string, number> = { thin: 1.4, natural: 2.2, thick: 2.9 };
+const BROW_SHAPES: Record<string, string> = { straight: 'eyebrow004', arched: 'eyebrow010', soft: 'eyebrow001', full: 'eyebrow012' };
 const EXPRESSIONS: Record<string, Record<string, number>> = {
   calm: { mouthSmileLeft: 0.14, mouthSmileRight: 0.14, mouthPressLeft: 0.3, mouthPressRight: 0.3 },
   friendly: { mouthSmileLeft: 0.26, mouthSmileRight: 0.3, mouthPressLeft: 0.32, mouthPressRight: 0.32, cheekSquintLeft: 0.12, cheekSquintRight: 0.12, browInnerUp: 0.1 },
@@ -41,7 +43,7 @@ export const TAKEN = ['hero-one', 'cast-one', 'face-cc0'];
 const FORM: Record<string, Record<string, string>> = {
   '': { name: 'text', sex: 'text', build: 'text', skin: 'text', freckles: 'text', eyes: 'text', expression: 'text', roots: 'block', face: 'block', hair: 'block', beard: 'text', kit: 'block', note: 'text' },
   roots: { african: 'number', european: 'number', asian: 'number' },
-  face: { shape: 'text', brows: 'text', ...Object.fromEntries(Object.keys(SLIDERS).map((k) => [k, 'number'])) },
+  face: { shape: 'text', brows: 'text', brow_shape: 'text', ...Object.fromEntries(Object.keys(SLIDERS).map((k) => [k, 'number'])) },
   hair: { style: 'text', colour: 'text', fade: 'text', hairline: 'text' }, kit: { number: 'number', main: 'text', side: 'text', trim: 'text', fit: 'text' },
 };
 
@@ -93,7 +95,7 @@ export function checkCharacter(text: string, taken: string[] = TAKEN): Checked {
   if (sex === 'woman' && beard !== 'none') errors.push('beard only works for a man: his face is the one the stubble is drawn for. Take the line out.');
   const r = bag('roots'), roots = ['african', 'european', 'asian'].map((k) => num(r, 'roots', k, 0, 100, 0)), sum = roots.reduce((a, x) => a + x, 0);
   if (s.roots === undefined) errors.push('"roots" is missing. It sets the bones of the face, in parts of a hundred: { "african": 60, "european": 30, "asian": 10 }.'); else if (Math.abs(sum - 100) > 0.5 && roots.every((x, i) => typeof r[['african', 'european', 'asian'][i]] !== 'string')) errors.push(`roots add up to ${sum}. They must add up to 100: ${sum < 100 ? `add ${100 - sum} more` : `take ${sum - 100} away`}.`);
-  const f = bag('face'), shape = word(f, 'face', 'shape', Object.keys(SHAPES), 'oval'), brows = word(f, 'face', 'brows', Object.keys(BROWS), 'natural'), sl = Object.fromEntries(Object.keys(SLIDERS).map((k) => [k, num(f, 'face', k, -3, 3, 0)]));
+  const f = bag('face'), shape = word(f, 'face', 'shape', Object.keys(SHAPES), 'oval'), brows = word(f, 'face', 'brows', Object.keys(BROWS), 'natural'), arch = word(f, 'face', 'brow_shape', Object.keys(BROW_SHAPES), sex === 'woman' ? 'arched' : 'full'), sl = Object.fromEntries(Object.keys(SLIDERS).map((k) => [k, num(f, 'face', k, -3, 3, 0)]));
   const h = bag('hair'), style = word(h, 'hair', 'style', STYLES, null), hc = word(h, 'hair', 'colour', Object.keys(HAIR_COLOURS), 'black'), fade = word(h, 'hair', 'fade', FADES, style === 'cornrows' ? 'none' : 'low'), hl = word(h, 'hair', 'hairline', Object.keys(HAIRLINES), 'natural');
   if (style === 'cornrows' && h.fade !== undefined && fade !== 'none') errors.push(`hair.fade is ${said(fade)}, but cornrows cover the sides. Take the line out, or choose curls, short curls or buzz.`);
   const k = bag('kit'), n = k.number; if (n === undefined) errors.push('"kit.number" is missing. Pick a whole number from 0 to 99.'); else if (typeof n === 'number' && (!Number.isInteger(n) || n < 0 || n > 99)) errors.push(`kit.number is ${n}. Pick a whole number from 0 to 99.`);
@@ -110,28 +112,28 @@ export function checkCharacter(text: string, taken: string[] = TAKEN): Checked {
 
   // ── the full spec: the finished man and woman, moved by the choices ──
   const man = sex === 'man', b = BUILDS.indexOf(build), tone = SKINS[skin], ink = HAIR_COLOURS[hc], up = HAIRLINES[hl], row = (x: number[]): number => x[b];
-  const sexed = man ? 'male' : 'female', macro: Record<string, number> = { [`macrodetails/universal-${sexed}-young-maxmuscle-averageweight`]: man ? row([0.4, 0.68, 0.85, 0.5]) : row([0.2, 0.4, 0.58, 0.35]) };
+  const sexed = man ? 'male' : 'female', macro: Record<string, number> = man ? { 'macrodetails/universal-male-young-maxmuscle-averageweight': row([0.4, 0.68, 0.85, 0.5]) } : { 'macrodetails/universal-female-young-averagemuscle-averageweight': 0.35, 'macrodetails/universal-female-young-maxmuscle-averageweight': row([0.05, 0.18, 0.38, 0.2]) };
   if (build === 'heavy') macro[`macrodetails/universal-${sexed}-young-maxmuscle-maxweight`] = man ? 0.35 : 0.28;
   if (build === 'slim') macro[`macrodetails/universal-${sexed}-young-averagemuscle-minweight`] = 0.2;
-  const m1 = man ? [0.55, 0.85, 0.95, 0.8] : [0.15, 0.25, 0.4, 0.25], m2 = man ? [0.2, 0.35, 0.5, 0.35] : [0.08, 0.15, 0.28, 0.15];
-  const body: Record<string, number> = { 'arms/*-upperarm-shoulder-muscle-incr': row(m1), 'arms/*-upperarm-muscle-incr': row(m2), 'arms/*-lowerarm-muscle-incr': row(m2), 'legs/*-lowerleg-muscle-incr': man ? 0.45 : 0.35, 'legs/*-upperleg-muscle-incr': man ? 0.2 : 0.15, 'stomach/stomach-tone-incr': row([0.25, man ? 0.4 : 0.3, 0.4, 0.1]),
-    ...(man ? { 'torso/torso-muscle-dorsi-incr': row([0.2, 0.35, 0.45, 0.3]), 'torso/torso-muscle-pectoral-incr': row([0.15, 0.25, 0.35, 0.25]), 'torso/torso-vshape-incr': row([0.25, 0.35, 0.45, 0.1]), 'neck/neck-scale-horiz-incr': row([0.3, 0.45, 0.55, 0.55]), 'neck/neck-scale-depth-incr': row([0.25, 0.35, 0.4, 0.4]) } : {}) };
+  const m1 = row([0.55, 0.85, 0.95, 0.8]), m2 = row([0.2, 0.35, 0.5, 0.35]), fine = row([1, 1, 0.55, 0.6]);      // fine: a woman stands on the same joints as a man, so her arms, neck and chest are drawn in, less when she is strong
+  const body: Record<string, number> = man ? { 'arms/*-upperarm-shoulder-muscle-incr': m1, 'arms/*-upperarm-muscle-incr': m2, 'arms/*-lowerarm-muscle-incr': m2, 'legs/*-lowerleg-muscle-incr': 0.45, 'legs/*-upperleg-muscle-incr': 0.2, 'stomach/stomach-tone-incr': row([0.25, 0.4, 0.4, 0.1]), 'torso/torso-muscle-dorsi-incr': row([0.2, 0.35, 0.45, 0.3]), 'torso/torso-muscle-pectoral-incr': row([0.15, 0.25, 0.35, 0.25]), 'torso/torso-vshape-incr': row([0.25, 0.35, 0.45, 0.1]), 'neck/neck-scale-horiz-incr': row([0.3, 0.45, 0.55, 0.55]), 'neck/neck-scale-depth-incr': row([0.25, 0.35, 0.4, 0.4]) }
+    : { 'arms/*-upperarm-scale-horiz-decr': 0.45 * fine, 'arms/*-upperarm-scale-depth-decr': 0.45 * fine, 'arms/*-lowerarm-scale-horiz-decr': 0.35 * fine, 'arms/*-lowerarm-scale-depth-decr': 0.35 * fine, 'arms/*-upperarm-shoulder-muscle-decr': 0.25 * fine, 'torso/torso-scale-horiz-decr': 0.25 * fine, 'torso/torso-vshape-decr': 0.2, 'hip/hip-scale-horiz-incr': 0.25, 'legs/*-lowerleg-muscle-incr': 0.3, 'legs/*-upperleg-muscle-incr': 0.2, 'stomach/stomach-tone-incr': row([0.2, 0.3, 0.35, 0.05]), 'neck/neck-scale-horiz-decr': 0.35 * fine, 'neck/neck-scale-depth-decr': 0.3 * fine };
   const face: Record<string, number> = { 'head/head-fat-decr': build === 'heavy' ? 0.05 : man ? 0.35 : 0.2, 'mouth/mouth-cupidsbow-incr': 0.4, 'eyes/*-eye-corner2-up': man ? 0.15 : 0.3, 'cheek/*-cheek-bones-incr': man ? 0.35 : 0.3,
-    ...(man ? { 'head/head-square': 0.12, 'chin/chin-bones-incr': 0.5, 'chin/chin-width-incr': 0.2, 'chin/chin-prominent-incr': 0.2, 'eyes/*-eye-height2-decr': 0.18, 'neck/neck-scale-horiz-incr': 0.3, 'neck/neck-scale-depth-incr': 0.2 } : { 'chin/chin-width-decr': 0.12, 'chin/chin-triangle': 0.15, 'mouth/mouth-lowerlip-volume-incr': 0.15, 'neck/neck-scale-horiz-incr': 0.1 }) };
+    ...(man ? { 'head/head-square': 0.12, 'chin/chin-bones-incr': 0.5, 'chin/chin-width-incr': 0.2, 'chin/chin-prominent-incr': 0.2, 'eyes/*-eye-height2-decr': 0.18, 'neck/neck-scale-horiz-incr': 0.3, 'neck/neck-scale-depth-incr': 0.2 } : { 'chin/chin-width-decr': 0.3, 'chin/chin-triangle': 0.15, 'chin/chin-bones-decr': 0.25, 'nose/nose-hump-decr': 0.15, 'nose/nose-scale-vert-decr': 0.12, 'mouth/mouth-lowerlip-volume-incr': 0.2, 'mouth/mouth-upperlip-volume-incr': 0.15, 'eyebrows/eyebrows-angle-up': 0.2, 'neck/neck-scale-horiz-decr': 0.2 }) };
   const add = (t: string, w: number): void => { face[t] = Number(((face[t] ?? 0) + w).toFixed(3)); };
   for (const [t, w] of Object.entries(SHAPES[shape])) add(t, w);
   for (const [q, v] of Object.entries(sl)) if (v) { const [lo, hi, most] = SLIDERS[q]; add(v < 0 ? lo : hi, (Math.abs(v) / 3) * most); if (q === 'lips') add(v < 0 ? 'mouth/mouth-upperlip-volume-decr' : 'mouth/mouth-upperlip-volume-incr', (Math.abs(v) / 3) * most * 0.7); }
   const line: number[][] = (man ? [[0, 1.667], [20, 1.669], [30, 1.667], [37, 1.655], [45, 1.64], [57, 1.63], [61, 1.612], [63, 1.592], [72, 1.59], [78, 1.592], [82, 1.59], [104, 1.59], [114, 1.576], [124, 1.556], [150, 1.54], [180, 1.536]]
     : [[0, 1.664], [18, 1.663], [32, 1.655], [42, 1.641], [54, 1.624], [60, 1.6], [63, 1.6], [70, 1.6], [76, 1.6], [82, 1.6], [104, 1.59], [114, 1.576], [126, 1.556], [150, 1.54], [180, 1.534]]).map(([a, y]) => [a, Number((a <= 45 ? y + up : y).toFixed(4))]);
   const top = { curls: 0.0175, 'short curls': 0.0105, buzz: 0.0045, cornrows: 0 }[style] as number, fd = { none: [1.56, 1.62, 0.016], low: [1.585, 1.66, 0.034], high: [1.612, 1.705, 0.055] }[fade] as number[];
-  const both = [9, 18, 27, 36.5, 46, 56, 67, 82, 98, 112, 124, 135, 146, 157, 168].flatMap((x) => [x, -x]);
+  const both = [7.5, 15, 22.5, 30, 38, 46, 54.5, 63.5, 74, 87, 101, 114, 125, 135, 145, 155, 164, 172].flatMap((x) => [x, -x]);
   const hair: Bag = { style: style === 'cornrows' ? 'braids' : 'coils', ink, line, fade: 0.013, fade_side: style === 'cornrows' ? 0.016 : fd[2], fade_from: fd[0], fade_to: fd[1], short: style === 'cornrows' ? 0 : Math.min(0.0012, top), long: top,
-    ...(style === 'cornrows' ? { braids: { from: [0, ...both], tie: [0, 1.672, -0.06], bow: 0.1, radius: 0.0057, knot: 0.019, length: 0.235, band: main, hang: 0.0043 } } : {}) };
+    ...(style === 'cornrows' ? { braids: { from: [0, ...both], tie: [0, 1.672, -0.06], bow: 0.1, radius: 0.0043, knot: 0.019, length: 0.235, band: main, hang: 0.0036 } } : {}) };
   const pale = Math.min(1, light(tone) / 0.42), full: Bag = {
     id: (name as string).replace(/-/g, '_'), note: `Made from a short spec (docs/MAKE-A-CHARACTER.md). An invented adult, nobody's likeness.${typeof s.note === 'string' ? ` ${s.note}` : ''}`, sex: sexed,
-    race: { african: roots[0] / 100, caucasian: roots[1] / 100, asian: roots[2] / 100 }, body: { size: man ? 1.0 : 1.045, head: man ? 0.955 : 0.965, macro, shape: body }, face,
+    race: { african: roots[0] / 100, caucasian: roots[1] / 100, asian: roots[2] / 100 }, body: { size: man ? 1.0 : 1.02, head: man ? 0.955 : 0.945, macro, shape: body }, face,
     skin: { photo: man ? 'skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png' : 'system/skins/young_african_female/young_darkskinned_female_diffuse.png', tone, lips: mix([tone[0] * 0.94, tone[1] * 0.72, tone[2] * 0.95], [0.52, 0.215, 0.185], pale * 0.8), palm: mix(tone, [0.62, 0.41, 0.31], 0.5), nail: mix(tone, [0.66, 0.44, 0.37], 0.6), melanin: 1, blood: Number((1.12 + 0.2 * pale).toFixed(2)), detail: man ? 0.85 : 0.7, lines: man ? 0.55 : 0.15, veins: man ? 0.6 : 0.2, relief: man ? 1 : 0.55, freckles: FRECKLES[freck] },
-    hair, brow: BROWS[brows], kit: { number: n, main, panel: side, trim, loose: { jersey: FITS[fit] } }, open_eyes: man ? 0.25 : 0.1, rest: EXPRESSIONS[look],
+    hair, brow: BROWS[brows], brow_style: BROW_SHAPES[arch], kit: { number: n, main, panel: side, trim, loose: { jersey: FITS[fit] } }, open_eyes: man ? 0.03 : -0.04, rest: EXPRESSIONS[look],
     ...(EYES[eye] ? { iris: EYES[eye] } : {}), ...(BEARDS[beard] ? { beard: { line: [[62, 1.58], [56, 1.556], [46, 1.541], [34, 1.531], [23, 1.528], [17, 1.545], [13, 1.555], [-90, 1.557], [-90, 1.47], [20, 1.47], [45, 1.484], [60, 1.507], [71, 1.545], [70, 1.58]], density: BEARDS[beard], length: 0.0024 } } : {}),
   };
   return { errors, warnings, full };

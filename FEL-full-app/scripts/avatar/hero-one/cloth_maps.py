@@ -119,7 +119,7 @@ def bake(garments, lows, size, mirror, ao, who):
             for d_, off in stitch_on: q = np.exp(-((d_ - off) / .00055) ** 2) * (np.mod(x * 1.0 + y * 1.0, .0042) < .0030); h += q * .00035; col = col * (1 - .10 * q[:, None])
             # the knit: a staggered eyelet mesh; ribs on the binding
             q = .0030; a_, c_ = x / q, y / (q * .866); hx = np.cos(2 * math.pi * a_) * np.cos(math.pi * c_); eye = np.clip(hx, 0, 1) ** 2; knit = knit * (1 - rib)
-            h -= eye * .00042 * knit; col = col * (1 - .26 * (eye * knit)[:, None]); h += rib * .00012 * np.sin(2 * math.pi * (x + y) / .0018)
+            h -= eye * .00030 * knit; col = col * (1 - .26 * (eye * knit)[:, None]); h += rib * .00012 * np.sin(2 * math.pi * (x + y) / .0018)
             H_ = np.zeros((size, size)); H_[both] = h; det = height_to_n(H_, 1 / px); edge = ~both; det[edge] = [0, 0, 1]
             from scipy.ndimage import binary_erosion
             det[~binary_erosion(both, iterations=2)] = [0, 0, 1]

@@ -1,7 +1,7 @@
 # head.py: the eyes, the lashes, and the finer mesh round the eyes, nose, lips and ears.
 from hlib import *
 import os, math
-EYE_UV = [(0.288, 0.708), (0.703, 0.298)]; EYE_R = 0.28; IRIS_R = 0.113      # the game's own eye layout (creator/eyes/eyeTexture.ts), so its gaze and lid shade work
+EYE_UV = [(0.288, 0.708), (0.703, 0.298)]; EYE_R = 0.28; IRIS_R = 0.118      # the game's own eye layout (creator/eyes/eyeTexture.ts), so its gaze and lid shade work
 
 def base_places(b):
     """MakeHuman's base vertices, moved the way the kit's vertices moved (for the parts that are fitted to it)."""
@@ -46,7 +46,7 @@ def join(ms):
         for k in ('p', 'n', 'uv', 'W'): r[k].append(m[k])
         r['idx'].append(m['idx'] + o); o += len(m['p'])
     return {k: np.concatenate(v) for k, v in r.items()}
-IRIS = (.058, .0225, .0085)
+IRIS = (.046, .0165, .0060)
 def IRIS_MEAN(iris): return np.array(iris or IRIS) * .75
 def eye_map(size=1024, iris=None):
     """The white (warm, veined toward the corners, dark under the upper lid), the limbal ring, an iris that is dished: its fibres, the
@@ -58,7 +58,7 @@ def eye_map(size=1024, iris=None):
         w = np.abs(noise3(q + np.array([0, 0, 40.]), 7, 9).reshape(r.shape) - .5 + .25 * (fbm(q, 14, 21, 2).reshape(r.shape) - .5)); vein = np.exp(-(w / .012) ** 2) * smoothstep(.55, .95, np.abs(dx)) * .30; white = white * (1 - vein[..., None] * np.array([.15, .7, .7]))
         ir = IRIS_R / EYE_R; t = r / ir; fib = np.stack([np.cos(a).ravel() * 20, np.sin(a).ravel() * 20, (t * 1.1).ravel()], 1); fb = fbm(fib, 1.0, 31 + k, 3).reshape(r.shape); fine = np.abs(noise3(fib * 2.6, 1.0, 77 + k).reshape(r.shape) - .5) * 2; col = iris * (.40 + .95 * fb)[..., None] * (1 - .45 * fine)[..., None]
         ring = np.exp(-((t - .52 - .05 * (fb - .5)) / .11) ** 2); col = col + iris * np.array([1.25, 1.35, 1.2]) * (ring * (.5 + .8 * fb))[..., None]; gather = smoothstep(-.2, .9, np.sin(a)) * smoothstep(.40, .75, t) * smoothstep(1.0, .82, t); col = col * (1 + 1.25 * gather)[..., None]
-        col = col * (1 - .86 * smoothstep(.78, 1.0, t))[..., None]; pu = smoothstep(.41, .36, t)[..., None]; col = col * (1 - pu) + .0025 * pu; lid = 1 - .62 * smoothstep(-.10, -.46, dy) * smoothstep(-1.1, -.3, -np.abs(dx))
+        col = col * (1 - .86 * smoothstep(.78, 1.0, t))[..., None]; pu = smoothstep(.41, .36, t)[..., None]; col = col * (1 - pu) + .0025 * pu; lid = 1 - .72 * smoothstep(.06, -.44, dy) * smoothstep(-1.1, -.3, -np.abs(dx))
         e = smoothstep(.95, 1.09, t + .03 * (f - .5))[..., None]; c = (col * (1 - e) + white * (1 - .40 * np.exp(-((t - 1.06) / .12) ** 2))[..., None] * e) * lid[..., None]; img[m] = c[m]
     return (srgb(np.clip(img, 0, 1)) * 255 + .5).astype(np.uint8)
 def lid_shade(b, Pf, Ff, tf, lash, lasht, pic, C, Cf):
