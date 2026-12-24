@@ -461,7 +461,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       artBake?.dispose(); artBake = null;
       envScale?.dispose(); envScale = null;   // lane/env-scale
       fixtureLights?.dispose();
-      sky?.dispose(); oneCourt?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose(); oneSurfaces?.dispose();
+      oneCourt?.dispose(); sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose(); oneSurfaces?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();
       disposeEnv();
     },

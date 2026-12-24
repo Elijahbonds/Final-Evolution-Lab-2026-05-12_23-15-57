@@ -42,6 +42,9 @@ export function felLookFirstWave(modeId: string | null | undefined): boolean {
   return !!modeId && FEL_LOOK_FIRST_WAVE.has(modeId);
 }
 
+/** The Physics Arena is frozen (the owner): shared looks that move leave its modes as they were. */
+export const isFrozenArena = (modeId: string | null | undefined): boolean => !!modeId?.startsWith('physics_arena');
+
 /** lane/one-look-b: the hoops courts at sunset. The one look reaches them, the FEL Look slices do not: they keep their own sky, grade and bloom
  *  (oneLookCourt.ts). */
 export const ONE_COURTS: ReadonlySet<string> = new Set<string>(['onevone', 'threevthree', 'threepoint']);

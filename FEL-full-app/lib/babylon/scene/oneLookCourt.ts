@@ -18,7 +18,7 @@ export const oneLookCourt = (modeId: string | null | undefined): boolean => !!mo
 const onVenice = (): boolean => { try { return readCourtLocation() === 'venice'; } catch { return true; } };
 
 /** The evening's light: the mood's own warm key brought lower, so it runs along the ground; the fill takes the sky's rose. */
-export const COURT_SUNSET = { sun: '#ffb473', sunIntensity: 3.0, sunDir: [-0.72, -0.66, -0.42] as [number, number, number], sky: '#f3cdbb', ground: '#5b4a46', hemiIntensity: 0.68 };
+export const COURT_SUNSET = { sun: '#ffb473', sunIntensity: 2.7, sunDir: [-0.72, -0.66, -0.42] as [number, number, number], sky: '#f3cdbb', ground: '#5b4a46', hemiIntensity: 0.68 };
 export function courtMood(M: MoodDef, venice = onVenice()): MoodDef { return venice ? { ...M, ...COURT_SUNSET, sunDir: [...COURT_SUNSET.sunDir] } : M; }
 
 /** The evening's air, in the sky's own colour at the horizon, and the sea under it. */

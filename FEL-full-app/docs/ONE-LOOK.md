@@ -109,8 +109,9 @@ ORBIT TV → FINAL EVOLUTION LAB, KINETIC → FEL, VOLT → FREE RUN; in the gym
 AEROLITE → FINAL EVOLUTION LAB. FEL SPORTS, FEL VOLLEY and COURT SERIES stay.
 
 Every other painted sign in the venues was read. They say our own name, a mode, a score or a plain word (HOTEL, TACOS, SURF & SKATE).
-**For the owner:** the graffiti (`visual/PlacePack.ts`) says DOGTOWN and Z-BOYS, a real place and a real skate team. It is on Skateboarding's walls, which must not change here,
-so it was left. The ball skin called HOOPBUS and the bus in the basketball scenes share a real organisation's name.
+Answered by the owner on 2026-12-24 (docs/OWNER-DECISIONS.md): the graffiti tag Z-BOYS, a real skate team, reads **FEL CREW** now (`visual/PlacePack.ts`; it is
+narrower than DOGTOWN, the widest tag already there). **HOOPBUS stays**, on the ball skin and the bus: the owner has permission to use the name.
+DOGTOWN, an old name for that part of Venice, was not asked about and stays.
 
 ## The rollout, in batches
 

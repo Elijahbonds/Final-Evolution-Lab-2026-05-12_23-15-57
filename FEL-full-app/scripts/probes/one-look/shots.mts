@@ -5,6 +5,7 @@
 //   <OUT>/<TAG>-<mode>-<profile>.json  the audit: a GRID of picks (which mesh and what material each part of the picture is), the sky, the
 //                                      shadow map, the counts a phone row is made of
 // The random stream is started again at START, so a before and an after play the same seconds. A FEEL json sets knobs.
+// OLDKIT=1 lights the added jerseys inside out, as they were until 2026-12-24 (kitGarmentSet.ts), for a true before.
 //   PAGE=http://127.0.0.1:3991/gb.html OUT=<dir> MODES=tennis,golf PROFILES=portrait,landscape,desktop AT=5 FEEL='{"look.oneLook":1}' TAG=after npx tsx scripts/probes/one-look/shots.mts
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -22,6 +23,18 @@ const VIEW: Record<string, { width: number; height: number; dpr: number; phone: 
 };
 const CLOSE = (process.env.CLOSE ?? '').split(',').filter(Boolean), SHARES = (process.env.SHARES ?? '0.3,0.6').split(','), COST = Number(process.env.COST ?? 0);   // closePage.mts
 const INIT = `(() => {
+  // the pose play left: every node's place, taken when the clock stops and put back in every frame drawn after it. Without it the frame's own code
+  // bends the joints again on top of the last pose, and two extra draws sank the player's feet through the floor
+  window.__hold = (sc) => { const pose = [...sc.transformNodes, ...sc.meshes].map((n) => [n, n.position.clone(), n.scaling.clone(), n.rotationQuaternion ? n.rotationQuaternion.clone() : null, n.rotation.clone()]);
+    sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
+  // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
+  window.__tr = {}; window.__trPics = {}; let trN = 0;
+  window.__trace = (g, dev, e) => { if (trN++ % 5 || window.__freeze) return; const sc = dev.scene, seen = new Set(), hero = dev.hero && dev.hero();
+    for (const m of sc.meshes) if (m.skeleton && m.isEnabled()) { const y = {}; let up = null; for (const b of m.skeleton.bones) { const t = b.getTransformNode(), k = b.name.replace(/^.*:/, ''); if (t && /^(Hips|LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/.test(k)) { const at = t.getAbsolutePosition(); y[k] = at.y; if (k === 'Hips') up = t; } }
+      if (!up || y.LeftFoot === undefined || seen.has(up.uniqueId)) continue; seen.add(up.uniqueId); let r = up, mine = false; for (; r; r = r.parent) if (r === hero) mine = true;
+      const low = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].filter((k) => y[k] !== undefined).map((k) => y[k]));
+      (window.__tr[(mine ? 'hero ' : 'body ') + up.uniqueId] ||= []).push([+g.toFixed(2), +y.Hips.toFixed(3), +low.toFixed(3)]); }
+    if (g > 1.5 && Object.keys(window.__trPics).length < Math.floor((g - 1) * 2)) window.__trPics['real' + g.toFixed(1)] = e.getRenderingCanvas().toDataURL('image/jpeg', 0.92); };
   let vt = 1000, lastTs = -1; const raf = window.requestAnimationFrame.bind(window), rn = performance.now.bind(performance); let lr = rn();
   window.__freeze = false; window.__name = (f) => f; window.__rn = rn; window.__st = window.setTimeout.bind(window);
   performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 1000) { vt += r - lr; lr = r; } return vt; };
@@ -44,7 +57,7 @@ const INIT = `(() => {
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
       vt = Math.max(vt, 3e5);   // the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (g >= window.__at) window.__freeze = true; });
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
   };
   let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
@@ -74,7 +87,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
-      obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
+      ${process.env.OLDKIT === '1' ? "for (const m of scene.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) m.sideOrientation = 1 - m.sideOrientation;" : ''} obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
       for (let i = 0; i < 2; i++) { e.beginFrame(); scene.render(); e.endFrame(); }
       const url = c.toDataURL('image/jpeg', 0.92);
       const draws = window.__si.drawCallsCounter.current, meshes = scene.getActiveMeshes().length;
@@ -87,6 +100,8 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
     console.log(`${name} ${r.audit.size} at ${sec()}: draws ${r.audit.draws} meshes ${r.audit.meshes} tex ${r.audit.texMb} MB; plain ${r.audit.plainShare}; sky ${JSON.stringify(r.audit.sky)}; cam ${JSON.stringify(r.audit.camera)}`);
+    if (process.env.TRACE) { const q = await p.evaluate('({ tr: window.__tr, pics: window.__trPics })') as { tr: Record<string, [number, number, number][]>; pics: Record<string, string> }; for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      for (const [who, t] of Object.entries(q.tr)) { const low = t.reduce((a, b) => (b[2] < a[2] ? b : a)); console.log(`${name} feet ${who}: ${t.length} frames, lowest foot bone ${low[2]} m at ${low[0]} s (hips ${low[1]}), under -0.06 in ${t.filter((x) => x[2] < -0.06).length}`); } }
     if (CLOSE.length || COST) {   // the frame's own observers back on (they aim the players' lights), its clock still stopped
       const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
       for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));

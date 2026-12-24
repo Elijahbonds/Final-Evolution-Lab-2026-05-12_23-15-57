@@ -2723,3 +2723,14 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
   Tie Break and the volleyball gym named made-up sponsors, and some may be real companies. They read FEL, FEL Sports, Final Evolution Lab,
   Nexus and our own modes now, with the look on or off.
 - `assumption:` starting the proof before the owner answered was the coordinator's call (reversible, and off).
+
+### The players' light, one wall tag and the HOOPBUS name (owner, 2026-12-24, built on `lane/one-look-b`)
+
+The coordinator asked these three together in one message. The owner replied: "Yes I have permission". The coordinator read that as yes to all
+three and told the owner so.
+
+1. **More soft light on the players.** `look.bodyFormLight` **0.3 → 0.6**, in every mode that passes a same-moment check of the two. The owner was
+   told that it softens the dark side, and that the other modes are checked first. The **Physics Arena keeps 0.3**: it is frozen. This is instead
+   of a separate light from the camera's side, which was built, measured and taken out again.
+2. **The graffiti tag Z-BOYS reads FEL CREW** (`visual/PlacePack.ts`). This is the one approved change to Skateboarding's walls.
+3. **HOOPBUS stays.** The owner says they have permission to use the name.
