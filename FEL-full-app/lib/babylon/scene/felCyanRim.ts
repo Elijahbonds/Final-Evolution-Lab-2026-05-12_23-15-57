@@ -5,7 +5,7 @@
 // BEFORE tone mapping. Palette-locked to #00E5FF (zero purple). Coexists with FelCharRampPlugin (own define, uniforms, locals).
 // Crowd skin-tint coexistence (§5.3.5): surfaceAlbedo is never read or written; _SKIN_MASK / _TINT_MASK / _PROP_MASK are never
 // touched. +0 lights, +0 materials, +0 meshes, +0 draws.
-import { Color3, MaterialPluginBase, ShaderLanguage, Vector3 } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { isLegacyLook } from './graphicsSetting';
@@ -141,6 +141,11 @@ export class FelCyanRimPlugin extends MaterialPluginBase {
   }
 }
 
+// models-q (2026-12-23): a material that carries the plugin may be CLONED later (a body spawned a second time in one scene: the identity
+// clones the hair, a mirror copies everything). Babylon rebuilds a clone's plugins by class name; unregistered, the clone threw and the
+// second body lost its look. Registered as clothSway, eyeLife and faceRig are.
+RegisterClass('BABYLON.FelCyanRimPlugin', FelCyanRimPlugin);
+
 export interface FelCyanRimHandle {
   /** The plugins attached (one per character PBR material). */
   readonly plugins: readonly FelCyanRimPlugin[];
@@ -171,7 +176,7 @@ export function mountFelCyanRim(scene: Scene, key: Light & { direction?: Vector3
     for (const mat of materialsOf(m)) {
       if (attached.has(mat) || !isPbr(mat)) continue;
       attached.add(mat);
-      const p = new FelCyanRimPlugin(mat);
+      const p = (mat.pluginManager?.getPlugin(CYAN_RIM_PLUGIN_NAME) as FelCyanRimPlugin | null | undefined) ?? new FelCyanRimPlugin(mat);   // a clone brings its own
       p.rimColor = Color3.FromHexString(FEL_CYAN_RIM_HEX).scale(strength);
       p.isEnabled = true;
       plugins.push(p);

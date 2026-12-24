@@ -2683,3 +2683,22 @@ are in FEEL-PANEL "creature-size".
   Stonebanner fill that circle and no more: about three quarters of the boxes' width.
 - **For the owner's eye:** Stonebanner's brighter stone and red, and the heavies' slower, flatter stride.
 - Looks only: no hitbox, reach, speed, health, damage, timing or camera moved. `art.growthReads` stays 0.
+
+## 2026-12-23: Kaelor's look (the coordinator's note, written by lane/models-q)
+
+- Kaelor's look (`art.kaelorLine` 1): PR #862 was merged at 04:17 UTC from the owner's GitHub account while it was on hold for the
+  owner's look. No lane and no coordinator call did it, so it is taken as the owner's yes; the owner was told, and can switch it back off.
+
+## The models pass, what was left of phase 6, and the shadow rival (carried out on `lane/models-q`, 2026-12-23)
+
+The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
+
+- `perf.autoLodRows` **stays 0.** The phone rows hold, but on the same frozen frame the lighter body files can be told apart at play distance
+  and the face close up is further from desktop than today's phone file. It wants a new LOD build, not a switch.
+- `perf.crowdPhoneCastNow` **0 → 1** in the 14 modes measured, upright and sideways. The fight modes and the Coast's towns are not listed.
+- **Chapter 2's shadow rival wears the player's own look**, drained to grey. `story.ch2` stays 0 and no story text changed.
+  `assumption:` the grey is drawn at 0.8 brightness.
+- **For the owner:** Skateboarding and the Dunk were over their phone limits sideways, with the knob off too (read before lane/play-fixes,
+  which works on Skateboarding's row, was merged in); and the guest player's hair
+  leaves a bald patch at the back of the head today, on phones and desktop.
+- No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed.
