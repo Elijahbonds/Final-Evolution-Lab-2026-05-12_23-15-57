@@ -1304,7 +1304,7 @@ describe('the feel knob catalogue', () => {
   });
 
   it('lane/scenery-seat: every knob beside its constant', () => {
-    for (const [id, def] of [['art.scenerySeat', 1]] as const) {
+    for (const [id, def] of [['art.scenerySeat', 1], ['art.dressPlacesOwn', 1], ['city.veniceSetsOwn', 1]] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.def, k.min, k.max, k.step]).toEqual([def, 0, 1, 1]);
       expect(k.label + k.hint).not.toMatch(/'/);

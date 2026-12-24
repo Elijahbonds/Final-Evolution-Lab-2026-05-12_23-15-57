@@ -32,6 +32,7 @@
 
 import { BoundingInfo, Matrix, Mesh, Vector3, type AbstractMesh, type InstancedMesh, type Scene, type TransformNode } from '@babylonjs/core';
 import { THIN_HIDE_MASK } from '@/lib/babylon/scene/thinLodBatch';
+import { ownGeometry, placesOn } from '@/lib/babylon/visual/ownPlaces';
 import { feel } from '@/lib/feel-panel/feel';
 
 /** city.veniceCull: 1 = from the city, Venice's pieces past the hide distance from the camera are not drawn; 0 = the whole of Venice
@@ -49,6 +50,11 @@ export const VENICE_CULL_MOVE_M = 4;
  *  Venice builds them. Needs city.veniceCull (it rides the cull's look). */
 export const CITY_VENICE_BATCH = 1;
 export const cityVeniceBatchOn = (): boolean => feel('city.veniceBatch', CITY_VENICE_BATCH) >= 0.5;
+
+/** city.veniceSetsOwn (lane/scenery-seat, 2026-12-24): 1 = two sets of one shape (the same scan in two materials, or a shape the venue draws as
+ *  copies of its own) each keep their places; 0 = as before: the places live on the shape, so the last set filled moved the other onto its own. */
+export const CITY_VENICE_SETS_OWN = 1;
+export const cityVeniceSetsOwnOn = (): boolean => feel('city.veniceSetsOwn', CITY_VENICE_SETS_OWN) >= 0.5;
 
 /** The parts of a mesh that decide whether a thin copy of another mesh draws it the same (pure data, so the rule is testable). */
 export interface BatchTraits {
@@ -157,7 +163,9 @@ export function mountVeniceCull(scene: Scene, root: TransformNode, hideM: number
       if (members.length < 2) continue;
       const m0 = members[0], src = ((m0 as InstancedMesh).sourceMesh ?? m0) as Mesh;
       const twin = new Mesh(`venice_cullbatch_${src.name}`, scene);
+      const shared = placesOn(src.geometry!);   // another set of this shape (another material, a venue's own copies) keeps its places there
       src.geometry!.applyToMesh(twin);
+      if (shared && cityVeniceSetsOwnOn()) ownGeometry(twin);
       twin.material = m0.material; twin.parent = root; twin.isPickable = false;
       // a mirrored set (a glTF scan) is drawn by a mirrored twin, so each copy is unmirrored and the faces wind as the members' do
       const rootFlip = root.getWorldMatrix().determinant() < 0, flip = m0.getWorldMatrix().determinant() < 0;

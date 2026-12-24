@@ -4978,6 +4978,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/racing/aeroScenery.ts SCENERY_SEAT',
     hint: 'Every rock, tree, lamp and gate pylon on the five courses. A piece on ground too steep for it slides to the nearest gentle ground (the foot of the wall, a ledge, the rim), rocks lie to their slope, trees stand upright, and all are let in to their base. The same for every player. Read when the course loads. 0 = as before.',
   },
+  {
+    id: 'art.dressPlacesOwn', label: 'The Adventure: each world draws its own grass, rocks and trees (1) / a model two worlds use is drawn at one of them only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/adventure/world/dress.ts DRESS_PLACES_OWN',
+    hint: 'The worlds shared one shape a model, and the engine keeps the places on the shape. At 1 each world has its own. Read when the props load, a second into play. 0 = as before.',
+  },
+  {
+    id: 'city.veniceSetsOwn', label: 'Lanternside: two Venice sets of one shape each keep their places (1) / the last one filled moves the other (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
+    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_SETS_OWN',
+    hint: 'From the city, each set of one shape in Venice is drawn as one mesh. Two sets of the same shape in different materials shared one list of places. Read when the city loads. 0 = as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
