@@ -403,6 +403,8 @@
       // again when kickPower reaches the bot's power (good: 55-62, driven and straight; poor: anywhere 15-98); on theirs (the dive
       // line up) one dive, left or right; A skips a result beat. Good and poor guess the dive the same way (a coin).
       penalty() {
+        // play-fixes-b (2026-12-24): 'light' only leans on the stick (up the pitch, swaying): no button, on either side's kick
+        if (kind === 'light') return { tick(f) { stick(0.5 * Math.sin(f / 40), -1); }, status: () => ({ kind, ...counts }) };
         // grade-b (2026-12-22), the GOOD player rewritten on the mode's read-only probe seam (scene.metadata.penaltyRead): grade-rig's
         // good kicker aimed 2.1 m off centre at chest height (inside the keeper's reach, KEEPER_REACH 0.9 round his 2.2 m dive) and
         // kept with a coin. Now the kick goes where the keeper's dive (always to a post) leaves room — 0.5 m off centre, 1 m up (h3; see
