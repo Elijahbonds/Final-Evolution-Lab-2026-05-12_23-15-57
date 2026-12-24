@@ -32,6 +32,8 @@ const NODRAW = (process.env.NODRAW ?? '1') === '1';
 // play-fixes (2026-12-23): WATCH=1 reads the phone row on every rendered frame of the whole game (../play-fixes/watch.page.js); DPR=3 is the
 // phone's own pixel ratio, as _perf-sweep.mts has it (this rig ran at 1); KEEP=1 leaves the end card's pictures out (a row run needs none)
 const WATCH = process.env.WATCH === '1', DPR = Number(process.env.DPR ?? 1), KEEP = process.env.KEEP === '1';
+// scenery-seat (2026-12-24): SLAM=1 draws for real through the load and at the slam's close shot, and keeps its picture two ways (../scenery-seat/slam.page.js)
+const SLAM = process.env.SLAM === '1';
 const TAG = process.env.TAG ?? `${BOT}-s${SEED}`;
 const SHOTS = path.join(OUT, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -43,7 +45,7 @@ const INIT = `(() => {
   if (NODRAW) {
     // the RenderWatchdog's 64×64 luma sample would read the undrawn canvas as black (rescue at ~5 s, 'error' at ~10 s): read grey
     const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...rest) { const d = gid.call(this, x, y, w, h, ...rest); if (w === 64 && h === 64) d.data.fill(128); return d; };
-    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer', 'generateMipmap']) if (typeof C.prototype[k] === 'function') C.prototype[k] = function () {}; }
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer', 'generateMipmap']) if (typeof C.prototype[k] === 'function') { const real = C.prototype[k]; C.prototype[k] = ${SLAM} ? function (...a) { if (window.__draw !== false) return real.apply(this, a); } : function () {}; } }
   }
   const realNow = performance.now.bind(performance); window.__realNow = realNow;
   let virt = false, vt = 0, off = 0;
@@ -153,6 +155,7 @@ try {
     result.tier = await ev(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(); return { tier: s.metadata?.felTier, backing: `${e.getRenderWidth()}x${e.getRenderHeight()}`, hw: e.getHardwareScalingLevel(), dpr: devicePixelRatio, view: `${innerWidth}x${innerHeight}` }; });
     await ev(() => { window.__watch.on = true; });
   }
+  if (SLAM) await ev(fs.readFileSync(path.join(HERE, '../scenery-seat/slam.page.js'), 'utf8'));
   await ev((s) => window.__go(s), SEED);
   // grade-c (2026-12-23): the music room is a page, not a scene: nothing on it asks for a frame until it plays, so the virtual clock never
   // moved. There the rig asks for its own frames (every other mode's scene already does; one tick a frame either way).
@@ -177,6 +180,7 @@ try {
   result.sceneAt = await ev(() => window.__sceneAt);
   result.worst = await ev(() => window.__worst);
   if (WATCH) { result.watch = await ev(() => { window.__watch.on = false; return window.__watch; }); result.texGpuMb = await ev(() => window.__texGpuMb(window.__FEL_DEV__.scene.getEngine())).catch(() => null); say(`WATCH ${result.tier?.tier} ${result.tier?.backing} worst ${JSON.stringify(result.watch.worst)} over ${JSON.stringify(result.watch.over)} of ${result.watch.frames} frames, tex ${result.texGpuMb}`); }
+  if (SLAM) { const pics = await ev(() => window.__slam); for (const [k, u] of Object.entries(pics.jpg)) fs.writeFileSync(path.join(SHOTS, `${KEY}-${TAG}-${k}.jpg`), Buffer.from(u.split(',')[1], 'base64')); delete pics.jpg; result.slam = pics; say(`SLAM ${JSON.stringify(pics)}`); }
   result.botErr = await ev(() => window.__botErr);
   result.botStatus = await ev(() => (window.__bot && window.__bot.status ? window.__bot.status() : null));
   await ev(() => { window.__botTick = null; });

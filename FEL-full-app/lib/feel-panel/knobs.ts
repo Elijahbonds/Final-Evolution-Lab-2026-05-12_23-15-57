@@ -3457,14 +3457,24 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
   },
   {
-    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: a far onlooker never keeps an ink line put on late (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: no ink line on an onlooker (2) / none past 14 m (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
-    hint: 'Phones only, looks only. An onlooker past 14 m is meant to be drawn without the line. One or two of the five got it back a frame later and kept it, at 10 to 22 draws in the slam frame.',
+    hint: 'Phones only, looks only. The line round an onlooker is about one pixel wide and cost 10 draws in the slam close shot. The player and the opponent keep theirs. At 0 one or two of the five kept a line they were meant to lose.',
   },
   {
-    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the mark and corner props kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    id: 'perf.shadowAddBake', label: 'Phone, the Dunk: a prop that lands late joins the still shadows on its own (1) / every still shadow is re-drawn for it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/ShadowCache.ts SHADOW_ADD_BAKE',
+    hint: 'Phones only, the same shadows either way. The corner bus and tent land after the shadows are drawn. At 0 each made one frame draw 31 more.',
+  },
+  {
+    id: 'perf.dunkPhoneFxCap', label: 'Phone, the Dunk: a burst gives way when 12 particles are already up (1) / it always keeps 2 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/ParticleBudget.ts DUNK_PHONE_FX_CAP',
+    hint: 'Phones only, looks only. Only the last small burst of a busy slam is affected: 14 were up on one run in three, and the phone limit is 12.',
+  },
+  {
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
-    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, and so were the bus and the tent on the corners, so each re-drew every still shadow when it came to rest. Read when the mode loads. 0 = as before.',
+    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, so its first showings re-drew every still shadow. Read when the mode loads. 0 = as before.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
