@@ -10,7 +10,7 @@ import { buildAuthoredClip, registerAuthoredClips } from '../anim/authored';
 import { scopeForMode } from '../anim/clipScope';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL } from './heroBody';
-import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver } from './heroOne';
+import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver, skyAsk } from './heroOne';
 import { SKIN_DRY } from './skinShading';
 
 const pub = (u: string): string => `public${u}`;
@@ -123,6 +123,8 @@ describe('the files', () => {
   }, 240_000);
   it('the finishing pass keeps the file’s own maps', () => {
     const r = rigs[HERO_ONE_URL]; const n = finishHeroOne(r.meshes, r.scene, 'desktop'); expect(n).toBe(gltfOf(HERO_ONE_URL).materials.length);
+    expect(skyAsk(0.75, 0.3)).toBeCloseTo(2.5); expect(skyAsk(0.75, 0)).toBe(0.75);   // the body fill takes its share after this
+    for (const m of r.meshes) { expect(m.renderOutline).toBe(false); expect((m.metadata as { felNoInk?: boolean }).felNoInk).toBe(true); }
     const box = r.meshes.map((m) => m.getBoundingInfo().boundingBox); for (const b of box) { expect(b.minimum.equalsWithEpsilon(box[0].minimum, 1e-4)).toBe(true); expect(b.maximum.y - b.minimum.y).toBeGreaterThan(1.7); }   // no part is culled alone
     for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); }
       expect(mat.emissiveTexture, mat.name).toBe(mat.albedoTexture); expect(mat.emissiveColor.r, mat.name).toBeGreaterThan(0); }   // its own floor, so the light rig adds no white

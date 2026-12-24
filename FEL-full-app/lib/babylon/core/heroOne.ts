@@ -11,6 +11,7 @@ import { BoundingInfo, Color3, PBRMaterial, Texture, Vector3 } from '@babylonjs/
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
+import { BODY_FORM_LIGHT, bodyFillShare } from '../scene/bodyFill';
 
 /** art.heroOne: 1 = the player in 1v1 is the finished character; 0 = today's player. Waits for the owner's look. */
 export const HERO_ONE = 0;
@@ -38,9 +39,18 @@ export function roughOver(mat: { metadata?: unknown }, rough: number, dry: numbe
   return (mat.metadata as { felFinished?: boolean } | null | undefined)?.felFinished ? rough / dry : rough;
 }
 
-/** The light rig's floor (LightRig.liftBlackMaterials) adds a flat 6 % of WHITE to a painted material, which greys it. This body carries its
- *  own floor instead: a little of its own colour, off its own map. `assumption:` the amounts, matched by eye in 1v1's evening light. */
-const LIFT: [RegExp, number][] = [[/^skin/, 0.16], [/^(jersey|shorts|shoes)/, 0.14], [/^eyes/, 0.12], [/./, 0.05]];
+/** How this body takes the venue's light, in its own material (the lights are never touched). Measured in the running 1v1, 2026-12-24:
+ *  - bodies get `look.bodyFormLight`'s share (0.3, owner 2026-12-01) of the sky's light, so they have a light and a dark side. Today's maps
+ *    are pale enough for it; true skin and white cloth went dark and grey. `sky` is what is LEFT after that share.
+ *  - the light rig gives every material a flat 6 % of WHITE, which greyed the skin and the black lettering: `own` is a floor of the
+ *    body's own colour in its place, off its own map.
+ *  - light through the skin at 0.4 flattened the whole face (it lets the sun behind him out at the front): a trace is kept, for the ears.
+ *  `assumption:` the amounts, picked by eye from side-by-side frames. */
+interface Take { sky: number; sun: number; own: number }
+const TAKE: [RegExp, Take][] = [[/^skin/, { sky: 0.75, sun: 1.25, own: 0.10 }], [/^(jersey|shorts|shoes)/, { sky: 0.75, sun: 1.25, own: 0.10 }], [/^eyes/, { sky: 0.75, sun: 1.25, own: 0.12 }], [/./, { sky: 0.5, sun: 1, own: 0.05 }]];
+export const HERO_ONE_THROUGH = 0.12;
+/** What the material must ask for so that `sky` is left once the body fill has taken its share (1 when the fill is off). */
+export const skyAsk = (sky: number, fill: number): number => sky / (bodyFillShare(fill) ?? 1);
 /** Gives every part the whole body's rest box. UNPROVEN as the cure for the head lost in the defence stance (2026-12-24): being measured. */
 function oneBox(meshes: readonly AbstractMesh[]): void {
   const parts = meshes.filter((m) => m.skeleton && m.getTotalVertices() > 0); if (parts.length < 2) return;
@@ -52,6 +62,7 @@ function oneBox(meshes: readonly AbstractMesh[]): void {
 export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tier: string): number {
   oneBox(meshes);
   const seen = new Set<PBRMaterial>();
+  const fill = urlLook('look.bodyFormLight') ?? feel('look.bodyFormLight', BODY_FORM_LIGHT);
   const aniso = tier === 'mobile' ? 4 : 8;
   for (const m of meshes) {
     m.metadata = { ...(m.metadata ?? {}), felNoInk: true }; m.renderOutline = false;   // the sports' purple line does not suit this body (coordinator, 2026-12-24)
@@ -61,11 +72,12 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
     (mat.metadata ??= {}).felShaded = true;    // the ink pass leaves a tuned material alone (AnimeInk)
     mat.metadata.felFinished = true;           // its roughness is a map: the sweat scales it instead of writing a flat value (roughOver)
     for (const t of [mat.albedoTexture, mat.bumpTexture, mat.metallicTexture]) if (t instanceof Texture) t.anisotropicFilteringLevel = aniso;
-    const name = mat.name.toLowerCase(), lift = LIFT.find(([re]) => re.test(name))![1];
-    if (mat.albedoTexture) { mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = new Color3(lift, lift, lift); }
+    const name = mat.name.toLowerCase(), take = TAKE.find(([re]) => re.test(name))![1];
+    mat.environmentIntensity = skyAsk(take.sky, fill); mat.directIntensity = take.sun;
+    if (mat.albedoTexture) { mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = new Color3(take.own, take.own, take.own); }
     if (name.startsWith('skin')) {
       const ss = mat.subSurface;               // light through ears and fingers, as every other body has it
-      ss.isTranslucencyEnabled = true; ss.translucencyIntensity = tier === 'mobile' ? 0.25 : 0.4;
+      ss.isTranslucencyEnabled = true; ss.translucencyIntensity = HERO_ONE_THROUGH;
       ss.tintColor = new Color3(0.82, 0.36, 0.28); ss.minimumThickness = 0.4; ss.maximumThickness = 2.0;
     } else if (name.startsWith('jersey') || name.startsWith('shorts')) {
       if (tier !== 'mobile') { mat.sheen.isEnabled = true; mat.sheen.intensity = 0.12; mat.sheen.color = new Color3(1, 1, 1); }
