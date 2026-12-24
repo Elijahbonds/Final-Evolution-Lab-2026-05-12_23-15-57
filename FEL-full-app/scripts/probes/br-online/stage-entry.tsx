@@ -23,12 +23,15 @@ if (q.get('name')) rememberPlayerName(q.get('name')!);
   };
 };
 // rig only, on the page that runs the match: two people side by side (so a name can be photographed), and one person out (so watching can)
-(window as unknown as Record<string, unknown>).__near = (a: string, b: string) => {
+(window as unknown as Record<string, unknown>).__near = (a: string, b: string, yaw?: number) => {
   const m = currentBrLink()?.online.match, x = m?.world.actors.get(a), y = m?.world.actors.get(b);
   if (!m || !x || !y) return false;
   for (const k of [x, y]) k.stats.hp.cur = k.stats.hp.max;
-  x.pos.x = y.pos.x + Math.sin(y.facingYaw) * 5; x.pos.z = y.pos.z + Math.cos(y.facingYaw) * 5; x.pos.y = y.pos.y + 0.5; m.movement.reset(x.id); return true;
+  const f = yaw ?? y.facingYaw;
+  x.pos.x = y.pos.x + Math.sin(f) * 5; x.pos.z = y.pos.z + Math.cos(f) * 5; x.pos.y = y.pos.y + 0.5; m.movement.reset(x.id); return true;
 };
+/** Which way this page's camera looks. */
+(window as unknown as Record<string, unknown>).__camYaw = () => { const d = (window as any).__FEL_DEV__.scene.activeCamera.getForwardRay().direction; return Math.atan2(d.x, d.z); };
 (window as unknown as Record<string, unknown>).__out = (a: string) => { const x = currentBrLink()?.online.match.world.actors.get(a); if (x) x.stats.hp.cur = 0; return !!x; };
 function Party() {
   const members = ['ANA', 'BO', 'CY'].map((name, i) => ({ peer: `p${i}`, name, pub: `p${i}`, connected: true, adult: true } as never));

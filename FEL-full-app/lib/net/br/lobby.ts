@@ -48,10 +48,14 @@ export function brView(l: BrLink, handedOverMsAgo = Infinity): BrView {
 }
 
 export interface EndRow { place: number; name: string; you: boolean; kos: number }
-/** The end, for everyone alike: who won, and how the people did. */
+/** The end, for everyone alike: who won, and how the people did. Somebody who left is still named (a bot finished for them). */
 export function brEnding(l: BrLink): { winner: string; rows: EndRow[] } {
-  const m = l.online.match, nameOf = (id: string): string => l.online.nameOf(id) ?? `BOT ${(m.fighter(id)?.seat ?? 0) + 1}`;
-  const seats = new Set(l.online.people().map((p) => p.seat));
+  const m = l.online.match, here = new Set(l.online.people().map((p) => p.seat)), seats = new Set([...here, ...l.online.played.keys()]);
+  const nameOf = (id: string): string => {
+    const seat = m.fighter(id)?.seat ?? 0;
+    if (l.online.played.has(seat) && !here.has(seat)) return `${l.online.played.get(seat)} (LEFT)`;
+    return l.online.nameOf(id) ?? `BOT ${seat + 1}`;
+  };
   const rows = m.fighters.filter((f) => f.human && f.place !== null && seats.has(f.seat)).map((f) => ({ place: f.place!, name: nameOf(f.id), you: f.id === l.online.me, kos: f.kos }));
   const won = m.fighters.filter((f) => f.place === 1).map((f) => (f.human && !seats.has(f.seat) ? `PLAYER ${f.seat + 1}` : nameOf(f.id)));
   return { winner: won.join(' & '), rows: rows.sort((a, b) => a.place - b.place) };

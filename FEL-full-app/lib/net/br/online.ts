@@ -247,6 +247,8 @@ export class BrOnline {
     if (this.seat >= 0) out.push(this.self());
     return out.sort((a, b) => a.seat - b.seat);
   }
+  /** The people who have played in this match, by seat, kept after they leave (the end screen names them). */
+  readonly played = new Map<number, string>();
   nameOf(id: ActorId): string | null {
     const seat = this.match.fighter(id)?.human ? this.match.fighter(id)!.seat : -1;
     if (seat < 0) return null;
@@ -693,6 +695,7 @@ export class BrOnline {
     if (!q) return;
     const fresh = !q.ready && m.rd === 1;
     q.phone = m.ph === 1; q.ready = m.rd === 1; q.hidden = m.hd === 1; q.name = this.o.name === undefined ? '' : shownName(m.nm); q.old = m.v !== this.version();
+    if (this.phase === 'play' && q.ready && !q.old && q.seat >= 0) this.played.set(q.seat, q.name || `PLAYER ${q.seat + 1}`);
     if (q.old) { if (isHostPeer(m.from) || m.from === this.runner) this.outdated = true; return; }
     // their style and partner, before the match starts: ids the game knows, nothing typed (on every page: whoever ends up running it)
     if (this.phase === 'gather' && q.seat >= 0 && (m.sc || m.sp)) {

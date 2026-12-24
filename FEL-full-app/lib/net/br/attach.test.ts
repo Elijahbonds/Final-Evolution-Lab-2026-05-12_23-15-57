@@ -109,6 +109,14 @@ describe('the lobby', () => {
     m.fighters.forEach((f, i) => { f.place = i === 7 ? 1 : i === 0 ? 5 : i === 1 ? 2 : 12; });
     expect(brEnding(l)).toEqual({ winner: 'BOT 8', rows: [{ place: 2, name: 'BO', you: false, kos: 0 }, { place: 5, name: 'ANA', you: true, kos: 0 }] });
   });
+  it('somebody who played and left is still named at the end, winner or not (a bot finished for them)', () => {
+    const l = join('habc', { expected: 2, name: 'ANA' }), m = l.online.match;
+    last().open(); last().say(welcome(['habc', 'net1'])); l.online.setReady(); last().say(hi('net1', { nm: 'BO' }));
+    l.online.begin(); l.online.tick(); vi.setSystemTime(Date.now() + 2000); last().say(hi('net1', { nm: 'BO' })); l.online.tick(); expect(l.online.phase).toBe('play');
+    last().say(hi('net1', { nm: 'BO' })); last().say({ t: 'peer_leave', peer: 'net1', authority: 'habc' });
+    m.fighters.forEach((f, i) => { f.place = i === 1 ? 1 : i === 0 ? 5 : 12; });
+    expect(brEnding(l)).toEqual({ winner: 'BO (LEFT)', rows: [{ place: 1, name: 'BO (LEFT)', you: false, kos: 0 }, { place: 5, name: 'ANA', you: true, kos: 0 }] });
+  });
 });
 
 describe('watching once you are out', () => {

@@ -119,7 +119,7 @@ export function Lobby({ v, link, quick }: { v: BrView; link: BrLink; quick: bool
 /** During the match: the one line, and whom you watch. */
 export function OnlineHud({ v, watch, out, onNext }: { v: BrView; watch: string | null; out: number | null; onNext: () => void }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-12 z-10 flex flex-col items-center gap-2 px-3">
+    <div className="pointer-events-none absolute inset-x-0 top-12 z-10 flex flex-col items-center gap-2 pl-3 pr-[112px] sm:pr-3">
       {v.line && <p role="status" data-testid="br-net-line" className="rounded bg-black/70 px-3 py-1 text-center text-[12px] font-bold">{v.line}</p>}
       {watch && (
         <div className="pointer-events-auto flex items-center gap-3 rounded bg-black/70 py-1 pl-3 pr-1" data-testid="br-watch">
