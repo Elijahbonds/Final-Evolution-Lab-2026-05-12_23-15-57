@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DirectionalLight, FreeCamera, MeshBuilder, NullEngine, Scene, ShadowGenerator, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
-import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
+import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, CROWD_INK_HOLD, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 describe('crowdIsFar', () => {
@@ -63,6 +63,27 @@ describe('the crowd rule on a scene', () => {
     w.frames(CROWD_CHECK_EVERY + 1);
     expect(w.casts()).toBe(false);
     expect(w.body.renderOutline).toBe(true);
+  });
+  it('scenery-seat: in the Dunk on a phone a line inked after the far check comes off at the next one, and is back when the body is near (perf.crowdInkHold)', () => {
+    expect(CROWD_INK_HOLD).toBe(1);
+    // [tier, mode, knob, is the late line still drawn far away]: 0, a desktop and any other mode are as before
+    for (const [tier, mode, v, kept] of [['mobile', 'dunk', 1, false], ['mobile', 'dunk', 0, true], ['desktop', 'dunk', 1, true], ['mobile', 'onevone', 1, true]] as const) {
+      setFeelUser(true); setFeelSession(null); setFeelOverride('perf.crowdInkHold', v);
+      try {
+        const w = world(tier); (w.scene.metadata as { felModeId?: string }).felModeId = mode;
+        w.body.renderOutline = false;   // the body lands before the ink pass has seen it
+        w.root.position.set(0, 0, CROWD_FAR_M + 5);
+        registerCrowdBody(w.scene, w.root);
+        w.frames(CROWD_CHECK_EVERY + 1);
+        w.body.renderOutline = true;    // the ink pass, a frame after the far check
+        w.frames(CROWD_CHECK_EVERY + 1);
+        expect(w.body.renderOutline, `${tier} ${mode} ${v}`).toBe(kept);
+        if (kept) continue;
+        w.root.position.set(0, 0, CROWD_NEAR_M - 2);
+        w.frames(CROWD_CHECK_EVERY + 1);
+        expect(w.body.renderOutline).toBe(true);
+      } finally { resetFeelOverride('perf.crowdInkHold'); setFeelUser(false); }
+    }
   });
   it('one watcher per scene, however many bodies join', () => {
     const w = world('desktop');
@@ -128,15 +149,15 @@ describe('perf.crowdPhoneCastNow', () => {
       expect(list.includes(w.body)).toBe(false);
     });
   });
-  it('models-q: 1 runs only in the modes whose phone rows were measured; the fights wait for theirs; a scene with no mode follows the knob', () => {
+  it('models-q, scenery-seat: 1 runs only in the modes whose phone rows were measured; a scene with no mode follows the knob', () => {
     for (const id of CROWD_PHONE_CAST_ROWS) { expect(crowdPhoneCastFor(id, 1)).toBe(true); expect(crowdPhoneCastFor(id, 0)).toBe(false); }
-    for (const id of ['karate', 'karate_vs', 'mixedcombat', 'coast_zone', 'football']) expect(crowdPhoneCastFor(id, 1)).toBe(false);
+    for (const id of ['karate_vs' /* the registry's name: the duel's scene calls itself karate-vs */, 'venice_hub', 'football']) expect(crowdPhoneCastFor(id, 1)).toBe(false);
     expect(crowdPhoneCastFor(undefined, 1)).toBe(true); expect(crowdPhoneCastFor(undefined, 0)).toBe(false);
   });
   it('models-q: every listed name is one a mode gives its own scene (the slalom is registered snowboard_slalom but its scene is snowboard)', () => {
     const dir = 'lib/babylon/modes';
     const src = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'modeConfigs.ts').map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
-    const named = (id: string) => new RegExp(`modeId: '${id}'`).test(src);
+    const named = (id: string) => new RegExp(`modeId: '${id}'|MODE_ID = '${id}'`).test(src);
     expect(named('snowboard_slalom')).toBe(false);   // the control: a registry name alone does not count
     for (const id of CROWD_PHONE_CAST_ROWS) expect(named(id), id).toBe(true);
   });

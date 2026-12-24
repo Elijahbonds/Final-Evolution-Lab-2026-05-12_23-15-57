@@ -5,7 +5,7 @@ import { installOffscreenShim } from '../../../tests/helpers/canvasShim';
 import { brushStrength, buildNet, hideVenueNet, netLook, netSwing } from './NetKit';
 import { beachLayout, buildBeachDressing, flagWave } from './BeachDressing';
 import { buildGymHall, gymPlan } from './GymHall';
-import { boardLayout, buildStadiumDressing, faceYaw, panelsFor } from './StadiumDressing';
+import { HOUSE_BOARDS, boardLayout, buildStadiumDressing, faceYaw, panelsFor } from './StadiumDressing';
 import { mountNetCourtFx } from './NetCourtFx';
 import { stampDecal } from './decals';
 import { TENNIS_CFG, VOLLEY_CFG } from '../../../tests/helpers/courtCfg';
@@ -127,6 +127,10 @@ describe('the stadium boards', () => {
     }
     for (const s of boardLayout(6.7, 13.6, -0.09)) expect(Math.max(Math.abs(s.x) - 6.7, Math.abs(s.z) - 13.6)).toBeCloseTo(-0.09, 6);   // a negative gap: just inside
     expect(panelsFor(30)).toBe(9); expect(panelsFor(1)).toBe(2);
+  });
+  it('every board and gym banner carries our own name or a mode of ours: no ads inside the app (docs/OWNER-DECISIONS.md)', () => {
+    const OURS = /^(FEL|FEL SPORTS|FEL VOLLEY|FINAL EVOLUTION LAB|NEXUS|COURT SERIES|VELOCITY KART|FREE RUN)$/;
+    for (const t of [...HOUSE_BOARDS.map((b) => b.text), ...gymPlan(4.5, 9).banners]) expect(t).toMatch(OURS);
   });
   it('lights each board as a panel the glow leaves alone, builds a chair, and disposes clean', () => {
     const { scene } = rig();

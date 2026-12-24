@@ -38,9 +38,11 @@ const THROTTLE = Number(process.env.THROTTLE ?? 4);
 const RASTER = Number(process.env.RASTER ?? 4);
 const SIDES = (process.env.SIDES ?? 'on={}').split(';').filter(Boolean).map((s) => { const i = s.indexOf('='); return { name: s.slice(0, i), feel: JSON.parse(s.slice(i + 1)) as Record<string, number> }; });
 /** w1-rig's spots (x, z, yaw; 0 = north, toward the hub), all seven. */
-const ALL_SPOTS: Record<string, { x: number; z: number; yaw: number }> = {
+const ALL_SPOTS: Record<string, { x: number; z: number; yaw: number; hub?: true }> = {
   causeway: { x: 0, z: -566, yaw: 0 }, wall: { x: -2, z: -436, yaw: 0 }, chain: { x: 0, z: -384, yaw: 0 }, field: { x: 0, z: -330, yaw: 0 },
   arena: { x: 0, z: -176, yaw: 0 }, court: { x: -12, z: -150, yaw: Math.PI / 2 }, edge: { x: 0, z: -118, yaw: 0 },
+  // lane/scenery-seat: the hub's own props along its rim (asked for by name: not in the row's sweep)
+  hubSouth: { x: 0, z: -14, yaw: Math.PI, hub: true }, hubWest: { x: -14, z: -8, yaw: -Math.PI / 2, hub: true }, hubEast: { x: 14, z: -8, yaw: Math.PI / 2, hub: true },
 };
 const SPOTS = (process.env.SPOTS ?? (JOB === 'shots' ? 'causeway,field,arena' : 'causeway,wall,chain,field,arena,court,edge')).split(',').filter((s) => ALL_SPOTS[s]);
 fs.mkdirSync(OUT, { recursive: true });
@@ -150,7 +152,7 @@ async function open(browser: Browser, vp: { w: number; h: number; dpr: number; t
 /** w1-rig's warp: the runtime's own, so the camera snaps; then the party placed at the spot facing `yaw`, the camera settling `ms`. */
 async function goTo(page: Page, name: string, ms = 2500) {
   const spot = ALL_SPOTS[name];
-  await page.evaluate(`(() => { window.__spot = ${JSON.stringify(name)}; const a = ${SEAM}; a.session.runtime.warpParty('w1', 'w1.start'); const p = a.host.player;
+  await page.evaluate(`(() => { window.__spot = ${JSON.stringify(name)}; const a = ${SEAM}; a.session.runtime.warpParty(${spot.hub ? `'hub', 'hub.home'` : `'w1', 'w1.start'`}); const p = a.host.player;
     p.pos.x = ${spot.x}; p.pos.z = ${spot.z}; p.pos.y = 0; p.vel.x = 0; p.vel.y = 0; p.vel.z = 0; p.facingYaw = ${spot.yaw};
     const q = a.host.partnerActor; if (q) { q.pos.x = ${spot.x} + 1.6; q.pos.z = ${spot.z} - 1.2; q.pos.y = 0; } })()`);
   await page.waitForTimeout(ms);

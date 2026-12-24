@@ -275,7 +275,7 @@ export class CasterLedger {
         e.on = shown(m); e.shifted = false;
         this.st.set(m, e); this.statics.push(m);
         this.version++;
-        why ||= 'settled';
+        if (!why) { why = 'settled'; this.lastWho = m.name; }
       }
     }
     return why;

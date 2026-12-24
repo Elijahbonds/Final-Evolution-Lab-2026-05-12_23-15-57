@@ -373,11 +373,13 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
   let dressing: Promise<void> | null = null;
   let dressingPaced = false;   // RUNUP-STALL-4: paceDressing() (knob on only); off, the jobs start together as before
   const pacedJobs = (): Promise<unknown> => onePerFrame(dressingJobs.map((job) => () => Promise.resolve(job())), (cb) => { ctx.scene.onBeforeRenderObservable.addOnce(cb); }, () => disposed);
+  let dressed!: () => void; const late = new Promise<void>((r) => { dressed = r; });   // scenery-seat: the dressing is in, whenever it was asked for
   const mountDressing = (): Promise<void> => (dressing ??= (dressingPaced ? pacedJobs() : Promise.all(dressingJobs.map((job) => job()))).then(() => {
     if (!propsGone) for (const job of landedJobs) job();
+    dressed();
   }));
   if (!options.deferDressing) void mountDressing();
-  noteFieldVenue(ctx.scene, modeId, built.root, () => dressing);   // lane/field-perf: read by the phone set of the field modes only
+  noteFieldVenue(ctx.scene, modeId, built.root, () => dressing, late);   // lane/field-perf: read by the phone set of the field modes only
 
   // M104: hand the shot back to the mode's follow-cam. The venue's ArcRotate
   // camera stays in the scene (its scenery is unaffected by which camera

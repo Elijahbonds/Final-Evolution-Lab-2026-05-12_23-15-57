@@ -2703,6 +2703,27 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
   leaves a bald patch at the back of the head today, on phones and desktop.
 - No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed.
 
+## One look for every mode (2026-12-24, built on `lane/one-look`)
+
+- The owner, 2026-12-24: "The game doesn't look high quality, mainly the models", then "What about a bigger uniform fix that'll raise the
+  overall quality."
+- **The plan.** One standard every mode must meet: light and shadow with a direction, a sky that belongs to the place, no large surface in one
+  flat colour, a crowd of different people, one colour family a frame. Shared engine code holds it, not a mode at a time. It is built, then
+  proven on tennis, football and golf, in docs/ONE-LOOK.md. One knob: `look.oneLook`.
+- **The rollout is approved.** The owner, 2026-12-24: "I say yes", after the coordinator wrote that the look "only goes to the other modes if
+  you say yes". `assumption:` the yes is about this look rollout. It does not cover the new player body (`art.heroOne`), which still waits for
+  the owner's look at the pictures.
+- **How it goes out.** A mode has the look on only once its pictures are clearly better on a phone upright, a phone sideways and a desktop, on
+  the same frozen frame, with every phone budget row held and the ball and players at least as easy to see. A mode that misses any of these
+  stays off the list, with the reason in docs/ONE-LOOK.md. The first four modes with the FEL Look (Dunk, Dunk Duel, Skateboarding, Karate Versus) do
+  not change. The other modes follow in batches after the first three.
+- **On now:** tennis, football and golf passed that bar, so `look.oneLook` ships at 1 for these three. 0 puts them back. One exception, not
+  caused by the look: football and golf are over their phone particle row with the look off too, and that cut already waits for the owner.
+- **Boards carry our own names only.** The rule "no ads inside the app, in-house promos only" also covers the boards round a court. Tennis,
+  Tie Break and the volleyball gym named made-up sponsors, and some may be real companies. They read FEL, FEL Sports, Final Evolution Lab,
+  Nexus and our own modes now, with the look on or off.
+- `assumption:` starting the proof before the owner answered was the coordinator's call (reversible, and off).
+
 ## One finished player for 1v1 (carried out on `lane/hero-one`, 2026-12-24)
 
 - **2026-12-24, owner:** "The game doesn't look high quality, mainly the models. What's the best systematic change." The coordinator

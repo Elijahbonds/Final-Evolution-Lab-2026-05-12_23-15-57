@@ -206,7 +206,7 @@ try {
   }
 } catch (e) { result.error = String(e && e.stack || e).slice(0, 600); say('ERROR ' + result.error); }
 result.logTail = logs.slice(-60); result.setLog = logs.filter((l) => /FEL-(SET|SHADOW)/.test(l));
-  result.setStats = await ev(() => { const s = window.__FEL_DEV__.scene, h = s.__felPlaySet || s.__felFieldSet || s.__felFootballSet; return h && h.stats ? h.stats() : null; }).catch(() => null);
+  result.setStats = await ev(() => { const s = window.__FEL_DEV__.scene, h = s.__felPlaySet || s.__felFieldSet || s.__felFootballSet || (s.metadata && s.metadata.felFieldSet); return h && h.stats ? h.stats() : null; }).catch(() => null);
 write();
 say(`wrote ${outFile}`);
 await browser.close();

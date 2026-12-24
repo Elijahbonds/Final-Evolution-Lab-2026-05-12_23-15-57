@@ -16,6 +16,8 @@
 // stays, empty, as the mechanism: a system that looks wrong on a mode is held here for that mode, with its reason. The look's own tests
 // hold a synthetic id (tests/helpers/heldMode.ts).
 
+import { oneLookOn } from './oneLook';
+
 /** Modes held out of the wave-2 shared look. Empty: every hoops mode has been lifted (see above). */
 export const WAVE2_HELD_MODES: ReadonlySet<string> = new Set<string>([]);
 
@@ -40,7 +42,8 @@ export function felLookFirstWave(modeId: string | null | undefined): boolean {
   return !!modeId && FEL_LOOK_FIRST_WAVE.has(modeId);
 }
 
-/** Pure: does a FEL Look slice apply? Its knob is on, the page is not ?look=legacy, and the mode is in the first wave. */
+/** Does a FEL Look slice apply? Its knob is on, the page is not ?look=legacy, and the mode is in the first wave, or (lane/one-look) one the
+ *  one look reaches: look.oneLook, 0 = the first wave alone, as before. */
 export function felLookSliceOn(knobValue: number, legacy: boolean, modeId: string | null | undefined): boolean {
-  return knobValue >= 0.5 && !legacy && felLookFirstWave(modeId);
+  return knobValue >= 0.5 && !legacy && (felLookFirstWave(modeId) || oneLookOn(modeId));
 }

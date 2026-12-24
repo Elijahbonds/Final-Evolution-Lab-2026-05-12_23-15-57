@@ -14,8 +14,8 @@
 // reconciliation fixes next. It is not claimed to be finished.
 
 import {
-  TICK_MS, RENDER_DELAY_MS, packIntent, isPlayMsg,
-  type BodyState, type Intent, type NetMsg, type PlayMsg, type SnapshotMsg, type Transport, type PeerId,
+  TICK_MS, RENDER_DELAY_MS, packIntent, isPlayMsg, isBrMsg,
+  type BodyState, type Intent, type NetMsg, type BrMsg, type PlayMsg, type SnapshotMsg, type Transport, type PeerId,
 } from './protocol';
 import { ClockSync, SnapshotBuffer, InputQueue, orButtons } from './NetClock';
 
@@ -47,6 +47,9 @@ export class NetSession {
   /** lane/online-play: the shared-play frames (world, hud, poss, end) go to whoever runs the shared game (lib/net/play.ts). */
   onPlay: ((m: PlayMsg, arrivedMs: number) => void) | null = null;
 
+  /** lane/br-online: the battle royale's frames (lib/net/br/online.ts). */
+  onBr: ((m: BrMsg, arrivedMs: number) => void) | null = null;
+
   isAuthority: boolean;
 
   constructor(private opts: NetSessionOptions) {
@@ -75,12 +78,15 @@ export class NetSession {
 
   /** Send a shared-play frame (lib/net/play.ts). */
   sendPlay(m: PlayMsg): void { this.opts.transport.send(m); }
+  /** Send a battle royale frame (lib/net/br/online.ts). */
+  sendBr(m: BrMsg): void { this.opts.transport.send(m); }
 
   private receive(m: NetMsg): void {
     if (m.t === 'bye') { this.peerLeft(m.from); return; }
     if (m.from && m.from !== this.opts.selfId) this._peers.add(m.from);
     if ('sent' in m && typeof m.sent === 'number') this.clock.sample(m.sent, this.now());
     if (isPlayMsg(m)) { if (m.from !== this.opts.selfId) this.onPlay?.(m, this.now()); return; }
+    if (isBrMsg(m)) { if (m.from !== this.opts.selfId) this.onBr?.(m, this.now()); return; }
 
     if (m.t === 'input') {
       // Only the authority simulates from raw input; everyone else ignores it and waits for the

@@ -64,7 +64,7 @@ export function mountNetCourtFx(scene: Scene, o: NetCourtOpts): NetCourtFx {
   else if (volley && indoors) hall = guard('gym hall', () => buildGymHall(scene, o.cfg.halfWidth, o.cfg.halfLength, { phone }));
   else {
     // tennis: outside the cage's glass when there is one (CAGE.sideM 1.2 / backM 1.6), else outside the lines
-    // the sponsors stand just INSIDE the glass, against it (the camera looks through one pane at a grazing angle: a board behind the
+    // the boards stand just INSIDE the glass, against it (the camera looks through one pane at a grazing angle: a board behind the
     // glass was veiled to white on the first capture); the umpire's chair stands outside it
     const rx = o.cfg.halfWidth + (o.cage ? 1.2 : 0.4), rz = o.cfg.halfLength + (o.cage ? 1.6 : 0.8);
     stadium = guard('stadium boards', () => buildStadiumDressing(scene, rx, rz, { x: o.cfg.halfWidth + (o.cage ? 2.9 : 2.4), z: 0 }, { phone, gap: o.cage ? -0.09 : 0.3 }));
