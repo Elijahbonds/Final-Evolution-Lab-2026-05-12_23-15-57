@@ -41,7 +41,7 @@ W.__drive = coastProbeDrive;
 const bus = new InputBus();
 W.__bus = bus;
 void runMode(MODES[q.get('mode') ?? 'coast_zone'], {
-  canvas, input: bus, guest: true,
+  canvas, input: bus, guest: q.get('guest') !== '0',   // hero-closet: guest=0 = a signed-in player (its two look reads are served by the probe)
   onPhase: (p, d) => {
     W.__phase = p;
     if (p === 'error') W.__err = String(d);

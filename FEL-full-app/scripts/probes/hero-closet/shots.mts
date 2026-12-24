@@ -104,13 +104,13 @@ for (const side of SIDES) {
   const p = await ctx.newPage(); p.setDefaultTimeout(400000);
   p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (/FEL-CHAR\]|FEL-HERO|FEL-ART|GATE|failed|Unable|shader|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 700)}`); });
   try {
-    await p.goto(`${PAGE}?mode=onevone&perf=off&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob) }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob) }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
     const r = await p.evaluate(RIG(P)) as { P: string | null; bodies: unknown[]; tris: number[]; parts: string[] }; if (r.P) { P = r.P; fs.writeFileSync(poseFile, P); }
     await settle(p, 14); const draws = await p.evaluate(`(() => { const s = window.__RIG.scene, e = s.getEngine(), at = () => e._drawCalls.current; let n = 0; const a = s.onBeforeRenderObservable.addOnce(() => { n = at(); }); s.render(); return at() - n; })()`).catch(() => null);
-    say(`${side} ${JSON.stringify(r.bodies[0])} tris ${r.tris} draws ${draws} parts ${r.parts}`); info[side] = { ...r, P: undefined, draws };
+    say(`${side} ${JSON.stringify(r.bodies.find((q: any) => q?.role === 'player'))} tris ${r.tris} draws ${draws} parts ${r.parts}`); info[side] = { ...r, P: undefined, draws };
     for (const name of ONLY) { const s = SHOTS.find((q) => q[0] === name); if (!s) continue; const pic = await shoot(p, s); if (!pic) continue; await sharp(pic).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${name}-${tag}.jpg`); say(`${side} ${name}`); }
     if (side === SIDES[SIDES.length - 1]) for (const strip of STRIP) { const s = SHOTS.find((q) => q[0] === strip.shot)!;
       for (const [i, w] of strip.looks.entries()) { const x = answers(w); const how = await p.evaluate(`(() => { const R = window.__RIG, H = window.__HC, id = H.identityFrom(${JSON.stringify(x.closet)}, ${JSON.stringify(x.body)}, null); const t = performance.now(); try { const d = H.dressHeroOne(R.me.body, id, R.scene, ${JSON.stringify(v.mobile ? 'mobile' : 'desktop')}); return JSON.stringify([H.heroOneFor(id), d]); } catch (e) { return String(e); } })()`);
